@@ -106,8 +106,11 @@ Implemented parsers live in `crates/mgrr-formats`.
 | LY2 | `.ly2` | ✅ | 143/143, 3,870 instances; `bm`/`ba`/`bh` object placements, rotation = 3 × signed 20-bit angles; `docs/formats/ly2.md` |
 | GAD | `.gad` | 🔨 | `XML\0` BXM; lighting/fog/filter `Work` blocks — Work 0 key light, ambient, fog read (`docs/stages.md`) |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
-| BNK/WEM | `.bnk` `.wem` | ⏳ | Wwise SoundBanks; Vorbis-in-RIFF wem |
-| WAI/WSP | `.wai` | ⏳ | Wwise stream index for `stream*.cpk` |
+| BNK | `.bnk` | ✅ | 449/449 (v72, some v70), every HIRC object consumed exactly; events/actions/sounds/containers/attenuations typed; `docs/formats/bnk.md` |
+| WEM | `.wem` | ✅ | 9,618 in banks + 7,511 in `sound/stream*.cpk`; all Wwise Vorbis (fmt 0x42, `vorb` at fmt+0x18) except 1 PCM; 17,129/17,129 decode (`mgrr-audio`); `docs/formats/wem.md` |
+| WAI | `.wai` | ✅ | per-event max audible radius (event id, f32) — not a stream index; `docs/formats/wai.md` |
+| SFS | `SeFootstep*.bin` `SeCollision*.bin` | 🔨 | `sfs\0`, 24/32-byte records keyed by (object, category), ending in a `RigidAttrTypes` switch / Wwise id; middle fields unknown (`docs/formats/wai.md`) |
+| CPK (sound) | `sound/stream*.cpk` | ✅ | normal TOC, files `sound/stream[/English(US)]/<wem id>.wem`; mounted with `Vfs::open_loose_cpk` (ITOC-only CPKs also parse now) |
 | USM | `.usm` | ⏳ | CRI Sofdec2 (VP9 or MPEG; check) |
 | EFF/EFT | `.eff` `.eft` | ✅ | 890/890 packs (205 empty); DATs of `NNN.est/.sst` (decimal), `NNN.wta`/`.wtp` texture files, `XXXX.dat`/`.dtt` effect models (hex); fallback `core/coreeff.dat`; `docs/formats/eff.md` |
 | EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); `docs/formats/est.md` |
@@ -138,7 +141,9 @@ MGRR-rs/
                           AnimPlayer cross-fades, Pose, skinning matrices
     mgrr-stage/           resolve phase/rooms (sub.bxm), load SCR pieces + LY2 objects,
                           texture banks, GAD lighting; GpuStage → render instances
-    mgrr-audio/           Wwise bank/wem playback                   [planned]
+    mgrr-audio/           Wwise playback: wem decode (PCM, IMA ADPCM, Vorbis rebuilt → lewton,
+                          codebooks read from the exe), FNV names/cue lists, SoundEngine
+                          (events, actions, containers, 3D attenuation, 48 kHz mixer), cpal output
     mgrr-fx/              effect packs (EffectLibrary), PART-0 particle sim at 60 Hz,
                           two-point strips (sword trail), gpu glue to mgrr-render::fx
     mgrr-ui/              HUD, menus, fonts                         [planned]
@@ -146,9 +151,11 @@ MGRR-rs/
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
-                          extract-members / eff / eff-textures
+                          extract-members / eff / eff-textures / cpk / bnk / bnk-find / sound-wav
     mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback,
-                          --stage fly-through (src/stage.rs), --effect preview + stage fx (src/fx.rs)
+                          --stage fly-through (src/stage.rs), --effect preview + stage fx (src/fx.rs),
+                          --sound audition + stage SFX from SeTrack events (src/sound.rs)
+    ghidra-mcp/call.py    call one tool of the project's Ghidra MCP server from a script
   docs/
     formats/              one page per file format
     re/                   reverse-engineering notes: function map, structs, shaders.md
@@ -156,6 +163,7 @@ MGRR-rs/
     anim.md               skeleton/motion conventions, blending, GPU skinning
     stages.md             stage/phase/room assembly, lighting approximation, stage viewer
     fx.md                 effect system: RE map, simulation, rendering, sea, sword trail
+    audio.md              sound engine: ids/names, event resolution, mixer, viewer hookup, gaps
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -221,6 +229,13 @@ cargo run -p mgrr-tool -- eff-textures core 49 re/fxtex            # flipbook fr
 cargo run --release -p mgrr-viewer -- --effect core:333 --screenshot re/shots/fx.png --anim-time 0.5 --zoom 5
   # stage fx: --fx "core:333@x,y,z@start@every@scale" (player-relative), --no-stage-fx, --no-sword,
   # --trail pl/pl000f.dat:000; --anim "name:seconds,..." sets per-motion durations
+cargo run -p mgrr-tool -- bnk pl/pl0010.dat [id|name]              # Wwise bank: events + actions / one object
+cargo run -p mgrr-tool -- bnk-find footstep                        # which DAT banks define matching events
+cargo run -p mgrr-tool -- cpk sound/stream.cpk 10                  # loose (stream) CPK entries
+cargo run -p mgrr-tool -- sound-wav pl/pl0010.dat,core.dat pl0010_se_footstep_run re/wav/f.wav --set RigidAttrTypes=conc
+cargo run --release -p mgrr-viewer -- --sound pl0010_se_blade_swish_m   # play an event on the audio device
+  # --sound-wav out.wav (offline), --sound-banks a.dat,b.dat, --sound-set group=value, --sound-repeat N
+  # stage mode plays SeTrack SFX + --fx-sound per --fx; --no-sound; env MGRR_SOUND_VERBOSE=1
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -271,6 +286,13 @@ Format / animation gotchas (`docs/formats/mot.md`, `docs/anim.md`):
 - Windows Application Control occasionally blocks freshly built **release** test
   executables (os error 4551); run `cargo test` in the dev profile instead.
 - Python lives at `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` (no `py` launcher).
+- A stray `%TEMP%\ghidra` folder shadows the Java `ghidra` package and pyghidra dies
+  with `RecursionError`: run pyghidra scripts / `tools/ghidra-mcp/call.py` from the
+  repo root or the scratch folder, never from `%TEMP%`.
+- PowerShell: backticks inside **double-quoted** strings are escapes (`` `a `` = bell,
+  `` `r `` = CR) — never put Rust/Markdown code spans in `"..."` replacement strings;
+  `R` is an alias of `Invoke-History`; quoting JSON for native exes is mangled.
+  Use the Edit tool (or a Python script file) for source edits.
 
 Stage gotchas (`docs/stages.md`, `docs/formats/{bxm,scr,ly2}.md`):
 - BXM is **big-endian** (unlike everything else on PC); `.gad` uses magic `XML\0`.
@@ -301,6 +323,21 @@ Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
 - `_us` DATs share the base object's `.dtt` (`pl0800_us.dat` → `pl0800.dtt`).
 - Raiden's sword: `pl/pl0102.dat` on pl0100 bone `0x700` (= `PartsNo` 1792 in seq
   AttackTracks), blade along +Z.
+
+Sound gotchas (`docs/audio.md`, `docs/formats/{bnk,wem,wai}.md`):
+- Wwise ids = FNV-1 32 of the **lowercase** name; names come from `Debug/sound/**/*.txt`
+  (Shift-JIS) and `Debug/sound/Wwise_IDs.h` in data002.cpk.
+- Sound objects live in one bank while their media can be in another: Raiden's swish
+  sounds are in `pl0010.bnk`, the blade layer's wems in `pl/pl0102.dat`'s bank; his voice
+  events in `pl/ple010_us.dat`. `mgrr-tool bnk-find` finds the bank of an event.
+- Bank `Sound`: offset/size fields exist only when stream type ≠ 1. Prefetch (type 2)
+  wems in a bank are truncated heads — play the `stream*.cpk` copy.
+- RanSeq `mode` 0 = random, 1 = sequence in MGR:R's data (not the other way round).
+- dB_96_3 attenuation curves store `linear gain − 1`, not dB.
+- The Vorbis codebook library is read from the user's exe (598 packed books); nothing
+  codebook-related is in the repo.
+- `WwiseInfo.wai` is an event → max-radius table, not a stream index; the stream CPKs
+  have ordinary TOCs (`sound/stream/<wem id>.wem`) and are not mounted in the VFS index.
 
 Rendering gotchas (`docs/render.md`):
 - WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
@@ -355,8 +392,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 3 | **Animation**: MOT, skeleton, skinning | ✅ | Raiden idle/run animations play skinned |
 | 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ✅ | A stage loads and renders around Raiden |
 | 5 | **Particles / effects** (`.eff`, `.est`) | ✅ | Sword trail + spark effects render |
-| 6 | **Sounds**: Wwise banks, wem decode, SFX playback | 🔨 next | Footsteps / sword SFX play |
-| 7 | **Music**: stream CPKs, interactive BGM layers | ⏳ | Stage BGM plays with Wwise state switches |
+| 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ✅ | Footsteps / sword SFX play |
+| 7 | **Music**: stream CPKs, interactive BGM layers | 🔨 next | Stage BGM plays with Wwise state switches |
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ⏳ | Title screen + HUD render |
 | 9 | **Movies**: USM playback | ⏳ | Intro movie plays |
 | 10 | **Gameplay**: player controller, camera, Blade Mode | ⏳ | Raiden runs, attacks, Blade Mode cuts |
@@ -399,7 +436,18 @@ cargo build --release -p mgrr-viewer
 $anim="pl0010_0000:0.8,pl0010_2100:1.77,pl0010_2101:1.6,pl0010_2120:1.5,pl0010_2121:1.93,pl0010_2122:1.85,pl0010_2123:1.6,pl0010_2124:1.85"
 .\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --camera-path "0:-2.2,3.6,-6.5:5,0.2,22" --fx "core:333@3,0,8@2@4@0.6" --screenshot progress\2026-10-03_04_particles.png --anim-time 6.08
 .\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@2@4@0.6" --record progress\2026-10-03_04_particles.mp4 --seconds 13 --camera-path "0:2.6,1.6,3.0:0,1.1,0.5;3.5:-2.8,1.9,2.6:0,1.1,0.5;6:-1.6,3.4,-5.2:5,0.2,22;9:-0.6,4.0,-4.8:5,0.2,22;13:-2.0,2.8,-3.8:3,0.6,14"
+# Sounds milestone: run in place, attack chain, two explosions; mp4 has an AAC track
+$anim="pl0010_0000:0.8,pl0010_0020:0.6,pl0010_0021:2.6,pl0010_2100:1.77,pl0010_2101:1.6,pl0010_2120:1.5,pl0010_2121:1.93,pl0010_2122:1.85,pl0010_2124:1.85"
+$path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,3;7:-1.6,3.4,-5.2:3,0.4,10;10:-0.6,4.0,-4.8:3,0.4,10;14:-2.0,2.8,-3.8:2,0.6,8"
+.\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@6@4@0.6" --record progress\2026-10-03_05_sounds.mp4 --seconds 14 --camera-path $path
+.\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@6@4@0.6" --screenshot progress\2026-10-03_05_sounds.png --camera-path $path --anim-time 6.6
 ```
+**Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
+with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
+muxes it with `-c:a aac -b:a 192k`. Check it with
+`ffmpeg -i x.mp4 -af volumedetect -vn -f null -` (not silent, max below 0 dB) and
+`showwavespic` for a picture of the track.
+
 To eyeball an mp4, tile frames with ffmpeg (`-vf "select='eq(n\,245)+eq(n\,256)',tile=2x1"`)
 and Read the PNG.
 
@@ -413,6 +461,8 @@ and Read the PNG.
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
+| Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, no bus hierarchy/RTPCs/effects, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
+| Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 
@@ -479,3 +529,23 @@ and Read the PNG.
   `member-stats`, `extract-members`, `eff`, `eff-textures`. Captures
   `progress/2026-10-03_04_particles.{png,mp4}`. Gaps: blend modes guessed, only type 0
   + strips, effect placement/triggering not modelled. Next: Sounds.
+- **2026-10-03** — Subsystem 6 (Sounds) done. `mgrr-formats`: `bnk` (Wwise v72/v70:
+  BKHD/DIDX/DATA/HIRC/STID; sounds, actions, events, random/sequence, switch, layer,
+  actor-mixer, attenuation typed; 449/449 banks, every object consumed exactly), `wem`
+  (RIFF, codec detection, `vorb` header), `wai` (event → max radius), `sfs`
+  (SeFootstep/SeCollision); `Cpk` reads ITOC-only archives; `Vfs::read_any` (loose
+  GameData files) and `open_loose_cpk` (sound/stream*.cpk). New crate `mgrr-audio`:
+  PCM / Wwise IMA ADPCM / Wwise Vorbis decoding (ww2ogg-style packet rebuild + lewton,
+  codebook library located in the user's exe: 598 books) — 17,129/17,129 wems decode
+  (9,618 in banks, 7,511 streamed; all non-prefetch lengths match the headers); FNV-1
+  names from the Debug/sound cue lists + Wwise_IDs.h; `SoundEngine` (event actions with
+  delays, Play/Stop/SetSwitch/SetState, random/shuffle/sequence/continuous/switch/layer
+  containers, randomised volume/pitch/LPF, loops, max instances, WAI culling, 3D
+  attenuation curves + equal-power panning from the camera, 48 kHz mixer + limiter,
+  800 samples per 60 Hz tick), cpal output. Viewer: `--sound` audition, stage mode posts
+  SeTrack events from the motions' `_seq.bxm` (footsteps, swings, cloth, voice) and an
+  explosion per `--fx`; `--record` renders audio offline in lockstep and muxes AAC.
+  Tool: `cpk`, `bnk`, `bnk-find`, `sound-wav`. Captures
+  `progress/2026-10-03_05_sounds.{png,mp4}` (audio mean −24.2 dB, max −2.2 dB). Gaps:
+  no bus hierarchy/RTPCs/effects, effect↔sound link and surface materials not from
+  game data, Wwise runtime not mapped in Ghidra. Next: Music.

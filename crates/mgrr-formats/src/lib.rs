@@ -3,6 +3,7 @@
 //! Every parser here works on byte slices and never touches the filesystem;
 //! mounting the Steam install is `mgrr-vfs`'s job.
 
+pub mod bnk;
 pub mod bxm;
 pub mod cpk;
 pub mod crilayla;
@@ -13,7 +14,10 @@ pub mod est;
 pub mod ly2;
 pub mod mot;
 pub mod scr;
+pub mod sfs;
 pub mod utf;
+pub mod wai;
+pub mod wem;
 pub mod wmb;
 pub mod wta;
 

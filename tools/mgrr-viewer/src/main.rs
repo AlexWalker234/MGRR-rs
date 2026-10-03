@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod fx;
+mod sound;
 mod stage;
 
 #[derive(Parser)]
@@ -137,6 +138,28 @@ struct Cli {
     /// Sword trail effect (two-point strip EST).
     #[arg(long, default_value = "pl/pl000f.dat:000")]
     trail: String,
+    /// Audition a sound event (name or decimal id): without --stage, plays it
+    /// through the audio device (or renders it to --sound-wav) and exits.
+    #[arg(long)]
+    sound: Option<String>,
+    /// DATs (or loose `sound/*.bnk`) whose Wwise banks to load (Init.bnk is
+    /// always loaded).
+    #[arg(long, value_delimiter = ',', default_value = "pl/pl0010.dat,pl/pl0102.dat,pl/ple010_us.dat,core.dat")]
+    sound_banks: Vec<String>,
+    /// Switch / state values for --sound, `group=value` (names or ids).
+    #[arg(long, value_delimiter = ',')]
+    sound_set: Vec<String>,
+    /// --sound: render offline to this WAV instead of playing.
+    #[arg(long)]
+    sound_wav: Option<PathBuf>,
+    #[arg(long, default_value_t = 1)]
+    sound_repeat: u32,
+    /// Stage mode: no sound.
+    #[arg(long)]
+    no_sound: bool,
+    /// Stage mode: sound event posted for each --fx effect when it fires.
+    #[arg(long, default_value = "wp1010_se_grenade_explosion")]
+    fx_sound: String,
 }
 
 /// Motion playback for the viewer: a fixed schedule of looping motions,
@@ -402,7 +425,7 @@ fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
                 println!("frame {i}/{frames}");
             }
         }
-        sink.finish(out)?;
+        sink.finish(out, None)?;
     }
     Ok(())
 }
@@ -432,15 +455,24 @@ impl FrameSink {
         Ok(())
     }
 
-    fn finish(mut self, out: &Path) -> Result<()> {
+    /// Path for a soundtrack WAV inside the frame folder.
+    fn audio_path(&self) -> PathBuf {
+        self.dir.join("audio.wav")
+    }
+
+    /// Encodes the frames (plus `audio`, a WAV muxed as AAC) to `out`.
+    fn finish(mut self, out: &Path, audio: Option<&Path>) -> Result<()> {
         for w in self.workers.drain(..) {
             w.join().expect("png worker panicked")?;
         }
         ensure_parent(out)?;
         let out_abs = std::path::absolute(out)?;
-        let status = std::process::Command::new("ffmpeg")
-            .current_dir(&self.dir)
-            .args(["-y", "-loglevel", "error", "-framerate", "60", "-i", "frame_%05d.png"])
+        let mut cmd = std::process::Command::new("ffmpeg");
+        cmd.current_dir(&self.dir).args(["-y", "-loglevel", "error", "-framerate", "60", "-i", "frame_%05d.png"]);
+        if let Some(a) = audio {
+            cmd.arg("-i").arg(std::path::absolute(a)?).args(["-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-shortest"]);
+        }
+        let status = cmd
             .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18"])
             .arg(&out_abs)
             .status()
@@ -647,6 +679,9 @@ fn main() -> Result<()> {
     }
     let mut cli = cli;
     let vfs = Vfs::open_default()?;
+    if cli.sound.is_some() && cli.stage.is_none() {
+        return sound::audition(&cli, &vfs);
+    }
     if cli.effect.is_some() {
         if cli.screenshot.is_none() && cli.record.is_none() {
             bail!("--effect is headless only: add --screenshot and/or --record");

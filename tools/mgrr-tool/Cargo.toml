@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 mgrr-formats.workspace = true
 mgrr-vfs.workspace = true
+mgrr-audio.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 env_logger.workspace = true

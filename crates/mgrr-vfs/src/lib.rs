@@ -58,6 +58,37 @@ struct Archive {
     file: Mutex<BufReader<File>>,
 }
 
+/// A CPK opened on its own (not mounted), addressed by entry index or ID.
+pub struct LooseCpk {
+    pub path: PathBuf,
+    pub cpk: Cpk,
+    file: Mutex<BufReader<File>>,
+    by_id: HashMap<u32, usize>,
+}
+
+impl LooseCpk {
+    pub fn open(path: &Path) -> Result<Self> {
+        let mut f = BufReader::new(File::open(path)?);
+        let cpk = Cpk::open(&mut f)?;
+        let by_id = cpk.entries.iter().enumerate().map(|(i, e)| (e.id, i)).collect();
+        Ok(LooseCpk { path: path.to_path_buf(), cpk, file: Mutex::new(f), by_id })
+    }
+
+    pub fn entry_by_id(&self, id: u32) -> Option<&CpkEntry> {
+        self.by_id.get(&id).map(|&i| &self.cpk.entries[i])
+    }
+
+    pub fn read_entry(&self, e: &CpkEntry) -> Result<Vec<u8>> {
+        let mut f = self.file.lock().unwrap();
+        Ok(self.cpk.read(&mut *f, e)?)
+    }
+
+    pub fn read_id(&self, id: u32) -> Result<Vec<u8>> {
+        let e = self.entry_by_id(id).ok_or_else(|| VfsError::MissingFile(format!("{}#{id}", self.path.display())))?;
+        self.read_entry(e)
+    }
+}
+
 pub struct Vfs {
     pub root: PathBuf,
     archives: Vec<Archive>,
@@ -109,6 +140,26 @@ impl Vfs {
         let a = &self.archives[ai];
         let mut f = a.file.lock().unwrap();
         Ok(a.cpk.read(&mut *f, &a.cpk.entries[ei])?)
+    }
+
+    /// Reads `path` from the mounted CPKs, falling back to a loose file under
+    /// `GameData/` (e.g. `sound/Init.bnk`, `shader.dat`). CPK copies win, as
+    /// patch archives carry newer versions of some loose files.
+    pub fn read_any(&self, path: &str) -> Result<Vec<u8>> {
+        if self.exists(path) {
+            return self.read(path);
+        }
+        let loose = self.root.join("GameData").join(path);
+        if loose.is_file() {
+            return Ok(std::fs::read(loose)?);
+        }
+        Err(VfsError::MissingFile(path.to_string()))
+    }
+
+    /// Opens a loose CPK under `GameData/` that is not mounted into the
+    /// path index (the ID-only `sound/stream*.cpk` archives).
+    pub fn open_loose_cpk(&self, path: &str) -> Result<LooseCpk> {
+        LooseCpk::open(&self.root.join("GameData").join(path))
     }
 
     /// All mounted file paths with the archive they resolve to.

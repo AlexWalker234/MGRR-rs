@@ -68,9 +68,46 @@ impl Cpk {
                 });
             }
         } else {
-            return Err(Error::Invalid("CPK without TOC (ITOC-only) is not supported yet".into()));
+            let itoc_off = header.get_u64(0, "ItocOffset").unwrap_or(0);
+            if itoc_off == 0 {
+                return Err(Error::Invalid("CPK without TOC or ITOC".into()));
+            }
+            let itoc = read_chunk(r, itoc_off, b"ITOC")?;
+            let align = header.get_u64(0, "Align").unwrap_or(1).max(1);
+            entries = Self::itoc_entries(&itoc, content_off, align)?;
         }
         Ok(Cpk { header, entries })
+    }
+
+    /// ID-only archives (`GameData/sound/stream*.cpk`): the `ITOC` table holds
+    /// two nested tables, `DataL` (u16 sizes) and `DataH` (u32 sizes), each with
+    /// `ID`, `FileSize`, `ExtractSize`. Files follow `ContentOffset` in ID
+    /// order, each start aligned to `Align`. Entries are named by decimal ID.
+    fn itoc_entries(itoc: &UtfTable, content_off: u64, align: u64) -> Result<Vec<CpkEntry>> {
+        let mut files: Vec<(u32, u64, u64)> = Vec::new();
+        for name in ["DataL", "DataH"] {
+            if let Some(crate::utf::Value::Data(blob)) = itoc.get(0, name) {
+                if blob.is_empty() {
+                    continue;
+                }
+                let t = UtfTable::parse(blob)?;
+                for row in 0..t.rows.len() {
+                    let id = t.get_u64(row, "ID").unwrap_or(0) as u32;
+                    let size = t.get_u64(row, "FileSize").unwrap_or(0);
+                    let ext = t.get_u64(row, "ExtractSize").unwrap_or(size);
+                    files.push((id, size, ext));
+                }
+            }
+        }
+        files.sort_by_key(|f| f.0);
+        let mut off = content_off;
+        let mut entries = Vec::with_capacity(files.len());
+        for (id, size, extract_size) in files {
+            entries.push(CpkEntry { path: id.to_string(), id, offset: off, size, extract_size });
+            off += size;
+            off = off.div_ceil(align) * align;
+        }
+        Ok(entries)
     }
 
     pub fn find(&self, path: &str) -> Option<&CpkEntry> {

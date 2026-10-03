@@ -61,6 +61,46 @@ enum Cmd {
     /// List the map models of a room's `.scr` (placement, size, shaders) and
     /// the object instances of its `.ly2` (e.g. `sta/ra01.dat`).
     Room { path: String },
+    /// List a loose CPK under GameData (e.g. `sound/stream.cpk`): id, offset,
+    /// size and the first bytes of each entry.
+    Cpk { path: String, limit: Option<usize> },
+    /// Summarise the Wwise banks of a DAT (or a loose bank under GameData,
+    /// e.g. `sound/Init.bnk`): media, HIRC objects by type, events with names
+    /// from the Debug/sound cue lists.
+    Bnk {
+        path: String,
+        /// Print one object (decimal id or name) in full.
+        id: Option<String>,
+    },
+    /// Find which banks (DAT members) define events whose name contains `text`.
+    BnkFind { text: String },
+    /// Render an event offline to a WAV (48 kHz stereo). `banks` = comma
+    /// separated DATs whose banks to load (Init.bnk is always loaded).
+    /// Keep the output under re/ — it is game content.
+    SoundWav {
+        banks: String,
+        event: String,
+        out: PathBuf,
+        #[arg(long, default_value_t = 4.0)]
+        seconds: f32,
+        /// Switch/state assignments `group=value` (names or ids).
+        #[arg(long, value_delimiter = ',')]
+        set: Vec<String>,
+    },
+}
+
+fn bank_bytes(vfs: &Vfs, path: &str) -> Result<Vec<(String, Vec<u8>)>> {
+    if path.ends_with(".bnk") {
+        return Ok(vec![(path.to_string(), vfs.read_any(path)?)]);
+    }
+    let d = vfs.read(path)?;
+    let dat = Dat::parse(&d)?;
+    Ok(dat
+        .entries
+        .iter()
+        .filter(|e| e.name.ends_with(".bnk"))
+        .filter_map(|e| Some((e.name.clone(), dat.bytes(e)?.to_vec())))
+        .collect())
 }
 
 /// Reads `path` from the VFS, or `member` from inside the DAT at `path`.
@@ -273,6 +313,98 @@ fn main() -> Result<()> {
                         if e.is_compressed() { "\tz" } else { "" }
                     );
                 }
+            }
+        }
+        Cmd::Bnk { path, id } => {
+            use mgrr_formats::bnk::{Bank, HircKind};
+            let names = mgrr_audio::Names::load(&vfs);
+            for (name, bytes) in bank_bytes(&vfs, &path)? {
+                let bank = Bank::parse(&bytes)?;
+                let h = &bank.header;
+                println!("{name}: version {} id {:#x} language {} | {} media, {} HIRC objects", h.version, h.id, h.language, bank.media.len(), bank.hirc.len());
+                if let Some(q) = &id {
+                    let want = names.resolve(q);
+                    for o in bank.hirc.iter().filter(|o| o.id == want) {
+                        println!("{} = {:#?}", names.label(o.id), o);
+                    }
+                    continue;
+                }
+                let mut types = std::collections::BTreeMap::<u8, usize>::new();
+                for o in &bank.hirc {
+                    *types.entry(o.type_id()).or_default() += 1;
+                }
+                println!("  objects by type {types:?}");
+                let mut modes = std::collections::BTreeMap::<(u8, u8, bool, bool), usize>::new();
+                for o in &bank.hirc {
+                    if let HircKind::RanSeq(c) = &o.kind {
+                        *modes.entry((c.mode, c.random_mode, c.continuous, c.reset_playlist_at_each_play)).or_default() += 1;
+                    }
+                }
+                println!("  random/sequence containers by (mode, random mode, continuous, reset playlist): {modes:?}");
+                let obj = |id: u32| bank.hirc.iter().find(|o| o.id == id);
+                for o in &bank.hirc {
+                    let HircKind::Event(actions) = &o.kind else { continue };
+                    let mut desc = Vec::new();
+                    for a in actions {
+                        if let Some(HircKind::Action(act)) = obj(*a).map(|o| &o.kind) {
+                            let t = obj(act.target).map_or("ext".to_string(), |t| format!("type {}", t.type_id()));
+                            desc.push(format!("{:#06x}->{} ({t})", act.kind, names.label(act.target)));
+                        }
+                    }
+                    println!("  event {:>10} {:<44} {}", o.id, names.name(o.id).unwrap_or("?"), desc.join(", "));
+                }
+            }
+        }
+        Cmd::BnkFind { text } => {
+            use mgrr_formats::bnk::{Bank, HircKind};
+            let names = mgrr_audio::Names::load(&vfs);
+            let paths: Vec<String> = vfs.files().map(|f| f.0.to_string()).filter(|p| p.ends_with(".dat")).collect();
+            for p in paths {
+                let Ok(banks) = bank_bytes(&vfs, &p) else { continue };
+                for (bn, b) in banks {
+                    let Ok(bank) = Bank::parse(&b) else { continue };
+                    for o in &bank.hirc {
+                        if matches!(o.kind, HircKind::Event(_)) {
+                            if let Some(n) = names.name(o.id).filter(|n| n.contains(&text)) {
+                                println!("{p}/{bn}\t{}\t{n}", o.id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Cmd::SoundWav { banks, event, out, seconds, set } => {
+            let mut e = mgrr_audio::SoundEngine::from_install(&vfs)?;
+            e.verbose = true;
+            for b in banks.split(',').filter(|s| !s.is_empty()) {
+                if b.ends_with(".bnk") {
+                    e.load_bank(b, vfs.read_any(b)?)?;
+                } else {
+                    e.load_dat_banks(&vfs, b)?;
+                }
+            }
+            for s in &set {
+                let (g, v) = s.split_once('=').ok_or_else(|| anyhow::anyhow!("--set group=value"))?;
+                let (g, v) = (e.names.resolve(g), e.names.resolve(v));
+                e.set_switch(0, g, v);
+                e.set_state(g, v);
+            }
+            if !e.post_event_name(&event, 0) {
+                anyhow::bail!("event {event} not found in {:?}", e.bank_names());
+            }
+            let buf = e.render_ticks((seconds * 60.0).ceil() as usize);
+            let rms = (buf.iter().map(|s| s * s).sum::<f32>() / buf.len().max(1) as f32).sqrt();
+            let peak = buf.iter().fold(0.0f32, |a, s| a.max(s.abs()));
+            mgrr_audio::wav::write_wav(&out, mgrr_audio::OUTPUT_RATE, 2, &buf)?;
+            println!("wrote {} ({seconds} s, rms {rms:.4}, peak {peak:.3}); {:?}", out.display(), e.stats);
+        }
+        Cmd::Cpk { path, limit } => {
+            let c = vfs.open_loose_cpk(&path)?;
+            println!("{} entries", c.cpk.entries.len());
+            for e in c.cpk.entries.iter().take(limit.unwrap_or(usize::MAX)) {
+                let d = c.read_entry(e)?;
+                let head: String = d.iter().take(16).map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" ");
+                println!("{}\t{}\t{:#x}\t{}\t{head}", e.path, e.id, e.offset, e.size);
             }
         }
         Cmd::Stats => {

@@ -26,6 +26,8 @@ struct Scene {
     fx: Option<FxRuntime>,
     /// Absolute (start, end) times when the sword trail is on.
     attack_windows: Vec<(f32, f32)>,
+    /// Sound: animation SeTrack events, --fx explosions (mgrr-audio).
+    sound: Option<crate::sound::SoundRuntime>,
 }
 
 /// Sword bone of pl0100 the blade (pl0102, blade along +Z) is held by: the
@@ -76,7 +78,7 @@ fn water_models(renderer: &Renderer, lib: &EffectLibrary) -> Vec<GpuModel> {
 }
 
 impl Scene {
-    fn load(renderer: &Renderer, vfs: &Vfs, cli: &Cli) -> Result<Scene> {
+    fn load(renderer: &Renderer, vfs: &Vfs, cli: &Cli, realtime_audio: bool) -> Result<Scene> {
         let id = cli.stage.as_deref().unwrap();
         let t0 = std::time::Instant::now();
         let desc = mgrr_stage::resolve(vfs, id)?;
@@ -201,7 +203,31 @@ impl Scene {
                 println!("attack windows: {attack_windows:.2?}");
             }
         }
-        Ok(Scene { gpu, lighting, start, player, water, sword, fx: Some(fx), attack_windows })
+        let mut sound = None;
+        if !cli.no_sound {
+            match crate::sound::SoundRuntime::new(vfs, &cli.sound_banks, realtime_audio) {
+                Ok(mut s) => {
+                    if let Some((_, Some(a))) = &player {
+                        let dat_path = cli.anim_dat.as_deref().unwrap_or(&cli.path);
+                        let bytes = vfs.read(dat_path)?;
+                        s.add_animation(&Dat::parse(&bytes)?, a);
+                    }
+                    let rot = Quat::from_rotation_y(start.yaw_degrees.to_radians());
+                    for (i, spec) in cli.fx.iter().enumerate() {
+                        let (_, pos, at, every, _) = crate::fx::parse_fx_spec(spec)?;
+                        s.add_fx(&cli.fx_sound, i, start.position + rot * pos, at, every);
+                    }
+                    if let Some(ev) = &cli.sound {
+                        s.add_cue(0.5, ev, crate::sound::PLAYER);
+                    }
+                    let preview: Vec<String> = s.cues.iter().take(16).map(|c| format!("{:.2}s {}", c.time, c.label)).collect();
+                    println!("sound cues: {} (first: {preview:?})", s.cues.len());
+                    sound = Some(s);
+                }
+                Err(e) => println!("no sound: {e}"),
+            }
+        }
+        Ok(Scene { gpu, lighting, start, player, water, sword, fx: Some(fx), attack_windows, sound })
     }
 
     /// World positions of the blade base and tip at animation time `t`
@@ -260,6 +286,13 @@ impl Scene {
 
     fn fx_draw(&self) -> Option<(&mgrr_render::fx::FxPass, &mgrr_render::fx::FxDrawList)> {
         self.fx.as_ref().map(|f| (&f.pass, &f.list))
+    }
+
+    /// Listener = camera; Raiden's sound position = his chest.
+    fn update_listener(&self, eye: Vec3, target: Vec3) {
+        if let Some(s) = &self.sound {
+            s.set_listener(eye, target, self.to_world(Vec3::new(0.0, 1.0, 0.0)));
+        }
     }
 
     /// Player-relative frame → world: +Z = the player's facing.
@@ -344,7 +377,7 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
     let (gpu, _) = Gpu::new(None)?;
     println!("adapter: {} (BC textures: {})", gpu.adapter_name(), gpu.bc);
     let renderer = Renderer::new(&gpu, CAPTURE_FORMAT, cli.msaa);
-    let mut scene = Scene::load(&renderer, vfs, cli)?;
+    let mut scene = Scene::load(&renderer, vfs, cli, false)?;
     let targets = renderer.create_targets(cli.width, cli.height);
     let aspect = cli.width as f32 / cli.height as f32;
     let mut opts = options(cli);
@@ -383,7 +416,7 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
     if let Some(out) = &cli.record {
         if cli.screenshot.is_some() {
             // The effects only run forwards; start over.
-            scene = Scene::load(&renderer, vfs, cli)?;
+            scene = Scene::load(&renderer, vfs, cli, false)?;
         }
         let frames = (cli.seconds * 60.0).round().max(1.0) as u32;
         let mut sink = FrameSink::new()?;
@@ -392,6 +425,11 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
             scene.animate(&renderer.queue, t);
             opts.time = t;
             let view = view_for(&scene, &keys, t, aspect);
+            let (e, tg) = sample_path(&keys, t);
+            scene.update_listener(scene.to_world(e), scene.to_world(tg));
+            if let Some(s) = scene.sound.as_mut() {
+                s.render_tick(t);
+            }
             scene.prepare_fx(&renderer, &targets, &view);
             let rgba = capture_scene_fx(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts, scene.fx_draw())?;
             sink.push(cli.width, cli.height, rgba)?;
@@ -400,7 +438,15 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
                 println!("frame {i}/{frames}: {} draws, {} culled", st.draws, st.draws_culled);
             }
         }
-        sink.finish(out)?;
+        let audio = match &scene.sound {
+            Some(s) => {
+                let p = sink.audio_path();
+                s.write_track(&p)?;
+                Some(p)
+            }
+            None => None,
+        };
+        sink.finish(out, audio.as_deref())?;
     }
     Ok(())
 }
@@ -465,7 +511,7 @@ impl App {
         };
         surface.configure(&gpu.device, &config);
         let renderer = Renderer::new(&gpu, format, self.cli.msaa);
-        let scene = Scene::load(&renderer, &self.vfs, &self.cli)?;
+        let scene = Scene::load(&renderer, &self.vfs, &self.cli, true)?;
         let keys = parse_path(self.cli.camera_path.as_deref().unwrap_or(DEFAULT_PATH))?;
         let (e, t) = sample_path(&keys, 0.0);
         let camera = FlyCamera::looking_at(scene.to_world(e), scene.to_world(t));
@@ -585,6 +631,10 @@ impl ApplicationHandler for App {
                     s.anim_time += dt;
                 }
                 s.scene.animate(&s.renderer.queue, s.anim_time);
+                s.scene.update_listener(s.camera.position, s.camera.position + s.camera.forward());
+                if let Some(snd) = s.scene.sound.as_mut() {
+                    snd.post_until(s.anim_time);
+                }
 
                 let frame = match s.surface.get_current_texture() {
                     wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,

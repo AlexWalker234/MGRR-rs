@@ -208,7 +208,7 @@ pub fn preview(cli: &Cli, vfs: &Vfs) -> Result<()> {
             let rgba = frame(&mut rt, t, cli.yaw + orbit * i as f32 / frames as f32)?;
             sink.push(cli.width, cli.height, rgba)?;
         }
-        sink.finish(out)?;
+        sink.finish(out, None)?;
     }
     Ok(())
 }

@@ -1,0 +1,26 @@
+[package]
+name = "mgrr-audio"
+description = "Wwise-compatible sound playback for MGRR-rs: wem decoding, event resolution, 3D mixing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["device"]
+# Real-time output through cpal (WASAPI on Windows). Offline rendering works without it.
+device = ["dep:cpal"]
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+thiserror.workspace = true
+log.workspace = true
+glam.workspace = true
+encoding_rs = "0.8"
+# Pure-Rust Vorbis decoder (MIT/Apache-2.0); fed with rebuilt Wwise packets.
+lewton = "0.10"
+cpal = { version = "0.18", optional = true }
+
+[dev-dependencies]
+anyhow.workspace = true
