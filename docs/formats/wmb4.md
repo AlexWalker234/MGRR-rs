@@ -105,6 +105,10 @@ entries:
 Group usage over the install: group 0 in 1,224 files, 1 in 151, 2 in 54, 3 in 67.
 pl0100 uses group 0 (23 entries) and group 3 (2 entries, both for mesh `body`).
 Meaning of groups 1–3 is unknown (render pass / LOD / shadow are candidates).
+Rendering pl0100 shows its group 3 batches are alternate geometry for `body` (the
+cyborg skull under the face skin and darker limb surfaces, bone sets 11/12); drawn
+together with group 0 they poke through the skin, so the renderer draws group 0 only
+(`docs/render.md`).
 
 ## Bones (0x20 bytes)
 

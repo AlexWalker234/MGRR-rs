@@ -1,0 +1,21 @@
+[package]
+name = "mgrr-viewer"
+description = "Model viewer + headless screenshot / turntable recording harness (local use only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+mgrr-render.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+glam.workspace = true
+pollster.workspace = true
+image.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+log.workspace = true
+env_logger.workspace = true

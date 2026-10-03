@@ -99,6 +99,7 @@ Implemented parsers live in `crates/mgrr-formats`.
 | WTB | `.wtb` | ✅ | same header, data in-file (offsets from file start); one TGA in `color_table.wtb` |
 | DDS | (inside WTP/WTB) | ✅ | header reader + CPU BC1/2/3 decode (`dds.rs`); DXT1/DXT5 dominate |
 | WMB4 | `.wmb` | ✅ | 1,241/1,241 parse; vertex layout from format flags, u16 tri-lists relative to batch vertex start; `docs/formats/wmb4.md` |
+| D3D9 shaders | `shader*.dat` → `.pso` `.vso` | 🔨 | loose DATs of ps/vs_3_0 bytecode; names + CTAB constants mapped (not executed), `docs/re/shaders.md` |
 | MOT | `.mot` | ⏳ | animation (`mot\0`) |
 | BXM | `.bxm` | ⏳ | binary XML (`BXM\0`/`XML\0`), params/layouts |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
@@ -124,19 +125,21 @@ MGRR-rs/
   .mcp.json               Ghidra MCP server for Claude Code sessions in this folder
   crates/
     mgrr-formats/         pure parsers (bytes in, structs out), no I/O
-    mgrr-vfs/             finds the Steam install, mounts CPKs, reads files
-    mgrr-render/          wgpu renderer (replaces D3D9)            [planned]
+    mgrr-vfs/             finds the Steam install, mounts CPKs, reads files; ObjectFiles (dat+dtt)
+    mgrr-render/          wgpu renderer (replaces D3D9): GpuModel, Renderer, OrbitCamera,
+                          material shader-name classification, offscreen capture
     mgrr-anim/            skeletons, MOT sampling, blending        [planned]
     mgrr-audio/           Wwise bank/wem playback                   [planned]
     mgrr-fx/              particles / effects                       [planned]
     mgrr-ui/              HUD, menus, fonts                         [planned]
     mgrr-game/            game loop, entities, camera, input        [planned]
   tools/
-    mgrr-tool/            CLI: ls / stats / extract / dat / model / export-obj
-    mgrr-viewer/          model viewer + screenshot/recording harness [planned]
+    mgrr-tool/            CLI: ls / stats / extract / dat / model / export-obj / textures
+    mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4
   docs/
     formats/              one page per file format
-    re/                   reverse-engineering notes: function map, structs
+    re/                   reverse-engineering notes: function map, structs, shaders.md
+    render.md             renderer pipeline, vertex/shader mapping, known gaps
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -176,6 +179,14 @@ cargo run -p mgrr-tool -- dat pl/pl0100.dat  # list a DAT container
 cargo run -p mgrr-tool -- extract pl/pl0100.dat re/extract/pl0100.dat
 cargo run -p mgrr-tool -- model pl/pl0100.dat                 # WMB4 + texture summary
 cargo run -p mgrr-tool -- export-obj pl/pl0100.dat re/obj/pl0100.obj   # bind-pose OBJ+MTL+DDS
+cargo run -p mgrr-tool -- textures pl/pl0100.dat re/tex/pl0100     # textures -> PNG (rgb + _a alpha)
+cargo run -p mgrr-tool -- dat GameData/shader.dat                  # loose DATs next to the CPKs work too
+cargo run --release -p mgrr-viewer -- pl/pl0100.dat                # window: drag = orbit, wheel = zoom,
+                                                  # 1/2/3 lit/albedo/normals, G flip normal green
+cargo run --release -p mgrr-viewer -- wp/wp1000.dat --screenshot re/shots/x.png [--yaw 60 --pitch 20]
+cargo run --release -p mgrr-viewer -- pl/pl0100.dat --record re/shots/x.mp4 --seconds 10
+  # more: --zoom, --focus, --view albedo|normals, --msaa 1|4, --all-meshes, --hide-groups, --hide-materials
+  # env: WGPU_BACKEND=dx12|vulkan, MGRR_NO_BC=1 (force CPU texture decode)
 cargo test --workspace -- --include-ignored                   # + tests over the real install
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
@@ -187,7 +198,16 @@ Gotchas:
 - PowerShell 5.1 `Set-Content`/`Add-Content -Encoding utf8` writes a BOM and CRLF;
   use the editor tools or `[IO.File]::WriteAllText(..., UTF8Encoding($false))` for
   source/TOML files.
-- Clippy (1.99) flags `chunks_exact(N)` with a constant N; use `as_chunks::<N>()`.
+- Clippy (1.99) flags `chunks_exact(N)` with a constant N; use `as_chunks::<N>()`, and
+  `x % n == 0` (use `is_multiple_of`).
+- wgpu 30 API notes: `Instance::new(InstanceDescriptor::new_without_display_handle())`,
+  `RequestAdapterOptions`/`DeviceDescriptor` need `..Default::default()`,
+  `get_current_texture()` returns `CurrentSurfaceTexture::{Success,Suboptimal,..}`,
+  present with `queue.present(frame)`, `SurfaceConfiguration.color_space`,
+  `PipelineLayoutDescriptor { bind_group_layouts: &[Some(&bgl)], immediate_size }`,
+  vertex `buffers: &[Some(layout)]`, `depth_write_enabled: Some(bool)`, `multiview_mask`.
+- The Vulkan loader prints a harmless `windows_read_data_files_in_registry` warning.
+- The viewer's `--record` writes frames under `./re/tmp`; run it from the repo root.
 
 Format gotchas (models):
 - WMB4 batch indices are relative to `Batch::vertex_start` (draw with base vertex),
@@ -201,6 +221,17 @@ Format gotchas (models):
 - A WTP is found in `<same stem>.dtt`; DLC copies may need `<member stem>.dtt`
   (`wp/wpd003.dat` → `wp/wp1003.dtt`). `pl/pl0800_us.dat`'s WTA matches no WTP.
 - Header bounding boxes (model and per mesh) are centre + half-extents.
+
+Rendering gotchas (`docs/render.md`):
+- WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
+  **clockwise** — use `FrontFace::Cw`. No mirroring needed.
+- Draw only batch-data group 0 by default: pl0100's group 3 is alternate geometry (the
+  cyborg skull under the face) that pokes through the skin.
+- Hide `*_dam1`/`*_dam2`/`danmen*`/`*blood*` meshes for the default undamaged look.
+- Albedo alpha on characters is a specular mask, not opacity. Flag `t` in a shader name
+  means specular-power map, not alpha test.
+- Material `parameters` are the pixel-shader constants from **c40** on (c41 = specularParam).
+- WMB texture slot numbers are semantic ids, not D3D9 sampler registers.
 
 ---
 
@@ -238,8 +269,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 |---|---|---|---|
 | 0 | Tooling, Ghidra analysis, VFS (CPK/UTF/CRILAYLA/DAT) | ✅ | `mgrr-tool stats` lists every file in the install |
 | 1 | **Models**: WMB4 + WTA/WTP textures | ✅ | Raiden (`pl0100`) loads with all meshes, bones, materials, textures |
-| 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | 🔨 next | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
-| 3 | **Animation**: MOT, skeleton, skinning | ⏳ | Raiden idle/run animations play skinned |
+| 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | ✅ | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
+| 3 | **Animation**: MOT, skeleton, skinning | 🔨 next | Raiden idle/run animations play skinned |
 | 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ⏳ | A stage loads and renders around Raiden |
 | 5 | **Particles / effects** (`.eff`, `.est`) | ⏳ | Sword trail + spark effects render |
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ⏳ | Footsteps / sword SFX play |
@@ -270,13 +301,22 @@ After each main merge (end of a subsystem, or a visible milestone):
 - Look at the screenshot yourself (Read tool) to check it shows what you expect before
   calling the milestone done.
 
+Exact commands (from the repo root, release build; Raiden front 3/4 + 10 s turntable):
+```powershell
+cargo build --release -p mgrr-viewer
+.\target\release\mgrr-viewer.exe pl/pl0100.dat --screenshot progress\2026-10-03_01_models-rendering.png
+.\target\release\mgrr-viewer.exe pl/pl0100.dat --record progress\2026-10-03_01_models-rendering.mp4 --seconds 10
+.\target\release\mgrr-viewer.exe wp/wp1000.dat --screenshot progress\2026-10-03_01_extra.png --yaw 60 --pitch 20
+```
+
 ---
 
 ## 9. Deliberate deviations
 
 | Area | Original | Rewrite | Why |
 |---|---|---|---|
-| Graphics API | Direct3D 9 | wgpu (D3D12/Vulkan) | portability; D3D9 shaders re-expressed in WGSL |
+| Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; D3D9 shaders re-expressed in WGSL (first approximation, `crates/mgrr-render/src/model.wgsl`) |
+| Viewer lighting | stage lights, shadow maps, post FX | camera-relative key/fill + hemisphere ambient | no stage/lighting data loaded yet; see `docs/render.md` |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 
 ---
@@ -294,3 +334,12 @@ After each main merge (end of a subsystem, or a visible milestone):
   4,915 textures in the install parse. pl0100: 15 meshes, 16,786 verts, 25,229 tris,
   95 bones, 15 materials, 45 textures. `mgrr-tool model` / `export-obj`. Docs:
   `docs/formats/wmb4.md`, `docs/formats/wta-wtp.md`. Next: Rendering.
+- **2026-10-03** — Subsystem 2 (Rendering) done. `mgrr-render` (wgpu 30, Vulkan/DX12):
+  WMB4 upload (expanded 60-byte vertices, u16 indices, base-vertex draws), BC1-5 textures
+  uploaded as-is with mips (CPU decode fallback), per-material bind groups, depth, 4x MSAA,
+  opaque/cutout/blend pipelines, WGSL albedo + tangent-space normal map + key/fill/ambient.
+  `mgrr-viewer` window + `--screenshot` / `--record` (ffmpeg). `shader.dat` decoded:
+  all 318 material shader names map to `modelshader*.pso`; CTAB names give flag letters
+  and material params = constants from c40 (`docs/re/shaders.md`). Group 0 / damage-mesh
+  visibility rules. Captures: `progress/2026-10-03_01_models-rendering.{png,mp4}`,
+  `_extra.png` (wp1000 RPG). Next: Animation.

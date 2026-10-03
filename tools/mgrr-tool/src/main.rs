@@ -4,6 +4,7 @@ use mgrr_formats::dat::Dat;
 use mgrr_formats::dds::Dds;
 use mgrr_formats::wmb::Wmb;
 use mgrr_formats::wta::{Texture, TextureSet};
+use mgrr_vfs::object::ObjectFiles;
 use mgrr_vfs::Vfs;
 use std::path::{Path, PathBuf};
 
@@ -29,48 +30,9 @@ enum Cmd {
     /// Write the bind pose of an object's model as OBJ (+ MTL and DDS files
     /// next to it). Keep the output under re/ — it is game content.
     ExportObj { path: String, out: PathBuf },
-}
-
-/// An object's .dat, its .dtt (if any) and the names of the members we use.
-struct ObjectFiles {
-    dat: Vec<u8>,
-    dtt: Vec<u8>,
-}
-
-impl ObjectFiles {
-    fn load(vfs: &Vfs, path: &str) -> Result<Self> {
-        let dat = vfs.read(path)?;
-        let stem = path.strip_suffix(".dat").unwrap_or(path);
-        let mut dtt = Vec::new();
-        let own = format!("{stem}.dtt");
-        if vfs.exists(&own) {
-            dtt = vfs.read(&own)?;
-        } else if let Some(w) = Dat::parse(&dat)?.find_ext("wta") {
-            // DLC copies may reference the base object's dtt by member name.
-            let dir = stem.rsplit_once('/').map_or("", |x| x.0);
-            let alt = format!("{dir}/{}.dtt", w.name.trim_end_matches(".wta"));
-            if vfs.exists(&alt) {
-                dtt = vfs.read(&alt)?;
-            }
-        }
-        Ok(ObjectFiles { dat, dtt })
-    }
-
-    fn model(&self) -> Result<(Wmb, TextureSet<'_>)> {
-        let dat = Dat::parse(&self.dat)?;
-        let wmb_e = dat.find_ext("wmb").ok_or_else(|| anyhow::anyhow!("no .wmb in this .dat"))?;
-        let wmb = Wmb::parse(dat.bytes(wmb_e).unwrap())?;
-        let tex = match dat.find_ext("wta") {
-            None => TextureSet::default(),
-            Some(e) => {
-                let wtp_name = e.name.replace(".wta", ".wtp");
-                let dtt = Dat::parse(&self.dtt).ok();
-                let wtp = dtt.as_ref().and_then(|d| d.get(&wtp_name)).or_else(|| dat.get(&wtp_name)).unwrap_or(&[]);
-                TextureSet::from_wta_wtp(dat.bytes(e).unwrap(), wtp)?
-            }
-        };
-        Ok((wmb, tex))
-    }
+    /// Decode an object's textures (top mip, RGBA) to PNG files <id>.png.
+    /// Keep the output under re/ — it is game content.
+    Textures { path: String, out: PathBuf },
 }
 
 fn dds_desc(t: &Texture) -> String {
@@ -248,7 +210,10 @@ fn main() -> Result<()> {
             println!("wrote {} bytes to {}", d.len(), out.display());
         }
         Cmd::Dat { path } => {
-            let d = vfs.read(&path)?;
+            // Loose files next to the CPKs (e.g. GameData/shader.dat) are read
+            // directly from the install (read-only).
+            let loose = vfs.root.join(&path);
+            let d = if !vfs.exists(&path) && loose.is_file() { std::fs::read(&loose)? } else { vfs.read(&path)? };
             let dat = Dat::parse(&d)?;
             for e in &dat.entries {
                 println!("{:<32} {:>10} @ {:#x}", e.name, e.size, e.offset);
@@ -266,6 +231,25 @@ fn main() -> Result<()> {
                 std::fs::create_dir_all(dir)?;
             }
             export_obj(&wmb, &tex, &out)?;
+        }
+        Cmd::Textures { path, out } => {
+            let files = ObjectFiles::load(&vfs, &path)?;
+            let (_, tex) = files.model()?;
+            std::fs::create_dir_all(&out)?;
+            for t in &tex.textures {
+                let Ok(d) = Dds::parse(t.dds) else { continue };
+                let Some(rgba) = d.decode_rgba8() else {
+                    println!("{:08x}: {:?} not decodable", t.id, d.format);
+                    continue;
+                };
+                // Colour and alpha separately: alpha is often a mask, not opacity.
+                let rgb: Vec<u8> = rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+                let a: Vec<u8> = rgba.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
+                let p = out.join(format!("{:08x}.png", t.id));
+                image::save_buffer(&p, &rgb, d.width, d.height, image::ExtendedColorType::Rgb8)?;
+                image::save_buffer(out.join(format!("{:08x}_a.png", t.id)), &a, d.width, d.height, image::ExtendedColorType::L8)?;
+                println!("{}", p.display());
+            }
         }
     }
     Ok(())

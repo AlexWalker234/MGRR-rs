@@ -3,7 +3,9 @@ resolver = "2"
 members = [
     "crates/mgrr-formats",
     "crates/mgrr-vfs",
+    "crates/mgrr-render",
     "tools/mgrr-tool",
+    "tools/mgrr-viewer",
 ]
 
 [workspace.package]
@@ -23,6 +25,12 @@ glam = { version = "0.30", features = ["bytemuck"] }
 bytemuck = { version = "1", features = ["derive"] }
 mgrr-formats = { path = "crates/mgrr-formats" }
 mgrr-vfs = { path = "crates/mgrr-vfs" }
+mgrr-render = { path = "crates/mgrr-render" }
+# DEVIATION: the original renders with Direct3D 9; we use wgpu (DX12/Vulkan).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "vulkan", "wgsl"] }
+winit = "0.30"
+pollster = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [profile.dev]
 opt-level = 1

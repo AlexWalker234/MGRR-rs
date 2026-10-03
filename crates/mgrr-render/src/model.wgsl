@@ -1,0 +1,155 @@
+// First approximation of MGR:R's model shading (modelshader*.pso in
+// GameData/shader.dat). DEVIATION: the original is a D3D9 deferred-ish
+// pipeline (gbuffer*.pso + modelshader*.pso passes); this is a forward
+// albedo + tangent-space normal map + key/fill/ambient shader.
+
+struct Frame {
+    view_proj: mat4x4<f32>,
+    camera_pos: vec4<f32>,
+    // xyz = direction *towards* the light, w unused
+    key_dir: vec4<f32>,
+    key_color: vec4<f32>,
+    fill_dir: vec4<f32>,
+    fill_color: vec4<f32>,
+    // rgb = sky ambient, a unused
+    ambient_sky: vec4<f32>,
+    ambient_ground: vec4<f32>,
+    // x = debug mode (0 lit, 1 albedo, 2 normals), y = flip normal-map green
+    options: vec4<f32>,
+};
+
+struct Material {
+    // x = has normal map, y = alpha test reference (0 = off),
+    // z = specular strength, w = albedo alpha is a specular mask
+    params: vec4<f32>,
+    // x = skin-style wrap lighting, y = shininess, z = unlit
+    params2: vec4<f32>,
+};
+
+@group(0) @binding(0) var<uniform> frame: Frame;
+@group(1) @binding(0) var<uniform> material: Material;
+@group(1) @binding(1) var albedo_tex: texture_2d<f32>;
+@group(1) @binding(2) var normal_tex: texture_2d<f32>;
+@group(1) @binding(3) var samp: sampler;
+
+struct VsIn {
+    @location(0) position: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) tangent: vec4<f32>,
+    @location(3) uv: vec2<f32>,
+    @location(4) uv2: vec2<f32>,
+    @location(5) color: vec4<f32>,
+};
+
+struct VsOut {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) world_pos: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) tangent: vec4<f32>,
+    @location(3) uv: vec2<f32>,
+    @location(4) color: vec4<f32>,
+};
+
+@vertex
+fn vs_main(v: VsIn) -> VsOut {
+    var o: VsOut;
+    // Bind pose: WMB4 positions are already in model space (metres, Y up).
+    o.world_pos = v.position;
+    o.clip = frame.view_proj * vec4<f32>(v.position, 1.0);
+    o.normal = v.normal;
+    o.tangent = v.tangent;
+    o.uv = v.uv;
+    o.color = v.color;
+    return o;
+}
+
+fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
+    return pow(c, vec3<f32>(2.2));
+}
+
+@fragment
+fn fs_main(i: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    let albedo = textureSample(albedo_tex, samp, i.uv);
+    if (material.params.y > 0.0 && albedo.a < material.params.y) {
+        discard;
+    }
+
+    var n = normalize(i.normal);
+    if (!front) {
+        n = -n;
+    }
+    if (material.params.x > 0.5) {
+        var t = i.tangent.xyz - n * dot(i.tangent.xyz, n);
+        let tl = length(t);
+        if (tl > 1e-4) {
+            t = t / tl;
+            var sgn = 1.0;
+            if (i.tangent.w < 0.0) {
+                sgn = -1.0;
+            }
+            let b = cross(n, t) * sgn;
+            var m = textureSample(normal_tex, samp, i.uv).xyz * 2.0 - 1.0;
+            if (frame.options.y > 0.5) {
+                m.y = -m.y;
+            }
+            n = normalize(t * m.x + b * m.y + n * max(m.z, 0.05));
+        }
+    }
+
+    let mode = i32(frame.options.x + 0.5);
+    if (mode == 1 || material.params2.z > 0.5) {
+        return vec4<f32>(albedo.rgb, 1.0);
+    }
+    if (mode == 2) {
+        return vec4<f32>(srgb_to_linear(n * 0.5 + 0.5), 1.0);
+    }
+
+    let v = normalize(frame.camera_pos.xyz - i.world_pos);
+    let wrap = material.params2.x;
+    let nk = dot(n, frame.key_dir.xyz);
+    let nf = dot(n, frame.fill_dir.xyz);
+    let dk = max((nk + wrap) / (1.0 + wrap), 0.0);
+    let df = max((nf + wrap) / (1.0 + wrap), 0.0);
+    let hemi = mix(frame.ambient_ground.rgb, frame.ambient_sky.rgb, n.y * 0.5 + 0.5);
+    var diffuse = hemi + frame.key_color.rgb * dk + frame.fill_color.rgb * df;
+
+    var spec_mask = 1.0;
+    if (material.params.w > 0.5) {
+        spec_mask = albedo.a;
+    }
+    let h = normalize(frame.key_dir.xyz + v);
+    let shin = material.params2.y;
+    let spec = pow(max(dot(n, h), 0.0), shin) * (shin + 8.0) / 25.0 * step(0.0, nk);
+    let specular = frame.key_color.rgb * spec * material.params.z * spec_mask;
+    // Rim to separate the silhouette from the background.
+    let rim = pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.12;
+
+    let color = albedo.rgb * diffuse + specular + vec3<f32>(rim);
+    return vec4<f32>(color, 1.0);
+}
+
+// ---------------------------------------------------------------- background
+
+struct BgOut {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) t: f32,
+};
+
+@vertex
+fn bg_vs(@builtin(vertex_index) idx: u32) -> BgOut {
+    // Fullscreen triangle.
+    let x = f32((idx << 1u) & 2u) * 2.0 - 1.0;
+    let y = f32(idx & 2u) * 2.0 - 1.0;
+    var o: BgOut;
+    o.clip = vec4<f32>(x, y, 0.0, 1.0);
+    o.t = y * 0.5 + 0.5;
+    return o;
+}
+
+@fragment
+fn bg_fs(i: BgOut) -> @location(0) vec4<f32> {
+    // Neutral dark grey gradient, specified in sRGB.
+    let top = vec3<f32>(0.24, 0.24, 0.25);
+    let bottom = vec3<f32>(0.07, 0.07, 0.075);
+    return vec4<f32>(srgb_to_linear(mix(bottom, top, i.t)), 1.0);
+}

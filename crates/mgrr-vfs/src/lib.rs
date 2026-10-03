@@ -4,6 +4,8 @@
 //! runtime from the user's own Steam install. The install is found via the
 //! `MGRR_GAME_DIR` environment variable, then Steam's `libraryfolders.vdf`.
 
+pub mod object;
+
 use mgrr_formats::cpk::{Cpk, CpkEntry};
 use std::collections::HashMap;
 use std::fs::File;
