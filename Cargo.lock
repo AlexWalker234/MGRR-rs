@@ -1019,6 +1019,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mgrr-fx"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "log",
+ "mgrr-formats",
+ "mgrr-render",
+ "mgrr-vfs",
+]
+
+[[package]]
 name = "mgrr-render"
 version = "0.1.0"
 dependencies = [
@@ -1077,6 +1089,7 @@ dependencies = [
  "log",
  "mgrr-anim",
  "mgrr-formats",
+ "mgrr-fx",
  "mgrr-render",
  "mgrr-stage",
  "mgrr-vfs",

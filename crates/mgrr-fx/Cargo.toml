@@ -1,0 +1,15 @@
+[package]
+name = "mgrr-fx"
+description = "Particle effects for MGR:R: EST emitter simulation at 60 Hz, sword trails, GPU glue"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+mgrr-render.workspace = true
+glam.workspace = true
+log.workspace = true
+anyhow.workspace = true

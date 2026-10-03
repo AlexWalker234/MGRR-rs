@@ -22,6 +22,13 @@ enum Cmd {
     Ls { filter: Option<String> },
     /// Print summary counts per extension.
     Stats,
+    /// Count the members of every DAT/DTT in the install per extension
+    /// (with the first 4 bytes seen), optionally listing paths for one extension.
+    MemberStats { ext: Option<String> },
+    /// Extract every member with extension `ext` from all DATs (recursing into
+    /// nested DATs such as `.eff`) to `out/<vfs path>/<nested>/<name>`.
+    /// Keep the output under re/ — it is game content.
+    ExtractMembers { ext: String, out: PathBuf },
     /// Extract a file from the VFS to a local path.
     Extract { path: String, out: PathBuf },
     /// Extract every VFS file whose path matches a regex-free filter
@@ -42,6 +49,12 @@ enum Cmd {
     Bones { path: String },
     /// List the motions (.mot) inside a DAT, or dump one motion's records.
     Mot { path: String, name: Option<String> },
+    /// List the effect pack (`.eff` + `.eft`) of a DAT: EST tables with
+    /// their records, texture files, models. `core` = core/coreeff.dat.
+    Eff { path: String, est: Option<u32> },
+    /// Decode the frames of an effect texture file to PNGs (rgb + _a alpha).
+    /// Keep the output under re/ — it is game content.
+    EffTextures { path: String, id: u32, out: PathBuf },
     /// Print a binary XML file (.bxm / XML\0 like .gad) as text. `path` is a
     /// VFS file, or a DAT with `member` naming the file inside it.
     Bxm { path: String, member: Option<String> },
@@ -57,6 +70,25 @@ fn read_member(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<Vec<u8>> {
         None => d,
         Some(m) => Dat::parse(&d)?.get(m).ok_or_else(|| anyhow::anyhow!("{m} not in {path}"))?.to_vec(),
     })
+}
+
+/// The `.eff` member of `path` (`core` = core/coreeff.dat) and the `.eft`
+/// of the matching `.dtt`.
+fn eff_pack_bytes(vfs: &Vfs, path: &str) -> Result<(Vec<u8>, Option<Vec<u8>>)> {
+    let path = if path == "core" { "core/coreeff.dat" } else { path };
+    let d = vfs.read(path)?;
+    let dat = Dat::parse(&d)?;
+    let e = dat.find_ext("eff").ok_or_else(|| anyhow::anyhow!("{path} has no .eff"))?;
+    let eff = dat.bytes(e).unwrap_or(&[]).to_vec();
+    let dtt = [path.replace(".dat", ".dtt"), path.replace("_us.dat", ".dtt")].into_iter().find(|p| vfs.exists(p));
+    let eft = match dtt {
+        Some(p) => {
+            let b = vfs.read(&p)?;
+            Dat::parse(&b)?.get(&e.name.replace(".eff", ".eft")).map(<[u8]>::to_vec)
+        }
+        None => None,
+    };
+    Ok((eff, eft))
 }
 
 fn print_mot(m: &Mot) {
@@ -253,6 +285,111 @@ fn main() -> Result<()> {
             }
             for (k, (n, sz)) in m {
                 println!("{k:>8} {n:>6} files {:>10} KiB", sz / 1024);
+            }
+        }
+        Cmd::MemberStats { ext } => {
+            let mut m = std::collections::BTreeMap::<String, (usize, u64, std::collections::BTreeSet<String>)>::new();
+            for (p, _, _) in vfs.files() {
+                if !(p.ends_with(".dat") || p.ends_with(".dtt") || p.ends_with(".eff") || p.ends_with(".evn")) {
+                    continue;
+                }
+                let Ok(d) = vfs.read(p) else { continue };
+                let Ok(dat) = Dat::parse(&d) else { continue };
+                for e in &dat.entries {
+                    let x = e.name.rsplit_once('.').map(|x| x.1).unwrap_or("").to_string();
+                    let b = dat.bytes(e).unwrap_or(&[]);
+                    if ext.as_deref() == Some(x.as_str()) {
+                        println!("{p}\t{}\t{}", e.name, e.size);
+                    }
+                    let s = m.entry(x).or_default();
+                    s.0 += 1;
+                    s.1 += e.size as u64;
+                    if s.2.len() < 4 {
+                        let magic: String = b.iter().take(4).map(|&c| if c.is_ascii_graphic() { c as char } else { '.' }).collect();
+                        s.2.insert(magic);
+                    }
+                }
+            }
+            if ext.is_none() {
+                for (k, (n, sz, magics)) in m {
+                    println!("{k:>12} {n:>6} members {:>10} KiB  {:?}", sz / 1024, magics);
+                }
+            }
+        }
+        Cmd::ExtractMembers { ext, out } => {
+            fn walk(d: &[u8], dir: &Path, ext: &str, n: &mut usize) -> Result<()> {
+                let Ok(dat) = Dat::parse(d) else { return Ok(()) };
+                for e in &dat.entries {
+                    let b = dat.bytes(e).unwrap_or(&[]);
+                    if e.name.rsplit_once('.').is_some_and(|x| x.1 == ext) {
+                        std::fs::create_dir_all(dir)?;
+                        std::fs::write(dir.join(&e.name), b)?;
+                        *n += 1;
+                    } else if b.starts_with(b"DAT\0") {
+                        walk(b, &dir.join(&e.name), ext, n)?;
+                    }
+                }
+                Ok(())
+            }
+            let mut n = 0;
+            let paths: Vec<String> = vfs.files().map(|(p, _, _)| p.to_string()).collect();
+            for p in paths {
+                if p.ends_with(".dat") || p.ends_with(".dtt") || p.ends_with(".eff") || p.ends_with(".evn") {
+                    let d = vfs.read(&p)?;
+                    walk(&d, &out.join(&p), &ext, &mut n)?;
+                }
+            }
+            println!("extracted {n} .{ext} members to {}", out.display());
+        }
+        Cmd::Eff { path, est } => {
+            let (eff, eft) = eff_pack_bytes(&vfs, &path)?;
+            let pack = mgrr_formats::eff::EffPack::parse(&eff, eft.as_deref())?;
+            println!(
+                "{path}: {} EST/SST, {} texture files, {} models (header lists {:?})",
+                pack.ests.len(),
+                pack.textures.len(),
+                pack.models.len(),
+                pack.header_counts
+            );
+            for e in &pack.ests {
+                if est.is_some_and(|id| id != e.id) {
+                    continue;
+                }
+                let t = mgrr_formats::est::Est::parse(e.data)?;
+                let kinds: Vec<i16> = t.records.iter().filter_map(|r| r.part().map(|p| p.kind)).collect();
+                println!("  {:03}.{} {} records, PART types {kinds:?}", e.id, if e.sst { "sst" } else { "est" }, t.records.len());
+                if est.is_some() {
+                    for (i, r) in t.records.iter().enumerate() {
+                        let tags: Vec<String> = r.blocks.iter().map(|b| String::from_utf8_lossy(&b.tag).trim().to_string()).collect();
+                        println!("    {i:>2} {:?}", r.part());
+                        println!("       {:?}", r.texture());
+                        println!("       {:?}", r.emitter());
+                        println!("       blocks {tags:?}");
+                    }
+                }
+            }
+            for t in &pack.textures {
+                let n = mgrr_formats::wta::Wta::parse(t.wta).map(|w| w.entries.len()).unwrap_or(0);
+                println!("  tex {:03}: {n} frames, wtp {} bytes", t.id, t.wtp.map_or(0, <[u8]>::len));
+            }
+            for m in &pack.models {
+                println!("  model {:04x}: dat {} bytes, dtt {} bytes", m.id, m.dat.len(), m.dtt.map_or(0, <[u8]>::len));
+            }
+        }
+        Cmd::EffTextures { path, id, out } => {
+            let (eff, eft) = eff_pack_bytes(&vfs, &path)?;
+            let pack = mgrr_formats::eff::EffPack::parse(&eff, eft.as_deref())?;
+            let t = pack.texture(id).ok_or_else(|| anyhow::anyhow!("no texture file {id:03} in {path}"))?;
+            let set = TextureSet::from_wta_wtp(t.wta, t.wtp.unwrap_or(&[]))?;
+            std::fs::create_dir_all(&out)?;
+            for (i, tex) in set.textures.iter().enumerate() {
+                let Ok(d) = Dds::parse(tex.dds) else { continue };
+                let Some(rgba) = d.decode_rgba8() else { continue };
+                let rgb: Vec<u8> = rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+                let a: Vec<u8> = rgba.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
+                image::save_buffer(out.join(format!("{id:03}_{i:02}.png")), &rgb, d.width, d.height, image::ExtendedColorType::Rgb8)?;
+                image::save_buffer(out.join(format!("{id:03}_{i:02}_a.png")), &a, d.width, d.height, image::ExtendedColorType::L8)?;
+                println!("{id:03}_{i:02}: {}x{} {:?}", d.width, d.height, d.format);
             }
         }
         Cmd::Extract { path, out } => {

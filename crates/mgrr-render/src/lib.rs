@@ -13,6 +13,7 @@
 //! (CPU-decoded otherwise).
 
 pub mod camera;
+pub mod fx;
 pub mod material;
 pub mod model;
 
@@ -129,6 +130,8 @@ pub struct RenderOptions {
     pub debug: DebugView,
     /// Flip the green channel of normal maps.
     pub flip_normal_green: bool,
+    /// Scene time in seconds (animated water).
+    pub time: f32,
 }
 
 /// Lights, fog and background for one frame. Colours are linear RGB.
@@ -206,6 +209,13 @@ pub struct RenderTargets {
     pub height: u32,
     msaa: Option<wgpu::TextureView>,
     depth: wgpu::TextureView,
+}
+
+impl RenderTargets {
+    /// The (multisampled when MSAA) depth buffer, sampleable.
+    pub fn depth_view(&self) -> &wgpu::TextureView {
+        &self.depth
+    }
 }
 
 struct ObjectBuffer {
@@ -320,9 +330,10 @@ impl Renderer {
         let make = |kind: PipelineKind| {
             let (cull, blend, depth_write) = match kind {
                 PipelineKind::Opaque => (Some(wgpu::Face::Back), None, true),
-                PipelineKind::Cutout => (None, None, true),
+                PipelineKind::Cutout | PipelineKind::Water => (None, None, true),
                 PipelineKind::Blend => (None, Some(wgpu::BlendState::ALPHA_BLENDING), false),
             };
+            let fs = if kind == PipelineKind::Water { "fs_water" } else { "fs_main" };
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(&format!("model {kind:?}")),
                 layout: Some(&layout),
@@ -357,7 +368,7 @@ impl Renderer {
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: Some("fs_main"),
+                    entry_point: Some(fs),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })],
                 }),
@@ -365,7 +376,7 @@ impl Renderer {
                 cache: None,
             })
         };
-        let pipelines = [PipelineKind::Opaque, PipelineKind::Cutout, PipelineKind::Blend]
+        let pipelines = [PipelineKind::Opaque, PipelineKind::Cutout, PipelineKind::Water, PipelineKind::Blend]
             .into_iter()
             .map(|k| (k, make(k)))
             .collect();
@@ -468,7 +479,7 @@ impl Renderer {
 
     pub fn create_targets(&self, width: u32, height: u32) -> RenderTargets {
         let size = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
-        let tex = |label, format, samples| {
+        let tex = |label, format, samples, usage| {
             self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(label),
                 size,
@@ -476,13 +487,16 @@ impl Renderer {
                 sample_count: samples,
                 dimension: wgpu::TextureDimension::D2,
                 format,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                usage,
                 view_formats: &[],
             })
         };
+        let rt = wgpu::TextureUsages::RENDER_ATTACHMENT;
         let msaa = (self.sample_count > 1)
-            .then(|| tex("msaa colour", self.format, self.sample_count).create_view(&Default::default()));
-        let depth = tex("depth", DEPTH_FORMAT, self.sample_count).create_view(&Default::default());
+            .then(|| tex("msaa colour", self.format, self.sample_count, rt).create_view(&Default::default()));
+        // The effects pass samples the scene depth (soft particles).
+        let depth = tex("depth", DEPTH_FORMAT, self.sample_count, rt | wgpu::TextureUsages::TEXTURE_BINDING)
+            .create_view(&Default::default());
         RenderTargets { width, height, msaa, depth }
     }
 
@@ -522,6 +536,23 @@ impl Renderer {
         lighting: &Lighting,
         instances: &[Instance],
         options: &RenderOptions,
+    ) {
+        self.render_scene_fx(encoder, output, targets, view, lighting, instances, options, None);
+    }
+
+    /// `render_scene` plus an effects pass (`fx::FxPass::prepare` must have
+    /// been called with the same list) drawn after the blended models.
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_scene_fx(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        output: &wgpu::TextureView,
+        targets: &RenderTargets,
+        view: &ViewParams,
+        lighting: &Lighting,
+        instances: &[Instance],
+        options: &RenderOptions,
+        fx: Option<(&fx::FxPass, &fx::FxDrawList)>,
     ) {
         let view_proj = view.view_proj();
         self.queue
@@ -584,6 +615,7 @@ impl Renderer {
             Some(m) => (m, Some(output)),
             None => (output, None),
         };
+        let with_fx = fx.is_some_and(|(_, l)| !l.is_empty());
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("main"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -595,7 +627,10 @@ impl Renderer {
             depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                 view: &targets.depth,
                 // Reversed-Z: clear to the far value 0.
-                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Discard }),
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(0.0),
+                    store: if with_fx { wgpu::StoreOp::Store } else { wgpu::StoreOp::Discard },
+                }),
                 stencil_ops: None,
             }),
             ..Default::default()
@@ -604,11 +639,32 @@ impl Renderer {
         pass.set_pipeline(&self.background);
         pass.draw(0..3, 0..1);
         pass.set_bind_group(3, &ob.bind_group, &[]);
-        for kind in [PipelineKind::Opaque, PipelineKind::Cutout, PipelineKind::Blend] {
+        for kind in [PipelineKind::Opaque, PipelineKind::Cutout, PipelineKind::Water, PipelineKind::Blend] {
             pass.set_pipeline(&self.pipelines[&kind]);
             for (obj, (inst, mask)) in kept.iter().enumerate() {
                 inst.model.draw_object(&mut pass, kind, obj as u32, mask);
             }
+        }
+        drop(pass);
+        // Effects: a second pass with read-only depth, which the particle
+        // shader also samples for its soft fade.
+        if let (true, Some((fx_pass, list))) = (with_fx, fx) {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("effects"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: color,
+                    depth_slice: None,
+                    resolve_target: resolve,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &targets.depth,
+                    depth_ops: None,
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            fx_pass.record(&mut pass, list);
         }
     }
 }
@@ -633,7 +689,7 @@ fn frame_uniform(view_proj: Mat4, eye: Vec3, l: &Lighting, options: &RenderOptio
             },
             if options.flip_normal_green { 1.0 } else { 0.0 },
             if a2c { 1.0 } else { 0.0 },
-            0.0,
+            options.time,
         ],
         fog_color: v4(l.fog_color, if fog_on { 1.0 } else { 0.0 }),
         fog_params: [l.fog_near, l.fog_far.max(l.fog_near + 1e-3), l.fog_max, 0.0],
@@ -664,6 +720,22 @@ pub fn capture_scene(
 ) -> Result<Vec<u8>> {
     capture_with(renderer, targets, |enc, out| {
         renderer.render_scene(enc, out, targets, view, lighting, instances, options)
+    })
+}
+
+/// `capture_scene` with an effects pass (see `Renderer::render_scene_fx`).
+#[allow(clippy::too_many_arguments)]
+pub fn capture_scene_fx(
+    renderer: &Renderer,
+    targets: &RenderTargets,
+    view: &ViewParams,
+    lighting: &Lighting,
+    instances: &[Instance],
+    options: &RenderOptions,
+    fx: Option<(&fx::FxPass, &fx::FxDrawList)>,
+) -> Result<Vec<u8>> {
+    capture_with(renderer, targets, |enc, out| {
+        renderer.render_scene_fx(enc, out, targets, view, lighting, instances, options, fx)
     })
 }
 

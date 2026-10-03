@@ -109,7 +109,8 @@ Implemented parsers live in `crates/mgrr-formats`.
 | BNK/WEM | `.bnk` `.wem` | ⏳ | Wwise SoundBanks; Vorbis-in-RIFF wem |
 | WAI/WSP | `.wai` | ⏳ | Wwise stream index for `stream*.cpk` |
 | USM | `.usm` | ⏳ | CRI Sofdec2 (VP9 or MPEG; check) |
-| EST/EFF | effects | ⏳ | particle emitters |
+| EFF/EFT | `.eff` `.eft` | ✅ | 890/890 packs (205 empty); DATs of `NNN.est/.sst` (decimal), `NNN.wta`/`.wtp` texture files, `XXXX.dat`/`.dtt` effect models (hex); fallback `core/coreeff.dat`; `docs/formats/eff.md` |
+| EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); `docs/formats/est.md` |
 | SOP/EXP | | ⏳ | unknown — investigate |
 
 Write a `docs/formats/<name>.md` page for each format as it is implemented: field
@@ -131,26 +132,30 @@ MGRR-rs/
     mgrr-vfs/             finds the Steam install, mounts CPKs, reads files; ObjectFiles (dat+dtt)
     mgrr-render/          wgpu renderer (replaces D3D9): GpuModel, Renderer, OrbitCamera,
                           material shader-name classification, offscreen capture,
-                          GPU skinning (bone palette per WMB bone set)
+                          GPU skinning (bone palette per WMB bone set), fx pass (sprites,
+                          ribbons, soft depth fade), Water pipeline (`wtr`)
     mgrr-anim/            Skeleton (from WMB4), Motion (MOT bound to a skeleton),
                           AnimPlayer cross-fades, Pose, skinning matrices
     mgrr-stage/           resolve phase/rooms (sub.bxm), load SCR pieces + LY2 objects,
                           texture banks, GAD lighting; GpuStage → render instances
     mgrr-audio/           Wwise bank/wem playback                   [planned]
-    mgrr-fx/              particles / effects                       [planned]
+    mgrr-fx/              effect packs (EffectLibrary), PART-0 particle sim at 60 Hz,
+                          two-point strips (sword trail), gpu glue to mgrr-render::fx
     mgrr-ui/              HUD, menus, fonts                         [planned]
     mgrr-game/            game loop, entities, camera, input        [planned]
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
-                          textures / bones / mot / bxm / room
+                          textures / bones / mot / bxm / room / member-stats /
+                          extract-members / eff / eff-textures
     mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback,
-                          --stage fly-through (src/stage.rs)
+                          --stage fly-through (src/stage.rs), --effect preview + stage fx (src/fx.rs)
   docs/
     formats/              one page per file format
     re/                   reverse-engineering notes: function map, structs, shaders.md
     render.md             renderer pipeline, vertex/shader mapping, known gaps
     anim.md               skeleton/motion conventions, blending, GPU skinning
     stages.md             stage/phase/room assembly, lighting approximation, stage viewer
+    fx.md                 effect system: RE map, simulation, rendering, sea, sword trail
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -211,6 +216,11 @@ cargo run --release -p mgrr-viewer -- --stage pa10                 # R-00 start,
   # WASD, Q/E down/up, Shift fast, wheel speed, drag look, P print camera
   # --stage pa10:road_start | ra01,ra03 ; --no-player ; headless --screenshot/--record with
   # --camera ex,ey,ez,tx,ty,tz or --camera-path "t:ex,ey,ez:tx,ty,tz;..." (player-relative)
+cargo run -p mgrr-tool -- eff core [333]                           # effect pack: ESTs / records, textures, models
+cargo run -p mgrr-tool -- eff-textures core 49 re/fxtex            # flipbook frames -> PNG
+cargo run --release -p mgrr-viewer -- --effect core:333 --screenshot re/shots/fx.png --anim-time 0.5 --zoom 5
+  # stage fx: --fx "core:333@x,y,z@start@every@scale" (player-relative), --no-stage-fx, --no-sword,
+  # --trail pl/pl000f.dat:000; --anim "name:seconds,..." sets per-motion durations
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -271,9 +281,26 @@ Stage gotchas (`docs/stages.md`, `docs/formats/{bxm,scr,ly2}.md`):
 - LY2 object id = prefix + `%04x` of the LE u16 (`44 00` → `bm0044`).
 - Objects borrow textures from sibling objects (`bm00bb` uses `bm00ba.wta`); search
   every loaded bank as a fallback.
-- Sea/water is not in any `.scr` (likely an effect); stage alpha cutouts come from the
+- Sea/water is not in any `.scr`: it is effect model 0100 of the common room's `.eff` (`wtr` material); stage alpha cutouts come from the
   albedo's WTA alpha flags on `siv`/`sis` shaders.
 - `{:x?}` on a `BTreeMap<_, usize>` prints the **counts** in hex too.
+
+Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
+- `.eff`/`.eft` are DATs; EST and texture ids are **decimal** (`TEX` 0x31 → `049.wta`),
+  effect model ids **hex** (`0100.dat`). Textures: own pack first, then `core/coreeff.dat`.
+- Effect WTAs have no id table: entries are flipbook frames, addressed by index.
+- Identify EST blocks by **slot** (table index), not tag: `MJCM` appears twice.
+- `PART+0x08` is not the trail variant; the blue/red layer bits are at `PART+0x20`.
+- MOVE polar velocity (flag 0x20000) uses angles in units of 1000° (const 17.4533 at
+  `0x016DF430`, a double); without it, particles all fly along +X.
+- Ghidra float constants used by x87 code are often **doubles** (`re/scripts/pefind.py f32`).
+- Effect sizes are large (metres, HDR colours up to 8); smoke uses a separate mask
+  texture for alpha (DXT1 colour frames).
+- The fx pass samples the depth buffer: targets' depth has `TEXTURE_BINDING` and the
+  main pass stores depth when effects are drawn.
+- `_us` DATs share the base object's `.dtt` (`pl0800_us.dat` → `pl0800.dtt`).
+- Raiden's sword: `pl/pl0102.dat` on pl0100 bone `0x700` (= `PartsNo` 1792 in seq
+  AttackTracks), blade along +Z.
 
 Rendering gotchas (`docs/render.md`):
 - WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
@@ -327,8 +354,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | ✅ | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
 | 3 | **Animation**: MOT, skeleton, skinning | ✅ | Raiden idle/run animations play skinned |
 | 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ✅ | A stage loads and renders around Raiden |
-| 5 | **Particles / effects** (`.eff`, `.est`) | 🔨 next | Sword trail + spark effects render |
-| 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ⏳ | Footsteps / sword SFX play |
+| 5 | **Particles / effects** (`.eff`, `.est`) | ✅ | Sword trail + spark effects render |
+| 6 | **Sounds**: Wwise banks, wem decode, SFX playback | 🔨 next | Footsteps / sword SFX play |
 | 7 | **Music**: stream CPKs, interactive BGM layers | ⏳ | Stage BGM plays with Wwise state switches |
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ⏳ | Title screen + HUD render |
 | 9 | **Movies**: USM playback | ⏳ | Intro movie plays |
@@ -368,6 +395,10 @@ cargo build --release -p mgrr-viewer
 # Stages milestone: R-00 (pa10), over-the-shoulder still + 15 s default fly-through
 .\target\release\mgrr-viewer.exe --stage pa10 --screenshot progress\2026-10-03_03_stages.png --camera-path "0:-1.6,2.0,-3.5:0,1.4,8" --anim-time 1.0
 .\target\release\mgrr-viewer.exe --stage pa10 --record progress\2026-10-03_03_stages.mp4 --seconds 15
+# Particles milestone: attack chain with sword trail, sea, explosions (core:333)
+$anim="pl0010_0000:0.8,pl0010_2100:1.77,pl0010_2101:1.6,pl0010_2120:1.5,pl0010_2121:1.93,pl0010_2122:1.85,pl0010_2123:1.6,pl0010_2124:1.85"
+.\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --camera-path "0:-2.2,3.6,-6.5:5,0.2,22" --fx "core:333@3,0,8@2@4@0.6" --screenshot progress\2026-10-03_04_particles.png --anim-time 6.08
+.\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@2@4@0.6" --record progress\2026-10-03_04_particles.mp4 --seconds 13 --camera-path "0:2.6,1.6,3.0:0,1.1,0.5;3.5:-2.8,1.9,2.6:0,1.1,0.5;6:-1.6,3.4,-5.2:5,0.2,22;9:-0.6,4.0,-4.8:5,0.2,22;13:-2.0,2.8,-3.8:3,0.6,14"
 ```
 To eyeball an mp4, tile frames with ffmpeg (`-vf "select='eq(n\,245)+eq(n\,256)',tile=2x1"`)
 and Read the PNG.
@@ -381,6 +412,7 @@ and Read the PNG.
 | Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; D3D9 shaders re-expressed in WGSL (first approximation, `crates/mgrr-render/src/model.wgsl`) |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
+| Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 
@@ -434,3 +466,16 @@ and Read the PNG.
   Gaps: no sea/water (effect?), no light maps/shadows/collision, `.gad` Work
   selection, SCR params/LOD. Docs: `docs/stages.md`, `docs/formats/{bxm,scr,ly2}.md`.
   Next: Particles.
+- **2026-10-03** — Subsystem 5 (Particles / effects) done. `mgrr-formats`: `eff`
+  (packs, 890/890, 263/263 texture files, 389/389 models) and `est` (9,096/9,096
+  tables, 65,404 records, typed PART/MOVE/EMIF/TEX/FWK views). RE: block table
+  `0x018D7AB8`, type factory `0x00ECB5E0`, `espEmt10` emitter/particle functions,
+  `cEspStrip2p` (`docs/fx.md`). New crate `mgrr-fx` (EffectLibrary, 60 Hz PART-0
+  simulation, two-point strip trail). `mgrr-render`: `fx` pass (instanced sprites,
+  ribbons, additive/alpha, soft depth fade in a second pass), `Water` pipeline for
+  `wtr` materials. R-00 sea = `ra00.eff` model 0100 (animated waves). Viewer:
+  `--effect`, stage ambient effects, `--fx`, Raiden's sword (pl0102 on bone 0x700)
+  with the blade trail from AttackTrack windows, `--anim name:seconds`. Tool:
+  `member-stats`, `extract-members`, `eff`, `eff-textures`. Captures
+  `progress/2026-10-03_04_particles.{png,mp4}`. Gaps: blend modes guessed, only type 0
+  + strips, effect placement/triggering not modelled. Next: Sounds.

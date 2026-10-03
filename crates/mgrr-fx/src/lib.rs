@@ -1,0 +1,224 @@
+//! Particle effects for MGR:R.
+//!
+//! * `EffectLibrary`: effect packs (`.eff` + `.eft`, `mgrr_formats::eff`)
+//!   loaded from the install, always including the shared
+//!   `core/coreeff.dat` pack that most effects take their textures from.
+//! * `sim`: the emitter/particle simulation of PART type 0 records
+//!   (billboard particles, the engine's `espEmt10`) at the game's fixed
+//!   60 Hz step, following the original update functions (addresses in
+//!   `sim.rs` and `docs/fx.md`).
+//! * `trail`: the two-point strip (`cEspStrip2p`, PART types 5/6/21/34)
+//!   used for Raiden's sword trail.
+//! * `gpu`: turns the simulation output into `mgrr_render::fx` draws.
+//!
+//! Everything else in an EST (model particles, lines, lights, distortion,
+//! sin animations, free-work vectors) is parsed but not simulated yet.
+
+pub mod gpu;
+pub mod rng;
+pub mod sim;
+pub mod trail;
+
+use anyhow::{anyhow, Context, Result};
+use mgrr_formats::dat::Dat;
+use mgrr_formats::eff::EffPack;
+use mgrr_formats::est::{Emitter, Est, FreeWork, Move, Part, TexInfo};
+use mgrr_formats::wta::Wta;
+use mgrr_vfs::Vfs;
+
+pub use sim::{Blend, EffectInstance, Sprite, TexKey};
+pub use trail::{Ribbon, RibbonVertex, Trail};
+
+/// The game's logic rate; effects advance one step per 1/60 s.
+pub const STEP_HZ: f32 = 60.0;
+
+/// One emitter record of an EST, decoded to owned values.
+#[derive(Debug, Clone)]
+pub struct RecordDef {
+    pub part: Part,
+    pub movement: Move,
+    pub emitter: Emitter,
+    pub texture: TexInfo,
+    /// `EMMV`: the emitter's own placement (stage effects store their world
+    /// position here).
+    pub emitter_movement: Option<Move>,
+    pub free_work: Option<FreeWork>,
+    pub free_vec: Option<[f32; 20]>,
+}
+
+/// One `.est` table: an effect made of several emitters.
+#[derive(Debug, Clone)]
+pub struct EffectDef {
+    pub id: u32,
+    pub sst: bool,
+    pub records: Vec<RecordDef>,
+}
+
+impl EffectDef {
+    pub fn from_est(id: u32, sst: bool, est: &Est) -> EffectDef {
+        let records = est
+            .records
+            .iter()
+            .filter_map(|r| {
+                Some(RecordDef {
+                    part: r.part()?,
+                    movement: r.movement()?,
+                    emitter: r.emitter()?,
+                    texture: r.texture()?,
+                    emitter_movement: r.emitter_movement(),
+                    free_work: r.free_work(),
+                    free_vec: r.free_vec_work(),
+                })
+            })
+            .collect();
+        EffectDef { id, sst, records }
+    }
+}
+
+/// A texture file of a pack: WTA table + WTP data; each entry is one
+/// flipbook frame.
+#[derive(Debug, Clone)]
+pub struct TexFile {
+    pub wta: Vec<u8>,
+    pub wtp: Vec<u8>,
+    pub frames: usize,
+}
+
+impl TexFile {
+    /// DDS bytes of frame `frame` (wrapped into range).
+    pub fn frame(&self, frame: usize) -> Option<&[u8]> {
+        let w = Wta::parse(&self.wta).ok()?;
+        if w.entries.is_empty() {
+            return None;
+        }
+        let e = w.entries[frame % w.entries.len()];
+        self.wtp.get(e.offset as usize..(e.offset + e.size) as usize)
+    }
+}
+
+/// An effect model (`ef<id>.wmb` + textures) from a pack.
+#[derive(Debug, Clone)]
+pub struct ModelFile {
+    pub id: u32,
+    pub dat: Vec<u8>,
+    pub dtt: Vec<u8>,
+}
+
+/// Owned effect pack.
+#[derive(Debug, Clone, Default)]
+pub struct EffectPack {
+    /// Where it came from, e.g. `core/coreeff.dat`.
+    pub name: String,
+    pub effects: Vec<EffectDef>,
+    pub textures: Vec<(u32, TexFile)>,
+    pub models: Vec<ModelFile>,
+}
+
+impl EffectPack {
+    pub fn parse(name: &str, eff: &[u8], eft: Option<&[u8]>) -> Result<EffectPack> {
+        let p = EffPack::parse(eff, eft).with_context(|| format!("{name}: effect pack"))?;
+        let mut pack = EffectPack { name: name.to_string(), ..Default::default() };
+        for e in &p.ests {
+            match Est::parse(e.data) {
+                Ok(est) => pack.effects.push(EffectDef::from_est(e.id, e.sst, &est)),
+                Err(err) => log::warn!("{name}/{:03}: {err}", e.id),
+            }
+        }
+        for t in &p.textures {
+            let frames = Wta::parse(t.wta).map(|w| w.entries.len()).unwrap_or(0);
+            pack.textures.push((t.id, TexFile { wta: t.wta.to_vec(), wtp: t.wtp.unwrap_or(&[]).to_vec(), frames }));
+        }
+        for m in &p.models {
+            pack.models.push(ModelFile { id: m.id, dat: m.dat.to_vec(), dtt: m.dtt.unwrap_or(&[]).to_vec() });
+        }
+        Ok(pack)
+    }
+
+    /// The `.est` (not `.sst`) with this id, else the `.sst`.
+    pub fn effect(&self, id: u32) -> Option<&EffectDef> {
+        self.effects.iter().find(|e| e.id == id && !e.sst).or_else(|| self.effects.iter().find(|e| e.id == id))
+    }
+}
+
+/// Index into `EffectLibrary::packs`.
+pub type PackId = usize;
+
+/// Loaded packs; pack 0 is always `core/coreeff.dat`.
+#[derive(Debug, Clone, Default)]
+pub struct EffectLibrary {
+    pub packs: Vec<EffectPack>,
+}
+
+pub const CORE_PACK: PackId = 0;
+
+impl EffectLibrary {
+    /// Loads the shared core pack (`core/coreeff.dat` + `.dtt`).
+    pub fn load_core(vfs: &Vfs) -> Result<EffectLibrary> {
+        let mut lib = EffectLibrary::default();
+        lib.add_dat(vfs, "core/coreeff.dat")?.ok_or_else(|| anyhow!("core/coreeff.dat has no .eff"))?;
+        Ok(lib)
+    }
+
+    /// Adds the `.eff` member of `dat_path` (with the `.eft` from the
+    /// matching `.dtt`, or the base object's for `_us` variants). Returns
+    /// `None` when the DAT has no (non-empty) effect pack. Loading the same
+    /// DAT twice returns the existing pack.
+    pub fn add_dat(&mut self, vfs: &Vfs, dat_path: &str) -> Result<Option<PackId>> {
+        if let Some(i) = self.packs.iter().position(|p| p.name == dat_path) {
+            return Ok(Some(i));
+        }
+        let bytes = vfs.read(dat_path).with_context(|| format!("loading {dat_path}"))?;
+        let dat = Dat::parse(&bytes)?;
+        let Some(e) = dat.find_ext("eff") else { return Ok(None) };
+        let eff = dat.bytes(e).unwrap_or(&[]);
+        if eff.is_empty() {
+            return Ok(None);
+        }
+        let eft_name = e.name.replace(".eff", ".eft");
+        let dtt_bytes = [dat_path.replace(".dat", ".dtt"), dat_path.replace("_us.dat", ".dtt")]
+            .into_iter()
+            .find(|p| vfs.exists(p))
+            .map(|p| vfs.read(&p))
+            .transpose()?
+            .unwrap_or_default();
+        let dtt = Dat::parse(&dtt_bytes).ok();
+        let eft = dtt.as_ref().and_then(|d| d.get(&eft_name));
+        let pack = EffectPack::parse(dat_path, eff, eft)?;
+        log::info!(
+            "{dat_path}: {} effects, {} texture files, {} models",
+            pack.effects.len(),
+            pack.textures.len(),
+            pack.models.len()
+        );
+        self.packs.push(pack);
+        Ok(Some(self.packs.len() - 1))
+    }
+
+    /// Resolves an effect name: `core:333`, `pl/pl000f.dat:000`,
+    /// `sta/ra00.dat:002` (decimal EST id), loading the pack if needed.
+    pub fn resolve(&mut self, vfs: &Vfs, spec: &str) -> Result<(PackId, u32)> {
+        let (pack, id) = spec.rsplit_once(':').ok_or_else(|| anyhow!("effect spec must be <pack>:<id>, got {spec}"))?;
+        let id: u32 = id.parse().with_context(|| format!("effect id in {spec}"))?;
+        let pid = if pack == "core" {
+            CORE_PACK
+        } else {
+            self.add_dat(vfs, pack)?.ok_or_else(|| anyhow!("{pack} has no effect pack"))?
+        };
+        if self.packs[pid].effect(id).is_none() {
+            let ids: Vec<u32> = self.packs[pid].effects.iter().map(|e| e.id).collect();
+            return Err(anyhow!("{spec}: no EST {id:03} (have {ids:?})"));
+        }
+        Ok((pid, id))
+    }
+
+    pub fn effect(&self, pack: PackId, id: u32) -> Option<&EffectDef> {
+        self.packs.get(pack)?.effect(id)
+    }
+
+    /// Finds texture file `id` for an effect of `pack`: the pack itself
+    /// first, then the core pack.
+    pub fn texture(&self, pack: PackId, id: u16) -> Option<(PackId, &TexFile)> {
+        let find = |p: PackId| self.packs.get(p)?.textures.iter().find(|(i, _)| *i == id as u32).map(|(_, t)| (p, t));
+        find(pack).or_else(|| find(CORE_PACK))
+    }
+}

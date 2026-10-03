@@ -62,6 +62,9 @@ pub enum PipelineKind {
     Cutout,
     /// Alpha blended, double-sided, depth test without depth write.
     Blend,
+    /// `wtr` water surfaces (effect models such as R-00's sea `ef0100`):
+    /// opaque, double-sided, procedural animated waves (`fs_water`).
+    Water,
 }
 
 /// Shading style inside the shared fragment shader.
@@ -100,6 +103,7 @@ pub const FAMILIES: &[(&str, &str)] = &[
     ("its", "items (second colour sampler for `s` flag 3)"),
     ("clt", "unknown (cloth?)"),
     ("max", "generic gbuffer material (5 materials)"),
+    ("wtr", "water surface (effect models, e.g. R-00 sea ef0100; effectwater*.pso)"),
 ];
 
 /// Maps a material's shader name to pipeline + shading parameters.
@@ -158,6 +162,11 @@ pub fn classify(shader_name: &str) -> ShadingParams {
             p.wrap = 0.2;
         }
         "gla" => p.pipeline = PipelineKind::Blend,
+        "wtr" => {
+            p.pipeline = PipelineKind::Water;
+            p.specular = 1.0;
+            p.shininess = 200.0;
+        }
         "cnm" => p.unlit = true,
         _ => {}
     }

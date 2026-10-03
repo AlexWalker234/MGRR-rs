@@ -283,7 +283,8 @@ impl GpuModel {
                     TexKind::Normal => normal = view,
                 }
             }
-            let has_normal = shading.normal_map && normal.is_some();            let alpha_ref = if shading.pipeline == PipelineKind::Cutout { 0.5 } else { 0.0 };
+            let has_normal = shading.normal_map && normal.is_some();
+            let alpha_ref = if shading.pipeline == PipelineKind::Cutout { 0.5 } else { 0.0 };
             let u = MaterialUniform {
                 params: [
                     if has_normal { 1.0 } else { 0.0 },
@@ -539,7 +540,7 @@ impl GpuModel {
     }
 }
 
-fn solid_texture(r: &Renderer, rgba: [u8; 4], srgb: bool) -> wgpu::TextureView {
+pub(crate) fn solid_texture(r: &Renderer, rgba: [u8; 4], srgb: bool) -> wgpu::TextureView {
     let format = if srgb { wgpu::TextureFormat::Rgba8UnormSrgb } else { wgpu::TextureFormat::Rgba8Unorm };
     let t = r.device.create_texture_with_data(
         &r.queue,
@@ -577,7 +578,7 @@ fn bc_format(f: DdsFormat, srgb: bool) -> Option<wgpu::TextureFormat> {
 /// Uploads a DDS: block-compressed levels as-is when the device supports BC
 /// (and the top level is a whole number of blocks), otherwise the top mip
 /// decoded to RGBA8 on the CPU. Cube maps and unknown formats return `None`.
-fn upload_dds(r: &Renderer, dds: &Dds, srgb: bool, stats: &mut ModelStats) -> Option<wgpu::TextureView> {
+pub(crate) fn upload_dds(r: &Renderer, dds: &Dds, srgb: bool, stats: &mut ModelStats) -> Option<wgpu::TextureView> {
     if dds.cubemap || dds.width == 0 || dds.height == 0 {
         return None;
     }

@@ -14,7 +14,8 @@ struct Frame {
     // rgb = sky ambient, a unused
     ambient_sky: vec4<f32>,
     ambient_ground: vec4<f32>,
-    // x = debug mode (0 lit, 1 albedo, 2 normals), y = flip normal-map green
+    // x = debug mode (0 lit, 1 albedo, 2 normals), y = flip normal-map green,
+    // z = alpha-to-coverage active, w = scene time (seconds, water)
     options: vec4<f32>,
     // rgb = fog colour (linear), w = fog enabled
     fog_color: vec4<f32>,
@@ -196,6 +197,53 @@ fn fs_main(i: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
         alpha = albedo.a;
     }
     return vec4<f32>(color, alpha);
+}
+
+// ---------------------------------------------------------------- water
+// DEVIATION: the game's water (`wtr` materials, effectwater*.pso and a
+// fluid wave simulation in shadereff.dat) is approximated with a few
+// travelling sine waves for the normal, a Fresnel blend between a deep
+// water colour and the sky/fog colour, and a sun glint from the key light.
+
+fn wave_normal(p: vec2<f32>, t: f32) -> vec3<f32> {
+    var d = vec2<f32>(0.0, 0.0);
+    // direction, wavelength (m), amplitude (m), speed (m/s)
+    let dirs = array<vec2<f32>, 5>(
+        vec2<f32>(0.80, 0.60), vec2<f32>(-0.45, 0.89), vec2<f32>(0.99, -0.14),
+        vec2<f32>(-0.70, -0.71), vec2<f32>(0.20, 0.98)
+    );
+    let lens = array<f32, 5>(23.0, 11.0, 6.3, 3.1, 1.7);
+    let amps = array<f32, 5>(0.22, 0.12, 0.06, 0.025, 0.012);
+    for (var k = 0; k < 5; k = k + 1) {
+        let w = 6.2831853 / lens[k];
+        let speed = sqrt(9.81 / w);
+        let ph = dot(dirs[k], p) * w + t * speed * w;
+        let s = amps[k] * w * cos(ph);
+        d = d + dirs[k] * s;
+    }
+    return normalize(vec3<f32>(-d.x, 1.0, -d.y));
+}
+
+@fragment
+fn fs_water(i: VsOut) -> @location(0) vec4<f32> {
+    let t = frame.options.w;
+    let n = wave_normal(i.world_pos.xz, t);
+    let v = normalize(frame.camera_pos.xyz - i.world_pos);
+    let ndv = max(dot(n, v), 0.0);
+    let fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+    let r = reflect(-v, n);
+    let horizon = mix(frame.fog_color.rgb, frame.bg_bottom.rgb, step(frame.fog_color.w, 0.5));
+    let sky = mix(horizon, frame.ambient_sky.rgb * 1.6, clamp(r.y * 1.5, 0.0, 1.0));
+    let deep = vec3<f32>(0.010, 0.045, 0.060) * (frame.ambient_sky.rgb * 2.0 + frame.key_color.rgb * 0.35);
+    let glint = pow(max(dot(r, frame.key_dir.xyz), 0.0), material.params2.y) * material.params.z;
+    var color = mix(deep, sky, fresnel) + frame.key_color.rgb * glint * 1.5;
+    if (frame.fog_color.w > 0.5) {
+        let d = distance(frame.camera_pos.xyz, i.world_pos);
+        let f = clamp((d - frame.fog_params.x) / (frame.fog_params.y - frame.fog_params.x), 0.0, 1.0)
+              * frame.fog_params.z;
+        color = mix(color, frame.fog_color.rgb, f);
+    }
+    return vec4<f32>(color, 1.0);
 }
 
 // ---------------------------------------------------------------- background

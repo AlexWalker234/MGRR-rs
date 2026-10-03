@@ -8,6 +8,8 @@ pub mod cpk;
 pub mod crilayla;
 pub mod dat;
 pub mod dds;
+pub mod eff;
+pub mod est;
 pub mod ly2;
 pub mod mot;
 pub mod scr;

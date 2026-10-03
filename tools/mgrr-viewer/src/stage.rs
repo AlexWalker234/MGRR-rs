@@ -7,7 +7,10 @@
 
 use super::*;
 use glam::Quat;
-use mgrr_render::{capture_scene, FlyCamera, Instance, Lighting, ViewParams};
+use crate::fx::FxRuntime;
+use mgrr_fx::trail::TrailStyle;
+use mgrr_fx::{EffectLibrary, Trail};
+use mgrr_render::{FlyCamera, Instance, Lighting, ViewParams};
 use mgrr_stage::gpu::GpuStage;
 use mgrr_stage::{PlayerStart, Stage};
 
@@ -16,6 +19,60 @@ struct Scene {
     lighting: Lighting,
     start: PlayerStart,
     player: Option<(GpuModel, Option<Animator>)>,
+    /// Effect-pack models drawn as scenery (the sea: `wtr` water surfaces).
+    water: Vec<GpuModel>,
+    /// Raiden's sword (pl/pl0102.dat) and its current world transform.
+    sword: Option<(GpuModel, Mat4)>,
+    fx: Option<FxRuntime>,
+    /// Absolute (start, end) times when the sword trail is on.
+    attack_windows: Vec<(f32, f32)>,
+}
+
+/// Sword bone of pl0100 the blade (pl0102, blade along +Z) is held by: the
+/// right-hand helper 0x700 (also `PartsNo` 1792 of the attack hit volumes).
+const SWORD_BONE: i16 = 0x700;
+/// Blade segment of pl0102 used for the trail (bone 0 = grip at the origin,
+/// tip bone 0x001 at (0, 0.019, 0.938)).
+const BLADE_BASE: Vec3 = Vec3::new(0.0, 0.004, 0.16);
+const BLADE_TIP: Vec3 = Vec3::new(0.0, 0.019, 0.938);
+/// Trail colour set: `PART+8` bit 0x02000000 (blue); 0x04000000 is red.
+const TRAIL_VARIANT: u32 = 0x0200_0000;
+
+/// Effect-pack models whose materials are water (`wtr*`): the R-00 sea
+/// (`sta/ra00.dat` → `ra00.eff` model 0100, a 4.4 × 4.6 km plane at y = 7)
+/// and harbour patches. DEVIATION: the game places them through its effect
+/// system; their vertices are already in stage space, so we draw them at
+/// the identity transform.
+fn water_models(renderer: &Renderer, lib: &EffectLibrary) -> Vec<GpuModel> {
+    let mut out = Vec::new();
+    for pack in lib.packs.iter().skip(1) {
+        for m in &pack.models {
+            let Ok(dat) = Dat::parse(&m.dat) else { continue };
+            let Some(wmb) = dat.find_ext("wmb").and_then(|e| dat.bytes(e)).and_then(|b| Wmb::parse(b).ok()) else {
+                continue;
+            };
+            if !wmb.materials.iter().any(|mat| mat.shader_name.to_ascii_lowercase().starts_with("wtr")) {
+                continue;
+            }
+            let dtt = Dat::parse(&m.dtt).ok();
+            let tex = dat
+                .find_ext("wta")
+                .and_then(|e| {
+                    let wtp = dtt.as_ref().and_then(|d| d.find_ext("wtp")).and_then(|w| dtt.as_ref()?.bytes(w)).unwrap_or(&[]);
+                    mgrr_formats::wta::TextureSet::from_wta_wtp(dat.bytes(e)?, wtp).ok()
+                })
+                .unwrap_or_default();
+            println!(
+                "water model {}:{:04x}: {} triangles, bounds {:?}",
+                pack.name,
+                m.id,
+                wmb.batches.iter().map(|b| b.index_count / 3).sum::<u32>(),
+                wmb.bounds
+            );
+            out.push(GpuModel::upload(renderer, &wmb, &tex));
+        }
+    }
+    out
 }
 
 impl Scene {
@@ -74,11 +131,107 @@ impl Scene {
             let anim = Animator::load(vfs, cli, &wmb)?;
             Some((GpuModel::upload(renderer, &wmb, &tex), anim))
         };
-        Ok(Scene { gpu, lighting, start, player })
+
+        // Effects: core pack + the stage's room packs (common room first).
+        let mut lib = EffectLibrary::load_core(vfs)?;
+        let mut room_packs = Vec::new();
+        for room in stage.desc.common_room.iter().chain(&stage.desc.rooms) {
+            let path = format!("{}/{room}.dat", stage.desc.stage_dir);
+            if let Some(p) = lib.add_dat(vfs, &path)? {
+                room_packs.push(p);
+            }
+        }
+        let water = water_models(renderer, &lib);
+        let mut fx = FxRuntime::new(renderer, lib);
+        if !cli.no_stage_fx {
+            // Ambient (looping) stage effects; EMMV holds their world position.
+            let mut started = Vec::new();
+            for &p in &room_packs {
+                let ids: Vec<u32> = fx.lib.packs[p]
+                    .effects
+                    .iter()
+                    .filter(|e| !e.sst)
+                    .filter(|e| e.records.iter().any(|r| mgrr_fx::sim::is_billboard(&r.part) && r.emitter.duration == 0))
+                    .map(|e| e.id)
+                    .collect();
+                for id in ids {
+                    if fx.spawn(p, id, Mat4::IDENTITY) {
+                        started.push(format!("{}:{id:03}", fx.lib.packs[p].name));
+                    }
+                }
+            }
+            println!("stage effects playing: {started:?}");
+        }
+        for spec in &cli.fx {
+            let (name, pos, at, every, scale) = crate::fx::parse_fx_spec(spec)?;
+            let (p, id) = fx.lib.resolve(vfs, &name)?;
+            let world = Mat4::from_rotation_translation(Quat::from_rotation_y(start.yaw_degrees.to_radians()), start.position)
+                * Mat4::from_translation(pos)
+                * Mat4::from_scale(Vec3::splat(scale));
+            fx.schedule(p, id, world, at, every);
+        }
+
+        // Sword + trail.
+        let mut sword = None;
+        let mut attack_windows = Vec::new();
+        if !cli.no_sword && cli.path == "pl/pl0100.dat" && player.is_some() {
+            let files = ObjectFiles::load(vfs, "pl/pl0102.dat")?;
+            let (wmb, tex) = files.model()?;
+            sword = Some((GpuModel::upload(renderer, &wmb, &tex), Mat4::IDENTITY));
+            match fx.lib.resolve(vfs, &cli.trail) {
+                Ok((p, id)) => match TrailStyle::from_effect(&fx.lib, p, id, TRAIL_VARIANT) {
+                    Some(style) => {
+                        println!("sword trail {}: {} layers", cli.trail, style.layers.len());
+                        fx.trail = Some((Trail::new(), style));
+                    }
+                    None => println!("{} has no strip records", cli.trail),
+                },
+                Err(e) => println!("no sword trail: {e}"),
+            }
+            if let Some((_, Some(a))) = &player {
+                let dat_path = cli.anim_dat.as_deref().unwrap_or(&cli.path);
+                let bytes = vfs.read(dat_path)?;
+                let dat = Dat::parse(&bytes)?;
+                for (i, name) in a.names.iter().enumerate() {
+                    let s = a.segment_start(i);
+                    for (b, e) in crate::fx::attack_windows(&dat, name) {
+                        attack_windows.push((s + b, s + e));
+                    }
+                }
+                println!("attack windows: {attack_windows:.2?}");
+            }
+        }
+        Ok(Scene { gpu, lighting, start, player, water, sword, fx: Some(fx), attack_windows })
     }
 
-    /// Poses Raiden at animation time `t`.
+    /// World positions of the blade base and tip at animation time `t`
+    /// (poses the skeleton).
+    fn blade_at(&mut self, t: f32) -> Option<(Mat4, Vec3, Vec3)> {
+        let (_, Some(a)) = self.player.as_mut()? else { return None };
+        a.skin_at(t);
+        let m = self.start.transform() * a.bone_world(SWORD_BONE)?;
+        Some((m, m.transform_point3(BLADE_BASE), m.transform_point3(BLADE_TIP)))
+    }
+
+    /// Poses Raiden at animation time `t` and advances the effects to `t`.
     fn animate(&mut self, queue: &wgpu::Queue, t: f32) {
+        if let Some(mut fx) = self.fx.take() {
+            let windows = self.attack_windows.clone();
+            let has_trail = fx.trail.is_some();
+            fx.advance_to(t, |tt| {
+                if !has_trail {
+                    return None;
+                }
+                let active = windows.iter().any(|&(b, e)| tt >= b - 0.1 && tt <= e + 0.12);
+                self.blade_at(tt).map(|(_, b, tip)| (b, tip, active))
+            });
+            self.fx = Some(fx);
+        }
+        if let Some((m, _, _)) = self.blade_at(t) {
+            if let Some((_, xf)) = self.sword.as_mut() {
+                *xf = m;
+            }
+        }
         if let Some((model, Some(a))) = self.player.as_mut() {
             model.set_skin(queue, a.skin_at(t));
         }
@@ -89,7 +242,24 @@ impl Scene {
         if let Some((model, _)) = &self.player {
             v.push(Instance { model, transform: self.start.transform(), cull: false });
         }
+        if let Some((model, xf)) = &self.sword {
+            v.push(Instance { model, transform: *xf, cull: false });
+        }
+        for w in &self.water {
+            v.push(Instance { model: w, transform: Mat4::IDENTITY, cull: true });
+        }
         v
+    }
+
+    /// Builds this frame's effect draw list for `view`.
+    fn prepare_fx(&mut self, renderer: &Renderer, targets: &mgrr_render::RenderTargets, view: &ViewParams) {
+        if let Some(fx) = self.fx.as_mut() {
+            fx.prepare(renderer, targets, view, &self.lighting);
+        }
+    }
+
+    fn fx_draw(&self) -> Option<(&mgrr_render::fx::FxPass, &mgrr_render::fx::FxDrawList)> {
+        self.fx.as_ref().map(|f| (&f.pass, &f.list))
     }
 
     /// Player-relative frame → world: +Z = the player's facing.
@@ -177,7 +347,7 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
     let mut scene = Scene::load(&renderer, vfs, cli)?;
     let targets = renderer.create_targets(cli.width, cli.height);
     let aspect = cli.width as f32 / cli.height as f32;
-    let opts = options(cli);
+    let mut opts = options(cli);
     let keys = parse_path(cli.camera_path.as_deref().unwrap_or(DEFAULT_PATH))?;
 
     if let Some(out) = &cli.screenshot {
@@ -185,11 +355,16 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
             let c = &cli.camera;
             ViewParams::new(Vec3::new(c[0], c[1], c[2]), Vec3::new(c[3], c[4], c[5]), 50f32.to_radians(), aspect, 0.1)
         } else {
-            view_for(&scene, &keys, 0.0, aspect)
+            view_for(&scene, &keys, cli.anim_time, aspect)
         };
         scene.animate(&renderer.queue, cli.anim_time);
+        opts.time = cli.anim_time;
+        scene.prepare_fx(&renderer, &targets, &view);
         let t = std::time::Instant::now();
-        let rgba = capture_scene(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts)?;
+        let rgba = capture_scene_fx(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts, scene.fx_draw())?;
+        if let Some(fx) = &scene.fx {
+            println!("effects: {} live, {} particles, {} ribbon vertices, {} fx batches", fx.live.len(), fx.particle_count(), fx.list.ribbon_vertices.len(), fx.list.batches.len());
+        }
         let st = renderer.last_stats();
         println!(
             "eye {:.1} -> {} instances ({} culled), {} draws ({} culled) in {:.0} ms",
@@ -206,13 +381,19 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
     }
 
     if let Some(out) = &cli.record {
+        if cli.screenshot.is_some() {
+            // The effects only run forwards; start over.
+            scene = Scene::load(&renderer, vfs, cli)?;
+        }
         let frames = (cli.seconds * 60.0).round().max(1.0) as u32;
         let mut sink = FrameSink::new()?;
         for i in 0..frames {
             let t = i as f32 / 60.0;
             scene.animate(&renderer.queue, t);
+            opts.time = t;
             let view = view_for(&scene, &keys, t, aspect);
-            let rgba = capture_scene(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts)?;
+            scene.prepare_fx(&renderer, &targets, &view);
+            let rgba = capture_scene_fx(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts, scene.fx_draw())?;
             sink.push(cli.width, cli.height, rgba)?;
             if i % 60 == 0 {
                 let st = renderer.last_stats();
@@ -417,8 +598,19 @@ impl ApplicationHandler for App {
                 let view = s.camera.view_params(aspect);
                 let out = frame.texture.create_view(&Default::default());
                 let mut enc = s.renderer.device.create_command_encoder(&Default::default());
+                s.options.time = s.anim_time;
+                s.scene.prepare_fx(&s.renderer, &s.targets, &view);
                 let inst = s.scene.instances();
-                s.renderer.render_scene(&mut enc, &out, &s.targets, &view, &s.scene.lighting, &inst, &s.options);
+                s.renderer.render_scene_fx(
+                    &mut enc,
+                    &out,
+                    &s.targets,
+                    &view,
+                    &s.scene.lighting,
+                    &inst,
+                    &s.options,
+                    s.scene.fx_draw(),
+                );
                 s.renderer.queue.submit([enc.finish()]);
                 s.window.pre_present_notify();
                 s.renderer.queue.present(frame);

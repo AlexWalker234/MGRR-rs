@@ -18,12 +18,15 @@ use mgrr_formats::dat::Dat;
 use mgrr_formats::mot::Mot;
 use mgrr_formats::wmb::Wmb;
 use mgrr_render::material::PipelineKind;
-use mgrr_render::{capture_frame, DebugView, Gpu, GpuModel, OrbitCamera, RenderOptions, Renderer, CAPTURE_FORMAT};
+use mgrr_render::{
+    capture_frame, capture_scene_fx, DebugView, Gpu, GpuModel, Lighting, OrbitCamera, RenderOptions, Renderer, CAPTURE_FORMAT,
+};
 use mgrr_vfs::object::ObjectFiles;
 use mgrr_vfs::Vfs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod fx;
 mod stage;
 
 #[derive(Parser)]
@@ -114,6 +117,26 @@ struct Cli {
     /// Stage mode: don't place Raiden.
     #[arg(long)]
     no_player: bool,
+    /// Preview one effect standalone: `<pack>:<id>` with pack `core`
+    /// (core/coreeff.dat) or an object/room DAT (`pl/pl000f.dat:000`,
+    /// `sta/ra00.dat:002`); restarted every --effect-every seconds.
+    #[arg(long)]
+    effect: Option<String>,
+    #[arg(long, default_value_t = 2.5)]
+    effect_every: f32,
+    /// Stage mode: extra effects `<pack>:<id>@x,y,z[@start[@every[@scale]]]`
+    /// (position relative to the player start like --camera-path).
+    #[arg(long, allow_hyphen_values = true)]
+    fx: Vec<String>,
+    /// Stage mode: don't play the stage's ambient effects.
+    #[arg(long)]
+    no_stage_fx: bool,
+    /// Stage mode: no sword (pl/pl0102.dat at bone 0x700) / trail.
+    #[arg(long)]
+    no_sword: bool,
+    /// Sword trail effect (two-point strip EST).
+    #[arg(long, default_value = "pl/pl000f.dat:000")]
+    trail: String,
 }
 
 /// Motion playback for the viewer: a fixed schedule of looping motions,
@@ -121,11 +144,16 @@ struct Cli {
 struct Animator {
     skeleton: Skeleton,
     player: AnimPlayer,
-    seconds_per: f32,
+    /// Seconds each motion of the sequence plays (`name:seconds`, default
+    /// --anim-seconds); the last one loops.
+    durations: Vec<f32>,
+    /// Motion names (without `.mot`).
+    names: Vec<String>,
     fade: f32,
     root_motion: bool,
     pose: Pose,
     skin: Vec<Mat4>,
+    world: Vec<Mat4>,
 }
 
 impl Animator {
@@ -138,7 +166,15 @@ impl Animator {
         let dat = Dat::parse(&bytes)?;
         let skeleton = Skeleton::from_wmb(wmb);
         let mut motions = Vec::new();
-        for name in &cli.anim {
+        let mut durations = Vec::new();
+        let mut names = Vec::new();
+        for spec in &cli.anim {
+            let (name, secs) = match spec.split_once(':') {
+                Some((n, s)) => (n.to_string(), s.parse::<f32>().with_context(|| format!("--anim {spec}"))?),
+                None => (spec.clone(), cli.anim_seconds.max(0.1)),
+            };
+            durations.push(secs.max(0.05));
+            names.push(name.trim_end_matches(".mot").to_string());
             let file = if name.ends_with(".mot") { name.clone() } else { format!("{name}.mot") };
             let Some(data) = dat.get(&file) else {
                 bail!("{file} not found in {dat_path} (Raiden's motions: --anim-dat pl/pl0010.dat)");
@@ -158,23 +194,40 @@ impl Animator {
         Ok(Some(Animator {
             skeleton,
             player: AnimPlayer::new(motions),
-            seconds_per: cli.anim_seconds.max(0.1),
+            durations,
+            names,
             fade: cli.fade.max(0.0),
             root_motion: cli.root_motion,
             pose: Pose::default(),
             skin: Vec::new(),
+            world: Vec::new(),
         }))
+    }
+
+    /// (motion index, time into it) at absolute time `t`.
+    fn segment(&self, t: f32) -> (usize, f32) {
+        let mut start = 0.0;
+        for (i, &d) in self.durations.iter().enumerate() {
+            if t < start + d || i + 1 == self.durations.len() {
+                return (i, t - start);
+            }
+            start += d;
+        }
+        (0, t)
+    }
+
+    /// Absolute start time of motion `i` of the sequence.
+    fn segment_start(&self, i: usize) -> f32 {
+        self.durations.iter().take(i).sum()
     }
 
     /// Poses the skeleton at absolute time `t` (seconds) and returns the
     /// skinning matrices.
     fn skin_at(&mut self, t: f32) -> &[Mat4] {
-        let n = self.player.motions.len();
-        let seg = ((t / self.seconds_per).floor() as usize).min(n - 1);
-        let local = t - seg as f32 * self.seconds_per;
+        let (seg, local) = self.segment(t);
         if seg > 0 {
             self.player.play(seg - 1, true, 0.0);
-            self.player.update(self.seconds_per);
+            self.player.update(self.durations[seg - 1]);
         }
         let fade = if seg > 0 { self.fade * FRAMES_PER_SECOND } else { 0.0 };
         self.player.play(seg, true, fade);
@@ -188,6 +241,13 @@ impl Animator {
         };
         self.skeleton.skin_matrices(&self.pose, object, &mut self.skin);
         &self.skin
+    }
+
+    /// Model-space matrix of bone `id` in the pose of the last `skin_at`.
+    fn bone_world(&mut self, id: i16) -> Option<Mat4> {
+        let i = self.skeleton.index_of(id)?;
+        self.skeleton.world_matrices(&self.pose, &mut self.world);
+        self.world.get(i).copied()
     }
 }
 
@@ -206,6 +266,7 @@ fn options(cli: &Cli) -> RenderOptions {
             View::Normals => DebugView::Normals,
         },
         flip_normal_green: cli.flip_green,
+        time: 0.0,
     }
 }
 
@@ -586,6 +647,12 @@ fn main() -> Result<()> {
     }
     let mut cli = cli;
     let vfs = Vfs::open_default()?;
+    if cli.effect.is_some() {
+        if cli.screenshot.is_none() && cli.record.is_none() {
+            bail!("--effect is headless only: add --screenshot and/or --record");
+        }
+        return fx::preview(&cli, &vfs);
+    }
     if cli.stage.is_some() {
         if cli.anim.is_empty() && cli.path == "pl/pl0100.dat" {
             cli.anim = vec!["pl0010_0000".into()];

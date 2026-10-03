@@ -120,6 +120,7 @@ shader names; produced by `cargo test -p mgrr-render --test shader_survey --
 | `its` | 18 | items, second colour map | Opaque | as `ois` |
 | `his` | 15 | unknown | Opaque | as `ois` |
 | `max` | 5 | maps to `gbuffer_*.pso` | Opaque | as `ois` |
+| `wtr` | (effect models) | water (`effectwater*.pso`) | **Water** (opaque, double-sided) | procedural waves + Fresnel + glint (`fs_water`, `docs/fx.md`) |
 | `clt` | 2 | unknown | Opaque | as `ois` |
 
 Specular: for materials whose shader has `specularParam` (flag3 `e`/`t`, plus the
@@ -158,6 +159,8 @@ then deletes the frames. Run it from the repo root (frames go to `./re/`).
   game's stage lights, shadow maps (s10/s11), fog, `ambient_rate` (c40), cube-map
   reflections, half-Lambert/anisotropic terms, or the triple mask.
 * No post-processing (the original has bloom/blur/filters, `filter*.pso`).
+* Effects: a second pass (`fx.rs`/`fx.wgsl`) with instanced sprites + ribbons and a
+  soft depth fade; see `docs/fx.md`. `RenderOptions::time` drives the water.
 * Alpha test is guessed per family (only hair); the real switch is a render state we
   have not located. Blood decals and damage meshes are hidden rather than driven by
   game state.

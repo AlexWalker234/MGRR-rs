@@ -70,8 +70,9 @@ timing. The default path is tuned for `pa10`.
 
 ## Known gaps
 
-* Water/sea is not drawn (not in `.scr`; probably an effect — Particles subsystem),
-  so the harbour shows the fog-coloured background.
+* Water/sea: found in the common room's effect pack (`ra00.eff` model 0100, `wtr`
+  material) and drawn with an animated approximation (`docs/fx.md`). Room effects
+  (EST with EMMV world positions) play in `--stage` mode.
 * No collision (`.hkx`), so the player start is used as-is (p118 starts mid-air).
 * SCR `params` (LOD/draw distance?) ignored; `lowmodel` LOD pieces are drawn as placed.
 * Breakable/object state (`bh`, `_dam` meshes, batch groups 1–3) uses the model
