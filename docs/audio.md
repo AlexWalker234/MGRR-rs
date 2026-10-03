@@ -1,6 +1,6 @@
 # Audio (`crates/mgrr-audio`)
 
-Formats: `docs/formats/bnk.md`, `wem.md`, `wai.md`.
+Formats: `docs/formats/bnk.md`, `wem.md`, `wai.md`. Music: see "Music" below.
 
 ```
 Vfs ── SoundEngine::from_install ──► codebooks (from the exe), Names (Debug/sound cue lists
@@ -87,16 +87,141 @@ mgrr-tool sound-wav pl/pl0010.dat,core.dat pl0010_se_footstep_run re/wav/f.wav -
 MGRR_SOUND_VERBOSE=1                        # viewer prints every event / voice
 ```
 
+## Music (`music.rs`, `bgm.rs`)
+
+MGR:R's soundtrack is Wwise **interactive music**. Banks: `sound/bgm/BGM.bnk`
+(+ `_DLC2/3`, cutscene/system music: `bgm_ev*`, `bgm_Zangeki_*`, `bgm_init`,
+`bgm_pstart`), and one `BGM_<room>.bnk` per stage in the stage's common room
+DAT (`sta/ra00.dat` → `BGM_ra00.bnk`, `st1/r100.dat`, ...; copies of all of
+them in `ui/ui_movie_bnk/ui_movie_bnk.dat`). Phase DATs carry a
+`BGM_<phase>.bnk` that is empty on R-00. Music objects are all in the banks
+(820 segments, 1,105 tracks, 103 switches, 299 playlists, 702 custom states);
+media are in-bank or streamed / prefetched from `sound/stream*.cpk` (142
+streamed music files; a prefetch source's `file_id` names the stream entry).
+`mgrr-tool music <dat|bnk> [event|object]` prints a hierarchy as a tree.
+
+### Hierarchy → playback
+
+```
+Play(music object) ─► MusicInstance { nav, segments[], state ramps }
+  nav: Switch(value, child) → Playlist(stack of playlist frames) → Segment
+  every mixer block:
+    1. a switch in nav whose value changed → transition rule (most specific
+       src/dst match; src = what plays below the switch) → sync point in the
+       playing segment → cut / fade the source, entry cue of the destination
+       on the sync point (pre-entry optional), optional transition segment
+    2. 3 s before the current segment's exit cue: next playlist segment,
+       entry cue on that exit cue (rule of the shared playlist; post-exit
+       plays only if the rule says so)
+    3. state changes → per-group volume ramps (STMG transition time) starting
+       at the state group's sync point
+  mix: each clip of each track maps segment time to source time
+       (play_at, begin/end trim; loops when longer than the source)
+```
+
+* Segment: duration, markers (first = entry cue, last = exit cue), meter
+  (tempo, time signature, grid) — inherited from the nearest ancestor that
+  overrides it (`meter_override`): R-00's Main segments store 120 bpm but
+  play at the switch's 115 bpm (4 bars = the 8,348 ms entry→exit span).
+* Sync types (`AkSyncType`): 0 immediate, 1 next grid, 2 next bar, 3 next
+  beat, 4 next cue, 5 next custom cue, 6 entry cue, 7 exit cue — bars and
+  beats count from the entry cue; anything past the exit cue clamps to it.
+* A Play action on a music object is resolved when the event is posted (not
+  at the next block), so the event's following SetSwitch/SetState actions
+  become transitions — `bgm_pstart_pa10_start` = SetSwitch Intro, Play,
+  SetSwitch Main: Intro plays, then moves to Main at Intro's exit cue
+  (rule `Intro → Main`: exit cue, jump to the playlist start).
+* Layers are **custom states**: tracks list (state group, state → `HIRC`
+  type 1 object with property offsets); MGR:R uses Volume −96 dB to mute a
+  layer. Transition times are `Init.bnk` `STMG` per state group and pair,
+  e.g. `bgm_High_Low` Low → High 1 s, High → Low 5 s, `bgm_Zangeki` 0 / 2 s.
+  The ramp interpolates linear gain (a dB ramp leaves a hole mid-crossfade).
+* Stop actions stop music whose root matches; a bus target (`bgm_pend`,
+  `bgm_All_Stop` → bus `bgm`) stops all music. SetGameParameter /
+  ResetGameParameter actions (0x13xx / 0x14xx) set global game parameters
+  (params: `u8 curve, u8 meaning (2 = offset), f32 value, ...`).
+
+### R-00 (pa10) stage BGM
+
+`bgm_pstart_pa10_start` → music switch `514752768` on switch group
+`bgm_Stage_Prologue` (Intro / Main / Break, 115 bpm):
+
+| Node | Content |
+|---|---|
+| Intro `20587583` | 6.4 s, cues 0.13 / 2.217 s |
+| Main `715346925` playlist | seg `1057745232` once (16.8 s, cues 0.13 / 8.478 s) then seg `329672866` looped forever (156.5 s, cues 0 / 148.2 s) |
+| Main tracks | `Stage_Prologue_Low` (muted when `bgm_High_Low=High`), `Stage_Prologue_High` (muted when `Low` or `bgm_Zangeki=on`), `Stage_Prologue_PercLoop` (muted when `Low` or `bgm_Zangeki=off`) |
+| Break `839389111` | 4.3 s; rule `* → Break`: next bar, 200 ms fade-out |
+
+So: stage/stealth → Low layer; battle → High layer (1 s crossfade); Blade
+Mode (`bgm_Zangeki_Enter`) in battle → percussion loop instead of High.
+
+### States the game sets (from the banks and the exe)
+
+| Event (who posts it) | Sets |
+|---|---|
+| `bgm_init` (boot, `0x009CB6E0`, after loading `sound/bgm/BGM*.bnk`) | `bgm_statusSB_mode=nothing`, `bgm_Zangeki/Filter/Vocal/Vocal_BN/VolumeDown/VolumeDown_Codec=off`, `bgm_High_Low=Low`; game params `bgm_SB_Distance3=25`, `Distance4=50`, `EscapeResetTime=30`, `NoEnemyDelayTime=3` |
+| `bgm_pstart` (phase start, `0x00D5E1A0`) | the same reset + `bgm_Battle_Slow=off`, `bgm_boost*` params |
+| `bgm_pstart_p%03x_%s` (phase start: phase number hex, `_`, sub-phase name) / `bgm_psub_p%03x_%s` (checkpoint restart) | plays the stage music, sets its switch, `bgm_statusSB_mode=auto3` (pa10) |
+| `bgm_p%03x_statusSB_stage/stealth/battle` (SB director, every frame) | `bgm_High_Low=Low/Low/High` (pa10) |
+| `bgm_Zangeki_Enter/Exit`, `_SP_` variants (Blade Mode) | `bgm_Zangeki=on/off`, `bgm_Filter=on/off` (bus filter), `bgm_boost_Zangeki` |
+| `bgm_Datsu_Enter/Exit`, `bgm_Ripper_*`, `bgm_Codec_*`, `bgm_Menu_*`, `bgm_Paused_*`, `bgm_Redout_*` | Zangeki/Filter, ripper mode, codec/menu volume-down states |
+| boss events (`bgm_Mystral_Scene1to2`, `bgm_Sundowner_QTE*`, `bgm_Armstrong3_*`, `bgm_MG_Ray_*`, ...) posted from boss code | boss switches (`bgm_Boss_*`: Intro/Verse/Chorus/QTE/Outro, Inst/Vo) and `bgm_Vocal*` states (vocals on/off) |
+
+Other state groups (Init.txt): `bgm_Vocal`, `bgm_Vocal_BN` (battle vocals),
+`bgm_Vocal_Armstrong3`, `bgm_Vocal_DLC2`, `bgm_Khamsin` (High/Low),
+`bgm_Battle_Slow`, `bgm_VolumeDown(_Codec)`, `bgm_Filter` (bus states).
+
+**SB director** (`BgmDirector`): `0x009CA910` maps the Wwise state
+`bgm_statusSB_mode` to a mode each frame (auto2 1, auto3 2, always_stage 3,
+always_stealth 4, always_battle 5, stop 0, nothing 6, game 7; leaving
+`nothing` for auto runs `0x009C9950`, the initial status). `0x009C9570`
+then, in auto modes: with no enemy for `NoEnemyDelayTime` × 60 frames →
+stage (auto3) or stealth (auto2); from stage, nearest enemy ≤ `Distance3` →
+battle if an enemy within that range is in combat (`0x00C3CB10`: AI state 4
++ flag 0x2000000) else stealth; from stealth, < `Distance4` and in combat →
+battle, ≥ `Distance4` → stage; from battle, ≥ `Distance4` → stage (auto2:
+stealth), no enemy in combat within `Distance4` → stealth. Nearest enemy:
+`0x00C27930`. Each change posts `bgm_p<phase>_statusSB_<status>`.
+
+### Viewer
+
+```
+mgrr-viewer --music bgm_pstart_pa10_start --music-banks sta/ra00.dat          # device
+mgrr-viewer --music bgm_pstart_pa10_start --music-banks sta/ra00.dat --sound-wav re/wav/m.wav --seconds 20 \
+    --enemy-at 8:12:combat --music-state-at 14.5:bgm_Zangeki_Enter --music-state-at 17.5:bgm_Zangeki_Exit
+mgrr-viewer --stage pa10 ...      # boots the director, posts bgm_pstart_pa10_<sub-phase>, ticks it at 60 Hz
+  --music-state group=value,...   initial states / switches
+  --music-state-at T:group=value  timed state (+ global switch); T:event posts an event
+  --enemy-at T:dist[:combat]      enemy for the SB director (T:none = gone); --no-music
+mgrr-tool sound-wav sound/bgm/BGM.bnk,sta/ra00.dat bgm_pstart_pa10_start out.wav --pre bgm_init,bgm_pstart --at 12:bgm_High_Low=High
+```
+
+The stage loads `sound/bgm/BGM*.bnk`, the common room DAT and the phase DAT,
+preloads (decodes) every medium reachable from the start event, then posts
+`bgm_init`, `bgm_pstart`, `se_pstart`, `bgm_pstart_pa10`, `se_pstart_pa10`
+(both absent on R-00) and `bgm_pstart_pa10_start`.
+
 ## Deviations / gaps
 
 * No bus hierarchy: bus volumes, ducking, HDR, effects (reverb sends), aux
   buses — `Init.bnk` buses are not parsed. Levels are therefore the actor-mixer
-  levels only, with a master gain of 1 and a limiter.
-* No RTPCs (game parameters), no state-group property offsets, no dialogue
-  events, no music (next subsystem), no virtual voices/priority stealing.
+  levels only, with a master gain of 1 and a limiter. The `bgm_Filter` and
+  `bgm_VolumeDown*` states act on buses and are therefore inaudible.
+* Game parameters are stored but no RTPC curves are applied (`bgm_boost*`);
+  state offsets apply to music tracks only (not to SFX nodes or buses); no
+  dialogue events, no virtual voices/priority stealing.
+* Music: stingers (triggers `Battle_Intro_sync`, `Datsu`), "same time" and
+  random-cue entries, cue filters, music RTPCs and track switch sub-tracks are
+  not implemented; fade offsets are read as the fade start relative to the
+  sync point; clip automation is read as `gain − 1` with x in seconds;
+  transitions to a switch whose new child is the same node are value-only.
+  Wwise uses a per-node look-ahead; we schedule the next playlist segment 3 s
+  before the exit cue (a switch change in that window drops it again).
 * Curve shapes are approximations of Wwise's (log/exp/s-curve families).
 * Cone attenuation, 3D path automation and listener-relative routing ignored.
 * Output is stereo only; the device is pulled by cpal (Wwise drives its own
   audio thread with a fixed 1024-sample frame).
 * The Wwise runtime in the exe has not been mapped in Ghidra; behaviour is
-  from the bank data and Wwise semantics.
+  from the bank data and Wwise semantics. The game's own BGM logic (above)
+  is mapped.

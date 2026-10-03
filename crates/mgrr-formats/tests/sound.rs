@@ -123,6 +123,126 @@ fn all_banks_and_wems_parse() {
     assert!(codecs.get("Vorbis").copied().unwrap_or(0) > 1000);
 }
 
+/// Interactive-music objects: every music object in every bank parses
+/// exactly (checked above) and is self-consistent: children / playlist
+/// segments / switch targets resolve, clips reference their track's sources,
+/// segments have entry ≤ exit ≤ duration, meters are sane.
+#[test]
+#[ignore = "needs the retail game install"]
+fn music_hierarchy_consistent() {
+    use mgrr_formats::bnk::PlaylistItem;
+    let vfs = vfs();
+    let banks = all_banks(&vfs);
+    let mut counts = BTreeMap::<&str, usize>::new();
+    let mut problems = Vec::new();
+    let mut streamed = std::collections::BTreeSet::new();
+    for (p, b) in &banks {
+        let bank = Bank::parse(b).unwrap();
+        let ids: std::collections::HashSet<u32> = bank.hirc.iter().map(|o| o.id).collect();
+        let check = |problems: &mut Vec<String>, what: &str, id: u32, owner: u32| {
+            if id != 0 && !ids.contains(&id) {
+                problems.push(format!("{p}: {what} {id} of {owner} missing"));
+            }
+        };
+        for o in &bank.hirc {
+            if let Some(m) = o.music() {
+                for c in &m.children {
+                    check(&mut problems, "child", *c, o.id);
+                }
+                if !(1.0..=400.0).contains(&m.meter.tempo) || m.meter.beats_per_bar == 0 {
+                    problems.push(format!("{p}: {} meter {:?}", o.id, m.meter));
+                }
+            }
+            match &o.kind {
+                HircKind::MusicSegment(s) => {
+                    *counts.entry("segments").or_default() += 1;
+                    *counts.entry("markers").or_default() += s.markers.len();
+                    if s.markers.len() < 2 || s.entry_ms() > s.exit_ms() + 1e-3 || s.exit_ms() > s.duration_ms + 1.0 {
+                        problems.push(format!("{p}: segment {} cues {:?} duration {}", o.id, s.markers, s.duration_ms));
+                    }
+                }
+                HircKind::MusicTrack(t) => {
+                    *counts.entry("tracks").or_default() += 1;
+                    *counts.entry("clips").or_default() += t.clips.len();
+                    for c in &t.clips {
+                        if !t.sources.iter().any(|s| s.source_id == c.source_id) {
+                            problems.push(format!("{p}: track {} clip source {} not in sources", o.id, c.source_id));
+                        }
+                    }
+                    for s in &t.sources {
+                        if s.stream_type != 0 {
+                            streamed.insert(s.file_id);
+                        }
+                    }
+                    if t.track_type > 3 {
+                        problems.push(format!("{p}: track {} type {}", o.id, t.track_type));
+                    }
+                }
+                HircKind::MusicSwitch(s) => {
+                    *counts.entry("switches").or_default() += 1;
+                    *counts.entry("transition rules").or_default() += s.rules.len();
+                    for (_, n) in &s.switches {
+                        check(&mut problems, "switch target", *n, o.id);
+                    }
+                    if s.group_type > 1 {
+                        problems.push(format!("{p}: switch {} group type {}", o.id, s.group_type));
+                    }
+                }
+                HircKind::MusicRanSeq(s) => {
+                    *counts.entry("playlists").or_default() += 1;
+                    *counts.entry("transition rules").or_default() += s.rules.len();
+                    fn walk(it: &PlaylistItem, out: &mut Vec<(u32, u32)>) {
+                        if it.children.is_empty() {
+                            out.push((it.segment, it.rs_type));
+                        }
+                        for c in &it.children {
+                            walk(c, out);
+                        }
+                    }
+                    let mut leaves = Vec::new();
+                    walk(&s.playlist, &mut leaves);
+                    for (seg, _) in leaves {
+                        check(&mut problems, "playlist segment", seg, o.id);
+                    }
+                    if s.playlist.rs_type > 3 {
+                        problems.push(format!("{p}: playlist {} type {}", o.id, s.playlist.rs_type));
+                    }
+                }
+                HircKind::State(props) => {
+                    *counts.entry("states").or_default() += 1;
+                    if props.is_empty() {
+                        problems.push(format!("{p}: state {} without properties", o.id));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    // Streamed music media are in the stream archives.
+    let mut in_cpk = std::collections::HashSet::new();
+    for c in ["stream.cpk", "stream_dlc1.cpk", "stream_dlc2.cpk", "stream_dlc3.cpk"] {
+        for e in &vfs.open_loose_cpk(&format!("sound/{c}")).unwrap().cpk.entries {
+            if let Ok(id) = e.path.rsplit('/').next().unwrap_or("").trim_end_matches(".wem").parse::<u32>() {
+                in_cpk.insert(id);
+            }
+        }
+    }
+    let missing: Vec<_> = streamed.iter().filter(|id| !in_cpk.contains(id)).collect();
+    eprintln!("music objects {counts:?}; streamed music files {} ({} not in stream*.cpk)", streamed.len(), missing.len());
+    for p in problems.iter().take(20) {
+        eprintln!("PROBLEM {p}");
+    }
+    assert!(problems.is_empty(), "{} problems", problems.len());
+    assert!(missing.is_empty(), "missing streamed music {missing:?}");
+    assert!(counts["segments"] > 500 && counts["switches"] > 50);
+    // Init.bnk STMG: bgm_High_Low Low -> High 1 s, High -> Low 5 s.
+    let init = vfs.read_any("sound/Init.bnk").unwrap();
+    let st = Bank::parse(&init).unwrap().settings.expect("STMG");
+    let hl = st.state_groups.iter().find(|g| g.id == 1_800_213_327).expect("bgm_High_Low");
+    assert_eq!(hl.transition_ms(545_371_365, 3_550_808_449), 1000);
+    assert_eq!(hl.transition_ms(3_550_808_449, 545_371_365), 5000);
+}
+
 #[test]
 #[ignore = "needs the retail game install"]
 fn pl0010_bank_structure() {

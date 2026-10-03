@@ -160,6 +160,31 @@ struct Cli {
     /// Stage mode: sound event posted for each --fx effect when it fires.
     #[arg(long, default_value = "wp1010_se_grenade_explosion")]
     fx_sound: String,
+    /// Play a music event (e.g. `bgm_pstart_pa10_start`). Without --stage:
+    /// plays it on the audio device (or renders --seconds of it to
+    /// --sound-wav) and exits; with --stage it replaces the stage's BGM.
+    #[arg(long)]
+    music: Option<String>,
+    /// Extra DATs / loose banks for --music (`sound/bgm/BGM*.bnk` and, in
+    /// stage mode, the common room and phase DATs are always loaded).
+    #[arg(long, value_delimiter = ',')]
+    music_banks: Vec<String>,
+    /// Initial state / switch values, `group=value,...` (names or ids).
+    #[arg(long, value_delimiter = ',')]
+    music_state: Vec<String>,
+    /// Timed music actions: `seconds:group=value` sets a state (and global
+    /// switch), `seconds:event` posts an event, e.g. `--music-state-at
+    /// 12:bgm_High_Low=High`. Repeatable.
+    #[arg(long)]
+    music_state_at: Vec<String>,
+    /// Timed enemy for the BGM director's stealth/battle logic:
+    /// `seconds:distance[:combat]` (nearest enemy distance in metres, in
+    /// combat or not), `seconds:none` = no enemy. Repeatable.
+    #[arg(long)]
+    enemy_at: Vec<String>,
+    /// Stage mode: no BGM.
+    #[arg(long)]
+    no_music: bool,
 }
 
 /// Motion playback for the viewer: a fixed schedule of looping motions,
@@ -679,6 +704,9 @@ fn main() -> Result<()> {
     }
     let mut cli = cli;
     let vfs = Vfs::open_default()?;
+    if cli.music.is_some() && cli.stage.is_none() {
+        return sound::audition_music(&cli, &vfs);
+    }
     if cli.sound.is_some() && cli.stage.is_none() {
         return sound::audition(&cli, &vfs);
     }

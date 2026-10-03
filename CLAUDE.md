@@ -106,7 +106,7 @@ Implemented parsers live in `crates/mgrr-formats`.
 | LY2 | `.ly2` | ✅ | 143/143, 3,870 instances; `bm`/`ba`/`bh` object placements, rotation = 3 × signed 20-bit angles; `docs/formats/ly2.md` |
 | GAD | `.gad` | 🔨 | `XML\0` BXM; lighting/fog/filter `Work` blocks — Work 0 key light, ambient, fog read (`docs/stages.md`) |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
-| BNK | `.bnk` | ✅ | 449/449 (v72, some v70), every HIRC object consumed exactly; events/actions/sounds/containers/attenuations typed; `docs/formats/bnk.md` |
+| BNK | `.bnk` | ✅ | 449/449 (v72, some v70), every HIRC object consumed exactly; events/actions/sounds/containers/attenuations, custom states, music segments/tracks/switches/playlists (+ transition rules) and `STMG` typed; `docs/formats/bnk.md` |
 | WEM | `.wem` | ✅ | 9,618 in banks + 7,511 in `sound/stream*.cpk`; all Wwise Vorbis (fmt 0x42, `vorb` at fmt+0x18) except 1 PCM; 17,129/17,129 decode (`mgrr-audio`); `docs/formats/wem.md` |
 | WAI | `.wai` | ✅ | per-event max audible radius (event id, f32) — not a stream index; `docs/formats/wai.md` |
 | SFS | `SeFootstep*.bin` `SeCollision*.bin` | 🔨 | `sfs\0`, 24/32-byte records keyed by (object, category), ending in a `RigidAttrTypes` switch / Wwise id; middle fields unknown (`docs/formats/wai.md`) |
@@ -143,7 +143,9 @@ MGRR-rs/
                           texture banks, GAD lighting; GpuStage → render instances
     mgrr-audio/           Wwise playback: wem decode (PCM, IMA ADPCM, Vorbis rebuilt → lewton,
                           codebooks read from the exe), FNV names/cue lists, SoundEngine
-                          (events, actions, containers, 3D attenuation, 48 kHz mixer), cpal output
+                          (events, actions, containers, 3D attenuation, 48 kHz mixer), cpal output,
+                          interactive music (music.rs: switches, playlists, segments, beat/bar-synced
+                          transitions, state layers), the game's BGM director (bgm.rs)
     mgrr-fx/              effect packs (EffectLibrary), PART-0 particle sim at 60 Hz,
                           two-point strips (sword trail), gpu glue to mgrr-render::fx
     mgrr-ui/              HUD, menus, fonts                         [planned]
@@ -151,10 +153,10 @@ MGRR-rs/
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
-                          extract-members / eff / eff-textures / cpk / bnk / bnk-find / sound-wav
+                          extract-members / eff / eff-textures / cpk / bnk / bnk-find / music / sound-wav
     mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback,
                           --stage fly-through (src/stage.rs), --effect preview + stage fx (src/fx.rs),
-                          --sound audition + stage SFX from SeTrack events (src/sound.rs)
+                          --sound audition + stage SFX from SeTrack events, --music + stage BGM (src/sound.rs)
     ghidra-mcp/call.py    call one tool of the project's Ghidra MCP server from a script
   docs/
     formats/              one page per file format
@@ -236,6 +238,12 @@ cargo run -p mgrr-tool -- sound-wav pl/pl0010.dat,core.dat pl0010_se_footstep_ru
 cargo run --release -p mgrr-viewer -- --sound pl0010_se_blade_swish_m   # play an event on the audio device
   # --sound-wav out.wav (offline), --sound-banks a.dat,b.dat, --sound-set group=value, --sound-repeat N
   # stage mode plays SeTrack SFX + --fx-sound per --fx; --no-sound; env MGRR_SOUND_VERBOSE=1
+cargo run -p mgrr-tool -- music sta/ra00.dat bgm_pstart_pa10_start    # music hierarchy tree of an event / bank
+cargo run --release -p mgrr-viewer -- --music bgm_pstart_pa10_start --music-banks sta/ra00.dat   # play music
+  # --sound-wav out.wav --seconds 20 (offline), --music-state g=v,... --music-state-at 12:bgm_High_Low=High
+  # (T:event posts), --enemy-at 8:12:combat (SB director: stealth/battle), --no-music
+  # stage mode plays the phase BGM (bgm_pstart_p<phase>_<sub-phase>) with the same flags
+cargo run -p mgrr-tool -- sound-wav sound/bgm/BGM.bnk,sta/ra00.dat bgm_pstart_pa10_start re/wav/m.wav --pre bgm_init,bgm_pstart --at 12:bgm_High_Low=High
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -339,6 +347,24 @@ Sound gotchas (`docs/audio.md`, `docs/formats/{bnk,wem,wai}.md`):
 - `WwiseInfo.wai` is an event → max-radius table, not a stream index; the stream CPKs
   have ordinary TOCs (`sound/stream/<wem id>.wem`) and are not mounted in the VFS index.
 
+Music gotchas (`docs/audio.md` "Music", `docs/formats/bnk.md`):
+- Stage BGM banks are `BGM_<room>.bnk` in the stage's **common room** DAT
+  (`sta/ra00.dat`), not the phase DAT (R-00's `BGM_pa10.bnk` is empty). The game
+  posts `bgm_pstart_p%03x_%s` = phase number in hex + `_` + `SubPhase` name
+  (`bgm_pstart_pa10_start`).
+- Prefetch music sources (stream type 2) keep a head under the source id in the
+  bank; the full file is the stream entry named by `file_id`, not `source_id`.
+- Byte-exact consumption is not proof: a field order error in the music switch
+  still consumed exactly. Sanity-check values (`music_hierarchy_consistent`).
+- Segments that don't override their meter inherit the parent's: R-00's Main
+  segments store 120 bpm but play at the switch's 115 bpm.
+- A Play on a music object must resolve when posted (not at the next block), or
+  the event's trailing SetSwitch (Intro → Main) is lost.
+- Layers are custom states (type 1, Volume −96 dB); transitions come from
+  `Init.bnk`'s `STMG` (Low → High 1 s, High → Low 5 s). Interpolate linear gain.
+- Decoded music is big (165 s stereo ≈ 63 MB as f32): `preload_music` decodes a
+  start event's media up front so the realtime callback does not stall.
+
 Rendering gotchas (`docs/render.md`):
 - WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
   **clockwise** — use `FrontFace::Cw`. No mirroring needed.
@@ -393,8 +419,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ✅ | A stage loads and renders around Raiden |
 | 5 | **Particles / effects** (`.eff`, `.est`) | ✅ | Sword trail + spark effects render |
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ✅ | Footsteps / sword SFX play |
-| 7 | **Music**: stream CPKs, interactive BGM layers | 🔨 next | Stage BGM plays with Wwise state switches |
-| 8 | **UI**: fonts, HUD, menus (`ui/`) | ⏳ | Title screen + HUD render |
+| 7 | **Music**: stream CPKs, interactive BGM layers | ✅ | Stage BGM plays with Wwise state switches |
+| 8 | **UI**: fonts, HUD, menus (`ui/`) | 🔨 next | Title screen + HUD render |
 | 9 | **Movies**: USM playback | ⏳ | Intro movie plays |
 | 10 | **Gameplay**: player controller, camera, Blade Mode | ⏳ | Raiden runs, attacks, Blade Mode cuts |
 | 11 | **Enemies / AI**, physics/collision | ⏳ | |
@@ -441,6 +467,14 @@ $anim="pl0010_0000:0.8,pl0010_0020:0.6,pl0010_0021:2.6,pl0010_2100:1.77,pl0010_2
 $path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,3;7:-1.6,3.4,-5.2:3,0.4,10;10:-0.6,4.0,-4.8:3,0.4,10;14:-2.0,2.8,-3.8:2,0.6,8"
 .\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@6@4@0.6" --record progress\2026-10-03_05_sounds.mp4 --seconds 14 --camera-path $path
 .\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@6@4@0.6" --screenshot progress\2026-10-03_05_sounds.png --camera-path $path --anim-time 6.6
+# Music milestone: pa10 stage BGM (Intro -> Main/Low), enemy in combat at 8 s -> SB director posts
+# bgm_pa10_statusSB_battle -> High layer; Blade Mode layer 14.5-17.5 s; PNG = frame + soundtrack spectrum
+$anim="pl0010_0000:0.8,pl0010_0020:0.6,pl0010_0021:2.6,pl0010_2100:1.77,pl0010_2101:1.6,pl0010_2120:1.5,pl0010_2121:1.93,pl0010_2122:1.85,pl0010_2124:1.85,pl0010_0000:2.0,pl0010_2100:1.77,pl0010_2101:1.6,pl0010_2120:1.5"
+$path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,3;8:-1.6,3.4,-5.2:3,0.4,10;11:-0.6,4.0,-4.8:3,0.4,10;14:-2.0,2.8,-3.8:2,0.6,8;17:3.0,2.2,-3.0:0,1.0,3;20:4,6,9:0,1,0"
+.\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@8.2@5@0.6" --enemy-at 8:12:combat --music-state-at 14.5:bgm_Zangeki_Enter --music-state-at 17.5:bgm_Zangeki_Exit --record progress\2026-10-03_06_music.mp4 --seconds 20 --camera-path $path
+.\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@8.2@5@0.6" --no-sound --screenshot re\shots\music_frame.png --camera-path $path --anim-time 8.6
+ffmpeg -i progress\2026-10-03_06_music.mp4 -lavfi "showspectrumpic=s=1600x300:legend=0:scale=log:fscale=log:color=intensity" re\shots\music_spec.png
+# then vstack the frame (scaled to 1600x900) over the spectrum with drawbox/drawtext markers
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -462,6 +496,7 @@ and Read the PNG.
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
 | Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, no bus hierarchy/RTPCs/effects, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
+| Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, enemies scripted by the viewer (`--enemy-at`) | `docs/audio.md` |
 | Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
@@ -549,3 +584,25 @@ and Read the PNG.
   `progress/2026-10-03_05_sounds.{png,mp4}` (audio mean −24.2 dB, max −2.2 dB). Gaps:
   no bus hierarchy/RTPCs/effects, effect↔sound link and surface materials not from
   game data, Wwise runtime not mapped in Ghidra. Next: Music.
+- **2026-10-03** — Subsystem 7 (Music) done. `mgrr-formats::bnk`: custom states
+  (type 1), music segments (meter, stingers, markers), tracks (sources incl. prefetch
+  file ids, clips with play-at/trims, sub-tracks, clip automation), music switches and
+  random/sequence playlists with v72 transition rules (single src/dst ids, always-present
+  transition-segment block), `STMG` (state-group transition times, game-parameter
+  defaults); 449/449 banks still exact (820 segments, 1,105 tracks, 103 switches, 299
+  playlists, 702 states, 1,637 rules) and a consistency test (all references resolve, all
+  142 streamed music files in `stream*.cpk`). `mgrr-audio::music`: music instances with a
+  navigation cursor, beat/bar/grid/cue/exit-synced switch transitions (most specific rule,
+  fades, pre-entry/post-exit, transition segments, jump-to), looping playlists scheduled
+  on exit cues, state-driven layers ramped over STMG times, clip timeline mixing from
+  streamed media; SetGameParameter actions; 450/450 BGM music events start, 448 audible.
+  `mgrr-audio::bgm`: the game's BGM director from Ghidra (`bgm_init` at boot,
+  `bgm_pstart_p%03x_%s` at phase start `0x00D5E1A0`, stealth/battle status machine
+  `0x009C9570`/`0x009CA910` posting `bgm_p%03x_statusSB_*`). R-00 plays
+  `bgm_pstart_pa10_start` (Stage_Prologue: Intro → Main, Low/High/PercLoop layers on
+  `bgm_High_Low` / `bgm_Zangeki`). Viewer: `--music`, `--music-state(-at)`, `--enemy-at`,
+  stage BGM; tool `music`, `sound-wav --pre/--at`. Captures
+  `progress/2026-10-03_06_music.{png,mp4}` (enemy in combat at 8 s → High layer; music-only
+  null test identical before 8 s, +4.5 dB / +9.8 dB above 3 kHz after; mix mean −21.4 dB,
+  max −2.9 dB). Gaps: no stingers, bus states (`bgm_Filter`, volume-down) inaudible, no
+  RTPCs, enemies scripted. Next: UI.

@@ -12,12 +12,19 @@ Locations:
   DATs hold the English voice banks (`pl/ple010_us.dat` → `ple010.bnk` =
   Raiden's voice), 444 in total;
 * loose: `GameData/sound/Init.bnk`, `InitDLC3.bnk` (buses, states, game
-  parameters), `sound/bgm/BGM*.bnk` (music, next subsystem).
+  parameters), `sound/bgm/BGM*.bnk` (cutscene/system music);
+* stage music: `BGM_<room>.bnk` in the common room DATs (`sta/ra00.dat`),
+  empty `BGM_<phase>.bnk` in phase DATs, copies in `ui/ui_movie_bnk`.
 
 Coverage: **449/449 banks parse, 0 HIRC objects not consumed byte-exactly**
 (18,270 sounds, 17,293 actions, 13,334 events, 3,310 random/sequence, 268
-switch, 633 actor-mixer, 102 layer containers, 3,966 attenuations; buses,
-states, music objects and effects are kept raw).
+switch, 633 actor-mixer, 102 layer containers, 3,966 attenuations, 702 custom
+states, 820 music segments (2,032 markers), 1,105 music tracks (1,111 clips),
+103 music switches, 299 music playlists, 1,637 transition rules; buses and
+effects are kept raw). `tests/sound.rs::music_hierarchy_consistent` checks
+that every music child / switch target / playlist segment resolves, every
+clip's source is one of its track's sources, cues are ordered, meters sane,
+and every streamed music file is in `stream*.cpk`. `STMG` parses exactly.
 
 ## Chunks
 
@@ -97,13 +104,76 @@ on-switch mode, s32 fade out, s32 fade in}`. Footsteps switch on
 NodeBaseParams + children. Layers then list `u32 n` layers with crossfade
 RTPCs and associated children (kept raw).
 
+### Custom state (type 1)
+
+`u32 id`, then an `AkPropBundle` (`u8 n, u8 ids[n], f32 values[n]`) of
+property offsets applied to the owning node while the state is set
+(MGR:R: Volume −96 / −96.3 dB to mute a music layer). Nodes reference them
+from their state chunk: `(group, sync type, [(state, custom-state id)])`.
+
+### Music objects (types 10–13), v72
+
+**MusicNodeParams** (segment, switch, playlist; no flags byte in v72):
+NodeBaseParams, children (`u32 n, u32 ids`), `AkMeterInfo` (`f64 grid
+period ms, f64 grid offset ms, f32 tempo bpm, u8 beats per bar, u8 beat
+value`), `u8 meter override`, `u32 n` stingers × `{u32 trigger, u32 segment,
+u32 sync play at, u32 cue filter, s32 don't-repeat ms, u32 look-ahead
+segments}`.
+
+**Segment (10)**: MusicNodeParams, `f64 duration ms`, `u32 n` markers ×
+`{u32 id, f64 position ms, u32 name length, char name[]}` (first = entry
+cue, last = exit cue).
+
+**Track (11)**: `u32 n` sources × `AkBankSourceData` (as in Sound; prefetch
+sources: `file_id` = the stream entry), `u32 n` clips × `{u32 sub-track,
+u32 source id, f64 play at, f64 begin trim, f64 end trim, f64 source
+duration}` (ms), `u32 sub-track count` (only if clips), `u32 n` clip
+automations × `{u32 clip index, u32 type (0 volume, 1 LPF, 2 fade-in, 3
+fade-out), u32 m, m × {f32 x (s), f32 y, u32 interp}}`, NodeBaseParams, `u32
+track type` (0 normal, 1 random, 2 sequence), `s32 look-ahead ms`. A clip is
+audible from `play_at + begin_trim` to `play_at + duration + end_trim`
+(source time = segment time − play_at, looped when the clip is longer).
+
+**Transition rules** (switch and playlist, after MusicNodeParams): `u32 n` ×
+`{u32 src id, u32 dst id` (v72: one id each; −1 = any, 0 = nothing)`,
+src: s32 fade time, u32 curve, s32 fade offset, u32 sync type, u32 cue
+filter, u8 play post-exit; dst: s32 fade time, u32 curve, s32 fade offset,
+u32 cue filter, u32 jump-to playlist item, u16 entry type, u8 play
+pre-entry, u8 match source cue name; u8 has transition segment; always
+present: u32 segment, fade out (time, curve, offset), fade in, u8 play
+pre-entry, u8 play post-exit}`. Sync types: 0 immediate, 1 next grid, 2 next
+bar, 3 next beat, 4 next cue, 5 custom cue, 6 entry cue, 7 exit cue.
+
+**Switch (12)**: MusicNodeParams, rules, `u32 group type` (0 switch, 1
+state), `u32 group`, `u32 default switch`, `u8 continue playback`, `u32 n ×
+{u32 switch, u32 node}`.
+
+**Random/sequence playlist (13)**: MusicNodeParams, rules, `u32 total item
+count`, then the root item recursively: `{u32 segment, u32 item id, u32
+child count, u32 type (0 continuous sequence, 1 step sequence, 2 continuous
+random, 3 step random), s16 loop (0 = infinite), u32 weight, u16 avoid
+repeat, u8 using weight, u8 shuffle, children...}`.
+
+Everything above was confirmed by byte-exact consumption over all banks plus
+the consistency test (a misplaced `continue playback` byte still consumed
+exactly but produced group type 0x42000000 — check field values, not only
+lengths).
+
+### STMG (Init.bnk)
+
+`f32 volume threshold, u16 max voices`, `u32 n` state groups × `{u32 id,
+u32 default transition ms, u32 m × {u32 from, u32 to, u32 ms}}` (from 0 =
+none), `u32 n` switch groups × `{u32 group, u32 rtpc, u32 m × {f32 x, u32
+switch, u32 interp}}`, `u32 n` game parameters × `{u32 id, f32 default}`.
+
 ### Action (type 3)
 
 `u16 type`, `u32 target`, `u8 is bus`, props, ranged props, then type-specific
 parameters. Types seen: `0x0403` Play (`u8 fade curve, u32 bank id`), `0x0102`
 / `0x0103` Stop (event / game object), `0x0104/5` Stop all, `0x1901` SetSwitch
 (`u32 group, u32 value`), `0x1204` SetState, pause/resume, volume/pitch/LPF
-setters, SetGameParameter, Seek. Delays: prop 0x0E (ms) + its random range.
+setters, `0x13xx` SetGameParameter (`u8 curve, u8 value meaning (2 =
+offset), f32 value, f32 min, f32 max, ...`), `0x14xx` ResetGameParameter, Seek. Delays: prop 0x0E (ms) + its random range.
 
 ### Event (type 4)
 
@@ -132,5 +202,7 @@ names via FNV-1.
 ## Open questions
 
 * Bus hierarchy (`Init.bnk` type 8) and its volumes/ducking are not parsed.
-* Layer container layer definitions and music objects (types 10–13) are raw.
+* Layer container layer definitions are raw.
+* Clip automation y scale (read as `gain − 1`) and fade offset semantics are
+  inferred, not confirmed against the Wwise runtime.
 * The Wwise runtime inside the exe (Ghidra) has not been mapped yet.

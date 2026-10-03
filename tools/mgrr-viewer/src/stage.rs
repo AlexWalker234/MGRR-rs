@@ -220,6 +220,24 @@ impl Scene {
                     if let Some(ev) = &cli.sound {
                         s.add_cue(0.5, ev, crate::sound::PLAYER);
                     }
+                    // BGM: the phase's start event (bgm_pstart_p<phase>_<sub-phase>)
+                    // from the common room's / phase's banks, or --music.
+                    let d = &stage.desc;
+                    if !cli.no_music && (d.phase.is_some() || cli.music.is_some()) {
+                        let mut dats: Vec<String> = d.common_room.iter().map(|r| format!("{}/{r}.dat", d.stage_dir)).collect();
+                        if let Some(p) = &d.phase {
+                            dats.push(format!("ph{}/{p}.dat", &p[1..2]));
+                        }
+                        let phase = d.phase.as_deref().map(|p| (p, d.subphase.as_deref().unwrap_or("start")));
+                        let mut e = s.engine.lock().unwrap();
+                        match crate::sound::MusicRuntime::start(&mut e, vfs, cli, phase, &dats) {
+                            Ok(m) => {
+                                drop(e);
+                                s.music = Some(m);
+                            }
+                            Err(err) => println!("no music: {err}"),
+                        }
+                    }
                     let preview: Vec<String> = s.cues.iter().take(16).map(|c| format!("{:.2}s {}", c.time, c.label)).collect();
                     println!("sound cues: {} (first: {preview:?})", s.cues.len());
                     sound = Some(s);

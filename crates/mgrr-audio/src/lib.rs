@@ -8,14 +8,18 @@
 //!   ww2ogg does, decoded with lewton; codebooks read from the user's exe).
 //! * `names`: FNV-1 ids and the `Debug/sound` cue lists.
 //! * `engine`: banks, events, containers, voices, 60 Hz game ticks, mixer.
+//! * `bgm`: the game's BGM director (phase-start events, stealth/battle status).
+//! * `music`: interactive music (switches, playlists, segments, state layers).
 //! * `device` (feature `device`): real-time output through cpal.
 
+pub mod bgm;
 pub mod bits;
 pub mod codebook;
 pub mod decode;
 #[cfg(feature = "device")]
 pub mod device;
 pub mod engine;
+pub mod music;
 pub mod names;
 pub mod wav;
 

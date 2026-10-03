@@ -103,6 +103,9 @@ impl<'a> Rd<'a> {
     fn u32(&mut self) -> Result<u32> {
         Ok(LE::read_u32(self.take(4)?))
     }
+    fn i16(&mut self) -> Result<i16> {
+        Ok(LE::read_i16(self.take(2)?))
+    }
     fn i32(&mut self) -> Result<i32> {
         Ok(LE::read_i32(self.take(4)?))
     }
@@ -393,8 +396,252 @@ impl Attenuation {
     }
 }
 
+/// `AkBankSourceData`: one media source of a sound or music track.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MediaSource {
+    pub plugin: u32,
+    /// 0 = in-bank, 1 = streamed, 2 = prefetch.
+    pub stream_type: u32,
+    pub source_id: u32,
+    pub file_id: u32,
+    pub file_offset: u32,
+    pub in_memory_size: u32,
+    pub source_bits: u8,
+    pub plugin_params: Vec<u8>,
+}
+
+/// `AkMeterInfo`: the musical grid of a music node.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MeterInfo {
+    pub grid_period_ms: f64,
+    pub grid_offset_ms: f64,
+    /// Beats per minute.
+    pub tempo: f32,
+    pub beats_per_bar: u8,
+    /// Note value of one beat (4 = quarter note).
+    pub beat_value: u8,
+}
+
+impl MeterInfo {
+    /// Duration of one beat in ms (`60000 / tempo`, scaled by the beat value
+    /// relative to a quarter note).
+    pub fn beat_ms(&self) -> f64 {
+        let q = 60_000.0 / (self.tempo.max(1.0) as f64);
+        q * 4.0 / (self.beat_value.max(1) as f64)
+    }
+    pub fn bar_ms(&self) -> f64 {
+        self.beat_ms() * self.beats_per_bar.max(1) as f64
+    }
+}
+
+/// `CAkStinger`: a segment played over the music when a trigger fires.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stinger {
+    pub trigger: u32,
+    pub segment: u32,
+    /// `AkSyncType` (see [`TransSrcRule::sync_type`]).
+    pub sync_play_at: u32,
+    pub cue_filter: u32,
+    pub dont_repeat_ms: i32,
+    pub lookahead_segments: u32,
+}
+
+/// `MusicNodeParams`: what every music object carries.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicNode {
+    pub node: NodeBase,
+    pub children: Vec<u32>,
+    pub meter: MeterInfo,
+    /// The node defines its own meter (else inherits the parent's).
+    pub meter_override: bool,
+    pub stingers: Vec<Stinger>,
+}
+
+/// A segment marker (`AkMusicMarkerWwise`). The first marker is the entry
+/// cue, the last the exit cue; others are custom cues.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicMarker {
+    pub id: u32,
+    pub position_ms: f64,
+    pub name: String,
+}
+
+/// Music segment (type 10): a timeline of tracks with entry/exit cues.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicSegment {
+    pub music: MusicNode,
+    pub duration_ms: f64,
+    pub markers: Vec<MusicMarker>,
+}
+
+impl MusicSegment {
+    pub fn entry_ms(&self) -> f64 {
+        self.markers.first().map_or(0.0, |m| m.position_ms)
+    }
+    pub fn exit_ms(&self) -> f64 {
+        self.markers.last().map_or(self.duration_ms, |m| m.position_ms)
+    }
+}
+
+/// `AkTrackSrcInfo`: one clip on a music track's timeline. The clip plays
+/// source time `begin_trim .. source_duration + end_trim` (looped if longer)
+/// starting at segment time `play_at + begin_trim`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TrackClip {
+    pub sub_track: u32,
+    pub source_id: u32,
+    pub play_at_ms: f64,
+    pub begin_trim_ms: f64,
+    /// ≤ 0: trimmed from the source's end.
+    pub end_trim_ms: f64,
+    pub source_duration_ms: f64,
+}
+
+impl TrackClip {
+    /// Segment time at which the clip becomes audible.
+    pub fn start_ms(&self) -> f64 {
+        self.play_at_ms + self.begin_trim_ms
+    }
+    /// Segment time at which the clip ends.
+    pub fn end_ms(&self) -> f64 {
+        self.play_at_ms + self.source_duration_ms + self.end_trim_ms
+    }
+}
+
+/// Clip automation curve (`AkClipAutomationType`: 0 volume, 1 LPF, 2 fade-in,
+/// 3 fade-out); x = ms from the clip's start.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipAutomation {
+    pub clip: u32,
+    pub kind: u32,
+    pub points: Vec<CurvePoint>,
+}
+
+/// Music track (type 11).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicTrack {
+    pub sources: Vec<MediaSource>,
+    pub clips: Vec<TrackClip>,
+    pub sub_tracks: u32,
+    pub automation: Vec<ClipAutomation>,
+    pub node: NodeBase,
+    /// `AkMusicTrackRanSeqType`: 0 normal, 1 random, 2 sequence (sub-track
+    /// picked per play).
+    pub track_type: u32,
+    pub look_ahead_ms: i32,
+}
+
+/// Fade of a music transition (`AkMusicFade`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MusicFade {
+    pub time_ms: i32,
+    /// `AkCurveInterpolation`.
+    pub curve: u32,
+    pub offset_ms: i32,
+}
+
+/// Source side of a transition rule.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransSrcRule {
+    pub fade: MusicFade,
+    /// `AkSyncType`: 0 immediate, 1 next grid, 2 next bar, 3 next beat,
+    /// 4 next cue, 5 custom cue, 6 entry cue, 7 exit cue.
+    pub sync_type: u32,
+    pub cue_filter: u32,
+    pub play_post_exit: bool,
+}
+
+/// Destination side of a transition rule.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransDstRule {
+    pub fade: MusicFade,
+    pub cue_filter: u32,
+    /// Playlist item to jump to (random/sequence destinations), 0 = start.
+    pub jump_to: u32,
+    /// `AkEntryType`: 0 entry cue, 1 same time as the source, 2 random cue.
+    pub entry_type: u16,
+    pub play_pre_entry: bool,
+    pub match_source_cue_name: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransitionSegment {
+    pub segment: u32,
+    pub fade_in: MusicFade,
+    pub fade_out: MusicFade,
+    pub play_pre_entry: bool,
+    pub play_post_exit: bool,
+}
+
+/// `AkMusicTransitionRule`. `src`/`dst` = node id, `u32::MAX` = any,
+/// 0 = nothing (silence).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TransitionRule {
+    pub src: u32,
+    pub dst: u32,
+    pub src_rule: TransSrcRule,
+    pub dst_rule: TransDstRule,
+    pub transition: Option<TransitionSegment>,
+}
+
+/// `AkMusicRanSeqPlaylistItem`: a leaf plays `segment`, a group plays its
+/// children in sequence (`rs_type` 0, continuous; 1 = step) or picks one at
+/// random (2 continuous / 3 step random). Loop 0 = infinite.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlaylistItem {
+    pub segment: u32,
+    pub id: u32,
+    pub rs_type: u32,
+    pub loop_count: i16,
+    pub weight: u32,
+    pub avoid_repeat_count: u16,
+    pub using_weight: bool,
+    pub shuffle: bool,
+    pub children: Vec<PlaylistItem>,
+}
+
+/// Music random/sequence container (type 13).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicRanSeq {
+    pub music: MusicNode,
+    pub rules: Vec<TransitionRule>,
+    /// Root of the playlist tree.
+    pub playlist: PlaylistItem,
+}
+
+/// Music switch container (type 12).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MusicSwitch {
+    pub music: MusicNode,
+    pub rules: Vec<TransitionRule>,
+    pub continue_playback: bool,
+    /// 0 = switch group, 1 = state group.
+    pub group_type: u32,
+    pub group_id: u32,
+    pub default_switch: u32,
+    /// (switch/state id, child node id)
+    pub switches: Vec<(u32, u32)>,
+}
+
+/// Find the transition rule that applies from `src` to `dst` (the most
+/// specific one wins; rules are searched last to first like Wwise).
+pub fn find_rule(rules: &[TransitionRule], src: u32, dst: u32) -> Option<&TransitionRule> {
+    let score = |r: &TransitionRule| {
+        let s = if r.src == src { 2 } else if r.src == u32::MAX { 1 } else { 0 };
+        let d = if r.dst == dst { 2 } else if r.dst == u32::MAX { 1 } else { 0 };
+        (s > 0 && d > 0).then_some(s + d)
+    };
+    rules.iter().rev().filter_map(|r| score(r).map(|s| (s, r))).max_by_key(|(s, _)| *s).map(|(_, r)| r)
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum HircKind {
+    /// Custom state (type 1): property offsets applied while a state is set.
+    State(Vec<Prop>),
+    MusicSegment(MusicSegment),
+    MusicTrack(MusicTrack),
+    MusicSwitch(MusicSwitch),
+    MusicRanSeq(MusicRanSeq),
     Sound(Sound),
     Action(Action),
     /// Action ids, executed in order.
@@ -422,12 +669,27 @@ impl HircObject {
             HircKind::RanSeq(c) => Some(&c.node),
             HircKind::Switch(c) => Some(&c.node),
             HircKind::ActorMixer(c) | HircKind::Layer(c) => Some(&c.node),
+            HircKind::MusicTrack(t) => Some(&t.node),
+            _ => self.music().map(|m| &m.node),
+        }
+    }
+    /// The `MusicNodeParams` of a music segment / switch / random-sequence.
+    pub fn music(&self) -> Option<&MusicNode> {
+        match &self.kind {
+            HircKind::MusicSegment(s) => Some(&s.music),
+            HircKind::MusicSwitch(s) => Some(&s.music),
+            HircKind::MusicRanSeq(s) => Some(&s.music),
             _ => None,
         }
     }
     pub fn type_id(&self) -> u8 {
         use hirc_type::*;
         match &self.kind {
+            HircKind::State(_) => STATE,
+            HircKind::MusicSegment(_) => MUSIC_SEGMENT,
+            HircKind::MusicTrack(_) => MUSIC_TRACK,
+            HircKind::MusicSwitch(_) => MUSIC_SWITCH,
+            HircKind::MusicRanSeq(_) => MUSIC_RANSEQ,
             HircKind::Sound(_) => SOUND,
             HircKind::Action(_) => ACTION,
             HircKind::Event(_) => EVENT,
@@ -441,9 +703,70 @@ impl HircObject {
     }
 }
 
+/// `STMG` state group: default transition time and per-pair overrides.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StateGroupInfo {
+    pub id: u32,
+    pub default_transition_ms: u32,
+    /// (from state, to state, time ms); state 0 = none / any.
+    pub transitions: Vec<(u32, u32, u32)>,
+}
+
+impl StateGroupInfo {
+    /// Transition time from `from` to `to` (exact pair, then from "none").
+    pub fn transition_ms(&self, from: u32, to: u32) -> u32 {
+        let find = |f: u32| self.transitions.iter().find(|t| t.0 == f && t.1 == to).map(|t| t.2);
+        find(from).or_else(|| find(0)).unwrap_or(self.default_transition_ms)
+    }
+}
+
+/// A switch group driven by a game parameter: (switch group, rtpc id,
+/// points (x, switch id, interp)).
+pub type SwitchGroupRtpc = (u32, u32, Vec<(f32, u32, u32)>);
+
+/// `STMG` (Init.bnk only): global settings, state groups, switch→RTPC
+/// mappings and game-parameter defaults.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct GlobalSettings {
+    pub volume_threshold: f32,
+    pub max_voices: u16,
+    pub state_groups: Vec<StateGroupInfo>,
+    pub switch_groups: Vec<SwitchGroupRtpc>,
+    /// (game parameter id, default value)
+    pub game_parameters: Vec<(u32, f32)>,
+}
+
+fn parse_stmg(body: &[u8]) -> Result<GlobalSettings> {
+    let mut r = Rd::new(body);
+    let mut g = GlobalSettings { volume_threshold: r.f32()?, max_voices: r.u16()?, ..Default::default() };
+    for _ in 0..r.u32()? {
+        let id = r.u32()?;
+        let default_transition_ms = r.u32()?;
+        let n = r.u32()? as usize;
+        let transitions = (0..n).map(|_| Ok((r.u32()?, r.u32()?, r.u32()?))).collect::<Result<_>>()?;
+        g.state_groups.push(StateGroupInfo { id, default_transition_ms, transitions });
+    }
+    for _ in 0..r.u32()? {
+        let group = r.u32()?;
+        let rtpc = r.u32()?;
+        let n = r.u32()? as usize;
+        let pts = (0..n).map(|_| Ok((r.f32()?, r.u32()?, r.u32()?))).collect::<Result<_>>()?;
+        g.switch_groups.push((group, rtpc, pts));
+    }
+    for _ in 0..r.u32()? {
+        g.game_parameters.push((r.u32()?, r.f32()?));
+    }
+    if r.o != body.len() {
+        return Err(Error::Invalid(format!("STMG: {} of {} bytes consumed", r.o, body.len())));
+    }
+    Ok(g)
+}
+
 #[derive(Debug, Clone)]
 pub struct Bank<'a> {
     pub header: BankHeader,
+    /// `STMG` (Init banks).
+    pub settings: Option<GlobalSettings>,
     pub media: Vec<MediaEntry>,
     /// Body of the `DATA` chunk (media offsets are relative to it).
     pub data: &'a [u8],
@@ -568,7 +891,8 @@ fn children(r: &mut Rd) -> Result<Vec<u32>> {
     r.ids(n)
 }
 
-fn parse_sound(r: &mut Rd) -> Result<Sound> {
+/// `AkBankSourceData`: one media source (sounds and music tracks).
+fn source(r: &mut Rd) -> Result<MediaSource> {
     let plugin = r.u32()?;
     let stream_type = r.u32()?;
     let source_id = r.u32()?;
@@ -584,8 +908,173 @@ fn parse_sound(r: &mut Rd) -> Result<Sound> {
         let n = r.u32()? as usize;
         plugin_params = r.take(n)?.to_vec();
     }
+    Ok(MediaSource { plugin, stream_type, source_id, file_id, file_offset, in_memory_size, source_bits, plugin_params })
+}
+
+fn parse_sound(r: &mut Rd) -> Result<Sound> {
+    let s = source(r)?;
     let node = node_base(r)?;
-    Ok(Sound { plugin, stream_type, source_id, file_id, file_offset, in_memory_size, source_bits, plugin_params, node })
+    Ok(Sound {
+        plugin: s.plugin,
+        stream_type: s.stream_type,
+        source_id: s.source_id,
+        file_id: s.file_id,
+        file_offset: s.file_offset,
+        in_memory_size: s.in_memory_size,
+        source_bits: s.source_bits,
+        plugin_params: s.plugin_params,
+        node,
+    })
+}
+
+fn f64(r: &mut Rd) -> Result<f64> {
+    Ok(LE::read_f64(r.take(8)?))
+}
+
+/// `MusicNodeParams` (v72: no flags byte): node base, children, meter, stingers.
+fn music_node(r: &mut Rd) -> Result<MusicNode> {
+    let node = node_base(r)?;
+    let children = children(r)?;
+    let meter = MeterInfo {
+        grid_period_ms: f64(r)?,
+        grid_offset_ms: f64(r)?,
+        tempo: r.f32()?,
+        beats_per_bar: r.u8()?,
+        beat_value: r.u8()?,
+    };
+    let meter_override = r.u8()? != 0;
+    let n = r.u32()? as usize;
+    let stingers = (0..n)
+        .map(|_| {
+            Ok(Stinger {
+                trigger: r.u32()?,
+                segment: r.u32()?,
+                sync_play_at: r.u32()?,
+                cue_filter: r.u32()?,
+                dont_repeat_ms: r.i32()?,
+                lookahead_segments: r.u32()?,
+            })
+        })
+        .collect::<Result<_>>()?;
+    Ok(MusicNode { node, children, meter, meter_override, stingers })
+}
+
+fn fade(r: &mut Rd) -> Result<MusicFade> {
+    Ok(MusicFade { time_ms: r.i32()?, curve: r.u32()?, offset_ms: r.i32()? })
+}
+
+/// `MusicTransNodeParams` rules (v72: one source and one destination id per
+/// rule, the transition-segment block is always present).
+fn transition_rules(r: &mut Rd) -> Result<Vec<TransitionRule>> {
+    let n = r.u32()? as usize;
+    (0..n)
+        .map(|_| {
+            let src = r.u32()?;
+            let dst = r.u32()?;
+            let src_rule = TransSrcRule { fade: fade(r)?, sync_type: r.u32()?, cue_filter: r.u32()?, play_post_exit: r.u8()? != 0 };
+            let dst_rule = TransDstRule {
+                fade: fade(r)?,
+                cue_filter: r.u32()?,
+                jump_to: r.u32()?,
+                entry_type: r.u16()?,
+                play_pre_entry: r.u8()? != 0,
+                match_source_cue_name: r.u8()? != 0,
+            };
+            let has_object = r.u8()? != 0;
+            let segment = r.u32()?;
+            let fade_out = fade(r)?;
+            let fade_in = fade(r)?;
+            let play_pre_entry = r.u8()? != 0;
+            let play_post_exit = r.u8()? != 0;
+            let transition = has_object.then_some(TransitionSegment { segment, fade_in, fade_out, play_pre_entry, play_post_exit });
+            Ok(TransitionRule { src, dst, src_rule, dst_rule, transition })
+        })
+        .collect()
+}
+
+fn parse_music_segment(r: &mut Rd) -> Result<MusicSegment> {
+    let music = music_node(r)?;
+    let duration_ms = f64(r)?;
+    let n = r.u32()? as usize;
+    let markers = (0..n)
+        .map(|_| {
+            let id = r.u32()?;
+            let position_ms = f64(r)?;
+            let len = r.u32()? as usize;
+            let name = String::from_utf8_lossy(r.take(len)?).trim_end_matches('\0').to_string();
+            Ok(MusicMarker { id, position_ms, name })
+        })
+        .collect::<Result<_>>()?;
+    Ok(MusicSegment { music, duration_ms, markers })
+}
+
+fn parse_music_track(r: &mut Rd) -> Result<MusicTrack> {
+    let n = r.u32()? as usize;
+    let sources = (0..n).map(|_| source(r)).collect::<Result<Vec<_>>>()?;
+    let n = r.u32()? as usize;
+    let clips = (0..n)
+        .map(|_| {
+            Ok(TrackClip {
+                sub_track: r.u32()?,
+                source_id: r.u32()?,
+                play_at_ms: f64(r)?,
+                begin_trim_ms: f64(r)?,
+                end_trim_ms: f64(r)?,
+                source_duration_ms: f64(r)?,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let sub_tracks = if n > 0 { r.u32()? } else { 0 };
+    let n = r.u32()? as usize;
+    let automation = (0..n)
+        .map(|_| {
+            let clip = r.u32()?;
+            let kind = r.u32()?;
+            let np = r.u32()? as usize;
+            Ok(ClipAutomation { clip, kind, points: curve_points(r, np)? })
+        })
+        .collect::<Result<_>>()?;
+    let node = node_base(r)?;
+    let track_type = r.u32()?;
+    let look_ahead_ms = r.i32()?;
+    Ok(MusicTrack { sources, clips, sub_tracks, automation, node, track_type, look_ahead_ms })
+}
+
+fn playlist_item(r: &mut Rd, depth: u32) -> Result<PlaylistItem> {
+    if depth > 64 {
+        return Err(Error::Invalid("music playlist nested too deep".into()));
+    }
+    let segment = r.u32()?;
+    let id = r.u32()?;
+    let n = r.u32()? as usize;
+    let rs_type = r.u32()?;
+    let loop_count = r.i16()?;
+    let weight = r.u32()?;
+    let avoid_repeat_count = r.u16()?;
+    let using_weight = r.u8()? != 0;
+    let shuffle = r.u8()? != 0;
+    let children = (0..n).map(|_| playlist_item(r, depth + 1)).collect::<Result<_>>()?;
+    Ok(PlaylistItem { segment, id, rs_type, loop_count, weight, avoid_repeat_count, using_weight, shuffle, children })
+}
+
+fn parse_music_ranseq(r: &mut Rd) -> Result<MusicRanSeq> {
+    let music = music_node(r)?;
+    let rules = transition_rules(r)?;
+    let _total_items = r.u32()?;
+    let playlist = playlist_item(r, 0)?;
+    Ok(MusicRanSeq { music, rules, playlist })
+}
+
+fn parse_music_switch(r: &mut Rd) -> Result<MusicSwitch> {
+    let music = music_node(r)?;
+    let rules = transition_rules(r)?;
+    let group_type = r.u32()?;
+    let group_id = r.u32()?;
+    let default_switch = r.u32()?;
+    let continue_playback = r.u8()? != 0;
+    let n = r.u32()? as usize;
+    let switches = (0..n).map(|_| Ok((r.u32()?, r.u32()?))).collect::<Result<_>>()?;
+    Ok(MusicSwitch { music, rules, continue_playback, group_type, group_id, default_switch, switches })
 }
 
 fn parse_ranseq(r: &mut Rd) -> Result<RanSeqCntr> {
@@ -701,6 +1190,11 @@ pub fn parse_hirc_object(ty: u8, body: &[u8]) -> Result<(HircObject, bool)> {
             c
         }
         hirc_type::ATTENUATION => HircKind::Attenuation(parse_attenuation(&mut r)?),
+        hirc_type::STATE => HircKind::State(props(&mut r)?),
+        hirc_type::MUSIC_SEGMENT => HircKind::MusicSegment(parse_music_segment(&mut r)?),
+        hirc_type::MUSIC_TRACK => HircKind::MusicTrack(parse_music_track(&mut r)?),
+        hirc_type::MUSIC_SWITCH => HircKind::MusicSwitch(parse_music_switch(&mut r)?),
+        hirc_type::MUSIC_RANSEQ => HircKind::MusicRanSeq(parse_music_ranseq(&mut r)?),
         _ => HircKind::Other { ty, body: r.rest().to_vec() },
     };
     if r.o != body.len() {
@@ -714,6 +1208,7 @@ impl<'a> Bank<'a> {
         check_magic(data, b"BKHD", "BKHD")?;
         let mut bank = Bank {
             header: BankHeader { version: 0, id: 0, language: 0, feedback: 0 },
+            settings: None,
             media: Vec::new(),
             data: &[],
             hirc: Vec::new(),
@@ -742,6 +1237,7 @@ impl<'a> Bank<'a> {
                         .collect();
                 }
                 b"DATA" => bank.data = body,
+                b"STMG" => bank.settings = Some(parse_stmg(body)?),
                 b"HIRC" => {
                     let mut r = Rd::new(body);
                     let n = r.u32()? as usize;

@@ -25,7 +25,7 @@ use crate::decode::{decode_wem, Pcm};
 use crate::names::Names;
 use crate::Result;
 use glam::Vec3;
-use mgrr_formats::bnk::{action, prop, Attenuation, Bank, Curve, HircKind, HircObject, MediaEntry, NodeBase};
+use mgrr_formats::bnk::{action, prop, Attenuation, Bank, Curve, HircKind, HircObject, MediaEntry, NodeBase, StateGroupInfo};
 use mgrr_formats::wai::Wai;
 use mgrr_vfs::{LooseCpk, Vfs};
 use std::collections::HashMap;
@@ -78,11 +78,17 @@ pub fn eval_curve(c: &Curve, x: f32) -> f32 {
     let i = p.windows(2).position(|w| x >= w[0].from && x < w[1].from).unwrap_or(0);
     let (a, b) = (p[i], p[i + 1]);
     let t = ((x - a.from) / (b.from - a.from).max(1e-9)).clamp(0.0, 1.0);
+    a.to + (b.to - a.to) * curve_shape(a.interp, t)
+}
+
+/// `AkCurveInterpolation` shape: maps t in [0, 1] to [0, 1].
+pub fn curve_shape(interp: u32, t: f32) -> f32 {
     use std::f32::consts::FRAC_PI_2;
-    let s = match a.interp {
-        0 => 1.0 - (1.0 - t).powi(3),            // Log3
-        1 => (t * FRAC_PI_2).sin(),              // Sine
-        2 => 1.0 - (1.0 - t).powi(2),            // Log1
+    let t = t.clamp(0.0, 1.0);
+    match interp {
+        0 => 1.0 - (1.0 - t).powi(3), // Log3
+        1 => (t * FRAC_PI_2).sin(),   // Sine
+        2 => 1.0 - (1.0 - t).powi(2), // Log1
         3 => {
             // InvSCurve
             if t < 0.5 {
@@ -97,8 +103,7 @@ pub fn eval_curve(c: &Curve, x: f32) -> f32 {
         8 => t * t * t,                                    // Exp3
         9 => 0.0,                                          // Constant
         _ => t,                                            // Linear
-    };
-    a.to + (b.to - a.to) * s
+    }
 }
 
 /// A volume curve value as linear gain. With dB scaling (`AkCurveScaling`
@@ -145,19 +150,19 @@ struct LoadedBank {
 }
 
 #[derive(Debug, Default, Clone)]
-struct ContainerState {
+pub(crate) struct ContainerState {
     /// Recently played children (most recent last) for avoid-repeat.
     history: Vec<u32>,
     /// Shuffle: children not yet played in this round.
     remaining: Vec<u32>,
     /// Sequence step position.
-    index: usize,
+    pub(crate) index: usize,
 }
 
 /// Parameters accumulated from a sound up its parent chain.
 #[derive(Debug, Clone, Default)]
-struct VoiceParams {
-    volume_db: f32,
+pub(crate) struct VoiceParams {
+    pub(crate) volume_db: f32,
     pitch_cents: f32,
     lpf: f32,
     /// 0 = infinite, else number of plays.
@@ -210,6 +215,7 @@ pub struct EngineStats {
     pub voices_culled: usize,
     pub media_missing: usize,
     pub decode_errors: usize,
+    pub music_started: usize,
 }
 
 pub struct SoundEngine {
@@ -217,7 +223,7 @@ pub struct SoundEngine {
     pub wai: Option<Wai>,
     codebooks: Option<CodebookLibrary>,
     banks: Vec<LoadedBank>,
-    objects: HashMap<u32, HircObject>,
+    pub(crate) objects: HashMap<u32, HircObject>,
     /// source id → location
     media: HashMap<u32, MediaLoc>,
     streams: Vec<LooseCpk>,
@@ -225,14 +231,24 @@ pub struct SoundEngine {
     cache: HashMap<u32, Option<Arc<Pcm>>>,
     pub rng: Rng,
     switches: HashMap<(GameObject, u32), u32>,
-    states: HashMap<u32, u32>,
-    containers: HashMap<(u32, GameObject), ContainerState>,
+    pub(crate) states: HashMap<u32, u32>,
+    pub(crate) containers: HashMap<(u32, GameObject), ContainerState>,
     positions: HashMap<GameObject, Vec3>,
     pub listener: Listener,
     voices: Vec<Voice>,
     pending: Vec<Pending>,
+    /// Interactive music instances (`music.rs`).
+    pub(crate) music: Vec<crate::music::MusicInstance>,
+    /// State groups from `Init.bnk`'s `STMG` (transition times).
+    pub(crate) state_groups: HashMap<u32, StateGroupInfo>,
+    /// Music transitions so far (music_log()).
+    pub(crate) music_log: Vec<crate::music::MusicEvent>,
+    /// Game parameters set by actions (global; the game reads the BGM
+    /// director's distances this way) and their `STMG` defaults.
+    game_params: HashMap<u32, f32>,
+    game_param_defaults: HashMap<u32, f32>,
     /// Mixer clock in output frames.
-    frame: u64,
+    pub(crate) frame: u64,
     pub master_gain: f32,
     pub stats: EngineStats,
     /// Log every posted event / started voice (`--sound` auditioning).
@@ -260,6 +276,11 @@ impl SoundEngine {
             listener: Listener::default(),
             voices: Vec::new(),
             pending: Vec::new(),
+            music: Vec::new(),
+            state_groups: HashMap::new(),
+            music_log: Vec::new(),
+            game_params: HashMap::new(),
+            game_param_defaults: HashMap::new(),
             frame: 0,
             master_gain: 1.0,
             stats: EngineStats::default(),
@@ -308,13 +329,19 @@ impl SoundEngine {
     /// Loads a bank from its bytes. Later banks override objects with the
     /// same id.
     pub fn load_bank(&mut self, name: &str, bytes: Vec<u8>) -> Result<u32> {
-        let (id, hirc, media, data_offset) = {
+        let (id, hirc, media, data_offset, settings) = {
             let bank = Bank::parse(&bytes)?;
             let data_offset = if bank.data.is_empty() { 0 } else { bank.data.as_ptr() as usize - bytes.as_ptr() as usize };
-            (bank.header.id, bank.hirc, bank.media, data_offset)
+            (bank.header.id, bank.hirc, bank.media, data_offset, bank.settings)
         };
         if self.banks.iter().any(|b| b.id == id) {
             return Ok(id);
+        }
+        if let Some(s) = settings {
+            for g in s.state_groups {
+                self.state_groups.insert(g.id, g);
+            }
+            self.game_param_defaults.extend(s.game_parameters);
         }
         let bi = self.banks.len();
         for m in media {
@@ -376,6 +403,25 @@ impl SoundEngine {
         self.states.insert(group, value);
     }
 
+    /// Current value of a state group.
+    pub fn state(&self, group: u32) -> Option<u32> {
+        self.states.get(&group).copied()
+    }
+
+    /// Game parameter (RTPC) value: set by SetGameParameter actions /
+    /// `set_game_parameter`, else the `Init.bnk` default.
+    pub fn game_parameter(&self, id: u32) -> Option<f32> {
+        self.game_params.get(&id).copied().or_else(|| self.game_param_defaults.get(&id).copied())
+    }
+
+    pub fn game_parameter_name(&self, name: &str) -> Option<f32> {
+        self.game_parameter(self.names.resolve(name))
+    }
+
+    pub fn set_game_parameter(&mut self, id: u32, value: f32) {
+        self.game_params.insert(id, value);
+    }
+
     /// Current mixer time in output frames.
     pub fn frame(&self) -> u64 {
         self.frame
@@ -387,7 +433,7 @@ impl SoundEngine {
 
     /// Voices playing or scheduled.
     pub fn active(&self) -> usize {
-        self.voices.len() + self.pending.len()
+        self.voices.len() + self.pending.len() + self.music.len()
     }
 
     /// Posts an event now. Returns false if the event is unknown or culled.
@@ -422,6 +468,11 @@ impl SoundEngine {
             }
             let at = self.frame + delay + (delay_ms.max(0.0) * OUTPUT_RATE as f32 / 1000.0) as u64;
             match act.kind {
+                action::PLAY | action::PLAY_AND_CONTINUE if self.objects.get(&act.target).is_some_and(|o| o.music().is_some()) => {
+                    // Music starts resolving now so that the event's following
+                    // SetSwitch/SetState actions become transitions.
+                    self.music_play(act.target, event, obj, at);
+                }
                 action::PLAY | action::PLAY_AND_CONTINUE => {
                     let volume_db = act.prop(prop::VOLUME).unwrap_or(0.0);
                     let pitch_cents = act.prop(prop::PITCH).unwrap_or(0.0);
@@ -430,7 +481,10 @@ impl SoundEngine {
                 action::STOP_E | action::STOP_E_O | action::STOP_ALL | action::STOP_ALL_O => {
                     let all = matches!(act.kind, action::STOP_ALL | action::STOP_ALL_O);
                     let only_obj = matches!(act.kind, action::STOP_E_O | action::STOP_ALL_O);
-                    let fade = act.prop(prop::TRANSITION_TIME).unwrap_or(0.0).max(10.0) / 1000.0;
+                    let fade_ms = act.prop(prop::TRANSITION_TIME).unwrap_or(0.0);
+                    // A bus target (e.g. `bgm_pend` → bus `bgm`) stops all music.
+                    self.music_stop(if act.target_is_bus || all { None } else { Some(act.target) }, only_obj.then_some(obj), at, fade_ms);
+                    let fade = fade_ms.max(10.0) / 1000.0;
                     for v in &mut self.voices {
                         if (all || v.root == act.target) && (!only_obj || v.object == obj) {
                             v.stopping.get_or_insert(fade);
@@ -448,6 +502,17 @@ impl SoundEngine {
                         self.set_state(g, v);
                     }
                 }
+                k if k >> 8 == 0x13 && act.params.len() >= 6 => {
+                    // SetGameParameter: u8 fade curve, u8 value meaning
+                    // (2 = offset), f32 value (+ random range).
+                    let v = f32::from_le_bytes([act.params[2], act.params[3], act.params[4], act.params[5]]);
+                    let cur = self.game_parameter(act.target).unwrap_or(0.0);
+                    self.game_params.insert(act.target, if act.params[1] == 2 { cur + v } else { v });
+                }
+                k if k >> 8 == 0x14 => {
+                    // ResetGameParameter.
+                    self.game_params.remove(&act.target);
+                }
                 k => log::debug!("action type {k:#06x} not implemented"),
             }
         }
@@ -464,6 +529,7 @@ impl SoundEngine {
     pub fn stop_all(&mut self) {
         self.voices.clear();
         self.pending.clear();
+        self.music.clear();
     }
 
     // ----------------------------------------------------------- resolution
@@ -472,7 +538,7 @@ impl SoundEngine {
         self.objects.get(&id).and_then(|o| o.node())
     }
 
-    fn switch_value(&self, obj: GameObject, group_type: u32, group: u32) -> Option<u32> {
+    pub(crate) fn switch_value(&self, obj: GameObject, group_type: u32, group: u32) -> Option<u32> {
         if group_type == 1 {
             self.states.get(&group).copied()
         } else {
@@ -589,7 +655,7 @@ impl SoundEngine {
     }
 
     /// Sums the parent chain's parameters (with fresh random offsets).
-    fn params(&mut self, sound: u32) -> VoiceParams {
+    pub(crate) fn params(&mut self, sound: u32) -> VoiceParams {
         let mut p = VoiceParams { loops: 1, ..Default::default() };
         let mut id = sound;
         let mut positioned = false;
@@ -637,15 +703,26 @@ impl SoundEngine {
     /// Decoded media of a sound object (cached).
     pub fn pcm_for(&mut self, sound: u32) -> Option<Arc<Pcm>> {
         let Some(HircKind::Sound(s)) = self.objects.get(&sound).map(|o| &o.kind) else { return None };
-        if s.plugin & 0xF == 2 {
+        let (plugin, src, file, stream_type) = (s.plugin, s.source_id, s.file_id, s.stream_type);
+        self.pcm_for_media(plugin, src, file, stream_type)
+    }
+
+    /// Decoded media of a source (`AkBankSourceData` fields), cached by the
+    /// file actually decoded. Streamed / prefetch sources read the stream
+    /// archive entry named after `file` (prefetch sources keep only a head
+    /// in the bank, under `src`), falling back to `src`.
+    pub fn pcm_for_media(&mut self, plugin: u32, src: u32, file: u32, stream_type: u32) -> Option<Arc<Pcm>> {
+        if plugin & 0xF == 2 {
             // Source plug-ins (Silence, tone generators): nothing to decode.
             return None;
         }
-        let (src, streamed) = (s.source_id, s.stream_type != 0);
-        if let Some(c) = self.cache.get(&src) {
+        let streamed = stream_type != 0;
+        let key = if streamed && self.stream_index.contains_key(&file) { file } else { src };
+        if let Some(c) = self.cache.get(&key) {
             return c.clone();
         }
-        let from_stream = |e: &Self| e.stream_index.get(&src).and_then(|&(c, i)| e.streams[c].read_entry(&e.streams[c].cpk.entries[i]).ok());
+        let from_stream =
+            |e: &Self| e.stream_index.get(&key).and_then(|&(c, i)| e.streams[c].read_entry(&e.streams[c].cpk.entries[i]).ok());
         let from_bank = |e: &Self| match e.media.get(&src).copied() {
             Some(MediaLoc::Bank { bank, entry }) => {
                 let b = &e.banks[bank];
@@ -660,7 +737,7 @@ impl SoundEngine {
         let pcm = match bytes {
             None => {
                 self.stats.media_missing += 1;
-                log::debug!("media {} of sound {sound} not found", self.names.label(src));
+                log::debug!("media {} not found", self.names.label(src));
                 None
             }
             Some(b) => match decode_wem(&b, self.codebooks.as_ref()) {
@@ -672,7 +749,7 @@ impl SoundEngine {
                 }
             },
         };
-        self.cache.insert(src, pcm.clone());
+        self.cache.insert(key, pcm.clone());
         pcm
     }
 
@@ -847,6 +924,9 @@ impl SoundEngine {
         }
         voices.retain(|v| !v.done);
         self.voices = voices;
+        // Interactive music: transitions / scheduling for this block, then mix.
+        self.music_update(frames);
+        self.music_mix(out);
         // Soft limiter: transparent below 0.75, smooth knee to ±1.
         for s in out.iter_mut() {
             let x = *s;

@@ -74,6 +74,10 @@ enum Cmd {
     },
     /// Find which banks (DAT members) define events whose name contains `text`.
     BnkFind { text: String },
+    /// Print the interactive-music hierarchy of a bank as a tree (switches,
+    /// playlists, segments with tempo/cues, tracks with clips and state
+    /// layers). `root` = event or object (name or id); default: all roots.
+    Music { path: String, root: Option<String> },
     /// Render an event offline to a WAV (48 kHz stereo). `banks` = comma
     /// separated DATs whose banks to load (Init.bnk is always loaded).
     /// Keep the output under re/ — it is game content.
@@ -86,6 +90,13 @@ enum Cmd {
         /// Switch/state assignments `group=value` (names or ids).
         #[arg(long, value_delimiter = ',')]
         set: Vec<String>,
+        /// Timed actions `seconds:group=value` (switch + state) or
+        /// `seconds:event` (posted), e.g. `--at 10:bgm_High_Low=High`.
+        #[arg(long)]
+        at: Vec<String>,
+        /// Events posted before `event` (e.g. `bgm_init,bgm_pstart`).
+        #[arg(long, value_delimiter = ',')]
+        pre: Vec<String>,
     },
 }
 
@@ -298,6 +309,127 @@ fn export_obj(wmb: &Wmb, tex: &TextureSet, out: &Path) -> Result<()> {
     Ok(())
 }
 
+fn print_rules(ind: &str, rules: &[mgrr_formats::bnk::TransitionRule]) {
+    for r in rules {
+        println!(
+            "{ind}  rule {} -> {}: sync {} fade out {}ms@{} post-exit {} | in {}ms@{} entry {} pre-entry {} jump {}{}",
+            r.src as i32,
+            r.dst as i32,
+            r.src_rule.sync_type,
+            r.src_rule.fade.time_ms,
+            r.src_rule.fade.offset_ms,
+            r.src_rule.play_post_exit,
+            r.dst_rule.fade.time_ms,
+            r.dst_rule.fade.offset_ms,
+            r.dst_rule.entry_type,
+            r.dst_rule.play_pre_entry,
+            r.dst_rule.jump_to,
+            r.transition.as_ref().map_or(String::new(), |t| format!(" via {}", t.segment))
+        );
+    }
+}
+
+fn print_music(objs: &std::collections::HashMap<u32, &mgrr_formats::bnk::HircObject>, names: &mgrr_audio::Names, id: u32, depth: usize) {
+    use mgrr_formats::bnk::{HircKind, PlaylistItem};
+    let ind = "  ".repeat(depth);
+    let Some(o) = objs.get(&id) else {
+        println!("{ind}{} (not in this bank)", names.label(id));
+        return;
+    };
+    let states = |n: &mgrr_formats::bnk::NodeBase| {
+        n.state_groups
+            .iter()
+            .flat_map(|g| {
+                g.states.iter().map(move |(s, inst)| {
+                    let v = match objs.get(inst).map(|o| &o.kind) {
+                        Some(HircKind::State(p)) => p.iter().map(|p| format!("p{}={}", p.id, p.f32())).collect::<Vec<_>>().join(","),
+                        _ => "?".into(),
+                    };
+                    format!("{}={}:{v}(sync {})", names.label(g.group_id), names.label(*s), g.sync_type)
+                })
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let vol = |n: &mgrr_formats::bnk::NodeBase| n.prop(mgrr_formats::bnk::prop::VOLUME).unwrap_or(0.0);
+    match &o.kind {
+        HircKind::MusicSwitch(s) => {
+            let m = &s.music.meter;
+            println!(
+                "{ind}switch {id} on {} {} (default {}) tempo {} {}/{} vol {:+} {} stingers {} rules",
+                if s.group_type == 1 { "state" } else { "switch" },
+                names.label(s.group_id),
+                names.label(s.default_switch),
+                m.tempo,
+                m.beats_per_bar,
+                m.beat_value,
+                vol(&s.music.node),
+                s.music.stingers.len(),
+                s.rules.len()
+            );
+            print_rules(&ind, &s.rules);
+            for (sw, child) in &s.switches {
+                println!("{ind}  [{}]", names.label(*sw));
+                print_music(objs, names, *child, depth + 2);
+            }
+        }
+        HircKind::MusicRanSeq(s) => {
+            println!("{ind}playlist {id} vol {:+} {} rules", vol(&s.music.node), s.rules.len());
+            print_rules(&ind, &s.rules);
+            fn item(objs: &std::collections::HashMap<u32, &mgrr_formats::bnk::HircObject>, names: &mgrr_audio::Names, it: &PlaylistItem, depth: usize) {
+                let ind = "  ".repeat(depth);
+                if it.children.is_empty() {
+                    println!("{ind}item {} loop {} weight {}", it.id, it.loop_count, it.weight);
+                    print_music(objs, names, it.segment, depth + 1);
+                } else {
+                    println!("{ind}group {} type {} loop {} ({} children)", it.id, it.rs_type, it.loop_count, it.children.len());
+                    for c in &it.children {
+                        item(objs, names, c, depth + 1);
+                    }
+                }
+            }
+            item(objs, names, &s.playlist, depth + 1);
+        }
+        HircKind::MusicSegment(s) => {
+            let m = &s.music.meter;
+            println!(
+                "{ind}segment {id} {:.0} ms, cues {:?}, tempo {} {}/{}{} vol {:+}",
+                s.duration_ms,
+                s.markers.iter().map(|k| k.position_ms.round()).collect::<Vec<_>>(),
+                m.tempo,
+                m.beats_per_bar,
+                m.beat_value,
+                if s.music.meter_override { "" } else { " (inherited)" },
+                vol(&s.music.node)
+            );
+            for c in &s.music.children {
+                print_music(objs, names, *c, depth + 1);
+            }
+        }
+        HircKind::MusicTrack(t) => {
+            let src: Vec<String> = t.sources.iter().map(|s| format!("{} st{} file {} mem {}", names.label(s.source_id), s.stream_type, s.file_id, s.in_memory_size)).collect();
+            println!("{ind}track {id} type {} vol {:+} sources [{}] {}", t.track_type, vol(&t.node), src.join(", "), states(&t.node));
+            for c in &t.clips {
+                println!(
+                    "{ind}  clip sub {} src {} at {:.0} trim {:.0}/{:.0} dur {:.0} -> {:.0}..{:.0} ms",
+                    c.sub_track,
+                    c.source_id,
+                    c.play_at_ms,
+                    c.begin_trim_ms,
+                    c.end_trim_ms,
+                    c.source_duration_ms,
+                    c.start_ms(),
+                    c.end_ms()
+                );
+            }
+            for a in &t.automation {
+                println!("{ind}  automation clip {} kind {} {:?}", a.clip, a.kind, a.points.iter().map(|p| (p.from, p.to)).collect::<Vec<_>>());
+            }
+        }
+        _ => println!("{ind}{} type {}", names.label(id), o.type_id()),
+    }
+}
+
 fn main() -> Result<()> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let cli = Cli::parse();
@@ -355,6 +487,46 @@ fn main() -> Result<()> {
                 }
             }
         }
+        Cmd::Music { path, root } => {
+            use mgrr_formats::bnk::{Bank, HircKind};
+            let names = mgrr_audio::Names::load(&vfs);
+            for (name, bytes) in bank_bytes(&vfs, &path)? {
+                let bank = Bank::parse(&bytes)?;
+                let objs: std::collections::HashMap<u32, &mgrr_formats::bnk::HircObject> = bank.hirc.iter().map(|o| (o.id, o)).collect();
+                println!("{name}");
+                let roots: Vec<u32> = match &root {
+                    Some(r) => {
+                        let id = names.resolve(r);
+                        match objs.get(&id).map(|o| &o.kind) {
+                            Some(HircKind::Event(actions)) => actions
+                                .iter()
+                                .filter_map(|a| match objs.get(a).map(|o| &o.kind) {
+                                    Some(HircKind::Action(act)) => {
+                                        if let Some((g, v)) = act.group_value() {
+                                            println!("  action {:#06x} {} = {}", act.kind, names.label(g), names.label(v));
+                                        } else {
+                                            println!("  action {:#06x} -> {} props {:?} params {:02x?}", act.kind, names.label(act.target), act.props, act.params);
+                                        }
+                                        (act.kind == 0x0403).then_some(act.target)
+                                    }
+                                    _ => None,
+                                })
+                                .collect(),
+                            _ => vec![id],
+                        }
+                    }
+                    None => bank
+                        .hirc
+                        .iter()
+                        .filter(|o| o.music().is_some() && !objs.contains_key(&o.music().unwrap().node.parent))
+                        .map(|o| o.id)
+                        .collect(),
+                };
+                for r in roots {
+                    print_music(&objs, &names, r, 1);
+                }
+            }
+        }
         Cmd::BnkFind { text } => {
             use mgrr_formats::bnk::{Bank, HircKind};
             let names = mgrr_audio::Names::load(&vfs);
@@ -373,7 +545,7 @@ fn main() -> Result<()> {
                 }
             }
         }
-        Cmd::SoundWav { banks, event, out, seconds, set } => {
+        Cmd::SoundWav { banks, event, out, seconds, set, at, pre } => {
             let mut e = mgrr_audio::SoundEngine::from_install(&vfs)?;
             e.verbose = true;
             for b in banks.split(',').filter(|s| !s.is_empty()) {
@@ -389,10 +561,41 @@ fn main() -> Result<()> {
                 e.set_switch(0, g, v);
                 e.set_state(g, v);
             }
+            for p in &pre {
+                e.post_event_name(p, 0);
+            }
             if !e.post_event_name(&event, 0) {
                 anyhow::bail!("event {event} not found in {:?}", e.bank_names());
             }
-            let buf = e.render_ticks((seconds * 60.0).ceil() as usize);
+            let mut timed: Vec<(f32, String)> = at
+                .iter()
+                .map(|a| {
+                    let (t, what) = a.split_once(':').ok_or_else(|| anyhow::anyhow!("--at seconds:what"))?;
+                    Ok((t.parse::<f32>()?, what.to_string()))
+                })
+                .collect::<Result<_>>()?;
+            timed.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let ticks = (seconds * 60.0).ceil() as usize;
+            let mut buf = Vec::with_capacity(ticks * mgrr_audio::FRAMES_PER_TICK * 2);
+            let mut k = 0;
+            for tick in 0..ticks {
+                let t = tick as f32 / 60.0;
+                while k < timed.len() && timed[k].0 <= t {
+                    let what = &timed[k].1;
+                    if let Some((g, v)) = what.split_once('=') {
+                        let (g, v) = (e.names.resolve(g), e.names.resolve(v));
+                        e.set_switch(0, g, v);
+                        e.set_state(g, v);
+                    } else {
+                        e.post_event_name(what, 0);
+                    }
+                    k += 1;
+                }
+                buf.extend(e.render_ticks(1));
+            }
+            for m in e.music_log() {
+                println!("  {:7.3}s {}", m.at as f64 / mgrr_audio::OUTPUT_RATE as f64, m.what);
+            }
             let rms = (buf.iter().map(|s| s * s).sum::<f32>() / buf.len().max(1) as f32).sqrt();
             let peak = buf.iter().fold(0.0f32, |a, s| a.max(s.abs()));
             mgrr_audio::wav::write_wav(&out, mgrr_audio::OUTPUT_RATE, 2, &buf)?;
