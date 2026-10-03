@@ -5,9 +5,10 @@
 //! wgpu (DX12 / Vulkan) and hand-written WGSL (`model.wgsl`). See
 //! `docs/render.md` for the pipeline overview and the shader mapping table.
 //!
-//! Scope so far: static bind-pose models (no skinning), one forward pass with
-//! MSAA, block-compressed textures uploaded as-is when the adapter supports
-//! BC (CPU-decoded otherwise).
+//! Scope so far: models with GPU skinning (bone palette per WMB bone set,
+//! matrices supplied by the caller via `GpuModel::set_skin`; bind pose by
+//! default), one forward pass with MSAA, block-compressed textures uploaded
+//! as-is when the adapter supports BC (CPU-decoded otherwise).
 
 pub mod camera;
 pub mod material;
@@ -130,6 +131,7 @@ pub struct Renderer {
     pub sample_count: u32,
     pub bc: bool,
     material_layout: wgpu::BindGroupLayout,
+    skin_layout: wgpu::BindGroupLayout,
     pipelines: HashMap<PipelineKind, wgpu::RenderPipeline>,
     background: wgpu::RenderPipeline,
     frame_buffer: wgpu::Buffer,
@@ -192,9 +194,23 @@ impl Renderer {
                 },
             ],
         });
+        // Group 2: the model's bone palette (read in the vertex shader).
+        let skin_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("skin"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("model"),
-            bind_group_layouts: &[Some(&frame_layout), Some(&material_layout)],
+            bind_group_layouts: &[Some(&frame_layout), Some(&material_layout), Some(&skin_layout)],
             immediate_size: 0,
         });
         let multisample = wgpu::MultisampleState { count: sample_count, mask: !0, alpha_to_coverage_enabled: false };
@@ -307,6 +323,7 @@ impl Renderer {
             sample_count,
             bc: gpu.bc,
             material_layout,
+            skin_layout,
             pipelines,
             background,
             frame_buffer,
@@ -317,6 +334,10 @@ impl Renderer {
 
     pub(crate) fn material_layout(&self) -> &wgpu::BindGroupLayout {
         &self.material_layout
+    }
+
+    pub(crate) fn skin_layout(&self) -> &wgpu::BindGroupLayout {
+        &self.skin_layout
     }
 
     pub fn create_targets(&self, width: u32, height: u32) -> RenderTargets {

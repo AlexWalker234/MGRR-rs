@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use mgrr_formats::dat::Dat;
 use mgrr_formats::dds::Dds;
+use mgrr_formats::mot::Mot;
 use mgrr_formats::wmb::Wmb;
 use mgrr_formats::wta::{Texture, TextureSet};
 use mgrr_vfs::object::ObjectFiles;
@@ -33,6 +34,37 @@ enum Cmd {
     /// Decode an object's textures (top mip, RGBA) to PNG files <id>.png.
     /// Keep the output under re/ — it is game content.
     Textures { path: String, out: PathBuf },
+    /// Print an object's skeleton: local index, global id, parent, positions.
+    Bones { path: String },
+    /// List the motions (.mot) inside a DAT, or dump one motion's records.
+    Mot { path: String, name: Option<String> },
+}
+
+fn print_mot(m: &Mot) {
+    use mgrr_formats::mot::Curve;
+    println!(
+        "{}: version {:#x} flags {:#x} {} frames ({:.2} s) {} records, +0x14 {:#x}",
+        m.name,
+        m.version,
+        m.flags,
+        m.frame_count,
+        m.duration_secs(),
+        m.records.len(),
+        m.unknown_14
+    );
+    for r in &m.records {
+        let c = match &r.curve {
+            Curve::Constant(v) => format!("const {v:.5}"),
+            Curve::Frames(v) => format!("{} frames, first {:.5} last {:.5}", v.len(), v[0], v[v.len() - 1]),
+            Curve::Hermite(k) => format!(
+                "{} keys @{:?} values {:?}",
+                k.len(),
+                k.iter().map(|k| k.frame).collect::<Vec<_>>(),
+                k.iter().map(|k| (k.value * 1000.0).round() / 1000.0).collect::<Vec<_>>()
+            ),
+        };
+        println!("  bone {:#06x} track {} enc {}  {c}", r.bone, r.track, r.encoding);
+    }
 }
 
 fn dds_desc(t: &Texture) -> String {
@@ -231,6 +263,33 @@ fn main() -> Result<()> {
                 std::fs::create_dir_all(dir)?;
             }
             export_obj(&wmb, &tex, &out)?;
+        }
+        Cmd::Bones { path } => {
+            let files = ObjectFiles::load(&vfs, &path)?;
+            let (wmb, _) = files.model()?;
+            for (i, b) in wmb.bones.iter().enumerate() {
+                let [lx, ly, lz] = b.local_position;
+                let [wx, wy, wz] = b.world_position;
+                println!(
+                    "{i:>3} id {:#05x} u {:>3} parent {:>3}  local ({lx:7.3} {ly:7.3} {lz:7.3})  world ({wx:7.3} {wy:7.3} {wz:7.3})",
+                    b.id, b.unknown_index, b.parent
+                );
+            }
+        }
+        Cmd::Mot { path, name } => {
+            let d = vfs.read(&path)?;
+            let dat = Dat::parse(&d)?;
+            for e in dat.entries.iter().filter(|e| e.name.ends_with(".mot")) {
+                if name.as_deref().is_some_and(|n| !e.name.starts_with(n)) {
+                    continue;
+                }
+                let m = Mot::parse(dat.bytes(e).unwrap_or(&[]))?;
+                if name.is_some() {
+                    print_mot(&m);
+                } else {
+                    println!("{:<24} {:>5} frames {:>6.2} s flags {:#x} {} records", e.name, m.frame_count, m.duration_secs(), m.flags, m.records.len());
+                }
+            }
         }
         Cmd::Textures { path, out } => {
             let files = ObjectFiles::load(&vfs, &path)?;

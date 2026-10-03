@@ -18,8 +18,8 @@ use wgpu::util::DeviceExt;
 /// | tangent | 4 x u8 (v-127)/127 | `Float32x4` (w = bitangent sign) |
 /// | UV / UV2 | 2 x f16 | `Float32x2` |
 /// | colour | 4 x u8 | `Unorm8x4` |
-///
-/// Bone indices/weights are not uploaded yet (bind pose only).
+/// | bone indices | 4 x u8 (into the batch's bone set) | `Uint8x4` |
+/// | bone weights | 4 x u8 | `Unorm8x4` |
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct GpuVertex {
@@ -29,12 +29,15 @@ pub struct GpuVertex {
     pub uv: [f32; 2],
     pub uv2: [f32; 2],
     pub color: [u8; 4],
+    pub bone_indices: [u8; 4],
+    pub bone_weights: [u8; 4],
 }
 
 impl GpuVertex {
     pub fn layout() -> wgpu::VertexBufferLayout<'static> {
-        const ATTRS: [wgpu::VertexAttribute; 6] = wgpu::vertex_attr_array![
-            0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Float32x2, 4 => Float32x2, 5 => Unorm8x4
+        const ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
+            0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Float32x2, 4 => Float32x2, 5 => Unorm8x4,
+            6 => Uint8x4, 7 => Unorm8x4
         ];
         wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<GpuVertex>() as u64,
@@ -67,6 +70,9 @@ pub struct Draw {
     pub mesh: usize,
     /// Batch-data group (0-3) the batch came from.
     pub batch_group: usize,
+    /// Index into `Wmb::bone_sets` (the batch's skinning palette), `None`
+    /// for unskinned batches.
+    pub bone_set: Option<usize>,
     pub visible: bool,
 }
 
@@ -91,7 +97,25 @@ pub struct GpuModel {
     pub shader_names: Vec<String>,
     pub stats: ModelStats,
     vertex_positions: Vec<Vec<Vec3>>,
+    /// Per vertex group: (bone-set slot indices, weights), for CPU bounds.
+    vertex_skin: Vec<Vec<([u8; 4], [f32; 4])>>,
     vertex_ranges: Vec<(usize, u32, u32)>,
+    skin: Skinning,
+}
+
+/// GPU skinning state. The WMB's bone sets are flattened into one palette
+/// buffer of matrices (`palette`); a skinned draw passes `1 + offset of its
+/// bone set` as `first_instance`, so the vertex shader reads
+/// `palette[instance_index - 1 + bone_index]`. `first_instance` 0 = unskinned.
+struct Skinning {
+    bone_sets: Vec<Vec<u8>>,
+    /// Offset of each bone set in the palette.
+    offsets: Vec<u32>,
+    bone_count: usize,
+    buffer: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+    /// CPU copy of the palette (reused every update).
+    scratch: Vec<[[f32; 4]; 4]>,
 }
 
 /// Default damage state: meshes named `*_dam1` / `*_dam2` (damaged variants),
@@ -120,6 +144,7 @@ impl GpuModel {
         let mut vertex_buffers = Vec::new();
         let mut index_buffers = Vec::new();
         let mut vertex_positions = Vec::new();
+        let mut vertex_skin = Vec::new();
         for (gi, g) in wmb.vertex_groups.iter().enumerate() {
             let verts: Vec<GpuVertex> = g
                 .vertices
@@ -131,9 +156,12 @@ impl GpuModel {
                     uv: v.uv,
                     uv2: v.uv2,
                     color: v.color,
+                    bone_indices: v.bone_indices,
+                    bone_weights: v.bone_weights.map(|w| (w * 255.0).round().clamp(0.0, 255.0) as u8),
                 })
                 .collect();
             vertex_positions.push(g.vertices.iter().map(|v| Vec3::from(v.position)).collect());
+            vertex_skin.push(g.vertices.iter().map(|v| (v.bone_indices, v.bone_weights)).collect());
             // Indices are u16 in the file; keep them u16 on the GPU.
             let mut idx: Vec<u16> = g.indices.iter().map(|&i| i as u16).collect();
             if idx.len() % 2 == 1 {
@@ -251,6 +279,8 @@ impl GpuModel {
                         material: d.material as usize,
                         mesh: mi,
                         batch_group: g,
+                        bone_set: (d.bone_set != 0xFFFF && (d.bone_set as usize) < wmb.bone_sets.len())
+                            .then_some(d.bone_set as usize),
                         // Batch-data groups 1-3 hold alternate geometry (pl0100's
                         // group 3 is the exposed cyborg skull/limbs under the skin);
                         // only group 0 is drawn unless a mesh has nothing there.
@@ -260,6 +290,34 @@ impl GpuModel {
             }
         }
         stats.draws = draws.len();
+
+        // Skinning palette: every bone set back to back, initialised to
+        // identity (= bind pose).
+        let mut offsets = Vec::new();
+        let mut total = 0u32;
+        for s in &wmb.bone_sets {
+            offsets.push(total);
+            total += s.len() as u32;
+        }
+        let scratch = vec![glam::Mat4::IDENTITY.to_cols_array_2d(); (total as usize).max(1)];
+        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("bone palette"),
+            contents: bytemuck::cast_slice(&scratch),
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        });
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("bone palette"),
+            layout: r.skin_layout(),
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }],
+        });
+        let skin = Skinning {
+            bone_sets: wmb.bone_sets.clone(),
+            offsets,
+            bone_count: wmb.bones.len(),
+            buffer,
+            bind_group,
+            scratch,
+        };
         GpuModel {
             vertex_buffers,
             index_buffers,
@@ -269,8 +327,63 @@ impl GpuModel {
             shader_names: wmb.materials.iter().map(|m| m.shader_name.clone()).collect(),
             stats,
             vertex_positions,
+            vertex_skin,
             vertex_ranges,
+            skin,
         }
+    }
+
+    /// Number of bones the skinning matrices passed to `set_skin` must cover.
+    pub fn bone_count(&self) -> usize {
+        self.skin.bone_count
+    }
+
+    /// Uploads skinning matrices (one per model bone, model space:
+    /// `world * inverse_bind`). They are expanded per bone set into the
+    /// palette; missing entries and unused (0xFF) slots get identity.
+    pub fn set_skin(&mut self, queue: &wgpu::Queue, skin: &[glam::Mat4]) {
+        let s = &mut self.skin;
+        for (set, &off) in s.bone_sets.iter().zip(&s.offsets) {
+            for (k, &b) in set.iter().enumerate() {
+                let m = skin.get(b as usize).copied().unwrap_or(glam::Mat4::IDENTITY);
+                s.scratch[off as usize + k] = m.to_cols_array_2d();
+            }
+        }
+        queue.write_buffer(&s.buffer, 0, bytemuck::cast_slice(&s.scratch));
+    }
+
+    /// Bounds of the visible vertices after skinning with `skin` (CPU).
+    pub fn skinned_bounds(&self, skin: &[glam::Mat4]) -> Option<(Vec3, Vec3)> {
+        let mut lo = Vec3::splat(f32::MAX);
+        let mut hi = Vec3::splat(f32::MIN);
+        let mut any = false;
+        for (d, &(g, start, count)) in self.draws.iter().zip(&self.vertex_ranges) {
+            if !d.visible {
+                continue;
+            }
+            let (Some(p), Some(sk)) = (self.vertex_positions.get(g), self.vertex_skin.get(g)) else { continue };
+            let set = d.bone_set.and_then(|i| self.skin.bone_sets.get(i));
+            for (v, (bi, bw)) in p.iter().zip(sk).skip(start as usize).take(count as usize) {
+                let pos = match set {
+                    Some(set) if bw.iter().sum::<f32>() > 1e-3 => {
+                        let mut acc = Vec3::ZERO;
+                        for k in 0..4 {
+                            if bw[k] > 0.0 {
+                                let b = set.get(bi[k] as usize).copied().unwrap_or(0xFF) as usize;
+                                let m = skin.get(b).copied().unwrap_or(glam::Mat4::IDENTITY);
+                                acc += m.transform_point3(*v) * bw[k];
+                            }
+                        }
+                        acc
+                    }
+                    _ => *v,
+                };
+                lo = lo.min(pos);
+                hi = hi.max(pos);
+                any = true;
+            }
+        }
+        any.then_some((lo, hi))
     }
 
     /// Axis-aligned bounds of the vertices referenced by visible draws.
@@ -298,6 +411,7 @@ impl GpuModel {
 
     /// Records the visible draws that use pipeline `kind`.
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, kind: PipelineKind) {
+        pass.set_bind_group(2, &self.skin.bind_group, &[]);
         for d in self.draws.iter().filter(|d| d.visible) {
             let m = &self.materials[d.material];
             if m.shading.pipeline != kind {
@@ -306,7 +420,9 @@ impl GpuModel {
             pass.set_bind_group(1, &m.bind_group, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffers[d.vertex_group].slice(..));
             pass.set_index_buffer(self.index_buffers[d.vertex_group].slice(..), wgpu::IndexFormat::Uint16);
-            pass.draw_indexed(d.index_start..d.index_start + d.index_count, d.base_vertex, 0..1);
+            // first_instance carries the palette base (see `Skinning`).
+            let inst = d.bone_set.map_or(0, |s| 1 + self.skin.offsets[s]);
+            pass.draw_indexed(d.index_start..d.index_start + d.index_count, d.base_vertex, inst..inst + 1);
         }
     }
 }

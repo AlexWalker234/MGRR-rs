@@ -1,0 +1,89 @@
+# Animation (`crates/mgrr-anim`) and GPU skinning
+
+Format details of motions: `docs/formats/mot.md`. Skeleton data: WMB4 bones
+(`docs/formats/wmb4.md`).
+
+## Pipeline
+
+```
+Wmb ──Skeleton::from_wmb──► Skeleton (id, parent, bind_local, bind_world per bone)
+Mot ──Motion::bind(&mot, &skeleton)──► Motion (records resolved to local bones)
+AnimPlayer::play / update(seconds) / pose(&skeleton, &mut Pose)   cross-fades
+Skeleton::skin_matrices(&pose, object, &mut Vec<Mat4>)            world · inverse bind
+GpuModel::set_skin(&queue, &matrices)                             (mgrr-render)
+  └─ expanded per WMB bone set into the palette storage buffer, read in vs_main
+```
+
+`mgrr-anim` is CPU-only and does not depend on `mgrr-render`; the viewer glues
+them together.
+
+## Skeleton and transforms
+
+* Bones come from the WMB in file order; parents precede children.
+* The **bind pose is translation-only**: WMB4 bones store a local offset and a
+  model-space position, no rotation. Inverse bind = translate(−bind_world).
+* Local transform = `T · R · S`; `world[i] = world[parent] · local[i]`.
+* Untouched channels keep bind values: translation = bind offset, rotation = 0,
+  scale = 1. An animated translation **replaces** the bind offset (it is the full
+  local offset, not a delta).
+* Euler rotation order: **X first, then Y, then Z** (`R = Rz · Ry · Rx`, column
+  vectors). Verified on pl0100 + `pl0010_0000` (idle): the ankles move 4.7 mm over
+  the whole loop with this order versus 15 mm (and a 3 cm rise) with the reverse
+  order; run/idle poses look natural from all sides. The Ghidra function that
+  builds the matrix has not been located yet.
+* Bone id → local index: `Wmb::bone_by_id` (three-level translate table). MOT
+  records use the same global ids; bone −1 is root motion (`Pose::root_motion`).
+
+## Sampling and blending
+
+* Time base: 60 frames per second (`FRAMES_PER_SECOND`), fractional frames.
+* Looping motions wrap every `frame_count − 1` frames (the last frame repeats the
+  first). Non-looping ones clamp.
+* Cross-fade: `AnimPlayer::play(motion, looping, fade_frames)` keeps sampling the
+  previous motion and blends linearly over `fade_frames` (translation/scale lerp,
+  rotation shortest-path slerp of the per-bone quaternions).
+* Non-finite samples (one retail data bug, see mot.md) become 0.
+* Tracks 14/15 are ignored (`Motion::ignored_tracks`).
+
+## GPU skinning (`crates/mgrr-render`)
+
+* `GpuVertex` now carries bone indices (`Uint8x4`, location 6) and weights
+  (`Unorm8x4`, location 7), 68 bytes per vertex.
+* A vertex's bone indices index its **batch's bone set** (WMB batch-data
+  `bone_set`, max 48 entries in retail; `0xFFFF` = unskinned). All bone sets are
+  flattened into one `array<mat4x4<f32>>` storage buffer (bind group 2, vertex
+  stage). Each skinned draw passes `1 + offset of its bone set` as
+  `first_instance`; the shader reads `palette[instance_index − 1 + index]`.
+  `first_instance = 0` (or all-zero weights) means unskinned.
+* Weights are renormalised in the shader; normals and tangents use the upper 3×3
+  of the blended matrix (no non-uniform-scale correction).
+* The palette is initialised to identity, so models render in bind pose until
+  `set_skin` is called. Unused palette slots (`0xFF`) get identity.
+* `GpuModel::skinned_bounds(&matrices)` skins the visible vertices on the CPU
+  for camera framing.
+
+## Viewer
+
+```
+mgrr-viewer pl/pl0100.dat --anim pl0010_0000 --anim-dat pl/pl0010.dat         # window, plays idle
+mgrr-viewer pl/pl0100.dat --anim pl0010_0000,pl0010_0021 --anim-dat pl/pl0010.dat \
+    --anim-seconds 4 --anim-time 4.45 --yaw 60 --screenshot out.png
+mgrr-viewer ... --record out.mp4 --seconds 10 [--orbit 60] [--fade 0.25] [--root-motion]
+```
+
+A sequence plays each motion for `--anim-seconds` (looping), then cross-fades to
+the next over `--fade` s; the last one loops forever. Frames are evaluated at
+absolute times, so headless output is deterministic. Root motion is ignored
+(in-place) unless `--root-motion`. Window keys: Space pause, R restart.
+
+Useful Raiden motions (pl/pl0010.dat): `pl0010_0000` idle (131 f),
+`pl0010_0011` walk loop (97 f, 1.29 m), `pl0010_0021` ninja-run loop (39 f,
+3.83 m), `pl0010_0020` run start.
+
+## Known gaps
+
+* `0x5xx` helper/twist bones are not driven (they follow their parent rigidly);
+  forearm/shoulder twist is therefore stiffer than in the game.
+* No IK, foot locking, physics (hair/cloth), facial animation, or motion
+  events (`*_seq.bxm`), and no animation map (`pl0010_animationMap.bxm`).
+* Root motion is not accumulated across loops.

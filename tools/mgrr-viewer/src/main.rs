@@ -1,7 +1,9 @@
 //! MGR:R model viewer and progress-capture harness.
 //!
 //! Interactive: `mgrr-viewer [vfs path]` (left drag rotates, wheel zooms,
-//! 1/2/3 = lit/albedo/normals, G flips normal-map green, Esc quits).
+//! 1/2/3 = lit/albedo/normals, G flips normal-map green, Space pauses the
+//! animation, R restarts it, Esc quits). `--anim <mot>[,<mot>...]` plays
+//! motions (`--anim-dat` when they live in another DAT).
 //! Headless: `--screenshot out.png` renders one 1920x1080 frame offscreen;
 //! `--record out.mp4 --seconds N` renders a 60 fps turntable to PNG frames
 //! under `re/` and encodes them with ffmpeg. Captures are game content: keep
@@ -10,6 +12,11 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, ValueEnum};
 use glam::Vec3;
+use glam::Mat4;
+use mgrr_anim::{AnimPlayer, Motion, Pose, Skeleton, FRAMES_PER_SECOND};
+use mgrr_formats::dat::Dat;
+use mgrr_formats::mot::Mot;
+use mgrr_formats::wmb::Wmb;
 use mgrr_render::material::PipelineKind;
 use mgrr_render::{capture_frame, DebugView, Gpu, GpuModel, OrbitCamera, RenderOptions, Renderer, CAPTURE_FORMAT};
 use mgrr_vfs::object::ObjectFiles;
@@ -65,6 +72,105 @@ struct Cli {
     /// Hide draws from these batch-data groups (debugging).
     #[arg(long, value_delimiter = ',')]
     hide_groups: Vec<usize>,
+    /// Play motions (`.mot` names, e.g. `pl0010_0000`); several = a sequence,
+    /// each looping for --anim-seconds, cross-faded over --fade.
+    #[arg(long, value_delimiter = ',')]
+    anim: Vec<String>,
+    /// DAT holding the motions (default: the model's own DAT). Raiden's
+    /// body is pl/pl0100.dat, his motions are in pl/pl0010.dat.
+    #[arg(long)]
+    anim_dat: Option<String>,
+    /// Seconds each motion of a sequence plays before the next (the last one loops).
+    #[arg(long, default_value_t = 5.0)]
+    anim_seconds: f32,
+    /// Cross-fade length in seconds.
+    #[arg(long, default_value_t = 0.25)]
+    fade: f32,
+    /// Animation time of the screenshot, in seconds.
+    #[arg(long, default_value_t = 1.0)]
+    anim_time: f32,
+    /// Apply the motion's root movement (MOT bone -1) instead of playing in place.
+    #[arg(long)]
+    root_motion: bool,
+    /// Degrees the camera orbits during --record (default: 360 for a static
+    /// model, 60 with --anim).
+    #[arg(long, allow_negative_numbers = true)]
+    orbit: Option<f32>,
+}
+
+/// Motion playback for the viewer: a fixed schedule of looping motions,
+/// evaluated at an absolute time so headless frames are deterministic.
+struct Animator {
+    skeleton: Skeleton,
+    player: AnimPlayer,
+    seconds_per: f32,
+    fade: f32,
+    root_motion: bool,
+    pose: Pose,
+    skin: Vec<Mat4>,
+}
+
+impl Animator {
+    fn load(vfs: &Vfs, cli: &Cli, wmb: &Wmb) -> Result<Option<Animator>> {
+        if cli.anim.is_empty() {
+            return Ok(None);
+        }
+        let dat_path = cli.anim_dat.as_deref().unwrap_or(&cli.path);
+        let bytes = vfs.read(dat_path).with_context(|| format!("loading {dat_path}"))?;
+        let dat = Dat::parse(&bytes)?;
+        let skeleton = Skeleton::from_wmb(wmb);
+        let mut motions = Vec::new();
+        for name in &cli.anim {
+            let file = if name.ends_with(".mot") { name.clone() } else { format!("{name}.mot") };
+            let Some(data) = dat.get(&file) else {
+                bail!("{file} not found in {dat_path} (Raiden's motions: --anim-dat pl/pl0010.dat)");
+            };
+            let mot = Mot::parse(data).with_context(|| format!("parsing {file}"))?;
+            let m = Motion::bind(&mot, &skeleton);
+            println!(
+                "motion {}: {} frames ({:.2} s), {} records unresolved, {} on ignored tracks",
+                m.name,
+                m.frame_count,
+                m.frame_count as f32 / FRAMES_PER_SECOND,
+                m.unresolved,
+                m.ignored_tracks
+            );
+            motions.push(m);
+        }
+        Ok(Some(Animator {
+            skeleton,
+            player: AnimPlayer::new(motions),
+            seconds_per: cli.anim_seconds.max(0.1),
+            fade: cli.fade.max(0.0),
+            root_motion: cli.root_motion,
+            pose: Pose::default(),
+            skin: Vec::new(),
+        }))
+    }
+
+    /// Poses the skeleton at absolute time `t` (seconds) and returns the
+    /// skinning matrices.
+    fn skin_at(&mut self, t: f32) -> &[Mat4] {
+        let n = self.player.motions.len();
+        let seg = ((t / self.seconds_per).floor() as usize).min(n - 1);
+        let local = t - seg as f32 * self.seconds_per;
+        if seg > 0 {
+            self.player.play(seg - 1, true, 0.0);
+            self.player.update(self.seconds_per);
+        }
+        let fade = if seg > 0 { self.fade * FRAMES_PER_SECOND } else { 0.0 };
+        self.player.play(seg, true, fade);
+        self.player.update(local);
+        self.player.pose(&self.skeleton, &mut self.pose);
+        let object = if self.root_motion {
+            let r = &self.pose.root_motion;
+            Mat4::from_rotation_translation(r.rotation, r.translation)
+        } else {
+            Mat4::IDENTITY
+        };
+        self.skeleton.skin_matrices(&self.pose, object, &mut self.skin);
+        &self.skin
+    }
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -85,9 +191,10 @@ fn options(cli: &Cli) -> RenderOptions {
     }
 }
 
-fn load_model(renderer: &Renderer, vfs: &Vfs, cli: &Cli) -> Result<GpuModel> {
+fn load_model(renderer: &Renderer, vfs: &Vfs, cli: &Cli) -> Result<(GpuModel, Option<Animator>)> {
     let files = ObjectFiles::load(vfs, &cli.path).with_context(|| format!("loading {}", cli.path))?;
     let (wmb, tex) = files.model()?;
+    let anim = Animator::load(vfs, cli, &wmb)?;
     let mut model = GpuModel::upload(renderer, &wmb, &tex);
     if cli.all_meshes {
         model.draws.iter_mut().for_each(|d| d.visible = true);
@@ -124,11 +231,20 @@ fn load_model(renderer: &Renderer, vfs: &Vfs, cli: &Cli) -> Result<GpuModel> {
             if d.visible { "" } else { " (hidden)" }
         );
     }
-    Ok(model)
+    Ok((model, anim))
 }
 
-fn camera_for(model: &GpuModel, cli: &Cli, aspect: f32, yaw_deg: f32) -> OrbitCamera {
-    let (lo, hi) = model.visible_bounds().unwrap_or((Vec3::splat(-1.0), Vec3::splat(1.0)));
+type Bounds = (Vec3, Vec3);
+
+fn union(a: Option<Bounds>, b: Option<Bounds>) -> Option<Bounds> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some((a.0.min(b.0), a.1.max(b.1))),
+        (a, b) => a.or(b),
+    }
+}
+
+fn camera_for(bounds: Option<Bounds>, cli: &Cli, aspect: f32, yaw_deg: f32) -> OrbitCamera {
+    let (lo, hi) = bounds.unwrap_or((Vec3::splat(-1.0), Vec3::splat(1.0)));
     let mut cam = OrbitCamera::frame_bounds(lo, hi, aspect, yaw_deg.to_radians(), cli.pitch.to_radians());
     cam.distance *= cli.zoom;
     if let Some(f) = cli.focus {
@@ -157,13 +273,19 @@ fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
     let (gpu, _) = Gpu::new(None)?;
     println!("adapter: {} (BC textures: {})", gpu.adapter_name(), gpu.bc);
     let renderer = Renderer::new(&gpu, CAPTURE_FORMAT, cli.msaa);
-    let model = load_model(&renderer, vfs, cli)?;
+    let (mut model, mut anim) = load_model(&renderer, vfs, cli)?;
     let targets = renderer.create_targets(cli.width, cli.height);
     let aspect = cli.width as f32 / cli.height as f32;
     let opts = options(cli);
 
     if let Some(out) = &cli.screenshot {
-        let cam = camera_for(&model, cli, aspect, cli.yaw);
+        let mut bounds = model.visible_bounds();
+        if let Some(a) = anim.as_mut() {
+            let skin = a.skin_at(cli.anim_time);
+            model.set_skin(&renderer.queue, skin);
+            bounds = model.skinned_bounds(skin);
+        }
+        let cam = camera_for(bounds, cli, aspect, cli.yaw);
         let rgba = capture_frame(&renderer, &targets, &model, &cam, &opts)?;
         ensure_parent(out)?;
         save_png(out, cli.width, cli.height, rgba, false)?;
@@ -172,16 +294,31 @@ fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
 
     if let Some(out) = &cli.record {
         let frames = (cli.seconds * 60.0).round().max(1.0) as u32;
-        // One distance for the whole turntable so the model doesn't pump in and out.
-        let distance = (0..72).map(|k| camera_for(&model, cli, aspect, cli.yaw + k as f32 * 5.0).distance).fold(0.0, f32::max);
+        let orbit = cli.orbit.unwrap_or(if anim.is_some() { 60.0 } else { 360.0 });
+        // One framing for the whole recording (bounds over the sampled poses,
+        // max distance over the orbit) so the model doesn't pump in and out.
+        let mut bounds = model.visible_bounds();
+        if let Some(a) = anim.as_mut() {
+            bounds = None;
+            for k in (0..frames).step_by(5) {
+                let skin = a.skin_at(k as f32 / 60.0);
+                bounds = union(bounds, model.skinned_bounds(skin));
+            }
+        }
+        let distance = (0..=72)
+            .map(|k| camera_for(bounds, cli, aspect, cli.yaw + orbit * k as f32 / 72.0).distance)
+            .fold(0.0, f32::max);
         let dir = PathBuf::from("re").join("tmp").join(format!("record_{}", std::process::id()));
         std::fs::create_dir_all(&dir)?;
         let mut workers: std::collections::VecDeque<std::thread::JoinHandle<Result<()>>> = Default::default();
         for i in 0..frames {
-            // One full revolution, starting at the screenshot's yaw.
-            let yaw = cli.yaw + 360.0 * i as f32 / frames as f32;
-            let mut cam = camera_for(&model, cli, aspect, yaw);
+            // Orbit `orbit` degrees, starting at the screenshot's yaw.
+            let yaw = cli.yaw + orbit * i as f32 / frames as f32;
+            let mut cam = camera_for(bounds, cli, aspect, yaw);
             cam.distance = distance;
+            if let Some(a) = anim.as_mut() {
+                model.set_skin(&renderer.queue, a.skin_at(i as f32 / 60.0));
+            }
             let rgba = capture_frame(&renderer, &targets, &model, &cam, &opts)?;
             let path = dir.join(format!("frame_{i:05}.png"));
             let (w, h) = (cli.width, cli.height);
@@ -235,6 +372,11 @@ mod window {
         options: RenderOptions,
         dragging: bool,
         last_cursor: Option<(f64, f64)>,
+        anim: Option<Animator>,
+        /// Animation clock (seconds) and the wall-clock instant it was last advanced.
+        anim_time: f32,
+        last_tick: std::time::Instant,
+        paused: bool,
     }
 
     pub struct App {
@@ -272,9 +414,10 @@ mod window {
             };
             surface.configure(&gpu.device, &config);
             let renderer = Renderer::new(&gpu, format, self.cli.msaa);
-            let model = load_model(&renderer, &self.vfs, &self.cli)?;
+            let (model, anim) = load_model(&renderer, &self.vfs, &self.cli)?;
             let targets = renderer.create_targets(config.width, config.height);
-            let camera = camera_for(&model, &self.cli, config.width as f32 / config.height as f32, self.cli.yaw);
+            let camera =
+                camera_for(model.visible_bounds(), &self.cli, config.width as f32 / config.height as f32, self.cli.yaw);
             Ok(State {
                 window,
                 surface,
@@ -286,6 +429,10 @@ mod window {
                 options: options(&self.cli),
                 dragging: false,
                 last_cursor: None,
+                anim,
+                anim_time: 0.0,
+                last_tick: std::time::Instant::now(),
+                paused: false,
             })
         }
     }
@@ -342,6 +489,8 @@ mod window {
                         Key::Character("g") | Key::Character("G") => {
                             s.options.flip_normal_green = !s.options.flip_normal_green
                         }
+                        Key::Named(NamedKey::Space) => s.paused = !s.paused,
+                        Key::Character("r") | Key::Character("R") => s.anim_time = 0.0,
                         _ => {}
                     }
                     s.window.request_redraw();
@@ -355,6 +504,15 @@ mod window {
                             return;
                         }
                     };
+                    let now = std::time::Instant::now();
+                    if !s.paused {
+                        s.anim_time += (now - s.last_tick).as_secs_f32();
+                    }
+                    s.last_tick = now;
+                    if let Some(a) = s.anim.as_mut() {
+                        s.model.set_skin(&s.renderer.queue, a.skin_at(s.anim_time));
+                        s.window.request_redraw();
+                    }
                     let view = frame.texture.create_view(&Default::default());
                     let mut enc = s.renderer.device.create_command_encoder(&Default::default());
                     s.renderer.render(&mut enc, &view, &s.targets, &s.model, &s.camera, &s.options);

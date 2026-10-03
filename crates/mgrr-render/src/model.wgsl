@@ -32,6 +32,11 @@ struct Material {
 @group(1) @binding(2) var normal_tex: texture_2d<f32>;
 @group(1) @binding(3) var samp: sampler;
 
+// Bone palette: every WMB bone set back to back, model-space skinning
+// matrices (world * inverse bind). A skinned draw passes 1 + its bone set's
+// offset as first_instance; 0 = unskinned.
+@group(2) @binding(0) var<storage, read> palette: array<mat4x4<f32>>;
+
 struct VsIn {
     @location(0) position: vec3<f32>,
     @location(1) normal: vec3<f32>,
@@ -39,6 +44,8 @@ struct VsIn {
     @location(3) uv: vec2<f32>,
     @location(4) uv2: vec2<f32>,
     @location(5) color: vec4<f32>,
+    @location(6) bone_indices: vec4<u32>,
+    @location(7) bone_weights: vec4<f32>,
 };
 
 struct VsOut {
@@ -51,13 +58,29 @@ struct VsOut {
 };
 
 @vertex
-fn vs_main(v: VsIn) -> VsOut {
+fn vs_main(v: VsIn, @builtin(instance_index) inst: u32) -> VsOut {
     var o: VsOut;
-    // Bind pose: WMB4 positions are already in model space (metres, Y up).
-    o.world_pos = v.position;
-    o.clip = frame.view_proj * vec4<f32>(v.position, 1.0);
-    o.normal = v.normal;
-    o.tangent = v.tangent;
+    // WMB4 positions are model space (metres, Y up) in the bind pose.
+    var pos = v.position;
+    var nrm = v.normal;
+    var tan = v.tangent.xyz;
+    let wsum = dot(v.bone_weights, vec4<f32>(1.0));
+    if (inst > 0u && wsum > 0.001) {
+        let base = inst - 1u;
+        let w = v.bone_weights / wsum;
+        let m = palette[base + v.bone_indices.x] * w.x
+              + palette[base + v.bone_indices.y] * w.y
+              + palette[base + v.bone_indices.z] * w.z
+              + palette[base + v.bone_indices.w] * w.w;
+        pos = (m * vec4<f32>(v.position, 1.0)).xyz;
+        let m3 = mat3x3<f32>(m[0].xyz, m[1].xyz, m[2].xyz);
+        nrm = m3 * v.normal;
+        tan = m3 * v.tangent.xyz;
+    }
+    o.world_pos = pos;
+    o.clip = frame.view_proj * vec4<f32>(pos, 1.0);
+    o.normal = nrm;
+    o.tangent = vec4<f32>(tan, v.tangent.w);
     o.uv = v.uv;
     o.color = v.color;
     return o;

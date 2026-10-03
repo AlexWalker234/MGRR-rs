@@ -135,6 +135,13 @@ l1 = t[(id >> 8) & 0xF]; l2 = t[l1 + ((id >> 4) & 0xF)]; local = t[l2 + (id & 0x
 
 Confirmed: for every bone of every WMB4 file, `translate(bone.id) == bone index`.
 
+**MOT records use the same global ids** (`docs/formats/mot.md`): an animation
+for Raiden (`pl/pl0010.dat`) is applied to his body (`pl/pl0100.dat`) by
+translating each record's bone id through this table; all 234 bone records of
+`pl0010_0000` resolve. Id families on pl0100: `0x000`–`0x016` body, `0x1xx`/`0x2xx`
+right/left fingers, `0x5xx` helper/twist bones (not in motions), `0x7xx`
+attachment/IK helpers, `0x900`/`0xF00`/`0xFFE`/`0xFFF` root-level helpers.
+
 ## Bone sets (0x8 bytes header each)
 
 u32 offset, u32 count → `count` × u8 local bone indices. A vertex's bone index is an

@@ -7,6 +7,7 @@ pub mod cpk;
 pub mod crilayla;
 pub mod dat;
 pub mod dds;
+pub mod mot;
 pub mod utf;
 pub mod wmb;
 pub mod wta;

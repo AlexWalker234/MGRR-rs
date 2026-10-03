@@ -23,7 +23,8 @@ capture_frame: render to Rgba8UnormSrgb, copy to a mapped buffer → RGBA8
 
 Bind groups: group 0 = frame uniform (view-projection, camera, key/fill light,
 hemispherical ambient, debug options); group 1 = material (uniform, albedo, normal
-map, sampler — linear, repeat, 16x anisotropic). Depth: `Depth32Float`, `Less`.
+map, sampler — linear, repeat, 16x anisotropic); group 2 = the model's bone
+palette (storage buffer of skinning matrices). Depth: `Depth32Float`, `Less`.
 
 Draw order inside a pipeline follows the WMB mesh order. `draw_indexed` uses the
 batch's `index_start`/`index_count` and `base_vertex = vertex_start` (WMB4 indices
@@ -55,7 +56,11 @@ one 60-byte GPU vertex:
 | UV | 2 × f16 | `Float32x2` | 3 |
 | UV2 | 2 × f16 (extra buffer if skinned) | `Float32x2` | 4 |
 | colour | 4 × u8 (extra buffer if skinned) | `Unorm8x4` | 5 |
-| bone indices / weights | 4 × u8 each | not uploaded yet (bind pose) | — |
+| bone indices | 4 × u8 (into the batch's bone set) | `Uint8x4` | 6 |
+| bone weights | 4 × u8 | `Unorm8x4` | 7 |
+
+Skinning (bone palette per bone set, `first_instance` trick, bind group 2):
+`docs/anim.md`.
 
 Indices stay u16 (one index buffer per vertex group).
 
@@ -134,7 +139,8 @@ then deletes the frames. Run it from the repo root (frames go to `./re/`).
 
 ## Known gaps vs the real game
 
-* No skinning/animation: bind (T-)pose only (subsystem 3).
+* Skinning is linear blend in the vertex shader; helper/twist bones are not
+  driven (see `docs/anim.md`).
 * Lighting is a generic key/fill/hemisphere rig that follows the camera, not the
   game's stage lights, shadow maps (s10/s11), fog, `ambient_rate` (c40), cube-map
   reflections, half-Lambert/anisotropic terms, or the triple mask.

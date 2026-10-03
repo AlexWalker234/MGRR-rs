@@ -10,6 +10,7 @@ publish.workspace = true
 mgrr-formats.workspace = true
 mgrr-vfs.workspace = true
 mgrr-render.workspace = true
+mgrr-anim.workspace = true
 wgpu.workspace = true
 winit.workspace = true
 glam.workspace = true

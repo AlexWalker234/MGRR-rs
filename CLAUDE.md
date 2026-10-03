@@ -100,7 +100,7 @@ Implemented parsers live in `crates/mgrr-formats`.
 | DDS | (inside WTP/WTB) | ✅ | header reader + CPU BC1/2/3 decode (`dds.rs`); DXT1/DXT5 dominate |
 | WMB4 | `.wmb` | ✅ | 1,241/1,241 parse; vertex layout from format flags, u16 tri-lists relative to batch vertex start; `docs/formats/wmb4.md` |
 | D3D9 shaders | `shader*.dat` → `.pso` `.vso` | 🔨 | loose DATs of ps/vs_3_0 bytecode; names + CTAB constants mapped (not executed), `docs/re/shaders.md` |
-| MOT | `.mot` | ⏳ | animation (`mot\0`) |
+| MOT | `.mot` | ✅ | 13,914/13,914 parse; 3 versions, records (bone id, track, encoding 0–8: const / per-frame / Hermite with pghalf-quantised keys), offsets record-relative; `docs/formats/mot.md` |
 | BXM | `.bxm` | ⏳ | binary XML (`BXM\0`/`XML\0`), params/layouts |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
 | BNK/WEM | `.bnk` `.wem` | ⏳ | Wwise SoundBanks; Vorbis-in-RIFF wem |
@@ -127,19 +127,22 @@ MGRR-rs/
     mgrr-formats/         pure parsers (bytes in, structs out), no I/O
     mgrr-vfs/             finds the Steam install, mounts CPKs, reads files; ObjectFiles (dat+dtt)
     mgrr-render/          wgpu renderer (replaces D3D9): GpuModel, Renderer, OrbitCamera,
-                          material shader-name classification, offscreen capture
-    mgrr-anim/            skeletons, MOT sampling, blending        [planned]
+                          material shader-name classification, offscreen capture,
+                          GPU skinning (bone palette per WMB bone set)
+    mgrr-anim/            Skeleton (from WMB4), Motion (MOT bound to a skeleton),
+                          AnimPlayer cross-fades, Pose, skinning matrices
     mgrr-audio/           Wwise bank/wem playback                   [planned]
     mgrr-fx/              particles / effects                       [planned]
     mgrr-ui/              HUD, menus, fonts                         [planned]
     mgrr-game/            game loop, entities, camera, input        [planned]
   tools/
-    mgrr-tool/            CLI: ls / stats / extract / dat / model / export-obj / textures
-    mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4
+    mgrr-tool/            CLI: ls / stats / extract / dat / model / export-obj / textures / bones / mot
+    mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback
   docs/
     formats/              one page per file format
     re/                   reverse-engineering notes: function map, structs, shaders.md
     render.md             renderer pipeline, vertex/shader mapping, known gaps
+    anim.md               skeleton/motion conventions, blending, GPU skinning
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -181,6 +184,11 @@ cargo run -p mgrr-tool -- model pl/pl0100.dat                 # WMB4 + texture s
 cargo run -p mgrr-tool -- export-obj pl/pl0100.dat re/obj/pl0100.obj   # bind-pose OBJ+MTL+DDS
 cargo run -p mgrr-tool -- textures pl/pl0100.dat re/tex/pl0100     # textures -> PNG (rgb + _a alpha)
 cargo run -p mgrr-tool -- dat GameData/shader.dat                  # loose DATs next to the CPKs work too
+cargo run -p mgrr-tool -- bones pl/pl0100.dat                      # skeleton: index, global id, parent, positions
+cargo run -p mgrr-tool -- mot pl/pl0010.dat [pl0010_0000.mot]      # list motions / dump one motion's curves
+cargo run --release -p mgrr-viewer -- pl/pl0100.dat --anim pl0010_0000 --anim-dat pl/pl0010.dat
+  # anim: --anim a,b (sequence) --anim-seconds 4 --fade 0.25 --anim-time <s for screenshot>
+  #       --orbit <deg during --record> --root-motion; window: Space pause, R restart
 cargo run --release -p mgrr-viewer -- pl/pl0100.dat                # window: drag = orbit, wheel = zoom,
                                                   # 1/2/3 lit/albedo/normals, G flip normal green
 cargo run --release -p mgrr-viewer -- wp/wp1000.dat --screenshot re/shots/x.png [--yaw 60 --pitch 20]
@@ -222,6 +230,21 @@ Format gotchas (models):
   (`wp/wpd003.dat` → `wp/wp1003.dtt`). `pl/pl0800_us.dat`'s WTA matches no WTP.
 - Header bounding boxes (model and per mesh) are centre + half-extents.
 
+Format / animation gotchas (`docs/formats/mot.md`, `docs/anim.md`):
+- MOT data offsets are relative to the **record's own start**, not the file or
+  the record table. Constants (encoding 0) store the f32 in the offset field.
+- Three MOT versions exist (`0x20120405`, `0x20111109`, `0x20110412`); the oldest
+  has a 0x14-byte header without name. Encoding 8 keys are 5 bytes (BE u16 frame).
+- `pghalf` is s1 e6 m9, bias 47 — not IEEE half.
+- MOT bone ids are global ids → `Wmb::bone_by_id`; −1 = root motion. Motions for a
+  character live in a different DAT than its mesh (pl0010 vs pl0100).
+- Euler order X→Y→Z (`Rz·Ry·Rx`), local = `T·R·S`, animated translation replaces
+  the bind offset; WMB4 bind pose has no rotation (inverse bind = −bind_world).
+- `0x7xx` bones near hands/feet are motion-driven helpers, not toes/fingers; the
+  `0x5xx` twist bones are not in any motion.
+- `mgrr-tool` output piped into `Select-Object -First N` exits 255 (broken pipe), harmless.
+- `{:x?}` on a `BTreeMap<_, usize>` prints the **counts** in hex too.
+
 Rendering gotchas (`docs/render.md`):
 - WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
   **clockwise** — use `FrontFace::Cw`. No mirroring needed.
@@ -232,6 +255,8 @@ Rendering gotchas (`docs/render.md`):
   means specular-power map, not alpha test.
 - Material `parameters` are the pixel-shader constants from **c40** on (c41 = specularParam).
 - WMB texture slot numbers are semantic ids, not D3D9 sampler registers.
+- Skinned draws pass `1 + bone-set palette offset` as `first_instance`; the shader
+  uses `instance_index` to find the palette (0 = unskinned). Keep instance count 1.
 
 ---
 
@@ -270,8 +295,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 0 | Tooling, Ghidra analysis, VFS (CPK/UTF/CRILAYLA/DAT) | ✅ | `mgrr-tool stats` lists every file in the install |
 | 1 | **Models**: WMB4 + WTA/WTP textures | ✅ | Raiden (`pl0100`) loads with all meshes, bones, materials, textures |
 | 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | ✅ | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
-| 3 | **Animation**: MOT, skeleton, skinning | 🔨 next | Raiden idle/run animations play skinned |
-| 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ⏳ | A stage loads and renders around Raiden |
+| 3 | **Animation**: MOT, skeleton, skinning | ✅ | Raiden idle/run animations play skinned |
+| 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | 🔨 next | A stage loads and renders around Raiden |
 | 5 | **Particles / effects** (`.eff`, `.est`) | ⏳ | Sword trail + spark effects render |
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ⏳ | Footsteps / sword SFX play |
 | 7 | **Music**: stream CPKs, interactive BGM layers | ⏳ | Stage BGM plays with Wwise state switches |
@@ -307,7 +332,12 @@ cargo build --release -p mgrr-viewer
 .\target\release\mgrr-viewer.exe pl/pl0100.dat --screenshot progress\2026-10-03_01_models-rendering.png
 .\target\release\mgrr-viewer.exe pl/pl0100.dat --record progress\2026-10-03_01_models-rendering.mp4 --seconds 10
 .\target\release\mgrr-viewer.exe wp/wp1000.dat --screenshot progress\2026-10-03_01_extra.png --yaw 60 --pitch 20
+# Animation milestone: idle 4 s, cross-fade into the ninja-run loop; 60 deg orbit
+.\target\release\mgrr-viewer.exe pl/pl0100.dat --anim pl0010_0000,pl0010_0021 --anim-dat pl/pl0010.dat --anim-seconds 4 --anim-time 4.45 --yaw 60 --screenshot progress\2026-10-03_02_animation.png
+.\target\release\mgrr-viewer.exe pl/pl0100.dat --anim pl0010_0000,pl0010_0021 --anim-dat pl/pl0010.dat --anim-seconds 4 --yaw 20 --record progress\2026-10-03_02_animation.mp4 --seconds 10
 ```
+To eyeball an mp4, tile frames with ffmpeg (`-vf "select='eq(n\,245)+eq(n\,256)',tile=2x1"`)
+and Read the PNG.
 
 ---
 
@@ -317,6 +347,7 @@ cargo build --release -p mgrr-viewer
 |---|---|---|---|
 | Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; D3D9 shaders re-expressed in WGSL (first approximation, `crates/mgrr-render/src/model.wgsl`) |
 | Viewer lighting | stage lights, shadow maps, post FX | camera-relative key/fill + hemisphere ambient | no stage/lighting data loaded yet; see `docs/render.md` |
+| Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 
 ---
@@ -343,3 +374,16 @@ cargo build --release -p mgrr-viewer
   and material params = constants from c40 (`docs/re/shaders.md`). Group 0 / damage-mesh
   visibility rules. Captures: `progress/2026-10-03_01_models-rendering.{png,mp4}`,
   `_extra.png` (wp1000 RPG). Next: Animation.
+- **2026-10-03** — Subsystem 3 (Animation) done. `mgrr-formats::mot`: all 13,914 MOTs
+  in the install parse (versions 2011-04-12 / 2011-11-09 / 2012-04-05, encodings
+  0–8, pghalf, record-relative offsets; one retail curve has a −inf base). MOT bone
+  ids = WMB global ids via the translate table (all pl0010 records resolve on
+  pl0100). New crate `mgrr-anim`: Skeleton (translation-only bind, `T·R·S`, euler
+  X→Y→Z — idle ankles move < 5 mm vs 15 mm for the reverse order), Motion sampling
+  at 60 fps with Hermite curves, AnimPlayer cross-fades, skinning matrices.
+  `mgrr-render`: bone indices/weights in the vertex, palette storage buffer per
+  WMB bone set, `first_instance` = palette base, vertex-shader LBS. Viewer
+  `--anim/--anim-dat/--anim-seconds/--fade/--anim-time/--orbit/--root-motion`;
+  `mgrr-tool bones` / `mot`. Docs: `docs/formats/mot.md`, `docs/anim.md`.
+  Captures: `progress/2026-10-03_02_animation.{png,mp4}` (idle → ninja run).
+  Gaps: `0x5xx` twist bones undriven, no IK/physics/motion events. Next: Stages.
