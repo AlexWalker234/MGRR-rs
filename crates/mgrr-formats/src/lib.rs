@@ -6,7 +6,10 @@
 pub mod cpk;
 pub mod crilayla;
 pub mod dat;
+pub mod dds;
 pub mod utf;
+pub mod wmb;
+pub mod wta;
 
 mod error;
 

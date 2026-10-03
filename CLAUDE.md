@@ -95,9 +95,10 @@ Implemented parsers live in `crates/mgrr-formats`.
 | CRI @UTF | (inside CPK) | ✅ | BE columnar table, optional XOR obfuscation (m=0x655f, t=0x4115) |
 | CRILAYLA | (inside CPK) | ✅ | backwards bit-stream LZ; 0x100-byte raw prefix stored at end |
 | Platinum DAT | `.dat` `.dtt` `.eff` `.evn` | ✅ | `DAT\0`, offsets/ext/names/sizes tables |
-| WTA/WTP | `.wta` `.wtp` | ⏳ | WTA = texture info table, WTP = concatenated DDS |
-| WTB | `.wtb` | ⏳ | WTA+WTP in one file |
-| WMB4 | `.wmb` | ⏳ | MGR:R's model format (`WMB4`), see `docs/formats/wmb4.md` |
+| WTA/WTP | `.wta` `.wtp` | ✅ | WTA (`WTB\0` header) = offsets/sizes/flags/ids tables, WTP = concatenated DDS; `docs/formats/wta-wtp.md` |
+| WTB | `.wtb` | ✅ | same header, data in-file (offsets from file start); one TGA in `color_table.wtb` |
+| DDS | (inside WTP/WTB) | ✅ | header reader + CPU BC1/2/3 decode (`dds.rs`); DXT1/DXT5 dominate |
+| WMB4 | `.wmb` | ✅ | 1,241/1,241 parse; vertex layout from format flags, u16 tri-lists relative to batch vertex start; `docs/formats/wmb4.md` |
 | MOT | `.mot` | ⏳ | animation (`mot\0`) |
 | BXM | `.bxm` | ⏳ | binary XML (`BXM\0`/`XML\0`), params/layouts |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
@@ -131,7 +132,7 @@ MGRR-rs/
     mgrr-ui/              HUD, menus, fonts                         [planned]
     mgrr-game/            game loop, entities, camera, input        [planned]
   tools/
-    mgrr-tool/            CLI: ls / stats / extract / dat listing
+    mgrr-tool/            CLI: ls / stats / extract / dat / model / export-obj
     mgrr-viewer/          model viewer + screenshot/recording harness [planned]
   docs/
     formats/              one page per file format
@@ -173,6 +174,9 @@ cargo run -p mgrr-tool -- stats              # per-extension counts from the ins
 cargo run -p mgrr-tool -- ls pl/             # list files under pl/
 cargo run -p mgrr-tool -- dat pl/pl0100.dat  # list a DAT container
 cargo run -p mgrr-tool -- extract pl/pl0100.dat re/extract/pl0100.dat
+cargo run -p mgrr-tool -- model pl/pl0100.dat                 # WMB4 + texture summary
+cargo run -p mgrr-tool -- export-obj pl/pl0100.dat re/obj/pl0100.obj   # bind-pose OBJ+MTL+DDS
+cargo test --workspace -- --include-ignored                   # + tests over the real install
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -180,6 +184,23 @@ Gotchas:
 - `analyzeHeadless.bat` breaks on paths containing `(x86)`; analyse `re/bin/mgrr.exe`.
 - The plain `x86_64-pc-windows-gnu` host picks up LLVM-MinGW's `gcc` and fails to
   find `-lgcc_eh`; that's why the toolchain is `gnullvm`.
+- PowerShell 5.1 `Set-Content`/`Add-Content -Encoding utf8` writes a BOM and CRLF;
+  use the editor tools or `[IO.File]::WriteAllText(..., UTF8Encoding($false))` for
+  source/TOML files.
+- Clippy (1.99) flags `chunks_exact(N)` with a constant N; use `as_chunks::<N>()`.
+
+Format gotchas (models):
+- WMB4 batch indices are relative to `Batch::vertex_start` (draw with base vertex),
+  not to the vertex buffer start.
+- The extra vertex buffer of skinned formats always begins with a colour, even when
+  the colour flag (0x10000) is clear (format 0x337).
+- Material texture lists are (slot, texture-ref index) pairs counted by the u16 at
+  +0x12 — not the 8 flat slots the public 010 template shows.
+- WMB texture refs with flags 0x63 are never in the object's own WTA (shared
+  textures); don't treat a miss as an error.
+- A WTP is found in `<same stem>.dtt`; DLC copies may need `<member stem>.dtt`
+  (`wp/wpd003.dat` → `wp/wp1003.dtt`). `pl/pl0800_us.dat`'s WTA matches no WTP.
+- Header bounding boxes (model and per mesh) are centre + half-extents.
 
 ---
 
@@ -216,8 +237,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | # | Subsystem | Status | Exit criteria |
 |---|---|---|---|
 | 0 | Tooling, Ghidra analysis, VFS (CPK/UTF/CRILAYLA/DAT) | ✅ | `mgrr-tool stats` lists every file in the install |
-| 1 | **Models**: WMB4 + WTA/WTP textures | 🔨 | Raiden (`pl0100`) loads with all meshes, bones, materials, textures |
-| 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | ⏳ | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
+| 1 | **Models**: WMB4 + WTA/WTP textures | ✅ | Raiden (`pl0100`) loads with all meshes, bones, materials, textures |
+| 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | 🔨 next | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
 | 3 | **Animation**: MOT, skeleton, skinning | ⏳ | Raiden idle/run animations play skinned |
 | 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ⏳ | A stage loads and renders around Raiden |
 | 5 | **Particles / effects** (`.eff`, `.est`) | ⏳ | Sword trail + spark effects render |
@@ -266,3 +287,10 @@ After each main merge (end of a subsystem, or a visible milestone):
   JDK 21, Ghidra 12.1.4, GhidraMCP, pyghidra-mcp, ffmpeg, gh). Ghidra headless analysis
   of the exe. `mgrr-formats`: @UTF, CPK, CRILAYLA, DAT. `mgrr-vfs` mounts all 12
   `GameData` CPKs (8,390 files). `mgrr-tool` CLI.
+- **2026-10-03** — Subsystem 1 (Models) done. `mgrr-formats`: `wmb` (WMB4: vertex
+  groups/layouts, batches, batch-data groups, meshes, bones + id translate table,
+  bone sets, materials, texture refs, `validate()`), `wta` (WTA/WTP/WTB →
+  `TextureSet`), `dds` (header + BC1/2/3 CPU decode). All 1,241 WMB4 files and all
+  4,915 textures in the install parse. pl0100: 15 meshes, 16,786 verts, 25,229 tris,
+  95 bones, 15 materials, 45 textures. `mgrr-tool model` / `export-obj`. Docs:
+  `docs/formats/wmb4.md`, `docs/formats/wta-wtp.md`. Next: Rendering.

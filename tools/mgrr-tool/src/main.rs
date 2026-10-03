@@ -1,8 +1,11 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use mgrr_formats::dat::Dat;
+use mgrr_formats::dds::Dds;
+use mgrr_formats::wmb::Wmb;
+use mgrr_formats::wta::{Texture, TextureSet};
 use mgrr_vfs::Vfs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(about = "Inspect the retail MGR:R install. Extracted files stay on this PC.")]
@@ -21,6 +24,193 @@ enum Cmd {
     Extract { path: String, out: PathBuf },
     /// List the members of a DAT/DTT container inside the VFS.
     Dat { path: String },
+    /// Summarise the WMB4 model (+ textures) inside an object .dat.
+    Model { path: String },
+    /// Write the bind pose of an object's model as OBJ (+ MTL and DDS files
+    /// next to it). Keep the output under re/ — it is game content.
+    ExportObj { path: String, out: PathBuf },
+}
+
+/// An object's .dat, its .dtt (if any) and the names of the members we use.
+struct ObjectFiles {
+    dat: Vec<u8>,
+    dtt: Vec<u8>,
+}
+
+impl ObjectFiles {
+    fn load(vfs: &Vfs, path: &str) -> Result<Self> {
+        let dat = vfs.read(path)?;
+        let stem = path.strip_suffix(".dat").unwrap_or(path);
+        let mut dtt = Vec::new();
+        let own = format!("{stem}.dtt");
+        if vfs.exists(&own) {
+            dtt = vfs.read(&own)?;
+        } else if let Some(w) = Dat::parse(&dat)?.find_ext("wta") {
+            // DLC copies may reference the base object's dtt by member name.
+            let dir = stem.rsplit_once('/').map_or("", |x| x.0);
+            let alt = format!("{dir}/{}.dtt", w.name.trim_end_matches(".wta"));
+            if vfs.exists(&alt) {
+                dtt = vfs.read(&alt)?;
+            }
+        }
+        Ok(ObjectFiles { dat, dtt })
+    }
+
+    fn model(&self) -> Result<(Wmb, TextureSet<'_>)> {
+        let dat = Dat::parse(&self.dat)?;
+        let wmb_e = dat.find_ext("wmb").ok_or_else(|| anyhow::anyhow!("no .wmb in this .dat"))?;
+        let wmb = Wmb::parse(dat.bytes(wmb_e).unwrap())?;
+        let tex = match dat.find_ext("wta") {
+            None => TextureSet::default(),
+            Some(e) => {
+                let wtp_name = e.name.replace(".wta", ".wtp");
+                let dtt = Dat::parse(&self.dtt).ok();
+                let wtp = dtt.as_ref().and_then(|d| d.get(&wtp_name)).or_else(|| dat.get(&wtp_name)).unwrap_or(&[]);
+                TextureSet::from_wta_wtp(dat.bytes(e).unwrap(), wtp)?
+            }
+        };
+        Ok((wmb, tex))
+    }
+}
+
+fn dds_desc(t: &Texture) -> String {
+    match Dds::parse(t.dds) {
+        Ok(d) => format!("{}x{} {:?} mips={}{}", d.width, d.height, d.format, d.mip_count, if d.cubemap { " cube" } else { "" }),
+        Err(_) => "not a DDS".into(),
+    }
+}
+
+fn print_model(wmb: &Wmb, tex: &TextureSet) {
+    println!("vertex format {:#x}  layout main={:?} extra={:?}", wmb.vertex_format, wmb.layout.main, wmb.layout.extra);
+    for (i, g) in wmb.vertex_groups.iter().enumerate() {
+        println!("vertex group {i}: {} vertices, {} indices", g.vertices.len(), g.indices.len());
+    }
+    let tris: u32 = wmb.batches.iter().map(|b| b.index_count / 3).sum();
+    println!(
+        "{} batches ({tris} triangles), batch-data groups {:?}",
+        wmb.batches.len(),
+        wmb.batch_data.iter().map(|g| g.len()).collect::<Vec<_>>()
+    );
+    println!("\n{} meshes:", wmb.meshes.len());
+    for (i, m) in wmb.meshes.iter().enumerate() {
+        let verts: u32 = m
+            .batch_lists
+            .iter()
+            .enumerate()
+            .flat_map(|(g, l)| l.iter().map(move |&e| (g, e)))
+            .filter_map(|(g, e)| wmb.batch_data[g].get(e as usize))
+            .filter_map(|d| wmb.batches.get(d.batch as usize))
+            .map(|b| b.vertex_count)
+            .sum();
+        println!(
+            "  {i:>3} {:<24} batches/group {:?}  materials {:?}  {verts} verts",
+            m.name,
+            m.batch_lists.iter().map(|l| l.len()).collect::<Vec<_>>(),
+            m.materials
+        );
+    }
+    let roots = wmb.bones.iter().filter(|b| b.parent < 0).count();
+    println!("\n{} bones ({roots} roots), {} bone sets (sizes {:?})", wmb.bones.len(), wmb.bone_sets.len(),
+        wmb.bone_sets.iter().map(|s| s.len()).collect::<Vec<_>>());
+    println!("\n{} materials:", wmb.materials.len());
+    for (i, m) in wmb.materials.iter().enumerate() {
+        let slots: Vec<String> = m
+            .textures
+            .iter()
+            .map(|t| {
+                let r = wmb.textures.get(t.texture as usize);
+                let id = r.map_or(0, |r| r.id);
+                let found = if tex.get(id).is_some() { "" } else { "(ext)" };
+                format!("s{}={id:08x}{found}", t.slot)
+            })
+            .collect();
+        println!("  {i:>3} {:<14} {} params  {}", m.shader_name, m.parameters.len(), slots.join(" "));
+    }
+    println!("\n{} WMB texture refs, {} textures in WTA:", wmb.textures.len(), tex.textures.len());
+    let mut bytes = 0usize;
+    for t in &tex.textures {
+        bytes += t.dds.len();
+        println!("  {:08x} flags {:08x} {:>9} bytes  {}", t.id, t.flags, t.dds.len(), dds_desc(t));
+    }
+    println!("  total {} KiB", bytes / 1024);
+    let problems = wmb.validate();
+    if !problems.is_empty() {
+        println!("\nvalidation problems:");
+        for p in problems {
+            println!("  {p}");
+        }
+    }
+}
+
+fn export_obj(wmb: &Wmb, tex: &TextureSet, out: &Path) -> Result<()> {
+    use std::fmt::Write as _;
+    let dir = out.parent().unwrap_or(Path::new("."));
+    let stem = out.file_stem().unwrap().to_string_lossy().into_owned();
+    let mtl_name = format!("{stem}.mtl");
+    let mut obj = String::new();
+    let mut mtl = String::new();
+    writeln!(obj, "# MGRR-rs export (bind pose)\nmtllib {mtl_name}")?;
+    // All vertex groups, back to back; `bases[g]` = first OBJ vertex of group g.
+    let mut bases = Vec::new();
+    let mut n = 0usize;
+    for g in &wmb.vertex_groups {
+        bases.push(n);
+        n += g.vertices.len();
+        for v in &g.vertices {
+            let [x, y, z] = v.position;
+            writeln!(obj, "v {x} {y} {z}")?;
+        }
+        for v in &g.vertices {
+            writeln!(obj, "vt {} {}", v.uv[0], 1.0 - v.uv[1])?;
+        }
+        for v in &g.vertices {
+            let [x, y, z] = v.normal;
+            writeln!(obj, "vn {x} {y} {z}")?;
+        }
+    }
+    let mut written = std::collections::HashSet::new();
+    for (mi, m) in wmb.materials.iter().enumerate() {
+        writeln!(mtl, "newmtl mat{mi}_{}", m.shader_name)?;
+        for t in &m.textures {
+            let Some(r) = wmb.textures.get(t.texture as usize) else { continue };
+            let Some(tx) = tex.get(r.id) else { continue };
+            let file = format!("{stem}_{:08x}.dds", r.id);
+            if written.insert(r.id) {
+                std::fs::write(dir.join(&file), tx.dds)?;
+            }
+            match t.slot {
+                0 => writeln!(mtl, "map_Kd {file}")?,
+                2 => writeln!(mtl, "map_Bump {file}")?,
+                _ => writeln!(mtl, "# slot {} {file}", t.slot)?,
+            }
+        }
+    }
+    let mut faces = 0usize;
+    for m in &wmb.meshes {
+        for (g, list) in m.batch_lists.iter().enumerate() {
+            if list.is_empty() {
+                continue;
+            }
+            writeln!(obj, "o {}_g{g}", m.name)?;
+            for &e in list {
+                let Some(d) = wmb.batch_data[g].get(e as usize) else { continue };
+                let Some(b) = wmb.batches.get(d.batch as usize) else { continue };
+                let Some(ix) = wmb.batch_indices(b) else { continue };
+                let shader = wmb.materials.get(d.material as usize).map_or("", |m| m.shader_name.as_str());
+                writeln!(obj, "usemtl mat{}_{shader}", d.material)?;
+                let base = bases[b.vertex_group as usize] + b.vertex_start as usize + 1;
+                for t in ix.as_chunks::<3>().0 {
+                    let [a, b2, c] = [t[0], t[1], t[2]].map(|i| i as usize + base);
+                    writeln!(obj, "f {a}/{a}/{a} {b2}/{b2}/{b2} {c}/{c}/{c}")?;
+                    faces += 1;
+                }
+            }
+        }
+    }
+    std::fs::write(out, obj)?;
+    std::fs::write(dir.join(&mtl_name), mtl)?;
+    println!("wrote {} ({n} vertices, {faces} triangles, {} textures)", out.display(), written.len());
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -63,6 +253,19 @@ fn main() -> Result<()> {
             for e in &dat.entries {
                 println!("{:<32} {:>10} @ {:#x}", e.name, e.size, e.offset);
             }
+        }
+        Cmd::Model { path } => {
+            let files = ObjectFiles::load(&vfs, &path)?;
+            let (wmb, tex) = files.model()?;
+            print_model(&wmb, &tex);
+        }
+        Cmd::ExportObj { path, out } => {
+            let files = ObjectFiles::load(&vfs, &path)?;
+            let (wmb, tex) = files.model()?;
+            if let Some(dir) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
+                std::fs::create_dir_all(dir)?;
+            }
+            export_obj(&wmb, &tex, &out)?;
         }
     }
     Ok(())
