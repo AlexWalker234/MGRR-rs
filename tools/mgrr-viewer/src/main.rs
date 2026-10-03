@@ -24,6 +24,8 @@ use mgrr_vfs::Vfs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod stage;
+
 #[derive(Parser)]
 #[command(about = "MGR:R model viewer (+ headless screenshot / turntable recording)")]
 struct Cli {
@@ -96,6 +98,22 @@ struct Cli {
     /// model, 60 with --anim).
     #[arg(long, allow_negative_numbers = true)]
     orbit: Option<f32>,
+    /// Render a stage instead of a model: a phase (`pa10`, `pa10:road_start`)
+    /// or room list (`ra01,ra03`). Raiden (`path`, default pl0100) stands at
+    /// the player start playing --anim (default idle). Window: fly camera.
+    #[arg(long)]
+    stage: Option<String>,
+    /// Stage camera for --screenshot: `ex,ey,ez,tx,ty,tz` (eye, target).
+    #[arg(long, allow_negative_numbers = true, value_delimiter = ',')]
+    camera: Vec<f32>,
+    /// Stage camera path for --record: `t:ex,ey,ez:tx,ty,tz;...` keys
+    /// (seconds; eye; target), Catmull-Rom interpolated. Coordinates are
+    /// relative to the player start, rotated so +Z is the player's facing.
+    #[arg(long, allow_hyphen_values = true)]
+    camera_path: Option<String>,
+    /// Stage mode: don't place Raiden.
+    #[arg(long)]
+    no_player: bool,
 }
 
 /// Motion playback for the viewer: a fixed schedule of looping motions,
@@ -308,9 +326,7 @@ fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
         let distance = (0..=72)
             .map(|k| camera_for(bounds, cli, aspect, cli.yaw + orbit * k as f32 / 72.0).distance)
             .fold(0.0, f32::max);
-        let dir = PathBuf::from("re").join("tmp").join(format!("record_{}", std::process::id()));
-        std::fs::create_dir_all(&dir)?;
-        let mut workers: std::collections::VecDeque<std::thread::JoinHandle<Result<()>>> = Default::default();
+        let mut sink = FrameSink::new()?;
         for i in 0..frames {
             // Orbit `orbit` degrees, starting at the screenshot's yaw.
             let yaw = cli.yaw + orbit * i as f32 / frames as f32;
@@ -320,35 +336,61 @@ fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
                 model.set_skin(&renderer.queue, a.skin_at(i as f32 / 60.0));
             }
             let rgba = capture_frame(&renderer, &targets, &model, &cam, &opts)?;
-            let path = dir.join(format!("frame_{i:05}.png"));
-            let (w, h) = (cli.width, cli.height);
-            if workers.len() >= 8 {
-                workers.pop_front().unwrap().join().expect("png worker panicked")?;
-            }
-            workers.push_back(std::thread::spawn(move || save_png(&path, w, h, rgba, true)));
+            sink.push(cli.width, cli.height, rgba)?;
             if i % 60 == 0 {
                 println!("frame {i}/{frames}");
             }
         }
-        for w in workers {
+        sink.finish(out)?;
+    }
+    Ok(())
+}
+
+/// Writes captured frames as PNGs under `re/tmp/record_<pid>/` (8 encoder
+/// threads), then encodes them to MP4 with ffmpeg and deletes them.
+struct FrameSink {
+    dir: PathBuf,
+    count: usize,
+    workers: std::collections::VecDeque<std::thread::JoinHandle<Result<()>>>,
+}
+
+impl FrameSink {
+    fn new() -> Result<Self> {
+        let dir = PathBuf::from("re").join("tmp").join(format!("record_{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        Ok(FrameSink { dir, count: 0, workers: Default::default() })
+    }
+
+    fn push(&mut self, w: u32, h: u32, rgba: Vec<u8>) -> Result<()> {
+        let path = self.dir.join(format!("frame_{:05}.png", self.count));
+        self.count += 1;
+        if self.workers.len() >= 8 {
+            self.workers.pop_front().unwrap().join().expect("png worker panicked")?;
+        }
+        self.workers.push_back(std::thread::spawn(move || save_png(&path, w, h, rgba, true)));
+        Ok(())
+    }
+
+    fn finish(mut self, out: &Path) -> Result<()> {
+        for w in self.workers.drain(..) {
             w.join().expect("png worker panicked")?;
         }
         ensure_parent(out)?;
         let out_abs = std::path::absolute(out)?;
         let status = std::process::Command::new("ffmpeg")
-            .current_dir(&dir)
+            .current_dir(&self.dir)
             .args(["-y", "-loglevel", "error", "-framerate", "60", "-i", "frame_%05d.png"])
             .args(["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18"])
             .arg(&out_abs)
             .status()
             .context("running ffmpeg (is it on PATH?)")?;
-        std::fs::remove_dir_all(&dir)?;
+        std::fs::remove_dir_all(&self.dir)?;
         if !status.success() {
             bail!("ffmpeg failed: {status}");
         }
-        println!("wrote {} ({frames} frames)", out.display());
+        println!("wrote {} ({} frames)", out.display(), self.count);
+        Ok(())
     }
-    Ok(())
 }
 
 // ------------------------------------------------------------------ window
@@ -542,7 +584,19 @@ fn main() -> Result<()> {
     if cli.msaa != 1 && cli.msaa != 4 {
         bail!("--msaa must be 1 or 4");
     }
+    let mut cli = cli;
     let vfs = Vfs::open_default()?;
+    if cli.stage.is_some() {
+        if cli.anim.is_empty() && cli.path == "pl/pl0100.dat" {
+            cli.anim = vec!["pl0010_0000".into()];
+            cli.anim_dat.get_or_insert_with(|| "pl/pl0010.dat".into());
+        }
+        return if cli.screenshot.is_some() || cli.record.is_some() {
+            stage::headless(&cli, &vfs)
+        } else {
+            stage::run_window(cli, vfs)
+        };
+    }
     if cli.screenshot.is_some() || cli.record.is_some() {
         headless(&cli, &vfs)
     } else {

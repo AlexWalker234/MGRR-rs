@@ -16,13 +16,25 @@ struct Frame {
     ambient_ground: vec4<f32>,
     // x = debug mode (0 lit, 1 albedo, 2 normals), y = flip normal-map green
     options: vec4<f32>,
+    // rgb = fog colour (linear), w = fog enabled
+    fog_color: vec4<f32>,
+    // x = fog start, y = fog end (metres from the eye), z = max fog amount
+    fog_params: vec4<f32>,
+    bg_top: vec4<f32>,
+    bg_bottom: vec4<f32>,
+};
+
+// Per-instance transforms (stage pieces, placed characters).
+struct Object {
+    world: mat4x4<f32>,
+    normal: mat4x4<f32>,
 };
 
 struct Material {
     // x = has normal map, y = alpha test reference (0 = off),
     // z = specular strength, w = albedo alpha is a specular mask
     params: vec4<f32>,
-    // x = skin-style wrap lighting, y = shininess, z = unlit
+    // x = skin-style wrap lighting, y = shininess, z = unlit, w = no fog
     params2: vec4<f32>,
 };
 
@@ -36,6 +48,8 @@ struct Material {
 // matrices (world * inverse bind). A skinned draw passes 1 + its bone set's
 // offset as first_instance; 0 = unskinned.
 @group(2) @binding(0) var<storage, read> palette: array<mat4x4<f32>>;
+// first_instance = (object index << 16) | (palette base + 1, 0 = unskinned).
+@group(3) @binding(0) var<storage, read> objects: array<Object>;
 
 struct VsIn {
     @location(0) position: vec3<f32>,
@@ -65,8 +79,10 @@ fn vs_main(v: VsIn, @builtin(instance_index) inst: u32) -> VsOut {
     var nrm = v.normal;
     var tan = v.tangent.xyz;
     let wsum = dot(v.bone_weights, vec4<f32>(1.0));
-    if (inst > 0u && wsum > 0.001) {
-        let base = inst - 1u;
+    let pal = inst & 0xFFFFu;
+    let obj = objects[inst >> 16u];
+    if (pal > 0u && wsum > 0.001) {
+        let base = pal - 1u;
         let w = v.bone_weights / wsum;
         let m = palette[base + v.bone_indices.x] * w.x
               + palette[base + v.bone_indices.y] * w.y
@@ -77,10 +93,18 @@ fn vs_main(v: VsIn, @builtin(instance_index) inst: u32) -> VsOut {
         nrm = m3 * v.normal;
         tan = m3 * v.tangent.xyz;
     }
-    o.world_pos = pos;
-    o.clip = frame.view_proj * vec4<f32>(pos, 1.0);
-    o.normal = nrm;
-    o.tangent = vec4<f32>(tan, v.tangent.w);
+    let world = obj.world * vec4<f32>(pos, 1.0);
+    let n3 = mat3x3<f32>(obj.normal[0].xyz, obj.normal[1].xyz, obj.normal[2].xyz);
+    let w3 = mat3x3<f32>(obj.world[0].xyz, obj.world[1].xyz, obj.world[2].xyz);
+    o.world_pos = world.xyz;
+    o.clip = frame.view_proj * world;
+    o.normal = n3 * nrm;
+    // A mirroring transform (negative determinant) flips the bitangent.
+    var tw = v.tangent.w;
+    if (determinant(w3) < 0.0) {
+        tw = -tw;
+    }
+    o.tangent = vec4<f32>(w3 * tan, tw);
     o.uv = v.uv;
     o.color = v.color;
     return o;
@@ -93,8 +117,17 @@ fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_main(i: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     let albedo = textureSample(albedo_tex, samp, i.uv);
-    if (material.params.y > 0.0 && albedo.a < material.params.y) {
-        discard;
+    // Cutouts: with MSAA the pipeline uses alpha-to-coverage (options.z = 1),
+    // so only nearly invisible texels are discarded; without it, alpha test.
+    let a2c = material.params.y > 0.0 && frame.options.z > 0.5;
+    if (material.params.y > 0.0) {
+        if (a2c) {
+            if (albedo.a < 0.02) {
+                discard;
+            }
+        } else if (albedo.a < material.params.y) {
+            discard;
+        }
     }
 
     var n = normalize(i.normal);
@@ -147,8 +180,22 @@ fn fs_main(i: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f3
     // Rim to separate the silhouette from the background.
     let rim = pow(1.0 - max(dot(n, v), 0.0), 4.0) * 0.12;
 
-    let color = albedo.rgb * diffuse + specular + vec3<f32>(rim);
-    return vec4<f32>(color, 1.0);
+    var color = albedo.rgb * diffuse + specular + vec3<f32>(rim);
+    if (frame.fog_color.w > 0.5 && material.params2.w < 0.5) {
+        let d = distance(frame.camera_pos.xyz, i.world_pos);
+        let f = clamp((d - frame.fog_params.x) / (frame.fog_params.y - frame.fog_params.x), 0.0, 1.0)
+              * frame.fog_params.z;
+        color = mix(color, frame.fog_color.rgb, f);
+    }
+    var alpha = 1.0;
+    if (a2c) {
+        // Sharpened coverage: crisp but anti-aliased edges around alpha_ref.
+        alpha = clamp((albedo.a - material.params.y) / max(fwidth(albedo.a), 1e-3) + 0.5, 0.0, 1.0);
+    } else if (material.params.y <= 0.0 && material.params.w < 0.5) {
+        // Blended materials keep their texture alpha.
+        alpha = albedo.a;
+    }
+    return vec4<f32>(color, alpha);
 }
 
 // ---------------------------------------------------------------- background
@@ -171,8 +218,6 @@ fn bg_vs(@builtin(vertex_index) idx: u32) -> BgOut {
 
 @fragment
 fn bg_fs(i: BgOut) -> @location(0) vec4<f32> {
-    // Neutral dark grey gradient, specified in sRGB.
-    let top = vec3<f32>(0.24, 0.24, 0.25);
-    let bottom = vec3<f32>(0.07, 0.07, 0.075);
-    return vec4<f32>(srgb_to_linear(mix(bottom, top, i.t)), 1.0);
+    // Vertical gradient (linear colours from the frame uniform).
+    return vec4<f32>(mix(frame.bg_bottom.rgb, frame.bg_top.rgb, i.t), 1.0);
 }

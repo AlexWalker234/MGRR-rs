@@ -100,7 +100,52 @@ pub struct GpuModel {
     /// Per vertex group: (bone-set slot indices, weights), for CPU bounds.
     vertex_skin: Vec<Vec<([u8; 4], [f32; 4])>>,
     vertex_ranges: Vec<(usize, u32, u32)>,
+    /// Model-space AABB (min, max) of each draw's vertices (bind pose).
+    draw_bounds: Vec<(Vec3, Vec3)>,
+    /// Union of `draw_bounds`.
+    bounds: Option<(Vec3, Vec3)>,
     skin: Skinning,
+}
+
+/// GPU textures shared between models (a stage's map pieces all reference
+/// the same room/common WTBs), keyed by (texture id, sRGB).
+#[derive(Default)]
+pub struct TextureLibrary {
+    cache: HashMap<(u32, bool), Option<wgpu::TextureView>>,
+    white: Option<wgpu::TextureView>,
+    flat: Option<wgpu::TextureView>,
+}
+
+impl TextureLibrary {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Number of distinct textures uploaded so far.
+    pub fn uploaded(&self) -> usize {
+        self.cache.values().filter(|v| v.is_some()).count()
+    }
+
+    /// Looks `id` up in `sets` (first hit wins) and uploads it once.
+    fn get(&mut self, r: &Renderer, sets: &[&TextureSet], id: u32, srgb: bool, stats: &mut ModelStats) -> Option<wgpu::TextureView> {
+        if let Some(v) = self.cache.get(&(id, srgb)) {
+            return v.clone();
+        }
+        let v = sets.iter().find_map(|s| s.get(id)).and_then(|t| {
+            let dds = Dds::parse(t.dds).ok()?;
+            upload_dds(r, &dds, srgb, stats)
+        });
+        self.cache.insert((id, srgb), v.clone());
+        v
+    }
+
+    fn white(&mut self, r: &Renderer) -> wgpu::TextureView {
+        self.white.get_or_insert_with(|| solid_texture(r, [255, 255, 255, 255], true)).clone()
+    }
+
+    fn flat(&mut self, r: &Renderer) -> wgpu::TextureView {
+        self.flat.get_or_insert_with(|| solid_texture(r, [128, 128, 255, 255], false)).clone()
+    }
 }
 
 /// GPU skinning state. The WMB's bone sets are flattened into one palette
@@ -139,11 +184,17 @@ enum TexKind {
 
 impl GpuModel {
     pub fn upload(r: &Renderer, wmb: &Wmb, tex: &TextureSet) -> GpuModel {
+        Self::upload_shared(r, wmb, &[tex], &mut TextureLibrary::new())
+    }
+
+    /// Uploads a model whose textures are looked up in several texture sets
+    /// (first hit wins), sharing GPU textures through `lib`.
+    pub fn upload_shared(r: &Renderer, wmb: &Wmb, sets: &[&TextureSet], lib: &mut TextureLibrary) -> GpuModel {
         let device = &r.device;
         let mut stats = ModelStats::default();
         let mut vertex_buffers = Vec::new();
         let mut index_buffers = Vec::new();
-        let mut vertex_positions = Vec::new();
+        let mut vertex_positions: Vec<Vec<Vec3>> = Vec::new();
         let mut vertex_skin = Vec::new();
         for (gi, g) in wmb.vertex_groups.iter().enumerate() {
             let verts: Vec<GpuVertex> = g
@@ -180,19 +231,9 @@ impl GpuModel {
         }
 
         // Textures, created on first use per (texture ref, colour space).
-        let white = solid_texture(r, [255, 255, 255, 255], true);
-        let flat = solid_texture(r, [128, 128, 255, 255], false);
-        let mut cache: HashMap<(u32, bool), Option<wgpu::TextureView>> = HashMap::new();
-        let mut load = |id: u32, srgb: bool, stats: &mut ModelStats| -> Option<wgpu::TextureView> {
-            cache
-                .entry((id, srgb))
-                .or_insert_with(|| {
-                    let t = tex.get(id)?;
-                    let dds = Dds::parse(t.dds).ok()?;
-                    upload_dds(r, &dds, srgb, stats)
-                })
-                .clone()
-        };
+        let white = lib.white(r);
+        let flat = lib.flat(r);
+        let mut load = |id: u32, srgb: bool, stats: &mut ModelStats| lib.get(r, sets, id, srgb, stats);
 
         let mut materials = Vec::new();
         for m in &wmb.materials {
@@ -207,6 +248,22 @@ impl GpuModel {
             }
             if !shading.known && !stats.unknown_shaders.contains(&m.shader_name) {
                 stats.unknown_shaders.push(m.shader_name.clone());
+            }
+            // Stage shaders (siv/sis): an albedo texture flagged as having
+            // alpha (WTA flags 0x20000000 / 0x10000000) is cut out — foliage,
+            // fences, decals. (Characters use albedo alpha as a spec mask.)
+            if shading.pipeline == PipelineKind::Opaque && !shading.alpha_is_spec_mask {
+                let stage_family = m.shader_name.get(..3).is_some_and(|f| f.eq_ignore_ascii_case("siv") || f.eq_ignore_ascii_case("sis"));
+                let albedo_flags = m
+                    .textures
+                    .iter()
+                    .find(|t| t.slot == 0)
+                    .and_then(|t| wmb.textures.get(t.texture as usize))
+                    .and_then(|r| sets.iter().find_map(|s| s.get(r.id)))
+                    .map_or(0, |t| t.flags);
+                if stage_family && albedo_flags & 0x3000_0000 != 0 {
+                    shading.pipeline = PipelineKind::Cutout;
+                }
             }
             let mut albedo = None;
             let mut normal = None;
@@ -226,8 +283,7 @@ impl GpuModel {
                     TexKind::Normal => normal = view,
                 }
             }
-            let has_normal = shading.normal_map && normal.is_some();
-            let alpha_ref = if shading.pipeline == PipelineKind::Cutout { 0.5 } else { 0.0 };
+            let has_normal = shading.normal_map && normal.is_some();            let alpha_ref = if shading.pipeline == PipelineKind::Cutout { 0.5 } else { 0.0 };
             let u = MaterialUniform {
                 params: [
                     if has_normal { 1.0 } else { 0.0 },
@@ -235,7 +291,13 @@ impl GpuModel {
                     shading.specular,
                     if shading.alpha_is_spec_mask { 1.0 } else { 0.0 },
                 ],
-                params2: [shading.wrap, shading.shininess, if shading.unlit { 1.0 } else { 0.0 }, 0.0],
+                // w: exempt from fog (unlit sky domes / backdrops).
+                params2: [
+                    shading.wrap,
+                    shading.shininess,
+                    if shading.unlit { 1.0 } else { 0.0 },
+                    if shading.unlit { 1.0 } else { 0.0 },
+                ],
             };
             let ubuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some(&m.shader_name),
@@ -290,6 +352,24 @@ impl GpuModel {
             }
         }
         stats.draws = draws.len();
+        let draw_bounds: Vec<(Vec3, Vec3)> = vertex_ranges
+            .iter()
+            .map(|&(g, start, count)| {
+                let p = &vertex_positions[g];
+                let s = (start as usize).min(p.len());
+                let e = (s + count as usize).min(p.len());
+                p[s..e]
+                    .iter()
+                    .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v: &Vec3| (lo.min(*v), hi.max(*v)))
+            })
+            .collect();
+        let bounds = draw_bounds
+            .iter()
+            .filter(|(lo, hi)| lo.cmple(*hi).all())
+            .fold(None, |acc: Option<(Vec3, Vec3)>, &(lo, hi)| match acc {
+                None => Some((lo, hi)),
+                Some((a, b)) => Some((a.min(lo), b.max(hi))),
+            });
 
         // Skinning palette: every bone set back to back, initialised to
         // identity (= bind pose).
@@ -329,8 +409,21 @@ impl GpuModel {
             vertex_positions,
             vertex_skin,
             vertex_ranges,
+            draw_bounds,
+            bounds,
             skin,
         }
+    }
+
+    /// Model-space AABB (min, max) over all draws, bind pose.
+    pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
+        self.bounds
+    }
+
+    /// Model-space AABB of each entry of `draws` (bind pose; an empty draw
+    /// has min > max and is never in the frustum).
+    pub fn draw_bounds(&self) -> &[(Vec3, Vec3)] {
+        &self.draw_bounds
     }
 
     /// Number of bones the skinning matrices passed to `set_skin` must cover.
@@ -409,19 +502,38 @@ impl GpuModel {
         self.materials.get(material).map(|m| &m.shading)
     }
 
-    /// Records the visible draws that use pipeline `kind`.
-    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, kind: PipelineKind) {
-        pass.set_bind_group(2, &self.skin.bind_group, &[]);
-        for d in self.draws.iter().filter(|d| d.visible) {
+    /// Records the visible draws that use pipeline `kind` for instance
+    /// `object` (index into the renderer's per-frame object transforms);
+    /// `mask[i]` = draw `i` is inside the view frustum.
+    pub(crate) fn draw_object(&self, pass: &mut wgpu::RenderPass<'_>, kind: PipelineKind, object: u32, mask: &[bool]) {
+        let mut bound = false;
+        let mut last_material = usize::MAX;
+        let mut last_group = usize::MAX;
+        for (i, d) in self.draws.iter().enumerate() {
+            if !d.visible || !mask.get(i).copied().unwrap_or(true) {
+                continue;
+            }
             let m = &self.materials[d.material];
             if m.shading.pipeline != kind {
                 continue;
             }
-            pass.set_bind_group(1, &m.bind_group, &[]);
-            pass.set_vertex_buffer(0, self.vertex_buffers[d.vertex_group].slice(..));
-            pass.set_index_buffer(self.index_buffers[d.vertex_group].slice(..), wgpu::IndexFormat::Uint16);
-            // first_instance carries the palette base (see `Skinning`).
-            let inst = d.bone_set.map_or(0, |s| 1 + self.skin.offsets[s]);
+            if !bound {
+                pass.set_bind_group(2, &self.skin.bind_group, &[]);
+                bound = true;
+            }
+            if d.material != last_material {
+                pass.set_bind_group(1, &m.bind_group, &[]);
+                last_material = d.material;
+            }
+            if d.vertex_group != last_group {
+                pass.set_vertex_buffer(0, self.vertex_buffers[d.vertex_group].slice(..));
+                pass.set_index_buffer(self.index_buffers[d.vertex_group].slice(..), wgpu::IndexFormat::Uint16);
+                last_group = d.vertex_group;
+            }
+            // first_instance packs the object index (upper 16 bits) and the
+            // palette base + 1 (lower 16 bits, 0 = unskinned; see `Skinning`).
+            let palette = d.bone_set.map_or(0, |s| 1 + self.skin.offsets[s]).min(0xFFFF);
+            let inst = (object << 16) | palette;
             pass.draw_indexed(d.index_start..d.index_start + d.index_count, d.base_vertex, inst..inst + 1);
         }
     }

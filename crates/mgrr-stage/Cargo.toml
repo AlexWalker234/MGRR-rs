@@ -1,0 +1,15 @@
+[package]
+name = "mgrr-stage"
+description = "Stage/phase loading for MGR:R: rooms, SCR map pieces, LY2 object layouts, GAD lighting"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+mgrr-render.workspace = true
+glam.workspace = true
+log.workspace = true
+anyhow.workspace = true

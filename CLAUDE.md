@@ -101,7 +101,10 @@ Implemented parsers live in `crates/mgrr-formats`.
 | WMB4 | `.wmb` | ✅ | 1,241/1,241 parse; vertex layout from format flags, u16 tri-lists relative to batch vertex start; `docs/formats/wmb4.md` |
 | D3D9 shaders | `shader*.dat` → `.pso` `.vso` | 🔨 | loose DATs of ps/vs_3_0 bytecode; names + CTAB constants mapped (not executed), `docs/re/shaders.md` |
 | MOT | `.mot` | ✅ | 13,914/13,914 parse; 3 versions, records (bone id, track, encoding 0–8: const / per-frame / Hermite with pghalf-quantised keys), offsets record-relative; `docs/formats/mot.md` |
-| BXM | `.bxm` | ⏳ | binary XML (`BXM\0`/`XML\0`), params/layouts |
+| BXM | `.bxm` `.gad` `.seq` `.sas`… | ✅ | 19,975/19,975 parse; **big-endian** node/data/string tables, `BXM\0` or `XML\0` magic, Shift-JIS strings; `docs/formats/bxm.md` |
+| SCR | `.scr` | ✅ | 244/244 (2,570 embedded WMB4); room map pieces: name + pos/rot(rad)/scale + WMB offset; `docs/formats/scr.md` |
+| LY2 | `.ly2` | ✅ | 143/143, 3,870 instances; `bm`/`ba`/`bh` object placements, rotation = 3 × signed 20-bit angles; `docs/formats/ly2.md` |
+| GAD | `.gad` | 🔨 | `XML\0` BXM; lighting/fog/filter `Work` blocks — Work 0 key light, ambient, fog read (`docs/stages.md`) |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
 | BNK/WEM | `.bnk` `.wem` | ⏳ | Wwise SoundBanks; Vorbis-in-RIFF wem |
 | WAI/WSP | `.wai` | ⏳ | Wwise stream index for `stream*.cpk` |
@@ -131,18 +134,23 @@ MGRR-rs/
                           GPU skinning (bone palette per WMB bone set)
     mgrr-anim/            Skeleton (from WMB4), Motion (MOT bound to a skeleton),
                           AnimPlayer cross-fades, Pose, skinning matrices
+    mgrr-stage/           resolve phase/rooms (sub.bxm), load SCR pieces + LY2 objects,
+                          texture banks, GAD lighting; GpuStage → render instances
     mgrr-audio/           Wwise bank/wem playback                   [planned]
     mgrr-fx/              particles / effects                       [planned]
     mgrr-ui/              HUD, menus, fonts                         [planned]
     mgrr-game/            game loop, entities, camera, input        [planned]
   tools/
-    mgrr-tool/            CLI: ls / stats / extract / dat / model / export-obj / textures / bones / mot
-    mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback
+    mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
+                          textures / bones / mot / bxm / room
+    mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback,
+                          --stage fly-through (src/stage.rs)
   docs/
     formats/              one page per file format
     re/                   reverse-engineering notes: function map, structs, shaders.md
     render.md             renderer pipeline, vertex/shader mapping, known gaps
     anim.md               skeleton/motion conventions, blending, GPU skinning
+    stages.md             stage/phase/room assembly, lighting approximation, stage viewer
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -196,6 +204,13 @@ cargo run --release -p mgrr-viewer -- pl/pl0100.dat --record re/shots/x.mp4 --se
   # more: --zoom, --focus, --view albedo|normals, --msaa 1|4, --all-meshes, --hide-groups, --hide-materials
   # env: WGPU_BACKEND=dx12|vulkan, MGRR_NO_BC=1 (force CPU texture decode)
 cargo test --workspace -- --include-ignored                   # + tests over the real install
+cargo run -p mgrr-tool -- bxm pha/pa10.dat pa10_sub.bxm            # binary XML as text (.bxm/.gad)
+cargo run -p mgrr-tool -- room sta/ra03.dat                        # SCR pieces + LY2 instances of a room
+cargo run -p mgrr-tool -- extract-all ^st re/vfs                   # bulk extract (prefix ^ / substring)
+cargo run --release -p mgrr-viewer -- --stage pa10                 # R-00 start, Raiden idle; fly camera:
+  # WASD, Q/E down/up, Shift fast, wheel speed, drag look, P print camera
+  # --stage pa10:road_start | ra01,ra03 ; --no-player ; headless --screenshot/--record with
+  # --camera ex,ey,ez,tx,ty,tz or --camera-path "t:ex,ey,ez:tx,ty,tz;..." (player-relative)
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -243,6 +258,21 @@ Format / animation gotchas (`docs/formats/mot.md`, `docs/anim.md`):
 - `0x7xx` bones near hands/feet are motion-driven helpers, not toes/fingers; the
   `0x5xx` twist bones are not in any motion.
 - `mgrr-tool` output piped into `Select-Object -First N` exits 255 (broken pipe), harmless.
+- Windows Application Control occasionally blocks freshly built **release** test
+  executables (os error 4551); run `cargo test` in the dev profile instead.
+- Python lives at `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` (no `py` launcher).
+
+Stage gotchas (`docs/stages.md`, `docs/formats/{bxm,scr,ly2}.md`):
+- BXM is **big-endian** (unlike everything else on PC); `.gad` uses magic `XML\0`.
+- A stage = common room `r<c>00` (sky, `.gad`, `cmn.wtb`) + the phase's `RoomNo`
+  rooms from `ph<c>/p<c><nn>_sub.bxm`. R-00 is `sta`/`pa10` (not `st1`, which is R-01).
+- SCR WMB offsets are absolute; entries and WMBs interleave. Rotations: SCR radians,
+  LY2 packed signed 20-bit angles (2^20 = 360°). Both compose as T·Rz·Ry·Rx·S.
+- LY2 object id = prefix + `%04x` of the LE u16 (`44 00` → `bm0044`).
+- Objects borrow textures from sibling objects (`bm00bb` uses `bm00ba.wta`); search
+  every loaded bank as a fallback.
+- Sea/water is not in any `.scr` (likely an effect); stage alpha cutouts come from the
+  albedo's WTA alpha flags on `siv`/`sis` shaders.
 - `{:x?}` on a `BTreeMap<_, usize>` prints the **counts** in hex too.
 
 Rendering gotchas (`docs/render.md`):
@@ -296,8 +326,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 1 | **Models**: WMB4 + WTA/WTP textures | ✅ | Raiden (`pl0100`) loads with all meshes, bones, materials, textures |
 | 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | ✅ | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
 | 3 | **Animation**: MOT, skeleton, skinning | ✅ | Raiden idle/run animations play skinned |
-| 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | 🔨 next | A stage loads and renders around Raiden |
-| 5 | **Particles / effects** (`.eff`, `.est`) | ⏳ | Sword trail + spark effects render |
+| 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ✅ | A stage loads and renders around Raiden |
+| 5 | **Particles / effects** (`.eff`, `.est`) | 🔨 next | Sword trail + spark effects render |
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ⏳ | Footsteps / sword SFX play |
 | 7 | **Music**: stream CPKs, interactive BGM layers | ⏳ | Stage BGM plays with Wwise state switches |
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ⏳ | Title screen + HUD render |
@@ -335,6 +365,9 @@ cargo build --release -p mgrr-viewer
 # Animation milestone: idle 4 s, cross-fade into the ninja-run loop; 60 deg orbit
 .\target\release\mgrr-viewer.exe pl/pl0100.dat --anim pl0010_0000,pl0010_0021 --anim-dat pl/pl0010.dat --anim-seconds 4 --anim-time 4.45 --yaw 60 --screenshot progress\2026-10-03_02_animation.png
 .\target\release\mgrr-viewer.exe pl/pl0100.dat --anim pl0010_0000,pl0010_0021 --anim-dat pl/pl0010.dat --anim-seconds 4 --yaw 20 --record progress\2026-10-03_02_animation.mp4 --seconds 10
+# Stages milestone: R-00 (pa10), over-the-shoulder still + 15 s default fly-through
+.\target\release\mgrr-viewer.exe --stage pa10 --screenshot progress\2026-10-03_03_stages.png --camera-path "0:-1.6,2.0,-3.5:0,1.4,8" --anim-time 1.0
+.\target\release\mgrr-viewer.exe --stage pa10 --record progress\2026-10-03_03_stages.mp4 --seconds 15
 ```
 To eyeball an mp4, tile frames with ffmpeg (`-vf "select='eq(n\,245)+eq(n\,256)',tile=2x1"`)
 and Read the PNG.
@@ -346,7 +379,8 @@ and Read the PNG.
 | Area | Original | Rewrite | Why |
 |---|---|---|---|
 | Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; D3D9 shaders re-expressed in WGSL (first approximation, `crates/mgrr-render/src/model.wgsl`) |
-| Viewer lighting | stage lights, shadow maps, post FX | camera-relative key/fill + hemisphere ambient | no stage/lighting data loaded yet; see `docs/render.md` |
+| Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
+| Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 
@@ -387,3 +421,16 @@ and Read the PNG.
   `mgrr-tool bones` / `mot`. Docs: `docs/formats/mot.md`, `docs/anim.md`.
   Captures: `progress/2026-10-03_02_animation.{png,mp4}` (idle → ninja run).
   Gaps: `0x5xx` twist bones undriven, no IK/physics/motion events. Next: Stages.
+- **2026-10-03** — Subsystem 4 (Stages) done. `mgrr-formats`: `bxm` (BE binary XML,
+  19,975/19,975 incl. `.gad`), `scr` (244/244, 2,570/2,570 WMB4), `ly2` (143/143,
+  3,870 instances, 20-bit packed angles). Stage assembly worked out: common room
+  `r<c>00` + phase `_sub.bxm` RoomNo/PlayerPos. New crate `mgrr-stage` (resolve,
+  load pieces/objects/texture banks, GAD Work-0 lighting + fog, `GpuStage`).
+  `mgrr-render`: instances with per-object transforms (bind group 3, packed
+  `first_instance`), frustum culling, reversed-Z, fog, `TextureLibrary`, stage
+  cutouts with alpha-to-coverage. Viewer `--stage` (fly camera, scripted
+  `--camera-path`), tool `bxm`/`room`/`extract-all`. R-00 `pa10`: 47 pieces + 45
+  objects, 318k tris, albedo 386/386. Captures `progress/2026-10-03_03_stages.{png,mp4}`.
+  Gaps: no sea/water (effect?), no light maps/shadows/collision, `.gad` Work
+  selection, SCR params/LOD. Docs: `docs/stages.md`, `docs/formats/{bxm,scr,ly2}.md`.
+  Next: Particles.

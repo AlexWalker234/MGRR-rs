@@ -24,7 +24,20 @@ capture_frame: render to Rgba8UnormSrgb, copy to a mapped buffer → RGBA8
 Bind groups: group 0 = frame uniform (view-projection, camera, key/fill light,
 hemispherical ambient, debug options); group 1 = material (uniform, albedo, normal
 map, sampler — linear, repeat, 16x anisotropic); group 2 = the model's bone
-palette (storage buffer of skinning matrices). Depth: `Depth32Float`, `Less`.
+palette (storage buffer of skinning matrices); group 3 = instance transforms.
+Depth: `Depth32Float`, reversed-Z (`Greater`).
+
+Scenes (stages, `docs/stages.md`): `Renderer::render_scene(view, lighting,
+&[Instance { model, transform, cull }])`. Per-instance world + normal matrices go
+into a storage buffer (bind group 3); each draw's `first_instance` packs
+`object index << 16 | (palette base + 1)`. Instances with `cull` are tested against
+the frustum (side + near planes) by model AABB, then per draw. Depth is
+**reversed-Z with an infinite far plane** (clear 0) for the 8 km sky domes.
+`Lighting` carries key/fill/hemisphere, linear fog and the background gradient;
+`Lighting::camera_rig` is the model-viewer rig. `TextureLibrary` shares GPU
+textures between models (`GpuModel::upload_shared`). Cutout pipelines use
+alpha-to-coverage when MSAA is on; stage `siv`/`sis` materials whose albedo has
+WTA alpha flags are cutouts.
 
 Draw order inside a pipeline follows the WMB mesh order. `draw_indexed` uses the
 batch's `index_start`/`index_count` and `base_vertex = vertex_start` (WMB4 indices

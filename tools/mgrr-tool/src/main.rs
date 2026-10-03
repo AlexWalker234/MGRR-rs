@@ -24,6 +24,10 @@ enum Cmd {
     Stats,
     /// Extract a file from the VFS to a local path.
     Extract { path: String, out: PathBuf },
+    /// Extract every VFS file whose path matches a regex-free filter
+    /// (substring; `^` prefix anchors at the start) into `out/<path>`.
+    /// Keep the output under re/ — it is game content.
+    ExtractAll { filter: String, out: PathBuf },
     /// List the members of a DAT/DTT container inside the VFS.
     Dat { path: String },
     /// Summarise the WMB4 model (+ textures) inside an object .dat.
@@ -38,6 +42,21 @@ enum Cmd {
     Bones { path: String },
     /// List the motions (.mot) inside a DAT, or dump one motion's records.
     Mot { path: String, name: Option<String> },
+    /// Print a binary XML file (.bxm / XML\0 like .gad) as text. `path` is a
+    /// VFS file, or a DAT with `member` naming the file inside it.
+    Bxm { path: String, member: Option<String> },
+    /// List the map models of a room's `.scr` (placement, size, shaders) and
+    /// the object instances of its `.ly2` (e.g. `sta/ra01.dat`).
+    Room { path: String },
+}
+
+/// Reads `path` from the VFS, or `member` from inside the DAT at `path`.
+fn read_member(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<Vec<u8>> {
+    let d = vfs.read(path)?;
+    Ok(match member {
+        None => d,
+        Some(m) => Dat::parse(&d)?.get(m).ok_or_else(|| anyhow::anyhow!("{m} not in {path}"))?.to_vec(),
+    })
 }
 
 fn print_mot(m: &Mot) {
@@ -241,6 +260,24 @@ fn main() -> Result<()> {
             std::fs::write(&out, &d)?;
             println!("wrote {} bytes to {}", d.len(), out.display());
         }
+        Cmd::ExtractAll { filter, out } => {
+            let paths: Vec<String> = vfs
+                .files()
+                .map(|(p, _, _)| p.to_string())
+                .filter(|p| match filter.strip_prefix('^') {
+                    Some(f) => p.starts_with(f),
+                    None => p.contains(&filter),
+                })
+                .collect();
+            for p in &paths {
+                let dst = out.join(p);
+                if let Some(d) = dst.parent() {
+                    std::fs::create_dir_all(d)?;
+                }
+                std::fs::write(&dst, vfs.read(p)?)?;
+            }
+            println!("extracted {} files to {}", paths.len(), out.display());
+        }
         Cmd::Dat { path } => {
             // Loose files next to the CPKs (e.g. GameData/shader.dat) are read
             // directly from the install (read-only).
@@ -290,6 +327,51 @@ fn main() -> Result<()> {
                     println!("{:<24} {:>5} frames {:>6.2} s flags {:#x} {} records", e.name, m.frame_count, m.duration_secs(), m.flags, m.records.len());
                 }
             }
+        }
+        Cmd::Room { path } => {
+            let d = vfs.read(&path)?;
+            let dat = Dat::parse(&d)?;
+            for e in &dat.entries {
+                let bytes = dat.bytes(e).unwrap_or(&[]);
+                if e.name.ends_with(".scr") {
+                    let scr = mgrr_formats::scr::Scr::parse(bytes)?;
+                    println!("{}: version {} {} models", e.name, scr.version, scr.models.len());
+                    for m in &scr.models {
+                        let w = Wmb::parse(m.wmb)?;
+                        let tris: u32 = w.batches.iter().map(|b| b.index_count / 3).sum();
+                        let mut shaders: Vec<&str> = w.materials.iter().map(|m| m.shader_name.as_str()).collect();
+                        shaders.sort_unstable();
+                        shaders.dedup();
+                        let b = w.bounds;
+                        println!(
+                            "  {:<44} pos ({:8.2} {:7.2} {:8.2}) rot ({:5.2} {:5.2} {:5.2}) scale ({:.2} {:.2} {:.2}) params {:?}",
+                            m.name, m.position[0], m.position[1], m.position[2], m.rotation[0], m.rotation[1], m.rotation[2],
+                            m.scale[0], m.scale[1], m.scale[2], &m.params[..2]
+                        );
+                        println!(
+                            "      {} meshes {tris} tris, bounds centre ({:.1} {:.1} {:.1}) half ({:.1} {:.1} {:.1}), {}",
+                            w.meshes.len(), b[0], b[1], b[2], b[3], b[4], b[5], shaders.join(" ")
+                        );
+                    }
+                } else if e.name.ends_with(".ly2") {
+                    let l = mgrr_formats::ly2::Ly2::parse(bytes)?;
+                    println!("{}: {} groups, {} instances, {} extra", e.name, l.groups.len(), l.instance_count(), l.extra.len());
+                    for g in &l.groups {
+                        for i in &g.instances {
+                            let r = i.rotation.map(f32::to_degrees);
+                            println!(
+                                "  {} pos ({:8.2} {:7.2} {:8.2}) rot ({:6.1} {:6.1} {:6.1}) scale ({:.2} {:.2} {:.2}) id {:08x} link {}",
+                                g.object_id(), i.position[0], i.position[1], i.position[2], r[0], r[1], r[2],
+                                i.scale[0], i.scale[1], i.scale[2], i.id, i.link
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        Cmd::Bxm { path, member } => {
+            let d = read_member(&vfs, &path, member.as_deref())?;
+            print!("{}", mgrr_formats::bxm::Bxm::parse(&d)?.to_text());
         }
         Cmd::Textures { path, out } => {
             let files = ObjectFiles::load(&vfs, &path)?;
