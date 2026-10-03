@@ -1,0 +1,12 @@
+[package]
+name = "mgrr-vfs"
+description = "Mounts the user's Steam install of MGR:R and serves files out of its CPKs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+log.workspace = true
+thiserror.workspace = true

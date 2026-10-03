@@ -1,0 +1,8 @@
+/target
+# Never commit game data, Ghidra databases, decompiler output or captures.
+/re/
+/progress/
+*.dds
+*.wem
+*.usm
+*.cpk

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "ghidra": {
+      "command": "python",
+      "args": [
+        "-m", "pyghidra_mcp",
+        "--project-path", "C:\\Users\\manfi\\source\\MGRR-rs\\re\\ghidra\\MGRR.gpr",
+        "--transport", "stdio"
+      ],
+      "env": {
+        "GHIDRA_INSTALL_DIR": "C:\\Users\\manfi\\tools\\ghidra_12.1.4_PUBLIC",
+        "JAVA_HOME": "C:\\Users\\manfi\\tools\\jdk-21.0.12.1+1"
+      }
+    }
+  }
+}

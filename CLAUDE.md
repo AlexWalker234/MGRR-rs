@@ -1,0 +1,268 @@
+# MGRR-rs — CLAUDE.md
+
+A from-scratch Rust reimplementation of **METAL GEAR RISING: REVENGEANCE** (PC, Steam,
+2014 build, `METAL GEAR RISING REVENGEANCE.exe`), in the spirit of the community
+decompilation-driven rewrites (the MW2 and Skate 3 Rust rewrites, OpenMW, the N64/GC
+decomps): behaviour is reverse-engineered from the retail executable with Ghidra and
+re-expressed as idiomatic Rust, while all game content is loaded at runtime from the
+player's own Steam install.
+
+This file is the project's living guide. **Every agent updates it** when it learns
+something durable (a format detail, an address, a convention, a gotcha) and when a
+subsystem changes status. Keep it accurate over keeping it short; move long reference
+material into `docs/` and link it from here.
+
+---
+
+## 1. Ground rules (non-negotiable)
+
+1. **No game assets in the repo.** Never commit anything from `GameData/`, extracted
+   files, screenshots of game content, or recordings. Assets are read at runtime via
+   `mgrr-vfs` from the user's install. `re/` and `progress/` are git-ignored.
+2. **No verbatim decompiler output in the repo.** Ghidra pseudo-C is a reference to
+   read, not to paste. Write original Rust that reproduces the behaviour. Notes in
+   `docs/re/` describe *what* a function does, its address, inputs, outputs and
+   constants — not copied code. Ghidra databases stay in `re/ghidra/` (ignored).
+3. **Never modify the Steam install.** Read-only access to
+   `C:\Program Files (x86)\Steam\steamapps\common\METAL GEAR RISING REVENGEANCE`.
+   Work on the copy in `re/bin/mgrr.exe` for analysis.
+4. **Fidelity target is 1:1 behaviour.** Same formats, same constants, same update
+   order, same frame timing (the game logic runs at 60 Hz), same camera, same feel.
+   When the rewrite deviates on purpose (e.g. D3D9 → wgpu), say so in code with a
+   `// DEVIATION:` comment and list it in §9.
+5. **One agent at a time.** Subsystems are worked strictly sequentially, never with
+   parallel agents (the owner asked for this to save usage). Finish, merge, record
+   progress, then start the next item in the queue (§7).
+6. **Progress capture after every main merge**: a screenshot and an `.mp4` recording
+   go into `progress/` (see §8). The owner watches progress only through that folder.
+
+---
+
+## 2. The original game (what we know)
+
+| Fact | Value |
+|---|---|
+| Executable | `METAL GEAR RISING REVENGEANCE.exe`, 32-bit x86 PE, MSVC, no DRM wrapper |
+| Graphics API | Direct3D 9 |
+| Audio | Audiokinetic Wwise (`.bnk`, `.wem`, `GameData/sound/*.wai`, `stream*.cpk`) |
+| Video | CRI Sofdec2 `.usm` (`GameData/movie`, `movie_ui`) |
+| Containers | CRI `CPK` (`GameData/data000..108.cpk`) holding PlatinumGames `DAT` files |
+| Engine | PlatinumGames in-house engine (shared lineage with Bayonetta / Vanquish / NieR:Automata) |
+| Logic rate | 60 Hz fixed |
+| Steam AppID | 235460 |
+
+### Install layout
+```
+GameData/
+  data000.cpk   base game (core, pl, em, ba, bh, bm, wp, st*, ui, ...)   ~780 MB
+  data001.cpk   base game, more stages/effects                           ~1.1 GB
+  data002.cpk   Debug/ text tables (sound cue lists etc.)
+  data003-006   patches / localisation
+  data104-108   DLC (VR missions, Jetstream Sam, Blade Wolf)
+  shader.dat, shader2.dat, shadereff.dat   compiled D3D9 shaders (DAT containers)
+  movie/*.usm, movie_ui/*.usm              cutscenes / UI movies
+  sound/  Init.bnk, *.bin, WwiseInfo*.wai, stream*.cpk, bgm/
+```
+Mount order: CPKs are mounted in file-name order, later archives override earlier ones.
+
+### Asset naming (object id prefixes)
+| Prefix | Meaning | Example |
+|---|---|---|
+| `pl` | player characters | `pl0010` Raiden logic+anims, `pl0100` Raiden body mesh |
+| `em` | enemies | |
+| `ba`/`bh`/`bm` | background art / hit / map pieces | |
+| `wp` | weapons | |
+| `it` | items | |
+| `et` | effects | |
+| `st1..stf` | stage data | |
+| `ph*` | phase (level section) data | |
+| `ui` | UI layouts/textures | |
+| `core` | core shared data | |
+
+A model object is a pair: `xx.dat` (wmb, wta, mot, bxm, bnk, hkx, ...) and `xx.dtt`
+(wtp texture data; sometimes empty).
+
+---
+
+## 3. File formats
+
+All PC data is little-endian **except** CRI `@UTF` tables (big-endian).
+Implemented parsers live in `crates/mgrr-formats`.
+
+| Format | Ext | Status | Notes |
+|---|---|---|---|
+| CRI CPK | `.cpk` | ✅ | `"CPK "` + `@UTF` header; `TOC ` table; offsets relative to `min(TocOffset, ContentOffset)` |
+| CRI @UTF | (inside CPK) | ✅ | BE columnar table, optional XOR obfuscation (m=0x655f, t=0x4115) |
+| CRILAYLA | (inside CPK) | ✅ | backwards bit-stream LZ; 0x100-byte raw prefix stored at end |
+| Platinum DAT | `.dat` `.dtt` `.eff` `.evn` | ✅ | `DAT\0`, offsets/ext/names/sizes tables |
+| WTA/WTP | `.wta` `.wtp` | ⏳ | WTA = texture info table, WTP = concatenated DDS |
+| WTB | `.wtb` | ⏳ | WTA+WTP in one file |
+| WMB4 | `.wmb` | ⏳ | MGR:R's model format (`WMB4`), see `docs/formats/wmb4.md` |
+| MOT | `.mot` | ⏳ | animation (`mot\0`) |
+| BXM | `.bxm` | ⏳ | binary XML (`BXM\0`/`XML\0`), params/layouts |
+| HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
+| BNK/WEM | `.bnk` `.wem` | ⏳ | Wwise SoundBanks; Vorbis-in-RIFF wem |
+| WAI/WSP | `.wai` | ⏳ | Wwise stream index for `stream*.cpk` |
+| USM | `.usm` | ⏳ | CRI Sofdec2 (VP9 or MPEG; check) |
+| EST/EFF | effects | ⏳ | particle emitters |
+| SOP/EXP | | ⏳ | unknown — investigate |
+
+Write a `docs/formats/<name>.md` page for each format as it is implemented: field
+tables with offsets, how it was confirmed (file sample, Ghidra function address), and
+open questions.
+
+---
+
+## 4. Repository layout
+
+```
+MGRR-rs/
+  CLAUDE.md               this file (keep updated)
+  Cargo.toml              workspace
+  .cargo/config.toml      toolchain flags (gnullvm, static CRT)
+  .mcp.json               Ghidra MCP server for Claude Code sessions in this folder
+  crates/
+    mgrr-formats/         pure parsers (bytes in, structs out), no I/O
+    mgrr-vfs/             finds the Steam install, mounts CPKs, reads files
+    mgrr-render/          wgpu renderer (replaces D3D9)            [planned]
+    mgrr-anim/            skeletons, MOT sampling, blending        [planned]
+    mgrr-audio/           Wwise bank/wem playback                   [planned]
+    mgrr-fx/              particles / effects                       [planned]
+    mgrr-ui/              HUD, menus, fonts                         [planned]
+    mgrr-game/            game loop, entities, camera, input        [planned]
+  tools/
+    mgrr-tool/            CLI: ls / stats / extract / dat listing
+    mgrr-viewer/          model viewer + screenshot/recording harness [planned]
+  docs/
+    formats/              one page per file format
+    re/                   reverse-engineering notes: function map, structs
+  re/        (ignored)    Ghidra project, exe copy, scratch extracts
+  progress/  (ignored)    screenshots + mp4 recordings per milestone
+```
+
+Rules of thumb:
+- Parsers in `mgrr-formats` take `&[u8]` and return owned or borrowing structs. Never
+  panic on bad data; return `mgrr_formats::Error`.
+- Keep platform code (window, GPU, audio device) out of format/logic crates.
+- Name things after the original where the original name is known (from RTTI, debug
+  strings, `Debug/` text files in data002.cpk, or community docs); otherwise use a
+  descriptive name plus the address.
+
+---
+
+## 5. Toolchain and commands
+
+Installed on the dev PC (user scope, no admin):
+
+| Tool | Location |
+|---|---|
+| Rust stable, host `x86_64-pc-windows-gnullvm` | `%USERPROFILE%\.cargo\bin` |
+| LLVM-MinGW (UCRT) — linker for gnullvm | WinGet package `MartinStorsjo.LLVM-MinGW.UCRT` |
+| Git (MinGit) | `C:\Users\manfi\tools\git\cmd` |
+| JDK 21 (Temurin) | `C:\Users\manfi\tools\jdk-21.0.12.1+1` (`JAVA_HOME`) |
+| Ghidra 12.1.4 | `C:\Users\manfi\tools\ghidra_12.1.4_PUBLIC` (`GHIDRA_INSTALL_DIR`) |
+| GhidraMCP 1.4 (GUI plugin + bridge) | `C:\Users\manfi\tools\GhidraMCP` |
+| pyghidra + pyghidra-mcp (headless MCP) | Python 3.12 user install |
+| ffmpeg 9 | WinGet `Gyan.FFmpeg` |
+| gh CLI | WinGet `GitHub.cli` |
+
+```bash
+cargo build --workspace
+cargo test --workspace
+cargo run -p mgrr-tool -- stats              # per-extension counts from the install
+cargo run -p mgrr-tool -- ls pl/             # list files under pl/
+cargo run -p mgrr-tool -- dat pl/pl0100.dat  # list a DAT container
+cargo run -p mgrr-tool -- extract pl/pl0100.dat re/extract/pl0100.dat
+```
+Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
+
+Gotchas:
+- `analyzeHeadless.bat` breaks on paths containing `(x86)`; analyse `re/bin/mgrr.exe`.
+- The plain `x86_64-pc-windows-gnu` host picks up LLVM-MinGW's `gcc` and fails to
+  find `-lgcc_eh`; that's why the toolchain is `gnullvm`.
+
+---
+
+## 6. Reverse-engineering workflow (Ghidra + MCP)
+
+- Ghidra project: `re/ghidra/MGRR.gpr`, program `mgrr.exe` (image base `0x00400000`).
+  Auto-analysis has been run headless.
+- **MCP**: `.mcp.json` registers `pyghidra-mcp` (headless; opens the project directly)
+  so Claude Code sessions started in this folder get decompile / xref / symbol tools.
+  For interactive use, GhidraMCP's GUI plugin + `bridge_mcp_ghidra.py` also works when
+  Ghidra is open with the plugin enabled.
+- Without MCP, use `pyghidra` scripts in `re/scripts/` (ignored) to dump a function.
+
+Process per feature:
+1. Find the entry point: string xrefs (file names like `"pl0100"`, `".wmb"`, debug
+   strings), RTTI class names (`.?AV...@@`), or D3D9 calls.
+2. Rename the function in Ghidra, record it in `docs/re/functions.md`
+   (`address | name | subsystem | status | notes`).
+3. Describe structs in `docs/re/structs.md` (field offsets, types, meaning).
+4. Implement in Rust; tag the item with the original address:
+   ```rust
+   /// Original: `0x00A1B2C0` (cModel::BuildMeshes). Builds GPU batches from WMB4 meshes.
+   ```
+5. Verify against the retail game where possible (same output for the same file, same
+   numbers in a debugger) and write a test that uses the real asset when the install
+   is present (`#[ignore]` tests that need game data; run with `--ignored`).
+
+---
+
+## 7. Subsystem queue (one agent at a time, top to bottom)
+
+Status: ✅ done · 🔨 in progress · ⏳ queued
+
+| # | Subsystem | Status | Exit criteria |
+|---|---|---|---|
+| 0 | Tooling, Ghidra analysis, VFS (CPK/UTF/CRILAYLA/DAT) | ✅ | `mgrr-tool stats` lists every file in the install |
+| 1 | **Models**: WMB4 + WTA/WTP textures | 🔨 | Raiden (`pl0100`) loads with all meshes, bones, materials, textures |
+| 2 | **Rendering**: wgpu renderer + viewer, screenshot/record harness | ⏳ | Viewer renders Raiden textured; `progress/` gets PNG + MP4 |
+| 3 | **Animation**: MOT, skeleton, skinning | ⏳ | Raiden idle/run animations play skinned |
+| 4 | **Stages**: map pieces (`bm`/`ba`/`st*`), layout | ⏳ | A stage loads and renders around Raiden |
+| 5 | **Particles / effects** (`.eff`, `.est`) | ⏳ | Sword trail + spark effects render |
+| 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ⏳ | Footsteps / sword SFX play |
+| 7 | **Music**: stream CPKs, interactive BGM layers | ⏳ | Stage BGM plays with Wwise state switches |
+| 8 | **UI**: fonts, HUD, menus (`ui/`) | ⏳ | Title screen + HUD render |
+| 9 | **Movies**: USM playback | ⏳ | Intro movie plays |
+| 10 | **Gameplay**: player controller, camera, Blade Mode | ⏳ | Raiden runs, attacks, Blade Mode cuts |
+| 11 | **Enemies / AI**, physics/collision | ⏳ | |
+| 12 | **Save data, scripting/events, cutscenes** | ⏳ | |
+
+Each agent's handoff checklist:
+- [ ] Code builds, `cargo test --workspace` passes, clippy clean on new code.
+- [ ] `docs/formats/*` / `docs/re/*` updated with what was learned.
+- [ ] This file: §3 table, §7 status, §10 log entry, any new gotchas.
+- [ ] Commit on `main` with a descriptive message (local repo; nothing pushed publicly).
+- [ ] Progress capture into `progress/` (§8) for main merges.
+
+---
+
+## 8. Progress capture
+
+After each main merge (end of a subsystem, or a visible milestone):
+- `progress/YYYY-MM-DD_NN_<subsystem>.png` — screenshot from the viewer/game
+  (`mgrr-viewer --screenshot <path>` once the viewer exists).
+- `progress/YYYY-MM-DD_NN_<subsystem>.mp4` — 10–20 s recording. The viewer writes
+  frames to a temp folder and encodes with
+  `ffmpeg -framerate 60 -i frame_%05d.png -c:v libx264 -pix_fmt yuv420p out.mp4`.
+- Look at the screenshot yourself (Read tool) to check it shows what you expect before
+  calling the milestone done.
+
+---
+
+## 9. Deliberate deviations
+
+| Area | Original | Rewrite | Why |
+|---|---|---|---|
+| Graphics API | Direct3D 9 | wgpu (D3D12/Vulkan) | portability; D3D9 shaders re-expressed in WGSL |
+| Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
+
+---
+
+## 10. Progress log (append newest at the bottom)
+
+- **2026-10-03** — Project created. Tools installed (Rust gnullvm, LLVM-MinGW, Git,
+  JDK 21, Ghidra 12.1.4, GhidraMCP, pyghidra-mcp, ffmpeg, gh). Ghidra headless analysis
+  of the exe. `mgrr-formats`: @UTF, CPK, CRILAYLA, DAT. `mgrr-vfs` mounts all 12
+  `GameData` CPKs (8,390 files). `mgrr-tool` CLI.

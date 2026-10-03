@@ -1,0 +1,4 @@
+# Toolchain: stable-x86_64-pc-windows-gnullvm + LLVM-MinGW (UCRT) on PATH.
+# Static CRT so binaries run without libunwind.dll / libc++.dll beside them.
+[target.x86_64-pc-windows-gnullvm]
+rustflags = ["-C", "target-feature=+crt-static"]

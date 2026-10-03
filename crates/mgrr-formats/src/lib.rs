@@ -1,0 +1,13 @@
+//! File formats used by METAL GEAR RISING: REVENGEANCE (PC, Steam build).
+//!
+//! Every parser here works on byte slices and never touches the filesystem;
+//! mounting the Steam install is `mgrr-vfs`'s job.
+
+pub mod cpk;
+pub mod crilayla;
+pub mod dat;
+pub mod utf;
+
+mod error;
+
+pub use error::{Error, Result};

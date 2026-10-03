@@ -1,0 +1,14 @@
+[package]
+name = "mgrr-tool"
+description = "Inspect and extract files from the retail MGR:R install (local use only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+env_logger.workspace = true

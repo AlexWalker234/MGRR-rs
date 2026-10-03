@@ -1,0 +1,12 @@
+[package]
+name = "mgrr-formats"
+description = "Parsers for Metal Gear Rising: Revengeance PC file formats (CPK, DAT, WTA/WTP, WMB4, ...)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+byteorder.workspace = true
+log.workspace = true
