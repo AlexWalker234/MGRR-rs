@@ -99,10 +99,84 @@ pub struct EnemyStats {
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct EnemyPresence(pub Option<mgrr_audio::bgm::EnemyInfo>);
 
-/// The Zandatsu spine (`et0501`: vertebrae `naizou_*`, glow `blue_*`), drawn
-/// in its bind pose (DEVIATION: its motions `et0501_000x` are not played).
-#[derive(Resource, Clone)]
-pub struct SpineModel(pub crate::render::model::GameModel);
+/// One Zandatsu "gut" object (`BehaviorDatsu`): the soldier's spine `et0501`
+/// (object `0x40501`, "gut": vertebrae `naizou_*`, glow `blue_*`, a 41-bone
+/// chain) or the Gekko's `et0520` (`0x40520`, "mechanical"), skinned and
+/// posed by its own motions (`docs/combat.md` "Spine").
+#[derive(Clone)]
+pub struct GutModel {
+    pub model: crate::render::model::GameModel,
+    pub skeleton: Skeleton,
+    pub inverse_bindposes: Handle<SkinnedMeshInverseBindposes>,
+    /// The appear motion (`0001`, played at 2×) then the held one (`0002`
+    /// for the gut, `0000` for the mechanical one): `0x00AE4160` /
+    /// `0x00AE4460`.
+    pub motions: Vec<mgrr_anim::Motion>,
+}
+
+/// The gut models, by the enemy class whose datsu target makes them.
+#[derive(Resource, Clone, Default)]
+pub struct SpineModel {
+    /// `et0501` (soldiers, entry type 2).
+    pub gut: Option<GutModel>,
+    /// `et0520` (Gekko, entry type 4).
+    pub mechanical: Option<GutModel>,
+}
+
+impl SpineModel {
+    pub fn for_class(&self, class: Class) -> Option<&GutModel> {
+        match class {
+            Class::Gekko => self.mechanical.as_ref().or(self.gut.as_ref()),
+            _ => self.gut.as_ref(),
+        }
+    }
+}
+
+/// Loads a gut object's model (skinned) and its two motions.
+fn load_gut(up: &mut Uploads, stage: &StageInfo, vfs: &GameVfs, name: &str, held: &str, shared: Option<&TextureSet>, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>) -> Result<GutModel> {
+    let path = format!("et/{name}.dat");
+    let files = mgrr_vfs::object::ObjectFiles::load(vfs, &path)?;
+    let (wmb, tex) = files.model()?;
+    let mut sets: Vec<&TextureSet> = vec![&tex];
+    sets.extend(shared);
+    let mut u = up.upload(&stage.lighting, Some(&stage.scene), Category::Player);
+    let mut model = upload_model(&mut u, name, &wmb, &sets, true);
+    // `0x00AC6A70`: the gut's glow meshes (`blue_dai` / `blue_tyu`) take the
+    // colour of its kind: the datsuSetTable roll, blue (`0xFF00FFFF`) for
+    // R-00's soldiers (*inferred*: their table row `+0xBAB` was not traced).
+    // The colour goes to the mesh's colour multiplier, here the shader's
+    // `prefogcolor_enhance` (*inferred* mapping).
+    let tint = Vec4::new(0.0, 1.0, 1.0, 1.0);
+    let glow: Vec<usize> = model.draws.iter().enumerate().filter(|(_, d)| model.mesh_names.get(d.mesh_index).is_some_and(|n| n.starts_with("blue_"))).map(|(i, _)| i).collect();
+    if let (Some(&first), Some(d3d)) = (glow.first(), u.d3d.as_mut()) {
+        let mi = model.draws[first].material;
+        let shader = model.material_info.get(mi).map(|m| m.shader_name.clone()).unwrap_or_default();
+        let reg = d3d.shaders.for_material(d3d.assets, &shader).and_then(|t| t.ps_ctab.constants.iter().find(|c| c.name == "prefogcolor_enhance").map(|c| c.register as usize));
+        if let (Some(reg), Some(mut mat)) = (reg, u.materials.get(&model.materials[mi]).cloned()) {
+            mat.ps[reg] = tint;
+            model.materials.push(u.materials.add(mat));
+            let tinted = model.materials.len() - 1;
+            for i in glow {
+                model.draws[i].material = tinted;
+            }
+        }
+    }
+    info!(
+        "Zandatsu gut {name}: draws {:?}",
+        model.draws.iter().map(|d| (model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default(), d.visible, d.material)).collect::<Vec<_>>()
+    );
+    let skeleton = Skeleton::from_wmb(&wmb);
+    let bytes = vfs.read(&path)?;
+    let dat = mgrr_formats::dat::Dat::parse(&bytes)?;
+    let mut motions = Vec::new();
+    for m in ["0001", held] {
+        let file = format!("{name}_{m}.mot");
+        let data = dat.get(&file).with_context(|| format!("{file} not in {path}"))?;
+        motions.push(mgrr_anim::Motion::bind(&mgrr_formats::mot::Mot::parse(data)?, &skeleton));
+    }
+    let inverse_bindposes = inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb)));
+    Ok(GutModel { model, skeleton, inverse_bindposes, motions })
+}
 
 /// The shared attack cooldown of the enemies (`0x00C27260` arms it, in
 /// seconds × 60; `0x00C15850` tests it): one attack starts at a time.
@@ -254,7 +328,12 @@ pub fn spawn_enemies(
     }
     for spec in &cli.spawn {
         match parse_spawn(spec, stage) {
-            Ok(m) => members.push((m, 0)),
+            Ok(m) => {
+                // Dev flag: the retail data never places these (e.g. a
+                // Gekko in R-00 below Very Hard).
+                info!("--spawn {spec}: dev-only extra {} (not in the phase's EnemySet on this difficulty)", m.object_name());
+                members.push((m, 0))
+            }
             Err(e) => warn!("--spawn {spec}: {e:#}"),
         }
     }
@@ -263,17 +342,16 @@ pub fn spawn_enemies(
     }
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
-    // The Zandatsu spine model (`0x00B88B90` creates `et0501`).
-    let spine_files = mgrr_vfs::object::ObjectFiles::load(vfs, "et/et0501.dat");
-    match spine_files.as_ref().map_err(|e| anyhow::anyhow!("{e:#}")).and_then(|f| f.model().map_err(anyhow::Error::from)) {
-        Ok((wmb, tex)) => {
-            let mut sets: Vec<&TextureSet> = vec![&tex];
-            sets.extend(shared_set.as_ref());
-            let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), "et0501", &wmb, &sets, false);
-            commands.insert_resource(SpineModel(model));
+    // The Zandatsu gut objects (`0x00C5F540` creates "gut" `0x40501` or
+    // "mechanical" `0x40520` by the datsu target's type).
+    let mut guts = SpineModel::default();
+    for (name, held, slot) in [("et0501", "0002", &mut guts.gut), ("et0520", "0000", &mut guts.mechanical)] {
+        match load_gut(up, stage, vfs, name, held, shared_set.as_ref(), inv_bind) {
+            Ok(g) => *slot = Some(g),
+            Err(e) => warn!("Zandatsu gut {name}: {e:#}"),
         }
-        Err(e) => warn!("spine model et0501: {e:#}"),
     }
+    commands.insert_resource(guts);
     let mut packs = EnemyPacks::default();
     // Raiden's pack too (`0x10010`: the Zandatsu's `EffectTrack`; `pl000f`
     // is the pack the sword trail comes from, *inferred* to be pl0010's).

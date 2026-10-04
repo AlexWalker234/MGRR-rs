@@ -1,0 +1,17 @@
+# R-00 (pa10) weak point + Zandatsu capture (progress/2026-10-05_14f_fixes.mp4,
+# parts 2 and 3; prologue costume, then --costume 0 --blade-rules cells):
+#   mgrr --stage pa10 --input-script crates/mgrr-game/examples/pa10_14f_fight.input
+#        --record x.mp4 --seconds 13
+# The opening soldiers come; a perfect parry stuns soldier #2 (0xA0005); a
+# step back so he shows beside Raiden; Blade Mode: the red weak-point square
+# on his datsu target bone; a vertical cut through it exposes the spine
+# (et0501) riding on the upper half; Zandatsu (F): the spine in Raiden's left
+# hand, crushed. Deterministic, but any change moves the fight: re-time with
+# MGRR_ENEMY_LOG=1.
+4.55-4.7 W          # stick toward soldier #2's combo
+4.5-9.0 C           # lock-on keeps him as the target
+4.62 LMB            # perfect parry (hit at tick 286)
+5.45-5.9 S          # back off
+6.1-8.6 Shift       # Blade Mode: the marker
+6.9-6.95 cam 160 -1000 # free-angle cut through the target bone: the spine
+7.6 F               # Zandatsu

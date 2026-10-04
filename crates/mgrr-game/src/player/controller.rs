@@ -61,10 +61,24 @@ pub mod anim {
     pub const RUN_STOP_R: u32 = 26;
     pub const RUN_STOP_L_DRAWN: u32 = 23;
     pub const RUN_STOP_R_DRAWN: u32 = 24;
+    /// `0x36` `6000` (the start from a standstill, `DashStatePl0010_enter`).
     pub const NINJA_START: u32 = 54;
+    pub const NINJA_START_MIRROR: u32 = 55;
     pub const NINJA_LOOP: u32 = 59;
-    pub const NINJA_STOP: u32 = 8;
-    pub const NINJA_STOP_SHORT: u32 = 10;
+    /// `GearMin` loop `0x3B` `6001` / `0x3C` the same mirrored (`0x00BA9E10`).
+    pub const NINJA_GEAR_MIN: [u32; 2] = [59, 60];
+    /// `GearMax` loop `0x40` / `0x41` `6011`.
+    pub const NINJA_GEAR_MAX: [u32; 2] = [64, 65];
+    /// The blend node's side units (`0x00BA9ED0`): `0x43` `6002` at −60,
+    /// `0x44` `6003` at +60; `GearMax` `0x45` `6012` / `0x46` `6013`.
+    pub const NINJA_LEAN_MIN: [u32; 2] = [67, 68];
+    pub const NINJA_LEAN_MAX: [u32; 2] = [69, 70];
+    /// Into `GearMax` (`DashStatePl0010_execute`): `0x3D` `6010` / `0x3E` `6018`.
+    pub const NINJA_GEAR_UP: [u32; 2] = [61, 62];
+    /// Stops out of the ninja run (`0x00BAB310`): `GearMax` `8` `6014` / `9`
+    /// `6015` (with EST `0x20` / `0x21`), `GearMin` `10` `603C` / `11` `603D`.
+    pub const NINJA_STOP_MAX: [u32; 2] = [8, 9];
+    pub const NINJA_STOP_MIN: [u32; 2] = [10, 11];
     pub const JUMP: u32 = 92;
     pub const JUMP_AIR: u32 = 95;
     pub const NINJA_JUMP: u32 = 91;
@@ -110,6 +124,50 @@ pub const PARRY_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
 pub const BLADE_TARGET_RANGE: f32 = 4.0;
 /// Raiden's left hand (grabs the spine in the Zandatsu).
 pub const LEFT_HAND_BONE: i16 = 0x00D;
+
+/// Ninja run gear-up (`DashStatePl0010_execute`): `+0x44` counts the held
+/// ninja run up to `_DAT_01645160` = 100 frames (1.667 s), then the gear goes
+/// to 3 and `+0x48` waits 1 s.
+pub const GEAR_UP_SECONDS: f32 = 100.0 / 60.0;
+pub const GEAR_UP_WAIT: f32 = 1.0;
+/// Released ninja run (`+0x38` = `_DAT_0163D214`, 10 frames) before it stops.
+pub const DASH_RELEASE_SECONDS: f32 = 10.0 / 60.0;
+/// The lean parameter eases 0.2 a frame (`DAT_0163B7D4` × the time scale).
+pub const LEAN_EASE: f32 = 0.2;
+/// The lean parameter's sign against our yaw (increasing = turning left):
+/// the exe's `+0x9F0` is `target − facing` and its `+60` unit `6003` is the
+/// left lean (`probe_ninja_motions`: its head sits on +x, Raiden's left).
+pub const LEAN_SIGN: f32 = 1.0;
+
+/// Where an effect of Raiden's pack (`pl000f`, object `0x10010`) starts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FxAt {
+    /// The character's origin (the EST's own `PART` bones place its records).
+    Root,
+    /// A foot's ground contact (0 left `0x016`, 1 right `0x012`; the exe's
+    /// `+0x5B0` / `+0x5C0` contact points).
+    Contact(u8),
+}
+
+/// An effect Raiden's states start this tick (`FUN_004039A0` +
+/// `FUN_00A963E0` on his pack).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FxEvent {
+    pub est: u32,
+    pub at: FxAt,
+}
+
+/// How far the right foot (`0x012`) is ahead of the left (`0x016`) in the
+/// character frame (+Z forward), metres — what the exe's foot phase
+/// (`0x00B8AFD0`) compares.
+pub fn foot_lead(skeleton: &mgrr_anim::Skeleton, player: &mut MotionPlayer) -> f32 {
+    let mut pose = mgrr_anim::Pose::default();
+    player.pose(skeleton, &mut pose);
+    let mut w = Vec::new();
+    skeleton.world_matrices(&pose, &mut w);
+    let z = |id: i16| skeleton.index_of(id).map_or(0.0, |i| w[i].w_axis.z);
+    z(0x012) - z(0x016)
+}
 
 /// Combat input of a tick, from the previous tick's battle resolution
 /// (`combat.rs`).
@@ -262,6 +320,8 @@ pub struct TickOut {
     pub zandatsu: bool,
     /// The Zandatsu crush happened this tick (refill + remove the spine).
     pub zandatsu_crush: bool,
+    /// Effects of Raiden's pack started this tick (`player::fx`).
+    pub fx: Vec<FxEvent>,
 }
 
 /// Raiden's controller state.
@@ -315,6 +375,24 @@ pub struct Controller {
     pub hit_stop: f32,
     /// Motion rate of a scripted act (a QTE's mash drives it).
     pub event_rate: f32,
+    /// Ninja run gear (`StateMachineContext +0x40`): 2 `GearMin` (Idle and
+    /// Run reset it), 3 `GearMax`.
+    pub gear: u8,
+    /// `+0x44`: seconds of held ninja run toward the next gear.
+    gear_time: f32,
+    /// `+0x48`: wait after a gear change.
+    gear_wait: f32,
+    /// `+0x50`: the ninja run's loop is playing (gear-up allowed).
+    dash_loop: bool,
+    /// `+0x38`: seconds left before a released ninja run stops.
+    dash_release: f32,
+    /// `+0x58`: the lean parameter (degrees, ±60).
+    pub lean: f32,
+    /// `context +0x34`: Raiden came into the ninja run moving (the loop
+    /// starts at once) rather than from a standstill (the start motion).
+    moving_ctx: bool,
+    /// Effects of this tick (moved into `TickOut::fx`).
+    fx: Vec<FxEvent>,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -384,27 +462,97 @@ impl Controller {
             cam_yaw: 0.0,
             hit_stop: 0.0,
             event_rate: 1.0,
+            gear: 2,
+            gear_time: 0.0,
+            gear_wait: 0.0,
+            dash_loop: false,
+            dash_release: 0.0,
+            lean: 0.0,
+            moving_ctx: false,
+            fx: Vec::new(),
         };
+        c.player.blend_root = true;
         c.play_id(anim::IDLE, 0.0);
         c
     }
 
-    /// Plays animation map unit `id` (its loop flag, start frame and blend).
+    /// Plays animation map unit `id` (its loop flag, start frame, blend and
+    /// mirror).
     fn play_id(&mut self, id: u32, default_fade: f32) -> bool {
         let Some(u) = self.lib.map.get(id).cloned() else {
             warn!("animation map id {id} missing");
             return false;
         };
         let fade = u.interpolate.unwrap_or(default_fade);
-        self.play_motion(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE)
+        self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror)
     }
 
     fn play_motion(&mut self, name: &str, looping: bool, fade: f32, start: f32, root_scale: Vec3) -> bool {
-        let Some(motion) = self.lib.motion(name) else { return false };
-        let seq = self.lib.seq(name);
-        let track = Track { name: name.to_string(), motion, seq, frame: start.max(0.0), looping, loops: 0, root_scale };
+        self.play_motion_m(name, looping, fade, start, root_scale, false)
+    }
+
+    fn play_motion_m(&mut self, name: &str, looping: bool, fade: f32, start: f32, root_scale: Vec3, mirror: bool) -> bool {
+        let Some(track) = self.track(name, looping, start, root_scale, mirror) else { return false };
         self.player.play(track, fade);
         true
+    }
+
+    fn track(&mut self, name: &str, looping: bool, start: f32, root_scale: Vec3, mirror: bool) -> Option<Track> {
+        let motion = self.lib.motion(name)?;
+        let seq = self.lib.seq(name);
+        Some(Track { name: name.to_string(), motion, seq, frame: start.max(0.0), looping, loops: 0, root_scale, mirror })
+    }
+
+    /// A unit's track at its start frame (for the foot-phase choice).
+    fn unit_track(&mut self, id: u32) -> Option<Track> {
+        let u = self.lib.map.get(id).cloned()?;
+        self.track(&u.motion, u.looping, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror)
+    }
+
+    /// Of two animation-map units, the one whose first pose leads with the
+    /// same foot as Raiden now. The exe's foot phase (`0x00B8AFD0`, feet
+    /// `0x012` / `0x016` in the character frame) picks between the members of
+    /// these pairs (ninja run loops `0x3B` / `0x3C`, gear-up `0x3D` / `0x3E`,
+    /// stops `8` / `9`, `10` / `11`), so the next motion continues the stride.
+    fn by_foot_phase(&mut self, pair: [u32; 2]) -> u32 {
+        let now = foot_lead(&self.lib.skeleton, &mut self.player);
+        let lead = |c: &mut Self, id: u32| -> f32 {
+            c.unit_track(id).map_or(0.0, |t| {
+                let mut p = MotionPlayer::default();
+                p.play(t, 0.0);
+                foot_lead(&c.lib.skeleton, &mut p)
+            })
+        };
+        let (a, b) = (lead(self, pair[0]), lead(self, pair[1]));
+        if (a - now).abs() <= (b - now).abs() {
+            pair[0]
+        } else {
+            pair[1]
+        }
+    }
+
+    /// The ninja run's loop for the gear, on the foot phase, as the exe's
+    /// blend node (`0x00BA9E10` picks the unit, `0x00BA9ED0` plays it: the
+    /// loop at 0 with the lean motions at ±60 — `GearMin` `6001` with
+    /// `6002` / `6003`, `GearMax` `6011` with `6012` / `6013` — blended in
+    /// over `fade` frames).
+    fn play_dash_loop(&mut self, fade: f32) {
+        let (pair, leans) = if self.gear >= 3 { (anim::NINJA_GEAR_MAX, anim::NINJA_LEAN_MAX) } else { (anim::NINJA_GEAR_MIN, anim::NINJA_LEAN_MIN) };
+        let id = self.by_foot_phase(pair);
+        self.play_id(id, fade);
+        let mirror = self.player.mirrored();
+        let side = |c: &mut Self, id: u32| -> Option<Track> {
+            let mut t = c.unit_track(id)?;
+            t.mirror ^= mirror;
+            t.looping = true;
+            Some(t)
+        };
+        if let (Some(l), Some(r)) = (side(self, leans[0]), side(self, leans[1])) {
+            // A mirrored node leans the other way with each side motion.
+            let (left, right) = if mirror { (r, l) } else { (l, r) };
+            self.player.lean = Some(super::motion::Lean { left, right, param: self.lean * LEAN_SIGN });
+        }
+        self.dash_loop = true;
     }
 
     fn set(&mut self, act: Act) {
@@ -552,16 +700,23 @@ impl Controller {
         self.set(act);
         match act {
             Act::Idle => {
+                // `IdleStatePl0010_enter` (`0x00BAB440`): context `+0x40` = 2.
+                self.gear = 2;
+                self.moving_ctx = false;
                 self.idle_time = 0.0;
                 self.play_id(if self.drawn { anim::IDLE_DRAWN } else { anim::IDLE }, 5.0);
             }
             Act::Walk => {
+                self.moving_ctx = false;
                 let id = if self.drawn { anim::WALK_START_DRAWN } else { anim::WALK_START };
                 // From a run the loop continues directly.
                 let id = if matches!(prev, Act::Run) { if self.drawn { anim::WALK_LOOP_DRAWN } else { anim::WALK_LOOP } } else { id };
                 self.play_id(id, 5.0);
             }
             Act::Run => {
+                // `RunStatePl0010_enter` (`0x00BB0D60`): context `+0x40` = 2.
+                self.gear = 2;
+                self.moving_ctx = true;
                 let id = match prev {
                     Act::Walk | Act::NinjaRun | Act::NinjaStop | Act::Land | Act::Vault => {
                         if self.drawn {
@@ -600,16 +755,42 @@ impl Controller {
                 self.play_id(id, 5.0);
             }
             Act::NinjaRun => {
-                // Ninja run sheathes the blade (`0x00BC9C70`).
+                // `DashStatePl0010_enter` (`0x00BC9C70`): the blade sheathes;
+                // out of a landing / vault (the map units it lists) or moving
+                // (context `+0x34`) the gear's loop starts at once with a
+                // 5-frame blend (`FUN_00BA9ED0(.., 5)`), from a standstill
+                // the start motion `0x36` with EST 9 (the kick-off: sparks and
+                // the ground dust call `0x7101`).
                 self.drawn = false;
-                let id = if matches!(prev, Act::Land | Act::Vault | Act::Jump { .. } | Act::Fall { .. }) { anim::NINJA_LOOP } else { anim::NINJA_START };
-                self.play_id(id, 3.0);
+                self.dash_release = 0.0;
+                self.gear_time = 0.0;
+                self.gear_wait = 0.0;
+                self.lean = 0.0;
+                let landing = matches!(prev, Act::Land | Act::Vault);
+                if landing || self.moving_ctx || matches!(prev, Act::Jump { .. } | Act::Fall { .. } | Act::NinjaStop) {
+                    self.play_dash_loop(5.0);
+                } else {
+                    self.dash_loop = false;
+                    self.play_id(anim::NINJA_START, 3.0);
+                    self.fx.push(FxEvent { est: 9, at: FxAt::Root });
+                }
             }
             Act::NinjaStop => {
-                let id = if self.player.frame() > 10.0 { anim::NINJA_STOP } else { anim::NINJA_STOP_SHORT };
-                self.play_id(id, 3.0);
+                // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
+                // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
+                // `GearMin` stops short (`603C` / `603D`), on the foot phase.
+                if self.gear >= 3 {
+                    let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
+                    self.play_id(id, 0.0);
+                    self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root });
+                } else {
+                    let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
+                    self.play_id(id, 0.0);
+                }
+                self.gear = 2;
             }
             Act::Jump { ninja } => {
+                self.moving_ctx = true;
                 self.jump_buffer = 0;
                 self.play_id(if ninja { anim::NINJA_JUMP } else { anim::JUMP }, 2.0);
                 self.body.vel_y = JUMP_SPEED;
@@ -623,6 +804,8 @@ impl Controller {
                 }
             }
             Act::Fall { ninja } => {
+                // `FreeFallStatePl0010_enter` sets context `+0x34`.
+                self.moving_ctx = true;
                 if !prev.airborne() {
                     self.air_vel = self.ground_vel;
                     self.fall_from = self.body.pos.y;
@@ -640,6 +823,11 @@ impl Controller {
                     anim::LAND
                 };
                 self.play_id(id, 2.0);
+                // `LandingStatePl0010_enter` (`0x00BABD30`): the landing's
+                // dust by its unit (`0x64` / `0x65` → EST 7, the ground call
+                // `0x7109`; `0x67` → EST 15, the same call).
+                let est = if id == anim::LAND { 15 } else { 7 };
+                self.fx.push(FxEvent { est, at: FxAt::Root });
             }
             Act::Vault => {}
             Act::Attack { chain, step } => {
@@ -969,17 +1157,72 @@ impl Controller {
                 }
             }
             Act::NinjaRun => {
+                let held = moving && pad.held(action::NINJA_RUN);
+                // `DashStatePl0010_execute` (`0x00BDD4E0`): a release starts
+                // the 10-frame timer `+0x38`; the run stops only when it runs
+                // out with the input still released.
+                let mut leave = false;
+                if held {
+                    self.dash_release = 0.0;
+                } else {
+                    if self.dash_release <= 0.0 {
+                        self.dash_release = DASH_RELEASE_SECONDS;
+                    }
+                    self.dash_release -= dt;
+                    leave = self.dash_release <= 0.0;
+                }
                 if self.jump_buffer > 0 {
                     self.enter(Act::Jump { ninja: true }, pad, cam_yaw);
                 } else if self.light_buffer > 0 || self.strong_buffer > 0 {
                     let chain = if self.light_buffer > 0 { Chain::Light } else { Chain::Strong };
                     self.enter(Act::Attack { chain, step: 0 }, pad, cam_yaw);
-                } else if !moving || !pad.held(action::NINJA_RUN) {
+                } else if leave {
                     let next = if moving { Act::Run } else { Act::NinjaStop };
                     self.enter(next, pad, cam_yaw);
                 } else {
-                    if self.player.finished() {
-                        self.play_id(anim::NINJA_LOOP, 3.0);
+                    // Gear-up: `+0x44` counts the held run while the loop
+                    // plays; at 100 frames the gear goes to 3 through
+                    // `0x3D` / `0x3E` (EST 9 and 8 with it), `+0x48` waits 1 s.
+                    if self.dash_loop && held {
+                        if self.gear_wait <= 0.0 {
+                            if self.gear < 3 {
+                                self.gear_time += dt;
+                                if self.gear_time >= GEAR_UP_SECONDS {
+                                    self.gear = 3;
+                                    self.gear_time = 0.0;
+                                    self.gear_wait = GEAR_UP_WAIT;
+                                    self.dash_loop = false;
+                                    let id = self.by_foot_phase(anim::NINJA_GEAR_UP);
+                                    self.play_id(id, 0.0);
+                                    self.fx.push(FxEvent { est: 9, at: FxAt::Root });
+                                    self.fx.push(FxEvent { est: 8, at: FxAt::Root });
+                                }
+                            }
+                        } else {
+                            self.gear_wait = (self.gear_wait - dt).max(0.0);
+                        }
+                    }
+                    // `FUN_00BAA0F0`: the start motion or the gear-up ended →
+                    // the gear's loop.
+                    if !self.dash_loop && self.player.finished() {
+                        self.play_dash_loop(5.0);
+                    }
+                    // The lean (`+0x58`): the remaining turn angle (`+0x9F0`,
+                    // degrees) less `kThresholdAngleOfRotation` outside it,
+                    // clamped to ±60, eased 0.2 a frame into the blend node.
+                    let remaining = target_yaw.map_or(0.0, |t| wrap_angle(t - self.yaw).to_degrees());
+                    let thr = k.threshold_angle_of_rotation;
+                    let mut a = remaining;
+                    if a >= thr {
+                        a -= thr;
+                    } else if a <= -thr {
+                        a += thr;
+                    }
+                    let a = a.clamp(-super::motion::LEAN_RANGE, super::motion::LEAN_RANGE);
+                    self.lean += (a - self.lean) * LEAN_EASE;
+                    let lean = self.lean * LEAN_SIGN;
+                    if let Some(l) = self.player.lean.as_mut() {
+                        l.param = lean;
                     }
                     if let Some(t) = target_yaw {
                         // `DashStatePl0010_execute` (`0x00BDD4E0`): during the
@@ -1122,6 +1365,7 @@ impl Controller {
         if self.act == Act::Blade {
             self.blade_post(frame_before, &mut out);
         }
+        self.foot_effects(pad, frame_before);
         out.sword_active = self.player.sword_active();
         self.yaw = wrap_angle(self.yaw + root.yaw);
         let rot = Quat::from_rotation_y(self.yaw);
@@ -1172,7 +1416,32 @@ impl Controller {
             Some(false) => out.sounds.push((1.0, "core_se_btl_slow_out".into())),
             None => {}
         }
+        out.fx = std::mem::take(&mut self.fx);
         out
+    }
+
+    /// Effects of the feet (the exe's state executes): a foot touching down
+    /// (`+0x594` / `+0x598` = 1, here the motion's footstep events) in the
+    /// ninja run, a landing or a vault starts EST 10 at the contact
+    /// (`FUN_00BD39D0(.., 0xA)`) and, with the ninja run held, EST 10 / 11 on
+    /// the knee bones they name (`FUN_00BD3910(.., 0xB, 0xA)`): blue sparks.
+    /// The run's own contact effect is EST 12 (`RunStatePl0010_execute`),
+    /// empty in the retail pack; walk and idle start none. The start motion
+    /// adds EST 10 at frame 16 (`DashStatePl0010_execute`).
+    fn foot_effects(&mut self, pad: &PadState, frame_before: f32) {
+        let held = pad.held(action::NINJA_RUN);
+        if matches!(self.act, Act::NinjaRun | Act::Land | Act::Vault) {
+            for foot in std::mem::take(&mut self.player.steps_fired) {
+                self.fx.push(FxEvent { est: 10, at: FxAt::Contact(foot) });
+                if held {
+                    self.fx.push(FxEvent { est: if foot == 0 { 10 } else { 11 }, at: FxAt::Root });
+                }
+            }
+        }
+        let start = [anim::NINJA_START, anim::NINJA_START_MIRROR].iter().any(|&id| self.lib.map.get(id).is_some_and(|u| self.player.is(&u.motion)));
+        if self.act == Act::NinjaRun && start && frame_before < 16.0 && self.player.frame() >= 16.0 {
+            self.fx.push(FxEvent { est: 10, at: FxAt::Contact(if self.player.mirrored() { 1 } else { 0 }) });
+        }
     }
 
     fn steer_air(&mut self, dir: Option<Vec3>, pad: &PadState, ninja: bool, k: &super::motion::Constants, target_yaw: Option<f32>) {
@@ -1213,6 +1482,43 @@ impl Controller {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ninja run's paired units: the gear loops are mirror pairs, the
+    /// gear-up and the stops a motion per leading foot (what `by_foot_phase`
+    /// picks by), the lean side units the same stride leaning both ways.
+    #[test]
+    #[ignore]
+    fn ninja_run_unit_pairs() {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let mut lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let mut probe = |id: u32| -> (bool, f32, f32) {
+            let u = lib.map.get(id).cloned().unwrap();
+            let m = lib.motion(&u.motion).unwrap();
+            let seq = lib.seq(&u.motion);
+            let mut p = MotionPlayer::default();
+            p.play(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror }, 0.0);
+            let lead = foot_lead(&lib.skeleton, &mut p);
+            let mut pose = mgrr_anim::Pose::default();
+            p.pose(&lib.skeleton, &mut pose);
+            let mut w = Vec::new();
+            lib.skeleton.world_matrices(&pose, &mut w);
+            (u.mirror, lead, w[lib.skeleton.index_of(0x005).unwrap()].w_axis.x)
+        };
+        for pair in [anim::NINJA_GEAR_MIN, anim::NINJA_GEAR_MAX] {
+            let (a, b) = (probe(pair[0]), probe(pair[1]));
+            assert_ne!(a.0, b.0, "{pair:?}: one of the pair is mirrored");
+            assert!((a.1 + b.1).abs() < 0.02 && a.1.abs() > 0.02, "{pair:?}: foot leads {} / {}", a.1, b.1);
+        }
+        for pair in [anim::NINJA_GEAR_UP, anim::NINJA_STOP_MAX, anim::NINJA_STOP_MIN] {
+            let (a, b) = (probe(pair[0]), probe(pair[1]));
+            assert!(a.1 * b.1 < 0.0, "{pair:?}: foot leads {} / {}", a.1, b.1);
+        }
+        for pair in [anim::NINJA_LEAN_MIN, anim::NINJA_LEAN_MAX] {
+            let (l, r) = (probe(pair[0]), probe(pair[1]));
+            assert!((l.1 - r.1).abs() < 0.01 && l.2 * r.2 < 0.0, "{pair:?}: {l:?} / {r:?}");
+        }
+    }
 
     #[test]
     fn turning() {

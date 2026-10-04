@@ -208,7 +208,16 @@ impl TextureCache {
         if let Some(h) = self.map.get(&(id, srgb)) {
             return h.clone();
         }
-        let image = sets.iter().find_map(|s| s.get(id)).and_then(|t| {
+        // A texture none of these sets holds is not cached as missing: a
+        // later model may bring it (the Custom Body's helmet `pl1014` uses
+        // the sheath `pl1013`'s atlas; caching the miss turned the sheath
+        // white).
+        let found = sets.iter().find_map(|s| s.get(id));
+        if found.is_none() {
+            self.stats.failed += 1;
+            return None;
+        }
+        let image = found.and_then(|t| {
             let dds = Dds::parse(t.dds).ok()?;
             dds_image(&dds, srgb, self.bc, model_sampler())
         });

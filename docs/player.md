@@ -110,8 +110,8 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Walk | Walk 0x2C (`0x00BB2550`) | 29/28 `0010`/`0210` start, 31/30 `0011`/`0211` loop |
 | Run | Run 0x24 (`0x00BB0D60`) | 18/17 `0020`/`0220` start, 20/19 `0021`/`0221` loop (6.05 m/s root motion) |
 | Stop | walk / run stops | 34/32 `0012`/`0212`; 25/26 `0022`/`0023`, 23/24 `0222`/`0223` by foot |
-| NinjaRun | Dash 10 (`0x00BC9C70`, execute `0x00BDD4E0`) | 54 `6000` start, 59 `6001` loop (11.56 m/s) |
-| NinjaStop | Idle from Dash | 8 `6014`, 10 `603C` |
+| NinjaRun | Dash 10 (`0x00BC9C70`, execute `0x00BDD4E0`) | 54 / 55 `6000` start, gear 2 loop 59 / 60 `6001` (+ mirror, 11.56 m/s), gear-up 61 / 62 `6010` / `6018`, gear 3 loop 64 / 65 `6011` (+ mirror), lean sides 67 / 68 `6002` / `6003` (gear 2), 69 / 70 `6012` / `6013` (gear 3) |
+| NinjaStop | Idle from Dash (`0x00BAB310`) | gear 3: 8 / 9 `6014` / `6015`; gear 2: 10 / 11 `603C` / `603D`, by the leading foot |
 | Jump | Jump 0x12 (`0x00BAB960` / `0x00BDEE30`) | 92 `0030` / 91 `6020` take-off, 95 `0031` / 94 `6021` air |
 | Fall | FreeFall 0xE (`0x00BAA6C0` / `0x00BDE9A0`) | 117 `0032`, 115 `6022` |
 | Land | Landing 0x13 (`0x00BABD30` / `0x00BDF1A0`) | 103 `0033`, 101 `0034` (high), 100 `6023` (ninja) |
@@ -144,6 +144,55 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
 0.075 / `…MaxAngle` 15° / `kThresholdAngleOfRotation` 7°. Free fall
 (`0x00BDE9A0`): 0.075 / 15° / 0 (used for our jumps too).
 
+**The ninja run** *(exe, `DashStatePl0010_enter` `0x00BC9C70` / `_execute`
+`0x00BDD4E0`)*:
+
+* **Enter**: from a landing / vault, or when Raiden was already moving (the context's
+  `+0x34`: run, jump, fall, a ninja stop), the gear's loop starts at once with a 5-frame
+  blend; from a standstill the start `0x36` plays with EST 9 (the kick-off) and the loop
+  follows when it ends.
+* **Gears**: `+0x2C` starts at 2 (reset by Idle and Run). 100 frames of held run in the
+  loop (`+0x44`) shift to gear 3 through the gear-up `0x3D` / `0x3E` (EST 9 + 8), then
+  1 s (`+0x48`) before anything else.
+* **Foot phase** (`0x00BA9E10` / `0x00B8AFD0`): every pair (loops, gear-up, stops) picks
+  the unit whose start pose has the same leg forward as Raiden now (bone `0x012` minus
+  `0x016` along his facing), so a loop or a stop continues the stride.
+* **Lean** (blend node `0x00BA9ED0`, "GearMin" / "GearMax"): the loop is blended with
+  its two side units at ±60 (`+0x54`). The parameter `+0x58` is the remaining turn
+  `+0x9F0` in degrees, less the 7° threshold outside it, clamped to ±60 and eased by
+  0.2 a frame. `6003` at +60 leans left.
+* **Release**: letting go starts a 10-frame timer (`+0x38`); the run ends only when it
+  runs out with RT still up, so a short release does not stop the run. Stick released →
+  NinjaStop (gear 3: `8` / `9` + EST `0x20` / `0x21`; gear 2: `10` / `11`), RT released
+  with the stick held → Run.
+* **Mirrored units**: map entries with the mirror flag play the motion reflected across
+  Raiden's centre plane (`Skeleton::mirror_map` pairs bones by their reflected bind
+  positions; `BoneTransform::mirrored` negates x and the y / z rotation terms; root x and
+  yaw flip).
+* The QuickTurn (`0x23`) on a stick reversal is not done (the ground turn rate is used).
+
+**Effects** *(exe; `player/fx.rs`)*: the states start Raiden's pack `pl000f` ESTs by
+number (`FUN_004039A0` + `FUN_00A963E0`):
+
+| When | EST | What |
+|---|---|---|
+| ninja run start (enter) and its frame 16 | 9, 10 at the contact | kick-off |
+| gear-up | 9 + 8 | lightning, dust |
+| each foot contact in the ninja run, landings, vaults (`FUN_00BD39D0`) | 10 at the contact | sparks |
+| the same with RT held (`FUN_00BD3910(0xB, 0xA)`) | 10 / 11 by foot | sparks on the knees (their `PART` bones) |
+| landing enter | 15 (normal), 7 (ninja / high) | dust |
+| ninja stop, gear 3 | `0x20` / `0x21` | spray + dust |
+| run steps (`RunStatePl0010_execute`) | 12 | empty in the retail pack: no run dust |
+
+Walk and idle start none. The motions' `EffectTrack` events (data id `0x10010`) start
+`pl000f` ESTs too (the Zandatsu's 155, the attacks' 206 / 207). A `PART` of **type 104**
+is an attribute call: `FWK[0]` is a `CallId` of `core/coreeff.dat` `EffectAttr.bxm`
+(`0x009DC650`): the ground's attribute picks the effect, e.g. `0x7100` (slide) → core
+110, `0x7101` (kick-off, short stop) → 118, `0x7109` (landings) → 115, water → 120 /
+122; the record's `EMIF` repeats it. Contacts are the motion's footstep `SeTrack`
+events (the exe's foot test for `+0x594` / `+0x598` was not traced) placed at the lower
+foot on the ground; our collision has no surface attributes, so attribute 0 is used.
+
 **Air control** *(exe)*: `kMaxVelocityOfJump` (0.12 m per frame) × 1.5 for
 ninja jumps (`Pl0000_jumpVelocity` `0x00B8AE90`); normal jumps keep the
 take-off ground velocity and steer up to 6 m/s *(inferred)*.
@@ -167,7 +216,7 @@ falls off. Higher parkour (`HighOverJump`, wall runs, cliff jumps, slides,
 
 * `SeTrack` — sound events at frames → posted on the player's sound object
   at their sub-tick time (footsteps, cloth, swishes, voice);
-* `EffectTrack` / `VibTrack` — not played yet;
+* `EffectTrack` — effects at frames (`player/fx.rs`); `VibTrack` — not played;
 * `SpeedTrack` — playback-rate windows (applied);
 * `AttackTrack` — hit volumes; `PartsNo` 1792 (bone `0x700`) is the blade:
   its window drives the sword trail (`Effects.sword_trail`);
@@ -269,7 +318,8 @@ the keyboard meanwhile).
   director's stealth / battle input comes from the enemies (`EnemyPresence`) or
   `--enemy-at`.
 * Effects: the sword trail follows the blade's `AttackTrack` window
-  (+0.1 s lead, +0.12 s tail).
+  (+0.1 s lead, +0.12 s tail); the states' and motions' effects go through
+  `PlayerEvents.fx` → `player::fx::player_fx` (after `player_tick`).
 * Combat (subsystem 13, `docs/combat.md`): `Act::Guard` / `Parry` / `Damage` /
   `Zandatsu`, `Controller::on_enemy_hit`, 500 hit points, `CombatIn` (target,
   lock-on, coming attacks, spine). `PadState.extra_*` carries Ripper Mode /
@@ -304,7 +354,12 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
   turn; the ninja run's enemy steering during its start motion is not done.
 * Parkour beyond the low / middle vault, wall run, slides, dive roll,
-  catleap, cliff jumps: not implemented. Mirrored map entries play unmirrored.
+  catleap, cliff jumps: not implemented.
+* Root motion across a cross-fade is blended between the outgoing and incoming
+  motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
+  blends was not traced.
+* Effects: ground attribute 0 for every attribute call; foot contacts from the
+  footstep events at the lower foot.
 * Camera: the angle / distance part (`0x00DBE570`, `0x00DC4950`) and the
   other camera states were not traced (see above).
-* `EffectTrack` / `VibTrack` events are not played.
+* `VibTrack` events are not played.

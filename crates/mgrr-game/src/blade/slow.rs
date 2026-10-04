@@ -32,11 +32,17 @@ pub struct Slow {
     pub flag: bool,
     pub active: bool,
     pub sound_on: bool,
+    /// The 斬 display (`+0x3458` / `DAT_01DC08D4`, read by
+    /// `EffectZanDisp_update` `0x00D2DF10`): on for a chance slow started
+    /// with it (`Pl0000_slowZanDispOn` `0x00B7AA00`), off when the slow ends.
+    /// Blade Mode's own slow never sets it (`Zangeki_startBladeModeSlow`
+    /// `0x00BBC0E0` passes 0).
+    pub zan_disp: bool,
 }
 
 impl Default for Slow {
     fn default() -> Self {
-        Slow { timer: 0.0, target_world: 1.0, target_player: 1.0, world: 1.0, player: 1.0, ease: 0.1, flag: false, active: false, sound_on: false }
+        Slow { timer: 0.0, target_world: 1.0, target_player: 1.0, world: 1.0, player: 1.0, ease: 0.1, flag: false, active: false, sound_on: false, zan_disp: false }
     }
 }
 
@@ -61,6 +67,18 @@ impl Slow {
             self.target_player = player;
             self.target_world = world;
         }
+    }
+
+    /// `0x00B85350` with its 斬 argument: a chance slow; the display comes on
+    /// when no slow was running (`Pl0000_slowZanDispOn`, with
+    /// `core_se_btl_char_zan`). Returns whether it came on.
+    pub fn start_chance(&mut self, duration: f32, player: f32, world: f32, ease: f32) -> bool {
+        let on = self.timer <= 0.0;
+        if on {
+            self.zan_disp = true;
+        }
+        self.start(duration, player, world, true, ease);
+        on
     }
 
     /// `0x00B7AA80`: stops the slow; returns whether the slow-out sound plays.
@@ -97,6 +115,7 @@ impl Slow {
         }
         if self.sound_on && !active {
             self.sound_on = false;
+            self.zan_disp = false;
             sound = Some(false);
         }
         self.active = active;

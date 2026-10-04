@@ -68,6 +68,32 @@ impl Skeleton {
         self.by_id.get(&id).copied()
     }
 
+    /// Left / right partners for mirrored motions: bone `i` pairs with the
+    /// bone whose bind position is `i`'s reflected through x = 0 (within
+    /// 2 mm) and whose parent is the partner of `i`'s parent; bones on the
+    /// centre line map to themselves; off-centre bones without a partner
+    /// (Raiden's sheath helper `0x711`) map to `None`.
+    pub fn mirror_map(&self) -> Vec<Option<usize>> {
+        let mut map: Vec<Option<usize>> = vec![None; self.bones.len()];
+        for (i, b) in self.bones.iter().enumerate() {
+            if b.bind_world.x.abs() < 1e-3 {
+                map[i] = Some(i);
+            }
+        }
+        // Parents come first (WMB order), so a parent's partner is known.
+        for (i, b) in self.bones.iter().enumerate() {
+            if map[i].is_some() {
+                continue;
+            }
+            let want = Vec3::new(-b.bind_world.x, b.bind_world.y, b.bind_world.z);
+            let parent_partner = b.parent.map(|p| map[p]);
+            map[i] = self.bones.iter().enumerate().position(|(j, c)| {
+                j != i && c.bind_world.distance(want) < 2e-3 && parent_partner.is_none_or(|pp| pp.is_none() || c.parent == pp)
+            });
+        }
+        map
+    }
+
     /// Translation-only bind pose.
     pub fn bind_pose(&self) -> Pose {
         Pose {

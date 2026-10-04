@@ -163,9 +163,10 @@ fn eff_pack_bytes(vfs: &Vfs, path: &str) -> Result<(Vec<u8>, Option<Vec<u8>>)> {
     let eff = dat.bytes(e).unwrap_or(&[]).to_vec();
     let dtt = [path.replace(".dat", ".dtt"), path.replace("_us.dat", ".dtt")].into_iter().find(|p| vfs.exists(p));
     let eft = match dtt {
+        // An empty `.dtt` (`pl000f.dtt`) is not a DAT: no `.eft` then.
         Some(p) => {
             let b = vfs.read(&p)?;
-            Dat::parse(&b)?.get(&e.name.replace(".eff", ".eft")).map(<[u8]>::to_vec)
+            Dat::parse(&b).ok().and_then(|d| d.get(&e.name.replace(".eff", ".eft")).map(<[u8]>::to_vec))
         }
         None => None,
     };

@@ -74,6 +74,15 @@ pub mod action {
     pub const HIT_HEAVY: u32 = 0xA0001;
     pub const PARRIED: u32 = 0xA0002;
     pub const KNOCKDOWN: u32 = 0xA0004;
+    /// Reeling, open to the Zandatsu (`0x00B3D760`): `0x1A7` `5143`, then the
+    /// loop `0x1A8` `5144` until its timer (param `0x47` = 10, *inferred*
+    /// seconds) runs out → `0xA0009`.
+    pub const STUN: u32 = 0xA0005;
+    /// Hit while reeling (`0x00B3D940`): `0x1E3` / `0x1E4` (`5230` / `5231`)
+    /// at random → `0xA0008`.
+    pub const STUN_HIT: u32 = 0xA0006;
+    /// Reeling on (`0x00B3DBC0`) until the timer runs out → `0xA0009`.
+    pub const STUN_AGAIN: u32 = 0xA0008;
     pub const DEATH: u32 = 0xB0000;
     pub const START_WALK: u32 = 0x100003;
     /// Assault rifle (`SetWait` → `0x20000` "ASS WAIT", `0x00B2AB60`): the
@@ -262,7 +271,7 @@ pub struct Soldier {
     pub params: std::sync::Arc<BattleParams>,
     /// Frames since spawn (sight starts after the first frame).
     pub age: u32,
-    /// Stunned (a perfect parry's counter): open to Blade Mode cuts.
+    /// Frames left in the stun reaction (`0xA0005`.., param `0x47` × 60).
     pub stunned: f32,
     /// Stagger gauge (`+0x174C`, 30): hit levels above 4 wear it down.
     pub stagger: i32,
@@ -275,6 +284,10 @@ pub struct Soldier {
     /// `L_leg_` / `head`), set by `combat`.
     pub severed: Vec<&'static str>,
     pub difficulty: u32,
+    /// The datsu target's bone (`0x00B34E20`: entry type 2 "gut" on bone
+    /// `0x002` or `0x003` at random, no offset, size 10 → the cut must pass
+    /// within 0.1 m of it).
+    pub datsu_bone: i16,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -361,6 +374,9 @@ impl Soldier {
             fire_timer: 0.0,
             severed: Vec::new(),
             difficulty,
+            // The exe draws from the game's generator; a stream of its own
+            // here so the soldier's other draws stay as they were.
+            datsu_bone: if Rng(seed.rotate_left(21) | 1).next_u32() & 1 == 0 { 0x002 } else { 0x003 },
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
@@ -420,7 +436,7 @@ impl Soldier {
         };
         let Some(m) = self.lib.motion(&u.motion) else { return false };
         let seq = self.lib.seq(&u.motion);
-        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE };
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
         self.motion.play(track, blend * 60.0);
         self.speed = speed;
         self.hit_done.clear();
@@ -717,6 +733,7 @@ impl Soldier {
             action::LIMB_CUT => self.limb_cut(),
             action::SLASH | action::SLASH_2 | action::TURN_SLASH | action::JUMP_SLASH | action::COMBO => self.attack(input, out),
             action::HIT_LIGHT | action::HIT_HEAVY | action::PARRIED => self.hit_reaction(input),
+            action::STUN | action::STUN_HIT | action::STUN_AGAIN => self.stun(),
             action::KNOCKDOWN => self.knockdown(),
             action::DEATH => self.death(out),
             action::CUT => {}
@@ -1004,6 +1021,14 @@ impl Soldier {
         self.hit_dir = wrap(dir - self.yaw);
         self.hp -= damage;
         self.caution = Caution::Battle;
+        // `Em0010_onHit`: a Zandatsu-able soldier (vtable +0x1D8, `+0x68C`)
+        // does not die at 0 hit points, it reels again (`0xA0006`) and stays
+        // open to the Zandatsu.
+        if self.datsu_able() {
+            self.hp = self.hp.max(0);
+            self.request(action::STUN_HIT);
+            return;
+        }
         if self.hp <= 0 {
             self.hp = 0;
             self.death_kind = self.rng.int(0, 2);
@@ -1048,14 +1073,58 @@ impl Soldier {
     }
 
     /// The soldier's attack was parried (`0xA0002`; `perfect` = the counter
-    /// stuns it).
+    /// stuns it: `0xA0005`, *inferred* to be what the counter's hit flag
+    /// `0x800000` requests in `Em0010_onHit`).
     pub fn parried(&mut self, perfect: bool) {
         if !self.alive() {
             return;
         }
-        self.request(action::PARRIED);
         if perfect {
-            self.stunned = 120.0;
+            self.request(action::STUN);
+        } else {
+            self.request(action::PARRIED);
+        }
+    }
+
+    /// Open to the Zandatsu (`Em0010` vtable +0x1D8 → `+0x68C`): the dispatchers
+    /// (`0x00B52E40`, `0x00B5D0A0`, ...) clear the flag each frame and set it
+    /// only in the reeling reactions `0xA0005`..`0xA0008`, `0xA0012`,
+    /// `0xA0014`. A Blade Mode cut through the body of such a soldier is the
+    /// cut kind `0x10` of `Em0010_cutEvaluate` (`0x00B392C0`): the spine.
+    pub fn datsu_able(&self) -> bool {
+        self.alive() && matches!(self.action, action::STUN | action::STUN_HIT | action::STUN_AGAIN)
+    }
+
+    /// Reeling (`0xA0005` `0x00B3D760`, `0xA0006` `0x00B3D940`, `0xA0008`
+    /// `0x00B3DBC0`): open to the Zandatsu until the timer runs out
+    /// (`stunned`, frames), then back to the wait (`0xA0009`).
+    fn stun(&mut self) {
+        match (self.action, self.step) {
+            (action::STUN, 0) => {
+                self.play(0x1A7, 0.0, 1.0);
+                // Param 0x47 (10; *inferred* to be seconds) arms the timer.
+                self.stunned = param_float(&self.params, 0x47).max(1.0) * 60.0;
+                self.step = 1;
+            }
+            (action::STUN, 1) if self.finished() => {
+                self.play(0x1A8, 0.0, 1.0);
+                self.step = 2;
+            }
+            (action::STUN_HIT, 0) => {
+                let id = if self.rng.int(0, 1) == 0 { 0x1E3 } else { 0x1E4 };
+                self.play(id, 0.0, 1.0);
+                self.step = 1;
+            }
+            (action::STUN_HIT, 1) if self.finished() => self.request(action::STUN_AGAIN),
+            (action::STUN_AGAIN, 0) => {
+                self.play(0x1A8, 2.0 / 60.0, 1.0);
+                self.step = 1;
+            }
+            _ => {}
+        }
+        if matches!((self.action, self.step), (action::STUN, 2) | (action::STUN_AGAIN, 1)) && self.stunned <= 0.0 {
+            self.stunned = 0.0;
+            self.set_wait();
         }
     }
 

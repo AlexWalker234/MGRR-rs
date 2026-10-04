@@ -1,0 +1,12 @@
+# R-00 (pa10) ninja run capture (progress/2026-10-05_14f_fixes.mp4, part 1):
+#   mgrr --stage pa10 --enemies none --input-script crates/mgrr-game/examples/pa10_14f_run.input
+#        --record x.mp4 --seconds 9
+# Ninja run from a standstill (start motion, EST 9 kick-off), the foot-contact
+# sparks, the gear-up after 100 frames (EST 9 + 8), a ninja jump and its
+# landing (EST 7 + dust), a release into the gear-3 slide stop (EST 0x21 +
+# dust); a second start, a turn (the lean blend) and the gear-2 stop.
+1.0-1.5 mouse -5.5 0
+1.0-5.4 W Ctrl
+3.6 Space           # ninja jump: the ninja landing (EST 7)
+6.4-7.9 W Ctrl      # run again: the start, the turn (lean), the sparks
+6.9-7.5 mouse 7 0

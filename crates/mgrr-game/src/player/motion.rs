@@ -11,9 +11,18 @@
 //! * root motion (MOT bone −1) moves the character: translation in the
 //!   character's frame (+Z forward), rotation about Y turns it.
 //!
-//! DEVIATION: mirrored map entries (`mirror` = 1) play unmirrored; the
-//! cross-fade blends the skeleton only (root motion follows the incoming
-//! motion), and the sampler is the one of `mgrr-anim` (`docs/anim.md`).
+//! Mirrored map entries (`mirror` = 1, e.g. the ninja run's `0x3C` = `6001`
+//! mirrored) play the motion reflected through the character's YZ plane
+//! (`Skeleton::mirror_map`, `BoneTransform::mirrored`; root x / yaw negated;
+//! the `SeTrack` foot flags 1 / 2 swap). A `Lean` layer is the exe's 1-D
+//! blend node (`FUN_00BA9ED0`: the centre unit at 0, two side units at
+//! ±60, the parameter set by `FUN_00A947E0`): the side motion plays in step
+//! with the centre one and is blended in by |parameter| / 60.
+//!
+//! DEVIATION: the cross-fade blends the skeleton; root motion follows the
+//! incoming motion unless `blend_root` (Raiden) blends it too (*inferred*:
+//! the engine's root handling during a blend was not traced); the sampler is
+//! the one of `mgrr-anim` (`docs/anim.md`).
 
 use anyhow::{Context as ContextExt, Result};
 use bevy::prelude::*;
@@ -162,6 +171,11 @@ pub struct EffectSeq {
 pub struct SeqData {
     /// (seconds, Wwise event).
     pub sounds: Vec<(f32, String)>,
+    /// Footsteps: (seconds, foot) of the `SeTrack` footstep events whose
+    /// `Flag` names a foot (bit 0 = foot 0, the left, `+0x5F0`; bit 1 = foot
+    /// 1, the right, `+0x5F4`: the ground query `0x00AA0C30` the SE post
+    /// `0x00932F40` makes for its `RigidAttrTypes` switch).
+    pub steps: Vec<(f32, u8)>,
     /// Sword hit windows (seconds).
     pub sword: Vec<(f32, f32)>,
     pub flags: Vec<FlagWindow>,
@@ -182,6 +196,16 @@ impl SeqData {
         if let Some(t) = bxm.root.find("SeTrack") {
             s.sounds = t.children_named("Seq").filter_map(|q| Some((f(q, "StartTime")?, q.attr("EventName")?.to_string()))).collect();
             s.sounds.sort_by(|a, b| a.0.total_cmp(&b.0));
+            s.steps = t
+                .children_named("Seq")
+                .filter(|q| q.attr("EventName").is_some_and(|n| n.contains("footstep")))
+                .filter_map(|q| {
+                    let flag = u(q, "Flag") & 3;
+                    let foot = if flag & 1 != 0 { 0 } else if flag & 2 != 0 { 1 } else { return None };
+                    Some((f(q, "StartTime")?, foot))
+                })
+                .collect();
+            s.steps.sort_by(|a, b| a.0.total_cmp(&b.0));
         }
         if let Some(t) = bxm.root.find("AttackTrack") {
             s.sword = t.children_named("Seq").filter(|q| q.attr("PartsNo") == Some("1792")).filter_map(|q| Some((f(q, "StartTime")?, f(q, "EndTime")?))).collect();
@@ -451,6 +475,8 @@ pub struct Track {
     pub loops: u32,
     /// Root motion scale (obstacle-fitted parkour motions).
     pub root_scale: Vec3,
+    /// Played mirrored (animation-map `mirror` = 1).
+    pub mirror: bool,
 }
 
 impl Track {
@@ -475,6 +501,20 @@ pub struct RootDelta {
     pub yaw: f32,
 }
 
+/// The exe's 1-D blend node around the current motion (`FUN_00BA9ED0`):
+/// `left` sits at −60, `right` at +60, the current motion at 0; `param` is
+/// the node's parameter (`FUN_00A947E0`), clamped to ±60.
+#[derive(Clone)]
+pub struct Lean {
+    pub left: Track,
+    pub right: Track,
+    pub param: f32,
+}
+
+/// Blend-node positions of the side motions (`(int)` of the Dash state's
+/// `+0x54` = 60, `_DAT_0163B958`).
+pub const LEAN_RANGE: f32 = 60.0;
+
 /// Plays motions with cross-fades and reports root motion, sounds and
 /// windows per step.
 #[derive(Default)]
@@ -482,8 +522,17 @@ pub struct MotionPlayer {
     pub cur: Option<Track>,
     fade: Option<(Track, f32, f32)>,
     scratch: Pose,
+    side: Pose,
     /// `EffectTrack` entries the last `step` crossed.
     pub effects_fired: Vec<EffectSeq>,
+    /// Feet (0 left, 1 right) whose footstep events the last `step` crossed.
+    pub steps_fired: Vec<u8>,
+    /// The blend node around `cur` (ninja run leans); a new `play` drops it.
+    pub lean: Option<Lean>,
+    /// Blend the root motion through cross-fades too (Raiden).
+    pub blend_root: bool,
+    /// `Skeleton::mirror_map` of the skeleton posed last.
+    mirror_map: Vec<Option<usize>>,
 }
 
 impl MotionPlayer {
@@ -495,6 +544,12 @@ impl MotionPlayer {
             _ => None,
         };
         self.cur = Some(track);
+        self.lean = None;
+    }
+
+    /// Mirrored for the current track (sides swap in a mirrored blend node).
+    pub fn mirrored(&self) -> bool {
+        self.cur.as_ref().is_some_and(|t| t.mirror)
     }
 
     pub fn name(&self) -> &str {
@@ -539,18 +594,48 @@ impl MotionPlayer {
     pub fn step(&mut self, frames: f32, sounds: &mut Vec<(f32, String)>) -> RootDelta {
         let mut delta = RootDelta::default();
         self.effects_fired.clear();
+        self.steps_fired.clear();
+        let mut fade_delta = None;
         if let Some((t, elapsed, dur)) = &mut self.fade {
-            advance_track(t, frames, None, None);
+            let d = advance_track(t, frames, None, None);
             *elapsed += frames;
+            fade_delta = Some((d, (*elapsed / *dur).clamp(0.0, 1.0)));
             if *elapsed >= *dur {
                 self.fade = None;
             }
         }
         if let Some(t) = &mut self.cur {
             let rate = t.seq.speed_at(t.seconds());
-            delta = advance_track(t, frames * rate, Some(sounds), Some(&mut self.effects_fired));
+            let (f0, loops) = (t.frame, t.loops);
+            delta = advance_track(t, frames * rate, Some(sounds), Some((&mut self.effects_fired, &mut self.steps_fired)));
+            // The blend node's side motions run in step with the centre one.
+            if let Some(lean) = &mut self.lean {
+                let w = (lean.param / LEAN_RANGE).clamp(-1.0, 1.0);
+                for side in [&mut lean.left, &mut lean.right] {
+                    side.frame = f0;
+                    side.loops = loops;
+                }
+                let side = if w < 0.0 { &mut lean.left } else { &mut lean.right };
+                let d = advance_track(side, frames * rate, None, None);
+                lean.left.frame = t.frame;
+                lean.right.frame = t.frame;
+                delta = blend_delta(delta, d, w.abs());
+            }
+        }
+        if let (true, Some((d, w))) = (self.blend_root, fade_delta) {
+            delta = blend_delta(d, delta, w);
         }
         delta
+    }
+
+    /// Samples `t` (mirrored when it is) into `out`.
+    fn sample(map: &[Option<usize>], scratch: &mut Pose, t: &Track, skeleton: &Skeleton, out: &mut Pose) {
+        if t.mirror {
+            t.motion.sample(skeleton, t.frame, scratch);
+            out.mirror_from(scratch, map);
+        } else {
+            t.motion.sample(skeleton, t.frame, out);
+        }
     }
 
     pub fn pose(&mut self, skeleton: &Skeleton, out: &mut Pose) {
@@ -558,20 +643,40 @@ impl MotionPlayer {
             *out = skeleton.bind_pose();
             return;
         };
-        cur.motion.sample(skeleton, cur.frame, out);
+        if self.mirror_map.len() != skeleton.len() {
+            self.mirror_map = skeleton.mirror_map();
+        }
+        let mut scratch = std::mem::take(&mut self.scratch);
+        Self::sample(&self.mirror_map, &mut scratch, cur, skeleton, out);
+        if let Some(lean) = &self.lean {
+            let w = (lean.param / LEAN_RANGE).clamp(-1.0, 1.0);
+            if w.abs() > 1e-4 {
+                let mut side = std::mem::take(&mut self.side);
+                let t = if w < 0.0 { &lean.left } else { &lean.right };
+                Self::sample(&self.mirror_map, &mut scratch, t, skeleton, &mut side);
+                let centre = out.clone();
+                out.blend_from(&centre, &side, w.abs());
+                self.side = side;
+            }
+        }
         if let Some((prev, elapsed, dur)) = &self.fade {
-            let mut from = std::mem::take(&mut self.scratch);
-            prev.motion.sample(skeleton, prev.frame, &mut from);
+            let mut from = Pose::default();
+            Self::sample(&self.mirror_map, &mut scratch, prev, skeleton, &mut from);
             let to = out.clone();
             out.blend_from(&from, &to, *elapsed / *dur);
-            self.scratch = from;
         }
+        self.scratch = scratch;
     }
+}
+
+/// Root motion between two motions' steps, `w` toward `b`.
+fn blend_delta(a: RootDelta, b: RootDelta, w: f32) -> RootDelta {
+    RootDelta { translation: a.translation.lerp(b.translation, w), yaw: a.yaw + (b.yaw - a.yaw) * w }
 }
 
 /// Moves a track by `frames`; root motion (scaled) of the step, sounds and
 /// effects crossed.
-fn advance_track(t: &mut Track, frames: f32, sounds: Option<&mut Vec<(f32, String)>>, effects: Option<&mut Vec<EffectSeq>>) -> RootDelta {
+fn advance_track(t: &mut Track, frames: f32, sounds: Option<&mut Vec<(f32, String)>>, effects: Option<(&mut Vec<EffectSeq>, &mut Vec<u8>)>) -> RootDelta {
     let last = t.last_frame();
     let start = t.frame;
     let (r0, e0) = t.motion.sample_root(start);
@@ -611,26 +716,44 @@ fn advance_track(t: &mut Track, frames: f32, sounds: Option<&mut Vec<(f32, Strin
             }
         }
     }
-    if let Some(out) = effects {
+    if let Some((out, steps)) = effects {
         let s0 = start / FRAMES_PER_SECOND;
         let s1 = (start + frames) / FRAMES_PER_SECOND;
         let len = last / FRAMES_PER_SECOND;
-        for e in &t.seq.effects {
-            let crossed = |at: f32| at > s0 || (s0 == 0.0 && at == 0.0);
+        let crossed = |at: f32| at > s0 || (s0 == 0.0 && at == 0.0);
+        // Times in (s0, s1] (the wrapped part of a loop too).
+        let hits = |at: f32| -> usize {
             if t.looping && len > 0.0 {
                 let mut k = 0.0;
-                while e.start + k * len <= s1 {
-                    if crossed(e.start + k * len) {
-                        out.push(*e);
+                let mut n = 0;
+                while at + k * len <= s1 {
+                    if crossed(at + k * len) {
+                        n += 1;
                     }
                     k += 1.0;
                 }
-            } else if crossed(e.start) && e.start <= s1 {
+                n
+            } else {
+                usize::from(crossed(at) && at <= s1)
+            }
+        };
+        for e in &t.seq.effects {
+            for _ in 0..hits(e.start) {
                 out.push(*e);
+            }
+        }
+        for &(at, foot) in &t.seq.steps {
+            for _ in 0..hits(at) {
+                // A mirrored motion steps with the other foot.
+                steps.push(if t.mirror { 1 - foot } else { foot });
             }
         }
     }
     t.frame = end;
+    if t.mirror {
+        dt.x = -dt.x;
+        dyaw = -dyaw;
+    }
     RootDelta { translation: dt * t.root_scale, yaw: dyaw }
 }
 
@@ -647,6 +770,7 @@ mod tests {
             speeds: vec![(0.0, 0.26, 1.2)],
             attacks: Vec::new(),
             effects: Vec::new(),
+            steps: Vec::new(),
         };
         assert_eq!(s.flags_at(0.2), (0, 0));
         assert_eq!(s.flags_at(1.15), (3, 0));

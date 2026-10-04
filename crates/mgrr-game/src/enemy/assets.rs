@@ -311,6 +311,9 @@ mod tests {
         assert!(lib.map.get(0x1e9).is_some_and(|u| u.motion == "Em0010_2101"));
         let w = WeaponAsset::load(&vfs, 0x30030).unwrap();
         assert_eq!(w.name, "wp0030");
+        // The stun reaction `0xA0005`: down (`0x1A7`) then the loop (`0x1A8`).
+        assert!(lib.map.get(0x1A7).is_some_and(|u| u.motion == "Em0010_5143"));
+        assert!(lib.map.get(0x1A8).is_some_and(|u| u.motion == "Em0010_5144"));
     }
 
     /// The Gekko: body, hit points on Normal, the legless motions (named

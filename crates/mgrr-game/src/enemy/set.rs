@@ -20,8 +20,11 @@
 //! `ScoutView*` (sight: yaw half-angle°, pitch°, distance m).
 //!
 //! The group `Setting Difficulty` is a bit mask of the difficulties a group
-//! appears on (pa10: 7 = Easy / Normal / Hard, 24 = Very Hard / Revengeance,
-//! 31 = all; *inferred* from the data). The sub-phase's `EnemyRequest`
+//! appears on: the reader `0x00CA6270` keeps a group only when
+//! `Difficulty & (1 << difficulty)` (the difficulty from `0x00C18770`, 0 Easy
+//! .. 4 Revengeance) — pa10: 7 = Easy / Normal / Hard, 24 = Very Hard /
+//! Revengeance (the Gekkos), 31 = all. Inside a group the `diffInfo` whose
+//! `diff` is nearest the difficulty wins (ties toward Hard). The sub-phase's `EnemyRequest`
 //! names the corps the phase starts with (pa10 `start`: corps 0, "初期イベント用",
 //! the opening event's three blade soldiers).
 
@@ -203,5 +206,33 @@ mod tests {
         // Corps 10's Gekko is in a `Difficulty` 24 group: Very Hard / Revengeance.
         assert!(set.members(10, NORMAL).iter().all(|s| s.id != 0x20030));
         assert!(set.members(10, 3).iter().any(|s| s.id == 0x20030 && s.set_type == 1));
+    }
+
+    /// No Gekko anywhere in the retail R-00 below Very Hard: of the phases the
+    /// game plays (`pa10`, `pa15`, `pa50`, `pa70`, the ones with BGM banks and
+    /// subtitles; `pa20`..`pa90` are old-format `EmSetRoot` prototypes the
+    /// retail flow never loads — `pa40`'s trigger script is the one calling
+    /// `prologGekkoAppearEvent`), only `pa10` places Gekkos, all in
+    /// `Difficulty` 24 groups (bits 3 / 4: Very Hard / Revengeance).
+    #[test]
+    #[ignore]
+    fn r00_gekkos_only_on_very_hard_and_up() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let mut seen = Vec::new();
+        for phase in ["pa10", "pa15", "pa50", "pa70"] {
+            let bytes = vfs.read(&format!("pha/{phase}.dat")).unwrap();
+            let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+            let set = EnemySet::parse(dat.get(&format!("{phase}_EnemySet.bxm")).unwrap()).unwrap();
+            for corps in 0..set.corps.len() {
+                for difficulty in 0..5 {
+                    let gekkos = set.members(corps, difficulty).iter().filter(|s| (0x20030..=0x20035).contains(&s.id)).count();
+                    if gekkos > 0 {
+                        assert!(difficulty >= 3, "{phase} corps {corps}: {gekkos} Gekko(s) on difficulty {difficulty}");
+                        seen.push((phase, corps, difficulty));
+                    }
+                }
+            }
+        }
+        assert!(seen.contains(&("pa10", 10, 3)) && seen.contains(&("pa10", 21, 4)), "{seen:?}");
     }
 }

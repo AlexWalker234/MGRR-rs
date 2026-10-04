@@ -114,12 +114,17 @@ pub struct Cli {
     /// one is cleared) instead of all at once.
     #[arg(long)]
     pub waves: bool,
-    /// Difficulty: `easy`, `normal`, `hard`, `very-hard`, `revengeance`
-    /// (picks the `EnemySet` groups and the enemies' parameters).
+    /// Difficulty: `easy`, `normal` (default), `hard`, `very-hard` /
+    /// `very_hard`, `revengeance` (picks the `EnemySet` groups — the exe's
+    /// `Difficulty & (1 << difficulty)` test in `0x00CA6270` — and the
+    /// enemies' parameters). R-00's Gekkos (pa10 corps 10 / 21) are in
+    /// `Difficulty` 24 groups: Very Hard and Revengeance only.
     #[arg(long, default_value = "normal")]
     pub difficulty: String,
-    /// Extra enemies (dev / captures): `<object>[:SetType]@dx,dz[@yaw°]`
-    /// relative to Raiden's start (+Z = his facing), e.g. `em0030:1@0,14@180`.
+    /// Extra enemies (DEV ONLY, never part of a default run):
+    /// `<object>[:SetType]@dx,dz[@yaw°]` relative to Raiden's start (+Z =
+    /// his facing), e.g. `em0030:1@0,14@180` (a Gekko, which the retail
+    /// R-00 places only on Very Hard / Revengeance).
     #[arg(long, allow_hyphen_values = true)]
     pub spawn: Vec<String>,
     /// Boss battles (dev / captures): the boss starts with this ratio of
@@ -245,7 +250,7 @@ impl Cli {
         match self.difficulty.to_ascii_lowercase().as_str() {
             "easy" | "0" => 0,
             "hard" | "2" => 2,
-            "very-hard" | "veryhard" | "vh" | "3" => 3,
+            "very-hard" | "very_hard" | "veryhard" | "vh" | "3" => 3,
             "revengeance" | "rev" | "4" => 4,
             _ => 1,
         }

@@ -11,6 +11,10 @@ use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
 use std::sync::Arc;
 
+/// The datsu target's size (`DAT_0163B618` = 10, in centimetres: the test
+/// multiplies it by `0.01`).
+pub const DATSU_TARGET_SIZE: f32 = 10.0;
+
 /// The enemy class (the object id's family).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Class {
@@ -279,14 +283,30 @@ impl Brain {
         out
     }
 
-    /// Open to a Blade Mode cut through the body: stunned by a perfect
-    /// parry, or at most 40 % of its hit points; a Gekko once a leg is off
-    /// (*inferred*, see `docs/combat.md`).
-    pub fn cut_ready(&self) -> bool {
-        let low = self.hp() as f32 <= self.max_hp() as f32 * crate::combat::CUT_HP_RATIO;
+    /// The datsu target (`_ZanTargetWork` registered through `0x0093C1F0`):
+    /// its bone and its size in metres (the entry's size × 0.01, the
+    /// distance the cut plane must pass within, `0x00C51ED0`). Soldiers:
+    /// type 2 "gut" on bone 2 or 3 (`0x00B34E20`); Gekko: type 4
+    /// "mechanical" on bone 7 (`0x00B67A90`); both size 10.
+    pub fn datsu_target(&self) -> Option<(i16, f32)> {
         match self {
-            Brain::Soldier(s) => s.stunned > 0.0 || low,
-            Brain::Gekko(g) => g.legless() || g.stunned > 0.0 || low,
+            Brain::Soldier(s) => Some((s.datsu_bone, DATSU_TARGET_SIZE * 0.01)),
+            Brain::Gekko(_) => Some((0x007, DATSU_TARGET_SIZE * 0.01)),
+            Brain::Ray(_) => None,
+        }
+    }
+
+    /// Open to the Zandatsu: a Blade Mode cut through the body exposes the
+    /// spine (the exe's "Zandatsu-able" flag, vtable +0x1D8 = `+0x68C`, set by
+    /// the actions themselves). A soldier while it reels (`0xA0005`..`0xA0008`,
+    /// `Soldier::datsu_able`); a Gekko stuck after its jump slam (`0x10003`,
+    /// `0x00B6A370` sets the flag every frame), and — *inferred* — legless or
+    /// reeling from a perfect parry. Also where its weak-point marker shows
+    /// in Blade Mode (`ui::weakpoint`).
+    pub fn cut_ready(&self) -> bool {
+        match self {
+            Brain::Soldier(s) => s.datsu_able(),
+            Brain::Gekko(g) => g.alive() && (g.legless() || g.stunned > 0.0 || g.action == em0030::action::LAND),
             // RAY is cut only by the scripted free cut (`crate::boss`).
             Brain::Ray(_) => false,
         }

@@ -10,6 +10,15 @@ Formats: `docs/formats/eff.md` (packs), `docs/formats/est.md` (emitter tables).
   registrations in `0x00ECB5E0` (`[type, factory, size]` rows); e.g. type 0 → the
   multi-particle emitter `espEmt10` (vtable `0x016DF6B4`: init `0x00F2C7A0`, update
   `0x00F25160` → `0x00F1E9A0`), types 5/6/21/34 → `cEspStrip2p` (init `0x00F2E1E0`).
+* Type **104** is not drawn: it is an **attribute call**. `FWK[0]` is a `CallId` of
+  `core/coreeff.dat` `EffectAttr.bxm` (read by `0x009DC650`: `EffectAttrCallWork CallId`
+  → `AttrAll` (the default for every attribute) and `AttrList` (per attribute) →
+  `EffectAttrCallHitCategoryWork Attr` → `EffectAttrHit_All / _Pl / _Em /
+  _Scr / _Wp / _Car / _Ba / _ObjId` → `EffectAttrCallData DataName EstId BehaviorKind`):
+  the ground's surface attribute picks the effect (e.g. `0x7100` → core 110 on attribute
+  0, nothing on 1; `0x7109` → 115, water → 122), repeated by the record's `EMIF`, at its
+  `PART` bone (4095 = the effect's origin). Raiden's dust works this way
+  (`crates/mgrr-game/src/player/fx.rs`, `docs/player.md` "Effects").
 * Block pointer accessor for debug names: `0x00F59ED0` (index → struct name).
 * Particle buffer: 0x120 bytes per particle (`0x00F2C7A0` sizes it from EMIF).
 * Shaders: `GameData/shadereff.dat` (`espshader*`, `effectwater*`), set up in

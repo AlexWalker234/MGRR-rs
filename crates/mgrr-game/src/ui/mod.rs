@@ -8,6 +8,7 @@
 
 pub mod boss;
 pub mod combat;
+pub mod weakpoint;
 pub mod render;
 
 use crate::game::{AppState, GameClock, GameSet};
@@ -148,6 +149,8 @@ pub struct UiState {
     pub marker_on_screen: bool,
     /// The boss gauge (`hud0022`) in play mode.
     pub boss: Option<boss::BossHud>,
+    /// Blade Mode's weak-point markers (`hud0025`) in play mode.
+    pub weak: Option<weakpoint::WeakPointHud>,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
 }
@@ -175,6 +178,7 @@ impl UiState {
             combat: None,
             marker_on_screen: false,
             boss: None,
+            weak: None,
             event_black: 0.0,
         })
     }
@@ -275,6 +279,17 @@ impl UiState {
         } else {
             None
         };
+        self.weak = if cli.play_mode() {
+            match weakpoint::WeakPointHud::new(&self.lib) {
+                Ok(w) => Some(w),
+                Err(e) => {
+                    warn!("weak-point markers: {e:#}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -285,6 +300,7 @@ impl UiState {
         self.subs = None;
         self.combat = None;
         self.boss = None;
+        self.weak = None;
         self.hud_alpha = 1.0;
     }
 
@@ -326,6 +342,9 @@ impl UiState {
         let mut misses = 0;
         if let Some(t) = &self.title {
             misses += t.draw(&self.lib, list);
+        }
+        if let Some(w) = &self.weak {
+            misses += w.draw(&self.lib, list);
         }
         if let Some(c) = &self.combat {
             misses += c.draw(&self.lib, list, self.marker_on_screen);
@@ -381,21 +400,30 @@ impl Plugin for UiPlugin {
 /// HUD values and layouts of this tick; a played Raiden drives the gauge
 /// (the life value of the previous tick: the UI list runs before the
 /// objects, as in the original frame).
+#[allow(clippy::too_many_arguments)]
 pub fn update_hud(
     clock: Res<GameClock>,
     ui: Option<ResMut<UiState>>,
     status: Res<crate::player::PlayerStatus>,
     combat: Option<Res<crate::combat::Combat>>,
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
+    (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
+    cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
 ) {
     if let Some(mut ui) = ui {
         let ui = &mut *ui;
+        if let (Some(w), Some(points)) = (ui.weak.as_mut(), weak_points.as_ref()) {
+            let eye = cams.iter().next().map_or(status.position, |g| g.translation());
+            for se in w.update(&ui.lib, 1.0 / GameClock::HZ, &points.0, eye) {
+                queue.post(se, crate::player::PLAYER_OBJECT, clock.seconds());
+            }
+        }
         if let (Some(c), true) = (ui.combat.as_mut(), status.active) {
             let zandatsu = status.state == "Zandatsu";
             let (lock, prompt) = combat.as_ref().map_or((None, false), |k| (k.lock_view.map(|v| v.0), k.zandatsu_ready.is_some()));
             // A boss event's button comes first, else the Zandatsu's B.
             let request = battle.as_ref().and_then(|b| b.prompt).or((prompt && !zandatsu).then_some(combat::ZANDATSU_MASK));
-            c.update(&ui.lib, 1.0 / GameClock::HZ, status.blade.is_some(), zandatsu, lock, request);
+            c.update(&ui.lib, 1.0 / GameClock::HZ, status.zan_disp, zandatsu, lock, request);
         }
         if let (Some(b), Some(g)) = (ui.boss.as_mut(), gauge.as_ref()) {
             b.update(&ui.lib, 1.0 / GameClock::HZ, g);
@@ -447,6 +475,22 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
 fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>) {
     let Some(mut ui) = ui else { return };
     let ui = &mut *ui;
+    // Weak points: the point and its projected size (the square's side in
+    // layout pixels, `+0x50`).
+    if let (Some(w), Ok((cam, gt))) = (ui.weak.as_mut(), cams.single()) {
+        let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+        let scale = Vec2::new(1280.0, 720.0) / size;
+        let right = gt.right().as_vec3();
+        let in_front = |p: Vec3| (p - gt.translation()).dot(gt.forward().as_vec3()) > 0.05;
+        w.place(&ui.lib, |p, r| {
+            if !in_front(p) {
+                return None;
+            }
+            let a = cam.world_to_viewport(gt, p).ok()? * scale;
+            let b = cam.world_to_viewport(gt, p + right * (2.0 * r)).ok()? * scale;
+            Some((a, (b - a).length()))
+        });
+    }
     let Some(c) = ui.combat.as_mut() else { return };
     let Some(p) = c.lock_world else {
         ui.marker_on_screen = false;

@@ -78,8 +78,15 @@ pa10's corps on Normal *(data)*: 0 three blade soldiers (the opening); 1 a blade
 and two rifle soldiers (`SetType` 1, `SetRtn` 11) at the far end of the road; 2–5 one
 blade soldier each on the raised walkway (`SetRtn` 7, y ≈ 14.9); 6–7 two more there; the
 rest are empty on Normal. The Gekko (`SetType` 1, `SetFlag 208`) is in corps 10 and 21,
-in groups with `Difficulty` 24 (Very Hard and Revengeance, if bit *n* is difficulty *n*);
-pa40 has Gekkos too.
+in groups with `Difficulty` 24: **Very Hard and Revengeance only** *(exe)*: the set loader
+`0x00CA6270` keeps a group when `Difficulty & (1 << difficulty)` (0 Easy .. 4
+Revengeance), and the `diffInfo` entry nearest the difficulty for the parameters.
+Retail R-00's phases are pa10, pa15, pa50 and pa70 (the ones with BGM and `ckmsg`); none
+places a Gekko below Very Hard (test `r00_gekkos_only_on_very_hard_and_up`). pa20 / 30 /
+40 / 60 / 80 / 90 are old `EmSetRoot` prototypes; the only caller of
+`prologGekkoAppearEvent` (registered in `prologTrainEvent.cpp`, `0x00D64A10`, handler
+`0x00D5CC50`) is `pa40.trg`, an unused prototype. So a default run (Normal) has no Gekko;
+`--difficulty very_hard` brings pa10's, and `--spawn em0030@..` stays a dev-only extra.
 
 **Triggers** (for subsystem 15): `pa10.trg` names the sub-phases' battle steps
 (`btl_01_start`, ...) and the hint messages; the corps are started from there and from
@@ -137,6 +144,7 @@ no-weapon wait `0xB`. The full table of ids, handlers and motions is in
 | `0x10..0x12`, `0x13`, `0x14`, `0x16..0x18`, `0x19..0x1B` | strafe, run at the target, run to a point, turns, steps away |
 | `0x10000`, `0x10001`, `0x10002`, `0x10004`, `0x10005` | slash `2100`, slash `2101`, jump-in slash `2102` (speed √d²·0.25, clamped 0.2–1.2), three-hit combo `2110`, turning slash `2105` |
 | `0xA0000`, `0xA0001`, `0xA0002`, `0xA0004` | light hit (by side, random of two or three), heavy hit (157-frame `5114` etc.), knocked back by a parry (`5010`), knocked down + get up |
+| `0xA0005`, `0xA0006`, `0xA0008` | the stun (`0x00B3D760`): down `0x1A7` (`5143`) and lying `0x1A8` (`5144`) for param `0x47` × 60 frames (10 s); hit while lying: `0x1E3` / `0x1E4` at random then lying again. Zandatsu-able (`+0x68C`), cannot die (`Em0010_onHit`); entered on hit flag `0x800000`, here from Raiden's perfect parry *(inferred)* |
 | `0xB0000` | death `41a0..41a2`, `em0010_se_dmg_spark_death`, then after up to 1 s and 180 frames `em0010_se_dmg_vanish` / `spark_explosion` and removal (`Em0010_vanish` `0x00B346D0`) |
 
 **Combat brain** `Em0010_thinkBlade` (`0x00B54DB0`), run in the combat wait. If the

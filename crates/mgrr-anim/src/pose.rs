@@ -41,6 +41,19 @@ impl BoneTransform {
             scale: self.scale.lerp(other.scale, w),
         }
     }
+
+    /// The transform reflected through the character's YZ plane (x → −x):
+    /// translation x negated, rotation `S·R·S` (quaternion `(x, −y, −z, w)`).
+    /// WMB4 bind poses carry no rotation, so a left bone's local frame is the
+    /// mirror image of its right partner's.
+    pub fn mirrored(&self) -> BoneTransform {
+        let q = self.rotation;
+        BoneTransform {
+            translation: Vec3::new(-self.translation.x, self.translation.y, self.translation.z),
+            rotation: Quat::from_xyzw(q.x, -q.y, -q.z, q.w),
+            scale: self.scale,
+        }
+    }
 }
 
 /// Local transforms for every bone of a skeleton, plus the motion's root
@@ -58,6 +71,19 @@ impl Pose {
         self.bones.clear();
         self.bones.extend(a.bones.iter().zip(&b.bones).map(|(x, y)| x.blend(y, w)));
         self.root_motion = a.root_motion.blend(&b.root_motion, w);
+    }
+
+    /// The mirror image of `src` (a mirrored animation-map unit): bone `i`
+    /// takes its partner's transform reflected through x = 0
+    /// (`Skeleton::mirror_map`); bones off the centre line without a partner
+    /// keep their own unreflected transform.
+    pub fn mirror_from(&mut self, src: &Pose, map: &[Option<usize>]) {
+        self.bones.clear();
+        self.bones.extend((0..src.bones.len()).map(|i| match map.get(i).copied().flatten() {
+            Some(j) => src.bones.get(j).copied().unwrap_or_default().mirrored(),
+            None => src.bones[i],
+        }));
+        self.root_motion = src.root_motion.mirrored();
     }
 }
 

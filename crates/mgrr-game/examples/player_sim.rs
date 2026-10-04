@@ -65,6 +65,9 @@ fn main() -> anyhow::Result<()> {
         let before = c.act.name();
         let p0 = c.body.pos;
         let out = c.tick(&pad, cam_yaw, &world);
+        for fx in &out.fx {
+            println!("   fx {:.2}: EST {} at {:?} (gear {}, {})", tick as f32 / 60.0, fx.est, fx.at, c.gear, c.player.name());
+        }
         for cut in &out.cuts {
             println!("   cut {:.2}: normal {:.2?} through {:.2?} (slow world {:.2} player {:.2}, energy {:.0})", tick as f32 / 60.0, cut.plane.normal, cut.plane.normal * cut.plane.d, c.slow.world_rate(), c.slow.player_rate(), c.energy.total());
         }
@@ -84,10 +87,13 @@ fn main() -> anyhow::Result<()> {
         if tick % every == 0 || before != c.act.name() {
             let p = c.body.pos;
             println!(
-                "{:6.2} {:10} {:14} pos ({:7.2} {:6.2} {:7.2}) yaw {:6.1} ground {} cam yaw {:6.1} pitch {:5.1} dist {:4.2} {:?}",
+                "{:6.2} {:10} {:14}{} g{} lean {:5.1} pos ({:7.2} {:6.2} {:7.2}) yaw {:6.1} ground {} cam yaw {:6.1} pitch {:5.1} dist {:4.2} {:?}",
                 tick as f32 / 60.0,
                 c.act.name(),
                 c.player.name(),
+                if c.player.mirrored() { "m" } else { " " },
+                c.gear,
+                c.lean,
                 p.x,
                 p.y,
                 p.z,

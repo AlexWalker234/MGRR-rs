@@ -455,8 +455,31 @@ Enemy / combat gotchas (`docs/enemies.md`, `docs/combat.md`):
   in `core`); the draw resolves them across loaded packages.
 - `cQTEButton` masks: face `0x1` A / `0x2` B / `0x4` X / `0x8` Y, shoulders `0x400000` LB /
   `0x800000` LT / `0x1000000` RB / `0x2000000` RT; `0x4000000` becomes LT ("LT HOLD").
-- `pa10`'s Gekkos (corps 10 / 21) are in `Difficulty` 24 groups: use `--spawn em0030@..`
-  (or `--difficulty very_hard`) to see one in R-00.
+- `pa10`'s Gekkos (corps 10 / 21) are in `Difficulty` 24 groups (Very Hard / Revengeance
+  only): `--difficulty very_hard` shows them; `--spawn em0030@..` is a dev-only extra.
+  `prologGekkoAppearEvent` is called only from `pa40.trg`, an unused prototype phase
+  (retail R-00 = pa10 / pa15 / pa50 / pa70).
+- Only a **Zandatsu-able** soldier (the stun `0xA0005`.., after a perfect parry) is cut
+  whole, and the spine comes out only when the plane passes within **0.1 m** of its datsu
+  target bone (2 or 3, random per soldier; the size 10 is in cm). The stunned soldier
+  lies on the ground, so a button cut misses: flick a free-angle cut (`cam x y` in the
+  input script) and read `cut 0.00 m from its datsu target` with `MGRR_ENEMY_LOG=1`.
+- The spine is the gut object `BehaviorDatsu` (init `0x00ACDF10`), not `It0500` (an item
+  class whose `0x005E8070` also loads `0x40501`'s `TexVariation.bxm`). `et0501` is a 1 m,
+  41-bone chain at scale 1; its glow meshes are white until tinted (`prefogcolor_enhance`).
+- `pl0010_6001`'s `SeTrack` flags both footsteps as foot 1 (`Flag` 2): don't trust the
+  flag for the contact foot; `player::fx` takes the lower foot.
+- `pl/pl000f.dtt` is empty (its effects' textures come from `core`): tools reading a
+  pack's DTT must tolerate a missing / empty one.
+- A `PART` of type 104 is an `EffectAttr.bxm` call (`FWK[0]` = `CallId`), not a drawable:
+  Raiden's dust lives there (`docs/fx.md`). Each call has an `AttrAll` block (the default,
+  where most ground effects are) besides `AttrList` (per attribute): read both.
+- `--difficulty very_hard` and `very-hard` both work (`Cli::difficulty_index`).
+- Costume parts use each other's textures (`pl1014` the helmet draws with the sheath
+  `pl1013`'s `595199f5`): load the parts' texture sets as one pool, and never cache a
+  texture id as missing (`TextureCache::get`), or a later model that has it draws white.
+- 斬 (`hud0001`) is not a Blade Mode display: it belongs to chance slows
+  (`DAT_01DC08D4`); Blade Mode with energy = slow + tone + slow sounds, without = none.
 
 Boss gotchas (`docs/bosses.md`):
 - RAY's roof (`ra1a` / `ra1d`) exists only in `btl_ray02_*`: load the union
@@ -760,6 +783,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 13c | **Enemy follow-ups**: the caution manager's update (alert sharing, search, return), notice run-to; the gun thinks' cover / side walks; the bullet objects (`BehaviorBulletBase`, `Em0010RPGBullet`); knock-down / launch from Raiden's strong attacks; the exe's cut permission + `CutInfo` regions + `.sop` (`BehaviorDebrisEmActor`); the Zandatsu's own prompt request and camera state, `et0501` motions; the effect PART types enemy ESTs use (electrolyte / blood sprays); the lock-on camera / marker updates (`LockOnHeightBase`, look-up / look-down limits); exact perfect-parry window, hit-stop lengths; Raiden's knock-downs; `em0140` / `em0220`; UI stencil masks; triggers / `GenerateType` waves (with 15) | ⏳ | every R-00 enemy behaves as in footage |
 | 14 | **Bosses part 1: Metal Gear RAY** (R-00) | ✅ | RAY fight playable start to finish: `Em0200` action machine (roar, walk, hops, leap, charge, stomps, arm / blade slams, tail, jump, head laser + laser 2, shoulder / arm missiles, barrage, reactions), part pools, weak state, blade slam parried into the full QTE (struggle / throw / lift mash, run up the arm, arm cut), the roof body `Em020a` (missiles, laser, the stream), the missile run, the last paired event, the free cut in Blade Mode (RAY in halves), `hud0022` gauge "MG RAY <MOD.>", BGM beats with the vocal layer, cutscenes stubbed as fades (`docs/bosses.md`) |
 | 14b | **RAY follow-ups**: the left-arm QTE (`9050`..) and the severed arm object `em0201`; the stream's `NEWTOWER` paths (5-frame interval, real speed); roof cycle entries 6 / 7 / 9 (`0x00555980`, `0x00557130`) and the move's descent; the scripted end (`90A4` / `90AC`) instead of the free cut; posture-layer + stomp-layer blending, head IK, the leap curve `0x00AFB2B0`; the 18 m proxy's collision filter; the `0xBA` laser bullets' drawing; the event cameras and cutscenes (`btl_ray_ev`, with 16); Raiden's face motions (`Pl0106`); **fx known gaps: lens flares** (`pl000f` 206 / 333 in `fx::KNOWN_GAPS`: restore once the flare effect type is simulated) | ⏳ | the RAY fight matches footage beat for beat |
+| 14f | **Feedback fix pass** (owner items 1–5): Blade Mode weak-point markers (`hud0025`) and the exe's Zandatsu rule (soldier stun `0xA0005`.., datsu target bone + 0.1 m test, the `et0501` gut posed by its motions on the cut half, in the left hand; Gekko, RAY markers); no Gekko in R-00 below Very Hard; ninja run gears / mirrored units / lean blend / foot-phase stops / release grace; Raiden's footstep, landing, gear-up and slide effects (`EffectAttr` calls); Blade Mode with energy (slow, tone, slow sounds) vs without (the prologue), 斬 only on chance slows; the Custom Body's sheath texture | ✅ | each item from the exe (`docs/combat.md`, `docs/player.md`, `docs/enemies.md`, `docs/blademode.md`) |
 | 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next (Sam) | each boss fight playable start to finish |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
@@ -879,6 +903,16 @@ $segs=@(@(0,0.5,7.5),@(0,13.0,15.5),@(0,18.0,23.0),@(0,24.0,26.0),@(0,30.0,33.0)
 $f=''; $cat=''; $i=0; foreach($s in $segs){ $f+="[$($s[0]):v]trim=$($s[1]):$($s[2]),setpts=PTS-STARTPTS[v$i];[$($s[0]):a]atrim=$($s[1]):$($s[2]),asetpts=PTS-STARTPTS[a$i];"; $cat+="[v$i][a$i]"; $i++ }; $f+="${cat}concat=n=$($i):v=1:a=1[v][a]"
 ffmpeg -i re\p14\cap_a2.mp4 -i re\p14\cap_c2.mp4 -filter_complex $f -map "[v]" -map "[a]" -c:v libx264 -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k progress\2026-10-05_14_ray.mp4
 ffmpeg -ss 1.0 -i progress\2026-10-05_14_ray.mp4 -vf "fps=1/2.5,scale=480:-1,tile=6x3:padding=4:color=black" -frames:v 1 progress\2026-10-05_14_ray.png
+# Feedback fix pass (14f): A = ninja run (footstep sparks, gear-up, jump landing, slide stops,
+# lean), B = prologue fight (perfect parry -> stun, Blade Mode marker, cut through the datsu
+# target -> spine, Zandatsu in hand + crush), C = B in the Custom Body; RAY marker frame from
+# run C of 14; the mp4 = A 0.7-9.0 + B / C 4.0-13.5 with drawtext labels; PNG = 3x3 labelled
+# frames / crops (ffmpeg xstack; frame times 6.6 / 7.45 / 8.0 s of B, 1.05 / 3.1 / 5.65 s of A)
+$ex="crates\mgrr-game\examples"; $t="re\p14f\cap"
+.\target\release\mgrr.exe --stage pa10 --enemies none --input-script "$ex\pa10_14f_run.input" --record "$t\A.mp4" --seconds 9
+.\target\release\mgrr.exe --stage pa10 --input-script "$ex\pa10_14f_fight.input" --record "$t\B.mp4" --seconds 13.6
+.\target\release\mgrr.exe --stage pa10 --costume 0 --blade-rules cells --hud-style black --input-script "$ex\pa10_14f_fight.input" --record "$t\C.mp4" --seconds 13.6
+.\target\release\mgrr.exe --stage pa15:btl_ray01+btl_ray02_1_start --boss-start stream --input-script "$ex\pa15_ray_roof.input" --record "$t\ray.mp4" --seconds 16 --width 1280 --height 720
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -914,13 +948,15 @@ and Read the PNG.
 | Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: CameraFactor entry selection + easing, the exe's pivot follow (1.4 m, ViewFollowH/V) and look-at height smoothing; stick / mouse speeds, pitch return, yaw types, wall probe inferred; other camera states missing | angle / distance code not traced |
 | Cut piece physics | Havok 2010.2 `hkpWorld`; cut parts from `ModelCutCtrl` (`0x00A1BAF0`) | Rapier 0.36: HKX triangles as fixed trimeshes (one per placed object), a convex hull per piece, Raiden a kinematic capsule; gravity 9.8, friction / restitution / density inferred | Havok is proprietary; its world setup not traced |
 | Mesh cutting | `MeshCut_*` (`0x00977DD0`) on a 30 MB `CUT WORK` heap | `mgrr-cut` (own algorithm: split, welded loops, earcut caps); 96 pieces max, 8 cm min, separation 0.9 + 0.6 m/s, tall objects keep their base (inferred) | the exe's cutter and limits not traced (`docs/blademode.md`) |
-| Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | plane through the aim camera's line of sight at the cut angle (4.5 m reach); blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
+| Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | plane through the aim camera's line of sight at the cut angle (4.5 m reach); while a slow runs (exe: `Pl0000_updateSlow` starts the screen effect, so the prologue's slow-less Blade Mode is untoned) a blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
 | Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion at the player rate; the piece world and the enemies at the world rate | effects / sounds slow with 12b |
 | Enemy AI | `Em0010` / `Em0030` actions + `cEnemyCautionStateManager` + group tactics, the game's RNG | the blade / rifle / RPG soldier's and the Gekko's actions, brains and hit reactions from the exe (gun thinks simplified); caution manager simplified (reflex cone → battle, scout cone → notice → battle, corps members within 30 m alerted together), per-enemy xorshift RNG, horizontal capsule separation | manager update not traced; deterministic captures (`docs/enemies.md`) |
 | Projectiles | `BehaviorBulletBase` / `Em0010RPGBullet` objects | segments at 90 / 30 m/s with a spread, tracer streaks, deflected by the ninja run / sword, rockets exploding (core 333 ×0.25, 3 m blast) | bullet objects not traced |
 | Lock-on / battle HUD | `Camera::StateLockOn`, `cLockOnMarkerDisp`, `cQTEButton` / `cEffectZanDisp` / `cEffectDatsuDisp` updates | `CameraFactorEnemy` values eased at inferred rates; the layouts' states in an inferred order; the B prompt while a spine is in reach; Zandatsu close-up camera inferred | updates not traced (`docs/combat.md`) |
 | Combat hit tests | Havok shape casts of `AttackTrack` shapes against `_col.hkx` hit bodies | capsules / boxes (shape meaning inferred) against the hulls' bone-space boxes and Raiden's capsule; one hit per window | consumer not traced (`docs/combat.md`) |
-| Enemy cutting / Zandatsu | `ModelCutCtrl` with `CutInfo` regions, debris actors, the exe's cut permission, Zandatsu target box | whole body CPU-skinned at its pose and sliced by `mgrr-cut` into Rapier pieces when stunned or ≤ 40 % hit points (Gekko: or legless; else a 20-damage hit); limbs / Gekko legs cut when their joints lie past the plane; spine within 0.35 m of the chest (0.9 m of the Gekko's core); `et0501` in its bind pose; hit / cut effects from core ESTs and hit-stop lengths inferred | not traced yet (§7 13c) |
+| Enemy cutting / Zandatsu | `ModelCutCtrl` with `CutInfo` regions, debris actors; the Zandatsu-able flag (`+0x68C`) of the stun reactions; the gut object `BehaviorDatsu` (target test, motions, cloth, riding the piece, `naizou_syo` pickup) | whole body CPU-skinned at its pose and sliced by `mgrr-cut` into Rapier pieces when Zandatsu-able (exe flag; the torso test and the Gekko's legless / stunned cases inferred; else a 20-damage hit); limbs / Gekko legs cut when their joints lie past the plane; the gut as the exe (bone 2 / 3, 0.1 m test, bone pose, scale 1, `0001` at 2× → `0002`, riding the half) but no cloth, its hand attach inferred (centre in the palm), glow colour through `prefogcolor_enhance`, dropped spines removed after 1 s; the perfect parry → stun `0xA0005` mapping inferred; hit / cut effects and hit-stop lengths inferred | not traced yet (§7 13c) |
+| Weak-point markers | `cWeakPointDisp` parts fed from the enemy info manager's Zan target list | `ui/weakpoint.rs` runs the exe's part states / sizes; fed with the Zandatsu-able enemies' datsu targets (RAY's body forced during the free cut); lit = the aim plane within the target's size | the list's feeding not traced (`docs/combat.md`) |
+| Ninja run / player effects | `DashStatePl0010` with the blend node, QuickTurn; foot contacts `+0x594` / `+0x598`; ground attributes | gears, foot phase, lean blend, mirrored units and release timer as the exe; root motion blended across fades (Raiden); QuickTurn = ground turn; contacts from the footstep `SeTrack` events at the lower foot; every attribute call on attribute 0 | contact test and surface attributes not traced (`docs/player.md`) |
 | Boss flow (RAY) | phase trigger scripts, in-engine cutscenes (`btl_ray_ev`, the roof intro, the ending), event cameras; the scripted end `90A4` / `90AC` | `boss_tick` director with the same beats (fight → QTE → fade → roof → stream → last QTE → free cut → fade); cutscenes stubbed as fades; event camera framing Raiden's hips against RAY's chest (inferred distances); the end is a free cut in Blade Mode through RAY as a whole (halves pushed 2 m/s, tipped 0.3 rad/s) | cutscenes are 16, event cameras not traced (`docs/bosses.md`) |
 | RAY movement / attacks | 18 m Havok proxy; `0xBA` laser bullets; `NEWTOWER` missile-stream paths; posture + stomp layer blends | ground follow under the root (walls 12 m up stop it); beams as additive cylinders through placed objects and `musen` walls; stream missiles straight at Raiden at 0.35× speed every 30 frames; the nearest layer's motion; incoming cue for RAY volumes within 6 m and a 24 m weak lunge (so the parry is reachable); roof cycle entries 6 / 7 / 9 skipped | proxy filter, bullets and paths not traced (§7 14b) |
 | Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | skipped (`fx::KNOWN_GAPS`, `--fx-known-gaps` to spawn): our sprite pass turns them into screen-filling red rectangles | flare effect type not simulated yet (§7 14b, `docs/fx.md`) |
@@ -1346,3 +1382,48 @@ and Read the PNG.
   - **Gaps** (§7 row 14b): the left-arm QTE and the `em0201` arm, the `NEWTOWER` stream
     paths, roof cycle entries 6 / 7 / 9, the scripted end, posture blending, the proxy,
     the laser bullets, event cameras / cutscenes, the lens flares. Next: Sam.
+- **2026-10-05** — **Feedback fix pass (14f) ✅** (owner items 1–5; `docs/combat.md`,
+  `docs/player.md`, `docs/enemies.md`, `docs/blademode.md`, `docs/fx.md`).
+  - **Weak points + Zandatsu rule**: `ui/weakpoint.rs` runs `hud0025` parts as the exe's
+    `cWeakPointDispParts` (`0x00CF3100`: 10 / 11 m, lit → state 2 +
+    `core_se_btl_zangeki_mark`, cut → 1 + 3, size formula), Blade Mode only. A soldier is
+    Zandatsu-able only in the stun reactions `0xA0005` / 6 / 8 (`+0x68C`; 10 s lying,
+    no death at 0 HP), entered from the perfect parry (mapping inferred). Datsu target:
+    bone 2 or 3 at random, size 10 cm (`0x00B34E20`); the gut needs the plane within
+    0.1 m (`0x00C51ED0`) and starts at the bone's world pose, scale 1 (`0x00C5F540`),
+    plays `0001` at 2× → `0002` (`0x00AE4160`), rides the cut half (`0x00AE11F0`), drops
+    when Blade Mode ends; glow tinted blue; held in the left hand, crushed at 3.0 s.
+    Gekko target bone 7 / `et0520`; RAY's body marked during the free cut. The old
+    "stunned or ≤ 40 % HP" and 0.35 m chest rules are gone.
+  - **Gekkos**: `0x00CA6270` keeps a group when `Difficulty & (1 << difficulty)`; pa10's
+    are Very Hard / Revengeance only; `prologGekkoAppearEvent` is only in the unused pa40
+    prototype. Default Normal; `--spawn` dev-only; `very_hard` accepted.
+  - **Ninja run**: `DashStatePl0010` enter / execute (`0x00BC9C70` / `0x00BDD4E0`): moving
+    entry into the loop (5-frame blend), start motion + EST 9 from a standstill, gear 2 → 3
+    after 100 frames (gear-up + EST 9 / 8), 10-frame release grace, lean blend node with
+    ±60 side units (`0x00BA9ED0`), foot-phase choice of loops / gear-up / stops
+    (`0x00BA9E10`), gear-3 slide stops with EST `0x20` / `0x21`. Mirrored map units now
+    play mirrored (`Skeleton::mirror_map`, `BoneTransform::mirrored`, `Pose::mirror_from`).
+  - **Footstep effects** (`player/fx.rs`): EST 10 at each ninja-run / landing / vault
+    contact, 10 / 11 on the knees with RT, landings 15 / 7, gear-up, slides; type-104
+    `PART`s call `EffectAttr.bxm` (core 110 / 115 / 118 dust); motion `EffectTrack`s
+    moved here from `combat.rs`. The run's own EST 12 is empty (no run dust in the game).
+  - **Blade Mode look** (with energy vs without): the screen tone and the slow's sounds
+    follow the slow (`Pl0000_updateSlow` `0x00BC27A0`), so Blade Mode with energy is
+    slowed and toned, without energy (empty bar, or the prologue, which has no energy
+    system) real time and untoned; no per-costume layout exists. The 斬 kanji is a chance
+    slow's (`Pl0000_slowZanDispOn`; Blade Mode's own slow passes 0): it no longer shows
+    for plain Blade Mode (`Slow::zan_disp`, `start_chance`).
+  - **Custom Body sheath**: `pl1013` drew flat white because `TextureCache` cached the
+    helmet `pl1014`'s miss of the sheath's atlas `595199f5`; misses are no longer cached
+    and the parts share one texture pool.
+  - **Captures** `progress/2026-10-05_14f_fixes.mp4` (27 s: ninja run with sparks, the
+    jump landing, slide dust and the lean; prologue parry → marker → free-angle cut
+    through the target → spine → Zandatsu in hand → crush; the same in the Custom Body),
+    `_14f_fixes.png` (3x3: Blade Mode without energy (prologue) and with energy (Custom
+    Body) with the soldier marker, RAY's marker, marker / spine zooms, spine in hand,
+    kick-off, gear-up, slide dust). Scripts
+    `pa10_14f_run.input`, `pa10_14f_fight.input`.
+  - **Gaps**: the marker list's feeding, the stun's flag producer, the gut's cloth, hand
+    attach and `naizou_syo` pickup, the QuickTurn, ground attributes; `pa10_13b.input`
+    needs re-timing (a weakened soldier is no longer cut whole). Next: Sam (14c).

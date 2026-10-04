@@ -165,11 +165,21 @@ camera.
   except `_exp_` explosions (cars blow up from damage, not cuts); one blade hit sound
   per cut by material (*inferred*: `core_se_hit_wood_solid` / `_metal_hollow` /
   `_metal_pipe` / `_metal_solid`; the game picks it from the collision surface).
-* Screen *(inferred)*: a blue tone through the GAD filter pass (`filter00`, colour
-  0.66 / 0.84 / 1.0 and saturation −0.5 eased over 20 frames) and a thin glowing
-  line along the cut through the aim point, standing in for the exe's blade-plane disc
-  effect. The `ZanDisp` kanji overlay (`EffectZanDisp_update` `0x00D2DF10`, shown on
-  chance slows via `Pl0000_slowZanDispOn` `0x00B7AA00`) is not drawn.
+* Screen: the tone belongs to the **slow**, not to Blade Mode *(exe)*:
+  `Pl0000_updateSlow` (`0x00BC27A0`) starts its screen effect when a slow begins (with
+  `core_se_btl_slow_in`). So the prologue's Blade Mode (costume 14, no slow,
+  `0x0085C0E0` → 0) keeps the stage's colours, while the Custom Body's (world at 0.4)
+  is toned; the parry and Zandatsu slows tone the screen in both. No per-costume Blade
+  Mode layout or effect exists (the Blade Mode enter effect, EST 0 or 2 by
+  `FUN_00BD9220`, depends on the slow mode; the prologue UI variants are only item /
+  radar / enemy target / weapon info). The tone itself *(inferred)*: the GAD filter
+  pass (`filter00`, colour 0.66 / 0.84 / 1.0 and saturation −0.5 eased over 20 frames,
+  `PlayerStatus.slowed`), and a thin glowing line along the cut through the aim point
+  stands in for the exe's blade-plane disc effect. So Blade Mode **with energy** (fuel-cell
+  rules, energy left: `0x0085C0E0` → 1) is slowed, toned and plays the slow's sounds;
+  **without energy** (an empty bar, or the prologue, which has no energy system) it runs
+  in real time with the stage's colours. Neither shows the 斬 kanji (`hud0001`): only a
+  chance slow does (`docs/combat.md` "Battle HUD").
 
 ## What can be cut *(exe data)*
 

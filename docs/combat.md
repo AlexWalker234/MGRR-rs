@@ -19,10 +19,13 @@ GameSet::Objects (60 Hz)
                    2. soldiers' attack windows vs Raiden's capsule -> on_enemy_hit
                       (parried / perfect parry / damage); "attack coming" areas -> incoming
                    3. target: lock-on kept, else nearest within 15 m weighted to the stick
-                   4. Blade Mode cuts through soldiers -> pieces, spine
-                   5. Zandatsu: spine in reach; the crush removes it
+                   4. Blade Mode cuts through soldiers -> pieces, the gut (spine)
+                   5. weak points: Zandatsu-able enemies' datsu targets (Blade Mode only)
+                   6. Zandatsu: spine in reach; the crush removes it
                    -> CombatIn for the next tick
-GameSet::Motion    spine_pose (countdown; in Raiden's left hand during the Zandatsu)
+GameSet::Ui        update_hud: the weak-point markers (ui/weakpoint.rs, hud0025)
+GameSet::Motion    spine_pose (the gut's motions, riding its cut half, dropping;
+                   in Raiden's left hand during the Zandatsu)
 ```
 
 ## Attack volumes *(exe data)*
@@ -79,8 +82,13 @@ window (`+0xB90`), and can parry out of his own attacks in their cancel windows 
   `core_se_grd_sword`, and the soldier is knocked back (`0xA0002`, `5010`).
 * A hit in the first 10 frames is a **perfect parry** *(inferred window)*: the counter
   `0x3E0` with the stance's slow `Pl0000_startSlow(45, 1, 0.1)` (the world at 0.1 for
-  45 frames). The counter hits the soldier heavily and stuns it for 120 frames, during
-  which Blade Mode cuts go through it *(inferred)*.
+  45 frames). The soldier goes into the stun reaction `0xA0005` (*inferred* mapping: the
+  exe enters it on the hit flag `0x800000`, whose producer was not traced): down
+  (`0x1A7`, `Em0010_5143`) and lying (`0x1A8` loop) for parameter `0x47` = 10 s; a hit
+  plays `0x1E3` / `0x1E4` (`0xA0006`) then lies again (`0xA0008`). In these reactions
+  the soldier is **Zandatsu-able** (the flag `+0x68C`, vtable `+0x1D4` / `+0x1D8`, set
+  only by `0xA0005` / 6 / 7 / 8 / `0x12` / `0x14`) and does not die at 0 hit points
+  (`Em0010_onHit`).
 
 ## Hit effects and hit-stop
 
@@ -116,8 +124,14 @@ state 5 (reset) + 2 (blink-in, three closing triangles), held, state 1 (fade) on
 ## Battle HUD
 
 The display parts load `hud%04x.uid` from the `hud` package (`0x00CC9000(2, id)`):
-**斬** `hud0001` (`cEffectZanDisp`) while in Blade Mode and **奪** `hud0060`
-(`cEffectDatsuDisp`) in the Zandatsu: state 0 + 1 (zoom in), state 2 (fly off).
+**斬** `hud0001` (`cEffectZanDisp`) and **奪** `hud0060` (`cEffectDatsuDisp`, in the
+Zandatsu) play state 0 + 1 (zoom in), state 2 (fly off). 斬 shows while `DAT_01DC08D4` is set
+(`EffectZanDisp_update` `0x00D2DF10`), which only a **chance slow** sets
+(`Pl0000_startSlow` with its 斬 argument → `Pl0000_slowZanDispOn` `0x00B7AA00`, with
+`core_se_btl_char_zan`: hint kinds 4 / 5 of `0x00BC8C50`, enemy / event requests through
+`0x00B89DB0`); Blade Mode's own slow passes 0 (`Zangeki_startBladeModeSlow`
+`0x00BBC0E0`), and the slow's end or Blade Mode's exit clears it *(exe)*. Our enemies
+request no chance slow yet, so 斬 does not show (`Slow::start_chance` is the hook).
 The **button prompt** `hud0530` (`cQTEButton`; `huda530` is the keyboard one): game code
 requests a button mask each frame (`0x00CBC8F0`); the part plays state 0 (appear),
 5 (loop) while requested, 1 (gone) or 2 (pressed) four frames after the requests stop
@@ -135,9 +149,9 @@ living enemy's box (its capsule, at least ±0.7 m):
 
 * **Soldiers**: the plane is *through the torso* when it parts the pelvis (bone 0) from
   the chest (`0x003`) or runs within 0.15 m of either *(inferred)*. Through the torso it
-  goes **through** the soldier when it is stunned (perfect parry) or down to 40 % of its
-  hit points *(inferred rule; the exe's cut permission `0x00B392C0` works on `CutInfo`
-  regions not traced to their producer)*: the body is skinned on the CPU at its current
+  goes **through** the soldier when it is Zandatsu-able (the stun reactions above:
+  `Em0010_cutEvaluate` `0x00B392C0` gives the cut kind `0x10` only then *(exe)*; the
+  torso test itself is inferred, `CutInfo` regions not traced): the body is skinned on the CPU at its current
   pose (`CutSource::bake`: the WMB's batches with their bone sets,
   `skin = bone_world × translate(-bind)`), sliced by `mgrr-cut`, and the halves become
   Rapier pieces drawn with the soldier's own translated materials and its `css00`
@@ -149,13 +163,58 @@ living enemy's box (its capsule, at least ±0.7 m):
 * **Gekko**: lower legs (knee `0x052` / `0x032`, foot `0x056` / `0x036`) on the far side
   of the plane from the body are cut off (with the upper leg when the knee is too):
   hit points −20 %, the leg-cut state and the fall. Through the body (within 0.8 m of
-  the root) it goes through when the Gekko is legless, stunned or down to 40 %, else a
-  20-damage hit.
+  the root) it goes through when the Gekko is Zandatsu-able: stuck after its jump slam
+  (`0x10003`, `0x00B6A370` sets the flag every frame) *(exe)*, legless or stunned
+  *(inferred)*; else a 20-damage hit.
 
-When the plane passes within 0.35 m of the chest bone (0.9 m of the Gekko's core), the
-**spine** is exposed *(inferred test)*: the `et0501` model at the chest, plus
-`core_se_btl_datsu_target`. It can be grabbed for 600 frames (counted at the world rate,
-at least 0.05 per tick).
+### Weak points *(exe + inferred registration)*
+
+In Blade Mode the Zandatsu targets show as **red open squares** (`ui/weakpoint.rs`):
+
+* `cWeakPointDisp` (`0x00CC1850`, update `0x00D36380`) keeps up to 30
+  `cWeakPointDispParts` (`0x00D36300`); a slot registers each frame (`0x00CDA6C0`) only
+  while Raiden is in Blade Mode (his `+0x4C0` bit 0, *inferred* meaning).
+* The part is `hud0025` (factory `0x54` → `cWeakPointDispBase`, `UiLayout_loadUid(2,
+  0x25)`): a red 9-grid square (node 55), four corner brackets (51..54), four arrows
+  (11..14). Update `0x00CF3100`: it appears (state 0) within 10 m of the camera
+  (`DAT_0163B618`) or when forced; while shown, a change of "lit" plays state 2 (the
+  arrows close, `core_se_btl_zangeki_mark`) or 3; beyond 11 m (`DAT_01641014`) or
+  unrequested it goes; once cut it plays states 1 + 3. Size: nodes 1 and 55 scale by
+  `(size + 14) / 34`, the corners sit at `±(size − 20) / 2`.
+* Where: the enemy's **datsu target** (below). Lit: the current aim plane passes within
+  the target's size (the gut test). Which entries the exe's marker list reads (the
+  enemy info manager `0x1D616D0`, `+0x134`) was not traced to the soldiers: our
+  registration (Zandatsu-able enemies' targets; RAY's body, forced, while its free cut is
+  armed) is *inferred*.
+
+### The spine (the "gut" object) *(exe)*
+
+* **Datsu targets** (`_ZanTargetWork`, 0x90 bytes, `0x00405140` + `0x00C5ABE0`, through
+  `0x0093C1F0`): a soldier registers type 2 ("gut") on bone **2 or 3 at random**, no
+  offset, size 10 (`0x00B34E20`, at startup and on hits); the Gekko type 4
+  ("mechanical") on bone 7 (`0x00B67A90`). The size is in centimetres. `0x0093C1F0`
+  rolls the kind from `core.dat` `datsuSetTable.bxm` (row = the soldier's `+0xBAB`:
+  blue / red / yellow / white / rainbow / none percentages; the row's source was not
+  traced, R-00's soldiers are drawn blue).
+* **The cut** (`0x005EFA10` → `0x00C5F540`): for a Zandatsu-able enemy the target test
+  `0x00C51ED0` passes when the cut plane runs within `size × 0.01` m (**0.1 m**) of the
+  target bone; only then is the gut created (`"gut"` `0x40501` = `et0501`, or
+  `"mechanical"` `0x40520` = `et0520`) and signal `0x14` fires the Zangeki states'
+  `DatsuTargetCreateSlot` (Raiden's `+0x3E4` = 1). A cut that misses it still parts the
+  enemy, without a spine. Sound `core_se_btl_datsu_target`.
+* **Pose**: the gut object (`BehaviorDatsu`, init `0x00ACDF10`) starts at the target
+  bone's **world position and rotation**, at its own scale 1 (the creator passes no
+  scale). `et0501` is a 41-bone, 1 m chain (meshes `naizou_dai` / `naizou_tyu` /
+  `blue_dai` / `blue_tyu` / `blue_dai2`). It plays `0001` at 2× (`0x00AE4160`), then
+  `0002` with its cloth (`_1_0_clp.bxm`); `et0520` plays `0001` then `0000`
+  (`0x00AE4460`). The glow meshes take the kind's colour (`0x00AC6A70`: blue
+  `0xFF00FFFF`, red, yellow, white, rainbow).
+* **Riding** (`0x00AE11F0`): while the gut waits (state 0: 120 frames at the world rate;
+  state 1: while Raiden stays in a Zandatsu-able state) it follows the cut piece that
+  holds its bone. Then (`0x00AE1C40` state 2) it drops as a rigid body and, at rest,
+  becomes the pickup `naizou_syo` (`0x70500`; not done here, it is removed after 1 s).
+* **Captures**: before the cut there is nothing to see but the marker; after it the
+  spine rides the upper half; the Zandatsu holds it in Raiden's left hand.
 
 ### Blade Mode slow in R-00
 
@@ -170,12 +229,15 @@ compare.
 Interact (B / F) in Blade Mode with a spine within 3 m *(inferred reach)* enters
 `ZangekiDatsuPl0010_enter` (`0x00BCD390`): the Blade Mode slow ends, Raiden turns to the
 spine, plays `pl0010_8550` (map `0x115`, 308 frames) with `Pl0000_startSlow(180, 1, 0.01)`,
-and posts `core_se_btl_char_datsu_in` and `bgm_Datsu_Enter`. The spine hangs from his left
-hand (bone `0x00D`). At 3.0 s, the motion's own `core_se_btl_datsu_crush` SE time, comes the
+and posts `core_se_btl_char_datsu_in` and `bgm_Datsu_Enter`. The gut is taken from his
+target (`+0x338`; the state's `+0x54`). It hangs from his left hand (bone `0x00D`, its
+centre in the palm, rotated with the hand: *inferred*, the hand attach was not traced).
+At 3.0 s, the motion's own `core_se_btl_datsu_crush` SE time, comes the
 **crush**: hit points back to 500, Blade Mode energy refilled, `core_se_btl_char_zandatsu`,
 and the spine removed. At the end: `core_se_btl_char_datsu_out`, `bgm_Datsu_Exit`, idle.
-The motion's SeTrack plays the blood / crush sounds, its `EffectTrack` EST 155 of
-Raiden's pack (`EffDataId 0x10010`, *inferred* to be `pl000f`). The **camera** eases
+The motion's SeTrack plays the blood / crush sounds; its `EffectTrack` starts EST 155 of
+Raiden's pack (`EffDataId 0x10010` = `pl000f`, `player/fx.rs`) at the grab, the blue
+fluid; nothing in the data marks the crush itself with an effect. The **camera** eases
 over 12 frames into a close-up in front of Raiden's left side, 40° field of view
 *(inferred: the exe's Zandatsu camera was not traced)*, and back at the end.
 
@@ -208,15 +270,24 @@ rifle soldier (10.4 s; two rounds deflected at 12.8 s), lock-on (marker), a ligh
 with sparks, the RPG soldier's rocket explodes on Raiden (13.9 s), Blade Mode through
 the weakened rifle soldier (15.6 s, spine). Ninja run at the RPG soldier, a second rocket,
 Blade Mode takes his left leg (20.1 s): he lies; the last cuts go through a car.
+(Since 14f only a Zandatsu-able enemy is cut whole: re-time this script before reuse.)
+
+Feedback pass 14f (`progress/2026-10-05_14f_fixes.mp4`, 27 s; commands in CLAUDE.md §8):
+`pa10_14f_fight.input` parries soldier #2 into the stun (lying), steps back, enters Blade
+Mode (the red square on his datsu target bone), flicks a free-angle cut through it (the
+log prints `cut 0.00 m from its datsu target`), and the spine rides up out of the cut;
+the Zandatsu takes it into Raiden's left hand and crushes it (10.6 s). The same script
+plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 
 ## Deviations
 
 | Area | Exe | Here | Why |
 |---|---|---|---|
 | Hit tests | Havok shape casts of the attack shapes against the hit bodies | capsule / box vs the hulls' bone-space boxes, sampled segment–box distance | shapes' consumer not traced |
-| Perfect parry | timing test not traced | first 10 frames of the stance; counter = heavy hit + 120-frame stun | inferred |
-| Cut permission | not traced (enemies flash when cuttable) | stunned or ≤ 40 % hit points; else 20-damage heavy hit | inferred |
-| Spine | `DatsuTargetCreateSlot` in the Zangeki states, the cut must cross the target box | plane within 0.35 m of the chest bone; `et0501` in its bind pose, ×0.5 | box and motions not traced |
+| Perfect parry | timing test not traced; the stun `0xA0005` follows hit flag `0x800000` | first 10 frames of the stance; the perfect parry puts the soldier in `0xA0005` | flag producer not traced |
+| Cut permission | the Zandatsu-able flag (`+0x68C`) of the stun reactions; `CutInfo` regions for the rest | the flag (exe) for whole-body cuts, a torso test (pelvis / chest, 0.15 m) to tell them from limbs; else a 20-damage heavy hit | regions' producer not traced |
+| Weak-point markers | `cWeakPointDisp` fed by the enemy info manager's Zan target list | Zandatsu-able enemies' datsu targets (RAY's body during the free cut, forced); lit = the aim plane within the target's size | the list's feeding for these enemies not traced |
+| Spine | gut object `BehaviorDatsu`: the target test, the bone's pose, motions + cloth, riding the piece, dropped → `naizou_syo` pickup | the test, pose, motions and riding as the exe; no cloth simulation (the `0002` pose stays rigid); in the hand: centre in the palm, the hand's rotation; glow colour through `prefogcolor_enhance`; dropped spines fall and go after 1 s | hand attach, cloth and pickups not done |
 | Zandatsu prompt | `cQTEButton` requested by game code | B (`0x2`) while a spine is in reach, pad glyphs also for the keyboard | the Zandatsu's request not found |
 | Zandatsu camera | the Zangeki / Datsu camera states | eased close-up of Raiden's left side, 40° | not traced |
 | Lock-on | `Camera::StateLockOn` update | `CameraFactorEnemy` window / elevation / distance eased at 0.08 a frame; `LockOnHeightBase`, predictive rate and the look-up / look-down limits unused | update not traced |

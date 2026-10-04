@@ -9,10 +9,9 @@
 //! its `css00` cut-surface material on the cut faces.
 //!
 //! Zandatsu (`ZangekiDatsu*`, the `DatsuTargetCreateSlot` of the Zangeki
-//! states): a Blade Mode cut through a soldier's torso exposes its spine —
-//! the "gut" object `et0501` (meshes `naizou_*` / `blue_*`) the player code
-//! creates (`0x00B88B90`). The torso test (the plane passing within 0.3 m of
-//! the chest bone) is *inferred*.
+//! states): a Blade Mode cut through a Zandatsu-able soldier that passes
+//! within 0.1 m of its datsu target's bone creates the "gut" object `et0501`
+//! there (`0x00C5F540`, test `0x00C51ED0`; `docs/combat.md` "Spine").
 
 use crate::blade::objects::{CutModel, DamageInfo};
 use crate::render::material::D3dMaterial;
@@ -111,14 +110,26 @@ impl CutSource {
     }
 }
 
-/// An exposed spine (the Zandatsu target).
-#[derive(Component, Debug, Clone, Copy)]
+/// An exposed spine (the Zandatsu target): the "gut" object `BehaviorDatsu`
+/// (`docs/combat.md` "Spine").
+#[derive(Component, Debug, Clone)]
 pub struct Spine {
+    /// World position of its centre (bone 0), for the Zandatsu reach.
     pub position: Vec3,
-    /// Frames it stays grabbable.
-    pub life: f32,
+    /// `+0x874` state: 0 appearing (120 frames at the world rate), 1 waiting
+    /// for the Zandatsu, 2 dropped (falling), 3 resting (removed soon).
+    pub state: u8,
+    /// Frames left in the state (world rate).
+    pub timer: f32,
     /// In Raiden's left hand (the Zandatsu).
     pub grabbed: bool,
+    /// The cut piece it rides on (the half that holds the target bone,
+    /// `0x00AE11F0`) and its transform relative to that piece.
+    pub follow: Option<(Entity, Mat4)>,
+    /// Fall speed once dropped (m/s).
+    pub fall: f32,
+    /// The appear motion (`0001` at 2×) then the held one.
+    pub anim: mgrr_anim::AnimPlayer,
 }
 
 #[cfg(test)]

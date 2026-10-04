@@ -283,7 +283,9 @@ cutscene. Here:
 * `bgm_Zangeki_SP_Ray2_Enter` plays, and the LT prompt shows (`0x800000`).
 * The world stays slowed to 0.25.
 * In Blade Mode, Raiden's cut plane goes through RAY as a whole (`cut_whole`,
-  `mgrr-cut`).
+  `mgrr-cut`). While the free cut is armed, RAY's chest shows the red weak-point square
+  (`hud0025`, `docs/combat.md` "Weak points"), forced at any distance, 2.5 m half size
+  *(inferred: RAY's target entry was not traced)*; no spine comes out.
 * The two halves topple apart and stay, with no debris burst.
 * Then `_Exit` and `bgm_MG_Ray_Disappeared` play, and the outro fades out after 6 s.
 * With no cut within 20 s, RAY plays `0x8F` and falls apart by itself.

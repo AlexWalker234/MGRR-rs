@@ -444,7 +444,7 @@ impl Ray {
         };
         let Some(m) = self.lib.motion(&u.motion) else { return false };
         let seq = self.lib.seq(&u.motion);
-        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE };
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
         self.motion.play(track, blend * 60.0);
         self.speed = speed;
         self.hit_done.clear();

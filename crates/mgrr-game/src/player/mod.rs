@@ -18,6 +18,7 @@
 
 pub mod blade;
 pub mod controller;
+pub mod fx;
 pub mod motion;
 pub mod physics;
 
@@ -154,25 +155,37 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
     spawn_model_draws(commands, root, &model, Some(&skin), true);
 
-    // Parts.
+    // Parts. Their textures form one pool: a part may use another's (the
+    // Custom Body's helmet `pl1014` draws with the sheath `pl1013`'s atlas).
     let mut parts = PlayerParts::default();
-    for p in loadout.parts() {
-        let Some(path) = costume::object_path(p.id) else { continue };
-        let files = match ObjectFiles::load(vfs, &path) {
-            Ok(f) => f,
-            Err(e) => {
-                warn!("part {path}: {e}");
-                continue;
+    let part_files: Vec<(costume::Part, String, ObjectFiles)> = loadout
+        .parts()
+        .into_iter()
+        .filter_map(|p| {
+            let path = costume::object_path(p.id)?;
+            match ObjectFiles::load(vfs, &path) {
+                Ok(f) => Some((p, path, f)),
+                Err(e) => {
+                    warn!("part {path}: {e}");
+                    None
+                }
             }
-        };
-        let (pwmb, ptex) = files.model()?;
-        let sets = texture_sets(&hair, &ptex, &tex, shared_set.as_ref());
+        })
+        .collect();
+    let mut part_models = Vec::new();
+    for (_, _, files) in &part_files {
+        part_models.push(files.model()?);
+    }
+    for (i, (p, path, files)) in part_files.iter().enumerate() {
+        let (pwmb, ptex) = &part_models[i];
+        let mut sets = texture_sets(&hair, ptex, &tex, shared_set.as_ref());
+        sets.extend(part_models.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, (_, t))| t.clone()));
         let refs: Vec<&TextureSet> = sets.iter().collect();
         let name = costume::object_name(p.id).unwrap_or_default();
         let skinned = !pwmb.bone_sets.is_empty();
-        let mut pmodel = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, &pwmb, &refs, skinned);
+        let mut pmodel = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, pwmb, &refs, skinned);
         hide_meshes(&mut pmodel, |n| p.mesh_visible(n));
-        let mut part = AttachedPart::new(Skeleton::from_wmb(&pwmb), &p.links);
+        let mut part = AttachedPart::new(Skeleton::from_wmb(pwmb), &p.links);
         // The part's own default motion (`<part>_0000.mot`, frame 0) poses
         // its unlinked bones: the sheath's swing, the visor, the face.
         if let Some(m) = default_motion(&files.dat, &name, &part.skeleton) {
@@ -185,7 +198,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         let pjoints: Vec<Entity> =
             (0..=pwmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
         if skinned {
-            let pskin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&pwmb))), joints: pjoints.clone() };
+            let pskin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(pwmb))), joints: pjoints.clone() };
             spawn_model_draws(commands, holder, &pmodel, Some(&pskin), true);
         } else {
             spawn_model_draws(commands, holder, &pmodel, None, true);
@@ -262,6 +275,10 @@ pub struct PlayerStatus {
     /// The lock-on / auto-target position (the camera's lock-on view).
     pub target: Option<Vec3>,
     pub locked: bool,
+    /// The player's slow runs (`Pl0000 +0x341C`): the screen tone.
+    pub slowed: bool,
+    /// The 斬 display is on (`Slow::zan_disp`).
+    pub zan_disp: bool,
 }
 
 impl Default for PlayerStatus {
@@ -281,6 +298,8 @@ impl Default for PlayerStatus {
             cam_yaw: 0.0,
             target: None,
             locked: false,
+            slowed: false,
+            zan_disp: false,
         }
     }
 }
@@ -290,11 +309,13 @@ impl Default for PlayerStatus {
 #[derive(Resource, Clone)]
 pub struct PlayerParams(pub std::sync::Arc<mgrr_formats::battle_param::BattleParams>);
 
-/// One-tick events of the player for the battle systems.
-#[derive(Resource, Debug, Default, Clone, Copy)]
+/// One-tick events of the player for the battle and effect systems.
+#[derive(Resource, Debug, Default, Clone)]
 pub struct PlayerEvents {
     /// The Zandatsu crush happened (the spine is used up).
     pub zandatsu_crush: bool,
+    /// Effects of Raiden's pack his states started (`fx::player_fx`).
+    pub fx: Vec<controller::FxEvent>,
 }
 
 /// Yaw (radians, `atan2(dx, dz)` of the view direction) of the camera the
@@ -307,7 +328,8 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<PlayerStatus>()
+        app.add_plugins(fx::PlayerFxPlugin)
+            .init_resource::<PlayerStatus>()
             .init_resource::<PlayerEvents>()
             .init_resource::<CameraYaw>()
             .add_systems(FixedUpdate, player_tick.in_set(GameSet::Objects).run_if(in_state(AppState::InGame)))
@@ -341,8 +363,9 @@ pub fn player_tick(
     let Ok((mut c, mut a, mut t)) = q.single_mut() else { return };
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
-    let out = c.tick(&input.pad, cam.0, world);
+    let mut out = c.tick(&input.pad, cam.0, world);
     events.zandatsu_crush = out.zandatsu_crush;
+    events.fx = std::mem::take(&mut out.fx);
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     // Hit-stop holds the world with Raiden.
@@ -376,6 +399,8 @@ pub fn player_tick(
         cam_yaw: cam.0,
         target: c.combat.target,
         locked: c.combat.locked,
+        slowed: c.slow.world_rate() < 0.99,
+        zan_disp: c.slow.zan_disp,
     };
 }
 

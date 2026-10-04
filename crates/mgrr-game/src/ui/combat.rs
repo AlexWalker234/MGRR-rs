@@ -3,7 +3,7 @@
 //!
 //! | layout | class (init) | shown |
 //! |---|---|---|
-//! | `hud0001` | `cEffectZanDisp` (`0x00D23640`) | 斬 while in Blade Mode |
+//! | `hud0001` | `cEffectZanDisp` (`0x00D23640`) | 斬 during a chance slow (`Slow::zan_disp`) |
 //! | `hud0060` | `cEffectDatsuDisp` (`0x00D23540`) | 奪 during the Zandatsu |
 //! | `hud0523` | `cLockOnMarkerDisp` (`0x00D252E0`) | on the locked enemy |
 //! | `hud0530` | `cQTEButton` (`0x00D25580`; keyboard `huda530`, `0x00D25600`) | button prompt |
@@ -159,9 +159,9 @@ impl CombatHud {
         })
     }
 
-    /// One fixed step: Blade Mode, the Zandatsu, the lock and the prompt
-    /// request of this tick (`QTEButton_request(mask)`).
-    pub fn update(&mut self, lib: &UiLibrary, dt: f32, blade: bool, zandatsu: bool, lock: Option<Vec3>, request: Option<u32>) {
+    /// One fixed step: the 斬 display flag, the Zandatsu, the lock and the
+    /// prompt request of this tick (`QTEButton_request(mask)`).
+    pub fn update(&mut self, lib: &UiLibrary, dt: f32, zan_disp: bool, zandatsu: bool, lock: Option<Vec3>, request: Option<u32>) {
         let prompt = request.is_some();
         // A different button: the prompt starts over.
         if let Some(m) = request {
@@ -169,8 +169,9 @@ impl CombatHud {
                 self.qte_step = 0;
             }
         }
-        // 斬 in Blade Mode, replaced by 奪 for the Zandatsu.
-        self.zan.set(lib, blade && !zandatsu);
+        // 斬 while a chance slow shows it (`EffectZanDisp_update` reads
+        // `DAT_01DC08D4`; Blade Mode alone never sets it), 奪 for the Zandatsu.
+        self.zan.set(lib, zan_disp && !zandatsu);
         self.datsu.set(lib, zandatsu);
         self.zan.update(dt);
         self.datsu.update(dt);
