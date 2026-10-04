@@ -158,7 +158,8 @@ MGRR-rs/
                           builder (images, grids, messages with the game's fonts, outlines,
                           gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
                           menu), player HUD (hud_black0022), ckmsg subtitles
-    mgrr-game/            game loop, entities, camera, input        [planned]
+    mgrr-game/            the game: Bevy app (ECS entities, 60 Hz fixed-step logic in the
+                          original update order, camera, input)      [planned, subsystem 9]
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
@@ -476,10 +477,20 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ✅ | Footsteps / sword SFX play |
 | 7 | **Music**: stream CPKs, interactive BGM layers | ✅ | Stage BGM plays with Wwise state switches |
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ✅ | Title screen + HUD render |
-| 9 | **Movies**: USM playback | 🔨 next | Intro movie plays |
-| 10 | **Gameplay**: player controller, camera, Blade Mode | ⏳ | Raiden runs, attacks, Blade Mode cuts |
-| 11 | **Enemies / AI**, physics/collision | ⏳ | |
-| 12 | **Save data, scripting/events, cutscenes** | ⏳ | |
+| 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | 🔨 next | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
+| 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ⏳ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
+| 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ⏳ | Raiden playable on pa10 with the game's controls and camera |
+| 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, Zandatsu | ⏳ | Objects and enemies cut like the game |
+| 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ⏳ | R-00 enemies fight Raiden |
+| 14 | **Bosses**: Metal Gear RAY, Blade Wolf, Mistral, Monsoon, Sundowner, Sam, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | ⏳ | each boss fight playable start to finish |
+| 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
+| 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
+| 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | ⏳ | full front-end; save/load |
+
+Scope (owner, 2026-10-04): the whole Steam game as a working Rust port on **Bevy** —
+every stage, enemy, boss, ninja run, Blade Mode, cutscenes — with the game's own
+shaders translated rather than imitated. The standalone `mgrr-viewer` stays as a dev
+tool; new gameplay code goes into the Bevy app.
 
 Each agent's handoff checklist:
 - [ ] Code builds, `cargo test --workspace` passes, clippy clean on new code.
@@ -566,6 +577,7 @@ and Read the PNG.
 | UI game logic | `cDryCellGauge2`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | viewer scripts the HUD values (`--hud-at`) and subtitle cues (`--subtitle-at`); fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo; numeric HUD strings and the BP row hidden | no gameplay state yet (subsystem 10) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
+| Engine runtime | PlatinumGames engine (own task/scene system) | Bevy app: ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered system sets | owner's choice (2026-10-04); behaviour must still match 1:1 |
 
 ---
 
@@ -715,3 +727,7 @@ and Read the PNG.
     - the R-00 prologue really shows `hud_white0022`;
     - logo decode depends on ffmpeg.
   - Next: Movies.
+- **2026-10-04** — Scope widened by the owner: full game port on Bevy (all stages,
+  enemies, bosses, ninja run, Blade Mode, cutscenes) and the game's own shaders
+  translated. §7 queue re-planned: Bevy port → shaders → player → Blade Mode → enemies →
+  bosses → all stages → movies/cutscenes → front-end/saves. Next: Bevy port.
