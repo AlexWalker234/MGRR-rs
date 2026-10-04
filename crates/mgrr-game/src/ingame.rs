@@ -145,6 +145,10 @@ fn try_load(world: &mut World) -> Result<()> {
             }
         });
     }
+    // Radio: the phase's triggers, codec sequences and voice bank.
+    if let Err(e) = crate::radio::load(world, &vfs, &stage_desc, &cli) {
+        warn!("no radio: {e:#}");
+    }
     let from_title = world.resource::<crate::ingame::StageEntry>().from_title;
     let mut ui = world.resource_mut::<UiState>();
     ui.black = if from_title { 1.0 } else { 0.0 };

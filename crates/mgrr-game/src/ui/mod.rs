@@ -153,6 +153,8 @@ pub struct UiState {
     pub weak: Option<weakpoint::WeakPointHud>,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
+    /// The real-time radio window (`hud0016`, `crate::radio`).
+    pub radio: Option<mgrr_ui::radio::RadioWindow>,
 }
 
 impl UiState {
@@ -180,6 +182,7 @@ impl UiState {
             boss: None,
             weak: None,
             event_black: 0.0,
+            radio: None,
         })
     }
 
@@ -224,6 +227,9 @@ impl UiState {
     pub fn open_hud(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, phase: Option<&str>, cli: &crate::cli::Cli) -> Result<()> {
         let mut names: Vec<&str> = hud::PACKAGES.to_vec();
         names.extend(subtitle::PACKAGES);
+        names.extend(mgrr_ui::radio::PACKAGES);
+        names.sort_unstable();
+        names.dedup();
         self.load_packages(vfs, images, &names)?;
         let category = phase.and_then(mgrr_stage::costume::phase_number).map_or(0, mgrr_stage::costume::player_category);
         let style = match cli.hud_style.as_str() {
@@ -239,7 +245,15 @@ impl UiState {
             match self.lib.load_ckmsg_with(vfs, &mut sink, p) {
                 Ok(_) => {
                     let mut s = Subtitles::new(&self.lib, &format!("ckmsg_{p}"))?;
-                    let cues = if cli.subtitle_at.is_empty() { vec![(1.5, 5, 3.2), (5.5, 13, 3.5)] } else { parse_subtitles(&cli.subtitle_at)? };
+                    // Play mode: the radio sets the lines (`crate::radio`);
+                    // scripted runs keep the viewer's two demo lines.
+                    let cues = if !cli.subtitle_at.is_empty() {
+                        parse_subtitles(&cli.subtitle_at)?
+                    } else if cli.play_mode() {
+                        Vec::new()
+                    } else {
+                        vec![(1.5, 5, 3.2), (5.5, 13, 3.5)]
+                    };
                     for (t, seq, d) in cues {
                         s.add(t, d, seq);
                     }
@@ -290,6 +304,13 @@ impl UiState {
         } else {
             None
         };
+        self.radio = match mgrr_ui::radio::RadioWindow::new(&self.lib) {
+            Ok(w) => Some(w),
+            Err(e) => {
+                warn!("radio window: {e:#}");
+                None
+            }
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -301,6 +322,7 @@ impl UiState {
         self.combat = None;
         self.boss = None;
         self.weak = None;
+        self.radio = None;
         self.hud_alpha = 1.0;
     }
 
@@ -354,6 +376,9 @@ impl UiState {
         }
         if let Some(b) = &self.boss {
             misses += b.draw(&self.lib, list);
+        }
+        if let Some(r) = &self.radio {
+            misses += r.draw(&self.lib, list);
         }
         if let Some(s) = &self.subs {
             misses += s.draw(&self.lib, list);

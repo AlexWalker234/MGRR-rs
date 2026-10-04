@@ -9,7 +9,7 @@
 //! Plugins: `game` (states, fixed step, sets), `render` (materials, models,
 //! textures, background pass), `anim`, `stage`, `player`, `blade` (Blade
 //! Mode cuts, pieces), `fx`, `ui`, `audio`, `camera`, `input`, `title`,
-//! `ingame`, `capture`.
+//! `ingame`, `capture`, `radio` (triggers, codec sequences, voices).
 
 pub mod anim;
 pub mod audio;
@@ -27,6 +27,7 @@ pub mod game;
 pub mod ingame;
 pub mod input;
 pub mod player;
+pub mod radio;
 pub mod render;
 pub mod stage;
 pub mod title;
@@ -103,7 +104,7 @@ pub fn run() -> Result<()> {
             title::TitlePlugin,
             ingame::InGamePlugin,
         ))
-        .add_plugins(boss::BossPlugin)
+        .add_plugins((boss::BossPlugin, radio::RadioPlugin))
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);

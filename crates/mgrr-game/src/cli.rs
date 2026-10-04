@@ -175,6 +175,13 @@ pub struct Cli {
     /// Subtitle lines `seconds:seq[:duration]` (ckmsg of the phase).
     #[arg(long)]
     pub subtitle_at: Vec<String>,
+    /// No radio (the phase's trigger list, codec sequences, voices).
+    #[arg(long)]
+    pub no_radio: bool,
+    /// Start radio sequences by hand `seconds:name` (`pa10_009`; names in
+    /// `Codec_<phase>.rad`, `docs/radio.md`), on top of the triggers.
+    #[arg(long)]
+    pub codec_at: Vec<String>,
     /// Captures: seconds of title before the stage (the fade to black ends here).
     #[arg(long, default_value_t = 8.0)]
     pub title_seconds: f32,

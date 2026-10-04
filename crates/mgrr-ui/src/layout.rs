@@ -25,6 +25,9 @@ pub enum MessageSource {
     Seq { package: String, seq: u32 },
     /// A line of a loaded message bank (`ckmsg_pa10`) by sequence number.
     Bank { bank: String, seq: u32 },
+    /// A line of a loaded message bank by event id (`crc32` of the radio
+    /// line id, `cCkMsgDisp` `0x00CE2DB0`).
+    BankEvent { bank: String, event: u32 },
 }
 
 /// Code-side changes to one node (what the game's `cHud*` / `cTitle*`
@@ -41,6 +44,10 @@ pub struct NodeOverride {
     pub position: [Option<f32>; 2],
     /// Multiplies the node colour (and colour 2).
     pub tint: Option<[f32; 4]>,
+    /// The texture an image node draws instead of its atlas entry (the
+    /// `cUIEx0500` model nodes: a 3D model rendered into a texture, e.g. the
+    /// radio face in `hud0016`).
+    pub texture: Option<mgrr_render::ui::UiTexture>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]

@@ -164,6 +164,10 @@ struct BackgroundDraw {
     bind_group: BindGroup,
 }
 
+/// The game camera's views only (not the radio face camera, which clears to
+/// transparent).
+type BackgroundViews = (With<ViewTarget>, With<crate::camera::GameCameraView>);
+
 #[allow(clippy::too_many_arguments)]
 fn prepare_background(
     mut commands: Commands,
@@ -172,7 +176,7 @@ fn prepare_background(
     mut pipelines: ResMut<SpecializedRenderPipelines<BackgroundPipeline>>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
-    views: Query<(Entity, &ExtractedView, &bevy::render::view::Msaa), With<ViewTarget>>,
+    views: Query<(Entity, &ExtractedView, &bevy::render::view::Msaa), BackgroundViews>,
 ) {
     let (Some(bg), Some(pipeline)) = (bg, pipeline) else { return };
     for (entity, view, msaa) in &views {
@@ -225,6 +229,20 @@ pub fn spawn_model_draws(
     skin: Option<&bevy::mesh::skinning::SkinnedMesh>,
     no_culling: bool,
 ) {
+    spawn_model_draws_on(commands, parent, model, skin, no_culling, bevy::camera::visibility::RenderLayers::default());
+}
+
+/// `spawn_model_draws` on render layers `layers` (the radio face camera
+/// draws layer 1 only).
+pub fn spawn_model_draws_on(
+    commands: &mut Commands,
+    parent: Entity,
+    model: &model::GameModel,
+    skin: Option<&bevy::mesh::skinning::SkinnedMesh>,
+    no_culling: bool,
+    layers: bevy::camera::visibility::RenderLayers,
+) {
+    let default_layers = layers == bevy::camera::visibility::RenderLayers::default();
     for d in &model.draws {
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),
@@ -238,6 +256,9 @@ pub fn spawn_model_draws(
         }
         if no_culling || d.skinned {
             e.insert(bevy::camera::visibility::NoFrustumCulling);
+        }
+        if !default_layers {
+            e.insert(layers.clone());
         }
     }
 }

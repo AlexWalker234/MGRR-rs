@@ -24,7 +24,14 @@ async def main() -> None:
     cfg = json.load(open(os.path.join(ROOT, ".mcp.json")))["mcpServers"]["ghidra"]
     env = dict(os.environ)
     env.update(cfg["env"])
-    params = StdioServerParameters(command=cfg["command"], args=cfg["args"], env=env, cwd=ROOT)
+    args = list(cfg["args"])
+    # Each git worktree carries its own copy of the Ghidra project under re/ghidra
+    # (a Ghidra project can only be opened by one process at a time), so prefer
+    # the copy next to this script over the path baked into .mcp.json.
+    local_gpr = os.path.join(ROOT, "re", "ghidra", "MGRR.gpr")
+    if "--project-path" in args and os.path.exists(local_gpr):
+        args[args.index("--project-path") + 1] = local_gpr
+    params = StdioServerParameters(command=cfg["command"], args=args, env=env, cwd=ROOT)
     async with stdio_client(params) as (r, w):
         async with ClientSession(r, w) as s:
             await s.initialize()
@@ -32,8 +39,8 @@ async def main() -> None:
                 for t in (await s.list_tools()).tools:
                     print(f"{t.name}: {json.dumps(t.inputSchema.get('properties', {}))}")
                 return
-            args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
-            res = await s.call_tool(sys.argv[1], args)
+            tool_args = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
+            res = await s.call_tool(sys.argv[1], tool_args)
             for c in res.content:
                 print(getattr(c, "text", c))
 

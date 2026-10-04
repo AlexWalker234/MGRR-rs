@@ -84,6 +84,8 @@ struct ClipVoice {
     base_db: f32,
     /// Track and its ancestors (state groups are looked up along it).
     chain: Vec<u32>,
+    /// Output bus (`bus.rs`).
+    bus: u32,
     automation: Vec<ClipAutomation>,
     step: f64,
 }
@@ -409,7 +411,8 @@ impl SoundEngine {
                 }
                 _ => None,
             };
-            let base_db = self.params(track).volume_db;
+            let p = self.params(track);
+            let (base_db, bus) = (p.volume_db, if p.bus == 0 { crate::bus::MASTER_BUS } else { p.bus });
             let chain = self.chain(track);
             for c in t.clips.iter().filter(|c| sub.is_none_or(|s| c.sub_track == s)) {
                 let Some(src) = t.sources.iter().find(|s| s.source_id == c.source_id) else { continue };
@@ -427,6 +430,7 @@ impl SoundEngine {
                     end: ms(c.end_ms()),
                     base_db,
                     chain: chain.clone(),
+                    bus,
                     automation,
                 });
             }
@@ -791,6 +795,22 @@ impl SoundEngine {
         db
     }
 
+    /// Output buses of the music clips audible in the next `frames` frames.
+    pub(crate) fn music_active_buses(&self, set: &mut std::collections::HashSet<u32>, frames: usize) {
+        let (b0, b1) = (self.frame as i64, self.frame as i64 + frames as i64);
+        for inst in &self.music {
+            for seg in &inst.segs {
+                for c in &seg.clips {
+                    let lo = b0.max(seg.begin).max(seg.t0 + c.start);
+                    let hi = b1.min(seg.end).min(seg.t0 + c.end);
+                    if lo < hi {
+                        set.insert(c.bus);
+                    }
+                }
+            }
+        }
+    }
+
     /// Mixes the music instances into `out` (interleaved stereo, current block).
     pub(crate) fn music_mix(&mut self, out: &mut [f32]) {
         if self.music.is_empty() {
@@ -813,7 +833,10 @@ impl SoundEngine {
                     if lo >= hi {
                         continue;
                     }
-                    // Gain at both ends of the span, linearly ramped between.
+                    // Gain at both ends of the span, linearly ramped between
+                    // (the bus gain ramps over the whole block).
+                    let (bus0, bus1) = self.buses.block_gain(c.bus);
+                    let bus_at = |f: i64| bus0 + (bus1 - bus0) * (f - b0) as f32 / frames.max(1) as f32;
                     let gain_at = |f: i64| {
                         let mut db = c.base_db + self.ramp_db(&c.chain, &inst.ramps, f);
                         let mut g = 1.0;
@@ -827,7 +850,7 @@ impl SoundEngine {
                         if db < -95.0 {
                             db = -200.0;
                         }
-                        db_to_gain(db) * g * master
+                        db_to_gain(db) * g * master * bus_at(f)
                     };
                     let (g0, g1) = (gain_at(lo), gain_at(hi));
                     if g0 < 1e-5 && g1 < 1e-5 {

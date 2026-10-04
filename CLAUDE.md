@@ -30,9 +30,14 @@ material into `docs/` and link it from here.
    order, same frame timing (the game logic runs at 60 Hz), same camera, same feel.
    When the rewrite deviates on purpose (e.g. D3D9 → wgpu), say so in code with a
    `// DEVIATION:` comment and list it in §9.
-5. **One agent at a time.** Subsystems are worked strictly sequentially, never with
-   parallel agents (the owner asked for this to save usage). Finish, merge, record
-   progress, then start the next item in the queue (§7).
+5. **Parallel agents work in separate git worktrees** (owner, 2026-10-04; before that
+   the rule was one agent at a time). The main checkout `C:\Users\manfi\source\MGRR-rs`
+   is `main`; each parallel agent gets `C:\Users\manfi\source\MGRR-rs-<topic>` on its
+   own branch, with its own `target/` and its own copy of `re/` (the Ghidra project can
+   only be opened by one process, so never point two agents at the same `re/ghidra`).
+   Stay inside your worktree and your assigned area; before finishing, `git merge main`
+   into your branch and resolve conflicts there. The parent merges branches into `main`.
+   Build with `cargo build -j 4` so parallel agents share the CPU.
 6. **Progress capture after every main merge**: a screenshot and an `.mp4` recording
    go into `progress/` (see §8). The owner watches progress only through that folder.
 
@@ -123,6 +128,8 @@ Implemented parsers live in `crates/mgrr-formats`.
 | AttackTrack | (in `<motion>_0_seq.bxm`) | 🔨 | 0x40-byte records via `0x00E42550`: times, `No` (battle param; 0 = "attack coming" area), `Shape`, `Dir`, `Power`, `PartsNo` (bone), `Offset` / `Rot` / `Size`; shape meanings inferred (`docs/combat.md`) |
 | CutInfo | `<em>_CutInfo.bxm` | ⏳ | per-body cut regions (printed by `enemy_dump`), not used: enemies are sliced whole or by limb joints (`docs/combat.md`) |
 | CameraFactorEnemy | `CameraFactorEnemy.bxm` | ✅ | lock-on camera per enemy object range (`LockOnDistMin/Max`, `AngXBase`, `DirYMin/Max`, ...; `follow_cam::LockOnTable`) |
+| RAD | `Codec_<phase>.rad` (in `ckmsg/ckmsg_<phase>_us.dat`) | ✅ | radio sequences: `RAD\0`, 0x24-byte records (number, kind, entries, hash, name[16]), 0x20-byte steps (0 window, 1 talk → line id = voice event + subtitle event, 2 wait); version 0 = 0x18 steps with hashed lines; all parse (`docs/formats/rad.md`) |
+| TRG | `<phase>.trg` / `.tgs` (in `pha/<phase>.dat`) | ✅ | phase triggers: header (id, repeat, from / to sub-phase, delay s), condition and action blocks (`size, type, params`; composites Sequence / And / Or / Disordered, Array); versions 15–17; all parse (`docs/formats/trg.md`) |
 | SOP/EXP | `.sop` (enemies, e.g. `em0010.sop`) | ⏳ | unknown; not needed for R-00's soldiers (CPU-skinned slicing instead) |
 
 Write a `docs/formats/<name>.md` page for each format as it is implemented: field
@@ -160,7 +167,8 @@ MGRR-rs/
                           codebooks read from the exe), FNV names/cue lists, SoundEngine
                           (events, actions, containers, 3D attenuation, 48 kHz mixer), cpal output,
                           interactive music (music.rs: switches, playlists, segments, beat/bar-synced
-                          transitions, state layers), the game's BGM director (bgm.rs)
+                          transitions, state layers), the game's BGM director (bgm.rs),
+                          bus.rs (Init.bnk buses: volumes + auto-ducking; playing ids)
     mgrr-fx/              effect packs (EffectLibrary), PART-0 particle sim at 60 Hz,
                           two-point strips (sword trail), gpu glue to mgrr-render::fx
     mgrr-ui/              UI packages (UID/UVD/MCD/WTB of a ui_*.dat + MessCommon), layout
@@ -169,6 +177,7 @@ MGRR-rs/
                           gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
                           menu), player HUD (hud.rs: prologue white hud_white0022 / black
                           hud_black0022), strip.rs (cUIEx0003/0501 strips), ckmsg subtitles
+                          (by sequence or radio line event), radio.rs (hud0016 radio face window)
     mgrr-d3d9/            D3D9 shader bytecode (vs/ps 3.0): parser, CTAB, disassembler, WGSL
                           translator with D3D9 semantics (pure, no I/O); docs/shaders.md
     mgrr-cut/             plane slicing of meshes into closed capped pieces (welded loops,
@@ -194,7 +203,11 @@ MGRR-rs/
                           capsule hit bodies), cut.rs CPU-skinned slicing + spine), boss/
                           (BossPlugin: the RAY battle's beats, paired events + QTE mash,
                           beams, gauge feed, BGM events, event camera, free cut; missile.rs
-                          missiles + the missile run), combat.rs (attack volumes both
+                          missiles + the missile run), radio/ (RadioPlugin: codec.rs the
+                          codec manager (sequences, queue, talk / wait / window steps),
+                          trigger.rs the phase's .trg runner + phase flags, area.rs trigger
+                          areas, face.rs the 3D radio face rendered to a texture),
+                          combat.rs (attack volumes both
                           ways, damage, hit effects, hit-stop, parry, target, cuts through
                           enemies / limbs / legs, Zandatsu), collision.rs (HKX →
                           triangle BVH, ray / swept-sphere queries), follow_cam.rs (game camera
@@ -205,7 +218,7 @@ MGRR-rs/
                           capture.rs (headless deterministic --screenshot / --record);
                           examples/ player_sim (headless controller run) + collision_map +
                           enemy_dump; docs/game.md, docs/player.md, docs/blademode.md,
-                          docs/enemies.md, docs/combat.md, docs/bosses.md
+                          docs/enemies.md, docs/combat.md, docs/bosses.md, docs/radio.md
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
@@ -237,6 +250,8 @@ MGRR-rs/
     bosses.md             Metal Gear RAY: classes / addresses, action table, think tables,
                           hit points / parts / weak, QTE, roof, missile run, free cut, gauge,
                           music, deviations
+    radio.md              radio dialogue: data, exe map, codec manager rules, face window,
+                          ducking, phase triggers, RAY's hint flags, R-00 conversations, gaps
     shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
@@ -352,6 +367,9 @@ cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap
   # the QTE mashes X = LMB / Y = RMB, the free cut is Blade Mode (Shift) + a cut;
   # MGRR_ENEMY_LOG=1 adds RAY's beams, missiles and motion effects;
   # --fx-known-gaps spawns the effects of fx::KNOWN_GAPS (pl000f 206 / 333 lens flares)
+  # Radio (docs/radio.md): on in play mode, run by the phase's .trg; --no-radio, --codec-at
+  # 2:pa10_009 (seconds:sequence by hand); start in a later sub-phase with --stage pa10:road_start;
+  # RUST_LOG=info logs every codec start / end and sub-phase change
   # MGRR_UID_SAMPLES=1 mgrr-tool uid <dat> <uid>: every curve sampled every 50 ms
 cargo run --release -p mgrr-game --example enemy_dump -- em/em0142.dat   # members, hit bodies, CutInfo
 cargo run -p mgrr-tool -- materials css                        # every css cut-surface material (DAT, WMB, params)
@@ -502,6 +520,22 @@ Boss gotchas (`docs/bosses.md`):
 - `hud0022` state 1 is a blink that ends **dark**: play state 2 after it to keep the gauge lit.
 - `fx::KNOWN_GAPS` lists effects the fx pass draws wrongly (red lens flares `pl000f` 206 /
   333 fill the screen); they are skipped unless `--fx-known-gaps`.
+
+Radio gotchas (`docs/radio.md`, `docs/formats/{rad,trg}.md`):
+- A line id is two hashes: the Wwise event (FNV-1, `pl/plffff_us.dat`) and the subtitle's
+  MCD event (`crc32(lowercase) & 0x7FFFFFFF`). Sequence names and sub-phases use the crc.
+- Phases have **two** trigger lists, `<phase>.trg` and `<phase>.tgs`; `.trg` comes in
+  versions 17 (32-byte headers), 16 (28) and 15 (76, named sub-phases); old `.rad` files
+  (version 0) have 0x18-byte steps with hashed line ids.
+- A soldier cut to pieces is **removed**, not left at 0 hit points: corps conditions track
+  members seen alive (`Radio::members`) and count vanished ones as finished, or
+  `pa10_009` never fires.
+- `pa10_enemies.input` no longer kills all three start soldiers with the current fight
+  code; capture the road call from `--stage pa10:road_start`.
+- RAY's hints come from phase flags RAY's actions set (`enemy::ray::flag`), drained into
+  `PhaseFlags` each frame; the boss beats map to sub-phases (`btl_ray_ev`, `btl_ray02_1`).
+- The radio face is a second Bevy camera on `RenderLayers` 1 into an image; our passes
+  (background, fx, filter, UI) run only on `GameCamera` views.
 
 Bevy gotchas (`docs/game.md`):
 - **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
@@ -785,6 +819,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 14b | **RAY follow-ups**: the left-arm QTE (`9050`..) and the severed arm object `em0201`; the stream's `NEWTOWER` paths (5-frame interval, real speed); roof cycle entries 6 / 7 / 9 (`0x00555980`, `0x00557130`) and the move's descent; the scripted end (`90A4` / `90AC`) instead of the free cut; posture-layer + stomp-layer blending, head IK, the leap curve `0x00AFB2B0`; the 18 m proxy's collision filter; the `0xBA` laser bullets' drawing; the event cameras and cutscenes (`btl_ray_ev`, with 16); Raiden's face motions (`Pl0106`); **fx known gaps: lens flares** (`pl000f` 206 / 333 in `fx::KNOWN_GAPS`: restore once the flare effect type is simulated) | ⏳ | the RAY fight matches footage beat for beat |
 | 14f | **Feedback fix pass** (owner items 1–5): Blade Mode weak-point markers (`hud0025`) and the exe's Zandatsu rule (soldier stun `0xA0005`.., datsu target bone + 0.1 m test, the `et0501` gut posed by its motions on the cut half, in the left hand; Gekko, RAY markers); no Gekko in R-00 below Very Hard; ninja run gears / mirrored units / lean blend / foot-phase stops / release grace; Raiden's footstep, landing, gear-up and slide effects (`EffectAttr` calls); Blade Mode with energy (slow, tone, slow sounds) vs without (the prologue), 斬 only on chance slows; the Custom Body's sheath texture | ✅ | each item from the exe (`docs/combat.md`, `docs/player.md`, `docs/enemies.md`, `docs/blademode.md`) |
 | 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next (Sam) | each boss fight playable start to finish |
+| 14r | **Radio dialogue**: codec sequences (`.rad`), the phase triggers that start them (`.trg` / `.tgs`), voice + subtitle + the `hud0016` face window with the 3D speaker, bus ducking | ✅ | R-00's radio calls play from the game's own triggers (pa10's Boris calls incl. the limo call with his face, RAY's hints from RAY's flags, pa70's train calls) with the music ducked (`docs/radio.md`) |
+| 14r-b | **Radio follow-ups**: the codec call menu (`cCodecMenu`, `Codec_<n>st.rad`, forced codec windows), subtitle paging, the face shader / blinks / point light, starters of `pa10_ENM_1` / `pa15_008` / Sam's taunts, RAY's battery flag 0x2E and roof flag 0x33, the mission-flow actions (with 15) | ⏳ | every radio call of the game plays as in footage |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
 | 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | ⏳ | full front-end; save/load |
@@ -913,6 +949,16 @@ $ex="crates\mgrr-game\examples"; $t="re\p14f\cap"
 .\target\release\mgrr.exe --stage pa10 --input-script "$ex\pa10_14f_fight.input" --record "$t\B.mp4" --seconds 13.6
 .\target\release\mgrr.exe --stage pa10 --costume 0 --blade-rules cells --hud-style black --input-script "$ex\pa10_14f_fight.input" --record "$t\C.mp4" --seconds 13.6
 .\target\release\mgrr.exe --stage pa15:btl_ray01+btl_ray02_1_start --boss-start stream --input-script "$ex\pa15_ray_roof.input" --record "$t\ray.mp4" --seconds 16 --width 1280 --height 720
+# Radio (14r): A = pa10 start (pa10_000, HINT_ATK, HINT_ITEM from the triggers), B = from road_start
+# (the limo call with Boris's face, then WALL2 from area 4), C = the RAY fight (pa15_000, RAY's hints,
+# "Split it wide open!"); the mp4 = 7 cuts (37 s), the PNG = 3x3 frames
+$A="re\radio\cap\segA.mp4"; $B="re\radio\cap\segB.mp4"; $C="re\radio\cap\runC.mp4"
+.\target\release\mgrr.exe --stage pa10 --input-script crates\mgrr-game\examples\pa10_enemies.input --record $A --seconds 21
+.\target\release\mgrr.exe --stage pa10:road_start --input-script crates\mgrr-game\examples\pa10_radio_road.input --record $B --seconds 15
+.\target\release\mgrr.exe --stage $st --boss-hp 0.01 --input-script "$ex\pa15_ray_fight.input" --record $C --seconds 50
+$segs=@(@(0,0.6,3.4),@(0,9.9,20.4),@(1,0.0,14.2),@(2,0.0,3.6),@(2,10.4,12.4),@(2,17.5,19.3),@(2,37.9,40.2))
+# ... same trim / atrim / concat filter as the RAY capture, inputs $A $B $C → progress\2026-10-05_radio.mp4
+ffmpeg -ss 1.6 -i $A -ss 11.5 -i $A -ss 16.5 -i $A -ss 1.0 -i $B -ss 5.4 -i $B -ss 10.3 -i $B -ss 1.5 -i $C -ss 11.2 -i $C -ss 39.0 -i $C -filter_complex "[0:v]scale=640:360[a];[1:v]scale=640:360[b];[2:v]scale=640:360[c];[3:v]scale=640:360[d];[4:v]scale=640:360[e];[5:v]scale=640:360[f];[6:v]scale=640:360[g];[7:v]scale=640:360[h];[8:v]scale=640:360[i];[a][b][c][d][e][f][g][h][i]xstack=inputs=9:layout=0_0|w0_0|w0+w1_0|0_h0|w0_h0|w0+w1_h0|0_h0+h1|w0_h0+h1|w0+w1_h0+h1[v]" -map "[v]" -frames:v 1 progress\2026-10-05_radio.png
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -936,13 +982,13 @@ and Read the PNG.
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
-| Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, no bus hierarchy/RTPCs/effects, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
+| Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, bus volumes + auto-ducking from `Init.bnk` (per 800-frame block), no bus effects/RTPCs/HDR, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
 | Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
 | Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
 | UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
-| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
+| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode, subtitles from the radio; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
 | Player controller | `Pl0000` + `StateMachineFactoryPl0010` states, `Pl0000` attack actions | `player::controller::Act` (Idle/Walk/Run/Stop/NinjaRun/NinjaStop/Jump/Fall/Land/Vault/Attack/Sheathe) with the exe's motions, turn function and constants; attack chains = 21xx / 22xx motions in order through their `FlagsTrack` windows; walk/run threshold, jump speed, sheathe delay inferred | combo table and parkour states not traced (`docs/player.md`) |
 | Character physics | Havok `hkpCharacterProxy` (capsule 1.8 / 0.35, gravity × 5 × 0.75) in an `hkpWorld` | the same capsule swept as 3 spheres through our BVH of the HKX triangles (collide and slide, 0.3 m step, 50° slope, 0.25 m snap — inferred), world gravity 9.8 inferred | proxy cinfo not recovered; MOPP not interpreted |
 | Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: CameraFactor entry selection + easing, the exe's pivot follow (1.4 m, ViewFollowH/V) and look-at height smoothing; stick / mouse speeds, pitch return, yaw types, wall probe inferred; other camera states missing | angle / distance code not traced |
@@ -959,6 +1005,7 @@ and Read the PNG.
 | Ninja run / player effects | `DashStatePl0010` with the blend node, QuickTurn; foot contacts `+0x594` / `+0x598`; ground attributes | gears, foot phase, lean blend, mirrored units and release timer as the exe; root motion blended across fades (Raiden); QuickTurn = ground turn; contacts from the footstep `SeTrack` events at the lower foot; every attribute call on attribute 0 | contact test and surface attributes not traced (`docs/player.md`) |
 | Boss flow (RAY) | phase trigger scripts, in-engine cutscenes (`btl_ray_ev`, the roof intro, the ending), event cameras; the scripted end `90A4` / `90AC` | `boss_tick` director with the same beats (fight → QTE → fade → roof → stream → last QTE → free cut → fade); cutscenes stubbed as fades; event camera framing Raiden's hips against RAY's chest (inferred distances); the end is a free cut in Blade Mode through RAY as a whole (halves pushed 2 m/s, tipped 0.3 rad/s) | cutscenes are 16, event cameras not traced (`docs/bosses.md`) |
 | RAY movement / attacks | 18 m Havok proxy; `0xBA` laser bullets; `NEWTOWER` missile-stream paths; posture + stomp layer blends | ground follow under the root (walls 12 m up stop it); beams as additive cylinders through placed objects and `musen` walls; stream missiles straight at Raiden at 0.35× speed every 30 frames; the nearest layer's motion; incoming cue for RAY volumes within 6 m and a 24 m weak lunge (so the parry is reachable); roof cycle entries 6 / 7 / 9 skipped | proxy filter, bullets and paths not traced (§7 14b) |
+| Radio | codec manager + `cCodecRealTimeDispParts` (face drawn in the UI with `uicustomobjmodelradioshader`, random blink / glance motions), the per-frame trigger update, the codec call menu | sequences, queue and steps as the exe (`radio/codec.rs`); the face model rendered with its own translated shaders by a second camera into a texture (FOV 24° inferred, point light off, talk / idle motions looped); trigger windows / delay / repeat from the data (update loop not found); mission-flow actions only logged; no codec call menu, no subtitle paging | `docs/radio.md` |
 | Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | skipped (`fx::KNOWN_GAPS`, `--fx-known-gaps` to spawn): our sprite pass turns them into screen-filling red rectangles | flare effect type not simulated yet (§7 14b, `docs/fx.md`) |
 | Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
@@ -1427,3 +1474,30 @@ and Read the PNG.
   - **Gaps**: the marker list's feeding, the stun's flag producer, the gut's cloth, hand
     attach and `naizou_syo` pickup, the QuickTurn, ground attributes; `pa10_13b.input`
     needs re-timing (a weakened soldier is no longer cut whole). Next: Sam (14c).
+- **2026-10-05** — **Radio dialogue (14r)**, worktree `radio-dialogue` (`docs/radio.md`).
+  - **Formats**: `rad.rs` (`Codec_<phase>.rad`, versions 0 / 1), `trg.rs` (`.trg` / `.tgs`,
+    versions 15–17, condition / action class tables from the factories), `bnk::Bus`
+    (`Init.bnk` buses: volume, max duck, duck list). Every file of the game parses
+    (`cargo test -p mgrr-formats --test radio -- --include-ignored`).
+  - **Codec manager** (`0x01B36100`, `radio/codec.rs`): one sequence at a time, FIFO of 16
+    without duplicates; talk = voice event + subtitle (MCD event of the line id) + face
+    motion, ≥ 1000 ms and until the voice ends; waits `s.ms`; window steps open / close the
+    `hud0016` face window; ended list for `CodecSeqEnd`.
+  - **Triggers** (`radio/trigger.rs`, `area.rs`): sub-phase windows, delays, Sequence /
+    And / Or / Disordered with NOT, Once / Time / Area (three prim kinds) / corps / flags /
+    CodecSeqEnd / IsAnyCodec / difficulty; actions CodecStart / End / EndAll, FlagOn /
+    Off, GenericFlag, Subphase. RAY's actions set the hint flags (`enemy::ray::flag`);
+    the boss flow's beats map to sub-phases.
+  - **Sound**: `mgrr-audio::bus` — routing by `OverrideBusId`, bus volumes, auto-ducking
+    (VOICE_RADIO: BGM −6 floored at −3, SE −6); playing ids. Voices from `plffff.bnk`.
+  - **UI**: subtitles by line event; `mgrr_ui::radio::RadioWindow` (the exe's blink / open /
+    hold / close sequence, name plate, face SE); ext 500 nodes draw a texture; Boris's
+    `ui0201` head rendered by a second camera (layer 1) into it with `RadioModelParam`.
+  - **R-00**: pa10's 11 voice sequences (9 with triggers that hold in the port), pa15's 20
+    (11 reachable in the RAY fight), pa70's 2; pa50's 3 wait for Sam.
+  - **Captures** `progress/2026-10-05_radio.mp4` (37 s: pa10_000 "Take out those
+    hostiles!", HINT_ATK, HINT_ITEM, the limo call with Boris's face, WALL2, RAY's entrance
+    call, "Now, Raiden! Bring it down!", "Stop that blade!", "Split it wide open!"; music
+    ducked under each line) and `_radio.png` (3x3 frames).
+  - **Gaps** (§7 row 14r-b): codec call menu, subtitle paging, face shader / blinks,
+    untraced starters, mission-flow actions.

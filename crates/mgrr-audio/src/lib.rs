@@ -14,6 +14,7 @@
 
 pub mod bgm;
 pub mod bits;
+pub mod bus;
 pub mod codebook;
 pub mod decode;
 #[cfg(feature = "device")]

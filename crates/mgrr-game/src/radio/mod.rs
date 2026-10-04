@@ -1,0 +1,398 @@
+//! Radio dialogue (`docs/radio.md`): the phase's trigger list starts radio
+//! sequences, the codec manager plays them (voice + subtitle + face window),
+//! the radio bus ducks the music.
+//!
+//! ```text
+//! <phase>.trg ──► PhaseTriggers ──CodecStart──► CodecManager ──► voice event (plffff.bnk, RADIO_MAIN bus → ducks BGM / SE)
+//!   conditions: sub-phase, areas,    (Codec_<phase>.rad)  ├─► subtitle (cCkMsgDisp core0006, ckmsg_<phase>)
+//!   corps, flags (RAY), codec ends                        └─► face window (hud0016) + face model (face.rs)
+//! ```
+//!
+//! Frame order: `collect_flags` (after the enemies / combat), `run_triggers`,
+//! `run_codec` in `GameSet::Objects`; the window animates in `GameSet::Ui`
+//! (`radio_window`). The radio runs in play mode (`--no-radio` turns it off;
+//! `--codec-at seconds:name` starts sequences by hand).
+
+pub mod area;
+pub mod codec;
+pub mod face;
+pub mod trigger;
+
+use crate::audio::{GameAudio, SoundQueue};
+use crate::cli::Cli;
+use crate::enemy::brain::Brain;
+use crate::enemy::Enemy;
+use crate::game::{AppState, GameClock, GameSet, GameVfs};
+use crate::ui::UiState;
+use anyhow::{Context as ContextExt, Result};
+use bevy::prelude::*;
+use codec::{CodecHost, CodecManager};
+use mgrr_formats::dat::Dat;
+use mgrr_formats::rad::Rad;
+use mgrr_formats::trg::Trg;
+use mgrr_ui::radio::WindowState;
+use std::collections::HashMap;
+use std::sync::Arc;
+use trigger::{CorpsState, Out, PhaseFlags, PhaseTriggers};
+
+/// The radio voices' bank (`Debug/sound/pl/plffff.txt`: `core_vo`, every
+/// radio line of the game).
+pub const VOICE_BANK: &str = "pl/plffff_us.dat";
+/// Wwise game object the radio voices are posted on (2D: no position).
+pub const RADIO_OBJECT: mgrr_audio::GameObject = 2;
+
+/// Record kinds whose display posts `bgm_Codec_enter` / `_exit`
+/// (`0x00985920`: the forced codec windows).
+fn ducks_bgm(kind: u32) -> bool {
+    matches!(kind, 0x14..=0x16 | 0x3C..=0x3E | 0x1E..=0x20 | 0x46..=0x48)
+}
+
+/// The radio of the running phase.
+#[derive(Resource)]
+pub struct Radio {
+    pub codec: CodecManager,
+    pub triggers: Option<PhaseTriggers>,
+    /// `--codec-at` (seconds, sequence).
+    pub scripted: Vec<(f32, String)>,
+    next_scripted: usize,
+    /// Sub-phases asked for by other systems (the boss flow).
+    pub requests: Vec<String>,
+    /// The face model's character and motion (`face.rs`).
+    pub face_character: Option<u32>,
+    pub face_motion: u32,
+    /// Lines posted (tick, line) for logs and capture notes.
+    pub log: Vec<(u64, String)>,
+    /// Last boss stage seen (sub-phase hooks).
+    boss_stage: crate::boss::Stage,
+    arm_run: bool,
+    /// Corps members seen running (a member removed later — cut to pieces,
+    /// vanished — counts as finished).
+    members: HashMap<Entity, usize>,
+}
+
+impl Radio {
+    /// Asks the trigger runner to move to a sub-phase (the boss flow's
+    /// stubbed cutscenes and beats; `cActSubphase` does the same).
+    pub fn request_subphase(&mut self, name: &str) {
+        self.requests.push(name.to_string());
+    }
+}
+
+pub struct RadioPlugin;
+
+impl Plugin for RadioPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<PhaseFlags>()
+            .add_systems(
+                FixedUpdate,
+                (collect_flags, run_triggers, run_codec)
+                    .chain()
+                    .after(crate::combat::resolve)
+                    .after(crate::boss::boss_tick)
+                    .in_set(GameSet::Objects)
+                    .run_if(in_state(AppState::InGame))
+                    .run_if(resource_exists::<Radio>),
+            )
+            .add_systems(FixedUpdate, radio_window.in_set(GameSet::Ui).after(crate::ui::update_hud).run_if(in_state(AppState::InGame)))
+            .add_plugins(face::FacePlugin)
+            .add_systems(OnExit(AppState::InGame), |mut commands: Commands, mut flags: ResMut<PhaseFlags>| {
+                commands.remove_resource::<Radio>();
+                *flags = PhaseFlags::default();
+            });
+    }
+}
+
+/// Loads the phase's radio data (`pha/<phase>.dat`: `.trg`, areas;
+/// `ckmsg/ckmsg_<phase>_us.dat`: `Codec_<phase>.rad`) and the voice bank.
+pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli: &Cli) -> Result<()> {
+    let Some(phase) = desc.phase.clone() else { return Ok(()) };
+    if cli.no_radio || !cli.play_mode() {
+        return Ok(());
+    }
+    let ck = vfs.read(&format!("ckmsg/ckmsg_{phase}_us.dat")).with_context(|| format!("ckmsg of {phase}"))?;
+    let ck = Dat::parse(&ck)?;
+    let rad = match ck.get(&format!("Codec_{phase}.rad")) {
+        Some(b) => Some(Arc::new(Rad::parse(b)?)),
+        None => None,
+    };
+    let path = format!("ph{}/{phase}.dat", &phase[1..2]);
+    let bytes = vfs.read(&path)?;
+    let dat = Dat::parse(&bytes)?;
+    let triggers = match dat.get(&format!("{phase}.trg")) {
+        Some(b) => {
+            let mut trg = Trg::parse(b)?;
+            // `<phase>.tgs`: a second, small list in the same format (pa10:
+            // clear flag 0 at the start).
+            if let Some(t) = dat.get(&format!("{phase}.tgs")).and_then(|b| Trg::parse(b).ok()) {
+                trg.triggers.extend(t.triggers);
+            }
+            let mut areas = area::Areas::default();
+            for f in [format!("{phase}_psca.bxm"), format!("{phase}_sca.bxm")] {
+                if let Some(b) = dat.get(&f) {
+                    match areas.add_bxm(b) {
+                        Ok(n) => debug!("{f}: {n} area prims"),
+                        Err(e) => warn!("{f}: {e:#}"),
+                    }
+                }
+            }
+            let start = desc.subphase.clone().unwrap_or_else(|| "start".into());
+            info!("radio: {} triggers, {} areas, {} sequences in {phase} (sub-phase {start})", trg.triggers.len(), areas.prims.len(), rad.as_ref().map_or(0, |r| r.records.len()));
+            Some(PhaseTriggers::new(&phase, trg, desc.subphases.clone(), areas, &start))
+        }
+        None => None,
+    };
+    let scripted = cli
+        .codec_at
+        .iter()
+        .filter_map(|s| {
+            let (t, n) = s.split_once(':')?;
+            Some((t.trim().parse().ok()?, n.trim().to_string()))
+        })
+        .collect();
+    if let Some(audio) = world.get_resource::<GameAudio>() {
+        audio.load_banks(vfs, &[VOICE_BANK.to_string()]);
+    }
+    world.insert_resource(Radio {
+        codec: CodecManager::new(rad),
+        triggers,
+        scripted,
+        next_scripted: 0,
+        requests: Vec::new(),
+        face_character: None,
+        face_motion: 0x100,
+        log: Vec::new(),
+        boss_stage: crate::boss::Stage::Off,
+        arm_run: false,
+        members: HashMap::new(),
+    });
+    Ok(())
+}
+
+/// Phase flags from the game objects (RAY's hints), and the boss flow's
+/// sub-phases (its stubbed cutscenes stand for `btl_ray_ev` / the roof).
+fn collect_flags(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut brains: Query<&mut Brain>, battle: Option<Res<crate::boss::BossBattle>>) {
+    use crate::boss::Stage;
+    for mut b in &mut brains {
+        if let Some(r) = b.ray_mut() {
+            for f in r.flags.drain(..) {
+                if !flags.get(f) {
+                    debug!("phase flag {f:#x} (RAY)");
+                }
+                flags.set(f);
+            }
+            // `Em0200_placePartner` step 0xE (`RUNSLASH`): Raiden runs up the arm.
+            if r.action == crate::enemy::ray::action::QTE && r.motion.name().to_ascii_lowercase().ends_with("9067") && !radio.arm_run {
+                radio.arm_run = true;
+                flags.set(crate::enemy::ray::flag::ARM_RUN);
+            }
+        }
+    }
+    let Some(battle) = battle else { return };
+    if battle.stage != radio.boss_stage {
+        let sub = match battle.stage {
+            // The cutscene after the arm cut (`btl_ray_ev`: "Horosho!").
+            Stage::ToRoof => Some("btl_ray_ev"),
+            Stage::Roof => Some("btl_ray02_1"),
+            _ => None,
+        };
+        radio.boss_stage = battle.stage;
+        if let Some(s) = sub {
+            radio.request_subphase(s);
+        }
+    }
+}
+
+/// The trigger runner's frame.
+#[allow(clippy::too_many_arguments)]
+fn run_triggers(
+    mut radio: ResMut<Radio>,
+    mut flags: ResMut<PhaseFlags>,
+    (clock, cli, status, presence): (Res<GameClock>, Res<Cli>, Res<crate::player::PlayerStatus>, Res<crate::enemy::EnemyPresence>),
+    enemies: Query<(Entity, &Enemy, &Brain)>,
+    audio: Option<Res<GameAudio>>,
+    mut ui: ResMut<UiState>,
+) {
+    let radio = &mut *radio;
+    // Corps as the conditions see them: members of requested (running)
+    // waves; one that was removed since (cut into pieces) is finished.
+    for (e, en, _) in &enemies {
+        if en.info.corps != usize::MAX && en.active {
+            radio.members.insert(e, en.info.corps);
+        }
+    }
+    let mut corps: HashMap<usize, CorpsState> = HashMap::new();
+    for (&e, &c) in &radio.members {
+        let s = corps.entry(c).or_default();
+        s.members += 1;
+        let (alive, hp) = enemies.get(e).map_or((false, 0), |(_, _, br)| (br.alive(), br.hp()));
+        if alive {
+            s.alive += 1;
+        }
+        if !alive || hp <= 0 {
+            s.hp0 += 1;
+        }
+    }
+    let mut outs = Vec::new();
+    if let Some(t) = radio.triggers.as_mut() {
+        for r in std::mem::take(&mut radio.requests) {
+            t.set_subphase(&r);
+        }
+        let generic = t.generic.clone();
+        let areas = std::mem::take(&mut t.areas);
+        let w = trigger::World {
+            player: status.active.then_some(status.position),
+            corps: &corps,
+            difficulty: cli.difficulty_index(),
+            battle: presence.0.is_some_and(|e| e.combat.is_some()),
+            codec_ended: &radio.codec.ended,
+            codec_playing: radio.codec.is_playing(),
+            flags: &flags,
+            generic: &generic,
+            areas: &areas,
+        };
+        outs = t.tick(&w);
+        t.areas = areas;
+    }
+    // `--codec-at`.
+    let now = clock.seconds();
+    while let Some((at, name)) = radio.scripted.get(radio.next_scripted).filter(|s| s.0 <= now + 1e-4).cloned() {
+        let _ = at;
+        outs.push(Out::CodecStart(name));
+        radio.next_scripted += 1;
+    }
+    let mut host = Host { audio: audio.as_deref(), ui: &mut ui, face: (&mut radio.face_character, &mut radio.face_motion), tick: clock.tick, log: &mut radio.log };
+    for o in outs {
+        match o {
+            Out::CodecStart(name) => {
+                if radio.codec.start(&name, &mut host) {
+                    info!("radio {:.2}s: start {name}", now);
+                } else {
+                    warn!("radio: no sequence {name}");
+                }
+            }
+            Out::CodecEnd(name) => radio.codec.end(&name, &mut host),
+            Out::CodecEndAll => radio.codec.end_all(&mut host),
+            Out::FlagOn(f) => flags.set(f),
+            Out::FlagOff(f) => flags.clear(f),
+            Out::GenericFlag(f) => {
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.generic.insert(f);
+                }
+            }
+            Out::Subphase(s) => {
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.set_subphase(&s);
+                }
+            }
+        }
+    }
+}
+
+/// The codec manager's frame.
+fn run_codec(mut radio: ResMut<Radio>, clock: Res<GameClock>, audio: Option<Res<GameAudio>>, mut ui: ResMut<UiState>) {
+    let radio = &mut *radio;
+    let mut host = Host { audio: audio.as_deref(), ui: &mut ui, face: (&mut radio.face_character, &mut radio.face_motion), tick: clock.tick, log: &mut radio.log };
+    radio.codec.tick(1000.0 / GameClock::HZ, &mut host);
+}
+
+/// The face window's animation (the UI list) and its sounds.
+fn radio_window(clock: Res<GameClock>, mut ui: ResMut<UiState>, mut queue: ResMut<SoundQueue>, radio: Option<Res<Radio>>) {
+    let ui = &mut *ui;
+    let Some(w) = ui.radio.as_mut() else { return };
+    if let Some(s) = w.update(&ui.lib) {
+        queue.post(s, 0, clock.seconds());
+    }
+    w.layout.tint[3] = ui.hud_alpha;
+    if radio.is_none() && w.state != WindowState::Idle {
+        w.close();
+    }
+}
+
+/// The game side of the codec manager.
+struct Host<'a> {
+    audio: Option<&'a GameAudio>,
+    ui: &'a mut UiState,
+    face: (&'a mut Option<u32>, &'a mut u32),
+    tick: u64,
+    log: &'a mut Vec<(u64, String)>,
+}
+
+impl CodecHost for Host<'_> {
+    fn post_voice(&mut self, line: &str) -> Option<u32> {
+        self.log.push((self.tick, line.to_string()));
+        let audio = self.audio?;
+        let mut e = audio.lock();
+        let id = e.names.resolve(line);
+        let r = e.post_event_playing(id, RADIO_OBJECT, 0);
+        if r.is_none() {
+            debug!("radio voice {line} not in the banks");
+        }
+        r
+    }
+
+    fn voice_playing(&self, id: u32) -> bool {
+        self.audio.is_some_and(|a| a.lock().is_playing(id))
+    }
+
+    fn stop_voice(&mut self, id: u32) {
+        if let Some(a) = self.audio {
+            a.lock().stop_playing(id, 0.0);
+        }
+    }
+
+    fn subtitle(&mut self, event: Option<u32>) {
+        if let Some(s) = self.ui.subs.as_mut() {
+            s.set_line(event.filter(|&e| s.has_line(&self.ui.lib, e)));
+        }
+    }
+
+    fn window(&mut self, character: u32, open: bool) {
+        if let Some(w) = self.ui.radio.as_mut() {
+            if open {
+                w.open(character);
+            } else {
+                w.close();
+            }
+        }
+        *self.face.0 = open.then_some(character);
+    }
+
+    fn window_done(&self, _character: u32, open: bool) -> bool {
+        // No window (HUD off): nothing to wait for.
+        let Some(w) = self.ui.radio.as_ref() else { return true };
+        if open {
+            matches!(w.state, WindowState::Hold | WindowState::BlinkAll | WindowState::Steady)
+        } else {
+            w.state == WindowState::Idle
+        }
+    }
+
+    fn close_windows(&mut self) {
+        if let Some(w) = self.ui.radio.as_mut() {
+            w.close();
+        }
+        *self.face.0 = None;
+    }
+
+    fn face(&mut self, _character: u32, motion: u32) {
+        *self.face.1 = motion;
+    }
+
+    fn started(&mut self, name: &str, kind: u32) {
+        debug!("codec {name} (kind {kind}) starts");
+        if ducks_bgm(kind) {
+            if let Some(a) = self.audio {
+                a.lock().post_event_name("bgm_Codec_enter", 0);
+            }
+        }
+    }
+
+    fn ended(&mut self, name: &str, kind: u32) {
+        info!("radio: {name} ended");
+        if ducks_bgm(kind) {
+            if let Some(a) = self.audio {
+                a.lock().post_event_name("bgm_Codec_exit", 0);
+            }
+        }
+    }
+}

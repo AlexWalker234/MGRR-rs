@@ -8,6 +8,9 @@
 use crate::layout::{LayoutInstance, MessageSource, NodeEval, Root};
 use crate::package::UiLibrary;
 pub use crate::strip::EXT_GLITCH;
+/// `cUIEx0500`: an image node that shows a model rendered by code (the
+/// radio face of `hud0016`, the codec windows).
+pub const EXT_MODEL: u32 = 500;
 use crate::strip::StripState;
 use crate::text::{layout_paragraph, layout_string, TextBlock, TextStyle};
 use glam::{Mat4, Vec3};
@@ -115,6 +118,13 @@ impl<'a> Builder<'a> {
             let o = &inst.overrides[i];
             let strip = inst.strips.get(i).and_then(Option::as_ref);
             match &node.draw {
+                // `cUIEx0500`: the node shows a model rendered by code; without
+                // one (no override texture) there is nothing to draw.
+                UidDraw::Image(img) if node.extension == EXT_MODEL => {
+                    if let Some(tex) = o.texture {
+                        self.model_image(node, e, img, tex);
+                    }
+                }
                 UidDraw::Image(img) => self.image(&inst.package, node, e, img, strip),
                 UidDraw::ThreeGrid(g) => self.grid(&inst.package, node, e, g, false, strip),
                 UidDraw::NineGrid(g) => self.grid(&inst.package, node, e, g, true, strip),
@@ -218,6 +228,15 @@ impl<'a> Builder<'a> {
         self.quad(&e.world, tex, blend, mode, &q, strip, usize::MAX);
     }
 
+    /// A `cUIEx0500` node: the code's model texture over the node's box.
+    fn model_image(&mut self, node: &UidNode, e: &NodeEval, img: &UidImage, tex: UiTexture) {
+        let colors = gradient(node.gradient, node.gradient_mix, e.color, e.color2);
+        let size = img.size;
+        let (ox, oy) = (align_offset(img.align[0], size[0]), align_offset(img.align[1], size[1]));
+        let q = LocalQuad { rect: [ox, oy, ox + size[0], oy + size[1]], uv: [0.0, 0.0, 1.0, 1.0], colors, tex_size: [size[0], size[1]] };
+        self.quad(&e.world, tex, UiBlend::from_uid(img.blend), UiTexMode::Rgba, &q, None, usize::MAX);
+    }
+
     /// 3-grid (caps left/right) or 9-grid (caps on all sides): caps keep
     /// their texel size under the node's scale, the middle stretches.
     fn grid(&mut self, package: &str, node: &UidNode, e: &NodeEval, g: &UidGrid, nine: bool, strip: Option<&StripState>) {
@@ -275,6 +294,10 @@ impl<'a> Builder<'a> {
             Some(MessageSource::Bank { bank, seq }) => {
                 let mcd = &lib.banks.get(bank)?.mcd;
                 Some((mcd, mcd.message_by_seq(*seq)?))
+            }
+            Some(MessageSource::BankEvent { bank, event }) => {
+                let mcd = &lib.banks.get(bank)?.mcd;
+                Some((mcd, mcd.message_by_event(*event)?))
             }
             None => {
                 if m.message == 0 {
