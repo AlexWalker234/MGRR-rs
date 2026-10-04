@@ -296,6 +296,9 @@ pub struct Controller {
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
+    /// Hit-stop frames left: Raiden's motion holds after a blow lands
+    /// (`combat::HIT_STOP_*`).
+    pub hit_stop: f32,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -363,6 +366,7 @@ impl Controller {
             zandatsu_done: false,
             parry_side: 0,
             cam_yaw: 0.0,
+            hit_stop: 0.0,
         };
         c.play_id(anim::IDLE, 0.0);
         c
@@ -827,6 +831,11 @@ impl Controller {
         }
         if pad.pressed(action::JUMP) {
             self.jump_buffer = BUFFER_TICKS;
+        }
+        // Hit-stop: the pose holds (inputs keep buffering).
+        if self.hit_stop > 0.0 {
+            self.hit_stop -= 1.0;
+            return out;
         }
         let k = self.lib.constants.clone();
         let moving = self.moving(pad);

@@ -132,6 +132,22 @@ pub struct AttackSeq {
     pub size: Vec3,
 }
 
+/// One `EffectTrack` entry: an effect started at a time of the motion
+/// (`EffDataType` 0: an EST of the effect pack of object `EffDataId`, e.g.
+/// `0x20030` → `em0030.eff` in `em003f.dat`; `PartsNo` the bone, −1 the
+/// character; `ControlType` 0 = left in the world, 1 / 9 = follows the
+/// character — DEVIATION: every effect is left where it started).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EffectSeq {
+    pub start: f32,
+    pub data_id: u32,
+    pub eff_no: u32,
+    pub parts: i32,
+    pub control: i32,
+    pub scale: f32,
+    pub offset: Vec3,
+}
+
 /// Sequence data of one motion (`<motion>_0_seq.bxm`).
 #[derive(Debug, Clone, Default)]
 pub struct SeqData {
@@ -144,6 +160,8 @@ pub struct SeqData {
     pub speeds: Vec<(f32, f32, f32)>,
     /// Every `AttackTrack` entry.
     pub attacks: Vec<AttackSeq>,
+    /// `EffectTrack` entries (`EffDataType` 0 only).
+    pub effects: Vec<EffectSeq>,
 }
 
 impl SeqData {
@@ -195,6 +213,25 @@ impl SeqData {
         }
         if let Some(t) = bxm.root.find("SpeedTrack") {
             s.speeds = t.children_named("Seq").filter_map(|q| Some((f(q, "StartTime")?, f(q, "EndTime")?, f(q, "Speed")?))).collect();
+        }
+        if let Some(t) = bxm.root.find("EffectTrack") {
+            let i = |q: &Node, k: &str, d: i64| -> i64 { q.attr(k).and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(d) };
+            s.effects = t
+                .children_named("Seq")
+                .filter(|q| i(q, "EffDataType", 0) == 0)
+                .filter_map(|q| {
+                    Some(EffectSeq {
+                        start: f(q, "StartTime")?,
+                        data_id: i(q, "EffDataId", 0) as u32,
+                        eff_no: i(q, "EffNo", -1).try_into().ok()?,
+                        parts: i(q, "PartsNo", -1) as i32,
+                        control: i(q, "ControlType", 0) as i32,
+                        scale: f(q, "Scale").unwrap_or(1.0),
+                        offset: Vec3::new(f(q, "OffsetX").unwrap_or(0.0), f(q, "OffsetY").unwrap_or(0.0), f(q, "OffsetZ").unwrap_or(0.0)),
+                    })
+                })
+                .collect();
+            s.effects.sort_by(|a, b| a.start.total_cmp(&b.start));
         }
         Ok(s)
     }
@@ -350,9 +387,16 @@ impl MotionLib {
         Ok(())
     }
 
-    /// Raw bytes of a member (`name.ext`).
+    /// Raw bytes of a member (`name.ext`); DAT names are matched without
+    /// regard to case (`em003f.dat` holds both `em0030_2021.mot` and
+    /// `Em0030_3550.mot`).
     pub fn member(&self, name: &str) -> Option<&[u8]> {
-        self.members.get(name).map(|r| &self.bytes[r.clone()]).or_else(|| self.extra.get(name).map(Vec::as_slice))
+        self.members
+            .get(name)
+            .map(|r| &self.bytes[r.clone()])
+            .or_else(|| self.extra.get(name).map(Vec::as_slice))
+            .or_else(|| self.members.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, r)| &self.bytes[r.clone()]))
+            .or_else(|| self.extra.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_slice()))
     }
 
     /// `name` (without `.mot`) bound to the skeleton, cached.
@@ -423,6 +467,8 @@ pub struct MotionPlayer {
     pub cur: Option<Track>,
     fade: Option<(Track, f32, f32)>,
     scratch: Pose,
+    /// `EffectTrack` entries the last `step` crossed.
+    pub effects_fired: Vec<EffectSeq>,
 }
 
 impl MotionPlayer {
@@ -477,8 +523,9 @@ impl MotionPlayer {
     /// the tick (0..1).
     pub fn step(&mut self, frames: f32, sounds: &mut Vec<(f32, String)>) -> RootDelta {
         let mut delta = RootDelta::default();
+        self.effects_fired.clear();
         if let Some((t, elapsed, dur)) = &mut self.fade {
-            advance_track(t, frames, None);
+            advance_track(t, frames, None, None);
             *elapsed += frames;
             if *elapsed >= *dur {
                 self.fade = None;
@@ -486,7 +533,7 @@ impl MotionPlayer {
         }
         if let Some(t) = &mut self.cur {
             let rate = t.seq.speed_at(t.seconds());
-            delta = advance_track(t, frames * rate, Some(sounds));
+            delta = advance_track(t, frames * rate, Some(sounds), Some(&mut self.effects_fired));
         }
         delta
     }
@@ -507,8 +554,9 @@ impl MotionPlayer {
     }
 }
 
-/// Moves a track by `frames`; root motion (scaled) of the step, sounds crossed.
-fn advance_track(t: &mut Track, frames: f32, sounds: Option<&mut Vec<(f32, String)>>) -> RootDelta {
+/// Moves a track by `frames`; root motion (scaled) of the step, sounds and
+/// effects crossed.
+fn advance_track(t: &mut Track, frames: f32, sounds: Option<&mut Vec<(f32, String)>>, effects: Option<&mut Vec<EffectSeq>>) -> RootDelta {
     let last = t.last_frame();
     let start = t.frame;
     let (r0, e0) = t.motion.sample_root(start);
@@ -548,6 +596,25 @@ fn advance_track(t: &mut Track, frames: f32, sounds: Option<&mut Vec<(f32, Strin
             }
         }
     }
+    if let Some(out) = effects {
+        let s0 = start / FRAMES_PER_SECOND;
+        let s1 = (start + frames) / FRAMES_PER_SECOND;
+        let len = last / FRAMES_PER_SECOND;
+        for e in &t.seq.effects {
+            let crossed = |at: f32| at > s0 || (s0 == 0.0 && at == 0.0);
+            if t.looping && len > 0.0 {
+                let mut k = 0.0;
+                while e.start + k * len <= s1 {
+                    if crossed(e.start + k * len) {
+                        out.push(*e);
+                    }
+                    k += 1.0;
+                }
+            } else if crossed(e.start) && e.start <= s1 {
+                out.push(*e);
+            }
+        }
+    }
     t.frame = end;
     RootDelta { translation: dt * t.root_scale, yaw: dyaw }
 }
@@ -564,6 +631,7 @@ mod tests {
             flags: vec![FlagWindow { start: 0.4, end: 1.16, flag0: 2, flag1: 0 }, FlagWindow { start: 1.13, end: 1.76, flag0: 1, flag1: 0 }],
             speeds: vec![(0.0, 0.26, 1.2)],
             attacks: Vec::new(),
+            effects: Vec::new(),
         };
         assert_eq!(s.flags_at(0.2), (0, 0));
         assert_eq!(s.flags_at(1.15), (3, 0));

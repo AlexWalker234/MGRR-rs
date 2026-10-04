@@ -35,9 +35,22 @@ pub struct Scheduled {
     pub next: f32,
 }
 
+/// A streak drawn this frame (bullet tracers, `enemy::gun`): a camera-facing
+/// quad from `a` to `b` with the sword trail's core texture (DEVIATION: the
+/// game's bullet trail is core EST 26, a PART type not simulated).
+#[derive(Debug, Clone, Copy)]
+pub struct Tracer {
+    pub a: Vec3,
+    pub b: Vec3,
+    pub width: f32,
+    pub color: Vec4,
+}
+
 /// The effect world: library, live effects, the sword trail.
 #[derive(Resource)]
 pub struct Effects {
+    /// Streaks of this tick (rebuilt by their owners each tick).
+    pub tracers: Vec<Tracer>,
     pub lib: EffectLibrary,
     pub live: Vec<EffectInstance>,
     pub scheduled: Vec<Scheduled>,
@@ -59,6 +72,7 @@ pub struct Effects {
 impl Effects {
     pub fn new(lib: EffectLibrary) -> Self {
         Effects {
+            tracers: Vec::new(),
             lib,
             live: Vec::new(),
             scheduled: Vec::new(),
@@ -76,6 +90,7 @@ impl Effects {
     pub fn reset(&mut self) {
         self.lib.packs.truncate(1);
         self.live.clear();
+        self.tracers.clear();
         self.scheduled.clear();
         self.trail = None;
         self.attack_windows.clear();
@@ -361,6 +376,27 @@ fn build_frame(
         match frame.batches.last_mut() {
             Some(b) if b.kind == FxKind::Sprites && b.texture == texture && b.mask == mask && b.blend == blend && b.range.end == idx => b.range.end += 1,
             _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend, texture, mask, range: idx..idx + 1 }),
+        }
+    }
+    // Tracers: one quad each, facing the camera, with the trail's core layer.
+    if let Some(key) = fx.trail.as_ref().and_then(|(_, s)| s.layers.first().map(|l| l.texture)) {
+        let tracers = fx.tracers.clone();
+        for tr in tracers {
+            let d = tr.b - tr.a;
+            if d.length_squared() < 1e-6 {
+                continue;
+            }
+            let side = d.cross((tr.a + tr.b) * 0.5 - eye).normalize_or_zero() * tr.width;
+            let v = |p: Vec3, u: f32, w: f32| mgrr_fx::RibbonVertex { position: p, uv: Vec2::new(u, w), color: tr.color };
+            let quad = vec![
+                v(tr.a - side, 0.0, 0.0),
+                v(tr.a + side, 1.0, 0.0),
+                v(tr.b + side, 1.0, 1.0),
+                v(tr.a - side, 0.0, 0.0),
+                v(tr.b + side, 1.0, 1.0),
+                v(tr.b - side, 0.0, 1.0),
+            ];
+            ribbons.push(Ribbon { vertices: quad, texture: key, blend: mgrr_fx::Blend::Additive });
         }
     }
     for rb in ribbons.iter() {

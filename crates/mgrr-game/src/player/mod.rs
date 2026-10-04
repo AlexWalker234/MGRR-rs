@@ -345,6 +345,10 @@ pub fn player_tick(
     events.zandatsu_crush = out.zandatsu_crush;
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
+    // Hit-stop holds the world with Raiden.
+    if c.hit_stop > 0.0 {
+        time_scale.world = 0.0;
+    }
     let a = &mut *a;
     c.player.pose(&a.skeleton, &mut a.pose);
     a.set_pose();

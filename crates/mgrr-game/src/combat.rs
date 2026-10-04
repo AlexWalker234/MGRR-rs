@@ -1,31 +1,30 @@
 //! Battle between Raiden and the enemies (`docs/combat.md`): attack volumes
-//! against hit bodies both ways, damage, parry, the auto-target / lock-on,
-//! Blade Mode cuts through enemies and the Zandatsu.
+//! against hit bodies both ways, damage, hit effects and hit-stop, parry,
+//! the auto-target / lock-on, Blade Mode cuts through enemies (whole bodies,
+//! soldiers' limbs, the Gekko's legs) and the Zandatsu.
 //!
 //! * **Attack volumes** come from the motions' `AttackTrack` (`0x00E42550`;
 //!   `player::motion::AttackSeq`): entries with a battle-parameter id (`No`)
 //!   hit; `No` 0 entries are the "attack coming" areas (the parry / evade
 //!   cue). Raiden's blade volumes follow bone `0x700` (`PartsNo` 1792), a
-//!   soldier's machete its right hand (9). Each window hits a target once.
-//! * **Hit bodies**: a soldier's `_col.hkx` convex hulls keyframed to its
+//!   soldier's machete its right hand (9), the Gekko's legs their bones.
+//!   Each window hits a target once.
+//! * **Hit bodies**: an enemy's `_col.hkx` convex hulls keyframed to its
 //!   bones (`enemy::assets::HitBody`); Raiden: his character capsule
 //!   (1.8 / 0.35 m).
-//! * **Damage**: the attack's battle parameter (`ints[0]` on Normal: Raiden's
-//!   light slash 8; a soldier's slash 40, each combo hit 90 of Raiden's 500
-//!   hit points); the
-//!   hit level `ints[3]` above 4 wears down the soldier's stagger gauge (30,
-//!   `+0x174C`) into a heavy reaction (`0x00B4DDD0`).
+//! * **Damage**: the attack's battle parameter (`ints[0]` on Normal, the
+//!   per-difficulty floats otherwise).
 //! * **Parry** (`0x00B8CD60`, `0x00B96FA0`): light attack with the stick
 //!   within 60° of an enemy whose attack is coming → the stance (90-frame
-//!   window); a hit inside it is parried, early in it perfectly (counter +
-//!   slow).
+//!   window); a hit inside it is parried, early in it perfectly.
 //! * **Auto-target / lock-on**: the nearest enemy within the camera's
 //!   `SearchRange` (15 m, `CameraFactorGeneral` `<Battle>`), towards the stick
 //!   when it is pushed; holding lock-on (LB / C) keeps it.
 
 use crate::anim::Animator;
-use crate::enemy::em0010::action;
-use crate::enemy::{cut, Enemy, SoldierBrain};
+use crate::blade::pieces::CutCommand;
+use crate::enemy::brain::{Brain, Class};
+use crate::enemy::{cut, Enemy};
 use crate::game::{AppState, GameClock, GameSet};
 use crate::player::controller::{Act, Controller, HitResult};
 use crate::player::motion::AttackSeq;
@@ -39,13 +38,22 @@ pub const SEARCH_RANGE: f32 = 15.0;
 pub const ZANDATSU_REACH: f32 = 3.0;
 /// A soldier's stagger gauge (`+0x174C` = 30 at startup).
 pub const STAGGER: i32 = 30;
-/// Hit points ratio under which Blade Mode cuts go through a soldier
-/// (*inferred*; the exe's cut rules were not traced), or while it is
+/// Hit points ratio under which Blade Mode cuts go through an enemy's body
+/// (*inferred*; the exe's cut permission `0x00B392C0` / `0x00B688A0` works
+/// on `CutInfo` regions not traced to their producer), or while it is
 /// stunned by a perfect parry.
 pub const CUT_HP_RATIO: f32 = 0.4;
 /// Size of the drawn spine (`et0501` is 1 m tall in its bind pose;
 /// *inferred* to fit a soldier's torso).
 pub const SPINE_SCALE: f32 = 0.5;
+/// Hit-stop frames of Raiden's blows (*inferred*: the exe has a
+/// `HitStopTime` per attack in an attack-edit record, `0x00D75D00`, whose
+/// data was not found in the install).
+pub const HIT_STOP_LIGHT: f32 = 2.0;
+pub const HIT_STOP_HEAVY: f32 = 4.0;
+/// The damage of a limb cut (the soldier's cut evaluation `0x00B392C0` reads
+/// battle parameter `0x7A`: 50).
+pub const LIMB_PARAM: u32 = 0x7A;
 
 /// Raiden's side of the battle this tick.
 #[derive(Resource, Default)]
@@ -59,6 +67,10 @@ pub struct Combat {
     hits: Vec<(String, u32, Entity)>,
     /// Counters for logs.
     pub stats: CombatStats,
+    /// A spine in Zandatsu reach while in Blade Mode (the prompt).
+    pub zandatsu_ready: Option<Vec3>,
+    /// The locked enemy's point and object id (lock-on camera and marker).
+    pub lock_view: Option<(Vec3, u32)>,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -68,6 +80,7 @@ pub struct CombatStats {
     pub parries: u32,
     pub perfect_parries: u32,
     pub cuts: u32,
+    pub limbs: u32,
     pub zandatsu: u32,
 }
 
@@ -133,7 +146,7 @@ pub fn segment_distance2(p0: Vec3, p1: Vec3, q0: Vec3, q1: Vec3) -> f32 {
 }
 
 /// Distance² from a segment to an axis-aligned box (sampled: the segment's
-/// closest point to the box, 9 samples refined).
+/// closest point to the box, 12 samples).
 fn segment_box_distance2(a: Vec3, b: Vec3, min: Vec3, max: Vec3) -> f32 {
     let mut best = f32::MAX;
     let n = 12;
@@ -190,6 +203,14 @@ impl Volume {
             }
         }
     }
+
+    /// A point of the volume (where a hit lands, for its effect).
+    pub fn centre(&self) -> Vec3 {
+        match *self {
+            Volume::Capsule { a, b, .. } => (a + b) * 0.5,
+            Volume::Box { m, .. } => m.w_axis.truncate(),
+        }
+    }
 }
 
 /// The frame an attack entry follows on a character.
@@ -210,13 +231,53 @@ impl Plugin for CombatPlugin {
                 FixedUpdate,
                 resolve.in_set(GameSet::Objects).after(crate::enemy::enemy_tick).before(crate::blade::apply_cuts).run_if(in_state(AppState::InGame)),
             )
-            .add_systems(FixedUpdate, spine_pose.in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (spine_pose, debris_explode).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut c: ResMut<Combat>| *c = Combat::default());
     }
 }
 
+/// An enemy's piece after a cut: it bursts after the debris wait
+/// (`core.dat` `debrisExplodeParameter` unit 0: `waitFrame` 80 + up to
+/// `addFrame` 30 frames, `selfExplode` 1; the burst effect and sound are
+/// *inferred*).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct EnemyDebris {
+    pub timer: f32,
+}
+
+/// The posed world positions of a set of bone ids.
+fn bone_points(anim: &Animator, root: Mat4, ids: &[i16]) -> Vec<Vec3> {
+    ids.iter().filter_map(|&id| anim.bone_world(id).map(|b| root.transform_point3(b.w_axis.truncate()))).collect()
+}
+
+/// A limb: (mesh prefix, root joint, distal joints, the meshes that go with
+/// it, the stump cap).
+struct Limb {
+    prefix: &'static str,
+    root: i16,
+    distal: &'static [i16],
+    meshes: &'static [&'static str],
+}
+
+/// The soldier's limbs (`em0142` bones: arms 0x007 → 0x008 → 0x009 right,
+/// 0x00B → 0x00C → 0x00D left; legs 0x00F → 0x010 → 0x011 right, 0x013 →
+/// 0x014 → 0x015 left; head 0x004 → 0x005) and their meshes (`R_arm_A/B`,
+/// the hands, `R_leg_A/B/C`, `head`).
+const SOLDIER_LIMBS: [Limb; 5] = [
+    Limb { prefix: "R_arm_", root: 0x007, distal: &[0x008, 0x009], meshes: &["R_arm_A", "R_arm_B", "RM_hand_mac", "RG_hand_gun"] },
+    Limb { prefix: "L_arm_", root: 0x00B, distal: &[0x00C, 0x00D], meshes: &["L_arm_A", "L_arm_B", "LM_hand_mac", "LG_hand_gun"] },
+    Limb { prefix: "R_leg_", root: 0x00F, distal: &[0x010, 0x011], meshes: &["R_leg_A", "R_leg_B", "R_leg_C"] },
+    Limb { prefix: "L_leg_", root: 0x013, distal: &[0x014, 0x015], meshes: &["L_leg_A", "L_leg_B", "L_leg_C"] },
+    Limb { prefix: "head", root: 0x004, distal: &[0x005], meshes: &["head"] },
+];
+
+/// Which side of the plane a point is on.
+fn side(cmd: &CutCommand, p: Vec3) -> bool {
+    cmd.plane.distance(p) >= 0.0
+}
+
 /// Fixed step: every attack volume against the hit bodies, the parry cue,
-/// the target, Blade Mode cuts through soldiers, Zandatsu targets.
+/// the target, Blade Mode cuts through enemies, Zandatsu targets.
 #[allow(clippy::too_many_arguments)]
 pub fn resolve(
     mut combat: ResMut<Combat>,
@@ -224,7 +285,7 @@ pub fn resolve(
     input: Res<crate::input::PlayerInput>,
     status: Res<PlayerStatus>,
     mut player: Query<(&mut Controller, &Animator, &Transform), With<Player>>,
-    mut enemies: Query<(Entity, &mut Enemy, &mut SoldierBrain, &Animator, &Transform), Without<Player>>,
+    mut enemies: Query<(Entity, &mut Enemy, &mut Brain, &Animator, &Transform), Without<Player>>,
     cuts: Res<crate::blade::CutQueue>,
     mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -234,6 +295,7 @@ pub fn resolve(
     mut stats: ResMut<crate::enemy::EnemyStats>,
     mut commands: Commands,
     (events, pparams, spine_model): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>),
+    mut fx: Option<ResMut<crate::fx::Effects>>,
 ) {
     let Ok((mut ctl, panim, ptf)) = player.single_mut() else { return };
     let now = clock.seconds();
@@ -241,8 +303,9 @@ pub fn resolve(
     let ppos = ctl.body.pos;
     let pcap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
     combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::Parry { perfect: true });
+    let mut rng_seed = clock.tick as u32;
 
-    // --- Raiden's attacks → soldiers ---
+    // --- Raiden's attacks → enemies ---
     let mut active: Vec<(AttackSeq, String)> = Vec::new();
     if let Some(t) = &ctl.player.cur {
         let s = t.seconds();
@@ -255,104 +318,123 @@ pub fn resolve(
         let vol = volume(a, frame);
         let key = (motion.clone(), (a.start * 600.0) as u32);
         for (e, enemy, brain, anim, tf) in &enemies {
-            if !brain.0.alive() || combat.hits.iter().any(|(m, s, x)| *x == e && *m == key.0 && *s == key.1) {
+            if !enemy.active || !brain.alive() || combat.hits.iter().any(|(m, s, x)| *x == e && *m == key.0 && *s == key.1) {
                 continue;
             }
             let root = tf.to_matrix();
-            let touched = enemy.hit_bodies.iter().any(|hb| anim.bone_world(hb.bone).is_some_and(|b| vol.hits_box(root * b, hb.min, hb.max)));
-            if touched {
+            let touched = enemy.hit_bodies.iter().find(|hb| anim.bone_world(hb.bone).is_some_and(|b| vol.hits_box(root * b, hb.min, hb.max)));
+            if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
-                hits_given.push((e, a.no));
+                let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
+                hits_given.push((e, a.no, at));
             }
         }
     }
-    for (e, no) in hits_given {
+    for (e, no, at) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         let rec = params.as_ref().and_then(|p| p.get(no).copied());
         let (damage, level) = rec.map_or((8, 4), |r| (r.ints[0].max(1), r.ints[3]));
-        let s = &mut brain.0;
-        // Stagger gauge (`+0x174C`): hit levels above 4 wear it down.
-        let mut heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. }) || matches!(ctl.act, Act::Parry { perfect: true });
-        if level > 4 {
-            s.stagger -= level;
-            if s.stagger <= 0 {
-                heavy = true;
-                s.stagger = STAGGER;
-            }
-        }
-        let dir = { let d = s.body.pos - ppos; d.x.atan2(d.z) };
-        s.take_hit(damage, dir, heavy, false);
+        let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. }) || matches!(ctl.act, Act::Parry { perfect: true });
+        let dir = {
+            let d = brain.body().pos - ppos;
+            d.x.atan2(d.z)
+        };
+        brain.take_hit(damage, level, dir, heavy);
         combat.stats.hits_given += 1;
-        let at = s.body.pos + Vec3::Y * 1.2;
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(enemy.object, at);
         }
-        // Blade hits on a cyborg: the slash on the body.
-        queue.post("core_se_slash_body", enemy.object, now);
-        if !s.alive() {
-            info!("soldier #{} killed at tick {} (hits {})", enemy.index, clock.tick, combat.stats.hits_given);
+        // The blade on the body: the slash sound, sparks and blood / fluid
+        // (core ESTs 52 / 93, the Gekko's 50; *inferred* choice).
+        let (se, effects): (&str, &[u32]) = match enemy.class {
+            Class::Soldier => ("core_se_slash_body", &[52, 93]),
+            Class::Gekko => ("core_se_hit_metal_solid", &[50, 52]),
+        };
+        queue.post(se, enemy.object, now);
+        if let Some(fx) = fx.as_mut() {
+            for &id in effects {
+                fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
+            }
+        }
+        // Hit-stop: Raiden's motion holds a moment (*inferred* lengths).
+        ctl.hit_stop = ctl.hit_stop.max(if heavy { HIT_STOP_HEAVY } else { HIT_STOP_LIGHT });
+        if !brain.alive() {
+            info!("{:?} #{} killed at tick {} (hits {})", enemy.class, enemy.index, clock.tick, combat.stats.hits_given);
         }
     }
     // Forget windows that ended.
     let cur_name = ctl.player.cur.as_ref().map(|t| t.name.clone()).unwrap_or_default();
     combat.hits.retain(|(m, _, _)| *m == cur_name);
 
-    // --- Soldiers' attacks → Raiden; the "attack coming" cue ---
+    // --- Enemies' attacks → Raiden; the "attack coming" cue ---
     let mut incoming = Vec::new();
-    let mut taken: Vec<(Entity, u32, Vec3)> = Vec::new();
-    for (e, _enemy, mut brain, anim, tf) in &mut enemies {
-        let s = &mut brain.0;
-        if !s.alive() {
+    let mut taken: Vec<(Entity, u32, Vec3, Vec3)> = Vec::new();
+    for (e, enemy, mut brain, anim, tf) in &mut enemies {
+        if !enemy.active || !brain.alive() {
             continue;
         }
         let root = tf.to_matrix();
-        for (a, motion) in s.active_attacks() {
+        let bpos = brain.body().pos;
+        for (a, motion) in brain.active_attacks() {
             let Some(frame) = attack_frame(a.parts, root, anim) else { continue };
             let vol = volume(&a, frame);
             if a.no == 0 {
                 if vol.contains(ppos + Vec3::Y) || vol.hits_capsule(pcap.0, pcap.1, pcap.2) {
-                    incoming.push(s.body.pos);
+                    incoming.push(bpos);
                 }
                 continue;
             }
             let key = (motion.clone(), a.no, (a.start * 600.0) as u32);
-            if s.hit_done.contains(&key) {
+            if brain.hit_done().contains(&key) {
                 continue;
             }
             if vol.hits_capsule(pcap.0, pcap.1, pcap.2) {
-                s.hit_done.push(key);
-                taken.push((e, a.no, s.body.pos));
+                brain.hit_done().push(key);
+                taken.push((e, a.no, bpos, vol.centre()));
             }
         }
-        // The attack is coming from the swing's start too (the soldier is
-        // in an attack action and near).
-        if s.attacking() && s.body.pos.distance(ppos) < 4.0 && !incoming.contains(&s.body.pos) && s.motion.seconds() < 1.2 {
-            incoming.push(s.body.pos);
+        // The attack is coming from the swing's start too (the enemy is in
+        // an attack action and near).
+        let reach = if enemy.class == Class::Gekko { 6.0 } else { 4.0 };
+        if brain.swinging() && bpos.distance(ppos) < reach && !incoming.contains(&bpos) && brain.motion().seconds() < 1.2 {
+            incoming.push(bpos);
         }
     }
-    for (e, no, from) in taken {
-        let rec = enemies.get(e).ok().and_then(|(_, _, b, _, _)| b.0.params.get(no).copied());
+    for (e, no, from, at) in taken {
+        let rec = enemies.get(e).ok().and_then(|(_, _, b, _, _)| b.params().get(no).copied());
         let (damage, level) = rec.map_or((60, 10), |r| (r.ints[0].max(1), r.ints[3]));
         let (res, sounds) = ctl.on_enemy_hit(from, damage, level >= 14);
         for (_, name) in sounds {
             queue.post(name, crate::player::PLAYER_OBJECT, now);
         }
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
+        let hit_at = (at + ppos + Vec3::Y * 1.2) * 0.5;
         match res {
-            HitResult::Parried => {
-                combat.stats.parries += 1;
-                brain.0.parried(false);
-                info!("parry at tick {}", clock.tick);
-            }
-            HitResult::PerfectParry => {
-                combat.stats.perfect_parries += 1;
-                brain.0.parried(true);
-                info!("perfect parry at tick {}", clock.tick);
+            HitResult::Parried | HitResult::PerfectParry => {
+                let perfect = res == HitResult::PerfectParry;
+                if perfect {
+                    combat.stats.perfect_parries += 1;
+                } else {
+                    combat.stats.parries += 1;
+                }
+                brain.parried(perfect);
+                // The blades clash: the big spark burst (core EST 53, *inferred*).
+                if let Some(fx) = fx.as_mut() {
+                    fx.spawn(mgrr_fx::CORE_PACK, if perfect { 53 } else { 52 }, Mat4::from_translation(hit_at));
+                }
+                info!("{}parry of {:?} #{} at tick {}", if perfect { "perfect " } else { "" }, enemy.class, enemy.index, clock.tick);
             }
             HitResult::Damaged => {
                 combat.stats.hits_taken += 1;
-                queue.post("em0010_se_machete_hit", enemy.object, now);
-                info!("Raiden hit by soldier #{} attack {no} for {damage} (life {:.2}) at tick {}", enemy.index, ctl.life, clock.tick);
+                let se = match enemy.class {
+                    Class::Soldier => "em0010_se_machete_hit",
+                    Class::Gekko => "em0030_se_kick",
+                };
+                queue.post(se, enemy.object, now);
+                if let Some(fx) = fx.as_mut() {
+                    fx.spawn(mgrr_fx::CORE_PACK, 93, Mat4::from_translation(hit_at));
+                }
+                info!("Raiden hit by {:?} #{} attack {no} for {damage} (life {:.2}) at tick {}", enemy.class, enemy.index, ctl.life, clock.tick);
             }
             HitResult::Ignored => {}
         }
@@ -360,96 +442,184 @@ pub fn resolve(
 
     // --- Target: lock-on keeps it, else the nearest in range (towards the stick) ---
     let locking = input.pad.held(crate::input::action::LOCK_ON);
-    let alive: Vec<(Entity, Vec3)> = enemies.iter().filter(|(_, _, b, _, _)| b.0.alive()).map(|(e, _, b, _, _)| (e, b.0.body.pos)).collect();
-    let keep = combat.locked && locking && combat.target.is_some_and(|t| alive.iter().any(|(e, _)| *e == t));
+    let alive: Vec<(Entity, Vec3, u32, f32)> =
+        enemies.iter().filter(|(_, en, b, _, _)| en.active && b.alive()).map(|(e, en, b, _, _)| (e, b.body().pos, en.info.id, b.capsule().height)).collect();
+    let keep = combat.locked && locking && combat.target.is_some_and(|t| alive.iter().any(|a| a.0 == t));
     if !keep {
         let stick = input.pad.left;
-        let cam = crate::player::controller::stick_world_dir(stick, status_cam_yaw(&status));
+        let cam = crate::player::controller::stick_world_dir(stick, status.cam_yaw);
+        let was_locked = combat.locked;
         combat.target = alive
             .iter()
-            .filter(|(_, p)| p.distance(ppos) <= SEARCH_RANGE)
-            .min_by(|(_, a), (_, b)| {
+            .filter(|a| a.1.distance(ppos) <= SEARCH_RANGE)
+            .min_by(|a, b| {
                 let score = |p: &Vec3| {
                     let d = *p - ppos;
                     let ang = cam.map_or(0.0, |c| 1.0 - Vec3::new(d.x, 0.0, d.z).normalize_or_zero().dot(c));
                     d.length() * (1.0 + ang * 2.0)
                 };
-                score(a).total_cmp(&score(b))
+                score(&a.1).total_cmp(&score(&b.1))
             })
-            .map(|(e, _)| *e);
+            .map(|a| a.0);
         combat.locked = locking && combat.target.is_some();
+        if combat.locked && !was_locked {
+            queue.post("core_se_btl_lockon", crate::player::PLAYER_OBJECT, now);
+        }
     }
-    let target_pos = combat.target.and_then(|t| alive.iter().find(|(e, _)| *e == t).map(|(_, p)| *p));
+    let target = combat.target.and_then(|t| alive.iter().find(|a| a.0 == t));
+    let target_pos = target.map(|a| a.1);
+    // The lock-on camera and marker follow the enemy's middle (*inferred*:
+    // 60 % of its capsule height).
+    combat.lock_view = target.filter(|_| combat.locked).map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
 
-    // --- Blade Mode cuts through soldiers ---
+    // --- Blade Mode cuts through enemies ---
     if let Some(physics) = physics.as_mut() {
         for cmd in &cuts.0 {
             if !matches!(ctl.act, Act::Blade) && status.blade.is_none() {
-                // Sword swings outside Blade Mode damage soldiers, they don't cut them.
+                // Sword swings outside Blade Mode damage enemies, they don't cut them.
                 continue;
             }
             for (e, mut enemy, mut brain, anim, tf) in &mut enemies {
-                let s = &mut brain.0;
-                if !s.alive() {
+                if !enemy.active || !brain.alive() {
                     continue;
                 }
-                let lo = s.body.pos - Vec3::new(0.7, 0.0, 0.7);
-                let hi = s.body.pos + Vec3::new(0.7, 1.9, 0.7);
-                if !cmd.reaches((lo, hi)) {
-                    continue;
-                }
-                let cuttable = s.stunned > 0.0 || (s.hp as f32) <= s.max_hp as f32 * CUT_HP_RATIO;
-                if !cuttable {
-                    // DEVIATION (inferred): a healthy soldier takes the cut as a heavy hit.
-                    let dir = { let d = s.body.pos - ppos; d.x.atan2(d.z) };
-                    s.take_hit(20, dir, true, false);
-                    queue.post("core_se_slash_body", enemy.object, now);
-                    continue;
-                }
-                // Bake the posed body, slice it, the halves become pieces.
                 let root = tf.to_matrix();
-                let drawn = s.drawn;
-                let mesh = enemy.body.bake(&anim.world, |n| crate::enemy::soldier_mesh_visible(n, drawn));
-                let model = enemy.body.cut_model(mesh.clone());
-                let cap = crate::blade::pieces::piece_cap(&model, &mesh);
-                let (scale, rot, pos) = root.to_scale_rotation_translation();
-                let _ = scale;
-                let Some((above, below)) = crate::blade::pieces::cut_mesh(&mesh, &cap, (pos, rot), &cmd.plane) else { continue };
-                let vel = crate::blade::pieces::separation(cmd, (Vec3::ZERO, Vec3::ZERO));
-                debug!("soldier #{} halves: {:?} / {:?} at {pos:.2?}", enemy.index, above.bounds(), below.bounds());
-                for (half, v) in [(above, vel[0]), (below, vel[1])] {
-                    crate::blade::pieces::spawn_piece(&mut commands, &mut meshes, physics, &model, half, cap.clone(), (pos, rot), v, false, 1);
+                let pos = brain.body().pos;
+                let (r, h) = (brain.capsule().radius.max(0.7), brain.capsule().height);
+                if !cmd.reaches((pos - Vec3::new(r, 0.0, r), pos + Vec3::new(r, h, r))) {
+                    continue;
                 }
-                if let Ok(mut v) = vis.get_mut(e) {
-                    *v = Visibility::Hidden;
-                }
-                if let Some(w) = enemy.weapon.take() {
-                    commands.entity(w).despawn();
-                }
-                // The spine: the plane through the torso (chest bone 0x003).
-                let chest = anim.bone_world(0x003).map(|b| root.transform_point3(b.w_axis.truncate())).unwrap_or(pos + Vec3::Y * 1.3);
-                if cmd.plane.distance(chest).abs() < 0.35 {
-                    let tf = Transform::from_translation(chest - Vec3::Y * SPINE_SCALE * 0.5).with_rotation(rot).with_scale(Vec3::splat(SPINE_SCALE));
-                    let sp = commands
-                        .spawn((cut::Spine { position: chest, life: 600.0, grabbed: false }, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new("spine")))
-                        .id();
-                    if let Some(m) = spine_model.as_ref() {
-                        crate::render::spawn_model_draws(&mut commands, sp, &m.0, None, true);
+                rng_seed = rng_seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+                let chest = anim.bone_world(crate::enemy::CHEST_BONE).map(|b| root.transform_point3(b.w_axis.truncate())).unwrap_or(pos + Vec3::Y * 1.3);
+                let pelvis = anim.bone_world(0x000).map(|b| root.transform_point3(b.w_axis.truncate())).unwrap_or(pos + Vec3::Y);
+                let torso_side = side(cmd, chest);
+                // Through the torso: the plane parts pelvis and chest or runs
+                // along the spine (*inferred* 0.15 m; wider planes take limbs).
+                let torso_cut = side(cmd, pelvis) != torso_side || cmd.plane.distance(chest).abs().min(cmd.plane.distance(pelvis).abs()) < 0.15;
+                match enemy.class {
+                    Class::Soldier => {
+                        if torso_cut {
+                            if !brain.cut_ready() {
+                                // DEVIATION (inferred): a healthy soldier takes the cut as a heavy hit.
+                                let dir = {
+                                    let d = pos - ppos;
+                                    d.x.atan2(d.z)
+                                };
+                                brain.take_hit(20, 10, dir, true);
+                                queue.post("core_se_slash_body", enemy.object, now);
+                                continue;
+                            }
+                            cut_whole(&mut commands, &mut meshes, physics, &mut vis, &mut queue, audio.as_deref(), fx.as_deref_mut(), cmd, e, &mut enemy, &mut brain, anim, root, chest, now, clock.tick, spine_model.as_deref(), true);
+                            combat.stats.cuts += 1;
+                            stats.cut += 1;
+                            continue;
+                        }
+                        // Limbs on the far side of the plane from the torso.
+                        let drawn = brain.soldier().is_some_and(|s| s.drawn);
+                        let mut severed = Vec::new();
+                        for limb in &SOLDIER_LIMBS {
+                            if brain.soldier().is_some_and(|s| s.severed.contains(&limb.prefix)) {
+                                continue;
+                            }
+                            let pts = bone_points(anim, root, limb.distal);
+                            if pts.is_empty() || !pts.iter().all(|p| side(cmd, *p) != torso_side) {
+                                continue;
+                            }
+                            let rootp = bone_points(anim, root, &[limb.root]);
+                            let lo = pts.iter().chain(rootp.iter()).fold(Vec3::splat(f32::MAX), |a, p| a.min(*p)) - Vec3::splat(0.15);
+                            let hi = pts.iter().chain(rootp.iter()).fold(Vec3::splat(f32::MIN), |a, p| a.max(*p)) + Vec3::splat(0.15);
+                            if !cmd.reaches((lo, hi)) {
+                                continue;
+                            }
+                            severed.push(limb);
+                        }
+                        if severed.is_empty() {
+                            continue;
+                        }
+                        let damage = brain.params().get(LIMB_PARAM).map_or(50, |r| r.ints[4].max(1));
+                        let dir = {
+                            let d = pos - ppos;
+                            d.x.atan2(d.z)
+                        };
+                        for limb in severed {
+                            // The severed part as a piece: its meshes baked at the pose, sliced, the far half kept.
+                            let mesh = enemy.body.bake(&anim.world, |n| limb.meshes.iter().any(|m| n.starts_with(m)) && crate::enemy::soldier_mesh_visible_cut(n, drawn, brain.soldier().is_some_and(crate::enemy::gun_held), &[]));
+                            spawn_cut_part(&mut commands, &mut meshes, physics, &enemy, mesh, root, cmd, torso_side, rng_seed);
+                            let at = bone_points(anim, root, &[limb.root]).first().copied().unwrap_or(chest);
+                            if let Some(s) = brain.soldier_mut() {
+                                s.sever(limb.prefix, damage, dir);
+                            }
+                            combat.stats.limbs += 1;
+                            stats.limbs += 1;
+                            section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, at, now, Class::Soldier);
+                            info!("soldier #{} lost {} at tick {}", enemy.index, limb.prefix, clock.tick);
+                        }
                     }
-                    queue.post("core_se_btl_datsu_target", enemy.object, now);
-                    info!("soldier #{} cut, spine exposed at {chest:.2?} (tick {})", enemy.index, clock.tick);
-                } else {
-                    info!("soldier #{} cut at tick {}", enemy.index, clock.tick);
+                    Class::Gekko => {
+                        // The legs (right x < 0: 0x050 → 0x052 knee → 0x055 → 0x056;
+                        // left 0x030 → 0x032 → 0x035 → 0x036).
+                        let base = bone_points(anim, root, &[0x000]).first().copied().unwrap_or(pos + Vec3::Y * 3.3);
+                        let body_side = side(cmd, base);
+                        let leg = |anim: &Animator, knee: i16, low: i16| -> (bool, bool) {
+                            let k = bone_points(anim, root, &[knee]);
+                            let l = bone_points(anim, root, &[low]);
+                            let lower = l.first().is_some_and(|p| side(cmd, *p) != body_side);
+                            let upper = k.first().is_some_and(|p| side(cmd, *p) != body_side);
+                            (lower, upper)
+                        };
+                        let (r_low, r_up) = leg(anim, 0x052, 0x056);
+                        let (l_low, l_up) = leg(anim, 0x032, 0x036);
+                        let body_hit = cmd.plane.distance(base).abs() < 0.8;
+                        if body_hit && !(r_low || l_low) {
+                            if brain.cut_ready() {
+                                cut_whole(&mut commands, &mut meshes, physics, &mut vis, &mut queue, audio.as_deref(), fx.as_deref_mut(), cmd, e, &mut enemy, &mut brain, anim, root, chest, now, clock.tick, spine_model.as_deref(), true);
+                                combat.stats.cuts += 1;
+                                stats.cut += 1;
+                            } else {
+                                let dir = {
+                                    let d = pos - ppos;
+                                    d.x.atan2(d.z)
+                                };
+                                brain.take_hit(20, 10, dir, false);
+                                queue.post("core_se_hit_metal_solid", enemy.object, now);
+                            }
+                            continue;
+                        }
+                        let (cut_r, cut_l) = {
+                            let g = brain.gekko().expect("gekko");
+                            (r_low && !g.cut_sides.0, l_low && !g.cut_sides.1)
+                        };
+                        if !(cut_r || cut_l) {
+                            continue;
+                        }
+                        let upper = (cut_r && r_up) || (cut_l && l_up);
+                        let mut parts: Vec<&str> = Vec::new();
+                        if cut_r {
+                            parts.push("leg_b_r");
+                            if r_up {
+                                parts.push("leg_a_r");
+                            }
+                        }
+                        if cut_l {
+                            parts.push("leg_b_l");
+                            if l_up {
+                                parts.push("leg_a_l");
+                            }
+                        }
+                        let mesh = enemy.body.bake(&anim.world, |n| parts.contains(&n));
+                        spawn_cut_part(&mut commands, &mut meshes, physics, &enemy, mesh, root, cmd, body_side, rng_seed);
+                        let damage = brain.max_hp() / 5;
+                        if let Some(g) = brain.gekko_mut() {
+                            g.hp = (g.hp - damage).max(1);
+                            g.cut_leg(cut_r, cut_l, upper);
+                        }
+                        let knee = bone_points(anim, root, &[if cut_r { 0x055 } else { 0x035 }]).first().copied().unwrap_or(pos + Vec3::Y);
+                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, knee, now, Class::Gekko);
+                        combat.stats.limbs += 1;
+                        stats.limbs += 1;
+                        info!("Gekko #{} lost {:?} at tick {} (state {:#x})", enemy.index, parts, clock.tick, brain.gekko().map_or(0, |g| g.cut_state));
+                    }
                 }
-                s.hp = 0;
-                s.request(action::CUT);
-                s.action = action::CUT;
-                combat.stats.cuts += 1;
-                stats.cut += 1;
-                if let Some(a) = audio.as_ref() {
-                    a.lock().set_position(enemy.object, chest);
-                }
-                queue.post("em0010_se_dmg_spark_death", enemy.object, now);
             }
         }
     }
@@ -461,6 +631,7 @@ pub fn resolve(
             grab = Some((e, sp.position));
         }
     }
+    combat.zandatsu_ready = grab.filter(|_| ctl.act == Act::Blade).map(|g| g.1);
     if events.zandatsu_crush {
         if let Some((e, _)) = grab {
             commands.entity(e).despawn();
@@ -478,9 +649,148 @@ pub fn resolve(
     ctl.combat = crate::player::controller::CombatIn { target: target_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1) };
 }
 
-/// The camera yaw Raiden's stick is relative to.
-fn status_cam_yaw(_status: &PlayerStatus) -> f32 {
-    _status.cam_yaw
+/// The cut section's fluid and sparks (core ESTs 93 / 50, *inferred*) and
+/// the section sounds (`core_se_section_blood` / `_spark`).
+fn section_effects(
+    fx: Option<&mut crate::fx::Effects>,
+    queue: &mut crate::audio::SoundQueue,
+    audio: Option<&crate::audio::GameAudio>,
+    object: mgrr_audio::GameObject,
+    at: Vec3,
+    now: f32,
+    class: Class,
+) {
+    if let Some(a) = audio {
+        a.lock().set_position(object, at);
+    }
+    match class {
+        Class::Soldier => {
+            queue.post("core_se_hit_cyborg", object, now);
+            queue.post("core_se_section_blood", object, now);
+        }
+        Class::Gekko => {
+            queue.post("core_se_section_spark", object, now);
+            queue.post("em0030_se_dmg_blood", object, now);
+        }
+    }
+    if let Some(fx) = fx {
+        let ids: &[u32] = if class == Class::Soldier { &[93, 52] } else { &[50, 55] };
+        for &id in ids {
+            fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
+        }
+    }
+}
+
+/// Bakes `mesh` (model space of the enemy at `root`), slices it by the cut
+/// and spawns the half away from the body (`body_side`) as a debris piece.
+#[allow(clippy::too_many_arguments)]
+fn spawn_cut_part(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    physics: &mut crate::blade::physics::PiecePhysics,
+    enemy: &Enemy,
+    mesh: mgrr_cut::CutMesh,
+    root: Mat4,
+    cmd: &CutCommand,
+    body_side: bool,
+    seed: u32,
+) {
+    if mesh.vertices.is_empty() {
+        return;
+    }
+    let model = enemy.body.cut_model(mesh.clone());
+    let cap = crate::blade::pieces::piece_cap(&model, &mesh);
+    let (_, rot, pos) = root.to_scale_rotation_translation();
+    let vel = crate::blade::pieces::separation(cmd, (Vec3::ZERO, Vec3::ZERO));
+    let half = match crate::blade::pieces::cut_mesh(&mesh, &cap, (pos, rot), &cmd.plane) {
+        // `above` lies on the plane's positive side.
+        Some((above, below)) => {
+            if body_side {
+                (below, vel[1])
+            } else {
+                (above, vel[0])
+            }
+        }
+        None => (mesh, vel[if body_side { 1 } else { 0 }]),
+    };
+    if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half.0, cap, (pos, rot), half.1, false, 1) {
+        commands.entity(p).insert(EnemyDebris { timer: 80.0 + (seed % 31) as f32 });
+    }
+}
+
+/// The whole body sliced (cut-ready enemies): CPU-skinned at its pose, both
+/// halves become debris, the weapons go, and when the plane passes the chest
+/// the spine is exposed (soldiers; the Gekko's core too — *inferred*).
+#[allow(clippy::too_many_arguments)]
+fn cut_whole(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    physics: &mut crate::blade::physics::PiecePhysics,
+    vis: &mut Query<&mut Visibility>,
+    queue: &mut crate::audio::SoundQueue,
+    audio: Option<&crate::audio::GameAudio>,
+    fx: Option<&mut crate::fx::Effects>,
+    cmd: &CutCommand,
+    e: Entity,
+    enemy: &mut Enemy,
+    brain: &mut Brain,
+    anim: &Animator,
+    root: Mat4,
+    chest: Vec3,
+    now: f32,
+    tick: u64,
+    spine_model: Option<&crate::enemy::SpineModel>,
+    spine: bool,
+) {
+    let mesh = match &*brain {
+        Brain::Soldier(s) => {
+            let (drawn, gun, severed) = (s.drawn, crate::enemy::gun_held(s), s.severed.clone());
+            enemy.body.bake(&anim.world, |n| crate::enemy::soldier_mesh_visible_cut(n, drawn, gun, &severed))
+        }
+        Brain::Gekko(g) => {
+            let legs = crate::enemy::gekko_cut_legs(g.cut_state, g.cut_sides);
+            enemy.body.bake(&anim.world, |n| crate::enemy::gekko_mesh_visible(n, g, &legs) && !n.contains("_EFD"))
+        }
+    };
+    let model = enemy.body.cut_model(mesh.clone());
+    let cap = crate::blade::pieces::piece_cap(&model, &mesh);
+    let (_, rot, pos) = root.to_scale_rotation_translation();
+    let Some((above, below)) = crate::blade::pieces::cut_mesh(&mesh, &cap, (pos, rot), &cmd.plane) else { return };
+    let vel = crate::blade::pieces::separation(cmd, (Vec3::ZERO, Vec3::ZERO));
+    for (k, (half, v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
+        if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half, cap.clone(), (pos, rot), v, false, 1) {
+            commands.entity(p).insert(EnemyDebris { timer: 80.0 + 15.0 * k as f32 });
+        }
+    }
+    if let Ok(mut v) = vis.get_mut(e) {
+        *v = Visibility::Hidden;
+    }
+    for m in enemy.weapons.drain(..) {
+        commands.entity(m.entity).despawn();
+    }
+    // The spine: the plane through the torso (chest bone 0x003).
+    let class = enemy.class;
+    let reach = if class == Class::Gekko { 0.9 } else { 0.35 };
+    if spine && cmd.plane.distance(chest).abs() < reach {
+        let tf = Transform::from_translation(chest - Vec3::Y * SPINE_SCALE * 0.5).with_rotation(rot).with_scale(Vec3::splat(SPINE_SCALE));
+        let sp = commands
+            .spawn((cut::Spine { position: chest, life: 600.0, grabbed: false }, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new("spine")))
+            .id();
+        if let Some(m) = spine_model {
+            crate::render::spawn_model_draws(commands, sp, &m.0, None, true);
+        }
+        queue.post("core_se_btl_datsu_target", enemy.object, now);
+        info!("{class:?} #{} cut, spine exposed at {chest:.2?} (tick {tick})", enemy.index);
+    } else {
+        info!("{class:?} #{} cut at tick {tick}", enemy.index);
+    }
+    brain.set_cut();
+    if let Some(a) = audio {
+        a.lock().set_position(enemy.object, chest);
+    }
+    let se = if class == Class::Gekko { "em0030_se_dmg_spark_death" } else { "em0010_se_dmg_spark_death" };
+    queue.post(se, enemy.object, now);
+    section_effects(fx, queue, audio, enemy.object, chest, now, class);
 }
 
 /// Spines count down while exposed; in the Zandatsu the grabbed one hangs
@@ -504,6 +814,33 @@ fn spine_pose(
             }
             _ => {}
         }
+    }
+}
+
+/// Enemy debris bursts after its wait (`debrisExplodeParameter`).
+fn debris_explode(
+    mut commands: Commands,
+    time: Res<crate::blade::TimeScale>,
+    mut q: Query<(Entity, &mut EnemyDebris, &crate::blade::pieces::Piece, &Transform)>,
+    mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
+    mut fx: Option<ResMut<crate::fx::Effects>>,
+    mut queue: ResMut<crate::audio::SoundQueue>,
+    clock: Res<GameClock>,
+) {
+    for (e, mut d, p, t) in &mut q {
+        d.timer -= time.world;
+        if d.timer > 0.0 {
+            continue;
+        }
+        let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
+        if let Some(fx) = fx.as_mut() {
+            fx.spawn(mgrr_fx::CORE_PACK, 55, Mat4::from_translation(centre));
+        }
+        queue.post("core_se_section_spark_s", crate::blade::BREAK_OBJECT, clock.seconds());
+        if let Some(ph) = physics.as_mut() {
+            ph.remove_piece(p.body);
+        }
+        commands.entity(e).despawn();
     }
 }
 

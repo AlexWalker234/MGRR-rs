@@ -80,15 +80,29 @@ fn weapon_pose(dat: &Dat, name: &str, skeleton: &Skeleton) -> Mat4 {
 }
 
 impl WeaponAsset {
+    /// The model from `wp/<name>.dat`; its `_0000` / `_0001` motions from
+    /// there or from the weapon's class DAT (`wp0040` → `wp004f.dat`).
     pub fn load(vfs: &mgrr_vfs::Vfs, id: u32) -> Result<WeaponAsset> {
         let name = super::set::object_name(id);
         let files = ObjectFiles::load(vfs, &format!("wp/{name}.dat")).with_context(|| format!("weapon {name}"))?;
         let (wmb, _) = files.model()?;
         let skeleton = Skeleton::from_wmb(&wmb);
-        let dat = Dat::parse(&files.dat)?;
-        let sheathed = weapon_pose(&dat, &format!("{name}_0000"), &skeleton);
-        let drawn = weapon_pose(&dat, &format!("{name}_0001"), &skeleton);
-        drop(dat);
+        let class_dat = format!("wp/{}f.dat", &name[..5]);
+        let class_bytes = vfs.read(&class_dat).ok();
+        let own = Dat::parse(&files.dat)?;
+        let class = class_bytes.as_deref().and_then(|b| Dat::parse(b).ok());
+        let pick = |motion: &str| {
+            let key = format!("{motion}.mot");
+            if own.get(&key).is_some() {
+                weapon_pose(&own, motion, &skeleton)
+            } else if let Some(c) = class.as_ref().filter(|c| c.get(&key).is_some()) {
+                weapon_pose(c, motion, &skeleton)
+            } else {
+                Mat4::IDENTITY
+            }
+        };
+        let sheathed = pick(&format!("{name}_0000"));
+        let drawn = pick(&format!("{name}_0001"));
         Ok(WeaponAsset { id, name, wmb, files, sheathed, drawn })
     }
 }
@@ -100,8 +114,8 @@ pub struct SoldierClass {
     pub params: BattleParams,
 }
 
-/// One soldier body model (`em0142`).
-pub struct SoldierBody {
+/// One enemy body model (`em0142`, `em0030`): WMB, textures, hit bodies.
+pub struct EnemyBody {
     pub id: u32,
     pub name: String,
     pub files: ObjectFiles,
@@ -109,8 +123,10 @@ pub struct SoldierBody {
     pub hit_bodies: Vec<HitBody>,
 }
 
-impl SoldierBody {
-    pub fn load(vfs: &mgrr_vfs::Vfs, id: u32) -> Result<SoldierBody> {
+pub type SoldierBody = EnemyBody;
+
+impl EnemyBody {
+    pub fn load(vfs: &mgrr_vfs::Vfs, id: u32) -> Result<EnemyBody> {
         let name = super::set::object_name(id);
         let files = ObjectFiles::load(vfs, &format!("em/{name}.dat")).with_context(|| format!("enemy body {name}"))?;
         let (wmb, _) = files.model()?;
@@ -118,7 +134,7 @@ impl SoldierBody {
         let hit = dat.get(&format!("{name}_col.hkx")).map(hit_bodies).transpose()?.unwrap_or_default();
         drop(dat);
         info!("{name}: {} bones, {} meshes, {} hit bodies", wmb.bones.len(), wmb.meshes.len(), hit.len());
-        Ok(SoldierBody { id, name, files, wmb: Arc::new(wmb), hit_bodies: hit })
+        Ok(EnemyBody { id, name, files, wmb: Arc::new(wmb), hit_bodies: hit })
     }
 }
 
@@ -152,6 +168,74 @@ impl SoldierClass {
 /// 90 / 180 / 600).
 pub fn param_int(p: &BattleParams, id: u32, col: usize) -> i32 {
     p.get(id).map_or(0, |r| r.ints[col])
+}
+
+/// A hit-point style parameter (int column 4 on Normal) on a difficulty
+/// (0 Easy, 1 Normal, 2 Hard, 3 Very Hard, 4 Revengeance: the record's
+/// four per-difficulty floats are Easy, Hard, Very Hard, Revengeance —
+/// `0x14` of the Gekko: 250 / 187.5 / 375 / 625 / 625; *inferred* order).
+pub fn param_hp(p: &BattleParams, id: u32, difficulty: u32) -> i32 {
+    let Some(r) = p.get(id) else { return 0 };
+    let v = match difficulty {
+        1 => return r.ints[4],
+        0 => r.by_difficulty[0],
+        2 => r.by_difficulty[1],
+        3 => r.by_difficulty[2],
+        _ => r.by_difficulty[3],
+    };
+    if v > 0.0 {
+        v.round() as i32
+    } else {
+        r.ints[4]
+    }
+}
+
+/// An attack's damage on a difficulty (`ints[0]` on Normal, the
+/// per-difficulty floats otherwise — the soldier's slash 40: 20 / 60 / 120 /
+/// 400).
+pub fn param_damage(p: &BattleParams, id: u32, difficulty: u32) -> Option<i32> {
+    let r = p.get(id)?;
+    let v = match difficulty {
+        1 => return Some(r.ints[0]),
+        0 => r.by_difficulty[0],
+        2 => r.by_difficulty[1],
+        3 => r.by_difficulty[2],
+        _ => r.by_difficulty[3],
+    };
+    Some(if v > 0.0 { v.round() as i32 } else { r.ints[0] })
+}
+
+/// The Gekko's class data (`em003f`: `em0030_*` motions + seqs,
+/// `em0030_animationMap.bxm`, `em0030_battleParameter.bin`, `em0030.eff`,
+/// `em003f.bnk`; requested as `0x2003F` by `0x00B722B0`).
+pub struct GekkoClass {
+    pub lib_bytes: Vec<u8>,
+    pub params: BattleParams,
+}
+
+impl GekkoClass {
+    pub fn load(vfs: &mgrr_vfs::Vfs) -> Result<GekkoClass> {
+        let bytes = vfs.read("em/em003f.dat").context("em/em003f.dat")?;
+        let params = {
+            let dat = Dat::parse(&bytes)?;
+            BattleParams::parse(dat.get("em0030_battleParameter.bin").context("em0030_battleParameter.bin")?)?
+        };
+        Ok(GekkoClass { lib_bytes: bytes, params })
+    }
+
+    pub fn motion_lib(&self, skeleton: Skeleton) -> Result<MotionLib> {
+        MotionLib::load(self.lib_bytes.clone(), "em0030", skeleton)
+    }
+}
+
+/// The Gekko's guns by `SetType` (`0x00B722B0`: 0 / 6 → `wp0300` + `wp0301`
+/// heavy machine guns, 1 → `wp0302` + `wp0303` launchers), each on its
+/// mount bone (`0x010` left, `0x020` right of the head unit).
+pub fn gekko_weapons(set_type: i32) -> [(u32, i16); 2] {
+    match set_type {
+        1 => [(0x30302, 0x010), (0x30303, 0x020)],
+        _ => [(0x30300, 0x010), (0x30301, 0x020)],
+    }
 }
 
 pub fn param_float(p: &BattleParams, id: u32) -> f32 {

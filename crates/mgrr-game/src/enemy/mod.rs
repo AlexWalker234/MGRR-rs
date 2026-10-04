@@ -1,16 +1,24 @@
-//! Enemies (subsystem 13, `docs/enemies.md`): the phase's `EnemySet`
-//! spawned as the exe places them, the cyborg soldier `Em0010` (R-00's
-//! `em0142`) with its action machine (`em0010.rs`), its hit bodies, weapon and
-//! sounds; battle between Raiden and them is `crate::combat`.
+//! Enemies (subsystem 13 / 13b, `docs/enemies.md`): the phase's `EnemySet`
+//! spawned as the exe places them (on the chosen difficulty), the classes
+//! `Em0010` (cyborg soldiers with blade, assault rifle or RPG,
+//! `em0010.rs`) and `Em0030` (the Gekko, `em0030.rs`) behind one `Brain`
+//! (`brain.rs`), their hit bodies, weapons, effects and sounds; the
+//! soldiers' bullets and rockets (`gun.rs`); battle between Raiden and them
+//! is `crate::combat`.
 //!
 //! Per tick (`GameSet::Objects`, after the player, before the cuts):
-//! `enemy_tick` runs each soldier (sight, action, motion, capsule), poses its
-//! skeleton and posts its sounds; `combat::resolve` then checks the attack
-//! volumes both ways, parries, Blade Mode cuts and Zandatsu targets.
+//! `enemy_tick` runs each active enemy (sight, action, motion, capsule),
+//! poses its skeleton, starts its motion's `EffectTrack` effects and posts
+//! its sounds; `combat::resolve` then checks the attack volumes both ways,
+//! parries, Blade Mode cuts and Zandatsu targets; `gun::fly` moves the
+//! projectiles; `waves` wakes the next wave when one is cleared.
 
 pub mod assets;
+pub mod brain;
 pub mod cut;
 pub mod em0010;
+pub mod em0030;
+pub mod gun;
 pub mod set;
 
 use crate::anim::Animator;
@@ -19,13 +27,14 @@ use crate::render::d3d::Category;
 use crate::render::model::{inverse_bindposes, upload_model};
 use crate::stage::{StageEntity, StageInfo, Uploads};
 use anyhow::{Context as ContextExt, Result};
-use assets::{HitBody, SoldierBody, SoldierClass, WeaponAsset};
+use assets::{EnemyBody, GekkoClass, HitBody, SoldierClass, WeaponAsset};
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
-use em0010::Soldier;
+use brain::{Brain, Class};
 use mgrr_anim::Skeleton;
 use mgrr_formats::wta::TextureSet;
 use set::{EnemySet, SetInfo};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// Sound game objects of enemies: `ENEMY_OBJECT_BASE + index`.
@@ -34,24 +43,41 @@ pub const ENEMY_OBJECT_BASE: mgrr_audio::GameObject = 200;
 /// weapon here) and the hip holder of the sheathed blade (`0x00B3A290`).
 pub const HAND_BONE: i16 = 0x009;
 pub const HIP_BONE: i16 = 0xA00;
+/// The chest bone of both classes (`0x003`).
+pub const CHEST_BONE: i16 = 0x003;
+
+/// A weapon an enemy carries.
+pub struct Mount {
+    pub entity: Entity,
+    /// (bone, pose) in the hand / when sheathed (the weapon's `_0001` /
+    /// `_0000` motion frame 0).
+    pub drawn: (i16, Mat4),
+    pub sheathed: (i16, Mat4),
+    /// The muzzle in the weapon's frame (the far end of its model along +Z).
+    pub muzzle: Vec3,
+    /// The Gekko's guns ride their mounts always.
+    pub fixed: bool,
+}
 
 /// An enemy on the stage.
 #[derive(Component)]
 pub struct Enemy {
     pub info: SetInfo,
     pub index: usize,
+    pub class: Class,
     pub object: mgrr_audio::GameObject,
     pub hit_bodies: Arc<Vec<HitBody>>,
-    /// Draw entities with their WMB mesh names (mesh visibility switches).
+    /// Draw entities with their WMB mesh names and default visibility.
     pub draws: Vec<(Entity, String, bool)>,
-    pub weapon: Option<Entity>,
-    pub weapon_poses: (Mat4, Mat4),
+    pub weapons: Vec<Mount>,
     pub body: Arc<cut::CutSource>,
+    /// The wave it belongs to (0 = from the start) and whether it runs.
+    pub wave: usize,
+    pub active: bool,
+    pub shots: u32,
+    /// The last visibility applied per draw (to touch only changes).
+    vis_state: Vec<bool>,
 }
-
-/// The soldier's brain and body (`Em0010`).
-#[derive(Component)]
-pub struct SoldierBrain(pub Soldier);
 
 /// A weapon held by an enemy.
 #[derive(Component)]
@@ -64,6 +90,7 @@ pub struct EnemyStats {
     pub alive: usize,
     pub killed: usize,
     pub cut: usize,
+    pub limbs: usize,
 }
 
 /// The enemies the BGM director sees (`0x00C27930` nearest enemy,
@@ -76,10 +103,30 @@ pub struct EnemyPresence(pub Option<mgrr_audio::bgm::EnemyInfo>);
 #[derive(Resource, Clone)]
 pub struct SpineModel(pub crate::render::model::GameModel);
 
-/// The shared attack cooldown of the soldiers (`0x00C27260` arms it, in
+/// The shared attack cooldown of the enemies (`0x00C27260` arms it, in
 /// seconds × 60; `0x00C15850` tests it): one attack starts at a time.
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct AttackCooldown(pub f32);
+
+/// Effect packs of the enemy classes and their weapons.
+#[derive(Resource, Debug, Default, Clone)]
+pub struct EnemyPacks {
+    /// By `EffDataId` (`0x20010` → `em0012.dat`'s `em0010.eff`, `0x20030` →
+    /// `em003f.dat`'s `em0030.eff`).
+    pub by_object: HashMap<u32, mgrr_fx::PackId>,
+    /// The rifle's muzzle flash pack (`wp0040`, `EffectBullet` ShotEffData).
+    pub rifle: Option<mgrr_fx::PackId>,
+    pub rpg: Option<mgrr_fx::PackId>,
+}
+
+/// Waves: enemies of later waves wait (hidden) until the earlier waves are
+/// cleared (DEVIATION: the game requests corps from its trigger scripts
+/// `<phase>.trg`, subsystem 15; `--waves` chains the `--enemies` corps).
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct Waves {
+    pub current: usize,
+    pub count: usize,
+}
 
 pub struct EnemyPlugin;
 
@@ -88,20 +135,26 @@ impl Plugin for EnemyPlugin {
         app.init_resource::<EnemyStats>()
             .init_resource::<EnemyPresence>()
             .init_resource::<AttackCooldown>()
+            .init_resource::<EnemyPacks>()
+            .init_resource::<Waves>()
+            .init_resource::<gun::GunStats>()
             .add_systems(
                 FixedUpdate,
-                enemy_tick
+                (enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly))
                     .in_set(GameSet::Objects)
-                    .after(crate::player::player_tick)
-                    .before(crate::combat::resolve)
                     .run_if(in_state(AppState::InGame)),
             )
-            .add_systems(FixedUpdate, pose_weapons.in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
-            .add_systems(OnExit(AppState::InGame), |mut s: ResMut<EnemyStats>, mut p: ResMut<EnemyPresence>, mut c: ResMut<AttackCooldown>| {
-                *s = EnemyStats::default();
-                *p = EnemyPresence::default();
-                *c = AttackCooldown::default();
-            });
+            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
+            .add_systems(
+                OnExit(AppState::InGame),
+                |mut s: ResMut<EnemyStats>, mut p: ResMut<EnemyPresence>, mut c: ResMut<AttackCooldown>, mut w: ResMut<Waves>, mut g: ResMut<gun::GunStats>| {
+                    *s = EnemyStats::default();
+                    *p = EnemyPresence::default();
+                    *c = AttackCooldown::default();
+                    *w = Waves::default();
+                    *g = gun::GunStats::default();
+                },
+            );
     }
 }
 
@@ -115,8 +168,39 @@ fn corps_to_spawn(cli: &crate::cli::Cli, sub_bxm: Option<&[u8]>, subphase: &str)
     }
 }
 
-/// Loads the phase's enemy set and spawns the requested corps (soldiers of
-/// the `Em0010` family; other enemy types are listed and skipped).
+/// `--spawn <object>[:SetType]@dx,dz[@yaw°]` → a `SetInfo` (Raiden-start
+/// relative; the ground height is found later by the capsule).
+fn parse_spawn(spec: &str, stage: &StageInfo) -> Result<SetInfo> {
+    let mut parts = spec.split('@');
+    let head = parts.next().unwrap_or_default();
+    let (obj, st) = head.split_once(':').map_or((head, "0"), |(a, b)| (a, b));
+    let id = 0x20000 | u32::from_str_radix(obj.trim_start_matches("em"), 16).with_context(|| format!("--spawn object in {spec}"))?;
+    let xz: Vec<f32> = parts.next().unwrap_or("0,5").split(',').filter_map(|v| v.trim().parse().ok()).collect();
+    let yaw: f32 = parts.next().map(str::parse).transpose()?.unwrap_or(180.0);
+    let local = Vec3::new(*xz.first().unwrap_or(&0.0), 0.0, *xz.get(1).unwrap_or(&5.0));
+    let pos = stage.to_world(local) + Vec3::Y * 0.5;
+    Ok(SetInfo {
+        corps: usize::MAX,
+        group: 0,
+        set_no: 0,
+        id,
+        trans: pos,
+        rotation: stage.start.yaw_degrees.to_radians() + yaw.to_radians(),
+        set_type: st.parse().unwrap_or(0),
+        kind: 0,
+        set_flag: 0,
+        set_rtn: 0,
+        hp: -1,
+        path_no: -1,
+        initial_rtn: 0,
+        initial_pos: Vec3::ZERO,
+        reflex_view: (60.0, 15.0, 15.0),
+        scout_view: (60.0, 20.0, 25.0),
+    })
+}
+
+/// Loads the phase's enemy set and spawns the requested corps (soldiers and
+/// Gekkos; other classes are listed and skipped) plus `--spawn` extras.
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_enemies(
     commands: &mut Commands,
@@ -127,27 +211,35 @@ pub fn spawn_enemies(
     inv_bind: &mut Assets<SkinnedMeshInverseBindposes>,
     fx: &mut crate::fx::Effects,
 ) -> Result<usize> {
-    let Some(phase) = stage.desc.phase.as_deref() else { return Ok(0) };
-    let dat_path = format!("ph{}/{phase}.dat", &phase[1..2]);
-    let bytes = vfs.read(&dat_path).with_context(|| format!("loading {dat_path}"))?;
-    let dat = mgrr_formats::dat::Dat::parse(&bytes)?;
-    let Some(set_bytes) = dat.get(&format!("{phase}_EnemySet.bxm")) else { return Ok(0) };
-    let set = EnemySet::parse(set_bytes)?;
-    let sub = stage.desc.subphase.as_deref().unwrap_or("start");
-    let corps = corps_to_spawn(cli, dat.get(&format!("{phase}_sub.bxm")), sub);
-    let members: Vec<SetInfo> = corps.iter().flat_map(|&c| set.members(c, set::NORMAL)).collect();
-    info!("enemy set {phase}: corps {corps:?} on Normal → {:?}", members.iter().map(|m| (m.object_name(), m.set_rtn, m.set_type)).collect::<Vec<_>>());
+    let difficulty = cli.difficulty_index();
+    let mut members: Vec<(SetInfo, usize)> = Vec::new();
+    if let Some(phase) = stage.desc.phase.as_deref() {
+        let dat_path = format!("ph{}/{phase}.dat", &phase[1..2]);
+        let bytes = vfs.read(&dat_path).with_context(|| format!("loading {dat_path}"))?;
+        let dat = mgrr_formats::dat::Dat::parse(&bytes)?;
+        if let Some(set_bytes) = dat.get(&format!("{phase}_EnemySet.bxm")) {
+            let set = EnemySet::parse(set_bytes)?;
+            let sub = stage.desc.subphase.as_deref().unwrap_or("start");
+            let corps = corps_to_spawn(cli, dat.get(&format!("{phase}_sub.bxm")), sub);
+            for (w, &c) in corps.iter().enumerate() {
+                let wave = if cli.waves { w } else { 0 };
+                members.extend(set.members(c, difficulty).into_iter().map(|m| (m, wave)));
+            }
+            info!(
+                "enemy set {phase}: corps {corps:?} on difficulty {difficulty} → {:?}",
+                members.iter().map(|(m, w)| (m.object_name(), m.set_rtn, m.set_type, *w)).collect::<Vec<_>>()
+            );
+        }
+    }
+    for spec in &cli.spawn {
+        match parse_spawn(spec, stage) {
+            Ok(m) => members.push((m, 0)),
+            Err(e) => warn!("--spawn {spec}: {e:#}"),
+        }
+    }
     if members.is_empty() {
         return Ok(0);
     }
-    let class = Arc::new(SoldierClass::load(vfs)?);
-    let params = Arc::new(class.params.clone());
-    // The class's effect pack (`em0010.eff` in em0012.dat).
-    if let Err(e) = fx.lib.add_dat(vfs, "em/em0012.dat") {
-        warn!("enemy effects: {e:#}");
-    }
-    let mut bodies: std::collections::HashMap<u32, Arc<SoldierBody>> = std::collections::HashMap::new();
-    let mut weapons: std::collections::HashMap<u32, Arc<WeaponAsset>> = std::collections::HashMap::new();
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
     // The Zandatsu spine model (`0x00B88B90` creates `et0501`).
@@ -161,83 +253,220 @@ pub fn spawn_enemies(
         }
         Err(e) => warn!("spine model et0501: {e:#}"),
     }
-    let mut n = 0;
-    for (i, info) in members.iter().enumerate() {
-        if !matches!(info.id, 0x20010 | 0x20140 | 0x20142 | 0x20144) {
-            warn!("enemy {} (corps {} group {}): type not implemented yet", info.object_name(), info.corps, info.group);
-            continue;
+    let mut packs = EnemyPacks::default();
+    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat")] {
+        match fx.lib.add_dat(vfs, dat) {
+            Ok(Some(p)) => {
+                packs.by_object.insert(obj, p);
+            }
+            Ok(None) => {}
+            Err(e) => warn!("enemy effects {dat}: {e:#}"),
         }
+    }
+    packs.rifle = fx.lib.add_dat(vfs, "wp/wp004f.dat").ok().flatten();
+    packs.rpg = fx.lib.add_dat(vfs, "wp/wp1003.dat").ok().flatten();
+    commands.insert_resource(packs);
+
+    let mut soldier_class: Option<Arc<SoldierClass>> = None;
+    let mut gekko_class: Option<Arc<GekkoClass>> = None;
+    let mut bodies: HashMap<u32, Arc<EnemyBody>> = HashMap::new();
+    let mut weapons: HashMap<u32, Option<Arc<WeaponAsset>>> = HashMap::new();
+    let mut n = 0;
+    let mut waves = 0;
+    for (i, (info, wave)) in members.iter().enumerate() {
+        let Some(class) = Class::of(info.id) else {
+            warn!("enemy {} (corps {} group {}): class not implemented yet", info.object_name(), info.corps, info.group);
+            continue;
+        };
         let body = match bodies.get(&info.id) {
             Some(b) => b.clone(),
             None => {
-                let b = Arc::new(SoldierBody::load(vfs, info.id)?);
+                let b = Arc::new(EnemyBody::load(vfs, info.id)?);
                 bodies.insert(info.id, b.clone());
                 b
             }
         };
-        let lib = class.motion_lib(Skeleton::from_wmb(&body.wmb))?;
-        let soldier = Soldier::new(lib, params.clone(), info, 0x5EED_0000 + i as u64 * 7919);
-        let weapon_id = match soldier.weapons[0] {
-            1 => Some(0x30030),
-            2 => Some(0x30040),
-            3 => Some(0x31003),
-            _ => None,
-        };
-        let weapon = match weapon_id {
-            Some(id) => match weapons.get(&id) {
-                Some(w) => Some(w.clone()),
-                None => match WeaponAsset::load(vfs, id) {
-                    Ok(w) => {
-                        let w = Arc::new(w);
-                        weapons.insert(id, w.clone());
-                        Some(w)
+        let seed = 0x5EED_0000 + i as u64 * 7919;
+        let (brain, weapon_ids): (Brain, Vec<(u32, i16)>) = match class {
+            Class::Soldier => {
+                let c = match &soldier_class {
+                    Some(c) => c.clone(),
+                    None => {
+                        let c = Arc::new(SoldierClass::load(vfs)?);
+                        soldier_class = Some(c.clone());
+                        c
                     }
+                };
+                let lib = c.motion_lib(Skeleton::from_wmb(&body.wmb))?;
+                let s = em0010::Soldier::new(lib, Arc::new(c.params.clone()), info, seed, difficulty);
+                let w = match s.weapons[0] {
+                    1 => vec![(0x30030, HAND_BONE)],
+                    2 => vec![(0x30040, HAND_BONE)],
+                    3 => vec![(0x31003, HAND_BONE)],
+                    _ => Vec::new(),
+                };
+                (Brain::Soldier(Box::new(s)), w)
+            }
+            Class::Gekko => {
+                let c = match &gekko_class {
+                    Some(c) => c.clone(),
+                    None => {
+                        let c = Arc::new(GekkoClass::load(vfs)?);
+                        gekko_class = Some(c.clone());
+                        c
+                    }
+                };
+                let lib = c.motion_lib(Skeleton::from_wmb(&body.wmb))?;
+                let g = em0030::Gekko::new(lib, Arc::new(c.params.clone()), info, seed, difficulty);
+                (Brain::Gekko(Box::new(g)), assets::gekko_weapons(info.set_type).to_vec())
+            }
+        };
+        let mut wassets = Vec::new();
+        for (id, bone) in weapon_ids {
+            let w = weapons
+                .entry(id)
+                .or_insert_with(|| match WeaponAsset::load(vfs, id) {
+                    Ok(w) => Some(Arc::new(w)),
                     Err(e) => {
                         warn!("{e:#}");
                         None
                     }
-                },
-            },
-            None => None,
-        };
-        spawn_soldier(commands, up, stage, &body, soldier, weapon.as_deref(), info, i, shared_set.as_ref(), inv_bind)?;
+                })
+                .clone();
+            if let Some(w) = w {
+                wassets.push((w, bone));
+            }
+        }
+        spawn_enemy(commands, up, stage, &body, brain, &wassets, info, i, *wave, shared_set.as_ref(), inv_bind)?;
+        waves = waves.max(*wave + 1);
         n += 1;
     }
     commands.insert_resource(EnemyStats { spawned: n, alive: n, ..default() });
+    commands.insert_resource(Waves { current: 0, count: waves });
     Ok(n)
 }
 
 /// Mesh visibility of a soldier body (`Em0010` startup and the weapon
-/// functions): the blade in the hand shows the gripping hands (`hand_mac`,
-/// `0x00B3A190`), no rifle grips (`hand_gun`) / spare grip (`hand_mac2`), no
+/// functions): a weapon in the hand shows the gripping hands (`hand_mac`:
+/// the blade `0x00B3A190`, a gun `0x00B3A3A0`), the open hands (`hand_gun`)
+/// otherwise (`0x00B3A290` / `0x00B3A480`); no spare grip (`hand_mac2`), no
 /// double scabbards (`saya_Double`, hidden unless weapon type 6), no rifle
-/// attachments; `*_DEC` are the cut-section decals of severed limbs.
-pub fn soldier_mesh_visible(name: &str, drawn: bool) -> bool {
+/// attachments; `*_DEC` are the cut-section caps of severed limbs (shown
+/// for the limbs in `severed`, whose own meshes are hidden).
+pub fn soldier_mesh_visible(name: &str, held: bool) -> bool {
+    soldier_mesh_visible_cut(name, held, false, &[])
+}
+
+/// As `soldier_mesh_visible` with the severed limbs.
+pub fn soldier_mesh_visible_cut(name: &str, drawn: bool, gun: bool, severed: &[&str]) -> bool {
+    let held = drawn || gun;
+    if let Some(limb) = severed.iter().find(|l| name.starts_with(**l)) {
+        // The cap of the top segment of a severed limb (`R_arm_A_DEC` for the
+        // arm, `R_leg_A_DEC` for the leg, `head_DEC`).
+        let _ = limb;
+        return name.ends_with("_DEC") && (name.contains("_A_") || name.starts_with("head"));
+    }
     if name.contains("_DEC") || name.contains("saya_Double") || name.contains("rifle_ATT") {
         return false;
     }
     if name.contains("hand_mac2") {
         return false;
     }
+    // The right hand's grips go with the right arm.
+    if (name.starts_with("RM_") || name.starts_with("RG_")) && severed.contains(&"R_arm_") {
+        return false;
+    }
+    if (name.starts_with("LM_") || name.starts_with("LG_")) && severed.contains(&"L_arm_") {
+        return false;
+    }
     if name.contains("hand_mac") {
-        return drawn;
+        return held;
     }
     if name.contains("hand_gun") {
-        return !drawn;
+        return !held;
     }
     true
 }
 
+/// A gun soldier holds its gun in battle (drawn `0x00B3A3A0`: bone 9) and
+/// carries it on the back before (`0x00B3A480`: bone `0x520`).
+pub fn gun_held(s: &em0010::Soldier) -> bool {
+    s.gun().is_some() && s.caution == em0010::Caution::Battle
+}
+
+/// The back holder of a gun (`0x00B3A480`).
+pub const BACK_BONE: i16 = 0x520;
+
+/// The Gekko's meshes: the body parts, the leg-damage overlays (`_EFD02` /
+/// `_EFD03` legs, `_EFD01` the rest, `0x00B67A90`) once damaged, the cut
+/// caps (`*_decal_*_DEC`) of severed legs.
+pub fn gekko_mesh_visible(name: &str, g: &em0030::Gekko, cut_legs: &[&str]) -> bool {
+    for leg in cut_legs {
+        if name.starts_with(leg) && !name.contains("_DEC") {
+            return false;
+        }
+    }
+    if name.contains("decal") && name.ends_with("_DEC") {
+        // `leg_a_decal_r_DEC` caps the stump of a cut `leg_b_r`.
+        return cut_legs.iter().any(|l| {
+            let side = if l.ends_with("_r") { "_r_DEC" } else { "_l_DEC" };
+            name.ends_with(side) && ((l.starts_with("leg_b") && name.starts_with("leg_a_decal")) || (l.starts_with("leg_a") && name.starts_with("hip_decal")))
+        });
+    }
+    if name.contains("_EFD") {
+        let dying = !g.alive();
+        return (g.legs_damaged && (name.contains("_EFD02") || name.contains("_EFD03"))) || (dying && name.contains("_EFD01"));
+    }
+    !name.contains("_DEC")
+}
+
+/// The Gekko legs cut off (mesh prefixes), from its cut state.
+pub fn gekko_cut_legs(state: u32, sides: (bool, bool)) -> Vec<&'static str> {
+    // `sides` = (right cut, left cut); lower / upper by the state.
+    let upper = matches!(state, 9 | 10 | 0xD | 0xE | 0xF);
+    let mut v = Vec::new();
+    if sides.0 {
+        v.push("leg_b_r");
+        if upper {
+            v.push("leg_a_r");
+        }
+    }
+    if sides.1 {
+        v.push("leg_b_l");
+        if upper {
+            v.push("leg_a_l");
+        }
+    }
+    v
+}
+
+/// The far end of a weapon model along its +Z (the muzzle).
+fn muzzle_of(wmb: &mgrr_formats::wmb::Wmb) -> Vec3 {
+    let mut best = Vec3::ZERO;
+    for b in &wmb.batches {
+        if let Some(vs) = wmb.batch_vertices(b) {
+            for v in vs {
+                let p = Vec3::from(v.position);
+                if p.z > best.z {
+                    best = p;
+                }
+            }
+        }
+    }
+    Vec3::new(0.0, best.y, best.z)
+}
+
 #[allow(clippy::too_many_arguments)]
-fn spawn_soldier(
+fn spawn_enemy(
     commands: &mut Commands,
     up: &mut Uploads,
     stage: &StageInfo,
-    body: &SoldierBody,
-    soldier: Soldier,
-    weapon: Option<&WeaponAsset>,
+    body: &EnemyBody,
+    brain: Brain,
+    weapons: &[(Arc<WeaponAsset>, i16)],
     info: &SetInfo,
     index: usize,
+    wave: usize,
     shared: Option<&TextureSet>,
     inv_bind: &mut Assets<SkinnedMeshInverseBindposes>,
 ) -> Result<()> {
@@ -247,8 +476,15 @@ fn spawn_soldier(
     // DEVIATION (inferred): characters' light category (the player's).
     let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &body.name, &wmb, &sets, true);
     let transform = Transform::from_translation(info.trans).with_rotation(Quat::from_rotation_y(info.rotation));
+    let active = wave == 0;
     let root = commands
-        .spawn((transform, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(format!("{} #{index}", body.name))))
+        .spawn((
+            transform,
+            if active { Visibility::Visible } else { Visibility::Hidden },
+            StageEntity,
+            DespawnOnExit(AppState::InGame),
+            Name::new(format!("{} #{index}", body.name)),
+        ))
         .id();
     let joints: Vec<Entity> = (0..=wmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
     let mut animator = Animator::controlled(Skeleton::from_wmb(&wmb));
@@ -257,7 +493,11 @@ fn spawn_soldier(
     let mut draws = Vec::new();
     for d in &model.draws {
         let name = model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default();
-        let visible = d.visible && soldier_mesh_visible(&name, soldier.drawn);
+        let visible = d.visible
+            && match &brain {
+                Brain::Soldier(s) => soldier_mesh_visible_cut(&name, s.drawn, gun_held(s), &[]),
+                Brain::Gekko(g) => gekko_mesh_visible(&name, g, &[]),
+            };
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),
             MeshMaterial3d(model.materials[d.material].clone()),
@@ -272,180 +512,57 @@ fn spawn_soldier(
         draws.push((e.id(), name, d.visible));
     }
     let cut_source = Arc::new(cut::CutSource::new(&wmb, &model, body.name.clone()));
-    let mut weapon_entity = None;
-    let mut poses = (Mat4::IDENTITY, Mat4::IDENTITY);
-    if let Some(w) = weapon {
+    let mut mounts = Vec::new();
+    for (w, bone) in weapons {
         let (wwmb, wtex) = w.files.model()?;
         let mut wsets: Vec<&TextureSet> = vec![&wtex];
         wsets.extend(shared);
         let wmodel = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &w.name, &wwmb, &wsets, false);
         let e = commands
-            .spawn((EnemyWeapon, Transform::IDENTITY, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(format!("{} of #{index}", w.name))))
+            .spawn((
+                EnemyWeapon,
+                Transform::IDENTITY,
+                if active { Visibility::Visible } else { Visibility::Hidden },
+                StageEntity,
+                DespawnOnExit(AppState::InGame),
+                Name::new(format!("{} of #{index}", w.name)),
+            ))
             .id();
         crate::render::spawn_model_draws(commands, e, &wmodel, None, true);
-        weapon_entity = Some(e);
-        poses = (w.sheathed, w.drawn);
+        let fixed = matches!(brain, Brain::Gekko(_));
+        mounts.push(Mount {
+            entity: e,
+            drawn: (*bone, w.drawn),
+            sheathed: (if fixed { *bone } else if w.id == 0x30030 { HIP_BONE } else { BACK_BONE }, if fixed { w.drawn } else { w.sheathed }),
+            muzzle: muzzle_of(&wwmb),
+            fixed,
+        });
     }
+    let class = brain.class();
+    let n = draws.len();
     commands.entity(root).insert((
         Enemy {
             info: info.clone(),
             index,
+            class,
             object: ENEMY_OBJECT_BASE + index as mgrr_audio::GameObject,
             hit_bodies: Arc::new(body.hit_bodies.clone()),
             draws,
-            weapon: weapon_entity,
-            weapon_poses: poses,
+            weapons: mounts,
             body: cut_source,
+            wave,
+            active,
+            shots: 0,
+            vis_state: vec![true; n],
         },
-        SoldierBrain(soldier),
+        brain,
         animator,
     ));
-    info!("spawned {} #{index} at {:.2?} yaw {:.2} (SetRtn {}, SetType {}, SetFlag {:#x})", body.name, info.trans, info.rotation, info.set_rtn, info.set_type, info.set_flag);
+    info!(
+        "spawned {} #{index} at {:.2?} yaw {:.2} (SetRtn {}, SetType {}, SetFlag {:#x}, wave {wave})",
+        body.name, info.trans, info.rotation, info.set_rtn, info.set_type, info.set_flag
+    );
     Ok(())
-}
-
-/// Fixed step: every soldier's tick (`Em0010` update `0x00B60310` →
-/// `0x00B5F290`), skeleton pose, transform, sounds; the BGM director's view
-/// of the enemies.
-#[allow(clippy::too_many_arguments)]
-pub fn enemy_tick(
-    clock: Res<GameClock>,
-    status: Res<crate::player::PlayerStatus>,
-    combat: Res<crate::combat::Combat>,
-    world: Option<Res<crate::collision::CollisionWorld>>,
-    time: Res<crate::blade::TimeScale>,
-    mut cooldown: ResMut<AttackCooldown>,
-    mut q: Query<(Entity, &mut Enemy, &mut SoldierBrain, &mut Animator, &mut Transform)>,
-    mut queue: ResMut<crate::audio::SoundQueue>,
-    audio: Option<Res<crate::audio::GameAudio>>,
-    mut presence: ResMut<EnemyPresence>,
-    mut stats: ResMut<EnemyStats>,
-    mut commands: Commands,
-) {
-    let empty = crate::collision::CollisionWorld::default();
-    let world = world.as_deref().unwrap_or(&empty);
-    let dt = time.world;
-    if cooldown.0 > 0.0 {
-        cooldown.0 -= dt;
-    }
-    // Who holds the attack: the soldiers attacking now.
-    let attackers: Vec<(Entity, f32)> = q
-        .iter()
-        .filter(|(_, _, b, _, _)| b.0.attacking() || b.0.action == em0010::action::JUMP_SLASH)
-        .map(|(e, _, b, _, _)| (e, b.0.body.pos.distance_squared(status.position)))
-        .collect();
-    let now = clock.seconds();
-    let mut nearest = f32::MAX;
-    let mut nearest_combat = f32::MAX;
-    let mut alive = 0;
-    // Separation: other bodies (capsules) this tick.
-    let positions: Vec<(Entity, Vec3, bool)> = q.iter().map(|(e, _, b, _, _)| (e, b.0.body.pos, b.0.alive())).collect();
-    for (e, mut enemy, mut brain, mut anim, mut t) in &mut q {
-        let s = &mut brain.0;
-        let target = if status.active {
-            let to = status.position - s.body.pos;
-            let d2 = to.length_squared();
-            let rel = wrap(to.x.atan2(to.z) - s.yaw);
-            em0010::TargetInfo {
-                present: true,
-                pos: status.position,
-                dist2: d2,
-                hdist2: to.x * to.x + to.z * to.z,
-                dy: to.y,
-                rel_yaw: rel,
-                abs_rel_yaw: rel.abs(),
-                attacking_me: combat.player_attacking && {
-                    let back = s.body.pos - status.position;
-                    let fwd = Vec3::new(status.yaw.sin(), 0.0, status.yaw.cos());
-                    back.length() < 4.0 && back.normalize_or_zero().dot(fwd) > 0.5
-                },
-            }
-        } else {
-            em0010::TargetInfo::default()
-        };
-        let other_attacking = attackers.iter().any(|&(o, _)| o != e);
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt };
-        let out = s.tick(&input);
-        if let Some(sec) = out.arm_cooldown {
-            cooldown.0 = sec * 60.0;
-        }
-        // Push apart from Raiden and the other soldiers (the Havok proxies
-        // collide; *inferred* as a horizontal separation of the capsules).
-        if s.alive() {
-            let mut push = Vec3::ZERO;
-            if status.active {
-                let d = Vec3::new(s.body.pos.x - status.position.x, 0.0, s.body.pos.z - status.position.z);
-                let min = em0010::CAPSULE.radius + crate::player::physics::RADIUS;
-                if d.length() < min && d.length() > 1e-4 {
-                    push += d.normalize() * (min - d.length());
-                }
-            }
-            for &(o, p, a) in &positions {
-                if o == e || !a {
-                    continue;
-                }
-                let d = Vec3::new(s.body.pos.x - p.x, 0.0, s.body.pos.z - p.z);
-                let min = em0010::CAPSULE.radius * 2.0;
-                if d.length() < min && d.length() > 1e-4 {
-                    push += d.normalize() * (min - d.length()) * 0.5;
-                }
-            }
-            if push != Vec3::ZERO {
-                crate::player::physics::move_shape(world, &em0010::CAPSULE, &mut s.body, push, 1.0 / 60.0, em0010::GRAVITY);
-            }
-        }
-        // Pose.
-        let a = &mut *anim;
-        s.motion.pose(&a.skeleton, &mut a.pose);
-        a.set_pose();
-        *t = Transform::from_translation(s.body.pos).with_rotation(Quat::from_rotation_y(s.yaw));
-        // Sounds at the soldier's chest.
-        if let Some(a) = audio.as_ref() {
-            a.lock().set_position(enemy.object, s.body.pos + Vec3::Y * 1.2);
-        }
-        for (frac, name) in out.sounds {
-            queue.post(name, enemy.object, now + frac / GameClock::HZ);
-        }
-        if out.remove {
-            stats.killed += 1;
-            commands.entity(e).despawn();
-            if let Some(w) = enemy.weapon.take() {
-                commands.entity(w).despawn();
-            }
-            continue;
-        }
-        if s.alive() {
-            alive += 1;
-            let d = s.body.pos.distance(status.position);
-            nearest = nearest.min(d);
-            if s.caution == em0010::Caution::Battle {
-                nearest_combat = nearest_combat.min(d);
-            }
-        }
-    }
-    stats.alive = alive;
-    presence.0 = (alive > 0).then_some(mgrr_audio::bgm::EnemyInfo { nearest, combat: (nearest_combat < f32::MAX).then_some(nearest_combat) });
-    // `MGRR_ENEMY_LOG=1`: every soldier twice a second.
-    if clock.tick.is_multiple_of(30) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
-        for (_, enemy, brain, _, _) in &q {
-            let s = &brain.0;
-            info!(
-                "t {:.2} soldier #{} action {:#x}/{} motion {} pos {:.2?} yaw {:.2} hp {}/{} caution {:?} dist {:.1}",
-                now,
-                enemy.index,
-                s.action,
-                s.step,
-                s.motion.name(),
-                s.body.pos,
-                s.yaw,
-                s.hp,
-                s.max_hp,
-                s.caution,
-                s.body.pos.distance(status.position)
-            );
-        }
-        info!("t {:.2} raiden {} pos {:.2?} yaw {:.2} cam {:.2} life {:.2}", now, status.state, status.position, status.yaw, status.cam_yaw, status.life);
-    }
 }
 
 fn wrap(a: f32) -> f32 {
@@ -458,14 +575,297 @@ fn wrap(a: f32) -> f32 {
     a
 }
 
-/// Fixed step (after the poses): the weapon in the hand (bone 9 with the
-/// weapon's `_0001` pose) or in the hip holder (bone `0xA00`, `_0000`).
-fn pose_weapons(enemies: Query<(&Enemy, &SoldierBrain, &Animator, &Transform)>, mut weapons: Query<&mut Transform, (With<EnemyWeapon>, Without<Enemy>)>) {
+/// Fixed step: every active enemy's tick (`Em0010` update `0x00B60310` →
+/// `0x00B5F290`, `Em0030` `0x00B741F0`), skeleton pose, transform, effects,
+/// sounds, shots; group alerts; the BGM director's view of the enemies.
+#[allow(clippy::too_many_arguments)]
+pub fn enemy_tick(
+    clock: Res<GameClock>,
+    status: Res<crate::player::PlayerStatus>,
+    combat: Res<crate::combat::Combat>,
+    world: Option<Res<crate::collision::CollisionWorld>>,
+    time: Res<crate::blade::TimeScale>,
+    mut cooldown: ResMut<AttackCooldown>,
+    mut q: Query<(Entity, &mut Enemy, &mut Brain, &mut Animator, &mut Transform)>,
+    weapons: Query<&Transform, (With<EnemyWeapon>, Without<Enemy>)>,
+    (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
+    (mut presence, mut stats): (ResMut<EnemyPresence>, ResMut<EnemyStats>),
+    (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>),
+    mut gun_stats: ResMut<gun::GunStats>,
+    mut commands: Commands,
+) {
+    let empty = crate::collision::CollisionWorld::default();
+    let world = world.as_deref().unwrap_or(&empty);
+    let dt = time.world;
+    if cooldown.0 > 0.0 {
+        cooldown.0 -= dt;
+    }
+    // Who holds the attack: the enemies attacking now.
+    let attackers: Vec<Entity> = q.iter().filter(|(_, en, b, _, _)| en.active && b.attacking()).map(|(e, ..)| e).collect();
+    let now = clock.seconds();
+    let mut nearest = f32::MAX;
+    let mut nearest_combat = f32::MAX;
+    let mut alive = 0;
+    // Separation: other bodies (capsules) this tick.
+    let positions: Vec<(Entity, Vec3, f32, bool)> = q.iter().filter(|(_, en, ..)| en.active).map(|(e, _, b, _, _)| (e, b.body().pos, b.capsule().radius, b.alive())).collect();
+    // Corps in battle (the group alert, *inferred* caution-manager sharing).
+    let alerted: Vec<(usize, Vec3)> =
+        q.iter().filter(|(_, en, b, ..)| en.active && b.alive() && b.caution() == em0010::Caution::Battle).map(|(_, en, b, ..)| (en.info.corps, b.body().pos)).collect();
+    for (e, mut enemy, mut brain, mut anim, mut t) in &mut q {
+        if !enemy.active {
+            continue;
+        }
+        let pos = brain.body().pos;
+        let yaw = brain.yaw();
+        let target = if status.active {
+            let to = status.position - pos;
+            let d2 = to.length_squared();
+            let rel = wrap(to.x.atan2(to.z) - yaw);
+            em0010::TargetInfo {
+                present: true,
+                pos: status.position,
+                dist2: d2,
+                hdist2: to.x * to.x + to.z * to.z,
+                dy: to.y,
+                rel_yaw: rel,
+                abs_rel_yaw: rel.abs(),
+                attacking_me: combat.player_attacking && {
+                    let back = pos - status.position;
+                    let fwd = Vec3::new(status.yaw.sin(), 0.0, status.yaw.cos());
+                    back.length() < 4.0 && back.normalize_or_zero().dot(fwd) > 0.5
+                },
+            }
+        } else {
+            em0010::TargetInfo::default()
+        };
+        let other_attacking = attackers.iter().any(|&o| o != e);
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt };
+        let mut out = brain.tick(&input);
+        // The group alert: a member of the same corps in battle nearby.
+        if brain.alive()
+            && brain.caution() != em0010::Caution::Battle
+            && enemy.info.corps != usize::MAX
+            && alerted.iter().any(|(c, p)| *c == enemy.info.corps && p.distance(pos) < 30.0)
+        {
+            let o = brain.found();
+            out.sounds.extend(o.sounds);
+        }
+        if let Some(sec) = out.arm_cooldown {
+            cooldown.0 = sec * 60.0;
+        }
+        // Push apart from Raiden and the other enemies (the Havok proxies
+        // collide; *inferred* as a horizontal separation of the capsules).
+        let cap = brain.capsule();
+        let gravity = brain.gravity();
+        if brain.alive() && !matches!(brain.action(), em0030::action::JUMP_SLAM) {
+            let mut push = Vec3::ZERO;
+            let bpos = brain.body().pos;
+            if status.active {
+                let d = Vec3::new(bpos.x - status.position.x, 0.0, bpos.z - status.position.z);
+                let min = cap.radius + crate::player::physics::RADIUS;
+                if d.length() < min && d.length() > 1e-4 {
+                    push += d.normalize() * (min - d.length());
+                }
+            }
+            for &(o, p, r, a) in &positions {
+                if o == e || !a {
+                    continue;
+                }
+                let d = Vec3::new(bpos.x - p.x, 0.0, bpos.z - p.z);
+                let min = cap.radius + r;
+                if d.length() < min && d.length() > 1e-4 {
+                    push += d.normalize() * (min - d.length()) * 0.5;
+                }
+            }
+            if push != Vec3::ZERO {
+                crate::player::physics::move_shape(world, &cap, brain.body_mut(), push, 1.0 / 60.0, gravity);
+            }
+        }
+        // Pose.
+        let a = &mut *anim;
+        brain.motion_mut().pose(&a.skeleton, &mut a.pose);
+        a.set_pose();
+        let pos = brain.body().pos;
+        *t = Transform::from_translation(pos).with_rotation(Quat::from_rotation_y(brain.yaw()));
+        let root = t.to_matrix();
+        let chest = a.bone_world(CHEST_BONE).map(|b| root.transform_point3(b.w_axis.truncate())).unwrap_or(pos + Vec3::Y * 1.2);
+        // Sounds at the chest.
+        if let Some(a) = audio.as_ref() {
+            a.lock().set_position(enemy.object, chest);
+        }
+        for (frac, name) in out.sounds {
+            queue.post(name, enemy.object, now + frac / GameClock::HZ);
+        }
+        // Effects: the motion's `EffectTrack`, the class's own (vtable +0x358).
+        if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
+            for es in brain.motion().effects_fired.clone() {
+                let Some(&pack) = packs.by_object.get(&es.data_id) else { continue };
+                let frame = if es.parts >= 0 { a.bone_world(es.parts as i16).map(|b| root * b) } else { None }.unwrap_or(root);
+                let (_, rot, p) = frame.to_scale_rotation_translation();
+                let m = Mat4::from_rotation_translation(rot, p + rot * es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
+                fx.spawn(pack, es.eff_no, m);
+            }
+            if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
+                for id in &out.effects {
+                    fx.spawn(pack, *id, Mat4::from_translation(chest));
+                }
+            }
+            if out.explode {
+                fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(chest) * Mat4::from_scale(Vec3::splat(0.8)));
+            }
+        }
+        // Shots from the weapon's muzzle at Raiden's chest.
+        for kind in out.shots {
+            let Some(m) = enemy.weapons.first() else { continue };
+            let Ok(wt) = weapons.get(m.entity) else { continue };
+            let muzzle = wt.to_matrix().transform_point3(m.muzzle);
+            let (param, spread) = match kind {
+                em0010::ShotKind::Rifle => (gun::RIFLE_PARAM, 0.035),
+                em0010::ShotKind::Rocket => (gun::ROCKET_PARAM, 0.01),
+            };
+            let damage = assets::param_damage(brain.params(), param, enemy_difficulty(&brain)).unwrap_or(30).max(1);
+            enemy.shots += 1;
+            let seq = enemy.index as u32 * 1000 + enemy.shots;
+            gun::fire(&mut commands, kind, muzzle, status.position + Vec3::Y * 1.2, damage, spread, seq, &mut queue, audio.as_deref(), now, &mut gun_stats);
+            if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
+                let pk = if kind == em0010::ShotKind::Rifle { packs.rifle } else { packs.rpg };
+                if let Some(pk) = pk {
+                    let dir = (status.position + Vec3::Y * 1.2 - muzzle).normalize_or_zero();
+                    let rot = Quat::from_rotation_arc(Vec3::Z, dir);
+                    fx.spawn(pk, 0, Mat4::from_rotation_translation(rot, muzzle));
+                }
+            }
+        }
+        if out.remove {
+            stats.killed += 1;
+            commands.entity(e).despawn();
+            for m in &enemy.weapons {
+                commands.entity(m.entity).despawn();
+            }
+            enemy.weapons.clear();
+            enemy.active = false;
+            continue;
+        }
+        if brain.alive() {
+            alive += 1;
+            let d = pos.distance(status.position);
+            nearest = nearest.min(d);
+            if brain.caution() == em0010::Caution::Battle {
+                nearest_combat = nearest_combat.min(d);
+            }
+        }
+    }
+    stats.alive = alive;
+    presence.0 = (alive > 0).then_some(mgrr_audio::bgm::EnemyInfo { nearest, combat: (nearest_combat < f32::MAX).then_some(nearest_combat) });
+    // `MGRR_ENEMY_LOG=1`: every enemy twice a second.
+    if clock.tick.is_multiple_of(30) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+        for (_, enemy, brain, _, _) in &q {
+            if !enemy.active {
+                continue;
+            }
+            info!(
+                "t {:.2} {:?} #{} action {:#x} motion {} pos {:.2?} yaw {:.2} hp {}/{} caution {:?} dist {:.1}",
+                now,
+                enemy.class,
+                enemy.index,
+                brain.action(),
+                brain.motion().name(),
+                brain.body().pos,
+                brain.yaw(),
+                brain.hp(),
+                brain.max_hp(),
+                brain.caution(),
+                brain.body().pos.distance(status.position)
+            );
+        }
+        info!("t {:.2} raiden {} pos {:.2?} yaw {:.2} cam {:.2} life {:.2}", now, status.state, status.position, status.yaw, status.cam_yaw, status.life);
+    }
+}
+
+fn enemy_difficulty(b: &Brain) -> u32 {
+    match b {
+        Brain::Soldier(s) => s.difficulty,
+        Brain::Gekko(_) => 1,
+    }
+}
+
+/// Fixed step: the next wave starts when every enemy of the current one is
+/// down.
+fn waves(mut w: ResMut<Waves>, mut q: Query<(&mut Enemy, &Brain, &mut Visibility)>, mut vis: Query<&mut Visibility, Without<Enemy>>) {
+    if w.current + 1 >= w.count {
+        return;
+    }
+    let cur = w.current;
+    if q.iter().any(|(e, b, _)| e.wave == cur && e.active && b.alive()) {
+        return;
+    }
+    w.current += 1;
+    let next = w.current;
+    for (mut e, _, mut v) in &mut q {
+        if e.wave == next {
+            e.active = true;
+            *v = Visibility::Visible;
+            for m in &e.weapons {
+                if let Ok(mut wv) = vis.get_mut(m.entity) {
+                    *wv = Visibility::Visible;
+                }
+            }
+        }
+    }
+    info!("wave {next} starts");
+}
+
+/// Fixed step (after the poses): the weapons in the hand or in the holder.
+fn pose_weapons(enemies: Query<(&Enemy, &Brain, &Animator, &Transform)>, mut weapons: Query<&mut Transform, (With<EnemyWeapon>, Without<Enemy>)>) {
     for (enemy, brain, anim, t) in &enemies {
-        let Some(w) = enemy.weapon else { continue };
-        let Ok(mut wt) = weapons.get_mut(w) else { continue };
-        let (bone, pose) = if brain.0.drawn { (HAND_BONE, enemy.weapon_poses.1) } else { (HIP_BONE, enemy.weapon_poses.0) };
-        let Some(b) = anim.bone_world(bone) else { continue };
-        *wt = Transform::from_matrix(t.to_matrix() * b * pose);
+        let drawn = brain.soldier().is_none_or(|s| s.drawn || gun_held(s));
+        for m in &enemy.weapons {
+            let Ok(mut wt) = weapons.get_mut(m.entity) else { continue };
+            let (bone, pose) = if drawn || m.fixed { m.drawn } else { m.sheathed };
+            let Some(b) = anim.bone_world(bone) else { continue };
+            *wt = Transform::from_matrix(t.to_matrix() * b * pose);
+        }
+    }
+}
+
+/// Fixed step: mesh visibility rules per class (weapons in hand, severed
+/// limbs and their caps, the Gekko's damage overlays); only changes are
+/// written.
+fn mesh_visibility(mut enemies: Query<(&mut Enemy, &Brain)>, mut vis: Query<&mut Visibility, Without<Enemy>>, mut dropped: Local<Vec<Entity>>) {
+    for (mut enemy, brain) in &mut enemies {
+        if !enemy.active {
+            continue;
+        }
+        let gekko_legs = brain.gekko().map(|g| gekko_cut_legs(g.cut_state, g.cut_sides)).unwrap_or_default();
+        let mut changes = Vec::new();
+        for (i, (e, name, default)) in enemy.draws.iter().enumerate() {
+            let v = *default
+                && match brain {
+                    Brain::Soldier(s) => soldier_mesh_visible_cut(name, s.drawn, gun_held(s), &s.severed),
+                    Brain::Gekko(g) => gekko_mesh_visible(name, g, &gekko_legs),
+                };
+            if enemy.vis_state.get(i) != Some(&v) {
+                changes.push((i, *e, v));
+            }
+        }
+        for (i, e, v) in changes {
+            if let Ok(mut vv) = vis.get_mut(e) {
+                *vv = if v { Visibility::Inherited } else { Visibility::Hidden };
+            }
+            enemy.vis_state[i] = v;
+        }
+        // A soldier that lost its weapon arm drops the weapon.
+        if let Some(s) = brain.soldier() {
+            if s.weapons[0] == 0 && s.severed.contains(&"R_arm_") {
+                for m in &enemy.weapons {
+                    if !dropped.contains(&m.entity) {
+                        dropped.push(m.entity);
+                        if let Ok(mut vv) = vis.get_mut(m.entity) {
+                            *vv = Visibility::Hidden;
+                        }
+                    }
+                }
+            }
+        }
     }
 }

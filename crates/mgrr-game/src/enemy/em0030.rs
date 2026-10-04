@@ -1,0 +1,994 @@
+//! `Em0030`: the Gekko (R-00 places it on Very Hard and Revengeance:
+//! `pa10_EnemySet` corps 10 / 21, `SetType` 1), its action machine as the exe
+//! runs it (`docs/enemies.md`).
+//!
+//! Same engine scheme as `Em0010`: the action at `+0x618`, its step at
+//! `+0x61C`, `FUN_00B66B20` requests an action (the last request of a frame
+//! wins; an attack request also arms the enemy manager's shared attack
+//! cooldown), the dispatcher `0x00B73E60` runs the handler, `SetWait`
+//! (vtable +0x34C, `0x00B66D00`) goes back to the combat wait `0x40000`
+//! (`0x10000` before battle). Each frame the per-action brain `0x00B73B40`
+//! runs first (the combat wait's think is `0x00B73040`).
+//!
+//! | Id | Handler | Does (animation-map ids of `em0030_animationMap.bxm`) |
+//! |---|---|---|
+//! | `0x10000` | `0x00B60BC0` | idle `0x05` `0000` (before battle) |
+//! | `0x10003` / `0x10004` | `0x00B6A370` / `0x00B6A460` | landing `0x8F` `2303` until grounded, recovery `0x8E` `2302` |
+//! | `0x40000` | `0x00B736C0` | combat wait `0x2E` `1000`, 1–2 s; think `0x00B73040` |
+//! | `0x40002` | `0x00B6B170` | walk `0x36` `1200` → loop `0x37` `1205` → stop `0x38` / `0x39`; think `0x00B73910` |
+//! | `0x40003` | `0x00B6B4B0` | turn `0x3C` `1400` (behind) / `0x3F` `1410` / `0x42` `1420` (sides) |
+//! | `0x50000` | `0x00B63890` | front kick `0x5A` `2000` → `0x5B` `2001` |
+//! | `0x50002` | `0x00B63C30` | forward kick `0x76` `2050` → `0x77` `2051` |
+//! | `0x50003` | `0x00B63E00` | stomp `0x67` `2020` → `0x68` `2021` |
+//! | `0x50004` | `0x00B64060` | stomp `2020` → `0x6A` `2027` → foot stuck `0x6B` `2028` → pull out `0x6C` `2029` |
+//! | `0x50005` | `0x00B643B0` | back kick `0x6F` `2030` → `0x70` `2031` |
+//! | `0x50008` | (inline) | jump slam `0x8C` `2300` → `0x8D` `2301` on an arc to the target → `0x10003` |
+//! | `0x50009` | `0x00B64580` | combo `0x7A` `2120` → `0x7B` `2122` → `0x7D` `2124` / `0x7E` `2126` (or `0x7C` `2123`) |
+//! | `0x30002` | `0x00B613E0` | knocked back by a parry `0xC1`..`0xC4` `3400`..`3430` |
+//! | `0x60001` | `0x00B64B30` | heavy hit by side `0xA6` `3050` / `0xA7` `3052` / `0xA9` `3056` / `0xA8` `3054` |
+//! | `0x60004` | `0x00B62010` | stagger `0x1A6` `3060` → `0x1A7` `3061` (accumulated damage ≥ param `0x25`) |
+//! | `0x80000` | `0x00B6CFB0` | death `0x102` `4000`, spark death SE, then the explosion (`0x00B67710`) and fade |
+//! | `0x90000` | `0x00B6CE60` | a leg cut: falls by the cut state (`0xDE` `3530` / `0xCF` `3510` / `0xF8` `3550` / `0xEB` `3540` / `0xF1` `3560`) |
+//! | `0xB0000`..`0xB0002` | `0x00B621D0` / `0x00B62330` / `0x00B6D6D0` | legless: lying loop, crawling turn, legless attack |
+//! | `0x60005` | `0x00B6D800` | legless hit |
+//! | `0x80004` | `0x00B6DA70` | legless death |
+//!
+//! The constants of the brain are the exe's (`0x0163E224` 12.25 = 3.5 m²,
+//! `0x0163DB4C` 36, `0x0163B764` 100, `0x0163DE08` 25, `0x0163DC74` 900,
+//! `0x0163DBC0` 64, `0x0163D38C` 225, angles 45° / 100° / 120° / 135°).
+
+use super::assets::{param_float, param_int};
+use super::em0010::{Caution, Rng, TargetInfo, TickIn, TickOut};
+use crate::player::motion::{AttackSeq, MotionLib, MotionPlayer, Track};
+use crate::player::physics::{self, Body, CapsuleShape};
+use crate::player::controller::turn_toward;
+use bevy::prelude::*;
+use mgrr_formats::battle_param::BattleParams;
+
+/// `CharacterControl_create(this, 4.0, 1.0, 20, ..)` in `0x00B722B0`.
+pub const CAPSULE: CapsuleShape = CapsuleShape { height: 4.0, radius: 1.0 };
+/// The world gravity × 5 of the character proxy (`0x008EBCD0`; no extra
+/// factor in the Gekko's startup).
+pub const GRAVITY: f32 = physics::WORLD_GRAVITY * 5.0;
+
+/// Action ids (`+0x618`).
+pub mod action {
+    pub const IDLE: u32 = 0x10000;
+    pub const LAND: u32 = 0x10003;
+    pub const LAND_RECOVER: u32 = 0x10004;
+    pub const PARRIED: u32 = 0x30002;
+    pub const WAIT: u32 = 0x40000;
+    pub const WALK: u32 = 0x40002;
+    pub const TURN: u32 = 0x40003;
+    pub const KICK: u32 = 0x50000;
+    pub const KICK_FORWARD: u32 = 0x50002;
+    pub const STOMP: u32 = 0x50003;
+    pub const STOMP_STUCK: u32 = 0x50004;
+    pub const KICK_BACK: u32 = 0x50005;
+    pub const JUMP_SLAM: u32 = 0x50008;
+    pub const COMBO: u32 = 0x50009;
+    pub const HIT_HEAVY: u32 = 0x60001;
+    pub const STAGGER: u32 = 0x60004;
+    pub const LEGLESS_HIT: u32 = 0x60005;
+    pub const DEATH: u32 = 0x80000;
+    pub const DEATH_CUT: u32 = 0x80001;
+    pub const LEGLESS_DEATH: u32 = 0x80004;
+    pub const LEG_CUT: u32 = 0x90000;
+    pub const LEGLESS: u32 = 0xB0000;
+    pub const LEGLESS_CRAWL: u32 = 0xB0001;
+    pub const LEGLESS_ATTACK: u32 = 0xB0002;
+    /// Ours: cut apart (the pieces are debris now).
+    pub const CUT: u32 = 0xFFFF_0001;
+}
+
+/// Leg-cut states (`+0xDC0` / `+0x370`, the cut evaluation `0x00B688A0`): 7 / 8
+/// one lower leg, 9 / 10 one upper leg, 0xB / 0xC both lower, 0xD / 0xE both
+/// upper, 0xF everything (the even one of each pair is the mirrored motion,
+/// map flag 0x40).
+pub fn fall_motion(state: u32) -> (u32, bool) {
+    match state {
+        7 | 8 => (0xDE, state == 8),
+        9 | 10 => (0xCF, state == 10),
+        0xB | 0xC => (0xF8, state == 0xC),
+        0xD | 0xE => (0xEB, state == 0xE),
+        _ => (0xF1, false),
+    }
+}
+
+/// The legless lying loop (`0x00B621D0`).
+pub fn legless_motion(state: u32) -> (u32, bool) {
+    match state {
+        7 | 8 => (0xE0, state == 8),
+        9 | 10 => (0xD1, state == 10),
+        0xB | 0xC => (0xF9, state == 0xC),
+        0xD | 0xE => (0xEC, state == 0xE),
+        _ => (0xF2, false),
+    }
+}
+
+/// The Gekko.
+pub struct Gekko {
+    pub lib: MotionLib,
+    pub motion: MotionPlayer,
+    pub body: Body,
+    pub yaw: f32,
+    pub action: u32,
+    pub step: u32,
+    /// The action's parameter (`+0xDC8` / `[0x372]` low half: the turn side 2
+    /// behind / 3 right / 4 left).
+    pub param: u32,
+    /// Action timers: `+0x920` (the wait) and `+0x920`-like `[0x248]`.
+    pub timer: f32,
+    pub timer2: f32,
+    /// Own attack cooldown `+0x18F0` (frames) and the interval `+0x19FC`
+    /// (battle parameter `0x32`, seconds).
+    pub attack_cooldown: f32,
+    pub attack_interval: f32,
+    pub caution: Caution,
+    pub hp: i32,
+    pub max_hp: i32,
+    /// Under this many hit points the legs show damage (`[0x375]`, param `0x16`).
+    pub leg_damage_hp: i32,
+    pub legs_damaged: bool,
+    /// Damage taken since the last stagger (`[0x682]`) against param `0x25`
+    /// (`[0x683]`), forgotten after param `0x26` frames without a hit.
+    pub stagger: i32,
+    pub stagger_max: i32,
+    pub stagger_timer: f32,
+    pub stagger_window: f32,
+    /// Leg-cut state (0 = legs intact, `fall_motion`) and which legs are off
+    /// (right, left).
+    pub cut_state: u32,
+    pub cut_sides: (bool, bool),
+    pub set_type: i32,
+    pub rng: Rng,
+    pub params: std::sync::Arc<BattleParams>,
+    pub face: Option<Vec3>,
+    pub hit_done: Vec<(String, u32, u32)>,
+    pub age: u32,
+    pub speed: f32,
+    /// Hit direction relative to the facing.
+    pub hit_dir: f32,
+    /// Perfect-parry stun (open to Blade Mode).
+    pub stunned: f32,
+    /// The jump slam: start, target, progress (`[0x249]`, +0.04 a frame).
+    pub jump: Option<(Vec3, Vec3, f32)>,
+    /// `[0x1828]`: room to leap at the target (the exe's `Em0030Space`
+    /// probes; here a clear line of sight over the ground).
+    pub rush_ok: bool,
+    /// Dead and exploded: fading out (frames).
+    pub fade: f32,
+    pub exploded: bool,
+}
+
+fn wrap(a: f32) -> f32 {
+    let mut a = a % std::f32::consts::TAU;
+    if a > std::f32::consts::PI {
+        a -= std::f32::consts::TAU;
+    } else if a < -std::f32::consts::PI {
+        a += std::f32::consts::TAU;
+    }
+    a
+}
+
+const DEG: f32 = std::f32::consts::PI / 180.0;
+
+impl Gekko {
+    /// `0x00B722B0` for what R-00 uses: hit points battle parameter `0x14`
+    /// (`0x3E` with `SetFlag` 0x400), leg damage `0x16`, stagger `0x25` /
+    /// `0x26`, attack interval `0x32`.
+    pub fn new(lib: MotionLib, params: std::sync::Arc<BattleParams>, info: &super::set::SetInfo, seed: u64, difficulty: u32) -> Gekko {
+        let mut rng = Rng(seed | 1);
+        for _ in 0..4 {
+            rng.next_u32();
+        }
+        let (hp_id, leg_id) = if info.set_flag & 0x400 != 0 { (0x3E, 0x40) } else { (0x14, 0x16) };
+        let hp = if info.hp > 0 { info.hp } else { super::assets::param_hp(&params, hp_id, difficulty) };
+        let mut g = Gekko {
+            lib,
+            motion: MotionPlayer::default(),
+            body: Body::new(info.trans),
+            yaw: info.rotation,
+            action: 0,
+            step: 0,
+            param: 0,
+            timer: 0.0,
+            timer2: 0.0,
+            attack_cooldown: 0.0,
+            attack_interval: param_float(&params, 0x32),
+            caution: Caution::Normal,
+            hp,
+            max_hp: hp,
+            leg_damage_hp: param_int(&params, leg_id, 4),
+            legs_damaged: false,
+            stagger: 0,
+            stagger_max: param_int(&params, 0x25, 4).max(1),
+            stagger_timer: 0.0,
+            stagger_window: param_float(&params, 0x26),
+            cut_state: 0,
+            cut_sides: (false, false),
+            set_type: info.set_type,
+            rng,
+            params,
+            face: None,
+            hit_done: Vec::new(),
+            age: 0,
+            speed: 1.0,
+            hit_dir: 0.0,
+            stunned: 0.0,
+            jump: None,
+            rush_ok: true,
+            fade: 0.0,
+            exploded: false,
+        };
+        g.request(action::IDLE, 0);
+        g
+    }
+
+    pub fn alive(&self) -> bool {
+        !matches!(self.action, action::DEATH | action::DEATH_CUT | action::LEGLESS_DEATH | action::CUT)
+    }
+
+    pub fn attacking(&self) -> bool {
+        self.action & 0xFFFF_0000 == 0x50000 || self.action == action::LEGLESS_ATTACK
+    }
+
+    pub fn legless(&self) -> bool {
+        self.cut_state != 0
+    }
+
+    /// `FUN_00B66B20`: the new action at step 0; attack requests arm the
+    /// shared attack cooldown with the interval.
+    pub fn request(&mut self, a: u32, param: u32) -> Option<f32> {
+        if !self.alive() && a != action::CUT {
+            return None;
+        }
+        self.action = a;
+        self.step = 0;
+        self.param = param;
+        (a & 0xFFFF_0000 == 0x50000).then_some(self.attack_interval)
+    }
+
+    /// `SetWait` (`0x00B66D00`): the combat wait once in battle, else idle;
+    /// legless it goes back to lying.
+    fn set_wait(&mut self) {
+        if self.legless() {
+            self.request(action::LEGLESS, 0);
+        } else if self.caution == Caution::Battle {
+            self.request(action::WAIT, 0);
+        } else {
+            self.request(action::IDLE, 0);
+        }
+    }
+
+    fn play(&mut self, id: u32, blend: f32, speed: f32) -> bool {
+        let Some(u) = self.lib.map.get(id).cloned() else {
+            warn!("Em0030 animation map id {id:#x} missing");
+            return false;
+        };
+        let Some(m) = self.lib.motion(&u.motion) else { return false };
+        let seq = self.lib.seq(&u.motion);
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE };
+        self.motion.play(track, blend * 60.0);
+        self.speed = speed;
+        self.hit_done.clear();
+        true
+    }
+
+    fn finished(&self) -> bool {
+        self.motion.finished()
+    }
+
+    pub fn flag(&self, bit: u32) -> bool {
+        let (f0, f1) = self.motion.flags();
+        if bit < 32 {
+            f0 & (1 << bit) != 0
+        } else {
+            f1 & (1 << (bit - 32)) != 0
+        }
+    }
+
+    /// vtable +0x308 (`0x00A984B0`) toward the target.
+    fn turn(&mut self, rate: f32, threshold: f32, max: f32) {
+        if let Some(p) = self.face {
+            let d = p - self.body.pos;
+            if d.x * d.x + d.z * d.z > 1e-6 {
+                self.yaw = turn_toward(self.yaw, d.x.atan2(d.z), rate, max, threshold);
+            }
+        }
+    }
+
+    /// Attack windows of the current motion.
+    pub fn active_attacks(&self) -> Vec<(AttackSeq, String)> {
+        let Some(t) = &self.motion.cur else { return Vec::new() };
+        let s = t.seconds();
+        t.seq.attacks.iter().filter(|a| s >= a.start && s <= a.end).map(|a| (*a, t.name.clone())).collect()
+    }
+
+    /// One 60 Hz tick.
+    pub fn tick(&mut self, input: &TickIn) -> TickOut {
+        let mut out = TickOut::default();
+        let dt = input.time;
+        self.age += 1;
+        // `0x00B6FC90`: cooldowns and the stagger window.
+        if self.attack_cooldown > 0.0 {
+            self.attack_cooldown -= dt;
+        }
+        if self.stunned > 0.0 {
+            self.stunned -= dt;
+        }
+        if self.stagger_timer > 0.0 {
+            self.stagger_timer -= dt;
+            if self.stagger_timer <= 0.0 {
+                self.stagger = 0;
+            }
+        }
+        if input.target.present {
+            self.face = Some(input.target.pos);
+            // A clear line to the target (inferred stand-in for the space probes).
+            let from = self.body.pos + Vec3::Y * 1.0;
+            let to = input.target.pos + Vec3::Y * 1.0;
+            let d = to - from;
+            self.rush_ok = d.length() < 0.5 || input.world.raycast(from, d.normalize(), d.length()).is_none();
+        }
+        if self.alive() {
+            self.perceive(input, &mut out);
+        }
+        self.think(input, &mut out);
+        self.execute(input, &mut out);
+        let mut sounds = Vec::new();
+        let root = self.motion.step(self.speed * dt, &mut sounds);
+        out.sounds.extend(sounds);
+        self.yaw = wrap(self.yaw + root.yaw);
+        let delta = Quat::from_rotation_y(self.yaw) * root.translation;
+        match self.action {
+            action::CUT => {}
+            action::JUMP_SLAM if self.jump.is_some() => {}
+            _ => {
+                physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x, 0.0, delta.z), dt / 60.0, GRAVITY);
+            }
+        }
+        if self.action == action::CUT || (self.exploded && self.fade <= 0.0) {
+            out.remove = true;
+        }
+        out
+    }
+
+    /// Sight → battle (the caution manager's simplified update, as the
+    /// soldier's; a Gekko is found inside its scout cone or when hit).
+    fn perceive(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = &input.target;
+        if !t.present || self.caution == Caution::Battle || self.age < 2 {
+            return;
+        }
+        if t.dist2.sqrt() <= 40.0 {
+            self.found(out);
+        }
+    }
+
+    pub fn found(&mut self, out: &mut TickOut) {
+        if self.caution == Caution::Battle || !self.alive() {
+            return;
+        }
+        self.caution = Caution::Battle;
+        // The Gekko's cry (its voice events `em0030_vo_*`; the motions' SE
+        // tracks carry the others: `vo_shout` on `2020` / `2300`, ...).
+        out.sounds.push((0.0, "em0030_vo_found".into()));
+        if self.action == action::IDLE {
+            self.request(action::WAIT, 0);
+        }
+    }
+
+    /// The per-action brain (`0x00B73B40`).
+    fn think(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        if !t.present || self.caution != Caution::Battle {
+            return;
+        }
+        match self.action {
+            action::WAIT => self.think_wait(input, out),
+            action::WALK => self.think_walk(input, out),
+            action::LEGLESS => {
+                // `0x00B6D590`: crawl round when the target is far.
+                if !matches!(self.cut_state, 0xD..=0xF) && t.dist2 > 25.0 {
+                    self.request(action::LEGLESS_CRAWL, 0);
+                }
+            }
+            // `0x00B6D610`: close enough → attack (one leg left) or lie.
+            action::LEGLESS_CRAWL if t.dist2 < 12.25 => {
+                let next = if (7..=10).contains(&self.cut_state) { action::LEGLESS_ATTACK } else { action::LEGLESS };
+                self.request(next, 0);
+            }
+            _ => {}
+        }
+    }
+
+    fn arm(&mut self, a: u32, param: u32, out: &mut TickOut) {
+        if let Some(sec) = self.request(a, param) {
+            out.arm_cooldown = Some(sec);
+        }
+    }
+
+    /// The side the target is on for a turn (`0x00B62AD0`): 4 left (positive
+    /// yaw), 3 right, 2 behind (beyond 120°, `0x0163DAC4`).
+    fn turn_side(t: &TargetInfo) -> u32 {
+        if t.abs_rel_yaw > 120.0 * DEG {
+            2
+        } else if t.rel_yaw >= 0.0 {
+            4
+        } else {
+            3
+        }
+    }
+
+    fn may_attack(&self, input: &TickIn) -> bool {
+        self.attack_cooldown <= 0.0 && input.global_cooldown <= 0.0
+    }
+
+    /// The combat wait's think (`0x00B73040`).
+    fn think_wait(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        if !self.may_attack(input) {
+            // Waiting out the cooldowns: walk up when far, turn to face.
+            if t.dist2 > 64.0 {
+                self.request(action::WALK, 0);
+            } else if self.timer < 0.0 && t.abs_rel_yaw > 45.0 * DEG {
+                self.request(action::TURN, Self::turn_side(&t));
+            }
+            return;
+        }
+        if t.dist2 < 12.25 {
+            // Near: a turn now and then, a random attack, and in the end the
+            // front kick or, behind, the back kick (the last request wins).
+            if self.rng.int(0, 10) == 1 {
+                self.request(action::TURN, Self::turn_side(&t));
+            }
+            let r = self.rng.int(0, 100) as u32;
+            if r & 3 == 0 {
+                if self.rush_ok {
+                    self.arm(action::JUMP_SLAM, 0, out);
+                }
+            } else if self.rng.int(0, 100) as u32 & 3 == 0 {
+                self.arm(action::COMBO, 0, out);
+            } else {
+                self.arm(action::STOMP_STUCK, 0, out);
+            }
+            if t.abs_rel_yaw <= 135.0 * DEG {
+                self.arm(action::KICK, 0, out);
+            } else {
+                self.arm(action::KICK_BACK, 0, out);
+            }
+            return;
+        }
+        if t.dist2 < 36.0 {
+            let r = self.rng.int(0, 100) as u32;
+            if r & 3 == 0 {
+                if self.rush_ok {
+                    self.arm(action::JUMP_SLAM, 0, out);
+                }
+            } else if self.rng.int(0, 100) as u32 & 3 == 0 {
+                self.arm(action::COMBO, 0, out);
+            } else {
+                self.arm(action::STOMP, 0, out);
+            }
+        }
+        if t.dist2 < 100.0 && self.rng.int(0, 2) == 1 && t.abs_rel_yaw < 100.0 * DEG {
+            if self.rng.int(0, 100) & 1 == 0 {
+                self.arm(action::COMBO, 0, out);
+                return;
+            }
+            if t.dist2 > 25.0 {
+                self.arm(action::KICK_FORWARD, 0, out);
+            }
+            return;
+        }
+        if t.dist2 >= 225.0 && self.rng.int(0, 100) % 6 < 2 && self.rush_ok {
+            self.arm(action::JUMP_SLAM, 0, out);
+        }
+        // Far: walk up (`[0x17F4]` free space assumed).
+        if t.dist2 > 64.0 {
+            self.request(action::WALK, 0);
+        }
+        if self.timer < 0.0 && t.abs_rel_yaw > 45.0 * DEG && t.dist2 <= 64.0 {
+            self.request(action::TURN, Self::turn_side(&t));
+        }
+    }
+
+    /// The walk's think (`0x00B73910`).
+    fn think_walk(&mut self, input: &TickIn, out: &mut TickOut) {
+        if self.step > 3 {
+            return;
+        }
+        let t = input.target;
+        if t.dist2 < 12.25 && self.may_attack(input) {
+            if t.abs_rel_yaw <= 135.0 * DEG {
+                self.arm(action::KICK, 0, out);
+            } else {
+                self.arm(action::KICK_BACK, 0, out);
+            }
+            return;
+        }
+        if t.dist2 < 9.0 {
+            self.set_wait();
+        }
+    }
+
+    fn execute(&mut self, input: &TickIn, out: &mut TickOut) {
+        let dt = input.time;
+        let a = self.action;
+        match a {
+            action::IDLE => {
+                if self.step == 0 {
+                    self.play(0x05, 0.2, 1.0);
+                    self.step = 1;
+                }
+            }
+            action::WAIT => {
+                // `0x00B736C0`.
+                if self.step == 0 {
+                    self.play(0x2E, 1.0 / 6.0, 1.0);
+                    self.timer = (self.rng.float(0.0, 1.0) + 1.0) * 60.0;
+                    self.step = 1;
+                }
+                self.timer -= dt;
+            }
+            action::WALK => self.walk(dt),
+            action::TURN => {
+                if self.step == 0 {
+                    let id = match self.param & 0xFFFF {
+                        3 => 0x3F,
+                        4 => 0x42,
+                        _ => 0x3C,
+                    };
+                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+                if self.flag(0) {
+                    self.turn(0.03, 0.1 * DEG, 5.0 * DEG);
+                }
+            }
+            action::KICK => self.two_part(0x5A, 0x5B, 0.03),
+            action::KICK_FORWARD => self.two_part(0x76, 0x77, 0.1),
+            action::STOMP => self.two_part(0x67, 0x68, 0.1),
+            action::KICK_BACK => self.two_part(0x6F, 0x70, 0.03),
+            action::STOMP_STUCK => self.stomp_stuck(),
+            action::COMBO => self.combo(input),
+            action::JUMP_SLAM => self.jump_slam(input, out),
+            action::LAND => {
+                if self.step == 0 {
+                    self.play(0x8F, 1.0 / 12.0, 1.0);
+                    self.step = 1;
+                } else if self.body.grounded {
+                    self.request(action::LAND_RECOVER, 0);
+                }
+            }
+            action::LAND_RECOVER => {
+                if self.step == 0 {
+                    self.play(0x8E, 1.0 / 12.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                    self.attack_cooldown = self.attack_interval * 60.0;
+                }
+            }
+            action::PARRIED => {
+                if self.step == 0 {
+                    let id = match self.param & 0xFFFF {
+                        3 => 0xC1,
+                        4 => 0xC2,
+                        6 => 0xC4,
+                        _ => 0xC3,
+                    };
+                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
+            action::HIT_HEAVY => {
+                if self.step == 0 {
+                    let id = match self.param & 0xFFFF {
+                        2 => 0xA7,
+                        3 => 0xA9,
+                        4 => 0xA8,
+                        _ => 0xA6,
+                    };
+                    self.play(id, 1.0 / 30.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                    self.attack_cooldown = self.attack_interval * 60.0;
+                }
+            }
+            action::STAGGER => {
+                // `0x00B62010`.
+                match self.step {
+                    0 => {
+                        self.play(0x1A6, 1.0 / 12.0, 1.0);
+                        self.step = 1;
+                    }
+                    1 if self.finished() => {
+                        self.play(0x1A7, 1.0 / 12.0, 1.0);
+                        self.step = 2;
+                    }
+                    2 if self.finished() => self.set_wait(),
+                    _ => {}
+                }
+            }
+            action::LEG_CUT => {
+                // `0x00B6CE60`.
+                if self.step == 0 {
+                    let (id, _) = fall_motion(self.cut_state);
+                    self.play(id, 1.0 / 30.0, 1.0);
+                    out.sounds.push((0.0, "em0030_vo_fall".into()));
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::LEGLESS, 0);
+                }
+            }
+            action::LEGLESS => {
+                if self.step == 0 {
+                    let (id, _) = legless_motion(self.cut_state);
+                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                }
+            }
+            action::LEGLESS_CRAWL => {
+                // `0x00B62330`: crawl turning toward the target.
+                if self.step == 0 {
+                    let id = match self.cut_state {
+                        7 | 8 => 0xDF,
+                        9 | 10 => 0xD0,
+                        _ => 0xFB,
+                    };
+                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                }
+                self.turn(0.1, 0.01 * DEG, 0.5 * DEG);
+            }
+            action::LEGLESS_ATTACK => {
+                // `0x00B6D6D0`.
+                if self.step == 0 {
+                    let id = if matches!(self.cut_state, 7 | 8) { 0xE1 } else { 0xD2 };
+                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::LEGLESS, 0);
+                }
+            }
+            action::LEGLESS_HIT => {
+                // `0x00B6D800`.
+                if self.step == 0 {
+                    let id = match self.cut_state {
+                        7 | 8 => 0xE2,
+                        9 | 10 => 0xD3,
+                        0xB | 0xC => 0xFC,
+                        0xD | 0xE => 0xEE,
+                        _ => 0xF4,
+                    };
+                    self.play(id, 0.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::LEGLESS, 0);
+                }
+            }
+            action::DEATH | action::LEGLESS_DEATH => self.death(out),
+            action::CUT => {}
+            _ => self.set_wait(),
+        }
+    }
+
+    /// `0x00B6B170`: walk start, loop, stop; turn (0.2, 0.01°, 4°).
+    fn walk(&mut self, _dt: f32) {
+        match self.step {
+            0 => {
+                self.play(0x36, 1.0 / 6.0, 1.0);
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                self.play(0x37, 1.0 / 30.0, 1.0);
+                self.timer2 = 90.0;
+                self.step = 2;
+            }
+            _ => {}
+        }
+        self.turn(0.2, 0.01 * DEG, 4.0 * DEG);
+    }
+
+    /// The two-motion attacks (`0x00B63890`, `0x00B63C30`, `0x00B63E00`,
+    /// `0x00B643B0`): turn into the target while flag 0 is up, then the
+    /// wait with the own cooldown (`+0x18F0` = interval × 60).
+    fn two_part(&mut self, first: u32, second: u32, rate: f32) {
+        match self.step {
+            0 => {
+                self.play(first, 1.0 / 12.0, 1.0);
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                self.play(second, 1.0 / 12.0, 1.0);
+                self.step = 2;
+            }
+            2 if self.finished() => {
+                self.set_wait();
+                self.attack_cooldown = self.attack_interval * 60.0;
+            }
+            _ => {}
+        }
+        if self.flag(0) {
+            self.turn(rate, 0.1 * DEG, 5.0 * DEG);
+        }
+    }
+
+    /// `0x00B64060`: the stomp that sticks: `2020`, `2027`, the stuck loop
+    /// `2028` (three loops), pulling out `2029`.
+    fn stomp_stuck(&mut self) {
+        match self.step {
+            0 => {
+                self.play(0x67, 1.0 / 12.0, 1.0);
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                self.play(0x6A, 1.0 / 12.0, 1.0);
+                self.step = 2;
+            }
+            2 if self.finished() => {
+                self.play(0x6B, 1.0 / 12.0, 1.0);
+                self.step = 3;
+            }
+            3 => {
+                if self.motion.cur.as_ref().is_some_and(|t| t.loops >= 3) {
+                    self.play(0x6C, 1.0 / 12.0, 1.0);
+                    self.step = 4;
+                }
+            }
+            4 if self.finished() => {
+                self.set_wait();
+                self.attack_cooldown = self.attack_interval * 60.0;
+            }
+            _ => {}
+        }
+        if self.step <= 1 && self.flag(0) {
+            self.turn(0.1, 0.1 * DEG, 5.0 * DEG);
+        }
+    }
+
+    /// `0x00B64580`: `2120`, `2122`, then (1 in 5, or the target beyond 5 m)
+    /// `2123`, else `2124` and `2126`.
+    fn combo(&mut self, input: &TickIn) {
+        match self.step {
+            0 => {
+                self.play(0x7A, 1.0 / 12.0, 1.0);
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                self.play(0x7B, 1.0 / 12.0, 1.0);
+                self.step = 2;
+            }
+            2 if self.finished() => {
+                if self.rng.int(0, 50) % 5 == 0 || input.target.dist2 > 25.0 {
+                    self.play(0x7C, 1.0 / 12.0, 1.0);
+                    self.step = 5;
+                } else {
+                    self.play(0x7D, 1.0 / 12.0, 1.0);
+                    self.step = 3;
+                }
+            }
+            3 if self.finished() => {
+                self.play(0x7E, 1.0 / 12.0, 1.0);
+                self.step = 5;
+            }
+            5 if self.finished() => {
+                self.set_wait();
+                self.attack_cooldown = self.attack_interval * 60.0;
+            }
+            _ => {}
+        }
+        if self.flag(0) {
+            self.turn(0.03, 0.1 * DEG, 5.0 * DEG);
+        }
+    }
+
+    /// The jump slam (`0x50008`, inline in `0x00B73E60`): crouch `2300`, then
+    /// `2301` along an arc to where the target stood (progress +0.04 per
+    /// frame, `0x0163DB54`; peak 6 m, `0x0163D2F8` — the arc builder
+    /// `0x00B70880` is approximated by a parabola), then the landing.
+    fn jump_slam(&mut self, input: &TickIn, out: &mut TickOut) {
+        let dt = input.time;
+        match self.step {
+            0 => {
+                self.play(0x8C, 1.0 / 12.0, 1.0);
+                self.step = 1;
+            }
+            1 => {
+                self.turn(0.3, 0.000174533, 0.279253);
+                if self.finished() {
+                    self.play(0x8D, 1.0 / 12.0, 1.0);
+                    let to = input.target.pos;
+                    self.jump = Some((self.body.pos, to, 0.0));
+                    out.sounds.push((0.0, "em0030_se_foot_jumstart".into()));
+                    self.step = 2;
+                }
+            }
+            _ => {
+                let Some((from, to, p)) = self.jump else {
+                    self.request(action::LAND, 0);
+                    return;
+                };
+                let p = (p + 0.04 * dt).min(1.0);
+                let mut pos = from.lerp(to, p);
+                pos.y += 4.0 * 6.0 * p * (1.0 - p);
+                let d = pos - self.body.pos;
+                if d.x * d.x + d.z * d.z > 1e-6 {
+                    self.yaw = turn_toward(self.yaw, d.x.atan2(d.z), 0.1, 3.0 * DEG, 0.01 * DEG);
+                }
+                // Blocked by a wall: drop where it is.
+                let blocked = input.world.raycast(self.body.pos + Vec3::Y * 2.0, d.normalize_or_zero(), d.length() + 0.5).is_some();
+                if !blocked {
+                    self.body.pos = pos;
+                }
+                self.jump = Some((from, to, p));
+                if p >= 1.0 || blocked {
+                    self.jump = None;
+                    self.body.vel_y = 0.0;
+                    self.body.grounded = false;
+                    self.request(action::LAND, 0);
+                }
+            }
+        }
+    }
+
+    /// `0x80000` (`0x00B6CFB0`) / `0x80004`: the death motion and the spark
+    /// SE, then the explosion (`0x00B67710`: effect 2 of the pack,
+    /// `em0030_se_dmg_exp_death`) and a fade-out (alpha −0.0111 per frame).
+    fn death(&mut self, out: &mut TickOut) {
+        match self.step {
+            0 => {
+                let id = if self.action == action::LEGLESS_DEATH {
+                    match self.cut_state {
+                        7 | 8 => 0xE3,
+                        9 | 10 => 0xD4,
+                        0xB | 0xC => 0xFA,
+                        0xD | 0xE => 0xED,
+                        _ => 0xF3,
+                    }
+                } else {
+                    0x102
+                };
+                self.play(id, 1.0 / 6.0, 1.0);
+                out.sounds.push((0.0, "em0030_se_dmg_spark_death".into()));
+                out.sounds.push((0.0, "em0030_vo_death".into()));
+                out.effects.push(1);
+                self.legs_damaged = true;
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                out.sounds.push((0.0, "em0030_se_dmg_exp_death".into()));
+                out.effects.push(2);
+                out.explode = true;
+                self.exploded = true;
+                self.fade = 90.0;
+                self.step = 2;
+            }
+            2 => {
+                self.fade -= 1.0;
+            }
+            _ => {}
+        }
+    }
+
+    /// A hit (`0x00B6BE30`, the parts R-00 needs): hit points, the leg
+    /// damage look under param `0x16`, the stagger counter (param `0x25`
+    /// within param `0x26` frames → `0x60004`), heavy hits by side
+    /// (`0x60001`), death at 0 (`0x80000`, legless `0x80004`). Light hits
+    /// only flinch (an additive `3006` / `3007` layer — DEVIATION: not
+    /// played).
+    pub fn take_hit(&mut self, damage: i32, power: i32, dir: f32, heavy: bool) {
+        if !self.alive() {
+            return;
+        }
+        self.caution = Caution::Battle;
+        self.hit_dir = wrap(dir + std::f32::consts::PI - self.yaw);
+        self.hp -= damage;
+        if self.hp < self.leg_damage_hp {
+            self.legs_damaged = true;
+        }
+        if self.hp <= 0 {
+            self.hp = 0;
+            let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
+            self.request(a, 0);
+            return;
+        }
+        if self.legless() {
+            self.request(action::LEGLESS_HIT, 0);
+            return;
+        }
+        if matches!(self.action, action::JUMP_SLAM | action::LAND | action::LEG_CUT) {
+            return;
+        }
+        self.stagger += power.max(damage);
+        self.stagger_timer = self.stagger_window;
+        if self.stagger >= self.stagger_max {
+            self.stagger = 0;
+            self.request(action::STAGGER, 0);
+            return;
+        }
+        if heavy {
+            // The side the attacker is on (`0x0163D8F0` 135°, `0x0163DB48` 45°).
+            let a = self.hit_dir.abs();
+            let side = if a > 135.0 * DEG {
+                1
+            } else if a >= 45.0 * DEG {
+                if self.hit_dir >= 0.0 {
+                    4
+                } else {
+                    3
+                }
+            } else {
+                2
+            };
+            self.request(action::HIT_HEAVY, side);
+        }
+    }
+
+    /// Parried (the hit kinds `0xBE`..`0xC7` of `0x00B6B850`): over half its
+    /// hit points it only turns to face the attacker; under, it is knocked
+    /// back by side (`0x30002`).
+    pub fn parried(&mut self, perfect: bool) {
+        if !self.alive() || self.legless() {
+            return;
+        }
+        if perfect {
+            self.stunned = 120.0;
+        }
+        if self.hp * 2 > self.max_hp && !perfect {
+            self.request(action::TURN, 2);
+        } else {
+            self.request(action::PARRIED, 3);
+        }
+    }
+
+    /// Legs were cut off (`right` / `left`, through the upper leg or only
+    /// the lower): the new cut state (*inferred* pairing of the exe's states
+    /// 7..0xF: one lower 7 / 8, one upper 9 / 10, both lower 0xB, both upper
+    /// 0xD, mixed 0xF) and the fall (`0x00B693B0`: `0x90000` the first time,
+    /// a legless hit after).
+    pub fn cut_leg(&mut self, right: bool, left: bool, upper: bool) {
+        if !self.alive() || !(right || left) {
+            return;
+        }
+        self.caution = Caution::Battle;
+        let first = self.cut_state == 0;
+        let was_upper = matches!(self.cut_state, 9 | 10 | 0xD | 0xE | 0xF);
+        self.cut_sides = (self.cut_sides.0 || right, self.cut_sides.1 || left);
+        let upper = upper || was_upper;
+        self.cut_state = match (self.cut_sides, upper) {
+            ((true, false), false) => 7,
+            ((false, true), false) => 8,
+            ((true, false), true) => 9,
+            ((false, true), true) => 10,
+            ((true, true), false) => 0xB,
+            ((true, true), true) if !first && !was_upper => 0xF,
+            _ => 0xD,
+        };
+        self.jump = None;
+        if first {
+            self.request(action::LEG_CUT, 0);
+        } else {
+            self.request(action::LEGLESS_HIT, 0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn motion_tables() {
+        assert_eq!(fall_motion(7), (0xDE, false));
+        assert_eq!(fall_motion(8), (0xDE, true));
+        assert_eq!(legless_motion(0xF), (0xF2, false));
+    }
+}

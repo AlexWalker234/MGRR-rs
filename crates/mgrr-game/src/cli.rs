@@ -106,6 +106,18 @@ pub struct Cli {
     /// `none` (default: the sub-phase's `EnemyRequest`, pa10 `start` → 0).
     #[arg(long)]
     pub enemies: Option<String>,
+    /// The `--enemies` corps come one after another (each when the previous
+    /// one is cleared) instead of all at once.
+    #[arg(long)]
+    pub waves: bool,
+    /// Difficulty: `easy`, `normal`, `hard`, `very-hard`, `revengeance`
+    /// (picks the `EnemySet` groups and the enemies' parameters).
+    #[arg(long, default_value = "normal")]
+    pub difficulty: String,
+    /// Extra enemies (dev / captures): `<object>[:SetType]@dx,dz[@yaw°]`
+    /// relative to Raiden's start (+Z = his facing), e.g. `em0030:1@0,14@180`.
+    #[arg(long, allow_hyphen_values = true)]
+    pub spawn: Vec<String>,
     /// No audio at all.
     #[arg(long)]
     pub no_sound: bool,
@@ -113,7 +125,11 @@ pub struct Cli {
     #[arg(long)]
     pub no_music: bool,
     /// Banks loaded for the stage (Init.bnk and the stage's BGM banks are always loaded).
-    #[arg(long, value_delimiter = ',', default_value = "pl/pl0010.dat,pl/pl0102.dat,pl/ple010_us.dat,core.dat,em/em0012.dat,em/eme012_us.dat,wp/wp0030.dat")]
+    #[arg(
+        long,
+        value_delimiter = ',',
+        default_value = "pl/pl0010.dat,pl/pl0102.dat,pl/ple010_us.dat,core.dat,em/em0012.dat,em/eme012_us.dat,wp/wp0030.dat,wp/wp004f.dat,wp/wp1003.dat,em/em003f.dat,wp/wp0302.dat"
+    )]
     pub sound_banks: Vec<String>,
     /// Timed BGM actions `seconds:group=value` or `seconds:event`.
     #[arg(long)]
@@ -209,6 +225,17 @@ impl Cli {
         }
         let c = self.confirm_at.unwrap_or(self.title_seconds - crate::title::FADE_SECONDS);
         (c >= 0.0).then_some(c)
+    }
+
+    /// Difficulty index (0 Easy, 1 Normal, 2 Hard, 3 Very Hard, 4 Revengeance).
+    pub fn difficulty_index(&self) -> u32 {
+        match self.difficulty.to_ascii_lowercase().as_str() {
+            "easy" | "0" => 0,
+            "hard" | "2" => 2,
+            "very-hard" | "veryhard" | "vh" | "3" => 3,
+            "revengeance" | "rev" | "4" => 4,
+            _ => 1,
+        }
     }
 
     /// Raiden is driven by the player controller (input), not by an `--anim`

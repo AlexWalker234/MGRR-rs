@@ -139,7 +139,73 @@ impl Default for CamCommon {
 pub struct CamFactors {
     pub entries: Vec<CamFactor>,
     pub common: CamCommon,
+    pub lock_on: LockOnTable,
 }
+
+/// One `CameraFactorEnemy.bxm` entry's lock-on values (read by
+/// `0x00DAF390` into `Camera::StateLockOn`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LockOnParams {
+    pub height_base: f32,
+    pub dist_min: f32,
+    pub dist_max: f32,
+    /// Camera elevation (radians, + = above, looking down).
+    pub ang_x_base: f32,
+    /// Angle window between the view and the Raiden → enemy line (radians).
+    pub dir_y_min: f32,
+    pub dir_y_max: f32,
+}
+
+impl Default for LockOnParams {
+    /// The file's unnamed default entry.
+    fn default() -> Self {
+        LockOnParams { height_base: 0.0, dist_min: 3.5, dist_max: 4.5, ang_x_base: 0.174533, dir_y_min: 0.349066, dir_y_max: 1.0472 }
+    }
+}
+
+/// `CameraFactorEnemy.bxm`: per enemy object id ranges (`IncObj`); entries
+/// tied to a phase (`IncPhaseFlag`) are left out.
+#[derive(Debug, Clone, Default)]
+pub struct LockOnTable {
+    pub entries: Vec<(String, Vec<(u32, u32)>, LockOnParams)>,
+    pub default: LockOnParams,
+}
+
+impl LockOnTable {
+    pub fn parse(bytes: &[u8]) -> Result<LockOnTable> {
+        let bxm = Bxm::parse(bytes)?;
+        let mut t = LockOnTable::default();
+        for d in bxm.root.children_named("Data") {
+            let p = LockOnParams {
+                height_base: attr_f(d, "LockOnHeightBase"),
+                dist_min: attr_f(d, "LockOnDistMin"),
+                dist_max: attr_f(d, "LockOnDistMax"),
+                ang_x_base: attr_f(d, "LockOnAngXBase"),
+                dir_y_min: attr_f(d, "LockOnDirYMin"),
+                dir_y_max: attr_f(d, "LockOnDirYMax"),
+            };
+            if attr_u(d, "Flag") == 0 {
+                t.default = p;
+                continue;
+            }
+            if attr_u(d, "IncPhaseFlag") != 0 {
+                continue;
+            }
+            let objs = ranges(d.child("IncObj"), attr_u(d, "IncObjFlag"), "ObjIdMin", "ObjIdMax");
+            t.entries.push((d.attr("Name").unwrap_or_default().to_string(), objs, p));
+        }
+        Ok(t)
+    }
+
+    /// The entry for enemy object `id` (first match), else the default.
+    pub fn for_object(&self, id: u32) -> LockOnParams {
+        self.entries.iter().find(|(_, r, _)| r.iter().any(|&(a, b)| (a..=b).contains(&id))).map_or(self.default, |e| e.2)
+    }
+}
+
+/// Per-frame rate the lock-on camera turns / tilts / pulls back at
+/// (inferred: `Camera::StateLockOn`'s update was not traced).
+pub const LOCK_RATE: f32 = 0.08;
 
 fn attr_f(n: &Node, k: &str) -> f32 {
     n.attr(k).and_then(|v| v.trim().parse().ok()).unwrap_or(0.0)
@@ -205,13 +271,18 @@ impl CamFactors {
                 common = CamCommon { delay_ang_x_by_control: attr_f(c, "DelayAngXByControlFrame"), ang_x_min: attr_f(c, "DefaultAngXMin"), ang_x_max: attr_f(c, "DefaultAngXMax") };
             }
         }
-        Ok(CamFactors { entries, common })
+        Ok(CamFactors { entries, common, lock_on: LockOnTable::default() })
     }
 
     pub fn load(vfs: &mgrr_vfs::Vfs) -> Result<CamFactors> {
         let s = vfs.read("CameraFactorStandard.bxm").context("CameraFactorStandard.bxm")?;
         let g = vfs.read("CameraFactorGeneral.bxm").ok();
-        CamFactors::parse(&s, g.as_deref())
+        let mut f = CamFactors::parse(&s, g.as_deref())?;
+        match vfs.read("CameraFactorEnemy.bxm").map_err(anyhow::Error::from).and_then(|b| LockOnTable::parse(&b)) {
+            Ok(t) => f.lock_on = t,
+            Err(e) => warn!("CameraFactorEnemy.bxm: {e:#}"),
+        }
+        Ok(f)
     }
 
     /// Index of the entry for motion `motion_no` in phase `phase`.
@@ -323,6 +394,11 @@ pub struct FollowCam {
     /// aim eye / target.
     pub aim_w: f32,
     aim: (Vec3, Vec3),
+    /// Lock-on (`Camera::StateLockOn`): the locked enemy's point and its
+    /// `CameraFactorEnemy` values, set by the caller each tick; the blend.
+    pub lock: Option<(Vec3, LockOnParams)>,
+    lock_w: f32,
+    lock_dist: f32,
 }
 
 /// The Blade Mode camera blend: `SlashInterTime` frames, eased with
@@ -355,6 +431,9 @@ impl FollowCam {
             initialised: false,
             aim_w: 0.0,
             aim: (Vec3::ZERO, Vec3::Z),
+            lock: None,
+            lock_w: 0.0,
+            lock_dist: 0.0,
         };
         c.pitch = c.cur.ang_x;
         c
@@ -456,8 +535,30 @@ impl FollowCam {
             self.pitch += (p.ang_x - self.pitch) * p.ang_x_follow.min(1.0) * 0.1;
         }
         self.pitch = self.pitch.clamp(common.ang_x_min.to_radians(), common.ang_x_max.to_radians());
+        // Lock-on (inferred from the `CameraFactorEnemy` values): without
+        // camera input the view turns until the Raiden → enemy line is
+        // `LockOnDirYMin..Max` off its axis (the enemy beside Raiden, never
+        // hidden behind him), tilts to `LockOnAngXBase` and pulls back
+        // between `LockOnDistMin..Max` with the distance to the enemy.
+        self.lock_w = if self.lock.is_some() { (self.lock_w + 1.0 / 15.0).min(1.0) } else { (self.lock_w - 1.0 / 15.0).max(0.0) };
+        if let Some((target, lp)) = self.lock {
+            let d = target - player_pos;
+            let sep = Vec2::new(d.x, d.z).length();
+            if pad.right.length_squared() < 1.0 && sep > 0.5 {
+                let line = d.x.atan2(d.z);
+                let rel = wrap(self.yaw - line);
+                let side = if rel >= 0.0 { 1.0 } else { -1.0 };
+                let want = wrap(line + side * rel.abs().clamp(lp.dir_y_min, lp.dir_y_max));
+                self.yaw = wrap(self.yaw + wrap(want - self.yaw) * LOCK_RATE);
+                self.pitch += (-lp.ang_x_base - self.pitch) * LOCK_RATE;
+                self.idle_v = 0.0;
+            }
+            let k = ((sep - 2.0) / 8.0).clamp(0.0, 1.0);
+            let want = lp.dist_min + (lp.dist_max - lp.dist_min) * k;
+            self.lock_dist = if self.lock_dist <= 0.0 { want } else { self.lock_dist + (want - self.lock_dist) * LOCK_RATE };
+        }
         // Attack entries (AngYType 2) swing behind Raiden at AngY.
-        if p.ang_y_type == 2 && pad.right.length_squared() < 1.0 {
+        if p.ang_y_type == 2 && pad.right.length_squared() < 1.0 && self.lock.is_none() {
             let want = wrap(player_yaw + p.ang_y.copysign(wrap(self.yaw - player_yaw)));
             let diff = wrap(want - self.yaw);
             if diff.abs() >= p.ang_y_apply_min && diff.abs() <= p.ang_y_apply_max {
@@ -490,7 +591,8 @@ impl FollowCam {
         let look = Vec3::new(look.x, self.look_y, look.z);
         // Eye: Dist behind the pivot.
         let dir = Vec3::new(self.yaw.sin() * self.pitch.cos(), self.pitch.sin(), self.yaw.cos() * self.pitch.cos());
-        let mut dist = p.dist;
+        let base_dist = if self.lock_dist > 0.0 { p.dist + (self.lock_dist - p.dist) * aim_blend(self.lock_w) } else { p.dist };
+        let mut dist = base_dist;
         let mut pivot = look;
         if let Some(w) = world {
             // The shoulder offset must not push the look-at point through a
@@ -509,9 +611,12 @@ impl FollowCam {
             }
         }
         // Walls pull the eye in at once; it moves back out smoothly.
-        let ratio = if p.dist > 0.0 { dist / p.dist } else { 1.0 };
+        let ratio = if base_dist > 0.0 { dist / base_dist } else { 1.0 };
         self.wall_ratio = if ratio < self.wall_ratio { ratio } else { self.wall_ratio + (ratio - self.wall_ratio) * 0.1 };
-        self.eye = pivot - dir * p.dist * self.wall_ratio;
+        self.eye = pivot - dir * base_dist * self.wall_ratio;
+        if self.lock_w <= 0.0 {
+            self.lock_dist = 0.0;
+        }
         self.target_point = pivot;
     }
 }
@@ -543,7 +648,7 @@ mod tests {
         dash.inc_motion = vec![(0x20, 0x21)];
         dash.exc_motion = vec![(0x21, 0x21)];
         base.params.dist = 3.0;
-        CamFactors { entries: vec![idle, dash, base], common: CamCommon::default() }
+        CamFactors { entries: vec![idle, dash, base], common: CamCommon::default(), lock_on: LockOnTable::default() }
     }
 
     #[test]

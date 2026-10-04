@@ -251,6 +251,7 @@ fn scripted_camera(
     world: Option<Res<crate::collision::CollisionWorld>>,
     mut yaw_out: ResMut<crate::player::CameraYaw>,
     mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
+    combat: Option<Res<crate::combat::Combat>>,
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -267,6 +268,7 @@ fn scripted_camera(
                 pad.right = Vec2::ZERO;
                 f.yaw = status.yaw;
             }
+            f.lock = combat.as_ref().and_then(|c| c.lock_view).filter(|_| status.blade.is_none()).map(|(p, id)| (p, f.factors.lock_on.for_object(id)));
             f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
             let (eye, target, fov) = f.aim_view(aim);

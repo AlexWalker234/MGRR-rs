@@ -76,9 +76,37 @@ pub mod action {
     pub const KNOCKDOWN: u32 = 0xA0004;
     pub const DEATH: u32 = 0xB0000;
     pub const START_WALK: u32 = 0x100003;
+    /// Assault rifle (`SetWait` → `0x20000` "ASS WAIT", `0x00B2AB60`): the
+    /// wait with its think `0x00B57760` (burst fire `0x00B46D20`), side walks
+    /// `0x20003` / `0x20004` ("ASS WALK" `0x00B2AC70`), the approach run
+    /// `0x20005` (`0x00B2AE30`), the reload `0x2000E`.
+    pub const RIFLE_WAIT: u32 = 0x20000;
+    pub const RIFLE_WALK: [u32; 2] = [0x20003, 0x20004];
+    pub const RIFLE_RUN: u32 = 0x20005;
+    pub const RIFLE_RELOAD: u32 = 0x2000E;
+    /// RPG (`0x30000` "RPG WAIT" `0x00B2AFC0`, think `0x00B57F20`): fire
+    /// `0x3000B` ("RPG FIRE" `0x00B477B0`), reload `0x3000C`, run `0x30005`.
+    pub const RPG_WAIT: u32 = 0x30000;
+    pub const RPG_RUN: u32 = 0x30005;
+    pub const RPG_FIRE: u32 = 0x3000B;
+    pub const RPG_RELOAD: u32 = 0x3000C;
+    /// Ours: a limb cut off (the cut kinds of `0x00B392C0` pick reaction
+    /// actions not traced): a heavy hit for an arm, the knock-down for a leg.
+    pub const LIMB_CUT: u32 = 0xFFFF_0002;
     /// Ours: cut apart in Blade Mode (the exe hands the body to its cut
     /// objects; the soldier is gone).
     pub const CUT: u32 = 0xFFFF_0001;
+}
+
+/// Gun motions (`Em0010_animationMap.bxm`). DEVIATION: the exe blends three
+/// aim layers (up / centre / down by `+0x1590`) and an additive recoil layer
+/// (`0x325` `2440`, RPG `0x327` `6030`); we play the centre motion only.
+pub mod gun {
+    pub const RIFLE_WAIT: u32 = 0x36; // `2405`
+    pub const RIFLE_WALK: [u32; 2] = [0x5A, 0x5B]; // `2433` / `2432`
+    pub const RIFLE_RUN: u32 = 0x4D; // `2419`
+    pub const RPG_WAIT: u32 = 0x112; // `6005`
+    pub const RPG_RUN: u32 = 0x121; // `6014`
 }
 
 /// The default motion table at `+0x197C` (`Em0010_setMotionTable(0)`
@@ -168,6 +196,24 @@ pub struct TickOut {
     pub arm_cooldown: Option<f32>,
     /// The soldier finished vanishing (remove it).
     pub remove: bool,
+    /// ESTs of the enemy's own effect pack to start at its chest
+    /// (vtable +0x358: `0x00B345B0` effect 2 at death, `0x00B346D0` 3 at
+    /// the vanish; the Gekko's 1 / 2).
+    pub effects: Vec<u32>,
+    /// The body blew up (the Gekko's death, `0x00B67710`): the core
+    /// explosion at the chest.
+    pub explode: bool,
+    /// Shots fired this tick.
+    pub shots: Vec<ShotKind>,
+}
+
+/// What a gun soldier fired.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShotKind {
+    /// Assault rifle round (`EffectBullet` / `SeBullet` BulletId 25: `wp0040`).
+    Rifle,
+    /// RPG rocket (`Em0010RPGBullet`, BulletId 84: `wp1003` / `wp1000` sounds).
+    Rocket,
 }
 
 /// The soldier.
@@ -220,6 +266,15 @@ pub struct Soldier {
     pub stunned: f32,
     /// Stagger gauge (`+0x174C`, 30): hit levels above 4 wear it down.
     pub stagger: i32,
+    /// Rounds left in the magazine (`+0x12D0`, battle parameter `0x9B`) and
+    /// the burst timer (`+0x15B8`: param `0x8E` + random up to `0x8F`
+    /// frames to the first shot, then 6 frames between rounds).
+    pub ammo: i32,
+    pub fire_timer: f32,
+    /// Limbs cut off (mesh name prefixes `R_arm_` / `L_arm_` / `R_leg_` /
+    /// `L_leg_` / `head`), set by `combat`.
+    pub severed: Vec<&'static str>,
+    pub difficulty: u32,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -237,14 +292,19 @@ impl Soldier {
     /// the battle parameters (ids 0x37 / 0x38, or 0x33 / 0x34 with `SetFlag`
     /// 0x2000: base + random up to the second), the weapons by `SetType`, the
     /// attack interval (id 0xB1, +2 s with `SetFlag` 0x40), the start routine.
-    pub fn new(lib: MotionLib, params: std::sync::Arc<BattleParams>, info: &super::set::SetInfo, seed: u64) -> Soldier {
+    pub fn new(lib: MotionLib, params: std::sync::Arc<BattleParams>, info: &super::set::SetInfo, seed: u64, difficulty: u32) -> Soldier {
         let mut rng = Rng(seed | 1);
         for _ in 0..4 {
             rng.next_u32();
         }
         let (base_id, rand_id) = if info.set_flag & 0x2000 != 0 { (0x33, 0x34) } else { (0x37, 0x38) };
-        // Column 4 of the int block holds these values (55 / 10 on Normal).
-        let hp = if info.hp > 0 { info.hp } else { param_int(&params, base_id, 4) + rng.int(0, param_int(&params, rand_id, 4)) };
+        // Column 4 of the int block holds these values (55 / 10 on Normal),
+        // the per-difficulty floats the others.
+        let hp = if info.hp > 0 {
+            info.hp
+        } else {
+            super::assets::param_hp(&params, base_id, difficulty) + rng.int(0, super::assets::param_hp(&params, rand_id, difficulty))
+        };
         let weapons = match info.set_type {
             1 => [2, 0],
             2 => [3, 0],
@@ -297,7 +357,12 @@ impl Soldier {
             stunned: 0.0,
             stagger: 30,
             rng,
+            ammo: 0,
+            fire_timer: 0.0,
+            severed: Vec::new(),
+            difficulty,
         };
+        s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
         // `SetRtn` 6: blade drawn (`0x00B3A190`), the walk; others stand.
         match info.set_rtn {
@@ -307,10 +372,24 @@ impl Soldier {
             }
             _ => {
                 s.drawn = s.weapons[0] == 1;
-                s.request(if s.drawn { action::COMBAT_WAIT } else { action::WAIT_NO_WEAPON });
+                s.set_wait();
             }
         }
         s
+    }
+
+    /// Rounds per magazine (battle parameter `0x9B`, `0x00B4D140`).
+    pub fn magazine(&self) -> i32 {
+        param_int(&self.params, 0x9B, 4).max(1)
+    }
+
+    /// The assault rifle (weapon type 2) or the RPG (3) in the main slot.
+    pub fn gun(&self) -> Option<ShotKind> {
+        match self.weapons[0] {
+            2 => Some(ShotKind::Rifle),
+            3 => Some(ShotKind::Rocket),
+            _ => None,
+        }
     }
 
     /// `Em0010_requestAction` (`0x00B39F00` → `0x00A8CAF0`): the new action
@@ -382,11 +461,23 @@ impl Soldier {
     /// `SetWait` (vtable +0x34C, `0x00B45C60`): back to the weapon's wait.
     fn set_wait(&mut self) {
         self.timer2 = 30.0;
-        if self.drawn && matches!(self.weapons[0], 1 | 5 | 6 | 7) {
-            self.request(action::COMBAT_WAIT);
-        } else {
-            self.request(action::WAIT_NO_WEAPON);
+        // A soldier without legs stays down (ours: the severed-leg state).
+        if self.legless() {
+            self.request(action::LIMB_CUT);
+            self.step = 3;
+            return;
         }
+        match self.weapons[0] {
+            2 => self.request(action::RIFLE_WAIT),
+            3 => self.request(action::RPG_WAIT),
+            1 | 5 | 6 | 7 if self.drawn => self.request(action::COMBAT_WAIT),
+            _ => self.request(action::WAIT_NO_WEAPON),
+        }
+    }
+
+    /// Both legs or one leg cut off.
+    pub fn legless(&self) -> bool {
+        self.severed.iter().any(|s| s.contains("_leg_"))
     }
 
     /// Re-arms the soldier's own attack cooldown after an action
@@ -578,6 +669,52 @@ impl Soldier {
                 }
                 self.turn(0.2, 0.1f32.to_radians(), 10f32.to_radians());
             }
+            action::RIFLE_WAIT | action::RPG_WAIT => self.gun_wait(input, out),
+            a if action::RIFLE_WALK.contains(&a) => {
+                // "ASS WALK" (`0x00B2AC70`): side walk for 1–3 s while the
+                // burst logic keeps firing.
+                if self.step == 0 {
+                    let i = (a - action::RIFLE_WALK[0]) as usize;
+                    self.play(gun::RIFLE_WALK[i], 0.3, 1.0);
+                    self.timer = self.rng.int(1, 3) as f32 * 60.0;
+                    self.step = 1;
+                } else {
+                    self.timer -= dt;
+                    if self.timer < 0.0 {
+                        self.set_wait();
+                    }
+                }
+                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+                self.burst(input, out);
+            }
+            action::RIFLE_RUN | action::RPG_RUN => {
+                // `0x00B2AE30` / `0x00B2B270`: run until within 15 m.
+                if self.step == 0 {
+                    let id = if self.action == action::RIFLE_RUN { gun::RIFLE_RUN } else { gun::RPG_RUN };
+                    self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if t.dist2 < 225.0 {
+                    self.set_wait();
+                }
+                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+            }
+            action::RIFLE_RELOAD | action::RPG_RELOAD => {
+                // DEVIATION: the reload motions are not identified; the
+                // soldier holds its wait pose for 1–3 s (`0x00B47610`:
+                // `(random 0..2 + 1) · 60` frames) and refills.
+                if self.step == 0 {
+                    self.timer = self.rng.int(1, 3) as f32 * 60.0;
+                    self.step = 1;
+                } else {
+                    self.timer -= dt;
+                    if self.timer < 0.0 {
+                        self.ammo = if self.gun() == Some(ShotKind::Rocket) { 1 } else { self.magazine() };
+                        self.set_wait();
+                    }
+                }
+            }
+            action::RPG_FIRE => self.rpg_fire(input, out),
+            action::LIMB_CUT => self.limb_cut(),
             action::SLASH | action::SLASH_2 | action::TURN_SLASH | action::JUMP_SLASH | action::COMBO => self.attack(input, out),
             action::HIT_LIGHT | action::HIT_HEAVY | action::PARRIED => self.hit_reaction(input),
             action::KNOCKDOWN => self.knockdown(),
@@ -695,6 +832,128 @@ impl Soldier {
         }
     }
 
+    /// May fire (`0x00B30D00`: in battle with the attack token, the own
+    /// cooldown over; *inferred*: and a clear line to the target).
+    fn can_shoot(&self, input: &TickIn) -> bool {
+        let t = &input.target;
+        if !t.present || self.caution != Caution::Battle || self.attack_cooldown > 0.0 || t.dist2 > 1600.0 {
+            return false;
+        }
+        let from = self.body.pos + Vec3::Y * 1.4;
+        let to = t.pos + Vec3::Y * 1.2;
+        let d = to - from;
+        input.world.raycast(from, d.normalize_or_zero(), d.length()).is_none()
+    }
+
+    /// The gun waits (`0x00B2AB60` rifle, `0x00B2AFC0` RPG): the stance for
+    /// 2–4 s; the thinks `0x00B57760` / `0x00B57F20` (simplified: run up
+    /// beyond 30 m, side walks within 8 m, the burst / the rocket).
+    fn gun_wait(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        let rifle = self.action == action::RIFLE_WAIT;
+        if self.step == 0 {
+            self.play(if rifle { gun::RIFLE_WAIT } else { gun::RPG_WAIT }, 8.0 / 60.0, 1.0);
+            self.timer = (self.rng.int(1, 3) as f32 + 1.0) * 60.0;
+            self.step = 1;
+            return;
+        }
+        self.timer -= input.time;
+        if !t.present || self.caution != Caution::Battle {
+            return;
+        }
+        self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+        if t.dist2 > 900.0 {
+            self.request(if rifle { action::RIFLE_RUN } else { action::RPG_RUN });
+            return;
+        }
+        if rifle {
+            if t.dist2 <= 64.0 && t.abs_rel_yaw < 60f32.to_radians() && self.timer < 0.0 && self.rng.int(0, 2) == 0 {
+                let i = self.rng.int(0, 1) as usize;
+                self.request(action::RIFLE_WALK[i]);
+                return;
+            }
+            self.burst(input, out);
+        } else if self.can_shoot(input) && t.abs_rel_yaw < 30f32.to_radians() && self.ammo > 0 {
+            self.request(action::RPG_FIRE);
+        }
+    }
+
+    /// The rifle's burst (`0x00B46D20`): the first round after param `0x8E`
+    /// plus random up to `0x8F` frames, then one every 6 frames
+    /// (`0x0163D2F8`) until the magazine is empty, then the reload `0x2000E`.
+    fn burst(&mut self, input: &TickIn, out: &mut TickOut) {
+        if !self.can_shoot(input) || input.target.abs_rel_yaw > 45f32.to_radians() {
+            return;
+        }
+        if self.fire_timer <= -1000.0 || self.fire_timer == 0.0 && self.ammo == self.magazine() {
+            self.fire_timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
+        }
+        self.fire_timer -= input.time;
+        if self.fire_timer <= 0.0 && self.ammo > 0 {
+            out.shots.push(ShotKind::Rifle);
+            self.ammo -= 1;
+            self.fire_timer = 6.0;
+        }
+        if self.ammo <= 0 && self.fire_timer <= 0.0 {
+            self.fire_timer = -1000.0;
+            self.attack_cooldown = (self.rng.int(0, 2) + 1) as f32 * 60.0;
+            self.request(action::RIFLE_RELOAD);
+        }
+    }
+
+    /// "RPG FIRE" (`0x00B477B0`): the warning line, aim for param `0x8E` +
+    /// random up to `0x8F` frames, fire (`0x00B38500`: the rocket from the
+    /// launcher's muzzle at the target, damage param `0x7D`), reload.
+    fn rpg_fire(&mut self, input: &TickIn, out: &mut TickOut) {
+        match self.step {
+            0 => {
+                out.sounds.push((0.0, "em0010_vo_line_caution_rpg".into()));
+                self.timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
+                self.step = 1;
+            }
+            1 => {
+                self.timer -= input.time;
+                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+                if self.timer <= 0.0 && input.target.present {
+                    out.shots.push(ShotKind::Rocket);
+                    self.ammo -= 1;
+                    self.timer = 30.0;
+                    self.step = 2;
+                }
+            }
+            _ => {
+                self.timer -= input.time;
+                if self.timer <= 0.0 {
+                    self.attack_cooldown = (self.rng.int(0, 2) + 1) as f32 * 60.0;
+                    self.request(action::RPG_RELOAD);
+                }
+            }
+        }
+    }
+
+    /// A limb cut off (ours): an arm → a heavy hit, then on without it (the
+    /// weapon arm drops the weapon); a leg → thrown down to stay down.
+    fn limb_cut(&mut self) {
+        let back = self.hit_dir * self.hit_dir < 2.467_4;
+        match self.step {
+            0 => {
+                if self.legless() {
+                    self.play(if back { 0x4C7 } else { 0x4C3 }, 2.0 / 60.0, 1.0);
+                    self.step = 1;
+                } else {
+                    self.play(0x1A0, 2.0 / 60.0, 1.0);
+                    self.step = 10;
+                }
+            }
+            1 if self.finished() => {
+                self.play(if back { 0x4C8 } else { 0x4C4 }, 0.0, 1.0);
+                self.step = 3;
+            }
+            10 if self.finished() => self.set_wait(),
+            _ => {}
+        }
+    }
+
     /// The slash actions (`0x00B44640`, `0x00B574D0`, `0x00B44850`,
     /// `0x00B44B20`).
     fn attack(&mut self, input: &TickIn, out: &mut TickOut) {
@@ -751,6 +1010,9 @@ impl Soldier {
             self.request(action::DEATH);
             return;
         }
+        if self.legless() {
+            return;
+        }
         if launch {
             self.request(action::KNOCKDOWN);
         } else if heavy {
@@ -759,6 +1021,30 @@ impl Soldier {
             self.hits += 1;
             self.request(action::HIT_LIGHT);
         }
+    }
+
+    /// A limb cut off in Blade Mode (`limb` = the mesh prefix): the cut's
+    /// damage (battle parameter `0x7A`, `0x00B392C0`), the weapon dropped
+    /// with the right arm, death with the head; else `LIMB_CUT`.
+    pub fn sever(&mut self, limb: &'static str, damage: i32, dir: f32) {
+        if !self.alive() || self.severed.contains(&limb) {
+            return;
+        }
+        self.severed.push(limb);
+        self.caution = Caution::Battle;
+        self.hit_dir = wrap(dir - self.yaw);
+        if limb == "R_arm_" {
+            self.drawn = false;
+            self.weapons[0] = 0;
+        }
+        self.hp -= damage;
+        if self.hp <= 0 || limb == "head" {
+            self.hp = 0;
+            self.death_kind = self.rng.int(0, 2);
+            self.request(action::DEATH);
+            return;
+        }
+        self.request(action::LIMB_CUT);
     }
 
     /// The soldier's attack was parried (`0xA0002`; `perfect` = the counter
@@ -877,6 +1163,7 @@ impl Soldier {
                 let speed = self.rng.float(0.9, 1.2);
                 self.play(0x1B0 + self.death_kind.clamp(0, 2) as u32, 1.0 / 60.0, speed);
                 out.sounds.push((0.0, "em0010_se_dmg_spark_death".into()));
+                out.effects.push(2);
                 self.timer = self.rng.float(0.0, 60.0);
                 self.step = 1;
             }
@@ -897,6 +1184,7 @@ impl Soldier {
                 if self.timer <= 0.0 {
                     out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
                     out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
+                    out.effects.push(3);
                     self.step = 4;
                 }
             }
