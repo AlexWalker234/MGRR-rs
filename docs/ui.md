@@ -68,6 +68,8 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
 | `0x00D0D500` | UI shader setup (`uibaseshader`, `uioverlayshader`, `uidodgeshader`, `uiscreenshader`, `uiblackalphashader`, `uigaussshader`, `uipunchthrough`, `uicolorslideshader`, `uicustomobj*`) |
 | `0x00FCF010` | `g_GridScale` (c71) = back buffer size / grid texture size; grid texture `0x01DC2D08` = `core/coreui.dtt` `grid_tex_01.wtb` (freed with `img_b` / `img_c` by `0x00D385C0`), point-sampled, repeating |
 | `0x00D29A10` | `cCkMsgDisp`: radio subtitles, `core0006` |
+| `0x00CE3040` → `0x00CE2DB0` | subtitle of a radio line (MCD event of the line id, page timing over the line's length) |
+| `0x00D212D0`, `0x00D2B2D0` | `cCodecRealTimeDispParts`: the radio face window `hud0016` (states, name plate, face SE) |
 | `0x009A71B0` | `cTitleStartBase`: `title0000` |
 | `0x009A6420` | `cTitleMenuBase`: `title0001` |
 | `0x009B50A0` | `cTitleMenu` update (vtable `0x016577F8`): cursor, focus states, decide / cancel, menu → phase jumps |
@@ -250,16 +252,29 @@ letter spacing); a half-cell space follows the colon.
 `cCkMsgDisp` uses `core0006.uid`: one message node (id 1) at (640, 592), with
 alignment 3 (each line centred), letter spacing −1.5 and a dark outline. Its
 message is 0, so code sets the text: a line of the phase's
-`ckmsg/ckmsg_<phase>_us.dat`, chosen by sequence number. Those lines use
-font 3 (11x39). State 0 fades the node in over 0.1 s (alpha curve).
+`ckmsg/ckmsg_<phase>_us.dat`. Those lines use font 3 (11x39). State 0 fades
+the node in over 0.1 s (alpha curve).
 
-Examples from `ckmsg_pa10`:
-* label `pa10_0000` (event `crc32("pa10_0000")`) = seq 297, "Head to the
-  limousine.";
-* seq 5 = "Raiden, the limo is in trouble!".
+The radio (`docs/radio.md`) picks the message by **event**: the line id of
+the codec step (`S0003000_121010`), hashed `crc32(lowercase) & 0x7FFFFFFF`,
+is the MCD event (`Subtitles::set_line(Some(event))`, drawn through
+`MessageSource::BankEvent`). The viewer's `--subtitle-at` cues pick by
+sequence number (seq 5 of `ckmsg_pa10` = "Raiden, the limo is in trouble!")
+and win over a radio line. In play mode the game has no scripted cues; the
+subtitles come from the radio only.
 
-Which radio script triggers which line is not traced, so the viewer schedules
-the cues.
+### Radio face window (`radio.rs`)
+
+`hud0016` (package `hud`, `cCodecRealTimeDispParts`): the box at (163, 414)
+with a subtracted dark panel and the scanline grid, the face (node 10,
+extension **500**: a 3D model drawn into the UI — we draw a texture set
+through `NodeOverride::texture`, the face camera's render target), the name
+plate (node 1, `messcore` `HUD_CHARA_NAME_S_00xx`), the corner marker. States
+0 open, 1 close, 2 hold. `RadioWindow` runs the exe's sequence: the face
+blinks in (two 12-frame blinks, shown while `(frame & 3) < 2`), state 0 with
+`core_se_sys_radio_face_on`, 30 frames, a 12-frame blink of the whole window,
+then state 2; closing plays state 1 with `core_se_sys_radio_face_off`.
+`update` returns the sound effect to post.
 
 ## Viewer and tools
 
@@ -283,8 +298,11 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
 
 * **Strips** (`cUIEx0003` / `0501`) follow the exe's data, random generator
   and shaders, but the jitter timing is not compared frame by frame. Other
-  extensions (2, 500, 502, 1000, 1010) are ignored, and so is channel noise
-  (`0x00CAB9F0`).
+  extensions (2, 502, 1000, 1010) are ignored, and so is channel noise
+  (`0x00CAB9F0`). Extension 500 (3D model) draws only a texture the caller
+  sets (the radio face).
+* **Radio**: subtitle paging of long lines (`0x00CE2DB0`) is not done; the
+  codec call menu (`codec` package, `cCodecMenu`) is not implemented.
 * **HUD**: the gauges' boot-up blink sequences (`0x00D3C7D0` cases 0–8) are
   a plain fade; the item row, BP gain popup and pickups are hidden; SOP / EXP
   rows are not decoded. Over a bright sky our white panel reads a little

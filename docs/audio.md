@@ -59,6 +59,36 @@ event/state/switch/bus/game-parameter constant. `Names::load` reads both.
   (−3 dB); 3D stereo sources are downmixed then panned.
 * Soft limiter above 0.75 full scale.
 
+## Buses and ducking (`bus.rs`)
+
+`Init.bnk` holds the bus tree (HIRC type 8 bus, 20 aux bus; parsed by
+`bnk::Bus`): parent, properties (`BusVolume` = prop 4), voice limits,
+`recovery_ms`, `max_duck_db` and a **duck list** (target bus, volume dB, fade
+out / in ms, curve, target property). A sound or music clip plays into the
+first `OverrideBusId` of its parent chain (else `MASTER_AUDIO_BUS`); its gain
+is multiplied by the (volume + current duck) of every bus up to the master.
+
+While any voice plays in a bus (or a child bus) its ducks ramp their target
+down to `volume_db` over `fade_out_ms`; after it went silent they hold for
+`recovery_ms` and come back over `fade_in_ms`. Ducks on one target add up,
+floored at the target's own `max_duck_db`. The ones that matter:
+
+| Ducking bus | Target | dB | Out / in ms | Target floor |
+|---|---|---|---|---|
+| `VOICE_RADIO` (radio voices via `RADIO_MAIN`) | `BGM` | −6 | 1000 / 1000 | −3 → music −3 dB |
+| `VOICE_RADIO` | `SE` | −6 | 500 / 1000 | none → effects −6 dB |
+
+(`cargo test -p mgrr-formats --test radio -- --include-ignored`
+`radio_bus_ducks_bgm` checks these values in `Init.bnk`;
+`cargo test -p mgrr-audio --test radio -- --include-ignored` renders a radio
+line over the R-00 music.) The duck state is evaluated per 800-frame block and
+ramped across it.
+
+**Playing ids**: `SoundEngine::post_event_playing(event, object, delay)`
+returns an id for everything one post started (`is_playing(id)`,
+`stop_playing(id, fade_ms)`); the radio uses it to hold a line until its
+voice ends (`docs/radio.md`).
+
 ## Game hookup (viewer)
 
 * Animation: `<motion>_0_seq.bxm` `SeTrack` entries (`StartTime`,
@@ -204,10 +234,11 @@ preloads (decodes) every medium reachable from the start event, then posts
 
 ## Deviations / gaps
 
-* No bus hierarchy: bus volumes, ducking, HDR, effects (reverb sends), aux
-  buses — `Init.bnk` buses are not parsed. Levels are therefore the actor-mixer
-  levels only, with a master gain of 1 and a limiter. The `bgm_Filter` and
-  `bgm_VolumeDown*` states act on buses and are therefore inaudible.
+* Buses: volumes and auto-ducking are applied (above); bus effects (reverb
+  sends, aux buses), HDR, bus voice limits and channel configurations are
+  not. Wwise ducks per frame of its own audio thread; we update per 800-frame
+  block. The `bgm_Filter` and `bgm_VolumeDown*` states act on bus properties
+  through state groups and are therefore still inaudible.
 * Game parameters are stored but no RTPC curves are applied (`bgm_boost*`);
   state offsets apply to music tracks only (not to SFX nodes or buses); no
   dialogue events, no virtual voices/priority stealing.

@@ -136,6 +136,8 @@ fn radio_bus_ducks_bgm() {
     assert_eq!(radio.ducks[0].volume_db, -6.0);
     assert_eq!((radio.ducks[0].fade_out_ms, radio.ducks[0].fade_in_ms), (1000, 1000));
     assert_eq!(radio.ducks[1].bus, 1_584_861_537);
+    assert_eq!(radio.ducks[1].volume_db, -6.0);
+    assert_eq!((radio.ducks[1].fade_out_ms, radio.ducks[1].fade_in_ms), (500, 1000));
     assert_eq!(radio.recovery_ms, 1000);
     assert_eq!(radio.volume_db(), 2.5);
     let main = bank.hirc.iter().find(|o| o.id == 3_131_480_522).and_then(|o| o.bus()).unwrap();

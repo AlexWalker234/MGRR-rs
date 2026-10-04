@@ -1,0 +1,6 @@
+# R-00 radio capture, part 2 (docs/radio.md): from `pa10:road_start` Boris
+# calls (pa10_009, face window); then Raiden ninja-runs off the road into
+# the wrong-way area 4 and Boris objects (pa10_WALL2: "Not that way!").
+7.0-12.0 W
+7.0-12.0 A
+7.3-11.5 Ctrl       # ninja run

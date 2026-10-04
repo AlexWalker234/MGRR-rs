@@ -65,6 +65,9 @@ pub struct Radio {
     /// Last boss stage seen (sub-phase hooks).
     boss_stage: crate::boss::Stage,
     arm_run: bool,
+    /// Corps members seen running (a member removed later — cut to pieces,
+    /// vanished — counts as finished).
+    members: HashMap<Entity, usize>,
 }
 
 impl Radio {
@@ -117,7 +120,12 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
     let dat = Dat::parse(&bytes)?;
     let triggers = match dat.get(&format!("{phase}.trg")) {
         Some(b) => {
-            let trg = Trg::parse(b)?;
+            let mut trg = Trg::parse(b)?;
+            // `<phase>.tgs`: a second, small list in the same format (pa10:
+            // clear flag 0 at the start).
+            if let Some(t) = dat.get(&format!("{phase}.tgs")).and_then(|b| Trg::parse(b).ok()) {
+                trg.triggers.extend(t.triggers);
+            }
             let mut areas = area::Areas::default();
             for f in [format!("{phase}_psca.bxm"), format!("{phase}_sca.bxm")] {
                 if let Some(b) = dat.get(&f) {
@@ -155,6 +163,7 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
         log: Vec::new(),
         boss_stage: crate::boss::Stage::Off,
         arm_run: false,
+        members: HashMap::new(),
     });
     Ok(())
 }
@@ -199,24 +208,28 @@ fn run_triggers(
     mut radio: ResMut<Radio>,
     mut flags: ResMut<PhaseFlags>,
     (clock, cli, status, presence): (Res<GameClock>, Res<Cli>, Res<crate::player::PlayerStatus>, Res<crate::enemy::EnemyPresence>),
-    enemies: Query<(&Enemy, &Brain)>,
+    enemies: Query<(Entity, &Enemy, &Brain)>,
     audio: Option<Res<GameAudio>>,
     mut ui: ResMut<UiState>,
 ) {
     let radio = &mut *radio;
-    // Corps as the conditions see them (spawned members of active waves).
+    // Corps as the conditions see them: members of requested (running)
+    // waves; one that was removed since (cut into pieces) is finished.
+    for (e, en, _) in &enemies {
+        if en.info.corps != usize::MAX && en.active {
+            radio.members.insert(e, en.info.corps);
+        }
+    }
     let mut corps: HashMap<usize, CorpsState> = HashMap::new();
-    for (en, br) in &enemies {
-        if en.info.corps == usize::MAX || !en.active {
-            continue;
+    for (&e, &c) in &radio.members {
+        let s = corps.entry(c).or_default();
+        s.members += 1;
+        let (alive, hp) = enemies.get(e).map_or((false, 0), |(_, _, br)| (br.alive(), br.hp()));
+        if alive {
+            s.alive += 1;
         }
-        let c = corps.entry(en.info.corps).or_default();
-        c.members += 1;
-        if br.alive() {
-            c.alive += 1;
-        }
-        if !br.alive() || br.hp() <= 0 {
-            c.hp0 += 1;
+        if !alive || hp <= 0 {
+            s.hp0 += 1;
         }
     }
     let mut outs = Vec::new();
