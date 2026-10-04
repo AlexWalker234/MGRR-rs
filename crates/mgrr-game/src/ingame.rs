@@ -77,6 +77,13 @@ fn try_load(world: &mut World) -> Result<()> {
         if !cli.no_player {
             spawn_player(&mut commands, &mut up, &vfs, &stage, &cli, &mut inv)?;
         }
+        // The phase's enemies (play mode, or asked for with --enemies).
+        if (cli.play_mode() && !cli.no_player) || cli.enemies.is_some() {
+            match crate::enemy::spawn_enemies(&mut commands, &mut up, &vfs, &stage, &cli, &mut inv, &mut fx) {
+                Ok(n) => info!("enemies: {n} placed"),
+                Err(e) => warn!("enemies: {e:#}"),
+            }
+        }
         commands.insert_resource(stage);
     }
     state.apply(world);

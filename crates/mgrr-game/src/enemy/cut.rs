@@ -1,0 +1,149 @@
+//! Cutting a soldier (Blade Mode) and the Zandatsu target.
+//!
+//! The exe cuts skinned characters with its `MeshCut_*` / `ModelCutCtrl`
+//! (`0x00977DD0`, `0x00A1BAF0`) using the body's `CutInfo.bxm` regions; the
+//! halves become debris actors (`BehaviorDebrisEmActor`). Here (DEVIATION) the
+//! body is skinned on the CPU at its current pose into one `mgrr_cut` mesh,
+//! sliced by the cut plane, and the halves become the same Rapier pieces as
+//! cut objects (`blade::pieces`), drawn with the soldier's own materials and
+//! its `css00` cut-surface material on the cut faces.
+//!
+//! Zandatsu (`ZangekiDatsu*`, the `DatsuTargetCreateSlot` of the Zangeki
+//! states): a Blade Mode cut through a soldier's torso exposes its spine —
+//! the "gut" object `et0501` (meshes `naizou_*` / `blue_*`) the player code
+//! creates (`0x00B88B90`). The torso test (the plane passing within 0.3 m of
+//! the chest bone) is *inferred*.
+
+use crate::blade::objects::{CutModel, DamageInfo};
+use crate::render::material::D3dMaterial;
+use crate::render::model::GameModel;
+use bevy::prelude::*;
+use mgrr_cut::{CutMesh, Vertex};
+use mgrr_formats::wmb::Wmb;
+use std::sync::Arc;
+
+/// What a soldier body is cut from: the WMB, its drawn batches, materials.
+pub struct CutSource {
+    pub name: String,
+    pub wmb: Arc<Wmb>,
+    /// (batch, bone set, material, mesh name).
+    pub draws: Vec<(usize, Option<usize>, u32, String)>,
+    pub materials: Vec<Handle<D3dMaterial>>,
+    pub css: Option<usize>,
+}
+
+impl CutSource {
+    pub fn new(wmb: &Wmb, model: &GameModel, name: String) -> CutSource {
+        let mut draws = Vec::new();
+        for d in &model.draws {
+            if !d.visible || d.batch_group != 0 {
+                continue;
+            }
+            let mesh = model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default();
+            let bone_set = wmb.batch_data[0].iter().find(|b| b.batch as usize == d.batch && b.mesh as usize == d.mesh_index).and_then(|b| (b.bone_set != 0xFFFF).then_some(b.bone_set as usize));
+            draws.push((d.batch, bone_set, d.material as u32, mesh));
+        }
+        CutSource { name, wmb: Arc::new(wmb.clone()), draws, materials: model.materials.clone(), css: mgrr_cut::wmb::cut_surface_material(wmb) }
+    }
+
+    /// The body at a pose (`world` = the skeleton's model-space bone
+    /// matrices) as one cut mesh in model space; only meshes `visible` keeps.
+    pub fn bake(&self, world: &[Mat4], visible: impl Fn(&str) -> bool) -> CutMesh {
+        let wmb = &self.wmb;
+        let skin: Vec<Mat4> = wmb.bones.iter().enumerate().map(|(i, b)| world.get(i).copied().unwrap_or(Mat4::IDENTITY) * Mat4::from_translation(-Vec3::from(b.world_position))).collect();
+        let mut mesh = CutMesh::default();
+        for (batch, bone_set, material, name) in &self.draws {
+            if !visible(name) {
+                continue;
+            }
+            let Some(b) = wmb.batches.get(*batch) else { continue };
+            let (Some(verts), Some(idx)) = (wmb.batch_vertices(b), wmb.batch_indices(b)) else { continue };
+            let base = mesh.vertices.len() as u32;
+            let set = bone_set.and_then(|s| wmb.bone_sets.get(s));
+            mesh.vertices.extend(verts.iter().map(|v| {
+                let m = match set {
+                    Some(set) => {
+                        let mut acc = Mat4::ZERO;
+                        let mut wsum = 0.0;
+                        for k in 0..4 {
+                            let w = v.bone_weights[k];
+                            if w <= 0.0 {
+                                continue;
+                            }
+                            let li = set.get(v.bone_indices[k] as usize).copied().unwrap_or(0) as usize;
+                            acc += skin.get(li).copied().unwrap_or(Mat4::IDENTITY) * w;
+                            wsum += w;
+                        }
+                        if wsum > 0.0 {
+                            acc * (1.0 / wsum)
+                        } else {
+                            Mat4::IDENTITY
+                        }
+                    }
+                    None => Mat4::IDENTITY,
+                };
+                let n = m.transform_vector3(Vec3::from(v.normal)).normalize_or_zero();
+                let t = m.transform_vector3(Vec3::new(v.tangent[0], v.tangent[1], v.tangent[2])).normalize_or_zero();
+                Vertex {
+                    position: m.transform_point3(Vec3::from(v.position)),
+                    normal: n,
+                    tangent: Vec4::new(t.x, t.y, t.z, v.tangent[3]),
+                    uv0: Vec2::from(v.uv),
+                    uv1: Vec2::from(v.uv2),
+                    color: Vec4::new(v.color[0] as f32, v.color[1] as f32, v.color[2] as f32, v.color[3] as f32) / 255.0,
+                }
+            }));
+            let n = verts.len() as u32;
+            let s = mesh.surface_mut(*material);
+            let (tris, _) = idx.as_chunks::<3>();
+            for t in tris {
+                if t.iter().all(|&i| i < n) {
+                    s.indices.extend(t.iter().map(|&i| base + i));
+                }
+            }
+        }
+        mesh
+    }
+
+    /// A `CutModel` for the pieces (the soldier's materials, its `css`).
+    pub fn cut_model(&self, mesh: CutMesh) -> Arc<CutModel> {
+        Arc::new(CutModel { id: self.name.clone(), mesh, materials: self.materials.clone(), css: self.css, damage: DamageInfo::default() })
+    }
+}
+
+/// An exposed spine (the Zandatsu target).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Spine {
+    pub position: Vec3,
+    /// Frames it stays grabbable.
+    pub life: f32,
+    /// In Raiden's left hand (the Zandatsu).
+    pub grabbed: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A soldier baked at its bind pose keeps the bind positions.
+    #[test]
+    #[ignore]
+    fn bakes_bind_pose() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let files = mgrr_vfs::object::ObjectFiles::load(&vfs, "em/em0142.dat").unwrap();
+        let (wmb, _) = files.model().unwrap();
+        let skel = mgrr_anim::Skeleton::from_wmb(&wmb);
+        let mut world = Vec::new();
+        skel.world_matrices(&skel.bind_pose(), &mut world);
+        let model = GameModel::default();
+        let mut src = CutSource { name: "em0142".into(), wmb: Arc::new(wmb.clone()), draws: Vec::new(), materials: model.materials.clone(), css: None };
+        for (bi, bd) in wmb.batch_data[0].iter().enumerate() {
+            let _ = bi;
+            src.draws.push((bd.batch as usize, (bd.bone_set != 0xFFFF).then_some(bd.bone_set as usize), bd.material as u32, wmb.meshes[bd.mesh as usize].name.clone()));
+        }
+        let mesh = src.bake(&world, |n| n == "body");
+        let (lo, hi) = mesh.bounds().unwrap();
+        // Standing ~1.9 m tall around the origin.
+        assert!(lo.y > -0.2 && hi.y > 1.5 && hi.y < 2.2, "{lo:?} {hi:?}");
+    }
+}

@@ -103,12 +103,14 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     let motions = vfs.read(&cli.anim_dat).with_context(|| format!("loading {}", cli.anim_dat))?;
     let (mut animator, controller) = if cli.play_mode() {
         // Blade Mode parameters (`pl0010_battleParameter.bin`, Normal).
-        let params = mgrr_formats::dat::Dat::parse(&motions)
+        let table = mgrr_formats::dat::Dat::parse(&motions)
             .ok()
             .and_then(|d| d.get("pl0010_battleParameter.bin").map(|b| b.to_vec()))
-            .and_then(|b| mgrr_formats::battle_param::BattleParams::parse(&b).ok())
-            .map(|t| blade::BladeParams::from_table(&t, 1))
-            .unwrap_or_default();
+            .and_then(|b| mgrr_formats::battle_param::BattleParams::parse(&b).ok());
+        let params = table.as_ref().map(|t| blade::BladeParams::from_table(t, 1)).unwrap_or_default();
+        if let Some(t) = table {
+            commands.insert_resource(PlayerParams(std::sync::Arc::new(t)));
+        }
         let lib = motion::MotionLib::load(motions, "pl0010", Skeleton::from_wmb(&wmb))?;
         let start = stage.start;
         let mut c = controller::Controller::new(lib, start.position, start.yaw_degrees.to_radians());
@@ -255,12 +257,44 @@ pub struct PlayerStatus {
     pub cells: u32,
     /// In Blade Mode (the aim camera), with the blade's current angle.
     pub blade: Option<f32>,
+    /// The camera yaw the stick was read against this tick.
+    pub cam_yaw: f32,
+    /// The lock-on / auto-target position (the camera's lock-on view).
+    pub target: Option<Vec3>,
+    pub locked: bool,
 }
 
 impl Default for PlayerStatus {
     fn default() -> Self {
-        PlayerStatus { active: false, life: 1.0, position: Vec3::ZERO, yaw: 0.0, state: "", motion_no: 0, drawn: false, grounded: true, energy: 0.0, cells: 0, blade: None }
+        PlayerStatus {
+            active: false,
+            life: 1.0,
+            position: Vec3::ZERO,
+            yaw: 0.0,
+            state: "",
+            motion_no: 0,
+            drawn: false,
+            grounded: true,
+            energy: 0.0,
+            cells: 0,
+            blade: None,
+            cam_yaw: 0.0,
+            target: None,
+            locked: false,
+        }
     }
+}
+
+/// Raiden's battle parameters (`pl0010_battleParameter.bin`: his attacks'
+/// damage by `AttackTrack No`).
+#[derive(Resource, Clone)]
+pub struct PlayerParams(pub std::sync::Arc<mgrr_formats::battle_param::BattleParams>);
+
+/// One-tick events of the player for the battle systems.
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct PlayerEvents {
+    /// The Zandatsu crush happened (the spine is used up).
+    pub zandatsu_crush: bool,
 }
 
 /// Yaw (radians, `atan2(dx, dz)` of the view direction) of the camera the
@@ -274,6 +308,7 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PlayerStatus>()
+            .init_resource::<PlayerEvents>()
             .init_resource::<CameraYaw>()
             .add_systems(FixedUpdate, player_tick.in_set(GameSet::Objects).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (pose_parts, attach_sword).chain().in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)))
@@ -301,11 +336,13 @@ pub fn player_tick(
     mut status: ResMut<PlayerStatus>,
     mut cuts: ResMut<crate::blade::CutQueue>,
     mut time_scale: ResMut<crate::blade::TimeScale>,
+    mut events: ResMut<PlayerEvents>,
 ) {
     let Ok((mut c, mut a, mut t)) = q.single_mut() else { return };
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
     let out = c.tick(&input.pad, cam.0, world);
+    events.zandatsu_crush = out.zandatsu_crush;
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     let a = &mut *a;
@@ -332,6 +369,9 @@ pub fn player_tick(
         energy,
         cells,
         blade: c.blade.as_ref().map(|b| b.angle),
+        cam_yaw: cam.0,
+        target: c.combat.target,
+        locked: c.combat.locked,
     };
 }
 

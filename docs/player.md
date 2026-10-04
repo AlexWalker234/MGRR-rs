@@ -266,13 +266,14 @@ the keyboard meanwhile).
   `Zangeki*` states, slow motion (`TimeScale`, Raiden's motion steps at the player
   rate), energy, cut commands into `blade::CutQueue`, the `SlashAim` camera.
 * Sound: SeTrack events on the player's sound object at his position; the BGM
-  director keeps its stealth / battle input (`--enemy-at`).
+  director's stealth / battle input comes from the enemies (`EnemyPresence`) or
+  `--enemy-at`.
 * Effects: the sword trail follows the blade's `AttackTrack` window
   (+0.1 s lead, +0.12 s tail).
-* Next subsystems: `Act` is the place for parry (light attack + stick toward
-  an attack) and Zandatsu (`action::INTERACT` in Blade Mode sets
-  `TickOut::zandatsu`); `PadState.extra_*` carries Ripper Mode / execution /
-  Defensive Offense keys.
+* Combat (subsystem 13, `docs/combat.md`): `Act::Guard` / `Parry` / `Damage` /
+  `Zandatsu`, `Controller::on_enemy_hit`, 500 hit points, `CombatIn` (target,
+  lock-on, coming attacks, spine). `PadState.extra_*` carries Ripper Mode /
+  execution / Defensive Offense keys.
 
 ## Tools
 

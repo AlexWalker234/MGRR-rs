@@ -102,6 +102,10 @@ pub struct Cli {
     /// Extra fuel cells for `cells` rules (beyond the energy bar).
     #[arg(long, default_value_t = 0)]
     pub fuel_cells: usize,
+    /// Enemy corps of the phase's `EnemySet` to place: `corps[,corps..]` or
+    /// `none` (default: the sub-phase's `EnemyRequest`, pa10 `start` → 0).
+    #[arg(long)]
+    pub enemies: Option<String>,
     /// No audio at all.
     #[arg(long)]
     pub no_sound: bool,
@@ -109,7 +113,7 @@ pub struct Cli {
     #[arg(long)]
     pub no_music: bool,
     /// Banks loaded for the stage (Init.bnk and the stage's BGM banks are always loaded).
-    #[arg(long, value_delimiter = ',', default_value = "pl/pl0010.dat,pl/pl0102.dat,pl/ple010_us.dat,core.dat")]
+    #[arg(long, value_delimiter = ',', default_value = "pl/pl0010.dat,pl/pl0102.dat,pl/ple010_us.dat,core.dat,em/em0012.dat,em/eme012_us.dat,wp/wp0030.dat")]
     pub sound_banks: Vec<String>,
     /// Timed BGM actions `seconds:group=value` or `seconds:event`.
     #[arg(long)]

@@ -66,11 +66,33 @@ fn walkable(n: Vec3) -> bool {
     n.y >= MAX_SLOPE_DEG.to_radians().cos()
 }
 
+/// A character capsule (`CharacterControl_create` height / radius): Raiden's
+/// 1.8 / 0.35, a cyborg soldier's 1.9 / 0.5 (`Em0010` startup `0x00B53390`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CapsuleShape {
+    pub height: f32,
+    pub radius: f32,
+}
+
+impl CapsuleShape {
+    pub const PLAYER: CapsuleShape = CapsuleShape { height: HEIGHT, radius: RADIUS };
+
+    /// Sphere centres on the axis above the feet (bottom, middle, top).
+    pub fn spheres(&self) -> [f32; 3] {
+        [self.radius, self.height * 0.5, (self.height - self.radius).max(self.radius)]
+    }
+}
+
 /// First contact of the capsule (three spheres) moving by `delta`.
 pub fn sweep_capsule(world: &CollisionWorld, feet: Vec3, delta: Vec3) -> Option<crate::collision::Hit> {
+    sweep_shape(world, &CapsuleShape::PLAYER, feet, delta)
+}
+
+/// `sweep_capsule` for any capsule.
+pub fn sweep_shape(world: &CollisionWorld, shape: &CapsuleShape, feet: Vec3, delta: Vec3) -> Option<crate::collision::Hit> {
     let mut best: Option<crate::collision::Hit> = None;
-    for h in SPHERES {
-        if let Some(hit) = world.sweep_sphere(feet + Vec3::Y * h, RADIUS, delta) {
+    for h in shape.spheres() {
+        if let Some(hit) = world.sweep_sphere(feet + Vec3::Y * h, shape.radius, delta) {
             if best.is_none_or(|b| hit.t < b.t) {
                 best = Some(hit);
             }
@@ -80,16 +102,22 @@ pub fn sweep_capsule(world: &CollisionWorld, feet: Vec3, delta: Vec3) -> Option<
 }
 
 /// Pushes the capsule out of anything it overlaps (a few iterations).
-pub fn depenetrate(world: &CollisionWorld, mut feet: Vec3) -> Vec3 {
+pub fn depenetrate(world: &CollisionWorld, feet: Vec3) -> Vec3 {
+    depenetrate_shape(world, &CapsuleShape::PLAYER, feet)
+}
+
+/// `depenetrate` for any capsule.
+pub fn depenetrate_shape(world: &CollisionWorld, shape: &CapsuleShape, mut feet: Vec3) -> Vec3 {
     let mut contacts = Vec::new();
+    let radius = shape.radius;
     for _ in 0..4 {
         let mut push = Vec3::ZERO;
-        for h in SPHERES {
-            world.sphere_contacts(feet + Vec3::Y * h, RADIUS - SKIN * 0.5, &mut contacts);
+        for h in shape.spheres() {
+            world.sphere_contacts(feet + Vec3::Y * h, radius - SKIN * 0.5, &mut contacts);
             for (n, depth, _) in &contacts {
                 // Ground under the feet pushes straight up (no sliding down
                 // walkable slopes); everything else along its normal.
-                let (dir, amount) = if h <= RADIUS + 1e-3 && walkable(*n) { (Vec3::Y, depth / n.y.max(0.2)) } else { (*n, *depth) };
+                let (dir, amount) = if h <= radius + 1e-3 && walkable(*n) { (Vec3::Y, depth / n.y.max(0.2)) } else { (*n, *depth) };
                 let along = push.dot(dir);
                 if along < amount {
                     push += dir * (amount - along);
@@ -108,6 +136,13 @@ pub fn depenetrate(world: &CollisionWorld, mut feet: Vec3) -> Vec3 {
 /// up and down when grounded), then applies `vel_y` over `dt` with gravity
 /// `gravity` when airborne. Returns what was hit.
 pub fn move_body(world: &CollisionWorld, body: &mut Body, delta: Vec3, dt: f32, gravity: f32) -> MoveResult {
+    move_shape(world, &CapsuleShape::PLAYER, body, delta, dt, gravity)
+}
+
+/// `move_body` for any capsule.
+pub fn move_shape(world: &CollisionWorld, shape: &CapsuleShape, body: &mut Body, delta: Vec3, dt: f32, gravity: f32) -> MoveResult {
+    let sweep_capsule = |w: &CollisionWorld, feet: Vec3, d: Vec3| sweep_shape(w, shape, feet, d);
+    let depenetrate = |w: &CollisionWorld, feet: Vec3| depenetrate_shape(w, shape, feet);
     let mut res = MoveResult::default();
     let horizontal = Vec3::new(delta.x, 0.0, delta.z);
     let want = horizontal.length();
@@ -219,7 +254,12 @@ pub fn move_body(world: &CollisionWorld, body: &mut Body, delta: Vec3, dt: f32, 
 
 /// Distance from the feet down to walkable ground (up to `max`).
 pub fn ground_distance(world: &CollisionWorld, feet: Vec3, max: f32) -> Option<f32> {
-    sweep_capsule(world, feet, Vec3::NEG_Y * max).filter(|h| walkable(h.normal)).map(|h| h.t * max)
+    ground_distance_shape(world, &CapsuleShape::PLAYER, feet, max)
+}
+
+/// `ground_distance` for any capsule.
+pub fn ground_distance_shape(world: &CollisionWorld, shape: &CapsuleShape, feet: Vec3, max: f32) -> Option<f32> {
+    sweep_shape(world, shape, feet, Vec3::NEG_Y * max).filter(|h| walkable(h.normal)).map(|h| h.t * max)
 }
 
 #[cfg(test)]

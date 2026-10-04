@@ -18,6 +18,8 @@ pub mod camera;
 pub mod capture;
 pub mod cli;
 pub mod collision;
+pub mod combat;
+pub mod enemy;
 pub mod follow_cam;
 pub mod fx;
 pub mod game;
@@ -92,6 +94,8 @@ pub fn run() -> Result<()> {
             stage::StagePlugin,
             player::PlayerPlugin,
             blade::BladePlugin,
+            enemy::EnemyPlugin,
+            combat::CombatPlugin,
             fx::FxPlugin,
             ui::UiPlugin,
             audio::AudioPlugin,

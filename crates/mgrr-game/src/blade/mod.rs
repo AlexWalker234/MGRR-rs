@@ -11,8 +11,8 @@
 //! Per tick (`GameSet::Objects`, after the player): the cuts the player made
 //! (Blade Mode, or a sword swing through an object) slice every object and
 //! piece they reach; then the piece world steps at the world time scale.
-//! Zandatsu (grabbing an enemy's spine) hooks in at [`ZandatsuTarget`] once
-//! enemies exist (subsystem 13).
+//! Cuts through enemies, the exposed spine and the Zandatsu are
+//! `crate::combat` / `crate::enemy::cut` (subsystem 13).
 
 pub mod objects;
 pub mod physics;
@@ -52,14 +52,6 @@ pub struct BladeStats {
     pub cuts: usize,
     pub objects_cut: usize,
     pub pieces: usize,
-}
-
-/// Hook for Zandatsu (subsystem 13): an enemy part that a Blade Mode cut
-/// exposed (its spine, `DatsuTargetCreateSlot` of the `Zangeki*` states);
-/// Raiden grabs it with the interact button (`action::INTERACT`).
-#[derive(Component, Debug, Clone, Copy)]
-pub struct ZandatsuTarget {
-    pub position: Vec3,
 }
 
 /// Sound objects of cut objects' break sounds and the blade's hits.
@@ -150,7 +142,7 @@ fn setup_blade(
 /// Fixed step: every cut of this tick through the objects and pieces it
 /// reaches.
 #[allow(clippy::too_many_arguments)]
-fn apply_cuts(
+pub fn apply_cuts(
     mut commands: Commands,
     mut queue: ResMut<CutQueue>,
     cuttables: Option<ResMut<Cuttables>>,

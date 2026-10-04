@@ -105,6 +105,33 @@ pub mod flag0 {
     pub const ACTION_CANCEL: u32 = 0x20000;
 }
 
+/// One `AttackTrack` entry (read by `0x00E42550` into a 0x40-byte record:
+/// `LayerFlag`, times, `SeqFlag`, `No`, `Shape`, `Dir`, `Power`, `PartsNo`,
+/// `Offset`, `Rot`, `Size`).
+///
+/// `No` is the battle parameter id of the hit (0 = no damage: the "attack
+/// coming" area the target reacts to — parry / evade). `PartsNo` is the bone
+/// id the volume follows (1792 = Raiden's blade helper `0x700`, 9 = a soldier's
+/// right hand), −1 the character, 4094 / 3840 special frames. Shapes as the
+/// data uses them (*inferred* from the retail values, the consumer was not
+/// traced): 1 = capsule from `Offset + Rot·(0, Size.y, 0)` to `Offset`,
+/// radius `Size.x` (Raiden's blade: three capsules from 0.1 m to 0.5 / 0.8 /
+/// 1.5 m along +Z); 0 / 2 = box centred at `Offset` with half extents `Size`
+/// (rotated by `Rot`); 3 = Raiden's wide swing area.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttackSeq {
+    pub start: f32,
+    pub end: f32,
+    pub no: u32,
+    pub shape: u8,
+    pub dir: u8,
+    pub power: i32,
+    pub parts: i32,
+    pub offset: Vec3,
+    pub rot: Vec3,
+    pub size: Vec3,
+}
+
 /// Sequence data of one motion (`<motion>_0_seq.bxm`).
 #[derive(Debug, Clone, Default)]
 pub struct SeqData {
@@ -115,6 +142,8 @@ pub struct SeqData {
     pub flags: Vec<FlagWindow>,
     /// (start, end, playback rate).
     pub speeds: Vec<(f32, f32, f32)>,
+    /// Every `AttackTrack` entry.
+    pub attacks: Vec<AttackSeq>,
 }
 
 impl SeqData {
@@ -131,6 +160,32 @@ impl SeqData {
             s.sword = t.children_named("Seq").filter(|q| q.attr("PartsNo") == Some("1792")).filter_map(|q| Some((f(q, "StartTime")?, f(q, "EndTime")?))).collect();
             s.sword.sort_by(|a, b| a.0.total_cmp(&b.0));
             s.sword.dedup();
+            let v3 = |q: &Node, k: &str, d: Vec3| -> Vec3 {
+                let v: Vec<f32> = q.attr(k).map(|s| s.split_whitespace().filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
+                if v.len() == 3 {
+                    Vec3::new(v[0], v[1], v[2])
+                } else {
+                    d
+                }
+            };
+            let i = |q: &Node, k: &str, d: i32| -> i32 { q.attr(k).and_then(|v| v.trim().parse::<i64>().ok()).map_or(d, |v| v as i32) };
+            s.attacks = t
+                .children_named("Seq")
+                .filter_map(|q| {
+                    Some(AttackSeq {
+                        start: f(q, "StartTime")?,
+                        end: f(q, "EndTime")?,
+                        no: i(q, "No", 0).max(0) as u32,
+                        shape: i(q, "Shape", 0) as u8,
+                        dir: i(q, "Dir", 0) as u8,
+                        power: i(q, "Power", 0),
+                        parts: i(q, "PartsNo", -1),
+                        offset: v3(q, "Offset", Vec3::ZERO),
+                        rot: v3(q, "Rot", Vec3::ZERO),
+                        size: v3(q, "Size", Vec3::ONE),
+                    })
+                })
+                .collect();
         }
         if let Some(t) = bxm.root.find("FlagsTrack") {
             s.flags = t
@@ -245,6 +300,8 @@ pub struct MotionLib {
     pub constants: Constants,
     bytes: Arc<Vec<u8>>,
     members: HashMap<String, std::ops::Range<usize>>,
+    /// Members of DATs added with `add_dat`.
+    extra: HashMap<String, Vec<u8>>,
     motions: HashMap<String, Option<Arc<Motion>>>,
     seqs: HashMap<String, Arc<SeqData>>,
 }
@@ -274,11 +331,28 @@ impl MotionLib {
             None => Constants::default(),
         };
         info!("{prefix}: animation map {} units, {} members", map.units.len(), members.len());
-        Ok(MotionLib { skeleton, map, constants, bytes: Arc::new(dat_bytes), members, motions: HashMap::new(), seqs: HashMap::new() })
+        Ok(MotionLib { skeleton, map, constants, bytes: Arc::new(dat_bytes), members, extra: HashMap::new(), motions: HashMap::new(), seqs: HashMap::new() })
     }
 
-    fn member(&self, name: &str) -> Option<&[u8]> {
-        self.members.get(name).map(|r| &self.bytes[r.clone()])
+    /// Adds the members of another DAT (an enemy's extra motion pack, e.g.
+    /// `em014f.dat` next to `em0012.dat`); names already present win.
+    pub fn add_dat(&mut self, dat_bytes: Vec<u8>) -> Result<()> {
+        let dat = Dat::parse(&dat_bytes)?;
+        let mut extra = HashMap::new();
+        for e in &dat.entries {
+            if let Some(b) = dat.bytes(e) {
+                if !self.members.contains_key(&e.name) && !extra.contains_key(&e.name) {
+                    extra.insert(e.name.clone(), b.to_vec());
+                }
+            }
+        }
+        self.extra.extend(extra);
+        Ok(())
+    }
+
+    /// Raw bytes of a member (`name.ext`).
+    pub fn member(&self, name: &str) -> Option<&[u8]> {
+        self.members.get(name).map(|r| &self.bytes[r.clone()]).or_else(|| self.extra.get(name).map(Vec::as_slice))
     }
 
     /// `name` (without `.mot`) bound to the skeleton, cached.
@@ -489,6 +563,7 @@ mod tests {
             sword: vec![(0.28, 0.33)],
             flags: vec![FlagWindow { start: 0.4, end: 1.16, flag0: 2, flag1: 0 }, FlagWindow { start: 1.13, end: 1.76, flag0: 1, flag1: 0 }],
             speeds: vec![(0.0, 0.26, 1.2)],
+            attacks: Vec::new(),
         };
         assert_eq!(s.flags_at(0.2), (0, 0));
         assert_eq!(s.flags_at(1.15), (3, 0));

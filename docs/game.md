@@ -422,7 +422,10 @@ What it took (each was a visible or audible difference first):
   above are for `--standin-shaders` (the viewer's look).
 - Player (subsystem 11, `docs/player.md`): locomotion, ninja run with low / middle
   vaults, jump / fall / land, light and strong chains, game camera and collision
-  are in; Blade Mode, parry, Zandatsu, higher parkour and enemies are not.
+  are in, and so are Blade Mode (12, `docs/blademode.md`) and R-00's soldiers with
+  parry and Zandatsu (13, `docs/enemies.md`, `docs/combat.md`); higher parkour is not.
+  The enemy systems run in `GameSet::Objects` after the player: `enemy_tick`, then
+  `combat::resolve`, then `blade::apply_cuts`.
 - Loading blocks the app for about 3 s (release; 2.2 s of it decoding the stage BGM);
   no loading screen. The title blocks 2.5 s decoding its BGM.
 - The title logo movie still decodes through the ffmpeg executable (`mgrr-ui`).

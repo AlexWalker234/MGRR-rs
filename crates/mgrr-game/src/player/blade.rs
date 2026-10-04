@@ -192,6 +192,14 @@ impl Energy {
         }
     }
 
+    /// Zandatsu: every cell (and the prologue gauge) back to full.
+    pub fn refill(&mut self) {
+        self.prologue_value = self.prologue_max;
+        for c in &mut self.cells {
+            c.0 = c.1;
+        }
+    }
+
     /// The HUD's energy bar (first cell) 0..1 and full extra cells.
     pub fn hud(&self) -> (f32, u32) {
         if self.prologue {

@@ -11,7 +11,7 @@ Code:
 * `crates/mgrr-game/src/blade/`: `slow.rs` (the player's slow motion), `objects.rs`
   (what is cuttable), `pieces.rs` (slicing + piece meshes), `physics.rs` (Rapier piece
   world), `mod.rs` (`BladePlugin`: cut queue, time scale, screen tone, cut line, sword
-  cuts, the Zandatsu hook).
+  cuts).
 
 Everything marked *(exe)* was read from `METAL GEAR RISING REVENGEANCE.exe` (Ghidra
 names given by this work, saved in `re/ghidra`) or from the game's data; *(inferred)*
@@ -37,7 +37,7 @@ Inside it:
 | light attack (X / LMB) | `ZangekiYoko`: next angle of the horizontal list |
 | strong attack (Y / RMB) | `ZangekiTate`: next angle of the vertical list |
 | right stick / mouse flick | `ZangekiCut`: free angle along the flick |
-| interact (B / F) | Zandatsu (needs an enemy: hook only, subsystem 13) |
+| interact (B / F) | Zandatsu with an exposed spine in reach (`docs/combat.md`) |
 | release the binding | exit (after a running slash has cut) |
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
@@ -241,12 +241,12 @@ an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 c
   0.6 m/s along the swing; a tall object (height > 1.5 × width) keeps the half holding
   its base fixed (a palm stump stays, the crown falls); at most 96 pieces.
 
-## Zandatsu hook
+## Zandatsu and enemies
 
-`TickOut::zandatsu` is set when interact is pressed in Blade Mode, and
-`blade::ZandatsuTarget { position }` is the component an enemy's exposed spine will
-carry. Enemy cutting: enemies read the same `CutQueue` commands (plane, origin, reach,
-swing) — subsystem 13 adds skinned-mesh slicing and the `ZangekiDatsu*` states.
+Enemies read the same `CutQueue` commands (plane, origin, reach, swing). Subsystem 13
+slices CPU-skinned soldiers, exposes the spine and runs the Zandatsu: interact in Blade
+Mode sets `TickOut::zandatsu` and, with a spine in reach (`CombatIn::zandatsu`),
+enters `Act::Zandatsu`. See `docs/combat.md`.
 
 ## Captures
 

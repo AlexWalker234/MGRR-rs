@@ -77,6 +77,73 @@ pub mod anim {
     pub const VAULT_LOW: [u32; 2] = [164, 165];
     pub const VAULT_MIDDLE: [u32; 2] = [130, 131];
     pub const SHEATHE: u32 = 1154;
+    /// Parry stance (`Pl0000` action 0xB7 → map 0x3DF `4615`, `0x00B96BD0`).
+    pub const GUARD: u32 = 0x3DF;
+    /// Parried an attack (0xB9 / 0xBA → 0x3DA `4613` / 0x3DB `4611`; heavy
+    /// 0xBB / 0xBC → 0x3DC `4614`), the counter after a perfect parry
+    /// (0xB8 → 0x3E0 `4616`) — `0x00B96FA0`.
+    pub const PARRY: [u32; 2] = [0x3DA, 0x3DB];
+    pub const PARRY_COUNTER: u32 = 0x3E0;
+    /// Light hit reactions `4000..4008` by the side the hit came from
+    /// (front first, then clockwise; the exe's selection was not traced).
+    pub const DAMAGE_LIGHT: [u32; 8] = [0x414, 0x415, 0x416, 0x417, 0x418, 0x419, 0x41A, 0x41B];
+    /// Medium hit reactions `4010..4018`.
+    pub const DAMAGE_MEDIUM: [u32; 8] = [0x41E, 0x41F, 0x420, 0x421, 0x422, 0x423, 0x424, 0x425];
+    /// Zandatsu: grab and crush the spine (`8550`, map 0x115; `ZangekiDatsu*`).
+    pub const ZANDATSU: u32 = 0x115;
+}
+
+/// `Pl0000_setMaxHealth` in `Pl0000::startup` (`0x00C02660`): 500 hit points
+/// (the prologue has no health upgrades, `0x00B7C980`).
+pub const MAX_HP: i32 = 500;
+/// The parry window after the stance starts (`+0xB90` = 90 frames,
+/// `0x00B8CD60`).
+pub const GUARD_FRAMES: f32 = 90.0;
+/// Frames into the stance a parry counts as perfect (*inferred*: the exe's
+/// timing test was not traced).
+pub const PERFECT_PARRY_FRAMES: f32 = 10.0;
+/// Invincible frames after a hit (`vtable +0x220(30)` in the hit check).
+pub const HIT_INVINCIBLE: f32 = 30.0;
+/// The stick must point within 60° of the attacker (`0x00B87DF0(π/3)`).
+pub const PARRY_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
+/// Blade Mode turns Raiden to an auto-target this near (m, *inferred*).
+pub const BLADE_TARGET_RANGE: f32 = 4.0;
+/// Raiden's left hand (grabs the spine in the Zandatsu).
+pub const LEFT_HAND_BONE: i16 = 0x00D;
+
+/// Combat input of a tick, from the previous tick's battle resolution
+/// (`combat.rs`).
+#[derive(Debug, Clone, Default)]
+pub struct CombatIn {
+    /// The auto-target / lock-on target (an enemy's feet).
+    pub target: Option<Vec3>,
+    /// Lock-on held on a target.
+    pub locked: bool,
+    /// Enemies whose attack is coming at Raiden (their `AttackTrack No 0`
+    /// area holds him).
+    pub incoming: Vec<Vec3>,
+    /// An exposed spine in reach (Zandatsu).
+    pub zandatsu: Option<Vec3>,
+}
+
+/// World direction of a stick (camera-relative, up = away from the camera),
+/// `None` inside `kLowerLimitOfWalk` (300).
+pub fn stick_world_dir(stick: Vec2, cam_yaw: f32) -> Option<Vec3> {
+    if stick.length_squared() < 300.0 * 300.0 {
+        return None;
+    }
+    let fwd = Vec3::new(cam_yaw.sin(), 0.0, cam_yaw.cos());
+    let right = Vec3::new(-fwd.z, 0.0, fwd.x);
+    Some((right * stick.x + fwd * -stick.y).normalize_or_zero())
+}
+
+/// How an enemy attack that reached Raiden ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HitResult {
+    Damaged,
+    Parried,
+    PerfectParry,
+    Ignored,
 }
 
 /// Light (X / LMB) and strong (Y / RMB) chains. DEVIATION: the exe's attack
@@ -125,11 +192,23 @@ pub enum Act {
     Sheathe,
     /// Blade Mode (`Zangeki*`, `blade.rs`).
     Blade,
+    /// Parry stance (`0xB7`).
+    Guard,
+    /// Parried (`0xB9` / `0xBA`), or the counter of a perfect parry (`0xB8`).
+    Parry { perfect: bool },
+    /// Hit by an enemy.
+    Damage,
+    /// Zandatsu (`ZangekiDatsu*`).
+    Zandatsu,
 }
 
 impl Act {
     pub fn name(&self) -> &'static str {
         match self {
+            Act::Guard => "Guard",
+            Act::Parry { .. } => "Parry",
+            Act::Damage => "Damage",
+            Act::Zandatsu => "Zandatsu",
             Act::Blade => "Blade",
             Act::Idle => "Idle",
             Act::Walk => "Walk",
@@ -164,9 +243,11 @@ pub struct TickOut {
     pub sword_active: bool,
     /// Blade Mode cuts made this tick.
     pub cuts: Vec<CutCommand>,
-    /// Zandatsu requested (interact in Blade Mode): grabbing an exposed
-    /// `blade::ZandatsuTarget` is subsystem 13's (enemies).
+    /// Zandatsu requested (interact in Blade Mode); with an exposed spine
+    /// in reach (`CombatIn::zandatsu`, `enemy::cut::Spine`) it starts.
     pub zandatsu: bool,
+    /// The Zandatsu crush happened this tick (refill + remove the spine).
+    pub zandatsu_crush: bool,
 }
 
 /// Raiden's controller state.
@@ -202,6 +283,19 @@ pub struct Controller {
     pub slow: Slow,
     pub energy: Energy,
     pub blade_params: BladeParams,
+    /// Hit points (`+0x870`) of `MAX_HP`.
+    pub hp: i32,
+    /// This tick's combat input (set by `player_tick` before `tick`).
+    pub combat: CombatIn,
+    /// Frames since the parry stance started.
+    pub guard_frames: f32,
+    /// Invincible frames left after a hit.
+    pub invincible: f32,
+    /// Zandatsu: crushed yet.
+    zandatsu_done: bool,
+    parry_side: usize,
+    /// The camera yaw of this tick (stick directions).
+    cam_yaw: f32,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -262,6 +356,13 @@ impl Controller {
             vault_side: 0,
             life: 1.0,
             tick: 0,
+            hp: MAX_HP,
+            combat: CombatIn::default(),
+            guard_frames: 0.0,
+            invincible: 0.0,
+            zandatsu_done: false,
+            parry_side: 0,
+            cam_yaw: 0.0,
         };
         c.play_id(anim::IDLE, 0.0);
         c
@@ -308,6 +409,90 @@ impl Controller {
         pad.stick_len2() > self.lib.constants.lower_limit_of_walk.powi(2)
     }
 
+    /// Parry (`0x00B8CD60`): the light attack with the stick pointing within
+    /// 60° (`0x00B87DF0(π/3)`) of an enemy whose attack is coming.
+    fn parry_wanted(&self, pad: &PadState) -> bool {
+        let Some(d) = Self::stick_dir(pad, self.cam_yaw).filter(|_| self.moving(pad)) else { return false };
+        self.combat.incoming.iter().any(|p| {
+            let to = Vec3::new(p.x - self.body.pos.x, 0.0, p.z - self.body.pos.z).normalize_or_zero();
+            to != Vec3::ZERO && d.dot(to) >= PARRY_ANGLE.cos()
+        })
+    }
+
+    /// Yaw toward the auto-target if it is near (attacks home in on it).
+    fn target_yaw(&self, max_dist: f32) -> Option<f32> {
+        let p = self.combat.target?;
+        let d = Vec3::new(p.x - self.body.pos.x, 0.0, p.z - self.body.pos.z);
+        (d.length() <= max_dist && d.length() > 0.05).then(|| d.x.atan2(d.z))
+    }
+
+    /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
+    /// parried in the stance's window, else damage and a hit reaction.
+    /// `from` = the attacker's position, `damage` in hit points.
+    pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, heavy: bool) -> (HitResult, Vec<(f32, String)>) {
+        let mut sounds = Vec::new();
+        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.invincible > 0.0 {
+            return (HitResult::Ignored, sounds);
+        }
+        let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
+        let yaw_to = to.x.atan2(to.z);
+        if self.act == Act::Guard && self.guard_frames <= GUARD_FRAMES {
+            let perfect = self.guard_frames <= PERFECT_PARRY_FRAMES;
+            self.set(Act::Parry { perfect });
+            self.yaw = yaw_to;
+            self.drawn = true;
+            self.invincible = HIT_INVINCIBLE;
+            if perfect {
+                self.play_id(anim::PARRY_COUNTER, 2.0);
+                // The stance's flag-0xB slow (`Pl0000_startSlow(45, 1, 0.1)`).
+                self.slow.start(45.0, 1.0, 0.1, false, 0.1);
+            } else {
+                self.parry_side += 1;
+                self.play_id(anim::PARRY[self.parry_side % 2], 2.0);
+            }
+            sounds.push((0.0, "core_se_grd_sword".into()));
+            return (if perfect { HitResult::PerfectParry } else { HitResult::Parried }, sounds);
+        }
+        if self.act == Act::Blade {
+            self.slow.end();
+            self.blade = None;
+            sounds.push((0.0, "core_se_btl_zangeki_out".into()));
+            sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+        }
+        self.hp = (self.hp - damage).max(0);
+        self.life = self.hp as f32 / MAX_HP as f32;
+        self.invincible = HIT_INVINCIBLE;
+        self.set(Act::Damage);
+        self.drawn = true;
+        // The side the hit came from, front first, clockwise in 45° steps.
+        let rel = wrap_angle(yaw_to - self.yaw);
+        let idx = ((-rel).rem_euclid(std::f32::consts::TAU) / std::f32::consts::FRAC_PI_4 + 0.5) as usize % 8;
+        let ids = if heavy { anim::DAMAGE_MEDIUM } else { anim::DAMAGE_LIGHT };
+        self.play_id(ids[idx], 2.0);
+        sounds.push((0.0, "core_se_dmg_slash".into()));
+        (HitResult::Damaged, sounds)
+    }
+
+    /// Zandatsu (`ZangekiDatsu*`, enter `0x00BCD390`): from Blade Mode, the
+    /// grab-and-crush motion; the world nearly stops (`Pl0000_startSlow(180,
+    /// 1, 0.01)`); life and energy refill at the crush.
+    fn enter_zandatsu(&mut self, at: Vec3, out: &mut TickOut) {
+        if self.slow.end() {
+            out.sounds.push((0.0, "core_se_btl_slow_out".into()));
+        }
+        self.blade = None;
+        self.set(Act::Zandatsu);
+        self.zandatsu_done = false;
+        let d = Vec3::new(at.x - self.body.pos.x, 0.0, at.z - self.body.pos.z);
+        if d.length() > 0.05 {
+            self.yaw = d.x.atan2(d.z);
+        }
+        self.play_id(anim::ZANDATSU, 2.0);
+        self.slow.start(180.0, 1.0, 0.01, false, 0.1);
+        out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));
+        out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
+    }
+
     /// Ground action from the input, if any (the transitions shared by the
     /// ground states).
     fn ground_choice(&self, pad: &PadState) -> Option<Act> {
@@ -319,6 +504,9 @@ impl Controller {
             return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
         }
         if self.light_buffer > 0 {
+            if self.parry_wanted(pad) {
+                return Some(Act::Guard);
+            }
             return Some(Act::Attack { chain: Chain::Light, step: 0 });
         }
         if self.strong_buffer > 0 {
@@ -437,9 +625,15 @@ impl Controller {
                 self.drawn = true;
                 self.light_buffer = 0;
                 self.strong_buffer = 0;
-                // Attacks start facing the stick direction.
-                if let Some(d) = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad)) {
-                    self.yaw = d.x.atan2(d.z);
+                // Attacks start facing the stick direction, or the target
+                // (the auto-target / lock-on, `0x00A81330`) when it is near
+                // and the stick is neutral or points at it.
+                let stick = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad));
+                match (stick, self.target_yaw(6.0)) {
+                    (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
+                    (Some(d), _) => self.yaw = d.x.atan2(d.z),
+                    (None, Some(t)) => self.yaw = t,
+                    _ => {}
                 }
                 let name = match chain {
                     Chain::Light => LIGHT_CHAIN[step % LIGHT_CHAIN.len()],
@@ -450,7 +644,19 @@ impl Controller {
             Act::Sheathe => {
                 self.play_id(anim::SHEATHE, 5.0);
             }
-            Act::Blade => {}
+            Act::Guard => {
+                self.drawn = true;
+                self.light_buffer = 0;
+                self.strong_buffer = 0;
+                self.guard_frames = 0.0;
+                // Face the attacker (`vtable +0x308(1, .., π)`: a snap).
+                if let Some(p) = self.combat.incoming.iter().min_by(|a, b| a.distance_squared(self.body.pos).total_cmp(&b.distance_squared(self.body.pos))) {
+                    let d = *p - self.body.pos;
+                    self.yaw = d.x.atan2(d.z);
+                }
+                self.play_id(anim::GUARD, 2.0);
+            }
+            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu => {}
         }
     }
 
@@ -463,8 +669,9 @@ impl Controller {
         self.light_buffer = 0;
         self.strong_buffer = 0;
         // DEVIATION (inferred): Raiden faces the camera's view so the aim
-        // camera sits behind him.
-        self.yaw = cam_yaw;
+        // camera sits behind him, or the auto-target when one is within
+        // reach (subsystem 13; the exe's aim at a target was not traced).
+        self.yaw = self.target_yaw(BLADE_TARGET_RANGE).unwrap_or(cam_yaw);
         self.play_id(blade::anim::READY, 3.0);
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
@@ -520,9 +727,13 @@ impl Controller {
             // `ZangekiYoko` / `Tate`: the next cut from frame 11 on.
             Phase::Slash { cut_done, .. } => cut_done && frame >= blade::NEXT_CUT_FRAME,
         };
-        // Zandatsu (`ZangekiDatsu*`, B / F): the hook for the enemies.
+        // Zandatsu (`ZangekiDatsu*`, B / F): an exposed spine in reach.
         if pad.pressed(action::INTERACT) {
             out.zandatsu = true;
+            if let Some(at) = self.combat.zandatsu {
+                self.enter_zandatsu(at, out);
+                return;
+            }
         }
         // The stick shows the free cut's angle while it is pushed.
         if pad.right.length() >= blade::FREE_CUT_REARM {
@@ -599,6 +810,10 @@ impl Controller {
         let dt = 1.0 / FRAMES_PER_SECOND;
         self.tick += 1;
         self.act_time += dt;
+        self.cam_yaw = cam_yaw;
+        if self.invincible > 0.0 {
+            self.invincible -= 1.0;
+        }
         let mut out = TickOut::default();
         // Input buffers (`0x00A9A4C0`).
         self.light_buffer = self.light_buffer.saturating_sub(1);
@@ -743,6 +958,9 @@ impl Controller {
                 };
                 if pad.held(action::BLADE_MODE) && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
                     self.enter(Act::Blade, pad, cam_yaw);
+                } else if self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
+                    // Parry out of an attack (`0x00B8CD60` from the attack steps).
+                    self.enter(Act::Guard, pad, cam_yaw);
                 } else if let (Some(c), true) = (wants, f0 & flag0::COMBO != 0) {
                     let next_step = if c == chain { step + 1 } else { 0 };
                     let len = if c == Chain::Light { LIGHT_CHAIN.len() } else { STRONG_CHAIN.len() };
@@ -759,6 +977,47 @@ impl Controller {
             Act::Blade => {
                 if self.blade.is_some() {
                     self.blade_pre(pad, cam_yaw, &mut out);
+                }
+            }
+            Act::Guard => {
+                self.guard_frames += 1.0;
+                let (f0, _) = self.player.flags();
+                if self.player.finished() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if self.guard_frames > GUARD_FRAMES * 0.5 && f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 {
+                    if let Some(next) = self.ground_choice(pad) {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Parry { .. } | Act::Damage => {
+                let (f0, _) = self.player.flags();
+                if self.player.finished() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if (f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 || self.cancel_frame_reached()) && self.act_time > 0.2 {
+                    if let Some(next) = self.ground_choice(pad) {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Zandatsu => {
+                // The crush (`core_se_btl_datsu_crush` of `8550` at 3.0 s):
+                // hit points and energy back to full.
+                if !self.zandatsu_done && self.player.seconds() >= 3.0 {
+                    self.zandatsu_done = true;
+                    out.zandatsu_crush = true;
+                    self.hp = MAX_HP;
+                    self.life = 1.0;
+                    self.energy.refill();
+                    out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
+                }
+                if self.player.finished() {
+                    if self.slow.end() {
+                        out.sounds.push((0.0, "core_se_btl_slow_out".into()));
+                    }
+                    out.sounds.push((0.0, "core_se_btl_char_datsu_out".into()));
+                    out.sounds.push((0.0, "bgm_Datsu_Exit".into()));
+                    self.enter(Act::Idle, pad, cam_yaw);
                 }
             }
         }

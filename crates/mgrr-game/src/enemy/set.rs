@@ -1,0 +1,204 @@
+//! `<phase>_EnemySet.bxm`: where a phase's enemies stand and how they start
+//! (read at phase load by `0x00C2A370`, root `NewEmSetRoot`; one `SetInfo` by
+//! `0x00CA1790`).
+//!
+//! ```text
+//! NewEmSetRoot
+//!   Corps ×32                  a squad; <Setting Name read loading..>
+//!     CorpsRoot/MemberList
+//!       GroupList GROUP_00..15  <Setting Difficulty=bits Flag GenerateType..>
+//!         diffInfo diff=..
+//!           EnemyList/SetInfo   one enemy (attributes below), <SetNo>
+//!     GeneratePos / GroupAreaList / PathList
+//! ```
+//!
+//! `SetInfo` attributes (stored on the object as `cObj` fields, names from
+//! the MGR plugin SDK): `Id` the object id (`0x20142` = `em0142`), `Trans`
+//! the position, `Rotation` the yaw (radians), `SetType` (+0x4A0, the
+//! soldier's weapons), `Type` (+0x4A4), `SetFlag` (+0x4A8), `SetRtn` (+0x4AC,
+//! the starting routine), `Hp` (−1 = the battle parameters'), `ReflexView*` /
+//! `ScoutView*` (sight: yaw half-angle°, pitch°, distance m).
+//!
+//! The group `Setting Difficulty` is a bit mask of the difficulties a group
+//! appears on (pa10: 7 = Easy / Normal / Hard, 24 = Very Hard / Revengeance,
+//! 31 = all; *inferred* from the data). The sub-phase's `EnemyRequest`
+//! names the corps the phase starts with (pa10 `start`: corps 0, "初期イベント用",
+//! the opening event's three blade soldiers).
+
+use bevy::prelude::*;
+use mgrr_formats::bxm::{Bxm, Node};
+
+/// Difficulty index (the battle parameters' columns and the group bits).
+pub const NORMAL: u32 = 1;
+
+/// One `SetInfo`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetInfo {
+    pub corps: usize,
+    pub group: usize,
+    pub set_no: u32,
+    /// Object id (`0x20142` = `em0142`).
+    pub id: u32,
+    pub trans: Vec3,
+    pub rotation: f32,
+    pub set_type: i32,
+    pub kind: i32,
+    pub set_flag: u32,
+    pub set_rtn: i32,
+    pub hp: i32,
+    pub path_no: i32,
+    pub initial_rtn: i32,
+    pub initial_pos: Vec3,
+    /// Sight: (yaw half-angle°, pitch°, distance m).
+    pub reflex_view: (f32, f32, f32),
+    pub scout_view: (f32, f32, f32),
+}
+
+impl SetInfo {
+    /// `em0142` for id `0x20142`.
+    pub fn object_name(&self) -> String {
+        object_name(self.id)
+    }
+}
+
+/// `<prefix><hex>` of an object id: `0x2xxxx` = `em`, `0x3xxxx` = `wp`.
+pub fn object_name(id: u32) -> String {
+    let prefix = match id >> 16 {
+        1 => "pl",
+        2 => "em",
+        3 => "wp",
+        4 => "et",
+        5 => "ef",
+        6 => "it",
+        7 => "bg",
+        0xA => "ba",
+        0xB => "bm",
+        0xC => "bh",
+        _ => "ob",
+    };
+    format!("{prefix}{:04x}", id & 0xFFFF)
+}
+
+/// A corps (squad).
+#[derive(Debug, Clone, Default)]
+pub struct Corps {
+    pub index: usize,
+    pub name: String,
+    /// (group index, difficulty bits, members).
+    pub groups: Vec<(usize, u32, Vec<SetInfo>)>,
+}
+
+/// The whole file.
+#[derive(Debug, Clone, Default)]
+pub struct EnemySet {
+    pub corps: Vec<Corps>,
+}
+
+fn v3(s: Option<&str>) -> Vec3 {
+    let v: Vec<f32> = s.map(|s| s.split_whitespace().filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
+    if v.len() == 3 {
+        Vec3::new(v[0], v[1], v[2])
+    } else {
+        Vec3::ZERO
+    }
+}
+
+fn num<T: std::str::FromStr>(n: &Node, k: &str) -> Option<T> {
+    n.attr(k).and_then(|v| v.trim().parse().ok())
+}
+
+impl EnemySet {
+    pub fn parse(bytes: &[u8]) -> anyhow::Result<EnemySet> {
+        let bxm = Bxm::parse(bytes)?;
+        let root = &bxm.root;
+        let mut out = EnemySet::default();
+        for (ci, corps) in root.children_named("Corps").enumerate() {
+            let mut c = Corps { index: ci, ..Default::default() };
+            if let Some(s) = corps.child("Setting") {
+                c.name = s.attr("Name").unwrap_or("").to_string();
+            }
+            let Some(members) = corps.find("MemberList") else {
+                out.corps.push(c);
+                continue;
+            };
+            for (gi, group) in members.children_named("GroupList").enumerate() {
+                let bits = group.child("Setting").and_then(|s| num::<u32>(s, "Difficulty")).unwrap_or(0);
+                let mut list = Vec::new();
+                for diff in group.children_named("diffInfo") {
+                    let Some(el) = diff.child("EnemyList") else { continue };
+                    for s in el.children_named("SetInfo") {
+                        let view = |a: &str, x: &str, d: &str| (num(s, a).unwrap_or(60.0), num(s, x).unwrap_or(15.0), num(s, d).unwrap_or(15.0));
+                        list.push(SetInfo {
+                            corps: ci,
+                            group: gi,
+                            set_no: s.child_text("SetNo").and_then(|t| t.trim().parse().ok()).unwrap_or(0),
+                            id: num::<u64>(s, "Id").unwrap_or(0) as u32,
+                            trans: v3(s.attr("Trans")),
+                            rotation: num(s, "Rotation").unwrap_or(0.0),
+                            set_type: num(s, "SetType").unwrap_or(0),
+                            kind: num(s, "Type").unwrap_or(0),
+                            set_flag: num::<u64>(s, "SetFlag").unwrap_or(0) as u32,
+                            set_rtn: num(s, "SetRtn").unwrap_or(0),
+                            hp: num(s, "Hp").unwrap_or(-1),
+                            path_no: num(s, "PathNo").unwrap_or(-1),
+                            initial_rtn: num(s, "InitialRtn").unwrap_or(0),
+                            initial_pos: v3(s.attr("InitialPos")),
+                            reflex_view: view("ReflexViewAngY", "ReflexViewAngX", "ReflexViewDist"),
+                            scout_view: view("ScoutViewAngY", "ScoutViewAngX", "ScoutViewDist"),
+                        });
+                    }
+                }
+                if !list.is_empty() {
+                    c.groups.push((gi, bits, list));
+                }
+            }
+            out.corps.push(c);
+        }
+        Ok(out)
+    }
+
+    /// The enemies of corps `corps` on difficulty `difficulty` (0 Easy, 1
+    /// Normal, 2 Hard, 3 Very Hard, 4 Revengeance).
+    pub fn members(&self, corps: usize, difficulty: u32) -> Vec<SetInfo> {
+        let Some(c) = self.corps.get(corps) else { return Vec::new() };
+        c.groups.iter().filter(|(_, bits, _)| bits & (1 << difficulty) != 0).flat_map(|(_, _, l)| l.iter().cloned()).collect()
+    }
+}
+
+/// `EnemyRequest` of a sub-phase in `<phase>_sub.bxm` (the corps it starts).
+pub fn enemy_request(sub_bxm: &[u8], subphase: &str) -> Option<usize> {
+    let bxm = Bxm::parse(sub_bxm).ok()?;
+    let list = bxm.root.find("InfoList")?;
+    let sp = list.children_named("SubPhase").find(|s| s.attr("name") == Some(subphase))?;
+    sp.child_text("EnemyRequest")?.trim().parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert_eq!(object_name(0x20142), "em0142");
+        assert_eq!(object_name(0x30030), "wp0030");
+    }
+
+    /// R-00's opening corps: three blade soldiers (em0142) on Normal.
+    #[test]
+    #[ignore]
+    fn pa10_corps_0() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let bytes = vfs.read("pha/pa10.dat").unwrap();
+        let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+        let set = EnemySet::parse(dat.get("pa10_EnemySet.bxm").unwrap()).unwrap();
+        assert_eq!(set.corps.len(), 32);
+        let m = set.members(0, NORMAL);
+        assert_eq!(m.len(), 3, "{m:?}");
+        assert!(m.iter().all(|s| s.id == 0x20142 && s.set_rtn == 6 && s.set_type == 0));
+        assert_eq!(m[0].scout_view, (60.0, 20.0, 25.0));
+        assert_eq!(enemy_request(dat.get("pa10_sub.bxm").unwrap(), "start"), Some(0));
+        // Corps 1: one blade soldier and two rifle soldiers, then Gekko on Very Hard+.
+        let c1 = set.members(1, NORMAL);
+        assert_eq!(c1.iter().map(|s| s.set_type).collect::<Vec<_>>(), vec![0, 1, 1]);
+    }
+}

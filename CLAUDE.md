@@ -119,7 +119,10 @@ Implemented parsers live in `crates/mgrr-formats`.
 | EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); `docs/formats/est.md` |
 | battleParameter | `<obj>_battleParameter.bin` | ✅ | `u32` count + 76-byte records (id, 6 × i32, f0..f3, u32, 4 × per-difficulty f0, 3 × u32); `pl0010`'s holds the Blade Mode slow rates, drain, fuel cell sizes (`mgrr_formats::battle_param`, `docs/blademode.md`) |
 | DRInfo / css | `<obj>_DRInfo.bxm`, `css*` materials | ✅ | BXM damage levels `Lv0..4` (hp, collisions, meshes, effect, sound, command) = what is cuttable; the last WMB material `css00/01_*` (unused by meshes) draws cut faces from a 3-view atlas (`docs/blademode.md`) |
-| SOP/EXP | `.sop` (enemies, e.g. `em0010.sop`) | ⏳ | unknown — probably enemy cut parts / Zandatsu (subsystem 13) |
+| EnemySet | `<phase>_EnemySet.bxm` (+ `<phase>_sub.bxm` `EnemyRequest`) | ✅ | BXM `NewEmSetRoot` → 32 `Corps` → `GroupList` (`Difficulty` bit mask) → `SetInfo` (`Id`, `Trans`, `Rotation`, `SetType`, `SetFlag`, `SetRtn`, `Hp`, `ReflexView*` / `ScoutView*`); read by `0x00C2A370` / `0x00CA1790` (`enemy/set.rs`, `docs/enemies.md`) |
+| AttackTrack | (in `<motion>_0_seq.bxm`) | 🔨 | 0x40-byte records via `0x00E42550`: times, `No` (battle param; 0 = "attack coming" area), `Shape`, `Dir`, `Power`, `PartsNo` (bone), `Offset` / `Rot` / `Size`; shape meanings inferred (`docs/combat.md`) |
+| CutInfo | `<em>_CutInfo.bxm` | ⏳ | per-body cut regions (printed by `enemy_dump`), not used: enemies are sliced whole (`docs/combat.md`) |
+| SOP/EXP | `.sop` (enemies, e.g. `em0010.sop`) | ⏳ | unknown; not needed for R-00's soldiers (CPU-skinned slicing instead) |
 
 Write a `docs/formats/<name>.md` page for each format as it is implemented: field
 tables with offsets, how it was confirmed (file sample, Ghidra function address), and
@@ -183,14 +186,18 @@ MGRR-rs/
                           states / angles / energy), blade/ (BladePlugin: slow.rs time slow,
                           objects.rs DRInfo cuttables, pieces.rs slicing + piece meshes,
                           physics.rs Rapier piece world, cut queue, screen tone, cut line,
-                          sword cuts), collision.rs (HKX →
+                          sword cuts), enemy/ (EnemyPlugin: EnemySet spawning, em0010.rs the
+                          soldier's action machine, assets.rs, cut.rs CPU-skinned slicing +
+                          spine), combat.rs (attack volumes both ways, damage, parry, target,
+                          cuts through enemies, Zandatsu), collision.rs (HKX →
                           triangle BVH, ray / swept-sphere queries), follow_cam.rs (game camera
                           from CameraFactor*.bxm), fx/ (sim + fx pass), ui/ (mgrr-ui +
                           gamma-space UI pass), audio.rs (mgrr-audio resource), camera.rs,
                           input.rs (pad block, key config, input scripts), title.rs, ingame.rs,
                           capture.rs (headless deterministic --screenshot / --record);
-                          examples/ player_sim (headless controller run) + collision_map;
-                          docs/game.md, docs/player.md, docs/blademode.md
+                          examples/ player_sim (headless controller run) + collision_map +
+                          enemy_dump; docs/game.md, docs/player.md, docs/blademode.md,
+                          docs/enemies.md, docs/combat.md
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
@@ -215,6 +222,10 @@ MGRR-rs/
                           collision, game camera (exe addresses), deviations
     blademode.md          Blade Mode: Zangeki states, slow, energy, cut angles, camera, DRInfo /
                           css / battleParameter, slicing, pieces + physics, deviations
+    enemies.md            R-00 soldiers: EnemySet, what Em0010 loads, startup, action machine,
+                          brain, perception, hit reactions, per-tick system, deviations
+    combat.md             attack volumes, damage, parry, target / lock-on, Blade Mode through
+                          enemies, spine, Zandatsu, the capture, deviations
     shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
@@ -317,6 +328,11 @@ cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap
   # Blade Mode (docs/blademode.md): hold Shift (pad LT); LMB / RMB = horizontal / vertical cuts,
   # mouse / right-stick flick = free-angle cut, F = Zandatsu (hook). --blade-rules auto|prologue|cells
   # (auto: R-00 = prologue rules, no slow / drain), --fuel-cells N (extra cells for `cells`)
+  # Enemies + combat (docs/enemies.md, docs/combat.md): play mode spawns the sub-phase's
+  # EnemyRequest corps (pa10 start: three blade soldiers); --enemies 0,3 | none;
+  # LMB with the stick toward a coming attack = parry, hold C (pad LB) = lock-on,
+  # F in Blade Mode with a spine in reach = Zandatsu; env MGRR_ENEMY_LOG=1 (soldiers + Raiden 2x/s)
+cargo run --release -p mgrr-game --example enemy_dump -- em/em0142.dat   # members, hit bodies, CutInfo
 cargo run -p mgrr-tool -- materials css                        # every css cut-surface material (DAT, WMB, params)
 cargo run -p mgrr-tool -- model bm/bm0080.dat --params         # + c40.. material parameters
 cargo test -p mgrr-formats --test collision -- --include-ignored --nocapture   # every .hkx + R-00 ground
@@ -392,6 +408,21 @@ Blade Mode gotchas (`docs/blademode.md`):
   the uncut meshes, later levels the destroyed variants (hide them on the stage).
 - Rapier 0.36 takes glam 0.33 `Vec3` / `Quat` directly (`Vector` = `Vec3`, `Pose`);
   `remove_body_with_colliders(handle, true)`; `PhysicsWorld` bundles the sets / pipeline.
+
+Enemy / combat gotchas (`docs/enemies.md`, `docs/combat.md`):
+- `Em0010` think functions call `requestAction` several times in one frame in priority
+  order: the **last** request wins (jump slash, then combo under 3.5 m, then slash under 2 m).
+- The heavy hit `0xA0001` (`Em0010_5114`) is 157 frames, so a soldier lying in it for 2.6 s
+  is not stuck. The Zandatsu motion `pl0010_8550` is 308 frames with the crush SE at 3.0 s.
+- Input scripts are camera-relative: `--camera` / `--camera-path` in play mode change
+  where W points, and the fight plays out differently. Capture with the game camera.
+- The fight is deterministic but chaotic: any change to the code or the script moves
+  every later hit. Re-run with `MGRR_ENEMY_LOG=1` after edits and re-time the parries.
+  A perfect parry is LMB 7–10 frames before the logged hit tick.
+- Bevy systems take at most 16 parameters: group resources into tuples
+  (`combat::resolve`).
+- The cut soldier is baked from `Animator::world` (model space; the root transform is the
+  piece pose). Passing world-space bones bakes the root in twice.
 
 Bevy gotchas (`docs/game.md`):
 - **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
@@ -665,11 +696,12 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ✅ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
 | 10b | **Prologue look + HUD fix**: R-00 Raiden in the standard body (costume 14: pl0100 + hair / visor / sheath / face parts, pl0102 blade), white prologue gauge, HUD drawn with the game's translated UI shaders, strips and scanline grid | ✅ | prologue Raiden and both gauges match gameplay footage |
 | 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ✅ | Raiden playable on pa10 with the game's controls and camera (`docs/player.md`) |
-| 11b | **Player follow-ups**: the exe's attack / combo table (chains are inferred), Turn / QuickTurn states, parkour beyond low / middle vaults (high obstacles, wall run, slide, dive roll, cliff jumps, `TwoStageJump`), camera angle / distance code (`0x00DBE570`, `0x00DC4950`) and the other `Camera::State*` classes, `EffectTrack` / `VibTrack`, mirrored map entries, `hkpCharacterProxy` parameters (slope, step), parry, sub-weapons, lock-on | ⏳ | movement and combo timing match footage frame for frame |
+| 11b | **Player follow-ups**: the exe's attack / combo table (chains are inferred), Turn / QuickTurn states, parkour beyond low / middle vaults (high obstacles, wall run, slide, dive roll, cliff jumps, `TwoStageJump`), camera angle / distance code (`0x00DBE570`, `0x00DC4950`) and the other `Camera::State*` classes, `EffectTrack` / `VibTrack`, mirrored map entries, `hkpCharacterProxy` parameters (slope, step), sub-weapons, lock-on camera (parry: 13) | ⏳ | movement and combo timing match footage frame for frame |
 | 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, energy, objects cut and falling | ✅ | Objects cut like the game (`docs/blademode.md`); enemies / Zandatsu → 13 |
-| 12b | **Blade Mode follow-ups**: Zandatsu + enemy (skinned) cutting with subsystem 13, `ZangekiMove` / `Hold` / `Chance` / `HugeCut` / `Intercept` states, Ripper Mode, blade-plane disc effect + ZanDisp, slow-motion for effects / sounds / world objects, exact cut planes from the slash motions, `param.bxm` flags (`CutFixed` …), cut-face effects + debris (`ModelCutCtrl_callCutFaceEffect`, `DebrisExplodeParameter`), `.sop`, energy refill, the exe's piece limits / separation, Havok-like piece physics tuning | ⏳ | cuts, pieces and effects match footage frame for frame |
-| 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | 🔨 next | R-00 enemies fight Raiden (and are cut / Zandatsu'd in Blade Mode) |
-| 14 | **Bosses**: Metal Gear RAY, Blade Wolf, Mistral, Monsoon, Sundowner, Sam, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | ⏳ | each boss fight playable start to finish |
+| 12b | **Blade Mode follow-ups**: the exe's enemy cut rules (13 slices whole CPU-skinned bodies), `ZangekiMove` / `Hold` / `Chance` / `HugeCut` / `Intercept` states, Ripper Mode, blade-plane disc effect + ZanDisp, slow-motion for effects / sounds / world objects, exact cut planes from the slash motions, `param.bxm` flags (`CutFixed` …), cut-face effects + debris (`ModelCutCtrl_callCutFaceEffect`, `DebrisExplodeParameter`), `.sop`, energy refill, the exe's piece limits / separation, Havok-like piece physics tuning | ⏳ | cuts, pieces and effects match footage frame for frame |
+| 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ✅ | R-00's opening blade soldiers (`em0142`, `Em0010`) fight Raiden from the exe's action machine; parry / perfect parry, damage both ways (HUD life), Blade Mode cuts through them, spine + Zandatsu (`docs/enemies.md`, `docs/combat.md`) |
+| 13b | **Enemy follow-ups**: rifle / RPG soldiers (`Em0010_thinkGun`, `SetType` 1–4), Gekko (`em0030`), `em0140` / `em0220` and pa10's later corps + `GenerateType` waves; the caution manager's update (alerts, search, return), notice run-to; knock-down / launch from Raiden's strong attacks; the exe's cut permission + `CutInfo` regions + `.sop` (limbs, `_DEC` decals, `BehaviorDebrisEmActor`); Zandatsu QTE prompt, Zandatsu camera, `et0501` motions, blood / electrolyte / spark effects (`em0010.eff`); lock-on camera + marker; exact perfect-parry window; Raiden's knock-downs; enemies on other difficulties | ⏳ | every R-00 enemy behaves as in footage |
+| 14 | **Bosses**: Metal Gear RAY, Blade Wolf, Mistral, Monsoon, Sundowner, Sam, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next | each boss fight playable start to finish |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
 | 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | ⏳ | full front-end; save/load |
@@ -765,6 +797,11 @@ $in="crates\mgrr-game\examples\pa10_blade.input"; $m="progress\2026-10-04_12_bla
 ffmpeg -ss 3.4 -i $m -ss 11.3 -i $m -ss 13.5 -i $m -ss 16.5 -i $m -filter_complex "[0:v]scale=960:540[a];[1:v]scale=960:540[b];[2:v]scale=960:540[c];[3:v]scale=960:540[d];[a][b][c][d]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0[v]" -map "[v]" -frames:v 1 progress\2026-10-04_12_blademode.png
 .\target\release\mgrr.exe --stage pa10 --input-script $in --blade-rules cells --fuel-cells 5 --hud-style black --record re\p12\black_full.mp4 --seconds 14.5
 ffmpeg -ss 7.5 -i re\p12\black_full.mp4 -t 7.0 -vf "drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='--hud-style black (later-chapter HUD, not the prologue gauge)\: Blade Mode energy drain, FC LOW -> EMPTY':x=(w-text_w)/2:y=h-60:fontsize=30:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=8" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k progress\2026-10-04_12_blademode_hud_black.mp4
+# Enemies (13): pa10's three blade soldiers: spotted -> battle BGM, perfect parry, Blade Mode cut,
+# spine + Zandatsu, light chains, one hit taken, a second perfect parry, both killed; PNG = 3x2 frames
+$in="crates\mgrr-game\examples\pa10_enemies.input"; $m="progress\2026-10-04_13_enemies.mp4"
+.\target\release\mgrr.exe --stage pa10 --input-script $in --record $m --seconds 25
+ffmpeg -ss 3.2 -i $m -ss 4.8 -i $m -ss 6.4 -i $m -ss 8.0 -i $m -ss 17.3 -i $m -ss 22.9 -i $m -filter_complex "[0:v]scale=960:540[a];[1:v]scale=960:540[b];[2:v]scale=960:540[c];[3:v]scale=960:540[d];[4:v]scale=960:540[e];[5:v]scale=960:540[f];[a][b][c][d][e][f]xstack=inputs=6:layout=0_0|w0_0|w0+w1_0|0_h0|w0_h0|w0+w1_h0[v]" -map "[v]" -frames:v 1 progress\2026-10-04_13_enemies.png
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -789,19 +826,23 @@ and Read the PNG.
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
 | Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, no bus hierarchy/RTPCs/effects, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
-| Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, enemies scripted by the viewer (`--enemy-at`) | `docs/audio.md` |
+| Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
 | Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
 | Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
 | UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
-| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (always full: no damage yet), energy / fuel cells from Blade Mode; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
+| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
 | Player controller | `Pl0000` + `StateMachineFactoryPl0010` states, `Pl0000` attack actions | `player::controller::Act` (Idle/Walk/Run/Stop/NinjaRun/NinjaStop/Jump/Fall/Land/Vault/Attack/Sheathe) with the exe's motions, turn function and constants; attack chains = 21xx / 22xx motions in order through their `FlagsTrack` windows; walk/run threshold, jump speed, sheathe delay inferred | combo table and parkour states not traced (`docs/player.md`) |
 | Character physics | Havok `hkpCharacterProxy` (capsule 1.8 / 0.35, gravity × 5 × 0.75) in an `hkpWorld` | the same capsule swept as 3 spheres through our BVH of the HKX triangles (collide and slide, 0.3 m step, 50° slope, 0.25 m snap — inferred), world gravity 9.8 inferred | proxy cinfo not recovered; MOPP not interpreted |
 | Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: CameraFactor entry selection + easing, the exe's pivot follow (1.4 m, ViewFollowH/V) and look-at height smoothing; stick / mouse speeds, pitch return, yaw types, wall probe inferred; other camera states missing | angle / distance code not traced |
 | Cut piece physics | Havok 2010.2 `hkpWorld`; cut parts from `ModelCutCtrl` (`0x00A1BAF0`) | Rapier 0.36: HKX triangles as fixed trimeshes (one per placed object), a convex hull per piece, Raiden a kinematic capsule; gravity 9.8, friction / restitution / density inferred | Havok is proprietary; its world setup not traced |
 | Mesh cutting | `MeshCut_*` (`0x00977DD0`) on a 30 MB `CUT WORK` heap | `mgrr-cut` (own algorithm: split, welded loops, earcut caps); 96 pieces max, 8 cm min, separation 0.9 + 0.6 m/s, tall objects keep their base (inferred) | the exe's cutter and limits not traced (`docs/blademode.md`) |
 | Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | plane through the aim camera's line of sight at the cut angle (4.5 m reach); blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
-| Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion and the piece world only | enemies / effects slow with subsystem 13 / 12b | category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
+| Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion at the player rate; the piece world and the enemies at the world rate | effects / sounds slow with 12b |
+| Enemy AI | `Em0010` actions + `cEnemyCautionStateManager` + group tactics, the game's RNG | the blade soldier's actions, brain and hit reactions from the exe; caution manager simplified (reflex cone → battle, scout cone → notice → battle), per-soldier xorshift RNG, horizontal capsule separation | manager update not traced; deterministic captures (`docs/enemies.md`) |
+| Combat hit tests | Havok shape casts of `AttackTrack` shapes against `_col.hkx` hit bodies | capsules / boxes (shape meaning inferred) against the hulls' bone-space boxes and Raiden's capsule; one hit per window | consumer not traced (`docs/combat.md`) |
+| Enemy cutting / Zandatsu | `ModelCutCtrl` with `CutInfo` regions, debris actors, the exe's cut permission, Zandatsu target box, QTE prompt, Zandatsu camera | whole body CPU-skinned at its pose and sliced by `mgrr-cut` into Rapier pieces when stunned or ≤ 40 % hit points (else a 20-damage hit); spine when the plane passes within 0.35 m of the chest; `et0501` in its bind pose; no prompt / camera / effects | not traced yet (§7 13b) |
+| Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 | Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
@@ -1123,3 +1164,34 @@ and Read the PNG.
   - **Gaps** (§7 row 12b): Zandatsu / enemy cutting, Move / Hold / Chance / HugeCut states,
     Ripper Mode, the disc effect + ZanDisp, world / effect slow, exact cut planes,
     `param.bxm` flags, cut-face effects, `.sop`. Next: Enemies.
+- **2026-10-04** — Subsystem 13 (Enemies) done for R-00's opening soldiers: three `em0142`
+  blade soldiers spot Raiden, fight him and are parried, cut in Blade Mode and
+  Zandatsu'd (`docs/enemies.md`, `docs/combat.md`).
+  - **RE** (35 Ghidra renames): `Em0010_startup` `0x00B53390` (capsule 1.9 / 0.5, hit points
+    from battle params 0x37 / 0x38, weapons by `SetType`, attack interval 0xB1, start
+    routines), `Em0010_requestAction` / `updateMain` / `setWait`, the action handlers (walk,
+    notice, waits, run, strafe, turns, steps, five slashes, light / heavy / parried
+    reactions, knock-down, death + vanish), `Em0010_thinkBlade` `0x00B54DB0`,
+    `Em0010_canAttack`, notice / found callbacks, `Em0010_onHit`, the enemy manager's shared
+    attack cooldown, `Pl0000_tryParry` `0x00B8CD60`, `Pl0000_enemyHitCheck`,
+    `Pl0000_createDatsuTarget`, `ZangekiDatsuPl0010_enter`; `EnemySet` / `SetInfo` readers;
+    `AttackTrack` records (`0x00E42550`).
+  - **Code**: `enemy/` (`set.rs` EnemySet + EnemyRequest, `assets.rs` class / body / hit
+    bodies / weapon, `em0010.rs` the soldier, `cut.rs` CPU-skinned bake + spine, `mod.rs`
+    EnemyPlugin), `combat.rs` (attack volumes both ways, damage from battle params,
+    stagger, parry / perfect parry, auto-target / lock-on, cuts through soldiers, spine,
+    Zandatsu), controller acts Guard / Parry / Damage / Zandatsu (500 hit points, HUD life,
+    30 invincible frames, Zandatsu crush refills life + energy), `AttackSeq` in the seq
+    reader, `MotionLib::add_dat`, `physics::CapsuleShape`, BGM director fed by
+    `EnemyPresence`, `--enemies`, `MGRR_ENEMY_LOG`, example `enemy_dump`.
+  - **Blade Mode slow in R-00**: kept off. The exe gives the prologue none (12's
+    `0x0085C0E0`); the perfect-parry (0.1 / 45 frames) and Zandatsu (0.01 / 180 frames)
+    slows run. Footage was not compared.
+  - **Captures** `progress/2026-10-04_13_enemies.mp4` (25 s, `pa10_enemies.input`: noticed
+    at 0.5 s, battle BGM at 1.2 s, perfect parry, Blade Mode cut through the stunned
+    soldier with the spine exposed, Zandatsu with the crush at 10 s, light chains, one hit
+    taken (life 92 %), a second perfect parry, both remaining soldiers killed; white gauge,
+    BGM, SFX + voices; mean −15.8 dB, max −0.1 dB), `_13_enemies.png` (3x2 frames).
+  - **Gaps** (§7 row 13b): rifle / RPG soldiers, Gekko and pa10's later corps, caution
+    manager, the exe's cut permission / `CutInfo` / limbs, Zandatsu prompt + camera +
+    effects, lock-on camera, perfect-parry window, hit effects. Next: Bosses.

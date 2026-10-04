@@ -60,15 +60,22 @@ pub struct Music {
     next: usize,
     enemy: Option<EnemyInfo>,
     printed: (usize, usize),
+    /// `--enemy-at` scripts the enemies; otherwise the stage's enemies do.
+    scripted_enemies: bool,
 }
 
 impl Music {
     fn new(director: BgmDirector, cues: Vec<(f32, MusicCue)>) -> Self {
-        Music { director, cues, next: 0, enemy: None, printed: (0, 0) }
+        let scripted_enemies = cues.iter().any(|c| matches!(c.1, MusicCue::Enemy(_)));
+        Music { director, cues, next: 0, enemy: None, printed: (0, 0), scripted_enemies }
     }
 
-    /// One director tick at time `t` (viewer `MusicRuntime::advance`).
-    fn tick(&mut self, e: &mut SoundEngine, t: f32) {
+    /// One director tick at time `t` (viewer `MusicRuntime::advance`);
+    /// `live` = the stage's enemies (`enemy::EnemyPresence`).
+    fn tick(&mut self, e: &mut SoundEngine, t: f32, live: Option<EnemyInfo>) {
+        if !self.scripted_enemies {
+            self.enemy = live;
+        }
         while let Some((ct, cue)) = self.cues.get(self.next).filter(|c| c.0 <= t + 1e-4) {
             match cue {
                 MusicCue::Set(g, v, label) => {
@@ -305,6 +312,7 @@ fn tick_audio(
     stage: Option<Res<StageInfo>>,
     control: Option<Res<crate::camera::CameraControl>>,
     player: Res<crate::player::PlayerStatus>,
+    enemies: Res<crate::enemy::EnemyPresence>,
 ) {
     let Some(mut audio) = audio else {
         queue.0.clear();
@@ -341,7 +349,7 @@ fn tick_audio(
     }
     // Director first, then the tick's events (the viewer's order).
     if let Some(m) = audio.music.as_mut() {
-        m.tick(&mut e, t);
+        m.tick(&mut e, t, enemies.0);
     }
     // This tick's events in time order: the viewer posts one time-sorted cue
     // list (motion events before scheduled ones at equal times), and the
