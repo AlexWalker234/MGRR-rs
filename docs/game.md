@@ -47,7 +47,10 @@ command line produces the same picture with `mgrr`. Differences: the HUD is alwa
 on (`--hud` is accepted, `--no-hud` hides it), `--confirm-at` sets the title confirm
 time (default `--title-seconds` − 0.6 s), `--window-width/--window-height` size the
 window, `--standin-shaders` draws with the approximation WESL instead of the game's
-translated shaders (and no colour filter), `--no-filter` skips the colour grading. Env: `WGPU_BACKEND=dx12|vulkan`, `MGRR_NO_BC=1` (CPU texture decode),
+translated shaders (and no colour filter), `--no-filter` skips the colour grading,
+`--costume N` dresses Raiden in costume table entry `N` instead of the phase's
+(`docs/re/player.md`; 14 = the prologue's), `--hud-style white|black` forces the
+prologue / later-chapter gauge (default `auto`: by phase). Env: `WGPU_BACKEND=dx12|vulkan`, `MGRR_NO_BC=1` (CPU texture decode),
 `MGRR_SOUND_VERBOSE=1` (every posted event / voice, with tick times),
 `MGRR_MATERIALS=1` (log every material's shader name, translated pair or stand-in
 classification, slots, render state and parameters), `MGRR_DUMP_WGSL=1` (write the
@@ -144,7 +147,7 @@ real time.
 | `CameraPlugin` | `camera.rs` | game camera entity, scripted / orbit / fly control |
 | `AnimPlugin` | `anim.rs` | `Animator` (mgrr-anim) → skeleton pose → joint entities |
 | `StagePlugin` | `stage.rs` | stage spawn/unload, water time, background gradient |
-| `PlayerPlugin` | `player.rs` | Raiden + sword on bone `0x700` |
+| `PlayerPlugin` | `player.rs` | Raiden in the phase's costume (body + hair / visor / sheath / face parts) + blade on bone `0x700` |
 | `FxPlugin` | `fx/` | mgrr-fx simulation + Bevy effects pass |
 | `UiPlugin` | `ui/` | mgrr-ui title / HUD / subtitles + gamma-space UI pass |
 | `AudioPlugin` | `audio.rs` | mgrr-audio engine resource, cpal or offline |
@@ -205,6 +208,29 @@ resolved to skeleton indices; vertices without weights (left in object space by 
 viewer) and unused slots (`0xFF`) bind to one extra *object joint* after the bones
 whose matrix is the character transform. Weights are quantised to u8 and
 renormalised as the viewer's `Unorm8x4` attribute + shader do.
+
+### Raiden's costume (`player.rs`)
+
+`mgrr_stage::costume::Loadout::for_phase` reproduces the game's choice
+(`docs/re/player.md`): phase `0xAxx` (R-00, pa10…) is player category 1 →
+**costume 14**, the prologue's standard-body Raiden (MGS4 look):
+
+| Part | Object | Bone links (body bone → part bone) |
+|---|---|---|
+| body | `pl0100` (meshes `face*` / `eye_blow*` hidden: the face part replaces them; `saya_arm` hidden in the prologue) | — |
+| hair | `pl0101`, textures from wig `pl10f7` | 4 → 0, 5 → 1 |
+| visor | `pl0104` | 5 → 5 |
+| sheath | `pl0103` (mesh `connect` hidden) | `0x711` → 0 |
+| face | `pl0106` | 3, 4, 5, 6, 0xA, 0x500 → same ids |
+| blade | `pl0102` (prologue blade, index 9) | on `0x700` as before |
+
+Later phases use the save's costume (default 0 = `pl1010` Custom Body, blade
+0 = `pl1012`, the HF blade). Each part is spawned with its own
+joints: linked bones copy the body bone's world matrix, the others are posed by
+the part's `<name>_0000.mot` frame 0 (`mgrr_anim::AttachedPart`); an unskinned
+part (the sheath) is drawn in the frame of its bone 1 (our reading). Hair
+textures are swapped by id (`hair_texture_swaps`). The motions are unchanged
+(`pl0010.dat` / the UI milestone script work on every body).
 
 ### `D3dMaterial` (the interface for the shader translator)
 
@@ -278,6 +304,16 @@ plain formats keeps the bytes), draws the quads there with the game's blend mode
 (alpha, additive, subtract, premultiplied, opaque; destination alpha kept) and copies
 the canvas into `ViewTarget::post_process_write().destination` — the same 8-bit maths
 as the game and the viewer.
+
+The quads are drawn by the game's own UI pixel shaders, translated at boot
+(`ui::render::build_ui_shaders`, mgrr-d3d9 with a WGSL vertex stage appended):
+`uibaseshader` (texture modes, mask), `uicustomobjshader` (the `cUIEx0501`
+scanline grid `grid_tex_01` from `core/coreui.dtt` tiled per screen pixel,
+`g_GridScale` c71 = target size / 8, and the red-channel offset) and
+`uicustomobjlightshader` (the same without the grid). The pipeline is
+specialised by (blend, program); `ui/ui.wgsl` is the stand-in when translation
+fails (`--standin-shaders`). The prologue shows the white gauge, later phases
+the black one (`docs/ui.md`).
 
 ### Audio
 

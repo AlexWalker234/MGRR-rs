@@ -33,6 +33,35 @@ pub struct UiVertex {
     pub color: [f32; 4],
     /// `UiTexMode` as f32.
     pub mode: f32,
+    /// Texture coordinate of the red channel (`uicustomobj*`: `uv` plus the
+    /// node's red offset, `g_RedOffset`); `uv` for the base program.
+    pub uv_red: [f32; 2],
+}
+
+/// Which of the game's UI shader programs draws a primitive
+/// (`cUIPrimWork+0x0C`, render `0x00CCBA80`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum UiProgram {
+    /// `uibaseshader` (draw mode 0): texture mode, vertex colour.
+    #[default]
+    Base,
+    /// `uicustomobjshader` (mode 5, `cUIEx0501` strips): base + red channel
+    /// sampled at `uv_red`, alpha × the screen-pixel grid texture
+    /// (`grid_tex_01.wtb`, scanlines).
+    Grid,
+    /// `uicustomobjlightshader` (mode 7, `cUIEx0501` with the no-grid flag):
+    /// base + red channel at `uv_red`.
+    Light,
+}
+
+impl UiProgram {
+    pub fn as_f32(self) -> f32 {
+        match self {
+            UiProgram::Base => 0.0,
+            UiProgram::Grid => 1.0,
+            UiProgram::Light => 2.0,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -101,6 +130,7 @@ impl UiTexture {
 pub struct UiBatch {
     pub texture: UiTexture,
     pub blend: UiBlend,
+    pub program: UiProgram,
     /// Vertex range (6 vertices per quad).
     pub range: Range<u32>,
 }
@@ -136,15 +166,22 @@ impl UiDrawList {
     }
 
     pub fn push(&mut self, texture: UiTexture, blend: UiBlend, mode: UiTexMode, q: &UiQuad) {
+        self.push_program(texture, blend, mode, UiProgram::Base, q, [0.0, 0.0]);
+    }
+
+    /// `push` for any program; `red_offset` (UV units) is added to the red
+    /// channel's texture coordinate of the `uicustomobj*` programs.
+    pub fn push_program(&mut self, texture: UiTexture, blend: UiBlend, mode: UiTexMode, program: UiProgram, q: &UiQuad, red_offset: [f32; 2]) {
         let start = self.vertices.len() as u32;
         // Triangles (0, 1, 2), (1, 3, 2) as the game's index buffer.
         for i in [0usize, 1, 2, 1, 3, 2] {
-            self.vertices.push(UiVertex { pos: q.corners[i], uv: q.uvs[i], color: q.colors[i], mode: mode.as_f32() });
+            let uv = q.uvs[i];
+            self.vertices.push(UiVertex { pos: q.corners[i], uv, color: q.colors[i], mode: mode.as_f32(), uv_red: [uv[0] + red_offset[0], uv[1] + red_offset[1]] });
         }
         let end = self.vertices.len() as u32;
         match self.batches.last_mut() {
-            Some(b) if b.texture == texture && b.blend == blend && b.range.end == start => b.range.end = end,
-            _ => self.batches.push(UiBatch { texture, blend, range: start..end }),
+            Some(b) if b.texture == texture && b.blend == blend && b.program == program && b.range.end == start => b.range.end = end,
+            _ => self.batches.push(UiBatch { texture, blend, program, range: start..end }),
         }
     }
 
@@ -167,17 +204,22 @@ impl UiDrawList {
 
 struct UiTex {
     texture: Option<wgpu::Texture>,
+    view: wgpu::TextureView,
     group: wgpu::BindGroup,
     size: [u32; 2],
 }
 
 /// Pipelines, textures and buffers of the UI pass.
 pub struct UiPass {
-    pipelines: HashMap<UiBlend, wgpu::RenderPipeline>,
+    pipelines: HashMap<(UiBlend, UiProgram), wgpu::RenderPipeline>,
     uniform: wgpu::Buffer,
     frame_group: wgpu::BindGroup,
     tex_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
+    /// Point / repeat sampler of the grid texture (screen-pixel tiling).
+    grid_sampler: wgpu::Sampler,
+    /// Group 2: the `uicustomobjshader` grid texture (white until `set_grid`).
+    grid_group: wgpu::BindGroup,
     textures: Vec<UiTex>,
     vertices: wgpu::Buffer,
     capacity: u64,
@@ -197,7 +239,7 @@ impl UiPass {
             label: Some("ui frame"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
+                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                 ty: wgpu::BindingType::Buffer {
                     ty: wgpu::BufferBindingType::Uniform,
                     has_dynamic_offset: false,
@@ -229,11 +271,11 @@ impl UiPass {
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("ui"),
-            bind_group_layouts: &[Some(&frame_layout), Some(&tex_layout)],
+            bind_group_layouts: &[Some(&frame_layout), Some(&tex_layout), Some(&tex_layout)],
             immediate_size: 0,
         });
-        const ATTRS: [wgpu::VertexAttribute; 4] =
-            wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32];
+        const ATTRS: [wgpu::VertexAttribute; 5] =
+            wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32, 4 => Float32x2];
         let vertex_layout = wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<UiVertex>() as u64,
             step_mode: wgpu::VertexStepMode::Vertex,
@@ -250,7 +292,7 @@ impl UiPass {
             alpha: keep_alpha,
         };
         use wgpu::{BlendFactor as F, BlendOperation as O};
-        let make = |blend: UiBlend| {
+        let make = |blend: UiBlend, program: UiProgram| {
             let state = match blend {
                 UiBlend::Alpha => colour(F::SrcAlpha, F::OneMinusSrcAlpha, O::Add),
                 UiBlend::Additive => colour(F::SrcAlpha, F::One, O::Add),
@@ -258,8 +300,9 @@ impl UiPass {
                 UiBlend::Premultiplied => colour(F::One, F::OneMinusSrcAlpha, O::Add),
                 UiBlend::Opaque => colour(F::One, F::Zero, O::Add),
             };
+            let constants = [("PROGRAM", program.as_f32() as f64)];
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(&format!("ui {blend:?}")),
+                label: Some(&format!("ui {blend:?} {program:?}")),
                 layout: Some(&layout),
                 vertex: wgpu::VertexState {
                     module: &shader,
@@ -273,20 +316,22 @@ impl UiPass {
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some("fs_main"),
-                    compilation_options: Default::default(),
+                    compilation_options: wgpu::PipelineCompilationOptions { constants: &constants, ..Default::default() },
                     targets: &[Some(wgpu::ColorTargetState { format, blend: Some(state), write_mask: wgpu::ColorWrites::ALL })],
                 }),
                 multiview_mask: None,
                 cache: None,
             })
         };
-        let pipelines = [UiBlend::Alpha, UiBlend::Additive, UiBlend::Subtract, UiBlend::Premultiplied, UiBlend::Opaque]
-            .into_iter()
-            .map(|b| (b, make(b)))
-            .collect();
+        let mut pipelines = HashMap::new();
+        for b in [UiBlend::Alpha, UiBlend::Additive, UiBlend::Subtract, UiBlend::Premultiplied, UiBlend::Opaque] {
+            for p in [UiProgram::Base, UiProgram::Grid, UiProgram::Light] {
+                pipelines.insert((b, p), make(b, p));
+            }
+        }
         let uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("ui frame"),
-            size: 16,
+            size: 32,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -304,6 +349,16 @@ impl UiPass {
             mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
+        // The grid texture is point-sampled and repeats (`0x00FD20A0`).
+        let grid_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("ui grid"),
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
         let capacity = 1 << 16;
         let vertices = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("ui vertices"),
@@ -311,31 +366,59 @@ impl UiPass {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut pass =
-            UiPass { pipelines, uniform, frame_group, tex_layout, sampler, textures: Vec::new(), vertices, capacity, format };
         let white = crate::model::solid_texture(r, [255, 255, 255, 255], false);
-        let group = pass.group(r, &white);
-        pass.textures.push(UiTex { texture: None, group, size: [1, 1] });
-        pass
+        let make_group = |view: &wgpu::TextureView, s: &wgpu::Sampler| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("ui texture"),
+                layout: &tex_layout,
+                entries: &[
+                    wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
+                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(s) },
+                ],
+            })
+        };
+        let group = make_group(&white, &sampler);
+        let grid_group = make_group(&white, &grid_sampler);
+        UiPass {
+            pipelines,
+            uniform,
+            frame_group,
+            tex_layout,
+            sampler,
+            grid_sampler,
+            grid_group,
+            textures: vec![UiTex { texture: None, view: white, group, size: [1, 1] }],
+            vertices,
+            capacity,
+            format,
+        }
     }
 
-    fn group(&self, r: &Renderer, view: &wgpu::TextureView) -> wgpu::BindGroup {
+    fn group(&self, r: &Renderer, view: &wgpu::TextureView, sampler: &wgpu::Sampler) -> wgpu::BindGroup {
         r.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("ui texture"),
             layout: &self.tex_layout,
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(view) },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
             ],
         })
+    }
+
+    /// Uses texture `id` (`core/coreui.dtt` `grid_tex_01.wtb`) as the grid of
+    /// the `Grid` program.
+    pub fn set_grid(&mut self, r: &Renderer, id: UiTexture) {
+        if let Some(t) = self.textures.get(id.0 as usize) {
+            self.grid_group = self.group(r, &t.view, &self.grid_sampler);
+        }
     }
 
     /// Uploads a DDS (BC as-is where supported, else CPU-decoded), sampled
     /// without sRGB conversion.
     pub fn add_dds(&mut self, r: &Renderer, dds: &Dds) -> Option<UiTexture> {
         let view = upload_dds(r, dds, false, &mut ModelStats::default())?;
-        let group = self.group(r, &view);
-        self.textures.push(UiTex { texture: None, group, size: [dds.width, dds.height] });
+        let group = self.group(r, &view, &self.sampler);
+        self.textures.push(UiTex { texture: None, view, group, size: [dds.width, dds.height] });
         Some(UiTexture(self.textures.len() as u32 - 1))
     }
 
@@ -352,8 +435,8 @@ impl UiPass {
             view_formats: &[],
         });
         let view = texture.create_view(&Default::default());
-        let group = self.group(r, &view);
-        self.textures.push(UiTex { texture: Some(texture), group, size: [width, height] });
+        let group = self.group(r, &view, &self.sampler);
+        self.textures.push(UiTex { texture: Some(texture), view, group, size: [width, height] });
         let id = UiTexture(self.textures.len() as u32 - 1);
         self.update_rgba(r, id, rgba);
         id
@@ -388,9 +471,15 @@ impl UiPass {
         [2.0 * s / w, -2.0 * s / h, 2.0 * ox / w - 1.0, 1.0 - 2.0 * oy / h]
     }
 
+    /// The frame uniform: the transform, then the target size.
+    pub fn frame_uniform(width: u32, height: u32) -> [f32; 8] {
+        let t = Self::viewport_transform(width, height);
+        [t[0], t[1], t[2], t[3], width.max(1) as f32, height.max(1) as f32, 0.0, 0.0]
+    }
+
     /// Uploads the transform and the list's vertices.
     pub fn prepare(&mut self, r: &Renderer, list: &UiDrawList, width: u32, height: u32) {
-        r.queue.write_buffer(&self.uniform, 0, bytemuck::cast_slice(&Self::viewport_transform(width, height)));
+        r.queue.write_buffer(&self.uniform, 0, bytemuck::cast_slice(&Self::frame_uniform(width, height)));
         let bytes: &[u8] = bytemuck::cast_slice(&list.vertices);
         if bytes.len() as u64 > self.capacity {
             self.capacity = (bytes.len() as u64).next_power_of_two();
@@ -412,10 +501,11 @@ impl UiPass {
             return;
         }
         pass.set_bind_group(0, &self.frame_group, &[]);
+        pass.set_bind_group(2, &self.grid_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
         for b in &list.batches {
             let group = &self.textures.get(b.texture.0 as usize).unwrap_or(&self.textures[0]).group;
-            pass.set_pipeline(&self.pipelines[&b.blend]);
+            pass.set_pipeline(&self.pipelines[&(b.blend, b.program)]);
             pass.set_bind_group(1, group, &[]);
             pass.draw(b.range.clone(), 0..1);
         }

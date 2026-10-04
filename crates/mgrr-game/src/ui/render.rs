@@ -1,4 +1,15 @@
-//! The UI pass in Bevy's `Core3d` schedule (port of `mgrr-render::ui`).
+//! The UI pass in Bevy's `Core3d` schedule, drawing with the game's own UI
+//! pixel shaders translated from `shader2.dat` (`mgrr-d3d9`):
+//! `uibaseshader.pso` (every ordinary primitive), `uicustomobjshader.pso`
+//! (`cUIEx0501` strips: red-channel offset + the screen-pixel grid, the
+//! HUD's scanlines) and `uicustomobjlightshader.pso` (0501 without the grid).
+//! Our vertex stage feeds them what the game's `.vso` would: the texture
+//! coordinate (v0), the screen-space mask coordinate (v1, the mask s14 is
+//! white), colour × `g_TexValidRate` (v2) and × `g_ColorAddRate` (v3, 0),
+//! `g_param` (v4: the texture mode's weights), the clip position (v5, for
+//! the grid) and the red channel's coordinate (v6); `g_GridScale` (c71) =
+//! target size / grid size. With `--standin-shaders` (or when translation
+//! fails) `ui.wgsl` mirrors the same maths.
 //!
 //! D3D9 blends the game's UI in gamma space on the back buffer. Bevy's main
 //! texture is `Rgba8UnormSrgb` (writes are encoded, blending is linear), so
@@ -10,6 +21,7 @@
 //! extra copy instead of a gamma-space back buffer.
 
 use super::UiFrame;
+use crate::render::d3d::D3dShaders;
 use crate::render::{insert_shader, packed_layout};
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
 use bevy::core_pipeline::upscaling::upscaling;
@@ -23,12 +35,26 @@ use bevy::render::texture::GpuImage;
 use bevy::render::view::{ExtractedView, ViewTarget};
 use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
 use bevy::shader::Shader;
-use mgrr_render::ui::{UiBlend, UiPass as MgrrUiPass, UiVertex};
+use mgrr_d3d9::wgsl::{translate, PairOptions, StageBindings};
+use mgrr_render::ui::{UiBlend, UiPass as MgrrUiPass, UiProgram, UiVertex};
 use std::num::NonZeroU64;
 
 const UI_SHADER: Handle<Shader> = bevy::asset::uuid_handle!("5f6c2a1e-6b1d-4f0e-9a51-0d6c1c5e8a30");
 /// The canvas the UI is blended on (gamma space).
 const CANVAS_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
+/// Size of `grid_tex_01.wtb` (the grid repeats every 8 screen pixels).
+const GRID_SIZE: f32 = 8.0;
+
+/// The translated UI shaders (main world: created at boot), by program.
+#[derive(Resource, Clone)]
+pub struct UiShaders(pub [Handle<Shader>; 3]);
+
+impl ExtractResource<RenderApp> for UiShaders {
+    type Source = UiShaders;
+    fn extract_resource(source: &Self::Source) -> Self {
+        source.clone()
+    }
+}
 
 impl ExtractResource<RenderApp> for UiFrame {
     type Source = UiFrame;
@@ -37,12 +63,112 @@ impl ExtractResource<RenderApp> for UiFrame {
     }
 }
 
+fn program_index(p: UiProgram) -> usize {
+    match p {
+        UiProgram::Base => 0,
+        UiProgram::Grid => 1,
+        UiProgram::Light => 2,
+    }
+}
+
+/// Bindings the translated pixel shaders see, and our vertex stage.
+const PRELUDE: &str = "
+struct MgrrUiFrame {
+    xform: vec4<f32>,
+    size: vec4<f32>,
+};
+@group(0) @binding(0) var<uniform> mgrr_ui: MgrrUiFrame;
+@group(0) @binding(1) var<uniform> ui_c: array<vec4<f32>, 256>;
+@group(0) @binding(2) var ui_mask_t: texture_2d<f32>;
+@group(0) @binding(3) var ui_mask_s: sampler;
+@group(0) @binding(4) var ui_grid_t: texture_2d<f32>;
+@group(0) @binding(5) var ui_grid_s: sampler;
+@group(1) @binding(0) var ui_tex_t: texture_2d<f32>;
+@group(1) @binding(1) var ui_tex_s: sampler;
+";
+
+/// Vertex stage for a translated UI pixel shader that reads `texcoords`.
+fn vertex_stage(texcoords: &[u32]) -> String {
+    let mut s = String::from(
+        "
+struct MgrrUiIn {
+    @location(0) pos: vec2<f32>,
+    @location(1) uv: vec2<f32>,
+    @location(2) color: vec4<f32>,
+    @location(3) mode: f32,
+    @location(4) uv_red: vec2<f32>,
+};
+@vertex
+fn vertex(v: MgrrUiIn) -> Varyings {
+    var out: Varyings;
+    let clip = v.pos * mgrr_ui.xform.xy + mgrr_ui.xform.zw;
+    out.position = vec4<f32>(clip, 0.0, 1.0);
+    var param = vec4<f32>(1.0, 0.0, 0.0, 0.0);
+    if (v.mode > 1.5) {
+        param = vec4<f32>(0.0, 0.0, 1.0, 0.0);
+    } else if (v.mode > 0.5) {
+        param = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+    }
+",
+    );
+    for &n in texcoords {
+        s.push_str(match n {
+            0 => "    out.texcoord0 = vec4<f32>(v.uv, 0.0, 1.0);\n",
+            1 => "    out.texcoord1 = vec4<f32>(clip * vec2<f32>(0.5, -0.5) + vec2<f32>(0.5), 0.0, 1.0);\n",
+            2 => "    out.texcoord2 = v.color;\n",
+            3 => "    out.texcoord3 = vec4<f32>(0.0);\n",
+            4 => "    out.texcoord4 = param;\n",
+            5 => "    out.texcoord5 = vec4<f32>(clip, 1.0, 1.0);\n",
+            6 => "    out.texcoord6 = vec4<f32>(v.uv_red, 0.0, 1.0);\n",
+            _ => "",
+        });
+    }
+    s.push_str("    return out;\n}\n");
+    s
+}
+
+/// Translates the three UI pixel shaders (plain WGSL with our bindings).
+pub fn build_ui_shaders(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> anyhow::Result<UiShaders> {
+    let mut out = Vec::new();
+    for name in ["uibaseshader.pso", "uicustomobjshader.pso", "uicustomobjlightshader.pso"] {
+        let bytes = lib.bytes(name).ok_or_else(|| anyhow::anyhow!("{name} not in shader2.dat"))?;
+        let ps = mgrr_d3d9::Shader::parse(&bytes)?;
+        let mut ps_b = StageBindings { constants: "ui_c".into(), ..default() };
+        ps_b.samplers.insert(13, ("ui_tex_t".into(), "ui_tex_s".into()));
+        ps_b.samplers.insert(14, ("ui_mask_t".into(), "ui_mask_s".into()));
+        ps_b.samplers.insert(15, ("ui_grid_t".into(), "ui_grid_s".into()));
+        let none = |_: mgrr_d3d9::bytecode::Usage, _: u32| None;
+        let opts = PairOptions {
+            vs: StageBindings::default(),
+            ps: ps_b,
+            vertex_input: &none,
+            instance_index: false,
+            color_targets: 1,
+            half_pixel: None,
+            alpha_test: None,
+            depth_output: false,
+            color_transform: None,
+        };
+        let mut src = translate(None, Some(&ps), PRELUDE, &opts)?;
+        let texcoords: Vec<u32> = (0..8).filter(|n| src.contains(&format!("texcoord{n}:"))).collect();
+        src.push_str(&vertex_stage(&texcoords));
+        if std::env::var_os("MGRR_DUMP_WGSL").is_some() {
+            let dir = std::path::Path::new("re/tmp/wgsl");
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(dir.join(format!("{name}.wgsl")), &src);
+        }
+        out.push(shaders.add(Shader::from_wgsl(src, format!("embedded://mgrr_runtime/{name}.wgsl"))));
+    }
+    let [a, b, c]: [Handle<Shader>; 3] = out.try_into().map_err(|_| anyhow::anyhow!("three UI shaders"))?;
+    Ok(UiShaders([a, b, c]))
+}
+
 pub struct UiRenderPlugin;
 
 impl Plugin for UiRenderPlugin {
     fn build(&self, app: &mut App) {
         insert_shader(app, &UI_SHADER, Shader::from_wgsl(include_str!("ui.wgsl"), "embedded://mgrr_game/ui/ui.wgsl"));
-        app.add_plugins(ExtractResourcePlugin::<UiFrame>::default());
+        app.add_plugins((ExtractResourcePlugin::<UiFrame>::default(), ExtractResourcePlugin::<UiShaders>::default()));
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else { return };
         render_app
             .init_resource::<SpecializedRenderPipelines<UiPipeline>>()
@@ -57,12 +183,15 @@ pub struct UiPipeline {
     frame_layout: BindGroupLayoutDescriptor,
     tex_layout: BindGroupLayoutDescriptor,
     sampler: Sampler,
+    grid_sampler: Sampler,
+    /// The translated shaders (`None`: `ui.wgsl`).
+    shaders: Option<[Handle<Shader>; 3]>,
 }
 
 impl SpecializedRenderPipeline for UiPipeline {
-    type Key = UiBlend;
+    type Key = (UiBlend, UiProgram);
 
-    fn specialize(&self, blend: UiBlend) -> RenderPipelineDescriptor {
+    fn specialize(&self, (blend, program): Self::Key) -> RenderPipelineDescriptor {
         // Destination alpha is preserved (captures stay opaque).
         let keep_alpha = BlendComponent { src_factor: BlendFactor::Zero, dst_factor: BlendFactor::One, operation: BlendOperation::Add };
         let colour = |src, dst, operation| BlendState { color: BlendComponent { src_factor: src, dst_factor: dst, operation }, alpha: keep_alpha };
@@ -75,22 +204,34 @@ impl SpecializedRenderPipeline for UiPipeline {
             UiBlend::Premultiplied => colour(F::One, F::OneMinusSrcAlpha, O::Add),
             UiBlend::Opaque => colour(F::One, F::Zero, O::Add),
         };
+        let (shader, vs, fs) = match &self.shaders {
+            Some(s) => (s[program_index(program)].clone(), "vertex", "fragment"),
+            None => (
+                UI_SHADER,
+                "vs_main",
+                match program {
+                    UiProgram::Base => "fs_base",
+                    UiProgram::Grid => "fs_grid",
+                    UiProgram::Light => "fs_light",
+                },
+            ),
+        };
         RenderPipelineDescriptor {
-            label: Some(format!("mgrr ui {blend:?}").into()),
+            label: Some(format!("mgrr ui {blend:?} {program:?}").into()),
             layout: vec![self.frame_layout.clone(), self.tex_layout.clone()],
             vertex: VertexState {
-                shader: UI_SHADER,
-                entry_point: Some("vs_main".into()),
+                shader: shader.clone(),
+                entry_point: Some(vs.into()),
                 buffers: vec![packed_layout(
                     VertexStepMode::Vertex,
-                    [VertexFormat::Float32x2, VertexFormat::Float32x2, VertexFormat::Float32x4, VertexFormat::Float32],
+                    [VertexFormat::Float32x2, VertexFormat::Float32x2, VertexFormat::Float32x4, VertexFormat::Float32, VertexFormat::Float32x2],
                 )],
                 ..default()
             },
             primitive: PrimitiveState { cull_mode: None, ..default() },
             fragment: Some(FragmentState {
-                shader: UI_SHADER,
-                entry_point: Some("fs_main".into()),
+                shader,
+                entry_point: Some(fs.into()),
                 targets: vec![Some(ColorTargetState { format: CANVAS_FORMAT, blend: Some(state), write_mask: ColorWrites::ALL })],
                 ..default()
             }),
@@ -100,7 +241,20 @@ impl SpecializedRenderPipeline for UiPipeline {
 }
 
 fn init_ui_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
-    let frame_layout = BindGroupLayoutDescriptor::new("mgrr ui frame", &BindGroupLayoutEntries::single(ShaderStages::VERTEX, uniform_buffer_sized(false, NonZeroU64::new(16))));
+    let frame_layout = BindGroupLayoutDescriptor::new(
+        "mgrr ui frame",
+        &BindGroupLayoutEntries::sequential(
+            ShaderStages::VERTEX_FRAGMENT,
+            (
+                uniform_buffer_sized(false, NonZeroU64::new(32)),
+                uniform_buffer_sized(false, NonZeroU64::new(256 * 16)),
+                texture_2d(TextureSampleType::Float { filterable: true }),
+                sampler(SamplerBindingType::Filtering),
+                texture_2d(TextureSampleType::Float { filterable: true }),
+                sampler(SamplerBindingType::Filtering),
+            ),
+        ),
+    );
     let tex_layout = BindGroupLayoutDescriptor::new(
         "mgrr ui texture",
         &BindGroupLayoutEntries::sequential(ShaderStages::FRAGMENT, (texture_2d(TextureSampleType::Float { filterable: true }), sampler(SamplerBindingType::Filtering))),
@@ -114,7 +268,17 @@ fn init_ui_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
         mipmap_filter: MipmapFilterMode::Linear,
         ..default()
     });
-    commands.insert_resource(UiPipeline { frame_layout, tex_layout, sampler });
+    // The grid is point-sampled and repeats (`0x00FD20A0`).
+    let grid_sampler = device.create_sampler(&SamplerDescriptor {
+        label: Some("mgrr ui grid"),
+        address_mode_u: AddressMode::Repeat,
+        address_mode_v: AddressMode::Repeat,
+        mag_filter: FilterMode::Nearest,
+        min_filter: FilterMode::Nearest,
+        mipmap_filter: MipmapFilterMode::Nearest,
+        ..default()
+    });
+    commands.insert_resource(UiPipeline { frame_layout, tex_layout, sampler, grid_sampler, shaders: None });
 }
 
 struct PreparedUiBatch {
@@ -138,14 +302,21 @@ pub struct UiDraws {
 fn prepare_ui(
     mut commands: Commands,
     frame: Option<Res<UiFrame>>,
-    pipeline: Option<Res<UiPipeline>>,
+    shaders: Option<Res<UiShaders>>,
+    pipeline: Option<ResMut<UiPipeline>>,
     mut pipelines: ResMut<SpecializedRenderPipelines<UiPipeline>>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
     images: Res<RenderAssets<GpuImage>>,
     mut views: Query<(Entity, &ExtractedView, Option<&mut UiDraws>), With<crate::camera::GameCameraView>>,
 ) {
-    let (Some(frame), Some(pipeline)) = (frame, pipeline) else { return };
+    let (Some(frame), Some(mut pipeline)) = (frame, pipeline) else { return };
+    let wanted = shaders.as_ref().map(|s| s.0.clone());
+    if pipeline.shaders != wanted {
+        // New shaders: specialize afresh.
+        pipeline.shaders = wanted;
+        *pipelines = SpecializedRenderPipelines::default();
+    }
     for (entity, view, draws) in &mut views {
         if frame.batches.is_empty() {
             if draws.is_some() {
@@ -154,9 +325,20 @@ fn prepare_ui(
             continue;
         }
         let (w, h) = (view.viewport.z.max(1), view.viewport.w.max(1));
-        let xform = MgrrUiPass::viewport_transform(w, h);
-        let ubuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr ui frame"), contents: bytemuck::cast_slice(&xform), usage: BufferUsages::UNIFORM });
-        let frame_group = device.create_bind_group("mgrr ui frame", &cache.get_bind_group_layout(&pipeline.frame_layout), &BindGroupEntries::single(ubuf.as_entire_binding()));
+        let uniform = MgrrUiPass::frame_uniform(w, h);
+        let ubuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr ui frame"), contents: bytemuck::cast_slice(&uniform), usage: BufferUsages::UNIFORM });
+        // Pixel-shader constants: c71 g_GridScale (`0x00FCF010`).
+        let mut ps = [Vec4::ZERO; 256];
+        ps[71] = Vec4::new(w as f32 / GRID_SIZE, h as f32 / GRID_SIZE, 0.0, 0.0);
+        let cbuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr ui constants"), contents: bytemuck::cast_slice(&ps), usage: BufferUsages::UNIFORM });
+        let white = images.get(frame.white);
+        let grid = frame.grid.and_then(|g| images.get(g)).or(white);
+        let (Some(white), Some(grid)) = (white, grid) else { continue };
+        let frame_group = device.create_bind_group(
+            "mgrr ui frame",
+            &cache.get_bind_group_layout(&pipeline.frame_layout),
+            &BindGroupEntries::sequential((ubuf.as_entire_binding(), cbuf.as_entire_binding(), &white.texture_view, &pipeline.sampler, &grid.texture_view, &pipeline.grid_sampler)),
+        );
         let vertices = device.create_buffer_with_data(&BufferInitDescriptor {
             label: Some("mgrr ui vertices"),
             contents: bytemuck::cast_slice::<UiVertex, u8>(&frame.vertices),
@@ -165,7 +347,7 @@ fn prepare_ui(
         let tex_layout = cache.get_bind_group_layout(&pipeline.tex_layout);
         let mut groups: Vec<(AssetId<Image>, BindGroup)> = Vec::new();
         let mut batches = Vec::with_capacity(frame.batches.len());
-        for (tex, blend, range) in &frame.batches {
+        for (tex, blend, program, range) in &frame.batches {
             let group = match groups.iter().find(|(k, _)| k == tex) {
                 Some((_, g)) => g.clone(),
                 None => {
@@ -175,7 +357,7 @@ fn prepare_ui(
                     g
                 }
             };
-            let id = pipelines.specialize(&cache, &pipeline, *blend);
+            let id = pipelines.specialize(&cache, &pipeline, (*blend, *program));
             batches.push(PreparedUiBatch { pipeline: id, group, range: range.clone() });
         }
         let (canvas, canvas_view) = match draws.as_deref() {

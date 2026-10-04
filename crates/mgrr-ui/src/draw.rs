@@ -1,23 +1,19 @@
 //! Turns evaluated layouts into UI quads (`mgrr_render::ui::UiDrawList`),
 //! following the game's primitive builders: images `0x00CE5440` /
 //! `0x00CF9BF0`, 3-/9-grids `0x00CFB8E0`, messages `0x00D1FCF0` (glyph quads
-//! `0x00CB1440`), per-vertex gradients `0x00CAF060`.
+//! `0x00CB1440`), per-vertex gradients `0x00CAF060`; nodes with the strip
+//! extensions `cUIEx0003` / `cUIEx0501` are cut into jittering rows and drawn
+//! with the extension's shader program (`strip.rs`).
 
 use crate::layout::{LayoutInstance, MessageSource, NodeEval, Root};
 use crate::package::UiLibrary;
+pub use crate::strip::EXT_GLITCH;
+use crate::strip::StripState;
 use crate::text::{layout_paragraph, layout_string, TextBlock, TextStyle};
 use glam::{Mat4, Vec3};
 use mgrr_formats::mcd::{Mcd, McdMessage};
 use mgrr_formats::uid::{UidDraw, UidGrid, UidImage, UidMessage, UidNode, UidText, UidTextEffect};
-use mgrr_render::ui::{UiBlend, UiDrawList, UiQuad, UiTexMode, UiTexture, UI_HEIGHT, UI_WIDTH};
-
-/// Extension `cUIEx0501` (61k nodes, vtable `0x016B741C`): the "glitch"
-/// look — the node is drawn in up to three horizontal strips
-/// (`cMsgPrimWorkStrip` for text, `0x00D20740`) whose x offsets jump to new
-/// random values every few frames (data: strip count, interval, chance in
-/// percent, amplitude). DEVIATION: we draw these nodes whole and steady (no
-/// strips, no random offsets).
-pub const EXT_GLITCH: u32 = 501;
+use mgrr_render::ui::{UiBlend, UiDrawList, UiProgram, UiQuad, UiTexMode, UiTexture, UI_HEIGHT, UI_WIDTH};
 
 /// Per-vertex colours for gradient `mode` (`0x00CAF060`): 1 top c1 →
 /// bottom c2, 2 the reverse, 3 left c1 → right c2, 4 the reverse.
@@ -68,6 +64,15 @@ pub struct Builder<'a> {
     pub misses: usize,
 }
 
+/// A quad in node space before the node's world matrix: rect (x0, y0, x1,
+/// y1), UVs (u0, v0, u1, v1), corner colours, texel size of the texture.
+struct LocalQuad {
+    rect: [f32; 4],
+    uv: [f32; 4],
+    colors: [[f32; 4]; 4],
+    tex_size: [f32; 2],
+}
+
 impl<'a> Builder<'a> {
     pub fn new(lib: &'a UiLibrary, list: &'a mut UiDrawList) -> Self {
         Builder { lib, list, misses: 0 }
@@ -89,14 +94,15 @@ impl<'a> Builder<'a> {
                 continue;
             }
             let o = &inst.overrides[i];
+            let strip = inst.strips.get(i).and_then(Option::as_ref);
             match &node.draw {
-                UidDraw::Image(img) => self.image(&inst.package, node, e, img),
-                UidDraw::ThreeGrid(g) => self.grid(&inst.package, node, e, g, false),
-                UidDraw::NineGrid(g) => self.grid(&inst.package, node, e, g, true),
-                UidDraw::Message(m) => self.message(node, e, m, o.message.as_ref()),
+                UidDraw::Image(img) => self.image(&inst.package, node, e, img, strip),
+                UidDraw::ThreeGrid(g) => self.grid(&inst.package, node, e, g, false, strip),
+                UidDraw::NineGrid(g) => self.grid(&inst.package, node, e, g, true, strip),
+                UidDraw::Message(m) => self.message(node, e, m, o.message.as_ref(), strip),
                 UidDraw::Text(t) => {
                     if let Some(text) = &o.text {
-                        self.string(node, e, t, text);
+                        self.string(node, e, t, text, strip);
                     }
                 }
                 _ => {}
@@ -104,11 +110,49 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn emit(&mut self, _node: &UidNode, tex: UiTexture, blend: UiBlend, mode: UiTexMode, q: UiQuad) {
-        self.list.push(tex, blend, mode, &q);
+    /// Emits a node-space quad: whole, or (strip nodes) cut into rows that
+    /// are shifted sideways, every vertex in the first corner's colour, drawn
+    /// with the extension's program (`strip.rs`).
+    #[allow(clippy::too_many_arguments)]
+    fn quad(&mut self, world: &Mat4, tex: UiTexture, blend: UiBlend, mode: UiTexMode, q: &LocalQuad, strip: Option<&StripState>, max_rows: usize) {
+        let [x0, y0, x1, y1] = q.rect;
+        let [u0, v0, u1, v1] = q.uv;
+        let Some(s) = strip else {
+            self.list.push(tex, blend, mode, &UiQuad { corners: corners(world, x0, y0, x1, y1), uvs: [[u0, v0], [u1, v0], [u0, v1], [u1, v1]], colors: q.colors });
+            return;
+        };
+        let p = &s.params;
+        let program = match (p.ext, p.grid) {
+            (EXT_GLITCH, true) => UiProgram::Grid,
+            (EXT_GLITCH, false) => UiProgram::Light,
+            _ => UiProgram::Base,
+        };
+        let red = if p.red_offset != 0.0 && q.tex_size[0] > 0.0 && q.tex_size[1] > 0.0 {
+            [p.red_offset / q.tex_size[0], p.red_offset / q.tex_size[1]]
+        } else {
+            [0.0, 0.0]
+        };
+        let rows = s.rows().min(max_rows).max(2);
+        let c = q.colors[0];
+        let pt = |x: f32, y: f32| {
+            let v = world.transform_point3(Vec3::new(x, y, 0.0));
+            [v.x, v.y]
+        };
+        for k in 0..rows - 1 {
+            let (fa, fb) = (k as f32 / (rows - 1) as f32, (k + 1) as f32 / (rows - 1) as f32);
+            let (ya, yb) = (y0 + (y1 - y0) * fa, y0 + (y1 - y0) * fb);
+            let (va, vb) = (v0 + (v1 - v0) * fa, v0 + (v1 - v0) * fb);
+            let (oa, ob) = (s.offset(k), s.offset(k + 1));
+            let quad = UiQuad {
+                corners: [pt(x0 + oa, ya), pt(x1 + oa, ya), pt(x0 + ob, yb), pt(x1 + ob, yb)],
+                uvs: [[u0, va], [u1, va], [u0, vb], [u1, vb]],
+                colors: [c; 4],
+            };
+            self.list.push_program(tex, blend, mode, program, &quad, red);
+        }
     }
 
-    fn image(&mut self, package: &str, node: &UidNode, e: &NodeEval, img: &UidImage) {
+    fn image(&mut self, package: &str, node: &UidNode, e: &NodeEval, img: &UidImage, strip: Option<&StripState>) {
         let blend = UiBlend::from_uid(img.blend);
         let mode = UiTexMode::from_uid(img.tex_mode);
         let colors = gradient(node.gradient, node.gradient_mix, e.color, e.color2);
@@ -118,11 +162,11 @@ impl<'a> Builder<'a> {
                 uvs: [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]],
                 colors,
             };
-            self.emit(node, UiTexture::WHITE, blend, mode, q);
+            self.list.push(UiTexture::WHITE, blend, mode, &q);
             return;
         }
         let entry = if img.uv != 0 { self.lib.uv_entry(package, img.uv) } else { None };
-        let (tex, size, uv) = match entry {
+        let (tex, size, uv, tex_size) = match entry {
             Some(en) => {
                 let Some(tex) = self.lib.texture(en.texture).or_else(|| self.lib.texture(img.texture)) else {
                     self.misses += 1;
@@ -142,26 +186,22 @@ impl<'a> Builder<'a> {
                 if img.flip_v() {
                     uv.swap(1, 3);
                 }
-                (tex, size, uv)
+                (tex, size, uv, [tw, th])
             }
-            None if img.uv == 0 => (UiTexture::WHITE, img.size, [0.0, 0.0, 1.0, 1.0]),
+            None if img.uv == 0 => (UiTexture::WHITE, img.size, [0.0, 0.0, 1.0, 1.0], [1.0, 1.0]),
             None => {
                 self.misses += 1;
                 return;
             }
         };
         let (ox, oy) = (align_offset(img.align[0], size[0]), align_offset(img.align[1], size[1]));
-        let q = UiQuad {
-            corners: corners(&e.world, ox, oy, ox + size[0], oy + size[1]),
-            uvs: [[uv[0], uv[1]], [uv[2], uv[1]], [uv[0], uv[3]], [uv[2], uv[3]]],
-            colors,
-        };
-        self.emit(node, tex, blend, mode, q);
+        let q = LocalQuad { rect: [ox, oy, ox + size[0], oy + size[1]], uv, colors, tex_size };
+        self.quad(&e.world, tex, blend, mode, &q, strip, usize::MAX);
     }
 
     /// 3-grid (caps left/right) or 9-grid (caps on all sides): caps keep
     /// their texel size under the node's scale, the middle stretches.
-    fn grid(&mut self, package: &str, node: &UidNode, e: &NodeEval, g: &UidGrid, nine: bool) {
+    fn grid(&mut self, package: &str, node: &UidNode, e: &NodeEval, g: &UidGrid, nine: bool, strip: Option<&StripState>) {
         let Some(en) = self.lib.uv_entry(package, g.uv) else {
             self.misses += 1;
             return;
@@ -196,12 +236,8 @@ impl<'a> Builder<'a> {
                 if xs[i + 1] - xs[i] <= 1e-4 || ys[j + 1] - ys[j] <= 1e-4 {
                     continue;
                 }
-                let q = UiQuad {
-                    corners: corners(&e.world, xs[i], ys[j], xs[i + 1], ys[j + 1]),
-                    uvs: [[us[i], vs[j]], [us[i + 1], vs[j]], [us[i], vs[j + 1]], [us[i + 1], vs[j + 1]]],
-                    colors,
-                };
-                self.emit(node, tex, blend, mode, q);
+                let q = LocalQuad { rect: [xs[i], ys[j], xs[i + 1], ys[j + 1]], uv: [us[i], vs[j], us[i + 1], vs[j + 1]], colors, tex_size: [tw, th] };
+                self.quad(&e.world, tex, blend, mode, &q, strip, usize::MAX);
             }
         }
     }
@@ -232,9 +268,9 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn message(&mut self, node: &UidNode, e: &NodeEval, m: &UidMessage, over: Option<&MessageSource>) {
+    fn message(&mut self, node: &UidNode, e: &NodeEval, m: &UidMessage, over: Option<&MessageSource>, strip: Option<&StripState>) {
         let Some((mcd, msg)) = self.resolve_message(m, over) else { return };
-        let Some(p) = msg.paragraphs.iter().find(|p| p.variant == m.bytes[0] as u32).or(msg.paragraphs.first()) else { return };
+        let Some(p) = paragraph(msg, m) else { return };
         let (spacing, line_spacing) = if m.animate_params {
             (e.params[0].unwrap_or(m.spacing), e.params[1].unwrap_or(m.line_spacing))
         } else {
@@ -242,35 +278,41 @@ impl<'a> Builder<'a> {
         };
         let style = TextStyle { spacing, line_spacing, align: m.align };
         let block = layout_paragraph(mcd, &self.lib.common, p, &style);
-        self.text_block(node, e, &block, &m.effects);
+        self.text_block(node, e, &block, &m.effects, strip);
     }
 
-    fn string(&mut self, node: &UidNode, e: &NodeEval, t: &UidText, text: &str) {
+    fn string(&mut self, node: &UidNode, e: &NodeEval, t: &UidText, text: &str, strip: Option<&StripState>) {
         // Byte 0x20 enables channels 16–18 for strings (`0x00CCF520`).
         let spacing = if t.bytes[0] != 0 { e.params[0].unwrap_or(t.spacing) } else { t.spacing };
         let style = TextStyle { spacing, line_spacing: 0.0, align: t.align };
         let block = layout_string(&self.lib.common, t.font, text, &style);
-        self.text_block(node, e, &block, &t.effects);
+        self.text_block(node, e, &block, &t.effects, strip);
     }
 
     /// Glyph quads: outline passes (effect colours, glyph alpha only), then
-    /// the glyphs in the node colours.
-    fn text_block(&mut self, node: &UidNode, e: &NodeEval, block: &TextBlock, effects: &[UidTextEffect; 2]) {
+    /// the glyphs in the node colours; strip nodes cut each glyph into at
+    /// most 3 rows (`cMsgPrimWorkStrip`, `0x00D20740`).
+    fn text_block(&mut self, node: &UidNode, e: &NodeEval, block: &TextBlock, effects: &[UidTextEffect; 2], strip: Option<&StripState>) {
         let colors = gradient(node.gradient, node.gradient_mix, e.color, e.color2);
         let alpha = e.color[3].max(e.color2[3]).min(1.0);
         for fx in effects.iter().filter(|f| f.enabled && f.color[3] > 0.0) {
+            // The effect's `kind` is its blend (0 alpha, 1 additive, 2
+            // subtract): the prologue gauge subtracts a blue-violet outline,
+            // which reads as a dark brown edge on its amber panel.
+            let fx_blend = UiBlend::from_uid(fx.kind);
             let r = fx.size.max(1) as f32;
-            let c = scale_color(fx.color, alpha);
+            // A subtracted outline removes the complement of its colour: the
+            // prologue gauge's (0.235, 0, 1) leaves the dark brown edge of
+            // gameplay footage, the colour itself would leave a green one.
+            // (Inferred from footage; the outline primitive is not traced.)
+            let base = if fx_blend == UiBlend::Subtract { [1.0 - fx.color[0], 1.0 - fx.color[1], 1.0 - fx.color[2], fx.color[3]] } else { fx.color };
+            let c = scale_color(base, alpha);
             for (dx, dy) in [(-r, 0.0), (r, 0.0), (0.0, -r), (0.0, r), (-r, -r), (r, -r), (-r, r), (r, r)] {
                 for gq in &block.glyphs {
                     let Some(tex) = self.lib.texture(gq.texture) else { continue };
                     let [x, y, w, h] = gq.rect;
-                    let q = UiQuad {
-                        corners: corners(&e.world, x + dx, y + dy, x + dx + w, y + dy + h),
-                        uvs: [[gq.uv[0], gq.uv[1]], [gq.uv[2], gq.uv[1]], [gq.uv[0], gq.uv[3]], [gq.uv[2], gq.uv[3]]],
-                        colors: [c; 4],
-                    };
-                    self.emit(node, tex, UiBlend::Alpha, UiTexMode::AlphaOnly, q);
+                    let q = LocalQuad { rect: [x + dx, y + dy, x + dx + w, y + dy + h], uv: gq.uv, colors: [c; 4], tex_size: self.tex_size(gq.texture) };
+                    self.quad(&e.world, tex, fx_blend, UiTexMode::AlphaOnly, &q, strip, 3);
                 }
             }
         }
@@ -280,18 +322,34 @@ impl<'a> Builder<'a> {
                 continue;
             };
             let [x, y, w, h] = gq.rect;
-            let q = UiQuad {
-                corners: corners(&e.world, x, y, x + w, y + h),
-                uvs: [[gq.uv[0], gq.uv[1]], [gq.uv[2], gq.uv[1]], [gq.uv[0], gq.uv[3]], [gq.uv[2], gq.uv[3]]],
-                colors,
-            };
-            self.emit(node, tex, UiBlend::Alpha, UiTexMode::Rgba, q);
+            let q = LocalQuad { rect: [x, y, x + w, y + h], uv: gq.uv, colors, tex_size: self.tex_size(gq.texture) };
+            self.quad(&e.world, tex, UiBlend::Alpha, UiTexMode::Rgba, &q, strip, 3);
         }
+    }
+
+    fn tex_size(&self, id: u32) -> [f32; 2] {
+        self.lib.texture_size(id).map_or([0.0, 0.0], |[w, h]| [w as f32, h as f32])
     }
 }
 
-/// Convenience: draws `inst` into `list`; returns the number of unresolved
-/// atlas entries / textures.
+/// The paragraph (font variant) a message node shows: the variant at draw
+/// data `+0x24` (the prologue gauge's "RAIDEN" is variant 1, font 8), else
+/// byte 0x36's, else the first.
+pub fn paragraph<'m>(msg: &'m McdMessage, m: &UidMessage) -> Option<&'m mgrr_formats::mcd::McdParagraph> {
+    msg.paragraphs
+        .iter()
+        .find(|p| m.param != 0 && p.variant == m.param)
+        .or_else(|| msg.paragraphs.iter().find(|p| p.variant == m.bytes[0] as u32))
+        .or(msg.paragraphs.first())
+}
+
+/// Convenience: draws `inst` into `list` in node order; returns the number
+/// of unresolved atlas entries / textures. (The primitive builders queue
+/// into render lists by blend — `FUN_00A30800`: reverse-subtract `0x3E`,
+/// texture mode 3 `0x61`, others `0x67`, additive `0x69` — but drawing the
+/// lists in that order instead of node order made the prologue gauge's
+/// panel khaki instead of the amber of gameplay footage, so node order
+/// stays.)
 pub fn draw_layout(lib: &UiLibrary, inst: &LayoutInstance, list: &mut UiDrawList) -> usize {
     let mut b = Builder::new(lib, list);
     b.layout(inst);

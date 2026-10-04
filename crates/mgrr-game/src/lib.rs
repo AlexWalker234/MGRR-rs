@@ -131,6 +131,12 @@ fn boot(world: &mut World) {
                         }
                         Err(e) => warn!("filter00.pso not translated: {e:#}"),
                     }
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| ui::render::build_ui_shaders(&s, &mut shaders)) {
+                        Ok(u) => {
+                            world.insert_resource(u);
+                        }
+                        Err(e) => warn!("UI shaders not translated: {e:#}"),
+                    }
                     world.insert_resource(s);
                 }
                 Err(e) => warn!("the game's shaders could not be loaded ({e:#}); using the stand-in shaders"),

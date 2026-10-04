@@ -15,8 +15,8 @@ use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use mgrr_formats::dds::Dds;
-use mgrr_render::ui::{UiBlend, UiDrawList, UiTexMode, UiTexture};
-use mgrr_ui::hud::{self, PlayerHud};
+use mgrr_render::ui::{UiBlend, UiDrawList, UiProgram, UiTexMode, UiTexture};
+use mgrr_ui::hud::{self, HudStyle, PlayerHud};
 use mgrr_ui::movie::AlphaMovie;
 use mgrr_ui::subtitle::{self, Subtitles};
 use mgrr_ui::title::{self, TitleScreen};
@@ -197,12 +197,21 @@ impl UiState {
         self.logo = None;
     }
 
-    /// HUD (`hud_black0022`) and radio subtitles (`core0006` + ckmsg of `phase`).
+    /// HUD (the phase's gauge: `hud_white0022` in the prologue, else
+    /// `hud_black0022`; `--hud-style` overrides) and radio subtitles
+    /// (`core0006` + ckmsg of `phase`).
     pub fn open_hud(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, phase: Option<&str>, cli: &crate::cli::Cli) -> Result<()> {
         let mut names: Vec<&str> = hud::PACKAGES.to_vec();
         names.extend(subtitle::PACKAGES);
         self.load_packages(vfs, images, &names)?;
-        self.hud = Some(PlayerHud::new(&self.lib)?);
+        let category = phase.and_then(mgrr_stage::costume::phase_number).map_or(0, mgrr_stage::costume::player_category);
+        let style = match cli.hud_style.as_str() {
+            "white" => HudStyle::White,
+            "black" => HudStyle::Black,
+            _ => HudStyle::for_category(category),
+        };
+        info!("HUD: {style:?} gauge (player category {category})");
+        self.hud = Some(PlayerHud::new(&self.lib, style)?);
         self.subs = None;
         if let Some(p) = phase {
             let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
@@ -288,8 +297,12 @@ impl UiState {
 #[derive(Resource, Clone, Default)]
 pub struct UiFrame {
     pub vertices: Vec<mgrr_render::ui::UiVertex>,
-    /// (texture, blend, vertex range).
-    pub batches: Vec<(AssetId<Image>, UiBlend, std::ops::Range<u32>)>,
+    /// (texture, blend, program, vertex range).
+    pub batches: Vec<(AssetId<Image>, UiBlend, UiProgram, std::ops::Range<u32>)>,
+    /// White (the screen-space mask s14).
+    pub white: AssetId<Image>,
+    /// `grid_tex_01.wtb` (s15 of `uicustomobjshader`).
+    pub grid: Option<AssetId<Image>>,
 }
 
 pub struct UiPlugin;
@@ -338,6 +351,8 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
     frame.vertices.extend_from_slice(&list.vertices);
     for b in &list.batches {
         let img = ui.images.images.get(b.texture.0 as usize).unwrap_or(&ui.images.images[0]);
-        frame.batches.push((img.id(), b.blend, b.range.clone()));
+        frame.batches.push((img.id(), b.blend, b.program, b.range.clone()));
     }
+    frame.white = ui.images.images[0].id();
+    frame.grid = ui.lib.texture(mgrr_ui::package::GRID_TEXTURE).and_then(|t| ui.images.images.get(t.0 as usize)).map(|h| h.id());
 }

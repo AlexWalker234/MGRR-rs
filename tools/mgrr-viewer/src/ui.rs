@@ -113,7 +113,13 @@ impl UiOverlay {
         for n in &names {
             lib.load_package(vfs, renderer, &mut pass, n).with_context(|| format!("UI package {n}"))?;
         }
-        let hud = if cli.hud { Some(PlayerHud::new(&lib)?) } else { None };
+        // The scanline grid of the `cUIEx0501` program (core/coreui.dtt).
+        if let Some(g) = lib.texture(mgrr_ui::package::GRID_TEXTURE) {
+            pass.set_grid(renderer, g);
+        }
+        // The phase's gauge: the white one in the prologue.
+        let category = phase.and_then(mgrr_stage::costume::phase_number).map_or(0, mgrr_stage::costume::player_category);
+        let hud = if cli.hud { Some(PlayerHud::new(&lib, hud::HudStyle::for_category(category))?) } else { None };
         let mut subs = None;
         if cli.hud {
             if let Some(p) = phase {

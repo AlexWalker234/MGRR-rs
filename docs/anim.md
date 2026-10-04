@@ -34,6 +34,16 @@ them together.
 * Bone id → local index: `Wmb::bone_by_id` (three-level translate table). MOT
   records use the same global ids; bone −1 is root motion (`Pose::root_motion`).
 
+## Attached parts (`attach.rs`)
+
+Costume parts (hair, visor, sheath, face; `docs/re/player.md`) have their own
+skeletons. `AttachedPart` poses one against the body like the game's
+`0x00A8C5F0` links: a linked part bone takes the body bone's world matrix
+(`BoneLink { parent: body bone id, child: part bone id }`), every other bone is
+posed by the part's own motion (`<name>_0000.mot` frame 0, `apply_motion`) under
+its parent. `object_matrix(world, bone)` gives the frame of an unskinned part
+(the sheath is drawn in its bone 1's frame — our reading).
+
 ## Sampling and blending
 
 * Time base: 60 frames per second (`FRAMES_PER_SECOND`), fractional frames.

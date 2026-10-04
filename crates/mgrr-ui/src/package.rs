@@ -150,8 +150,15 @@ pub struct UiLibrary {
     pub common: Mcd,
     pub banks: HashMap<String, MessageBank>,
     gpu: HashMap<u32, UiTexture>,
+    /// Texel size of every uploaded texture, by WTB id.
+    sizes: HashMap<u32, [u32; 2]>,
     pub missing_textures: Vec<u32>,
 }
+
+/// `core/coreui.dtt` `grid_tex_01.wtb`: the 8×8 scanline grid
+/// `uicustomobjshader.pso` tiles per screen pixel (`g_GridScale` = target
+/// size / 8; freed with `img_b` / `img_c` by `0x00D385C0`).
+pub const GRID_TEXTURE: u32 = 0x17BA_07CF;
 
 impl UiLibrary {
     /// Loads MessCommon and uploads its texture.
@@ -172,7 +179,7 @@ impl UiLibrary {
 
     /// A library without MessCommon or GPU textures (tests, headless tools).
     pub fn empty() -> UiLibrary {
-        UiLibrary { packages: HashMap::new(), common: Mcd::default(), banks: HashMap::new(), gpu: HashMap::new(), missing_textures: Vec::new() }
+        UiLibrary { packages: HashMap::new(), common: Mcd::default(), banks: HashMap::new(), gpu: HashMap::new(), sizes: HashMap::new(), missing_textures: Vec::new() }
     }
 
     fn upload(&mut self, sink: &mut dyn UiTextureSink, textures: &HashMap<u32, Vec<u8>>) {
@@ -183,9 +190,13 @@ impl UiLibrary {
             if self.gpu.contains_key(&id) {
                 continue;
             }
-            match Dds::parse(&textures[&id]).ok().and_then(|d| sink.add_dds(&d)) {
+            let dds = Dds::parse(&textures[&id]).ok();
+            match dds.as_ref().and_then(|d| sink.add_dds(d)) {
                 Some(t) => {
                     self.gpu.insert(id, t);
+                    if let Some(d) = &dds {
+                        self.sizes.insert(id, [d.width, d.height]);
+                    }
                 }
                 None => log::warn!("UI texture {id:08x} could not be uploaded"),
             }
@@ -230,6 +241,11 @@ impl UiLibrary {
 
     pub fn texture(&self, id: u32) -> Option<UiTexture> {
         self.gpu.get(&id).copied()
+    }
+
+    /// Texel size of an uploaded texture.
+    pub fn texture_size(&self, id: u32) -> Option<[u32; 2]> {
+        self.sizes.get(&id).copied()
     }
 
     /// Atlas entry `uv` searched in `package` first, then in every loaded

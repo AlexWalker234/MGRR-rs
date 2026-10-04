@@ -1,48 +1,113 @@
 //! Raiden's gauge: life bar, energy (Blade Mode fuel) bar and fuel cells.
 //!
-//! The game's `cDryCellGauge2` builds it from `hud_black0022.uid` (its
-//! loader `0x00D22B70` asks for UI DAT 3 = `hud_black`, layout 0x22), whose
-//! five locator nodes instance `hud_black0021.uid` (one fuel cell each); it
-//! borrows `hud_parts_*` from `ui_hud`'s atlas. In the prologue (R-00) the
-//! game shows `cEnergyGaugeWhiteRaiden` (`hud_white0022.uid`) instead; the
-//! boss gauge is `cEnemyEnergyGauge` (`hud0022.uid`, bottom right).
+//! Two classes draw it (`docs/ui.md`):
 //!
-//! Node ids used (the id table of hud_black0022):
-//! `0x01` "RAIDEN" label, `0x0b` life bar locator (x scale 8.77 = full)
-//! with its layers `0x0c..0x0f` (glow layers; the crisp one only flashes),
-//! `0x15..0x17` energy bar layers (x scale ≈ 3.4 = full), `0x46..0x4b` the
-//! fuel cells (`hud_black0021.uid` via locators), `0x1e` the "FC" row
-//! (`0x20` "FC", `0x22`/`0x23` "FULL"), `0x28` the battle-point row,
-//! `0x04`/`0x05` numeric strings. States: 29 normal / 30 assist layout
-//! (`0x3c` "ASSIST"), 7 idle, 0/1/2 energy colour (normal / charged /
-//! ripper), 16 damage shake.
+//! * **`cEnergyGaugeWhiteRaiden`** (`hud_white0022.uid`, UI DAT 4 =
+//!   `hud_white`, loader `0x00D23FA0`, init `0x00D3C4E0`, update
+//!   `0x00D3C7D0` → `0x00D24020`): the **prologue** (R-00) gauge — a dark
+//!   panel with cream scanlines, "RAIDEN", the life bar and "100.0%"; no
+//!   energy meter. Life slides by `max(|shown − life| · 0.2, 0.5)` units per
+//!   frame; the bar (node 14) is `0.009 + 0.991 · shown / max` wide; a hit
+//!   shows the lost part (node 13: x = bar · 240 − 1.5, width = old − bar,
+//!   state 12, then state 13 after 30 frames without damage); the
+//!   percentage is two strings (`0x00D14440`): node 4 `"%d"`, node 5
+//!   `".%d%"`, node 4 right-aligned against node 5's left edge.
+//! * **`cDryCellGauge2`** (`hud_black0022.uid`, UI DAT 3 = `hud_black`,
+//!   loader `0x00D22B70`, init `0x00D3AD30`, update `0x00D426F0`): every
+//!   later chapter — orange life bar (locator 11 stretched), "93.7%" in the
+//!   big digit font (nodes 6/7 integer, 8/9 decimal, `0x00D13D50`: the
+//!   decimal's locator 5 at `(max ratio − 1) · 280 + 200`, the integer's
+//!   locator 4 left of it), the cyan energy bar (21..23), five fuel cells
+//!   (`hud_black0021` via locators 71..75), `>FC: <state>` (message 34:
+//!   `HUD_PIECE_37` FULL / 38 MID / 39 LOW / 40 EMPTY, `0x00D2CFE0`) and
+//!   `>BP: <points>` (string 44, font 8). States 0/1/2 recolour the energy
+//!   parts (MID / LOW / EMPTY), 16 shakes the gauge on damage.
 //!
-//! DEVIATION: the values are driven by the caller (no player state yet). The
-//! numeric strings (`0x06..0x09`, `0x21`, `0x2b`..) sit on top of their
-//! labels in the layout; how the game offsets them is not traced, so they
-//! stay hidden, as does the BP row.
+//! Both are mostly drawn by `cUIEx0501` nodes (`strip.rs`): scanlines, red
+//! offsets, row jitter. DEVIATION: the values come from the caller (no
+//! player state yet); the gauges' boot-up blink sequences (`0x00D3C7D0`
+//! cases 0–8) are replaced by a plain fade-in; the item row is hidden.
 
-use crate::layout::LayoutInstance;
+use crate::layout::{LayoutInstance, MessageSource};
 use crate::package::UiLibrary;
+use crate::text::{layout_paragraph, layout_string, TextStyle};
 use anyhow::Result;
+use mgrr_formats::uid::UidDraw;
 use mgrr_render::ui::UiDrawList;
 
-pub const PACKAGES: [&str; 3] = ["hud", "hud_black", "core"];
+/// Packages both gauges need (`hud` lends its atlas parts).
+pub const PACKAGES: [&str; 4] = ["hud", "hud_black", "hud_white", "core"];
 
-const LIFE_BAR: u32 = 0x0b;
-const LIFE_FULL_SCALE: f32 = 8.77;
-const ENERGY_BARS: [(u32, f32); 3] = [(0x15, 3.38), (0x16, 3.39), (0x17, 3.46)];
-/// Locators of the numeric strings, the BP row, the item-pickup popup
-/// (`0x32`) and the marker group `0x62` (hidden in the enemy gauge too).
-const HIDDEN: [u32; 5] = [0x04, 0x05, 0x28, 0x32, 0x62];
-const FC_COUNT: u32 = 0x21;
-const FC_LABEL: u32 = 0x20;
-const FULL_LABELS: [u32; 2] = [0x22, 0x23];
-/// Locators of the five fuel cells (each a `hud_black0021.uid`).
-const CELLS: [u32; 5] = [0x47, 0x48, 0x49, 0x4a, 0x4b];
+/// Which class draws the gauge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HudStyle {
+    /// `cDryCellGauge2` (`hud_black0022`).
+    Black,
+    /// `cEnergyGaugeWhiteRaiden` (`hud_white0022`), the prologue's.
+    White,
+}
+
+impl HudStyle {
+    /// The gauge of player category `category` (`mgrr_stage::costume`): the
+    /// prologue (1) has the white one.
+    pub fn for_category(category: u32) -> HudStyle {
+        if category == 1 {
+            HudStyle::White
+        } else {
+            HudStyle::Black
+        }
+    }
+}
+
+/// Life units of a full bar (the slide's minimum step is 0.5 unit).
+const MAX_LIFE: f32 = 1000.0;
+/// Frames the lost-life segment stays after the last hit.
+const DAMAGE_HOLD_FRAMES: u32 = 30;
+
+// hud_white0022 node ids.
+mod white {
+    pub const LABEL: u32 = 1;
+    pub const INTEGER: u32 = 4;
+    pub const DECIMAL: u32 = 5;
+    pub const DAMAGE: u32 = 13;
+    pub const LIFE: u32 = 14;
+    pub const ASSIST: u32 = 60;
+    pub const PANEL: u32 = 97;
+    pub const ICON: u32 = 98;
+}
+
+// hud_black0022 node ids.
+mod black {
+    pub const INTEGER_LOCATOR: u32 = 4;
+    pub const DECIMAL_LOCATOR: u32 = 5;
+    pub const INTEGER: [u32; 2] = [6, 7];
+    pub const DECIMAL: [u32; 2] = [8, 9];
+    pub const LIFE: u32 = 11;
+    pub const ENERGY: [u32; 3] = [21, 22, 23];
+    pub const FC_LABEL: u32 = 32;
+    pub const FC_COLON: u32 = 33;
+    pub const FC_STATE: u32 = 34;
+    pub const FC_STATE_RED: u32 = 35;
+    pub const BP_LABEL: u32 = 42;
+    pub const BP_COLON: u32 = 43;
+    pub const BP_VALUE: u32 = 44;
+    pub const BP_GAIN: u32 = 46;
+    pub const ITEM_ROW: u32 = 50;
+    pub const ASSIST: u32 = 60;
+    pub const CELLS: [u32; 5] = [71, 72, 73, 74, 75];
+    pub const CELL_GLOW: u32 = 93;
+    pub const ICON: u32 = 98;
+}
+
+/// `HUD_PIECE_37..40` (messhud): FULL, MID, LOW, EMPTY.
+const FC_FULL: u32 = 0x3C02ADD4;
+const FC_MID: u32 = 0x2CBDB045;
+const FC_LOW: u32 = 0x5BBA80D3;
+const FC_EMPTY: u32 = 0x6D27AEB0;
 
 /// The player gauge with its displayed values.
 pub struct PlayerHud {
+    pub style: HudStyle,
     pub layout: LayoutInstance,
     /// 0..1
     pub life: f32,
@@ -50,33 +115,86 @@ pub struct PlayerHud {
     pub energy: f32,
     pub cells: u32,
     pub battle_points: u32,
-    /// Bar lengths shown (they slide towards the values).
+    /// Life shown (slides towards `life`), in units of `MAX_LIFE`.
     shown_life: f32,
     shown_energy: f32,
+    /// Lost-life segment: start ratio and frames since the last hit.
+    damage: Option<(f32, u32)>,
+    /// Frames not yet simulated (the gauges step at 60 Hz).
+    pending: f32,
+    /// The fade-in (white: state 6, then 5) is still waiting for state 5.
+    fade_pending: bool,
+    /// Energy state shown (0 MID, 1 LOW, 2 EMPTY, 3 FULL).
+    fc_state: u32,
+    /// Full-scale x of the life locator (black).
+    life_full: f32,
+    energy_full: [f32; 3],
+    decimal_x: f32,
 }
 
 impl PlayerHud {
     /// Needs `PACKAGES` loaded in `lib`.
-    pub fn new(lib: &UiLibrary) -> Result<PlayerHud> {
-        let mut layout = LayoutInstance::new(lib, "hud_black", 0x22)?;
-        for s in [29, 7, 0, 28] {
-            layout.play_state(lib, s);
+    pub fn new(lib: &UiLibrary, style: HudStyle) -> Result<PlayerHud> {
+        let (package, id) = match style {
+            HudStyle::Black => ("hud_black", 0x22),
+            HudStyle::White => ("hud_white", 0x22),
+        };
+        let mut layout = LayoutInstance::new(lib, package, id)?;
+        let scale_x = |l: &LayoutInstance, id: u32| l.node(lib, id).map_or(1.0, |i| l.uid(lib).nodes[i].scale[0]);
+        let pos_x = |l: &LayoutInstance, id: u32| l.node(lib, id).map_or(0.0, |i| l.uid(lib).nodes[i].position[0]);
+        let life_full = scale_x(&layout, black::LIFE);
+        let energy_full = black::ENERGY.map(|id| scale_x(&layout, id));
+        let decimal_x = match style {
+            HudStyle::White => pos_x(&layout, white::DECIMAL),
+            // `(max life ratio − 1) · 280 + 200` at the base maximum.
+            HudStyle::Black => 200.0,
+        };
+        match style {
+            HudStyle::Black => {
+                for s in [29, 7, 0, 28] {
+                    layout.play_state(lib, s);
+                }
+            }
+            HudStyle::White => {
+                // Idle, the assist label off, then the panel fades in.
+                for s in [7, 0, 6] {
+                    layout.play_state(lib, s);
+                }
+            }
         }
-        let mut hud = PlayerHud { layout, life: 1.0, energy: 1.0, cells: 0, battle_points: 0, shown_life: 1.0, shown_energy: 1.0 };
+        let mut hud = PlayerHud {
+            style,
+            layout,
+            life: 1.0,
+            energy: 1.0,
+            cells: 0,
+            battle_points: 0,
+            shown_life: MAX_LIFE,
+            shown_energy: 1.0,
+            damage: None,
+            pending: 0.0,
+            fade_pending: style == HudStyle::White,
+            fc_state: u32::MAX,
+            life_full,
+            energy_full,
+            decimal_x,
+        };
         hud.apply(lib);
         Ok(hud)
     }
 
-    /// Advances animations and slides the bars towards the values
-    /// (`rate` of the full bar per second).
+    /// Advances the gauge by `dt` seconds (60 Hz steps) and the layout.
     pub fn update(&mut self, lib: &UiLibrary, dt: f32) {
-        let slide = |shown: &mut f32, target: f32, rate: f32| {
-            let d = target - *shown;
-            *shown += d.clamp(-rate * dt, rate * dt);
-        };
-        slide(&mut self.shown_life, self.life.clamp(0.0, 1.0), 0.8);
-        slide(&mut self.shown_energy, self.energy.clamp(0.0, 1.0), 0.6);
+        self.pending += dt * 60.0;
+        while self.pending >= 1.0 - 1e-4 {
+            self.pending -= 1.0;
+            self.step(lib);
+        }
         self.layout.update(dt);
+        if self.fade_pending && !self.layout.is_animating() {
+            self.layout.play_state(lib, 5);
+            self.fade_pending = false;
+        }
         self.apply(lib);
     }
 
@@ -85,39 +203,265 @@ impl PlayerHud {
         self.layout.play_state(lib, state);
     }
 
-    fn apply(&mut self, lib: &UiLibrary) {
-        let life = self.shown_life;
-        if let Some(o) = self.layout.override_mut(lib, LIFE_BAR) {
-            o.scale[0] = Some(LIFE_FULL_SCALE * life.max(0.0));
-        }
-        for (id, full) in ENERGY_BARS {
-            if let Some(o) = self.layout.override_mut(lib, id) {
-                o.scale[0] = Some(full * self.shown_energy.max(0.0));
+    /// One 60 Hz frame of the life slide (`0x00D24020`).
+    fn step(&mut self, lib: &UiLibrary) {
+        let target = self.life.clamp(0.0, 1.0) * MAX_LIFE;
+        let shown = self.shown_life;
+        if (shown - target).abs() > 1e-4 {
+            let step = ((shown - target).abs() * 0.2).max(0.5);
+            if shown > target {
+                // A hit: show the lost part from where the bar was.
+                let old = bar_ratio(shown / MAX_LIFE);
+                match &mut self.damage {
+                    Some((_, frames)) => *frames = 0,
+                    None => {
+                        self.damage = Some((old, 0));
+                        if self.style == HudStyle::White {
+                            self.layout.play_state_where(lib, 12, &|id| id == white::DAMAGE);
+                        }
+                    }
+                }
+                self.shown_life = (shown - step).max(target);
+            } else {
+                self.shown_life = (shown + step).min(target);
+            }
+        } else if let Some((_, frames)) = &mut self.damage {
+            *frames += 1;
+            if *frames == DAMAGE_HOLD_FRAMES && self.style == HudStyle::White {
+                self.layout.play_state_where(lib, 13, &|id| id == white::DAMAGE);
+            }
+            if *frames > DAMAGE_HOLD_FRAMES + 12 {
+                self.damage = None;
             }
         }
-        for id in HIDDEN.into_iter().chain([FC_COUNT]) {
-            if let Some(o) = self.layout.override_mut(lib, id) {
+        let rate = 0.6 / 60.0;
+        let e = self.energy.clamp(0.0, 1.0);
+        self.shown_energy += (e - self.shown_energy).clamp(-rate, rate);
+    }
+
+    fn apply(&mut self, lib: &UiLibrary) {
+        match self.style {
+            HudStyle::White => self.apply_white(lib),
+            HudStyle::Black => self.apply_black(lib),
+        }
+    }
+
+    fn apply_white(&mut self, lib: &UiLibrary) {
+        let ratio = self.shown_life / MAX_LIFE;
+        let bar = if ratio > 0.0 { bar_ratio(ratio) } else { 0.0 };
+        let l = &mut self.layout;
+        if let Some(o) = l.override_mut(lib, white::LIFE) {
+            o.scale[0] = Some(bar);
+        }
+        let damage = self.damage;
+        if let Some(o) = l.override_mut(lib, white::DAMAGE) {
+            o.visible = Some(damage.is_some());
+            if let Some((start, _)) = damage {
+                o.scale[0] = Some((start - bar).max(0.0));
+                o.position[0] = Some(bar * 240.0 - 1.5);
+            }
+        }
+        if let Some(o) = l.override_mut(lib, white::ICON) {
+            o.visible = Some(false);
+        }
+        let (int, dec) = percent(ratio);
+        let dec_text = format!(".{dec}%");
+        // The integer ends where the decimal's pen starts: its glyphs plus
+        // one letter spacing (`+0xCC` = 260 = the decimal's 251 + 9).
+        let dec_w = string_width(lib, l, white::DECIMAL, &dec_text) + node_spacing(lib, l, white::DECIMAL);
+        let x = self.decimal_x - dec_w;
+        if let Some(o) = l.override_mut(lib, white::DECIMAL) {
+            o.text = Some(dec_text);
+        }
+        if let Some(o) = l.override_mut(lib, white::INTEGER) {
+            o.text = Some(int.to_string());
+            o.position[0] = Some(x);
+        }
+        let _ = (white::LABEL, white::ASSIST, white::PANEL);
+    }
+
+    fn apply_black(&mut self, lib: &UiLibrary) {
+        let ratio = self.shown_life / MAX_LIFE;
+        let (life_full, energy_full, decimal_x) = (self.life_full, self.energy_full, self.decimal_x);
+        let shown_energy = self.shown_energy;
+        let cells = self.cells;
+        // Energy state (`0x00D2CFE0`): with fewer than two charged batteries
+        // (bar + cells) the colours go LOW / EMPTY (states 1 / 2), else MID
+        // (0); every battery full reads FULL and lights the glow (node 93,
+        // state 3).
+        let colours = if cells >= 1 {
+            0
+        } else if shown_energy <= 1e-4 {
+            2
+        } else if shown_energy < 0.999 {
+            1
+        } else {
+            0
+        };
+        let fc = if shown_energy >= 0.999 { 3 } else { colours };
+        if fc != self.fc_state {
+            let prev = self.fc_state;
+            self.fc_state = fc;
+            if prev == u32::MAX || colours != prev.min(2) {
+                self.layout.play_state(lib, colours);
+            }
+            if fc == 3 {
+                self.layout.play_state_where(lib, 3, &|id| id == black::CELL_GLOW);
+            }
+        }
+        let glow = fc == 3;
+        let l = &mut self.layout;
+        if let Some(o) = l.override_mut(lib, black::LIFE) {
+            o.scale[0] = Some(life_full * ratio.max(0.0));
+        }
+        for (id, full) in black::ENERGY.into_iter().zip(energy_full) {
+            if let Some(o) = l.override_mut(lib, id) {
+                o.scale[0] = Some(full * shown_energy.max(0.0));
+            }
+        }
+        for (k, id) in black::CELLS.into_iter().enumerate() {
+            if let Some(o) = l.override_mut(lib, id) {
+                o.visible = Some((k as u32) < cells);
+            }
+        }
+        // Life percentage: the decimal right-aligned at its locator, the
+        // integer right-aligned against the decimal's left edge.
+        let (int, dec) = percent(ratio);
+        let dec_text = format!(".{dec}%");
+        let dec_scale = l.node(lib, black::DECIMAL_LOCATOR).map_or(1.0, |i| l.uid(lib).nodes[i].scale[0]);
+        // The decimal's pen width (its glyphs plus one letter spacing).
+        let dec_w = (string_width(lib, l, black::DECIMAL[0], &dec_text) + node_spacing(lib, l, black::DECIMAL[0])) * dec_scale;
+        if let Some(o) = l.override_mut(lib, black::DECIMAL_LOCATOR) {
+            o.position[0] = Some(decimal_x);
+        }
+        if let Some(o) = l.override_mut(lib, black::INTEGER_LOCATOR) {
+            o.position[0] = Some(decimal_x - dec_w);
+        }
+        for id in black::INTEGER {
+            if let Some(o) = l.override_mut(lib, id) {
+                o.text = Some(int.to_string());
+            }
+        }
+        for id in black::DECIMAL {
+            if let Some(o) = l.override_mut(lib, id) {
+                o.text = Some(dec_text.clone());
+            }
+        }
+        // ">FC: <state>" and ">BP: <points>": each part where the previous
+        // one's pen ends (its width plus its letter spacing), a space after
+        // the colon.
+        let fc_x = node_x(lib, l, black::FC_LABEL) + message_width(lib, l, black::FC_LABEL, None) + node_spacing(lib, l, black::FC_LABEL);
+        let colon_end = fc_x + string_width(lib, l, black::FC_COLON, ":") + node_spacing(lib, l, black::FC_COLON);
+        let bp_x = node_x(lib, l, black::BP_LABEL) + message_width(lib, l, black::BP_LABEL, None) + node_spacing(lib, l, black::BP_LABEL);
+        let bp_colon_end = bp_x + string_width(lib, l, black::BP_COLON, ":") + node_spacing(lib, l, black::BP_COLON);
+        let space = space_width(lib, 0);
+        if let Some(o) = l.override_mut(lib, black::FC_COLON) {
+            o.text = Some(":".into());
+            o.position[0] = Some(fc_x);
+        }
+        let event = [FC_MID, FC_LOW, FC_EMPTY, FC_FULL][fc as usize];
+        if let Some(o) = l.override_mut(lib, black::FC_STATE) {
+            o.message = Some(MessageSource::Event { package: "hud".into(), event });
+            o.position[0] = Some(colon_end + space);
+        }
+        if let Some(o) = l.override_mut(lib, black::FC_STATE_RED) {
+            o.visible = Some(false);
+        }
+        if let Some(o) = l.override_mut(lib, black::BP_COLON) {
+            o.text = Some(":".into());
+            o.position[0] = Some(bp_x);
+        }
+        let bp = self.battle_points.to_string();
+        if let Some(o) = l.override_mut(lib, black::BP_VALUE) {
+            o.text = Some(bp);
+            o.position[0] = Some(bp_colon_end + space);
+        }
+        for id in [black::BP_GAIN, black::ITEM_ROW, black::ASSIST, black::ICON] {
+            if let Some(o) = l.override_mut(lib, id) {
                 o.visible = Some(false);
             }
         }
-        for (k, id) in CELLS.into_iter().enumerate() {
-            if let Some(o) = self.layout.override_mut(lib, id) {
-                o.visible = Some((k as u32) < self.cells);
-            }
-        }
-        // "FC" normally, "FULL" once the gauge and every cell are full.
-        let full = self.shown_energy >= 0.999 && self.cells >= 5;
-        if let Some(o) = self.layout.override_mut(lib, FC_LABEL) {
-            o.visible = Some(!full);
-        }
-        for id in FULL_LABELS {
-            if let Some(o) = self.layout.override_mut(lib, id) {
-                o.visible = Some(full);
-            }
+        if let Some(o) = l.override_mut(lib, black::CELL_GLOW) {
+            o.visible = Some(glow);
         }
     }
 
     pub fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
         crate::draw::draw_layout(lib, &self.layout, list)
+    }
+}
+
+/// The white bar's width ratio for a life ratio.
+fn bar_ratio(life: f32) -> f32 {
+    life * 0.991 + 0.009
+}
+
+/// Percentage digits (`0x00D14440` / `0x00D13D50`): the integer part and
+/// one decimal, truncated; a sliver of life reads `0.1%`.
+pub fn percent(ratio: f32) -> (u32, u32) {
+    let r = ratio.clamp(0.0, 1.0);
+    let int = (r * 100.0 + 1e-4) as u32;
+    let mut dec = ((r * 1000.0 + 1e-3) as u32) % 10;
+    if r > 0.0 && r < 0.001 {
+        dec = 1;
+    }
+    (int, dec)
+}
+
+fn node_x(lib: &UiLibrary, l: &LayoutInstance, id: u32) -> f32 {
+    l.node(lib, id).map_or(0.0, |i| l.overrides[i].position[0].unwrap_or(l.uid(lib).nodes[i].position[0]))
+}
+
+/// Letter spacing of a string / message node, in its parent's space.
+fn node_spacing(lib: &UiLibrary, l: &LayoutInstance, id: u32) -> f32 {
+    let Some(i) = l.node(lib, id) else { return 0.0 };
+    let n = &l.uid(lib).nodes[i];
+    match &n.draw {
+        UidDraw::Text(t) => t.spacing * n.scale[0],
+        UidDraw::Message(m) => m.spacing * n.scale[0],
+        _ => 0.0,
+    }
+}
+
+/// Half a MessCommon font cell: `layout_string`'s space.
+fn space_width(lib: &UiLibrary, font: u32) -> f32 {
+    lib.common.font(font).map_or(8.0, |f| f.width * 0.5)
+}
+
+/// Width of `text` in a string node's font and spacing (node space).
+fn string_width(lib: &UiLibrary, l: &LayoutInstance, id: u32, text: &str) -> f32 {
+    let Some(i) = l.node(lib, id) else { return 0.0 };
+    let n = &l.uid(lib).nodes[i];
+    let UidDraw::Text(t) = &n.draw else { return 0.0 };
+    let b = layout_string(&lib.common, t.font, text, &TextStyle { spacing: t.spacing, line_spacing: 0.0, align: [0, 0] });
+    b.size[0] * n.scale[0]
+}
+
+/// Width of a message node's text (its own message, or `event` of `hud`).
+fn message_width(lib: &UiLibrary, l: &LayoutInstance, id: u32, event: Option<u32>) -> f32 {
+    let Some(i) = l.node(lib, id) else { return 0.0 };
+    let n = &l.uid(lib).nodes[i];
+    let UidDraw::Message(m) = &n.draw else { return 0.0 };
+    let Some(mcd) = lib.package(&m.layout).and_then(|p| p.mcd.as_ref()) else { return 0.0 };
+    let msg = match event {
+        Some(e) => mcd.message_by_event(e),
+        None if m.by_event => mcd.message_by_event(m.message),
+        None => mcd.message_by_seq(m.message),
+    };
+    let Some(p) = msg.and_then(|msg| crate::draw::paragraph(msg, m)) else { return 0.0 };
+    layout_paragraph(mcd, &lib.common, p, &TextStyle { spacing: m.spacing, line_spacing: m.line_spacing, align: [0, 0] }).size[0] * n.scale[0]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn percentages_truncate() {
+        assert_eq!(percent(1.0), (100, 0));
+        assert_eq!(percent(0.937), (93, 7));
+        assert_eq!(percent(0.0004), (0, 1));
+        assert_eq!(percent(0.0), (0, 0));
+        assert!((bar_ratio(1.0) - 1.0).abs() < 1e-6);
     }
 }

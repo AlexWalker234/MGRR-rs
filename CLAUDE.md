@@ -140,12 +140,15 @@ MGRR-rs/
                           material shader-name classification, offscreen capture,
                           GPU skinning (bone palette per WMB bone set), fx pass (sprites,
                           ribbons, soft depth fade), Water pipeline (`wtr`), UI pass (`ui.rs`:
-                          2D quad batches in 1280x720 layout space, per-batch blend, texture
-                          modes, drawn into a non-sRGB view; `capture_views`)
+                          2D quad batches in 1280x720 layout space, per-batch blend + program
+                          (base / 0501 grid / 0501 light), texture modes, scanline grid,
+                          drawn into a non-sRGB view; `capture_views`)
     mgrr-anim/            Skeleton (from WMB4), Motion (MOT bound to a skeleton),
-                          AnimPlayer cross-fades, Pose, skinning matrices
+                          AnimPlayer cross-fades, Pose, skinning matrices, attach.rs
+                          (AttachedPart: costume parts linked to body bones)
     mgrr-stage/           resolve phase/rooms (sub.bxm), load SCR pieces + LY2 objects,
-                          texture banks, GAD lighting; GpuStage → render instances
+                          texture banks, GAD lighting; GpuStage → render instances;
+                          costume.rs (the game's costume / blade / wig tables, Loadout per phase)
     mgrr-audio/           Wwise playback: wem decode (PCM, IMA ADPCM, Vorbis rebuilt → lewton,
                           codebooks read from the exe), FNV names/cue lists, SoundEngine
                           (events, actions, containers, 3D attenuation, 48 kHz mixer), cpal output,
@@ -157,7 +160,8 @@ MGRR-rs/
                           playback (node clocks, states, curves, locator sub-layouts), quad
                           builder (images, grids, messages with the game's fonts, outlines,
                           gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
-                          menu), player HUD (hud_black0022), ckmsg subtitles
+                          menu), player HUD (hud.rs: prologue white hud_white0022 / black
+                          hud_black0022), strip.rs (cUIEx0003/0501 strips), ckmsg subtitles
     mgrr-d3d9/            D3D9 shader bytecode (vs/ps 3.0): parser, CTAB, disassembler, WGSL
                           translator with D3D9 semantics (pure, no I/O); docs/shaders.md
     mgrr-game/            the game (binary `mgrr`): Bevy 0.20 app — states Boot/Title/Loading/
@@ -250,7 +254,7 @@ cargo run -p mgrr-tool -- room sta/ra03.dat                        # SCR pieces 
 cargo run -p mgrr-tool -- extract-all ^st re/vfs                   # bulk extract (prefix ^ / substring)
 cargo run --release -p mgrr-viewer -- --stage pa10                 # R-00 start, Raiden idle; fly camera:
   # WASD, Q/E down/up, Shift fast, wheel speed, drag look, P print camera
-  # --stage pa10:road_start | ra01,ra03 ; --no-player ; headless --screenshot/--record with
+  # --stage pa10:road_start | ra01,ra03 ; --no-player ; --costume N ; headless --screenshot/--record with
   # --camera ex,ey,ez,tx,ty,tz or --camera-path "t:ex,ey,ez:tx,ty,tz;..." (player-relative)
 cargo run -p mgrr-tool -- eff core [333]                           # effect pack: ESTs / records, textures, models
 cargo run -p mgrr-tool -- eff-textures core 49 re/fxtex            # flipbook frames -> PNG
@@ -288,7 +292,9 @@ cargo run --release -p mgrr-game -- --stage pa10    # straight into the stage (-
   # same stage/capture flags as the viewer (--anim, --camera-path, --fx, --hud-at, --subtitle-at,
   # --press-at, --title-seconds, ...), plus --no-hud, --confirm-at; env MGRR_MATERIALS=1
   # --standin-shaders (old WGSL instead of the game's translated shaders), --no-filter;
-  # env MGRR_DUMP_WGSL=1 writes the generated modules to re/tmp/wgsl/
+  # --costume N (costume table entry; default = the phase's: pa10 → 14 standard body),
+  # --hud-style auto|white|black (default: white gauge in the prologue, black later);
+  # env MGRR_DUMP_WGSL=1 writes the generated modules (models + UI) to re/tmp/wgsl/
 cargo run -p mgrr-tool -- shader modelshaderois00_xxxex.pso [--wgsl]   # CTAB + disassembly (+ WGSL)
 cargo run -p mgrr-tool -- shader filter                           # members whose name contains "filter"
 cargo test -p mgrr-d3d9 --test translate -- --ignored --nocapture # every .pso/.vso → naga-valid WGSL
@@ -321,6 +327,12 @@ Gotchas:
   vertex `buffers: &[Some(layout)]`, `depth_write_enabled: Some(bool)`, `multiview_mask`.
 - The Vulkan loader prints a harmless `windows_read_data_files_in_registry` warning.
 - The viewer's `--record` writes frames under `./re/tmp`; run it from the repo root.
+- ffmpeg 9 dropped `-filter_complex_script`: use `-/filter_complex file.txt`. In
+  `drawtext`, `%` starts an expansion: pass `expansion=none` (or `textfile=`) for "93.7%".
+- Agent shells block command lines containing `rd(` (the `Remove-Item` alias) even inside
+  a here-string: write Python / scripts with the Write tool, not inline.
+- `re/commit_msg.txt` is shared scratch: rewrite it (Write) before every `git commit -F`,
+  or the commit gets an earlier agent's message.
 
 Bevy gotchas (`docs/game.md`):
 - **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
@@ -413,6 +425,13 @@ Format / animation gotchas (`docs/formats/mot.md`, `docs/anim.md`):
   the bind offset; WMB4 bind pose has no rotation (inverse bind = −bind_world).
 - `0x7xx` bones near hands/feet are motion-driven helpers, not toes/fingers; the
   `0x5xx` twist bones are not in any motion.
+- Raiden is **several objects** (`docs/re/player.md`): `pl0100` is the prologue's
+  standard body *without* hair / visor / sheath / proper face — those are `pl0101`,
+  `pl0104`, `pl0103`, `pl0106`, linked to body bones; `pl1010` is the Custom Body used
+  from R-01 on. Hair textures in `pl0100` are 16×16 placeholders replaced by the wig
+  object `pl10f7`'s (same name with the wig prefix). A part bone without a link sits at
+  the origin unless posed by the part's own `<name>_0000.mot`; the sheath `pl0103` is
+  unskinned and needs its bone 1's frame, or it sticks out horizontally.
 - `mgrr-tool` output piped into `Select-Object -First N` exits 255 (broken pipe), harmless.
 - Windows Application Control occasionally blocks freshly built **release** test
   executables (os error 4551); run `cargo test` in the dev profile instead.
@@ -499,12 +518,25 @@ UI gotchas (`docs/ui.md`, `docs/formats/{uid,mcd,usm}.md`):
   (`core/coreui.dat`), not the file's own glyph table.
 - UID colours are RGBA floats with **straight** alpha that multiply down the tree.
 - Extension 501 (`cUIEx0501`, 61k nodes) is the glitch-strip effect, not a glow. Drawing
-  it as a blurred/added copy looks wrong. We draw those nodes whole and steady.
+  it as a blurred/added copy looks wrong. It is rows with random x jitter plus, drawn by
+  `uicustomobjshader`, the **scanline grid** (`core/coreui.dtt` `grid_tex_01`, id
+  `0x17BA07CF`, 8x8, point/repeat, tiled per screen pixel: `g_GridScale` c71 = target
+  size / 8) and a red-channel offset. Without the grid the HUD looks flat and washed out.
+  Extension data (`UidNode::extension_data`): rows − 1, interval, chance %, grid off, red
+  offset, ?, small / large amplitude (`strip.rs`).
 - `hud0022` is the **boss** gauge (`cEnemyEnergyGauge`). Raiden's is `hud_black0022`
-  (`cDryCellGauge2`); the prologue uses `hud_white0022`.
+  (`cDryCellGauge2`) from R-01 on; the prologue (R-00, player category 1) uses
+  `hud_white0022` (`cEnergyGaugeWhiteRaiden`, no Blade Mode meter).
 - Message draw data byte 0x34 = channels 16–18 drive letter spacing / line spacing (the
   static value is often the *end* value, e.g. 800); 0x35 = the id is an event id, else a
-  sequence number; 0x36 = paragraph variant. Message id 0 = text set by code.
+  sequence number; the u32 at **+0x24** = paragraph variant (non-zero picks that paragraph:
+  the white gauge's "RAIDEN" is variant 1, font 8). Message id 0 = text set by code.
+- A text effect's second u32 is its **blend** (0 alpha, 1 additive, 2 subtract), not a
+  kind. A subtract outline drawn in its own colour tints text green: we use the complement.
+- Layout node ids → instance index through the table at layout `+0x86 + 2·id`; runtime
+  node fields: pos.x `+0x360`, scale.x `+0x370`, visible `+0x3B0` (for reading gauge code).
+- HUD numbers are two strings (integer right-aligned against the decimal ".7%"): the
+  integer's x = decimal x − (decimal width + letter spacing), or the two overlap / gap.
 - Layouts borrow atlases across packages (`hud_black` uses `hud`'s `hud_parts_*`): look an
   atlas id up in the own package's UVD first, then in every loaded one.
 - Code plays states on **individual nodes** (`0x00CE4CE0`), not on everything a state
@@ -572,6 +604,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ✅ | Title screen + HUD render |
 | 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | ✅ | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
 | 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ✅ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
+| 10b | **Prologue look + HUD fix**: R-00 Raiden in the standard body (costume 14: pl0100 + hair / visor / sheath / face parts, pl0102 blade), white prologue gauge, HUD drawn with the game's translated UI shaders, strips and scanline grid | ✅ | prologue Raiden and both gauges match gameplay footage |
 | 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | 🔨 next | Raiden playable on pa10 with the game's controls and camera |
 | 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, Zandatsu | ⏳ | Objects and enemies cut like the game |
 | 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ⏳ | R-00 enemies fight Raiden |
@@ -652,6 +685,11 @@ cargo build --release -p mgrr-game
 .\target\release\mgrr.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --no-sound --screenshot progress\2026-10-04_09_shaders.png --camera-path $path --anim-time 4.6
 $path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,3;8:-1.6,3.4,-5.2:3,0.4,10;11:-0.6,4.0,-4.8:3,0.4,10;13:0.6,1.8,-2.2:0,1.3,0;15:2.6,1.7,2.2:0,1.2,0"
 .\target\release\mgrr.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@8.2@5@0.6" --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --record progress\2026-10-04_09_shaders.mp4 --seconds 15 --camera-path $path
+# Prologue look + HUD (10b): standard-body Raiden, white gauge with a hit; $anim as the UI milestone
+.\target\release\mgrr.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --no-sound --screenshot progress\2026-10-04_10_prologue.png --camera-path "0:1.5,1.75,2.3:-0.1,1.35,0" --anim-time 0.75 --hud-at "0:life=1" --hud-at "0.2:life=0.74" --subtitle-at "0.1:5:2.6"
+.\target\release\mgrr.exe --title --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --hud-at "0:life=1" --hud-at "1.4:life=0.78" --hud-at "3.0:life=0.52" --hud-at "5.2:life=0.92" --title-seconds 8 --press-at 6.0 --record progress\2026-10-04_10_prologue.mp4 --seconds 15 --camera-path "0:1.5,1.75,2.3:-0.1,1.35,0;2.5:2.6,1.6,3.0:0,1.1,0.5;4.5:-2.8,1.9,2.6:0,1.1,0.5;7:-2.4,2.4,-3.0:0.5,0.9,3"
+# black gauge sample for the HUD comparison (crops of before / after / black stacked with ffmpeg):
+.\target\release\mgrr.exe --stage pa10 --hud-style black --anim $anim --anim-dat pl/pl0010.dat --no-sound --screenshot re\p10b\g_black.png --camera-path "0:0.5,1.2,2.0:0,1.4,-6" --anim-time 6.0 --hud-at "0:life=0.937,energy=1,cells=0,bp=23459"
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -680,8 +718,9 @@ and Read the PNG.
 | Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
 | Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
-| UI effects | `cUIEx*` extensions (501 glitch strips on 61k nodes, 2/3/500/502/1000/1010), channel noise | nodes drawn whole and steady; extensions and noise ignored | not reverse-engineered in full yet |
-| UI game logic | `cDryCellGauge2`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | viewer scripts the HUD values (`--hud-at`) and subtitle cues (`--subtitle-at`); fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo; numeric HUD strings and the BP row hidden | no gameplay state yet (subsystem 10) |
+| UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
+| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe), subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no gameplay state yet (subsystem 11) |
+| Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 | Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
@@ -912,3 +951,30 @@ and Read the PNG.
   - **Gaps**: shadow maps, glare / exposure / DOF / SSAO, `ShaderSign.dat` render states,
     per-object light/fog selection, the sea and effects / UI shaders (own WGSL), room point
     lights. Next: Player.
+- **2026-10-04** — Subsystem 10b (Prologue look + HUD fix), after owner feedback: the
+  HUD looked bad and R-00 Raiden must have the MGS4-style standard body, not the Custom
+  Body.
+  - **RE** (`docs/re/player.md`): costume table `0x018A9828` (body, hair, helmet, sheath,
+    face per costume), phase → player category `0x00C13DE0` (`0xAxx` → 1, the prologue),
+    category → costume `0x00C23E90` (1 → 14), blade `0x009C7E10` (prologue: index 9 =
+    `pl0102`), parts setup `0x00BBD320` + bone links `0x00A8C5F0`, wig hair textures
+    (`0x018A9980`, `pl10f7`), prologue flag hiding `saya_arm`. Gauges: white
+    `cEnergyGaugeWhiteRaiden` (`0x00D3C4E0` / `0x00D3C7D0` / `0x00D24020` life slide,
+    lost-life segment, `0x00D14440` numbers) and black `cDryCellGauge2` (`0x00D13D50`
+    numbers, `0x00D2CFE0` FC state); `cUIEx0003/0501` strips (data, LCG, offsets),
+    UI draw modes `0x00CCBA80` (0 `uibaseshader`, 5 `uicustomobjshader`, 7
+    `uicustomobjlightshader`), grid scale `0x00FCF010`; text effect field = blend,
+    message paragraph variant at +0x24.
+  - **Code**: `mgrr_stage::costume` (tables, `Loadout::for_phase`, parts + links, hair
+    swaps), `mgrr_anim::attach` (`AttachedPart`), game `player.rs` and viewer stage mode
+    spawn body + parts + blade per phase (`--costume N`). `mgrr-ui`: `hud.rs` two styles
+    (white prologue / black), numbers, FC / BP rows, `strip.rs`, `UidNode::extension_data`,
+    node position overrides, text effect blends; `mgrr-render::ui` programs + grid (viewer);
+    game UI pass draws with the three translated UI pixel shaders (`ui/render.rs`),
+    `--hud-style`.
+  - **Captures** `progress/2026-10-04_10_prologue.png` (standard-body Raiden, white gauge
+    after a hit), `_10_prologue.mp4` (15 s title → pa10, life 100 → 78 → 52 → 92 %),
+    `_10_hud_compare.png` (old vs new gauge, black gauge, notes on the reference footage).
+  - **Gaps**: gauge boot-up blinks, item row / BP gain / pickups, damage costume
+    variants, strip jitter timing not compared frame by frame, the white panel a little
+    lighter than footage over a bright sky. Next: Player.

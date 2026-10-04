@@ -18,6 +18,7 @@ pub mod hud;
 pub mod layout;
 pub mod movie;
 pub mod package;
+pub mod strip;
 pub mod subtitle;
 pub mod text;
 pub mod title;

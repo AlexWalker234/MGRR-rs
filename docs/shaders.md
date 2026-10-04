@@ -135,8 +135,10 @@ A/B comparisons; `MGRR_MATERIALS=1` logs each material's pair, slots and state.
 * Glare / bloom (`filter01..07`), auto exposure (`kido_*`), DOF, SSAO/HDAO, light
   volumes, the G-buffer / deferred paths (`gbuffer*`, `DeferredDirLight`), velocity /
   motion blur, outlines.
-* The sea (effect water shaders in `shadereff.dat`), effects (`espshader*`) and UI
-  (`uibaseshader`) still use their own WGSL passes.
+* The sea (effect water shaders in `shadereff.dat`) and effects (`espshader*`)
+  still use their own WGSL passes. The UI pass draws with the translated
+  `uibaseshader` / `uicustomobjshader` / `uicustomobjlightshader` pixel shaders
+  and a WGSL vertex stage of ours (`mgrr-game/src/ui/render.rs`, `docs/game.md`).
 * Point lights (GAD `m_RoomLightWork`), muzzle flashes, hemisphere colours (zero by
   default in the engine: `0x00FC85F0`), per-category scales assumed
   (player 0, stage 3, effects 4), fog parameter choice per object (0 = general,

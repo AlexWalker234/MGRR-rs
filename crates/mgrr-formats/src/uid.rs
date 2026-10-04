@@ -291,9 +291,14 @@ pub struct UidNode {
     pub draw_type: u32,
     pub layer: u32,
     /// `cUIEx<id>` extension (1, 2, 3, 500, 501, 502, 1000, 1010) and the
-    /// offset of its data (format per extension, not decoded).
+    /// offset of its data.
     pub extension: u32,
     pub extension_offset: u32,
+    /// The first 8 words of the extension data (zeros without one). For
+    /// `cUIEx0003` / `cUIEx0501` (`0x00CCF8F0` / `0x00CCFAB0`): strip count,
+    /// interval (frames), chance (%), no-grid flag, red offset (texels, i32),
+    /// ?, small / large jitter amplitude (f32).
+    pub extension_data: [u32; 8],
     pub draw: UidDraw,
     pub curves: Vec<UidCurve>,
     pub step_curve: Option<UidStepCurve>,
@@ -463,6 +468,15 @@ impl Uid {
         if ext_off as usize > data.len() {
             return Err(Error::Eof(ext_off as usize));
         }
+        let mut extension_data = [0u32; 8];
+        if extension != 0 && ext_off != 0 {
+            for (i, w) in extension_data.iter_mut().enumerate() {
+                let o = ext_off as usize + 4 * i;
+                if o + 4 <= data.len() {
+                    *w = LE::read_u32(&data[o..]);
+                }
+            }
+        }
         Ok(UidNode {
             position: f32s(r, 0),
             rotation: f32s(r, 0xC),
@@ -487,6 +501,7 @@ impl Uid {
             layer,
             extension,
             extension_offset: ext_off,
+            extension_data,
             draw,
             curves,
             step_curve,

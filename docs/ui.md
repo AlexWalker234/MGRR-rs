@@ -54,8 +54,19 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
 | `0x018B5CB8` | `cUIEx<n>` extension factories |
 | `0x016B741C` | `cUIEx0501` vtable (glitch strips: `0x00CCFAB0`, `0x00D29DF0`, `0x00D20740`) |
 | `0x00D22B70` | `cDryCellGauge2Base`: player gauge, `hud_black0022` |
+| `0x00D3AD30`, `0x00D426F0` | `cDryCellGauge2` init (node ids from the layout's id table `+0x86 + 2·id`, `":"` strings) / update (boot-up blink sequence, `0x00D2CFE0` batteries → FC state `HUD_PIECE_37..40`, colour states 0/1/2) |
+| `0x00D13D50` | black gauge percentage: nodes 6/7 `"%d"`, 8/9 `".%d%"`, decimal locator 5 at `(max ratio − 1)·280 + 200`, integer locator 4 left of it |
 | `0x00D236C0` | `cEnemyEnergyGaugeBase`: boss gauge, `hud0022` |
-| `0x00D23FA0` | `cEnergyGaugeWhiteRaidenBase`: prologue gauge, `hud_white0022` |
+| `0x00D23FA0` | `cEnergyGaugeWhiteRaidenBase`: prologue gauge, `hud_white0022` (UI DAT 4) |
+| `0x00D3C4E0`, `0x00D3C7D0` | `cEnergyGaugeWhiteRaiden` init (state 7, nodes 1/13/97/98 visibility) / update (boot-up blink, `0x00D24020`) |
+| `0x00D24020` | white life: slide `max(|shown − life|·0.2, 0.5)` per frame; bar node 14 x scale `0.009 + 0.991·ratio`; lost part node 13 (x = bar·240 − 1.5, width = old − bar, states 12 / 13 after 30 frames) |
+| `0x00D14440` | white percentage: node 4 `"%d"` right-aligned at `+0xCC` − width(node 5), node 5 `".%d%"` (0.1 % shown for a sliver) |
+| `0x00CCF8F0`, `0x00CCFAB0` | `cUIEx0003` / `cUIEx0501` setup from the extension data (rows, interval, chance, grid flag, red offset, amplitudes) |
+| `0x00CB4810`, `0x00CB48A0` | strip offsets (game LCG `0x01DD0814`) / update (lerp over the interval) |
+| `0x00CE8060`, `0x00CE8F90`, `0x00D20740` | strip geometry: images (ext 3), images (0501: draw mode 5 or 7), text (`cMsgPrimWorkStrip`, ≤ 3 rows) |
+| `0x00CCBA80` (draw modes) | prim `+0x0C`: 0 `uibaseshader`, 1 overlay, 5 `uicustomobjshader`, 6 its black-alpha variant, 7 `uicustomobjlightshader`, 8 its black-alpha variant; blend `+0x70` 3–6 pick overlay / dodge / screen / black-alpha shaders |
+| `0x00D0D500` | UI shader setup (`uibaseshader`, `uioverlayshader`, `uidodgeshader`, `uiscreenshader`, `uiblackalphashader`, `uigaussshader`, `uipunchthrough`, `uicolorslideshader`, `uicustomobj*`) |
+| `0x00FCF010` | `g_GridScale` (c71) = back buffer size / grid texture size; grid texture `0x01DC2D08` = `core/coreui.dtt` `grid_tex_01.wtb` (freed with `img_b` / `img_c` by `0x00D385C0`), point-sampled, repeating |
 | `0x00D29A10` | `cCkMsgDisp`: radio subtitles, `core0006` |
 | `0x009A71B0` | `cTitleStartBase`: `title0000` |
 | `0x009A6420` | `cTitleMenuBase`: `title0001` |
@@ -86,6 +97,19 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
   * 2 white, alpha = texture alpha.
 
   Colours are straight-alpha RGBA.
+* **Programs** (`mgrr_render::ui::UiProgram`, the game's draw modes): ordinary
+  primitives use `uibaseshader.pso`; `cUIEx0501` nodes use
+  `uicustomobjshader.pso` (the red channel sampled at the UV + the node's red
+  offset, each channel weighted by its sample's alpha, the alpha × the 8×8
+  `grid_tex_01.wtb` tiled per **screen pixel** — the HUD's 2-pixel scanlines)
+  or, with the extension's no-grid flag, `uicustomobjlightshader.pso`. The game
+  crate draws with these shaders **translated from the install**
+  (`mgrr-game/src/ui/render.rs`; our vertex stage feeds them the `.vso`'s
+  varyings); `ui.wgsl` (viewer, `--standin-shaders`) mirrors their maths.
+* **Strips** (`strip.rs`, `cUIEx0003` / `cUIEx0501`): the node's quad cut into
+  rows that shift sideways (new random targets every `interval` frames, the
+  large amplitude with `chance` %); all vertices take the first corner's
+  colour. Text nodes cut each glyph into at most 3 rows.
 * **Gradients**: per-vertex colours from colour 1 / colour 2 by mode 1–4, with
   the mix at `+0x5C` pulling one colour toward the other.
 * **Images**:
@@ -104,9 +128,15 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
   * alignment 0/1/2 (3 centres each line: subtitles).
 * **Text effects** (outline or shadow, two per node): eight copies offset by
   `size` px in the effect colour, using the glyph alpha (mode 2), drawn before
-  the glyphs.
-* **Strings** (`cUIDrawString`): a MessCommon font, text set by code. Only the
-  HUD's numbers use them, and those are hidden for now.
+  the glyphs. The effect's `kind` field (message `+0x40` / `+0x44`, string
+  `+0x2C` / `+0x30`) is its **blend** (0 alpha, 1 additive, 2 subtract). A
+  subtracted outline removes the complement of its colour (inferred: the
+  prologue gauge's (0.235, 0, 1) then gives the dark brown edge of gameplay
+  footage).
+* **Paragraph** of a message: the font variant at draw data `+0x24` (the
+  prologue gauge's "RAIDEN" shows variant 1, font 8), else byte 0x36's.
+* **Strings** (`cUIDrawString`): a MessCommon font (0 small, 6 big digits, 8
+  medium), text set by code: the HUD's percentages, `:` and battle points.
 
 ## Screens
 
@@ -162,37 +192,58 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
 
 ### HUD (`hud.rs`)
 
-`PlayerHud` = `hud_black0022` (`cDryCellGauge2`), packages `hud`, `hud_black` and
-`core`. Node ids:
+`PlayerHud` draws one of two gauges (`HudStyle`), packages `hud`, `hud_black`,
+`hud_white` and `core`. The game picks the class by player category
+(`docs/re/player.md`): **the prologue (R-00) shows `cEnergyGaugeWhiteRaiden`
+(`hud_white0022`), every later chapter `cDryCellGauge2` (`hud_black0022`)**;
+`mgrr --hud-style white|black` overrides. Both were compared with 1080p
+gameplay footage (R-00 and R-01 PC walkthroughs; frames not stored).
+
+**White gauge** (`hud_white0022`, node ids):
 
 | Node id | What |
 |---|---|
-| `0x63` | root locator at (256, 84) |
-| `0x01` | "RAIDEN" label (messcore event `0x7EBB5493`) |
-| `0x0b` | life bar locator; x scale 8.77 = full; layers `0x0c..0x0f` (`bar_01` 3-grids, orange, additive) |
-| `0x15`, `0x16`, `0x17` | energy (fuel) bar layers; x scale 3.38 / 3.39 / 3.46 = full |
-| `0x47..0x4b` | fuel cells (locators of `hud_black0021`), shown up to the cell count |
-| `0x20` | "FC" label |
-| `0x22`, `0x23` | "FULL" labels, shown when the bar and all five cells are full |
-| `0x04`, `0x05`, `0x21`, `0x28`, `0x32`, `0x62` | numeric strings, BP row, pickup popup, markers — hidden |
+| 99 | root locator (256, 95) |
+| 97 | the gauge (states 6 then 5 fade it in; the game blinks it in first, `0x00D3C7D0`) |
+| 6 | dark panel: `hud_w_hp_02` × 1.2, subtract (0.17, 0.14, 0.28), `cUIEx0003` |
+| 7 | cream scanlines: the same box, alpha blend (0.95, 0.88, 0.45), `cUIEx0501` (8 rows, grid) |
+| 8 | `hud_w_hp_01`, subtract (0.20, 0.31, 0.47) |
+| 1 | "RAIDEN" (messcore `0x7EBB5493`; paragraph variant 1 = font 8; × 0.6; subtracted outline) |
+| 4, 5 | "100" and ".0%" (MessCommon font 0, right-aligned at x 260 / 251) |
+| 14 → 15, 16 | life bar: `hud_w_hp_03` 3-grids, subtract blue (0501, grid) + additive (0.86, 0.47, 0.35); x scale `0.009 + 0.991·ratio` |
+| 11 → 13 → two 3-grids | lost life: subtract cyan + additive orange (0501); x = bar · 240 − 1.5, width old − bar; states 12 / 13 |
+| 60, 61, 62 | "ASSIST" box (state 0 hides it) |
+| 98 | an icon the game hides at init |
 
-* **States** (from the state table; meanings partly inferred):
+No Blade Mode meter: the prologue has none.
 
-  | State | Nodes | Use |
-  |---|---|---|
-  | 29 / 30 | `0x3c`, `0x5a` | normal / assist layout |
-  | 7 | most nodes | idle |
-  | 0 / 1 / 2 / 28 | the energy layers and the FC row | energy colour sets (normal / charged / ripper); we play 0 and 28 at start |
-  | 16 | `0x63`, `0x0f` | damage: the whole gauge shakes for 0.2 s and the life layer flashes |
-  | 3 / 4 | background panel `0x5d` | animate the panel; the demo plays 3 when a cell is gained |
-  | 5 / 6 | the FC row and the cells | not used |
-* **Bars**: the shown bars slide toward their values at 0.8 (life) and
-  0.6 (energy) of the full bar per second. The values come from the caller
-  (no player state yet: DEVIATION).
-* **Other gauges**:
-  * the boss gauge is `hud0022` (`cEnemyEnergyGauge`, bottom right);
-  * the R-00 prologue really shows `hud_white0022`
-    (`cEnergyGaugeWhiteRaiden`), not this one.
+**Black gauge** (`hud_black0022`, node ids):
+
+| Node id | What |
+|---|---|
+| 99 | root locator (256, 84) |
+| 1 | "RAIDEN" (messcore `0x7EBB5493`) |
+| 4 → 6, 7 / 5 → 8, 9 | percentage: integer (font 6, × 0.8) and decimal (× 0.6); 7 and 9 are 0501 copies with a 2-texel red offset; decimal locator at x 200, integer locator right-aligned against it |
+| 11 → 12..15 | life bar (`bar_01` 3-grids, additive orange, 0501 grid; 13 is the red lost part); x scale 8.8 = full |
+| 21, 22, 23 | energy bar (`cell_01` / `cell_02`, cyan, 0501); x scale 3.4 / 3.5 = full |
+| 71..75 | fuel cells (`hud_black0021` via locators), shown up to the cell count |
+| 93 | cyan glow (`bg_01`) behind the energy bar when every battery is full (state 3) |
+| 31, 32, 33, 34 | marker (`cell_03`), `FC`, `:` and the state FULL / MID / LOW / EMPTY (`HUD_PIECE_37..40`); 35, the red copy, hidden |
+| 41, 42, 43, 44 | marker, `BP`, `:` and the battle points (font 8, 0501) |
+| 46, 50, 60, 98 | BP gain popup, item row, "ASSIST", an icon: hidden |
+
+Each row part starts where the previous one's pen ends (its width plus its
+letter spacing); a half-cell space follows the colon.
+
+* **States**: 29 / 30 assist off / on (30 moves the gauge down 23 px), 7 idle,
+  0 / 1 / 2 energy colours (MID / LOW / EMPTY, `0x00D2CFE0`: fewer than two
+  charged batteries → LOW / EMPTY), 28 at start, 3 the glow, 16 the damage
+  shake (the demo plays it on a hit).
+* **Values** come from the caller (DEVIATION: no player state yet; `--hud-at`
+  scripts life / energy / cells / BP). The white life slides as the game's
+  (`0x00D24020`, in units of a 1000-point bar); the black bars slide at 0.6
+  of the bar per second.
+* The boss gauge is `hud0022` (`cEnemyEnergyGauge`, bottom right).
 
 ### Subtitles (`subtitle.rs`)
 
@@ -230,13 +281,15 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
 
 ## Gaps
 
-* **Glitch strips** (`cUIEx0501`, 61k nodes) are drawn whole and steady. Other
-  extensions (2, 3, 500, 502, 1000, 1010) are ignored, and so is channel
-  noise (`0x00CAB9F0`).
-* **HUD numbers** (`cUIDrawString`) are hidden, because their offsets next to
-  the labels are not traced. The BP row and pickups are hidden too.
-* **Life bar** layers are additive, so they wash out over a bright sky. That is
-  probably how the game looks, but it is not compared side by side.
+* **Strips** (`cUIEx0003` / `0501`) follow the exe's data, random generator
+  and shaders, but the jitter timing is not compared frame by frame. Other
+  extensions (2, 500, 502, 1000, 1010) are ignored, and so is channel noise
+  (`0x00CAB9F0`).
+* **HUD**: the gauges' boot-up blink sequences (`0x00D3C7D0` cases 0–8) are
+  a plain fade; the item row, BP gain popup and pickups are hidden; SOP / EXP
+  rows are not decoded. Over a bright sky our white panel reads a little
+  lighter than in footage. Text outline colours for subtract effects are
+  inferred (complement colour).
 * **Title**: no 3D background. The menu contents and the timing of the
   start / menu phases are assumptions. The logo depends on ffmpeg on PATH.
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is

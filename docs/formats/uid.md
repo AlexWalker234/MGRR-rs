@@ -61,10 +61,26 @@ extra table (counts ×3, offsets ×3, frame time).
 | 0x1A8 | u32 | → curves |
 | 0x1AC | u32 | → step curve |
 
-Extension 501 (`cUIEx0501`, 61,376 nodes): the "glitch" strips — the node is
-drawn in up to three horizontal strips with random x offsets refreshed every few
-frames (`cMsgPrimWorkStrip`, `0x00D20740`; data: strip count, interval, chance %,
-amplitudes). Not reproduced yet (nodes are drawn whole).
+Extensions 3 and 501 (`cUIEx0003`, `cUIEx0501`, 61,376 nodes): the "glitch"
+strips. The node is cut into horizontal rows whose x offsets jump to new random
+values every few frames (images `0x00CE8060` / `0x00CE8F90`, text
+`cMsgPrimWorkStrip` `0x00D20740`, at most 3 rows). Extension data (u32 words,
+`0x00CCF8F0` / `0x00CCFAB0`):
+
+| Word | Meaning |
+|---|---|
+| 0 | rows − 1 (< 1 → 2 rows) |
+| 1 | interval in frames |
+| 2 | chance in percent of the large amplitude |
+| 3 | 0 = grid on: 0501 draws with `uicustomobjshader` (draw mode 5, screen-pixel scanline grid), else `uicustomobjlightshader` (7) |
+| 4 | red-channel offset in texels (0501; `g_RedOffset` = offset / texture size) |
+| 5 | ? (60..100) |
+| 6, 7 | f32 small / large amplitude in pixels |
+
+Offsets (`0x00CB4810`): per row `(1 − 2·rand) · amplitude`, the large one with
+`chance` % probability; rows slide from the previous target to the new one
+over the interval (`0x00CB48A0`). Random numbers: `x · 0x19660D + 0x3C6EF35F`.
+Every vertex of a strip quad takes the node's top-left colour.
 
 ## Draw data (sizes exact for every file)
 
@@ -73,7 +89,7 @@ amplitudes). Not reproduced yet (nodes are drawn whole).
 | 0 | `cUIDrawLocator` | 0x18 | char[16] UI DAT name, u32 layout id, u32 param — instances another layout (`hud_black0021` × 5 = the fuel cells) |
 | 1 | `cUIDrawImage` | 0x3C | f32 w, h; u32 align x, y (0 node at left/top, 1 centre, 2 right/bottom); u32 blend; u32 texture mode; u32 full-screen; u32 texture id; u32 UV id; u8 use-UV-size, filter, ?, prim variant, flip u, flip v, ?, ?; f32 crop left, top, right, bottom (texels) |
 | 2 | `cUIDraw9Grid` | 0x30 | f32 w, h; f32 border x, y; u32 align x, y; u32 blend; u32 texture mode; u32 texture; u32 UV; u32 flag; u8[4] |
-| 3 | `cUIDrawMessage` | 0x74 | f32 box w, h; u32 align x, y; char[16] UI DAT of the MCD; u32 message (event id if byte 0x35, else sequence number; 0 = set by code); u32 ?; f32 letter spacing, line spacing, ? (+0x18/+0x1C/+0x20); u8 0x34 animate params (channels 16–18 drive the three floats, `0x00CCEF90`), 0x35 by-event (`0x00CB1CD0`, else by sequence `0x00CB1C40`), 0x36 paragraph variant (our reading), 0x37 ?; text effect ×2 (u32 enable, u32 kind, u16 size, f32[4] colour; outline/shadow) |
+| 3 | `cUIDrawMessage` | 0x74 | f32 box w, h; u32 align x, y; char[16] UI DAT of the MCD; u32 message (event id if byte 0x35, else sequence number; 0 = set by code); u32 paragraph variant (+0x24, our reading: non-zero picks that paragraph of the message, e.g. "RAIDEN" in `hud_white0022` = 1 → the font-8 line); f32 letter spacing, line spacing, ? (+0x18/+0x1C/+0x20); u8 0x34 animate params (channels 16–18 drive the three floats, `0x00CCEF90`), 0x35 by-event (`0x00CB1CD0`, else by sequence `0x00CB1C40`), 0x36 paragraph variant (our reading), 0x37 ?; text effect ×2 (u32 enable, u32 blend — 0 alpha, 1 additive, 2 subtract, as image blend; u16 size, f32[4] colour; outline/shadow, drawn as 8 offset copies of the glyphs' alpha) |
 | 4 | `cUIDrawString` | 0x60 | f32 box w, h; u32 align x, y; f32 spacing; u32 ?, ?; u32 MessCommon font id (0, 6 digits, 8); u8[4]; text effects as above |
 | 5 | `cUIDrawMask` | 0x14 | i8[3] mode, u32[4] |
 | 8 | `cUIDraw3Grid` | 0x2C | f32 w, h; f32 cap width; u32 align x, y; u32 blend; u32 texture mode; u32 texture; u32 UV; u32 flag; u8[4] |
@@ -123,7 +139,11 @@ texture id). Ids are `crc32(lowercase name) & 0x7FFFFFFF` (`copylight` →
 
 ## Open questions
 
-* Extension semantics other than 501 (2/3 on title text, 1000/1010 menus).
-* `0x54`, the extra table, message `+0x24..+0x2B` bytes, string `[5]/[6]`.
-* Where code offsets numeric strings next to their labels (`hud_black0022`'s
-  value strings sit on top of "FC"/"BP").
+* Extension semantics other than 3 / 501 (2 on title text, 500, 502,
+  1000/1010 menus); strip word 5.
+* `0x54`, the extra table, message `+0x28..+0x2B` bytes, string `[5]/[6]`.
+* Subtract-blend text effects: we draw them in the complement of their colour
+  (so a subtracted outline darkens by that colour); not checked in the exe.
+* Numeric strings next to their labels (`hud_black0022` "FC" / "BP") are
+  placed by code; we place each part at the previous one's pen end (width +
+  letter spacing), which matches footage.

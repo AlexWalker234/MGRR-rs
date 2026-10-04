@@ -10,6 +10,7 @@
 //! tree, transforms compose as `parent · T · Rz·Ry·Rx · S`.
 
 use crate::package::UiLibrary;
+use crate::strip::{StripParams, StripState, UiRng};
 use anyhow::{anyhow, Result};
 use glam::{EulerRot, Mat4, Quat, Vec3};
 use mgrr_formats::uid::{Uid, UidDraw};
@@ -36,6 +37,8 @@ pub struct NodeOverride {
     pub message: Option<MessageSource>,
     /// Replaces scale x / y (gauges stretch their bar locator).
     pub scale: [Option<f32>; 2],
+    /// Replaces position x / y (code places numbers and segments).
+    pub position: [Option<f32>; 2],
     /// Multiplies the node colour (and colour 2).
     pub tint: Option<[f32; 4]>,
 }
@@ -83,6 +86,9 @@ pub struct LayoutInstance {
     pub tint: [f32; 4],
     /// Placement of the layout's coordinate space in the 1280x720 screen.
     pub transform: Mat4,
+    /// `cUIEx0003` / `cUIEx0501` strip states, by node index.
+    pub strips: Vec<Option<StripState>>,
+    rng: UiRng,
 }
 
 fn mul4(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
@@ -112,6 +118,9 @@ impl LayoutInstance {
                 }
             }
         }
+        // Deterministic per layout (captures repeat exactly).
+        let mut rng = UiRng(0x5EED_0000 ^ id ^ (depth as u32) << 12);
+        let strips = uid.nodes.iter().map(|n| StripParams::of(n).map(|p| StripState::new(p, &mut rng))).collect();
         Ok(LayoutInstance {
             package: package.to_string(),
             layout: id,
@@ -120,6 +129,8 @@ impl LayoutInstance {
             children,
             tint: [1.0; 4],
             transform: Mat4::IDENTITY,
+            strips,
+            rng,
         })
     }
 
@@ -165,8 +176,12 @@ impl LayoutInstance {
         }
     }
 
-    /// Advances the clocks of nodes inside a played window by `dt` seconds.
+    /// Advances the clocks of nodes inside a played window by `dt` seconds
+    /// (and the strip effects).
     pub fn update(&mut self, dt: f32) {
+        for s in self.strips.iter_mut().flatten() {
+            s.update(dt, &mut self.rng);
+        }
         for c in &mut self.clocks {
             if let Some((start, end, looped)) = c.window {
                 c.time += dt;
@@ -236,6 +251,12 @@ impl LayoutInstance {
                 _ => {}
             }
         }
+        if let Some(x) = o.position[0] {
+            pos[0] = x;
+        }
+        if let Some(y) = o.position[1] {
+            pos[1] = y;
+        }
         if let Some(sx) = o.scale[0] {
             scale[0] = sx;
         }
@@ -295,6 +316,7 @@ mod tests {
             layer: 0,
             extension: 0,
             extension_offset: 0,
+            extension_data: [0; 8],
             draw: UidDraw::None,
             curves: Vec::new(),
             step_curve: None,

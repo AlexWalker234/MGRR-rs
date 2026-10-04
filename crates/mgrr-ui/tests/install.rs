@@ -5,7 +5,7 @@
 use mgrr_formats::dat::Dat;
 use mgrr_formats::mcd::Mcd;
 use mgrr_formats::uid::UidDraw;
-use mgrr_ui::hud::PlayerHud;
+use mgrr_ui::hud::{HudStyle, PlayerHud};
 use mgrr_ui::package::MessageBank;
 use mgrr_ui::subtitle::Subtitles;
 use mgrr_ui::text::{layout_paragraph, TextStyle};
@@ -28,32 +28,51 @@ fn library(packages: &[&str]) -> (Vfs, UiLibrary) {
 #[ignore = "needs the retail game install"]
 fn player_hud_atlas_resolves() {
     let (_, lib) = library(&mgrr_ui::hud::PACKAGES);
-    let hud = PlayerHud::new(&lib).unwrap();
-    let mut layouts = vec![&hud.layout];
-    layouts.extend(hud.layout.children.values());
-    let cells = hud.layout.children.values().filter(|c| c.package == "hud_black" && c.layout == 0x21).count();
-    assert_eq!(cells, 5, "five fuel cells");
-    let (mut refs, mut found) = (0, 0);
-    for l in layouts {
-        let uid = l.uid(&lib);
-        for n in &uid.nodes {
-            let uv = match &n.draw {
-                UidDraw::Image(i) if i.uv != 0 => i.uv,
-                UidDraw::ThreeGrid(g) | UidDraw::NineGrid(g) => g.uv,
-                _ => continue,
-            };
-            refs += 1;
-            if let Some(e) = lib.uv_entry(&l.package, uv) {
-                assert!(lib.packages.values().any(|p| p.textures.contains_key(&e.texture)), "texture of {}", e.name);
-                found += 1;
+    for style in [HudStyle::Black, HudStyle::White] {
+        let hud = PlayerHud::new(&lib, style).unwrap();
+        let mut layouts = vec![&hud.layout];
+        layouts.extend(hud.layout.children.values());
+        let cells = hud.layout.children.values().filter(|c| c.package == "hud_black" && c.layout == 0x21).count();
+        assert_eq!(cells, if style == HudStyle::Black { 5 } else { 0 }, "fuel cells of the {style:?} gauge");
+        let (mut refs, mut found) = (0, 0);
+        for l in layouts {
+            let uid = l.uid(&lib);
+            for n in &uid.nodes {
+                let uv = match &n.draw {
+                    UidDraw::Image(i) if i.uv != 0 => i.uv,
+                    UidDraw::ThreeGrid(g) | UidDraw::NineGrid(g) => g.uv,
+                    _ => continue,
+                };
+                refs += 1;
+                if let Some(e) = lib.uv_entry(&l.package, uv) {
+                    assert!(lib.packages.values().any(|p| p.textures.contains_key(&e.texture)), "texture of {}", e.name);
+                    found += 1;
+                }
             }
         }
+        eprintln!("{style:?} gauge: {found}/{refs} atlas references resolved");
+        // hud_white0022's red "ASSIST" box (`6dd955f6`) is in no atlas; it
+        // stays hidden (state 0).
+        assert!(found + 1 >= refs, "{style:?}: {found}/{refs}");
     }
-    eprintln!("player HUD: {found}/{refs} atlas references resolved");
-    assert_eq!(found, refs);
-    // The "RAIDEN" label is event 0x7EBB5493 of messcore.mcd.
+    // The "RAIDEN" label is event 0x7EBB5493 of messcore.mcd; the prologue
+    // gauge shows its font-8 paragraph (variant 1, draw data +0x24).
     let core = lib.package("core").unwrap().mcd.as_ref().unwrap();
-    assert!(core.message_by_event(0x7EBB_5493).is_some());
+    let raiden = core.message_by_event(0x7EBB_5493).unwrap();
+    let white = lib.package("hud_white").unwrap().layout(0x22).unwrap();
+    let UidDraw::Message(m) = &white.nodes[white.node_by_id(1).unwrap()].draw else { panic!("RAIDEN node") };
+    assert_eq!(mgrr_ui::draw::paragraph(raiden, m).unwrap().font, 8);
+    // Strip extension data: the cream scanline overlay has 8 rows, grid on.
+    let overlay = &white.nodes[white.node_by_id(7).unwrap()];
+    let p = mgrr_ui::strip::StripParams::of(overlay).unwrap();
+    assert_eq!((p.ext, p.rows, p.grid), (501, 8, true));
+    // The percentage reads "100.0%" at full life.
+    let mut hud = PlayerHud::new(&lib, HudStyle::White).unwrap();
+    hud.update(&lib, 1.0 / 60.0);
+    let int = hud.layout.node(&lib, 4).unwrap();
+    let dec = hud.layout.node(&lib, 5).unwrap();
+    assert_eq!(hud.layout.overrides[int].text.as_deref(), Some("100"));
+    assert_eq!(hud.layout.overrides[dec].text.as_deref(), Some(".0%"));
 }
 
 #[test]
