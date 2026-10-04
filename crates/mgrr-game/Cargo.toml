@@ -23,6 +23,7 @@ mgrr-stage.workspace = true
 mgrr-fx.workspace = true
 mgrr-audio.workspace = true
 mgrr-ui.workspace = true
+mgrr-d3d9.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 bytemuck.workspace = true

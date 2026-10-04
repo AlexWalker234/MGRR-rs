@@ -1,0 +1,487 @@
+//! The game's own D3D9 shaders, translated to WGSL at load time.
+//!
+//! * `shader.dat`, `shader2.dat`, `shadereff.dat` (loose DATs of `vs_3_0` /
+//!   `ps_3_0` bytecode) are read from the user's install;
+//! * `shadersetting.bxm` maps a WMB material's shader name to its vertex /
+//!   pixel shader pair (`use_vsoname`, `use_psoname` → `shader_pso`), as the
+//!   engine's shader table (`0x00FB2B80` "shaderTblCreate") does;
+//! * each pair is translated once by `mgrr-d3d9` into one WESL module
+//!   (`vertex` + `fragment` entry points) whose constant registers are bound
+//!   by CTAB name: engine values that change per frame or per object (view /
+//!   projection / world matrices, the bone palette, view-space light
+//!   directions) are read from Bevy's view, mesh and skin bindings; everything
+//!   else is a `D3dMaterial` register filled on the CPU by
+//!   [`fill_constants`] (the per-draw constant block of `0x00FC9CE0`);
+//! * the material's WMB texture slots are bound to the pixel shader's
+//!   samplers by sampler name (`slot_for_sampler`); shared textures (WMB
+//!   texture refs not in the object's WTA) come from `core.dtt`'s
+//!   `pre_texture.wtb`.
+//!
+//! The generated source is never written to disk or the repository.
+//! Register map: `docs/re/shaders.md`; translator: `docs/shaders.md`.
+
+use super::material::{CullMode, D3dMaterial, RenderState, CUBE_SLOTS};
+use bevy::prelude::*;
+use bevy::shader::Shader;
+use mgrr_d3d9::bytecode::{TextureType, Usage};
+use mgrr_d3d9::ctab::{Constant, ConstantTable, RegisterSet};
+use mgrr_d3d9::wgsl::{translate, PairOptions, RelativeRange, ShaderInfo, StageBindings, VertexInput};
+use mgrr_d3d9::{Opcode, Shader as D3dShader};
+use mgrr_formats::bxm::Bxm;
+use mgrr_formats::dat::Dat;
+use mgrr_stage::gad::GadWork;
+use mgrr_vfs::Vfs;
+use std::collections::HashMap;
+use std::fmt::Write;
+use std::sync::Arc;
+
+/// Pixel-shader registers the translated shaders never use (the install's
+/// shaders stop below c204): engine inputs read by the generated overrides.
+pub mod reserved {
+    /// World-space direction towards the key light (w copied to `lightpos.w`).
+    pub const LIGHT_DIR: usize = 240;
+}
+
+/// Object category of the GAD apply scales (`m_scale[6]`).
+/// DEVIATION (inferred, not traced): 0 = player, 3 = stage (BG), 4 = effects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Category {
+    Player = 0,
+    Enemy = 1,
+    Object = 2,
+    Stage = 3,
+    Effect = 4,
+}
+
+/// Vertex attribute locations of the translated vertex shaders (the game's
+/// vertex declarations, `0x00F905E0..0x00F908E0`: position FLOAT3,
+/// normal FLOAT3 (own stream), texcoord FLOAT16_2, tangent UBYTE4N, colour
+/// UBYTE4N, blend indices UBYTE4, blend weights UBYTE4N).
+pub fn vertex_input(usage: Usage, index: u32) -> Option<VertexInput> {
+    let (location, uint) = match (usage, index) {
+        (Usage::Position, 0) => (0, false),
+        (Usage::Normal, 0) => (1, false),
+        (Usage::TexCoord, 0) => (2, false),
+        (Usage::TexCoord, 1) => (3, false),
+        (Usage::Tangent, 0) => (4, false),
+        (Usage::Color, 0) => (5, false),
+        (Usage::BlendIndices, 0) => (6, true),
+        (Usage::BlendWeight, 0) => (7, false),
+        _ => return None,
+    };
+    Some(VertexInput { location, uint })
+}
+
+/// How a pixel-shader sampler is fed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SamplerUse {
+    pub register: u32,
+    pub name: String,
+    pub texture_type: TextureType,
+    /// Cube slot (`D3dMaterial::c0..`) for cube samplers.
+    pub cube_slot: Option<usize>,
+}
+
+/// One translated vertex / pixel shader pair.
+#[derive(Debug)]
+pub struct Translated {
+    pub vs_name: String,
+    pub ps_name: String,
+    pub shader: Handle<Shader>,
+    pub vs_ctab: ConstantTable,
+    pub ps_ctab: ConstantTable,
+    /// Bit `n` = the vertex shader reads attribute location `n`.
+    pub vertex_inputs: u8,
+    pub samplers: Vec<SamplerUse>,
+    /// The pixel shader discards pixels itself (`texkill`): drawn as a cutout.
+    pub texkill: bool,
+}
+
+/// The install's shaders and the translations made so far.
+#[derive(Resource)]
+pub struct D3dShaders {
+    members: HashMap<String, Arc<Vec<u8>>>,
+    /// Material shader name (lower case) → (vso, pso) member names.
+    settings: HashMap<String, (String, String)>,
+    cache: HashMap<(String, String), Option<Arc<Translated>>>,
+    pub translated: usize,
+    pub failed: usize,
+}
+
+impl D3dShaders {
+    pub fn load(vfs: &Vfs) -> anyhow::Result<D3dShaders> {
+        let mut members = HashMap::new();
+        for file in ["shader.dat", "shader2.dat", "shadereff.dat"] {
+            let data = vfs.read_any(file)?;
+            let dat = Dat::parse(&data)?;
+            for e in &dat.entries {
+                // Names stored twice keep their first copy (the engine's
+                // lookup walks the table in order).
+                if let Some(b) = dat.bytes(e) {
+                    members.entry(e.name.to_ascii_lowercase()).or_insert_with(|| Arc::new(b.to_vec()));
+                }
+            }
+        }
+        let sb = vfs.read("shadersetting.bxm")?;
+        let bxm = Bxm::parse(&sb)?;
+        let works: Vec<HashMap<String, String>> = bxm
+            .root
+            .children_named("Work")
+            .map(|w| w.children.iter().map(|c| (c.name.clone(), c.text().trim().to_string())).collect())
+            .collect();
+        let by_name: HashMap<String, &HashMap<String, String>> =
+            works.iter().filter_map(|w| Some((w.get("shader_name")?.to_ascii_lowercase(), w))).collect();
+        let mut settings = HashMap::new();
+        for (name, w) in &by_name {
+            let (Some(vs), Some(ps)) = (w.get("use_vsoname"), w.get("use_psoname")) else { continue };
+            let pso = by_name
+                .get(&ps.to_ascii_lowercase())
+                .and_then(|p| p.get("shader_pso"))
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_ascii_lowercase())
+                .unwrap_or_else(|| format!("modelshader{}.pso", ps.to_ascii_lowercase()));
+            settings.insert(name.clone(), (format!("{}.vso", vs.to_ascii_lowercase()), pso));
+        }
+        info!("d3d shaders: {} members, {} shader settings", members.len(), settings.len());
+        Ok(D3dShaders { members, settings, cache: HashMap::new(), translated: 0, failed: 0 })
+    }
+
+    /// The (vso, pso) pair of a material shader name.
+    pub fn pair_for(&self, shader_name: &str) -> Option<&(String, String)> {
+        self.settings.get(&shader_name.to_ascii_lowercase())
+    }
+
+    pub fn bytes(&self, member: &str) -> Option<Arc<Vec<u8>>> {
+        self.members.get(&member.to_ascii_lowercase()).cloned()
+    }
+
+    /// The translated pair for a material shader name (`None` when unknown
+    /// or not translatable: the caller falls back to the stand-in shaders).
+    pub fn for_material(&mut self, shaders: &mut Assets<Shader>, shader_name: &str) -> Option<Arc<Translated>> {
+        // DEVIATION: `wtr` model shaders only add the depth-faded water fog
+        // over the scene (they read the scene depth, s13); the sea surface
+        // itself comes from the effect water shaders (shadereff.dat), not
+        // ported yet: the stand-in water draws it.
+        if shader_name.get(..3).is_some_and(|f| f.eq_ignore_ascii_case("wtr")) {
+            return None;
+        }
+        let (vs, ps) = self.pair_for(shader_name)?.clone();
+        self.pair(shaders, &vs, &ps)
+    }
+
+    pub fn pair(&mut self, shaders: &mut Assets<Shader>, vs: &str, ps: &str) -> Option<Arc<Translated>> {
+        let key = (vs.to_string(), ps.to_string());
+        if let Some(t) = self.cache.get(&key) {
+            return t.clone();
+        }
+        let t = match self.translate(shaders, vs, ps) {
+            Ok(t) => {
+                self.translated += 1;
+                Some(Arc::new(t))
+            }
+            Err(e) => {
+                self.failed += 1;
+                warn!("d3d shaders: {vs} + {ps} not translated: {e:#}");
+                None
+            }
+        };
+        self.cache.insert(key, t.clone());
+        t
+    }
+
+    fn translate(&self, shaders: &mut Assets<Shader>, vs_name: &str, ps_name: &str) -> anyhow::Result<Translated> {
+        let vb = self.bytes(vs_name).ok_or_else(|| anyhow::anyhow!("{vs_name} not in the shader DATs"))?;
+        let pb = self.bytes(ps_name).ok_or_else(|| anyhow::anyhow!("{ps_name} not in the shader DATs"))?;
+        let vs = D3dShader::parse(&vb)?;
+        let ps = D3dShader::parse(&pb)?;
+        let vs_ctab = vs.ctab_bytes().map(ConstantTable::parse).transpose()?.unwrap_or_default();
+        let ps_ctab = ps.ctab_bytes().map(ConstantTable::parse).transpose()?.unwrap_or_default();
+        let vs_info = ShaderInfo::of(&vs);
+        let ps_info = ShaderInfo::of(&ps);
+        if !vs_info.samplers.is_empty() {
+            anyhow::bail!("vertex texture fetch is not wired up");
+        }
+        let max_ps = ps_info.const_reads.iter().next_back().copied().unwrap_or(0);
+        if max_ps as usize >= reserved::LIGHT_DIR {
+            anyhow::bail!("pixel shader reads c{max_ps} (reserved range)");
+        }
+
+        let mut prelude = String::new();
+        prelude.push_str(PRELUDE);
+        // Samplers: 2D at s<n>, cube maps in the cube slots.
+        let mut samplers = Vec::new();
+        let mut ps_b = StageBindings { constants: "mgrr_ps_c".into(), ..default() };
+        let mut cube = 0;
+        for &(n, ty) in &ps_info.samplers {
+            let name = ps_ctab.find(RegisterSet::Sampler, n).map(|c| c.name.clone()).unwrap_or_default();
+            let use_ = match ty {
+                TextureType::Cube => {
+                    if cube >= CUBE_SLOTS {
+                        anyhow::bail!("more than {CUBE_SLOTS} cube samplers");
+                    }
+                    let b = 34 + 2 * cube as u32;
+                    let _ = writeln!(prelude, "@group(constants::MATERIAL_BIND_GROUP) @binding({b}) var mgrr_cube{cube}_t: texture_cube<f32>;");
+                    let _ = writeln!(prelude, "@group(constants::MATERIAL_BIND_GROUP) @binding({}) var mgrr_cube{cube}_s: sampler;", b + 1);
+                    ps_b.samplers.insert(n, (format!("mgrr_cube{cube}_t"), format!("mgrr_cube{cube}_s")));
+                    cube += 1;
+                    SamplerUse { register: n, name, texture_type: ty, cube_slot: Some(cube - 1) }
+                }
+                TextureType::Tex2d => {
+                    let b = 2 + 2 * n;
+                    let _ = writeln!(prelude, "@group(constants::MATERIAL_BIND_GROUP) @binding({b}) var mgrr_s{n}_t: texture_2d<f32>;");
+                    let _ = writeln!(prelude, "@group(constants::MATERIAL_BIND_GROUP) @binding({}) var mgrr_s{n}_s: sampler;", b + 1);
+                    ps_b.samplers.insert(n, (format!("mgrr_s{n}_t"), format!("mgrr_s{n}_s")));
+                    SamplerUse { register: n, name, texture_type: ty, cube_slot: None }
+                }
+                t => anyhow::bail!("sampler s{n} of type {t:?}"),
+            };
+            samplers.push(use_);
+        }
+        let mut vs_b = StageBindings { constants: "mgrr_vs_c".into(), ..default() };
+        vs_b.prologue = "    mgrr_instance = inp.instance_index;\n    mgrr_world = mesh_functions::get_world_from_local(mgrr_instance);\n".into();
+        engine_overrides(&vs_ctab, &mut vs_b, true);
+        engine_overrides(&ps_ctab, &mut ps_b, false);
+
+        let opts = PairOptions {
+            vs: vs_b,
+            ps: ps_b,
+            vertex_input: &vertex_input,
+            instance_index: true,
+            color_targets: 1,
+            half_pixel: Some("(vec2<f32>(1.0) / view.viewport.zw)".into()),
+            alpha_test: None,
+            depth_output: false,
+            color_transform: Some("mgrr_gamma_out".into()),
+        };
+        let source = translate(Some(&vs), Some(&ps), &prelude, &opts)?;
+        if std::env::var_os("MGRR_DUMP_WGSL").is_some() {
+            let dir = std::path::Path::new("re/tmp/wgsl");
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(dir.join(format!("{}__{}.wesl", vs_name.replace('.', "_"), ps_name.replace('.', "_"))), &source);
+        }
+        let name = format!("{}__{}", vs_name.replace('.', "_"), ps_name.replace('.', "_"));
+        let shader = super::material::register_runtime_shader(shaders, &name, source, true);
+        let mut vertex_inputs = 0u8;
+        for &(_, u, i, _) in &vs_info.inputs {
+            if let Some(v) = vertex_input(u, i) {
+                vertex_inputs |= 1 << v.location;
+            }
+        }
+        let texkill = ps.instructions.iter().any(|i| i.opcode == Opcode::TexKill);
+        Ok(Translated { vs_name: vs_name.into(), ps_name: ps_name.into(), shader, vs_ctab, ps_ctab, vertex_inputs, samplers, texkill })
+    }
+}
+
+/// Bevy bindings and helpers the generated modules use.
+const PRELUDE: &str = "\
+import bevy_pbr::render::mesh_view_bindings::view;
+import bevy_pbr::render::mesh_bindings::mesh;
+import bevy_pbr::render::mesh_functions;
+import bevy_pbr::render::skinning;
+
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mgrr_ps_c: array<vec4<f32>, 256>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var<uniform> mgrr_vs_c: array<vec4<f32>, 256>;
+
+var<private> mgrr_instance: u32;
+var<private> mgrr_world: mat4x4<f32>;
+
+// Row `r` of a column-vector matrix = D3D9 register `c<base + r>` of the
+// transposed matrix the engine uploads (`0x00F9E7B0`).
+fn mgrr_row(m: mat4x4<f32>, r: u32) -> vec4<f32> {
+    return vec4<f32>(m[0][r], m[1][r], m[2][r], m[3][r]);
+}
+
+// g_WorldArray: 3 registers per bone (rows 0..2 of the bone's world matrix).
+fn mgrr_bone_row(i: i32) -> vec4<f32> {
+    let k = u32(max(i, 0));
+    var m = mgrr_world;
+@if(SKINNED && !SKINS_USE_UNIFORM_BUFFERS) {
+    m = skinning::joint_matrices[mesh[mgrr_instance].current_skin_index + k / 3u];
+}
+@if(SKINNED && SKINS_USE_UNIFORM_BUFFERS) {
+    m = skinning::joint_matrices.data[k / 3u];
+}
+    return mgrr_row(m, k % 3u);
+}
+
+// View-space direction of a world-space direction.
+fn mgrr_view_dir(d: vec4<f32>) -> vec4<f32> {
+    return vec4<f32>((view.view_from_world * vec4<f32>(d.xyz, 0.0)).xyz, d.w);
+}
+
+// The game renders in gamma space (D3DRS_SRGBWRITEENABLE 0, textures sampled
+// raw): store the gamma value in the sRGB target unchanged.
+fn mgrr_gamma_out(c: vec4<f32>) -> vec4<f32> {
+    let x = clamp(c.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+    let lo = x / 12.92;
+    let hi = pow((x + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4));
+    return vec4<f32>(select(hi, lo, x <= vec3<f32>(0.04045)), c.a);
+}
+";
+
+/// GPU-side values by CTAB name (see the module docs).
+fn engine_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
+    for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
+        let matrix: Option<&str> = match c.name.as_str() {
+            "g_View" | "view" => Some("view.view_from_world"),
+            "g_Proj" | "proj" | "g_Projection" => Some("view.clip_from_view"),
+            "g_ViewProjection" | "g_ViewProj" | "g_ViewProjMatrix" | "g_OldViewProjection" => Some("view.clip_from_world"),
+            "g_ViewInverseMatrix" | "viewInverseMatrix" | "g_IView" => Some("view.world_from_view"),
+            "g_WorldMatrix" | "g_World" | "worldMatrix" | "g_oldWorld" if vertex => Some("mgrr_world"),
+            "g_WorldView" | "Rmodelview" if vertex => Some("(view.view_from_world * mgrr_world)"),
+            "g_WorldViewProj" | "g_WorldViewProjMatrix" if vertex => Some("(view.clip_from_world * mgrr_world)"),
+            _ => None,
+        };
+        if let Some(m) = matrix {
+            for r in 0..c.count.min(4) {
+                b.overrides.insert(c.register + r, format!("mgrr_row({m}, {r}u)"));
+            }
+            continue;
+        }
+        match c.name.as_str() {
+            // DEVIATION: the game uploads each draw's bone set (≤ 48 bones) and
+            // the vertices index that palette; our meshes carry skeleton bone
+            // indices (Bevy's joint list of the whole model), so the range
+            // covers 256 bones. Same matrices, same arithmetic.
+            "g_WorldArray" if vertex => {
+                b.relative.push(RelativeRange {
+                    start: c.register,
+                    count: c.count.max(3 * 256),
+                    direct_count: c.count,
+                    function: "mgrr_bone_row".into(),
+                })
+            }
+            "lightpos" | "eyeLightDir" | "g_eyeLightDir" if !vertex => {
+                b.overrides.insert(c.register, format!("mgrr_view_dir(mgrr_ps_c[{}])", reserved::LIGHT_DIR));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// WMB texture slot a pixel-shader sampler reads, by sampler name (from the
+/// slot lists of every material using each sampler, `docs/re/shaders.md`).
+pub fn slot_for_sampler(name: &str) -> Option<u32> {
+    Some(match name {
+        "Color_1_sampler" | "g_Sampler0" => 0,
+        "Color_2_sampler" => 1,
+        "normalmap_sampler" | "normalmap1_sampler" => 2,
+        "normalmap2_sampler" => 3,
+        "cubemap_sampler" | "cubemap2_sampler" => 4,
+        "tripleMask_sampler" | "A_Occ_sampler" => 7,
+        "specularmap_sampler" | "incidence_sampler" => 8,
+        "Spec_Pow_sampler" => 9,
+        "weightmap1_sampler" => 10,
+        _ => return None,
+    })
+}
+
+/// Per-stage values the constant provider needs.
+#[derive(Debug, Clone)]
+pub struct SceneConstants {
+    pub gad: Option<GadWork>,
+}
+
+impl SceneConstants {
+    pub fn new(gad: Option<GadWork>) -> Self {
+        SceneConstants { gad }
+    }
+}
+
+fn set(regs: &mut [Vec4], c: &Constant, v: Vec4) {
+    if let Some(r) = regs.get_mut(c.register as usize) {
+        *r = v;
+    }
+}
+
+/// Fills a material's constant registers the way the engine's per-draw
+/// constant block would (`0x00FC9CE0` / `0x00FC85F0` / `0x00FB0190`):
+/// CTAB defaults, the WMB material parameters from c40, then the stage
+/// lighting / fog / engine switches by name.
+pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], scene: &SceneConstants, category: Category, fog_index: usize) {
+    for (ctab, regs) in [(&t.ps_ctab, &mut mat.ps), (&t.vs_ctab, &mut mat.vs)] {
+        for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
+            if let Some(d) = &c.default {
+                for (k, ch) in d.as_chunks::<4>().0.iter().enumerate() {
+                    if let Some(r) = regs.get_mut(c.register as usize + k) {
+                        *r = Vec4::from_array(*ch);
+                    }
+                }
+            }
+        }
+    }
+    // Material parameters: pixel-shader constants from c40 (`0x00FC9CE0`
+    // copies the block to c40 with the shader's register count).
+    for (i, chunk) in params.chunks(4).enumerate() {
+        let mut v = [0.0f32; 4];
+        v[..chunk.len()].copy_from_slice(chunk);
+        if 40 + i < reserved::LIGHT_DIR {
+            mat.ps[40 + i] = Vec4::from_array(v);
+        }
+    }
+    let cat = category as usize;
+    let gad = scene.gad.as_ref();
+    let light0 = gad.and_then(|g| g.dir.first());
+    let amb0 = gad.and_then(|g| g.ambient.first());
+    let fog0 = gad.and_then(|g| g.fog.get(fog_index).or(g.fog.first()));
+    let light_color = light0.map_or(Vec3::ONE, |l| l.premultiplied() * l.apply_scale[cat]);
+    let light_dir = light0.map_or(Vec3::new(0.0, 1.0, 0.0), |l| l.direction());
+    let ambient = amb0.map_or(Vec3::splat(0.5), |a| a.premultiplied() * a.apply_scale[cat]);
+    let (fog_color, fog_near, fog_far) = fog0.map_or((Vec3::splat(0.5), 1.0e6, 1.0e6 + 1.0), |f| (f.color.truncate(), f.near, f.far));
+    // fogParam: fog factor = saturate((z_view + y) * x), 1 at near, 0 at far
+    // (view space looks down -z: z_view = -distance).
+    let fog_param = Vec4::new(1.0 / (fog_far - fog_near).max(1e-3), fog_far, 0.0, 0.0);
+    mat.ps[reserved::LIGHT_DIR] = light_dir.extend(0.0);
+    for (ctab, regs, vertex) in [(&t.ps_ctab, &mut mat.ps, false), (&t.vs_ctab, &mut mat.vs, true)] {
+        for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
+            match c.name.as_str() {
+                "light_Color" => set(regs, c, light_color.extend(1.0)),
+                "ambient_rate_rate" => set(regs, c, ambient.extend(1.0)),
+                "fog" | "g_FogCol" | "g_fogCol" => set(regs, c, fog_color.extend(0.0)),
+                "fogParam" if vertex => set(regs, c, fog_param),
+                "fogParam" | "g_FogParam" | "g_fogParam" => set(regs, c, fog_param),
+                "fognear" => set(regs, c, Vec4::splat(fog_near)),
+                "fogfar" => set(regs, c, Vec4::splat(fog_far)),
+                // Colour multiplier before the fog; w = output alpha (the
+                // engine writes 0 for opaque draws, `0x00FB0190`; cutouts
+                // need it as coverage, so 1).
+                "prefogcolor_enhance" | "finalcolor_enhance" => set(regs, c, Vec4::ONE),
+                "g_All_Offset" | "g_All_OffsetSp" | "g_uvOffset" => set(regs, c, Vec4::ZERO),
+                // No shadow maps yet: g_ShadowUse = 1 lights every pixel.
+                "g_ShadowUse" => set(regs, c, Vec4::ONE),
+                "g_ShadowFarInvPs" | "g_ShadowFarInv" => set(regs, c, Vec4::ZERO),
+                "g_TargetUvParam" => set(regs, c, Vec4::ZERO),
+                // Point / muzzle / spot lights off (w = 0 range).
+                "point_light1" | "point_light2" | "muzzle_light" | "point_lightEv0" | "point_lightEv1" | "point_lightEv2" => {
+                    set(regs, c, Vec4::ZERO)
+                }
+                "point_lightpos1" | "point_lightpos2" | "muzzle_lightpos" | "point_lightposEv0" | "point_lightposEv1" | "point_lightposEv2" => {
+                    set(regs, c, Vec4::new(0.0, 0.0, 1.0e5, 0.0))
+                }
+                "g_SkyHemisphereColor" | "g_GroundHemisphereColor" => set(regs, c, Vec4::ZERO),
+                _ => {}
+            }
+        }
+    }
+    // Specular scale per category (`m_SpecApplyScale`): specularParam.x.
+    if let (Some(l), Some(c)) = (light0, t.ps_ctab.by_name("specularParam")) {
+        if let Some(r) = mat.ps.get_mut(c.register as usize) {
+            r.x *= l.spec_apply_scale[cat];
+        }
+    }
+}
+
+/// Render state of a translated material. DEVIATION: the original's blend /
+/// alpha-test states come from `ShaderSign.dat` (`0x00FB73D0`), not traced
+/// yet: shaders that discard pixels (`texkill`) draw as alpha-to-coverage
+/// cutouts, double-sided; `gla` (glass) blends; everything else is opaque.
+pub fn render_state(shader_name: &str, t: &Translated) -> RenderState {
+    let family = shader_name.get(..3).unwrap_or("").to_ascii_lowercase();
+    if family == "gla" {
+        RenderState { cull: CullMode::None, alpha: AlphaMode::Blend }
+    } else if t.texkill {
+        RenderState { cull: CullMode::None, alpha: AlphaMode::AlphaToCoverage }
+    } else {
+        RenderState { cull: CullMode::Back, alpha: AlphaMode::Opaque }
+    }
+}

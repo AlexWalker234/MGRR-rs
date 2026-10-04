@@ -13,11 +13,14 @@
 //! object space) are bound to one extra joint after the skeleton's bones
 //! (index = bone count) whose matrix is the object's transform.
 
-use super::material::{approx, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
+use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, SceneConstants, Translated};
+use super::material::{approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
 use super::texture::TextureCache;
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
+use bevy::shader::Shader;
+use mgrr_d3d9::bytecode::TextureType;
 use mgrr_formats::wmb::Wmb;
 use mgrr_formats::wta::TextureSet;
 use mgrr_render::material::{PipelineKind, ShadingParams};
@@ -33,6 +36,19 @@ pub struct MaterialInfo {
     /// Pixel-shader constants from c40 (`Material::parameters`).
     pub parameters: Vec<f32>,
     pub shading: ShadingParams,
+    /// Drawn with the game's translated shaders: "vso + pso".
+    pub translated: Option<String>,
+}
+
+/// The translated-shader side of a model upload (`render::d3d`).
+pub struct D3dUpload<'a> {
+    pub shaders: &'a mut D3dShaders,
+    pub assets: &'a mut Assets<Shader>,
+    pub scene: &'a SceneConstants,
+    pub category: Category,
+    /// Which of the GAD's 16 FogParams the model uses. DEVIATION (inferred):
+    /// 2 (the 16 km fog) for the common room's sky dome and far scenery, else 0.
+    pub fog: usize,
 }
 
 /// One draw of a model.
@@ -74,12 +90,17 @@ pub struct ModelUpload<'a> {
     pub images: &'a mut Assets<Image>,
     pub textures: &'a mut TextureCache,
     pub lighting: &'a Lighting,
+    /// Use the game's own shaders (else the stand-in WESL).
+    pub d3d: Option<D3dUpload<'a>>,
 }
 
 /// Mesh for one batch (counter-clockwise, see the module docs). Without
 /// `skin` the batch stays in its bind pose (the viewer draws every model
-/// but the player with an identity palette).
-pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool) -> Option<Mesh> {
+/// but the player with an identity palette). With `d3d` the mesh also
+/// carries the attributes of the game's vertex declarations
+/// (`material::d3d_attr`) and its skin weights are the file's (not
+/// renormalised, as the game's vertex shaders read them).
+pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool, d3d: bool) -> Option<Mesh> {
     let b = wmb.batches.get(d.batch)?;
     let verts = wmb.batch_vertices(b)?;
     let idx = wmb.batch_indices(b)?;
@@ -105,6 +126,26 @@ pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool) -> Option
         .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv)
         .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, uv2)
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col);
+    if d3d {
+        // UBYTE4N tangent: the file's bytes ((v - 127) / 127 decoded).
+        let tan_raw: Vec<[u8; 4]> =
+            verts.iter().map(|v| v.tangent.map(|t| (t * 127.0 + 127.0).round().clamp(0.0, 255.0) as u8)).collect();
+        let col_raw: Vec<[u8; 4]> = verts.iter().map(|v| v.color).collect();
+        mesh.insert_attribute(d3d_attr::TANGENT, VertexAttributeValues::Unorm8x4(tan_raw));
+        mesh.insert_attribute(d3d_attr::COLOR, VertexAttributeValues::Unorm8x4(col_raw));
+        let unskinned = d.bone_set.filter(|_| skin).is_none();
+        if unskinned {
+            // Skinned vertex formats drawn without a skeleton (stage pieces):
+            // the bone palette is the object's world matrix for every slot.
+            let idx: Vec<[u16; 4]> = verts.iter().map(|v| v.bone_indices.map(u16::from)).collect();
+            let w: Vec<[f32; 4]> = verts
+                .iter()
+                .map(|v| if v.bone_weights.iter().sum::<f32>() <= 1e-3 { [1.0, 0.0, 0.0, 0.0] } else { v.bone_weights })
+                .collect();
+            mesh.insert_attribute(d3d_attr::BLEND_INDICES, VertexAttributeValues::Uint16x4(idx));
+            mesh.insert_attribute(d3d_attr::BLEND_WEIGHT, w);
+        }
+    }
     if let Some(set) = d.bone_set.filter(|_| skin).and_then(|s| wmb.bone_sets.get(s)) {
         let extra = wmb.bones.len() as u16;
         let mut joints = Vec::with_capacity(n);
@@ -123,12 +164,13 @@ pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool) -> Option
                 // in the viewer's palette, here the object joint).
                 let bone = set.get(v.bone_indices[k] as usize).copied().unwrap_or(0xFF);
                 j[k] = if bone == 0xFF || bone as usize >= wmb.bones.len() { extra } else { bone as u16 };
-                // The viewer packs weights to u8 (Unorm8x4) and renormalises.
+                // The viewer packs weights to u8 (Unorm8x4) and renormalises;
+                // the game's shaders read the UBYTE4N weights as they are.
                 let q = (v.bone_weights[k] * 255.0).round().clamp(0.0, 255.0) / 255.0;
                 w[k] = q;
             }
             let qs: f32 = w.iter().sum();
-            if qs > 1e-6 {
+            if qs > 1e-6 && !d3d {
                 w.iter_mut().for_each(|x| *x /= qs);
             }
             joints.push(j);
@@ -147,11 +189,60 @@ pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool) -> Option
     Some(mesh)
 }
 
+/// Material for WMB material `index` drawn with the game's translated
+/// shaders: constants by CTAB name, WMB texture slots bound to the pixel
+/// shader's samplers by name, every texture sampled raw (gamma space).
+fn upload_material_d3d(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], t: &Translated, resolved: &mut (usize, usize)) -> D3dMaterial {
+    let m = &wmb.materials[index];
+    let (scene, category, fog) = up.d3d.as_ref().map(|d| (d.scene, d.category, d.fog)).expect("d3d upload");
+    let mut mat = D3dMaterial { vertex: Some(t.shader.clone()), fragment: t.shader.clone(), vertex_inputs: t.vertex_inputs | 1, ..default() };
+    fill_constants(&mut mat, t, &m.parameters, scene, category, fog);
+    mat.state = render_state(&m.shader_name, t);
+    let slot_tex = |slot: u32| m.textures.iter().find(|x| x.slot == slot).and_then(|x| wmb.textures.get(x.texture as usize)).map(|r| r.id);
+    if slot_tex(0).is_some() {
+        resolved.1 += 1;
+    }
+    for s in &t.samplers {
+        let id = slot_for_sampler(&s.name).and_then(slot_tex);
+        if s.texture_type == TextureType::Cube {
+            let h = id.and_then(|id| up.textures.get_cube(up.images, sets, id)).unwrap_or_else(|| up.textures.grey_cube.clone());
+            *mat.cube_mut(s.cube_slot.unwrap_or(0)) = Some(h);
+            continue;
+        }
+        let h = id.and_then(|id| up.textures.get(up.images, sets, id, false));
+        if s.name == "Color_1_sampler" && h.is_some() {
+            resolved.0 += 1;
+        }
+        let fallback = match s.name.as_str() {
+            n if n.starts_with("normalmap") => up.textures.flat_normal.clone(),
+            _ => up.textures.white_linear.clone(),
+        };
+        *mat.sampler_mut(s.register as usize) = Some(h.unwrap_or(fallback));
+    }
+    mat
+}
+
 /// Material for WMB material `index`: approximation shader, lighting,
 /// parameters (c40..), albedo (s0) and normal map (s3).
 fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], resolved: &mut (usize, usize)) -> (D3dMaterial, MaterialInfo) {
     let m = &wmb.materials[index];
     let shading = material_shading(wmb, m, sets);
+    let translated = match up.d3d.as_mut() {
+        Some(d) => d.shaders.for_material(d.assets, &m.shader_name),
+        None => None,
+    };
+    if let Some(t) = translated {
+        let mat = upload_material_d3d(up, wmb, index, sets, &t, resolved);
+        let slots = m.textures.iter().filter_map(|x| Some((x.slot, wmb.textures.get(x.texture as usize)?.id))).collect();
+        let info = MaterialInfo {
+            shader_name: m.shader_name.clone(),
+            slots,
+            parameters: m.parameters.clone(),
+            shading,
+            translated: Some(format!("{} + {}", t.vs_name, t.ps_name)),
+        };
+        return (mat, info);
+    }
     let mut mat = D3dMaterial::default();
     let mut albedo = None;
     let mut normal = None;
@@ -205,7 +296,7 @@ fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&Textu
     };
     mat.fragment = if shading.pipeline == PipelineKind::Water { WATER_SHADER } else { MODEL_SHADER };
     mat.vertex = Some(MODEL_VERTEX_SHADER);
-    let info = MaterialInfo { shader_name: m.shader_name.clone(), slots, parameters: m.parameters.clone(), shading };
+    let info = MaterialInfo { shader_name: m.shader_name.clone(), slots, parameters: m.parameters.clone(), shading, translated: None };
     (mat, info)
 }
 
@@ -223,13 +314,21 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
     for i in 0..wmb.materials.len() {
         let (mat, info) = upload_material(up, wmb, i, sets, &mut model.albedo_resolved);
         if verbose {
-            info!("{name} material {i}: {} {:?} slots {:x?} state {:?}", info.shader_name, info.shading, info.slots, mat.state);
+            info!(
+                "{name} material {i}: {} {} slots {:x?} state {:?} params {:?}",
+                info.shader_name,
+                info.translated.as_deref().map_or_else(|| format!("stand-in {:?}", info.shading), |t| t.to_string()),
+                info.slots,
+                mat.state,
+                info.parameters
+            );
         }
         model.materials.push(up.materials.add(mat));
         model.material_info.push(info);
     }
+    let d3d = up.d3d.is_some();
     for d in build_draws(wmb) {
-        let Some(mesh) = batch_mesh(wmb, &d, skin) else { continue };
+        let Some(mesh) = batch_mesh(wmb, &d, skin, d3d) else { continue };
         model.draws.push(ModelDraw {
             mesh: up.meshes.add(mesh),
             material: d.material,

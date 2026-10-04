@@ -5,12 +5,14 @@
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameSet, GameVfs};
+use crate::render::d3d::Category;
 use crate::render::model::{inverse_bindposes, upload_model};
 use crate::render::spawn_model_draws;
 use crate::stage::{StageEntity, StageInfo, Uploads};
 use anyhow::{Context as ContextExt, Result};
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
+use mgrr_formats::wta::TextureSet;
 use mgrr_vfs::object::ObjectFiles;
 
 /// Raiden's body.
@@ -42,7 +44,11 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     let (wmb, tex) = files.model()?;
     let motions = vfs.read(&cli.anim_dat).with_context(|| format!("loading {}", cli.anim_dat))?;
     let mut animator = Animator::load(&motions, &wmb, &cli.motion_script()?, cli.fade)?;
-    let model = upload_model(&mut up.upload(&stage.lighting), "pl0100", &wmb, &[&tex], true);
+    let shared = up.shared_bytes();
+    let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
+    let mut sets: Vec<&TextureSet> = vec![&tex];
+    sets.extend(shared_set.iter());
+    let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), "pl0100", &wmb, &sets, true);
     info!("{BODY}: {} draws, {} triangles, {} bones", model.draws.len(), model.triangles(), model.bones);
 
     let root = commands
@@ -68,7 +74,9 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     if !cli.no_sword {
         let files = ObjectFiles::load(vfs, SWORD).with_context(|| format!("loading {SWORD}"))?;
         let (wmb, tex) = files.model()?;
-        let model = upload_model(&mut up.upload(&stage.lighting), "pl0102", &wmb, &[&tex], false);
+        let mut sets: Vec<&TextureSet> = vec![&tex];
+        sets.extend(shared_set.iter());
+        let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), "pl0102", &wmb, &sets, false);
         let sword = commands
             .spawn((
                 Sword { base: Vec3::ZERO, tip: Vec3::ZERO },

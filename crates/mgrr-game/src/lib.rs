@@ -116,6 +116,26 @@ fn boot(world: &mut World) {
         let bc = render::texture::bc_supported(world.get_resource::<bevy::render::renderer::RenderDevice>());
         let ui = world.resource_scope(|_, mut images: Mut<Assets<Image>>| ui::UiState::new(&vfs, &mut images, bc))?;
         world.insert_resource(ui);
+        match stage::SharedTextures::load(&vfs) {
+            Ok(s) => {
+                world.insert_resource(s);
+            }
+            Err(e) => warn!("shared textures: {e:#}"),
+        }
+        if !world.resource::<Cli>().standin_shaders {
+            match render::d3d::D3dShaders::load(&vfs) {
+                Ok(s) => {
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| render::filter::build_filter_shader(&s, &mut shaders)) {
+                        Ok(h) => {
+                            world.insert_resource(render::filter::FilterShader(h));
+                        }
+                        Err(e) => warn!("filter00.pso not translated: {e:#}"),
+                    }
+                    world.insert_resource(s);
+                }
+                Err(e) => warn!("the game's shaders could not be loaded ({e:#}); using the stand-in shaders"),
+            }
+        }
         Ok(())
     })();
     if let Err(e) = result {

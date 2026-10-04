@@ -370,7 +370,10 @@ fn save_png(path: &Path, w: u32, h: u32, rgba: &[u8]) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let file = std::io::BufWriter::new(std::fs::File::create(path)?);
-    PngEncoder::new_with_quality(file, CompressionType::Default, FilterType::Adaptive).write_image(rgba, w, h, image::ExtendedColorType::Rgba8)?;
+    // The frame is shown opaque; the alpha channel holds whatever the game's
+    // shaders write there (masks for later passes), so drop it.
+    let rgb: Vec<u8> = rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+    PngEncoder::new_with_quality(file, CompressionType::Default, FilterType::Adaptive).write_image(&rgb, w, h, image::ExtendedColorType::Rgb8)?;
     Ok(())
 }
 

@@ -71,7 +71,7 @@ fn try_load(world: &mut World) -> Result<()> {
         let bc = up.textures.bc;
         let n = fx.preload_textures(&mut up.images, bc);
         info!("effects: {n} texture frames preloaded");
-        stage.water = spawn_water(&mut commands, &mut up, &fx.lib, &stage.lighting);
+        stage.water = spawn_water(&mut commands, &mut up, &fx.lib, &stage.lighting, &stage.scene);
         if !cli.no_player {
             spawn_player(&mut commands, &mut up, &vfs, &stage, &cli, &mut inv)?;
         }
@@ -87,6 +87,13 @@ fn try_load(world: &mut World) -> Result<()> {
         info!("attack windows: {windows:.2?}");
     }
     world.resource_mut::<Effects>().attack_windows = windows;
+
+    // The stage's colour grading (the game's filter00 pass) when the game's
+    // shaders draw the scene.
+    let filter = (!cli.no_filter && world.contains_resource::<crate::render::filter::FilterShader>())
+        .then(|| world.resource::<crate::stage::StageInfo>().scene.gad.as_ref().and_then(|g| g.filter.as_ref()).map(crate::render::filter::FilterGpu::from_gad))
+        .flatten();
+    world.resource_mut::<crate::render::filter::FilterFrame>().params = filter;
 
     // Sound: stage banks + BGM; `--fx` explosions at their positions.
     let stage_desc = world.resource::<crate::stage::StageInfo>().desc.clone();

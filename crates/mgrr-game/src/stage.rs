@@ -7,10 +7,12 @@
 //! system). See `docs/stages.md`.
 
 use crate::game::{AppState, GameClock, GameVfs};
+use crate::render::d3d::{Category, D3dShaders, SceneConstants};
 use crate::render::material::D3dMaterial;
-use crate::render::model::{upload_model, GameModel, ModelUpload};
+use crate::render::model::{upload_model, D3dUpload, GameModel, ModelUpload};
 use crate::render::texture::TextureCache;
 use crate::render::{spawn_model_draws, SceneBackground};
+use bevy::shader::Shader;
 use anyhow::Result;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -31,6 +33,8 @@ pub struct StageInfo {
     pub desc: StageDesc,
     pub start: PlayerStart,
     pub lighting: Lighting,
+    /// Shader constants of the stage (GAD Work 0) for translated shaders.
+    pub scene: SceneConstants,
     /// Water materials (their wave time is the stage time).
     pub water: Vec<Handle<D3dMaterial>>,
     pub models: usize,
@@ -57,17 +61,48 @@ pub struct Uploads<'w> {
     pub materials: ResMut<'w, Assets<D3dMaterial>>,
     pub images: ResMut<'w, Assets<Image>>,
     pub textures: ResMut<'w, TextureCache>,
+    /// The game's shaders (absent with `--standin-shaders`).
+    pub d3d: Option<ResMut<'w, D3dShaders>>,
+    pub shaders: ResMut<'w, Assets<Shader>>,
+    pub shared: Option<Res<'w, SharedTextures>>,
 }
 
 impl Uploads<'_> {
-    pub fn upload<'a>(&'a mut self, lighting: &'a Lighting) -> ModelUpload<'a> {
+    /// Upload context; `scene` = the stage's shader constants (translated
+    /// shaders are used when they and the game's shaders are available).
+    pub fn upload<'a>(&'a mut self, lighting: &'a Lighting, scene: Option<&'a SceneConstants>, category: Category) -> ModelUpload<'a> {
+        let d3d = match (self.d3d.as_deref_mut(), scene) {
+            (Some(shaders), Some(scene)) => Some(D3dUpload { shaders, assets: &mut self.shaders, scene, category, fog: 0 }),
+            _ => None,
+        };
         ModelUpload {
             meshes: &mut self.meshes,
             materials: &mut self.materials,
             images: &mut self.images,
             textures: &mut self.textures,
             lighting,
+            d3d,
         }
+    }
+
+    /// `core.dtt`'s `pre_texture.wtb` (shared textures: env cubes, spec LUTs).
+    pub fn shared_bytes(&self) -> Option<std::sync::Arc<Vec<u8>>> {
+        self.shared.as_ref().map(|s| s.0.clone())
+    }
+}
+
+/// `core.dtt`'s `pre_texture.wtb`: the textures WMB materials reference
+/// without carrying them (flag 0x63 refs: env cube maps, spec-power LUTs,
+/// triple masks).
+#[derive(Resource, Clone)]
+pub struct SharedTextures(pub std::sync::Arc<Vec<u8>>);
+
+impl SharedTextures {
+    pub fn load(vfs: &mgrr_vfs::Vfs) -> Result<SharedTextures> {
+        let dtt = vfs.read("core.dtt")?;
+        let dat = Dat::parse(&dtt)?;
+        let wtb = dat.get("pre_texture.wtb").ok_or_else(|| anyhow::anyhow!("core.dtt has no pre_texture.wtb"))?;
+        Ok(SharedTextures(std::sync::Arc::new(wtb.to_vec())))
     }
 }
 
@@ -103,19 +138,34 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
     });
 
     // Models, textures looked up in their own banks first, then in every
-    // other bank of the stage (as mgrr_stage::gpu::GpuStage::upload).
+    // other bank of the stage (as mgrr_stage::gpu::GpuStage::upload), then
+    // the shared core textures.
     let sets = stage.textures.iter().map(|b| b.texture_set()).collect::<Result<Vec<_>>>()?;
+    let scene = SceneConstants::new(stage.gad.clone());
+    let shared = up.shared_bytes();
+    let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
     let mut models: Vec<GameModel> = Vec::with_capacity(stage.models.len());
     let mut albedo = (0, 0);
     {
-        let mut ctx = up.upload(&lighting);
-        for m in &stage.models {
+        let common = stage.desc.common_room.clone();
+        let mut in_common = vec![false; stage.models.len()];
+        for inst in &stage.instances {
+            if Some(&inst.room) == common.as_ref() {
+                in_common[inst.model] = true;
+            }
+        }
+        let mut ctx = up.upload(&lighting, Some(&scene), Category::Stage);
+        for (mi, m) in stage.models.iter().enumerate() {
+            if let Some(d) = ctx.d3d.as_mut() {
+                d.fog = if in_common[mi] { 2 } else { 0 };
+            }
             let banks: Vec<&TextureSet> = m
                 .texture_banks
                 .iter()
                 .copied()
                 .chain((0..sets.len()).filter(|i| !m.texture_banks.contains(i)))
                 .filter_map(|i| sets.get(i))
+                .chain(shared_set.iter())
                 .collect();
             let gm = upload_model(&mut ctx, &m.name, &m.wmb, &banks, false);
             albedo.0 += gm.albedo_resolved.0;
@@ -147,6 +197,7 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         desc: stage.desc.clone(),
         start,
         lighting,
+        scene,
         water: Vec::new(),
         models: models.len(),
         instances: stage.instances.len(),
@@ -157,8 +208,10 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
 
 /// Water surfaces (`wtr` materials) of the loaded effect packs (all but
 /// core), at the identity transform; returns their materials.
-pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLibrary, lighting: &Lighting) -> Vec<Handle<D3dMaterial>> {
+pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLibrary, lighting: &Lighting, scene: &SceneConstants) -> Vec<Handle<D3dMaterial>> {
     let mut water = Vec::new();
+    let shared = up.shared_bytes();
+    let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
     for pack in effects.packs.iter().skip(1) {
         for m in &pack.models {
             let Ok(dat) = Dat::parse(&m.dat) else { continue };
@@ -175,7 +228,9 @@ pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLi
                 })
                 .unwrap_or_default();
             let name = format!("{}:{:04x}", pack.name, m.id);
-            let gm = upload_model(&mut up.upload(lighting), &name, &wmb, &[&tex], false);
+            let mut sets: Vec<&TextureSet> = vec![&tex];
+            sets.extend(shared_set.iter());
+            let gm = upload_model(&mut up.upload(lighting, Some(scene), Category::Effect), &name, &wmb, &sets, false);
             info!("water model {name}: {} triangles", gm.triangles());
             water.extend(gm.materials.iter().cloned());
             let e = commands.spawn((Transform::IDENTITY, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(name))).id();
@@ -225,7 +280,8 @@ fn clear_background(mut bg: ResMut<SceneBackground>) {
     *bg = SceneBackground::default();
 }
 
-fn unload_stage(mut commands: Commands, mut textures: ResMut<TextureCache>) {
+fn unload_stage(mut commands: Commands, mut textures: ResMut<TextureCache>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
     commands.remove_resource::<StageInfo>();
     textures.clear();
+    filter.params = None;
 }

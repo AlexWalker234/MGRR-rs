@@ -107,6 +107,13 @@ pub struct Cli {
     /// Hide the HUD and subtitles.
     #[arg(long)]
     pub no_hud: bool,
+    /// Draw with the stand-in WESL shaders instead of the game's own D3D9
+    /// shaders translated from the install (A/B comparison).
+    #[arg(long)]
+    pub standin_shaders: bool,
+    /// No colour-grading post pass (the GAD filter, filter00.pso).
+    #[arg(long)]
+    pub no_filter: bool,
     /// HUD values over time `seconds:life=..,energy=..,cells=..,bp=..,state=..`
     /// (without any, the viewer's demo script runs).
     #[arg(long)]

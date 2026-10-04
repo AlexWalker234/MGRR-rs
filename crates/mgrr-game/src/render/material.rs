@@ -26,7 +26,7 @@
 //! `forward_io::VertexOutput`.
 
 use bevy::asset::{uuid_handle, Asset};
-use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::mesh::{MeshVertexAttribute, MeshVertexBufferLayoutRef, VertexFormat};
 use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
@@ -38,6 +38,24 @@ use mgrr_render::Lighting;
 pub const CONSTANT_REGISTERS: usize = 256;
 /// D3D9 sampler registers `s0..s15`.
 pub const SAMPLER_REGISTERS: usize = 16;
+/// Cube-map sampler slots (a translated shader's cube samplers in order;
+/// bindings `34 + 2·k` / `35 + 2·k`).
+pub const CUBE_SLOTS: usize = 2;
+
+/// Vertex attributes of meshes drawn with translated vertex shaders, in the
+/// encodings of the game's vertex declarations (`render::d3d`).
+pub mod d3d_attr {
+    use super::*;
+    /// TANGENT0 as UBYTE4N (the raw WMB4 bytes).
+    pub const TANGENT: MeshVertexAttribute = MeshVertexAttribute::new("D3D_Tangent", 0x4d47_5201, VertexFormat::Unorm8x4);
+    /// COLOR0 as UBYTE4N (byte order of the file, no D3DCOLOR swizzle).
+    pub const COLOR: MeshVertexAttribute = MeshVertexAttribute::new("D3D_Color", 0x4d47_5202, VertexFormat::Unorm8x4);
+    /// BLENDINDICES0 of unskinned draws (stage pieces with skinned vertex
+    /// formats; Bevy's JOINT_INDEX would make the draw skinned).
+    pub const BLEND_INDICES: MeshVertexAttribute = MeshVertexAttribute::new("D3D_BlendIndices", 0x4d47_5203, VertexFormat::Uint16x4);
+    /// BLENDWEIGHT0 of unskinned draws.
+    pub const BLEND_WEIGHT: MeshVertexAttribute = MeshVertexAttribute::new("D3D_BlendWeight", 0x4d47_5204, VertexFormat::Float32x4);
+}
 
 /// Registers our approximation shaders read (not the game's own layout;
 /// a translated shader gets its constants where its CTAB says).
@@ -156,12 +174,22 @@ pub struct D3dMaterial {
     #[texture(32)]
     #[sampler(33)]
     pub s15: Option<Handle<Image>>,
+    /// Cube-map slots of translated shaders (`CUBE_SLOTS`).
+    #[texture(34, dimension = "cube")]
+    #[sampler(35)]
+    pub c0: Option<Handle<Image>>,
+    #[texture(36, dimension = "cube")]
+    #[sampler(37)]
+    pub c1: Option<Handle<Image>>,
     /// Fragment shader (a WESL/WGSL module with one `@fragment` entry that
     /// takes `bevy_pbr::render::forward_io::VertexOutput`).
     pub fragment: Handle<Shader>,
     /// Vertex shader; `None` = Bevy's mesh vertex shader.
     pub vertex: Option<Handle<Shader>>,
     pub state: RenderState,
+    /// Translated D3D9 vertex shader: bit `n` = it reads vertex attribute
+    /// location `n` (`render::d3d::vertex_input`); 0 = Bevy's layout.
+    pub vertex_inputs: u8,
 }
 
 impl Default for D3dMaterial {
@@ -185,9 +213,12 @@ impl Default for D3dMaterial {
             s13: None,
             s14: None,
             s15: None,
+            c0: None,
+            c1: None,
             fragment: MODEL_SHADER,
             vertex: None,
             state: RenderState::default(),
+            vertex_inputs: 0,
         }
     }
 }
@@ -212,6 +243,14 @@ impl D3dMaterial {
             13 => &mut self.s13,
             14 => &mut self.s14,
             _ => &mut self.s15,
+        }
+    }
+
+    /// Cube slot `k` (`CUBE_SLOTS`).
+    pub fn cube_mut(&mut self, k: usize) -> &mut Option<Handle<Image>> {
+        match k {
+            0 => &mut self.c0,
+            _ => &mut self.c1,
         }
     }
 
@@ -243,11 +282,39 @@ pub struct D3dMaterialKey {
     pub fragment: Handle<Shader>,
     pub vertex: Option<Handle<Shader>>,
     pub cull: CullMode,
+    pub vertex_inputs: u8,
 }
 
 impl From<&D3dMaterial> for D3dMaterialKey {
     fn from(m: &D3dMaterial) -> Self {
-        D3dMaterialKey { fragment: m.fragment.clone(), vertex: m.vertex.clone(), cull: m.state.cull }
+        D3dMaterialKey { fragment: m.fragment.clone(), vertex: m.vertex.clone(), cull: m.state.cull, vertex_inputs: m.vertex_inputs }
+    }
+}
+
+/// Vertex attribute at a translated shader's input location (the mesh's
+/// Bevy joint attributes when it is skinned, the D3D ones otherwise).
+fn d3d_attribute(location: u32, layout: &MeshVertexBufferLayoutRef) -> MeshVertexAttribute {
+    match location {
+        0 => Mesh::ATTRIBUTE_POSITION,
+        1 => Mesh::ATTRIBUTE_NORMAL,
+        2 => Mesh::ATTRIBUTE_UV_0,
+        3 => Mesh::ATTRIBUTE_UV_1,
+        4 => d3d_attr::TANGENT,
+        5 => d3d_attr::COLOR,
+        6 => {
+            if layout.0.contains(Mesh::ATTRIBUTE_JOINT_INDEX) {
+                Mesh::ATTRIBUTE_JOINT_INDEX
+            } else {
+                d3d_attr::BLEND_INDICES
+            }
+        }
+        _ => {
+            if layout.0.contains(Mesh::ATTRIBUTE_JOINT_WEIGHT) {
+                Mesh::ATTRIBUTE_JOINT_WEIGHT
+            } else {
+                d3d_attr::BLEND_WEIGHT
+            }
+        }
     }
 }
 
@@ -269,12 +336,18 @@ impl Material for D3dMaterial {
     fn specialize(
         _pipeline: &MaterialPipeline,
         descriptor: &mut RenderPipelineDescriptor,
-        _layout: &MeshVertexBufferLayoutRef,
+        layout: &MeshVertexBufferLayoutRef,
         key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
         let k = &key.bind_group_data;
         if let Some(v) = &k.vertex {
             descriptor.vertex.shader = v.clone();
+        }
+        if k.vertex_inputs != 0 {
+            // A translated vertex shader: its own attribute locations.
+            let attrs: Vec<_> =
+                (0..8u32).filter(|l| k.vertex_inputs & (1 << l) != 0).map(|l| d3d_attribute(l, layout).at_shader_location(l)).collect();
+            descriptor.vertex.buffers = vec![layout.0.get_layout(&attrs)?];
         }
         if let Some(f) = descriptor.fragment.as_mut() {
             f.shader = k.fragment.clone();

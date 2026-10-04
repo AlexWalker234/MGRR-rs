@@ -11,6 +11,8 @@
 //! DEVIATION (CLAUDE.md §9): the original is Direct3D 9; Bevy renders with
 //! wgpu (DX12 / Vulkan), reversed-Z infinite projection, MSAA.
 
+pub mod d3d;
+pub mod filter;
 pub mod material;
 pub mod model;
 pub mod texture;
@@ -88,7 +90,7 @@ pub struct GameRenderPlugin;
 
 impl Plugin for GameRenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(MaterialPlugin::<D3dMaterial>::default());
+        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin));
         insert_shader(app, &MODEL_SHADER, Shader::from_wesl(include_str!("shaders/model.wesl"), "embedded://mgrr_game/render/shaders/model.wesl"));
         insert_shader(app, &WATER_SHADER, Shader::from_wesl(include_str!("shaders/water.wesl"), "embedded://mgrr_game/render/shaders/water.wesl"));
         insert_shader(app, &MODEL_VERTEX_SHADER, Shader::from_wesl(include_str!("shaders/model_vs.wesl"), "embedded://mgrr_game/render/shaders/model_vs.wesl"));

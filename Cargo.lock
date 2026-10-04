@@ -3068,6 +3068,7 @@ dependencies = [
  "log",
  "mgrr-anim",
  "mgrr-audio",
+ "mgrr-d3d9",
  "mgrr-formats",
  "mgrr-fx",
  "mgrr-render",

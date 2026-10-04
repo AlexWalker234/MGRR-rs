@@ -42,11 +42,13 @@ pub struct VertexInput {
 }
 
 /// Relative constant reads of `c[start .. start + count)` answered by a host
-/// function `fn(i: i32) -> vec4<f32>` with `i` relative to `start`.
+/// function `fn(i: i32) -> vec4<f32>` with `i` relative to `start`; direct
+/// (non-relative) reads use it for `c[start .. start + direct_count)` only.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RelativeRange {
     pub start: u32,
     pub count: u32,
+    pub direct_count: u32,
     pub function: String,
 }
 
@@ -124,6 +126,9 @@ pub struct PairOptions<'a> {
     pub alpha_test: Option<AlphaTest>,
     /// Write the pixel shader's `oDepth` (when it has one).
     pub depth_output: bool,
+    /// Host function `fn(vec4<f32>) -> vec4<f32>` applied to `oC0` before it
+    /// is written (e.g. storing a gamma-space colour in an sRGB target).
+    pub color_transform: Option<String>,
 }
 
 /// What a shader declares and uses.
@@ -335,7 +340,7 @@ impl StageGen<'_> {
             return format!("({e})");
         }
         for r in &self.b.relative {
-            if reg >= r.start && reg < r.start + r.count {
+            if reg >= r.start && reg < r.start + r.direct_count {
                 return format!("{}({})", r.function, reg - r.start);
             }
         }
@@ -1042,7 +1047,14 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
         }
         out.push_str("    var out: PsOutput;\n");
         for i in 0..opts.color_targets {
-            let _ = writeln!(out, "    out.color{i} = oC{i};");
+            match (&opts.color_transform, i) {
+                (Some(f), 0) => {
+                    let _ = writeln!(out, "    out.color0 = {f}(oC0);");
+                }
+                _ => {
+                    let _ = writeln!(out, "    out.color{i} = oC{i};");
+                }
+            }
         }
         if depth {
             out.push_str("    out.depth = oDepth;\n");
@@ -1087,6 +1099,7 @@ pub fn translate_standalone(shader: &Shader) -> Result<String> {
         half_pixel: None,
         alpha_test: None,
         depth_output: true,
+        color_transform: None,
     };
     match shader.stage {
         Stage::Vertex => translate(Some(shader), None, &prelude, &opts),

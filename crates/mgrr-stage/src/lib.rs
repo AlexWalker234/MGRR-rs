@@ -15,6 +15,7 @@
 //!   (`*_col.hkx`) and `ShaderArea.bxm`; its `.dtt` holds `r<c><nn>scr.wtb`.
 
 pub mod gpu;
+pub mod gad;
 pub mod lighting;
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -189,6 +190,8 @@ pub struct Stage {
     pub instances: Vec<StageInstance>,
     pub textures: Vec<TextureBlob>,
     pub lighting: Option<StageLighting>,
+    /// The lighting .gad's Work 0 in full (shader constants, filter).
+    pub gad: Option<gad::GadWork>,
     pub stats: LoadStats,
 }
 
@@ -221,6 +224,7 @@ impl Stage {
             instances: Vec::new(),
             textures: Vec::new(),
             lighting: None,
+            gad: None,
             stats: LoadStats::default(),
         };
         let mut rooms = Vec::new();
@@ -255,6 +259,10 @@ impl Stage {
                 match StageLighting::from_gad(dat.bytes(e).unwrap_or(&[])) {
                     Ok(l) => {
                         stage.lighting = Some(l);
+                        match gad::GadWork::parse(dat.bytes(e).unwrap_or(&[]), 0) {
+                            Ok(g) => stage.gad = Some(g),
+                            Err(err) => log::warn!("{}: {err}", e.name),
+                        }
                         break;
                     }
                     Err(err) => log::warn!("{}: {err}", e.name),

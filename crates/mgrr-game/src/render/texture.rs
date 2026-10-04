@@ -103,6 +103,35 @@ pub fn dds_image(dds: &Dds, srgb: bool, bc: bool, sampler: ImageSampler) -> Opti
     Some(image)
 }
 
+/// A cube-map DDS (6 faces, each with its mip chain, in the file's
+/// face-major order = wgpu's layer-major upload order) as a cube `Image`.
+/// BC formats only (the install's cube maps are DXT).
+pub fn dds_cube_image(dds: &Dds, srgb: bool, bc: bool, sampler: ImageSampler) -> Option<Image> {
+    use bevy::render::render_resource::{TextureViewDescriptor, TextureViewDimension};
+    if !dds.cubemap || dds.width == 0 || dds.width != dds.height || !bc || !dds.width.is_multiple_of(4) {
+        return None;
+    }
+    let format = bc_format(dds.format, srgb)?;
+    let max_mips = 32 - dds.width.leading_zeros();
+    let mips = dds.mip_count.clamp(1, max_mips);
+    let block = dds.format.block_bytes()?;
+    let level_bytes = |l: u32| -> usize {
+        let w = (dds.width >> l).max(1).div_ceil(4) as usize;
+        w * w * block
+    };
+    let face_bytes: usize = (0..mips).map(level_bytes).sum();
+    if dds.payload.len() < face_bytes * 6 {
+        return None;
+    }
+    let size = Extent3d { width: dds.width, height: dds.height, depth_or_array_layers: 6 };
+    let mut image = Image::new_uninit(size, TextureDimension::D2, format, RenderAssetUsages::RENDER_WORLD);
+    image.texture_descriptor.mip_level_count = mips;
+    image.data = Some(dds.payload[..face_bytes * 6].to_vec());
+    image.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
+    image.sampler = sampler;
+    Some(image)
+}
+
 fn cpu_image(dds: &Dds, srgb: bool, size: Extent3d, sampler: ImageSampler) -> Option<Image> {
     let rgba = dds.decode_rgba8()?;
     let format = if srgb { TextureFormat::Rgba8UnormSrgb } else { TextureFormat::Rgba8Unorm };
@@ -133,20 +162,42 @@ pub struct TextureStats {
 #[derive(Resource)]
 pub struct TextureCache {
     map: HashMap<(u32, bool), Option<Handle<Image>>>,
+    cubes: HashMap<u32, Option<Handle<Image>>>,
     /// Missing albedo (shared refs, cube maps): white.
     pub white: Handle<Image>,
+    /// White, linear (translated shaders sample every texture raw).
+    pub white_linear: Handle<Image>,
+    /// Black, linear.
+    pub black_linear: Handle<Image>,
     /// Missing normal map: flat (128, 128, 255).
     pub flat_normal: Handle<Image>,
+    /// Missing cube map: mid grey, 1x1 per face.
+    pub grey_cube: Handle<Image>,
     pub bc: bool,
     pub stats: TextureStats,
+}
+
+/// A 1x1 cube map of one colour.
+fn solid_cube(rgba: [u8; 4]) -> Image {
+    use bevy::render::render_resource::{TextureViewDescriptor, TextureViewDimension};
+    let size = Extent3d { width: 1, height: 1, depth_or_array_layers: 6 };
+    let data: Vec<u8> = (0..6).flat_map(|_| rgba).collect();
+    let mut image = Image::new(size, TextureDimension::D2, data, TextureFormat::Rgba8Unorm, RenderAssetUsages::RENDER_WORLD);
+    image.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
+    image.sampler = model_sampler();
+    image
 }
 
 impl TextureCache {
     pub fn new(images: &mut Assets<Image>, bc: bool) -> Self {
         TextureCache {
             map: HashMap::new(),
+            cubes: HashMap::new(),
             white: images.add(solid_image([255; 4], true)),
+            white_linear: images.add(solid_image([255; 4], false)),
+            black_linear: images.add(solid_image([0, 0, 0, 255], false)),
             flat_normal: images.add(solid_image([128, 128, 255, 255], false)),
+            grey_cube: images.add(solid_cube([128, 128, 128, 255])),
             bc,
             stats: TextureStats::default(),
         }
@@ -179,6 +230,20 @@ impl TextureCache {
         h
     }
 
+    /// Cube map `id` from the first set that has it (BC only).
+    pub fn get_cube(&mut self, images: &mut Assets<Image>, sets: &[&TextureSet], id: u32) -> Option<Handle<Image>> {
+        if let Some(h) = self.cubes.get(&id) {
+            return h.clone();
+        }
+        let image = sets.iter().find_map(|s| s.get(id)).and_then(|t| {
+            let dds = Dds::parse(t.dds).ok()?;
+            dds_cube_image(&dds, false, self.bc, model_sampler())
+        });
+        let h = image.map(|i| images.add(i));
+        self.cubes.insert(id, h.clone());
+        h
+    }
+
     /// Distinct textures uploaded.
     pub fn uploaded(&self) -> usize {
         self.map.values().filter(|v| v.is_some()).count()
@@ -187,6 +252,7 @@ impl TextureCache {
     /// Drops every cached texture (stage unload).
     pub fn clear(&mut self) {
         self.map.clear();
+        self.cubes.clear();
         self.stats = TextureStats::default();
     }
 }
