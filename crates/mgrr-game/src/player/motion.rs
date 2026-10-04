@@ -38,6 +38,10 @@ pub struct AnimUnit {
     pub cancel_start: i32,
     pub cancel_valid: i32,
     pub mirror: bool,
+    /// The object whose motion this is (`other`, −1 = the map's own): a
+    /// boss's map lists the paired motions of its partner, e.g. RAY's
+    /// `0x10E` → `Pl0010_9060` for Raiden (`other` = `0x20010`).
+    pub other: i32,
 }
 
 /// `pl0010_animationMap.bxm`.
@@ -61,11 +65,16 @@ impl AnimationMap {
                 continue;
             }
             let i = |k: &str, d: i32| child_f32(u, k).map_or(d, |v| v as i32);
+            let other = i("other", -1);
+            // A partner's motion: `Pl<low 16 bits>` (`0x20010` → `Pl0010`,
+            // `0x20106` → `Pl0106`, as the DATs name them).
+            let motion = if other > 0 { format!("Pl{:04x}_{name}", other & 0xFFFF) } else { format!("{prefix}_{name}") };
             units.insert(
                 id as u32,
                 AnimUnit {
                     id: id as u32,
-                    motion: format!("{prefix}_{name}"),
+                    motion,
+                    other,
                     looping: i("loop", 0) != 0,
                     interpolate: child_f32(u, "interpolate").filter(|v| *v >= 0.0),
                     start_frame: child_f32(u, "startFrame").filter(|v| *v >= 0.0),
@@ -346,6 +355,12 @@ pub struct MotionLib {
 impl MotionLib {
     /// `dat` = `pl/pl0010.dat`, `prefix` = `pl0010`.
     pub fn load(dat_bytes: Vec<u8>, prefix: &str, skeleton: Skeleton) -> Result<MotionLib> {
+        Self::load_named(dat_bytes, prefix, prefix, skeleton)
+    }
+
+    /// The map `<map>_animationMap.bxm` naming motions `<motions>_<name4>`
+    /// (RAY's second body `em020a` plays `Em0200_*`).
+    pub fn load_named(dat_bytes: Vec<u8>, map: &str, prefix: &str, skeleton: Skeleton) -> Result<MotionLib> {
         let mut members = HashMap::new();
         {
             let dat = Dat::parse(&dat_bytes)?;
@@ -359,7 +374,7 @@ impl MotionLib {
             }
         }
         let get = |name: &str| members.get(name).map(|r| &dat_bytes[r.clone()]);
-        let map = match get(&format!("{prefix}_animationMap.bxm")) {
+        let map = match get(&format!("{map}_animationMap.bxm")) {
             Some(b) => AnimationMap::parse(b, prefix)?,
             None => AnimationMap::default(),
         };

@@ -362,6 +362,10 @@ fn tick_audio(
     due.sort_by(|a, b| a.0.total_cmp(&b.0));
     for (at, name, obj) in due {
         let id = e.names.resolve(&name);
+        // BGM events go to the music's game object (the sound manager posts
+        // `bgm_*` names on its BGM object; *inferred*), so their switches
+        // reach the playing music.
+        let obj = if name.starts_with("bgm_") { 0 } else { obj };
         let delay = ((at - t).max(0.0) * OUTPUT_RATE as f32) as u64;
         if !e.post_event_delayed(id, obj, delay) {
             debug!("sound event {name} not playable");

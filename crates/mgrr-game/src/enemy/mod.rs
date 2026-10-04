@@ -19,6 +19,7 @@ pub mod cut;
 pub mod em0010;
 pub mod em0030;
 pub mod gun;
+pub mod ray;
 pub mod set;
 
 use crate::anim::Animator;
@@ -27,7 +28,7 @@ use crate::render::d3d::Category;
 use crate::render::model::{inverse_bindposes, upload_model};
 use crate::stage::{StageEntity, StageInfo, Uploads};
 use anyhow::{Context as ContextExt, Result};
-use assets::{EnemyBody, GekkoClass, HitBody, SoldierClass, WeaponAsset};
+use assets::{EnemyBody, GekkoClass, HitBody, RayClass, SoldierClass, WeaponAsset};
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
 use brain::{Brain, Class};
@@ -119,6 +120,10 @@ pub struct EnemyPacks {
     pub rpg: Option<mgrr_fx::PackId>,
 }
 
+/// Sound banks the placed enemies need beyond `--sound-banks` (RAY's).
+#[derive(Resource, Debug, Default, Clone)]
+pub struct ExtraBanks(pub Vec<String>);
+
 /// Waves: enemies of later waves wait (hidden) until the earlier waves are
 /// cleared (DEVIATION: the game requests corps from its trigger scripts
 /// `<phase>.trg`, subsystem 15; `--waves` chains the `--enemies` corps).
@@ -165,6 +170,19 @@ fn corps_to_spawn(cli: &crate::cli::Cli, sub_bxm: Option<&[u8]>, subphase: &str)
         Some("none") => Vec::new(),
         Some(list) => list.split(',').filter_map(|s| s.trim().parse().ok()).collect(),
         None => sub_bxm.and_then(|b| set::enemy_request(b, subphase)).into_iter().collect(),
+    }
+}
+
+/// The boss corps a sub-phase's trigger script would request (DEVIATION:
+/// the `.trg` scripts are subsystem 15): R-00's RAY battle `pa15:btl_ray01`
+/// places corps 0 (`em0200`, `SetType` 0) and keeps corps 5 (`em020a`, the
+/// roof, requested by `btl_ray02_2_start`) waiting for the second half;
+/// `btl_ray02*` starts with corps 5. (corps, wave) pairs.
+pub fn boss_corps(phase: &str, sub: &str) -> Vec<(usize, usize)> {
+    match (phase, sub) {
+        ("pa15", s) if s.starts_with("btl_ray01") => vec![(0, 0), (5, 1)],
+        ("pa15", s) if s.starts_with("btl_ray02") => vec![(5, 0)],
+        _ => Vec::new(),
     }
 }
 
@@ -220,9 +238,12 @@ pub fn spawn_enemies(
         if let Some(set_bytes) = dat.get(&format!("{phase}_EnemySet.bxm")) {
             let set = EnemySet::parse(set_bytes)?;
             let sub = stage.desc.subphase.as_deref().unwrap_or("start");
-            let corps = corps_to_spawn(cli, dat.get(&format!("{phase}_sub.bxm")), sub);
-            for (w, &c) in corps.iter().enumerate() {
-                let wave = if cli.waves { w } else { 0 };
+            let mut corps: Vec<(usize, usize)> =
+                corps_to_spawn(cli, dat.get(&format!("{phase}_sub.bxm")), sub).into_iter().enumerate().map(|(w, c)| (c, if cli.waves { w } else { 0 })).collect();
+            if corps.is_empty() && cli.enemies.is_none() {
+                corps = boss_corps(phase, sub);
+            }
+            for &(c, wave) in &corps {
                 members.extend(set.members(c, difficulty).into_iter().map(|m| (m, wave)));
             }
             info!(
@@ -267,6 +288,36 @@ pub fn spawn_enemies(
     }
     packs.rifle = fx.lib.add_dat(vfs, "wp/wp004f.dat").ok().flatten();
     packs.rpg = fx.lib.add_dat(vfs, "wp/wp1003.dat").ok().flatten();
+    // RAY: its pack (`EffDataId` 0x20200, `em0200.eff`), its missiles'
+    // (`wpb002` / `wpb003`), its sound banks (`em0200.bnk`, the voices).
+    if members.iter().any(|(m, _)| Class::of(m.id) == Some(Class::Ray)) {
+        for (obj, dat) in [(ray::RAY01, "em/em0200.dat"), (0x3B002, "wp/wpb002.dat"), (0x3B003, "wp/wpb003.dat")] {
+            match fx.lib.add_dat(vfs, dat) {
+                Ok(Some(p)) => {
+                    packs.by_object.insert(obj, p);
+                }
+                Ok(None) => {}
+                Err(e) => warn!("RAY effects {dat}: {e:#}"),
+            }
+        }
+        commands.insert_resource(ExtraBanks(vec!["em/em0200.dat".into(), "em/eme020_us.dat".into()]));
+        // The missiles' models (`0x3B002` → `wpb002`, `0x3B003` → `wpb003`).
+        let mut ray_assets = crate::boss::RayAssets::default();
+        for (slot, dat, name) in [(0, "wp/wpb002.dat", "wpb002"), (1, "wp/wpb003.dat", "wpb003")] {
+            let loaded = mgrr_vfs::object::ObjectFiles::load(vfs, dat).map_err(|e| anyhow::anyhow!("{e:#}")).and_then(|f| {
+                let (wmb, tex) = f.model()?;
+                let mut sets: Vec<&TextureSet> = vec![&tex];
+                sets.extend(shared_set.as_ref());
+                Ok(upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), name, &wmb, &sets, false))
+            });
+            match loaded {
+                Ok(m) if slot == 0 => ray_assets.missile = Some(m),
+                Ok(m) => ray_assets.arm_missile = Some(m),
+                Err(e) => warn!("RAY missile {dat}: {e:#}"),
+            }
+        }
+        commands.insert_resource(ray_assets);
+    }
     commands.insert_resource(packs);
 
     let mut soldier_class: Option<Arc<SoldierClass>> = None;
@@ -321,6 +372,16 @@ pub fn spawn_enemies(
                 let lib = c.motion_lib(Skeleton::from_wmb(&body.wmb))?;
                 let g = em0030::Gekko::new(lib, Arc::new(c.params.clone()), info, seed, difficulty);
                 (Brain::Gekko(Box::new(g)), assets::gekko_weapons(info.set_type).to_vec())
+            }
+            Class::Ray => {
+                let c = RayClass::load(vfs, info.id)?;
+                let lib = c.motion_lib(Skeleton::from_wmb(&body.wmb))?;
+                let mut r = ray::Ray::new(lib, Arc::new(c.params.clone()), info, seed, difficulty);
+                if let Some(ratio) = cli.boss_hp {
+                    r.hp = ((r.max_hp as f32 * ratio).round() as i32).clamp(1, r.max_hp);
+                }
+                info!("RAY {}: {} hit points (SetType {}), parts {:?}", info.object_name(), r.hp, info.set_type, r.pools_max);
+                (Brain::Ray(Box::new(r)), Vec::new())
             }
         };
         let mut wassets = Vec::new();
@@ -422,6 +483,24 @@ pub fn gekko_mesh_visible(name: &str, g: &em0030::Gekko, cut_legs: &[&str]) -> b
     !name.contains("_DEC")
 }
 
+/// RAY's meshes (`0x00AFFFF0` / the QTE `0x00B00770` toggle them by
+/// name): the inner `in_*` parts and the cut caps `qterh` / `qtelh` stay
+/// hidden until a part is destroyed / an arm is cut (the roof body has no
+/// right arm: its cap shows).
+pub fn ray_mesh_visible(name: &str, r: &ray::Ray) -> bool {
+    if r.hidden.iter().any(|h| name.starts_with(h)) {
+        return false;
+    }
+    if name.starts_with("in_") {
+        return false;
+    }
+    match name {
+        "qterh" => r.kind == ray::RayBody::Ray02 || r.hidden.contains(&"right_arm"),
+        "qtelh" => r.hidden.contains(&"left_arm"),
+        _ => true,
+    }
+}
+
 /// The Gekko legs cut off (mesh prefixes), from its cut state.
 pub fn gekko_cut_legs(state: u32, sides: (bool, bool)) -> Vec<&'static str> {
     // `sides` = (right cut, left cut); lower / upper by the state.
@@ -499,6 +578,7 @@ fn spawn_enemy(
             && match &brain {
                 Brain::Soldier(s) => soldier_mesh_visible_cut(&name, s.drawn, gun_held(s), &[]),
                 Brain::Gekko(g) => gekko_mesh_visible(&name, g, &[]),
+                Brain::Ray(r) => ray_mesh_visible(&name, r),
             };
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),
@@ -609,7 +689,10 @@ pub fn enemy_tick(
     let mut nearest_combat = f32::MAX;
     let mut alive = 0;
     // Separation: other bodies (capsules) this tick.
-    let positions: Vec<(Entity, Vec3, f32, bool)> = q.iter().filter(|(_, en, ..)| en.active).map(|(e, _, b, _, _)| (e, b.body().pos, b.capsule().radius, b.alive())).collect();
+    // RAY's 18 m world proxy keeps it in the arena only; Raiden is pushed
+    // off its legs by `crate::boss`.
+    let positions: Vec<(Entity, Vec3, f32, bool)> =
+        q.iter().filter(|(_, en, ..)| en.active && en.class != Class::Ray).map(|(e, _, b, _, _)| (e, b.body().pos, b.capsule().radius, b.alive())).collect();
     // Corps in battle (the group alert, *inferred* caution-manager sharing).
     let alerted: Vec<(usize, Vec3)> =
         q.iter().filter(|(_, en, b, ..)| en.active && b.alive() && b.caution() == em0010::Caution::Battle).map(|(_, en, b, ..)| (en.info.corps, b.body().pos)).collect();
@@ -659,7 +742,7 @@ pub fn enemy_tick(
         // collide; *inferred* as a horizontal separation of the capsules).
         let cap = brain.capsule();
         let gravity = brain.gravity();
-        if brain.alive() && !matches!(brain.action(), em0030::action::JUMP_SLAM) {
+        if brain.alive() && enemy.class != Class::Ray && !matches!(brain.action(), em0030::action::JUMP_SLAM) {
             let mut push = Vec3::ZERO;
             let bpos = brain.body().pos;
             if status.active {
@@ -788,6 +871,7 @@ fn enemy_difficulty(b: &Brain) -> u32 {
     match b {
         Brain::Soldier(s) => s.difficulty,
         Brain::Gekko(_) => 1,
+        Brain::Ray(r) => r.difficulty,
     }
 }
 
@@ -845,6 +929,7 @@ fn mesh_visibility(mut enemies: Query<(&mut Enemy, &Brain)>, mut vis: Query<&mut
                 && match brain {
                     Brain::Soldier(s) => soldier_mesh_visible_cut(name, s.drawn, gun_held(s), &s.severed),
                     Brain::Gekko(g) => gekko_mesh_visible(name, g, &gekko_legs),
+                    Brain::Ray(r) => ray_mesh_visible(name, r),
                 };
             if enemy.vis_state.get(i) != Some(&v) {
                 changes.push((i, *e, v));

@@ -63,6 +63,9 @@ pub struct StageDesc {
     /// All sub-phase names of the phase.
     pub subphases: Vec<String>,
     pub player: Option<PlayerStart>,
+    /// Player start of every sub-phase that has one (name, start): the
+    /// warp of a later sub-phase loaded with `+` (`pa15:btl_ray01+btl_ray02_1_start`).
+    pub subphase_starts: Vec<(String, PlayerStart)>,
 }
 
 fn stage_dir_of(room: &str) -> Result<String> {
@@ -74,8 +77,9 @@ fn room_path(room: &str) -> Result<String> {
     Ok(format!("{}/{room}.dat", stage_dir_of(room)?))
 }
 
-/// Resolves `id`: a phase (`pa10`, optionally `:subphase`), or one or more
-/// rooms (`ra01` / `ra01,ra03`).
+/// Resolves `id`: a phase (`pa10`, optionally `:subphase`, several joined
+/// by `+` load the union of their rooms and start in the first), or one or
+/// more rooms (`ra01` / `ra01,ra03`).
 pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
     let id_l = id.to_ascii_lowercase();
     let mut desc = StageDesc { id: id.to_string(), ..Default::default() };
@@ -94,15 +98,23 @@ pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
         let list = bxm.root.find("InfoList").ok_or_else(|| anyhow!("{sub_name}: no InfoList"))?;
         let subs: Vec<_> = list.children_named("SubPhase").collect();
         desc.subphases = subs.iter().filter_map(|s| s.attr("name").map(str::to_string)).collect();
-        let chosen = match &sub {
-            Some(s) => subs
-                .iter()
+        let find = |s: &str| {
+            subs.iter()
                 .find(|n| n.attr("name").is_some_and(|a| a.eq_ignore_ascii_case(s)))
-                .ok_or_else(|| anyhow!("sub-phase {s} not in {phase} (have {:?})", desc.subphases))?,
-            None => subs.first().ok_or_else(|| anyhow!("{sub_name}: no SubPhase"))?,
+                .ok_or_else(|| anyhow!("sub-phase {s} not in {phase} (have {:?})", desc.subphases))
         };
-        desc.subphase = chosen.attr("name").map(str::to_string);
-        desc.rooms = chosen.child_text("RoomNo").unwrap_or("").split_whitespace().map(str::to_ascii_lowercase).collect();
+        let chosen: Vec<_> = match &sub {
+            Some(s) => s.split('+').map(|p| find(p.trim())).collect::<Result<_>>()?,
+            None => vec![subs.first().ok_or_else(|| anyhow!("{sub_name}: no SubPhase"))?],
+        };
+        desc.subphase = chosen[0].attr("name").map(str::to_string);
+        for c in &chosen {
+            for r in c.child_text("RoomNo").unwrap_or("").split_whitespace().map(str::to_ascii_lowercase) {
+                if !desc.rooms.contains(&r) {
+                    desc.rooms.push(r);
+                }
+            }
+        }
         // Some sub-phases have a zero position (no warp); fall back to the
         // first non-zero one.
         let pos_of = |n: &mgrr_formats::bxm::Node| {
@@ -110,7 +122,8 @@ pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
             (f.len() >= 4 && f[..3].iter().any(|v| *v != 0.0))
                 .then(|| PlayerStart { position: Vec3::new(f[0], f[1], f[2]), yaw_degrees: f[3] })
         };
-        desc.player = pos_of(chosen).or_else(|| subs.iter().find_map(|n| pos_of(n)));
+        desc.player = pos_of(chosen[0]).or_else(|| subs.iter().find_map(|n| pos_of(n)));
+        desc.subphase_starts = subs.iter().filter_map(|n| Some((n.attr("name")?.to_string(), pos_of(n)?))).collect();
         desc.phase = Some(phase);
     } else {
         desc.rooms = id_l.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();

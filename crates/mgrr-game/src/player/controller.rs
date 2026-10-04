@@ -200,6 +200,13 @@ pub enum Act {
     Damage,
     /// Zandatsu (`ZangekiDatsu*`).
     Zandatsu,
+    /// A scripted paired event with a boss (`Pl0000` actions `0xDF` RAY's
+    /// QTE, `0xFB` the last one): the boss module plays the motions and
+    /// places Raiden on the partner's locator (`crate::boss`).
+    Event,
+    /// Running over missiles (`0x3E` / `0x3D`, `crate::boss::missile`):
+    /// placed by the boss module, no physics.
+    MissileRun,
 }
 
 impl Act {
@@ -222,7 +229,14 @@ impl Act {
             Act::Vault => "Vault",
             Act::Attack { .. } => "Attack",
             Act::Sheathe => "Sheathe",
+            Act::Event => "Event",
+            Act::MissileRun => "MissileRun",
         }
+    }
+
+    /// Driven from outside (the boss module): no input, no physics.
+    pub fn scripted(&self) -> bool {
+        matches!(self, Act::Event | Act::MissileRun)
     }
 
     fn airborne(&self) -> bool {
@@ -299,6 +313,8 @@ pub struct Controller {
     /// Hit-stop frames left: Raiden's motion holds after a blow lands
     /// (`combat::HIT_STOP_*`).
     pub hit_stop: f32,
+    /// Motion rate of a scripted act (a QTE's mash drives it).
+    pub event_rate: f32,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -367,6 +383,7 @@ impl Controller {
             parry_side: 0,
             cam_yaw: 0.0,
             hit_stop: 0.0,
+            event_rate: 1.0,
         };
         c.play_id(anim::IDLE, 0.0);
         c
@@ -435,7 +452,7 @@ impl Controller {
     /// `from` = the attacker's position, `damage` in hit points.
     pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, heavy: bool) -> (HitResult, Vec<(f32, String)>) {
         let mut sounds = Vec::new();
-        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.invincible > 0.0 {
+        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 {
             return (HitResult::Ignored, sounds);
         }
         let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
@@ -660,7 +677,65 @@ impl Controller {
                 }
                 self.play_id(anim::GUARD, 2.0);
             }
-            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu => {}
+            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun => {}
+        }
+    }
+
+    /// Hands Raiden to a scripted event (`Act::Event` / `Act::MissileRun`):
+    /// Blade Mode and slows end, the blade is drawn.
+    pub fn start_scripted(&mut self, act: Act) -> Vec<(f32, String)> {
+        let mut sounds = Vec::new();
+        if self.blade.take().is_some() {
+            sounds.push((0.0, "core_se_btl_zangeki_out".into()));
+        }
+        if self.slow.end() {
+            sounds.push((0.0, "core_se_btl_slow_out".into()));
+        }
+        self.light_buffer = 0;
+        self.strong_buffer = 0;
+        self.jump_buffer = 0;
+        self.hit_stop = 0.0;
+        self.event_rate = 1.0;
+        self.drawn = act == Act::Event;
+        self.set(act);
+        sounds
+    }
+
+    /// Plays a motion by name during a scripted act (the partner's paired
+    /// motions, e.g. `Pl0010_9060` from RAY's DAT added to the library).
+    pub fn script_motion(&mut self, name: &str, fade: f32, looping: bool) -> bool {
+        self.play_motion(name, looping, fade, 0.0, Vec3::ONE)
+    }
+
+    /// Plays an animation map unit of Raiden's map during a scripted act.
+    pub fn script_id(&mut self, id: u32, fade: f32) -> bool {
+        self.play_id(id, fade)
+    }
+
+    /// Back to the player: on the ground (idle) or falling (`vel` horizontal
+    /// m/s, `vel_y` up).
+    pub fn end_scripted(&mut self, vel: Vec3, world: &CollisionWorld) {
+        self.event_rate = 1.0;
+        self.body.vel_y = vel.y;
+        self.air_vel = Vec3::new(vel.x, 0.0, vel.z);
+        self.fall_from = self.body.pos.y;
+        let near = physics::ground_distance(world, self.body.pos, 0.3).is_some() && vel.y <= 0.0;
+        self.body.grounded = near;
+        self.act_time = 0.0;
+        if near {
+            self.act = Act::Idle;
+            self.play_id(if self.drawn { anim::IDLE_DRAWN } else { anim::IDLE }, 5.0);
+        } else {
+            self.act = Act::Fall { ninja: true };
+            self.play_id(anim::NINJA_FALL, 5.0);
+        }
+    }
+
+    /// Forces Blade Mode (the scripted free cut of a boss finish).
+    pub fn force_blade(&mut self) {
+        if self.act != Act::Blade {
+            self.set(Act::Blade);
+            self.blade = None;
         }
     }
 
@@ -1029,6 +1104,7 @@ impl Controller {
                     self.enter(Act::Idle, pad, cam_yaw);
                 }
             }
+            Act::Event | Act::MissileRun => {}
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
@@ -1036,7 +1112,11 @@ impl Controller {
 
         // --- Motion step: root motion, sounds ---
         // Raiden's motions run at the player's rate during a slow.
-        let rate = if self.act == Act::Blade { self.slow.player_rate() } else { 1.0 };
+        let rate = match self.act {
+            Act::Blade => self.slow.player_rate(),
+            Act::Event | Act::MissileRun => self.slow.player_rate() * self.event_rate,
+            _ => 1.0,
+        };
         let frame_before = self.player.frame();
         let root: RootDelta = self.player.step(rate, &mut out.sounds);
         if self.act == Act::Blade {
@@ -1051,6 +1131,8 @@ impl Controller {
         let gravity = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
         let before = self.body.pos;
         match self.act {
+            // Placed by the boss module (the partner's locator / the missile).
+            Act::Event | Act::MissileRun => {}
             Act::Vault => {
                 // Kinematic: the motion carries the body over the obstacle.
                 self.body.pos += delta;

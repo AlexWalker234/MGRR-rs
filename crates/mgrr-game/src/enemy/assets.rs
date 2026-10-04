@@ -30,28 +30,50 @@ pub struct HitBody {
     /// Bounds of the hull in the bone's frame (bind pose has no rotation).
     pub min: Vec3,
     pub max: Vec3,
+    /// The name's part suffix (`em0200_COL._043_rfoot` → `rfoot`; empty for
+    /// the soldiers' `_000_01`-style names).
+    pub part: String,
+    /// A capsule body (RAY's): segment end points and radius in the bone's
+    /// frame; `min` / `max` bound it.
+    pub capsule: Option<(Vec3, Vec3, f32)>,
 }
 
-/// Reads the per-bone hit bodies of a `_col.hkx`.
+/// Reads the per-bone hit bodies of a `_col.hkx`: convex hulls (soldiers,
+/// Gekko) and capsules (RAY: `em0200_COL._<bone>_<part>`).
 pub fn hit_bodies(bytes: &[u8]) -> Result<Vec<HitBody>> {
+    use mgrr_formats::hkx::physics::Shape;
     let scene = PhysicsScene::parse(bytes)?;
     let mut out = Vec::new();
     for b in &scene.bodies {
-        // `em0142_COL._00f`, `em0142_COL._000_01`.
+        // `em0142_COL._00f`, `em0142_COL._000_01`, `em0200_COL._043_rfoot`.
         let Some(tail) = b.name.split("._").nth(1) else { continue };
-        let Ok(bone) = i16::from_str_radix(tail.split('_').next().unwrap_or(""), 16) else { continue };
+        let mut fields = tail.splitn(2, '_');
+        let Ok(bone) = i16::from_str_radix(fields.next().unwrap_or(""), 16) else { continue };
+        let part = fields.next().filter(|p| p.chars().any(|c| c.is_ascii_alphabetic())).unwrap_or("").to_string();
         let (mut min, mut max) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+        let mut capsule = None;
         b.shape.visit_leaves(mgrr_formats::hkx::physics::IDENTITY, &mut |s, m| {
-            if let mgrr_formats::hkx::physics::Shape::ConvexVertices { vertices, .. } = s {
-                for v in vertices {
-                    let p = Vec3::new(v[0] + m[12], v[1] + m[13], v[2] + m[14]);
-                    min = min.min(p);
-                    max = max.max(p);
+            // The leaf's `hkTransform` (column-major).
+            let at = |v: [f32; 3]| Vec3::from(mgrr_formats::hkx::physics::transform_point(&m, v));
+            match s {
+                Shape::ConvexVertices { vertices, .. } => {
+                    for v in vertices {
+                        let p = at(*v);
+                        min = min.min(p);
+                        max = max.max(p);
+                    }
                 }
+                Shape::Capsule { a, b, radius } => {
+                    let (pa, pb) = (at(*a), at(*b));
+                    min = min.min(pa.min(pb) - Vec3::splat(*radius));
+                    max = max.max(pa.max(pb) + Vec3::splat(*radius));
+                    capsule = Some((pa, pb, *radius));
+                }
+                _ => {}
             }
         });
         if min.x <= max.x {
-            out.push(HitBody { bone, min, max });
+            out.push(HitBody { bone, min, max, part, capsule });
         }
     }
     Ok(out)
@@ -225,6 +247,34 @@ impl GekkoClass {
 
     pub fn motion_lib(&self, skeleton: Skeleton) -> Result<MotionLib> {
         MotionLib::load(self.lib_bytes.clone(), "em0030", skeleton)
+    }
+}
+
+/// RAY's data: the body DAT carries everything (`em0200.dat`: model,
+/// `em0200_animationMap.bxm`, `em0200_*.mot` + the partner's `Pl0010_90xx`,
+/// `em0200_battleParameter.bin`, `em0200.eff`, `em0200.bnk`); the roof body
+/// `em020a.dat` has its own map naming `Em0200_*` motions.
+pub struct RayClass {
+    pub id: u32,
+    pub lib_bytes: Vec<u8>,
+    pub params: BattleParams,
+}
+
+impl RayClass {
+    pub fn load(vfs: &mgrr_vfs::Vfs, id: u32) -> Result<RayClass> {
+        let name = super::set::object_name(id);
+        let path = format!("em/{name}.dat");
+        let bytes = vfs.read(&path).with_context(|| path.clone())?;
+        let params = {
+            let dat = Dat::parse(&bytes)?;
+            BattleParams::parse(dat.get("em0200_battleParameter.bin").context("em0200_battleParameter.bin")?)?
+        };
+        Ok(RayClass { id, lib_bytes: bytes, params })
+    }
+
+    pub fn motion_lib(&self, skeleton: Skeleton) -> Result<MotionLib> {
+        let name = super::set::object_name(self.id);
+        MotionLib::load_named(self.lib_bytes.clone(), &name, "em0200", skeleton)
     }
 }
 

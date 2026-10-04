@@ -406,6 +406,9 @@ pub struct FollowCam {
     /// The Zandatsu close-up blend and Raiden's frame when it started.
     zan_w: f32,
     zan: (Vec3, f32),
+    /// A scripted event's view (eye, target, fov) and its blend.
+    event_w: f32,
+    event: (Vec3, Vec3, f32),
 }
 
 /// The Zandatsu close-up (*inferred*: the exe's camera for
@@ -450,6 +453,8 @@ impl FollowCam {
             lock_dist: 0.0,
             zan_w: 0.0,
             zan: (Vec3::ZERO, 0.0),
+            event_w: 0.0,
+            event: (Vec3::ZERO, Vec3::Z, 0.8),
         };
         c.pitch = c.cur.ang_x;
         c
@@ -489,6 +494,25 @@ impl FollowCam {
         let r = Quat::from_rotation_y(self.zan.1);
         let (eye, target) = (self.zan.0 + r * ZANDATSU_EYE, self.zan.0 + r * ZANDATSU_TARGET);
         (view.0.lerp(eye, w), view.1.lerp(target, w), view.2 + (ZANDATSU_FOVY.to_radians() - view.2) * w)
+    }
+
+    /// A scripted event's view (a boss's paired event, `crate::boss`) over
+    /// `view`, eased in / out over 20 frames. The follow camera keeps
+    /// running underneath and takes over again.
+    pub fn event_view(&mut self, on: Option<(Vec3, Vec3, f32)>, view: (Vec3, Vec3, f32)) -> (Vec3, Vec3, f32) {
+        let step = 1.0 / 20.0;
+        if let Some(e) = on {
+            self.event = e;
+            self.event_w = (self.event_w + step).min(1.0);
+        } else {
+            self.event_w = (self.event_w - step).max(0.0);
+        }
+        if self.event_w <= 0.0 {
+            return view;
+        }
+        let w = aim_blend(self.event_w);
+        let (eye, target, fov) = self.event;
+        (view.0.lerp(eye, w), view.1.lerp(target, w), view.2 + (fov - view.2) * w)
     }
 
     fn lerp_group(&mut self, g: usize, w: f32) {

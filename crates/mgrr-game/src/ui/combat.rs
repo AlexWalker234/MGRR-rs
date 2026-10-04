@@ -139,6 +139,8 @@ pub struct CombatHud {
     qte: LayoutInstance,
     qte_step: u8,
     qte_timer: f32,
+    /// The mask the prompt shows.
+    qte_mask: u32,
 }
 
 impl CombatHud {
@@ -153,12 +155,20 @@ impl CombatHud {
             qte: LayoutInstance::new(lib, "hud", QTE_BUTTON)?,
             qte_step: 0,
             qte_timer: 0.0,
+            qte_mask: 0,
         })
     }
 
     /// One fixed step: Blade Mode, the Zandatsu, the lock and the prompt
-    /// request of this tick.
-    pub fn update(&mut self, lib: &UiLibrary, dt: f32, blade: bool, zandatsu: bool, lock: Option<Vec3>, prompt: bool) {
+    /// request of this tick (`QTEButton_request(mask)`).
+    pub fn update(&mut self, lib: &UiLibrary, dt: f32, blade: bool, zandatsu: bool, lock: Option<Vec3>, request: Option<u32>) {
+        let prompt = request.is_some();
+        // A different button: the prompt starts over.
+        if let Some(m) = request {
+            if m != self.qte_mask && self.qte_step != 0 {
+                self.qte_step = 0;
+            }
+        }
         // 斬 in Blade Mode, replaced by 奪 for the Zandatsu.
         self.zan.set(lib, blade && !zandatsu);
         self.datsu.set(lib, zandatsu);
@@ -198,7 +208,8 @@ impl CombatHud {
         // The button prompt (`0x00D151F0`).
         match self.qte_step {
             0 if prompt => {
-                let (show, ring) = qte_nodes(ZANDATSU_MASK);
+                self.qte_mask = request.unwrap_or(ZANDATSU_MASK);
+                let (show, ring) = qte_nodes(self.qte_mask);
                 for id in QTE_SLOTS {
                     if let Some(o) = self.qte.override_mut(lib, id) {
                         o.visible = Some(show.contains(&id));

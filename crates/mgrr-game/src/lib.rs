@@ -14,6 +14,7 @@
 pub mod anim;
 pub mod audio;
 pub mod blade;
+pub mod boss;
 pub mod camera;
 pub mod capture;
 pub mod cli;
@@ -102,6 +103,7 @@ pub fn run() -> Result<()> {
             title::TitlePlugin,
             ingame::InGamePlugin,
         ))
+        .add_plugins(boss::BossPlugin)
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);

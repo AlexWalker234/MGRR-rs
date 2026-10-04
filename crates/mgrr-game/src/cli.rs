@@ -118,6 +118,15 @@ pub struct Cli {
     /// relative to Raiden's start (+Z = his facing), e.g. `em0030:1@0,14@180`.
     #[arg(long, allow_hyphen_values = true)]
     pub spawn: Vec<String>,
+    /// Boss battles (dev / captures): the boss starts with this ratio of
+    /// its hit points (e.g. `0.05`).
+    #[arg(long)]
+    pub boss_hp: Option<f32>,
+    /// Boss battles (dev / captures): start RAY's battle at a later part:
+    /// `roof` (the second half), `stream` (the missile run), `final` (the
+    /// last QTE and the free cut).
+    #[arg(long)]
+    pub boss_start: Option<String>,
     /// No audio at all.
     #[arg(long)]
     pub no_sound: bool,

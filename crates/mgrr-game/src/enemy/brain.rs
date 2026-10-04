@@ -4,6 +4,7 @@
 
 use super::em0010::{self, Caution, Soldier, TickIn, TickOut};
 use super::em0030::{self, Gekko};
+use super::ray::{self, Ray};
 use crate::player::motion::{AttackSeq, MotionPlayer};
 use crate::player::physics::{Body, CapsuleShape};
 use bevy::prelude::*;
@@ -17,6 +18,8 @@ pub enum Class {
     Soldier,
     /// `Em0030`: `em0030`.
     Gekko,
+    /// `Em0200` / `Em020a`: Metal Gear RAY (`em0200`, the roof `em020a`).
+    Ray,
 }
 
 impl Class {
@@ -24,6 +27,7 @@ impl Class {
         match id {
             0x20010 | 0x20140 | 0x20142 | 0x20144 => Some(Class::Soldier),
             0x20030 => Some(Class::Gekko),
+            ray::RAY01 | ray::RAY02 => Some(Class::Ray),
             _ => None,
         }
     }
@@ -34,6 +38,7 @@ impl Class {
         match self {
             Class::Soldier => 0x20010,
             Class::Gekko => 0x20030,
+            Class::Ray => ray::RAY01,
         }
     }
 }
@@ -43,6 +48,7 @@ impl Class {
 pub enum Brain {
     Soldier(Box<Soldier>),
     Gekko(Box<Gekko>),
+    Ray(Box<Ray>),
 }
 
 macro_rules! each {
@@ -50,6 +56,7 @@ macro_rules! each {
         match $self {
             Brain::Soldier($b) => $e,
             Brain::Gekko($b) => $e,
+            Brain::Ray($b) => $e,
         }
     };
 }
@@ -59,6 +66,21 @@ impl Brain {
         match self {
             Brain::Soldier(_) => Class::Soldier,
             Brain::Gekko(_) => Class::Gekko,
+            Brain::Ray(_) => Class::Ray,
+        }
+    }
+
+    pub fn ray(&self) -> Option<&Ray> {
+        match self {
+            Brain::Ray(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    pub fn ray_mut(&mut self) -> Option<&mut Ray> {
+        match self {
+            Brain::Ray(r) => Some(r),
+            _ => None,
         }
     }
 
@@ -102,6 +124,7 @@ impl Brain {
         match self {
             Brain::Soldier(s) => s.attacking() || s.action == em0010::action::JUMP_SLASH,
             Brain::Gekko(g) => g.attacking(),
+            Brain::Ray(r) => r.attacking(),
         }
     }
 
@@ -110,6 +133,8 @@ impl Brain {
         match self {
             Brain::Soldier(s) => s.attacking(),
             Brain::Gekko(g) => g.attacking(),
+            // RAY's attacks warn through their `No` 0 areas only.
+            Brain::Ray(_) => false,
         }
     }
 
@@ -173,6 +198,7 @@ impl Brain {
         match self {
             Brain::Soldier(_) => em0010::CAPSULE,
             Brain::Gekko(_) => em0030::CAPSULE,
+            Brain::Ray(_) => ray::CAPSULE,
         }
     }
 
@@ -180,6 +206,7 @@ impl Brain {
         match self {
             Brain::Soldier(_) => em0010::GRAVITY,
             Brain::Gekko(_) => em0030::GRAVITY,
+            Brain::Ray(_) => ray::GRAVITY,
         }
     }
 
@@ -200,11 +227,26 @@ impl Brain {
                 s.take_hit(damage, dir, heavy, false)
             }
             Brain::Gekko(g) => g.take_hit(damage, level, dir, heavy),
+            Brain::Ray(r) => {
+                r.take_hit(damage, "");
+            }
         }
     }
 
-    pub fn parried(&mut self, perfect: bool) {
-        each!(self, b => b.parried(perfect))
+    /// Parried attack `no`: true when it started a scripted event (RAY's
+    /// QTE).
+    pub fn parried(&mut self, perfect: bool, no: u32) -> bool {
+        match self {
+            Brain::Soldier(s) => {
+                s.parried(perfect);
+                false
+            }
+            Brain::Gekko(g) => {
+                g.parried(perfect);
+                false
+            }
+            Brain::Ray(r) => r.parried(no),
+        }
     }
 
     /// Cut apart (Blade Mode): the body is gone, pieces take over.
@@ -219,12 +261,21 @@ impl Brain {
                 g.hp = 0;
                 g.action = em0030::action::CUT;
             }
+            Brain::Ray(r) => {
+                r.hp = 0;
+                r.beam = None;
+                r.action = ray::action::CUT;
+            }
         }
     }
 
     pub fn found(&mut self) -> TickOut {
         let mut out = TickOut::default();
-        each!(self, b => b.found(&mut out));
+        match self {
+            Brain::Soldier(s) => s.found(&mut out),
+            Brain::Gekko(g) => g.found(&mut out),
+            Brain::Ray(r) => r.caution = Caution::Battle,
+        }
         out
     }
 
@@ -236,6 +287,8 @@ impl Brain {
         match self {
             Brain::Soldier(s) => s.stunned > 0.0 || low,
             Brain::Gekko(g) => g.legless() || g.stunned > 0.0 || low,
+            // RAY is cut only by the scripted free cut (`crate::boss`).
+            Brain::Ray(_) => false,
         }
     }
 }

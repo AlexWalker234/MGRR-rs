@@ -6,6 +6,7 @@
 //! objects as in the original frame); the quads are rebuilt every rendered
 //! frame and extracted to the render world.
 
+pub mod boss;
 pub mod combat;
 pub mod render;
 
@@ -145,6 +146,10 @@ pub struct UiState {
     pub combat: Option<combat::CombatHud>,
     /// The lock-on marker's point is in front of the camera.
     pub marker_on_screen: bool,
+    /// The boss gauge (`hud0022`) in play mode.
+    pub boss: Option<boss::BossHud>,
+    /// Black of the game's events (the boss battle's stubbed cutscenes).
+    pub event_black: f32,
 }
 
 impl UiState {
@@ -169,6 +174,8 @@ impl UiState {
             black: 0.0,
             combat: None,
             marker_on_screen: false,
+            boss: None,
+            event_black: 0.0,
         })
     }
 
@@ -257,6 +264,17 @@ impl UiState {
         } else {
             None
         };
+        self.boss = if cli.play_mode() {
+            match boss::BossHud::new(&self.lib) {
+                Ok(b) => Some(b),
+                Err(e) => {
+                    warn!("boss gauge: {e:#}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -266,6 +284,7 @@ impl UiState {
         self.hud = None;
         self.subs = None;
         self.combat = None;
+        self.boss = None;
         self.hud_alpha = 1.0;
     }
 
@@ -314,11 +333,15 @@ impl UiState {
         if let Some(h) = &self.hud {
             misses += h.draw(&self.lib, list);
         }
+        if let Some(b) = &self.boss {
+            misses += b.draw(&self.lib, list);
+        }
         if let Some(s) = &self.subs {
             misses += s.draw(&self.lib, list);
         }
-        if self.black > 0.0 {
-            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, self.black.min(1.0)]);
+        let black = self.black.max(self.event_black);
+        if black > 0.0 {
+            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, black.min(1.0)]);
         }
         if misses > 0 {
             debug!("UI: {misses} unresolved atlas entries / textures");
@@ -358,14 +381,27 @@ impl Plugin for UiPlugin {
 /// HUD values and layouts of this tick; a played Raiden drives the gauge
 /// (the life value of the previous tick: the UI list runs before the
 /// objects, as in the original frame).
-pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>, status: Res<crate::player::PlayerStatus>, combat: Option<Res<crate::combat::Combat>>) {
+pub fn update_hud(
+    clock: Res<GameClock>,
+    ui: Option<ResMut<UiState>>,
+    status: Res<crate::player::PlayerStatus>,
+    combat: Option<Res<crate::combat::Combat>>,
+    (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
+) {
     if let Some(mut ui) = ui {
         let ui = &mut *ui;
         if let (Some(c), true) = (ui.combat.as_mut(), status.active) {
             let zandatsu = status.state == "Zandatsu";
             let (lock, prompt) = combat.as_ref().map_or((None, false), |k| (k.lock_view.map(|v| v.0), k.zandatsu_ready.is_some()));
-            c.update(&ui.lib, 1.0 / GameClock::HZ, status.blade.is_some(), zandatsu, lock, prompt && !zandatsu);
+            // A boss event's button comes first, else the Zandatsu's B.
+            let request = battle.as_ref().and_then(|b| b.prompt).or((prompt && !zandatsu).then_some(combat::ZANDATSU_MASK));
+            c.update(&ui.lib, 1.0 / GameClock::HZ, status.blade.is_some(), zandatsu, lock, request);
         }
+        if let (Some(b), Some(g)) = (ui.boss.as_mut(), gauge.as_ref()) {
+            b.update(&ui.lib, 1.0 / GameClock::HZ, g);
+        }
+        // The boss battle's fades (its stubbed cutscenes).
+        ui.event_black = battle.as_ref().map_or(0.0, |b| b.fade);
         if ui.player_driven && status.active {
             if let Some(h) = ui.hud.as_mut() {
                 h.life = status.life;

@@ -295,7 +295,7 @@ pub fn resolve(
     mut stats: ResMut<crate::enemy::EnemyStats>,
     mut commands: Commands,
     (events, pparams, spine_model, packs): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>),
-    mut fx: Option<ResMut<crate::fx::Effects>>,
+    (mut fx, mut free_cut): (Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::boss::FreeCut>>),
 ) {
     let Ok((mut ctl, panim, ptf)) = player.single_mut() else { return };
     let now = clock.seconds();
@@ -328,19 +328,32 @@ pub fn resolve(
         let vol = volume(a, frame);
         let key = (motion.clone(), (a.start * 600.0) as u32);
         for (e, enemy, brain, anim, tf) in &enemies {
-            if !enemy.active || !brain.alive() || combat.hits.iter().any(|(m, s, x)| *x == e && *m == key.0 && *s == key.1) {
+            if !enemy.active || !brain.alive() || brain.ray().is_some_and(|r| r.scripted()) || combat.hits.iter().any(|(m, s, x)| *x == e && *m == key.0 && *s == key.1) {
                 continue;
             }
             let root = tf.to_matrix();
-            let touched = enemy.hit_bodies.iter().find(|hb| anim.bone_world(hb.bone).is_some_and(|b| vol.hits_box(root * b, hb.min, hb.max)));
+            let touched = enemy.hit_bodies.iter().find(|hb| {
+                anim.bone_world(hb.bone).is_some_and(|b| match hb.capsule {
+                    // RAY's capsule bodies.
+                    Some((ca, cb, r)) => {
+                        let m = root * b;
+                        let (p, q) = (m.transform_point3(ca), m.transform_point3(cb));
+                        match vol {
+                            Volume::Capsule { a, b, r: vr } => segment_distance2(a, b, p, q) <= (r + vr) * (r + vr),
+                            Volume::Box { .. } => vol.hits_capsule(p, q, r),
+                        }
+                    }
+                    None => vol.hits_box(root * b, hb.min, hb.max),
+                })
+            });
             if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
-                hits_given.push((e, a.no, at));
+                hits_given.push((e, a.no, at, hb.part.clone()));
             }
         }
     }
-    for (e, no, at) in hits_given {
+    for (e, no, at, part) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         let rec = params.as_ref().and_then(|p| p.get(no).copied());
         let (damage, level) = rec.map_or((8, 4), |r| (r.ints[0].max(1), r.ints[3]));
@@ -349,7 +362,14 @@ pub fn resolve(
             let d = brain.body().pos - ppos;
             d.x.atan2(d.z)
         };
-        brain.take_hit(damage, level, dir, heavy);
+        if let Some(r) = brain.ray_mut() {
+            // RAY: by the part hit (`0x00AFC7E0`).
+            for s in r.take_hit(damage, &part) {
+                queue.post(s, enemy.object, now);
+            }
+        } else {
+            brain.take_hit(damage, level, dir, heavy);
+        }
         combat.stats.hits_given += 1;
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(enemy.object, at);
@@ -358,7 +378,7 @@ pub fn resolve(
         // (core ESTs 52 / 93, the Gekko's 50; *inferred* choice).
         let (se, effects): (&str, &[u32]) = match enemy.class {
             Class::Soldier => ("core_se_slash_body", &[52, 93]),
-            Class::Gekko => ("core_se_hit_metal_solid", &[50, 52]),
+            Class::Gekko | Class::Ray => ("core_se_hit_metal_solid", &[50, 52]),
         };
         queue.post(se, enemy.object, now);
         if let Some(fx) = fx.as_mut() {
@@ -405,15 +425,26 @@ pub fn resolve(
         }
         // The attack is coming from the swing's start too (the enemy is in
         // an attack action and near).
-        let reach = if enemy.class == Class::Gekko { 6.0 } else { 4.0 };
+        let reach = match enemy.class {
+            Class::Gekko => 6.0,
+            Class::Ray => 0.0,
+            Class::Soldier => 4.0,
+        };
         if brain.swinging() && bpos.distance(ppos) < reach && !incoming.contains(&bpos) && brain.motion().seconds() < 1.2 {
             incoming.push(bpos);
         }
     }
     for (e, no, from, at) in taken {
-        let rec = enemies.get(e).ok().and_then(|(_, _, b, _, _)| b.params().get(no).copied());
+        let (rec, is_ray, diff) = enemies.get(e).ok().map_or((None, false, 1), |(_, en, b, _, _)| (b.params().get(no).copied(), en.class == Class::Ray, b.ray().map_or(1, |r| r.difficulty)));
         let (damage, level) = rec.map_or((60, 10), |r| (r.ints[0].max(1), r.ints[3]));
-        let (res, sounds) = ctl.on_enemy_hit(from, damage, level >= 14);
+        // RAY's blows: the difficulty's damage, always a heavy reaction
+        // (*inferred*: its hit kinds `0xAF`..`0xB8` knock Raiden down).
+        let damage = if is_ray {
+            enemies.get(e).ok().and_then(|(_, _, b, _, _)| crate::enemy::assets::param_damage(b.params(), no, diff)).unwrap_or(crate::enemy::ray::DEFAULT_DAMAGE).max(1)
+        } else {
+            damage
+        };
+        let (res, sounds) = ctl.on_enemy_hit(from, damage, level >= 14 || is_ray);
         for (_, name) in sounds {
             queue.post(name, crate::player::PLAYER_OBJECT, now);
         }
@@ -427,7 +458,9 @@ pub fn resolve(
                 } else {
                     combat.stats.parries += 1;
                 }
-                brain.parried(perfect);
+                if brain.parried(perfect, no) {
+                    info!("{:?} #{} parried into its event at tick {}", enemy.class, enemy.index, clock.tick);
+                }
                 // The blades clash: the big spark burst (core EST 53, *inferred*).
                 if let Some(fx) = fx.as_mut() {
                     fx.spawn(mgrr_fx::CORE_PACK, if perfect { 53 } else { 52 }, Mat4::from_translation(hit_at));
@@ -439,6 +472,7 @@ pub fn resolve(
                 let se = match enemy.class {
                     Class::Soldier => "em0010_se_machete_hit",
                     Class::Gekko => "em0030_se_kick",
+                    Class::Ray => "em0200_se_atk_ground_s",
                 };
                 queue.post(se, enemy.object, now);
                 if let Some(fx) = fx.as_mut() {
@@ -629,6 +663,19 @@ pub fn resolve(
                         stats.limbs += 1;
                         info!("Gekko #{} lost {:?} at tick {} (state {:#x})", enemy.index, parts, clock.tick, brain.gekko().map_or(0, |g| g.cut_state));
                     }
+                    // RAY: only its scripted free cut parts it (`crate::boss`).
+                    Class::Ray => {
+                        if free_cut.as_ref().is_some_and(|f| f.armed) && !brain.ray().is_some_and(|r| r.action == crate::enemy::ray::action::CUT) {
+                            cut_whole(&mut commands, &mut meshes, physics, &mut vis, &mut queue, audio.as_deref(), fx.as_deref_mut(), cmd, e, &mut enemy, &mut brain, anim, root, chest, now, clock.tick, spine_model.as_deref(), false);
+                            if let Some(f) = free_cut.as_mut() {
+                                f.armed = false;
+                                f.done = true;
+                                f.plane = Some(cmd.plane.normal);
+                            }
+                            combat.stats.cuts += 1;
+                            stats.cut += 1;
+                        }
+                    }
                 }
             }
         }
@@ -681,6 +728,9 @@ fn section_effects(
         Class::Gekko => {
             queue.post("core_se_section_spark", object, now);
             queue.post("em0030_se_dmg_blood", object, now);
+        }
+        Class::Ray => {
+            queue.post("core_se_section_spark", object, now);
         }
     }
     if let Some(fx) = fx {
@@ -761,6 +811,7 @@ fn cut_whole(
             let legs = crate::enemy::gekko_cut_legs(g.cut_state, g.cut_sides);
             enemy.body.bake(&anim.world, |n| crate::enemy::gekko_mesh_visible(n, g, &legs) && !n.contains("_EFD"))
         }
+        Brain::Ray(r) => enemy.body.bake(&anim.world, |n| crate::enemy::ray_mesh_visible(n, r)),
     };
     let model = enemy.body.cut_model(mesh.clone());
     let cap = crate::blade::pieces::piece_cap(&model, &mesh);
@@ -769,7 +820,10 @@ fn cut_whole(
     let vel = crate::blade::pieces::separation(cmd, (Vec3::ZERO, Vec3::ZERO));
     for (k, (half, v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
         if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half, cap.clone(), (pos, rot), v, false, 1) {
-            commands.entity(p).insert(EnemyDebris { timer: 80.0 + 15.0 * k as f32 });
+            // RAY's halves stay (they fall apart, `90AC`); the others burst.
+            if enemy.class != Class::Ray {
+                commands.entity(p).insert(EnemyDebris { timer: 80.0 + 15.0 * k as f32 });
+            }
         }
     }
     if let Ok(mut v) = vis.get_mut(e) {
@@ -798,7 +852,11 @@ fn cut_whole(
     if let Some(a) = audio {
         a.lock().set_position(enemy.object, chest);
     }
-    let se = if class == Class::Gekko { "em0030_se_dmg_spark_death" } else { "em0010_se_dmg_spark_death" };
+    let se = match class {
+        Class::Gekko => "em0030_se_dmg_spark_death",
+        Class::Ray => "em0200_se_dmg_split_down",
+        Class::Soldier => "em0010_se_dmg_spark_death",
+    };
     queue.post(se, enemy.object, now);
     section_effects(fx, queue, audio, enemy.object, chest, now, class);
 }

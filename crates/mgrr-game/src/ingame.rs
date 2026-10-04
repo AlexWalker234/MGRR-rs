@@ -128,6 +128,13 @@ fn try_load(world: &mut World) -> Result<()> {
         }
     }
 
+    // The placed enemies' own banks (RAY's `em0200.bnk` and voices).
+    if let Some(extra) = world.remove_resource::<crate::enemy::ExtraBanks>() {
+        if let Some(audio) = world.get_resource::<GameAudio>() {
+            audio.load_banks(&vfs, &extra.0);
+        }
+    }
+
     // HUD + subtitles.
     if !cli.no_hud {
         let phase = stage_desc.phase.clone();
