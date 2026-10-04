@@ -1,24 +1,32 @@
-//! Raiden: `pl/pl0100.dat` (body, skinned), motions from `pl/pl0010.dat`
-//! (the `--anim` script), the sword `pl/pl0102.dat` held by bone `0x700`
-//! (also `PartsNo` 1792 of the attack hit volumes, blade along +Z).
-//! DEVIATION: no player controller yet (subsystem 11).
+//! Raiden as the game puts him together for the current phase
+//! (`mgrr_stage::costume`, `docs/re/player.md`): the costume's body (skinned,
+//! motions from `pl/pl0010.dat`, the `--anim` script), its parts — hair,
+//! visor, sheath, face — connected bone to bone (`mgrr_anim::attach`), hair
+//! textures from the wig object, and the blade held by bone `0x700` (also
+//! `PartsNo` 1792 of the attack hit volumes, blade along +Z).
+//!
+//! R-00 (`pa10`) is the prologue: costume 14, the MGS4-style Standard Body
+//! `pl0100` with hair `pl0101`, visor `pl0104`, sheath `pl0103` on the hip
+//! helper `0x711` and face `pl0106`; other phases use the saved costume
+//! (a new game: the Custom Body `pl1010`). `--costume N` overrides it.
+//! DEVIATION: no player controller yet (subsystem 11); the blade stays in
+//! the hand (the game sheathes it on the sheath's bone `0x700`).
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameSet, GameVfs};
 use crate::render::d3d::Category;
-use crate::render::model::{inverse_bindposes, upload_model};
+use crate::render::model::{inverse_bindposes, upload_model, GameModel};
 use crate::render::spawn_model_draws;
 use crate::stage::{StageEntity, StageInfo, Uploads};
 use anyhow::{Context as ContextExt, Result};
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
+use bevy::transform::TransformSystems;
+use mgrr_anim::{AttachedPart, Skeleton};
 use mgrr_formats::wta::TextureSet;
+use mgrr_stage::costume::{self, Loadout, SaveLoadout};
 use mgrr_vfs::object::ObjectFiles;
 
-/// Raiden's body.
-pub const BODY: &str = "pl/pl0100.dat";
-/// His sword.
-pub const SWORD: &str = "pl/pl0102.dat";
 /// The bone holding the sword: right-hand helper 0x700.
 pub const SWORD_BONE: i16 = 0x700;
 /// Blade segment of pl0102 used for the trail (grip at the origin, tip bone
@@ -38,65 +46,163 @@ pub struct Sword {
     pub tip: Vec3,
 }
 
-/// Spawns Raiden (+ sword) at the stage's player start.
+/// The loadout the player was spawned with.
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct PlayerLoadout(pub Loadout);
+
+/// One attached part: its skeleton and links, joint entities (bones, then the
+/// object joint) and, for unskinned meshes, the entity carrying them.
+pub struct PartState {
+    pub name: String,
+    pub part: AttachedPart,
+    pub joints: Vec<Entity>,
+    pub holder: Entity,
+    /// Model-space (body space) bone matrices after this tick.
+    pub world: Vec<Mat4>,
+}
+
+/// Raiden's parts (on the player entity).
+#[derive(Component, Default)]
+pub struct PlayerParts(pub Vec<PartState>);
+
+/// The loadout for the stage's phase (`--costume` overrides the costume).
+pub fn loadout_for(stage: &StageInfo, cli: &crate::cli::Cli) -> Loadout {
+    let phase = stage.desc.phase.as_deref().and_then(costume::phase_number).unwrap_or(0);
+    let mut l = Loadout::for_phase(phase, &SaveLoadout::default());
+    if let Some(c) = cli.costume {
+        l = Loadout::with_costume(l.category, c.min(costume::COSTUMES.len() - 1), l.wig.max(0), l.blade);
+    }
+    l
+}
+
+/// Spawns Raiden (+ parts, + sword) at the stage's player start.
 pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, cli: &crate::cli::Cli, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>) -> Result<Entity> {
-    let files = ObjectFiles::load(vfs, BODY).with_context(|| format!("loading {BODY}"))?;
+    let loadout = loadout_for(stage, cli);
+    let body_path = costume::object_path(loadout.body()).context("body object id")?;
+    info!(
+        "player: category {} costume {} body {body_path} parts {:?} blade {:?} wig {:?}",
+        loadout.category,
+        loadout.costume,
+        loadout.parts().iter().filter_map(|p| costume::object_name(p.id)).collect::<Vec<_>>(),
+        costume::object_name(loadout.blade_id()),
+        loadout.wig_id().and_then(costume::object_name)
+    );
+    commands.insert_resource(PlayerLoadout(loadout));
+
+    let files = ObjectFiles::load(vfs, &body_path).with_context(|| format!("loading {body_path}"))?;
     let (wmb, tex) = files.model()?;
     let motions = vfs.read(&cli.anim_dat).with_context(|| format!("loading {}", cli.anim_dat))?;
     let mut animator = Animator::load(&motions, &wmb, &cli.motion_script()?, cli.fade)?;
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
-    let mut sets: Vec<&TextureSet> = vec![&tex];
-    sets.extend(shared_set.iter());
-    let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), "pl0100", &wmb, &sets, true);
-    info!("{BODY}: {} draws, {} triangles, {} bones", model.draws.len(), model.triangles(), model.bones);
+    // Hair: the wig's textures under the placeholders' ids, searched first.
+    let wig_files = loadout.wig_id().and_then(costume::object_path).and_then(|p| ObjectFiles::load(vfs, &p).ok());
+    let wig_tex = wig_files.as_ref().and_then(|f| f.model().ok()).map(|(_, t)| t);
+    let hair = wig_tex.as_ref().map(|t| costume::hair_override(&loadout.hair_texture_swaps(), t)).unwrap_or_default();
+    let body_sets = texture_sets(&hair, &tex, &tex, shared_set.as_ref());
+    let body_refs: Vec<&TextureSet> = body_sets.iter().collect();
+    let body_name = costume::object_name(loadout.body()).unwrap_or_default();
+    let mut model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &body_name, &wmb, &body_refs, true);
+    hide_meshes(&mut model, |n| loadout.body_mesh_visible(n));
+    info!("{body_path}: {} draws, {} triangles, {} bones", model.draws.len(), model.triangles(), model.bones);
 
     let root = commands
-        .spawn((
-            Player,
-            Transform::from_matrix(stage.start_transform()),
-            Visibility::Visible,
-            StageEntity,
-            DespawnOnExit(AppState::InGame),
-            Name::new("Raiden"),
-        ))
+        .spawn((Player, Transform::from_matrix(stage.start_transform()), Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new("Raiden")))
         .id();
     // Joints: the bones, then the object joint (render::model).
-    let joints: Vec<Entity> = (0..=wmb.bones.len())
-        .map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id())
-        .collect();
+    let joints: Vec<Entity> = (0..=wmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
     animator.joints = joints.clone();
     animator.advance_to(0.0);
     let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
     spawn_model_draws(commands, root, &model, Some(&skin), true);
-    commands.entity(root).insert((animator, AnimClock::default(), crate::anim::MotionSounds { object: PLAYER_OBJECT }));
+
+    // Parts.
+    let mut parts = PlayerParts::default();
+    for p in loadout.parts() {
+        let Some(path) = costume::object_path(p.id) else { continue };
+        let files = match ObjectFiles::load(vfs, &path) {
+            Ok(f) => f,
+            Err(e) => {
+                warn!("part {path}: {e}");
+                continue;
+            }
+        };
+        let (pwmb, ptex) = files.model()?;
+        let sets = texture_sets(&hair, &ptex, &tex, shared_set.as_ref());
+        let refs: Vec<&TextureSet> = sets.iter().collect();
+        let name = costume::object_name(p.id).unwrap_or_default();
+        let skinned = !pwmb.bone_sets.is_empty();
+        let mut pmodel = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, &pwmb, &refs, skinned);
+        hide_meshes(&mut pmodel, |n| p.mesh_visible(n));
+        let mut part = AttachedPart::new(Skeleton::from_wmb(&pwmb), &p.links);
+        // The part's own default motion (`<part>_0000.mot`, frame 0) poses
+        // its unlinked bones: the sheath's swing, the visor, the face.
+        if let Some(m) = default_motion(&files.dat, &name, &part.skeleton) {
+            part.apply_motion(&m, 0.0);
+        }
+        info!("part {path} ({:?}): {} draws, {} triangles, {} bones, links {:x?}", p.kind, pmodel.draws.len(), pmodel.triangles(), pmodel.bones, part.links);
+        let holder = commands
+            .spawn((Transform::IDENTITY, Visibility::Visible, ChildOf(root), StageEntity, Name::new(format!("part {name}"))))
+            .id();
+        let pjoints: Vec<Entity> =
+            (0..=pwmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
+        if skinned {
+            let pskin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&pwmb))), joints: pjoints.clone() };
+            spawn_model_draws(commands, holder, &pmodel, Some(&pskin), true);
+        } else {
+            spawn_model_draws(commands, holder, &pmodel, None, true);
+        }
+        parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new() });
+    }
+    commands.entity(root).insert((animator, AnimClock::default(), crate::anim::MotionSounds { object: PLAYER_OBJECT }, parts));
 
     if !cli.no_sword {
-        let files = ObjectFiles::load(vfs, SWORD).with_context(|| format!("loading {SWORD}"))?;
-        let (wmb, tex) = files.model()?;
-        let mut sets: Vec<&TextureSet> = vec![&tex];
+        let path = costume::object_path(loadout.blade_id()).unwrap_or_else(|| "pl/pl0102.dat".into());
+        let files = ObjectFiles::load(vfs, &path).with_context(|| format!("loading {path}"))?;
+        let (wmb, stex) = files.model()?;
+        let mut sets: Vec<&TextureSet> = vec![&stex];
         sets.extend(shared_set.iter());
-        let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), "pl0102", &wmb, &sets, false);
+        let name = costume::object_name(loadout.blade_id()).unwrap_or_default();
+        let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, &wmb, &sets, false);
         let sword = commands
-            .spawn((
-                Sword { base: Vec3::ZERO, tip: Vec3::ZERO },
-                Transform::IDENTITY,
-                Visibility::Visible,
-                StageEntity,
-                DespawnOnExit(AppState::InGame),
-                Name::new("sword pl0102"),
-            ))
+            .spawn((Sword { base: Vec3::ZERO, tip: Vec3::ZERO }, Transform::IDENTITY, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(format!("sword {name}"))))
             .id();
         spawn_model_draws(commands, sword, &model, None, true);
     }
     Ok(root)
 }
 
+/// `<name>_0000.mot` of an object DAT bound to `skeleton`.
+fn default_motion(dat_bytes: &[u8], name: &str, skeleton: &Skeleton) -> Option<mgrr_anim::Motion> {
+    let dat = mgrr_formats::dat::Dat::parse(dat_bytes).ok()?;
+    let mot = mgrr_formats::mot::Mot::parse(dat.get(&format!("{name}_0000.mot"))?).ok()?;
+    Some(mgrr_anim::Motion::bind(&mot, skeleton))
+}
+
+/// Where a costume model looks its textures up, first hit wins: the wig's
+/// hair, the model's own, the body's (parts borrow most of theirs from
+/// `pl0100`), then `core.dtt`'s shared textures.
+fn texture_sets<'a>(hair: &TextureSet<'a>, own: &TextureSet<'a>, body: &TextureSet<'a>, shared: Option<&TextureSet<'a>>) -> Vec<TextureSet<'a>> {
+    let mut v = vec![hair.clone(), own.clone(), body.clone()];
+    v.extend(shared.cloned());
+    v
+}
+
+/// Applies a mesh-name visibility rule on top of the default one.
+fn hide_meshes(model: &mut GameModel, visible: impl Fn(&str) -> bool) {
+    for d in &mut model.draws {
+        if let Some(n) = model.mesh_names.get(d.mesh_index) {
+            d.visible &= visible(n);
+        }
+    }
+}
+
 pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedUpdate, attach_sword.in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)));
+        app.add_systems(FixedUpdate, (attach_sword, pose_parts).in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)))
+            .add_systems(PostUpdate, sync_part_joints.after(TransformSystems::Propagate));
     }
 }
 
@@ -110,5 +216,35 @@ fn attach_sword(stage: Option<Res<StageInfo>>, player: Query<&Animator, With<Pla
         *t = Transform::from_matrix(m);
         s.base = m.transform_point3(BLADE_BASE);
         s.tip = m.transform_point3(BLADE_TIP);
+    }
+}
+
+/// Fixed step: the parts follow the body's pose of this tick; unskinned
+/// parts (the sheath) are placed by their root bone.
+fn pose_parts(mut players: Query<(&Animator, &mut PlayerParts)>, mut holders: Query<&mut Transform>) {
+    for (anim, mut parts) in &mut players {
+        for p in &mut parts.0 {
+            let mut world = std::mem::take(&mut p.world);
+            p.part.world_matrices(|id| anim.bone_world(id), &mut world);
+            if let Ok(mut t) = holders.get_mut(p.holder) {
+                *t = Transform::from_matrix(p.part.object_matrix(&world, 1));
+            }
+            p.world = world;
+        }
+    }
+}
+
+/// Part joints: `GlobalTransform = character · part bone` (the object joint
+/// after the bones is the character itself), like the body's.
+fn sync_part_joints(players: Query<(&PlayerParts, &GlobalTransform)>, mut joints: Query<&mut GlobalTransform, (Without<PlayerParts>, Without<Animator>)>) {
+    for (parts, root) in &players {
+        let root_m = root.to_matrix();
+        for p in &parts.0 {
+            for (i, &e) in p.joints.iter().enumerate() {
+                let Ok(mut g) = joints.get_mut(e) else { continue };
+                let m = p.world.get(i).map_or(root_m, |w| root_m * *w);
+                *g = GlobalTransform::from(bevy::math::Affine3A::from_mat4(m));
+            }
+        }
     }
 }

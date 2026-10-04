@@ -3098,6 +3098,7 @@ dependencies = [
  "anyhow",
  "glam",
  "log",
+ "mgrr-anim",
  "mgrr-formats",
  "mgrr-render",
  "mgrr-vfs",

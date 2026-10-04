@@ -119,6 +119,10 @@ struct Cli {
     /// Stage mode: don't place Raiden.
     #[arg(long)]
     no_player: bool,
+    /// Stage mode: Raiden's costume (game costume table index; default: the
+    /// one the game picks for the phase, 14 = the prologue's Standard Body).
+    #[arg(long)]
+    costume: Option<usize>,
     /// Preview one effect standalone: `<pack>:<id>` with pack `core`
     /// (core/coreeff.dat) or an object/room DAT (`pl/pl000f.dat:000`,
     /// `sta/ra00.dat:002`); restarted every --effect-every seconds.

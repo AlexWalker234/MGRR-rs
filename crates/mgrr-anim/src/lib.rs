@@ -10,10 +10,12 @@
 //! * the bind pose is translation-only (WMB4 stores no bind rotations), so
 //!   the inverse bind matrix of a bone is a translation by `-bind_world`.
 
+pub mod attach;
 pub mod motion;
 pub mod pose;
 pub mod skeleton;
 
+pub use attach::{AttachedPart, BoneLink};
 pub use motion::{AnimPlayer, Motion, FRAMES_PER_SECOND};
 pub use pose::{euler_to_quat, BoneTransform, Pose};
 pub use skeleton::{Skeleton, SkeletonBone};

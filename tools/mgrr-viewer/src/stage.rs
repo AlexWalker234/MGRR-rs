@@ -14,11 +14,22 @@ use mgrr_render::{FlyCamera, Instance, Lighting, ViewParams};
 use mgrr_stage::gpu::GpuStage;
 use mgrr_stage::{PlayerStart, Stage};
 
+/// A costume part (hair, visor, sheath, face) following the body's bones
+/// (`mgrr_stage::costume`, `mgrr_anim::attach`).
+struct ScenePart {
+    model: GpuModel,
+    part: mgrr_anim::AttachedPart,
+    skinned: bool,
+    world: Vec<Mat4>,
+    skin: Vec<Mat4>,
+}
+
 struct Scene {
     gpu: GpuStage,
     lighting: Lighting,
     start: PlayerStart,
     player: Option<(GpuModel, Option<Animator>)>,
+    parts: Vec<ScenePart>,
     /// Effect-pack models drawn as scenery (the sea: `wtr` water surfaces).
     water: Vec<GpuModel>,
     /// Raiden's sword (pl/pl0102.dat) and its current world transform.
@@ -127,8 +138,24 @@ impl Scene {
             let (lo, hi) = stage.bounds().unwrap_or((Vec3::ZERO, Vec3::ZERO));
             PlayerStart { position: (lo + hi) * 0.5, yaw_degrees: 0.0 }
         });
+        // Raiden (the default path) is put together as the game does for the
+        // phase: costume body + parts, hair textures from the wig.
+        let raiden = cli.path == "pl/pl0100.dat";
+        let loadout = raiden.then(|| {
+            let phase = stage.desc.phase.as_deref().and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
+            let mut l = mgrr_stage::costume::Loadout::for_phase(phase, &Default::default());
+            if let Some(c) = cli.costume {
+                l = mgrr_stage::costume::Loadout::with_costume(l.category, c.min(mgrr_stage::costume::COSTUMES.len() - 1), l.wig.max(0), l.blade);
+            }
+            l
+        });
+        let mut parts = Vec::new();
         let player = if cli.no_player {
             None
+        } else if let Some(l) = loadout {
+            let (body, anim, p) = load_costume(renderer, vfs, cli, &l)?;
+            parts = p;
+            Some((body, anim))
         } else {
             let files = ObjectFiles::load(vfs, &cli.path).with_context(|| format!("loading {}", cli.path))?;
             let (wmb, tex) = files.model()?;
@@ -178,8 +205,9 @@ impl Scene {
         // Sword + trail.
         let mut sword = None;
         let mut attack_windows = Vec::new();
-        if !cli.no_sword && cli.path == "pl/pl0100.dat" && player.is_some() {
-            let files = ObjectFiles::load(vfs, "pl/pl0102.dat")?;
+        if !cli.no_sword && raiden && player.is_some() {
+            let blade = loadout.and_then(|l| mgrr_stage::costume::object_path(l.blade_id())).unwrap_or_else(|| "pl/pl0102.dat".into());
+            let files = ObjectFiles::load(vfs, &blade)?;
             let (wmb, tex) = files.model()?;
             sword = Some((GpuModel::upload(renderer, &wmb, &tex), Mat4::IDENTITY));
             match fx.lib.resolve(vfs, &cli.trail) {
@@ -252,7 +280,7 @@ impl Scene {
         } else {
             None
         };
-        Ok(Scene { gpu, lighting, start, player, water, sword, fx: Some(fx), attack_windows, sound, ui })
+        Ok(Scene { gpu, lighting, start, player, parts, water, sword, fx: Some(fx), attack_windows, sound, ui })
     }
 
     /// Advances the UI to stage time `t` and rebuilds its quads.
@@ -293,6 +321,28 @@ impl Scene {
         }
         if let Some((model, Some(a))) = self.player.as_mut() {
             model.set_skin(queue, a.skin_at(t));
+            // Parts follow the body's bones of this pose.
+            let mut body = Vec::new();
+            a.skeleton.world_matrices(&a.pose, &mut body);
+            let skel = &a.skeleton;
+            for p in &mut self.parts {
+                let mut world = std::mem::take(&mut p.world);
+                p.part.world_matrices(|id| skel.index_of(id).and_then(|i| body.get(i).copied()), &mut world);
+                if p.skinned {
+                    let mut skin = std::mem::take(&mut p.skin);
+                    p.part.skin_matrices(&world, &mut skin);
+                    p.model.set_skin(queue, &skin);
+                    p.skin = skin;
+                }
+                p.world = world;
+            }
+        } else if let Some((_, None)) = &self.player {
+            // No motion: parts at the bind pose of the body.
+            for p in &mut self.parts {
+                let mut world = std::mem::take(&mut p.world);
+                p.part.world_matrices(|_| None, &mut world);
+                p.world = world;
+            }
         }
     }
 
@@ -300,6 +350,10 @@ impl Scene {
         let mut v = self.gpu.render_instances();
         if let Some((model, _)) = &self.player {
             v.push(Instance { model, transform: self.start.transform(), cull: false });
+        }
+        for p in &self.parts {
+            let transform = if p.skinned { self.start.transform() } else { self.start.transform() * p.part.object_matrix(&p.world, 1) };
+            v.push(Instance { model: &p.model, transform, cull: false });
         }
         if let Some((model, xf)) = &self.sword {
             v.push(Instance { model, transform: *xf, cull: false });
@@ -331,6 +385,60 @@ impl Scene {
     /// Player-relative frame → world: +Z = the player's facing.
     fn to_world(&self, local: Vec3) -> Vec3 {
         self.start.position + Quat::from_rotation_y(self.start.yaw_degrees.to_radians()) * local
+    }
+}
+
+/// Raiden as the game builds him for `loadout` (`mgrr_stage::costume`): the
+/// body (meshes hidden per the costume rules) with its animator, and the
+/// parts, all looking textures up in the wig's hair, their own set, then the
+/// body's.
+fn load_costume(renderer: &Renderer, vfs: &Vfs, cli: &Cli, l: &mgrr_stage::costume::Loadout) -> Result<(GpuModel, Option<Animator>, Vec<ScenePart>)> {
+    use mgrr_stage::costume::{hair_override, object_name, object_path};
+    let body_path = object_path(l.body()).context("body object id")?;
+    println!(
+        "player: category {} costume {} body {body_path} parts {:?} blade {:?} wig {:?}",
+        l.category,
+        l.costume,
+        l.parts().iter().filter_map(|p| object_name(p.id)).collect::<Vec<_>>(),
+        object_name(l.blade_id()),
+        l.wig_id().and_then(object_name)
+    );
+    let files = ObjectFiles::load(vfs, &body_path)?;
+    let (wmb, tex) = files.model()?;
+    let anim = Animator::load(vfs, cli, &wmb)?;
+    let wig_files = l.wig_id().and_then(object_path).and_then(|p| ObjectFiles::load(vfs, &p).ok());
+    let wig_tex = wig_files.as_ref().and_then(|f| f.model().ok()).map(|(_, t)| t);
+    let hair = wig_tex.as_ref().map(|t| hair_override(&l.hair_texture_swaps(), t)).unwrap_or_default();
+    let mut lib = mgrr_render::TextureLibrary::new();
+    let mut body = GpuModel::upload_shared(renderer, &wmb, &[&hair, &tex], &mut lib);
+    set_visible(&mut body, |n| l.body_mesh_visible(n));
+    let mut parts = Vec::new();
+    for p in l.parts() {
+        let Some(path) = object_path(p.id) else { continue };
+        let Ok(pf) = ObjectFiles::load(vfs, &path) else { continue };
+        let (pwmb, ptex) = pf.model()?;
+        let mut model = GpuModel::upload_shared(renderer, &pwmb, &[&hair, &ptex, &tex], &mut lib);
+        set_visible(&mut model, |n| p.mesh_visible(n));
+        let skeleton = Skeleton::from_wmb(&pwmb);
+        let mut part = mgrr_anim::AttachedPart::new(skeleton, &p.links);
+        let name = object_name(p.id).unwrap_or_default();
+        let dat = Dat::parse(&pf.dat)?;
+        if let Some(m) = dat.get(&format!("{name}_0000.mot")).and_then(|b| Mot::parse(b).ok()) {
+            let m = Motion::bind(&m, &part.skeleton);
+            part.apply_motion(&m, 0.0);
+        }
+        println!("part {path} ({:?}): links {:x?}", p.kind, part.links);
+        parts.push(ScenePart { model, part, skinned: !pwmb.bone_sets.is_empty(), world: Vec::new(), skin: Vec::new() });
+    }
+    Ok((body, anim, parts))
+}
+
+/// Hides draws whose mesh name fails `visible` (on top of the defaults).
+fn set_visible(model: &mut GpuModel, visible: impl Fn(&str) -> bool) {
+    for d in &mut model.draws {
+        if let Some(n) = model.mesh_names.get(d.mesh) {
+            d.visible &= visible(n);
+        }
     }
 }
 

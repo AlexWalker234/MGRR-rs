@@ -86,6 +86,14 @@ pub struct Cli {
     /// Don't place Raiden.
     #[arg(long)]
     pub no_player: bool,
+    /// Raiden's costume (index into the game's costume table, 0 = Custom
+    /// Body, 14 = the prologue's Standard Body); default: what the game
+    /// picks for the phase (`mgrr_stage::costume`).
+    #[arg(long)]
+    pub costume: Option<usize>,
+    /// HUD style: `auto` (the phase's: white in the prologue), `white`, `black`.
+    #[arg(long, default_value = "auto")]
+    pub hud_style: String,
     /// No audio at all.
     #[arg(long)]
     pub no_sound: bool,

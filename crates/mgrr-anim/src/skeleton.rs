@@ -49,6 +49,12 @@ impl Skeleton {
         Skeleton { bones, by_id }
     }
 
+    /// A skeleton from bones given directly (ids map to their own index).
+    pub fn from_bones(bones: Vec<SkeletonBone>) -> Self {
+        let by_id = bones.iter().enumerate().map(|(i, b)| (b.id, i)).collect();
+        Skeleton { bones, by_id }
+    }
+
     pub fn len(&self) -> usize {
         self.bones.len()
     }

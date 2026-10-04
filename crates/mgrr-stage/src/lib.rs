@@ -14,6 +14,7 @@
 //!   embedded), `.ly2` (instances of separate object DATs), collision
 //!   (`*_col.hkx`) and `ShaderArea.bxm`; its `.dtt` holds `r<c><nn>scr.wtb`.
 
+pub mod costume;
 pub mod gpu;
 pub mod gad;
 pub mod lighting;
