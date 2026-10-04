@@ -38,7 +38,16 @@ enum Cmd {
     /// List the members of a DAT/DTT container inside the VFS.
     Dat { path: String },
     /// Summarise the WMB4 model (+ textures) inside an object .dat.
-    Model { path: String },
+    Model {
+        path: String,
+        /// Also print every material's parameter values (pixel constants from c40).
+        #[arg(long)]
+        params: bool,
+    },
+    /// Scan every WMB in the install for materials whose shader name contains
+    /// `text` (case-insensitive): DAT, WMB, material index, shader, whether a
+    /// mesh uses it, the slot textures and parameters (e.g. `css` cut surfaces).
+    Materials { text: String },
     /// Write the bind pose of an object's model as OBJ (+ MTL and DDS files
     /// next to it). Keep the output under re/ — it is game content.
     ExportObj { path: String, out: PathBuf },
@@ -197,7 +206,7 @@ fn dds_desc(t: &Texture) -> String {
     }
 }
 
-fn print_model(wmb: &Wmb, tex: &TextureSet) {
+fn print_model(wmb: &Wmb, tex: &TextureSet, show_params: bool) {
     println!("vertex format {:#x}  layout main={:?} extra={:?}", wmb.vertex_format, wmb.layout.main, wmb.layout.extra);
     for (i, g) in wmb.vertex_groups.iter().enumerate() {
         println!("vertex group {i}: {} vertices, {} indices", g.vertices.len(), g.indices.len());
@@ -242,6 +251,11 @@ fn print_model(wmb: &Wmb, tex: &TextureSet) {
             })
             .collect();
         println!("  {i:>3} {:<14} {} params  {}", m.shader_name, m.parameters.len(), slots.join(" "));
+        if show_params {
+            for (r, c) in m.parameters.chunks(4).enumerate() {
+                println!("        c{:<3} {c:?}", 40 + r);
+            }
+        }
     }
     println!("\n{} WMB texture refs, {} textures in WTA:", wmb.textures.len(), tex.textures.len());
     let mut bytes = 0usize;
@@ -833,6 +847,43 @@ fn main() -> Result<()> {
                 }
             }
         }
+        Cmd::Materials { text } => {
+            let needle = text.to_ascii_lowercase();
+            let mut hits = 0usize;
+            for (p, _, _) in vfs.files() {
+                if !p.ends_with(".dat") {
+                    continue;
+                }
+                let Ok(d) = vfs.read(p) else { continue };
+                let Ok(dat) = Dat::parse(&d) else { continue };
+                for e in dat.entries.iter().filter(|e| e.name.ends_with(".wmb")) {
+                    let Some(b) = dat.bytes(e) else { continue };
+                    let Ok(wmb) = mgrr_formats::wmb::Wmb::parse(b) else { continue };
+                    for (i, m) in wmb.materials.iter().enumerate() {
+                        if !m.shader_name.to_ascii_lowercase().contains(&needle) {
+                            continue;
+                        }
+                        hits += 1;
+                        let used = wmb.meshes.iter().any(|me| me.materials.iter().any(|&x| x as usize == i));
+                        let slots: Vec<String> = m
+                            .textures
+                            .iter()
+                            .map(|t| format!("s{}={:08x}", t.slot, wmb.textures.get(t.texture as usize).map_or(0, |r| r.id)))
+                            .collect();
+                        println!(
+                            "{p}\t{}\tmat {i}/{}\t{}\t{}\t{}\t{:?}",
+                            e.name,
+                            wmb.materials.len(),
+                            m.shader_name,
+                            if used { "used" } else { "unused" },
+                            slots.join(" "),
+                            m.parameters
+                        );
+                    }
+                }
+            }
+            println!("{hits} materials");
+        }
         Cmd::ExtractMembers { ext, out } => {
             fn walk(d: &[u8], dir: &Path, ext: &str, n: &mut usize) -> Result<()> {
                 let Ok(dat) = Dat::parse(d) else { return Ok(()) };
@@ -942,10 +993,10 @@ fn main() -> Result<()> {
                 println!("{:<32} {:>10} @ {:#x}", e.name, e.size, e.offset);
             }
         }
-        Cmd::Model { path } => {
+        Cmd::Model { path, params } => {
             let files = ObjectFiles::load(&vfs, &path)?;
             let (wmb, tex) = files.model()?;
-            print_model(&wmb, &tex);
+            print_model(&wmb, &tex, params);
         }
         Cmd::ExportObj { path, out } => {
             let files = ObjectFiles::load(&vfs, &path)?;

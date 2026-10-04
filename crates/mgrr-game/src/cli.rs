@@ -94,6 +94,14 @@ pub struct Cli {
     /// HUD style: `auto` (the phase's: white in the prologue), `white`, `black`.
     #[arg(long, default_value = "auto")]
     pub hud_style: String,
+    /// Blade Mode energy rules: `auto` (the phase's), `prologue` (the
+    /// prologue gauge: no drain, no slow motion outside a chance) or `cells`
+    /// (fuel cells: drain, the Blade Mode slow while there is energy).
+    #[arg(long, default_value = "auto")]
+    pub blade_rules: String,
+    /// Extra fuel cells for `cells` rules (beyond the energy bar).
+    #[arg(long, default_value_t = 0)]
+    pub fuel_cells: usize,
     /// No audio at all.
     #[arg(long)]
     pub no_sound: bool,

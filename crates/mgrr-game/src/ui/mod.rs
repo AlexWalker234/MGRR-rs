@@ -341,6 +341,8 @@ pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>, status: Re
         if ui.player_driven && status.active {
             if let Some(h) = ui.hud.as_mut() {
                 h.life = status.life;
+                h.energy = status.energy;
+                h.cells = status.cells;
             }
         }
         ui.update_stage(clock.seconds());

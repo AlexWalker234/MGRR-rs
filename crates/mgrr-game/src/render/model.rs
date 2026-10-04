@@ -60,6 +60,8 @@ pub struct ModelDraw {
     pub visible: bool,
     pub mesh_index: usize,
     pub batch_group: usize,
+    /// Index into `Wmb::batches`.
+    pub batch: usize,
     pub triangles: usize,
 }
 
@@ -336,6 +338,7 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
             visible: d.visible,
             mesh_index: d.mesh,
             batch_group: d.batch_group,
+            batch: d.batch,
             triangles: d.index_count as usize / 3,
         });
     }

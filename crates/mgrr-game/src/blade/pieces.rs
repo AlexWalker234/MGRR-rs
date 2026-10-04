@@ -1,0 +1,203 @@
+//! Cut pieces: Bevy meshes from `mgrr_cut::CutMesh`es, drawn with the
+//! object's own materials (and its `css` cut-surface material on the cut
+//! faces), moved by their rigid bodies.
+
+use super::objects::{cap_style, world_bounds, CutModel};
+use super::physics::PiecePhysics;
+use crate::game::AppState;
+use crate::render::material::d3d_attr;
+use crate::stage::StageEntity;
+use bevy::asset::RenderAssetUsages;
+use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
+use bevy::prelude::*;
+use mgrr_cut::{slice, CapStyle, CutMesh, FrontFace, Plane, SliceOptions};
+use rapier3d::prelude::RigidBodyHandle;
+use std::sync::Arc;
+
+/// Most pieces alive at once (DEVIATION, inferred: the exe's limits come
+/// from its 30 MB cut work heap and object pools, not traced).
+pub const MAX_PIECES: usize = 96;
+/// Pieces smaller than this (largest extent, metres) are not cut again.
+pub const MIN_PIECE_SIZE: f32 = 0.08;
+/// Speed the two halves of a cut are pushed apart along the plane normal
+/// (m/s, inferred).
+pub const SEPARATION_SPEED: f32 = 0.9;
+/// Speed added along the blade's swing (m/s, inferred).
+pub const SWING_SPEED: f32 = 0.6;
+
+/// A piece of a cut object.
+#[derive(Component)]
+pub struct Piece {
+    pub body: RigidBodyHandle,
+    /// Mesh in body space (the object's space with its scale baked in).
+    pub mesh: Arc<CutMesh>,
+    pub model: Arc<CutModel>,
+    pub cap: CapStyle,
+    /// Local bounds of `mesh`.
+    pub bounds: (Vec3, Vec3),
+    /// How many cuts made it.
+    pub generation: u32,
+    pub fixed: bool,
+}
+
+/// Bevy mesh of one surface of a cut mesh (WMB clockwise winding rewound
+/// counter-clockwise as `render::model::batch_mesh`; the attributes of the
+/// game's vertex declarations for the translated shaders, unskinned).
+pub fn surface_mesh(mesh: &CutMesh, surface: usize) -> Option<Mesh> {
+    let s = mesh.surfaces.get(surface)?;
+    if s.indices.is_empty() {
+        return None;
+    }
+    let mut remap = vec![u32::MAX; mesh.vertices.len()];
+    let mut verts = Vec::new();
+    let mut idx: Vec<u32> = Vec::with_capacity(s.indices.len());
+    for &i in &s.indices {
+        let r = &mut remap[i as usize];
+        if *r == u32::MAX {
+            *r = verts.len() as u32;
+            verts.push(mesh.vertices[i as usize]);
+        }
+        idx.push(*r);
+    }
+    let (tris, _) = idx.as_chunks_mut::<3>();
+    for t in tris {
+        t.swap(1, 2);
+    }
+    let n = verts.len();
+    let pos: Vec<[f32; 3]> = verts.iter().map(|v| v.position.to_array()).collect();
+    let nrm: Vec<[f32; 3]> = verts.iter().map(|v| v.normal.to_array()).collect();
+    let tan: Vec<[f32; 4]> = verts.iter().map(|v| v.tangent.to_array()).collect();
+    let uv0: Vec<[f32; 2]> = verts.iter().map(|v| v.uv0.to_array()).collect();
+    let uv1: Vec<[f32; 2]> = verts.iter().map(|v| v.uv1.to_array()).collect();
+    let col: Vec<[f32; 4]> = verts.iter().map(|v| v.color.to_array()).collect();
+    let unorm = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let tan_raw: Vec<[u8; 4]> = verts.iter().map(|v| v.tangent.to_array().map(|t| (t * 127.0 + 127.0).round().clamp(0.0, 255.0) as u8)).collect();
+    let col_raw: Vec<[u8; 4]> = verts.iter().map(|v| v.color.to_array().map(unorm)).collect();
+    let mut m = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, nrm)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, tan)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv0)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, uv1)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col);
+    m.insert_attribute(d3d_attr::TANGENT, VertexAttributeValues::Unorm8x4(tan_raw));
+    m.insert_attribute(d3d_attr::COLOR, VertexAttributeValues::Unorm8x4(col_raw));
+    m.insert_attribute(d3d_attr::BLEND_INDICES, VertexAttributeValues::Uint16x4(vec![[0u16; 4]; n]));
+    m.insert_attribute(d3d_attr::BLEND_WEIGHT, vec![[1.0f32, 0.0, 0.0, 0.0]; n]);
+    m.insert_indices(Indices::U32(idx));
+    Some(m)
+}
+
+/// Spawns a piece entity (+ one draw per surface) and its rigid body.
+#[allow(clippy::too_many_arguments)]
+pub fn spawn_piece(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    physics: &mut PiecePhysics,
+    model: &Arc<CutModel>,
+    mesh: CutMesh,
+    cap: CapStyle,
+    pose: (Vec3, Quat),
+    vel: (Vec3, Vec3),
+    fixed: bool,
+    generation: u32,
+) -> Option<Entity> {
+    let bounds = mesh.bounds()?;
+    let points = mesh.used_positions();
+    let body = physics.add_piece(&points, pose, vel.0, vel.1, fixed);
+    let e = commands
+        .spawn((
+            Transform::from_translation(pose.0).with_rotation(pose.1),
+            Visibility::Visible,
+            StageEntity,
+            DespawnOnExit(AppState::InGame),
+            Name::new(format!("{} piece", model.id)),
+        ))
+        .id();
+    for (si, s) in mesh.surfaces.iter().enumerate() {
+        let Some(material) = model.materials.get(s.material as usize) else { continue };
+        let Some(m) = surface_mesh(&mesh, si) else { continue };
+        commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
+    }
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed });
+    Some(e)
+}
+
+/// One cut through the world: the blade's plane, where it was swung from,
+/// how far it reaches and the swing direction.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CutCommand {
+    pub plane: Plane,
+    /// Point the reach is measured from (Raiden's chest / the blade).
+    pub origin: Vec3,
+    pub reach: f32,
+    /// Unit direction of the swing (in the plane).
+    pub swing: Vec3,
+    /// Only objects in front of the origin along this direction (horizontal).
+    pub forward: Vec3,
+}
+
+impl CutCommand {
+    /// The bounds `b` straddle the plane within the reach (and are not
+    /// behind the swing).
+    pub fn reaches(&self, b: (Vec3, Vec3)) -> bool {
+        let (lo, hi) = b;
+        let c = (lo + hi) * 0.5;
+        let e = (hi - lo) * 0.5;
+        let n = self.plane.normal;
+        let r = e.x * n.x.abs() + e.y * n.y.abs() + e.z * n.z.abs();
+        if self.plane.distance(c).abs() > r {
+            return false;
+        }
+        let closest = self.origin.clamp(lo, hi);
+        if closest.distance(self.origin) > self.reach {
+            return false;
+        }
+        let to = (c - self.origin) * Vec3::new(1.0, 0.0, 1.0);
+        to.length() < 0.5 || to.dot(self.forward) > -0.5
+    }
+}
+
+/// Slices `mesh` (body space, pose `pose`) by a world plane; the halves
+/// with their poses.
+pub fn cut_mesh(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plane) -> Option<(CutMesh, CutMesh)> {
+    let m = Mat4::from_rotation_translation(pose.1, pose.0);
+    let local = plane.to_local(m);
+    let opts = SliceOptions { front: FrontFace::Cw, cap: Some(cap.clone()), ..Default::default() };
+    let r = slice(mesh, &local, &opts);
+    if !r.is_cut() {
+        return None;
+    }
+    let (mut a, mut b) = (r.above?, r.below?);
+    a.compact();
+    b.compact();
+    Some((a, b))
+}
+
+/// The two halves of a cut flying apart: velocities of the above / below
+/// half from the parent's velocity.
+pub fn separation(cmd: &CutCommand, parent: (Vec3, Vec3)) -> [(Vec3, Vec3); 2] {
+    let n = cmd.plane.normal;
+    let push = n * SEPARATION_SPEED;
+    let swing = cmd.swing * SWING_SPEED;
+    // A little spin about the cut line so the halves tip apart (inferred).
+    let axis = n.cross(cmd.swing).normalize_or_zero() * 0.8;
+    [(parent.0 + push + swing, parent.1 + axis), (parent.0 - push + swing * 0.5, parent.1 - axis * 0.5)]
+}
+
+/// Whether the half `mesh` (world transform `m`) keeps the object's base:
+/// tall objects (poles, trees) stay standing on their stump (inferred).
+pub fn anchors(mesh: &CutMesh, m: Mat4, base: Vec3, tall: bool) -> bool {
+    if !tall {
+        return false;
+    }
+    let Some(b) = mesh.bounds() else { return false };
+    let (lo, hi) = world_bounds(b, m);
+    let inside = base.x >= lo.x - 0.05 && base.x <= hi.x + 0.05 && base.z >= lo.z - 0.05 && base.z <= hi.z + 0.05;
+    inside && lo.y <= base.y + 0.05
+}
+
+/// The cap style of a model's pieces in the baked (scaled) space.
+pub fn piece_cap(model: &CutModel, baked: &CutMesh) -> CapStyle {
+    cap_style(model, baked.bounds().unwrap_or((Vec3::ZERO, Vec3::ONE)))
+}

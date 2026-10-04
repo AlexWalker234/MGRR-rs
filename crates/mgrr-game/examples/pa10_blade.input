@@ -1,0 +1,30 @@
+# R-00 (pa10) Blade Mode capture (progress/2026-10-04_12_blademode.mp4):
+#   mgrr --stage pa10 --input-script crates/mgrr-game/examples/pa10_blade.input \
+#        --blade-rules cells --fuel-cells 5 --hud-style black --record x.mp4 --seconds 20
+# Run to the palm bush, Blade Mode (Shift): horizontal (LMB), vertical (RMB)
+# and free-angle (stick / mouse flick) cuts, release; turn to the black car,
+# Blade Mode again and take it apart; then cut the pieces with the light
+# attack chain.
+# Format: docs/player.md (cam x y = right stick in pad units).
+0.4-1.25 stick 300 -1000
+1.5-5.4 Shift
+2.4 LMB
+3.0 LMB
+3.6 RMB
+4.15-4.2 cam 900 -500
+4.7 LMB
+5.5-5.66 cam 1000 0
+5.8-7.8 stick 0 -1000
+8.0-13.6 Shift
+9.0 LMB
+9.6 RMB
+10.2-10.25 cam 700 700
+10.8 LMB
+11.4 RMB
+12.0-12.05 cam -800 600
+12.6 LMB
+13.2 RMB
+14.0 LMB
+14.5 LMB
+15.0 LMB
+15.5 LMB

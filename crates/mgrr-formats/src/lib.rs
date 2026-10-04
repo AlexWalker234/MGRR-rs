@@ -3,6 +3,7 @@
 //! Every parser here works on byte slices and never touches the filesystem;
 //! mounting the Steam install is `mgrr-vfs`'s job.
 
+pub mod battle_param;
 pub mod bnk;
 pub mod bxm;
 pub mod cpk;

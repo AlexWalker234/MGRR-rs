@@ -64,7 +64,10 @@ fn main() -> anyhow::Result<()> {
         prev_held = pad.held;
         let before = c.act.name();
         let p0 = c.body.pos;
-        c.tick(&pad, cam_yaw, &world);
+        let out = c.tick(&pad, cam_yaw, &world);
+        for cut in &out.cuts {
+            println!("   cut {:.2}: normal {:.2?} through {:.2?} (slow world {:.2} player {:.2}, energy {:.0})", tick as f32 / 60.0, cut.plane.normal, cut.plane.normal * cut.plane.d, c.slow.world_rate(), c.slow.player_rate(), c.energy.total());
+        }
         if c.body.pos.y - p0.y > 0.08 && !before.starts_with("Jump") && !before.starts_with("Vault") {
             for h in physics::SPHERES {
                 world.sphere_contacts(p0 + Vec3::Y * h, physics::RADIUS, &mut contacts);
@@ -72,6 +75,9 @@ fn main() -> anyhow::Result<()> {
                     println!("   pop {:.2}: sphere {h:.2} normal {n:.2?} depth {depth:.3} body {:?}", tick as f32 / 60.0, world.body_of(*tri).map(|b| &b.name));
                 }
             }
+        }
+        if c.blade.is_some() {
+            cam.yaw = c.yaw;
         }
         cam.tick(c.body.pos, c.yaw, motion_number(c.player.name()), phase, &pad, Some(&world));
         cam_yaw = cam.yaw;

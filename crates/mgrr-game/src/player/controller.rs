@@ -33,8 +33,11 @@
 //! Inferred (marked in `docs/player.md`): the walk / run stick threshold, the
 //! jump speed, the attack chains, the sheathe delay, the flag bit meanings.
 
+use super::blade::{self, Blade, BladeParams, Energy, Phase};
 use super::motion::{flag0, MotionLib, MotionPlayer, RootDelta, Track};
 use super::physics::{self, Body};
+use crate::blade::pieces::CutCommand;
+use crate::blade::slow::Slow;
 use crate::collision::CollisionWorld;
 use crate::input::{action, PadState};
 use bevy::prelude::*;
@@ -120,11 +123,14 @@ pub enum Act {
     Vault,
     Attack { chain: Chain, step: usize },
     Sheathe,
+    /// Blade Mode (`Zangeki*`, `blade.rs`).
+    Blade,
 }
 
 impl Act {
     pub fn name(&self) -> &'static str {
         match self {
+            Act::Blade => "Blade",
             Act::Idle => "Idle",
             Act::Walk => "Walk",
             Act::Run => "Run",
@@ -156,6 +162,8 @@ pub struct TickOut {
     /// Sound events with their offset into the tick (0..1).
     pub sounds: Vec<(f32, String)>,
     pub sword_active: bool,
+    /// Blade Mode cuts made this tick.
+    pub cuts: Vec<CutCommand>,
 }
 
 /// Raiden's controller state.
@@ -185,6 +193,12 @@ pub struct Controller {
     /// Health 0..1 (HUD).
     pub life: f32,
     pub tick: u64,
+    /// Blade Mode (while `act` is `Blade`).
+    pub blade: Option<Blade>,
+    /// Slow motion (`Pl0000 + 0x341C`, `blade::slow`).
+    pub slow: Slow,
+    pub energy: Energy,
+    pub blade_params: BladeParams,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -222,7 +236,12 @@ pub fn turn_toward(yaw: f32, target: f32, rate: f32, max: f32, threshold: f32) -
 
 impl Controller {
     pub fn new(lib: MotionLib, pos: Vec3, yaw: f32) -> Controller {
+        let blade_params = BladeParams::default();
         let mut c = Controller {
+            blade: None,
+            slow: Slow::default(),
+            energy: Energy::new(false, &blade_params, 0),
+            blade_params,
             lib,
             player: MotionPlayer::default(),
             act: Act::Idle,
@@ -289,6 +308,10 @@ impl Controller {
     /// Ground action from the input, if any (the transitions shared by the
     /// ground states).
     fn ground_choice(&self, pad: &PadState) -> Option<Act> {
+        // Blade Mode while the binding is held (LT / Shift).
+        if pad.held(action::BLADE_MODE) && self.body.grounded {
+            return Some(Act::Blade);
+        }
         if self.jump_buffer > 0 {
             return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
         }
@@ -310,6 +333,10 @@ impl Controller {
     /// Enters `act` and starts its motion.
     fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
         let prev = self.act;
+        if act != Act::Blade && self.blade.take().is_some() {
+            // Left Blade Mode without its exit (a fall): stop the slow.
+            self.slow.end();
+        }
         self.set(act);
         match act {
             Act::Idle => {
@@ -420,6 +447,113 @@ impl Controller {
             Act::Sheathe => {
                 self.play_id(anim::SHEATHE, 5.0);
             }
+            Act::Blade => {}
+        }
+    }
+
+    /// Enters Blade Mode (`ZangekiStatePl0010` enter `0x00BF1210`): the
+    /// slow mode, the ready motion, Raiden turned to the view.
+    fn enter_blade(&mut self, cam_yaw: f32, out: &mut TickOut) {
+        self.set(Act::Blade);
+        self.blade = Some(Blade::enter(&self.slow, &self.energy));
+        self.drawn = true;
+        self.light_buffer = 0;
+        self.strong_buffer = 0;
+        // DEVIATION (inferred): Raiden faces the camera's view so the aim
+        // camera sits behind him.
+        self.yaw = cam_yaw;
+        self.play_id(blade::anim::READY, 3.0);
+        out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
+        out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
+        debug!("blade mode: {:?}", self.blade.as_ref().map(|b| b.mode));
+    }
+
+    /// Leaves Blade Mode (`0x00BD2F70`): the slow stops at once.
+    fn exit_blade(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
+        if self.slow.end() {
+            out.sounds.push((0.0, "core_se_btl_slow_out".into()));
+        }
+        self.blade = None;
+        out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
+        out.sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+        self.enter(Act::Idle, pad, cam_yaw);
+    }
+
+    /// Starts a cut at `angle` degrees: the slash motion of its screen line.
+    fn start_slash(&mut self, angle: f32) {
+        let Some(b) = self.blade.as_mut() else { return };
+        b.swap = !b.swap;
+        b.angle = angle;
+        b.phase = Phase::Slash { angle, cut_done: false };
+        let (p0, p1) = blade::screen_line(angle, b.swap);
+        let id = blade::slash_map_id(p0, p1);
+        self.play_id(id, 2.0);
+    }
+
+    /// Blade Mode before the motion step: drain, exit, cuts requested.
+    fn blade_pre(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
+        let Some(b) = self.blade.as_mut() else { return };
+        b.ticks += 1;
+        // `0x00BF24F0`: the energy drains every frame (not in the prologue),
+        // times the equipment factor `0x00BC4C20` (1 without upgrades).
+        if !self.energy.prologue {
+            self.energy.consume(self.blade_params.drain);
+            if b.mode != blade::SlowMode::Off && blade::energy_state(&self.energy) == 0 {
+                b.mode = blade::SlowMode::Off;
+                if self.slow.end() {
+                    out.sounds.push((0.0, "core_se_btl_slow_out".into()));
+                }
+            }
+        }
+        let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
+        if !pad.held(action::BLADE_MODE) && !cutting {
+            self.exit_blade(pad, cam_yaw, out);
+            return;
+        }
+        let frame = self.player.frame();
+        let can_cut = match b.phase {
+            Phase::Ready => frame >= self.blade_params.ready_to,
+            Phase::Idle => true,
+            // `ZangekiYoko` / `Tate`: the next cut from frame 11 on.
+            Phase::Slash { cut_done, .. } => cut_done && frame >= blade::NEXT_CUT_FRAME,
+        };
+        // The stick shows the free cut's angle while it is pushed.
+        if pad.right.length() >= blade::FREE_CUT_REARM {
+            b.angle = blade::stick_angle(pad.right);
+        }
+        // Presses come in at any time; the slash keeps one until it may cut.
+        if let Some(a) = b.wanted_cut(pad) {
+            b.buffered = Some(a);
+        }
+        if can_cut {
+            if let Some(angle) = b.buffered.take() {
+                self.start_slash(angle);
+                return;
+            }
+        }
+        if self.player.finished() && !matches!(b.phase, Phase::Idle) {
+            if let Some(b) = self.blade.as_mut() {
+                b.phase = Phase::Idle;
+            }
+            self.play_id(blade::anim::IDLE, 5.0);
+        }
+    }
+
+    /// Blade Mode after the motion step: the ready slows, the cut at the end
+    /// of the slash's cut window (`Flag0` 0x100).
+    fn blade_post(&mut self, frame_before: f32, out: &mut TickOut) {
+        let frame = self.player.frame();
+        let (pos, yaw) = (self.body.pos, self.yaw);
+        let Some(b) = self.blade.as_mut() else { return };
+        match b.phase {
+            Phase::Ready => b.ready_slows(&self.blade_params, &mut self.slow, frame_before, frame),
+            Phase::Slash { angle, cut_done: false } if frame >= blade::CUT_FRAME => {
+                out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap));
+                b.phase = Phase::Slash { angle, cut_done: true };
+                // `0x00BE6000`: every cut re-arms the Blade Mode slow.
+                b.arm_slow(&self.blade_params, &mut self.slow, 0.3);
+            }
+            _ => {}
         }
     }
 
@@ -458,6 +592,7 @@ impl Controller {
         let dt = 1.0 / FRAMES_PER_SECOND;
         self.tick += 1;
         self.act_time += dt;
+        let mut out = TickOut::default();
         // Input buffers (`0x00A9A4C0`).
         self.light_buffer = self.light_buffer.saturating_sub(1);
         self.strong_buffer = self.strong_buffer.saturating_sub(1);
@@ -599,7 +734,9 @@ impl Controller {
                 } else {
                     None
                 };
-                if let (Some(c), true) = (wants, f0 & flag0::COMBO != 0) {
+                if pad.held(action::BLADE_MODE) && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
+                    self.enter(Act::Blade, pad, cam_yaw);
+                } else if let (Some(c), true) = (wants, f0 & flag0::COMBO != 0) {
                     let next_step = if c == chain { step + 1 } else { 0 };
                     let len = if c == Chain::Light { LIGHT_CHAIN.len() } else { STRONG_CHAIN.len() };
                     self.enter(Act::Attack { chain: c, step: next_step % len }, pad, cam_yaw);
@@ -612,11 +749,24 @@ impl Controller {
                     self.enter(Act::Idle, pad, cam_yaw);
                 }
             }
+            Act::Blade => {
+                if self.blade.is_some() {
+                    self.blade_pre(pad, cam_yaw, &mut out);
+                }
+            }
+        }
+        if self.act == Act::Blade && self.blade.is_none() {
+            self.enter_blade(cam_yaw, &mut out);
         }
 
         // --- Motion step: root motion, sounds ---
-        let mut out = TickOut::default();
-        let root: RootDelta = self.player.step(1.0, &mut out.sounds);
+        // Raiden's motions run at the player's rate during a slow.
+        let rate = if self.act == Act::Blade { self.slow.player_rate() } else { 1.0 };
+        let frame_before = self.player.frame();
+        let root: RootDelta = self.player.step(rate, &mut out.sounds);
+        if self.act == Act::Blade {
+            self.blade_post(frame_before, &mut out);
+        }
         out.sword_active = self.player.sword_active();
         self.yaw = wrap_angle(self.yaw + root.yaw);
         let rot = Quat::from_rotation_y(self.yaw);
@@ -658,6 +808,13 @@ impl Controller {
         }
         let moved = self.body.pos - before;
         self.ground_vel = Vec3::new(moved.x, 0.0, moved.z) / dt;
+        // `Pl0000_updateSlow` (`0x00BC27A0`), after the states (which re-arm
+        // the slow before it runs out).
+        match self.slow.tick(1.0) {
+            Some(true) => out.sounds.push((1.0, "core_se_btl_slow_in".into())),
+            Some(false) => out.sounds.push((1.0, "core_se_btl_slow_out".into())),
+            None => {}
+        }
         out
     }
 

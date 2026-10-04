@@ -43,6 +43,26 @@ pub struct StageInfo {
     pub albedo_resolved: (usize, usize),
     /// Placed objects (`bm`/`ba`/`bh` id, world transform): their collision.
     pub objects: Vec<(String, Mat4)>,
+    /// The placed objects' entities and models, in the order of `objects`
+    /// (Blade Mode cuts them, `blade::cuttable`).
+    pub object_instances: Vec<ObjectInstance>,
+    /// Uploaded object models by id, with their WMB.
+    pub object_models: std::collections::HashMap<String, ObjectModel>,
+}
+
+/// A placed object (`bm` / `ba` / `bh`).
+#[derive(Debug, Clone)]
+pub struct ObjectInstance {
+    pub id: String,
+    pub transform: Mat4,
+    pub entity: Entity,
+}
+
+/// An object model as uploaded, with its WMB (for cutting).
+#[derive(Clone)]
+pub struct ObjectModel {
+    pub model: GameModel,
+    pub wmb: std::sync::Arc<Wmb>,
 }
 
 impl StageInfo {
@@ -176,6 +196,8 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         }
     }
     let mut triangles = 0;
+    let mut object_instances = Vec::new();
+    let mut object_models = std::collections::HashMap::new();
     for inst in &stage.instances {
         let model = &models[inst.model];
         triangles += model.triangles();
@@ -183,6 +205,13 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
             .spawn((Transform::from_matrix(inst.transform), Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(model.name.clone())))
             .id();
         spawn_model_draws(commands, e, model, None, false);
+        let sm = &stage.models[inst.model];
+        if sm.kind == mgrr_stage::ModelKind::Object {
+            object_instances.push(ObjectInstance { id: sm.name.clone(), transform: inst.transform, entity: e });
+            object_models
+                .entry(sm.name.clone())
+                .or_insert_with(|| ObjectModel { model: model.clone(), wmb: std::sync::Arc::new(sm.wmb.clone()) });
+        }
     }
 
     info!(
@@ -212,6 +241,8 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         triangles,
         albedo_resolved: albedo,
         objects,
+        object_instances,
+        object_models,
     })
 }
 

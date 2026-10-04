@@ -16,6 +16,7 @@
 //! drawn and in the sheath (`pl0103` bone `0x700`) otherwise. See
 //! `docs/player.md`.
 
+pub mod blade;
 pub mod controller;
 pub mod motion;
 pub mod physics;
@@ -101,9 +102,24 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     let (wmb, tex) = files.model()?;
     let motions = vfs.read(&cli.anim_dat).with_context(|| format!("loading {}", cli.anim_dat))?;
     let (mut animator, controller) = if cli.play_mode() {
+        // Blade Mode parameters (`pl0010_battleParameter.bin`, Normal).
+        let params = mgrr_formats::dat::Dat::parse(&motions)
+            .ok()
+            .and_then(|d| d.get("pl0010_battleParameter.bin").map(|b| b.to_vec()))
+            .and_then(|b| mgrr_formats::battle_param::BattleParams::parse(&b).ok())
+            .map(|t| blade::BladeParams::from_table(&t, 1))
+            .unwrap_or_default();
         let lib = motion::MotionLib::load(motions, "pl0010", Skeleton::from_wmb(&wmb))?;
         let start = stage.start;
-        let c = controller::Controller::new(lib, start.position, start.yaw_degrees.to_radians());
+        let mut c = controller::Controller::new(lib, start.position, start.yaw_degrees.to_radians());
+        let prologue = match cli.blade_rules.as_str() {
+            "prologue" => true,
+            "cells" => false,
+            _ => loadout.category == 1,
+        };
+        c.blade_params = params;
+        c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
+        info!("blade mode: {} rules, params {params:?}", if prologue { "prologue" } else { "fuel cell" });
         (Animator::controlled(Skeleton::from_wmb(&wmb)), Some(c))
     } else {
         (Animator::load(&motions, &wmb, &cli.motion_script()?, cli.fade)?, None)
@@ -234,11 +250,16 @@ pub struct PlayerStatus {
     pub motion_no: u32,
     pub drawn: bool,
     pub grounded: bool,
+    /// Blade Mode energy bar 0..1 and full extra fuel cells (HUD).
+    pub energy: f32,
+    pub cells: u32,
+    /// In Blade Mode (the aim camera), with the blade's current angle.
+    pub blade: Option<f32>,
 }
 
 impl Default for PlayerStatus {
     fn default() -> Self {
-        PlayerStatus { active: false, life: 1.0, position: Vec3::ZERO, yaw: 0.0, state: "", motion_no: 0, drawn: false, grounded: true }
+        PlayerStatus { active: false, life: 1.0, position: Vec3::ZERO, yaw: 0.0, state: "", motion_no: 0, drawn: false, grounded: true, energy: 0.0, cells: 0, blade: None }
     }
 }
 
@@ -269,7 +290,7 @@ pub fn motion_number(name: &str) -> u32 {
 /// Fixed step (object tasks): the controller reads this tick's pad, moves
 /// Raiden through the collision, poses him and posts his motion sounds.
 #[allow(clippy::too_many_arguments)]
-fn player_tick(
+pub fn player_tick(
     clock: Res<GameClock>,
     input: Res<crate::input::PlayerInput>,
     cam: Res<CameraYaw>,
@@ -278,11 +299,15 @@ fn player_tick(
     mut queue: ResMut<crate::audio::SoundQueue>,
     fx: Option<ResMut<crate::fx::Effects>>,
     mut status: ResMut<PlayerStatus>,
+    mut cuts: ResMut<crate::blade::CutQueue>,
+    mut time_scale: ResMut<crate::blade::TimeScale>,
 ) {
     let Ok((mut c, mut a, mut t)) = q.single_mut() else { return };
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
     let out = c.tick(&input.pad, cam.0, world);
+    cuts.0.extend(out.cuts.iter().copied());
+    *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     let a = &mut *a;
     c.player.pose(&a.skeleton, &mut a.pose);
     a.set_pose();
@@ -294,6 +319,7 @@ fn player_tick(
     if let Some(mut fx) = fx {
         fx.sword_trail = Some(out.sword_active);
     }
+    let (energy, cells) = c.energy.hud();
     *status = PlayerStatus {
         active: true,
         life: c.life,
@@ -303,13 +329,16 @@ fn player_tick(
         motion_no: motion_number(c.player.name()),
         drawn: c.drawn,
         grounded: c.body.grounded,
+        energy,
+        cells,
+        blade: c.blade.as_ref().map(|b| b.angle),
     };
 }
 
 /// The sword follows bone 0x700 of the posed skeleton while drawn, else the
 /// sheath's bone 0x700 (`docs/re/player.md`), before the effects step
 /// samples the blade for the trail.
-fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Controller>, &PlayerParts), With<Player>>, mut swords: Query<(&mut Sword, &mut Transform), Without<Player>>) {
+pub fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Controller>, &PlayerParts), With<Player>>, mut swords: Query<(&mut Sword, &mut Transform), Without<Player>>) {
     let Ok((anim, root, ctl, parts)) = player.single() else { return };
     let root = root.to_matrix();
     let sheathed = ctl.is_some_and(|c| !c.drawn);

@@ -39,7 +39,15 @@ pub struct FilterShader(pub Handle<Shader>);
 #[derive(Resource, Clone, Default)]
 pub struct FilterFrame {
     pub params: Option<FilterGpu>,
+    /// Blade Mode's blue screen tone, 0..1 (`blade::screen_tone`).
+    pub blade: f32,
 }
+
+/// Blade Mode screen tone. DEVIATION (inferred): the game's slow-motion
+/// screen effect (`0x004039A0` from `0x00BC27A0`, an effect object) is not
+/// identified; the stage filter is pushed towards a desaturated blue.
+pub const BLADE_TONE_COLOR: Vec4 = Vec4::new(0.66, 0.84, 1.0, 1.0);
+pub const BLADE_TONE_SAIDO: f32 = -0.5;
 
 #[derive(Clone, PartialEq)]
 pub struct FilterGpu {
@@ -215,8 +223,10 @@ fn prepare_filter(
         }
     };
     let mut constants = [Vec4::ZERO; 256];
-    constants[184] = params.constants[0];
-    constants[185] = params.constants[1];
+    let k = frame.blade.clamp(0.0, 1.0);
+    constants[184] = params.constants[0] * Vec4::ONE.lerp(BLADE_TONE_COLOR, k);
+    let s = params.constants[1];
+    constants[185] = s + (Vec4::new(BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, s.w) - s) * k;
     constants[186] = params.constants[2];
     let ubuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr filter"), contents: bytemuck::cast_slice(&constants), usage: BufferUsages::UNIFORM });
     for (entity, view, old) in &views {

@@ -260,12 +260,21 @@ fn scripted_camera(
                 return;
             }
             let phase = stage.desc.phase.as_deref().and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
-            f.tick(status.position, status.yaw, status.motion_no, phase, &input.pad, world.as_deref());
-            *t = look(f.eye, f.target_point);
+            // Blade Mode: the right stick / mouse aim the cuts, the view
+            // stays behind Raiden (the aim camera).
+            let mut pad = input.pad;
+            if status.blade.is_some() {
+                pad.right = Vec2::ZERO;
+                f.yaw = status.yaw;
+            }
+            f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
+            let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
+            let (eye, target, fov) = f.aim_view(aim);
+            *t = look(eye, target);
             yaw_out.0 = f.yaw;
             if let Projection::Perspective(p) = &mut *proj {
-                if (p.fov - f.cur.fovy).abs() > 1e-6 {
-                    p.fov = f.cur.fovy;
+                if (p.fov - fov).abs() > 1e-6 {
+                    p.fov = fov;
                 }
             }
         }

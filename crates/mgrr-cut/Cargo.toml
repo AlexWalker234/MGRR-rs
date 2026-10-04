@@ -1,0 +1,16 @@
+[package]
+name = "mgrr-cut"
+description = "Real-time mesh slicing for MGR:R's Blade Mode: plane cuts of WMB meshes into closed, capped pieces"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+glam.workspace = true
+# Mapbox earcut (polygon + holes triangulation) for the cut faces.
+earcut = "0.4"
+
+[dev-dependencies]
+mgrr-vfs.workspace = true

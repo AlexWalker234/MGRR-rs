@@ -319,6 +319,17 @@ pub struct FollowCam {
     /// Smoothed look-at height.
     look_y: f32,
     initialised: bool,
+    /// Blade Mode aim (`Camera::StateSlashing*`): blend 0..1 and the last
+    /// aim eye / target.
+    pub aim_w: f32,
+    aim: (Vec3, Vec3),
+}
+
+/// The Blade Mode camera blend: `SlashInterTime` frames, eased with
+/// smoothstep (DEVIATION: the `SlashInterAccRate0/1` curve is not traced).
+pub fn aim_blend(w: f32) -> f32 {
+    let w = w.clamp(0.0, 1.0);
+    w * w * (3.0 - 2.0 * w)
 }
 
 impl FollowCam {
@@ -342,9 +353,26 @@ impl FollowCam {
             wall_ratio: 1.0,
             look_y: 0.0,
             initialised: false,
+            aim_w: 0.0,
+            aim: (Vec3::ZERO, Vec3::Z),
         };
         c.pitch = c.cur.ang_x;
         c
+    }
+
+    /// Blade Mode: eases towards the aim camera (`CameraFactorGranular`
+    /// `SlashAim*`: eye / target in Raiden's frame, 28° field of view) over
+    /// `SlashInterTime` frames, and back. Returns (eye, target, fov radians).
+    pub fn aim_view(&mut self, aim: Option<(Vec3, Vec3)>) -> (Vec3, Vec3, f32) {
+        let step = 1.0 / crate::player::blade::AIM_EASE_FRAMES;
+        self.aim_w = if aim.is_some() { (self.aim_w + step).min(1.0) } else { (self.aim_w - step).max(0.0) };
+        if let Some(a) = aim {
+            self.aim = a;
+        }
+        let w = aim_blend(self.aim_w);
+        let (eye, target) = self.aim;
+        let fov = self.cur.fovy + (crate::player::blade::AIM_FOVY.to_radians() - self.cur.fovy) * w;
+        (self.eye.lerp(eye, w), self.target_point.lerp(target, w), fov)
     }
 
     fn lerp_group(&mut self, g: usize, w: f32) {

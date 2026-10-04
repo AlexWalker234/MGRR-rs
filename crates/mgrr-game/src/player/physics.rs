@@ -241,7 +241,7 @@ mod tests {
         quad(Vec3::new(2.0, 0.0, -20.0), Vec3::new(2.0, 0.25, -20.0), Vec3::new(2.0, 0.25, 20.0), Vec3::new(2.0, 0.0, 20.0));
         quad(Vec3::new(2.0, 0.25, -20.0), Vec3::new(2.0, 0.25, 20.0), Vec3::new(20.0, 0.25, 20.0), Vec3::new(20.0, 0.25, -20.0));
         quad(Vec3::new(6.0, 0.0, -20.0), Vec3::new(6.0, 5.0, -20.0), Vec3::new(6.0, 5.0, 20.0), Vec3::new(6.0, 0.0, 20.0));
-        w.bodies.push(crate::collision::BodyInfo { name: "t".into(), material: None, flags: None, source: String::new() });
+        w.bodies.push(crate::collision::BodyInfo { name: "t".into(), material: None, flags: None, source: String::new(), instance: None });
         w.build();
         w
     }

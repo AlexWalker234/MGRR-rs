@@ -37,6 +37,9 @@ pub struct BodyInfo {
     /// `F###` of the name, when present.
     pub flags: Option<u16>,
     pub source: String,
+    /// Placed object the body belongs to (index into `StageInfo::objects`);
+    /// `None` for room collision.
+    pub instance: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -66,6 +69,9 @@ pub struct CollisionWorld {
     pub tris: Vec<Tri>,
     pub bodies: Vec<BodyInfo>,
     nodes: Vec<Node>,
+    /// Bodies switched off (objects cut to pieces); their triangles are
+    /// skipped by every query.
+    disabled: Vec<bool>,
 }
 
 const LEAF: usize = 4;
@@ -85,7 +91,7 @@ impl CollisionWorld {
     /// Adds every rigid body of an `.hkx` placed by `transform`. Bodies whose
     /// name marks a non-solid volume (the kill floor `DEADFLOOR`) and the
     /// destroyed variants of breakables (`*_dam*`) are skipped.
-    pub fn add_hkx(&mut self, bytes: &[u8], transform: Mat4, source: &str) -> Result<usize> {
+    pub fn add_hkx(&mut self, bytes: &[u8], transform: Mat4, source: &str, instance: Option<u32>) -> Result<usize> {
         let scene = PhysicsScene::parse(bytes)?;
         let mut added = 0;
         for b in &scene.bodies {
@@ -95,7 +101,8 @@ impl CollisionWorld {
             }
             let body = self.bodies.len() as u32;
             let (material, flags) = name_codes(&b.name);
-            self.bodies.push(BodyInfo { name: b.name.clone(), material, flags, source: source.to_string() });
+            self.bodies.push(BodyInfo { name: b.name.clone(), material, flags, source: source.to_string(), instance });
+            self.disabled.push(false);
             let base = transform * Mat4::from_cols_array(&b.transform);
             let mut push = |t: [[f32; 3]; 3], m: &Mat4| {
                 let [a, bb, c] = t.map(|p| m.transform_point3(Vec3::from(p)));
@@ -197,7 +204,10 @@ impl CollisionWorld {
             }
             if node.count > 0 {
                 for i in node.index..node.index + node.count {
-                    f(i, &self.tris[i as usize]);
+                    let t = &self.tris[i as usize];
+                    if !self.disabled.get(t.body as usize).copied().unwrap_or(false) {
+                        f(i, t);
+                    }
                 }
             } else {
                 stack.push(n + 1);
@@ -266,6 +276,27 @@ impl CollisionWorld {
 
     pub fn body_of(&self, tri: u32) -> Option<&BodyInfo> {
         self.tris.get(tri as usize).and_then(|t| self.bodies.get(t.body as usize))
+    }
+
+    /// Switches off the collision of placed object `instance` (it was cut to
+    /// pieces; the pieces collide in the piece physics instead).
+    pub fn disable_instance(&mut self, instance: u32) -> usize {
+        let mut n = 0;
+        if self.disabled.len() < self.bodies.len() {
+            self.disabled.resize(self.bodies.len(), false);
+        }
+        for (b, d) in self.bodies.iter().zip(self.disabled.iter_mut()) {
+            if b.instance == Some(instance) && !*d {
+                *d = true;
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// Whether body `body` is switched off.
+    pub fn body_disabled(&self, body: u32) -> bool {
+        self.disabled.get(body as usize).copied().unwrap_or(false)
     }
 }
 
@@ -468,7 +499,7 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         let Ok(bytes) = vfs.read(&path) else { continue };
         let Ok(dat) = Dat::parse(&bytes) else { continue };
         for e in dat.entries.iter().filter(|e| e.name.ends_with("_col.hkx")) {
-            match world.add_hkx(dat.bytes(e).unwrap_or(&[]), Mat4::IDENTITY, &format!("{path}/{}", e.name)) {
+            match world.add_hkx(dat.bytes(e).unwrap_or(&[]), Mat4::IDENTITY, &format!("{path}/{}", e.name), None) {
                 Ok(n) => debug!("collision {path}/{}: {n} triangles", e.name),
                 Err(err) => warn!("collision {path}/{}: {err:#}", e.name),
             }
@@ -476,7 +507,7 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
     }
     let mut cache: std::collections::HashMap<String, Option<Vec<u8>>> = std::collections::HashMap::new();
     let mut placed = 0;
-    for (id, m) in objects {
+    for (instance, (id, m)) in objects.iter().enumerate() {
         let hkx = cache
             .entry(id.clone())
             .or_insert_with(|| {
@@ -487,7 +518,7 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
             })
             .clone();
         if let Some(h) = hkx {
-            if world.add_hkx(&h, *m, id).is_ok() {
+            if world.add_hkx(&h, *m, id, Some(instance as u32)).is_ok() {
                 placed += 1;
             }
         }
@@ -519,7 +550,7 @@ mod tests {
         // Wall x = 3, y 0..5.
         add(Vec3::new(3.0, 0.0, -10.0), Vec3::new(3.0, 5.0, -10.0), Vec3::new(3.0, 5.0, 10.0));
         add(Vec3::new(3.0, 0.0, -10.0), Vec3::new(3.0, 5.0, 10.0), Vec3::new(3.0, 0.0, 10.0));
-        w.bodies.push(BodyInfo { name: "test".into(), material: None, flags: None, source: String::new() });
+        w.bodies.push(BodyInfo { name: "test".into(), material: None, flags: None, source: String::new(), instance: Some(3) });
         w.build();
         w
     }
@@ -558,6 +589,14 @@ mod tests {
         let h = w.sweep_sphere(Vec3::new(-0.3, 2.0, 0.0), 0.5, Vec3::new(0.0, -3.0, 0.0)).unwrap();
         // Touches the edge x = 0: centre height 0.5 + sqrt(0.25 - 0.09) = 0.9.
         assert!(((2.0 - h.t * 3.0) - 0.9).abs() < 1e-3, "{h:?}");
+    }
+
+    #[test]
+    fn disabled_objects_are_skipped() {
+        let mut w = floor_and_wall();
+        assert!(w.raycast(Vec3::new(1.0, 2.0, 1.0), Vec3::NEG_Y, 10.0).is_some());
+        assert_eq!(w.disable_instance(3), 1);
+        assert!(w.raycast(Vec3::new(1.0, 2.0, 1.0), Vec3::NEG_Y, 10.0).is_none());
     }
 
     #[test]

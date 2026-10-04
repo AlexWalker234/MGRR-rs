@@ -7,11 +7,13 @@
 //! ```
 //!
 //! Plugins: `game` (states, fixed step, sets), `render` (materials, models,
-//! textures, background pass), `anim`, `stage`, `player`, `fx`, `ui`,
-//! `audio`, `camera`, `input`, `title`, `ingame`, `capture`.
+//! textures, background pass), `anim`, `stage`, `player`, `blade` (Blade
+//! Mode cuts, pieces), `fx`, `ui`, `audio`, `camera`, `input`, `title`,
+//! `ingame`, `capture`.
 
 pub mod anim;
 pub mod audio;
+pub mod blade;
 pub mod camera;
 pub mod capture;
 pub mod cli;
@@ -89,6 +91,7 @@ pub fn run() -> Result<()> {
             anim::AnimPlugin,
             stage::StagePlugin,
             player::PlayerPlugin,
+            blade::BladePlugin,
             fx::FxPlugin,
             ui::UiPlugin,
             audio::AudioPlugin,
