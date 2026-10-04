@@ -125,6 +125,7 @@ pub fn fly(
                 if deflects(c.act) && p.kind == ShotKind::Rifle {
                     // Deflected by the blade: sparks and the guard sound.
                     stats.deflected += 1;
+                    debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);
                     spark(fx.as_deref_mut(), at);
                     post(&mut queue, audio.as_deref(), "core_se_grd_bullet", at, p.object, now);
                 } else if p.kind == ShotKind::Rocket {
@@ -187,7 +188,7 @@ pub fn fly(
                     if p.kind == ShotKind::Rocket {
                         // The rocket's exhaust: the RPG pack's smoke when loaded.
                         if let Some(pk) = packs.as_ref().and_then(|k| k.rpg) {
-                            if clock.tick.is_multiple_of(4) {
+                            if clock.tick.is_multiple_of(8) {
                                 fx.spawn(pk, 1, Mat4::from_translation(tail));
                             }
                         }
@@ -239,7 +240,8 @@ fn explode(
 ) {
     stats.explosions += 1;
     if let Some(fx) = fx {
-        fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(0.6)));
+        // Scaled to a rocket's blast (*inferred*: 333 is sized for cars).
+        fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(0.25)));
     }
     post(queue, audio, "wp1000_se_rpg7_exp", at, object, now);
 }

@@ -1,0 +1,36 @@
+# R-00 enemies part 2 capture (progress/2026-10-05_13b_enemies.mp4, docs/enemies.md):
+#   mgrr --stage pa10 --enemies none --spawn em0030@0,7@180 --spawn em0142:1@-6,30@180
+#        --spawn em0142:2@6,32@180 --input-script crates/mgrr-game/examples/pa10_13b.input
+#        --hud-style white --record x.mp4 --seconds 30
+# A Gekko ahead, a rifle soldier and an RPG soldier far behind it: Blade Mode
+# through the Gekko's legs, its body, the Zandatsu (B prompt, close-up); then
+# ninja run at the soldiers (bullets deflected), lock-on, a combo, Blade Mode
+# through limbs. Deterministic, but any change moves the fight: re-time with
+# MGRR_ENEMY_LOG=1.
+1.2-2.4 Shift
+1.6 LMB
+2.9-3.3 stick 150 -1000
+3.6-5.6 Shift
+4.2 RMB
+4.9 F
+10.4-12.4 stick 570 -1000
+10.4-12.4 Ctrl
+12.4-20.0 C
+12.6 LMB
+13.0 LMB
+13.4 LMB
+13.8 LMB
+14.6-16.8 Shift
+15.0 RMB
+15.6 LMB
+16.2 RMB
+17.2-18.0 W Ctrl
+18.2-21.0 Shift
+18.6 RMB
+19.3 LMB
+20.0 RMB
+21.6-24.4 Shift
+22.0 LMB
+22.6 RMB
+23.2 LMB
+23.8 RMB

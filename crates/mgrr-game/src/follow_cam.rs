@@ -159,7 +159,8 @@ pub struct LockOnParams {
 impl Default for LockOnParams {
     /// The file's unnamed default entry.
     fn default() -> Self {
-        LockOnParams { height_base: 0.0, dist_min: 3.5, dist_max: 4.5, ang_x_base: 0.174533, dir_y_min: 0.349066, dir_y_max: 1.0472 }
+        // The file's 1.0472 is π / 3.
+        LockOnParams { height_base: 0.0, dist_min: 3.5, dist_max: 4.5, ang_x_base: 0.174533, dir_y_min: 0.349066, dir_y_max: std::f32::consts::FRAC_PI_3 }
     }
 }
 
@@ -167,9 +168,12 @@ impl Default for LockOnParams {
 /// tied to a phase (`IncPhaseFlag`) are left out.
 #[derive(Debug, Clone, Default)]
 pub struct LockOnTable {
-    pub entries: Vec<(String, Vec<(u32, u32)>, LockOnParams)>,
+    pub entries: Vec<LockOnEntry>,
     pub default: LockOnParams,
 }
+
+/// (name, object id ranges, values).
+pub type LockOnEntry = (String, Vec<(u32, u32)>, LockOnParams);
 
 impl LockOnTable {
     pub fn parse(bytes: &[u8]) -> Result<LockOnTable> {
@@ -399,7 +403,17 @@ pub struct FollowCam {
     pub lock: Option<(Vec3, LockOnParams)>,
     lock_w: f32,
     lock_dist: f32,
+    /// The Zandatsu close-up blend and Raiden's frame when it started.
+    zan_w: f32,
+    zan: (Vec3, f32),
 }
+
+/// The Zandatsu close-up (*inferred*: the exe's camera for
+/// `ZangekiDatsu*` was not traced): in front of Raiden's left side, low,
+/// looking at his left hand, 40° field of view, eased over 12 frames.
+pub const ZANDATSU_EYE: Vec3 = Vec3::new(1.1, 1.45, 1.9);
+pub const ZANDATSU_TARGET: Vec3 = Vec3::new(0.15, 1.3, 0.35);
+pub const ZANDATSU_FOVY: f32 = 40.0;
 
 /// The Blade Mode camera blend: `SlashInterTime` frames, eased with
 /// smoothstep (DEVIATION: the `SlashInterAccRate0/1` curve is not traced).
@@ -434,6 +448,8 @@ impl FollowCam {
             lock: None,
             lock_w: 0.0,
             lock_dist: 0.0,
+            zan_w: 0.0,
+            zan: (Vec3::ZERO, 0.0),
         };
         c.pitch = c.cur.ang_x;
         c
@@ -452,6 +468,27 @@ impl FollowCam {
         let (eye, target) = self.aim;
         let fov = self.cur.fovy + (crate::player::blade::AIM_FOVY.to_radians() - self.cur.fovy) * w;
         (self.eye.lerp(eye, w), self.target_point.lerp(target, w), fov)
+    }
+
+    /// The Zandatsu close-up over `view` (eye, target, fov) while `on` holds
+    /// Raiden's feet and yaw (kept from the grab on).
+    pub fn zandatsu_view(&mut self, on: Option<(Vec3, f32)>, view: (Vec3, Vec3, f32)) -> (Vec3, Vec3, f32) {
+        let step = 1.0 / 12.0;
+        if let Some(z) = on {
+            if self.zan_w <= 0.0 {
+                self.zan = z;
+            }
+            self.zan_w = (self.zan_w + step).min(1.0);
+        } else {
+            self.zan_w = (self.zan_w - step).max(0.0);
+        }
+        if self.zan_w <= 0.0 {
+            return view;
+        }
+        let w = aim_blend(self.zan_w);
+        let r = Quat::from_rotation_y(self.zan.1);
+        let (eye, target) = (self.zan.0 + r * ZANDATSU_EYE, self.zan.0 + r * ZANDATSU_TARGET);
+        (view.0.lerp(eye, w), view.1.lerp(target, w), view.2 + (ZANDATSU_FOVY.to_radians() - view.2) * w)
     }
 
     fn lerp_group(&mut self, g: usize, w: f32) {
@@ -649,6 +686,21 @@ mod tests {
         dash.exc_motion = vec![(0x21, 0x21)];
         base.params.dist = 3.0;
         CamFactors { entries: vec![idle, dash, base], common: CamCommon::default(), lock_on: LockOnTable::default() }
+    }
+
+    /// `CameraFactorEnemy.bxm`: the Gekko's lock-on entry, the default for
+    /// the soldiers.
+    #[test]
+    #[ignore]
+    fn lock_on_table() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let f = CamFactors::load(&vfs).unwrap();
+        let g = f.lock_on.for_object(0x20030);
+        assert_eq!((g.dist_min, g.dist_max), (3.5, 4.5));
+        assert!((g.ang_x_base - 0.10472).abs() < 1e-4);
+        assert!((g.dir_y_min - 0.2618).abs() < 1e-4);
+        let s = f.lock_on.for_object(0x20142);
+        assert!(s.dist_min > 0.0 && s.dir_y_max > s.dir_y_min);
     }
 
     #[test]

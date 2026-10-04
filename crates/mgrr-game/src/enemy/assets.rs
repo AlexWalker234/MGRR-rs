@@ -262,4 +262,22 @@ mod tests {
         let w = WeaponAsset::load(&vfs, 0x30030).unwrap();
         assert_eq!(w.name, "wp0030");
     }
+
+    /// The Gekko: body, hit points on Normal, the legless motions (named
+    /// `Em0030_35xx` beside `em0030_*`: matched without case).
+    #[test]
+    #[ignore]
+    fn gekko_assets() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let body = EnemyBody::load(&vfs, 0x20030).unwrap();
+        assert_eq!(body.wmb.bones.len(), 53);
+        assert_eq!(body.hit_bodies.len(), 13);
+        let class = GekkoClass::load(&vfs).unwrap();
+        assert_eq!(param_hp(&class.params, 0x14, 1), 250);
+        let mut lib = class.motion_lib(Skeleton::from_wmb(&body.wmb)).unwrap();
+        let fall = lib.map.get(0xF8).expect("map 0xF8").motion.clone();
+        assert!(lib.motion(&fall).is_some(), "{fall}");
+        // The guns on the head unit by SetType.
+        assert_eq!(gekko_weapons(1)[0].0, 0x30302);
+    }
 }

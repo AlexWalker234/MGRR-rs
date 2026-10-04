@@ -271,7 +271,8 @@ fn scripted_camera(
             f.lock = combat.as_ref().and_then(|c| c.lock_view).filter(|_| status.blade.is_none()).map(|(p, id)| (p, f.factors.lock_on.for_object(id)));
             f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
-            let (eye, target, fov) = f.aim_view(aim);
+            let view = f.aim_view(aim);
+            let (eye, target, fov) = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
             *t = look(eye, target);
             yaw_out.0 = f.yaw;
             if let Projection::Perspective(p) = &mut *proj {

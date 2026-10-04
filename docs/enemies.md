@@ -1,19 +1,25 @@
-# Enemies: R-00's cyborg soldiers
+# Enemies: R-00's cyborg soldiers and the Gekko
 
 Code:
 
 * `crates/mgrr-game/src/enemy/set.rs`: `<phase>_EnemySet.bxm` (placements) and the
   sub-phase's `EnemyRequest`;
-* `enemy/assets.rs`: what a soldier loads (class, body, hit bodies, weapon, motions,
-  battle parameters);
+* `enemy/assets.rs`: what an enemy loads (class, body, hit bodies, weapons, motions,
+  battle parameters per difficulty);
 * `enemy/em0010.rs`: `Soldier`, the `Em0010` action machine (perception, movement,
-  attacks, hit reactions, knock-down, death);
-* `enemy/mod.rs`: `EnemyPlugin` (spawning, the per-tick `enemy_tick`, weapon posing,
-  the BGM director's view of the enemies), `SpineModel`;
-* `enemy/cut.rs`: a soldier skinned on the CPU at its pose and sliced (Blade Mode), the
+  blade attacks, rifle bursts, rockets, hit reactions, knock-down, limbs, death);
+* `enemy/em0030.rs`: `Gekko`, the `Em0030` action machine (walk, kicks, stomp, combo,
+  jump slam, stagger, leg cuts, legless states, death with the core explosion);
+* `enemy/brain.rs`: the `Brain` component over both classes;
+* `enemy/gun.rs`: bullets and rockets in flight (tracers, deflection, explosions);
+* `enemy/mod.rs`: `EnemyPlugin` (spawning, `--spawn`, waves, the per-tick
+  `enemy_tick`, weapon posing, mesh visibility, the BGM director's view of the
+  enemies), `SpineModel`, `EnemyPacks`;
+* `enemy/cut.rs`: an enemy skinned on the CPU at its pose and sliced (Blade Mode), the
   Zandatsu spine;
-* the fight itself (attack volumes, damage, parry, lock-on, cuts, Zandatsu) is
-  `crates/mgrr-game/src/combat.rs`, described in `docs/combat.md`.
+* the fight itself (attack volumes, damage, hit effects, hit-stop, parry, lock-on,
+  cuts, Zandatsu, the battle HUD) is `crates/mgrr-game/src/combat.rs` and
+  `ui/combat.rs`, described in `docs/combat.md`.
 
 *(exe)* marks what was read from `METAL GEAR RISING REVENGEANCE.exe` (Ghidra names from
 this work, saved in `re/ghidra`) or from the game's data. *(inferred)* marks guesses,
@@ -22,12 +28,21 @@ which are listed again under "Deviations".
 ```text
 FixedUpdate 60 Hz, GameSet::Objects
   player_tick   Raiden (controller: guard / parry / damage / Blade Mode / Zandatsu acts)
-  enemy_tick    every soldier: sight -> action handler -> motion + root motion -> capsule,
-                separation, pose, sounds; AttackCooldown; EnemyPresence (BGM director)
-  combat::resolve   attack volumes both ways, parry, target, Blade Mode cuts, spines
+  enemy_tick    every enemy (Brain): sight -> action handler -> motion + root motion ->
+                capsule, separation, pose, sounds, EffectTrack effects, shots from the
+                muzzle; group alert; AttackCooldown; EnemyPresence (BGM director)
+  gun::fly      bullets / rockets: Raiden (deflect / damage), the stage, explosions
+  waves         next corps when the current one is down (--waves)
+  combat::resolve   attack volumes both ways, hit effects, hit-stop, parry, target,
+                    Blade Mode cuts (bodies, limbs, legs), spines
   blade::apply_cuts ...
-GameSet::Motion: pose_weapons (machete in the hand / on the hip), spine_pose
+GameSet::Motion: pose_weapons (in the hand / on the hip / on the back), mesh_visibility,
+                 spine_pose, debris_explode
 ```
+
+`--spawn em0142:1@-6,30@180` adds an enemy (object, `SetType`, metres right / ahead of
+the stage start, yaw relative to the start, default facing Raiden); `--difficulty
+easy|normal|hard|very_hard|revengeance` selects the groups and battle parameters.
 
 ## Where the enemies come from *(exe)*
 
@@ -50,12 +65,25 @@ is a bit mask of the difficulties the group appears on *(inferred from the data:
 uses 7, 24 and 31)*.
 The sub-phase's `EnemyRequest` (`pa10_sub.bxm`) names the corps a sub-phase starts
 with. For pa10 `start` that is corps 0, the opening event: three `em0142` blade soldiers
-(`SetRtn` 6, `SetType` 0, `SetFlag 0x4228C1`) behind the crane. The other corps of pa10
-also have `em0140` soldiers, `em0030` (Gekko) and `em0220`. We only spawn the soldier family
-(`0x20010 / 0x20140 / 0x20142 / 0x20144`), and log the others as not implemented.
+(`SetRtn` 6, `SetType` 0, `SetFlag 0x4228C1`) behind the crane. We spawn the soldier
+family (`0x20010 / 0x20140 / 0x20142 / 0x20144`) and the Gekko (`0x20030..0x20035`), and
+log the others (`em0220`, ...) as not implemented.
 
 `--enemies 0,3` (or `none`) replaces the request. Enemies spawn in play mode, or
-whenever `--enemies` is given.
+whenever `--enemies` is given. With `--waves` the listed corps come one after the other:
+corps *n + 1* appears when every member of corps *n* is down (*inferred*: the game's
+triggers, below, start them).
+
+pa10's corps on Normal *(data)*: 0 three blade soldiers (the opening); 1 a blade soldier
+and two rifle soldiers (`SetType` 1, `SetRtn` 11) at the far end of the road; 2–5 one
+blade soldier each on the raised walkway (`SetRtn` 7, y ≈ 14.9); 6–7 two more there; the
+rest are empty on Normal. The Gekko (`SetType` 1, `SetFlag 208`) is in corps 10 and 21,
+in groups with `Difficulty` 24 (Very Hard and Revengeance, if bit *n* is difficulty *n*);
+pa40 has Gekkos too.
+
+**Triggers** (for subsystem 15): `pa10.trg` names the sub-phases' battle steps
+(`btl_01_start`, ...) and the hint messages; the corps are started from there and from
+the phase scripts, which are not read yet.
 
 ## What a soldier loads *(exe)*
 
@@ -142,6 +170,63 @@ direction is taken relative to the facing (`+0x914`) and picks the motion: light
 for heavy, front = d² < (π/4)² for light). After a reaction comes a step away when the
 target is close and in front.
 
+## Gun soldiers *(exe)*
+
+`SetType` 1 carries the rifle (`wp0040`, weapon type 2), 2 the RPG (`wp1003`, type 3).
+Before battle the gun hangs on the back (bone `0x520`, the weapon's `_0000` pose);
+in battle it is in the right hand (bone 9, `_0001`), and the body shows `hand_mac`
+(the gripping hands; `0x00B3A3A0` / `0x00B3A480` switch the hand meshes).
+
+* **Rifle**: the combat wait `0x20000` (`2405`) with its think `0x00B57760`: walk
+  (`0x20003/4`), run (`0x20005`, `2419`), and the burst `0x00B46D20`: the first round
+  after battle parameter `0x8E` + random up to `0x8F` frames, then one every 6 frames
+  (`0x0163D2F8`) while the magazine (`0x9B` rounds, `0x00B4D140`) lasts, then the
+  reload `0x2000E`. A shot needs battle, the soldier's own cooldown, ≤ 40 m and a
+  clear line (`0x00B30D00`). Rounds damage by battle parameter `0x10` (34 on Normal).
+* **RPG**: the wait `0x30000` (`6005`, think `0x00B57F20`), "RPG FIRE" `0x3000B`
+  (`0x00B477B0`: warning line, aim for `0x8E` + random `0x8F` frames, fire through
+  `0x00B38500` — the rocket at the target, damage `0x7D`), reload `0x3000C`.
+* **Projectiles** (`gun.rs`): muzzle flash (EST 0 of the weapon's pack), the sounds of
+  `SeBullet.bxm` (`wp0040_se_gun_fire`, `core_se_bullet_pass`; `wp1000_se_rpg7_fire` /
+  `_pass` / `_exp`), tracers drawn as streaks, the rocket's smoke (EST 1 of `wp1003`).
+  Raiden deflects rounds in a ninja run (the codec says so) and with the sword (Blade
+  Mode, guard, parry, swings; *inferred*): sparks (core EST 52) and `core_se_grd_bullet`.
+  Rockets explode on Raiden or the stage (core EST 333, blast 3 m: Raiden and nearby
+  soldiers).
+
+## The Gekko `em0030` *(exe)*
+
+The class lives in `em/em003f.dat` (`em0030_*.mot`, `Em0030_35xx` legless motions,
+`em0030_animationMap.bxm`, `Em0030_battleParameter.bin`, `em0030.eff`); the body is
+`em/em0030.dat` (53 bones, 28 meshes, 13 hit bodies), with guns on the head unit
+(bones `0x010` / `0x020`): `wp0302` / `wp0303` launchers for `SetType` 1, else `wp0300` /
+`wp0301` machine guns (shown; their firing actions are not done). Startup `0x00B722B0`: capsule 4 m /
+1 m, hit points battle parameter `0x14` (250 on Normal; `0x3E` with `SetFlag 0x400`),
+leg damage under `0x16`, stagger after `0x25` damage within `0x26` frames, attack
+interval `0x32`. The action table (handlers, motions) is at the top of
+`enemy/em0030.rs`; in short: the combat wait's think (`0x00B73040`) turns toward the
+target, walks in (`0x00B73910`), and picks by distance and angle between the front kick
+`2000`, forward kick `2050`, stomp `2020` (sometimes stuck in the ground), back kick
+`2030`, the four-hit combo `2120..2126` and the jump slam `2300` (an arc to the target,
+progress +0.04 a frame, 6 m high). Hits stagger it or play the heavy reactions by side;
+a parry knocks it back.
+
+**Leg cuts** (`0x00B688A0` cut evaluation, state `+0xDC0`): a lower leg off → state
+7 / 8 (one side) or 0xB / 0xC (both), an upper one 9 / 10 / 0xD / 0xE, everything 0xF.
+The Gekko falls (`0x90000`: `3530` / `3510` / `3550` / `3540` / `3560`) and lies
+(`0xB0000`), crawls toward the target (`0xB0001`) and, with one leg left, attacks
+(`0xB0002`). Legless it can be cut through, and the core exposes the spine (Zandatsu).
+Death (`0x00B6CFB0`): `4000`, `em0030_se_dmg_spark_death`, then the explosion (core 333)
+and a 90-frame fade. Its cries are `em0030_vo_*` (found, fall) plus the motions' SE tracks.
+
+## Limbs *(exe + inferred)*
+
+A soldier's arms (`R_arm_` / `L_arm_`), legs and head can be cut off in Blade Mode
+(`docs/combat.md`): the part is skinned, sliced and becomes a piece; the body hides
+the part and shows its `*_DEC` cap. The cut damages by battle parameter `0x7A` (50,
+read by the soldier's cut evaluation `0x00B392C0`); the right arm drops the weapon, the
+head kills, a leg puts the soldier on the ground (`5300` / `5301`, ours `LIMB_CUT`).
+
 ## Per tick (`enemy_tick`)
 
 Each soldier gets `TargetInfo` from `PlayerStatus` (distance², horizontal distance²,
@@ -161,10 +246,16 @@ Raiden twice a second.
 |---|---|---|---|
 | Caution manager | `cEnemyCautionStateManager` update, alert sharing, search routes | reflex cone → found, scout cone → notice then found after the look; no search / return | the manager's update not traced |
 | Notice | action 4 runs to the noticed point (`0x2C` / `0x2D`) | looks, then battle | same |
-| Brain | `Em0010_thinkBlade` with the caution manager's group tactics, paths, guns | the blade branch only (simplified `canAttack`: own cooldown + one attacker at a time) | R-00's soldiers are blade soldiers |
-| Rifle / RPG soldiers, Gekko, `em0220` | `Em0010_thinkGun`, `Em0030` … | not spawned (warning) | follow-up (§7 row 13b) |
+| Brain | `Em0010_thinkBlade` with the caution manager's group tactics, paths | the blade branch (simplified `canAttack`: own cooldown + one attacker at a time) | tactics not traced |
+| Gun thinks | `0x00B57760` / `0x00B57F20` with cover, side walks, run-ups | wait / walk / run toward the target, bursts and rockets when they may shoot | partly traced |
+| Projectiles | `BehaviorBulletBase`, `Em0010RPGBullet` | our segments: 90 / 30 m/s, spread, 3 m blast, tracer streaks | bullet objects not traced |
+| Gekko turns | side by the target's angle | turn motion `0x3F` for the target on the left, `0x42` on the right | sides not verified |
+| Group alert | the caution manager shares the alert | members of the same corps within 30 m go to battle | inferred |
+| Difficulty | `Difficulty` bits, battle parameter columns | bit *n* = difficulty *n* (0 Easy .. 4 Revengeance) | inferred from the data |
+| `em0220` and the others | their classes | not spawned (warning) | later |
 | RNG | the game's generator (`0x00DDE2A0` / `0x00DDE2D0` / `0x00DDE300`) | xorshift per soldier | deterministic captures |
 | Separation | Havok proxies collide | horizontal push apart of the capsules | proxy world not traced |
 | Death / cut bodies | `BehaviorDebrisEmActor`, `ModelCutCtrl` with `CutInfo.bxm` regions, `.sop` | dead: vanish after the motion; cut: CPU-skinned body sliced by `mgrr-cut` into Rapier pieces (`docs/combat.md`) | the exe's cutter not traced |
 | Spine | `et0501` animated (`et0501_0000..0002`), follows the cut | bind pose, scaled 0.5, at the chest bone, then in Raiden's left hand | motions not hooked up |
-| Effects | `em0010.eff` sparks / blood on hits and death | pack loaded, not spawned | effect ids per event not traced |
+| Effects | `em0010.eff` / `em0030.eff` by `EffectTrack` and the class's own events | the motions' `EffectTrack` (EffDataType 0) and the death effects 2 / 3 spawned; most of these ESTs use PART types the simulation skips; core 50 / 52 / 55 / 93 for hits and cuts | effect ids per hit not traced |
+| Waves | triggers / phase scripts start the corps | `--waves`: next corps when the previous is down | subsystem 15 |

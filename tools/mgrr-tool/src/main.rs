@@ -561,6 +561,11 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                     if c.looped { " loop" } else { "" },
                     indent = n.depth as usize * 2
                 );
+                // MGRR_UID_SAMPLES=1: the curve every 50 ms over its keys.
+                if std::env::var_os("MGRR_UID_SAMPLES").is_some() && b > a {
+                    let s: Vec<String> = (0..=((b - a) / 0.05).ceil() as usize).map(|i| a + i as f32 * 0.05).map(|t| format!("{t:.2}:{:.2}", c.sample(t).unwrap_or(0.0))).collect();
+                    println!("{:indent$}        {}", "", s.join(" "), indent = n.depth as usize * 2);
+                }
             }
         }
         for s in &u.states {

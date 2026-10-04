@@ -6,6 +6,7 @@
 //! objects as in the original frame); the quads are rebuilt every rendered
 //! frame and extracted to the render world.
 
+pub mod combat;
 pub mod render;
 
 use crate::game::{AppState, GameClock, GameSet};
@@ -140,6 +141,10 @@ pub struct UiState {
     pub player_driven: bool,
     /// Full-screen black over everything (fades), 0..1.
     pub black: f32,
+    /// The battle HUD (kanji, lock-on marker, button prompt) in play mode.
+    pub combat: Option<combat::CombatHud>,
+    /// The lock-on marker's point is in front of the camera.
+    pub marker_on_screen: bool,
 }
 
 impl UiState {
@@ -162,6 +167,8 @@ impl UiState {
             hud_alpha: 1.0,
             player_driven: false,
             black: 0.0,
+            combat: None,
+            marker_on_screen: false,
         })
     }
 
@@ -239,6 +246,17 @@ impl UiState {
             demo_hud_keys()
         };
         self.player_driven = cli.hud_at.is_empty() && cli.play_mode();
+        self.combat = if cli.play_mode() {
+            match combat::CombatHud::new(&self.lib) {
+                Ok(c) => Some(c),
+                Err(e) => {
+                    warn!("battle HUD: {e:#}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -247,6 +265,7 @@ impl UiState {
     pub fn close_hud(&mut self) {
         self.hud = None;
         self.subs = None;
+        self.combat = None;
         self.hud_alpha = 1.0;
     }
 
@@ -289,6 +308,9 @@ impl UiState {
         if let Some(t) = &self.title {
             misses += t.draw(&self.lib, list);
         }
+        if let Some(c) = &self.combat {
+            misses += c.draw(&self.lib, list, self.marker_on_screen);
+        }
         if let Some(h) = &self.hud {
             misses += h.draw(&self.lib, list);
         }
@@ -324,7 +346,7 @@ impl Plugin for UiPlugin {
             .add_plugins(render::UiRenderPlugin)
             .add_systems(FixedUpdate, update_hud.in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
             // Before the asset events: a replaced logo frame reaches this frame.
-            .add_systems(PostUpdate, (upload_logo_frame, build_frame).chain().before(bevy::asset::AssetEventSystems))
+            .add_systems(PostUpdate, (place_marker.after(bevy::transform::TransformSystems::Propagate), upload_logo_frame, build_frame).chain().before(bevy::asset::AssetEventSystems))
             .add_systems(OnExit(AppState::InGame), |ui: Option<ResMut<UiState>>| {
                 if let Some(mut ui) = ui {
                     ui.close_hud();
@@ -336,8 +358,14 @@ impl Plugin for UiPlugin {
 /// HUD values and layouts of this tick; a played Raiden drives the gauge
 /// (the life value of the previous tick: the UI list runs before the
 /// objects, as in the original frame).
-pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>, status: Res<crate::player::PlayerStatus>) {
+pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>, status: Res<crate::player::PlayerStatus>, combat: Option<Res<crate::combat::Combat>>) {
     if let Some(mut ui) = ui {
+        let ui = &mut *ui;
+        if let (Some(c), true) = (ui.combat.as_mut(), status.active) {
+            let zandatsu = status.state == "Zandatsu";
+            let (lock, prompt) = combat.as_ref().map_or((None, false), |k| (k.lock_view.map(|v| v.0), k.zandatsu_ready.is_some()));
+            c.update(&ui.lib, 1.0 / GameClock::HZ, status.blade.is_some(), zandatsu, lock, prompt && !zandatsu);
+        }
         if ui.player_driven && status.active {
             if let Some(h) = ui.hud.as_mut() {
                 h.life = status.life;
@@ -376,4 +404,21 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
     }
     frame.white = ui.images.images[0].id();
     frame.grid = ui.lib.texture(mgrr_ui::package::GRID_TEXTURE).and_then(|t| ui.images.images.get(t.0 as usize)).map(|h| h.id());
+}
+
+/// The lock-on marker on the locked enemy's screen point (after the camera
+/// moved this frame).
+fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>) {
+    let Some(mut ui) = ui else { return };
+    let ui = &mut *ui;
+    let Some(c) = ui.combat.as_mut() else { return };
+    let Some(p) = c.lock_world else {
+        ui.marker_on_screen = false;
+        return;
+    };
+    let Ok((cam, gt)) = cams.single() else { return };
+    let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+    let at = cam.world_to_viewport(gt, p).ok().map(|v| v / size * Vec2::new(1280.0, 720.0));
+    ui.marker_on_screen = at.is_some();
+    c.place_marker(at);
 }

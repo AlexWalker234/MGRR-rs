@@ -15,6 +15,20 @@ use mgrr_formats::mcd::{Mcd, McdMessage};
 use mgrr_formats::uid::{UidDraw, UidGrid, UidImage, UidMessage, UidNode, UidText, UidTextEffect};
 use mgrr_render::ui::{UiBlend, UiDrawList, UiProgram, UiQuad, UiTexMode, UiTexture, UI_HEIGHT, UI_WIDTH};
 
+/// Whether node `i` hangs under a `cUIDrawMask` node.
+fn under_mask(uid: &mgrr_formats::uid::Uid, i: usize) -> bool {
+    let mut p = uid.nodes[i].parent;
+    let mut guard = 0;
+    while p >= 0 && (p as usize) < uid.nodes.len() && guard < 64 {
+        if matches!(uid.nodes[p as usize].draw, UidDraw::Mask { .. }) {
+            return true;
+        }
+        p = uid.nodes[p as usize].parent;
+        guard += 1;
+    }
+    false
+}
+
 /// Per-vertex colours for gradient `mode` (`0x00CAF060`): 1 top c1 →
 /// bottom c2, 2 the reverse, 3 left c1 → right c2, 4 the reverse.
 pub fn gradient(mode: u32, mix: f32, c1: [f32; 4], c2: [f32; 4]) -> [[f32; 4]; 4] {
@@ -91,6 +105,11 @@ impl<'a> Builder<'a> {
                 continue;
             }
             if !e.visible || e.color[3] <= 1e-3 && e.color2[3] <= 1e-3 {
+                continue;
+            }
+            // `cUIDrawMask` children shape a stencil mask, they are not
+            // drawn (DEVIATION: the masking itself is not done).
+            if under_mask(uid, i) {
                 continue;
             }
             let o = &inst.overrides[i];

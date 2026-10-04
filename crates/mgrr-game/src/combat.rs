@@ -278,7 +278,7 @@ fn side(cmd: &CutCommand, p: Vec3) -> bool {
 
 /// Fixed step: every attack volume against the hit bodies, the parry cue,
 /// the target, Blade Mode cuts through enemies, Zandatsu targets.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn resolve(
     mut combat: ResMut<Combat>,
     clock: Res<GameClock>,
@@ -294,12 +294,22 @@ pub fn resolve(
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
     mut stats: ResMut<crate::enemy::EnemyStats>,
     mut commands: Commands,
-    (events, pparams, spine_model): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>),
+    (events, pparams, spine_model, packs): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>),
     mut fx: Option<ResMut<crate::fx::Effects>>,
 ) {
     let Ok((mut ctl, panim, ptf)) = player.single_mut() else { return };
     let now = clock.seconds();
     let proot = ptf.to_matrix();
+    // Raiden's motion effects (`EffectTrack` `EffDataId` 0x10010: the
+    // Zandatsu's 155); taken once.
+    let fired = std::mem::take(&mut ctl.player.effects_fired);
+    if let (Some(fx), Some(pack)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&0x10010).copied())) {
+        for es in fired.iter().filter(|e| e.data_id == 0x10010) {
+            let frame = if es.parts >= 0 { panim.bone_world(es.parts as i16).map(|b| proot * b) } else { None }.unwrap_or(proot);
+            let (_, rot, p) = frame.to_scale_rotation_translation();
+            fx.spawn(pack, es.eff_no, Mat4::from_rotation_translation(rot, p + rot * es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01))));
+        }
+    }
     let ppos = ctl.body.pos;
     let pcap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
     combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::Parry { perfect: true });

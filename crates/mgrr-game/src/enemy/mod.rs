@@ -254,7 +254,9 @@ pub fn spawn_enemies(
         Err(e) => warn!("spine model et0501: {e:#}"),
     }
     let mut packs = EnemyPacks::default();
-    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat")] {
+    // Raiden's pack too (`0x10010`: the Zandatsu's `EffectTrack`; `pl000f`
+    // is the pack the sword trail comes from, *inferred* to be pl0010's).
+    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat"), (0x10010, "pl/pl000f.dat")] {
         match fx.lib.add_dat(vfs, dat) {
             Ok(Some(p)) => {
                 packs.by_object.insert(obj, p);
@@ -778,7 +780,7 @@ pub fn enemy_tick(
                 brain.body().pos.distance(status.position)
             );
         }
-        info!("t {:.2} raiden {} pos {:.2?} yaw {:.2} cam {:.2} life {:.2}", now, status.state, status.position, status.yaw, status.cam_yaw, status.life);
+        info!("t {:.2} raiden {} pos {:.2?} yaw {:.2} cam {:.2} life {:.2} locked {}", now, status.state, status.position, status.yaw, status.cam_yaw, status.life, status.locked);
     }
 }
 

@@ -2,8 +2,10 @@
 
 Code: `crates/mgrr-game/src/combat.rs` (`CombatPlugin`, `resolve`), Raiden's side in
 `player/controller.rs` (`Act::Guard / Parry / Damage / Zandatsu`, `on_enemy_hit`,
-`CombatIn`), the soldiers' side in `enemy/em0010.rs` (`take_hit`, `parried`), cutting
-in `enemy/cut.rs`. The soldiers are described in `docs/enemies.md`.
+`CombatIn`, `hit_stop`), the enemies' side in `enemy/brain.rs` (`take_hit`, `parried`,
+`cut_ready`), cutting in `enemy/cut.rs`, bullets in `enemy/gun.rs`, the lock-on and
+Zandatsu cameras in `follow_cam.rs`, the battle HUD in `ui/combat.rs`. The enemies are
+described in `docs/enemies.md`.
 
 *(exe)* marks what was read from the exe or from the data. *(inferred)* marks guesses,
 which are listed again under "Deviations".
@@ -80,32 +82,80 @@ window (`+0xB90`), and can parry out of his own attacks in their cancel windows 
   45 frames). The counter hits the soldier heavily and stuns it for 120 frames, during
   which Blade Mode cuts go through it *(inferred)*.
 
+## Hit effects and hit-stop
+
+Raiden's blade on a soldier: `core_se_slash_body`, sparks and fluid (core EST 52 + 93);
+on the Gekko `core_se_hit_metal_solid`, core 50 + 52. An enemy's hit on Raiden: core 93
+and the attack's SE (`em0010_se_machete_hit`, `em0030_se_kick`). Clashing blades in a
+parry: core 52, a perfect one core 53. A cut section: core 93 + 52 with
+`core_se_hit_cyborg` / `core_se_section_blood` (soldiers), core 50 + 55 with
+`core_se_section_spark` / `em0030_se_dmg_blood` (Gekko); debris bursts after its
+`debrisExplodeParameter` wait with core 55 *(effect ids inferred: the exe's per-hit
+choice was not traced)*. **Hit-stop**: Raiden's motion and the world hold 2 frames for a
+light blow, 4 for a heavy one *(inferred lengths: the attack edit record's
+`HitStopTime`, `0x00D75D00`, has no data in the install)*.
+
 ## Target and lock-on
 
 The auto-target is the nearest living enemy within `SearchRange` 15 m
 (`CameraFactorGeneral.bxm <Battle>`), weighted by how far it lies from the stick's
-direction. Holding lock-on (LB / C) keeps the target. Attacks started with the stick
-neutral or within 60° of the target turn Raiden to it when it is within 6 m. Entering
-Blade Mode turns Raiden to a target within 4 m, so the aim camera looks at it *(inferred)*.
-A lock-on camera is not done yet.
+direction. Holding lock-on (LB / C) keeps the target (`core_se_btl_lockon`). Attacks
+started with the stick neutral or within 60° of the target turn Raiden to it when it is
+within 6 m. Entering Blade Mode turns Raiden to a target within 4 m, so the aim camera
+looks at it *(inferred)*.
+
+**Lock-on camera** (`Camera::StateLockOn`; values from `CameraFactorEnemy.bxm`, read by
+`0x00DAF390`, per enemy object range: `Em0030` 3.5–4.5 m, elevation 6°, view-to-enemy
+angle 15°–65°; the unnamed defaults 3.5–4.5 m, 10°, 20°–60°): without camera input the
+view turns until the Raiden → enemy line is inside the `LockOnDirY` window, tilts to
+`LockOnAngXBase` and pulls back between `LockOnDistMin..Max` with the distance
+*(the state's update was not traced: rates and the distance curve are inferred)*.
+**Marker**: `hud0523` (`cLockOnMarkerDisp`, init `0x00D252E0`) on the enemy's middle,
+state 5 (reset) + 2 (blink-in, three closing triangles), held, state 1 (fade) on release.
+
+## Battle HUD
+
+The display parts load `hud%04x.uid` from the `hud` package (`0x00CC9000(2, id)`):
+**斬** `hud0001` (`cEffectZanDisp`) while in Blade Mode and **奪** `hud0060`
+(`cEffectDatsuDisp`) in the Zandatsu: state 0 + 1 (zoom in), state 2 (fly off).
+The **button prompt** `hud0530` (`cQTEButton`; `huda530` is the keyboard one): game code
+requests a button mask each frame (`0x00CBC8F0`); the part plays state 0 (appear),
+5 (loop) while requested, 1 (gone) or 2 (pressed) four frames after the requests stop
+(`0x00D151F0`); `0x00D01B60` maps the mask to nodes (face diamond `0x1` A / `0x2` B /
+`0x4` X / `0x8` Y, shoulders `0x400000` LB / `0x800000` LT / `0x1000000` RB /
+`0x2000000` RT, the ring on the lit button). Blade Mode's slow asks for `0x4000000` →
+"LT HOLD" (`Pl0000_updateSlow`, under conditions not traced); we show **B** while a spine
+is in Zandatsu reach (*inferred*: B is the hint switch `0x00BC8C50`'s case 2 / 6 / 7).
+Stencil masks (`cUIDrawMask`) are skipped, not applied.
 
 ## Blade Mode through enemies
 
 A Blade Mode cut (`blade::CutQueue`, the same plane / reach as objects) that reaches a
-living soldier's box (±0.7 m, 1.9 m tall):
+living enemy's box (its capsule, at least ±0.7 m):
 
-* goes **through** it when the soldier is stunned (perfect parry) or down to 40 % of its
-  hit points *(inferred rule; the exe's cut permission was not traced)*. The body is
-  skinned on the CPU at its current pose (`CutSource::bake`: the WMB's batches with their
-  bone sets, `skin = bone_world × translate(-bind)`), sliced by `mgrr-cut`, and the halves
-  become Rapier pieces drawn with the soldier's own translated materials and its `css00`
-  cut-surface material. The soldier is gone (`em0010_se_dmg_spark_death`), and so is its
-  machete;
-* otherwise it is a heavy hit of 20 *(inferred)*.
+* **Soldiers**: the plane is *through the torso* when it parts the pelvis (bone 0) from
+  the chest (`0x003`) or runs within 0.15 m of either *(inferred)*. Through the torso it
+  goes **through** the soldier when it is stunned (perfect parry) or down to 40 % of its
+  hit points *(inferred rule; the exe's cut permission `0x00B392C0` works on `CutInfo`
+  regions not traced to their producer)*: the body is skinned on the CPU at its current
+  pose (`CutSource::bake`: the WMB's batches with their bone sets,
+  `skin = bone_world × translate(-bind)`), sliced by `mgrr-cut`, and the halves become
+  Rapier pieces drawn with the soldier's own translated materials and its `css00`
+  cut-surface material. The soldier is gone (`em0010_se_dmg_spark_death`), and so are
+  its weapons. A healthy torso takes a heavy hit of 20 instead *(inferred)*. Otherwise
+  every **limb** whose joints all lie on the far side (arms `0x007` → `0x008`, `0x009`;
+  legs `0x00F` / `0x013` → knees, feet; head `0x004` → `0x005`) is cut off
+  (`docs/enemies.md`).
+* **Gekko**: lower legs (knee `0x052` / `0x032`, foot `0x056` / `0x036`) on the far side
+  of the plane from the body are cut off (with the upper leg when the knee is too):
+  hit points −20 %, the leg-cut state and the fall. Through the body (within 0.8 m of
+  the root) it goes through when the Gekko is legless, stunned or down to 40 %, else a
+  20-damage hit.
 
-When the plane passes within 0.35 m of the chest bone (`0x003`), the **spine** is exposed
-*(inferred test)*: the `et0501` model at the chest, plus `core_se_btl_datsu_target`. It can
-be grabbed for 600 frames (counted at the world rate, at least 0.05 per tick).
+When the plane passes within 0.35 m of the chest bone (0.9 m of the Gekko's core), the
+**spine** is exposed *(inferred test)*: the `et0501` model at the chest, plus
+`core_se_btl_datsu_target`. It can be grabbed for 600 frames (counted at the world rate,
+at least 0.05 per tick).
 
 ### Blade Mode slow in R-00
 
@@ -124,7 +174,10 @@ and posts `core_se_btl_char_datsu_in` and `bgm_Datsu_Enter`. The spine hangs fro
 hand (bone `0x00D`). At 3.0 s, the motion's own `core_se_btl_datsu_crush` SE time, comes the
 **crush**: hit points back to 500, Blade Mode energy refilled, `core_se_btl_char_zandatsu`,
 and the spine removed. At the end: `core_se_btl_char_datsu_out`, `bgm_Datsu_Exit`, idle.
-The motion's SeTrack plays the blood / crush sounds.
+The motion's SeTrack plays the blood / crush sounds, its `EffectTrack` EST 155 of
+Raiden's pack (`EffDataId 0x10010`, *inferred* to be `pl000f`). The **camera** eases
+over 12 frames into a close-up in front of Raiden's left side, 40° field of view
+*(inferred: the exe's Zandatsu camera was not traced)*, and back at the end.
 
 ## Capture
 
@@ -139,6 +192,23 @@ the stunned soldier in two (6.3 s, spine exposed). The Zandatsu runs 7.0–12.1 
 10.0 s). Then light chains on the other two, one hit taken (17.0 s, 40 damage), soldier #1
 killed (20.5 s), a second perfect parry (21.6 s), and the last one killed (23.0 s).
 
+Part 2 (`progress/2026-10-05_13b_enemies.mp4`, 30 s, white HUD, BGM / SFX):
+
+```powershell
+.\target\release\mgrr.exe --stage pa10 --enemies none --spawn "em0030@0,7@180" `
+  --spawn "em0142:1@-6,30@180" --spawn "em0142:2@6,32@180" --hud-style white `
+  --input-script crates\mgrr-game\examples\pa10_13b.input `
+  --record progress\2026-10-05_13b_enemies.mp4 --seconds 30
+```
+
+The Gekko walks in and swings its combo; Blade Mode (斬) through both lower legs
+(1.7 s): it falls and lies; a step in, Blade Mode through the body (4.3 s): the core's
+spine, the B prompt; the Zandatsu (4.9 s, close-up, 奪, crush 7.9 s). Ninja run at the
+rifle soldier (10.4 s; two rounds deflected at 12.8 s), lock-on (marker), a light chain
+with sparks, the RPG soldier's rocket explodes on Raiden (13.9 s), Blade Mode through
+the weakened rifle soldier (15.6 s, spine). Ninja run at the RPG soldier, a second rocket,
+Blade Mode takes his left leg (20.1 s): he lies; the last cuts go through a car.
+
 ## Deviations
 
 | Area | Exe | Here | Why |
@@ -147,7 +217,12 @@ killed (20.5 s), a second perfect parry (21.6 s), and the last one killed (23.0 
 | Perfect parry | timing test not traced | first 10 frames of the stance; counter = heavy hit + 120-frame stun | inferred |
 | Cut permission | not traced (enemies flash when cuttable) | stunned or ≤ 40 % hit points; else 20-damage heavy hit | inferred |
 | Spine | `DatsuTargetCreateSlot` in the Zangeki states, the cut must cross the target box | plane within 0.35 m of the chest bone; `et0501` in its bind pose, ×0.5 | box and motions not traced |
-| Zandatsu QTE | the button prompt over the spine, the Zandatsu camera, blood / electrolyte effects | none (only the motion, slow, sounds, refill) | UI / effect ids not traced (§7 13b) |
-| Lock-on | lock-on camera state, target marker | target kept while held; no camera change or marker | follow-up |
+| Zandatsu prompt | `cQTEButton` requested by game code | B (`0x2`) while a spine is in reach, pad glyphs also for the keyboard | the Zandatsu's request not found |
+| Zandatsu camera | the Zangeki / Datsu camera states | eased close-up of Raiden's left side, 40° | not traced |
+| Lock-on | `Camera::StateLockOn` update | `CameraFactorEnemy` window / elevation / distance eased at 0.08 a frame; `LockOnHeightBase`, predictive rate and the look-up / look-down limits unused | update not traced |
+| Lock-on marker | `cLockOnMarkerDisp` update | states 5 + 2, hold, 1; node 11 at 1× (file 3×) | update not traced |
 | Raiden reactions | the exe's choice of `4000..4018` and knock-downs | by direction, light / medium by hit level ≥ 14 | inferred |
-| Hit effects | sparks / blood (`em0010.eff`, `core`) | sounds only | effect ids per hit not traced |
+| Hit effects | per-hit effect choice (`em0010.eff`, `em0030.eff`, `core`) | core 50 / 52 / 53 / 55 / 93 as above | effect ids per hit not traced |
+| Hit-stop | `HitStopTime` per attack | 2 / 4 frames | data not in the install |
+| Limb / leg cuts | `CutInfo.bxm` regions, `0x00B392C0` / `0x00B688A0` cut kinds | joints on the far side of the plane | regions' producer not traced |
+| UI masks | `cUIDrawMask` stencil | mask children not drawn, nothing clipped | stencil pass not done |

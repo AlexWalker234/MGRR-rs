@@ -200,5 +200,8 @@ mod tests {
         // Corps 1: one blade soldier and two rifle soldiers, then Gekko on Very Hard+.
         let c1 = set.members(1, NORMAL);
         assert_eq!(c1.iter().map(|s| s.set_type).collect::<Vec<_>>(), vec![0, 1, 1]);
+        // Corps 10's Gekko is in a `Difficulty` 24 group: Very Hard / Revengeance.
+        assert!(set.members(10, NORMAL).iter().all(|s| s.id != 0x20030));
+        assert!(set.members(10, 3).iter().any(|s| s.id == 0x20030 && s.set_type == 1));
     }
 }
