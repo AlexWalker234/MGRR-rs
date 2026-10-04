@@ -3,20 +3,25 @@
 //! * `EffectLibrary`: effect packs (`.eff` + `.eft`, `mgrr_formats::eff`)
 //!   loaded from the install, always including the shared
 //!   `core/coreeff.dat` pack that most effects take their textures from.
-//! * `sim`: the emitter/particle simulation of PART type 0 records
-//!   (billboard particles, the engine's `espEmt10`) at the game's fixed
-//!   60 Hz step, following the original update functions (addresses in
-//!   `sim.rs` and `docs/fx.md`).
+//! * `sim`: effect instances → record emitters → objects of the record's
+//!   PART type at the game's 60 Hz step (scaled by the world time scale):
+//!   start delays, groups and spawners, billboards, trail particles,
+//!   multi-particle bursts, screen-space flares, lights and sounds, the
+//!   game's blend table and flipbook rules (addresses in `sim.rs` and
+//!   `docs/fx.md`).
 //! * `trail`: the two-point strip (`cEspStrip2p`, PART types 5/6/21/34)
 //!   used for Raiden's sword trail.
-//! * `gpu`: turns the simulation output into `mgrr_render::fx` draws.
+//! * `stage`: which room effects the stage plays (`EffectArea` + `Sst`).
+//! * `gpu`: turns the simulation output into `mgrr_render::fx` draws (viewer).
 //!
-//! Everything else in an EST (model particles, lines, lights, distortion,
-//! sin animations, free-work vectors) is parsed but not simulated yet.
+//! Not simulated yet: effect models (12 / 60), distortion (frame-buffer
+//! textures, shimmer shaders), camera shake / vibration / post-filter types
+//! (9, 20, 104, 114, ...); see `docs/fx.md`.
 
 pub mod gpu;
 pub mod rng;
 pub mod sim;
+pub mod stage;
 pub mod trail;
 
 use anyhow::{anyhow, Context, Result};
@@ -25,8 +30,9 @@ use mgrr_formats::eff::EffPack;
 use mgrr_formats::est::{Emitter, Est, FreeWork, Move, Part, TexInfo};
 use mgrr_formats::wta::Wta;
 use mgrr_vfs::Vfs;
+use std::sync::Arc;
 
-pub use sim::{Blend, EffectInstance, Sprite, TexKey};
+pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, SoundCue, Space, Sprite, TexKey, ViewInfo};
 pub use trail::{Ribbon, RibbonVertex, Trail};
 
 /// The game's logic rate; effects advance one step per 1/60 s.
@@ -44,6 +50,9 @@ pub struct RecordDef {
     pub emitter_movement: Option<Move>,
     pub free_work: Option<FreeWork>,
     pub free_vec: Option<[f32; 20]>,
+    /// Frames (WTA entries) of the record's texture file, resolved when the
+    /// pack is added to a library (own pack, then core); 1 if missing.
+    pub frames: usize,
 }
 
 /// One `.est` table: an effect made of several emitters.
@@ -51,7 +60,8 @@ pub struct RecordDef {
 pub struct EffectDef {
     pub id: u32,
     pub sst: bool,
-    pub records: Vec<RecordDef>,
+    /// Shared with the instances playing it.
+    pub records: Arc<Vec<RecordDef>>,
 }
 
 impl EffectDef {
@@ -68,10 +78,11 @@ impl EffectDef {
                     emitter_movement: r.emitter_movement(),
                     free_work: r.free_work(),
                     free_vec: r.free_vec_work(),
+                    frames: 1,
                 })
             })
             .collect();
-        EffectDef { id, sst, records }
+        EffectDef { id, sst, records: Arc::new(records) }
     }
 }
 
@@ -191,7 +202,30 @@ impl EffectLibrary {
             pack.models.len()
         );
         self.packs.push(pack);
-        Ok(Some(self.packs.len() - 1))
+        let id = self.packs.len() - 1;
+        self.resolve_frames(id);
+        Ok(Some(id))
+    }
+
+    /// Adds an already parsed pack (tests, tools).
+    pub fn add_pack(&mut self, pack: EffectPack) -> PackId {
+        self.packs.push(pack);
+        let id = self.packs.len() - 1;
+        self.resolve_frames(id);
+        id
+    }
+
+    /// Fills `RecordDef::frames` of every record of pack `id`.
+    fn resolve_frames(&mut self, id: PackId) {
+        let mut defs = std::mem::take(&mut self.packs[id].effects);
+        for d in &mut defs {
+            let mut records: Vec<RecordDef> = d.records.as_ref().clone();
+            for r in &mut records {
+                r.frames = self.texture(id, r.texture.texture).map_or(1, |(_, f)| f.frames.max(1));
+            }
+            d.records = Arc::new(records);
+        }
+        self.packs[id].effects = defs;
     }
 
     /// Resolves an effect name: `core:333`, `pl/pl000f.dat:000`,

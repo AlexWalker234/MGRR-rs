@@ -301,14 +301,28 @@ pub fn resolve(
     let now = clock.seconds();
     let proot = ptf.to_matrix();
     // Raiden's motion effects (`EffectTrack` `EffDataId` 0x10010: the
-    // Zandatsu's 155); taken once (`fx::KNOWN_GAPS` are skipped by the
-    // spawn: the red lens flares 206 / 333).
+    // Zandatsu's 155, the parry flare 206, the QTE landing 333); taken
+    // once; attached to his bones like the enemies' (`enemy_tick`).
     let fired = std::mem::take(&mut ctl.player.effects_fired);
     if let (Some(fx), Some(pack)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&0x10010).copied())) {
-        for es in fired.iter().filter(|e| e.data_id == 0x10010) {
-            let frame = if es.parts >= 0 { panim.bone_world(es.parts as i16).map(|b| proot * b) } else { None }.unwrap_or(proot);
-            let (_, rot, p) = frame.to_scale_rotation_translation();
-            fx.spawn(pack, es.eff_no, Mat4::from_rotation_translation(rot, p + rot * es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01))));
+        let owner = crate::fx::OWNER_PLAYER;
+        let mkey = crate::fx::motion_key(&ctl.player);
+        fx.release_motion(owner, mkey);
+        let mine: Vec<_> = fired.iter().filter(|e| e.data_id == 0x10010).collect();
+        if !mine.is_empty() || fx.owns(owner) {
+            let attach = crate::fx::attach_of(proot, panim);
+            if fx.owns(owner) {
+                fx.update_attach(owner, attach.clone());
+            }
+            for es in mine {
+                let bone = (es.parts >= 0).then_some(es.parts as i16);
+                let frame = bone.and_then(|b| attach.bone(b)).unwrap_or(proot);
+                let local = Mat4::from_translation(es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
+                let (_, rot, p) = frame.to_scale_rotation_translation();
+                if fx.spawn_attached(pack, es.eff_no, Mat4::from_rotation_translation(rot, p) * local, attach.clone(), bone, local, (es.control != 0).then_some(owner)) {
+                    fx.tag_track(owner, mkey);
+                }
+            }
         }
     }
     let ppos = ctl.body.pos;

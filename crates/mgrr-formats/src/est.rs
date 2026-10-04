@@ -175,20 +175,35 @@ impl<'a> EstRecord<'a> {
 /// `PART` (`sEffectParticleGenerationData`, 0x40 bytes).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Part {
-    /// +0x00 primitive type (selects the class created by the factory
-    /// registered in `0x00ECB5E0`): 0 = billboard particles (`espEmt10`),
-    /// 5/6/21/34 = two-point strip (`cEspStrip2p`, sword trails), 12/60 =
-    /// model particles (with `MJ*` blocks), 104 / 1 / 2 = control records.
+    /// +0x00 primitive type = the factory id of the object class each
+    /// emission creates (`esp<NN>`, factories `0x00ECB5E0` for 0..0x35 and
+    /// `0x009F7260` for 60 and 100..170): 0 / 7 / 10 / 13 / 35 = billboards,
+    /// 1 = group spawner (`esp01`), 2 = model / sub-effect spawner, 3 / 24 /
+    /// 27 / 29 / 31 / 33 = particles with a trail strip (`cEspStrip`),
+    /// 5 / 6 / 21 / 34 = two-point strips (`cEspStrip2p`), 8 = light,
+    /// 12 / 60 = effect models, 18 = screen-space flare spawner, 25 = sound,
+    /// 40..48 = GPU multi-particle bursts; see `docs/fx.md`.
     pub kind: i16,
     /// +0x02 particle lifetime in frames (0 = until the alpha fades out).
     pub lifetime: u16,
-    /// +0x04 flags OR-ed into the effect work (`0x08000000` = second
-    /// "mask" texture `TexInfo::mask_texture`).
+    /// +0x04 flags OR-ed into the object's `+0x38` (`0x08000000` = second
+    /// "mask" texture `TexInfo::mask_texture`, `0x20000000` = record
+    /// disabled, `0x20000` / `0x10000` = random U / V flip, `0x80` =
+    /// flipbook frame blending, `0x4000000` = the mask animates with the
+    /// colour texture).
     pub flags: u32,
-    /// +0x08 more flags.
+    /// +0x08 more flags (the object's `+0x3C`: `0x00200000` = soft particle,
+    /// `0x10000000` = alpha-multiplied mask).
     pub flags2: u32,
-    /// +0x0E bone the emitter follows (-2 = none, -1 = root).
+    /// +0x0C sub-id: an effect spawned with a sub-id other than 0xFF only
+    /// starts the records with this value (`0x00F12490`).
+    pub sub_id: u16,
+    /// +0x0E bone the emitter follows (-2 = none / world space, -1 = root,
+    /// -3 = screen space).
     pub bone: i16,
+    /// +0x14 group: 0xFF = started with the effect; other values are
+    /// started by spawner records (`esp01` FWK[2], `esp02` / `esp18`).
+    pub group: u8,
     /// +0x15 random seed (0 = from the caller).
     pub seed: u8,
     /// +0x16 draw layer / sort priority.
@@ -200,6 +215,18 @@ pub struct Part {
 
 impl Part {
     pub const FLAG_MASK_TEXTURE: u32 = 0x0800_0000;
+    pub const FLAG_DISABLED: u32 = 0x2000_0000;
+    pub const FLAG_FLIP_U: u32 = 0x0002_0000;
+    pub const FLAG_FLIP_V: u32 = 0x0001_0000;
+    pub const FLAG_MASK_ANIMATES: u32 = 0x0400_0000;
+    pub const FLAG2_SOFT: u32 = 0x0020_0000;
+    pub const FLAG2_ALPHA_MASK: u32 = 0x1000_0000;
+    /// Group of the records started with the effect itself.
+    pub const TOP_GROUP: u8 = 0xFF;
+    /// Bone value of screen-space (2D overlay) records.
+    pub const BONE_SCREEN: i16 = -3;
+    /// Bone value of free (world-space) records.
+    pub const BONE_FREE: i16 = -2;
 
     pub fn from_bytes(d: &[u8]) -> Part {
         Part {
@@ -207,7 +234,9 @@ impl Part {
             lifetime: u16_at(d, 2),
             flags: u32_at(d, 4),
             flags2: u32_at(d, 8),
+            sub_id: u16_at(d, 0xC),
             bone: i16_at(d, 0xE),
+            group: u8_at(d, 0x14),
             seed: u8_at(d, 0x15),
             layer: u8_at(d, 0x16) as i8,
             variant: u32_at(d, 0x20),
@@ -355,8 +384,16 @@ pub struct Emitter {
     /// +0x0A emission time in frames (0 = forever; 1 = a single burst).
     pub duration: u16,
     /// +0x10 sub-steps per event (spawn positions interpolated along the
-    /// emitter's path); also selects world-space particles.
+    /// emitter's path); non-zero also frees the particles from the bone
+    /// they were emitted on (`0x00EFCBB0`: bone = -2, world space).
     pub substeps: u8,
+    /// +0x04 emitter class: the object created for the record is
+    /// `espEmt<NN>` = factory `0x8000 + kind` (`0x00F43B00`; 0 = `espEmt00`,
+    /// 10 = the multi-particle `espEmt10`).
+    pub kind: u16,
+    /// +0x08 start delay in frames: the effect instance starts the record
+    /// once its age crosses this frame (`0x00F12490` / `0x00F39810`).
+    pub delay: u16,
 }
 
 impl Emitter {
@@ -369,17 +406,22 @@ impl Emitter {
             interval_scale: u16_at(d, 6),
             duration: u16_at(d, 0xA),
             substeps: u8_at(d, 0x10),
+            kind: u16_at(d, 4),
+            delay: u16_at(d, 8),
         }
     }
 }
 
-/// `TEX ` (`sEffectTextureInfoData`, 0xB0 bytes).
+/// `TEX ` (`sEffectTextureInfoData`, 0xB0 bytes). Flipbook fields from
+/// `0x00ED4FF0` (setup) and `0x00EDFDA0` (per-frame advance), blend and
+/// shader from `0x00F26850` / `0x00F5E080`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TexInfo {
-    /// +0x00 flipbook speed multiplier.
+    /// +0x00 flipbook speed multiplier (not used by the flipbook code).
     pub speed: f32,
     /// +0x04 texture file id (`<id as 3 decimal digits>.wta` in the effect
-    /// pack, else in `core/coreeff.dat`).
+    /// pack, else in `core/coreeff.dat`); 0xFE / 0xFF = the frame buffer
+    /// (distortion), 0xFC.. = no texture file.
     pub texture: u16,
     /// +0x06 mask texture file id (used with `Part::FLAG_MASK_TEXTURE`).
     pub mask_texture: u16,
@@ -387,17 +429,49 @@ pub struct TexInfo {
     pub size: f32,
     /// +0x14 / +0x18 quad pivot (0.5, 0.5 = centred).
     pub pivot: [f32; 2],
-    /// +0x1C flipbook rate in percent of one texture frame per game frame
-    /// (DEVIATION/guess: exact meaning not traced).
-    pub frame_rate: u16,
-    /// +0x1E first texture (index into the WTA), +0x1F 1 = no flipbook.
+    /// +0x1C flipbook speed: frames per 100 game frames (× 0.01 per frame).
+    pub frame_rate: i16,
+    /// +0x1E first texture (index into the WTA).
     pub frame: u8,
-    pub single_frame: bool,
+    /// +0x1F frame count of the flipbook (0 = to the last WTA entry;
+    /// 1 = a single frame).
+    pub frame_count: u8,
+    /// +0x20 flipbook flags: bit 31 = loop, bit 30 = hold the last frame;
+    /// neither = the object dies when the flipbook ends (`0x00EDFDA0`).
+    pub anim_flags: u32,
+    /// +0x24 random start-frame range (start + round((n + 1) · rand · 0.999)).
+    pub frame_random: u8,
+    /// +0x25 blend mode: index into the blend table `0x016DFCF0`
+    /// (0 alpha, 1 additive, 2 subtractive, 3 destination-colour; see
+    /// `docs/fx.md`).
+    pub blend: u8,
     /// +0x26 frame of the mask texture.
     pub mask_frame: u8,
+    /// +0x27 frames before the flipbook starts.
+    pub frame_delay: u8,
+    /// +0x2E shader family (index of the selector table `0x016E1C18`).
+    pub shader: u8,
+    /// +0x2F 1 = shimmer (distortion) shaders.
+    pub shimmer: u8,
+    /// +0x51 random extra flipbook speed (× 0.01 × rand).
+    pub speed_random: u8,
+    /// +0x54 soft-particle fade distance in metres (with `Part::FLAG2_SOFT`;
+    /// the shader's `g_Rate` = 1 / this).
+    pub soft_range: f32,
+    /// +0x0C / +0x10 near fade: invisible closer than `near` metres to the
+    /// camera, fading in over `near_len` (`0x00EDBF30`).
+    pub near: f32,
+    pub near_len: f32,
+    /// +0x60 / +0x64 far fade: fully visible up to `far_start`, gone past
+    /// `far_end` (`0x00EDC040`).
+    pub far_start: f32,
+    pub far_end: f32,
 }
 
 impl TexInfo {
+    pub const ANIM_LOOP: u32 = 0x8000_0000;
+    pub const ANIM_HOLD: u32 = 0x4000_0000;
+
     pub fn from_bytes(d: &[u8]) -> TexInfo {
         TexInfo {
             speed: f32_at(d, 0),
@@ -405,10 +479,22 @@ impl TexInfo {
             mask_texture: u16_at(d, 6),
             size: f32_at(d, 8),
             pivot: [f32_at(d, 0x14), f32_at(d, 0x18)],
-            frame_rate: u16_at(d, 0x1C),
+            frame_rate: i16_at(d, 0x1C),
             frame: u8_at(d, 0x1E),
-            single_frame: u8_at(d, 0x1F) != 0,
+            frame_count: u8_at(d, 0x1F),
+            anim_flags: u32_at(d, 0x20),
+            frame_random: u8_at(d, 0x24),
+            blend: u8_at(d, 0x25),
             mask_frame: u8_at(d, 0x26),
+            frame_delay: u8_at(d, 0x27),
+            shader: u8_at(d, 0x2E),
+            shimmer: u8_at(d, 0x2F),
+            speed_random: u8_at(d, 0x51),
+            soft_range: f32_at(d, 0x54),
+            near: f32_at(d, 0x0C),
+            near_len: f32_at(d, 0x10),
+            far_start: f32_at(d, 0x60),
+            far_end: f32_at(d, 0x64),
         }
     }
 }
@@ -420,16 +506,32 @@ impl TexInfo {
 /// in tenths), layer count (+0x0C, ≤ 5).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FreeWork {
-    pub shorts: [i16; 8],
+    pub shorts: [i16; 16],
 }
 
 impl FreeWork {
     pub fn from_bytes(d: &[u8]) -> FreeWork {
-        let mut shorts = [0i16; 8];
+        let mut shorts = [0i16; 16];
         for (i, s) in shorts.iter_mut().enumerate() {
             *s = i16_at(d, i * 2);
         }
         FreeWork { shorts }
+    }
+    /// Byte `off` of the block (the record classes read single bytes too,
+    /// e.g. `esp01` +0x11 / +0x13, `esp02` +0x13 / +0x14).
+    pub fn byte(&self, off: usize) -> u8 {
+        let s = self.shorts.get(off / 2).copied().unwrap_or(0) as u16;
+        if off.is_multiple_of(2) {
+            s as u8
+        } else {
+            (s >> 8) as u8
+        }
+    }
+    /// The u32 made of shorts `i` (low) and `i + 1` (high).
+    pub fn u32_at(&self, i: usize) -> u32 {
+        let lo = self.shorts.get(i).copied().unwrap_or(0) as u16 as u32;
+        let hi = self.shorts.get(i + 1).copied().unwrap_or(0) as u16 as u32;
+        lo | hi << 16
     }
     pub fn strip_samples(&self) -> usize {
         (4 + self.shorts[0].max(0)) as usize

@@ -1053,18 +1053,34 @@ pub fn fly_missiles(
             boom = m.age > 600.0;
         }
         *tf = m.transform();
-        // The thruster flame (`wpb002.eff` / `wpb003.eff` EST 4, *inferred*:
-        // the pack's small orange flame).
-        if clock.tick.is_multiple_of(2) {
-            if let (Some(fx), Some(p)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&if m.kind == MissileKind::Arm { 0x3B003 } else { 0x3B002 }).copied())) {
-                fx.spawn(p, 4, Mat4::from_translation(m.pos - m.vel.normalize_or_zero() * 1.2));
+        // The missile's own effects (*inferred* use of its pack's ESTs, the
+        // bullet objects are not traced): in flight the trail strip + the
+        // exhaust glows (`wpb002` 000, the stream's red-tipped 003, `wpb003`
+        // 000), moved with the missile; the explosion is `wpb002` 001 (it
+        // starts core EST 35: flash, fire, debris, smoke) / `wpb003` 002.
+        let owner = crate::fx::owner_of(e);
+        let pack = packs.as_ref().and_then(|p| p.by_object.get(&if m.kind == MissileKind::Arm { 0x3B003 } else { 0x3B002 }).copied());
+        if let (Some(fx), Some(p)) = (fx.as_mut(), pack) {
+            if !m.fx_started {
+                m.fx_started = true;
+                let flight = match m.kind {
+                    MissileKind::Shoulder | MissileKind::Arm => 0,
+                    MissileKind::Stream => 3,
+                };
+                fx.spawn_owned(p, flight, tf.to_matrix(), Some(owner));
             }
+            fx.set_owner_transform(owner, tf.to_matrix());
         }
         if boom {
             m.exploded = true;
             let at = m.pos;
             if let Some(fx) = fx.as_mut() {
-                fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(0.35)));
+                fx.kill_owner(owner);
+                let blast = Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Z, Vec3::Y), at);
+                let spawned = pack.is_some_and(|p| fx.spawn(p, if m.kind == MissileKind::Arm { 2 } else { 1 }, blast));
+                if !spawned {
+                    fx.spawn(mgrr_fx::CORE_PACK, 35, blast);
+                }
             }
             let obj = crate::enemy::ENEMY_OBJECT_BASE + 60 + (e.to_bits() % 16) as mgrr_audio::GameObject;
             if let Some(a) = audio.as_ref() {

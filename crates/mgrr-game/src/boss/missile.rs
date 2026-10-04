@@ -47,6 +47,8 @@ pub struct Missile {
     pub exploded: bool,
     /// Raiden stands on it.
     pub ridden: bool,
+    /// Its flight effect is playing (`crate::fx`, owned by the entity).
+    pub fx_started: bool,
 }
 
 /// Explosion radius (*inferred*).
@@ -68,7 +70,7 @@ impl Missile {
             MissileKind::Stream => ((req.target + Vec3::Y * 1.5 - req.from).normalize_or_zero() * speed * 0.35, 0.0),
         };
         let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, age: 0.0, damage, exploded: false, ridden: false }
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, age: 0.0, damage, exploded: false, ridden: false, fx_started: false }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).

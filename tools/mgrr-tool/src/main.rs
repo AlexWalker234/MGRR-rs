@@ -74,6 +74,11 @@ enum Cmd {
     /// List the effect pack (`.eff` + `.eft`) of a DAT: EST tables with
     /// their records, texture files, models. `core` = core/coreeff.dat.
     Eff { path: String, est: Option<u32> },
+    /// PART type survey: records per primitive type (`PART+0`) in the
+    /// effect packs of the given DATs (comma separated; `core` =
+    /// core/coreeff.dat; `all` = every DAT in the install), with the EST ids
+    /// that use each type.
+    EffKinds { paths: String },
     /// Decode the frames of an effect texture file to PNGs (rgb + _a alpha).
     /// Keep the output under re/ — it is game content.
     EffTextures { path: String, id: u32, out: PathBuf },
@@ -948,6 +953,45 @@ fn main() -> Result<()> {
             for m in &pack.models {
                 println!("  model {:04x}: dat {} bytes, dtt {} bytes", m.id, m.dat.len(), m.dtt.map_or(0, <[u8]>::len));
             }
+        }
+        Cmd::EffKinds { paths } => {
+            use std::collections::BTreeMap;
+            let list: Vec<String> = if paths == "all" {
+                vfs.files().map(|f| f.0.to_string()).filter(|p| p.ends_with(".dat")).collect()
+            } else {
+                paths.split(',').map(str::to_string).collect()
+            };
+            let mut total = BTreeMap::<i16, usize>::new();
+            for path in &list {
+                let Ok((eff, eft)) = eff_pack_bytes(&vfs, path) else { continue };
+                if eff.is_empty() {
+                    continue;
+                }
+                let Ok(pack) = mgrr_formats::eff::EffPack::parse(&eff, eft.as_deref()) else { continue };
+                let mut kinds = BTreeMap::<i16, (usize, Vec<String>)>::new();
+                for e in &pack.ests {
+                    let Ok(t) = mgrr_formats::est::Est::parse(e.data) else { continue };
+                    for r in &t.records {
+                        let Some(p) = r.part() else { continue };
+                        let k = kinds.entry(p.kind).or_default();
+                        k.0 += 1;
+                        let id = format!("{:03}{}", e.id, if e.sst { "s" } else { "" });
+                        if !k.1.contains(&id) {
+                            k.1.push(id);
+                        }
+                        *total.entry(p.kind).or_default() += 1;
+                    }
+                }
+                if paths != "all" {
+                    println!("{path}:");
+                    for (k, (n, ids)) in &kinds {
+                        println!("  type {k:>4}: {n:>5} records in {}", ids.join(" "));
+                    }
+                }
+            }
+            let mut ranked: Vec<(i16, usize)> = total.into_iter().collect();
+            ranked.sort_by(|a, b| b.1.cmp(&a.1));
+            println!("total: {}", ranked.iter().map(|(k, n)| format!("{k}:{n}")).collect::<Vec<_>>().join(" "));
         }
         Cmd::EffTextures { path, id, out } => {
             let (eff, eft) = eff_pack_bytes(&vfs, &path)?;

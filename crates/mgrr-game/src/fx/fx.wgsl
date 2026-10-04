@@ -1,19 +1,18 @@
-// Particle / trail pass (port of mgrr-render's fx.wgsl). DEVIATION: the
-// original effect shaders (espshader*.pso in GameData/shadereff.dat: soft
-// particles, tone curves, masks, distortion) are approximated by one
-// textured, tinted shader with additive or alpha blending and a soft depth
-// fade against the scene.
+// Effects pass in gamma space (fx/render.rs). The pixel maths follows the
+// game's effect shaders (shadereff.dat): espshaderbase (texture × colour,
+// texkill below alpha 0.001), espshadermask (alpha = mask alpha),
+// espshaderalmask (alpha = texture alpha × mask alpha) and the soft-particle
+// variants (alpha × saturate((scene depth − particle depth) × g_Rate)).
+// DEVIATION: one shader with switches instead of the translated pairs; the
+// tone-curve / mono / luminance / shimmer families are drawn as the base.
 
 struct FxFrame {
     view_proj: mat4x4<f32>,
     cam_right: vec4<f32>,
     cam_up: vec4<f32>,
     cam_pos: vec4<f32>,
-    // rgb fog colour, w = fog enabled
-    fog_color: vec4<f32>,
-    // x start, y end, z max amount
-    fog_params: vec4<f32>,
-    // x = near plane (reversed-Z infinite projection: view distance = near / depth)
+    // x = near plane (reversed-Z infinite projection: view distance = near / depth),
+    // y / z = target size in pixels
     depth_params: vec4<f32>,
 };
 
@@ -30,16 +29,28 @@ struct SpriteIn {
     @location(2) size: vec2<f32>,
     @location(3) pivot: vec2<f32>,
     @location(4) color: vec4<f32>,
+    @location(5) uv: vec4<f32>,
+    // x soft range, y mask mode, z screen space
+    @location(6) params: vec4<f32>,
+    // flare source (world), w = 1 when present
+    @location(7) source: vec4<f32>,
 };
 
 struct FxOut {
     @builtin(position) clip: vec4<f32>,
     @location(0) uv: vec2<f32>,
     @location(1) color: vec4<f32>,
-    @location(2) world: vec3<f32>,
-    // metres over which the particle fades in front of geometry (0 = off)
-    @location(3) soft: f32,
+    // x soft range, y mask mode, z screen space, w = 1 when the source is occluded-tested
+    @location(2) @interpolate(flat) params: vec4<f32>,
+    // flare source in pixels (xy) and its depth (z)
+    @location(3) @interpolate(flat) source: vec4<f32>,
 };
+
+fn to_pixels(c: vec4<f32>) -> vec3<f32> {
+    let ndc = c.xyz / c.w;
+    let px = vec2<f32>((ndc.x * 0.5 + 0.5) * fx.depth_params.y, (0.5 - ndc.y * 0.5) * fx.depth_params.z);
+    return vec3<f32>(px, ndc.z);
+}
 
 @vertex
 fn vs_sprite(@builtin(vertex_index) vi: u32, s: SpriteIn) -> FxOut {
@@ -47,19 +58,34 @@ fn vs_sprite(@builtin(vertex_index) vi: u32, s: SpriteIn) -> FxOut {
         vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
         vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0)
     );
-    let uv = corners[vi];
-    // uv (0,0) = top-left; local x right, y up.
-    let local = vec2<f32>((uv.x - s.pivot.x) * s.size.x, (s.pivot.y - uv.y) * s.size.y);
+    let k = corners[vi];
+    // k (0,0) = top-left; local x right, y up.
+    let local = vec2<f32>((k.x - s.pivot.x) * s.size.x, (s.pivot.y - k.y) * s.size.y);
     let c = cos(s.rot);
     let sn = sin(s.rot);
     let r = vec2<f32>(local.x * c - local.y * sn, local.x * sn + local.y * c);
-    let world = s.pos + fx.cam_right.xyz * r.x + fx.cam_up.xyz * r.y;
     var o: FxOut;
-    o.clip = fx.view_proj * vec4<f32>(world, 1.0);
-    o.uv = uv;
+    if (s.params.z > 0.5) {
+        // Screen space: pixels of the 1280×720 screen from its centre, y up.
+        let px = s.pos.xy + r;
+        o.clip = vec4<f32>(px.x / 640.0, px.y / 360.0, 1.0, 1.0);
+    } else {
+        let world = s.pos + fx.cam_right.xyz * r.x + fx.cam_up.xyz * r.y;
+        o.clip = fx.view_proj * vec4<f32>(world, 1.0);
+    }
+    o.uv = vec2<f32>(mix(s.uv.x, s.uv.z, k.x), mix(s.uv.y, s.uv.w, k.y));
     o.color = s.color;
-    o.world = world;
-    o.soft = clamp(min(s.size.x, s.size.y) * 0.35, 0.05, 1.5);
+    o.params = vec4<f32>(s.params.x, s.params.y, s.params.z, 0.0);
+    o.source = vec4<f32>(0.0);
+    if (s.source.w > 0.5) {
+        let sc = fx.view_proj * vec4<f32>(s.source.xyz, 1.0);
+        if (sc.w > 1e-4) {
+            o.source = vec4<f32>(to_pixels(sc), 1.0);
+            o.params.w = 1.0;
+        } else {
+            o.params.w = 2.0;
+        }
+    }
     return o;
 }
 
@@ -75,53 +101,66 @@ fn vs_ribbon(v: RibbonIn) -> FxOut {
     o.clip = fx.view_proj * vec4<f32>(v.pos, 1.0);
     o.uv = v.uv;
     o.color = v.color;
-    o.world = v.pos;
-    o.soft = 0.0;
+    o.params = vec4<f32>(0.0);
+    o.source = vec4<f32>(0.0);
     return o;
 }
 
-fn soft_fade(i: FxOut) -> f32 {
-    if (i.soft <= 0.0) {
-        return 1.0;
-    }
-    let d = textureLoad(scene_depth, vec2<i32>(i.clip.xy), 0);
-    if (d <= 0.0) {
-        return 1.0;
-    }
-    let near = fx.depth_params.x;
-    let scene_z = near / d;
-    let z = near / max(i.clip.z, 1e-7);
-    return clamp((scene_z - z) / i.soft, 0.0, 1.0);
+fn scene_depth_at(p: vec2<f32>) -> f32 {
+    let size = vec2<i32>(i32(fx.depth_params.y), i32(fx.depth_params.z));
+    let q = clamp(vec2<i32>(p), vec2<i32>(0), size - vec2<i32>(1));
+    return textureLoad(scene_depth, q, 0);
 }
 
-fn fog_amount(world: vec3<f32>) -> f32 {
-    if (fx.fog_color.w < 0.5) {
-        return 0.0;
-    }
-    let d = distance(fx.cam_pos.xyz, world);
-    return clamp((d - fx.fog_params.x) / (fx.fog_params.y - fx.fog_params.x), 0.0, 1.0) * fx.fog_params.z;
-}
-
-fn shade(i: FxOut) -> vec4<f32> {
+@fragment
+fn fs_main(i: FxOut) -> @location(0) vec4<f32> {
+    // Sample first: uniform control flow for the implicit derivatives.
     let t = textureSample(tex, samp, i.uv);
     let m = textureSample(mask, samp, i.uv);
-    let rgb = t.rgb * i.color.rgb;
-    let a = clamp(t.a * m.a * i.color.a, 0.0, 1.0) * soft_fade(i);
-    return vec4<f32>(rgb, a);
-}
-
-// Additive: blend One + One; colour pre-multiplied by alpha, faded by fog.
-@fragment
-fn fs_add(i: FxOut) -> @location(0) vec4<f32> {
-    let c = shade(i);
-    let f = fog_amount(i.world);
-    return vec4<f32>(c.rgb * c.a * (1.0 - f), 0.0);
-}
-
-// Alpha: blend SrcAlpha / OneMinusSrcAlpha, fogged like the scene.
-@fragment
-fn fs_alpha(i: FxOut) -> @location(0) vec4<f32> {
-    let c = shade(i);
-    let f = fog_amount(i.world);
-    return vec4<f32>(mix(min(c.rgb, vec3<f32>(4.0)), fx.fog_color.rgb, f), c.a);
+    var visibility = 1.0;
+    if (i.params.z < 0.5 && i.params.x < 0.0) {
+        // Light glow (espshaderpointlight3d): visible where the scene's
+        // surface lies within the range of the sprite's depth, no depth test.
+        let d = scene_depth_at(i.clip.xy);
+        if (d <= 0.0) {
+            discard;
+        }
+        let near = fx.depth_params.x;
+        let scene_z = near / d;
+        let z = near / max(i.clip.z, 1e-7);
+        visibility = 1.0 - clamp(abs(scene_z - z) / -i.params.x, 0.0, 1.0);
+    } else if (i.params.z < 0.5) {
+        // World space: the depth test (reversed-Z: larger is nearer).
+        let d = scene_depth_at(i.clip.xy);
+        if (i.clip.z < d) {
+            discard;
+        }
+        if (i.params.x > 0.0 && d > 0.0) {
+            let near = fx.depth_params.x;
+            let scene_z = near / d;
+            let z = near / max(i.clip.z, 1e-7);
+            visibility = clamp((scene_z - z) / i.params.x, 0.0, 1.0);
+        }
+    } else if (i.params.w > 1.5) {
+        // Flare source behind the camera.
+        discard;
+    } else if (i.params.w > 0.5) {
+        // Flare: hidden while its source is occluded.
+        let d = scene_depth_at(i.source.xy);
+        if (i.source.z < d) {
+            discard;
+        }
+    }
+    var a = t.a;
+    if (i.params.y > 1.5) {
+        a = t.a * m.a;
+    } else if (i.params.y > 0.5) {
+        a = m.a;
+    }
+    a = a * i.color.a;
+    if (a < 0.001) {
+        discard;
+    }
+    let rgb = clamp(t.rgb * i.color.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(rgb, clamp(a * visibility, 0.0, 1.0));
 }
