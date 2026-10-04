@@ -703,6 +703,84 @@ impl HircObject {
     }
 }
 
+/// One "bus to duck" of a bus (`AkDuckInfo`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Duck {
+    pub bus: u32,
+    /// Attenuation applied to `bus` while this bus plays (dB, negative).
+    pub volume_db: f32,
+    /// Ramp to `volume_db` when ducking starts (ms).
+    pub fade_out_ms: i32,
+    /// Ramp back to 0 dB after the recovery time (ms).
+    pub fade_in_ms: i32,
+    /// `AkCurveInterpolation` (4 = linear).
+    pub curve: u8,
+    /// Ducked property (4 = bus volume).
+    pub target_prop: u8,
+}
+
+/// The head of a bus object (type 8 / aux bus 20, v72 `CAkBus`): parent,
+/// properties (bus volume), playback limit, auto-ducking. Effects, RTPCs and
+/// states after the ducks stay raw (`HircKind::Other`). Layout confirmed on
+/// `Init.bnk`: `VOICE_RADIO` ducks `BGM` and `SE` by −6 dB (fade out 1 s /
+/// 0.5 s, in 1 s), `BGM` ducks `ENV_AMBIENCE` −3 dB (`docs/formats/bnk.md`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bus {
+    pub id: u32,
+    /// Parent bus (0 = the master bus itself).
+    pub parent: u32,
+    pub props: Vec<Prop>,
+    pub kill_newest: bool,
+    pub use_virtual: bool,
+    pub max_instances: u16,
+    pub max_instances_override_parent: bool,
+    pub channel_config: u32,
+    /// Time the bus must be silent before its ducks release (ms).
+    pub recovery_ms: u32,
+    /// Floor of the total ducking applied *to this bus* (dB).
+    pub max_duck_db: f32,
+    pub ducks: Vec<Duck>,
+}
+
+impl Bus {
+    /// `body` = the object body after its id (`HircKind::Other`).
+    pub fn parse(id: u32, body: &[u8]) -> Result<Bus> {
+        let mut r = Rd::new(body);
+        let parent = r.u32()?;
+        let props = props(&mut r)?;
+        let kill_newest = r.u8()? != 0;
+        let use_virtual = r.u8()? != 0;
+        let max_instances = r.u16()?;
+        let max_instances_override_parent = r.u8()? != 0;
+        let channel_config = r.u32()?;
+        let recovery_ms = r.u32()?;
+        let max_duck_db = r.f32()?;
+        let n = r.u32()? as usize;
+        if n > 64 {
+            return Err(Error::Invalid(format!("bus {id}: {n} ducks")));
+        }
+        let ducks = (0..n)
+            .map(|_| Ok(Duck { bus: r.u32()?, volume_db: r.f32()?, fade_out_ms: r.i32()?, fade_in_ms: r.i32()?, curve: r.u8()?, target_prop: r.u8()? }))
+            .collect::<Result<_>>()?;
+        Ok(Bus { id, parent, props, kill_newest, use_virtual, max_instances, max_instances_override_parent, channel_config, recovery_ms, max_duck_db, ducks })
+    }
+
+    /// Bus volume (`BusVolume` + `Volume` properties, dB).
+    pub fn volume_db(&self) -> f32 {
+        self.props.iter().filter(|p| p.id == prop::BUS_VOLUME || p.id == prop::VOLUME).map(|p| p.f32()).sum()
+    }
+}
+
+impl HircObject {
+    /// The bus head of a bus / aux bus object.
+    pub fn bus(&self) -> Option<Bus> {
+        match &self.kind {
+            HircKind::Other { ty: hirc_type::BUS | hirc_type::AUX_BUS, body } => Bus::parse(self.id, body).ok(),
+            _ => None,
+        }
+    }
+}
+
 /// `STMG` state group: default transition time and per-pair overrides.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StateGroupInfo {

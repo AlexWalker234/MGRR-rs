@@ -16,9 +16,12 @@
 //! 3D game-defined positioning with attenuation curves (dry volume, LPF,
 //! spread) and the per-event audible radius from `WwiseInfo.wai`.
 //!
-//! DEVIATIONs (see `docs/audio.md`): no bus hierarchy (bus volumes, ducking,
-//! effects), no RTPCs, no HDR, stereo output only, linear-interpolation
-//! resampling, one-pole low-pass for the LPF parameter.
+//! Buses (`bus.rs`): every voice / music clip plays into its output bus;
+//! bus volumes and auto-ducking from `Init.bnk` apply.
+//!
+//! DEVIATIONs (see `docs/audio.md`): no bus effects, no RTPCs, no HDR,
+//! stereo output only, linear-interpolation resampling, one-pole low-pass
+//! for the LPF parameter.
 
 use crate::codebook::CodebookLibrary;
 use crate::decode::{decode_wem, Pcm};
@@ -170,6 +173,8 @@ pub(crate) struct VoiceParams {
     attenuation: Option<u32>,
     spatialized: bool,
     max_instances: Option<(u32, u16)>,
+    /// Output bus: the first `OverrideBusId` up the chain (0 = master).
+    pub(crate) bus: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -179,6 +184,10 @@ pub struct Voice {
     pub root: u32,
     pub event: u32,
     pub object: GameObject,
+    /// Output bus (`bus.rs`).
+    pub bus: u32,
+    /// Playing id of the posted event (`post_event_playing`).
+    pub playing: u32,
     pcm: Arc<Pcm>,
     /// Read position in source frames.
     pos: f64,
@@ -204,6 +213,7 @@ struct Pending {
     object: GameObject,
     volume_db: f32,
     pitch_cents: f32,
+    playing: u32,
 }
 
 /// Counters for diagnostics and tests.
@@ -251,6 +261,10 @@ pub struct SoundEngine {
     pub(crate) frame: u64,
     pub master_gain: f32,
     pub stats: EngineStats,
+    /// `Init.bnk`'s buses: volumes and auto-ducking (`bus.rs`).
+    pub buses: crate::bus::Buses,
+    /// Last playing id handed out (`post_event_playing`).
+    next_playing: u32,
     /// Log every posted event / started voice (`--sound` auditioning).
     pub verbose: bool,
 }
@@ -284,6 +298,8 @@ impl SoundEngine {
             frame: 0,
             master_gain: 1.0,
             stats: EngineStats::default(),
+            buses: crate::bus::Buses::default(),
+            next_playing: 0,
             verbose: false,
         }
     }
@@ -349,6 +365,9 @@ impl SoundEngine {
         }
         let n = hirc.len();
         for o in hirc {
+            if let Some(b) = o.bus() {
+                self.buses.insert(b);
+            }
             self.objects.insert(o.id, o);
         }
         log::info!("bank {name} ({id:#x}): {n} objects");
@@ -444,18 +463,26 @@ impl SoundEngine {
     /// Posts an event that starts `delay` output frames from now (used to
     /// place animation events inside a tick).
     pub fn post_event_delayed(&mut self, event: u32, obj: GameObject, delay: u64) -> bool {
+        self.post_event_playing(event, obj, delay).is_some()
+    }
+
+    /// Posts an event; returns its playing id (`AkPlayingID`): the voices it
+    /// starts carry it (`is_playing`, `stop_playing`).
+    pub fn post_event_playing(&mut self, event: u32, obj: GameObject, delay: u64) -> Option<u32> {
         let Some(HircKind::Event(actions)) = self.objects.get(&event).map(|o| o.kind.clone()) else {
             self.stats.events_missing += 1;
             log::debug!("event {} not loaded", self.names.label(event));
-            return false;
+            return None;
         };
         // WwiseInfo.wai: events farther than their max radius are not posted.
         if let (Some(r), Some(p)) = (self.wai.as_ref().and_then(|w| w.radius(event)), self.positions.get(&obj)) {
             if r > 0.0 && p.distance(self.listener.position) > r {
                 self.stats.voices_culled += 1;
-                return false;
+                return None;
             }
         }
+        self.next_playing = self.next_playing.wrapping_add(1).max(1);
+        let playing = self.next_playing;
         self.stats.events_posted += 1;
         if self.verbose {
             println!("event {} on object {obj}", self.names.label(event));
@@ -476,7 +503,7 @@ impl SoundEngine {
                 action::PLAY | action::PLAY_AND_CONTINUE => {
                     let volume_db = act.prop(prop::VOLUME).unwrap_or(0.0);
                     let pitch_cents = act.prop(prop::PITCH).unwrap_or(0.0);
-                    self.pending.push(Pending { at, node: act.target, event, object: obj, volume_db, pitch_cents });
+                    self.pending.push(Pending { at, node: act.target, event, object: obj, volume_db, pitch_cents, playing });
                 }
                 action::STOP_E | action::STOP_E_O | action::STOP_ALL | action::STOP_ALL_O => {
                     let all = matches!(act.kind, action::STOP_ALL | action::STOP_ALL_O);
@@ -516,7 +543,27 @@ impl SoundEngine {
                 k => log::debug!("action type {k:#06x} not implemented"),
             }
         }
-        true
+        Some(playing)
+    }
+
+    /// Something of playing id `id` is scheduled or audible.
+    pub fn is_playing(&self, id: u32) -> bool {
+        id != 0 && (self.voices.iter().any(|v| v.playing == id && !v.done) || self.pending.iter().any(|p| p.playing == id))
+    }
+
+    /// Stops the voices of a playing id (`AK::SoundEngine::StopPlayingID`)
+    /// with a fade.
+    pub fn stop_playing(&mut self, id: u32, fade_ms: f32) {
+        if id == 0 {
+            return;
+        }
+        let fade = fade_ms.max(10.0) / 1000.0;
+        for v in &mut self.voices {
+            if v.playing == id {
+                v.stopping.get_or_insert(fade);
+            }
+        }
+        self.pending.retain(|p| p.playing != id);
     }
 
     /// Posts an event by name (FNV-1 hashed) or decimal id.
@@ -688,6 +735,9 @@ impl SoundEngine {
             if p.max_instances.is_none() && n.adv.max_instances > 0 {
                 p.max_instances = Some((id, n.adv.max_instances));
             }
+            if p.bus == 0 && n.override_bus != 0 {
+                p.bus = n.override_bus;
+            }
             if n.parent == 0 {
                 break;
             }
@@ -776,6 +826,8 @@ impl SoundEngine {
                 root: p.node,
                 event: p.event,
                 object: p.object,
+                bus: if vp.bus == 0 { crate::bus::MASTER_BUS } else { vp.bus },
+                playing: p.playing,
                 pcm,
                 pos: 0.0,
                 start: p.at.max(self.frame) + (delay.max(0.0) * OUTPUT_RATE as f32) as u64,
@@ -861,9 +913,19 @@ impl SoundEngine {
         for p in due {
             self.start_pending(p);
         }
+        // Interactive music: transitions / scheduling for this block.
+        self.music_update(frames);
+        // Buses with sound this block drive the ducking (`bus.rs`).
+        if !self.buses.is_empty() {
+            let mut active: std::collections::HashSet<u32> = self.voices.iter().filter(|v| !v.done && v.start < end).map(|v| v.bus).collect();
+            self.music_active_buses(&mut active, frames);
+            self.buses.update(&active, frames as u64, OUTPUT_RATE);
+        }
         let mut voices = std::mem::take(&mut self.voices);
         for v in &mut voices {
             let (dist_gain, lpf_add, pan) = self.spatial(v);
+            let (bus0, bus1) = self.buses.block_gain(v.bus);
+            let bus_step = (bus1 - bus0) / frames.max(1) as f32;
             let src_ch = v.pcm.channels as usize;
             let src_frames = v.pcm.frames();
             // One-pole low-pass: LPF 0 = open, 100 = closed (Wwise's 0-100
@@ -915,17 +977,16 @@ impl SoundEngine {
                         lr = [m, m];
                     }
                 }
+                let gb = g * (bus0 + bus_step * i as f32);
                 for c in 0..2 {
                     v.lp_state[c] += a * (lr[c] - v.lp_state[c]);
-                    o[c] += v.lp_state[c] * g * gains[c];
+                    o[c] += v.lp_state[c] * gb * gains[c];
                 }
                 v.pos += v.step;
             }
         }
         voices.retain(|v| !v.done);
         self.voices = voices;
-        // Interactive music: transitions / scheduling for this block, then mix.
-        self.music_update(frames);
         self.music_mix(out);
         // Soft limiter: transparent below 0.75, smooth knee to ±1.
         for s in out.iter_mut() {

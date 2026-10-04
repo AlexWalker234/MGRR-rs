@@ -9,15 +9,17 @@
 //!   │ evaluate → NodeEval (world matrix, colours, visibility)
 //! draw.rs + text.rs        → mgrr_render::ui::UiDrawList (quads in 1280x720 layout space)
 //! hud.rs / title.rs / subtitle.rs   screen controllers (what the game's cHud*/cTitle* do)
+//! radio.rs                 the real-time radio window (hud0016: face + name)
 //! movie.rs                 the title logo movie (USM → RGBA frames via ffmpeg)
 //! ```
-//! See `docs/ui.md`.
+//! See `docs/ui.md`, `docs/radio.md`.
 
 pub mod draw;
 pub mod hud;
 pub mod layout;
 pub mod movie;
 pub mod package;
+pub mod radio;
 pub mod strip;
 pub mod subtitle;
 pub mod text;

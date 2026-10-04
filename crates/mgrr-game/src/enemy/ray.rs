@@ -243,6 +243,37 @@ pub struct Ray {
     /// Backed off to the far lane for the stream.
     pub stream_moved: bool,
     pub age: u32,
+    /// Phase flags set this tick (`FlagManager::set` `0x00C81B30` on
+    /// `0x018ABF30`): the RAY battle's radio hints (`pa15.trg`,
+    /// `docs/radio.md`).
+    pub flags: Vec<u32>,
+    /// Fight frames (`+0x30C8`): flag 0x2C after 1800.
+    pub fight_time: f32,
+    /// A laser fired before (flag 0x30 set: the next sets 0x31).
+    pub lasered: bool,
+}
+
+/// Phase flags RAY sets (`pa15.trg` conditions; `docs/radio.md`).
+pub mod flag {
+    /// RAY weakened (`Em0200_onPlayerHit` / `thinkAction`): "Now, Raiden!".
+    pub const WEAK: u32 = 0x14;
+    /// The blade slam (`actBladeSlam`): "Stop that blade!".
+    pub const BLADE_SLAM: u32 = 0x15;
+    /// 30 s of fight (`Em0200_preUpdate`, 1800 frames): "go for the legs".
+    pub const FIGHT_TIME: u32 = 0x2C;
+    /// A leg attack (charge, stomps, tail, jump): "Use Blade Mode on its armor".
+    pub const LEG_ATTACK: u32 = 0x2D;
+    /// Gun rounds (`cRayBattery`, not implemented): "deflect those shots".
+    pub const SHOTS: u32 = 0x2E;
+    /// The marked barrage: "Cut that missile".
+    pub const BARRAGE: u32 = 0x2F;
+    /// The first / a later laser: "plasma cannon" / "dodge that plasma".
+    pub const LASER: u32 = 0x30;
+    pub const LASER_AGAIN: u32 = 0x31;
+    /// The run up the arm in the QTE (`placePartner` step 0xE, `RUNSLASH`).
+    pub const ARM_RUN: u32 = 0x32;
+    /// The arm missiles (HEMP): "use Blade Mode on those missiles".
+    pub const ARM_MISSILES: u32 = 0x3B;
 }
 
 /// The hit kind of an `AttackTrack` `No` (vtable 76, `0x00AEBA00`); `No` 0
@@ -379,6 +410,9 @@ impl Ray {
             stream: false,
             stream_moved: false,
             age: 0,
+            flags: Vec::new(),
+            fight_time: 0.0,
+            lasered: false,
         };
         // The fight starts with RAY's roar (the entrance cutscene's end,
         // *inferred*: the exe's startup requests the wait `0x05`).
@@ -581,6 +615,13 @@ impl Ray {
         self.age += 1;
         self.missiles.clear();
         self.slow = None;
+        // `0x00AEAFE0`: the fight clock (+0x30C8) and its hint flag.
+        if self.kind == RayBody::Ray01 && input.target.present && !self.scripted() {
+            self.fight_time += dt;
+            if self.fight_time > 1800.0 {
+                self.set_flag(flag::FIGHT_TIME);
+            }
+        }
         // `0x00AEAFE0` counts the cooldowns down every frame.
         self.cooldown -= dt;
         if self.roar_cooldown > 0.0 {
@@ -1106,6 +1147,7 @@ impl Ray {
         };
         match self.step {
             0 => {
+                self.set_flag(flag::LEG_ATTACK);
                 let mut speed = 1.0;
                 if self.difficulty > 1 {
                     if t.hdist2 > 3025.0 {
@@ -1260,6 +1302,9 @@ impl Ray {
             }
             5 => {
                 if self.crossed(60.0) || self.crossed(268.0) {
+                    if self.beam.is_none() {
+                        self.laser_flag();
+                    }
                     self.beam = Some(Beam { param: 0x15, aim: None });
                 }
                 if self.crossed(207.0) || self.crossed(450.0) {
@@ -1317,6 +1362,7 @@ impl Ray {
         };
         match self.step {
             0 => {
+                self.set_flag(flag::LEG_ATTACK);
                 self.timer2 = 1.0;
                 self.count = if self.rng.int(0, 3) == 1 { 2 } else { 1 };
                 self.hit_flag = false;
@@ -1399,6 +1445,7 @@ impl Ray {
                     if let Some((from, dir)) = self.tube(SHOULDER_TUBES[i % 6]) {
                         self.missiles.push(MissileReq { from, dir, target: self.marks[i], param: 0x14, speed: 1.0, kind: MissileKind::Shoulder });
                     }
+                    self.set_flag(flag::BARRAGE);
                     self.count += 1;
                     self.timer2 = 3.0;
                 }
@@ -1472,6 +1519,7 @@ impl Ray {
         let t = input.target;
         match self.step {
             0 => {
+                self.set_flag(flag::BLADE_SLAM);
                 self.count = self.rng.int(0, 1) + 1;
                 self.hit_flag = false;
                 self.play(0x98, 0.267, 1.0);
@@ -1521,6 +1569,21 @@ impl Ray {
         }
     }
 
+    /// `Em0200_actLaser` / `actLaser2` when the beam bullet is created: phase
+    /// flag 0x30, or 0x31 when 0x30 is already up (`0x00C81C60`).
+    fn laser_flag(&mut self) {
+        self.set_flag(if self.lasered { flag::LASER_AGAIN } else { flag::LASER });
+        self.lasered = true;
+    }
+
+    /// Queues a phase flag for the trigger system (drained every tick by
+    /// `radio::collect_flags`).
+    fn set_flag(&mut self, f: u32) {
+        if !self.flags.contains(&f) {
+            self.flags.push(f);
+        }
+    }
+
     /// Flag `bit` came up in the last step.
     fn crossed_flag(&self, bit: u32) -> bool {
         let Some(tr) = &self.motion.cur else { return false };
@@ -1567,6 +1630,9 @@ impl Ray {
             }
             4 => {
                 self.play(0x7E, 0.0, 1.0);
+                if self.beam.is_none() {
+                    self.laser_flag();
+                }
                 self.beam = Some(Beam { param: 0x16, aim: Some(self.aim) });
                 self.step = 5;
             }
@@ -1652,6 +1718,7 @@ impl Ray {
                     if let Some((from, dir)) = self.tube(ARM_PODS[self.count as usize % 16]) {
                         self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x13, speed: 2.0, kind: MissileKind::Arm });
                     }
+                    self.set_flag(flag::ARM_MISSILES);
                     self.count = (self.count + 1) % 16;
                     self.timer2 = if self.set_type == 0 { 20.0 } else { 15.0 };
                 }
@@ -1688,6 +1755,7 @@ impl Ray {
         let second = if self.action == action::TAIL2 { 0x89 } else { 0x8A };
         match self.step {
             0 => {
+                self.set_flag(flag::LEG_ATTACK);
                 self.play(first, 0.267, 1.0);
                 self.hit_flag = false;
                 self.step = 1;
@@ -1728,6 +1796,7 @@ impl Ray {
         }
         match self.step {
             0 => {
+                self.set_flag(flag::LEG_ATTACK);
                 self.count = self.rng.int(0, 1) + 1;
                 if self.difficulty > 1 {
                     self.count = self.rng.int(0, 2) + 2;
@@ -2172,6 +2241,7 @@ impl Ray {
         self.hit_flag = true;
         if self.hp < 1 && !self.weak {
             self.weak = true;
+            self.set_flag(flag::WEAK);
             self.hp = 1;
             self.beam = None;
             self.path = None;
