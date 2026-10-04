@@ -30,9 +30,14 @@ material into `docs/` and link it from here.
    order, same frame timing (the game logic runs at 60 Hz), same camera, same feel.
    When the rewrite deviates on purpose (e.g. D3D9 → wgpu), say so in code with a
    `// DEVIATION:` comment and list it in §9.
-5. **One agent at a time.** Subsystems are worked strictly sequentially, never with
-   parallel agents (the owner asked for this to save usage). Finish, merge, record
-   progress, then start the next item in the queue (§7).
+5. **Parallel agents work in separate git worktrees** (owner, 2026-10-04; before that
+   the rule was one agent at a time). The main checkout `C:\Users\manfi\source\MGRR-rs`
+   is `main`; each parallel agent gets `C:\Users\manfi\source\MGRR-rs-<topic>` on its
+   own branch, with its own `target/` and its own copy of `re/` (the Ghidra project can
+   only be opened by one process, so never point two agents at the same `re/ghidra`).
+   Stay inside your worktree and your assigned area; before finishing, `git merge main`
+   into your branch and resolve conflicts there. The parent merges branches into `main`.
+   Build with `cargo build -j 4` so parallel agents share the CPU.
 6. **Progress capture after every main merge**: a screenshot and an `.mp4` recording
    go into `progress/` (see §8). The owner watches progress only through that folder.
 
