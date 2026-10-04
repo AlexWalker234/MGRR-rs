@@ -11,6 +11,7 @@ pub mod dat;
 pub mod dds;
 pub mod eff;
 pub mod est;
+pub mod hkx;
 pub mod ly2;
 pub mod mcd;
 pub mod mot;
