@@ -3023,6 +3023,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mgrr-d3d9"
+version = "0.1.0"
+dependencies = [
+ "mgrr-formats",
+ "mgrr-vfs",
+ "naga",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "mgrr-formats"
 version = "0.1.0"
 dependencies = [
@@ -3101,6 +3111,7 @@ dependencies = [
  "env_logger",
  "image",
  "mgrr-audio",
+ "mgrr-d3d9",
  "mgrr-formats",
  "mgrr-vfs",
 ]

@@ -1,0 +1,16 @@
+[package]
+name = "mgrr-d3d9"
+description = "Direct3D 9 shader bytecode (vs/ps 2.x/3.0) parser, disassembler and WGSL translator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[dev-dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+# Validation of the generated WGSL (same naga as wgpu 30).
+naga = { version = "30", features = ["wgsl-in"] }

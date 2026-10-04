@@ -87,6 +87,14 @@ enum Cmd {
     },
     /// Find which banks (DAT members) define events whose name contains `text`.
     BnkFind { text: String },
+    /// A D3D9 shader from `GameData/shader*.dat`: constant table + disassembly
+    /// (`--wgsl`: the translated WGSL). A name without an exact match lists
+    /// the members containing it. Output is for local debugging only.
+    Shader {
+        name: String,
+        #[arg(long)]
+        wgsl: bool,
+    },
     /// Print the interactive-music hierarchy of a bank as a tree (switches,
     /// playlists, segments with tempo/cues, tracks with clips and state
     /// layers). `root` = event or object (name or id); default: all roots.
@@ -548,11 +556,67 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+/// `mgrr-tool shader`: CTAB + disassembly (+ WGSL) of one shader member.
+fn shader_cmd(vfs: &Vfs, name: &str, wgsl: bool) -> Result<()> {
+    use mgrr_d3d9::{ConstantTable, Shader};
+    let want = name.to_ascii_lowercase();
+    let mut matches = Vec::new();
+    for file in ["shader.dat", "shader2.dat", "shadereff.dat"] {
+        let data = vfs.read_any(file)?;
+        let dat = Dat::parse(&data)?;
+        for e in &dat.entries {
+            let n = e.name.to_ascii_lowercase();
+            if n == want || n.rsplit_once('.').is_some_and(|(stem, _)| stem == want) {
+                let bytes = dat.bytes(e).ok_or_else(|| anyhow::anyhow!("bad entry"))?;
+                let sh = Shader::parse(bytes)?;
+                println!("// {file}/{} ({} bytes, {})", e.name, bytes.len(), sh.profile());
+                if let Some(c) = sh.ctab_bytes() {
+                    let t = ConstantTable::parse(c)?;
+                    println!("// creator {:?} target {:?}", t.creator, t.target);
+                    for k in &t.constants {
+                        println!(
+                            "//   {:<28} {:?} {}..{} ({:?} {}x{} [{}]){}",
+                            k.name,
+                            k.set,
+                            k.register,
+                            k.register + k.count,
+                            k.class,
+                            k.rows,
+                            k.columns,
+                            k.elements,
+                            k.default.as_ref().map(|d| format!(" default {d:?}")).unwrap_or_default()
+                        );
+                    }
+                }
+                print!("{}", mgrr_d3d9::disasm::disassemble(&sh));
+                if wgsl {
+                    match mgrr_d3d9::wgsl::translate_standalone(&sh) {
+                        Ok(s) => println!("{s}"),
+                        Err(err) => println!("// WGSL translation failed: {err}"),
+                    }
+                }
+                return Ok(());
+            }
+            if n.contains(&want) {
+                matches.push(format!("{file}/{}", e.name));
+            }
+        }
+    }
+    for m in &matches {
+        println!("{m}");
+    }
+    if matches.is_empty() {
+        anyhow::bail!("no shader member matches {name}");
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let cli = Cli::parse();
     let vfs = Vfs::open_default()?;
     match cli.cmd {
+        Cmd::Shader { name, wgsl } => shader_cmd(&vfs, &name, wgsl)?,
         Cmd::Ls { filter } => {
             for (p, a, e) in vfs.files() {
                 if filter.as_deref().is_none_or(|f| p.contains(f)) {
