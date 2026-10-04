@@ -46,10 +46,12 @@ The options are the viewer's stage options with the same meaning (`--anim`,
 command line produces the same picture with `mgrr`. Differences: the HUD is always
 on (`--hud` is accepted, `--no-hud` hides it), `--confirm-at` sets the title confirm
 time (default `--title-seconds` − 0.6 s), `--window-width/--window-height` size the
-window. Env: `WGPU_BACKEND=dx12|vulkan`, `MGRR_NO_BC=1` (CPU texture decode),
+window, `--standin-shaders` draws with the approximation WESL instead of the game's
+translated shaders (and no colour filter), `--no-filter` skips the colour grading. Env: `WGPU_BACKEND=dx12|vulkan`, `MGRR_NO_BC=1` (CPU texture decode),
 `MGRR_SOUND_VERBOSE=1` (every posted event / voice, with tick times),
-`MGRR_MATERIALS=1` (log every material's shader name, classification, slots and
-render state), `MGRR_KEEP_WAV=1` (keep a recording's soundtrack), `RUST_LOG`
+`MGRR_MATERIALS=1` (log every material's shader name, translated pair or stand-in
+classification, slots, render state and parameters), `MGRR_DUMP_WGSL=1` (write the
+translated shader modules to `re/tmp/wgsl/`), `MGRR_KEEP_WAV=1` (keep a recording's soundtrack), `RUST_LOG`
 (replaces the default log filter `warn,mgrr_game=info,wgpu=error,naga=warn`).
 
 ## Bevy version
@@ -162,7 +164,8 @@ game camera's `Core3d` schedule runs:
    models with `D3dMaterial`;
 3. `fx_pass` (ours, after `main_transparent_pass_3d`): sprites and ribbons into the
    MSAA target, depth read-only and sampled for the soft fade;
-4. MSAA resolve / post-process (tone mapping off), then
+4. MSAA resolve, then `filter_pass` (ours, in `PostProcess`): the stage's colour
+   grading with the game's `filter00.pso` (`render/filter.rs`, `docs/shaders.md`), then
 5. `ui_pass` (ours, after `PostProcess`, before upscaling): UI quads blended in
    gamma space (below).
 
@@ -217,8 +220,10 @@ into it per material without touching the rest of the renderer:
 | `fragment: Handle<Shader>` | — | pixel shader (one `@fragment fn fragment(in: VertexOutput, ...)`) |
 | `vertex: Option<Handle<Shader>>` | — | vertex shader (`@vertex fn vertex(...) -> VertexOutput`); `None` = Bevy's mesh shader |
 | `state: RenderState { cull, alpha }` | — | fixed-function state: `D3DCULL_NONE`/back, opaque / alpha-to-coverage cutout / alpha blend (decides Bevy's phase) |
+| `c0, c1: Option<Handle<Image>>` | texture `34`/`36` (cube), sampler `35`/`37` | a translated pixel shader's cube-map samplers, in order |
+| `vertex_inputs: u8` | — | translated vertex shader: bit `n` = reads attribute location `n` (`render::d3d::vertex_input`); `specialize` builds the vertex layout from it (0 = Bevy's layout) |
 
-The specialization key (`D3dMaterialKey`: fragment, vertex, cull) selects the
+The specialization key (`D3dMaterialKey`: fragment, vertex, cull, vertex inputs) selects the
 pipeline, so each translated shader pair gets its own pipeline while materials that
 share shaders batch together. Runtime shaders are registered with
 `register_runtime_shader(&mut Assets<Shader>, name, source, wesl)`
@@ -227,7 +232,11 @@ share shaders batch together. Runtime shaders are registered with
 register map (material parameters from `c40`, `light_Color` c61, `fog` c67, ...) is
 in `docs/re/shaders.md`; a translated shader writes its constants where its CTAB says.
 
-Until the translator exists, every material uses the **approximation shaders**:
+By default every model material is drawn by the game's own vertex / pixel shader pair
+translated at load time (`render/d3d.rs`; constants, samplers, vertex encodings and the
+gamma-space output are described in `docs/shaders.md`). With `--standin-shaders`, for
+`wtr` water and for any pair that fails to translate, materials use the
+**approximation shaders**:
 
 - `render/shaders/model_vs.wesl` — the viewer's `vs_main` on Bevy's mesh bindings:
   skinned normals use the blended joint matrix itself (Bevy's mesh shader uses its
@@ -362,8 +371,9 @@ What it took (each was a visible or audible difference first):
 
 ## Gaps / next
 
-- Shaders: the approximation shaders stand in for the game's (subsystem 10 plugs into
-  `D3dMaterial`).
+- Shaders: model materials use the game's translated shaders; shadows, glare, exposure,
+  the sea, effects and UI shaders are still ours (`docs/shaders.md`). The parity numbers
+  above are for `--standin-shaders` (the viewer's look).
 - No player controller, game camera, collision (subsystem 11); Raiden runs a script.
 - Loading blocks the app for about 3 s (release; 2.2 s of it decoding the stage BGM);
   no loading screen. The title blocks 2.5 s decoding its BGM.

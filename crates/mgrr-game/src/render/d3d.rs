@@ -351,7 +351,8 @@ fn engine_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
                     function: "mgrr_bone_row".into(),
                 })
             }
-            "lightpos" | "eyeLightDir" | "g_eyeLightDir" if !vertex => {
+            // (`eyeLightDir` of the eye shaders is a material parameter, c44/c45.)
+            "lightpos" | "g_eyeLightDir" if !vertex => {
                 b.overrides.insert(c.register, format!("mgrr_view_dir(mgrr_ps_c[{}])", reserved::LIGHT_DIR));
             }
             _ => {}
@@ -483,5 +484,33 @@ pub fn render_state(shader_name: &str, t: &Translated) -> RenderState {
         RenderState { cull: CullMode::None, alpha: AlphaMode::AlphaToCoverage }
     } else {
         RenderState { cull: CullMode::Back, alpha: AlphaMode::Opaque }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sampler_slots() {
+        assert_eq!(slot_for_sampler("Color_1_sampler"), Some(0));
+        assert_eq!(slot_for_sampler("normalmap_sampler"), Some(2));
+        assert_eq!(slot_for_sampler("A_Occ_sampler"), Some(7));
+        assert_eq!(slot_for_sampler("Spec_Pow_sampler"), Some(9));
+        assert_eq!(slot_for_sampler("Shadow_Tex_sampler"), None);
+    }
+
+    #[test]
+    fn vertex_locations_are_unique() {
+        use Usage::*;
+        let all = [(Position, 0), (Normal, 0), (TexCoord, 0), (TexCoord, 1), (Tangent, 0), (Color, 0), (BlendIndices, 0), (BlendWeight, 0)];
+        let mut seen = 0u8;
+        for (u, i) in all {
+            let v = vertex_input(u, i).unwrap();
+            assert_eq!(seen & (1 << v.location), 0);
+            seen |= 1 << v.location;
+            assert_eq!(v.uint, u == BlendIndices);
+        }
+        assert!(vertex_input(TexCoord, 5).is_none());
     }
 }

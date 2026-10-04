@@ -1,10 +1,11 @@
 # Renderer (`crates/mgrr-render`) and viewer (`tools/mgrr-viewer`)
 
 **DEVIATION** (CLAUDE.md §9): the original renders with Direct3D 9 and the compiled
-shaders in `GameData/shader.dat` (see `docs/re/shaders.md`). The rewrite uses
-**wgpu 30** (DX12 or Vulkan; wgpu picks the high-performance adapter, on the dev PC
-the RTX 3060 Ti via Vulkan; `WGPU_BACKEND=dx12` forces DX12) and hand-written WGSL
-that approximates the look. Nothing here is a port of the original shaders yet.
+shaders in `GameData/shader.dat` (see `docs/re/shaders.md`). This crate (the standalone
+viewer's renderer) uses **wgpu 30** (DX12 or Vulkan; wgpu picks the high-performance
+adapter, on the dev PC the RTX 3060 Ti via Vulkan; `WGPU_BACKEND=dx12` forces DX12) and
+hand-written WGSL that approximates the look. The game crate draws with the game's own
+shaders translated at load time instead (`docs/shaders.md`).
 
 ## Pipeline overview
 

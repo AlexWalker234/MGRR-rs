@@ -99,12 +99,12 @@ Implemented parsers live in `crates/mgrr-formats`.
 | WTB | `.wtb` | ✅ | same header, data in-file (offsets from file start); one TGA in `color_table.wtb` |
 | DDS | (inside WTP/WTB) | ✅ | header reader + CPU BC1/2/3 decode (`dds.rs`); DXT1/DXT5 dominate |
 | WMB4 | `.wmb` | ✅ | 1,241/1,241 parse; vertex layout from format flags, u16 tri-lists relative to batch vertex start; `docs/formats/wmb4.md` |
-| D3D9 shaders | `shader*.dat` → `.pso` `.vso` | 🔨 | loose DATs of ps/vs_3_0 bytecode; names + CTAB constants mapped (not executed), `docs/re/shaders.md` |
+| D3D9 shaders | `shader*.dat` → `.pso` `.vso` | ✅ | 1,835/1,835 vs/ps_3_0 parse (`mgrr-d3d9`) and translate to WGSL that naga validates; 754/755 material vs+ps pairs; `shadersetting.bxm` (shader name → pair), `ShaderSign.dat` (feature bits, not decoded); `docs/shaders.md`, `docs/re/shaders.md` |
 | MOT | `.mot` | ✅ | 13,914/13,914 parse; 3 versions, records (bone id, track, encoding 0–8: const / per-frame / Hermite with pghalf-quantised keys), offsets record-relative; `docs/formats/mot.md` |
 | BXM | `.bxm` `.gad` `.seq` `.sas`… | ✅ | 19,975/19,975 parse; **big-endian** node/data/string tables, `BXM\0` or `XML\0` magic, Shift-JIS strings; `docs/formats/bxm.md` |
 | SCR | `.scr` | ✅ | 244/244 (2,570 embedded WMB4); room map pieces: name + pos/rot(rad)/scale + WMB offset; `docs/formats/scr.md` |
 | LY2 | `.ly2` | ✅ | 143/143, 3,870 instances; `bm`/`ba`/`bh` object placements, rotation = 3 × signed 20-bit angles; `docs/formats/ly2.md` |
-| GAD | `.gad` | 🔨 | `XML\0` BXM; lighting/fog/filter `Work` blocks — Work 0 key light, ambient, fog read (`docs/stages.md`) |
+| GAD | `.gad` | 🔨 | `XML\0` BXM; `Work` blocks: 8 dir lights (polar/azimuth angles), ambient, hemisphere, apply scales, 16 `FogParam`, `Filter` (tone curve, saturation, colour) read in full (`mgrr_stage::gad`); Work selection, room lights, glare/exposure unused (`docs/stages.md`, `docs/re/shaders.md`) |
 | HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
 | BNK | `.bnk` | ✅ | 449/449 (v72, some v70), every HIRC object consumed exactly; events/actions/sounds/containers/attenuations, custom states, music segments/tracks/switches/playlists (+ transition rules) and `STMG` typed; `docs/formats/bnk.md` |
 | WEM | `.wem` | ✅ | 9,618 in banks + 7,511 in `sound/stream*.cpk`; all Wwise Vorbis (fmt 0x42, `vorb` at fmt+0x18) except 1 PCM; 17,129/17,129 decode (`mgrr-audio`); `docs/formats/wem.md` |
@@ -158,11 +158,15 @@ MGRR-rs/
                           builder (images, grids, messages with the game's fonts, outlines,
                           gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
                           menu), player HUD (hud_black0022), ckmsg subtitles
+    mgrr-d3d9/            D3D9 shader bytecode (vs/ps 3.0): parser, CTAB, disassembler, WGSL
+                          translator with D3D9 semantics (pure, no I/O); docs/shaders.md
     mgrr-game/            the game (binary `mgrr`): Bevy 0.20 app — states Boot/Title/Loading/
                           InGame, 60 Hz FixedUpdate in ordered GameSets (original frame order),
                           one plugin per subsystem: render/ (D3dMaterial = D3D9-shaped material:
-                          c0..c255 ps/vs constants, s0..s15, shader handles; WMB4 → Bevy meshes,
-                          DDS → Images, approximation WESL shaders, background pass), anim.rs
+                          c0..c255 ps/vs constants, s0..s15 + 2 cube slots, shader handles; d3d.rs =
+                          the game's shaders translated at load time + constant provider;
+                          filter.rs = filter00 colour grading pass; WMB4 → Bevy meshes,
+                          DDS → Images, stand-in WESL shaders, background pass), anim.rs
                           (mgrr-anim → joint entities), stage.rs, player.rs, fx/ (sim + fx pass),
                           ui/ (mgrr-ui + gamma-space UI pass), audio.rs (mgrr-audio resource),
                           camera.rs, input.rs, title.rs, ingame.rs, capture.rs (headless
@@ -171,7 +175,7 @@ MGRR-rs/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
                           extract-members / eff / eff-textures / cpk / bnk / bnk-find / music / sound-wav /
-                          wtb / uid / mcd / usm
+                          wtb / uid / mcd / usm / shader
     mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback,
                           --stage fly-through (src/stage.rs), --effect preview + stage fx (src/fx.rs),
                           --sound audition + stage SFX from SeTrack events, --music + stage BGM (src/sound.rs),
@@ -187,6 +191,7 @@ MGRR-rs/
     audio.md              sound engine: ids/names, event resolution, mixer, viewer hookup, gaps
     ui.md                 UI: exe map, drawing rules, title / HUD / subtitles, viewer, gaps
     game.md               the Bevy app: states, frame order, plugins, D3dMaterial, passes, captures
+    shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -282,6 +287,13 @@ cargo run --release -p mgrr-game -- --stage pa10    # straight into the stage (-
   # headless + deterministic: --screenshot x.png --anim-time 4.6 | --record x.mp4 --seconds 15;
   # same stage/capture flags as the viewer (--anim, --camera-path, --fx, --hud-at, --subtitle-at,
   # --press-at, --title-seconds, ...), plus --no-hud, --confirm-at; env MGRR_MATERIALS=1
+  # --standin-shaders (old WGSL instead of the game's translated shaders), --no-filter;
+  # env MGRR_DUMP_WGSL=1 writes the generated modules to re/tmp/wgsl/
+cargo run -p mgrr-tool -- shader modelshaderois00_xxxex.pso [--wgsl]   # CTAB + disassembly (+ WGSL)
+cargo run -p mgrr-tool -- shader filter                           # members whose name contains "filter"
+cargo test -p mgrr-d3d9 --test translate -- --ignored --nocapture # every .pso/.vso → naga-valid WGSL
+cargo test -p mgrr-d3d9 --test pairs -- --ignored --nocapture     # every shadersetting vs+ps pair
+cargo test -p mgrr-d3d9 --test sampler_slots -- --ignored --nocapture  # sampler name ↔ WMB slot survey
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -353,6 +365,28 @@ Bevy gotchas (`docs/game.md`):
   already resident is a no-op, so load order decides whose objects win (core.bnk vs
   pl0010.bnk: the footsteps' attenuation). The game loads each state's banks into a
   fresh engine in the viewer's order.
+- Runtime WESL that imports Bevy modules needs the full paths
+  (`bevy_pbr::render::mesh_view_bindings::view`, `bevy_pbr::render::mesh_functions`,
+  `bevy_pbr::render::skinning`); a bad import leaves the pipeline waiting forever and a
+  capture never starts (run captures with a timeout while iterating).
+- `Edit` refuses files changed by a PowerShell write since the last `Read`: re-read first.
+
+Shader gotchas (`docs/shaders.md`, `docs/re/shaders.md`):
+- Material shader name → (vso, pso) comes from `shadersetting.bxm` (`use_vsoname`,
+  `use_psoname` → that row's `shader_pso`), not from the name pattern.
+- Bind samplers by CTAB **name**: WMB slot 2 is the normal map in `ois` (s3) and `skn`
+  (s2); `A_Occ_sampler` (the stage's baked light map) is slot **7**, sampled with UV2;
+  slot 1 of stage materials is a UV-checker placeholder (`31184d4b`). Flag-0x63 texture
+  refs live in `core.dtt` → `pre_texture.wtb`.
+- The game renders in **gamma space**: translated materials sample UNORM textures and end
+  with `mgrr_gamma_out` so the sRGB target stores the game's bytes; post passes copy the
+  frame to `Rgba8Unorm` first (bytes kept) like the UI pass.
+- `g_WorldArray` relative reads cover 256 bones (our joint indices are skeleton indices,
+  not bone-set slots); direct reads of c184+ must not hit that range (`direct_count`).
+- `siv` stage shaders have no direct light (light map × saturate(ambient_rate +
+  shadow·ambient_rate_rate)); `g_ShadowUse` = 1 means "fully lit".
+- `wtr` model shaders are a depth-faded water fog overlay, not the sea surface.
+- Captured PNGs are RGB: the frame's alpha channel holds the shaders' masks.
 
 Format gotchas (models):
 - WMB4 batch indices are relative to `Batch::vertex_start` (draw with base vertex),
@@ -537,8 +571,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 7 | **Music**: stream CPKs, interactive BGM layers | ✅ | Stage BGM plays with Wwise state switches |
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ✅ | Title screen + HUD render |
 | 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | ✅ | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
-| 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | 🔨 next | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
-| 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ⏳ | Raiden playable on pa10 with the game's controls and camera |
+| 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ✅ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
+| 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | 🔨 next | Raiden playable on pa10 with the game's controls and camera |
 | 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, Zandatsu | ⏳ | Objects and enemies cut like the game |
 | 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ⏳ | R-00 enemies fight Raiden |
 | 14 | **Bosses**: Metal Gear RAY, Blade Wolf, Mistral, Monsoon, Sundowner, Sam, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | ⏳ | each boss fight playable start to finish |
@@ -613,6 +647,11 @@ cargo build --release -p mgrr-game
 .\target\release\mgrr.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --no-sound --screenshot progress\2026-10-04_08_bevy.png --camera-path $path --anim-time 4.6
 .\target\release\mgrr.exe --title --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --title-seconds 8 --press-at 6.0 --record progress\2026-10-04_08_bevy.mp4 --seconds 15 --camera-path $path
 # parity: ffmpeg -i a.png -i b.png -lavfi "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]psnr" -f null -
+# Shaders milestone: the Bevy-port frame with the game's translated shaders (+ --standin-shaders for
+# the comparison, hstacked with ffmpeg drawtext labels), then 15 s of pa10 with an explosion
+.\target\release\mgrr.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --no-sound --screenshot progress\2026-10-04_09_shaders.png --camera-path $path --anim-time 4.6
+$path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,3;8:-1.6,3.4,-5.2:3,0.4,10;11:-0.6,4.0,-4.8:3,0.4,10;13:0.6,1.8,-2.2:0,1.3,0;15:2.6,1.7,2.2:0,1.2,0"
+.\target\release\mgrr.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@8.2@5@0.6" --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --record progress\2026-10-04_09_shaders.mp4 --seconds 15 --camera-path $path
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -629,7 +668,10 @@ and Read the PNG.
 
 | Area | Original | Rewrite | Why |
 |---|---|---|---|
-| Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; D3D9 shaders re-expressed in WGSL (first approximation, `crates/mgrr-render/src/model.wgsl`) |
+| Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; the game crate draws with the game's own shaders translated to WGSL at load time (`docs/shaders.md`); the standalone viewer keeps its approximation WGSL (`crates/mgrr-render/src/model.wgsl`) |
+| Translated shaders | D3D9 pipeline: standard projection, D24 depth, per-draw bone-set palettes, render states from `ShaderSign.dat` | `g_Proj` = Bevy's reversed-Z infinite projection; bone palette = the whole skeleton (relative range widened to 256 bones); render state inferred (texkill → alpha-to-coverage cutout + double-sided, `gla` → blend, else opaque back-face culled); `wtr` overlays drawn by the stand-in water | Bevy's depth convention and skinning; `ShaderSign.dat` not decoded (`docs/re/shaders.md`) |
+| Shader constants | engine light manager per object (apply flags/groups/categories, room point lights, hemisphere effects, shadow maps, exposure) | GAD Work 0 light 0 + ambient 0 with inferred categories (player 0, stage 3, effects 4), FogParam 0 (common room: 2), point/muzzle lights off, `g_ShadowUse` = 1 (no shadows) | per-object light selection and fog choice not traced |
+| Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | the rest of the post chain not reverse-engineered yet |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
@@ -643,7 +685,7 @@ and Read the PNG.
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 | Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
-| Bevy rendering | D3D9 draws with per-material shader pairs | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15, shader handles, cull/alpha state) and our approximation WESL shaders; background / effects / UI as `Core3d` passes; the UI is blended on an `Rgba8Unorm` copy of the frame (copied back) | Bevy's target is sRGB; subsystem 10 swaps in translated shaders |
+| Bevy rendering | D3D9 draws with per-material shader pairs into a gamma-space back buffer | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15 + cube slots, translated shader pair, vertex input mask, cull/alpha state); translated shaders store gamma values in Bevy's sRGB target (`mgrr_gamma_out`); background / effects / UI as `Core3d` passes; the filter and UI passes work on `Rgba8Unorm` copies of the frame (copied back) | Bevy's target is sRGB; effects still use their own linear-space WGSL |
 | Loading | streamed, with a loading screen | `Loading` state loads the whole stage in one blocking system (~3 s, mostly BGM decode) | no async loading yet |
 | Sound engine per state | one Wwise instance for the whole game, banks loaded/unloaded per scene | a fresh `mgrr-audio` engine per game state (title, stage), each loading its banks | deterministic per-state sound, viewer parity |
 | Title menu | entries lead to their screens (save select, chapters, VR missions, ...) | every entry but EXIT loads pa10; captures script the key press and the confirm (`--press-at` / `--confirm-at`, the selected first entry CONTINUE) | front-end is subsystem 17 |
@@ -838,3 +880,35 @@ and Read the PNG.
   - **Gaps**: approximation shaders (next: subsystem 10), blocking loads, scripted
     Raiden, logo movie still via ffmpeg.
   - Next: Shaders.
+- **2026-10-04** — Subsystem 10 (Shaders) done. `docs/shaders.md`, `docs/re/shaders.md`.
+  - **New crate `mgrr-d3d9`** (pure Rust): D3D9 vs/ps bytecode parser (all SM3 opcodes,
+    `dcl` semantics, `def*`, relative addressing, predicates, modifiers), `CTAB` reader,
+    `fxc`-style disassembler (`mgrr-tool shader <name> [--wgsl]`) and a WGSL translator with
+    D3D9 semantics (rcp/rsq of 0 → FLT_MAX, |x| in rsq/log/pow, nrm/sincos/cmp/lrp/dp2add,
+    mova rounding, out-of-range relative reads = 0, texkill, texldp/b/l/d, vPos/vFace,
+    half-pixel offset, optional alpha test). **1,835 / 1,835** `.pso`/`.vso` of the three
+    DATs translate to WGSL that naga validates; 754 / 755 `shadersetting` vs+ps pairs link
+    and validate (1 names a missing member).
+  - **RE**: `0x00A3B200` graphics startup (`shadersetting.bxm` → shader table
+    `0x00FB2B80`, `ShaderSign.dat` → `0x00FB73D0` feature bits), device wrapper and the
+    VS/PS constant shadow arrays (`0x01F134D0` / `0x01F126D0`, setters `0x00F995E0`,
+    `0x00F99620`, transposed matrices `0x00F9E7B0`), view constants `0x00FBA300` (c0..c15,
+    right-handed look-at `0x00DE01A0`), the per-draw constant block `0x00FC9CE0` /
+    `0x00FB0190` / `0x00FC85F0` (c40 material, c61 lights, c76 offsets, VS fog/points/
+    hemisphere), bone palette `0x00F91FC0`, vertex declarations `0x00F905E0..`, sRGB states
+    (gamma-space rendering), GAD light manager `0x00A40E10` (polar/azimuth light angles,
+    premultiplied colours), GAD property tables, the filter / fog parser `0x00A476E0`.
+  - **Game** (`render/d3d.rs`, `render/filter.rs`): every model material (Raiden, sword,
+    map pieces, objects) is drawn by its translated vs+ps pair: constants by CTAB name
+    (matrices / bone palette / view-space light direction from Bevy's view, mesh and skin
+    bindings per draw; GAD lighting, ambient, fog and engine switches on the CPU), WMB
+    slots bound by sampler name (baked light maps = slot 7), shared textures and cube maps
+    from `core.dtt` `pre_texture.wtb`, the game's vertex encodings (UBYTE4N tangents /
+    colours, raw weights), gamma-space output; the GAD colour grading (`filter00.pso`:
+    tone curve LUT, desaturation, colour, add gradient) as a post pass. `--standin-shaders`
+    keeps the old WESL for A/B, `--no-filter`.
+  - **Captures** `progress/2026-10-04_09_shaders.{png,mp4}` (same camera as `_08_bevy`; 15 s
+    with an explosion), `_09_shaders_compare.png` (stand-in | translated).
+  - **Gaps**: shadow maps, glare / exposure / DOF / SSAO, `ShaderSign.dat` render states,
+    per-object light/fog selection, the sea and effects / UI shaders (own WGSL), room point
+    lights. Next: Player.

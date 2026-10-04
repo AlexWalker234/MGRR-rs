@@ -45,6 +45,11 @@ picks one per area is not traced — probably `ShaderArea.bxm` / `_gaa.bxm`). Ea
 `m_AmbCol`, hemisphere colours, light-map shadow power), `Dof`, `Shadow`,
 `AirScattering`.
 
+The game crate's translated shaders read the whole Work through `mgrr_stage::gad`
+(lights, ambient, hemisphere, apply scales, 16 fog params, the filter); there the first
+angle is the **polar angle from +Y** (`0x00A40E10`, `docs/re/shaders.md`). The stand-in
+below (viewer, `--standin-shaders`) still reads it as an elevation.
+
 We use Work 0: key = light 0 (direction from elevation/azimuth, azimuth 0 = +Z
 towards +X — a guess; colour × intensity), fill = light 1 × 0.35 when applied,
 hemisphere ambient = `m_AmbCol[0]` × (0.45 sky, 0.25 ground) because the game's

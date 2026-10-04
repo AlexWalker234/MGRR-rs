@@ -91,7 +91,7 @@ optional alpha test and a colour transform on `oC0`.
   `g_View`/`view`, `g_Proj`/`proj`, `g_ViewProjection`…, `g_ViewInverseMatrix`/
   `viewInverseMatrix`, `g_WorldMatrix`, `g_WorldView`, `g_WorldViewProj` as rows of
   Bevy's matrices (`mgrr_row(m, r)` = register `c<base+r>`: the engine uploads
-  transposed row-vector matrices, `0x00F9E7B0`), `lightpos` / `eyeLightDir` = the
+  transposed row-vector matrices, `0x00F9E7B0`), `lightpos` / `g_eyeLightDir` = the
   key light direction (world, reserved register c240) rotated into view space,
   `g_WorldArray` (relative) = Bevy joint matrices.
 * **CPU-side constants** (`fill_constants`): CTAB defaults, WMB material parameters
