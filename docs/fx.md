@@ -97,3 +97,8 @@ attaches the sword and drives the trail.
 * Particles live in effect space (no world-space trails behind moving emitters).
 * One-shot effects whose particles never fade are cleared 3 s after emission ends.
 * Which room effects play when (EffectArea, triggers) is not modelled.
+* Known gap: lens flares. `pl000f` EST 206 and 333 (RAY fight: the parry against the
+  blade, the QTE landing) are red flares, sprites tens of metres wide with a
+  horizontal streak, which the game draws as flares (not traced). Ours become
+  screen-filling rectangles. `crate::fx::KNOWN_GAPS` skips them unless
+  `--fx-known-gaps` is passed. Restore them once the flare drawing is understood.

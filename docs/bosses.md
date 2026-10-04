@@ -1,0 +1,359 @@
+# Bosses
+
+Subsystem 14. This page covers R-00's Metal Gear RAY only. Sam (R-00's last boss) is
+next in the queue.
+
+*(exe)* marks facts read from `METAL GEAR RISING REVENGEANCE.exe` (Ghidra names from
+this work are saved in `re/ghidra`) or from the game's data. *(inferred)* marks
+guesses. Each guess is listed again under "Deviations".
+
+## Metal Gear RAY (`em0200` / `em020a`)
+
+Code:
+
+* `crates/mgrr-game/src/enemy/ray.rs`: `Ray`, the brain of both bodies. It holds the
+  `Em0200` action machine (the first fight), `Em020a` (the roof), hit points, part
+  pools, the weak state, RAY's side of the QTE, and its outputs for a tick (missiles,
+  beam, slow, event).
+* `boss/mod.rs`: `BossPlugin`, the battle around the brains. It covers the beats
+  (fight, QTE, roof, final, free cut, outro), the paired events (Raiden on RAY's
+  locator, the mash), beams, the leg push, the gauge feed, music events, the event
+  camera and the stubbed cutscene fades.
+* `boss/missile.rs`: the shoulder, arm and stream missiles, and Raiden's missile run.
+* `ui/boss.rs`: the boss gauge `hud0022`.
+* `enemy/assets.rs`: `RayClass` (the DAT, the motion library with partner units, the
+  battle parameters) and capsule hit bodies.
+* `combat.rs`: RAY's attack volumes against Raiden, Raiden's blows by hit-body part,
+  the parry into the QTE, the lock-on target (the nearest leg), and the free cut
+  (`cut_whole` while `FreeCut.armed`).
+* `player/controller.rs`: `Act::Event` and `Act::MissileRun` (scripted acts with
+  `script_motion` / `script_id` / `end_scripted`), plus `event_rate`.
+
+```text
+FixedUpdate 60 Hz, GameSet::Objects
+  enemy_tick        Ray::tick (think → action → motion step → ground follow → pose)
+  boss_tick         missiles / beams / slows out of the brains, leg push, gauge,
+                    the beats (QTE mash, roof, final, free cut), the missile run,
+                    the event camera
+  fly_missiles      missile flight, blasts, the stream's positions for the run
+  combat::resolve   attack volumes both ways, parry → QTE, Blade Mode on RAY
+```
+
+### Where RAY comes from *(exe)*
+
+* `pa15` `btl_ray01` places `em0200` (SetType 0). The roof body `em020a` is placed by
+  the second sub-phase. `boss_corps()` lists the EnemySet corps per sub-phase:
+  `btl_ray01` uses (0, 0) and (5, 1); `btl_ray02` uses (5, 0).
+* The fight needs the rooms of both sub-phases, because the roof (`ra1a` / `ra1d`)
+  only exists in the second. `mgrr-stage` resolves a union id:
+  `pa15:btl_ray01+btl_ray02_1_start` gives rooms `ra04 ra1b ra1a ra1d`, and the
+  starts of both sub-phases go in `StageDesc.subphase_starts`.
+* What RAY loads:
+  * `em/em0200.dat` (and `em020a.dat`): model, 145 bones, 32 meshes.
+  * Havok capsule hit bodies named by part (`rfoot`, `lfoot`, `*_reg`, body parts).
+  * `em0200_animationMap.bxm`.
+  * `em0200.bxm` battle parameters, read per difficulty.
+  * Effect pack `em0200` (`0x20200`), plus the missile packs and models `wpb002`
+    (`0x3B002`, shoulder) and `wpb003` (`0x3B003`, arm).
+  * Sound banks `em0200.dat` and `eme020_us.dat` (voice), loaded as `ExtraBanks`
+    after the stage.
+* Partner motions: animation-map units whose `other` field is `0x20010` are Raiden's
+  half of a paired event. They load into Raiden's `MotionLib` as `Pl0010_<name4>`
+  (for example, unit `0x10E` is `Pl0010_9060`).
+
+### Classes *(exe)*
+
+| What | Address |
+|---|---|
+| `Em0200` vtable (update = slot 19 → `0x00B01870`) | `0x0167C03C` |
+| `Em0200` startup (hit points, proxy, pools) | `0x00AF6E90` |
+| per-action think | `0x00AFFFF0` |
+| wait think (thresholds below) | `0x00AF91B0` |
+| action dispatcher | `0x00B016A0` |
+| pre-update (cooldowns, gauge values) | `0x00AEAFE0` |
+| posture blend (`+0x1D10`: near within 40 m, far past 47 m) | `0x00AECFE0` |
+| hit-kind table (vtable 76) | `0x00AEBA00` |
+| Raiden's blow on a part | `0x00AFC7E0` |
+| leap probe (`0x00AED900(-40)`) | `0x00AED900` |
+| `Em020a` startup | `0x0054D190` |
+| `Em020a` think (attack cycle) | `0x005473C0` |
+| `Em020a` dispatcher | `0x00559860` |
+| `Em020a` lane at the roof's start (`DAT_01881420`, yaw π) | `0x0054A310` |
+| last paired event: RAY / Raiden | `0x0054C9B0` / `0x005495E0` |
+| QTE weight (Raiden on the partner locator) | `0x00AEDDA0` |
+| Raiden's hit check (hit kind 3 → event 0x10) | `0x00BE9590` |
+| QTE buttons (`cQTEButton_showButtons`) | `0x00D01B60` |
+| world slow (`FUN_00B7AB80`) | `0x00B7AB80` |
+
+Same engine scheme as the soldiers (`docs/enemies.md`):
+
+* The action lives at `+0x618` and its step at `+0x61C`.
+* `FUN_00A8CAF0(action, step, ..)` sets both. When several requests arrive in one
+  frame, the last one wins (`Ray::request`).
+* A motion has ended (`0x00A94CE0`) when a one-shot reaches its end, or when a loop
+  wraps.
+* A motion "crossed frame f" (`0x00A952E0`) means f was passed during the last step.
+
+### `Em0200` actions *(exe)*
+
+| Id | Handler | Motions (map ids / names) and behaviour |
+|---|---|---|
+| 0 wait | inline | `0x05` `0000` (weak: `0xDC`); think `0x00AF91B0` |
+| 1 walk | `0x00AF0630` | `0x10` `0010` → loop `0x11` ×5 → `0x12`, turning toward Raiden |
+| 2 leap | `0x00AFD4E0` | `0x0A` `0060` → `0x0B` → `0x0C`; 40 m away along an arc, ±80° from Raiden; weak: to an end of the arena, then laser 2 |
+| 3 charge | `0x00AEBF20` | `0x16` `2100` → run `0x17` `2101` (≤ 480 f) → `0x18` `2102` |
+| 4 missiles | `0x00AF0AC0` | `0x1D` `0080`; from frame 15, one missile every 5 f, 2 salvos × 6 from tubes `0x800`..`0x805` (param `0x14`) |
+| 5 / 6 hop / hop back | inline / `0x00AF1390` | `0x1E` `0082` |
+| 7..10 turns | inline | `0051` R90, `0053` R180, `0059` L90, `005B` L180 |
+| 0xB head laser | `0x00AF95F0` | `2020` → `2021` (30 f) → `2022`; beams at frames 60–207 and 268–450 (param `0x15`) |
+| 0xC roar | `0x00AF1FF0` | `0x07` `0008` (the entrance) |
+| 0x12 / 0x13 stomp | `0x00AFDCF0` / `0x00AFE400` | right `2230`.. / left `2240`..; 1–2 times; the motion layer depends on the foot's distance to Raiden |
+| 0x14 barrage | `0x00AFEB10` | `2000` → `2001` ×2 → `2002`: marks 6 points 5–8 m around Raiden, missiles dive on them (param `0x14`) |
+| 0x16 arm slam | `0x00AF2480` | `2400` → `2401` (×2 speed) → `2402` (×1.4); homes on Raiden |
+| 0x17 blade slam | `0x00AF2B30` | `2440` → `2442`: flag 10 starts a world slow (60 f at 0.01); flag 0 homes 0.1 m a frame; parried while weak → the QTE |
+| 0x18 laser 2 | `0x00AF3100` | `2026` charge → `2027` aim (15 f) / `2028` / `2029` ×2 → `202A`; an aim point sweeps toward Raiden (param `0x16`) |
+| 0x19 / 0x1A arm missiles | `0x00AF4190` / `0x00AF4780` | `2060` → `2061` (540 f, one every 20 f from pods `0x806`..`0x815`, param `0x13`) → `2062`; 0x1A (`2064`) is played as 0x19 |
+| 0x1B / 0x1C tail | `0x00AF4CD0` | `2040` + `2050` (or the other order) |
+| 0x1D jump | `0x00AF52A0` | `2302` / `2300` crouch → `2303` / `2301`; the body press `2307`..`230A` |
+| 0x26 tail hit | `0x00AF6180` | `4010` |
+| 0x27 stagger | `0x00AF6240` | `4020` (also on turning weak) |
+| 0x28 / 0x29 legs | `0x00AF63A0` | `4430` / `4440` |
+| 0x2A arm stuck | `0x00AF6520` | `4420` (the arm slam stuck in the ground) |
+| 0x2F QTE | `0x00B00770` | `9060`..`90C8` with Raiden (below) |
+| 0x36 armless | inline | after the QTE: the right arm gone |
+
+The wait's think (`0x00AF91B0`):
+
+* Weak: leap. Otherwise only from step 1 onward.
+* Hits on the body above a limit (2 / 3 / 5 / 8 by difficulty): missiles, or a leap
+  when the 40 m probe behind RAY is blocked. Then one or two jumps.
+* Hits on a leg above a limit (3 / 5 / 8): a stomp with that foot.
+* Wait timer out (90 / 30 / 10 frames by difficulty):
+  * Raiden within 10 m: hop back. Within 15 m: hop. Either becomes a leap when the
+    space behind is blocked.
+  * 15–26 m ahead (±60°): `pattern_near` (`0x00AF6BF0`). The table is
+    `[0x13, 0x1D, 0x12, 0x13, 0x1D, 0x13, 0x13, 0x1D]`. A stomp uses the foot within
+    7 m of Raiden; otherwise RAY waits or hops back.
+  * Beyond 100 m: charge.
+  * 25–35 m (±60°, cooldown over): `pattern_mid` (`0x00AE9920`).
+    * Normal table: `[0x14, 3, 3, 0x14, 3, 0x14, 0x14, 3]`.
+    * Angry table (half its hit points gone, or a leg at half, or SetType 1):
+      `[0x16, 0x16, 3, 0x16, 0x16, 3, 0x16, 0x16]`.
+  * 35–60 m: `pattern_far` (`0x00AE9A30`). The table is
+    `[0x14, 0xB, 0x1B, 0x1A, 0x1A, 0x14, 0xB, 0x1B]`.
+* Otherwise: walk (beyond 50 m) and turns past ±45° / ±125°.
+
+Per-action thinks (`0x00AFFFF0`):
+
+* walk → leap when Raiden closes within 30 m (`0x00AEBD10`);
+* charge turns away past 90°;
+* on Hard and above, stomp → jump or missiles (`0x00AEC5E0`);
+* weak laser 2 with Raiden within 40 m → blade slam (`0x00AEC860`);
+* arm missiles → blade slam (20–45 m, ±90°) or tail (40–75 m) (`0x00AEC8D0`).
+
+### Hit points, parts, the weak state *(exe)*
+
+| Battle parameter | Value (Normal) | Use |
+|---|---|---|
+| `0x22` | 3000 | `em0200` hit points (SetType 0; `0x23` otherwise) |
+| `0x24` | 1500 | `em020a` hit points (*inferred* record) |
+| `0x28` | 250 | body pool → stagger `0x27` when it runs out (refills) |
+| `0x26` / `0x27` | 170 / 170 (120 / 230 / 400 / 400 on the other difficulties) | left / right leg pools: below half → leg reaction `0x28` / `0x29` plus the foot blast `em0200_se_dmg_exp_foot`; empty → again (refills) |
+| `0x13` | — | arm missile |
+| `0x14` | — | shoulder missiles / barrage |
+| `0x15` / `0x16` | — | head laser / laser 2 |
+| `0x19` / `0x1A` / `0x1C` | — | roof missiles / roof laser / stream missiles |
+
+* Raiden's blow (`0x00AFC7E0`, `Ray::take_hit`) takes hit points and the hit body's
+  part pool, and sets the hit-during-attack flag `+0x1F98`. Counts per part are
+  `+0x1D24` / `+0x1D28` / `+0x1D2C`.
+* At 0 hit points RAY turns weak (`+0x2F90`):
+  * hint `0x14`, the stagger, the weak layer;
+  * from then on it takes no damage, leaps to an end of the arena, sweeps laser 2,
+    and blade-slams when Raiden comes near;
+  * only that blade slam can be parried into the QTE.
+* Attack hit kinds (vtable 76, `0x00AEBA00`), from the `AttackTrack` `No`:
+  * `No` 4 → `0xAF`, 6 → `0xB0`, 8 → `0xB1`, 10 → `0xB2`, `0xC` / `0x16` → `0xB3`,
+    `0xE` → `0xB4`, `0x10` → `0xB5`, `0x12` → `0xB7`, `0x14` → `0xB8`,
+    `0x18` → `0x147`.
+  * `No` 0 is a warning area. `No` 3 shape-4 areas are skipped.
+  * All of RAY's blows are heavy. Without a damage record they do 80 (*inferred*).
+* The blade slam's `No` `0x10` parried while weak is hit kind 3 on Raiden's side
+  (`0x00BE9590`), which sends event 0x10 to both: RAY starts action `0x2F`, Raiden
+  starts `0xDF`.
+
+### The QTE (`0x2F`, `0x00B00770`) *(exe)*
+
+**Pairing.**
+
+* RAY's steps follow Raiden's step (`FUN_00A8CAC0` of the partner).
+* Raiden plays `Pl0010_<name>` on RAY's locator bone `0xF00`, blended in over 40
+  frames (`0x00AEDDA0`). His own root motion is unused; his hips carry the height (on
+  `9067` the hips rise 32 → 53 m).
+
+**Mash.**
+
+* `QTEButton_request(0x1000)` is X, `0x2000` is Y.
+* Each press adds 2 to the push weight. The weight decays 0.1 a frame, down to −0.6
+  at least.
+* The weight drives RAY's motion speed (`9061`, and `9064` via
+  `FUN_00A95EE0(0, partner)`) and Raiden's.
+
+**Steps.**
+
+| RAY | Raiden | Input |
+|---|---|---|
+| `9060` grab | `Pl0010_9060` | — |
+| `9061` struggle | `9061` | mash X |
+| `9063` throw | `9063` | — |
+| `9064` lift | `9064` | mash Y |
+| `90C0` (teleported to (64, 11, 0), facing +X) | follows RAY's motion name (`em0200_90c0` → `Pl0010_90c0`) | — |
+| `90C1` / `90C2` | `90c1` / `90c2` | — |
+| `9067` run up the arm | `9067` (`RUNSLASH`, 8 X windows) | X: a slash each |
+| `90C3`..`90C5` | same | the arm comes off on `90C5` flag 10 |
+| `90C6` the cut | same | slow motion: `TimeManager_setGroupScale(0, 0.0421)` for 11 frames |
+| `90C7` (teleported to (98.04, 10.2, −25.3)) | landing | — |
+| `90C8` → `0x36` armless | — | — |
+
+**After the cut.**
+
+* The meshes `right_arm`, `kata_R`, `sword_R` and `wp_ar` are hidden. The stump cap
+  `qterh` is shown.
+* The `in_*` meshes (insides) are never drawn.
+
+**Music.**
+
+* `bgm_MG_Ray_QTE_enter` turns on the vocal state. The log shows "state bgm_Vocal
+  off -> on".
+* Then `_QTE_succeeded`, then `bgm_psub_pa15_btl_ray01_end`.
+
+### The roof (`Em020a`) *(exe + inferred)*
+
+**Arrival.** RAY02 waits on its lane (310, 10.31, 116.5) facing π. Raiden starts at
+`btl_ray02_1_start` (309.5, 20.69, 97). `bgm_MG_Ray_Appeared_02` plays.
+
+**Attack cycle.** The wait's timer `+0xE84` runs the cycle `[5, 6, 8, 7, 9, 1, 4, 6,
+1, 7, 9, 1, 4]` (`0x005473C0`):
+
+* 5 is the laser (`0x005552E0`): `6200` → `6201` (240 f) → `6202`, with beams at
+  frames 40–200 and 260–450.
+* 4 and 8 are the missiles (`0x005509C0`): `6401` → `6402` (300 f, a missile at
+  Raiden every 30 f) → `6403`.
+* 1 is the move (`0x0054FF60`): `6080` to x 310, z 132.5.
+* 6, 7 and 9 are not traced and are skipped.
+
+**The stream** (*inferred* trigger: half its hit points gone):
+
+* RAY backs off to z 132.5.
+* It then fires from the shoulder tubes at speeds 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9
+  (`0x00551D10`).
+* `bgm_pstart_pa15_btl_ray02_2_start` turns the vocal on.
+
+### The missile run *(exe + inferred)*
+
+**Hops.** Raiden's `Pl0000` actions `0x3E` / `0x3D` / `0x3F` handle the run.
+
+* With the ninja run held, the target is the stream missile nearest the goal that is
+  within 12 m, in front (±60°, `0x00BEC070` / `FUN_00C58840`), at least 3 m away, and
+  less than 15 m above.
+* The hop follows a curve raised `min(d / 3, 2)` m in the middle (`0x00BC6E00`).
+* Progress is `+2 / (25 / speed)` a frame, with speed `clamp(1 − (d − 5)·k, 0.7,
+  1.1)` (`0x00BF6FB0`).
+* The first four hops slow the world.
+
+**Riding and landing.**
+
+* On a missile, Raiden rides it.
+* Jumping, or holding the ninja run, hops on to the next missile.
+* With RAY within reach, the last hop lands on its body.
+
+**The end.** Landing on RAY starts the last paired event (`0x0054C9B0` /
+`0x005495E0`):
+
+* the sequence is `0x88` / `Pl0010_90a0`, `0x8D` / `90af`, `0x89` / `90a1` (mash X,
+  the lift), `0x8A` / `90a2`;
+* `bgm_pstart_pa15_btl_ray02_3_start` plays (vocal, QTE2).
+
+### The free cut *(inferred, a deviation)*
+
+In the exe the end is scripted: `90A4` / `90AC`, the arm and leg pieces, and the
+cutscene. Here:
+
+* Raiden lands 14 m in front of the held RAY, sword drawn.
+* `bgm_Zangeki_SP_Ray2_Enter` plays, and the LT prompt shows (`0x800000`).
+* The world stays slowed to 0.25.
+* In Blade Mode, Raiden's cut plane goes through RAY as a whole (`cut_whole`,
+  `mgrr-cut`).
+* The two halves topple apart and stay, with no debris burst.
+* Then `_Exit` and `bgm_MG_Ray_Disappeared` play, and the outro fades out after 6 s.
+* With no cut within 20 s, RAY plays `0x8F` and falls apart by itself.
+
+### The gauge `hud0022` *(exe)*
+
+* `cEnemyEnergyGauge`, loaded by `UiLayout_loadUid(2, 0x22)` in `0x00D236C0`.
+* Its values come from the boss's pre-update `0x00AEAFE0`:
+  * `DAT_01DC08E4` is the hit points, `08E8` the maximum, `08EC` the shown value;
+  * `DAT_018B4414` is the name: messcore event `0x45291AC1`, "MG RAY <MOD.>".
+* State 1 blinks it in, then state 2 holds it lit.
+* Node 31 is stretched by the ratio.
+* The percentage is drawn on nodes 51 / 52 (integer) and 71 / 72 (`.d%`).
+
+### Command line
+
+```text
+mgrr --stage pa15:btl_ray01+btl_ray02_1_start            the whole fight
+     --boss-hp 0.01                                       start RAY at 1 % (weak at the first hits)
+     --boss-start qte | roof | stream | final             jump to a beat
+MGRR_ENEMY_LOG=1                                          RAY state twice a second, beams, missiles, effects
+```
+
+Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
+`crates/mgrr-game/examples/pa15_ray_fight.input` (the fight through the QTE, 50 s) and
+`pa15_ray_roof.input` (`--boss-start stream`: the run, the end, the free cut).
+`pa15_ray_qte.input` replays the QTE alone (`--boss-start qte`).
+
+### Deviations
+
+* **Movement.** RAY's world proxy is an 18 m capsule (37 m tall) in the exe. Against
+  our full stage collision that capsule jams. Instead, RAY follows the ground under
+  its root (eased 0.5 m a frame) and stops at walls 12 m up.
+* **Invisible walls.** Rooms' `<room>_musen_*` bodies block only Raiden. Beams,
+  missiles and RAY's probes pass through them, and beams also pass through placed
+  objects.
+* **Posture and stomp blending.** The posture layers (`00xx` far / `02xx` near) and
+  the three stomp distance layers are not blended; the nearest weight's motion plays.
+  Head IK is not done.
+* **Leap curve.** The leap (`0x00AFB2B0`) is a parabola with a 12 m peak.
+* **Parry aids.** RAY's damaging volumes within 6 m count as an incoming attack, so
+  the parry cue works against its huge areas. The weak blade slam lunges up to 24 m
+  at 0.5 m a frame, because Raiden is held by the invisible wall at z ≈ −42 while
+  RAY lands at z ≈ −77.
+* **Lock-on.** The target is the nearest leg capsule point, 3 m up.
+* **Lasers.** Beams are drawn as two additive cylinders (red outer, white core). The
+  `0xBA` bullets' own drawing is not reproduced. The head laser without an aim point
+  tips down to the ground ahead.
+* **Missiles.** Shoulder missiles fly a quadratic curve 25 m over the midpoint. Arm
+  missiles home at 4° a frame after a 50 m climb. Explosions are core EST 333 at
+  scale 0.35, and the thruster is the pack's EST 4.
+* **The stream.** In the exe its paths climb the `NEWTOWER`. Ours fly straight from
+  the tubes toward Raiden at 0.35× speed, one every 30 frames (the exe: 5). The
+  trigger is half of RAY02's hit points.
+* **Roof cycle.** Entries 6 / 7 / 9 are skipped. The move's 4 m descent is left out.
+* **Not implemented.**
+  * The left-arm QTE (`9050`..) on the roof.
+  * The severed arm object `em0201`.
+  * Raiden's face motions (`Pl0106`).
+* **Flow.** The flow is a director in `boss_tick`, not the phase's trigger scripts.
+  Cutscenes (`btl_ray_ev`, the roof intro, the ending) are stubbed as a fade with the
+  event camera.
+* **Event cameras.** The exe's event cameras were not traced. Ours frames Raiden's
+  hips against RAY's chest with per-beat distances.
+* **The end.** The free cut replaces the scripted `90A4` / `90AC` end. The halves get
+  an outward push of 2 m/s and a 0.3 rad/s tip.
+* **A lost QTE** (no presses for 12 s) throws Raiden off and RAY leaps away.
+* **Effects (known gap).** Raiden's `pl000f` EST 206 (the parry against the blade)
+  and 333 (the QTE landing) are red lens flares: sprites tens of metres wide that the
+  game draws as flares, by a method not yet traced. Our fx pass draws them as
+  screen-filling rectangles. They are listed in `fx::KNOWN_GAPS` and skipped by
+  default; `--fx-known-gaps` spawns them, and the next fx pass should restore them
+  (CLAUDE.md §7).

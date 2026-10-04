@@ -35,6 +35,8 @@ pub struct Missile {
     pub vel: Vec3,
     pub from: Vec3,
     pub target: Vec3,
+    /// Shoulder: the curve's control point (over the middle, out along the tube).
+    pub ctrl: Vec3,
     /// Shoulder: curve progress 0..1 and its length in frames.
     pub t: f32,
     pub frames: f32,
@@ -65,7 +67,8 @@ impl Missile {
             // so the hops can catch them.
             MissileKind::Stream => ((req.target + Vec3::Y * 1.5 - req.from).normalize_or_zero() * speed * 0.35, 0.0),
         };
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, t: 0.0, frames, phase: 0, age: 0.0, damage, exploded: false, ridden: false }
+        let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, age: 0.0, damage, exploded: false, ridden: false }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).
@@ -76,10 +79,11 @@ impl Missile {
             MissileKind::Shoulder => {
                 // Up, then down on the mark: a quadratic curve.
                 self.t = (self.t + dt / self.frames).min(1.0);
-                let mid = (self.from + self.target) * 0.5 + Vec3::Y * 25.0 + (self.vel.normalize_or_zero() * 10.0).with_y(0.0);
                 let u = self.t;
-                let p = self.from * (1.0 - u) * (1.0 - u) + mid * 2.0 * u * (1.0 - u) + self.target * u * u;
-                self.vel = (p - self.pos) * 60.0 / dt.max(1e-3);
+                let p = self.from * (1.0 - u) * (1.0 - u) + self.ctrl * 2.0 * u * (1.0 - u) + self.target * u * u;
+                if dt > 1e-4 {
+                    self.vel = (p - self.pos) * 60.0 / dt;
+                }
                 self.pos = p;
                 if self.t >= 1.0 {
                     return true;
@@ -114,7 +118,7 @@ impl Missile {
         // The ground / the stage.
         let d = self.pos - prev;
         if d.length_squared() > 1e-8 && self.age > 10.0 {
-            if let Some(h) = world.raycast(prev, d.normalize(), d.length()) {
+            if let Some(h) = world.raycast_except(prev, d.normalize(), d.length(), crate::collision::CollisionWorld::invisible_wall) {
                 self.pos = h.point;
                 return true;
             }
@@ -186,7 +190,7 @@ pub fn pick_target(at: Vec3, dir: Vec3, goal: Vec3, candidates: &[(Entity, Vec3)
             let d = *p - at;
             let h = d.with_y(0.0);
             let dist2 = d.length_squared();
-            dist2 >= 9.0 && dist2 <= HOP_RANGE * HOP_RANGE && d.y < 15.0 && (h.length() < 0.5 || h.normalize().dot(dir) >= 0.5)
+            (9.0..=HOP_RANGE * HOP_RANGE).contains(&dist2) && d.y < 15.0 && (h.length() < 0.5 || h.normalize().dot(dir) >= 0.5)
         })
         .min_by(|a, b| a.1.distance_squared(goal).total_cmp(&b.1.distance_squared(goal)))
         .copied()

@@ -231,6 +231,32 @@ impl CollisionWorld {
         best
     }
 
+    /// A room's invisible wall (`ra04_musen_10.musen_10`): bounds for the
+    /// player only (*inferred* from the names: the boss's beams and RAY's
+    /// leaps cross them).
+    pub fn invisible_wall(b: &BodyInfo) -> bool {
+        b.name.contains("musen")
+    }
+
+    /// `raycast` past the triangles whose body `skip` accepts (e.g. the
+    /// rooms' invisible walls `<room>_musen_*`, which only hold the player).
+    pub fn raycast_except(&self, origin: Vec3, dir: Vec3, max: f32, skip: impl Fn(&BodyInfo) -> bool) -> Option<Hit> {
+        let mut best: Option<Hit> = None;
+        let end = origin + dir * max;
+        self.query(origin.min(end), origin.max(end), |i, t| {
+            if self.bodies.get(t.body as usize).is_some_and(&skip) {
+                return;
+            }
+            if let Some(d) = ray_triangle(origin, dir, t) {
+                if d <= max && best.is_none_or(|b| d < b.t) {
+                    let n = if t.n.dot(dir) > 0.0 { -t.n } else { t.n };
+                    best = Some(Hit { t: d, point: origin + dir * d, normal: n, tri: i });
+                }
+            }
+        });
+        best
+    }
+
     /// Sweeps a sphere from `center` by `delta`; `t` is the fraction of
     /// `delta` travelled at first contact. Triangles the sphere already
     /// intersects at the start are ignored when it moves away from them.

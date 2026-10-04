@@ -301,7 +301,8 @@ pub fn resolve(
     let now = clock.seconds();
     let proot = ptf.to_matrix();
     // Raiden's motion effects (`EffectTrack` `EffDataId` 0x10010: the
-    // Zandatsu's 155); taken once.
+    // Zandatsu's 155); taken once (`fx::KNOWN_GAPS` are skipped by the
+    // spawn: the red lens flares 206 / 333).
     let fired = std::mem::take(&mut ctl.player.effects_fired);
     if let (Some(fx), Some(pack)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&0x10010).copied())) {
         for es in fired.iter().filter(|e| e.data_id == 0x10010) {
@@ -418,6 +419,11 @@ pub fn resolve(
             if brain.hit_done().contains(&key) {
                 continue;
             }
+            // RAY's blows reach far beyond its warning areas: a damaging
+            // volume closing in on Raiden (6 m) warns too (*inferred*).
+            if enemy.class == Class::Ray && !incoming.contains(&bpos) && vol.hits_capsule(pcap.0, pcap.1, pcap.2 + 6.0) {
+                incoming.push(bpos);
+            }
             if vol.hits_capsule(pcap.0, pcap.1, pcap.2) {
                 brain.hit_done().push(key);
                 taken.push((e, a.no, bpos, vol.centre()));
@@ -486,8 +492,33 @@ pub fn resolve(
 
     // --- Target: lock-on keeps it, else the nearest in range (towards the stick) ---
     let locking = input.pad.held(crate::input::action::LOCK_ON);
-    let alive: Vec<(Entity, Vec3, u32, f32)> =
-        enemies.iter().filter(|(_, en, b, _, _)| en.active && b.alive()).map(|(e, en, b, _, _)| (e, b.body().pos, en.info.id, b.capsule().height)).collect();
+    // RAY is targeted at the leg nearest Raiden (its root is between its
+    // feet, out of the blade's reach; *inferred*).
+    let ray_point = |en: &Enemy, b: &Brain, anim: &Animator, tf: &Transform| -> Vec3 {
+        let root = tf.to_matrix();
+        en.hit_bodies
+            .iter()
+            .filter_map(|hb| {
+                let (ca, cb, _) = hb.capsule?;
+                let m = root * anim.bone_world(hb.bone)?;
+                let (p, q) = (m.transform_point3(ca), m.transform_point3(cb));
+                let low = if p.y < q.y { p } else { q };
+                (low.y < b.body().pos.y + 6.0).then_some(low)
+            })
+            .min_by(|a, c| a.distance_squared(ppos).total_cmp(&c.distance_squared(ppos)))
+            .map_or(b.body().pos, |p| Vec3::new(p.x, b.body().pos.y, p.z))
+    };
+    let alive: Vec<(Entity, Vec3, u32, f32)> = enemies
+        .iter()
+        .filter(|(_, en, b, _, _)| en.active && b.alive() && !b.ray().is_some_and(|r| r.scripted()))
+        .map(|(e, en, b, anim, tf)| {
+            if en.class == Class::Ray {
+                (e, ray_point(en, b, anim, tf), en.info.id, 3.0)
+            } else {
+                (e, b.body().pos, en.info.id, b.capsule().height)
+            }
+        })
+        .collect();
     let keep = combat.locked && locking && combat.target.is_some_and(|t| alive.iter().any(|a| a.0 == t));
     if !keep {
         let stick = input.pad.left;
@@ -817,7 +848,15 @@ fn cut_whole(
     let cap = crate::blade::pieces::piece_cap(&model, &mesh);
     let (_, rot, pos) = root.to_scale_rotation_translation();
     let Some((above, below)) = crate::blade::pieces::cut_mesh(&mesh, &cap, (pos, rot), &cmd.plane) else { return };
-    let vel = crate::blade::pieces::separation(cmd, (Vec3::ZERO, Vec3::ZERO));
+    let vel = if enemy.class == Class::Ray {
+        // RAY's halves topple away from the cut (the exe plays `90AC`;
+        // *inferred*): a push along the normal, a tip about the cut line.
+        let n = cmd.plane.normal;
+        let tip = Vec3::Y.cross(n).normalize_or_zero() * 0.3;
+        [(n * 2.0, tip), (-n * 2.0, -tip)]
+    } else {
+        crate::blade::pieces::separation(cmd, (Vec3::ZERO, Vec3::ZERO))
+    };
     for (k, (half, v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
         if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half, cap.clone(), (pos, rot), v, false, 1) {
             // RAY's halves stay (they fall apart, `90AC`); the others burst.

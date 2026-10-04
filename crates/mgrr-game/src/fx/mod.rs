@@ -67,7 +67,18 @@ pub struct Effects {
     last_blade: Option<(Vec3, Vec3)>,
     /// GPU images of texture frames, by `TexKey::as_u64`.
     images: HashMap<u64, Option<Handle<Image>>>,
+    /// Spawn the `KNOWN_GAPS` effects anyway (`--fx-known-gaps`).
+    pub show_known_gaps: bool,
 }
+
+/// KNOWN GAP (fx type not reproduced; CLAUDE.md §7 / §9): effects our
+/// simulation draws wrongly enough to hide the scene, skipped until the fx
+/// pass handles them. `pl000f` 206 (Raiden's parry against RAY's blade) and
+/// 333 (the RAY QTE landing) are red lens flares: sprites tens of metres
+/// wide with a horizontal streak that the game draws as a flare (screen
+/// space, not traced); ours become screen-filling red rectangles.
+/// `--fx-known-gaps` spawns them.
+pub const KNOWN_GAPS: &[(&str, u32)] = &[("pl/pl000f.dat", 206), ("pl/pl000f.dat", 333)];
 
 impl Effects {
     pub fn new(lib: EffectLibrary) -> Self {
@@ -83,6 +94,7 @@ impl Effects {
             seed: 1,
             last_blade: None,
             images: HashMap::new(),
+            show_known_gaps: false,
         }
     }
 
@@ -104,6 +116,10 @@ impl Effects {
     /// Starts an effect now; false when it has nothing to simulate.
     pub fn spawn(&mut self, pack: PackId, id: u32, transform: Mat4) -> bool {
         self.seed = self.seed.wrapping_add(0x9E37);
+        if !self.show_known_gaps && self.lib.packs.get(pack).is_some_and(|p| KNOWN_GAPS.iter().any(|&(name, n)| n == id && p.name == name)) {
+            debug!("fx {pack}:{id} skipped (KNOWN_GAPS)");
+            return false;
+        }
         match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
             Some(fx) if fx.emitter_count() > 0 => {
                 self.live.push(fx);
@@ -206,6 +222,7 @@ impl Effects {
 /// schedule and the sword trail.
 pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::StageDesc, cli: &Cli, start: &mgrr_stage::PlayerStart) -> Result<Vec<PackId>> {
     fx.reset();
+    fx.show_known_gaps = cli.fx_known_gaps;
     let mut room_packs = Vec::new();
     for room in stage.common_room.iter().chain(&stage.rooms) {
         let path = format!("{}/{room}.dat", stage.stage_dir);

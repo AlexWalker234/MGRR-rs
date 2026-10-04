@@ -189,19 +189,23 @@ MGRR-rs/
                           physics.rs Rapier piece world, cut queue, screen tone, cut line,
                           sword cuts), enemy/ (EnemyPlugin: EnemySet spawning, --spawn, waves,
                           em0010.rs the soldier (blade / rifle / RPG), em0030.rs the Gekko,
-                          brain.rs the Brain component, gun.rs bullets / rockets, assets.rs,
-                          cut.rs CPU-skinned slicing + spine), combat.rs (attack volumes both
+                          ray.rs Metal Gear RAY (Em0200 + the roof's Em020a), brain.rs the
+                          Brain component, gun.rs bullets / rockets, assets.rs (+ RayClass,
+                          capsule hit bodies), cut.rs CPU-skinned slicing + spine), boss/
+                          (BossPlugin: the RAY battle's beats, paired events + QTE mash,
+                          beams, gauge feed, BGM events, event camera, free cut; missile.rs
+                          missiles + the missile run), combat.rs (attack volumes both
                           ways, damage, hit effects, hit-stop, parry, target, cuts through
                           enemies / limbs / legs, Zandatsu), collision.rs (HKX →
                           triangle BVH, ray / swept-sphere queries), follow_cam.rs (game camera
                           from CameraFactor*.bxm, lock-on + Zandatsu views), fx/ (sim + fx
-                          pass, tracers), ui/ (mgrr-ui + gamma-space UI pass, combat.rs the
-                          battle HUD), audio.rs (mgrr-audio resource), camera.rs,
+                          pass, tracers, KNOWN_GAPS), ui/ (mgrr-ui + gamma-space UI pass,
+                          combat.rs the battle HUD, boss.rs the boss gauge hud0022), audio.rs (mgrr-audio resource), camera.rs,
                           input.rs (pad block, key config, input scripts), title.rs, ingame.rs,
                           capture.rs (headless deterministic --screenshot / --record);
                           examples/ player_sim (headless controller run) + collision_map +
                           enemy_dump; docs/game.md, docs/player.md, docs/blademode.md,
-                          docs/enemies.md, docs/combat.md
+                          docs/enemies.md, docs/combat.md, docs/bosses.md
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
@@ -230,6 +234,9 @@ MGRR-rs/
                           brain, perception, hit reactions, per-tick system, deviations
     combat.md             attack volumes, damage, parry, target / lock-on, Blade Mode through
                           enemies, spine, Zandatsu, the capture, deviations
+    bosses.md             Metal Gear RAY: classes / addresses, action table, think tables,
+                          hit points / parts / weak, QTE, roof, missile run, free cut, gauge,
+                          music, deviations
     shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
@@ -339,6 +346,12 @@ cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap
   # LMB with the stick toward a coming attack = parry, hold C (pad LB) = lock-on (camera + marker),
   # F in Blade Mode with a spine in reach = Zandatsu (B prompt); env MGRR_ENEMY_LOG=1 (enemies +
   # Raiden 2x/s); RUST_LOG=info,mgrr_game::enemy::gun=debug logs deflected rounds
+  # Metal Gear RAY (docs/bosses.md): --stage pa15:btl_ray01+btl_ray02_1_start (a "+"-joined
+  # sub-phase union: the rooms of both, the roof included); --boss-hp 0.01 (RAY's hit points
+  # ratio: weak after a few blows), --boss-start qte|roof|stream|final (jump to a beat);
+  # the QTE mashes X = LMB / Y = RMB, the free cut is Blade Mode (Shift) + a cut;
+  # MGRR_ENEMY_LOG=1 adds RAY's beams, missiles and motion effects;
+  # --fx-known-gaps spawns the effects of fx::KNOWN_GAPS (pl000f 206 / 333 lens flares)
   # MGRR_UID_SAMPLES=1 mgrr-tool uid <dat> <uid>: every curve sampled every 50 ms
 cargo run --release -p mgrr-game --example enemy_dump -- em/em0142.dat   # members, hit bodies, CutInfo
 cargo run -p mgrr-tool -- materials css                        # every css cut-surface material (DAT, WMB, params)
@@ -444,6 +457,28 @@ Enemy / combat gotchas (`docs/enemies.md`, `docs/combat.md`):
   `0x800000` LT / `0x1000000` RB / `0x2000000` RT; `0x4000000` becomes LT ("LT HOLD").
 - `pa10`'s Gekkos (corps 10 / 21) are in `Difficulty` 24 groups: use `--spawn em0030@..`
   (or `--difficulty very_hard`) to see one in R-00.
+
+Boss gotchas (`docs/bosses.md`):
+- RAY's roof (`ra1a` / `ra1d`) exists only in `btl_ray02_*`: load the union
+  `pa15:btl_ray01+btl_ray02_1_start` or Raiden falls through the roof after the QTE.
+  `StageDesc.subphase_starts` has every joined sub-phase's start.
+- Rooms' `<room>_musen_*` collision bodies are invisible walls for **Raiden only**
+  (`CollisionWorld::invisible_wall`): beams, missiles and RAY's own probes must use
+  `raycast_except(.., invisible_wall)` or `ra04_musen_10` eats the laser. The trees and
+  cars (`bm00b7` / `bm00b8`, placed objects: `instance.is_some()`) block beams too.
+- RAY's 18 m world capsule jams against our full stage collision: RAY follows the ground
+  (`Ray::move_ground`). Looping motions "finish" when they wrap (`loops > 0`), as the
+  exe's `0x00A94CE0`; a wait timer that lands on exactly 0 stalls the think (set −1e-3).
+- Paired events: Raiden's `Pl0010_<name>` motions come from **RAY's** DAT (map units with
+  `other` = `0x20010`, `MotionLib::load_named`); his root motion is unused and his hips
+  go 30–50 m above the root: frame cameras on bone `0x000`, not the root.
+- QTE request masks differ from `cQTEButton_showButtons`' face bits: `0x1000` = X mash,
+  `0x2000` = Y mash, `0x800000` = LT hold.
+- BGM events (`bgm_*`) must be posted on object 0 so their state / switch changes reach
+  the music; the vocal layer is the state `bgm_Vocal` (`bgm_MG_Ray_QTE_enter`).
+- `hud0022` state 1 is a blink that ends **dark**: play state 2 after it to keep the gauge lit.
+- `fx::KNOWN_GAPS` lists effects the fx pass draws wrongly (red lens flares `pl000f` 206 /
+  333 fill the screen); they are skipped unless `--fx-known-gaps`.
 
 Bevy gotchas (`docs/game.md`):
 - **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
@@ -723,7 +758,9 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ✅ | R-00's opening blade soldiers (`em0142`, `Em0010`) fight Raiden from the exe's action machine; parry / perfect parry, damage both ways (HUD life), Blade Mode cuts through them, spine + Zandatsu (`docs/enemies.md`, `docs/combat.md`) |
 | 13b | **Enemies part 2**: rifle / RPG soldiers, the Gekko (`em0030`), limb / leg cuts, hit effects + hit-stop, lock-on camera + marker, battle HUD (斬 / 奪 / button prompt), Zandatsu camera, waves, difficulties | ✅ | rifle bursts + RPG rockets (deflected in a ninja run, explosions), the Gekko's walk / kicks / stomp / combo / jump slam / leg cuts / legless states / Zandatsu, soldiers' arms / legs / head cut off, `CameraFactorEnemy` lock-on, `hud0523` marker, `hud0001` / `hud0060` / `hud0530` (`docs/enemies.md`, `docs/combat.md`) |
 | 13c | **Enemy follow-ups**: the caution manager's update (alert sharing, search, return), notice run-to; the gun thinks' cover / side walks; the bullet objects (`BehaviorBulletBase`, `Em0010RPGBullet`); knock-down / launch from Raiden's strong attacks; the exe's cut permission + `CutInfo` regions + `.sop` (`BehaviorDebrisEmActor`); the Zandatsu's own prompt request and camera state, `et0501` motions; the effect PART types enemy ESTs use (electrolyte / blood sprays); the lock-on camera / marker updates (`LockOnHeightBase`, look-up / look-down limits); exact perfect-parry window, hit-stop lengths; Raiden's knock-downs; `em0140` / `em0220`; UI stencil masks; triggers / `GenerateType` waves (with 15) | ⏳ | every R-00 enemy behaves as in footage |
-| 14 | **Bosses**: Metal Gear RAY, Blade Wolf, Mistral, Monsoon, Sundowner, Sam, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) — start with R-00's Metal Gear RAY and Sam | 🔨 next | each boss fight playable start to finish |
+| 14 | **Bosses part 1: Metal Gear RAY** (R-00) | ✅ | RAY fight playable start to finish: `Em0200` action machine (roar, walk, hops, leap, charge, stomps, arm / blade slams, tail, jump, head laser + laser 2, shoulder / arm missiles, barrage, reactions), part pools, weak state, blade slam parried into the full QTE (struggle / throw / lift mash, run up the arm, arm cut), the roof body `Em020a` (missiles, laser, the stream), the missile run, the last paired event, the free cut in Blade Mode (RAY in halves), `hud0022` gauge "MG RAY <MOD.>", BGM beats with the vocal layer, cutscenes stubbed as fades (`docs/bosses.md`) |
+| 14b | **RAY follow-ups**: the left-arm QTE (`9050`..) and the severed arm object `em0201`; the stream's `NEWTOWER` paths (5-frame interval, real speed); roof cycle entries 6 / 7 / 9 (`0x00555980`, `0x00557130`) and the move's descent; the scripted end (`90A4` / `90AC`) instead of the free cut; posture-layer + stomp-layer blending, head IK, the leap curve `0x00AFB2B0`; the 18 m proxy's collision filter; the `0xBA` laser bullets' drawing; the event cameras and cutscenes (`btl_ray_ev`, with 16); Raiden's face motions (`Pl0106`); **fx known gaps: lens flares** (`pl000f` 206 / 333 in `fx::KNOWN_GAPS`: restore once the flare effect type is simulated) | ⏳ | the RAY fight matches footage beat for beat |
+| 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next (Sam) | each boss fight playable start to finish |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
 | 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | ⏳ | full front-end; save/load |
@@ -831,6 +868,17 @@ $in="crates\mgrr-game\examples\pa10_13b.input"; $m="progress\2026-10-05_13b_enem
 .\target\release\mgrr.exe --stage pa10 --enemies none --spawn "em0030@0,7@180" --spawn "em0142:1@-6,30@180" --spawn "em0142:2@6,32@180" --hud-style white --input-script $in --record $m --seconds 30
 $f=@(60,102,150,258,320,474,690,770,790,834,936,1062,1100,1204,1356,1680); $sel=($f | % { "eq(n\,$_)" }) -join '+'
 ffmpeg -i $m -vf "select='$sel',scale=480:-1,tile=4x4" -frames:v 1 progress\2026-10-05_13b_enemies.png
+# RAY (14): run A = the fight through the QTE (entrance, leg slashes, RAY leaping away, the
+# blade slam's slow, perfect parry, struggle / lift mash, run up the arm, arm cut, landing);
+# run C = the roof from the stream (missiles, the missile run, the last QTE, the free cut, the
+# halves, the outro fade); the mp4 = 11 cuts of both (45 s), the PNG = a frame every 2.5 s
+$st="pa15:btl_ray01+btl_ray02_1_start"; $ex="crates\mgrr-game\examples"
+.\target\release\mgrr.exe --stage $st --boss-hp 0.01 --input-script "$ex\pa15_ray_fight.input" --record re\p14\cap_a2.mp4 --seconds 50
+.\target\release\mgrr.exe --stage $st --boss-start stream --subtitle-at "999:5" --input-script "$ex\pa15_ray_roof.input" --record re\p14\cap_c2.mp4 --seconds 23
+$segs=@(@(0,0.5,7.5),@(0,13.0,15.5),@(0,18.0,23.0),@(0,24.0,26.0),@(0,30.0,33.0),@(0,37.5,41.5),@(0,42.0,43.0),@(0,45.0,47.5),@(1,1.5,6.0),@(1,6.5,12.5),@(1,14.0,21.5))
+$f=''; $cat=''; $i=0; foreach($s in $segs){ $f+="[$($s[0]):v]trim=$($s[1]):$($s[2]),setpts=PTS-STARTPTS[v$i];[$($s[0]):a]atrim=$($s[1]):$($s[2]),asetpts=PTS-STARTPTS[a$i];"; $cat+="[v$i][a$i]"; $i++ }; $f+="${cat}concat=n=$($i):v=1:a=1[v][a]"
+ffmpeg -i re\p14\cap_a2.mp4 -i re\p14\cap_c2.mp4 -filter_complex $f -map "[v]" -map "[a]" -c:v libx264 -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k progress\2026-10-05_14_ray.mp4
+ffmpeg -ss 1.0 -i progress\2026-10-05_14_ray.mp4 -vf "fps=1/2.5,scale=480:-1,tile=6x3:padding=4:color=black" -frames:v 1 progress\2026-10-05_14_ray.png
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -873,6 +921,9 @@ and Read the PNG.
 | Lock-on / battle HUD | `Camera::StateLockOn`, `cLockOnMarkerDisp`, `cQTEButton` / `cEffectZanDisp` / `cEffectDatsuDisp` updates | `CameraFactorEnemy` values eased at inferred rates; the layouts' states in an inferred order; the B prompt while a spine is in reach; Zandatsu close-up camera inferred | updates not traced (`docs/combat.md`) |
 | Combat hit tests | Havok shape casts of `AttackTrack` shapes against `_col.hkx` hit bodies | capsules / boxes (shape meaning inferred) against the hulls' bone-space boxes and Raiden's capsule; one hit per window | consumer not traced (`docs/combat.md`) |
 | Enemy cutting / Zandatsu | `ModelCutCtrl` with `CutInfo` regions, debris actors, the exe's cut permission, Zandatsu target box | whole body CPU-skinned at its pose and sliced by `mgrr-cut` into Rapier pieces when stunned or ≤ 40 % hit points (Gekko: or legless; else a 20-damage hit); limbs / Gekko legs cut when their joints lie past the plane; spine within 0.35 m of the chest (0.9 m of the Gekko's core); `et0501` in its bind pose; hit / cut effects from core ESTs and hit-stop lengths inferred | not traced yet (§7 13c) |
+| Boss flow (RAY) | phase trigger scripts, in-engine cutscenes (`btl_ray_ev`, the roof intro, the ending), event cameras; the scripted end `90A4` / `90AC` | `boss_tick` director with the same beats (fight → QTE → fade → roof → stream → last QTE → free cut → fade); cutscenes stubbed as fades; event camera framing Raiden's hips against RAY's chest (inferred distances); the end is a free cut in Blade Mode through RAY as a whole (halves pushed 2 m/s, tipped 0.3 rad/s) | cutscenes are 16, event cameras not traced (`docs/bosses.md`) |
+| RAY movement / attacks | 18 m Havok proxy; `0xBA` laser bullets; `NEWTOWER` missile-stream paths; posture + stomp layer blends | ground follow under the root (walls 12 m up stop it); beams as additive cylinders through placed objects and `musen` walls; stream missiles straight at Raiden at 0.35× speed every 30 frames; the nearest layer's motion; incoming cue for RAY volumes within 6 m and a 24 m weak lunge (so the parry is reachable); roof cycle entries 6 / 7 / 9 skipped | proxy filter, bullets and paths not traced (§7 14b) |
+| Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | skipped (`fx::KNOWN_GAPS`, `--fx-known-gaps` to spawn): our sprite pass turns them into screen-filling red rectangles | flare effect type not simulated yet (§7 14b, `docs/fx.md`) |
 | Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
@@ -1258,3 +1309,40 @@ and Read the PNG.
   - **Gaps** (§7 row 13c): caution manager, gun cover tactics, bullet objects, the exe's
     cut permission / `CutInfo`, the Zandatsu's own prompt request + camera, enemy EST PART
     types, lock-on update details, `em0140` / `em0220`, triggers. Next: Bosses (RAY, Sam).
+- **2026-10-05** — **Bosses part 1: Metal Gear RAY (subsystem 14) ✅** (`docs/bosses.md`).
+  - **RAY** (`enemy/ray.rs`): `Em0200`'s action table from the exe. The think tables are
+    `0x00AF91B0` / `0x00AFFFF0`, with near / mid / far patterns and difficulty limits.
+    - Moves and attacks: walk, hops, leap, charge, roar, stomps (foot by distance),
+      shoulder missiles, barrage, arm slam / stuck, blade slam with the 60 f world slow,
+      head laser, laser 2 sweep, arm missiles, tail, jump / body press, reactions.
+    - Hit points, part pools (`0x26` / `0x27` / `0x28`) and the weak state (`+0x2F90`).
+    - Hit kinds (vtable 76) and capsule hit bodies by part.
+  - **QTE** (`0x00B00770` + `boss/`): the weak blade slam parried → paired motions.
+    - Raiden plays `Pl0010_*` from RAY's DAT on locator `0xF00`.
+    - X / Y mash weight (+2 a press, −0.1 a frame), throw, lift, the `RUNSLASH` run up
+      the arm, the arm cut in 0.0421 slow motion, teleports, the arm's meshes hidden, the
+      `qterh` cap shown.
+  - **Roof** (`Em020a`): attack cycle (laser, missiles, move), the missile stream, the
+    missile run (`boss/missile.rs`: hop targets within 12 m / ±60°, hop curve and
+    progress from the exe), the last paired event with mash, the free cut in Blade
+    Mode, RAY cut in half.
+  - **HUD / music**: the `hud0022` boss gauge "MG RAY <MOD.>". BGM events on object 0:
+    the vocal layer at both QTEs (`bgm_MG_Ray_QTE_enter`, `ray02_2` / `_3_start`), the
+    Zangeki SP enter / exit, Disappeared.
+  - **Also**:
+    - Stage union ids (`pa15:btl_ray01+btl_ray02_1_start`) and `subphase_starts`.
+    - `CollisionWorld::invisible_wall` / `raycast_except`.
+    - Scripted player acts (`Act::Event` / `MissileRun`).
+    - `--boss-hp`, `--boss-start`, `--fx-known-gaps` (`fx::KNOWN_GAPS`: the `pl000f`
+      206 / 333 lens flares are skipped).
+    - 56 Ghidra renames (`Em0200_*`, `Em020a_*`, `Pl0000_*MissileHop*`,
+      `cEnemyEnergyGauge_readBoss`).
+  - **Captures** `progress/2026-10-05_14_ray.mp4` (45 s, 11 cuts of
+    `pa15_ray_fight.input` and `pa15_ray_roof.input`): entrance, leg slashes, RAY
+    leaping away, the blade slam's slow, perfect parry, struggle, lift, run up the arm,
+    arm cut, landing; roof missiles, missile run, last QTE, free cut, halves, fade. Gauge,
+    BGM with the vocal layer, SFX; mean −14.7 dB, max 0 dB. Also `_14_ray.png` (6x3
+    frames).
+  - **Gaps** (§7 row 14b): the left-arm QTE and the `em0201` arm, the `NEWTOWER` stream
+    paths, roof cycle entries 6 / 7 / 9, the scripted end, posture blending, the proxy,
+    the laser bullets, event cameras / cutscenes, the lens flares. Next: Sam.

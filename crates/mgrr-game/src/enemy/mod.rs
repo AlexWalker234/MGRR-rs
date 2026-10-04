@@ -785,7 +785,10 @@ pub fn enemy_tick(
         if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
             for es in brain.motion().effects_fired.clone() {
                 let Some(&pack) = packs.by_object.get(&es.data_id) else { continue };
-                let frame = if es.parts >= 0 { a.bone_world(es.parts as i16).map(|b| root * b) } else { None }.unwrap_or(root);
+                if std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+                    info!("effect {:#x}:{} part {:#x} scale {} at tick {}", es.data_id, es.eff_no, es.parts, es.scale, clock.tick);
+                }
+                let frame =if es.parts >= 0 { a.bone_world(es.parts as i16).map(|b| root * b) } else { None }.unwrap_or(root);
                 let (_, rot, p) = frame.to_scale_rotation_translation();
                 let m = Mat4::from_rotation_translation(rot, p + rot * es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
                 fx.spawn(pack, es.eff_no, m);

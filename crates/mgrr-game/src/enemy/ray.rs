@@ -240,6 +240,8 @@ pub struct Ray {
     /// The roof: attack cycle cursor (`+0x20B0`), the stream is on.
     pub cycle: usize,
     pub stream: bool,
+    /// Backed off to the far lane for the stream.
+    pub stream_moved: bool,
     pub age: u32,
 }
 
@@ -375,6 +377,7 @@ impl Ray {
             hidden: Vec::new(),
             cycle: 0,
             stream: false,
+            stream_moved: false,
             age: 0,
         };
         // The fight starts with RAY's roar (the entrance cutscene's end,
@@ -568,7 +571,7 @@ impl Ray {
     /// 8 m height; *inferred* as a ray against the stage).
     fn blocked_behind(&self, world: &crate::collision::CollisionWorld) -> bool {
         let back = -Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
-        world.raycast(self.body.pos + Vec3::Y * 8.0, back, 40.0).is_some()
+        world.raycast_except(self.body.pos + Vec3::Y * 8.0, back, 40.0, crate::collision::CollisionWorld::invisible_wall).is_some()
     }
 
     /// One 60 Hz tick.
@@ -649,13 +652,14 @@ impl Ray {
     /// walls 12 m up (buildings; it steps over cars and trees).
     fn move_ground(&mut self, world: &crate::collision::CollisionWorld, delta: Vec3) {
         let mut to = self.body.pos + delta;
+        let skip = crate::collision::CollisionWorld::invisible_wall;
         if delta.length_squared() > 1e-8 {
             let d = delta.normalize();
-            if world.raycast(self.body.pos + Vec3::Y * 12.0, d, delta.length() + 10.0).is_some_and(|h| h.normal.y.abs() < 0.5) {
+            if world.raycast_except(self.body.pos + Vec3::Y * 12.0, d, delta.length() + 10.0, skip).is_some_and(|h| h.normal.y.abs() < 0.5) {
                 to = self.body.pos;
             }
         }
-        if let Some(h) = world.raycast(to + Vec3::Y * 6.0, Vec3::NEG_Y, 40.0).filter(|h| h.normal.y > 0.7) {
+        if let Some(h) = world.raycast_except(to + Vec3::Y * 6.0, Vec3::NEG_Y, 40.0, skip).filter(|h| h.normal.y > 0.7) {
             to.y = self.body.pos.y + (h.point.y - self.body.pos.y).clamp(-0.5, 0.5);
             self.body.grounded = true;
             self.body.ground_y = h.point.y;
@@ -1012,7 +1016,7 @@ impl Ray {
                 // Away from Raiden, within ±80°, 40 m (`0x00AFB020`).
                 let away = wrap((self.body.pos - t.pos).x.atan2((self.body.pos - t.pos).z));
                 let mut to = self.body.pos + Vec3::new(away.sin(), 0.0, away.cos()) * 40.0;
-                if input.world.raycast(self.body.pos + Vec3::Y * 8.0, (to - self.body.pos).normalize_or_zero(), 40.0).is_some() {
+                if input.world.raycast_except(self.body.pos + Vec3::Y * 8.0, (to - self.body.pos).normalize_or_zero(), 40.0, crate::collision::CollisionWorld::invisible_wall).is_some() {
                     // No room: across the arena instead.
                     let back = wrap(away + std::f32::consts::PI);
                     to = self.body.pos + Vec3::new(back.sin(), 0.0, back.cos()) * 40.0;
@@ -1044,18 +1048,16 @@ impl Ray {
                     self.step = 5;
                 }
             }
-            5 => {
-                if self.finished() {
-                    self.set_wait();
-                    if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 1600.0 {
-                        self.request(if self.laser2_used { action::LASER } else { action::LASER2 }, 0);
-                    }
-                    if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 3600.0 && self.rng.int(0, 1) != 0 {
-                        self.request(action::CHARGE, 0);
-                    }
-                    if self.weak {
-                        self.request(action::LASER2, 0);
-                    }
+            5 if self.finished() => {
+                self.set_wait();
+                if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 1600.0 {
+                    self.request(if self.laser2_used { action::LASER } else { action::LASER2 }, 0);
+                }
+                if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 3600.0 && self.rng.int(0, 1) != 0 {
+                    self.request(action::CHARGE, 0);
+                }
+                if self.weak {
+                    self.request(action::LASER2, 0);
                 }
             }
             _ => {}
@@ -1151,11 +1153,9 @@ impl Ray {
                     self.step = 8;
                 }
             }
-            8 => {
-                if self.finished() {
-                    self.set_wait();
-                    out.sounds.push((0.0, "em0200_se_foot_walk_stop".into()));
-                }
+            8 if self.finished() => {
+                self.set_wait();
+                out.sounds.push((0.0, "em0200_se_foot_walk_stop".into()));
             }
             _ => {}
         }
@@ -1501,7 +1501,9 @@ impl Ray {
             _ => {}
         }
         // Homing (flag 0): the locator toward Raiden (10 % a frame, at most
-        // 0.1 m), turning hard.
+        // 0.1 m), turning hard. DEVIATION: weak, at most 0.3 m — our arena's
+        // invisible walls keep Raiden ~35 m from where RAY lands, beyond the
+        // exe's 7 m of homing (*inferred* fix so the parry can happen).
         if self.flag(0) {
             if let Some(p) = self.bone_pos(PARTNER_BONE) {
                 let mut d = (t.pos - p).with_y(0.0) * 0.1;
@@ -1509,6 +1511,11 @@ impl Ray {
                     d = d.normalize() * 0.1;
                 }
                 self.body.pos += d * input.time;
+            }
+            // Weak: a lunge to 24 m of Raiden (0.5 m a frame).
+            let to = (t.pos - self.body.pos).with_y(0.0);
+            if self.weak && to.length() > 24.0 {
+                self.body.pos += to.normalize() * (to.length() - 24.0).min(0.5) * input.time;
             }
             self.turn(0.3, 0.01 * DEG, 16.0 * DEG);
         }
@@ -1964,8 +1971,10 @@ impl Ray {
             return;
         }
         if self.hp * 2 <= self.max_hp || self.stream {
+            // Back off to the far lane first (`0x0054FF60`), then the stream.
+            let a = if self.stream_moved { action::R2_STREAM } else { action::R2_MOVE };
             self.stream = true;
-            self.request(action::R2_STREAM, 0);
+            self.request(a, 0);
             return;
         }
         const CYCLE: [u32; 13] = [5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4];
@@ -2005,12 +2014,22 @@ impl Ray {
                 self.turn(0.05, 1.0 * DEG, 0.5 * DEG);
             }
             action::R2_MOVE => {
+                // `0x0054FF60`: `6080`, x to the middle lane (310), z back to
+                // 132.5; then the wait. DEVIATION: its 4 m descent after frame
+                // 100 is left out (our ground follow keeps RAY on the ground).
                 if self.step == 0 {
                     self.play(0x27, 0.267, 1.0);
                     self.step = 1;
-                } else if self.finished() {
+                }
+                let k = (0.02 * dt).min(1.0);
+                self.body.pos.x += (310.0 - self.body.pos.x) * k;
+                self.body.pos.z += (132.5 - self.body.pos.z) * k;
+                if self.finished() || (self.body.pos.z - 132.5).abs() < 0.3 {
+                    if self.stream {
+                        self.stream_moved = true;
+                    }
                     self.set_wait();
-                    self.timer = 60.0;
+                    self.timer = 30.0;
                 }
             }
             action::R2_MISSILES => {
@@ -2122,7 +2141,9 @@ impl Ray {
                                 self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x1C, speed, kind: MissileKind::Stream });
                             }
                             self.count3 += 1;
-                            self.timer2 = if self.count3 % 6 == 0 { 60.0 } else { 20.0 };
+                            // DEVIATION: every 30 frames (the exe: 5), a
+                            // second's pause after six.
+                            self.timer2 = if self.count3 % 6 == 0 { 60.0 } else { 30.0 };
                         }
                     }
                     _ => {}

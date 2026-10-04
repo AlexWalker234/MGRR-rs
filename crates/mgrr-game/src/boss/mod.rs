@@ -411,8 +411,15 @@ pub fn boss_tick(
                         (d - Vec3::Y * 0.45).normalize_or_zero()
                     }
                 };
-                let hit = world.raycast(origin, dir, 250.0);
+                // The beam goes through the placed objects (trees, cars: the
+                // exe's bullet cuts them) and the rooms' invisible walls
+                // (`<room>_musen_*`); the rooms' ground stops it (*inferred*).
+                let hit = world.raycast_except(origin, dir, 250.0, |b| b.instance.is_some() || CollisionWorld::invisible_wall(b));
                 let end = hit.map_or(origin + dir * 250.0, |h| h.point);
+                if clock.tick.is_multiple_of(20) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+                    let body = hit.and_then(|h| world.tris.get(h.tri as usize)).and_then(|t| world.bodies.get(t.body as usize)).map_or("", |b| b.name.as_str());
+                    info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}");
+                }
                 if !bs.on {
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
@@ -446,9 +453,12 @@ pub fn boss_tick(
                 let len = origin.distance(end).max(0.1);
                 let rot = Quat::from_rotation_arc(Vec3::Y, dir);
                 for (ent, radius) in [(bs.outer, 0.9), (bs.core, 0.3)] {
-                    if let Ok((mut t, mut v)) = beam_draws.get_mut(ent) {
-                        *t = Transform::from_translation((origin + end) * 0.5).with_rotation(rot).with_scale(Vec3::new(radius, len, radius));
-                        *v = Visibility::Visible;
+                    match beam_draws.get_mut(ent) {
+                        Ok((mut t, mut v)) => {
+                            *t = Transform::from_translation((origin + end) * 0.5).with_rotation(rot).with_scale(Vec3::new(radius, len, radius));
+                            *v = Visibility::Visible;
+                        }
+                        Err(e) => debug!("beam draw {ent:?}: {e}"),
                     }
                 }
                 true
@@ -762,7 +772,14 @@ pub fn boss_tick(
         }
         Stage::Final => {
             if let Some(f) = focus(b.ray02) {
-                event_cam.frame(hips, f, 16.0, 4.0, 65.0, 50.0);
+                event_cam.frame(hips, f, 26.0, 6.0, 90.0, 50.0);
+            }
+        }
+        Stage::FreeCut | Stage::Outro => {
+            // Looking up at RAY over Raiden's shoulder (the cut and the
+            // halves falling).
+            if let Some(f) = focus(b.ray02) {
+                event_cam.frame(hips, f, 16.0, 3.0, 25.0, 70.0);
             }
         }
         Stage::Roof if ctl.act == Act::MissileRun => {
@@ -850,7 +867,7 @@ fn start_final(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mu
 #[allow(clippy::too_many_arguments)]
 fn start_free_cut(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform, r: &Ray, world: &CollisionWorld, free_cut: &mut FreeCut, queue: &mut SoundQueue, now: f32) {
     let fwd = Vec3::new(r.yaw.sin(), 0.0, r.yaw.cos());
-    let mut p = r.body.pos + fwd * 6.0 + Vec3::Y * 12.0;
+    let mut p = r.body.pos + fwd * 14.0 + Vec3::Y * 12.0;
     if let Some(h) = world.raycast(p, Vec3::NEG_Y, 40.0) {
         p = h.point;
     }
@@ -1011,6 +1028,11 @@ pub fn fly_missiles(
     let dt = time.world;
     let now = clock.seconds();
     let raiden = ctl.body.pos;
+    if clock.tick.is_multiple_of(15) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+        for (_, m, _) in missiles.iter().take(3) {
+            info!("t {:.2} missile {:?} at {:.1?} vel {:.1?} age {:.0}", now, m.kind, m.pos, m.vel, m.age);
+        }
+    }
     let riding = battle.run.riding;
     let hop_to = battle.run.hop.and_then(|h| h.to);
     let mut cands = Vec::new();
@@ -1031,17 +1053,18 @@ pub fn fly_missiles(
             boom = m.age > 600.0;
         }
         *tf = m.transform();
-        // The trail (`wpb002.eff`, *inferred* EST 1).
-        if clock.tick.is_multiple_of(3) {
+        // The thruster flame (`wpb002.eff` / `wpb003.eff` EST 4, *inferred*:
+        // the pack's small orange flame).
+        if clock.tick.is_multiple_of(2) {
             if let (Some(fx), Some(p)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&if m.kind == MissileKind::Arm { 0x3B003 } else { 0x3B002 }).copied())) {
-                fx.spawn(p, 1, Mat4::from_translation(m.pos - m.vel.normalize_or_zero() * 1.2));
+                fx.spawn(p, 4, Mat4::from_translation(m.pos - m.vel.normalize_or_zero() * 1.2));
             }
         }
         if boom {
             m.exploded = true;
             let at = m.pos;
             if let Some(fx) = fx.as_mut() {
-                fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(0.6)));
+                fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(at) * Mat4::from_scale(Vec3::splat(0.35)));
             }
             let obj = crate::enemy::ENEMY_OBJECT_BASE + 60 + (e.to_bits() % 16) as mgrr_audio::GameObject;
             if let Some(a) = audio.as_ref() {

@@ -77,6 +77,10 @@ pub struct Cli {
     /// Don't play the stage's ambient effects.
     #[arg(long)]
     pub no_stage_fx: bool,
+    /// Spawn the effects of `fx::KNOWN_GAPS` too (types our fx pass draws
+    /// wrongly, e.g. `pl000f` 206 / 333 lens flares; skipped by default).
+    #[arg(long)]
+    pub fx_known_gaps: bool,
     /// No sword / sword trail.
     #[arg(long)]
     pub no_sword: bool,

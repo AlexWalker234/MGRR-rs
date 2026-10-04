@@ -1,0 +1,59 @@
+# R-00 RAY capture, run 3 (progress/2026-10-05_14_ray.mp4, docs/bosses.md):
+#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start --boss-start stream --input-script crates/mgrr-game/examples/pa15_ray_roof.input --record c.mp4 --seconds 22
+# The roof: RAY's second body backs off and fires its missile stream; Raiden
+# ninja-runs off the roof onto the missiles, hops up them onto RAY, the last QTE
+# (mash X), then the free cut: Blade Mode, a vertical cut parts RAY in two.
+0.5-6.5 W Ctrl
+7.00 LMB
+7.12 LMB
+7.24 LMB
+7.36 LMB
+7.48 LMB
+7.60 LMB
+7.72 LMB
+7.84 LMB
+7.96 LMB
+8.08 LMB
+8.20 LMB
+8.32 LMB
+8.44 LMB
+8.56 LMB
+8.68 LMB
+8.80 LMB
+8.92 LMB
+9.04 LMB
+9.16 LMB
+9.28 LMB
+9.40 LMB
+9.52 LMB
+9.64 LMB
+9.76 LMB
+9.88 LMB
+10.00 LMB
+10.12 LMB
+10.24 LMB
+10.36 LMB
+10.48 LMB
+10.60 LMB
+10.72 LMB
+10.84 LMB
+10.96 LMB
+11.08 LMB
+11.20 LMB
+11.32 LMB
+11.44 LMB
+11.56 LMB
+11.68 LMB
+11.80 LMB
+11.92 LMB
+12.04 LMB
+12.16 LMB
+12.28 LMB
+12.40 LMB
+12.52 LMB
+12.64 LMB
+12.76 LMB
+12.88 LMB
+13.00 LMB
+14.0-17.0 Shift
+14.8 RMB
