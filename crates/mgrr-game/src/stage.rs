@@ -41,6 +41,8 @@ pub struct StageInfo {
     pub instances: usize,
     pub triangles: usize,
     pub albedo_resolved: (usize, usize),
+    /// Placed objects (`bm`/`ba`/`bh` id, world transform): their collision.
+    pub objects: Vec<(String, Mat4)>,
 }
 
 impl StageInfo {
@@ -193,6 +195,12 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         albedo.1,
         t0.elapsed().as_secs_f32()
     );
+    let objects = stage
+        .instances
+        .iter()
+        .filter(|i| stage.models[i.model].kind == mgrr_stage::ModelKind::Object)
+        .map(|i| (stage.models[i.model].name.clone(), i.transform))
+        .collect();
     Ok(StageInfo {
         desc: stage.desc.clone(),
         start,
@@ -203,6 +211,7 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         instances: stage.instances.len(),
         triangles,
         albedo_resolved: albedo,
+        objects,
     })
 }
 
@@ -282,6 +291,7 @@ fn clear_background(mut bg: ResMut<SceneBackground>) {
 
 fn unload_stage(mut commands: Commands, mut textures: ResMut<TextureCache>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
     commands.remove_resource::<StageInfo>();
+    commands.remove_resource::<crate::collision::CollisionWorld>();
     textures.clear();
     filter.params = None;
 }

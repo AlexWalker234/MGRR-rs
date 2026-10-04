@@ -1,0 +1,723 @@
+//! Raiden's controller: input → state → motion (animation map ids from the
+//! exe) → root motion → the character body (`physics.rs`).
+//!
+//! The states follow the exe's player state machine
+//! (`StateMachineFactoryPl0010_create` `0x00B91CC0`; ids in brackets) and the
+//! Pl0000 actions around it:
+//!
+//! | State | Exe | Motions (animation map id → motion) |
+//! |---|---|---|
+//! | `Idle` | Idle (0x11) `0x00BAB440` | 4 `0000` sheathed / 5 `0200` blade drawn |
+//! | `Walk` | Walk (0x2C) `0x00BB2550` | 29 / 28 `0010` / `0210` start, 31 / 30 `0011` / `0211` loop |
+//! | `Run` | Run (0x24) `0x00BB0D60` | 18 / 17 `0020` / `0220` start, 20 / 19 `0021` / `0221` loop |
+//! | `Stop` | (walk / run stops) | 34 / 32, 25 / 23, 26 / 24 |
+//! | `NinjaRun` | Dash (10) `0x00BC9C70` | 54 `6000` start, 59 `6001` loop |
+//! | `NinjaStop` | Idle from Dash `0x00BAB310` | 8 `6014`, 10 `603C` |
+//! | `Jump` | Jump (0x12) `0x00BAB960` | 92 `0030` / 91 `6020` takeoff, 95 `0031` / 94 `6021` air |
+//! | `Fall` | FreeFall (0xE) `0x00BAA6C0` | 117 `0032` / 115 `6022` |
+//! | `Land` | Landing (0x13) `0x00BABD30` | 103 `0033`, 101 `0034`, 100 `6023` |
+//! | `Vault` | LowOverJump (0x15), MiddleOverJump (0x17) | 164 / 165 `6042` / `6043`, 130 / 131 `6040` / `6041` |
+//! | `Attack` | Pl0000 attack actions | `21xx` light, `22xx` strong chains |
+//! | `Sheathe` | (`0x482` / `0x483` end → sheathed, `0x00BAB570`) | 1154 `0203` |
+//!
+//! From the exe and data: the motions and their blend frames / loop /
+//! cancel frames (animation map), root motion, the turn parameters (walk and
+//! run 0.3 of the remaining angle, at most 30° a frame; ninja run
+//! `kNinjaRunInterpolateTurnRate` / `MaxAngle` past
+//! `kThresholdAngleOfRotation`; the turn function `0x00A984B0` with its rate
+//! ramp), the stick dead zone `kLowerLimitOfWalk`, the
+//! 10-tick attack / jump input buffers (`0x00A9A4C0`), air control
+//! `kMaxVelocityOfJump` × 1.5 per frame (`0x00B8AE90`), the free-fall height
+//! `kNeedHeightFreeFall`, the low-obstacle sizes of `<freerun>`, the motion
+//! windows (`FlagsTrack`) and the sword hit windows (`AttackTrack`).
+//! Inferred (marked in `docs/player.md`): the walk / run stick threshold, the
+//! jump speed, the attack chains, the sheathe delay, the flag bit meanings.
+
+use super::motion::{flag0, MotionLib, MotionPlayer, RootDelta, Track};
+use super::physics::{self, Body};
+use crate::collision::CollisionWorld;
+use crate::input::{action, PadState};
+use bevy::prelude::*;
+use mgrr_anim::FRAMES_PER_SECOND;
+
+/// Animation map ids used by the controller.
+pub mod anim {
+    pub const IDLE: u32 = 4;
+    pub const IDLE_DRAWN: u32 = 5;
+    pub const WALK_START: u32 = 29;
+    pub const WALK_START_DRAWN: u32 = 28;
+    pub const WALK_LOOP: u32 = 31;
+    pub const WALK_LOOP_DRAWN: u32 = 30;
+    pub const WALK_STOP: u32 = 34;
+    pub const WALK_STOP_DRAWN: u32 = 32;
+    pub const RUN_START: u32 = 18;
+    pub const RUN_START_DRAWN: u32 = 17;
+    pub const RUN_LOOP: u32 = 20;
+    pub const RUN_LOOP_DRAWN: u32 = 19;
+    pub const RUN_STOP_L: u32 = 25;
+    pub const RUN_STOP_R: u32 = 26;
+    pub const RUN_STOP_L_DRAWN: u32 = 23;
+    pub const RUN_STOP_R_DRAWN: u32 = 24;
+    pub const NINJA_START: u32 = 54;
+    pub const NINJA_LOOP: u32 = 59;
+    pub const NINJA_STOP: u32 = 8;
+    pub const NINJA_STOP_SHORT: u32 = 10;
+    pub const JUMP: u32 = 92;
+    pub const JUMP_AIR: u32 = 95;
+    pub const NINJA_JUMP: u32 = 91;
+    pub const NINJA_JUMP_AIR: u32 = 94;
+    pub const FALL: u32 = 117;
+    pub const NINJA_FALL: u32 = 115;
+    pub const LAND: u32 = 103;
+    pub const LAND_HIGH: u32 = 101;
+    pub const NINJA_LAND: u32 = 100;
+    pub const VAULT_LOW: [u32; 2] = [164, 165];
+    pub const VAULT_MIDDLE: [u32; 2] = [130, 131];
+    pub const SHEATHE: u32 = 1154;
+}
+
+/// Light (X / LMB) and strong (Y / RMB) chains. DEVIATION: the exe's attack
+/// table was not traced; these are the HF blade's 21xx / 22xx motions in
+/// order, chained through their `FlagsTrack` combo windows.
+pub const LIGHT_CHAIN: [&str; 5] = ["pl0010_2100", "pl0010_2101", "pl0010_2120", "pl0010_2121", "pl0010_2122"];
+pub const STRONG_CHAIN: [&str; 3] = ["pl0010_2200", "pl0010_2203", "pl0010_2206"];
+
+/// Stick length above which the character runs (pad units). The keyboard
+/// gives 1000 (run) or 500 with the walk key; inferred.
+pub const RUN_THRESHOLD: f32 = 500.0;
+/// Input buffers (ticks) set on a press (`0x00A9A4C0`: 10).
+pub const BUFFER_TICKS: u32 = 10;
+/// Jump take-off speed (m/s). Inferred from footage: a standing jump peaks at
+/// ~2.4 m after ~0.35 s with the player gravity (36.75 m/s²).
+pub const JUMP_SPEED: f32 = 13.2;
+/// Ground walk / run turn (`0x00BB0D60`: 0.3, 30° = 0.523599).
+pub const TURN_RATE: f32 = 0.3;
+pub const TURN_MAX: f32 = std::f32::consts::FRAC_PI_6;
+/// Seconds with the blade drawn and no attack before Raiden sheathes it
+/// (inferred).
+pub const SHEATHE_DELAY: f32 = 4.0;
+/// Air speed at full stick for normal jumps (m/s, inferred: the run speed).
+pub const AIR_SPEED_GROUND_JUMP: f32 = 6.0;
+pub const AIR_ACCEL: f32 = 18.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Chain {
+    Light,
+    Strong,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Act {
+    Idle,
+    Walk,
+    Run,
+    Stop,
+    NinjaRun,
+    NinjaStop,
+    Jump { ninja: bool },
+    Fall { ninja: bool },
+    Land,
+    Vault,
+    Attack { chain: Chain, step: usize },
+    Sheathe,
+}
+
+impl Act {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Act::Idle => "Idle",
+            Act::Walk => "Walk",
+            Act::Run => "Run",
+            Act::Stop => "Stop",
+            Act::NinjaRun => "NinjaRun",
+            Act::NinjaStop => "NinjaStop",
+            Act::Jump { .. } => "Jump",
+            Act::Fall { .. } => "Fall",
+            Act::Land => "Land",
+            Act::Vault => "Vault",
+            Act::Attack { .. } => "Attack",
+            Act::Sheathe => "Sheathe",
+        }
+    }
+
+    fn airborne(&self) -> bool {
+        matches!(self, Act::Jump { .. } | Act::Fall { .. })
+    }
+
+    /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
+    fn freerun(&self) -> bool {
+        matches!(self, Act::NinjaRun | Act::Vault | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+    }
+}
+
+/// One tick's outputs for the rest of the game.
+#[derive(Debug, Clone, Default)]
+pub struct TickOut {
+    /// Sound events with their offset into the tick (0..1).
+    pub sounds: Vec<(f32, String)>,
+    pub sword_active: bool,
+}
+
+/// Raiden's controller state.
+#[derive(Component)]
+pub struct Controller {
+    pub lib: MotionLib,
+    pub player: MotionPlayer,
+    pub act: Act,
+    /// Seconds in the current act.
+    pub act_time: f32,
+    /// Facing (radians, `atan2(dx, dz)`: 0 faces +Z).
+    pub yaw: f32,
+    pub body: Body,
+    /// Blade in the hand (`+0xB74` == 0).
+    pub drawn: bool,
+    pub idle_time: f32,
+    light_buffer: u32,
+    strong_buffer: u32,
+    jump_buffer: u32,
+    /// Horizontal velocity in the air (m/s).
+    air_vel: Vec3,
+    /// Horizontal ground velocity of the last tick (m/s).
+    ground_vel: Vec3,
+    /// Height the current fall started from.
+    fall_from: f32,
+    vault_side: usize,
+    /// Health 0..1 (HUD).
+    pub life: f32,
+    pub tick: u64,
+}
+
+fn wrap_angle(a: f32) -> f32 {
+    let mut a = a % std::f32::consts::TAU;
+    if a > std::f32::consts::PI {
+        a -= std::f32::consts::TAU;
+    } else if a < -std::f32::consts::PI {
+        a += std::f32::consts::TAU;
+    }
+    a
+}
+
+/// Rate ramp above the turn threshold (`0x0163D9D0`: 12/π per radian, full
+/// rate 15° past the threshold).
+pub const TURN_RAMP: f32 = 3.819_72;
+
+/// The player's turn (`Pl0000` vtable +0x308, `0x00A984B0`, with `+0x4180`
+/// rate / `+0x4184` threshold / `+0x417C` max): nothing within `threshold`;
+/// past it the rate ramps in over 15°; then `rate` of the remaining angle,
+/// at most `max` per tick (`0x00DDE210`); rate ≥ 1 with max ≥ π snaps.
+pub fn turn_toward(yaw: f32, target: f32, rate: f32, max: f32, threshold: f32) -> f32 {
+    let diff = wrap_angle(target - yaw);
+    let mut rate = rate;
+    if threshold > 0.0 {
+        if diff.abs() < threshold {
+            return yaw;
+        }
+        rate *= ((diff.abs() - threshold) * TURN_RAMP).clamp(0.0, 1.0);
+    }
+    if rate >= 1.0 && max >= std::f32::consts::PI {
+        return wrap_angle(target);
+    }
+    wrap_angle(yaw + (diff * rate).clamp(-max, max))
+}
+
+impl Controller {
+    pub fn new(lib: MotionLib, pos: Vec3, yaw: f32) -> Controller {
+        let mut c = Controller {
+            lib,
+            player: MotionPlayer::default(),
+            act: Act::Idle,
+            act_time: 0.0,
+            yaw,
+            body: Body::new(pos),
+            drawn: false,
+            idle_time: 0.0,
+            light_buffer: 0,
+            strong_buffer: 0,
+            jump_buffer: 0,
+            air_vel: Vec3::ZERO,
+            ground_vel: Vec3::ZERO,
+            fall_from: pos.y,
+            vault_side: 0,
+            life: 1.0,
+            tick: 0,
+        };
+        c.play_id(anim::IDLE, 0.0);
+        c
+    }
+
+    /// Plays animation map unit `id` (its loop flag, start frame and blend).
+    fn play_id(&mut self, id: u32, default_fade: f32) -> bool {
+        let Some(u) = self.lib.map.get(id).cloned() else {
+            warn!("animation map id {id} missing");
+            return false;
+        };
+        let fade = u.interpolate.unwrap_or(default_fade);
+        self.play_motion(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE)
+    }
+
+    fn play_motion(&mut self, name: &str, looping: bool, fade: f32, start: f32, root_scale: Vec3) -> bool {
+        let Some(motion) = self.lib.motion(name) else { return false };
+        let seq = self.lib.seq(name);
+        let track = Track { name: name.to_string(), motion, seq, frame: start.max(0.0), looping, loops: 0, root_scale };
+        self.player.play(track, fade);
+        true
+    }
+
+    fn set(&mut self, act: Act) {
+        if self.act != act {
+            debug!("player {} -> {} at tick {}", self.act.name(), act.name(), self.tick);
+        }
+        self.act = act;
+        self.act_time = 0.0;
+    }
+
+    fn stick_dir(pad: &PadState, cam_yaw: f32) -> Option<Vec3> {
+        if pad.left.length_squared() < 1e-6 {
+            return None;
+        }
+        // Camera-relative: stick up (-y) = away from the camera.
+        let fwd = Vec3::new(cam_yaw.sin(), 0.0, cam_yaw.cos());
+        let right = Vec3::new(-fwd.z, 0.0, fwd.x);
+        let d = right * pad.left.x + fwd * -pad.left.y;
+        Some(d.normalize_or_zero())
+    }
+
+    fn moving(&self, pad: &PadState) -> bool {
+        pad.stick_len2() > self.lib.constants.lower_limit_of_walk.powi(2)
+    }
+
+    /// Ground action from the input, if any (the transitions shared by the
+    /// ground states).
+    fn ground_choice(&self, pad: &PadState) -> Option<Act> {
+        if self.jump_buffer > 0 {
+            return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
+        }
+        if self.light_buffer > 0 {
+            return Some(Act::Attack { chain: Chain::Light, step: 0 });
+        }
+        if self.strong_buffer > 0 {
+            return Some(Act::Attack { chain: Chain::Strong, step: 0 });
+        }
+        if self.moving(pad) {
+            if pad.held(action::NINJA_RUN) {
+                return Some(Act::NinjaRun);
+            }
+            return Some(if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
+        }
+        None
+    }
+
+    /// Enters `act` and starts its motion.
+    fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
+        let prev = self.act;
+        self.set(act);
+        match act {
+            Act::Idle => {
+                self.idle_time = 0.0;
+                self.play_id(if self.drawn { anim::IDLE_DRAWN } else { anim::IDLE }, 5.0);
+            }
+            Act::Walk => {
+                let id = if self.drawn { anim::WALK_START_DRAWN } else { anim::WALK_START };
+                // From a run the loop continues directly.
+                let id = if matches!(prev, Act::Run) { if self.drawn { anim::WALK_LOOP_DRAWN } else { anim::WALK_LOOP } } else { id };
+                self.play_id(id, 5.0);
+            }
+            Act::Run => {
+                let id = match prev {
+                    Act::Walk | Act::NinjaRun | Act::NinjaStop | Act::Land | Act::Vault => {
+                        if self.drawn {
+                            anim::RUN_LOOP_DRAWN
+                        } else {
+                            anim::RUN_LOOP
+                        }
+                    }
+                    _ => {
+                        if self.drawn {
+                            anim::RUN_START_DRAWN
+                        } else {
+                            anim::RUN_START
+                        }
+                    }
+                };
+                self.play_id(id, 5.0);
+            }
+            Act::Stop => {
+                let id = if matches!(prev, Act::Walk) {
+                    if self.drawn {
+                        anim::WALK_STOP_DRAWN
+                    } else {
+                        anim::WALK_STOP
+                    }
+                } else {
+                    // Which foot is ahead: the first or second half of the loop.
+                    let second = self.player.cur.as_ref().is_some_and(|t| t.frame > t.last_frame() * 0.5);
+                    match (self.drawn, second) {
+                        (false, false) => anim::RUN_STOP_L,
+                        (false, true) => anim::RUN_STOP_R,
+                        (true, false) => anim::RUN_STOP_L_DRAWN,
+                        (true, true) => anim::RUN_STOP_R_DRAWN,
+                    }
+                };
+                self.play_id(id, 5.0);
+            }
+            Act::NinjaRun => {
+                // Ninja run sheathes the blade (`0x00BC9C70`).
+                self.drawn = false;
+                let id = if matches!(prev, Act::Land | Act::Vault | Act::Jump { .. } | Act::Fall { .. }) { anim::NINJA_LOOP } else { anim::NINJA_START };
+                self.play_id(id, 3.0);
+            }
+            Act::NinjaStop => {
+                let id = if self.player.frame() > 10.0 { anim::NINJA_STOP } else { anim::NINJA_STOP_SHORT };
+                self.play_id(id, 3.0);
+            }
+            Act::Jump { ninja } => {
+                self.jump_buffer = 0;
+                self.play_id(if ninja { anim::NINJA_JUMP } else { anim::JUMP }, 2.0);
+                self.body.vel_y = JUMP_SPEED;
+                self.body.grounded = false;
+                self.air_vel = self.ground_vel;
+                self.fall_from = self.body.pos.y;
+                if let Some(d) = Self::stick_dir(pad, cam_yaw) {
+                    if !ninja {
+                        self.yaw = d.x.atan2(d.z);
+                    }
+                }
+            }
+            Act::Fall { ninja } => {
+                if !prev.airborne() {
+                    self.air_vel = self.ground_vel;
+                    self.fall_from = self.body.pos.y;
+                }
+                self.play_id(if ninja { anim::NINJA_FALL } else { anim::FALL }, 5.0);
+            }
+            Act::Land => {
+                let height = self.fall_from - self.body.pos.y;
+                let ninja = matches!(prev, Act::Jump { ninja: true } | Act::Fall { ninja: true }) && self.moving(pad) && pad.held(action::NINJA_RUN);
+                let id = if ninja {
+                    anim::NINJA_LAND
+                } else if height > self.lib.constants.freerun("kThresholdHeightOfSpecialLanding", 10.0) * 0.4 {
+                    anim::LAND_HIGH
+                } else {
+                    anim::LAND
+                };
+                self.play_id(id, 2.0);
+            }
+            Act::Vault => {}
+            Act::Attack { chain, step } => {
+                self.drawn = true;
+                self.light_buffer = 0;
+                self.strong_buffer = 0;
+                // Attacks start facing the stick direction.
+                if let Some(d) = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad)) {
+                    self.yaw = d.x.atan2(d.z);
+                }
+                let name = match chain {
+                    Chain::Light => LIGHT_CHAIN[step % LIGHT_CHAIN.len()],
+                    Chain::Strong => STRONG_CHAIN[step % STRONG_CHAIN.len()],
+                };
+                self.play_motion(name, false, 3.0, 0.0, Vec3::ONE);
+            }
+            Act::Sheathe => {
+                self.play_id(anim::SHEATHE, 5.0);
+            }
+        }
+    }
+
+    /// Looks for a low / middle obstacle ahead during the ninja run
+    /// (`<freerun>` low obstacle: 0.15–0.99 m high, 0.9–1 m away; middle:
+    /// 1–2 m). Returns (height above the feet, distance to its far side).
+    fn obstacle_ahead(&self, world: &CollisionWorld) -> Option<(f32, f32, bool)> {
+        let k = &self.lib.constants;
+        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
+        let feet = self.body.pos;
+        let reach = k.freerun("kMaxDistanceOfLowObstacle", 1.0) + physics::RADIUS + 0.4;
+        // Something at knee height ahead...
+        let knee = world.raycast(feet + Vec3::Y * 0.3, fwd, reach)?;
+        if knee.normal.y > 0.5 {
+            return None;
+        }
+        // ...find its top just beyond the front face.
+        let probe_xz = knee.point + fwd * 0.15;
+        let max_h = k.freerun("kMaxHeightOfMiddleObstacle", 2.0);
+        let top = world.raycast(Vec3::new(probe_xz.x, feet.y + max_h + 0.5, probe_xz.z), Vec3::NEG_Y, max_h + 0.5)?;
+        let h = top.point.y - feet.y;
+        let low = (k.freerun("kMinHeightOfLowObstacle", 0.15)..=k.freerun("kMaxHeightOfLowObstacle", 0.99)).contains(&h);
+        let middle = (k.freerun("kMinHeightOfMiddleObstacle", 1.0)..=max_h).contains(&h);
+        if !(low || middle) {
+            return None;
+        }
+        // Room above it for the body.
+        if world.raycast(top.point + Vec3::Y * 0.05, Vec3::Y, physics::HEIGHT).is_some() {
+            return None;
+        }
+        Some((h, knee.t, middle))
+    }
+
+    /// One 60 Hz tick.
+    pub fn tick(&mut self, pad: &PadState, cam_yaw: f32, world: &CollisionWorld) -> TickOut {
+        let dt = 1.0 / FRAMES_PER_SECOND;
+        self.tick += 1;
+        self.act_time += dt;
+        // Input buffers (`0x00A9A4C0`).
+        self.light_buffer = self.light_buffer.saturating_sub(1);
+        self.strong_buffer = self.strong_buffer.saturating_sub(1);
+        self.jump_buffer = self.jump_buffer.saturating_sub(1);
+        if pad.pressed(action::LIGHT_ATTACK) {
+            self.light_buffer = BUFFER_TICKS;
+        }
+        if pad.pressed(action::STRONG_ATTACK) {
+            self.strong_buffer = BUFFER_TICKS;
+        }
+        if pad.pressed(action::JUMP) {
+            self.jump_buffer = BUFFER_TICKS;
+        }
+        let k = self.lib.constants.clone();
+        let moving = self.moving(pad);
+        let dir = Self::stick_dir(pad, cam_yaw).filter(|_| moving);
+        let target_yaw = dir.map(|d| d.x.atan2(d.z));
+
+        // --- State logic (before the motion step) ---
+        match self.act {
+            Act::Idle => {
+                if let Some(next) = self.ground_choice(pad) {
+                    self.enter(next, pad, cam_yaw);
+                } else if self.drawn {
+                    self.idle_time += dt;
+                    if self.idle_time > SHEATHE_DELAY {
+                        self.enter(Act::Sheathe, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Sheathe => {
+                if let Some(next) = self.ground_choice(pad) {
+                    self.enter(next, pad, cam_yaw);
+                } else if self.player.finished() {
+                    self.drawn = false;
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+            Act::Walk | Act::Run => {
+                match self.ground_choice(pad) {
+                    None => self.enter(Act::Stop, pad, cam_yaw),
+                    Some(next) if next != self.act && !(matches!(next, Act::Walk | Act::Run) && self.act_time < 0.1) => self.enter(next, pad, cam_yaw),
+                    _ => {}
+                }
+                // Start motion → loop.
+                if matches!(self.act, Act::Walk | Act::Run) && self.player.finished() {
+                    let id = match (self.act, self.drawn) {
+                        (Act::Walk, false) => anim::WALK_LOOP,
+                        (Act::Walk, true) => anim::WALK_LOOP_DRAWN,
+                        (_, false) => anim::RUN_LOOP,
+                        (_, true) => anim::RUN_LOOP_DRAWN,
+                    };
+                    self.play_id(id, 5.0);
+                }
+                if let Some(t) = target_yaw {
+                    self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, 0.0);
+                }
+            }
+            Act::Stop | Act::Land | Act::NinjaStop => {
+                let (f0, _) = self.player.flags();
+                let unit_cancel = self.cancel_frame_reached();
+                if (f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) && self.ground_choice(pad).is_some() {
+                    let next = self.ground_choice(pad).unwrap();
+                    self.enter(next, pad, cam_yaw);
+                } else if self.player.finished() {
+                    let next = if self.act == Act::Land && moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
+                    self.enter(next, pad, cam_yaw);
+                }
+            }
+            Act::NinjaRun => {
+                if self.jump_buffer > 0 {
+                    self.enter(Act::Jump { ninja: true }, pad, cam_yaw);
+                } else if self.light_buffer > 0 || self.strong_buffer > 0 {
+                    let chain = if self.light_buffer > 0 { Chain::Light } else { Chain::Strong };
+                    self.enter(Act::Attack { chain, step: 0 }, pad, cam_yaw);
+                } else if !moving || !pad.held(action::NINJA_RUN) {
+                    let next = if moving { Act::Run } else { Act::NinjaStop };
+                    self.enter(next, pad, cam_yaw);
+                } else {
+                    if self.player.finished() {
+                        self.play_id(anim::NINJA_LOOP, 3.0);
+                    }
+                    if let Some(t) = target_yaw {
+                        // `DashStatePl0010_execute` (`0x00BDD4E0`): during the
+                        // start motions (map 0x36 / 0x37) rate 0.3, max π, no
+                        // threshold; then constant +0x168 / +0x16C° /
+                        // threshold +0x154°.
+                        let starting = self.lib.map.get(anim::NINJA_START).is_some_and(|u| self.player.is(&u.motion));
+                        let (rate, max, thr) = if starting {
+                            (0.3, std::f32::consts::PI, 0.0)
+                        } else {
+                            (k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians())
+                        };
+                        // Reversals: the exe switches to its Turn state
+                        // (`0x00BB8DD0`); DEVIATION: we turn at the ground rate.
+                        let big = wrap_angle(t - self.yaw).abs() > 2.0;
+                        self.yaw = if big { turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, 0.0) } else { turn_toward(self.yaw, t, rate, max, thr) };
+                    }
+                    if let Some((h, d, middle)) = self.obstacle_ahead(world) {
+                        self.start_vault(h, d, middle);
+                    }
+                }
+            }
+            Act::Vault => {
+                if self.player.finished() {
+                    let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else if moving { Act::Run } else { Act::Idle };
+                    self.body.grounded = physics::ground_distance(world, self.body.pos, 0.3).is_some();
+                    if !self.body.grounded {
+                        self.enter(Act::Fall { ninja: next == Act::NinjaRun }, pad, cam_yaw);
+                    } else {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Jump { ninja } => {
+                if !self.player.is(self.lib.map.get(anim::JUMP_AIR).map_or("", |u| u.motion.as_str()))
+                    && !self.player.is(self.lib.map.get(anim::NINJA_JUMP_AIR).map_or("", |u| u.motion.as_str()))
+                    && self.player.finished()
+                {
+                    self.play_id(if ninja { anim::NINJA_JUMP_AIR } else { anim::JUMP_AIR }, 2.0);
+                }
+                if self.body.vel_y < 0.0 && self.act_time > 0.4 {
+                    let far = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_none();
+                    if far && self.player.finished() {
+                        self.enter(Act::Fall { ninja }, pad, cam_yaw);
+                    }
+                }
+                self.steer_air(dir, pad, ninja, &k, target_yaw);
+            }
+            Act::Fall { ninja } => {
+                self.steer_air(dir, pad, ninja, &k, target_yaw);
+            }
+            Act::Attack { chain, step } => {
+                let (f0, _) = self.player.flags();
+                let wants = if self.light_buffer > 0 {
+                    Some(Chain::Light)
+                } else if self.strong_buffer > 0 {
+                    Some(Chain::Strong)
+                } else {
+                    None
+                };
+                if let (Some(c), true) = (wants, f0 & flag0::COMBO != 0) {
+                    let next_step = if c == chain { step + 1 } else { 0 };
+                    let len = if c == Chain::Light { LIGHT_CHAIN.len() } else { STRONG_CHAIN.len() };
+                    self.enter(Act::Attack { chain: c, step: next_step % len }, pad, cam_yaw);
+                } else if self.jump_buffer > 0 && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
+                    self.enter(Act::Jump { ninja: false }, pad, cam_yaw);
+                } else if f0 & flag0::MOVE_CANCEL != 0 && moving {
+                    let next = self.ground_choice(pad).unwrap_or(Act::Idle);
+                    self.enter(next, pad, cam_yaw);
+                } else if self.player.finished() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+        }
+
+        // --- Motion step: root motion, sounds ---
+        let mut out = TickOut::default();
+        let root: RootDelta = self.player.step(1.0, &mut out.sounds);
+        out.sword_active = self.player.sword_active();
+        self.yaw = wrap_angle(self.yaw + root.yaw);
+        let rot = Quat::from_rotation_y(self.yaw);
+        let mut delta = rot * root.translation;
+
+        // --- Physics ---
+        let gravity = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
+        let before = self.body.pos;
+        match self.act {
+            Act::Vault => {
+                // Kinematic: the motion carries the body over the obstacle.
+                self.body.pos += delta;
+                self.body.pos = physics::depenetrate(world, self.body.pos);
+                self.body.vel_y = 0.0;
+            }
+            Act::Jump { .. } | Act::Fall { .. } => {
+                delta.y = 0.0;
+                let air = Vec3::new(delta.x, 0.0, delta.z) + self.air_vel * dt;
+                let r = physics::move_body(world, &mut self.body, air, dt, gravity);
+                if r.wall != Vec3::ZERO {
+                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
+                }
+                if r.landed || self.body.grounded {
+                    self.enter(Act::Land, pad, cam_yaw);
+                }
+            }
+            _ => {
+                delta.y = 0.0;
+                physics::move_body(world, &mut self.body, delta, dt, gravity);
+                if !self.body.grounded {
+                    // Off a ledge: fall when the ground is far enough.
+                    let near = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_some();
+                    if !near {
+                        let ninja = self.act == Act::NinjaRun;
+                        self.enter(Act::Fall { ninja }, pad, cam_yaw);
+                    }
+                }
+            }
+        }
+        let moved = self.body.pos - before;
+        self.ground_vel = Vec3::new(moved.x, 0.0, moved.z) / dt;
+        out
+    }
+
+    fn steer_air(&mut self, dir: Option<Vec3>, pad: &PadState, ninja: bool, k: &super::motion::Constants, target_yaw: Option<f32>) {
+        let dt = 1.0 / FRAMES_PER_SECOND;
+        let max = if ninja { k.max_velocity_of_jump * 1.5 * FRAMES_PER_SECOND } else { AIR_SPEED_GROUND_JUMP };
+        let want = dir.map_or(Vec3::ZERO, |d| d * max * (pad.left.length() / 1000.0).min(1.0));
+        let diff = want - self.air_vel;
+        let step = AIR_ACCEL * dt;
+        if dir.is_some() {
+            self.air_vel += diff.clamp_length_max(step);
+        }
+        if let Some(t) = target_yaw {
+            // `FreeFallStatePl0010_execute` (`0x00BDE9A0`): constant +0x168 /
+            // +0x16C°, no threshold (used for jumps too; inferred).
+            self.yaw = turn_toward(self.yaw, t, k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), 0.0);
+        }
+    }
+
+    fn cancel_frame_reached(&self) -> bool {
+        let Some(t) = &self.player.cur else { return false };
+        self.lib.map.units.values().find(|u| u.motion == t.name).is_some_and(|u| u.cancel_start >= 0 && t.frame >= u.cancel_start as f32)
+    }
+
+    fn start_vault(&mut self, height: f32, dist: f32, middle: bool) {
+        // Motions are authored for a 0.5 m (low) / 1 m (middle) obstacle at
+        // 1 m / 2 m; the root motion is scaled to this one.
+        let (ids, base_h, base_d) = if middle { (anim::VAULT_MIDDLE, 1.0, 2.0) } else { (anim::VAULT_LOW, 0.5, 1.0) };
+        let id = ids[self.vault_side % 2];
+        self.vault_side += 1;
+        let Some(u) = self.lib.map.get(id).cloned() else { return };
+        let reach = (dist + 0.3).max(0.5);
+        let scale = Vec3::new(1.0, (height + 0.02) / base_h, (reach / base_d).clamp(0.5, 2.0));
+        self.set(Act::Vault);
+        self.play_motion(&u.motion, false, u.interpolate.unwrap_or(3.0), 0.0, scale);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn turning() {
+        // 0.3 of the remaining angle, at most 30° a tick.
+        let y = turn_toward(0.0, 1.0, 0.3, TURN_MAX, 0.0);
+        assert!((y - 0.3).abs() < 1e-6);
+        let y = turn_toward(0.0, 3.0, 0.3, TURN_MAX, 0.0);
+        assert!((y - TURN_MAX).abs() < 1e-6);
+        // Within the threshold nothing happens; wrap-around takes the short way.
+        assert_eq!(turn_toward(0.0, 0.1, 0.5, 1.0, 0.12), 0.0);
+        // Past the threshold the rate ramps in: 0.08 rad past → 0.306 of it.
+        let y = turn_toward(0.0, 0.2, 0.5, 1.0, 0.12);
+        assert!((y - 0.2 * 0.5 * 0.08 * TURN_RAMP).abs() < 1e-5, "{y}");
+        // Rate 1 with max π snaps.
+        assert!((turn_toward(0.0, 2.5, 1.0, std::f32::consts::PI, 0.0) - 2.5).abs() < 1e-6);
+        // 3.0 → -3.0 is 0.28 rad through ±π, reached in one step.
+        let y = turn_toward(3.0, -3.0, 1.0, 1.0, 0.0);
+        assert!((y + 3.0).abs() < 1e-5, "{y}");
+        let y = turn_toward(3.0, -3.0, 0.5, 1.0, 0.0);
+        assert!(y > 3.0, "{y}");
+    }
+}

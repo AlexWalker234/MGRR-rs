@@ -25,10 +25,16 @@ Window controls:
 | Where | Input |
 |---|---|
 | Title | any key / pad button = PRESS ANY KEY; Up/Down, W/S, D-pad or left stick = cursor; Enter/Space/pad A/Start = confirm; Esc / pad Back = quit |
-| Stage | orbit camera around Raiden: left/right drag or right stick orbits, wheel or triggers zoom; `Tab` / pad Y toggles a fly camera (WASD, Q/E, Shift, drag to look, wheel = speed); Esc returns to the title |
+| Stage (play mode) | Raiden with the game's PC / pad bindings (`docs/player.md`): WASD / left stick move (Tab = walk), mouse / right stick camera (middle mouse / R3 = reset), Space / A jump, left / right mouse or X / Y attack, Ctrl / RT (hold) ninja run; `F1` toggles a free fly camera (WASD, Q/E, Shift, drag to look, wheel = speed); Esc returns to the title |
+| Stage with `--anim` | orbit camera around Raiden: left/right drag or right stick orbits, wheel or triggers zoom; `F1` fly camera |
 
-Raiden plays the motion script of the UI milestone (idle, run start, ninja run in
-place, the attack chain, idle) on a loop. No player controller yet (subsystem 11).
+Without `--anim` Raiden is played (subsystem 11, `docs/player.md`): the
+controller and its states from the exe, the stage's Havok collision, the game
+camera from `CameraFactor*.bxm`, his life on the HUD. `--input-script file`
+drives him from a script (deterministic captures; the devices are ignored),
+`--record-input file` writes what was played in the same format. With `--anim`
+he plays that motion script on a loop with the orbit camera (single-motion
+captures).
 
 Headless captures (no window, deterministic, see "Captures" below):
 
@@ -121,13 +127,13 @@ capture gate is open):
 
 | Set | Original | Systems |
 |---|---|---|
-| `Input` | pad update `0x00A1E8A0` | `input::hand_over` (presses gathered every frame in `PreUpdate`, handed to exactly one tick) |
-| `Ui` | UI list `0x00D20CF0` | `title::title_tick` (menu, fade out), `ingame::stage_flow` (fade-in, Esc), then `ui::update_hud` (HUD values, subtitles) |
-| `Objects` | object tasks `0x00DD8DA0` | — (phase scripts, enemies: later subsystems) |
-| `Motion` | (inside the object tasks) | `anim::animate` (pose at the tick time, `SeTrack` sounds), `player::attach_sword` |
+| `Input` | pad update `0x00A1E8A0` | `input::hand_over` (devices gathered every frame in `PreUpdate`, or the input script, → exactly one pad block per tick; `--record-input`) |
+| `Ui` | UI list `0x00D20CF0` | `title::title_tick` (menu, fade out), `ingame::stage_flow` (fade-in, Esc), then `ui::update_hud` (HUD values, life from `PlayerStatus` in play mode, subtitles) |
+| `Objects` | object tasks `0x00DD8DA0` | `player::player_tick` (controller: states, motions, root motion, capsule through the collision, SFX; `docs/player.md`) |
+| `Motion` | (inside the object tasks) | `anim::animate` (scripted pose at the tick time, `SeTrack` sounds; play mode: the controller's pose), `player::pose_parts`, `player::attach_sword` |
 | `Effects` | effect tasks | `fx::step_effects` (one 1/60 s step per tick; the trail samples the blade of the previous tick, the viewer's timing) |
-| `Collision` | ray casts `0x00907360` | — (subsystem 11) |
-| `Camera` | view constants `0x00FC1520` | `camera::scripted_camera` (path / fixed cameras at the tick time) |
+| `Collision` | ray casts `0x00907360` | — (the player's queries run inside `player_tick` on `collision::CollisionWorld`) |
+| `Camera` | view constants `0x00FC1520` | `camera::scripted_camera` (play mode: the game camera `follow_cam::FollowCam`; else path / fixed cameras at the tick time) |
 | `Sound` | sound manager `0x00E5DA00` | `audio::tick_audio` (listener = camera, player position, BGM director, timed cues, queued events at their sample, offline mix in captures) |
 | `Clock` | — | `game::advance_clock` |
 
@@ -143,11 +149,11 @@ real time.
 |---|---|---|
 | `GamePlugin` | `game.rs` | states, `GameSet`, clock, `SimGate` |
 | `GameRenderPlugin` | `render/` | `D3dMaterial`, built-in shaders, texture cache, background pass, `RenderStatus` |
-| `InputPlugin` | `input.rs` | keyboard + gamepad → menu actions |
-| `CameraPlugin` | `camera.rs` | game camera entity, scripted / orbit / fly control |
+| `InputPlugin` | `input.rs` | keyboard + gamepad → menu actions; the player's pad block (key config, XInput layout, input scripts / recording) |
+| `CameraPlugin` | `camera.rs`, `follow_cam.rs` | game camera entity: game follow camera (play mode), scripted / orbit / fly control |
 | `AnimPlugin` | `anim.rs` | `Animator` (mgrr-anim) → skeleton pose → joint entities |
 | `StagePlugin` | `stage.rs` | stage spawn/unload, water time, background gradient |
-| `PlayerPlugin` | `player.rs` | Raiden in the phase's costume (body + hair / visor / sheath / face parts) + blade on bone `0x700` |
+| `PlayerPlugin` | `player/` | Raiden in the phase's costume (body + hair / visor / sheath / face parts) + blade on bone `0x700` (sheath bone `0x700` while sheathed); the controller (`docs/player.md`) |
 | `FxPlugin` | `fx/` | mgrr-fx simulation + Bevy effects pass |
 | `UiPlugin` | `ui/` | mgrr-ui title / HUD / subtitles + gamma-space UI pass |
 | `AudioPlugin` | `audio.rs` | mgrr-audio engine resource, cpal or offline |
@@ -372,7 +378,10 @@ Screenshot time: `--anim-time` is rounded to a whole tick (the frame after
 `round(t·60)` ticks of the state); the viewer evaluates Raiden and the camera at the
 exact time, so only tick-aligned times compare 1:1. A recording covers every frame
 of the title and the stage (the loading frames are not part of it), like the viewer's
-title prelude. Milestone commands: CLAUDE.md §8.
+title prelude. Play-mode captures are deterministic too: the input script is read
+per tick (`GameClock::tick`, from the stage start), e.g.
+`--stage pa10 --input-script crates/mgrr-game/examples/pa10_player.input --record x.mp4 --seconds 20`.
+Milestone commands: CLAUDE.md §8.
 
 ## Parity with the viewer
 
@@ -410,7 +419,9 @@ What it took (each was a visible or audible difference first):
 - Shaders: model materials use the game's translated shaders; shadows, glare, exposure,
   the sea, effects and UI shaders are still ours (`docs/shaders.md`). The parity numbers
   above are for `--standin-shaders` (the viewer's look).
-- No player controller, game camera, collision (subsystem 11); Raiden runs a script.
+- Player (subsystem 11, `docs/player.md`): locomotion, ninja run with low / middle
+  vaults, jump / fall / land, light and strong chains, game camera and collision
+  are in; Blade Mode, parry, Zandatsu, higher parkour and enemies are not.
 - Loading blocks the app for about 3 s (release; 2.2 s of it decoding the stage BGM);
   no loading screen. The title blocks 2.5 s decoding its BGM.
 - The title logo movie still decodes through the ffmpeg executable (`mgrr-ui`).

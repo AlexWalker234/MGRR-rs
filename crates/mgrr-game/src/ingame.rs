@@ -72,6 +72,8 @@ fn try_load(world: &mut World) -> Result<()> {
         let n = fx.preload_textures(&mut up.images, bc);
         info!("effects: {n} texture frames preloaded");
         stage.water = spawn_water(&mut commands, &mut up, &fx.lib, &stage.lighting, &stage.scene);
+        // Collision of the rooms and the placed objects (Havok .hkx).
+        commands.insert_resource(crate::collision::load_stage_collision(&vfs, &stage.desc, &stage.objects));
         if !cli.no_player {
             spawn_player(&mut commands, &mut up, &vfs, &stage, &cli, &mut inv)?;
         }
@@ -81,7 +83,7 @@ fn try_load(world: &mut World) -> Result<()> {
     // Trail windows from Raiden's motion script.
     let windows: Vec<(f32, f32)> = {
         let mut q = world.query_filtered::<&Animator, With<Player>>();
-        q.iter(world).next().map(|a| a.script.attack_windows()).unwrap_or_default()
+        q.iter(world).next().and_then(|a| a.scripted.as_ref()).map(|s| s.script.attack_windows()).unwrap_or_default()
     };
     if !windows.is_empty() {
         info!("attack windows: {windows:.2?}");

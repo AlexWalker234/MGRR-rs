@@ -15,6 +15,8 @@ pub mod audio;
 pub mod camera;
 pub mod capture;
 pub mod cli;
+pub mod collision;
+pub mod follow_cam;
 pub mod fx;
 pub mod game;
 pub mod ingame;

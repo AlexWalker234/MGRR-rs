@@ -1,0 +1,27 @@
+# R-00 (pa10) player capture (progress/2026-10-04_11_player.mp4):
+#   mgrr --stage pa10 --input-script crates/mgrr-game/examples/pa10_player.input --record x.mp4 --seconds 20
+# Run, turn the camera, ninja run over the white car (low vault) and the blue
+# car (middle vault), run along it, camera orbit, running jump, light combo
+# (2100-2101-2120-2121-2122), strong attacks (2200-2203), camera turn while
+# attacking, run with the blade drawn and jump.
+# Format: <t0>[-<t1>] <items>; keys held over the range (a single time = one
+# tick tap); mouse dx dy = pixels per tick; see crates/mgrr-game/src/input.rs.
+1.0-2.0 W
+1.0-1.5 mouse -5.5 0
+2.0-5.6 W Ctrl
+3.5-3.9 mouse 13 0
+5.6-6.9 W
+5.45-5.95 mouse -13 0
+7.6-8.8 mouse -4.75 0
+9.0-10.3 W
+9.7 Space
+11.0 LMB
+11.45 LMB
+11.9 LMB
+12.35 LMB
+12.8 LMB
+14.6 RMB
+15.2 RMB
+15.4-16.4 mouse 12.3 -1
+16.6-18.4 W
+17.4 Space

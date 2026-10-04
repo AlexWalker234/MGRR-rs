@@ -12,9 +12,10 @@
 //! A `MotionScript` is the viewer's `--anim` schedule: motions that each loop
 //! for a time, cross-faded into the next; the last one loops forever. Its
 //! `SeTrack` (sound) and `AttackTrack` (hit / trail windows) events come from
-//! `<motion>_0_seq.bxm` and fire when the script time passes them.
-//! DEVIATION: no player controller yet (subsystem 11), so the script stands
-//! in for the game's motion selection.
+//! `<motion>_0_seq.bxm` and fire when the script time passes them. It is used
+//! with `--anim` (single-motion captures); in play mode the animator is
+//! `Animator::controlled` and the player controller (`player::controller`)
+//! sets its pose every tick.
 
 use crate::game::{AppState, GameSet};
 // anyhow's `Context` under the name of Bevy's prelude `ContextExt`, which it
@@ -153,10 +154,8 @@ pub fn motion_events(dat: &Dat, motion: &str) -> MotionEvents {
     (sounds, attacks)
 }
 
-/// A character's skeleton, motion player and pose.
-#[derive(Component)]
-pub struct Animator {
-    pub skeleton: Skeleton,
+/// A motion script being played (`--anim`).
+pub struct Scripted {
     pub player: AnimPlayer,
     pub script: MotionScript,
     /// Loop length of each motion in seconds (`frame_count - 1` frames).
@@ -165,6 +164,14 @@ pub struct Animator {
     pub time: f32,
     /// Motion sounds are posted up to here (end of the last tick).
     pub sounds_until: f32,
+}
+
+/// A character's skeleton and pose; driven by a motion script (`--anim`) or
+/// by a controller that writes `pose` / `world` itself.
+#[derive(Component)]
+pub struct Animator {
+    pub skeleton: Skeleton,
+    pub scripted: Option<Scripted>,
     pub pose: Pose,
     /// Model-space bone matrices of `pose`.
     pub world: Vec<Mat4>,
@@ -173,6 +180,19 @@ pub struct Animator {
 }
 
 impl Animator {
+    /// A pose holder for a controller-driven character (bind pose).
+    pub fn controlled(skeleton: Skeleton) -> Animator {
+        let pose = skeleton.bind_pose();
+        let mut world = Vec::new();
+        skeleton.world_matrices(&pose, &mut world);
+        Animator { skeleton, scripted: None, pose, world, joints: Vec::new() }
+    }
+
+    /// Sets the pose and recomputes the bone matrices.
+    pub fn set_pose(&mut self) {
+        self.skeleton.world_matrices(&self.pose, &mut self.world);
+    }
+
     /// Binds the script's motions (from `dat`) to `wmb`'s skeleton.
     pub fn load(dat_bytes: &[u8], wmb: &Wmb, script: &[(String, f32)], fade: f32) -> Result<Animator> {
         let dat = Dat::parse(dat_bytes)?;
@@ -197,11 +217,13 @@ impl Animator {
         let pose = skeleton.bind_pose();
         Ok(Animator {
             skeleton,
-            player: AnimPlayer::new(motions),
-            script: MotionScript { motions: defs, fade: fade.max(0.0) },
-            loop_seconds: loops,
-            time: 0.0,
-            sounds_until: f32::NEG_INFINITY,
+            scripted: Some(Scripted {
+                player: AnimPlayer::new(motions),
+                script: MotionScript { motions: defs, fade: fade.max(0.0) },
+                loop_seconds: loops,
+                time: 0.0,
+                sounds_until: f32::NEG_INFINITY,
+            }),
             pose,
             world: Vec::new(),
             joints: Vec::new(),
@@ -213,18 +235,19 @@ impl Animator {
     /// whole slot, then the current one cross-faded in and advanced by the
     /// time into its slot. Accumulating per-tick steps instead drifts by a few
     /// ULPs and can land on the other side of a loop wrap (a one-frame pose
-    /// flip at 1.47 s of the default script).
+    /// flip at 1.47 s of the default script). No-op without a script.
     pub fn advance_to(&mut self, t: f32) {
-        let (seg, local) = self.script.segment_local(t);
+        let Some(s) = self.scripted.as_mut() else { return };
+        let (seg, local) = s.script.segment_local(t);
         if seg > 0 {
-            self.player.play(seg - 1, true, 0.0);
-            self.player.update(self.script.motions[seg - 1].seconds);
+            s.player.play(seg - 1, true, 0.0);
+            s.player.update(s.script.motions[seg - 1].seconds);
         }
-        let fade = if seg > 0 { self.script.fade * FRAMES_PER_SECOND } else { 0.0 };
-        self.player.play(seg, true, fade);
-        self.player.update(local);
-        self.time = t;
-        self.player.pose(&self.skeleton, &mut self.pose);
+        let fade = if seg > 0 { s.script.fade * FRAMES_PER_SECOND } else { 0.0 };
+        s.player.play(seg, true, fade);
+        s.player.update(local);
+        s.time = t;
+        s.player.pose(&self.skeleton, &mut self.pose);
         self.skeleton.world_matrices(&self.pose, &mut self.world);
     }
 
@@ -263,14 +286,18 @@ pub fn animate(clock: Res<crate::game::GameClock>, mut queue: ResMut<crate::audi
     let t = clock.seconds();
     let tick_end = t + 1.0 / crate::game::GameClock::HZ;
     for (mut a, mut c, sounds) in &mut q {
+        if a.scripted.is_none() {
+            continue;
+        }
         c.seconds = t;
         a.advance_to(t);
-        if let Some(s) = sounds {
-            for (at, name) in a.script.sounds_in(&a.loop_seconds, a.sounds_until, tick_end) {
-                queue.post(name, s.object, at);
+        let Some(s) = a.scripted.as_mut() else { continue };
+        if let Some(o) = sounds {
+            for (at, name) in s.script.sounds_in(&s.loop_seconds, s.sounds_until, tick_end) {
+                queue.post(name, o.object, at);
             }
         }
-        a.sounds_until = tick_end;
+        s.sounds_until = tick_end;
     }
 }
 

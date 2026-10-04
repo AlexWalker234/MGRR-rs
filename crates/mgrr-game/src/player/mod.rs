@@ -9,11 +9,19 @@
 //! `pl0100` with hair `pl0101`, visor `pl0104`, sheath `pl0103` on the hip
 //! helper `0x711` and face `pl0106`; other phases use the saved costume
 //! (a new game: the Custom Body `pl1010`). `--costume N` overrides it.
-//! DEVIATION: no player controller yet (subsystem 11); the blade stays in
-//! the hand (the game sheathes it on the sheath's bone `0x700`).
+//!
+//! Without `--anim` Raiden is played: `controller.rs` (states, motions,
+//! input), `motion.rs` (animation map, sequences, root motion),
+//! `physics.rs` (the character capsule). The blade is in the hand while
+//! drawn and in the sheath (`pl0103` bone `0x700`) otherwise. See
+//! `docs/player.md`.
+
+pub mod controller;
+pub mod motion;
+pub mod physics;
 
 use crate::anim::{AnimClock, Animator};
-use crate::game::{AppState, GameSet, GameVfs};
+use crate::game::{AppState, GameClock, GameSet, GameVfs};
 use crate::render::d3d::Category;
 use crate::render::model::{inverse_bindposes, upload_model, GameModel};
 use crate::render::spawn_model_draws;
@@ -92,7 +100,14 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     let files = ObjectFiles::load(vfs, &body_path).with_context(|| format!("loading {body_path}"))?;
     let (wmb, tex) = files.model()?;
     let motions = vfs.read(&cli.anim_dat).with_context(|| format!("loading {}", cli.anim_dat))?;
-    let mut animator = Animator::load(&motions, &wmb, &cli.motion_script()?, cli.fade)?;
+    let (mut animator, controller) = if cli.play_mode() {
+        let lib = motion::MotionLib::load(motions, "pl0010", Skeleton::from_wmb(&wmb))?;
+        let start = stage.start;
+        let c = controller::Controller::new(lib, start.position, start.yaw_degrees.to_radians());
+        (Animator::controlled(Skeleton::from_wmb(&wmb)), Some(c))
+    } else {
+        (Animator::load(&motions, &wmb, &cli.motion_script()?, cli.fade)?, None)
+    };
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
     // Hair: the wig's textures under the placeholders' ids, searched first.
@@ -113,6 +128,11 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
     let joints: Vec<Entity> = (0..=wmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
     animator.joints = joints.clone();
     animator.advance_to(0.0);
+    let mut controller = controller;
+    if let Some(c) = controller.as_mut() {
+        c.player.pose(&animator.skeleton, &mut animator.pose);
+        animator.set_pose();
+    }
     let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
     spawn_model_draws(commands, root, &model, Some(&skin), true);
 
@@ -155,6 +175,9 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new() });
     }
     commands.entity(root).insert((animator, AnimClock::default(), crate::anim::MotionSounds { object: PLAYER_OBJECT }, parts));
+    if let Some(c) = controller {
+        commands.entity(root).insert(c);
+    }
 
     if !cli.no_sword {
         let path = costume::object_path(loadout.blade_id()).unwrap_or_else(|| "pl/pl0102.dat".into());
@@ -197,21 +220,104 @@ fn hide_meshes(model: &mut GameModel, visible: impl Fn(&str) -> bool) {
     }
 }
 
+/// What other systems read about the player (HUD, camera, sound).
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct PlayerStatus {
+    pub active: bool,
+    pub life: f32,
+    /// Feet position and facing.
+    pub position: Vec3,
+    pub yaw: f32,
+    pub state: &'static str,
+    /// Motion number of the current motion (`0x2100` for `pl0010_2100`),
+    /// for the camera's `IncMotion` ranges.
+    pub motion_no: u32,
+    pub drawn: bool,
+    pub grounded: bool,
+}
+
+impl Default for PlayerStatus {
+    fn default() -> Self {
+        PlayerStatus { active: false, life: 1.0, position: Vec3::ZERO, yaw: 0.0, state: "", motion_no: 0, drawn: false, grounded: true }
+    }
+}
+
+/// Yaw (radians, `atan2(dx, dz)` of the view direction) of the camera the
+/// stick is relative to; the camera writes it each tick (the exe copies the
+/// camera matrix to the player at `+0xD40`).
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct CameraYaw(pub f32);
+
 pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedUpdate, (attach_sword, pose_parts).in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)))
+        app.init_resource::<PlayerStatus>()
+            .init_resource::<CameraYaw>()
+            .add_systems(FixedUpdate, player_tick.in_set(GameSet::Objects).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (pose_parts, attach_sword).chain().in_set(GameSet::Motion).after(crate::anim::animate).run_if(in_state(AppState::InGame)))
+            .add_systems(OnExit(AppState::InGame), |mut s: ResMut<PlayerStatus>| *s = PlayerStatus::default())
             .add_systems(PostUpdate, sync_part_joints.after(TransformSystems::Propagate));
     }
 }
 
-/// The sword follows bone 0x700 of the posed skeleton (before the effects
-/// step samples the blade for the trail).
-fn attach_sword(stage: Option<Res<StageInfo>>, player: Query<&Animator, With<Player>>, mut swords: Query<(&mut Sword, &mut Transform)>) {
-    let (Some(stage), Ok(anim)) = (stage, player.single()) else { return };
-    let Some(bone) = anim.bone_world(SWORD_BONE) else { return };
-    let m = stage.start_transform() * bone;
+/// Number of a motion name (`pl0010_2100` → 0x2100).
+pub fn motion_number(name: &str) -> u32 {
+    name.rsplit('_').next().and_then(|n| u32::from_str_radix(n, 16).ok()).unwrap_or(0)
+}
+
+/// Fixed step (object tasks): the controller reads this tick's pad, moves
+/// Raiden through the collision, poses him and posts his motion sounds.
+#[allow(clippy::too_many_arguments)]
+fn player_tick(
+    clock: Res<GameClock>,
+    input: Res<crate::input::PlayerInput>,
+    cam: Res<CameraYaw>,
+    world: Option<Res<crate::collision::CollisionWorld>>,
+    mut q: Query<(&mut controller::Controller, &mut Animator, &mut Transform), With<Player>>,
+    mut queue: ResMut<crate::audio::SoundQueue>,
+    fx: Option<ResMut<crate::fx::Effects>>,
+    mut status: ResMut<PlayerStatus>,
+) {
+    let Ok((mut c, mut a, mut t)) = q.single_mut() else { return };
+    let empty = crate::collision::CollisionWorld::default();
+    let world = world.as_deref().unwrap_or(&empty);
+    let out = c.tick(&input.pad, cam.0, world);
+    let a = &mut *a;
+    c.player.pose(&a.skeleton, &mut a.pose);
+    a.set_pose();
+    *t = Transform::from_translation(c.body.pos).with_rotation(Quat::from_rotation_y(c.yaw));
+    let now = clock.seconds();
+    for (frac, name) in out.sounds {
+        queue.post(name, PLAYER_OBJECT, now + frac / GameClock::HZ);
+    }
+    if let Some(mut fx) = fx {
+        fx.sword_trail = Some(out.sword_active);
+    }
+    *status = PlayerStatus {
+        active: true,
+        life: c.life,
+        position: c.body.pos,
+        yaw: c.yaw,
+        state: c.act.name(),
+        motion_no: motion_number(c.player.name()),
+        drawn: c.drawn,
+        grounded: c.body.grounded,
+    };
+}
+
+/// The sword follows bone 0x700 of the posed skeleton while drawn, else the
+/// sheath's bone 0x700 (`docs/re/player.md`), before the effects step
+/// samples the blade for the trail.
+fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Controller>, &PlayerParts), With<Player>>, mut swords: Query<(&mut Sword, &mut Transform), Without<Player>>) {
+    let Ok((anim, root, ctl, parts)) = player.single() else { return };
+    let root = root.to_matrix();
+    let sheathed = ctl.is_some_and(|c| !c.drawn);
+    let in_sheath = sheathed
+        .then(|| parts.0.iter().find_map(|p| p.part.skeleton.index_of(SWORD_BONE).and_then(|i| p.world.get(i).copied())))
+        .flatten();
+    let Some(bone) = in_sheath.or_else(|| anim.bone_world(SWORD_BONE)) else { return };
+    let m = root * bone;
     for (mut s, mut t) in &mut swords {
         *t = Transform::from_matrix(m);
         s.base = m.transform_point3(BLADE_BASE);

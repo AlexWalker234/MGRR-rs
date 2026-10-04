@@ -295,6 +295,7 @@ impl Plugin for AudioPlugin {
 
 /// One 60 Hz sound frame: listener, player position, timed cues, queued
 /// events (at their sample inside the tick), BGM director, offline mixing.
+#[allow(clippy::too_many_arguments)]
 fn tick_audio(
     clock: Res<GameClock>,
     state: Res<State<AppState>>,
@@ -303,6 +304,7 @@ fn tick_audio(
     cams: Query<&Transform, With<GameCamera>>,
     stage: Option<Res<StageInfo>>,
     control: Option<Res<crate::camera::CameraControl>>,
+    player: Res<crate::player::PlayerStatus>,
 ) {
     let Some(mut audio) = audio else {
         queue.0.clear();
@@ -328,7 +330,9 @@ fn tick_audio(
         e.listener = Listener { position: eye, forward: fwd, up: Vec3::Y };
     }
     if *state.get() == AppState::InGame {
-        if let Some(s) = &stage {
+        if player.active {
+            e.set_position(PLAYER_OBJECT, player.position + Vec3::Y);
+        } else if let Some(s) = &stage {
             e.set_position(PLAYER_OBJECT, s.to_world(Vec3::new(0.0, 1.0, 0.0)));
         }
     } else {

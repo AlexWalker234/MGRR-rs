@@ -7,8 +7,8 @@
 //!   self-describing stream of class definitions and objects
 //!   ([`tagfile`]);
 //! * **packfiles** (`57 E0 E0 57 10 C0 C0 10`, 34 files, `hk_2010.2.0-r1`,
-//!   32-bit layout): memory images with fixup tables and the reflection
-//!   classes (`hkClass`) embedded in the data section ([`packfile`]).
+//!   32-bit layout): memory images with fixup tables, without reflection
+//!   data, read at known member offsets ([`packfile`]).
 //!
 //! Both are decoded into the same generic object model ([`HkxFile`]: objects
 //! of named classes with named members), from which [`physics`] extracts the

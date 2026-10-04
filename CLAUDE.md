@@ -105,7 +105,7 @@ Implemented parsers live in `crates/mgrr-formats`.
 | SCR | `.scr` | ✅ | 244/244 (2,570 embedded WMB4); room map pieces: name + pos/rot(rad)/scale + WMB offset; `docs/formats/scr.md` |
 | LY2 | `.ly2` | ✅ | 143/143, 3,870 instances; `bm`/`ba`/`bh` object placements, rotation = 3 × signed 20-bit angles; `docs/formats/ly2.md` |
 | GAD | `.gad` | 🔨 | `XML\0` BXM; `Work` blocks: 8 dir lights (polar/azimuth angles), ambient, hemisphere, apply scales, 16 `FogParam`, `Filter` (tone curve, saturation, colour) read in full (`mgrr_stage::gad`); Work selection, room lights, glare/exposure unused (`docs/stages.md`, `docs/re/shaders.md`) |
-| HKX | `.hkx` | ⏳ | Havok collision; read only what gameplay needs |
+| HKX | `.hkx` | ✅ | Havok 2010.2 collision: 1,237/1,238 parse (1,204 binary tagfiles — self-describing, reverse-engineered — and 34 32-bit packfiles read at fixed member offsets; 1 tagfile uses an unknown tag 14); rigid bodies + hulls (rebuilt from plane equations), boxes, capsules, lists, MOPP children, compressed meshes; `docs/formats/hkx.md` |
 | BNK | `.bnk` | ✅ | 449/449 (v72, some v70), every HIRC object consumed exactly; events/actions/sounds/containers/attenuations, custom states, music segments/tracks/switches/playlists (+ transition rules) and `STMG` typed; `docs/formats/bnk.md` |
 | WEM | `.wem` | ✅ | 9,618 in banks + 7,511 in `sound/stream*.cpk`; all Wwise Vorbis (fmt 0x42, `vorb` at fmt+0x18) except 1 PCM; 17,129/17,129 decode (`mgrr-audio`); `docs/formats/wem.md` |
 | WAI | `.wai` | ✅ | per-event max audible radius (event id, f32) — not a stream index; `docs/formats/wai.md` |
@@ -134,7 +134,8 @@ MGRR-rs/
   .cargo/config.toml      toolchain flags (gnullvm, static CRT)
   .mcp.json               Ghidra MCP server for Claude Code sessions in this folder
   crates/
-    mgrr-formats/         pure parsers (bytes in, structs out), no I/O
+    mgrr-formats/         pure parsers (bytes in, structs out), no I/O; hkx/ (Havok tagfile +
+                          packfile → object model → rigid bodies / shapes)
     mgrr-vfs/             finds the Steam install, mounts CPKs, reads files; ObjectFiles (dat+dtt)
     mgrr-render/          wgpu renderer (replaces D3D9): GpuModel, Renderer, OrbitCamera,
                           material shader-name classification, offscreen capture,
@@ -171,10 +172,16 @@ MGRR-rs/
                           the game's shaders translated at load time + constant provider;
                           filter.rs = filter00 colour grading pass; WMB4 → Bevy meshes,
                           DDS → Images, stand-in WESL shaders, background pass), anim.rs
-                          (mgrr-anim → joint entities), stage.rs, player.rs, fx/ (sim + fx pass),
-                          ui/ (mgrr-ui + gamma-space UI pass), audio.rs (mgrr-audio resource),
-                          camera.rs, input.rs, title.rs, ingame.rs, capture.rs (headless
-                          deterministic --screenshot / --record); docs/game.md
+                          (mgrr-anim → joint entities), stage.rs, player/ (mod.rs costume +
+                          spawn, controller.rs states / motions, motion.rs animation map + seq
+                          + constants + root motion, physics.rs capsule), collision.rs (HKX →
+                          triangle BVH, ray / swept-sphere queries), follow_cam.rs (game camera
+                          from CameraFactor*.bxm), fx/ (sim + fx pass), ui/ (mgrr-ui +
+                          gamma-space UI pass), audio.rs (mgrr-audio resource), camera.rs,
+                          input.rs (pad block, key config, input scripts), title.rs, ingame.rs,
+                          capture.rs (headless deterministic --screenshot / --record);
+                          examples/ player_sim (headless controller run) + collision_map;
+                          docs/game.md, docs/player.md
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
@@ -195,6 +202,8 @@ MGRR-rs/
     audio.md              sound engine: ids/names, event resolution, mixer, viewer hookup, gaps
     ui.md                 UI: exe map, drawing rules, title / HUD / subtitles, viewer, gaps
     game.md               the Bevy app: states, frame order, plugins, D3dMaterial, passes, captures
+    player.md             Raiden in play mode: input, state machine, motions, constants, capsule,
+                          collision, game camera (exe addresses), deviations
     shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
@@ -285,9 +294,16 @@ cargo run --release -p mgrr-viewer -- --stage pa10 --hud    # + HUD and radio su
   # --hud-at "3.5:life=0.58,energy=1,cells=3,state=16", --subtitle-at "1.0:5:2.6" (s:seq[:dur]);
   # with --title and --record: title -> key press -> fade -> stage with the HUD fading in
 cargo run --release -p mgrr-game                    # THE GAME (Bevy): title -> menu -> pa10 with HUD/BGM/SFX
-  # title: any key, Up/Down, Enter (pad: A/Start, D-pad/stick); stage: drag/right stick orbit,
-  # wheel zoom, Tab fly camera (WASD Q/E Shift), Esc back to the title
+  # title: any key, Up/Down, Enter (pad: A/Start, D-pad/stick); stage = PLAY MODE (docs/player.md):
+  # WASD move (Tab walk), mouse camera (MMB reset), Space jump, LMB/RMB light/strong attack,
+  # Ctrl (hold) ninja run; pad: sticks, A jump, X/Y attacks, RT ninja run; F1 fly camera
+  # (WASD Q/E Shift); Esc back to the title. With --anim: scripted motions + orbit camera
 cargo run --release -p mgrr-game -- --stage pa10    # straight into the stage (--title to keep the title)
+  # --input-script f.input (deterministic play; format in docs/player.md), --record-input f.input
+cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/examples/pa10_player.input 15
+  # headless controller + camera on the stage collision: state/pos/camera per 15 ticks
+cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap.png 50   # collision top view
+cargo test -p mgrr-formats --test collision -- --include-ignored --nocapture   # every .hkx + R-00 ground
   # headless + deterministic: --screenshot x.png --anim-time 4.6 | --record x.mp4 --seconds 15;
   # same stage/capture flags as the viewer (--anim, --camera-path, --fx, --hud-at, --subtitle-at,
   # --press-at, --title-seconds, ...), plus --no-hud, --confirm-at; env MGRR_MATERIALS=1
@@ -333,6 +349,15 @@ Gotchas:
   a here-string: write Python / scripts with the Write tool, not inline.
 - `re/commit_msg.txt` is shared scratch: rewrite it (Write) before every `git commit -F`,
   or the commit gets an earlier agent's message.
+- Player / collision: yaw is `atan2(dx, dz)` (0 = +Z) and **increasing yaw turns left**
+  (seen from above, +X is left of +Z in Bevy's right-handed Y-up frame); the camera's
+  mouse-right decreases it. Swept-sphere queries treat motion within ~0.006° of a surface
+  as parallel — the triangulated hulls carry normal noise, and an exact `< 0` test made
+  a capsule touching a wall "hit" it while stepping down (Raiden popped up and fell).
+  R-00's start area is closed by an invisible 23 m wall at x = 65 (`ra03_bar_*`).
+  Lay out input scripts with `--example player_sim` before rendering.
+- Pyghidra batch scripts (`re/p11/gh.py`, scratch): RTTI names are found with
+  `strings Camera@@` style substrings; a vtable is `rtti <type-name-string-addr>`.
 
 Bevy gotchas (`docs/game.md`):
 - **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
@@ -605,8 +630,9 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | ✅ | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
 | 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ✅ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
 | 10b | **Prologue look + HUD fix**: R-00 Raiden in the standard body (costume 14: pl0100 + hair / visor / sheath / face parts, pl0102 blade), white prologue gauge, HUD drawn with the game's translated UI shaders, strips and scanline grid | ✅ | prologue Raiden and both gauges match gameplay footage |
-| 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | 🔨 next | Raiden playable on pa10 with the game's controls and camera |
-| 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, Zandatsu | ⏳ | Objects and enemies cut like the game |
+| 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ✅ | Raiden playable on pa10 with the game's controls and camera (`docs/player.md`) |
+| 11b | **Player follow-ups**: the exe's attack / combo table (chains are inferred), Turn / QuickTurn states, parkour beyond low / middle vaults (high obstacles, wall run, slide, dive roll, cliff jumps, `TwoStageJump`), camera angle / distance code (`0x00DBE570`, `0x00DC4950`) and the other `Camera::State*` classes, `EffectTrack` / `VibTrack`, mirrored map entries, `hkpCharacterProxy` parameters (slope, step), parry, sub-weapons, lock-on | ⏳ | movement and combo timing match footage frame for frame |
+| 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, Zandatsu | 🔨 next | Objects and enemies cut like the game |
 | 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ⏳ | R-00 enemies fight Raiden |
 | 14 | **Bosses**: Metal Gear RAY, Blade Wolf, Mistral, Monsoon, Sundowner, Sam, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | ⏳ | each boss fight playable start to finish |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
@@ -690,6 +716,12 @@ $path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,
 .\target\release\mgrr.exe --title --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --hud-at "0:life=1" --hud-at "1.4:life=0.78" --hud-at "3.0:life=0.52" --hud-at "5.2:life=0.92" --title-seconds 8 --press-at 6.0 --record progress\2026-10-04_10_prologue.mp4 --seconds 15 --camera-path "0:1.5,1.75,2.3:-0.1,1.35,0;2.5:2.6,1.6,3.0:0,1.1,0.5;4.5:-2.8,1.9,2.6:0,1.1,0.5;7:-2.4,2.4,-3.0:0.5,0.9,3"
 # black gauge sample for the HUD comparison (crops of before / after / black stacked with ffmpeg):
 .\target\release\mgrr.exe --stage pa10 --hud-style black --anim $anim --anim-dat pl/pl0010.dat --no-sound --screenshot re\p10b\g_black.png --camera-path "0:0.5,1.2,2.0:0,1.4,-6" --anim-time 6.0 --hud-at "0:life=0.937,energy=1,cells=0,bp=23459"
+# Player (11): play mode from an input script (run, ninja run + vaults over two cars, jump,
+# light / strong chains, camera turns); PNG = 2x2 sheet of four screenshots (xstack)
+$in="crates\mgrr-game\examples\pa10_player.input"
+.\target\release\mgrr.exe --stage pa10 --input-script $in --record progress\2026-10-04_11_player.mp4 --seconds 20
+foreach ($t in "3.65","5.12","9.95","11.45") { .\target\release\mgrr.exe --stage pa10 --input-script $in --no-sound --screenshot "re\p11\shots\shot_$t.png" --anim-time $t }
+ffmpeg -i re\p11\shots\shot_3.65.png -i re\p11\shots\shot_5.12.png -i re\p11\shots\shot_9.95.png -i re\p11\shots\shot_11.45.png -filter_complex "[0]scale=960:540[a];[1]scale=960:540[b];[2]scale=960:540[c];[3]scale=960:540[d];[a][b][c][d]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0" progress\2026-10-04_11_player.png
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -719,7 +751,10 @@ and Read the PNG.
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
 | Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
 | UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
-| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe), subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no gameplay state yet (subsystem 11) |
+| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (always full: no damage yet); else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
+| Player controller | `Pl0000` + `StateMachineFactoryPl0010` states, `Pl0000` attack actions | `player::controller::Act` (Idle/Walk/Run/Stop/NinjaRun/NinjaStop/Jump/Fall/Land/Vault/Attack/Sheathe) with the exe's motions, turn function and constants; attack chains = 21xx / 22xx motions in order through their `FlagsTrack` windows; walk/run threshold, jump speed, sheathe delay inferred | combo table and parkour states not traced (`docs/player.md`) |
+| Character physics | Havok `hkpCharacterProxy` (capsule 1.8 / 0.35, gravity × 5 × 0.75) in an `hkpWorld` | the same capsule swept as 3 spheres through our BVH of the HKX triangles (collide and slide, 0.3 m step, 50° slope, 0.25 m snap — inferred), world gravity 9.8 inferred | proxy cinfo not recovered; MOPP not interpreted |
+| Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: CameraFactor entry selection + easing, the exe's pivot follow (1.4 m, ViewFollowH/V) and look-at height smoothing; stick / mouse speeds, pitch return, yaw types, wall probe inferred; other camera states missing | angle / distance code not traced |
 | Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
@@ -978,3 +1013,38 @@ and Read the PNG.
   - **Gaps**: gauge boot-up blinks, item row / BP gain / pickups, damage costume
     variants, strip jitter timing not compared frame by frame, the white panel a little
     lighter than footage over a bright sky. Next: Player.
+- **2026-10-04** — Subsystem 11 (Player) done: Raiden is playable on R-00 (`docs/player.md`).
+  - **HKX** (`mgrr-formats::hkx`, `docs/formats/hkx.md`): Havok 2010.2 binary tagfiles
+    reverse-engineered from the files (varint / string table / metadata / bit-field
+    structs / column-wise struct arrays) and 32-bit packfiles (fixups; no reflection in
+    the install, members at fixed offsets); rigid bodies, hulls rebuilt from plane
+    equations, boxes / capsules / lists / MOPP children, compressed meshes
+    (quantised chunks, strips, transforms, big triangles). 1,237/1,238 files parse.
+  - **Collision** (`mgrr-game::collision`): rooms (world space) + placed objects' `_col`
+    (× LY2 transform) → triangle BVH; rays, swept spheres, sphere contacts. R-00: 5,082
+    triangles, 68 bodies, 0.08 s.
+  - **RE** (60 Ghidra renames, `docs/player.md` tables): player state machine factory
+    `0x00B91CC0` (all state ids), Idle / Walk / Run / Dash (ninja run) / Jump / FreeFall /
+    Landing / TwoStageJump enter-execute functions, animation map lookup / play / cancel
+    window, `pl0010_constant.bxm` reader `0x00BC9930` (+0x40D4 block), turn function
+    `0x00A984B0` (threshold, 15° rate ramp, rate / max per state), CharacterControl capsule
+    1.8 / 0.35 and gravity × 5 × 0.75 (`0x00C02660`), pad update / XInput / keyboard merge /
+    default key config / action masks / 10-tick press buffers, `FlagsTrack` reader,
+    `CameraFactor_readData`, `Camera::StateNormal` (pivot follow 1.4 m at ViewFollowH/V,
+    look-at height smoothing 0.2 / 1.7 m).
+  - **Code**: `input.rs` (pad block, PC bindings, XInput layout, `--input-script`,
+    `--record-input`), `player/` (`controller.rs` states + transitions + vaults + attack
+    chains, `motion.rs` animation map / seq tracks / constants / root motion / speed
+    tracks, `physics.rs` capsule collide-and-slide), `follow_cam.rs` (CameraFactor entry
+    selection, easing, exe follow, mouse / stick, wall probe), HUD life from
+    `PlayerStatus`, SFX at the player, sword trail from the blade's AttackTrack window,
+    sheathed blade on the sheath bone, `F1` fly camera; `mgrr-anim` `Motion::sample_root`.
+    Examples `player_sim` (headless route planning) and `collision_map`.
+  - **Captures** `progress/2026-10-04_11_player.mp4` (20 s from
+    `crates/mgrr-game/examples/pa10_player.input`: run, camera turn, ninja run with a low
+    vault over the white car and a middle vault onto the blue one, run along it, camera
+    orbit, running jump, 5-hit light chain, 2 strong attacks, run + jump with the blade
+    drawn; HUD, BGM, SFX) and `_11_player.png` (2x2 sheet: two vaults, jump, attack).
+  - **Gaps** (§7 row 11b): combo table (chains inferred), Turn / QuickTurn, high parkour,
+    the camera's angle / distance code and other states, proxy parameters, jump speed /
+    world gravity inferred, `EffectTrack` / `VibTrack`. Next: Blade Mode.

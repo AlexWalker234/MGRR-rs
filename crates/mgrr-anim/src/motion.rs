@@ -95,6 +95,27 @@ impl Motion {
         out.bones.extend(ch.iter().map(to_bt));
         out.root_motion = to_bt(&root);
     }
+
+    /// Root motion only (MOT bone −1) at `frame`: translation and the euler
+    /// rotation (radians, X/Y/Z) as stored, without sampling the skeleton.
+    pub fn sample_root(&self, frame: f32) -> (Vec3, Vec3) {
+        let (mut t, mut r) = (Vec3::ZERO, Vec3::ZERO);
+        for c in self.channels.iter().filter(|c| c.bone.is_none()) {
+            let v = c.curve.sample(frame);
+            let v = if v.is_finite() { v } else { 0.0 };
+            match c.track {
+                track::TRANSLATE_X..=track::TRANSLATE_Z => t[c.track as usize] = v,
+                track::ROTATE_X..=track::ROTATE_Z => r[(c.track - track::ROTATE_X) as usize] = v,
+                _ => {}
+            }
+        }
+        (t, r)
+    }
+
+    /// Whether the motion has root-motion channels.
+    pub fn has_root_motion(&self) -> bool {
+        self.channels.iter().any(|c| c.bone.is_none())
+    }
 }
 
 /// One motion being played.

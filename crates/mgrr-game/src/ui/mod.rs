@@ -136,6 +136,8 @@ pub struct UiState {
     hud_time: f32,
     /// Multiplies the HUD + subtitle alpha (stage fade-in).
     pub hud_alpha: f32,
+    /// The HUD's values come from the played Raiden (no `--hud-at`).
+    pub player_driven: bool,
     /// Full-screen black over everything (fades), 0..1.
     pub black: f32,
 }
@@ -158,6 +160,7 @@ impl UiState {
             next_key: 0,
             hud_time: 0.0,
             hud_alpha: 1.0,
+            player_driven: false,
             black: 0.0,
         })
     }
@@ -227,7 +230,15 @@ impl UiState {
                 Err(e) => warn!("no subtitles: {e}"),
             }
         }
-        self.hud_keys = if cli.hud_at.is_empty() { demo_hud_keys() } else { parse_hud_keys(&cli.hud_at)? };
+        self.hud_keys = if !cli.hud_at.is_empty() {
+            parse_hud_keys(&cli.hud_at)?
+        } else if cli.play_mode() {
+            // Played: the gauge shows the player's state (`update_hud`).
+            vec![HudKey { t: 0.0, life: Some(1.0), energy: Some(0.0), cells: Some(0), ..Default::default() }]
+        } else {
+            demo_hud_keys()
+        };
+        self.player_driven = cli.hud_at.is_empty() && cli.play_mode();
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -322,8 +333,16 @@ impl Plugin for UiPlugin {
     }
 }
 
-pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>) {
+/// HUD values and layouts of this tick; a played Raiden drives the gauge
+/// (the life value of the previous tick: the UI list runs before the
+/// objects, as in the original frame).
+pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>, status: Res<crate::player::PlayerStatus>) {
     if let Some(mut ui) = ui {
+        if ui.player_driven && status.active {
+            if let Some(h) = ui.hud.as_mut() {
+                h.life = status.life;
+            }
+        }
         ui.update_stage(clock.seconds());
     }
 }

@@ -138,6 +138,14 @@ pub struct Cli {
     /// Captures: time the menu entry is confirmed (default --title-seconds - 0.6; < 0 never).
     #[arg(long, allow_negative_numbers = true)]
     pub confirm_at: Option<f32>,
+    /// Play the stage from an input script (keys / mouse / pad per time range,
+    /// `docs/player.md`); the devices are ignored. Makes captures of play
+    /// deterministic.
+    #[arg(long)]
+    pub input_script: Option<PathBuf>,
+    /// Write the input of the stage session as an input script.
+    #[arg(long)]
+    pub record_input: Option<PathBuf>,
     /// Interactive window size.
     #[arg(long, default_value_t = 1600)]
     pub window_width: u32,
@@ -189,6 +197,12 @@ impl Cli {
         }
         let c = self.confirm_at.unwrap_or(self.title_seconds - crate::title::FADE_SECONDS);
         (c >= 0.0).then_some(c)
+    }
+
+    /// Raiden is driven by the player controller (input), not by an `--anim`
+    /// motion script.
+    pub fn play_mode(&self) -> bool {
+        self.anim.is_empty()
     }
 
     /// Raiden's motion script as (motion name, seconds) pairs.

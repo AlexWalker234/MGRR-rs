@@ -42,8 +42,11 @@ pub struct Effects {
     pub live: Vec<EffectInstance>,
     pub scheduled: Vec<Scheduled>,
     pub trail: Option<(Trail, TrailStyle)>,
-    /// Absolute (start, end) times the trail is on.
+    /// Absolute (start, end) times the trail is on (`--anim` scripts).
     pub attack_windows: Vec<(f32, f32)>,
+    /// The player's sword hit window of this tick (controller-driven Raiden);
+    /// overrides `attack_windows`.
+    pub sword_trail: Option<bool>,
     /// Steps simulated.
     pub frame: u64,
     seed: u32,
@@ -61,6 +64,7 @@ impl Effects {
             scheduled: Vec::new(),
             trail: None,
             attack_windows: Vec::new(),
+            sword_trail: None,
             frame: 0,
             seed: 1,
             last_blade: None,
@@ -75,6 +79,7 @@ impl Effects {
         self.scheduled.clear();
         self.trail = None;
         self.attack_windows.clear();
+        self.sword_trail = None;
         self.frame = 0;
         self.seed = 1;
         self.last_blade = None;
@@ -279,7 +284,10 @@ fn step_effects(clock: Res<GameClock>, mut fx: ResMut<Effects>, swords: Query<&S
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
     while fx.frame < target {
         let tt = fx.time();
-        let active = fx.attack_windows.iter().any(|&(b, e)| tt >= b - 0.1 && tt <= e + 0.12);
+        let active = match fx.sword_trail {
+            Some(on) => on,
+            None => fx.attack_windows.iter().any(|&(b, e)| tt >= b - 0.1 && tt <= e + 0.12),
+        };
         let points = if fx.trail.is_some() { fx.last_blade.map(|(b, t)| (b, t, active)) } else { None };
         fx.step(points);
     }

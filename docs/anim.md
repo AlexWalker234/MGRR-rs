@@ -87,13 +87,26 @@ absolute times, so headless output is deterministic. Root motion is ignored
 (in-place) unless `--root-motion`. Window keys: Space pause, R restart.
 
 Useful Raiden motions (pl/pl0010.dat): `pl0010_0000` idle (131 f),
-`pl0010_0011` walk loop (97 f, 1.29 m), `pl0010_0021` ninja-run loop (39 f,
-3.83 m), `pl0010_0020` run start.
+`pl0010_0011` walk loop (97 f, 1.29 m, 0.8 m/s), `pl0010_0021` run loop (39 f,
+6.05 m/s), `pl0010_0020` run start, `pl0010_6001` ninja-run loop (11.56 m/s).
+
+## In the game (`mgrr-game`)
+
+The player controller (`docs/player.md`) plays motions through the animation
+map (`pl0010_animationMap.bxm`: motion, loop, blend frames, start frame,
+cancel window), cross-fades with `MotionPlayer`, applies `SpeedTrack` rates,
+posts `SeTrack` sounds, opens the sword trail on the blade's `AttackTrack`
+window and reads the `FlagsTrack` cancel / combo windows of
+`<motion>_0_seq.bxm`. Root motion (`Motion::sample_root`, bone −1) moves and
+turns the character every tick, including across loop wraps; vault motions
+scale it to the obstacle.
 
 ## Known gaps
 
 * `0x5xx` helper/twist bones are not driven (they follow their parent rigidly);
   forearm/shoulder twist is therefore stiffer than in the game.
-* No IK, foot locking, physics (hair/cloth), facial animation, or motion
-  events (`*_seq.bxm`), and no animation map (`pl0010_animationMap.bxm`).
-* Root motion is not accumulated across loops.
+* No IK, foot locking, physics (hair/cloth) or facial animation; `EffectTrack`
+  / `VibTrack` events are not played; mirrored animation-map entries play
+  unmirrored.
+* The viewer still ignores the animation map, and its `--root-motion` does
+  not accumulate across loops.

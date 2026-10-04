@@ -1,17 +1,20 @@
-//! The game camera entity and its controllers. DEVIATION: the game's own
-//! camera (subsystem 11) is not done; in game the camera is one of
+//! The game camera entity and its controllers. In game the camera is one of
 //!
+//! * the gameplay follow camera (`follow_cam.rs`: the game's camera factor
+//!   data, mouse / right stick, wall avoidance) when Raiden is played (no
+//!   `--anim`) and no camera is scripted, stepped in the fixed step's
+//!   `Camera` set from the tick's pad;
 //! * a scripted path (`--camera-path`, the viewer's syntax and Catmull-Rom
-//!   interpolation, relative to the player start; captures without a path
-//!   use the viewer's default fly-through), evaluated in the fixed step's
-//!   `Camera` set so the sound listener of a tick sees the same view;
+//!   interpolation, relative to the player start; `--anim` captures without
+//!   a path use the viewer's default fly-through), evaluated in the fixed
+//!   step's `Camera` set so the sound listener of a tick sees the same view;
 //! * a fixed view (`--camera ex,ey,ez,tx,ty,tz`);
-//! * interactively, an orbit camera around Raiden (left drag / right stick
-//!   orbit, wheel / triggers zoom) or a free fly camera (`Tab` toggles; WASD,
-//!   Q/E, Shift, right drag to look).
+//! * interactively with `--anim`, an orbit camera around Raiden (left drag /
+//!   right stick orbit, wheel / triggers zoom); `F1` toggles a free fly
+//!   camera (WASD, Q/E, Shift, right drag to look) in every mode.
 //!
-//! Projection: 50° vertical field of view, near 0.1 m, Bevy's reversed-Z
-//! infinite perspective (the viewer's `ViewParams`).
+//! Projection: the factor's `Fovy` (50° for most), near 0.1 m, Bevy's
+//! reversed-Z infinite perspective (the viewer's `ViewParams`).
 
 use crate::cli::{parse_vec3, Cli};
 use crate::game::{AppState, GameClock, GameSet};
@@ -89,6 +92,8 @@ pub fn sample_path(keys: &[PathKey], t: f32) -> (Vec3, Vec3) {
 /// How the in-game camera moves.
 #[derive(Resource, Debug, Clone)]
 pub enum CameraControl {
+    /// The gameplay camera following the played Raiden.
+    Follow(Box<crate::follow_cam::FollowCam>),
     /// Player-relative keys, sampled at the stage time.
     Path(Vec<PathKey>),
     /// World-space eye and target.
@@ -110,6 +115,7 @@ impl CameraControl {
         }
         match (&cli.camera_path, cli.capture()) {
             (Some(p), _) => Ok(Some(CameraControl::Path(parse_path(p)?))),
+            (None, _) if cli.play_mode() && !cli.no_player => Ok(None),
             (None, true) => Ok(Some(CameraControl::Path(parse_path(DEFAULT_PATH)?))),
             (None, false) => Ok(None),
         }
@@ -164,9 +170,18 @@ fn extract_game_camera(mut commands: Commands, cams: Extract<Query<RenderEntity,
     }
 }
 
-fn init_control(mut commands: Commands, cli: Res<Cli>, stage: Option<Res<StageInfo>>, mut cams: Query<&mut Transform, With<GameCamera>>) {
+fn init_control(mut commands: Commands, cli: Res<Cli>, vfs: Res<crate::game::GameVfs>, stage: Option<Res<StageInfo>>, mut cams: Query<&mut Transform, With<GameCamera>>) {
     let control = match CameraControl::from_cli(&cli) {
         Ok(Some(c)) => c,
+        Ok(None) if cli.play_mode() && !cli.no_player => {
+            let factors = crate::follow_cam::CamFactors::load(&vfs).unwrap_or_else(|e| {
+                warn!("camera factors: {e:#}; using defaults");
+                crate::follow_cam::CamFactors::default()
+            });
+            info!("follow camera: {} camera factor entries", factors.entries.len());
+            let (pos, yaw) = stage.as_ref().map_or((Vec3::ZERO, 0.0), |s| (s.start.position, s.start.yaw_degrees.to_radians()));
+            CameraControl::Follow(Box::new(crate::follow_cam::FollowCam::new(factors, pos, yaw)))
+        }
         Ok(None) => {
             // Interactive: orbit Raiden's chest from the default path's first key.
             let (eye, target) = match &stage {
@@ -203,6 +218,13 @@ pub fn eye_target(control: &CameraControl, stage: &StageInfo, t: f32) -> Option<
 /// Camera transform of a control at stage time `t`.
 pub fn control_transform(control: &CameraControl, stage: &StageInfo, t: f32) -> Transform {
     let (eye, target) = match control {
+        CameraControl::Follow(f) => {
+            if f.eye == f.target_point {
+                (stage.to_world(Vec3::new(0.0, 1.6, -2.6)), stage.to_world(Vec3::new(0.0, 1.4, 0.0)))
+            } else {
+                (f.eye, f.target_point)
+            }
+        }
         CameraControl::Orbit { target, yaw, pitch, distance } => {
             let dir = Vec3::new(yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos());
             (*target + dir * *distance, *target)
@@ -216,11 +238,38 @@ pub fn control_transform(control: &CameraControl, stage: &StageInfo, t: f32) -> 
     look(eye, target)
 }
 
-/// Fixed step: scripted / fixed cameras follow the stage clock.
-fn scripted_camera(clock: Res<GameClock>, control: Option<Res<CameraControl>>, stage: Option<Res<StageInfo>>, mut cams: Query<&mut Transform, With<GameCamera>>) {
-    let (Some(control), Some(stage), Ok(mut t)) = (control, stage, cams.single_mut()) else { return };
-    if matches!(*control, CameraControl::Path(_) | CameraControl::Fixed(..)) {
-        *t = control_transform(&control, &stage, clock.seconds());
+/// Fixed step: scripted / fixed cameras follow the stage clock; the follow
+/// camera steps with this tick's pad and the player's state, and tells the
+/// player the view yaw its stick is relative to.
+#[allow(clippy::too_many_arguments)]
+fn scripted_camera(
+    clock: Res<GameClock>,
+    control: Option<ResMut<CameraControl>>,
+    stage: Option<Res<StageInfo>>,
+    input: Res<crate::input::PlayerInput>,
+    status: Res<crate::player::PlayerStatus>,
+    world: Option<Res<crate::collision::CollisionWorld>>,
+    mut yaw_out: ResMut<crate::player::CameraYaw>,
+    mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
+) {
+    let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
+    match &mut *control {
+        CameraControl::Path(_) | CameraControl::Fixed(..) => *t = control_transform(&control, &stage, clock.seconds()),
+        CameraControl::Follow(f) => {
+            if !status.active {
+                return;
+            }
+            let phase = stage.desc.phase.as_deref().and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
+            f.tick(status.position, status.yaw, status.motion_no, phase, &input.pad, world.as_deref());
+            *t = look(f.eye, f.target_point);
+            yaw_out.0 = f.yaw;
+            if let Projection::Perspective(p) = &mut *proj {
+                if (p.fov - f.cur.fovy).abs() > 1e-6 {
+                    p.fov = f.cur.fovy;
+                }
+            }
+        }
+        _ => {}
     }
 }
 
@@ -237,22 +286,36 @@ fn interactive_camera(
     stage: Option<Res<StageInfo>>,
     player: Query<&GlobalTransform, With<crate::player::Player>>,
     mut cams: Query<&mut Transform, With<GameCamera>>,
+    mut saved: Local<Option<CameraControl>>,
+    mut player_input: ResMut<crate::input::PlayerInput>,
 ) {
     let (Some(mut control), Some(stage), Ok(mut cam)) = (control, stage, cams.single_mut()) else { return };
     let dt = time.delta_secs().min(0.1);
     let pad = pads.iter().next();
     let rs = pad.map(|p| p.right_stick()).unwrap_or_default();
     let ls = pad.map(|p| p.left_stick()).unwrap_or_default();
-    if keys.just_pressed(KeyCode::Tab) || pad.is_some_and(|p| p.just_pressed(GamepadButton::North)) {
+    // F1: a free fly camera (dev); F1 again returns to the previous camera.
+    if keys.just_pressed(KeyCode::F1) {
         let fwd = cam.forward().as_vec3();
-        *control = match *control {
-            CameraControl::Fly { .. } => {
-                let target = player.single().map(|p| p.translation() + Vec3::Y * 1.1).unwrap_or(cam.translation + fwd * 4.0);
-                let d = cam.translation - target;
-                CameraControl::Orbit { target, yaw: d.x.atan2(d.z), pitch: (d.y / d.length().max(1e-3)).asin(), distance: d.length().max(0.5) }
+        *control = match &*control {
+            CameraControl::Fly { .. } => match saved.take() {
+                Some(prev) => prev,
+                None => {
+                    let target = player.single().map(|p| p.translation() + Vec3::Y * 1.1).unwrap_or(cam.translation + fwd * 4.0);
+                    let d = cam.translation - target;
+                    CameraControl::Orbit { target, yaw: d.x.atan2(d.z), pitch: (d.y / d.length().max(1e-3)).asin(), distance: d.length().max(0.5) }
+                }
+            },
+            other => {
+                *saved = Some(other.clone());
+                CameraControl::Fly { position: cam.translation, yaw: (-fwd.x).atan2(-fwd.z), pitch: fwd.y.clamp(-1.0, 1.0).asin(), speed: 8.0 }
             }
-            _ => CameraControl::Fly { position: cam.translation, yaw: (-fwd.x).atan2(-fwd.z), pitch: fwd.y.clamp(-1.0, 1.0).asin(), speed: 8.0 },
         };
+        // Raiden does not take the fly camera's WASD (scripts still play).
+        let flying = matches!(*control, CameraControl::Fly { .. });
+        if player_input.script.is_none() {
+            player_input.enabled = !flying;
+        }
     }
     match &mut *control {
         CameraControl::Orbit { target, yaw, pitch, distance } => {
