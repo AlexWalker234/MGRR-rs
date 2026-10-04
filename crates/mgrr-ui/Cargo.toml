@@ -1,0 +1,15 @@
+[package]
+name = "mgrr-ui"
+description = "MGR:R 2D UI: UID layout playback, MCD text/fonts, HUD, title screen, subtitles"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+mgrr-render.workspace = true
+glam.workspace = true
+log.workspace = true
+anyhow.workspace = true

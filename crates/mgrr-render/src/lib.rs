@@ -16,6 +16,7 @@ pub mod camera;
 pub mod fx;
 pub mod material;
 pub mod model;
+pub mod ui;
 
 pub use camera::{FlyCamera, Frustum, OrbitCamera, ViewParams};
 pub use model::{GpuModel, ModelStats, TextureLibrary};
@@ -744,9 +745,20 @@ fn capture_with(
     targets: &RenderTargets,
     record: impl FnOnce(&mut wgpu::CommandEncoder, &wgpu::TextureView),
 ) -> Result<Vec<u8>> {
+    capture_views(renderer, targets.width, targets.height, |enc, srgb, _| record(enc, srgb))
+}
+
+/// Renders a `width` x `height` frame offscreen and returns tightly packed
+/// RGBA8 (sRGB). `record` gets two views of the same texture: the sRGB one
+/// (3D passes) and its non-sRGB variant (the gamma-space UI pass, `ui.rs`).
+pub fn capture_views(
+    renderer: &Renderer,
+    w: u32,
+    h: u32,
+    record: impl FnOnce(&mut wgpu::CommandEncoder, &wgpu::TextureView, &wgpu::TextureView),
+) -> Result<Vec<u8>> {
     assert_eq!(renderer.format, CAPTURE_FORMAT, "capture needs a renderer created with CAPTURE_FORMAT");
     let device = &renderer.device;
-    let (w, h) = (targets.width, targets.height);
     let output = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("capture"),
         size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
@@ -755,7 +767,7 @@ fn capture_with(
         dimension: wgpu::TextureDimension::D2,
         format: CAPTURE_FORMAT,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-        view_formats: &[],
+        view_formats: &[CAPTURE_FORMAT.remove_srgb_suffix()],
     });
     let padded = (w * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
@@ -765,7 +777,11 @@ fn capture_with(
         mapped_at_creation: false,
     });
     let mut enc = device.create_command_encoder(&Default::default());
-    record(&mut enc, &output.create_view(&Default::default()));
+    let unorm = output.create_view(&wgpu::TextureViewDescriptor {
+        format: Some(CAPTURE_FORMAT.remove_srgb_suffix()),
+        ..Default::default()
+    });
+    record(&mut enc, &output.create_view(&Default::default()), &unorm);
     enc.copy_texture_to_buffer(
         wgpu::TexelCopyTextureInfo {
             texture: &output,

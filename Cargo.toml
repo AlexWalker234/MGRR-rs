@@ -8,6 +8,7 @@ members = [
     "crates/mgrr-stage",
     "crates/mgrr-fx",
     "crates/mgrr-audio",
+    "crates/mgrr-ui",
     "tools/mgrr-tool",
     "tools/mgrr-viewer",
 ]
@@ -34,6 +35,7 @@ mgrr-anim = { path = "crates/mgrr-anim" }
 mgrr-stage = { path = "crates/mgrr-stage" }
 mgrr-fx = { path = "crates/mgrr-fx" }
 mgrr-audio = { path = "crates/mgrr-audio" }
+mgrr-ui = { path = "crates/mgrr-ui" }
 # DEVIATION: the original renders with Direct3D 9; we use wgpu (DX12/Vulkan).
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "vulkan", "wgsl"] }
 winit = "0.30"

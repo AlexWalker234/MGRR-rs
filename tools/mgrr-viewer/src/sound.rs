@@ -149,6 +149,20 @@ impl MusicRuntime {
         Ok(rt)
     }
 
+    /// Plays a stand-alone music `event` (e.g. the title's `bgm_pstart_pf09`)
+    /// from the banks in `dats` (+ `sound/bgm/BGM*.bnk`), after `bgm_init`.
+    pub fn start_event(e: &mut SoundEngine, vfs: &Vfs, event: &str, dats: &[String]) -> Result<MusicRuntime> {
+        load_music_banks(e, vfs, dats);
+        let mut director = BgmDirector::new(0);
+        director.boot(e);
+        let n = e.preload_music(e.names.resolve(event));
+        println!("music: preloaded {n} media for {event}");
+        if !e.post_event_name(event, 0) {
+            bail!("music event {event} is not in the loaded banks {:?}", e.bank_names());
+        }
+        Ok(MusicRuntime { director, cues: Vec::new(), next: 0, enemy: None, ticks: 0, printed: (0, 0) })
+    }
+
     /// Runs director ticks up to time `t` (60 Hz), applying due cues.
     pub fn advance(&mut self, e: &mut SoundEngine, t: f32) {
         let target = (t * 60.0).floor() as u64 + 1;

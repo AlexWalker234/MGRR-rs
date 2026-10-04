@@ -111,7 +111,10 @@ Implemented parsers live in `crates/mgrr-formats`.
 | WAI | `.wai` | ✅ | per-event max audible radius (event id, f32) — not a stream index; `docs/formats/wai.md` |
 | SFS | `SeFootstep*.bin` `SeCollision*.bin` | 🔨 | `sfs\0`, 24/32-byte records keyed by (object, category), ending in a `RigidAttrTypes` switch / Wwise id; middle fields unknown (`docs/formats/wai.md`) |
 | CPK (sound) | `sound/stream*.cpk` | ✅ | normal TOC, files `sound/stream[/English(US)]/<wem id>.wem`; mounted with `Vfs::open_loose_cpk` (ITOC-only CPKs also parse now) |
-| USM | `.usm` | ⏳ | CRI Sofdec2 (VP9 or MPEG; check) |
+| UID | `.uid` | ✅ | 8,295/8,295 (236,247 nodes, 185,539 curves): UI layout = node tree (0x1B0-byte nodes: TRS, two RGBA colours, gradient, parent, id), typed draw data (locator/image/9-grid/message/string/mask/3-grid/hit, exact sizes), keyed u16 curves per channel, states = time windows played on node ids; `docs/formats/uid.md` |
+| UVD | `.uvd` | ✅ | 613/613 (42,389 entries): atlas rects (texels) + WTB texture ids; ids = `crc32(lowercase name) & 0x7FFFFFFF`; `docs/formats/uid.md` |
+| MCD | `.mcd` | ✅ | 2,021/2,021 (448,928 messages, 11.98 M glyph codes all mapped): messages → paragraphs → lines of (glyph code, kerning) u16 pairs, `0x8001 f` = space of font f's width, codes 0x4000+ = `core/coreui.dat` MessCommon; symbol/glyph/font/event tables; `docs/formats/mcd.md` |
+| USM | `.usm` | 🔨 | 54/54 chunk walks: BE 0x20-byte chunk headers (`CRID`/`@SFV`/`@SFA`/`@ALP`), `@UTF` stream headers; MPEG-1 video (+ MPEG-1 alpha stream for the title logo), 0x40 zero bytes before each payload. Demux only (decode = subsystem 9); `docs/formats/usm.md` |
 | EFF/EFT | `.eff` `.eft` | ✅ | 890/890 packs (205 empty); DATs of `NNN.est/.sst` (decimal), `NNN.wta`/`.wtp` texture files, `XXXX.dat`/`.dtt` effect models (hex); fallback `core/coreeff.dat`; `docs/formats/eff.md` |
 | EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); `docs/formats/est.md` |
 | SOP/EXP | | ⏳ | unknown — investigate |
@@ -136,7 +139,9 @@ MGRR-rs/
     mgrr-render/          wgpu renderer (replaces D3D9): GpuModel, Renderer, OrbitCamera,
                           material shader-name classification, offscreen capture,
                           GPU skinning (bone palette per WMB bone set), fx pass (sprites,
-                          ribbons, soft depth fade), Water pipeline (`wtr`)
+                          ribbons, soft depth fade), Water pipeline (`wtr`), UI pass (`ui.rs`:
+                          2D quad batches in 1280x720 layout space, per-batch blend, texture
+                          modes, drawn into a non-sRGB view; `capture_views`)
     mgrr-anim/            Skeleton (from WMB4), Motion (MOT bound to a skeleton),
                           AnimPlayer cross-fades, Pose, skinning matrices
     mgrr-stage/           resolve phase/rooms (sub.bxm), load SCR pieces + LY2 objects,
@@ -148,15 +153,21 @@ MGRR-rs/
                           transitions, state layers), the game's BGM director (bgm.rs)
     mgrr-fx/              effect packs (EffectLibrary), PART-0 particle sim at 60 Hz,
                           two-point strips (sword trail), gpu glue to mgrr-render::fx
-    mgrr-ui/              HUD, menus, fonts                         [planned]
+    mgrr-ui/              UI packages (UID/UVD/MCD/WTB of a ui_*.dat + MessCommon), layout
+                          playback (node clocks, states, curves, locator sub-layouts), quad
+                          builder (images, grids, messages with the game's fonts, outlines,
+                          gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
+                          menu), player HUD (hud_black0022), ckmsg subtitles
     mgrr-game/            game loop, entities, camera, input        [planned]
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
-                          extract-members / eff / eff-textures / cpk / bnk / bnk-find / music / sound-wav
+                          extract-members / eff / eff-textures / cpk / bnk / bnk-find / music / sound-wav /
+                          wtb / uid / mcd / usm
     mgrr-viewer/          model viewer (winit) + headless screenshot / turntable mp4, --anim playback,
                           --stage fly-through (src/stage.rs), --effect preview + stage fx (src/fx.rs),
-                          --sound audition + stage SFX from SeTrack events, --music + stage BGM (src/sound.rs)
+                          --sound audition + stage SFX from SeTrack events, --music + stage BGM (src/sound.rs),
+                          --title / --ui previews and the stage --hud overlay (src/ui.rs)
     ghidra-mcp/call.py    call one tool of the project's Ghidra MCP server from a script
   docs/
     formats/              one page per file format
@@ -166,6 +177,7 @@ MGRR-rs/
     stages.md             stage/phase/room assembly, lighting approximation, stage viewer
     fx.md                 effect system: RE map, simulation, rendering, sea, sword trail
     audio.md              sound engine: ids/names, event resolution, mixer, viewer hookup, gaps
+    ui.md                 UI: exe map, drawing rules, title / HUD / subtitles, viewer, gaps
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -244,6 +256,16 @@ cargo run --release -p mgrr-viewer -- --music bgm_pstart_pa10_start --music-bank
   # (T:event posts), --enemy-at 8:12:combat (SB director: stealth/battle), --no-music
   # stage mode plays the phase BGM (bgm_pstart_p<phase>_<sub-phase>) with the same flags
 cargo run -p mgrr-tool -- sound-wav sound/bgm/BGM.bnk,sta/ra00.dat bgm_pstart_pa10_start re/wav/m.wav --pre bgm_init,bgm_pstart --at 12:bgm_High_Low=High
+cargo run -p mgrr-tool -- uid ui/ui_hud_black.dat [hud_black0022.uid]   # UI layouts / one layout's nodes, curves, states
+cargo run -p mgrr-tool -- mcd ckmsg/ckmsg_pa10_us.dat --filter limo     # MCD messages decoded to text
+cargo run -p mgrr-tool -- usm movie_ui/Title_Alpha.usm                  # USM streams + video headers
+cargo run -p mgrr-tool -- wtb ui/ui_title_us.dtt re/uitex               # WTB textures -> PNG
+cargo run --release -p mgrr-viewer -- --title       # title screen (logo movie needs ffmpeg on PATH); any key = press,
+  # Up/Down = menu, Esc; headless: --screenshot/--record, --press-at <s> (-1 = never), --title-seconds
+cargo run --release -p mgrr-viewer -- --ui hud_black:22 --ui-packages hud,core --ui-state 29,7,0   # layout preview
+cargo run --release -p mgrr-viewer -- --stage pa10 --hud    # + HUD and radio subtitles (demo values)
+  # --hud-at "3.5:life=0.58,energy=1,cells=3,state=16", --subtitle-at "1.0:5:2.6" (s:seq[:dur]);
+  # with --title and --record: title -> key press -> fade -> stage with the HUD fading in
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -253,7 +275,14 @@ Gotchas:
   find `-lgcc_eh`; that's why the toolchain is `gnullvm`.
 - PowerShell 5.1 `Set-Content`/`Add-Content -Encoding utf8` writes a BOM and CRLF;
   use the editor tools or `[IO.File]::WriteAllText(..., UTF8Encoding($false))` for
-  source/TOML files.
+  source/TOML files. .NET calls resolve **relative** paths against the process
+  directory, not PowerShell's location: always pass absolute paths to `[IO.File]`.
+- Agent shells may start in the **Steam game folder** (the session's primary working
+  directory). Begin every PowerShell command with `cd C:\Users\manfi\source\MGRR-rs` (or
+  use absolute paths) and never create or write any file under
+  `C:\Program Files (x86)\Steam\steamapps\common\METAL GEAR RISING REVENGEANCE` — an earlier
+  agent left a stray empty `model.rs` there. Files in that folder that other projects
+  put there (`dinput8.dll`, `mgrcraft*`) are not ours: don't touch them either.
 - Clippy (1.99) flags `chunks_exact(N)` with a constant N; use `as_chunks::<N>()`, and
   `x % n == 0` (use `is_multiple_of`).
 - wgpu 30 API notes: `Instance::new(InstanceDescriptor::new_without_display_handle())`,
@@ -365,6 +394,32 @@ Music gotchas (`docs/audio.md` "Music", `docs/formats/bnk.md`):
 - Decoded music is big (165 s stereo ≈ 63 MB as f32): `preload_music` decodes a
   start event's media up front so the realtime callback does not stall.
 
+UI gotchas (`docs/ui.md`, `docs/formats/{uid,mcd,usm}.md`):
+- `ui/ui_<name>_us.dat` is the English copy; the plain `ui_<name>.dat` of a localized
+  package is Japanese. Same for `ckmsg/ckmsg_<phase>_us.dat`. The exe names packages by
+  index into the table at `0x018B3A30` (1 core, 2 hud, 3 hud_black, 9 title, ...).
+- Layout member ids are **hex** (`hud_black0022.uid` = layout 0x22, `"%s%04x.uid"`), but
+  `mgrr-tool uid` prints node ids in **decimal** (state lists too).
+- MCD `0x8001 f`: the argument is a **font id**, and the space is that font's width (not
+  a pixel count, not a kerning value). Glyph codes 0x4000+ index MessCommon
+  (`core/coreui.dat`), not the file's own glyph table.
+- UID colours are RGBA floats with **straight** alpha that multiply down the tree.
+- Extension 501 (`cUIEx0501`, 61k nodes) is the glitch-strip effect, not a glow. Drawing
+  it as a blurred/added copy looks wrong. We draw those nodes whole and steady.
+- `hud0022` is the **boss** gauge (`cEnemyEnergyGauge`). Raiden's is `hud_black0022`
+  (`cDryCellGauge2`); the prologue uses `hud_white0022`.
+- Message draw data byte 0x34 = channels 16–18 drive letter spacing / line spacing (the
+  static value is often the *end* value, e.g. 800); 0x35 = the id is an event id, else a
+  sequence number; 0x36 = paragraph variant. Message id 0 = text set by code.
+- Layouts borrow atlases across packages (`hud_black` uses `hud`'s `hud_parts_*`): look an
+  atlas id up in the own package's UVD first, then in every loaded one.
+- Code plays states on **individual nodes** (`0x00CE4CE0`), not on everything a state
+  lists. Playing a title-menu state on the whole layout fades every entry.
+- The title logo is a movie (`movie_ui/Title_Alpha.usm`), not a texture. Its alpha stream
+  is limited range (16–235).
+- The UI pass draws into a non-sRGB view of the sRGB target. Every surface or capture
+  texture it draws to needs `view_formats: [format.remove_srgb_suffix()]`.
+
 Rendering gotchas (`docs/render.md`):
 - WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
   **clockwise** — use `FrontFace::Cw`. No mirroring needed.
@@ -420,8 +475,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 5 | **Particles / effects** (`.eff`, `.est`) | ✅ | Sword trail + spark effects render |
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ✅ | Footsteps / sword SFX play |
 | 7 | **Music**: stream CPKs, interactive BGM layers | ✅ | Stage BGM plays with Wwise state switches |
-| 8 | **UI**: fonts, HUD, menus (`ui/`) | 🔨 next | Title screen + HUD render |
-| 9 | **Movies**: USM playback | ⏳ | Intro movie plays |
+| 8 | **UI**: fonts, HUD, menus (`ui/`) | ✅ | Title screen + HUD render |
+| 9 | **Movies**: USM playback | 🔨 next | Intro movie plays |
 | 10 | **Gameplay**: player controller, camera, Blade Mode | ⏳ | Raiden runs, attacks, Blade Mode cuts |
 | 11 | **Enemies / AI**, physics/collision | ⏳ | |
 | 12 | **Save data, scripting/events, cutscenes** | ⏳ | |
@@ -475,6 +530,13 @@ $path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,
 .\target\release\mgrr-viewer.exe --stage pa10 --anim $anim --anim-dat pl/pl0010.dat --fx "core:333@3,0,8@8.2@5@0.6" --no-sound --screenshot re\shots\music_frame.png --camera-path $path --anim-time 8.6
 ffmpeg -i progress\2026-10-03_06_music.mp4 -lavfi "showspectrumpic=s=1600x300:legend=0:scale=log:fscale=log:color=intensity" re\shots\music_spec.png
 # then vstack the frame (scaled to 1600x900) over the spectrum with drawbox/drawtext markers
+# UI milestone: 8 s title (logo movie, PRESS ANY KEY, key press at 6 s, menu, fade) -> pa10 with
+# the HUD (demo values: hit at 3.5 s, energy charge, cell gained at 5 s) and two radio subtitles
+$anim="pl0010_0000:0.8,pl0010_0020:0.6,pl0010_0021:2.6,pl0010_2100:1.77,pl0010_2101:1.6,pl0010_2120:1.5,pl0010_2121:1.93,pl0010_2122:1.85,pl0010_2124:1.85"
+$path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,3;7:-1.6,3.4,-5.2:3,0.4,10"
+.\target\release\mgrr-viewer.exe --title --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --title-seconds 8 --press-at 6.0 --record progress\2026-10-03_07_ui.mp4 --seconds 15 --camera-path $path
+.\target\release\mgrr-viewer.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --no-sound --screenshot progress\2026-10-03_07_ui.png --camera-path $path --anim-time 4.6
+.\target\release\mgrr-viewer.exe --title --press-at -1 --screenshot progress\2026-10-03_07_ui_title.png --anim-time 6.5
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -498,6 +560,10 @@ and Read the PNG.
 | Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, no bus hierarchy/RTPCs/effects, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, enemies scripted by the viewer (`--enemy-at`) | `docs/audio.md` |
 | Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
+| UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
+| Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 9 brings a decoder (`docs/ui.md`) |
+| UI effects | `cUIEx*` extensions (501 glitch strips on 61k nodes, 2/3/500/502/1000/1010), channel noise | nodes drawn whole and steady; extensions and noise ignored | not reverse-engineered in full yet |
+| UI game logic | `cDryCellGauge2`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | viewer scripts the HUD values (`--hud-at`) and subtitle cues (`--subtitle-at`); fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo; numeric HUD strings and the BP row hidden | no gameplay state yet (subsystem 10) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 
@@ -606,3 +672,46 @@ and Read the PNG.
   null test identical before 8 s, +4.5 dB / +9.8 dB above 3 kHz after; mix mean −21.4 dB,
   max −2.9 dB). Gaps: no stingers, bus states (`bgm_Filter`, volume-down) inaudible, no
   RTPCs, enemies scripted. Next: UI.
+- **2026-10-03** — Subsystem 8 (UI) done.
+  - **Parsers** (`mgrr-formats`):
+    - `uid`: UI layouts. 8,295/8,295 parse (236,247 nodes, 185,539 curves). Exact
+      draw-data sizes per type. Includes the old 0x1C header of `test0100.uid`.
+    - `uvd`: atlases. 613/613 (42,389 entries). 77,969 of 79,619 atlas references
+      resolve.
+    - `mcd`: messages and glyphs. 2,021/2,021 (448,928 messages, 11.98 M glyph codes,
+      all mapped). Event ids are `crc32(lowercase label) & 0x7FFFFFFF`. English
+      decodes.
+    - `usm`: chunk walk and stream extraction. 54/54 movies (MPEG-1, plus an alpha
+      stream for the logo).
+  - **RE** (`docs/ui.md`):
+    - package name table `0x018B3A30`, node parser `0x00D0CAB0`;
+    - curve / state / primitive / text functions, blend and texture modes
+      (`uibaseshader.pso` c223);
+    - the gauge, subtitle and title classes;
+    - `cTitleMenu`'s cursor logic (`0x009B50A0`).
+  - **`mgrr-render::ui`**: quad batches in 1280x720 space, alpha / additive /
+    subtract / premultiplied / opaque blending, RGBA / luma-alpha / alpha-only
+    texture modes, drawn into a non-sRGB view (`capture_views`).
+  - **New crate `mgrr-ui`**:
+    - packages, MessCommon and ckmsg banks;
+    - layout instances with per-node clocks, states, curves and locator sub-layouts;
+    - a quad builder for images, 3/9-grids, gradients, messages and strings with
+      the game's fonts and outlines;
+    - `TitleScreen` (logo USM via ffmpeg, PRESS ANY KEY with its press animation,
+      menu with the game's focus states, title BGM `bgm_pstart_pf09` + SFX);
+    - `PlayerHud` (`hud_black0022`: life, energy, fuel cells, FC/FULL, damage
+      shake);
+    - `Subtitles` (`core0006` + `ckmsg_<phase>`).
+  - **Viewer**: `--title`, `--ui`, `--hud`, `--hud-at`, `--subtitle-at`, and a
+    title → stage recording prelude.
+  - **Tool**: `wtb`, `uid`, `mcd`, `usm`.
+  - **Captures** `progress/2026-10-03_07_ui{.png,_title.png,.mp4}`. The mp4 is 15 s,
+    with title BGM then stage audio; mean −20.9 dB, max −3.3 dB.
+  - **Gaps**:
+    - glitch strips and the other extensions not drawn;
+    - no title 3D background (rf04 sword model);
+    - HUD numbers hidden;
+    - values and cues scripted;
+    - the R-00 prologue really shows `hud_white0022`;
+    - logo decode depends on ffmpeg.
+  - Next: Movies.

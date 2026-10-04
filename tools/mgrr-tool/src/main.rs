@@ -45,6 +45,19 @@ enum Cmd {
     /// Decode an object's textures (top mip, RGBA) to PNG files <id>.png.
     /// Keep the output under re/ — it is game content.
     Textures { path: String, out: PathBuf },
+    /// Decode the textures of every `.wtb` inside a DAT/DTT (or a loose
+    /// `.wtb`) to RGBA PNGs `<wtb>_<index>_<id>.png`.
+    /// Keep the output under re/ — it is game content.
+    Wtb { path: String, out: PathBuf },
+    /// UI layouts of a UI DAT (e.g. `ui/ui_hud_black.dat`): one line per
+    /// `.uid`, or every node of one (`hud_black0022.uid`) with its draw data,
+    /// curves and states. Atlas names come from the DAT's `.uvd`.
+    Uid { path: String, member: Option<String> },
+    /// Messages of an MCD (DAT path + optional member, default the DAT's
+    /// first `.mcd`) decoded to text; `filter` keeps messages containing it.
+    Mcd { path: String, member: Option<String>, #[arg(long)] filter: Option<String> },
+    /// Chunk/stream summary of a movie under GameData (`movie_ui/Title_Alpha.usm`).
+    Usm { path: String },
     /// Print an object's skeleton: local index, global id, parent, positions.
     Bones { path: String },
     /// List the motions (.mot) inside a DAT, or dump one motion's records.
@@ -428,6 +441,111 @@ fn print_music(objs: &std::collections::HashMap<u32, &mgrr_formats::bnk::HircObj
         }
         _ => println!("{ind}{} type {}", names.label(id), o.type_id()),
     }
+}
+
+/// `mgrr-tool uid`: layouts of a UI DAT, or one layout in full.
+fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
+    use mgrr_formats::uid::{Uid, UidDraw};
+    let d = vfs.read(path)?;
+    let dat = Dat::parse(&d)?;
+    let uvd = dat.find_ext("uvd").and_then(|e| mgrr_formats::uvd::Uvd::parse(dat.bytes(e)?).ok()).unwrap_or_default();
+    let uv_name = |id: u32| uvd.entry(id).map_or_else(|| format!("{id:08x}"), |e| e.name.clone());
+    let fmt3 = |v: [f32; 3]| format!("({:.1} {:.1} {:.1})", v[0], v[1], v[2]);
+    let fmt4 = |v: [f32; 4]| format!("({:.2} {:.2} {:.2} {:.2})", v[0], v[1], v[2], v[3]);
+    let draw = |n: &UidDraw| -> String {
+        match n {
+            UidDraw::None => String::new(),
+            UidDraw::Locator(l) => format!("-> {}{:04x}.uid param {}", l.layout, l.uid, l.param),
+            UidDraw::Image(i) => format!(
+                "{} {}x{} align {:?} blend {} tex {} crop {:?}{}",
+                uv_name(i.uv),
+                i.size[0],
+                i.size[1],
+                i.align,
+                i.blend,
+                i.tex_mode,
+                i.crop,
+                if i.use_uv_size { " uv-size" } else { "" }
+            ),
+            UidDraw::NineGrid(g) | UidDraw::ThreeGrid(g) => format!(
+                "{} {}x{} border {:?} align {:?} blend {} tex {}",
+                uv_name(g.uv),
+                g.size[0],
+                g.size[1],
+                g.border,
+                g.align,
+                g.blend,
+                g.tex_mode
+            ),
+            UidDraw::Message(m) => format!(
+                "mess{}.mcd {} {:08x} align {:?} spacing {}{} bytes {:?} effects {:?}",
+                m.layout,
+                if m.by_event { "event" } else { "seq" },
+                m.message,
+                m.align,
+                m.spacing,
+                if m.animate_params { " (animated)" } else { "" },
+                m.bytes,
+                m.effects.iter().map(|e| (e.enabled, e.size, e.color)).collect::<Vec<_>>()
+            ),
+            UidDraw::Text(t) => format!("font {} align {:?} spacing {} effects {:?}", t.font, t.align, t.spacing, t.effects.iter().map(|e| (e.enabled, e.size, e.color)).collect::<Vec<_>>()),
+            UidDraw::Mask { mode, values } => format!("mask {mode:?} {values:x?}"),
+            UidDraw::Hit(v) => format!("hit {v:x?}"),
+        }
+    };
+    for e in dat.entries.iter().filter(|e| e.name.ends_with(".uid")) {
+        if member.is_some_and(|m| m != e.name) {
+            continue;
+        }
+        let u = Uid::parse(dat.bytes(e).unwrap_or(&[]))?;
+        if member.is_none() {
+            let roots: Vec<String> = u
+                .nodes
+                .iter()
+                .filter(|n| n.parent < 0)
+                .map(|n| format!("({:.0},{:.0})", n.position[0], n.position[1]))
+                .collect();
+            println!("{:<20} {:>3} nodes {:>2} states, roots at {}", e.name, u.nodes.len(), u.states.len(), roots.join(" "));
+            continue;
+        }
+        println!("{}: {} nodes, frame time {:.4}, timeline {:.2} s", e.name, u.nodes.len(), u.frame_time, u.duration());
+        for (i, n) in u.nodes.iter().enumerate() {
+            println!(
+                "{:indent$}{i:>3} {:<8} id {:>3} parent {:>3}{} pos {} rot {} scale {} color {} color2 {} grad {} ext {} {}",
+                "",
+                n.draw.kind_name(),
+                n.id,
+                n.parent,
+                if n.visible { "" } else { " hidden" },
+                fmt3(n.position),
+                fmt3(n.rotation),
+                fmt3(n.scale),
+                fmt4(n.color),
+                fmt4(n.color2),
+                n.gradient,
+                n.extension,
+                draw(&n.draw),
+                indent = n.depth as usize * 2
+            );
+            for c in &n.curves {
+                let (a, b) = (c.keys.first().map_or(0.0, |k| k.0), c.keys.last().map_or(0.0, |k| k.0));
+                println!(
+                    "{:indent$}      curve ch {:>2}: {} keys {a:.3}..{b:.3} s, {:.3} -> {:.3}{}",
+                    "",
+                    c.channel,
+                    c.keys.len(),
+                    c.sample(a).unwrap_or(0.0),
+                    c.sample(b).unwrap_or(0.0),
+                    if c.looped { " loop" } else { "" },
+                    indent = n.depth as usize * 2
+                );
+            }
+        }
+        for s in &u.states {
+            println!("state {:>2}: {:.3}..{:.3} s{} nodes {:?}", s.index, s.start, s.end, if s.looped { " loop" } else { "" }, s.nodes);
+        }
+    }
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -844,6 +962,96 @@ fn main() -> Result<()> {
         Cmd::Bxm { path, member } => {
             let d = read_member(&vfs, &path, member.as_deref())?;
             print!("{}", mgrr_formats::bxm::Bxm::parse(&d)?.to_text());
+        }
+        Cmd::Uid { path, member } => cmd_uid(&vfs, &path, member.as_deref())?,
+        Cmd::Mcd { path, member, filter } => {
+            let d = vfs.read(&path)?;
+            let dat = Dat::parse(&d)?;
+            let name = match member {
+                Some(m) => m,
+                None => dat.find_ext("mcd").map(|e| e.name.clone()).ok_or_else(|| anyhow::anyhow!("no .mcd in {path}"))?,
+            };
+            let mcd = mgrr_formats::mcd::Mcd::parse(dat.get(&name).ok_or_else(|| anyhow::anyhow!("{name} not in {path}"))?)?;
+            let core = vfs.read("core/coreui.dat")?;
+            let common = mgrr_formats::mcd::Mcd::parse(Dat::parse(&core)?.get("MessCommon.mcd").unwrap_or(&[]))?;
+            let dec = mgrr_formats::mcd::TextDecoder::new(&mcd, Some(&common));
+            println!(
+                "{name}: {} messages, {} symbols, {} glyphs, fonts {:?}",
+                mcd.messages.len(),
+                mcd.symbols.len(),
+                mcd.glyphs.len(),
+                mcd.fonts.iter().map(|f| (f.id, f.width, f.height)).collect::<Vec<_>>()
+            );
+            for m in &mcd.messages {
+                for p in &m.paragraphs {
+                    let text = dec.paragraph(p);
+                    if filter.as_deref().is_some_and(|f| !text.to_lowercase().contains(&f.to_lowercase())) {
+                        continue;
+                    }
+                    println!("{:>5} {:08x} [{} font {}] {}", m.seq, m.event, p.variant, p.font, text.replace('\n', " / "));
+                }
+            }
+        }
+        Cmd::Usm { path } => {
+            use std::io::{Read, Seek, SeekFrom};
+            let p = vfs.root.join("GameData").join(&path);
+            let mut f = std::fs::File::open(&p)?;
+            let len = f.metadata()?.len();
+            let mut pos = 0u64;
+            let mut header = [0u8; mgrr_formats::usm::CHUNK_HEADER];
+            let mut streams = std::collections::BTreeMap::<(String, u8), (usize, u64, f64)>::new();
+            while pos + header.len() as u64 <= len {
+                f.seek(SeekFrom::Start(pos))?;
+                f.read_exact(&mut header)?;
+                let h = mgrr_formats::usm::UsmChunkHeader::parse(&header)?;
+                let key = (String::from_utf8_lossy(&h.stream).into_owned(), h.kind);
+                if h.kind == 1 {
+                    let mut body = vec![0u8; h.total_len()];
+                    f.seek(SeekFrom::Start(pos))?;
+                    f.read_exact(&mut body)?;
+                    let payload = &body[h.payload_range()];
+                    match &h.stream {
+                        b"@SFV" | b"@ALP" => println!("{}: {:?}", key.0, mgrr_formats::usm::video_info(payload)?),
+                        _ => {
+                            if let Ok(t) = mgrr_formats::utf::UtfTable::parse(payload) {
+                                println!("{} table {}: {} rows", key.0, t.name, t.rows.len());
+                            }
+                        }
+                    }
+                }
+                let e = streams.entry(key).or_default();
+                e.0 += 1;
+                e.1 += h.payload_range().len() as u64;
+                e.2 = e.2.max(h.seconds());
+                pos += h.total_len() as u64;
+            }
+            for ((s, kind), (n, bytes, t)) in streams {
+                println!("{s} kind {kind}: {n} chunks, {bytes} payload bytes, last time {t:.2} s");
+            }
+        }
+        Cmd::Wtb { path, out } => {
+            let d = vfs.read(&path)?;
+            let wtbs: Vec<(String, Vec<u8>)> = if path.ends_with(".wtb") {
+                vec![(path.rsplit('/').next().unwrap_or(&path).to_string(), d)]
+            } else {
+                let dat = Dat::parse(&d)?;
+                dat.entries
+                    .iter()
+                    .filter(|e| e.name.ends_with(".wtb"))
+                    .filter_map(|e| Some((e.name.clone(), dat.bytes(e)?.to_vec())))
+                    .collect()
+            };
+            std::fs::create_dir_all(&out)?;
+            for (name, bytes) in &wtbs {
+                let set = TextureSet::from_wtb(bytes)?;
+                for (i, t) in set.textures.iter().enumerate() {
+                    let Ok(dds) = Dds::parse(t.dds) else { continue };
+                    let Some(rgba) = dds.decode_rgba8() else { continue };
+                    let p = out.join(format!("{}_{i:02}_{:08x}.png", name.trim_end_matches(".wtb"), t.id));
+                    image::save_buffer(&p, &rgba, dds.width, dds.height, image::ExtendedColorType::Rgba8)?;
+                    println!("{} {}x{} {:?}", p.display(), dds.width, dds.height, dds.format);
+                }
+            }
         }
         Cmd::Textures { path, out } => {
             let files = ObjectFiles::load(&vfs, &path)?;

@@ -29,6 +29,7 @@ use std::sync::Arc;
 mod fx;
 mod sound;
 mod stage;
+mod ui;
 
 #[derive(Parser)]
 #[command(about = "MGR:R model viewer (+ headless screenshot / turntable recording)")]
@@ -185,6 +186,39 @@ struct Cli {
     /// Stage mode: no BGM.
     #[arg(long)]
     no_music: bool,
+    /// Title screen: logo movie, "PRESS ANY KEY", main menu, title BGM
+    /// (window: any key = press, arrows move, Esc quits). With --stage and
+    /// --record the title plays for --title-seconds, then fades to the stage.
+    #[arg(long)]
+    title: bool,
+    #[arg(long, default_value_t = 8.0)]
+    title_seconds: f32,
+    /// Title: time of the key press (default --title-seconds - 2; < 0 never).
+    #[arg(long, allow_negative_numbers = true)]
+    press_at: Option<f32>,
+    /// Stage mode: Raiden's HUD (hud_black0022: life, energy, fuel cells)
+    /// and radio subtitles (ckmsg of the phase).
+    #[arg(long)]
+    hud: bool,
+    /// HUD values over time: `seconds:life=0.6,energy=0.4,cells=1,bp=120,state=16`.
+    /// Repeatable; without any, a short demo script runs.
+    #[arg(long)]
+    hud_at: Vec<String>,
+    /// Subtitle line (sequence number in ckmsg_<phase>): `seconds:seq[:duration]`.
+    /// Repeatable; without any, two R-00 radio lines are shown.
+    #[arg(long)]
+    subtitle_at: Vec<String>,
+    /// Preview UI layouts `<package>:<id hex>` (e.g. `hud_black:22`), over
+    /// black, or over the stage with --stage. --anim-time sets the time.
+    #[arg(long, value_delimiter = ',')]
+    ui: Vec<String>,
+    /// States played on the --ui layouts at start (then advanced by time).
+    #[arg(long, value_delimiter = ',')]
+    ui_state: Vec<u32>,
+    /// Extra UI packages loaded for --ui (atlases are shared: hud_black
+    /// borrows hud's).
+    #[arg(long, value_delimiter = ',')]
+    ui_packages: Vec<String>,
 }
 
 /// Motion playback for the viewer: a fixed schedule of looping motions,
@@ -715,6 +749,9 @@ fn main() -> Result<()> {
             bail!("--effect is headless only: add --screenshot and/or --record");
         }
         return fx::preview(&cli, &vfs);
+    }
+    if cli.stage.is_none() && (cli.title || !cli.ui.is_empty()) {
+        return if cli.screenshot.is_some() || cli.record.is_some() { ui::headless(&cli, &vfs) } else { ui::run_window(cli, vfs) };
     }
     if cli.stage.is_some() {
         if cli.anim.is_empty() && cli.path == "pl/pl0100.dat" {

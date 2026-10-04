@@ -14,6 +14,7 @@ mgrr-anim.workspace = true
 mgrr-stage.workspace = true
 mgrr-fx.workspace = true
 mgrr-audio.workspace = true
+mgrr-ui.workspace = true
 wgpu.workspace = true
 winit.workspace = true
 glam.workspace = true

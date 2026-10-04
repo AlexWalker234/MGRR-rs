@@ -1183,6 +1183,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mgrr-ui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "log",
+ "mgrr-formats",
+ "mgrr-render",
+ "mgrr-vfs",
+]
+
+[[package]]
 name = "mgrr-vfs"
 version = "0.1.0"
 dependencies = [
@@ -1207,6 +1219,7 @@ dependencies = [
  "mgrr-fx",
  "mgrr-render",
  "mgrr-stage",
+ "mgrr-ui",
  "mgrr-vfs",
  "pollster",
  "wgpu",

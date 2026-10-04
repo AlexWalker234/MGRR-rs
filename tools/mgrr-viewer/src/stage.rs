@@ -28,6 +28,8 @@ struct Scene {
     attack_windows: Vec<(f32, f32)>,
     /// Sound: animation SeTrack events, --fx explosions (mgrr-audio).
     sound: Option<crate::sound::SoundRuntime>,
+    /// HUD / subtitles / layout previews (mgrr-ui), drawn over the scene.
+    ui: Option<crate::ui::UiOverlay>,
 }
 
 /// Sword bone of pl0100 the blade (pl0102, blade along +Z) is held by: the
@@ -245,7 +247,20 @@ impl Scene {
                 Err(e) => println!("no sound: {e}"),
             }
         }
-        Ok(Scene { gpu, lighting, start, player, water, sword, fx: Some(fx), attack_windows, sound })
+        let ui = if cli.hud || !cli.ui.is_empty() {
+            Some(crate::ui::UiOverlay::new(renderer, vfs, cli, stage.desc.phase.as_deref(), false)?)
+        } else {
+            None
+        };
+        Ok(Scene { gpu, lighting, start, player, water, sword, fx: Some(fx), attack_windows, sound, ui })
+    }
+
+    /// Advances the UI to stage time `t` and rebuilds its quads.
+    fn update_ui(&mut self, renderer: &Renderer, t: f32) {
+        if let Some(ui) = self.ui.as_mut() {
+            ui.update_stage(t);
+            ui.build(renderer);
+        }
     }
 
     /// World positions of the blade base and tip at animation time `t`
@@ -391,6 +406,24 @@ fn view_for(scene: &Scene, keys: &[Key], t: f32, aspect: f32) -> ViewParams {
     ViewParams::new(scene.to_world(e), scene.to_world(tg), 50f32.to_radians(), aspect, 0.1)
 }
 
+/// Renders the scene (and the UI overlay, if any) offscreen.
+fn capture(renderer: &Renderer, targets: &mgrr_render::RenderTargets, scene: &mut Scene, view: &ViewParams, opts: &RenderOptions) -> Result<Vec<u8>> {
+    let mut ui = scene.ui.take();
+    let (w, h) = (targets.width, targets.height);
+    let r = {
+        let inst = scene.instances();
+        let fx = scene.fx_draw();
+        mgrr_render::capture_views(renderer, w, h, |enc, srgb, unorm| {
+            renderer.render_scene_fx(enc, srgb, targets, view, &scene.lighting, &inst, opts, fx);
+            if let Some(u) = ui.as_mut() {
+                u.draw(renderer, enc, unorm, w, h, false);
+            }
+        })
+    };
+    scene.ui = ui;
+    r
+}
+
 pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
     let (gpu, _) = Gpu::new(None)?;
     println!("adapter: {} (BC textures: {})", gpu.adapter_name(), gpu.bc);
@@ -411,8 +444,9 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
         scene.animate(&renderer.queue, cli.anim_time);
         opts.time = cli.anim_time;
         scene.prepare_fx(&renderer, &targets, &view);
+        scene.update_ui(&renderer, cli.anim_time);
         let t = std::time::Instant::now();
-        let rgba = capture_scene_fx(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts, scene.fx_draw())?;
+        let rgba = capture(&renderer, &targets, &mut scene, &view, &opts)?;
         if let Some(fx) = &scene.fx {
             println!("effects: {} live, {} particles, {} ribbon vertices, {} fx batches", fx.live.len(), fx.particle_count(), fx.list.ribbon_vertices.len(), fx.list.batches.len());
         }
@@ -438,8 +472,31 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
         }
         let frames = (cli.seconds * 60.0).round().max(1.0) as u32;
         let mut sink = FrameSink::new()?;
+        // Optional title prelude: the title screen, a key press, a fade to
+        // black, then the stage fading in with its HUD.
+        let (w, h) = (cli.width, cli.height);
+        let title_frames = if cli.title { (cli.title_seconds * 60.0).round() as u32 } else { 0 };
+        let mut title_ui = if cli.title { Some(crate::ui::UiOverlay::title_only(&renderer, vfs)?) } else { None };
+        let press = crate::ui::press_time(cli);
+        let mut title_sound = if cli.title && !cli.no_sound { crate::ui::title_sound(vfs, press, false) } else { None };
+        const FADE: f32 = 0.6;
         for i in 0..frames {
-            let t = i as f32 / 60.0;
+            if i < title_frames {
+                let t = i as f32 / 60.0;
+                let ui = title_ui.as_mut().unwrap();
+                if i > 0 {
+                    crate::ui::step_title(ui, t - 1.0 / 60.0, t, press);
+                }
+                ui.black = ((t - (cli.title_seconds - FADE)) / FADE).clamp(0.0, 1.0);
+                if let Some(s) = title_sound.as_mut() {
+                    s.render_tick(t);
+                }
+                ui.build(&renderer);
+                let rgba = mgrr_render::capture_views(&renderer, w, h, |enc, _, unorm| ui.draw(&renderer, enc, unorm, w, h, true))?;
+                sink.push(w, h, rgba)?;
+                continue;
+            }
+            let t = (i - title_frames) as f32 / 60.0;
             scene.animate(&renderer.queue, t);
             opts.time = t;
             let view = view_for(&scene, &keys, t, aspect);
@@ -449,20 +506,39 @@ pub fn headless(cli: &Cli, vfs: &Vfs) -> Result<()> {
                 s.render_tick(t);
             }
             scene.prepare_fx(&renderer, &targets, &view);
-            let rgba = capture_scene_fx(&renderer, &targets, &view, &scene.lighting, &scene.instances(), &opts, scene.fx_draw())?;
-            sink.push(cli.width, cli.height, rgba)?;
+            if let Some(ui) = scene.ui.as_mut() {
+                if title_frames > 0 {
+                    ui.black = (1.0 - t / FADE).clamp(0.0, 1.0);
+                    ui.hud_alpha = ((t - FADE) / 0.4).clamp(0.0, 1.0);
+                }
+            }
+            scene.update_ui(&renderer, t);
+            let rgba = capture(&renderer, &targets, &mut scene, &view, &opts)?;
+            sink.push(w, h, rgba)?;
             if i % 60 == 0 {
                 let st = renderer.last_stats();
                 println!("frame {i}/{frames}: {} draws, {} culled", st.draws, st.draws_culled);
             }
         }
-        let audio = match &scene.sound {
-            Some(s) => {
-                let p = sink.audio_path();
+        let p = sink.audio_path();
+        let audio = match (&title_sound, &scene.sound) {
+            (Some(ts), Some(s)) => {
+                // The title's track, then the stage's (which starts at stage time 0).
+                let mut track = ts.track.clone();
+                track.resize(title_frames as usize * mgrr_audio::FRAMES_PER_TICK * 2, 0.0);
+                track.extend_from_slice(&s.track);
+                mgrr_audio::wav::write_wav(&p, mgrr_audio::OUTPUT_RATE, 2, &track)?;
+                Some(p)
+            }
+            (None, Some(s)) if title_frames == 0 => {
                 s.write_track(&p)?;
                 Some(p)
             }
-            None => None,
+            (Some(ts), None) => {
+                ts.write_track(&p)?;
+                Some(p)
+            }
+            _ => None,
         };
         sink.finish(out, audio.as_deref())?;
     }
@@ -525,7 +601,8 @@ impl App {
             present_mode: wgpu::PresentMode::AutoVsync,
             desired_maximum_frame_latency: 2,
             alpha_mode: wgpu::CompositeAlphaMode::Auto,
-            view_formats: vec![],
+            // The UI pass renders through a non-sRGB view (gamma-space blending).
+            view_formats: vec![format.remove_srgb_suffix()],
         };
         surface.configure(&gpu.device, &config);
         let renderer = Renderer::new(&gpu, format, self.cli.msaa);
@@ -668,17 +745,29 @@ impl ApplicationHandler for App {
                 let mut enc = s.renderer.device.create_command_encoder(&Default::default());
                 s.options.time = s.anim_time;
                 s.scene.prepare_fx(&s.renderer, &s.targets, &view);
-                let inst = s.scene.instances();
-                s.renderer.render_scene_fx(
-                    &mut enc,
-                    &out,
-                    &s.targets,
-                    &view,
-                    &s.scene.lighting,
-                    &inst,
-                    &s.options,
-                    s.scene.fx_draw(),
-                );
+                s.scene.update_ui(&s.renderer, s.anim_time);
+                let mut ui = s.scene.ui.take();
+                {
+                    let inst = s.scene.instances();
+                    s.renderer.render_scene_fx(
+                        &mut enc,
+                        &out,
+                        &s.targets,
+                        &view,
+                        &s.scene.lighting,
+                        &inst,
+                        &s.options,
+                        s.scene.fx_draw(),
+                    );
+                }
+                if let Some(u) = ui.as_mut() {
+                    let unorm = frame.texture.create_view(&wgpu::TextureViewDescriptor {
+                        format: Some(s.config.format.remove_srgb_suffix()),
+                        ..Default::default()
+                    });
+                    u.draw(&s.renderer, &mut enc, &unorm, s.config.width, s.config.height, false);
+                }
+                s.scene.ui = ui;
                 s.renderer.queue.submit([enc.finish()]);
                 s.window.pre_present_notify();
                 s.renderer.queue.present(frame);
