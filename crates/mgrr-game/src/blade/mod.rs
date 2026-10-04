@@ -62,8 +62,9 @@ pub struct ZandatsuTarget {
     pub position: Vec3,
 }
 
-/// Sound object of cut objects' break sounds.
+/// Sound objects of cut objects' break sounds and the blade's hits.
 pub const BREAK_OBJECT: mgrr_audio::GameObject = 40;
+pub const HIT_OBJECT: mgrr_audio::GameObject = 41;
 
 pub struct BladePlugin;
 
@@ -175,6 +176,9 @@ fn apply_cuts(
     let mut gone: HashSet<Entity> = HashSet::new();
     for cmd in &cmds {
         stats.cuts += 1;
+        // One hit sound per cut and material (`HIT_OBJECT`, at the first
+        // thing cut).
+        let mut hit: Option<(&'static str, Vec3)> = None;
         // Placed objects cut for the first time.
         for inst in cuttables.instances.iter_mut().filter(|i| !i.cut) {
             if alive + 2 > MAX_PIECES || !cmd.reaches(inst.bounds) {
@@ -212,6 +216,7 @@ fn apply_cuts(
                 audio.lock().set_position(BREAK_OBJECT, (lo + hi) * 0.5);
                 sounds.post(se, BREAK_OBJECT, clock.seconds());
             }
+            hit.get_or_insert((inst.model.hit_sound(), (lo + hi) * 0.5));
             info!("cut {} (instance {}) at tick {}", inst.model.id, inst.index, clock.tick);
         }
         // Pieces cut again.
@@ -227,6 +232,7 @@ fn apply_cuts(
             }
             let Some((above, below)) = cut_mesh(&p.mesh, &p.cap, pose, &cmd.plane) else { continue };
             debug!("cut a {} piece (generation {}) at tick {}", p.model.id, p.generation, clock.tick);
+            hit.get_or_insert((p.model.hit_sound(), (wb.0 + wb.1) * 0.5));
             let parent = physics.velocity(p.body);
             physics.remove_piece(p.body);
             commands.entity(e).despawn();
@@ -244,6 +250,10 @@ fn apply_cuts(
                     alive += 1;
                 }
             }
+        }
+        if let (Some((se, at)), Some(audio)) = (hit, audio.as_ref()) {
+            audio.lock().set_position(HIT_OBJECT, at);
+            sounds.post(se, HIT_OBJECT, clock.seconds());
         }
     }
     stats.pieces = alive;

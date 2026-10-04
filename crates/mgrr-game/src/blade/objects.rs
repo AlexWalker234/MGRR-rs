@@ -84,9 +84,28 @@ pub struct CutModel {
 }
 
 impl CutModel {
-    /// The break sound of the first level (`SeId`).
+    /// The break sound of the first level (`SeId`), played when the object
+    /// is first cut; not the explosions of `Lv0` (`core_se_exp_*`: cars blow
+    /// up from damage, not from a cut — inferred).
     pub fn break_sound(&self) -> Option<&str> {
-        self.damage.levels.first().and_then(|l| l.sound.as_deref())
+        self.damage.levels.first().and_then(|l| l.sound.as_deref()).filter(|s| !s.contains("_exp_"))
+    }
+
+    /// The blade's hit sound on this object's material. DEVIATION
+    /// (inferred): the game picks it from the collision surface material
+    /// (`SeCollision*.bin`, `RigidAttrTypes`), not traced; here from the
+    /// break sound's material.
+    pub fn hit_sound(&self) -> &'static str {
+        let se = self.damage.levels.first().and_then(|l| l.sound.as_deref()).unwrap_or("");
+        if se.contains("tree") || se.contains("wd") {
+            "core_se_hit_wood_solid"
+        } else if se.contains("car") {
+            "core_se_hit_metal_hollow"
+        } else if se.contains("pi") || se.contains("pipe") {
+            "core_se_hit_metal_pipe"
+        } else {
+            "core_se_hit_metal_solid"
+        }
     }
 }
 

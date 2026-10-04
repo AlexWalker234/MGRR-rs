@@ -260,15 +260,19 @@ the keyboard meanwhile).
 ## Game hooks
 
 * HUD: `PlayerStatus.life` (1.0 for now) feeds the life gauge in play mode
-  instead of `--hud-at`.
+  instead of `--hud-at`; `PlayerStatus.energy` / `cells` the black gauge's energy bar
+  and fuel cells (Blade Mode drain).
+* Blade Mode: `Act::Blade` (`player/blade.rs`, `docs/blademode.md`) — the
+  `Zangeki*` states, slow motion (`TimeScale`, Raiden's motion steps at the player
+  rate), energy, cut commands into `blade::CutQueue`, the `SlashAim` camera.
 * Sound: SeTrack events on the player's sound object at his position; the BGM
   director keeps its stealth / battle input (`--enemy-at`).
 * Effects: the sword trail follows the blade's `AttackTrack` window
   (+0.1 s lead, +0.12 s tail).
 * Next subsystems: `Act` is the place for parry (light attack + stick toward
-  an attack), Blade Mode (`action::BLADE_MODE` held → the exe's `Zangeki*`
-  states 0x30+, camera `StateSlashing*`) and Zandatsu (`action::INTERACT`);
-  `PadState.extra_*` carries Ripper Mode / execution / Defensive Offense keys.
+  an attack) and Zandatsu (`action::INTERACT` in Blade Mode sets
+  `TickOut::zandatsu`); `PadState.extra_*` carries Ripper Mode / execution /
+  Defensive Offense keys.
 
 ## Tools
 

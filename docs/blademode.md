@@ -1,0 +1,289 @@
+# Blade Mode — cutting things
+
+Code:
+
+* `crates/mgrr-cut` (new crate, pure): plane slicing of triangle meshes into closed,
+  capped pieces (`slice`, `cap.rs`), WMB4 batches → cut meshes and the `css` cut-surface
+  atlas (`wmb.rs`);
+* `crates/mgrr-formats/src/battle_param.rs`: `<obj>_battleParameter.bin`;
+* `crates/mgrr-game/src/player/blade.rs`: Raiden's Blade Mode (the exe's
+  `Zangeki*StatePl0010` states), driven from `player/controller.rs` (`Act::Blade`);
+* `crates/mgrr-game/src/blade/`: `slow.rs` (the player's slow motion), `objects.rs`
+  (what is cuttable), `pieces.rs` (slicing + piece meshes), `physics.rs` (Rapier piece
+  world), `mod.rs` (`BladePlugin`: cut queue, time scale, screen tone, cut line, sword
+  cuts, the Zandatsu hook).
+
+Everything marked *(exe)* was read from `METAL GEAR RISING REVENGEANCE.exe` (Ghidra
+names given by this work, saved in `re/ghidra`) or from the game's data; *(inferred)*
+values are guesses fitted to footage and listed again under "Deviations".
+
+```text
+FixedUpdate 60 Hz
+  Objects: player_tick ─ controller (Blade Mode states, slow, energy, cut commands)
+                       └► CutQueue, TimeScale
+           apply_cuts  ─ slice every uncut object / piece a cut reaches → pieces
+           step_pieces ─ Rapier step at the world rate, piece transforms
+  Motion:  attach_sword → sword_cuts (a swing's blade sweep → CutQueue, next tick)
+  Camera:  follow camera blended into the SlashAim view, screen tone, cut line
+```
+
+## Controls *(exe)*
+
+Blade Mode is the **held** binding `BLADE_MODE` (pad LT, PC Shift; `docs/player.md`).
+Inside it:
+
+| Input | Cut |
+|---|---|
+| light attack (X / LMB) | `ZangekiYoko`: next angle of the horizontal list |
+| strong attack (Y / RMB) | `ZangekiTate`: next angle of the vertical list |
+| right stick / mouse flick | `ZangekiCut`: free angle along the flick |
+| interact (B / F) | Zandatsu (needs an enemy: hook only, subsystem 13) |
+| release the binding | exit (after a running slash has cut) |
+
+Blade Mode can be entered from idle / walk / run on the ground and from an attack's
+cancel window.
+
+## The exe's states *(exe)*
+
+`StateMachineFactoryPl0010_create` (`0x00B91CC0`) builds ids `0x30..0x46` for Blade
+Mode (vtable slot 2 = enter, 4 = execute, 8 = exit):
+
+| Id | State | Here |
+|---|---|---|
+| 0x44 | `Zangeki` — enter `0x00BF1210`, execute `0x00BD2570`, exit `0x00BD2F70` | `Act::Blade`, `Blade::enter`, `exit_blade` |
+| 0x43 | `ZangekiReady` (`0x00BE4C10` / `0x00BE4D00`): motion map 237 (`8010`) | `Phase::Ready` |
+| 0x3D | `ZangekiIdle` (`0x00BE3E60` / `0x00BE3F10`): stance loop map 235 (`8009`) | `Phase::Idle` |
+| 0x46 | `ZangekiYoko` (`0x00BE5C40` / `0x00BE6000`) | `Phase::Slash` (light) |
+| 0x45 | `ZangekiTate` (`0x00BE5280` / `0x00BE5640`) | `Phase::Slash` (strong) |
+| 0x31 | `ZangekiCut` (`0x00BE1500` / `0x00BE18E0`) | `Phase::Slash` (stick) |
+| 0x40 | `ZangekiMove` (`0x00BB6E70`) | not implemented (Raiden stands) |
+| 0x36 | `ZangekiHold` (`0x00BE2410`) | not implemented |
+| 0x30, 0x32–0x35, 0x37–0x3C, 0x3E, 0x3F, 0x41, 0x42 | Chance, DatsuJump / DatsuShort (Zandatsu), EventQte, Forbid, HugeCut* / HugeHold, Intercept, Landing, Normal, OnParts | subsystem 13+ |
+
+`StateMachineContextPl0010_ctor` (`0x00BF1BA0`) creates the Blade Mode effect object
+(`zangekiEffectDiskDummy`, the blade-plane disc).
+
+## Time slow *(exe)*
+
+The player owns one slow (`Pl0000 + 0x341C..0x3458`, `blade/slow.rs`):
+
+| Field | Meaning |
+|---|---|
+| `+0x341C` | frames left |
+| `+0x3420` / `+0x3424` | target world / player rate |
+| `+0x3428` / `+0x342C` | current world / player rate |
+| `+0x3430` | ease per frame |
+| `+0x3450` | "chance" flag (Blade Mode entered during it slows harder) |
+| `+0x3434` / `+0x3438` | active / slow-in sound played |
+
+* `Pl0000_startSlow` `0x00B85350` (frames, player, world, flag, ease): replaces the
+  running slow only if longer; the current rates jump to the previous targets.
+* `Pl0000_updateSlow` `0x00BC27A0` per frame: timer down; current += (target −
+  current) · ease; sets the time groups through `TimeManager_setGroupScale`
+  `0x00E03A70` (group 0 = world rate, group 1 = player / world, group 2 = its
+  inverse; an object's scale `Object_timeScale` `0x00E049B0`); plays
+  `core_se_btl_slow_in` / `core_se_btl_slow_out` when the slow starts / stops; with the
+  timer out the rates snap back to 1 (ease 0.1).
+* `Pl0000_endSlow` `0x00B7AA80` stops it at once (Blade Mode exit).
+
+Blade Mode's use of it:
+
+1. **Entry** (`0x00BF1210`) picks the mode from the running slow and
+   `Pl0000_bladeEnergyState` `0x0085C0E0` (0 = prologue — the flag bit 31 of
+   `0x01BEA090` — or no energy, 1 = energy, 2 = Ripper Mode): a running chance slow →
+   *chance* (`+0x52C`); Ripper Mode or a running ordinary slow → *strong* (`+0x530`);
+   energy → *normal* (`+0x528`); else **no slow** (real-time cuts).
+2. **Ready** (`0x00BE4D00`): at motion frame `0xFE`.f0 (2) a short slow at `0xFD`
+   (0.3) until frame `0xFE`.f1 (12), then the Blade Mode slow
+   `Zangeki_startBladeModeSlow` `0x00BBC0E0`: 180 frames, ease 0.1, rates
+   `0xFB` (player) / `0xFC` (world) of the mode's column: normal 0.8 / 0.4, strong and
+   chance 0.8 / 0.04.
+3. **Every cut** re-arms the 180-frame slow (ease 0.3, `0x00BE6000`), so holding Blade
+   Mode and cutting keeps the world at 0.4.
+
+Here `TimeScale { world, player }` carries the rates: Raiden's motion steps at the
+player rate, the piece world at the world rate. Effects, enemies and the rest of the
+world do not slow yet.
+
+## Energy *(exe)*
+
+* Fuel cells at `+0x3820` (current `+4`, max `+0xC`, disabled `+0x14` per cell):
+  first cell `0xF0` = 400 (the energy bar), others `0xEF` = 280
+  (`Pl0000_initFuelCells` `0x00BE8060`); `Pl0000_consumeEnergy` `0x00BC3000` takes from
+  the **last** cell first; `Pl0000_energyTotal` `0x00BDA020`,
+  `Pl0000_energyEmpty` `0x00BDA140`.
+* Drain (`Zangeki_drainEnergy` `0x00BF24F0`, called from the Zangeki states' execute):
+  `0xDC` per frame — 3.85 on Normal (2.8875 / 4.235 / 5.775 / 6.93 on the other
+  difficulties, `Pl0000_battleParamFloat` `0x00B7EDD0`) × the equipment factor
+  `0x00BC4C20` (1 without upgrades). Not in the prologue, not in Ripper Mode.
+* Empty → the slow ends and Blade Mode stays real-time.
+* The **prologue** has its own single gauge (`+0x3830` / `+0x3834` = 500) that
+  Blade Mode doesn't drain, and its HUD (`cEnergyGaugeWhiteRaiden`, `docs/ui.md`) has no
+  energy meter.
+
+`--blade-rules auto|prologue|cells` (auto = prologue rules in player category 1, i.e.
+R-00) and `--fuel-cells N` choose the rules; the HUD style is separate (`--hud-style`).
+The capture uses `cells` on pa10 so the slow can be seen: **the real prologue has no
+Blade Mode slow** (except during chance slows).
+
+## Cuts *(exe)*
+
+* **Angle lists** (filled at `0x00BF1210`, `+0x318` / `+0x31C`, cycled per press):
+  horizontal (Yoko) 90, −67.5, 67.5, −90, 81, −112.5, 78.75, −85.5, 119.25, −101.25,
+  51.75, −108, 103.5, −96.75°; vertical (Tate) 158, 5.4, −153.4, −9, 154.55, −13.5,
+  −141.9, 14.2, 153.4, −4.5, −153.4, 1°.
+* `Zangeki_angleToScreenLine` `0x00B92AF0`: the cut's screen line = (±1000, 0) rotated
+  by angle + 90°, the direction alternating per cut (`+0x310` bit 0).
+* `Zangeki_playSlashMotion` `0x00BD3AF0`: the slash motion from the line's direction in
+  30° sectors and which half of the screen its middle is on → map ids `0xF2..0x107`
+  (`81xx` motions); between sectors the exe blends two motions (`0x00BB9B10`, here the
+  nearest).
+* Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
+  frame 11 (`+0x38`); presses in between are kept (`+0x48` / `+0x4C`).
+* Sword swings outside Blade Mode cut too: the prologue's attacks carry the cut flag
+  (`Pl0000_buildAttackHit` `0x00BE6E90`: battle parameter bit 0 → hit flag 0x10000).
+
+The **cut plane** *(inferred)*: the plane through the Blade Mode camera's line of sight
+whose screen trace has the cut's angle, reaching 4.5 m from Raiden's chest. A sword
+swing cuts with the plane its blade sweeps between two ticks (one cut per swing).
+
+## Camera *(exe data)*
+
+`CameraFactorGranular.bxm` `SlashAim*`: eye (−1.11, 1.45, −2.14), target (0, 1.26,
+2.5) in Raiden's frame, fovy 28°, eased in over `SlashInterTime` 40 frames
+(`follow_cam::aim_view`, smoothstep: the `SlashInterAccRate` curve is not used).
+Raiden turns to the camera's yaw on entry; the right stick aims instead of turning the
+camera.
+
+## Look and sound
+
+* SFX *(exe)*: `core_se_btl_zangeki_in` / `_out` on entry / exit, the slow's
+  `core_se_btl_slow_in` / `_out`; music `bgm_Zangeki_Enter` / `bgm_Zangeki_Exit`
+  (posted as Wwise states, `0x00B92D70`) switch the stage BGM's Blade Mode layer;
+  the slash motions' own `SeTrack` swishes / voice.
+* Cut objects: the `DRInfo` level-0 `SeId` (e.g. `core_se_brk_tree_m` for palms),
+  except `_exp_` explosions (cars blow up from damage, not cuts); one blade hit sound
+  per cut by material (*inferred*: `core_se_hit_wood_solid` / `_metal_hollow` /
+  `_metal_pipe` / `_metal_solid`; the game picks it from the collision surface).
+* Screen *(inferred)*: a blue tone through the GAD filter pass (`filter00`, colour
+  0.66 / 0.84 / 1.0 and saturation −0.5 eased over 20 frames) and a thin glowing
+  line along the cut through the aim point, standing in for the exe's blade-plane disc
+  effect. The `ZanDisp` kanji overlay (`EffectZanDisp_update` `0x00D2DF10`, shown on
+  chance slows via `Pl0000_slowZanDispOn` `0x00B7AA00`) is not drawn.
+
+## What can be cut *(exe data)*
+
+* **`<id>_DRInfo.bxm`** inside the object's DAT (read at `0x0092B4E0` /
+  `0x00928E90`): `DamageRigidList/DamageRigid/Lv0..Lv4`, each level with `Hp`,
+  `ColList/Col@name` (collision bodies), `MeshList/Mesh@name` (meshes shown),
+  `EffId`, `SeId` and a `Command` (`DamageRigid_readLevelCommand` `0x0092AEB0`:
+  `RECONST`, `DELAL`, `RTIME`, `CUTOFF`, `BULLET`, `DEL…`). An object with one is
+  breakable / cuttable. The uncut model = `Lv0`'s meshes; later levels' meshes are the
+  destroyed variants (the burnt car `bm0080_2`, the palm stump `miki_02`) and are
+  hidden. R-00 pa10: 40 of the 45 placed objects, 11 models — the cars
+  `bm0080` / `bm0084` / `bm0085` (with `css` materials), the palms `bm00b3` / `bm00ba` /
+  `bm00bb` (`CUTOFF`), and `ba0050`, `bm0020`, `bm0053`, `bm0061`, `bm0065` (`DEL`).
+* **`<id>_param.bxm`** (`ObjCustomData_read` `0x00A12B20`, `BehaviorObj_readParam`
+  `0x00AA94C0`): flags such as `InstallationFixed`, `CutFixed`, `EnemyNoBreak`
+  (not used yet).
+* **Cut-surface material**: 596 WMB materials use `css00_*` / `css01_*` shaders —
+  always the model's **last** material and drawn by no mesh. Its albedo is an atlas of
+  three orthographic cross-section views of the object (a large side view on top, the
+  front view bottom left, the top view bottom right); the css shader's constants
+  (from c40: colour, a heat-glow `sectionParam` block) make the orange glowing edge.
+  `mgrr-tool materials css` lists them.
+* **`pl0010_battleParameter.bin`** (`mgrr_formats::battle_param`): `u32` count, then
+  76-byte records: id, 6 × i32, f0..f3, u32, 4 × per-difficulty f0, 3 × u32. Read
+  through `Pl0000 + 0x754` (`Pl0000_startup` `0x00C02660`).
+* **`.sop`** (on enemies, e.g. `em0010.sop`): not decoded — likely enemies' cut
+  parts / Zandatsu data (subsystem 13).
+
+The engine's own cutter *(exe, not reproduced)*: `MeshCut_createCutMeshData`
+`0x00977DD0`, `MeshCut_cutModel` `0x00978340`, `ModelCutCtrl_execute` `0x00A1A540`,
+`ModelCutCtrl_createCutObjects` `0x00A1BAF0` (cut parts handed to Havok),
+`ModelCutCtrl_callCutFaceEffect` `0x00A1C5B0`; a 30 MB `CUT WORK` heap
+(`Mem_createWorkHeaps` `0x00A1E6F0`); `DebrisExplodeParameter_read` `0x00943B10`.
+
+## Slicing (`mgrr-cut`)
+
+`slice(mesh, plane, opts) -> SliceResult { above, below, loops, open_chains,
+cap_triangles }`:
+
+1. classify vertices by signed distance (on the plane = above), split crossing
+   triangles (one lone vertex → 1 + 2 triangles), interpolating every attribute
+   (position, normal, tangent, both UVs, colour);
+2. collect the cut segments, weld them (spatial hash, 1e-4), cancel opposite pairs,
+   chain closed loops, join / close open chains within 5 cm;
+3. project to the plane, sort by area, nest holes (point-in-polygon), triangulate with
+   earcut, re-insert the collinear points earcut drops (no T-junctions, so the pieces
+   stay closed and can be cut again);
+4. caps on both halves facing ±normal, winding per `FrontFace` (WMB = clockwise),
+   material = the model's `css` material with UVs from the atlas view the plane faces
+   (`CapUv::BoxAtlas`, `CSS_ATLAS_VIEWS`, *inferred*), else the boundary's own
+   material/UV; vertex colour white.
+
+Tests: cube halves closed with volumes summing up, re-cuts, planes through vertices,
+an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 car
+`bm0080` (3,622 triangles → 22 loops, 344 cap triangles) and the palm's `DRInfo`.
+
+## Pieces and physics
+
+* A first cut of a placed object hides its entity, disables its collision instance
+  (`CollisionWorld::disable_instance`, so Raiden walks through the gap) and removes
+  its fixed Rapier collider; the two halves become `Piece` entities (one Bevy mesh per
+  surface with the object's `D3dMaterial`s — the cut faces drawn by the translated
+  `css` shader). Pieces can be cut again (smaller than 8 cm: no).
+* Rapier 0.36 (**DEVIATION** from Havok 2010.2): the stage collision's HKX triangles as
+  fixed trimeshes (one per placed object), a convex hull per piece (CCD, friction 0.7,
+  restitution 0.05, density 400), gravity 9.8, Raiden as a kinematic capsule
+  (1.8 / 0.35 m) that pushes pieces; stepped at `world rate / 60`.
+* Separation *(inferred)*: halves pushed apart along the plane normal at 0.9 m/s plus
+  0.6 m/s along the swing; a tall object (height > 1.5 × width) keeps the half holding
+  its base fixed (a palm stump stays, the crown falls); at most 96 pieces.
+
+## Zandatsu hook
+
+`TickOut::zandatsu` is set when interact is pressed in Blade Mode, and
+`blade::ZandatsuTarget { position }` is the component an enemy's exposed spine will
+carry. Enemy cutting: enemies read the same `CutQueue` commands (plane, origin, reach,
+swing) — subsystem 13 adds skinned-mesh slicing and the `ZangekiDatsu*` states.
+
+## Captures
+
+```powershell
+# 20 s from the input script: palm cut in Blade Mode (button + stick cuts, camera turn),
+# run to the car, Blade Mode cuts, light attacks through the pieces; white prologue gauge,
+# fuel-cell rules so the slow shows
+$in="crates\mgrr-game\examples\pa10_blade.input"
+.\target\release\mgrr.exe --stage pa10 --input-script $in --blade-rules cells --fuel-cells 8 --record progress\2026-10-04_12_blademode.mp4 --seconds 20
+# 2x2 PNG from the mp4 at 3.4 / 11.3 / 13.5 / 16.5 s (ffmpeg xstack)
+# energy drain on the later-chapter HUD: --hud-style black --fuel-cells 5, 7.5-14.5 s,
+# labelled with drawtext -> progress\2026-10-04_12_blademode_hud_black.mp4
+cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/examples/pa10_blade.input 15
+  # prints each cut (tick, plane normal, slow world / player, energy)
+```
+
+## Deviations and inferred values
+
+| Item | Exe | Here |
+|---|---|---|
+| Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
+| Mesh cutter | `MeshCut_*` on a 30 MB work heap | `mgrr-cut` (own algorithm); piece limit 96, min size 8 cm *(inferred)* |
+| Cut plane | from the blade's sweep in the slash motion | through the aim camera's line of sight at the cut angle, reach 4.5 m *(inferred)* |
+| Cut face UVs | css atlas mapping not traced | box projection onto the atlas view the plane faces *(inferred)* |
+| Separation / anchoring | not traced | 0.9 m/s + 0.6 m/s swing, tall objects keep their base *(inferred)* |
+| Screen effect | blade-plane disc effect, ZanDisp, filter changes not traced | blue tone through `filter00`, glowing cut line *(inferred)* |
+| Time scale | per-group scales for every object, effect and sound | Raiden's motion and the piece world only |
+| Free cut | `ZangekiCut` stick handling not traced | flick ≥ 600 cuts along the flick, re-armed under 200 *(inferred)* |
+| Hit sound | collision surface material (`SeCollision*.bin`) | by the object's break sound *(inferred)* |
+| Camera ease | `SlashInterAccRate` curve | smoothstep over 40 frames |
+| Entry yaw | not traced | Raiden turns to the camera's yaw |
+
+## Missing (follow-up, CLAUDE.md §7 row 12b)
+
+Zandatsu and enemy cutting (subsystem 13), `ZangekiMove` / `Hold` / `Chance` /
+`HugeCut` / `Intercept` states, Ripper Mode, the blade-plane effect and ZanDisp,
+slow-motion for effects / sounds / the rest of the world, exact cut planes from the
+slash motions, `param.bxm` flags (`CutFixed`, `InstallationFixed`), cut face
+effects (`ModelCutCtrl_callCutFaceEffect`) and debris (`DebrisExplodeParameter`),
+`.sop`, energy pickups / refill (Zandatsu), the piece limits of the exe.

@@ -129,11 +129,11 @@ capture gate is open):
 |---|---|---|
 | `Input` | pad update `0x00A1E8A0` | `input::hand_over` (devices gathered every frame in `PreUpdate`, or the input script, → exactly one pad block per tick; `--record-input`) |
 | `Ui` | UI list `0x00D20CF0` | `title::title_tick` (menu, fade out), `ingame::stage_flow` (fade-in, Esc), then `ui::update_hud` (HUD values, life from `PlayerStatus` in play mode, subtitles) |
-| `Objects` | object tasks `0x00DD8DA0` | `player::player_tick` (controller: states, motions, root motion, capsule through the collision, SFX; `docs/player.md`) |
-| `Motion` | (inside the object tasks) | `anim::animate` (scripted pose at the tick time, `SeTrack` sounds; play mode: the controller's pose), `player::pose_parts`, `player::attach_sword` |
+| `Objects` | object tasks `0x00DD8DA0` | `player::player_tick` (controller: states, motions, root motion, capsule through the collision, SFX, Blade Mode; `docs/player.md`), then `blade::apply_cuts` (slice the objects / pieces the tick's cuts reach) and `blade::step_pieces` (Rapier piece world at the world time scale; `docs/blademode.md`) |
+| `Motion` | (inside the object tasks) | `anim::animate` (scripted pose at the tick time, `SeTrack` sounds; play mode: the controller's pose), `player::pose_parts`, `player::attach_sword`, `blade::sword_cuts` (a swing's blade sweep cuts objects) |
 | `Effects` | effect tasks | `fx::step_effects` (one 1/60 s step per tick; the trail samples the blade of the previous tick, the viewer's timing) |
 | `Collision` | ray casts `0x00907360` | — (the player's queries run inside `player_tick` on `collision::CollisionWorld`) |
-| `Camera` | view constants `0x00FC1520` | `camera::scripted_camera` (play mode: the game camera `follow_cam::FollowCam`; else path / fixed cameras at the tick time) |
+| `Camera` | view constants `0x00FC1520` | `camera::scripted_camera` (play mode: the game camera `follow_cam::FollowCam`, blended into the Blade Mode aim; else path / fixed cameras at the tick time), `blade::screen_tone`, `blade::cut_guide` |
 | `Sound` | sound manager `0x00E5DA00` | `audio::tick_audio` (listener = camera, player position, BGM director, timed cues, queued events at their sample, offline mix in captures) |
 | `Clock` | — | `game::advance_clock` |
 
@@ -154,6 +154,7 @@ real time.
 | `AnimPlugin` | `anim.rs` | `Animator` (mgrr-anim) → skeleton pose → joint entities |
 | `StagePlugin` | `stage.rs` | stage spawn/unload, water time, background gradient |
 | `PlayerPlugin` | `player/` | Raiden in the phase's costume (body + hair / visor / sheath / face parts) + blade on bone `0x700` (sheath bone `0x700` while sheathed); the controller (`docs/player.md`) |
+| `BladePlugin` | `blade/` | cuttable objects (`DRInfo`), cut queue, slicing (`mgrr-cut`) + piece meshes, Rapier piece physics, time scale, Blade Mode screen tone and cut line (`docs/blademode.md`) |
 | `FxPlugin` | `fx/` | mgrr-fx simulation + Bevy effects pass |
 | `UiPlugin` | `ui/` | mgrr-ui title / HUD / subtitles + gamma-space UI pass |
 | `AudioPlugin` | `audio.rs` | mgrr-audio engine resource, cpal or offline |

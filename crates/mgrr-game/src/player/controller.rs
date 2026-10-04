@@ -164,6 +164,9 @@ pub struct TickOut {
     pub sword_active: bool,
     /// Blade Mode cuts made this tick.
     pub cuts: Vec<CutCommand>,
+    /// Zandatsu requested (interact in Blade Mode): grabbing an exposed
+    /// `blade::ZandatsuTarget` is subsystem 13's (enemies).
+    pub zandatsu: bool,
 }
 
 /// Raiden's controller state.
@@ -517,6 +520,10 @@ impl Controller {
             // `ZangekiYoko` / `Tate`: the next cut from frame 11 on.
             Phase::Slash { cut_done, .. } => cut_done && frame >= blade::NEXT_CUT_FRAME,
         };
+        // Zandatsu (`ZangekiDatsu*`, B / F): the hook for the enemies.
+        if pad.pressed(action::INTERACT) {
+            out.zandatsu = true;
+        }
         // The stick shows the free cut's angle while it is pushed.
         if pad.right.length() >= blade::FREE_CUT_REARM {
             b.angle = blade::stick_angle(pad.right);
