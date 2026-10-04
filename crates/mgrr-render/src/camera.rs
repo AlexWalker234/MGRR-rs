@@ -8,6 +8,17 @@
 
 use glam::{Mat4, Vec3, Vec4};
 
+/// Right-handed view matrix (glam 0.33 moved `Mat4::look_at_rh` here).
+pub fn look_at(eye: Vec3, target: Vec3, up: Vec3) -> Mat4 {
+    glam::camera::rh::view::look_at_mat4(eye, target, up)
+}
+
+/// Right-handed, reversed-Z, infinite-far perspective with the D3D / WebGPU
+/// clip range z in [0, 1] (formerly `Mat4::perspective_infinite_reverse_rh`).
+pub fn perspective_infinite_reverse(fov_y: f32, aspect: f32, near: f32) -> Mat4 {
+    glam::camera::rh::proj::directx::perspective_infinite_reverse(fov_y, aspect, near)
+}
+
 /// What the renderer needs from any camera.
 #[derive(Debug, Clone, Copy)]
 pub struct ViewParams {
@@ -18,11 +29,7 @@ pub struct ViewParams {
 
 impl ViewParams {
     pub fn new(eye: Vec3, target: Vec3, fov_y: f32, aspect: f32, near: f32) -> Self {
-        ViewParams {
-            view: Mat4::look_at_rh(eye, target, Vec3::Y),
-            proj: Mat4::perspective_infinite_reverse_rh(fov_y, aspect, near),
-            eye,
-        }
+        ViewParams { view: look_at(eye, target, Vec3::Y), proj: perspective_infinite_reverse(fov_y, aspect, near), eye }
     }
 
     pub fn view_proj(&self) -> Mat4 {
@@ -126,13 +133,13 @@ impl OrbitCamera {
     }
 
     pub fn view(&self) -> Mat4 {
-        Mat4::look_at_rh(self.eye(), self.target, Vec3::Y)
+        look_at(self.eye(), self.target, Vec3::Y)
     }
 
     /// Reversed-Z infinite projection (see the module docs).
     pub fn proj(&self, aspect: f32) -> Mat4 {
         let near = (self.distance * 0.01).max(0.005);
-        Mat4::perspective_infinite_reverse_rh(self.fov_y, aspect, near)
+        perspective_infinite_reverse(self.fov_y, aspect, near)
     }
 
     pub fn view_params(&self, aspect: f32) -> ViewParams {

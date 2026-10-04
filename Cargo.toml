@@ -9,6 +9,7 @@ members = [
     "crates/mgrr-fx",
     "crates/mgrr-audio",
     "crates/mgrr-ui",
+    "crates/mgrr-game",
     "tools/mgrr-tool",
     "tools/mgrr-viewer",
 ]
@@ -26,7 +27,8 @@ byteorder = "1"
 log = "0.4"
 env_logger = "0.11"
 clap = { version = "4", features = ["derive"] }
-glam = { version = "0.30", features = ["bytemuck"] }
+# Same glam as Bevy 0.20 (bevy_math), so matrices pass between our crates and the game as-is.
+glam = { version = "0.33", features = ["bytemuck"] }
 bytemuck = { version = "1", features = ["derive"] }
 mgrr-formats = { path = "crates/mgrr-formats" }
 mgrr-vfs = { path = "crates/mgrr-vfs" }

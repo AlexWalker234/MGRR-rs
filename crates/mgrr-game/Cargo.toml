@@ -1,0 +1,58 @@
+[package]
+name = "mgrr-game"
+description = "MGR:R as a Bevy app: title screen, stages, Raiden, effects, UI and Wwise-style audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "mgrr_game"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mgrr"
+path = "src/main.rs"
+
+[dependencies]
+mgrr-formats.workspace = true
+mgrr-vfs.workspace = true
+mgrr-render.workspace = true
+mgrr-anim.workspace = true
+mgrr-stage.workspace = true
+mgrr-fx.workspace = true
+mgrr-audio.workspace = true
+mgrr-ui.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+bytemuck.workspace = true
+image.workspace = true
+log.workspace = true
+crossbeam-channel = "0.5"
+# Bevy 0.20 (release candidate; the newest Bevy on crates.io, and the first
+# that shares wgpu 30 + glam 0.33 with our crates), trimmed to what the game
+# uses: window + input (winit, gilrs), states, assets, the core 3D pipeline and
+# bevy_pbr's Material machinery for our own materials. No bevy_ui / sprites /
+# gltf / bevy_audio / scenes / picking.
+bevy = { version = "0.20.0-rc.2", default-features = false, features = [
+    "std",
+    "async_executor",
+    "multi_threaded",
+    "bevy_asset",
+    "bevy_log",
+    "bevy_state",
+    "bevy_winit",
+    "bevy_gilrs",
+    "bevy_window",
+    "bevy_render",
+    "bevy_core_pipeline",
+    "bevy_pbr",
+    "bevy_light",
+    "bevy_camera",
+    "bevy_color",
+    "bevy_image",
+    "bevy_mesh",
+    "bevy_shader",
+    "bevy_material",
+] }
+

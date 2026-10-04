@@ -158,8 +158,15 @@ MGRR-rs/
                           builder (images, grids, messages with the game's fonts, outlines,
                           gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
                           menu), player HUD (hud_black0022), ckmsg subtitles
-    mgrr-game/            the game: Bevy app (ECS entities, 60 Hz fixed-step logic in the
-                          original update order, camera, input)      [planned, subsystem 9]
+    mgrr-game/            the game (binary `mgrr`): Bevy 0.20 app — states Boot/Title/Loading/
+                          InGame, 60 Hz FixedUpdate in ordered GameSets (original frame order),
+                          one plugin per subsystem: render/ (D3dMaterial = D3D9-shaped material:
+                          c0..c255 ps/vs constants, s0..s15, shader handles; WMB4 → Bevy meshes,
+                          DDS → Images, approximation WESL shaders, background pass), anim.rs
+                          (mgrr-anim → joint entities), stage.rs, player.rs, fx/ (sim + fx pass),
+                          ui/ (mgrr-ui + gamma-space UI pass), audio.rs (mgrr-audio resource),
+                          camera.rs, input.rs, title.rs, ingame.rs, capture.rs (headless
+                          deterministic --screenshot / --record); docs/game.md
   tools/
     mgrr-tool/            CLI: ls / stats / extract / extract-all / dat / model / export-obj /
                           textures / bones / mot / bxm / room / member-stats /
@@ -179,6 +186,7 @@ MGRR-rs/
     fx.md                 effect system: RE map, simulation, rendering, sea, sword trail
     audio.md              sound engine: ids/names, event resolution, mixer, viewer hookup, gaps
     ui.md                 UI: exe map, drawing rules, title / HUD / subtitles, viewer, gaps
+    game.md               the Bevy app: states, frame order, plugins, D3dMaterial, passes, captures
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -267,6 +275,13 @@ cargo run --release -p mgrr-viewer -- --ui hud_black:22 --ui-packages hud,core -
 cargo run --release -p mgrr-viewer -- --stage pa10 --hud    # + HUD and radio subtitles (demo values)
   # --hud-at "3.5:life=0.58,energy=1,cells=3,state=16", --subtitle-at "1.0:5:2.6" (s:seq[:dur]);
   # with --title and --record: title -> key press -> fade -> stage with the HUD fading in
+cargo run --release -p mgrr-game                    # THE GAME (Bevy): title -> menu -> pa10 with HUD/BGM/SFX
+  # title: any key, Up/Down, Enter (pad: A/Start, D-pad/stick); stage: drag/right stick orbit,
+  # wheel zoom, Tab fly camera (WASD Q/E Shift), Esc back to the title
+cargo run --release -p mgrr-game -- --stage pa10    # straight into the stage (--title to keep the title)
+  # headless + deterministic: --screenshot x.png --anim-time 4.6 | --record x.mp4 --seconds 15;
+  # same stage/capture flags as the viewer (--anim, --camera-path, --fx, --hud-at, --subtitle-at,
+  # --press-at, --title-seconds, ...), plus --no-hud, --confirm-at; env MGRR_MATERIALS=1
 ```
 Set `MGRR_GAME_DIR` if the install is not in the default Steam library.
 
@@ -294,6 +309,50 @@ Gotchas:
   vertex `buffers: &[Some(layout)]`, `depth_write_enabled: Some(bool)`, `multiview_mask`.
 - The Vulkan loader prints a harmless `windows_read_data_files_in_registry` warning.
 - The viewer's `--record` writes frames under `./re/tmp`; run it from the repo root.
+
+Bevy gotchas (`docs/game.md`):
+- **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
+  glam 0.33 with our crates (one copy of each; the workspace glam moved 0.30 → 0.33).
+  Builds with gnullvm + static CRT as-is. Default features off; see
+  `crates/mgrr-game/Cargo.toml` for the list. Release build of the game ~5 min cold.
+- `bevy::prelude::*` exports `ContextExt` (`.context()`) and `Result`: write
+  `use anyhow::{Context as ContextExt, Result};` — the explicit names shadow the glob
+  (`use anyhow::Context` alone gives "multiple applicable items").
+- Bevy 0.20 shaders are **WESL**: `import bevy_pbr::render::forward_io::VertexOutput;`,
+  `@if(DEF) { .. }`, `@group(constants::MATERIAL_BIND_GROUP)` (= 3). `Shader::from_wgsl`
+  gets no preprocessing (no `#ifdef`, no imports). Shader paths must be unique
+  (`embedded://mgrr_game/...`).
+- No render graph: passes are systems in the `Core3d` schedule
+  (`.in_set(Core3dSystems::MainPass).after(main_transparent_pass_3d)`) with
+  `ViewQuery<..>` + `RenderContext`; non-view work in `RenderGraph`
+  (`RenderGraphSystems::Render`, `.after(camera_driver)`).
+- API changes met: `RenderCreation::Automatic(Box<WgpuSettings>)`, `World::insert_non_send`,
+  `SystemState::get_mut` → `Result`, `BindGroupLayoutDescriptor` +
+  `PipelineCache::get_bind_group_layout`, `RenderPass::set_vertex_buffer` wants a wgpu
+  `BufferSlice` (`(**buffer).slice(..)`), `ExtractResource<RenderApp>` is generic.
+- Bevy's mesh vertex shader skins normals with the **inverse transpose** of the blended
+  joint matrix and normalises per vertex; the viewer does neither. Our materials use
+  `render/shaders/model_vs.wesl` (the viewer's `vs_main` on Bevy's bindings) — 51.8 → 59 dB.
+- The viewer's fx pass binds **white** when an effect has no mask texture; binding the
+  colour texture again squares the alpha (faint trails).
+- Bevy doesn't flip culling for mirrored (negative-determinant) transforms (neither does
+  the viewer); tangent w is flipped via the mesh flags.
+- Captures: `TimeUpdateStrategy::FixedTimesteps(1)` + `ScheduleRunnerPlugin::run_loop(0)`
+  + `WinitPlugin` disabled = one 60 Hz tick per update; `synchronous_pipeline_compilation`
+  plus a warm-up gate (`PipelineCache::waiting_pipelines() == 0`) so no frame misses a
+  pipeline. `--anim-time` is rounded to a tick (the viewer evaluates exact times).
+- Assets added or modified in `PostUpdate` **after** `AssetEventSystems` reach the render
+  world one frame late: order such systems `.before(bevy::asset::AssetEventSystems)`.
+- In `PostUpdate` the fixed-step clock has already advanced: the frame shows tick
+  `tick − 1` (`GameClock::shown_seconds`).
+- Bit-exact parity with the viewer needs its f32 arithmetic: evaluate the motion script
+  from scratch per tick (`skin_at`), step the title by `t − (t − 1/60)`, chain sound
+  windows from the previous tick's end, and give the listener `normalize(target − eye)`
+  (not `Transform::forward()`).
+- `mgrr-audio`: a new bank's objects override earlier banks', but loading a bank that is
+  already resident is a no-op, so load order decides whose objects win (core.bnk vs
+  pl0010.bnk: the footsteps' attenuation). The game loads each state's banks into a
+  fresh engine in the viewer's order.
 
 Format gotchas (models):
 - WMB4 batch indices are relative to `Batch::vertex_start` (draw with base vertex),
@@ -477,8 +536,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 6 | **Sounds**: Wwise banks, wem decode, SFX playback | ✅ | Footsteps / sword SFX play |
 | 7 | **Music**: stream CPKs, interactive BGM layers | ✅ | Stage BGM plays with Wwise state switches |
 | 8 | **UI**: fonts, HUD, menus (`ui/`) | ✅ | Title screen + HUD render |
-| 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | 🔨 next | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
-| 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ⏳ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
+| 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | ✅ | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
+| 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | 🔨 next | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
 | 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ⏳ | Raiden playable on pa10 with the game's controls and camera |
 | 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, Zandatsu | ⏳ | Objects and enemies cut like the game |
 | 13 | **Enemies / AI**: `em*` behaviours, damage, hit reactions, parry, Zandatsu targets | ⏳ | R-00 enemies fight Raiden |
@@ -548,6 +607,12 @@ $path="0:2.6,1.6,3.0:0,1.1,0.5;3:-2.8,1.9,2.6:0,1.1,0.5;5:-2.4,2.4,-3.0:0.5,0.9,
 .\target\release\mgrr-viewer.exe --title --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --title-seconds 8 --press-at 6.0 --record progress\2026-10-03_07_ui.mp4 --seconds 15 --camera-path $path
 .\target\release\mgrr-viewer.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --no-sound --screenshot progress\2026-10-03_07_ui.png --camera-path $path --anim-time 4.6
 .\target\release\mgrr-viewer.exe --title --press-at -1 --screenshot progress\2026-10-03_07_ui_title.png --anim-time 6.5
+# Bevy port milestone: the same scenes from the Bevy game (`mgrr`); the title is confirmed at
+# 7.4 s (decide animation + sound), then pa10. Same $anim / $path as the UI milestone.
+cargo build --release -p mgrr-game
+.\target\release\mgrr.exe --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --no-sound --screenshot progress\2026-10-04_08_bevy.png --camera-path $path --anim-time 4.6
+.\target\release\mgrr.exe --title --stage pa10 --hud --anim $anim --anim-dat pl/pl0010.dat --subtitle-at "1.0:5:2.6" --subtitle-at "4.0:13:2.9" --title-seconds 8 --press-at 6.0 --record progress\2026-10-04_08_bevy.mp4 --seconds 15 --camera-path $path
+# parity: ffmpeg -i a.png -i b.png -lavfi "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]psnr" -f null -
 ```
 **Audio in recordings**: stage `--record` renders the sound engine offline in lockstep
 with the frames (800 samples per 60 Hz frame) to `audio.wav` in the frame folder and
@@ -572,12 +637,16 @@ and Read the PNG.
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, enemies scripted by the viewer (`--enemy-at`) | `docs/audio.md` |
 | Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
-| Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 9 brings a decoder (`docs/ui.md`) |
+| Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
 | UI effects | `cUIEx*` extensions (501 glitch strips on 61k nodes, 2/3/500/502/1000/1010), channel noise | nodes drawn whole and steady; extensions and noise ignored | not reverse-engineered in full yet |
 | UI game logic | `cDryCellGauge2`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | viewer scripts the HUD values (`--hud-at`) and subtitle cues (`--subtitle-at`); fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo; numeric HUD strings and the BP row hidden | no gameplay state yet (subsystem 10) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
-| Engine runtime | PlatinumGames engine (own task/scene system) | Bevy app: ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered system sets | owner's choice (2026-10-04); behaviour must still match 1:1 |
+| Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
+| Bevy rendering | D3D9 draws with per-material shader pairs | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15, shader handles, cull/alpha state) and our approximation WESL shaders; background / effects / UI as `Core3d` passes; the UI is blended on an `Rgba8Unorm` copy of the frame (copied back) | Bevy's target is sRGB; subsystem 10 swaps in translated shaders |
+| Loading | streamed, with a loading screen | `Loading` state loads the whole stage in one blocking system (~3 s, mostly BGM decode) | no async loading yet |
+| Sound engine per state | one Wwise instance for the whole game, banks loaded/unloaded per scene | a fresh `mgrr-audio` engine per game state (title, stage), each loading its banks | deterministic per-state sound, viewer parity |
+| Title menu | entries lead to their screens (save select, chapters, VR missions, ...) | every entry but EXIT loads pa10; captures script the key press and the confirm (`--press-at` / `--confirm-at`, the selected first entry CONTINUE) | front-end is subsystem 17 |
 
 ---
 
@@ -731,3 +800,41 @@ and Read the PNG.
   enemies, bosses, ninja run, Blade Mode, cutscenes) and the game's own shaders
   translated. §7 queue re-planned: Bevy port → shaders → player → Blade Mode → enemies →
   bosses → all stages → movies/cutscenes → front-end/saves. Next: Bevy port.
+- **2026-10-04** — Subsystem 9 (Bevy port) done. New crate `mgrr-game` (binary `mgrr`)
+  on **Bevy 0.20.0-rc.2** (same wgpu 30 / glam 0.33 as our crates; workspace glam
+  0.30 → 0.33). `docs/game.md`.
+  - **App**: states Boot → Title → Loading → InGame; game logic in a 60 Hz
+    `FixedUpdate` with ordered `GameSet`s mirroring the original frame (main loop
+    `0x00A52510`: pad `0x00A1E8A0`, UI list `0x00D20CF0`, object fibers `0x00DD8DA0`,
+    ray casts `0x00907360`, view constants `0x00FC1520`, sound manager `0x00E5DA00`);
+    one plugin per subsystem; keyboard + gamepad menus; orbit / fly camera.
+  - **Rendering through Bevy**: `D3dMaterial` (D3D9-shaped: ps/vs `c0..c255`,
+    `s0..s15`, fragment/vertex shader handles in the pipeline key, cull/alpha state;
+    `register_runtime_shader` for subsystem 10); WMB4 draws → Bevy meshes (CCW
+    rewound), DDS → `Image`s (BC + mips, CPU fallback), WESL ports of the viewer's
+    model / water / vertex shaders, skinning with joint entities (mgrr-anim pose,
+    object joint for unweighted vertices); stage pieces/objects/banks/GAD lighting/fog,
+    sea; `Core3d` passes for the sky gradient, effects (sprites, ribbons, soft fade)
+    and the UI (gamma-space blending on an `Rgba8Unorm` copy of the frame).
+  - **Audio**: mgrr-audio engine as a resource ticked in the `Sound` set (cpal device
+    interactive, offline 800 samples/tick in captures), listener = camera, a fresh
+    engine per state.
+  - **Captures**: `--screenshot` / `--record` headless and deterministic (no winit,
+    one tick per update, synchronous pipelines + warm-up gate, image target, tagged GPU
+    readback → ffmpeg, lockstep soundtrack muxed as AAC); viewer-compatible flags.
+  - **Shared crates**: `mgrr-render::model::{material_shading, build_draws}`,
+    `camera::{look_at, perspective_infinite_reverse}`; `mgrr-ui::UiTextureSink`
+    (renderer-agnostic texture upload), title `decide` + logo frame accessors.
+  - **Parity**: the pa10 HUD frame is 59.0 dB PSNR from the viewer's; the title
+    screenshot and the recorded title frames (until the confirm) are identical; the
+    stage soundtrack is sample-identical. Fixed on the way: Bevy's
+    skinned-normal maths (own vertex stage), white effect mask, asset changes ordered
+    before `AssetEventSystems`, absolute motion-script evaluation, chained sound
+    windows, the viewer's f32 title step, listener from eye/target (table in
+    `docs/game.md`).
+  - **Captures** `progress/2026-10-04_08_bevy.{png,mp4}`: the mp4 is 15 s (title, key
+    press at 6 s, CONTINUE confirmed at 7.4 s with its animation and sound, pa10 with
+    HUD, subtitles, BGM, SFX, sword trail); mean −20.9 dB, max −3.9 dB.
+  - **Gaps**: approximation shaders (next: subsystem 10), blocking loads, scripted
+    Raiden, logo movie still via ffmpeg.
+  - Next: Shaders.

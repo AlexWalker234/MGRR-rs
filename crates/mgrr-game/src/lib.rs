@@ -1,0 +1,130 @@
+//! METAL GEAR RISING: REVENGEANCE as a Bevy app. Overview: `docs/game.md`.
+//!
+//! ```text
+//! Boot ──► Title ──(confirm)──► Loading ──► InGame ──(Esc)──► Title
+//!   install, sound engine,      stage, Raiden,   60 Hz FixedUpdate in
+//!   effects core, UI fonts      fx, banks, HUD   the original frame order
+//! ```
+//!
+//! Plugins: `game` (states, fixed step, sets), `render` (materials, models,
+//! textures, background pass), `anim`, `stage`, `player`, `fx`, `ui`,
+//! `audio`, `camera`, `input`, `title`, `ingame`, `capture`.
+
+pub mod anim;
+pub mod audio;
+pub mod camera;
+pub mod capture;
+pub mod cli;
+pub mod fx;
+pub mod game;
+pub mod ingame;
+pub mod input;
+pub mod player;
+pub mod render;
+pub mod stage;
+pub mod title;
+pub mod ui;
+
+use anyhow::Result;
+use bevy::app::ScheduleRunnerPlugin;
+use bevy::log::LogPlugin;
+use bevy::prelude::*;
+use bevy::render::settings::{Backends, RenderCreation, WgpuSettings};
+use bevy::render::RenderPlugin;
+use bevy::time::TimeUpdateStrategy;
+use bevy::window::{ExitCondition, WindowResolution};
+use bevy::winit::WinitPlugin;
+use clap::Parser;
+use cli::Cli;
+use game::{AppState, GameVfs};
+use mgrr_vfs::Vfs;
+use std::sync::Arc;
+
+/// Parses the command line and runs the game.
+pub fn run() -> Result<()> {
+    let cli = Cli::parse();
+    cli.validate()?;
+    let vfs = Arc::new(Vfs::open_default()?);
+    let capture = cli.capture();
+
+    let mut app = App::new();
+    let window = (!capture).then(|| Window {
+        title: "METAL GEAR RISING: REVENGEANCE (MGRR-rs)".into(),
+        resolution: WindowResolution::new(cli.window_width, cli.window_height),
+        ..default()
+    });
+    let mut wgpu = WgpuSettings { backends: Some(Backends::DX12 | Backends::VULKAN), ..default() };
+    if let Ok(b) = std::env::var("WGPU_BACKEND") {
+        wgpu.backends = Some(Backends::from_comma_list(&b));
+    }
+    let plugins = DefaultPlugins
+        .set(WindowPlugin {
+            primary_window: window,
+            exit_condition: if capture { ExitCondition::DontExit } else { ExitCondition::OnPrimaryClosed },
+            ..default()
+        })
+        .set(RenderPlugin {
+            render_creation: RenderCreation::Automatic(Box::new(wgpu)),
+            // Captures must never draw a frame with a pipeline still compiling.
+            synchronous_pipeline_compilation: capture,
+            ..default()
+        })
+        .set(LogPlugin { filter: "warn,mgrr_game=info,wgpu=error,naga=warn".into(), ..default() });
+    if capture {
+        app.add_plugins(plugins.disable::<WinitPlugin>()).add_plugins(ScheduleRunnerPlugin::run_loop(std::time::Duration::ZERO));
+        // Exactly one 60 Hz tick per frame: deterministic captures.
+        app.insert_resource(TimeUpdateStrategy::FixedTimesteps(1));
+    } else {
+        app.add_plugins(plugins);
+    }
+    app.insert_resource(GameVfs(vfs))
+        .insert_resource(cli.clone())
+        .add_plugins((
+            game::GamePlugin,
+            render::GameRenderPlugin,
+            input::InputPlugin,
+            camera::CameraPlugin,
+            anim::AnimPlugin,
+            stage::StagePlugin,
+            player::PlayerPlugin,
+            fx::FxPlugin,
+            ui::UiPlugin,
+            audio::AudioPlugin,
+            title::TitlePlugin,
+            ingame::InGamePlugin,
+        ))
+        .add_systems(OnEnter(AppState::Boot), boot);
+    if capture {
+        app.add_plugins(capture::CapturePlugin);
+    }
+    match app.run() {
+        AppExit::Success => Ok(()),
+        AppExit::Error(code) => anyhow::bail!("exited with error code {code}"),
+    }
+}
+
+/// Boot: sound engine (codebooks, names, Init/core banks), the effect
+/// library's core pack and the UI library (MessCommon), then the title or
+/// the stage.
+fn boot(world: &mut World) {
+    let t0 = std::time::Instant::now();
+    let result = (|| -> Result<()> {
+        let vfs = world.resource::<GameVfs>().clone();
+        audio::init_audio(world)?;
+        let lib = mgrr_fx::EffectLibrary::load_core(&vfs)?;
+        world.insert_resource(fx::Effects::new(lib));
+        let bc = render::texture::bc_supported(world.get_resource::<bevy::render::renderer::RenderDevice>());
+        let ui = world.resource_scope(|_, mut images: Mut<Assets<Image>>| ui::UiState::new(&vfs, &mut images, bc))?;
+        world.insert_resource(ui);
+        Ok(())
+    })();
+    if let Err(e) = result {
+        error!("boot failed: {e:#}");
+        world.write_message(AppExit::error());
+        return;
+    }
+    let cli = world.resource::<Cli>().clone();
+    info!("boot done ({:.1} s)", t0.elapsed().as_secs_f32());
+    let next = if cli.starts_with_title() { AppState::Title } else { AppState::Loading };
+    world.resource_mut::<NextState<AppState>>().set(next);
+}

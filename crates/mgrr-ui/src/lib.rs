@@ -23,4 +23,4 @@ pub mod text;
 pub mod title;
 
 pub use layout::{LayoutInstance, MessageSource, NodeOverride, Root};
-pub use package::{UiLibrary, UiPackage};
+pub use package::{PassSink, UiLibrary, UiPackage, UiTextureSink};

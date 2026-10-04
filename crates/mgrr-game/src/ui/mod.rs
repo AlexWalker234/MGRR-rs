@@ -1,0 +1,343 @@
+//! The game's 2D UI (`mgrr-ui`: UID layouts, MCD fonts, title screen, HUD,
+//! subtitles) drawn by our UI pass (`render.rs`) over the 3D frame in the
+//! game's 1280x720 layout space, blending in gamma space like D3D9.
+//!
+//! Layout clocks advance in the fixed step (`GameSet::Ui`, before the game
+//! objects as in the original frame); the quads are rebuilt every rendered
+//! frame and extracted to the render world.
+
+pub mod render;
+
+use crate::game::{AppState, GameClock, GameSet};
+use crate::render::texture::{clamp_sampler, dds_image, solid_image};
+use anyhow::{bail, Context as ContextExt, Result};
+use bevy::asset::RenderAssetUsages;
+use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use mgrr_formats::dds::Dds;
+use mgrr_render::ui::{UiBlend, UiDrawList, UiTexMode, UiTexture};
+use mgrr_ui::hud::{self, PlayerHud};
+use mgrr_ui::movie::AlphaMovie;
+use mgrr_ui::subtitle::{self, Subtitles};
+use mgrr_ui::title::{self, TitleScreen};
+use mgrr_ui::{UiLibrary, UiTextureSink};
+
+/// GPU images of UI textures; `UiTexture(i)` = `images[i]`, 0 = white.
+#[derive(Default)]
+pub struct UiImages {
+    pub images: Vec<Handle<Image>>,
+}
+
+/// `mgrr-ui`'s texture sink for Bevy: DDS → `Image` (non-sRGB: the UI pass
+/// works on gamma-space values, like `mgrr-render::ui`).
+pub struct BevyUiSink<'a> {
+    pub images: &'a mut Assets<Image>,
+    pub table: &'a mut UiImages,
+    pub bc: bool,
+}
+
+impl UiTextureSink for BevyUiSink<'_> {
+    fn add_dds(&mut self, dds: &Dds) -> Option<UiTexture> {
+        let img = dds_image(dds, false, self.bc, clamp_sampler())?;
+        self.table.images.push(self.images.add(img));
+        Some(UiTexture(self.table.images.len() as u32 - 1))
+    }
+}
+
+impl BevyUiSink<'_> {
+    /// A straight-RGBA8 texture that can be replaced later (movie frames).
+    pub fn add_rgba(&mut self, w: u32, h: u32, rgba: &[u8]) -> (UiTexture, Handle<Image>) {
+        let mut img = Image::new(
+            Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            TextureDimension::D2,
+            rgba.to_vec(),
+            TextureFormat::Rgba8Unorm,
+            RenderAssetUsages::default(),
+        );
+        img.sampler = clamp_sampler();
+        let h = self.images.add(img);
+        self.table.images.push(h.clone());
+        (UiTexture(self.table.images.len() as u32 - 1), h)
+    }
+}
+
+/// One `--hud-at` key.
+#[derive(Debug, Clone, Default)]
+pub struct HudKey {
+    pub t: f32,
+    pub life: Option<f32>,
+    pub energy: Option<f32>,
+    pub cells: Option<u32>,
+    pub bp: Option<u32>,
+    pub state: Option<u32>,
+}
+
+pub fn parse_hud_keys(specs: &[String]) -> Result<Vec<HudKey>> {
+    let mut keys = Vec::new();
+    for s in specs {
+        let (t, rest) = s.split_once(':').context("--hud-at seconds:life=..,energy=..")?;
+        let mut k = HudKey { t: t.trim().parse()?, ..Default::default() };
+        for kv in rest.split(',') {
+            let (key, v) = kv.split_once('=').with_context(|| format!("--hud-at {s}: expected key=value"))?;
+            match key.trim() {
+                "life" => k.life = Some(v.trim().parse()?),
+                "energy" => k.energy = Some(v.trim().parse()?),
+                "cells" => k.cells = Some(v.trim().parse()?),
+                "bp" => k.bp = Some(v.trim().parse()?),
+                "state" => k.state = Some(v.trim().parse()?),
+                other => bail!("--hud-at: unknown key {other}"),
+            }
+        }
+        keys.push(k);
+    }
+    keys.sort_by(|a, b| a.t.total_cmp(&b.t));
+    Ok(keys)
+}
+
+/// Demo script (no gameplay yet; the viewer's): energy charging, a hit at
+/// 3.5 s (shake, life drops), recovery, a fuel cell gained.
+pub fn demo_hud_keys() -> Vec<HudKey> {
+    let k = |t: f32, life: Option<f32>, energy: Option<f32>, cells: Option<u32>, state: Option<u32>| HudKey { t, life, energy, cells, bp: None, state };
+    vec![
+        k(0.0, Some(1.0), Some(0.35), Some(2), None),
+        k(1.0, None, Some(0.8), None, None),
+        k(3.5, Some(0.58), None, None, Some(16)),
+        k(5.0, None, Some(1.0), Some(3), Some(3)),
+        k(6.5, Some(0.9), None, None, None),
+    ]
+}
+
+pub fn parse_subtitles(specs: &[String]) -> Result<Vec<(f32, u32, f32)>> {
+    specs
+        .iter()
+        .map(|s| {
+            let f: Vec<&str> = s.split(':').collect();
+            if f.len() < 2 {
+                bail!("--subtitle-at seconds:seq[:duration]");
+            }
+            Ok((f[0].trim().parse()?, f[1].trim().parse()?, f.get(2).map(|d| d.trim().parse()).transpose()?.unwrap_or(3.0)))
+        })
+        .collect()
+}
+
+/// The UI library, the screens in use and the fades.
+#[derive(Resource)]
+pub struct UiState {
+    pub lib: UiLibrary,
+    pub images: UiImages,
+    pub bc: bool,
+    pub title: Option<TitleScreen>,
+    /// The logo movie's texture (frames replaced while it plays).
+    logo: Option<(Handle<Image>, usize)>,
+    pub hud: Option<PlayerHud>,
+    pub subs: Option<Subtitles>,
+    hud_keys: Vec<HudKey>,
+    next_key: usize,
+    hud_time: f32,
+    /// Multiplies the HUD + subtitle alpha (stage fade-in).
+    pub hud_alpha: f32,
+    /// Full-screen black over everything (fades), 0..1.
+    pub black: f32,
+}
+
+impl UiState {
+    /// MessCommon + white texture; packages are loaded on demand.
+    pub fn new(vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, bc: bool) -> Result<UiState> {
+        let mut table = UiImages::default();
+        table.images.push(images.add(solid_image([255; 4], false)));
+        let lib = UiLibrary::with_sink(vfs, &mut BevyUiSink { images, table: &mut table, bc })?;
+        Ok(UiState {
+            lib,
+            images: table,
+            bc,
+            title: None,
+            logo: None,
+            hud: None,
+            subs: None,
+            hud_keys: Vec::new(),
+            next_key: 0,
+            hud_time: 0.0,
+            hud_alpha: 1.0,
+            black: 0.0,
+        })
+    }
+
+    pub fn load_packages(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, names: &[&str]) -> Result<()> {
+        let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
+        for n in names {
+            self.lib.load_package_with(vfs, &mut sink, n).with_context(|| format!("UI package {n}"))?;
+        }
+        Ok(())
+    }
+
+    /// Title screen: `title` package, the logo movie (decoded with ffmpeg
+    /// into `tmp`), `title0000` / `title0001`.
+    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, tmp: &std::path::Path) -> Result<()> {
+        self.load_packages(vfs, images, &title::PACKAGES)?;
+        let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b, tmp)) {
+            Ok(m) => {
+                let [_, _, w, h] = m.crop;
+                let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
+                let (tex, handle) = sink.add_rgba(w, h, &m.frames[0]);
+                info!("title logo: {} frames {}x{} at {:.0} fps (crop {:?})", m.frames.len(), m.frame_size[0], m.frame_size[1], m.fps, m.crop);
+                self.logo = Some((handle, 0));
+                Some((m, tex))
+            }
+            Err(e) => {
+                warn!("no title logo movie: {e:#}");
+                None
+            }
+        };
+        self.title = Some(TitleScreen::new(&self.lib, logo)?);
+        Ok(())
+    }
+
+    pub fn close_title(&mut self) {
+        self.title = None;
+        self.logo = None;
+    }
+
+    /// HUD (`hud_black0022`) and radio subtitles (`core0006` + ckmsg of `phase`).
+    pub fn open_hud(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, phase: Option<&str>, cli: &crate::cli::Cli) -> Result<()> {
+        let mut names: Vec<&str> = hud::PACKAGES.to_vec();
+        names.extend(subtitle::PACKAGES);
+        self.load_packages(vfs, images, &names)?;
+        self.hud = Some(PlayerHud::new(&self.lib)?);
+        self.subs = None;
+        if let Some(p) = phase {
+            let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
+            match self.lib.load_ckmsg_with(vfs, &mut sink, p) {
+                Ok(_) => {
+                    let mut s = Subtitles::new(&self.lib, &format!("ckmsg_{p}"))?;
+                    let cues = if cli.subtitle_at.is_empty() { vec![(1.5, 5, 3.2), (5.5, 13, 3.5)] } else { parse_subtitles(&cli.subtitle_at)? };
+                    for (t, seq, d) in cues {
+                        s.add(t, d, seq);
+                    }
+                    self.subs = Some(s);
+                }
+                Err(e) => warn!("no subtitles: {e}"),
+            }
+        }
+        self.hud_keys = if cli.hud_at.is_empty() { demo_hud_keys() } else { parse_hud_keys(&cli.hud_at)? };
+        self.next_key = 0;
+        self.hud_time = 0.0;
+        Ok(())
+    }
+
+    pub fn close_hud(&mut self) {
+        self.hud = None;
+        self.subs = None;
+        self.hud_alpha = 1.0;
+    }
+
+    /// Advances the HUD / subtitles to stage time `t` (viewer `update_stage`).
+    pub fn update_stage(&mut self, t: f32) {
+        let dt = (t - self.hud_time).max(0.0);
+        self.hud_time = t;
+        if let Some(h) = self.hud.as_mut() {
+            while let Some(k) = self.hud_keys.get(self.next_key).filter(|k| k.t <= t) {
+                if let Some(v) = k.life {
+                    h.life = v;
+                }
+                if let Some(v) = k.energy {
+                    h.energy = v;
+                }
+                if let Some(v) = k.cells {
+                    h.cells = v;
+                }
+                if let Some(v) = k.bp {
+                    h.battle_points = v;
+                }
+                if let Some(s) = k.state {
+                    h.play(&self.lib, s);
+                }
+                self.next_key += 1;
+            }
+            h.update(&self.lib, dt);
+            h.layout.tint[3] = self.hud_alpha;
+        }
+        if let Some(s) = self.subs.as_mut() {
+            s.update(&self.lib, t);
+            s.layout.tint[3] = self.hud_alpha;
+        }
+    }
+
+    /// This frame's quads.
+    pub fn build(&self, list: &mut UiDrawList) {
+        list.clear();
+        let mut misses = 0;
+        if let Some(t) = &self.title {
+            misses += t.draw(&self.lib, list);
+        }
+        if let Some(h) = &self.hud {
+            misses += h.draw(&self.lib, list);
+        }
+        if let Some(s) = &self.subs {
+            misses += s.draw(&self.lib, list);
+        }
+        if self.black > 0.0 {
+            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, self.black.min(1.0)]);
+        }
+        if misses > 0 {
+            debug!("UI: {misses} unresolved atlas entries / textures");
+        }
+    }
+}
+
+/// This frame's UI quads (extracted to the render world).
+#[derive(Resource, Clone, Default)]
+pub struct UiFrame {
+    pub vertices: Vec<mgrr_render::ui::UiVertex>,
+    /// (texture, blend, vertex range).
+    pub batches: Vec<(AssetId<Image>, UiBlend, std::ops::Range<u32>)>,
+}
+
+pub struct UiPlugin;
+
+impl Plugin for UiPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<UiFrame>()
+            .add_plugins(render::UiRenderPlugin)
+            .add_systems(FixedUpdate, update_hud.in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            // Before the asset events: a replaced logo frame reaches this frame.
+            .add_systems(PostUpdate, (upload_logo_frame, build_frame).chain().before(bevy::asset::AssetEventSystems))
+            .add_systems(OnExit(AppState::InGame), |ui: Option<ResMut<UiState>>| {
+                if let Some(mut ui) = ui {
+                    ui.close_hud();
+                }
+            });
+    }
+}
+
+pub fn update_hud(clock: Res<GameClock>, ui: Option<ResMut<UiState>>) {
+    if let Some(mut ui) = ui {
+        ui.update_stage(clock.seconds());
+    }
+}
+
+/// The logo movie's current frame into its texture (when it changes).
+fn upload_logo_frame(ui: Option<ResMut<UiState>>, mut images: ResMut<Assets<Image>>) {
+    let Some(mut ui) = ui else { return };
+    let ui = &mut *ui;
+    let (Some(title), Some((handle, shown))) = (ui.title.as_ref(), ui.logo.as_mut()) else { return };
+    let (Some(idx), Some((_, frame))) = (title.logo_frame_index(), title.logo_frame()) else { return };
+    if idx == *shown {
+        return;
+    }
+    if let Some(mut img) = images.get_mut(&*handle) {
+        img.data = Some(frame.to_vec());
+        *shown = idx;
+    }
+}
+
+fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: Local<UiDrawList>) {
+    frame.vertices.clear();
+    frame.batches.clear();
+    let Some(ui) = ui else { return };
+    ui.build(&mut list);
+    frame.vertices.extend_from_slice(&list.vertices);
+    for b in &list.batches {
+        let img = ui.images.images.get(b.texture.0 as usize).unwrap_or(&ui.images.images[0]);
+        frame.batches.push((img.id(), b.blend, b.range.clone()));
+    }
+}

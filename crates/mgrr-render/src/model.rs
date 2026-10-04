@@ -66,6 +66,10 @@ pub struct Draw {
     pub index_start: u32,
     pub index_count: u32,
     pub base_vertex: i32,
+    /// Vertices of the batch (from `base_vertex`).
+    pub vertex_count: u32,
+    /// Index into `Wmb::batches`.
+    pub batch: usize,
     pub material: usize,
     pub mesh: usize,
     /// Batch-data group (0-3) the batch came from.
@@ -182,6 +186,77 @@ enum TexKind {
     Normal,
 }
 
+/// Pipeline + shading for material `m` of `wmb`: the shader-name
+/// classification, specular from the material parameters (c41 =
+/// `specularParam`) and stage cutouts from the albedo's WTA alpha flags.
+/// `sets` are the texture sets the model's textures are looked up in.
+/// Shared by `GpuModel` and the Bevy port (`mgrr-game`).
+pub fn material_shading(wmb: &Wmb, m: &mgrr_formats::wmb::Material, sets: &[&TextureSet]) -> ShadingParams {
+    let mut shading = classify(&m.shader_name);
+    // Parameters are the pixel-shader constants from c40 on; c41 is
+    // `specularParam` (x = intensity, z = exponent; docs/render.md).
+    if let (true, Some(&s), Some(&e)) = (shading.specular > 0.0, m.parameters.get(4), m.parameters.get(6)) {
+        if (0.0..=10.0).contains(&s) && (1.0..=512.0).contains(&e) {
+            shading.specular = (s * 0.3).min(1.2);
+            shading.shininess = e;
+        }
+    }
+    // Stage shaders (siv/sis): an albedo texture flagged as having
+    // alpha (WTA flags 0x20000000 / 0x10000000) is cut out — foliage,
+    // fences, decals. (Characters use albedo alpha as a spec mask.)
+    if shading.pipeline == PipelineKind::Opaque && !shading.alpha_is_spec_mask {
+        let stage_family = m.shader_name.get(..3).is_some_and(|f| f.eq_ignore_ascii_case("siv") || f.eq_ignore_ascii_case("sis"));
+        let albedo_flags = m
+            .textures
+            .iter()
+            .find(|t| t.slot == 0)
+            .and_then(|t| wmb.textures.get(t.texture as usize))
+            .and_then(|r| sets.iter().find_map(|s| s.get(r.id)))
+            .map_or(0, |t| t.flags);
+        if stage_family && albedo_flags & 0x3000_0000 != 0 {
+            shading.pipeline = PipelineKind::Cutout;
+        }
+    }
+    shading
+}
+
+/// The draw calls of a model: every batch-data entry of every group, in
+/// mesh order, with the default visibility (group 0 only unless a mesh has
+/// nothing there; damage / cut / blood meshes hidden). Shared by
+/// `GpuModel` and the Bevy port.
+pub fn build_draws(wmb: &Wmb) -> Vec<Draw> {
+    let mut draws = Vec::new();
+    for (mi, mesh) in wmb.meshes.iter().enumerate() {
+        let has_group0 = !mesh.batch_lists[0].is_empty();
+        for (g, list) in mesh.batch_lists.iter().enumerate() {
+            for &e in list {
+                let Some(d) = wmb.batch_data[g].get(e as usize) else { continue };
+                let Some(b) = wmb.batches.get(d.batch as usize) else { continue };
+                if (d.material as usize) >= wmb.materials.len() || wmb.batch_indices(b).is_none() {
+                    continue;
+                }
+                draws.push(Draw {
+                    vertex_group: b.vertex_group as usize,
+                    index_start: b.index_start,
+                    index_count: b.index_count,
+                    base_vertex: b.vertex_start as i32,
+                    vertex_count: b.vertex_count,
+                    batch: d.batch as usize,
+                    material: d.material as usize,
+                    mesh: mi,
+                    batch_group: g,
+                    bone_set: (d.bone_set != 0xFFFF && (d.bone_set as usize) < wmb.bone_sets.len()).then_some(d.bone_set as usize),
+                    // Batch-data groups 1-3 hold alternate geometry (pl0100's
+                    // group 3 is the exposed cyborg skull/limbs under the skin);
+                    // only group 0 is drawn unless a mesh has nothing there.
+                    visible: default_mesh_visible(&mesh.name) && (g == 0 || !has_group0),
+                });
+            }
+        }
+    }
+    draws
+}
+
 impl GpuModel {
     pub fn upload(r: &Renderer, wmb: &Wmb, tex: &TextureSet) -> GpuModel {
         Self::upload_shared(r, wmb, &[tex], &mut TextureLibrary::new())
@@ -237,33 +312,9 @@ impl GpuModel {
 
         let mut materials = Vec::new();
         for m in &wmb.materials {
-            let mut shading = classify(&m.shader_name);
-            // Parameters are the pixel-shader constants from c40 on; c41 is
-            // `specularParam` (x = intensity, z = exponent; docs/render.md).
-            if let (true, Some(&s), Some(&e)) = (shading.specular > 0.0, m.parameters.get(4), m.parameters.get(6)) {
-                if (0.0..=10.0).contains(&s) && (1.0..=512.0).contains(&e) {
-                    shading.specular = (s * 0.3).min(1.2);
-                    shading.shininess = e;
-                }
-            }
+            let shading = material_shading(wmb, m, sets);
             if !shading.known && !stats.unknown_shaders.contains(&m.shader_name) {
                 stats.unknown_shaders.push(m.shader_name.clone());
-            }
-            // Stage shaders (siv/sis): an albedo texture flagged as having
-            // alpha (WTA flags 0x20000000 / 0x10000000) is cut out — foliage,
-            // fences, decals. (Characters use albedo alpha as a spec mask.)
-            if shading.pipeline == PipelineKind::Opaque && !shading.alpha_is_spec_mask {
-                let stage_family = m.shader_name.get(..3).is_some_and(|f| f.eq_ignore_ascii_case("siv") || f.eq_ignore_ascii_case("sis"));
-                let albedo_flags = m
-                    .textures
-                    .iter()
-                    .find(|t| t.slot == 0)
-                    .and_then(|t| wmb.textures.get(t.texture as usize))
-                    .and_then(|r| sets.iter().find_map(|s| s.get(r.id)))
-                    .map_or(0, |t| t.flags);
-                if stage_family && albedo_flags & 0x3000_0000 != 0 {
-                    shading.pipeline = PipelineKind::Cutout;
-                }
             }
             let mut albedo = None;
             let mut normal = None;
@@ -321,36 +372,11 @@ impl GpuModel {
         }
 
         // Draws: every batch-data entry of every group, in mesh order.
-        let mut draws = Vec::new();
-        let mut vertex_ranges = Vec::new();
-        for (mi, mesh) in wmb.meshes.iter().enumerate() {
-            let has_group0 = !mesh.batch_lists[0].is_empty();
-            for (g, list) in mesh.batch_lists.iter().enumerate() {
-                for &e in list {
-                    let Some(d) = wmb.batch_data[g].get(e as usize) else { continue };
-                    let Some(b) = wmb.batches.get(d.batch as usize) else { continue };
-                    if (d.material as usize) >= materials.len() || wmb.batch_indices(b).is_none() {
-                        continue;
-                    }
-                    stats.triangles += b.index_count as usize / 3;
-                    vertex_ranges.push((b.vertex_group as usize, b.vertex_start, b.vertex_count));
-                    draws.push(Draw {
-                        vertex_group: b.vertex_group as usize,
-                        index_start: b.index_start,
-                        index_count: b.index_count,
-                        base_vertex: b.vertex_start as i32,
-                        material: d.material as usize,
-                        mesh: mi,
-                        batch_group: g,
-                        bone_set: (d.bone_set != 0xFFFF && (d.bone_set as usize) < wmb.bone_sets.len())
-                            .then_some(d.bone_set as usize),
-                        // Batch-data groups 1-3 hold alternate geometry (pl0100's
-                        // group 3 is the exposed cyborg skull/limbs under the skin);
-                        // only group 0 is drawn unless a mesh has nothing there.
-                        visible: default_mesh_visible(&mesh.name) && (g == 0 || !has_group0),
-                    });
-                }
-            }
+        let draws = build_draws(wmb);
+        let mut vertex_ranges = Vec::with_capacity(draws.len());
+        for d in &draws {
+            stats.triangles += d.index_count as usize / 3;
+            vertex_ranges.push((d.vertex_group, d.base_vertex as u32, d.vertex_count));
         }
         stats.draws = draws.len();
         let draw_bounds: Vec<(Vec3, Vec3)> = vertex_ranges

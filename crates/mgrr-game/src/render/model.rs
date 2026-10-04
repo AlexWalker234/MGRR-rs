@@ -1,0 +1,264 @@
+//! WMB4 models as Bevy meshes + `D3dMaterial`s.
+//!
+//! One Bevy `Mesh` per draw (WMB4 batch-data entry, `mgrr_render::model::
+//! build_draws`, same visibility rules as the viewer), holding only that
+//! batch's vertices: position, normal, tangent (w = bitangent sign), UV0, UV1,
+//! vertex colour, and for skinned batches joint indices (the batch's bone set
+//! resolved to skeleton bone indices) + weights renormalised as the viewer's
+//! shader does. Triangles are re-wound counter-clockwise (WMB4 front faces
+//! are clockwise, Bevy culls clockwise back faces), so the stock Bevy
+//! pipelines (culling, `front_facing`) behave like `FrontFace::Cw` did.
+//!
+//! Vertices of a skinned batch with no weight (the viewer leaves them in
+//! object space) are bound to one extra joint after the skeleton's bones
+//! (index = bone count) whose matrix is the object's transform.
+
+use super::material::{approx, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
+use super::texture::TextureCache;
+use bevy::asset::RenderAssetUsages;
+use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
+use bevy::prelude::*;
+use mgrr_formats::wmb::Wmb;
+use mgrr_formats::wta::TextureSet;
+use mgrr_render::material::{PipelineKind, ShadingParams};
+use mgrr_render::model::{build_draws, material_shading};
+use mgrr_render::Lighting;
+
+/// What the D3D9 translator needs to rebuild a material later.
+#[derive(Debug, Clone)]
+pub struct MaterialInfo {
+    pub shader_name: String,
+    /// (WMB texture slot, texture id) pairs.
+    pub slots: Vec<(u32, u32)>,
+    /// Pixel-shader constants from c40 (`Material::parameters`).
+    pub parameters: Vec<f32>,
+    pub shading: ShadingParams,
+}
+
+/// One draw of a model.
+#[derive(Debug, Clone)]
+pub struct ModelDraw {
+    pub mesh: Handle<Mesh>,
+    pub material: usize,
+    pub skinned: bool,
+    pub visible: bool,
+    pub mesh_index: usize,
+    pub batch_group: usize,
+    pub triangles: usize,
+}
+
+/// A model uploaded to Bevy.
+#[derive(Debug, Clone, Default)]
+pub struct GameModel {
+    pub name: String,
+    pub draws: Vec<ModelDraw>,
+    pub materials: Vec<Handle<D3dMaterial>>,
+    pub material_info: Vec<MaterialInfo>,
+    pub mesh_names: Vec<String>,
+    /// Bones of the WMB (skinned meshes have `bones + 1` joints).
+    pub bones: usize,
+    /// Albedo slots that resolved / total.
+    pub albedo_resolved: (usize, usize),
+}
+
+impl GameModel {
+    pub fn triangles(&self) -> usize {
+        self.draws.iter().filter(|d| d.visible).map(|d| d.triangles).sum()
+    }
+}
+
+/// Everything a model upload writes into.
+pub struct ModelUpload<'a> {
+    pub meshes: &'a mut Assets<Mesh>,
+    pub materials: &'a mut Assets<D3dMaterial>,
+    pub images: &'a mut Assets<Image>,
+    pub textures: &'a mut TextureCache,
+    pub lighting: &'a Lighting,
+}
+
+/// Mesh for one batch (counter-clockwise, see the module docs). Without
+/// `skin` the batch stays in its bind pose (the viewer draws every model
+/// but the player with an identity palette).
+pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool) -> Option<Mesh> {
+    let b = wmb.batches.get(d.batch)?;
+    let verts = wmb.batch_vertices(b)?;
+    let idx = wmb.batch_indices(b)?;
+    let n = verts.len();
+    let mut pos = Vec::with_capacity(n);
+    let mut nrm = Vec::with_capacity(n);
+    let mut tan = Vec::with_capacity(n);
+    let mut uv = Vec::with_capacity(n);
+    let mut uv2 = Vec::with_capacity(n);
+    let mut col = Vec::with_capacity(n);
+    for v in verts {
+        pos.push(v.position);
+        nrm.push(v.normal);
+        tan.push(v.tangent);
+        uv.push(v.uv);
+        uv2.push(v.uv2);
+        col.push(v.color.map(|c| c as f32 / 255.0));
+    }
+    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, nrm)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, tan)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, uv2)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col);
+    if let Some(set) = d.bone_set.filter(|_| skin).and_then(|s| wmb.bone_sets.get(s)) {
+        let extra = wmb.bones.len() as u16;
+        let mut joints = Vec::with_capacity(n);
+        let mut weights = Vec::with_capacity(n);
+        for v in verts {
+            let sum: f32 = v.bone_weights.iter().sum();
+            if sum <= 1e-3 {
+                joints.push([extra, 0, 0, 0]);
+                weights.push([1.0, 0.0, 0.0, 0.0]);
+                continue;
+            }
+            let mut j = [0u16; 4];
+            let mut w = [0.0f32; 4];
+            for k in 0..4 {
+                // Bone-set slot -> skeleton bone index (0xFF = unused: identity
+                // in the viewer's palette, here the object joint).
+                let bone = set.get(v.bone_indices[k] as usize).copied().unwrap_or(0xFF);
+                j[k] = if bone == 0xFF || bone as usize >= wmb.bones.len() { extra } else { bone as u16 };
+                // The viewer packs weights to u8 (Unorm8x4) and renormalises.
+                let q = (v.bone_weights[k] * 255.0).round().clamp(0.0, 255.0) / 255.0;
+                w[k] = q;
+            }
+            let qs: f32 = w.iter().sum();
+            if qs > 1e-6 {
+                w.iter_mut().for_each(|x| *x /= qs);
+            }
+            joints.push(j);
+            weights.push(w);
+        }
+        mesh.insert_attribute(Mesh::ATTRIBUTE_JOINT_INDEX, VertexAttributeValues::Uint16x4(joints));
+        mesh.insert_attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT, weights);
+    }
+    // Clockwise -> counter-clockwise.
+    let mut indices: Vec<u16> = Vec::with_capacity(idx.len());
+    let (tris, _) = idx.as_chunks::<3>();
+    for t in tris {
+        indices.extend_from_slice(&[t[0] as u16, t[2] as u16, t[1] as u16]);
+    }
+    mesh.insert_indices(Indices::U16(indices));
+    Some(mesh)
+}
+
+/// Material for WMB material `index`: approximation shader, lighting,
+/// parameters (c40..), albedo (s0) and normal map (s3).
+fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], resolved: &mut (usize, usize)) -> (D3dMaterial, MaterialInfo) {
+    let m = &wmb.materials[index];
+    let shading = material_shading(wmb, m, sets);
+    let mut mat = D3dMaterial::default();
+    let mut albedo = None;
+    let mut normal = None;
+    let mut slots = Vec::new();
+    for t in &m.textures {
+        let Some(tref) = wmb.textures.get(t.texture as usize) else { continue };
+        slots.push((t.slot, tref.id));
+        match t.slot {
+            0 => {
+                resolved.1 += 1;
+                albedo = up.textures.get(up.images, sets, tref.id, true);
+                if albedo.is_some() {
+                    resolved.0 += 1;
+                }
+            }
+            2 => normal = up.textures.get(up.images, sets, tref.id, false),
+            // Slots 1, 3, 4 (cube), 7 (triple mask), 8, 9, 0xA: not used by
+            // the approximation (docs/render.md).
+            _ => {}
+        }
+    }
+    let has_normal = shading.normal_map && normal.is_some();
+    *mat.sampler_mut(approx::ALBEDO_SAMPLER) = Some(albedo.unwrap_or_else(|| up.textures.white.clone()));
+    *mat.sampler_mut(approx::NORMAL_SAMPLER) = Some(normal.unwrap_or_else(|| up.textures.flat_normal.clone()));
+    for (i, chunk) in m.parameters.chunks(4).enumerate() {
+        let r = approx::MATERIAL_PARAMS + i;
+        if r >= approx::KEY_DIR {
+            break;
+        }
+        let mut v = [0.0f32; 4];
+        v[..chunk.len()].copy_from_slice(chunk);
+        mat.ps[r] = Vec4::from_array(v);
+    }
+    let alpha_ref = if shading.pipeline == PipelineKind::Cutout { 0.5 } else { 0.0 };
+    mat.ps[approx::SHADING] = Vec4::new(
+        if has_normal { 1.0 } else { 0.0 },
+        alpha_ref,
+        shading.specular,
+        if shading.alpha_is_spec_mask { 1.0 } else { 0.0 },
+    );
+    // w: exempt from fog (unlit sky domes / backdrops).
+    let unlit = if shading.unlit { 1.0 } else { 0.0 };
+    mat.ps[approx::SHADING2] = Vec4::new(shading.wrap, shading.shininess, unlit, unlit);
+    mat.set_lighting(up.lighting);
+    mat.state = match shading.pipeline {
+        PipelineKind::Opaque => RenderState { cull: CullMode::Back, alpha: AlphaMode::Opaque },
+        // DEVIATION (as the viewer): alpha-to-coverage cutouts, double-sided.
+        PipelineKind::Cutout => RenderState { cull: CullMode::None, alpha: AlphaMode::AlphaToCoverage },
+        PipelineKind::Blend => RenderState { cull: CullMode::None, alpha: AlphaMode::Blend },
+        PipelineKind::Water => RenderState { cull: CullMode::None, alpha: AlphaMode::Opaque },
+    };
+    mat.fragment = if shading.pipeline == PipelineKind::Water { WATER_SHADER } else { MODEL_SHADER };
+    mat.vertex = Some(MODEL_VERTEX_SHADER);
+    let info = MaterialInfo { shader_name: m.shader_name.clone(), slots, parameters: m.parameters.clone(), shading };
+    (mat, info)
+}
+
+/// Uploads a WMB4 model: one mesh per draw, one material per WMB material.
+/// Textures are looked up in `sets` (first hit wins) and shared through the
+/// cache. `skin` = skinned batches get joint attributes (characters).
+pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&TextureSet], skin: bool) -> GameModel {
+    let mut model = GameModel {
+        name: name.to_string(),
+        bones: wmb.bones.len(),
+        mesh_names: wmb.meshes.iter().map(|m| m.name.clone()).collect(),
+        ..default()
+    };
+    let verbose = std::env::var_os("MGRR_MATERIALS").is_some();
+    for i in 0..wmb.materials.len() {
+        let (mat, info) = upload_material(up, wmb, i, sets, &mut model.albedo_resolved);
+        if verbose {
+            info!("{name} material {i}: {} {:?} slots {:x?} state {:?}", info.shader_name, info.shading, info.slots, mat.state);
+        }
+        model.materials.push(up.materials.add(mat));
+        model.material_info.push(info);
+    }
+    for d in build_draws(wmb) {
+        let Some(mesh) = batch_mesh(wmb, &d, skin) else { continue };
+        model.draws.push(ModelDraw {
+            mesh: up.meshes.add(mesh),
+            material: d.material,
+            skinned: skin && d.bone_set.is_some(),
+            visible: d.visible,
+            mesh_index: d.mesh,
+            batch_group: d.batch_group,
+            triangles: d.index_count as usize / 3,
+        });
+    }
+    model
+}
+
+/// Inverse bind matrices for a skinned model: translate(-bind_world) per bone
+/// (the WMB4 bind pose has no rotation), plus identity for the object joint.
+pub fn inverse_bindposes(wmb: &Wmb) -> Vec<Mat4> {
+    let mut v: Vec<Mat4> = wmb.bones.iter().map(|b| Mat4::from_translation(-Vec3::from(b.world_position))).collect();
+    v.push(Mat4::IDENTITY);
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rewinds_triangles() {
+        let mut t = vec![0u32, 1, 2];
+        t.swap(1, 2);
+        assert_eq!(t, vec![0, 2, 1]);
+    }
+}

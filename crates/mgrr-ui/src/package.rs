@@ -121,6 +121,26 @@ impl MessageBank {
     }
 }
 
+/// Where a `UiLibrary` puts its textures: the GPU side of whichever
+/// renderer draws the UI (`mgrr-render`'s `UiPass` in the viewer, Bevy images
+/// in `mgrr-game`). Returns the handle the draw lists refer to.
+pub trait UiTextureSink {
+    /// Uploads one WTB texture (`None` when it cannot be decoded).
+    fn add_dds(&mut self, dds: &Dds) -> Option<UiTexture>;
+}
+
+/// `mgrr-render`'s UI pass as a texture sink.
+pub struct PassSink<'a> {
+    pub renderer: &'a Renderer,
+    pub pass: &'a mut UiPass,
+}
+
+impl UiTextureSink for PassSink<'_> {
+    fn add_dds(&mut self, dds: &Dds) -> Option<UiTexture> {
+        self.pass.add_dds(self.renderer, dds)
+    }
+}
+
 /// Everything the UI draws from: packages by name, MessCommon, extra
 /// message banks, and the GPU handles of all their textures.
 pub struct UiLibrary {
@@ -136,12 +156,17 @@ pub struct UiLibrary {
 impl UiLibrary {
     /// Loads MessCommon and uploads its texture.
     pub fn new(vfs: &Vfs, r: &Renderer, pass: &mut UiPass) -> Result<UiLibrary> {
+        Self::with_sink(vfs, &mut PassSink { renderer: r, pass })
+    }
+
+    /// `new` for any texture sink.
+    pub fn with_sink(vfs: &Vfs, sink: &mut dyn UiTextureSink) -> Result<UiLibrary> {
         let d = vfs.read("core/coreui.dat")?;
         let dat = Dat::parse(&d)?;
         let common = Mcd::parse(dat.get("MessCommon.mcd").ok_or_else(|| anyhow!("core/coreui.dat has no MessCommon.mcd"))?)?;
         let mut lib = UiLibrary { common, ..UiLibrary::empty() };
         let dtt_bytes = vfs.read("core/coreui.dtt")?;
-        lib.upload(r, pass, &wtb_textures(&Dat::parse(&dtt_bytes)?));
+        lib.upload(sink, &wtb_textures(&Dat::parse(&dtt_bytes)?));
         Ok(lib)
     }
 
@@ -150,12 +175,15 @@ impl UiLibrary {
         UiLibrary { packages: HashMap::new(), common: Mcd::default(), banks: HashMap::new(), gpu: HashMap::new(), missing_textures: Vec::new() }
     }
 
-    fn upload(&mut self, r: &Renderer, pass: &mut UiPass, textures: &HashMap<u32, Vec<u8>>) {
-        for (&id, bytes) in textures {
+    fn upload(&mut self, sink: &mut dyn UiTextureSink, textures: &HashMap<u32, Vec<u8>>) {
+        // Sorted, so texture handles come out the same on every run.
+        let mut ids: Vec<u32> = textures.keys().copied().collect();
+        ids.sort_unstable();
+        for id in ids {
             if self.gpu.contains_key(&id) {
                 continue;
             }
-            match Dds::parse(bytes).ok().and_then(|d| pass.add_dds(r, &d)) {
+            match Dds::parse(&textures[&id]).ok().and_then(|d| sink.add_dds(&d)) {
                 Some(t) => {
                     self.gpu.insert(id, t);
                 }
@@ -166,9 +194,14 @@ impl UiLibrary {
 
     /// Loads (once) and uploads the package `name`.
     pub fn load_package(&mut self, vfs: &Vfs, r: &Renderer, pass: &mut UiPass, name: &str) -> Result<&UiPackage> {
+        self.load_package_with(vfs, &mut PassSink { renderer: r, pass }, name)
+    }
+
+    /// `load_package` for any texture sink.
+    pub fn load_package_with(&mut self, vfs: &Vfs, sink: &mut dyn UiTextureSink, name: &str) -> Result<&UiPackage> {
         if !self.packages.contains_key(name) {
             let pkg = UiPackage::load(vfs, name)?;
-            self.upload(r, pass, &pkg.textures);
+            self.upload(sink, &pkg.textures);
             log::info!("UI package {name}: {} layouts, {} atlas entries, {} textures", pkg.layouts.len(), pkg.uvd.entries.len(), pkg.textures.len());
             self.packages.insert(name.to_string(), pkg);
         }
@@ -177,10 +210,15 @@ impl UiLibrary {
 
     /// Loads (once) a ckmsg message bank under `ckmsg_<phase>`.
     pub fn load_ckmsg(&mut self, vfs: &Vfs, r: &Renderer, pass: &mut UiPass, phase: &str) -> Result<&MessageBank> {
+        self.load_ckmsg_with(vfs, &mut PassSink { renderer: r, pass }, phase)
+    }
+
+    /// `load_ckmsg` for any texture sink.
+    pub fn load_ckmsg_with(&mut self, vfs: &Vfs, sink: &mut dyn UiTextureSink, phase: &str) -> Result<&MessageBank> {
         let key = format!("ckmsg_{phase}");
         if !self.banks.contains_key(&key) {
             let bank = MessageBank::load_ckmsg(vfs, phase)?;
-            self.upload(r, pass, &bank.textures);
+            self.upload(sink, &bank.textures);
             self.banks.insert(key.clone(), bank);
         }
         Ok(&self.banks[&key])

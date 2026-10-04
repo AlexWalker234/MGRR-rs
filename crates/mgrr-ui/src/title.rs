@@ -34,6 +34,11 @@ pub const LOGO_SOUND: &str = "se_pf09_title_logo_thunder";
 pub const START_SOUND: &str = "core_se_sys_title_start";
 /// Sound of a menu cursor move (`cTitleMenu`, `0x009B50A0`).
 pub const CURSOR_SOUND: &str = "core_se_sys_cursor";
+/// Sound of confirming a menu entry (`cTitleMenu`: `_l` for entries that
+/// leave the title, `_s` otherwise).
+pub const DECIDE_SOUND: &str = "core_se_sys_decide_l";
+/// messtitle sequence number of the EXIT entry.
+pub const MENU_EXIT: u32 = 28;
 /// Title BGM: phase `pf09` (`phf/pf09.dat` → `BGM_pf09.bnk`).
 pub const BGM_EVENT: &str = "bgm_pstart_pf09";
 
@@ -49,6 +54,8 @@ pub enum TitlePhase {
     /// Key pressed: the start text spreads out and fades.
     Pressed,
     Menu,
+    /// An entry was confirmed (its decide animation plays).
+    Decided,
 }
 
 pub struct TitleScreen {
@@ -125,7 +132,7 @@ impl TitleScreen {
                     self.select(lib, self.selected);
                 }
             }
-            TitlePhase::Menu => {}
+            TitlePhase::Menu | TitlePhase::Decided => {}
         }
         self.start.update(dt);
         self.menu.update(dt);
@@ -154,6 +161,22 @@ impl TitleScreen {
         self.focus = Some(index);
     }
 
+    /// Confirms the entry under the cursor (`cTitleMenu`): state 3 (the
+    /// text spreads out and fades) on its text + overlay nodes, state 4 on
+    /// the other slots' locators. Returns the entry's messtitle sequence
+    /// number (`MENU`), or `None` when the menu is not showing. The caller
+    /// posts `DECIDE_SOUND`.
+    pub fn decide(&mut self, lib: &UiLibrary) -> Option<u32> {
+        if self.phase != TitlePhase::Menu {
+            return None;
+        }
+        let base = Self::slot_base(self.selected);
+        self.menu.play_state_where(lib, 3, &|id: u32| id == base + 1 || id == base + 2);
+        self.menu.play_state_where(lib, 4, &|id: u32| id.is_multiple_of(10) && (10..=90).contains(&id) && id != base);
+        self.phase = TitlePhase::Decided;
+        Some(MENU[self.selected])
+    }
+
     /// Cursor up / down with wrap-around (`cTitleMenu`); returns whether
     /// the menu is showing (the caller posts `CURSOR_SOUND`).
     pub fn move_cursor(&mut self, lib: &UiLibrary, down: bool) -> bool {
@@ -168,9 +191,20 @@ impl TitleScreen {
 
     /// Uploads the logo frame for the current time (call before `draw`).
     pub fn upload_logo(&self, r: &mgrr_render::Renderer, pass: &mgrr_render::ui::UiPass) {
-        if let Some((m, tex)) = &self.logo {
-            pass.update_rgba(r, *tex, &m.frames[m.frame_index(self.time as f64)]);
+        if let Some((tex, frame)) = self.logo_frame() {
+            pass.update_rgba(r, tex, frame);
         }
+    }
+
+    /// The logo texture and the RGBA pixels it should show now (for
+    /// renderers other than `mgrr-render`).
+    pub fn logo_frame(&self) -> Option<(UiTexture, &[u8])> {
+        self.logo.as_ref().map(|(m, tex)| (*tex, m.frames[m.frame_index(self.time as f64)].as_slice()))
+    }
+
+    /// Index of the logo movie frame shown now.
+    pub fn logo_frame_index(&self) -> Option<usize> {
+        self.logo.as_ref().map(|(m, _)| m.frame_index(self.time as f64))
     }
 
     pub fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
@@ -185,7 +219,7 @@ impl TitleScreen {
         // title0000 stays: its text group has faded out by the menu, the
         // copyright line remains.
         let mut misses = crate::draw::draw_layout(lib, &self.start, list);
-        if self.phase == TitlePhase::Menu {
+        if matches!(self.phase, TitlePhase::Menu | TitlePhase::Decided) {
             misses += crate::draw::draw_layout(lib, &self.menu, list);
         }
         misses
