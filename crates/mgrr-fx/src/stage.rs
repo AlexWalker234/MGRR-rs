@@ -13,7 +13,9 @@
 //! with `CommonFlag` bit 31. DEVIATION / inferred: volumes
 //! are spheres (`PrimAtType` 0: `Trans` + `Radius`) and vertical prisms
 //! (2: the quad `Point0..3` in world XZ, y within `Trans.y + Bottom ..
-//! Trans.y + Top`); `CommonFlag`, `WorkNo` and `PhaseList` are not used.
+//! Trans.y + Top`); `WorkNo` and `PhaseList` are not used. Phase scripts
+//! switch areas on / off (`0x00D81E90`); `RoomEffects::forced` holds the
+//! states the caller knows of.
 
 use mgrr_formats::bxm::{Bxm, Node};
 
@@ -66,6 +68,10 @@ pub struct RoomEffects {
     pub areas: Vec<EffectArea>,
     /// (AreaNo, SstNo).
     pub sst: Vec<(u32, u32)>,
+    /// Areas switched by phase scripts (`0x00D81E90(room, area, on)`): such
+    /// an area skips the volume test (state bit `0x08000000`) and stays on
+    /// or off until released (`0x00D81F30`).
+    pub forced: Vec<(u32, bool)>,
 }
 
 fn num(s: Option<&str>) -> u32 {
@@ -130,12 +136,11 @@ impl RoomEffects {
     /// — is inside one of its volumes.
     pub fn active_ssts(&self, camera: glam::Vec3, player: glam::Vec3) -> Vec<u32> {
         let inside = |a: &EffectArea| a.volume.contains(if a.common_flag & 0x8000_0000 != 0 { player } else { camera });
-        let mut ids: Vec<u32> = self
-            .sst
-            .iter()
-            .filter(|(area, _)| self.areas.iter().any(|a| a.area == *area && inside(a)))
-            .map(|(_, sst)| *sst)
-            .collect();
+        let active = |area: u32| match self.forced.iter().rev().find(|f| f.0 == area) {
+            Some(&(_, on)) => on,
+            None => self.areas.iter().any(|a| a.area == area && inside(a)),
+        };
+        let mut ids: Vec<u32> = self.sst.iter().filter(|(area, _)| active(*area)).map(|(_, sst)| *sst).collect();
         ids.sort_unstable();
         ids.dedup();
         ids
@@ -159,8 +164,11 @@ mod tests {
         assert!(!prism.contains(Vec3::new(5.0, 6.0, 5.0)));
         let s = Volume::Sphere { center: Vec3::ZERO, radius: 2.0 };
         assert!(s.contains(Vec3::new(1.0, 1.0, 1.0)) && !s.contains(Vec3::new(3.0, 0.0, 0.0)));
-        let fx = RoomEffects { areas: vec![EffectArea { work: 0, area: 4, common_flag: 0, volume: prism }], sst: vec![(4, 7), (5, 9)] };
+        let mut fx = RoomEffects { areas: vec![EffectArea { work: 0, area: 4, common_flag: 0, volume: prism }], sst: vec![(4, 7), (5, 9)], forced: Vec::new() };
         assert_eq!(fx.active_ssts(Vec3::new(1.0, 0.0, 1.0), Vec3::ZERO), vec![7]);
         assert!(fx.active_ssts(Vec3::new(-1.0, 0.0, 1.0), Vec3::ZERO).is_empty());
+        // Forced areas ignore their volumes.
+        fx.forced = vec![(4, false), (5, true)];
+        assert_eq!(fx.active_ssts(Vec3::new(1.0, 0.0, 1.0), Vec3::ZERO), vec![9]);
     }
 }

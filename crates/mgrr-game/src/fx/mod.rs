@@ -119,7 +119,7 @@ pub struct Effects {
     pub player: Option<Vec3>,
     /// Lights the effects carry this tick.
     pub lights: Vec<Light>,
-    /// Sounds the effects started (drained by the audio system).
+    /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
     pub stats: FxStats,
 }
@@ -207,10 +207,12 @@ impl Effects {
     fn spawn_sst(&mut self, pack: PackId, id: u32) -> bool {
         self.seed = self.seed.wrapping_add(0x9E37);
         let Some(def) = self.lib.packs.get(pack).and_then(|p| p.effects.iter().find(|e| e.id == id && e.sst)) else { return false };
-        let Some(fx) = EffectInstance::from_def(def, pack, Mat4::IDENTITY, self.seed) else { return false };
+        let Some(mut fx) = EffectInstance::from_def(def, pack, Mat4::IDENTITY, self.seed) else { return false };
         if fx.is_empty() {
             return false;
         }
+        // Played until its area turns off (`update_areas` stops it).
+        fx.persistent = true;
         self.live.push(Live { fx, owner: Some(OWNER_SST | id as u64), track: None });
         self.stats.sst_started += 1;
         true
@@ -314,7 +316,13 @@ impl Effects {
         let playing = room.playing.clone();
         for id in &playing {
             if !want.contains(id) {
-                self.stop_owner(OWNER_SST | *id as u64);
+                // The area turned off: stop spawning, drop the endless objects
+                // (haze, glows); the rest fades out.
+                for l in self.live.iter_mut().filter(|l| l.owner == Some(OWNER_SST | *id as u64)) {
+                    l.fx.stop();
+                    l.fx.release();
+                    l.owner = None;
+                }
             }
         }
         for id in &want {
@@ -344,6 +352,10 @@ impl Effects {
         let dt = self.time_scale;
         let view = self.view;
         self.lights.clear();
+        // Sound cues of this tick only. DEVIATION: not posted; `esp25`'s id
+        // (FWK u32 1, e.g. 0x1EB3) indexes a sound table not traced yet.
+        self.stats.sounds += self.sounds.len();
+        self.sounds.clear();
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
         let flags = self.live.iter().fold(0, |a, l| a | l.fx.own_flags());
         for l in &mut self.live {
@@ -444,6 +456,28 @@ pub fn owner_of(e: Entity) -> u64 {
 
 /// Loads the stage's effect packs, the room effects (areas + `.sst`), the
 /// rooms' looping ambient `.est` effects, the `--fx` schedule and the trail.
+/// Effect areas the phase scripts switch (`0x00D81E90(room, area, on)`).
+/// R-00 (`ra00` = room 0xA00) has two areas with the same volume over the
+/// plaza: 10 (`.sst` 24, light dust) and 20 (`.sst` 21, thick dust + sun
+/// flares). `pa15.cpp` (`0x00D66830`) turns 20 on only while the sub-phase
+/// lies between `start` and `waterway_start` in the phase's order — off
+/// for RAY's battle, which follows the waterway — and `0x00D514F0` turns 10
+/// and 8 off. DEVIATION / inferred: the sub-phase order is approximated by
+/// name (`waterway*` / `btl_ray*` = after `waterway_start`); other phases
+/// keep 20 off; the flag-driven switch of area 10 (`0x00A70E20`, story
+/// flags 9 / 10) and area 8 from `btl_ray02_2_start` on are not modelled.
+fn forced_areas(common: &str, phase: Option<&str>, subphase: Option<&str>) -> Vec<(u32, bool)> {
+    match (common, phase) {
+        ("ra00", Some("pa15")) => {
+            let sub = subphase.unwrap_or("start");
+            let before_waterway = !(sub.starts_with("waterway") || sub.starts_with("btl_ray"));
+            vec![(10, false), (8, false), (20, before_waterway)]
+        }
+        ("ra00", _) => vec![(20, false)],
+        _ => Vec::new(),
+    }
+}
+
 pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::StageDesc, cli: &Cli, start: &mgrr_stage::PlayerStart) -> Result<Vec<PackId>> {
     fx.reset();
     fx.show_known_gaps = cli.fx_known_gaps;
@@ -460,8 +494,9 @@ pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::S
         let path = format!("{}/{common}.dat", stage.stage_dir);
         if let (Ok(bytes), Some(&pack)) = (vfs.read(&path), room_packs.first()) {
             if let Ok(dat) = mgrr_formats::dat::Dat::parse(&bytes) {
-                let effects = RoomEffects::parse(dat.get(&format!("{common}_EffectArea.bxm")), dat.get(&format!("{common}Sst.bxm")));
-                info!("room effects {common}: {} areas, {} area → sst entries", effects.areas.len(), effects.sst.len());
+                let mut effects = RoomEffects::parse(dat.get(&format!("{common}_EffectArea.bxm")), dat.get(&format!("{common}Sst.bxm")));
+                effects.forced = forced_areas(common, stage.phase.as_deref(), stage.subphase.as_deref());
+                info!("room effects {common}: {} areas, {} area → sst entries, forced {:?}", effects.areas.len(), effects.sst.len(), effects.forced);
                 if !cli.no_stage_fx {
                     fx.room = Some(RoomFx { pack, effects, playing: Vec::new() });
                 }

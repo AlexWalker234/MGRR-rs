@@ -238,6 +238,9 @@ pub struct FxDraws {
     size: (u32, u32),
 }
 
+/// The game camera's views with what the fx pass needs.
+type FxViews<'w, 's> = Query<'w, 's, (Entity, &'static ExtractedView, &'static Msaa, &'static ViewDepthStencilTexture, Option<&'static FxDraws>), With<crate::camera::GameCameraView>>;
+
 #[allow(clippy::too_many_arguments)]
 fn prepare_fx(
     mut commands: Commands,
@@ -247,7 +250,7 @@ fn prepare_fx(
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
     images: Res<RenderAssets<GpuImage>>,
-    views: Query<(Entity, &ExtractedView, &Msaa, &ViewDepthStencilTexture, Option<&FxDraws>), With<crate::camera::GameCameraView>>,
+    views: FxViews,
 ) {
     let (Some(frame), Some(pipeline)) = (frame, pipeline) else { return };
     for (entity, view, msaa, depth, old) in &views {

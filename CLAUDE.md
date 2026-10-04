@@ -121,7 +121,8 @@ Implemented parsers live in `crates/mgrr-formats`.
 | MCD | `.mcd` | ✅ | 2,021/2,021 (448,928 messages, 11.98 M glyph codes all mapped): messages → paragraphs → lines of (glyph code, kerning) u16 pairs, `0x8001 f` = space of font f's width, codes 0x4000+ = `core/coreui.dat` MessCommon; symbol/glyph/font/event tables; `docs/formats/mcd.md` |
 | USM | `.usm` | 🔨 | 54/54 chunk walks: BE 0x20-byte chunk headers (`CRID`/`@SFV`/`@SFA`/`@ALP`), `@UTF` stream headers; MPEG-1 video (+ MPEG-1 alpha stream for the title logo), 0x40 zero bytes before each payload. Demux only (decode = subsystem 9); `docs/formats/usm.md` |
 | EFF/EFT | `.eff` `.eft` | ✅ | 890/890 packs (205 empty); DATs of `NNN.est/.sst` (decimal), `NNN.wta`/`.wtp` texture files, `XXXX.dat`/`.dtt` effect models (hex); fallback `core/coreeff.dat`; `docs/formats/eff.md` |
-| EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); `docs/formats/est.md` |
+| EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); PART type = object class `esp<NN>` (50 types, 22 simulated), group / sub-id / start delay / blend / flipbook / fades decoded; FWK per type; `docs/formats/est.md`, `docs/fx.md` |
+| EffectArea / Sst | `r<room>_EffectArea.bxm`, `r<room>Sst.bxm` | ✅ | sphere / prism volumes with `AreaNo` (+ `CommonFlag` bit 31 = player) → `.sst` ids played while inside (`0x00D818E0`, `0x00D814C0`, `0x00D80C30`; `mgrr_fx::stage`) |
 | battleParameter | `<obj>_battleParameter.bin` | ✅ | `u32` count + 76-byte records (id, 6 × i32, f0..f3, u32, 4 × per-difficulty f0, 3 × u32); `pl0010`'s holds the Blade Mode slow rates, drain, fuel cell sizes (`mgrr_formats::battle_param`, `docs/blademode.md`) |
 | DRInfo / css | `<obj>_DRInfo.bxm`, `css*` materials | ✅ | BXM damage levels `Lv0..4` (hp, collisions, meshes, effect, sound, command) = what is cuttable; the last WMB material `css00/01_*` (unused by meshes) draws cut faces from a 3-view atlas (`docs/blademode.md`) |
 | EnemySet | `<phase>_EnemySet.bxm` (+ `<phase>_sub.bxm` `EnemyRequest`) | ✅ | BXM `NewEmSetRoot` → 32 `Corps` → `GroupList` (`Difficulty` bit mask) → `SetInfo` (`Id`, `Trans`, `Rotation`, `SetType`, `SetFlag`, `SetRtn`, `Hp`, `ReflexView*` / `ScoutView*`); read by `0x00C2A370` / `0x00CA1790` (`enemy/set.rs`, `docs/enemies.md`) |
@@ -166,8 +167,11 @@ MGRR-rs/
                           (events, actions, containers, 3D attenuation, 48 kHz mixer), cpal output,
                           interactive music (music.rs: switches, playlists, segments, beat/bar-synced
                           transitions, state layers), the game's BGM director (bgm.rs)
-    mgrr-fx/              effect packs (EffectLibrary), PART-0 particle sim at 60 Hz,
-                          two-point strips (sword trail), gpu glue to mgrr-render::fx
+    mgrr-fx/              effect packs (EffectLibrary), the EST simulation (sim.rs: effect
+                          instances, record emitters, object classes — billboards, trails,
+                          multi bursts, ambient, lights, spawners, flares, global flags),
+                          room effect areas (stage.rs), two-point strips (sword trail),
+                          gpu glue to mgrr-render::fx (viewer)
     mgrr-ui/              UI packages (UID/UVD/MCD/WTB of a ui_*.dat + MessCommon), layout
                           playback (node clocks, states, curves, locator sub-layouts), quad
                           builder (images, grids, messages with the game's fonts, outlines,
@@ -203,8 +207,9 @@ MGRR-rs/
                           ways, damage, hit effects, hit-stop, parry, target, cuts through
                           enemies / limbs / legs, Zandatsu), collision.rs (HKX →
                           triangle BVH, ray / swept-sphere queries), follow_cam.rs (game camera
-                          from CameraFactor*.bxm, lock-on + Zandatsu views), fx/ (sim + fx
-                          pass, tracers, KNOWN_GAPS), ui/ (mgrr-ui + gamma-space UI pass,
+                          from CameraFactor*.bxm, lock-on + Zandatsu views), fx/ (live
+                          effects, attachment, room effects, gamma-space fx pass with the
+                          game's blend table, tracers), ui/ (mgrr-ui + gamma-space UI pass,
                           combat.rs the battle HUD, boss.rs the boss gauge hud0022), audio.rs (mgrr-audio resource), camera.rs,
                           input.rs (pad block, key config, input scripts), title.rs, ingame.rs,
                           capture.rs (headless deterministic --screenshot / --record);
@@ -356,7 +361,9 @@ cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap
   # ratio: weak after a few blows), --boss-start qte|roof|stream|final (jump to a beat);
   # the QTE mashes X = LMB / Y = RMB, the free cut is Blade Mode (Shift) + a cut;
   # MGRR_ENEMY_LOG=1 adds RAY's beams, missiles and motion effects;
-  # --fx-known-gaps spawns the effects of fx::KNOWN_GAPS (pl000f 206 / 333 lens flares)
+  # --fx-known-gaps spawns the effects of fx::KNOWN_GAPS (empty since the effects-accuracy pass)
+  # effects: env MGRR_FX_LOG=1 (live effects once a second + room effect starts),
+  # MGRR_FX_SKIP_KINDS=7,18 (leave PART types out); mgrr-tool eff-kinds all | core,sta/ra00.dat
   # MGRR_UID_SAMPLES=1 mgrr-tool uid <dat> <uid>: every curve sampled every 50 ms
 cargo run --release -p mgrr-game --example enemy_dump -- em/em0142.dat   # members, hit bodies, CutInfo
 cargo run -p mgrr-tool -- materials css                        # every css cut-surface material (DAT, WMB, params)
@@ -482,8 +489,11 @@ Boss gotchas (`docs/bosses.md`):
 - BGM events (`bgm_*`) must be posted on object 0 so their state / switch changes reach
   the music; the vocal layer is the state `bgm_Vocal` (`bgm_MG_Ray_QTE_enter`).
 - `hud0022` state 1 is a blink that ends **dark**: play state 2 after it to keep the gauge lit.
-- `fx::KNOWN_GAPS` lists effects the fx pass draws wrongly (red lens flares `pl000f` 206 /
-  333 fill the screen); they are skipped unless `--fx-known-gaps`.
+- `fx::KNOWN_GAPS` (effects the fx pass draws wrongly, skipped unless `--fx-known-gaps`)
+  is empty: `pl000f` 206 / 333 are screen-space flares (`esp18` + bone -3), drawn now.
+- RAY's `EffectTrack` glows (em0200 110..112, 22 m, endless) stack if a restarted motion
+  does not release the previous instance: `Effects::tag_track` releases the same track's
+  older instance, `release_motion` those of other motions.
 
 Bevy gotchas (`docs/game.md`):
 - **Bevy 0.20.0-rc.2** on purpose: 0.19 (stable) is on wgpu 29; 0.20 shares wgpu 30 and
@@ -621,6 +631,26 @@ Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
   texture for alpha (DXT1 colour frames).
 - The fx pass samples the depth buffer: targets' depth has `TEXTURE_BINDING` and the
   main pass stores depth when effects are drawn.
+- An EST is a record **hierarchy**: only group 0xFF records start with the effect; the
+  rest are started by spawner objects (types 1 / 2 / 18). Starting every record (the old
+  sim) plays every colour variant and child at once.
+- Spawners can be gated by global effect flags that type-105 objects set while alive
+  (`0x01B78874`, test `0x009D4800`): core 006 has four variants of which one plays.
+- Effects draw in **gamma space** (the game blends on a gamma back buffer): textures are
+  uploaded as raw UNORM, the pass blends on an `Rgba8Unorm` copy of the sRGB frame.
+  Linear-space blending made additive glows far too bright and alpha smoke too dark.
+- Flipbooks without the loop / hold bits (`TEX+0x20`) **kill** the object at the end;
+  flipbook speed `TEX+0x1C` is frames × 0.01 per game frame.
+- Many records have no lifetime and never fade (screen glows, ambient volumes): their
+  owner ends them. Attach effects to an owner / motion, or they live forever.
+- `esp07` ambient particles keep world positions wrapped into a box that follows the
+  camera; drawing them in emitter space puts a smoke wall in front of the camera.
+- Effect sound ids (`esp25` FWK u32 1, e.g. 0x1EB3) are not Wwise FNV ids.
+- Effect areas overlap on purpose: R-00's areas 10 and 20 share one volume and are
+  switched by phase scripts (`0x00D81E90`); playing every area the camera is in fogs
+  RAY's fight. `fx::forced_areas` holds the known switches.
+- Room `.sst` haze / glows are endless objects: the 10 s safety clear must not apply
+  to them (`EffectInstance::persistent`), or the stage's fires vanish after 10 s.
 - `_us` DATs share the base object's `.dtt` (`pl0800_us.dat` → `pl0800.dtt`).
 - Raiden's sword: `pl/pl0102.dat` on pl0100 bone `0x700` (= `PartsNo` 1792 in seq
   AttackTracks), blade along +Z.
@@ -764,7 +794,9 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 13b | **Enemies part 2**: rifle / RPG soldiers, the Gekko (`em0030`), limb / leg cuts, hit effects + hit-stop, lock-on camera + marker, battle HUD (斬 / 奪 / button prompt), Zandatsu camera, waves, difficulties | ✅ | rifle bursts + RPG rockets (deflected in a ninja run, explosions), the Gekko's walk / kicks / stomp / combo / jump slam / leg cuts / legless states / Zandatsu, soldiers' arms / legs / head cut off, `CameraFactorEnemy` lock-on, `hud0523` marker, `hud0001` / `hud0060` / `hud0530` (`docs/enemies.md`, `docs/combat.md`) |
 | 13c | **Enemy follow-ups**: the caution manager's update (alert sharing, search, return), notice run-to; the gun thinks' cover / side walks; the bullet objects (`BehaviorBulletBase`, `Em0010RPGBullet`); knock-down / launch from Raiden's strong attacks; the exe's cut permission + `CutInfo` regions + `.sop` (`BehaviorDebrisEmActor`); the Zandatsu's own prompt request and camera state, `et0501` motions; the effect PART types enemy ESTs use (electrolyte / blood sprays); the lock-on camera / marker updates (`LockOnHeightBase`, look-up / look-down limits); exact perfect-parry window, hit-stop lengths; Raiden's knock-downs; `em0140` / `em0220`; UI stencil masks; triggers / `GenerateType` waves (with 15) | ⏳ | every R-00 enemy behaves as in footage |
 | 14 | **Bosses part 1: Metal Gear RAY** (R-00) | ✅ | RAY fight playable start to finish: `Em0200` action machine (roar, walk, hops, leap, charge, stomps, arm / blade slams, tail, jump, head laser + laser 2, shoulder / arm missiles, barrage, reactions), part pools, weak state, blade slam parried into the full QTE (struggle / throw / lift mash, run up the arm, arm cut), the roof body `Em020a` (missiles, laser, the stream), the missile run, the last paired event, the free cut in Blade Mode (RAY in halves), `hud0022` gauge "MG RAY <MOD.>", BGM beats with the vocal layer, cutscenes stubbed as fades (`docs/bosses.md`) |
-| 14b | **RAY follow-ups**: the left-arm QTE (`9050`..) and the severed arm object `em0201`; the stream's `NEWTOWER` paths (5-frame interval, real speed); roof cycle entries 6 / 7 / 9 (`0x00555980`, `0x00557130`) and the move's descent; the scripted end (`90A4` / `90AC`) instead of the free cut; posture-layer + stomp-layer blending, head IK, the leap curve `0x00AFB2B0`; the 18 m proxy's collision filter; the `0xBA` laser bullets' drawing; the event cameras and cutscenes (`btl_ray_ev`, with 16); Raiden's face motions (`Pl0106`); **fx known gaps: lens flares** (`pl000f` 206 / 333 in `fx::KNOWN_GAPS`: restore once the flare effect type is simulated) | ⏳ | the RAY fight matches footage beat for beat |
+| 14b | **RAY follow-ups**: the left-arm QTE (`9050`..) and the severed arm object `em0201`; the stream's `NEWTOWER` paths (5-frame interval, real speed); roof cycle entries 6 / 7 / 9 (`0x00555980`, `0x00557130`) and the move's descent; the scripted end (`90A4` / `90AC`) instead of the free cut; posture-layer + stomp-layer blending, head IK, the leap curve `0x00AFB2B0`; the 18 m proxy's collision filter; the `0xBA` laser bullets' drawing; the event cameras and cutscenes (`btl_ray_ev`, with 16); Raiden's face motions (`Pl0106`); ~~fx known gaps: lens flares~~ (drawn since 14fx) | ⏳ |
+| 14fx | **Effects accuracy**: the EST record hierarchy (groups, sub-ids, start delays, spawners `esp01` / `esp02`, flares `esp18`, global effect flags `esp105`), the blend table per record in a gamma-space fx pass, flipbook rules, soft particles, camera near / far / pitch fades, bone / screen / camera attachment, trail particles, GPU multi bursts, lights, ambient volumes (`esp07`), room effect areas + `.sst` (R-00's fires and smoke), `EffectTrack` release, RAY's missiles / QTE / parry effects | ✅ | RAY's fight without wrong swirls / washes, its parry / QTE flares drawn; R-00's fires, smoke columns, embers and haze placed from the exe's area data; 22 / 50 PART types (71 % of records) simulated (`docs/fx.md`) |
+| 14fx-b | **Effects follow-ups**: effect models (12 / 60), bouncing debris (32), the screen post effect (9), distortion / shimmer, camera shake (20), effect sound ids (25), unidentified types 36 / 44 / 17 / 15 / 114 | ⏳ | every effect type of R-00 and RAY drawn | the RAY fight matches footage beat for beat |
 | 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next (Sam) | each boss fight playable start to finish |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
@@ -906,10 +938,10 @@ and Read the PNG.
 | Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | the rest of the post chain not reverse-engineered yet |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
-| Effects | `espShader*` D3D9 effect shaders, engine-driven effect placement | one tinted sprite/ribbon shader, additive vs alpha by mask flag (guess), soft depth fade; PART type 0 + strips only; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | first approximation; `docs/fx.md` |
+| Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 22 of 50 PART types simulated (no effect models, debris, distortion, screen post effect, camera shake); lights as depth-masked glows, not engine lights; ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | `docs/fx.md` (§7 14fx-b) |
 | Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, no bus hierarchy/RTPCs/effects, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
-| Effect sounds | game code links effects and sounds | viewer posts `--fx-sound` when an `--fx` effect fires | link not reverse-engineered yet |
+| Effect sounds | `esp25` objects post sound id FWK u32 1 | viewer posts `--fx-sound` when an `--fx` effect fires; the game collects `esp25` cues but does not post them | the sound id table is not traced |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
 | Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
 | UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
@@ -920,7 +952,7 @@ and Read the PNG.
 | Cut piece physics | Havok 2010.2 `hkpWorld`; cut parts from `ModelCutCtrl` (`0x00A1BAF0`) | Rapier 0.36: HKX triangles as fixed trimeshes (one per placed object), a convex hull per piece, Raiden a kinematic capsule; gravity 9.8, friction / restitution / density inferred | Havok is proprietary; its world setup not traced |
 | Mesh cutting | `MeshCut_*` (`0x00977DD0`) on a 30 MB `CUT WORK` heap | `mgrr-cut` (own algorithm: split, welded loops, earcut caps); 96 pieces max, 8 cm min, separation 0.9 + 0.6 m/s, tall objects keep their base (inferred) | the exe's cutter and limits not traced (`docs/blademode.md`) |
 | Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | plane through the aim camera's line of sight at the cut angle (4.5 m reach); blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
-| Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion at the player rate; the piece world and the enemies at the world rate | effects / sounds slow with 12b |
+| Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion at the player rate; the piece world, the enemies and the effects at the world rate | sounds slow with 12b |
 | Enemy AI | `Em0010` / `Em0030` actions + `cEnemyCautionStateManager` + group tactics, the game's RNG | the blade / rifle / RPG soldier's and the Gekko's actions, brains and hit reactions from the exe (gun thinks simplified); caution manager simplified (reflex cone → battle, scout cone → notice → battle, corps members within 30 m alerted together), per-enemy xorshift RNG, horizontal capsule separation | manager update not traced; deterministic captures (`docs/enemies.md`) |
 | Projectiles | `BehaviorBulletBase` / `Em0010RPGBullet` objects | segments at 90 / 30 m/s with a spread, tracer streaks, deflected by the ninja run / sword, rockets exploding (core 333 ×0.25, 3 m blast) | bullet objects not traced |
 | Lock-on / battle HUD | `Camera::StateLockOn`, `cLockOnMarkerDisp`, `cQTEButton` / `cEffectZanDisp` / `cEffectDatsuDisp` updates | `CameraFactorEnemy` values eased at inferred rates; the layouts' states in an inferred order; the B prompt while a spine is in reach; Zandatsu close-up camera inferred | updates not traced (`docs/combat.md`) |
@@ -928,12 +960,12 @@ and Read the PNG.
 | Enemy cutting / Zandatsu | `ModelCutCtrl` with `CutInfo` regions, debris actors, the exe's cut permission, Zandatsu target box | whole body CPU-skinned at its pose and sliced by `mgrr-cut` into Rapier pieces when stunned or ≤ 40 % hit points (Gekko: or legless; else a 20-damage hit); limbs / Gekko legs cut when their joints lie past the plane; spine within 0.35 m of the chest (0.9 m of the Gekko's core); `et0501` in its bind pose; hit / cut effects from core ESTs and hit-stop lengths inferred | not traced yet (§7 13c) |
 | Boss flow (RAY) | phase trigger scripts, in-engine cutscenes (`btl_ray_ev`, the roof intro, the ending), event cameras; the scripted end `90A4` / `90AC` | `boss_tick` director with the same beats (fight → QTE → fade → roof → stream → last QTE → free cut → fade); cutscenes stubbed as fades; event camera framing Raiden's hips against RAY's chest (inferred distances); the end is a free cut in Blade Mode through RAY as a whole (halves pushed 2 m/s, tipped 0.3 rad/s) | cutscenes are 16, event cameras not traced (`docs/bosses.md`) |
 | RAY movement / attacks | 18 m Havok proxy; `0xBA` laser bullets; `NEWTOWER` missile-stream paths; posture + stomp layer blends | ground follow under the root (walls 12 m up stop it); beams as additive cylinders through placed objects and `musen` walls; stream missiles straight at Raiden at 0.35× speed every 30 frames; the nearest layer's motion; incoming cue for RAY volumes within 6 m and a 24 m weak lunge (so the parry is reachable); roof cycle entries 6 / 7 / 9 skipped | proxy filter, bullets and paths not traced (§7 14b) |
-| Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | skipped (`fx::KNOWN_GAPS`, `--fx-known-gaps` to spawn): our sprite pass turns them into screen-filling red rectangles | flare effect type not simulated yet (§7 14b, `docs/fx.md`) |
+| Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | drawn as screen-space flares (`esp18`); `fx::KNOWN_GAPS` is empty (`--fx-known-gaps` kept); flare facing limits and occlusion helpers approximated by a depth test at the source pixel | `docs/fx.md` |
 | Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 | Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
-| Bevy rendering | D3D9 draws with per-material shader pairs into a gamma-space back buffer | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15 + cube slots, translated shader pair, vertex input mask, cull/alpha state); translated shaders store gamma values in Bevy's sRGB target (`mgrr_gamma_out`); background / effects / UI as `Core3d` passes; the filter and UI passes work on `Rgba8Unorm` copies of the frame (copied back) | Bevy's target is sRGB; effects still use their own linear-space WGSL |
+| Bevy rendering | D3D9 draws with per-material shader pairs into a gamma-space back buffer | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15 + cube slots, translated shader pair, vertex input mask, cull/alpha state); translated shaders store gamma values in Bevy's sRGB target (`mgrr_gamma_out`); background / effects / UI as `Core3d` passes; the effects, filter and UI passes work on `Rgba8Unorm` copies of the frame (copied back), effects before the filter as in the game | Bevy's target is sRGB; effects use their own WGSL (not the translated `espshader*`) |
 | Loading | streamed, with a loading screen | `Loading` state loads the whole stage in one blocking system (~3 s, mostly BGM decode) | no async loading yet |
 | Sound engine per state | one Wwise instance for the whole game, banks loaded/unloaded per scene | a fresh `mgrr-audio` engine per game state (title, stage), each loading its banks | deterministic per-state sound, viewer parity |
 | Title menu | entries lead to their screens (save select, chapters, VR missions, ...) | every entry but EXIT loads pa10; captures script the key press and the confirm (`--press-at` / `--confirm-at`, the selected first entry CONTINUE) | front-end is subsystem 17 |
@@ -1351,3 +1383,37 @@ and Read the PNG.
   - **Gaps** (§7 row 14b): the left-arm QTE and the `em0201` arm, the `NEWTOWER` stream
     paths, roof cycle entries 6 / 7 / 9, the scripted end, posture blending, the proxy,
     the laser bullets, event cameras / cutscenes, the lens flares. Next: Sam.
+- **2026-10-05** — **Effects accuracy (§7 14fx) ✅** (`docs/fx.md`, `docs/formats/est.md`;
+  branch `fx-accuracy`). Owner: RAY had many wrong effects; R-00's smoke and fire must stay.
+  - **Record hierarchy** (`mgrr-fx/src/sim.rs` rewritten): effect instances start only
+    their group's records (PART+0x14, sub-id +0xC) after each record's start delay
+    (EMIF+8, `0x00F12490`); spawners `esp01` / `esp02` start groups, core or own-pack
+    effects; `esp18` flares start screen-space children at their projected source or
+    the sun; `esp105` global flags gate spawners (`0x009D4800`). The old sim played
+    every record of an EST at once — RAY's parry showed all four colour variants of
+    core 006 as giant red / white swirls.
+  - **Objects**: billboards, trail particles, GPU multi bursts (formula of
+    `espshadermultimoveparticle*.vso`), lights (glow on surfaces), ambient volumes
+    (`esp07` box around the camera), flipbook die / loop / hold, random flips, camera
+    near / far / pitch fades, bone / root / world / screen / camera attachment; world
+    time scale. `mgrr-tool eff-kinds` counts the types: 22 / 50 simulated, 71 % of
+    records (`esp104` = hit proxies, not drawn).
+  - **Drawing** (`fx/render.rs`, `fx.wgsl`): gamma-space pass before the filter with
+    the blend table `0x016DFCF0` per record (alpha, additive, subtract, multiply, max,
+    screen, pre-multiplied …), mask modes, soft particles, manual depth test, flare
+    occlusion; textures raw UNORM.
+  - **Room effects** (`mgrr_fx::stage`): `EffectArea` + `Sst` BXMs → the `.sst` tables
+    playing while the camera is inside (R-00: fires, smoke columns, embers, sparks,
+    sun flares, haze), with the phase scripts' area switches (`0x00D81E90`: R-00's
+    thick plaza dust only before the waterway, none in RAY's fight).
+  - **Characters**: `EffectTrack` effects attach to bones (`PartsNo`, `ControlType`)
+    and are released when the motion changes or restarts (RAY's QTE glows stacked into
+    a yellow wash); RAY's missiles fly with their own trail / smoke and explode with
+    `wpb002` / `wpb003` blasts; the RPG no longer uses the laser sight as smoke.
+  - `KNOWN_GAPS` emptied (the `pl000f` 206 / 333 flares draw).
+  - **Captures** `progress/2026-10-05_fx_accuracy.png` (6 before | after pairs: R-00
+    street smoke / fires / dust, RAY leg hits, the arena's burning building, missiles,
+    QTE sparks, QTE landing) and `.mp4` (31.5 s, 1920×540 side by side: R-00 street,
+    RAY entrance, arena fires / missiles, QTE; base commit `1e25891` vs this branch).
+  - **Gaps** (§7 14fx-b): effect models, debris, distortion, screen post effect, camera
+    shake, sound ids, unidentified types.

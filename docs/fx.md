@@ -1,4 +1,4 @@
-# Effects (`crates/mgrr-fx`, `mgrr-render::fx`)
+# Effects (`crates/mgrr-fx`, `crates/mgrr-game/src/fx`)
 
 Formats: `docs/formats/eff.md` (packs), `docs/formats/est.md` (emitter tables).
 
@@ -6,54 +6,138 @@ Formats: `docs/formats/eff.md` (packs), `docs/formats/est.md` (emitter tables).
 
 * Effect resources: `EffectResourceManager` (`0x00F4C130` SetEffectResource, name helpers
   `0x00F49E10`); per-room packs `r%03x`, shared `core`.
-* An EST record becomes an `cEsp*` object chosen by `PART+0x00` through factory
-  registrations in `0x00ECB5E0` (`[type, factory, size]` rows); e.g. type 0 → the
-  multi-particle emitter `espEmt10` (vtable `0x016DF6B4`: init `0x00F2C7A0`, update
-  `0x00F25160` → `0x00F1E9A0`), types 5/6/21/34 → `cEspStrip2p` (init `0x00F2E1E0`).
-* Block pointer accessor for debug names: `0x00F59ED0` (index → struct name).
-* Particle buffer: 0x120 bytes per particle (`0x00F2C7A0` sizes it from EMIF).
-* Shaders: `GameData/shadereff.dat` (`espshader*`, `effectwater*`), set up in
-  `0x00EC4C90`; blend states not traced.
+* An **effect instance** (`espEmtEst`, update `0x00F201E0`) starts every record of
+  its EST whose group (`PART+0x14`) equals the instance's group (0xFF for effects
+  the game starts) and whose sub-id (`PART+0xC`) matches, once the instance's age
+  crosses the record's start delay (`EMIF+0x08`; `0x00F12490` + `0x00F39810`:
+  `prev < delay <= age`).
+* A started record is an **emitter** of class `espEmt<EMIF+4>` (factory id
+  `0x8000 + n`, `0x00F43B00`): `EMIF` count objects every `interval + 1` frames for
+  `duration` frames (`0x00F1E9A0`), at its `EMMV` position.
+* Every emitted **object** is an `esp<PART+0>` (factories `0x00ECB5E0` for 0..0x35,
+  `0x009F7260` for 60 and 100..170; vtable slot 1 = init, 2 = update). Its motion
+  comes from `MOVE` (`0x00EDCEA0` init, `0x00F0B160` step), its flipbook from `TEX`
+  (`0x00ED4FF0` setup, `0x00EDFDA0` advance), its type-specific data from `FWK`.
+* Shaders: `GameData/shadereff.dat` (`espshader*`: `base` / `mask` / `almask`
+  per mask mode, `multimoveparticle*` for GPU bursts, `pointlight3d`, `soft*`).
+
+### PART types (object classes)
+
+Counts over the 60,362 EST/SST records of the effect packs (`mgrr-tool eff-kinds all`).
+
+| Type | Class | Records | What it is | Here |
+|---|---|---|---|---|
+| 0, 10, 13, 35 | `esp00` … | 24,878 | camera-facing billboards | ✅ |
+| 104 | `esp104` | 7,685 | `EffectHitSystemProxy`: a hit / collision proxy (`0x009D86D0` init, update `0x009F3F30` ray-casts and sends a hit); no drawing | gameplay, not drawn |
+| 1 | `esp01` (`0x00F207D0`) | 5,605 | spawner: starts a group of its own effect (FWK[0]=0, group FWK[2]), core effect FWK[1] (1) or own-pack effect FWK[1] (2), random id up to FWK[5]; kills itself after firing | ✅ |
+| 2 | `esp02` (`0x00F270E0`) | 4,508 | sub-effect / model attachment: byte 0x13 ≠ 0 starts once: group byte 0x14 (FWK[1]=0), core (1) or own (2) effect FWK[2] | ✅ (the model is not drawn) |
+| 12, 60 | `esp12` / `esp60` | 3,778 | effect models (`MJSG+0x14` model id, `MJCM+0` texture) | ❌ |
+| 40..43, 45..48 | `esp41` … | 4,938 | GPU multi-particle bursts (`espshadermultimoveparticle*`) | ✅ |
+| 20 | `esp20` (`0x00F34640` / `0x00F17840`) | 1,523 | camera shake / rumble with near / far falloff (`0x00DB1FC0`) | ❌ (camera) |
+| 18 | `esp18` (`0x00F32270` / `0x00F32A90`) | 1,425 | screen-space flare: projects its source (or the sun) to the screen and starts its child effect there | ✅ |
+| 9 | `esp09` (`0x00F2F550` / `0x00F14960`) | 1,376 | screen-centred post effect around the projected particle (counted in the manager's `+0x1F28`; radial blur — inferred) | ❌ |
+| 32 | `esp32` (`0x00F35BC0` / `0x00F2A8A0`) | 585 | bouncing debris: ray-cast against the world, restitution FWK[1] / FWK[2] %, FWK[3] bounces, optional model | ❌ |
+| 8 | `esp08` | 451 | point light | ✅ as a glow on surfaces |
+| 25 | `esp25` | 330 | sound (FWK u32 1 = sound id, table not traced) | cue collected, not posted |
+| 3, 24, 27, 29, 31, 33, 50 | `cEspStrip` | 1,158 | particles with a trail strip | ✅ |
+| 5, 6, 21, 34 | `cEspStrip2p` | 604 | two-point strips (`0x00F2E1E0`) | sword trail only |
+| 7 | `esp07` (`0x00F2F020` / `0x00F0DD70`) | 80 | ambient volume (dust, haze, rain) wrapped in a box around the camera | ✅ |
+| 105 | `esp105` | 11 | sets global effect flag FWK[0] (`0x01B78874`) while alive | ✅ |
+| 36, 44, 17, 15, 114, 19, 100, … | | ~1,700 | not identified | ❌ |
+
+Simulated: 22 of the 50 types present, 71 % of all records (82 % of the records
+that are not hit proxies). Before this pass: type 0 + strips (40 %).
 
 | Address | What | Rust |
 |---|---|---|
+| `0x00F12490`, `0x00F39810` | record start delays | `EffectInstance::step` |
 | `0x00F1E9A0` | emitter step: spawn timer, interval, count, emission time | `sim::emit` |
-| `0x00F119C0` | allocate + init one particle | `sim::spawn` |
-| `0x00EDCEA0` | particle init from MOVE (shape, velocity, rotation, size, colour) | `sim::spawn` |
-| `0x00F11F80` | per-particle loop (`espEmt10::moveChild_spu`) | `EffectInstance::step` |
-| `0x00F0B160` | particle step | `sim::step_particle` |
-| `0x00EDB1A0` | age / lifetime | `Particle::alive` |
-| `0x00EF8770` | acceleration (delay), drag, move | `step_particle` |
-| `0x00EF96E0` | spin + spin drag | `step_particle` |
+| `0x00EDCEA0`, `0x00F119C0` | object init from MOVE (shape, velocity, rotation, size, colour) | `sim::spawn` |
+| `0x00F0B160`, `0x00EF8770`, `0x00EF96E0` | object step (acceleration, drag, spin) | `sim::step_particle` |
 | `0x00EDB7A0` / `0x00ED4900` | size mode 0 (velocity + damping) / 1 (curve) | `step_particle` |
-| `0x00F0AEF0`, `0x00EF9A10` / `0x00ED4600` | fade-in, colour mode 0 (hold + decay) / 1 (curve) | `step_particle` |
-| `0x00F1F510`, `0x00EF6B60` | billboard corner / UV buffers (flip flags, near fade) | `fx.wgsl` |
+| `0x00F0AEF0`, `0x00EF9A10` / `0x00ED4600` | fade-in, colour mode 0 / 1 | `step_particle` |
+| `0x00ED4FF0` / `0x00EDFDA0` | flipbook setup / advance (die, loop, hold) | `spawn`, `step_particle` |
+| `0x00EFCBB0` | bone selection (caller's `PartsNo`, EMIF+0x10 frees the object) | `EffectInstance::frame_of` |
+| `0x00EDBF30` / `0x00EDC040` | camera near / far fades | `sim::camera_fade` |
+| `0x00F416F0` | pitch fade (PART+8 `0x800`) | `sprites` |
+| `0x00F2D7B0`, `0x00F2DC30`, `0x00F32270` | spawner inits (`esp01`, `esp02`, `esp18`) | `sim::spawn_request` |
+| `0x00F32A90`, `0x00EA0000`, `0x009CDEB0` | flare: project source / sun, edge band, distance fade | `sim::flare_anchor` |
+| `0x009D4800` | global effect flag test (spawner condition 1..5 → bit 2..6) | `spawn_request` |
+| `0x00F0DD70` | ambient box (wrap around camera centre, edge fade, alpha clamp) | `ambient_*` |
+| `0x016DFCF0` | blend table (`TEX+0x25`) | `sim::Blend`, `render::blend_state` |
+| `0x00F46F60` | draw colour (HDR boost of MOVE `0x10000`, pre-multiplied blends) | `Look::color` |
+| `0x00F5B4E0` | mask shader choice (base / mask / almask) | `MaskMode` |
+| `0x00D818E0`, `0x00D814C0`, `0x00D80C30` | room effect areas, `.sst` map, area test | `mgrr_fx::stage` |
 | `0x00F2E1E0` | `cEspStrip2p` init (history length, subdivisions, layers) | `trail.rs` |
-| `0x00EAAAB0` | `EspControllerHitStrip` (drives the sword strip from attacks) | viewer (AttackTrack) |
+| `0x00EAAAB0` | `EspControllerHitStrip` (sword strip from attacks) | game `fx` (AttackTrack) |
 
 ## Simulation (`mgrr-fx`)
 
-* `EffectLibrary`: packs loaded from the install (`core` first); `resolve("core:333")`,
-  `add_dat("sta/ra00.dat")`; texture lookup = own pack, then core.
-* `EffectInstance::new(lib, pack, id, transform, seed)` → one emitter per PART type 0
-  record with an existing texture; `step()` advances exactly 1/60 s (the game scales
-  per-frame factors for variable steps; at a fixed step they apply as-is). Particles are
-  simulated in effect space and transformed at output.
-* `sprites()` → camera-facing quads: size = (w33, w33·w32) metres, rotation = z, pivot
-  from TEX, colour (HDR), flipbook frame, optional mask texture.
-* `Trail` / `TrailStyle` (two-point strip): 4 + FWK[0] history samples of (base, tip),
-  Catmull-Rom subdivided 1 + FWK[1] times, one ribbon per layer; u across the blade,
-  v along the trail.
+* `EffectLibrary`: packs (`core` first); `resolve("core:333")`, `add_dat`; texture
+  lookup = own pack, then core.
+* `EffectInstance::new / with_group / from_def`: one emitter per started record;
+  `step(lib, dt, view)` advances one game frame scaled by `dt` (the world time
+  scale; rates × dt, per-frame multipliers ^dt). Spawners start **child instances**
+  (own group, core or own-pack effect) at the object's world position.
+* Global effect flags: `EffectInstance::own_flags` (live type-105 objects) is OR-ed
+  over all live effects each tick and handed to every instance (`flags`); spawners
+  with condition 1..5 (`esp01` FWK byte 0x13, `esp02` FWK[6]) need bit `c + 1`.
+  Core 006 (the parry clash) has four colour variants gated this way; without the
+  gate all four played (RAY's giant red / white swirls).
+* Attachment: `attach` (root + bone matrices of the character, refreshed by the
+  owner every tick for `ControlType` 1 / 9), `bone` (the track's `PartsNo`
+  overriding top-level records), bone -1 = root, -2 = world, -3 = screen space
+  (positions / sizes in 100 px units of 1280×720), -4..-13 = **draw layers** 0..9
+  (`0x009CC5A0`: layer = −4 − bone). Objects in a layer mark it used
+  (`0x00F2D650` → `0x01EDDB60`, PART+8 bit 22 → `0x01EDDB4C`, bit 7 → `0x01EDDB38`);
+  `0x00A3AF70` registers render slots 9..18 for used layers whose callback
+  (`0x00A2F470`) selects camera set 0 (bit 22) or 2 (`0x00FBA040`) and one of two
+  viewport descriptors (bit 7). We draw them with the main camera around the camera
+  (*inferred*: R-00's haze); their order against the scene is not traced.
+* `release()`: the motion that started an `EffectTrack` effect changed or was
+  restarted: forever-emitters stop, endless objects go (*inferred*; the engine's
+  bookkeeping is not traced). 10 s after the last emitter stopped, leftover endless
+  objects are cleared (safety) unless the instance is `persistent` (room `.sst`
+  tables, ended by their area).
+* `sprites()` / `ribbons()` / `lights()` / `take_sounds()` produce the draw lists.
 
-## Rendering (`mgrr-render::fx`)
+## Rendering (`crates/mgrr-game/src/fx/render.rs`, `fx.wgsl`)
 
-`FxPass` + `FxDrawList`: instanced sprites (48-byte instances, 6 vertices generated in
-`vs_sprite`) and ribbon triangle lists, additive (`One/One`, colour × alpha) or alpha
-blend, depth test without write. Drawn in a second render pass after the scene with
-read-only depth; the shader samples the scene depth (multisampled with MSAA) for a soft
-fade (`near / depth` distances, fade length 0.35 × sprite size). Alpha sprites are
-sorted back to front, additive ones grouped by texture. Textures are uploaded per
-(frame, mask frame) on first use.
+* A `Core3d` post-process node **before the filter pass**, in **gamma space** like
+  the game: the sRGB frame is copied into an `Rgba8Unorm` canvas, sprites and
+  ribbons are blended there with the blend table's states, the result is copied
+  back. Effect textures are uploaded as raw UNORM (no sRGB decode).
+* Depth: tested in the shader against the scene depth (sample 0 of the depth
+  target); soft particles (`PART+8 0x200000`, range `TEX+0x54`) fade by the depth
+  difference.
+* Sorting: world sprites back to front, then tracers and ribbons, then
+  screen-space sprites (flares) on top. Batches split by blend, texture and mask.
+* Flares: drawn at their anchor pixel; hidden when the scene depth at the source
+  pixel is nearer than the source (occlusion).
+* Lights (`esp08`): DEVIATION — a camera-facing quad of the light's radius whose
+  pixels add `colour × falloff` where the scene surface (depth) lies inside the
+  sphere, like `espshaderpointlight3d`; the engine's light manager does not get
+  the light.
+
+## Room effects (R-00)
+
+`mgrr_fx::stage::RoomEffects` reads `r<room>_EffectArea.bxm` (spheres and prisms
+with `AreaNo`) and `r<room>Sst.bxm` (`AreaNo` → `SstNo`). Every tick
+(`Effects::update_areas`) the `.sst` tables of all areas containing the camera (or
+the player for `CommonFlag` bit 31) play, as world-space instances owned by
+`OWNER_SST | id` that live until their area turns off (then they stop and drop
+their endless objects).
+
+Phase scripts force areas on or off (`0x00D81E90(room, area, on)`, released by
+`0x00D81F30`; a forced area skips the volume test). R-00 has two areas with the
+same plaza volume: 10 (`.sst` 24, light dust) and 20 (`.sst` 21, thick dust and
+sun flares). `pa15.cpp` (`0x00D66830`) keeps 20 on only between the sub-phases
+`start` and `waterway_start` (RAY's battle comes after the waterway, so its air is
+clear) and `0x00D514F0` turns 10 and 8 off. `fx::forced_areas` reproduces this
+(sub-phase order approximated by name; other phases keep 20 off — *inferred*). R-00's fires, smoke columns, embers,
+sparks, steam and sun flares come from SSTs 3, 8, 10–12 and 21–24 (their spawners
+start groups of the same table and core effects). Looping top-level room ESTs are
+also started at load.
 
 ## Sea / water
 
@@ -69,36 +153,31 @@ placement through the effect system; we draw the model at identity.
 `pl/pl000f.dat` → `pl0010.eff` EST 000: core layer (texture core 006 frame 23, white,
 alpha 3.2, −0.1 m) + two blue glows (frame 7, (0.5, 1, 2.1), +0.16 / +0.1 m); records
 3–4 are the red set. The sword `pl/pl0102.dat` hangs on pl0100 bone `0x700` (blade
-along +Z, tip bone at (0, 0.019, 0.938)); the viewer samples base (z 0.16) and tip each
+along +Z, tip bone at (0, 0.019, 0.938)); the game samples base (z 0.16) and tip each
 step and switches the trail on during the motion's `AttackTrack` windows on `PartsNo`
 1792 (from `pl0010_<motion>_0_seq.bxm`), widened by −0.1 / +0.12 s.
 
-## Viewer
+## Tools and debugging
 
 ```
-mgrr-viewer --effect core:333 --screenshot out.png --anim-time 0.5 [--zoom 5 --effect-every 2.5]
-mgrr-viewer --effect pl/pl000f.dat:120 --record out.mp4 --seconds 6
-mgrr-viewer --stage pa10 --anim "pl0010_0000:0.8,pl0010_2100:1.77" --anim-dat pl/pl0010.dat \
-    --fx "core:333@3,0,8@2@4@0.6"      # pack:id@x,y,z(player-relative)@start@every@scale
-    --no-stage-fx --no-sword --trail pl/pl000f.dat:000
+mgrr-tool eff-kinds all | core,sta/ra00.dat      # PART type counts per pack / EST
+mgrr --stage pa10 --fx "core:6@0,1.5,4@0.5@2@1"  # pack:id@x,y,z(player-relative)@start@every@scale
+MGRR_FX_LOG=1          # live effects (pack:id(objects)) once a second, room effect starts
+MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 ```
-Stage mode plays every looping (`EMIF` duration 0) billboard EST of the stage's room
-packs at identity (their EMMV positions are world space), draws the water models,
-attaches the sword and drives the trail.
 
 ## Deviations / gaps
 
-* Blend mode: masked sprites (`PART+4` bit `0x08000000`) alpha blended, everything else
-  additive — guess; the D3D9 states are not traced.
-* Flipbook rate (`TEX+0x1C`) interpretation guessed; spawn shapes 1–6 approximated;
-  polar-velocity euler order assumed.
-* Only PART type 0 and strips are simulated; models, lines, lights, distortion, sin
-  animations, FVWK wiggles, child effects (type 104) are not.
-* Particles live in effect space (no world-space trails behind moving emitters).
-* One-shot effects whose particles never fade are cleared 3 s after emission ends.
-* Which room effects play when (EffectArea, triggers) is not modelled.
-* Known gap: lens flares. `pl000f` EST 206 and 333 (RAY fight: the parry against the
-  blade, the QTE landing) are red flares, sprites tens of metres wide with a
-  horizontal streak, which the game draws as flares (not traced). Ours become
-  screen-filling rectangles. `crate::fx::KNOWN_GAPS` skips them unless
-  `--fx-known-gaps` is passed. Restore them once the flare drawing is understood.
+* Not drawn: effect models (12 / 60), bouncing debris (32), the screen post effect
+  (9), distortion / shimmer (frame-buffer textures `0xFC..`, `TEX+0x2F`), camera
+  shake (20), unidentified types (36, 44, 17, 15, 114, …).
+* Sounds (`esp25`) are collected but not posted (sound id table not traced).
+* `esp02`'s model attachment, `esp18`'s facing-angle limits, the flare occlusion
+  helpers are not reproduced; the sun direction is the stage's key light.
+* Ambient haze (`esp07`) fades softly into the scene over half its size (no soft
+  flag in the data; hard intersections drew lines across the screen).
+* Draw layers (bones -4..-13) drawn around the camera in the main pass (their own
+  render slots / camera sets not reproduced). Effect-area switches: only R-00's
+  known ones (`fx::forced_areas`); story-flag switches (`0x00A70E20`) are not.
+* Trail strips (`cEspStrip`) use `cEspStrip2p`'s history length and fade toward the
+  tail; the multi-burst shader constants come from MOVE, not the untraced CPU setup.

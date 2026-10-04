@@ -411,6 +411,9 @@ pub struct EffectInstance {
     /// The global effect flags (`0x01B78874`) of this step, set by the
     /// owner: bits of the live type-105 objects (`Effects::flags`).
     pub flags: u32,
+    /// The owner ends this instance (no 10 s safety clear of endless
+    /// objects); inherited by children.
+    pub persistent: bool,
     /// Set for instances started by a flare: drawn in screen space.
     pub screen: Option<ScreenAnchor>,
     /// The character the effect follows (updated by its owner every tick).
@@ -472,6 +475,7 @@ impl EffectInstance {
             sub_id: 0xFF,
             alpha: 1.0,
             flags: 0,
+            persistent: false,
             screen: None,
             attach: None,
             bone: None,
@@ -719,8 +723,9 @@ impl EffectInstance {
         self.children.retain(|c| !c.finished());
         // DEVIATION (safety): objects that never end (no lifetime, no fade,
         // no flipbook end) are cleared 10 s after the last emitter stopped;
-        // the game ends them with the effect's owner.
-        if self.pending.is_empty() && self.emitters.iter().all(|e| e.done) {
+        // the game ends them with the effect's owner. Owner-managed
+        // instances (`persistent`: room `.sst` tables) keep them.
+        if !self.persistent && self.pending.is_empty() && self.emitters.iter().all(|e| e.done) {
             self.idle += dt;
             if self.idle > 600.0 {
                 self.kill();
@@ -779,6 +784,7 @@ impl EffectInstance {
         let transform = Mat4::from_scale_rotation_translation(scale, rot, s.at);
         let Some(mut child) = EffectInstance::with_group(lib, pack, id, transform, seed, s.group, self.variant) else { return };
         child.scale = self.scale;
+        child.persistent = self.persistent;
         if let Some(params) = s.flare {
             let mut anchor = ScreenAnchor { pixel: Vec2::ZERO, source: s.at, alpha: 0.0, params };
             if let Some(v) = view {
@@ -1588,6 +1594,7 @@ mod tests {
             sub_id: 0xFF,
             alpha: 1.0,
             flags: 0,
+            persistent: false,
             screen: None,
             attach: None,
             bone: None,
