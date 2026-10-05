@@ -350,14 +350,17 @@ pub fn resolve(
             if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
-                hits_given.push((e, a.no, at, hb.part.clone()));
+                hits_given.push((e, a.no, a.power, at, hb.part.clone()));
             }
         }
     }
-    for (e, no, at, part) in hits_given {
+    for (e, no, power, at, part) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         let rec = params.as_ref().and_then(|p| p.get(no).copied());
-        let (damage, level) = rec.map_or((8, 4), |r| (r.ints[0].max(1), r.ints[3]));
+        // `AtkPower` (int 0); the hit level is the `AttackTrack` `Power`
+        // (the battle parameter's int 3 is `HitStopTime`, `0x00D75D00`).
+        let damage = rec.map_or(8, |r| r.ints[0].max(1));
+        let level = power;
         let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. }) || matches!(ctl.act, Act::Parry { perfect: true });
         let dir = {
             let d = brain.body().pos - ppos;

@@ -901,7 +901,7 @@ impl Controller {
         let done = self.player.finished();
         match self.damage_action {
             0xC5 | 0xC6 | 0xCD | 0xCE => done,
-            0xC9 | 0xCA | 0xCB => {
+            0xC9..=0xCB => {
                 if !done {
                     return false;
                 }

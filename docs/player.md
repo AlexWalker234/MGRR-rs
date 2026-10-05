@@ -169,7 +169,7 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   Raiden's centre plane (`Skeleton::mirror_map` pairs bones by their reflected bind
   positions; `BoneTransform::mirrored` negates x and the y / z rotation terms; root x and
   yaw flip).
-* The QuickTurn (`0x23`) on a stick reversal is not done (the ground turn rate is used).
+* A stick flick back is the QuickTurn `0x23` (see "QuickTurn" below).
 
 **Effects** *(exe; `player/fx.rs`)*: the states start Raiden's pack `pl000f` ESTs by
 number (`FUN_004039A0` + `FUN_00A963E0`):
@@ -199,10 +199,58 @@ foot on the ground; our collision has no surface attributes, so attribute 0 is u
 stick, every jump); without stick the jump (`0x00BDEE30`) keeps 0.8 of the last
 velocity a frame, a fall out of the free-run (`0x00BDE9A0`) keeps its speed ×
 `kDeclineRateForFreeFall`. The jump state plays `0x5C` / `0x5B` (ninja) then
-`0x5F` / `0x5E`, lands on `CharacterControl_isOnGround` (or the proxy timer
-≤ 0.36) and falls (`FreeFall`) once below its start height. The vertical rise
-(the proxy's gravity is switched off in the jump, `0x008E0B70`) was not
-traced: take-off speed and gravity stay inferred.
+`0x5F` / `0x5E`, lands on `CharacterControl_isOnGround` (or `GroundTest`
+≤ 0.36 m) and falls (`FreeFall`) once below its start height.
+
+**The jump's rise** *(exe, `JumpStatePl0010` init `0x00BAB8B0`, enter
+`0x00BAB960`, execute `0x00BDEE30`, post-motion `0x00BABA60`, ground check
+`0x00BABBC0`)*: there is no take-off speed. The take-off unit (`0030` /
+`6020`, 3 frames, no vertical root motion) stands on the ground; when it
+ends the jump velocity goes to the proxy (y = 0) and the air unit plays.
+`0031`'s root translation lifts Raiden (0.95 m by frame 18, back down by
+frame 47; the ninja jump `6021` has none). The proxy integrates its gravity
+every update (`0x008E9360`: velocity y += g·dt², `+0xF4` is the signed
+gravity, x / z cleared each update), and the jump state adds back
+`−g·dt²` a frame (cumulative, along Raiden's up, `0x00A8BAC0`) for the
+first `min(22/60 − t, 10/60)` s of the air phase, so gravity takes hold 10
+frames late. From the first frame Raiden ends lower than he started it
+(by > 1 mm) the jump lands when `Pl0010::GroundTest` (`0x00B95720`: a
+sphere of the proxy radius cast 0.5 m below the feet) finds ground within
+0.36 m or the proxy stands, and falls (`FreeFall`) below its start height;
+after the air motion's end the same tests run every frame. The standing
+jump peaks at about 0.85 m and lands after about 25 frames on flat ground.
+The free fall (`0x00BDE9A0`) takes the jump velocity (none without the
+stick: the proxy clears x / z) or, out of the free-run, the decline.
+
+**QuickTurn** *(exe)*: in the ninja run (not its start motion) a stick
+drop of at least 0.15 between two frames latches the old direction; a push
+of at least 0.7 within 5 frames at ≥ 120° from it (dot ≤ −0.5) enters
+`QuickTurnStatePl0010` (`0x00BB0C10`: `0x48` `6016` / `0x49` `6017` by the
+foot phase; at its end the ninja run if held, else idle). A slow swing turns
+at the run's rate. (`TurnStatePl0010`, a one-frame snap, was located; its
+requester not.)
+
+## Damage *(exe, `player/damage.rs`)*
+
+Raiden's damage handler (`0x00C04430`) turns the hit's level byte (the
+attack's `AttackTrack` `Power`, *inferred* copy) into a reaction level:
+0–3 → 0 (no reaction: rumble 0.3, counted), 4–5 → 1 (`0xC5`), 6–7 → 2
+(`0xC6`), 8–10 → 4 (`0xC9`, or `0xCB` one time in three), above 10 none.
+Ten level-0 hits make a level 1, six level-1 reactions a level 2; the
+reactions' weights (1 / 2 / 2 / 3 / 3) add up within a 300-frame window and
+reaching 8 is the stagger `0xD0` (`0x443` → `0x444` held 300 frames →
+`0x445`). `Flag0` bit 8 of Raiden's motion means no reaction. In the air
+every hit is counted; the fifth, or any level ≥ 2, knocks him down (`0xD5`
+`0x44D`, then `0xD6` `0x44E` on landing). Units: `0xC5` `0x414..0x417` /
+`0xC6` `0x41E..0x421` by the side the attack came from (`|a| > 135°`
+front, `< 45°` back, the sides between; sheathed +4); `0xC9` / `0xCA` a
+knock-back pair picked at random (`0x42A` → `0x430` or `0x437` → `0x438`)
+facing the attacker, `0xCB` `0x439` → `0x43A`, then the get-ups `0xCD`
+(`0x42D` / `0x431` sheathed) or `0xCE` (`0x42F` / `0x432`). The reactions
+set 10 frames of invincibility (the stagger 15). Below 30 % life the first
+time, and at death (`0xDA` `0x45C`), every group stops at 0.1 for 45
+frames. The battle parameter's fourth int is `HitStopTime`, not a level
+(`0x00D75D00` names the columns).
 
 ## Attacks *(exe)*
 
@@ -308,9 +356,8 @@ special landing above 10 m).
 its gravity is the Havok world's × 5 (`0x008EBCD0`) × 0.75 for the player;
 the free-run global state raises it to the full × 5 while it runs
 (`0x00BAAAD0` / exit `0x00BAAF90`). With the world gravity at 9.8 m/s²
-*(inferred)* that is 36.75 m/s² (49 in free run); a take-off speed of
-13.2 m/s *(inferred)* then gives the measured jump (2.37 m peak after
-0.36 s).
+*(inferred)* that is 36.75 m/s² (49 in free run). The jump has no take-off
+speed (see "The jump's rise"); the earlier inferred 13.2 m/s is gone.
 
 `physics.rs` sweeps the capsule as three spheres (0.35, 0.9, 1.45 m above the
 feet) through the collision world: step up 0.3 m, collide and slide (4
@@ -443,7 +490,7 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
-* Jump take-off speed, world gravity, sheathe delay (4 s): inferred.
+* World gravity (9.8), sheathe delay (4 s): inferred.
 * Raiden's damage reactions (`0x00C04430`: level from the hit's level byte)
   are still the inferred direction / medium choice.
 * Character proxy: our own capsule sweeps instead of `hkpCharacterProxy`;
