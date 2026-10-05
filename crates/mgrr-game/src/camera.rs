@@ -242,6 +242,7 @@ pub fn control_transform(control: &CameraControl, stage: &StageInfo, t: f32) -> 
 /// camera steps with this tick's pad and the player's state, and tells the
 /// player the view yaw its stick is relative to.
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::type_complexity)]
 fn scripted_camera(
     clock: Res<GameClock>,
     control: Option<ResMut<CameraControl>>,

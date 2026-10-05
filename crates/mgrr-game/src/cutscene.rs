@@ -11,10 +11,8 @@
 //! The exe's event classes (`Event::SeqDataHolderType<Event::CameraSeq>` …,
 //! readers `0x00E6D7C0` camera, `0x00E73540` move, `0x00E6D070` objects,
 //! `0x00E73020` effect, `0x00E73B80` sound, `0x00E6DE90` control,
-//! `0x00E6E4A0` graphic, `0x00E6EE60` state) give the fields; how the camera
-//! blends (`InterType` / `AccType`) and what `ParentType`s mean are not
-//! traced: *inferred* (eased blends; world-space fixed cameras; motion
-//! cameras in the space of the object where its motion started).
+//! `0x00E6E4A0` graphic, `0x00E6EE60` state) give the fields. The camera is
+//! the exe's evaluator (`crate::event_camera`, traced from `0x00E7FE20`).
 
 use crate::audio::{GameAudio, SoundQueue};
 use crate::camera::GameCamera;
@@ -27,6 +25,7 @@ use crate::player::controller::{Act, Controller};
 use crate::player::Player;
 use bevy::prelude::*;
 use mgrr_formats::evn::{self, Event, Seq};
+use crate::event_camera::{CamCurves, CamKey, CamView, DEFAULT_FOV};
 use mgrr_formats::mot::{Curve, Mot};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -50,48 +49,6 @@ impl CutsceneCamera {
             _ => view,
         }
     }
-}
-
-/// The camera bones of a motion (`0x7000` eye, `0x7001` target).
-#[derive(Debug, Clone)]
-struct CamCurves {
-    eye: [Curve; 3],
-    target: [Curve; 3],
-    /// Track 15 of the eye bone: the vertical FOV in radians.
-    fov: Option<Curve>,
-    frames: f32,
-}
-
-impl CamCurves {
-    fn from_mot(m: &Mot) -> Option<CamCurves> {
-        let get = |bone: i16, track: u8| m.records.iter().find(|r| r.bone == bone && r.track == track).map(|r| r.curve.clone());
-        let eye = [get(0x7000, 0)?, get(0x7000, 1)?, get(0x7000, 2)?];
-        let target = [get(0x7001, 0)?, get(0x7001, 1)?, get(0x7001, 2)?];
-        Some(CamCurves { eye, target, fov: get(0x7000, 15), frames: m.frame_count as f32 })
-    }
-
-    fn at(&self, frame: f32) -> (Vec3, Vec3, Option<f32>) {
-        let f = frame.min(self.frames.max(1.0) - 1.0).max(0.0);
-        let v = |c: &[Curve; 3]| Vec3::new(c[0].sample(f), c[1].sample(f), c[2].sample(f));
-        (v(&self.eye), v(&self.target), self.fov.as_ref().map(|c| c.sample(f)))
-    }
-}
-
-/// The camera command being shown.
-#[derive(Debug, Clone)]
-struct CamState {
-    seq: Seq,
-    /// Event frame it started.
-    start: u32,
-    /// The view it blends from and over how many frames.
-    from: Option<(Vec3, Vec3, f32)>,
-    inter: u32,
-    motion: Option<Arc<CamCurves>>,
-    /// The parent object (motion cameras: the camera bones are relative to
-    /// its current frame, root motion included — on `Pl0010_90a4` the eye's
-    /// local z plus Raiden's root z stays ~17 m: a camera that waits while
-    /// he walks to it).
-    parent: u32,
 }
 
 /// A motion an object plays in the event.
@@ -125,7 +82,11 @@ pub struct Playing {
     pub total: u32,
     /// Fired commands: (kind index, command index).
     fired: HashSet<(usize, usize)>,
-    cam: Option<CamState>,
+    /// The event object's camera keys (`CameraSeq` of `0x7F0000`, file order).
+    cam_keys: Vec<CamKey>,
+    /// The key shown last and the one shown before it (`InterTarget` 2).
+    cam_shown: Option<usize>,
+    cam_before: Option<usize>,
     /// The game camera's view when the event started.
     start_view: Option<(Vec3, Vec3, f32)>,
     /// Last view shown (the end blend starts from it).
@@ -152,6 +113,7 @@ pub struct Cutscenes {
     cache: HashMap<u32, Arc<Event>>,
     /// Camera motions by (DAT path, motion name).
     cam_cache: HashMap<(String, String), Option<Arc<CamCurves>>>,
+
     /// Raw motions by (DAT path, motion name) for rigid object motions.
     mot_cache: HashMap<(String, String), Option<Arc<Mot>>>,
     /// Ids of the events loaded for this stage (`phase_events`), lazily.
@@ -240,7 +202,8 @@ fn load_mot(cache: &mut HashMap<(String, String), Option<Arc<Mot>>>, vfs: &GameV
         .clone()
 }
 
-/// Ease of a blend (`AccType`: 0 linear, else smooth in / out; *inferred*).
+/// The end blend back to the game camera over `EndCameraInterFrame`
+/// (*inferred*: smoothstep; the game camera's own blend-in is not traced).
 fn ease(t: f32, acc: i64) -> f32 {
     let t = t.clamp(0.0, 1.0);
     if acc == 0 {
@@ -250,15 +213,10 @@ fn ease(t: f32, acc: i64) -> f32 {
     }
 }
 
-fn lerp_view(a: (Vec3, Vec3, f32), b: (Vec3, Vec3, f32), w: f32) -> (Vec3, Vec3, f32) {
-    (a.0.lerp(b.0, w), a.1.lerp(b.1, w), a.2 + (b.2 - a.2) * w)
-}
-
 fn yaw_frame(pos: Vec3, yaw: f32) -> Mat4 {
     Mat4::from_rotation_translation(Quat::from_rotation_y(yaw), pos)
 }
 
-const DEFAULT_FOV: f32 = 50.0 * std::f32::consts::PI / 180.0;
 
 /// One tick of the event player (after the player and the boss flow, so
 /// its placements win).
@@ -316,7 +274,9 @@ pub fn cutscene_tick(
                             frame: 0,
                             total,
                             fired: HashSet::new(),
-                            cam: None,
+                            cam_keys: Vec::new(),
+                            cam_shown: None,
+                            cam_before: None,
                             start_view,
                             last_view: start_view,
                             motions: HashMap::new(),
@@ -325,6 +285,29 @@ pub fn cutscene_tick(
                             skipped: false,
                         });
                         cs.end_blend = None;
+                        // The camera keys (`0x7F0000`'s `CameraSeq`) and their motions.
+                        let ev = cs.playing.as_ref().unwrap().ev.clone();
+                        let mut keys = Vec::new();
+                        for s in ev.seq("Camera").iter().filter(|s| s.id == evn::SYSTEM_ID) {
+                            let motion = if s.i("Type") == 1 {
+                                let (dat, name) = motion_of(s);
+                                let mot_cache = &mut cs.mot_cache;
+                                cs.cam_cache
+                                    .entry((dat.clone(), name.clone()))
+                                    .or_insert_with(|| {
+                                        let c = load_mot(mot_cache, &vfs, &dat, &name).as_deref().and_then(CamCurves::from_mot).map(Arc::new);
+                                        if c.is_none() {
+                                            warn!("cutscene: no camera bones in {dat} {name}");
+                                        }
+                                        c
+                                    })
+                                    .clone()
+                            } else {
+                                None
+                            };
+                            keys.push(CamKey::new(s.clone(), ev.at(s) as f32, motion));
+                        }
+                        cs.playing.as_mut().unwrap().cam_keys = keys;
                     }
                     None => {
                         warn!("cutscene {id:#x}: no event data");
@@ -368,30 +351,7 @@ pub fn cutscene_tick(
                 continue;
             }
             match kind.as_str() {
-                "Camera" => {
-                    let motion = (s.i("Type") == 1)
-                        .then(|| {
-                            let (dat, name) = motion_of(s);
-                            let key = (dat.clone(), name.clone());
-                            cs.cam_cache
-                                .entry(key)
-                                .or_insert_with(|| {
-                                    let m = load_mot(&mut cs.mot_cache, &vfs, &dat, &name);
-                                    let c = m.as_deref().and_then(CamCurves::from_mot).map(Arc::new);
-                                    if c.is_none() {
-                                        warn!("cutscene: no camera bones in {dat} {name}");
-                                    }
-                                    c
-                                })
-                                .clone()
-                        })
-                        .flatten();
-                    // Motion cameras live in their parent object's frame.
-                    let parent_id = if s.has("ParentId") { s.i("ParentId") as u32 } else { s.i("MotObjId") as u32 };
-                    let parent = parent_id;
-                    let inter = s.i("InterFrame").max(0) as u32;
-                    p.cam = Some(CamState { seq: s.clone(), start: at, from: p.last_view, inter, motion, parent });
-                }
+                "Camera" => {}
                 "Move" => {
                     fire_move(p, s, at, &vfs, &mut cs.mot_cache, &mut player, &mut enemies, stage.as_deref(), &mut queue, now);
                 }
@@ -437,16 +397,12 @@ pub fn cutscene_tick(
                         }
                     }
                 }
-                "Control" => {
-                    // `UnionType` 4 = a custom call: R-00's start a codec sequence
-                    // (`CustomParamStrArg0` "pa15_008", *inferred* from the name).
-                    if s.i("UnionType") == 4 {
-                        if let Some(name) = s.get("CustomParamStrArg0").filter(|n| !n.is_empty()) {
-                            if let Some(r) = radio.as_mut() {
-                                r.calls.push(name.to_string());
-                                info!("cutscene: codec {name}");
-                            }
-                        }
+                // `UnionType` 4 = a custom call: R-00's start a codec sequence
+                // (`CustomParamStrArg0` "pa15_008", *inferred* from the name).
+                "Control" if s.i("UnionType") == 4 => {
+                    if let (Some(name), Some(r)) = (s.get("CustomParamStrArg0").filter(|n| !n.is_empty()), radio.as_mut()) {
+                        r.calls.push(name.to_string());
+                        info!("cutscene: codec {name}");
                     }
                 }
                 _ => {}
@@ -513,29 +469,16 @@ pub fn cutscene_tick(
     }
 
     // --- The camera ---
-    let view = p.cam.as_ref().map(|c| {
-        let s = &c.seq;
-        let own = match &c.motion {
-            Some(m) => {
-                let f = (p.frame - c.start) as f32 + s.f("StartFrame");
-                let (e, t, fov) = m.at(f);
-                let pf = live_frame(c.parent, &player, &enemies);
-                (pf.transform_point3(e), pf.transform_point3(t), fov.unwrap_or(DEFAULT_FOV))
-            }
-            None => {
-                let e = s.v3("Pos").map(Vec3::from).unwrap_or(Vec3::ZERO);
-                let t = s.v3("Target").map(Vec3::from).unwrap_or(e + Vec3::Z);
-                // `Fovy` is in radians (0.19 .. 0.87 on R-00's events).
-                let fov = if s.has("Fovy") { s.f("Fovy") } else { DEFAULT_FOV };
-                (e, t, fov)
-            }
-        };
-        match c.from {
-            Some(from) if c.inter > 0 && p.frame - c.start < c.inter => lerp_view(from, own, ease((p.frame - c.start) as f32 / c.inter as f32, s.i("AccType"))),
-            _ => own,
+    let start = p.start_view.map_or(CamView::new(Vec3::ZERO, Vec3::Z, DEFAULT_FOV), |(e, t, f)| CamView::new(e, t, f));
+    let now = p.frame as f32;
+    let mut eval = |k: &CamKey| -> CamView { eval_key(k, now, start, &player, &enemies) };
+    let view = crate::event_camera::view_at(&p.cam_keys, now, start, p.cam_before, &mut eval).map(|(i, v)| {
+        if p.cam_shown != Some(i) {
+            p.cam_before = p.cam_shown;
+            p.cam_shown = Some(i);
         }
-    });
-    if let Some(v) = view {
+        (v.eye, v.target, v.fov)
+    });    if let Some(v) = view {
         if std::env::var_os("MGRR_CUT_LOG").is_some() && p.frame.is_multiple_of(20) {
             let raiden = player.single().map(|(c, _)| c.body.pos).unwrap_or_default();
             info!("cutscene ev{:04x} f{}: eye {:.2?} target {:.2?} fov {:.1} raiden {:.2?}", p.id, p.frame, v.0, v.1, v.2.to_degrees(), raiden);
@@ -860,4 +803,48 @@ fn live_frame(id: u32, player: &Query<(&mut Controller, &mut Transform), With<Pl
         }
     }
     Mat4::IDENTITY
+}
+/// `0x00E7E590`: a camera key's own view at event frame `now` (by `Type`).
+fn eval_key(k: &CamKey, now: f32, start: CamView, player: &Query<(&mut Controller, &mut Transform), With<Player>>, enemies: &Query<(&Enemy, &mut Brain, &mut Transform), Without<Player>>) -> CamView {
+    let s = &k.seq;
+    match k.kind {
+        // `0x00E7BD30`: fixed; `Fovy` only with `Flag` bit 0.
+        0 => {
+            let mut eye = s.v3("Pos").map(Vec3::from).unwrap_or(Vec3::ZERO);
+            let mut target = s.v3("Target").map(Vec3::from).unwrap_or(eye + Vec3::Z);
+            let fov = if k.flag & 1 != 0 && s.has("Fovy") { s.f("Fovy") } else { DEFAULT_FOV };
+            // Parents (`0x00E787E0` position, `0x00E78740` target; 3 = the position's).
+            let pos_type = s.i("PosParentType");
+            let apply = |v: Vec3, kind: i64, id: u32| -> Vec3 {
+                match kind {
+                    1 => v + live_frame(id, player, enemies).w_axis.truncate(),
+                    2 => live_frame(id, player, enemies).transform_point3(v),
+                    _ => v,
+                }
+            };
+            eye = apply(eye, pos_type, s.i("PosParentId") as u32);
+            let (tt, tid) = match s.i("TargetParentType") {
+                3 => (pos_type, s.i("PosParentId") as u32),
+                t => (t, s.i("TargetParentId") as u32),
+            };
+            target = apply(target, tt, tid);
+            CamView { eye, target, roll: s.f("Roll"), fov, jiggle_speed: s.f("JiggleSpeed"), hand_jiggle: s.f("HandJiggleRate"), roll_jiggle: s.f("RollJiggleRate") }
+        }
+        // `0x00E7BF90`: a motion's camera bones at the key's time âˆ’ `StartFrame`,
+        // in the parent object's frame with `Flag` bit 0.
+        1 => {
+            let Some(m) = &k.motion else { return start };
+            let (e, t, fov) = m.at(now - k.at + s.f("StartFrame"));
+            let (e, t) = if k.flag & 1 != 0 {
+                let pf = live_frame(s.i("ParentId") as u32, player, enemies);
+                (pf.transform_point3(e), pf.transform_point3(t))
+            } else {
+                (e, t)
+            };
+            CamView::new(e, t, fov.unwrap_or(DEFAULT_FOV))
+        }
+        // 2: the view at the event's start; 3 / 4: the game camera (DEVIATION:
+        // its view at the event's start).
+        _ => start,
+    }
 }

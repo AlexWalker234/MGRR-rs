@@ -22,6 +22,7 @@ pub mod collision;
 pub mod combat;
 pub mod cutscene;
 pub mod enemy;
+pub mod event_camera;
 pub mod follow_cam;
 pub mod fx;
 pub mod game;
