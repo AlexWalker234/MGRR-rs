@@ -1812,3 +1812,30 @@ and Read the PNG.
   - **RAY**: roof cycle entries 6 / 7 (side steps, `0x00555980`); 8 / 9 located.
   - Coverage (`docs/re/functions.md`): camera 23 / 34, Raiden 25 / 41, caution / guns
     9 / 23, Zandatsu / cut 0 / 4 (3 partial), RAY roof 2 / 5.
+
+- 2026-10-05 — **Gameplay logic 1:1 pass, part 3** (branch `logic-1to1-c`, 11b / 13c / 14b).
+  - **Blade Mode plane** (`player/blade.rs`): `0x00BD43F0` translated — root + 1.35 m up,
+    roll = the screen line's angle + π, the aim pitch `+0x374` (±84°), Raiden's rotation;
+    it is the cut's plane *effect* (kind 5, ×2), the port cuts with that plane (the
+    sword's cutter was not located; the camera-plane inference is gone).
+  - **Bullets** (`enemy/gun.rs`): the bullet description and pool read out; rifle round
+    0.8 m a frame, drag 0.998, range 100, damage 3, spread ±1.5° / ±3.5° off screen; rocket
+    1.2 m a frame with the 0.96 decay + boost, homing (min(0.1 × angle, 3°)), range 300,
+    exploding at its end; RAY's pod bullets (`0x00ADAA00`). The inferred 90 / 30 m/s
+    are gone. DEVIATION: aimed at Raiden (the gun's aim layers are not blended).
+  - **RAY roof** (`enemy/ray.rs`): actions 8 (`0x00556010` pod salvos) and 9
+    (`0x00557130` arm shots) translated with the gun bone's pitch and phase flag 0x33;
+    our stream action moved off id 0x108.
+  - **Enemies** (`enemy/caution.rs`): sight sharing (`0x00A88C40`), the search-point
+    stack (translated, not fed), the `SetInfo` views over rows 1 / 2 only when their
+    distance is above 0 (`0x00B2EC00`).
+  - **Raiden**: reaction rules for levels 7..9 (`0xD1` / `0xD4`) and the knock-flying
+    behaviours' data (not driven: no attack sets those hit flags); the short Zandatsu's
+    `Datsu_Blend` node as a real 3-way blend.
+  - **Camera** (`follow_cam.rs`): override slots, the state blend and the hand-held sway
+    translated as functions (not driven); `StateLockOn`'s frame read, not translated.
+  - Not reached: the lock-on update, wall steering `0x00DCC900`, the noise test, RAY's
+    18 m proxy filter, the left-arm QTE / `em0201`, the `NEWTOWER` paths.
+  - Coverage (`docs/re/functions.md`): camera 23 → 26 / 34, Raiden 25 / 41 → 25 / 42
+    (15 partial), caution / guns / bullets 9 / 23 → 15 / 31 (13 partial), Zandatsu / cut
+    0 / 4 → 2 / 7, RAY roof 2 / 5 → 3 / 6 (0 not started).

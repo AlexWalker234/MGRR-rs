@@ -248,8 +248,9 @@ interact (B / F) is pressed. Then: on the ground with the spine at most **1.8 m*
 his feet the **short** Zandatsu (state `0x33`, `0x00BB2F50`: the `Datsu_Blend` node of
 `8573` / `8572` / `8571` (`0x509` / `0x508` / `0x507`) by the spine's height — 0 below
 0.6 m, height × 1.25 up to 1.6 m, else 2 — or, above 1.6 m in three of five, `8585`
-`0x525`; the crush at the unit's `Flag0` bit 11; DEVIATION: the node's nearest unit
-plays, no 3-way blend); otherwise the **jump** Zandatsu (state `0x32`,
+`0x525`; the crush at the unit's `Flag0` bit 11; the node is played as the motion
+player's 1-D blend around `0x508` with `0x509` / `0x507` at ∓60, parameter (p − 1) ×
+60); otherwise the **jump** Zandatsu (state `0x32`,
 `0x00BCD390` / `0x00BEF020`), which the port plays in place: the Blade Mode slow ends,
 Raiden turns to the spine, plays `pl0010_8550` (map `0x115`, 308 frames) with
 `Pl0000_startSlow(180, 1, 0.01)`,

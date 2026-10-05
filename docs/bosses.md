@@ -244,9 +244,19 @@ Per-action thinks (`0x00AFFFF0`):
   `6222` (7: `6228..622A`); in the units' `Flag0` bit-0 window RAY slides along x toward
   Raiden's x + 3 m within 300.5..318.5 (7: the middle lane 310) at most 0.5 m a frame,
   z to its lane 116.5 (`0x01881418`); the wait by difficulty after.
-* 8 (`0x00556010`) and 9 (`0x00557130`: eight shots from the arm bones every 15 frames,
-  `6260..6265` / `6268..626D` by side) fire bullet objects (`0x00AD3BE0`), not
-  translated: 8 plays the pods' salvo, 9 is skipped.
+* 8 (`0x00556010`, `Ray::salvo`): `0x14` easing to x 318, `0x15` for up to 720 frames —
+  after 90 frames a pod bullet from `0x806 + n` every 6 / 12 frames alternately (4 / 8
+  above Hard), 60 after sixteen, two rounds — then `0x15` 120 frames, `0x16`, the wait;
+  the gun bone `0x12` pitches toward Raiden (0.2^dt of the difference a frame).
+* 9 (`0x00557130`, `Ray::arm_shots`): one side by `Lcg(0, 1)` (`0x19..0x1E` /
+  `0x20..0x25`), lane x toward Raiden, aborted when he is on the other side, eight
+  bullets every 15 frames (8 above Hard) from that side's pods, then 90 frames and the
+  end.
+* Both set phase flag 0x33 and fire pod bullets (`0x00AD3BE0`, BulletId `0x41`,
+  behaviour kinds `0xB` / `0xA` = `0x00ADAA00`): 0.3 m a frame, 15 frames of launch
+  (× 0.85^dt, falling 0.03 m a frame), then the burn (+ 0.004 a frame) homing on Raiden
+  (rate 0.06, ≤ 3° a frame), range 200, sweep 0.5 m, damage param `0x18`
+  (`enemy::gun`, `ShotKind::Pod`).
 * The cycle is `Em020a_think` `0x005473C0`, the actions `Em020a_dispatchAction`
   `0x00559860`.
 
