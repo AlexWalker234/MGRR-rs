@@ -96,6 +96,8 @@ pub struct FxStats {
 pub struct Effects {
     /// Streaks of this tick (rebuilt by their owners each tick).
     pub tracers: Vec<Tracer>,
+    /// Beams of this tick (RAY's laser; rebuilt by `boss` each tick).
+    pub beams: Vec<Tracer>,
     pub lib: EffectLibrary,
     pub live: Vec<Live>,
     pub scheduled: Vec<Scheduled>,
@@ -147,6 +149,7 @@ impl Effects {
     pub fn new(lib: EffectLibrary) -> Self {
         Effects {
             tracers: Vec::new(),
+            beams: Vec::new(),
             lib,
             live: Vec::new(),
             scheduled: Vec::new(),
@@ -176,6 +179,7 @@ impl Effects {
         self.lib.packs.truncate(1);
         self.live.clear();
         self.tracers.clear();
+        self.beams.clear();
         self.scheduled.clear();
         self.trail = None;
         self.attack_windows.clear();
@@ -773,28 +777,22 @@ fn build_frame(
     for &i in &order[..world_end] {
         push_sprite(&mut frame, fx, &mut images, &sprites[i]);
     }
-    // Tracers: one quad each, facing the camera, with the trail's core layer.
-    if let Some(key) = fx.trail.as_ref().and_then(|(_, s)| s.layers.first().map(|l| l.texture)) {
-        let tracers = fx.tracers.clone();
-        for tr in tracers {
-            let d = tr.b - tr.a;
-            if d.length_squared() < 1e-6 {
-                continue;
-            }
-            let side = d.cross((tr.a + tr.b) * 0.5 - eye).normalize_or_zero() * tr.width;
-            let v = |p: Vec3, u: f32, w: f32| mgrr_fx::RibbonVertex { position: p, uv: Vec2::new(u, w), color: tr.color };
-            let quad = vec![
-                v(tr.a - side, 0.0, 0.0),
-                v(tr.a + side, 1.0, 0.0),
-                v(tr.b + side, 1.0, 1.0),
-                v(tr.a - side, 0.0, 0.0),
-                v(tr.b + side, 1.0, 1.0),
-                v(tr.b - side, 0.0, 1.0),
-            ];
-            ribbons.push(Ribbon { vertices: quad, texture: key, blend: mgrr_fx::Blend::Additive, shimmer: None });
+    // Tracers and beams: one camera-facing quad each with the trail's glow
+    // texture (core 006 frame 7: bright on its centre line, U across): bullets
+    // fade from the head to the tail, beams (RAY's laser) keep the bright end.
+    let glow = TexKey { pack: mgrr_fx::CORE_PACK as u16, file: 6, frame: 7 };
+    let streaks: Vec<(Tracer, bool)> = fx.tracers.iter().map(|t| (*t, true)).chain(fx.beams.iter().map(|t| (*t, false))).collect();
+    for (tr, along) in streaks {
+        let d = tr.b - tr.a;
+        if d.length_squared() < 1e-6 {
+            continue;
         }
-    }
-    for rb in ribbons.iter() {
+        let side = d.cross((tr.a + tr.b) * 0.5 - eye).normalize_or_zero() * tr.width;
+        let (va, vb) = if along { (0.95, 0.02) } else { (0.06, 0.06) };
+        let v = |p: Vec3, u: f32, w: f32| mgrr_fx::RibbonVertex { position: p, uv: Vec2::new(u, w), color: tr.color };
+        let quad = vec![v(tr.a - side, 0.0, va), v(tr.a + side, 1.0, va), v(tr.b + side, 1.0, vb), v(tr.a - side, 0.0, va), v(tr.b + side, 1.0, vb), v(tr.b - side, 0.0, vb)];
+        ribbons.push(Ribbon { vertices: quad, texture: glow, blend: mgrr_fx::Blend::Additive, shimmer: None });
+    }    for rb in ribbons.iter() {
         let Some(tex) = fx.image(rb.texture, &mut images, bc) else { continue };
         let start = frame.ribbons.len() as u32;
         let params = match rb.shimmer {

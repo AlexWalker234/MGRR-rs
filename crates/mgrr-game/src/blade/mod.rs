@@ -314,6 +314,7 @@ fn step_pieces(
 /// Fixed step: destroyed objects' explosions after the debris wait (paused in
 /// Blade Mode, at the world rate): the object's own EST + its explosion sound;
 /// no damage.
+#[allow(clippy::too_many_arguments)]
 fn step_explosions(
     mut explosions: ResMut<Explosions>,
     status: Res<PlayerStatus>,

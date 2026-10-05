@@ -962,6 +962,11 @@ fn main() -> Result<()> {
                     let (lo, hi) = mesh.positions.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1]), lo[2].min(p[2])], [hi[0].max(p[0]), hi[1].max(p[1]), hi[2].max(p[2])]));
                     let (ul, uh) = mesh.uvs.iter().fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
                     println!("        {} verts {} tris, bounds {lo:.2?}..{hi:.2?}, uv {ul:.2?}..{uh:.2?}", mesh.positions.len(), mesh.indices.len() / 3);
+                    if std::env::var_os("MGRR_EFF_FULL").is_some() {
+                        for i in (0..mesh.positions.len()).step_by((mesh.positions.len() / 12).max(1)) {
+                            println!("          v{i}: pos {:.2?} uv {:.2?} col {:.2?}", mesh.positions[i], mesh.uvs[i], mesh.colors[i]);
+                        }
+                    }
                 }
             }
         }

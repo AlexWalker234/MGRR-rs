@@ -346,6 +346,9 @@ pub fn boss_tick(
     b.time += 1.0 / 60.0;
 
     // --- RAY's shots, beams and slows ---
+    if let Some(fx) = fx.as_mut() {
+        fx.beams.clear();
+    }
     for (e, en, mut brain, _, _) in &mut enemies {
         let object = en.object;
         let active = en.active;
@@ -450,15 +453,19 @@ pub fn boss_tick(
                         queue.post("em0200_se_atk_laser_hit_ground", object + 50, now);
                     }
                 }
-                let len = origin.distance(end).max(0.1);
-                let rot = Quat::from_rotation_arc(Vec3::Y, dir);
-                for (ent, radius) in [(bs.outer, 0.9), (bs.core, 0.3)] {
-                    match beam_draws.get_mut(ent) {
-                        Ok((mut t, mut v)) => {
-                            *t = Transform::from_translation((origin + end) * 0.5).with_rotation(rot).with_scale(Vec3::new(radius, len, radius));
-                            *v = Visibility::Visible;
-                        }
-                        Err(e) => debug!("beam draw {ent:?}: {e}"),
+                // DEVIATION (*inferred*): the `0xBA` laser bullet's own drawing
+                // is not traced; the beam is drawn by the effects pass as two
+                // camera-facing glow strips (a red halo and a hot core) in
+                // gamma space, like the game's additive effects. The earlier
+                // solid additive cylinders filled the screen with flat salmon
+                // sheets whenever the camera was near the beam.
+                if let Some(fx) = fx.as_mut() {
+                    fx.beams.push(crate::fx::Tracer { a: origin, b: end, width: 0.9, color: Vec4::new(1.0, 0.12, 0.08, 0.8) });
+                    fx.beams.push(crate::fx::Tracer { a: origin, b: end, width: 0.22, color: Vec4::new(1.0, 0.75, 0.65, 1.0) });
+                }
+                for ent in [bs.outer, bs.core] {
+                    if let Ok((_, mut v)) = beam_draws.get_mut(ent) {
+                        *v = Visibility::Hidden;
                     }
                 }
                 true

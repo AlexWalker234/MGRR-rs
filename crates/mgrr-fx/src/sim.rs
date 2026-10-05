@@ -1129,16 +1129,29 @@ impl EffectInstance {
                 vertices.push(RibbonVertex {
                     position: w.transform_point3(Vec3::from(mesh.positions[i])),
                     uv: Vec2::from(mesh.uvs[i]),
-                    color: color * Vec4::new(c[0], c[1], c[2], c[3]),
+                    // DEVIATION (*inferred*): the model shader's alpha profile
+                    // (`MJCM` / `MJDT`) is not traced; the crescent models'
+                    // V runs from their rim (0) to their ridge (~0.75) under a
+                    // plain white texture, so the alpha follows V: a soft
+                    // blade-edge instead of a solid band.
+                    color: color * Vec4::new(c[0], c[1], c[2], c[3] * smoothstep(0.0, 0.75, mesh.uvs[i][1])),
                 });
             }
-            let mut rb = crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: None };
+            // DEVIATION (*inferred*): drawn additively (glowing blade arcs as
+            // in footage) when the record asks for plain alpha blending.
+            let blend = if look.blend == Blend::Alpha { Blend::Additive } else { look.blend };
+            let mut rb = crate::trail::Ribbon { vertices, texture, blend, shimmer: None };
             if look.shimmer {
                 rb.shimmer = Some(look.rate);
             }
             out.push(rb);
         }
     }
+}
+
+fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
+    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 fn scale_of(m: &Mat4) -> f32 {
@@ -1442,6 +1455,7 @@ fn sub_position(r: &RecordDef, p: &Particle, s: &Sub, t: f32) -> Vec3 {
 /// `1 + FWK[3] / 10` frames (the object's `+0x490`) plus a random part up
 /// to `FWK[7] / 10`; half width `0.1 · size²` (the shader multiplies the
 /// width constant in twice and by ±0.1).
+#[allow(clippy::too_many_arguments)]
 fn polyline_ribbons(r: &RecordDef, p: &Particle, subs: &[Sub], m: Mat4, ms: f32, eye: Vec3, color: Vec4, texture: TexKey, blend: Blend, out: &mut Vec<crate::trail::Ribbon>) {
     use crate::trail::RibbonVertex;
     let f = r.free_work.map_or([0i16; 16], |f| f.shorts);
