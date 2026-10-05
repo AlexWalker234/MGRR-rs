@@ -267,6 +267,8 @@ pub struct SoundEngine {
     next_playing: u32,
     /// Log every posted event / started voice (`--sound` auditioning).
     pub verbose: bool,
+    /// PCM streams pushed by the game (movie audio, `stream.rs`).
+    pub(crate) pcm_streams: Vec<crate::stream::PcmStream>,
 }
 
 impl SoundEngine {
@@ -301,6 +303,7 @@ impl SoundEngine {
             buses: crate::bus::Buses::default(),
             next_playing: 0,
             verbose: false,
+            pcm_streams: Vec::new(),
         }
     }
 
@@ -577,6 +580,31 @@ impl SoundEngine {
         self.voices.clear();
         self.pending.clear();
         self.music.clear();
+    }
+
+    // ---------------------------------------------------------- PCM streams
+
+    /// Opens a game-fed PCM stream (stereo 48 kHz) mixed into `bus`
+    /// (`bus::MASTER_BUS` for movie audio). Returns its id.
+    pub fn open_stream(&mut self, bus: u32) -> u32 {
+        let id = self.pcm_streams.iter().map(|s| s.id).max().unwrap_or(0) + 1;
+        self.pcm_streams.push(crate::stream::PcmStream::new(id, bus));
+        id
+    }
+
+    pub fn stream(&mut self, id: u32) -> Option<&mut crate::stream::PcmStream> {
+        self.pcm_streams.iter_mut().find(|s| s.id == id)
+    }
+
+    /// Queues interleaved stereo frames on stream `id`.
+    pub fn push_stream(&mut self, id: u32, interleaved: &[f32]) {
+        if let Some(s) = self.stream(id) {
+            s.push(interleaved);
+        }
+    }
+
+    pub fn close_stream(&mut self, id: u32) {
+        self.pcm_streams.retain(|s| s.id != id);
     }
 
     // ----------------------------------------------------------- resolution
@@ -918,6 +946,7 @@ impl SoundEngine {
         // Buses with sound this block drive the ducking (`bus.rs`).
         if !self.buses.is_empty() {
             let mut active: std::collections::HashSet<u32> = self.voices.iter().filter(|v| !v.done && v.start < end).map(|v| v.bus).collect();
+            active.extend(self.pcm_streams.iter().filter(|s| s.queued() > 0 && !s.paused).map(|s| s.bus));
             self.music_active_buses(&mut active, frames);
             self.buses.update(&active, frames as u64, OUTPUT_RATE);
         }
@@ -988,6 +1017,10 @@ impl SoundEngine {
         voices.retain(|v| !v.done);
         self.voices = voices;
         self.music_mix(out);
+        for s in &mut self.pcm_streams {
+            let (g0, g1) = self.buses.block_gain(s.bus);
+            s.mix(out, g0 * self.master_gain, g1 * self.master_gain);
+        }
         // Soft limiter: transparent below 0.75, smooth knee to ±1.
         for s in out.iter_mut() {
             let x = *s;

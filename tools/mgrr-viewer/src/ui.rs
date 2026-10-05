@@ -147,7 +147,7 @@ impl UiOverlay {
         }
         let title = if with_title {
             let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| {
-                AlphaMovie::decode(&b, &PathBuf::from("re").join("tmp").join(format!("movie_{}", std::process::id())))
+                AlphaMovie::decode(&b)
             }) {
                 Ok(m) => {
                     let [_, _, w, h] = m.crop;

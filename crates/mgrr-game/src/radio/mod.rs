@@ -211,6 +211,7 @@ fn run_triggers(
     enemies: Query<(Entity, &Enemy, &Brain)>,
     audio: Option<Res<GameAudio>>,
     mut ui: ResMut<UiState>,
+    mut scene: ResMut<crate::movie::SceneCalls>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -284,6 +285,10 @@ fn run_triggers(
                     t.set_subphase(&s);
                 }
             }
+            // Scene events (`crate::movie`): movies and in-engine cutscenes.
+            Out::SceneMovie { event, phase, subphase } => scene.0.push(crate::movie::SceneCall::Movie { event, phase: Some(phase), subphase }),
+            Out::MoviePlay { event, subphase } => scene.0.push(crate::movie::SceneCall::Movie { event, phase: None, subphase }),
+            Out::RoomEvent { id, room } => scene.0.push(crate::movie::SceneCall::Event { id, room }),
         }
     }
 }

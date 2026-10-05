@@ -155,6 +155,9 @@ pub struct UiState {
     pub event_black: f32,
     /// The real-time radio window (`hud0016`, `crate::radio`).
     pub radio: Option<mgrr_ui::radio::RadioWindow>,
+    /// A playing movie's frame texture (`crate::movie`): drawn full screen
+    /// under everything else.
+    pub movie: Option<UiTexture>,
 }
 
 impl UiState {
@@ -183,6 +186,7 @@ impl UiState {
             weak: None,
             event_black: 0.0,
             radio: None,
+            movie: None,
         })
     }
 
@@ -194,11 +198,10 @@ impl UiState {
         Ok(())
     }
 
-    /// Title screen: `title` package, the logo movie (decoded with ffmpeg
-    /// into `tmp`), `title0000` / `title0001`.
-    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, tmp: &std::path::Path) -> Result<()> {
+    /// Title screen: `title` package, the logo movie (decoded by`n    /// `mgrr-movie`), `title0000` / `title0001`.
+    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>) -> Result<()> {
         self.load_packages(vfs, images, &title::PACKAGES)?;
-        let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b, tmp)) {
+        let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b)) {
             Ok(m) => {
                 let [_, _, w, h] = m.crop;
                 let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
@@ -362,6 +365,12 @@ impl UiState {
     pub fn build(&self, list: &mut UiDrawList) {
         list.clear();
         let mut misses = 0;
+        if let Some(m) = self.movie {
+            // Black bars around the 16:9 picture (the UI pass scales the
+            // 1280x720 layout uniformly, centred: letterbox / pillarbox).
+            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [-4000.0, -4000.0, 9280.0, 8720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, 1.0]);
+            list.rect(m, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1.0]);
+        }
         if let Some(t) = &self.title {
             misses += t.draw(&self.lib, list);
         }
