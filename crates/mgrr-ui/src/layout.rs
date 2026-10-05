@@ -95,7 +95,23 @@ pub struct LayoutInstance {
     pub transform: Mat4,
     /// `cUIEx0003` / `cUIEx0501` strip states, by node index.
     pub strips: Vec<Option<StripState>>,
+    /// Channel noise (`0x00CAB9F0`): (channel, frames-to-next timer, offset)
+    /// of each node's active noise channels.
+    pub noise: Vec<Vec<NoiseChannel>>,
     rng: UiRng,
+}
+
+/// One channel's random flicker (`UidNoise`): a new offset in
+/// `[-amplitude, amplitude]` every `duration / steps` seconds (*inferred*:
+/// the setup `0x00CAB9F0` stores the step and four random values; the
+/// stepping is not traced).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NoiseChannel {
+    pub channel: u32,
+    pub interval: f32,
+    pub amplitude: f32,
+    pub timer: f32,
+    pub value: f32,
 }
 
 fn mul4(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
@@ -128,6 +144,24 @@ impl LayoutInstance {
         // Deterministic per layout (captures repeat exactly).
         let mut rng = UiRng(0x5EED_0000 ^ id ^ (depth as u32) << 12);
         let strips = uid.nodes.iter().map(|n| StripParams::of(n).map(|p| StripState::new(p, &mut rng))).collect();
+        let noise = uid
+            .nodes
+            .iter()
+            .map(|n| {
+                n.noise
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, z)| z.is_active())
+                    .map(|(c, z)| NoiseChannel {
+                        channel: c as u32,
+                        interval: z.duration / z.steps as f32,
+                        amplitude: z.amplitude,
+                        timer: 0.0,
+                        value: (1.0 - 2.0 * rng.next_unit()) * z.amplitude,
+                    })
+                    .collect()
+            })
+            .collect();
         Ok(LayoutInstance {
             package: package.to_string(),
             layout: id,
@@ -137,6 +171,7 @@ impl LayoutInstance {
             tint: [1.0; 4],
             transform: Mat4::IDENTITY,
             strips,
+            noise,
             rng,
         })
     }
@@ -188,6 +223,13 @@ impl LayoutInstance {
     pub fn update(&mut self, dt: f32) {
         for s in self.strips.iter_mut().flatten() {
             s.update(dt, &mut self.rng);
+        }
+        for n in self.noise.iter_mut().flatten() {
+            n.timer += dt;
+            if n.interval > 0.0 && n.timer >= n.interval {
+                n.timer %= n.interval;
+                n.value = (1.0 - 2.0 * self.rng.next_unit()) * n.amplitude;
+            }
         }
         for c in &mut self.clocks {
             if let Some((start, end, looped)) = c.window {
@@ -255,6 +297,17 @@ impl LayoutInstance {
                 8..=11 => c1[c.channel as usize - 8] = v,
                 12..=15 => c2[c.channel as usize - 12] = v,
                 16..=18 => params[c.channel as usize - 16] = Some(v),
+                _ => {}
+            }
+        }
+        for z in self.noise.get(i).into_iter().flatten() {
+            let v = z.value;
+            match z.channel {
+                0..=2 => pos[z.channel as usize] += v,
+                3..=5 => rot[z.channel as usize - 3] += v,
+                6..=7 => scale[z.channel as usize - 6] += v,
+                8..=11 => c1[z.channel as usize - 8] += v,
+                12..=15 => c2[z.channel as usize - 12] += v,
                 _ => {}
             }
         }

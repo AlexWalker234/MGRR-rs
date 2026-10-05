@@ -163,6 +163,10 @@ pub struct Sprite {
     /// Soft-particle fade distance in metres (0 = off).
     pub soft: f32,
     pub space: Space,
+    /// The texture repeats at one texel per screen pixel (screen-space
+    /// type 13, the Blade Mode hexagon frame: *inferred*); the mask still
+    /// spans the quad.
+    pub tile: bool,
 }
 
 /// A point light an effect carries (PART type 8, `esp08`).
@@ -179,6 +183,36 @@ pub struct Light {
 pub struct SoundCue {
     pub event: u32,
     pub position: Vec3,
+}
+
+/// A camera-shake request of an `esp20` object (update `0x00F17840` →
+/// `cCameraShake` request `0x00DB1FC0`), made every frame the object lives.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShakeRequest {
+    /// Amplitude: the object's alpha × the distance falloff × the
+    /// instance alpha (`+0x25C · local_3c · +0x124`).
+    pub amplitude: f32,
+    /// Half period in frames: the object's width × 3.0 × the falloff
+    /// (`+0x250 · 3.0 · local_3c`).
+    pub period: f32,
+    /// `FWK` byte 0: a request below the running shake's priority is
+    /// dropped.
+    pub priority: i8,
+    /// `FWK` byte 4 = 1: an axis shake (`0x00DA39C0`, eye / target offsets
+    /// for one frame). Not reproduced; the request is counted.
+    pub axis: bool,
+}
+
+/// A screen post effect of an `esp09` object (`0x00F2F550` / `0x00F14960`,
+/// drawn by `espshaderscreenblur`): a zoom blur of the frame around
+/// `centre` (UV, y down).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScreenBlur {
+    pub centre: Vec2,
+    /// The object's colour (`g_MatrialColor`; alpha = blend weight).
+    pub color: Vec4,
+    /// The object's width (screen units of 100 px for bone -3).
+    pub size: f32,
 }
 
 /// The camera, for screen-space flares and trails.
@@ -222,6 +256,11 @@ pub enum KindClass {
     Flag,
     /// 12 / 60: effect models (`MJ*` blocks); drawn by the caller.
     Model,
+    /// 20: camera shake (`esp20`, init `0x00F34640`, update `0x00F17840`).
+    Shake,
+    /// 9: screen post effect (`esp09`, init `0x00F2F550`, update
+    /// `0x00F14960`): a zoom blur of the frame (`espshaderscreenblur`).
+    ScreenBlur,
     /// 5 / 6 / 21 / 34: two-point strips (`trail.rs`).
     Strip2p,
     /// Not simulated (camera shake, vibration, post filters, ...).
@@ -241,6 +280,8 @@ pub fn class_of(kind: i16) -> KindClass {
         25 => KindClass::Sound,
         105 => KindClass::Flag,
         12 | 60 => KindClass::Model,
+        20 => KindClass::Shake,
+        9 => KindClass::ScreenBlur,
         5 | 6 | 21 | 34 => KindClass::Strip2p,
         _ => KindClass::Unsupported,
     }
@@ -439,6 +480,9 @@ pub struct EffectInstance {
     /// Lights and sounds of the last step.
     lights: Vec<Light>,
     sounds: Vec<SoundCue>,
+    /// Camera shakes and screen blurs of the last step.
+    shakes: Vec<ShakeRequest>,
+    blurs: Vec<ScreenBlur>,
 }
 
 impl EffectInstance {
@@ -491,6 +535,8 @@ impl EffectInstance {
             fwd: Vec3::Z,
             lights: Vec::new(),
             sounds: Vec::new(),
+            shakes: Vec::new(),
+            blurs: Vec::new(),
         })
     }
 
@@ -553,6 +599,22 @@ impl EffectInstance {
         }
     }
 
+    /// Camera-shake requests of the last step.
+    pub fn shakes(&self, out: &mut Vec<ShakeRequest>) {
+        out.extend_from_slice(&self.shakes);
+        for c in &self.children {
+            c.shakes(out);
+        }
+    }
+
+    /// Screen blurs (`esp09`) of the last step.
+    pub fn screen_blurs(&self, out: &mut Vec<ScreenBlur>) {
+        out.extend_from_slice(&self.blurs);
+        for c in &self.children {
+            c.screen_blurs(out);
+        }
+    }
+
     /// Sounds started during the last step (drained).
     pub fn take_sounds(&mut self, out: &mut Vec<SoundCue>) {
         out.append(&mut self.sounds);
@@ -596,6 +658,8 @@ impl EffectInstance {
     /// Advances one game frame scaled by `dt` (the world time scale).
     pub fn step(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>) {
         self.lights.clear();
+        self.shakes.clear();
+        self.blurs.clear();
         if let Some(v) = view {
             self.eye = v.eye;
             self.fwd = v.forward;
@@ -639,6 +703,9 @@ impl EffectInstance {
         let mut spawns: Vec<Spawn> = Vec::new();
         let mut lights = Vec::new();
         let mut sounds = Vec::new();
+        let mut shakes = Vec::new();
+        let mut blurs = Vec::new();
+        let screen_anchor = self.screen.map(|a| a.pixel);
         let (eye, fwd, flags) = (self.eye, self.fwd, self.flags);
         for (e, &m) in self.emitters.iter_mut().zip(&frames) {
             let r = &records[e.record];
@@ -694,6 +761,18 @@ impl EffectInstance {
                             lights.push(Light { position: world, color: p.color.truncate() * a * inst_alpha, radius: p.size.x * scale_of(&m) });
                         }
                     }
+                    KindClass::Shake => {
+                        let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
+                        if let Some(s) = shake_request(r, p, world, eye, inst_alpha) {
+                            shakes.push(s);
+                        }
+                    }
+                    KindClass::ScreenBlur => {
+                        let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
+                        if let Some(b) = screen_blur(r, p, world, eye, view, screen_anchor, inst_alpha) {
+                            blurs.push(b);
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -704,6 +783,8 @@ impl EffectInstance {
         }
         self.lights = lights;
         self.sounds.extend(sounds);
+        self.shakes = shakes;
+        self.blurs = blurs;
         for s in spawns {
             self.start_child(lib, s, view);
         }
@@ -831,7 +912,19 @@ impl EffectInstance {
                     // flare's anchor (the screen centre without one).
                     let anchor = self.screen.map_or(Vec2::ZERO, |a| a.pixel);
                     let px = anchor + p.pos.truncate() * 100.0;
-                    (px.extend(0.0), Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0, Space::Screen { source: self.screen.map(|a| a.source) })
+                    // Records placed on the screen themselves (bone -3)
+                    // give width and height (core 000 / 002's 12.8 × 7.2
+                    // vignette, 16 × 9 hex frame); a flare's children keep
+                    // the width × aspect of world sprites.
+                    // The height follows the width's growth (size velocity /
+                    // curve act on the width: *inferred*).
+                    let size = if self.screen.is_none() {
+                        let k = if p.base_size.x > 0.0 { p.size.x / p.base_size.x } else { 1.0 };
+                        Vec2::new(p.size.x, p.base_size.y * k)
+                    } else {
+                        Vec2::new(p.size.x, p.size.x * p.size.y)
+                    };
+                    (px.extend(0.0), size * 100.0, Space::Screen { source: self.screen.map(|a| a.source) })
                 } else {
                     let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                     (world, Vec2::new(p.size.x, p.size.x * p.size.y) * ms, Space::World)
@@ -872,6 +965,7 @@ impl EffectInstance {
                     // as straight lines across the screen.
                     soft: if class == KindClass::Ambient && look.soft == 0.0 { size.x * 0.5 } else { look.soft },
                     space,
+                    tile: r.part.kind == 13 && space != Space::World && self.screen.is_none(),
                 };
                 match &p.subs {
                     Some(subs) if class == KindClass::Multi => {
@@ -924,6 +1018,61 @@ impl EffectInstance {
 
 fn scale_of(m: &Mat4) -> f32 {
     m.x_axis.truncate().length()
+}
+
+/// Distance falloff of `esp20` / `esp09` from `FVWK` floats 0 (far) and 1
+/// (near, ≤ far): 1 inside near, linear to 0 at far, `None` beyond; no far
+/// distance = everywhere.
+fn distance_falloff(r: &RecordDef, d: f32) -> Option<f32> {
+    let v = r.free_vec.unwrap_or([0.0; 20]);
+    let far = v[0].max(0.0);
+    if far == 0.0 {
+        return Some(1.0);
+    }
+    let near = v[1].min(far);
+    if d >= far {
+        return None;
+    }
+    if d < near || far - near <= 0.0 {
+        return Some(1.0);
+    }
+    Some(1.0 - (d - near) / (far - near))
+}
+
+/// `esp20` (`0x00F17840`): one shake request per frame from the object's
+/// alpha and width, faded by the camera's distance.
+fn shake_request(r: &RecordDef, p: &Particle, world: Vec3, eye: Vec3, inst_alpha: f32) -> Option<ShakeRequest> {
+    let falloff = distance_falloff(r, (world - eye).length())?;
+    let f = r.free_work.unwrap_or(mgrr_formats::est::FreeWork { shorts: [0; 16] });
+    let amplitude = falloff * inst_alpha * p.color.w.max(0.0);
+    if amplitude <= 0.0 {
+        return None;
+    }
+    Some(ShakeRequest { amplitude, period: p.size.x * 3.0 * falloff, priority: f.byte(0) as i8, axis: f.byte(4) == 1 })
+}
+
+/// `esp09` (`0x00F14960`): the blur centre (the object projected to the
+/// screen, or its screen position for bone -3) and its distance-faded alpha.
+fn screen_blur(r: &RecordDef, p: &Particle, world: Vec3, eye: Vec3, view: Option<&ViewInfo>, anchor: Option<Vec2>, inst_alpha: f32) -> Option<ScreenBlur> {
+    let mut color = p.color;
+    color.w *= inst_alpha;
+    let centre = if r.part.bone == Part::BONE_SCREEN || anchor.is_some() {
+        let px = anchor.unwrap_or(Vec2::ZERO) + p.pos.truncate() * 100.0;
+        Vec2::new(0.5 + px.x / 1280.0, 0.5 - px.y / 720.0)
+    } else {
+        color.w *= distance_falloff(r, (world - eye).length())?;
+        let v = view?;
+        let c = v.view_proj * world.extend(1.0);
+        if c.w.abs() < 1e-6 {
+            return None;
+        }
+        // Behind the camera the exe mirrors the point; the result is clamped
+        // to the screen either way.
+        let ndc = c.truncate() / c.w;
+        let ndc = if c.w < 0.0 { -ndc } else { ndc };
+        Vec2::new((ndc.x * 0.5 + 0.5).clamp(0.0, 1.0), (0.5 - ndc.y * 0.5).clamp(0.0, 1.0))
+    };
+    (color.w > 0.0).then_some(ScreenBlur { centre, color, size: p.size.x })
 }
 
 /// Per-record draw parameters.

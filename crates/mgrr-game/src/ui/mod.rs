@@ -155,6 +155,10 @@ pub struct UiState {
     pub event_black: f32,
     /// The real-time radio window (`hud0016`, `crate::radio`).
     pub radio: Option<mgrr_ui::radio::RadioWindow>,
+    /// The low-life redout (`hud0005` in the prologue, else `hud0018`).
+    pub damage: Option<mgrr_ui::damage::DamageDisp>,
+    /// Sound effects / BGM events the HUD started (posted by `update_hud`).
+    pub sounds: Vec<&'static str>,
 }
 
 impl UiState {
@@ -183,6 +187,8 @@ impl UiState {
             weak: None,
             event_black: 0.0,
             radio: None,
+            damage: None,
+            sounds: Vec::new(),
         })
     }
 
@@ -282,8 +288,16 @@ impl UiState {
         } else {
             None
         };
+        self.damage = match mgrr_ui::damage::DamageDisp::new(&self.lib, style == HudStyle::White) {
+            Ok(d) => Some(d),
+            Err(e) => {
+                warn!("redout screen: {e:#}");
+                None
+            }
+        };
+        self.sounds.clear();
         self.boss = if cli.play_mode() {
-            match boss::BossHud::new(&self.lib) {
+            match boss::BossHud::new(&self.lib, category == 1) {
                 Ok(b) => Some(b),
                 Err(e) => {
                     warn!("boss gauge: {e:#}");
@@ -323,6 +337,8 @@ impl UiState {
         self.boss = None;
         self.weak = None;
         self.radio = None;
+        self.damage = None;
+        self.sounds.clear();
         self.hud_alpha = 1.0;
     }
 
@@ -351,6 +367,14 @@ impl UiState {
             }
             h.update(&self.lib, dt);
             h.layout.tint[3] = self.hud_alpha;
+            self.sounds.extend(h.take_sounds());
+            if let Some(d) = self.damage.as_mut() {
+                // Driven by the life the gauge shows (the flags `0x00B7CC20` /
+                // `0x00B7CB80` read the player's hit points).
+                d.update(&self.lib, dt, h.life);
+                d.layout.tint[3] = self.hud_alpha;
+                self.sounds.extend(d.take_events());
+            }
         }
         if let Some(s) = self.subs.as_mut() {
             s.update(&self.lib, t);
@@ -367,6 +391,9 @@ impl UiState {
         }
         if let Some(w) = &self.weak {
             misses += w.draw(&self.lib, list);
+        }
+        if let Some(d) = &self.damage {
+            misses += d.draw(&self.lib, list);
         }
         if let Some(c) = &self.combat {
             misses += c.draw(&self.lib, list, self.marker_on_screen);
@@ -463,6 +490,11 @@ pub fn update_hud(
             }
         }
         ui.update_stage(clock.seconds());
+        // BGM events go to object 0 (their states reach the music).
+        for se in std::mem::take(&mut ui.sounds) {
+            let object = if se.starts_with("bgm_") { 0 } else { crate::player::PLAYER_OBJECT };
+            queue.post(se, object, clock.seconds());
+        }
     }
 }
 
