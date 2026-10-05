@@ -405,7 +405,7 @@ pub fn resolve(
 
     // --- Enemies' attacks → Raiden; the "attack coming" cue ---
     let mut incoming = Vec::new();
-    let mut taken: Vec<(Entity, u32, Vec3, Vec3)> = Vec::new();
+    let mut taken: Vec<(Entity, u32, u8, Vec3, Vec3)> = Vec::new();
     for (e, enemy, mut brain, anim, tf) in &mut enemies {
         if !enemy.active || !brain.alive() {
             continue;
@@ -432,7 +432,7 @@ pub fn resolve(
             }
             if vol.hits_capsule(pcap.0, pcap.1, pcap.2) {
                 brain.hit_done().push(key);
-                taken.push((e, a.no, bpos, vol.centre()));
+                taken.push((e, a.no, a.power.clamp(0, 255) as u8, bpos, vol.centre()));
             }
         }
         // The attack is coming from the swing's start too (the enemy is in
@@ -446,17 +446,19 @@ pub fn resolve(
             incoming.push(bpos);
         }
     }
-    for (e, no, from, at) in taken {
+    for (e, no, power, from, at) in taken {
         let (rec, is_ray, diff) = enemies.get(e).ok().map_or((None, false, 1), |(_, en, b, _, _)| (b.params().get(no).copied(), en.class == Class::Ray, b.ray().map_or(1, |r| r.difficulty)));
-        let (damage, level) = rec.map_or((60, 10), |r| (r.ints[0].max(1), r.ints[3]));
-        // RAY's blows: the difficulty's damage, always a heavy reaction
-        // (*inferred*: its hit kinds `0xAF`..`0xB8` knock Raiden down).
+        // `AtkPower` (the battle parameter's first int; the fourth is
+        // `HitStopTime`, `0x00D75D00`); the reaction comes from the
+        // `AttackTrack` `Power` (`player::damage`).
+        let damage = rec.map_or(60, |r| r.ints[0].max(1));
+        // RAY's blows: the difficulty's damage.
         let damage = if is_ray {
             enemies.get(e).ok().and_then(|(_, _, b, _, _)| crate::enemy::assets::param_damage(b.params(), no, diff)).unwrap_or(crate::enemy::ray::DEFAULT_DAMAGE).max(1)
         } else {
             damage
         };
-        let (res, sounds) = ctl.on_enemy_hit(from, damage, level >= 14 || is_ray);
+        let (res, sounds) = ctl.on_enemy_hit(from, damage, power);
         for (_, name) in sounds {
             queue.post(name, crate::player::PLAYER_OBJECT, now);
         }

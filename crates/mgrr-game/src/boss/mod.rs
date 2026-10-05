@@ -433,7 +433,7 @@ pub fn boss_tick(
                 let d2 = crate::combat::segment_distance2(origin, end, feet + Vec3::Y * 0.35, feet + Vec3::Y * 1.45);
                 if d2 < 1.0 && bs.hit_cd <= 0.0 && !ctl.act.scripted() {
                     let damage = crate::enemy::assets::param_damage(&r.params, param, r.difficulty).unwrap_or(100).max(1);
-                    let (res, sounds) = ctl.on_enemy_hit(origin, damage, true);
+                    let (res, sounds) = ctl.on_enemy_hit(origin, damage, crate::player::damage::PROJECTILE_HEAVY);
                     for (_, s) in sounds {
                         queue.post(s, PLAYER_OBJECT, now);
                     }
@@ -1130,7 +1130,7 @@ pub fn fly_missiles(
             }
             queue.post("em0200_se_atk_missile_exp", obj, now);
             if at.distance(raiden + Vec3::Y * 0.9) < missile::BLAST && !ctl.act.scripted() {
-                let (res, sounds) = ctl.on_enemy_hit(at, m.damage, true);
+                let (res, sounds) = ctl.on_enemy_hit(at, m.damage, crate::player::damage::PROJECTILE_HEAVY);
                 for (_, s) in sounds {
                     queue.post(s, PLAYER_OBJECT, now);
                 }
