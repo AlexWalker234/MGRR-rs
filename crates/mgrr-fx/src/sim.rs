@@ -542,6 +542,10 @@ struct Particle {
     sound_obj: u64,
     /// The translated `cEspStrip` (types 3 / 24).
     trail2: Option<TrailProxy>,
+    /// `esp19` mode 1: the followed bone's world position (`+0x460`) and
+    /// whether it stopped following (`+0x470` = 2).
+    anchor: Option<Vec3>,
+    anchor_frozen: bool,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -1189,6 +1193,25 @@ impl EffectInstance {
                             p.dead = true;
                         }
                     }
+                    // `0x00F17700`: mode 1 follows the owner's bone until the
+                    // object's age crosses `PART+0x10` (`0x00F39810`).
+                    KindClass::Projected => {
+                        if let Some(b) = projected_bone(r) {
+                            if !p.anchor_frozen {
+                                match bone_of(b) {
+                                    Some(m) => p.anchor = Some(m.w_axis.truncate()),
+                                    None => {
+                                        p.dead = true;
+                                        continue;
+                                    }
+                                }
+                                let d = esp::Blk(r.raw.block(0).unwrap_or(&[])).s(0x10) as f32;
+                                if p.esp.prev < d && d <= p.esp.age {
+                                    p.anchor_frozen = true;
+                                }
+                            }
+                        }
+                    }
                     // `0x00F18B70`: post once, then follow or end.
                     KindClass::Sound => {
                         let Some((event, follow, _)) = sound_params(r) else {
@@ -1289,6 +1312,10 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F34080`: mode 1 needs bone −3 and a model.
+                    if class == KindClass::Projected && projected_bone(r).is_some() && (r.part.bone != Part::BONE_SCREEN || bone_of(-1).is_none()) {
+                        continue;
+                    }
                     // `0x009D94E0`: type 114's fields must be valid.
                     if class == KindClass::GlobalValue && global_request(r).is_none() {
                         continue;
@@ -1639,23 +1666,36 @@ impl EffectInstance {
             }
             let centre = (class == KindClass::Ambient).then(|| ambient_centre(r, self.eye, self.fwd));
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
-            // `esp19`: anchored at the projection of the record's frame
-            // (*inferred*: the class's draw is not traced; behind the camera
-            // nothing is drawn).
-            let projected = (class == KindClass::Projected).then(|| {
+            // `esp19` (draw `0x00F342B0`): the object drawn on the screen at
+            // the projection (`0x00EA0000`) of its world position, or (mode
+            // 1) of the followed bone plus its own pixel offset.
+            // DEVIATION: behind the camera nothing is drawn; the occlusion
+            // query (`FVWK` f1, `0x00EC9D50` / `0x00ECA1E0`) is not run.
+            let project = |w: Vec3| -> Option<Vec2> {
                 let vp = self.view_proj?;
-                let c = vp * m.w_axis.truncate().extend(1.0);
+                let c = vp * w.extend(1.0);
                 (c.w > 1e-4).then(|| Vec2::new(c.x / c.w * 640.0, c.y / c.w * 360.0))
-            });
-            if projected == Some(None) {
-                continue;
-            }
-            let projected = projected.flatten();
-            let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN || projected.is_some();
+            };
+            let is_projected = class == KindClass::Projected;
+            let mode1 = is_projected && projected_bone(r).is_some();
+            let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN || is_projected;
             for p in &e.particles {
                 if p.color.w <= 0.0 || p.size.x <= 0.0 {
                     continue;
                 }
+                let projected = if !is_projected {
+                    None
+                } else if mode1 {
+                    match p.anchor.and_then(project) {
+                        Some(a) => Some(a + Vec2::new(p.pos.x, -p.pos.y)),
+                        None => continue,
+                    }
+                } else {
+                    match project(p.pos) {
+                        Some(a) => Some(a),
+                        None => continue,
+                    }
+                };
                 let (texture, mask) = look.keys(r, p);
                 // `0x00F2F790`: the overlay's full-screen quad.
                 if let Some(ov) = &p.overlay {
@@ -1698,7 +1738,7 @@ impl EffectInstance {
                     // (*inferred* from core 355, the black gauge's electricity;
                     // kept from the front-end branch).
                     let px = match (projected, self.screen) {
-                        (Some(_), _) => anchor + p.pos.truncate(),
+                        (Some(_), _) => anchor,
                         (None, Some(_)) => anchor + p.pos.truncate() * 100.0,
                         (None, None) => Vec2::new(p.pos.x, -p.pos.y),
                     };
@@ -2242,6 +2282,14 @@ fn flare_anchor(v: &ViewInfo, a: &mut ScreenAnchor) {
     a.alpha = alpha;
 }
 
+/// `esp19` mode 1 (`FWK` s0 = 1, init `0x00F34080`): the owner's bone
+/// (`FWK` s1, −1 = the model's own position) whose projection anchors the
+/// object's pixel offsets.
+fn projected_bone(r: &RecordDef) -> Option<i16> {
+    let f = r.free_work?;
+    (f.shorts[0] == 1).then_some(f.shorts[1])
+}
+
 /// Type 114's (value `FWK` s0, priority s1, camera distance `FVWK` f0);
 /// `None` = the init fails (`0x009D94E0`: value 0..2, priority ≥ 0,
 /// distance ≥ 0).
@@ -2489,6 +2537,8 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         tile: None,
         sound_obj: 0,
         trail2: None,
+        anchor: None,
+        anchor_frozen: false,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
