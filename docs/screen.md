@@ -100,9 +100,20 @@ red glitch blocks moved by channel noise. `mgrr_ui::damage`.
   gauge's panel with the boss's name ("MG RAY <MOD.>"), percentage and bar
   (hit points / maximum, no 0.009 offset), lost part held 60 frames; it blinks
   in (node 97 on even frames, 5 frames) then plays state 5 (`0x00D2E0D0`).
-* **White gauge boot-up** (`0x00D3C7D0`): 25 frames, the body lines (12 + 12
-  frames; `cBodyLine` / `cBodyLineMark` not drawn), 4 frames of panel blink,
-  state 5.
+* **White gauge boot-up** (`0x00D3C7D0`): 25 frames; the mark on Raiden
+  (`cBodyLineMark`, `hud0008`, factory part 5) blinks 12 frames; the line
+  (`cBodyLine`, `hud0009`, part 4) and the end mark blink 12 frames while the
+  line grows by 0.1 a frame from Raiden's projected position (`0x00D9FA80`)
+  towards the gauge's node 98 (`0x00CB5540`: rotated to the target, end at
+  `start + d · progress`); then 4 frames of panel blink, state 5; 30 frames
+  after state 5 the three parts blink out (12 frames). `PlayerHud::body_point`
+  takes Raiden's screen point from the game.
+* **Black gauge electricity** (`0x00D426F0`): core EST 355 (screen space,
+  lightning flipbooks 050 / 051, rotated 90°, at (−433, −255) px from the
+  centre: the energy bar) runs while `+0x300` is set — the batteries' colour
+  state MID / FULL (`0x00D2CFE0`) — after the boot-up and while the HUD
+  shows; it fades out otherwise (EST 356, the additive variant, belongs to a
+  mode the port does not have). `ui::menus::gauge_electricity`.
 * **Black gauge batteries** (`0x00D2CFE0`): every battery shows value / max
   each frame (no slide: a Zandatsu refill shows at once); colour states 0/1/2
   with `core_se_btl_battery_blue` / `_yellow`, `_lost` when a battery empties;
@@ -124,17 +135,20 @@ inputs.
 
 ## Gaps
 
-* The white gauge's colours differ from footage over dark backgrounds (cream
-  text and a yellow bar there; ours silver text, orange bar): the UI render
-  list order (`0x00F9AEA0` keys from the draw context `+0x70` / `+0x7C`) and
-  the `cUIEx0501` grid opacity are not settled; the combat manual's boxes are
-  more transparent than in footage for the same reason.
-* `cBodyLine` boot lines, the esp09 `g_Blur` values, the sine-animation field
-  meanings, the hit-stop / Zandatsu white flashes beyond the effects' own
-  records, the `cDepressionScreenDisp` (`core0009`, "ERROR") trigger, the
-  objective / checkpoint / ALERT / radar / combo-log HUDs (`cCheckPointDisp`
-  core 0x11, `cChainCombo` hud 0x39, `cEnemyLog` hud 0x26), extensions 2 / 502
-  / 1000 / 1010, keyboard key names in button icons.
+* The white gauge's cream text came from the text passes (`docs/ui.md`
+  "Text passes": the subtracted blue outline + the additive peach fill);
+  the render list (`0x00F9AEA0`: key = layer (`0x3E` subtract with sort 0,
+  `0x67` / `0x69` / `0x61`) · group · pass, then the draw context's `+0x70`
+  sort value) is still drawn in node order. The combat manual's boxes
+  (`combo_03` 3-grids with the 0501 scanline grid) stay more transparent
+  than in footage and its dark text reads bolder (the outline pass at 0.6):
+  open.
+* The esp09 `g_Blur` values, the sine-animation field meanings, the
+  hit-stop / Zandatsu white flashes beyond the effects' own records, the
+  `cDepressionScreenDisp` (`core0009`, "ERROR") trigger, the ALERT / radar /
+  combat log / battle results HUDs (`docs/ui.md` gaps), extensions 2 / 502 /
+  1000 (the frame-sampling backdrop) / 1010, keyboard key names in button
+  icons, the black gauge's integer "1" sitting left of its digits.
 
 ## Debugging
 
