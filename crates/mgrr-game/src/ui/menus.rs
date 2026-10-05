@@ -76,6 +76,7 @@ pub fn menus_tick(
     save: Res<Save>,
     mut queue: ResMut<SoundQueue>,
     mut next: ResMut<NextState<AppState>>,
+    cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
 ) {
     let ui = &mut *ui;
     // "CHECKPOINT" after a restart-point save.
@@ -139,7 +140,9 @@ pub fn menus_tick(
             }
             None => {}
         }
-    } else if pause_key && status.active && death.0.is_none() && ui.black <= 0.0 {
+    // During an in-engine event the pause key opens the event pause menu
+    // (`cutscene::event_pause_menu`) instead.
+    } else if pause_key && status.active && death.0.is_none() && ui.black <= 0.0 && !cutscenes.is_some_and(|c| c.busy()) {
         match PauseMenu::open(&ui.lib) {
             Ok(m) => {
                 ui.pause = Some(m);

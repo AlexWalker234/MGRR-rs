@@ -7,8 +7,12 @@
 //!   (`0x00E849B0`); its `InterType` picks the blend:
 //!   0 none (`0x00E7E590`), 1 linear between two keys (`0x00E7F510` /
 //!   `0x00E697D0`), 2 cardinal spline through four keys (`0x00E7F5B0` /
-//!   `0x00E74A70` / `0x00E6B810`), 3 / 4 arcs about the target / eye
-//!   (`0x00E7F6C0` / `0x00E7F890`; DEVIATION: blended linearly here);
+//!   `0x00E74A70` / `0x00E6B810`), 3 / 4 arcs: the target swings about
+//!   the eye / the eye about the target (`0x00E7F6C0` / `0x00E7F890` →
+//!   `0x00E74C40` / `0x00E74E40`, `0x00E6F970`, `0x00E6FBE0`);
+//! * the hand / roll jiggle (`0x00E701F0`: noise `0x00E699D0` /
+//!   `0x00E81F40` over the tables at `0x018D02A0`, clock in `0x00E7FE20`);
+//! * a key with `CommonFlag` bit 0 shows the game camera (`0x00E69960`);
 //! * the blend partner (`InterTarget`, `0x1F`): 0 the next key of the same
 //!   object (`0x00E84670`), 1 the previous one (`0x00E846D0`) or the view at
 //!   the event's start, 2 the key shown before;
@@ -256,10 +260,189 @@ enum Partner {
     None,
 }
 
-/// `0x00E7FE20` (+ `0x00E7F510` / `0x00E7F5B0`): the view at event frame
-/// `now`. `eval` gives a key's own view (`0x00E7E590`), `start` the view at
-/// the event's start, `shown_before` the key active before the current one.
-pub fn view_at(keys: &[CamKey], now: f32, start: CamView, shown_before: Option<usize>, eval: &mut dyn FnMut(&CamKey) -> CamView) -> Option<(usize, CamView)> {
+/// `0x00DDBA30`: an angle wrapped into [−π, π].
+pub fn wrap_angle(mut a: f32) -> f32 {
+    use std::f32::consts::{PI, TAU};
+    while a < -PI {
+        a += TAU;
+    }
+    while a > PI {
+        a -= TAU;
+    }
+    a
+}
+
+/// `0x00E6F970`: splits the eye → target vector of `v` into its part along
+/// `axis` and the rest (zero part when the vector lies across the axis or
+/// the axis is zero).
+pub fn arc_parts(v: &CamView, axis: Vec3) -> (Vec3, Vec3) {
+    let d = v.target - v.eye;
+    let dot = d.dot(axis);
+    if dot != 0.0 && axis != Vec3::ZERO {
+        let mut par = axis * dot;
+        let nd = if d.length_squared() > 0.0 { d.normalize() } else { Vec3::Y };
+        let np = if par.length_squared() > 0.0 { par.normalize() } else { Vec3::Y };
+        if nd.dot(np) < 0.0 {
+            par = -par;
+        }
+        (par, d - par)
+    } else {
+        (Vec3::ZERO, d)
+    }
+}
+
+/// `0x00E6FBE0`: the arc from `a` to `b` (the parts across the axis) at
+/// weight `w`: the direction of `a` turned toward `b` by `w` × their angle
+/// about their common normal (or `axis` / `−axis`, whichever agrees with
+/// it; (0, 1, 0) when they point apart), with the length blended linearly.
+/// `None` when they are within acos(0.99) of each other (the callers then
+/// blend linearly).
+pub fn arc_rotate(a: Vec3, b: Vec3, axis: Vec3, w: f32) -> Option<Vec3> {
+    let la = a.length();
+    let lb = b.length();
+    if la <= 0.0 || lb <= 0.0 {
+        return None;
+    }
+    let na = a / la;
+    let nb = b / lb;
+    let c = na.dot(nb);
+    // 0x01640FF8 / 0x016CF978: ±0.99000001 (doubles; 0.99 as f32).
+    if c > 0.99 {
+        return None;
+    }
+    let mut n = if c < -0.99 { Vec3::Y } else { na.cross(nb).try_normalize().unwrap_or(Vec3::Y) };
+    if axis != Vec3::ZERO {
+        n = if axis.dot(n) >= 0.0 { axis } else { -axis };
+    }
+    let len = lb * w + (1.0 - w) * la;
+    let angle = c.clamp(-1.0, 1.0).acos() * w;
+    let n = n.try_normalize().unwrap_or(Vec3::Y);
+    Some(bevy::math::Quat::from_axis_angle(n, angle) * na * len)
+}
+
+/// The fields every arc blend interpolates the same way (`0x00E74C40` /
+/// `0x00E74E40`): roll through the wrapped difference, the rest linearly.
+fn arc_common(a: &CamView, b: &CamView, w: f32, eye: Vec3, target: Vec3) -> CamView {
+    let l = |x: f32, y: f32| x * (1.0 - w) + y * w;
+    CamView {
+        eye,
+        target,
+        roll: wrap_angle(wrap_angle(b.roll - a.roll) * w + a.roll),
+        fov: l(a.fov, b.fov),
+        jiggle_speed: l(a.jiggle_speed, b.jiggle_speed),
+        hand_jiggle: l(a.hand_jiggle, b.hand_jiggle),
+        roll_jiggle: l(a.roll_jiggle, b.roll_jiggle),
+    }
+}
+
+/// `0x00E74C40` (`InterType` 3): the eye moves linearly, the target swings
+/// about it: target = eye + lerp of the along-axis parts + the arc of the
+/// across-axis parts. Linear (`0x00E697D0`) when the arc degenerates.
+pub fn arc_about_eye(a: &CamView, b: &CamView, axis: Vec3, w: f32) -> CamView {
+    let (pa, qa) = arc_parts(a, axis);
+    let (pb, qb) = arc_parts(b, axis);
+    match arc_rotate(qa, qb, axis, w) {
+        Some(arc) => {
+            let eye = a.eye.lerp(b.eye, w);
+            arc_common(a, b, w, eye, eye + pa.lerp(pb, w) + arc)
+        }
+        None => a.lerp(b, w),
+    }
+}
+
+/// `0x00E74E40` (`InterType` 4): the target moves linearly, the eye swings
+/// about it: eye = target − (lerp of the along-axis parts + the arc).
+pub fn arc_about_target(a: &CamView, b: &CamView, axis: Vec3, w: f32) -> CamView {
+    let (pa, qa) = arc_parts(a, axis);
+    let (pb, qb) = arc_parts(b, axis);
+    match arc_rotate(qa, qb, axis, w) {
+        Some(arc) => {
+            let target = a.target.lerp(b.target, w);
+            arc_common(a, b, w, target - (pa.lerp(pb, w) + arc), target)
+        }
+        None => a.lerp(b, w),
+    }
+}
+
+/// The hand / roll jiggle noise tables (`0x018D02A0`, 7 × 4 × (speed,
+/// phase, amplitude), read from the exe): x / y / z of the first and second
+/// target offsets, then roll.
+const JIGGLE_TABLES: [u32; 84] = [
+    0x3f828f5c, 0x3f29c91f, 0x3b03126f, 0x400851ec, 0x404d87ac, 0x3f800000, 0x3fdd70a4, 0x3d567750, 0x3b03126f, 0x3ff5c28f, 0x3fa5514d, 0x3f800000, //
+    0x3f68f5c3, 0x3dfa35dd, 0x3b03126f, 0x400a3d71, 0x3f63dec4, 0x3f800000, 0x3fb1eb85, 0x4086998c, 0x3b03126f, 0x3fd5c28f, 0x40072886, 0x3f800000, //
+    0x3f851eb8, 0x3f937207, 0x3b03126f, 0x40066666, 0x3fbba866, 0x3f800000, 0x3fe3d70a, 0x3f7a35dd, 0x3b03126f, 0x4001eb85, 0x406f0a51, 0x3f800000, //
+    0x40000000, 0x00000000, 0x3b03126f, 0x4041eb85, 0x3e97e9d8, 0x3f800000, 0x40670a3d, 0x3f8cbe4c, 0x3a83126f, 0x4083851f, 0x3ffeadae, 0x3f800000, //
+    0x403e147b, 0x3ff7f9f4, 0x3b03126f, 0x4051eb85, 0x3ec49809, 0x3f800000, 0x405e147b, 0x403de44e, 0x3a83126f, 0x40966666, 0x3fa9c91f, 0x3f800000, //
+    0x403c28f6, 0x40738222, 0x3b03126f, 0x404ccccd, 0x3f714639, 0x3f800000, 0x406147ae, 0x3f3730f4, 0x3a83126f, 0x409e147b, 0x4002b0b4, 0x3f800000, //
+    0x3f7ae148, 0x4064fcb9, 0x3a64c388, 0x4000a3d7, 0x3f402037, 0x3f800000, 0x3fbd9168, 0x3dfa35dd, 0x3a64c388, 0x3fe28f5c, 0x3ffc71c6, 0x3f800000, //
+];
+
+/// `0x00E81F40`: one sine of the noise at jiggle time `ticks`.
+fn jiggle_sine(ticks: i64, speed: f32, phase: f32, amp: f32) -> f32 {
+    // (ticks × 10) × speed rounded, the low 32 bits modulo 36000, over
+    // 36000 turns (0x016CEE10), plus the phase.
+    let x = ((ticks.wrapping_mul(10)) as f32 * speed).round() as i64;
+    let r = (x as u32) % 36000;
+    let a = (r as f64 / 36000.0 * std::f64::consts::TAU) as f32 + phase;
+    wrap_angle(a).sin() * amp
+}
+
+/// `0x00E699D0`: one channel of the jiggle noise (table `n` of 7).
+pub fn jiggle_noise(ticks: i64, n: usize) -> f32 {
+    let t: Vec<f32> = JIGGLE_TABLES[n * 12..n * 12 + 12].iter().map(|b| f32::from_bits(*b)).collect();
+    let s = |k: usize| jiggle_sine(ticks, t[k * 3], t[k * 3 + 1], t[k * 3 + 2]);
+    // The constant added to each first factor (0x016C4360) is 0.
+    s(0) * s(1) - s(2) * s(3)
+}
+
+/// The event camera's hand / roll jiggle (`0x00E7FE20` clock + `0x00E701F0`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Jiggle {
+    /// Integer jiggle time and its fraction.
+    pub ticks: i64,
+    pub frac: f32,
+    /// `JiggleSpeed` of the view shown last (`+0x198`, set by `0x00E75120`).
+    pub speed: f32,
+}
+
+impl Jiggle {
+    /// Advances the clock by one frame at event time rate `rate`: 10 units
+    /// per frame (`0x016C4350`) × the last view's `JiggleSpeed`.
+    pub fn advance(&mut self, rate: f32) {
+        let f = rate * 10.0 * self.speed + self.frac;
+        let n = f.floor();
+        self.ticks += n as i64;
+        self.frac = f - n;
+    }
+
+    /// `0x00E701F0`: the view with the jiggle added: the target shakes by
+    /// 2 × `HandJiggleRate` × the eye–target distance / 5 (`0x016CE970`)
+    /// along noises 0+3 / 1+4 / 2+5, the roll by `RollJiggleRate` × noise 6.
+    /// Remembers the view's `JiggleSpeed` for the next frame.
+    pub fn apply(&mut self, v: &CamView) -> CamView {
+        let mut out = *v;
+        if v.hand_jiggle != 0.0 || v.roll_jiggle != 0.0 {
+            let n: Vec<f32> = (0..7).map(|k| jiggle_noise(self.ticks, k)).collect();
+            let s = (v.hand_jiggle + v.hand_jiggle) * ((v.eye - v.target).length() / 5.0);
+            out.target += s * Vec3::new(n[3] + n[0], n[4] + n[1], n[5] + n[2]);
+            out.roll += v.roll_jiggle * n[6];
+        }
+        // `0x00E701F0` copies the jiggle fields out cleared (`0x00E864A0`).
+        out.jiggle_speed = 0.0;
+        out.hand_jiggle = 0.0;
+        out.roll_jiggle = 0.0;
+        self.speed = v.jiggle_speed;
+        out
+    }
+}
+
+/// `0x00E7FE20` (+ `0x00E7F510` / `0x00E7F5B0` / `0x00E7F6C0` /
+/// `0x00E7F890`): the view at event frame `now`. `eval` gives a key's own
+/// view (`0x00E7E590`), `axis` the swing axis of an arc key (`InterType`
+/// 3: (0, 1, 0) in the position parent's frame; 4: in the target parent's,
+/// `0x00E749D0`), `start` the view at the event's start, `shown_before` the
+/// key active before the current one.
+pub fn view_at(keys: &[CamKey], now: f32, start: CamView, shown_before: Option<usize>, eval: &mut dyn FnMut(&CamKey) -> CamView, axis: &mut dyn FnMut(&CamKey) -> Vec3) -> Option<(usize, CamView)> {
     let i = active(keys, now)?;
     let k = &keys[i];
     let own = eval(k);
@@ -270,24 +453,38 @@ pub fn view_at(keys: &[CamKey], now: f32, start: CamView, shown_before: Option<u
     };
     let v = match k.inter_type {
         2 => {
-            // Four points of the same InterType: (prev, cur, next, next of next).
-            let prev = prev_of(keys, i).filter(|&p| keys[p].inter_type == k.inter_type);
+            // `0x00E7F5B0`: (prev, cur, next, after). prev = the previous key
+            // with the same InterType, else the start view with InterTarget
+            // 1 when there is none, else the key itself; next = the next key
+            // (or itself); after = the next key's next when the next key has
+            // the same InterType, else the next key.
+            let a = match prev_of(keys, i) {
+                Some(p) if keys[p].inter_type == k.inter_type => eval(&keys[p]),
+                None if k.inter_target == 1 => start,
+                _ => own,
+            };
             let next = next_of(keys, i);
-            let after = next.and_then(|n| next_of(keys, n)).filter(|&a| keys[a].inter_type == k.inter_type);
-            let a = prev.map_or(own, |p| eval(&keys[p]));
             let c = next.map_or(own, |n| eval(&keys[n]));
-            let d = after.map_or(c, |n| eval(&keys[n]));
-            let w = weight(keys, i, next, now);
+            let n = next.unwrap_or(i);
+            let d = match next_of(keys, n) {
+                Some(a) if keys[n].inter_type == k.inter_type => eval(&keys[a]),
+                _ => c,
+            };
+            let w = weight(keys, i, Some(n).filter(|&n| n != i), now);
             spline_view(&a, &own, &c, &d, SPLINE_TENSION, w)
         }
-        1 | 3 | 4 => match partner(keys) {
-            Partner::Key(o) => {
-                let w = weight(keys, i, Some(o), now);
-                own.lerp(&eval(&keys[o]), w)
+        1 | 3 | 4 => {
+            let (other, w) = match partner(keys) {
+                Partner::Key(o) => (eval(&keys[o]), weight(keys, i, Some(o), now)),
+                Partner::Start => (start, weight(keys, i, None, now)),
+                Partner::None => return Some((i, own)),
+            };
+            match k.inter_type {
+                3 => arc_about_eye(&own, &other, axis(k), w),
+                4 => arc_about_target(&own, &other, axis(k), w),
+                _ => own.lerp(&other, w),
             }
-            Partner::Start => own.lerp(&start, weight(keys, i, None, now)),
-            Partner::None => own,
-        },
+        }
         _ => own,
     };
     Some((i, v))
@@ -306,6 +503,39 @@ mod tests {
             }
         }
         assert!(ease_in(0.5, 1.0) < 0.5 && ease_out(0.5, 1.0) > 0.5);
+    }
+
+    #[test]
+    fn arcs_end_on_their_keys_and_keep_distance() {
+        let a = CamView::new(Vec3::ZERO, Vec3::new(0.0, 0.0, 4.0), 0.8);
+        let b = CamView::new(Vec3::ZERO, Vec3::new(4.0, 1.0, 0.0), 0.8);
+        let m = arc_about_eye(&a, &b, Vec3::Y, 0.5);
+        // Halfway the target turned 45° about the eye at the same radius.
+        let flat = Vec3::new(m.target.x, 0.0, m.target.z);
+        assert!((flat.length() - 4.0).abs() < 1e-4, "{m:?}");
+        assert!((m.target.y - 0.5).abs() < 1e-5);
+        assert!((flat.x - flat.z).abs() < 1e-4);
+        let e = arc_about_eye(&a, &b, Vec3::Y, 1.0);
+        assert!((e.target - b.target).length() < 1e-4);
+        // About the target: the eye swings around it.
+        let c = CamView::new(Vec3::new(0.0, 0.0, -4.0), Vec3::ZERO, 0.8);
+        let d = CamView::new(Vec3::new(-4.0, 0.0, 0.0), Vec3::ZERO, 0.8);
+        let m = arc_about_target(&c, &d, Vec3::Y, 0.5);
+        assert!((m.eye.length() - 4.0).abs() < 1e-4, "{m:?}");
+    }
+
+    #[test]
+    fn jiggle_is_zero_without_rates_and_bounded_with() {
+        let mut j = Jiggle::default();
+        let v = CamView { hand_jiggle: 0.0, roll_jiggle: 0.0, jiggle_speed: 1.0, ..CamView::new(Vec3::ZERO, Vec3::Z * 5.0, 0.8) };
+        assert_eq!(j.apply(&v).target, v.target);
+        let v = CamView { hand_jiggle: 2.0, roll_jiggle: 3.0, ..v };
+        for _ in 0..600 {
+            j.advance(1.0);
+            let o = j.apply(&v);
+            assert!((o.target - v.target).length() < 2.0 * 2.0 * 1.0 * 4.0);
+        }
+        assert_eq!(j.ticks, 6000);
     }
 
     #[test]
