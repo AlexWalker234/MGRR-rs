@@ -20,6 +20,7 @@ pub mod mot;
 pub mod rad;
 pub mod scr;
 pub mod sfs;
+pub mod shadersign;
 pub mod trg;
 pub mod uid;
 pub mod usm;

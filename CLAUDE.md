@@ -673,7 +673,14 @@ Shader gotchas (`docs/shaders.md`, `docs/re/shaders.md`):
 - `g_WorldArray` relative reads cover 256 bones (our joint indices are skeleton indices,
   not bone-set slots); direct reads of c184+ must not hit that range (`direct_count`).
 - `siv` stage shaders have no direct light (light map × saturate(ambient_rate +
-  shadow·ambient_rate_rate)); `g_ShadowUse` = 1 means "fully lit".
+  shadow·ambient_rate_rate)); `g_ShadowUse` = 1 means "fully lit", 0 reads the mask.
+- Shadow passes are extra cameras (cascades on `RenderLayers` 2, the Z map on 3) drawing
+  per-material twins that are children of each draw (they inherit its visibility);
+  `D3dMaterial::depth_target` drops blending for their `R32Float` targets. The
+  receiver's bias (GAD margin × 0.1 / 0.25 in far-normalised depth) is metres: few
+  cascade shadows show on light-mapped stages, by design (`docs/re/shadows.md`).
+- Light-buffer overrides must come after the bone-palette relative ranges in the
+  generated module (`*_crel`), or c184+ palette reads hit them (black triangles).
 - `wtr` model shaders are a depth-faded water fog overlay, not the sea surface.
 - Captured PNGs are RGB: the frame's alpha channel holds the shaders' masks.
 
@@ -937,6 +944,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | ✅ | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
 | 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ✅ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
 | 10b | **Prologue look + HUD fix**: R-00 Raiden in the standard body (costume 14: pl0100 + hair / visor / sheath / face parts, pl0102 blade), white prologue gauge, HUD drawn with the game's translated UI shaders, strips and scanline grid | ✅ | prologue Raiden and both gauges match gameplay footage |
+| 10c | **Rendering 1:1** (R-00, decompile-first): the light manager (areas, Work blend, categories, ranked point / effect lights, fog table), `ShaderSign.dat` switches, filter00 driving, directional shadow maps with the game's caster / Z-map / receiver shaders, effect models (11 / 12 / 32) with the `Vfx*` settings | 🔨 part 1 ✅ | coverage 32 / 54 rows translated (`docs/re/functions.md`, `docs/re/lights.md`, `docs/re/shadows.md`); next: glare / `kido` / DOF (`0x00EBBFD0`), material blend / alpha-test states, water with scene depth, shells (60) |
 | 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ✅ | Raiden playable on pa10 with the game's controls and camera (`docs/player.md`) |
 | 11b | **Player follow-ups** (🔨 logic 1:1 pass: combos, parry / perfect parry, hit stop, air velocity, `Camera::StateNormal`, part 2: the jump's rise, the damage handler and reactions, QuickTurn, directional / skill attacks translated — `docs/re/functions.md`): ~~the exe's attack / combo table~~, Turn state, parkour beyond low / middle vaults (high obstacles, wall run, slide, dive roll, cliff jumps, `TwoStageJump`), ~~camera angle / distance code~~, the other `Camera::State*` classes (`StateLockOn` located: `0x00DD1CF0`), wall steering `0x00DCC900`, `VibTrack`, `hkpCharacterProxy` parameters (slope, step), ~~the jump's rise~~, ~~Raiden's damage handler `0x00C04430`~~ (reactions `0xD1`..`0xD4` left), ~~light hold / directional / dash attacks~~ (their later states left), sub-weapons, the Blade Mode cut plane `0x00BD43F0` | 🔨 | movement and combo timing match footage frame for frame |
 | 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, energy, objects cut and falling | ✅ | Objects cut like the game (`docs/blademode.md`); enemies / Zandatsu → 13 |
@@ -1110,8 +1118,8 @@ and Read the PNG.
 |---|---|---|---|
 | Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; the game crate draws with the game's own shaders translated to WGSL at load time (`docs/shaders.md`); the standalone viewer keeps its approximation WGSL (`crates/mgrr-render/src/model.wgsl`) |
 | Translated shaders | D3D9 pipeline: standard projection, D24 depth, per-draw bone-set palettes, render states from `ShaderSign.dat` | `g_Proj` = Bevy's reversed-Z infinite projection; bone palette = the whole skeleton (relative range widened to 256 bones); render state inferred (texkill → alpha-to-coverage cutout + double-sided, `gla` → blend, else opaque back-face culled); `wtr` overlays drawn by the stand-in water | Bevy's depth convention and skinning; `ShaderSign.dat` not decoded (`docs/re/shaders.md`) |
-| Shader constants | engine light manager per object (apply flags/groups/categories, room point lights, hemisphere effects, shadow maps, exposure) | GAD Work 0 light 0 + ambient 0 with inferred categories (player 0, stage 3, effects 4), FogParam 0 (common room: 2), point/muzzle lights off, `g_ShadowUse` = 1 (no shadows) | per-object light selection and fog choice not traced |
-| Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | the rest of the post chain not reverse-engineered yet |
+| Shader constants | engine light manager per object (apply flags/groups/categories, room point lights, hemisphere effects, shadow maps, exposure) | the light manager translated (`mgrr_stage::light`, `render::lights`: areas, Work blend, categories, scale columns from `ShaderSign.dat`, ranked point / effect lights, fog table × `hdr_range`) through one storage buffer; directional shadow maps with the game's caster / Z-map / receiver shaders (`render::shadow`) | Work / fog blend linear (inferred); `g_ShadowUse` 0 for every managed draw (source `+0x364` not traced); mask cleared to 1; no texel snapping, shadow blur or spot / point shadows; hemisphere / exposure terms not ported |
+| Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | glare (`0x00EBBFD0` / `0x00EBDF20`, `0x00EB0A90`, `0x00EAE060`), `kido` and DOF are located (`docs/re/functions.md`), not translated |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 36 of 53 PART types simulated (effect models handed to the renderer as `ModelDraw`; no distortion; camera shake and the zoom blur in `crate::screen`); lights as depth-masked glows, not engine lights; ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | `docs/fx.md` (§7 14fx-b) |
@@ -1801,6 +1809,20 @@ and Read the PNG.
     table).
   - Coverage in `docs/re/functions.md` (camera 65 %, Raiden 48 %, caution 43 %
     translated). RAY's follow-ups (14b) were not reached in this pass.
+- 2026-10-05 — Rendering 1:1, part 1 (branch `render-1to1`):
+  - **Light manager** (`mgrr_stage::light`, `render::lights`): graphic areas, the
+    Work blend, object categories / fog indices from the object id, scale columns from
+    `ShaderSign.dat` (`mgrr_formats::shadersign`), ranked room and effect (type 8)
+    point lights, the fog table × `hdr_range`, the filter00 registers; all per-draw
+    light / fog registers read one storage buffer.
+  - **Shadow maps** (`render::shadow`): the cascade fit `0x00A45A50`, caster / Z-map
+    twins of every material (`D3dShaders::shadow_pair`) on extra cameras, the
+    translated `ModelShaderNewShadowReceiver` with the exe's stencil / MIN blend into
+    the screen-space mask read through `Shadow_Tex_sampler`.
+  - **Effect models** (`render::fx_models`): `Effects::models` drawn with the `Vfx*`
+    settings; the fx-pass stand-in is off.
+  - Coverage 32 / 54 rendering rows translated (59 %); the glare / `kido` / DOF chain
+    is located (`0x00EBBFD0`, `0x00EBDF20`, `0x00EB0A90`, `0x00EAE060`), not ported.
 
 - 2026-10-05 — **Gameplay logic 1:1 pass, part 2** (branch `logic-1to1-b`, 11b / 13c / 14b).
   - **Jump** (`controller.rs` `JumpWork`): `JumpStatePl0010` translated — no take-off

@@ -29,6 +29,7 @@ use mgrr_d3d9::wgsl::{translate, PairOptions, RelativeRange, ShaderInfo, StageBi
 use mgrr_d3d9::{Opcode, Shader as D3dShader};
 use mgrr_formats::bxm::Bxm;
 use mgrr_formats::dat::Dat;
+use mgrr_formats::shadersign::{self, ShaderSign};
 use mgrr_stage::gad::GadWork;
 use mgrr_vfs::Vfs;
 use std::collections::HashMap;
@@ -38,12 +39,19 @@ use std::sync::Arc;
 /// Pixel-shader registers the translated shaders never use (the install's
 /// shaders stop below c204): engine inputs read by the generated overrides.
 pub mod reserved {
-    /// World-space direction towards the key light (w copied to `lightpos.w`).
+    /// World-space direction towards the key light (w copied to `lightpos.w`)
+    /// for scenes without the light manager (the radio face).
     pub const LIGHT_DIR: usize = 240;
+    /// The object's light descriptor (`+0x374`): ambient, light, specular,
+    /// cube slot indices (floats), both stages.
+    pub const LIGHT_DESC: usize = 241;
+    /// (apply-scale column, light-map variant, fog index, 1 = constants
+    /// from the light manager's buffer), both stages.
+    pub const LIGHT_MODE: usize = 242;
 }
 
-/// Object category of the GAD apply scales (`m_scale[6]`).
-/// DEVIATION (inferred, not traced): 0 = player, 3 = stage (BG), 4 = effects.
+/// Object category of the GAD apply scales (`m_scale[6]`), set per object
+/// id by `0x009FD700` (`mgrr_stage::light::object_category`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Category {
     Player = 0,
@@ -51,6 +59,20 @@ pub enum Category {
     Object = 2,
     Stage = 3,
     Effect = 4,
+    Ui = 5,
+}
+
+impl Category {
+    pub fn from_index(c: u8) -> Category {
+        match c {
+            0 => Category::Player,
+            1 => Category::Enemy,
+            3 => Category::Stage,
+            4 => Category::Effect,
+            5 => Category::Ui,
+            _ => Category::Object,
+        }
+    }
 }
 
 /// Vertex attribute locations of the translated vertex shaders (the game's
@@ -97,13 +119,28 @@ pub struct Translated {
     pub texkill: bool,
 }
 
+/// Which of the engine's model passes a translation draws in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Pass {
+    /// The colour pass (the material's own pair).
+    Main,
+    /// A shadow cascade (`0x00A42BA0`): `ModelShaderShadowCaster*`, the
+    /// cascade's light view / projection from the drawing view, D3D depth.
+    Caster,
+    /// The screen-space Z map the shadow receiver reads (`g_Z_sampler`):
+    /// `ModelShaderZMap*`, linear view depth over (near, far).
+    ZMap,
+}
+
 /// The install's shaders and the translations made so far.
 #[derive(Resource)]
 pub struct D3dShaders {
     members: HashMap<String, Arc<Vec<u8>>>,
     /// Material shader name (lower case) → (vso, pso) member names.
     settings: HashMap<String, (String, String)>,
-    cache: HashMap<(String, String), Option<Arc<Translated>>>,
+    /// Material shader name (lower case) → its row's `ShaderSign.dat` record.
+    signs: HashMap<String, ShaderSign>,
+    cache: HashMap<(String, String, Pass), Option<Arc<Translated>>>,
     pub translated: usize,
     pub failed: usize,
 }
@@ -142,8 +179,25 @@ impl D3dShaders {
                 .unwrap_or_else(|| format!("modelshader{}.pso", ps.to_ascii_lowercase()));
             settings.insert(name.clone(), (format!("{}.vso", vs.to_ascii_lowercase()), pso));
         }
-        info!("d3d shaders: {} members, {} shader settings", members.len(), settings.len());
-        Ok(D3dShaders { members, settings, cache: HashMap::new(), translated: 0, failed: 0 })
+        // `ShaderSign.dat`: record k ↔ `<Work>` row k (`0x00FB73D0`).
+        let mut signs = HashMap::new();
+        match vfs.read("ShaderSign.dat").map_err(anyhow::Error::from).and_then(|b| Ok(shadersign::parse(&b)?)) {
+            Ok(recs) => {
+                for (w, s) in works.iter().zip(recs) {
+                    if let Some(n) = w.get("shader_name") {
+                        signs.entry(n.to_ascii_lowercase()).or_insert(s);
+                    }
+                }
+            }
+            Err(e) => warn!("ShaderSign.dat: {e:#}"),
+        }
+        info!("d3d shaders: {} members, {} shader settings, {} signs", members.len(), settings.len(), signs.len());
+        Ok(D3dShaders { members, settings, signs, cache: HashMap::new(), translated: 0, failed: 0 })
+    }
+
+    /// The `ShaderSign.dat` record of a material shader name.
+    pub fn sign(&self, shader_name: &str) -> Option<ShaderSign> {
+        self.signs.get(&shader_name.to_ascii_lowercase()).copied()
     }
 
     /// The (vso, pso) pair of a material shader name.
@@ -170,11 +224,41 @@ impl D3dShaders {
     }
 
     pub fn pair(&mut self, shaders: &mut Assets<Shader>, vs: &str, ps: &str) -> Option<Arc<Translated>> {
-        let key = (vs.to_string(), ps.to_string());
+        self.pair_pass(shaders, vs, ps, Pass::Main)
+    }
+
+    /// The shadow-caster / Z-map shaders of a material (`0x00A085E0`): the
+    /// skinned or `Scr` (rigid) vertex shader as the material's own vertex
+    /// shader reads a bone palette, the `Nki` (alpha-tested) variant for
+    /// `+0x10` / `+0x2C` settings. `None` when the setting draws nothing in
+    /// that pass.
+    pub fn shadow_pair(&mut self, shaders: &mut Assets<Shader>, shader_name: &str, main: &Translated, pass: Pass, event: bool) -> Option<Arc<Translated>> {
+        let sign = self.sign(shader_name)?;
+        let wanted = match pass {
+            Pass::Main => false,
+            Pass::Caster => sign.casts_shadow(),
+            Pass::ZMap => sign.in_zmap(event),
+        };
+        if !wanted {
+            return None;
+        }
+        let skinned = main.vs_ctab.constants.iter().any(|c| c.name == "g_WorldArray");
+        let nki = if sign.nuki() || sign.nuki2() { "nki" } else { "" };
+        let base = match pass {
+            Pass::Caster => "modelshadershadowcaster",
+            _ => "modelshaderzmap",
+        };
+        let vs = if skinned { format!("{base}{nki}.vso") } else { format!("{base}scr{nki}.vso") };
+        let ps = format!("{base}scr{nki}.pso");
+        self.pair_pass(shaders, &vs, &ps, pass)
+    }
+
+    pub fn pair_pass(&mut self, shaders: &mut Assets<Shader>, vs: &str, ps: &str, pass: Pass) -> Option<Arc<Translated>> {
+        let key = (vs.to_string(), ps.to_string(), pass);
         if let Some(t) = self.cache.get(&key) {
             return t.clone();
         }
-        let t = match self.translate(shaders, vs, ps) {
+        let t = match self.translate(shaders, vs, ps, pass) {
             Ok(t) => {
                 self.translated += 1;
                 Some(Arc::new(t))
@@ -189,7 +273,7 @@ impl D3dShaders {
         t
     }
 
-    fn translate(&self, shaders: &mut Assets<Shader>, vs_name: &str, ps_name: &str) -> anyhow::Result<Translated> {
+    fn translate(&self, shaders: &mut Assets<Shader>, vs_name: &str, ps_name: &str, pass: Pass) -> anyhow::Result<Translated> {
         let vb = self.bytes(vs_name).ok_or_else(|| anyhow::anyhow!("{vs_name} not in the shader DATs"))?;
         let pb = self.bytes(ps_name).ok_or_else(|| anyhow::anyhow!("{ps_name} not in the shader DATs"))?;
         let vs = D3dShader::parse(&vb)?;
@@ -208,6 +292,7 @@ impl D3dShaders {
 
         let mut prelude = String::new();
         prelude.push_str(PRELUDE);
+        prelude.push_str(&super::lights::wgsl_prelude());
         // Samplers: 2D at s<n>, cube maps in the cube slots.
         let mut samplers = Vec::new();
         let mut ps_b = StageBindings { constants: "mgrr_ps_c".into(), ..default() };
@@ -238,9 +323,17 @@ impl D3dShaders {
             samplers.push(use_);
         }
         let mut vs_b = StageBindings { constants: "mgrr_vs_c".into(), ..default() };
-        vs_b.prologue = "    mgrr_instance = inp.instance_index;\n    mgrr_world = mesh_functions::get_world_from_local(mgrr_instance);\n".into();
+        vs_b.prologue = "    mgrr_instance = inp.instance_index;\n    mgrr_world = mesh_functions::get_world_from_local(mgrr_instance);\n    mgrr_tag = mesh_functions::get_tag(mgrr_instance);\n".into();
+        // The light manager's object index (the draw's `MeshTag`) for the
+        // pixel stage's point lights.
+        vs_b.flat_varyings.push(("mgrr_tag_v".into(), "mgrr_tag".into()));
+        ps_b.prologue = "    mgrr_tag = inp.mgrr_tag_v;\n".into();
         engine_overrides(&vs_ctab, &mut vs_b, true);
         engine_overrides(&ps_ctab, &mut ps_b, false);
+        if pass != Pass::Main {
+            shadow_overrides(&vs_ctab, &mut vs_b, true);
+            shadow_overrides(&ps_ctab, &mut ps_b, false);
+        }
 
         let opts = PairOptions {
             vs: vs_b,
@@ -251,9 +344,11 @@ impl D3dShaders {
             half_pixel: Some("(vec2<f32>(1.0) / view.viewport.zw)".into()),
             alpha_test: None,
             depth_output: false,
-            color_transform: Some("mgrr_gamma_out".into()),
+            // Shadow / Z-map targets hold depths, not colours.
+            color_transform: (pass == Pass::Main).then(|| "mgrr_gamma_out".into()),
             point_sprite: None,
-            d3d_depth: false,
+            // The cascade projection is the exe's D3DX ortho (z 0..1).
+            d3d_depth: pass == Pass::Caster,
         };
         let source = translate(Some(&vs), Some(&ps), &prelude, &opts)?;
         if std::env::var_os("MGRR_DUMP_WGSL").is_some() {
@@ -261,7 +356,7 @@ impl D3dShaders {
             let _ = std::fs::create_dir_all(dir);
             let _ = std::fs::write(dir.join(format!("{}__{}.wesl", vs_name.replace('.', "_"), ps_name.replace('.', "_"))), &source);
         }
-        let name = format!("{}__{}", vs_name.replace('.', "_"), ps_name.replace('.', "_"));
+        let name = format!("{}__{}__{pass:?}", vs_name.replace('.', "_"), ps_name.replace('.', "_"));
         let shader = super::material::register_runtime_shader(shaders, &name, source, true);
         let mut vertex_inputs = 0u8;
         for &(_, u, i, _) in &vs_info.inputs {
@@ -286,6 +381,7 @@ import bevy_pbr::render::skinning;
 
 var<private> mgrr_instance: u32;
 var<private> mgrr_world: mat4x4<f32>;
+var<private> mgrr_tag: u32;
 
 // Row `r` of a column-vector matrix = D3D9 register `c<base + r>` of the
 // transposed matrix the engine uploads (`0x00F9E7B0`).
@@ -355,11 +451,108 @@ fn engine_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
             }
             // (`eyeLightDir` of the eye shaders is a material parameter, c44/c45.)
             "lightpos" | "g_eyeLightDir" if !vertex => {
-                b.overrides.insert(c.register, format!("mgrr_view_dir(mgrr_ps_c[{}])", reserved::LIGHT_DIR));
+                let stat = format!("mgrr_view_dir(mgrr_ps_c[{}])", reserved::LIGHT_DIR);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, "mgrr_light_pos(D)"));
             }
-            _ => {}
+            "light_Color" => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, "mgrr_light_color(D, M)"));
+            }
+            "ambient_rate_rate" => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, "mgrr_ambient(D, M)"));
+            }
+            "fog" | "g_FogCol" | "g_fogCol" => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, "mgrr_fog_color(M)"));
+            }
+            "fogParam" | "g_FogParam" | "g_fogParam" => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, "mgrr_fog_param(M)"));
+            }
+            // Half a texel of the screen-space shadow mask (`0x00A42ED0`).
+            "g_TargetUvParam" if !vertex => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                let dynv = format!("mgrr_lb[{}u]", super::lights::layout::SHADOW + 2);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, &dynv));
+            }
+            name => {
+                if let Some((slot, pos, ev)) = point_light_slot(name) {
+                    let stat = format!("{}[{}]", b.constants, c.register);
+                    let dynv = format!("mgrr_point({slot}u, {pos}, {ev}, M)");
+                    b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, &dynv));
+                }
+            }
         }
     }
+    // The light-map variant rewrites the first material register
+    // (`ambient_rate`, c40) with `1 − m_LightMapShadowPow` (`0x00FAF0B0`).
+    if !vertex {
+        let stat = format!("{}[40]", b.constants);
+        b.overrides.entry(40).or_insert_with(|| dynamic(&b.constants, 40, &stat, "mgrr_ambient_rate(S, M)"));
+    }
+}
+
+/// Shadow-pass registers (`0x00A3C4F0` per cascade, `0x00A42BA0`): the
+/// cascade's light view-projection / view come from the drawing view (one
+/// Bevy camera per cascade), the per-frame values from the light manager's
+/// buffer (`render::lights::layout::SHADOW`).
+fn shadow_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
+    let s = super::lights::layout::SHADOW;
+    for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
+        let matrix = match c.name.as_str() {
+            "g_ShadowViewProjection" | "g_ShadowViewProj" => Some("view.clip_from_world"),
+            "g_ShadowView" => Some("view.view_from_world"),
+            _ => None,
+        };
+        if let Some(m) = matrix {
+            for r in 0..c.count.min(4) {
+                b.overrides.insert(c.register + r, format!("mgrr_row({m}, {r}u)"));
+            }
+            continue;
+        }
+        let v = match c.name.as_str() {
+            // VS: 1 / far (`+0x8C`); PS: the cascade's depth limit / far.
+            "g_ShadowFarInv" if vertex => format!("vec4<f32>(mgrr_lb[{s}u].x, 0.0, 0.0, 0.0)"),
+            "g_ShadowFarInv" => format!("vec4<f32>(mgrr_lb[{s}u].y, 0.0, 0.0, 0.0)"),
+            "g_nkiBase" => format!("vec4<f32>(mgrr_lb[{s}u].z, 0.0, 0.0, 0.0)"),
+            "g_CameraParam" => format!("mgrr_lb[{}u]", s + 1),
+            _ => continue,
+        };
+        b.overrides.insert(c.register, v);
+    }
+}
+
+/// A register read that switches to the light manager's buffer when the
+/// material's mode register says so: `D` / `M` / `S` in `dynv` stand for the
+/// descriptor, the mode and the static value.
+fn dynamic(arr: &str, _reg: u32, stat: &str, dynv: &str) -> String {
+    let d = format!("{arr}[{}]", reserved::LIGHT_DESC);
+    let m = format!("{arr}[{}]", reserved::LIGHT_MODE);
+    let dynv = dynv.replace("D", &d).replace("M,", &format!("{m},")).replace("M)", &format!("{m})")).replace("(S,", &format!("({stat},"));
+    format!("select({stat}, {dynv}, {m}.w > 0.5)")
+}
+
+/// Point-light registers → (object light slot, position register, `ev`
+/// shader light): slot 1 = `point_light1`, 2 = `point_light2`, 0 = the
+/// muzzle (effect) light, 3..5 the event shaders' three (`0x00FAF2F0`,
+/// `0x00FC9CE0`).
+fn point_light_slot(name: &str) -> Option<(u32, bool, bool)> {
+    Some(match name {
+        "point_light1" => (1, false, false),
+        "point_lightpos1" => (1, true, false),
+        "point_light2" => (2, false, false),
+        "point_lightpos2" => (2, true, false),
+        "muzzle_light" => (0, false, false),
+        "muzzle_lightpos" => (0, true, false),
+        "point_lightEv0" => (3, false, true),
+        "point_lightposEv0" => (3, true, true),
+        "point_lightEv1" => (4, false, true),
+        "point_lightposEv1" => (4, true, true),
+        "point_lightEv2" => (5, false, true),
+        "point_lightposEv2" => (5, true, true),
+        _ => return None,
+    })
 }
 
 /// WMB texture slot a pixel-shader sampler reads, by sampler name (from the
@@ -383,11 +576,40 @@ pub fn slot_for_sampler(name: &str) -> Option<u32> {
 #[derive(Debug, Clone)]
 pub struct SceneConstants {
     pub gad: Option<GadWork>,
+    /// Lights / fog come from the light manager's per-frame buffer
+    /// (`render::lights`); else they are baked from `gad` at upload.
+    pub dynamic: bool,
 }
 
 impl SceneConstants {
     pub fn new(gad: Option<GadWork>) -> Self {
-        SceneConstants { gad }
+        SceneConstants { gad, dynamic: false }
+    }
+
+    /// A scene lit by the light manager (the stage).
+    pub fn managed(gad: Option<GadWork>) -> Self {
+        SceneConstants { gad, dynamic: true }
+    }
+}
+
+/// What the per-draw light code needs of a material and its object.
+#[derive(Debug, Clone, Copy)]
+pub struct MaterialLight {
+    pub category: Category,
+    /// Fog parameter index (`mgrr_stage::light::object_fog`).
+    pub fog: usize,
+    pub sign: Option<ShaderSign>,
+}
+
+impl MaterialLight {
+    /// Apply-scale column (`0x00FAF0B0`): category, or 4 / 5 by the sign.
+    pub fn column(&self) -> usize {
+        let s = self.sign;
+        mgrr_stage::light::scale_column(self.category as u8, s.is_some_and(|s| s.scale4()), s.is_some_and(|s| s.scale5()))
+    }
+
+    pub fn light_map_shadow(&self) -> bool {
+        self.sign.is_some_and(|s| s.light_map_shadow())
     }
 }
 
@@ -401,7 +623,8 @@ fn set(regs: &mut [Vec4], c: &Constant, v: Vec4) {
 /// constant block would (`0x00FC9CE0` / `0x00FC85F0` / `0x00FB0190`):
 /// CTAB defaults, the WMB material parameters from c40, then the stage
 /// lighting / fog / engine switches by name.
-pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], scene: &SceneConstants, category: Category, fog_index: usize) {
+pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], scene: &SceneConstants, light: MaterialLight) {
+    let fog_index = light.fog;
     for (ctab, regs) in [(&t.ps_ctab, &mut mat.ps), (&t.vs_ctab, &mut mat.vs)] {
         for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
             if let Some(d) = &c.default {
@@ -422,24 +645,37 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
             mat.ps[40 + i] = Vec4::from_array(v);
         }
     }
-    let cat = category as usize;
+    // Baked values (scenes without the light manager): the Work's slot 0
+    // lights through the per-draw code's formulas (`0x00FAC7D0`).
+    let col = light.column();
     let gad = scene.gad.as_ref();
     let light0 = gad.and_then(|g| g.dir.first());
     let amb0 = gad.and_then(|g| g.ambient.first());
     let fog0 = gad.and_then(|g| g.fog.get(fog_index).or(g.fog.first()));
-    let light_color = light0.map_or(Vec3::ONE, |l| l.premultiplied() * l.apply_scale[cat]);
+    let light_color = light0.map_or(Vec4::ONE, |l| (l.premultiplied() * l.apply_scale[col]).extend(l.spec_rate * l.spec_apply_scale[col]));
     let light_dir = light0.map_or(Vec3::new(0.0, 1.0, 0.0), |l| l.direction());
-    let ambient = amb0.map_or(Vec3::splat(0.5), |a| a.premultiplied() * a.apply_scale[cat]);
+    let lms = gad.map_or(Vec3::ONE, |g| g.light_map_shadow_pow);
+    let mut ambient = amb0.map_or(Vec4::new(0.5, 0.5, 0.5, 1.0), |a| (a.premultiplied() * a.apply_scale[col]).extend(light0.map_or(1.0, |l| l.cube_rate * l.cube_apply_scale[col])));
+    if light.light_map_shadow() {
+        ambient = lms.extend(ambient.w);
+        mat.ps[40] = (Vec3::ONE - lms).extend(mat.ps[40].w);
+    }
     let (fog_color, fog_near, fog_far) = fog0.map_or((Vec3::splat(0.5), 1.0e6, 1.0e6 + 1.0), |f| (f.color.truncate(), f.near, f.far));
     // fogParam: fog factor = saturate((z_view + y) * x), 1 at near, 0 at far
     // (view space looks down -z: z_view = -distance).
     let fog_param = Vec4::new(1.0 / (fog_far - fog_near).max(1e-3), fog_far, 0.0, 0.0);
-    mat.ps[reserved::LIGHT_DIR] = light_dir.extend(0.0);
+    // `lightpos.w` = 1 (`0x00FAC7D0`).
+    mat.ps[reserved::LIGHT_DIR] = light_dir.extend(1.0);
+    let mode = Vec4::new(col as f32, if light.light_map_shadow() { 1.0 } else { 0.0 }, fog_index as f32, if scene.dynamic && std::env::var_os("MGRR_STATIC_LIGHTS").is_none() { 1.0 } else { 0.0 });
+    for regs in [&mut mat.ps, &mut mat.vs] {
+        regs[reserved::LIGHT_DESC] = Vec4::ZERO;
+        regs[reserved::LIGHT_MODE] = mode;
+    }
     for (ctab, regs, vertex) in [(&t.ps_ctab, &mut mat.ps, false), (&t.vs_ctab, &mut mat.vs, true)] {
         for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
             match c.name.as_str() {
-                "light_Color" => set(regs, c, light_color.extend(1.0)),
-                "ambient_rate_rate" => set(regs, c, ambient.extend(1.0)),
+                "light_Color" => set(regs, c, light_color),
+                "ambient_rate_rate" => set(regs, c, ambient),
                 "fog" | "g_FogCol" | "g_fogCol" => set(regs, c, fog_color.extend(0.0)),
                 "fogParam" if vertex => set(regs, c, fog_param),
                 "fogParam" | "g_FogParam" | "g_fogParam" => set(regs, c, fog_param),
@@ -450,8 +686,12 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
                 // need it as coverage, so 1).
                 "prefogcolor_enhance" | "finalcolor_enhance" => set(regs, c, Vec4::ONE),
                 "g_All_Offset" | "g_All_OffsetSp" | "g_uvOffset" => set(regs, c, Vec4::ZERO),
-                // No shadow maps yet: g_ShadowUse = 1 lights every pixel.
-                "g_ShadowUse" => set(regs, c, Vec4::ONE),
+                // shadow = saturate(mask.z + g_ShadowUse): 0 under the light
+                // manager (the screen-space mask of `render::shadow`), 1 =
+                // fully lit elsewhere. DEVIATION (inferred): the exe takes it
+                // per draw from the draw block's `+0x364` (`0x00A16950`),
+                // whose writer is not traced; every managed draw uses 0.
+                "g_ShadowUse" => set(regs, c, if scene.dynamic { Vec4::ZERO } else { Vec4::ONE }),
                 "g_ShadowFarInvPs" | "g_ShadowFarInv" => set(regs, c, Vec4::ZERO),
                 "g_TargetUvParam" => set(regs, c, Vec4::ZERO),
                 // Point / muzzle / spot lights off (w = 0 range).
@@ -464,12 +704,6 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
                 "g_SkyHemisphereColor" | "g_GroundHemisphereColor" => set(regs, c, Vec4::ZERO),
                 _ => {}
             }
-        }
-    }
-    // Specular scale per category (`m_SpecApplyScale`): specularParam.x.
-    if let (Some(l), Some(c)) = (light0, t.ps_ctab.by_name("specularParam")) {
-        if let Some(r) = mat.ps.get_mut(c.register as usize) {
-            r.x *= l.spec_apply_scale[cat];
         }
     }
 }

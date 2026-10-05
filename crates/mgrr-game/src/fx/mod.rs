@@ -592,7 +592,7 @@ impl Effects {
 
     /// GPU image of a texture frame (raw UNORM: the effects pass works on
     /// gamma values, as the game; clamp), uploaded on first use.
-    fn image(&mut self, key: TexKey, images: &mut Assets<Image>, bc: bool) -> Option<Handle<Image>> {
+    pub(crate) fn image(&mut self, key: TexKey, images: &mut Assets<Image>, bc: bool) -> Option<Handle<Image>> {
         let k = key.as_u64();
         if let Some(h) = self.images.get(&k) {
             return h.clone();

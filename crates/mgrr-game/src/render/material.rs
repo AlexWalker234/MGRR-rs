@@ -31,6 +31,7 @@ use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, Face, RenderPipelineDescriptor, SpecializedMeshPipelineError};
+use bevy::render::storage::ShaderBuffer;
 use bevy::shader::Shader;
 use mgrr_render::Lighting;
 
@@ -181,6 +182,10 @@ pub struct D3dMaterial {
     #[texture(36, dimension = "cube")]
     #[sampler(37)]
     pub c1: Option<Handle<Image>>,
+    /// The light manager's per-frame buffer (`render::lights`), shared by
+    /// every material of the stage; a dummy for the rest.
+    #[storage(38, read_only)]
+    pub lights: Handle<ShaderBuffer>,
     /// Fragment shader (a WESL/WGSL module with one `@fragment` entry that
     /// takes `bevy_pbr::render::forward_io::VertexOutput`).
     pub fragment: Handle<Shader>,
@@ -190,6 +195,9 @@ pub struct D3dMaterial {
     /// Translated D3D9 vertex shader: bit `n` = it reads vertex attribute
     /// location `n` (`render::d3d::vertex_input`); 0 = Bevy's layout.
     pub vertex_inputs: u8,
+    /// Drawn into a depth target of the shadow passes (`R32Float`: no
+    /// blending).
+    pub depth_target: bool,
 }
 
 impl Default for D3dMaterial {
@@ -215,10 +223,12 @@ impl Default for D3dMaterial {
             s15: None,
             c0: None,
             c1: None,
+            lights: super::lights::LIGHTS_BUFFER,
             fragment: MODEL_SHADER,
             vertex: None,
             state: RenderState::default(),
             vertex_inputs: 0,
+            depth_target: false,
         }
     }
 }
@@ -283,11 +293,12 @@ pub struct D3dMaterialKey {
     pub vertex: Option<Handle<Shader>>,
     pub cull: CullMode,
     pub vertex_inputs: u8,
+    pub depth_target: bool,
 }
 
 impl From<&D3dMaterial> for D3dMaterialKey {
     fn from(m: &D3dMaterial) -> Self {
-        D3dMaterialKey { fragment: m.fragment.clone(), vertex: m.vertex.clone(), cull: m.state.cull, vertex_inputs: m.vertex_inputs }
+        D3dMaterialKey { fragment: m.fragment.clone(), vertex: m.vertex.clone(), cull: m.state.cull, vertex_inputs: m.vertex_inputs, depth_target: m.depth_target }
     }
 }
 
@@ -351,6 +362,11 @@ impl Material for D3dMaterial {
         }
         if let Some(f) = descriptor.fragment.as_mut() {
             f.shader = k.fragment.clone();
+            if k.depth_target {
+                for t in f.targets.iter_mut().flatten() {
+                    t.blend = None;
+                }
+            }
         }
         descriptor.primitive.cull_mode = match k.cull {
             CullMode::None => None,
