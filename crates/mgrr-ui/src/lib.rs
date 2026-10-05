@@ -26,6 +26,7 @@ pub mod strip;
 pub mod subtitle;
 pub mod text;
 pub mod title;
+pub mod tutorial;
 
 pub use layout::{LayoutInstance, MessageSource, NodeOverride, Root};
 pub use package::{PassSink, UiLibrary, UiPackage, UiTextureSink};

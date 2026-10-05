@@ -181,7 +181,9 @@ MGRR-rs/
                           gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
                           menu), player HUD (hud.rs: prologue white hud_white0022 / black
                           hud_black0022), strip.rs (cUIEx0003/0501 strips), ckmsg subtitles
-                          (by sequence or radio line event), radio.rs (hud0016 radio face window)
+                          (by sequence or radio line event), radio.rs (hud0016 radio face window),
+                          damage.rs (low-life redout hud0005 / hud0018), tutorial.rs (combat manual
+                          hud0004 + TutorialSet.tsd), channel noise in layout.rs, 0x8003 button icons
     mgrr-d3d9/            D3D9 shader bytecode (vs/ps 3.0): parser, CTAB, disassembler, WGSL
                           translator with D3D9 semantics (pure, no I/O); docs/shaders.md
     mgrr-cut/             plane slicing of meshes into closed capped pieces (welded loops,
@@ -218,7 +220,9 @@ MGRR-rs/
                           from CameraFactor*.bxm, lock-on + Zandatsu views), fx/ (live
                           effects, attachment, room effects, gamma-space fx pass with the
                           game's blend table, tracers), ui/ (mgrr-ui + gamma-space UI pass,
-                          combat.rs the battle HUD, boss.rs the boss gauge hud0022), audio.rs (mgrr-audio resource), camera.rs,
+                          combat.rs the battle HUD, boss.rs the boss gauges hud0022 / hud_white0023), screen/
+                          (ScreenPlugin: Blade Mode / slow screens = core EST 0/1/2, esp20 camera
+                          shake, blur.rs the esp09 zoom blur pass), audio.rs (mgrr-audio resource), camera.rs,
                           input.rs (pad block, key config, input scripts), title.rs, ingame.rs,
                           capture.rs (headless deterministic --screenshot / --record);
                           examples/ player_sim (headless controller run) + collision_map +
@@ -255,6 +259,8 @@ MGRR-rs/
     bosses.md             Metal Gear RAY: classes / addresses, action table, think tables,
                           hit points / parts / weak, QTE, roof, missile run, free cut, gauge,
                           music, deviations
+    screen.md             screen / HUD feedback: Blade Mode + slow screens, camera shake, zoom blur,
+                          low-life redout, boss gauges, gauge boot-up, batteries, combat manual, gaps
     radio.md              radio dialogue: data, exe map, codec manager rules, face window,
                           ducking, phase triggers, RAY's hint flags, R-00 conversations, gaps
     shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
@@ -740,6 +746,19 @@ Music gotchas (`docs/audio.md` "Music", `docs/formats/bnk.md`):
 - Decoded music is big (165 s stereo ≈ 63 MB as f32): `preload_music` decodes a
   start event's media up front so the realtime callback does not stall.
 
+Screen / HUD gotchas (`docs/screen.md`):
+- R-00's boss gauge is **`hud_white0023`** (`cEnemyEnergyGaugePrologue`), not `hud0022`: bosses feed
+  the prologue class when `0x01BEA090` bit 31 is set. Its bar is hit points / maximum (no 0.009).
+- `esp20`'s `FWK` byte 4 = 1 (the common case: core 333's explosion) is the **axis** shake (eye /
+  target offsets from the `PSSA` / `RTSA` sines), not the triangle shake.
+- Screen-space (bone -3) records of core 000 / 002 give **width × height**; a flare's children
+  give width × aspect. Type 13 (the Blade Mode hexagons) repeats its texture.
+- The combat manual's texts are in the **phase's ckmsg bank** (not a UI MCD); `TutorialSet.tsd`
+  in `core/coreui.dat` is empty, the DLC UI packs carry the table. `TutorialStart` (pa10: id 0)
+  comes from `pa10.trg` at 2.08 s.
+- Black-gauge batteries show value / max every frame: no slide (Zandatsu refills at once).
+- `MGRR_NO_SCREEN_FX=1` removes the Blade Mode / slow overlays (A/B), `MGRR_FX_LOG=1` logs shakes.
+
 UI gotchas (`docs/ui.md`, `docs/formats/{uid,mcd,usm}.md`):
 - `ui/ui_<name>_us.dat` is the English copy; the plain `ui_<name>.dat` of a localized
   package is Japanese. Same for `ckmsg/ckmsg_<phase>_us.dat`. The exe names packages by
@@ -849,7 +868,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 14b | **RAY follow-ups**: the left-arm QTE (`9050`..) and the severed arm object `em0201`; the stream's `NEWTOWER` paths (5-frame interval, real speed); roof cycle entries 6 / 7 / 9 (`0x00555980`, `0x00557130`) and the move's descent; the scripted end (`90A4` / `90AC`) instead of the free cut; posture-layer + stomp-layer blending, head IK, the leap curve `0x00AFB2B0`; the 18 m proxy's collision filter; the `0xBA` laser bullets' drawing; the event cameras and cutscenes (`btl_ray_ev`, with 16); Raiden's face motions (`Pl0106`); ~~fx known gaps: lens flares~~ (drawn since 14fx) | ⏳ | the RAY fight matches footage beat for beat |
 | 14f | **Feedback fix pass** (owner items 1–5): Blade Mode weak-point markers (`hud0025`) and the exe's Zandatsu rule (soldier stun `0xA0005`.., datsu target bone + 0.1 m test, the `et0501` gut posed by its motions on the cut half, in the left hand; Gekko, RAY markers); no Gekko in R-00 below Very Hard; ninja run gears / mirrored units / lean blend / foot-phase stops / release grace; Raiden's footstep, landing, gear-up and slide effects (`EffectAttr` calls); Blade Mode with energy (slow, tone, slow sounds) vs without (the prologue), 斬 only on chance slows; the Custom Body's sheath texture | ✅ | each item from the exe (`docs/combat.md`, `docs/player.md`, `docs/enemies.md`, `docs/blademode.md`) |
 | 14fx | **Effects accuracy**: the EST record hierarchy (groups, sub-ids, start delays, spawners `esp01` / `esp02`, flares `esp18`, global effect flags `esp105`), the blend table per record in a gamma-space fx pass, flipbook rules, soft particles, camera near / far / pitch fades, bone / screen / camera attachment, trail particles, GPU multi bursts, lights, ambient volumes (`esp07`), room effect areas + `.sst` (R-00's fires and smoke), `EffectTrack` release, RAY's missiles / QTE / parry effects | ✅ | RAY's fight without wrong swirls / washes, its parry / QTE flares drawn; R-00's fires, smoke columns, embers and haze placed from the exe's area data; 22 / 50 PART types (71 % of records) simulated (`docs/fx.md`) |
-| 14fx-b | **Effects follow-ups**: effect models (12 / 60), bouncing debris (32), the screen post effect (9), distortion / shimmer, camera shake (20), effect sound ids (25), unidentified types 36 / 44 / 17 / 15 / 114 | ⏳ | every effect type of R-00 and RAY drawn |
+| 14fx-b | **Effects follow-ups**: effect models (12 / 60), bouncing debris (32), distortion / shimmer, effect sound ids (25), unidentified types 36 / 44 / 17 / 15 / 114 (camera shake 20 and the screen post effect 9: done in 14s) | ⏳ | every effect type of R-00 and RAY drawn |
+| 14s | **Screen and HUD effects**: Blade Mode / slow screens (core EST 0 / 1 / 2: hex frame, vignette, starburst, esp09 blur), esp20 camera shake (triangle + axis shakes), esp09 zoom blur (translated `espshaderscreenblur`), low-life redout (`hud0005` / `hud0018`, <30 % / <10 %, redout SE + BGM), RAY's prologue gauge `hud_white0023`, white gauge boot-up timing, instant battery display + full flash + battery SEs, combat manual (`hud0004`, `TutorialSet.tsd`, button icons), UI channel noise | ✅ | each from the exe (`docs/screen.md`); follow-ups: white-gauge colours vs footage (render-list order / grid opacity), `cBodyLine` boot lines, esp09 `g_Blur`, `cDepressionScreenDisp`, checkpoint / ALERT / radar / combo-log HUDs, extensions 2 / 502 / 1000 / 1010 |
 | 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next (Sam) | each boss fight playable start to finish |
 | 14r | **Radio dialogue**: codec sequences (`.rad`), the phase triggers that start them (`.trg` / `.tgs`), voice + subtitle + the `hud0016` face window with the 3D speaker, bus ducking | ✅ | R-00's radio calls play from the game's own triggers (pa10's Boris calls incl. the limo call with his face, RAY's hints from RAY's flags, pa70's train calls) with the music ducked (`docs/radio.md`) |
 | 14r-b | **Radio follow-ups**: the codec call menu (`cCodecMenu`, `Codec_<n>st.rad`, forced codec windows), subtitle paging, the face shader / blinks / point light, starters of `pa10_ENM_1` / `pa15_008` / Sam's taunts, RAY's battery flag 0x2E and roof flag 0x33, the mission-flow actions (with 15) | ⏳ | every radio call of the game plays as in footage |
@@ -1013,14 +1033,14 @@ and Read the PNG.
 | Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | the rest of the post chain not reverse-engineered yet |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
-| Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 22 of 50 PART types simulated (no effect models, debris, distortion, screen post effect, camera shake); lights as depth-masked glows, not engine lights; ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | `docs/fx.md` (§7 14fx-b) |
+| Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 24 of 50 PART types simulated (no effect models, debris, distortion; camera shake and the zoom blur in `crate::screen`); lights as depth-masked glows, not engine lights; ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | `docs/fx.md` (§7 14fx-b) |
 | Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, bus volumes + auto-ducking from `Init.bnk` (per 800-frame block), no bus effects/RTPCs/HDR, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
 | Effect sounds | `esp25` objects post sound id FWK u32 1 | viewer posts `--fx-sound` when an `--fx` effect fires; the game collects `esp25` cues but does not post them | the sound id table is not traced |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
 | Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
-| UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
-| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode, subtitles from the radio; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up blink sequences replaced by a fade; item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
+| UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise (`0x00CAB9F0`) | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
+| UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode, subtitles from the radio; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up body lines (`cBodyLine`) not drawn (timing as the exe); item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
 | Player controller | `Pl0000` + `StateMachineFactoryPl0010` states, `Pl0000` attack actions | `player::controller::Act` (Idle/Walk/Run/Stop/NinjaRun/NinjaStop/Jump/Fall/Land/Vault/Attack/Sheathe) with the exe's motions, turn function and constants; attack chains = 21xx / 22xx motions in order through their `FlagsTrack` windows; walk/run threshold, jump speed, sheathe delay inferred | combo table and parkour states not traced (`docs/player.md`) |
 | Character physics | Havok `hkpCharacterProxy` (capsule 1.8 / 0.35, gravity × 5 × 0.75) in an `hkpWorld` | the same capsule swept as 3 spheres through our BVH of the HKX triangles (collide and slide, 0.3 m step, 50° slope, 0.25 m snap — inferred), world gravity 9.8 inferred | proxy cinfo not recovered; MOPP not interpreted |
 | Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: CameraFactor entry selection + easing, the exe's pivot follow (1.4 m, ViewFollowH/V) and look-at height smoothing; stick / mouse speeds, pitch return, yaw types, wall probe inferred; other camera states missing | angle / distance code not traced |
@@ -1039,6 +1059,7 @@ and Read the PNG.
 | RAY movement / attacks | 18 m Havok proxy; `0xBA` laser bullets; `NEWTOWER` missile-stream paths; posture + stomp layer blends | ground follow under the root (walls 12 m up stop it); beams as additive cylinders through placed objects and `musen` walls; stream missiles straight at Raiden at 0.35× speed every 30 frames; the nearest layer's motion; incoming cue for RAY volumes within 6 m and a 24 m weak lunge (so the parry is reachable); roof cycle entries 6 / 7 / 9 skipped | proxy filter, bullets and paths not traced (§7 14b) |
 | Radio | codec manager + `cCodecRealTimeDispParts` (face drawn in the UI with `uicustomobjmodelradioshader`, random blink / glance motions), the per-frame trigger update, the codec call menu | sequences, queue and steps as the exe (`radio/codec.rs`); the face model rendered with its own translated shaders by a second camera into a texture (FOV 24° inferred, point light off, talk / idle motions looped); trigger windows / delay / repeat from the data (update loop not found); mission-flow actions only logged; no codec call menu, no subtitle paging | `docs/radio.md` |
 | Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | drawn as screen-space flares (`esp18`); `fx::KNOWN_GAPS` is empty (`--fx-known-gaps` kept); flare facing limits and occlusion helpers approximated by a depth test at the source pixel | `docs/fx.md` |
+| Screen effects | camera shake object `0x01DC5F60` (`cCameraShakeOld` / axis), `esp09` draw work `g_Blur`, the UI render list | `crate::screen`: the exe's request / triangle-wave maths; axis shake offsets from the `PSSA` / `RTSA` sines (field layout and evaluation inferred, target 4 m ahead); `g_Blur` = (0, −1, −2, −3)·0.02·width; Blade Mode tone through `filter00` in Blade Mode and slows (footage); screen-space sizes w × h with pixel size velocities, type 13 tiled per pixel; combat manual layout and position from footage; button icons from the pad column only | not traced (`docs/screen.md`) |
 | Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
@@ -1567,3 +1588,31 @@ and Read the PNG.
     RAY entrance, arena fires / missiles, QTE; base commit `1e25891` vs this branch).
   - **Gaps** (§7 14fx-b): effect models, debris, distortion, screen post effect, camera
     shake, sound ids, unidentified types.
+- **2026-10-05** — **Screen and HUD effects (§7 14s) ✅** (`docs/screen.md`; branch `screen-hud`).
+  Owner: effects on the screen in reaction to play, RAY's gauge like the R-00 footage, Blade Mode
+  look, instant Zandatsu refill, full-gauge electricity, the combat manual.
+  - **RAY's gauge**: `Em0200_preUpdate` feeds `cEnemyEnergyGaugePrologue` (`hud_white0023`, bottom
+    right: "MG RAY <MOD.>", percentage, bar) in the prologue; 5-frame blink-in + state 5
+    (`0x00D2E0D0`), white life slide in hit points, 60-frame lost part (`0x00D237C0`).
+  - **Blade Mode / slow screens**: core EST 0 / 2 on Zangeki enter (`0x00BD9220`), EST 0 / 1 on a
+    slow (`0x00BC27A0`): hexagon frame, vignette, starburst, esp09 blur; the blue tone follows Blade
+    Mode or a slow (footage).
+  - **Camera shake**: `esp20` → `cCameraShakeOld` (`0x00DB1FC0` / `0x00DA3B30` / `0x00DA3CA0`) and the
+    axis shake (`0x00DA39C0`); explosions, RAY's stomps and hits shake from their EST data.
+  - **Zoom blur**: `esp09` with `espshaderscreenblur.pso` translated at boot (`screen/blur.rs`).
+  - **Low-life redout**: `cDamageDisp(Prologue)` `hud0005` / `hud0018` below 30 % / 10 % life, its
+    state machine (`0x00CEB800`), `core_se_btl_redout_in/out`, `bgm_Redout_Enter/Exit`; UI channel
+    noise (`0x00CAB9F0`) for its glitch blocks.
+  - **Gauges**: white boot-up timing (`0x00D3C7D0`), black batteries shown instantly with the
+    colour / lost / full sounds and the full flash (node 93 + cell outlines, `0x00D2CFE0`).
+  - **Combat manual**: `hud0004` from `TutorialSet.tsd` + the ckmsg bank, `TutorialStart` routed from
+    the phase triggers, set 0x10 in R-00's Blade Mode, rows lit by their inputs; `0x8003` button
+    icons from the `core` atlas (`0x00CF8890` tables).
+  - **Tools**: `mgrr-tool uid` prints layer / noise / extension data, `MGRR_EFF_MOVE=1 mgrr-tool eff`
+    prints MOVE and FWK / FVWK / sine blocks.
+  - **Captures** `progress/2026-10-05_screen_hud.mp4` (30 s: R-00 fight with the manual, parry slow
+    screen + blur, Blade Mode screen, Zandatsu; RAY with the prologue gauge and shakes; the redout;
+    the black HUD's refill) and `_screen_hud.png` (3x2 incl. our RAY gauge over the owner's reference).
+  - **Gaps**: white-gauge colours vs footage (render-list order / `cUIEx0501` grid opacity),
+    `cBodyLine`, esp09 `g_Blur`, sine field meanings, `cDepressionScreenDisp`, checkpoint / ALERT /
+    radar / combo-log HUDs, extensions 2 / 502 / 1000 / 1010.

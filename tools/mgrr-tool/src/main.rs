@@ -554,7 +554,7 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 n.layer,
                 n.unknown_54,
                 n.noise.iter().enumerate().filter(|(_, z)| z.is_active()).map(|(k, z)| format!("{k}:{:.2}s/{}x{:.2}", z.duration, z.steps, z.amplitude)).collect::<Vec<_>>().join(","),
-                n.extension,
+                if n.extension != 0 { format!("{} {:?}", n.extension, n.extension_data) } else { "0".into() },
                 draw(&n.draw),
                 indent = n.depth as usize * 2
             );
@@ -948,6 +948,16 @@ fn main() -> Result<()> {
                         println!("       {:?}", r.emitter());
                         if std::env::var_os("MGRR_EFF_MOVE").is_some() {
                             println!("       {:?}", r.movement());
+                            for b in &r.blocks {
+                                if matches!(&b.tag, b"RTSA" | b"PSSA" | b"SZSA" | b"FVWK" | b"FWK ") {
+                                    let f: Vec<String> = b.data.as_chunks::<4>().0.iter().map(|w| {
+                                        let v = f32::from_le_bytes(*w);
+                                        let u = u32::from_le_bytes(*w);
+                                        if v.is_finite() && (v == 0.0 || v.abs() > 1e-6 && v.abs() < 1e7) { format!("{v}") } else { format!("{u:#x}") }
+                                    }).collect();
+                                    println!("       {} {}", String::from_utf8_lossy(&b.tag), f.join(" "));
+                                }
+                            }
                         }
                         println!("       blocks {tags:?}");
                     }

@@ -24,9 +24,12 @@
 //!   parts (MID / LOW / EMPTY), 16 shakes the gauge on damage.
 //!
 //! Both are mostly drawn by `cUIEx0501` nodes (`strip.rs`): scanlines, red
-//! offsets, row jitter. DEVIATION: the values come from the caller (no
-//! player state yet); the gauges' boot-up blink sequences (`0x00D3C7D0`
-//! cases 0–8) are replaced by a plain fade-in; the item row is hidden.
+//! offsets, row jitter. The values come from the caller. The white gauge
+//! boots up with the exe's timing (`0x00D3C7D0`; DEVIATION: its body lines
+//! `cBodyLine` are not drawn), the prologue boss gauge (`boss_prologue`,
+//! `hud_white0023`) blinks in as `0x00D2E0D0`; the black gauge's batteries
+//! show their value at once (`0x00D2CFE0`) and post their sounds
+//! (`take_sounds`). The item row is hidden.
 
 use crate::layout::{LayoutInstance, MessageSource};
 use crate::package::UiLibrary;
@@ -263,7 +266,7 @@ impl PlayerHud {
             if self.boss {
                 // `0x00D2E0D0`: the panel shows on even frames for 5 frames,
                 // then state 5.
-                panel(&mut self.layout, f % 2 == 0);
+                panel(&mut self.layout, f.is_multiple_of(2));
                 if f >= 4 {
                     panel(&mut self.layout, true);
                     self.layout.play_state(lib, 5);
@@ -278,7 +281,7 @@ impl PlayerHud {
                 // the panel 4 frames, then state 5 fades it in.
                 const LINES_END: u32 = 25 + 12 + 12 + 1;
                 if f >= LINES_END {
-                    panel(&mut self.layout, (f - LINES_END) % 2 == 0);
+                    panel(&mut self.layout, (f - LINES_END).is_multiple_of(2));
                 }
                 if f >= LINES_END + 4 {
                     panel(&mut self.layout, true);

@@ -72,6 +72,10 @@ pub struct ScreenFx {
 /// player's state.
 fn screen_effects(status: Res<PlayerStatus>, fx: Option<ResMut<Effects>>, mut s: ResMut<ScreenFx>) {
     let Some(mut fx) = fx else { return };
+    // Debug aid: `MGRR_NO_SCREEN_FX=1` leaves the Blade Mode / slow screens out.
+    if std::env::var_os("MGRR_NO_SCREEN_FX").is_some() {
+        return;
+    }
     let in_blade = status.active && status.blade.is_some();
     match (in_blade, s.blade) {
         (true, None) => {
@@ -129,14 +133,18 @@ pub struct CameraShake {
     pub offset: Vec3,
     /// The camera position after the offset (to tell a re-placed camera).
     written: Option<Vec3>,
-    /// Requests accepted / axis requests (not reproduced) so far.
+    /// The rotation before an axis shake turned the camera.
+    base_rotation: Option<Quat>,
+    /// Requests accepted / axis requests so far.
     pub requests: u32,
     pub axis_requests: u32,
+    /// This frame's axis shake: eye and target offsets (camera-yaw space).
+    axis: Option<(Vec3, Vec3)>,
 }
 
 impl Default for CameraShake {
     fn default() -> Self {
-        CameraShake { active: false, priority: 0, t: 0.0, half: 0.0, sign: Vec2::ONE, amp: Vec2::ZERO, duration: 0.0, decay: 1.0, rng: 0x1234_5678, offset: Vec3::ZERO, written: None, requests: 0, axis_requests: 0 }
+        CameraShake { active: false, priority: 0, t: 0.0, half: 0.0, sign: Vec2::ONE, amp: Vec2::ZERO, duration: 0.0, decay: 1.0, rng: 0x1234_5678, offset: Vec3::ZERO, written: None, base_rotation: None, requests: 0, axis_requests: 0, axis: None }
     }
 }
 
@@ -144,6 +152,9 @@ impl Default for CameraShake {
 const MIN_AMPLITUDE: f32 = 0.05;
 /// Metres per unit of amplitude (`DAT_0163B728`).
 const AMPLITUDE_SCALE: f32 = 0.1;
+/// Distance of the look-at point an axis shake moves (*inferred*: the
+/// follow camera's typical eye–target distance).
+const AXIS_TARGET: f32 = 4.0;
 
 impl CameraShake {
     /// The game's LCG (`0x01DD0814`): a random sign.
@@ -159,13 +170,18 @@ impl CameraShake {
 
     /// `0x00DB1FC0`: a request (amplitude, half period, duration 1, decay 1).
     pub fn request(&mut self, r: &ShakeRequest) -> bool {
-        if r.axis {
+        if (self.active || self.axis.is_some()) && r.priority < self.priority {
+            return false;
+        }
+        if let Some(a) = r.axis {
+            // `0x00DA39C0`: the offsets hold for this frame (flag 0x10).
+            self.axis = Some(a);
+            self.active = false;
+            self.priority = r.priority;
             self.axis_requests += 1;
-            return false;
+            return true;
         }
-        if self.active && r.priority < self.priority {
-            return false;
-        }
+        self.axis = None;
         let half = if r.period == 0.0 { 1.0 } else { r.period };
         self.amp = Vec2::splat(r.amplitude);
         self.half = half;
@@ -209,6 +225,9 @@ impl CameraShake {
 /// requests to the shake and offset the camera (eye and target together).
 fn camera_shake(fx: Option<Res<Effects>>, mut shake: ResMut<CameraShake>, mut cams: Query<&mut Transform, With<crate::camera::GameCamera>>) {
     if let Some(fx) = fx {
+        if !fx.shakes.is_empty() && std::env::var_os("MGRR_FX_LOG").is_some() {
+            debug!("esp20 requests {:?}", fx.shakes);
+        }
         for r in &fx.shakes {
             shake.request(r);
         }
@@ -217,12 +236,33 @@ fn camera_shake(fx: Option<Res<Effects>>, mut shake: ResMut<CameraShake>, mut ca
     // A camera nobody re-placed this tick still carries last tick's offset.
     if shake.written == Some(t.translation) {
         t.translation -= shake.offset;
+        if let Some(r) = shake.base_rotation {
+            t.rotation = r;
+        }
     }
+    shake.base_rotation = None;
     let o = shake.step();
-    // The exe rotates (x, y, 0) by the camera's yaw: right stays level.
+    // The exe rotates the offsets by the camera's yaw: right stays level.
     let fwd = t.forward().as_vec3();
     let right = Vec3::new(-fwd.z, 0.0, fwd.x).normalize_or_zero();
-    let offset = right * o.x + Vec3::Y * o.y;
+    let ahead = Vec3::Y.cross(right);
+    let mut offset = right * o.x + Vec3::Y * o.y;
+    if let Some((eye, target)) = shake.axis.take() {
+        // `0x00DA3F20`: eye and target move by their offsets; the target
+        // is taken `AXIS_TARGET` m ahead (*inferred*).
+        let e = right * eye.x + Vec3::Y * eye.y + ahead * eye.z;
+        let g = right * target.x + Vec3::Y * target.y + ahead * target.z;
+        let look = t.translation + fwd * AXIS_TARGET + g;
+        shake.base_rotation = Some(t.rotation);
+        offset += e;
+        let eye_pos = t.translation + offset;
+        if (look - eye_pos).length_squared() > 1e-6 {
+            t.look_at(look, Vec3::Y);
+        }
+    }
+    if (offset != Vec3::ZERO || shake.base_rotation.is_some()) && std::env::var_os("MGRR_FX_LOG").is_some() {
+        info!("camera shake {:.3} m (requests {}, axis {})", offset.length(), shake.requests, shake.axis_requests);
+    }
     t.translation += offset;
     shake.offset = offset;
     shake.written = Some(t.translation);
@@ -245,7 +285,7 @@ mod tests {
     #[test]
     fn shake_from_requests() {
         let mut s = CameraShake::default();
-        let r = ShakeRequest { amplitude: 6.0, period: 3.0, priority: 0, axis: false };
+        let r = ShakeRequest { amplitude: 6.0, period: 3.0, priority: 0, axis: None };
         assert!(s.request(&r));
         let o = s.step();
         assert!((o.x.abs() - 0.2).abs() < 1e-5 && (o.y.abs() - 0.2).abs() < 1e-5, "{o}");

@@ -245,7 +245,10 @@ letter spacing); a half-cell space follows the colon.
   scripts life / energy / cells / BP). The white life slides as the game's
   (`0x00D24020`, in units of a 1000-point bar); the black bars slide at 0.6
   of the bar per second.
-* The boss gauge is `hud0022` (`cEnemyEnergyGauge`, bottom right).
+* The boss gauge is `hud0022` (`cEnemyEnergyGauge`, bottom right) after the
+  prologue and `hud_white0023` (`cEnemyEnergyGaugePrologue`) in R-00; the low-life
+  redout (`hud0005` / `hud0018`), the combat manual (`hud0004`), gauge boot-ups and
+  battery states: `docs/screen.md`.
 
 ### Subtitles (`subtitle.rs`)
 
@@ -298,8 +301,9 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
 
 * **Strips** (`cUIEx0003` / `0501`) follow the exe's data, random generator
   and shaders, but the jitter timing is not compared frame by frame. Other
-  extensions (2, 502, 1000, 1010) are ignored, and so is channel noise
-  (`0x00CAB9F0`). Extension 500 (3D model) draws only a texture the caller
+  extensions (2, 502, 1000, 1010) are ignored. Channel noise (`0x00CAB9F0`) is
+  drawn: a new random offset per channel every `duration / steps` (stepping
+  inferred). `0x8003 n` button icons are drawn from the `core` atlas (pad icons). Extension 500 (3D model) draws only a texture the caller
   sets (the radio face).
 * **Radio**: subtitle paging of long lines (`0x00CE2DB0`) is not done; the
   codec call menu (`codec` package, `cCodecMenu`) is not implemented.

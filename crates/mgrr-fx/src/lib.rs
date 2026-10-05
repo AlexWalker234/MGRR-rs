@@ -50,6 +50,10 @@ pub struct RecordDef {
     pub emitter_movement: Option<Move>,
     pub free_work: Option<FreeWork>,
     pub free_vec: Option<[f32; 20]>,
+    /// `PSSA` / `RTSA` sine animations (`Est` `sine_anim`): the camera
+    /// shake's axis variant reads them.
+    pub pos_sine: Option<[[f32; 7]; 3]>,
+    pub rot_sine: Option<[[f32; 7]; 3]>,
     /// Frames (WTA entries) of the record's texture file, resolved when the
     /// pack is added to a library (own pack, then core); 1 if missing.
     pub frames: usize,
@@ -78,6 +82,8 @@ impl EffectDef {
                     emitter_movement: r.emitter_movement(),
                     free_work: r.free_work(),
                     free_vec: r.free_vec_work(),
+                    pos_sine: r.sine_anim(mgrr_formats::est::slot::PSSA),
+                    rot_sine: r.sine_anim(mgrr_formats::est::slot::RTSA),
                     frames: 1,
                 })
             })

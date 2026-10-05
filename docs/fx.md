@@ -50,9 +50,9 @@ Counts over the 60,362 EST/SST records of the effect packs (`mgrr-tool eff-kinds
 | 2 | `esp02` (`0x00F270E0`) | 4,508 | sub-effect / model attachment: byte 0x13 ≠ 0 starts once: group byte 0x14 (FWK[1]=0), core (1) or own (2) effect FWK[2] | ✅ (the model is not drawn) |
 | 12, 60 | `esp12` / `esp60` | 3,778 | effect models (`MJSG+0x14` model id, `MJCM+0` texture) | ❌ |
 | 40..43, 45..48 | `esp41` … | 4,938 | GPU multi-particle bursts (`espshadermultimoveparticle*`) | ✅ |
-| 20 | `esp20` (`0x00F34640` / `0x00F17840`) | 1,523 | camera shake / rumble with near / far falloff (`0x00DB1FC0`) | ❌ (camera) |
+| 20 | `esp20` (`0x00F34640` / `0x00F17840`) | 1,523 | camera shake with near / far falloff (`0x00DB1FC0` triangle shake, `0x00DA39C0` axis shake from the `PSSA` / `RTSA` sines) | ✅ `docs/screen.md` |
 | 18 | `esp18` (`0x00F32270` / `0x00F32A90`) | 1,425 | screen-space flare: projects its source (or the sun) to the screen and starts its child effect there | ✅ |
-| 9 | `esp09` (`0x00F2F550` / `0x00F14960`) | 1,376 | screen-centred post effect around the projected particle (counted in the manager's `+0x1F28`; radial blur — inferred) | ❌ |
+| 9 | `esp09` (`0x00F2F550` / `0x00F14960`) | 1,376 | zoom blur of the frame around the projected object (`espshaderscreenblur`) | ✅ `docs/screen.md` |
 | 32 | `esp32` (`0x00F35BC0` / `0x00F2A8A0`) | 585 | bouncing debris: ray-cast against the world, restitution FWK[1] / FWK[2] %, FWK[3] bounces, optional model | ❌ |
 | 8 | `esp08` | 451 | point light | ✅ as a glow on surfaces |
 | 25 | `esp25` | 330 | sound (FWK u32 1 = sound id, table not traced) | cue collected, not posted |
@@ -185,9 +185,12 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 
 ## Deviations / gaps
 
-* Not drawn: effect models (12 / 60), bouncing debris (32), the screen post effect
-  (9), distortion / shimmer (frame-buffer textures `0xFC..`, `TEX+0x2F`), camera
-  shake (20), unidentified types (36, 44, 17, 15, 114, …).
+* Not drawn: effect models (12 / 60), bouncing debris (32), distortion / shimmer
+  (frame-buffer textures `0xFC..`, `TEX+0x2F`), unidentified types (36, 44, 17, 15,
+  114, …). Camera shake (20) and the zoom blur (9): `docs/screen.md`.
+* Screen-space records placed by bone -3 take width × height (100 px units), a size
+  velocity in pixels, and type 13 repeats its texture per pixel (*inferred*:
+  `docs/screen.md`).
 * Sounds (`esp25`) are collected but not posted (sound id table not traced).
 * `esp02`'s model attachment, `esp18`'s facing-angle limits, the flare occlusion
   helpers are not reproduced; the sun direction is the stage's key light.

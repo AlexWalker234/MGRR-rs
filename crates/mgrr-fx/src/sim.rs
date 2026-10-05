@@ -198,9 +198,11 @@ pub struct ShakeRequest {
     /// `FWK` byte 0: a request below the running shake's priority is
     /// dropped.
     pub priority: i8,
-    /// `FWK` byte 4 = 1: an axis shake (`0x00DA39C0`, eye / target offsets
-    /// for one frame). Not reproduced; the request is counted.
-    pub axis: bool,
+    /// `FWK` byte 4 = 1: an axis shake (`0x00DA39C0`): eye and target
+    /// offsets for this frame (camera-yaw space: x right, y up, z ahead) =
+    /// the object's `PSSA` / `RTSA` sine animations × the amplitude
+    /// (`+0x170` / `+0x1C0`; *inferred*: the sine evaluation).
+    pub axis: Option<(Vec3, Vec3)>,
 }
 
 /// A screen post effect of an `esp09` object (`0x00F2F550` / `0x00F14960`,
@@ -918,13 +920,17 @@ impl EffectInstance {
                     // the width × aspect of world sprites.
                     // The height follows the width's growth (size velocity /
                     // curve act on the width: *inferred*).
+                    // A size velocity counts pixels, not 100 px units
+                    // (*inferred*: core 000's starburst grows by 20 a frame;
+                    // ×100 would leave the screen within a frame).
                     let size = if self.screen.is_none() {
-                        let k = if p.base_size.x > 0.0 { p.size.x / p.base_size.x } else { 1.0 };
-                        Vec2::new(p.size.x, p.base_size.y * k)
+                        let w = if r.movement.size_mode == 0 { p.base_size.x * 100.0 + (p.size.x - p.base_size.x) } else { p.size.x * 100.0 };
+                        let k = if p.base_size.x > 0.0 { w / (p.base_size.x * 100.0) } else { 1.0 };
+                        Vec2::new(w, p.base_size.y * 100.0 * k)
                     } else {
-                        Vec2::new(p.size.x, p.size.x * p.size.y)
+                        Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0
                     };
-                    (px.extend(0.0), size * 100.0, Space::Screen { source: self.screen.map(|a| a.source) })
+                    (px.extend(0.0), size, Space::Screen { source: self.screen.map(|a| a.source) })
                 } else {
                     let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                     (world, Vec2::new(p.size.x, p.size.x * p.size.y) * ms, Space::World)
@@ -1048,7 +1054,16 @@ fn shake_request(r: &RecordDef, p: &Particle, world: Vec3, eye: Vec3, inst_alpha
     if amplitude <= 0.0 {
         return None;
     }
-    Some(ShakeRequest { amplitude, period: p.size.x * 3.0 * falloff, priority: f.byte(0) as i8, axis: f.byte(4) == 1 })
+    let axis = (f.byte(4) == 1).then(|| (sine_vec(r.pos_sine.as_ref(), p.age) * amplitude, sine_vec(r.rot_sine.as_ref(), p.age) * amplitude));
+    Some(ShakeRequest { amplitude, period: p.size.x * 3.0 * falloff, priority: f.byte(0) as i8, axis })
+}
+
+/// A sine-animation block at `age` frames: per axis `amplitude · sin(2π ·
+/// (age + start) / period)` when enabled (*inferred*).
+fn sine_vec(s: Option<&[[f32; 7]; 3]>, age: f32) -> Vec3 {
+    let Some(s) = s else { return Vec3::ZERO };
+    let v = |a: &[f32; 7]| if a[5] != 0.0 && a[1] > 0.0 { a[2] * (std::f32::consts::TAU * (age + a[0]) / a[1]).sin() } else { 0.0 };
+    Vec3::new(v(&s[0]), v(&s[1]), v(&s[2]))
 }
 
 /// `esp09` (`0x00F14960`): the blur centre (the object projected to the
@@ -1725,6 +1740,8 @@ mod tests {
             emitter_movement: None,
             free_work: None,
             free_vec: None,
+            pos_sine: None,
+            rot_sine: None,
             frames: 1,
         }
     }
