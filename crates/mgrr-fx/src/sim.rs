@@ -1969,6 +1969,10 @@ impl EffectInstance {
     }
 }
 
+/// The fx pass draws the effect models' stand-in triangles; cleared by a
+/// host whose model renderer draws `models` with the game's shaders.
+pub static MODEL_STAND_IN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
 impl EffectInstance {
     /// The effect models (`esp12`) of this step, for the model renderer
     /// (`esp_model::ModelDraw`: model, world matrix, batch range, `Vfx*`
@@ -2026,6 +2030,9 @@ impl EffectInstance {
     /// footage); the fresnel / distortion / normal / mask maps are not used.
     fn model_triangles(&self, lib: &EffectLibrary, out: &mut Vec<crate::trail::Ribbon>) {
         use crate::trail::RibbonVertex;
+        if !MODEL_STAND_IN.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
         let mut models = Vec::new();
         self.own_models(lib, &mut models);
         for m in &models {

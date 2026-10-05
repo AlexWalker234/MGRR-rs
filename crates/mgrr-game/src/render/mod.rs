@@ -13,6 +13,7 @@
 
 pub mod d3d;
 pub mod filter;
+pub mod fx_models;
 pub mod lights;
 pub mod material;
 pub mod model;
@@ -92,7 +93,7 @@ pub struct GameRenderPlugin;
 
 impl Plugin for GameRenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin, lights::LightsPlugin, shadow::ShadowPlugin));
+        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin, lights::LightsPlugin, shadow::ShadowPlugin, fx_models::FxModelsPlugin));
         insert_shader(app, &MODEL_SHADER, Shader::from_wesl(include_str!("shaders/model.wesl"), "embedded://mgrr_game/render/shaders/model.wesl"));
         insert_shader(app, &WATER_SHADER, Shader::from_wesl(include_str!("shaders/water.wesl"), "embedded://mgrr_game/render/shaders/water.wesl"));
         insert_shader(app, &MODEL_VERTEX_SHADER, Shader::from_wesl(include_str!("shaders/model_vs.wesl"), "embedded://mgrr_game/render/shaders/model_vs.wesl"));
