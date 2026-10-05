@@ -1,10 +1,14 @@
-//! Effects: `mgrr-fx` simulation in the fixed step and our Bevy render pass
-//! (`render.rs`: instanced camera-facing sprites, ribbons, additive / alpha
-//! blending, soft fade against the scene depth). See `docs/fx.md`.
+//! Effects: the `mgrr-fx` simulation in the fixed step and our Bevy effects
+//! pass (`render.rs`: gamma-space sprites, strips and screen-space flares
+//! with the game's blend table, depth-tested and soft-faded against the
+//! scene depth). See `docs/fx.md`.
 //!
-//! The simulation advances exactly one 1/60 s step per game tick, with the
-//! viewer's timing: the frame of tick `k` shows the effects after `k` steps,
-//! and step `j` samples the sword blade where it was at tick `j` (the trail).
+//! The simulation advances one 1/60 s step per game tick, scaled by the
+//! world time scale (Blade Mode slow, hit-stop): the frame of tick `k` shows
+//! the effects after `k` steps, and step `j` samples the sword blade where
+//! it was at tick `j` (the trail). The stage's room effects (`.sst` tables
+//! of the common room) play while the player is inside their effect areas
+//! (`mgrr_fx::stage`).
 
 pub mod render;
 
@@ -16,13 +20,22 @@ use crate::stage::StageInfo;
 use anyhow::Result;
 use bevy::prelude::*;
 use mgrr_formats::dds::Dds;
+use mgrr_fx::stage::RoomEffects;
 use mgrr_fx::trail::TrailStyle;
-use mgrr_fx::{EffectInstance, EffectLibrary, PackId, Ribbon, Sprite, TexKey, Trail};
-use mgrr_render::fx::{FxBlend, FxKind, GpuRibbonVertex, GpuSprite};
+use mgrr_fx::sim::Attach;
+use mgrr_fx::{EffectInstance, EffectLibrary, Light, MaskMode, PackId, Ribbon, SoundCue, Space, Sprite, TexKey, Trail, ViewInfo};
+use mgrr_render::fx::{FxKind, GpuRibbonVertex};
+use render::GpuFxSprite;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Trail colour set: `PART+0x20` bit 0x02000000 (blue); 0x04000000 is red.
 pub const TRAIL_VARIANT: u32 = 0x0200_0000;
+
+/// Owner keys of the stage's `.sst` effects (`OWNER_SST | id`).
+pub const OWNER_SST: u64 = 0x5353_5400_0000_0000;
+/// Owner key of Raiden's attached effects.
+pub const OWNER_PLAYER: u64 = 0x504C_5900_0000_0000;
 
 /// An effect that (re)starts at a time (`--fx`).
 #[derive(Debug, Clone)]
@@ -37,7 +50,7 @@ pub struct Scheduled {
 
 /// A streak drawn this frame (bullet tracers, `enemy::gun`): a camera-facing
 /// quad from `a` to `b` with the sword trail's core texture (DEVIATION: the
-/// game's bullet trail is core EST 26, a PART type not simulated).
+/// game's bullet is core EST 26, drawn by the bullet object, not traced).
 #[derive(Debug, Clone, Copy)]
 pub struct Tracer {
     pub a: Vec3,
@@ -46,13 +59,40 @@ pub struct Tracer {
     pub color: Vec4,
 }
 
+/// A playing effect and its owner (for transform updates and stops).
+#[derive(Debug, Clone)]
+pub struct Live {
+    pub fx: EffectInstance,
+    pub owner: Option<u64>,
+    /// Started by a motion's `EffectTrack`: (character, motion key).
+    pub track: Option<(u64, u64)>,
+}
+
+/// The stage's room effects: the common room's pack, areas and `.sst` map.
+#[derive(Debug, Clone)]
+pub struct RoomFx {
+    pub pack: PackId,
+    pub effects: RoomEffects,
+    /// `.sst` ids playing now.
+    pub playing: Vec<u32>,
+}
+
+/// Counters for logs and captures.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FxStats {
+    pub spawned: usize,
+    pub sst_started: usize,
+    pub lights: usize,
+    pub sounds: usize,
+}
+
 /// The effect world: library, live effects, the sword trail.
 #[derive(Resource)]
 pub struct Effects {
     /// Streaks of this tick (rebuilt by their owners each tick).
     pub tracers: Vec<Tracer>,
     pub lib: EffectLibrary,
-    pub live: Vec<EffectInstance>,
+    pub live: Vec<Live>,
     pub scheduled: Vec<Scheduled>,
     pub trail: Option<(Trail, TrailStyle)>,
     /// Absolute (start, end) times the trail is on (`--anim` scripts).
@@ -69,16 +109,26 @@ pub struct Effects {
     images: HashMap<u64, Option<Handle<Image>>>,
     /// Spawn the `KNOWN_GAPS` effects anyway (`--fx-known-gaps`).
     pub show_known_gaps: bool,
+    /// The stage's room effects.
+    pub room: Option<RoomFx>,
+    /// World time scale of this tick (frames per tick).
+    pub time_scale: f32,
+    /// The game camera of the last frame (screen-space flares).
+    pub view: Option<ViewInfo>,
+    /// The player's position (effect areas).
+    pub player: Option<Vec3>,
+    /// Lights the effects carry this tick.
+    pub lights: Vec<Light>,
+    /// Sounds the effects started this tick (not posted: see `step`).
+    pub sounds: Vec<SoundCue>,
+    pub stats: FxStats,
 }
 
-/// KNOWN GAP (fx type not reproduced; CLAUDE.md §7 / §9): effects our
-/// simulation draws wrongly enough to hide the scene, skipped until the fx
-/// pass handles them. `pl000f` 206 (Raiden's parry against RAY's blade) and
-/// 333 (the RAY QTE landing) are red lens flares: sprites tens of metres
-/// wide with a horizontal streak that the game draws as a flare (screen
-/// space, not traced); ours become screen-filling red rectangles.
-/// `--fx-known-gaps` spawns them.
-pub const KNOWN_GAPS: &[(&str, u32)] = &[("pl/pl000f.dat", 206), ("pl/pl000f.dat", 333)];
+/// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
+/// skipped unless `--fx-known-gaps`. Empty since the effects-accuracy pass:
+/// `pl000f` 206 / 333 (RAY's parry / QTE landing) are screen-space flares
+/// (`esp18` + bone -3 sprites), drawn now.
+pub const KNOWN_GAPS: &[(&str, u32)] = &[];
 
 impl Effects {
     pub fn new(lib: EffectLibrary) -> Self {
@@ -95,6 +145,13 @@ impl Effects {
             last_blade: None,
             images: HashMap::new(),
             show_known_gaps: false,
+            room: None,
+            time_scale: 1.0,
+            view: None,
+            player: None,
+            lights: Vec::new(),
+            sounds: Vec::new(),
+            stats: FxStats::default(),
         }
     }
 
@@ -111,26 +168,171 @@ impl Effects {
         self.seed = 1;
         self.last_blade = None;
         self.images.clear();
+        self.room = None;
+        self.time_scale = 1.0;
+        self.view = None;
+        self.player = None;
+        self.lights.clear();
+        self.sounds.clear();
+        self.stats = FxStats::default();
+    }
+
+    fn known_gap(&self, pack: PackId, id: u32) -> bool {
+        !self.show_known_gaps && self.lib.packs.get(pack).is_some_and(|p| KNOWN_GAPS.iter().any(|&(name, n)| n == id && p.name == name))
     }
 
     /// Starts an effect now; false when it has nothing to simulate.
     pub fn spawn(&mut self, pack: PackId, id: u32, transform: Mat4) -> bool {
+        self.spawn_owned(pack, id, transform, None)
+    }
+
+    /// Starts an effect owned by `owner` (`set_owner_transform`, `stop_owner`).
+    pub fn spawn_owned(&mut self, pack: PackId, id: u32, transform: Mat4, owner: Option<u64>) -> bool {
         self.seed = self.seed.wrapping_add(0x9E37);
-        if !self.show_known_gaps && self.lib.packs.get(pack).is_some_and(|p| KNOWN_GAPS.iter().any(|&(name, n)| n == id && p.name == name)) {
+        if self.known_gap(pack, id) {
             debug!("fx {pack}:{id} skipped (KNOWN_GAPS)");
             return false;
         }
         match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
-            Some(fx) if fx.emitter_count() > 0 => {
-                self.live.push(fx);
+            Some(fx) if !fx.is_empty() => {
+                self.live.push(Live { fx, owner, track: None });
+                self.stats.spawned += 1;
                 true
             }
             _ => false,
         }
     }
 
+    /// Starts `.sst` `id` of `pack` (world-space records).
+    fn spawn_sst(&mut self, pack: PackId, id: u32) -> bool {
+        self.seed = self.seed.wrapping_add(0x9E37);
+        let Some(def) = self.lib.packs.get(pack).and_then(|p| p.effects.iter().find(|e| e.id == id && e.sst)) else { return false };
+        let Some(mut fx) = EffectInstance::from_def(def, pack, Mat4::IDENTITY, self.seed) else { return false };
+        if fx.is_empty() {
+            return false;
+        }
+        // Played until its area turns off (`update_areas` stops it).
+        fx.persistent = true;
+        self.live.push(Live { fx, owner: Some(OWNER_SST | id as u64), track: None });
+        self.stats.sst_started += 1;
+        true
+    }
+
+    /// Starts an effect on a character (`EffectTrack`, class effects): its
+    /// records follow the character's bones (`attach`; `bone` = the
+    /// caller's `PartsNo` for the top-level records), `local` = offset ×
+    /// scale after the bone, `transform` = where free (-2) records start.
+    /// With `owner` the attachment is refreshed by `update_attach` every
+    /// tick (`ControlType` 1 / 9); without it the effect keeps the bones of
+    /// the moment it started (`ControlType` 0).
+    #[allow(clippy::too_many_arguments)]
+    pub fn spawn_attached(&mut self, pack: PackId, id: u32, transform: Mat4, attach: Arc<Attach>, bone: Option<i16>, local: Mat4, owner: Option<u64>) -> bool {
+        self.seed = self.seed.wrapping_add(0x9E37);
+        if self.known_gap(pack, id) {
+            return false;
+        }
+        match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
+            Some(mut fx) if !fx.is_empty() => {
+                fx.attach = Some(attach);
+                fx.bone = bone;
+                fx.local = local;
+                self.live.push(Live { fx, owner, track: None });
+                self.stats.spawned += 1;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Marks the last started effect as started by character's motion motion.
+    /// The same track firing again under the same motion key (the motion was
+    /// restarted rather than looped) releases its previous instance.
+    pub fn tag_track(&mut self, character: u64, motion: u64) {
+        let Some((last, rest)) = self.live.split_last_mut() else { return };
+        last.track = Some((character, motion));
+        for l in rest {
+            if l.track == Some((character, motion)) && l.fx.pack == last.fx.pack && l.fx.id == last.fx.id {
+                l.fx.release();
+                l.track = None;
+            }
+        }
+    }
+
+    /// Releases the `EffectTrack` effects of `character` started by a motion
+    /// other than `motion` (the motion changed or looped: `EffectInstance::release`).
+    pub fn release_motion(&mut self, character: u64, motion: u64) {
+        for l in self.live.iter_mut() {
+            if let Some((c, m)) = l.track {
+                if c == character && m != motion {
+                    l.fx.release();
+                    l.track = None;
+                }
+            }
+        }
+    }
+
+    /// Whether `owner` has effects playing.
+    pub fn owns(&self, owner: u64) -> bool {
+        self.live.iter().any(|l| l.owner == Some(owner))
+    }
+
+    /// Refreshes the bones the effects of `owner` follow.
+    pub fn update_attach(&mut self, owner: u64, attach: Arc<Attach>) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.attach = Some(attach.clone());
+        }
+    }
+
+    /// Moves the effects of `owner` (attached effects).
+    pub fn set_owner_transform(&mut self, owner: u64, transform: Mat4) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.transform = transform;
+        }
+    }
+
+    /// Removes the effects of `owner` at once (the owner is gone).
+    pub fn kill_owner(&mut self, owner: u64) {
+        self.live.retain(|l| l.owner != Some(owner));
+    }
+
+    /// Stops the effects of `owner` (they end once their objects fade).
+    pub fn stop_owner(&mut self, owner: u64) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.stop();
+            l.owner = None;
+        }
+    }
+
     pub fn time(&self) -> f32 {
         self.frame as f32 / mgrr_fx::STEP_HZ
+    }
+
+    /// Starts / stops the room `.sst` effects of the areas the player is in.
+    fn update_areas(&mut self) {
+        let (Some(room), Some(p)) = (self.room.as_ref(), self.player) else { return };
+        let cam = self.view.map_or(p, |v| v.eye);
+        let want = room.effects.active_ssts(cam, p);
+        let pack = room.pack;
+        let playing = room.playing.clone();
+        for id in &playing {
+            if !want.contains(id) {
+                // The area turned off: stop spawning, drop the endless objects
+                // (haze, glows); the rest fades out.
+                for l in self.live.iter_mut().filter(|l| l.owner == Some(OWNER_SST | *id as u64)) {
+                    l.fx.stop();
+                    l.fx.release();
+                    l.owner = None;
+                }
+            }
+        }
+        for id in &want {
+            if !playing.contains(id) && self.spawn_sst(pack, *id) {
+                info!("room effect {:03}.sst started", id);
+            }
+        }
+        if let Some(r) = self.room.as_mut() {
+            r.playing = want;
+        }
     }
 
     /// One 1/60 s step (viewer `FxRuntime::step`).
@@ -146,10 +348,33 @@ impl Effects {
         for (p, id, m) in due {
             self.spawn(p, id, m);
         }
-        for fx in &mut self.live {
-            fx.step();
+        self.update_areas();
+        let dt = self.time_scale;
+        let view = self.view;
+        self.lights.clear();
+        // Sound cues of this tick only. DEVIATION: not posted; `esp25`'s id
+        // (FWK u32 1, e.g. 0x1EB3) indexes a sound table not traced yet.
+        self.stats.sounds += self.sounds.len();
+        self.sounds.clear();
+        // The global effect flags (`0x01B78874`) of the live type-105 objects.
+        let flags = self.live.iter().fold(0, |a, l| a | l.fx.own_flags());
+        for l in &mut self.live {
+            l.fx.flags = flags;
+            l.fx.step(&self.lib, dt, view.as_ref());
+            l.fx.lights(&mut self.lights);
+            l.fx.take_sounds(&mut self.sounds);
         }
-        self.live.retain(|fx| !fx.finished());
+        self.stats.lights = self.lights.len();
+        self.live.retain(|l| !l.fx.finished());
+        // `MGRR_FX_LOG=1`: the live effects once a second.
+        if self.frame.is_multiple_of(60) && std::env::var_os("MGRR_FX_LOG").is_some() {
+            let list: Vec<String> = self
+                .live
+                .iter()
+                .map(|l| format!("{}:{:03}{}({})", self.lib.packs.get(l.fx.pack).map_or("?", |p| p.name.as_str()), l.fx.id, if l.owner.is_some_and(|o| o & OWNER_SST == OWNER_SST) { "s" } else { "" }, l.fx.particle_count()))
+                .collect();
+            info!("fx t {:.1}: {} live: {}", self.time(), list.len(), list.join(" "));
+        }
         if let (Some((trail, _)), Some((b, tip, active))) = (self.trail.as_mut(), trail_points) {
             trail.step(b, tip, active);
         }
@@ -157,31 +382,18 @@ impl Effects {
     }
 
     pub fn particle_count(&self) -> usize {
-        self.live.iter().map(|f| f.particle_count()).sum()
+        self.live.iter().map(|l| l.fx.particle_count()).sum()
     }
 
-    /// Uploads every texture frame the live and scheduled effects and the
-    /// trail can draw (all flipbook frames of their records' textures and
-    /// masks). A new `Image` reaches the render world one frame after it is
-    /// added, so a texture first uploaded when a sprite needs it would miss
-    /// that frame (the trail's first frame in captures). Returns the count.
+    /// Uploads every texture frame of every loaded pack (and the trail's):
+    /// a new `Image` reaches the render world one frame after it is added,
+    /// so a texture first uploaded when a sprite needs it would miss that
+    /// frame. Returns the count.
     pub fn preload_textures(&mut self, images: &mut Assets<Image>, bc: bool) -> usize {
-        fn add(lib: &EffectLibrary, pack: PackId, records: &[mgrr_fx::RecordDef], keys: &mut Vec<TexKey>) {
-            for r in records {
-                let masked = r.part.flags & mgrr_formats::est::Part::FLAG_MASK_TEXTURE != 0;
-                for (file, used) in [(r.texture.texture, true), (r.texture.mask_texture, masked)] {
-                    let Some((p, f)) = lib.texture(pack, file).filter(|_| used) else { continue };
-                    keys.extend((0..f.frames.max(1)).map(|frame| TexKey { pack: p as u16, file, frame: frame as u16 }));
-                }
-            }
-        }
         let mut keys = Vec::new();
-        for e in &self.live {
-            add(&self.lib, e.pack, &e.records, &mut keys);
-        }
-        for s in &self.scheduled {
-            if let Some(def) = self.lib.effect(s.pack, s.id) {
-                add(&self.lib, s.pack, &def.records, &mut keys);
+        for (p, pack) in self.lib.packs.iter().enumerate() {
+            for (file, f) in &pack.textures {
+                keys.extend((0..f.frames.max(1)).map(|frame| TexKey { pack: p as u16, file: *file as u16, frame: frame as u16 }));
             }
         }
         if let Some((_, style)) = &self.trail {
@@ -195,7 +407,8 @@ impl Effects {
         keys.len()
     }
 
-    /// GPU image of a texture frame (sRGB, clamp), uploaded on first use.
+    /// GPU image of a texture frame (raw UNORM: the effects pass works on
+    /// gamma values, as the game; clamp), uploaded on first use.
     fn image(&mut self, key: TexKey, images: &mut Assets<Image>, bc: bool) -> Option<Handle<Image>> {
         let k = key.as_u64();
         if let Some(h) = self.images.get(&k) {
@@ -208,7 +421,7 @@ impl Effects {
             .and_then(|p| p.textures.iter().find(|(id, _)| *id == key.file as u32))
             .and_then(|(_, f)| f.frame(key.frame as usize))
             .and_then(|bytes| Dds::parse(bytes).ok())
-            .and_then(|dds| dds_image(&dds, true, bc, clamp_sampler()))
+            .and_then(|dds| dds_image(&dds, false, bc, clamp_sampler()))
             .map(|img| images.add(img));
         if h.is_none() {
             warn!("fx texture {k:#x} could not be loaded");
@@ -218,8 +431,53 @@ impl Effects {
     }
 }
 
-/// Loads the stage's effect packs, starts its ambient effects, the `--fx`
-/// schedule and the sword trail.
+/// The world frames of a character's root and bones (by bone id), for
+/// attached effects.
+pub fn attach_of(root: Mat4, anim: &crate::anim::Animator) -> Arc<Attach> {
+    let mut bones: Vec<(i16, Mat4)> = anim.skeleton.bones.iter().zip(&anim.world).map(|(b, w)| (b.id, root * *w)).collect();
+    bones.sort_by_key(|b| b.0);
+    bones.dedup_by_key(|b| b.0);
+    Arc::new(Attach { root, bones })
+}
+
+/// The key of a character's current motion (name + loop count).
+pub fn motion_key(m: &crate::player::motion::MotionPlayer) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in m.name().bytes() {
+        h = (h ^ b as u64).wrapping_mul(0x0100_0000_01b3);
+    }
+    h ^ (m.cur.as_ref().map_or(0, |t| t.loops) as u64).wrapping_mul(0x9E37_79B9)
+}
+
+/// Owner key of a character's effects.
+pub fn owner_of(e: Entity) -> u64 {
+    e.to_bits()
+}
+
+/// Loads the stage's effect packs, the room effects (areas + `.sst`), the
+/// rooms' looping ambient `.est` effects, the `--fx` schedule and the trail.
+/// Effect areas the phase scripts switch (`0x00D81E90(room, area, on)`).
+/// R-00 (`ra00` = room 0xA00) has two areas with the same volume over the
+/// plaza: 10 (`.sst` 24, light dust) and 20 (`.sst` 21, thick dust + sun
+/// flares). `pa15.cpp` (`0x00D66830`) turns 20 on only while the sub-phase
+/// lies between `start` and `waterway_start` in the phase's order — off
+/// for RAY's battle, which follows the waterway — and `0x00D514F0` turns 10
+/// and 8 off. DEVIATION / inferred: the sub-phase order is approximated by
+/// name (`waterway*` / `btl_ray*` = after `waterway_start`); other phases
+/// keep 20 off; the flag-driven switch of area 10 (`0x00A70E20`, story
+/// flags 9 / 10) and area 8 from `btl_ray02_2_start` on are not modelled.
+fn forced_areas(common: &str, phase: Option<&str>, subphase: Option<&str>) -> Vec<(u32, bool)> {
+    match (common, phase) {
+        ("ra00", Some("pa15")) => {
+            let sub = subphase.unwrap_or("start");
+            let before_waterway = !(sub.starts_with("waterway") || sub.starts_with("btl_ray"));
+            vec![(10, false), (8, false), (20, before_waterway)]
+        }
+        ("ra00", _) => vec![(20, false)],
+        _ => Vec::new(),
+    }
+}
+
 pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::StageDesc, cli: &Cli, start: &mgrr_stage::PlayerStart) -> Result<Vec<PackId>> {
     fx.reset();
     fx.show_known_gaps = cli.fx_known_gaps;
@@ -230,15 +488,31 @@ pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::S
             room_packs.push(p);
         }
     }
+    // The common room's effect areas + `.sst` map (`r<room>_EffectArea.bxm`,
+    // `r<room>Sst.bxm`, read by `0x00D818E0` / `0x00D814C0`).
+    if let Some(common) = &stage.common_room {
+        let path = format!("{}/{common}.dat", stage.stage_dir);
+        if let (Ok(bytes), Some(&pack)) = (vfs.read(&path), room_packs.first()) {
+            if let Ok(dat) = mgrr_formats::dat::Dat::parse(&bytes) {
+                let mut effects = RoomEffects::parse(dat.get(&format!("{common}_EffectArea.bxm")), dat.get(&format!("{common}Sst.bxm")));
+                effects.forced = forced_areas(common, stage.phase.as_deref(), stage.subphase.as_deref());
+                info!("room effects {common}: {} areas, {} area → sst entries, forced {:?}", effects.areas.len(), effects.sst.len(), effects.forced);
+                if !cli.no_stage_fx {
+                    fx.room = Some(RoomFx { pack, effects, playing: Vec::new() });
+                }
+            }
+        }
+    }
+    fx.player = Some(start.position);
     if !cli.no_stage_fx {
-        // Ambient (looping) stage effects; EMMV holds their world position.
+        // Looping room `.est` effects (EMMV holds their world position).
         let mut started = Vec::new();
         for &p in &room_packs {
             let ids: Vec<u32> = fx.lib.packs[p]
                 .effects
                 .iter()
                 .filter(|e| !e.sst)
-                .filter(|e| e.records.iter().any(|r| mgrr_fx::sim::is_billboard(&r.part) && r.emitter.duration == 0))
+                .filter(|e| e.records.iter().any(|r| r.part.group == mgrr_formats::est::Part::TOP_GROUP && r.emitter.duration == 0 && mgrr_fx::sim::is_simulated(r)))
                 .map(|e| e.id)
                 .collect();
             for id in ids {
@@ -273,7 +547,7 @@ pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::S
 /// This frame's effect draws (extracted to the render world).
 #[derive(Resource, Clone, Default)]
 pub struct FxFrame {
-    pub sprites: Vec<GpuSprite>,
+    pub sprites: Vec<GpuFxSprite>,
     pub ribbons: Vec<GpuRibbonVertex>,
     pub batches: Vec<FxBatch>,
     /// Frame uniform (`fx.wgsl` `FxFrame`).
@@ -283,9 +557,10 @@ pub struct FxFrame {
 #[derive(Clone, Debug)]
 pub struct FxBatch {
     pub kind: FxKind,
-    pub blend: FxBlend,
+    /// The game's blend index.
+    pub blend: u8,
     pub texture: AssetId<Image>,
-    /// Mask texture (white without one, as the viewer).
+    /// Mask texture (white without one).
     pub mask: AssetId<Image>,
     /// Instance range (sprites) or vertex range (ribbons).
     pub range: std::ops::Range<u32>,
@@ -310,10 +585,28 @@ impl Plugin for FxPlugin {
     }
 }
 
-/// Fixed step: simulate up to this tick (one step per tick).
-fn step_effects(clock: Res<GameClock>, mut fx: ResMut<Effects>, swords: Query<&Sword>) {
+/// Fixed step: simulate up to this tick (one step per tick, scaled by the
+/// world time scale).
+fn step_effects(
+    clock: Res<GameClock>,
+    mut fx: ResMut<Effects>,
+    swords: Query<&Sword>,
+    time: Option<Res<crate::blade::TimeScale>>,
+    status: Option<Res<crate::player::PlayerStatus>>,
+    cams: Query<(&GlobalTransform, &Camera), With<crate::camera::GameCamera>>,
+    stage: Option<Res<StageInfo>>,
+) {
     let target = clock.tick;
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
+    fx.time_scale = time.map_or(1.0, |t| t.world.max(0.0));
+    if let Some(s) = status.filter(|s| s.active) {
+        fx.player = Some(s.position);
+    }
+    if let Ok((t, cam)) = cams.single() {
+        let view_proj = cam.clip_from_view() * t.to_matrix().inverse();
+        let sun = stage.as_ref().map(|s| s.lighting.key_dir.normalize_or_zero()).filter(|d| *d != Vec3::ZERO);
+        fx.view = Some(ViewInfo { view_proj, eye: t.translation(), forward: t.forward().as_vec3(), sun });
+    }
     while fx.frame < target {
         let tt = fx.time();
         let active = match fx.sword_trail {
@@ -326,8 +619,31 @@ fn step_effects(clock: Res<GameClock>, mut fx: ResMut<Effects>, swords: Query<&S
     fx.last_blade = blade;
 }
 
-/// Builds the draw list for the game camera (alpha sprites back to front,
-/// then additive ones grouped by texture, then ribbons — the viewer's order).
+fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
+    let mask_mode = match s.mask_mode {
+        MaskMode::None => 0.0,
+        MaskMode::Replace => 1.0,
+        MaskMode::Multiply => 2.0,
+    };
+    let (screen, source) = match s.space {
+        Space::World => (0.0, [0.0; 4]),
+        Space::Screen { source } => (1.0, source.map_or([0.0; 4], |p| [p.x, p.y, p.z, 1.0])),
+    };
+    GpuFxSprite {
+        position: s.position.to_array(),
+        rotation: s.rotation,
+        size: s.size.to_array(),
+        pivot: s.pivot.to_array(),
+        color: s.color.to_array(),
+        uv: s.uv,
+        params: [s.soft, mask_mode, screen, 0.0],
+        source,
+    }
+}
+
+/// Builds the draw list for the game camera: world sprites back to front,
+/// then strips, then screen-space sprites; runs sharing texture, mask and
+/// blend are batched.
 #[allow(clippy::too_many_arguments)]
 fn build_frame(
     state: Res<State<AppState>>,
@@ -343,57 +659,52 @@ fn build_frame(
     frame.sprites.clear();
     frame.ribbons.clear();
     frame.batches.clear();
-    let (Some(fx), Some(stage), Ok((cam_t, cam))) = (fx.as_deref_mut(), stage, cams.single()) else { return };
+    let (Some(fx), Some(_stage), Ok((cam_t, cam))) = (fx.as_deref_mut(), stage, cams.single()) else { return };
     if *state.get() != AppState::InGame {
         return;
     }
     let Some(textures) = textures else { return };
-    let (bc, white) = (textures.bc, textures.white.id());
+    let (bc, white) = (textures.bc, textures.white_linear.id());
     sprites.clear();
     ribbons.clear();
-    for e in &fx.live {
-        e.sprites(&fx.lib, &mut sprites);
+    let eye = cam_t.translation();
+    for l in &fx.live {
+        l.fx.sprites(&fx.lib, &mut sprites);
+        l.fx.ribbons(&fx.lib, eye, &mut ribbons);
     }
     if let Some((trail, style)) = &fx.trail {
         trail.ribbons(style, &mut ribbons);
     }
-    let eye = cam_t.translation();
     let fwd = cam_t.forward().as_vec3();
-    frame.uniform = render::FxUniform::new(cam_t, cam.clip_from_view(), &stage.lighting);
+    frame.uniform = render::FxUniform::new(cam_t, cam.clip_from_view());
     let depth = |s: &Sprite| (s.position - eye).dot(fwd);
     let mut order: Vec<usize> = (0..sprites.len()).collect();
+    // World sprites far to near (the painter's order the alpha blends
+    // need), screen-space ones last in creation order.
     order.sort_by(|&a, &b| {
         let (sa, sb) = (&sprites[a], &sprites[b]);
-        use mgrr_fx::Blend;
-        match (sa.blend, sb.blend) {
-            (Blend::Alpha, Blend::Alpha) => depth(sb).total_cmp(&depth(sa)),
-            (Blend::Alpha, Blend::Additive) => std::cmp::Ordering::Less,
-            (Blend::Additive, Blend::Alpha) => std::cmp::Ordering::Greater,
-            (Blend::Additive, Blend::Additive) => sa.texture.as_u64().cmp(&sb.texture.as_u64()),
+        match (sa.space == Space::World, sb.space == Space::World) {
+            (true, true) => depth(sb).total_cmp(&depth(sa)),
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            (false, false) => a.cmp(&b),
         }
     });
-    let blend_of = |b: mgrr_fx::Blend| match b {
-        mgrr_fx::Blend::Additive => FxBlend::Additive,
-        mgrr_fx::Blend::Alpha => FxBlend::Alpha,
-    };
-    for i in order {
-        let s = sprites[i];
-        let Some(tex) = fx.image(s.texture, &mut images, bc) else { continue };
-        let mask = s.mask.and_then(|m| fx.image(m, &mut images, bc)).map_or(white, |h| h.id());
+    let world_end = order.iter().position(|&i| sprites[i].space != Space::World).unwrap_or(order.len());
+    let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
+        let Some(tex) = fx.image(s.texture, images, bc) else { return };
+        let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map_or(white, |h| h.id());
         let idx = frame.sprites.len() as u32;
-        frame.sprites.push(GpuSprite {
-            position: s.position.to_array(),
-            rotation: s.rotation,
-            size: s.size.to_array(),
-            pivot: s.pivot.to_array(),
-            color: s.color.to_array(),
-        });
-        let blend = blend_of(s.blend);
+        frame.sprites.push(gpu_sprite(s));
+        let blend = s.blend.index();
         let texture = tex.id();
         match frame.batches.last_mut() {
             Some(b) if b.kind == FxKind::Sprites && b.texture == texture && b.mask == mask && b.blend == blend && b.range.end == idx => b.range.end += 1,
             _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend, texture, mask, range: idx..idx + 1 }),
         }
+    };
+    for &i in &order[..world_end] {
+        push_sprite(&mut frame, fx, &mut images, &sprites[i]);
     }
     // Tracers: one quad each, facing the camera, with the trail's core layer.
     if let Some(key) = fx.trail.as_ref().and_then(|(_, s)| s.layers.first().map(|l| l.texture)) {
@@ -422,7 +733,10 @@ fn build_frame(
         frame.ribbons.extend(rb.vertices.iter().map(|v| GpuRibbonVertex { position: v.position.to_array(), uv: v.uv.to_array(), color: v.color.to_array() }));
         let end = frame.ribbons.len() as u32;
         if end > start {
-            frame.batches.push(FxBatch { kind: FxKind::Ribbon, blend: blend_of(rb.blend), texture: tex.id(), mask: white, range: start..end });
+            frame.batches.push(FxBatch { kind: FxKind::Ribbon, blend: rb.blend.index(), texture: tex.id(), mask: white, range: start..end });
         }
+    }
+    for &i in &order[world_end..] {
+        push_sprite(&mut frame, fx, &mut images, &sprites[i]);
     }
 }

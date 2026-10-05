@@ -18,16 +18,21 @@ fn simulate_core_and_raiden_effects() {
         let ids: Vec<u32> = lib.packs[pack].effects.iter().map(|e| e.id).collect();
         for id in ids {
             let Some(mut fx) = EffectInstance::new(&lib, pack, id, Mat4::IDENTITY, 1) else { continue };
-            if fx.emitter_count() == 0 {
+            if fx.is_empty() {
                 continue;
             }
             let mut sprites = Vec::new();
+            let mut ribbons = Vec::new();
             for _ in 0..120 {
-                fx.step();
+                fx.step(&lib, 1.0, None);
             }
             fx.sprites(&lib, &mut sprites);
+            fx.ribbons(&lib, glam::Vec3::new(0.0, 2.0, -10.0), &mut ribbons);
             for s in &sprites {
                 assert!(s.position.is_finite() && s.size.is_finite() && s.color.is_finite(), "{pack}:{id}");
+            }
+            for r in &ribbons {
+                assert!(r.vertices.iter().all(|v| v.position.is_finite()), "{pack}:{id}");
             }
             max_particles = max_particles.max(fx.particle_count());
             simulated += 1;

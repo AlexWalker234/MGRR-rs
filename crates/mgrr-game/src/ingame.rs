@@ -69,8 +69,6 @@ fn try_load(world: &mut World) -> Result<()> {
         // sword trail, and the water surfaces (sea) they contain.
         load_stage_effects(&mut fx, &vfs, &stage.desc, &cli, &stage.start)?;
         let bc = up.textures.bc;
-        let n = fx.preload_textures(&mut up.images, bc);
-        info!("effects: {n} texture frames preloaded");
         stage.water = spawn_water(&mut commands, &mut up, &fx.lib, &stage.lighting, &stage.scene);
         // Collision of the rooms and the placed objects (Havok .hkx).
         commands.insert_resource(crate::collision::load_stage_collision(&vfs, &stage.desc, &stage.objects));
@@ -84,6 +82,9 @@ fn try_load(world: &mut World) -> Result<()> {
                 Err(e) => warn!("enemies: {e:#}"),
             }
         }
+        // Every effect texture of the loaded packs (stage, core, enemies).
+        let n = fx.preload_textures(&mut up.images, bc);
+        info!("effects: {n} texture frames preloaded");
         commands.insert_resource(stage);
     }
     state.apply(world);

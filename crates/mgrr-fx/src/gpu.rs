@@ -10,16 +10,20 @@ fn decode_key(k: u64) -> TexKey {
     TexKey { pack: (k >> 32) as u16, file: (k >> 16) as u16, frame: k as u16 }
 }
 
+/// DEVIATION (viewer only): the standalone renderer has two blend states;
+/// the game's effect pass (`mgrr-game` `fx/render.rs`) has the full table.
 fn fx_blend(b: Blend) -> FxBlend {
-    match b {
-        Blend::Additive => FxBlend::Additive,
-        Blend::Alpha => FxBlend::Alpha,
+    if b.is_additive() {
+        FxBlend::Additive
+    } else {
+        FxBlend::Alpha
     }
 }
 
 /// Builds `list` from this frame's sprites and ribbons: alpha-blended
 /// sprites sorted back to front, then additive sprites grouped by texture,
 /// then ribbons. Textures are uploaded through `pass` on first use.
+/// Screen-space sprites are skipped (the viewer has no 2D effect layer).
 pub fn build_draw_list(
     lib: &EffectLibrary,
     r: &Renderer,
@@ -38,15 +42,15 @@ pub fn build_draw_list(
     };
     let fwd = view.forward();
     let depth = |s: &Sprite| (s.position - view.eye).dot(fwd);
-    let mut order: Vec<usize> = (0..sprites.len()).collect();
+    let mut order: Vec<usize> = (0..sprites.len()).filter(|&i| sprites[i].space == crate::Space::World).collect();
     // Alpha first (far to near), then additive grouped by texture.
     order.sort_by(|&a, &b| {
         let (sa, sb) = (&sprites[a], &sprites[b]);
-        match (sa.blend, sb.blend) {
-            (Blend::Alpha, Blend::Alpha) => depth(sb).total_cmp(&depth(sa)),
-            (Blend::Alpha, Blend::Additive) => std::cmp::Ordering::Less,
-            (Blend::Additive, Blend::Alpha) => std::cmp::Ordering::Greater,
-            (Blend::Additive, Blend::Additive) => sa.texture.as_u64().cmp(&sb.texture.as_u64()),
+        match (sa.blend.is_additive(), sb.blend.is_additive()) {
+            (false, false) => depth(sb).total_cmp(&depth(sa)),
+            (false, true) => std::cmp::Ordering::Less,
+            (true, false) => std::cmp::Ordering::Greater,
+            (true, true) => sa.texture.as_u64().cmp(&sb.texture.as_u64()),
         }
     });
     for i in order {

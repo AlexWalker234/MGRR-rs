@@ -185,14 +185,10 @@ pub fn fly(
                     };
                     let tail = b - p.vel.normalize_or_zero() * len.min(p.age * p.vel.length());
                     fx.tracers.push(crate::fx::Tracer { a: tail, b, width, color });
-                    if p.kind == ShotKind::Rocket {
-                        // The rocket's exhaust: the RPG pack's smoke when loaded.
-                        if let Some(pk) = packs.as_ref().and_then(|k| k.rpg) {
-                            if clock.tick.is_multiple_of(8) {
-                                fx.spawn(pk, 1, Mat4::from_translation(tail));
-                            }
-                        }
-                    }
+                    // (`wp1003` EST 1 is the launcher's red laser sight, not
+                    // an exhaust: the effects-accuracy pass stopped spawning
+                    // it behind the rocket.)
+                    let _ = &packs;
                 }
             }
         }

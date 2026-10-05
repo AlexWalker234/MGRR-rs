@@ -860,20 +860,37 @@ pub fn enemy_tick(
             queue.post(name, enemy.object, now + frac / GameClock::HZ);
         }
         // Effects: the motion's `EffectTrack`, the class's own (vtable +0x358).
+        // Their records follow the character's bones (`PART` bone, or the
+        // track's `PartsNo`); `ControlType` 1 / 9 keep following while the
+        // effect plays, 0 keeps the bones of the moment it started.
         if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
-            for es in brain.motion().effects_fired.clone() {
-                let Some(&pack) = packs.by_object.get(&es.data_id) else { continue };
-                if std::env::var_os("MGRR_ENEMY_LOG").is_some() {
-                    info!("effect {:#x}:{} part {:#x} scale {} at tick {}", es.data_id, es.eff_no, es.parts, es.scale, clock.tick);
+            let owner = crate::fx::owner_of(e);
+            let fired = brain.motion().effects_fired.clone();
+            let mkey = crate::fx::motion_key(brain.motion());
+            fx.release_motion(owner, mkey);
+            if !fired.is_empty() || !out.effects.is_empty() || fx.owns(owner) {
+                let attach = crate::fx::attach_of(root, a);
+                if fx.owns(owner) {
+                    fx.update_attach(owner, attach.clone());
                 }
-                let frame =if es.parts >= 0 { a.bone_world(es.parts as i16).map(|b| root * b) } else { None }.unwrap_or(root);
-                let (_, rot, p) = frame.to_scale_rotation_translation();
-                let m = Mat4::from_rotation_translation(rot, p + rot * es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
-                fx.spawn(pack, es.eff_no, m);
-            }
-            if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
-                for id in &out.effects {
-                    fx.spawn(pack, *id, Mat4::from_translation(chest));
+                for es in fired {
+                    let Some(&pack) = packs.by_object.get(&es.data_id) else { continue };
+                    if std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+                        info!("effect {:#x}:{} part {:#x} control {} scale {} at tick {}", es.data_id, es.eff_no, es.parts, es.control, es.scale, clock.tick);
+                    }
+                    let bone = (es.parts >= 0).then_some(es.parts as i16);
+                    let frame = bone.and_then(|b| attach.bone(b)).unwrap_or(root);
+                    let local = Mat4::from_translation(es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
+                    let (_, rot, p) = frame.to_scale_rotation_translation();
+                    let m = Mat4::from_rotation_translation(rot, p) * local;
+                    if fx.spawn_attached(pack, es.eff_no, m, attach.clone(), bone, local, (es.control != 0).then_some(owner)) {
+                        fx.tag_track(owner, mkey);
+                    }
+                }
+                if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
+                    for id in &out.effects {
+                        fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, None);
+                    }
                 }
             }
             if out.explode {

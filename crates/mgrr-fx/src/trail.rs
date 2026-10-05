@@ -30,6 +30,8 @@ pub struct TrailLayer {
     /// History samples drawn (newest first).
     pub samples: usize,
     pub subdivisions: usize,
+    /// The layer record's blend (`TEX+0x25`).
+    pub blend: Blend,
 }
 
 /// The layers of a strip EST.
@@ -56,7 +58,7 @@ impl TrailStyle {
                 continue;
             }
             let Some((tp, tf)) = lib.texture(pack, r.texture.texture) else { continue };
-            let fwk = r.free_work.unwrap_or(mgrr_formats::est::FreeWork { shorts: [0; 8] });
+            let fwk = r.free_work.unwrap_or(mgrr_formats::est::FreeWork { shorts: [0; 16] });
             layers.push(TrailLayer {
                 color: Vec4::from(r.movement.color),
                 texture: TexKey {
@@ -67,6 +69,7 @@ impl TrailStyle {
                 widen: r.free_vec.map_or(0.0, |f| f[2]) + r.texture.size,
                 samples: fwk.strip_samples(),
                 subdivisions: fwk.strip_subdivisions(),
+                blend: Blend::from_index(r.texture.blend),
             });
         }
         (!layers.is_empty()).then_some(TrailStyle { layers })
@@ -175,7 +178,7 @@ impl Trail {
                 let d = RibbonVertex { position: w[1].1, uv: Vec2::new(1.0, u1), color: c1 };
                 vertices.extend_from_slice(&[a, b, c, b, d, c]);
             }
-            out.push(Ribbon { vertices, texture: l.texture, blend: Blend::Additive });
+            out.push(Ribbon { vertices, texture: l.texture, blend: l.blend });
         }
     }
 }
@@ -193,6 +196,7 @@ mod tests {
                 widen: 0.0,
                 samples: 8,
                 subdivisions: 6,
+                blend: Blend::Additive,
             }],
         };
         let mut t = Trail::new();

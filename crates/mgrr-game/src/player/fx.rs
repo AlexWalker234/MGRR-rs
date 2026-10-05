@@ -187,14 +187,34 @@ pub fn player_fx(
     let root = tf.to_matrix();
     let Some(pack) = pfx.pack else { return };
     let bone_at = |id: i16| -> Option<Mat4> { anim.bone_world(id).map(|b| root * b) };
-    // The motion's `EffectTrack` (`EffDataId` 0x10010: Raiden's pack).
+    // The motion's `EffectTrack` (`EffDataId` 0x10010: Raiden's pack, e.g. the
+    // Zandatsu's 155, the parry flare 206, the QTE landing 333), attached to his
+    // bones like the enemies' (`enemy_tick`) and released when the motion changes.
     let fired = std::mem::take(&mut ctl.player.effects_fired);
-    let mut starts: Vec<(u32, Mat4)> = Vec::new();
-    for es in fired.iter().filter(|e| e.data_id == 0x10010) {
-        let frame = if es.parts >= 0 { bone_at(es.parts as i16) } else { None }.unwrap_or(root);
-        let (_, rot, p) = frame.to_scale_rotation_translation();
-        starts.push((es.eff_no, Mat4::from_rotation_translation(rot, p + rot * es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)))));
+    let owner = crate::fx::OWNER_PLAYER;
+    let mkey = crate::fx::motion_key(&ctl.player);
+    fx.release_motion(owner, mkey);
+    let mine: Vec<_> = fired.iter().filter(|e| e.data_id == 0x10010).collect();
+    if !mine.is_empty() || fx.owns(owner) {
+        let attach = crate::fx::attach_of(root, anim);
+        if fx.owns(owner) {
+            fx.update_attach(owner, attach.clone());
+        }
+        for es in mine {
+            let bone = (es.parts >= 0).then_some(es.parts as i16);
+            let frame = bone.and_then(|b| attach.bone(b)).unwrap_or(root);
+            let local = Mat4::from_translation(es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
+            let (_, rot, p) = frame.to_scale_rotation_translation();
+            let m = Mat4::from_rotation_translation(rot, p) * local;
+            let calls = attr_calls(&fx, pack, es.eff_no, m);
+            pfx.pending.extend(calls);
+            if fx.spawn_attached(pack, es.eff_no, m, attach.clone(), bone, local, (es.control != 0).then_some(owner)) {
+                fx.tag_track(owner, mkey);
+                pfx.started += 1;
+            }
+        }
     }
+    let mut starts: Vec<(u32, Mat4)> = Vec::new();
     for ev in &events.fx {
         starts.push((ev.est, event_frame(ev, root, &bone_at, world.as_deref())));
     }
@@ -241,8 +261,17 @@ fn event_frame(ev: &FxEvent, root: Mat4, bone_at: &dyn Fn(i16) -> Option<Mat4>, 
 /// Starts EST `est` of Raiden's pack at `m`: its particle records play, its
 /// attribute-call records (type 104) queue their ground effects.
 fn start(pfx: &mut PlayerFx, fx: &mut Effects, pack: PackId, est: u32, m: Mat4) {
-    let calls: Vec<PendingCall> = fx
-        .lib
+    let calls = attr_calls(fx, pack, est, m);
+    if fx.spawn(pack, est, m) {
+        pfx.started += 1;
+    }
+    debug!("player fx EST {est}: {} attribute call(s)", calls.len());
+    pfx.pending.extend(calls);
+}
+
+/// The attribute-call records (type 104) of EST `est`, started at `m`.
+fn attr_calls(fx: &Effects, pack: PackId, est: u32, m: Mat4) -> Vec<PendingCall> {
+    fx.lib
         .effect(pack, est)
         .map(|def| {
             def.records
@@ -262,12 +291,7 @@ fn start(pfx: &mut PlayerFx, fx: &mut Effects, pack: PackId, est: u32, m: Mat4) 
                 })
                 .collect()
         })
-        .unwrap_or_default();
-    if fx.spawn(pack, est, m) {
-        pfx.started += 1;
-    }
-    debug!("player fx EST {est}: {} attribute call(s)", calls.len());
-    pfx.pending.extend(calls);
+        .unwrap_or_default()
 }
 
 /// One attribute call on the ground at `at` (attribute 0, see the module).

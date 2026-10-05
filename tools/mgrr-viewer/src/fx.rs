@@ -54,7 +54,7 @@ impl FxRuntime {
     pub fn spawn(&mut self, pack: PackId, id: u32, transform: Mat4) -> bool {
         self.seed = self.seed.wrapping_add(0x9E37);
         match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
-            Some(fx) if fx.emitter_count() > 0 => {
+            Some(fx) if !fx.is_empty() => {
                 self.live.push(fx);
                 true
             }
@@ -85,7 +85,7 @@ impl FxRuntime {
             self.spawn(p, id, m);
         }
         for fx in &mut self.live {
-            fx.step();
+            fx.step(&self.lib, 1.0, None);
         }
         self.live.retain(|fx| !fx.finished());
         if let (Some((trail, _)), Some((b, tip, active))) = (self.trail.as_mut(), trail_points) {
@@ -108,6 +108,7 @@ impl FxRuntime {
         self.ribbons.clear();
         for fx in &self.live {
             fx.sprites(&self.lib, &mut self.sprites);
+            fx.ribbons(&self.lib, view.eye, &mut self.ribbons);
         }
         if let Some((trail, style)) = &self.trail {
             trail.ribbons(style, &mut self.ribbons);
@@ -228,7 +229,7 @@ pub fn describe(lib: &EffectLibrary, pack: PackId, id: u32) {
             r.part.lifetime,
             r.texture.texture,
             r.texture.frame,
-            mgrr_fx::sim::blend_of(r),
+            mgrr_fx::Blend::from_index(r.texture.blend),
             r.emitter.count,
             r.emitter.interval,
             r.emitter.duration,

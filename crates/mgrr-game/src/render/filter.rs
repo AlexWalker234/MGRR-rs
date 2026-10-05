@@ -171,7 +171,7 @@ fn init_filter(mut commands: Commands, device: Res<RenderDevice>) {
 
 /// Per-view textures and bind group of the filter.
 #[derive(Component)]
-struct FilterDraw {
+pub(crate) struct FilterDraw {
     pipeline: CachedRenderPipelineId,
     scene: Texture,
     canvas: Texture,
@@ -281,7 +281,7 @@ fn prepare_filter(
     }
 }
 
-fn filter_pass(view: ViewQuery<(&ViewTarget, &FilterDraw)>, cache: Res<PipelineCache>, mut ctx: RenderContext) {
+pub(crate) fn filter_pass(view: ViewQuery<(&ViewTarget, &FilterDraw)>, cache: Res<PipelineCache>, mut ctx: RenderContext) {
     let (target, draw) = view.into_inner();
     let Some(pipeline) = cache.get_render_pipeline(draw.pipeline) else { return };
     let size = Extent3d { width: draw.size.0, height: draw.size.1, depth_or_array_layers: 1 };
