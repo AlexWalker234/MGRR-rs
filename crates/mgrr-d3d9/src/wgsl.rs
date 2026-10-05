@@ -129,6 +129,17 @@ pub struct PairOptions<'a> {
     /// Host function `fn(vec4<f32>) -> vec4<f32>` applied to `oC0` before it
     /// is written (e.g. storing a gamma-space colour in an sRGB target).
     pub color_transform: Option<String>,
+    /// D3D9 point sprites (D3DPT_POINTLIST with D3DRS_POINTSPRITEENABLE):
+    /// `vec2<f32>` expression = (1 / width, 1 / height) of the render
+    /// target. Each point is drawn as a 4-vertex triangle strip (vertex
+    /// index 0..3; the vertex attributes step per instance), `oPts` pixels
+    /// wide, and the pixel shader's texture coordinate 0 runs (0, 0) at the
+    /// top left to (1, 1) at the bottom right.
+    pub point_sprite: Option<String>,
+    /// The vertex shader is fed a D3D-style projection (clip z from 0 at
+    /// the near plane to w at the far plane): its clip z is turned into the
+    /// host's reversed Z (`w − z`).
+    pub d3d_depth: bool,
 }
 
 /// What a shader declares and uses.
@@ -929,6 +940,9 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
         if opts.instance_index {
             fields.push_str("    @builtin(instance_index) instance_index: u32,\n");
         }
+        if opts.point_sprite.is_some() {
+            fields.push_str("    @builtin(vertex_index) pt_corner: u32,\n");
+        }
         if fields.is_empty() {
             fields.push_str("    @builtin(vertex_index) vertex_index: u32,\n");
         }
@@ -966,6 +980,9 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
             }
             None => out.push_str("    out.position = vec4<f32>(0.0, 0.0, 0.0, 1.0);\n"),
         }
+        if opts.d3d_depth {
+            out.push_str("    out.position.z = out.position.w - out.position.z;\n");
+        }
         if let Some(hp) = &opts.half_pixel {
             // D3D9 samples pixels at integer coordinates: move the geometry by
             // half a pixel right and down.
@@ -980,6 +997,23 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
                 .map(|&(r, _, _)| format!("o{r}"))
                 .unwrap_or_else(|| "vec4<f32>(0.0)".into());
             let _ = writeln!(out, "    out.{} = {src};", v.name);
+        }
+        if let Some(px) = &opts.point_sprite {
+            let size = g
+                .info
+                .outputs
+                .iter()
+                .find(|&&(_, u, _)| u == Usage::PSize)
+                .map(|&(r, _, _)| format!("max(o{r}.x, 1.0)"))
+                .unwrap_or_else(|| "1.0".into());
+            out.push_str("    let pt_uv = vec2<f32>(f32(inp.pt_corner & 1u), f32(inp.pt_corner >> 1u));\n");
+            let _ = writeln!(
+                out,
+                "    out.position = vec4<f32>(out.position.xy + (pt_uv * 2.0 - 1.0) * vec2<f32>(1.0, -1.0) * {size} * ({px}) * out.position.w, out.position.zw);"
+            );
+            if varyings.iter().any(|v| v.name == varying_name(Usage::TexCoord, 0)) {
+                let _ = writeln!(out, "    out.{} = vec4<f32>(pt_uv, 0.0, 1.0);", varying_name(Usage::TexCoord, 0));
+            }
         }
         out.push_str("    return out;\n}\n");
     }
@@ -1100,6 +1134,8 @@ pub fn translate_standalone(shader: &Shader) -> Result<String> {
         alpha_test: None,
         depth_output: true,
         color_transform: None,
+        point_sprite: None,
+        d3d_depth: false,
     };
     match shader.stage {
         Stage::Vertex => translate(Some(shader), None, &prelude, &opts),

@@ -91,9 +91,19 @@ fn multi_input3(u: Usage, i: u32) -> Option<VertexInput> {
     }
 }
 
+/// Mesh 12 (points) declares position and texcoord 0 only (`0x016D9260`).
+fn multi_input_points(u: Usage, i: u32) -> Option<VertexInput> {
+    match (u, i) {
+        (Usage::Position, 0) | (Usage::TexCoord, 0) => multi_input(u, i),
+        _ => None,
+    }
+}
+
 /// The translated multi-particle draw types: samplers (`esp::DRAW_BINDINGS`
 /// style, from their draw functions `0x00F75550` .. `0x00F76710`).
 pub const MULTI_TYPES: &[(u16, &[(u32, Src)])] = &[
+    // Point sprites (mesh 12); 0x4F and 0x53 draw nothing (`0x00F5C0D0`).
+    (0x52, &[(0, Src::Tex)]),
     (0x56, &[(0, Src::Tex)]),
     (0x57, &[(0, Src::Tex)]),
     (0x58, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask)]),
@@ -125,7 +135,11 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
     }
     for &(t, samplers) in MULTI_TYPES {
         let name = DRAW_SHADERS[t as usize].to_ascii_lowercase();
-        let input: &dyn Fn(Usage, u32) -> Option<VertexInput> = if matches!(t, 0x51 | 0x56..=0x58) { &multi_input3 } else { &multi_input };
+        let input: &dyn Fn(Usage, u32) -> Option<VertexInput> = match t {
+            0x4F..=0x53 if mgrr_fx::esp_multi::mesh_of(t) == Some(12) => &multi_input_points,
+            0x51 | 0x56..=0x58 => &multi_input3,
+            _ => &multi_input,
+        };
         match build_one(lib, shaders, t, &name, input) {
             Ok((shader, slots)) => {
                 out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers, consts: &[], mesh: mgrr_fx::esp_multi::mesh_of(t) }));
@@ -137,10 +151,15 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
     EspPrograms(Arc::new(out))
 }
 
+/// The constant slot of point-sprite programs holding the target's pixel
+/// size.
+pub const POINT_TARGET: &str = "fx:target";
+
 /// A translated shader and its constant slots.
 type Built = (Handle<Shader>, Vec<(String, u32)>);
 
 fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str, input: &dyn Fn(Usage, u32) -> Option<VertexInput>) -> anyhow::Result<Built> {
+    let points = mgrr_fx::esp_multi::mesh_of(t) == Some(12);
     let load = |ext: &str| -> anyhow::Result<mgrr_d3d9::Shader> {
         let b = lib.bytes(&format!("{name}.{ext}")).ok_or_else(|| anyhow::anyhow!("{name}.{ext} not in shadereff.dat"))?;
         Ok(mgrr_d3d9::Shader::parse(&b)?)
@@ -148,6 +167,10 @@ fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str,
     let vs = load("vso")?;
     let ps = load("pso")?;
     let mut slots: Vec<(String, u32)> = Vec::new();
+    if points {
+        // Slot 0: (1 / width, 1 / height) of the target for the sprites.
+        slots.push((POINT_TARGET.into(), 0));
+    }
     let mut stage = |sh: &mgrr_d3d9::Shader, pixel: bool| -> anyhow::Result<StageBindings> {
         let ctab = sh.ctab_bytes().map(ConstantTable::parse).transpose()?.unwrap_or_default();
         let info = ShaderInfo::of(sh);
@@ -195,6 +218,8 @@ fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str,
         alpha_test: None,
         depth_output: false,
         color_transform: None,
+        point_sprite: points.then(|| "fx_k.v[0].xy".to_string()),
+        d3d_depth: points,
     };
     let src = translate(Some(&vs), Some(&ps), PRELUDE, &opts)?;
     if std::env::var_os("MGRR_DUMP_WGSL").is_some() {
@@ -345,8 +370,17 @@ pub fn push_multi(
         return;
     }
     let d = &m.draw;
-    let wvp = view_proj * d.world;
+    let mut wvp = view_proj * d.world;
     let row = |mat: &Mat4, r: usize| [mat.x_axis[r], mat.y_axis[r], mat.z_axis[r], mat.w_axis[r]];
+    if mesh_id == 12 {
+        // The point shaders size their sprites by the clip z of a D3D
+        // projection (0 at the near plane): our reversed infinite one has
+        // z = near, so z_d3d = w − near (the translation turns it back).
+        let (r2, r3) = (row(&wvp, 2), row(&wvp, 3));
+        let mut t = wvp.transpose();
+        t.z_axis = Vec4::from_array(std::array::from_fn(|i| r3[i] - r2[i]));
+        wvp = t.transpose();
+    }
     let rot = mgrr_fx::esp_multi::rot_matrix(&d.world, &view, false);
     let mut consts = [[0.0f32; 4]; SLOTS];
     for (i, (name, r)) in program.slots.iter().enumerate() {

@@ -252,6 +252,8 @@ impl D3dShaders {
             alpha_test: None,
             depth_output: false,
             color_transform: Some("mgrr_gamma_out".into()),
+            point_sprite: None,
+            d3d_depth: false,
         };
         let source = translate(Some(&vs), Some(&ps), &prelude, &opts)?;
         if std::env::var_os("MGRR_DUMP_WGSL").is_some() {

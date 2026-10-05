@@ -20,9 +20,9 @@ step by step, to compare with the same fields read from the running game.
 | Shared object core (init, step, sine animations, fades, helpers) | 38 | 33 | 5 | 0 |
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 8 | 3 | 4 | 1 |
-| Draw path (draw work, quad builders, colour, shader constants, sort) | 22 | 8 | 8 | 6 |
+| Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 8 | 6 |
 | Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 7 | 16 | 241 |
-| **Total** | **345** | **62 (18%)** | **35** | **248** |
+| **Total** | **346** | **63 (18%)** | **35** | **248** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -169,6 +169,7 @@ shaders draw the shared meshes in `mgrr-game` `fx/render.rs`):
 | `0x00F372B0` / `0x00F37C90` | type 41 / 45 init | T | `Multi::init` |
 | `0x00F1BE10` / `0x00F1C960` | type 41 / 45 update | T | `Multi::step` |
 | `0x00F47730` / `0x00F48000` / `0x00F48C80` / `0x00F48FC0` | multi draw work (constants `+0x90..+0x130`) | P | `Multi::draw_work`; FWK / FVWK reads around `0x00F48000` unclear in the decompile |
-| meshes 12 / 13 / 15 (`0x018D74E0`, seed 0xDEEDBEEF) | shared point / quad / strip meshes | T | `MultiMesh`; mesh 12 point sprites (0x52 / 0x53) not drawn yet, mesh 14 (0x5D) not built |
+| meshes 12 / 13 / 15 (`0x018D74E0`, seed 0xDEEDBEEF) | shared point / quad / strip meshes | T | `MultiMesh`; mesh 14 (0x5D) not built |
+| `0x00F70DC0` | draw type 0x52 (point sprites, mesh 12) | T | drawn as instanced strips (`PairOptions::point_sprite`; the shader's D3D clip z sizes them, `d3d_depth`); 0x4F / 0x53 draw nothing (`0x00F5C0D0`) |
 
 Types 40, 42, 43, 46, 48 still run the older burst code.

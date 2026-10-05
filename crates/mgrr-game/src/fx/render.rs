@@ -260,6 +260,8 @@ pub struct EspKey {
 fn esp_buffers(layout: u8) -> Vec<VertexBufferLayout> {
     let h4 = |loc: u32, off: u64| VertexAttribute { format: VertexFormat::Float16x4, offset: off, shader_location: loc };
     match layout {
+        // Points: one instance (a 4-vertex strip) per particle.
+        12 => (0..2).map(|l| VertexBufferLayout { array_stride: 8, step_mode: VertexStepMode::Instance, attributes: vec![h4(l, 0)] }).collect(),
         13 => (0..4).map(|l| VertexBufferLayout { array_stride: 8, step_mode: VertexStepMode::Vertex, attributes: vec![h4(l, 0)] }).collect(),
         15 | 16 => {
             let v = if layout == 15 { 0 } else { 1 };
@@ -284,7 +286,11 @@ impl SpecializedRenderPipeline for EspPipeline {
                 buffers: esp_buffers(key.layout),
                 ..default()
             },
-            primitive: PrimitiveState { cull_mode: None, ..default() },
+            primitive: PrimitiveState {
+                topology: if key.layout == 12 { PrimitiveTopology::TriangleStrip } else { PrimitiveTopology::TriangleList },
+                cull_mode: None,
+                ..default()
+            },
             depth_stencil: Some(depth_state(key.ztest)),
             multisample: MultisampleState::default(),
             fragment: Some(FragmentState {
@@ -515,7 +521,12 @@ fn prepare_fx(
         let esp_consts_group = (!frame.esp_draws.is_empty()).then(|| {
             let mut bytes: Vec<u8> = Vec::with_capacity(frame.esp_draws.len() * SLOT_BYTES as usize);
             for d in &frame.esp_draws {
-                bytes.extend_from_slice(bytemuck::cast_slice(&d.consts));
+                let mut c = d.consts;
+                // Point sprites: the target's pixel size.
+                if let Some(i) = d.program.slots.iter().position(|(n, _)| n == super::esp_render::POINT_TARGET) {
+                    c[i] = [1.0 / w as f32, 1.0 / h as f32, 0.0, 0.0];
+                }
+                bytes.extend_from_slice(bytemuck::cast_slice(&c));
             }
             let buf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr esp constants"), contents: &bytes, usage: BufferUsages::UNIFORM });
             device.create_bind_group(
@@ -713,8 +724,12 @@ pub fn fx_pass(view: ViewQuery<(&ViewTarget, &FxDraws)>, cache: Res<PipelineCach
                                         pass.set_vertex_buffer(slot as u32, (*g.streams[s.min(g.streams.len() - 1)]).slice(..));
                                     }
                                 }
-                                pass.set_index_buffer((*g.indices).slice(..), IndexFormat::Uint16);
-                                pass.draw_indexed(0..n.min(g.index_count), 0, 0..1);
+                                if m == 12 {
+                                    pass.draw(0..4, 0..n.min(g.index_count));
+                                } else {
+                                    pass.set_index_buffer((*g.indices).slice(..), IndexFormat::Uint16);
+                                    pass.draw_indexed(0..n.min(g.index_count), 0, 0..1);
+                                }
                             }
                             None => {
                                 let Some(vb) = &draws.esp_vertices else { continue };
