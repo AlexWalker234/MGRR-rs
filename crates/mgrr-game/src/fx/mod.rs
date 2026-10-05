@@ -411,6 +411,19 @@ impl Effects {
         }
     }
 
+    /// The exe's owner stop (`0x00F430B0`: every live object of the owner —
+    /// `None` = all, owner id 0x80000000 — is stopped by `0x00EDBE30`:
+    /// after `delay` frames it fades out over `fade` frames; objects whose
+    /// movement block has 0x8000 stay unless `all`). Game objects call it
+    /// through the model API `0x00A8C9B0` / `0x00A8C9F0` (per effect
+    /// controller) and the script wrappers `0x00DFFCD0..` (by owner, or all
+    /// at a phase change); it is what ends objects without lifetime or fade.
+    pub fn fade_owner(&mut self, owner: Option<u64>, delay: f32, fade: f32, all: bool) {
+        for l in self.live.iter_mut().filter(|l| owner.is_none() || l.owner == owner || l.track.is_some_and(|t| Some(t.0) == owner)) {
+            l.fx.fade_out(delay, fade, all);
+        }
+    }
+
     pub fn time(&self) -> f32 {
         self.frame as f32 / mgrr_fx::STEP_HZ
     }
