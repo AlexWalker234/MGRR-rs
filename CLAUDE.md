@@ -119,7 +119,9 @@ Implemented parsers live in `crates/mgrr-formats`.
 | UID | `.uid` | ✅ | 8,295/8,295 (236,247 nodes, 185,539 curves): UI layout = node tree (0x1B0-byte nodes: TRS, two RGBA colours, gradient, parent, id), typed draw data (locator/image/9-grid/message/string/mask/3-grid/hit, exact sizes), keyed u16 curves per channel, states = time windows played on node ids; `docs/formats/uid.md` |
 | UVD | `.uvd` | ✅ | 613/613 (42,389 entries): atlas rects (texels) + WTB texture ids; ids = `crc32(lowercase name) & 0x7FFFFFFF`; `docs/formats/uid.md` |
 | MCD | `.mcd` | ✅ | 2,021/2,021 (448,928 messages, 11.98 M glyph codes all mapped): messages → paragraphs → lines of (glyph code, kerning) u16 pairs, `0x8001 f` = space of font f's width, codes 0x4000+ = `core/coreui.dat` MessCommon; symbol/glyph/font/event tables; `docs/formats/mcd.md` |
-| USM | `.usm` | 🔨 | 54/54 chunk walks: BE 0x20-byte chunk headers (`CRID`/`@SFV`/`@SFA`/`@ALP`), `@UTF` stream headers; MPEG-1 video (+ MPEG-1 alpha stream for the title logo), 0x40 zero bytes before each payload. Demux only (decode = subsystem 9); `docs/formats/usm.md` |
+| USM | `.usm` | ✅ | 54/54 demux and decode (218,139 frames, `mgrr-movie`): BE 0x20-byte chunk headers (`CRID`/`@SFV`/`@SFA`/`@ALP`), `@UTF` stream headers; MPEG-1 video with Sofdec's **11-bit intra DC** (`IDCPREC` user data) (+ MPEG-1 alpha stream for the title logo), 0x40 zero bytes before each payload; `docs/formats/usm.md` |
+| ADX | (inside USM `@SFA`) | ✅ | CRI ADX type 3 v4, unencrypted; channel 0 = 5.1 (L, R, Ls, Rs, C, LFE), channel 1 = mono English voice; `docs/formats/adx.md` |
+| EVN | `.evn` (+ `ev%04x.evn` in phase / room DATs) | 🔨 | 53/53 scene + 259/259 phase/room events parse (3,299 commands): `CutList` / `ObjList` / `StateData` BXM + `ev%04x_<Kind>Seq.seq` commands with the launch header; camera interpreted 1:1 from the exe, other tracks partial; `docs/formats/evn.md`, `docs/cutscenes.md` |
 | EFF/EFT | `.eff` `.eft` | ✅ | 890/890 packs (205 empty); DATs of `NNN.est/.sst` (decimal), `NNN.wta`/`.wtp` texture files, `XXXX.dat`/`.dtt` effect models (hex); fallback `core/coreeff.dat`; `docs/formats/eff.md` |
 | EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); PART type = object class `esp<NN>` (50 types, 22 simulated), group / sub-id / start delay / blend / flipbook / fades decoded; FWK per type; `docs/formats/est.md`, `docs/fx.md` |
 | EffectArea / Sst | `r<room>_EffectArea.bxm`, `r<room>Sst.bxm` | ✅ | sphere / prism volumes with `AreaNo` (+ `CommonFlag` bit 31 = player) → `.sst` ids played while inside (`0x00D818E0`, `0x00D814C0`, `0x00D80C30`; `mgrr_fx::stage`) |
@@ -178,7 +180,7 @@ MGRR-rs/
     mgrr-ui/              UI packages (UID/UVD/MCD/WTB of a ui_*.dat + MessCommon), layout
                           playback (node clocks, states, curves, locator sub-layouts), quad
                           builder (images, grids, messages with the game's fonts, outlines,
-                          gradients), title screen (logo movie via ffmpeg, PRESS ANY KEY,
+                          gradients), title screen (logo movie via mgrr-movie, PRESS ANY KEY,
                           menu), player HUD (hud.rs: prologue white hud_white0022 / black
                           hud_black0022), strip.rs (cUIEx0003/0501 strips), ckmsg subtitles
                           (by sequence or radio line event), radio.rs (hud0016 radio face window),
@@ -186,6 +188,9 @@ MGRR-rs/
                           hud0004 + TutorialSet.tsd), channel noise in layout.rs, 0x8003 button icons,
                           title.rs TitleMenu (cTitleMenu levels), messwin.rs (cMessWindow core0002),
                           pause.rs (cPauseMenu pause0002, cGameOverNormalMenu), checkpoint.rs (core0011)
+    mgrr-movie/           CRI Sofdec movies in pure Rust: MPEG-1 video decoder (11-bit DC), ADX
+                          decoder, USM MovieStream (frames + PCM queues), 5.1 → stereo mix,
+                          alpha merge; examples/movie_dump; docs/movies.md
     mgrr-d3d9/            D3D9 shader bytecode (vs/ps 3.0): parser, CTAB, disassembler, WGSL
                           translator with D3D9 semantics (pure, no I/O); docs/shaders.md
     mgrr-cut/             plane slicing of meshes into closed capped pieces (welded loops,
@@ -228,7 +233,11 @@ MGRR-rs/
                           input.rs (pad block, key config, input scripts, --menu-at), title.rs, ingame.rs,
                           save.rs (the port's save file, checkpoints), ui/menus.rs (pause / game over,
                           Paused, gauge electricity),
-                          capture.rs (headless deterministic --screenshot / --record);
+                          capture.rs (headless deterministic --screenshot / --record),
+                          movie.rs (AppState::Movie: scene events, USM playback, subtitles,
+                          skip / pause, next stage), cutscene.rs (in-engine .evn events:
+                          commands, actors, effects, sounds, RAY's end) + event_camera.rs
+                          (the exe's event camera evaluator);
                           examples/ player_sim (headless controller run) + collision_map +
                           enemy_dump; docs/game.md, docs/player.md, docs/blademode.md,
                           docs/enemies.md, docs/combat.md, docs/bosses.md, docs/radio.md
@@ -268,6 +277,9 @@ MGRR-rs/
     radio.md              radio dialogue: data, exe map, codec manager rules, face window,
                           ducking, phase triggers, RAY's hint flags, R-00 conversations, gaps
     shaders.md            D3D9 → WGSL translator, D3D9 quirks, how the game crate binds constants
+    movies.md             movie decoder / player, scene event table, what plays when
+    cutscenes.md          in-engine events: exe camera, tracks, R-00's events, gaps
+    re/functions.md       function map with translated / partial / not-started status + coverage
   re/        (ignored)    Ghidra project, exe copy, scratch extracts
   progress/  (ignored)    screenshots + mp4 recordings per milestone
 ```
@@ -350,7 +362,14 @@ cargo run -p mgrr-tool -- uid ui/ui_hud_black.dat [hud_black0022.uid]   # UI lay
 cargo run -p mgrr-tool -- mcd ckmsg/ckmsg_pa10_us.dat --filter limo     # MCD messages decoded to text
 cargo run -p mgrr-tool -- usm movie_ui/Title_Alpha.usm                  # USM streams + video headers
 cargo run -p mgrr-tool -- wtb ui/ui_title_us.dtt re/uitex               # WTB textures -> PNG
-cargo run --release -p mgrr-viewer -- --title       # title screen (logo movie needs ffmpeg on PATH); any key = press,
+cargo run --release -p mgrr-movie --example movie_dump -- movie/ev0000.usm re/tmp/m --png 100   # decode a USM
+  # --yuv (raw frames), --wav (stereo mix), --audio-only; docs/movies.md
+  # the game: NEW GAME plays ev0000 then pa10 (--no-movies skips scene movies), --movie 0x0020
+  # (one scene event), --skip-at <s> (skip like Esc / B), --cutscene cf01@1.0 (in-engine event
+  # by id at s), env MGRR_CUT_LOG=1 (event camera / actors every 20 frames); docs/cutscenes.md
+cargo test -p mgrr-movie --test movies --release -- --include-ignored   # all 54 USMs (~13 min)
+cargo test -p mgrr-formats --test events -- --include-ignored           # every .evn
+cargo run --release -p mgrr-viewer -- --title       # title screen; any key = press,
   # Up/Down = menu, Esc; headless: --screenshot/--record, --press-at <s> (-1 = never), --title-seconds
 cargo run --release -p mgrr-viewer -- --ui hud_black:22 --ui-packages hud,core --ui-state 29,7,0   # layout preview
 cargo run --release -p mgrr-viewer -- --stage pa10 --hud    # + HUD and radio subtitles (demo values)
@@ -452,6 +471,11 @@ Gotchas:
   first command into "unknown op").
 - Never pipe a capture run (`mgrr.exe --record`) into `Select-Object -First N`: the broken
   pipe kills the process before ffmpeg writes the mp4. Use `-Last N`.
+- PowerShell: don't name helper functions `R` (alias of `Invoke-History`) or `Rp` (alias of
+  `Remove-ItemProperty`); quote `'@SFV'`-style chunk names (bare `@x` is splatting).
+- Movies / events: Sofdec USMs use 11-bit intra DC (a stock MPEG-1 decoder fails with
+  "bad dc size"); event camera `Fovy` is **radians** and only used with `Flag` bit 0
+  (else 50°); event frames are 60 Hz frames within the command's cut.
 
 Blade Mode gotchas (`docs/blademode.md`):
 - The prologue (category 1, flag `0x01BEA090` bit 31) has **no Blade Mode slow, no energy
@@ -894,7 +918,8 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 14r | **Radio dialogue**: codec sequences (`.rad`), the phase triggers that start them (`.trg` / `.tgs`), voice + subtitle + the `hud0016` face window with the 3D speaker, bus ducking | ✅ | R-00's radio calls play from the game's own triggers (pa10's Boris calls incl. the limo call with his face, RAY's hints from RAY's flags, pa70's train calls) with the music ducked (`docs/radio.md`) |
 | 14r-b | **Radio follow-ups**: the codec call menu (`cCodecMenu`, `Codec_<n>st.rad`, forced codec windows), subtitle paging, the face shader / blinks / point light, starters of `pa10_ENM_1` / `pa15_008` / Sam's taunts, RAY's battery flag 0x2E and roof flag 0x33, the mission-flow actions (with 15) | ⏳ | every radio call of the game plays as in footage |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
-| 16 | **Movies + cutscenes**: USM (MPEG-1 video + audio) decoder, in-engine events (`.evn`), subtitles | ⏳ | intro movie and in-engine cutscenes play |
+| 16 | **Movies**: USM decoder in pure Rust (`mgrr-movie`: MPEG-1 with Sofdec's 11-bit DC, ADX 5.1 + voice), the scene event table and request / task (`0x016A3030`, `0x00C1D5B0`, `0x00C30000`), `AppState::Movie` (letterbox, audio via mgrr-audio, skip / pause, event subtitles `ui/ev%04x_us.dat`), triggers `SceneMovie` / `MoviePlay`, title logo without ffmpeg | ✅ | NEW GAME → ev0000 → pa10, R-00's movies between sub-phases; 54/54 USMs decode (`docs/movies.md`) |
+| 16b | **In-engine cutscenes** (`.evn`), decompile-first: event camera evaluator translated 1:1 (`event_camera.rs`), Move / Effect / Se / Bgm / Control partial, R-00's events (pa10 gate, `btl_ray_ev` cf01, waterway, roof ev0100, RAY's end with hot cut faces) from the triggers; to do: Move executor, jiggle, arcs, Graphic / ModelControl / Vib, skip rules, `cEventPauseMenu`, face motions (`docs/cutscenes.md`, `docs/re/functions.md` 33/50) | 🔨 | every event plays as the exe interprets it |
 | 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | 🔨 part 1 ✅ | part 1 (decompiled 1:1, `docs/ui.md`, `docs/re/functions.md`): `cTitleMenu` levels from the save (CONTINUE / STORY → NEW GAME → difficulty, EXIT) with the system message window (Exit / New Game reset / Easy Assist / Play Tutorial), pause menu, game-over menu (world frozen), the port's save file + checkpoints at `isRestartPoint` sub-phases + CONTINUE, CHECKPOINT HUD, the UI text passes (cream white-gauge text), white-gauge body lines, black-gauge electricity. Follow-ups: OPTIONS (key config, audio, display, subtitles: `cOptionMenu` `0x009BF9E0`), CHAPTER / VR / COLLECTION / CUSTOMIZE / CUTSCENES / CODECS screens, HELP, combat log (`hud0039`), battle results (`hud0040`), ALERT counter (`hud0051`), results screens (`ui_result`), the frame-sampling backdrop `cUIEx1000`, the UI render-list order, the combat manual's box opacity, mouse menus |
 
 Scope (owner, 2026-10-04): the whole Steam game as a working Rust port on **Bevy** —
@@ -1058,7 +1083,8 @@ and Read the PNG.
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
 | Effect sounds | `esp25` objects post sound id FWK u32 1 | viewer posts `--fx-sound` when an `--fx` effect fires; the game collects `esp25` cues but does not post them | the sound id table is not traced |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
-| Title logo movie | CRI Sofdec MPEG-1 decoder in the exe | `mgrr-formats::usm` demux + the ffmpeg executable for MPEG-1, alpha stream merged, frames cropped to the alpha box | until subsystem 16 (movies) brings a decoder (`docs/ui.md`) |
+| Movies | CRI Mana 1.57d (Sofdec MPEG-1, ADX, sub-audio voice, CRI's 5.1 downmix) on its own threads | `mgrr-movie` (own decoder, bit-exact demux, 65–81 dB PSNR vs ffmpeg) on a worker thread; 5.1 → stereo as L + C/√2 + Ls/√2 and the voice at −3 dB (*inferred*), played as a PCM stream on the master bus; skip with Esc / B directly (no `cEventPauseMenu`); title logo decoded the same way (no ffmpeg) | the CRI library is not decompiled (`docs/movies.md`) |
+| In-engine events | `Event::*` slots (8), read units, every track type's executor, jiggle, arcs, skip rules | one event at a time, loaded synchronously; camera evaluator 1:1 except arcs (linear), jiggle and roll; Move / Effect / Se / Control partial (stage objects moved by bone 0, `HideAct` / `CollisionAct` ignored); Graphic / ModelControl / Vib ignored; end camera blend smoothstep; RAY's end = a built event (Raiden `90A4` falling from RAY's locator, hot cut faces + embers *inferred*) after the free cut | executors not traced yet (`docs/cutscenes.md`, `docs/re/functions.md`) |
 | UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise (`0x00CAB9F0`) | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
 | UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode, subtitles from the radio; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up body lines (`cBodyLine`) not drawn (timing as the exe); item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
 | Player controller | `Pl0000` + `StateMachineFactoryPl0010` states, `Pl0000` attack actions | `player::controller::Act` (Idle/Walk/Run/Stop/NinjaRun/NinjaStop/Jump/Fall/Land/Vault/Attack/Sheathe) with the exe's motions, turn function and constants; attack chains = 21xx / 22xx motions in order through their `FlagsTrack` windows; walk/run threshold, jump speed, sheathe delay inferred | combo table and parkour states not traced (`docs/player.md`) |
@@ -1075,7 +1101,7 @@ and Read the PNG.
 | Enemy cutting / Zandatsu | `ModelCutCtrl` with `CutInfo` regions, debris actors; the Zandatsu-able flag (`+0x68C`) of the stun reactions; the gut object `BehaviorDatsu` (target test, motions, cloth, riding the piece, `naizou_syo` pickup) | whole body CPU-skinned at its pose and sliced by `mgrr-cut` into Rapier pieces when Zandatsu-able (exe flag; the torso test and the Gekko's legless / stunned cases inferred; else a 20-damage hit); limbs / Gekko legs cut when their joints lie past the plane; the gut as the exe (bone 2 / 3, 0.1 m test, bone pose, scale 1, `0001` at 2× → `0002`, riding the half) but no cloth, its hand attach inferred (centre in the palm), glow colour through `prefogcolor_enhance`, dropped spines removed after 1 s; the perfect parry → stun `0xA0005` mapping inferred; hit / cut effects and hit-stop lengths inferred | not traced yet (§7 13c) |
 | Weak-point markers | `cWeakPointDisp` parts fed from the enemy info manager's Zan target list | `ui/weakpoint.rs` runs the exe's part states / sizes; fed with the Zandatsu-able enemies' datsu targets (RAY's body forced during the free cut); lit = the aim plane within the target's size | the list's feeding not traced (`docs/combat.md`) |
 | Ninja run / player effects | `DashStatePl0010` with the blend node, QuickTurn; foot contacts `+0x594` / `+0x598`; ground attributes | gears, foot phase, lean blend, mirrored units and release timer as the exe; root motion blended across fades (Raiden); QuickTurn = ground turn; contacts from the footstep `SeTrack` events at the lower foot; every attribute call on attribute 0 | contact test and surface attributes not traced (`docs/player.md`) |
-| Boss flow (RAY) | phase trigger scripts, in-engine cutscenes (`btl_ray_ev`, the roof intro, the ending), event cameras; the scripted end `90A4` / `90AC` | `boss_tick` director with the same beats (fight → QTE → fade → roof → stream → last QTE → free cut → fade); cutscenes stubbed as fades; event camera framing Raiden's hips against RAY's chest (inferred distances); the end is a free cut in Blade Mode through RAY as a whole (halves pushed 2 m/s, tipped 0.3 rad/s) | cutscenes are 16, event cameras not traced (`docs/bosses.md`) |
+| Boss flow (RAY) | phase trigger scripts, in-engine cutscenes (`btl_ray_ev`, the roof intro, the ending), event cameras; the scripted end `90A4` / `90AC` | `boss_tick` director with the same beats (fight → QTE → fade → roof → stream → last QTE → free cut → fade); `btl_ray_ev` (cf01), the roof intro (ev0100) and RAY's end now play as in-engine events (16b); event camera framing Raiden's hips against RAY's chest (inferred distances); the end is a free cut in Blade Mode through RAY as a whole (halves pushed 2 m/s, tipped 0.3 rad/s) | cutscenes are 16, event cameras not traced (`docs/bosses.md`) |
 | RAY movement / attacks | 18 m Havok proxy; `0xBA` laser bullets; `NEWTOWER` missile-stream paths; posture + stomp layer blends | ground follow under the root (walls 12 m up stop it); beams as additive cylinders through placed objects and `musen` walls; stream missiles straight at Raiden at 0.35× speed every 30 frames; the nearest layer's motion; incoming cue for RAY volumes within 6 m and a 24 m weak lunge (so the parry is reachable); roof cycle entries 6 / 7 / 9 skipped | proxy filter, bullets and paths not traced (§7 14b) |
 | Radio | codec manager + `cCodecRealTimeDispParts` (face drawn in the UI with `uicustomobjmodelradioshader`, random blink / glance motions), the per-frame trigger update, the codec call menu | sequences, queue and steps as the exe (`radio/codec.rs`); the face model rendered with its own translated shaders by a second camera into a texture (FOV 24° inferred, point light off, talk / idle motions looped); trigger windows / delay / repeat from the data (update loop not found); mission-flow actions only logged; no codec call menu, no subtitle paging | `docs/radio.md` |
 | Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | drawn as screen-space flares (`esp18`); `fx::KNOWN_GAPS` is empty (`--fx-known-gaps` kept); flare facing limits and occlusion helpers approximated by a depth test at the source pixel | `docs/fx.md` |
@@ -1087,7 +1113,7 @@ and Read the PNG.
 | Bevy rendering | D3D9 draws with per-material shader pairs into a gamma-space back buffer | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15 + cube slots, translated shader pair, vertex input mask, cull/alpha state); translated shaders store gamma values in Bevy's sRGB target (`mgrr_gamma_out`); background / effects / UI as `Core3d` passes; the effects, filter and UI passes work on `Rgba8Unorm` copies of the frame (copied back), effects before the filter as in the game | Bevy's target is sRGB; effects use their own WGSL (not the translated `espshader*`) |
 | Loading | streamed, with a loading screen | `Loading` state loads the whole stage in one blocking system (~3 s, mostly BGM decode) | no async loading yet |
 | Sound engine per state | one Wwise instance for the whole game, banks loaded/unloaded per scene | a fresh `mgrr-audio` engine per game state (title, stage), each loading its banks | deterministic per-state sound, viewer parity |
-| Title menu | `cTitleMenu` entries lead to their screens; NEW GAME's tutorial `PEF3_START`, the DLC stories | levels, questions, NEW GAME (pa10 `btl_01_start`) and CONTINUE as the exe; OPTIONS / CHAPTER / VR / COLLECTION / CUSTOMIZE / CUTSCENES / CODECS return to the menu, the tutorial and DLC stories start R-00; no mouse; captures script the key press and the confirm (`--press-at` / `--confirm-at`) or the whole menu (`--title-menu --menu-at`) | screens not ported yet (§7 17) |
+| Title menu | `cTitleMenu` entries lead to their screens; NEW GAME's tutorial `PEF3_START`, the DLC stories | levels, questions, NEW GAME (ev0000, then pa10 `btl_01_start`) and CONTINUE (straight to the checkpoint) as the exe; OPTIONS / CHAPTER / VR / COLLECTION / CUSTOMIZE / CUTSCENES / CODECS return to the menu, the tutorial and DLC stories start R-00; no mouse; captures script the key press and the confirm (`--press-at` / `--confirm-at`) or the whole menu (`--title-menu --menu-at`) | screens not ported yet (§7 17) |
 | Saves | the game's save block in `Documents` (several records, autosave icon) | the port's own text file `%APPDATA%\MGRR-rs\save\slot0.sav` (clears, checkpoint, difficulty, assist, story, costume / blade / wig, BP, play time); no VR / collection / codec records | never touch the user's real saves |
 | Game over | `0x00C29A50` from the player's death states | life 0 → `bgm_Mission_Failed_Enter1`, the menu after 2.5 s (*inferred*: no death motion yet) | player death states not ported |
 | UI text | `cMsgPrimWork` + `fontshader` (kinds 3–5: overlay / dodge / screen font shaders) | the two passes with the base font shader maths; kinds 3–5 drawn as alpha | not traced |
@@ -1663,3 +1689,24 @@ and Read the PNG.
     checks in `re/fe/cap`.
   - **Gaps**: §7 17 follow-ups (options and the other front-end screens, combat log / results /
     ALERT HUDs, `cUIEx1000`, render-list order, manual box opacity).
+- 2026-10-05 — **Subsystem 16: movies** (+ 16b in-engine cutscenes, partial).
+  - **`mgrr-movie`**: pure-Rust MPEG-1 decoder (Sofdec's 11-bit intra DC from the
+    `IDCPREC` user data, MPEG-2 DC size codes 9–11), ADX decoder (5.1 + mono voice),
+    `MovieStream` (frames + PCM queues), stereo mix, alpha merge. All 54 USMs decode
+    (218,139 frames, audio exact); 65–81 dB PSNR against ffmpeg. The title logo no
+    longer needs ffmpeg.
+  - **Player** (`movie.rs`): the exe's scene event table / request / task (30-frame
+    fades, `bgm_ev%04x_start`, skip), `AppState::Movie` with letterbox, audio as a PCM
+    stream in `mgrr-audio`, pause / skip, event subtitles (`ui/ev%04x_us.dat`: MCD +
+    `_seq.bxm` 60 Hz frames). NEW GAME → ev0000 → pa10; triggers `SceneMovie` /
+    `MoviePlay` / `RoomEvent` from `.trg` (R-00: ray01 → train_start ev0020 →
+    btl_sam_movie ev0030 → ev0040).
+  - **Events** (`cutscene.rs`, `event_camera.rs`, `mgrr_formats::evn`): every `.evn`
+    parses (53 scene + 259 phase / room); the exe's event camera translated 1:1
+    (active key, InterType / InterTarget, weight + acceleration, fixed / motion keys,
+    Fovy radians); Move / Effect / Se / Bgm / Control partial; R-00's pa10 gate,
+    `btl_ray_ev` (cf01), waterway, roof intro and RAY's end (Raiden falling between the
+    halves, glowing cut faces, embers) replace the fade stubs. Function map with status
+    in `docs/re/functions.md` (33 / 50 translated).
+  - **Captures** `progress/2026-10-05_16_movies.png` / `.mp4` (title → ev0000 with
+    subtitles → skip → pa10).

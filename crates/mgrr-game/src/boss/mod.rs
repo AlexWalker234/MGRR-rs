@@ -272,7 +272,7 @@ pub fn boss_tick(
     mut player: Query<(&mut Controller, &mut Transform, &crate::anim::Animator), With<Player>>,
     mut enemies: Query<(Entity, &mut Enemy, &mut Brain, &mut Transform, &mut Visibility), Without<Player>>,
     mut beam_draws: Query<(&mut Transform, &mut Visibility), (With<BeamDraw>, Without<Player>, Without<Enemy>)>,
-    (mut queue, audio): (ResMut<SoundQueue>, Option<Res<GameAudio>>),
+    (mut queue, audio, mut cutscenes): (ResMut<SoundQueue>, Option<Res<GameAudio>>, Option<ResMut<crate::cutscene::Cutscenes>>),
     (mut fx, packs, assets): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Option<Res<RayAssets>>),
     (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
     mut commands: Commands,
@@ -653,9 +653,20 @@ pub fn boss_tick(
                 place_on_partner(&mut ctl, &mut ptf, r, q, 1.0);
             }
         }
+        Stage::ToRoof if cutscenes.is_some() && !cli.no_movies => {
+            // `btl_ray_ev`: its trigger (`pa15.trg` #30) plays the in-engine
+            // event 0xCF01 (`crate::cutscene`); then the roof and its
+            // entrance, event 0x100 (#502 at `btl_ray02_1_start`).
+            let cs = cutscenes.as_deref_mut().unwrap();
+            b.fade = 0.0;
+            if cs.has_finished(0xCF01) || (b.time > 30.0 && !cs.busy()) {
+                let start = stage.as_ref().and_then(|s| s.desc.subphase_starts.iter().find(|(n, _)| n == ROOF_SUBPHASE).map(|(_, p)| *p));
+                to_roof(b, &mut ctl, &mut ptf, &mut enemies, start, world, &mut queue, now);
+                cs.request(0x100);
+            }
+        }
         Stage::ToRoof => {
-            // The cutscene `btl_ray_ev` / `btl_ray02_1_start` (stubbed):
-            // fade out, the roof, fade in.
+            // Without cutscenes (`--no-movies`): fade out, the roof, fade in.
             b.fade = (b.time / 1.0).min(1.0);
             if b.time >= 1.0 {
                 let start = stage.as_ref().and_then(|s| s.desc.subphase_starts.iter().find(|(n, _)| n == ROOF_SUBPHASE).map(|(_, p)| *p));
@@ -725,6 +736,24 @@ pub fn boss_tick(
                 info!("RAY cut in half at tick {} (plane normal {:?})", clock.tick, free_cut.plane);
                 queue.post("bgm_Zangeki_SP_Ray2_Exit", 0, now);
                 queue.post("bgm_MG_Ray_Disappeared", 0, now);
+                // RAY's scripted end (`Em0200_90a4` / `Pl0010_90a4` with its
+                // camera; `crate::cutscene`) from RAY's frame.
+                if let (Some(cs), false) = (cutscenes.as_deref_mut(), cli.no_movies) {
+                    if let Some((_, _, br, _, _)) = b.ray02.and_then(|e| enemies.get(e).ok()) {
+                        if let Some(r) = br.ray() {
+                            // Partner motions are placed on RAY's locator `0xF00`.
+                            let (pos, yaw) = match r.bone_world(ray::PARTNER_BONE) {
+                                Some(m) => {
+                                    let z = m.z_axis.truncate();
+                                    (m.w_axis.truncate(), if z.x * z.x + z.z * z.z > 1e-6 { z.x.atan2(z.z) } else { r.yaw })
+                                }
+                                None => (r.body.pos, r.yaw),
+                            };
+                            info!("RAY's end from its locator at {pos:.2?}, yaw {:.1}", yaw.to_degrees());
+                            cs.play_built(0x90A4, crate::cutscene::ray_end_event(pos, yaw));
+                        }
+                    }
+                }
                 b.stage = Stage::Outro;
                 b.time = 0.0;
             } else if b.time > 20.0 {
@@ -742,6 +771,10 @@ pub fn boss_tick(
                 // Keep the world slow while the cut waits (*inferred*).
                 ctl.slow.start(30.0, 1.0, 0.25, true, 0.1);
             }
+        }
+        Stage::Outro if cutscenes.as_deref().is_some_and(|c| c.busy() || c.requests.iter().any(|r| r.0 == 0x90A4)) => {
+            // The scripted end plays; the fade follows it.
+            b.time = 0.0;
         }
         Stage::Outro => {
             if b.time > 6.0 {

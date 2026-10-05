@@ -154,8 +154,8 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
 ### Title (`title.rs`)
 
 * **Logo**: `movie_ui/Title_Alpha.usm`, 136 frames at 30 fps.
-  * The `@SFV` and `@ALP` MPEG-1 streams are demuxed by `mgrr_formats::usm` and
-    decoded by the ffmpeg executable (DEVIATION until subsystem 9).
+  * The `@SFV` and `@ALP` MPEG-1 streams are decoded by `mgrr-movie` (pure
+    Rust, `docs/movies.md`; 11-bit intra DC precision).
   * The alpha is limited-range luma, remapped from 16–235 to 0–255.
   * Frames are cropped to the alpha bounding box, uploaded each frame and drawn
     over the full 1280x720 frame.
@@ -201,7 +201,8 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
     Blade Wolf skips it). A difficulty starts the game: `0x009C8990` (new
     game data) and the jump to `pa10` / `btl_01_start` (or `PEF3_START`, the
     VR tutorial, with YES — DEVIATION: not ported, R-00 starts).
-  * CONTINUE jumps to the checkpoint (`0x00A4D650`). OPTIONS, CHAPTER, VR
+  * NEW GAME plays the opening movie ev0000 (`crate::movie`) before
+    `pa10`; CONTINUE jumps to the checkpoint (`0x00A4D650`) without it. OPTIONS, CHAPTER, VR
     MISSIONS, COLLECTION, CUSTOMIZE, CUTSCENES and CODECS lead to screens
     not ported yet (DEVIATION: back on the menu). Mouse hit tests
     (`0x00D0D3E0`) are not ported.
@@ -379,8 +380,7 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
 * **Title**: no 3D background; the timing of the start / menu phases is an
   assumption; the screens behind OPTIONS, CHAPTER, VR MISSIONS, COLLECTION,
   CUSTOMIZE, CUTSCENES and CODECS (`cOptionMenu` `0x009BF9E0`,
-  `cSaveDataLoadMenu` `0x009BD760`, ...) are not ported. The logo depends on
-  ffmpeg on PATH.
+  `cSaveDataLoadMenu` `0x009BD760`, ...) are not ported.
 * **Not ported HUD parts** (located): the combat log `cChainCombo` /
   `cChainComboParts` (`hud0039`, init `0x00D2A6E0`, update `0x00D2AC60`:
   "COMBAT LOG", hits / kills, with its own body lines to the target), the

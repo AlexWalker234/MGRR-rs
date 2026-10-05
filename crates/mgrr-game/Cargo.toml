@@ -25,6 +25,7 @@ mgrr-audio.workspace = true
 mgrr-ui.workspace = true
 mgrr-d3d9.workspace = true
 mgrr-cut.workspace = true
+mgrr-movie.workspace = true
 # DEVIATION: the game simulates cut pieces with Havok 2010.2; we use Rapier
 # (docs/blademode.md).
 rapier3d = "0.36"

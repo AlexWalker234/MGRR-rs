@@ -36,6 +36,9 @@ pub struct TitleFlow {
     pub confirmed_at: Option<f32>,
     /// The confirmed entry quits the game.
     pub quit: bool,
+    /// NEW GAME: the opening movie (ev0000) plays before the stage;
+    /// CONTINUE skips it.
+    pub opening: bool,
 }
 
 pub struct TitlePlugin;
@@ -57,11 +60,9 @@ fn enter_title(
     mut images: ResMut<Assets<Image>>,
     audio: Option<ResMut<GameAudio>>,
 ) {
-    let tmp = std::env::temp_dir().join(format!("mgrr_movie_{}", std::process::id()));
-    if let Err(e) = ui.open_title(&vfs, &mut images, &tmp, save.data.unlocks()) {
+    if let Err(e) = ui.open_title(&vfs, &mut images, save.data.unlocks()) {
         error!("title screen: {e:#}");
     }
-    let _ = std::fs::remove_dir_all(&tmp);
     ui.black = 0.0;
     ui.hud_alpha = 1.0;
     if let Some(mut audio) = audio {
@@ -104,6 +105,7 @@ fn title_tick(
     mut sounds: ResMut<SoundQueue>,
     mut next: ResMut<NextState<AppState>>,
     mut exit: MessageWriter<AppExit>,
+    mut movie: ResMut<crate::movie::EventRequest>,
 ) {
     let dt = 1.0 / GameClock::HZ;
     let t = clock.seconds();
@@ -158,6 +160,7 @@ fn title_tick(
                 cli.difficulty = DIFFICULTY_NAMES[difficulty.min(4) as usize].to_string();
                 info!("NEW GAME: {} (assist {assist})", cli.difficulty);
                 flow.confirmed_at = Some(t);
+                flow.opening = true;
             }
             Some(TitleAction::Continue) => {
                 if let Some(c) = save.data.checkpoint.clone() {
@@ -188,7 +191,14 @@ fn title_tick(
             if flow.quit {
                 exit.write(AppExit::Success);
             } else {
-                next.set(AppState::Loading);
+                // NEW GAME's opening movie (ev0000, or `--movie`), then the
+                // stage; CONTINUE goes straight to its checkpoint.
+                if flow.opening && !cli.no_movies && cli.movie_event().is_none() {
+                    movie.0 = Some(crate::movie::SceneEvent { event: 0x0000, after: crate::movie::After::Stage(cli.stage_id().to_string()) });
+                    next.set(AppState::Movie);
+                } else {
+                    next.set(crate::movie::after_title(&cli, &mut movie));
+                }
             }
         }
     }

@@ -60,7 +60,8 @@ type LoadState = SystemState<(Commands<'static, 'static>, Uploads<'static>, ResM
 fn try_load(world: &mut World) -> Result<()> {
     let cli = world.resource::<Cli>().clone();
     let vfs = world.resource::<GameVfs>().clone();
-    let id = cli.stage_id().to_string();
+    // A movie's phase jump (`crate::movie`) names the stage, else `--stage`.
+    let id = world.resource_mut::<crate::movie::NextStage>().0.take().unwrap_or_else(|| cli.stage_id().to_string());
     let mut state: LoadState = SystemState::new(world);
     {
         let (mut commands, mut up, mut fx, mut inv) = state.get_mut(world).map_err(|e| anyhow::anyhow!("loading parameters: {e:?}"))?;
