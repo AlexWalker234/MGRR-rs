@@ -121,7 +121,7 @@ Implemented parsers live in `crates/mgrr-formats`.
 | MCD | `.mcd` | ✅ | 2,021/2,021 (448,928 messages, 11.98 M glyph codes all mapped): messages → paragraphs → lines of (glyph code, kerning) u16 pairs, `0x8001 f` = space of font f's width, codes 0x4000+ = `core/coreui.dat` MessCommon; symbol/glyph/font/event tables; `docs/formats/mcd.md` |
 | USM | `.usm` | ✅ | 54/54 demux and decode (218,139 frames, `mgrr-movie`): BE 0x20-byte chunk headers (`CRID`/`@SFV`/`@SFA`/`@ALP`), `@UTF` stream headers; MPEG-1 video with Sofdec's **11-bit intra DC** (`IDCPREC` user data) (+ MPEG-1 alpha stream for the title logo), 0x40 zero bytes before each payload; `docs/formats/usm.md` |
 | ADX | (inside USM `@SFA`) | ✅ | CRI ADX type 3 v4, unencrypted; channel 0 = 5.1 (L, R, Ls, Rs, C, LFE), channel 1 = mono English voice; `docs/formats/adx.md` |
-| EVN | `.evn` (+ `ev%04x.evn` in phase / room DATs) | 🔨 | 53/53 scene + 259/259 phase/room events parse (3,299 commands): `CutList` / `ObjList` / `StateData` BXM + `ev%04x_<Kind>Seq.seq` commands with the launch header; camera interpreted 1:1 from the exe, other tracks partial; `docs/formats/evn.md`, `docs/cutscenes.md` |
+| EVN | `.evn` (+ `ev%04x.evn` in phase / room DATs) | 🔨 | 53/53 scene + 259/259 phase/room events parse (3,299 commands): `CutList` / `ObjList` / `StateData` BXM + `ev%04x_<Kind>Seq.seq` commands with the launch header; camera and the per-frame executors (Move, Effect, Graphic, Se, Bgm, Control, Vib) interpreted from the exe, record layouts with offsets; ModelControl / Actor not used; `docs/formats/evn.md`, `docs/cutscenes.md` |
 | EFF/EFT | `.eff` `.eft` | ✅ | 890/890 packs (205 empty); DATs of `NNN.est/.sst` (decimal), `NNN.wta`/`.wtp` texture files, `XXXX.dat`/`.dtt` effect models (hex); fallback `core/coreeff.dat`; `docs/formats/eff.md` |
 | EST/SST | `.est` `.sst` | ✅ | 9,096/9,096 (65,404 records); `EFF\0` + 23 typed blocks per record (PART/MOVE/EMIF/TEX/...; table at `0x018D7AB8`); PART type = object class `esp<NN>` (50 types, 22 simulated), group / sub-id / start delay / blend / flipbook / fades decoded; FWK per type; `docs/formats/est.md`, `docs/fx.md` |
 | EffectArea / Sst | `r<room>_EffectArea.bxm`, `r<room>Sst.bxm` | ✅ | sphere / prism volumes with `AreaNo` (+ `CommonFlag` bit 31 = player) → `.sst` ids played while inside (`0x00D818E0`, `0x00D814C0`, `0x00D80C30`; `mgrr_fx::stage`) |
@@ -470,6 +470,15 @@ Gotchas:
 - Movies / events: Sofdec USMs use 11-bit intra DC (a stock MPEG-1 decoder fails with
   "bad dc size"); event camera `Fovy` is **radians** and only used with `Flag` bit 0
   (else 50°); event frames are 60 Hz frames within the command's cut.
+- Events (16b): a command fires when its time is in (previous update, now] —
+  never compare with `==` (skips jump the clock and fire the whole range).
+  A motion camera key is in its parent's frame only with `Flag` bit 0: a
+  built event (RAY's end) must set it, else the camera sits at the world
+  origin. A key with `CommonFlag` bit 0 means "game camera" (pa10's gate is
+  a playable event). Only `Rot.y` of a Move command is used. During an
+  event Esc opens the event pause menu (`ingame::stage_flow` ignores Quit
+  while `Cutscenes::busy`). `pl0010_0022` of the waterway event is a
+  37-frame step: event motions must not loop.
 
 Blade Mode gotchas (`docs/blademode.md`):
 - The prologue (category 1, flag `0x01BEA090` bit 31) has **no Blade Mode slow, no energy
@@ -899,7 +908,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 14r-b | **Radio follow-ups**: the codec call menu (`cCodecMenu`, `Codec_<n>st.rad`, forced codec windows), subtitle paging, the face shader / blinks / point light, starters of `pa10_ENM_1` / `pa15_008` / Sam's taunts, RAY's battery flag 0x2E and roof flag 0x33, the mission-flow actions (with 15) | ⏳ | every radio call of the game plays as in footage |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies**: USM decoder in pure Rust (`mgrr-movie`: MPEG-1 with Sofdec's 11-bit DC, ADX 5.1 + voice), the scene event table and request / task (`0x016A3030`, `0x00C1D5B0`, `0x00C30000`), `AppState::Movie` (letterbox, audio via mgrr-audio, skip / pause, event subtitles `ui/ev%04x_us.dat`), triggers `SceneMovie` / `MoviePlay`, title logo without ffmpeg | ✅ | NEW GAME → ev0000 → pa10, R-00's movies between sub-phases; 54/54 USMs decode (`docs/movies.md`) |
-| 16b | **In-engine cutscenes** (`.evn`), decompile-first: event camera evaluator translated 1:1 (`event_camera.rs`), Move / Effect / Se / Bgm / Control partial, R-00's events (pa10 gate, `btl_ray_ev` cf01, waterway, roof ev0100, RAY's end with hot cut faces) from the triggers; to do: Move executor, jiggle, arcs, Graphic / ModelControl / Vib, skip rules, `cEventPauseMenu`, face motions (`docs/cutscenes.md`, `docs/re/functions.md` 33/50) | 🔨 | every event plays as the exe interprets it |
+| 16b | **In-engine cutscenes** (`.evn`), decompile-first: the event work's frame `0x00E80A30` and its executors translated (fire range + `LaunchSkipAct`, Move `0x00E80030` with `PosAct` 1–6 / interpolation / scale / motions by `Flag` / speed / release / hide, Raiden's face motions `pl0106`, camera arcs + hand / roll jiggle + roll + `CommonFlag` game camera, Effect slots / Sst, Graphic rate ease → event GAD filter + screen fade, Se / Bgm, Control playable / codec, Vib envelopes), `cEventPauseMenu` logic + skip; R-00's events from the triggers (pa10 gate playable, cf01, waterway, roof ev0100, RAY's end with its motion camera fixed); left for R-00: the event GAD's lights / fog in the materials, listener presets, the pause menu's UI and game pause, motion flag `0x8000000`, the motion key's parent-tilt roll (`docs/cutscenes.md`, `docs/re/functions.md` 46 / 71 translated, 20 partial, 5 not started) | 🔨 | every event plays as the exe interprets it |
 | 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | ⏳ | full front-end; save/load |
 
 Scope (owner, 2026-10-04): the whole Steam game as a working Rust port on **Bevy** —
@@ -1063,8 +1072,8 @@ and Read the PNG.
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
 | Effect sounds | `esp25` objects post sound id FWK u32 1 | viewer posts `--fx-sound` when an `--fx` effect fires; the game collects `esp25` cues but does not post them | the sound id table is not traced |
 | UI blending | D3D9 UI blended in gamma space on the backbuffer | `mgrr-render::ui` draws into a non-sRGB view of the sRGB frame (same 8-bit maths); 1280x720 layout space scaled uniformly and centred | keeps the game's colours with a linear-light 3D pass |
-| Movies | CRI Mana 1.57d (Sofdec MPEG-1, ADX, sub-audio voice, CRI's 5.1 downmix) on its own threads | `mgrr-movie` (own decoder, bit-exact demux, 65–81 dB PSNR vs ffmpeg) on a worker thread; 5.1 → stereo as L + C/√2 + Ls/√2 and the voice at −3 dB (*inferred*), played as a PCM stream on the master bus; skip with Esc / B directly (no `cEventPauseMenu`); title logo decoded the same way (no ffmpeg) | the CRI library is not decompiled (`docs/movies.md`) |
-| In-engine events | `Event::*` slots (8), read units, every track type's executor, jiggle, arcs, skip rules | one event at a time, loaded synchronously; camera evaluator 1:1 except arcs (linear), jiggle and roll; Move / Effect / Se / Control partial (stage objects moved by bone 0, `HideAct` / `CollisionAct` ignored); Graphic / ModelControl / Vib ignored; end camera blend smoothstep; RAY's end = a built event (Raiden `90A4` falling from RAY's locator, hot cut faces + embers *inferred*) after the free cut | executors not traced yet (`docs/cutscenes.md`, `docs/re/functions.md`) |
+| Movies | CRI Mana 1.57d (Sofdec MPEG-1, ADX, sub-audio voice, CRI's 5.1 downmix) on its own threads | `mgrr-movie` (own decoder, bit-exact demux, 65–81 dB PSNR vs ffmpeg) on a worker thread; 5.1 → stereo as L + C/√2 + Ls/√2 and the voice at −3 dB (*inferred*), played as a PCM stream on the master bus; skip with Esc / B then Confirm (in-engine events run `cEventPauseMenu`'s logic, `crate::cutscene::PauseMenu`); title logo decoded the same way (no ffmpeg) | the CRI library is not decompiled (`docs/movies.md`) |
+| In-engine events | `Event::*` slots (8), read units, the event work's executors, the lighting manager's GAD blend, `cEventPauseMenu` pausing the game | one event at a time, loaded synchronously; executors as the exe except: stage objects moved by bone 0, `CollisionAct` / `EventRno` / `NullAct` / ModelControl / listener presets not applied, other objects' sounds on object 0, the event GAD blended into the screen filter only (materials bake their lights), roll = up turned about the view direction (*inferred*), motions play once (`0x8000000` not traced), skip target = the end (*inferred*), the pause menu not drawn and the game not paused, gauges hidden while the player is locked (*inferred*); end camera blend smoothstep; RAY's end = a built event (Raiden `90A4` falling from RAY's locator, hot cut faces *inferred*) after the free cut | `docs/cutscenes.md`, `docs/re/functions.md` |
 | UI effects | `cUIEx*` extensions (3/501 strips on 61k nodes, 2/500/502/1000/1010), channel noise (`0x00CAB9F0`) | 3/501 strips from the exe's data, LCG and the translated `uicustomobj*` shaders (game); the viewer's `ui.wgsl` mirrors them; other extensions and channel noise ignored; subtract text effects drawn in the complement colour (inferred) | not reverse-engineered in full yet |
 | UI game logic | `cDryCellGauge2` / `cEnergyGaugeWhiteRaiden`, `cCkMsgDisp`, `cTitleMenu` driven by player state, radio scripts, saves | play mode: life from the player (enemy damage, Zandatsu refill), energy / fuel cells from Blade Mode, subtitles from the radio; else HUD values scripted (`--hud-at`; white life slide and lost-life segment as the exe); subtitle cues (`--subtitle-at`); gauge boot-up body lines (`cBodyLine`) not drawn (timing as the exe); item row / BP gain / pickups hidden; fixed title menu entries; PRESS ANY KEY fades in 0.3 s after the logo | no damage / energy / radio scripts yet |
 | Player controller | `Pl0000` + `StateMachineFactoryPl0010` states, `Pl0000` attack actions | `player::controller::Act` (Idle/Walk/Run/Stop/NinjaRun/NinjaStop/Jump/Fall/Land/Vault/Attack/Sheathe) with the exe's motions, turn function and constants; attack chains = 21xx / 22xx motions in order through their `FlagsTrack` windows; walk/run threshold, jump speed, sheathe delay inferred | combo table and parkour states not traced (`docs/player.md`) |
@@ -1663,3 +1672,22 @@ and Read the PNG.
     in `docs/re/functions.md` (33 / 50 translated).
   - **Captures** `progress/2026-10-05_16_movies.png` / `.mp4` (title → ev0000 with
     subtitles → skip → pa10).
+- 2026-10-05 — **Subsystem 16b: in-engine events, executor pass** (decompile-first).
+  - **RE**: the event work's per-frame update `0x00E80A30` and every executor it calls:
+    fire test `0x00E76BA0` (range + `LaunchSkipAct` 2 / 3), Move `0x00E80030`
+    (`0x00E76120` place sources, `0x00E7FBC0` / `0x00E7EBE0` motion naming by `Flag`,
+    speed / release, hide `0x00E70980`, collision `0x009333B0`), interpolation
+    `0x00E7CDD0`, Effect `0x00E7C490`, Graphic `0x00E7C560` (→ the lighting manager's
+    GAD blend `0x00A28C40`) and fade `0x00E7CAF0`, Se `0x00E79F70`, Bgm, Control
+    `0x00E80720` / custom `0x009325B0` (radio by name), Vib `0x00E710F0`, the camera's
+    `CommonFlag` path, arcs `0x00E74C40` / `0x00E74E40` / `0x00E6F970` / `0x00E6FBE0`,
+    jiggle `0x00E701F0` / `0x00E699D0` / `0x00E81F40` (tables `0x018D02A0`), and
+    `cEventPauseMenu` `0x009A5930`; record layouts with offsets in `docs/formats/evn.md`.
+  - **Code** (`cutscene.rs`, `event_camera.rs`): the frame in the exe's order; pause menu
+    + skip; Raiden's face motions on the `pl0106` part; event GAD filter blend; screen
+    fade (`UiState::event_fade`); pad rumble; roll on the game camera (`CutsceneCamera::up`);
+    RAY's end camera now in Raiden's frame (it was at the world origin).
+  - **Coverage** `docs/re/functions.md`: 33 / 50 → 46 / 71 rows translated (20 partial,
+    5 not started). Verified headless with `MGRR_CUT_LOG` and internal captures (the
+    waterway's jiggle / roll, cf01's face, RAY's end; `em0200` 149's `esp08` light does
+    not change RAY's-end frames — the bright column is its flame-pillar records).

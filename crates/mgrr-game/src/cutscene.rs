@@ -251,6 +251,10 @@ pub struct Playing {
     pub graphic_rate: f32,
     /// The screen fade colour (`0x00E7CAF0`, RGBA 0..1) while one runs.
     fade: Option<[f32; 4]>,
+    /// The stage's screen filter and the event's (`ev%04x_00.gad`
+    /// `<Filter>`), blended by `graphic_rate` (`0x00A28C40`: stage +
+    /// (event − stage) × rate).
+    filters: Option<(Option<crate::render::filter::FilterGpu>, crate::render::filter::FilterGpu)>,
     vib: Option<Vib>,
     menu: Option<PauseMenu>,
     pub skipped: bool,
@@ -424,6 +428,7 @@ pub fn cutscene_tick(
     (mut queue, audio, mut fx, mut radio): (ResMut<SoundQueue>, Option<Res<GameAudio>>, Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::radio::Radio>>),
     (ui, packs): (Option<ResMut<crate::ui::UiState>>, Option<Res<crate::enemy::EnemyPacks>>),
     (mut vis, mut rumble, pads, player_entity): (Query<&mut Visibility>, MessageWriter<GamepadRumbleRequest>, Query<Entity, With<Gamepad>>, Query<Entity, With<Player>>),
+    mut filter: Option<ResMut<crate::render::filter::FilterFrame>>,
 ) {
     let cs = &mut *cs;
     let now_s = clock.seconds();
@@ -494,6 +499,7 @@ pub fn cutscene_tick(
                             effect_slots: HashSet::new(),
                             graphic_rate: 1.0,
                             fade: None,
+                            filters: event_filter(&ev).map(|f| (filter.as_ref().and_then(|s| s.params.clone()), f)),
                             vib: None,
                             menu: None,
                             skipped: false,
@@ -650,6 +656,11 @@ pub fn cutscene_tick(
 
     // --- Graphic: the rate ease (`0x00E7C560`) and the screen fade (`0x00E7E9C0`) ---
     graphic(p, &ev, now as f32);
+    if let (Some((stage_f, event_f)), Some(f)) = (p.filters.as_ref(), filter.as_mut()) {
+        // A rate of 0 is stored as 0.001 (`0x00A28A20`, `0x0163DAFC`).
+        let rate = if p.graphic_rate == 0.0 { 0.001 } else { p.graphic_rate };
+        f.params = Some(blend_filter(stage_f.as_ref(), event_f, rate));
+    }
     if let Some(ui) = ui.as_mut() {
         ui.event_fade = p.fade.unwrap_or([0.0; 4]);
     }
@@ -777,6 +788,10 @@ pub fn cutscene_tick(
             for g in &pads {
                 rumble.write(GamepadRumbleRequest::Stop { gamepad: g });
             }
+        }
+        // The stage's filter again (the event's GAD is gone with the event).
+        if let (Some((stage_f, _)), Some(f)) = (p.filters.as_ref(), filter.as_mut()) {
+            f.params = stage_f.clone();
         }
         if let Some(ui) = ui.as_mut() {
             ui.event_fade = [0.0; 4];
@@ -1051,15 +1066,16 @@ fn fire_move(
 /// The motion part of a Move command (`0x00E7FBC0`): `MotionAct` 1 / 4 /
 /// 6 / 7 / 8 play (`0x00E7EBE0`; 4 = a layer motion: Raiden's face), 2 sets
 /// the speed (`0x00E6A280`), 3 hands the object back (`0x00E70870`).
-/// `Flag` bit 2 off = the motion loops (`0x8000000`, *inferred* from R-00's
-/// data: the gate's end pose has it, Raiden's run does not).
+/// `Flag` bit 2 clears the motion flag `0x8000000` (meaning not traced: the
+/// motions play once, as R-00's data needs — `pl0010_0022` of the waterway
+/// event is a 37-frame step that must not repeat).
 #[allow(clippy::too_many_arguments)]
 fn motion(
     p: &mut Playing,
     s: &Seq,
     at: u32,
     act: i64,
-    flag: u32,
+    _flag: u32,
     vfs: &GameVfs,
     mot_cache: &mut HashMap<(String, String), Option<Arc<Mot>>>,
     player: &mut PlayerQ,
@@ -1072,7 +1088,7 @@ fn motion(
     let speed = if s.has("MotionSpeed") { s.f("MotionSpeed") } else { 1.0 };
     let first = s.f("StartFrame");
     let blend = s.f("InterFrame");
-    let looping = flag & 4 == 0;
+    let looping = false;
     match (s.id, act) {
         // Raiden's face (the event object pl0106, `MotResourceKind` 4: the
         // phase DAT).
@@ -1198,8 +1214,15 @@ fn carry_objects(p: &mut Playing, world: Option<&CollisionWorld>, player: &mut P
             }
         } else if let Some(m) = p.motions.get(&0x10010) {
             if let Some(t) = ctl.player.cur.as_ref().filter(|t| t.name.eq_ignore_ascii_case(&m.name)) {
+                // A looping motion carries on from where each lap ended.
+                let (end_t, end_r) = t.motion.sample_root(t.last_frame());
+                let lap = Mat4::from_translation(end_t) * Mat4::from_rotation_y(end_r.y);
+                let mut base = m.base;
+                for _ in 0..t.loops.min(10_000) {
+                    base *= lap;
+                }
                 let (tr, rot) = t.motion.sample_root(t.frame);
-                let mut world_pos = m.base.transform_point3(tr);
+                let mut world_pos = base.transform_point3(tr);
                 if m.fall {
                     let t_s = p.frame.saturating_sub(m.start) as f32 / GameClock::HZ;
                     let y0 = m.base.w_axis.y;
@@ -1208,7 +1231,7 @@ fn carry_objects(p: &mut Playing, world: Option<&CollisionWorld>, player: &mut P
                     let ground = world.and_then(|w| crate::player::physics::ground_distance(w, probe, 80.0)).map(|d| y0 - d);
                     world_pos.y = ground.map_or(y, |g| y.max(g));
                 }
-                let (_, base_rot, _) = m.base.to_scale_rotation_translation();
+                let (_, base_rot, _) = base.to_scale_rotation_translation();
                 let (by, _, _) = base_rot.to_euler(EulerRot::YXZ);
                 ctl.body.pos = world_pos;
                 ctl.body.vel_y = 0.0;
@@ -1340,6 +1363,27 @@ fn graphic(p: &mut Playing, ev: &Event, now: f32) {
     });
 }
 
+/// The `<Filter>` of the event's own graphic setting (`ev%04x_00.gad`).
+fn event_filter(ev: &Event) -> Option<crate::render::filter::FilterGpu> {
+    let (_, bytes) = ev.extra.iter().find(|(n, _)| n.to_ascii_lowercase().ends_with("_00.gad"))?;
+    let works = mgrr_stage::gad::GadWork::parse_all(bytes).ok()?;
+    works.iter().find_map(|w| w.filter.as_ref()).map(crate::render::filter::FilterGpu::from_gad)
+}
+
+/// `0x00A28C40`'s rule on the filter: stage + (event − stage) × rate
+/// (constants and tone curve; no stage filter = the event's alone).
+fn blend_filter(stage: Option<&crate::render::filter::FilterGpu>, event: &crate::render::filter::FilterGpu, rate: f32) -> crate::render::filter::FilterGpu {
+    let Some(s) = stage else { return event.clone() };
+    let mut out = s.clone();
+    for (o, e) in out.constants.iter_mut().zip(&event.constants) {
+        *o += (*e - *o) * rate;
+    }
+    for (o, e) in out.lut.iter_mut().zip(&event.lut) {
+        *o = (*o as f32 + (*e as f32 - *o as f32) * rate).round().clamp(0.0, 255.0) as u8;
+    }
+    out
+}
+
 /// Raiden's face part back to frame 0 of its own default motion.
 fn restore_face(vfs: &GameVfs, parts: &mut crate::player::PlayerParts) {
     let Some(face) = parts.0.iter_mut().find(|q| q.name == "pl0106") else { return };
@@ -1398,6 +1442,8 @@ pub fn ray_end_event(ray_pos: Vec3, ray_yaw: f32) -> Event {
         evn::SYSTEM_ID,
         a(&[
             ("Type", "1".into()),
+            // Bit 0: in the parent's (Raiden's) frame, like cf01's keys.
+            ("Flag", "1".into()),
             ("MotResourceKind", "2".into()),
             ("MotResourceNo", RAY2.to_string()),
             ("MotObjId", "65552".into()),
