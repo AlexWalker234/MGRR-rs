@@ -19,6 +19,7 @@
 //! (9, 20, 104, 114, ...); see `docs/fx.md`.
 
 pub mod esp;
+pub mod esp_attr;
 pub mod esp_multi;
 pub mod gpu;
 pub mod rng;

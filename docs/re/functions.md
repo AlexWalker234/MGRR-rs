@@ -21,8 +21,8 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 8 | 3 | 4 | 1 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 8 | 6 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 7 | 16 | 241 |
-| **Total** | **346** | **63 (18%)** | **35** | **248** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 10 | 16 | 238 |
+| **Total** | **349** | **66 (19%)** | **38** | **245** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -160,6 +160,18 @@ top: spawners 1 / 2 / 18, trails 3 / 24 / 27 / 29 / 31 / 33 / 50, strips
 5 / 6 / 21 / 34 (`trail.rs`), models 12 / 47 / 60, bursts 40..48, light 8,
 ambient 7, projected 19, sound 25, flag 105 — each **P**. All other types
 (9, 20, 104, 114, ...) are not run.
+
+Attribute calls (type 104, `EffectHitSystemProxy`; `crates/mgrr-fx/src/esp_attr.rs`,
+the surface test and `EffectAttr.bxm` lookup in `mgrr-game` `Effects::run_attr_call`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x009D86D0` | type 104 init | T | `AttrProxy::init` |
+| `0x009F6AA0` | type 104 update | T | `AttrProxy::fire` |
+| `0x009CFE70` | type 104 draw (none) | T | |
+| `0x009F3F30` | surface call (ray, orientation modes 0..4) | P | mode 4 *inferred* (garbled decompile); collision mask 0x15 / hit categories not modelled |
+| `0x009F4BA0` | call where the object is | P | the drawn-frame branch takes the oriented quad's matrix; orientation modes not applied there |
+| `0x009F26B0` → `0x009E5FD0` / `0x009E5D90` | attribute lookup, effect matrix | P | attribute = the body's `M###`; repeat limit, stage remap `0x01B7A938`, follow flag not applied |
 
 GPU multi-particles (`crates/mgrr-fx/src/esp_multi.rs`; the game's own
 shaders draw the shared meshes in `mgrr-game` `fx/render.rs`):

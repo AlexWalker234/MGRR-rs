@@ -90,6 +90,8 @@ pub struct FxStats {
     pub sst_started: usize,
     pub lights: usize,
     pub sounds: usize,
+    /// Attribute calls (type 104) that started an effect.
+    pub attr_calls: usize,
 }
 
 /// The effect world: library, live effects, the sword trail.
@@ -203,27 +205,38 @@ impl Effects {
         !self.show_known_gaps && self.lib.packs.get(pack).is_some_and(|p| KNOWN_GAPS.iter().any(|&(name, n)| n == id && p.name == name))
     }
 
-    /// Runs the attribute calls (type-104 records) of EST `est` of `pack`
-    /// once, now: each call's effect on attribute 0 (`_All`) at the record's
-    /// bone of `attach` (or `m`). E.g. a soldier's vanish EST 3 → call
-    /// `0x7204` → core 131, the fireball. DEVIATION: the record's `EMIF`
-    /// repetition and the hit categories are ignored here.
-    pub fn attr_calls_now(&mut self, pack: PackId, est: u32, m: Mat4, attach: Option<&Attach>) -> usize {
-        let Some(attrs) = self.attrs.clone() else { return 0 };
-        let calls: Vec<(u32, i16)> = self.lib.effect(pack, est).map_or_else(Vec::new, |d| {
-            d.records.iter().filter(|r| r.part.kind == crate::player::fx::KIND_ATTR_CALL).filter_map(|r| Some((r.free_work?.shorts[0] as u16 as u32, r.part.bone))).collect()
-        });
-        let mut n = 0;
-        for (call, bone) in calls {
-            let Some((data, id)) = attrs.ground(call, 0) else { continue };
-            let Some(p) = (if data == "core" { Some(mgrr_fx::CORE_PACK) } else { self.lib.packs.iter().position(|p| p.name.contains(data)) }) else { continue };
-            let at = attach.and_then(|a| (bone >= 0).then(|| a.bone(bone)).flatten()).unwrap_or(m);
-            let (_, r, t) = at.to_scale_rotation_translation();
-            if self.spawn(p, id, Mat4::from_rotation_translation(r, t)) {
-                n += 1;
+    /// One attribute call of a type-104 object (`mgrr_fx::esp_attr`): the
+    /// surface below (`0x009F3F30`: a ray of the object's reach; its
+    /// material picks the attribute) or here (`0x009F4BA0`, attribute 0),
+    /// then `EffectAttr.bxm`'s effect for the call and attribute
+    /// (`0x009F26B0` → `0x009E5FD0`) at the call's matrix. `owner_root` =
+    /// the instance's character root (ray direction mode 2).
+    ///
+    /// DEVIATION (*inferred* / not traced): the collision mask 0x15 is
+    /// taken as every surface but the invisible walls; the attribute is the
+    /// body's `M###` name code; the hit categories (`_Pl`, `_Em`, ...), the
+    /// per-entry repeat limit (`+0x14` / `+0x18`), the stage's call remap
+    /// (`0x01B7A938`) and the follow flag (`+0x4A4`) are not applied.
+    fn run_attr_call(&mut self, c: &mgrr_fx::esp_attr::AttrCall, owner_root: Option<Mat4>, world: Option<&crate::collision::CollisionWorld>) -> bool {
+        use mgrr_fx::esp_attr::{AttrDir, AttrPlace};
+        let Some(attrs) = self.attrs.clone() else { return false };
+        let (attr, m) = match &c.place {
+            AttrPlace::Here => (0, c.matrix),
+            AttrPlace::Surface { origin, dir, reach } => {
+                let d = match dir {
+                    AttrDir::World(v) => *v,
+                    AttrDir::OwnerDown => owner_root.map_or(Vec3::NEG_Y, |r| r.transform_vector3(Vec3::NEG_Y).normalize_or(Vec3::NEG_Y)),
+                };
+                let Some(w) = world else { return false };
+                let Some(h) = w.raycast_except(*origin, d, *reach, crate::collision::CollisionWorld::invisible_wall) else { return false };
+                let attr = w.tris.get(h.tri as usize).and_then(|t| w.bodies.get(t.body as usize)).and_then(|b| b.material).unwrap_or(0) as u32;
+                (attr, c.on_hit(h.point, h.normal, d))
             }
-        }
-        n
+        };
+        debug!("attr call {:#06x} attr {attr} at {:?}", c.call, m.w_axis.truncate());
+        let Some((data, id)) = attrs.ground(c.call as u32, attr) else { return false };
+        let Some(p) = (if data == "core" { Some(mgrr_fx::CORE_PACK) } else { self.lib.packs.iter().position(|p| p.name.contains(data)) }) else { return false };
+        self.spawn(p, id, m)
     }
 
     /// Starts an effect now; false when it has nothing to simulate.
@@ -396,7 +409,7 @@ impl Effects {
     }
 
     /// One 1/60 s step (viewer `FxRuntime::step`).
-    fn step(&mut self, trail_points: Option<(Vec3, Vec3, bool)>) {
+    fn step(&mut self, trail_points: Option<(Vec3, Vec3, bool)>, world: Option<&crate::collision::CollisionWorld>) {
         let t = self.time();
         let mut due = Vec::new();
         for s in &mut self.scheduled {
@@ -419,11 +432,22 @@ impl Effects {
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
         let flags = self.live.iter().fold(0, |a, l| a | l.fx.own_flags());
         let pdt = self.player_time_scale;
+        let mut calls = Vec::new();
+        let mut owner_calls = Vec::new();
         for l in &mut self.live {
             l.fx.flags = flags;
             l.fx.step(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref());
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
+            l.fx.take_attr_calls(&mut calls);
+            let root = l.fx.attach.as_ref().map(|a| a.root);
+            owner_calls.extend(calls.drain(..).map(|c| (c, root)));
+        }
+        // The type-104 objects' attribute calls (their effects start now).
+        for (c, root) in owner_calls {
+            if self.run_attr_call(&c, root, world) {
+                self.stats.attr_calls += 1;
+            }
         }
         self.stats.lights = self.lights.len();
         self.live.retain(|l| !l.fx.finished());
@@ -654,6 +678,7 @@ impl Plugin for FxPlugin {
 
 /// Fixed step: simulate up to this tick (one step per tick, scaled by the
 /// world time scale).
+#[allow(clippy::too_many_arguments)]
 fn step_effects(
     clock: Res<GameClock>,
     mut fx: ResMut<Effects>,
@@ -662,6 +687,7 @@ fn step_effects(
     status: Option<Res<crate::player::PlayerStatus>>,
     cams: Query<(&GlobalTransform, &Camera), With<crate::camera::GameCamera>>,
     stage: Option<Res<StageInfo>>,
+    world: Option<Res<crate::collision::CollisionWorld>>,
 ) {
     let target = clock.tick;
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
@@ -694,7 +720,7 @@ fn step_effects(
             None => fx.attack_windows.iter().any(|&(b, e)| tt >= b - 0.1 && tt <= e + 0.12),
         };
         let points = if fx.trail.is_some() { fx.last_blade.map(|(b, t)| (b, t, active)) } else { None };
-        fx.step(points);
+        fx.step(points, world.as_deref());
     }
     fx.last_blade = blade;
 }

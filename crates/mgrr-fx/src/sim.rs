@@ -22,6 +22,7 @@
 //! as `x · dt` and per-frame multipliers as `m^dt`.
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
+use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_multi::{Multi, MultiDraw};
 use crate::rng::Rng;
 use crate::{EffectLibrary, PackId, RecordDef, CORE_PACK};
@@ -291,6 +292,9 @@ pub enum KindClass {
     /// motions' `EffectTrack`): a bright point, long horizontal lines sweeping
     /// out (positions and velocities in pixels, sizes in 100 px), a wide tint.
     Projected,
+    /// 104: an attribute call (`esp_attr`): asks the game for the effect of
+    /// an `EffectAttr.bxm` call on the surface below (`take_attr_calls`).
+    AttrCall,
     /// Not simulated (camera shake, vibration, post filters, ...).
     Unsupported,
 }
@@ -308,6 +312,7 @@ pub fn class_of(kind: i16) -> KindClass {
         // every parry (core 053 record 1).
         47 => KindClass::Model,
         41 | 45 => KindClass::MultiGpu,
+        104 => KindClass::AttrCall,
         40 | 42 | 43 | 46 | 48 => KindClass::Multi,
         1 => KindClass::Spawner,
         2 => KindClass::SubEffect,
@@ -413,6 +418,8 @@ struct Particle {
     esp: Esp,
     /// The multi-particle state (`KindClass::MultiGpu`).
     multi: Option<Multi>,
+    /// The attribute-call state (`KindClass::AttrCall`).
+    attr: Option<AttrProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -567,6 +574,8 @@ pub struct EffectInstance {
     emitters: Vec<EmitterState>,
     children: Vec<EffectInstance>,
     stopped: bool,
+    /// Attribute calls of type-104 objects not yet taken (`take_attr_calls`).
+    attr_calls: Vec<AttrCall>,
     /// Frames since every emitter stopped.
     idle: f32,
     /// The camera position / forward of the last step (camera-relative
@@ -628,6 +637,7 @@ impl EffectInstance {
             emitters: Vec::new(),
             children: Vec::new(),
             stopped: false,
+            attr_calls: Vec::new(),
             idle: 0.0,
             eye: Vec3::ZERO,
             fwd: Vec3::Z,
@@ -706,6 +716,14 @@ impl EffectInstance {
     }
 
     /// Sounds started during the last step (drained).
+    /// Moves out the attribute calls (type 104) of the last steps.
+    pub fn take_attr_calls(&mut self, out: &mut Vec<AttrCall>) {
+        out.append(&mut self.attr_calls);
+        for c in &mut self.children {
+            c.take_attr_calls(out);
+        }
+    }
+
     pub fn take_sounds(&mut self, out: &mut Vec<SoundCue>) {
         out.append(&mut self.sounds);
         for c in &mut self.children {
@@ -853,6 +871,8 @@ impl EffectInstance {
             if k > 0.0 { 1.0 / k } else { 0.466 }
         });
         let mut emissions = Vec::new();
+        let mut attr_calls = Vec::new();
+        let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
             let class = class_of(r.part.kind);
@@ -863,6 +883,14 @@ impl EffectInstance {
                 match p.multi.as_mut() {
                     Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
                     None => p.esp.step(&blocks, &ctx),
+                }
+                // `0x009F6AA0`: the attribute call, once.
+                if let Some(a) = p.attr.as_mut() {
+                    if !p.esp.dead() {
+                        if let Some(c) = a.fire(&mut p.esp, &blocks, &cam) {
+                            attr_calls.push(c);
+                        }
+                    }
                 }
                 if class == KindClass::Ambient {
                     // World positions wrapped into the box around its
@@ -950,10 +978,20 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    let attr = if class == KindClass::AttrCall {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match AttrProxy::init(&mut o, &blocks, &blk(8), &blk(7), em.matrix, s.bone_matrix.as_ref()) {
+                            Some(a) => Some(a),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     o.world(&blocks, s.bone_matrix.as_ref());
                     o.draw_size(&blocks, s.bone_matrix.as_ref());
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
+                    p.attr = attr;
                     e.particles.push(p);
                 }
                 e.done = e.emt.done;
@@ -961,6 +999,7 @@ impl EffectInstance {
         }
         self.lights = lights;
         self.sounds.extend(sounds);
+        self.attr_calls.extend(attr_calls);
         for s in spawns {
             self.start_child(lib, s, view);
         }
@@ -1288,6 +1327,8 @@ impl EffectInstance {
                     }
                     // Trail objects draw only their strip (`ribbons`).
                     _ if class == KindClass::Trail => {}
+                    // Attribute calls draw nothing (`0x009CFE70`).
+                    _ if class == KindClass::AttrCall => {}
                     // DEVIATION: lights (`esp08`) are drawn as glows on the
                     // surfaces within their radius, the way the effect
                     // shader `espshaderpointlight3d` masks a sprite by its
@@ -1867,6 +1908,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
     let mut p = Particle {
         esp: o,
         multi: None,
+        attr: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
@@ -1987,6 +2029,7 @@ mod tests {
             emitters: Vec::new(),
             children: Vec::new(),
             stopped: false,
+            attr_calls: Vec::new(),
             idle: 0.0,
             eye: Vec3::ZERO,
             fwd: Vec3::Z,
