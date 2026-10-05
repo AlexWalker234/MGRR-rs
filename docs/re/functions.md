@@ -108,18 +108,21 @@ motion camera key: the parent tilt in the roll is not applied).
 Counted per row (a row with several addresses counts once): 46
 translated, 20 partial, 5 not started.
 
-## Gameplay logic 1:1 pass (11b / 13c) — coverage summary
+## Gameplay logic 1:1 pass (11b / 13c / 14b) — coverage summary
 
-Counted per row below (a row with several addresses counts once).
+Counted per row below (a row with several addresses counts once). Part 1
+of the pass took the first column to the second; part 2 (branch
+`logic-1to1-b`) to the third, adding rows for what it located.
 
-| Subsystem | Before this pass | After |
-|---|---|---|
-| Game camera (`cCameraGame`, `Camera::StateNormal`) | 3 / 31 translated (10 %) | 20 / 31 translated (65 %), 6 partial, 5 not started |
-| Raiden's actions, combos, parry, hit stop, jump | 3 / 31 translated (10 %) | 15 / 31 translated (48 %), 14 partial, 2 not started |
-| Enemy caution manager (`cEnemyCautionStateManager`) | 0 / 14 (0 %) | 6 / 14 translated (43 %), 4 partial, 4 not started |
-| RAY (`Em0200` / `Em020a`, `docs/bosses.md`) | unchanged by this pass | unchanged |
+| Subsystem | Before the pass | After part 1 | After part 2 |
+|---|---|---|---|
+| Game camera (`cCameraGame`, `Camera::StateNormal`, lock-on) | 3 / 31 translated (10 %) | 20 / 31 (65 %), 6 partial, 5 not started | 23 / 34 (68 %), 6 partial, 5 not started |
+| Raiden's actions, combos, parry, hit stop, jump, damage | 3 / 31 (10 %) | 15 / 31 (48 %), 14 partial, 2 not started | 25 / 41 (61 %), 14 partial, 2 not started |
+| Enemy caution manager, group messages, guns | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started |
+| Zandatsu / Blade Mode cut | — | — | 0 / 4 translated, 3 partial, 1 not started |
+| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started |
 
-### Game camera — 20 / 31 translated, 6 partial, 5 not started
+### Game camera — 23 / 34 translated, 6 partial, 5 not started
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
@@ -151,20 +154,24 @@ Counted per row below (a row with several addresses counts once).
 | `0x00DD03E0` | final view | partial | offset + wall test; event blend, shake / sway, collision of other states not |
 | `0x00DCAD20` | wall test | translated | `wall_test` |
 | `0x00DC9770` | camera sphere cast (Havok, layer "CameraGame") | partial | our BVH sweep; Havok's object filter `0x00DBEA90` approximated by skipping `musen` walls |
+| `0x00DAF390`, `0x00DA2980` | `CameraFactorEnemy_readLockOn` (0x68-byte record) + group fallback | translated | `LockOnParams` (26 fields: `ValueFlag`, `ControlFlag`, `BoundRateY`, escape overlap, battle offsets, height, distances, AngX, turn-in, direction window, upper / lower look, prediction, pull-back); `ValueFlag` bit `31 − k` takes group k from the entry, else the default record (`LockOnTable::for_object`) |
 | `0x00DCC900`, `0x00DCA7C0` | wall steering while running | not started | |
 | `0x00DBE570`, `0x00DA5CD0` | camera override slots | not started | |
 | `0x00DB8AD0`, `0x00DA0060` | state blend | not started | |
 | `0x00DBE1B0` | hand-held sway | not started | |
-| `0x00DD1CF0`, `0x00DC6F70`, `0x00DB2B80`, `0x00DC6ED0` | `Camera::StateLockOn` (vtable `0x016C3F34`) | not started | inferred overlay kept (`lock_on_overlay`) |
+| `0x00DD1CF0`, `0x00DC6F70`, `0x00DB2B80`, `0x00DC6ED0`, `0x00DBC080`, `0x00DBC340`, `0x00DD0900`, `0x00DD0AC0`, `0x00DCC340`, `0x00DCC620` | `Camera::StateLockOn` (vtable `0x016C3F34`) update | not started | structure traced: target / player velocity smoothing 0.8 / 0.2 (`0x00DB2B80`), prediction by `MovePredictiveRate` (`0x00DBC080`), the yaw toward the line + `IntoTurnY` (`0x00DC3EA0`, `0x00DD0AC0`), pitch from the upper / lower look screen bounds (`0x00DC4030`), distance `DistMin` + pull-back (`0x00DC3B10`), height (`0x00DBBE30`, −1.2..0 by the height difference), obstacle sphere casts at ±10° / ±30° (`0x00DCC340` / `0x00DCC620`, 15 m / 30 m), the 0.08-eased view blend (`0x00DC6F70`); its screen-space helpers (`0x00DBF6E0` 1.9 KB, `0x00DC0240`, `0x00DBFFB0`, `0x00DBFE60`, `0x00DC0730`, `0x00DC05D0`) not translated: the inferred overlay is kept |
 
-### Raiden — 15 / 31 translated, 14 partial, 2 not started
+### Raiden — 25 / 41 translated, 14 partial, 2 not started
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
 | `0x00C104B0` | `Pl0000` action dispatcher (input handlers) | partial | the attack / parry handlers below; others in `controller.rs` as before |
-| `0x00C05000` (+ table `0x00C054D4`) | action behaviour jump table | partial | mapped for 0x4F..0x53, 0x6B, 0xB7..0xBC |
-| `0x00C070A0` | attack chooser | partial | light → `0x00C059E0`, strong → `0x51` (state −1); sub-weapon blade types 1..5, ninja-run / dash attacks (`0x74` / `0x75` / `0x69` / `0x6E`) not |
-| `0x00C059E0` | light attack | partial | node graph; the hold `0x53` and the directional `0x61` not |
+| `0x00C05000` (+ table `0x00C054D4`) | action behaviour jump table | partial | mapped for 0x4F..0x53, 0x61, 0x69..0x6E, 0x74 / 0x75, 0xB7..0xBC, 0xC5..0xDA |
+| `0x00C070A0` | attack chooser | partial | light → `0x00C059E0`, strong → `0x51`; the skill attacks: forward double tap + X `0x69` / + Y `0x6E`, reverse tap + X `0x74` / + Y `0x75`, stick rotation + Y `0x77`, each gated by its skill bit (`cPlayerManager +0xAC`: 1 / 4 / 2 / 8 / 0x20; none owned on a new save); sub-weapon types 1..5 (`vtable +0x68`) not |
+| `0x00C059E0` | light attack | translated | node graph; the hold `0x53` after 25 held frames with skill 0x10; the directional `0x61` when the target is ≥ 50° off the facing (angle² ≥ 0.7615) and the stick points to a side / behind |
+| `0x00B84E50` | stick command detector | translated | `combo::StickCommands`: octant timers (22 f, > 5 live = rotation `+0x25E8`), fresh push past 800, double tap within 20 / 10 frames: forward (< 45°) `+0x25F8`, reverse (> 135°) `+0x25F4`, 10 frames each |
+| `0x00B9A3D0` | `0x61` directional attack | partial | `combo::DIRECTIONAL` units by side × alternation, the target kept at the side's offset (π / ±π/2), turn 1 / 15° at the start, 0.3 / 10° in the bit-5 window; its state-2 follow-up and the pull toward bone `0xF00` not |
+| `0x00B9CAB0`, `0x00B9CC50`, `0x00B9BB40`, `0x00B98CE0`, `0x00B9B1D0` | skill attacks `0x74` / `0x75` / `0x6E` / `0x53` / `0x69` | partial | first units `0x29F` / `0x2B2` / `0x17F` / `0x28D` / `0x268` (`Chain::Skill`); their later states not |
 | `0x00B7E9B0` | `Pl0000_pickRandomComboNode` | translated | `combo::pick_next` |
 | `0x018A8010`, `0x018A809C` | combo node table / roots | translated | `combo::NODES` / `ROOTS` |
 | `0x00DDE2D0` | the game's LCG | translated | `combo::Lcg` |
@@ -176,41 +183,76 @@ Counted per row below (a row with several addresses counts once).
 | `0x00B9B1D0` | `0x6B` / `0x6C` specials | partial | unit only; the hold extension `0x27A` / `0x27B` not |
 | `0x00C088E0`, `0x00C08B10`, `0x00C0FFA0` | light / link / strong handlers | partial | combo windows (bits 1 / 25), move cancel at stick 300 / run 900 |
 | `0x00B8CD60` | `Pl0000_tryParry` | translated | buffer + target within 60° |
-| `0x00A9A4C0` | `Pl0000_updatePadInput` | partial | press buffers, parry buffer (stick 1–14 f); other buffers not |
+| `0x00A9A4C0` | `Pl0000_updatePadInput` | partial | press buffers, parry buffer (stick 1–14 f), the stick commands; other buffers not |
 | `0x00B96BD0` | parry stance `0xB7` | translated | snap, bit-11 window |
 | `0x00B96FA0` | parried `0xB8..0xBC` | translated | units `0x3E0` / `0x3DA` / `0x3DB` / `0x3DC`, bit-11 slow |
 | `0x00BE9590` | `Pl0000_enemyHitCheck` | partial | parry window, perfect = Flag1 bit 12/13/14 by difficulty; the record flags `0x100` (guard break) / `0x1000` not produced by our enemies |
-| `0x00C04430` | Raiden's damage handler | not started | reaction levels from the hit level (`<4` 0, 4–5 `0xC5`, 6–7 `0xC6`, 8–10 `0xC9` / `0xCB`) located |
+| `0x00C04430` | Raiden's damage handler | translated | `player::damage`: hit level → reaction (`<4` 0, 4–5 1, 6–7 2, 8–10 4, > 10 none), 10 light hits → 1, 6 flinches → 2, the weights 1/2/2/3/3 over a 300-frame window → stagger `0xD0` at 8, air hits (5th or level ≥ 2 → `0xD5`), `Flag0` bit 8 = no reaction, low life (< 30 %) and death hit stops 45 f at 0.1, death `0xDA`; the hit's flag words (`+0x8C` / `+0x90`: guard, knock-back, special kinds `0xE2` / `0xD9`) are not produced by our attacks |
+| `0x00BF33A0`, `0x00BF35C0`, `0x00BF39D0`, `0x00BF3C30`, `0x00BC1790`, `0x00BC1880`, `0x00BF3E10`, `0x00BF46D0`, `0x00BF4950`, `0x00BF4B50` | reaction behaviours `0xC5`, `0xC6`, `0xC9`/`0xCA`, `0xCB`, get-ups `0xCD` / `0xCE`, stagger `0xD0`, air down `0xD5` / `0xD6`, death `0xDA` | partial | units by side (`damage::side_unit`), knock-back pairs, get-ups by blade state, stagger hold 300 f; `0xD1` / `0xD2` / `0xD3` / `0xD4`, the air overlay `0x451`, the knock-back velocity of `0xD5`, `0xD6`'s end (*inferred*: its loop's first cycle) not |
+| `0x00D75D00` | battle parameter column names | translated | `AtkPower`, `AtkHavokMulScalar`, `AtkHavokPow`, `HitStopTime`, `Int0..5`, `Float0..3`, `No`, `EASY` / `HARD` / `VERYHARD` / `GOD` (the 4th int is `HitStopTime`, not a hit level) |
 | `0x00B7AB80` | hit stop (`+0x343C`) | translated | `Slow::hit_stop` |
 | `0x00ABB5E8` | `Flag0` bit 14 / 15 / 16 hit stops | translated | 0.01 / 0.05 / 0.1 |
 | `0x00BC27A0` | `Pl0000_updateSlow` | partial | hit-stop group scale added; groups as before |
 | `0x00B8AE90`, `0x00B8AD30` | `Pl0000_jumpVelocity` | translated | |
-| `0x00BAB960`, `0x00BDEE30`, `0x00BABA60`, `0x00BABBC0` | `JumpStatePl0010` | partial | units 0x5B / 0x5C → 0x5E / 0x5F, air velocity, landing; the vertical rise (proxy gravity off) not translated |
-| `0x00BDE9A0` | `FreeFallStatePl0010_execute` | partial | air velocity |
+| `0x00BAB8B0`, `0x00BAB960`, `0x00BDEE30`, `0x00BABA60`, `0x00BABBC0` | `JumpStatePl0010` | translated | `JumpWork`: take-off on the ground (`0x5C` / `0x5B`), the air motion's root lift, the proxy's gravity compensated for the first 10 frames of air (`min(22/60 − t, 10/60)`), landing from `GroundTest` ≤ 0.36 m once descending or after the air motion, FreeFall below the start height |
+| `0x00B95720` | `Pl0010::GroundTest` | translated | a sphere of the proxy radius cast 0.5 m below the feet: `physics::ground_distance` |
+| `0x008E9360`, `0x008EB310` | character proxy update / prediction | partial | velocity y += g·dt² per frame (`+0xF4` signed gravity), x / z cleared every update; the Havok solver itself not |
+| `0x00BDE9A0` | `FreeFallStatePl0010_execute` | translated | jump velocity (zero without stick) or the free-run decline, turn 0.075 / 15° |
+| `0x00BB0C10`, `0x00BE08F0`, `0x00BCC570`, `0x00BB0CE0` | `QuickTurnStatePl0010` | translated | `Act::QuickTurn`: `0x48` / `0x49` by the foot phase, at its end dash or idle |
+| `0x00BDD4E0` (flick test) | the ninja run's QuickTurn request | translated | stick drop ≥ 0.15 latches, a push ≥ 0.7 at dot ≤ −0.5 within 5 frames |
 | `0x00C0EB60` | idle handler | partial | walk above 300, run above 900 |
 | `0x00B79E20` | `Pl0000_initButtonMasks` | translated | (earlier) |
 | `0x008EBEC0` | `CharacterControl_createCapsule` | translated | 1.8 / 0.35 (earlier) |
 | `0x00BC9930` | `Pl0010Constant_read` | translated | offsets `+0x14C..` (kMaxVelocityOfJump `+0x15C`) |
+| `0x00B827D0`, `0x00BB1EB0`, `0x00BCCAD0` | `TurnStatePl0010` | not started | a one-frame snap to the context's yaw, then parkour or dash / idle; its requester not found |
 | `hkpCharacterProxy` setup | slope / step / snap | not started | |
 
-### Enemy caution manager — 6 / 14 translated, 4 partial, 4 not started
+### Zandatsu and the Blade Mode cut — 0 / 4 translated, 3 partial, 1 not started
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
-| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update`; the noise test `0x00C46EF0` and the group sharing `0x00A88C40` not |
+| `0x00BE6620` | Zandatsu request | partial | targets within 10 m (distance² ≤ 100), the B prompt while in reach (`+0xBB8` = 2, hint kind 2), short (state `0x33`) when grounded with the spine ≤ 1.8 m up, else the jump (`0x32`); the Zangeki sub-states that force the jump and the `datsuTransitionCheck` rays not |
+| `0x00BCD870`, `0x00BB2F50`, `0x00BF0530` | `ZangekiDatsuShortStatePl0010` | partial | units by height (`Datsu_Blend` `0x509` / `0x508` / `0x507`, or `0x525` above 1.6 m 3 in 5; DEVIATION: the nearest unit, no 3-way blend), crush at `Flag0` bit 11; the gut's own motions `0x537` / `0x539`, the camera presets (`0x00DA8810` / `0x00DB3E80` 20 or 40, 80) and the chain Zandatsu not |
+| `0x00BCD390`, `0x00BEF020`, `0x00BEF4C0` | `ZangekiDatsuJumpStatePl0010` | partial | `8550`, crush at 3.0 s; the jump toward the spine not |
+| `0x00BD43F0` | Blade Mode cut → plane | not started | the screen line clipped and unprojected (`0x00B83EE0`, `0x00D9FAA0`), origin 1.35 m ahead of Raiden's root, roll = line angle + π, pitch `+0x374`, sent with size 2.0 (`0x00DFFB90`); ours stays the inferred camera plane |
+
+### Enemy caution manager, group messages, guns — 9 / 23 translated, 9 partial, 5 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update`; the noise test and the sight sharing below not |
 | `0x00A82B40` | table install | translated | `CautionRow::install` (yaw limits squared) |
 | `DAT_018A7C18` (`DAT_018A7B88` alt) | caution table | translated | `DEFAULT_TABLE` |
 | `0x00A88B50`, `0x00A85340` | set level | translated | `set_level` |
 | `0x00A87FF0` | level up | translated | `up` |
 | `0x00A88080` | battle | translated | `battle` |
 | `0x00A87EA0` (+ `0x00A873E0`..`0x00A877B0`) | level change and callbacks | partial | enter 2 / 3 / 4; exits (`vtable +0x2A4` / `+0x2A8`) not |
+| `0x00A87430`, `0x00A87550` | level 2 / 4 entries with the send flag | translated | the group message 1 / 2 (`TickOut::group_msg`) |
+| `0x00A85670`, `0x00A85780`, `0x00C5E350` | group messages | partial | addressed to the corps (`+0xB9C`), the point = the target's last position; the queue's dispatch and its fields `0.5` / `0` or `180` not traced (*inferred*: delivered next tick) |
+| `0x00B403F0` | enemy message handler | partial | 1 → `0x00A883F0(2)` notice at the point, 2 → battle (`Brain::group_message`); 4, 9, 10, 0xF, 0x15..0x21 not |
+| `0x00A883F0`, `0x00A88180` | message → level | translated | level 2 only from below, no message passed on |
 | `0x00A85AA0` | target height 2.1 m | translated | |
 | `0x00A853D0` | line of sight | partial | a ray to the body's middle |
 | `0x00B48ED0` | `Em0010_onNotice` | partial | action 4 |
-| `0x00B490E0`, `0x00B491F0` | drop-back callbacks (`0x20` / `7`, `0x21`) | not started | |
-| `0x00A85670`, `0x00A85780` | group alert | not started | inferred corps alert kept |
-| `0x00B3FF10` | target point update | not started | |
-| `0x00B403F0` | enemy message handler | not started | messages 1 → notice, 2 → battle, `0x17` RPG fire … |
+| `0x00B490E0`, `0x00B491F0` | drop-back callbacks (`0x20` / `7`, `0x21`) | not started | `0xB000A` when `+0x1744` = 1, else look (`7`) at the last point or `0x20` / `0x21`, `0xC0007` |
+| `0x00A88620`, `0x00A87BA0`, `0x00A82D70`, `0x00A87B00`, `0x00B3FF10` | the search-point stack and the drop-back timer | not started | `+0x10` stack of (time, point); `+0x108` counts down by the time scale, popping the next when the enemy reached its point (`0x00B3FF10`) |
+| `0x00C46EF0` | noise test | not started | noise sources' sweeps within 10 m of the enemy; the sources (`+0x40` list) not traced |
+| `0x00A88C40` | sight sharing | not started | a corps member flagged `+0xDD8` 0x200000 seen in the cones → battle; gated by the owner's `+0x4A8` 0x8000 |
+| `0x00CA1790` | `SetInfo` `ReflexView*` / `ScoutView*` | partial | read; their install into the caution rows (levels 1 / 2 replaced) *inferred* |
+| `0x00B46D20` | `Em0010_rifleBurst` | partial | first shot after param `0x8E` + rand `0x8F`, 6 frames apart (8 once the target's `vtable +0x1FC` holds), ammo param `0x9B` / `0x9C`, then `0x2000E` with 60–180 (+120) frames; each shot is the partial motion `0x325` |
+| `0x00C76690`, `0x00C769E0` | `EffectBullet.bxm` / `SeBullet.bxm` readers | translated | (data, `gun.rs`) |
+| `0x00AE8970`, `0x00AD3BE0`, `BehaviorBulletBase` (vtable `0x0169FE04`), `Em0010RPGBullet` (`0x0166CC74`) | bullet objects | not started | the 11 KB behaviour update and the creation; the rifle round's flight stays *inferred* (`gun.rs`) |
+| `0x00B38500` | `Em0010_fireRocket` | partial | (part 1) |
+
+### RAY on the roof (`Em020a`) — 2 / 5 translated, 1 partial, 2 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x005473C0` | `Em020a_think` | translated | the 13-entry cycle (`ray::think2`) |
+| `0x00559860` | `Em020a_dispatchAction` | translated | 6 / 7 → `0x00555980`, 8 → `0x00556010`, 9 → `0x00557130` |
+| `0x00555980` | side steps (actions 6 / 7) | partial | `R2_STEP` / `R2_STEP_MID`: `6220..6222` / `6228..622A`, the bit-0 slide (x toward Raiden + 3 within 300.5..318.5 or 310, ≤ 0.5 m / f; z to 116.5), the wait by difficulty; the step's proportional rate and the `+0x20E0` beam flags not |
+| `0x00556010` | bullet salvo (action 8) | not started | units `0x15` / `0x17`, bullets through `0x00AD3BE0`; ours plays the pods' salvo |
+| `0x00557130` | arm shots (action 9) | not started | side by `Lcg(0, 1)`, `6260..6265` / `6268..626D`, eight shots from the arm bones (`0x806..`) every 15 frames (8 above Hard), 30 m/s; skipped |
 
 ## Front-end, saves, HUD (subsystem 17)
 

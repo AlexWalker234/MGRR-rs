@@ -224,9 +224,160 @@ pub const RUSH: [u32; 3] = [0x191, 0x192, 0x193];
 pub const SPECIAL_Y: u32 = 0x294;
 pub const SPECIAL_X: u32 = 0x269;
 
+/// The directional attack `0x61` (`0x00B9A3D0`): by the stick's side
+/// (`+0xBF8`: 0 behind, 1 left, 2 right), the alternation `+0xBF4` picks a
+/// pair (first unit, follow-up unit).
+pub const DIRECTIONAL: [[[u32; 2]; 2]; 3] = [
+    [[0x259, 0x25A], [0x259, 0x25A]],
+    [[0x25B, 0x25C], [0x261, 0x262]],
+    [[0x25D, 0x25E], [0x263, 0x264]],
+];
+/// The yaw offset each side keeps toward the target (`uStack_44`: π, π/2,
+/// −π/2): the slash's facing relative to the target direction.
+pub const DIRECTIONAL_OFFSET: [f32; 3] = [std::f32::consts::PI, std::f32::consts::FRAC_PI_2, -std::f32::consts::FRAC_PI_2];
+/// `0x00C059E0`: the target must lie at least `sqrt(DAT_016492A4)` =
+/// 0.8727 rad (50°) off Raiden's facing for a directional attack.
+pub const DIRECTIONAL_MIN_ANGLE2: f32 = 0.761_544;
+
+/// The directional side from the stick's yaw relative to the facing
+/// (`+0xD30 − +0x94`, wrapped): `|a| > 3π/4` behind, `(π/4, 3π/4]` 2,
+/// `[−3π/4, −π/4]` 1, the front sector none.
+pub fn directional_side(rel: f32) -> Option<usize> {
+    use std::f32::consts::FRAC_PI_4;
+    let q3 = 3.0 * FRAC_PI_4;
+    if rel > q3 || rel < -q3 {
+        Some(0)
+    } else if rel > FRAC_PI_4 && rel <= q3 {
+        Some(2)
+    } else if (-q3..=-FRAC_PI_4).contains(&rel) {
+        Some(1)
+    } else {
+        None
+    }
+}
+
+/// Skill bits (`cPlayerManager` vtable `+0xAC(mask)`) the chooser tests:
+/// none is owned on a new save (*inferred*: the port's save has no skill
+/// list yet), so the dash / hold attacks below stay locked in R-00.
+pub mod skill {
+    pub const DASH_LIGHT: u32 = 0x1; // 0x69
+    pub const BACK_LIGHT: u32 = 0x2; // 0x74
+    pub const DASH_STRONG: u32 = 0x4; // 0x6E
+    pub const BACK_STRONG: u32 = 0x8; // 0x75
+    pub const HOLD_LIGHT: u32 = 0x10; // 0x53
+    pub const SPIN_STRONG: u32 = 0x20; // 0x77
+}
+
+/// First units of the skill attacks (behaviours `0x00B9B1D0`,
+/// `0x00B9CAB0`, `0x00B9BB40`, `0x00B9CC50`, `0x00B98CE0`).
+pub const DASH_LIGHT_UNIT: u32 = 0x268;
+pub const BACK_LIGHT_UNIT: u32 = 0x29F;
+pub const DASH_STRONG_UNIT: u32 = 0x17F;
+pub const BACK_STRONG_UNIT: u32 = 0x2B2;
+pub const HOLD_LIGHT_UNIT: u32 = 0x28D;
+/// `0x00C059E0`: the light button held over 25 frames (`+0xE84`) with
+/// `HOLD_LIGHT` owned is the hold attack `0x53`.
+pub const HOLD_FRAMES: f32 = 25.0;
+
+/// The stick command detector in `Pl0000_updatePadInput`
+/// (`0x00B84E50`): octant timers for a stick rotation, and the tap /
+/// double-tap windows (`+0x25EC`..`+0x2600`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StickCommands {
+    /// `+0x25C8..+0x25E4`: frames left per 45° octant pushed past 800.
+    octants: [i32; 8],
+    /// `+0x25E8`: more than five octants live (a rotation).
+    pub spin: bool,
+    /// `+0x2604`: the stick was past 800 last frame; `+0x2600` pushed now.
+    held: bool,
+    pub tap: bool,
+    /// `+0x25EC` window and `+0x25F0` the previous tap's yaw.
+    window: i32,
+    last_yaw: f32,
+    /// `+0x25F8` (forward double tap) / `+0x25F4` (reverse), 10 frames.
+    pub forward: i32,
+    pub reverse: i32,
+}
+
+impl StickCommands {
+    /// One frame: `len2` = stick² in pad units (0..1000²), `stick_angle` =
+    /// the raw stick angle (`+0xD2C`), `stick_yaw` = its world yaw (`+0xD30`).
+    pub fn update(&mut self, len2: f32, stick_angle: f32, stick_yaw: f32) {
+        use std::f32::consts::{FRAC_PI_4, PI, TAU};
+        const PUSH: f32 = 640_000.0;
+        for o in &mut self.octants {
+            if *o > 0 {
+                *o -= 1;
+            }
+        }
+        if len2 > PUSH {
+            let mut i = 0;
+            let mut edge = FRAC_PI_4;
+            while i < 8 && stick_angle + PI > edge {
+                i += 1;
+                edge += FRAC_PI_4;
+            }
+            self.octants[i.min(7)] = 22;
+        }
+        self.spin = self.octants.iter().filter(|&&o| o > 0).count() > 5;
+        self.tap = len2 > PUSH && !self.held;
+        self.held = len2 > PUSH;
+        if self.forward > 0 {
+            self.forward -= 1;
+        }
+        if self.reverse > 0 {
+            self.reverse -= 1;
+        }
+        if self.window > 0 {
+            self.window -= 1;
+            if self.tap {
+                let mut d = (self.last_yaw - stick_yaw) % TAU;
+                if d > PI {
+                    d -= TAU;
+                } else if d < -PI {
+                    d += TAU;
+                }
+                self.forward = 0;
+                self.reverse = 0;
+                if d.abs() < FRAC_PI_4 {
+                    self.forward = 10;
+                }
+                if d.abs() > 3.0 * FRAC_PI_4 {
+                    self.reverse = 10;
+                }
+                self.window = 10;
+                self.last_yaw = stick_yaw;
+            }
+        } else if self.tap {
+            self.window = 20;
+            self.last_yaw = stick_yaw;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directional_sides() {
+        assert_eq!(directional_side(0.0), None);
+        assert_eq!(directional_side(3.0), Some(0));
+        assert_eq!(directional_side(-3.0), Some(0));
+        assert_eq!(directional_side(1.5), Some(2));
+        assert_eq!(directional_side(-1.5), Some(1));
+    }
+
+    #[test]
+    fn double_tap() {
+        let mut s = StickCommands::default();
+        s.update(900_000.0, 0.0, 0.5);
+        s.update(0.0, 0.0, 0.5);
+        s.update(0.0, 0.0, 0.5);
+        s.update(900_000.0, 0.0, 0.55);
+        assert_eq!(s.forward, 10);
+        assert_eq!(s.reverse, 0);
+    }
 
     #[test]
     fn lcg_matches_the_exe() {

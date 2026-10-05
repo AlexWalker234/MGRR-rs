@@ -130,7 +130,7 @@ pub fn fly(
                     post(&mut queue, audio.as_deref(), "core_se_grd_bullet", at, p.object, now);
                 } else if p.kind == ShotKind::Rocket {
                     explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), at, p.object, now, &mut stats);
-                    let (res, sounds) = c.on_enemy_hit(p.from, p.damage, true);
+                    let (res, sounds) = c.on_enemy_hit(p.from, p.damage, crate::player::damage::PROJECTILE_HEAVY);
                     for (_, s) in sounds {
                         queue.post(s, crate::player::PLAYER_OBJECT, now);
                     }
@@ -138,7 +138,7 @@ pub fn fly(
                         stats.hits += 1;
                     }
                 } else {
-                    let (res, sounds) = c.on_enemy_hit(p.from, p.damage, false);
+                    let (res, sounds) = c.on_enemy_hit(p.from, p.damage, crate::player::damage::PROJECTILE_LIGHT);
                     for (_, s) in sounds {
                         queue.post(s, crate::player::PLAYER_OBJECT, now);
                     }
@@ -155,7 +155,7 @@ pub fn fly(
                     // The blast reaches Raiden (and soldiers nearby).
                     if let Some(c) = ctl.as_deref_mut() {
                         if c.body.pos.distance(at) < BLAST_RADIUS {
-                            let (_, sounds) = c.on_enemy_hit(p.from, p.damage / 2, true);
+                            let (_, sounds) = c.on_enemy_hit(p.from, p.damage / 2, crate::player::damage::PROJECTILE_HEAVY);
                             for (_, s) in sounds {
                                 queue.post(s, crate::player::PLAYER_OBJECT, now);
                             }

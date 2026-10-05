@@ -231,9 +231,6 @@ pub const FLAG_HOMING: u32 = 1 << 5;
 pub const FLAG_SPECIAL: u32 = 1 << 25;
 /// Input buffers (ticks) set on a press (`0x00A9A4C0`: 10).
 pub const BUFFER_TICKS: u32 = 10;
-/// Jump take-off speed (m/s). Inferred from footage: a standing jump peaks at
-/// ~2.4 m after ~0.35 s with the player gravity (36.75 m/s²).
-pub const JUMP_SPEED: f32 = 13.2;
 /// Ground walk / run turn (`0x00BB0D60`: 0.3, 30° = 0.523599).
 pub const TURN_RATE: f32 = 0.3;
 pub const TURN_MAX: f32 = std::f32::consts::FRAC_PI_6;
@@ -254,6 +251,11 @@ pub enum Chain {
     Rush,
     /// `0x6B` / `0x6C`: the specials of the bit-25 window.
     Special,
+    /// `0x61`: the directional attack at a target off to the side / behind.
+    Directional,
+    /// The skill attacks (`0x69` / `0x74` / `0x6E` / `0x75` / `0x53`), one
+    /// unit each here.
+    Skill,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -287,6 +289,8 @@ pub enum Act {
     /// Running over missiles (`0x3E` / `0x3D`, `crate::boss::missile`):
     /// placed by the boss module, no physics.
     MissileRun,
+    /// `QuickTurnStatePl0010` (0x23): the ninja run's 180° turn.
+    QuickTurn,
 }
 
 impl Act {
@@ -311,6 +315,7 @@ impl Act {
             Act::Sheathe => "Sheathe",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
+            Act::QuickTurn => "QuickTurn",
         }
     }
 
@@ -325,7 +330,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::Vault | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -392,6 +397,8 @@ pub struct Controller {
     pub invincible: f32,
     /// Zandatsu: crushed yet.
     zandatsu_done: bool,
+    /// The short Zandatsu (state 0x33) rather than the jump (0x32).
+    zandatsu_short: bool,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
@@ -440,7 +447,90 @@ pub struct Controller {
     stick_frames: u32,
     parry_buffer: u32,
     parry_dir: f32,
+    /// The jump state's work (`JumpStatePl0010`, 0xA0 bytes).
+    jump: JumpWork,
+    /// The damage handler's counters (`super::damage`).
+    pub damage: super::damage::DamageWork,
+    /// The hit-reaction action playing (`0xC5`..`0xDA`) and its phase
+    /// (`+0x61C`), the random pick (`+0x940`), the stagger's hold (`+0x920`).
+    pub damage_action: u32,
+    damage_phase: u8,
+    damage_pick: usize,
+    damage_hold: f32,
+    /// Pad rumble requested this tick (`FUN_00DDA360`: strength, second
+    /// motor, frames).
+    pub rumble: Option<(f32, f32, u32)>,
+    /// The stick command detector (`0x00B84E50`).
+    pub stick_cmd: super::combo::StickCommands,
+    /// Owned skills (`super::combo::skill`), 0 on a new save.
+    pub skills: u32,
+    /// `+0xE84`: frames the light attack has been held.
+    light_held: f32,
+    /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
+    dir_side: usize,
+    dir_alt: usize,
+    /// `+0xD30`: the stick's last world yaw.
+    last_stick_yaw: Option<f32>,
+    /// The ninja run's flick test (`0x00BDD4E0` `+0x70` last stick, `+0x80`
+    /// latched stick with `+0x5C`, `+0x60` seconds since).
+    qt_prev: Vec2,
+    qt_latched: Option<Vec2>,
+    qt_time: f32,
 }
+
+/// `DashStatePl0010_execute`: a stick drop of `DAT_0163DAD0` = 0.15 latches
+/// the previous direction; within `DAT_0163D8F8` = 5 frames a push of at
+/// least 0.7 (`DAT_0163D2E8`) at ≥ 120° from it (dot ≤ −0.5) is a QuickTurn.
+pub const QUICK_TURN_DROP: f32 = 0.15;
+pub const QUICK_TURN_WINDOW: f32 = 5.0 / 60.0;
+pub const QUICK_TURN_PUSH: f32 = 0.7;
+pub const QUICK_TURN_DOT: f32 = -0.5;
+/// QuickTurn units (`0x00BB0C10`): `0x48` `6016` / `0x49` `6017` by the
+/// foot phase.
+pub const QUICK_TURN_UNITS: [u32; 2] = [0x48, 0x49];
+
+/// `JumpStatePl0010`'s fields (init `0x00BAB8B0`, enter `0x00BAB960`,
+/// execute `0x00BDEE30`, post-motion `0x00BABA60`, ground check
+/// `0x00BABBC0`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct JumpWork {
+    /// `+0x90`: 1 take-off (`0x5C` / `0x5B`), 2 air (`0x5F` / `0x5E`), 3
+    /// past the air motion's frame 15.
+    pub phase: u8,
+    /// `+0x3C`: seconds in the air phase.
+    t: f32,
+    /// `+0x30`: the height the jump started from.
+    start_y: f32,
+    /// `+0x80`: the height at this frame's execute.
+    prev_y: f32,
+    /// `+0x84`: Raiden has started to come down (> 1 mm below `+0x80`).
+    pub descending: bool,
+    /// `+0x94`: the air phase's first frame has run.
+    air_started: bool,
+    /// `+0x60`: seconds left of the gravity compensation.
+    window: f32,
+    /// `+0x64`: the compensation is added (Raiden was rising when the air
+    /// phase began).
+    rising: bool,
+    /// `+0x54`: the compensation, metres per frame upward (the sum of
+    /// `-g·dt²` while the window lasts; the proxy's gravity is negative).
+    comp: f32,
+    /// `+0x38`: the air motion ended (the ground check may land).
+    motion_ended: bool,
+}
+
+/// `DAT_016A28D0`: 22 frames; the compensation window is this less the air
+/// time, at most `DAT_0163D214` = 10 frames (`0x00BDEE30`).
+pub const JUMP_WINDOW_FROM: f32 = 22.0 / 60.0;
+pub const JUMP_WINDOW_MAX: f32 = 10.0 / 60.0;
+/// The short Zandatsu takes a spine at most this far above the feet
+/// (`0x00BE6620`, `DAT_0163D2C8`).
+pub const ZANDATSU_SHORT_HEIGHT: f32 = 1.8;
+
+/// The jump lands from `Pl0010::GroundTest` (`0x00B95720`: a sphere cast of
+/// the proxy radius 0.5 m below the feet) within `DAT_01640A9C` = 0.36 m.
+pub const JUMP_LAND_PROBE: f32 = 0.36;
+pub const GROUND_TEST_DEPTH: f32 = 0.5;
 
 fn wrap_angle(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
@@ -505,6 +595,7 @@ impl Controller {
             guard_frames: 0.0,
             invincible: 0.0,
             zandatsu_done: false,
+            zandatsu_short: false,
             parry_side: 0,
             cam_yaw: 0.0,
             hit_stop: 0.0,
@@ -528,6 +619,22 @@ impl Controller {
             stick_frames: 0,
             parry_buffer: 0,
             parry_dir: 0.0,
+            jump: JumpWork::default(),
+            damage: super::damage::DamageWork::default(),
+            damage_action: 0,
+            damage_phase: 0,
+            damage_pick: 0,
+            damage_hold: 0.0,
+            rumble: None,
+            stick_cmd: super::combo::StickCommands::default(),
+            skills: 0,
+            light_held: 0.0,
+            dir_side: 0,
+            dir_alt: 0,
+            last_stick_yaw: None,
+            qt_prev: Vec2::ZERO,
+            qt_latched: None,
+            qt_time: 0.0,
         };
         c.player.blend_root = true;
         c.play_id(anim::IDLE, 0.0);
@@ -664,7 +771,7 @@ impl Controller {
     /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
     /// parried in the stance's window, else damage and a hit reaction.
     /// `from` = the attacker's position, `damage` in hit points.
-    pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, heavy: bool) -> (HitResult, Vec<(f32, String)>) {
+    pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, level: u8) -> (HitResult, Vec<(f32, String)>) {
         let mut sounds = Vec::new();
         if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 {
             return (HitResult::Ignored, sounds);
@@ -689,24 +796,166 @@ impl Controller {
             sounds.push((0.0, "core_se_grd_sword".into()));
             return (if perfect { HitResult::PerfectParry } else { HitResult::Parried }, sounds);
         }
+        // The damage handler (`0x00C04430`, `player::damage`): hit points
+        // (`vtable +0x30C`), then the reaction from the hit level.
+        use super::damage::{self as dmg, HitIn};
+        self.hp = (self.hp - damage).max(0);
+        self.life = self.hp as f32 / MAX_HP as f32;
+        sounds.push((0.0, "core_se_dmg_slash".into()));
+        // `+0x30`: the attack's direction, from the attacker to Raiden.
+        let dir = wrap_angle(yaw_to + std::f32::consts::PI);
+        let armor = f0 & (1 << 8) != 0;
+        let airborne = self.act.airborne() || (self.act == Act::Damage && self.damage_action == 0xD5);
+        let r = self.damage.react(HitIn { level, dir, damage }, armor, airborne, &mut self.rng);
+        self.rumble = r.rumble;
+        if self.hp <= 0 {
+            // Out of life: the hit stop (45 frames at 0.1) and death `0xDA`.
+            self.slow.hit_stop(dmg::LOW_LIFE_STOP.0, dmg::LOW_LIFE_STOP.1);
+            self.leave_blade(&mut sounds);
+            self.start_reaction(0xDA, dir);
+            return (HitResult::Damaged, sounds);
+        }
+        // Under 30 % the first time (`0x00B7CC20`, latch `+0x3924`): the
+        // same hit stop.
+        if self.hp * 10 < MAX_HP * 3 {
+            if !self.damage.low_life {
+                self.damage.low_life = true;
+                self.slow.hit_stop(dmg::LOW_LIFE_STOP.0, dmg::LOW_LIFE_STOP.1);
+            }
+        } else {
+            self.damage.low_life = false;
+        }
+        if let Some(action) = r.action {
+            self.leave_blade(&mut sounds);
+            self.start_reaction(action, dir);
+        }
+        (HitResult::Damaged, sounds)
+    }
+
+    /// A hit reaction ends Blade Mode (*inferred*: the exe's Zangeki states
+    /// leave on the action change).
+    fn leave_blade(&mut self, sounds: &mut Vec<(f32, String)>) {
         if self.act == Act::Blade {
             self.slow.end();
             self.blade = None;
             sounds.push((0.0, "core_se_btl_zangeki_out".into()));
             sounds.push((0.0, "bgm_Zangeki_Exit".into()));
         }
-        self.hp = (self.hp - damage).max(0);
-        self.life = self.hp as f32 / MAX_HP as f32;
-        self.invincible = HIT_INVINCIBLE;
+    }
+
+    /// Starts reaction action `action` (behaviours `0x00BF33A0`..): its first
+    /// unit, the invincibility it sets, the yaw toward the attacker for the
+    /// knock-backs.
+    fn start_reaction(&mut self, action: u32, dir: f32) {
+        use super::damage as dmg;
+        // `+0xB74`: the sheathed variants of the side units.
+        let sheathed = !self.drawn;
         self.set(Act::Damage);
-        self.drawn = true;
-        // The side the hit came from, front first, clockwise in 45° steps.
-        let rel = wrap_angle(yaw_to - self.yaw);
-        let idx = ((-rel).rem_euclid(std::f32::consts::TAU) / std::f32::consts::FRAC_PI_4 + 0.5) as usize % 8;
-        let ids = if heavy { anim::DAMAGE_MEDIUM } else { anim::DAMAGE_LIGHT };
-        self.play_id(ids[idx], 2.0);
-        sounds.push((0.0, "core_se_dmg_slash".into()));
-        (HitResult::Damaged, sounds)
+        self.damage_action = action;
+        self.damage_phase = 0;
+        let rel = dmg::relative(dir, self.yaw);
+        let face = |c: &mut Self| c.yaw = wrap_angle(dir + std::f32::consts::PI);
+        match action {
+            0xC5 | 0xC6 => {
+                let base = if action == 0xC5 { 0x414 } else { 0x41E };
+                self.play_id_fade(dmg::side_unit(base, rel, sheathed), 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xC9 | 0xCA => {
+                face(self);
+                self.damage_pick = self.rng.range(0, 1) as usize;
+                self.play_id_fade(dmg::KNOCK_BACK[self.damage_pick][0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xCB => {
+                face(self);
+                self.damage_pick = 0;
+                self.play_id_fade(dmg::KNOCK_DOWN[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xD0 => {
+                self.damage.weight = 0;
+                self.damage.weight_timer = 0;
+                self.play_id_fade(dmg::STAGGER[0], 0.0);
+                self.invincible = 15.0;
+            }
+            0xD5 => {
+                face(self);
+                self.play_id_fade(dmg::AIR_DOWN[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            _ => {
+                // 0xDA: death.
+                self.damage_action = 0xDA;
+                self.play_id_fade(dmg::DEATH, 2.0);
+            }
+        }
+    }
+
+    /// The reaction behaviours' steps: the next unit when one ends, the
+    /// get-ups, back to the normal action (`vtable +0x388(0)`) at the end.
+    /// Returns true when the reaction is over.
+    fn reaction_tick(&mut self) -> bool {
+        use super::damage as dmg;
+        let sheathed = usize::from(!self.drawn);
+        let done = self.player.finished();
+        match self.damage_action {
+            0xC5 | 0xC6 | 0xCD | 0xCE => done,
+            0xC9..=0xCB => {
+                if !done {
+                    return false;
+                }
+                let pick = self.damage_pick;
+                match self.damage_phase {
+                    0 => {
+                        let unit = if self.damage_action == 0xCB { dmg::KNOCK_DOWN[1] } else { dmg::KNOCK_BACK[pick][1] };
+                        self.play_id_fade(unit, 2.0);
+                        self.damage_phase = 1;
+                    }
+                    _ => {
+                        // Get-up `0xCD` (even pick) / `0xCE` (odd), blend 1/30 s.
+                        let up = if self.damage_action == 0xCB { 0 } else { pick & 1 };
+                        self.damage_action = 0xCD + up as u32;
+                        self.damage_phase = 0;
+                        self.play_id_fade(dmg::GET_UP[up][sheathed], 2.0);
+                        self.invincible = dmg::REACTION_INVINCIBLE;
+                    }
+                }
+                false
+            }
+            0xD0 => {
+                match self.damage_phase {
+                    0 if done => {
+                        // `0x444`, blend 0.1333 s, held 300 frames.
+                        self.play_id_fade(dmg::STAGGER[1], 8.0);
+                        self.damage_hold = dmg::STAGGER_HOLD;
+                        self.damage_phase = 1;
+                    }
+                    1 => {
+                        self.damage_hold -= 1.0;
+                        if self.damage_hold < 0.0 {
+                            self.play_id_fade(dmg::STAGGER[2 + sheathed], 8.0);
+                            self.damage_phase = 2;
+                        }
+                    }
+                    2 => return done,
+                    _ => {}
+                }
+                false
+            }
+            0xD5 => {
+                // *Inferred*: the air knock-down's loop runs until Raiden
+                // lands, then `0xD6` (`0x44E`, blend 1/6 s) plays once.
+                if self.body.grounded {
+                    self.damage_action = 0xD6;
+                    self.play_id_fade(dmg::AIR_DOWN[1], 10.0);
+                    self.damage.landed();
+                }
+                false
+            }
+            0xD6 => self.player.finished() || self.player.cur.as_ref().is_some_and(|t| t.loops > 0),
+            _ => false,
+        }
     }
 
     /// Zandatsu (`ZangekiDatsu*`, enter `0x00BCD390`): from Blade Mode, the
@@ -723,7 +972,41 @@ impl Controller {
         if d.length() > 0.05 {
             self.yaw = d.x.atan2(d.z);
         }
-        self.play_id(anim::ZANDATSU, 2.0);
+        // `0x00BE6620`: on the ground with the spine at most 1.8 m above
+        // the feet (`DAT_0163D2C8`) the short Zandatsu (state 0x33), else the
+        // jump (0x32, `8550`).
+        let h = at.y - self.body.pos.y;
+        if self.body.grounded && h <= ZANDATSU_SHORT_HEIGHT {
+            // `0x00BB2F50`: the "Datsu_Blend" node over `0x509` / `0x508`
+            // / `0x507` by the height (0 below 0.6 m, ×1.25 up to 1.6 m,
+            // else 2), or above 1.6 m in three of five the `0x525` grab.
+            let p = if h < 0.6 {
+                0.0
+            } else if h <= 1.6 {
+                h * 1.25
+            } else {
+                2.0
+            };
+            let r = self.rng.range(0, 0x7FFF) as f32 / 32767.0;
+            let unit = if p <= 1.6 || r <= 0.4 {
+                // DEVIATION: the three-unit blend node plays its nearest
+                // unit (no 3-way blend in our motion player).
+                if p < 0.5 {
+                    0x509
+                } else if p < 1.5 {
+                    0x508
+                } else {
+                    0x507
+                }
+            } else {
+                0x525
+            };
+            self.zandatsu_short = true;
+            self.play_id_fade(unit, 10.0);
+        } else {
+            self.zandatsu_short = false;
+            self.play_id(anim::ZANDATSU, 2.0);
+        }
         self.slow.start(180.0, 1.0, 0.01, false, 0.1);
         out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
@@ -738,6 +1021,9 @@ impl Controller {
         }
         if self.jump_buffer > 0 {
             return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
+        }
+        if let Some(unit) = self.skill_attack(self.light_buffer > 0, self.strong_buffer > 0) {
+            return Some(Act::Attack { chain: Chain::Skill, step: unit as usize });
         }
         if self.light_buffer > 0 {
             if self.parry_wanted(pad) {
@@ -780,9 +1066,20 @@ impl Controller {
                 };
                 self.combo_node = Some(node);
                 self.strong_state = -1;
+                // The directional attack `0x61` replaces the node's request
+                // when the target lies ≥ 50° off the facing and the stick
+                // points to the side or behind (`0x00C059E0`).
+                if let Some(side) = self.directional_side() {
+                    self.dir_side = side;
+                    let unit = super::combo::DIRECTIONAL[side][self.dir_alt & 1][0];
+                    self.dir_alt += 1;
+                    // Blend `DAT_0163CF70` (1/30 s).
+                    return (Chain::Directional, unit, 2.0);
+                }
                 // Blend `DAT_0163D214` (1/6 s).
                 (Chain::Light, NODES[node].map, 10.0)
             }
+            Chain::Directional | Chain::Skill => (chain, step, 2.0),
             Chain::Strong => {
                 let s = strong_next(self.strong_state, self.strong_x_link, self.strong_x_first);
                 self.strong_state = s;
@@ -808,11 +1105,20 @@ impl Controller {
         // Attacks start facing the target (`vtable +0x308(1, .., π)`, a
         // snap) when one is near, else the stick direction.
         let stick = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad));
-        match (stick, self.target_yaw(6.0)) {
-            (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
-            (Some(d), _) => self.yaw = d.x.atan2(d.z),
-            (None, Some(t)) => self.yaw = t,
-            _ => {}
+        if chain == Chain::Directional {
+            // `0x00B9A3D0` state 0: `0x00B7B270(1, 0.01°, 15°, offset)`, the
+            // target kept behind / at the side.
+            if let Some(t) = self.target_yaw(f32::MAX) {
+                let goal = wrap_angle(t + super::combo::DIRECTIONAL_OFFSET[self.dir_side]);
+                self.yaw = turn_toward(self.yaw, goal, 1.0, 0.261_799, 0.0);
+            }
+        } else {
+            match (stick, self.target_yaw(6.0)) {
+                (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
+                (Some(d), _) => self.yaw = d.x.atan2(d.z),
+                (None, Some(t)) => self.yaw = t,
+                _ => {}
+            }
         }
         if let Some(u) = self.lib.map.get(unit).cloned() {
             self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror);
@@ -853,8 +1159,55 @@ impl Controller {
                     StrongStep::Special => Some(Act::Attack { chain: Chain::Special, step: SPECIAL_Y as usize }),
                 }
             }
-            Chain::Rush | Chain::Special => None,
+            // The follow-ups of `0x61` (its state 2) and the skill attacks'
+            // inputs were not traced: they run to their end.
+            Chain::Rush | Chain::Special | Chain::Directional | Chain::Skill => None,
         }
+    }
+
+    /// `0x00C059E0`'s directional test: the target alive and at least 50°
+    /// off the facing, the stick's yaw relative to the facing in a side or
+    /// back sector.
+    fn directional_side(&self) -> Option<usize> {
+        let p = self.combat.target?;
+        let to = Vec3::new(p.x - self.body.pos.x, 0.0, p.z - self.body.pos.z);
+        if to.length_squared() < 1e-6 {
+            return None;
+        }
+        let off = wrap_angle(to.x.atan2(to.z) - self.yaw);
+        if off * off < super::combo::DIRECTIONAL_MIN_ANGLE2 {
+            return None;
+        }
+        let stick = self.last_stick_yaw?;
+        super::combo::directional_side(wrap_angle(stick - self.yaw))
+    }
+
+    /// The skill attack the chooser (`0x00C070A0`) takes before the light /
+    /// strong ones: a forward double tap / a reverse tap with X or Y, the
+    /// light button held 25 frames. Each needs its skill.
+    fn skill_attack(&self, light: bool, strong: bool) -> Option<u32> {
+        use super::combo::*;
+        let has = |m: u32| self.skills & m != 0;
+        if strong {
+            if self.stick_cmd.forward > 0 && has(skill::DASH_STRONG) {
+                return Some(DASH_STRONG_UNIT);
+            }
+            if self.stick_cmd.reverse > 0 && has(skill::BACK_STRONG) {
+                return Some(BACK_STRONG_UNIT);
+            }
+        }
+        if light {
+            if self.light_held > HOLD_FRAMES && has(skill::HOLD_LIGHT) {
+                return Some(HOLD_LIGHT_UNIT);
+            }
+            if self.stick_cmd.forward > 0 && has(skill::DASH_LIGHT) {
+                return Some(DASH_LIGHT_UNIT);
+            }
+            if self.stick_cmd.reverse > 0 && has(skill::BACK_LIGHT) {
+                return Some(BACK_LIGHT_UNIT);
+            }
+        }
+        None
     }
 
     /// Enters `act` and starts its motion.
@@ -968,16 +1321,16 @@ impl Controller {
             Act::Jump { ninja } => {
                 self.moving_ctx = true;
                 self.jump_buffer = 0;
+                // Init `0x00BAB8B0`: the start height, everything cleared;
+                // enter `0x00BAB960`: the take-off `0x5C`, or `0x5B` with
+                // the stick past `kLowerLimitOfWalk` and the ninja run held,
+                // phase 1. The take-off has no vertical root motion: Raiden
+                // stays on the ground until the air motion (`0031`) lifts
+                // him by its root translation.
+                self.jump = JumpWork { phase: 1, start_y: self.body.pos.y, prev_y: self.body.pos.y, ..Default::default() };
                 self.play_id(if ninja { anim::NINJA_JUMP } else { anim::JUMP }, 2.0);
-                self.body.vel_y = JUMP_SPEED;
-                self.body.grounded = false;
-                self.air_vel = self.ground_vel;
+                self.air_vel = Vec3::ZERO;
                 self.fall_from = self.body.pos.y;
-                if let Some(d) = Self::stick_dir(pad, cam_yaw) {
-                    if !ninja {
-                        self.yaw = d.x.atan2(d.z);
-                    }
-                }
             }
             Act::Fall { ninja } => {
                 // `FreeFallStatePl0010_enter` sets context `+0x34`.
@@ -1025,6 +1378,11 @@ impl Controller {
                     self.yaw = self.parry_dir;
                 }
                 self.play_id_fade(anim::GUARD, 0.0);
+            }
+            Act::QuickTurn => {
+                // `0x00BB0C10`: `0x48` by the foot phase, else `0x49`.
+                let id = self.by_foot_phase(QUICK_TURN_UNITS);
+                self.play_id(id, 3.0);
             }
             Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun => {}
         }
@@ -1243,6 +1601,8 @@ impl Controller {
         if self.invincible > 0.0 {
             self.invincible -= 1.0;
         }
+        // The damage handler's per-frame window (`+0x2848`).
+        self.damage.tick();
         let mut out = TickOut::default();
         // Input buffers (`0x00A9A4C0`).
         self.light_buffer = self.light_buffer.saturating_sub(1);
@@ -1254,6 +1614,12 @@ impl Controller {
         } else {
             self.stick_frames = 0;
         }
+        // `+0xD30` and the stick commands (`0x00B84E50`).
+        if let Some(d) = Self::stick_dir(pad, cam_yaw) {
+            self.last_stick_yaw = Some(d.x.atan2(d.z));
+        }
+        self.stick_cmd.update(pad.stick_len2(), pad.left.x.atan2(-pad.left.y), self.last_stick_yaw.unwrap_or(self.yaw));
+        self.light_held = if pad.held(action::LIGHT_ATTACK) { self.light_held + 1.0 } else { 0.0 };
         if pad.pressed(action::LIGHT_ATTACK) {
             self.light_buffer = BUFFER_TICKS;
             if (1..15).contains(&self.stick_frames) {
@@ -1287,6 +1653,9 @@ impl Controller {
         let moving = self.moving(pad);
         let dir = Self::stick_dir(pad, cam_yaw).filter(|_| moving);
         let target_yaw = dir.map(|d| d.x.atan2(d.z));
+        // States the jump requests (`StateMachineContext_requestState`):
+        // they take over after this frame's movement.
+        let mut jump_request: Option<Act> = None;
 
         // --- State logic (before the motion step) ---
         match self.act {
@@ -1418,14 +1787,22 @@ impl Controller {
                         } else {
                             (k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians())
                         };
-                        // Reversals: the exe switches to its Turn state
-                        // (`0x00BB8DD0`); DEVIATION: we turn at the ground rate.
-                        let big = wrap_angle(t - self.yaw).abs() > 2.0;
-                        self.yaw = if big { turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, 0.0) } else { turn_toward(self.yaw, t, rate, max, thr) };
+                        // Reversals by a stick flick are the QuickTurn below;
+                        // a slow swing turns at the run's rate.
+                        self.yaw = turn_toward(self.yaw, t, rate, max, thr);
                     }
                     if let Some((h, d, middle)) = self.obstacle_ahead(world) {
                         self.start_vault(h, d, middle);
+                    } else if self.quick_turn_wanted(pad, dt) {
+                        self.enter(Act::QuickTurn, pad, cam_yaw);
                     }
+                }
+            }
+            Act::QuickTurn => {
+                // `0x00BCC570`: at the unit's end `Pl0010_requestDashOrIdle`.
+                if self.player.finished() {
+                    let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
+                    self.enter(next, pad, cam_yaw);
                 }
             }
             Act::Vault => {
@@ -1440,19 +1817,39 @@ impl Controller {
                 }
             }
             Act::Jump { ninja } => {
-                if !self.player.is(self.lib.map.get(anim::JUMP_AIR).map_or("", |u| u.motion.as_str()))
-                    && !self.player.is(self.lib.map.get(anim::NINJA_JUMP_AIR).map_or("", |u| u.motion.as_str()))
-                    && self.player.finished()
-                {
-                    self.play_id(if ninja { anim::NINJA_JUMP_AIR } else { anim::JUMP_AIR }, 2.0);
-                }
-                if self.body.vel_y < 0.0 && self.act_time > 0.4 {
-                    let far = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_none();
-                    if far && self.player.finished() {
-                        self.enter(Act::Fall { ninja }, pad, cam_yaw);
+                // `JumpStatePl0010_execute` (`0x00BDEE30`).
+                self.jump.prev_y = self.body.pos.y;
+                if self.jump.phase >= 2 {
+                    self.jump.t += dt;
+                    self.steer_air(dir, pad, ninja, &k, target_yaw);
+                    if !self.jump.air_started {
+                        // First air frame: the proxy's velocity is cleared
+                        // (`0x008E0BE0`), the window set.
+                        self.jump.air_started = true;
+                        self.body.vel_y = 0.0;
+                        self.jump.comp = 0.0;
+                        self.jump.window = (JUMP_WINDOW_FROM - self.jump.t).clamp(0.0, JUMP_WINDOW_MAX);
+                        if !self.jump.descending {
+                            self.jump.rising = true;
+                        }
+                    }
+                    self.jump.window -= dt;
+                    if self.jump.window >= 0.0 && !self.jump.descending {
+                        // `-(dt · g · dt)` along Raiden's up (`0x00A8BAC0`);
+                        // the proxy's gravity `+0xF4` is negative.
+                        let g = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
+                        self.jump.comp += g * dt * dt;
+                    }
+                } else {
+                    // The turn constants are set every frame (`+0x168` /
+                    // `+0x16C`°, no threshold), the take-off included.
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), 0.0);
                     }
                 }
-                self.steer_air(dir, pad, ninja, &k, target_yaw);
+                if self.jump.descending {
+                    jump_request = self.jump_landing(world, false);
+                }
             }
             Act::Fall { ninja } => {
                 self.steer_air(dir, pad, ninja, &k, target_yaw);
@@ -1464,7 +1861,14 @@ impl Controller {
                 // Homing in the bit-5 window (the behaviours' state 1): toward
                 // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
                 // (`vtable +0x308(0.3, 0.1°, 16°)`).
-                if f0 & FLAG_HOMING != 0 {
+                if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
+                    // `0x00B9A3D0`: `vtable +0x308(0.3, 0.01°, 10°, offset)`
+                    // toward the target with the side's offset.
+                    if let Some(t) = self.target_yaw(f32::MAX) {
+                        let goal = wrap_angle(t + super::combo::DIRECTIONAL_OFFSET[self.dir_side]);
+                        self.yaw = turn_toward(self.yaw, goal, 0.3, 0.174_533, 0.000_174_533);
+                    }
+                } else if f0 & FLAG_HOMING != 0 {
                     if let Some(t) = self.target_yaw(6.0) {
                         self.yaw = turn_toward(self.yaw, t, 0.3, 0.139_626, 0.0);
                     } else if let Some(t) = target_yaw {
@@ -1523,7 +1927,20 @@ impl Controller {
                     }
                 }
             }
-            Act::Parry { .. } | Act::Damage => {
+            Act::Damage => {
+                let (f0, _) = self.player.flags();
+                if self.reaction_tick() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if matches!(self.damage_action, 0xC5 | 0xC6 | 0xCD | 0xCE)
+                    && (f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 || self.cancel_frame_reached())
+                {
+                    // The units' own cancel windows (motion data).
+                    if let Some(next) = self.ground_choice(pad) {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Parry { .. } => {
                 let (f0, _) = self.player.flags();
                 // The parry behaviour (`0x00B96FA0`): in its bit-11 window
                 // the slow `Pl0000_startSlow(45, 1, 0.1)`.
@@ -1541,7 +1958,10 @@ impl Controller {
             Act::Zandatsu => {
                 // The crush (`core_se_btl_datsu_crush` of `8550` at 3.0 s):
                 // hit points and energy back to full.
-                if !self.zandatsu_done && self.player.seconds() >= 3.0 {
+                // The short one crushes at its `Flag0` bit-11 window
+                // (`0x00BF0530`); the jump at `8550`'s crush SE (3.0 s).
+                let crush = if self.zandatsu_short { self.player.flags().0 & (1 << 11) != 0 } else { self.player.seconds() >= 3.0 };
+                if !self.zandatsu_done && crush {
                     self.zandatsu_done = true;
                     out.zandatsu_crush = true;
                     self.hp = MAX_HP;
@@ -1577,6 +1997,9 @@ impl Controller {
             self.blade_post(frame_before, &mut out);
         }
         self.foot_effects(pad, frame_before);
+        if let Act::Jump { ninja } = self.act {
+            self.jump_post_motion(ninja, pad, &k);
+        }
         out.sword_active = self.player.sword_active();
         self.yaw = wrap_angle(self.yaw + root.yaw);
         let rot = Quat::from_rotation_y(self.yaw);
@@ -1594,7 +2017,43 @@ impl Controller {
                 self.body.pos = physics::depenetrate(world, self.body.pos);
                 self.body.vel_y = 0.0;
             }
-            Act::Jump { .. } | Act::Fall { .. } => {
+            Act::Jump { .. } if self.jump.phase <= 1 => {
+                // The take-off stands on the ground.
+                delta.y = 0.0;
+                physics::move_body(world, &mut self.body, delta, dt, gravity);
+            }
+            Act::Jump { .. } => {
+                // The air motion's root translation (its rise) plus the
+                // state's displacement (`Pl0000` vtable +0x70 → the motion
+                // root accumulator, `0x00A7CEC0`): the horizontal jump
+                // velocity and the gravity compensation.
+                if self.jump.rising {
+                    delta.y += self.jump.comp;
+                }
+                let air = Vec3::new(delta.x, delta.y, delta.z) + self.air_vel * dt;
+                // The proxy leaves its support as soon as it is displaced
+                // upward (our snap would hold it to the ground).
+                if air.y > 0.0 {
+                    self.body.grounded = false;
+                }
+                let r = physics::move_body(world, &mut self.body, air, dt, gravity);
+                if std::env::var_os("MGRR_JUMP_LOG").is_some() {
+                    eprintln!("jump phase {} frame {:.1} root_y {:.4} comp {:.4} vel_y {:.3} y {:.3} desc {} grounded {}", self.jump.phase, self.player.frame(), delta.y, self.jump.comp, self.body.vel_y, self.body.pos.y, self.jump.descending, self.body.grounded);
+                }
+                if r.wall != Vec3::ZERO {
+                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
+                }
+                // The ground check (`0x00BABBC0`).
+                if self.jump.prev_y - self.body.pos.y > 0.001 {
+                    self.jump.descending = true;
+                }
+                if self.jump.motion_ended {
+                    if let Some(next) = self.jump_landing(world, true) {
+                        jump_request = Some(next);
+                    }
+                }
+            }
+            Act::Fall { .. } => {
                 delta.y = 0.0;
                 let air = Vec3::new(delta.x, 0.0, delta.z) + self.air_vel * dt;
                 let r = physics::move_body(world, &mut self.body, air, dt, gravity);
@@ -1608,7 +2067,7 @@ impl Controller {
             _ => {
                 delta.y = 0.0;
                 physics::move_body(world, &mut self.body, delta, dt, gravity);
-                if !self.body.grounded {
+                if !self.body.grounded && self.act != Act::Damage {
                     // Off a ledge: fall when the ground is far enough.
                     let near = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_some();
                     if !near {
@@ -1617,6 +2076,9 @@ impl Controller {
                     }
                 }
             }
+        }
+        if let (Some(next), Act::Jump { .. }) = (jump_request, self.act) {
+            self.enter(next, pad, cam_yaw);
         }
         let moved = self.body.pos - before;
         self.ground_vel = Vec3::new(moved.x, 0.0, moved.z) / dt;
@@ -1699,22 +2161,103 @@ impl Controller {
         }
     }
 
-    fn steer_air(&mut self, dir: Option<Vec3>, pad: &PadState, ninja: bool, k: &super::motion::Constants, target_yaw: Option<f32>) {
-        // `Pl0000_jumpVelocity` (`0x00B8AE90`): with the stick past
-        // `kLowerLimitOfWalk`, |stick| · kMaxVelocityOfJump · 0.001 · 1.5 per
-        // frame along the facing (`0x00B8AD30`); otherwise the jump
-        // (`0x00BDEE30`) keeps 0.8 of the last velocity a frame, a fall out of
-        // the free-run (`0x00BDE9A0`, context `+0x14`) keeps its speed ×
-        // kDeclineRateForFreeFall along the facing.
+    /// The ninja run's flick test (`DashStatePl0010_execute` `0x00BDD4E0`;
+    /// not during the start motion `0x36`). Updates the last stick.
+    fn quick_turn_wanted(&mut self, pad: &PadState, dt: f32) -> bool {
+        let cur = Vec2::new(pad.left.x, -pad.left.y);
+        let prev = self.qt_prev;
+        self.qt_prev = cur;
+        let starting = self.lib.map.get(anim::NINJA_START).is_some_and(|u| self.player.is(&u.motion));
+        if starting || cur == Vec2::ZERO || prev == Vec2::ZERO {
+            return false;
+        }
+        if self.qt_latched.is_none() && prev.length() - cur.length() >= QUICK_TURN_DROP {
+            self.qt_latched = Some(prev);
+            self.qt_time = 0.0;
+        }
+        let Some(latched) = self.qt_latched else { return false };
+        self.qt_time += dt;
+        if self.qt_time >= QUICK_TURN_WINDOW {
+            self.qt_latched = None;
+            return false;
+        }
+        if cur.length() >= QUICK_TURN_PUSH && cur.normalize_or_zero().dot(latched.normalize_or_zero()) <= QUICK_TURN_DOT {
+            self.qt_latched = None;
+            return true;
+        }
+        false
+    }
+
+    /// `Pl0000_jumpVelocity` (`0x00B8AE90`): with the stick past
+    /// `kLowerLimitOfWalk`, |stick| · kMaxVelocityOfJump · 0.001 · 1.5 per
+    /// frame along the facing (`0x00B8AD30`), else zero. In m/s.
+    fn jump_velocity(&self, pad: &PadState, k: &super::motion::Constants) -> Vec3 {
+        if !self.moving(pad) {
+            return Vec3::ZERO;
+        }
         let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
-        if dir.is_some() {
-            let per_frame = pad.left.length() * k.max_velocity_of_jump * 0.001 * 1.5;
-            self.air_vel = fwd * per_frame * FRAMES_PER_SECOND;
-        } else if ninja && matches!(self.act, Act::Fall { .. }) {
+        fwd * pad.left.length() * k.max_velocity_of_jump * 0.001 * 1.5 * FRAMES_PER_SECOND
+    }
+
+    /// `0x00BABA60` (the jump's post-motion slot): the take-off's end hands
+    /// the jump velocity to the proxy (its y = 0) and plays the air motion
+    /// (`0x5F`, or `0x5E` with the stick past the walk limit and the ninja
+    /// run held), phase 2; the air motion's end allows the landing
+    /// (`+0x38`), its frame 15 is phase 3.
+    fn jump_post_motion(&mut self, ninja: bool, pad: &PadState, k: &super::motion::Constants) {
+        let take_off = if ninja { anim::NINJA_JUMP } else { anim::JUMP };
+        let playing = |c: &Self, id: u32| c.lib.map.get(id).is_some_and(|u| c.player.is(&u.motion));
+        if self.jump.phase == 1 && playing(self, take_off) && self.player.finished() {
+            self.air_vel = self.jump_velocity(pad, k);
+            self.body.vel_y = 0.0;
+            self.body.grounded = false;
+            let ninja_now = self.moving(pad) && pad.held(action::NINJA_RUN);
+            self.play_id(if ninja_now { anim::NINJA_JUMP_AIR } else { anim::JUMP_AIR }, 2.0);
+            self.jump.phase = 2;
+        }
+        if playing(self, anim::JUMP_AIR) || playing(self, anim::NINJA_JUMP_AIR) {
+            if self.player.finished() {
+                self.jump.motion_ended = true;
+            }
+            if self.jump.phase == 2 && self.player.frame() >= 15.0 {
+                self.jump.phase = 3;
+            }
+        }
+    }
+
+    /// The jump's landing tests (`0x00BDEE30` while descending, `0x00BABBC0`
+    /// once the air motion ended): Landing (`0x13`) when `GroundTest` found
+    /// ground within 0.36 m or the proxy stands; FreeFall (`0xE`) below the
+    /// start height. Both are requested at priority 100; the landing is kept
+    /// when both are (inferred: the context's tie rule was not traced).
+    fn jump_landing(&self, world: &CollisionWorld, _post: bool) -> Option<Act> {
+        let probe = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+        if probe.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+            return Some(Act::Land);
+        }
+        if self.body.pos.y < self.jump.start_y {
+            let ninja = matches!(self.act, Act::Jump { ninja: true });
+            return Some(Act::Fall { ninja });
+        }
+        None
+    }
+
+    fn steer_air(&mut self, dir: Option<Vec3>, pad: &PadState, ninja: bool, k: &super::motion::Constants, target_yaw: Option<f32>) {
+        // The jump (`0x00BDEE30`) takes the jump velocity with the stick,
+        // else keeps 0.8 of the last a frame; the free fall (`0x00BDE9A0`)
+        // takes the jump velocity (zero without stick: the proxy clears x / z
+        // every update, `0x008E9360`), or out of the free-run (context
+        // `+0x14`) keeps its speed × kDeclineRateForFreeFall along the facing.
+        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
+        if ninja && matches!(self.act, Act::Fall { .. }) {
             let speed = Vec3::new(self.air_vel.x, 0.0, self.air_vel.z).length() * k.decline_rate_for_free_fall;
             self.air_vel = fwd * speed;
+        } else if dir.is_some() {
+            self.air_vel = self.jump_velocity(pad, k);
         } else if matches!(self.act, Act::Jump { .. }) {
             self.air_vel *= 0.8;
+        } else {
+            self.air_vel = Vec3::ZERO;
         }
         if let Some(t) = target_yaw {
             // `FreeFallStatePl0010_execute` (`0x00BDE9A0`): constant +0x168 /
