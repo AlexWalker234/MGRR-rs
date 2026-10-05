@@ -9,12 +9,39 @@
 //! parameter `0x7D`). The game's codec: "You can deflect bullets in a Ninja
 //! Run" (`ckmsg_codec_*`), and the sword deflects them (`core_se_grd_bullet`).
 //!
-//! *Inferred* (the bullet objects `BehaviorBulletBase` / `Em0010RPGBullet`
-//! were not traced): speeds (rifle 90 m/s, rocket 30 m/s), the spread, the
-//! rifle round's damage (battle parameter `0x10`, 34 on Normal), the
-//! rocket's blast radius (3 m), the tracer drawing (a streak of the sword
-//! trail's texture; the core EST 26 is a PART type the effect simulation
-//! does not cover).
+//! From the exe (`docs/re/functions.md`, "bullets"): every shot fills a
+//! bullet description (`0x004105D0` / `0x00410710` / `0x0041CF30` defaults;
+//! `0x00416E30` sets start, target, rotation, speed (m per frame) and
+//! range, flags bit 1 = fly along the rotation; `0x0043FE30` the same with
+//! bit 0 = fly at the target point), word 5 = the hit's damage, `0x44` the
+//! `BulletId`, `0x45` the behaviour kind, `0x5A` / `0x5B` gravity / drag,
+//! `0x64` / `0x65` two random spread angles; the lifetime is range / speed
+//! frames (`0x00AD00B0` / `0x00AE0640`).
+//!
+//! * The rifle round (`0x00B38210`, fired on `+0x12D8` by the soldier's
+//!   update `0x00B51460`): from the gun's bone 0 + (0, 0.01, 0.39) in its
+//!   frame, 0.8 m a frame, range 100 (125 frames), drag 0.998 per frame,
+//!   no gravity, damage 3, spread ±1.5° (±3.5° while the soldier is off
+//!   screen, `+0x18E8` = `0x00B2E440`); it lives in the bullet pool
+//!   (`0x00AE0640`, 250 slots, updated by `0x00AD2750`: move, then the hit
+//!   sweep from the last position, `"balkan"`).
+//! * The rocket (`0x00B38500`, `BehaviorBulletBase` kind `0xF` →
+//!   `0x00AD7100`): from the launcher's bone 0 + (0, 0.01, 0.39), 1.2 m a
+//!   frame, range 300 (250 frames), damage = param `0x7D`, spread ±1°
+//!   (±1.5° / ±3.5° off screen); 2 frames at speed × 0.96 + 0.005 a frame,
+//!   then speed × 0.96 + 0.02 a frame, a 3° a frame roll, homing on the
+//!   target (its bone 0) while it is more than 3 m ahead: turned by
+//!   min(0.1 × angle, 3°) a frame (`0x00ACC460` → `0x00DE2BC0`); the hit
+//!   sweep is a sphere of 0.15 m (`0x00ACB320`, `"Bullet"`); at the end of
+//!   its range it explodes (vtable `+0x318`).
+//!
+//! *Inferred*: the rifle sweep's radius (the `"balkan"` attack's size was
+//! not traced; 0.05 m round Raiden's capsule), the rocket's blast radius
+//! (3 m), the tracer drawing (a streak of the sword trail's texture; the
+//! core EST 26 is a PART type the effect simulation does not cover).
+//! DEVIATION: shots aim at Raiden's chest (rifle) / hips (rocket homing
+//! point, his bone 0 taken as 0.8 m up): the exe flies along the gun bone,
+//! which its three aim layers point at him (`em0010.rs`, not blended here).
 
 use super::em0010::ShotKind;
 use crate::audio::SoundQueue;
@@ -26,15 +53,35 @@ use bevy::prelude::*;
 /// Sound objects of projectiles (`PROJECTILE_OBJECT_BASE + n % 16`).
 pub const PROJECTILE_OBJECT_BASE: mgrr_audio::GameObject = 300;
 
-pub const RIFLE_SPEED: f32 = 90.0;
-pub const ROCKET_SPEED: f32 = 30.0;
-/// Seconds a projectile lives at most.
-pub const LIFETIME: f32 = 3.0;
-/// Rocket blast radius (m).
+/// `0x00B38210`: the rifle round, m per frame and range (m).
+pub const RIFLE_SPEED: f32 = 0.8;
+pub const RIFLE_RANGE: f32 = 100.0;
+/// Its drag per frame (description word `0x5B`, `0x00AD2750`).
+pub const RIFLE_DRAG: f32 = 0.998;
+/// Its damage (description word 5; the rocket's comes from param `0x7D`).
+pub const RIFLE_DAMAGE: i32 = 3;
+/// `0x00B38500`: the rocket.
+pub const ROCKET_SPEED: f32 = 1.2;
+pub const ROCKET_RANGE: f32 = 300.0;
+/// `0x00AD7100`: speed × 0.96^dt + accel·dt (0.005 for the first 2
+/// frames, then 0.01 + 0.01 for kind `0xF`), roll 3° a frame, homing
+/// beyond 3 m (rate 0.1, at most 3° a frame).
+pub const ROCKET_DECAY: f32 = 0.96;
+pub const ROCKET_BOOST_FRAMES: f32 = 2.0;
+pub const ROCKET_ACCEL: [f32; 2] = [0.005, 0.02];
+pub const ROCKET_HOMING_RATE: f32 = 0.1;
+pub const ROCKET_HOMING_MAX: f32 = 0.052_359_88;
+pub const ROCKET_HOMING_MIN_AHEAD: f32 = 3.0;
+/// The rocket's hit sweep radius (`0x00ACB320(.., 0.15, ..)`).
+pub const ROCKET_SWEEP: f32 = 0.15;
+/// The muzzle in the gun's bone-0 frame (`0x00B38210` / `0x00B38500`).
+pub const MUZZLE_OFFSET: Vec3 = Vec3::new(0.0, 0.01, 0.39);
+/// Spread half-ranges (rad): on screen / off screen (`+0x18E8`).
+pub const RIFLE_SPREAD: [f32; 2] = [0.026_179_9, 0.061_086_5];
+pub const ROCKET_SPREAD: [f32; 2] = [0.017_453_3, 0.026_179_9];
+/// Rocket blast radius (m, *inferred*).
 pub const BLAST_RADIUS: f32 = 3.0;
-/// The rifle round's battle parameter (`Em0010_battleParameter` id).
-pub const RIFLE_PARAM: u32 = 0x10;
-/// The rocket's (`0x00B38500` reads `0x7D`).
+/// The rocket's battle parameter (`0x00B38500` reads `0x7D`).
 pub const ROCKET_PARAM: u32 = 0x7D;
 
 /// A projectile in flight.
@@ -42,12 +89,71 @@ pub const ROCKET_PARAM: u32 = 0x7D;
 pub struct Projectile {
     pub kind: ShotKind,
     pub pos: Vec3,
+    /// Velocity, m per frame (the rifle round; the rocket: `fwd · speed`).
     pub vel: Vec3,
+    /// The rocket's forward axis and speed (m per frame).
+    pub fwd: Vec3,
+    pub speed: f32,
+    /// Frames flown and frames left (range / speed).
     pub age: f32,
+    pub life: f32,
     pub damage: i32,
     /// Where it was fired from (hit direction).
     pub from: Vec3,
     pub object: mgrr_audio::GameObject,
+}
+
+impl Projectile {
+    /// One step of `k` frames (the world time scale): the new position.
+    /// `0x00AD2750` (the pool round) / `0x00AD7100` (the rocket, homing on
+    /// `target`).
+    pub fn step(&mut self, k: f32, target: Option<Vec3>) -> Vec3 {
+        match self.kind {
+            ShotKind::Rifle => {
+                let mv = self.vel * k;
+                self.vel *= RIFLE_DRAG.powf(k);
+                self.pos += mv;
+            }
+            ShotKind::Rocket => {
+                self.pos += self.fwd * (self.speed * k);
+                let accel = if self.age < ROCKET_BOOST_FRAMES { ROCKET_ACCEL[0] } else { ROCKET_ACCEL[1] };
+                self.speed = ROCKET_DECAY.powf(k) * self.speed + accel * k;
+                if self.age >= ROCKET_BOOST_FRAMES {
+                    if let Some(t) = target {
+                        let to = t - self.pos;
+                        if to.dot(self.fwd) > ROCKET_HOMING_MIN_AHEAD && to.length_squared() > 0.0 {
+                            self.fwd = turn_toward(self.fwd, to.normalize(), ROCKET_HOMING_RATE * k, ROCKET_HOMING_MAX * k * k);
+                        }
+                    }
+                }
+                self.vel = self.fwd * self.speed;
+            }
+        }
+        self.age += k;
+        self.life -= k;
+        self.pos
+    }
+}
+
+/// `0x00DE2BC0`: turns `dir` toward `to` by min(angle × `rate`, `max`)
+/// about their common normal.
+pub fn turn_toward(dir: Vec3, to: Vec3, rate: f32, max: f32) -> Vec3 {
+    let c = dir.dot(to).clamp(-1.0, 1.0);
+    let ang = (c.acos() * rate).min(max);
+    let axis = dir.cross(to);
+    if ang <= 1e-6 || axis.length_squared() < 1e-12 {
+        return dir;
+    }
+    (Quat::from_axis_angle(axis.normalize(), ang) * dir).normalize()
+}
+
+/// The two random spread rotations of a description (`0x00AD00B0`): `a`
+/// about the side axis (up × dir), then `b` about the axis normal to both.
+pub fn spread(dir: Vec3, a: f32, b: f32) -> Vec3 {
+    let side = Vec3::Y.cross(dir).normalize_or(Vec3::X);
+    let d = Quat::from_axis_angle(side, a) * dir;
+    let up = d.cross(side).normalize_or(Vec3::Y);
+    (Quat::from_axis_angle(up, b) * d).normalize()
 }
 
 /// Counters for logs.
@@ -84,16 +190,18 @@ pub fn fly(
 ) {
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
-    let dt = time.world / GameClock::HZ;
+    let k = time.world;
     let now = clock.seconds();
     let mut ctl = player.single_mut().ok();
     if let Some(fx) = fx.as_mut() {
         fx.tracers.clear();
     }
+    // The rocket's homing point: Raiden's bone 0 (taken 0.8 m up).
+    let homing = ctl.as_deref().map(|c| c.body.pos + Vec3::Y * 0.8);
     for (e, mut p) in &mut shots {
-        p.age += dt;
         let a = p.pos;
-        let b = a + p.vel * dt;
+        let b = p.step(k, homing);
+        p.pos = a;
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(p.object, b);
         }
@@ -103,7 +211,7 @@ pub fn fly(
             let base = c.body.pos;
             let r = crate::player::physics::RADIUS;
             let (q0, q1) = (base + Vec3::Y * r, base + Vec3::Y * (crate::player::physics::HEIGHT - r));
-            let rad = r + if p.kind == ShotKind::Rocket { 0.3 } else { 0.05 };
+            let rad = r + if p.kind == ShotKind::Rocket { ROCKET_SWEEP } else { 0.05 };
             if crate::combat::segment_distance2(a, b, q0, q1) <= rad * rad {
                 let to = (q0 + q1) * 0.5;
                 hit_player = Some(closest_on_segment(a, b, to));
@@ -174,7 +282,12 @@ pub fn fly(
             }
             None => {
                 p.pos = b;
-                if p.age > LIFETIME {
+                if p.life < 0.0 {
+                    // The end of its range: the pool round vanishes, the
+                    // rocket explodes (`0x00AD7100` state 3).
+                    if p.kind == ShotKind::Rocket {
+                        explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), b, p.object, now, &mut stats);
+                    }
                     commands.entity(e).despawn();
                     continue;
                 }
@@ -242,7 +355,9 @@ fn explode(
     post(queue, audio, "wp1000_se_rpg7_exp", at, object, now);
 }
 
-/// Spawns a projectile from a muzzle toward a target point.
+/// Spawns a projectile from a muzzle toward a target point; `rand` are two
+/// uniform draws in −1..1 for the spread (the exe's `0x00DDE300` pair),
+/// `on_screen` the shooter's `+0x18E8` (narrow spread).
 #[allow(clippy::too_many_arguments)]
 pub fn fire(
     commands: &mut Commands,
@@ -250,23 +365,25 @@ pub fn fire(
     muzzle: Vec3,
     target: Vec3,
     damage: i32,
-    spread: f32,
+    rand: (f32, f32),
+    on_screen: bool,
     seq: u32,
     queue: &mut SoundQueue,
     audio: Option<&crate::audio::GameAudio>,
     now: f32,
     stats: &mut GunStats,
 ) {
-    let mut dir = (target - muzzle).normalize_or_zero();
-    // A small deterministic spread (*inferred*).
-    let s = (seq as f32 * 2.399_963).sin_cos();
-    let right = dir.cross(Vec3::Y).normalize_or_zero();
-    let up = right.cross(dir);
-    dir = (dir + (right * s.0 + up * s.1 * 0.5) * spread).normalize_or_zero();
-    let speed = match kind {
-        ShotKind::Rifle => RIFLE_SPEED,
-        ShotKind::Rocket => ROCKET_SPEED,
+    let (speed, range, half) = match kind {
+        ShotKind::Rifle => (RIFLE_SPEED, RIFLE_RANGE, RIFLE_SPREAD),
+        ShotKind::Rocket => (ROCKET_SPEED, ROCKET_RANGE, ROCKET_SPREAD),
     };
+    // The rocket's off-screen spread is ±1.5° / ±3.5° by axis.
+    let (ha, hb) = match (kind, on_screen) {
+        (_, true) => (half[0], half[0]),
+        (ShotKind::Rifle, false) => (half[1], half[1]),
+        (ShotKind::Rocket, false) => (RIFLE_SPREAD[0], RIFLE_SPREAD[1]),
+    };
+    let dir = spread((target - muzzle).normalize_or(Vec3::Z), rand.0 * ha, rand.1 * hb);
     let object = PROJECTILE_OBJECT_BASE + (seq % 16) as mgrr_audio::GameObject;
     let (fire_se, pass_se) = match kind {
         ShotKind::Rifle => ("wp0040_se_gun_fire", "core_se_bullet_pass"),
@@ -276,9 +393,54 @@ pub fn fire(
     queue.post(pass_se.to_string(), object, now + 0.05);
     stats.fired += 1;
     commands.spawn((
-        Projectile { kind, pos: muzzle, vel: dir * speed, age: 0.0, damage, from: muzzle, object },
+        Projectile { kind, pos: muzzle, vel: dir * speed, fwd: dir, speed, age: 0.0, life: range / speed, damage, from: muzzle, object },
         crate::stage::StageEntity,
         DespawnOnExit(AppState::InGame),
         Name::new("projectile"),
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shot(kind: ShotKind, dir: Vec3, speed: f32, range: f32) -> Projectile {
+        Projectile { kind, pos: Vec3::ZERO, vel: dir * speed, fwd: dir, speed, age: 0.0, life: range / speed, damage: 1, from: Vec3::ZERO, object: 0 }
+    }
+
+    #[test]
+    fn rifle_round_drag_and_range() {
+        let mut p = shot(ShotKind::Rifle, Vec3::Z, RIFLE_SPEED, RIFLE_RANGE);
+        assert_eq!(p.life, 125.0);
+        p.step(1.0, None);
+        assert!((p.pos.z - 0.8).abs() < 1e-6);
+        p.step(1.0, None);
+        assert!((p.pos.z - (0.8 + 0.8 * 0.998)).abs() < 1e-5, "{}", p.pos.z);
+    }
+
+    #[test]
+    fn rocket_speeds_up_to_its_cruise_and_homes() {
+        let mut p = shot(ShotKind::Rocket, Vec3::Z, ROCKET_SPEED, ROCKET_RANGE);
+        assert!((p.life - 250.0).abs() < 1e-3);
+        p.step(1.0, None);
+        assert!((p.speed - (1.2 * 0.96 + 0.005)).abs() < 1e-6);
+        for _ in 0..400 {
+            p.step(1.0, None);
+        }
+        // speed × 0.96 + 0.02 settles at 0.5 m a frame.
+        assert!((p.speed - 0.5).abs() < 1e-3, "{}", p.speed);
+        // Homing: at most 3° a frame toward a target 90° off.
+        let mut h = shot(ShotKind::Rocket, Vec3::Z, ROCKET_SPEED, ROCKET_RANGE);
+        h.age = 2.0;
+        h.step(1.0, Some(Vec3::new(10.0, 0.0, 10.0)));
+        let turned = h.fwd.angle_between(Vec3::Z);
+        assert!((turned - ROCKET_HOMING_MAX).abs() < 1e-4, "{turned}");
+    }
+
+    #[test]
+    fn spread_stays_within_its_angles() {
+        let d = spread(Vec3::Z, RIFLE_SPREAD[0], RIFLE_SPREAD[0]);
+        assert!(d.angle_between(Vec3::Z) <= RIFLE_SPREAD[0] * 1.5);
+        assert!(d.angle_between(Vec3::Z) > 0.0);
+    }
 }

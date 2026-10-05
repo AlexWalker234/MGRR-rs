@@ -36,9 +36,17 @@
 //! * SFX `core_se_btl_zangeki_in` / `_out`, `core_se_btl_slow_in` / `_out`;
 //!   music `bgm_Zangeki_Enter` / `bgm_Zangeki_Exit` (`0x00B92D70`).
 //!
+//! * the cut's plane (`0x00BD43F0`, called by the slash states at their
+//!   frame `+0x70` and on `+0x3E0`): Raiden's root + 1.35 m up, rolled by
+//!   the screen line's angle + π, tilted by the aim pitch `+0x374`, sent as
+//!   the plane effect (kind 5, ×2); `0x00BD5700` sends effects `0x5F` /
+//!   `0x60` on the same line (origin 1.35 × `0x00A926E0` + 3 × `0x00A925A0`
+//!   of Raiden, rotated by π about Y and the camera angles `0x01BEA3B0..B8`).
+//!
 //! Inferred: the cut moment (end of the slash's `Flag0` 0x100 window), the
-//! cut plane (through the Blade Mode camera's line of sight), the free-cut
-//! stick trigger, exit only outside a slash's cut window.
+//! cutter's reach (the object that slices, the sword's sweep, was not
+//! located; the plane of `0x00BD43F0` is used), the free-cut stick trigger,
+//! exit only outside a slash's cut window.
 
 use super::super::blade::slow::Slow;
 use super::super::blade::pieces::CutCommand;
@@ -252,6 +260,10 @@ pub struct Blade {
     pub ticks: u32,
     /// A cut requested before the current slash allowed the next one.
     pub buffered: Option<f32>,
+    /// The aim pitch `+0x374` of the state context (radians, ±84°): set
+    /// by the Blade Mode aim stick (`0x00BD5F40` → `0x00B8BB40`), not
+    /// ported (stays 0).
+    pub pitch: f32,
 }
 
 impl Blade {
@@ -267,7 +279,7 @@ impl Blade {
         } else {
             SlowMode::Off
         };
-        Blade { phase: Phase::Ready, mode, yoko: 0, tate: 0, swap: false, angle: 90.0, ready_slow_due: false, stick_used: false, ticks: 0, buffered: None }
+        Blade { phase: Phase::Ready, mode, yoko: 0, tate: 0, swap: false, angle: 90.0, ready_slow_due: false, stick_used: false, ticks: 0, buffered: None, pitch: 0.0 }
     }
 
     /// The ready motion's slows at its frames (`0x00BE4D00`); `frame_before`
@@ -398,25 +410,134 @@ pub fn aim_view(pos: Vec3, yaw: f32) -> (Vec3, Vec3) {
     (pos + r * AIM_EYE, pos + r * AIM_TARGET)
 }
 
-/// The world cut of `angle` for Raiden at `pos` / `yaw`: the plane through
-/// the aim camera's line of sight whose screen line has the cut's angle
-/// (inferred: the exe's plane comes from the blade's sweep).
-pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool) -> CutCommand {
-    let (eye, target) = aim_view(pos, yaw);
-    let fwd = (target - eye).normalize();
-    let right = fwd.cross(Vec3::Y).normalize();
-    let up = right.cross(fwd);
-    let (a, b) = screen_line(angle, swap);
-    let line = (b - a).normalize();
-    // Screen x to the right, y up.
-    let dir = (right * line.x + up * line.y).normalize();
-    let normal = dir.cross(fwd).normalize();
-    let chest = pos + Vec3::Y * 1.3;
+/// `0x00BD43F0`: height of the cut plane's origin along Raiden's up axis
+/// (`0x016420F8`, from his root).
+pub const PLANE_HEIGHT: f32 = 1.35;
+/// `0x00BD43F0` sends the plane's effect (request kind 5) scaled by this
+/// (`0x00DFFB90(2.0)`).
+pub const PLANE_EFFECT_SCALE: f32 = 2.0;
+/// The aim pitch `+0x374` limits (`0x00B8BB40`: ±`0x016A22B0` = ±84°).
+pub const PITCH_LIMIT: f32 = 1.466_077;
+/// The screen-line pre-processing radii of `0x00BD43F0`: both ends are
+/// pushed out 100× from the middle, then clipped to a circle of 10000
+/// round the screen's origin (`0x00B83EE0`); a line passing within 200 of
+/// the screen centre (`0x00B83FB0`) moves the origin by the line's middle
+/// / 900 along Raiden's right / up axes.
+const LINE_CLIP: f32 = 10000.0;
+const CENTRE_RADIUS: f32 = 200.0;
+const CENTRE_SHIFT: f32 = 1.0 / 900.0;
+
+/// `0x00B83EE0`: the first point at distance `r` from `c` on the ray from
+/// `o` along unit `d` (the start itself when inside), if the ray meets it.
+fn ray_circle(o: Vec2, d: Vec2, c: Vec2, r: f32) -> Option<Vec2> {
+    let m = o - c;
+    let b = d.dot(m);
+    let k = m.length_squared() - r * r;
+    if k > 0.0 && b > 0.0 {
+        return None;
+    }
+    let disc = b * b - k;
+    if disc < 0.0 {
+        return None;
+    }
+    let t = (-b - disc.sqrt()).max(0.0);
+    Some(o + d * t)
+}
+
+/// `0x00B83FB0`: the ray from `o` along `d` (not normalised) passes within
+/// `r` of `c` (or starts inside).
+fn ray_near(o: Vec2, d: Vec2, c: Vec2, r: f32) -> bool {
+    let m = o - c;
+    let k = m.length_squared() - r * r;
+    if k <= 0.0 {
+        return true;
+    }
+    let b = d.dot(m);
+    b <= 0.0 && b * b - k >= 0.0
+}
+
+/// `0x00BD43F0` (the line part): the clipped ends of a screen line.
+fn clipped_line(p0: Vec2, p1: Vec2) -> (Vec2, Vec2) {
+    let mid = (p0 + p1) * 0.5;
+    let far0 = p0 + (p0 - mid) * 100.0;
+    let far1 = p1 + (p1 - mid) * 100.0;
+    let toward = |far: Vec2| {
+        let d = mid - far;
+        if d.length_squared() > 0.0 {
+            d.normalize()
+        } else {
+            Vec2::Y
+        }
+    };
+    let a = ray_circle(far0, toward(far0), Vec2::ZERO, LINE_CLIP).unwrap_or(p0);
+    let b = ray_circle(far1, toward(far1), Vec2::ZERO, LINE_CLIP).unwrap_or(p1);
+    (a, b)
+}
+
+/// `0x00BD43F0` / `0x00BD5700`: the screen line's angle: `acos` of its
+/// half's direction against +x, negative when the line runs up the screen
+/// (`p1.y < p0.y`).
+pub fn line_angle(p0: Vec2, p1: Vec2) -> f32 {
+    let mid = (p0 + p1) * 0.5;
+    let d = p1 - mid;
+    let len = d.length();
+    // `0x00DDBB50`: acos clamped (≤ −1 → π, ≥ 1 → 0).
+    let c = if len > 0.0 { d.x * 300.0 / (300.0 * len) } else { 1.0 };
+    let a = if c <= -1.0 {
+        std::f32::consts::PI
+    } else if c >= 1.0 {
+        0.0
+    } else {
+        c.acos()
+    };
+    if p1.y < p0.y {
+        -a
+    } else {
+        a
+    }
+}
+
+/// `0x00BD43F0`: the cut plane's frame for Raiden at `pos` facing `yaw`,
+/// the screen line `p0` → `p1` (`0x00B92AF0`'s units, centred on the
+/// screen) and the aim pitch `+0x374`: origin = root + 1.35 m along his up
+/// axis (shifted by the line's middle / 900 along his right / up axes when
+/// the line passes within 200 of the screen centre), rotation (row-vector
+/// order) roll `angle + π` about Z, the pitch about X, then Raiden's own
+/// rotation. The plane is the frame's XZ plane (normal = its Y axis): a
+/// horizontal line cuts horizontally. Returns the world matrix.
+pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 {
+    let (a, b) = clipped_line(p0, p1);
+    let roll = line_angle(a, b);
+    let raiden = Quat::from_rotation_y(yaw);
+    let up = raiden * Vec3::Y;
+    let right = raiden * Vec3::X;
+    let mut origin = pos + up * PLANE_HEIGHT;
+    // The screen centre in the same units (the exe tests against half the
+    // screen size; our lines are centred, so the centre is the origin).
+    if ray_near(a, b - a, Vec2::ZERO, CENTRE_RADIUS) {
+        let mid = (a + b) * 0.5;
+        origin -= up * (mid.y * CENTRE_SHIFT) + right * (mid.x * CENTRE_SHIFT);
+    }
+    let pitch = pitch.clamp(-PITCH_LIMIT, PITCH_LIMIT);
+    let rot = raiden * Quat::from_rotation_x(pitch) * Quat::from_rotation_z(roll + std::f32::consts::PI);
+    Mat4::from_rotation_translation(rot, origin)
+}
+
+/// The world cut of `angle` for Raiden at `pos` / `yaw` with the aim
+/// `pitch`: the plane of `0x00BD43F0` (the cut's plane effect, request
+/// kind 5 at ×2). The cutter object that slices (the sword's sweep) was
+/// not located: the reach stays *inferred* ([`REACH`]).
+pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> CutCommand {
+    let (p0, p1) = screen_line(angle, swap);
+    let m = plane_frame(pos, yaw, p0, p1, pitch);
+    let origin = m.w_axis.truncate();
+    let normal = m.y_axis.truncate().normalize();
+    let swing = m.x_axis.truncate().normalize();
     CutCommand {
-        plane: mgrr_cut::Plane::from_point_normal(target, normal),
-        origin: chest,
+        plane: mgrr_cut::Plane::from_point_normal(origin, normal),
+        origin,
         reach: REACH,
-        swing: dir,
+        swing,
         forward: Vec3::new(yaw.sin(), 0.0, yaw.cos()),
     }
 }
@@ -461,13 +582,28 @@ mod tests {
     }
 
     #[test]
-    fn cut_planes_contain_the_line_of_sight() {
-        let c = cut_command(Vec3::ZERO, 0.3, 90.0, false);
-        let (eye, target) = aim_view(Vec3::ZERO, 0.3);
-        assert!(c.plane.distance(eye).abs() < 1e-4 && c.plane.distance(target).abs() < 1e-4);
-        // A horizontal cut's plane is (nearly) horizontal.
-        assert!(c.plane.normal.y.abs() > 0.9, "{:?}", c.plane.normal);
-        let v = cut_command(Vec3::ZERO, 0.3, 0.0, false);
-        assert!(v.plane.normal.y.abs() < 0.2, "{:?}", v.plane.normal);
+    fn cut_planes_from_the_screen_line() {
+        let pos = Vec3::new(3.0, 1.0, -2.0);
+        // A horizontal line (Yoko 90°): a horizontal plane at 1.35 m.
+        let c = cut_command(pos, 0.3, 90.0, false, 0.0);
+        assert!((c.origin - (pos + Vec3::Y * PLANE_HEIGHT)).length() < 1e-4, "{:?}", c.origin);
+        assert!(c.plane.normal.y.abs() > 0.999, "{:?}", c.plane.normal);
+        // A vertical line: the plane holds Raiden's forward and up.
+        let v = cut_command(pos, 0.3, 0.0, false, 0.0);
+        let fwd = Vec3::new(0.3f32.sin(), 0.0, 0.3f32.cos());
+        assert!(v.plane.normal.dot(fwd).abs() < 1e-4 && v.plane.normal.y.abs() < 1e-4, "{:?}", v.plane.normal);
+        // The pitch tilts the horizontal plane about Raiden's right axis.
+        let p = cut_command(pos, 0.0, 90.0, false, 0.5);
+        assert!((p.plane.normal.y.abs() - 0.5f32.cos()).abs() < 1e-4, "{:?}", p.plane.normal);
+        // And is clamped to ±84°.
+        let q = cut_command(pos, 0.0, 90.0, false, 3.0);
+        assert!((q.plane.normal.y.abs() - PITCH_LIMIT.cos()).abs() < 1e-4);
+    }
+
+    #[test]
+    fn line_angles() {
+        assert!(line_angle(Vec2::new(-1.0, 0.0), Vec2::new(1.0, 0.0)).abs() < 1e-6);
+        assert!((line_angle(Vec2::new(1.0, 0.0), Vec2::new(-1.0, 0.0)) - std::f32::consts::PI).abs() < 1e-6);
+        assert!((line_angle(Vec2::new(0.0, 1.0), Vec2::new(0.0, -1.0)) + std::f32::consts::FRAC_PI_2).abs() < 1e-6);
     }
 }

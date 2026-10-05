@@ -728,6 +728,21 @@ fn spawn_enemy(
     Ok(())
 }
 
+/// `0x00B2E440`: the point projects inside the screen with a depth above 1.
+pub fn on_screen(cam: &GlobalTransform, proj: &Projection, p: Vec3) -> bool {
+    let v = cam.to_matrix().inverse().transform_point3(p);
+    let depth = -v.z;
+    if depth <= 1.0 {
+        return false;
+    }
+    let (fov, aspect) = match proj {
+        Projection::Perspective(pp) => (pp.fov, pp.aspect_ratio),
+        _ => return false,
+    };
+    let h = (fov * 0.5).tan() * depth;
+    v.y.abs() < h && v.x.abs() < h * aspect
+}
+
 fn wrap(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
     if a > std::f32::consts::PI {
@@ -753,7 +768,7 @@ pub fn enemy_tick(
     weapons: Query<&Transform, (With<EnemyWeapon>, Without<Enemy>)>,
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
     (mut presence, mut stats): (ResMut<EnemyPresence>, ResMut<EnemyStats>),
-    (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>),
+    (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     mut gun_stats: ResMut<gun::GunStats>,
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
@@ -915,15 +930,20 @@ pub fn enemy_tick(
         for kind in out.shots {
             let Some(m) = enemy.weapons.first() else { continue };
             let Ok(wt) = weapons.get(m.entity) else { continue };
-            let muzzle = wt.to_matrix().transform_point3(m.muzzle);
-            let (param, spread) = match kind {
-                em0010::ShotKind::Rifle => (gun::RIFLE_PARAM, 0.035),
-                em0010::ShotKind::Rocket => (gun::ROCKET_PARAM, 0.01),
+            // `0x00B38210` / `0x00B38500`: the gun's bone 0 + (0, 0.01, 0.39).
+            let muzzle = wt.to_matrix().transform_point3(gun::MUZZLE_OFFSET);
+            let damage = match kind {
+                em0010::ShotKind::Rifle => gun::RIFLE_DAMAGE,
+                em0010::ShotKind::Rocket => assets::param_damage(brain.params(), gun::ROCKET_PARAM, enemy_difficulty(&brain)).unwrap_or(30).max(1),
             };
-            let damage = assets::param_damage(brain.params(), param, enemy_difficulty(&brain)).unwrap_or(30).max(1);
             enemy.shots += 1;
             let seq = enemy.index as u32 * 1000 + enemy.shots;
-            gun::fire(&mut commands, kind, muzzle, status.position + Vec3::Y * 1.2, damage, spread, seq, &mut queue, audio.as_deref(), now, &mut gun_stats);
+            // `+0x18E8` (`0x00B2E440`): the soldier's root on screen, in
+            // front of the camera by more than 1 m.
+            let on_screen = cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos));
+            let mut r = em0010::Rng(u64::from(seq) * 0x9E37_79B9 + 1);
+            let rand = (r.float(-1.0, 1.0), r.float(-1.0, 1.0));
+            gun::fire(&mut commands, kind, muzzle, status.position + Vec3::Y * 1.2, damage, rand, on_screen, seq, &mut queue, audio.as_deref(), now, &mut gun_stats);
             if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
                 let pk = if kind == em0010::ShotKind::Rifle { packs.rifle } else { packs.rpg };
                 if let Some(pk) = pk {

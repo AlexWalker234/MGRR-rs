@@ -1552,7 +1552,7 @@ impl Controller {
         match b.phase {
             Phase::Ready => b.ready_slows(&self.blade_params, &mut self.slow, frame_before, frame),
             Phase::Slash { angle, cut_done: false } if frame >= blade::CUT_FRAME => {
-                out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap));
+                out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap, b.pitch));
                 out.blade_slash = Some(blade::screen_line(angle, b.swap));
                 b.phase = Phase::Slash { angle, cut_done: true };
                 // `0x00BE6000`: every cut re-arms the Blade Mode slow.
