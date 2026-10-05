@@ -81,7 +81,7 @@ pub const RIFLE_SPREAD: [f32; 2] = [0.026_179_9, 0.061_086_5];
 pub const ROCKET_SPREAD: [f32; 2] = [0.017_453_3, 0.026_179_9];
 /// `0x00ADAA00` (RAY's pod bullets, kinds `0xA` / `0xB`): 15 frames of
 /// launch (speed × 0.85^dt, falling 0.03 m a frame), then the burn: speed
-/// + 0.004 a frame, homing rate 0.06 (at most 3° a frame), the range
+/// plus 0.004 a frame, homing rate 0.06 (at most 3° a frame), the range
 /// counted from the burn, a hit sweep of 0.5 m.
 pub const POD_LAUNCH_FRAMES: f32 = 15.0;
 pub const POD_LAUNCH_DECAY: f32 = 0.85;

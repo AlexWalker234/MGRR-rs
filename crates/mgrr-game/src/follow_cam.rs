@@ -992,7 +992,7 @@ pub struct OverrideSlot {
 
 /// The slots' step limits (`0x018BC3FC` pitch / yaw, stride 12;
 /// `0x018BC420` distance): 30°, 30°, 2° a frame; distance unlimited.
-pub const OVERRIDE_MAX_ANGLE: [f32; 3] = [0.523_599, 0.523_599, 0.034_906_6];
+pub const OVERRIDE_MAX_ANGLE: [f32; 3] = [std::f32::consts::FRAC_PI_6, std::f32::consts::FRAC_PI_6, 0.034_906_6];
 
 /// `0x00DBE570` (angles, from `0x00DC4950` / `0x00DC0FF0` / `0x00DCEE20`)
 /// / `0x00DA5CD0` (distance): the first slot with a pitch rate pulls the

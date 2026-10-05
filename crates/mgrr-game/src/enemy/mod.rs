@@ -756,7 +756,7 @@ fn wrap(a: f32) -> f32 {
 /// Fixed step: every active enemy's tick (`Em0010` update `0x00B60310` →
 /// `0x00B5F290`, `Em0030` `0x00B741F0`), skeleton pose, transform, effects,
 /// sounds, shots; group alerts; the BGM director's view of the enemies.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn enemy_tick(
     clock: Res<GameClock>,
     status: Res<crate::player::PlayerStatus>,
