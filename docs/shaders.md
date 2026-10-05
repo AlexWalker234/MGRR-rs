@@ -110,13 +110,22 @@ optional alpha test and a colour transform on `oC0`.
   Spec_Pow (LUT) 9. Textures not in the object's WTA come from `core.dtt`'s
   `pre_texture.wtb` (env cubes, LUTs, white defaults; slot 1's shared texture is a
   UV-checker placeholder, never sampled). Cube samplers bind to `D3dMaterial::c0/c1`.
-  Shadow samplers get white.
+  `Shadow_Tex_sampler` gets the screen-space shadow mask on stages, white elsewhere.
+* **Shadow passes** (`render/shadow.rs`, `docs/re/shadows.md`): the same
+  translator builds the `ModelShaderShadowCaster*` (D3D depth, cascade matrices
+  from the view) and `ModelShaderZMap*` twins of each material (`Pass::Caster`,
+  `Pass::ZMap`, chosen by `ShaderSign.dat` as `0x00A085E0` does) and the
+  `ModelShaderNewShadowReceiver` pair for the full-screen receiver pass.
+* **Effect models** (`render/fx_models.rs`): `Vfx*` settings in place of the
+  effect model's materials (colour c40, jack constants c41..).
 * **Gamma space**: the game samples textures raw and writes without sRGB conversion
   (`D3DRS_SRGBWRITEENABLE` 0, `0x00F9D720`; `D3DSAMP_SRGBTEXTURE` = bit 31 of the
   per-texture sampler word, `0x00F9C750`). Translated materials bind UNORM textures and
   the fragment stage ends with `mgrr_gamma_out` (sRGB→linear), so the bytes in Bevy's
   `Rgba8UnormSrgb` target are the game's gamma values.
-* **Render state** (DEVIATION, `ShaderSign.dat` not decoded): pixel shaders with
+* **Render state** (DEVIATION: `ShaderSign.dat` is read for the light / shadow
+  switches, `mgrr_formats::shadersign`, but its blend / alpha-test bits are not
+  traced): pixel shaders with
   `texkill` → alpha-to-coverage cutout, double-sided; `gla` → alpha blend; else opaque,
   back-face culled.
 * **Post pass** (`render/filter.rs`): `filter00.pso` translated at boot, driven by the
@@ -130,8 +139,7 @@ A/B comparisons; `MGRR_MATERIALS=1` logs each material's pair, slots and state.
 
 ## Not reproduced yet (see CLAUDE.md §9)
 
-* Shadow maps (`ModelShaderShadowCaster*`, screen-space `Shadow_Tex_sampler` /
-  `ShadowCast_Tex_sampler`): `g_ShadowUse` = 1 lights everything.
+* Shadow blur, the spot / point shadow path, `ShadowCast_Tex_sampler` (white).
 * Glare / bloom (`filter01..07`), auto exposure (`kido_*`), DOF, SSAO/HDAO, light
   volumes, the G-buffer / deferred paths (`gbuffer*`, `DeferredDirLight`), velocity /
   motion blur, outlines.

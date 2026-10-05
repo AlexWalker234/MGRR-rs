@@ -104,25 +104,25 @@ and c20 (`g_WorldView`).
 | VS/PS | c12..c14 | `g_ViewInverseMatrix` / `viewInverseMatrix` | `world_from_view` rows |
 | VS | c16..c19 | `g_WorldMatrix` | mesh `world_from_local` rows |
 | VS | c20..c23 | `g_WorldView` | `view_from_world · world_from_local` rows |
-| VS | c28..c35 | `g_ShadowViewProj`, `g_ShadowView` | 0 (no shadow maps) |
+| VS | c28..c35 | `g_ShadowViewProj`, `g_ShadowView` | colour pass: 0; caster pass: the cascade camera's `clip_from_world` / `view_from_world` (`docs/re/shadows.md`) |
 | VS | c40..c183 | `g_WorldArray` (48 × float4x3) | Bevy joint matrices (relative reads) |
 | VS | c184 | `fogParam` | (1 / (far − near), far): fog factor = saturate((z_view + far) / (far − near)) |
 | VS | c188..c191 | point / muzzle light | 0 |
 | VS | c195 / c199 | `g_SkyHemisphereColor` / `g_GroundHemisphereColor` | 0 (engine default) |
 | PS | c40.. | `ambient_rate`, `specularParam` (x intensity, y Spec_Pow LUT row, z exponent, w spec colour offset), `CubeParam`, `tile`, `hll_rate`, `Incidence_param`, `aniso_*`, ... | WMB material parameters |
-| PS | c61 | `light_Color` | GAD `m_DirCol[0]` rgb × a × `m_DirApplyScale[0][category]` |
-| PS | c62 | `lightpos` | GAD light 0 direction, rotated to view space per frame |
-| PS | c63..c64, c69..c70 | point / muzzle lights | 0 |
-| PS | c67 | `fog` | GAD `FogParam[n].fogColor` |
-| PS | c71 | `ambient_rate_rate` | GAD `m_AmbCol[0]` rgb × a × `m_AmbApplyScale[0][category]` |
+| PS | c61 | `light_Color` | the light manager's light colour × apply scale of the draw's column (`docs/re/lights.md`) |
+| PS | c62 | `lightpos` | the manager's light direction, rotated to view space |
+| PS | c63..c64, c69..c70 | point / muzzle lights | the object's ranked pool lights (`0x00A2DEE0`) |
+| PS | c67 | `fog` | the fog table entry of the object (colour × `hdr_range`) |
+| PS | c71 | `ambient_rate_rate` | the manager's ambient × apply scale (light-map variant: `m_LightMapShadowPow`) |
 | PS | c76 | `g_All_Offset` | 0 |
 | PS | c77 | `prefogcolor_enhance` | (1, 1, 1, 1) |
-| PS | c180 | `g_ShadowUse` | 1 (= fully lit; `saturate(shadow + g_ShadowUse)`) |
-| PS | c182 | `g_ShadowFarInvPs` | 0 |
-| PS | c194 | `g_TargetUvParam` | 0 (half-texel offset of the screen-space shadow lookup) |
+| PS | c180 | `g_ShadowUse` | `saturate(mask.z + g_ShadowUse)`: 0 under the light manager (per-draw source `+0x364` not traced), 1 elsewhere |
+| PS | c182 | `g_ShadowFarInvPs` | 0 (`0x00A42A80` sets (margin₀ × 0.1, 1 / far); its readers not wired) |
+| PS | c194 | `g_TargetUvParam` | (0.5 / W, 0.5 / H): half a texel of the screen-space mask |
 | PS | s0 | `Color_1_sampler` | WMB slot 0 (albedo) |
 | PS | s1..s4 | `tripleMask`, `normalmap`, `cubemap`, `Spec_Pow`, ... | by name → slot (below) |
-| PS | s10 / s11 | `ShadowCast_Tex_sampler` / `Shadow_Tex_sampler` | screen-space shadow masks: white |
+| PS | s10 / s11 | `ShadowCast_Tex_sampler` / `Shadow_Tex_sampler` | s11: the screen-space shadow mask (`render::shadow`); s10: white |
 
 Lighting model of `ois` (e.g. `modelshaderois00_xxxex`): everything in view space;
 diffuse = `light_Color · saturate(N·L)` (normal-mapped) × shadow + point/muzzle terms;

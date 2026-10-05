@@ -570,3 +570,89 @@ shaders draw the shared meshes in `mgrr-game` `fx/render.rs`):
 | `0x00F70DC0` | draw type 0x52 (point sprites, mesh 12) | T | drawn as instanced strips (`PairOptions::point_sprite`; the shader's D3D clip z sizes them, `d3d_depth`); 0x4F / 0x53 draw nothing (`0x00F5C0D0`) |
 
 Types 40, 42, 43, 46, 48 still run the older burst code.
+
+## Rendering 1:1 (R-00) — coverage 32 / 54 rows translated (59 %), 13 partial, 9 not started
+
+Light manager, per-draw light constants, `ShaderSign.dat`, the fog table and
+`filter00`, the directional shadow maps and the effect models are
+translated; the glare / exposure / DOF chain is located, not ported.
+Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
+
+### Light manager and per-draw lights
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x01B83D20` | light manager (GAD Work at `+0x10`, pool `+0x20E0`, active list `+0x2E0E0`) | translated | `mgrr_stage::light::LightManager` |
+| `0x00A4B080` | graphics step: light manager, shadow fit | translated | `render::lights::step_lights`, `render::shadow::fit_shadows` |
+| `0x00A45590` | area → Work, Work blend start, shadow parameters | partial | `LightManager::update`; the event (`e6b900 == 3`) branch not ported |
+| `0x00D900C0` | graphic-area primitive test (hexahedron) | translated | `light::AreaPrim` |
+| `0x00A36590` | Work → manager state | translated | `LightState::from_work` |
+| `0x00A40E10` | frame values (directions, premultiplied colours, room lights) | translated | `LightManager::frame`, `light_dir` |
+| `0x00A2DEE0` | per-object point-light ranking | translated | `light::select_lights` |
+| `0x009FD700` | object category from the object id | translated | `light::object_category` |
+| `0x009F8B80` | object fog index | translated | `light::object_fog` |
+| `0x009F9370` | player weapon category | translated | `upload_model` |
+| `0x00A382A0` | add effect light (type 8) | partial | `PoolLight::effect`; apply flag / group fixed (the effect side hands over position, colour, radius) |
+| `0x00A33CF0` | `<Shadow>` parameters (split fix-up) | translated | `gad::ShadowParam` |
+| `0x00FB0040` | per-draw constant block | translated | `render::d3d::fill_constants` + the light buffer overrides |
+| `0x00FAC7D0` | light colour / `lightpos` | translated | `mgrr_light_color`, `mgrr_light_pos` |
+| `0x00FAF0B0` | `ambient_rate_rate`, light-map variant | translated | `mgrr_ambient`, `mgrr_ambient_rate` |
+| `0x00FAF2F0` | light colour scales, point lights | translated | `mgrr_point` |
+| `0x00FAF990` | fog registers | translated | `mgrr_fog_color`, `mgrr_fog_param` |
+| `0x00FC9CE0` | c40 material block, c61 / c76 uploads | translated | `fill_constants` |
+| `0x00FB0190` | `prefogcolor_enhance` / `finalcolor_enhance` | partial | w = 1 for cutouts (alpha-to-coverage) |
+| `0x00FAEF10` | UV scroll of `+0x320..` | not started | `ShaderSign::uv_scroll` located |
+
+### Shader settings
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00FB2B80` | `shaderTblCreate` (`shadersetting.bxm`) | translated | `D3dShaders::load` |
+| `0x00FB73D0` | `createShaderSetting` (`ShaderSign.dat`) | partial | pass, scale5; blend / alpha-test states not traced (`render_state` inferred) |
+| `0x00FAE630` | sign → setting switches | translated | `mgrr_formats::shadersign` |
+| `0x00A085E0` | caster / Z-map shader of a material | translated | `D3dShaders::shadow_pair` |
+| `0x00A16950` | per-draw cull / z / `g_ShadowUse` | partial | `g_ShadowUse` source (`+0x364`) not traced: 0 under the light manager |
+| `0x00A3B200` | graphics startup (shader list) | translated | the shader DATs, the receiver / filter translations at boot |
+
+### Shadow maps
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00A45A50` | shadow fit: directional path | translated | `mgrr_stage::shadow::ShadowFit::fit` |
+| `0x00A45A50` | shadow fit: pool (spot / point) path | not started | |
+| `0x00A3C710` | cascade boxes, grown sizes, far | partial | texel snapping (`0x01B83D3C & 0x100` clear) not ported |
+| `0x00DDCBB0` | `D3DXMatrixOrthoOffCenterRH` | translated | `shadow::ortho_off_center_rh` |
+| `0x00DE01A0` | look-at (RH, degenerate fallbacks) | translated | `shadow::look_at_rh` |
+| `0x00A43440` | cascade pass registration (caster k, receiver k) | translated | cascade cameras before the game camera; receivers in order |
+| `0x00A42BA0` | caster pass (map, clear 0 / depth 1) | translated | `render::shadow` cascade cameras |
+| `0x00A3C4F0` | caster registers (c28 / c32 / c184) | partial | PS limit `+0xE84[k]` = 1 (directional path does not write it) |
+| `0x00A2FD70` | receiver target / blend (first cascade all, then MIN on blue / alpha) | translated | `receiver_descriptor` |
+| `0x00A3A4C0` | receiver c184 / c185 (margin × 0.1 / 0.25, pixel offset) | translated | `fit_shadows` |
+| `0x00A33BB0` | receiver matrices | translated | `fit_shadows` |
+| `0x00A42ED0` | receiver stencil (NOTEQUAL 1 / INCR), c189, draw | partial | mask clear value inferred (1) |
+| `0x00A42C80` | shadow blur | not started | |
+| `0x00FBE3C0` | HDAO constants | not started | |
+
+### Post chain
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00EB50C0` | fog table, filter00 block (`hdr_range`, pitch) | translated | `FilterGpu::registers`, `write_buffer` |
+| `0x00EB0240`, `0x00EB5C50`, `0x00EB5760` | fog / filter Work blend | partial | linear (shape inferred) |
+| `0x00EB1010` | filter00 upload | translated | `filter::prepare_filter` |
+| `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
+| `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
+| `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
+| `0x00A3AB10` | final composite | not started | |
+| `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets; kido passes) | not started | |
+| `0x00EB0A90` | glare blur / accumulate step | not started | |
+| `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | not started | |
+| `0x00A476E0` | GAD `<Filter>` reader (`kido_*`, `glare*`) | partial | colour, saido, add colour, tone curve, `hdr_range`, `glareRange` used; `kido_*` read, unused |
+
+### Effect models
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x009ECCA0` / `0x00F15F30` output | effect model draw (types 11 / 12 / 32) | partial | `render::fx_models`: colour c40, jack constants c41.. (order inferred), maps by sampler name |
+| `0x009F6260` | batch range | translated | `first..=last` |
+| `0x009F23B0` | shells (type 60) | not started | `Effects::shells` not drawn |

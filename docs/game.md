@@ -435,7 +435,7 @@ What it took (each was a visible or audible difference first):
 
 ## Gaps / next
 
-- Shaders: model materials use the game's translated shaders; shadows, glare, exposure,
+- Shaders: model materials, the light manager, the directional shadow maps and effect models use the game's translated shaders (`docs/re/lights.md`, `docs/re/shadows.md`); glare, exposure,
   the sea, effects and UI shaders are still ours (`docs/shaders.md`). The parity numbers
   above are for `--standin-shaders` (the viewer's look).
 - Player (subsystem 11, `docs/player.md`): locomotion, ninja run with low / middle
