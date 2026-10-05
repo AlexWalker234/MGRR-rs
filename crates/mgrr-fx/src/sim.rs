@@ -1776,6 +1776,8 @@ mod tests {
             fwd: Vec3::Z,
             lights: Vec::new(),
             sounds: Vec::new(),
+            shakes: Vec::new(),
+            blurs: Vec::new(),
         }
     }
 
