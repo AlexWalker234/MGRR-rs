@@ -43,6 +43,11 @@ impl SoundQueue {
     }
 }
 
+/// Sound-object positions set by game systems this tick (the effects' own
+/// sound objects, `fx::step_effects`), applied before the queued events.
+#[derive(Resource, Default)]
+pub struct SoundPositions(pub Vec<(GameObject, Vec3)>);
+
 /// A timed music action (`--music-state-at`, `--enemy-at`).
 #[derive(Debug, Clone)]
 pub enum MusicCue {
@@ -296,7 +301,7 @@ pub struct AudioPlugin;
 
 impl Plugin for AudioPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<SoundQueue>().add_systems(FixedUpdate, tick_audio.in_set(GameSet::Sound));
+        app.init_resource::<SoundQueue>().init_resource::<SoundPositions>().add_systems(FixedUpdate, tick_audio.in_set(GameSet::Sound));
     }
 }
 
@@ -308,6 +313,7 @@ fn tick_audio(
     state: Res<State<AppState>>,
     audio: Option<ResMut<GameAudio>>,
     mut queue: ResMut<SoundQueue>,
+    mut positions: ResMut<SoundPositions>,
     cams: Query<&Transform, With<GameCamera>>,
     stage: Option<Res<StageInfo>>,
     control: Option<Res<crate::camera::CameraControl>>,
@@ -316,6 +322,7 @@ fn tick_audio(
 ) {
     let Some(mut audio) = audio else {
         queue.0.clear();
+        positions.0.clear();
         return;
     };
     let audio = &mut *audio;
@@ -346,6 +353,9 @@ fn tick_audio(
     } else {
         let at = e.listener.position;
         e.set_position(PLAYER_OBJECT, at);
+    }
+    for (obj, p) in positions.0.drain(..) {
+        e.set_position(obj, p);
     }
     // Director first, then the tick's events (the viewer's order).
     if let Some(m) = audio.music.as_mut() {

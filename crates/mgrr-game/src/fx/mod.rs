@@ -460,10 +460,8 @@ impl Effects {
         let dt = self.time_scale;
         let view = self.view;
         self.lights.clear();
-        // Sound cues of this tick only. DEVIATION: not posted; `esp25`'s id
-        // (FWK u32 1, e.g. 0x1EB3) indexes a sound table not traced yet.
-        self.stats.sounds += self.sounds.len();
-        self.sounds.clear();
+        // Sound cues accumulate until `step_effects` hands them to the sound
+        // queue (`esp25`: Wwise event ids, `mgrr_fx::SoundCue`).
         self.shakes.clear();
         self.blurs.clear();
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
@@ -748,6 +746,8 @@ fn step_effects(
     cams: Query<(&GlobalTransform, &Camera), With<crate::camera::GameCamera>>,
     stage: Option<Res<StageInfo>>,
     world: Option<Res<crate::collision::CollisionWorld>>,
+    mut queue: ResMut<crate::audio::SoundQueue>,
+    mut positions: ResMut<crate::audio::SoundPositions>,
 ) {
     let target = clock.tick;
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
@@ -781,6 +781,17 @@ fn step_effects(
         };
         let points = if fx.trail.is_some() { fx.last_blade.map(|(b, t)| (b, t, active)) } else { None };
         fx.step(points, world.as_deref());
+    }
+    // `esp25`: post the effects' sounds on their own sound objects and move
+    // the following ones (`0x00E5E130` / `0x00E58E40`).
+    let now = clock.seconds();
+    let cues = std::mem::take(&mut fx.sounds);
+    fx.stats.sounds += cues.iter().filter(|c| c.post).count();
+    for c in cues {
+        positions.0.push((c.object, c.position));
+        if c.post {
+            queue.post(c.event.to_string(), c.object, now);
+        }
     }
     fx.last_blade = blade;
 }

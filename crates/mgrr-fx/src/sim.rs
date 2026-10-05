@@ -241,13 +241,39 @@ pub struct Light {
     pub radius: f32,
 }
 
-/// A sound an effect posts (PART type 25, `esp25`): the Wwise event id in
-/// `FWK` shorts 1–2.
+/// A sound of an `esp25` object (init `0x00F34D30`, update `0x00F18B70`):
+/// the Wwise event id is `(FWK s0 · 10000 + s1) · 10000 + s2` (the decimal
+/// digits of the id split in three; e.g. em0200's `em0200_se_dmg_spark`
+/// 1855810879 = 18 / 5581 / 879), posted once at the object's world
+/// position (`0x00E5E130`) on its sound object; with `FWK` s3 = 1 the
+/// object lives on and moves its sound (`0x00E58E40`) every update
+/// (`post` false), else it ends after posting.
 #[derive(Debug, Clone, Copy)]
 pub struct SoundCue {
     pub event: u32,
     pub position: Vec3,
+    /// The object's own sound object (unique per `esp25` object).
+    pub object: u64,
+    /// Post the event (first update) or only move the object.
+    pub post: bool,
 }
+
+/// `esp25`'s fields: (event, follow, owner-gated); `None` = the init fails
+/// (no id, s3 > 1, byte 0x10 without `PART+0x10` = −1).
+fn sound_params(r: &RecordDef) -> Option<(u32, bool, bool)> {
+    let s = r.free_work.map_or([0i16; 16], |f| f.shorts);
+    let id = (s[0] as i32).wrapping_mul(10000).wrapping_add(s[1] as i32).wrapping_mul(10000).wrapping_add(s[2] as i32) as u32;
+    let follow = s[3] as i32;
+    let gated = r.free_work.is_some_and(|f| f.byte(0x10) != 0);
+    let detach = esp::Blk(r.raw.block(0).unwrap_or(&[])).s(0x10);
+    if id == 0 || follow > 1 || (gated && detach != -1) {
+        return None;
+    }
+    Some((id, follow != 0, gated))
+}
+
+/// Sound objects of `esp25` objects (`SoundCue::object`).
+static SOUND_OBJECTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// A camera-shake request of an `esp20` object (update `0x00F17840` →
 /// `cCameraShake` request `0x00DB1FC0`), made every frame the object lives.
@@ -511,6 +537,8 @@ struct Particle {
     strip: Option<StripProxy>,
     /// The tiled / border-faded quad (type 13).
     tile: Option<TileProxy>,
+    /// `esp25`: its sound object.
+    sound_obj: u64,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -1154,12 +1182,22 @@ impl EffectInstance {
                             p.dead = true;
                         }
                     }
-                    KindClass::Sound if !p.fired => {
-                        p.fired = true;
-                        let event = r.free_work.map_or(0, |f| f.u32_at(1));
-                        if event != 0 {
-                            let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
-                            sounds.push(SoundCue { event, position: world });
+                    // `0x00F18B70`: post once, then follow or end.
+                    KindClass::Sound => {
+                        let Some((event, follow, _)) = sound_params(r) else {
+                            p.dead = true;
+                            continue;
+                        };
+                        let position = p.esp.wpos.truncate();
+                        if !p.fired {
+                            p.fired = true;
+                            p.sound_obj = 0x00E5_0000_0000 | SOUND_OBJECTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            sounds.push(SoundCue { event, position, object: p.sound_obj, post: true });
+                        } else if follow {
+                            sounds.push(SoundCue { event, position, object: p.sound_obj, post: false });
+                        }
+                        if !follow {
+                            p.dead = true;
                         }
                     }
                     // `0x00F00AD0`: the light handed to the scene.
@@ -2409,6 +2447,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         debris: None,
         strip: None,
         tile: None,
+        sound_obj: 0,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
