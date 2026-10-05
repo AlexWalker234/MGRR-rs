@@ -150,6 +150,140 @@ pub struct PlayerHud {
     life_full: f32,
     energy_full: [f32; 3],
     decimal_x: f32,
+    /// The white gauge's boot-up body lines (`cBodyLine` / `cBodyLineMark`).
+    lines: Option<BodyLines>,
+    /// Raiden's screen point (layout pixels) for the body lines; set by
+    /// the game each frame (`0x00D3C7D0`: the player object's position
+    /// projected, `0x00D9FA80`).
+    pub body_point: Option<[f32; 2]>,
+}
+
+/// `cBodyLine` (`hud0009`, part 4 of the factory `0x018B5878`, load
+/// `0x00D20D90`) and two `cBodyLineMark`s (`hud0008`, part 5, `0x00D20E70`)
+/// driven by the white gauge's boot-up (`0x00D3C7D0` cases 1–8): after 25
+/// frames the mark on Raiden blinks (12 frames, shown while `(f & 3) < 2`);
+/// then the line and the end mark blink while the line grows by 0.1 a frame
+/// from Raiden towards the gauge's node 98 (`0x00CB5540`: rotated to the
+/// target, its end at `start + (target − start) · progress`); at full length
+/// node 98 hides and the panel blinks in (state 5); 30 frames after state 5
+/// has played all three blink out (shown while `(f & 3) > 2`, 12 frames).
+pub struct BodyLines {
+    pub line: LayoutInstance,
+    pub marks: [LayoutInstance; 2],
+    /// 1..8 = the update's cases, 9 = gone.
+    case: u8,
+    count: u32,
+    progress: f32,
+    show: [bool; 3],
+}
+
+impl BodyLines {
+    fn new(lib: &UiLibrary) -> Result<BodyLines> {
+        Ok(BodyLines {
+            line: LayoutInstance::new(lib, "hud", 0x09)?,
+            marks: [LayoutInstance::new(lib, "hud", 0x08)?, LayoutInstance::new(lib, "hud", 0x08)?],
+            case: 1,
+            count: 0,
+            progress: 0.0,
+            show: [false; 3],
+        })
+    }
+
+    /// `0x00CA8620`: count a frame; true (and reset) on reaching `n`.
+    fn tick(&mut self, n: u32) -> bool {
+        self.count += 1;
+        if self.count >= n {
+            self.count = 0;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// One frame; `panel_done` = state 5 has played. Returns true when node
+    /// 98 hides (the line arrived).
+    fn step(&mut self, panel_in: bool, panel_done: bool) -> bool {
+        let f = self.count;
+        let mut arrived = false;
+        match self.case {
+            1 => {
+                if self.tick(25) {
+                    self.case = 2;
+                }
+            }
+            2 => {
+                self.show = [false, f & 3 < 2, false];
+                if self.tick(12) {
+                    self.case = 3;
+                }
+            }
+            3 => {
+                self.show = [f & 3 < 2, true, f & 3 < 2];
+                self.progress = (self.progress + 0.1).min(1.0);
+                if self.tick(12) {
+                    self.case = 4;
+                }
+            }
+            4 => {
+                self.progress = (self.progress + 0.1).min(1.0);
+                self.show = [true; 3];
+                if self.progress >= 1.0 {
+                    arrived = true;
+                    self.case = 5;
+                }
+            }
+            5 | 6 => {
+                self.show = [true; 3];
+                if panel_in && panel_done {
+                    self.case = 7;
+                    self.count = 0;
+                }
+            }
+            7 => {
+                self.show = [true; 3];
+                if self.tick(30) {
+                    self.case = 8;
+                }
+            }
+            8 => {
+                self.show = [f & 3 > 2; 3];
+                if self.tick(12) {
+                    self.case = 9;
+                    self.show = [false; 3];
+                }
+            }
+            _ => {}
+        }
+        arrived
+    }
+
+    /// Places the parts between `start` (Raiden) and `target` (node 98).
+    fn place(&mut self, start: [f32; 2], target: [f32; 2]) {
+        let d = glam::Vec2::new(target[0] - start[0], target[1] - start[1]);
+        let len = d.length() * self.progress;
+        let angle = d.y.atan2(d.x);
+        let end = glam::Vec2::from(start) + d * self.progress;
+        self.line.transform = glam::Mat4::from_translation(glam::Vec3::new(start[0], start[1], 0.0)) * glam::Mat4::from_rotation_z(angle);
+        // The 9-grid is 3 texels long at scale 1: stretch it to the length.
+        for o in &mut self.line.overrides {
+            o.scale[0] = Some((len / 3.0).max(0.0));
+        }
+        self.marks[0].transform = glam::Mat4::from_translation(glam::Vec3::new(start[0], start[1], 0.0));
+        self.marks[1].transform = glam::Mat4::from_translation(end.extend(0.0));
+    }
+
+    fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
+        let mut n = 0;
+        if self.show[0] && self.progress > 0.0 {
+            n += crate::draw::draw_layout(lib, &self.line, list);
+        }
+        for (k, m) in self.marks.iter().enumerate() {
+            if self.show[k + 1] {
+                n += crate::draw::draw_layout(lib, m, list);
+            }
+        }
+        n
+    }
 }
 
 impl PlayerHud {
@@ -221,6 +355,18 @@ impl PlayerHud {
             life_full,
             energy_full,
             decimal_x,
+            lines: if style == HudStyle::White && !boss {
+                match BodyLines::new(lib) {
+                    Ok(l) => Some(l),
+                    Err(e) => {
+                        log::warn!("body lines: {e:#}");
+                        None
+                    }
+                }
+            } else {
+                None
+            },
+            body_point: None,
         };
         hud.apply(lib);
         Ok(hud)
@@ -232,9 +378,23 @@ impl PlayerHud {
         while self.pending >= 1.0 - 1e-4 {
             self.pending -= 1.0;
             self.step(lib);
+            let (panel_in, panel_done) = (self.boot.is_none(), self.layout.state_done(lib, 5));
+            if let Some(l) = self.lines.as_mut() {
+                l.step(panel_in, panel_done);
+            }
         }
         self.layout.update(dt);
         self.apply(lib);
+        // The lines run from Raiden to node 98 (`0x00CB8AD0`: its world
+        // position).
+        let target = self.layout.node(lib, white::ICON).map(|i| self.layout.evaluate(lib)[i].world.w_axis);
+        if let (Some(l), Some(p), Some(t)) = (self.lines.as_mut(), self.body_point, target) {
+            l.place(p, [t.x, t.y]);
+            let a = self.layout.tint[3];
+            for inst in std::iter::once(&mut l.line).chain(l.marks.iter_mut()) {
+                inst.tint[3] = a;
+            }
+        }
     }
 
     /// Sound effects the gauge started since the last call (battery
@@ -246,6 +406,14 @@ impl PlayerHud {
     /// Whether the boot-up sequence has finished (the panel is in).
     pub fn booted(&self) -> bool {
         self.boot.is_none()
+    }
+
+    /// `cDryCellGauge2 +0x300` (`0x00D2CFE0`): set while the batteries'
+    /// colour state is 0 (MID / FULL: at least two charged), cleared on LOW /
+    /// EMPTY; the gauge's electricity (core EST 355) runs while it is set
+    /// (`0x00D426F0`). Black gauge only.
+    pub fn charged_state(&self) -> bool {
+        self.style == HudStyle::Black && matches!(self.fc_state, 0 | 3)
     }
 
     /// Plays one of the layout's states (e.g. 16: damage shake).
@@ -507,7 +675,11 @@ impl PlayerHud {
     }
 
     pub fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
-        crate::draw::draw_layout(lib, &self.layout, list)
+        let mut n = crate::draw::draw_layout(lib, &self.layout, list);
+        if let (Some(l), Some(_)) = (&self.lines, self.body_point) {
+            n += l.draw(lib, list);
+        }
+        n
     }
 }
 

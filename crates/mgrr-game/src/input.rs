@@ -35,9 +35,13 @@ pub enum UiAction {
     Any,
     Up,
     Down,
+    Left,
+    Right,
     Confirm,
     Cancel,
-    /// Escape: back / quit.
+    /// Esc / pad Start in game: the pause menu.
+    Pause,
+    /// Pad Back: quit (dev).
     Quit,
 }
 
@@ -615,11 +619,62 @@ pub struct PendingInput {
 #[derive(Resource, Default, Debug)]
 pub struct GameInput {
     pub actions: Vec<UiAction>,
+    /// The state these frames count in.
+    state: Option<AppState>,
+    /// Ticks of the fixed step since the state was entered, paused or not.
+    pub frames: u64,
+    /// `--menu-at` (state, state seconds, action).
+    pub script: Vec<(AppState, f32, UiAction)>,
+}
+
+/// Parses `--menu-at [title/]seconds:action[+action]` (`up`, `down`,
+/// `left`, `right`, `confirm`, `cancel`, `pause`, `any`; seconds of the
+/// stage, or of the title with `title/`).
+pub fn parse_menu_script(specs: &[String]) -> anyhow::Result<Vec<(AppState, f32, UiAction)>> {
+    let mut v = Vec::new();
+    for s in specs {
+        let (state, s) = match s.strip_prefix("title/") {
+            Some(r) => (AppState::Title, r),
+            None => (AppState::InGame, s.as_str()),
+        };
+        let (t, acts) = s.split_once(':').ok_or_else(|| anyhow::anyhow!("--menu-at seconds:action"))?;
+        let t: f32 = t.trim().parse()?;
+        for a in acts.split('+') {
+            v.push((
+                state,
+                t,
+                match a.trim() {
+                    "up" => UiAction::Up,
+                    "down" => UiAction::Down,
+                    "left" => UiAction::Left,
+                    "right" => UiAction::Right,
+                    "confirm" => UiAction::Confirm,
+                    "cancel" => UiAction::Cancel,
+                    "pause" => UiAction::Pause,
+                    "any" => UiAction::Any,
+                    o => anyhow::bail!("--menu-at: unknown action {o}"),
+                },
+            ));
+        }
+    }
+    Ok(v)
 }
 
 impl GameInput {
     pub fn has(&self, a: UiAction) -> bool {
         self.actions.contains(&a)
+    }
+
+    /// The tick's menu input (`mgrr-ui` menus and message windows).
+    pub fn menu(&self) -> mgrr_ui::title::MenuInput {
+        mgrr_ui::title::MenuInput {
+            up: self.has(UiAction::Up),
+            down: self.has(UiAction::Down),
+            left: self.has(UiAction::Left),
+            right: self.has(UiAction::Right),
+            decide: self.has(UiAction::Confirm),
+            cancel: self.has(UiAction::Cancel),
+        }
     }
 }
 
@@ -652,7 +707,11 @@ impl Plugin for InputPlugin {
     }
 }
 
-fn setup_player_input(cli: Res<Cli>, mut input: ResMut<PlayerInput>) {
+fn setup_player_input(cli: Res<Cli>, mut input: ResMut<PlayerInput>, mut menu: ResMut<GameInput>) {
+    match parse_menu_script(&cli.menu_at) {
+        Ok(s) => menu.script = s,
+        Err(e) => error!("{e:#}"),
+    }
     if let Some(p) = &cli.input_script {
         match InputScript::load(p) {
             Ok(s) => {
@@ -696,9 +755,15 @@ fn gather(keys: Res<ButtonInput<KeyCode>>, mouse_buttons: Res<ButtonInput<MouseB
         match k {
             KeyCode::ArrowUp | KeyCode::KeyW => push(UiAction::Up, &mut pending),
             KeyCode::ArrowDown | KeyCode::KeyS => push(UiAction::Down, &mut pending),
+            KeyCode::ArrowLeft | KeyCode::KeyA => push(UiAction::Left, &mut pending),
+            KeyCode::ArrowRight | KeyCode::KeyD => push(UiAction::Right, &mut pending),
             KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => push(UiAction::Confirm, &mut pending),
             KeyCode::Backspace => push(UiAction::Cancel, &mut pending),
-            KeyCode::Escape => push(UiAction::Quit, &mut pending),
+            // The PC build's Esc: cancel in menus, pause in game.
+            KeyCode::Escape => {
+                push(UiAction::Cancel, &mut pending);
+                push(UiAction::Pause, &mut pending);
+            }
             _ => {}
         }
     }
@@ -717,10 +782,12 @@ fn gather(keys: Res<ButtonInput<KeyCode>>, mouse_buttons: Res<ButtonInput<MouseB
     for pad in &pads {
         for (b, a) in [
             (GamepadButton::South, Some(UiAction::Confirm)),
-            (GamepadButton::Start, Some(UiAction::Confirm)),
+            (GamepadButton::Start, Some(UiAction::Pause)),
             (GamepadButton::East, Some(UiAction::Cancel)),
             (GamepadButton::DPadUp, Some(UiAction::Up)),
             (GamepadButton::DPadDown, Some(UiAction::Down)),
+            (GamepadButton::DPadLeft, Some(UiAction::Left)),
+            (GamepadButton::DPadRight, Some(UiAction::Right)),
             (GamepadButton::North, None),
             (GamepadButton::West, None),
             (GamepadButton::Select, Some(UiAction::Quit)),
@@ -729,6 +796,10 @@ fn gather(keys: Res<ButtonInput<KeyCode>>, mouse_buttons: Res<ButtonInput<MouseB
                 push(UiAction::Any, &mut pending);
                 if let Some(a) = a {
                     push(a, &mut pending);
+                }
+                // Start also confirms on the title (PRESS START).
+                if b == GamepadButton::Start {
+                    push(UiAction::Confirm, &mut pending);
                 }
             }
         }
@@ -817,6 +888,18 @@ fn hand_over(
     mut player: ResMut<PlayerInput>,
 ) {
     input.actions = std::mem::take(&mut pending.actions);
+    // Menu frames of the state (they run while the game is paused) and the
+    // scripted menu input of captures (`--menu-at`).
+    if input.state != Some(*state.get()) {
+        input.state = Some(*state.get());
+        input.frames = 0;
+    } else {
+        input.frames += 1;
+    }
+    let (f0, f1) = (input.frames as f32 / GameClock::HZ, (input.frames + 1) as f32 / GameClock::HZ);
+    let st = *state.get();
+    let scripted: Vec<UiAction> = input.script.iter().filter(|(s, t, _)| *s == st && *t >= f0 - 1e-4 && *t < f1 - 1e-4).map(|(_, _, a)| *a).collect();
+    input.actions.extend(scripted);
     let mouse = std::mem::take(&mut pending.mouse);
     let pressed_keys = std::mem::take(&mut pending.keys_pressed);
     if *state.get() != AppState::InGame || !player.enabled {

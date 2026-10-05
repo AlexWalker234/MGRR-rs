@@ -210,6 +210,37 @@ impl LayoutInstance {
         found
     }
 
+    /// Plays state `index` on the node with id `id` only (`0x00CDED00`,
+    /// the exe's per-node state call `0x00CE4CE0`).
+    pub fn play_state_on(&mut self, lib: &UiLibrary, id: u32, index: u32) -> bool {
+        self.play_state_where(lib, index, &|n| n == id)
+    }
+
+    /// Puts the nodes state `index` lists (passing `filter`) at the state's
+    /// **end** pose (`0x00CDEE20` / `0x00CDEF90`: clock = end, window held).
+    pub fn set_state_end_where(&mut self, lib: &UiLibrary, index: u32, filter: &dyn Fn(u32) -> bool) -> bool {
+        let Some(s) = self.uid(lib).state(index).cloned() else { return false };
+        for id in s.nodes.iter().map(|&id| id as u32).filter(|&id| filter(id)) {
+            if let Some(i) = self.node(lib, id) {
+                self.clocks[i] = NodeClock { time: s.end, window: Some((s.start, s.end, s.looped)) };
+            }
+        }
+        true
+    }
+
+    /// Whether every node state `index` lists has played it to the end
+    /// (`0x00CDF400`; a looping or missing state counts as done).
+    pub fn state_done(&self, lib: &UiLibrary, index: u32) -> bool {
+        let Some(s) = self.uid(lib).state(index) else { return true };
+        if s.looped {
+            return true;
+        }
+        s.nodes.iter().filter_map(|&id| self.node(lib, id as u32)).all(|i| {
+            let c = &self.clocks[i];
+            !matches!(c.window, Some((a, b, false)) if a == s.start && b == s.end && c.time < b)
+        })
+    }
+
     /// Sets every node's clock to `t` (previewing a layout's timeline).
     pub fn seek_all(&mut self, t: f32) {
         self.clocks.fill(NodeClock { time: t, window: None });

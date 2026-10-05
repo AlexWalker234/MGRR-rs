@@ -128,13 +128,22 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
   * letter and line spacing come from the data, or from channels 16/17 when
     byte 0x34 is set;
   * alignment 0/1/2 (3 centres each line: subtitles).
-* **Text effects** (outline or shadow, two per node): eight copies offset by
-  `size` px in the effect colour, using the glyph alpha (mode 2), drawn before
-  the glyphs. The effect's `kind` field (message `+0x40` / `+0x44`, string
-  `+0x2C` / `+0x30`) is its **blend** (0 alpha, 1 additive, 2 subtract). A
-  subtracted outline removes the complement of its colour (inferred: the
-  prologue gauge's (0.235, 0, 1) then gives the dark brown edge of gameplay
-  footage).
+* **Text passes** (*exe*: `cMsgPrimWork`, render `0x00CCCCD0`,
+  `fontshader.pso`): every message / string is drawn as **two glyph
+  passes** from the draw data's two "effect" blocks (copied by
+  `0x00CE4380`). Pass 0 sits at the node's shadow offset (the f32 pair
+  `UidMessage::tail`, divided by the back buffer size in `0x00D1FCF0`, i.e.
+  half a pixel each), pass 1 in place; a pass whose mode is 3 is skipped.
+  The **mode** selects the font texture channel through the shader's
+  per-vertex selector (`0x00FCE3C0`: 0 → (0,0,1) the thin fill in the
+  texture's alpha, white; 1 → (0,1,0) the thick blurred outline in the
+  colour channels, white; 2 → (1,0,0) the texture's own colours). The pass
+  colour multiplies the node colours (the glyph vertex colours); `kind` is
+  the blend (0 alpha, 1 additive, 2 reverse subtract; 3–5 other shaders,
+  not ported). The prologue gauge's "RAIDEN": pass 0 subtracts blue
+  (0.235, 0, 1) through the outline, pass 1 adds peach (0.98, 0.75, 0.61)
+  through the fill: cream text with a dark edge, as in footage. Button
+  icons (`0x8003`) are drawn once in their own colours.
 * **Paragraph** of a message: the font variant at draw data `+0x24` (the
   prologue gauge's "RAIDEN" shows variant 1, font 8), else byte 0x36's.
 * **Strings** (`cUIDrawString`): a MessCommon font (0 small, 6 big digits, 8
@@ -162,28 +171,84 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
     800 px while the text fades, over 0.5 s.
   * We fade the text in for 0.3 s after the logo; the game's exact timing is
     not traced.
-* **`title0001`** (`cTitleMenu`):
-  * Nine slots: locator ids 10, 20, … 90 from the bottom (y = 629 up to 413),
-    with the text at id + 1 and its glitch overlay (extension 501) at id + 2.
-  * We fill the lowest eight, top to bottom, with messtitle seqs
-    `[6, 5, 7, 10, 12, 9, 8, 28]`: CONTINUE, NEW GAME, CHAPTER, VR MISSIONS,
-    CUSTOMIZE, COLLECTION, OPTIONS, EXIT.
-  * messtitle also has STORY, DOWNLOAD, the DLC NEW GAME entries,
-    difficulties, save slots and CUTSCENES / CODECS / CREDITS.
-  * Cursor logic, as in `cTitleMenu`'s update (`0x009B50A0`; states are
-    played per node by `0x00CE4CE0`):
-    * the cursor starts on the top entry;
-    * up / down wrap around; they play state 2 (focus out: text alpha
-      1 → 0.7, overlay off) on the old entry's text and overlay nodes, state 1
-      (focus in: overlay on) on the new one's, and post `core_se_sys_cursor`;
-    * deciding plays state 3 (text spreads out and fades) on the entry and
-      state 4 on the other slots' locators, with `core_se_sys_decide_l` / `_s`;
-      cancel plays 4 on all slots, with `core_se_sys_cancel`;
-    * states 0 and 5 are the idle and disabled (dark) poses.
-  * The real list depends on the save and DLC and is built in code
-    (`0x009A6590`; DEVIATION).
+* **`title0001`** (`cTitleMenu`, init `0x009B4B30`, update `0x009B50A0`,
+  re-implemented in `mgrr_ui::title::TitleMenu`):
+  * Nine slots (table `0x016555F4`): slot 0 at the top (locator 90, text 91,
+    overlay 92, y = 413) … slot 8 at the bottom (10 / 11 / 12, y = 629). A
+    level's entries fill the lowest slots; the rest hide. Entry texts are
+    messtitle labels `TITEL_SEL_xx` (event = `crc32(lowercase label)`).
+  * **Levels** (from the save, `crate::save`):
+    * 0 (`0x009A6590`): [CONTINUE] STORY [VR MISSIONS] [COLLECTION] OPTIONS
+      [CUTSCENES] [CODECS] EXIT — CONTINUE with a checkpoint (`0x009C45B0`),
+      VR MISSIONS with VR results or a checkpoint, CODECS once the story is
+      cleared (`0x009C51B0(7, −1)`), CUTSCENES once the DLC stories are too;
+    * 1 (`0x009A6BA0`, after STORY): [CHAPTER] NEW GAME [NEW GAME
+      (JETSTREAM)] [NEW GAME (BLADE WOLF)] [CUSTOMIZE];
+    * 2 (`0x009A6EE0`): EASY NORMAL HARD [VERY HARD] [REVENGEANCE] — VERY
+      HARD after a clear on Normal / Hard, REVENGEANCE after Hard / Very Hard
+      (`0x009C7D30` / `0x009C7DA0`); the cursor starts on NORMAL.
+  * Cursor: starts on the top entry; up / down wrap; state 2 (focus out) on
+    the old entry's text + overlay, state 1 (focus in) on the new one's,
+    `core_se_sys_cursor`. Deciding: state 3 on the entry, 4 on the other
+    locators, `core_se_sys_decide_l` (`_s` for VR MISSIONS, the difficulties
+    and the questions); when state 4 has played the next level is built with
+    every node at state 2's end pose (`0x00CE4DC0(2)`). Cancel: state 4 on
+    every locator, `core_se_sys_cancel`, one level up (the cursor back on the
+    entry decided there) or, from level 0, back to PRESS ANY KEY.
+  * Questions (the message window, below): EXIT → "Exit game?" (0x0E); NEW
+    GAME with story progress → "Starting a New Game will reset…" (0x2F);
+    EASY → "Activate Easy Assist mode…" (0x28); then "Play Tutorial?" (0x0C;
+    Blade Wolf skips it). A difficulty starts the game: `0x009C8990` (new
+    game data) and the jump to `pa10` / `btl_01_start` (or `PEF3_START`, the
+    VR tutorial, with YES — DEVIATION: not ported, R-00 starts).
+  * NEW GAME plays the opening movie ev0000 (`crate::movie`) before
+    `pa10`; CONTINUE jumps to the checkpoint (`0x00A4D650`) without it. OPTIONS, CHAPTER, VR
+    MISSIONS, COLLECTION, CUSTOMIZE, CUTSCENES and CODECS lead to screens
+    not ported yet (DEVIATION: back on the menu). Mouse hit tests
+    (`0x00D0D3E0`) are not ported.
   * Our focused entry looks only slightly different (overlay drawn without
     its glitch strips).
+
+### System message window (`messwin.rs`)
+
+`cMessWindow` (`core0002`) opened by `cMessWindowCtrl::open` (`0x009AAC10`)
+with a message index (labels `CORE_SYS_MES_xx`, table `0x0188EC60`: 0..35,
+then 42, 45..58, 61..89) and a kind (yes/no, OK, yes/cancel). Setup
+(`0x009AA670` case 0): layout states 1 + 5 / 2 + 5 / 7 + 5 by kind
+(`0x00999D20`), locator 50 shown, the text on nodes 52 / 53, the frame
+(locator 51) widened for text wider than 360 px (`(w/360 − 1)·0.5 + 1`) or
+more than three lines (`(lines − 3)·0.25 + 1`), the buttons moved out. The
+layout fades in / out by 0.1 a frame. Control (`0x00999FA0`): left / right
+toggle YES / NO (state 5 then 1 / 0, or 7 / 6), decide closes
+(`core_se_sys_decide_l` on YES, `_s` on NO), cancel moves to NO then closes
+with `core_se_sys_cancel`; the result after the fade-out is 2 YES / 1 NO.
+The cursor starts on YES except for messages 8 / 10. The backdrop node 91
+(`cUIEx1000`, a quad sampling the frame, `0x00CEA020`) is not drawn.
+
+### Pause and game over (`pause.rs`)
+
+* **Pause** (`cPauseMenu`, `pause0002`; init `0x009A5060`, update
+  `0x009B4730`, input `0x009A5400`): entries by type — RESUME (locator 10,
+  highlight 11, normal 12), HELP (20), OPTIONS (30), TITLE (40), RESTART
+  (70, moved 33 px below TITLE), CHAPTER (50), VR MISSIONS (60); story mode
+  lists RESUME / HELP / OPTIONS / TITLE / RESTART. The cursor's entry plays
+  state 0 on its two nodes, the others state 1 (`0x009940C0`); the
+  description line (node 1, `PAUSE_MSG_xx`, `0x00994150`) replays state 5;
+  state 4 is the glow loop; fade 0.066 a frame (`0x00CACF20`). Opening posts
+  `bgm_Paused_Enter` + `core_se_sys_pause_in`, closing `bgm_Paused_Exit` +
+  `core_se_sys_pause_out`. TITLE asks 0x25, RESTART 0x26 (YES → the
+  action). HELP and OPTIONS are not ported (DEVIATION: the menu closes).
+* **Game over** (`cGameOverNormalMenu`, `gameover0000`; init `0x00990D40`,
+  update `0x009A2600`): RETRY (nodes 11..13) / TITLE (21..23); state 2 on
+  the first entry at the start, then 0 focused / 1 not (`0x00990EC0`);
+  `bgm_Mission_Failed_Enter2`; fade in by 0.066; TITLE asks 0x35.
+
+### CHECKPOINT (`checkpoint.rs`)
+
+`cCheckPointDispParts` (`core0011`, init `0x00CEAF00`, update
+`0x00CEAF50`): a saved checkpoint in a story phase shows the parts and
+plays state 2 (fade in), then state 0 (the text loop) for 180 frames, then
+state 1 (fade out), then hides. `crate::save` requests it.
 * **Sound**:
   * `se_pf09_title_logo_thunder` when the logo starts (`core.bnk`);
   * `core_se_sys_title_start` on the key press;
@@ -312,7 +377,16 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   rows are not decoded. Over a bright sky our white panel reads a little
   lighter than in footage. Text outline colours for subtract effects are
   inferred (complement colour).
-* **Title**: no 3D background. The menu contents and the timing of the
-  start / menu phases are assumptions.
+* **Title**: no 3D background; the timing of the start / menu phases is an
+  assumption; the screens behind OPTIONS, CHAPTER, VR MISSIONS, COLLECTION,
+  CUSTOMIZE, CUTSCENES and CODECS (`cOptionMenu` `0x009BF9E0`,
+  `cSaveDataLoadMenu` `0x009BD760`, ...) are not ported.
+* **Not ported HUD parts** (located): the combat log `cChainCombo` /
+  `cChainComboParts` (`hud0039`, init `0x00D2A6E0`, update `0x00D2AC60`:
+  "COMBAT LOG", hits / kills, with its own body lines to the target), the
+  battle results `hud0040` ("COMBAT RESULTS": TIME, BP, ZANDATSU, LONGEST
+  COMBO, KILLS, NO DAMAGE, rank), the ALERT / CAUTION / EVASION counter
+  (`hud0051` / `hud0054`), the enemy log `cEnemyLog` (`hud0026`), the results
+  screens `cResultDisp` (`ui_result`).
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
   no input handling beyond the title window.

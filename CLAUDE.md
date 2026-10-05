@@ -185,7 +185,9 @@ MGRR-rs/
                           hud_black0022), strip.rs (cUIEx0003/0501 strips), ckmsg subtitles
                           (by sequence or radio line event), radio.rs (hud0016 radio face window),
                           damage.rs (low-life redout hud0005 / hud0018), tutorial.rs (combat manual
-                          hud0004 + TutorialSet.tsd), channel noise in layout.rs, 0x8003 button icons
+                          hud0004 + TutorialSet.tsd), channel noise in layout.rs, 0x8003 button icons,
+                          title.rs TitleMenu (cTitleMenu levels), messwin.rs (cMessWindow core0002),
+                          pause.rs (cPauseMenu pause0002, cGameOverNormalMenu), checkpoint.rs (core0011)
     mgrr-movie/           CRI Sofdec movies in pure Rust: MPEG-1 video decoder (11-bit DC), ADX
                           decoder, USM MovieStream (frames + PCM queues), 5.1 → stereo mix,
                           alpha merge; examples/movie_dump; docs/movies.md
@@ -228,7 +230,9 @@ MGRR-rs/
                           combat.rs the battle HUD, boss.rs the boss gauges hud0022 / hud_white0023), screen/
                           (ScreenPlugin: Blade Mode / slow screens = core EST 0/1/2, esp20 camera
                           shake, blur.rs the esp09 zoom blur pass), audio.rs (mgrr-audio resource), camera.rs,
-                          input.rs (pad block, key config, input scripts), title.rs, ingame.rs,
+                          input.rs (pad block, key config, input scripts, --menu-at), title.rs, ingame.rs,
+                          save.rs (the port's save file, checkpoints), ui/menus.rs (pause / game over,
+                          Paused, gauge electricity),
                           capture.rs (headless deterministic --screenshot / --record),
                           movie.rs (AppState::Movie: scene events, USM playback, subtitles,
                           skip / pause, next stage), cutscene.rs (in-engine .evn events:
@@ -375,7 +379,9 @@ cargo run --release -p mgrr-game                    # THE GAME (Bevy): title -> 
   # title: any key, Up/Down, Enter (pad: A/Start, D-pad/stick); stage = PLAY MODE (docs/player.md):
   # WASD move (Tab walk), mouse camera (MMB reset), Space jump, LMB/RMB light/strong attack,
   # Ctrl (hold) ninja run; pad: sticks, A jump, X/Y attacks, RT ninja run; F1 fly camera
-  # (WASD Q/E Shift); Esc back to the title. With --anim: scripted motions + orbit camera
+  # (WASD Q/E Shift); Esc / pad Start = pause menu. With --anim: scripted motions + orbit camera
+  # title menu (docs/ui.md): STORY → NEW GAME → difficulty; Esc = back; saves in %APPDATA%\MGRR-rs
+  # (MGRR_SAVE_DIR overrides); captures: --title-menu --menu-at title/5:any --menu-at 3:pause ...
 cargo run --release -p mgrr-game -- --stage pa10    # straight into the stage (--title to keep the title)
   # --input-script f.input (deterministic play; format in docs/player.md), --record-input f.input
 cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/examples/pa10_player.input 15
@@ -821,6 +827,20 @@ UI gotchas (`docs/ui.md`, `docs/formats/{uid,mcd,usm}.md`):
   is limited range (16–235).
 - The UI pass draws into a non-sRGB view of the sRGB target. Every surface or capture
   texture it draws to needs `view_formats: [format.remove_srgb_suffix()]`.
+- UI text "effects" are not outlines: they are the two glyph **passes** of `cMsgPrimWork`
+  (mode 3 = skipped, so a block printed `false` before is still drawn); the font texture has
+  the thin fill in alpha and a thick blurred copy in RGB, the mode picks one. The shadow
+  offset (`tail`) is an f32 pair, not u32s.
+- Menu entries and system messages are found by **label**: `TITEL_SEL_xx` (messtitle),
+  `CORE_SYS_MES_xx` (messcore, index table `0x0188EC60` skips 36..41 and 59..60),
+  `PAUSE_MSG_xx` (messpause); event = `crc32(lowercase label) & 0x7FFFFFFF`
+  (`mgrr_formats::mcd::label_hash`).
+- `pause0000` is the cutscene pause (SKIP / CONTINUE); the in-game pause menu is `pause0002`.
+  `hud0018` is the redout (`cDamageDisp`, `0x00D226C0`), not a body-line mark (`hud0008`).
+- Pausing freezes `GameClock::tick` but not `total`: captures count frames by `total`;
+  anything timed in a paused menu must step itself (the menus step 1/60 per call).
+- The port's save lives in `%APPDATA%\MGRR-rs\save` (or `MGRR_SAVE_DIR`); captures use an
+  in-memory save unless `MGRR_SAVE_DIR` is set, so the user's progress never leaks into them.
 
 Rendering gotchas (`docs/render.md`):
 - WMB4 data is right-handed, Y up, characters face +Z (left arm at +X); front faces are
@@ -900,7 +920,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
 | 16 | **Movies**: USM decoder in pure Rust (`mgrr-movie`: MPEG-1 with Sofdec's 11-bit DC, ADX 5.1 + voice), the scene event table and request / task (`0x016A3030`, `0x00C1D5B0`, `0x00C30000`), `AppState::Movie` (letterbox, audio via mgrr-audio, skip / pause, event subtitles `ui/ev%04x_us.dat`), triggers `SceneMovie` / `MoviePlay`, title logo without ffmpeg | ✅ | NEW GAME → ev0000 → pa10, R-00's movies between sub-phases; 54/54 USMs decode (`docs/movies.md`) |
 | 16b | **In-engine cutscenes** (`.evn`), decompile-first: event camera evaluator translated 1:1 (`event_camera.rs`), Move / Effect / Se / Bgm / Control partial, R-00's events (pa10 gate, `btl_ray_ev` cf01, waterway, roof ev0100, RAY's end with hot cut faces) from the triggers; to do: Move executor, jiggle, arcs, Graphic / ModelControl / Vib, skip rules, `cEventPauseMenu`, face motions (`docs/cutscenes.md`, `docs/re/functions.md` 33/50) | 🔨 | every event plays as the exe interprets it |
-| 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | ⏳ | full front-end; save/load |
+| 17 | **Front-end + saves**: menus, customisation, shop, saves, difficulty, VR missions, DLC (Sam, Blade Wolf) | 🔨 part 1 ✅ | part 1 (decompiled 1:1, `docs/ui.md`, `docs/re/functions.md`): `cTitleMenu` levels from the save (CONTINUE / STORY → NEW GAME → difficulty, EXIT) with the system message window (Exit / New Game reset / Easy Assist / Play Tutorial), pause menu, game-over menu (world frozen), the port's save file + checkpoints at `isRestartPoint` sub-phases + CONTINUE, CHECKPOINT HUD, the UI text passes (cream white-gauge text), white-gauge body lines, black-gauge electricity. Follow-ups: OPTIONS (key config, audio, display, subtitles: `cOptionMenu` `0x009BF9E0`), CHAPTER / VR / COLLECTION / CUSTOMIZE / CUTSCENES / CODECS screens, HELP, combat log (`hud0039`), battle results (`hud0040`), ALERT counter (`hud0051`), results screens (`ui_result`), the frame-sampling backdrop `cUIEx1000`, the UI render-list order, the combat manual's box opacity, mouse menus |
 
 Scope (owner, 2026-10-04): the whole Steam game as a working Rust port on **Bevy** —
 every stage, enemy, boss, ninja run, Blade Mode, cutscenes — with the game's own
@@ -1086,14 +1106,17 @@ and Read the PNG.
 | Radio | codec manager + `cCodecRealTimeDispParts` (face drawn in the UI with `uicustomobjmodelradioshader`, random blink / glance motions), the per-frame trigger update, the codec call menu | sequences, queue and steps as the exe (`radio/codec.rs`); the face model rendered with its own translated shaders by a second camera into a texture (FOV 24° inferred, point light off, talk / idle motions looped); trigger windows / delay / repeat from the data (update loop not found); mission-flow actions only logged; no codec call menu, no subtitle paging | `docs/radio.md` |
 | Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | drawn as screen-space flares (`esp18`); `fx::KNOWN_GAPS` is empty (`--fx-known-gaps` kept); flare facing limits and occlusion helpers approximated by a depth test at the source pixel | `docs/fx.md` |
 | Screen effects | camera shake object `0x01DC5F60` (`cCameraShakeOld` / axis), `esp09` draw work `g_Blur`, the UI render list | `crate::screen`: the exe's request / triangle-wave maths; axis shake offsets from the `PSSA` / `RTSA` sines (field layout and evaluation inferred, target 4 m ahead); `g_Blur` = (0, −1, −2, −3)·0.02·width; Blade Mode tone through `filter00` in Blade Mode and slows (footage); screen-space sizes w × h with pixel size velocities, type 13 tiled per pixel; combat manual layout and position from footage; button icons from the pad column only | not traced (`docs/screen.md`) |
-| Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | no save system yet (subsystem 17) |
+| Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | the save keeps costume / blade / wig (`save.rs`) but no customize screen sets them yet |
 | Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 | Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
 | Bevy rendering | D3D9 draws with per-material shader pairs into a gamma-space back buffer | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15 + cube slots, translated shader pair, vertex input mask, cull/alpha state); translated shaders store gamma values in Bevy's sRGB target (`mgrr_gamma_out`); background / effects / UI as `Core3d` passes; the effects, filter and UI passes work on `Rgba8Unorm` copies of the frame (copied back), effects before the filter as in the game | Bevy's target is sRGB; effects use their own WGSL (not the translated `espshader*`) |
 | Loading | streamed, with a loading screen | `Loading` state loads the whole stage in one blocking system (~3 s, mostly BGM decode) | no async loading yet |
 | Sound engine per state | one Wwise instance for the whole game, banks loaded/unloaded per scene | a fresh `mgrr-audio` engine per game state (title, stage), each loading its banks | deterministic per-state sound, viewer parity |
-| Title menu | entries lead to their screens (save select, chapters, VR missions, ...) | every entry but EXIT loads pa10; captures script the key press and the confirm (`--press-at` / `--confirm-at`, the selected first entry CONTINUE) | front-end is subsystem 17 |
+| Title menu | `cTitleMenu` entries lead to their screens; NEW GAME's tutorial `PEF3_START`, the DLC stories | levels, questions, NEW GAME (ev0000, then pa10 `btl_01_start`) and CONTINUE (straight to the checkpoint) as the exe; OPTIONS / CHAPTER / VR / COLLECTION / CUSTOMIZE / CUTSCENES / CODECS return to the menu, the tutorial and DLC stories start R-00; no mouse; captures script the key press and the confirm (`--press-at` / `--confirm-at`) or the whole menu (`--title-menu --menu-at`) | screens not ported yet (§7 17) |
+| Saves | the game's save block in `Documents` (several records, autosave icon) | the port's own text file `%APPDATA%\MGRR-rs\save\slot0.sav` (clears, checkpoint, difficulty, assist, story, costume / blade / wig, BP, play time); no VR / collection / codec records | never touch the user's real saves |
+| Game over | `0x00C29A50` from the player's death states | life 0 → `bgm_Mission_Failed_Enter1`, the menu after 2.5 s (*inferred*: no death motion yet) | player death states not ported |
+| UI text | `cMsgPrimWork` + `fontshader` (kinds 3–5: overlay / dodge / screen font shaders) | the two passes with the base font shader maths; kinds 3–5 drawn as alpha | not traced |
 
 ---
 
@@ -1642,6 +1665,30 @@ and Read the PNG.
   - **Gaps**: white-gauge colours vs footage (render-list order / `cUIEx0501` grid opacity),
     `cBodyLine`, esp09 `g_Blur`, sine field meanings, `cDepressionScreenDisp`, checkpoint / ALERT /
     radar / combo-log HUDs, extensions 2 / 502 / 1000 / 1010.
+- **2026-10-05** — **Front-end, saves and HUD follow-ups (§7 17 part 1)**, branch `frontend`,
+  decompile-first (`docs/ui.md`, `docs/screen.md`, `docs/game.md`, `docs/re/functions.md`).
+  - **Title menu**: `cTitleMenu` (`0x009B50A0`, lists `0x009A6590` / `0x009A6BA0` / `0x009A6EE0`)
+    in `mgrr_ui::title::TitleMenu`: save-driven levels (CONTINUE / STORY / VR / OPTIONS / EXIT …,
+    NEW GAME, the difficulties with VERY HARD / REVENGEANCE unlocks), the exe's cursor / decide /
+    cancel states, the questions through `cMessWindow` (`core0002`, `CORE_SYS_MES_xx`): Exit game,
+    New Game reset, Easy Assist, Play Tutorial; NEW GAME starts `pa10` / `btl_01_start` with the
+    difficulty, CONTINUE the checkpoint.
+  - **Pause / game over**: `cPauseMenu` (`pause0002`) and `cGameOverNormalMenu` (`gameover0000`)
+    with their sounds and questions; the world stops (`ui::menus::Paused`, game tick frozen,
+    frames counted); RESTART / RETRY reload the checkpoint.
+  - **Saves**: `save.rs` — the port's own file under `%APPDATA%\MGRR-rs`, checkpoints at the
+    phase start and `isRestartPoint` sub-phases (`0x00D4F310` / `0x00D5E5E0`), the CHECKPOINT HUD
+    (`cCheckPointDispParts`, `core0011`); `StageDesc::restart_points`.
+  - **HUD**: the UI text renderer decompiled (`cMsgPrimWork` `0x00CCCCD0`, `fontshader`): two
+    glyph passes with a font-channel selector — the white gauge's text is cream as in footage;
+    the white gauge's boot-up body lines (`hud0009` / `hud0008`); the black gauge's electricity
+    (core EST 355 while charged, `0x00D426F0`; anchorless screen-space EST records now place in
+    pixels, y down).
+  - **Tools**: `--menu-at [title/]s:action`, `--title-menu`; `mgrr-tool uid` prints text passes.
+  - **No owner captures** (owner's direction: decompile first, videos when asked); internal
+    checks in `re/fe/cap`.
+  - **Gaps**: §7 17 follow-ups (options and the other front-end screens, combat log / results /
+    ALERT HUDs, `cUIEx1000`, render-list order, manual box opacity).
 - 2026-10-05 — **Subsystem 16: movies** (+ 16b in-engine cutscenes, partial).
   - **`mgrr-movie`**: pure-Rust MPEG-1 decoder (Sofdec's 11-bit intra DC from the
     `IDCPREC` user data, MPEG-2 DC size codes 9–11), ADX decoder (5.1 + mono voice),
