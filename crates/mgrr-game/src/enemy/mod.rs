@@ -15,6 +15,7 @@
 
 pub mod assets;
 pub mod brain;
+pub mod caution;
 pub mod cut;
 pub mod em0010;
 pub mod em0030;

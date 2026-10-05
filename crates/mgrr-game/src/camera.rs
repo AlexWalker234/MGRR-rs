@@ -269,6 +269,7 @@ pub(crate) fn scripted_camera(
                 pad.right = Vec2::ZERO;
                 f.yaw = status.yaw;
             }
+            f.enemies_near = combat.as_ref().map_or(0, |c| c.enemies_near);
             f.lock = combat.as_ref().and_then(|c| c.lock_view).filter(|_| status.blade.is_none()).map(|(p, id)| (p, f.factors.lock_on.for_object(id)));
             f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
