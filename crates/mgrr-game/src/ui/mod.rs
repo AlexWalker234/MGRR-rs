@@ -631,9 +631,19 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
 
 /// The lock-on marker on the locked enemy's screen point (after the camera
 /// moved this frame).
-fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>) {
+fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>, status: Res<crate::player::PlayerStatus>) {
     let Some(mut ui) = ui else { return };
     let ui = &mut *ui;
+    // The white gauge's body lines start at Raiden's screen point (the
+    // player object's position, `0x00D3C7D0` → `0x00D9FA80`).
+    if let (Some(h), Ok((cam, gt))) = (ui.hud.as_mut(), cams.single()) {
+        let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+        let in_front = (status.position - gt.translation()).dot(gt.forward().as_vec3()) > 0.05;
+        h.body_point = (status.active && in_front)
+            .then(|| cam.world_to_viewport(gt, status.position).ok())
+            .flatten()
+            .map(|v| (v / size * Vec2::new(1280.0, 720.0)).to_array());
+    }
     // Weak points: the point and its projected size (the square's side in
     // layout pixels, `+0x50`).
     if let (Some(w), Ok((cam, gt))) = (ui.weak.as_mut(), cams.single()) {
