@@ -64,6 +64,19 @@ impl BevyUiSink<'_> {
     }
 }
 
+/// `TutorialSet.tsd` (the newest pack's non-empty copy).
+fn load_tutorial_sets(vfs: &mgrr_vfs::Vfs) -> Vec<mgrr_ui::tutorial::TutorialEntry> {
+    for (dat, member) in mgrr_ui::tutorial::SET_FILES {
+        let Ok(bytes) = vfs.read(dat) else { continue };
+        let Ok(d) = mgrr_formats::dat::Dat::parse(&bytes) else { continue };
+        let sets = d.get(member).map(mgrr_ui::tutorial::parse_sets).unwrap_or_default();
+        if !sets.is_empty() {
+            return sets;
+        }
+    }
+    Vec::new()
+}
+
 /// One `--hud-at` key.
 #[derive(Debug, Clone, Default)]
 pub struct HudKey {
@@ -160,6 +173,18 @@ pub struct UiState {
     pub movie: Option<UiTexture>,
     /// An in-engine event hides the boss gauge this frame (`crate::cutscene`).
     pub hide_boss: bool,
+    /// The low-life redout (`hud0005` in the prologue, else `hud0018`).
+    pub damage: Option<mgrr_ui::damage::DamageDisp>,
+    /// Sound effects / BGM events the HUD started (posted by `update_hud`).
+    pub sounds: Vec<&'static str>,
+    /// The last `TutorialStart` (parameters) / `TutorialEnd` (`None`) of the
+    /// phase triggers (`crate::radio`).
+    pub tutorial_trigger: Option<Option<Vec<u32>>>,
+    /// The combat manual (`hud0004`) and the set the triggers asked for.
+    pub tutorial: Option<mgrr_ui::tutorial::TutorialDisp>,
+    pub tutorial_set: Option<u32>,
+    /// The stage is R-00's pa10 / pa15 (Blade Mode shows set 0x10).
+    pub prologue_phase: bool,
 }
 
 impl UiState {
@@ -190,6 +215,12 @@ impl UiState {
             radio: None,
             movie: None,
             hide_boss: false,
+            damage: None,
+            sounds: Vec::new(),
+            tutorial_trigger: None,
+            tutorial: None,
+            tutorial_set: None,
+            prologue_phase: false,
         })
     }
 
@@ -288,8 +319,16 @@ impl UiState {
         } else {
             None
         };
+        self.damage = match mgrr_ui::damage::DamageDisp::new(&self.lib, style == HudStyle::White) {
+            Ok(d) => Some(d),
+            Err(e) => {
+                warn!("redout screen: {e:#}");
+                None
+            }
+        };
+        self.sounds.clear();
         self.boss = if cli.play_mode() {
-            match boss::BossHud::new(&self.lib) {
+            match boss::BossHud::new(&self.lib, category == 1) {
                 Ok(b) => Some(b),
                 Err(e) => {
                     warn!("boss gauge: {e:#}");
@@ -317,6 +356,20 @@ impl UiState {
                 None
             }
         };
+        // The combat manual (play mode): `TutorialSet.tsd` + the phase bank.
+        self.tutorial = None;
+        self.tutorial_set = None;
+        self.tutorial_trigger = None;
+        self.prologue_phase = matches!(phase, Some("pa10" | "pa15"));
+        if let (Some(p), true) = (phase, cli.play_mode()) {
+            let sets = load_tutorial_sets(vfs);
+            if !sets.is_empty() && self.lib.banks.contains_key(&format!("ckmsg_{p}")) {
+                match mgrr_ui::tutorial::TutorialDisp::new(&self.lib, sets, &format!("ckmsg_{p}")) {
+                    Ok(t) => self.tutorial = Some(t),
+                    Err(e) => warn!("combat manual: {e:#}"),
+                }
+            }
+        }
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -329,6 +382,10 @@ impl UiState {
         self.boss = None;
         self.weak = None;
         self.radio = None;
+        self.damage = None;
+        self.sounds.clear();
+        self.tutorial = None;
+        self.tutorial_set = None;
         self.hud_alpha = 1.0;
     }
 
@@ -357,6 +414,14 @@ impl UiState {
             }
             h.update(&self.lib, dt);
             h.layout.tint[3] = self.hud_alpha;
+            self.sounds.extend(h.take_sounds());
+            if let Some(d) = self.damage.as_mut() {
+                // Driven by the life the gauge shows (the flags `0x00B7CC20` /
+                // `0x00B7CB80` read the player's hit points).
+                d.update(&self.lib, dt, h.life);
+                d.layout.tint[3] = self.hud_alpha;
+                self.sounds.extend(d.take_events());
+            }
         }
         if let Some(s) = self.subs.as_mut() {
             s.update(&self.lib, t);
@@ -379,6 +444,12 @@ impl UiState {
         }
         if let Some(w) = &self.weak {
             misses += w.draw(&self.lib, list);
+        }
+        if let Some(d) = &self.damage {
+            misses += d.draw(&self.lib, list);
+        }
+        if let Some(t) = &self.tutorial {
+            misses += t.draw(&self.lib, list);
         }
         if let Some(c) = &self.combat {
             misses += c.draw(&self.lib, list, self.marker_on_screen);
@@ -446,9 +517,27 @@ pub fn update_hud(
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
     (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
+    input: Res<crate::input::PlayerInput>,
 ) {
     if let Some(mut ui) = ui {
         let ui = &mut *ui;
+        // The combat manual: the trigger's set, set 0x10 in R-00's Blade Mode
+        // (`0x00C50D40`); rows light with their keys (*inferred* mapping).
+        if let Some(t) = ui.tutorial_trigger.take() {
+            ui.tutorial_set = t.and_then(|p| p.first().copied()).filter(|&id| id != u32::MAX);
+        }
+        if let Some(t) = ui.tutorial.as_mut() {
+            use crate::input::action as ia;
+            let pad = &input.pad;
+            let blade = status.active && status.blade.is_some();
+            let set = if blade && ui.prologue_phase && ui.tutorial_set.is_some() { Some(mgrr_ui::tutorial::SET_BLADE_MODE) } else { ui.tutorial_set };
+            let held = if blade {
+                [pad.held(ia::LIGHT_ATTACK), pad.held(ia::STRONG_ATTACK), pad.right.length_squared() > 1.0, false]
+            } else {
+                [pad.held(ia::LIGHT_ATTACK), pad.held(ia::STRONG_ATTACK), pad.held(ia::BLADE_MODE), false]
+            };
+            t.update(&ui.lib, 1.0 / GameClock::HZ, set.filter(|_| status.active), held);
+        }
         if let (Some(w), Some(points)) = (ui.weak.as_mut(), weak_points.as_ref()) {
             let eye = cams.iter().next().map_or(status.position, |g| g.translation());
             for se in w.update(&ui.lib, 1.0 / GameClock::HZ, &points.0, eye) {
@@ -476,6 +565,11 @@ pub fn update_hud(
             }
         }
         ui.update_stage(clock.seconds());
+        // BGM events go to object 0 (their states reach the music).
+        for se in std::mem::take(&mut ui.sounds) {
+            let object = if se.starts_with("bgm_") { 0 } else { crate::player::PLAYER_OBJECT };
+            queue.post(se, object, clock.seconds());
+        }
     }
 }
 

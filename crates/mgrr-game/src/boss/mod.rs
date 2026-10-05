@@ -121,6 +121,8 @@ pub struct BossGauge {
     pub visible: bool,
     /// Hit points 0..1.
     pub ratio: f32,
+    /// The maximum (the prologue gauge slides in hit points).
+    pub max_hp: f32,
     pub name_event: u32,
 }
 
@@ -525,7 +527,7 @@ pub fn boss_tick(
         _ => None,
     };
     *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().map(|r| (r.hp, r.max_hp, r.weak))) {
-        Some((hp, max, weak)) => BossGauge { visible: true, ratio: if weak { 0.0 } else { hp as f32 / max.max(1) as f32 }, name_event: NAME_EVENT },
+        Some((hp, max, weak)) => BossGauge { visible: true, ratio: if weak { 0.0 } else { hp as f32 / max.max(1) as f32 }, max_hp: max.max(1) as f32, name_event: NAME_EVENT },
         None => BossGauge { visible: false, ..*gauge },
     };
 

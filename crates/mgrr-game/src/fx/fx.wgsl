@@ -44,6 +44,10 @@ struct FxOut {
     @location(2) @interpolate(flat) params: vec4<f32>,
     // flare source in pixels (xy) and its depth (z)
     @location(3) @interpolate(flat) source: vec4<f32>,
+    // mask coordinates (the quad's 0..1 for repeating sprites)
+    @location(4) muv: vec2<f32>,
+    // 1 = the texture repeats (screen-space type 13)
+    @location(5) @interpolate(flat) tiled: f32,
 };
 
 fn to_pixels(c: vec4<f32>) -> vec3<f32> {
@@ -76,6 +80,13 @@ fn vs_sprite(@builtin(vertex_index) vi: u32, s: SpriteIn) -> FxOut {
     o.uv = vec2<f32>(mix(s.uv.x, s.uv.z, k.x), mix(s.uv.y, s.uv.w, k.y));
     o.color = s.color;
     o.params = vec4<f32>(s.params.x, s.params.y, s.params.z, 0.0);
+    o.muv = o.uv;
+    o.tiled = 0.0;
+    if (s.params.y > 5.0) {
+        o.params.y = s.params.y - 10.0;
+        o.muv = k;
+        o.tiled = 1.0;
+    }
     o.source = vec4<f32>(0.0);
     if (s.source.w > 0.5) {
         let sc = fx.view_proj * vec4<f32>(s.source.xyz, 1.0);
@@ -103,6 +114,8 @@ fn vs_ribbon(v: RibbonIn) -> FxOut {
     o.color = v.color;
     o.params = vec4<f32>(0.0);
     o.source = vec4<f32>(0.0);
+    o.muv = v.uv;
+    o.tiled = 0.0;
     return o;
 }
 
@@ -115,8 +128,11 @@ fn scene_depth_at(p: vec2<f32>) -> f32 {
 @fragment
 fn fs_main(i: FxOut) -> @location(0) vec4<f32> {
     // Sample first: uniform control flow for the implicit derivatives.
-    let t = textureSample(tex, samp, i.uv);
-    let m = textureSample(mask, samp, i.uv);
+    let ddx = dpdx(i.uv);
+    let ddy = dpdy(i.uv);
+    let tuv = select(i.uv, fract(i.uv), i.tiled > 0.5);
+    let t = textureSampleGrad(tex, samp, tuv, ddx, ddy);
+    let m = textureSample(mask, samp, i.muv);
     var visibility = 1.0;
     if (i.params.z < 0.5 && i.params.x < 0.0) {
         // Light glow (espshaderpointlight3d): visible where the scene's

@@ -539,7 +539,7 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
         println!("{}: {} nodes, frame time {:.4}, timeline {:.2} s", e.name, u.nodes.len(), u.frame_time, u.duration());
         for (i, n) in u.nodes.iter().enumerate() {
             println!(
-                "{:indent$}{i:>3} {:<8} id {:>3} parent {:>3}{} pos {} rot {} scale {} color {} color2 {} grad {} ext {} {}",
+                "{:indent$}{i:>3} {:<8} id {:>3} parent {:>3}{} pos {} rot {} scale {} color {} color2 {} grad {} layer {} u54 {} noise {} ext {} {}",
                 "",
                 n.draw.kind_name(),
                 n.id,
@@ -551,7 +551,10 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 fmt4(n.color),
                 fmt4(n.color2),
                 n.gradient,
-                n.extension,
+                n.layer,
+                n.unknown_54,
+                n.noise.iter().enumerate().filter(|(_, z)| z.is_active()).map(|(k, z)| format!("{k}:{:.2}s/{}x{:.2}", z.duration, z.steps, z.amplitude)).collect::<Vec<_>>().join(","),
+                if n.extension != 0 { format!("{} {:?}", n.extension, n.extension_data) } else { "0".into() },
                 draw(&n.draw),
                 indent = n.depth as usize * 2
             );
@@ -943,6 +946,19 @@ fn main() -> Result<()> {
                         println!("    {i:>2} {:?}", r.part());
                         println!("       {:?}", r.texture());
                         println!("       {:?}", r.emitter());
+                        if std::env::var_os("MGRR_EFF_MOVE").is_some() {
+                            println!("       {:?}", r.movement());
+                            for b in &r.blocks {
+                                if matches!(&b.tag, b"RTSA" | b"PSSA" | b"SZSA" | b"FVWK" | b"FWK ") {
+                                    let f: Vec<String> = b.data.as_chunks::<4>().0.iter().map(|w| {
+                                        let v = f32::from_le_bytes(*w);
+                                        let u = u32::from_le_bytes(*w);
+                                        if v.is_finite() && (v == 0.0 || v.abs() > 1e-6 && v.abs() < 1e7) { format!("{v}") } else { format!("{u:#x}") }
+                                    }).collect();
+                                    println!("       {} {}", String::from_utf8_lossy(&b.tag), f.join(" "));
+                                }
+                            }
+                        }
                         println!("       blocks {tags:?}");
                     }
                 }

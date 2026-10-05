@@ -5,7 +5,7 @@
 use anyhow::{anyhow, Context, Result};
 use mgrr_formats::dat::Dat;
 use mgrr_formats::dds::Dds;
-use mgrr_formats::mcd::Mcd;
+use mgrr_formats::mcd::{Mcd, McdGlyph};
 use mgrr_formats::uid::Uid;
 use mgrr_formats::uvd::Uvd;
 use mgrr_formats::wta::TextureSet;
@@ -290,4 +290,48 @@ impl UiLibrary {
         }
         self.packages.values().find_map(|p| p.uvd.entry(uv))
     }
+
+    /// The button icon of a text's `0x8003 n` code as a glyph quad of the
+    /// `core` atlas and the extra advance after it (`0x00CF8890`: ids
+    /// 100..128 index the table `0x018B41C8` by the input device — column 0,
+    /// the pad — giving an icon of the table `0x018B3CF8`: atlas entry id and
+    /// advance). DEVIATION: the keyboard / mouse key names and the
+    /// key-config remaps are not reproduced; the pad's icons are drawn.
+    pub fn button_icon(&self, id: u16) -> Option<(McdGlyph, f32)> {
+        let icon = *BUTTON_ICON.get(id.checked_sub(100)? as usize)?;
+        let &(entry, advance) = ICONS.get(icon as usize)?;
+        let e = self.uv_entry("core", entry)?;
+        let [x, y, w, h] = e.rect;
+        let [tw, th] = e.texture_size;
+        if tw <= 0.0 || th <= 0.0 {
+            return None;
+        }
+        let glyph = McdGlyph { texture: e.texture, uv: [x / tw, y / th, (x + w) / tw, (y + h) / th], width: w, height: h, above: 0.0, below: 0.0, horizontal: 0.0 };
+        Some((glyph, advance))
+    }
 }
+
+/// `0x018B41C8` column 0: icon of the button ids 100..128.
+const BUTTON_ICON: [u8; 29] = [7, 5, 6, 4, 17, 15, 3, 2, 1, 0, 30, 2, 0, 15, 15, 15, 3, 2, 5, 17, 17, 17, 17, 2, 16, 11, 18, 17, 5];
+/// `0x018B3CF8` (style 0): `core` atlas entry id and advance of icons 0..18.
+const ICONS: [(u32, f32); 19] = [
+    (0x0E69_C8E4, 6.0),
+    (0x1760_995E, 6.0),
+    (0x6067_A9C8, 6.0),
+    (0x7E03_3C6B, 6.0),
+    (0x0904_0CFD, 6.0),
+    (0x100D_5D47, 6.0),
+    (0x670A_6DD1, 6.0),
+    (0x77B5_7040, 6.0),
+    (0x00B2_40D6, -6.0),
+    (0x6075_C933, -6.0),
+    (0x1772_F9A5, -6.0),
+    (0x0E7B_A81F, -6.0),
+    (0x797C_9889, -6.0),
+    (0x6718_0D2A, -6.0),
+    (0x101F_3DBC, -6.0),
+    (0x0916_6C06, 4.0),
+    (0x7E11_5C90, 4.0),
+    (0x6EAE_4101, 4.0),
+    (0x19A9_7197, 4.0),
+];

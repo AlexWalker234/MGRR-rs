@@ -83,6 +83,9 @@ pub enum Out {
     /// `cActRoomEvent` (`0x00C7F450` → `0x00C1D810`): an in-engine room
     /// (action 0x3E) / phase (0x5A) event of the `.evn`.
     RoomEvent { id: u32, room: bool },
+    /// `TutorialStart` (its parameters) / `TutorialEnd` (`None`): the
+    /// combat manual panel (`crate::ui::tutorial`).
+    Tutorial(Option<Vec<u32>>),
 }
 
 /// Runtime state of a condition (the exe's condition objects).
@@ -396,6 +399,8 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::SCENE_MOVIE => out.push(Out::SceneMovie { event: a.param(9), phase: a.param(0), subphase: mgrr_formats::trg::param_str(a.params.get(1..9).unwrap_or(&[])) }),
         act::MOVIE_PLAY => out.push(Out::MoviePlay { event: a.param(0), subphase: mgrr_formats::trg::param_str(a.params.get(1..).unwrap_or(&[])) }),
         act::ROOM_EVENT | act::PHASE_EVENT => out.push(Out::RoomEvent { id: a.param(0), room: a.kind == act::ROOM_EVENT }),
+        act::TUTORIAL_START => out.push(Out::Tutorial(Some(a.params.clone()))),
+        act::TUTORIAL_END => out.push(Out::Tutorial(None)),
         k => {
             if warned.insert(k) {
                 info!("trigger action {k:#x} ({}) belongs to the mission flow (subsystem 15): skipped", a.name());

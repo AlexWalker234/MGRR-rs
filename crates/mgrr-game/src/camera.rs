@@ -243,7 +243,7 @@ pub fn control_transform(control: &CameraControl, stage: &StageInfo, t: f32) -> 
 /// player the view yaw its stick is relative to.
 #[allow(clippy::too_many_arguments)]
 #[allow(clippy::type_complexity)]
-fn scripted_camera(
+pub(crate) fn scripted_camera(
     clock: Res<GameClock>,
     control: Option<ResMut<CameraControl>>,
     stage: Option<Res<StageInfo>>,
