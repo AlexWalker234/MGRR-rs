@@ -122,8 +122,12 @@ pub const HIT_INVINCIBLE: f32 = 30.0;
 pub const PARRY_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
 /// Blade Mode turns Raiden to an auto-target this near (m, *inferred*).
 pub const BLADE_TARGET_RANGE: f32 = 4.0;
-/// Raiden's left hand (grabs the spine in the Zandatsu).
-pub const LEFT_HAND_BONE: i16 = 0x00D;
+/// The hand that takes the spine in the Zandatsu: bone `0x009`, his right
+/// (sword) hand. The Zandatsu motion's own effect (`pl000f` EST 155, started
+/// by `pl0010_8550`'s `EffectTrack`) puts the spine's blue glow (frames
+/// 145..220) and the crush flash (frame 180 = the crush SE at 3.0 s) on bone
+/// 9; bone `0x00D` (the left hand, used before) is empty-handed there.
+pub const SPINE_HAND_BONE: i16 = 0x009;
 
 /// Ninja run gear-up (`DashStatePl0010_execute`): `+0x44` counts the held
 /// ninja run up to `_DAT_01645160` = 100 frames (1.667 s), then the gear goes

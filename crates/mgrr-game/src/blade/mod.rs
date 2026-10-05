@@ -261,7 +261,7 @@ fn step_pieces(
     mut commands: Commands,
 ) {
     let Some(mut physics) = physics else { return };
-    if pieces.is_empty() {
+    if pieces.is_empty() && !physics.has_extra() {
         return;
     }
     if status.active {

@@ -272,7 +272,7 @@ fn scripted_camera(
             f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
             let view = f.aim_view(aim);
-            let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
+            let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.body_yaw)), view);
             let (eye, target, fov) = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
             *t = look(eye, target);
             yaw_out.0 = f.yaw;

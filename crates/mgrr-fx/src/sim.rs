@@ -457,6 +457,12 @@ pub struct FlareParams {
     /// FWK[6] / FWK[7]: maximum distance and the distance the fade starts.
     pub far: f32,
     pub fade_from: f32,
+    /// Hidden while the scene hides its source. DEVIATION (*inferred*): not
+    /// for flares on a character's bone (Raiden's red eye at the Zandatsu's
+    /// crush, `pl000f` 155, sits on his head bone, inside the head mesh: the
+    /// depth test always hid it; the exe's helpers `0x00EDBF30` /
+    /// `0x00EDC040` are not traced).
+    pub occlude: bool,
 }
 
 /// A playing effect.
@@ -906,7 +912,7 @@ impl EffectInstance {
                     // flare's anchor (the screen centre without one).
                     let anchor = self.screen.map_or(Vec2::ZERO, |a| a.pixel);
                     let px = anchor + p.pos.truncate() * 100.0;
-                    (px.extend(0.0), Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0, Space::Screen { source: self.screen.map(|a| a.source) })
+                    (px.extend(0.0), Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0, Space::Screen { source: self.screen.filter(|a| a.params.occlude).map(|a| a.source) })
                 } else {
                     let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                     (world, Vec2::new(p.size.x, p.size.x * p.size.y) * ms, Space::World)
@@ -1170,6 +1176,7 @@ fn spawn_request(r: &RecordDef, flags: u32, at: Vec3, rng: &mut Rng) -> Option<S
                 edge: s[5] as f32,
                 far: s[6].max(0) as f32,
                 fade_from: s[7].max(0) as f32,
+                occlude: r.part.bone < 0,
             });
             Some(Spawn { target, group, at, flare, frame: Mat4::IDENTITY })
         }

@@ -355,7 +355,9 @@ pub fn spawn_enemies(
     let mut packs = EnemyPacks::default();
     // Raiden's pack too (`0x10010`: the Zandatsu's `EffectTrack`; `pl000f`
     // is the pack the sword trail comes from, *inferred* to be pl0010's).
-    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat"), (0x10010, "pl/pl000f.dat")] {
+    // The gut objects' own packs (`0x40501` `et0501`, `0x40520` `et0520`:
+    // their glow / drip effect, `0x00AE2430`).
+    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat"), (0x10010, "pl/pl000f.dat"), (0x40501, "et/et0501.dat"), (0x40520, "et/et0520.dat")] {
         match fx.lib.add_dat(vfs, dat) {
             Ok(Some(p)) => {
                 packs.by_object.insert(obj, p);

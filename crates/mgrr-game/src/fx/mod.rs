@@ -66,6 +66,11 @@ pub struct Live {
     pub owner: Option<u64>,
     /// Started by a motion's `EffectTrack`: (character, motion key).
     pub track: Option<(u64, u64)>,
+    /// Runs on Raiden's clock (`TimeScale::player`) instead of the world's:
+    /// his own motion effects keep pace with his motion through his slows
+    /// (the Zandatsu's EST 155 under its 0.01 world slow would reach its
+    /// crush flash / red eye at frame 180 minutes late).
+    pub player_time: bool,
 }
 
 /// The stage's room effects: the common room's pack, areas and `.sst` map.
@@ -116,6 +121,8 @@ pub struct Effects {
     pub room: Option<RoomFx>,
     /// World time scale of this tick (frames per tick).
     pub time_scale: f32,
+    /// Raiden's time scale of this tick.
+    pub player_time_scale: f32,
     /// The game camera of the last frame (screen-space flares).
     pub view: Option<ViewInfo>,
     /// The player's position (effect areas).
@@ -151,6 +158,7 @@ impl Effects {
             show_known_gaps: false,
             room: None,
             time_scale: 1.0,
+            player_time_scale: 1.0,
             view: None,
             player: None,
             lights: Vec::new(),
@@ -200,7 +208,7 @@ impl Effects {
         }
         match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
             Some(fx) if !fx.is_empty() => {
-                self.live.push(Live { fx, owner, track: None });
+                self.live.push(Live { fx, owner, track: None, player_time: false });
                 self.stats.spawned += 1;
                 true
             }
@@ -218,7 +226,7 @@ impl Effects {
         }
         // Played until its area turns off (`update_areas` stops it).
         fx.persistent = true;
-        self.live.push(Live { fx, owner: Some(OWNER_SST | id as u64), track: None });
+        self.live.push(Live { fx, owner: Some(OWNER_SST | id as u64), track: None, player_time: false });
         self.stats.sst_started += 1;
         true
     }
@@ -241,7 +249,7 @@ impl Effects {
                 fx.attach = Some(attach);
                 fx.bone = bone;
                 fx.local = local;
-                self.live.push(Live { fx, owner, track: None });
+                self.live.push(Live { fx, owner, track: None, player_time: false });
                 self.stats.spawned += 1;
                 true
             }
@@ -273,6 +281,13 @@ impl Effects {
                     l.track = None;
                 }
             }
+        }
+    }
+
+    /// The last started effect runs on Raiden's clock (`Live::player_time`).
+    pub fn tag_player_time(&mut self) {
+        if let Some(l) = self.live.last_mut() {
+            l.player_time = true;
         }
     }
 
@@ -363,9 +378,10 @@ impl Effects {
         self.sounds.clear();
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
         let flags = self.live.iter().fold(0, |a, l| a | l.fx.own_flags());
+        let pdt = self.player_time_scale;
         for l in &mut self.live {
             l.fx.flags = flags;
-            l.fx.step(&self.lib, dt, view.as_ref());
+            l.fx.step(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref());
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
         }
@@ -603,7 +619,8 @@ fn step_effects(
 ) {
     let target = clock.tick;
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
-    fx.time_scale = time.map_or(1.0, |t| t.world.max(0.0));
+    fx.time_scale = time.as_ref().map_or(1.0, |t| t.world.max(0.0));
+    fx.player_time_scale = time.as_ref().map_or(1.0, |t| t.player.max(0.0));
     let mut owner_shift = Vec3::ZERO;
     if let Some(s) = status.filter(|s| s.active) {
         fx.player = Some(s.position);

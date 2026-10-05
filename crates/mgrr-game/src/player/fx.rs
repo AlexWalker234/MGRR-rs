@@ -208,8 +208,16 @@ pub fn player_fx(
             let m = Mat4::from_rotation_translation(rot, p) * local;
             let calls = attr_calls(&fx, pack, es.eff_no, m);
             pfx.pending.extend(calls);
-            if fx.spawn_attached(pack, es.eff_no, m, attach.clone(), bone, local, (es.control != 0).then_some(owner)) {
+            // Raiden's track effects follow his bones whatever their
+            // `ControlType`: the Zandatsu's EST 155 (`ControlType` 0, started
+            // at frame 0) has records on his right hand (bone 9), head (5)
+            // and sword (`0x700`) that start 85..190 frames later at those
+            // bones — frozen at frame 0 they flashed where the hand had been.
+            // DEVIATION (*inferred*): the exe's meaning of `ControlType` is not
+            // traced.
+            if fx.spawn_attached(pack, es.eff_no, m, attach.clone(), bone, local, Some(owner)) {
                 fx.tag_track(owner, mkey);
+                fx.tag_player_time();
                 pfx.started += 1;
             }
         }
