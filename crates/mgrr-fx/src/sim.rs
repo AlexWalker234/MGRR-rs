@@ -332,6 +332,12 @@ pub enum KindClass {
     /// 60: a shell pass over the model the object is attached to
     /// (`esp_model::ShellProxy`); handed to the owner's renderer (`shells`).
     Shell,
+    /// 114 (`0x009D94E0` / `0x009D95D0`, no draw): while the camera is
+    /// within `FVWK` f0 m (0 = anywhere) it requests the global value
+    /// `FWK` s0 (0..2) at priority s1 (`0x009CF120`: the frame's highest
+    /// priority wins; `0x009F3EC0` stores it in `0x01BE5568`, which phase
+    /// scripts also set; its reader is not found). `global_value`.
+    GlobalValue,
     /// 32: bouncing debris models (`esp_debris::DebrisProxy`); drawn as
     /// effect models (`models`).
     Debris,
@@ -381,8 +387,11 @@ pub fn class_of(kind: i16) -> KindClass {
         8 => KindClass::Light,
         25 => KindClass::Sound,
         105 => KindClass::Flag,
-        12 => KindClass::Model,
+        // 11 (`0x00F38C30` / `0x00F22F80` → `0x00F15360`) runs type 12's code
+        // on a class 0x10 bytes larger (its jack at `+0x460`).
+        11 | 12 => KindClass::Model,
         60 => KindClass::Shell,
+        114 => KindClass::GlobalValue,
         32 => KindClass::Debris,
         5 | 34 => KindClass::Strip,
         6 | 21 => KindClass::Strip2p,
@@ -810,6 +819,36 @@ impl EffectInstance {
         self.children.iter().fold(f, |a, c| a | c.own_flags())
     }
 
+    /// The global value the live type-114 objects request this step
+    /// (`0x009D95D0` → `0x009CF120`): (value, priority) of the highest
+    /// priority (later requests win ties, `>=`).
+    pub fn global_value(&self) -> Option<(i32, i32)> {
+        let mut best: Option<(i32, i32)> = None;
+        for e in &self.emitters {
+            let r = &self.records[e.record];
+            if class_of(r.part.kind) != KindClass::GlobalValue {
+                continue;
+            }
+            let Some((value, prio, dist)) = global_request(r) else { continue };
+            for p in &e.particles {
+                if p.dead || (dist > 0.0 && self.eye.distance(p.esp.wpos.truncate()) > dist) {
+                    continue;
+                }
+                if best.is_none_or(|b| b.1 <= prio) {
+                    best = Some((value, prio));
+                }
+            }
+        }
+        for c in &self.children {
+            if let Some(v) = c.global_value() {
+                if best.is_none_or(|b| b.1 <= v.1) {
+                    best = Some(v);
+                }
+            }
+        }
+        best
+    }
+
     /// Lights of the last step (world space).
     pub fn lights(&self, out: &mut Vec<Light>) {
         out.extend_from_slice(&self.lights);
@@ -1193,6 +1232,10 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x009D94E0`: type 114's fields must be valid.
+                    if class == KindClass::GlobalValue && global_request(r).is_none() {
+                        continue;
+                    }
                     // `0x00F2FBC0`: the tiled quad.
                     let tile = if r.part.kind == 13 {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
@@ -2119,6 +2162,16 @@ fn flare_anchor(v: &ViewInfo, a: &mut ScreenAnchor) {
         }
     }
     a.alpha = alpha;
+}
+
+/// Type 114's (value `FWK` s0, priority s1, camera distance `FVWK` f0);
+/// `None` = the init fails (`0x009D94E0`: value 0..2, priority ≥ 0,
+/// distance ≥ 0).
+fn global_request(r: &RecordDef) -> Option<(i32, i32, f32)> {
+    let s = r.free_work.map_or([0i16; 16], |f| f.shorts);
+    let dist = r.free_vec.map_or(0.0, |v| v[0]);
+    let (value, prio) = (s[0] as i32, s[1] as i32);
+    ((0..3).contains(&value) && prio >= 0 && dist >= 0.0).then_some((value, prio, dist))
 }
 
 /// Strip length of a trail particle: 4 + FWK[0] samples (as `cEspStrip2p`;

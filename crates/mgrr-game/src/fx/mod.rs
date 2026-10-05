@@ -145,6 +145,9 @@ pub struct Effects {
     /// character `Live::track`/`owner`, effect pack, draw). Not drawn yet
     /// (the model renderer's).
     pub shells: Vec<(Option<u64>, PackId, mgrr_fx::esp_model::ShellDraw)>,
+    /// The global value type-114 objects request this tick (`0x01BE5568`,
+    /// 0..2; its reader is not traced).
+    pub global_value: Option<i32>,
     /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
     /// Camera-shake requests (`esp20`) and screen blurs (`esp09`) of this
@@ -188,6 +191,7 @@ impl Effects {
             lights: Vec::new(),
             models: Vec::new(),
             shells: Vec::new(),
+            global_value: None,
             sounds: Vec::new(),
             shakes: Vec::new(),
             blurs: Vec::new(),
@@ -499,6 +503,7 @@ impl Effects {
         self.live.retain(|l| !l.fx.finished());
         self.models.clear();
         self.shells.clear();
+        self.global_value = self.live.iter().filter_map(|l| l.fx.global_value()).fold(None::<(i32, i32)>, |b, v| if b.is_none_or(|b| b.1 <= v.1) { Some(v) } else { b }).map(|v| v.0);
         let mut shells = Vec::new();
         for l in &self.live {
             l.fx.models(&self.lib, &mut self.models);
