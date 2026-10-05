@@ -277,7 +277,8 @@ pub(crate) fn scripted_camera(
             let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
             // In-engine cutscenes (`crate::cutscene`) override everything.
             let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
-            *t = look(eye, target);
+            let up = cutscene.as_ref().map_or(Vec3::Y, |c| c.up(eye, target));
+            *t = Transform::from_translation(eye).looking_at(target, up);
             yaw_out.0 = f.yaw;
             if let Projection::Perspective(p) = &mut *proj {
                 if (p.fov - fov).abs() > 1e-6 {

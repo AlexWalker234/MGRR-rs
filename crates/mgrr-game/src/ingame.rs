@@ -159,13 +159,14 @@ fn try_load(world: &mut World) -> Result<()> {
 }
 
 /// Stage flow per tick: the fade-in after the title, Esc back to the title.
-fn stage_flow(clock: Res<GameClock>, entry: Res<StageEntry>, cli: Res<Cli>, input: Res<GameInput>, mut ui: ResMut<UiState>, mut next: ResMut<NextState<AppState>>) {
+fn stage_flow(clock: Res<GameClock>, entry: Res<StageEntry>, cli: Res<Cli>, input: Res<GameInput>, mut ui: ResMut<UiState>, mut next: ResMut<NextState<AppState>>, cutscenes: Option<Res<crate::cutscene::Cutscenes>>) {
     let t = clock.seconds();
     if entry.from_title {
         ui.black = (1.0 - t / FADE_IN).clamp(0.0, 1.0);
         ui.hud_alpha = ((t - FADE_IN) / HUD_FADE).clamp(0.0, 1.0);
     }
-    if !cli.capture() && input.has(UiAction::Quit) {
+    // During an in-engine event Esc opens the event pause menu instead.
+    if !cli.capture() && input.has(UiAction::Quit) && !cutscenes.is_some_and(|c| c.busy()) {
         next.set(AppState::Title);
     }
 }

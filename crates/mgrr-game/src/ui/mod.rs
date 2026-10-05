@@ -166,6 +166,9 @@ pub struct UiState {
     pub weak: Option<weakpoint::WeakPointHud>,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
+    /// The screen fade of an in-engine event's Graphic command (RGBA,
+    /// `0x00E7CAF0` → `0x00EC1AB0`; alpha 0 = none, `crate::cutscene`).
+    pub event_fade: [f32; 4],
     /// The real-time radio window (`hud0016`, `crate::radio`).
     pub radio: Option<mgrr_ui::radio::RadioWindow>,
     /// A playing movie's frame texture (`crate::movie`): drawn full screen
@@ -212,6 +215,7 @@ impl UiState {
             boss: None,
             weak: None,
             event_black: 0.0,
+            event_fade: [0.0; 4],
             radio: None,
             movie: None,
             hide_boss: false,
@@ -465,6 +469,9 @@ impl UiState {
         }
         if let Some(s) = &self.subs {
             misses += s.draw(&self.lib, list);
+        }
+        if self.event_fade[3] > 0.0 {
+            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], self.event_fade);
         }
         let black = self.black.max(self.event_black);
         if black > 0.0 {
