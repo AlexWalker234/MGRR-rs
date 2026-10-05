@@ -226,6 +226,9 @@ pub enum ShotKind {
     Rifle,
     /// RPG rocket (`Em0010RPGBullet`, BulletId 84: `wp1003` / `wp1000` sounds).
     Rocket,
+    /// RAY's arm-pod bullets on the roof (BulletId `0x41`, behaviour kind
+    /// `0xB` / `0xA`, `0x00ADAA00`; `0x00556010` / `0x00557130`).
+    Pod,
 }
 
 /// The soldier.

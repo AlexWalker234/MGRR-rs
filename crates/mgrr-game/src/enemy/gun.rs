@@ -79,6 +79,18 @@ pub const MUZZLE_OFFSET: Vec3 = Vec3::new(0.0, 0.01, 0.39);
 /// Spread half-ranges (rad): on screen / off screen (`+0x18E8`).
 pub const RIFLE_SPREAD: [f32; 2] = [0.026_179_9, 0.061_086_5];
 pub const ROCKET_SPREAD: [f32; 2] = [0.017_453_3, 0.026_179_9];
+/// `0x00ADAA00` (RAY's pod bullets, kinds `0xA` / `0xB`): 15 frames of
+/// launch (speed × 0.85^dt, falling 0.03 m a frame), then the burn: speed
+/// + 0.004 a frame, homing rate 0.06 (at most 3° a frame), the range
+/// counted from the burn, a hit sweep of 0.5 m.
+pub const POD_LAUNCH_FRAMES: f32 = 15.0;
+pub const POD_LAUNCH_DECAY: f32 = 0.85;
+pub const POD_LAUNCH_DROP: f32 = 0.03;
+pub const POD_ACCEL: f32 = 0.004;
+pub const POD_HOMING_RATE: f32 = 0.06;
+pub const POD_SWEEP: f32 = 0.5;
+/// Their range (`0x00416E30` / `0x0043FE30` with 200).
+pub const POD_RANGE: f32 = 200.0;
 /// Rocket blast radius (m, *inferred*).
 pub const BLAST_RADIUS: f32 = 3.0;
 /// The rocket's battle parameter (`0x00B38500` reads `0x7D`).
@@ -123,6 +135,24 @@ impl Projectile {
                         let to = t - self.pos;
                         if to.dot(self.fwd) > ROCKET_HOMING_MIN_AHEAD && to.length_squared() > 0.0 {
                             self.fwd = turn_toward(self.fwd, to.normalize(), ROCKET_HOMING_RATE * k, ROCKET_HOMING_MAX * k * k);
+                        }
+                    }
+                }
+                self.vel = self.fwd * self.speed;
+            }
+            ShotKind::Pod => {
+                self.pos += self.fwd * (self.speed * k);
+                if self.age < POD_LAUNCH_FRAMES {
+                    self.speed *= POD_LAUNCH_DECAY.powf(k);
+                    self.pos.y -= POD_LAUNCH_DROP * k;
+                    // The range runs from the burn.
+                    self.life += k;
+                } else {
+                    self.speed += POD_ACCEL * k;
+                    if let Some(t) = target {
+                        let to = t - self.pos;
+                        if to.length_squared() > 0.0 {
+                            self.fwd = turn_toward(self.fwd, to.normalize(), POD_HOMING_RATE * k, ROCKET_HOMING_MAX * k * k);
                         }
                     }
                 }
@@ -211,7 +241,11 @@ pub fn fly(
             let base = c.body.pos;
             let r = crate::player::physics::RADIUS;
             let (q0, q1) = (base + Vec3::Y * r, base + Vec3::Y * (crate::player::physics::HEIGHT - r));
-            let rad = r + if p.kind == ShotKind::Rocket { ROCKET_SWEEP } else { 0.05 };
+            let rad = r + match p.kind {
+                ShotKind::Rocket => ROCKET_SWEEP,
+                ShotKind::Pod => POD_SWEEP,
+                ShotKind::Rifle => 0.05,
+            };
             if crate::combat::segment_distance2(a, b, q0, q1) <= rad * rad {
                 let to = (q0 + q1) * 0.5;
                 hit_player = Some(closest_on_segment(a, b, to));
@@ -236,7 +270,7 @@ pub fn fly(
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);
                     spark(fx.as_deref_mut(), at);
                     post(&mut queue, audio.as_deref(), "core_se_grd_bullet", at, p.object, now);
-                } else if p.kind == ShotKind::Rocket {
+                } else if p.kind != ShotKind::Rifle {
                     explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), at, p.object, now, &mut stats);
                     let (res, sounds) = c.on_enemy_hit(p.from, p.damage, crate::player::damage::PROJECTILE_HEAVY);
                     for (_, s) in sounds {
@@ -258,7 +292,7 @@ pub fn fly(
                 commands.entity(e).despawn();
             }
             Some((at, false)) => {
-                if p.kind == ShotKind::Rocket {
+                if p.kind != ShotKind::Rifle {
                     explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), at, p.object, now, &mut stats);
                     // The blast reaches Raiden (and soldiers nearby).
                     if let Some(c) = ctl.as_deref_mut() {
@@ -285,7 +319,7 @@ pub fn fly(
                 if p.life < 0.0 {
                     // The end of its range: the pool round vanishes, the
                     // rocket explodes (`0x00AD7100` state 3).
-                    if p.kind == ShotKind::Rocket {
+                    if p.kind != ShotKind::Rifle {
                         explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), b, p.object, now, &mut stats);
                     }
                     commands.entity(e).despawn();
@@ -295,6 +329,7 @@ pub fn fly(
                     let (len, width, color): (f32, f32, Vec4) = match p.kind {
                         ShotKind::Rifle => (2.5, 0.035, Vec4::new(1.6, 1.3, 0.8, 1.0)),
                         ShotKind::Rocket => (1.2, 0.18, Vec4::new(1.8, 1.0, 0.5, 1.0)),
+                        ShotKind::Pod => (0.8, 0.12, Vec4::new(1.8, 1.0, 0.5, 1.0)),
                     };
                     let tail = b - p.vel.normalize_or_zero() * len.min(p.age * p.vel.length());
                     fx.tracers.push(crate::fx::Tracer { a: tail, b, width, color });
@@ -375,19 +410,19 @@ pub fn fire(
 ) {
     let (speed, range, half) = match kind {
         ShotKind::Rifle => (RIFLE_SPEED, RIFLE_RANGE, RIFLE_SPREAD),
-        ShotKind::Rocket => (ROCKET_SPEED, ROCKET_RANGE, ROCKET_SPREAD),
+        ShotKind::Rocket | ShotKind::Pod => (ROCKET_SPEED, ROCKET_RANGE, ROCKET_SPREAD),
     };
     // The rocket's off-screen spread is ±1.5° / ±3.5° by axis.
     let (ha, hb) = match (kind, on_screen) {
         (_, true) => (half[0], half[0]),
         (ShotKind::Rifle, false) => (half[1], half[1]),
-        (ShotKind::Rocket, false) => (RIFLE_SPREAD[0], RIFLE_SPREAD[1]),
+        (_, false) => (RIFLE_SPREAD[0], RIFLE_SPREAD[1]),
     };
     let dir = spread((target - muzzle).normalize_or(Vec3::Z), rand.0 * ha, rand.1 * hb);
     let object = PROJECTILE_OBJECT_BASE + (seq % 16) as mgrr_audio::GameObject;
     let (fire_se, pass_se) = match kind {
         ShotKind::Rifle => ("wp0040_se_gun_fire", "core_se_bullet_pass"),
-        ShotKind::Rocket => ("wp1000_se_rpg7_fire", "wp1000_se_rpg7_pass"),
+        ShotKind::Rocket | ShotKind::Pod => ("wp1000_se_rpg7_fire", "wp1000_se_rpg7_pass"),
     };
     post(queue, audio, fire_se, muzzle, object, now);
     queue.post(pass_se.to_string(), object, now + 0.05);
@@ -397,6 +432,22 @@ pub fn fire(
         crate::stage::StageEntity,
         DespawnOnExit(AppState::InGame),
         Name::new("projectile"),
+    ));
+}
+
+/// Spawns one of RAY's pod bullets: flying along `dir` (the pod bone's
+/// forward, description flag bit 1) at `speed` m a frame, range 200,
+/// `damage` from RAY's param `0x18`.
+/// Its sounds / effects (`SeBullet` / `EffectBullet` BulletId 0x41) are
+/// not wired.
+pub fn spawn_pod(commands: &mut Commands, from: Vec3, dir: Vec3, speed: f32, damage: i32, seq: u32) {
+    let dir = dir.normalize_or(Vec3::Z);
+    let object = PROJECTILE_OBJECT_BASE + (seq % 16) as mgrr_audio::GameObject;
+    commands.spawn((
+        Projectile { kind: ShotKind::Pod, pos: from, vel: dir * speed, fwd: dir, speed, age: 0.0, life: POD_RANGE / speed, damage, from, object },
+        crate::stage::StageEntity,
+        DespawnOnExit(AppState::InGame),
+        Name::new("ray pod bullet"),
     ));
 }
 

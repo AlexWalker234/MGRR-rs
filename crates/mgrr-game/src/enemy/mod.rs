@@ -934,7 +934,7 @@ pub fn enemy_tick(
             let muzzle = wt.to_matrix().transform_point3(gun::MUZZLE_OFFSET);
             let damage = match kind {
                 em0010::ShotKind::Rifle => gun::RIFLE_DAMAGE,
-                em0010::ShotKind::Rocket => assets::param_damage(brain.params(), gun::ROCKET_PARAM, enemy_difficulty(&brain)).unwrap_or(30).max(1),
+                em0010::ShotKind::Rocket | em0010::ShotKind::Pod => assets::param_damage(brain.params(), gun::ROCKET_PARAM, enemy_difficulty(&brain)).unwrap_or(30).max(1),
             };
             enemy.shots += 1;
             let seq = enemy.index as u32 * 1000 + enemy.shots;
