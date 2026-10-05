@@ -110,7 +110,13 @@ impl DamageWork {
     /// reaction, the hit not counted); `airborne` = `Pl0000 +0x68C`; `rng` =
     /// the game's LCG for the one-in-three knock-down.
     pub fn react(&mut self, hit: HitIn, armor: bool, airborne: bool, rng: &mut super::combo::Lcg) -> Reaction {
-        let mut level = reaction_level(hit.level);
+        self.react_level(reaction_level(hit.level), armor, airborne, rng)
+    }
+
+    /// The rules after the hit's level was turned into a reaction level
+    /// (levels 3 / 5..9 come from the hit's flag words).
+    pub fn react_level(&mut self, level: i32, armor: bool, airborne: bool, rng: &mut super::combo::Lcg) -> Reaction {
+        let mut level = level;
         if self.light_hits > 9 {
             self.light_hits = 0;
             if level < 1 {
@@ -171,6 +177,17 @@ impl DamageWork {
                 out.action = Some(0xD0);
                 out.rumble = Some((0.8, 0.6, 8));
             }
+            // Levels 8 / 9 (from the hit's flag words) knock Raiden down
+            // (`0xD4`).
+            if level == 8 || level == 9 {
+                out.action = Some(0xD4);
+                out.rumble = Some((0.8, 0.6, 8));
+            }
+            // Level 7 sends him flying (`0xD1`), on the ground or in the air.
+            if level == 7 {
+                out.action = Some(0xD1);
+                out.rumble = Some((0.8, 0.8, 8));
+            }
         } else {
             self.air_hits += 1;
             if self.air_hits > 4 && !self.air_down {
@@ -186,6 +203,10 @@ impl DamageWork {
                 4 | 6 => {
                     out.action = Some(0xD5);
                     self.air_down = true;
+                    out.rumble = Some((0.8, 0.8, 8));
+                }
+                7 => {
+                    out.action = Some(0xD1);
                     out.rumble = Some((0.8, 0.8, 8));
                 }
                 _ => {}
@@ -231,6 +252,27 @@ pub const STAGGER_HOLD: f32 = 300.0;
 /// `0xD5` (`0x00BF46D0`): knocked down in the air, `0x44D` until it ends,
 /// then `0xD6` (`0x00BF4950`) `0x44E`.
 pub const AIR_DOWN: [u32; 2] = [0x44D, 0x44E];
+/// The knock-flying reactions (`0x00BF4070` .. `0x00BF4570`), requested by
+/// the levels 7 (`0xD1`) / 8–9 (`0xD4`) and, in the air, the hit flag
+/// `+0x90` bit 24 (`0xD3`); the port's attacks set none of these levels /
+/// flags yet, so they are data here:
+/// * `0xD1` (`0x00BF4070`): unit `0x448`, invincible 10, Raiden turned to
+///   the attack's direction + π, velocity (0, 0.432, 0) m a frame (0.54
+///   after a launch, `+0x3BC0`), the frame's push `+0x2800` cleared; at the
+///   unit's end → `0xD2`;
+/// * `0xD2` (`0x00BF4280`): the fall `0x449` (blend 1/6 s), the push
+///   normalised added to the velocity (x / z × 0.2, y × 0.15; above 0.5
+///   up, y set to it × 0.15);
+/// * `0xD3` (`0x00BF4480`): `0x44B`, invincible 10, velocity (0, −0.3, 0)
+///   then −0.05 a frame;
+/// * `0xD4` (`0x00BF4570`): `0x44C` (blend 1/6 s), invincible 2; at the
+///   unit's end 15 frames, then the get-up `0xCD`.
+pub const KNOCK_FLY: [u32; 4] = [0x448, 0x449, 0x44B, 0x44C];
+pub const KNOCK_FLY_UP: [f32; 2] = [0.432, 0.54];
+pub const KNOCK_FLY_PUSH: (f32, f32) = (0.2, 0.15);
+pub const KNOCK_DOWN_FALL: (f32, f32) = (-0.3, -0.05);
+pub const KNOCK_LAND_WAIT: f32 = 15.0;
+
 /// The air hit overlay (`0x451`; `0x452` with the `+0x8C` bit 28 flag).
 pub const AIR_OVERLAY: u32 = 0x451;
 /// Death `0xDA` (`0x00BF4B50`): `0x45C`, blend 1/30 s; the game over
@@ -294,6 +336,16 @@ mod tests {
         w.react(hit, false, false, &mut rng);
         w.react(hit, false, false, &mut rng);
         assert_eq!(w.react(hit, false, false, &mut rng).action, Some(0xD0));
+    }
+
+    #[test]
+    fn flag_levels_knock_flying() {
+        let mut w = DamageWork::default();
+        let mut rng = crate::player::combo::Lcg(0);
+        // Levels 7..9 only come from the hit's flag words.
+        assert_eq!(w.react_level(7, false, false, &mut rng).action, Some(0xD1));
+        assert_eq!(w.react_level(8, false, false, &mut rng).action, Some(0xD4));
+        assert_eq!(w.react_level(7, false, true, &mut rng).action, Some(0xD1));
     }
 
     #[test]
