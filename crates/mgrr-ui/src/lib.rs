@@ -10,10 +10,12 @@
 //! draw.rs + text.rs        → mgrr_render::ui::UiDrawList (quads in 1280x720 layout space)
 //! hud.rs / title.rs / subtitle.rs   screen controllers (what the game's cHud*/cTitle* do)
 //! radio.rs                 the real-time radio window (hud0016: face + name)
+//! damage.rs                the low-life redout screen (hud0005 / hud0018)
 //! movie.rs                 the title logo movie (USM → RGBA frames via ffmpeg)
 //! ```
 //! See `docs/ui.md`, `docs/radio.md`.
 
+pub mod damage;
 pub mod draw;
 pub mod hud;
 pub mod layout;
@@ -24,6 +26,7 @@ pub mod strip;
 pub mod subtitle;
 pub mod text;
 pub mod title;
+pub mod tutorial;
 
 pub use layout::{LayoutInstance, MessageSource, NodeOverride, Root};
 pub use package::{PassSink, UiLibrary, UiPackage, UiTextureSink};

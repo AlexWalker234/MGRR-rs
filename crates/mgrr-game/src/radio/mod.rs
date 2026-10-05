@@ -260,9 +260,11 @@ fn run_triggers(
         outs.push(Out::CodecStart(name));
         radio.next_scripted += 1;
     }
+    let mut tutorial = Vec::new();
     let mut host = Host { audio: audio.as_deref(), ui: &mut ui, face: (&mut radio.face_character, &mut radio.face_motion), tick: clock.tick, log: &mut radio.log };
     for o in outs {
         match o {
+            Out::Tutorial(t) => tutorial.push(t),
             Out::CodecStart(name) => {
                 if radio.codec.start(&name, &mut host) {
                     info!("radio {:.2}s: start {name}", now);
@@ -285,6 +287,10 @@ fn run_triggers(
                 }
             }
         }
+    }
+    for t in tutorial {
+        info!("radio {:.2}s: tutorial {t:?}", now);
+        ui.tutorial_trigger = Some(t);
     }
 }
 

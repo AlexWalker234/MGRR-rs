@@ -12,7 +12,7 @@ pub use crate::strip::EXT_GLITCH;
 /// radio face of `hud0016`, the codec windows).
 pub const EXT_MODEL: u32 = 500;
 use crate::strip::StripState;
-use crate::text::{layout_paragraph, layout_string, TextBlock, TextStyle};
+use crate::text::{layout_paragraph_icons, layout_string, TextBlock, TextStyle};
 use glam::{Mat4, Vec3};
 use mgrr_formats::mcd::{Mcd, McdMessage};
 use mgrr_formats::uid::{UidDraw, UidGrid, UidImage, UidMessage, UidNode, UidText, UidTextEffect};
@@ -319,7 +319,8 @@ impl<'a> Builder<'a> {
             (m.spacing, m.line_spacing)
         };
         let style = TextStyle { spacing, line_spacing, align: m.align };
-        let block = layout_paragraph(mcd, &self.lib.common, p, &style);
+        let lib = self.lib;
+        let block = layout_paragraph_icons(mcd, &self.lib.common, p, &style, &|id| lib.button_icon(id));
         self.text_block(node, e, &block, &m.effects, strip);
     }
 

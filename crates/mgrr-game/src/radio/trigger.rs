@@ -76,6 +76,9 @@ pub enum Out {
     FlagOff(u32),
     GenericFlag(u32),
     Subphase(String),
+    /// `TutorialStart` (its parameters) / `TutorialEnd` (`None`): the
+    /// combat manual panel (`crate::ui::tutorial`).
+    Tutorial(Option<Vec<u32>>),
 }
 
 /// Runtime state of a condition (the exe's condition objects).
@@ -385,6 +388,8 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::FLAG_OFF => out.push(Out::FlagOff(a.param(0))),
         act::GENERIC_FLAG => out.push(Out::GenericFlag(a.param(0))),
         act::SUBPHASE => out.push(Out::Subphase(a.text())),
+        act::TUTORIAL_START => out.push(Out::Tutorial(Some(a.params.clone()))),
+        act::TUTORIAL_END => out.push(Out::Tutorial(None)),
         k => {
             if warned.insert(k) {
                 info!("trigger action {k:#x} ({}) belongs to the mission flow (subsystem 15): skipped", a.name());

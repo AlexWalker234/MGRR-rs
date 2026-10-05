@@ -282,7 +282,7 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Cut plane | from the blade's sweep in the slash motion | through the aim camera's line of sight at the cut angle, reach 4.5 m *(inferred)* |
 | Cut face UVs | css atlas mapping not traced | box projection onto the atlas view the plane faces *(inferred)* |
 | Separation / anchoring | not traced | 0.9 m/s + 0.6 m/s swing, tall objects keep their base *(inferred)* |
-| Screen effect | blade-plane disc effect, ZanDisp, filter changes not traced | blue tone through `filter00`, glowing cut line *(inferred)* |
+| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |
 | Time scale | per-group scales for every object, effect and sound | Raiden's motion and the piece world only |
 | Free cut | `ZangekiCut` stick handling not traced | flick ≥ 600 cuts along the flick, re-armed under 200 *(inferred)* |
 | Hit sound | collision surface material (`SeCollision*.bin`) | by the object's break sound *(inferred)* |

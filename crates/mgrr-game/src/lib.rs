@@ -29,6 +29,7 @@ pub mod input;
 pub mod player;
 pub mod radio;
 pub mod render;
+pub mod screen;
 pub mod stage;
 pub mod title;
 pub mod ui;
@@ -104,7 +105,7 @@ pub fn run() -> Result<()> {
             title::TitlePlugin,
             ingame::InGamePlugin,
         ))
-        .add_plugins((boss::BossPlugin, radio::RadioPlugin))
+        .add_plugins((boss::BossPlugin, radio::RadioPlugin, screen::ScreenPlugin))
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);
@@ -142,6 +143,12 @@ fn boot(world: &mut World) {
                             world.insert_resource(render::filter::FilterShader(h));
                         }
                         Err(e) => warn!("filter00.pso not translated: {e:#}"),
+                    }
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| screen::blur::build_blur_shader(&s, &mut shaders)) {
+                        Ok(h) => {
+                            world.insert_resource(screen::blur::BlurShader(h));
+                        }
+                        Err(e) => warn!("espshaderscreenblur.pso not translated: {e:#}"),
                     }
                     match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| ui::render::build_ui_shaders(&s, &mut shaders)) {
                         Ok(u) => {

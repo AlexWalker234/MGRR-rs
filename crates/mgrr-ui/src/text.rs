@@ -67,6 +67,13 @@ fn finish(lines: Vec<Line>, style: &TextStyle) -> TextBlock {
 /// Lays out an MCD paragraph; `local` is the message's own file (glyph
 /// codes below 0x4000), `common` MessCommon.
 pub fn layout_paragraph(local: &Mcd, common: &Mcd, p: &McdParagraph, style: &TextStyle) -> TextBlock {
+    layout_paragraph_icons(local, common, p, style, &|_| None)
+}
+
+/// `layout_paragraph` with the button icons of `0x8003 n` (`0x00D11C90`
+/// case 3 → `0x00CF8890`): `icon(n)` gives the icon as a glyph (its atlas
+/// quad) and the extra advance after it.
+pub fn layout_paragraph_icons(local: &Mcd, common: &Mcd, p: &McdParagraph, style: &TextStyle, icon: &dyn Fn(u16) -> Option<(McdGlyph, f32)>) -> TextBlock {
     let font_h = local.font(p.font).or_else(|| common.font(p.font)).map_or(0.0, |f| f.height);
     let mut lines = Vec::new();
     for line in &p.lines {
@@ -86,6 +93,12 @@ pub fn layout_paragraph(local: &Mcd, common: &Mcd, p: &McdParagraph, style: &Tex
                 McdChar::Space { font } => {
                     let w = local.font(font as u32).or_else(|| common.font(font as u32)).map_or(font as f32, |f| f.width);
                     x += w + style.spacing;
+                }
+                McdChar::Control { code: 0x8003, arg } => {
+                    if let Some((g, advance)) = icon(arg) {
+                        glyphs.push((g, x));
+                        x += g.width + advance + style.spacing;
+                    }
                 }
                 McdChar::Control { .. } => {}
             }

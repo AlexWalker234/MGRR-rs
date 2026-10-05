@@ -121,6 +121,10 @@ pub struct Effects {
     pub lights: Vec<Light>,
     /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
+    /// Camera-shake requests (`esp20`) and screen blurs (`esp09`) of this
+    /// tick (`crate::screen`).
+    pub shakes: Vec<mgrr_fx::sim::ShakeRequest>,
+    pub blurs: Vec<mgrr_fx::sim::ScreenBlur>,
     pub stats: FxStats,
 }
 
@@ -151,6 +155,8 @@ impl Effects {
             player: None,
             lights: Vec::new(),
             sounds: Vec::new(),
+            shakes: Vec::new(),
+            blurs: Vec::new(),
             stats: FxStats::default(),
         }
     }
@@ -174,6 +180,8 @@ impl Effects {
         self.player = None;
         self.lights.clear();
         self.sounds.clear();
+        self.shakes.clear();
+        self.blurs.clear();
         self.stats = FxStats::default();
     }
 
@@ -295,6 +303,16 @@ impl Effects {
         self.live.retain(|l| l.owner != Some(owner));
     }
 
+    /// Stops the effects of `owner` and drops their endless objects (screen
+    /// overlays that live until their owner ends them).
+    pub fn release_owner(&mut self, owner: u64) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.stop();
+            l.fx.release();
+            l.owner = None;
+        }
+    }
+
     /// Stops the effects of `owner` (they end once their objects fade).
     pub fn stop_owner(&mut self, owner: u64) {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
@@ -356,6 +374,8 @@ impl Effects {
         // (FWK u32 1, e.g. 0x1EB3) indexes a sound table not traced yet.
         self.stats.sounds += self.sounds.len();
         self.sounds.clear();
+        self.shakes.clear();
+        self.blurs.clear();
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
         let flags = self.live.iter().fold(0, |a, l| a | l.fx.own_flags());
         for l in &mut self.live {
@@ -363,6 +383,8 @@ impl Effects {
             l.fx.step(&self.lib, dt, view.as_ref());
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
+            l.fx.shakes(&mut self.shakes);
+            l.fx.screen_blurs(&mut self.blurs);
         }
         self.stats.lights = self.lights.len();
         self.live.retain(|l| !l.fx.finished());
@@ -619,8 +641,10 @@ fn step_effects(
     fx.last_blade = blade;
 }
 
-fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
-    let mask_mode = match s.mask_mode {
+/// `tile`: the texture's size in texels for a repeating sprite (the mask
+/// keeps the quad's 0..1 coordinates; `fx.wgsl` mask mode + 10).
+fn gpu_sprite(s: &Sprite, tile: Option<Vec2>) -> GpuFxSprite {
+    let mut mask_mode = match s.mask_mode {
         MaskMode::None => 0.0,
         MaskMode::Replace => 1.0,
         MaskMode::Multiply => 2.0,
@@ -629,17 +653,23 @@ fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
         Space::World => (0.0, [0.0; 4]),
         Space::Screen { source } => (1.0, source.map_or([0.0; 4], |p| [p.x, p.y, p.z, 1.0])),
     };
+    let mut uv = s.uv;
+    if let Some(t) = tile.filter(|t| t.x > 0.0 && t.y > 0.0) {
+        uv = [0.0, 0.0, s.size.x / t.x, s.size.y / t.y];
+        mask_mode += 10.0;
+    }
     GpuFxSprite {
         position: s.position.to_array(),
         rotation: s.rotation,
         size: s.size.to_array(),
         pivot: s.pivot.to_array(),
         color: s.color.to_array(),
-        uv: s.uv,
+        uv,
         params: [s.soft, mask_mode, screen, 0.0],
         source,
     }
 }
+
 
 /// Builds the draw list for the game camera: world sprites back to front,
 /// then strips, then screen-space sprites; runs sharing texture, mask and
@@ -691,11 +721,18 @@ fn build_frame(
         }
     });
     let world_end = order.iter().position(|&i| sprites[i].space != Space::World).unwrap_or(order.len());
+    if std::env::var_os("MGRR_FX_SCREEN_LOG").is_some() && fx.frame.is_multiple_of(30) {
+        for &i in &order[world_end..] {
+            let s = &sprites[i];
+            info!("screen sprite at {:?} size {:?} colour {:?} tex {:?} mask {:?} {:?} blend {:?}", s.position, s.size, s.color, s.texture, s.mask, s.mask_mode, s.blend);
+        }
+    }
     let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
         let Some(tex) = fx.image(s.texture, images, bc) else { return };
         let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map_or(white, |h| h.id());
         let idx = frame.sprites.len() as u32;
-        frame.sprites.push(gpu_sprite(s));
+        let tile = s.tile.then(|| images.get(&tex).map(|i| Vec2::new(i.width() as f32, i.height() as f32))).flatten();
+        frame.sprites.push(gpu_sprite(s, tile));
         let blend = s.blend.index();
         let texture = tex.id();
         match frame.batches.last_mut() {
