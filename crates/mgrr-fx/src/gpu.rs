@@ -42,7 +42,10 @@ pub fn build_draw_list(
     };
     let fwd = view.forward();
     let depth = |s: &Sprite| (s.position - view.eye).dot(fwd);
-    let mut order: Vec<usize> = (0..sprites.len()).filter(|&i| sprites[i].space == crate::Space::World).collect();
+    // DEVIATION (viewer only): no refraction pass; shimmer sprites / strips
+    // are left out (the game draws them, `mgrr-game` `fx.wgsl`).
+    let mut order: Vec<usize> =
+        (0..sprites.len()).filter(|&i| sprites[i].space == crate::Space::World && !sprites[i].mask_mode.is_shimmer()).collect();
     // Alpha first (far to near), then additive grouped by texture.
     order.sort_by(|&a, &b| {
         let (sa, sb) = (&sprites[a], &sprites[b]);
@@ -74,7 +77,7 @@ pub fn build_draw_list(
             _ => list.batches.push(FxBatch { kind: FxKind::Sprites, blend, group, range: idx..idx + 1 }),
         }
     }
-    for rb in ribbons {
+    for rb in ribbons.iter().filter(|rb| rb.shimmer.is_none()) {
         let Some(group) = pass.texture_group(r, rb.texture.as_u64(), None, &mut load) else { continue };
         let start = list.ribbon_vertices.len() as u32;
         list.ribbon_vertices.extend(rb.vertices.iter().map(|v| GpuRibbonVertex {

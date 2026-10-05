@@ -449,9 +449,13 @@ pub struct TexInfo {
     pub mask_frame: u8,
     /// +0x27 frames before the flipbook starts.
     pub frame_delay: u8,
-    /// +0x2E shader family (index of the selector table `0x016E1C18`).
+    /// +0x28 shader rate: for the shimmer family the refraction strength
+    /// (`0x00F45E40`: `g_Rate.xy` = (−0.1, +0.1) × this).
+    pub rate: f32,
+    /// +0x2E shader family (index of the selector table `0x016E1C18`;
+    /// family 1 = shimmer / refraction, selector `0x00F5B790`).
     pub shader: u8,
-    /// +0x2F 1 = shimmer (distortion) shaders.
+    /// +0x2F variant within the family (`0x00F5B790` switches on it).
     pub shimmer: u8,
     /// +0x51 random extra flipbook speed (× 0.01 × rand).
     pub speed_random: u8,
@@ -487,6 +491,7 @@ impl TexInfo {
             blend: u8_at(d, 0x25),
             mask_frame: u8_at(d, 0x26),
             frame_delay: u8_at(d, 0x27),
+            rate: f32_at(d, 0x28),
             shader: u8_at(d, 0x2E),
             shimmer: u8_at(d, 0x2F),
             speed_random: u8_at(d, 0x51),

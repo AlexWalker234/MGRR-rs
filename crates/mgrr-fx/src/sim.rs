@@ -114,6 +114,30 @@ pub enum MaskMode {
     None,
     Replace,
     Multiply,
+    /// Shimmer family (`espshadershimmer*`): the texture is a distortion map;
+    /// the frame behind is sampled at the screen position offset by
+    /// `(tex.xy − 0.5) · (−0.1, 0.1) · rate`, tinted by the colour; alpha =
+    /// the texture's own alpha × colour alpha.
+    Shimmer,
+    /// The same with the alpha from the mask texture (`PART` mask flag).
+    ShimmerMask,
+}
+
+impl MaskMode {
+    pub fn is_shimmer(self) -> bool {
+        matches!(self, MaskMode::Shimmer | MaskMode::ShimmerMask)
+    }
+
+    /// The value the effects shader reads (`fx.wgsl` `params.y`).
+    pub fn shader_value(self) -> f32 {
+        match self {
+            MaskMode::None => 0.0,
+            MaskMode::Replace => 1.0,
+            MaskMode::Multiply => 2.0,
+            MaskMode::Shimmer => 3.0,
+            MaskMode::ShimmerMask => 4.0,
+        }
+    }
 }
 
 /// A texture frame: pack, texture file id, frame (WTA entry).
@@ -168,6 +192,8 @@ pub struct Sprite {
     /// of facing the camera; e.g. core 006's slash arc lies in the swing
     /// plane and spins about it). `None` = camera-facing.
     pub axes: Option<(Vec3, Vec3)>,
+    /// Shimmer refraction strength (`TEX+0x28`; with `MaskMode::Shimmer*`).
+    pub rate: f32,
 }
 
 /// `PART+4` bit: the quad is oriented by the object's 3D rotation (278 of
@@ -289,17 +315,6 @@ fn debug_skipped(kind: i16) -> bool {
 /// the slash arcs (core 006) and the sword trail their opaque white sheets.
 pub fn is_shimmer(t: &TexInfo) -> bool {
     t.shader == 1
-}
-
-/// DEVIATION: we have no refraction pass; a shimmer object is drawn as a
-/// white alpha-blended veil of its texture's alpha at this fraction of its
-/// alpha (clamped to 1 first), which reads like the pale haze the
-/// distortion leaves on bright footage (owner reference: the swing arcs).
-pub const SHIMMER_VEIL: f32 = 0.12;
-
-/// The colour a shimmer object is drawn with (`SHIMMER_VEIL`).
-pub fn shimmer_color(c: Vec4) -> Vec4 {
-    Vec4::new(1.0, 1.0, 1.0, c.w.clamp(0.0, 1.0) * SHIMMER_VEIL)
 }
 
 /// Debug aid: `MGRR_FX_ONLY=53:1,53:5` runs only those records (EST id :
@@ -928,6 +943,7 @@ impl EffectInstance {
                     position: pos,
                     rotation: if oriented { 0.0 } else { p.rot.z },
                     axes,
+                    rate: if look.shimmer { look.rate } else { 0.0 },
                     size,
                     pivot: Vec2::from(r.texture.pivot),
                     color,
@@ -1002,7 +1018,9 @@ impl EffectInstance {
                 let (texture, _) = look.keys(r, p);
                 let color = look.color(r, p.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
                 let width = p.size.x * scale_of(&self.frame_of(r));
-                out.push(trail_ribbon(t, eye, width, color, texture, look.blend));
+                let mut rb = trail_ribbon(t, eye, width, color, texture, look.blend);
+                rb.shimmer = look.shimmer.then_some(look.rate);
+                out.push(rb);
             }
         }
         for c in &self.children {
@@ -1024,15 +1042,17 @@ struct Look {
     blend: Blend,
     premultiply: bool,
     soft: f32,
-    /// Shimmer family (`is_shimmer`): drawn as a veil.
+    /// Shimmer family (`is_shimmer`): refraction of the frame.
     shimmer: bool,
+    /// Its strength (`TEX+0x28`).
+    rate: f32,
 }
 
 impl Look {
     fn of(lib: &EffectLibrary, pack: PackId, r: &RecordDef) -> Option<Look> {
         let t = &r.texture;
-        // DEVIATION: frame-buffer textures (distortion, 0xFE / 0xFF) are not
-        // drawn; the shimmer family is drawn as a faint veil (`SHIMMER_VEIL`).
+        // DEVIATION: frame-buffer textures (0xFE / 0xFF as the colour
+        // texture) are not drawn.
         if (0xFC..0x120).contains(&t.texture) {
             return None;
         }
@@ -1049,13 +1069,20 @@ impl Look {
         Some(Look {
             tex_pack,
             frames: file.frames.max(1),
-            // The shimmer family's mask is the distortion map's own alpha.
-            mask: if shimmer { None } else { mask },
-            mask_mode: if shimmer { MaskMode::None } else { mask_mode },
-            blend: if shimmer { Blend::Alpha } else { Blend::from_index(t.blend) },
+            mask,
+            // The shimmer family takes its alpha from the mask texture
+            // (`g_Sampler2` = draw work +0x1C) when the record has one, else
+            // from the distortion map itself (`0x00F26B40`).
+            mask_mode: match (shimmer, mask.is_some()) {
+                (true, true) => MaskMode::ShimmerMask,
+                (true, false) => MaskMode::Shimmer,
+                _ => mask_mode,
+            },
+            blend: Blend::from_index(t.blend),
             premultiply: !shimmer && premultiplies(t.blend),
             soft,
             shimmer,
+            rate: t.rate,
         })
     }
 
@@ -1072,9 +1099,6 @@ impl Look {
     /// The draw colour (`0x00F46F60`): the HDR boost of `MOVE` flag
     /// `0x10000` and the pre-multiplied blends.
     fn color(&self, r: &RecordDef, c: Vec4) -> Vec4 {
-        if self.shimmer {
-            return shimmer_color(c);
-        }
         let mut c = c;
         if r.movement.flags & 0x0001_0000 != 0 && c.w > 0.0 {
             let k = (1.0 / c.w) * 0.075 + 1.0;
@@ -1244,7 +1268,7 @@ fn trail_ribbon(t: &VecDeque<Vec3>, eye: Vec3, width: f32, color: Vec4, texture:
         let d = RibbonVertex { position: pts[i + 1] + s1, uv: Vec2::new(1.0, v1), color: c1 };
         vertices.extend_from_slice(&[a, b, c, b, d, c]);
     }
-    crate::trail::Ribbon { vertices, texture, blend }
+    crate::trail::Ribbon { vertices, texture, blend, shimmer: None }
 }
 
 /// The sub-particles of a multi burst at the object's age (the formula of
@@ -1339,7 +1363,7 @@ fn polyline_ribbons(r: &RecordDef, p: &Particle, subs: &[Sub], m: Mat4, ms: f32,
         }
     }
     if !vertices.is_empty() {
-        out.push(crate::trail::Ribbon { vertices, texture, blend });
+        out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None });
     }
 }
 

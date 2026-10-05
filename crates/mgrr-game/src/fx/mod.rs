@@ -24,8 +24,8 @@ use mgrr_fx::stage::RoomEffects;
 use mgrr_fx::trail::TrailStyle;
 use mgrr_fx::sim::Attach;
 use mgrr_fx::{EffectInstance, EffectLibrary, Light, MaskMode, PackId, Ribbon, SoundCue, Space, Sprite, TexKey, Trail, ViewInfo};
-use mgrr_render::fx::{FxKind, GpuRibbonVertex};
-use render::GpuFxSprite;
+use mgrr_render::fx::FxKind;
+use render::{GpuFxSprite, GpuRibbonVertex};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -637,11 +637,7 @@ fn step_effects(
 }
 
 fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
-    let mask_mode = match s.mask_mode {
-        MaskMode::None => 0.0,
-        MaskMode::Replace => 1.0,
-        MaskMode::Multiply => 2.0,
-    };
+    let mask_mode = s.mask_mode.shader_value();
     let (screen, source) = match s.space {
         Space::World => (0.0, [0.0; 4]),
         Space::Screen { source } => (1.0, source.map_or([0.0; 4], |p| [p.x, p.y, p.z, 1.0])),
@@ -653,7 +649,7 @@ fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
         pivot: s.pivot.to_array(),
         color: s.color.to_array(),
         uv: s.uv,
-        params: [s.soft, mask_mode, screen, 0.0],
+        params: [s.soft, mask_mode, screen, s.rate],
         source,
         axis_x: s.axes.map_or([0.0; 4], |(x, _)| [x.x, x.y, x.z, 1.0]),
         axis_y: s.axes.map_or([0.0; 4], |(_, y)| [y.x, y.y, y.z, 1.0]),
@@ -743,13 +739,17 @@ fn build_frame(
                 v(tr.b + side, 1.0, 1.0),
                 v(tr.b - side, 0.0, 1.0),
             ];
-            ribbons.push(Ribbon { vertices: quad, texture: key, blend: mgrr_fx::Blend::Additive });
+            ribbons.push(Ribbon { vertices: quad, texture: key, blend: mgrr_fx::Blend::Additive, shimmer: None });
         }
     }
     for rb in ribbons.iter() {
         let Some(tex) = fx.image(rb.texture, &mut images, bc) else { continue };
         let start = frame.ribbons.len() as u32;
-        frame.ribbons.extend(rb.vertices.iter().map(|v| GpuRibbonVertex { position: v.position.to_array(), uv: v.uv.to_array(), color: v.color.to_array() }));
+        let params = match rb.shimmer {
+            Some(rate) => [0.0, MaskMode::Shimmer.shader_value(), 0.0, rate],
+            None => [0.0; 4],
+        };
+        frame.ribbons.extend(rb.vertices.iter().map(|v| GpuRibbonVertex { position: v.position.to_array(), uv: v.uv.to_array(), color: v.color.to_array(), params }));
         let end = frame.ribbons.len() as u32;
         if end > start {
             frame.batches.push(FxBatch { kind: FxKind::Ribbon, blend: rb.blend.index(), texture: tex.id(), mask: white, range: start..end });

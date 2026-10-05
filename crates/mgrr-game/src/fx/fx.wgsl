@@ -22,6 +22,8 @@ struct FxFrame {
 @group(1) @binding(2) var samp: sampler;
 // Scene depth; the type is patched to the multisampled variant with MSAA.
 @group(2) @binding(0) var scene_depth: DEPTH_TEXTURE_TYPE;
+// The frame before the effects (the shimmer family's g_Sampler1).
+@group(2) @binding(1) var scene_copy: texture_2d<f32>;
 
 struct SpriteIn {
     @location(0) pos: vec3<f32>,
@@ -47,6 +49,8 @@ struct FxOut {
     @location(2) @interpolate(flat) params: vec4<f32>,
     // flare source in pixels (xy) and its depth (z)
     @location(3) @interpolate(flat) source: vec4<f32>,
+    // x = shimmer rate (TEX+0x28)
+    @location(4) @interpolate(flat) extra: vec4<f32>,
 };
 
 fn to_pixels(c: vec4<f32>) -> vec3<f32> {
@@ -83,6 +87,7 @@ fn vs_sprite(@builtin(vertex_index) vi: u32, s: SpriteIn) -> FxOut {
     o.color = s.color;
     o.params = vec4<f32>(s.params.x, s.params.y, s.params.z, 0.0);
     o.source = vec4<f32>(0.0);
+    o.extra = vec4<f32>(s.params.w, 0.0, 0.0, 0.0);
     if (s.source.w > 0.5) {
         let sc = fx.view_proj * vec4<f32>(s.source.xyz, 1.0);
         if (sc.w > 1e-4) {
@@ -99,6 +104,8 @@ struct RibbonIn {
     @location(0) pos: vec3<f32>,
     @location(1) uv: vec2<f32>,
     @location(2) color: vec4<f32>,
+    // y = mask mode (3 = shimmer), w = shimmer rate
+    @location(3) params: vec4<f32>,
 };
 
 @vertex
@@ -107,8 +114,9 @@ fn vs_ribbon(v: RibbonIn) -> FxOut {
     o.clip = fx.view_proj * vec4<f32>(v.pos, 1.0);
     o.uv = v.uv;
     o.color = v.color;
-    o.params = vec4<f32>(0.0);
+    o.params = vec4<f32>(0.0, v.params.y, 0.0, 0.0);
     o.source = vec4<f32>(0.0);
+    o.extra = vec4<f32>(v.params.w, 0.0, 0.0, 0.0);
     return o;
 }
 
@@ -123,6 +131,11 @@ fn fs_main(i: FxOut) -> @location(0) vec4<f32> {
     // Sample first: uniform control flow for the implicit derivatives.
     let t = textureSample(tex, samp, i.uv);
     let m = textureSample(mask, samp, i.uv);
+    // Shimmer family (espshadershimmer*.pso): the frame behind, sampled at
+    // the screen position offset by (map.xy - 0.5) * (-0.1, 0.1) * rate.
+    let screen_uv = i.clip.xy / max(fx.depth_params.yz, vec2<f32>(1.0));
+    let offset = (t.xy - vec2<f32>(0.5)) * vec2<f32>(-0.1, 0.1) * i.extra.x;
+    let behind = textureSample(scene_copy, samp, screen_uv + offset);
     var visibility = 1.0;
     if (i.params.z < 0.5 && i.params.x < 0.0) {
         // Light glow (espshaderpointlight3d): visible where the scene's
@@ -158,7 +171,13 @@ fn fs_main(i: FxOut) -> @location(0) vec4<f32> {
         }
     }
     var a = t.a;
-    if (i.params.y > 1.5) {
+    var src = t.rgb;
+    if (i.params.y > 3.5) {
+        a = m.a;
+        src = behind.rgb;
+    } else if (i.params.y > 2.5) {
+        src = behind.rgb;
+    } else if (i.params.y > 1.5) {
         a = t.a * m.a;
     } else if (i.params.y > 0.5) {
         a = m.a;
@@ -167,6 +186,6 @@ fn fs_main(i: FxOut) -> @location(0) vec4<f32> {
     if (a < 0.001) {
         discard;
     }
-    let rgb = clamp(t.rgb * i.color.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+    let rgb = clamp(src * i.color.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(rgb, clamp(a * visibility, 0.0, 1.0));
 }

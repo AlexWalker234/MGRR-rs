@@ -21,7 +21,7 @@ use bevy::render::texture::GpuImage;
 use bevy::render::view::{ExtractedView, Msaa, ViewDepthStencilTexture, ViewTarget};
 use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
 use bevy::shader::Shader;
-use mgrr_render::fx::{FxKind, GpuRibbonVertex};
+use mgrr_render::fx::FxKind;
 use std::num::NonZeroU64;
 
 const FX_SHADER: Handle<Shader> = bevy::asset::uuid_handle!("5f6c2a1e-6b1d-4f0e-9a51-0d6c1c5e8a20");
@@ -49,6 +49,17 @@ pub struct GpuFxSprite {
     /// World right / up of an oriented quad (w = 1); camera-facing when w = 0.
     pub axis_x: [f32; 4],
     pub axis_y: [f32; 4],
+}
+
+/// One strip vertex (`fx.wgsl` `RibbonIn`).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct GpuRibbonVertex {
+    pub position: [f32; 3],
+    pub uv: [f32; 2],
+    pub color: [f32; 4],
+    /// y = mask mode (`MaskMode::shader_value`: 3 = shimmer), w = shimmer rate.
+    pub params: [f32; 4],
 }
 
 /// `FxFrame` uniform of `fx.wgsl`.
@@ -153,7 +164,7 @@ impl SpecializedRenderPipeline for FxPipeline {
     fn specialize(&self, key: FxKey) -> RenderPipelineDescriptor {
         let shader = if key.ms_depth { FX_SHADER_MS } else { FX_SHADER };
         let buffer = if key.ribbon {
-            packed_layout(VertexStepMode::Vertex, [VertexFormat::Float32x3, VertexFormat::Float32x2, VertexFormat::Float32x4])
+            packed_layout(VertexStepMode::Vertex, [VertexFormat::Float32x3, VertexFormat::Float32x2, VertexFormat::Float32x4, VertexFormat::Float32x4])
         } else {
             packed_layout(
                 VertexStepMode::Instance,
@@ -206,8 +217,11 @@ fn init_fx_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
             (texture_2d(TextureSampleType::Float { filterable: true }), texture_2d(TextureSampleType::Float { filterable: true }), sampler(SamplerBindingType::Filtering)),
         ),
     );
-    let depth_layout = BindGroupLayoutDescriptor::new("mgrr fx depth", &BindGroupLayoutEntries::single(ShaderStages::FRAGMENT, texture_depth_2d()));
-    let depth_layout_ms = BindGroupLayoutDescriptor::new("mgrr fx depth ms", &BindGroupLayoutEntries::single(ShaderStages::FRAGMENT, texture_depth_2d_multisampled()));
+    let scene_tex = texture_2d(TextureSampleType::Float { filterable: true });
+    // Group 2: the scene depth and a copy of the frame before the effects
+    // (the shimmer family refracts it: `g_Sampler1`, the frame buffer).
+    let depth_layout = BindGroupLayoutDescriptor::new("mgrr fx depth", &BindGroupLayoutEntries::sequential(ShaderStages::FRAGMENT, (texture_depth_2d(), scene_tex)));
+    let depth_layout_ms = BindGroupLayoutDescriptor::new("mgrr fx depth ms", &BindGroupLayoutEntries::sequential(ShaderStages::FRAGMENT, (texture_depth_2d_multisampled(), scene_tex)));
     let sampler = device.create_sampler(&SamplerDescriptor {
         label: Some("mgrr fx"),
         address_mode_u: AddressMode::ClampToEdge,
@@ -240,6 +254,9 @@ pub struct FxDraws {
     batches: Vec<PreparedBatch>,
     canvas: Texture,
     canvas_view: TextureView,
+    /// The frame before the effects (refraction source).
+    scene: Texture,
+    scene_view: TextureView,
     size: (u32, u32),
 }
 
@@ -272,21 +289,26 @@ fn prepare_fx(
             continue;
         }
         let (w, h) = (view.viewport.z.max(1), view.viewport.w.max(1));
-        let (canvas, canvas_view) = match old {
-            Some(d) if d.size == (w, h) => (d.canvas.clone(), d.canvas_view.clone()),
+        let (canvas, canvas_view, scene, scene_view) = match old {
+            Some(d) if d.size == (w, h) => (d.canvas.clone(), d.canvas_view.clone(), d.scene.clone(), d.scene_view.clone()),
             _ => {
-                let t = device.create_texture(&TextureDescriptor {
-                    label: Some("mgrr fx canvas"),
-                    size: Extent3d { width: w, height: h, depth_or_array_layers: 1 },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: TextureDimension::D2,
-                    format: CANVAS_FORMAT,
-                    usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC | TextureUsages::COPY_DST,
-                    view_formats: &[],
-                });
-                let v = t.create_view(&TextureViewDescriptor::default());
-                (t, v)
+                let make = |label: &'static str, usage: TextureUsages| {
+                    let t = device.create_texture(&TextureDescriptor {
+                        label: Some(label),
+                        size: Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+                        mip_level_count: 1,
+                        sample_count: 1,
+                        dimension: TextureDimension::D2,
+                        format: CANVAS_FORMAT,
+                        usage,
+                        view_formats: &[],
+                    });
+                    let v = t.create_view(&TextureViewDescriptor::default());
+                    (t, v)
+                };
+                let (t, v) = make("mgrr fx canvas", TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC | TextureUsages::COPY_DST);
+                let (st, sv) = make("mgrr fx scene", TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST);
+                (t, v, st, sv)
             }
         };
         let mut uniform = frame.uniform;
@@ -296,7 +318,7 @@ fn prepare_fx(
         let frame_group = device.create_bind_group("mgrr fx frame", &cache.get_bind_group_layout(&pipeline.frame_layout), &BindGroupEntries::single(frame_buf.as_entire_binding()));
         let depth_view = depth.texture().create_view(&TextureViewDescriptor { label: Some("mgrr fx depth"), aspect: TextureAspect::DepthOnly, ..default() });
         let depth_layout = if ms_depth { &pipeline.depth_layout_ms } else { &pipeline.depth_layout };
-        let depth_group = device.create_bind_group("mgrr fx depth", &cache.get_bind_group_layout(depth_layout), &BindGroupEntries::single(&depth_view));
+        let depth_group = device.create_bind_group("mgrr fx depth", &cache.get_bind_group_layout(depth_layout), &BindGroupEntries::sequential((&depth_view, &scene_view)));
         let vbuf = |label: &'static str, bytes: &[u8]| {
             (!bytes.is_empty()).then(|| device.create_buffer_with_data(&BufferInitDescriptor { label: Some(label), contents: bytes, usage: BufferUsages::VERTEX }))
         };
@@ -320,7 +342,7 @@ fn prepare_fx(
             let id = pipelines.specialize(&cache, &pipeline, key);
             batches.push(PreparedBatch { pipeline: id, tex_group: group, kind: b.kind, range: b.range.clone() });
         }
-        commands.entity(entity).insert(FxDraws { frame_group, depth_group, sprites, ribbons, batches, canvas, canvas_view, size: (w, h) });
+        commands.entity(entity).insert(FxDraws { frame_group, depth_group, sprites, ribbons, batches, canvas, canvas_view, scene, scene_view, size: (w, h) });
     }
 }
 
@@ -334,6 +356,7 @@ pub fn fx_pass(view: ViewQuery<(&ViewTarget, &FxDraws)>, cache: Res<PipelineCach
     let encoder = ctx.command_encoder();
     // sRGB → plain copy keeps the bytes (the game's gamma values).
     encoder.copy_texture_to_texture(post.source_texture.as_image_copy(), draws.canvas.as_image_copy(), size);
+    encoder.copy_texture_to_texture(post.source_texture.as_image_copy(), draws.scene.as_image_copy(), size);
     {
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("mgrr effects"),
