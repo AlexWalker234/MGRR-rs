@@ -17,6 +17,7 @@
 //! `docs/player.md`.
 
 pub mod blade;
+pub mod combo;
 pub mod controller;
 pub mod fx;
 pub mod motion;
@@ -121,6 +122,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             _ => loadout.category == 1,
         };
         c.blade_params = params;
+        c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
         info!("blade mode: {} rules, params {params:?}", if prologue { "prologue" } else { "fuel cell" });
         (Animator::controlled(Skeleton::from_wmb(&wmb)), Some(c))

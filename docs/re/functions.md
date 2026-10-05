@@ -108,6 +108,110 @@ motion camera key: the parent tilt in the roll is not applied).
 Counted per row (a row with several addresses counts once): 46
 translated, 20 partial, 5 not started.
 
+## Gameplay logic 1:1 pass (11b / 13c) — coverage summary
+
+Counted per row below (a row with several addresses counts once).
+
+| Subsystem | Before this pass | After |
+|---|---|---|
+| Game camera (`cCameraGame`, `Camera::StateNormal`) | 3 / 31 translated (10 %) | 20 / 31 translated (65 %), 6 partial, 5 not started |
+| Raiden's actions, combos, parry, hit stop, jump | 3 / 31 translated (10 %) | 15 / 31 translated (48 %), 14 partial, 2 not started |
+| Enemy caution manager (`cEnemyCautionStateManager`) | 0 / 14 (0 %) | 6 / 14 translated (43 %), 4 partial, 4 not started |
+| RAY (`Em0200` / `Em020a`, `docs/bosses.md`) | unchanged by this pass | unchanged |
+
+### Game camera — 20 / 31 translated, 6 partial, 5 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00DC7BC0` | `cCameraGame_update` | partial | `FollowCam::tick`: velocity rate 0.15 / 0.35 (`+0x6E0`), manual flag, R3; only `StateNormal` (+ the inferred lock-on overlay) |
+| `0x00DC2F50` | `cCameraGame_selectState` | partial | R3 → `0x00DA0D70`; the other states not chosen |
+| `0x00DB0EE0` | `CameraFactor_readData` | translated | entry layout `+0x10..+0x78` (`CamFactor`) |
+| `0x00DA3530` | factor defaults | translated | `CamParams::default` |
+| `0x00DAE980` | target entry by `ValueFlag` | translated | `CamFactors::target`; groups 31 fov, 30 dist, 29 pivot, 28 AngX, 27 AngY, 26 follow, 25 AngX delay |
+| `0x00DAEB80` | entry selection | partial | `CamFactors::select`: `Flag` bit 31, motion / phase ranges; object ids, areas, situations, sub-phases not evaluated |
+| `0x00DB17F0` | factor work init | translated | `FactorWork::new` (collapse 60 f, limits from `<Common>`, first update resets) |
+| `0x00DC25C0` | factor work update | translated | `FactorWork::update`: ease / delay clocks, AngX control delay, limit ease |
+| `0x00DBAFD0` | current values | translated | `FactorWork::compute` |
+| `0x00DB51C0` | ease value | translated | `Ease::value` (`_CIpow` cases included) |
+| `0x00DA58C0` | S curve | translated | `s_curve` |
+| `0x00DD1F30` | `CameraStateNormal_update` | translated | `FollowCam::tick` order |
+| `0x00DD0E40` | automatic pitch / yaw | partial | `auto_follow`; the high-target pitch case and `0x00DCC900` not |
+| `0x00DB1AB0`, `0x00DBB350` | AngX follow | translated | types 0 / 3 / 4 (1 / 2 are lock-on types) |
+| `0x00DBB3D0`, `0x00DC2D90` | AngY follow | translated | types 0 / 3 / 4 |
+| `0x00DB3540` | `Camera_followPivot` | translated | target point 1.4 m, `ViewFollowH/V` |
+| `0x00DB9880` | stick / mouse input | translated | squared response, dead zones 0.1 / 0.2, 8°/f cap, R3 reset turn |
+| `0x00DA7500`, `0x00DA7570` | sensitivity options | translated | option 5 = 1; inversion flags |
+| `0x00DBD4B0` | distance | translated | `update_dist` (+1 m with enemies within 12 m: `0x00B85D20` → `0x00C4D9A0`); override slots not |
+| `0x00DC4950` | angles | translated | `apply_angles` (150° rule, `atan(3/d)` scale); the timed turn `+0x7C4` not |
+| `0x00DA90C0`, `0x00DA0E40` | pitch / yaw apply | translated | velocity smoothing, 3° step, pitch limits |
+| `0x00DB36C0` | `Camera_updateLookAt` (the eye) | translated | eye height smoothing 0.2, ±1.7 m, off for 120 f after input |
+| `0x00DB82C0` | "camera handled" flag | translated | `update_manual` |
+| `0x00DA0D70` | R3 reset start | translated | |
+| `0x00DB9090` | pivot offset → world | translated | `offset_world` |
+| `0x00DD03E0` | final view | partial | offset + wall test; event blend, shake / sway, collision of other states not |
+| `0x00DCAD20` | wall test | translated | `wall_test` |
+| `0x00DC9770` | camera sphere cast (Havok, layer "CameraGame") | partial | our BVH sweep; Havok's object filter `0x00DBEA90` approximated by skipping `musen` walls |
+| `0x00DCC900`, `0x00DCA7C0` | wall steering while running | not started | |
+| `0x00DBE570`, `0x00DA5CD0` | camera override slots | not started | |
+| `0x00DB8AD0`, `0x00DA0060` | state blend | not started | |
+| `0x00DBE1B0` | hand-held sway | not started | |
+| `0x00DD1CF0`, `0x00DC6F70`, `0x00DB2B80`, `0x00DC6ED0` | `Camera::StateLockOn` (vtable `0x016C3F34`) | not started | inferred overlay kept (`lock_on_overlay`) |
+
+### Raiden — 15 / 31 translated, 14 partial, 2 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00C104B0` | `Pl0000` action dispatcher (input handlers) | partial | the attack / parry handlers below; others in `controller.rs` as before |
+| `0x00C05000` (+ table `0x00C054D4`) | action behaviour jump table | partial | mapped for 0x4F..0x53, 0x6B, 0xB7..0xBC |
+| `0x00C070A0` | attack chooser | partial | light → `0x00C059E0`, strong → `0x51` (state −1); sub-weapon blade types 1..5, ninja-run / dash attacks (`0x74` / `0x75` / `0x69` / `0x6E`) not |
+| `0x00C059E0` | light attack | partial | node graph; the hold `0x53` and the directional `0x61` not |
+| `0x00B7E9B0` | `Pl0000_pickRandomComboNode` | translated | `combo::pick_next` |
+| `0x018A8010`, `0x018A809C` | combo node table / roots | translated | `combo::NODES` / `ROOTS` |
+| `0x00DDE2D0` | the game's LCG | translated | `combo::Lcg` |
+| `0x00B97C70` | `0x4F` light node | translated | blend 1/6 s, homing in the bit-5 window |
+| `0x00B97F00` | `0x50` link | translated | then `0x4F` with blend 4 f |
+| `0x00B98190` | `0x51` strong tree | translated | `combo::strong_next` / `strong_map` |
+| `0x00C08CA0` | strong transitions | translated | `combo::strong_step` |
+| `0x00B986A0`, `0x00C09080` | `0x52` rush + its input | partial | phases and timers; the loop's speed-up per press not |
+| `0x00B9B1D0` | `0x6B` / `0x6C` specials | partial | unit only; the hold extension `0x27A` / `0x27B` not |
+| `0x00C088E0`, `0x00C08B10`, `0x00C0FFA0` | light / link / strong handlers | partial | combo windows (bits 1 / 25), move cancel at stick 300 / run 900 |
+| `0x00B8CD60` | `Pl0000_tryParry` | translated | buffer + target within 60° |
+| `0x00A9A4C0` | `Pl0000_updatePadInput` | partial | press buffers, parry buffer (stick 1–14 f); other buffers not |
+| `0x00B96BD0` | parry stance `0xB7` | translated | snap, bit-11 window |
+| `0x00B96FA0` | parried `0xB8..0xBC` | translated | units `0x3E0` / `0x3DA` / `0x3DB` / `0x3DC`, bit-11 slow |
+| `0x00BE9590` | `Pl0000_enemyHitCheck` | partial | parry window, perfect = Flag1 bit 12/13/14 by difficulty; the record flags `0x100` (guard break) / `0x1000` not produced by our enemies |
+| `0x00C04430` | Raiden's damage handler | not started | reaction levels from the hit level (`<4` 0, 4–5 `0xC5`, 6–7 `0xC6`, 8–10 `0xC9` / `0xCB`) located |
+| `0x00B7AB80` | hit stop (`+0x343C`) | translated | `Slow::hit_stop` |
+| `0x00ABB5E8` | `Flag0` bit 14 / 15 / 16 hit stops | translated | 0.01 / 0.05 / 0.1 |
+| `0x00BC27A0` | `Pl0000_updateSlow` | partial | hit-stop group scale added; groups as before |
+| `0x00B8AE90`, `0x00B8AD30` | `Pl0000_jumpVelocity` | translated | |
+| `0x00BAB960`, `0x00BDEE30`, `0x00BABA60`, `0x00BABBC0` | `JumpStatePl0010` | partial | units 0x5B / 0x5C → 0x5E / 0x5F, air velocity, landing; the vertical rise (proxy gravity off) not translated |
+| `0x00BDE9A0` | `FreeFallStatePl0010_execute` | partial | air velocity |
+| `0x00C0EB60` | idle handler | partial | walk above 300, run above 900 |
+| `0x00B79E20` | `Pl0000_initButtonMasks` | translated | (earlier) |
+| `0x008EBEC0` | `CharacterControl_createCapsule` | translated | 1.8 / 0.35 (earlier) |
+| `0x00BC9930` | `Pl0010Constant_read` | translated | offsets `+0x14C..` (kMaxVelocityOfJump `+0x15C`) |
+| `hkpCharacterProxy` setup | slope / step / snap | not started | |
+
+### Enemy caution manager — 6 / 14 translated, 4 partial, 4 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update`; the noise test `0x00C46EF0` and the group sharing `0x00A88C40` not |
+| `0x00A82B40` | table install | translated | `CautionRow::install` (yaw limits squared) |
+| `DAT_018A7C18` (`DAT_018A7B88` alt) | caution table | translated | `DEFAULT_TABLE` |
+| `0x00A88B50`, `0x00A85340` | set level | translated | `set_level` |
+| `0x00A87FF0` | level up | translated | `up` |
+| `0x00A88080` | battle | translated | `battle` |
+| `0x00A87EA0` (+ `0x00A873E0`..`0x00A877B0`) | level change and callbacks | partial | enter 2 / 3 / 4; exits (`vtable +0x2A4` / `+0x2A8`) not |
+| `0x00A85AA0` | target height 2.1 m | translated | |
+| `0x00A853D0` | line of sight | partial | a ray to the body's middle |
+| `0x00B48ED0` | `Em0010_onNotice` | partial | action 4 |
+| `0x00B490E0`, `0x00B491F0` | drop-back callbacks (`0x20` / `7`, `0x21`) | not started | |
+| `0x00A85670`, `0x00A85780` | group alert | not started | inferred corps alert kept |
+| `0x00B3FF10` | target point update | not started | |
+| `0x00B403F0` | enemy message handler | not started | messages 1 → notice, 2 → battle, `0x17` RPG fire … |
+
 ## Front-end, saves, HUD (subsystem 17)
 
 | Address | Name | Subsystem | Status | Notes |

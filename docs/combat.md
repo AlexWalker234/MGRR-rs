@@ -72,17 +72,23 @@ the hit level.
 
 ## Parry *(exe)*
 
-`Pl0000_tryParry` (`0x00B8CD60`): the light attack with the left stick pointing within
-60° (`0x00B87DF0(π/3)`) of an enemy whose attack is coming. "Coming" means Raiden is
-inside a soldier's `No 0` area, or the soldier is in an attack action within 4 m and
-early in its swing *(inferred)*. Raiden then takes the stance (map `0x3DF`) for a 90-frame
-window (`+0xB90`), and can parry out of his own attacks in their cancel windows too.
+`Pl0000_tryParry` (`0x00B8CD60`, input from `Pl0000_updatePadInput` `0x00A9A4C0`): the
+light attack pressed while the left stick has been pushed for 1–14 frames, with the
+target within 60° (`0x00B87DF0(π/3)`) of that stick direction (`docs/player.md`
+"Parry"). No attack has to be coming. Raiden then takes the stance (map `0x3DF`) with a
+90-frame counter (`+0xB90`); the attack handlers call it too, so he parries out of his
+own attacks.
 
-* A hit inside the window is **parried**: `0x3DA` / `0x3DB` alternate,
-  `core_se_grd_sword`, and the soldier is knocked back (`0xA0002`, `5010`).
-* A hit in the first 10 frames is a **perfect parry** *(inferred window)*: the counter
-  `0x3E0` with the stance's slow `Pl0000_startSlow(45, 1, 0.1)` (the world at 0.1 for
-  45 frames). The soldier goes into the stun reaction `0xA0005` (*inferred* mapping: the
+* A hit inside the stance's `Flag0` bit-11 window (0–70 frames) is **parried**
+  (`Pl0000_enemyHitCheck` `0x00BE9590`): `0x3DA` / `0x3DB` alternate,
+  `core_se_grd_sword`, a 15-frame 0.1 hit stop, and the soldier is knocked back
+  (`0xA0002`, `5010`).
+* Inside the stance's `Flag1` bit 12 / 13 / 14 window (Easy 0.62 s, Normal 0.45 s, Hard
+  and above 0.30 s) it is a **perfect parry** *(exe)*, unless the attack's hit record
+  carries `0x1000`: the counter `0x3E0` whose bit-11 window starts
+  `Pl0000_startSlow(45, 1, 0.1)` (the world at 0.1 for 45 frames), and the attacker is
+  told 4 instead of 2 (`vtable +0x198`). The soldier goes into the stun reaction
+  `0xA0005` (*inferred* mapping: the
   exe enters it on the hit flag `0x800000`, whose producer was not traced): down
   (`0x1A7`, `Em0010_5143`) and lying (`0x1A8` loop) for parameter `0x47` = 10 s; a hit
   plays `0x1E3` / `0x1E4` (`0xA0006`) then lies again (`0xA0008`). In these reactions
@@ -99,9 +105,10 @@ parry: core 52, a perfect one core 53. A cut section: core 93 + 52 with
 `core_se_hit_cyborg` / `core_se_section_blood` (soldiers), core 50 + 55 with
 `core_se_section_spark` / `em0030_se_dmg_blood` (Gekko); debris bursts after its
 `debrisExplodeParameter` wait with core 55 *(effect ids inferred: the exe's per-hit
-choice was not traced)*. **Hit-stop**: Raiden's motion and the world hold 2 frames for a
-light blow, 4 for a heavy one *(inferred lengths: the attack edit record's
-`HitStopTime`, `0x00D75D00`, has no data in the install)*.
+choice was not traced)*. **Hit stop** *(exe)*: none on Raiden's landed blows. The exe's
+hit stops are the parry's (`0x00B7AB80(15, 0.1)`: every time group at 0.1) and the
+motions' `Flag0` bit 14 / 15 / 16 windows (`0x00ABB5E8`: 0.01 / 0.05 / 0.1); the earlier
+inferred 2 / 4-frame stop was removed.
 
 ## Target and lock-on
 
@@ -284,7 +291,7 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 | Area | Exe | Here | Why |
 |---|---|---|---|
 | Hit tests | Havok shape casts of the attack shapes against the hit bodies | capsule / box vs the hulls' bone-space boxes, sampled segment–box distance | shapes' consumer not traced |
-| Perfect parry | timing test not traced; the stun `0xA0005` follows hit flag `0x800000` | first 10 frames of the stance; the perfect parry puts the soldier in `0xA0005` | flag producer not traced |
+| Perfect parry | the stance's Flag1 window by difficulty (exe, as here); the attacker told 4; the stun `0xA0005` follows hit flag `0x800000` | the perfect parry puts the soldier in `0xA0005`; hit records never carry `0x100` / `0x1000` | the soldier-side mapping and the record flags' producer not traced |
 | Cut permission | the Zandatsu-able flag (`+0x68C`) of the stun reactions; `CutInfo` regions for the rest | the flag (exe) for whole-body cuts, a torso test (pelvis / chest, 0.15 m) to tell them from limbs; else a 20-damage heavy hit | regions' producer not traced |
 | Weak-point markers | `cWeakPointDisp` fed by the enemy info manager's Zan target list | Zandatsu-able enemies' datsu targets (RAY's body during the free cut, forced); lit = the aim plane within the target's size | the list's feeding for these enemies not traced |
 | Spine | gut object `BehaviorDatsu`: the target test, the bone's pose, motions + cloth, riding the piece, dropped → `naizou_syo` pickup | the test, pose, motions and riding as the exe; no cloth simulation (the `0002` pose stays rigid); in the hand: centre in the palm, the hand's rotation; glow colour through `prefogcolor_enhance`; dropped spines fall and go after 1 s | hand attach, cloth and pickups not done |
@@ -292,8 +299,8 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 | Zandatsu camera | the Zangeki / Datsu camera states | eased close-up of Raiden's left side, 40° | not traced |
 | Lock-on | `Camera::StateLockOn` update | `CameraFactorEnemy` window / elevation / distance eased at 0.08 a frame; `LockOnHeightBase`, predictive rate and the look-up / look-down limits unused | update not traced |
 | Lock-on marker | `cLockOnMarkerDisp` update | states 5 + 2, hold, 1; node 11 at 1× (file 3×) | update not traced |
-| Raiden reactions | the exe's choice of `4000..4018` and knock-downs | by direction, light / medium by hit level ≥ 14 | inferred |
+| Raiden reactions | `0x00C04430`: level from the hit's level byte (`<4` flinch, 4–5 `0xC5`, 6–7 `0xC6`, 8–10 `0xC9` / `0xCB`), 10 flinches → `0xC5`, 6 `0xC5` → `0xC6` | by direction, light / medium by hit level ≥ 14 | located, not translated |
 | Hit effects | per-hit effect choice (`em0010.eff`, `em0030.eff`, `core`) | core 50 / 52 / 53 / 55 / 93 as above | effect ids per hit not traced |
-| Hit-stop | `HitStopTime` per attack | 2 / 4 frames | data not in the install |
+| Hit-stop | parry 15 f at 0.1; `Flag0` bits 14–16 windows | the same (exe) | — |
 | Limb / leg cuts | `CutInfo.bxm` regions, `0x00B392C0` / `0x00B688A0` cut kinds | joints on the far side of the plane | regions' producer not traced |
 | UI masks | `cUIDrawMask` stencil | mask children not drawn, nothing clipped | stencil pass not done |
