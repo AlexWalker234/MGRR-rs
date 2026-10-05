@@ -192,3 +192,23 @@ vertical gradient), `filter05` bright pass, `filter06`/`filter07` horizontal / v
   pipeline (`ModelShaderShadowCaster*`, `ModelShaderNewShadowReceiver*`).
 * `wtr` shaders: depth-faded water fog (`g_WtrFogColor`, `g_Z_sampler`); the visible
   sea surface comes from the effect water shaders.
+
+## Post chain (located, not ported)
+
+This was read from `0x00EBBFD0`; `0x00EBDF20` is its sibling.
+
+**Pass order in the frame** (`0x00A3AEC0`):
+
+* Slot 7: the scene passes.
+* Slot 0x5E: `0x00A20AE0`.
+* Slot 0x62: the final composite `0x00A3AB10`. It calls `0x00A20B10`, then `0x00EB84F0`, which draws `filter00` with the colour-shift wobble at `0x01B83D40..`.
+
+**Glare chain in `0x00EBBFD0`, step by step:**
+
+1. Inputs: Work `+0x40..+0x4C` (`glareColor` × alpha) and `+0x3C` / `+0x74`. The `kido` terms come from `0x018D5DF0` (`hdr_range` × 2).
+2. Set up the `0x00FCE010` / `0x00FCE080` blocks (not traced).
+3. Draw the frame into the 320×176 target `0x01BE0930 + 0x50·k` with `0x00EAE060` (Filter01 / 02 / 03 / 05 / 06 / 07 by mode, blend none / alpha / add).
+4. Extract the bright parts: c185 = `glareColor` × alpha, clamped below to 0.1 (`0x00EB0A90`).
+5. Blur: 80×48 (`0x01BE0A20`), then twice at 48×32 (`0x01BE0A70`). Each blur's c185 comes from the table at `0x016D45EC..`.
+6. Composite: up to four full-screen `0x01EDCB50` draws with the alphas at `0x01EDDA1C..0x01EDDA58`.
+7. Exposure passes: `0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` (the `kido_*` adaptation).
