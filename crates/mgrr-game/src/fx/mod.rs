@@ -140,6 +140,11 @@ pub struct Effects {
     /// `EffectAttr.bxm` (attribute calls of type-104 records), set by
     /// `player::fx`.
     pub attrs: Option<Arc<crate::player::fx::AttrTable>>,
+    /// The camera shake the type-20 objects set (`cCameraShakeAxis` slot
+    /// 0); the camera updates and applies it (`camera::scripted_camera`).
+    pub shake: mgrr_fx::esp_shake::CameraShake,
+    /// The shake's sign generator (the game's `0x00DDE300` stand-in).
+    pub shake_rng: u32,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -174,6 +179,8 @@ impl Effects {
             sounds: Vec::new(),
             stats: FxStats::default(),
             attrs: None,
+            shake: Default::default(),
+            shake_rng: 0x1234_5678,
         }
     }
 
@@ -434,14 +441,22 @@ impl Effects {
         let pdt = self.player_time_scale;
         let mut calls = Vec::new();
         let mut owner_calls = Vec::new();
+        let mut shakes = Vec::new();
         for l in &mut self.live {
             l.fx.flags = flags;
             l.fx.step(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref());
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
             l.fx.take_attr_calls(&mut calls);
+            l.fx.take_shakes(&mut shakes);
             let root = l.fx.attach.as_ref().map(|a| a.root);
             owner_calls.extend(calls.drain(..).map(|c| (c, root)));
+        }
+        // The camera shakes of the type-20 objects (`0x00DB1FC0` / `0x00DA39C0`).
+        for s in &shakes {
+            let rng = &mut self.shake_rng;
+            self.shake.set(s, || shake_rand(rng));
+            debug!("camera shake {s:?}");
         }
         // The type-104 objects' attribute calls (their effects start now).
         for (c, root) in owner_calls {
@@ -887,4 +902,11 @@ fn build_frame(
     if std::env::var_os("MGRR_FX_LOG").is_some() && !frame.batches.is_empty() {
         debug!("fx draws: {} with the game's shaders, {} stand-in sprites, {} strip vertices", frame.esp_draws.len(), frame.sprites.len(), frame.ribbons.len());
     }
+}
+
+/// A random value in [-1, 1] for the camera shake's signs (the game's
+/// object generator `0x00DDE300` form: `s = s * 0x19660D + 0x3C6EF35F`).
+pub fn shake_rand(s: &mut u32) -> f32 {
+    *s = s.wrapping_mul(0x19660D).wrapping_add(0x3C6E_F35F);
+    1.0 - 2.0 * ((*s >> 8) as f32 / 16_777_215.0)
 }

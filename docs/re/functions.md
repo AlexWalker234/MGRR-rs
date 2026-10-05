@@ -21,8 +21,8 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 8 | 3 | 4 | 1 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 8 | 6 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 10 | 16 | 238 |
-| **Total** | **349** | **66 (19%)** | **38** | **245** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 13 | 16 | 235 |
+| **Total** | **355** | **72 (20%)** | **39** | **244** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -172,6 +172,17 @@ the surface test and `EffectAttr.bxm` lookup in `mgrr-game` `Effects::run_attr_c
 | `0x009F3F30` | surface call (ray, orientation modes 0..4) | P | mode 4 *inferred* (garbled decompile); collision mask 0x15 / hit categories not modelled |
 | `0x009F4BA0` | call where the object is | P | the drawn-frame branch takes the oriented quad's matrix; orientation modes not applied there |
 | `0x009F26B0` → `0x009E5FD0` / `0x009E5D90` | attribute lookup, effect matrix | P | attribute = the body's `M###`; repeat limit, stage remap `0x01B7A938`, follow flag not applied |
+
+Camera shake (type 20; `crates/mgrr-fx/src/esp_shake.rs`, applied by
+`mgrr-game` `camera::scripted_camera`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F34640` / `0x00F17840` / `0x00ED8630` | type 20 init / update / draw (none) | T | `ShakeProxy`; the pause test `0x009D58F0` and the manager's shake switch `+0x1ED4` taken as off |
+| `0x00DB1FC0` / `0x00DA39C0` | set jitter / axis shake (slot 0) | T | `CameraShake::set` |
+| `0x00DA3EF0` → `0x00DA3B30` | shake update | T | frame time `0x01BE942C` taken as 1 frame |
+| `0x00DA3F20` → `0x00DA3CA0` | shake offset (camera-yaw frame) | T | |
+| `0x00DB1E20` / `0x00DB53C0` | strongest slot → eye / target offset | P | one slot; the rotation offset not applied |
 
 GPU multi-particles (`crates/mgrr-fx/src/esp_multi.rs`; the game's own
 shaders draw the shared meshes in `mgrr-game` `fx/render.rs`):

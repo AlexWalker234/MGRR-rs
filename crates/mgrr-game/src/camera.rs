@@ -252,6 +252,7 @@ fn scripted_camera(
     mut yaw_out: ResMut<crate::player::CameraYaw>,
     mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
     (combat, event_cam): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>),
+    mut fx: Option<ResMut<crate::fx::Effects>>,
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -282,7 +283,17 @@ fn scripted_camera(
                 }
             }
         }
-        _ => {}
+        _ => return,
+    }
+    // The effects' camera shake (`0x00DC8060`: the slots update once a
+    // frame, then the strongest one's offset moves the eye and the target,
+    // `0x00DB53C0`). DEVIATION: its rotation offset is not applied.
+    if let Some(fx) = fx.as_deref_mut() {
+        let (shake, rng) = (&mut fx.shake, &mut fx.shake_rng);
+        shake.update(1.0, || crate::fx::shake_rand(rng));
+        let fwd = t.forward().as_vec3();
+        let (off, _) = shake.evaluate(t.translation, t.translation + fwd);
+        t.translation += off;
     }
 }
 

@@ -23,6 +23,7 @@
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
+use crate::esp_shake::{ShakeProxy, ShakeRequest};
 use crate::esp_multi::{Multi, MultiDraw};
 use crate::rng::Rng;
 use crate::{EffectLibrary, PackId, RecordDef, CORE_PACK};
@@ -295,6 +296,8 @@ pub enum KindClass {
     /// 104: an attribute call (`esp_attr`): asks the game for the effect of
     /// an `EffectAttr.bxm` call on the surface below (`take_attr_calls`).
     AttrCall,
+    /// 20: the camera shake (`esp_shake`; `take_shakes`).
+    Shake,
     /// Not simulated (camera shake, vibration, post filters, ...).
     Unsupported,
 }
@@ -313,6 +316,7 @@ pub fn class_of(kind: i16) -> KindClass {
         47 => KindClass::Model,
         41 | 45 => KindClass::MultiGpu,
         104 => KindClass::AttrCall,
+        20 => KindClass::Shake,
         40 | 42 | 43 | 46 | 48 => KindClass::Multi,
         1 => KindClass::Spawner,
         2 => KindClass::SubEffect,
@@ -420,6 +424,8 @@ struct Particle {
     multi: Option<Multi>,
     /// The attribute-call state (`KindClass::AttrCall`).
     attr: Option<AttrProxy>,
+    /// The camera-shake state (`KindClass::Shake`).
+    shake: Option<ShakeProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -576,6 +582,8 @@ pub struct EffectInstance {
     stopped: bool,
     /// Attribute calls of type-104 objects not yet taken (`take_attr_calls`).
     attr_calls: Vec<AttrCall>,
+    /// Camera shakes the type-20 objects set this step (`take_shakes`).
+    shakes: Vec<ShakeRequest>,
     /// Frames since every emitter stopped.
     idle: f32,
     /// The camera position / forward of the last step (camera-relative
@@ -638,6 +646,7 @@ impl EffectInstance {
             children: Vec::new(),
             stopped: false,
             attr_calls: Vec::new(),
+            shakes: Vec::new(),
             idle: 0.0,
             eye: Vec3::ZERO,
             fwd: Vec3::Z,
@@ -716,6 +725,14 @@ impl EffectInstance {
     }
 
     /// Sounds started during the last step (drained).
+    /// Moves out the camera shakes (type 20) of the last steps.
+    pub fn take_shakes(&mut self, out: &mut Vec<ShakeRequest>) {
+        out.append(&mut self.shakes);
+        for c in &mut self.children {
+            c.take_shakes(out);
+        }
+    }
+
     /// Moves out the attribute calls (type 104) of the last steps.
     pub fn take_attr_calls(&mut self, out: &mut Vec<AttrCall>) {
         out.append(&mut self.attr_calls);
@@ -872,6 +889,7 @@ impl EffectInstance {
         });
         let mut emissions = Vec::new();
         let mut attr_calls = Vec::new();
+        let mut shakes = Vec::new();
         let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
@@ -889,6 +907,14 @@ impl EffectInstance {
                     if !p.esp.dead() {
                         if let Some(c) = a.fire(&mut p.esp, &blocks, &cam) {
                             attr_calls.push(c);
+                        }
+                    }
+                }
+                // `0x00F17840`: the camera shake, every update.
+                if let Some(sp) = &p.shake {
+                    if !p.esp.dead() {
+                        if let Some(s) = sp.fire(&p.esp, &blocks, eye, inst_alpha) {
+                            shakes.push(s);
                         }
                     }
                 }
@@ -992,6 +1018,10 @@ impl EffectInstance {
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
                     p.attr = attr;
+                    if class == KindClass::Shake {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        p.shake = Some(ShakeProxy::init(&blk(8), &blk(7)));
+                    }
                     e.particles.push(p);
                 }
                 e.done = e.emt.done;
@@ -1000,6 +1030,7 @@ impl EffectInstance {
         self.lights = lights;
         self.sounds.extend(sounds);
         self.attr_calls.extend(attr_calls);
+        self.shakes.extend(shakes);
         for s in spawns {
             self.start_child(lib, s, view);
         }
@@ -1328,7 +1359,7 @@ impl EffectInstance {
                     // Trail objects draw only their strip (`ribbons`).
                     _ if class == KindClass::Trail => {}
                     // Attribute calls draw nothing (`0x009CFE70`).
-                    _ if class == KindClass::AttrCall => {}
+                    _ if class == KindClass::AttrCall || class == KindClass::Shake => {}
                     // DEVIATION: lights (`esp08`) are drawn as glows on the
                     // surfaces within their radius, the way the effect
                     // shader `espshaderpointlight3d` masks a sprite by its
@@ -1909,6 +1940,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         esp: o,
         multi: None,
         attr: None,
+        shake: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
@@ -2030,6 +2062,7 @@ mod tests {
             children: Vec::new(),
             stopped: false,
             attr_calls: Vec::new(),
+            shakes: Vec::new(),
             idle: 0.0,
             eye: Vec3::ZERO,
             fwd: Vec3::Z,
