@@ -21,6 +21,7 @@
 //! `dt` = the world time scale in frames (1 at full speed), applying rates
 //! as `x · dt` and per-frame multipliers as `m^dt`.
 
+use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::rng::Rng;
 use crate::{EffectLibrary, PackId, RecordDef, CORE_PACK};
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
@@ -223,6 +224,9 @@ pub struct ViewInfo {
     pub view_proj: Mat4,
     pub eye: Vec3,
     pub forward: Vec3,
+    /// Camera axes in world space (the billboard basis, `0x00F0CCE0`).
+    pub right: Vec3,
+    pub up: Vec3,
     /// Unit vector toward the sun (the stage's key light): sun flares sit
     /// 1000 m from the camera along it (`0x009CDEB0`).
     pub sun: Option<Vec3>,
@@ -377,26 +381,20 @@ struct Sub {
     phase: f32,
 }
 
+/// An emitted object: the translated `cEsp` state (`esp::Esp`) plus what
+/// the classes not translated yet keep (trail history, burst
+/// sub-particles). The other fields mirror the object after each step for
+/// the drawing code: world position, drawn rotation, size (x, y / x),
+/// colour, frame.
 #[derive(Debug, Clone)]
 struct Particle {
+    esp: Esp,
     pos: Vec3,
-    vel: Vec3,
     age: f32,
     rot: Vec3,
-    spin: Vec3,
     size: Vec2,
-    base_size: Vec2,
-    size_vel: Vec2,
     color: Vec4,
-    base_color: Vec4,
-    alpha_decay: f32,
-    color_t: f32,
-    size_t: f32,
-    faded_in: bool,
-    /// Flipbook: current frame (float), last frame, speed (frames / frame).
     frame: f32,
-    frame_end: u16,
-    frame_speed: f32,
     flip: Flip,
     /// The particle lives in world space (free from the effect transform).
     world: bool,
@@ -409,16 +407,34 @@ struct Particle {
     subs: Option<Vec<Sub>>,
 }
 
+impl Particle {
+    /// Mirrors the object's state into the drawing fields.
+    fn sync(&mut self) {
+        let o = &self.esp;
+        self.world = o.bone != Part::BONE_SCREEN;
+        self.pos = o.wpos.truncate();
+        self.age = o.age;
+        self.rot = o.wrot.truncate();
+        let x = o.draw_size.x;
+        self.size = Vec2::new(x, if x != 0.0 { o.draw_size.y / x } else { 0.0 });
+        self.color = o.col;
+        self.frame = o.frame as f32;
+        self.flip = Flip { u: o.f38 & 0x8_0000 != 0, v: o.f38 & 0x4_0000 != 0 };
+        self.dead = o.dead();
+    }
+}
+
 #[derive(Debug, Clone)]
 struct EmitterState {
     record: usize,
-    /// Frames until the next spawn event (`+0x550`).
-    timer: f32,
-    /// Accumulated emission time (`+0x560`).
-    emitted: f32,
+    /// The translated record emitter (`espEmt<EMIF+4>`).
+    emt: esp::Emitter,
+    /// The bone the record's objects follow, when the effect is attached.
+    bone: Option<i16>,
     done: bool,
+    /// Generator of the parts not translated yet (spawner choices, burst
+    /// sub-particles).
     rng: Rng,
-    origin: Vec3,
     particles: Vec<Particle>,
 }
 
@@ -515,6 +531,13 @@ pub struct EffectInstance {
     pub local: Mat4,
     age: f32,
     seed: u32,
+    /// The instance's generator (`+0x114`) and the seed handed to started
+    /// records (`+0x4D0`).
+    rng: esp::EspRng,
+    seed_acc: u32,
+    /// Camera axes of the last step (billboards).
+    cam_right: Vec3,
+    cam_up: Vec3,
     /// Records not started yet (start delay not reached).
     pending: Vec<usize>,
     emitters: Vec<EmitterState>,
@@ -573,6 +596,10 @@ impl EffectInstance {
             local: Mat4::IDENTITY,
             age: 0.0,
             seed,
+            rng: esp::EspRng(seed),
+            seed_acc: seed,
+            cam_right: Vec3::X,
+            cam_up: Vec3::Y,
             pending,
             emitters: Vec::new(),
             children: Vec::new(),
@@ -694,12 +721,46 @@ impl EffectInstance {
         self.seed
     }
 
+    /// The bone a record's emitter follows on the attached character
+    /// (`0x00EFCBB0`): its id and world matrix (-1 = the root). `None` =
+    /// not attached (free, screen or camera-relative records).
+    fn bone_of(&self, r: &RecordDef) -> Option<(i16, Mat4)> {
+        if (-13..=-4).contains(&r.part.bone) {
+            return None;
+        }
+        let a = self.attach.as_ref()?;
+        let mut bone = r.part.bone;
+        if r.part.group == Part::TOP_GROUP && bone > Part::BONE_FREE {
+            if let Some(b) = self.bone {
+                bone = b;
+            }
+        }
+        match bone {
+            b if b >= 0 => a.bone(b).map(|m| (b, m)),
+            -1 => Some((-1, a.root)),
+            _ => None,
+        }
+    }
+
+    /// The frame an emitter starts from (`+0x4E0`, the instance's matrix):
+    /// the offset after the bone for attached records, else the effect's
+    /// transform (the camera-relative frame for bones -4..-13).
+    fn emitter_base(&self, r: &RecordDef, attached: bool) -> Mat4 {
+        if attached {
+            self.local
+        } else {
+            self.frame_of(r)
+        }
+    }
+
     /// Advances one game frame scaled by `dt` (the world time scale).
     pub fn step(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>) {
         self.lights.clear();
         if let Some(v) = view {
             self.eye = v.eye;
             self.fwd = v.forward;
+            self.cam_right = v.right;
+            self.cam_up = v.up;
             self.view_proj = Some(v.view_proj);
         }
         let prev = if self.frame == 0 { -1.0 } else { self.age };
@@ -721,15 +782,22 @@ impl EffectInstance {
             });
             for i in started {
                 let r = &records[i];
-                let seed = if r.part.seed != 0 { r.part.seed as u32 * 0x9E37 } else { self.next_seed() };
-                let origin = r.emitter_movement.as_ref().map_or(Vec3::ZERO, |m| Vec3::from(m.offset));
+                // `0x00F12490`: the instance's seed advances by a random
+                // 0..0xFFFF per record started (`+0x4D0`).
+                self.seed_acc = self.seed_acc.wrapping_add(self.rng.int(0, 0xFFFF) & 0xFFFF);
+                let seed = self.seed_acc;
+                let (bone, bone_m) = match self.bone_of(r) {
+                    Some((b, m)) => (b, Some(m)),
+                    None => (r.part.bone, None),
+                };
+                let base = self.emitter_base(r, bone_m.is_some());
+                let emt = esp::Emitter::init(&Blocks::emitter(&r.raw), &r.raw, base, seed, bone, bone_m);
                 self.emitters.push(EmitterState {
                     record: i,
-                    timer: 0.0,
-                    emitted: 0.0,
+                    emt,
+                    bone: bone_m.map(|_| bone),
                     done: false,
                     rng: Rng::new(seed.wrapping_mul(31).wrapping_add(i as u32 * 7919)),
-                    origin,
                     particles: Vec::new(),
                 });
             }
@@ -738,29 +806,46 @@ impl EffectInstance {
         let inst_alpha = self.alpha;
         let records = self.records.clone();
         let frames: Vec<Mat4> = self.emitters.iter().map(|e| self.frame_of(&records[e.record])).collect();
+        // The bones the attached emitters follow, this step.
+        let bones: Vec<Option<Mat4>> = self
+            .emitters
+            .iter()
+            .map(|e| {
+                let a = self.attach.as_ref()?;
+                match e.bone? {
+                    b if b >= 0 => a.bone(b),
+                    _ => Some(a.root),
+                }
+            })
+            .collect();
+        let bases: Vec<Mat4> = self.emitters.iter().zip(&bones).map(|(e, b)| self.emitter_base(&records[e.record], b.is_some())).collect();
         let mut spawns: Vec<Spawn> = Vec::new();
         let mut lights = Vec::new();
         let mut sounds = Vec::new();
         let (eye, fwd, flags) = (self.eye, self.fwd, self.flags);
-        for (e, &m) in self.emitters.iter_mut().zip(&frames) {
+        let mut emissions = Vec::new();
+        for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
             let class = class_of(r.part.kind);
+            let blocks = Blocks::object(&r.raw);
             for p in &mut e.particles {
-                step_particle(p, r, dt);
+                // `0x00F12A40` (the shared object step).
+                let ctx = StepCtx { time_scale: dt, bone: if p.esp.attached { bone } else { None } };
+                p.esp.step(&blocks, &ctx);
+                if class == KindClass::Ambient {
+                    // World positions wrapped into the box around its
+                    // centre (`0x00F0DD70`).
+                    let c = ambient_centre(r, eye, fwd);
+                    let (rr, hh) = ambient_box(r);
+                    let wrap = |x: f32, h: f32| (x + h).rem_euclid(2.0 * h) - h;
+                    let rel = p.esp.pos.truncate() - c;
+                    let w = c + Vec3::new(wrap(rel.x, rr), wrap(rel.y, hh), wrap(rel.z, rr));
+                    let d = w - p.esp.pos.truncate();
+                    p.esp.pos += d.extend(0.0);
+                    p.esp.wpos += d.extend(0.0);
+                }
+                p.sync();
                 match class {
-                    KindClass::Ambient => {
-                        // World positions wrapped into the box around its
-                        // centre (`0x00F0DD70`).
-                        let c = ambient_centre(r, eye, fwd);
-                        if !p.world {
-                            p.pos += c;
-                            p.world = true;
-                        }
-                        let (rr, hh) = ambient_box(r);
-                        let wrap = |x: f32, h: f32| (x + h).rem_euclid(2.0 * h) - h;
-                        let rel = p.pos - c;
-                        p.pos = c + Vec3::new(wrap(rel.x, rr), wrap(rel.y, hh), wrap(rel.z, rr));
-                    }
                     KindClass::Trail => {
                         let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                         let n = trail_samples(r);
@@ -797,15 +882,40 @@ impl EffectInstance {
                         let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                         let a = p.color.w.clamp(0.0, 8.0);
                         if a > 0.01 && p.size.x > 0.0 {
-                            lights.push(Light { position: world, color: p.color.truncate() * a * inst_alpha, radius: p.size.x * scale_of(&m) });
+                            lights.push(Light { position: world, color: p.color.truncate() * a * inst_alpha, radius: p.size.x });
                         }
                     }
                     _ => {}
                 }
             }
-            e.particles.retain(|p| !p.dead && p.alive(r));
+            e.particles.retain(|p| !p.dead);
             if !e.done {
-                emit(e, r, scale, &m, dt);
+                // `0x00F1DAD0`: the emitter's step and the objects it creates
+                // (`0x00F2D190` each, then scaled by the emitter).
+                e.emt.base = base;
+                let ctx = StepCtx { time_scale: dt, bone };
+                emissions.clear();
+                e.emt.step(&Blocks::emitter(&r.raw), &ctx, &mut emissions);
+                for em in &emissions {
+                    if e.particles.len() >= MAX_PARTICLES {
+                        break;
+                    }
+                    let s = esp::Spawn {
+                        matrix: em.matrix,
+                        seed: em.seed,
+                        bone: e.emt.obj.bone,
+                        bone_matrix: if e.emt.obj.attached && r.emitter.substeps == 0 { bone } else { None },
+                        frames: r.frames as u32,
+                        inst_scale: scale,
+                    };
+                    let mut o = Esp::init(&blocks, &s);
+                    e.emt.adopt(&mut o, em.rot_add);
+                    o.world(&blocks, s.bone_matrix.as_ref());
+                    o.draw_size(&blocks, s.bone_matrix.as_ref());
+                    let p = new_particle(o, r, &mut e.rng);
+                    e.particles.push(p);
+                }
+                e.done = e.emt.done;
             }
         }
         self.lights = lights;
@@ -906,12 +1016,62 @@ impl EffectInstance {
         }
     }
 
+    /// Every emitter and object with its state (verification output of
+    /// `mgrr-tool fx-sim`).
+    pub fn debug_dump(&self) -> String {
+        use std::fmt::Write;
+        let mut s = String::new();
+        for e in &self.emitters {
+            let r = &self.records[e.record];
+            let o = &e.emt.obj;
+            let _ = writeln!(
+                s,
+                "rec {:>2} kind {:>3} emt age {:.2} timer {:.3} emitted {:.3} spawned {} done {} pos {:.3?} draw {:.3?} col {:.3?} objs {}",
+                e.record,
+                r.part.kind,
+                o.age,
+                e.emt.timer,
+                e.emt.emitted,
+                e.emt.spawned,
+                e.done,
+                o.pos.truncate(),
+                o.draw_size,
+                o.col,
+                e.particles.len()
+            );
+            for p in &e.particles {
+                let o = &p.esp;
+                let _ = writeln!(
+                    s,
+                    "   age {:.2} wpos {:.4?} vel {:.4?} rot {:.3?} draw {:.4?} col {:.4?} frame {} rng {:08x} f30 {:08x}",
+                    o.age,
+                    o.wpos.truncate(),
+                    o.vel.truncate(),
+                    o.wrot.truncate(),
+                    o.draw_size,
+                    o.col,
+                    o.frame,
+                    o.rng.0,
+                    o.f30
+                );
+            }
+        }
+        for c in &self.children {
+            let _ = writeln!(s, "child {}:{:03} group {}", c.pack, c.id, c.group);
+            s.push_str(&c.debug_dump());
+        }
+        s
+    }
+
     /// Appends this frame's sprites.
     pub fn sprites(&self, lib: &EffectLibrary, out: &mut Vec<Sprite>) {
         for e in &self.emitters {
             let r = &self.records[e.record];
             let m = self.frame_of(r);
-            let ms = scale_of(&m);
+            let ms = 1.0;
+            let blocks = Blocks::object(&r.raw);
+            let (mv, tex) = (blocks.mv, blocks.tex);
+            let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
             let class = class_of(r.part.kind);
             if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient | KindClass::Projected) {
                 continue;
@@ -942,7 +1102,7 @@ impl EffectInstance {
                     (false, true) => [0.0, 1.0, 1.0, 0.0],
                     (true, true) => [1.0, 1.0, 0.0, 0.0],
                 };
-                let color = look.color(r, p.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                let color = if is_screen { look.color(r, p.color) } else { p.esp.draw_color(&mv, p.esp.visibility(&tex, self.eye)) } * Vec4::new(1.0, 1.0, 1.0, self.alpha);
                 let (pos, size, space) = if is_screen {
                     // Screen space (`0x00EFD280`): positions and sizes in
                     // units of 100 pixels of the 1280×720 screen, around the
@@ -952,7 +1112,7 @@ impl EffectInstance {
                     (px.extend(0.0), Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0, Space::Screen { source: self.screen.filter(|a| a.params.occlude).map(|a| a.source) })
                 } else {
                     let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
-                    (world, Vec2::new(p.size.x, p.size.x * p.size.y) * ms, Space::World)
+                    (world, Vec2::new(p.size.x, p.size.x * p.size.y), Space::World)
                 };
                 let mut color = color;
                 if space == Space::World {
@@ -960,7 +1120,6 @@ impl EffectInstance {
                         // `0x00F0DD70` clamps the faded alpha to [0, 1].
                         color.w = (color.w * ambient_alpha(r, pos - c)).clamp(0.0, 1.0);
                     }
-                    color.w *= camera_fade(&r.texture, pos, self.eye);
                     // PART+8 0x800 (`0x00EFED20`): × the manager's pitch
                     // fade (`0x00F416F0`: 1 − (|sin pitch| − 0.6) / 0.4).
                     if r.part.flags2 & 0x800 != 0 {
@@ -973,22 +1132,30 @@ impl EffectInstance {
                         continue;
                     }
                 }
-                let oriented = r.part.flags & PART_FLAG_ORIENTED != 0 && space == Space::World && class == KindClass::Billboard;
-                let axes = oriented.then(|| {
-                    // X, then Y, then Z (the MOT convention: Rz·Ry·Rx) in the
-                    // record's frame.
-                    let q = Quat::from_rotation_z(p.rot.z) * Quat::from_rotation_y(p.rot.y) * Quat::from_rotation_x(p.rot.x);
-                    let (_, fr, _) = m.to_scale_rotation_translation();
-                    let fr = fr * q;
-                    (fr * Vec3::X, fr * Vec3::Y)
+                // The quad as the game builds it (`0x00F20370`: `0x00F0D230`
+                // oriented, `0x00F0CCE0` camera-facing).
+                let quad = (space == Space::World && matches!(class, KindClass::Billboard | KindClass::Ambient)).then(|| {
+                    if p.esp.f38 & PART_FLAG_ORIENTED != 0 {
+                        let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+                        p.esp.oriented(&tex, &cam, bone.as_ref())
+                    } else {
+                        p.esp.billboard(&tex, &cam)
+                    }
                 });
+                let (pos, size, axes) = match quad {
+                    Some(q) => (q.centre(), Vec2::new(q.x.length(), q.y.length()), Some((q.x.normalize_or_zero(), q.y.normalize_or_zero()))),
+                    None => (pos, size, None),
+                };
+                if size.x <= 0.0 || size.y <= 0.0 {
+                    continue;
+                }
                 let base = Sprite {
                     position: pos,
-                    rotation: if oriented { 0.0 } else { p.rot.z },
+                    rotation: if quad.is_some() { 0.0 } else { p.rot.z },
                     axes,
                     rate: if look.shimmer { look.rate } else { 0.0 },
                     size,
-                    pivot: Vec2::from(r.texture.pivot),
+                    pivot: if quad.is_some() { Vec2::splat(0.5) } else { Vec2::from(r.texture.pivot) },
                     color,
                     uv,
                     texture,
@@ -1494,39 +1661,6 @@ fn polyline_ribbons(r: &RecordDef, p: &Particle, subs: &[Sub], m: Mat4, ms: f32,
     }
 }
 
-/// `0x00F1E9A0`: run spawn events while the timer is due.
-fn emit(e: &mut EmitterState, r: &RecordDef, scale: f32, m: &Mat4, dt: f32) {
-    let em = &r.emitter;
-    e.timer -= dt;
-    let mut guard = 0;
-    while e.timer <= 0.0 && guard < 64 {
-        guard += 1;
-        if em.duration != 0 && (em.duration as f32 - 1.0) < e.emitted {
-            e.done = true;
-            return;
-        }
-        let mut interval = em.interval as f32 + 0.999_999 + em.interval_random as f32 * e.rng.unit();
-        if em.interval_scale != 0 {
-            interval *= em.interval_scale as f32;
-        }
-        if e.timer < -100.0 {
-            e.timer = interval;
-        } else {
-            e.timer += interval;
-        }
-        e.emitted += interval + 1e-4;
-        let extra = if em.count_random > 0 { (e.rng.unit() * (em.count_random as f32 + 1.0)) as i32 } else { 0 };
-        let n = (em.count as i32 + extra).max(0) as usize;
-        for _ in 0..n {
-            if e.particles.len() >= MAX_PARTICLES {
-                break;
-            }
-            let p = spawn(&mut e.rng, r, e.origin, scale, m);
-            e.particles.push(p);
-        }
-    }
-}
-
 /// Objects of `r` never end on their own: no lifetime, no fading colour
 /// animation, no flipbook that ends.
 fn endless(r: &RecordDef) -> bool {
@@ -1593,96 +1727,10 @@ fn camera_fade(t: &TexInfo, pos: Vec3, eye: Vec3) -> f32 {
     a
 }
 
-fn rand3(rng: &mut Rng, base: [f32; 3], range: [f32; 3]) -> Vec3 {
-    Vec3::new(base[0] + rng.signed() * range[0], base[1] + rng.signed() * range[1], base[2] + rng.signed() * range[2])
-}
-
-/// `0x00EDCEA0` (+ `0x00F119C0`, `0x00ED4FF0`): initial object state.
-fn spawn(rng: &mut Rng, r: &RecordDef, origin: Vec3, scale: f32, m: &Mat4) -> Particle {
-    let mv = &r.movement;
-    let ext = Vec3::from(mv.spawn_extent);
-    let shape = match mv.spawn_shape {
-        0 => Vec3::new(rng.signed(), rng.signed(), rng.signed()) * ext,
-        // DEVIATION: shapes 1–6 are sphere / hemisphere / disc variants
-        // with different radial distributions; approximated by a uniform
-        // direction scaled by a random radius.
-        _ => {
-            let z = rng.signed();
-            let a = rng.unit() * std::f32::consts::TAU;
-            let s = (1.0 - z * z).max(0.0).sqrt();
-            Vec3::new(s * a.cos(), z, s * a.sin()) * ext * rng.unit().sqrt()
-        }
-    };
+/// A new object of record `r` (`esp<NN>`), with what the classes not
+/// translated yet add: the trail history, the burst's sub-particles.
+fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
     let class = class_of(r.part.kind);
-    // Multi bursts use the spawn box and velocity per sub-particle.
-    let (pos, vel) = if class == KindClass::Multi {
-        (origin + Vec3::from(mv.offset) * scale, Vec3::ZERO)
-    } else if class == KindClass::Ambient {
-        // `esp07` (`0x00F2F020`): anywhere in the box ±R × ±H × ±R around
-        // its centre (R = FWK[1], H = R · (1 + FWK[2] / 100)).
-        let (rr, hh) = ambient_box(r);
-        (Vec3::new(rng.signed() * rr, rng.signed() * hh, rng.signed() * rr), rand3(rng, mv.velocity, mv.velocity_random) * scale)
-    } else {
-        let pos = origin + (Vec3::from(mv.offset) + shape) * scale;
-        let vel = if mv.flags & Move::FLAG_POLAR_VELOCITY != 0 {
-            // Polar form (0x00EDCEA0, flag 0x20000): speed w7 ± w10 along +X,
-            // rotated by random angles ± w11 / ± w12 and then by the base
-            // angles w8 / w9; angles are in units of 1000° (constant 17.4533
-            // = 1000·π/180 at 0x016DF430). DEVIATION: the euler order of the
-            // engine helper 0x00DDC1D0 (mode 3) is assumed to be Y·Z.
-            const K: f32 = 17.453_293;
-            let speed = mv.velocity[0] + rng.signed() * mv.velocity_random[0];
-            let a = rng.signed() * mv.velocity_random[1] * K;
-            let b = rng.signed() * mv.velocity_random[2] * K;
-            let spread = Quat::from_rotation_y(a) * Quat::from_rotation_z(b);
-            let base = Quat::from_rotation_y(mv.velocity[1] * K) * Quat::from_rotation_z(mv.velocity[2] * K);
-            base * (spread * Vec3::new(speed, 0.0, 0.0)) * scale
-        } else {
-            rand3(rng, mv.velocity, mv.velocity_random) * scale
-        };
-        (pos, vel)
-    };
-    let deg = std::f32::consts::PI / 180.0;
-    let rot = rand3(rng, mv.rotation, mv.rotation_random) * deg;
-    let spin = rand3(rng, mv.spin, mv.spin_random) * deg;
-    let size = Vec2::new(mv.size[0] + rng.signed() * mv.size_random[0], mv.size[1] + rng.signed() * mv.size_random[1]);
-    let size = Vec2::new(size.x * scale, size.y);
-    let size_vel = Vec2::new(
-        mv.size_velocity[0] + rng.unit() * mv.size_velocity_random[0],
-        mv.size_velocity[1] + rng.unit() * mv.size_velocity_random[1],
-    );
-    let mut color = Vec4::from(mv.color);
-    for i in 0..4 {
-        color[i] += rng.signed() * mv.color_random[i];
-    }
-    let alpha_decay = mv.alpha_decay - rng.unit() * mv.alpha_decay_random;
-    let base_color = color;
-    if mv.fade_in > 0 {
-        color.w = 0.0;
-    }
-    // UV flips (`0x00F2D190`: PART+4 0x20000 / 0x10000, a coin each).
-    let flip = Flip {
-        u: r.part.flags & Part::FLAG_FLIP_U != 0 && rng.signed() < 0.0,
-        v: r.part.flags & Part::FLAG_FLIP_V != 0 && rng.signed() < 0.0,
-    };
-    // Flipbook (`0x00ED4FF0`): start + random, end from the frame count,
-    // speed TEX+0x1C × 0.01 (+ TEX+0x51 × 0.01 × rand).
-    let t = &r.texture;
-    let frames = r.frames.max(1) as u16;
-    let mut start = t.frame as u16;
-    if t.frame_random != 0 {
-        start += ((t.frame_random as f32 + 1.0) * rng.unit() * 0.999).round() as u16;
-    }
-    let start = start.min(frames - 1);
-    let end = if t.frame_count == 0 { frames - 1 } else { (t.frame as u16 + t.frame_count as u16).saturating_sub(1).min(frames - 1) };
-    let mut speed = t.frame_rate as f32 * 0.01;
-    if t.speed_random != 0 {
-        speed += t.speed_random as f32 * 0.01 * rng.unit();
-    }
-    // Free (world-space) objects (`0x00EFCBB0`: EMIF+0x10 or bone -2) keep
-    // their spawn transform.
-    let world = (r.emitter.substeps != 0 || r.part.bone == Part::BONE_FREE) && r.part.bone != Part::BONE_SCREEN;
-    let (pos, vel) = if world { (m.transform_point3(pos), m.transform_vector3(vel)) } else { (pos, vel) };
     let trail = (class == KindClass::Trail).then(VecDeque::new);
     let subs = (class == KindClass::Multi).then(|| {
         let f = r.free_work.unwrap_or(mgrr_formats::est::FreeWork { shorts: [0; 16] });
@@ -1705,193 +1753,95 @@ fn spawn(rng: &mut Rng, r: &RecordDef, origin: Vec3, scale: f32, m: &Mat4) -> Pa
             })
             .collect()
     });
-    Particle {
-        pos,
-        vel,
+    let mut p = Particle {
+        esp: o,
+        pos: Vec3::ZERO,
         age: 0.0,
-        rot,
-        spin,
-        size,
-        base_size: size,
-        size_vel: size_vel * Vec2::new(scale, 1.0),
-        color,
-        base_color,
-        alpha_decay,
-        color_t: 0.0,
-        size_t: 0.0,
-        faded_in: mv.fade_in <= 0,
-        frame: start as f32,
-        frame_end: end,
-        frame_speed: speed,
-        flip,
-        world,
+        rot: Vec3::ZERO,
+        size: Vec2::ZERO,
+        color: Vec4::ZERO,
+        frame: 0.0,
+        flip: Flip { u: false, v: false },
+        world: true,
         dead: false,
         fired: false,
         trail,
         subs,
-    }
-}
-
-impl Particle {
-    /// `0x00EDB1A0` lifetime and `0x00EF9A10` alpha threshold.
-    fn alive(&self, r: &RecordDef) -> bool {
-        if r.part.lifetime != 0 && self.age > r.part.lifetime as f32 {
-            return false;
-        }
-        let m = &r.movement;
-        let colour_anim = m.flags & Move::FLAG_COLOR_ANIM != 0 && r.part.flags2 & 0x1000_0000 == 0;
-        // Alpha below 0.01 after the fade-in kills the particle.
-        !(colour_anim && self.faded_in && self.color.w < 0.01)
-    }
-}
-
-/// Interpolates a key curve: times are fractions of `duration`.
-fn curve<T: Copy + std::ops::Mul<f32, Output = T> + std::ops::Add<Output = T>>(t: f32, duration: f32, times: &[f32], values: &[T]) -> T {
-    let mut prev_t = 0.0;
-    let mut prev = values[0];
-    for (k, (&tk, &v)) in times.iter().zip(values).enumerate() {
-        let kt = tk * duration;
-        if t <= kt {
-            let span = kt - prev_t;
-            let f = if span == 0.0 { 0.0 } else { (t - prev_t) / span };
-            return prev * (1.0 - f) + v * f;
-        }
-        prev_t = kt;
-        prev = values[k];
-    }
-    prev
-}
-
-fn advance_clock(clock: &mut f32, duration: f32, dt: f32) {
-    *clock = (*clock + dt).min(duration);
-}
-
-/// One step of an object (`0x00F0B160` + `0x00EDFDA0`).
-fn step_particle(p: &mut Particle, r: &RecordDef, dt: f32) {
-    let m = &r.movement;
-    p.age += dt;
-    // 0x00EF8770: acceleration after its delay, drag, then move.
-    if m.flags & Move::FLAG_ACCEL != 0 && m.accel_delay as f32 <= p.age {
-        p.vel += Vec3::from(m.accel) * dt;
-    }
-    if m.drag != 1.0 {
-        p.vel *= m.drag.max(0.0).powf(dt);
-    }
-    if p.subs.is_none() {
-        p.pos += p.vel * dt;
-    }
-    // 0x00EF96E0: spin with its own drag.
-    if m.flags & Move::FLAG_SPIN != 0 {
-        if m.spin_drag != 1.0 {
-            p.spin *= m.spin_drag.max(0.0).powf(dt);
-        }
-        p.rot += p.spin * dt;
-    }
-    // 0x00EFA0D0: size.
-    if m.flags & Move::FLAG_SIZE_ANIM != 0 {
-        match m.size_mode {
-            0 => {
-                p.size_vel *= Vec2::from(m.size_damping).max(Vec2::ZERO).powf(dt);
-                p.size += p.size_vel * dt;
-            }
-            1 => {
-                let dur = if m.size_curve_frames != 0 { m.size_curve_frames as f32 } else { r.part.lifetime.max(1) as f32 };
-                advance_clock(&mut p.size_t, dur, dt);
-                let v = curve(p.size_t, dur, &m.size_curve_times, &m.size_curve_values);
-                p.size = Vec2::new(p.base_size.x * v, p.base_size.y * v);
-            }
-            _ => {}
-        }
-        p.size = p.size.max(Vec2::ZERO);
-    }
-    // 0x00EDFDA0: flipbook — no advance before TEX+0x27 frames or for a
-    // single frame; past the end loop (bit 31), hold (bit 30) or die.
-    let t = &r.texture;
-    if t.frame as u16 != p.frame_end && p.age > t.frame_delay as f32 {
-        p.frame += p.frame_speed * dt;
-        let cur = p.frame.round();
-        let frames = r.frames.max(1) as f32;
-        if cur > p.frame_end as f32 || cur >= frames {
-            if t.anim_flags & TexInfo::ANIM_HOLD != 0 {
-                p.frame = if p.frame_end == 0 { frames - 1.0 } else { p.frame_end as f32 };
-            } else if t.anim_flags & TexInfo::ANIM_LOOP != 0 {
-                p.frame = t.frame as f32;
-                if frames <= p.frame {
-                    p.frame = frames - 1.0;
-                }
-            } else {
-                p.dead = true;
-            }
-        }
-    }
-    // 0x00F0AEF0: fade-in, then the colour mode.
-    if m.flags & Move::FLAG_COLOR_ANIM != 0 && r.part.flags2 & 0x1000_0000 == 0 {
-        let fade_in = m.fade_in as f32;
-        let tt = p.age;
-        if tt <= fade_in {
-            p.color.w = tt / fade_in * p.base_color.w;
-            return;
-        }
-        if !p.faded_in {
-            p.faded_in = true;
-            p.color.w = p.base_color.w;
-            return;
-        }
-        match m.color_mode {
-            0 => {
-                let hold = m.hold as f32 + fade_in;
-                if hold < tt && p.alpha_decay != 1.0 {
-                    p.color.w *= p.alpha_decay.max(0.0).powf(dt);
-                }
-                let rgb_delay = m.rgb_decay_delay as f32 + fade_in;
-                if rgb_delay < tt {
-                    p.color.x *= m.rgb_decay[0].max(0.0).powf(dt);
-                    p.color.y *= m.rgb_decay[1].max(0.0).powf(dt);
-                    p.color.z *= m.rgb_decay[2].max(0.0).powf(dt);
-                }
-            }
-            1 => {
-                let dur = if m.color_curve_frames != 0 { m.color_curve_frames as f32 } else { r.part.lifetime.max(1) as f32 };
-                advance_clock(&mut p.color_t, dur, dt);
-                let keys: [Vec4; 4] = std::array::from_fn(|i| Vec4::from(m.color_curve[i]));
-                let c = curve(p.color_t, dur, &m.color_curve_times, &keys);
-                p.color = p.base_color * c;
-            }
-            _ => {}
-        }
-    }
+    };
+    p.sync();
+    p
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::RawRecord;
     use mgrr_formats::est::{Emitter, TexInfo};
 
-    fn record(duration: u16, count: u16, interval: u16) -> RecordDef {
-        let mut mv = Move::from_bytes(&[0u8; 0x180]);
-        mv.flags = Move::FLAG_ACCEL | Move::FLAG_COLOR_ANIM;
-        mv.size = [1.0, 1.0];
-        mv.drag = 1.0;
-        mv.color = [1.0, 1.0, 1.0, 1.0];
-        mv.alpha_decay = 0.9;
-        mv.accel = [0.0, -0.01, 0.0];
-        mv.velocity = [0.0, 0.1, 0.0];
-        let mut em = Emitter::from_bytes(&[0u8; 0x30]);
-        em.count = count;
-        em.interval = interval;
-        em.duration = duration;
-        let mut part = Part::from_bytes(&[0u8; 0x40]);
-        part.group = Part::TOP_GROUP;
-        RecordDef {
-            part,
-            movement: mv,
-            emitter: em,
-            texture: TexInfo::from_bytes(&[0u8; 0xB0]),
-            emitter_movement: None,
-            free_work: None,
-            free_vec: None,
-            model: None,
-            frames: 1,
+    fn put_f(b: &mut [u8], w: usize, v: f32) {
+        b[w * 4..w * 4 + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    fn put_h(b: &mut [u8], off: usize, v: u16) {
+        b[off..off + 2].copy_from_slice(&v.to_le_bytes());
+    }
+
+    /// A record as raw blocks: moving (accel -0.01, speed 0.1 up), alpha
+    /// × 0.9 per frame, `count` objects every `interval + 1` frames for
+    /// `duration` frames.
+    struct Raw {
+        part: Vec<u8>,
+        mv: Vec<u8>,
+        emif: Vec<u8>,
+        tex: Vec<u8>,
+        frames: usize,
+    }
+
+    impl Raw {
+        fn new(duration: u16, count: u16, interval: u16) -> Raw {
+            let mut part = vec![0u8; 0x40];
+            part[0x14] = Part::TOP_GROUP;
+            put_h(&mut part, 0xE, (-2i16) as u16);
+            let mut mv = vec![0u8; 0x180];
+            mv[0..4].copy_from_slice(&(Move::FLAG_ACCEL | Move::FLAG_COLOR_ANIM).to_le_bytes());
+            put_f(&mut mv, 0x21, 1.0);
+            put_f(&mut mv, 0x20, 1.0);
+            put_f(&mut mv, 0x0D, 1.0);
+            for w in 0x32..0x36 {
+                put_f(&mut mv, w, 1.0);
+            }
+            put_f(&mut mv, 0x3E, 0.9);
+            put_f(&mut mv, 0x3B, 1.0);
+            put_f(&mut mv, 0x3C, 1.0);
+            put_f(&mut mv, 0x3D, 1.0);
+            put_f(&mut mv, 0x0F, -0.01);
+            put_f(&mut mv, 0x08, 0.1);
+            let mut emif = vec![0u8; 0x30];
+            put_h(&mut emif, 0, count);
+            put_h(&mut emif, 2, interval);
+            put_h(&mut emif, 0xA, duration);
+            let mut tex = vec![0u8; 0xB0];
+            put_f(&mut tex, 0, 1.0);
+            Raw { part, mv, emif, tex, frames: 1 }
+        }
+
+        fn def(&self) -> RecordDef {
+            let mut blocks = vec![Vec::new(); mgrr_formats::est::BLOCK_TYPES.len()];
+            blocks[0] = self.part.clone();
+            blocks[1] = self.mv.clone();
+            blocks[2] = self.emif.clone();
+            blocks[3] = self.tex.clone();
+            RecordDef {
+                part: Part::from_bytes(&self.part),
+                movement: Move::from_bytes(&self.mv),
+                emitter: Emitter::from_bytes(&self.emif),
+                texture: TexInfo::from_bytes(&self.tex),
+                emitter_movement: None,
+                free_work: None,
+                free_vec: None,
+                model: None,
+                frames: self.frames,
+                raw: Arc::new(RawRecord { blocks }),
+            }
         }
     }
 
@@ -1917,6 +1867,10 @@ mod tests {
             local: Mat4::IDENTITY,
             age: 0.0,
             seed: 1,
+            rng: esp::EspRng(1),
+            seed_acc: 1,
+            cam_right: Vec3::X,
+            cam_up: Vec3::Y,
             pending,
             emitters: Vec::new(),
             children: Vec::new(),
@@ -1936,7 +1890,7 @@ mod tests {
     #[test]
     fn one_burst_then_fade() {
         let lib = lib();
-        let mut fx = instance(vec![record(1, 5, 0)]);
+        let mut fx = instance(vec![Raw::new(1, 5, 0).def()]);
         fx.step(&lib, 1.0, None);
         assert_eq!(fx.particle_count(), 5);
         for _ in 0..10 {
@@ -1954,8 +1908,8 @@ mod tests {
     #[test]
     fn continuous_interval() {
         let lib = lib();
-        // interval 2 -> an event every 3 frames.
-        let mut fx = instance(vec![record(0, 1, 2)]);
+        // interval 2 -> an event every 2.999999 frames (`0x00F1DAD0`).
+        let mut fx = instance(vec![Raw::new(0, 1, 2).def()]);
         for _ in 0..30 {
             fx.step(&lib, 1.0, None);
         }
@@ -1967,11 +1921,11 @@ mod tests {
     #[test]
     fn start_delay_and_groups() {
         let lib = lib();
-        let mut late = record(1, 1, 0);
-        late.emitter.delay = 10;
-        let mut child = record(1, 3, 0);
-        child.part.group = 4;
-        let mut fx = instance(vec![late, child]);
+        let mut late = Raw::new(1, 1, 0);
+        put_h(&mut late.emif, 8, 10);
+        let mut child = Raw::new(1, 3, 0);
+        child.part[0x14] = 4;
+        let mut fx = instance(vec![late.def(), child.def()]);
         // Only top-level records start.
         fx.pending.retain(|&i| fx.records[i].part.group == Part::TOP_GROUP);
         for _ in 0..10 {
@@ -1980,18 +1934,19 @@ mod tests {
         assert_eq!(fx.emitters.len(), 0, "not started before frame 10");
         fx.step(&lib, 1.0, None);
         assert_eq!(fx.emitters.len(), 1);
-        fx.step(&lib, 1.0, None);
         assert_eq!(fx.particle_count(), 1);
     }
 
     #[test]
     fn flipbook_dies_at_end() {
         let lib = lib();
-        let mut r = record(1, 1, 0);
-        r.movement.alpha_decay = 1.0;
+        let mut r = Raw::new(1, 1, 0);
+        // Flipbook on (MOVE 0x4000000), no fade; 4 frames, one per step.
+        let flags = Move::FLAG_ACCEL | 0x0400_0000;
+        r.mv[0..4].copy_from_slice(&flags.to_le_bytes());
         r.frames = 4;
-        r.texture.frame_rate = 100; // one frame per game frame
-        let mut fx = instance(vec![r.clone()]);
+        put_h(&mut r.tex, 0x1C, 100);
+        let mut fx = instance(vec![r.def()]);
         for _ in 0..3 {
             fx.step(&lib, 1.0, None);
         }
@@ -2000,8 +1955,8 @@ mod tests {
             fx.step(&lib, 1.0, None);
         }
         assert_eq!(fx.particle_count(), 0, "no loop / hold: the object dies after its last frame");
-        r.texture.anim_flags = TexInfo::ANIM_LOOP;
-        let mut fx = instance(vec![r]);
+        r.tex[0x20..0x24].copy_from_slice(&TexInfo::ANIM_LOOP.to_le_bytes());
+        let mut fx = instance(vec![r.def()]);
         for _ in 0..20 {
             fx.step(&lib, 1.0, None);
         }
@@ -2014,5 +1969,15 @@ mod tests {
         assert_eq!(Blend::from_index(1), Blend::Additive);
         assert_eq!(Blend::from_index(2), Blend::Subtract);
         assert!(premultiplies(3) && !premultiplies(1));
+    }
+
+    #[test]
+    fn exe_rng() {
+        // `0x00DDE300` / the inline symmetric form, from seed 1.
+        let mut r = esp::EspRng(1);
+        assert_eq!(r.step(), 0x3C6E_F35F + 0x0019_660D);
+        let mut r = esp::EspRng(0);
+        let s = r.sym();
+        assert!((s - (1.0 - 2.0 * (0x3C6E_F35Fu32 >> 8) as f32 * 5.960_465e-8)).abs() < 1e-6);
     }
 }

@@ -12,6 +12,7 @@ mgrr-vfs.workspace = true
 mgrr-audio.workspace = true
 mgrr-d3d9.workspace = true
 mgrr-fx.workspace = true
+glam.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 env_logger.workspace = true

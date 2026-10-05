@@ -18,6 +18,7 @@
 //! textures, shimmer shaders), camera shake / vibration / post-filter types
 //! (9, 20, 104, 114, ...); see `docs/fx.md`.
 
+pub mod esp;
 pub mod gpu;
 pub mod rng;
 pub mod sim;
@@ -57,6 +58,23 @@ pub struct RecordDef {
     /// Frames (WTA entries) of the record's texture file, resolved when the
     /// pack is added to a library (own pack, then core); 1 if missing.
     pub frames: usize,
+    /// The record's blocks as stored (by slot; empty = absent): the `esp`
+    /// translation reads the engine's fields by offset.
+    pub raw: Arc<RawRecord>,
+}
+
+/// The raw blocks of an EST record, indexed by slot (`BLOCK_TYPES`).
+#[derive(Debug, Clone, Default)]
+pub struct RawRecord {
+    pub blocks: Vec<Vec<u8>>,
+}
+
+impl RawRecord {
+    /// Block `slot` (`PART` = 0, `MOVE` = 1, `EMIF` = 2, `TEX` = 3, ...), or
+    /// `None` when the record has none.
+    pub fn block(&self, slot: usize) -> Option<&[u8]> {
+        self.blocks.get(slot).map(|b| b.as_slice()).filter(|b| !b.is_empty())
+    }
 }
 
 /// One `.est` table: an effect made of several emitters.
@@ -88,6 +106,7 @@ impl EffectDef {
                         (id, tex)
                     }),
                     frames: 1,
+                    raw: Arc::new(RawRecord { blocks: (0..mgrr_formats::est::BLOCK_TYPES.len()).map(|s| r.block(s).map_or(Vec::new(), |b| b.to_vec())).collect() }),
                 })
             })
             .collect();

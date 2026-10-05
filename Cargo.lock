@@ -3183,10 +3183,12 @@ dependencies = [
  "anyhow",
  "clap",
  "env_logger",
+ "glam 0.33.12",
  "image",
  "mgrr-audio",
  "mgrr-d3d9",
  "mgrr-formats",
+ "mgrr-fx",
  "mgrr-vfs",
 ]
 

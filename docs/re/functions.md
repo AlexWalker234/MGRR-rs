@@ -1,0 +1,158 @@
+# Effect runtime: function map
+
+The game's effect runtime (`cSceneEspManager`, the effect instances
+`espEmtEst`, the record emitters `espEmt00`..`03` and the objects `esp<NN>`)
+and where each function is translated. Status: **T** translated 1:1,
+**P** partial (what is missing is listed), **–** not started. Addresses are
+in `mgrr.exe` (Steam build). Code: `crates/mgrr-fx/src/esp.rs` (objects,
+emitters), `sim.rs` (instances, classes not translated yet, draw output).
+
+Verification: `mgrr-tool fx-sim <pack:id> [frames] [--every n] [--seed s]`
+prints every emitter's and object's fields (`+0x118` age, `+0x190` world
+position, `+0x150` velocity, `+0x1C0` rotation, `+0x100` drawn size,
+`+0x250` colour, `+0x432` frame, `+0x114` generator state, `+0x30` flags)
+step by step, to compare with the same fields read from the running game.
+
+## Coverage
+
+| Part | Functions | T | P | – |
+|---|---|---|---|---|
+| Shared object core (init, step, sine animations, fades, helpers) | 38 | 33 | 5 | 0 |
+| Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
+| Instances (`espEmtEst`) | 6 | 1 | 3 | 2 |
+| Draw path (draw work, quad builders, colour, shader constants, sort) | 22 | 5 | 6 | 11 |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 3 | 20 | 241 |
+| **Total** | **343** | **53 (15%)** | **36** | **254** |
+
+R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
+8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
+43, 28, 103, 40, 7, 33, 11, 26, 39, 101, 105, 109, 135, 34.
+
+## Object layout (`cEsp`, shared by every type)
+
+| Offset | Field (`esp.rs`) | Meaning |
+|---|---|---|
+| +0x24 | — | the movement block in use (`MOVE`; `EMMV` for emitters) |
+| +0x30 | `f30` | state: `0x80000000` dead, `0x4000` moves (`MOVE` 0x20000000), `0x8000` faded in, `0x800` no RGB decay, `0x20` pre-multiplied blend, `0x2000000` instance scale, `0x4000000` emitter, `0x30000` type 0 (set by the emitter) |
+| +0x34 | `f34` | `0x1000000` step skipped, `0x4000000` initialised, `0x200000` (`PART+4` 0x1000000), `0x8000000` colour curve restarts at 0, `0x800000` frame-buffer texture 0xFE |
+| +0x38 / +0x3C / +0x40 | `f38` / `f3c` / `f40` | `PART+4` / `+8` / `+0x20`; `+0x38` gains `0x80000` / `0x40000` (random U / V flip), `0x400` (bones −4..−13), `0x200000` (no texture file) |
+| +0x4C / +0x4E | `kind` / `bone` | PART type; bone (−2 free, −3 screen) |
+| +0x50 | `attached` | the bone's matrix (positions are bone-local while set) |
+| +0x100 | `draw_size` | drawn size (`0x00EFBD40`) |
+| +0x10C | `bone_scale` | mean axis length of the bone matrix |
+| +0x110 | `dt` | this step: world time scale × `TEX+0` |
+| +0x114 | `rng` | LCG `s·0x19660D + 0x3C6EF35F` |
+| +0x118 / +0x11C / +0x120 | `age` / `prev` / `life` | frames; lifetime `PART+2` (emitters: `EMIF+0xA` + 1) |
+| +0x124 / +0x128 | `vis` / `vis2` | camera fades (`0x00EFED20`) |
+| +0x140 | `wind` | world acceleration `MOVE` w85..87 (flag 0x40000) |
+| +0x150 / +0x160 | `vel` / `acc` | `MOVE` w7..9 ± w10..12 (polar with 0x20000) / w14..16 |
+| +0x170 / +0x180 / +0x190 | `pssa_off` / `pos` / `wpos` | sine offset, position, drawn world position |
+| +0x1B0 / +0x1C0 / +0x1D0 | `rot` / `wrot` / `spin` | radians (`MOVE` w17..19 ± w20..22, w23..25 ± w26..28) |
+| +0x1F0..+0x1FC | `size` | x = w33 ± w35, y = w32 ± w34, z = w92 ± w93, scale = w88 ± w89 |
+| +0x200 | `m200` | orientation (the emitter's rotation for oriented quads) |
+| +0x240 / +0x250 | `col_base` / `col` | `MOVE` w50..53 ± w54..57 |
+| +0x260 | `size_v` | size mode 0: velocity (w36/w37/w43/w40 + rand · w45/w46/w47 · w42), damped by w38/w39/w44/w41; mode 1: curve clock, base x, base y |
+| +0x270 / +0x274 | `col_k` / `col_dur` | mode 0: alpha factor w62 − rand · w63; mode 1: curve clock / duration |
+| +0x278 / +0x2D0 / +0x328 | `szsa` / `pssa` / `rtsa` | sine animations (blocks 4 / 5 / 6; emitters 10 / 11 / 12) |
+| +0x380 | `user` | `MOVE` w90 (callback mask) |
+| +0x400 | `detach_at` | `PART+0x10`: frame the object lets go of its bone |
+| +0x428 / +0x42C | `draw_type` / `soft` | draw type (shader); soft range `TEX+0x54` |
+| +0x431..+0x442 | `frame_*` | flipbook: last, current, count, clock, speed, blend frame |
+| +0x440 | `blend` | `TEX+0x25` |
+
+Emitters add: +0x460 frame, +0x4A0 previous frame, +0x4E0 start frame,
++0x520 done bits, +0x524 timer (starts at −100), +0x52C object seed, +0x534
+emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
+
+## Shared object core
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2D190` | base init (type 0 slot 1) | P | the `PART+4` 0x4000 root re-anchor, the manager's draw-layer flags (`0x009CDD70`, `0x009CDE30`, `0x009CE400`) |
+| `0x00EFCBB0` | bone resolution | P | bone remap table (`+0xD8`), `PART+4` 0x8000 / 0x2000 / 0x4000 cases; the caller resolves bones |
+| `0x00EDE4F0` | movement init | T | |
+| `0x00EDCEA0` | movement init (pointer form, multi particles) | – | used by `0x00F119C0` |
+| `0x00EDC5C0` | into a frame | T | |
+| `0x00F26850` | texture init | P | texture lookups are the caller's |
+| `0x00ED4FF0` | flipbook init | T | |
+| `0x00F5E080` | draw type selection | P | soft range only; the selector table `0x016E1C18` not yet |
+| `0x00EFD190` / `0x00EDFC20` / `0x00EDB3C0` | step context | P | event time rate (`0x00F41080`), instance follow vector (`+0x88`) |
+| `0x00F12A40` | type 0 update | T | |
+| `0x00F0B530` | object step | T | callbacks (`0x00F0B110`), flash timer (`+0x3F8`), parent velocity (`+0x84` flag 0x40) |
+| `0x00EDB270` | age / lifetime | T | instance fade-out (`+0x30` 0x10) |
+| `0x00EDFDA0` | flipbook | T | |
+| `0x00F0AFE0` | fade-in, colour mode | T | |
+| `0x00EF9D70` | colour mode 0 | T | |
+| `0x00EDB410` | colour mode 1 | T | |
+| `0x00EDFFC0` | soft range fade | T | |
+| `0x00EF8ED0` | velocity | T | |
+| `0x00EF9850` | spin | T | |
+| `0x00EFA160` | size | T | |
+| `0x00EDBA60` | size mode 0 | T | |
+| `0x00ED4A90` | size mode 1 | T | |
+| `0x00F3C060` / `0x00F3C120` | sine channel init | T | |
+| `0x00F3C2A0` / `0x00F3C4C0` / `0x00F3C1B0` | sine animation init | T | |
+| `0x00F3FD00` | sine channel step | T | |
+| `0x00EFB130` | drawn position / rotation | T | |
+| `0x00EFBD40` | drawn size | T | parent instance scale (`+0x84` flag 0x10) |
+| `0x00EFED20` | visibility | T | manager pitch fade (`PART+8` 0x800) in `sim.rs` |
+| `0x00EDBF30` | near fade | T | |
+| `0x00EDC040` | far fade | T | traced from the listing (the decompiler loses the stack) |
+| `0x00DDE300` / `0x00DDE2A0` | random float / int | T | |
+| `0x00DDC1D0` | euler matrix | T | modes 3 and default |
+| `0x00DDCAA0` | matrix lerp | T | |
+| `0x00DDD140` | scaling matrix | T | |
+| `0x00FDC1F0` / `0x00FDEE60` / `0x00FDED30` / `0x00FDEF70` | pow / sin / cos / sqrt | T | |
+
+## Emitters
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F09BA0` | init (class 0) | P | `PART+4` 0x2000 root frame |
+| `0x00F0A320` / `0x00F0A410` / `0x00F0A4E0` | class 1 / 2 / 3 init | T | |
+| `0x00F25140` → `0x00F1DAD0` | update | P | object budget (`0x00F41620`), camera cone / distance gates (`PART+8` 0x800000 / 4, `EMIF+0x12`), child links (`+0x530`), instance fade-out |
+| `0x00F0A1E0` | age / end | T | |
+| `0x00EF6850` / `0x00EF6870` / `0x00EDAD00` | class 0 / 1 / 2 placement | T | |
+| `0x00EDADA0` / `0x00EDACF0` | class 3 rotation / no-op | T | |
+
+## Instances
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F201E0` | update | P | event time, follow vector |
+| `0x00F12490` | record start | P | seed advance translated; owner / phase checks, the `0x00F3BE60` delay term |
+| `0x00F39810` | start delay test | T | |
+| `0x00F43B00` / `0x00F42180` | object creation | P | pools not modelled |
+| `0x00EF79A0` | children | – | |
+| `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
+
+## Draw path
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2D650` | type 0 draw | P | draw work fill in `sim.rs` |
+| `0x00F26B40` | texture / mask / blend frame | P | blend frame (`+0x442`) not drawn |
+| `0x00F204B0` / `0x00F20370` | draw build / quad dispatch | P | |
+| `0x00F0CCE0` | camera-facing quad | T | quad vertex order of the draw (`(−1..0)²` assumed) to verify |
+| `0x00F0D230` | oriented quad | P | |
+| `0x00EFD280` | screen-space quad | – | |
+| `0x00F0B6F0` / `0x00F0BF60` | `PART+4` 0x20 / `PART+8` 1 quads | – | |
+| `0x00EFE330` / `0x00EFE790` | `PART+8` 0x100000 extras | – | |
+| `0x00F49500` → `0x00F46F60` | draw colour | T | flash colour (`+0x3DC`, `+0x3F8`), parent colour |
+| `0x00F49230` | per draw type constants | P | shimmer (`0x00F45E40`) only |
+| `0x00F45D60` | draw flags | – | |
+| `0x00EDC9E0` | sort bucket / key | – | |
+| `0x00F5B790` and table `0x016E1C18` | shader selection | – | |
+| table `0x016E30A8` | draw type → shader setup | – | |
+| table `0x016DFCF0` | blend states | P | `sim::Blend` |
+
+## Type-specific slots
+
+`re/ca/esp_types.txt` maps every type to its vtable (slot 1 init, 2 update,
+4 draw). Types whose update is `0x00F12A40` (0, 18, 39, 51, 52, 117, 118)
+step exactly as translated; every other type currently runs the shared core
+(`0x00F2D190` + `0x00F12A40`) with the older per-class code in `sim.rs` on
+top: spawners 1 / 2 / 18, trails 3 / 24 / 27 / 29 / 31 / 33 / 50, strips
+5 / 6 / 21 / 34 (`trail.rs`), models 12 / 47 / 60, bursts 40..48, light 8,
+ambient 7, projected 19, sound 25, flag 105 — each **P**. All other types
+(9, 20, 104, 114, ...) are not run.

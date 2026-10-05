@@ -61,6 +61,20 @@ pub fn build_draw_list(
         let Some(group) = pass.texture_group(r, s.texture.as_u64(), s.mask.map(TexKey::as_u64), &mut load) else {
             continue;
         };
+        if let Some((ax, ay)) = s.axes {
+            // Quads with world axes (the game's quad build) as two triangles.
+            let corner = |u: f32, v: f32| {
+                let p = s.position + ax * ((u - s.pivot.x) * s.size.x) + ay * ((s.pivot.y - v) * s.size.y);
+                let uv = [s.uv[0] + (s.uv[2] - s.uv[0]) * u, s.uv[1] + (s.uv[3] - s.uv[1]) * v];
+                GpuRibbonVertex { position: p.to_array(), uv, color: s.color.to_array() }
+            };
+            let start = list.ribbon_vertices.len() as u32;
+            let (a, b, c, d) = (corner(0.0, 0.0), corner(1.0, 0.0), corner(0.0, 1.0), corner(1.0, 1.0));
+            list.ribbon_vertices.extend([a, b, c, b, d, c]);
+            let end = list.ribbon_vertices.len() as u32;
+            list.batches.push(FxBatch { kind: FxKind::Ribbon, blend: fx_blend(s.blend), group, range: start..end });
+            continue;
+        }
         let idx = list.sprites.len() as u32;
         list.sprites.push(GpuSprite {
             position: s.position.to_array(),

@@ -678,7 +678,7 @@ fn step_effects(
     if let Ok((t, cam)) = cams.single() {
         let view_proj = cam.clip_from_view() * t.to_matrix().inverse();
         let sun = stage.as_ref().map(|s| s.lighting.key_dir.normalize_or_zero()).filter(|d| *d != Vec3::ZERO);
-        fx.view = Some(ViewInfo { view_proj, eye: t.translation(), forward: t.forward().as_vec3(), sun });
+        fx.view = Some(ViewInfo { view_proj, eye: t.translation(), forward: t.forward().as_vec3(), right: t.right().as_vec3(), up: t.up().as_vec3(), sun });
     }
     while fx.frame < target {
         let tt = fx.time();

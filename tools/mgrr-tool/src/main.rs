@@ -79,6 +79,18 @@ enum Cmd {
     /// core/coreeff.dat; `all` = every DAT in the install), with the EST ids
     /// that use each type.
     EffKinds { paths: String },
+    /// Run an effect (`core:006`, `sta/ra00.dat:002`) for `frames` steps at
+    /// the origin (seed `seed`) and print every object's state each `every`
+    /// frames: the translated runtime's numbers (`mgrr_fx::esp`).
+    FxSim {
+        spec: String,
+        #[arg(default_value_t = 30)]
+        frames: u32,
+        #[arg(long, default_value_t = 1)]
+        every: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u32,
+    },
     /// Decode the frames of an effect texture file to PNGs (rgb + _a alpha).
     /// Keep the output under re/ — it is game content.
     EffTextures { path: String, id: u32, out: PathBuf },
@@ -919,6 +931,26 @@ fn main() -> Result<()> {
                 }
             }
             println!("extracted {n} .{ext} members to {}", out.display());
+        }
+        Cmd::FxSim { spec, frames, every, seed } => {
+            let mut lib = mgrr_fx::EffectLibrary::load_core(&vfs)?;
+            let (pack, id) = lib.resolve(&vfs, &spec)?;
+            let mut fx = mgrr_fx::EffectInstance::new(&lib, pack, id, glam::Mat4::IDENTITY, seed).ok_or_else(|| anyhow::anyhow!("no effect"))?;
+            let view = mgrr_fx::ViewInfo {
+                view_proj: glam::Mat4::IDENTITY,
+                eye: glam::Vec3::new(0.0, 1.0, 6.0),
+                forward: glam::Vec3::new(0.0, 0.0, -1.0),
+                right: glam::Vec3::X,
+                up: glam::Vec3::Y,
+                sun: None,
+            };
+            for f in 0..frames {
+                fx.step(&lib, 1.0, Some(&view));
+                if f % every == 0 {
+                    println!("== frame {f}");
+                    print!("{}", fx.debug_dump());
+                }
+            }
         }
         Cmd::Eff { path, est } => {
             let (eff, eft) = eff_pack_bytes(&vfs, &path)?;
