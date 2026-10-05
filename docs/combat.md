@@ -53,8 +53,14 @@ skeleton. Raiden is his character capsule (1.8 / 0.35 m).
 
 ## Damage *(exe data)*
 
-`<obj>_battleParameter.bin` record `No`: `ints[0]` is the damage on Normal, `ints[3]`
-the hit level.
+`<obj>_battleParameter.bin` record `No`: `ints[0]` is the damage on Normal
+(`AtkPower`; the columns are named by `0x00D75D00`: `AtkPower`,
+`AtkHavokMulScalar`, `AtkHavokPow`, `HitStopTime`, `Int0..5`, `Float0..3`, `No`,
+`EASY` / `HARD` / `VERYHARD` / `GOD`). The **hit level** is the hit record's byte
+`+0x11`, taken from the attack's `AttackTrack` `Power` (*inferred* copy: the
+attack system's fill of the record was not traced; the ranges agree — Raiden's
+attacks 0–12, soldiers 0–2, RAY 0–5). Part 1 of the logic pass used `ints[3]`
+(`HitStopTime`) as the level; both directions now use `Power`.
 
 * Raiden → soldier: `pl0010` parameters, e.g. 8 for a light slash. Soldiers have
   55–65 hit points, so a light chain kills in 7–8 hits. Hit levels above 4 wear down the
@@ -64,11 +70,14 @@ the hit level.
   hit of the combo (`No` 14). Raiden has **500** hit points (`Pl0000_setMaxHealth` in
   `0x00C02660`; no upgrades in the prologue). The white HUD life gauge follows
   `hp / 500`, with its lost-life segment.
-* Raiden after a hit (`Pl0000_enemyHitCheck` `0x00BE9840`): 30 invincible frames
-  (`vtable +0x220(30)`). A light or medium reaction plays by the side the hit came from:
-  `4000..4008` / `4010..4018`, front first then clockwise in 45° steps *(inferred
-  order)*. Hit levels of 14 or more are medium *(inferred)*. A hit also ends Blade Mode.
-  Sound: `core_se_dmg_slash`, plus `em0010_se_machete_hit` at the soldier.
+* Raiden after a hit: the damage handler `0x00C04430` (`docs/player.md` "Damage",
+  `player/damage.rs`): levels 0–3 make no reaction (ten of them make a flinch), 4–5
+  the flinch `0xC5`, 6–7 `0xC6`, 8–10 a knock-back / knock-down with its get-up,
+  the stagger at 8 weight points within 300 frames, air knock-downs, by the side the
+  attack came from. So the soldiers' Power-0 slashes do not stagger Raiden. Projectiles
+  (bullets, rockets, RAY's beams and missiles) use levels 4 / 6 *(inferred: the bullet
+  objects are not traced)*. A reaction ends Blade Mode. Sound: `core_se_dmg_slash`, plus
+  `em0010_se_machete_hit` at the soldier.
 
 ## Parry *(exe)*
 
@@ -233,9 +242,17 @@ compare.
 
 ## Zandatsu *(exe + data)*
 
-Interact (B / F) in Blade Mode with a spine within 3 m *(inferred reach)* enters
-`ZangekiDatsuPl0010_enter` (`0x00BCD390`): the Blade Mode slow ends, Raiden turns to the
-spine, plays `pl0010_8550` (map `0x115`, 308 frames) with `Pl0000_startSlow(180, 1, 0.01)`,
+The request (`0x00BE6620`): a spine (Raiden's target list `+0x348`) within **10 m**
+(distance² ≤ 100) asks for the B prompt each frame (`+0xBB8` = 2, hint kind 2) until
+interact (B / F) is pressed. Then: on the ground with the spine at most **1.8 m** above
+his feet the **short** Zandatsu (state `0x33`, `0x00BB2F50`: the `Datsu_Blend` node of
+`8573` / `8572` / `8571` (`0x509` / `0x508` / `0x507`) by the spine's height — 0 below
+0.6 m, height × 1.25 up to 1.6 m, else 2 — or, above 1.6 m in three of five, `8585`
+`0x525`; the crush at the unit's `Flag0` bit 11; DEVIATION: the node's nearest unit
+plays, no 3-way blend); otherwise the **jump** Zandatsu (state `0x32`,
+`0x00BCD390` / `0x00BEF020`), which the port plays in place: the Blade Mode slow ends,
+Raiden turns to the spine, plays `pl0010_8550` (map `0x115`, 308 frames) with
+`Pl0000_startSlow(180, 1, 0.01)`,
 and posts `core_se_btl_char_datsu_in` and `bgm_Datsu_Enter`. The gut is taken from his
 target (`+0x338`; the state's `+0x54`). It hangs from his left hand (bone `0x00D`, its
 centre in the palm, rotated with the hand: *inferred*, the hand attach was not traced).
@@ -295,7 +312,7 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 | Cut permission | the Zandatsu-able flag (`+0x68C`) of the stun reactions; `CutInfo` regions for the rest | the flag (exe) for whole-body cuts, a torso test (pelvis / chest, 0.15 m) to tell them from limbs; else a 20-damage heavy hit | regions' producer not traced |
 | Weak-point markers | `cWeakPointDisp` fed by the enemy info manager's Zan target list | Zandatsu-able enemies' datsu targets (RAY's body during the free cut, forced); lit = the aim plane within the target's size | the list's feeding for these enemies not traced |
 | Spine | gut object `BehaviorDatsu`: the target test, the bone's pose, motions + cloth, riding the piece, dropped → `naizou_syo` pickup | the test, pose, motions and riding as the exe; no cloth simulation (the `0002` pose stays rigid); in the hand: centre in the palm, the hand's rotation; glow colour through `prefogcolor_enhance`; dropped spines fall and go after 1 s | hand attach, cloth and pickups not done |
-| Zandatsu prompt | `cQTEButton` requested by game code | B (`0x2`) while a spine is in reach, pad glyphs also for the keyboard | the Zandatsu's request not found |
+| Zandatsu prompt | `cQTEButton` requested by game code | B (`0x2`) while a spine is within 10 m (`0x00BE6620`: hint kind 2), pad glyphs also for the keyboard | the hint switch `0x00BC8C50` ? `cQTEButton` path not followed |
 | Zandatsu camera | the Zangeki / Datsu camera states | eased close-up of Raiden's left side, 40° | not traced |
 | Lock-on | `Camera::StateLockOn` update | `CameraFactorEnemy` window / elevation / distance eased at 0.08 a frame; `LockOnHeightBase`, predictive rate and the look-up / look-down limits unused | update not traced |
 | Lock-on marker | `cLockOnMarkerDisp` update | states 5 + 2, hold, 1; node 11 at 1× (file 3×) | update not traced |

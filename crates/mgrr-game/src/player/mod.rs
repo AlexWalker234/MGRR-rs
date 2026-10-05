@@ -19,6 +19,7 @@
 pub mod blade;
 pub mod combo;
 pub mod controller;
+pub mod damage;
 pub mod fx;
 pub mod motion;
 pub mod physics;

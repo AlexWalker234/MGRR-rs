@@ -756,6 +756,7 @@ pub fn enemy_tick(
     (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>),
     mut gun_stats: ResMut<gun::GunStats>,
     mut commands: Commands,
+    mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
@@ -774,9 +775,10 @@ pub fn enemy_tick(
     // off its legs by `crate::boss`.
     let positions: Vec<(Entity, Vec3, f32, bool)> =
         q.iter().filter(|(_, en, ..)| en.active && en.class != Class::Ray).map(|(e, _, b, _, _)| (e, b.body().pos, b.capsule().radius, b.alive())).collect();
-    // Corps in battle (the group alert, *inferred* caution-manager sharing).
-    let alerted: Vec<(usize, Vec3)> =
-        q.iter().filter(|(_, en, b, ..)| en.active && b.alive() && b.caution() == em0010::Caution::Battle).map(|(_, en, b, ..)| (en.info.corps, b.body().pos)).collect();
+    // The group messages sent last tick (`0x00A85670`: queued by
+    // `0x00C5E350`, addressed to the sender's corps `+0xB9C`; *inferred*:
+    // delivered the next tick, the queue's dispatch was not traced).
+    let inbox = std::mem::take(&mut *group_msgs);
     for (e, mut enemy, mut brain, mut anim, mut t) in &mut q {
         if !enemy.active {
             continue;
@@ -806,15 +808,20 @@ pub fn enemy_tick(
         };
         let other_attacking = attackers.iter().any(|&o| o != e);
         let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt };
-        let mut out = brain.tick(&input);
-        // The group alert: a member of the same corps in battle nearby.
-        if brain.alive()
-            && brain.caution() != em0010::Caution::Battle
-            && enemy.info.corps != usize::MAX
-            && alerted.iter().any(|(c, p)| *c == enemy.info.corps && p.distance(pos) < 30.0)
-        {
-            let o = brain.found();
-            out.sounds.extend(o.sounds);
+        // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
+        if brain.alive() && enemy.info.corps != usize::MAX {
+            for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
+                let o = brain.group_message(msg, at);
+                for s in o.sounds {
+                    queue.post(s.1, enemy.object, now);
+                }
+            }
+        }
+        let out = brain.tick(&input);
+        if let (Some(msg), true) = (out.group_msg, enemy.info.corps != usize::MAX) {
+            // The point sent: the target's last position (`+0xD30`).
+            let at = if status.active { status.position } else { pos };
+            group_msgs.push((enemy.info.corps, msg, at));
         }
         if let Some(sec) = out.arm_cooldown {
             cooldown.0 = sec * 60.0;

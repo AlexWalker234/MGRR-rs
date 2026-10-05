@@ -187,7 +187,17 @@ sight → notice (level 2, the turn-look), 180 more → alert (3), 30 more → b
 when close, at once inside the reflex cone. Entering 2 calls `Em0010_onNotice`, 3
 `0x00B320B0` (flags), 4 `Em0010_onFound`. A hit always alerts. *(inferred)*: the eye
 (1.6 m above the feet at the body's yaw; the exe uses its head bone), the line of sight
-(one ray to the body's middle), the corps alert.
+(one ray to the body's middle).
+
+**Group messages** *(exe)*: entering level 2 (`0x00A87430`) or 4 (`0x00A87550`) from the
+soldier's own perception sends message 1 / 2 (`0x00A85670`, `0x00A85780`; queued by
+`0x00C5E350`) to the members of its corps (`+0xB9C`), with the target's last position.
+The receiver's handler (`0x00B403F0`) turns 1 into a notice at that point (level 2 only
+from below, `0x00A883F0` ? `0x00A88180`: the look of `Em0010_onNotice`) and 2 into
+battle; a received message is not passed on. *(inferred)*: delivery on the next tick
+(the queue's dispatch was not traced). Not translated: the noise test (`0x00C46EF0`),
+the sight sharing between members (`0x00A88C40`), and the search-point stack with its
+drop-back timer (`0x00A88620`, `0x00A87BA0`, `0x00B3FF10`), so levels do not drop back.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, the parts R-00 needs): hit points down, battle at
 once, death at 0. Otherwise the reaction is knock-down (launch), heavy, or light. The hit
@@ -277,7 +287,7 @@ Raiden twice a second.
 | Gun thinks | `0x00B57760` / `0x00B57F20` with cover, side walks, run-ups | wait / walk / run toward the target, bursts and rockets when they may shoot | partly traced |
 | Projectiles | `BehaviorBulletBase`, `Em0010RPGBullet` | our segments: 90 / 30 m/s, spread, 3 m blast, tracer streaks | bullet objects not traced |
 | Gekko turns | side by the target's angle | turn motion `0x3F` for the target on the left, `0x42` on the right | sides not verified |
-| Group alert | the caution manager shares the alert | members of the same corps within 30 m go to battle | inferred |
+| Group alert | messages 1 / 2 to the corps (`0x00A85670`, handler `0x00B403F0`) | the same, delivered next tick | the queue's dispatch; the sight sharing `0x00A88C40` |
 | Difficulty | `Difficulty` bits, battle parameter columns | bit *n* = difficulty *n* (0 Easy .. 4 Revengeance) | inferred from the data |
 | `em0220` and the others | their classes | not spawned (warning) | later |
 | RNG | the game's generator (`0x00DDE2A0` / `0x00DDE2D0` / `0x00DDE300`) | xorshift per soldier | deterministic captures |

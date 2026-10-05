@@ -240,7 +240,15 @@ Per-action thinks (`0x00AFFFF0`):
 * 4 and 8 are the missiles (`0x005509C0`): `6401` → `6402` (300 f, a missile at
   Raiden every 30 f) → `6403`.
 * 1 is the move (`0x0054FF60`): `6080` to x 310, z 132.5.
-* 6, 7 and 9 are not traced and are skipped.
+* 6 and 7 are the side steps (`0x00555980`): `6220` ? `6221` (240 f, 60 above Hard) ?
+  `6222` (7: `6228..622A`); in the units' `Flag0` bit-0 window RAY slides along x toward
+  Raiden's x + 3 m within 300.5..318.5 (7: the middle lane 310) at most 0.5 m a frame,
+  z to its lane 116.5 (`0x01881418`); the wait by difficulty after.
+* 8 (`0x00556010`) and 9 (`0x00557130`: eight shots from the arm bones every 15 frames,
+  `6260..6265` / `6268..626D` by side) fire bullet objects (`0x00AD3BE0`), not
+  translated: 8 plays the pods' salvo, 9 is skipped.
+* The cycle is `Em020a_think` `0x005473C0`, the actions `Em020a_dispatchAction`
+  `0x00559860`.
 
 **The stream** (*inferred* trigger: half its hit points gone):
 
@@ -340,7 +348,7 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **The stream.** In the exe its paths climb the `NEWTOWER`. Ours fly straight from
   the tubes toward Raiden at 0.35× speed, one every 30 frames (the exe: 5). The
   trigger is half of RAY02's hit points.
-* **Roof cycle.** Entries 6 / 7 / 9 are skipped. The move's 4 m descent is left out.
+* **Roof cycle.** Entry 9 is skipped and 8 plays the pods' salvo (their bullets are not traced). The side steps move at their cap (the proportional rate not traced). The move's 4 m descent is left out.
 * **Not implemented.**
   * The left-arm QTE (`9050`..) on the roof.
   * The severed arm object `em0201`.

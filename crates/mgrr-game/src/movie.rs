@@ -430,8 +430,15 @@ fn movie_tick(
     // Pause / skip (`0x00C30000` state 4 → 5: `cEventPauseMenu`; skip fades
     // out over 30 frames). Captures script it with `--skip-at`.
     match pb.phase {
+        // DEVIATION (temporary): direct skip while the pause menu's UI is
+        // not drawn (`UiAction::SkipCutscene`).
+        Phase::Playing if !pb.capture && input.has(UiAction::SkipCutscene) => {
+            queue.post("core_se_sys_decide_l", crate::player::PLAYER_OBJECT, now);
+            pb.phase = Phase::FadeOut(clock.tick);
+            info!("movie ev{:04x}: skipped (temporary skip key)", pb.event);
+        }
         Phase::Playing => {
-            let pause = if pb.capture { pb.skip_at.is_some_and(|s| movie_t >= s as f64) } else { input.has(UiAction::Quit) || input.has(UiAction::Cancel) };
+            let pause =if pb.capture { pb.skip_at.is_some_and(|s| movie_t >= s as f64) } else { input.has(UiAction::Quit) || input.has(UiAction::Cancel) };
             if pause {
                 pb.phase = Phase::Paused;
                 pb.paused_at = Some(clock.tick);
