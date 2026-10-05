@@ -236,9 +236,6 @@ pub const TURN_MAX: f32 = std::f32::consts::FRAC_PI_6;
 /// Seconds with the blade drawn and no attack before Raiden sheathes it
 /// (inferred).
 pub const SHEATHE_DELAY: f32 = 4.0;
-/// Air speed at full stick for normal jumps (m/s, inferred: the run speed).
-pub const AIR_SPEED_GROUND_JUMP: f32 = 6.0;
-pub const AIR_ACCEL: f32 = 18.0;
 
 /// The attack actions (`docs/player.md` "Attacks", `player::combo`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1695,13 +1692,21 @@ impl Controller {
     }
 
     fn steer_air(&mut self, dir: Option<Vec3>, pad: &PadState, ninja: bool, k: &super::motion::Constants, target_yaw: Option<f32>) {
-        let dt = 1.0 / FRAMES_PER_SECOND;
-        let max = if ninja { k.max_velocity_of_jump * 1.5 * FRAMES_PER_SECOND } else { AIR_SPEED_GROUND_JUMP };
-        let want = dir.map_or(Vec3::ZERO, |d| d * max * (pad.left.length() / 1000.0).min(1.0));
-        let diff = want - self.air_vel;
-        let step = AIR_ACCEL * dt;
+        // `Pl0000_jumpVelocity` (`0x00B8AE90`): with the stick past
+        // `kLowerLimitOfWalk`, |stick| · kMaxVelocityOfJump · 0.001 · 1.5 per
+        // frame along the facing (`0x00B8AD30`); otherwise the jump
+        // (`0x00BDEE30`) keeps 0.8 of the last velocity a frame, a fall out of
+        // the free-run (`0x00BDE9A0`, context `+0x14`) keeps its speed ×
+        // kDeclineRateForFreeFall along the facing.
+        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
         if dir.is_some() {
-            self.air_vel += diff.clamp_length_max(step);
+            let per_frame = pad.left.length() * k.max_velocity_of_jump * 0.001 * 1.5;
+            self.air_vel = fwd * per_frame * FRAMES_PER_SECOND;
+        } else if ninja && matches!(self.act, Act::Fall { .. }) {
+            let speed = Vec3::new(self.air_vel.x, 0.0, self.air_vel.z).length() * k.decline_rate_for_free_fall;
+            self.air_vel = fwd * speed;
+        } else if matches!(self.act, Act::Jump { .. }) {
+            self.air_vel *= 0.8;
         }
         if let Some(t) = target_yaw {
             // `FreeFallStatePl0010_execute` (`0x00BDE9A0`): constant +0x168 /
