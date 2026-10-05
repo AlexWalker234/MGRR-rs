@@ -428,6 +428,6 @@ What it took (each was a visible or audible difference first):
   `combat::resolve`, then `blade::apply_cuts`.
 - Loading blocks the app for about 3 s (release; 2.2 s of it decoding the stage BGM);
   no loading screen. The title blocks 2.5 s decoding its BGM.
-- The title logo movie still decodes through the ffmpeg executable (`mgrr-ui`).
+- Movies (`AppState::Movie`, `movie.rs`): `docs/movies.md`; the title logo decodes through `mgrr-movie`.
 - Frustum culling is Bevy's per-draw AABB culling (the viewer culls per instance and
   per draw); the sword and Raiden opt out (`NoFrustumCulling`) like the viewer.

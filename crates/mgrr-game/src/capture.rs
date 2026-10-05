@@ -135,7 +135,7 @@ pub struct Capture {
 impl Capture {
     pub fn new(cli: &Cli, image: Handle<Image>) -> Result<Capture> {
         let kind = if let Some(p) = &cli.screenshot {
-            let state = if cli.stage.is_none() { AppState::Title } else { AppState::InGame };
+            let state = if cli.movie.is_some() && !cli.title { AppState::Movie } else if cli.stage.is_none() { AppState::Title } else { AppState::InGame };
             CaptureKind::Screenshot { path: p.clone(), state, tick: (cli.anim_time * GameClock::HZ).round().max(0.0) as u64 }
         } else if let Some(p) = &cli.record {
             CaptureKind::Record { path: p.clone(), frames: (cli.seconds * GameClock::HZ).round().max(1.0) as u32 }
@@ -210,7 +210,7 @@ fn gate(state: Res<State<AppState>>, status: Res<RenderStatus>, mut cap: ResMut<
         cap.idle = 0;
         cap.open = false;
     }
-    if !matches!(s, AppState::Title | AppState::InGame) || cap.finished_requesting {
+    if !matches!(s, AppState::Title | AppState::InGame | AppState::Movie) || cap.finished_requesting {
         sim.open = false;
         return;
     }
@@ -248,7 +248,7 @@ fn request_frame(state: Res<State<AppState>>, clock: Res<GameClock>, mut cap: Re
             }
         }
         CaptureKind::Record { frames, .. } => {
-            if matches!(state.get(), AppState::Title | AppState::InGame) && cap.requested < frames {
+            if matches!(state.get(), AppState::Title | AppState::InGame | AppState::Movie) && cap.requested < frames {
                 req.frame = Some(cap.requested);
                 cap.requested += 1;
                 if cap.requested == frames {

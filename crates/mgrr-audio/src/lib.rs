@@ -10,6 +10,7 @@
 //! * `engine`: banks, events, containers, voices, 60 Hz game ticks, mixer.
 //! * `bgm`: the game's BGM director (phase-start events, stealth/battle status).
 //! * `music`: interactive music (switches, playlists, segments, state layers).
+//! * `stream`: PCM pushed by the game (movie audio) mixed into a bus.
 //! * `device` (feature `device`): real-time output through cpal.
 
 pub mod bgm;
@@ -22,6 +23,7 @@ pub mod device;
 pub mod engine;
 pub mod music;
 pub mod names;
+pub mod stream;
 pub mod wav;
 
 pub use engine::{GameObject, Listener, SoundEngine, FRAMES_PER_TICK, OUTPUT_RATE};

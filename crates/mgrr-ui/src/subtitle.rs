@@ -24,6 +24,50 @@ pub struct Cue {
     pub seq: u32,
 }
 
+/// One line of a scene event's subtitle timeline (`ev%04x_seq.bxm`:
+/// `EventDataList` / `EventData`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventLine {
+    /// MCD event id of the line (`crc32(lowercase label) & 0x7FFFFFFF`).
+    pub message: u32,
+    /// Cut of the event the line belongs to.
+    pub cut: u32,
+    /// First frame and length in 60 Hz frames from the event's start —
+    /// measured on ev0000: the lines start within 2–9 frames of the voice
+    /// track's speech onsets at 60 Hz (not the movie's 29.97 frames).
+    pub start: u32,
+    pub frames: u32,
+    /// `Auto` / `Terop` flags (not used yet).
+    pub auto: u32,
+    pub terop: u32,
+}
+
+impl EventLine {
+    pub fn parse_seq(bytes: &[u8]) -> Result<Vec<EventLine>> {
+        let b = mgrr_formats::bxm::Bxm::parse(bytes)?;
+        let num = |n: &mgrr_formats::bxm::Node, k: &str| n.child_text(k).and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(0) as u32;
+        let mut out: Vec<EventLine> = b
+            .root
+            .children_named("EventData")
+            .map(|e| EventLine {
+                message: num(e, "MessageID"),
+                cut: num(e, "CutNo"),
+                start: num(e, "StartFrame"),
+                frames: num(e, "DrawFrame"),
+                auto: num(e, "Auto"),
+                terop: num(e, "Terop"),
+            })
+            .collect();
+        out.sort_by_key(|l| l.start);
+        Ok(out)
+    }
+
+    /// The line shown at 60 Hz `frame` of the event, if any.
+    pub fn at(lines: &[EventLine], frame: u32) -> Option<&EventLine> {
+        lines.iter().rev().find(|l| frame >= l.start && frame < l.start + l.frames)
+    }
+}
+
 pub struct Subtitles {
     pub layout: LayoutInstance,
     /// Message bank name (`ckmsg_pa10`).

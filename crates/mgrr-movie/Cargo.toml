@@ -1,0 +1,16 @@
+[package]
+name = "mgrr-movie"
+description = "Pure-Rust movie decoding for MGR:R's CRI Sofdec2 USMs: MPEG-1 video, CRI ADX audio, alpha streams, A/V timing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mgrr-formats.workspace = true
+thiserror.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+mgrr-vfs.workspace = true

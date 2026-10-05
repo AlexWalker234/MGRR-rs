@@ -145,8 +145,8 @@ UiPass.draw    ─► 1280x720 layout space, scaled uniformly and centred on the
 ### Title (`title.rs`)
 
 * **Logo**: `movie_ui/Title_Alpha.usm`, 136 frames at 30 fps.
-  * The `@SFV` and `@ALP` MPEG-1 streams are demuxed by `mgrr_formats::usm` and
-    decoded by the ffmpeg executable (DEVIATION until subsystem 9).
+  * The `@SFV` and `@ALP` MPEG-1 streams are decoded by `mgrr-movie` (pure
+    Rust, `docs/movies.md`; 11-bit intra DC precision).
   * The alpha is limited-range luma, remapped from 16–235 to 0–255.
   * Frames are cropped to the alpha bounding box, uploaded each frame and drawn
     over the full 1280x720 frame.
@@ -313,6 +313,6 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   lighter than in footage. Text outline colours for subtract effects are
   inferred (complement colour).
 * **Title**: no 3D background. The menu contents and the timing of the
-  start / menu phases are assumptions. The logo depends on ffmpeg on PATH.
+  start / menu phases are assumptions.
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
   no input handling beyond the title window.

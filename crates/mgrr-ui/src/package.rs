@@ -119,6 +119,28 @@ impl MessageBank {
         }
         Ok(MessageBank { mcd, textures })
     }
+
+    /// `ui/ev%04x_us.dat` (+ `.dtt`): a scene event's (movie or in-engine
+    /// cutscene) subtitles, `ev%04x.mcd` + the timing `ev%04x_seq.bxm`
+    /// (loader `0x00CE1670` / `0x00CE19B0`; the `_jp` variants are the
+    /// Japanese ones). Returns the bank and the timeline.
+    pub fn load_event(vfs: &Vfs, event: u32) -> Result<(MessageBank, Vec<crate::subtitle::EventLine>)> {
+        let stem = [format!("ui/ev{event:04x}_{LANGUAGE}"), format!("ui/ev{event:04x}")]
+            .into_iter()
+            .find(|s| vfs.exists(&format!("{s}.dat")))
+            .ok_or_else(|| anyhow!("no ui/ev{event:04x}.dat"))?;
+        let d = vfs.read(&format!("{stem}.dat"))?;
+        let dat = Dat::parse(&d)?;
+        let e = dat.find_ext("mcd").ok_or_else(|| anyhow!("{stem}.dat has no .mcd"))?;
+        let mcd = Mcd::parse(dat.bytes(e).unwrap_or(&[]))?;
+        let lines = dat.get(&format!("ev{event:04x}_seq.bxm")).map(crate::subtitle::EventLine::parse_seq).transpose()?.unwrap_or_default();
+        let mut textures = wtb_textures(&dat);
+        let dtt = format!("{stem}.dtt");
+        if vfs.exists(&dtt) {
+            textures.extend(wtb_textures(&Dat::parse(&vfs.read(&dtt)?)?));
+        }
+        Ok((MessageBank { mcd, textures }, lines))
+    }
 }
 
 /// Where a `UiLibrary` puts its textures: the GPU side of whichever
@@ -222,6 +244,18 @@ impl UiLibrary {
     /// Loads (once) a ckmsg message bank under `ckmsg_<phase>`.
     pub fn load_ckmsg(&mut self, vfs: &Vfs, r: &Renderer, pass: &mut UiPass, phase: &str) -> Result<&MessageBank> {
         self.load_ckmsg_with(vfs, &mut PassSink { renderer: r, pass }, phase)
+    }
+
+    /// Loads (once) a scene event's subtitle bank under `ev%04x`; returns the
+    /// bank name and the timeline.
+    pub fn load_event_with(&mut self, vfs: &Vfs, sink: &mut dyn UiTextureSink, event: u32) -> Result<(String, Vec<crate::subtitle::EventLine>)> {
+        let key = format!("ev{event:04x}");
+        let (bank, lines) = MessageBank::load_event(vfs, event)?;
+        if !self.banks.contains_key(&key) {
+            self.upload(sink, &bank.textures);
+            self.banks.insert(key.clone(), bank);
+        }
+        Ok((key, lines))
     }
 
     /// `load_ckmsg` for any texture sink.

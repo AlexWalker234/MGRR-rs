@@ -898,6 +898,9 @@ fn cut_whole(
             // RAY's halves stay (they fall apart, `90AC`); the others burst.
             if enemy.class != Class::Ray {
                 commands.entity(p).insert(EnemyDebris { timer: 80.0 + 15.0 * k as f32 });
+            } else {
+                // Their cut faces glow hot (`crate::cutscene::HotCut`).
+                commands.entity(p).insert(crate::cutscene::HotCut::default());
             }
         }
     }

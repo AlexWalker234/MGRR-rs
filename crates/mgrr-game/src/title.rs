@@ -46,11 +46,9 @@ fn enter_title(
     mut images: ResMut<Assets<Image>>,
     audio: Option<ResMut<GameAudio>>,
 ) {
-    let tmp = std::env::temp_dir().join(format!("mgrr_movie_{}", std::process::id()));
-    if let Err(e) = ui.open_title(&vfs, &mut images, &tmp) {
+    if let Err(e) = ui.open_title(&vfs, &mut images) {
         error!("title screen: {e:#}");
     }
-    let _ = std::fs::remove_dir_all(&tmp);
     ui.black = 0.0;
     ui.hud_alpha = 1.0;
     if let Some(mut audio) = audio {
@@ -92,6 +90,7 @@ fn title_tick(
     mut sounds: ResMut<SoundQueue>,
     mut next: ResMut<NextState<AppState>>,
     mut exit: MessageWriter<AppExit>,
+    mut movie: ResMut<crate::movie::EventRequest>,
 ) {
     let dt = 1.0 / GameClock::HZ;
     let t = clock.seconds();
@@ -158,7 +157,8 @@ fn title_tick(
             if flow.quit {
                 exit.write(AppExit::Success);
             } else {
-                next.set(AppState::Loading);
+                // NEW GAME's opening movie (or `--movie`), then the stage.
+                next.set(crate::movie::after_title(&cli, &mut movie));
             }
         }
     }
