@@ -26,6 +26,7 @@ use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_debris::{DebrisProxy, RayFn};
 use crate::esp_strip::StripProxy;
 use crate::esp_tile::TileProxy;
+use crate::esp_trail::TrailProxy;
 use crate::esp_flare::FlareProxy;
 use crate::esp_light::LightProxy;
 use crate::esp_model::{ModelBlocks, ModelDraw, ModelProxy, ShellDraw, ShellProxy};
@@ -539,6 +540,8 @@ struct Particle {
     tile: Option<TileProxy>,
     /// `esp25`: its sound object.
     sound_obj: u64,
+    /// The translated `cEspStrip` (types 3 / 24).
+    trail2: Option<TrailProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -1103,6 +1106,10 @@ impl EffectInstance {
                 } else if let Some(tp) = p.tile.as_mut() {
                     // `0x00F16B60`.
                     tp.step(&mut p.esp, fwd, |o| o.step(&blocks, &ctx));
+                } else if let Some(tr) = p.trail2.as_mut() {
+                    // `0x00F12E40` / `0x00F2A260`.
+                    p.esp.step(&blocks, &ctx);
+                    tr.step(&mut p.esp, ctx.bone.as_ref(), ray);
                 } else if let Some(sp) = p.strip.as_mut() {
                     // `0x00F13B20` / `0x00F1A9B0`.
                     p.esp.step(&blocks, &ctx);
@@ -1270,6 +1277,18 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F2DF00` / `0x00F34B70`: the translated trails.
+                    let trail2 = if matches!(r.part.kind, 3 | 24) {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        let bm = s.bone_matrix;
+                        o.world(&blocks, bm.as_ref());
+                        match TrailProxy::init(r.part.kind, &mut o, &blk(8), &blk(7), bm.as_ref()) {
+                            Some(t) => Some(t),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     // `0x009D94E0`: type 114's fields must be valid.
                     if class == KindClass::GlobalValue && global_request(r).is_none() {
                         continue;
@@ -1332,6 +1351,7 @@ impl EffectInstance {
                     p.debris = debris;
                     p.strip = strip;
                     p.tile = tile;
+                    p.trail2 = trail2;
                     if let Some(group) = debris_start {
                         spawns.push(Spawn { target: Target::OwnGroup, group, at: p.esp.wpos.truncate(), flare: None, frame: Mat4::IDENTITY });
                     }
@@ -1870,7 +1890,27 @@ impl EffectInstance {
                 continue;
             }
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
+            let blocks = Blocks::object(&r.raw);
             for p in &e.particles {
+                // `0x00F27760`: the translated trails' ribbons.
+                if let Some(tr) = &p.trail2 {
+                    use crate::trail::RibbonVertex;
+                    let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    if color.w <= 0.0 {
+                        continue;
+                    }
+                    let v = tr.vertices(&p.esp, self.fwd, eye, blocks.tex.f(2));
+                    let mut vertices = Vec::with_capacity(v.len() * 3);
+                    for i in 0..v.len().saturating_sub(2) {
+                        let (a, b, c) = if i % 2 == 0 { (i, i + 1, i + 2) } else { (i + 1, i, i + 2) };
+                        for k in [a, b, c] {
+                            vertices.push(RibbonVertex { position: v[k].0, uv: v[k].1, color });
+                        }
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                    continue;
+                }
                 let Some(t) = &p.trail else { continue };
                 if t.len() < 2 || p.color.w <= 0.0 {
                     continue;
@@ -2448,6 +2488,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         strip: None,
         tile: None,
         sound_obj: 0,
+        trail2: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
