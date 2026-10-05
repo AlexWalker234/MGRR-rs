@@ -13,6 +13,7 @@
 
 pub mod d3d;
 pub mod filter;
+pub mod lights;
 pub mod material;
 pub mod model;
 pub mod texture;
@@ -90,7 +91,7 @@ pub struct GameRenderPlugin;
 
 impl Plugin for GameRenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin));
+        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin, lights::LightsPlugin));
         insert_shader(app, &MODEL_SHADER, Shader::from_wesl(include_str!("shaders/model.wesl"), "embedded://mgrr_game/render/shaders/model.wesl"));
         insert_shader(app, &WATER_SHADER, Shader::from_wesl(include_str!("shaders/water.wesl"), "embedded://mgrr_game/render/shaders/water.wesl"));
         insert_shader(app, &MODEL_VERTEX_SHADER, Shader::from_wesl(include_str!("shaders/model_vs.wesl"), "embedded://mgrr_game/render/shaders/model_vs.wesl"));
@@ -243,6 +244,9 @@ pub fn spawn_model_draws_on(
     layers: bevy::camera::visibility::RenderLayers,
 ) {
     let default_layers = layers == bevy::camera::visibility::RenderLayers::default();
+    if let Some(light) = model.light {
+        commands.entity(parent).insert(lights::LightObject { light, group: -1 });
+    }
     for d in &model.draws {
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),

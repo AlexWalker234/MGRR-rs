@@ -93,8 +93,15 @@ impl Uploads<'_> {
     /// Upload context; `scene` = the stage's shader constants (translated
     /// shaders are used when they and the game's shaders are available).
     pub fn upload<'a>(&'a mut self, lighting: &'a Lighting, scene: Option<&'a SceneConstants>, category: Category) -> ModelUpload<'a> {
+        // Fog index by object kind (`0x009F8B80`: pl 12, em 13, ui 14, else 0).
+        let fog = match category {
+            Category::Player => 12,
+            Category::Enemy => 13,
+            Category::Ui => 14,
+            _ => 0,
+        };
         let d3d = match (self.d3d.as_deref_mut(), scene) {
-            (Some(shaders), Some(scene)) => Some(D3dUpload { shaders, assets: &mut self.shaders, scene, category, fog: 0 }),
+            (Some(shaders), Some(scene)) => Some(D3dUpload { shaders, assets: &mut self.shaders, scene, category, fog }),
             _ => None,
         };
         ModelUpload {
@@ -163,23 +170,19 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
     // other bank of the stage (as mgrr_stage::gpu::GpuStage::upload), then
     // the shared core textures.
     let sets = stage.textures.iter().map(|b| b.texture_set()).collect::<Result<Vec<_>>>()?;
-    let scene = SceneConstants::new(stage.gad.clone());
+    let scene = SceneConstants::managed(stage.gad.clone());
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
     let mut models: Vec<GameModel> = Vec::with_capacity(stage.models.len());
     let mut albedo = (0, 0);
     {
-        let common = stage.desc.common_room.clone();
-        let mut in_common = vec![false; stage.models.len()];
-        for inst in &stage.instances {
-            if Some(&inst.room) == common.as_ref() {
-                in_common[inst.model] = true;
-            }
-        }
         let mut ctx = up.upload(&lighting, Some(&scene), Category::Stage);
-        for (mi, m) in stage.models.iter().enumerate() {
+        for m in stage.models.iter() {
             if let Some(d) = ctx.d3d.as_mut() {
-                d.fog = if in_common[mi] { 2 } else { 0 };
+                // `0x009FD700` category by object id, the `.scr` fog index
+                // (`0x00935E60`).
+                d.category = Category::from_index(mgrr_stage::light::object_category(m.object_id, false));
+                d.fog = m.fog;
             }
             let banks: Vec<&TextureSet> = m
                 .texture_banks
@@ -224,6 +227,15 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         albedo.1,
         t0.elapsed().as_secs_f32()
     );
+    // The light manager (`render::lights`): every Work of the rooms' GADs,
+    // the graphic areas, the common room as the default Work's room.
+    let common_room = stage.desc.common_room.as_deref().map_or(-1, mgrr_stage::room_id);
+    info!("light manager: {} works, {} graphic areas, common room {common_room:#x}", stage.works.len(), stage.areas.len());
+    commands.insert_resource(crate::render::lights::StageLights::new(mgrr_stage::light::LightManager::new(
+        stage.works.clone(),
+        stage.areas.clone(),
+        common_room,
+    )));
     let objects = stage
         .instances
         .iter()
@@ -322,6 +334,7 @@ fn clear_background(mut bg: ResMut<SceneBackground>) {
 
 fn unload_stage(mut commands: Commands, mut textures: ResMut<TextureCache>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
     commands.remove_resource::<StageInfo>();
+    commands.remove_resource::<crate::render::lights::StageLights>();
     commands.remove_resource::<crate::collision::CollisionWorld>();
     textures.clear();
     filter.params = None;

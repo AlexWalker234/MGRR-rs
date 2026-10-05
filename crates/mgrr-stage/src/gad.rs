@@ -25,6 +25,10 @@ pub struct DirLight {
     pub apply_scale: ApplyScale,
     pub spec_rate: f32,
     pub spec_apply_scale: ApplyScale,
+    /// `m_DirCubeRate` (indexed by an object's cube index, `0x00FAC7D0`).
+    pub cube_rate: f32,
+    /// `m_CubeApplyScale`.
+    pub cube_apply_scale: ApplyScale,
 }
 
 impl DirLight {
@@ -59,6 +63,31 @@ impl Ambient {
     pub fn premultiplied(&self) -> Vec3 {
         self.color.truncate() * self.color.w
     }
+}
+
+/// One `m_RoomLightWork` entry (32 per Work; GAD struct offsets from the
+/// exe's copy into the light pool, `0x00A380B0`): `+0x04` `m_flag` (bit 0
+/// on, bit 1 off), `+0x08` `m_priority`, `+0x10` `m_pos`, `+0x20` `m_color`
+/// (rgb, a = intensity), `+0x30` `m_distance[4]`, `+0x40` `m_DirAng`,
+/// `+0x58` `m_group`, `+0x59` `m_applyFlag` (category mask), `+0x5A`
+/// `m_lightType`, `+0x5C` `m_lightOptionFlag`, `+0x60` `m_effectiveDist`,
+/// `+0x68` `m_applyScale.m_scale[6]`, `+0x80` / `+0x84` `m_anmParam`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomLight {
+    pub flag: u32,
+    pub priority: i32,
+    pub apply_flag: u8,
+    pub pos: Vec4,
+    pub color: Vec4,
+    pub distance: [f32; 4],
+    pub dir_ang: [f32; 3],
+    pub group: u8,
+    pub apply_scale: ApplyScale,
+    pub light_type: u8,
+    pub option_flag: u32,
+    pub effective_dist: f32,
+    pub anm_cycle: f32,
+    pub anm_range: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -104,6 +133,10 @@ pub struct GadWork {
     pub hemisphere_ground: Vec<Vec4>,
     pub back_light_rate: f32,
     pub light_map_shadow_pow: Vec3,
+    /// `m_ShadowMove` (bit 0 turns light 0's polar angle, bit 7 its
+    /// azimuth over time, `0x00A40E10`).
+    pub shadow_move: u32,
+    pub room_lights: Vec<RoomLight>,
     pub fog: Vec<FogParam>,
     pub filter: Option<FilterParams>,
 }
@@ -139,6 +172,40 @@ fn scales(light: &Node, name: &str) -> Vec<ApplyScale> {
         .collect()
 }
 
+/// One `m_RoomLightWork` `<value>`.
+fn room_light(v: &Node) -> RoomLight {
+    let f = |name: &str| prop(v, name).map(Node::floats).unwrap_or_default();
+    let f1 = |name: &str| f(name).first().copied().unwrap_or(0.0);
+    let dist = prop(v, "m_distance").map(|p| p.children_named("value").map(|x| x.floats().first().copied().unwrap_or(0.0)).collect::<Vec<_>>()).unwrap_or_default();
+    let mut distance = [0.0; 4];
+    for (i, d) in dist.iter().take(4).enumerate() {
+        distance[i] = *d;
+    }
+    let mut apply_scale = [1.0; 6];
+    if let Some(m) = prop(v, "m_applyScale").and_then(|a| a.children.iter().find(|c| c.attr("name") == Some("m_scale"))) {
+        for (i, x) in m.children_named("value").take(6).enumerate() {
+            apply_scale[i] = x.floats().first().copied().unwrap_or(1.0);
+        }
+    }
+    let ang = f("m_DirAng");
+    RoomLight {
+        flag: f1("m_flag") as u32,
+        priority: f1("m_priority") as i32,
+        apply_flag: f1("m_applyFlag") as u8,
+        pos: v4(&f("m_pos"), Vec4::ZERO),
+        color: v4(&f("m_color"), Vec4::ZERO),
+        distance,
+        dir_ang: [ang.first().copied().unwrap_or(0.0), ang.get(1).copied().unwrap_or(0.0), ang.get(2).copied().unwrap_or(0.0)],
+        group: f1("m_group") as u8,
+        apply_scale,
+        light_type: f1("m_lightType") as u8,
+        option_flag: f1("m_lightOptionFlag") as u32,
+        effective_dist: f1("m_effectiveDist"),
+        anm_cycle: f1("m_anmParam.m_cycle"),
+        anm_range: f1("m_anmParam.m_range"),
+    }
+}
+
 fn num(node: &Node, name: &str) -> f32 {
     node.child(name).map(Node::floats).and_then(|v| v.first().copied()).unwrap_or(0.0)
 }
@@ -172,6 +239,8 @@ impl GadWork {
         let dscale = scales(light, "m_DirApplyScale");
         let srate = flt("m_DirSpecRate");
         let sscale = scales(light, "m_SpecApplyScale");
+        let crate_ = flt("m_DirCubeRate");
+        let cscale = scales(light, "m_CubeApplyScale");
         let dir = (0..angs.len().max(cols.len()))
             .map(|i| DirLight {
                 angles: angs.get(i).filter(|a| a.len() >= 2).map_or([45.0, 0.0], |a| [a[0], a[1]]),
@@ -180,8 +249,13 @@ impl GadWork {
                 apply_scale: dscale.get(i).copied().unwrap_or([1.0; 6]),
                 spec_rate: srate.get(i).copied().unwrap_or(1.0),
                 spec_apply_scale: sscale.get(i).copied().unwrap_or([1.0; 6]),
+                cube_rate: crate_.get(i).copied().unwrap_or(1.0),
+                cube_apply_scale: cscale.get(i).copied().unwrap_or([1.0; 6]),
             })
             .collect();
+        let room_lights = prop(light, "m_RoomLightWork")
+            .map(|p| p.children_named("value").map(room_light).collect())
+            .unwrap_or_default();
         let acols = values(light, "m_AmbCol");
         let aflags = int("m_AmbApplyFlag");
         let ascale = scales(light, "m_AmbApplyScale");
@@ -243,6 +317,8 @@ impl GadWork {
             hemisphere_ground: hemi("m_HemisphereGroundCol"),
             back_light_rate: single("m_backLightRate").first().copied().unwrap_or(0.0),
             light_map_shadow_pow: Vec3::new(lmsp.first().copied().unwrap_or(1.0), lmsp.get(1).copied().unwrap_or(1.0), lmsp.get(2).copied().unwrap_or(1.0)),
+            shadow_move: single("m_ShadowMove").first().copied().unwrap_or(0.0) as u32,
+            room_lights,
             fog,
             filter,
         })
@@ -303,7 +379,16 @@ mod tests {
 
     #[test]
     fn light_direction() {
-        let l = DirLight { angles: [90.0, 90.0], color: Vec4::ONE, apply_flag: 0, apply_scale: [1.0; 6], spec_rate: 1.0, spec_apply_scale: [1.0; 6] };
+        let l = DirLight {
+            angles: [90.0, 90.0],
+            color: Vec4::ONE,
+            apply_flag: 0,
+            apply_scale: [1.0; 6],
+            spec_rate: 1.0,
+            spec_apply_scale: [1.0; 6],
+            cube_rate: 1.0,
+            cube_apply_scale: [1.0; 6],
+        };
         assert!(l.direction().distance(Vec3::X) < 1e-5);
         let up = DirLight { angles: [0.0, 0.0], ..l.clone() };
         assert!(up.direction().y > 0.9999);

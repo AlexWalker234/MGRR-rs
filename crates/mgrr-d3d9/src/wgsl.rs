@@ -68,6 +68,10 @@ pub struct StageBindings {
     /// Statements at the start of the entry point (e.g. setting module-scope
     /// `var<private>`s the overrides read).
     pub prologue: String,
+    /// Vertex stage only: extra `u32` varyings interpolated `flat`, as
+    /// (name, WGSL expression written by the vertex stage); the pixel stage
+    /// reads them as `inp.<name>` (host data per draw, e.g. an object index).
+    pub flat_varyings: Vec<(String, String)>,
 }
 
 /// D3DCMPFUNC of the alpha test.
@@ -778,11 +782,13 @@ impl StageGen<'_> {
             for r in self.info.float_defs.keys() {
                 let _ = writeln!(out, "    if (i == {r}) {{ return {}{r}; }}", self.cprefix);
             }
-            for (r, e) in &self.b.overrides {
-                let _ = writeln!(out, "    if (i == {r}) {{ return {e}; }}");
-            }
+            // Host ranges first: a widened range (bone palettes) wins over
+            // the per-register overrides it overlaps.
             for r in &self.b.relative {
                 let _ = writeln!(out, "    if (i >= {} && i < {}) {{ return {}(i - {}); }}", r.start, r.start + r.count, r.function, r.start);
+            }
+            for (r, e) in &self.b.overrides {
+                let _ = writeln!(out, "    if (i == {r}) {{ return {e}; }}");
             }
             let _ = writeln!(out, "    if (i < 0 || i >= 256) {{ return vec4<f32>(0.0); }}");
             let _ = writeln!(out, "    return {}[i];", self.b.constants);
@@ -919,6 +925,14 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
         let interp = if v.centroid { " @interpolate(perspective, centroid)" } else { "" };
         let _ = writeln!(out, "    @location({}){interp} {}: vec4<f32>,", v.location, v.name);
     }
+    let mut next = varyings.iter().map(|v| v.location + 1).max().unwrap_or(0);
+    for (name, _) in &opts.vs.flat_varyings {
+        if next >= 16 {
+            return Err(Error::Unsupported("no varying location left for a flat host varying".into()));
+        }
+        let _ = writeln!(out, "    @location({next}) @interpolate(flat) {name}: u32,");
+        next += 1;
+    }
     out.push_str("};\n");
 
     // ---------------------------------------------------------- vertex
@@ -997,6 +1011,9 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
                 .map(|&(r, _, _)| format!("o{r}"))
                 .unwrap_or_else(|| "vec4<f32>(0.0)".into());
             let _ = writeln!(out, "    out.{} = {src};", v.name);
+        }
+        for (name, expr) in &opts.vs.flat_varyings {
+            let _ = writeln!(out, "    out.{name} = {expr};");
         }
         if let Some(px) = &opts.point_sprite {
             let size = g

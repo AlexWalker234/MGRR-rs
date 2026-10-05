@@ -13,7 +13,7 @@
 //! object space) are bound to one extra joint after the skeleton's bones
 //! (index = bone count) whose matrix is the object's transform.
 
-use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, SceneConstants, Translated};
+use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, MaterialLight, SceneConstants, Translated};
 use super::material::{approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
 use super::texture::TextureCache;
 use bevy::asset::RenderAssetUsages;
@@ -46,8 +46,8 @@ pub struct D3dUpload<'a> {
     pub assets: &'a mut Assets<Shader>,
     pub scene: &'a SceneConstants,
     pub category: Category,
-    /// Which of the GAD's 16 FogParams the model uses. DEVIATION (inferred):
-    /// 2 (the 16 km fog) for the common room's sky dome and far scenery, else 0.
+    /// Which of the 16 fog parameters the model uses
+    /// (`mgrr_stage::light::object_fog`; room pieces: their `.scr` entry).
     pub fog: usize,
 }
 
@@ -77,6 +77,19 @@ pub struct GameModel {
     pub bones: usize,
     /// Albedo slots that resolved / total.
     pub albedo_resolved: (usize, usize),
+    /// What the light manager needs of the object drawing this model
+    /// (`render::lights::LightObject`): category, model-space bounding
+    /// sphere (WMB header box).
+    pub light: Option<ModelLight>,
+}
+
+/// The light manager's view of a model (`0x00A2DEE0` reads the object's
+/// category and its bounding sphere).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ModelLight {
+    pub category: Category,
+    pub center: Vec3,
+    pub radius: f32,
 }
 
 impl GameModel {
@@ -196,9 +209,13 @@ pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool, d3d: bool
 /// shader's samplers by name, every texture sampled raw (gamma space).
 fn upload_material_d3d(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], t: &Translated, resolved: &mut (usize, usize)) -> D3dMaterial {
     let m = &wmb.materials[index];
-    let (scene, category, fog) = up.d3d.as_ref().map(|d| (d.scene, d.category, d.fog)).expect("d3d upload");
+    let (scene, light) = up
+        .d3d
+        .as_ref()
+        .map(|d| (d.scene, MaterialLight { category: d.category, fog: d.fog, sign: d.shaders.sign(&m.shader_name) }))
+        .expect("d3d upload");
     let mut mat = D3dMaterial { vertex: Some(t.shader.clone()), fragment: t.shader.clone(), vertex_inputs: t.vertex_inputs | 1, ..default() };
-    fill_constants(&mut mat, t, &m.parameters, scene, category, fog);
+    fill_constants(&mut mat, t, &m.parameters, scene, light);
     mat.state = render_state(&m.shader_name, t);
     let slot_tex = |slot: u32| m.textures.iter().find(|x| x.slot == slot).and_then(|x| wmb.textures.get(x.texture as usize)).map(|r| r.id);
     if slot_tex(0).is_some() {
@@ -312,6 +329,21 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
         mesh_names: wmb.meshes.iter().map(|m| m.name.clone()).collect(),
         ..default()
     };
+    // Game objects get their category and fog index from their object id
+    // (`0x009FD700`, `0x009F8B80`); a `wp` uploaded as the player's is a
+    // player weapon (`0x009F9370`).
+    let id = mgrr_stage::object_id(name);
+    if let Some(d) = up.d3d.as_mut() {
+        if id >> 16 != 0 && name.len() >= 6 && name.as_bytes()[2..6].iter().all(|c| c.is_ascii_hexdigit()) {
+            let player_weapon = d.category == Category::Player;
+            d.category = Category::from_index(mgrr_stage::light::object_category(id, player_weapon));
+            d.fog = mgrr_stage::light::object_fog(id);
+        }
+    }
+    if let Some(d) = up.d3d.as_ref().filter(|d| d.scene.dynamic) {
+        let b = wmb.bounds;
+        model.light = Some(ModelLight { category: d.category, center: Vec3::new(b[0], b[1], b[2]), radius: Vec3::new(b[3], b[4], b[5]).length() });
+    }
     let verbose = std::env::var_os("MGRR_MATERIALS").is_some();
     for i in 0..wmb.materials.len() {
         let (mat, info) = upload_material(up, wmb, i, sets, &mut model.albedo_resolved);

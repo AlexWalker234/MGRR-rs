@@ -17,6 +17,7 @@
 pub mod costume;
 pub mod gpu;
 pub mod gad;
+pub mod light;
 pub mod lighting;
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -187,6 +188,33 @@ pub struct StageModel {
     pub wmb: Wmb,
     /// Texture banks to search, in priority order (indices into `Stage::textures`).
     pub texture_banks: Vec<usize>,
+    /// Fog parameter index: a map piece's `.scr` entry byte `+0x69`
+    /// (`0x00935E60`), objects 0.
+    pub fog: usize,
+    /// Game object id (`bm0044` → `0xD0044`; room pieces are `0x90001`).
+    pub object_id: u32,
+}
+
+/// Object id of a `bm` / `bh` / `ba` name (the exe's prefix table at
+/// `0x01890198`: `bm` 0xD, `bh` 0xE, `ba` 0xF).
+pub fn object_id(name: &str) -> u32 {
+    let kind = match name.get(..2) {
+        Some("pl") => 0x1,
+        Some("em") => 0x2,
+        Some("wp") => 0x3,
+        Some("et") => 0x4,
+        Some("ef") => 0x5,
+        Some("es") => 0x6,
+        Some("it") => 0x7,
+        Some("sc") => 0x9,
+        Some("ui") => 0xA,
+        Some("bm") => 0xD,
+        Some("bh") => 0xE,
+        Some("ba") => 0xF,
+        _ => 0,
+    };
+    let num = name.get(2..6).and_then(|s| u32::from_str_radix(s, 16).ok()).unwrap_or(0);
+    (kind << 16) | num
 }
 
 #[derive(Debug, Clone)]
@@ -213,7 +241,17 @@ pub struct Stage {
     pub lighting: Option<StageLighting>,
     /// The lighting .gad's Work 0 in full (shader constants, filter).
     pub gad: Option<gad::GadWork>,
+    /// Every Work of every room's `.gad` (the light manager's list).
+    pub works: Vec<light::WorkEntry>,
+    /// Graphic areas of the rooms' `_gaa.bxm`.
+    pub areas: Vec<light::GraphicArea>,
     pub stats: LoadStats,
+}
+
+/// Room id as the exe numbers rooms: `r<c><nn>` → `0x<c><nn>` (`ra00` →
+/// `0xA00`, `r112` → `0x112`).
+pub fn room_id(room: &str) -> i32 {
+    room.get(1..).and_then(|s| i32::from_str_radix(s, 16).ok()).unwrap_or(-1)
 }
 
 /// Placement transform `T · Rz · Ry · Rx · S` (Euler X first, the same order
@@ -246,6 +284,8 @@ impl Stage {
             textures: Vec::new(),
             lighting: None,
             gad: None,
+            works: Vec::new(),
+            areas: Vec::new(),
             stats: LoadStats::default(),
         };
         let mut rooms = Vec::new();
@@ -272,6 +312,24 @@ impl Stage {
                 }
             }
             rooms.push(RoomFiles { name: room.clone(), dat, scr_bank });
+        }
+        // The light manager's Works (every room's `.gad`, `0x00A476E0`) and
+        // graphic areas (`_gaa.bxm`, `0x00A495A0`).
+        for r in &rooms {
+            let dat = Dat::parse(&r.dat)?;
+            let room = room_id(&r.name);
+            for e in dat.entries.iter().filter(|e| e.name.ends_with(".gad")) {
+                match gad::GadWork::parse_all(dat.bytes(e).unwrap_or(&[])) {
+                    Ok(ws) => stage.works.extend(ws.into_iter().map(|work| light::WorkEntry { room, work })),
+                    Err(err) => log::warn!("{}: {err}", e.name),
+                }
+            }
+            for e in dat.entries.iter().filter(|e| e.name.ends_with("_gaa.bxm")) {
+                match light::parse_gaa(dat.bytes(e).unwrap_or(&[])) {
+                    Ok(a) => stage.areas.extend(a),
+                    Err(err) => log::warn!("{}: {err}", e.name),
+                }
+            }
         }
         // Lighting/fog: the common room's `_00.gad` (else any room's).
         for r in &rooms {
@@ -314,6 +372,10 @@ impl Stage {
                             kind: ModelKind::MapPiece,
                             wmb,
                             texture_banks: banks.clone(),
+                            // `0x00935E60`: byte +0x69 (version > 2) sets the
+                            // fog index when non-zero.
+                            fog: if scr.version > 2 { (m.params[0] >> 8) as usize } else { 0 },
+                            object_id: 0x90001,
                         });
                         stage.instances.push(StageInstance {
                             model: idx,
@@ -397,7 +459,7 @@ impl Stage {
         }
         banks.extend_from_slice(common_banks);
         let idx = self.models.len();
-        self.models.push(StageModel { name: oid.to_string(), kind: ModelKind::Object, wmb, texture_banks: banks });
+        self.models.push(StageModel { name: oid.to_string(), kind: ModelKind::Object, wmb, texture_banks: banks, fog: 0, object_id: object_id(oid) });
         Some(idx)
     }
 

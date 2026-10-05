@@ -31,6 +31,7 @@ use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, Face, RenderPipelineDescriptor, SpecializedMeshPipelineError};
+use bevy::render::storage::ShaderBuffer;
 use bevy::shader::Shader;
 use mgrr_render::Lighting;
 
@@ -181,6 +182,10 @@ pub struct D3dMaterial {
     #[texture(36, dimension = "cube")]
     #[sampler(37)]
     pub c1: Option<Handle<Image>>,
+    /// The light manager's per-frame buffer (`render::lights`), shared by
+    /// every material of the stage; a dummy for the rest.
+    #[storage(38, read_only)]
+    pub lights: Handle<ShaderBuffer>,
     /// Fragment shader (a WESL/WGSL module with one `@fragment` entry that
     /// takes `bevy_pbr::render::forward_io::VertexOutput`).
     pub fragment: Handle<Shader>,
@@ -215,6 +220,7 @@ impl Default for D3dMaterial {
             s15: None,
             c0: None,
             c1: None,
+            lights: super::lights::LIGHTS_BUFFER,
             fragment: MODEL_SHADER,
             vertex: None,
             state: RenderState::default(),

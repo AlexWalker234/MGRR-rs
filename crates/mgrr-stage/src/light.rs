@@ -1,0 +1,843 @@
+//! The engine's light manager, translated from the exe (`docs/re/lights.md`).
+//!
+//! * **Graphic areas** (`r<c>00_gaa.bxm`, read by `0x00A451C0`): prisms
+//!   that pick the GAD `<Work>` while the player stands in them
+//!   (`0x00A45590`); outside every area the common room's Work 0 applies.
+//! * **Work blend** (`0x00A424B0`, `0x00A389E0`, `0x00A391A0`): a change of
+//!   Work is spread over `frames` game frames as per-frame deltas, then the
+//!   target is copied exactly.
+//! * **Derived values** (`0x00A40E10`): premultiplied ambient / light
+//!   colours, light directions from the angles, the room point lights within
+//!   their effective distance of the camera (flicker, distance fade).
+//! * **Per object** (`0x00A2DEE0`, `0x00A2DC20`, `0x00FAC7D0`): the object's
+//!   category (`0x009FD700`) and the shader setting's variant pick the apply
+//!   scales; the five strongest point lights are ranked by luminance ×
+//!   intensity × distance falloff over the object's bounding sphere.
+//!
+//! Pure logic: no GPU, no ECS. The game crate turns [`LightFrame`] into the
+//! translated shaders' constants.
+
+use crate::gad::{ApplyScale, GadWork, RoomLight};
+use anyhow::Result;
+use glam::{Vec2, Vec3, Vec4};
+use mgrr_formats::bxm::{Bxm, Node};
+
+/// Slots of the GAD light arrays (`m_AmbCol`, `m_DirCol`, ... have 8).
+pub const SLOTS: usize = 8;
+/// Point-light slots ranked per object (`0x00A2DEE0`: slot 0 = the effect
+/// "main" light, 1..5 the room lights).
+pub const OBJECT_LIGHT_SLOTS: usize = 6;
+/// Default Work-blend length outside every area (`0x00A45590`,
+/// `DAT_0163B958` = 60 frames).
+pub const DEFAULT_BLEND_FRAMES: f32 = 60.0;
+
+// ------------------------------------------------------------ areas (gaa)
+
+/// One `AtPrim` of a graphic area (`0x00D95780` readers, `0x00D900C0` test).
+#[derive(Debug, Clone, PartialEq)]
+pub enum AreaPrim {
+    /// Type 2 `PrimAtHexahedron` (`0x00D8DBC0`): a vertical prism over the
+    /// quad `points` (x, z) between `bottom` and `top`.
+    Hexahedron { points: [Vec2; 4], top: f32, bottom: f32 },
+    /// A primitive type the R-00 data does not use (not ported: never inside).
+    Other(u8),
+}
+
+impl AreaPrim {
+    /// `0x00D900C0` case 2 (the edge tests in the exe's order and signs).
+    pub fn contains(&self, p: Vec3) -> bool {
+        match self {
+            AreaPrim::Hexahedron { points, top, bottom } => {
+                if !(*bottom < p.y && p.y < *top) {
+                    return false;
+                }
+                let [p0, p1, p2, p3] = *points;
+                let e01 = p1 - p0; // +0x68
+                let e03 = p3 - p0; // +0x70
+                let e23 = p3 - p2; // +0x78
+                if e01.y * (p.x - p0.x) > e01.x * (p.z - p0.y) {
+                    return false;
+                }
+                if e23.y * (p.x - p2.x) > e23.x * (p.z - p2.y) {
+                    return false;
+                }
+                if e03.y * (p.x - p0.x) < e03.x * (p.z - p0.y) {
+                    return false;
+                }
+                (p1.x - p2.x) * (p.z - p2.y) <= (p1.y - p2.y) * (p.x - p2.x)
+            }
+            AreaPrim::Other(_) => false,
+        }
+    }
+}
+
+/// One `PRIM` of `_gaa.bxm` (`0x00A1EDD0`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GraphicArea {
+    pub name: String,
+    /// `Filter` = (Work No, blend seconds (0 → 2), room id, flag): present
+    /// when the PRIM's first child is `Filter` (a lighting area).
+    pub filter: Option<Vec4>,
+    /// `CubeMap` = (cube Work, blend, ...).
+    pub cube: Option<Vec4>,
+    pub priority: i32,
+    pub prims: Vec<AreaPrim>,
+}
+
+fn floats(n: &Node) -> Vec<f32> {
+    n.floats()
+}
+
+fn vec4_of(n: &Node) -> Vec4 {
+    let v = floats(n);
+    Vec4::new(v.first().copied().unwrap_or(0.0), v.get(1).copied().unwrap_or(0.0), v.get(2).copied().unwrap_or(0.0), v.get(3).copied().unwrap_or(0.0))
+}
+
+/// Reads `_gaa.bxm` in the order the exe keeps the list: by descending
+/// priority, a later PRIM before earlier ones of the same priority
+/// (`0x00A451C0` inserts before the first entry whose priority is ≤ its own).
+pub fn parse_gaa(data: &[u8]) -> Result<Vec<GraphicArea>> {
+    let bxm = Bxm::parse(data)?;
+    let mut list: Vec<GraphicArea> = Vec::new();
+    for ga in bxm.root.children.iter() {
+        for prim in ga.children.iter().filter(|c| c.name == "PRIM") {
+            let mut area = GraphicArea { name: prim.attr("Name").unwrap_or("").to_string(), filter: None, cube: None, priority: 0, prims: Vec::new() };
+            for c in &prim.children {
+                match c.name.as_str() {
+                    "Filter" => {
+                        let mut f = vec4_of(c);
+                        if f.y == 0.0 {
+                            f.y = 2.0;
+                        }
+                        area.filter = Some(f);
+                    }
+                    "CubeMap" => {
+                        let mut f = vec4_of(c);
+                        if f.y == 0.0 {
+                            f.y = 2.0;
+                        }
+                        area.cube = Some(f);
+                    }
+                    "Priority" => area.priority = floats(c).first().copied().unwrap_or(0.0) as i32,
+                    "AtPrim" => {
+                        let ty = c.child("Type").map(floats).and_then(|v| v.first().copied()).unwrap_or(0.0) as u8;
+                        let p2 = |name: &str| {
+                            let v = c.child(name).map(floats).unwrap_or_default();
+                            Vec2::new(v.first().copied().unwrap_or(0.0), v.get(1).copied().unwrap_or(0.0))
+                        };
+                        let f1 = |name: &str| c.child(name).map(floats).and_then(|v| v.first().copied()).unwrap_or(0.0);
+                        area.prims.push(match ty {
+                            2 => AreaPrim::Hexahedron { points: [p2("Point0"), p2("Point1"), p2("Point2"), p2("Point3")], top: f1("Top"), bottom: f1("Bottom") },
+                            t => AreaPrim::Other(t),
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            // Only a PRIM whose first child is `Filter` is a lighting area.
+            if prim.children.first().map(|c| c.name.as_str()) != Some("Filter") {
+                area.filter = None;
+            }
+            let at = list.iter().position(|a| a.priority <= area.priority).unwrap_or(list.len());
+            list.insert(at, area);
+        }
+    }
+    Ok(list)
+}
+
+// ------------------------------------------------------------ the blended state
+
+/// The blended part of a Work (the fields `0x00A389E0` / `0x00A391A0` step).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct LightState {
+    pub amb_col: [Vec4; SLOTS],
+    pub amb_scale: [ApplyScale; SLOTS],
+    /// (polar angle from +Y, azimuth) in degrees.
+    pub dir_ang: [[f32; 2]; SLOTS],
+    pub dir_col: [Vec4; SLOTS],
+    pub dir_scale: [ApplyScale; SLOTS],
+    pub spec_rate: [f32; SLOTS],
+    pub cube_rate: [f32; SLOTS],
+    pub spec_scale: [ApplyScale; SLOTS],
+    pub cube_scale: [ApplyScale; SLOTS],
+    pub hemi_sky: [Vec4; SLOTS],
+    pub hemi_ground: [Vec4; SLOTS],
+    pub back_light_rate: f32,
+    pub light_map_shadow_pow: Vec3,
+}
+
+impl LightState {
+    /// `0x00A36590`: the Work's values as the manager keeps them.
+    pub fn from_work(w: &GadWork) -> LightState {
+        let mut s = LightState::default();
+        for i in 0..SLOTS {
+            if let Some(a) = w.ambient.get(i) {
+                s.amb_col[i] = a.color;
+                s.amb_scale[i] = a.apply_scale;
+            } else {
+                s.amb_scale[i] = [1.0; 6];
+            }
+            if let Some(d) = w.dir.get(i) {
+                s.dir_ang[i] = d.angles;
+                s.dir_col[i] = d.color;
+                s.dir_scale[i] = d.apply_scale;
+                s.spec_rate[i] = d.spec_rate;
+                s.cube_rate[i] = d.cube_rate;
+                s.spec_scale[i] = d.spec_apply_scale;
+                s.cube_scale[i] = d.cube_apply_scale;
+            } else {
+                s.dir_scale[i] = [1.0; 6];
+                s.spec_scale[i] = [1.0; 6];
+                s.cube_scale[i] = [1.0; 6];
+            }
+            s.hemi_sky[i] = w.hemisphere_sky.get(i).copied().unwrap_or(Vec4::ZERO);
+            s.hemi_ground[i] = w.hemisphere_ground.get(i).copied().unwrap_or(Vec4::ZERO);
+        }
+        s.back_light_rate = w.back_light_rate;
+        s.light_map_shadow_pow = w.light_map_shadow_pow;
+        s
+    }
+
+    /// (float-divided fields, frame-count-divided fields): the exe divides
+    /// colours / angles / rates by the remaining frames as a float and the
+    /// apply scales by it truncated to an integer (`_ftol`, `0x00A389E0`).
+    fn visit(&mut self, mut f: impl FnMut(&mut f32, bool)) {
+        for i in 0..SLOTS {
+            for v in [&mut self.amb_col[i], &mut self.dir_col[i], &mut self.hemi_sky[i], &mut self.hemi_ground[i]] {
+                for k in 0..4 {
+                    f(&mut v[k], false);
+                }
+            }
+            f(&mut self.dir_ang[i][0], false);
+            f(&mut self.dir_ang[i][1], false);
+            f(&mut self.spec_rate[i], false);
+            f(&mut self.cube_rate[i], false);
+            for s in [&mut self.amb_scale[i], &mut self.dir_scale[i], &mut self.spec_scale[i], &mut self.cube_scale[i]] {
+                for x in s.iter_mut() {
+                    f(x, true);
+                }
+            }
+        }
+        f(&mut self.back_light_rate, false);
+        for k in 0..3 {
+            f(&mut self.light_map_shadow_pow[k], false);
+        }
+    }
+
+    /// Every value with its kind (true = an apply scale).
+    fn flat(&self) -> Vec<(f32, bool)> {
+        let mut out = Vec::new();
+        let mut c = self.clone();
+        c.visit(|x, s| out.push((*x, s)));
+        out
+    }
+}
+
+// ------------------------------------------------------------ the manager
+
+/// A GAD Work registered with the manager (`+0xF0` list: room id, No).
+#[derive(Debug, Clone)]
+pub struct WorkEntry {
+    /// Room id of the GAD (`'a' << 8 | 0x00` = `0xA00` for `ra00_00.gad`).
+    pub room: i32,
+    pub work: GadWork,
+}
+
+/// A light in the manager's pool (`+0x20E0`, 0x400 × 0xB0).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PoolLight {
+    pub pos: Vec3,
+    /// rgb × intensity, a = 1 (`0x00A380B0`).
+    pub color: Vec4,
+    pub distance: [f32; 4],
+    pub dir_ang: [f32; 3],
+    pub group: u8,
+    pub apply_flag: u8,
+    pub light_type: u8,
+    pub effective_dist: f32,
+    pub apply_scale: ApplyScale,
+    /// Bit 0 on, bit 2 effect ("main") light, bit 3 room light.
+    pub flags: u32,
+    pub priority: i32,
+    /// Room the light belongs to (`+0x70`).
+    pub room: i32,
+    pub anm_cycle: f32,
+    pub anm_range: f32,
+    pub anm_phase: f32,
+    pub anm_dir: f32,
+}
+
+impl PoolLight {
+    /// A Work's room light in the pool (`0x00A42890` → `0x00A380B0`).
+    pub fn room(l: &RoomLight, room: i32) -> PoolLight {
+        PoolLight {
+            pos: l.pos.truncate(),
+            color: (l.color.truncate() * l.color.w).extend(1.0),
+            distance: l.distance,
+            dir_ang: l.dir_ang,
+            group: l.group,
+            apply_flag: l.apply_flag,
+            light_type: l.light_type,
+            effective_dist: l.effective_dist,
+            apply_scale: l.apply_scale,
+            flags: l.flag | 8,
+            priority: l.priority,
+            room,
+            anm_cycle: l.anm_cycle,
+            anm_range: l.anm_range,
+            anm_phase: 0.0,
+            anm_dir: 0.0,
+        }
+    }
+
+    /// An effect light (`0x00EC9740` → `0x00A382A0`): flags 1 | 4, one frame.
+    #[allow(clippy::too_many_arguments)]
+    pub fn effect(pos: Vec3, radius: [f32; 2], color: Vec3, priority: i32, apply_flag: u8, group: u8, apply_scale: ApplyScale) -> PoolLight {
+        PoolLight {
+            pos,
+            color: color.extend(1.0),
+            distance: [radius[0], radius[1], 0.0, 0.0],
+            dir_ang: [0.0; 3],
+            group,
+            apply_flag,
+            light_type: 0,
+            effective_dist: 0.0,
+            apply_scale,
+            flags: 5,
+            priority,
+            room: -1,
+            anm_cycle: 0.0,
+            anm_range: 0.0,
+            anm_phase: 0.0,
+            anm_dir: 0.0,
+        }
+    }
+}
+
+/// A light of this frame's active list (`+0x2E0E0`): within its effective
+/// distance of the camera, flicker and distance fade applied.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ActiveLight {
+    pub pos: Vec3,
+    pub color: Vec4,
+    pub distance: [f32; 4],
+    pub group: u8,
+    pub apply_flag: u8,
+    pub light_type: u8,
+    pub flags: u32,
+    pub priority: i32,
+    pub room: i32,
+    pub apply_scale: ApplyScale,
+}
+
+/// The per-frame derived values (`0x00A40E10`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct LightFrame {
+    /// rgb × a, a.
+    pub amb: [Vec4; SLOTS],
+    /// World-space direction towards light `i`.
+    pub dir: [Vec3; SLOTS],
+    /// rgb × a, a.
+    pub dir_col: [Vec4; SLOTS],
+    pub hemi_sky: [Vec4; SLOTS],
+    pub hemi_ground: [Vec4; SLOTS],
+    pub state: LightState,
+    pub active: Vec<ActiveLight>,
+    /// Room id of the current Work (the room lights' filter, `0x00A2DEE0`).
+    pub room: i32,
+    /// Index of the current Work in [`LightManager::works`].
+    pub work: usize,
+}
+
+/// Object categories (`m_scale[6]` columns; `0x009FD700`).
+pub mod category {
+    pub const PLAYER: u8 = 0;
+    pub const ENEMY: u8 = 1;
+    /// Default of every model (`0x00A19480` writes `0x2FF` to `+0x44C`).
+    pub const OBJECT: u8 = 2;
+    pub const STAGE: u8 = 3;
+    pub const EFFECT: u8 = 4;
+    pub const UI: u8 = 5;
+}
+
+/// Category of a game object id (`0x009FD700`, run when an object is
+/// created): `pl` 0, `em` 1, `wp` 0 / 1, `sc` (room pieces) 3, `ui` 5,
+/// some `bm` / `bh` / `ba` 3, everything else the default 2.
+/// `player_weapon`: the exe's test `0x009F9370` (a player weapon id).
+pub fn object_category(id: u32, player_weapon: bool) -> u8 {
+    let kind = id & 0xF0000;
+    let low = id & 0xFFFF;
+    match kind {
+        0x10000 => category::PLAYER,
+        0x20000 => category::ENEMY,
+        0x30000 => {
+            if player_weapon {
+                category::PLAYER
+            } else {
+                category::ENEMY
+            }
+        }
+        0x90000 => category::STAGE,
+        0xA0000 => category::UI,
+        0xD0000 if id & 0xF000 == 0x5000 || low == 0x401 || low == 0x402 => category::STAGE,
+        0xE0000 if id & 0xF000 == 0x5000 => category::STAGE,
+        0xF0000 if id & 0xF000 == 0x5000 || (0x400..0x411).contains(&low) || low == 0x41A || (0xD40..0xD43).contains(&low) => category::STAGE,
+        _ => category::OBJECT,
+    }
+}
+
+/// The fog parameter an object uses (`0x009F8B80` per id kind; room pieces
+/// take `params[0] >> 8` of their `.scr` entry, `0x00935E60`): `pl` 12,
+/// `em` 13, `wp` 12 / 13 (ids above `0x300FF`), `ui` 14, else 0.
+pub fn object_fog(id: u32) -> usize {
+    match id & 0xF0000 {
+        0x10000 => 12,
+        0x20000 => 13,
+        0x30000 => 12 + usize::from(id > 0x300FF),
+        0xA0000 => 14,
+        _ => 0,
+    }
+}
+
+/// Which apply-scale column the per-draw constants read (`0x00FAF0B0`,
+/// `0x00FAF2F0`): the object's category, or 4 / 5 by the shader setting
+/// (`ShaderSign` bits, `mgrr_formats::shadersign`).
+pub fn scale_column(category: u8, scale4: bool, scale5: bool) -> usize {
+    if scale4 {
+        4
+    } else if scale5 {
+        5
+    } else {
+        category.min(5) as usize
+    }
+}
+
+/// An object as the light selection sees it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LightObject {
+    pub category: u8,
+    /// `+0x44C`: light group (`-1` = any).
+    pub group: i8,
+    /// World bounding sphere (`+0x130` centre, radius = |`+0x140`|).
+    pub center: Vec3,
+    pub radius: f32,
+}
+
+/// One ranked point-light slot of an object (`+0x3C0`, 6 × 0x14): the
+/// active light's index, its apply scale for the object's category and the
+/// two override columns 4 / 5, and the ranking weight.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct LightSlot {
+    pub light: Option<usize>,
+    pub scale: [f32; 3],
+    pub weight: f32,
+}
+
+/// Rec. 601 weights of the ranking (`DAT_0165F564..`).
+const LUMA: Vec3 = Vec3::new(0.299, 0.587, 0.114);
+
+/// `0x00A2DEE0` (game mode): ranks this frame's active lights for one
+/// object. Slot 0 takes the strongest effect light (flag 4, type 0; higher
+/// `priority` first), slots 1..5 the room lights by weight.
+pub fn select_lights(frame: &LightFrame, obj: &LightObject) -> [LightSlot; OBJECT_LIGHT_SLOTS] {
+    let mut slots = [LightSlot::default(); OBJECT_LIGHT_SLOTS];
+    let mut normal = 0usize;
+    let mut main = 0usize;
+    let mut main_priority = -1;
+    let cat = obj.category.min(5) as usize;
+    for (k, l) in frame.active.iter().enumerate() {
+        if l.flags & 1 == 0 {
+            continue;
+        }
+        let main_light = l.flags & 4 != 0;
+        if !(main_light || l.room == frame.room || frame.room < 0) {
+            continue;
+        }
+        if l.apply_flag & (1u8 << cat.min(7)) == 0 {
+            continue;
+        }
+        if !(l.group == 0 || obj.group < 0 || l.group as i8 == obj.group) {
+            continue;
+        }
+        let falloff = if obj.radius == 0.0 {
+            1.0
+        } else {
+            let reach = (l.distance[0] + obj.radius) * (l.distance[0] + obj.radius);
+            if reach >= 1.0e-6 {
+                (1.0 - ((obj.center - l.pos).length_squared() / reach).sqrt()).max(0.0)
+            } else {
+                1.0
+            }
+        };
+        if falloff <= 0.0 {
+            continue;
+        }
+        let weight = l.color.truncate().dot(LUMA) * l.color.w * falloff;
+        let slot = LightSlot { light: Some(k), scale: [l.apply_scale[cat], l.apply_scale[4], l.apply_scale[5]], weight };
+        if !main_light {
+            // Sorted insert into slots 1..5 (descending weight).
+            let mut at = 0;
+            while at < normal && slots[1 + at].weight >= weight {
+                at += 1;
+            }
+            if at > 4 {
+                continue;
+            }
+            let last = normal.min(4);
+            let mut j = last;
+            while j > at {
+                slots[1 + j] = slots[j];
+                j -= 1;
+            }
+            slots[1 + at] = slot;
+            if normal != 5 {
+                normal += 1;
+            }
+        } else if l.light_type == 0 && (main == 0 || l.priority > main_priority || (l.priority == main_priority && weight > slots[0].weight)) {
+            main_priority = l.priority;
+            slots[0] = slot;
+            main = 1;
+        }
+    }
+    slots
+}
+
+/// The manager: Works, areas, the blend and the light pool.
+#[derive(Debug, Clone, Default)]
+pub struct LightManager {
+    pub works: Vec<WorkEntry>,
+    pub areas: Vec<GraphicArea>,
+    /// The common room's id (the default Work's room, `0x00A4C980`).
+    pub common_room: i32,
+    /// The state the shaders see (`+0x10..`).
+    pub current: LightState,
+    /// Target Work (index into `works`) and the previous one.
+    pub target: Option<usize>,
+    pub previous: Option<usize>,
+    /// Frames left of the blend (`+0x5BFA0`).
+    pub counter: f32,
+    deltas: Vec<f32>,
+    /// Room lights of the target Work plus this frame's effect lights.
+    pub pool: Vec<PoolLight>,
+    /// The blend length of the last area selection (frames).
+    pub blend_frames: f32,
+}
+
+impl LightManager {
+    /// Works of every loaded GAD (`room`, file) and the stage's areas.
+    pub fn new(works: Vec<WorkEntry>, areas: Vec<GraphicArea>, common_room: i32) -> LightManager {
+        LightManager { works, areas, common_room, ..Default::default() }
+    }
+
+    /// `0x00A331D0`: the Work (room, No), else the room's Work 0.
+    pub fn find_work(&self, room: i32, no: u32) -> Option<usize> {
+        let mut fallback = None;
+        for (i, w) in self.works.iter().enumerate() {
+            if w.room == room {
+                if w.work.no == no {
+                    return Some(i);
+                }
+                if w.work.no == 0 && fallback.is_none() {
+                    fallback = Some(i);
+                }
+            }
+        }
+        fallback
+    }
+
+    /// `0x00A45590` (game mode): the lighting area the player stands in picks
+    /// the Work, else the common room's Work 0; returns (Work, blend frames).
+    pub fn area_work(&self, player: Option<Vec3>) -> (Option<usize>, f32) {
+        if let Some(p) = player {
+            for a in &self.areas {
+                let Some(f) = a.filter else { continue };
+                if a.prims.iter().take(32).any(|pr| pr.contains(p)) {
+                    let no = f.x.round() as u32;
+                    // `_ftol` of the room field.
+                    let room = f.z as i32;
+                    return (self.find_work(room, no), f.y * 30.0);
+                }
+            }
+        }
+        (self.find_work(self.common_room, 0), DEFAULT_BLEND_FRAMES)
+    }
+
+    /// `0x00A424B0` (+ `0x00A389E0`): starts blending towards Work `w` over
+    /// `frames`; the first Work (or 0 frames) is copied at once.
+    pub fn set_work(&mut self, w: usize, frames: f32) {
+        if self.target == Some(w) {
+            return;
+        }
+        let first = self.target.is_none();
+        self.previous = self.target;
+        self.target = Some(w);
+        self.register_room_lights();
+        let target = LightState::from_work(&self.works[w].work);
+        if first || frames == 0.0 {
+            self.counter = 0.0;
+            self.current = target;
+            return;
+        }
+        let mut c = frames - self.counter;
+        if c < 0.0 {
+            c = frames;
+        }
+        if c <= 0.0 {
+            self.counter = 0.0;
+            self.current = target;
+            return;
+        }
+        self.counter = c;
+        let whole = (c as i32).max(1) as f32; // `_ftol` truncates
+        // Apply scales divide by the integer frame count, the rest by `c`.
+        self.deltas = self.current.flat().into_iter().zip(target.flat()).map(|((a, scale), (b, _))| if scale { (b - a) / whole } else { (b - a) / c }).collect();
+    }
+
+    /// `0x00A42890`: the target Work's room lights (`m_flag` bit 0 set) in
+    /// the pool; the previous Work's are dropped.
+    fn register_room_lights(&mut self) {
+        self.pool.retain(|l| l.flags & 8 == 0);
+        let Some(t) = self.target else { return };
+        let room = self.works[t].room;
+        let lights: Vec<PoolLight> = self.works[t].work.room_lights.iter().filter(|l| l.flag & 1 != 0 && l.flag & 2 == 0).map(|l| PoolLight::room(l, room)).collect();
+        self.pool.extend(lights);
+    }
+
+    /// `0x00A391A0`: one frame of the blend.
+    pub fn step_blend(&mut self) {
+        if self.counter <= 0.0 {
+            return;
+        }
+        let mut i = 0;
+        let deltas = std::mem::take(&mut self.deltas);
+        self.current.visit(|x, _| {
+            *x += deltas.get(i).copied().unwrap_or(0.0);
+            i += 1;
+        });
+        self.deltas = deltas;
+        self.counter -= 1.0;
+        if self.counter <= 0.0 {
+            self.counter = 0.0;
+            if let Some(t) = self.target {
+                self.current = LightState::from_work(&self.works[t].work);
+            }
+        }
+    }
+
+    /// One game frame: area selection, blend, room-light flicker; `time_rate`
+    /// = the world time scale (`0x00E03A90(0)`, 1 at normal speed).
+    pub fn update(&mut self, player: Option<Vec3>, time_rate: f32) {
+        let (w, frames) = self.area_work(player);
+        if let Some(w) = w {
+            self.blend_frames = frames;
+            self.set_work(w, frames);
+        }
+        self.step_blend();
+        // Effect lights live one frame (`+0x60` = 1).
+        self.pool.retain(|l| l.flags & 4 == 0);
+        for l in &mut self.pool {
+            if l.anm_cycle != 0.0 && l.anm_range != 0.0 {
+                if l.anm_dir <= 0.0 {
+                    l.anm_phase -= time_rate;
+                    if l.anm_phase <= -l.anm_cycle {
+                        l.anm_phase = -l.anm_cycle;
+                        l.anm_dir = 1.0;
+                    }
+                } else {
+                    l.anm_phase += time_rate;
+                    if l.anm_cycle <= l.anm_phase {
+                        l.anm_phase = l.anm_cycle;
+                        l.anm_dir = -1.0;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Adds this frame's effect lights (cleared by the next `update`).
+    pub fn add_effect_light(&mut self, l: PoolLight) {
+        self.pool.push(l);
+    }
+
+    /// `0x00A40E10`: the values the per-draw constants read this frame;
+    /// `eye` = camera position (room lights beyond their effective distance
+    /// are dropped, faded over the last 20 %).
+    pub fn frame(&self, eye: Vec3) -> LightFrame {
+        let s = &self.current;
+        let mut f = LightFrame { state: s.clone(), room: self.target.map_or(-1, |t| self.works[t].room), work: self.target.unwrap_or(0), ..Default::default() };
+        const DEG: f32 = 0.017_453_292;
+        for i in 0..SLOTS {
+            let pre = |c: Vec4| (c.truncate() * c.w).extend(c.w);
+            f.amb[i] = pre(s.amb_col[i]);
+            f.dir_col[i] = pre(s.dir_col[i]);
+            f.hemi_sky[i] = pre(s.hemi_sky[i]);
+            f.hemi_ground[i] = pre(s.hemi_ground[i]);
+            let [polar, az] = s.dir_ang[i];
+            let el = if polar == 0.0 {
+                0.000_174_532_92
+            } else if polar == 180.0 {
+                3.139_847_3
+            } else {
+                polar * DEG
+            };
+            let az = az * DEG;
+            f.dir[i] = Vec3::new(az.sin() * el.sin(), el.cos(), az.cos() * el.sin());
+        }
+        for l in &self.pool {
+            if l.flags & 1 == 0 || l.flags & 0x20 != 0 {
+                continue;
+            }
+            let d = l.pos.distance(eye);
+            if !(l.effective_dist < 1.0 || d <= l.effective_dist) {
+                continue;
+            }
+            let mut color = l.color;
+            if l.anm_cycle > 0.0 && l.anm_phase > 0.0 {
+                let k = (l.anm_range * l.color.w / l.anm_cycle) * l.anm_phase;
+                color += color * k;
+            }
+            if l.effective_dist > 1.0 && d / l.effective_dist > 0.8 {
+                color *= (1.0 - d / l.effective_dist) * 5.0;
+            }
+            f.active.push(ActiveLight {
+                pos: l.pos,
+                color,
+                distance: l.distance,
+                group: l.group,
+                apply_flag: l.apply_flag,
+                light_type: l.light_type,
+                flags: l.flags,
+                priority: l.priority,
+                room: l.room,
+                apply_scale: l.apply_scale,
+            });
+        }
+        f
+    }
+}
+
+/// The per-draw light registers of one object (`0x00FAC7D0` then
+/// `0x00FAF0B0` / `0x00FAF2F0`), in the order the shaders name them.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DrawLights {
+    /// `light_Color`: rgb, w = specular rate × scale.
+    pub light_color: Vec4,
+    /// World direction towards the light (the shader rotates it into view
+    /// space, `lightpos.w` = 1).
+    pub light_dir: Vec3,
+    /// `ambient_rate_rate`: rgb, w = cube rate × scale.
+    pub ambient: Vec4,
+    /// With the light-map variant: `ambient_rate` (c40) rgb becomes
+    /// `1 − m_LightMapShadowPow`.
+    pub ambient_rate: Option<Vec3>,
+    /// `point_light1` / `point_lightpos1`, `point_light2` / `..pos2`,
+    /// `muzzle_light` / `muzzle_lightpos` (= slot 0), then the `ev`
+    /// shaders' three: (colour rgb × scale, w = 1 / (d0 − 0.999·d1)),
+    /// (world position, w = d0).
+    pub points: [(Vec4, Vec4); 6],
+}
+
+/// An object's light descriptor (`+0x374`): Work slot indices.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct LightIndices {
+    pub ambient: usize,
+    pub dir: usize,
+    pub spec: usize,
+    pub cube: usize,
+}
+
+/// `0x00FAC7D0` + `0x00FAF0B0` + `0x00FAF2F0` for one draw.
+pub fn draw_lights(frame: &LightFrame, idx: LightIndices, column: usize, light_map_shadow: bool, slots: &[LightSlot; OBJECT_LIGHT_SLOTS]) -> DrawLights {
+    let s = &frame.state;
+    let c = column.min(5);
+    let (ai, di, si, ci) = (idx.ambient.min(7), idx.dir.min(7), idx.spec.min(7), idx.cube.min(7));
+    let amb = frame.amb[ai] * s.amb_scale[ai][c];
+    let mut out = DrawLights {
+        light_color: (frame.dir_col[di].truncate() * s.dir_scale[di][c]).extend(s.spec_rate[si] * s.spec_scale[si][c]),
+        light_dir: frame.dir[di],
+        ambient: amb.truncate().extend(s.cube_rate[ci] * s.cube_scale[ci][c]),
+        ambient_rate: None,
+        points: [(Vec4::ZERO, Vec4::ZERO); 6],
+    };
+    if light_map_shadow {
+        // `0x00FAF0B0` with setting `+0x7C0`.
+        out.ambient = s.light_map_shadow_pow.extend(out.ambient.w);
+        out.ambient_rate = Some(Vec3::ONE - s.light_map_shadow_pow);
+    }
+    // Shader register order: point 1, point 2, muzzle (slot 0), ev 3..5.
+    let order = [1usize, 2, 0, 3, 4, 5];
+    let col_ix = if column == 4 {
+        1
+    } else if column == 5 {
+        2
+    } else {
+        0
+    };
+    for (r, &k) in order.iter().enumerate() {
+        let slot = &slots[k];
+        let Some(l) = slot.light.and_then(|i| frame.active.get(i)) else {
+            // The exe's empty slot reads a zeroed light: colour 0.
+            out.points[r] = (Vec4::new(0.0, 0.0, 0.0, f32::MAX), Vec4::ZERO);
+            continue;
+        };
+        let scale = slot.scale[col_ix];
+        let d0 = l.distance[0];
+        let span = d0 - l.distance[1] * 0.999_000_01;
+        let w = if span != 0.0 { 1.0 / span } else { f32::MAX };
+        out.points[r] = ((l.color.truncate() * scale).extend(w), l.pos.extend(d0));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn quad() -> AreaPrim {
+        AreaPrim::Hexahedron { points: [Vec2::new(220.0, 93.5), Vec2::new(400.0, 93.5), Vec2::new(400.0, 235.0), Vec2::new(220.0, 235.0)], top: 80.0, bottom: -5.0 }
+    }
+
+    #[test]
+    fn hexahedron_contains() {
+        let q = quad();
+        assert!(q.contains(Vec3::new(300.0, 10.0, 150.0)));
+        assert!(!q.contains(Vec3::new(300.0, 90.0, 150.0)));
+        assert!(!q.contains(Vec3::new(200.0, 10.0, 150.0)));
+        assert!(!q.contains(Vec3::new(300.0, 10.0, 250.0)));
+        assert!(!q.contains(Vec3::new(300.0, 10.0, 50.0)));
+        assert!(!q.contains(Vec3::new(410.0, 10.0, 150.0)));
+    }
+
+    #[test]
+    fn categories() {
+        assert_eq!(object_category(0x10010, false), category::PLAYER);
+        assert_eq!(object_category(0x20142, false), category::ENEMY);
+        assert_eq!(object_category(0x90001, false), category::STAGE);
+        assert_eq!(object_category(0xD0020, false), category::OBJECT);
+        assert_eq!(object_category(0xF0401, false), category::STAGE);
+        assert_eq!(object_fog(0x10010), 12);
+        assert_eq!(object_fog(0x20010), 13);
+        assert_eq!(object_fog(0xD0020), 0);
+    }
+
+    #[test]
+    fn ranking_keeps_the_strongest_five() {
+        let mk = |x: f32, i: f32| ActiveLight {
+            pos: Vec3::new(x, 0.0, 0.0),
+            color: Vec4::new(i, i, i, 1.0),
+            distance: [100.0, 0.0, 0.0, 0.0],
+            group: 0,
+            apply_flag: 0x1F,
+            light_type: 0,
+            flags: 9,
+            priority: 0,
+            room: 0xA00,
+            apply_scale: [1.0; 6],
+        };
+        let frame = LightFrame { active: (0..7).map(|k| mk(k as f32, k as f32 + 1.0)).collect(), room: 0xA00, ..Default::default() };
+        let s = select_lights(&frame, &LightObject { category: 3, group: -1, center: Vec3::ZERO, radius: 1.0 });
+        let picked: Vec<_> = s[1..].iter().map(|x| x.light.unwrap()).collect();
+        assert_eq!(picked, vec![6, 5, 4, 3, 2]);
+        assert!(s[0].light.is_none());
+    }
+}
