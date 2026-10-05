@@ -240,6 +240,8 @@ pub struct Playing {
     moved_objects: Vec<(usize, Mat4)>,
     /// Objects hidden by `HideAct` (shown again at the end).
     hidden: HashSet<u32>,
+    /// `hidden` as last applied.
+    was_hidden: HashSet<u32>,
     /// `PlayableAct`: the player keeps control (`0x009319B0`).
     playable: bool,
     /// `SkipSettingAct` (0 / 1 / 2) and `ProgressAct`: recorded (*partial*).
@@ -494,6 +496,7 @@ pub fn cutscene_tick(
                             start_places,
                             moved_objects: Vec::new(),
                             hidden: HashSet::new(),
+                            was_hidden: HashSet::new(),
                             playable: false,
                             skip_setting: 0,
                             effect_slots: HashSet::new(),
@@ -728,18 +731,17 @@ pub fn cutscene_tick(
     }
 
     // --- Hide / show (`HideAct`, `0x00E70980` → `0x009322D0`) ---
-    if let Ok(e) = player_entity.single() {
-        if let Ok(mut v) = vis.get_mut(e) {
-            *v = if p.hidden.contains(&0x10010) { Visibility::Hidden } else { Visibility::Inherited };
-        }
-    }
-    for (e, en, ..) in enemies.iter() {
-        if p.hidden.contains(&en.info.id) {
+    // Only objects whose state changed are touched.
+    let objs = player_entity.single().ok().map(|e| (e, 0x10010)).into_iter().chain(enemies.iter().map(|(e, en, ..)| (e, en.info.id)));
+    for (e, id) in objs {
+        let (now_h, was_h) = (p.hidden.contains(&id), p.was_hidden.contains(&id));
+        if now_h != was_h {
             if let Ok(mut v) = vis.get_mut(e) {
-                *v = Visibility::Hidden;
+                *v = if now_h { Visibility::Hidden } else { Visibility::Inherited };
             }
         }
     }
+    p.was_hidden = p.hidden.clone();
 
     // --- The clock ---
     p.prev = p.frame as i64;
@@ -766,13 +768,9 @@ pub fn cutscene_tick(
             }
         }
         // Hidden objects show again.
-        if let Ok(e) = player_entity.single() {
-            if let Ok(mut v) = vis.get_mut(e) {
-                *v = Visibility::Inherited;
-            }
-        }
-        for (e, en, ..) in enemies.iter() {
-            if p.hidden.contains(&en.info.id) {
+        let objs = player_entity.single().ok().map(|e| (e, 0x10010)).into_iter().chain(enemies.iter().map(|(e, en, ..)| (e, en.info.id)));
+        for (e, id) in objs {
+            if p.was_hidden.contains(&id) {
                 if let Ok(mut v) = vis.get_mut(e) {
                     *v = Visibility::Inherited;
                 }
