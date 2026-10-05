@@ -377,6 +377,7 @@ pub struct Esp {
     pub user: u32,
     /// `+0x428` draw type, `+0x42A` its fallback, `+0x42C` soft range.
     pub draw_type: u16,
+    pub draw_fallback: u16,
     pub soft: f32,
     /// `+0x431` last frame, `+0x432` frame, `+0x434` frame count, `+0x438`
     /// frame clock, `+0x43C` frames per step, `+0x442` blend frame.
@@ -437,7 +438,8 @@ impl Default for Esp {
             pssa: None,
             rtsa: None,
             user: 0,
-            draw_type: 0x79,
+            draw_type: DRAW_NONE,
+            draw_fallback: 0,
             soft: 0.0,
             frame_last: 0,
             frame: 0,
@@ -453,6 +455,262 @@ impl Default for Esp {
 }
 
 pub const F30_DEAD: u32 = 0x8000_0000;
+
+/// Where a draw function takes a sampler's texture or a constant from
+/// (the draw functions of the table `0x016E30A8`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Src {
+    /// Draw work `+0x18`: the flipbook frame.
+    Tex,
+    /// `+0x1C`: the mask texture.
+    Mask,
+    /// `+0x20`: the next flipbook frame (texture blend).
+    BlendFrame,
+    /// `0x01EE5420`: the scene's depth (read as `x * g_CameraParam.y + g_CameraParam.x`).
+    Depth,
+    /// The frame behind the effect (the shimmer's background table
+    /// `0x016DFD38`, the point light's `0x01EE5418`).
+    Frame,
+    /// `+0x80`: the draw colour (`0x00F46F60`) × the colour table `0x018D7130`.
+    Color,
+    /// `+0x90` / `+0xA0` / `+0xC0` (`0x00F49230`, `0x00F26B40`).
+    P90,
+    Pa0,
+    BlendRate,
+}
+
+/// Per draw type: the samplers (register, source) and the constants
+/// (shader constant name, source) its draw function sets
+/// (`re/ca/t7.py` over the draw functions and the shader setups of
+/// `0x00EC4C90`; the point light 2 frame / depth pair resolved from its
+/// shader). Every draw also sets `g_WorldViewProjMatrix`; the manager sets
+/// `g_CameraParam` and `g_TargetUvParam` per frame. Types missing here
+/// (multi-particle, projection, range light, false volume) are not
+/// translated.
+/// Sampler bindings (register, source) of a draw type.
+pub type SamplerBindings = &'static [(u32, Src)];
+/// Constant bindings (name, source) of a draw type.
+pub type ConstBindings = &'static [(&'static str, Src)];
+
+pub const DRAW_BINDINGS: &[(u16, SamplerBindings, ConstBindings)] = &[
+    (0x00, &[(0, Src::Tex)], &[("g_MatrialColor", Src::Color)]),
+    (0x01, &[(0, Src::Tex)], &[("g_MatrialColor", Src::Color)]),
+    (0x02, &[(0, Src::Tex), (1, Src::BlendFrame)], &[("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x03, &[(0, Src::Tex), (1, Src::Mask)], &[("g_MatrialColor", Src::Color)]),
+    (0x04, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x05, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x06, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_SubFadeParameter", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x07, &[(0, Src::Tex), (1, Src::Frame)], &[("g_Rate", Src::P90), ("g_Blur", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x08, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Depth)], &[("g_Rate", Src::P90), ("g_Blur", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x09, &[(0, Src::Tex)], &[]),
+    (0x0a, &[(0, Src::Tex), (1, Src::Mask)], &[]),
+    (0x0b, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask)], &[("g_Rate", Src::P90)]),
+    (0x0c, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask), (3, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_BlendRate", Src::BlendRate)]),
+    (0x0d, &[(0, Src::Tex), (1, Src::Mask)], &[]),
+    (0x0e, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x0f, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x10, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x11, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x12, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_Color2", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x13, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x14, &[(0, Src::Tex), (1, Src::Mask)], &[("g_MatrialColor", Src::Color)]),
+    (0x15, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x16, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_BlendRate", Src::BlendRate)]),
+    (0x17, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x18, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x19, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x1a, &[(0, Src::Tex), (1, Src::Depth), (2, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x1b, &[(0, Src::Tex), (1, Src::Mask), (2, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x1c, &[(0, Src::Tex), (1, Src::Mask), (2, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x1d, &[(0, Src::Tex), (1, Src::Mask), (2, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x1e, &[(0, Src::Tex), (1, Src::Mask), (2, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x1f, &[(0, Src::Tex), (1, Src::Mask), (2, Src::Depth), (3, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_BlendRate", Src::BlendRate)]),
+    (0x21, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x22, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x23, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x24, &[(0, Src::Tex), (1, Src::Depth), (2, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_BlendRate", Src::BlendRate)]),
+    (0x25, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x26, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x27, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x28, &[(0, Src::Tex)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x29, &[(0, Src::Tex)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x2a, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x2b, &[(0, Src::Tex), (1, Src::Mask), (2, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x2c, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x2e, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x2f, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x31, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Frame)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x32, &[(0, Src::Tex)], &[("g_MatrialColor", Src::Color), ("g_Rate", Src::P90)]),
+    (0x33, &[(0, Src::Tex)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x34, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x35, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x36, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x37, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90)]),
+    (0x38, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color)]),
+    (0x39, &[(0, Src::Tex), (1, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_BlendRate", Src::BlendRate)]),
+    (0x3b, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask), (3, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x3c, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask), (3, Src::BlendFrame)], &[("g_Rate", Src::P90), ("g_BlendRate", Src::BlendRate), ("g_MatrialColor", Src::Color)]),
+    (0x3d, &[(0, Src::Tex)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x3e, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x3f, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x40, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x41, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x42, &[(0, Src::Tex), (1, Src::BlendFrame)], &[("g_Rate", Src::Pa0), ("g_MatrialColor", Src::Color), ("g_BlendRate", Src::BlendRate)]),
+    (0x43, &[(0, Src::Tex)], &[("g_Rate", Src::P90), ("g_AlphaRate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x44, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_AlphaRate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x45, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_AlphaRate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x46, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_AlphaRate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x47, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90), ("g_AlphaRate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x48, &[(0, Src::Tex), (1, Src::Depth), (2, Src::Mask)], &[("g_Rate", Src::P90), ("g_AlphaRate", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x60, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_SubFadeParameter", Src::Pa0)]),
+    (0x61, &[(0, Src::Tex), (1, Src::Depth)], &[("g_Rate", Src::P90), ("g_MatrialColor", Src::Color), ("g_SubFadeParameter", Src::Pa0)]),
+    (0x66, &[(1, Src::Frame)], &[("g_Rate", Src::P90), ("g_Blur", Src::Pa0), ("g_MatrialColor", Src::Color)]),
+    (0x6e, &[(0, Src::Tex), (1, Src::Mask)], &[]),
+    (0x6f, &[(0, Src::Tex), (1, Src::Mask)], &[]),
+    (0x70, &[(0, Src::Tex)], &[("g_MatrialColor", Src::Color), ("g_Rate", Src::P90)]),
+    (0x71, &[(0, Src::Tex), (1, Src::Mask)], &[("g_MatrialColor", Src::Color), ("g_Rate", Src::P90)]),
+    (0x72, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90)]),
+    (0x73, &[(0, Src::Tex), (1, Src::Mask)], &[("g_MatrialColor", Src::Color), ("g_Rate", Src::P90)]),
+    (0x74, &[(0, Src::Tex), (1, Src::Mask)], &[("g_Rate", Src::P90)]),
+    (0x75, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask)], &[("g_MatrialColor", Src::Color), ("g_Rate", Src::P90), ("g_LuminanceRate", Src::Pa0)]),
+
+];
+
+/// The bindings of draw type `t`.
+pub fn draw_bindings(t: u16) -> Option<(SamplerBindings, ConstBindings)> {
+    DRAW_BINDINGS.iter().find(|e| e.0 == t).map(|e| (e.1, e.2))
+}
+/// The draw type that draws nothing (`0x00F5C0D0`).
+pub const DRAW_NONE: u16 = 0x79;
+
+/// The shader of each draw type (draw table `0x016E30A8`: the draw
+/// function's shader object, named by its setup in `0x00EC4C90`; files
+/// `<name>.vso` / `.pso` in `shadereff.dat`). Empty = no shader (0x64,
+/// 0x65 and 0x79 draw nothing; 0x6D's object is not named).
+pub const DRAW_SHADERS: [&str; 0x7A] = [
+    "EspShaderBase",
+    "EspShaderPixelNoClip",
+    "espshadertexblend",
+    "EspShaderMask",
+    "EspShaderMask_TexBlend",
+    "EspShaderShimmer",
+    "espshadershimmersubfade",
+    "espshadershimmerblur",
+    "EspShaderShimmerBlurSoftParticle",
+    "EspShaderTile",
+    "EspShaderMask2",
+    "EspShaderShimmer2",
+    "EspShaderShimmer_texblend",
+    "EspShaderAlMaskVC",
+    "EspShaderPsMask",
+    "EspShaderPsMask_Edge",
+    "EspShaderPsMask_Edge_Mul",
+    "EspShaderPsMask_EdgeOnly",
+    "EspShaderPsMask_EdgeMulOnly",
+    "EspShaderPsMask_SP",
+    "EspShaderAlMask",
+    "EspShaderAlMask_TexBlend",
+    "EspShaderAlMaskVC_TexBlend",
+    "EspShaderSoftPT",
+    "EspShaderSoftPT_CA",
+    "EspShaderSoftPT3D",
+    "EspShaderSoftPT3D_TexBlend",
+    "EspShaderSoftPT3DMask",
+    "EspShaderSoftPT3DMaskVC",
+    "EspShaderSoftPT3DAlMask",
+    "EspShaderSoftPT3DAlMaskVC",
+    "EspShaderSoftPT3DAlMask_TexBlend",
+    "EspShaderSoftPT3D_Fog",
+    "EspShaderSoftPTToneCurve",
+    "EspShaderSoftPTToneCurveAlpha",
+    "EspShaderSoftPT3DToneCurve",
+    "EspShaderSoftPT3DToneCurve_TexBlend",
+    "EspShaderSoftPT3DToneCurveAlpha",
+    "EspShaderSoftPTMono",
+    "EspShaderSoftPT3DMono",
+    "EspShaderMono",
+    "EspShaderMonoBrightness",
+    "EspShaderMonoBrightnessAlmaskTexblend",
+    "EspShaderMonoBrightnessAlmaskTexblendSoftPT",
+    "EspShaderMonoMask",
+    "EspShaderBump",
+    "EspShaderPointLight",
+    "EspShaderPointLight3D",
+    "EspShaderPointLight3D_Fog",
+    "EspShaderPointLight2",
+    "espshadersubfade",
+    "EspShaderToneCurve",
+    "EspShaderToneCurveMask",
+    "EspShaderToneCurveMaskSp",
+    "EspShaderToneCurveAlMask",
+    "espshadertonecurvealmaskvc",
+    "EspShaderToneCurveAlMaskSp",
+    "EspShaderToneCurve_TexBlend",
+    "EspShaderToneCurveRGB_MB",
+    "EspShaderToneCurveMaskSp_TexBlend",
+    "EspShaderToneCurveAlMaskSp_TexBlend",
+    "espshadertonecurvealpha",
+    "espshadertonecurvealphamask",
+    "espshadertonecurvealphamasksp",
+    "espshadertonecurvealphaalmask",
+    "espshadertonecurvealphaalmasksp",
+    "espshadertonecurvealpha_texblend",
+    "espshadertonecurve_ta",
+    "espshadertonecurvesp_ta",
+    "EspShaderToneCurveMask_ta",
+    "EspShaderToneCurveMaskSp_ta",
+    "EspShaderToneCurveAlMask_ta",
+    "EspShaderToneCurveAlMaskSp_ta",
+    "EspShaderRangeLight",
+    "EspShaderRangeLightTex",
+    "espshaderfalsevolumeparticle",
+    "espshaderfalsevolumeparticle",
+    "espshaderfalsevolumeparticle",
+    "espshaderfalsevolumeparticle",
+    "espshadermultiparticle",
+    "espshadermultiparticlewater",
+    "espshadermultiparticle3d",
+    "espshadermultimoveparticle",
+    "espshadermultimoveparticlewater",
+    "espshadermultimoveparticlecylinder",
+    "espshadermultimoveparticlecb",
+    "espshadermultimoveparticlebillbord",
+    "espshadermultimoveparticlebillbordatl",
+    "espshadermultimoveparticlebillbord_Shimmer",
+    "espshadermultimoveparticleSSB",
+    "espshadermultimoveparticleSSBAtl",
+    "espshadermultiparticlebillbord",
+    "espshadermultiparticlebillbordatl",
+    "espshadermultimoveline",
+    "espshaderpolyline",
+    "espshaderMultiDirBillbord",
+    "espshadersoftptsubfade",
+    "espshadersoftpt3dsubfade",
+    "espshadershimmersoftparticle",
+    "espshadershimmersoftparticlevc",
+    "",
+    "",
+    "EspShaderScreenBlur",
+    "EspShaderProjection",
+    "EspShaderProjectionTile",
+    "EspShaderProjection_Fog",
+    "EspShaderProjection_Fog_Mul",
+    "EspShaderBlurMask",
+    "espshaderblurmasksoftpt",
+    "",
+    "effectwaterfluidwavesimulate",
+    "effectwaterfluidnormalmap",
+    "espshaderluminance",
+    "espshaderluminancemask",
+    "espshaderluminancemaskvc",
+    "espshaderluminancealmask",
+    "espshaderluminancealmaskvc",
+    "espshaderluminanceshimmer",
+    "EspShaderScreenDirtDetection",
+    "EspShaderScreenMaskDetection",
+    "EspShaderBlockNoize",
+    "",
+];
 
 /// Where an object starts (the caller's side of `0x00F2D190` /
 /// `0x00EFCBB0`).
@@ -728,15 +986,343 @@ impl Esp {
         self.b40f = mv.b(0x153);
     }
 
+    /// `0x00F5E080`: the draw type (`+0x428`, index of the draw table
+    /// `0x016E30A8` = the shader, `DRAW_SHADERS`) from the shader family
+    /// `TEX+0x2E`, its variant `TEX+0x2F` and a key of the object's options
+    /// (selectors at `0x016E1C18`); `+0x42A` is the type drawn once the soft
+    /// range has faded (`0x00EDFFC0`). 0x79 draws nothing.
+    pub fn select_draw_type(&mut self, tex: &Blk) {
+        self.draw_type = DRAW_NONE;
+        if self.kind == 0x2C {
+            return;
+        }
+        let mut key = 0u32;
+        if self.f38 & 0x0800_0000 != 0 {
+            key = if self.f3c & 0x1000_0000 != 0 { 3 } else { 1 };
+        }
+        if (0xFE..0x100).contains(&tex.h(4)) {
+            key |= 1;
+        }
+        if self.f3c & 0x20_0000 != 0 && tex.f(0x15).abs() >= 0.01 {
+            key |= 4;
+            self.soft = tex.f(0x15);
+        }
+        if self.f3c & 0x0400_0000 != 0 {
+            key |= 8;
+        }
+        if self.f38 & 0x40 != 0 {
+            key |= 0x10;
+        }
+        if self.f38 & 0x80 != 0 {
+            key |= 0x20;
+        }
+        self.draw_type = self.draw_type_for(tex.b(0x2E), tex.b(0x2F), key);
+    }
+
+    fn fallback(&mut self, t: u16) {
+        self.draw_fallback = t;
+        self.f34 |= 0x0200_0000;
+    }
+
+    /// The selectors of `0x016E1C18` (traced from their listings).
+    fn draw_type_for(&mut self, family: u8, variant: u8, key: u32) -> u16 {
+        const NONE: u16 = DRAW_NONE;
+        // "Not a plain camera quad": oriented, `PART+4` 0x20, `PART+8` 1.
+        let shaped = self.f38 & 0x10_0000 != 0 || self.f38 & 0x20 != 0 || self.f3c & 1 != 0;
+        match family {
+            // `0x00F5B4E0`: base / mask / alpha mask / soft / tex blend.
+            0 if variant == 1 => match key {
+                0 => 0x32,
+                4 => {
+                    self.fallback(0x32);
+                    if shaped {
+                        0x61
+                    } else {
+                        0x60
+                    }
+                }
+                _ => NONE,
+            },
+            0 => match key {
+                0 => 0,
+                1 => 3,
+                2 | 3 => 0x14,
+                4 => {
+                    self.fallback(0);
+                    if !shaped && self.f30 & 0x20 != 0 {
+                        0x18
+                    } else {
+                        0x19
+                    }
+                }
+                5 => {
+                    self.fallback(3);
+                    0x1B
+                }
+                6 | 7 => {
+                    self.fallback(0x14);
+                    0x1D
+                }
+                12 => {
+                    if shaped {
+                        0x20
+                    } else {
+                        0x17
+                    }
+                }
+                16 => 0x3D,
+                17 => 0x3E,
+                19 => 0x40,
+                20 => {
+                    self.fallback(0x3D);
+                    if shaped {
+                        0x22
+                    } else {
+                        0x25
+                    }
+                }
+                21 => {
+                    self.fallback(0x3E);
+                    0x3F
+                }
+                23 => {
+                    self.fallback(0x40);
+                    0x41
+                }
+                32 => 2,
+                33 => 4,
+                35 => 0x15,
+                36 => {
+                    self.fallback(2);
+                    0x1A
+                }
+                39 => 0x1F,
+                48 => 0x42,
+                _ => NONE,
+            },
+            // `0x00F5B790`: shimmer (refraction of the frame).
+            1 => match variant {
+                0 => {
+                    if key & 0xA != 0 {
+                        NONE
+                    } else if key & 4 != 0 {
+                        self.fallback(5);
+                        self.f30 |= 0x1000 | 0x0100_0000;
+                        0x62
+                    } else {
+                        self.f30 |= 0x1000 | 0x0100_0000;
+                        if key & 0x20 != 0 {
+                            0xC
+                        } else {
+                            5
+                        }
+                    }
+                }
+                1 => {
+                    if key & 0xA != 0 {
+                        0
+                    } else if key & 0x20 != 0 {
+                        self.f30 |= 0x1000 | 0x0100_0000;
+                        0xC
+                    } else if key & 4 != 0 {
+                        self.fallback(5);
+                        self.f30 |= 0x0100_0000;
+                        0x62
+                    } else {
+                        self.f30 |= 0x0100_0000;
+                        5
+                    }
+                }
+                2..=5 => {
+                    if key & 0xE != 0 {
+                        NONE
+                    } else {
+                        self.f30 |= 0x0100_0000;
+                        if variant != 3 {
+                            self.f30 |= 0x1000;
+                        }
+                        if variant >= 4 {
+                            self.f30 |= 0x80;
+                        }
+                        if variant == 5 {
+                            5
+                        } else {
+                            6
+                        }
+                    }
+                }
+                6 | 7 => {
+                    if key & 2 != 0 {
+                        NONE
+                    } else if key & 4 != 0 {
+                        self.fallback(7);
+                        self.f30 |= 0x0100_0000;
+                        8
+                    } else if key & 8 != 0 {
+                        NONE
+                    } else {
+                        self.f30 |= 0x0100_0000;
+                        if variant == 6 {
+                            self.f30 |= 0x1000;
+                        }
+                        7
+                    }
+                }
+                8 => {
+                    self.f34 |= 0x80_0000;
+                    if key & 0xA != 0 {
+                        NONE
+                    } else {
+                        self.f34 |= 0x2000_0000;
+                        self.f30 |= 0x0100_0000;
+                        if key & 0x20 != 0 {
+                            0xC
+                        } else if key & 4 != 0 {
+                            self.fallback(5);
+                            0x62
+                        } else {
+                            5
+                        }
+                    }
+                }
+                _ => NONE,
+            },
+            // `0x00F5BAA0`: pixel masks.
+            2 => match key {
+                0 | 1 if variant <= 4 => 0xE + variant as u16,
+                4 | 5 if variant == 0 => 0x13,
+                _ => NONE,
+            },
+            // `0x00F5BB30`: bump.
+            3 if key <= 1 => 0x2D,
+            3 => NONE,
+            // `0x00F5BB70`: mono.
+            4 => match key {
+                0 if variant == 1 => 0x29,
+                0 => 0x28,
+                1 => 0x2C,
+                4 => {
+                    self.fallback(0x28);
+                    if shaped {
+                        0x27
+                    } else {
+                        0x26
+                    }
+                }
+                34 | 35 if variant == 1 => 0x2A,
+                38 | 39 if variant == 1 => 0x2B,
+                _ => NONE,
+            },
+            // `0x00F5BC50`: point lights.
+            5 => match key {
+                0 if variant == 0 => {
+                    if self.f38 & 0x10_0000 != 0 {
+                        0x2F
+                    } else {
+                        0x2E
+                    }
+                }
+                0 if variant == 1 => 0x31,
+                8..=11 if variant == 0 && self.f38 & 0x10_0000 != 0 => 0x30,
+                _ => NONE,
+            },
+            // `0x00F5BFA0`: water.
+            6 => match (key, variant) {
+                (0 | 1, 0) => 0x6D,
+                (0 | 1, 2) => 0x6E,
+                (0 | 1, 3) => 0x6F,
+                _ => NONE,
+            },
+            // `0x00F5C0B0`.
+            9 if variant != 0 => 1,
+            9 => 0x76,
+            // `0x00F5C020`: luminance.
+            10 => match key {
+                0 if variant == 1 || variant == 2 => {
+                    self.f30 |= 0x1000;
+                    0x75
+                }
+                0 => 0x70,
+                1 => 0x71,
+                2 | 3 => 0x73,
+                _ => NONE,
+            },
+            // `0x00F5BD20`: tone curve.
+            12 => match key {
+                0 => 0x33,
+                1 => 0x34,
+                2 | 3 => 0x36,
+                4 => {
+                    self.fallback(0x33);
+                    if shaped {
+                        0x23
+                    } else {
+                        0x21
+                    }
+                }
+                5 => {
+                    self.fallback(0x34);
+                    if shaped {
+                        NONE
+                    } else {
+                        0x35
+                    }
+                }
+                6 | 7 if !shaped => {
+                    self.fallback(0x36);
+                    0x38
+                }
+                16 => 0x43,
+                17 => 0x45,
+                19 => 0x47,
+                20 => {
+                    self.fallback(0x43);
+                    0x44
+                }
+                21 => {
+                    self.fallback(0x45);
+                    0x46
+                }
+                23 => {
+                    self.fallback(0x47);
+                    0x48
+                }
+                32 => 0x39,
+                33 => 0x3A,
+                36 => {
+                    self.fallback(0x39);
+                    0x24
+                }
+                37 => {
+                    self.fallback(0x3A);
+                    0x3B
+                }
+                39 => 0x3C,
+                _ => NONE,
+            },
+            // `0x009CF5C0`.
+            13 => 0,
+            // `0x00F5BF40`: projection.
+            14 => match key {
+                0 => 0x67,
+                8 if self.blend == 3 => 0x6A,
+                8 => 0x69,
+                _ => NONE,
+            },
+            15 => 0x78,
+            f if f > 15 => 0,
+            _ => NONE,
+        }
+    }
+
     /// `0x00F26850` + `0x00ED4FF0` (texture lookups are the caller's).
     fn tex_init(&mut self, tex: &Blk, frames: u32) {
         self.blend = tex.b(0x25);
         if matches!(self.blend, 3 | 6 | 10 | 12 | 15) {
             self.f30 |= 0x20;
         }
-        // `0x00F5E080`: the soft range.
-        if self.f3c & 0x20_0000 != 0 && tex.f(0x15).abs() >= 0.01 {
-            self.soft = tex.f(0x15);
+        if self.f38 & 1 == 0 {
+            self.select_draw_type(tex);
         }
         let id = tex.h(4);
         if (0xFE..0x100).contains(&id) {
@@ -946,6 +1532,9 @@ impl Esp {
     fn soft_step(&mut self, tex: &Blk) {
         if self.f34 & 0x8000_0000 == 0 && self.f3c & 0x20_0000 != 0 && tex.f(0x17) != 0.0 {
             self.soft *= rate(tex.f(0x17), self.dt);
+            if self.f34 & 0x0200_0000 != 0 && self.soft < 0.01 {
+                self.draw_type = self.draw_fallback;
+            }
         }
     }
 
@@ -1150,6 +1739,87 @@ impl Esp {
         v
     }
 
+    /// The draw work (`cEspDrawWork`) of a plain quad: the flags
+    /// (`0x00F46F60`), the draw type's constants (`0x00F49230`) and the
+    /// texture-blend fraction (`0x00F26B40`).
+    pub fn draw_work(&self, tex: &Blk) -> DrawWork {
+        let mut f = 0u32;
+        if self.bone == -3 || self.f30 & 0x100 != 0 {
+            f |= 2;
+        }
+        if self.f38 & 0x8_0000 != 0 {
+            f |= 4;
+        }
+        if self.f38 & 0x4_0000 != 0 {
+            f |= 8;
+        }
+        if self.f30 & 0x0100_0000 != 0 {
+            f |= 0x20;
+        }
+        if self.f3c & 0x10 != 0 {
+            f |= 0x40;
+        }
+        if self.f3c & 0x0800_0000 != 0 {
+            f |= 0x80;
+        }
+        if self.f30 & 0x20 != 0 {
+            f |= 0x100;
+        }
+        if self.f3c & 0x0400_0000 != 0 {
+            f |= 0x200;
+        }
+        if self.f3c & 0x8000_0000 != 0 {
+            f |= 0x400;
+        }
+        let rate = tex.f(0xA);
+        let inv_soft = if self.soft == 0.0 { f32::MAX } else { 1.0 / self.soft };
+        let mut p90 = [0.0f32; 4];
+        let mut pa0 = [0.0f32; 4];
+        let shimmer = |p90: &mut [f32; 4]| {
+            let o = if self.f38 & 0x100 == 0 { -0.5 } else { 0.0 };
+            *p90 = [rate * -0.1, rate * 0.1, o, o];
+        };
+        match self.draw_type {
+            3 | 4 | 0xA | 0xD..=0x16 => p90[0] = rate,
+            5 | 0xB | 0xC => shimmer(&mut p90),
+            6 => {
+                shimmer(&mut p90);
+                pa0[0] = self.vis;
+                pa0[3] = self.col_base.w;
+            }
+            0x17..=0x20 => p90[0] = inv_soft,
+            0x21..=0x25 | 0x33..=0x48 => {
+                let a = rate - 1.0;
+                let b = tex.f(0x16) - 1.0;
+                p90 = [a, 1.0 - a, inv_soft, 0.0];
+                pa0 = [b, 1.0 - b, inv_soft, 0.0];
+            }
+            0x26..=0x2C => {
+                p90[0] = rate;
+                p90[2] = inv_soft;
+            }
+            0x2E..=0x31 => p90[0] = rate,
+            0x32 => {
+                pa0 = self.col.to_array();
+                p90[3] = self.col_base.w;
+                p90[0] = self.vis;
+            }
+            0x60 | 0x61 => {
+                p90[0] = inv_soft;
+                pa0[3] = self.col_base.w;
+                pa0[0] = self.vis;
+            }
+            0x62 | 0x63 => {
+                shimmer(&mut p90);
+                pa0[0] = inv_soft;
+            }
+            0x70..=0x74 => p90[0] = rate,
+            _ => {}
+        }
+        let blend_rate = if self.f38 & 0x80 != 0 { self.frame_t - self.frame as f32 } else { 0.0 };
+        DrawWork { draw_type: self.draw_type, flags: f, blend: self.blend, p90, pa0, blend_rate, blend_frame: (self.f38 & 0x80 != 0).then_some(self.frame_next) }
+    }
+
     /// `0x00F46F60`: the draw colour (before the instance's) at visibility
     /// `vis`.
     pub fn draw_color(&self, mv: &Blk, vis: f32) -> Vec4 {
@@ -1239,6 +1909,22 @@ impl Esp {
     }
 }
 
+
+/// What the draw function of a draw type reads (`cEspDrawWork`, filled by
+/// `0x00F49500`): flags (`+0x08`: 4 / 8 U / V flip, 0x20 frame-buffer
+/// colour table, 0x40 clamp, 0x80 filter, 0x100 pre-multiplied, 0x200 /
+/// 0x400 per-sampler address modes), the blend (`+0x12`), the constants at
+/// `+0x90` / `+0xA0`, the texture-blend fraction `+0xC0` and its second frame.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DrawWork {
+    pub draw_type: u16,
+    pub flags: u32,
+    pub blend: u8,
+    pub p90: [f32; 4],
+    pub pa0: [f32; 4],
+    pub blend_rate: f32,
+    pub blend_frame: Option<u16>,
+}
 
 /// A quad as the game builds it: vertices at `origin + x·u + y·v` for
 /// `u, v ∈ {−1, 0}` (centre `origin − (x + y) / 2`).

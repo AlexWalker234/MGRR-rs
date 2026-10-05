@@ -195,6 +195,12 @@ pub struct Sprite {
     pub axes: Option<(Vec3, Vec3)>,
     /// Shimmer refraction strength (`TEX+0x28`; with `MaskMode::Shimmer*`).
     pub rate: f32,
+    /// The game's draw work: the draw type (its shader, `esp::DRAW_SHADERS`)
+    /// and constants, for the renderer running the game's effect shaders.
+    /// `None` = drawn by the stand-in shader.
+    pub draw: Option<esp::DrawWork>,
+    /// The second frame of a texture-blended flipbook (`+0x20`).
+    pub blend_texture: Option<TexKey>,
 }
 
 /// `PART+4` bit: the quad is oriented by the object's 3D rotation (278 of
@@ -1108,7 +1114,15 @@ impl EffectInstance {
                     // units of 100 pixels of the 1280×720 screen, around the
                     // flare's anchor (the screen centre without one).
                     let anchor = projected.or(self.screen.map(|a| a.pixel)).unwrap_or(Vec2::ZERO);
-                    let px = if projected.is_some() { anchor + p.pos.truncate() } else { anchor + p.pos.truncate() * 100.0 };
+                    // Records placed on the screen themselves (no flare anchor)
+                    // give their position in pixels from the centre, y down
+                    // (*inferred* from core 355, the black gauge's electricity;
+                    // kept from the front-end branch).
+                    let px = match (projected, self.screen) {
+                        (Some(_), _) => anchor + p.pos.truncate(),
+                        (None, Some(_)) => anchor + p.pos.truncate() * 100.0,
+                        (None, None) => Vec2::new(p.pos.x, -p.pos.y),
+                    };
                     (px.extend(0.0), Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0, Space::Screen { source: self.screen.filter(|a| a.params.occlude).map(|a| a.source) })
                 } else {
                     let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
@@ -1156,6 +1170,8 @@ impl EffectInstance {
                     rate: if look.shimmer { look.rate } else { 0.0 },
                     size,
                     pivot: if quad.is_some() { Vec2::splat(0.5) } else { Vec2::from(r.texture.pivot) },
+                    draw: quad.map(|_| p.esp.draw_work(&tex)),
+                    blend_texture: (p.esp.f38 & 0x80 != 0).then_some(TexKey { frame: p.esp.frame_next.min(look.frames.saturating_sub(1) as u16), ..texture }),
                     color,
                     uv,
                     texture,

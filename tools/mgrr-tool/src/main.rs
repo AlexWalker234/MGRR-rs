@@ -91,6 +91,9 @@ enum Cmd {
         #[arg(long, default_value_t = 1)]
         seed: u32,
     },
+    /// Draw types (shaders) the records of the given packs select
+    /// (`0x00F5E080`): `core`, `sta/ra00.dat`, comma separated.
+    FxDrawTypes { paths: String },
     /// Decode the frames of an effect texture file to PNGs (rgb + _a alpha).
     /// Keep the output under re/ — it is game content.
     EffTextures { path: String, id: u32, out: PathBuf },
@@ -931,6 +934,29 @@ fn main() -> Result<()> {
                 }
             }
             println!("extracted {n} .{ext} members to {}", out.display());
+        }
+        Cmd::FxDrawTypes { paths } => {
+            let mut lib = mgrr_fx::EffectLibrary::load_core(&vfs)?;
+            let mut counts: std::collections::BTreeMap<(u16, i16), (u32, Vec<String>)> = Default::default();
+            for p in paths.split(',') {
+                let pid = if p == "core" { mgrr_fx::CORE_PACK } else { lib.add_dat(&vfs, p)?.ok_or_else(|| anyhow::anyhow!("{p}: no effects"))? };
+                for d in &lib.packs[pid].effects {
+                    for (i, r) in d.records.iter().enumerate() {
+                        let b = mgrr_fx::esp::Blocks::object(&r.raw);
+                        let s = mgrr_fx::esp::Spawn { matrix: glam::Mat4::IDENTITY, seed: 1, bone: -2, bone_matrix: None, frames: r.frames as u32, inst_scale: 1.0 };
+                        let o = mgrr_fx::esp::Esp::init(&b, &s);
+                        let e = counts.entry((o.draw_type, r.part.kind)).or_default();
+                        e.0 += 1;
+                        if e.1.len() < 4 {
+                            e.1.push(format!("{p}:{:03}/{i}", d.id));
+                        }
+                    }
+                }
+            }
+            for ((t, k), (n, ex)) in counts {
+                let name = mgrr_fx::esp::DRAW_SHADERS.get(t as usize).copied().unwrap_or("?");
+                println!("draw {t:#04x} {name:<40} kind {k:>3}: {n:>5}  e.g. {}", ex.join(" "));
+            }
         }
         Cmd::FxSim { spec, frames, every, seed } => {
             let mut lib = mgrr_fx::EffectLibrary::load_core(&vfs)?;

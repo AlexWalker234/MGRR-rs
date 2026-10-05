@@ -10,6 +10,7 @@
 //! of the common room) play while the player is inside their effect areas
 //! (`mgrr_fx::stage`).
 
+pub mod esp_render;
 pub mod render;
 
 use crate::cli::{parse_fx_spec, Cli};
@@ -610,6 +611,10 @@ pub struct FxFrame {
     pub sprites: Vec<GpuFxSprite>,
     pub ribbons: Vec<GpuRibbonVertex>,
     pub batches: Vec<FxBatch>,
+    /// The effect objects drawn with the game's shaders (`esp_render`):
+    /// their vertices and draws (batches with `esp` set index `esp_draws`).
+    pub esp_vertices: Vec<esp_render::EspVertex>,
+    pub esp_draws: Vec<esp_render::EspDraw>,
     /// Frame uniform (`fx.wgsl` `FxFrame`).
     pub uniform: render::FxUniform,
 }
@@ -622,8 +627,10 @@ pub struct FxBatch {
     pub texture: AssetId<Image>,
     /// Mask texture (white without one).
     pub mask: AssetId<Image>,
-    /// Instance range (sprites) or vertex range (ribbons).
+    /// Instance range (sprites) or vertex range (ribbons); with `esp`, the
+    /// range of `FxFrame::esp_draws`.
     pub range: std::ops::Range<u32>,
+    pub esp: bool,
 }
 
 pub struct FxPlugin;
@@ -726,8 +733,11 @@ fn build_frame(
     cams: Query<(&GlobalTransform, &Camera), With<crate::camera::GameCamera>>,
     mut sprites: Local<Vec<Sprite>>,
     mut ribbons: Local<Vec<Ribbon>>,
+    programs: Option<Res<esp_render::EspPrograms>>,
 ) {
     frame.sprites.clear();
+    frame.esp_vertices.clear();
+    frame.esp_draws.clear();
     frame.ribbons.clear();
     frame.batches.clear();
     let (Some(fx), Some(_stage), Ok((cam_t, cam))) = (fx.as_deref_mut(), stage, cams.single()) else { return };
@@ -762,16 +772,34 @@ fn build_frame(
         }
     });
     let world_end = order.iter().position(|&i| sprites[i].space != Space::World).unwrap_or(order.len());
+    let view_proj = Mat4::from_cols_array_2d(&frame.uniform.view_proj);
+    let programs = programs.map(|p| p.0.clone());
     let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
         let Some(tex) = fx.image(s.texture, images, bc) else { return };
+        // The game's own shader for the draw type when it is translated.
+        if let (Space::World, Some(dw), Some(progs)) = (s.space, s.draw.as_ref(), programs.as_ref()) {
+            if let Some(p) = progs.get(&dw.draw_type) {
+                let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map(|h| h.id());
+                let blend_tex = s.blend_texture.and_then(|k| fx.image(k, images, bc)).map(|h| h.id());
+                let i = frame.esp_draws.len() as u32;
+                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, view_proj, tex.id(), mask, blend_tex, white);
+                if frame.esp_draws.len() as u32 > i {
+                    match frame.batches.last_mut() {
+                        Some(b) if b.esp && b.range.end == i => b.range.end += 1,
+                        _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend: s.blend.index(), texture: tex.id(), mask: white, range: i..i + 1, esp: true }),
+                    }
+                }
+                return;
+            }
+        }
         let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map_or(white, |h| h.id());
         let idx = frame.sprites.len() as u32;
         frame.sprites.push(gpu_sprite(s));
         let blend = s.blend.index();
         let texture = tex.id();
         match frame.batches.last_mut() {
-            Some(b) if b.kind == FxKind::Sprites && b.texture == texture && b.mask == mask && b.blend == blend && b.range.end == idx => b.range.end += 1,
-            _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend, texture, mask, range: idx..idx + 1 }),
+            Some(b) if !b.esp && b.kind == FxKind::Sprites && b.texture == texture && b.mask == mask && b.blend == blend && b.range.end == idx => b.range.end += 1,
+            _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend, texture, mask, range: idx..idx + 1, esp: false }),
         }
     };
     for &i in &order[..world_end] {
@@ -802,10 +830,13 @@ fn build_frame(
         frame.ribbons.extend(rb.vertices.iter().map(|v| GpuRibbonVertex { position: v.position.to_array(), uv: v.uv.to_array(), color: v.color.to_array(), params }));
         let end = frame.ribbons.len() as u32;
         if end > start {
-            frame.batches.push(FxBatch { kind: FxKind::Ribbon, blend: rb.blend.index(), texture: tex.id(), mask: white, range: start..end });
+            frame.batches.push(FxBatch { kind: FxKind::Ribbon, blend: rb.blend.index(), texture: tex.id(), mask: white, range: start..end, esp: false });
         }
     }
     for &i in &order[world_end..] {
         push_sprite(&mut frame, fx, &mut images, &sprites[i]);
+    }
+    if std::env::var_os("MGRR_FX_LOG").is_some() && !frame.batches.is_empty() {
+        debug!("fx draws: {} with the game's shaders, {} stand-in sprites, {} strip vertices", frame.esp_draws.len(), frame.sprites.len(), frame.ribbons.len());
     }
 }

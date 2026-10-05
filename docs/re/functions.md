@@ -20,9 +20,9 @@ step by step, to compare with the same fields read from the running game.
 | Shared object core (init, step, sine animations, fades, helpers) | 38 | 33 | 5 | 0 |
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`) | 6 | 1 | 3 | 2 |
-| Draw path (draw work, quad builders, colour, shader constants, sort) | 22 | 5 | 6 | 11 |
+| Draw path (draw work, quad builders, colour, shader constants, sort) | 22 | 8 | 8 | 6 |
 | Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 3 | 20 | 241 |
-| **Total** | **343** | **53 (15%)** | **36** | **254** |
+| **Total** | **343** | **56 (16%)** | **38** | **249** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -139,11 +139,13 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00F0B6F0` / `0x00F0BF60` | `PART+4` 0x20 / `PART+8` 1 quads | – | |
 | `0x00EFE330` / `0x00EFE790` | `PART+8` 0x100000 extras | – | |
 | `0x00F49500` → `0x00F46F60` | draw colour | T | flash colour (`+0x3DC`, `+0x3F8`), parent colour |
-| `0x00F49230` | per draw type constants | P | shimmer (`0x00F45E40`) only |
+| `0x00F49230` | per draw type constants | P | quad types (`Esp::draw_work`); multi-particle (0x4F..0x5F), projection, light 0x2D/0x49+ not |
 | `0x00F45D60` | draw flags | – | |
 | `0x00EDC9E0` | sort bucket / key | – | |
-| `0x00F5B790` and table `0x016E1C18` | shader selection | – | |
-| table `0x016E30A8` | draw type → shader setup | – | |
+| `0x00F5E080` + selectors `0x016E1C18` (`0x00F5B4E0`..`0x00F5C0B0`) | draw type selection | T | `Esp::select_draw_type` |
+| draw functions of `0x016E30A8` (`0x00F6D130`..`0x00F78CD0`) | samplers / constants per draw type | P | `esp::DRAW_BINDINGS` (80 types); the game's shaders run translated (`mgrr-game` `fx/esp_render.rs`); render states: blend, depth test, address modes; filters / colour write bits not |
+| `0x00EC4C90` | shader objects (names, constant handles) | T | `esp::DRAW_SHADERS` |
+| `0x00F458A0` | render states of a draw (blend, z func / enable / write, colour write) | P | blend, z enable; z func / write, colour write not |
 | table `0x016DFCF0` | blend states | P | `sim::Blend` |
 
 ## Type-specific slots
