@@ -50,11 +50,6 @@ pub const GUT_APPEAR_RATE: f32 = 2.0;
 /// Frames a dropped gut rests before it goes (*inferred*: the exe turns it
 /// into the `naizou_syo` pickup `0x70500`, not done here).
 pub const GUT_REST_FRAMES: f32 = 60.0;
-/// Hit-stop frames of Raiden's blows (*inferred*: the exe has a
-/// `HitStopTime` per attack in an attack-edit record, `0x00D75D00`, whose
-/// data was not found in the install).
-pub const HIT_STOP_LIGHT: f32 = 2.0;
-pub const HIT_STOP_HEAVY: f32 = 4.0;
 /// The damage of a limb cut (the soldier's cut evaluation `0x00B392C0` reads
 /// battle parameter `0x7A`: 50).
 pub const LIMB_PARAM: u32 = 0x7A;
@@ -386,8 +381,10 @@ pub fn resolve(
                 fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
             }
         }
-        // Hit-stop: Raiden's motion holds a moment (*inferred* lengths).
-        ctl.hit_stop = ctl.hit_stop.max(if heavy { HIT_STOP_HEAVY } else { HIT_STOP_LIGHT });
+        // No hit stop on a landed blow: the exe's only hit stops are the
+        // motions' `Flag0` bit 14–16 windows and the parry's
+        // (`player::controller`, `blade::slow::Slow::hit_stop`).
+        let _ = heavy;
         if !brain.alive() {
             info!("{:?} #{} killed at tick {} (hits {})", enemy.class, enemy.index, clock.tick, combat.stats.hits_given);
         }

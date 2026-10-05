@@ -113,9 +113,22 @@ pub const MAX_HP: i32 = 500;
 /// The parry window after the stance starts (`+0xB90` = 90 frames,
 /// `0x00B8CD60`).
 pub const GUARD_FRAMES: f32 = 90.0;
-/// Frames into the stance a parry counts as perfect (*inferred*: the exe's
-/// timing test was not traced).
-pub const PERFECT_PARRY_FRAMES: f32 = 10.0;
+/// The stance (`0x3DF`, behaviour `0x00B96BD0`) parries only inside its
+/// `FlagsTrack` `Flag0` bit 11 window (`+0x940` = 1; `pl0010_4615`: 0–70
+/// frames) while the 90-frame counter runs (`Pl0000_enemyHitCheck`
+/// `0x00BE9590`).
+pub const GUARD_WINDOW_FLAG0: u32 = 1 << 11;
+/// The perfect parry (`0xB8`, `0x3E0`): the stance's `Flag1` bit 12 / 13 / 14
+/// window on Easy / Normal / Hard and above (flags `0x2C` / `0x2D` / `0x2E`;
+/// `4615`: 0.62 / 0.45 / 0.30 s), unless the attack's hit record carries
+/// `0x1000` (`0x00BE9AEF`).
+pub fn perfect_parry_flag1(difficulty: u8) -> u32 {
+    match difficulty {
+        0 => 1 << 12,
+        1 => 1 << 13,
+        _ => 1 << 14,
+    }
+}
 /// Invincible frames after a hit (`vtable +0x220(30)` in the hit check).
 pub const HIT_INVINCIBLE: f32 = 30.0;
 /// The stick must point within 60° of the attacker (`0x00B87DF0(π/3)`).
@@ -415,6 +428,14 @@ pub struct Controller {
     rush: (u8, f32, f32, u32),
     /// The game's LCG for the random string (`0x00DDE2D0`).
     rng: super::combo::Lcg,
+    /// Difficulty 0 Easy .. 4 Revengeance (`0x009C4BF0`): the perfect
+    /// parry window.
+    pub difficulty: u8,
+    /// Frames the stick has been past `kLowerLimitOfWalk` (`+0x257C`), the
+    /// parry buffer (`+0x2570`) and the stick's yaw at the press (`+0x1070`).
+    stick_frames: u32,
+    parry_buffer: u32,
+    parry_dir: f32,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -499,6 +520,10 @@ impl Controller {
             strong_x_first: false,
             rush: (0, 0.0, 0.0, 0),
             rng: super::combo::Lcg(0),
+            difficulty: 1,
+            stick_frames: 0,
+            parry_buffer: 0,
+            parry_dir: 0.0,
         };
         c.player.blend_root = true;
         c.play_id(anim::IDLE, 0.0);
@@ -607,14 +632,22 @@ impl Controller {
         pad.stick_len2() > self.lib.constants.lower_limit_of_walk.powi(2)
     }
 
-    /// Parry (`0x00B8CD60`): the light attack with the stick pointing within
-    /// 60° (`0x00B87DF0(π/3)`) of an enemy whose attack is coming.
-    fn parry_wanted(&self, pad: &PadState) -> bool {
-        let Some(d) = Self::stick_dir(pad, self.cam_yaw).filter(|_| self.moving(pad)) else { return false };
-        self.combat.incoming.iter().any(|p| {
-            let to = Vec3::new(p.x - self.body.pos.x, 0.0, p.z - self.body.pos.z).normalize_or_zero();
-            to != Vec3::ZERO && d.dot(to) >= PARRY_ANGLE.cos()
-        })
+    /// Parry (`Pl0000_tryParry` `0x00B8CD60`): the parry buffer (`+0x2570`,
+    /// set by `Pl0000_updatePadInput` `0x00A9A4C0` when the light attack is
+    /// pressed while the stick has been past `kLowerLimitOfWalk` for 1–14
+    /// frames, i.e. freshly pushed) and the target within 60°
+    /// (`0x00B87DF0(π/3)`) of the stick's direction at the press; not during
+    /// a hit stop (`+0x343C`).
+    fn parry_wanted(&self, _pad: &PadState) -> bool {
+        if self.parry_buffer == 0 || self.slow.hit_frames > 0.0 {
+            return false;
+        }
+        let Some(p) = self.combat.target else { return false };
+        let to = Vec3::new(p.x - self.body.pos.x, 0.0, p.z - self.body.pos.z);
+        if to.length_squared() < 1e-6 {
+            return false;
+        }
+        wrap_angle(to.x.atan2(to.z) - self.parry_dir).abs() <= PARRY_ANGLE
     }
 
     /// Yaw toward the auto-target if it is near (attacks home in on it).
@@ -634,16 +667,17 @@ impl Controller {
         }
         let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
         let yaw_to = to.x.atan2(to.z);
-        if self.act == Act::Guard && self.guard_frames <= GUARD_FRAMES {
-            let perfect = self.guard_frames <= PERFECT_PARRY_FRAMES;
+        let (f0, f1) = self.player.flags();
+        if self.act == Act::Guard && self.guard_frames <= GUARD_FRAMES && f0 & GUARD_WINDOW_FLAG0 != 0 {
+            let perfect = f1 & perfect_parry_flag1(self.difficulty) != 0;
             self.set(Act::Parry { perfect });
             self.yaw = yaw_to;
             self.drawn = true;
             self.invincible = HIT_INVINCIBLE;
+            // The parry's hit stop (`0x00B7AB80(15, 0.1)` in the hit check).
+            self.slow.hit_stop(15.0, 0.1);
             if perfect {
                 self.play_id(anim::PARRY_COUNTER, 2.0);
-                // The stance's flag-0xB slow (`Pl0000_startSlow(45, 1, 0.1)`).
-                self.slow.start(45.0, 1.0, 0.1, false, 0.1);
             } else {
                 self.parry_side += 1;
                 self.play_id(anim::PARRY[self.parry_side % 2], 2.0);
@@ -980,12 +1014,13 @@ impl Controller {
                 self.light_buffer = 0;
                 self.strong_buffer = 0;
                 self.guard_frames = 0.0;
-                // Face the attacker (`vtable +0x308(1, .., π)`: a snap).
-                if let Some(p) = self.combat.incoming.iter().min_by(|a, b| a.distance_squared(self.body.pos).total_cmp(&b.distance_squared(self.body.pos))) {
-                    let d = *p - self.body.pos;
-                    self.yaw = d.x.atan2(d.z);
+                self.parry_buffer = 0;
+                // The stance (`0x00B96BD0` state 0): with the stick pushed, a
+                // snap to the parry direction (`vtable +0x308(1, 0.1°, π)`).
+                if self.moving(pad) {
+                    self.yaw = self.parry_dir;
                 }
-                self.play_id(anim::GUARD, 2.0);
+                self.play_id_fade(anim::GUARD, 0.0);
             }
             Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun => {}
         }
@@ -1208,8 +1243,20 @@ impl Controller {
         self.light_buffer = self.light_buffer.saturating_sub(1);
         self.strong_buffer = self.strong_buffer.saturating_sub(1);
         self.jump_buffer = self.jump_buffer.saturating_sub(1);
+        self.parry_buffer = self.parry_buffer.saturating_sub(1);
+        if self.moving(pad) {
+            self.stick_frames += 1;
+        } else {
+            self.stick_frames = 0;
+        }
         if pad.pressed(action::LIGHT_ATTACK) {
             self.light_buffer = BUFFER_TICKS;
+            if (1..15).contains(&self.stick_frames) {
+                if let Some(d) = Self::stick_dir(pad, cam_yaw) {
+                    self.parry_buffer = BUFFER_TICKS;
+                    self.parry_dir = d.x.atan2(d.z);
+                }
+            }
         }
         if pad.pressed(action::STRONG_ATTACK) {
             self.strong_buffer = BUFFER_TICKS;
@@ -1221,6 +1268,15 @@ impl Controller {
         if self.hit_stop > 0.0 {
             self.hit_stop -= 1.0;
             return out;
+        }
+        // Authored hit stops (`0x00ABB5E8`): `Flag0` bits 14 / 15 / 16 hold
+        // every time group at 0.01 / 0.05 / 0.1 (2 frames, renewed while
+        // the window lasts). Raiden's ordinary slashes carry none.
+        let (f0_now, _) = self.player.flags();
+        for (bit, rate) in [(0x4000u32, 0.01f32), (0x8000, 0.05), (0x10000, 0.1)] {
+            if f0_now & bit != 0 {
+                self.slow.hit_stop(2.0, rate);
+            }
         }
         let k = self.lib.constants.clone();
         let moving = self.moving(pad);
@@ -1464,6 +1520,11 @@ impl Controller {
             }
             Act::Parry { .. } | Act::Damage => {
                 let (f0, _) = self.player.flags();
+                // The parry behaviour (`0x00B96FA0`): in its bit-11 window
+                // the slow `Pl0000_startSlow(45, 1, 0.1)`.
+                if matches!(self.act, Act::Parry { .. }) && f0 & GUARD_WINDOW_FLAG0 != 0 {
+                    self.slow.start(45.0, 1.0, 0.1, false, 0.1);
+                }
                 if self.player.finished() {
                     self.enter(Act::Idle, pad, cam_yaw);
                 } else if (f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 || self.cancel_frame_reached()) && self.act_time > 0.2 {

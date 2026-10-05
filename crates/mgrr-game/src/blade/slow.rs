@@ -38,11 +38,15 @@ pub struct Slow {
     /// Blade Mode's own slow never sets it (`Zangeki_startBladeModeSlow`
     /// `0x00BBC0E0` passes 0).
     pub zan_disp: bool,
+    /// The hit stop (`+0x343C` frames, `+0x3440` rate; `0x00B7AB80`): while
+    /// it runs, every time group plays at the rate (`Pl0000_updateSlow`).
+    pub hit_frames: f32,
+    pub hit_rate: f32,
 }
 
 impl Default for Slow {
     fn default() -> Self {
-        Slow { timer: 0.0, target_world: 1.0, target_player: 1.0, world: 1.0, player: 1.0, ease: 0.1, flag: false, active: false, sound_on: false, zan_disp: false }
+        Slow { timer: 0.0, target_world: 1.0, target_player: 1.0, world: 1.0, player: 1.0, ease: 0.1, flag: false, active: false, sound_on: false, zan_disp: false, hit_frames: 0.0, hit_rate: 1.0 }
     }
 }
 
@@ -94,6 +98,9 @@ impl Slow {
         if self.timer > 0.0 {
             self.timer -= frames;
         }
+        if self.hit_frames > 0.0 {
+            self.hit_frames -= frames;
+        }
         let mut active = false;
         if self.timer <= 0.0 {
             self.target_player = 1.0;
@@ -106,6 +113,9 @@ impl Slow {
                 self.world += (self.target_world - self.world) * self.ease;
                 self.player += (self.target_player - self.player) * self.ease;
             }
+            active = true;
+        }
+        if self.hit_frames > 0.0 {
             active = true;
         }
         let mut sound = None;
@@ -122,8 +132,19 @@ impl Slow {
         sound
     }
 
+    /// `0x00B7AB80`: a hit stop of `frames` at `rate` (kept while a longer
+    /// one runs is not tested by the exe; it only skips while `+0x3454`
+    /// runs, not traced).
+    pub fn hit_stop(&mut self, frames: f32, rate: f32) {
+        self.hit_frames = frames;
+        self.hit_rate = rate;
+    }
+
     /// Time group 0: everything but the player.
     pub fn world_rate(&self) -> f32 {
+        if self.hit_frames > 0.0 {
+            return self.hit_rate;
+        }
         if self.active && self.target_world < 1.0 {
             self.world
         } else {
@@ -133,6 +154,9 @@ impl Slow {
 
     /// The player's own rate (group 0 × group 1).
     pub fn player_rate(&self) -> f32 {
+        if self.hit_frames > 0.0 {
+            return self.hit_rate;
+        }
         if self.active && self.target_world < 1.0 {
             self.player
         } else {
