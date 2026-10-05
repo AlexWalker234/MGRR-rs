@@ -101,6 +101,9 @@ pub mod action {
     pub const R2_MOVE: u32 = 0x101;
     pub const R2_MISSILES: u32 = 0x104;
     pub const R2_LASER: u32 = 0x105;
+    /// Actions 6 / 7 (`0x00555980`): the side steps.
+    pub const R2_STEP: u32 = 0x106;
+    pub const R2_STEP_MID: u32 = 0x107;
     pub const R2_STREAM: u32 = 0x108;
     pub const R2_STAGGER: u32 = 0x10B;
     pub const R2_ARM_QTE: u32 = 0x116;
@@ -312,6 +315,9 @@ fn wrap(a: f32) -> f32 {
 }
 
 const DEG: f32 = std::f32::consts::PI / 180.0;
+
+/// The roof body's lane depth (`0x01881418`: z 116.5 for every lane).
+const ROOF_LANE_Z: f32 = 116.5;
 
 /// A per-difficulty value of the exe's pattern `x; if d == 2 → y; if d > 2 → z`.
 fn by_difficulty(d: u32, normal: f32, hard: f32, very_hard: f32) -> f32 {
@@ -2073,8 +2079,10 @@ impl Ray {
             return;
         }
         const CYCLE: [u32; 13] = [5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4];
-        // DEVIATION: 6 / 7 / 9 (`0x00555980`, `0x00557130`) are not traced:
-        // skipped; 8 is the pods' salvo (missiles).
+        // 6 / 7 are the side steps (`0x00555980`). DEVIATION: 9
+        // (`0x00557130`, eight shots from the arm bones every 15 frames) and
+        // 8 (`0x00556010`, bullet salvos through `0x00AD3BE0`) need the bullet
+        // objects, not translated: 9 is skipped, 8 plays the pods' salvo.
         for _ in 0..CYCLE.len() {
             let a = CYCLE[self.cycle % CYCLE.len()];
             self.cycle += 1;
@@ -2082,6 +2090,8 @@ impl Ray {
                 5 => Some(action::R2_LASER),
                 4 | 8 => Some(action::R2_MISSILES),
                 1 => Some(action::R2_MOVE),
+                6 => Some(action::R2_STEP),
+                7 => Some(action::R2_STEP_MID),
                 _ => None,
             };
             if let Some(n) = next {
@@ -2214,6 +2224,67 @@ impl Ray {
                     _ => {}
                 }
                 self.turn(0.05, 1.0 * DEG, 0.5 * DEG);
+            }
+            action::R2_STEP | action::R2_STEP_MID => {
+                // `0x00555980` (actions 6 / 7): start `0x0D` / `0x10`, the
+                // hold `0x0E` / `0x11` for 240 frames (60 above Hard), the end
+                // `0x0F` / `0x12`; then the wait (3–4 s, 0.5–2 s on Hard, 6
+                // frames above). In the units' `Flag0` bit-0 window RAY slides
+                // along x — action 6 toward Raiden's x + 3 m within
+                // 300.5..318.5, action 7 to the middle lane 310 — at most 0.5 m
+                // a frame, z at most 1.5 m a frame (0.8 m without the lane
+                // change flag `+0x20E4`) toward its lane 116.5 (table
+                // `0x01881418`), its yaw at most 0.3 a frame toward `+0x20E8`.
+                // DEVIATION: the step's proportional rate (`0x00FDC1F0`'s
+                // result, not traced) is taken as 1: RAY moves at the cap.
+                let mid = self.action == action::R2_STEP_MID;
+                let units = if mid { [0x10, 0x11, 0x12] } else { [0x0D, 0x0E, 0x0F] };
+                match self.step {
+                    0 => {
+                        self.play(units[0], 0.267, 1.0);
+                        self.step = 1;
+                    }
+                    1 if self.finished() => self.step = 2,
+                    2 => {
+                        self.play(units[1], 0.267, 1.0);
+                        self.timer = if self.difficulty > 2 { 60.0 } else { 240.0 };
+                        self.step = 3;
+                    }
+                    3 => {
+                        self.timer -= dt;
+                        if self.timer < 0.0 {
+                            self.step = 4;
+                        }
+                    }
+                    4 => {
+                        self.play(units[2], 0.267, 1.0);
+                        self.step = 5;
+                    }
+                    5 => {
+                        // The end eases z 0.2 a frame to the lane, snapped
+                        // when the unit ends.
+                        self.body.pos.z += (ROOF_LANE_Z - self.body.pos.z) * 0.2;
+                        if self.finished() {
+                            self.body.pos.z = ROOF_LANE_Z;
+                            self.set_wait();
+                            self.timer = by_difficulty(self.difficulty, self.rng.float(3.0, 4.0) * 60.0, self.rng.float(0.5, 2.0) * 60.0, 6.0);
+                        }
+                    }
+                    _ => {}
+                }
+                if self.flag(0) && t.present {
+                    let goal_x = if mid { 310.0 } else { (t.pos.x + 3.0).clamp(300.5, 318.5) };
+                    let step = |cur: f32, goal: f32, max: f32| -> f32 {
+                        let d = goal - cur;
+                        if d.abs() < 0.01 {
+                            goal
+                        } else {
+                            cur + d.clamp(-max, max)
+                        }
+                    };
+                    self.body.pos.x = step(self.body.pos.x, goal_x, 0.5 * dt);
+                    self.body.pos.z = step(self.body.pos.z, ROOF_LANE_Z, if mid { 1.5 } else { 0.8 } * dt);
+                }
             }
             action::R2_STREAM => {
                 // `0x00551D10`: a missile every 5 frames from the shoulder
