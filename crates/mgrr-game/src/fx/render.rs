@@ -143,6 +143,8 @@ pub struct FxPipeline {
     depth_layout: BindGroupLayoutDescriptor,
     depth_layout_ms: BindGroupLayoutDescriptor,
     sampler: Sampler,
+    /// Repeating sampler of the ribbons.
+    wrap: Sampler,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -367,7 +369,8 @@ fn init_fx_pipeline(mut commands: Commands, device: Res<RenderDevice>) {
         })
     };
     let fx_sampler = make_sampler("mgrr fx", AddressMode::ClampToEdge);
-    commands.insert_resource(FxPipeline { frame_layout, tex_layout, depth_layout, depth_layout_ms, sampler: fx_sampler });
+    let wrap = make_sampler("mgrr fx wrap", AddressMode::Repeat);
+    commands.insert_resource(FxPipeline { frame_layout, tex_layout, depth_layout, depth_layout_ms, sampler: fx_sampler, wrap });
 
     let consts_layout = BindGroupLayoutDescriptor::new(
         "mgrr esp constants",
@@ -537,7 +540,7 @@ fn prepare_fx(
         });
         let tex_layout = cache.get_bind_group_layout(&pipeline.tex_layout);
         let esp_tex_layout = cache.get_bind_group_layout(&esp_pipeline.tex_layout);
-        let mut groups: Vec<(TexturePair, BindGroup)> = Vec::new();
+        let mut groups: Vec<((TexturePair, bool), BindGroup)> = Vec::new();
         let mut esp_groups: Vec<(EspTexKey, BindGroup)> = Vec::new();
         let mut batches = Vec::with_capacity(frame.batches.len());
         for b in &frame.batches {
@@ -596,13 +599,17 @@ fn prepare_fx(
                 batches.push(Prepared::Esp(draws));
                 continue;
             }
-            let group = match groups.iter().find(|(k, _)| *k == (b.texture, b.mask)) {
+            // Ribbons (strips, tiled quads, model stand-ins) repeat their UVs
+            // (scrolls and tiling run past 1); sprites clamp to their frame.
+            let wrap = b.kind == FxKind::Ribbon;
+            let group = match groups.iter().find(|(k, _)| *k == ((b.texture, b.mask), wrap)) {
                 Some((_, g)) => g.clone(),
                 None => {
                     let Some(t) = images.get(b.texture) else { continue };
                     let Some(m) = images.get(b.mask) else { continue };
-                    let g = device.create_bind_group("mgrr fx texture", &tex_layout, &BindGroupEntries::sequential((&t.texture_view, &m.texture_view, &pipeline.sampler)));
-                    groups.push(((b.texture, b.mask), g.clone()));
+                    let smp = if wrap { &pipeline.wrap } else { &pipeline.sampler };
+                    let g = device.create_bind_group("mgrr fx texture", &tex_layout, &BindGroupEntries::sequential((&t.texture_view, &m.texture_view, smp)));
+                    groups.push((((b.texture, b.mask), wrap), g.clone()));
                     g
                 }
             };
