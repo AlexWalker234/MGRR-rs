@@ -654,6 +654,13 @@ impl LightManager {
         }
     }
 
+    /// The current Work's shadow parameters and shadow light
+    /// (`0x00A45590` → `0x00A33CF0`; light index `+0xBF0`).
+    pub fn shadow(&self) -> Option<(crate::gad::ShadowParam, usize)> {
+        let w = &self.works[self.target?].work;
+        Some((w.shadow?, w.shadow_dir.min(SLOTS - 1)))
+    }
+
     /// Adds this frame's effect lights (cleared by the next `update`).
     pub fn add_effect_light(&mut self, l: PoolLight) {
         self.pool.push(l);

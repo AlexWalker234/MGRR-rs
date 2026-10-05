@@ -130,6 +130,8 @@ fn face_gad(p: &RadioParam) -> GadWork {
         light_map_shadow_pow: Vec3::ONE,
         shadow_move: 0,
         room_lights: Vec::new(),
+        shadow_dir: 0,
+        shadow: None,
         fog: vec![FogParam { color: Vec4::ZERO, near: 1.0e6, far: 1.0e6 + 1.0, scr_color: Vec4::ZERO, flag: 0 }],
         filter: None,
     }

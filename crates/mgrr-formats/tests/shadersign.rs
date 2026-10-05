@@ -18,7 +18,7 @@ fn one_record_per_shader_setting() {
     let mut by_pass = std::collections::BTreeMap::new();
     for (n, s) in names.iter().zip(&signs) {
         let fam = n.get(..3).unwrap_or("").to_ascii_lowercase();
-        let e = by_pass.entry((fam, s.pass(), s.scale4(), s.scale5(), s.light_map_shadow())).or_insert(0);
+        let e = by_pass.entry((fam, s.pass(), s.scale4(), s.scale5(), s.light_map_shadow(), s.casts_shadow(), s.in_zmap(false), s.nuki() || s.nuki2())).or_insert(0);
         *e += 1;
     }
     for (k, v) in &by_pass {

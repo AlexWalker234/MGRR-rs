@@ -137,8 +137,54 @@ pub struct GadWork {
     /// azimuth over time, `0x00A40E10`).
     pub shadow_move: u32,
     pub room_lights: Vec<RoomLight>,
+    /// `m_ShadowDirIdx`: the light whose direction casts the shadows.
+    pub shadow_dir: usize,
     pub fog: Vec<FogParam>,
     pub filter: Option<FilterParams>,
+    pub shadow: Option<ShadowParam>,
+}
+
+/// `<Shadow>` (`cShadowParam`, property table `0x00A33930`: `+0x0C`
+/// `m_resolutionMode`, `+0x10` `m_shadowCamOffset`, `+0x14` `m_splitPoint[4]`,
+/// `+0x24` `m_margin[4]`, `+0x34` `m_pixelOffset[4]`, `+0x44`
+/// `m_nkiShadowBase`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShadowParam {
+    pub resolution_mode: u32,
+    pub cam_offset: f32,
+    pub split: [f32; 4],
+    pub margin: [f32; 4],
+    pub pixel_offset: [f32; 4],
+    pub nki_base: f32,
+}
+
+impl ShadowParam {
+    fn parse(n: &Node) -> ShadowParam {
+        let one = |name: &str| prop(n, name).map(Node::floats).and_then(|v| v.first().copied()).unwrap_or(0.0);
+        let four = |name: &str| {
+            let v = values(n, name);
+            let mut o = [0.0; 4];
+            for (i, x) in v.iter().take(4).enumerate() {
+                o[i] = x.first().copied().unwrap_or(0.0);
+            }
+            o
+        };
+        let mut s = ShadowParam {
+            resolution_mode: one("m_resolutionMode") as u32,
+            cam_offset: one("m_shadowCamOffset"),
+            split: four("m_splitPoint"),
+            margin: four("m_margin"),
+            pixel_offset: four("m_pixelOffset"),
+            nki_base: one("m_nkiShadowBase"),
+        };
+        // `0x00A33CF0`: a last split below the third doubles the third.
+        if s.split[3] < s.split[2] {
+            s.split[3] = s.split[2] + s.split[2];
+            s.margin[3] = s.margin[2];
+            s.pixel_offset[3] = s.pixel_offset[2];
+        }
+        s
+    }
 }
 
 fn prop<'a>(light: &'a Node, name: &str) -> Option<&'a Node> {
@@ -319,8 +365,10 @@ impl GadWork {
             light_map_shadow_pow: Vec3::new(lmsp.first().copied().unwrap_or(1.0), lmsp.get(1).copied().unwrap_or(1.0), lmsp.get(2).copied().unwrap_or(1.0)),
             shadow_move: single("m_ShadowMove").first().copied().unwrap_or(0.0) as u32,
             room_lights,
+            shadow_dir: single("m_ShadowDirIdx").first().copied().unwrap_or(0.0) as usize,
             fog,
             filter,
+            shadow: work.child("Shadow").map(ShadowParam::parse),
         })
     }
 }

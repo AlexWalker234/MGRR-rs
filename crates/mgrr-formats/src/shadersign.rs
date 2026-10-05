@@ -55,6 +55,53 @@ impl ShaderSign {
         self.bit(4, 0x04) || self.bit(4, 0x02)
     }
 
+    /// Setting `+0x10` (`0x00FAE630`): alpha-tested ("nuki") shadow / Z-map
+    /// shaders.
+    pub fn nuki(&self) -> bool {
+        ((self.bit(1, 0x08) || self.bit(1, 0x04) || self.bit(4, 0x20)) && !self.bit(5, 0x02)) || self.bit(10, 0x10)
+    }
+
+    /// Setting `+0x2C` (`0x00FAE630`).
+    pub fn nuki2(&self) -> bool {
+        self.bit(1, 0x10) || self.bit(9, 0x02)
+    }
+
+    /// Setting `+0x60` (`0x00FAE630`).
+    pub fn plus60(&self) -> bool {
+        self.bit(3, 0x20) || self.bit(8, 0x80)
+    }
+
+    /// Setting `+0x28` (`0x00FAE630`, in its order): the material casts
+    /// shadows (`0x00A085E0` gives it a shadow-caster shader only then).
+    pub fn casts_shadow(&self) -> bool {
+        let mut c = true;
+        if self.bit(1, 0x08) || self.bit(4, 0x20) || self.bit(8, 0x20) {
+            c = false;
+        }
+        if (self.bit(1, 0x08) || self.bit(1, 0x04) || self.bit(4, 0x20)) && !self.bit(5, 0x02) {
+            c = false;
+        }
+        if self.bit(3, 0x20) {
+            c = true;
+        }
+        if self.bit(8, 0x80) {
+            c = false;
+        }
+        if self.bit(2, 0x04) {
+            c = false;
+        }
+        if self.bit(10, 0x10) {
+            c = false;
+        }
+        c
+    }
+
+    /// The material is drawn into the Z map (`0x00A085E0`: none with
+    /// setting `+0x40`, nor in play for `+0x10` without `+0x60`).
+    pub fn in_zmap(&self, event: bool) -> bool {
+        !self.bit(3, 0x80) && (event || !self.nuki() || self.plus60())
+    }
+
     /// Draw pass the setting is sorted into (`0x00FB73D0`, the value handed
     /// to `0x00FAEC90`): 0 ordinary, 1 / 5 / 6 / 7 / 5 by the bits tested in
     /// this order (the last test wins).
