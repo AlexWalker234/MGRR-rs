@@ -34,8 +34,10 @@ use std::sync::Arc;
 
 /// `CameraFactorGeneral.bxm` `<Battle SearchRange>`.
 pub const SEARCH_RANGE: f32 = 15.0;
-/// Reach of a Zandatsu grab (*inferred*).
-pub const ZANDATSU_REACH: f32 = 3.0;
+/// Reach of a Zandatsu grab: the targets within 10 m (`0x00BE6620`,
+/// distance² ≤ `DAT_0163B764` = 100); in reach and without the press the
+/// prompt is requested (`+0xBB8` = 2, hint kind 2 = B).
+pub const ZANDATSU_REACH: f32 = 10.0;
 /// A soldier's stagger gauge (`+0x174C` = 30 at startup).
 pub const STAGGER: i32 = 30;
 /// Half size of RAY's weak-point square during its free cut (m, *inferred*:

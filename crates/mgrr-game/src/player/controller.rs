@@ -397,6 +397,8 @@ pub struct Controller {
     pub invincible: f32,
     /// Zandatsu: crushed yet.
     zandatsu_done: bool,
+    /// The short Zandatsu (state 0x33) rather than the jump (0x32).
+    zandatsu_short: bool,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
@@ -521,6 +523,10 @@ pub struct JumpWork {
 /// time, at most `DAT_0163D214` = 10 frames (`0x00BDEE30`).
 pub const JUMP_WINDOW_FROM: f32 = 22.0 / 60.0;
 pub const JUMP_WINDOW_MAX: f32 = 10.0 / 60.0;
+/// The short Zandatsu takes a spine at most this far above the feet
+/// (`0x00BE6620`, `DAT_0163D2C8`).
+pub const ZANDATSU_SHORT_HEIGHT: f32 = 1.8;
+
 /// The jump lands from `Pl0010::GroundTest` (`0x00B95720`: a sphere cast of
 /// the proxy radius 0.5 m below the feet) within `DAT_01640A9C` = 0.36 m.
 pub const JUMP_LAND_PROBE: f32 = 0.36;
@@ -589,6 +595,7 @@ impl Controller {
             guard_frames: 0.0,
             invincible: 0.0,
             zandatsu_done: false,
+            zandatsu_short: false,
             parry_side: 0,
             cam_yaw: 0.0,
             hit_stop: 0.0,
@@ -965,7 +972,41 @@ impl Controller {
         if d.length() > 0.05 {
             self.yaw = d.x.atan2(d.z);
         }
-        self.play_id(anim::ZANDATSU, 2.0);
+        // `0x00BE6620`: on the ground with the spine at most 1.8 m above
+        // the feet (`DAT_0163D2C8`) the short Zandatsu (state 0x33), else the
+        // jump (0x32, `8550`).
+        let h = at.y - self.body.pos.y;
+        if self.body.grounded && h <= ZANDATSU_SHORT_HEIGHT {
+            // `0x00BB2F50`: the "Datsu_Blend" node over `0x509` / `0x508`
+            // / `0x507` by the height (0 below 0.6 m, ×1.25 up to 1.6 m,
+            // else 2), or above 1.6 m in three of five the `0x525` grab.
+            let p = if h < 0.6 {
+                0.0
+            } else if h <= 1.6 {
+                h * 1.25
+            } else {
+                2.0
+            };
+            let r = self.rng.range(0, 0x7FFF) as f32 / 32767.0;
+            let unit = if p <= 1.6 || r <= 0.4 {
+                // DEVIATION: the three-unit blend node plays its nearest
+                // unit (no 3-way blend in our motion player).
+                if p < 0.5 {
+                    0x509
+                } else if p < 1.5 {
+                    0x508
+                } else {
+                    0x507
+                }
+            } else {
+                0x525
+            };
+            self.zandatsu_short = true;
+            self.play_id_fade(unit, 10.0);
+        } else {
+            self.zandatsu_short = false;
+            self.play_id(anim::ZANDATSU, 2.0);
+        }
         self.slow.start(180.0, 1.0, 0.01, false, 0.1);
         out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
@@ -1917,7 +1958,10 @@ impl Controller {
             Act::Zandatsu => {
                 // The crush (`core_se_btl_datsu_crush` of `8550` at 3.0 s):
                 // hit points and energy back to full.
-                if !self.zandatsu_done && self.player.seconds() >= 3.0 {
+                // The short one crushes at its `Flag0` bit-11 window
+                // (`0x00BF0530`); the jump at `8550`'s crush SE (3.0 s).
+                let crush = if self.zandatsu_short { self.player.flags().0 & (1 << 11) != 0 } else { self.player.seconds() >= 3.0 };
+                if !self.zandatsu_done && crush {
                     self.zandatsu_done = true;
                     out.zandatsu_crush = true;
                     self.hp = MAX_HP;
