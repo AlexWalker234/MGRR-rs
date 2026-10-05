@@ -21,8 +21,8 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 16 | 16 | 232 |
-| **Total** | **358** | **76 (21%)** | **41** | **241** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 18 | 17 | 229 |
+| **Total** | **360** | **78 (22%)** | **43** | **239** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -184,6 +184,16 @@ Camera shake (type 20; `crates/mgrr-fx/src/esp_shake.rs`, applied by
 | `0x00DA3EF0` → `0x00DA3B30` | shake update | T | frame time `0x01BE942C` taken as 1 frame |
 | `0x00DA3F20` → `0x00DA3CA0` | shake offset (camera-yaw frame) | T | |
 | `0x00DB1E20` / `0x00DB53C0` | strongest slot → eye / target offset | P | one slot; the rotation offset not applied |
+
+Lens flare (type 18; `crates/mgrr-fx/src/esp_flare.rs`, drawn by `EffectInstance::flare_sprites`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F32270` | type 18 init | T | `FlareProxy::init`; the element list built at draw time from the EST records |
+| `0x00F12A40` | type 18 update | T | the plain step |
+| `0x00F32A90` | type 18 draw: fades, element chain | P | `FlareProxy::draw`; the occlusion query (`0x00EC9D50` / `0x00ECA1E0`) stands as the stand-in shader's depth test at the source; the sun's extra visibility (`0x00E04780`) and the camera roll not applied |
+| `0x00F29530` | element draw | P | screen quad of draw type 1 per element |
+| `0x00EF13F0` | texture-in-use test | – | |
 
 Screen overlay / radial screen blur (type 9; `crates/mgrr-fx/src/esp_screen.rs`):
 

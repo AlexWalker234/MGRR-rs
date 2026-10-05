@@ -823,7 +823,11 @@ fn build_frame(
         // The game's own shader for the draw type when it is translated
         // (draws that sample only the frame, e.g. the screen blur, run
         // without a texture of their own).
-        if let (Some(dw), Some(progs)) = (s.draw.as_ref(), programs.as_ref()) {
+        // DEVIATION: screen quads occluded at a world source (flares with
+        // an occlusion query) stay on the stand-in shader, which tests the
+        // scene depth at the source.
+        let occluded = matches!(s.space, Space::Screen { source: Some(_) });
+        if let (Some(dw), Some(progs), false) = (s.draw.as_ref(), programs.as_ref(), occluded) {
             let tex = tex.unwrap_or(white);
             if let Some(p) = progs.get(&dw.draw_type) {
                 // Screen quads: the pixel ortho of `0x00A28070` (our screen

@@ -23,6 +23,7 @@
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
+use crate::esp_flare::FlareProxy;
 use crate::esp_screen::ScreenProxy;
 use crate::esp_shake::{ShakeProxy, ShakeRequest};
 use crate::esp_multi::{Multi, MultiDraw};
@@ -432,6 +433,8 @@ struct Particle {
     shake: Option<ShakeProxy>,
     /// The screen overlay / blur state (`KindClass::Overlay`).
     overlay: Option<ScreenProxy>,
+    /// The lens-flare state (`KindClass::Flare`).
+    flare: Option<FlareProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -581,6 +584,8 @@ pub struct EffectInstance {
     /// Camera axes of the last step (billboards).
     cam_right: Vec3,
     cam_up: Vec3,
+    /// Unit vector toward the sun of the last step (sun flares).
+    sun: Option<Vec3>,
     /// Records not started yet (start delay not reached).
     pending: Vec<usize>,
     emitters: Vec<EmitterState>,
@@ -647,6 +652,7 @@ impl EffectInstance {
             seed_acc: seed,
             cam_right: Vec3::X,
             cam_up: Vec3::Y,
+            sun: None,
             pending,
             emitters: Vec::new(),
             children: Vec::new(),
@@ -827,6 +833,7 @@ impl EffectInstance {
             self.cam_right = v.right;
             self.cam_up = v.up;
             self.view_proj = Some(v.view_proj);
+            self.sun = v.sun;
         }
         let prev = if self.frame == 0 { -1.0 } else { self.age };
         if self.frame > 0 {
@@ -954,7 +961,7 @@ impl EffectInstance {
                             t.truncate(n);
                         }
                     }
-                    KindClass::Spawner | KindClass::SubEffect | KindClass::Flare if !p.fired => {
+                    KindClass::Spawner | KindClass::SubEffect if !p.fired => {
                         p.fired = true;
                         let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                         if let Some(mut s) = spawn_request(r, flags, world, &mut e.rng) {
@@ -1032,6 +1039,13 @@ impl EffectInstance {
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
                     p.attr = attr;
+                    if class == KindClass::Flare {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match FlareProxy::init(&mut p.esp, &blocks.mv, &blk(8), &blk(7)) {
+                            Some(f) => p.flare = Some(f),
+                            None => continue,
+                        }
+                    }
                     if class == KindClass::Overlay {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         match ScreenProxy::init(&mut p.esp, &blocks.tex, &blk(8), &blk(7)) {
@@ -1265,7 +1279,18 @@ impl EffectInstance {
             let (mv, tex) = (blocks.mv, blocks.tex);
             let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
             let class = class_of(r.part.kind);
-            if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient | KindClass::Projected | KindClass::Overlay) {
+            if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient | KindClass::Projected | KindClass::Overlay | KindClass::Flare) {
+                continue;
+            }
+            // `0x00F32A90`: the flares' elements.
+            if class == KindClass::Flare {
+                if let Some(vp) = self.view_proj {
+                    for p in &e.particles {
+                        if let Some(fp) = &p.flare {
+                            self.flare_sprites(lib, r, &blocks, fp, p, vp, out);
+                        }
+                    }
+                }
                 continue;
             }
             let centre = (class == KindClass::Ambient).then(|| ambient_centre(r, self.eye, self.fwd));
@@ -1998,6 +2023,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         attr: None,
         shake: None,
         overlay: None,
+        flare: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
@@ -2015,6 +2041,72 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
     p
 }
 
+impl EffectInstance {
+    /// `0x00F32A90`: the elements of a lens flare (`esp_flare`) as screen
+    /// quads of draw type 1 (`0x00F29530`), occluded at the source when the
+    /// flare queries it (*inferred*: our depth test at the source stands in
+    /// for the occlusion query `0x00EC9D50` / `0x00ECA1E0`).
+    #[allow(clippy::too_many_arguments)]
+    fn flare_sprites(&self, lib: &EffectLibrary, r: &RecordDef, blocks: &Blocks, fp: &FlareProxy, p: &Particle, vp: Mat4, out: &mut Vec<Sprite>) {
+        let source = if fp.sun {
+            // `0x009CDEB0`: the sun 1000 m from the camera, + the record's
+            // offset; no sun, no flare (`0x009CDEA0`).
+            let Some(sun) = self.sun else { return };
+            self.eye + sun * 1000.0 + Vec3::new(blocks.mv.f(1), blocks.mv.f(2), blocks.mv.f(3))
+        } else {
+            p.esp.wpos.truncate()
+        };
+        // The element records (`0x00F32270`).
+        let (pack, list): (PackId, &[RecordDef]) = match fp.mode {
+            0 => (self.pack, &self.records[..]),
+            1 => match lib.effect(CORE_PACK, fp.est as u32) {
+                Some(d) => (CORE_PACK, &d.records[..]),
+                None => return,
+            },
+            _ => match lib.effect(self.pack, fp.est as u32) {
+                Some(d) => (self.pack, &d.records[..]),
+                None => return,
+            },
+        };
+        let recs: Vec<&RecordDef> = list.iter().filter(|e| e.part.flags & 0x2000_0000 == 0 && e.part.group == fp.group).collect();
+        let elements: Vec<(Blocks, u32, u32)> = recs.iter().map(|e| (Blocks::object(&e.raw), e.part.flags, e.part.flags2)).collect();
+        let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+        let list = fp.draw(&p.esp, blocks, source, vp, self.eye, bone.as_ref(), &elements);
+        for el in list {
+            let er = recs[el.index];
+            let Some(look) = Look::of(lib, pack, er) else { continue };
+            let eb = &elements[el.index].0;
+            let mut o = Esp { f30: 0x100, bone: -3, draw_type: 1, blend: eb.tex.b(0x25), ..Esp::default() };
+            o.wpos = Vec3::new(el.pixel.x, el.pixel.y, 0.0).extend(1.0);
+            o.wrot = el.rot.extend(0.0);
+            o.draw_size = Vec3::new(el.size.x, el.size.y, 1.0);
+            let q = o.screen(&eb.tex);
+            let up = |v: Vec3| Vec3::new(v.x, -v.y, 0.0);
+            let qo = q.origin;
+            let q = esp::Quad { origin: Vec3::new(qo.x - 640.0, 360.0 - qo.y, 0.0), x: up(q.x), y: up(q.y) };
+            let frame = (eb.tex.b(0x1E) as usize).min(look.frames - 1) as u16;
+            let texture = TexKey { pack: look.tex_pack as u16, file: er.texture.texture, frame };
+            out.push(Sprite {
+                position: q.centre(),
+                rotation: 0.0,
+                axes: Some((q.x.normalize_or_zero(), q.y.normalize_or_zero())),
+                rate: 0.0,
+                size: Vec2::new(q.x.length(), q.y.length()),
+                pivot: Vec2::splat(0.5),
+                draw: Some(o.draw_work(&eb.tex)),
+                blend_texture: None,
+                color: look.color(er, el.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha),
+                uv: [0.0, 0.0, 1.0, 1.0],
+                texture,
+                mask: None,
+                mask_mode: look.mask_mode,
+                blend: look.blend,
+                soft: 0.0,
+                space: Space::Screen { source: fp.query.then_some(source) },
+            });
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2114,6 +2206,7 @@ mod tests {
             seed_acc: 1,
             cam_right: Vec3::X,
             cam_up: Vec3::Y,
+            sun: None,
             pending,
             emitters: Vec::new(),
             children: Vec::new(),
@@ -2226,3 +2319,4 @@ mod tests {
         assert!((s - (1.0 - 2.0 * (0x3C6E_F35Fu32 >> 8) as f32 * 5.960_465e-8)).abs() < 1e-6);
     }
 }
+
