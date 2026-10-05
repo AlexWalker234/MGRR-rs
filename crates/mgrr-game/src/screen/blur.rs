@@ -98,6 +98,8 @@ pub fn build_blur_shader(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> anyh
         alpha_test: None,
         depth_output: false,
         color_transform: None,
+        point_sprite: None,
+        d3d_depth: false,
     };
     let mut src = translate(None, Some(&ps), prelude, &opts)?;
     src.push_str(VERTEX);

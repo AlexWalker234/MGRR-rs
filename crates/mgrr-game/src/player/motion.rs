@@ -533,13 +533,28 @@ pub struct MotionPlayer {
     pub blend_root: bool,
     /// `Skeleton::mirror_map` of the skeleton posed last.
     mirror_map: Vec<Option<usize>>,
+    /// The full-body motion under a layer motion (`Motion::is_partial`):
+    /// the bones the layer leaves alone keep this motion's pose. Without it
+    /// they fell back to the bind pose (Raiden's sheathe raised his left arm
+    /// into a T-pose).
+    base: Option<Track>,
 }
 
 impl MotionPlayer {
     /// Starts `track` (its frame may be preset), cross-fading over
-    /// `fade_frames`.
+    /// `fade_frames`. A layer motion keeps the motion it replaces running
+    /// underneath (the bones it does not animate).
     pub fn play(&mut self, track: Track, fade_frames: f32) {
-        self.fade = match (self.cur.take(), fade_frames > 0.0) {
+        let prev = self.cur.take();
+        if track.motion.is_partial() {
+            if let Some(p) = prev.as_ref().filter(|p| !p.motion.is_partial()) {
+                self.base = Some(p.clone());
+            }
+        } else if !(fade_frames > 0.0 && prev.as_ref().is_some_and(|p| p.motion.is_partial())) {
+            // (Kept while fading out of a layer motion: `pose` needs it.)
+            self.base = None;
+        }
+        self.fade = match (prev, fade_frames > 0.0) {
             (Some(c), true) => Some((c, 0.0, fade_frames)),
             _ => None,
         };
@@ -596,12 +611,18 @@ impl MotionPlayer {
         self.effects_fired.clear();
         self.steps_fired.clear();
         let mut fade_delta = None;
+        if let Some(b) = &mut self.base {
+            advance_track(b, frames, None, None);
+        }
         if let Some((t, elapsed, dur)) = &mut self.fade {
             let d = advance_track(t, frames, None, None);
             *elapsed += frames;
             fade_delta = Some((d, (*elapsed / *dur).clamp(0.0, 1.0)));
             if *elapsed >= *dur {
                 self.fade = None;
+                if !self.cur.as_ref().is_some_and(|c| c.motion.is_partial()) {
+                    self.base = None;
+                }
             }
         }
         if let Some(t) = &mut self.cur {
@@ -647,7 +668,13 @@ impl MotionPlayer {
             self.mirror_map = skeleton.mirror_map();
         }
         let mut scratch = std::mem::take(&mut self.scratch);
-        Self::sample(&self.mirror_map, &mut scratch, cur, skeleton, out);
+        match &self.base {
+            Some(base) if cur.motion.is_partial() => {
+                Self::sample(&self.mirror_map, &mut scratch, base, skeleton, out);
+                cur.motion.sample_over(skeleton, cur.frame, out);
+            }
+            _ => Self::sample(&self.mirror_map, &mut scratch, cur, skeleton, out),
+        }
         if let Some(lean) = &self.lean {
             let w = (lean.param / LEAN_RANGE).clamp(-1.0, 1.0);
             if w.abs() > 1e-4 {
@@ -661,7 +688,13 @@ impl MotionPlayer {
         }
         if let Some((prev, elapsed, dur)) = &self.fade {
             let mut from = Pose::default();
-            Self::sample(&self.mirror_map, &mut scratch, prev, skeleton, &mut from);
+            match &self.base {
+                Some(base) if prev.motion.is_partial() => {
+                    Self::sample(&self.mirror_map, &mut scratch, base, skeleton, &mut from);
+                    prev.motion.sample_over(skeleton, prev.frame, &mut from);
+                }
+                _ => Self::sample(&self.mirror_map, &mut scratch, prev, skeleton, &mut from),
+            }
             let to = out.clone();
             out.blend_from(&from, &to, *elapsed / *dur);
         }

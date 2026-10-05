@@ -79,6 +79,21 @@ enum Cmd {
     /// core/coreeff.dat; `all` = every DAT in the install), with the EST ids
     /// that use each type.
     EffKinds { paths: String },
+    /// Run an effect (`core:006`, `sta/ra00.dat:002`) for `frames` steps at
+    /// the origin (seed `seed`) and print every object's state each `every`
+    /// frames: the translated runtime's numbers (`mgrr_fx::esp`).
+    FxSim {
+        spec: String,
+        #[arg(default_value_t = 30)]
+        frames: u32,
+        #[arg(long, default_value_t = 1)]
+        every: u32,
+        #[arg(long, default_value_t = 1)]
+        seed: u32,
+    },
+    /// Draw types (shaders) the records of the given packs select
+    /// (`0x00F5E080`): `core`, `sta/ra00.dat`, comma separated.
+    FxDrawTypes { paths: String },
     /// Decode the frames of an effect texture file to PNGs (rgb + _a alpha).
     /// Keep the output under re/ — it is game content.
     EffTextures { path: String, id: u32, out: PathBuf },
@@ -931,6 +946,49 @@ fn main() -> Result<()> {
             }
             println!("extracted {n} .{ext} members to {}", out.display());
         }
+        Cmd::FxDrawTypes { paths } => {
+            let mut lib = mgrr_fx::EffectLibrary::load_core(&vfs)?;
+            let mut counts: std::collections::BTreeMap<(u16, i16), (u32, Vec<String>)> = Default::default();
+            for p in paths.split(',') {
+                let pid = if p == "core" { mgrr_fx::CORE_PACK } else { lib.add_dat(&vfs, p)?.ok_or_else(|| anyhow::anyhow!("{p}: no effects"))? };
+                for d in &lib.packs[pid].effects {
+                    for (i, r) in d.records.iter().enumerate() {
+                        let b = mgrr_fx::esp::Blocks::object(&r.raw);
+                        let s = mgrr_fx::esp::Spawn { matrix: glam::Mat4::IDENTITY, seed: 1, bone: -2, bone_matrix: None, frames: r.frames as u32, inst_scale: 1.0 };
+                        let o = mgrr_fx::esp::Esp::init(&b, &s);
+                        let e = counts.entry((o.draw_type, r.part.kind)).or_default();
+                        e.0 += 1;
+                        if e.1.len() < 4 {
+                            e.1.push(format!("{p}:{:03}/{i}", d.id));
+                        }
+                    }
+                }
+            }
+            for ((t, k), (n, ex)) in counts {
+                let name = mgrr_fx::esp::DRAW_SHADERS.get(t as usize).copied().unwrap_or("?");
+                println!("draw {t:#04x} {name:<40} kind {k:>3}: {n:>5}  e.g. {}", ex.join(" "));
+            }
+        }
+        Cmd::FxSim { spec, frames, every, seed } => {
+            let mut lib = mgrr_fx::EffectLibrary::load_core(&vfs)?;
+            let (pack, id) = lib.resolve(&vfs, &spec)?;
+            let mut fx = mgrr_fx::EffectInstance::new(&lib, pack, id, glam::Mat4::IDENTITY, seed).ok_or_else(|| anyhow::anyhow!("no effect"))?;
+            let view = mgrr_fx::ViewInfo {
+                view_proj: glam::Mat4::IDENTITY,
+                eye: glam::Vec3::new(0.0, 1.0, 6.0),
+                forward: glam::Vec3::new(0.0, 0.0, -1.0),
+                right: glam::Vec3::X,
+                up: glam::Vec3::Y,
+                sun: None,
+            };
+            for f in 0..frames {
+                fx.step(&lib, 1.0, Some(&view));
+                if f % every == 0 {
+                    println!("== frame {f}");
+                    print!("{}", fx.debug_dump());
+                }
+            }
+        }
         Cmd::Eff { path, est } => {
             let (eff, eft) = eff_pack_bytes(&vfs, &path)?;
             let pack = mgrr_formats::eff::EffPack::parse(&eff, eft.as_deref())?;
@@ -954,6 +1012,10 @@ fn main() -> Result<()> {
                         println!("    {i:>2} {:?}", r.part());
                         println!("       {:?}", r.texture());
                         println!("       {:?}", r.emitter());
+                        if std::env::var_os("MGRR_EFF_FULL").is_some() {
+                            println!("       {:?}", r.movement());
+                            println!("       FWK {:?} FVWK {:?}", r.free_work().map(|f| f.shorts), r.free_vec_work().map(|v| v[..8].to_vec()));
+                        }
                         if std::env::var_os("MGRR_EFF_MOVE").is_some() {
                             println!("       {:?}", r.movement());
                             for b in &r.blocks {
@@ -977,6 +1039,17 @@ fn main() -> Result<()> {
             }
             for m in &pack.models {
                 println!("  model {:04x}: dat {} bytes, dtt {} bytes", m.id, m.dat.len(), m.dtt.map_or(0, <[u8]>::len));
+                let file = mgrr_fx::ModelFile { id: m.id, dat: m.dat.to_vec(), dtt: m.dtt.unwrap_or(&[]).to_vec() };
+                if let Some(mesh) = file.mesh() {
+                    let (lo, hi) = mesh.positions.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1]), lo[2].min(p[2])], [hi[0].max(p[0]), hi[1].max(p[1]), hi[2].max(p[2])]));
+                    let (ul, uh) = mesh.uvs.iter().fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
+                    println!("        {} verts {} tris, bounds {lo:.2?}..{hi:.2?}, uv {ul:.2?}..{uh:.2?}", mesh.positions.len(), mesh.indices.len() / 3);
+                    if std::env::var_os("MGRR_EFF_FULL").is_some() {
+                        for i in (0..mesh.positions.len()).step_by((mesh.positions.len() / 12).max(1)) {
+                            println!("          v{i}: pos {:.2?} uv {:.2?} col {:.2?}", mesh.positions[i], mesh.uvs[i], mesh.colors[i]);
+                        }
+                    }
+                }
             }
         }
         Cmd::EffKinds { paths } => {

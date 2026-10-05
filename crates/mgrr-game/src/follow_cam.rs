@@ -482,6 +482,12 @@ impl FollowCam {
         if let Some(z) = on {
             if self.zan_w <= 0.0 {
                 self.zan = z;
+            } else {
+                // Follows Raiden as the Zandatsu motion turns him, so the
+                // crush (the red eye, `pl000f` 155 frame 183) faces the camera
+                // (*inferred* rate).
+                let d = (z.1 - self.zan.1 + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+                self.zan = (self.zan.0.lerp(z.0, 0.1), self.zan.1 + d * 0.1);
             }
             self.zan_w = (self.zan_w + step).min(1.0);
         } else {

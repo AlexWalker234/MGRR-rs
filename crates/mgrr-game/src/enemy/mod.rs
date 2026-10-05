@@ -355,7 +355,9 @@ pub fn spawn_enemies(
     let mut packs = EnemyPacks::default();
     // Raiden's pack too (`0x10010`: the Zandatsu's `EffectTrack`; `pl000f`
     // is the pack the sword trail comes from, *inferred* to be pl0010's).
-    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat"), (0x10010, "pl/pl000f.dat")] {
+    // The gut objects' own packs (`0x40501` `et0501`, `0x40520` `et0520`:
+    // their glow / drip effect, `0x00AE2430`).
+    for (obj, dat) in [(0x20010, "em/em0012.dat"), (0x20030, "em/em003f.dat"), (0x10010, "pl/pl000f.dat"), (0x40501, "et/et0501.dat"), (0x40520, "et/et0520.dat")] {
         match fx.lib.add_dat(vfs, dat) {
             Ok(Some(p)) => {
                 packs.by_object.insert(obj, p);
@@ -889,7 +891,11 @@ pub fn enemy_tick(
                 }
                 if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
                     for id in &out.effects {
-                        fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, None);
+                        // The class's own effects (em0010 EST 2 at death: electric glows
+                        // on bones 2..20, sparks, core 322) follow the falling body.
+                        // Its attribute calls (the vanish EST 3: call `0x7204` →
+                        // core 131) run as the EST's type-104 objects.
+                        fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, Some(owner));
                     }
                 }
             }

@@ -96,6 +96,41 @@ impl Motion {
         out.root_motion = to_bt(&root);
     }
 
+    /// Whether the motion has a channel on local bone `bone`.
+    pub fn animates(&self, bone: usize) -> bool {
+        self.channels.iter().any(|c| c.bone == Some(bone))
+    }
+
+    /// A layer motion: it leaves the skeleton's first bone (the hips /
+    /// body root) alone and animates only part of the body (e.g. Raiden's
+    /// sheathe `pl0010_0203`: the right arm, fingers and blade bone).
+    pub fn is_partial(&self) -> bool {
+        !self.channels.is_empty() && !self.animates(0)
+    }
+
+    /// Samples the motion at `frame` over `out`: only the bones the motion
+    /// animates are replaced (a layer over a base pose). `out` must hold a
+    /// pose of the same skeleton.
+    pub fn sample_over(&self, skeleton: &Skeleton, frame: f32, out: &mut Pose) {
+        if out.bones.len() != skeleton.len() {
+            self.sample(skeleton, frame, out);
+            return;
+        }
+        let mut layer = Pose::default();
+        self.sample(skeleton, frame, &mut layer);
+        let mut used = vec![false; skeleton.len()];
+        for c in &self.channels {
+            if let Some(i) = c.bone {
+                used[i] = true;
+            }
+        }
+        for (i, u) in used.iter().enumerate() {
+            if *u {
+                out.bones[i] = layer.bones[i];
+            }
+        }
+    }
+
     /// Root motion only (MOT bone −1) at `frame`: translation and the euler
     /// rotation (radians, X/Y/Z) as stored, without sampling the skeleton.
     pub fn sample_root(&self, frame: f32) -> (Vec3, Vec3) {

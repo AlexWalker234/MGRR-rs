@@ -95,6 +95,8 @@ fn translate_material_pairs() {
             alpha_test: None,
             depth_output: false,
             color_transform: None,
+            point_sprite: None,
+            d3d_depth: false,
         };
         let res = translate(Some(&vs), Some(&ps), &prelude, &opts).map_err(|e| e.to_string()).and_then(|src| {
             let m = naga::front::wgsl::parse_str(&src).map_err(|e| e.emit_to_string(&src))?;

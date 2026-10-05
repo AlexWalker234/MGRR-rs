@@ -121,7 +121,7 @@ pub struct Spine {
     pub state: u8,
     /// Frames left in the state (world rate).
     pub timer: f32,
-    /// In Raiden's left hand (the Zandatsu).
+    /// In Raiden's right hand (the Zandatsu, `SPINE_HAND_BONE`).
     pub grabbed: bool,
     /// The cut piece it rides on (the half that holds the target bone,
     /// `0x00AE11F0`) and its transform relative to that piece.
@@ -130,6 +130,14 @@ pub struct Spine {
     pub fall: f32,
     /// The appear motion (`0001` at 2×) then the held one.
     pub anim: mgrr_anim::AnimPlayer,
+    /// The gut's object id (`0x40501` gut / `0x40520` mechanical): its own
+    /// effect pack.
+    pub object: u32,
+    /// Its own effect (`0x00AE2430`: EST 0 of its pack for the blue kind —
+    /// the blue drips, glows and droplets on its bones) is playing.
+    pub fx_on: bool,
+    /// Dropped: a rigid body in the piece world (`0x00AE1C40` state 2).
+    pub body: Option<rapier3d::prelude::RigidBodyHandle>,
 }
 
 #[cfg(test)]

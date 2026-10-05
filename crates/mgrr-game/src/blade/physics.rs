@@ -31,7 +31,13 @@ pub struct PiecePhysics {
     objects: HashMap<u32, ColliderHandle>,
     /// Raiden's kinematic capsule.
     player: Option<RigidBodyHandle>,
+    /// Spines in the world (`add_spine`).
+    extra: usize,
 }
+
+/// A dropped spine's bounce (*inferred*: the gut's Havok body setup is not
+/// traced; footage shows it bounce once or twice).
+pub const SPINE_RESTITUTION: f32 = 0.35;
 
 impl PiecePhysics {
     /// The fixed world from the stage collision.
@@ -72,7 +78,7 @@ impl PiecePhysics {
             Some(player),
         );
         info!("piece physics: {n} fixed trimesh colliders ({} objects)", objects.len());
-        PiecePhysics { world, objects, player: Some(player) }
+        PiecePhysics { world, objects, player: Some(player), extra: 0 }
     }
 
     /// Removes the fixed collider of placed object `instance`.
@@ -108,6 +114,31 @@ impl PiecePhysics {
         });
         self.world.insert_collider(collider.density(DENSITY).friction(FRICTION).restitution(RESTITUTION), Some(h));
         h
+    }
+
+    /// A dropped spine (`BehaviorDatsu` state 2, `0x00AE1C40`: a rigid body
+    /// until it rests): a box of `half` extents around `center` (body space)
+    /// that bounces (restitution *inferred*). Counted in `extra` so the world
+    /// keeps stepping while it falls.
+    pub fn add_spine(&mut self, half: Vec3, center: Vec3, pose: (Vec3, Quat), linvel: Vec3, angvel: Vec3) -> RigidBodyHandle {
+        let body = RigidBodyBuilder::dynamic().pose(Pose::from_parts(pose.0, pose.1)).linvel(linvel).angvel(angvel).ccd_enabled(true).linear_damping(0.1).angular_damping(0.4);
+        let h = self.world.insert_body(body);
+        let half = half.max(Vec3::splat(0.02));
+        self.world.insert_collider(ColliderBuilder::cuboid(half.x, half.y, half.z).translation(center).density(DENSITY).friction(0.5).restitution(SPINE_RESTITUTION), Some(h));
+        self.extra += 1;
+        h
+    }
+
+    /// Removes a spine body.
+    pub fn remove_spine(&mut self, h: RigidBodyHandle) {
+        if self.world.remove_body_with_colliders(h, true).is_some() {
+            self.extra = self.extra.saturating_sub(1);
+        }
+    }
+
+    /// Dynamic bodies other than cut pieces (spines) are in the world.
+    pub fn has_extra(&self) -> bool {
+        self.extra > 0
     }
 
     pub fn remove_piece(&mut self, h: RigidBodyHandle) -> Option<(Vec3, Vec3)> {

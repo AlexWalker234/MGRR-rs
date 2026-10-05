@@ -43,6 +43,8 @@ use std::collections::HashMap;
 pub const PLAYER_PACK: &str = "pl/pl000f.dat";
 /// `PART` kind of an attribute call (`FWK[0]` = `CallId`).
 pub const KIND_ATTR_CALL: i16 = 104;
+/// Raiden's EST of a Blade Mode slash (`0x00BD5700`: `0x5F`).
+pub const SLASH_EST: u32 = 0x5F;
 /// The `PART` bone meaning "the effect's origin".
 pub const ORIGIN_BONE: i16 = 4095;
 
@@ -62,6 +64,9 @@ pub struct AttrEffect {
     pub est: u32,
     /// 0 = an effect, 2 = nothing.
     pub kind: u32,
+    /// `HitObjName` of `EffectAttrHit_ObjId` entries (object ids such as
+    /// `EM0142`, any case).
+    pub object: String,
 }
 
 /// `EffectAttr.bxm`: call id → per-attribute effects.
@@ -91,6 +96,7 @@ impl AttrTable {
                                 data: d.attr("DataName").unwrap_or_default().to_string(),
                                 est: d.attr("EstId").and_then(|v| v.trim().parse().ok()).unwrap_or(0),
                                 kind: d.attr("BehaviorKind").and_then(|v| v.trim().parse().ok()).unwrap_or(2),
+                                object: d.attr("HitObjName").unwrap_or_default().to_ascii_lowercase(),
                             });
                         }
                     }
@@ -112,18 +118,24 @@ impl AttrTable {
     }
 }
 
-/// An attribute call repeating per its record's `EMIF`.
-#[derive(Debug, Clone)]
-struct PendingCall {
-    call: u32,
-    /// The `PART` bone it follows (`ORIGIN_BONE`: `origin`).
-    bone: i16,
-    origin: Mat4,
-    /// Ticks until the next emission.
-    wait: f32,
-    interval: f32,
-    /// Ticks the record still emits.
-    left: f32,
+impl AttrTable {
+    /// The effect a call makes on object `object` (`em0142`): its
+    /// `EffectAttrHit_ObjId` entry, else `_Em` for enemies (`em*`), else
+    /// `_All` (`AttrAll` first, then attribute 0). E.g. call 0 (a blade hit,
+    /// `FrameCallBan` 8) → core 15 (red blood spray) on the soldiers`n    /// `EM0142` / `EM0010`, core 19 on the Gekko `EM0030`.
+    pub fn object(&self, call: u32, object: &str) -> Option<(&str, u32)> {
+        let list = self.calls.get(&call)?;
+        let object = object.to_ascii_lowercase();
+        let in_attr = |a: u32| list.iter().filter(move |e| e.attr == a);
+        let pick = |a: u32| {
+            in_attr(a)
+                .find(|e| e.category == "EffectAttrHit_ObjId" && e.object == object)
+                .or_else(|| in_attr(a).find(|e| e.category == "EffectAttrHit_Em" && object.starts_with("em")))
+                .or_else(|| in_attr(a).find(|e| e.category == "EffectAttrHit_All"))
+        };
+        let e = pick(ATTR_ALL).or_else(|| pick(0))?;
+        (e.kind == 0 && !e.data.is_empty()).then_some((e.data.as_str(), e.est))
+    }
 }
 
 /// Raiden's effect pack, the attribute table, the calls in progress.
@@ -132,7 +144,6 @@ pub struct PlayerFx {
     pub pack: Option<PackId>,
     pub core: Option<PackId>,
     pub attrs: AttrTable,
-    pending: Vec<PendingCall>,
     /// Effects started (logs / tests).
     pub started: usize,
 }
@@ -163,6 +174,7 @@ fn setup_player_fx(mut commands: Commands, vfs: Res<GameVfs>, fx: Option<ResMut<
         AttrTable::default()
     });
     info!("player effects: pack {pack:?}, {} attribute calls", attrs.calls.len());
+    fx.attrs = Some(std::sync::Arc::new(attrs.clone()));
     commands.insert_resource(PlayerFx { pack, core, attrs, ..default() });
 }
 
@@ -206,10 +218,16 @@ pub fn player_fx(
             let local = Mat4::from_translation(es.offset) * Mat4::from_scale(Vec3::splat(es.scale.max(0.01)));
             let (_, rot, p) = frame.to_scale_rotation_translation();
             let m = Mat4::from_rotation_translation(rot, p) * local;
-            let calls = attr_calls(&fx, pack, es.eff_no, m);
-            pfx.pending.extend(calls);
-            if fx.spawn_attached(pack, es.eff_no, m, attach.clone(), bone, local, (es.control != 0).then_some(owner)) {
+            // Raiden's track effects follow his bones whatever their
+            // `ControlType`: the Zandatsu's EST 155 (`ControlType` 0, started
+            // at frame 0) has records on his right hand (bone 9), head (5)
+            // and sword (`0x700`) that start 85..190 frames later at those
+            // bones — frozen at frame 0 they flashed where the hand had been.
+            // DEVIATION (*inferred*): the exe's meaning of `ControlType` is not
+            // traced.
+            if fx.spawn_attached(pack, es.eff_no, m, attach.clone(), bone, local, Some(owner)) {
                 fx.tag_track(owner, mkey);
+                fx.tag_player_time();
                 pfx.started += 1;
             }
         }
@@ -221,20 +239,30 @@ pub fn player_fx(
     for (est, m) in starts {
         start(&mut pfx, &mut fx, pack, est, m);
     }
-    // Attribute calls: ground effects of the core pack.
-    let mut due = Vec::new();
-    for c in &mut pfx.pending {
-        c.wait -= 1.0;
-        c.left -= 1.0;
-        if c.wait <= 0.0 {
-            let at = if c.bone == ORIGIN_BONE { c.origin } else { bone_at(c.bone).unwrap_or(c.origin) };
-            due.push((c.call, at));
-            c.wait = if c.interval > 0.0 { c.interval } else { f32::INFINITY };
+    // The Blade Mode slash (`0x00BD5700`, from the Zangeki cut states): EST
+    // `0x5F` = 95 (its `esp02` starts core 339, the slash arcs; a ground call,
+    // sparks core 55 on bone 18) at Raiden's position + 1.35 m up + 3 m ahead,
+    // turned by `RotZ(line angle + π) · RotY(π)` in his frame; the line angle
+    // is `acos` of the screen line's direction, negative when it goes down.
+    // DEVIATION (*inferred*): the orange colour set (`PART+0x20`
+    // `0x04000000`) is taken for Blade Mode — the owner's footage shows the
+    // marks orange; the exe's variant choice is not traced.
+    if let Some((p0, p1)) = events.blade_slash {
+        let mid = (p0 + p1) * 0.5;
+        let d = p1 - mid;
+        let mut ang = (d.x / d.length().max(1e-6)).clamp(-1.0, 1.0).acos();
+        if p1.y < p0.y {
+            ang = -ang;
         }
-    }
-    pfx.pending.retain(|c| c.left > 0.0 && c.wait.is_finite());
-    for (call, at) in due {
-        call_ground(&mut pfx, &mut fx, call, at, world.as_deref());
+        let (_, rot, pos) = root.to_scale_rotation_translation();
+        let at = pos + rot * Vec3::new(0.0, 1.35, 3.0);
+        let r = rot * Quat::from_rotation_y(std::f32::consts::PI) * Quat::from_rotation_z(ang + std::f32::consts::PI);
+        let m = Mat4::from_rotation_translation(r, at);
+        if fx.spawn(pack, SLASH_EST, m) {
+            fx.set_last_variant(mgrr_fx::sim::VARIANT_RED);
+            fx.tag_player_time();
+            pfx.started += 1;
+        }
     }
 }
 
@@ -258,50 +286,10 @@ fn event_frame(ev: &FxEvent, root: Mat4, bone_at: &dyn Fn(i16) -> Option<Mat4>, 
     }
 }
 
-/// Starts EST `est` of Raiden's pack at `m`: its particle records play, its
-/// attribute-call records (type 104) queue their ground effects.
+/// Starts EST `est` of Raiden's pack at `m` (its attribute-call records,
+/// type 104, run in the effect runtime: `Effects::run_attr_call`).
 fn start(pfx: &mut PlayerFx, fx: &mut Effects, pack: PackId, est: u32, m: Mat4) {
-    let calls = attr_calls(fx, pack, est, m);
     if fx.spawn(pack, est, m) {
-        pfx.started += 1;
-    }
-    debug!("player fx EST {est}: {} attribute call(s)", calls.len());
-    pfx.pending.extend(calls);
-}
-
-/// The attribute-call records (type 104) of EST `est`, started at `m`.
-fn attr_calls(fx: &Effects, pack: PackId, est: u32, m: Mat4) -> Vec<PendingCall> {
-    fx.lib
-        .effect(pack, est)
-        .map(|def| {
-            def.records
-                .iter()
-                .filter(|r| r.part.kind == KIND_ATTR_CALL)
-                .filter_map(|r| {
-                    let call = r.free_work.map(|f| f.shorts[0] as u16 as u32)?;
-                    let e = &r.emitter;
-                    Some(PendingCall {
-                        call,
-                        bone: r.part.bone,
-                        origin: m,
-                        wait: 1.0,
-                        interval: e.interval as f32,
-                        left: (e.duration.max(1)) as f32,
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// One attribute call on the ground at `at` (attribute 0, see the module).
-fn call_ground(pfx: &mut PlayerFx, fx: &mut Effects, call: u32, at: Mat4, world: Option<&crate::collision::CollisionWorld>) {
-    let Some((data, est)) = pfx.attrs.ground(call, 0).map(|(d, e)| (d.to_string(), e)) else { return };
-    let pack = if data == "core" { pfx.core } else { fx.lib.packs.iter().position(|p| p.name.contains(&data)) };
-    let Some(pack) = pack else { return };
-    let (_, rot, p) = at.to_scale_rotation_translation();
-    let ground = world.and_then(|w| w.raycast(p + Vec3::Y * 0.3, Vec3::NEG_Y, 2.0)).map_or(p, |h| h.point);
-    if fx.spawn(pack, est, Mat4::from_rotation_translation(rot, ground)) {
         pfx.started += 1;
     }
 }

@@ -279,6 +279,9 @@ pub struct PlayerStatus {
     pub slowed: bool,
     /// The 斬 display is on (`Slow::zan_disp`).
     pub zan_disp: bool,
+    /// Where his hips face (`yaw` + the hips bone's own turn): motions like
+    /// the Zandatsu turn the body without root rotation.
+    pub body_yaw: f32,
 }
 
 impl Default for PlayerStatus {
@@ -300,6 +303,7 @@ impl Default for PlayerStatus {
             locked: false,
             slowed: false,
             zan_disp: false,
+            body_yaw: 0.0,
         }
     }
 }
@@ -316,6 +320,8 @@ pub struct PlayerEvents {
     pub zandatsu_crush: bool,
     /// Effects of Raiden's pack his states started (`fx::player_fx`).
     pub fx: Vec<controller::FxEvent>,
+    /// The screen line of a Blade Mode slash made this tick.
+    pub blade_slash: Option<(Vec2, Vec2)>,
 }
 
 /// Yaw (radians, `atan2(dx, dz)` of the view direction) of the camera the
@@ -366,6 +372,7 @@ pub fn player_tick(
     let mut out = c.tick(&input.pad, cam.0, world);
     events.zandatsu_crush = out.zandatsu_crush;
     events.fx = std::mem::take(&mut out.fx);
+    events.blade_slash = out.blade_slash;
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     // Hit-stop holds the world with Raiden.
@@ -401,6 +408,10 @@ pub fn player_tick(
         locked: c.combat.locked,
         slowed: c.slow.world_rate() < 0.99,
         zan_disp: c.slow.zan_disp,
+        body_yaw: c.yaw + a.bone_world(0x000).map_or(0.0, |m| {
+            let z = m.z_axis;
+            z.x.atan2(z.z)
+        }),
     };
 }
 

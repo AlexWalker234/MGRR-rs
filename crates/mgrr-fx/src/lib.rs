@@ -18,6 +18,13 @@
 //! textures, shimmer shaders), camera shake / vibration / post-filter types
 //! (9, 20, 104, 114, ...); see `docs/fx.md`.
 
+pub mod esp;
+pub mod esp_attr;
+pub mod esp_flare;
+pub mod esp_light;
+pub mod esp_multi;
+pub mod esp_screen;
+pub mod esp_shake;
 pub mod gpu;
 pub mod rng;
 pub mod sim;
@@ -32,7 +39,7 @@ use mgrr_formats::wta::Wta;
 use mgrr_vfs::Vfs;
 use std::sync::Arc;
 
-pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, SoundCue, Space, Sprite, TexKey, ViewInfo};
+pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, MultiOut, SoundCue, Space, Sprite, TexKey, ViewInfo};
 pub use trail::{Ribbon, RibbonVertex, Trail};
 
 /// The game's logic rate; effects advance one step per 1/60 s.
@@ -50,6 +57,10 @@ pub struct RecordDef {
     pub emitter_movement: Option<Move>,
     pub free_work: Option<FreeWork>,
     pub free_vec: Option<[f32; 20]>,
+    /// Effect model records (PART types 12 / 60): `MJSG+0x14` low 16 bits =
+    /// the model id (`<id hex>.dat` of the pack, else core), `MJCM+0` = the
+    /// texture file it is drawn with (*inferred* reading of the blocks).
+    pub model: Option<(u32, u16)>,
     /// `PSSA` / `RTSA` sine animations (`Est` `sine_anim`): the camera
     /// shake's axis variant reads them.
     pub pos_sine: Option<[[f32; 7]; 3]>,
@@ -57,6 +68,23 @@ pub struct RecordDef {
     /// Frames (WTA entries) of the record's texture file, resolved when the
     /// pack is added to a library (own pack, then core); 1 if missing.
     pub frames: usize,
+    /// The record's blocks as stored (by slot; empty = absent): the `esp`
+    /// translation reads the engine's fields by offset.
+    pub raw: Arc<RawRecord>,
+}
+
+/// The raw blocks of an EST record, indexed by slot (`BLOCK_TYPES`).
+#[derive(Debug, Clone, Default)]
+pub struct RawRecord {
+    pub blocks: Vec<Vec<u8>>,
+}
+
+impl RawRecord {
+    /// Block `slot` (`PART` = 0, `MOVE` = 1, `EMIF` = 2, `TEX` = 3, ...), or
+    /// `None` when the record has none.
+    pub fn block(&self, slot: usize) -> Option<&[u8]> {
+        self.blocks.get(slot).map(|b| b.as_slice()).filter(|b| !b.is_empty())
+    }
 }
 
 /// One `.est` table: an effect made of several emitters.
@@ -82,9 +110,15 @@ impl EffectDef {
                     emitter_movement: r.emitter_movement(),
                     free_work: r.free_work(),
                     free_vec: r.free_vec_work(),
+                    model: r.block(15).filter(|b| b.len() >= 0x18).map(|b| {
+                        let id = u32::from_le_bytes([b[0x14], b[0x15], b[0x16], b[0x17]]) & 0xFFFF;
+                        let tex = r.block(16).filter(|c| c.len() >= 2).map_or(0, |c| u16::from_le_bytes([c[0], c[1]]));
+                        (id, tex)
+                    }),
                     pos_sine: r.sine_anim(mgrr_formats::est::slot::PSSA),
                     rot_sine: r.sine_anim(mgrr_formats::est::slot::RTSA),
                     frames: 1,
+                    raw: Arc::new(RawRecord { blocks: (0..mgrr_formats::est::BLOCK_TYPES.len()).map(|s| r.block(s).map_or(Vec::new(), |b| b.to_vec())).collect() }),
                 })
             })
             .collect();
@@ -121,6 +155,54 @@ pub struct ModelFile {
     pub dtt: Vec<u8>,
 }
 
+/// The triangles of an effect model (`ef<id>.wmb`), every batch of batch
+/// group 0, in model space.
+#[derive(Debug, Clone, Default)]
+pub struct ModelMesh {
+    pub positions: Vec<[f32; 3]>,
+    pub uvs: Vec<[f32; 2]>,
+    pub colors: Vec<[f32; 4]>,
+    pub indices: Vec<u32>,
+}
+
+/// Texture file id under which a pack keeps effect model `id`'s own
+/// textures (`MODEL_TEXTURE | id`; real texture files are < 0x1000).
+pub const MODEL_TEXTURE: u32 = 0x4000;
+
+impl ModelFile {
+    /// The model's own textures: the DAT's `.wta` with the `.dtt`'s `.wtp`.
+    pub fn textures(&self) -> Option<TexFile> {
+        let dat = Dat::parse(&self.dat).ok()?;
+        let wta = dat.bytes(dat.find_ext("wta")?)?.to_vec();
+        let dtt = Dat::parse(&self.dtt).ok()?;
+        let wtp = dtt.bytes(dtt.find_ext("wtp")?)?.to_vec();
+        let frames = Wta::parse(&wta).map(|w| w.entries.len()).unwrap_or(0);
+        (frames > 0).then_some(TexFile { wta, wtp, frames })
+    }
+
+    /// Parses the WMB of the model DAT.
+    pub fn mesh(&self) -> Option<ModelMesh> {
+        let dat = Dat::parse(&self.dat).ok()?;
+        let e = dat.find_ext("wmb")?;
+        let wmb = mgrr_formats::wmb::Wmb::parse(dat.bytes(e)?).ok()?;
+        let mut m = ModelMesh::default();
+        for b in &wmb.batches {
+            let (Some(v), Some(idx)) = (wmb.batch_vertices(b), wmb.batch_indices(b)) else { continue };
+            let base = m.positions.len() as u32;
+            for x in v {
+                m.positions.push(x.position);
+                m.uvs.push(x.uv);
+                m.colors.push([x.color[0] as f32 / 255.0, x.color[1] as f32 / 255.0, x.color[2] as f32 / 255.0, x.color[3] as f32 / 255.0]);
+            }
+            let n = v.len() as u32;
+            m.indices.extend(idx.iter().filter(|&&i| i < n).map(|i| base + i));
+        }
+        let n = m.indices.len() / 3 * 3;
+        m.indices.truncate(n);
+        (!m.indices.is_empty()).then_some(m)
+    }
+}
+
 /// Owned effect pack.
 #[derive(Debug, Clone, Default)]
 pub struct EffectPack {
@@ -129,6 +211,8 @@ pub struct EffectPack {
     pub effects: Vec<EffectDef>,
     pub textures: Vec<(u32, TexFile)>,
     pub models: Vec<ModelFile>,
+    /// The models' triangles (by model id), parsed at load.
+    pub meshes: Vec<(u32, Arc<ModelMesh>)>,
 }
 
 impl EffectPack {
@@ -146,7 +230,16 @@ impl EffectPack {
             pack.textures.push((t.id, TexFile { wta: t.wta.to_vec(), wtp: t.wtp.unwrap_or(&[]).to_vec(), frames }));
         }
         for m in &p.models {
-            pack.models.push(ModelFile { id: m.id, dat: m.dat.to_vec(), dtt: m.dtt.unwrap_or(&[]).to_vec() });
+            let file = ModelFile { id: m.id, dat: m.dat.to_vec(), dtt: m.dtt.unwrap_or(&[]).to_vec() };
+            if let Some(mesh) = file.mesh() {
+                pack.meshes.push((m.id, Arc::new(mesh)));
+            }
+            // The model's own textures (its `.wta` + the `.dtt`'s `.wtp`) as
+            // texture file `MODEL_TEXTURE | id` of the pack.
+            if let Some(t) = file.textures() {
+                pack.textures.push((MODEL_TEXTURE | m.id, t));
+            }
+            pack.models.push(file);
         }
         Ok(pack)
     }
@@ -249,6 +342,12 @@ impl EffectLibrary {
             return Err(anyhow!("{spec}: no EST {id:03} (have {ids:?})"));
         }
         Ok((pid, id))
+    }
+
+    /// Effect model `id` (`MJSG+0x14` low 16 bits): the pack's own, then core.
+    pub fn model(&self, pack: PackId, id: u32) -> Option<&Arc<ModelMesh>> {
+        let find = |p: PackId| self.packs.get(p)?.meshes.iter().find(|(i, _)| *i == id).map(|(_, m)| m);
+        find(pack).or_else(|| find(CORE_PACK))
     }
 
     pub fn effect(&self, pack: PackId, id: u32) -> Option<&EffectDef> {

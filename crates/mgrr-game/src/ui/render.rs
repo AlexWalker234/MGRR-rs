@@ -148,6 +148,8 @@ pub fn build_ui_shaders(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> anyho
             alpha_test: None,
             depth_output: false,
             color_transform: None,
+            point_sprite: None,
+            d3d_depth: false,
         };
         let mut src = translate(None, Some(&ps), PRELUDE, &opts)?;
         let texcoords: Vec<u32> = (0..8).filter(|n| src.contains(&format!("texcoord{n}:"))).collect();

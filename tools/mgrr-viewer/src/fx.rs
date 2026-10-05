@@ -32,6 +32,8 @@ pub struct FxRuntime {
     /// Steps simulated.
     pub frame: u64,
     seed: u32,
+    /// The camera the simulation sees (billboards, fades).
+    pub view: Option<mgrr_fx::ViewInfo>,
 }
 
 impl FxRuntime {
@@ -47,6 +49,7 @@ impl FxRuntime {
             ribbons: Vec::new(),
             frame: 0,
             seed: 1,
+            view: None,
         }
     }
 
@@ -85,7 +88,7 @@ impl FxRuntime {
             self.spawn(p, id, m);
         }
         for fx in &mut self.live {
-            fx.step(&self.lib, 1.0, None);
+            fx.step(&self.lib, 1.0, self.view.as_ref());
         }
         self.live.retain(|fx| !fx.finished());
         if let (Some((trail, _)), Some((b, tip, active))) = (self.trail.as_mut(), trail_points) {
@@ -183,8 +186,9 @@ pub fn preview(cli: &Cli, vfs: &Vfs) -> Result<()> {
         ViewParams::new(eye, target, 50f32.to_radians(), aspect, 0.05)
     };
     let frame = |rt: &mut FxRuntime, t: f32, yaw: f32| -> Result<Vec<u8>> {
-        rt.advance_to(t, |_| None);
         let view = cam_at(yaw);
+        rt.view = Some(view_info(&view));
+        rt.advance_to(t, |_| None);
         let mut lighting = Lighting::camera_rig(&view);
         lighting.bg_top = Vec3::splat(0.02);
         lighting.bg_bottom = Vec3::splat(0.005);
@@ -212,6 +216,14 @@ pub fn preview(cli: &Cli, vfs: &Vfs) -> Result<()> {
         sink.finish(out, None)?;
     }
     Ok(())
+}
+
+/// The simulation's view of a viewer camera.
+pub fn view_info(v: &ViewParams) -> mgrr_fx::ViewInfo {
+    let fwd = v.forward();
+    let right = fwd.cross(Vec3::Y).normalize_or(Vec3::X);
+    let up = right.cross(fwd);
+    mgrr_fx::ViewInfo { view_proj: v.view_proj(), eye: v.eye, forward: fwd, right, up, sun: None }
 }
 
 /// Prints the records of an effect.

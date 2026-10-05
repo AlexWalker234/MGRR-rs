@@ -49,7 +49,7 @@ pub const GUT_APPEAR_FRAMES: f32 = 120.0;
 pub const GUT_APPEAR_RATE: f32 = 2.0;
 /// Frames a dropped gut rests before it goes (*inferred*: the exe turns it
 /// into the `naizou_syo` pickup `0x70500`, not done here).
-pub const GUT_REST_FRAMES: f32 = 60.0;
+pub const GUT_REST_FRAMES: f32 = 300.0;
 /// Hit-stop frames of Raiden's blows (*inferred*: the exe has a
 /// `HitStopTime` per attack in an attack-edit record, `0x00D75D00`, whose
 /// data was not found in the install).
@@ -241,12 +241,16 @@ impl Plugin for CombatPlugin {
     }
 }
 
+/// Core EST of the debris / vanish explosion (`EffectAttr` call `0x7204`).
+pub const DEBRIS_EXPLOSION: u32 = 131;
+
 /// An enemy's piece after a cut: it bursts after the debris wait
 /// (`core.dat` `debrisExplodeParameter` unit 0: `waitFrame` 80 + up to
 /// `addFrame` 30 frames, `selfExplode` 1; the burst effect and sound are
 /// *inferred*).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct EnemyDebris {
+    /// Frames left (`blade::DEBRIS_WAIT` + ..).
     pub timer: f32,
 }
 
@@ -299,7 +303,7 @@ pub fn resolve(
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
     mut stats: ResMut<crate::enemy::EnemyStats>,
     mut commands: Commands,
-    (events, pparams, spine_model, packs): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>),
+    (events, pparams, spine_model, packs, pfx): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>, Option<Res<crate::player::fx::PlayerFx>>),
     (mut fx, mut free_cut, mut weak): (Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::boss::FreeCut>>, ResMut<crate::ui::weakpoint::WeakPoints>),
 ) {
     weak.0.clear();
@@ -372,15 +376,21 @@ pub fn resolve(
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(enemy.object, at);
         }
-        // The blade on the body: the slash sound, sparks and blood / fluid
-        // (core ESTs 52 / 93, the Gekko's 50; *inferred* choice).
-        let (se, effects): (&str, &[u32]) = match enemy.class {
-            Class::Soldier => ("core_se_slash_body", &[52, 93]),
-            Class::Gekko | Class::Ray => ("core_se_hit_metal_solid", &[50, 52]),
+        // The blade on the body: the slash sound and the hit effect of
+        // `EffectAttr.bxm` call 0 for the object hit (the blade's hit proxy;
+        // `EffectAttrHit_ObjId`): the soldiers' red blood spray core 15,
+        // the Gekko's core 19 (with metal sparks core 52, *inferred*); RAY
+        // has no entry (`_Em` → core 20) and keeps sparks 50 / 52.
+        let object = enemy.info.object_name();
+        let attr = pfx.as_ref().and_then(|p| p.attrs.object(0, &object)).filter(|(d, _)| *d == "core").map(|(_, e)| e);
+        let (se, effects): (&str, Vec<u32>) = match enemy.class {
+            Class::Soldier => ("core_se_slash_body", vec![attr.unwrap_or(15)]),
+            Class::Gekko => ("core_se_hit_metal_solid", vec![attr.unwrap_or(19), 52]),
+            Class::Ray => ("core_se_hit_metal_solid", vec![50, 52]),
         };
         queue.post(se, enemy.object, now);
         if let Some(fx) = fx.as_mut() {
-            for &id in effects {
+            for &id in &effects {
                 fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
             }
         }
@@ -565,7 +575,11 @@ pub fn resolve(
                 let chest = anim.bone_world(crate::enemy::CHEST_BONE).map(|b| root.transform_point3(b.w_axis.truncate())).unwrap_or(pos + Vec3::Y * 1.3);
                 // The datsu target (`0x00C51ED0`): the gut comes out only when
                 // the plane passes within the target's size of its bone.
-                let target = brain.datsu_target().and_then(|(bone, size)| anim.bone_world(bone).map(|b| (root * b, size)));
+                // No datsu targets in the prologue: the registration
+                // `0x00C5ABE0` refuses every entry while the prologue flag
+                // (`0x01BEA090` bit 31, the same flag that removes Blade
+                // Mode's energy) is set, so R-00's soldiers drop no spine.
+                let target = if ctl.energy.prologue { None } else { brain.datsu_target().and_then(|(bone, size)| anim.bone_world(bone).map(|b| (root * b, size))) };
                 let gut = target.filter(|(m, size)| cmd.plane.distance(m.w_axis.truncate()).abs() <= *size).map(|t| t.0);
                 if let Some((m, size)) = target.filter(|_| brain.cut_ready()) {
                     let p = m.w_axis.truncate();
@@ -738,7 +752,10 @@ pub fn resolve(
                 continue;
             }
             let ray = enemy.class == Class::Ray;
-            if !(brain.cut_ready() || (ray && armed)) {
+            // Prologue: no datsu targets (`0x00C5ABE0`), so no markers on
+            // soldiers / Gekkos; RAY's free-cut marker is forced (not a
+            // datsu target).
+            if !((brain.cut_ready() && !ctl.energy.prologue) || (ray && armed)) {
                 continue;
             }
             let root = tf.to_matrix();
@@ -761,6 +778,11 @@ pub fn resolve(
     combat.zandatsu_ready = grab.filter(|_| ctl.act == Act::Blade).map(|g| g.1);
     if events.zandatsu_crush {
         if let Some((e, _)) = grab {
+            // Crushed: its drips / glows stop (the red eye and the flash are
+            // the Zandatsu motion's own EST 155, frames 180..190).
+            if let Some(fx) = fx.as_mut() {
+                fx.stop_owner(crate::fx::owner_of(e));
+            }
             commands.entity(e).despawn();
         }
         combat.stats.zandatsu += 1;
@@ -839,7 +861,7 @@ fn spawn_cut_part(
         None => (mesh, vel[if body_side { 1 } else { 0 }]),
     };
     if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half.0, cap, (pos, rot), half.1, false, 1) {
-        commands.entity(p).insert(EnemyDebris { timer: 80.0 + (seed % 31) as f32 });
+        commands.entity(p).insert(EnemyDebris { timer: crate::blade::DEBRIS_WAIT + (seed % 31) as f32 });
     }
 }
 
@@ -897,7 +919,7 @@ fn cut_whole(
             halves[k] = Some(p);
             // RAY's halves stay (they fall apart, `90AC`); the others burst.
             if enemy.class != Class::Ray {
-                commands.entity(p).insert(EnemyDebris { timer: 80.0 + 15.0 * k as f32 });
+                commands.entity(p).insert(EnemyDebris { timer: crate::blade::DEBRIS_WAIT + crate::blade::DEBRIS_INTERVAL * k as f32 });
             } else {
                 // Their cut faces glow hot (`crate::cutscene::HotCut`).
                 commands.entity(p).insert(crate::cutscene::HotCut::default());
@@ -971,7 +993,8 @@ fn spawn_gut(commands: &mut Commands, g: &crate::enemy::GutModel, start: Mat4, f
         }
     }
     let center = start.transform_point3(gut_center(&animator));
-    commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim }, animator));
+    let object = if g.model.name.contains("0520") { 0x40520 } else { 0x40501 };
+    commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim, object, fx_on: false, body: None }, animator));
     root
 }
 
@@ -982,23 +1005,27 @@ fn gut_center(a: &Animator) -> Vec3 {
 
 /// The gut objects (fixed step, `BehaviorDatsu`): the appear motion `0001`
 /// at 2× then the held one; riding on their cut half through the appear
-/// state (120 frames) and while Raiden stays in Blade Mode, else dropped to
-/// the ground and removed; in the Zandatsu the grabbed one is held in
-/// Raiden's left hand (bone `0x00D`, its centre in the palm: *inferred*,
-/// the exe's hand attach was not traced).
-#[allow(clippy::type_complexity)]
+/// state (120 frames) and while Raiden stays in Blade Mode, else dropped as
+/// a rigid body that tumbles and bounces (`0x00AE1C40` state 2) and rests;
+/// in the Zandatsu the grabbed one is held in Raiden's right hand (bone
+/// `0x009`, `SPINE_HAND_BONE`; its centre in the palm: *inferred*, the exe's
+/// hand attach was not traced). While it exists it plays its own effect
+/// (`0x00AE2430`: EST 0 of `et0501` for the blue kind: the neon-blue glows on
+/// its bones, the blue fluid dripping from it, refracting droplets).
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn spine_pose(
     mut commands: Commands,
     mut spines: Query<(Entity, &mut cut::Spine, &mut Transform, &mut Animator), Without<Player>>,
     pieces: Query<&Transform, (With<crate::blade::pieces::Piece>, Without<cut::Spine>, Without<Player>)>,
     player: Query<(&Controller, &Animator, &Transform), With<Player>>,
     time: Res<crate::blade::TimeScale>,
-    world: Option<Res<crate::collision::CollisionWorld>>,
+    mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
+    (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<crate::enemy::EnemyPacks>>),
 ) {
     let dt = 1.0 / crate::game::GameClock::HZ;
     let rate = time.world;
     let (act, hand) = match player.single() {
-        Ok((ctl, anim, tf)) => (Some(ctl.act), (ctl.act == Act::Zandatsu).then(|| anim.bone_world(crate::player::controller::LEFT_HAND_BONE).map(|b| tf.to_matrix() * b)).flatten()),
+        Ok((ctl, anim, tf)) => (Some(ctl.act), (ctl.act == Act::Zandatsu).then(|| anim.bone_world(crate::player::controller::SPINE_HAND_BONE).map(|b| tf.to_matrix() * b)).flatten()),
         Err(_) => (None, None),
     };
     let datsu_able = matches!(act, Some(Act::Blade | Act::Zandatsu));
@@ -1010,14 +1037,16 @@ fn spine_pose(
             if s.anim.current_frame() >= s.anim.motions[0].loop_frames() {
                 s.anim.play(1, true, 0.0);
             }
-        } else {
+        } else if s.body.is_none() {
             s.anim.update(dt * rate);
         }
         let skeleton = a.skeleton.clone();
         s.anim.pose(&skeleton, &mut a.pose);
         a.set_pose();
         let c0 = gut_center(&a);
-        // Grabbed (the Zandatsu): in Raiden's left hand.
+        let owner = crate::fx::owner_of(e);
+        let mut placed = false;
+        // Grabbed (the Zandatsu): in Raiden's right hand.
         if let Some(h) = hand.filter(|_| s.grabbed || s.state <= 1) {
             if s.grabbed || s.position.distance(h.w_axis.truncate()) <= ZANDATSU_REACH {
                 s.grabbed = true;
@@ -1025,73 +1054,130 @@ fn spine_pose(
                 t.rotation = hrot;
                 t.translation = hpos - hrot * c0;
                 s.position = hpos;
-                continue;
+                placed = true;
             }
         }
-        match s.state {
-            0 | 1 => {
-                if s.state == 0 {
+        if !placed {
+            match s.state {
+                0 | 1 => {
+                    if s.state == 0 {
+                        s.timer -= rate;
+                        if s.timer <= 0.0 {
+                            s.state = 1;
+                        }
+                    }
+                    let piece = s.follow.and_then(|(p, off)| pieces.get(p).ok().map(|pt| pt.to_matrix() * off));
+                    match piece {
+                        Some(m) => {
+                            let (_, r, p) = m.to_scale_rotation_translation();
+                            t.rotation = r;
+                            t.translation = p;
+                        }
+                        None => s.follow = None,
+                    }
+                    // `0x00AE1C40` state 1: Raiden out of the Zandatsu-able
+                    // states (or the piece gone) → the gut drops.
+                    if s.state == 1 && (!datsu_able || s.follow.is_none()) {
+                        s.state = 2;
+                        s.follow = None;
+                        if let Some(ph) = physics.as_mut() {
+                            // A box around its posed bones (local space).
+                            let pts: Vec<Vec3> = a.world.iter().map(|m| m.w_axis.truncate()).collect();
+                            let (lo, hi) = pts.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+                            let half = ((hi - lo) * 0.5).max(Vec3::splat(0.04));
+                            // A small tumble as it slips off (*inferred*).
+                            let spin = Vec3::new(1.5, 0.4, -1.1);
+                            s.body = Some(ph.add_spine(half, (lo + hi) * 0.5, (t.translation, t.rotation), Vec3::new(0.0, 0.5, 0.0), spin));
+                        }
+                    }
+                }
+                2 => {
+                    match (s.body, physics.as_ref()) {
+                        (Some(b), Some(ph)) => {
+                            if let Some((p, r)) = ph.pose(b) {
+                                t.translation = p;
+                                t.rotation = r;
+                            }
+                            let (v, w) = ph.velocity(b);
+                            s.fall += dt * rate;
+                            // At rest (or after 4 s): it lies there.
+                            if (v.length() < 0.05 && w.length() < 0.2 && s.fall > 0.5) || s.fall > 4.0 {
+                                s.state = 3;
+                                s.timer = GUT_REST_FRAMES;
+                            }
+                        }
+                        _ => {
+                            // No piece world: straight down until it goes.
+                            s.fall += 9.8 * dt * rate;
+                            t.translation.y -= s.fall * dt * rate;
+                            if s.fall > 20.0 {
+                                s.state = 3;
+                                s.timer = 0.0;
+                            }
+                        }
+                    }
+                }
+                _ => {
+                    if let (Some(b), Some(ph)) = (s.body, physics.as_ref()) {
+                        if let Some((p, r)) = ph.pose(b) {
+                            t.translation = p;
+                            t.rotation = r;
+                        }
+                    }
                     s.timer -= rate;
                     if s.timer <= 0.0 {
-                        s.state = 1;
+                        if let (Some(b), Some(ph)) = (s.body.take(), physics.as_mut()) {
+                            ph.remove_spine(b);
+                        }
+                        if let Some(fx) = fx.as_mut() {
+                            fx.stop_owner(owner);
+                        }
+                        commands.entity(e).despawn();
+                        continue;
                     }
-                }
-                let piece = s.follow.and_then(|(p, off)| pieces.get(p).ok().map(|pt| pt.to_matrix() * off));
-                match piece {
-                    Some(m) => {
-                        let (_, r, p) = m.to_scale_rotation_translation();
-                        t.rotation = r;
-                        t.translation = p;
-                    }
-                    None => s.follow = None,
-                }
-                // `0x00AE1C40` state 1: Raiden out of the Zandatsu-able
-                // states (or the piece gone) → the gut drops.
-                if s.state == 1 && (!datsu_able || s.follow.is_none()) {
-                    s.state = 2;
-                    s.follow = None;
-                }
-            }
-            2 => {
-                s.fall += 9.8 * dt * rate;
-                let step = s.fall * dt * rate;
-                let c = t.transform_point(c0);
-                let ground = world.as_deref().and_then(|w| w.raycast(c + Vec3::Y * 0.05, Vec3::NEG_Y, step + 0.05));
-                match ground {
-                    Some(hit) => {
-                        t.translation += hit.point - c;
-                        s.state = 3;
-                        s.timer = GUT_REST_FRAMES;
-                    }
-                    // No ground below (or no collision): it goes after a fall.
-                    None if s.fall > 20.0 => {
-                        s.state = 3;
-                        s.timer = 0.0;
-                    }
-                    None => t.translation.y -= step,
-                }
-            }
-            _ => {
-                s.timer -= rate;
-                if s.timer <= 0.0 {
-                    commands.entity(e).despawn();
                 }
             }
         }
         s.position = t.transform_point(c0);
+        // Its own effect, on its bones.
+        if let Some(fx) = fx.as_mut() {
+            let attach = crate::fx::attach_of(t.to_matrix(), &a);
+            if s.fx_on {
+                fx.update_attach(owner, attach);
+            } else if let Some(&pack) = packs.as_ref().and_then(|p| p.by_object.get(&s.object)) {
+                // Kind blue → EST 0 (`0x00AE2430`; R-00's soldiers are blue).
+                s.fx_on = fx.spawn_attached(pack, 0, t.to_matrix(), attach, None, Mat4::IDENTITY, Some(owner));
+                // The flash where it comes out: Raiden's `pl000f` EST 174
+                // (`0x00AE24F0` for the gut kind 0; 175 for kind 3).
+                if let Some(&pl) = packs.as_ref().and_then(|p| p.by_object.get(&0x10010)) {
+                    fx.spawn(pl, 174, Mat4::from_translation(s.position));
+                }
+            }
+        }
     }
 }
 
-/// Enemy debris bursts after its wait (`debrisExplodeParameter`).
+/// Enemy debris bursts after its wait (`debrisExplodeParameter` unit 0:
+/// the timer waits while Blade Mode runs, `waitZangeki`, and runs at the
+/// world rate): the soldier's own vanish explosion (`em0010` EST 3 = the
+/// attribute call `0x7204` → core 131, the fireball its body makes when it
+/// vanishes after a normal death, `0x00B346D0`) with
+/// `em0010_se_dmg_spark_explosion`; no damage. DEVIATION (*inferred*): the
+/// `DebrisExplode` object's own effect choice is not traced.
+#[allow(clippy::too_many_arguments)]
 fn debris_explode(
     mut commands: Commands,
     time: Res<crate::blade::TimeScale>,
+    status: Res<PlayerStatus>,
     mut q: Query<(Entity, &mut EnemyDebris, &crate::blade::pieces::Piece, &Transform)>,
     mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
     mut queue: ResMut<crate::audio::SoundQueue>,
     clock: Res<GameClock>,
 ) {
+    if status.blade.is_some() {
+        return;
+    }
     for (e, mut d, p, t) in &mut q {
         d.timer -= time.world;
         if d.timer > 0.0 {
@@ -1099,9 +1185,9 @@ fn debris_explode(
         }
         let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
         if let Some(fx) = fx.as_mut() {
-            fx.spawn(mgrr_fx::CORE_PACK, 55, Mat4::from_translation(centre));
+            fx.spawn(mgrr_fx::CORE_PACK, DEBRIS_EXPLOSION, Mat4::from_translation(centre));
         }
-        queue.post("core_se_section_spark_s", crate::blade::BREAK_OBJECT, clock.seconds());
+        queue.post("em0010_se_dmg_spark_explosion", crate::blade::BREAK_OBJECT, clock.seconds());
         if let Some(ph) = physics.as_mut() {
             ph.remove_piece(p.body);
         }
