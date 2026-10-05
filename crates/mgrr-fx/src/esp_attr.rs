@@ -86,13 +86,13 @@ impl AttrProxy {
         let mut p = AttrProxy { frame, reach: 50.0, call: 0, dir: 0, rot: 0, follow: false, here: 0 };
         if !fwk.is_empty() {
             p.call = fwk.s(0) as i32;
-            p.here = match fwk.s(3) {
+            p.here = match fwk.s(6) {
                 0 => 0,
                 1 => 1,
                 2 => 2,
                 _ => return None,
             };
-            p.dir = match fwk.s(4) {
+            p.dir = match fwk.s(8) {
                 1 => 1,
                 2 => 2,
                 _ => 0,

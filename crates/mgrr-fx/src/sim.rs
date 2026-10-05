@@ -23,6 +23,7 @@
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
+use crate::esp_screen::ScreenProxy;
 use crate::esp_shake::{ShakeProxy, ShakeRequest};
 use crate::esp_multi::{Multi, MultiDraw};
 use crate::rng::Rng;
@@ -298,6 +299,8 @@ pub enum KindClass {
     AttrCall,
     /// 20: the camera shake (`esp_shake`; `take_shakes`).
     Shake,
+    /// 9: a full-screen overlay, mostly the radial screen blur (`esp_screen`).
+    Overlay,
     /// Not simulated (camera shake, vibration, post filters, ...).
     Unsupported,
 }
@@ -317,6 +320,7 @@ pub fn class_of(kind: i16) -> KindClass {
         41 | 45 => KindClass::MultiGpu,
         104 => KindClass::AttrCall,
         20 => KindClass::Shake,
+        9 => KindClass::Overlay,
         40 | 42 | 43 | 46 | 48 => KindClass::Multi,
         1 => KindClass::Spawner,
         2 => KindClass::SubEffect,
@@ -426,6 +430,8 @@ struct Particle {
     attr: Option<AttrProxy>,
     /// The camera-shake state (`KindClass::Shake`).
     shake: Option<ShakeProxy>,
+    /// The screen overlay / blur state (`KindClass::Overlay`).
+    overlay: Option<ScreenProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -888,6 +894,7 @@ impl EffectInstance {
             if k > 0.0 { 1.0 / k } else { 0.466 }
         });
         let mut emissions = Vec::new();
+        let view_proj = self.view_proj;
         let mut attr_calls = Vec::new();
         let mut shakes = Vec::new();
         let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
@@ -898,9 +905,16 @@ impl EffectInstance {
             for p in &mut e.particles {
                 // `0x00F12A40` (the shared object step).
                 let ctx = StepCtx { time_scale: dt, bone: if p.esp.attached { bone } else { None } };
+                if let Some(ov) = &p.overlay {
+                    p.esp.col.w = ov.alpha;
+                }
                 match p.multi.as_mut() {
                     Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
                     None => p.esp.step(&blocks, &ctx),
+                }
+                // `0x00F14960`: the screen position and its fades.
+                if let Some(ov) = p.overlay.as_mut() {
+                    ov.update(&mut p.esp, view_proj, eye);
                 }
                 // `0x009F6AA0`: the attribute call, once.
                 if let Some(a) = p.attr.as_mut() {
@@ -1018,6 +1032,13 @@ impl EffectInstance {
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
                     p.attr = attr;
+                    if class == KindClass::Overlay {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match ScreenProxy::init(&mut p.esp, &blocks.tex, &blk(8), &blk(7)) {
+                            Some(s) => p.overlay = Some(s),
+                            None => continue,
+                        }
+                    }
                     if class == KindClass::Shake {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         p.shake = Some(ShakeProxy::init(&blk(8), &blk(7)));
@@ -1244,7 +1265,7 @@ impl EffectInstance {
             let (mv, tex) = (blocks.mv, blocks.tex);
             let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
             let class = class_of(r.part.kind);
-            if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient | KindClass::Projected) {
+            if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient | KindClass::Projected | KindClass::Overlay) {
                 continue;
             }
             let centre = (class == KindClass::Ambient).then(|| ambient_centre(r, self.eye, self.fwd));
@@ -1267,6 +1288,29 @@ impl EffectInstance {
                     continue;
                 }
                 let (texture, mask) = look.keys(r, p);
+                // `0x00F2F790`: the overlay's full-screen quad.
+                if let Some(ov) = &p.overlay {
+                    let (q, drawn) = ov.quad(&p.esp, &tex);
+                    out.push(Sprite {
+                        position: q.centre(),
+                        rotation: 0.0,
+                        axes: Some((q.x.normalize_or_zero(), q.y.normalize_or_zero())),
+                        rate: 0.0,
+                        size: Vec2::new(q.x.length(), q.y.length()),
+                        pivot: Vec2::splat(0.5),
+                        draw: Some(drawn.draw_work(&tex)),
+                        blend_texture: None,
+                        color: drawn.draw_color(&mv, drawn.stop_fade()) * Vec4::new(1.0, 1.0, 1.0, self.alpha),
+                        uv: [0.0, 0.0, 1.0, 1.0],
+                        texture,
+                        mask,
+                        mask_mode: look.mask_mode,
+                        blend: look.blend,
+                        soft: 0.0,
+                        space: Space::Screen { source: None },
+                    });
+                    continue;
+                }
                 let uv = match (p.flip.u, p.flip.v) {
                     (false, false) => [0.0, 0.0, 1.0, 1.0],
                     (true, false) => [1.0, 0.0, 0.0, 1.0],
@@ -1953,6 +1997,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         multi: None,
         attr: None,
         shake: None,
+        overlay: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,

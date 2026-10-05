@@ -21,8 +21,8 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 13 | 16 | 235 |
-| **Total** | **356** | **72 (20%)** | **40** | **244** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 16 | 16 | 232 |
+| **Total** | **358** | **76 (21%)** | **41** | **241** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -184,6 +184,14 @@ Camera shake (type 20; `crates/mgrr-fx/src/esp_shake.rs`, applied by
 | `0x00DA3EF0` → `0x00DA3B30` | shake update | T | frame time `0x01BE942C` taken as 1 frame |
 | `0x00DA3F20` → `0x00DA3CA0` | shake offset (camera-yaw frame) | T | |
 | `0x00DB1E20` / `0x00DB53C0` | strongest slot → eye / target offset | P | one slot; the rotation offset not applied |
+
+Screen overlay / radial screen blur (type 9; `crates/mgrr-fx/src/esp_screen.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2F550` / `0x00F14960` / `0x00F2F790` | type 9 init / update / draw | T | `ScreenProxy`; the pause test `0x009D58F0` taken as off; the screen 1280×720 |
+| `0x00F27F10` | custom screen quad draw | P | the quad through `Esp::screen`; the draw-work allocators `0x018D6B50` not traced; blurs draw before the other effects (our frame copy is the scene before the effects) |
+| `0x00F49230` 0x66 / 0x6B / 0x6C | blur constants | T | `Esp::draw_work` |
 
 GPU multi-particles (`crates/mgrr-fx/src/esp_multi.rs`; the game's own
 shaders draw the shared meshes in `mgrr-game` `fx/render.rs`):

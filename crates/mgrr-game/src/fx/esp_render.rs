@@ -38,7 +38,7 @@ pub struct EspProgram {
     /// two stages read, named by their constant tables.
     pub slots: Vec<(String, u32)>,
     /// Sampler register → source.
-    pub samplers: &'static [(u32, Src)],
+    pub samplers: Vec<(u32, Src)>,
     /// Constant name → source.
     pub consts: &'static [(&'static str, Src)],
     /// The static particle mesh a multi-particle draw type draws
@@ -127,8 +127,8 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
     for &(t, samplers, consts) in DRAW_BINDINGS {
         let name = DRAW_SHADERS[t as usize].to_ascii_lowercase();
         match build_one(lib, shaders, t, &name, &vertex_input) {
-            Ok((shader, slots)) => {
-                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers, consts, mesh: None }));
+            Ok((shader, slots, names)) => {
+                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers: remap_samplers(samplers, &names), consts, mesh: None }));
             }
             Err(e) => warn!("effect draw type {t:#04x} ({name}) not translated: {e:#}"),
         }
@@ -141,8 +141,8 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
             _ => &multi_input,
         };
         match build_one(lib, shaders, t, &name, input) {
-            Ok((shader, slots)) => {
-                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers, consts: &[], mesh: mgrr_fx::esp_multi::mesh_of(t) }));
+            Ok((shader, slots, names)) => {
+                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers: remap_samplers(samplers, &names), consts: &[], mesh: mgrr_fx::esp_multi::mesh_of(t) }));
             }
             Err(e) => warn!("effect draw type {t:#04x} ({name}) not translated: {e:#}"),
         }
@@ -155,8 +155,25 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
 /// size.
 pub const POINT_TARGET: &str = "fx:target";
 
-/// A translated shader and its constant slots.
-type Built = (Handle<Shader>, Vec<(String, u32)>);
+/// A translated shader, its constant slots and its pixel shader's sampler
+/// names → registers.
+type Built = (Handle<Shader>, Vec<(String, u32)>, Vec<(String, u32)>);
+
+/// The bindings' sampler `n` is the draw function's `g_Sampler<n>` handle
+/// (`re/ca/t7.py`); some shaders hold `g_Sampler<n>` in another register
+/// (`EspShaderScreenBlur`: `g_Sampler1` in s0), so the binding moves there.
+fn remap_samplers(list: &[(u32, Src)], names: &[(String, u32)]) -> Vec<(u32, Src)> {
+    list.iter()
+        .map(|&(n, s)| {
+            let at_n = names.iter().any(|(nm, r)| *r == n && *nm == format!("g_Sampler{n}"));
+            let moved = names.iter().find(|(nm, _)| *nm == format!("g_Sampler{n}")).map(|&(_, r)| r);
+            match (at_n, moved) {
+                (false, Some(r)) => (r, s),
+                _ => (n, s),
+            }
+        })
+        .collect()
+}
 
 fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str, input: &dyn Fn(Usage, u32) -> Option<VertexInput>) -> anyhow::Result<Built> {
     let points = mgrr_fx::esp_multi::mesh_of(t) == Some(12);
@@ -166,6 +183,16 @@ fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str,
     };
     let vs = load("vso")?;
     let ps = load("pso")?;
+    let sampler_names: Vec<(String, u32)> = ps
+        .ctab_bytes()
+        .map(ConstantTable::parse)
+        .transpose()?
+        .unwrap_or_default()
+        .constants
+        .iter()
+        .filter(|c| c.set == RegisterSet::Sampler)
+        .map(|c| (c.name.clone(), c.register))
+        .collect();
     let mut slots: Vec<(String, u32)> = Vec::new();
     if points {
         // Slot 0: (1 / width, 1 / height) of the target for the sprites.
@@ -229,7 +256,7 @@ fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str,
     }
     let mut label = String::new();
     let _ = write!(label, "embedded://mgrr_runtime/esp_{t:02x}_{name}.wgsl");
-    Ok((shaders.add(Shader::from_wgsl(src, label)), slots))
+    Ok((shaders.add(Shader::from_wgsl(src, label)), slots, sampler_names))
 }
 
 /// A texture of an effect draw.
@@ -331,7 +358,7 @@ pub fn push_draw(
     } else {
         (false, false)
     };
-    for &(reg, x) in program.samplers {
+    for &(reg, x) in &program.samplers {
         let r = reg as usize;
         if r > 3 {
             continue;
@@ -408,7 +435,7 @@ pub fn push_multi(
     let mut textures = [None; 4];
     let mut clamp = [true; 4];
     let clamp_all = m.work.flags & 0x40 != 0;
-    for &(reg, x) in program.samplers {
+    for &(reg, x) in &program.samplers {
         let r = reg as usize;
         let (t, c) = match x {
             Src::Tex => (EspTex::Image(tex), clamp_all),

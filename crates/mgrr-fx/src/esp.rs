@@ -1874,6 +1874,14 @@ impl Esp {
                 pa0[0] = inv_soft;
             }
             0x70..=0x74 => p90[0] = rate,
+            // The screen blur (`0x00F49230`): the centre (`+0x18C` /
+            // `+0x19C`), 1 / soft range, 1; the steps (1 − size) · ¼..1.
+            0x66 | 0x6B | 0x6C => {
+                p90 = [self.pos.w, self.wpos.w, inv_soft, 1.0];
+                let k = 1.0 - self.draw_size.x;
+                pa0 = [k * 0.25, k * 0.5, k * 0.75, k];
+                f |= 0x2000;
+            }
             _ => {}
         }
         let blend_rate = if self.f38 & 0x80 != 0 { self.frame_t - self.frame as f32 } else { 0.0 };

@@ -48,7 +48,7 @@ impl ShakeProxy {
     pub fn init(fwk: &Blk, fvwk: &Blk) -> ShakeProxy {
         let mut p = ShakeProxy::default();
         if !fwk.is_empty() {
-            let s1 = fwk.s(1);
+            let s1 = fwk.s(2);
             p.always = s1 == 1 || s1 == 2;
             p.full_rate = s1 == 2;
             p.priority = fwk.b(0);

@@ -21,6 +21,7 @@
 pub mod esp;
 pub mod esp_attr;
 pub mod esp_multi;
+pub mod esp_screen;
 pub mod esp_shake;
 pub mod gpu;
 pub mod rng;

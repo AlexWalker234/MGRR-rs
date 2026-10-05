@@ -819,9 +819,12 @@ fn build_frame(
     let view_proj = Mat4::from_cols_array_2d(&frame.uniform.view_proj);
     let programs = programs.map(|p| p.0.clone());
     let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
-        let Some(tex) = fx.image(s.texture, images, bc) else { return };
-        // The game's own shader for the draw type when it is translated.
+        let tex = fx.image(s.texture, images, bc).map(|h| h.id());
+        // The game's own shader for the draw type when it is translated
+        // (draws that sample only the frame, e.g. the screen blur, run
+        // without a texture of their own).
         if let (Some(dw), Some(progs)) = (s.draw.as_ref(), programs.as_ref()) {
+            let tex = tex.unwrap_or(white);
             if let Some(p) = progs.get(&dw.draw_type) {
                 // Screen quads: the pixel ortho of `0x00A28070` (our screen
                 // space: pixels of 1280×720 from the centre, y up).
@@ -830,27 +833,36 @@ fn build_frame(
                 let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map(|h| h.id());
                 let blend_tex = s.blend_texture.and_then(|k| fx.image(k, images, bc)).map(|h| h.id());
                 let i = frame.esp_draws.len() as u32;
-                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, vp, screen, tex.id(), mask, blend_tex, white);
+                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, vp, screen, tex, mask, blend_tex, white);
                 if frame.esp_draws.len() as u32 > i {
                     match frame.batches.last_mut() {
                         Some(b) if b.esp && b.range.end == i => b.range.end += 1,
-                        _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend: s.blend.index(), texture: tex.id(), mask: white, range: i..i + 1, esp: true }),
+                        _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend: s.blend.index(), texture: tex, mask: white, range: i..i + 1, esp: true }),
                     }
                 }
                 return;
             }
         }
+        let Some(tex) = tex else { return };
         let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map_or(white, |h| h.id());
         let idx = frame.sprites.len() as u32;
         frame.sprites.push(gpu_sprite(s));
         let blend = s.blend.index();
-        let texture = tex.id();
+        let texture = tex;
         match frame.batches.last_mut() {
             Some(b) if !b.esp && b.kind == FxKind::Sprites && b.texture == texture && b.mask == mask && b.blend == blend && b.range.end == idx => b.range.end += 1,
             _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend, texture, mask, range: idx..idx + 1, esp: false }),
         }
     };
-    for &i in &order[..world_end] {
+    // DEVIATION (*inferred*): the screen blurs (`esp09`, draw types 0x66 /
+    // 0x6B) blur our copy of the scene before the effects, so they draw
+    // first (the game copies the frame when it draws them, `0x00F45870`;
+    // its sort `0x00EDC9E0` is not traced).
+    let blur = |s: &Sprite| s.draw.as_ref().is_some_and(|d| matches!(d.draw_type, 0x66 | 0x6B | 0x6C));
+    for &i in order.iter().filter(|&&i| blur(&sprites[i])) {
+        push_sprite(&mut frame, fx, &mut images, &sprites[i]);
+    }
+    for &i in order[..world_end].iter().filter(|&&i| !blur(&sprites[i])) {
         push_sprite(&mut frame, fx, &mut images, &sprites[i]);
     }
     // GPU multi-particle objects (types 41 / 45) with the game's shaders,
@@ -900,11 +912,14 @@ fn build_frame(
             frame.batches.push(FxBatch { kind: FxKind::Ribbon, blend: rb.blend.index(), texture: tex.id(), mask: white, range: start..end, esp: false });
         }
     }
-    for &i in &order[world_end..] {
+    for &i in order[world_end..].iter().filter(|&&i| !blur(&sprites[i])) {
         push_sprite(&mut frame, fx, &mut images, &sprites[i]);
     }
     if std::env::var_os("MGRR_FX_LOG").is_some() && !frame.batches.is_empty() {
-        debug!("fx draws: {} with the game's shaders, {} stand-in sprites, {} strip vertices", frame.esp_draws.len(), frame.sprites.len(), frame.ribbons.len());
+        let mut types: Vec<u16> = frame.esp_draws.iter().map(|d| d.program.draw_type).collect();
+        types.sort_unstable();
+        types.dedup();
+        debug!("fx draws: {} with the game's shaders (types {types:x?}), {} stand-in sprites, {} strip vertices", frame.esp_draws.len(), frame.sprites.len(), frame.ribbons.len());
     }
 }
 
