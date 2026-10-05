@@ -134,6 +134,17 @@ pub struct Effects {
     pub player: Option<Vec3>,
     /// Lights the effects carry this tick.
     pub lights: Vec<Light>,
+    /// Effect models (`esp12`) of this tick: the interface for the model
+    /// renderer (`mgrr_fx::ModelDraw`: model, world matrix, batch range,
+    /// `Vfx*` shader from `shadersetting.bxm`, colour, constants, textures;
+    /// `docs/fx.md` "Effect models"). Until the renderer draws them the fx
+    /// pass draws a stand-in (`EffectInstance::ribbons`).
+    pub models: Vec<mgrr_fx::ModelOut>,
+    /// Shells (`esp60`) of this tick: an extra pass of the followed
+    /// character's model (`mgrr_fx::esp_model::ShellDraw`): (the effect's
+    /// character `Live::track`/`owner`, effect pack, draw). Not drawn yet
+    /// (the model renderer's).
+    pub shells: Vec<(Option<u64>, PackId, mgrr_fx::esp_model::ShellDraw)>,
     /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
     /// Camera-shake requests (`esp20`) and screen blurs (`esp09`) of this
@@ -175,6 +186,8 @@ impl Effects {
             view: None,
             player: None,
             lights: Vec::new(),
+            models: Vec::new(),
+            shells: Vec::new(),
             sounds: Vec::new(),
             shakes: Vec::new(),
             blurs: Vec::new(),
@@ -473,6 +486,15 @@ impl Effects {
         }
         self.stats.lights = self.lights.len();
         self.live.retain(|l| !l.fx.finished());
+        self.models.clear();
+        self.shells.clear();
+        let mut shells = Vec::new();
+        for l in &self.live {
+            l.fx.models(&self.lib, &mut self.models);
+            l.fx.shells(&mut shells);
+            let who = l.track.map(|t| t.0).or(l.owner);
+            self.shells.extend(shells.drain(..).map(|(p, d)| (who, p, d)));
+        }
         // `MGRR_FX_LOG=1`: the live effects once a second.
         if self.frame.is_multiple_of(60) && std::env::var_os("MGRR_FX_LOG").is_some() {
             let list: Vec<String> = self

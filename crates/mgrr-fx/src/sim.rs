@@ -25,6 +25,7 @@ use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_flare::FlareProxy;
 use crate::esp_light::LightProxy;
+use crate::esp_model::{ModelBlocks, ModelDraw, ModelProxy, ShellDraw, ShellProxy};
 use crate::esp_screen::ScreenProxy;
 use crate::esp_shake::{ShakeProxy, ShakeRequest as EspShake};
 use crate::esp_multi::{Multi, MultiDraw};
@@ -322,8 +323,12 @@ pub enum KindClass {
     /// 105: sets bit FWK[0] of the global effect flags while it lives
     /// (`esp105`, `0x009E2360` / `0x009E23C0`); spawners can require one.
     Flag,
-    /// 12 / 60: effect models (`MJ*` blocks); drawn by the caller.
+    /// 12: effect models (`esp_model::ModelProxy`, `MJ*` blocks); handed to
+    /// the model renderer (`models`).
     Model,
+    /// 60: a shell pass over the model the object is attached to
+    /// (`esp_model::ShellProxy`); handed to the owner's renderer (`shells`).
+    Shell,
     /// 5 / 6 / 21 / 34: two-point strips (`trail.rs`).
     Strip2p,
     /// 19: screen-space sprites anchored at the projection of their frame's
@@ -366,7 +371,8 @@ pub fn class_of(kind: i16) -> KindClass {
         8 => KindClass::Light,
         25 => KindClass::Sound,
         105 => KindClass::Flag,
-        12 | 60 => KindClass::Model,
+        12 => KindClass::Model,
+        60 => KindClass::Shell,
         5 | 6 | 21 | 34 => KindClass::Strip2p,
         _ => KindClass::Unsupported,
     }
@@ -382,7 +388,7 @@ pub fn is_simulated(r: &RecordDef) -> bool {
     r.part.flags & Part::FLAG_DISABLED == 0
         && !matches!(class_of(r.part.kind), KindClass::Unsupported | KindClass::Strip2p)
         // Effect models: those with a model block (`MJSG`) are drawn.
-        && !(class_of(r.part.kind) == KindClass::Model && r.model.is_none())
+        && !(matches!(class_of(r.part.kind), KindClass::Model | KindClass::Shell) && r.model.is_none())
         && !debug_skipped(r.part.kind)
 }
 
@@ -474,6 +480,10 @@ struct Particle {
     flare: Option<FlareProxy>,
     /// The light state (`KindClass::Light`).
     light: Option<LightProxy>,
+    /// The effect model state (`KindClass::Model`, type 12).
+    model: Option<ModelProxy>,
+    /// The shell state (`KindClass::Shell`, type 60).
+    shell: Option<ShellProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -575,6 +585,19 @@ pub struct FlareParams {
     /// depth test always hid it; the exe's helpers `0x00EDBF30` /
     /// `0x00EDC040` are not traced).
     pub occlude: bool,
+}
+
+/// One effect model to draw this step (`esp12`): the pack whose model list
+/// holds `draw.model` (own pack or core) and what the model renderer needs
+/// (`esp_model::ModelDraw`).
+#[derive(Debug, Clone)]
+pub struct ModelOut {
+    pub pack: PackId,
+    /// The pack the effect's textures are looked up in first (then core).
+    pub effect_pack: PackId,
+    pub draw: ModelDraw,
+    /// The record's blend (`TEX+0x25`), for the stand-in drawing only.
+    pub blend: Blend,
 }
 
 /// A playing effect.
@@ -969,9 +992,17 @@ impl EffectInstance {
                 if let Some(ov) = &p.overlay {
                     p.esp.col.w = ov.alpha;
                 }
-                match p.multi.as_mut() {
-                    Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
-                    None => p.esp.step(&blocks, &ctx),
+                if let Some(mp) = p.model.as_mut() {
+                    // `0x00F23160` → `0x00F15F30`.
+                    mp.step(&mut p.esp, &blocks, &ModelBlocks::of(&r.raw), &ctx, eye);
+                } else if let Some(sp) = p.shell.as_mut() {
+                    // `0x009E5290` → `0x009DBA90`.
+                    sp.step(&mut p.esp, &blocks, &ModelBlocks::of(&r.raw), &ctx, eye);
+                } else {
+                    match p.multi.as_mut() {
+                        Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
+                        None => p.esp.step(&blocks, &ctx),
+                    }
                 }
                 // `0x00F14960`: the screen position and its fades.
                 if let Some(ov) = p.overlay.as_mut() {
@@ -1083,6 +1114,30 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F38E60`: the effect model and its jack.
+                    let model = if class == KindClass::Model {
+                        let id = r.model.map_or(0, |m| m.0);
+                        let batches = lib.model_pack(self.pack, id).and_then(|p| lib.packs[p].meshes.iter().find(|(i, _)| *i == id)).map(|(_, m)| m.batches.len());
+                        let pack = self.pack;
+                        let frames = |f: u16| lib.texture(pack, f).map(|(_, t)| t.frames.min(u16::MAX as usize) as u16);
+                        match ModelProxy::init(&mut o, &blocks, &ModelBlocks::of(&r.raw), batches, frames) {
+                            Some(m) => Some(m),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x009F5C20`: the shell over the model followed.
+                    let shell = if class == KindClass::Shell {
+                        let pack = self.pack;
+                        let frames = |f: u16| lib.texture(pack, f).map(|(_, t)| t.frames.min(u16::MAX as usize) as u16);
+                        match ShellProxy::init(&mut o, &blocks, &ModelBlocks::of(&r.raw), frames) {
+                            Some(s) => Some(s),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     let attr = if class == KindClass::AttrCall {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         match AttrProxy::init(&mut o, &blocks, &blk(8), &blk(7), em.matrix, s.bone_matrix.as_ref()) {
@@ -1097,6 +1152,8 @@ impl EffectInstance {
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
                     p.attr = attr;
+                    p.model = model;
+                    p.shell = shell;
                     if class == KindClass::Light {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         p.light = Some(LightProxy::init(&blk(8), &blk(7)));
@@ -1291,6 +1348,29 @@ impl EffectInstance {
                     o.rng.0,
                     o.f30
                 );
+                // Type 12: the jack (`+0x450..`) and the model's batches.
+                if let Some(m) = &p.model {
+                    let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+                    let d = m.draw(o, &Blocks::object(&r.raw), &ModelBlocks::of(&r.raw), &cam, None, 1.0);
+                    let _ = writeln!(
+                        s,
+                        "     model {:04x} batches {}..={} {} vis {} col {:.4?} world t {:.4?} x {:.4?} y {:.4?} z {:.4?}",
+                        d.model,
+                        d.first,
+                        d.last,
+                        d.shader,
+                        d.visible,
+                        d.color,
+                        d.world.w_axis.truncate(),
+                        d.world.x_axis.truncate(),
+                        d.world.y_axis.truncate(),
+                        d.world.z_axis.truncate()
+                    );
+                    let _ = writeln!(s, "     consts {:?}", d.consts);
+                    for t in &d.textures {
+                        let _ = writeln!(s, "     tex kind {} file {} frame {} uv {:.4?}", t.kind, t.file, t.frame, t.uv);
+                    }
+                }
             }
         }
         for c in &self.children {
@@ -1527,10 +1607,10 @@ impl EffectInstance {
     /// Appends this frame's trail strips (camera-facing, world space) and
     /// effect models (as world-space triangles).
     pub fn ribbons(&self, lib: &EffectLibrary, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
+        self.model_triangles(lib, out);
         for e in &self.emitters {
             let r = &self.records[e.record];
             if class_of(r.part.kind) == KindClass::Model {
-                self.model_triangles(lib, r, e, eye, out);
                 continue;
             }
             if class_of(r.part.kind) == KindClass::Multi && is_polyline(r) && self.screen.is_none() {
@@ -1574,80 +1654,99 @@ impl EffectInstance {
 }
 
 impl EffectInstance {
-    /// Effect model objects (`esp12` / `esp60`): the record's model
-    /// (`MJSG`) at the object's position, X→Y→Z rotation (with its spin) and
-    /// size (x for X / Z, x · y for Y, like the sprites' height), drawn with
-    /// the `MJCM` texture, the object's colour × the vertex colour and the
-    /// record's blend. Core 339 (Blade Mode's slash: thin half-ring arcs
-    /// `0048` sweeping round, blue / orange sets) and the parry ring of core
-    /// 006 are such models. DEVIATION (*inferred*): the `ModelShader*`
-    /// constants (`MJCM` UV animation, `MJDT` curves) are not traced; the
-    /// model is drawn unlit with the fx pass, depth-tested.
-    fn model_triangles(&self, lib: &EffectLibrary, r: &RecordDef, e: &EmitterState, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
-        use crate::trail::RibbonVertex;
-        let Some((model, tex)) = r.model else { return };
-        let Some(mesh) = lib.model(self.pack, model) else { return };
-        let Some(look) = Look::of(lib, self.pack, r) else { return };
-        // The model's own texture (its `.wta` / `.wtp`); `MJCM+0` otherwise.
-        let own = (crate::MODEL_TEXTURE | model) as u16;
-        let (file, (tp, tf)) = match lib.texture(self.pack, own) {
-            Some(t) => (own, t),
-            None => match lib.texture(self.pack, tex) {
-                Some(t) => (tex, t),
-                None => return,
-            },
-        };
-        let texture = TexKey { pack: tp as u16, file, frame: (r.texture.frame as usize % tf.frames.max(1)) as u16 };
-        let m = self.frame_of(r);
-        let ms = scale_of(&m);
-        for p in &e.particles {
-            if p.color.w <= 0.0 || p.size.x <= 0.0 {
-                continue;
-            }
-            let mut color = look.color(r, p.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
-            let at = if p.world { p.pos } else { m.transform_point3(p.pos) };
-            color.w *= camera_fade(&r.texture, at, eye);
-            if color.w <= 0.0 {
-                continue;
-            }
-            let q = Quat::from_rotation_z(p.rot.z) * Quat::from_rotation_y(p.rot.y) * Quat::from_rotation_x(p.rot.x);
-            let s = Vec3::new(p.size.x, p.size.x * p.size.y, p.size.x);
-            let w = if p.world {
-                let (_, fr, _) = m.to_scale_rotation_translation();
-                Mat4::from_translation(p.pos) * Mat4::from_quat(fr) * Mat4::from_scale_rotation_translation(s * ms, q, Vec3::ZERO)
-            } else {
-                m * Mat4::from_scale_rotation_translation(s, q, p.pos)
-            };
-            let mut vertices = Vec::with_capacity(mesh.indices.len());
-            for &i in &mesh.indices {
-                let i = i as usize;
-                let c = mesh.colors[i];
-                vertices.push(RibbonVertex {
-                    position: w.transform_point3(Vec3::from(mesh.positions[i])),
-                    uv: Vec2::from(mesh.uvs[i]),
-                    // DEVIATION (*inferred*): the model shader's alpha profile
-                    // (`MJCM` / `MJDT`) is not traced; the crescent models'
-                    // V runs from their rim (0) to their ridge (~0.75) under a
-                    // plain white texture, so the alpha follows V: a soft
-                    // blade-edge instead of a solid band.
-                    color: color * Vec4::new(c[0], c[1], c[2], c[3] * smoothstep(0.0, 0.75, mesh.uvs[i][1])),
-                });
-            }
-            // DEVIATION (*inferred*): drawn additively (glowing blade arcs as
-            // in footage) when the record asks for plain alpha blending.
-            let blend = if look.blend == Blend::Alpha { Blend::Additive } else { look.blend };
-            let mut rb = crate::trail::Ribbon { vertices, texture, blend, shimmer: None };
-            if look.shimmer {
-                rb.shimmer = Some(look.rate);
-            }
-            out.push(rb);
+    /// The effect models (`esp12`) of this step, for the model renderer
+    /// (`esp_model::ModelDraw`: model, world matrix, batch range, `Vfx*`
+    /// shader, colour, constants, textures).
+    pub fn models(&self, lib: &EffectLibrary, out: &mut Vec<ModelOut>) {
+        self.own_models(lib, out);
+        for c in &self.children {
+            c.models(lib, out);
         }
     }
-}
 
-fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
-    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+    /// The shells (`esp60`) of this step, for the renderer of the model
+    /// this effect follows (`attach`); `(effect pack, draw)`.
+    pub fn shells(&self, out: &mut Vec<(PackId, ShellDraw)>) {
+        for e in &self.emitters {
+            for p in &e.particles {
+                if let Some(d) = p.shell.as_ref().and_then(|s| s.draw(&p.esp, self.alpha)) {
+                    out.push((self.pack, d));
+                }
+            }
+        }
+        for c in &self.children {
+            c.shells(out);
+        }
+    }
+
+    fn own_models(&self, lib: &EffectLibrary, out: &mut Vec<ModelOut>) {
+        let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+        for e in &self.emitters {
+            let r = &self.records[e.record];
+            if class_of(r.part.kind) != KindClass::Model {
+                continue;
+            }
+            let blocks = Blocks::object(&r.raw);
+            let mb = ModelBlocks::of(&r.raw);
+            for p in &e.particles {
+                let Some(mp) = &p.model else { continue };
+                let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+                let draw = mp.draw(&p.esp, &blocks, &mb, &cam, bone.as_ref(), self.alpha);
+                let Some(pack) = lib.model_pack(self.pack, draw.model as u32) else { continue };
+                out.push(ModelOut { pack, effect_pack: self.pack, draw, blend: Blend::from_index(r.texture.blend) });
+            }
+        }
+    }
+
+    /// Stand-in drawing of the effect models (`models`) as world-space
+    /// triangles in the fx pass, until the model renderer draws them with
+    /// their `Vfx*` shaders. DEVIATION: unlit, the colour map (`MJCM`, kind
+    /// 1, at its frame and UV transform `uv · (su, −sv) + offset`; else the
+    /// model's own texture) × the draw colour × the vertex colour, the
+    /// record's blend (alpha drawn additive, *inferred*: the glowing arcs of
+    /// footage); the fresnel / distortion / normal / mask maps are not used.
+    fn model_triangles(&self, lib: &EffectLibrary, out: &mut Vec<crate::trail::Ribbon>) {
+        use crate::trail::RibbonVertex;
+        let mut models = Vec::new();
+        self.own_models(lib, &mut models);
+        for m in &models {
+            let d = &m.draw;
+            if !d.visible {
+                continue;
+            }
+            let Some(mesh) = lib.model(m.pack, d.model as u32) else { continue };
+            let cm = d.textures.iter().find(|t| t.kind == 1);
+            let (texture, uv) = match cm.and_then(|t| lib.texture(m.effect_pack, t.file).map(|(tp, tf)| (t, tp, tf))) {
+                Some((t, tp, tf)) => (TexKey { pack: tp as u16, file: t.file, frame: (t.frame as usize % tf.frames.max(1)) as u16 }, t.uv),
+                None => {
+                    let own = (crate::MODEL_TEXTURE | d.model as u32) as u16;
+                    let Some((tp, _)) = lib.texture(m.pack, own) else { continue };
+                    (TexKey { pack: tp as u16, file: own, frame: 0 }, [1.0, 1.0, 0.0, 0.0])
+                }
+            };
+            let mut vertices = Vec::new();
+            for (bi, &(start, count)) in mesh.batches.iter().enumerate() {
+                if bi < d.first as usize || bi > d.last as usize {
+                    continue;
+                }
+                for &i in &mesh.indices[start as usize..(start + count) as usize] {
+                    let i = i as usize;
+                    let c = mesh.colors[i];
+                    let t = mesh.uvs[i];
+                    vertices.push(RibbonVertex {
+                        position: d.world.transform_point3(Vec3::from(mesh.positions[i])),
+                        uv: Vec2::new(t[0] * uv[0] + uv[2], t[1] * uv[1].abs() + uv[3]),
+                        color: d.color * Vec4::new(c[0], c[1], c[2], c[3]),
+                    });
+                }
+            }
+            if vertices.is_empty() {
+                continue;
+            }
+            let blend = if m.blend == Blend::Alpha { Blend::Additive } else { m.blend };
+            out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None });
+        }
+    }
 }
 
 fn scale_of(m: &Mat4) -> f32 {
@@ -2094,6 +2193,8 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         overlay: None,
         flare: None,
         light: None,
+        model: None,
+        shell: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,

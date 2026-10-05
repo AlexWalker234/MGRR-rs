@@ -22,6 +22,7 @@ pub mod esp;
 pub mod esp_attr;
 pub mod esp_flare;
 pub mod esp_light;
+pub mod esp_model;
 pub mod esp_multi;
 pub mod esp_screen;
 pub mod esp_shake;
@@ -39,7 +40,8 @@ use mgrr_formats::wta::Wta;
 use mgrr_vfs::Vfs;
 use std::sync::Arc;
 
-pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, MultiOut, SoundCue, Space, Sprite, TexKey, ViewInfo};
+pub use esp_model::{ModelDraw, ModelTexture};
+pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, ModelOut, MultiOut, SoundCue, Space, Sprite, TexKey, ViewInfo};
 pub use trail::{Ribbon, RibbonVertex, Trail};
 
 /// The game's logic rate; effects advance one step per 1/60 s.
@@ -163,6 +165,9 @@ pub struct ModelMesh {
     pub uvs: Vec<[f32; 2]>,
     pub colors: Vec<[f32; 4]>,
     pub indices: Vec<u32>,
+    /// Per WMB batch: its range of `indices` (start, count), in batch order
+    /// (the effect model's batch range picks from these, `0x009F6260`).
+    pub batches: Vec<(u32, u32)>,
 }
 
 /// Texture file id under which a pack keeps effect model `id`'s own
@@ -187,18 +192,21 @@ impl ModelFile {
         let wmb = mgrr_formats::wmb::Wmb::parse(dat.bytes(e)?).ok()?;
         let mut m = ModelMesh::default();
         for b in &wmb.batches {
-            let (Some(v), Some(idx)) = (wmb.batch_vertices(b), wmb.batch_indices(b)) else { continue };
-            let base = m.positions.len() as u32;
-            for x in v {
-                m.positions.push(x.position);
-                m.uvs.push(x.uv);
-                m.colors.push([x.color[0] as f32 / 255.0, x.color[1] as f32 / 255.0, x.color[2] as f32 / 255.0, x.color[3] as f32 / 255.0]);
+            let start = m.indices.len() as u32;
+            if let (Some(v), Some(idx)) = (wmb.batch_vertices(b), wmb.batch_indices(b)) {
+                let base = m.positions.len() as u32;
+                for x in v {
+                    m.positions.push(x.position);
+                    m.uvs.push(x.uv);
+                    m.colors.push([x.color[0] as f32 / 255.0, x.color[1] as f32 / 255.0, x.color[2] as f32 / 255.0, x.color[3] as f32 / 255.0]);
+                }
+                let n = v.len() as u32;
+                m.indices.extend(idx.iter().filter(|&&i| i < n).map(|i| base + i));
+                let whole = (m.indices.len() as u32 - start) / 3 * 3;
+                m.indices.truncate((start + whole) as usize);
             }
-            let n = v.len() as u32;
-            m.indices.extend(idx.iter().filter(|&&i| i < n).map(|i| base + i));
+            m.batches.push((start, m.indices.len() as u32 - start));
         }
-        let n = m.indices.len() / 3 * 3;
-        m.indices.truncate(n);
         (!m.indices.is_empty()).then_some(m)
     }
 }
@@ -348,6 +356,19 @@ impl EffectLibrary {
     pub fn model(&self, pack: PackId, id: u32) -> Option<&Arc<ModelMesh>> {
         let find = |p: PackId| self.packs.get(p)?.meshes.iter().find(|(i, _)| *i == id).map(|(_, m)| m);
         find(pack).or_else(|| find(CORE_PACK))
+    }
+
+    /// The pack holding effect model `id` for an effect of `pack` (own, then
+    /// core; `0x00F2CFB0`).
+    pub fn model_pack(&self, pack: PackId, id: u32) -> Option<PackId> {
+        let has = |p: PackId| self.packs.get(p).is_some_and(|k| k.meshes.iter().any(|(i, _)| *i == id));
+        if has(pack) {
+            Some(pack)
+        } else if has(CORE_PACK) {
+            Some(CORE_PACK)
+        } else {
+            None
+        }
     }
 
     pub fn effect(&self, pack: PackId, id: u32) -> Option<&EffectDef> {
