@@ -134,6 +134,20 @@ pub struct Effects {
     pub player: Option<Vec3>,
     /// Lights the effects carry this tick.
     pub lights: Vec<Light>,
+    /// Effect models (`esp12`) of this tick: the interface for the model
+    /// renderer (`mgrr_fx::ModelDraw`: model, world matrix, batch range,
+    /// `Vfx*` shader from `shadersetting.bxm`, colour, constants, textures;
+    /// `docs/fx.md` "Effect models"). Until the renderer draws them the fx
+    /// pass draws a stand-in (`EffectInstance::ribbons`).
+    pub models: Vec<mgrr_fx::ModelOut>,
+    /// Shells (`esp60`) of this tick: an extra pass of the followed
+    /// character's model (`mgrr_fx::esp_model::ShellDraw`): (the effect's
+    /// character `Live::track`/`owner`, effect pack, draw). Not drawn yet
+    /// (the model renderer's).
+    pub shells: Vec<(Option<u64>, PackId, mgrr_fx::esp_model::ShellDraw)>,
+    /// The global value type-114 objects request this tick (`0x01BE5568`,
+    /// 0..2; its reader is not traced).
+    pub global_value: Option<i32>,
     /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
     /// Camera-shake requests (`esp20`) and screen blurs (`esp09`) of this
@@ -175,6 +189,9 @@ impl Effects {
             view: None,
             player: None,
             lights: Vec::new(),
+            models: Vec::new(),
+            shells: Vec::new(),
+            global_value: None,
             sounds: Vec::new(),
             shakes: Vec::new(),
             blurs: Vec::new(),
@@ -394,6 +411,19 @@ impl Effects {
         }
     }
 
+    /// The exe's owner stop (`0x00F430B0`: every live object of the owner —
+    /// `None` = all, owner id 0x80000000 — is stopped by `0x00EDBE30`:
+    /// after `delay` frames it fades out over `fade` frames; objects whose
+    /// movement block has 0x8000 stay unless `all`). Game objects call it
+    /// through the model API `0x00A8C9B0` / `0x00A8C9F0` (per effect
+    /// controller) and the script wrappers `0x00DFFCD0..` (by owner, or all
+    /// at a phase change); it is what ends objects without lifetime or fade.
+    pub fn fade_owner(&mut self, owner: Option<u64>, delay: f32, fade: f32, all: bool) {
+        for l in self.live.iter_mut().filter(|l| owner.is_none() || l.owner == owner || l.track.is_some_and(|t| Some(t.0) == owner)) {
+            l.fx.fade_out(delay, fade, all);
+        }
+    }
+
     pub fn time(&self) -> f32 {
         self.frame as f32 / mgrr_fx::STEP_HZ
     }
@@ -443,10 +473,8 @@ impl Effects {
         let dt = self.time_scale;
         let view = self.view;
         self.lights.clear();
-        // Sound cues of this tick only. DEVIATION: not posted; `esp25`'s id
-        // (FWK u32 1, e.g. 0x1EB3) indexes a sound table not traced yet.
-        self.stats.sounds += self.sounds.len();
-        self.sounds.clear();
+        // Sound cues accumulate until `step_effects` hands them to the sound
+        // queue (`esp25`: Wwise event ids, `mgrr_fx::SoundCue`).
         self.shakes.clear();
         self.blurs.clear();
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
@@ -454,9 +482,20 @@ impl Effects {
         let pdt = self.player_time_scale;
         let mut calls = Vec::new();
         let mut owner_calls = Vec::new();
+        // The effects' ray test (`0x009D60A0`, debris bounces): the stage
+        // collision (every hit is the stage, `0x009D6110`).
+        let ray = |a: Vec3, b: Vec3| -> Option<(Vec3, Vec3, bool)> {
+            let w = world?;
+            let d = b - a;
+            let len = d.length();
+            if len <= 1e-6 {
+                return None;
+            }
+            w.raycast_except(a, d / len, len, crate::collision::CollisionWorld::invisible_wall).map(|h| (h.point, h.normal, true))
+        };
         for l in &mut self.live {
             l.fx.flags = flags;
-            l.fx.step(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref());
+            l.fx.step_with(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref(), Some(&ray));
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
             l.fx.take_attr_calls(&mut calls);
@@ -473,6 +512,16 @@ impl Effects {
         }
         self.stats.lights = self.lights.len();
         self.live.retain(|l| !l.fx.finished());
+        self.models.clear();
+        self.shells.clear();
+        self.global_value = self.live.iter().filter_map(|l| l.fx.global_value()).fold(None::<(i32, i32)>, |b, v| if b.is_none_or(|b| b.1 <= v.1) { Some(v) } else { b }).map(|v| v.0);
+        let mut shells = Vec::new();
+        for l in &self.live {
+            l.fx.models(&self.lib, &mut self.models);
+            l.fx.shells(&mut shells);
+            let who = l.track.map(|t| t.0).or(l.owner);
+            self.shells.extend(shells.drain(..).map(|(p, d)| (who, p, d)));
+        }
         // `MGRR_FX_LOG=1`: the live effects once a second.
         if self.frame.is_multiple_of(60) && std::env::var_os("MGRR_FX_LOG").is_some() {
             let list: Vec<String> = self
@@ -710,6 +759,8 @@ fn step_effects(
     cams: Query<(&GlobalTransform, &Camera), With<crate::camera::GameCamera>>,
     stage: Option<Res<StageInfo>>,
     world: Option<Res<crate::collision::CollisionWorld>>,
+    mut queue: ResMut<crate::audio::SoundQueue>,
+    mut positions: ResMut<crate::audio::SoundPositions>,
 ) {
     let target = clock.tick;
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
@@ -743,6 +794,17 @@ fn step_effects(
         };
         let points = if fx.trail.is_some() { fx.last_blade.map(|(b, t)| (b, t, active)) } else { None };
         fx.step(points, world.as_deref());
+    }
+    // `esp25`: post the effects' sounds on their own sound objects and move
+    // the following ones (`0x00E5E130` / `0x00E58E40`).
+    let now = clock.seconds();
+    let cues = std::mem::take(&mut fx.sounds);
+    fx.stats.sounds += cues.iter().filter(|c| c.post).count();
+    for c in cues {
+        positions.0.push((c.object, c.position));
+        if c.post {
+            queue.post(c.event.to_string(), c.object, now);
+        }
     }
     fx.last_blade = blade;
 }

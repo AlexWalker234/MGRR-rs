@@ -108,6 +108,110 @@ motion camera key: the parent tilt in the roll is not applied).
 Counted per row (a row with several addresses counts once): 46
 translated, 20 partial, 5 not started.
 
+## Gameplay logic 1:1 pass (11b / 13c) — coverage summary
+
+Counted per row below (a row with several addresses counts once).
+
+| Subsystem | Before this pass | After |
+|---|---|---|
+| Game camera (`cCameraGame`, `Camera::StateNormal`) | 3 / 31 translated (10 %) | 20 / 31 translated (65 %), 6 partial, 5 not started |
+| Raiden's actions, combos, parry, hit stop, jump | 3 / 31 translated (10 %) | 15 / 31 translated (48 %), 14 partial, 2 not started |
+| Enemy caution manager (`cEnemyCautionStateManager`) | 0 / 14 (0 %) | 6 / 14 translated (43 %), 4 partial, 4 not started |
+| RAY (`Em0200` / `Em020a`, `docs/bosses.md`) | unchanged by this pass | unchanged |
+
+### Game camera — 20 / 31 translated, 6 partial, 5 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00DC7BC0` | `cCameraGame_update` | partial | `FollowCam::tick`: velocity rate 0.15 / 0.35 (`+0x6E0`), manual flag, R3; only `StateNormal` (+ the inferred lock-on overlay) |
+| `0x00DC2F50` | `cCameraGame_selectState` | partial | R3 → `0x00DA0D70`; the other states not chosen |
+| `0x00DB0EE0` | `CameraFactor_readData` | translated | entry layout `+0x10..+0x78` (`CamFactor`) |
+| `0x00DA3530` | factor defaults | translated | `CamParams::default` |
+| `0x00DAE980` | target entry by `ValueFlag` | translated | `CamFactors::target`; groups 31 fov, 30 dist, 29 pivot, 28 AngX, 27 AngY, 26 follow, 25 AngX delay |
+| `0x00DAEB80` | entry selection | partial | `CamFactors::select`: `Flag` bit 31, motion / phase ranges; object ids, areas, situations, sub-phases not evaluated |
+| `0x00DB17F0` | factor work init | translated | `FactorWork::new` (collapse 60 f, limits from `<Common>`, first update resets) |
+| `0x00DC25C0` | factor work update | translated | `FactorWork::update`: ease / delay clocks, AngX control delay, limit ease |
+| `0x00DBAFD0` | current values | translated | `FactorWork::compute` |
+| `0x00DB51C0` | ease value | translated | `Ease::value` (`_CIpow` cases included) |
+| `0x00DA58C0` | S curve | translated | `s_curve` |
+| `0x00DD1F30` | `CameraStateNormal_update` | translated | `FollowCam::tick` order |
+| `0x00DD0E40` | automatic pitch / yaw | partial | `auto_follow`; the high-target pitch case and `0x00DCC900` not |
+| `0x00DB1AB0`, `0x00DBB350` | AngX follow | translated | types 0 / 3 / 4 (1 / 2 are lock-on types) |
+| `0x00DBB3D0`, `0x00DC2D90` | AngY follow | translated | types 0 / 3 / 4 |
+| `0x00DB3540` | `Camera_followPivot` | translated | target point 1.4 m, `ViewFollowH/V` |
+| `0x00DB9880` | stick / mouse input | translated | squared response, dead zones 0.1 / 0.2, 8°/f cap, R3 reset turn |
+| `0x00DA7500`, `0x00DA7570` | sensitivity options | translated | option 5 = 1; inversion flags |
+| `0x00DBD4B0` | distance | translated | `update_dist` (+1 m with enemies within 12 m: `0x00B85D20` → `0x00C4D9A0`); override slots not |
+| `0x00DC4950` | angles | translated | `apply_angles` (150° rule, `atan(3/d)` scale); the timed turn `+0x7C4` not |
+| `0x00DA90C0`, `0x00DA0E40` | pitch / yaw apply | translated | velocity smoothing, 3° step, pitch limits |
+| `0x00DB36C0` | `Camera_updateLookAt` (the eye) | translated | eye height smoothing 0.2, ±1.7 m, off for 120 f after input |
+| `0x00DB82C0` | "camera handled" flag | translated | `update_manual` |
+| `0x00DA0D70` | R3 reset start | translated | |
+| `0x00DB9090` | pivot offset → world | translated | `offset_world` |
+| `0x00DD03E0` | final view | partial | offset + wall test; event blend, shake / sway, collision of other states not |
+| `0x00DCAD20` | wall test | translated | `wall_test` |
+| `0x00DC9770` | camera sphere cast (Havok, layer "CameraGame") | partial | our BVH sweep; Havok's object filter `0x00DBEA90` approximated by skipping `musen` walls |
+| `0x00DCC900`, `0x00DCA7C0` | wall steering while running | not started | |
+| `0x00DBE570`, `0x00DA5CD0` | camera override slots | not started | |
+| `0x00DB8AD0`, `0x00DA0060` | state blend | not started | |
+| `0x00DBE1B0` | hand-held sway | not started | |
+| `0x00DD1CF0`, `0x00DC6F70`, `0x00DB2B80`, `0x00DC6ED0` | `Camera::StateLockOn` (vtable `0x016C3F34`) | not started | inferred overlay kept (`lock_on_overlay`) |
+
+### Raiden — 15 / 31 translated, 14 partial, 2 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00C104B0` | `Pl0000` action dispatcher (input handlers) | partial | the attack / parry handlers below; others in `controller.rs` as before |
+| `0x00C05000` (+ table `0x00C054D4`) | action behaviour jump table | partial | mapped for 0x4F..0x53, 0x6B, 0xB7..0xBC |
+| `0x00C070A0` | attack chooser | partial | light → `0x00C059E0`, strong → `0x51` (state −1); sub-weapon blade types 1..5, ninja-run / dash attacks (`0x74` / `0x75` / `0x69` / `0x6E`) not |
+| `0x00C059E0` | light attack | partial | node graph; the hold `0x53` and the directional `0x61` not |
+| `0x00B7E9B0` | `Pl0000_pickRandomComboNode` | translated | `combo::pick_next` |
+| `0x018A8010`, `0x018A809C` | combo node table / roots | translated | `combo::NODES` / `ROOTS` |
+| `0x00DDE2D0` | the game's LCG | translated | `combo::Lcg` |
+| `0x00B97C70` | `0x4F` light node | translated | blend 1/6 s, homing in the bit-5 window |
+| `0x00B97F00` | `0x50` link | translated | then `0x4F` with blend 4 f |
+| `0x00B98190` | `0x51` strong tree | translated | `combo::strong_next` / `strong_map` |
+| `0x00C08CA0` | strong transitions | translated | `combo::strong_step` |
+| `0x00B986A0`, `0x00C09080` | `0x52` rush + its input | partial | phases and timers; the loop's speed-up per press not |
+| `0x00B9B1D0` | `0x6B` / `0x6C` specials | partial | unit only; the hold extension `0x27A` / `0x27B` not |
+| `0x00C088E0`, `0x00C08B10`, `0x00C0FFA0` | light / link / strong handlers | partial | combo windows (bits 1 / 25), move cancel at stick 300 / run 900 |
+| `0x00B8CD60` | `Pl0000_tryParry` | translated | buffer + target within 60° |
+| `0x00A9A4C0` | `Pl0000_updatePadInput` | partial | press buffers, parry buffer (stick 1–14 f); other buffers not |
+| `0x00B96BD0` | parry stance `0xB7` | translated | snap, bit-11 window |
+| `0x00B96FA0` | parried `0xB8..0xBC` | translated | units `0x3E0` / `0x3DA` / `0x3DB` / `0x3DC`, bit-11 slow |
+| `0x00BE9590` | `Pl0000_enemyHitCheck` | partial | parry window, perfect = Flag1 bit 12/13/14 by difficulty; the record flags `0x100` (guard break) / `0x1000` not produced by our enemies |
+| `0x00C04430` | Raiden's damage handler | not started | reaction levels from the hit level (`<4` 0, 4–5 `0xC5`, 6–7 `0xC6`, 8–10 `0xC9` / `0xCB`) located |
+| `0x00B7AB80` | hit stop (`+0x343C`) | translated | `Slow::hit_stop` |
+| `0x00ABB5E8` | `Flag0` bit 14 / 15 / 16 hit stops | translated | 0.01 / 0.05 / 0.1 |
+| `0x00BC27A0` | `Pl0000_updateSlow` | partial | hit-stop group scale added; groups as before |
+| `0x00B8AE90`, `0x00B8AD30` | `Pl0000_jumpVelocity` | translated | |
+| `0x00BAB960`, `0x00BDEE30`, `0x00BABA60`, `0x00BABBC0` | `JumpStatePl0010` | partial | units 0x5B / 0x5C → 0x5E / 0x5F, air velocity, landing; the vertical rise (proxy gravity off) not translated |
+| `0x00BDE9A0` | `FreeFallStatePl0010_execute` | partial | air velocity |
+| `0x00C0EB60` | idle handler | partial | walk above 300, run above 900 |
+| `0x00B79E20` | `Pl0000_initButtonMasks` | translated | (earlier) |
+| `0x008EBEC0` | `CharacterControl_createCapsule` | translated | 1.8 / 0.35 (earlier) |
+| `0x00BC9930` | `Pl0010Constant_read` | translated | offsets `+0x14C..` (kMaxVelocityOfJump `+0x15C`) |
+| `hkpCharacterProxy` setup | slope / step / snap | not started | |
+
+### Enemy caution manager — 6 / 14 translated, 4 partial, 4 not started
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update`; the noise test `0x00C46EF0` and the group sharing `0x00A88C40` not |
+| `0x00A82B40` | table install | translated | `CautionRow::install` (yaw limits squared) |
+| `DAT_018A7C18` (`DAT_018A7B88` alt) | caution table | translated | `DEFAULT_TABLE` |
+| `0x00A88B50`, `0x00A85340` | set level | translated | `set_level` |
+| `0x00A87FF0` | level up | translated | `up` |
+| `0x00A88080` | battle | translated | `battle` |
+| `0x00A87EA0` (+ `0x00A873E0`..`0x00A877B0`) | level change and callbacks | partial | enter 2 / 3 / 4; exits (`vtable +0x2A4` / `+0x2A8`) not |
+| `0x00A85AA0` | target height 2.1 m | translated | |
+| `0x00A853D0` | line of sight | partial | a ray to the body's middle |
+| `0x00B48ED0` | `Em0010_onNotice` | partial | action 4 |
+| `0x00B490E0`, `0x00B491F0` | drop-back callbacks (`0x20` / `7`, `0x21`) | not started | |
+| `0x00A85670`, `0x00A85780` | group alert | not started | inferred corps alert kept |
+| `0x00B3FF10` | target point update | not started | |
+| `0x00B403F0` | enemy message handler | not started | messages 1 → notice, 2 → battle, `0x17` RPG fire … |
+
 ## Front-end, saves, HUD (subsystem 17)
 
 | Address | Name | Subsystem | Status | Notes |
@@ -183,8 +287,15 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 21 | 17 | 226 |
-| **Total** | **361** | **81 (22%)** | **44** | **236** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 42 | 25 | 197 |
+| Type helpers (model shader jack, shells, debris, strips, trails, tiles, globals, owner stops) | 65 | 50 | 15 | 0 |
+| **Total** | **426** | **152 (36%)** | **67** | **207** |
+
+Part 2 (`fx-1to1`, 2026-10-05) added types 11 / 12 (effect models + the
+`ModelShaderJack`), 60 (shells), 32 (debris), 5 / 34 (two-point strips),
+13 (tiled / border-faded quads), 3 / 24 (trails), 19 (projected), 25
+(sounds), 114 (global value), the owner stop, and found the factory's types
+34 / 44 / 53 the first survey missed (`re/ca/esp_types.txt`).
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -289,7 +400,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00EDBE30` | stop (delay, fade; `MOVE` bytes 0x152 / 0x153 override) | T | `Esp::stop`; `+0x6C` 0x20 guard taken from the caller |
 | `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id) | P | `EffectInstance::fade_out`; which game objects stop which effects is not traced (`sim.rs` keeps its 10 s cleanup of endless objects) |
 | `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
-| `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | open: what ends objects of lifetime 0 that never fade (core 131 record 6, a full-screen flash, call `0x7204` with no owner) once their instance has died; no kill found in `0x00F201E0`, `0x00F128E0`, `0x00F422C0`; `sim.rs` keeps its 10 s cleanup |
+| `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | objects outlive their instance (no kill on its death, `0x00EF79A0` only ends the instance); an object without lifetime / fade (core 131 record 6, a screen flash) ends only by an owner stop: its controller (`+0x84`) lists it (`0x00EAA260` → `+0x98`) and `0x00EAA5B0` / `0x00F430B0` fade it (`0x00EDBE30`); game objects call these (`0x00A8C9B0` / `0x00A8C9F0` from ~100 character-code sites, script wrappers `0x00DFFCD0..` with owner 0x80000000 = all at phase changes). `sim.rs` keeps its 10 s cleanup until those owners call `Effects::fade_owner` |
 
 ### Draw path
 
@@ -316,13 +427,88 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 ### Type-specific slots
 
 `re/ca/esp_types.txt` maps every type to its vtable (slot 1 init, 2 update,
-4 draw). Types whose update is `0x00F12A40` (0, 18, 39, 51, 52, 117, 118)
-step exactly as translated; every other type currently runs the shared core
-(`0x00F2D190` + `0x00F12A40`) with the older per-class code in `sim.rs` on
-top: spawners 1 / 2 / 18, trails 3 / 24 / 27 / 29 / 31 / 33 / 50, strips
-5 / 6 / 21 / 34 (`trail.rs`), models 12 / 47 / 60, bursts 40..48, light 8,
-ambient 7, projected 19, sound 25, flag 105 — each **P**. All other types
-(9, 20, 104, 114, ...) are not run.
+4 draw); 34 (`0x00F360D0` / `0x00F1A9B0` / `0x00F27B30`), 44 (`0x00F379B0`
+/ `0x00F1C620` / `0x00F37BD0`, a multi-particle) and 53 (`0x00F38E60` /
+`0x00F25110`, type 12's init) are registered through `LAB_` create
+functions the first survey missed. Types whose update is `0x00F12A40` (0,
+18, 39, 51, 52, 117, 118) step exactly as translated. Translated classes
+below; still on the older per-class code in `sim.rs` (**P**): spawners 1 /
+2, trails 27 / 29 / 31 / 33 / 50, bursts 40 / 42 / 43 / 46 / 48, ambient 7,
+flag 105. Not run: 6 / 21 (strips with other point sources), 26 (a force
+field registered in the manager's 32-slot list `+0x1C10` by `0x00ECB4F0`;
+its reader is not found), 36, 44, 47, 100 (range light: draw type 0x49 /
+0x4A, `0x009D6170` / `0x009D6280` constants, the `g_ViewPos` source not
+traced), 101, 103, 109, 135, ...
+
+Effect models (types 11 / 12; `crates/mgrr-fx/src/esp_model.rs`, output
+`ModelDraw` = `Effects::models`, drawn by the model renderer; the fx pass
+keeps a stand-in):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F38E60` / `0x00F38C30` | type 12 / 11 init | P | `ModelProxy::init`; the child effect on the model (FWK byte 0x13, never set in the data) not started |
+| `0x00F38A30` / `0x00F2CFB0` | model object, model id `MJSG+0x14` (pack, else core; 0xF000.. fixed slots) | P | the model object is the renderer's |
+| `0x009F6260` | batch range (FWK byte 0x17 − 1, −2 random; model 0 = one batch, no jack) | T | |
+| `0x009F2A20`, `0x009DD0D0`, `0x00F8EE60` | the jack: textures, UV scrolls, curves, constants | T | |
+| `0x009D25B0` → `0x00FAE800`, table `0x018DAFB0` (`0x00FAD470`) | the `Vfx<00/10/20/30>_<5 letters>` shader | T | `ShaderKey`; names resolve through `shadersetting.bxm` |
+| `0x009DD2E0` / `0x009DD430` | render settings per batch material | P | `ModelRender` raw (blend byte `MJSG+0x16`, layer / group, flags) |
+| `0x00EF7EC0` / `0x00EF7FE0` | the model's motion (`MJSG` bytes 0x10..0x12) | – | no core / R-00 effect model has motions |
+| `0x00F23160` → `0x00F15F30` / `0x00F22F80` → `0x00F15360` | update | P | modes 3 / 4 (`0x00F03640`, the mode-4 matrix) unused by the data; the ≥ 500 m frustum test is the renderer's |
+| `0x00F0F590`, `0x00EE0200` | model matrix (bone, `+0x200`, camera-ward `TEX` f2, camera-facing mode, X→Y→Z rotation, scale, pivot `MJSG` f1..f3) | T | `model_world` |
+| `0x00F02FA0` | upright camera-facing matrix (mode 5) | P | Z / X product order from the call order |
+| `0x00ED8080` / `0x00DDE510` | face the motion (mode 2) | T | |
+| `0x00EF7BD0` → `0x009F0FC0`, `0x009DCE10`, `0x009DD660` | jack step (skipped while dt == age) | T | |
+| `0x009ECCA0` → `0x009E6CC0` | batch parameters (colour, alpha ≥ 0.01, UV transforms by size, textures) | T | `ModelProxy::draw` |
+| `0x00EC90D0` / `0x00EC6E40` | texture flipbook (chop-mode rounding) | T | `TexAnim` |
+| `0x00EC9270` / `0x00EC9530` / `0x00EC94A0` | UV scroll (scale, speed ± random, decay, quarter turns) | T | `UvScroll` |
+| `0x00ECA5A0` / `0x00ECA680` / `0x00EC8EA0`, `0x00ECA3B0` / `0x00ECA490` / `0x00EC8C70` | fresnel / distortion curves (fade-in / hold / decay, linear keys) | T | `Curve`; the spline keys (flag 0x40000000) are used by no record |
+
+Shells (type 60; `ShellProxy`, output `ShellDraw` = `Effects::shells` for
+the followed character's renderer):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x009F5C20`, `0x009DB5D0`, `0x009E5390`, `0x009F1D70`, `0x009DB710` | init: render slot / layer, jack, batch range, thickness | T | |
+| `0x009E5290` → `0x009DBA90`, `0x009D16E0` | update | T | |
+| `0x009F5DE0` | the packet for `0x009F23B0` (mode 0..5, textures, curves) | T | drawing it (`espmodelshadershellpolygon*`) is the renderer's |
+
+Debris (type 32; `crates/mgrr-fx/src/esp_debris.rs`, drawn as `ModelDraw`
+with the model's own materials):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F35BC0` | init | P | the model's motion (bytes 0x10 / 0x12) not played |
+| `0x00F2A8A0` | update: ray test every 3.999 frames (after 6), reflection, restitution, bounces, group start at the hit | T | `DebrisProxy::collide`; the game passes the stage collision (`step_with`) |
+| `0x00F26E90` / `0x00F27000` / `0x00EE0710` | texture, model, batches | P | render settings raw |
+| `0x00EFEE50` / `0x00F22BB0` | model matrix (pivot `TEX` f5 / f6) / colour, texture, UV | P | kinds 1 / 5 |
+
+Two-point strips (types 5 / 34; `crates/mgrr-fx/src/esp_strip.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2E1E0`, `0x00F2E570`, `0x00F360D0` | inits | T | type 5 needs the owner's model (bone B) |
+| `0x00F13B20` / `0x00F1A9B0` | updates | P | the parent motion `+0x3B0` not added; 34's stop test `0x00ED90D0` *inferred* as `0x00ED7C20` |
+| `0x00EE29D0` / `0x00ED6550` | Hermite positions / UVs | T | including the game's A/B mix-up for short segments |
+| `0x00EE3FD0` / `0x00ED6FF0`, `0x00E13960` | natural-spline bands / UVs, factor table | T / P | the UV mode-1 terms `0x01EE11F8` / `FC` (never written) taken as 0 |
+
+Trails (types 3 / 24; `crates/mgrr-fx/src/esp_trail.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F12B50`, `0x00F2DF00`, `0x00F34B70` | inits | T | |
+| `0x00F12E40` / `0x00F2A260` → `0x00F233D0` | updates | P | parent motion not added |
+| `0x00F18340` | 24's ray-tested bounces / ground plane | P | the hit is not turned back into bone space (`0x00EFD1F0`) |
+| `0x00EE0D40` / `0x00ED5520` / `0x00ED6110` | ribbon / UVs / scroll | T | |
+
+Others:
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2FBC0` / `0x00F16B60` / `0x00F2FF00` | type 13 init / update / draw (FVWK UV scroll, size tiling, quarter turns, 9-slice border fade) | T / P / T | camera roll taken as 0; drawn as ribbons in world space |
+| `0x00F34080` / `0x00F17700` / `0x00F342B0` | type 19 (projected: bone-anchored mode 1, world mode 0) | T / T / P | occlusion query not run; behind the camera hidden |
+| `0x00F34D30` / `0x00F18B70` | type 25: event id = `(s0 · 10000 + s1) · 10000 + s2`, posted at the object (`0x00E5E130`), s3 = 1 follows (`0x00E58E40`) | T / P | owner-visibility gate (byte 0x10) not applied |
+| `0x009D94E0` / `0x009D95D0` / `0x009CF120` | type 114: global value request by priority | T | `0x009F3EC0` stores it in `0x01BE5568`; its reader is not found |
+| `0x00F430B0` / `0x00EAA5B0` | owner stops (all / by owner / by controller list `+0x84` → `+0x98`) | T / P | `Effects::fade_owner`; the game objects' call sites (`0x00A8C9B0` / `0x00A8C9F0`, script `0x00DFFCD0..`) are gameplay code |
 
 Attribute calls (type 104, `EffectHitSystemProxy`; `crates/mgrr-fx/src/esp_attr.rs`,
 the surface test and `EffectAttr.bxm` lookup in `mgrr-game` `Effects::run_attr_call`):

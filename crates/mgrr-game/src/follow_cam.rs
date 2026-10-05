@@ -1,61 +1,202 @@
-//! The gameplay follow camera, driven by the game's camera factor data:
-//! `CameraFactorStandard.bxm` (per-motion / phase entries), the
-//! `<Common>` limits of `CameraFactorGeneral.bxm` and the sensitivity range
-//! of `CameraFactorGranular.bxm` (loaded by `0x00DBA8F0` / `0x00DBA7C0` /
-//! `0x00DBA700`; one entry is parsed by `CameraFactor_readData`
-//! `0x00DB0EE0`).
+//! The gameplay camera: `cCameraGame` (vtable `0x016A6BC4`, update
+//! `0x00DC7BC0`) in its `Camera::StateNormal` state (vtable `0x016C300C`,
+//! enter `0x00DC4700`, update `0x00DD1F30`), translated from the exe, driven
+//! by the game's camera factor data: `CameraFactorStandard.bxm` (per-motion /
+//! phase entries, one entry read by `CameraFactor_readData` `0x00DB0EE0`), the
+//! `<Common>` values of `CameraFactorGeneral.bxm` and the sensitivity range of
+//! `CameraFactorGranular.bxm`.
 //!
-//! Each entry applies when the player's current motion number is in one of
-//! its `IncMotion` ranges and in none of its `ExcMotion` ranges (and its
-//! phase / area / situation conditions hold); the first match in file order
-//! wins, the unnamed last entry is the default. `ValueFlag` bits 31..25
-//! select the parameter groups an entry sets (fov, distance, follow rates,
-//! pivot offset, pitch, yaw, …); the others keep the default's. When the
-//! entry changes, every group eases to its new values over its `EaseFrame`.
+//! Per 60 Hz tick, in the exe's order (`docs/player.md` "Camera"):
 //!
-//! The camera (`Camera::StateNormal`, vtable `0x016C300C`, update
-//! `0x00DD1F30`): a pivot 1.4 m above Raiden's feet followed with the
-//! per-frame rates `ViewFollowH` / `ViewFollowV` (`0x00DB3540`); the look-at
-//! point is the pivot plus `PivotOffset` in camera space (x = the
-//! over-the-shoulder offset) with its height smoothed once more
-//! (`0x00DB36C0`); the eye `Dist` behind it at the current yaw and pitch; the
-//! mouse / right stick turn it; the pitch returns to `AngX` at `AngXFollow`
-//! once there was no vertical input for `DelayAngXByControlFrame` frames,
-//! within the `<Common>` limits; entries with `AngYType` 2 swing the yaw
-//! toward `AngY` off Raiden's back at `AngYFollow`; walls pull the eye in.
+//! 1. the factor work (`0x00DC25C0`): the entry for the player's motion
+//!    (`0x00DAEB80`); on a change the current values become the "from"
+//!    block, the entry (over the built-in defaults `0x00DA3530`, by
+//!    `ValueFlag` group, `0x00DAE980`) the target, and each of the 7 groups
+//!    (fov, distance, pivot offset, pitch, yaw, follow rates, pitch delay)
+//!    eases over its `EaseFrame` after its `DelayFrame`; the current values
+//!    are lerped with the ease curve `0x00DB51C0` / `0x00DA58C0`
+//!    (`0x00DBAFD0`);
+//! 2. the angular smoothing rate: 0.15 while Raiden moves, else 0.35;
+//!    the "camera handled" flag (`0x00DB82C0`) and R3 (`0x00DA0D70`);
+//! 3. `Camera::StateNormal`: field of view; the automatic pitch / yaw
+//!    (`0x00DD0E40`: the entry's `AngX` / `AngY` follow, else, while Raiden
+//!    runs, the pitch back to 7° and the yaw toward his back); the target
+//!    point follow (`0x00DB3540`); the stick / mouse (`0x00DB9880`); the
+//!    distance (`0x00DBD4B0`); the angles (`0x00DC4950`: velocity smoothed,
+//!    pitch limits); the eye (`0x00DB36C0`);
+//! 4. the view (`0x00DD03E0`): the pivot offset in camera space
+//!    (`0x00DB9090`) and the wall test (`0x00DCAD20`).
 //!
-//! DEVIATION: the follow and look-at code is the exe's; the angle and
-//! distance part (`0x00DBE570`, `0x00DC4950`) was not traced: the stick
-//! speeds, the pitch return, the yaw types and the wall probe (a sphere cast)
-//! are inferred. See `docs/player.md`.
+//! Angles: the exe's pitch (`+0x360`) is positive with the camera above the
+//! target looking down; `pitch` here keeps the old convention (+ = looking
+//! up) for the callers and is `-ax`. The yaw (`+0x364`) is `atan2(dx, dz)` of
+//! the view direction in both.
+//!
+//! DEVIATION / not translated yet: the wall steering while running along
+//! walls (`0x00DCC900` / `0x00DCA7C0`), the camera override slots
+//! (`0x00DBE570`, `0x00DA5CD0`), the camera blend between states
+//! (`0x00DB8AD0`), the high-target pitch case of `0x00DD0E40`, the hand-held
+//! sway (`0x00DBE1B0`) and every other `Camera::State*` (lock-on is still the
+//! inferred overlay below, Blade Mode the aim view).
 
 use crate::collision::CollisionWorld;
 use crate::input::PadState;
 use anyhow::{Context as ContextExt, Result};
 use bevy::prelude::*;
 use mgrr_formats::bxm::{Bxm, Node};
+use std::f32::consts::{FRAC_PI_2, PI};
 
-/// Followed point above the feet before `PivotOffset` (`0x00DB3540`,
-/// `DAT_0163C148`), the distance below which it does not move
-/// (`DAT_0163CCE0`), and the extra smoothing of the look-at height
-/// (`0x00DB36C0`: 0.2 a frame, clamped to 1.7 m).
+/// Height of the followed target point above the feet (`0x00DB3540`,
+/// `DAT_0163C148`) and the distance below which it does not move
+/// (`DAT_0163CCE0`).
 pub const PIVOT_HEIGHT: f32 = 1.4;
 pub const FOLLOW_DEADZONE: f32 = 0.01;
-pub const LOOK_Y_RATE: f32 = 0.2;
-pub const LOOK_Y_MAX_LAG: f32 = 1.7;
-/// Full-stick turn rates (rad/s; inferred).
-pub const YAW_SPEED: f32 = 3.0;
-pub const PITCH_SPEED: f32 = 1.6;
-/// Mouse: radians per pixel at sensitivity 1 (inferred).
-pub const MOUSE_YAW: f32 = 0.0045;
-pub const MOUSE_PITCH: f32 = 0.0035;
-/// Wall-avoidance probe radius and margin (inferred).
-pub const PROBE_RADIUS: f32 = 0.2;
+/// Eye height smoothing (`0x00DB36C0`: 0.2 a frame, at most 1.7 m off).
+pub const EYE_Y_RATE: f32 = 0.2;
+pub const EYE_Y_MAX_LAG: f32 = 1.7;
+/// Frames the eye height smoothing and the pitch return stay off after
+/// camera input (`DAT_0163CB98`).
+pub const CONTROL_FRAMES: f32 = 120.0;
+/// Stick → angle (`0x00DB9880`): stick units × (1/255) × 0.1, dead zones
+/// 0.1 (yaw) / 0.2 (pitch), squared response × 0.4 rad per frame, capped at
+/// 8° a frame (`0x00DB89B0` / `0x00DB8A40`).
+pub const STICK_SCALE: f32 = 0.1 / 255.0;
+pub const YAW_DEADZONE: f32 = 0.1;
+pub const PITCH_DEADZONE: f32 = 0.2;
+pub const INPUT_GAIN: f32 = 0.4;
+pub const INPUT_MAX: f32 = 8.0 * PI / 180.0;
+/// Automatic pitch / yaw at most 4° a frame (`0x00DA9380` / `0x00DA93F0`).
+pub const AUTO_MAX: f32 = 4.0 * PI / 180.0;
+/// Pitch the running camera returns to (`DAT_0164071C`, 7°, exe sign).
+pub const RUN_PITCH: f32 = 0.122_173;
+/// Angular velocity smoothing step limit (`DAT_0163D8FC`, 3°) and the
+/// applied pitch cap (`DAT_0163D308`, 4°).
+pub const VEL_STEP_MAX: f32 = 3.0 * PI / 180.0;
+pub const PITCH_VEL_MAX: f32 = 4.0 * PI / 180.0;
+/// Smoothing rate of the angular velocity (`+0x6E0`): `DAT_0163DAD0`
+/// while the player moves, `DAT_0163DEC0` otherwise.
+pub const VEL_RATE_MOVING: f32 = 0.15;
+pub const VEL_RATE_STILL: f32 = 0.35;
+/// `kLowerLimitOfWalk` (the camera's "player moves" test `0x00B95E30`).
+pub const MOVE_LIMIT: f32 = 300.0;
+/// Wall test (`0x00DCAD20`): sphere radius `DAT_0163DAD0` and the
+/// extension past the eye.
+pub const WALL_RADIUS: f32 = 0.15;
+pub const WALL_EXTEND: f32 = 0.5;
 
-/// The parameter groups of `EaseFrame` / `ValueFlag` (bits 31 down).
+/// `ValueFlag` / `EaseFlag` / `DelayFlag` group bits (`0x00DAE980`): group
+/// `g` is bit `31 - g`.
+pub const G_FOV: u32 = 0x8000_0000;
+pub const G_DIST: u32 = 0x4000_0000;
+pub const G_PIVOT: u32 = 0x2000_0000;
+pub const G_ANGX: u32 = 0x1000_0000;
+pub const G_ANGY: u32 = 0x0800_0000;
+pub const G_FOLLOW: u32 = 0x0400_0000;
+pub const G_ANGX_DELAY: u32 = 0x0200_0000;
 const GROUPS: usize = 7;
+/// Group indices (ease states `+0x178 + 0x10·g` of the factor work).
+const E_FOV: usize = 0;
+const E_DIST: usize = 1;
+const E_PIVOT: usize = 2;
+const E_ANGX: usize = 3;
+const E_ANGY: usize = 4;
+const E_FOLLOW: usize = 5;
 
-/// One camera parameter set (`0x00DB0EE0` layout `+0x10..+0x59`).
+/// Wraps an angle into [-π, π] (`0x00DDBA30`).
+pub fn wrap(a: f32) -> f32 {
+    let t = std::f32::consts::TAU;
+    let mut a = a;
+    while a < -PI {
+        a += t;
+    }
+    while a > PI {
+        a -= t;
+    }
+    a
+}
+
+/// `Math_approachAngle` (`0x00DDE210`): `cur + clamp(wrap(target − cur) ·
+/// rate, ±max)`, wrapped.
+pub fn approach_angle(cur: f32, target: f32, rate: f32, max: f32) -> f32 {
+    let d = (wrap(target - cur) * rate).clamp(-max, max);
+    wrap(d + cur)
+}
+
+/// The S curve `0x00DA58C0`: a blend (`s` < 1) of a linear and a half
+/// cosine / sine ramp around 0.5, or a power (`s` ≥ 1).
+pub fn s_curve(x: f32, s: f32) -> f32 {
+    if x < 0.5 {
+        let c = (FRAC_PI_2 * (x + x) + PI).cos() + 1.0;
+        if s < 1.0 {
+            (s * c + (1.0 - s) * (x + x)) * 0.5
+        } else {
+            0.5 * c.powf(s)
+        }
+    } else if x <= 0.5 {
+        0.5
+    } else {
+        let y = (x - 0.5) * 2.0;
+        let sn = (FRAC_PI_2 * y).sin();
+        if s < 1.0 {
+            (s * sn + (1.0 - s) * y) * 0.5 + 0.5
+        } else {
+            0.5 * sn.powf(1.0 / s) + 0.5
+        }
+    }
+}
+
+/// One ease state (`[duration, elapsed, s, a]`, evaluated by `0x00DB51C0`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ease {
+    pub dur: f32,
+    pub elapsed: f32,
+    pub s: f32,
+    pub a: f32,
+}
+
+impl Ease {
+    /// The groups' states (`0x00DC2D20`: s = 0.2, a = 1).
+    pub fn group(dur: f32) -> Ease {
+        Ease { dur, elapsed: 0.0, s: 0.2, a: 1.0 }
+    }
+
+    /// 0..1: `a` > 0 bends the time with a quarter sine (`a` ≥ 1:
+    /// `sin^(1/a)`), `a` < 0 with a quarter cosine, then the S curve.
+    pub fn value(&self) -> f32 {
+        if self.dur == 0.0 {
+            return 1.0;
+        }
+        let t = self.elapsed / self.dur;
+        let x = if self.a < 0.0 {
+            let a = -self.a;
+            let c = (t * FRAC_PI_2 + PI).cos() + 1.0;
+            if a < 1.0 {
+                a * c + (1.0 - a) * t
+            } else {
+                c.powf(a)
+            }
+        } else if self.a == 0.0 {
+            t
+        } else {
+            let sn = (t * FRAC_PI_2).sin();
+            if self.a < 1.0 {
+                self.a * sn + (1.0 - self.a) * t
+            } else {
+                sn.powf(1.0 / self.a)
+            }
+        };
+        s_curve(x, self.s)
+    }
+
+    /// Steps of the exe's group values (`1 / ((1 − e)·dur + 1)`): the share
+    /// of the remaining distance a value moves this frame.
+    pub fn step(&self) -> f32 {
+        1.0 / ((1.0 - self.value()) * self.dur + 1.0)
+    }
+}
+
+/// One parameter set in the exe's entry layout (`0x00DB0EE0` offsets
+/// `+0x10..+0x59`; defaults `0x00DA3530`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CamParams {
     pub fovy: f32,
@@ -79,25 +220,25 @@ pub struct CamParams {
 }
 
 impl Default for CamParams {
-    /// `CameraFactorStandard.bxm`'s default (last) entry.
+    /// The built-in defaults every entry starts from (`0x00DA3530`).
     fn default() -> Self {
         CamParams {
-            fovy: 0.872665,
+            fovy: 0.872_665,
             dist: 3.0,
             follow_h: 0.18,
             follow_v: 0.15,
             pivot: Vec3::ZERO,
-            ang_x: -0.122173,
+            ang_x: -0.122_173,
             ang_x_range: 0.0,
             ang_x_follow: 1.0,
-            ang_x_min: -1.39626,
-            ang_x_max: 1.39626,
+            ang_x_min: -1.396_26,
+            ang_x_max: 1.396_26,
             ang_x_delay: 120.0,
             ang_y: 0.0,
             ang_y_range: 0.0,
             ang_y_follow: 1.0,
             ang_y_apply_min: 0.0,
-            ang_y_apply_max: std::f32::consts::PI,
+            ang_y_apply_max: PI,
             ang_x_type: 0,
             ang_y_type: 0,
         }
@@ -108,22 +249,30 @@ impl Default for CamParams {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CamFactor {
     pub name: String,
+    /// `Flag` bit 31: the entry takes part in the selection (`0x00DAEB80`).
+    pub enabled: bool,
     pub inc_motion: Vec<(u32, u32)>,
     pub exc_motion: Vec<(u32, u32)>,
-    /// Requires a phase / area / situation this game state cannot meet yet.
+    /// Requires an area / situation / sub-phase this game state cannot
+    /// evaluate yet.
     pub needs_context: bool,
     pub phases: Vec<(u32, u32)>,
     pub value_flag: u32,
+    pub ease_flag: u32,
+    pub delay_flag: u32,
+    pub control_flag: u32,
     pub params: CamParams,
     pub ease: [f32; GROUPS],
+    pub delay: [f32; GROUPS],
     pub default_ease_in: f32,
+    pub default_ease_out: f32,
 }
 
-/// `CameraFactorGeneral.bxm` `<Common>`.
+/// `CameraFactorGeneral.bxm` `<Common>` (+ `<Battle>`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CamCommon {
     pub delay_ang_x_by_control: f32,
-    /// Degrees.
+    /// Degrees, exe sign (pitch limits of `+0x7B0` / `+0x7A0`).
     pub ang_x_min: f32,
     pub ang_x_max: f32,
 }
@@ -230,10 +379,13 @@ impl CamFactors {
         let mut entries = Vec::new();
         for d in bxm.root.children_named("Data") {
             let floats = |k: &str| -> Vec<f32> { d.attr(k).map(|v| v.split_whitespace().filter_map(|x| x.parse().ok()).collect()).unwrap_or_default() };
-            let ease_v = floats("EaseFrame");
             let mut ease = [15.0; GROUPS];
-            for (i, e) in ease_v.iter().take(GROUPS).enumerate() {
+            for (i, e) in floats("EaseFrame").iter().take(GROUPS).enumerate() {
                 ease[i] = *e;
+            }
+            let mut delay = [0.0; GROUPS];
+            for (i, e) in floats("DelayFrame").iter().take(GROUPS).enumerate() {
+                delay[i] = *e;
             }
             let params = CamParams {
                 fovy: attr_f(d, "Fovy"),
@@ -255,17 +407,26 @@ impl CamFactors {
                 ang_x_type: attr_u(d, "AngXType") as u8,
                 ang_y_type: attr_u(d, "AngYType") as u8,
             };
-            let needs_context = attr_u(d, "IncAreaFlag") != 0 || attr_u(d, "IncSituationFlag") != 0;
+            // Sub-phase conditions (`SubPhaseMin` crc) are not evaluated:
+            // such entries never apply here.
+            let sub_phase = d.child("IncPhase").is_some_and(|p| p.children_named("Data").enumerate().any(|(i, r)| attr_u(d, "IncPhaseFlag") >> i & 1 != 0 && attr_u(r, "SubPhaseMin") != 0));
+            let needs_context = attr_u(d, "IncAreaFlag") != 0 || attr_u(d, "IncSituationFlag") != 0 || sub_phase;
             entries.push(CamFactor {
                 name: d.attr("Name").unwrap_or_default().to_string(),
+                enabled: d.attr("Flag").is_none() || attr_u(d, "Flag") & 0x8000_0000 != 0,
                 inc_motion: ranges(d.child("IncMotion"), attr_u(d, "IncMotionFlag"), "MotNoMin", "MotNoMax"),
                 exc_motion: ranges(d.child("ExcMotion"), attr_u(d, "ExcMotionFlag"), "MotNoMin", "MotNoMax"),
                 needs_context,
                 phases: ranges(d.child("IncPhase"), attr_u(d, "IncPhaseFlag"), "PhaseMin", "PhaseMax"),
                 value_flag: attr_u(d, "ValueFlag"),
+                ease_flag: attr_u(d, "EaseFlag"),
+                delay_flag: attr_u(d, "DelayFlag"),
+                control_flag: attr_u(d, "ControlFlag"),
                 params,
                 ease,
-                default_ease_in: attr_f(d, "DefaultEaseIn"),
+                delay,
+                default_ease_in: d.attr("DefaultEaseIn").map_or(15.0, |_| attr_f(d, "DefaultEaseIn")),
+                default_ease_out: d.attr("DefaultEaseOut").map_or(15.0, |_| attr_f(d, "DefaultEaseOut")),
             });
         }
         let mut common = CamCommon::default();
@@ -289,110 +450,323 @@ impl CamFactors {
         Ok(f)
     }
 
-    /// Index of the entry for motion `motion_no` in phase `phase`.
+    /// Index of the entry for motion `motion_no` in phase `phase`
+    /// (`0x00DAEB80`): the first enabled entry whose conditions hold; a
+    /// condition list with no rows holds always. Object ids of `IncMotion`
+    /// rows are not compared.
     pub fn select(&self, motion_no: u32, phase: u32) -> Option<usize> {
         self.entries.iter().position(|e| {
-            if e.needs_context {
+            if !e.enabled || e.needs_context {
                 return false;
             }
             if !e.phases.is_empty() && !e.phases.iter().any(|&(a, b)| (a..=b).contains(&phase)) {
                 return false;
             }
-            if e.inc_motion.is_empty() {
-                // Only the default (last) entry has no motion condition and
-                // no name; named phase entries without motions apply to the
-                // whole phase.
-                return e.name.is_empty() || !e.phases.is_empty();
+            if !e.inc_motion.is_empty() && !e.inc_motion.iter().any(|&(a, b)| (a..=b).contains(&motion_no)) {
+                return false;
             }
-            e.inc_motion.iter().any(|&(a, b)| (a..=b).contains(&motion_no)) && !e.exc_motion.iter().any(|&(a, b)| (a..=b).contains(&motion_no))
+            !e.exc_motion.iter().any(|&(a, b)| (a..=b).contains(&motion_no))
         })
     }
 
-    /// The default entry's parameters (the unnamed last one).
-    pub fn base(&self) -> CamParams {
-        self.entries.iter().rev().find(|e| e.name.is_empty()).map_or(CamParams::default(), |e| e.params)
+    /// The target block of entry `i` (`0x00DAE980`): the built-in defaults,
+    /// the entry's groups by `ValueFlag`, its flags (no `DelayFlag`).
+    pub fn target(&self, i: Option<usize>) -> Block {
+        let mut b = Block::default();
+        let Some(e) = i.and_then(|i| self.entries.get(i)) else { return b };
+        b.value_flag = e.value_flag;
+        b.ease_flag = e.ease_flag;
+        b.control_flag = e.control_flag;
+        let (p, s) = (&mut b.params, &e.params);
+        if e.value_flag & G_FOV != 0 {
+            p.fovy = s.fovy;
+        }
+        if e.value_flag & G_DIST != 0 {
+            p.dist = s.dist;
+        }
+        if e.value_flag & G_FOLLOW != 0 {
+            p.follow_h = s.follow_h;
+            p.follow_v = s.follow_v;
+        }
+        if e.value_flag & G_PIVOT != 0 {
+            p.pivot = s.pivot;
+        }
+        if e.value_flag & G_ANGX != 0 {
+            p.ang_x_type = s.ang_x_type;
+            p.ang_x = s.ang_x;
+            p.ang_x_range = s.ang_x_range;
+            p.ang_x_follow = s.ang_x_follow;
+            p.ang_x_min = s.ang_x_min;
+            p.ang_x_max = s.ang_x_max;
+        }
+        if e.value_flag & G_ANGX_DELAY != 0 {
+            p.ang_x_delay = s.ang_x_delay;
+        }
+        if e.value_flag & G_ANGY != 0 {
+            p.ang_y_type = s.ang_y_type;
+            p.ang_y = s.ang_y;
+            p.ang_y_range = s.ang_y_range;
+            p.ang_y_follow = s.ang_y_follow;
+            p.ang_y_apply_min = s.ang_y_apply_min;
+            p.ang_y_apply_max = s.ang_y_apply_max;
+        }
+        b
     }
 
-    /// Parameters of entry `i` over the default: `ValueFlag` bit `31 - g`
-    /// set → group `g` comes from the entry.
+    /// The parameters entry `i` asks for (the target block's values).
     pub fn params(&self, i: Option<usize>) -> CamParams {
-        let base = self.base();
-        let Some(e) = i.and_then(|i| self.entries.get(i)) else { return base };
-        let mut p = base;
-        let on = |g: u32| e.value_flag >> (31 - g) & 1 != 0;
-        if on(0) {
-            p.fovy = e.params.fovy;
-        }
-        if on(1) {
-            p.dist = e.params.dist;
-        }
-        if on(2) {
-            p.follow_h = e.params.follow_h;
-            p.follow_v = e.params.follow_v;
-        }
-        if on(3) {
-            p.pivot = e.params.pivot;
-        }
-        if on(4) {
-            p.ang_x = e.params.ang_x;
-            p.ang_x_range = e.params.ang_x_range;
-            p.ang_x_follow = e.params.ang_x_follow;
-            p.ang_x_min = e.params.ang_x_min;
-            p.ang_x_max = e.params.ang_x_max;
-            p.ang_x_delay = e.params.ang_x_delay;
-            p.ang_x_type = e.params.ang_x_type;
-        }
-        if on(5) {
-            p.ang_y = e.params.ang_y;
-            p.ang_y_range = e.params.ang_y_range;
-            p.ang_y_follow = e.params.ang_y_follow;
-            p.ang_y_apply_min = e.params.ang_y_apply_min;
-            p.ang_y_apply_max = e.params.ang_y_apply_max;
-            p.ang_y_type = e.params.ang_y_type;
-        }
-        p
+        self.target(i).params
+    }
+
+    /// The built-in defaults (`0x00DA3530`).
+    pub fn base(&self) -> CamParams {
+        CamParams::default()
     }
 }
 
-fn wrap(a: f32) -> f32 {
-    let t = std::f32::consts::TAU;
-    let mut a = a % t;
-    if a > std::f32::consts::PI {
-        a -= t;
-    } else if a < -std::f32::consts::PI {
-        a += t;
-    }
-    a
+/// One block of the factor work (`+0x04` current, `+0x80` from, `+0xFC`
+/// target): flags + values.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Block {
+    pub value_flag: u32,
+    pub ease_flag: u32,
+    pub delay_flag: u32,
+    pub control_flag: u32,
+    pub params: CamParams,
 }
 
-/// Follow camera state.
+/// The factor work object (`cCameraGame +0x6E8`, init `0x00DB17F0`).
+#[derive(Debug, Clone)]
+pub struct FactorWork {
+    /// Selected entry (`+0x00`, −1 = none).
+    pub entry: Option<usize>,
+    pub cur: Block,
+    pub from: Block,
+    pub target: Block,
+    /// Per group: ease state (`+0x178`) and (delay, counter) (`+0x1E8`).
+    pub ease: [Ease; GROUPS],
+    pub delay: [(f32, f32); GROUPS],
+    /// Pitch auto-return hold after vertical input (`+0x220` / `+0x224`).
+    pub ctrl_delay: (f32, f32),
+    /// Lock-on shoulder collapse (`+0x228`, 60 frames, s 1.4, linear).
+    pub collapse: Ease,
+    /// Pitch limits: current (`+0x23C`), from, to and their ease (`+0x254`).
+    pub lim: (f32, f32),
+    pub lim_from: (f32, f32),
+    pub lim_to: (f32, f32),
+    pub lim_ease: Ease,
+    /// The first update resets every ease (`+0x238` = 1 at init).
+    pub reset: bool,
+}
+
+impl FactorWork {
+    pub fn new(common: &CamCommon) -> FactorWork {
+        let lim = (common.ang_x_min.to_radians(), common.ang_x_max.to_radians());
+        FactorWork {
+            entry: None,
+            cur: Block::default(),
+            from: Block::default(),
+            target: Block::default(),
+            ease: [Ease::group(0.0); GROUPS],
+            delay: [(0.0, 0.0); GROUPS],
+            ctrl_delay: (0.0, 0.0),
+            collapse: Ease { dur: 60.0, elapsed: 0.0, s: 1.4, a: 0.0 },
+            lim,
+            lim_from: lim,
+            lim_to: lim,
+            lim_ease: Ease { dur: 0.0, elapsed: 0.0, s: 1.4, a: 0.0 },
+            reset: true,
+        }
+    }
+
+    /// `0x00DC25C0`: entry change, delays and ease clocks, then the current
+    /// values (`0x00DBAFD0`).
+    pub fn update(&mut self, factors: &CamFactors, entry: Option<usize>) {
+        if entry != self.entry {
+            self.from = self.cur;
+            self.target = factors.target(entry);
+            let leaving = entry.is_none();
+            let src = entry.or(self.entry).and_then(|i| factors.entries.get(i));
+            let default = src.map_or(15.0, |e| if leaving { e.default_ease_out } else { e.default_ease_in });
+            for g in 0..GROUPS {
+                let bit = 0x8000_0000u32 >> g;
+                let dur = match src {
+                    Some(e) if !leaving && e.ease_flag & bit != 0 => e.ease[g],
+                    _ => default,
+                };
+                self.ease[g] = Ease::group(dur);
+            }
+            let bit26 = |f: u32| f >> 26 & 1;
+            if bit26(self.target.control_flag) != bit26(self.from.control_flag) {
+                self.lim_from = self.lim;
+                let on = bit26(self.target.control_flag) != 0;
+                self.lim_to = if on { (-1.396_26, 1.396_26) } else { (factors.common.ang_x_min.to_radians(), factors.common.ang_x_max.to_radians()) };
+                self.lim_ease = Ease { dur: if on { 0.0 } else { 60.0 }, elapsed: 0.0, s: 1.4, a: 0.0 };
+            }
+            for g in 0..GROUPS {
+                let bit = 0x8000_0000u32 >> g;
+                let d = match src {
+                    Some(e) if !leaving && e.delay_flag & bit != 0 => e.delay[g],
+                    _ => 0.0,
+                };
+                self.delay[g] = (d, 0.0);
+            }
+            if self.target.value_flag & G_ANGX_DELAY != 0 && self.target.params.ang_x_delay < self.ctrl_delay.0 - self.ctrl_delay.1 {
+                self.ctrl_delay = (self.target.params.ang_x_delay, 0.0);
+            }
+            self.entry = entry;
+        }
+        if self.reset {
+            for e in &mut self.ease {
+                *e = Ease::group(0.0);
+            }
+            self.delay = [(0.0, 0.0); GROUPS];
+            self.reset = false;
+        }
+        for g in 0..GROUPS {
+            if self.delay[g].0 <= self.delay[g].1 {
+                let e = &mut self.ease[g];
+                e.elapsed = (e.elapsed + 1.0).clamp(0.0, e.dur.max(0.0));
+            }
+        }
+        if self.delay[E_ANGX].0 <= self.delay[E_ANGX].1 {
+            let e = &mut self.lim_ease;
+            e.elapsed = (e.elapsed + 1.0).clamp(0.0, e.dur.max(0.0));
+        }
+        for d in &mut self.delay {
+            d.1 = (d.1 + 1.0).clamp(0.0, d.0.max(0.0));
+        }
+        self.ctrl_delay.1 = (self.ctrl_delay.1 + 1.0).clamp(0.0, self.ctrl_delay.0.max(0.0));
+        if self.ctrl_delay.0 > self.ctrl_delay.1 {
+            self.ease[E_ANGX].elapsed = 0.0;
+            self.delay[E_ANGX].1 = 0.0;
+            self.from.value_flag &= !G_ANGX;
+        }
+        // The shoulder collapse runs only in the lock-on modes (`+0x6F0`).
+        self.collapse.elapsed = (self.collapse.elapsed - 1.0).clamp(0.0, self.collapse.dur);
+        self.compute();
+    }
+
+    /// `0x00DBAFD0`: flags of the groups whose delay passed, then every value
+    /// lerped from the from block to the target by its group's ease.
+    fn compute(&mut self) {
+        for g in 0..GROUPS {
+            let bit = 0x8000_0000u32 >> g;
+            let set = |f: &mut u32, on: bool| if on { *f |= bit } else { *f &= !bit };
+            if self.delay[g].0 > self.delay[g].1 {
+                set(&mut self.from.value_flag, self.target.value_flag & bit != 0);
+                set(&mut self.from.ease_flag, self.target.ease_flag & bit != 0);
+            } else {
+                set(&mut self.cur.value_flag, self.target.value_flag & bit != 0);
+                set(&mut self.cur.ease_flag, self.target.ease_flag & bit != 0);
+            }
+        }
+        if self.ctrl_delay.0 > self.ctrl_delay.1 {
+            self.cur.value_flag &= !G_ANGX;
+            self.cur.ease_flag &= !G_ANGX;
+        }
+        self.cur.delay_flag = self.target.delay_flag;
+        self.cur.control_flag = self.target.control_flag;
+        let (f, t) = (self.from.params, self.target.params);
+        let l = |a: f32, b: f32, e: f32| (1.0 - e) * a + b * e;
+        let c = &mut self.cur.params;
+        let e = self.ease[E_FOV].value();
+        c.fovy = l(f.fovy, t.fovy, e);
+        let e = self.ease[E_DIST].value();
+        c.dist = l(f.dist, t.dist, e);
+        let e = self.ease[E_FOLLOW].value();
+        c.follow_h = l(f.follow_h, t.follow_h, e);
+        c.follow_v = l(f.follow_v, t.follow_v, e);
+        let e = self.ease[E_PIVOT].value();
+        c.pivot = f.pivot + (t.pivot - f.pivot) * e;
+        c.pivot.x *= 1.0 - self.collapse.value();
+        let e = self.ease[E_ANGX].value();
+        c.ang_x = l(f.ang_x, t.ang_x, e);
+        c.ang_x_range = l(f.ang_x_range, t.ang_x_range, e);
+        c.ang_x_min = l(f.ang_x_min, t.ang_x_min, e);
+        c.ang_x_max = l(f.ang_x_max, t.ang_x_max, e);
+        c.ang_x_follow = l(f.ang_x_follow, t.ang_x_follow, e);
+        let e = self.ease[E_ANGY].value();
+        c.ang_y = l(f.ang_y, t.ang_y, e);
+        c.ang_y_range = l(f.ang_y_range, t.ang_y_range, e);
+        c.ang_y_follow = l(f.ang_y_follow, t.ang_y_follow, e);
+        c.ang_y_apply_min = t.ang_y_apply_min;
+        c.ang_y_apply_max = t.ang_y_apply_max;
+        let e = self.lim_ease.value();
+        self.lim = (l(self.lim_from.0, self.lim_to.0, e), l(self.lim_from.1, self.lim_to.1, e));
+    }
+}
+
+/// What the camera reads from the player each tick.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CamPlayer {
+    pub pos: Vec3,
+    pub yaw: f32,
+    pub motion_no: u32,
+    /// Living enemies within 12 m (the player's `+0x11A0`, `0x00C4D9A0`).
+    pub enemies_near: u32,
+}
+
+/// The game camera (`cCameraGame` + `Camera::StateNormal`).
 #[derive(Debug, Clone)]
 pub struct FollowCam {
     pub factors: CamFactors,
+    pub work: FactorWork,
+    /// The selected entry (for logs).
     pub entry: Option<usize>,
-    /// Eased values and the targets they move to.
+    /// The work's current values (callers read the fov).
     pub cur: CamParams,
-    target: CamParams,
-    from: CamParams,
-    /// Per group: (elapsed, duration) frames of the running ease.
-    ease: [(f32, f32); GROUPS],
-    /// View yaw (`atan2(dx, dz)` of the view direction) and pitch (radians,
-    /// + = looking up).
+    /// Exe pitch (`+0x360`, + = above looking down) and yaw (`+0x364`).
+    pub ax: f32,
     pub yaw: f32,
+    /// −`ax` (+ = looking up), for the callers.
     pub pitch: f32,
-    /// Smoothed pivot (world).
-    pub pivot: Vec3,
-    /// Frames since the last vertical camera input.
-    idle_v: f32,
-    /// Sensitivity multipliers (`CameraFactorGranular` 0.5..2; 1 = default).
-    pub sens_h: f32,
-    pub sens_v: f32,
+    /// Followed target point (`+0x4C0`), eye (`+0x4B0`), pivot offset
+    /// (`+0x4D0`), distance (`+0x4F4`), field of view (`+0x4F8` / `+0x94`).
+    pub target: Vec3,
+    pub cam_eye: Vec3,
+    pub offset: Vec3,
+    pub dist: f32,
+    pub fov: f32,
+    /// The view's distance after the wall test (`+0x4A4`).
+    pub view_dist: f32,
+    /// Input (`+0x780` pitch / `+0x784` yaw), reset turn (`+0x778` /
+    /// `+0x77C`), automatic (`+0x788` / `+0x78C`) and smoothed (`+0x790` /
+    /// `+0x794`) angular velocities.
+    pub in_pitch: f32,
+    pub in_yaw: f32,
+    pub reset_pitch: f32,
+    pub reset_yaw: f32,
+    pub auto_pitch: f32,
+    pub auto_yaw: f32,
+    pub vel_pitch: f32,
+    pub vel_yaw: f32,
+    /// R3 reset running (`+0x774`) and its frames (`+0x798`).
+    pub resetting: bool,
+    pub reset_frames: f32,
+    /// Frames since camera input, counting down from 120 (`+0x7C0`).
+    pub ctrl_timer: f32,
+    /// Angular velocity smoothing rate (`+0x6E0`).
+    pub vel_rate: f32,
+    /// Weight of the running yaw / pitch follow (`+0x8E4`).
+    pub run_weight: f32,
+    /// "Camera handled while standing" (`+0x8EC`) and its release timer
+    /// (`+0x8E8`).
+    pub manual: bool,
+    pub manual_timer: f32,
+    /// Sensitivity option indices 0..=10 (default 5) and inversion
+    /// (`0x00DA7500` / `0x00DA7570`).
+    pub sens_v_option: i32,
+    pub sens_h_option: i32,
+    pub invert_v: bool,
+    pub invert_h: bool,
+    /// Sensitivity range (`CameraFactorGranular.bxm`).
+    pub sens_range: [f32; 4],
+    /// Wall test on (`+0x920`).
+    pub collide: bool,
+    /// The final view.
     pub eye: Vec3,
     pub target_point: Vec3,
-    /// Fraction of `Dist` left after wall avoidance (smoothed outward).
-    wall_ratio: f32,
-    /// Smoothed look-at height.
-    look_y: f32,
     initialised: bool,
     /// Blade Mode aim (`Camera::StateSlashing*`): blend 0..1 and the last
     /// aim eye / target.
@@ -409,6 +783,8 @@ pub struct FollowCam {
     /// A scripted event's view (eye, target, fov) and its blend.
     event_w: f32,
     event: (Vec3, Vec3, f32),
+    /// Enemies within 12 m of the player, set by the caller.
+    pub enemies_near: u32,
 }
 
 /// The Zandatsu close-up (*inferred*: the exe's camera for
@@ -425,26 +801,66 @@ pub fn aim_blend(w: f32) -> f32 {
     w * w * (3.0 - 2.0 * w)
 }
 
+/// The eye offset at exe pitch `ax`, yaw `yaw` and distance `d`
+/// (`(0, 0, −d)` rotated about X then Y, `0x00DDC1D0` order 5).
+pub fn eye_offset(ax: f32, yaw: f32, d: f32) -> Vec3 {
+    Vec3::new(-d * ax.cos() * yaw.sin(), d * ax.sin(), -d * ax.cos() * yaw.cos())
+}
+
+/// The pivot offset in world space for a view from `eye` to `target`
+/// (`0x00DB9090`): forward = the horizontal view direction, side =
+/// up × forward; `off.x` along −side, `off.z` along −forward, `off.y` up.
+pub fn offset_world(eye: Vec3, target: Vec3, off: Vec3) -> Vec3 {
+    let f = Vec3::new(target.x - eye.x, 0.0, target.z - eye.z);
+    if f.x == 0.0 && f.z == 0.0 {
+        return Vec3::ZERO;
+    }
+    let f = f.normalize();
+    let r = Vec3::Y.cross(f).normalize_or(Vec3::X);
+    r * -off.x + f * -off.z + Vec3::Y * off.y
+}
+
 impl FollowCam {
     pub fn new(factors: CamFactors, player_pos: Vec3, player_yaw: f32) -> FollowCam {
-        let base = factors.base();
-        let mut c = FollowCam {
+        let work = FactorWork::new(&factors.common);
+        let base = CamParams::default();
+        FollowCam {
+            work,
             factors,
             entry: None,
             cur: base,
-            target: base,
-            from: base,
-            ease: [(0.0, 0.0); GROUPS],
+            ax: RUN_PITCH,
             yaw: player_yaw,
-            pitch: base.ang_x,
-            pivot: player_pos + Vec3::Y * PIVOT_HEIGHT,
-            idle_v: 0.0,
-            sens_h: 1.0,
-            sens_v: 1.0,
+            pitch: -RUN_PITCH,
+            target: player_pos + Vec3::Y * PIVOT_HEIGHT,
+            cam_eye: Vec3::ZERO,
+            offset: Vec3::ZERO,
+            dist: base.dist,
+            fov: base.fovy,
+            view_dist: base.dist,
+            in_pitch: 0.0,
+            in_yaw: 0.0,
+            reset_pitch: 0.0,
+            reset_yaw: 0.0,
+            auto_pitch: 0.0,
+            auto_yaw: 0.0,
+            vel_pitch: 0.0,
+            vel_yaw: 0.0,
+            resetting: false,
+            reset_frames: 0.0,
+            ctrl_timer: 0.0,
+            vel_rate: 0.1,
+            run_weight: 0.1,
+            manual: false,
+            manual_timer: 30.0,
+            sens_v_option: 5,
+            sens_h_option: 5,
+            invert_v: false,
+            invert_h: false,
+            sens_range: [0.5, 2.0, 0.5, 2.0],
+            collide: false,
             eye: Vec3::ZERO,
             target_point: Vec3::ZERO,
-            wall_ratio: 1.0,
-            look_y: 0.0,
             initialised: false,
             aim_w: 0.0,
             aim: (Vec3::ZERO, Vec3::Z),
@@ -455,9 +871,8 @@ impl FollowCam {
             zan: (Vec3::ZERO, 0.0),
             event_w: 0.0,
             event: (Vec3::ZERO, Vec3::Z, 0.8),
-        };
-        c.pitch = c.cur.ang_x;
-        c
+            enemies_near: 0,
+        }
     }
 
     /// Blade Mode: eases towards the aim camera (`CameraFactorGranular`
@@ -471,7 +886,7 @@ impl FollowCam {
         }
         let w = aim_blend(self.aim_w);
         let (eye, target) = self.aim;
-        let fov = self.cur.fovy + (crate::player::blade::AIM_FOVY.to_radians() - self.cur.fovy) * w;
+        let fov = self.fov + (crate::player::blade::AIM_FOVY.to_radians() - self.fov) * w;
         (self.eye.lerp(eye, w), self.target_point.lerp(target, w), fov)
     }
 
@@ -521,92 +936,325 @@ impl FollowCam {
         (view.0.lerp(eye, w), view.1.lerp(target, w), view.2 + (fov - view.2) * w)
     }
 
-    fn lerp_group(&mut self, g: usize, w: f32) {
-        let (f, t) = (self.from, self.target);
-        let l = |a: f32, b: f32| a + (b - a) * w;
-        let c = &mut self.cur;
-        match g {
-            0 => c.fovy = l(f.fovy, t.fovy),
-            1 => c.dist = l(f.dist, t.dist),
-            2 => {
-                c.follow_h = l(f.follow_h, t.follow_h);
-                c.follow_v = l(f.follow_v, t.follow_v);
-            }
-            3 => c.pivot = f.pivot.lerp(t.pivot, w),
-            4 => {
-                c.ang_x = l(f.ang_x, t.ang_x);
-                c.ang_x_follow = l(f.ang_x_follow, t.ang_x_follow);
-                c.ang_x_min = t.ang_x_min;
-                c.ang_x_max = t.ang_x_max;
-                c.ang_x_delay = t.ang_x_delay;
-                c.ang_x_type = t.ang_x_type;
-            }
-            5 => {
-                c.ang_y = l(f.ang_y, t.ang_y);
-                c.ang_y_follow = l(f.ang_y_follow, t.ang_y_follow);
-                c.ang_y_range = t.ang_y_range;
-                c.ang_y_apply_min = t.ang_y_apply_min;
-                c.ang_y_apply_max = t.ang_y_apply_max;
-                c.ang_y_type = t.ang_y_type;
-            }
-            _ => {}
+    /// Sensitivity factor of option `v` (0..=10, `0x00DA7500`).
+    fn sensitivity(v: i32, min: f32, max: f32, invert: bool) -> f32 {
+        let f = if v < 6 { 1.0 - (1.0 - min) * (5 - v) as f32 * 0.25 } else { (v - 5) as f32 * (max - 1.0) * 0.2 + 1.0 };
+        if invert {
+            -f
+        } else {
+            f
         }
     }
 
-    /// One 60 Hz tick: selects the entry for the player's motion, eases,
-    /// applies the input, follows the player and avoids walls.
-    pub fn tick(&mut self, player_pos: Vec3, player_yaw: f32, motion_no: u32, phase: u32, pad: &PadState, world: Option<&CollisionWorld>) {
-        let entry = self.factors.select(motion_no, phase);
-        if entry != self.entry || !self.initialised {
-            self.entry = entry;
-            self.from = self.cur;
-            self.target = self.factors.params(entry);
-            let frames = entry.and_then(|i| self.factors.entries.get(i)).map(|e| e.ease).unwrap_or([15.0; GROUPS]);
-            for (g, e) in self.ease.iter_mut().enumerate() {
-                *e = (0.0, if self.initialised { frames[g] } else { 0.0 });
+    /// `0x00DA9380`: the automatic pitch velocity, only without pitch input.
+    fn set_auto_pitch(&mut self, v: f32) {
+        self.auto_pitch = if self.in_pitch == 0.0 { v.clamp(-AUTO_MAX, AUTO_MAX) } else { 0.0 };
+    }
+
+    /// `0x00DA93F0`: the automatic yaw velocity, only without yaw input.
+    fn set_auto_yaw(&mut self, v: f32) {
+        self.auto_yaw = if self.in_yaw == 0.0 { v.clamp(-AUTO_MAX, AUTO_MAX) } else { 0.0 };
+    }
+
+    /// `0x00DB1AB0`: the pitch change the entry's `AngX` asks for (types 0 /
+    /// 4: toward −`AngX`; 3: none; 1 / 2 are lock-on types), outside
+    /// `AngXRange`, the result kept within `AngXMin..AngXMax` (exe sign).
+    fn ang_x_delta(&self) -> f32 {
+        let t = &self.work.target;
+        if t.value_flag & G_ANGX == 0 {
+            return 0.0;
+        }
+        let p = &t.params;
+        let d = match p.ang_x_type {
+            0 | 4 => -p.ang_x - self.ax,
+            3 => 0.0,
+            _ => return 0.0,
+        };
+        let d = if d > p.ang_x_range {
+            d - p.ang_x_range
+        } else if d < -p.ang_x_range {
+            d + p.ang_x_range
+        } else {
+            0.0
+        };
+        (d + self.ax).clamp(p.ang_x_min, p.ang_x_max) - self.ax
+    }
+
+    /// `0x00DBB350`: the entry's pitch follow (none while the control delay
+    /// runs): the delta at the group's ease step × `AngXFollow`.
+    fn ang_x_follow(&self) -> f32 {
+        let w = &self.work;
+        if w.ctrl_delay.0 > w.ctrl_delay.1 {
+            return 0.0;
+        }
+        let k = w.ease[E_ANGX].step();
+        approach_angle(0.0, self.ang_x_delta(), k, PI) * w.cur.params.ang_x_follow
+    }
+
+    /// `0x00DBB3D0`: the yaw change the entry's `AngY` asks for (type 0 / 3:
+    /// Raiden's yaw ± `AngY`, the nearer one; 4: −`AngY` from 0; 1 / 2 are
+    /// lock-on types), outside `AngYRange`.
+    fn ang_y_delta(&self, player_yaw: f32) -> f32 {
+        let t = &self.work.target;
+        if t.value_flag & G_ANGY == 0 {
+            return 0.0;
+        }
+        let p = &t.params;
+        let base = match p.ang_y_type {
+            0 | 3 => player_yaw,
+            4 => 0.0,
+            _ => return 0.0,
+        };
+        let d = if p.ang_y_type == 4 {
+            wrap(base - p.ang_y - self.yaw)
+        } else {
+            let a = wrap(p.ang_y + base - self.yaw);
+            let b = wrap(base - p.ang_y - self.yaw);
+            if a.abs() < b.abs() {
+                a
+            } else {
+                b
+            }
+        };
+        if d > p.ang_y_range {
+            d - p.ang_y_range
+        } else if d < -p.ang_y_range {
+            d + p.ang_y_range
+        } else {
+            0.0
+        }
+    }
+
+    /// `0x00DC2D90`: the entry's yaw follow while the camera is
+    /// `AngYApplyMin..Max` off Raiden's back.
+    fn ang_y_follow(&self, player_yaw: f32) -> f32 {
+        let d = wrap(player_yaw - self.yaw).abs();
+        let p = &self.work.target.params;
+        if d < p.ang_y_apply_min || d > p.ang_y_apply_max {
+            return 0.0;
+        }
+        let k = self.work.ease[E_ANGY].step();
+        approach_angle(0.0, self.ang_y_delta(player_yaw), k, PI) * self.work.cur.params.ang_y_follow
+    }
+
+    /// `0x00DD0E40`: the automatic pitch and yaw.
+    fn auto_follow(&mut self, player_yaw: f32, moving: bool, stick: Vec2) {
+        self.set_auto_pitch(0.0);
+        self.set_auto_yaw(0.0);
+        let w = &self.work;
+        let angx_entry = w.ctrl_delay.0 > w.ctrl_delay.1 || w.target.value_flag & G_ANGX != 0 || (w.from.value_flag & G_ANGX != 0 && w.ease[E_ANGX].dur > w.ease[E_ANGX].elapsed);
+        if angx_entry {
+            let v = self.ang_x_follow();
+            self.set_auto_pitch(v);
+        } else if !self.manual && moving {
+            // Back to 7° while running, scaled down after camera input.
+            // DEVIATION: the case of a target more than 3 m above Raiden
+            // (pitch toward the target line) is not translated.
+            let d = wrap(RUN_PITCH - self.ax) * self.run_weight;
+            let v = if d.abs() <= 0.001 { 0.0 } else { (CONTROL_FRAMES - self.ctrl_timer) / CONTROL_FRAMES * 0.02 * d };
+            self.set_auto_pitch(v);
+            self.auto_pitch = self.auto_pitch.clamp(self.work.lim.0, self.work.lim.1);
+        }
+        if self.work.target.value_flag & G_ANGY != 0 {
+            let v = wrap(self.ang_y_follow(player_yaw));
+            self.set_auto_yaw(v);
+        } else if !self.manual && moving {
+            // DEVIATION: the wall steering of `0x00DCC900` is not translated.
+            let d = player_yaw - self.yaw;
+            if (stick.x + stick.y).abs() > 0.1 {
+                self.run_weight = (self.run_weight + 0.05).min(self.vel_rate);
+                let v = self.run_weight * 0.2 * wrap(d);
+                self.set_auto_yaw(v);
             }
         }
-        for g in 0..GROUPS {
-            let (el, dur) = self.ease[g];
-            let w = if dur <= 0.0 { 1.0 } else { ((el + 1.0) / dur).min(1.0) };
-            // Smoothstep easing (inferred).
-            let w = w * w * (3.0 - 2.0 * w);
-            self.lerp_group(g, w);
-            self.ease[g].0 = el + 1.0;
+    }
+
+    /// `0x00DB9880`: right stick / mouse → input velocities; the R3 reset.
+    fn input(&mut self, pad: &PadState, player_yaw: f32) {
+        self.reset_pitch = 0.0;
+        self.reset_yaw = 0.0;
+        self.in_pitch = 0.0;
+        self.in_yaw = 0.0;
+        let rx = pad.right.x * STICK_SCALE;
+        let ry = pad.right.y * STICK_SCALE;
+        if rx.abs() > YAW_DEADZONE {
+            self.in_yaw = (-(rx.abs() * rx) * INPUT_GAIN).clamp(-INPUT_MAX, INPUT_MAX);
+            self.auto_yaw = 0.0;
+            self.ctrl_timer = CONTROL_FRAMES;
+            self.resetting = false;
         }
-        let p = self.cur;
-        let dt = 1.0 / 60.0;
-        // Input: mouse pixels arrive as 100 stick units each.
-        let (dyaw, dpitch) = if pad.mouse_camera {
-            (pad.right.x / crate::input::MOUSE_TO_STICK * MOUSE_YAW * self.sens_h, pad.right.y / crate::input::MOUSE_TO_STICK * MOUSE_PITCH * self.sens_v)
+        if ry.abs() > PITCH_DEADZONE {
+            self.in_pitch = (-(ry.abs() * ry) * -INPUT_GAIN).clamp(-INPUT_MAX, INPUT_MAX);
+            self.auto_pitch = 0.0;
+            self.ctrl_timer = CONTROL_FRAMES;
+            self.resetting = false;
+            let t = &self.work.target;
+            let delay = if t.value_flag & G_ANGX_DELAY != 0 { t.params.ang_x_delay } else { self.factors.common.delay_ang_x_by_control };
+            self.work.ctrl_delay = (delay, 0.0);
+        }
+        if self.resetting {
+            self.reset_yaw = wrap(player_yaw - self.yaw) * 0.25;
+            self.reset_pitch = wrap(RUN_PITCH - self.ax) * 0.25;
+        }
+        let one = PI / 180.0;
+        let small = |v: f32| (-one..=one).contains(&v);
+        if (small(self.reset_yaw) && small(self.reset_pitch)) || self.reset_frames > 10.0 {
+            self.reset_frames = 0.0;
+            self.resetting = false;
+            self.reset_pitch = 0.0;
+            self.reset_yaw = 0.0;
         } else {
-            (pad.right.x / 1000.0 * YAW_SPEED * dt * self.sens_h, pad.right.y / 1000.0 * PITCH_SPEED * dt * self.sens_v)
-        };
-        // Camera reset (R3 / middle mouse): behind the player.
+            self.reset_frames += 1.0;
+            self.auto_pitch = 0.0;
+            self.auto_yaw = 0.0;
+        }
+        let [vmin, vmax, hmin, hmax] = self.sens_range;
+        self.in_pitch *= Self::sensitivity(self.sens_v_option, vmin, vmax, self.invert_v);
+        self.in_yaw *= Self::sensitivity(self.sens_h_option, hmin, hmax, self.invert_h);
+        if self.in_yaw != 0.0 {
+            self.auto_yaw = 0.0;
+        }
+    }
+
+    /// `0x00DBD4B0`: the distance: `Dist` (3 m without the entry's group),
+    /// +1 m with more than one enemy within 12 m, + up to 1 m running toward
+    /// the camera; reached through the group's ease step, then 3 % a frame
+    /// (at once while the group eases in).
+    fn update_dist(&mut self, player_yaw: f32, moving: bool) {
+        let mut extra = if self.enemies_near > 1 { 1.0 } else { 0.0 };
+        if moving {
+            let d = wrap(player_yaw - self.yaw);
+            if !(-FRAC_PI_2..=FRAC_PI_2).contains(&d) {
+                extra -= d.cos();
+            }
+        }
+        let w = &self.work;
+        let base = if w.target.value_flag & G_DIST != 0 { w.target.params.dist } else { 3.0 };
+        let want = self.dist + (base + extra - self.dist) * w.ease[E_DIST].step();
+        let easing = w.ease[E_DIST].dur > w.ease[E_DIST].elapsed && (w.target.value_flag & G_DIST != 0 || w.from.value_flag & G_DIST != 0);
+        if easing {
+            self.dist = want;
+        } else {
+            self.dist += (want - self.dist) * 0.03;
+        }
+    }
+
+    /// `0x00DC4950` (+ `0x00DA90C0` / `0x00DA0E40`): sums the velocities,
+    /// drops the automatic yaw when the camera faces Raiden's front (150°),
+    /// scales by `atan(3 / distance)`, smooths at `+0x6E0` (at most 3° of
+    /// change a frame), applies and clamps the pitch.
+    fn apply_angles(&mut self, player_yaw: f32) {
+        let pd = self.in_pitch + self.reset_pitch + self.auto_pitch;
+        let mut yd = self.reset_yaw + self.in_yaw + self.auto_yaw;
+        if !self.resetting && self.work.target.value_flag & G_ANGY == 0 {
+            let d = wrap(self.yaw - player_yaw);
+            if d.abs() >= 2.617_994 {
+                yd = self.in_yaw;
+            }
+        }
+        if !self.resetting {
+            let s = if self.view_dist > 0.0 { (3.0 / self.view_dist).atan() } else { 1.0 };
+            let v = (s * pd).clamp(-PITCH_VEL_MAX, PITCH_VEL_MAX);
+            self.vel_pitch = approach_angle(self.vel_pitch, v, self.vel_rate, VEL_STEP_MAX);
+            self.ax = wrap(self.ax + self.vel_pitch);
+            if self.ax < self.work.lim.0 {
+                self.ax = self.work.lim.0;
+            }
+            if self.work.lim.1 < self.ax {
+                self.ax = self.work.lim.1;
+            }
+            self.vel_yaw = approach_angle(self.vel_yaw, s * yd, self.vel_rate, VEL_STEP_MAX);
+            self.yaw = wrap(self.yaw + self.vel_yaw);
+        } else {
+            self.ax = wrap(self.ax + pd);
+            self.yaw = wrap(self.yaw + yd);
+        }
+    }
+
+    /// `0x00DB82C0`: the camera counts as handled while standing once the
+    /// right stick passes 510; 30 frames of left stick past 425 clear it.
+    fn update_manual(&mut self, pad: &PadState) {
+        let l = pad.left * (0.3 / 255.0);
+        let r = pad.right * (0.1 / 255.0);
+        if l.x.abs() > 0.5 || l.y.abs() > 0.5 {
+            if self.manual_timer > 0.0 {
+                self.manual_timer -= 1.0;
+            } else {
+                self.manual = false;
+            }
+        } else if r.x.abs() > 0.2 || r.y.abs() > 0.2 {
+            self.manual = true;
+            self.manual_timer = 30.0;
+        }
+    }
+
+    /// One 60 Hz tick: the factor work, the normal state, the view.
+    pub fn tick(&mut self, player_pos: Vec3, player_yaw: f32, motion_no: u32, phase: u32, pad: &PadState, world: Option<&CollisionWorld>) {
+        let entry = self.factors.select(motion_no, phase);
+        self.work.update(&self.factors, entry);
+        self.entry = self.work.entry;
+        self.cur = self.work.cur.params;
+        let moving = pad.left.length_squared() > MOVE_LIMIT * MOVE_LIMIT;
+        self.vel_rate = if moving { VEL_RATE_MOVING } else { VEL_RATE_STILL };
+        self.update_manual(pad);
         if pad.pressed(crate::input::action::CAMERA_RESET) {
+            // `0x00DA0D70`.
+            self.resetting = true;
+            self.reset_frames = 0.0;
+        }
+        if !self.initialised {
+            self.target = player_pos + Vec3::Y * PIVOT_HEIGHT;
             self.yaw = player_yaw;
-            self.pitch = p.ang_x;
+            self.dist = self.work.target.params.dist;
+            self.view_dist = self.dist;
+            self.cam_eye = self.target + eye_offset(self.ax, self.yaw, self.dist);
         }
-        // Moving the stick right turns the view right (yaw toward -x... the
-        // view direction rotates clockwise seen from above).
-        self.yaw = wrap(self.yaw - dyaw);
-        let common = self.factors.common;
-        if dpitch.abs() > 1e-6 {
-            self.pitch -= dpitch;
-            self.idle_v = 0.0;
+        // Camera::StateNormal (0x00DD1F30): field of view.
+        let w = &self.work;
+        let fov_target = if w.target.value_flag & G_FOV != 0 { w.target.params.fovy } else { 0.872_665 };
+        self.fov += (fov_target - self.fov) * w.ease[E_FOV].step();
+        self.auto_follow(player_yaw, moving, pad.left);
+        // Target point follow (0x00DB3540).
+        let want = player_pos + Vec3::Y * PIVOT_HEIGHT;
+        if want.distance(self.target) >= FOLLOW_DEADZONE {
+            let (h, v) = (self.cur.follow_h, self.cur.follow_v);
+            self.target = Vec3::new((1.0 - h) * self.target.x + h * want.x, want.y * v + (1.0 - v) * self.target.y, (1.0 - h) * self.target.z + want.z * h);
+        }
+        self.offset = self.cur.pivot;
+        if self.work.cur.control_flag & 0x4000_0000 == 0 {
+            self.input(pad, player_yaw);
         } else {
-            self.idle_v += 1.0;
+            self.reset_pitch = 0.0;
+            self.reset_yaw = 0.0;
+            self.in_pitch = 0.0;
+            self.in_yaw = 0.0;
         }
-        let delay = if p.ang_x_delay > 0.0 { p.ang_x_delay } else { common.delay_ang_x_by_control };
-        if self.idle_v >= delay {
-            self.pitch += (p.ang_x - self.pitch) * p.ang_x_follow.min(1.0) * 0.1;
+        self.update_dist(player_yaw, moving);
+        self.lock_on_overlay(player_pos, pad);
+        self.apply_angles(player_yaw);
+        // Eye (0x00DB36C0): Dist behind the target, its height smoothed
+        // except right after camera input.
+        let raw = self.target + eye_offset(self.ax, self.yaw, self.dist);
+        let mut y = (raw.y - self.cam_eye.y) * EYE_Y_RATE + self.cam_eye.y;
+        if y - raw.y > EYE_Y_MAX_LAG {
+            y = raw.y + EYE_Y_MAX_LAG;
+        } else if y - raw.y < -EYE_Y_MAX_LAG {
+            y = raw.y - EYE_Y_MAX_LAG;
         }
-        self.pitch = self.pitch.clamp(common.ang_x_min.to_radians(), common.ang_x_max.to_radians());
-        // Lock-on (inferred from the `CameraFactorEnemy` values): without
-        // camera input the view turns until the Raiden → enemy line is
-        // `LockOnDirYMin..Max` off its axis (the enemy beside Raiden, never
-        // hidden behind him), tilts to `LockOnAngXBase` and pulls back
-        // between `LockOnDistMin..Max` with the distance to the enemy.
+        let f = if self.ctrl_timer > 0.0 { (CONTROL_FRAMES - self.ctrl_timer) / CONTROL_FRAMES } else { 1.0 };
+        self.cam_eye = if self.initialised { Vec3::new(raw.x, (1.0 - f) * raw.y + f * y, raw.z) } else { raw };
+        self.ctrl_timer = (self.ctrl_timer - 1.0).max(0.0);
+        self.collide = self.work.cur.control_flag & 0x8000_0000 == 0;
+        self.initialised = true;
+        self.pitch = -self.ax;
+        self.compose_view(player_pos, world);
+    }
+
+    /// The lock-on view (*inferred*, `Camera::StateLockOn` not traced yet):
+    /// without camera input the yaw turns until the Raiden → enemy line is
+    /// `LockOnDirYMin..Max` off the view, the pitch tilts to
+    /// `LockOnAngXBase`, the distance moves between `LockOnDistMin..Max`.
+    fn lock_on_overlay(&mut self, player_pos: Vec3, pad: &PadState) {
         self.lock_w = if self.lock.is_some() { (self.lock_w + 1.0 / 15.0).min(1.0) } else { (self.lock_w - 1.0 / 15.0).max(0.0) };
         if let Some((target, lp)) = self.lock {
             let d = target - player_pos;
@@ -617,75 +1265,109 @@ impl FollowCam {
                 let side = if rel >= 0.0 { 1.0 } else { -1.0 };
                 let want = wrap(line + side * rel.abs().clamp(lp.dir_y_min, lp.dir_y_max));
                 self.yaw = wrap(self.yaw + wrap(want - self.yaw) * LOCK_RATE);
-                self.pitch += (-lp.ang_x_base - self.pitch) * LOCK_RATE;
-                self.idle_v = 0.0;
+                self.ax += (lp.ang_x_base - self.ax) * LOCK_RATE;
             }
             let k = ((sep - 2.0) / 8.0).clamp(0.0, 1.0);
             let want = lp.dist_min + (lp.dist_max - lp.dist_min) * k;
             self.lock_dist = if self.lock_dist <= 0.0 { want } else { self.lock_dist + (want - self.lock_dist) * LOCK_RATE };
         }
-        // Attack entries (AngYType 2) swing behind Raiden at AngY.
-        if p.ang_y_type == 2 && pad.right.length_squared() < 1.0 && self.lock.is_none() {
-            let want = wrap(player_yaw + p.ang_y.copysign(wrap(self.yaw - player_yaw)));
-            let diff = wrap(want - self.yaw);
-            if diff.abs() >= p.ang_y_apply_min && diff.abs() <= p.ang_y_apply_max {
-                self.yaw = wrap(self.yaw + diff * p.ang_y_follow.min(1.0));
-            }
-        }
-        // Pivot follow (`0x00DB3540`): the point 1.4 m above the feet,
-        // lerped per frame at ViewFollowH (x/z) and ViewFollowV (y) once it
-        // is 1 cm away.
-        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
-        let right = Vec3::new(-fwd.z, 0.0, fwd.x);
-        let want = player_pos + Vec3::Y * PIVOT_HEIGHT;
-        if !self.initialised {
-            self.pivot = want;
-        } else if want.distance(self.pivot) >= FOLLOW_DEADZONE {
-            let d = want - self.pivot;
-            let h = Vec3::new(d.x, 0.0, d.z) * p.follow_h.min(1.0);
-            self.pivot += h + Vec3::Y * d.y * p.follow_v.min(1.0);
-        }
-        // Look-at = pivot + PivotOffset in camera space (`0x00DB36C0`); its
-        // height is smoothed once more (0.2 a frame, at most 1.7 m behind).
-        let look = self.pivot + right * p.pivot.x + Vec3::Y * p.pivot.y + fwd * p.pivot.z;
-        if !self.initialised {
-            self.look_y = look.y;
-            self.initialised = true;
-        } else {
-            let y = self.look_y + (look.y - self.look_y) * LOOK_Y_RATE;
-            self.look_y = y.clamp(look.y - LOOK_Y_MAX_LAG, look.y + LOOK_Y_MAX_LAG);
-        }
-        let look = Vec3::new(look.x, self.look_y, look.z);
-        // Eye: Dist behind the pivot.
-        let dir = Vec3::new(self.yaw.sin() * self.pitch.cos(), self.pitch.sin(), self.yaw.cos() * self.pitch.cos());
-        let base_dist = if self.lock_dist > 0.0 { p.dist + (self.lock_dist - p.dist) * aim_blend(self.lock_w) } else { p.dist };
-        let mut dist = base_dist;
-        let mut pivot = look;
-        if let Some(w) = world {
-            // The shoulder offset must not push the look-at point through a
-            // wall: probe from above Raiden's feet to it first, then from it
-            // back to the eye (inferred).
-            let head = Vec3::new(player_pos.x, look.y, player_pos.z);
-            let side = pivot - head;
-            if side.length_squared() > 1e-6 {
-                if let Some(h) = w.sweep_sphere(head, PROBE_RADIUS, side) {
-                    pivot = head + side * h.t;
-                }
-            }
-            let back = -dir * dist;
-            if let Some(h) = w.sweep_sphere(pivot, PROBE_RADIUS, back) {
-                dist = (h.t * dist).max(0.3);
-            }
-        }
-        // Walls pull the eye in at once; it moves back out smoothly.
-        let ratio = if base_dist > 0.0 { dist / base_dist } else { 1.0 };
-        self.wall_ratio = if ratio < self.wall_ratio { ratio } else { self.wall_ratio + (ratio - self.wall_ratio) * 0.1 };
-        self.eye = pivot - dir * base_dist * self.wall_ratio;
-        if self.lock_w <= 0.0 {
+        if self.lock_w > 0.0 && self.lock_dist > 0.0 {
+            self.dist += (self.lock_dist - self.dist) * aim_blend(self.lock_w) * LOCK_RATE;
+        } else if self.lock_w <= 0.0 {
             self.lock_dist = 0.0;
         }
-        self.target_point = pivot;
     }
+
+    /// `0x00DD03E0` + `0x00DCAD20`: the pivot offset in camera space, then
+    /// the wall test: a 0.15 m sphere from Raiden's chest (lowered when his
+    /// head is under a ceiling) to 0.5 m past the eye; a hit moves the eye
+    /// to the sphere, the look-at onto the plane through the target and the
+    /// chest line, and shrinks the offset to what fits.
+    fn compose_view(&mut self, player_pos: Vec3, world: Option<&CollisionWorld>) {
+        let (mut eye, mut target, mut off) = (self.cam_eye, self.target, self.offset);
+        self.view_dist = self.dist;
+        if self.collide {
+            if let Some(world) = world {
+                if let Some((e, t, o)) = wall_test(world, player_pos, eye, target, off) {
+                    eye = e;
+                    target = t;
+                    off = o;
+                    self.view_dist = (t - e).length();
+                }
+            }
+        }
+        let ow = offset_world(eye, target, off);
+        self.eye = eye + ow;
+        self.target_point = target + ow;
+    }
+}
+
+/// A camera sphere cast (`0x00DC9770`, layer "CameraGame"): the sphere's
+/// centre at the first contact. Invisible walls are Raiden's only.
+fn camera_cast(world: &CollisionWorld, from: Vec3, to: Vec3) -> Option<Vec3> {
+    let d = to - from;
+    if d.length_squared() == 0.0 {
+        return None;
+    }
+    world.sweep_sphere_except(from, WALL_RADIUS, d, CollisionWorld::invisible_wall).map(|h| from + d * h.t)
+}
+
+/// `0x00DCAD20` on the view (eye, target, offset). Returns the new view
+/// (eye − rotated offset, target − rotated offset, offset) when the wall
+/// test moves it.
+pub fn wall_test(world: &CollisionWorld, player_pos: Vec3, eye: Vec3, target: Vec3, off: Vec3) -> Option<(Vec3, Vec3, Vec3)> {
+    let head = player_pos + Vec3::Y * 1.8;
+    let waist = player_pos + Vec3::Y * 0.5;
+    let mut s = player_pos + Vec3::Y * PIVOT_HEIGHT;
+    if let Some(h) = camera_cast(world, waist, head) {
+        s += h - head;
+    }
+    let ow = offset_world(eye, target, off);
+    let (e, t) = (eye + ow, target + ow);
+    let d = e - s;
+    if d == Vec3::ZERO {
+        return None;
+    }
+    let len = d.length();
+    if len <= 1.192_093e-7 {
+        return None;
+    }
+    let dir = d / len;
+    let h = camera_cast(world, s, e + dir * WALL_EXTEND)?;
+    let th = (t - h).length();
+    let te = (t - e).length();
+    if te <= th && 1.0 <= th - 0.5 {
+        return None;
+    }
+    let mut look = t;
+    let mut off = off;
+    let n = s - t;
+    if n != Vec3::ZERO {
+        let n = n.normalize();
+        let m = Vec3::new(-n.z, 0.0, n.x).normalize_or(Vec3::Y);
+        let v = t - e;
+        let denom = m.dot(v);
+        let k = (t.dot(m) - h.dot(m)) / denom;
+        if k >= 0.0 && denom != 0.0 {
+            let mut p = h + v * k;
+            let a = p - s;
+            let mut hd = Vec3::new(p.x - h.x, 0.0, p.z - h.z);
+            if hd.x == 0.0 && hd.z == 0.0 {
+                let e2 = (p - e).normalize_or(Vec3::Y);
+                p += e2 * 0.1;
+                hd = Vec3::new(e2.x, 0.0, e2.z);
+            }
+            let hd = hd.normalize_or(Vec3::Y);
+            let k2 = Vec3::new(hd.z, 0.0, -hd.x).normalize_or(Vec3::Y);
+            let want = Vec3::new(-k2.dot(a), a.y, -hd.dot(a));
+            let clip = |o: f32, v: f32| if o * v > 0.0 { if v.abs() < o.abs() { v } else { o } } else { 0.0 };
+            off = Vec3::new(clip(off.x, want.x), clip(off.y, want.y), clip(off.z, want.z));
+            look = p;
+        }
+    }
+    // The stored view keeps eye + offset = the hit, target + offset = look.
+    let ow = offset_world(h, look, off);
+    Some((h - ow, look - ow, off))
 }
 
 #[cfg(test)]
@@ -693,29 +1375,34 @@ mod tests {
     use super::*;
 
     fn table() -> CamFactors {
-        let mut base = CamFactor {
+        let base = CamFactor {
             name: String::new(),
+            enabled: true,
             inc_motion: vec![],
             exc_motion: vec![],
             needs_context: false,
             phases: vec![],
             value_flag: 0,
+            ease_flag: 0,
+            delay_flag: 0,
+            control_flag: 0,
             params: CamParams::default(),
             ease: [15.0; GROUPS],
+            delay: [0.0; GROUPS],
             default_ease_in: 15.0,
+            default_ease_out: 15.0,
         };
         let mut idle = base.clone();
         idle.name = "Taiki".into();
         idle.inc_motion = vec![(0, 0), (0x12, 0x13)];
-        idle.value_flag = 0xF000_0000;
+        idle.value_flag = G_DIST;
         idle.params.dist = 2.6;
         idle.params.ang_x = 0.5;
         let mut dash = base.clone();
         dash.name = "Dash".into();
         dash.inc_motion = vec![(0x20, 0x21)];
         dash.exc_motion = vec![(0x21, 0x21)];
-        base.params.dist = 3.0;
-        CamFactors { entries: vec![idle, dash, base], common: CamCommon::default(), lock_on: LockOnTable::default() }
+        CamFactors { entries: vec![idle, dash], common: CamCommon::default(), lock_on: LockOnTable::default() }
     }
 
     /// `CameraFactorEnemy.bxm`: the Gekko's lock-on entry, the default for
@@ -739,12 +1426,28 @@ mod tests {
         assert_eq!(t.select(0x0000, 0xA10), Some(0));
         assert_eq!(t.select(0x0012, 0xA10), Some(0));
         assert_eq!(t.select(0x0020, 0xA10), Some(1));
-        // Excluded motion falls through to the default.
-        assert_eq!(t.select(0x0021, 0xA10), Some(2));
+        // Excluded motion: no entry.
+        assert_eq!(t.select(0x0021, 0xA10), None);
         let p = t.params(Some(0));
         assert_eq!(p.dist, 2.6);
-        // AngX group (bit 27) not set: the default's pitch.
+        // AngX group (bit 28) not set: the built-in default.
         assert_eq!(p.ang_x, CamParams::default().ang_x);
+    }
+
+    /// The ease curve (`0x00DB51C0` / `0x00DA58C0`) runs 0 → 1, and the S
+    /// curve is the blend of a linear and a cosine ramp.
+    #[test]
+    fn ease_curve() {
+        let mut e = Ease::group(10.0);
+        assert!(e.value().abs() < 1e-6);
+        e.elapsed = 10.0;
+        assert!((e.value() - 1.0).abs() < 1e-6);
+        e.elapsed = 5.0;
+        let mid = e.value();
+        assert!(mid > 0.5 && mid < 1.0, "{mid}");
+        assert!((s_curve(0.5, 0.2) - 0.5).abs() < 1e-6);
+        assert!((s_curve(0.25, 0.0) - 0.25).abs() < 1e-6);
+        assert_eq!(Ease::group(0.0).value(), 1.0);
     }
 
     #[test]
@@ -752,15 +1455,30 @@ mod tests {
         let mut cam = FollowCam::new(table(), Vec3::ZERO, 0.0);
         let pad = PadState::default();
         cam.tick(Vec3::ZERO, 0.0, 0x0000, 0xA10, &pad, None);
-        assert!((cam.cur.dist - 2.6).abs() < 1e-5, "first tick snaps");
-        // Behind (−Z) and at the pivot height.
-        assert!(cam.eye.z < -2.0 && (cam.target_point.y - PIVOT_HEIGHT).abs() < 0.2, "{:?}", cam.eye);
-        // Switch to the default entry: eases over 15 frames.
-        cam.tick(Vec3::ZERO, 0.0, 0x0021, 0xA10, &pad, None);
-        assert!(cam.cur.dist > 2.6 && cam.cur.dist < 3.0);
-        for _ in 0..20 {
+        assert!((cam.dist - 2.6).abs() < 1e-5, "first tick snaps: {}", cam.dist);
+        // Behind (−Z), above the target (7° down).
+        assert!(cam.eye.z < -2.0 && cam.eye.y > PIVOT_HEIGHT, "{:?}", cam.eye);
+        // No entry: the distance eases back to 3 m.
+        for _ in 0..200 {
             cam.tick(Vec3::ZERO, 0.0, 0x0021, 0xA10, &pad, None);
         }
-        assert!((cam.cur.dist - 3.0).abs() < 1e-5);
+        assert!((cam.dist - 3.0).abs() < 0.05, "{}", cam.dist);
+    }
+
+    /// Full right stick turns the view right (yaw decreases) at the exe's
+    /// rate: 0.4 × (1000 / 2550)² rad a frame before the distance scale.
+    #[test]
+    fn stick_turns_camera() {
+        let mut cam = FollowCam::new(table(), Vec3::ZERO, 0.0);
+        let mut pad = PadState::default();
+        cam.tick(Vec3::ZERO, 0.0, 0x0000, 0xA10, &pad, None);
+        pad.right = Vec2::new(1000.0, 0.0);
+        let y0 = cam.yaw;
+        for _ in 0..60 {
+            cam.tick(Vec3::ZERO, 0.0, 0x0000, 0xA10, &pad, None);
+        }
+        let per_frame = -(wrap(cam.yaw - y0)) / 60.0;
+        let full = 0.4 * (1000.0f32 / 2550.0).powi(2) * (3.0f32 / 2.6).atan();
+        assert!(per_frame > 0.5 * full && per_frame <= full * 1.01, "{per_frame} vs {full}");
     }
 }

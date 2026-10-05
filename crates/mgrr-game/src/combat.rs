@@ -50,11 +50,6 @@ pub const GUT_APPEAR_RATE: f32 = 2.0;
 /// Frames a dropped gut rests before it goes (*inferred*: the exe turns it
 /// into the `naizou_syo` pickup `0x70500`, not done here).
 pub const GUT_REST_FRAMES: f32 = 300.0;
-/// Hit-stop frames of Raiden's blows (*inferred*: the exe has a
-/// `HitStopTime` per attack in an attack-edit record, `0x00D75D00`, whose
-/// data was not found in the install).
-pub const HIT_STOP_LIGHT: f32 = 2.0;
-pub const HIT_STOP_HEAVY: f32 = 4.0;
 /// The damage of a limb cut (the soldier's cut evaluation `0x00B392C0` reads
 /// battle parameter `0x7A`: 50).
 pub const LIMB_PARAM: u32 = 0x7A;
@@ -75,6 +70,8 @@ pub struct Combat {
     pub zandatsu_ready: Option<Vec3>,
     /// The locked enemy's point and object id (lock-on camera and marker).
     pub lock_view: Option<(Vec3, u32)>,
+    /// Living enemies within 12 m of Raiden (the camera's distance).
+    pub enemies_near: u32,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -394,8 +391,10 @@ pub fn resolve(
                 fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
             }
         }
-        // Hit-stop: Raiden's motion holds a moment (*inferred* lengths).
-        ctl.hit_stop = ctl.hit_stop.max(if heavy { HIT_STOP_HEAVY } else { HIT_STOP_LIGHT });
+        // No hit stop on a landed blow: the exe's only hit stops are the
+        // motions' `Flag0` bit 14–16 windows and the parry's
+        // (`player::controller`, `blade::slow::Slow::hit_stop`).
+        let _ = heavy;
         if !brain.alive() {
             info!("{:?} #{} killed at tick {} (hits {})", enemy.class, enemy.index, clock.tick, combat.stats.hits_given);
         }
@@ -526,6 +525,9 @@ pub fn resolve(
             }
         })
         .collect();
+    // The player's `+0x11A0` (`0x00B85D20` → `0x00C4D9A0(pos, 12.0)`):
+    // living enemies within 12 m, read by the camera's distance.
+    combat.enemies_near = alive.iter().filter(|a| a.1.distance(status.position) <= 12.0).count() as u32;
     let keep = combat.locked && locking && combat.target.is_some_and(|t| alive.iter().any(|a| a.0 == t));
     if !keep {
         let stick = input.pad.left;

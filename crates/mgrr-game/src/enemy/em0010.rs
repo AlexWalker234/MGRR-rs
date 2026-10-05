@@ -257,6 +257,8 @@ pub struct Soldier {
     /// Sight (yaw half-angle, pitch, distance), radians / metres.
     pub reflex: (f32, f32, f32),
     pub scout: (f32, f32, f32),
+    /// The caution manager (`+0xC10`, `enemy::caution`).
+    pub caution_mgr: super::caution::CautionManager,
     pub rng: Rng,
     /// Variation index `+0xAB4` (picks the run motion).
     pub variation: i32,
@@ -360,6 +362,7 @@ impl Soldier {
             set_rtn: info.set_rtn,
             reflex: d(info.reflex_view),
             scout: d(info.scout_view),
+            caution_mgr: super::caution::CautionManager::new(Some(info.reflex_view), Some(info.scout_view)),
             variation: 0,
             hit_dir: 0.0,
             hits: 0,
@@ -546,20 +549,30 @@ impl Soldier {
     /// Sight → caution state and the callbacks (`0x00B48ED0` notice,
     /// `0x00B48F90` found).
     fn perceive(&mut self, input: &TickIn, out: &mut TickOut) {
+        use super::caution::{CautionEvent, Sight, TARGET_HEIGHT};
         let t = &input.target;
         if !t.present || self.caution == Caution::Battle || self.age < 2 {
             return;
         }
-        let dist = t.dist2.sqrt();
-        let pitch = (t.dy / dist.max(0.01)).asin();
-        let inside = |cone: (f32, f32, f32)| dist <= cone.2 && t.abs_rel_yaw <= cone.0 && pitch.abs() <= cone.1.max(0.35);
-        // Being attacked always alerts (the hit handler does it too).
-        if inside(self.reflex) || (self.caution == Caution::Notice && self.action != action::NOTICE) {
-            self.found(out);
-        } else if self.caution == Caution::Normal && inside(self.scout) {
-            self.caution = Caution::Notice;
-            self.face = Some(t.pos);
-            self.request(action::NOTICE);
+        // The eye (*inferred*: 1.6 m above the feet at the body's yaw; the
+        // exe uses its head bone `+0x44` and that bone's yaw) and the line of
+        // sight to the middle of the target's body.
+        let eye = self.body.pos + Vec3::Y * 1.6;
+        let mid = t.pos + Vec3::Y * (TARGET_HEIGHT * 0.5);
+        let d = mid - eye;
+        let len = d.length();
+        let visible = len < 0.01 || input.world.raycast_except(eye, d / len, len, crate::collision::CollisionWorld::invisible_wall).is_none();
+        let sight = Sight { eye, yaw: self.yaw, pitch: 0.0, target: t.pos, visible };
+        match self.caution_mgr.update(&sight, input.time) {
+            Some(CautionEvent::Notice) => {
+                // `Em0010_onNotice` (`0x00B48ED0`): action 4.
+                self.caution = Caution::Notice;
+                self.face = Some(t.pos);
+                self.request(action::NOTICE);
+            }
+            Some(CautionEvent::Alert) => self.caution = Caution::Notice,
+            Some(CautionEvent::Battle) => self.found(out),
+            None => {}
         }
     }
 
@@ -570,6 +583,7 @@ impl Soldier {
             return;
         }
         self.caution = Caution::Battle;
+        self.caution_mgr.set_level(4);
         if self.action & 0xFFFF_0000 != 0xA0000 {
             self.set_wait();
         }

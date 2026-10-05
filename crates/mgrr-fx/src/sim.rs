@@ -23,8 +23,13 @@
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
+use crate::esp_debris::{DebrisProxy, RayFn};
+use crate::esp_strip::StripProxy;
+use crate::esp_tile::TileProxy;
+use crate::esp_trail::TrailProxy;
 use crate::esp_flare::FlareProxy;
 use crate::esp_light::LightProxy;
+use crate::esp_model::{ModelBlocks, ModelDraw, ModelProxy, ShellDraw, ShellProxy};
 use crate::esp_screen::ScreenProxy;
 use crate::esp_shake::{ShakeProxy, ShakeRequest as EspShake};
 use crate::esp_multi::{Multi, MultiDraw};
@@ -237,13 +242,39 @@ pub struct Light {
     pub radius: f32,
 }
 
-/// A sound an effect posts (PART type 25, `esp25`): the Wwise event id in
-/// `FWK` shorts 1–2.
+/// A sound of an `esp25` object (init `0x00F34D30`, update `0x00F18B70`):
+/// the Wwise event id is `(FWK s0 · 10000 + s1) · 10000 + s2` (the decimal
+/// digits of the id split in three; e.g. em0200's `em0200_se_dmg_spark`
+/// 1855810879 = 18 / 5581 / 879), posted once at the object's world
+/// position (`0x00E5E130`) on its sound object; with `FWK` s3 = 1 the
+/// object lives on and moves its sound (`0x00E58E40`) every update
+/// (`post` false), else it ends after posting.
 #[derive(Debug, Clone, Copy)]
 pub struct SoundCue {
     pub event: u32,
     pub position: Vec3,
+    /// The object's own sound object (unique per `esp25` object).
+    pub object: u64,
+    /// Post the event (first update) or only move the object.
+    pub post: bool,
 }
+
+/// `esp25`'s fields: (event, follow, owner-gated); `None` = the init fails
+/// (no id, s3 > 1, byte 0x10 without `PART+0x10` = −1).
+fn sound_params(r: &RecordDef) -> Option<(u32, bool, bool)> {
+    let s = r.free_work.map_or([0i16; 16], |f| f.shorts);
+    let id = (s[0] as i32).wrapping_mul(10000).wrapping_add(s[1] as i32).wrapping_mul(10000).wrapping_add(s[2] as i32) as u32;
+    let follow = s[3] as i32;
+    let gated = r.free_work.is_some_and(|f| f.byte(0x10) != 0);
+    let detach = esp::Blk(r.raw.block(0).unwrap_or(&[])).s(0x10);
+    if id == 0 || follow > 1 || (gated && detach != -1) {
+        return None;
+    }
+    Some((id, follow != 0, gated))
+}
+
+/// Sound objects of `esp25` objects (`SoundCue::object`).
+static SOUND_OBJECTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// A camera-shake request of an `esp20` object (update `0x00F17840` →
 /// `cCameraShake` request `0x00DB1FC0`), made every frame the object lives.
@@ -322,9 +353,26 @@ pub enum KindClass {
     /// 105: sets bit FWK[0] of the global effect flags while it lives
     /// (`esp105`, `0x009E2360` / `0x009E23C0`); spawners can require one.
     Flag,
-    /// 12 / 60: effect models (`MJ*` blocks); drawn by the caller.
+    /// 12: effect models (`esp_model::ModelProxy`, `MJ*` blocks); handed to
+    /// the model renderer (`models`).
     Model,
-    /// 5 / 6 / 21 / 34: two-point strips (`trail.rs`).
+    /// 60: a shell pass over the model the object is attached to
+    /// (`esp_model::ShellProxy`); handed to the owner's renderer (`shells`).
+    Shell,
+    /// 114 (`0x009D94E0` / `0x009D95D0`, no draw): while the camera is
+    /// within `FVWK` f0 m (0 = anywhere) it requests the global value
+    /// `FWK` s0 (0..2) at priority s1 (`0x009CF120`: the frame's highest
+    /// priority wins; `0x009F3EC0` stores it in `0x01BE5568`, which phase
+    /// scripts also set; its reader is not found). `global_value`.
+    GlobalValue,
+    /// 32: bouncing debris models (`esp_debris::DebrisProxy`); drawn as
+    /// effect models (`models`).
+    Debris,
+    /// 5 / 34: two-point strips translated (`esp_strip::StripProxy`), drawn
+    /// as ribbons.
+    Strip,
+    /// 6 / 21: two-point strips whose point sources are not translated
+    /// (not run; the sword's strip is `trail.rs`).
     Strip2p,
     /// 19: screen-space sprites anchored at the projection of their frame's
     /// origin (`esp19`): the enemies' attack warnings (core 320 / 319 red,
@@ -366,8 +414,14 @@ pub fn class_of(kind: i16) -> KindClass {
         8 => KindClass::Light,
         25 => KindClass::Sound,
         105 => KindClass::Flag,
-        12 | 60 => KindClass::Model,
-        5 | 6 | 21 | 34 => KindClass::Strip2p,
+        // 11 (`0x00F38C30` / `0x00F22F80` → `0x00F15360`) runs type 12's code
+        // on a class 0x10 bytes larger (its jack at `+0x460`).
+        11 | 12 => KindClass::Model,
+        60 => KindClass::Shell,
+        114 => KindClass::GlobalValue,
+        32 => KindClass::Debris,
+        5 | 34 => KindClass::Strip,
+        6 | 21 => KindClass::Strip2p,
         _ => KindClass::Unsupported,
     }
 }
@@ -382,7 +436,7 @@ pub fn is_simulated(r: &RecordDef) -> bool {
     r.part.flags & Part::FLAG_DISABLED == 0
         && !matches!(class_of(r.part.kind), KindClass::Unsupported | KindClass::Strip2p)
         // Effect models: those with a model block (`MJSG`) are drawn.
-        && !(class_of(r.part.kind) == KindClass::Model && r.model.is_none())
+        && !(matches!(class_of(r.part.kind), KindClass::Model | KindClass::Shell) && r.model.is_none())
         && !debug_skipped(r.part.kind)
 }
 
@@ -474,6 +528,24 @@ struct Particle {
     flare: Option<FlareProxy>,
     /// The light state (`KindClass::Light`).
     light: Option<LightProxy>,
+    /// The effect model state (`KindClass::Model`, type 12).
+    model: Option<ModelProxy>,
+    /// The shell state (`KindClass::Shell`, type 60).
+    shell: Option<ShellProxy>,
+    /// The debris state (`KindClass::Debris`, type 32).
+    debris: Option<DebrisProxy>,
+    /// The strip state (`KindClass::Strip`, types 5 / 34).
+    strip: Option<StripProxy>,
+    /// The tiled / border-faded quad (type 13).
+    tile: Option<TileProxy>,
+    /// `esp25`: its sound object.
+    sound_obj: u64,
+    /// The translated `cEspStrip` (types 3 / 24).
+    trail2: Option<TrailProxy>,
+    /// `esp19` mode 1: the followed bone's world position (`+0x460`) and
+    /// whether it stopped following (`+0x470` = 2).
+    anchor: Option<Vec3>,
+    anchor_frozen: bool,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -575,6 +647,19 @@ pub struct FlareParams {
     /// depth test always hid it; the exe's helpers `0x00EDBF30` /
     /// `0x00EDC040` are not traced).
     pub occlude: bool,
+}
+
+/// One effect model to draw this step (`esp12`): the pack whose model list
+/// holds `draw.model` (own pack or core) and what the model renderer needs
+/// (`esp_model::ModelDraw`).
+#[derive(Debug, Clone)]
+pub struct ModelOut {
+    pub pack: PackId,
+    /// The pack the effect's textures are looked up in first (then core).
+    pub effect_pack: PackId,
+    pub draw: ModelDraw,
+    /// The record's blend (`TEX+0x25`), for the stand-in drawing only.
+    pub blend: Blend,
 }
 
 /// A playing effect.
@@ -769,6 +854,36 @@ impl EffectInstance {
         self.children.iter().fold(f, |a, c| a | c.own_flags())
     }
 
+    /// The global value the live type-114 objects request this step
+    /// (`0x009D95D0` → `0x009CF120`): (value, priority) of the highest
+    /// priority (later requests win ties, `>=`).
+    pub fn global_value(&self) -> Option<(i32, i32)> {
+        let mut best: Option<(i32, i32)> = None;
+        for e in &self.emitters {
+            let r = &self.records[e.record];
+            if class_of(r.part.kind) != KindClass::GlobalValue {
+                continue;
+            }
+            let Some((value, prio, dist)) = global_request(r) else { continue };
+            for p in &e.particles {
+                if p.dead || (dist > 0.0 && self.eye.distance(p.esp.wpos.truncate()) > dist) {
+                    continue;
+                }
+                if best.is_none_or(|b| b.1 <= prio) {
+                    best = Some((value, prio));
+                }
+            }
+        }
+        for c in &self.children {
+            if let Some(v) = c.global_value() {
+                if best.is_none_or(|b| b.1 <= v.1) {
+                    best = Some(v);
+                }
+            }
+        }
+        best
+    }
+
     /// Lights of the last step (world space).
     pub fn lights(&self, out: &mut Vec<Light>) {
         out.extend_from_slice(&self.lights);
@@ -875,6 +990,12 @@ impl EffectInstance {
 
     /// Advances one game frame scaled by `dt` (the world time scale).
     pub fn step(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>) {
+        self.step_with(lib, dt, view, None);
+    }
+
+    /// `step` with the world's ray test (the debris of type 32 bounce on
+    /// it, `esp_debris::RayFn`).
+    pub fn step_with(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>, ray: Option<RayFn>) {
         self.lights.clear();
         self.shakes.clear();
         self.blurs.clear();
@@ -959,6 +1080,17 @@ impl EffectInstance {
         let view_proj = self.view_proj;
         let mut attr_calls = Vec::new();
         let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+        // The followed model's bones (−1 its root): the strips' second
+        // point (`0x00A12290`).
+        let attach = self.attach.clone();
+        let bone_of = move |id: i16| -> Option<Mat4> {
+            let a = attach.as_ref()?;
+            if id == -1 {
+                Some(a.root)
+            } else {
+                a.bone(id)
+            }
+        };
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
             let class = class_of(r.part.kind);
@@ -969,9 +1101,36 @@ impl EffectInstance {
                 if let Some(ov) = &p.overlay {
                     p.esp.col.w = ov.alpha;
                 }
-                match p.multi.as_mut() {
-                    Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
-                    None => p.esp.step(&blocks, &ctx),
+                if let Some(mp) = p.model.as_mut() {
+                    // `0x00F23160` → `0x00F15F30`.
+                    mp.step(&mut p.esp, &blocks, &ModelBlocks::of(&r.raw), &ctx, eye);
+                } else if let Some(sp) = p.shell.as_mut() {
+                    // `0x009E5290` → `0x009DBA90`.
+                    sp.step(&mut p.esp, &blocks, &ModelBlocks::of(&r.raw), &ctx, eye);
+                } else if let Some(tp) = p.tile.as_mut() {
+                    // `0x00F16B60`.
+                    tp.step(&mut p.esp, fwd, |o| o.step(&blocks, &ctx));
+                } else if let Some(tr) = p.trail2.as_mut() {
+                    // `0x00F12E40` / `0x00F2A260`.
+                    p.esp.step(&blocks, &ctx);
+                    tr.step(&mut p.esp, ctx.bone.as_ref(), ray);
+                } else if let Some(sp) = p.strip.as_mut() {
+                    // `0x00F13B20` / `0x00F1A9B0`.
+                    p.esp.step(&blocks, &ctx);
+                    sp.step(&p.esp, ctx.bone.as_ref(), &bone_of);
+                } else if let Some(dp) = p.debris.as_mut() {
+                    // `0x00F2A8A0`: the shared step, the bounces; the draw's
+                    // visibility (`0x00F04AC0`).
+                    p.esp.step(&blocks, &ctx);
+                    if let Some(g) = dp.collide(&mut p.esp, ray) {
+                        spawns.push(Spawn { target: Target::OwnGroup, group: g.group, at: g.at, flare: None, frame: esp::euler_xyz(g.rot) });
+                    }
+                    p.esp.vis = p.esp.visibility(&blocks.tex, eye);
+                } else {
+                    match p.multi.as_mut() {
+                        Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
+                        None => p.esp.step(&blocks, &ctx),
+                    }
                 }
                 // `0x00F14960`: the screen position and its fades.
                 if let Some(ov) = p.overlay.as_mut() {
@@ -1034,12 +1193,41 @@ impl EffectInstance {
                             p.dead = true;
                         }
                     }
-                    KindClass::Sound if !p.fired => {
-                        p.fired = true;
-                        let event = r.free_work.map_or(0, |f| f.u32_at(1));
-                        if event != 0 {
-                            let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
-                            sounds.push(SoundCue { event, position: world });
+                    // `0x00F17700`: mode 1 follows the owner's bone until the
+                    // object's age crosses `PART+0x10` (`0x00F39810`).
+                    KindClass::Projected => {
+                        if let Some(b) = projected_bone(r) {
+                            if !p.anchor_frozen {
+                                match bone_of(b) {
+                                    Some(m) => p.anchor = Some(m.w_axis.truncate()),
+                                    None => {
+                                        p.dead = true;
+                                        continue;
+                                    }
+                                }
+                                let d = esp::Blk(r.raw.block(0).unwrap_or(&[])).s(0x10) as f32;
+                                if p.esp.prev < d && d <= p.esp.age {
+                                    p.anchor_frozen = true;
+                                }
+                            }
+                        }
+                    }
+                    // `0x00F18B70`: post once, then follow or end.
+                    KindClass::Sound => {
+                        let Some((event, follow, _)) = sound_params(r) else {
+                            p.dead = true;
+                            continue;
+                        };
+                        let position = p.esp.wpos.truncate();
+                        if !p.fired {
+                            p.fired = true;
+                            p.sound_obj = 0x00E5_0000_0000 | SOUND_OBJECTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            sounds.push(SoundCue { event, position, object: p.sound_obj, post: true });
+                        } else if follow {
+                            sounds.push(SoundCue { event, position, object: p.sound_obj, post: false });
+                        }
+                        if !follow {
+                            p.dead = true;
                         }
                     }
                     // `0x00F00AD0`: the light handed to the scene.
@@ -1083,6 +1271,94 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F38E60`: the effect model and its jack.
+                    let model = if class == KindClass::Model {
+                        let id = r.model.map_or(0, |m| m.0);
+                        let batches = lib.model_pack(self.pack, id).and_then(|p| lib.packs[p].meshes.iter().find(|(i, _)| *i == id)).map(|(_, m)| m.batches.len());
+                        let pack = self.pack;
+                        let frames = |f: u16| lib.texture(pack, f).map(|(_, t)| t.frames.min(u16::MAX as usize) as u16);
+                        match ModelProxy::init(&mut o, &blocks, &ModelBlocks::of(&r.raw), batches, frames) {
+                            Some(m) => Some(m),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x00F35BC0`: the debris model.
+                    let mut debris_start = None;
+                    let debris = if class == KindClass::Debris {
+                        let id = blocks.tex.h(4) as u32;
+                        let batches = lib.model_pack(self.pack, id).and_then(|p| lib.packs[p].meshes.iter().find(|(i, _)| *i == id)).map(|(_, m)| m.batches.len());
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match DebrisProxy::init(&mut o, &blocks, &blk(8), &blk(7), batches) {
+                            Some((d, start)) => {
+                                debris_start = start.map(|g| g.group);
+                                Some(d)
+                            }
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x00F2DF00` / `0x00F34B70`: the translated trails.
+                    let trail2 = if matches!(r.part.kind, 3 | 24) {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        let bm = s.bone_matrix;
+                        o.world(&blocks, bm.as_ref());
+                        match TrailProxy::init(r.part.kind, &mut o, &blk(8), &blk(7), bm.as_ref()) {
+                            Some(t) => Some(t),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x00F34080`: mode 1 needs bone −3 and a model.
+                    if class == KindClass::Projected && projected_bone(r).is_some() && (r.part.bone != Part::BONE_SCREEN || bone_of(-1).is_none()) {
+                        continue;
+                    }
+                    // `0x009D94E0`: type 114's fields must be valid.
+                    if class == KindClass::GlobalValue && global_request(r).is_none() {
+                        continue;
+                    }
+                    // `0x00F2FBC0`: the tiled quad.
+                    let tile = if r.part.kind == 13 {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match TileProxy::init(&mut o, &blocks.tex, &blk(8), &blk(7)) {
+                            Some(t) => Some(t),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x00F2E570` / `0x00F360D0`: the strips.
+                    let strip = if class == KindClass::Strip {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        let bm = s.bone_matrix;
+                        o.world(&blocks, bm.as_ref());
+                        o.draw_size(&blocks, bm.as_ref());
+                        let sp = if r.part.kind == 34 {
+                            StripProxy::init_34(&mut o, &blk(8), &blk(7), bm.as_ref())
+                        } else {
+                            StripProxy::init_5(&mut o, &blocks, &blk(8), &blk(7), bm.as_ref(), &bone_of)
+                        };
+                        match sp {
+                            Some(sp) => Some(sp),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x009F5C20`: the shell over the model followed.
+                    let shell = if class == KindClass::Shell {
+                        let pack = self.pack;
+                        let frames = |f: u16| lib.texture(pack, f).map(|(_, t)| t.frames.min(u16::MAX as usize) as u16);
+                        match ShellProxy::init(&mut o, &blocks, &ModelBlocks::of(&r.raw), frames) {
+                            Some(s) => Some(s),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     let attr = if class == KindClass::AttrCall {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         match AttrProxy::init(&mut o, &blocks, &blk(8), &blk(7), em.matrix, s.bone_matrix.as_ref()) {
@@ -1097,6 +1373,15 @@ impl EffectInstance {
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
                     p.attr = attr;
+                    p.model = model;
+                    p.shell = shell;
+                    p.debris = debris;
+                    p.strip = strip;
+                    p.tile = tile;
+                    p.trail2 = trail2;
+                    if let Some(group) = debris_start {
+                        spawns.push(Spawn { target: Target::OwnGroup, group, at: p.esp.wpos.truncate(), flare: None, frame: Mat4::IDENTITY });
+                    }
                     if class == KindClass::Light {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         p.light = Some(LightProxy::init(&blk(8), &blk(7)));
@@ -1143,7 +1428,7 @@ impl EffectInstance {
         }
         for c in &mut self.children {
             c.flags = self.flags;
-            c.step(lib, dt, view);
+            c.step_with(lib, dt, view, ray);
         }
         self.children.retain(|c| !c.finished());
         // DEVIATION (safety): objects that never end (no lifetime, no fade,
@@ -1291,6 +1576,29 @@ impl EffectInstance {
                     o.rng.0,
                     o.f30
                 );
+                // Type 12: the jack (`+0x450..`) and the model's batches.
+                if let Some(m) = &p.model {
+                    let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+                    let d = m.draw(o, &Blocks::object(&r.raw), &ModelBlocks::of(&r.raw), &cam, None, 1.0);
+                    let _ = writeln!(
+                        s,
+                        "     model {:04x} batches {}..={} {:?} vis {} col {:.4?} world t {:.4?} x {:.4?} y {:.4?} z {:.4?}",
+                        d.model,
+                        d.first,
+                        d.last,
+                        d.shader,
+                        d.visible,
+                        d.color,
+                        d.world.w_axis.truncate(),
+                        d.world.x_axis.truncate(),
+                        d.world.y_axis.truncate(),
+                        d.world.z_axis.truncate()
+                    );
+                    let _ = writeln!(s, "     consts {:?}", d.consts);
+                    for t in &d.textures {
+                        let _ = writeln!(s, "     tex kind {} file {} frame {} uv {:.4?}", t.kind, t.file, t.frame, t.uv);
+                    }
+                }
             }
         }
         for c in &self.children {
@@ -1358,23 +1666,36 @@ impl EffectInstance {
             }
             let centre = (class == KindClass::Ambient).then(|| ambient_centre(r, self.eye, self.fwd));
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
-            // `esp19`: anchored at the projection of the record's frame
-            // (*inferred*: the class's draw is not traced; behind the camera
-            // nothing is drawn).
-            let projected = (class == KindClass::Projected).then(|| {
+            // `esp19` (draw `0x00F342B0`): the object drawn on the screen at
+            // the projection (`0x00EA0000`) of its world position, or (mode
+            // 1) of the followed bone plus its own pixel offset.
+            // DEVIATION: behind the camera nothing is drawn; the occlusion
+            // query (`FVWK` f1, `0x00EC9D50` / `0x00ECA1E0`) is not run.
+            let project = |w: Vec3| -> Option<Vec2> {
                 let vp = self.view_proj?;
-                let c = vp * m.w_axis.truncate().extend(1.0);
+                let c = vp * w.extend(1.0);
                 (c.w > 1e-4).then(|| Vec2::new(c.x / c.w * 640.0, c.y / c.w * 360.0))
-            });
-            if projected == Some(None) {
-                continue;
-            }
-            let projected = projected.flatten();
-            let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN || projected.is_some();
+            };
+            let is_projected = class == KindClass::Projected;
+            let mode1 = is_projected && projected_bone(r).is_some();
+            let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN || is_projected;
             for p in &e.particles {
                 if p.color.w <= 0.0 || p.size.x <= 0.0 {
                     continue;
                 }
+                let projected = if !is_projected {
+                    None
+                } else if mode1 {
+                    match p.anchor.and_then(project) {
+                        Some(a) => Some(a + Vec2::new(p.pos.x, -p.pos.y)),
+                        None => continue,
+                    }
+                } else {
+                    match project(p.pos) {
+                        Some(a) => Some(a),
+                        None => continue,
+                    }
+                };
                 let (texture, mask) = look.keys(r, p);
                 // `0x00F2F790`: the overlay's full-screen quad.
                 if let Some(ov) = &p.overlay {
@@ -1417,7 +1738,7 @@ impl EffectInstance {
                     // (*inferred* from core 355, the black gauge's electricity;
                     // kept from the front-end branch).
                     let px = match (projected, self.screen) {
-                        (Some(_), _) => anchor + p.pos.truncate(),
+                        (Some(_), _) => anchor,
                         (None, Some(_)) => anchor + p.pos.truncate() * 100.0,
                         (None, None) => Vec2::new(p.pos.x, -p.pos.y),
                     };
@@ -1471,6 +1792,10 @@ impl EffectInstance {
                     None => (pos, size, None),
                 };
                 if size.x <= 0.0 || size.y <= 0.0 {
+                    continue;
+                }
+                // World-space type 13 draws its 9-slice (`ribbons`).
+                if p.tile.is_some() && space == Space::World {
                     continue;
                 }
                 let base = Sprite {
@@ -1527,10 +1852,61 @@ impl EffectInstance {
     /// Appends this frame's trail strips (camera-facing, world space) and
     /// effect models (as world-space triangles).
     pub fn ribbons(&self, lib: &EffectLibrary, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
+        self.model_triangles(lib, out);
         for e in &self.emitters {
             let r = &self.records[e.record];
             if class_of(r.part.kind) == KindClass::Model {
-                self.model_triangles(lib, r, e, eye, out);
+                continue;
+            }
+            // `0x00F2FF00`: world-space type 13 (the 9-slice quads).
+            if r.part.kind == 13 && self.screen.is_none() && r.part.bone != Part::BONE_SCREEN {
+                use crate::trail::RibbonVertex;
+                let Some(look) = Look::of(lib, self.pack, r) else { continue };
+                let blocks = Blocks::object(&r.raw);
+                let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+                for p in &e.particles {
+                    let Some(tp) = &p.tile else { continue };
+                    let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+                    let q = if p.esp.f38 & PART_FLAG_ORIENTED != 0 { p.esp.oriented(&blocks.tex, &cam, bone.as_ref()) } else { p.esp.billboard(&blocks.tex, &cam) };
+                    let mut vis = p.esp.visibility(&blocks.tex, eye);
+                    if r.part.flags2 & 0x800 != 0 {
+                        let s = self.fwd.normalize_or_zero().y.abs();
+                        if s > 0.6 {
+                            vis *= (1.0 - (s.min(1.0) - 0.6) / 0.4).clamp(0.0, 1.0);
+                        }
+                    }
+                    let v = tp.draw(&p.esp, &q, vis, r.texture.blend, blocks.tex.f(10), self.alpha);
+                    if v.is_empty() {
+                        continue;
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    let vertices = v.iter().map(|t| RibbonVertex { position: t.position, uv: t.uv, color: t.color }).collect();
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                }
+                continue;
+            }
+            // `0x00F27B30`: the strips' triangle strips.
+            if class_of(r.part.kind) == KindClass::Strip {
+                use crate::trail::RibbonVertex;
+                let Some(look) = Look::of(lib, self.pack, r) else { continue };
+                let blocks = Blocks::object(&r.raw);
+                for p in &e.particles {
+                    let Some(sp) = &p.strip else { continue };
+                    let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    if color.w <= 0.0 {
+                        continue;
+                    }
+                    let v = sp.vertices(p.esp.f38);
+                    let mut vertices = Vec::with_capacity(v.len() * 3);
+                    for i in 0..v.len().saturating_sub(2) {
+                        let (a, b, c) = if i % 2 == 0 { (i, i + 1, i + 2) } else { (i + 1, i, i + 2) };
+                        for k in [a, b, c] {
+                            vertices.push(RibbonVertex { position: v[k].0, uv: v[k].1, color });
+                        }
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                }
                 continue;
             }
             if class_of(r.part.kind) == KindClass::Multi && is_polyline(r) && self.screen.is_none() {
@@ -1554,7 +1930,27 @@ impl EffectInstance {
                 continue;
             }
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
+            let blocks = Blocks::object(&r.raw);
             for p in &e.particles {
+                // `0x00F27760`: the translated trails' ribbons.
+                if let Some(tr) = &p.trail2 {
+                    use crate::trail::RibbonVertex;
+                    let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    if color.w <= 0.0 {
+                        continue;
+                    }
+                    let v = tr.vertices(&p.esp, self.fwd, eye, blocks.tex.f(2));
+                    let mut vertices = Vec::with_capacity(v.len() * 3);
+                    for i in 0..v.len().saturating_sub(2) {
+                        let (a, b, c) = if i % 2 == 0 { (i, i + 1, i + 2) } else { (i + 1, i, i + 2) };
+                        for k in [a, b, c] {
+                            vertices.push(RibbonVertex { position: v[k].0, uv: v[k].1, color });
+                        }
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                    continue;
+                }
                 let Some(t) = &p.trail else { continue };
                 if t.len() < 2 || p.color.w <= 0.0 {
                     continue;
@@ -1574,80 +1970,102 @@ impl EffectInstance {
 }
 
 impl EffectInstance {
-    /// Effect model objects (`esp12` / `esp60`): the record's model
-    /// (`MJSG`) at the object's position, X→Y→Z rotation (with its spin) and
-    /// size (x for X / Z, x · y for Y, like the sprites' height), drawn with
-    /// the `MJCM` texture, the object's colour × the vertex colour and the
-    /// record's blend. Core 339 (Blade Mode's slash: thin half-ring arcs
-    /// `0048` sweeping round, blue / orange sets) and the parry ring of core
-    /// 006 are such models. DEVIATION (*inferred*): the `ModelShader*`
-    /// constants (`MJCM` UV animation, `MJDT` curves) are not traced; the
-    /// model is drawn unlit with the fx pass, depth-tested.
-    fn model_triangles(&self, lib: &EffectLibrary, r: &RecordDef, e: &EmitterState, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
-        use crate::trail::RibbonVertex;
-        let Some((model, tex)) = r.model else { return };
-        let Some(mesh) = lib.model(self.pack, model) else { return };
-        let Some(look) = Look::of(lib, self.pack, r) else { return };
-        // The model's own texture (its `.wta` / `.wtp`); `MJCM+0` otherwise.
-        let own = (crate::MODEL_TEXTURE | model) as u16;
-        let (file, (tp, tf)) = match lib.texture(self.pack, own) {
-            Some(t) => (own, t),
-            None => match lib.texture(self.pack, tex) {
-                Some(t) => (tex, t),
-                None => return,
-            },
-        };
-        let texture = TexKey { pack: tp as u16, file, frame: (r.texture.frame as usize % tf.frames.max(1)) as u16 };
-        let m = self.frame_of(r);
-        let ms = scale_of(&m);
-        for p in &e.particles {
-            if p.color.w <= 0.0 || p.size.x <= 0.0 {
-                continue;
-            }
-            let mut color = look.color(r, p.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
-            let at = if p.world { p.pos } else { m.transform_point3(p.pos) };
-            color.w *= camera_fade(&r.texture, at, eye);
-            if color.w <= 0.0 {
-                continue;
-            }
-            let q = Quat::from_rotation_z(p.rot.z) * Quat::from_rotation_y(p.rot.y) * Quat::from_rotation_x(p.rot.x);
-            let s = Vec3::new(p.size.x, p.size.x * p.size.y, p.size.x);
-            let w = if p.world {
-                let (_, fr, _) = m.to_scale_rotation_translation();
-                Mat4::from_translation(p.pos) * Mat4::from_quat(fr) * Mat4::from_scale_rotation_translation(s * ms, q, Vec3::ZERO)
-            } else {
-                m * Mat4::from_scale_rotation_translation(s, q, p.pos)
-            };
-            let mut vertices = Vec::with_capacity(mesh.indices.len());
-            for &i in &mesh.indices {
-                let i = i as usize;
-                let c = mesh.colors[i];
-                vertices.push(RibbonVertex {
-                    position: w.transform_point3(Vec3::from(mesh.positions[i])),
-                    uv: Vec2::from(mesh.uvs[i]),
-                    // DEVIATION (*inferred*): the model shader's alpha profile
-                    // (`MJCM` / `MJDT`) is not traced; the crescent models'
-                    // V runs from their rim (0) to their ridge (~0.75) under a
-                    // plain white texture, so the alpha follows V: a soft
-                    // blade-edge instead of a solid band.
-                    color: color * Vec4::new(c[0], c[1], c[2], c[3] * smoothstep(0.0, 0.75, mesh.uvs[i][1])),
-                });
-            }
-            // DEVIATION (*inferred*): drawn additively (glowing blade arcs as
-            // in footage) when the record asks for plain alpha blending.
-            let blend = if look.blend == Blend::Alpha { Blend::Additive } else { look.blend };
-            let mut rb = crate::trail::Ribbon { vertices, texture, blend, shimmer: None };
-            if look.shimmer {
-                rb.shimmer = Some(look.rate);
-            }
-            out.push(rb);
+    /// The effect models (`esp12`) of this step, for the model renderer
+    /// (`esp_model::ModelDraw`: model, world matrix, batch range, `Vfx*`
+    /// shader, colour, constants, textures).
+    pub fn models(&self, lib: &EffectLibrary, out: &mut Vec<ModelOut>) {
+        self.own_models(lib, out);
+        for c in &self.children {
+            c.models(lib, out);
         }
     }
-}
 
-fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
-    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+    /// The shells (`esp60`) of this step, for the renderer of the model
+    /// this effect follows (`attach`); `(effect pack, draw)`.
+    pub fn shells(&self, out: &mut Vec<(PackId, ShellDraw)>) {
+        for e in &self.emitters {
+            for p in &e.particles {
+                if let Some(d) = p.shell.as_ref().and_then(|s| s.draw(&p.esp, self.alpha)) {
+                    out.push((self.pack, d));
+                }
+            }
+        }
+        for c in &self.children {
+            c.shells(out);
+        }
+    }
+
+    fn own_models(&self, lib: &EffectLibrary, out: &mut Vec<ModelOut>) {
+        let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+        for e in &self.emitters {
+            let r = &self.records[e.record];
+            if !matches!(class_of(r.part.kind), KindClass::Model | KindClass::Debris) {
+                continue;
+            }
+            let blocks = Blocks::object(&r.raw);
+            let mb = ModelBlocks::of(&r.raw);
+            for p in &e.particles {
+                let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+                let draw = match (&p.model, &p.debris) {
+                    (Some(mp), _) => mp.draw(&p.esp, &blocks, &mb, &cam, bone.as_ref(), self.alpha),
+                    (None, Some(dp)) => dp.draw(&p.esp, &blocks, &cam, bone.as_ref(), self.alpha),
+                    _ => continue,
+                };
+                let Some(pack) = lib.model_pack(self.pack, draw.model as u32) else { continue };
+                out.push(ModelOut { pack, effect_pack: self.pack, draw, blend: Blend::from_index(r.texture.blend) });
+            }
+        }
+    }
+
+    /// Stand-in drawing of the effect models (`models`) as world-space
+    /// triangles in the fx pass, until the model renderer draws them with
+    /// their `Vfx*` shaders. DEVIATION: unlit, the colour map (`MJCM`, kind
+    /// 1, at its frame and UV transform `uv · (su, −sv) + offset`; else the
+    /// model's own texture) × the draw colour × the vertex colour, the
+    /// record's blend (alpha drawn additive, *inferred*: the glowing arcs of
+    /// footage); the fresnel / distortion / normal / mask maps are not used.
+    fn model_triangles(&self, lib: &EffectLibrary, out: &mut Vec<crate::trail::Ribbon>) {
+        use crate::trail::RibbonVertex;
+        let mut models = Vec::new();
+        self.own_models(lib, &mut models);
+        for m in &models {
+            let d = &m.draw;
+            if !d.visible {
+                continue;
+            }
+            let Some(mesh) = lib.model(m.pack, d.model as u32) else { continue };
+            let cm = d.textures.iter().find(|t| t.kind == 1);
+            let (texture, uv) = match cm.and_then(|t| lib.texture(m.effect_pack, t.file).map(|(tp, tf)| (t, tp, tf))) {
+                Some((t, tp, tf)) => (TexKey { pack: tp as u16, file: t.file, frame: (t.frame as usize % tf.frames.max(1)) as u16 }, t.uv),
+                None => {
+                    let own = (crate::MODEL_TEXTURE | d.model as u32) as u16;
+                    let Some((tp, _)) = lib.texture(m.pack, own) else { continue };
+                    (TexKey { pack: tp as u16, file: own, frame: 0 }, [1.0, 1.0, 0.0, 0.0])
+                }
+            };
+            let mut vertices = Vec::new();
+            for (bi, &(start, count)) in mesh.batches.iter().enumerate() {
+                if bi < d.first as usize || bi > d.last as usize {
+                    continue;
+                }
+                for &i in &mesh.indices[start as usize..(start + count) as usize] {
+                    let i = i as usize;
+                    let c = mesh.colors[i];
+                    let t = mesh.uvs[i];
+                    vertices.push(RibbonVertex {
+                        position: d.world.transform_point3(Vec3::from(mesh.positions[i])),
+                        uv: Vec2::new(t[0] * uv[0] + uv[2], t[1] * uv[1].abs() + uv[3]),
+                        color: d.color * Vec4::new(c[0], c[1], c[2], c[3]),
+                    });
+                }
+            }
+            if vertices.is_empty() {
+                continue;
+            }
+            let blend = if m.blend == Blend::Alpha { Blend::Additive } else { m.blend };
+            out.push(crate::trail::Ribbon { vertices, texture, blend, shimmer: None });
+        }
+    }
 }
 
 fn scale_of(m: &Mat4) -> f32 {
@@ -1862,6 +2280,24 @@ fn flare_anchor(v: &ViewInfo, a: &mut ScreenAnchor) {
         }
     }
     a.alpha = alpha;
+}
+
+/// `esp19` mode 1 (`FWK` s0 = 1, init `0x00F34080`): the owner's bone
+/// (`FWK` s1, −1 = the model's own position) whose projection anchors the
+/// object's pixel offsets.
+fn projected_bone(r: &RecordDef) -> Option<i16> {
+    let f = r.free_work?;
+    (f.shorts[0] == 1).then_some(f.shorts[1])
+}
+
+/// Type 114's (value `FWK` s0, priority s1, camera distance `FVWK` f0);
+/// `None` = the init fails (`0x009D94E0`: value 0..2, priority ≥ 0,
+/// distance ≥ 0).
+fn global_request(r: &RecordDef) -> Option<(i32, i32, f32)> {
+    let s = r.free_work.map_or([0i16; 16], |f| f.shorts);
+    let dist = r.free_vec.map_or(0.0, |v| v[0]);
+    let (value, prio) = (s[0] as i32, s[1] as i32);
+    ((0..3).contains(&value) && prio >= 0 && dist >= 0.0).then_some((value, prio, dist))
 }
 
 /// Strip length of a trail particle: 4 + FWK[0] samples (as `cEspStrip2p`;
@@ -2094,6 +2530,15 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         overlay: None,
         flare: None,
         light: None,
+        model: None,
+        shell: None,
+        debris: None,
+        strip: None,
+        tile: None,
+        sound_obj: 0,
+        trail2: None,
+        anchor: None,
+        anchor_frozen: false,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,
