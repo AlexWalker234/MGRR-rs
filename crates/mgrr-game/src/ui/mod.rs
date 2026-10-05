@@ -8,6 +8,7 @@
 
 pub mod boss;
 pub mod combat;
+pub mod menus;
 pub mod weakpoint;
 pub mod render;
 
@@ -188,6 +189,11 @@ pub struct UiState {
     pub tutorial_set: Option<u32>,
     /// The stage is R-00's pa10 / pa15 (Blade Mode shows set 0x10).
     pub prologue_phase: bool,
+    /// The pause menu (`pause0002`) and the game-over menu (`gameover0000`).
+    pub pause: Option<mgrr_ui::pause::PauseMenu>,
+    pub gameover: Option<mgrr_ui::pause::GameOverMenu>,
+    /// "CHECKPOINT" (`cCheckPointDispParts`, `core0011`).
+    pub checkpoint: Option<mgrr_ui::checkpoint::CheckpointDisp>,
 }
 
 impl UiState {
@@ -225,6 +231,9 @@ impl UiState {
             tutorial: None,
             tutorial_set: None,
             prologue_phase: false,
+            pause: None,
+            gameover: None,
+            checkpoint: None,
         })
     }
 
@@ -236,8 +245,10 @@ impl UiState {
         Ok(())
     }
 
-    /// Title screen: `title` package, the logo movie (decoded by`n    /// `mgrr-movie`), `title0000` / `title0001`.
-    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>) -> Result<()> {
+    /// Title screen: `title` package, the logo movie (decoded by
+    /// `mgrr-movie`), `title0000` / `title0001`, the menu with the save's
+    /// unlocks.
+    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, unlocks: title::TitleUnlocks) -> Result<()> {
         self.load_packages(vfs, images, &title::PACKAGES)?;
         let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b)) {
             Ok(m) => {
@@ -253,7 +264,7 @@ impl UiState {
                 None
             }
         };
-        self.title = Some(TitleScreen::new(&self.lib, logo)?);
+        self.title = Some(TitleScreen::with_unlocks(&self.lib, logo, unlocks)?);
         Ok(())
     }
 
@@ -269,6 +280,7 @@ impl UiState {
         let mut names: Vec<&str> = hud::PACKAGES.to_vec();
         names.extend(subtitle::PACKAGES);
         names.extend(mgrr_ui::radio::PACKAGES);
+        names.extend(mgrr_ui::pause::PACKAGES);
         names.sort_unstable();
         names.dedup();
         self.load_packages(vfs, images, &names)?;
@@ -374,6 +386,15 @@ impl UiState {
                 }
             }
         }
+        self.pause = None;
+        self.gameover = None;
+        self.checkpoint = match mgrr_ui::checkpoint::CheckpointDisp::new(&self.lib) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                warn!("checkpoint display: {e:#}");
+                None
+            }
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -390,6 +411,9 @@ impl UiState {
         self.sounds.clear();
         self.tutorial = None;
         self.tutorial_set = None;
+        self.pause = None;
+        self.gameover = None;
+        self.checkpoint = None;
         self.hud_alpha = 1.0;
     }
 
@@ -473,6 +497,15 @@ impl UiState {
         if self.event_fade[3] > 0.0 {
             list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], self.event_fade);
         }
+        if let Some(c) = &self.checkpoint {
+            misses += c.draw(&self.lib, list);
+        }
+        if let Some(p) = &self.pause {
+            misses += p.draw(&self.lib, list);
+        }
+        if let Some(g) = &self.gameover {
+            misses += g.draw(&self.lib, list);
+        }
         let black = self.black.max(self.event_black);
         if black > 0.0 {
             list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, black.min(1.0)]);
@@ -500,8 +533,17 @@ pub struct UiPlugin;
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<UiFrame>()
+            .init_resource::<menus::Paused>()
+            .init_resource::<menus::Death>()
+            // Pause / game over stop the world, not the UI and the sound.
+            .configure_sets(FixedUpdate, (GameSet::Objects, GameSet::Motion, GameSet::Effects, GameSet::Collision, GameSet::Camera).run_if(menus::not_paused))
             .add_plugins(render::UiRenderPlugin)
-            .add_systems(FixedUpdate, update_hud.in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (menus::menus_tick, update_hud, menus::gauge_electricity).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(OnEnter(AppState::InGame), |mut p: ResMut<menus::Paused>, mut d: ResMut<menus::Death>| {
+                p.0 = false;
+                d.0 = None;
+            })
+            .add_systems(OnExit(AppState::InGame), |mut p: ResMut<menus::Paused>| p.0 = false)
             // Before the asset events: a replaced logo frame reaches this frame.
             .add_systems(PostUpdate, (place_marker.after(bevy::transform::TransformSystems::Propagate), upload_logo_frame, build_frame).chain().before(bevy::asset::AssetEventSystems))
             .add_systems(OnExit(AppState::InGame), |ui: Option<ResMut<UiState>>| {
@@ -611,9 +653,19 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
 
 /// The lock-on marker on the locked enemy's screen point (after the camera
 /// moved this frame).
-fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>) {
+fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>, status: Res<crate::player::PlayerStatus>) {
     let Some(mut ui) = ui else { return };
     let ui = &mut *ui;
+    // The white gauge's body lines start at Raiden's screen point (the
+    // player object's position, `0x00D3C7D0` → `0x00D9FA80`).
+    if let (Some(h), Ok((cam, gt))) = (ui.hud.as_mut(), cams.single()) {
+        let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+        let in_front = (status.position - gt.translation()).dot(gt.forward().as_vec3()) > 0.05;
+        h.body_point = (status.active && in_front)
+            .then(|| cam.world_to_viewport(gt, status.position).ok())
+            .flatten()
+            .map(|v| (v / size * Vec2::new(1280.0, 720.0)).to_array());
+    }
     // Weak points: the point and its projected size (the square's side in
     // layout pixels, `+0x50`).
     if let (Some(w), Ok((cam, gt))) = (ui.weak.as_mut(), cams.single()) {

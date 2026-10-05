@@ -137,8 +137,12 @@ impl Plugin for GamePlugin {
     }
 }
 
-fn advance_clock(mut clock: ResMut<GameClock>) {
-    clock.tick += 1;
+/// `tick` (game time) stops while the game is paused (`ui::menus`), `total`
+/// (frames; captures count them) does not.
+fn advance_clock(mut clock: ResMut<GameClock>, paused: Option<Res<crate::ui::menus::Paused>>) {
+    if !paused.is_some_and(|p| p.0) {
+        clock.tick += 1;
+    }
     clock.total += 1;
 }
 

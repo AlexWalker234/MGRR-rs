@@ -259,6 +259,8 @@ pub struct Playing {
     filters: Option<(Option<crate::render::filter::FilterGpu>, crate::render::filter::FilterGpu)>,
     vib: Option<Vib>,
     menu: Option<PauseMenu>,
+    /// The menu chose skip; the next update jumps to the end.
+    skip_requested: bool,
     pub skipped: bool,
 }
 
@@ -327,6 +329,7 @@ impl Plugin for CutscenePlugin {
                     .after(crate::player::player_tick)
                     .run_if(in_state(AppState::InGame)),
             )
+            .add_systems(FixedUpdate, event_pause_menu.before(GameSet::Objects).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, hot_cuts.in_set(GameSet::Effects).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut c: ResMut<Cutscenes>, mut cam: ResMut<CutsceneCamera>| {
                 *c = Cutscenes::default();
@@ -421,7 +424,7 @@ type EnemyQ<'w, 's> = Query<'w, 's, (Entity, &'static Enemy, &'static mut Brain,
 pub fn cutscene_tick(
     mut cs: ResMut<Cutscenes>,
     mut cam_out: ResMut<CutsceneCamera>,
-    (clock, vfs, stage, input, cli): (Res<GameClock>, Res<GameVfs>, Option<Res<crate::stage::StageInfo>>, Res<GameInput>, Res<crate::cli::Cli>),
+    (clock, vfs, stage, cli): (Res<GameClock>, Res<GameVfs>, Option<Res<crate::stage::StageInfo>>, Res<crate::cli::Cli>),
     world: Option<ResMut<CollisionWorld>>,
     mut player: PlayerQ,
     mut enemies: EnemyQ,
@@ -505,6 +508,7 @@ pub fn cutscene_tick(
                             filters: event_filter(&ev).map(|f| (filter.as_ref().and_then(|s| s.params.clone()), f)),
                             vib: None,
                             menu: None,
+                            skip_requested: false,
                             skipped: false,
                         });
                         cs.end_blend = None;
@@ -542,31 +546,8 @@ pub fn cutscene_tick(
     let Some(p) = cs.playing.as_mut() else { return };
     let ev = p.ev.clone();
 
-    // --- The event pause menu (Esc / B / Start; `cEventPauseMenu`) ---
-    let mut skipping = false;
-    if let Some(menu) = p.menu.as_mut() {
-        let mut se = |n: &'static str| queue.post(n, crate::player::PLAYER_OBJECT, now_s);
-        match menu.update(&input, &mut se) {
-            MenuResult::Open => return,
-            r => {
-                queue.post("core_se_sys_pause_movie_out", crate::player::PLAYER_OBJECT, now_s);
-                queue.post("bgm_Paused_Movie_Exit", 0, now_s);
-                p.menu = None;
-                if r == MenuResult::Skip {
-                    info!("cutscene ev{:04x}: skipped at frame {}", p.id, p.frame);
-                    skipping = true;
-                } else {
-                    return;
-                }
-            }
-        }
-    } else if !cli.capture() && (input.has(UiAction::Cancel) || input.has(UiAction::Quit)) && p.frame > 0 {
-        p.menu = Some(PauseMenu::default());
-        queue.post("bgm_Paused_Movie_Enter", 0, now_s);
-        queue.post("core_se_sys_pause_movie_in", crate::player::PLAYER_OBJECT, now_s);
-        info!("cutscene ev{:04x}: pause menu at frame {}", p.id, p.frame);
-        return;
-    }
+    // --- A skip decided in the event pause menu (`event_pause_menu`) ---
+    let skipping = std::mem::take(&mut p.skip_requested);
     if skipping {
         p.skipped = true;
         p.frame = p.total;
@@ -803,6 +784,40 @@ pub fn cutscene_tick(
             *cam_out = CutsceneCamera::default();
         }
         cs.finished.push(p.id);
+    }
+}
+
+/// The event pause menu (`cEventPauseMenu`): the pause key (Esc / Start)
+/// or Cancel during an event opens it and stops the world
+/// (`ui::menus::Paused`); it runs outside the paused sets. Skip is handed to
+/// `cutscene_tick` (`Playing::skip_requested`).
+pub fn event_pause_menu(mut cs: ResMut<Cutscenes>, input: Res<GameInput>, cli: Res<crate::cli::Cli>, clock: Res<GameClock>, mut queue: ResMut<SoundQueue>, paused: Option<ResMut<crate::ui::menus::Paused>>) {
+    let Some(p) = cs.playing.as_mut() else { return };
+    let now_s = clock.seconds();
+    let mut paused = paused;
+    if let Some(menu) = p.menu.as_mut() {
+        let mut se = |n: &'static str| queue.post(n, crate::player::PLAYER_OBJECT, now_s);
+        let r = menu.update(&input, &mut se);
+        if r != MenuResult::Open {
+            queue.post("core_se_sys_pause_movie_out", crate::player::PLAYER_OBJECT, now_s);
+            queue.post("bgm_Paused_Movie_Exit", 0, now_s);
+            p.menu = None;
+            if let Some(pz) = paused.as_mut() {
+                pz.0 = false;
+            }
+            if r == MenuResult::Skip {
+                info!("cutscene ev{:04x}: skipped at frame {}", p.id, p.frame);
+                p.skip_requested = true;
+            }
+        }
+    } else if !cli.capture() && p.frame > 0 && (input.has(UiAction::Pause) || input.has(UiAction::Cancel)) && !paused.as_ref().is_some_and(|pz| pz.0) {
+        p.menu = Some(PauseMenu::default());
+        if let Some(pz) = paused.as_mut() {
+            pz.0 = true;
+        }
+        queue.post("bgm_Paused_Movie_Enter", 0, now_s);
+        queue.post("core_se_sys_pause_movie_in", crate::player::PLAYER_OBJECT, now_s);
+        info!("cutscene ev{:04x}: pause menu at frame {}", p.id, p.frame);
     }
 }
 

@@ -199,6 +199,15 @@ pub struct Cli {
     /// Write the input of the stage session as an input script.
     #[arg(long)]
     pub record_input: Option<PathBuf>,
+    /// Scripted menu input `[title/]seconds:action[+action]` (`up`, `down`,
+    /// `left`, `right`, `confirm`, `cancel`, `pause`, `any`): stage seconds
+    /// (they keep counting while paused), or title seconds with `title/`.
+    #[arg(long)]
+    pub menu_at: Vec<String>,
+    /// Captures: drive the title menu interactively (`--menu-at title/..`)
+    /// instead of the scripted press / confirm.
+    #[arg(long)]
+    pub title_menu: bool,
     /// Interactive window size.
     #[arg(long, default_value_t = 1600)]
     pub window_width: u32,

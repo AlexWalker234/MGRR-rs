@@ -24,7 +24,7 @@ after the test): 2 = not while skipping, 3 = only while skipping, else
 always. `LaunchPassAct` 1 re-fires the record every cut length within its
 cut (a no-op for non-looping cuts).
 
-**Skip** (`cEventPauseMenu`): Esc / B / Select opens the menu
+**Skip** (`cEventPauseMenu`): the pause key (Esc / Start) or B opens the menu and stops the world
 (`bgm_Paused_Movie_Enter`, `core_se_sys_pause_movie_in`); `0x009A5930`:
 two items, the cursor on the first, Up / Down move it
 (`core_se_sys_cursor`), Confirm on the first resumes (`decide_s`), on the
@@ -104,8 +104,9 @@ waterway's jiggle and roll, cf01's face motions, the RAY's end camera. An
 (captures with and without `MGRR_FX_SKIP_KINDS=8` are identical while it
 lives); the bright column there is the flame-pillar records 9–12.
 
-Gaps: the event pause menu's UI is not drawn and the rest of the game
-keeps running while it is open (the exe pauses it); room events are not
+Gaps: the event pause menu's UI is not drawn (the world stops while it
+is open: `ui::menus::Paused`, the menu runs in `cutscene::event_pause_menu`
+outside the paused sets); room events are not
 loaded; the bone copies between event objects (`0x00E73DF0`); the
 event's `.eff` pack; ModelControl; `ActorSeq` (`0x00E78250` / `0x00E73D70`).
 

@@ -15,12 +15,15 @@
 //! ```
 //! See `docs/ui.md`, `docs/radio.md`.
 
+pub mod checkpoint;
 pub mod damage;
 pub mod draw;
 pub mod hud;
 pub mod layout;
+pub mod messwin;
 pub mod movie;
 pub mod package;
+pub mod pause;
 pub mod radio;
 pub mod strip;
 pub mod subtitle;

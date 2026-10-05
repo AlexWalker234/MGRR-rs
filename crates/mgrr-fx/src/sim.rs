@@ -912,8 +912,15 @@ impl EffectInstance {
                     // Screen space (`0x00EFD280`): positions and sizes in
                     // units of 100 pixels of the 1280×720 screen, around the
                     // flare's anchor (the screen centre without one).
-                    let anchor = self.screen.map_or(Vec2::ZERO, |a| a.pixel);
-                    let px = anchor + p.pos.truncate() * 100.0;
+                    // Records placed on the screen themselves (no flare
+                    // anchor) give their position in pixels from the
+                    // centre, y down (*inferred* from core 355, the black
+                    // gauge's electricity: offset (−433, −255) lands on the
+                    // gauge's energy bar; core 000..002 sit at 0).
+                    let px = match self.screen {
+                        Some(a) => a.pixel + p.pos.truncate() * 100.0,
+                        None => Vec2::new(p.pos.x, -p.pos.y),
+                    };
                     // Records placed on the screen themselves (bone -3)
                     // give width and height (core 000 / 002's 12.8 × 7.2
                     // vignette, 16 × 9 hex frame); a flare's children keep

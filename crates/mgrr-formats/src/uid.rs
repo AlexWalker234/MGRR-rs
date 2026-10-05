@@ -185,11 +185,18 @@ pub struct UidGrid {
     pub bytes: [u8; 4],
 }
 
-/// Outline / shadow pass of a text node (`+0x34` / `+0x50` blocks of the
-/// message object): drawn behind the glyphs in `color`.
+/// One of the two glyph passes of a text node (`+0x34` / `+0x50` blocks of
+/// the message object, copied to `cMsgPrimWork +0xA8` / `+0xC4` by
+/// `0x00CE4380` and drawn by `0x00CCCCD0`): pass 0 at the node's shadow
+/// offset (`tail`), pass 1 in place; each in `color` × the glyph's vertex
+/// colour with blend `kind`.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct UidTextEffect {
+    /// `mode != 3` (the pass is drawn).
     pub enabled: bool,
+    /// `+0xA8`: 3 = pass skipped.
+    pub mode: u32,
+    /// Blend: 0 alpha, 1 additive, 2 reverse subtract (3..5 other shaders).
     pub kind: u32,
     pub size: u16,
     pub color: [f32; 4],
@@ -354,8 +361,14 @@ fn cstr(b: &[u8]) -> String {
     String::from_utf8_lossy(&b[..end]).into_owned()
 }
 
-fn effect(enabled: u32, kind: u32, size: u16, color: [f32; 4]) -> UidTextEffect {
-    UidTextEffect { enabled: enabled != 0, kind, size, color }
+fn effect(mode: u32, kind: u32, size: u16, color: [f32; 4]) -> UidTextEffect {
+    UidTextEffect { enabled: mode != 3, mode, kind, size, color }
+}
+
+/// The shadow pass offset of a text node (`tail`, f32 pixels: `+0x2C` /
+/// `+0x30` of the message object, `0x00D1FCF0`).
+pub fn shadow_offset(tail: [u32; 2]) -> [f32; 2] {
+    [f32::from_bits(tail[0]), f32::from_bits(tail[1])]
 }
 
 impl Uid {
