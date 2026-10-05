@@ -32,6 +32,9 @@ pub enum AppState {
     Title,
     Loading,
     InGame,
+    /// A full-screen movie (scene event, `crate::movie`): between the title
+    /// and a stage, or between two phases.
+    Movie,
 }
 
 /// Ordered sets of the fixed 60 Hz game step (`FixedUpdate`), in the
@@ -96,9 +99,9 @@ pub fn sim_open(gate: Res<SimGate>) -> bool {
     gate.open
 }
 
-/// The game's own states run the clock only in `Title` and `InGame`.
+/// The game's own states run the clock only in `Title`, `InGame` and `Movie`.
 pub fn clock_running(state: Res<State<AppState>>) -> bool {
-    matches!(state.get(), AppState::Title | AppState::InGame)
+    matches!(state.get(), AppState::Title | AppState::InGame | AppState::Movie)
 }
 
 pub struct GamePlugin;
@@ -128,14 +131,18 @@ impl Plugin for GamePlugin {
                     .run_if(clock_running),
             )
             .add_systems(FixedUpdate, advance_clock.in_set(GameSet::Clock));
-        for s in [AppState::Title, AppState::Loading, AppState::InGame] {
+        for s in [AppState::Title, AppState::Loading, AppState::InGame, AppState::Movie] {
             app.add_systems(OnEnter(s), reset_clock);
         }
     }
 }
 
-fn advance_clock(mut clock: ResMut<GameClock>) {
-    clock.tick += 1;
+/// `tick` (game time) stops while the game is paused (`ui::menus`), `total`
+/// (frames; captures count them) does not.
+fn advance_clock(mut clock: ResMut<GameClock>, paused: Option<Res<crate::ui::menus::Paused>>) {
+    if !paused.is_some_and(|p| p.0) {
+        clock.tick += 1;
+    }
     clock.total += 1;
 }
 

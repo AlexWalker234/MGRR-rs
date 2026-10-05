@@ -8,6 +8,7 @@
 
 pub mod boss;
 pub mod combat;
+pub mod menus;
 pub mod weakpoint;
 pub mod render;
 
@@ -62,6 +63,19 @@ impl BevyUiSink<'_> {
         self.table.images.push(h.clone());
         (UiTexture(self.table.images.len() as u32 - 1), h)
     }
+}
+
+/// `TutorialSet.tsd` (the newest pack's non-empty copy).
+fn load_tutorial_sets(vfs: &mgrr_vfs::Vfs) -> Vec<mgrr_ui::tutorial::TutorialEntry> {
+    for (dat, member) in mgrr_ui::tutorial::SET_FILES {
+        let Ok(bytes) = vfs.read(dat) else { continue };
+        let Ok(d) = mgrr_formats::dat::Dat::parse(&bytes) else { continue };
+        let sets = d.get(member).map(mgrr_ui::tutorial::parse_sets).unwrap_or_default();
+        if !sets.is_empty() {
+            return sets;
+        }
+    }
+    Vec::new()
 }
 
 /// One `--hud-at` key.
@@ -153,8 +167,33 @@ pub struct UiState {
     pub weak: Option<weakpoint::WeakPointHud>,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
+    /// The screen fade of an in-engine event's Graphic command (RGBA,
+    /// `0x00E7CAF0` → `0x00EC1AB0`; alpha 0 = none, `crate::cutscene`).
+    pub event_fade: [f32; 4],
     /// The real-time radio window (`hud0016`, `crate::radio`).
     pub radio: Option<mgrr_ui::radio::RadioWindow>,
+    /// A playing movie's frame texture (`crate::movie`): drawn full screen
+    /// under everything else.
+    pub movie: Option<UiTexture>,
+    /// An in-engine event hides the boss gauge this frame (`crate::cutscene`).
+    pub hide_boss: bool,
+    /// The low-life redout (`hud0005` in the prologue, else `hud0018`).
+    pub damage: Option<mgrr_ui::damage::DamageDisp>,
+    /// Sound effects / BGM events the HUD started (posted by `update_hud`).
+    pub sounds: Vec<&'static str>,
+    /// The last `TutorialStart` (parameters) / `TutorialEnd` (`None`) of the
+    /// phase triggers (`crate::radio`).
+    pub tutorial_trigger: Option<Option<Vec<u32>>>,
+    /// The combat manual (`hud0004`) and the set the triggers asked for.
+    pub tutorial: Option<mgrr_ui::tutorial::TutorialDisp>,
+    pub tutorial_set: Option<u32>,
+    /// The stage is R-00's pa10 / pa15 (Blade Mode shows set 0x10).
+    pub prologue_phase: bool,
+    /// The pause menu (`pause0002`) and the game-over menu (`gameover0000`).
+    pub pause: Option<mgrr_ui::pause::PauseMenu>,
+    pub gameover: Option<mgrr_ui::pause::GameOverMenu>,
+    /// "CHECKPOINT" (`cCheckPointDispParts`, `core0011`).
+    pub checkpoint: Option<mgrr_ui::checkpoint::CheckpointDisp>,
 }
 
 impl UiState {
@@ -182,7 +221,19 @@ impl UiState {
             boss: None,
             weak: None,
             event_black: 0.0,
+            event_fade: [0.0; 4],
             radio: None,
+            movie: None,
+            hide_boss: false,
+            damage: None,
+            sounds: Vec::new(),
+            tutorial_trigger: None,
+            tutorial: None,
+            tutorial_set: None,
+            prologue_phase: false,
+            pause: None,
+            gameover: None,
+            checkpoint: None,
         })
     }
 
@@ -194,11 +245,12 @@ impl UiState {
         Ok(())
     }
 
-    /// Title screen: `title` package, the logo movie (decoded with ffmpeg
-    /// into `tmp`), `title0000` / `title0001`.
-    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, tmp: &std::path::Path) -> Result<()> {
+    /// Title screen: `title` package, the logo movie (decoded by
+    /// `mgrr-movie`), `title0000` / `title0001`, the menu with the save's
+    /// unlocks.
+    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, unlocks: title::TitleUnlocks) -> Result<()> {
         self.load_packages(vfs, images, &title::PACKAGES)?;
-        let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b, tmp)) {
+        let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b)) {
             Ok(m) => {
                 let [_, _, w, h] = m.crop;
                 let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
@@ -212,7 +264,7 @@ impl UiState {
                 None
             }
         };
-        self.title = Some(TitleScreen::new(&self.lib, logo)?);
+        self.title = Some(TitleScreen::with_unlocks(&self.lib, logo, unlocks)?);
         Ok(())
     }
 
@@ -228,6 +280,7 @@ impl UiState {
         let mut names: Vec<&str> = hud::PACKAGES.to_vec();
         names.extend(subtitle::PACKAGES);
         names.extend(mgrr_ui::radio::PACKAGES);
+        names.extend(mgrr_ui::pause::PACKAGES);
         names.sort_unstable();
         names.dedup();
         self.load_packages(vfs, images, &names)?;
@@ -282,8 +335,16 @@ impl UiState {
         } else {
             None
         };
+        self.damage = match mgrr_ui::damage::DamageDisp::new(&self.lib, style == HudStyle::White) {
+            Ok(d) => Some(d),
+            Err(e) => {
+                warn!("redout screen: {e:#}");
+                None
+            }
+        };
+        self.sounds.clear();
         self.boss = if cli.play_mode() {
-            match boss::BossHud::new(&self.lib) {
+            match boss::BossHud::new(&self.lib, category == 1) {
                 Ok(b) => Some(b),
                 Err(e) => {
                     warn!("boss gauge: {e:#}");
@@ -311,6 +372,29 @@ impl UiState {
                 None
             }
         };
+        // The combat manual (play mode): `TutorialSet.tsd` + the phase bank.
+        self.tutorial = None;
+        self.tutorial_set = None;
+        self.tutorial_trigger = None;
+        self.prologue_phase = matches!(phase, Some("pa10" | "pa15"));
+        if let (Some(p), true) = (phase, cli.play_mode()) {
+            let sets = load_tutorial_sets(vfs);
+            if !sets.is_empty() && self.lib.banks.contains_key(&format!("ckmsg_{p}")) {
+                match mgrr_ui::tutorial::TutorialDisp::new(&self.lib, sets, &format!("ckmsg_{p}")) {
+                    Ok(t) => self.tutorial = Some(t),
+                    Err(e) => warn!("combat manual: {e:#}"),
+                }
+            }
+        }
+        self.pause = None;
+        self.gameover = None;
+        self.checkpoint = match mgrr_ui::checkpoint::CheckpointDisp::new(&self.lib) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                warn!("checkpoint display: {e:#}");
+                None
+            }
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -323,6 +407,13 @@ impl UiState {
         self.boss = None;
         self.weak = None;
         self.radio = None;
+        self.damage = None;
+        self.sounds.clear();
+        self.tutorial = None;
+        self.tutorial_set = None;
+        self.pause = None;
+        self.gameover = None;
+        self.checkpoint = None;
         self.hud_alpha = 1.0;
     }
 
@@ -351,6 +442,14 @@ impl UiState {
             }
             h.update(&self.lib, dt);
             h.layout.tint[3] = self.hud_alpha;
+            self.sounds.extend(h.take_sounds());
+            if let Some(d) = self.damage.as_mut() {
+                // Driven by the life the gauge shows (the flags `0x00B7CC20` /
+                // `0x00B7CB80` read the player's hit points).
+                d.update(&self.lib, dt, h.life);
+                d.layout.tint[3] = self.hud_alpha;
+                self.sounds.extend(d.take_events());
+            }
         }
         if let Some(s) = self.subs.as_mut() {
             s.update(&self.lib, t);
@@ -362,11 +461,23 @@ impl UiState {
     pub fn build(&self, list: &mut UiDrawList) {
         list.clear();
         let mut misses = 0;
+        if let Some(m) = self.movie {
+            // Black bars around the 16:9 picture (the UI pass scales the
+            // 1280x720 layout uniformly, centred: letterbox / pillarbox).
+            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [-4000.0, -4000.0, 9280.0, 8720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, 1.0]);
+            list.rect(m, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1.0]);
+        }
         if let Some(t) = &self.title {
             misses += t.draw(&self.lib, list);
         }
         if let Some(w) = &self.weak {
             misses += w.draw(&self.lib, list);
+        }
+        if let Some(d) = &self.damage {
+            misses += d.draw(&self.lib, list);
+        }
+        if let Some(t) = &self.tutorial {
+            misses += t.draw(&self.lib, list);
         }
         if let Some(c) = &self.combat {
             misses += c.draw(&self.lib, list, self.marker_on_screen);
@@ -374,7 +485,7 @@ impl UiState {
         if let Some(h) = &self.hud {
             misses += h.draw(&self.lib, list);
         }
-        if let Some(b) = &self.boss {
+        if let Some(b) = self.boss.as_ref().filter(|_| !self.hide_boss) {
             misses += b.draw(&self.lib, list);
         }
         if let Some(r) = &self.radio {
@@ -382,6 +493,18 @@ impl UiState {
         }
         if let Some(s) = &self.subs {
             misses += s.draw(&self.lib, list);
+        }
+        if self.event_fade[3] > 0.0 {
+            list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], self.event_fade);
+        }
+        if let Some(c) = &self.checkpoint {
+            misses += c.draw(&self.lib, list);
+        }
+        if let Some(p) = &self.pause {
+            misses += p.draw(&self.lib, list);
+        }
+        if let Some(g) = &self.gameover {
+            misses += g.draw(&self.lib, list);
         }
         let black = self.black.max(self.event_black);
         if black > 0.0 {
@@ -410,8 +533,17 @@ pub struct UiPlugin;
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<UiFrame>()
+            .init_resource::<menus::Paused>()
+            .init_resource::<menus::Death>()
+            // Pause / game over stop the world, not the UI and the sound.
+            .configure_sets(FixedUpdate, (GameSet::Objects, GameSet::Motion, GameSet::Effects, GameSet::Collision, GameSet::Camera).run_if(menus::not_paused))
             .add_plugins(render::UiRenderPlugin)
-            .add_systems(FixedUpdate, update_hud.in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (menus::menus_tick, update_hud, menus::gauge_electricity).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(OnEnter(AppState::InGame), |mut p: ResMut<menus::Paused>, mut d: ResMut<menus::Death>| {
+                p.0 = false;
+                d.0 = None;
+            })
+            .add_systems(OnExit(AppState::InGame), |mut p: ResMut<menus::Paused>| p.0 = false)
             // Before the asset events: a replaced logo frame reaches this frame.
             .add_systems(PostUpdate, (place_marker.after(bevy::transform::TransformSystems::Propagate), upload_logo_frame, build_frame).chain().before(bevy::asset::AssetEventSystems))
             .add_systems(OnExit(AppState::InGame), |ui: Option<ResMut<UiState>>| {
@@ -434,9 +566,27 @@ pub fn update_hud(
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
     (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
+    input: Res<crate::input::PlayerInput>,
 ) {
     if let Some(mut ui) = ui {
         let ui = &mut *ui;
+        // The combat manual: the trigger's set, set 0x10 in R-00's Blade Mode
+        // (`0x00C50D40`); rows light with their keys (*inferred* mapping).
+        if let Some(t) = ui.tutorial_trigger.take() {
+            ui.tutorial_set = t.and_then(|p| p.first().copied()).filter(|&id| id != u32::MAX);
+        }
+        if let Some(t) = ui.tutorial.as_mut() {
+            use crate::input::action as ia;
+            let pad = &input.pad;
+            let blade = status.active && status.blade.is_some();
+            let set = if blade && ui.prologue_phase && ui.tutorial_set.is_some() { Some(mgrr_ui::tutorial::SET_BLADE_MODE) } else { ui.tutorial_set };
+            let held = if blade {
+                [pad.held(ia::LIGHT_ATTACK), pad.held(ia::STRONG_ATTACK), pad.right.length_squared() > 1.0, false]
+            } else {
+                [pad.held(ia::LIGHT_ATTACK), pad.held(ia::STRONG_ATTACK), pad.held(ia::BLADE_MODE), false]
+            };
+            t.update(&ui.lib, 1.0 / GameClock::HZ, set.filter(|_| status.active), held);
+        }
         if let (Some(w), Some(points)) = (ui.weak.as_mut(), weak_points.as_ref()) {
             let eye = cams.iter().next().map_or(status.position, |g| g.translation());
             for se in w.update(&ui.lib, 1.0 / GameClock::HZ, &points.0, eye) {
@@ -455,6 +605,7 @@ pub fn update_hud(
         }
         // The boss battle's fades (its stubbed cutscenes).
         ui.event_black = battle.as_ref().map_or(0.0, |b| b.fade);
+        ui.hide_boss = false;
         if ui.player_driven && status.active {
             if let Some(h) = ui.hud.as_mut() {
                 h.life = status.life;
@@ -463,6 +614,11 @@ pub fn update_hud(
             }
         }
         ui.update_stage(clock.seconds());
+        // BGM events go to object 0 (their states reach the music).
+        for se in std::mem::take(&mut ui.sounds) {
+            let object = if se.starts_with("bgm_") { 0 } else { crate::player::PLAYER_OBJECT };
+            queue.post(se, object, clock.seconds());
+        }
     }
 }
 
@@ -497,9 +653,19 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
 
 /// The lock-on marker on the locked enemy's screen point (after the camera
 /// moved this frame).
-fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>) {
+fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>, status: Res<crate::player::PlayerStatus>) {
     let Some(mut ui) = ui else { return };
     let ui = &mut *ui;
+    // The white gauge's body lines start at Raiden's screen point (the
+    // player object's position, `0x00D3C7D0` → `0x00D9FA80`).
+    if let (Some(h), Ok((cam, gt))) = (ui.hud.as_mut(), cams.single()) {
+        let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+        let in_front = (status.position - gt.translation()).dot(gt.forward().as_vec3()) > 0.05;
+        h.body_point = (status.active && in_front)
+            .then(|| cam.world_to_viewport(gt, status.position).ok())
+            .flatten()
+            .map(|v| (v / size * Vec2::new(1280.0, 720.0)).to_array());
+    }
     // Weak points: the point and its projected size (the square's side in
     // layout pixels, `+0x50`).
     if let (Some(w), Ok((cam, gt))) = (ui.weak.as_mut(), cams.single()) {

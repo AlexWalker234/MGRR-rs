@@ -242,7 +242,8 @@ pub fn control_transform(control: &CameraControl, stage: &StageInfo, t: f32) -> 
 /// camera steps with this tick's pad and the player's state, and tells the
 /// player the view yaw its stick is relative to.
 #[allow(clippy::too_many_arguments)]
-fn scripted_camera(
+#[allow(clippy::type_complexity)]
+pub(crate) fn scripted_camera(
     clock: Res<GameClock>,
     control: Option<ResMut<CameraControl>>,
     stage: Option<Res<StageInfo>>,
@@ -251,8 +252,7 @@ fn scripted_camera(
     world: Option<Res<crate::collision::CollisionWorld>>,
     mut yaw_out: ResMut<crate::player::CameraYaw>,
     mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
-    (combat, event_cam): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>),
-    mut fx: Option<ResMut<crate::fx::Effects>>,
+    (combat, event_cam, cutscene): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>, Option<Res<crate::cutscene::CutsceneCamera>>),
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -273,9 +273,12 @@ fn scripted_camera(
             f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
             let view = f.aim_view(aim);
-            let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.body_yaw)), view);
-            let (eye, target, fov) = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
-            *t = look(eye, target);
+            let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
+            let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
+            // In-engine cutscenes (`crate::cutscene`) override everything.
+            let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
+            let up = cutscene.as_ref().map_or(Vec3::Y, |c| c.up(eye, target));
+            *t = Transform::from_translation(eye).looking_at(target, up);
             yaw_out.0 = f.yaw;
             if let Projection::Perspective(p) = &mut *proj {
                 if (p.fov - fov).abs() > 1e-6 {
@@ -283,17 +286,7 @@ fn scripted_camera(
                 }
             }
         }
-        _ => return,
-    }
-    // The effects' camera shake (`0x00DC8060`: the slots update once a
-    // frame, then the strongest one's offset moves the eye and the target,
-    // `0x00DB53C0`). DEVIATION: its rotation offset is not applied.
-    if let Some(fx) = fx.as_deref_mut() {
-        let (shake, rng) = (&mut fx.shake, &mut fx.shake_rng);
-        shake.update(1.0, || crate::fx::shake_rand(rng));
-        let fwd = t.forward().as_vec3();
-        let (off, _) = shake.evaluate(t.translation, t.translation + fwd);
-        t.translation += off;
+        _ => {}
     }
 }
 

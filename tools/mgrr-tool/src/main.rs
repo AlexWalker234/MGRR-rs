@@ -521,7 +521,7 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 g.tex_mode
             ),
             UidDraw::Message(m) => format!(
-                "mess{}.mcd {} {:08x} align {:?} spacing {}{} bytes {:?} effects {:?}",
+                "mess{}.mcd {} {:08x} align {:?} spacing {}{} bytes {:?} passes (mode, blend, size, colour) {:?} shadow {:?}",
                 m.layout,
                 if m.by_event { "event" } else { "seq" },
                 m.message,
@@ -529,9 +529,17 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 m.spacing,
                 if m.animate_params { " (animated)" } else { "" },
                 m.bytes,
-                m.effects.iter().map(|e| (e.enabled, e.size, e.color)).collect::<Vec<_>>()
+                m.effects.iter().map(|e| (e.mode, e.kind, e.size, e.color)).collect::<Vec<_>>(),
+                mgrr_formats::uid::shadow_offset(m.tail)
             ),
-            UidDraw::Text(t) => format!("font {} align {:?} spacing {} effects {:?}", t.font, t.align, t.spacing, t.effects.iter().map(|e| (e.enabled, e.size, e.color)).collect::<Vec<_>>()),
+            UidDraw::Text(t) => format!(
+                "font {} align {:?} spacing {} passes (mode, blend, size, colour) {:?} shadow {:?}",
+                t.font,
+                t.align,
+                t.spacing,
+                t.effects.iter().map(|e| (e.mode, e.kind, e.size, e.color)).collect::<Vec<_>>(),
+                mgrr_formats::uid::shadow_offset(t.tail)
+            ),
             UidDraw::Mask { mode, values } => format!("mask {mode:?} {values:x?}"),
             UidDraw::Hit(v) => format!("hit {v:x?}"),
         }
@@ -554,7 +562,7 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
         println!("{}: {} nodes, frame time {:.4}, timeline {:.2} s", e.name, u.nodes.len(), u.frame_time, u.duration());
         for (i, n) in u.nodes.iter().enumerate() {
             println!(
-                "{:indent$}{i:>3} {:<8} id {:>3} parent {:>3}{} pos {} rot {} scale {} color {} color2 {} grad {} ext {} {}",
+                "{:indent$}{i:>3} {:<8} id {:>3} parent {:>3}{} pos {} rot {} scale {} color {} color2 {} grad {} layer {} u54 {} noise {} ext {} {}",
                 "",
                 n.draw.kind_name(),
                 n.id,
@@ -566,7 +574,10 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 fmt4(n.color),
                 fmt4(n.color2),
                 n.gradient,
-                n.extension,
+                n.layer,
+                n.unknown_54,
+                n.noise.iter().enumerate().filter(|(_, z)| z.is_active()).map(|(k, z)| format!("{k}:{:.2}s/{}x{:.2}", z.duration, z.steps, z.amplitude)).collect::<Vec<_>>().join(","),
+                if n.extension != 0 { format!("{} {:?}", n.extension, n.extension_data) } else { "0".into() },
                 draw(&n.draw),
                 indent = n.depth as usize * 2
             );
@@ -1004,6 +1015,19 @@ fn main() -> Result<()> {
                         if std::env::var_os("MGRR_EFF_FULL").is_some() {
                             println!("       {:?}", r.movement());
                             println!("       FWK {:?} FVWK {:?}", r.free_work().map(|f| f.shorts), r.free_vec_work().map(|v| v[..8].to_vec()));
+                        }
+                        if std::env::var_os("MGRR_EFF_MOVE").is_some() {
+                            println!("       {:?}", r.movement());
+                            for b in &r.blocks {
+                                if matches!(&b.tag, b"RTSA" | b"PSSA" | b"SZSA" | b"FVWK" | b"FWK ") {
+                                    let f: Vec<String> = b.data.as_chunks::<4>().0.iter().map(|w| {
+                                        let v = f32::from_le_bytes(*w);
+                                        let u = u32::from_le_bytes(*w);
+                                        if v.is_finite() && (v == 0.0 || v.abs() > 1e-6 && v.abs() < 1e7) { format!("{v}") } else { format!("{u:#x}") }
+                                    }).collect();
+                                    println!("       {} {}", String::from_utf8_lossy(&b.tag), f.join(" "));
+                                }
+                            }
                         }
                         println!("       blocks {tags:?}");
                     }

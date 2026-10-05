@@ -1,7 +1,7 @@
 //! METAL GEAR RISING: REVENGEANCE as a Bevy app. Overview: `docs/game.md`.
 //!
 //! ```text
-//! Boot ──► Title ──(confirm)──► Loading ──► InGame ──(Esc)──► Title
+//! Boot ──► Title ──(confirm)──► [Movie] ──► Loading ──► InGame ──(Esc)──► Title
 //!   install, sound engine,      stage, Raiden,   60 Hz FixedUpdate in
 //!   effects core, UI fonts      fx, banks, HUD   the original frame order
 //! ```
@@ -9,7 +9,7 @@
 //! Plugins: `game` (states, fixed step, sets), `render` (materials, models,
 //! textures, background pass), `anim`, `stage`, `player`, `blade` (Blade
 //! Mode cuts, pieces), `fx`, `ui`, `audio`, `camera`, `input`, `title`,
-//! `ingame`, `capture`, `radio` (triggers, codec sequences, voices).
+//! `ingame`, `capture`, `radio` (triggers, codec sequences, voices), `movie`.
 
 pub mod anim;
 pub mod audio;
@@ -20,15 +20,20 @@ pub mod capture;
 pub mod cli;
 pub mod collision;
 pub mod combat;
+pub mod cutscene;
 pub mod enemy;
+pub mod event_camera;
 pub mod follow_cam;
 pub mod fx;
 pub mod game;
 pub mod ingame;
 pub mod input;
+pub mod movie;
 pub mod player;
 pub mod radio;
 pub mod render;
+pub mod save;
+pub mod screen;
 pub mod stage;
 pub mod title;
 pub mod ui;
@@ -104,7 +109,7 @@ pub fn run() -> Result<()> {
             title::TitlePlugin,
             ingame::InGamePlugin,
         ))
-        .add_plugins((boss::BossPlugin, radio::RadioPlugin))
+        .add_plugins((boss::BossPlugin, radio::RadioPlugin, screen::ScreenPlugin, movie::MoviePlugin, cutscene::CutscenePlugin, save::SavePlugin))
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);
@@ -143,6 +148,12 @@ fn boot(world: &mut World) {
                         }
                         Err(e) => warn!("filter00.pso not translated: {e:#}"),
                     }
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| screen::blur::build_blur_shader(&s, &mut shaders)) {
+                        Ok(h) => {
+                            world.insert_resource(screen::blur::BlurShader(h));
+                        }
+                        Err(e) => warn!("espshaderscreenblur.pso not translated: {e:#}"),
+                    }
                     match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| ui::render::build_ui_shaders(&s, &mut shaders)) {
                         Ok(u) => {
                             world.insert_resource(u);
@@ -165,6 +176,13 @@ fn boot(world: &mut World) {
     }
     let cli = world.resource::<Cli>().clone();
     info!("boot done ({:.1} s)", t0.elapsed().as_secs_f32());
-    let next = if cli.starts_with_title() { AppState::Title } else { AppState::Loading };
+    let next = if cli.movie_event().is_some() && !cli.title {
+        movie::request_startup_movie(world);
+        AppState::Movie
+    } else if cli.starts_with_title() {
+        AppState::Title
+    } else {
+        AppState::Loading
+    };
     world.resource_mut::<NextState<AppState>>().set(next);
 }

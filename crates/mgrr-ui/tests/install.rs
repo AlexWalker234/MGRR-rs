@@ -9,7 +9,7 @@ use mgrr_ui::hud::{HudStyle, PlayerHud};
 use mgrr_ui::package::MessageBank;
 use mgrr_ui::subtitle::Subtitles;
 use mgrr_ui::text::{layout_paragraph, TextStyle};
-use mgrr_ui::title::{TitlePhase, TitleScreen};
+use mgrr_ui::title::{Entry, MenuInput, TitlePhase, TitleScreen};
 use mgrr_ui::{UiLibrary, UiPackage};
 use mgrr_vfs::Vfs;
 
@@ -97,25 +97,54 @@ fn subtitle_and_title_text() {
     let block = layout_paragraph(mcd, &lib.common, &press.paragraphs[0], &TextStyle { spacing: m.spacing, line_spacing: 0.0, align: m.align });
     assert_eq!(block.glyphs.len(), 11);
 
-    // Key press → menu with the cursor on the top entry (slot 80: text 81,
-    // overlay 82) in the focus-in state; moving down plays focus-out on it.
+    // Key press → menu (fresh save: STORY / OPTIONS / EXIT in the lowest
+    // slots 6..8) with the cursor on STORY (text 31, overlay 32) in the
+    // focus-in state; moving down plays focus-out on it.
     title.press(&lib);
     for _ in 0..60 {
         title.update(&lib, 1.0 / 60.0);
     }
     assert_eq!(title.phase, TitlePhase::Menu);
-    let menu_uid = title.menu.uid(&lib);
+    let menu_uid = title.menu.layout.uid(&lib);
     let (focus_in, focus_out) = (menu_uid.state(1).unwrap().end, menu_uid.state(2).unwrap().end);
-    let window_end = |t: &TitleScreen, id: u32| t.menu.clocks[t.menu.node(&lib, id).unwrap()].window.map(|w| w.1);
-    assert_eq!(title.selected, 0);
-    assert_eq!(window_end(&title, 81), Some(focus_in));
-    assert_eq!(window_end(&title, 82), Some(focus_in));
+    let window_end = |t: &TitleScreen, id: u32| t.menu.layout.clocks[t.menu.layout.node(&lib, id).unwrap()].window.map(|w| w.1);
+    assert_eq!(title.menu.cursor, 6);
+    assert_eq!(title.menu.selected(), Some(Entry::Story));
+    assert_eq!(window_end(&title, 31), Some(focus_in));
+    assert_eq!(window_end(&title, 32), Some(focus_in));
     assert!(title.move_cursor(&lib, true));
-    assert_eq!(title.selected, 1);
-    assert_eq!(window_end(&title, 81), Some(focus_out));
-    assert_eq!(window_end(&title, 71), Some(focus_in));
-    // Up from the top wraps to EXIT.
-    title.select(&lib, 0);
+    assert_eq!(title.menu.selected(), Some(Entry::Options));
+    assert_eq!(window_end(&title, 31), Some(focus_out));
+    assert_eq!(window_end(&title, 21), Some(focus_in));
+    // Down from EXIT wraps to the top entry, up from the top to EXIT.
+    title.move_cursor(&lib, true);
+    title.move_cursor(&lib, true);
+    assert_eq!(title.menu.selected(), Some(Entry::Story));
     title.move_cursor(&lib, false);
-    assert_eq!(title.selected, mgrr_ui::title::MENU.len() - 1);
+    assert_eq!(title.menu.selected(), Some(Entry::Exit));
+    // EXIT asks "Exit game?"; NO closes the window after its fade-out.
+    let decide = MenuInput { decide: true, ..Default::default() };
+    title.update_with(&lib, 1.0 / 60.0, decide);
+    assert!(title.menu.window.is_some());
+    for _ in 0..12 {
+        title.update(&lib, 1.0 / 60.0);
+    }
+    title.update_with(&lib, 1.0 / 60.0, MenuInput { right: true, ..Default::default() });
+    title.update_with(&lib, 1.0 / 60.0, decide);
+    for _ in 0..14 {
+        title.update(&lib, 1.0 / 60.0);
+    }
+    assert!(title.menu.window.is_none() && title.menu.idle());
+    // STORY → NEW GAME → the difficulties with the cursor on NORMAL.
+    title.move_cursor(&lib, true);
+    title.update_with(&lib, 1.0 / 60.0, decide);
+    for _ in 0..40 {
+        title.update(&lib, 1.0 / 60.0);
+    }
+    assert_eq!(title.menu.selected(), Some(Entry::NewGame));
+    title.update_with(&lib, 1.0 / 60.0, decide);
+    for _ in 0..40 {
+        title.update(&lib, 1.0 / 60.0);
+    }
+    assert_eq!(title.menu.selected(), Some(Entry::Normal));
 }

@@ -65,7 +65,14 @@ pub mod act {
     pub const RADIO_INFO_END: u32 = 0x45;
     pub const TUTORIAL_START: u32 = 0x4A;
     pub const TUTORIAL_END: u32 = 0x4B;
-    pub const ROOM_EVENT: u32 = 0x5A;
+    /// `cActRoomEvent` with the phase's `.evn` (`0x00C7F450`: not 0x3E).
+    pub const PHASE_EVENT: u32 = 0x5A;
+    /// `cActRoomEvent` with the room's events (`0x00C7F450`: kind 0x3E).
+    pub const ROOM_EVENT: u32 = 0x3E;
+    /// `cActMoviePlay` (`0x00C7FED0`): u32 event, char[] sub-phase.
+    pub const MOVIE_PLAY: u32 = 0x63;
+    /// `cActSceneMovie` (`0x00C7FFF0`): u32 phase, char[32] sub-phase, u32 event.
+    pub const SCENE_MOVIE: u32 = 0x69;
     pub const CODEC_START: u32 = 0x70;
     pub const SET_NEXT_CODEC: u32 = 0x7D;
     pub const ARRAY: u32 = 0x8A;
@@ -323,6 +330,7 @@ pub fn action_name(id: u32) -> &'static str {
         0x4A => "TutorialStart",
         0x4B => "TutorialEnd",
         0x4E => "ResultSetDisp",
+        0x3E => "RoomEvent",
         0x5A => "RoomEvent",
         0x63 => "MoviePlay",
         0x64 => "ForceBattleFlag",

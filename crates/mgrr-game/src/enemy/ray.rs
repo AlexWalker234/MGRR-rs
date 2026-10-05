@@ -107,6 +107,8 @@ pub mod action {
     pub const R2_FINAL: u32 = 0x117;
     /// Ours: cut in half by Raiden's free cut (the pieces took over).
     pub const CUT: u32 = 0xFFFF_0001;
+    /// Ours: driven by an in-engine event (`crate::cutscene`).
+    pub const EVENT: u32 = 0xFFFF_0002;
 }
 
 /// RAY's two bodies.
@@ -454,7 +456,7 @@ impl Ray {
 
     /// In a scripted event with Raiden (no hits either way).
     pub fn scripted(&self) -> bool {
-        matches!(self.action, action::QTE | action::ARMLESS | action::R2_ARM_QTE | action::R2_FINAL | action::CUT)
+        matches!(self.action, action::QTE | action::ARMLESS | action::R2_ARM_QTE | action::R2_FINAL | action::CUT | action::EVENT)
     }
 
     /// `FUN_00A8CAF0(action, step)`.
@@ -489,6 +491,30 @@ impl Ray {
     /// Plays an animation-map unit from a scripted event (`crate::boss`).
     pub fn script_play(&mut self, id: u32, blend: f32, speed: f32) -> bool {
         self.play(id, blend, speed)
+    }
+
+    /// An in-engine event plays motion `name` (`Em0200_4f20`): RAY waits in
+    /// `action::EVENT` while the motion carries it.
+    pub fn script_motion(&mut self, name: &str, blend: f32, speed: f32) -> bool {
+        let Some(m) = self.lib.motion(name) else { return false };
+        let seq = self.lib.seq(name);
+        let track = Track { name: name.to_string(), motion: m, seq, frame: 0.0, looping: false, loops: 0, root_scale: Vec3::ONE, mirror: false };
+        self.motion.play(track, blend * 60.0);
+        self.speed = speed;
+        // A cut RAY stays cut (its halves are pieces): the motion still moves
+        // its bones (the partner's locator, RAY's end).
+        if self.action != action::CUT {
+            self.action = action::EVENT;
+        }
+        self.step = 0;
+        true
+    }
+
+    /// The event is over: back to waiting.
+    pub fn end_event(&mut self) {
+        if self.action == action::EVENT {
+            self.set_wait();
+        }
     }
 
     pub fn motion_finished(&self) -> bool {
@@ -1007,7 +1033,7 @@ impl Ray {
                     self.step = 1;
                 }
             }
-            action::CUT => {}
+            action::CUT | action::EVENT => {}
             _ => self.set_wait(),
         }
     }
@@ -2220,7 +2246,7 @@ impl Ray {
                 self.turn(0.05, 1.0 * DEG, 0.5 * DEG);
             }
             action::R2_STAGGER => self.reaction(0x2F, input),
-            action::R2_ARM_QTE | action::R2_FINAL | action::CUT => {}
+            action::R2_ARM_QTE | action::R2_FINAL | action::CUT | action::EVENT => {}
             _ => self.set_wait(),
         }
     }

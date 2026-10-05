@@ -76,6 +76,16 @@ pub enum Out {
     FlagOff(u32),
     GenericFlag(u32),
     Subphase(String),
+    /// `cActSceneMovie` (`0x00C7FFF0`): scene event, then phase + sub-phase.
+    SceneMovie { event: u32, phase: u32, subphase: String },
+    /// `cActMoviePlay` (`0x00C7FED0`): scene event (+ optional sub-phase).
+    MoviePlay { event: u32, subphase: String },
+    /// `cActRoomEvent` (`0x00C7F450` → `0x00C1D810`): an in-engine room
+    /// (action 0x3E) / phase (0x5A) event of the `.evn`.
+    RoomEvent { id: u32, room: bool },
+    /// `TutorialStart` (its parameters) / `TutorialEnd` (`None`): the
+    /// combat manual panel (`crate::ui::tutorial`).
+    Tutorial(Option<Vec<u32>>),
 }
 
 /// Runtime state of a condition (the exe's condition objects).
@@ -385,6 +395,12 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::FLAG_OFF => out.push(Out::FlagOff(a.param(0))),
         act::GENERIC_FLAG => out.push(Out::GenericFlag(a.param(0))),
         act::SUBPHASE => out.push(Out::Subphase(a.text())),
+        // Block words: phase, char[32] sub-phase, event (`+0x08` / `+0x0C` / `+0x2C`).
+        act::SCENE_MOVIE => out.push(Out::SceneMovie { event: a.param(9), phase: a.param(0), subphase: mgrr_formats::trg::param_str(a.params.get(1..9).unwrap_or(&[])) }),
+        act::MOVIE_PLAY => out.push(Out::MoviePlay { event: a.param(0), subphase: mgrr_formats::trg::param_str(a.params.get(1..).unwrap_or(&[])) }),
+        act::ROOM_EVENT | act::PHASE_EVENT => out.push(Out::RoomEvent { id: a.param(0), room: a.kind == act::ROOM_EVENT }),
+        act::TUTORIAL_START => out.push(Out::Tutorial(Some(a.params.clone()))),
+        act::TUTORIAL_END => out.push(Out::Tutorial(None)),
         k => {
             if warned.insert(k) {
                 info!("trigger action {k:#x} ({}) belongs to the mission flow (subsystem 15): skipped", a.name());

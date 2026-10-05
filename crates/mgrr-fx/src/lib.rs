@@ -61,6 +61,10 @@ pub struct RecordDef {
     /// the model id (`<id hex>.dat` of the pack, else core), `MJCM+0` = the
     /// texture file it is drawn with (*inferred* reading of the blocks).
     pub model: Option<(u32, u16)>,
+    /// `PSSA` / `RTSA` sine animations (`Est` `sine_anim`): the camera
+    /// shake's axis variant reads them.
+    pub pos_sine: Option<[[f32; 7]; 3]>,
+    pub rot_sine: Option<[[f32; 7]; 3]>,
     /// Frames (WTA entries) of the record's texture file, resolved when the
     /// pack is added to a library (own pack, then core); 1 if missing.
     pub frames: usize,
@@ -111,6 +115,8 @@ impl EffectDef {
                         let tex = r.block(16).filter(|c| c.len() >= 2).map_or(0, |c| u16::from_le_bytes([c[0], c[1]]));
                         (id, tex)
                     }),
+                    pos_sine: r.sine_anim(mgrr_formats::est::slot::PSSA),
+                    rot_sine: r.sine_anim(mgrr_formats::est::slot::RTSA),
                     frames: 1,
                     raw: Arc::new(RawRecord { blocks: (0..mgrr_formats::est::BLOCK_TYPES.len()).map(|s| r.block(s).map_or(Vec::new(), |b| b.to_vec())).collect() }),
                 })

@@ -57,6 +57,9 @@ pub mod slot {
     pub const MOVE: usize = 1;
     pub const EMIF: usize = 2;
     pub const TEX: usize = 3;
+    pub const SZSA: usize = 4;
+    pub const PSSA: usize = 5;
+    pub const RTSA: usize = 6;
     pub const FVWK: usize = 7;
     pub const FWK: usize = 8;
     pub const EMMV: usize = 9;
@@ -165,6 +168,14 @@ impl<'a> EstRecord<'a> {
     pub fn free_work(&self) -> Option<FreeWork> {
         self.block(slot::FWK).map(FreeWork::from_bytes)
     }
+    /// A sine-animation block (`SZSA` / `PSSA` / `RTSA`, 0x60 bytes): three
+    /// axes of 7 floats from word 2 (*inferred* layout from the data:
+    /// `[?, period frames, amplitude, ?, ?, enabled = 1, ?]`).
+    pub fn sine_anim(&self, slot: usize) -> Option<[[f32; 7]; 3]> {
+        let d = self.block(slot)?;
+        (d.len() >= 0x60).then(|| std::array::from_fn(|a| std::array::from_fn(|k| f32_at(d, (2 + 7 * a + k) * 4))))
+    }
+
     /// `FVWK` (`sEffectFreeVecWork`) as 20 floats; strips use word 2 as
     /// the extra width of a glow layer beyond the blade.
     pub fn free_vec_work(&self) -> Option<[f32; 20]> {

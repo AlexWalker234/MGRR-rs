@@ -199,11 +199,36 @@ pub struct Cli {
     /// Write the input of the stage session as an input script.
     #[arg(long)]
     pub record_input: Option<PathBuf>,
+    /// Scripted menu input `[title/]seconds:action[+action]` (`up`, `down`,
+    /// `left`, `right`, `confirm`, `cancel`, `pause`, `any`): stage seconds
+    /// (they keep counting while paused), or title seconds with `title/`.
+    #[arg(long)]
+    pub menu_at: Vec<String>,
+    /// Captures: drive the title menu interactively (`--menu-at title/..`)
+    /// instead of the scripted press / confirm.
+    #[arg(long)]
+    pub title_menu: bool,
     /// Interactive window size.
     #[arg(long, default_value_t = 1600)]
     pub window_width: u32,
     #[arg(long, default_value_t = 900)]
     pub window_height: u32,
+    /// Scene event (movie) to play before the stage, hex like the game's
+    /// `ev%04x` (`--movie 0` = `movie/ev0000.usm`, R-00's opening). Without
+    /// it a NEW GAME / CONTINUE from the title plays ev0000 interactively.
+    #[arg(long)]
+    pub movie: Option<String>,
+    /// Never play movies (stage triggers and the title skip them).
+    #[arg(long)]
+    pub no_movies: bool,
+    /// Captures: pause and skip the playing movie at this many seconds of
+    /// the movie (the event pause menu's "skip").
+    #[arg(long)]
+    pub skip_at: Option<f32>,
+    /// Plays the phase's in-engine event `ev<hex>` (`pa15.evn`) at this many
+    /// seconds of the stage: `cf01@1.0` (dev; the triggers start them in play).
+    #[arg(long)]
+    pub cutscene: Vec<String>,
 }
 
 impl Cli {
@@ -228,6 +253,11 @@ impl Cli {
     /// The title screen runs first.
     pub fn starts_with_title(&self) -> bool {
         self.title || self.stage.is_none()
+    }
+
+    /// `--movie` as an event id.
+    pub fn movie_event(&self) -> Option<u32> {
+        self.movie.as_deref().and_then(|s| u32::from_str_radix(s.trim().trim_start_matches("ev").trim_start_matches("0x"), 16).ok())
     }
 
     /// The stage loaded after the title (or directly).

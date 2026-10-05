@@ -24,8 +24,8 @@ Window controls:
 
 | Where | Input |
 |---|---|
-| Title | any key / pad button = PRESS ANY KEY; Up/Down, W/S, D-pad or left stick = cursor; Enter/Space/pad A/Start = confirm; Esc / pad Back = quit |
-| Stage (play mode) | Raiden with the game's PC / pad bindings (`docs/player.md`): WASD / left stick move (Tab = walk), mouse / right stick camera (middle mouse / R3 = reset), Space / A jump, left / right mouse or X / Y attack, Ctrl / RT (hold) ninja run; `F1` toggles a free fly camera (WASD, Q/E, Shift, drag to look, wheel = speed); Esc returns to the title |
+| Title | any key / pad button = PRESS ANY KEY; Up/Down, W/S, D-pad or left stick = cursor; Left/Right (A/D, D-pad) = YES / NO in questions; Enter/Space/pad A = decide; Esc / Backspace / pad B = cancel (one menu level up); pad Back = quit |
+| Stage (play mode) | Raiden with the game's PC / pad bindings (`docs/player.md`): WASD / left stick move (Tab = walk), mouse / right stick camera (middle mouse / R3 = reset), Space / A jump, left / right mouse or X / Y attack, Ctrl / RT (hold) ninja run; `F1` toggles a free fly camera (WASD, Q/E, Shift, drag to look, wheel = speed); Esc / pad Start = pause menu; pad Back = straight to the title (dev) |
 | Stage with `--anim` | orbit camera around Raiden: left/right drag or right stick orbits, wheel or triggers zoom; `F1` fly camera |
 
 Without `--anim` Raiden is played (subsystem 11, `docs/player.md`): the
@@ -101,7 +101,25 @@ Bevy 0.20 notes that matter here (see also CLAUDE.md §5 gotchas):
 | `Boot` | `GameVfs` (the install), sound engine (`SoundEngine::from_install`: codebooks, names, streams, `Init.bnk`; cpal device unless capturing), effect library core pack, UI library (MessCommon, fonts). Then `Title` (default, or `--title`) or `Loading` (`--stage` alone). |
 | `Title` | `mgrr-ui::TitleScreen`: logo movie, PRESS ANY KEY, menu, `bgm_pstart_pf09` after `bgm_init`, logo / start / cursor / decide sounds. Confirming fades to black over 0.6 s, then `Loading`; EXIT quits. |
 | `Loading` | One exclusive system loads everything (DEVIATION: blocking, no NOW LOADING screen): stage rooms + texture banks + lighting, the rooms' effect packs (ambient effects, sea, `--fx`, sword trail), Raiden + sword, stage banks + phase BGM, HUD + subtitles. |
-| `InGame` | The stage runs. From the title it fades in from black (0.6 s), then the HUD (0.4 s). Esc → `Title` (stage entities have `DespawnOnExit(InGame)`). |
+| `InGame` | The stage runs. From the title it fades in from black (0.6 s), then the HUD (0.4 s). The pause menu and the game-over menu (`ui::menus`) stop the world: `Paused` gates the Objects / Motion / Effects / Collision / Camera sets and `GameClock::tick` (game time); `GameClock::total` and the UI / sound sets keep running (captures count `total`). RESTART / RETRY reload `Loading` at the save's checkpoint, TITLE → `Title` (stage entities have `DespawnOnExit(InGame)`). |
+
+The **save** (`save.rs`, `docs/ui.md`): the port's own file
+`%APPDATA%\MGRR-rs\save\slot0.sav` (or `MGRR_SAVE_DIR`; captures use a fresh
+in-memory save unless that is set) — the clear table, the checkpoint (phase +
+sub-phase), chapter, difficulty, Easy Assist, story, costume / blade / wig,
+BP, play time. Checkpoints are written at the phase start and when a
+sub-phase marked `isRestartPoint YES` begins (`0x00D4F310` / `0x00D5E5E0`,
+`save::watch_checkpoints` following the trigger runner's sub-phase), with the
+"CHECKPOINT" HUD. The title menu reads its unlocks from it; NEW GAME and
+CONTINUE set `--stage` / `--difficulty` before `Loading`.
+
+Scripted menu input for captures: `--menu-at [title/]seconds:action[+action]`
+(`up down left right confirm cancel pause any`; stage seconds keep counting
+while paused) and `--title-menu` (the title menu driven by `--menu-at
+title/..` instead of `--press-at` / `--confirm-at`), e.g.
+`mgrr --title --title-menu --record x.mp4 --seconds 20 --menu-at title/5:any
+--menu-at title/6.2:confirm --menu-at title/7.2:confirm --menu-at title/9:confirm
+--menu-at title/10:confirm --menu-at 3:pause`.
 
 Game logic runs in `FixedUpdate` at exactly **60 Hz** (`Time<Fixed>`), in ordered
 `GameSet`s that follow the original frame. The original main loop (`0x00A52510`)
@@ -428,6 +446,6 @@ What it took (each was a visible or audible difference first):
   `combat::resolve`, then `blade::apply_cuts`.
 - Loading blocks the app for about 3 s (release; 2.2 s of it decoding the stage BGM);
   no loading screen. The title blocks 2.5 s decoding its BGM.
-- The title logo movie still decodes through the ffmpeg executable (`mgrr-ui`).
+- Movies (`AppState::Movie`, `movie.rs`): `docs/movies.md`; the title logo decodes through `mgrr-movie`.
 - Frustum culling is Bevy's per-draw AABB culling (the viewer culls per instance and
   per draw); the sword and Raiden opt out (`NoFrustumCulling`) like the viewer.

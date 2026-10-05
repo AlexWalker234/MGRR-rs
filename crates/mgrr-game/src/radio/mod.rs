@@ -68,6 +68,9 @@ pub struct Radio {
     /// Corps members seen running (a member removed later — cut to pieces,
     /// vanished — counts as finished).
     members: HashMap<Entity, usize>,
+    /// Codec sequences started by other systems this tick (cutscenes'
+    /// control commands, `crate::cutscene`).
+    pub calls: Vec<String>,
 }
 
 impl Radio {
@@ -164,6 +167,7 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
         boss_stage: crate::boss::Stage::Off,
         arm_run: false,
         members: HashMap::new(),
+        calls: Vec::new(),
     });
     Ok(())
 }
@@ -211,6 +215,7 @@ fn run_triggers(
     enemies: Query<(Entity, &Enemy, &Brain)>,
     audio: Option<Res<GameAudio>>,
     mut ui: ResMut<UiState>,
+    mut scene: ResMut<crate::movie::SceneCalls>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -253,16 +258,21 @@ fn run_triggers(
         outs = t.tick(&w);
         t.areas = areas;
     }
-    // `--codec-at`.
+    // `--codec-at`, and the cutscenes' calls.
     let now = clock.seconds();
+    for name in std::mem::take(&mut radio.calls) {
+        outs.push(Out::CodecStart(name));
+    }
     while let Some((at, name)) = radio.scripted.get(radio.next_scripted).filter(|s| s.0 <= now + 1e-4).cloned() {
         let _ = at;
         outs.push(Out::CodecStart(name));
         radio.next_scripted += 1;
     }
+    let mut tutorial = Vec::new();
     let mut host = Host { audio: audio.as_deref(), ui: &mut ui, face: (&mut radio.face_character, &mut radio.face_motion), tick: clock.tick, log: &mut radio.log };
     for o in outs {
         match o {
+            Out::Tutorial(t) => tutorial.push(t),
             Out::CodecStart(name) => {
                 if radio.codec.start(&name, &mut host) {
                     info!("radio {:.2}s: start {name}", now);
@@ -284,7 +294,15 @@ fn run_triggers(
                     t.set_subphase(&s);
                 }
             }
+            // Scene events (`crate::movie`): movies and in-engine cutscenes.
+            Out::SceneMovie { event, phase, subphase } => scene.0.push(crate::movie::SceneCall::Movie { event, phase: Some(phase), subphase }),
+            Out::MoviePlay { event, subphase } => scene.0.push(crate::movie::SceneCall::Movie { event, phase: None, subphase }),
+            Out::RoomEvent { id, room } => scene.0.push(crate::movie::SceneCall::Event { id, room }),
         }
+    }
+    for t in tutorial {
+        info!("radio {:.2}s: tutorial {t:?}", now);
+        ui.tutorial_trigger = Some(t);
     }
 }
 

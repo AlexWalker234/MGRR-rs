@@ -3142,11 +3142,23 @@ dependencies = [
  "mgrr-d3d9",
  "mgrr-formats",
  "mgrr-fx",
+ "mgrr-movie",
  "mgrr-render",
  "mgrr-stage",
  "mgrr-ui",
  "mgrr-vfs",
  "rapier3d",
+]
+
+[[package]]
+name = "mgrr-movie"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "log",
+ "mgrr-formats",
+ "mgrr-vfs",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3200,6 +3212,7 @@ dependencies = [
  "glam 0.33.12",
  "log",
  "mgrr-formats",
+ "mgrr-movie",
  "mgrr-render",
  "mgrr-vfs",
 ]

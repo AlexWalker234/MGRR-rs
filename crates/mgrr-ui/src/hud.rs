@@ -24,9 +24,12 @@
 //!   parts (MID / LOW / EMPTY), 16 shakes the gauge on damage.
 //!
 //! Both are mostly drawn by `cUIEx0501` nodes (`strip.rs`): scanlines, red
-//! offsets, row jitter. DEVIATION: the values come from the caller (no
-//! player state yet); the gauges' boot-up blink sequences (`0x00D3C7D0`
-//! cases 0–8) are replaced by a plain fade-in; the item row is hidden.
+//! offsets, row jitter. The values come from the caller. The white gauge
+//! boots up with the exe's timing (`0x00D3C7D0`; DEVIATION: its body lines
+//! `cBodyLine` are not drawn), the prologue boss gauge (`boss_prologue`,
+//! `hud_white0023`) blinks in as `0x00D2E0D0`; the black gauge's batteries
+//! show their value at once (`0x00D2CFE0`) and post their sounds
+//! (`take_sounds`). The item row is hidden.
 
 use crate::layout::{LayoutInstance, MessageSource};
 use crate::package::UiLibrary;
@@ -63,6 +66,8 @@ impl HudStyle {
 const MAX_LIFE: f32 = 1000.0;
 /// Frames the lost-life segment stays after the last hit.
 const DAMAGE_HOLD_FRAMES: u32 = 30;
+/// The boss gauge's (`0x00D237C0`: 60 frames).
+const BOSS_HOLD_FRAMES: u32 = 60;
 
 // hud_white0022 node ids.
 mod white {
@@ -99,6 +104,9 @@ mod black {
     pub const ICON: u32 = 98;
 }
 
+/// The fuel cell's outline (`hud_black0021` node 26): state 3 flashes it.
+const CELL_FLASH: u32 = 26;
+
 /// `HUD_PIECE_37..40` (messhud): FULL, MID, LOW, EMPTY.
 const FC_FULL: u32 = 0x3C02ADD4;
 const FC_MID: u32 = 0x2CBDB045;
@@ -122,14 +130,160 @@ pub struct PlayerHud {
     damage: Option<(f32, u32)>,
     /// Frames not yet simulated (the gauges step at 60 Hz).
     pending: f32,
-    /// The fade-in (white: state 6, then 5) is still waiting for state 5.
-    fade_pending: bool,
+    /// Boot-up frames counted (`None` = done): the white gauge's sequence
+    /// (`0x00D3C7D0` cases 0–6) and the boss gauge's blink-in (`0x00D2E0D0`).
+    boot: Option<u32>,
+    /// Life units of a full bar (1000 for Raiden, the boss's hit points).
+    pub units: f32,
+    /// The prologue boss gauge (`hud_white0023`, `cEnemyEnergyGaugePrologue`).
+    boss: bool,
+    /// Frames the lost-life part stays (30 Raiden, 60 the boss: `0x3C`).
+    hold_frames: u32,
+    /// Sound effects to post (`take_sounds`).
+    sounds: Vec<&'static str>,
+    /// Charged batteries / colour state of the last frame (black gauge).
+    charged: Option<u32>,
+    full: bool,
     /// Energy state shown (0 MID, 1 LOW, 2 EMPTY, 3 FULL).
     fc_state: u32,
     /// Full-scale x of the life locator (black).
     life_full: f32,
     energy_full: [f32; 3],
     decimal_x: f32,
+    /// The white gauge's boot-up body lines (`cBodyLine` / `cBodyLineMark`).
+    lines: Option<BodyLines>,
+    /// Raiden's screen point (layout pixels) for the body lines; set by
+    /// the game each frame (`0x00D3C7D0`: the player object's position
+    /// projected, `0x00D9FA80`).
+    pub body_point: Option<[f32; 2]>,
+}
+
+/// `cBodyLine` (`hud0009`, part 4 of the factory `0x018B5878`, load
+/// `0x00D20D90`) and two `cBodyLineMark`s (`hud0008`, part 5, `0x00D20E70`)
+/// driven by the white gauge's boot-up (`0x00D3C7D0` cases 1–8): after 25
+/// frames the mark on Raiden blinks (12 frames, shown while `(f & 3) < 2`);
+/// then the line and the end mark blink while the line grows by 0.1 a frame
+/// from Raiden towards the gauge's node 98 (`0x00CB5540`: rotated to the
+/// target, its end at `start + (target − start) · progress`); at full length
+/// node 98 hides and the panel blinks in (state 5); 30 frames after state 5
+/// has played all three blink out (shown while `(f & 3) > 2`, 12 frames).
+pub struct BodyLines {
+    pub line: LayoutInstance,
+    pub marks: [LayoutInstance; 2],
+    /// 1..8 = the update's cases, 9 = gone.
+    case: u8,
+    count: u32,
+    progress: f32,
+    show: [bool; 3],
+}
+
+impl BodyLines {
+    fn new(lib: &UiLibrary) -> Result<BodyLines> {
+        Ok(BodyLines {
+            line: LayoutInstance::new(lib, "hud", 0x09)?,
+            marks: [LayoutInstance::new(lib, "hud", 0x08)?, LayoutInstance::new(lib, "hud", 0x08)?],
+            case: 1,
+            count: 0,
+            progress: 0.0,
+            show: [false; 3],
+        })
+    }
+
+    /// `0x00CA8620`: count a frame; true (and reset) on reaching `n`.
+    fn tick(&mut self, n: u32) -> bool {
+        self.count += 1;
+        if self.count >= n {
+            self.count = 0;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// One frame; `panel_done` = state 5 has played. Returns true when node
+    /// 98 hides (the line arrived).
+    fn step(&mut self, panel_in: bool, panel_done: bool) -> bool {
+        let f = self.count;
+        let mut arrived = false;
+        match self.case {
+            1 => {
+                if self.tick(25) {
+                    self.case = 2;
+                }
+            }
+            2 => {
+                self.show = [false, f & 3 < 2, false];
+                if self.tick(12) {
+                    self.case = 3;
+                }
+            }
+            3 => {
+                self.show = [f & 3 < 2, true, f & 3 < 2];
+                self.progress = (self.progress + 0.1).min(1.0);
+                if self.tick(12) {
+                    self.case = 4;
+                }
+            }
+            4 => {
+                self.progress = (self.progress + 0.1).min(1.0);
+                self.show = [true; 3];
+                if self.progress >= 1.0 {
+                    arrived = true;
+                    self.case = 5;
+                }
+            }
+            5 | 6 => {
+                self.show = [true; 3];
+                if panel_in && panel_done {
+                    self.case = 7;
+                    self.count = 0;
+                }
+            }
+            7 => {
+                self.show = [true; 3];
+                if self.tick(30) {
+                    self.case = 8;
+                }
+            }
+            8 => {
+                self.show = [f & 3 > 2; 3];
+                if self.tick(12) {
+                    self.case = 9;
+                    self.show = [false; 3];
+                }
+            }
+            _ => {}
+        }
+        arrived
+    }
+
+    /// Places the parts between `start` (Raiden) and `target` (node 98).
+    fn place(&mut self, start: [f32; 2], target: [f32; 2]) {
+        let d = glam::Vec2::new(target[0] - start[0], target[1] - start[1]);
+        let len = d.length() * self.progress;
+        let angle = d.y.atan2(d.x);
+        let end = glam::Vec2::from(start) + d * self.progress;
+        self.line.transform = glam::Mat4::from_translation(glam::Vec3::new(start[0], start[1], 0.0)) * glam::Mat4::from_rotation_z(angle);
+        // The 9-grid is 3 texels long at scale 1: stretch it to the length.
+        for o in &mut self.line.overrides {
+            o.scale[0] = Some((len / 3.0).max(0.0));
+        }
+        self.marks[0].transform = glam::Mat4::from_translation(glam::Vec3::new(start[0], start[1], 0.0));
+        self.marks[1].transform = glam::Mat4::from_translation(end.extend(0.0));
+    }
+
+    fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
+        let mut n = 0;
+        if self.show[0] && self.progress > 0.0 {
+            n += crate::draw::draw_layout(lib, &self.line, list);
+        }
+        for (k, m) in self.marks.iter().enumerate() {
+            if self.show[k + 1] {
+                n += crate::draw::draw_layout(lib, m, list);
+            }
+        }
+        n
+    }
 }
 
 impl PlayerHud {
@@ -139,6 +293,22 @@ impl PlayerHud {
             HudStyle::Black => ("hud_black", 0x22),
             HudStyle::White => ("hud_white", 0x22),
         };
+        Self::build(lib, style, package, id, false)
+    }
+
+    /// The prologue's boss gauge (`cEnemyEnergyGaugePrologue`,
+    /// `hud_white0023`, loaded by `0x00D23740`): the white gauge's panel,
+    /// name, percentage and bar at the bottom right, fed with the boss's hit
+    /// points (`0x00D2E1B0` from the boss's pre-update when the prologue flag
+    /// `0x01BEA090` bit 31 is set; RAY: `Em0200_preUpdate` `0x00AEB132`).
+    pub fn boss_prologue(lib: &UiLibrary, max_hp: f32) -> Result<PlayerHud> {
+        let mut hud = Self::build(lib, HudStyle::White, "hud_white", 0x23, true)?;
+        hud.units = max_hp.max(1.0);
+        hud.shown_life = hud.units;
+        Ok(hud)
+    }
+
+    fn build(lib: &UiLibrary, style: HudStyle, package: &str, id: u32, boss: bool) -> Result<PlayerHud> {
         let mut layout = LayoutInstance::new(lib, package, id)?;
         let scale_x = |l: &LayoutInstance, id: u32| l.node(lib, id).map_or(1.0, |i| l.uid(lib).nodes[i].scale[0]);
         let pos_x = |l: &LayoutInstance, id: u32| l.node(lib, id).map_or(0.0, |i| l.uid(lib).nodes[i].position[0]);
@@ -155,9 +325,10 @@ impl PlayerHud {
                     layout.play_state(lib, s);
                 }
             }
+            // Init (`0x00D3C4E0` / `0x00CEDC00`): state 7, the assist label
+            // off; the panel comes in with the boot-up sequence.
             HudStyle::White => {
-                // Idle, the assist label off, then the panel fades in.
-                for s in [7, 0, 6] {
+                for s in [7, 0] {
                     layout.play_state(lib, s);
                 }
             }
@@ -173,11 +344,29 @@ impl PlayerHud {
             shown_energy: 1.0,
             damage: None,
             pending: 0.0,
-            fade_pending: style == HudStyle::White,
+            boot: (style == HudStyle::White).then_some(0),
+            units: MAX_LIFE,
+            boss,
+            hold_frames: if boss { BOSS_HOLD_FRAMES } else { DAMAGE_HOLD_FRAMES },
+            sounds: Vec::new(),
+            charged: None,
+            full: false,
             fc_state: u32::MAX,
             life_full,
             energy_full,
             decimal_x,
+            lines: if style == HudStyle::White && !boss {
+                match BodyLines::new(lib) {
+                    Ok(l) => Some(l),
+                    Err(e) => {
+                        log::warn!("body lines: {e:#}");
+                        None
+                    }
+                }
+            } else {
+                None
+            },
+            body_point: None,
         };
         hud.apply(lib);
         Ok(hud)
@@ -189,13 +378,42 @@ impl PlayerHud {
         while self.pending >= 1.0 - 1e-4 {
             self.pending -= 1.0;
             self.step(lib);
+            let (panel_in, panel_done) = (self.boot.is_none(), self.layout.state_done(lib, 5));
+            if let Some(l) = self.lines.as_mut() {
+                l.step(panel_in, panel_done);
+            }
         }
         self.layout.update(dt);
-        if self.fade_pending && !self.layout.is_animating() {
-            self.layout.play_state(lib, 5);
-            self.fade_pending = false;
-        }
         self.apply(lib);
+        // The lines run from Raiden to node 98 (`0x00CB8AD0`: its world
+        // position).
+        let target = self.layout.node(lib, white::ICON).map(|i| self.layout.evaluate(lib)[i].world.w_axis);
+        if let (Some(l), Some(p), Some(t)) = (self.lines.as_mut(), self.body_point, target) {
+            l.place(p, [t.x, t.y]);
+            let a = self.layout.tint[3];
+            for inst in std::iter::once(&mut l.line).chain(l.marks.iter_mut()) {
+                inst.tint[3] = a;
+            }
+        }
+    }
+
+    /// Sound effects the gauge started since the last call (battery
+    /// states, `0x00D2CFE0`).
+    pub fn take_sounds(&mut self) -> Vec<&'static str> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    /// Whether the boot-up sequence has finished (the panel is in).
+    pub fn booted(&self) -> bool {
+        self.boot.is_none()
+    }
+
+    /// `cDryCellGauge2 +0x300` (`0x00D2CFE0`): set while the batteries'
+    /// colour state is 0 (MID / FULL: at least two charged), cleared on LOW /
+    /// EMPTY; the gauge's electricity (core EST 355) runs while it is set
+    /// (`0x00D426F0`). Black gauge only.
+    pub fn charged_state(&self) -> bool {
+        self.style == HudStyle::Black && matches!(self.fc_state, 0 | 3)
     }
 
     /// Plays one of the layout's states (e.g. 16: damage shake).
@@ -203,15 +421,53 @@ impl PlayerHud {
         self.layout.play_state(lib, state);
     }
 
-    /// One 60 Hz frame of the life slide (`0x00D24020`).
+    /// One 60 Hz frame of the boot-up, the life slide (`0x00D24020` /
+    /// `0x00D237C0`) and the energy (`0x00D2CFE0`: the batteries show
+    /// value / maximum every frame, no slide).
     fn step(&mut self, lib: &UiLibrary) {
-        let target = self.life.clamp(0.0, 1.0) * MAX_LIFE;
+        if let Some(f) = self.boot {
+            let panel = |l: &mut LayoutInstance, v: bool| {
+                if let Some(o) = l.override_mut(lib, white::PANEL) {
+                    o.visible = Some(v);
+                }
+            };
+            if self.boss {
+                // `0x00D2E0D0`: the panel shows on even frames for 5 frames,
+                // then state 5.
+                panel(&mut self.layout, f.is_multiple_of(2));
+                if f >= 4 {
+                    panel(&mut self.layout, true);
+                    self.layout.play_state(lib, 5);
+                    self.boot = None;
+                } else {
+                    self.boot = Some(f + 1);
+                }
+            } else {
+                // `0x00D3C7D0`: case 1 waits 25 frames, cases 2–4 run the
+                // body lines (12 + 12 frames, the 0.1 / frame ramp; DEVIATION:
+                // `cBodyLine` / `cBodyLineMark` are not drawn), case 5 blinks
+                // the panel 4 frames, then state 5 fades it in.
+                const LINES_END: u32 = 25 + 12 + 12 + 1;
+                if f >= LINES_END {
+                    panel(&mut self.layout, (f - LINES_END).is_multiple_of(2));
+                }
+                if f >= LINES_END + 4 {
+                    panel(&mut self.layout, true);
+                    self.layout.play_state(lib, 5);
+                    self.boot = None;
+                } else {
+                    self.boot = Some(f + 1);
+                }
+            }
+        }
+        let units = self.units;
+        let target = self.life.clamp(0.0, 1.0) * units;
         let shown = self.shown_life;
         if (shown - target).abs() > 1e-4 {
             let step = ((shown - target).abs() * 0.2).max(0.5);
             if shown > target {
                 // A hit: show the lost part from where the bar was.
-                let old = bar_ratio(shown / MAX_LIFE);
+                let old = self.bar(shown / units);
                 match &mut self.damage {
                     Some((_, frames)) => *frames = 0,
                     None => {
@@ -227,16 +483,24 @@ impl PlayerHud {
             }
         } else if let Some((_, frames)) = &mut self.damage {
             *frames += 1;
-            if *frames == DAMAGE_HOLD_FRAMES && self.style == HudStyle::White {
+            if *frames == self.hold_frames && self.style == HudStyle::White {
                 self.layout.play_state_where(lib, 13, &|id| id == white::DAMAGE);
             }
-            if *frames > DAMAGE_HOLD_FRAMES + 12 {
+            if *frames > self.hold_frames + 12 {
                 self.damage = None;
             }
         }
-        let rate = 0.6 / 60.0;
-        let e = self.energy.clamp(0.0, 1.0);
-        self.shown_energy += (e - self.shown_energy).clamp(-rate, rate);
+        self.shown_energy = self.energy.clamp(0.0, 1.0);
+    }
+
+    /// The white bar's width ratio: Raiden's `0.009 + 0.991 · ratio`, the
+    /// boss's plain ratio (`0x00D237C0`).
+    fn bar(&self, ratio: f32) -> f32 {
+        if self.boss {
+            ratio
+        } else {
+            bar_ratio(ratio)
+        }
     }
 
     fn apply(&mut self, lib: &UiLibrary) {
@@ -247,8 +511,8 @@ impl PlayerHud {
     }
 
     fn apply_white(&mut self, lib: &UiLibrary) {
-        let ratio = self.shown_life / MAX_LIFE;
-        let bar = if ratio > 0.0 { bar_ratio(ratio) } else { 0.0 };
+        let ratio = self.shown_life / self.units;
+        let bar = if ratio > 0.0 { self.bar(ratio) } else { 0.0 };
         let l = &mut self.layout;
         if let Some(o) = l.override_mut(lib, white::LIFE) {
             o.scale[0] = Some(bar);
@@ -281,7 +545,7 @@ impl PlayerHud {
     }
 
     fn apply_black(&mut self, lib: &UiLibrary) {
-        let ratio = self.shown_life / MAX_LIFE;
+        let ratio = self.shown_life / self.units;
         let (life_full, energy_full, decimal_x) = (self.life_full, self.energy_full, self.decimal_x);
         let shown_energy = self.shown_energy;
         let cells = self.cells;
@@ -289,7 +553,8 @@ impl PlayerHud {
         // (bar + cells) the colours go LOW / EMPTY (states 1 / 2), else MID
         // (0); every battery full reads FULL and lights the glow (node 93,
         // state 3).
-        let colours = if cells >= 1 {
+        let charged = cells + u32::from(shown_energy > 0.0);
+        let colours = if charged >= 2 || cells >= 1 {
             0
         } else if shown_energy <= 1e-4 {
             2
@@ -298,18 +563,41 @@ impl PlayerHud {
         } else {
             0
         };
-        let fc = if shown_energy >= 0.999 { 3 } else { colours };
+        let full = shown_energy >= 0.999;
+        let fc = if full { 3 } else { colours };
+        let prev_colours = if self.fc_state == u32::MAX { None } else { Some(self.fc_state.min(2)) };
         if fc != self.fc_state {
-            let prev = self.fc_state;
             self.fc_state = fc;
-            if prev == u32::MAX || colours != prev.min(2) {
+            if prev_colours != Some(colours) {
                 self.layout.play_state(lib, colours);
-            }
-            if fc == 3 {
-                self.layout.play_state_where(lib, 3, &|id| id == black::CELL_GLOW);
+                // `0x00D2CFE0`: MID after LOW `battery_blue`, LOW after MID
+                // (or at the start) `battery_yellow`.
+                match (prev_colours, colours) {
+                    (Some(1), 0) => self.sounds.push("core_se_btl_battery_blue"),
+                    (None | Some(0), 1) => self.sounds.push("core_se_btl_battery_yellow"),
+                    _ => {}
+                }
             }
         }
-        let glow = fc == 3;
+        if let Some(c) = self.charged {
+            if charged < c {
+                self.sounds.push("core_se_btl_battery_lost");
+            }
+        }
+        self.charged = Some(charged);
+        // Every battery full: the glow (node 93) and each cell flash in
+        // (state 3) with `core_se_btl_battery_max`; leaving full fades the
+        // glow out (state 4).
+        if full != self.full {
+            if full {
+                self.layout.play_state_where(lib, 3, &|id| id == black::CELL_GLOW || id == CELL_FLASH);
+                self.sounds.push("core_se_btl_battery_max");
+            } else {
+                self.layout.play_state_where(lib, 4, &|id| id == black::CELL_GLOW);
+            }
+            self.full = full;
+        }
+        let glow = full || self.layout.node(lib, black::CELL_GLOW).is_some_and(|i| matches!(self.layout.clocks[i].window, Some((_, end, false)) if self.layout.clocks[i].time < end));
         let l = &mut self.layout;
         if let Some(o) = l.override_mut(lib, black::LIFE) {
             o.scale[0] = Some(life_full * ratio.max(0.0));
@@ -387,7 +675,11 @@ impl PlayerHud {
     }
 
     pub fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
-        crate::draw::draw_layout(lib, &self.layout, list)
+        let mut n = crate::draw::draw_layout(lib, &self.layout, list);
+        if let (Some(l), Some(_)) = (&self.lines, self.body_point) {
+            n += l.draw(lib, list);
+        }
+        n
     }
 }
 

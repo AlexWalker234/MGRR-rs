@@ -26,7 +26,7 @@ use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_flare::FlareProxy;
 use crate::esp_light::LightProxy;
 use crate::esp_screen::ScreenProxy;
-use crate::esp_shake::{ShakeProxy, ShakeRequest};
+use crate::esp_shake::{ShakeProxy, ShakeRequest as EspShake};
 use crate::esp_multi::{Multi, MultiDraw};
 use crate::rng::Rng;
 use crate::{EffectLibrary, PackId, RecordDef, CORE_PACK};
@@ -207,6 +207,10 @@ pub struct Sprite {
     pub draw: Option<esp::DrawWork>,
     /// The second frame of a texture-blended flipbook (`+0x20`).
     pub blend_texture: Option<TexKey>,
+    /// The texture repeats at one texel per screen pixel (screen-space
+    /// type 13, the Blade Mode hexagon frame: *inferred*); the mask still
+    /// spans the quad.
+    pub tile: bool,
 }
 
 /// `PART+4` bit: the quad is oriented by the object's 3D rotation (278 of
@@ -239,6 +243,38 @@ pub struct Light {
 pub struct SoundCue {
     pub event: u32,
     pub position: Vec3,
+}
+
+/// A camera-shake request of an `esp20` object (update `0x00F17840` →
+/// `cCameraShake` request `0x00DB1FC0`), made every frame the object lives.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShakeRequest {
+    /// Amplitude: the object's alpha × the distance falloff × the
+    /// instance alpha (`+0x25C · local_3c · +0x124`).
+    pub amplitude: f32,
+    /// Half period in frames: the object's width × 3.0 × the falloff
+    /// (`+0x250 · 3.0 · local_3c`).
+    pub period: f32,
+    /// `FWK` byte 0: a request below the running shake's priority is
+    /// dropped.
+    pub priority: i8,
+    /// `FWK` byte 4 = 1: an axis shake (`0x00DA39C0`): eye and target
+    /// offsets for this frame (camera-yaw space: x right, y up, z ahead) =
+    /// the object's `PSSA` / `RTSA` sine animations × the amplitude
+    /// (`+0x170` / `+0x1C0`; *inferred*: the sine evaluation).
+    pub axis: Option<(Vec3, Vec3)>,
+}
+
+/// A screen post effect of an `esp09` object (`0x00F2F550` / `0x00F14960`,
+/// drawn by `espshaderscreenblur`): a zoom blur of the frame around
+/// `centre` (UV, y down).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScreenBlur {
+    pub centre: Vec2,
+    /// The object's colour (`g_MatrialColor`; alpha = blend weight).
+    pub color: Vec4,
+    /// The object's width (screen units of 100 px for bone -3).
+    pub size: f32,
 }
 
 /// The camera, for screen-space flares and trails.
@@ -299,7 +335,7 @@ pub enum KindClass {
     /// 104: an attribute call (`esp_attr`): asks the game for the effect of
     /// an `EffectAttr.bxm` call on the surface below (`take_attr_calls`).
     AttrCall,
-    /// 20: the camera shake (`esp_shake`; `take_shakes`).
+    /// 20: the camera shake (`esp_shake`; `shakes`).
     Shake,
     /// 9: a full-screen overlay, mostly the radial screen blur (`esp_screen`).
     Overlay,
@@ -596,8 +632,6 @@ pub struct EffectInstance {
     stopped: bool,
     /// Attribute calls of type-104 objects not yet taken (`take_attr_calls`).
     attr_calls: Vec<AttrCall>,
-    /// Camera shakes the type-20 objects set this step (`take_shakes`).
-    shakes: Vec<ShakeRequest>,
     /// Frames since every emitter stopped.
     idle: f32,
     /// The camera position / forward of the last step (camera-relative
@@ -607,6 +641,9 @@ pub struct EffectInstance {
     /// Lights and sounds of the last step.
     lights: Vec<Light>,
     sounds: Vec<SoundCue>,
+    /// Camera shakes and screen blurs of the last step.
+    shakes: Vec<ShakeRequest>,
+    blurs: Vec<ScreenBlur>,
 }
 
 impl EffectInstance {
@@ -661,12 +698,13 @@ impl EffectInstance {
             children: Vec::new(),
             stopped: false,
             attr_calls: Vec::new(),
-            shakes: Vec::new(),
             idle: 0.0,
             eye: Vec3::ZERO,
             fwd: Vec3::Z,
             lights: Vec::new(),
             sounds: Vec::new(),
+            shakes: Vec::new(),
+            blurs: Vec::new(),
         })
     }
 
@@ -739,15 +777,23 @@ impl EffectInstance {
         }
     }
 
-    /// Sounds started during the last step (drained).
-    /// Moves out the camera shakes (type 20) of the last steps.
-    pub fn take_shakes(&mut self, out: &mut Vec<ShakeRequest>) {
-        out.append(&mut self.shakes);
-        for c in &mut self.children {
-            c.take_shakes(out);
+    /// Camera-shake requests of the last step.
+    pub fn shakes(&self, out: &mut Vec<ShakeRequest>) {
+        out.extend_from_slice(&self.shakes);
+        for c in &self.children {
+            c.shakes(out);
         }
     }
 
+    /// Screen blurs (`esp09`) of the last step.
+    pub fn screen_blurs(&self, out: &mut Vec<ScreenBlur>) {
+        out.extend_from_slice(&self.blurs);
+        for c in &self.children {
+            c.screen_blurs(out);
+        }
+    }
+
+    /// Sounds started during the last step (drained).
     /// Moves out the attribute calls (type 104) of the last steps.
     pub fn take_attr_calls(&mut self, out: &mut Vec<AttrCall>) {
         out.append(&mut self.attr_calls);
@@ -830,6 +876,8 @@ impl EffectInstance {
     /// Advances one game frame scaled by `dt` (the world time scale).
     pub fn step(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>) {
         self.lights.clear();
+        self.shakes.clear();
+        self.blurs.clear();
         if let Some(v) = view {
             self.eye = v.eye;
             self.fwd = v.forward;
@@ -897,6 +945,10 @@ impl EffectInstance {
         let mut spawns: Vec<Spawn> = Vec::new();
         let mut lights = Vec::new();
         let mut sounds = Vec::new();
+        let mut shakes = Vec::new();
+        // The screen blurs (`esp09`) draw with the game's shader through
+        // the effect draws (`esp_screen`); none go to the separate pass.
+        let blurs: Vec<ScreenBlur> = Vec::new();
         let (eye, fwd, flags) = (self.eye, self.fwd, self.flags);
         // tan(fov / 2) of the camera (`0x00FE0AC0`): 1 / the projection's y scale.
         let fov_tan = self.view_proj.map_or(0.466, |vp| {
@@ -906,7 +958,6 @@ impl EffectInstance {
         let mut emissions = Vec::new();
         let view_proj = self.view_proj;
         let mut attr_calls = Vec::new();
-        let mut shakes = Vec::new();
         let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
@@ -938,7 +989,10 @@ impl EffectInstance {
                 if let Some(sp) = &p.shake {
                     if !p.esp.dead() {
                         if let Some(s) = sp.fire(&p.esp, &blocks, eye, inst_alpha) {
-                            shakes.push(s);
+                            shakes.push(match s {
+                                EspShake::Jitter { amp, period, priority, .. } => ShakeRequest { amplitude: amp, period, priority: priority as i8, axis: None },
+                                EspShake::Axis { pos, rot, priority } => ShakeRequest { amplitude: 1.0, period: 1.0, priority: priority as i8, axis: Some((pos, rot)) },
+                            });
                         }
                     }
                 }
@@ -1073,7 +1127,8 @@ impl EffectInstance {
         self.lights = lights;
         self.sounds.extend(sounds);
         self.attr_calls.extend(attr_calls);
-        self.shakes.extend(shakes);
+        self.shakes = shakes;
+        self.blurs = blurs;
         for s in spawns {
             self.start_child(lib, s, view);
         }
@@ -1341,6 +1396,7 @@ impl EffectInstance {
                         blend: look.blend,
                         soft: 0.0,
                         space: Space::Screen { source: None },
+                        tile: false,
                     });
                     continue;
                 }
@@ -1402,7 +1458,7 @@ impl EffectInstance {
                 // the game's screen quad (`0x00EFD280`), turned into our
                 // screen space (pixels from the centre, y up).
                 let quad = quad.or_else(|| {
-                    (is_screen && projected.is_none() && self.screen.is_none() && class == KindClass::Billboard).then(|| {
+                    (is_screen && projected.is_none() && self.screen.is_none() && class == KindClass::Billboard && r.part.kind != 13).then(|| {
                         let q = p.esp.screen(&tex);
                         let up = |v: Vec3| Vec3::new(v.x, -v.y, 0.0);
                         let o = q.origin;
@@ -1438,6 +1494,7 @@ impl EffectInstance {
                     // as straight lines across the screen.
                     soft: if class == KindClass::Ambient && look.soft == 0.0 { size.x * 0.5 } else { look.soft },
                     space,
+                    tile: r.part.kind == 13 && space != Space::World && self.screen.is_none(),
                 };
                 match &p.subs {
                     // Streaks (`ribbons`).
@@ -1596,6 +1653,10 @@ fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
 fn scale_of(m: &Mat4) -> f32 {
     m.x_axis.truncate().length()
 }
+
+
+
+
 
 /// Per-record draw parameters.
 struct Look {
@@ -2112,6 +2173,7 @@ impl EffectInstance {
                 blend: look.blend,
                 soft: 0.0,
                 space: Space::Screen { source: fp.query.then_some(source) },
+                tile: false,
             });
         }
     }
@@ -2183,6 +2245,8 @@ mod tests {
                 free_work: None,
                 free_vec: None,
                 model: None,
+                pos_sine: None,
+                rot_sine: None,
                 frames: self.frames,
                 raw: Arc::new(RawRecord { blocks }),
             }
@@ -2221,12 +2285,13 @@ mod tests {
             children: Vec::new(),
             stopped: false,
             attr_calls: Vec::new(),
-            shakes: Vec::new(),
             idle: 0.0,
             eye: Vec3::ZERO,
             fwd: Vec3::Z,
             lights: Vec::new(),
             sounds: Vec::new(),
+            shakes: Vec::new(),
+            blurs: Vec::new(),
         }
     }
 

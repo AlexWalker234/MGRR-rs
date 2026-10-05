@@ -136,15 +136,14 @@ pub struct Effects {
     pub lights: Vec<Light>,
     /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
+    /// Camera-shake requests (`esp20`) and screen blurs (`esp09`) of this
+    /// tick (`crate::screen`).
+    pub shakes: Vec<mgrr_fx::sim::ShakeRequest>,
+    pub blurs: Vec<mgrr_fx::sim::ScreenBlur>,
     pub stats: FxStats,
     /// `EffectAttr.bxm` (attribute calls of type-104 records), set by
     /// `player::fx`.
     pub attrs: Option<Arc<crate::player::fx::AttrTable>>,
-    /// The camera shake the type-20 objects set (`cCameraShakeAxis` slot
-    /// 0); the camera updates and applies it (`camera::scripted_camera`).
-    pub shake: mgrr_fx::esp_shake::CameraShake,
-    /// The shake's sign generator (the game's `0x00DDE300` stand-in).
-    pub shake_rng: u32,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -177,10 +176,10 @@ impl Effects {
             player: None,
             lights: Vec::new(),
             sounds: Vec::new(),
+            shakes: Vec::new(),
+            blurs: Vec::new(),
             stats: FxStats::default(),
             attrs: None,
-            shake: Default::default(),
-            shake_rng: 0x1234_5678,
         }
     }
 
@@ -205,6 +204,8 @@ impl Effects {
         self.player = None;
         self.lights.clear();
         self.sounds.clear();
+        self.shakes.clear();
+        self.blurs.clear();
         self.stats = FxStats::default();
     }
 
@@ -375,6 +376,16 @@ impl Effects {
         self.live.retain(|l| l.owner != Some(owner));
     }
 
+    /// Stops the effects of `owner` and drops their endless objects (screen
+    /// overlays that live until their owner ends them).
+    pub fn release_owner(&mut self, owner: u64) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.stop();
+            l.fx.release();
+            l.owner = None;
+        }
+    }
+
     /// Stops the effects of `owner` (they end once their objects fade).
     pub fn stop_owner(&mut self, owner: u64) {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
@@ -436,27 +447,23 @@ impl Effects {
         // (FWK u32 1, e.g. 0x1EB3) indexes a sound table not traced yet.
         self.stats.sounds += self.sounds.len();
         self.sounds.clear();
+        self.shakes.clear();
+        self.blurs.clear();
         // The global effect flags (`0x01B78874`) of the live type-105 objects.
         let flags = self.live.iter().fold(0, |a, l| a | l.fx.own_flags());
         let pdt = self.player_time_scale;
         let mut calls = Vec::new();
         let mut owner_calls = Vec::new();
-        let mut shakes = Vec::new();
         for l in &mut self.live {
             l.fx.flags = flags;
             l.fx.step(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref());
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
             l.fx.take_attr_calls(&mut calls);
-            l.fx.take_shakes(&mut shakes);
+            l.fx.shakes(&mut self.shakes);
+            l.fx.screen_blurs(&mut self.blurs);
             let root = l.fx.attach.as_ref().map(|a| a.root);
             owner_calls.extend(calls.drain(..).map(|c| (c, root)));
-        }
-        // The camera shakes of the type-20 objects (`0x00DB1FC0` / `0x00DA39C0`).
-        for s in &shakes {
-            let rng = &mut self.shake_rng;
-            self.shake.set(s, || shake_rand(rng));
-            debug!("camera shake {s:?}");
         }
         // The type-104 objects' attribute calls (their effects start now).
         for (c, root) in owner_calls {
@@ -740,25 +747,33 @@ fn step_effects(
     fx.last_blade = blade;
 }
 
-fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
-    let mask_mode = s.mask_mode.shader_value();
+/// `tile`: the texture's size in texels for a repeating sprite (the mask
+/// keeps the quad's 0..1 coordinates; `fx.wgsl` mask mode + 10).
+fn gpu_sprite(s: &Sprite, tile: Option<Vec2>) -> GpuFxSprite {
+    let mut mask_mode = s.mask_mode.shader_value();
     let (screen, source) = match s.space {
         Space::World => (0.0, [0.0; 4]),
         Space::Screen { source } => (1.0, source.map_or([0.0; 4], |p| [p.x, p.y, p.z, 1.0])),
     };
+    let mut uv = s.uv;
+    if let Some(t) = tile.filter(|t| t.x > 0.0 && t.y > 0.0) {
+        uv = [0.0, 0.0, s.size.x / t.x, s.size.y / t.y];
+        mask_mode += 10.0;
+    }
     GpuFxSprite {
         position: s.position.to_array(),
         rotation: s.rotation,
         size: s.size.to_array(),
         pivot: s.pivot.to_array(),
         color: s.color.to_array(),
-        uv: s.uv,
+        uv,
         params: [s.soft, mask_mode, screen, s.rate],
         source,
         axis_x: s.axes.map_or([0.0; 4], |(x, _)| [x.x, x.y, x.z, 1.0]),
         axis_y: s.axes.map_or([0.0; 4], |(_, y)| [y.x, y.y, y.z, 1.0]),
     }
 }
+
 
 /// Builds the draw list for the game camera: world sprites back to front,
 /// then strips, then screen-space sprites; runs sharing texture, mask and
@@ -818,6 +833,12 @@ fn build_frame(
     let world_end = order.iter().position(|&i| sprites[i].space != Space::World).unwrap_or(order.len());
     let view_proj = Mat4::from_cols_array_2d(&frame.uniform.view_proj);
     let programs = programs.map(|p| p.0.clone());
+    if std::env::var_os("MGRR_FX_SCREEN_LOG").is_some() && fx.frame.is_multiple_of(30) {
+        for &i in &order[world_end..] {
+            let s = &sprites[i];
+            info!("screen sprite at {:?} size {:?} colour {:?} tex {:?} mask {:?} {:?} blend {:?}", s.position, s.size, s.color, s.texture, s.mask, s.mask_mode, s.blend);
+        }
+    }
     let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
         let tex = fx.image(s.texture, images, bc).map(|h| h.id());
         // The game's own shader for the draw type when it is translated
@@ -850,7 +871,8 @@ fn build_frame(
         let Some(tex) = tex else { return };
         let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map_or(white, |h| h.id());
         let idx = frame.sprites.len() as u32;
-        frame.sprites.push(gpu_sprite(s));
+        let tile = s.tile.then(|| images.get(tex).map(|i| Vec2::new(i.width() as f32, i.height() as f32))).flatten();
+        frame.sprites.push(gpu_sprite(s, tile));
         let blend = s.blend.index();
         let texture = tex;
         match frame.batches.last_mut() {
@@ -927,9 +949,3 @@ fn build_frame(
     }
 }
 
-/// A random value in [-1, 1] for the camera shake's signs (the game's
-/// object generator `0x00DDE300` form: `s = s * 0x19660D + 0x3C6EF35F`).
-pub fn shake_rand(s: &mut u32) -> f32 {
-    *s = s.wrapping_mul(0x19660D).wrapping_add(0x3C6E_F35F);
-    1.0 - 2.0 * ((*s >> 8) as f32 / 16_777_215.0)
-}

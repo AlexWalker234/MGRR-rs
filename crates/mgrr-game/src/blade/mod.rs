@@ -365,7 +365,11 @@ fn step_explosions(
 /// the effect itself is not identified, the tone is `filter00` pushed toward
 /// a desaturated blue (`render::filter`).
 fn screen_tone(status: Res<PlayerStatus>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
-    let target = if status.slowed { 1.0 } else { 0.0 };
+    // Footage of the prologue (owner reference, R-00 Blade Mode without
+    // energy rules) shows the whole picture toned blue in Blade Mode too:
+    // the tone follows Blade Mode or a slow (*inferred*; the exe's overlay
+    // part is core 000 / 002, `crate::screen`).
+    let target = if status.slowed || status.blade.is_some() { 1.0 } else { 0.0 };
     let step = 1.0 / TONE_FRAMES;
     let v = if target > filter.blade { (filter.blade + step).min(1.0) } else { (filter.blade - step).max(0.0) };
     if v != filter.blade {
