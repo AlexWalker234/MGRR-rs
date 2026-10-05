@@ -758,7 +758,11 @@ Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
 - Flipbooks without the loop / hold bits (`TEX+0x20`) **kill** the object at the end;
   flipbook speed `TEX+0x1C` is frames × 0.01 per game frame.
 - Many records have no lifetime and never fade (screen glows, ambient volumes): their
-  owner ends them. Attach effects to an owner / motion, or they live forever.
+  owner ends them. Attach effects to an owner / motion, or they live forever (there is
+  no safety clear any more, as in the exe). Game objects stop their effects through the
+  effect controller: by EST id (`Effects::stop_id`, `0x00EAA5B0`, e.g. Raiden's Idle /
+  Run enter stop the gear-up EST 8) or all of them (`stop_all`, `0x00EAA6E0`, the
+  enemies' member controllers); a controller's death only detaches its objects.
 - `esp07` ambient particles keep world positions wrapped into a box that follows the
   camera; drawing them in emitter space puts a smoke wall in front of the camera.
 - Effect sound ids (`esp25`) are three shorts combined as `(s0*10000 + s1)*10000 + s2`,
@@ -769,8 +773,8 @@ Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
 - Effect areas overlap on purpose: R-00's areas 10 and 20 share one volume and are
   switched by phase scripts (`0x00D81E90`); playing every area the camera is in fogs
   RAY's fight. `fx::forced_areas` holds the known switches.
-- Room `.sst` haze / glows are endless objects: the 10 s safety clear must not apply
-  to them (`EffectInstance::persistent`), or the stage's fires vanish after 10 s.
+- Room `.sst` haze / glows are endless objects ended by their area
+  (`EffectInstance::persistent`, `Effects::update_areas`).
 - `_us` DATs share the base object's `.dtt` (`pl0800_us.dat` → `pl0800.dtt`).
 - Raiden's sword: `pl/pl0102.dat` on pl0100 bone `0x700` (= `PartsNo` 1792 in seq
   AttackTracks), blade along +Z.
@@ -1769,6 +1773,15 @@ and Read the PNG.
   global value 114; per-particle projection 19; `esp25` sounds posted with the exe's id
   formula; `fade_owner` (owner stops `0x00EDBE30`) for game objects. Coverage
   `docs/re/functions.md`: 152 / 426 translated, 67 partial.
+- **2026-10-05 — Effects runtime part 3** (branch `fx-1to1-c`): the effect controller's
+  stops (`Effects::stop_id` `0x00EAA5B0`, `stop_all` `0x00EAA6E0`; the model's
+  motion-bound list `+0x7A0` traced in `0x00AA36F0`) and Raiden's state stops (Idle /
+  Run enter → EST 8, Blade Mode exit → EST 0x5F); the 10 s cleanup of endless objects
+  removed (a debug report remains); strips 6 (bone chain, `0x00EEDD30` bands) and 21
+  (camera-facing trail); trails 27 (jitter), 29 / 50 (bone chains), 31 (rope), 33
+  (bone-space history). Coverage `docs/re/functions.md`: 176 / 433 translated, 56
+  partial; types 38 / 53. Not yet: 36, 44 (local screen blur), 47 (model parts), 26 /
+  100 / 114 readers, the enemies' member-controller stops.
 - 2026-10-05 — **Gameplay logic 1:1 pass** (branch `logic-1to1`, 11b / 13c, decompile-first).
   - **Camera** (`follow_cam.rs`): `cCameraGame` / `Camera::StateNormal` translated — the
     factor work and its ease curve (`0x00DC25C0`, `0x00DBAFD0`, `0x00DB51C0`,

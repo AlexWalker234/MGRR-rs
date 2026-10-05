@@ -232,6 +232,11 @@ pub fn player_fx(
             }
         }
     }
+    // The states' stops by id (`0x00A8C9B0` → `0x00EAA5B0`), before this
+    // tick's starts (the state enters stop, then start).
+    for s in &events.fx_stops {
+        fx.stop_id(crate::fx::OWNER_PLAYER_STATE, s.est, s.fade, s.delay);
+    }
     let mut starts: Vec<(u32, Mat4)> = Vec::new();
     for ev in &events.fx {
         starts.push((ev.est, event_frame(ev, root, &bone_at, world.as_deref())));
@@ -258,7 +263,7 @@ pub fn player_fx(
         let at = pos + rot * Vec3::new(0.0, 1.35, 3.0);
         let r = rot * Quat::from_rotation_y(std::f32::consts::PI) * Quat::from_rotation_z(ang + std::f32::consts::PI);
         let m = Mat4::from_rotation_translation(r, at);
-        if fx.spawn(pack, SLASH_EST, m) {
+        if fx.spawn_owned(pack, SLASH_EST, m, Some(crate::fx::OWNER_PLAYER_STATE)) {
             fx.set_last_variant(mgrr_fx::sim::VARIANT_RED);
             fx.tag_player_time();
             pfx.started += 1;
@@ -289,7 +294,7 @@ fn event_frame(ev: &FxEvent, root: Mat4, bone_at: &dyn Fn(i16) -> Option<Mat4>, 
 /// Starts EST `est` of Raiden's pack at `m` (its attribute-call records,
 /// type 104, run in the effect runtime: `Effects::run_attr_call`).
 fn start(pfx: &mut PlayerFx, fx: &mut Effects, pack: PackId, est: u32, m: Mat4) {
-    if fx.spawn(pack, est, m) {
+    if fx.spawn_owned(pack, est, m, Some(crate::fx::OWNER_PLAYER_STATE)) {
         pfx.started += 1;
     }
 }

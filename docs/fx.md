@@ -57,8 +57,8 @@ Counts over the 60,362 EST/SST records of the effect packs (`mgrr-tool eff-kinds
 | 32 | `esp32` (`0x00F35BC0` / `0x00F2A8A0`) | 585 | bouncing debris: ray-cast against the world, restitution FWK[1] / FWK[2] %, FWK[3] bounces, model particle | ✅ (`esp_debris`) |
 | 8 | `esp08` | 451 | point light | ✅ as a glow on surfaces |
 | 25 | `esp25` | 330 | sound: Wwise event id `(FWK s0 · 10000 + s1) · 10000 + s2` | ✅ posted on its own sound object |
-| 3, 24, 27, 29, 31, 33, 50 | `cEspStrip` | 1,158 | particles with a trail strip | 3 / 24 translated (`esp_trail`), others approximated |
-| 5, 6, 21, 34 | `cEspStrip2p` | 604 | two-point strips (`0x00F2E1E0`) | 5 / 34 translated (`esp_strip`); 6 / 21 not run; the sword's strip is `trail.rs` |
+| 3, 24, 27, 29, 31, 33, 50 | `cEspStrip` | 1,158 | particles with a trail strip: 27 jittered (lightning), 29 / 50 along a bone chain or two bones, 31 a rope, 33 a bone-space history | ✅ (`esp_trail`) |
+| 5, 6, 21, 34 | `cEspStrip2p` | 604 | two-point strips (`0x00F2E1E0`): 6 one history per bone of a chain, 21 a camera-facing trail | ✅ (`esp_strip`); the sword's strip is `trail.rs` |
 | 7 | `esp07` (`0x00F2F020` / `0x00F0DD70`) | 80 | ambient volume (dust, haze, rain) wrapped in a box around the camera | ✅ |
 | 105 | `esp105` | 11 | sets global effect flag FWK[0] (`0x01B78874`) while alive | ✅ |
 | 13 | `esp13` | ~1,000 | tiled / border-faded quad (9-slice, `esp_tile`) | ✅ |
@@ -66,7 +66,10 @@ Counts over the 60,362 EST/SST records of the effect packs (`mgrr-tool eff-kinds
 | 114 | `esp114` | — | global value request by priority (`0x01BE5568`) | ✅ `Effects::global_value` (reader not traced) |
 | 26 | `esp26` | — | force field registered in the manager (`0x00ECB4F0`); reader not found | ❌ |
 | 100 | `esp100` | — | range light (draw type 0x49 / 0x4A) | ❌ |
-| 36, 44, 47, 17, 15, 6, 21, … | | ~1,500 | not translated | ❌ |
+| 44 | `esp44` (`0x00F379B0` / `0x00F1C620` / `0x00F37BD0`) | — | local screen blur: the object's quad projected to the screen (`0x00F24BA0`), blurred with draw type 0x66 / 0x6B / 0x6C (`0x00F2BD60`, strength 1 − `FVWK` f2), far / near fade `FVWK` f0 / f1 | ❌ |
+| 36 | `esp36` (`0x00F36730` / `0x00F1ADC0` / `0x00F2AFC0`) | — | a type-27 line from the object to a bone (`FWK` s6, `FVWK` f4..f9), mode 0 straight + jitter, mode 1 a walking head; own positions / UVs (`0x00F04AD0` / `0x00EF3F40`) | ❌ |
+| 47 | `esp47` (`0x00F380E0` / `0x00F1D0E0`, draw none) | — | a model object whose `FWK` s0 parts scatter (`0x00EF5B10` / `0x00EF5CA0` / `0x00ECA280`); the model draws itself | effect model stand-in |
+| 17, 15, … | | ~100 | not translated | ❌ |
 
 ### Effect models: the interface to the model renderer
 
@@ -86,9 +89,10 @@ thickness, mode 0..5, colour, textures). Until the renderer consumes them,
 the fx pass draws type 11 / 12 / 32 models as unlit triangles with the
 colour map (`EffectInstance::ribbons`).
 
-Simulated: 36 of the 53 types present (part 2 of the runtime translation added
+Simulated: 38 of the 53 types present (part 2 of the runtime translation added
 11, 12, 13 (world), 19, 25, 32, 34, 5, 60, 114 and the exe's own code for 3 /
-24). Before the accuracy pass: type 0 + strips (40 % of the records).
+24; part 3 added 6, 21 and the exe's code for 27 / 29 / 31 / 33 / 50). Before
+the accuracy pass: type 0 + strips (40 % of the records).
 
 | Address | What | Rust |
 |---|---|---|
@@ -137,10 +141,41 @@ Simulated: 36 of the 53 types present (part 2 of the runtime translation added
   viewport descriptors (bit 7). We draw them with the main camera around the camera
   (*inferred*: R-00's haze); their order against the scene is not traced.
 * `release()`: the motion that started an `EffectTrack` effect changed or was
-  restarted: forever-emitters stop, endless objects go (*inferred*; the engine's
-  bookkeeping is not traced). 10 s after the last emitter stopped, leftover endless
-  objects are cleared (safety) unless the instance is `persistent` (room `.sst`
-  tables, ended by their area).
+  restarted: forever-emitters stop, endless objects go (*inferred*; see "Owner
+  stops" for what the exe does). There is no safety clear: objects without
+  lifetime / fade / flipbook end live until an owner stop, as in the exe (an
+  instance whose emitters stopped 10 s ago but still has objects is reported at
+  debug level).
+
+### Owner stops (the effect controller)
+
+Every model has an effect controller (`+0x79C`); the objects it started are
+linked in its list `+0x98` and carry the request's EST id (`+0x78`, request
+`+0x110`) and pack (`+0x74`). Its methods (all on the list):
+
+| Address | What | Rust |
+|---|---|---|
+| `0x00EAA5B0` (model `0x00A8C9B0` / `0x00A8CA50`) | stop by id: `0x00EDBE30(delay, fade)` on every live object | `Effects::stop_id` |
+| `0x00EAA6E0` (model `0x00A8CA80`; enemies' member controllers, e.g. RAY `+0x3010` / `+0x1BC0`, soldiers `+0x1170`, Gekko `+0x13D0`) | stop all but movement flag 0x8000 | `Effects::stop_all` |
+| `0x00EAA750` / `0x00EAA610` / `0x00EAA670` | stop all / by pack / by pack and id | — |
+| `0x00EAA4B0` / `0x00EAA500` / `0x00EAA550` / `0x00EAA8C0` | kill by id / pack / both / all | `kill_owner` |
+| `0x00EAA840` | the controller dies: its objects are **detached** (`+0x84` = 0), not stopped | — |
+| `0x00F430B0` (scripts `0x00DFFCD0` / `0x00DFFD60`) | the manager's stop by owner / id (owner 0x80000000 = all) | `Effects::fade_owner` |
+
+The model also keeps a motion-bound list (`+0x7A0`, entries of 0x1C bytes):
+a start whose request carries an animation-map handle (`+0x144` ≠ −1) is
+added by `0x00A8C8B0` / `0x00A8C930` / `0x00A963E0`, and `0x00AA36F0` stops it
+(`0x00A8C9F0` → `0x00EAA5B0`, fade 0 = gone at once) when that motion ends or
+stops playing. Which starts set the handle (the `EffectTrack` path,
+`ControlType`) is not traced; `release_motion` stands in for it.
+
+Raiden's states (`player::controller`, `FxStop` → `Effects::stop_id` on
+`OWNER_PLAYER_STATE`): `IdleStatePl0010_enter` stops the gear-up EST 8 with
+fade 0.2, `RunStatePl0010_enter` with 0.5, `ZangekiStatePl0010_exit` the slash
+EST 0x5F with fade 10 (an unnamed state `0x00BAAF90` stops 8 too, `0x00BCB5B0`
+8 and 9 at once; not wired). The enemies' class code (`Em0010_*`, `Em0030_*`,
+`Em0200_*`) never stops by id: it calls `0x00EAA6E0` on member controllers
+(not wired: our enemies start their effects on the character's owner).
 * `sprites()` / `ribbons()` / `lights()` / `take_sounds()` produce the draw lists.
 
 ## Rendering (`crates/mgrr-game/src/fx/render.rs`, `fx.wgsl`)
@@ -213,16 +248,22 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 * Effect models (11 / 12 / 32) are drawn by a stand-in in the fx pass (unlit,
   colour map × draw colour × vertex colour, the record's blend; alpha blending
   drawn additive) until the model renderer draws `Effects::models` with the
-  `Vfx*` shaders; shells (60) are not drawn (`Effects::shells`). Not run: 6 /
-  21 / 26 / 36 / 44 / 47 / 100 and others (`docs/re/functions.md`). Camera
+  `Vfx*` shaders; shells (60) are not drawn (`Effects::shells`). Not run: 26 /
+  36 / 44 / 100 and others; 47 draws as a plain effect model
+  (`docs/re/functions.md`). Camera
   shake (20) and the zoom blur (9): `docs/screen.md`.
 * Screen-space records placed by bone -3 take width × height (100 px units), a size
   velocity in pixels, and screen-space type 13 repeats its texture per pixel
   (*inferred*: `docs/screen.md`); world-space type 13 is translated (`esp_tile`).
 * The objects' parent motion (`+0x3B0`, the instance follow vector) is not added
   to strip / trail histories. Objects without lifetime or fade end only by an
-  owner stop (`Effects::fade_owner`, `0x00F430B0`); until the game objects call
-  it, `sim.rs` clears such objects 10 s after the last emitter stopped.
+  owner stop (see "Owner stops"); wired: Raiden's states, room areas, cutscenes,
+  the menus / screen overlays, RAY's flights; not: the motion-bound list's exact
+  starts, the enemies' member controllers.
+* Type 21's view direction (`0x00E9FE70` → `0x00E9FEB0`) is taken as the camera's
+  forward; type 27's jitter random is the object's generator (`0x00DDE300`'s
+  `this` not seen); type 50's UV mode-1 constants (`0x018D6B6C` / `0x018D6B70`)
+  are taken as type 3's.
 * The type-19 occlusion query and type-25's owner-visibility gate are not run.
 * `esp02`'s model attachment, `esp18`'s facing-angle limits, the flare occlusion
   helpers are not reproduced; the sun direction is the stage's key light.
@@ -231,7 +272,9 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 * Draw layers (bones -4..-13) drawn around the camera in the main pass (their own
   render slots / camera sets not reproduced). Effect-area switches: only R-00's
   known ones (`fx::forced_areas`); story-flag switches (`0x00A70E20`) are not.
-* Trail types 27 / 29 / 31 / 33 / 50 (`cEspStrip` with other point sources: 31
-  is a rope with per-point velocities, 29 / 50 follow bones) still use the older
-  history-ribbon approximation; the multi-burst shader constants of 40 / 42 / 43
-  / 46 / 48 come from MOVE, not the untraced CPU setup.
+* The multi-burst shader constants of 40 / 42 / 43 / 46 / 48 come from MOVE,
+  not the untraced CPU setup.
+* Type 114's value (`0x01BE5568`) is only ever written in `.text` (`0x009F3F27`,
+  phase scripts `0x00D4753C` / `0x00D4B23C`); no direct read exists — its
+  reader goes through a pointer (the block next to the event clock
+  `0x01BE5540`?), not found.
