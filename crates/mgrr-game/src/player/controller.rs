@@ -174,6 +174,15 @@ pub struct FxEvent {
     pub at: FxAt,
 }
 
+/// A stop of an effect Raiden's states started (`FUN_00A8C9B0(0, est,
+/// fade, delay)` → his controller's `0x00EAA5B0`; frames).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FxStop {
+    pub est: u32,
+    pub fade: f32,
+    pub delay: f32,
+}
+
 /// How far the right foot (`0x012`) is ahead of the left (`0x016`) in the
 /// character frame (+Z forward), metres — what the exe's foot phase
 /// (`0x00B8AFD0`) compares.
@@ -344,6 +353,8 @@ pub struct TickOut {
     pub zandatsu_crush: bool,
     /// Effects of Raiden's pack started this tick (`player::fx`).
     pub fx: Vec<FxEvent>,
+    /// Stops of those effects this tick (run before the starts).
+    pub fx_stops: Vec<FxStop>,
     /// A Blade Mode slash cut this tick: its screen line (`blade::screen_line`),
     /// for the slash effect (`player::fx`, `0x00BD5700`).
     pub blade_slash: Option<(Vec2, Vec2)>,
@@ -418,6 +429,8 @@ pub struct Controller {
     moving_ctx: bool,
     /// Effects of this tick (moved into `TickOut::fx`).
     fx: Vec<FxEvent>,
+    /// Effect stops of this tick (moved into `TickOut::fx_stops`).
+    fx_stops: Vec<FxStop>,
     /// The light string's current node (`+0x2644`) and the node a link
     /// leads to (`+0x2648`).
     combo_node: Option<usize>,
@@ -517,6 +530,7 @@ impl Controller {
             lean: 0.0,
             moving_ctx: false,
             fx: Vec::new(),
+            fx_stops: Vec::new(),
             combo_node: None,
             combo_pending: None,
             strong_state: -1,
@@ -876,7 +890,9 @@ impl Controller {
         self.set(act);
         match act {
             Act::Idle => {
-                // `IdleStatePl0010_enter` (`0x00BAB440`): context `+0x40` = 2.
+                // `IdleStatePl0010_enter` (`0x00BAB440`): context `+0x40` = 2;
+                // the gear-up's EST 8 stops (`0x00A8C9B0(0, 8, 0.2, 0)`).
+                self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0 });
                 self.gear = 2;
                 self.moving_ctx = false;
                 self.idle_time = 0.0;
@@ -890,7 +906,9 @@ impl Controller {
                 self.play_id(id, 5.0);
             }
             Act::Run => {
-                // `RunStatePl0010_enter` (`0x00BB0D60`): context `+0x40` = 2.
+                // `RunStatePl0010_enter` (`0x00BB0D60`): context `+0x40` = 2;
+                // the gear-up's EST 8 stops (`0x00A8C9B0(0, 8, 0.5, 0)`).
+                self.fx_stops.push(FxStop { est: 8, fade: 0.5, delay: 0.0 });
                 self.gear = 2;
                 self.moving_ctx = true;
                 let id = match prev {
@@ -1106,8 +1124,11 @@ impl Controller {
         debug!("blade mode: {:?}", self.blade.as_ref().map(|b| b.mode));
     }
 
-    /// Leaves Blade Mode (`0x00BD2F70`): the slow stops at once.
+    /// Leaves Blade Mode (`0x00BD2F70`): the slow stops at once; the slash
+    /// effect (EST `0x5F`) fades out over 10 frames
+    /// (`0x00A8C9B0(0, 0x5F, 10, 0)`).
     fn exit_blade(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
+        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
@@ -1628,6 +1649,7 @@ impl Controller {
             None => {}
         }
         out.fx = std::mem::take(&mut self.fx);
+        out.fx_stops = std::mem::take(&mut self.fx_stops);
         out
     }
 

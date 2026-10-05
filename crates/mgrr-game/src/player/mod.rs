@@ -322,6 +322,8 @@ pub struct PlayerEvents {
     pub zandatsu_crush: bool,
     /// Effects of Raiden's pack his states started (`fx::player_fx`).
     pub fx: Vec<controller::FxEvent>,
+    /// Stops of those effects this tick (`Effects::stop_id`).
+    pub fx_stops: Vec<controller::FxStop>,
     /// The screen line of a Blade Mode slash made this tick.
     pub blade_slash: Option<(Vec2, Vec2)>,
 }
@@ -374,6 +376,7 @@ pub fn player_tick(
     let mut out = c.tick(&input.pad, cam.0, world);
     events.zandatsu_crush = out.zandatsu_crush;
     events.fx = std::mem::take(&mut out.fx);
+    events.fx_stops = std::mem::take(&mut out.fx_stops);
     events.blade_slash = out.blade_slash;
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };

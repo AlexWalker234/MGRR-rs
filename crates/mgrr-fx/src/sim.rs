@@ -368,12 +368,10 @@ pub enum KindClass {
     /// 32: bouncing debris models (`esp_debris::DebrisProxy`); drawn as
     /// effect models (`models`).
     Debris,
-    /// 5 / 34: two-point strips translated (`esp_strip::StripProxy`), drawn
-    /// as ribbons.
+    /// 5 / 6 / 21 / 34: `cEspStrip2p` strips translated
+    /// (`esp_strip::StripProxy`: 5 two points, 6 a bone chain, 21 a
+    /// camera-facing trail, 34 the object's Y axis), drawn as ribbons.
     Strip,
-    /// 6 / 21: two-point strips whose point sources are not translated
-    /// (not run; the sword's strip is `trail.rs`).
-    Strip2p,
     /// 19: screen-space sprites anchored at the projection of their frame's
     /// origin (`esp19`): the enemies' attack warnings (core 320 / 319 red,
     /// 318 yellow, started by `esp02` on the head bone from the attack
@@ -420,8 +418,7 @@ pub fn class_of(kind: i16) -> KindClass {
         60 => KindClass::Shell,
         114 => KindClass::GlobalValue,
         32 => KindClass::Debris,
-        5 | 34 => KindClass::Strip,
-        6 | 21 => KindClass::Strip2p,
+        5 | 6 | 21 | 34 => KindClass::Strip,
         _ => KindClass::Unsupported,
     }
 }
@@ -434,7 +431,7 @@ pub fn is_billboard(part: &Part) -> bool {
 /// Whether the effect simulation runs a record at all.
 pub fn is_simulated(r: &RecordDef) -> bool {
     r.part.flags & Part::FLAG_DISABLED == 0
-        && !matches!(class_of(r.part.kind), KindClass::Unsupported | KindClass::Strip2p)
+        && !matches!(class_of(r.part.kind), KindClass::Unsupported)
         // Effect models: those with a model block (`MJSG`) are drawn.
         && !(matches!(class_of(r.part.kind), KindClass::Model | KindClass::Shell) && r.model.is_none())
         && !debug_skipped(r.part.kind)
@@ -1336,10 +1333,11 @@ impl EffectInstance {
                         let bm = s.bone_matrix;
                         o.world(&blocks, bm.as_ref());
                         o.draw_size(&blocks, bm.as_ref());
-                        let sp = if r.part.kind == 34 {
-                            StripProxy::init_34(&mut o, &blk(8), &blk(7), bm.as_ref())
-                        } else {
-                            StripProxy::init_5(&mut o, &blocks, &blk(8), &blk(7), bm.as_ref(), &bone_of)
+                        let sp = match r.part.kind {
+                            34 => StripProxy::init_34(&mut o, &blk(8), &blk(7), bm.as_ref()),
+                            6 => StripProxy::init_6(&o, &blk(8), &blk(7), &bone_of),
+                            21 => StripProxy::init_21(&mut o, &blocks.tex, &blk(8), &blk(7), bm.as_ref()),
+                            _ => StripProxy::init_5(&mut o, &blocks, &blk(8), &blk(7), bm.as_ref(), &bone_of),
                         };
                         match sp {
                             Some(sp) => Some(sp),
@@ -1438,6 +1436,9 @@ impl EffectInstance {
         if !self.persistent && self.pending.is_empty() && self.emitters.iter().all(|e| e.done) {
             self.idle += dt;
             if self.idle > 600.0 {
+                if self.particle_count() > 0 {
+                    log::info!("FXCLEAN {}:{} {} objects", self.pack, self.id, self.particle_count());
+                }
                 self.kill();
             }
         }
@@ -1476,6 +1477,15 @@ impl EffectInstance {
     /// taken as the record's `MOVE` here).
     pub fn fade_out(&mut self, delay: f32, fade: f32, all: bool) {
         let fade = if fade == 0.0 { 0.01 } else { fade };
+        self.stop_objects(delay, fade, all);
+    }
+
+    /// `0x00EDBE30` on every live object and emitter of this effect, as
+    /// the effect controller's stops call it (`0x00EAA5B0` by id: every
+    /// object, `all`; `0x00EAA6E0`: all but the movement flag 0x8000):
+    /// after `delay` frames they fade out over `fade` frames — a fade of 0
+    /// hides them at once (`stop_fade` 0) and they end next step.
+    pub fn stop_objects(&mut self, delay: f32, fade: f32, all: bool) {
         self.pending.clear();
         let records = self.records.clone();
         for e in &mut self.emitters {
@@ -1493,7 +1503,7 @@ impl EffectInstance {
             }
         }
         for c in &mut self.children {
-            c.fade_out(delay, fade, all);
+            c.stop_objects(delay, fade, all);
         }
     }
 
@@ -1896,7 +1906,7 @@ impl EffectInstance {
                     if color.w <= 0.0 {
                         continue;
                     }
-                    let v = sp.vertices(p.esp.f38);
+                    let v = if sp.kind == 21 { sp.vertices_21(p.esp.f38, self.fwd, p.esp.draw_size.truncate()) } else { sp.vertices(p.esp.f38) };
                     let mut vertices = Vec::with_capacity(v.len() * 3);
                     for i in 0..v.len().saturating_sub(2) {
                         let (a, b, c) = if i % 2 == 0 { (i, i + 1, i + 2) } else { (i + 1, i, i + 2) };
