@@ -291,25 +291,71 @@ pub struct CamFactors {
     pub lock_on: LockOnTable,
 }
 
-/// One `CameraFactorEnemy.bxm` entry's lock-on values (read by
-/// `0x00DAF390` into `Camera::StateLockOn`).
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// One `CameraFactorEnemy.bxm` entry's lock-on values
+/// (`CameraFactorEnemy_readLockOn` `0x00DAF390`: a 0x68-byte record, the
+/// runtime table at `PTR_018BC3A0 + 0xD1FC + 0xD8·n`, default record at
+/// `+0x107FC`). `ValueFlag` bit `31 − k` enables group `k` of the record,
+/// else the default record's values are used (`0x00DA2980`): group 2 the
+/// distances (`+0x24` / `+0x28`), 4 the turn-in / direction (`+0x34..+0x40`),
+/// 5 the upper look (`+0x44..+0x4C`), 6 the lower look (`+0x50..+0x58`),
+/// 8 the overlap escape (`+0x0C` / `+0x10`), 9 the move prediction (`+0x5C`),
+/// 11 the pull-back (`+0x60` / `+0x64`).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct LockOnParams {
+    /// `+0x00` / `+0x04`.
+    pub value_flag: u32,
+    pub control_flag: u32,
+    /// `+0x08` `BoundRateY`, `+0x0C` `EscapeOverlapRange`, `+0x10`
+    /// `EscapeOverlapYAng`.
+    pub bound_rate_y: f32,
+    pub escape_overlap_range: f32,
+    pub escape_overlap_y_ang: f32,
+    /// `+0x14..+0x1C`: `BattleOffsetY`, `BattlePullBackLineY`,
+    /// `BattlePullBackDistOffset`.
+    pub battle_offset_y: f32,
+    pub battle_pull_back_line_y: f32,
+    pub battle_pull_back_dist_offset: f32,
+    /// `+0x20..+0x30`.
     pub height_base: f32,
     pub dist_min: f32,
     pub dist_max: f32,
     /// Camera elevation (radians, + = above, looking down).
     pub ang_x_base: f32,
-    /// Angle window between the view and the Raiden → enemy line (radians).
+    pub ang_x_min: f32,
+    /// `+0x34` / `+0x38`: `LockOnIntoTurnYAng`, `LockOnIntoTurnYMargin`.
+    pub into_turn_y_ang: f32,
+    pub into_turn_y_margin: f32,
+    /// `+0x3C` / `+0x40`: angle window between the view and the Raiden →
+    /// enemy line (radians).
     pub dir_y_min: f32,
     pub dir_y_max: f32,
+    /// `+0x44..+0x58`: the upper / lower look limits (screen fractions).
+    pub upper_look_up_begin: f32,
+    pub upper_look_up_end: f32,
+    pub upper_look_down: f32,
+    pub lower_look_down_begin: f32,
+    pub lower_look_down_end: f32,
+    pub lower_look_up: f32,
+    /// `+0x5C..+0x64`.
+    pub move_predictive_rate: f32,
+    pub pull_back_line_y: f32,
+    pub pull_back_dist_offset: f32,
 }
 
-impl Default for LockOnParams {
-    /// The file's unnamed default entry.
-    fn default() -> Self {
-        // The file's 1.0472 is π / 3.
-        LockOnParams { height_base: 0.0, dist_min: 3.5, dist_max: 4.5, ang_x_base: 0.174533, dir_y_min: 0.349066, dir_y_max: std::f32::consts::FRAC_PI_3 }
+impl LockOnParams {
+    /// Group `k`'s enable bit (`0x80000000 >> k`, `0x00DA2980`).
+    pub fn has(&self, group: u32) -> bool {
+        self.value_flag & (0x8000_0000 >> group) != 0
+    }
+
+    /// The record the exe reads group `k` from: this one when its bit is
+    /// set, else the default record.
+    pub fn group<'a>(&'a self, group: u32, default: &'a LockOnParams) -> &'a LockOnParams {
+        if self.has(group) {
+            self
+        } else {
+            default
+        }
     }
 }
 
@@ -330,12 +376,32 @@ impl LockOnTable {
         let mut t = LockOnTable::default();
         for d in bxm.root.children_named("Data") {
             let p = LockOnParams {
+                value_flag: attr_u(d, "ValueFlag"),
+                control_flag: attr_u(d, "ControlFlag"),
+                bound_rate_y: attr_f(d, "BoundRateY"),
+                escape_overlap_range: attr_f(d, "EscapeOverlapRange"),
+                escape_overlap_y_ang: attr_f(d, "EscapeOverlapYAng"),
+                battle_offset_y: attr_f(d, "BattleOffsetY"),
+                battle_pull_back_line_y: attr_f(d, "BattlePullBackLineY"),
+                battle_pull_back_dist_offset: attr_f(d, "BattlePullBackDistOffset"),
                 height_base: attr_f(d, "LockOnHeightBase"),
                 dist_min: attr_f(d, "LockOnDistMin"),
                 dist_max: attr_f(d, "LockOnDistMax"),
                 ang_x_base: attr_f(d, "LockOnAngXBase"),
+                ang_x_min: attr_f(d, "LockOnAngXMin"),
+                into_turn_y_ang: attr_f(d, "LockOnIntoTurnYAng"),
+                into_turn_y_margin: attr_f(d, "LockOnIntoTurnYMargin"),
                 dir_y_min: attr_f(d, "LockOnDirYMin"),
                 dir_y_max: attr_f(d, "LockOnDirYMax"),
+                upper_look_up_begin: attr_f(d, "LockOnUpperLookUpBegin"),
+                upper_look_up_end: attr_f(d, "LockOnUpperLookUpEnd"),
+                upper_look_down: attr_f(d, "LockOnUpperLookDown"),
+                lower_look_down_begin: attr_f(d, "LockOnLowerLookDownBegin"),
+                lower_look_down_end: attr_f(d, "LockOnLowerLookDownEnd"),
+                lower_look_up: attr_f(d, "LockOnLowerLookUp"),
+                move_predictive_rate: attr_f(d, "LockOnMovePredictiveRate"),
+                pull_back_line_y: attr_f(d, "LockOnPullBackLineY"),
+                pull_back_dist_offset: attr_f(d, "LockOnPullBackDistOffset"),
             };
             if attr_u(d, "Flag") == 0 {
                 t.default = p;
@@ -352,7 +418,54 @@ impl LockOnTable {
 
     /// The entry for enemy object `id` (first match), else the default.
     pub fn for_object(&self, id: u32) -> LockOnParams {
-        self.entries.iter().find(|(_, r, _)| r.iter().any(|&(a, b)| (a..=b).contains(&id))).map_or(self.default, |e| e.2)
+        let e = self.entries.iter().find(|(_, r, _)| r.iter().any(|&(a, b)| (a..=b).contains(&id))).map_or(self.default, |e| e.2);
+        // Each group comes from the entry only with its `ValueFlag` bit
+        // (`0x00DA2980`).
+        let d = &self.default;
+        let mut p = *d;
+        p.value_flag = e.value_flag;
+        p.control_flag = e.control_flag;
+        if e.has(2) {
+            p.dist_min = e.dist_min;
+            p.dist_max = e.dist_max;
+        }
+        if e.has(4) {
+            p.into_turn_y_ang = e.into_turn_y_ang;
+            p.into_turn_y_margin = e.into_turn_y_margin;
+            p.dir_y_min = e.dir_y_min;
+            p.dir_y_max = e.dir_y_max;
+        }
+        if e.has(5) {
+            p.upper_look_up_begin = e.upper_look_up_begin;
+            p.upper_look_up_end = e.upper_look_up_end;
+            p.upper_look_down = e.upper_look_down;
+        }
+        if e.has(6) {
+            p.lower_look_down_begin = e.lower_look_down_begin;
+            p.lower_look_down_end = e.lower_look_down_end;
+            p.lower_look_up = e.lower_look_up;
+        }
+        if e.has(8) {
+            p.escape_overlap_range = e.escape_overlap_range;
+            p.escape_overlap_y_ang = e.escape_overlap_y_ang;
+        }
+        if e.has(9) {
+            p.move_predictive_rate = e.move_predictive_rate;
+        }
+        if e.has(11) {
+            p.pull_back_line_y = e.pull_back_line_y;
+            p.pull_back_dist_offset = e.pull_back_dist_offset;
+        }
+        // Groups whose bit was not seen in the readers keep the entry's
+        // values (*inferred*: their users were not traced).
+        p.height_base = e.height_base;
+        p.ang_x_base = e.ang_x_base;
+        p.ang_x_min = e.ang_x_min;
+        p.bound_rate_y = e.bound_rate_y;
+        p.battle_offset_y = e.battle_offset_y;
+        p.battle_pull_back_line_y = e.battle_pull_back_line_y;
+        p.battle_pull_back_dist_offset = e.battle_pull_back_dist_offset;
+        p
     }
 }
 

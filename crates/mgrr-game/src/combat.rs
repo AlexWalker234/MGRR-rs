@@ -34,8 +34,10 @@ use std::sync::Arc;
 
 /// `CameraFactorGeneral.bxm` `<Battle SearchRange>`.
 pub const SEARCH_RANGE: f32 = 15.0;
-/// Reach of a Zandatsu grab (*inferred*).
-pub const ZANDATSU_REACH: f32 = 3.0;
+/// Reach of a Zandatsu grab: the targets within 10 m (`0x00BE6620`,
+/// distance² ≤ `DAT_0163B764` = 100); in reach and without the press the
+/// prompt is requested (`+0xBB8` = 2, hint kind 2 = B).
+pub const ZANDATSU_REACH: f32 = 10.0;
 /// A soldier's stagger gauge (`+0x174C` = 30 at startup).
 pub const STAGGER: i32 = 30;
 /// Half size of RAY's weak-point square during its free cut (m, *inferred*:
@@ -348,14 +350,17 @@ pub fn resolve(
             if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
-                hits_given.push((e, a.no, at, hb.part.clone()));
+                hits_given.push((e, a.no, a.power, at, hb.part.clone()));
             }
         }
     }
-    for (e, no, at, part) in hits_given {
+    for (e, no, power, at, part) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         let rec = params.as_ref().and_then(|p| p.get(no).copied());
-        let (damage, level) = rec.map_or((8, 4), |r| (r.ints[0].max(1), r.ints[3]));
+        // `AtkPower` (int 0); the hit level is the `AttackTrack` `Power`
+        // (the battle parameter's int 3 is `HitStopTime`, `0x00D75D00`).
+        let damage = rec.map_or(8, |r| r.ints[0].max(1));
+        let level = power;
         let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. }) || matches!(ctl.act, Act::Parry { perfect: true });
         let dir = {
             let d = brain.body().pos - ppos;
@@ -405,7 +410,7 @@ pub fn resolve(
 
     // --- Enemies' attacks → Raiden; the "attack coming" cue ---
     let mut incoming = Vec::new();
-    let mut taken: Vec<(Entity, u32, Vec3, Vec3)> = Vec::new();
+    let mut taken: Vec<(Entity, u32, u8, Vec3, Vec3)> = Vec::new();
     for (e, enemy, mut brain, anim, tf) in &mut enemies {
         if !enemy.active || !brain.alive() {
             continue;
@@ -432,7 +437,7 @@ pub fn resolve(
             }
             if vol.hits_capsule(pcap.0, pcap.1, pcap.2) {
                 brain.hit_done().push(key);
-                taken.push((e, a.no, bpos, vol.centre()));
+                taken.push((e, a.no, a.power.clamp(0, 255) as u8, bpos, vol.centre()));
             }
         }
         // The attack is coming from the swing's start too (the enemy is in
@@ -446,17 +451,19 @@ pub fn resolve(
             incoming.push(bpos);
         }
     }
-    for (e, no, from, at) in taken {
+    for (e, no, power, from, at) in taken {
         let (rec, is_ray, diff) = enemies.get(e).ok().map_or((None, false, 1), |(_, en, b, _, _)| (b.params().get(no).copied(), en.class == Class::Ray, b.ray().map_or(1, |r| r.difficulty)));
-        let (damage, level) = rec.map_or((60, 10), |r| (r.ints[0].max(1), r.ints[3]));
-        // RAY's blows: the difficulty's damage, always a heavy reaction
-        // (*inferred*: its hit kinds `0xAF`..`0xB8` knock Raiden down).
+        // `AtkPower` (the battle parameter's first int; the fourth is
+        // `HitStopTime`, `0x00D75D00`); the reaction comes from the
+        // `AttackTrack` `Power` (`player::damage`).
+        let damage = rec.map_or(60, |r| r.ints[0].max(1));
+        // RAY's blows: the difficulty's damage.
         let damage = if is_ray {
             enemies.get(e).ok().and_then(|(_, _, b, _, _)| crate::enemy::assets::param_damage(b.params(), no, diff)).unwrap_or(crate::enemy::ray::DEFAULT_DAMAGE).max(1)
         } else {
             damage
         };
-        let (res, sounds) = ctl.on_enemy_hit(from, damage, level >= 14 || is_ray);
+        let (res, sounds) = ctl.on_enemy_hit(from, damage, power);
         for (_, name) in sounds {
             queue.post(name, crate::player::PLAYER_OBJECT, now);
         }
