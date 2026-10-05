@@ -37,7 +37,11 @@ pub mod layout {
     pub const MAX_LIGHTS: u32 = 128;
     pub const OBJECTS: u32 = LIGHTS + 2 * MAX_LIGHTS;
     pub const MAX_OBJECTS: u32 = 2048;
-    pub const LEN: u32 = OBJECTS + OBJECT_SLOTS * MAX_OBJECTS;
+    /// Shadow passes (`render::shadow`): (1 / far, the casters' depth limit,
+    /// `nkiBase`, 0), `g_CameraParam` (near, far − near, 1 / P00, 1 / P11),
+    /// `g_TargetUvParam` (half a mask texel).
+    pub const SHADOW: u32 = OBJECTS + OBJECT_SLOTS * MAX_OBJECTS;
+    pub const LEN: u32 = SHADOW + 3;
     pub const OBJECT_SLOTS: u32 = super::OBJECT_LIGHT_SLOTS as u32;
 }
 
@@ -276,12 +280,10 @@ fn drive_filter(
     }
 }
 
+type NewLightObjects<'w, 's> = Query<'w, 's, (Entity, Option<&'static Children>), (With<LightObject>, Without<LightIndex>)>;
+
 /// Gives every new lit object its buffer index and tags its draws.
-fn tag_objects(
-    mut commands: Commands,
-    mut lights: ResMut<StageLights>,
-    new: Query<(Entity, Option<&Children>), (With<LightObject>, Without<LightIndex>)>,
-) {
+fn tag_objects(mut commands: Commands, mut lights: ResMut<StageLights>, new: NewLightObjects) {
     for (e, children) in &new {
         let i = lights.next_index;
         if i >= layout::MAX_OBJECTS {
@@ -304,6 +306,7 @@ fn write_buffer(
     camera: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     objects: Query<(&LightObject, &LightIndex, &GlobalTransform)>,
     mut buffers: ResMut<Assets<ShaderBuffer>>,
+    shadow: Option<Res<super::shadow::ShadowView>>,
 ) {
     let eye = camera.iter().next().map_or(Vec3::ZERO, |t| t.translation());
     let frame = lights.manager.frame(eye);
@@ -368,6 +371,11 @@ fn write_buffer(
                 _ => Vec4::new(-1.0, 0.0, 0.0, 0.0),
             };
             put(&mut v, OBJECTS + idx.0 * OBJECT_SLOTS + k as u32, x);
+        }
+    }
+    if let Some(s) = shadow {
+        for (k, x) in s.registers().into_iter().enumerate() {
+            put(&mut v, SHADOW + k as u32, x);
         }
     }
     lights.frame = frame;

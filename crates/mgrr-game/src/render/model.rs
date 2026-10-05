@@ -13,7 +13,7 @@
 //! object space) are bound to one extra joint after the skeleton's bones
 //! (index = bone count) whose matrix is the object's transform.
 
-use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, MaterialLight, SceneConstants, Translated};
+use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, MaterialLight, Pass, SceneConstants, Translated};
 use super::material::{approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
 use super::texture::TextureCache;
 use bevy::asset::RenderAssetUsages;
@@ -71,6 +71,8 @@ pub struct GameModel {
     pub name: String,
     pub draws: Vec<ModelDraw>,
     pub materials: Vec<Handle<D3dMaterial>>,
+    /// Per material: its shadow-caster and Z-map materials (`render::shadow`).
+    pub shadow_materials: Vec<[Option<Handle<D3dMaterial>>; 2]>,
     pub material_info: Vec<MaterialInfo>,
     pub mesh_names: Vec<String>,
     /// Bones of the WMB (skinned meshes have `bones + 1` joints).
@@ -234,6 +236,8 @@ fn upload_material_d3d(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&T
         }
         let fallback = match s.name.as_str() {
             n if n.starts_with("normalmap") => up.textures.flat_normal.clone(),
+            // The screen-space shadow mask under the light manager.
+            "Shadow_Tex_sampler" if scene.dynamic => super::shadow::SHADOW_MASK,
             _ => up.textures.white_linear.clone(),
         };
         *mat.sampler_mut(s.register as usize) = Some(h.unwrap_or(fallback));
@@ -241,9 +245,41 @@ fn upload_material_d3d(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&T
     mat
 }
 
+/// The shadow-caster and Z-map materials of WMB material `index`
+/// (`0x00A085E0`; `render::shadow`), stage objects only. DEVIATION
+/// (inferred): the Z-map choice is made once with the in-play rule
+/// (`ShaderSign::in_zmap(false)`), not re-made for in-engine events.
+fn upload_shadow_materials(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], t: &Translated, main: &D3dMaterial) -> [Option<D3dMaterial>; 2] {
+    let m = &wmb.materials[index];
+    let mut out = [None, None];
+    let Some(d) = up.d3d.as_mut().filter(|d| d.scene.dynamic) else { return out };
+    let light = MaterialLight { category: d.category, fog: d.fog, sign: d.shaders.sign(&m.shader_name) };
+    let scene = d.scene;
+    let pairs = [Pass::Caster, Pass::ZMap].map(|p| d.shaders.shadow_pair(d.assets, &m.shader_name, t, p, false));
+    for (k, st) in pairs.into_iter().enumerate() {
+        let Some(st) = st else { continue };
+        let mut mat = D3dMaterial {
+            vertex: Some(st.shader.clone()),
+            fragment: st.shader.clone(),
+            vertex_inputs: st.vertex_inputs | 1,
+            depth_target: true,
+            state: RenderState { cull: main.state.cull, alpha: AlphaMode::Opaque },
+            ..default()
+        };
+        fill_constants(&mut mat, &st, &[], scene, light);
+        for s in &st.samplers {
+            let id = slot_for_sampler(&s.name).and_then(|slot| m.textures.iter().find(|x| x.slot == slot)).and_then(|x| wmb.textures.get(x.texture as usize)).map(|r| r.id);
+            let h = id.and_then(|id| up.textures.get(up.images, sets, id, false)).unwrap_or_else(|| up.textures.white_linear.clone());
+            *mat.sampler_mut(s.register as usize) = Some(h);
+        }
+        out[k] = Some(mat);
+    }
+    out
+}
+
 /// Material for WMB material `index`: approximation shader, lighting,
 /// parameters (c40..), albedo (s0) and normal map (s3).
-fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], resolved: &mut (usize, usize)) -> (D3dMaterial, MaterialInfo) {
+fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&TextureSet], resolved: &mut (usize, usize)) -> (D3dMaterial, MaterialInfo, Option<std::sync::Arc<Translated>>) {
     let m = &wmb.materials[index];
     let shading = material_shading(wmb, m, sets);
     let translated = match up.d3d.as_mut() {
@@ -260,7 +296,7 @@ fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&Textu
             shading,
             translated: Some(format!("{} + {}", t.vs_name, t.ps_name)),
         };
-        return (mat, info);
+        return (mat, info, Some(t));
     }
     let mut mat = D3dMaterial::default();
     let mut albedo = None;
@@ -316,7 +352,7 @@ fn upload_material(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&Textu
     mat.fragment = if shading.pipeline == PipelineKind::Water { WATER_SHADER } else { MODEL_SHADER };
     mat.vertex = Some(MODEL_VERTEX_SHADER);
     let info = MaterialInfo { shader_name: m.shader_name.clone(), slots, parameters: m.parameters.clone(), shading, translated: None };
-    (mat, info)
+    (mat, info, None)
 }
 
 /// Uploads a WMB4 model: one mesh per draw, one material per WMB material.
@@ -346,7 +382,12 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
     }
     let verbose = std::env::var_os("MGRR_MATERIALS").is_some();
     for i in 0..wmb.materials.len() {
-        let (mat, info) = upload_material(up, wmb, i, sets, &mut model.albedo_resolved);
+        let (mat, info, t) = upload_material(up, wmb, i, sets, &mut model.albedo_resolved);
+        let twins = match &t {
+            Some(t) => upload_shadow_materials(up, wmb, i, sets, t, &mat),
+            None => [None, None],
+        };
+        model.shadow_materials.push(twins.map(|m| m.map(|m| up.materials.add(m))));
         if verbose {
             info!(
                 "{name} material {i}: {} {} slots {:x?} state {:?} params {:?}",

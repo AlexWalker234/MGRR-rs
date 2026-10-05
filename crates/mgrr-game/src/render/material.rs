@@ -195,6 +195,9 @@ pub struct D3dMaterial {
     /// Translated D3D9 vertex shader: bit `n` = it reads vertex attribute
     /// location `n` (`render::d3d::vertex_input`); 0 = Bevy's layout.
     pub vertex_inputs: u8,
+    /// Drawn into a depth target of the shadow passes (`R32Float`: no
+    /// blending).
+    pub depth_target: bool,
 }
 
 impl Default for D3dMaterial {
@@ -225,6 +228,7 @@ impl Default for D3dMaterial {
             vertex: None,
             state: RenderState::default(),
             vertex_inputs: 0,
+            depth_target: false,
         }
     }
 }
@@ -289,11 +293,12 @@ pub struct D3dMaterialKey {
     pub vertex: Option<Handle<Shader>>,
     pub cull: CullMode,
     pub vertex_inputs: u8,
+    pub depth_target: bool,
 }
 
 impl From<&D3dMaterial> for D3dMaterialKey {
     fn from(m: &D3dMaterial) -> Self {
-        D3dMaterialKey { fragment: m.fragment.clone(), vertex: m.vertex.clone(), cull: m.state.cull, vertex_inputs: m.vertex_inputs }
+        D3dMaterialKey { fragment: m.fragment.clone(), vertex: m.vertex.clone(), cull: m.state.cull, vertex_inputs: m.vertex_inputs, depth_target: m.depth_target }
     }
 }
 
@@ -357,6 +362,11 @@ impl Material for D3dMaterial {
         }
         if let Some(f) = descriptor.fragment.as_mut() {
             f.shader = k.fragment.clone();
+            if k.depth_target {
+                for t in f.targets.iter_mut().flatten() {
+                    t.blend = None;
+                }
+            }
         }
         descriptor.primitive.cull_mode = match k.cull {
             CullMode::None => None,

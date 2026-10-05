@@ -119,6 +119,19 @@ pub struct Translated {
     pub texkill: bool,
 }
 
+/// Which of the engine's model passes a translation draws in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Pass {
+    /// The colour pass (the material's own pair).
+    Main,
+    /// A shadow cascade (`0x00A42BA0`): `ModelShaderShadowCaster*`, the
+    /// cascade's light view / projection from the drawing view, D3D depth.
+    Caster,
+    /// The screen-space Z map the shadow receiver reads (`g_Z_sampler`):
+    /// `ModelShaderZMap*`, linear view depth over (near, far).
+    ZMap,
+}
+
 /// The install's shaders and the translations made so far.
 #[derive(Resource)]
 pub struct D3dShaders {
@@ -127,7 +140,7 @@ pub struct D3dShaders {
     settings: HashMap<String, (String, String)>,
     /// Material shader name (lower case) → its row's `ShaderSign.dat` record.
     signs: HashMap<String, ShaderSign>,
-    cache: HashMap<(String, String), Option<Arc<Translated>>>,
+    cache: HashMap<(String, String, Pass), Option<Arc<Translated>>>,
     pub translated: usize,
     pub failed: usize,
 }
@@ -211,11 +224,41 @@ impl D3dShaders {
     }
 
     pub fn pair(&mut self, shaders: &mut Assets<Shader>, vs: &str, ps: &str) -> Option<Arc<Translated>> {
-        let key = (vs.to_string(), ps.to_string());
+        self.pair_pass(shaders, vs, ps, Pass::Main)
+    }
+
+    /// The shadow-caster / Z-map shaders of a material (`0x00A085E0`): the
+    /// skinned or `Scr` (rigid) vertex shader as the material's own vertex
+    /// shader reads a bone palette, the `Nki` (alpha-tested) variant for
+    /// `+0x10` / `+0x2C` settings. `None` when the setting draws nothing in
+    /// that pass.
+    pub fn shadow_pair(&mut self, shaders: &mut Assets<Shader>, shader_name: &str, main: &Translated, pass: Pass, event: bool) -> Option<Arc<Translated>> {
+        let sign = self.sign(shader_name)?;
+        let wanted = match pass {
+            Pass::Main => false,
+            Pass::Caster => sign.casts_shadow(),
+            Pass::ZMap => sign.in_zmap(event),
+        };
+        if !wanted {
+            return None;
+        }
+        let skinned = main.vs_ctab.constants.iter().any(|c| c.name == "g_WorldArray");
+        let nki = if sign.nuki() || sign.nuki2() { "nki" } else { "" };
+        let base = match pass {
+            Pass::Caster => "modelshadershadowcaster",
+            _ => "modelshaderzmap",
+        };
+        let vs = if skinned { format!("{base}{nki}.vso") } else { format!("{base}scr{nki}.vso") };
+        let ps = format!("{base}scr{nki}.pso");
+        self.pair_pass(shaders, &vs, &ps, pass)
+    }
+
+    pub fn pair_pass(&mut self, shaders: &mut Assets<Shader>, vs: &str, ps: &str, pass: Pass) -> Option<Arc<Translated>> {
+        let key = (vs.to_string(), ps.to_string(), pass);
         if let Some(t) = self.cache.get(&key) {
             return t.clone();
         }
-        let t = match self.translate(shaders, vs, ps) {
+        let t = match self.translate(shaders, vs, ps, pass) {
             Ok(t) => {
                 self.translated += 1;
                 Some(Arc::new(t))
@@ -230,7 +273,7 @@ impl D3dShaders {
         t
     }
 
-    fn translate(&self, shaders: &mut Assets<Shader>, vs_name: &str, ps_name: &str) -> anyhow::Result<Translated> {
+    fn translate(&self, shaders: &mut Assets<Shader>, vs_name: &str, ps_name: &str, pass: Pass) -> anyhow::Result<Translated> {
         let vb = self.bytes(vs_name).ok_or_else(|| anyhow::anyhow!("{vs_name} not in the shader DATs"))?;
         let pb = self.bytes(ps_name).ok_or_else(|| anyhow::anyhow!("{ps_name} not in the shader DATs"))?;
         let vs = D3dShader::parse(&vb)?;
@@ -287,6 +330,10 @@ impl D3dShaders {
         ps_b.prologue = "    mgrr_tag = inp.mgrr_tag_v;\n".into();
         engine_overrides(&vs_ctab, &mut vs_b, true);
         engine_overrides(&ps_ctab, &mut ps_b, false);
+        if pass != Pass::Main {
+            shadow_overrides(&vs_ctab, &mut vs_b, true);
+            shadow_overrides(&ps_ctab, &mut ps_b, false);
+        }
 
         let opts = PairOptions {
             vs: vs_b,
@@ -297,9 +344,11 @@ impl D3dShaders {
             half_pixel: Some("(vec2<f32>(1.0) / view.viewport.zw)".into()),
             alpha_test: None,
             depth_output: false,
-            color_transform: Some("mgrr_gamma_out".into()),
+            // Shadow / Z-map targets hold depths, not colours.
+            color_transform: (pass == Pass::Main).then(|| "mgrr_gamma_out".into()),
             point_sprite: None,
-            d3d_depth: false,
+            // The cascade projection is the exe's D3DX ortho (z 0..1).
+            d3d_depth: pass == Pass::Caster,
         };
         let source = translate(Some(&vs), Some(&ps), &prelude, &opts)?;
         if std::env::var_os("MGRR_DUMP_WGSL").is_some() {
@@ -307,7 +356,7 @@ impl D3dShaders {
             let _ = std::fs::create_dir_all(dir);
             let _ = std::fs::write(dir.join(format!("{}__{}.wesl", vs_name.replace('.', "_"), ps_name.replace('.', "_"))), &source);
         }
-        let name = format!("{}__{}", vs_name.replace('.', "_"), ps_name.replace('.', "_"));
+        let name = format!("{}__{}__{pass:?}", vs_name.replace('.', "_"), ps_name.replace('.', "_"));
         let shader = super::material::register_runtime_shader(shaders, &name, source, true);
         let mut vertex_inputs = 0u8;
         for &(_, u, i, _) in &vs_info.inputs {
@@ -421,6 +470,12 @@ fn engine_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
                 let stat = format!("{}[{}]", b.constants, c.register);
                 b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, "mgrr_fog_param(M)"));
             }
+            // Half a texel of the screen-space shadow mask (`0x00A42ED0`).
+            "g_TargetUvParam" if !vertex => {
+                let stat = format!("{}[{}]", b.constants, c.register);
+                let dynv = format!("mgrr_lb[{}u]", super::lights::layout::SHADOW + 2);
+                b.overrides.insert(c.register, dynamic(&b.constants, c.register, &stat, &dynv));
+            }
             name => {
                 if let Some((slot, pos, ev)) = point_light_slot(name) {
                     let stat = format!("{}[{}]", b.constants, c.register);
@@ -435,6 +490,36 @@ fn engine_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
     if !vertex {
         let stat = format!("{}[40]", b.constants);
         b.overrides.entry(40).or_insert_with(|| dynamic(&b.constants, 40, &stat, "mgrr_ambient_rate(S, M)"));
+    }
+}
+
+/// Shadow-pass registers (`0x00A3C4F0` per cascade, `0x00A42BA0`): the
+/// cascade's light view-projection / view come from the drawing view (one
+/// Bevy camera per cascade), the per-frame values from the light manager's
+/// buffer (`render::lights::layout::SHADOW`).
+fn shadow_overrides(ctab: &ConstantTable, b: &mut StageBindings, vertex: bool) {
+    let s = super::lights::layout::SHADOW;
+    for c in ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
+        let matrix = match c.name.as_str() {
+            "g_ShadowViewProjection" | "g_ShadowViewProj" => Some("view.clip_from_world"),
+            "g_ShadowView" => Some("view.view_from_world"),
+            _ => None,
+        };
+        if let Some(m) = matrix {
+            for r in 0..c.count.min(4) {
+                b.overrides.insert(c.register + r, format!("mgrr_row({m}, {r}u)"));
+            }
+            continue;
+        }
+        let v = match c.name.as_str() {
+            // VS: 1 / far (`+0x8C`); PS: the cascade's depth limit / far.
+            "g_ShadowFarInv" if vertex => format!("vec4<f32>(mgrr_lb[{s}u].x, 0.0, 0.0, 0.0)"),
+            "g_ShadowFarInv" => format!("vec4<f32>(mgrr_lb[{s}u].y, 0.0, 0.0, 0.0)"),
+            "g_nkiBase" => format!("vec4<f32>(mgrr_lb[{s}u].z, 0.0, 0.0, 0.0)"),
+            "g_CameraParam" => format!("mgrr_lb[{}u]", s + 1),
+            _ => continue,
+        };
+        b.overrides.insert(c.register, v);
     }
 }
 
@@ -601,8 +686,12 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
                 // need it as coverage, so 1).
                 "prefogcolor_enhance" | "finalcolor_enhance" => set(regs, c, Vec4::ONE),
                 "g_All_Offset" | "g_All_OffsetSp" | "g_uvOffset" => set(regs, c, Vec4::ZERO),
-                // No shadow maps yet: g_ShadowUse = 1 lights every pixel.
-                "g_ShadowUse" => set(regs, c, Vec4::ONE),
+                // shadow = saturate(mask.z + g_ShadowUse): 0 under the light
+                // manager (the screen-space mask of `render::shadow`), 1 =
+                // fully lit elsewhere. DEVIATION (inferred): the exe takes it
+                // per draw from the draw block's `+0x364` (`0x00A16950`),
+                // whose writer is not traced; every managed draw uses 0.
+                "g_ShadowUse" => set(regs, c, if scene.dynamic { Vec4::ZERO } else { Vec4::ONE }),
                 "g_ShadowFarInvPs" | "g_ShadowFarInv" => set(regs, c, Vec4::ZERO),
                 "g_TargetUvParam" => set(regs, c, Vec4::ZERO),
                 // Point / muzzle / spot lights off (w = 0 range).

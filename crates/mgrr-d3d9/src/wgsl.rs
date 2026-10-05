@@ -925,13 +925,12 @@ pub fn translate(vs: Option<&Shader>, ps: Option<&Shader>, prelude: &str, opts: 
         let interp = if v.centroid { " @interpolate(perspective, centroid)" } else { "" };
         let _ = writeln!(out, "    @location({}){interp} {}: vec4<f32>,", v.location, v.name);
     }
-    let mut next = varyings.iter().map(|v| v.location + 1).max().unwrap_or(0);
-    for (name, _) in &opts.vs.flat_varyings {
+    let first = varyings.iter().map(|v| v.location + 1).max().unwrap_or(0);
+    for (next, (name, _)) in (first..).zip(&opts.vs.flat_varyings) {
         if next >= 16 {
             return Err(Error::Unsupported("no varying location left for a flat host varying".into()));
         }
         let _ = writeln!(out, "    @location({next}) @interpolate(flat) {name}: u32,");
-        next += 1;
     }
     out.push_str("};\n");
 

@@ -661,6 +661,22 @@ impl LightManager {
         Some((w.shadow?, w.shadow_dir.min(SLOTS - 1)))
     }
 
+    /// World-space direction towards directional light `i` of the blended
+    /// state (`0x00A40E10`: polar / azimuth in degrees, the poles nudged).
+    pub fn light_dir(&self, i: usize) -> Vec3 {
+        const DEG: f32 = 0.017_453_292;
+        let [polar, az] = self.current.dir_ang[i.min(SLOTS - 1)];
+        let el = if polar == 0.0 {
+            0.000_174_532_92
+        } else if polar == 180.0 {
+            3.139_847_3
+        } else {
+            polar * DEG
+        };
+        let az = az * DEG;
+        Vec3::new(az.sin() * el.sin(), el.cos(), az.cos() * el.sin())
+    }
+
     /// Adds this frame's effect lights (cleared by the next `update`).
     pub fn add_effect_light(&mut self, l: PoolLight) {
         self.pool.push(l);
@@ -672,23 +688,13 @@ impl LightManager {
     pub fn frame(&self, eye: Vec3) -> LightFrame {
         let s = &self.current;
         let mut f = LightFrame { state: s.clone(), room: self.target.map_or(-1, |t| self.works[t].room), work: self.target.unwrap_or(0), ..Default::default() };
-        const DEG: f32 = 0.017_453_292;
         for i in 0..SLOTS {
             let pre = |c: Vec4| (c.truncate() * c.w).extend(c.w);
             f.amb[i] = pre(s.amb_col[i]);
             f.dir_col[i] = pre(s.dir_col[i]);
             f.hemi_sky[i] = pre(s.hemi_sky[i]);
             f.hemi_ground[i] = pre(s.hemi_ground[i]);
-            let [polar, az] = s.dir_ang[i];
-            let el = if polar == 0.0 {
-                0.000_174_532_92
-            } else if polar == 180.0 {
-                3.139_847_3
-            } else {
-                polar * DEG
-            };
-            let az = az * DEG;
-            f.dir[i] = Vec3::new(az.sin() * el.sin(), el.cos(), az.cos() * el.sin());
+            f.dir[i] = self.light_dir(i);
         }
         for l in &self.pool {
             if l.flags & 1 == 0 || l.flags & 0x20 != 0 {
@@ -789,7 +795,8 @@ pub fn draw_lights(frame: &LightFrame, idx: LightIndices, column: usize, light_m
         };
         let scale = slot.scale[col_ix];
         let d0 = l.distance[0];
-        let span = d0 - l.distance[1] * 0.999_000_01;
+        // The exe's constant 0x3F7FBE77 (0.999).
+        let span = d0 - l.distance[1] * f32::from_bits(0x3F7F_BE77);
         let w = if span != 0.0 { 1.0 / span } else { f32::MAX };
         out.points[r] = ((l.color.truncate() * scale).extend(w), l.pos.extend(d0));
     }

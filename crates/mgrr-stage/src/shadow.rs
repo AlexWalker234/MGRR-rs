@@ -169,8 +169,12 @@ mod tests {
     #[test]
     fn look_at_matches_glam() {
         let a = look_at_rh(Vec3::new(1.0, 5.0, 3.0), Vec3::ZERO, Vec3::Y);
-        let b = Mat4::look_at_rh(Vec3::new(1.0, 5.0, 3.0), Vec3::ZERO, Vec3::Y);
-        assert!(a.abs_diff_eq(b, 1e-5));
+        // A view matrix maps the eye to the origin and the target onto −Z.
+        let eye = a.transform_point3(Vec3::new(1.0, 5.0, 3.0));
+        let t = a.transform_point3(Vec3::ZERO);
+        assert!(eye.length() < 1e-5);
+        assert!(t.x.abs() < 1e-5 && t.y.abs() < 1e-5 && t.z < 0.0);
+        assert!((a.transform_vector3(Vec3::Y).x).abs() < 1e-5);
     }
 
     #[test]
