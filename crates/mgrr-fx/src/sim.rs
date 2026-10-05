@@ -163,7 +163,17 @@ pub struct Sprite {
     /// Soft-particle fade distance in metres (0 = off).
     pub soft: f32,
     pub space: Space,
+    /// World-space right / up axes of an oriented quad (`PART+4` bit
+    /// `0x100000`: the object's X/Y/Z rotation turns the quad in 3D instead
+    /// of facing the camera; e.g. core 006's slash arc lies in the swing
+    /// plane and spins about it). `None` = camera-facing.
+    pub axes: Option<(Vec3, Vec3)>,
 }
+
+/// `PART+4` bit: the quad is oriented by the object's 3D rotation (278 of
+/// the 331 core billboard records with it have X / Y rotations or spins,
+/// 14 of the 904 without).
+pub const PART_FLAG_ORIENTED: u32 = 0x0010_0000;
 
 /// A point light an effect carries (PART type 8, `esp08`).
 #[derive(Debug, Clone, Copy)]
@@ -233,7 +243,13 @@ pub fn class_of(kind: i16) -> KindClass {
         0 | 10 | 13 | 35 => KindClass::Billboard,
         7 => KindClass::Ambient,
         3 | 24 | 27 | 29 | 31 | 33 | 50 => KindClass::Trail,
-        40..=43 | 45..=48 => KindClass::Multi,
+        // 47 (vtable `0x016D97C4`, init `0x00F380E0`) is a model whose
+        // FWK[0] parts scatter with FVWK random offsets / rotations
+        // (`0x00EF5B10` / `0x00EF5CA0`): debris, drawn as a model, not
+        // particles. Drawn as a burst it put a ring of fire balls around
+        // every parry (core 053 record 1).
+        47 => KindClass::Model,
+        40..=43 | 45 | 46 | 48 => KindClass::Multi,
         1 => KindClass::Spawner,
         2 => KindClass::SubEffect,
         18 => KindClass::Flare,
@@ -263,6 +279,46 @@ fn debug_skipped(kind: i16) -> bool {
     static SKIP: std::sync::OnceLock<Vec<i16>> = std::sync::OnceLock::new();
     SKIP.get_or_init(|| std::env::var("MGRR_FX_SKIP_KINDS").map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect()).unwrap_or_default())
         .contains(&kind)
+}
+
+/// Shader family 1 (`TEX+0x2E`): the selector table `0x016E1C18` sends it
+/// to `0x00F5B790`, which picks by `TEX+0x2F` among draw types 5 / 6 / 0xC /
+/// 0x62 = `g_EspShaderShimmer`, `…ShimmerSubFade`, `…Shimmer_TexBlend`,
+/// `…ShimmerSoftPt` (draw table `0x016E30A8`): refraction of the frame,
+/// whose texture is a distortion map. Drawing these as colour sprites gave
+/// the slash arcs (core 006) and the sword trail their opaque white sheets.
+pub fn is_shimmer(t: &TexInfo) -> bool {
+    t.shader == 1
+}
+
+/// DEVIATION: we have no refraction pass; a shimmer object is drawn as a
+/// white alpha-blended veil of its texture's alpha at this fraction of its
+/// alpha (clamped to 1 first), which reads like the pale haze the
+/// distortion leaves on bright footage (owner reference: the swing arcs).
+pub const SHIMMER_VEIL: f32 = 0.12;
+
+/// The colour a shimmer object is drawn with (`SHIMMER_VEIL`).
+pub fn shimmer_color(c: Vec4) -> Vec4 {
+    Vec4::new(1.0, 1.0, 1.0, c.w.clamp(0.0, 1.0) * SHIMMER_VEIL)
+}
+
+/// Debug aid: `MGRR_FX_ONLY=53:1,53:5` runs only those records (EST id :
+/// record index) of the effects it names; other effects are untouched.
+fn debug_record_ok(id: u32, record: usize) -> bool {
+    static ONLY: std::sync::OnceLock<Vec<(u32, usize)>> = std::sync::OnceLock::new();
+    let only = ONLY.get_or_init(|| {
+        std::env::var("MGRR_FX_ONLY")
+            .map(|v| {
+                v.split(',')
+                    .filter_map(|s| {
+                        let (a, b) = s.trim().split_once(':')?;
+                        Some((a.parse().ok()?, b.parse().ok()?))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    !only.iter().any(|&(e, _)| e == id) || only.contains(&(id, record))
 }
 
 /// The variant bits (`PART+0x20`): records carrying colour-set bits only
@@ -462,7 +518,7 @@ impl EffectInstance {
         let id = def.id;
         let records = def.records.clone();
         let pending: Vec<usize> =
-            records.iter().enumerate().filter(|(_, r)| r.part.group == group && variant_ok(r, variant) && is_simulated(r)).map(|(i, _)| i).collect();
+            records.iter().enumerate().filter(|(i, r)| r.part.group == group && variant_ok(r, variant) && is_simulated(r) && debug_record_ok(id, *i)).map(|(i, _)| i).collect();
         Some(EffectInstance {
             pack,
             id,
@@ -671,7 +727,11 @@ impl EffectInstance {
                         p.fired = true;
                         let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
                         if let Some(mut s) = spawn_request(r, flags, world, &mut e.rng) {
-                            s.frame = m;
+                            // The child takes the spawner object's own
+                            // rotation too (e.g. `pl000f` 420's `esp02` tilts
+                            // core 006's slash arc into the swing plane).
+                            let q = Quat::from_rotation_z(p.rot.z) * Quat::from_rotation_y(p.rot.y) * Quat::from_rotation_x(p.rot.x);
+                            s.frame = m * Mat4::from_quat(q);
                             spawns.push(s);
                         }
                         // `esp01` kills itself once it has spawned.
@@ -855,9 +915,19 @@ impl EffectInstance {
                         continue;
                     }
                 }
+                let oriented = r.part.flags & PART_FLAG_ORIENTED != 0 && space == Space::World && class == KindClass::Billboard;
+                let axes = oriented.then(|| {
+                    // X, then Y, then Z (the MOT convention: Rz·Ry·Rx) in the
+                    // record's frame.
+                    let q = Quat::from_rotation_z(p.rot.z) * Quat::from_rotation_y(p.rot.y) * Quat::from_rotation_x(p.rot.x);
+                    let (_, fr, _) = m.to_scale_rotation_translation();
+                    let fr = fr * q;
+                    (fr * Vec3::X, fr * Vec3::Y)
+                });
                 let base = Sprite {
                     position: pos,
-                    rotation: p.rot.z,
+                    rotation: if oriented { 0.0 } else { p.rot.z },
+                    axes,
                     size,
                     pivot: Vec2::from(r.texture.pivot),
                     color,
@@ -874,6 +944,8 @@ impl EffectInstance {
                     space,
                 };
                 match &p.subs {
+                    // Streaks (`ribbons`).
+                    Some(_) if class == KindClass::Multi && is_polyline(r) => {}
                     Some(subs) if class == KindClass::Multi => {
                         multi_sprites(r, p, subs, &base, if p.world { Mat4::IDENTITY } else { m }, ms, out);
                     }
@@ -901,6 +973,23 @@ impl EffectInstance {
     pub fn ribbons(&self, lib: &EffectLibrary, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
         for e in &self.emitters {
             let r = &self.records[e.record];
+            if class_of(r.part.kind) == KindClass::Multi && is_polyline(r) && self.screen.is_none() {
+                let Some(look) = Look::of(lib, self.pack, r) else { continue };
+                let m = self.frame_of(r);
+                let ms = scale_of(&m);
+                for p in &e.particles {
+                    let Some(subs) = &p.subs else { continue };
+                    if p.color.w <= 0.0 || p.size.x <= 0.0 {
+                        continue;
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    let mut color = look.color(r, p.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    let at = if p.world { p.pos } else { m.transform_point3(p.pos) };
+                    color.w *= camera_fade(&r.texture, at, eye);
+                    polyline_ribbons(r, p, subs, if p.world { Mat4::IDENTITY } else { m }, ms, eye, color, texture, look.blend, out);
+                }
+                continue;
+            }
             if class_of(r.part.kind) != KindClass::Trail {
                 continue;
             }
@@ -935,14 +1024,16 @@ struct Look {
     blend: Blend,
     premultiply: bool,
     soft: f32,
+    /// Shimmer family (`is_shimmer`): drawn as a veil.
+    shimmer: bool,
 }
 
 impl Look {
     fn of(lib: &EffectLibrary, pack: PackId, r: &RecordDef) -> Option<Look> {
         let t = &r.texture;
-        // DEVIATION: frame-buffer textures (distortion, 0xFE / 0xFF) and
-        // the shimmer shaders are not drawn.
-        if (0xFC..0x120).contains(&t.texture) || t.shimmer == 1 {
+        // DEVIATION: frame-buffer textures (distortion, 0xFE / 0xFF) are not
+        // drawn; the shimmer family is drawn as a faint veil (`SHIMMER_VEIL`).
+        if (0xFC..0x120).contains(&t.texture) {
             return None;
         }
         let (tex_pack, file) = lib.texture(pack, t.texture)?;
@@ -954,14 +1045,17 @@ impl Look {
             Some(_) => MaskMode::Replace,
         };
         let soft = if r.part.flags2 & Part::FLAG2_SOFT != 0 && t.soft_range.abs() >= 0.01 { t.soft_range.abs() } else { 0.0 };
+        let shimmer = is_shimmer(t);
         Some(Look {
             tex_pack,
             frames: file.frames.max(1),
-            mask,
-            mask_mode,
-            blend: Blend::from_index(t.blend),
-            premultiply: premultiplies(t.blend),
+            // The shimmer family's mask is the distortion map's own alpha.
+            mask: if shimmer { None } else { mask },
+            mask_mode: if shimmer { MaskMode::None } else { mask_mode },
+            blend: if shimmer { Blend::Alpha } else { Blend::from_index(t.blend) },
+            premultiply: !shimmer && premultiplies(t.blend),
             soft,
+            shimmer,
         })
     }
 
@@ -978,6 +1072,9 @@ impl Look {
     /// The draw colour (`0x00F46F60`): the HDR boost of `MOVE` flag
     /// `0x10000` and the pre-multiplied blends.
     fn color(&self, r: &RecordDef, c: Vec4) -> Vec4 {
+        if self.shimmer {
+            return shimmer_color(c);
+        }
         let mut c = c;
         if r.movement.flags & 0x0001_0000 != 0 && c.w > 0.0 {
             let k = (1.0 / c.w) * 0.075 + 1.0;
@@ -1177,6 +1274,72 @@ fn multi_sprites(r: &RecordDef, p: &Particle, subs: &[Sub], base: &Sprite, m: Ma
         sp.color.w *= s.alpha;
         sp.rotation = s.phase + spin * t;
         out.push(sp);
+    }
+}
+
+/// Kind 45's draw selector (`FWK` byte 0x16, `0x00F37C90`: table
+/// `0x016DF7D8` = draw types 0x5E / 0x5F): 0 = `espshaderpolyline` (each
+/// sub-particle a camera-facing streak along its own trajectory), 1 =
+/// `espshaderMultiDirBillbord`.
+pub fn is_polyline(r: &RecordDef) -> bool {
+    r.part.kind == 45 && r.free_work.is_none_or(|f| f.shorts[11] & 0xFF == 0)
+}
+
+/// A sub-particle's position (object space) `t` frames after the burst.
+fn sub_position(r: &RecordDef, p: &Particle, s: &Sub, t: f32) -> Vec3 {
+    let mv = &r.movement;
+    let vel = Vec3::from(mv.velocity);
+    let range = Vec3::from(mv.velocity_random);
+    let ext = Vec3::from(mv.spawn_extent);
+    let accel = if mv.flags & Move::FLAG_ACCEL != 0 { Vec3::from(mv.accel) } else { Vec3::ZERO };
+    let drag = mv.drag;
+    let t = t.max(0.0);
+    let d = if (drag - 1.0).abs() < 1e-5 || drag <= 0.0 { t } else { (1.0 - drag.powf(t)) / (1.0 - drag) };
+    p.pos + s.pos * ext + (vel + range * s.dir) * d + accel * (0.5 * t * t)
+}
+
+/// `espshaderpolyline.vso`: every sub-particle is a strip through its own
+/// positions over the last `L` frames (the vertex's `v0.w` walks back in
+/// time), facing the camera (`g_CamVec`), the texture's U across and V
+/// along it. *Inferred* constants (the draw-work fill is not traced): `L` =
+/// `1 + FWK[3] / 10` frames (the object's `+0x490`) plus a random part up
+/// to `FWK[7] / 10`; half width `0.1 · size²` (the shader multiplies the
+/// width constant in twice and by ±0.1).
+fn polyline_ribbons(r: &RecordDef, p: &Particle, subs: &[Sub], m: Mat4, ms: f32, eye: Vec3, color: Vec4, texture: TexKey, blend: Blend, out: &mut Vec<crate::trail::Ribbon>) {
+    use crate::trail::RibbonVertex;
+    let f = r.free_work.map_or([0i16; 16], |f| f.shorts);
+    let base_len = (1.0 + f[3] as f32 * 0.1).max(0.3);
+    let rand_len = (f[7] as f32 * 0.1).max(0.0);
+    let size = p.size.x * ms;
+    let half = (0.1 * size * size).max(0.004);
+    const SEGMENTS: usize = 4;
+    let mut vertices = Vec::with_capacity(subs.len() * SEGMENTS * 6);
+    for s in subs {
+        let t = p.age - s.delay;
+        if t <= 0.001 {
+            continue;
+        }
+        let len = base_len + rand_len * (s.size * 2.0 - 1.0).abs();
+        let mut pts = [Vec3::ZERO; SEGMENTS + 1];
+        for (k, q) in pts.iter_mut().enumerate() {
+            let tk = t - len * k as f32 / SEGMENTS as f32;
+            *q = m.transform_point3(sub_position(r, p, s, tk));
+        }
+        if pts[0].distance_squared(pts[SEGMENTS]) < 1e-8 {
+            continue;
+        }
+        let c = Vec4::new(color.x, color.y, color.z, color.w * s.alpha);
+        for k in 0..SEGMENTS {
+            let (a, b) = (pts[k], pts[k + 1]);
+            let dir = b - a;
+            let side = dir.cross(eye - a).normalize_or_zero() * half;
+            let (v0, v1) = (k as f32 / SEGMENTS as f32, (k + 1) as f32 / SEGMENTS as f32);
+            let w = |q: Vec3, u: f32, v: f32| RibbonVertex { position: q, uv: Vec2::new(u, v), color: c };
+            vertices.extend_from_slice(&[w(a - side, 0.0, v0), w(a + side, 1.0, v0), w(b - side, 0.0, v1), w(a + side, 1.0, v0), w(b + side, 1.0, v1), w(b - side, 0.0, v1)]);
+        }
+    }
+    if !vertices.is_empty() {
+        out.push(crate::trail::Ribbon { vertices, texture, blend });
     }
 }
 

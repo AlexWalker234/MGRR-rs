@@ -34,6 +34,9 @@ struct SpriteIn {
     @location(6) params: vec4<f32>,
     // flare source (world), w = 1 when present
     @location(7) source: vec4<f32>,
+    // oriented quad (PART+4 0x100000): world right / up, w = 1
+    @location(8) axis_x: vec4<f32>,
+    @location(9) axis_y: vec4<f32>,
 };
 
 struct FxOut {
@@ -69,6 +72,9 @@ fn vs_sprite(@builtin(vertex_index) vi: u32, s: SpriteIn) -> FxOut {
         // Screen space: pixels of the 1280×720 screen from its centre, y up.
         let px = s.pos.xy + r;
         o.clip = vec4<f32>(px.x / 640.0, px.y / 360.0, 1.0, 1.0);
+    } else if (s.axis_x.w > 0.5) {
+        let world = s.pos + s.axis_x.xyz * r.x + s.axis_y.xyz * r.y;
+        o.clip = fx.view_proj * vec4<f32>(world, 1.0);
     } else {
         let world = s.pos + fx.cam_right.xyz * r.x + fx.cam_up.xyz * r.y;
         o.clip = fx.view_proj * vec4<f32>(world, 1.0);

@@ -943,6 +943,10 @@ fn main() -> Result<()> {
                         println!("    {i:>2} {:?}", r.part());
                         println!("       {:?}", r.texture());
                         println!("       {:?}", r.emitter());
+                        if std::env::var_os("MGRR_EFF_FULL").is_some() {
+                            println!("       {:?}", r.movement());
+                            println!("       FWK {:?} FVWK {:?}", r.free_work().map(|f| f.shorts), r.free_vec_work().map(|v| v[..8].to_vec()));
+                        }
                         println!("       blocks {tags:?}");
                     }
                 }

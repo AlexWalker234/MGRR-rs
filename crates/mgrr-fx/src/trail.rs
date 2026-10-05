@@ -57,10 +57,18 @@ impl TrailStyle {
             if v != 0 && v & variant_bit == 0 {
                 continue;
             }
+            // Shader family 1 (`TEX+0x2E`, selector `0x00F5B790`) is the
+            // shimmer (refraction) family: record 0 of Raiden's trail is a
+            // heat-haze strip whose texture (core 006 frame 23) is a
+            // distortion map, not a colour. Drawn as colour it made the
+            // trail a broad white sheet. DEVIATION: no distortion pass; it is
+            // drawn as a faint veil (`sim::SHIMMER_VEIL`).
+            let shimmer = crate::sim::is_shimmer(&r.texture);
             let Some((tp, tf)) = lib.texture(pack, r.texture.texture) else { continue };
             let fwk = r.free_work.unwrap_or(mgrr_formats::est::FreeWork { shorts: [0; 16] });
+            let color = Vec4::from(r.movement.color);
             layers.push(TrailLayer {
-                color: Vec4::from(r.movement.color),
+                color: if shimmer { crate::sim::shimmer_color(color) } else { color },
                 texture: TexKey {
                     pack: tp as u16,
                     file: r.texture.texture,
@@ -69,7 +77,7 @@ impl TrailStyle {
                 widen: r.free_vec.map_or(0.0, |f| f[2]) + r.texture.size,
                 samples: fwk.strip_samples(),
                 subdivisions: fwk.strip_subdivisions(),
-                blend: Blend::from_index(r.texture.blend),
+                blend: if shimmer { Blend::Alpha } else { Blend::from_index(r.texture.blend) },
             });
         }
         (!layers.is_empty()).then_some(TrailStyle { layers })
@@ -130,6 +138,17 @@ impl Trail {
         self.intensity = 0.0;
     }
 
+    /// Moves the whole history with its owner (`cEspStrip2p` update
+    /// `0x00F13B20` adds the parent's movement to every stored point): a
+    /// lunging slash keeps its trail around the blade instead of smearing
+    /// it back along the lunge.
+    pub fn shift(&mut self, d: Vec3) {
+        for (b, t) in self.history.iter_mut() {
+            *b += d;
+            *t += d;
+        }
+    }
+
     /// One ribbon per layer (empty when inactive).
     pub fn ribbons(&self, style: &TrailStyle, out: &mut Vec<Ribbon>) {
         if self.intensity <= 0.0 {
@@ -164,10 +183,12 @@ impl Trail {
             pts.push(h[n - 1]);
             let last = (pts.len() - 1) as f32;
             let mut vertices = Vec::with_capacity(pts.len() * 6);
-            let col = |u: f32| {
-                // DEVIATION: fade along the strip (oldest end transparent).
-                let a = (1.0 - u).powf(1.5) * self.intensity;
-                Vec4::new(l.color.x, l.color.y, l.color.z, l.color.w * a)
+            let col = |_u: f32| {
+                // The fade along the strip is the texture's own (V runs
+                // newest → oldest, `0x00ED6550`); `intensity` ramps the
+                // whole strip in / out (DEVIATION: the controller's switch
+                // is not traced).
+                Vec4::new(l.color.x, l.color.y, l.color.z, l.color.w * self.intensity)
             };
             for (i, w) in pts.windows(2).enumerate() {
                 let (u0, u1) = (i as f32 / last, (i + 1) as f32 / last);

@@ -105,6 +105,9 @@ pub struct Effects {
     seed: u32,
     /// Blade (base, tip) at the previous tick.
     last_blade: Option<(Vec3, Vec3)>,
+    /// The sword owner's position at the previous tick (the trail history
+    /// moves with it, `0x00F13B20`).
+    last_owner: Option<Vec3>,
     /// GPU images of texture frames, by `TexKey::as_u64`.
     images: HashMap<u64, Option<Handle<Image>>>,
     /// Spawn the `KNOWN_GAPS` effects anyway (`--fx-known-gaps`).
@@ -143,6 +146,7 @@ impl Effects {
             frame: 0,
             seed: 1,
             last_blade: None,
+            last_owner: None,
             images: HashMap::new(),
             show_known_gaps: false,
             room: None,
@@ -167,6 +171,7 @@ impl Effects {
         self.frame = 0;
         self.seed = 1;
         self.last_blade = None;
+        self.last_owner = None;
         self.images.clear();
         self.room = None;
         self.time_scale = 1.0;
@@ -599,8 +604,20 @@ fn step_effects(
     let target = clock.tick;
     let blade = swords.iter().next().map(|s| (s.base, s.tip));
     fx.time_scale = time.map_or(1.0, |t| t.world.max(0.0));
+    let mut owner_shift = Vec3::ZERO;
     if let Some(s) = status.filter(|s| s.active) {
         fx.player = Some(s.position);
+        if let Some(prev) = fx.last_owner {
+            let d = s.position - prev;
+            // Teleports (events, respawns) do not drag the trail along.
+            if d.length() < 2.0 {
+                owner_shift = d;
+            }
+        }
+        fx.last_owner = Some(s.position);
+    }
+    if let Some((trail, _)) = fx.trail.as_mut() {
+        trail.shift(owner_shift);
     }
     if let Ok((t, cam)) = cams.single() {
         let view_proj = cam.clip_from_view() * t.to_matrix().inverse();
@@ -638,6 +655,8 @@ fn gpu_sprite(s: &Sprite) -> GpuFxSprite {
         uv: s.uv,
         params: [s.soft, mask_mode, screen, 0.0],
         source,
+        axis_x: s.axes.map_or([0.0; 4], |(x, _)| [x.x, x.y, x.z, 1.0]),
+        axis_y: s.axes.map_or([0.0; 4], |(_, y)| [y.x, y.y, y.z, 1.0]),
     }
 }
 

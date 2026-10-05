@@ -46,6 +46,9 @@ pub struct GpuFxSprite {
     pub params: [f32; 4],
     /// Flare source (world), w = 1 when present (occlusion test).
     pub source: [f32; 4],
+    /// World right / up of an oriented quad (w = 1); camera-facing when w = 0.
+    pub axis_x: [f32; 4],
+    pub axis_y: [f32; 4],
 }
 
 /// `FxFrame` uniform of `fx.wgsl`.
@@ -159,6 +162,8 @@ impl SpecializedRenderPipeline for FxPipeline {
                     VertexFormat::Float32,
                     VertexFormat::Float32x2,
                     VertexFormat::Float32x2,
+                    VertexFormat::Float32x4,
+                    VertexFormat::Float32x4,
                     VertexFormat::Float32x4,
                     VertexFormat::Float32x4,
                     VertexFormat::Float32x4,
