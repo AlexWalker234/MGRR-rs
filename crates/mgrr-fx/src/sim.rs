@@ -1110,7 +1110,7 @@ impl EffectInstance {
                 } else if let Some(tr) = p.trail2.as_mut() {
                     // `0x00F12E40` / `0x00F2A260`.
                     p.esp.step(&blocks, &ctx);
-                    tr.step(&mut p.esp, ctx.bone.as_ref(), ray);
+                    tr.step(&mut p.esp, ctx.bone.as_ref(), ray, &bone_of);
                 } else if let Some(sp) = p.strip.as_mut() {
                     // `0x00F13B20` / `0x00F1A9B0`.
                     p.esp.step(&blocks, &ctx);
@@ -1297,12 +1297,14 @@ impl EffectInstance {
                     } else {
                         None
                     };
-                    // `0x00F2DF00` / `0x00F34B70`: the translated trails.
-                    let trail2 = if matches!(r.part.kind, 3 | 24) {
+                    // The `cEspStrip` trails (`esp_trail`): 3 `0x00F2DF00`, 24
+                    // `0x00F34B70`, 27 `0x00F34FF0`, 29 `0x00F35560`, 31
+                    // `0x00F358C0`, 33 `0x00F35FA0`, 50 `0x00F38380`.
+                    let trail2 = if class == KindClass::Trail {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         let bm = s.bone_matrix;
                         o.world(&blocks, bm.as_ref());
-                        match TrailProxy::init(r.part.kind, &mut o, &blk(8), &blk(7), bm.as_ref()) {
+                        match TrailProxy::init(r.part.kind, &mut o, &blk(8), &blk(7), bm.as_ref(), &bone_of) {
                             Some(t) => Some(t),
                             None => continue,
                         }
