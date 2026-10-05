@@ -289,6 +289,8 @@ pub enum Act {
     /// Running over missiles (`0x3E` / `0x3D`, `crate::boss::missile`):
     /// placed by the boss module, no physics.
     MissileRun,
+    /// `QuickTurnStatePl0010` (0x23): the ninja run's 180° turn.
+    QuickTurn,
 }
 
 impl Act {
@@ -313,6 +315,7 @@ impl Act {
             Act::Sheathe => "Sheathe",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
+            Act::QuickTurn => "QuickTurn",
         }
     }
 
@@ -327,7 +330,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::Vault | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -466,7 +469,23 @@ pub struct Controller {
     dir_alt: usize,
     /// `+0xD30`: the stick's last world yaw.
     last_stick_yaw: Option<f32>,
+    /// The ninja run's flick test (`0x00BDD4E0` `+0x70` last stick, `+0x80`
+    /// latched stick with `+0x5C`, `+0x60` seconds since).
+    qt_prev: Vec2,
+    qt_latched: Option<Vec2>,
+    qt_time: f32,
 }
+
+/// `DashStatePl0010_execute`: a stick drop of `DAT_0163DAD0` = 0.15 latches
+/// the previous direction; within `DAT_0163D8F8` = 5 frames a push of at
+/// least 0.7 (`DAT_0163D2E8`) at ≥ 120° from it (dot ≤ −0.5) is a QuickTurn.
+pub const QUICK_TURN_DROP: f32 = 0.15;
+pub const QUICK_TURN_WINDOW: f32 = 5.0 / 60.0;
+pub const QUICK_TURN_PUSH: f32 = 0.7;
+pub const QUICK_TURN_DOT: f32 = -0.5;
+/// QuickTurn units (`0x00BB0C10`): `0x48` `6016` / `0x49` `6017` by the
+/// foot phase.
+pub const QUICK_TURN_UNITS: [u32; 2] = [0x48, 0x49];
 
 /// `JumpStatePl0010`'s fields (init `0x00BAB8B0`, enter `0x00BAB960`,
 /// execute `0x00BDEE30`, post-motion `0x00BABA60`, ground check
@@ -606,6 +625,9 @@ impl Controller {
             dir_side: 0,
             dir_alt: 0,
             last_stick_yaw: None,
+            qt_prev: Vec2::ZERO,
+            qt_latched: None,
+            qt_time: 0.0,
         };
         c.player.blend_root = true;
         c.play_id(anim::IDLE, 0.0);
@@ -1316,6 +1338,11 @@ impl Controller {
                 }
                 self.play_id_fade(anim::GUARD, 0.0);
             }
+            Act::QuickTurn => {
+                // `0x00BB0C10`: `0x48` by the foot phase, else `0x49`.
+                let id = self.by_foot_phase(QUICK_TURN_UNITS);
+                self.play_id(id, 3.0);
+            }
             Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun => {}
         }
     }
@@ -1719,14 +1746,22 @@ impl Controller {
                         } else {
                             (k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians())
                         };
-                        // Reversals: the exe switches to its Turn state
-                        // (`0x00BB8DD0`); DEVIATION: we turn at the ground rate.
-                        let big = wrap_angle(t - self.yaw).abs() > 2.0;
-                        self.yaw = if big { turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, 0.0) } else { turn_toward(self.yaw, t, rate, max, thr) };
+                        // Reversals by a stick flick are the QuickTurn below;
+                        // a slow swing turns at the run's rate.
+                        self.yaw = turn_toward(self.yaw, t, rate, max, thr);
                     }
                     if let Some((h, d, middle)) = self.obstacle_ahead(world) {
                         self.start_vault(h, d, middle);
+                    } else if self.quick_turn_wanted(pad, dt) {
+                        self.enter(Act::QuickTurn, pad, cam_yaw);
                     }
+                }
+            }
+            Act::QuickTurn => {
+                // `0x00BCC570`: at the unit's end `Pl0010_requestDashOrIdle`.
+                if self.player.finished() {
+                    let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
+                    self.enter(next, pad, cam_yaw);
                 }
             }
             Act::Vault => {
@@ -2080,6 +2115,33 @@ impl Controller {
         if self.act == Act::NinjaRun && start && frame_before < 16.0 && self.player.frame() >= 16.0 {
             self.fx.push(FxEvent { est: 10, at: FxAt::Contact(if self.player.mirrored() { 1 } else { 0 }) });
         }
+    }
+
+    /// The ninja run's flick test (`DashStatePl0010_execute` `0x00BDD4E0`;
+    /// not during the start motion `0x36`). Updates the last stick.
+    fn quick_turn_wanted(&mut self, pad: &PadState, dt: f32) -> bool {
+        let cur = Vec2::new(pad.left.x, -pad.left.y);
+        let prev = self.qt_prev;
+        self.qt_prev = cur;
+        let starting = self.lib.map.get(anim::NINJA_START).is_some_and(|u| self.player.is(&u.motion));
+        if starting || cur == Vec2::ZERO || prev == Vec2::ZERO {
+            return false;
+        }
+        if self.qt_latched.is_none() && prev.length() - cur.length() >= QUICK_TURN_DROP {
+            self.qt_latched = Some(prev);
+            self.qt_time = 0.0;
+        }
+        let Some(latched) = self.qt_latched else { return false };
+        self.qt_time += dt;
+        if self.qt_time >= QUICK_TURN_WINDOW {
+            self.qt_latched = None;
+            return false;
+        }
+        if cur.length() >= QUICK_TURN_PUSH && cur.normalize_or_zero().dot(latched.normalize_or_zero()) <= QUICK_TURN_DOT {
+            self.qt_latched = None;
+            return true;
+        }
+        false
     }
 
     /// `Pl0000_jumpVelocity` (`0x00B8AE90`): with the stick past
