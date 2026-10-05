@@ -48,22 +48,47 @@ Counts over the 60,362 EST/SST records of the effect packs (`mgrr-tool eff-kinds
 | 104 | `esp104` | 7,685 | `EffectHitSystemProxy`: a hit / collision proxy (`0x009D86D0` init, update `0x009F3F30` ray-casts and sends a hit); no drawing; its hit runs the `EffectAttr.bxm` attribute call above | Raiden's ground dust (`player/fx.rs`); others not yet |
 | 1 | `esp01` (`0x00F207D0`) | 5,605 | spawner: starts a group of its own effect (FWK[0]=0, group FWK[2]), core effect FWK[1] (1) or own-pack effect FWK[1] (2), random id up to FWK[5]; kills itself after firing | ✅ |
 | 2 | `esp02` (`0x00F270E0`) | 4,508 | sub-effect / model attachment: byte 0x13 ≠ 0 starts once: group byte 0x14 (FWK[1]=0), core (1) or own (2) effect FWK[2] | ✅ (the model is not drawn) |
-| 12, 60 | `esp12` / `esp60` | 3,778 | effect models (`MJSG+0x14` model id, `MJCM+0` texture) | ❌ |
+| 11, 12 | `esp12` | 2,100 | effect models (`MJSG+0x14` model id) with the model shader jack (`esp_model`) | ✅ effect side; `Effects::models` for the model renderer, fx-pass stand-in |
+| 60 | `esp60` | 1,702 | shell pass over the followed character's model (`espmodelshadershellpolygon*`) | ✅ effect side; `Effects::shells` (not drawn yet) |
 | 40..43, 45..48 | `esp41` … | 4,938 | GPU multi-particle bursts (`espshadermultimoveparticle*`) | ✅ |
 | 20 | `esp20` (`0x00F34640` / `0x00F17840`) | 1,523 | camera shake with near / far falloff (`0x00DB1FC0` triangle shake, `0x00DA39C0` axis shake from the `PSSA` / `RTSA` sines) | ✅ `docs/screen.md` |
 | 18 | `esp18` (`0x00F32270` / `0x00F32A90`) | 1,425 | screen-space flare: projects its source (or the sun) to the screen and starts its child effect there | ✅ |
 | 9 | `esp09` (`0x00F2F550` / `0x00F14960`) | 1,376 | zoom blur of the frame around the projected object (`espshaderscreenblur`) | ✅ `docs/screen.md` |
-| 32 | `esp32` (`0x00F35BC0` / `0x00F2A8A0`) | 585 | bouncing debris: ray-cast against the world, restitution FWK[1] / FWK[2] %, FWK[3] bounces, optional model | ❌ |
+| 32 | `esp32` (`0x00F35BC0` / `0x00F2A8A0`) | 585 | bouncing debris: ray-cast against the world, restitution FWK[1] / FWK[2] %, FWK[3] bounces, model particle | ✅ (`esp_debris`) |
 | 8 | `esp08` | 451 | point light | ✅ as a glow on surfaces |
-| 25 | `esp25` | 330 | sound (FWK u32 1 = sound id, table not traced) | cue collected, not posted |
-| 3, 24, 27, 29, 31, 33, 50 | `cEspStrip` | 1,158 | particles with a trail strip | ✅ |
-| 5, 6, 21, 34 | `cEspStrip2p` | 604 | two-point strips (`0x00F2E1E0`) | sword trail only |
+| 25 | `esp25` | 330 | sound: Wwise event id `(FWK s0 · 10000 + s1) · 10000 + s2` | ✅ posted on its own sound object |
+| 3, 24, 27, 29, 31, 33, 50 | `cEspStrip` | 1,158 | particles with a trail strip | 3 / 24 translated (`esp_trail`), others approximated |
+| 5, 6, 21, 34 | `cEspStrip2p` | 604 | two-point strips (`0x00F2E1E0`) | 5 / 34 translated (`esp_strip`); 6 / 21 not run; the sword's strip is `trail.rs` |
 | 7 | `esp07` (`0x00F2F020` / `0x00F0DD70`) | 80 | ambient volume (dust, haze, rain) wrapped in a box around the camera | ✅ |
 | 105 | `esp105` | 11 | sets global effect flag FWK[0] (`0x01B78874`) while alive | ✅ |
-| 36, 44, 17, 15, 114, 19, 100, … | | ~1,700 | not identified | ❌ |
+| 13 | `esp13` | ~1,000 | tiled / border-faded quad (9-slice, `esp_tile`) | ✅ |
+| 19 | `esp19` | 116 | drawn at its projection (attack warnings: mode 1 follows an owner bone) | ✅ |
+| 114 | `esp114` | — | global value request by priority (`0x01BE5568`) | ✅ `Effects::global_value` (reader not traced) |
+| 26 | `esp26` | — | force field registered in the manager (`0x00ECB4F0`); reader not found | ❌ |
+| 100 | `esp100` | — | range light (draw type 0x49 / 0x4A) | ❌ |
+| 36, 44, 47, 17, 15, 6, 21, … | | ~1,500 | not translated | ❌ |
 
-Simulated: 22 of the 50 types present, 71 % of all records (82 % of the records
-that are not hit proxies). Before this pass: type 0 + strips (40 %).
+### Effect models: the interface to the model renderer
+
+Every step `Effects::models` holds one `mgrr_fx::ModelOut` per live effect
+model (types 11 / 12, and the type-32 debris): `pack` (whose model list
+holds `ef<id>.wmb`), `draw: ModelDraw` with the world matrix
+(`0x00F0F590`), the batch range (`first..=last`, others hidden), `visible`
+(alpha ≥ 0.01), `shader` (`Some("Vfx00_SBXXA")`-style name to look up in
+`shadersetting.bxm` in place of every batch material; `None` = the model's
+own materials), `color` (the materials' `+0x20` colour), `consts` (the
+jack's 20 floats), `textures` (kind 1 colour map / 5 normal map / 10 mask
+map: effect texture file, frame, `(su, −sv, ou, ov)` UV transform = the
+vertex shader's `g_All_Offset`, plus `render.turns` = `g_All_OffsetSp`
+quarter turns) and the raw render settings. `Effects::shells` holds the
+type-60 packets for the followed character (`ShellDraw`: batches,
+thickness, mode 0..5, colour, textures). Until the renderer consumes them,
+the fx pass draws type 11 / 12 / 32 models as unlit triangles with the
+colour map (`EffectInstance::ribbons`).
+
+Simulated: 36 of the 53 types present (part 2 of the runtime translation added
+11, 12, 13 (world), 19, 25, 32, 34, 5, 60, 114 and the exe's own code for 3 /
+24). Before the accuracy pass: type 0 + strips (40 % of the records).
 
 | Address | What | Rust |
 |---|---|---|
@@ -185,13 +210,20 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 
 ## Deviations / gaps
 
-* Not drawn: effect models (12 / 60), bouncing debris (32), distortion / shimmer
-  (frame-buffer textures `0xFC..`, `TEX+0x2F`), unidentified types (36, 44, 17, 15,
-  114, …). Camera shake (20) and the zoom blur (9): `docs/screen.md`.
+* Effect models (11 / 12 / 32) are drawn by a stand-in in the fx pass (unlit,
+  colour map × draw colour × vertex colour, the record's blend; alpha blending
+  drawn additive) until the model renderer draws `Effects::models` with the
+  `Vfx*` shaders; shells (60) are not drawn (`Effects::shells`). Not run: 6 /
+  21 / 26 / 36 / 44 / 47 / 100 and others (`docs/re/functions.md`). Camera
+  shake (20) and the zoom blur (9): `docs/screen.md`.
 * Screen-space records placed by bone -3 take width × height (100 px units), a size
-  velocity in pixels, and type 13 repeats its texture per pixel (*inferred*:
-  `docs/screen.md`).
-* Sounds (`esp25`) are collected but not posted (sound id table not traced).
+  velocity in pixels, and screen-space type 13 repeats its texture per pixel
+  (*inferred*: `docs/screen.md`); world-space type 13 is translated (`esp_tile`).
+* The objects' parent motion (`+0x3B0`, the instance follow vector) is not added
+  to strip / trail histories. Objects without lifetime or fade end only by an
+  owner stop (`Effects::fade_owner`, `0x00F430B0`); until the game objects call
+  it, `sim.rs` clears such objects 10 s after the last emitter stopped.
+* The type-19 occlusion query and type-25's owner-visibility gate are not run.
 * `esp02`'s model attachment, `esp18`'s facing-angle limits, the flare occlusion
   helpers are not reproduced; the sun direction is the stage's key light.
 * Ambient haze (`esp07`) fades softly into the scene over half its size (no soft
@@ -199,5 +231,7 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 * Draw layers (bones -4..-13) drawn around the camera in the main pass (their own
   render slots / camera sets not reproduced). Effect-area switches: only R-00's
   known ones (`fx::forced_areas`); story-flag switches (`0x00A70E20`) are not.
-* Trail strips (`cEspStrip`) use `cEspStrip2p`'s history length and fade toward the
-  tail; the multi-burst shader constants come from MOVE, not the untraced CPU setup.
+* Trail types 27 / 29 / 31 / 33 / 50 (`cEspStrip` with other point sources: 31
+  is a rope with per-point velocities, 29 / 50 follow bones) still use the older
+  history-ribbon approximation; the multi-burst shader constants of 40 / 42 / 43
+  / 46 / 48 come from MOVE, not the untraced CPU setup.

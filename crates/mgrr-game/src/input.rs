@@ -43,6 +43,10 @@ pub enum UiAction {
     Pause,
     /// Pad Back: quit (dev).
     Quit,
+    /// DEVIATION (temporary): Enter / pad Back skips the current movie or
+    /// in-engine event straight away, because the event pause menu's UI
+    /// (`cEventPauseMenu`) is not drawn yet. Remove once that menu is.
+    SkipCutscene,
 }
 
 /// Virtual pad bits (XInput → pad block, `0x00DD9BF0` / `0x00DDAAC0`).
@@ -757,7 +761,11 @@ fn gather(keys: Res<ButtonInput<KeyCode>>, mouse_buttons: Res<ButtonInput<MouseB
             KeyCode::ArrowDown | KeyCode::KeyS => push(UiAction::Down, &mut pending),
             KeyCode::ArrowLeft | KeyCode::KeyA => push(UiAction::Left, &mut pending),
             KeyCode::ArrowRight | KeyCode::KeyD => push(UiAction::Right, &mut pending),
-            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => push(UiAction::Confirm, &mut pending),
+            KeyCode::Enter | KeyCode::NumpadEnter => {
+                push(UiAction::Confirm, &mut pending);
+                push(UiAction::SkipCutscene, &mut pending);
+            }
+            KeyCode::Space => push(UiAction::Confirm, &mut pending),
             KeyCode::Backspace => push(UiAction::Cancel, &mut pending),
             // The PC build's Esc: cancel in menus, pause in game.
             KeyCode::Escape => {
@@ -800,6 +808,9 @@ fn gather(keys: Res<ButtonInput<KeyCode>>, mouse_buttons: Res<ButtonInput<MouseB
                 // Start also confirms on the title (PRESS START).
                 if b == GamepadButton::Start {
                     push(UiAction::Confirm, &mut pending);
+                }
+                if b == GamepadButton::Select {
+                    push(UiAction::SkipCutscene, &mut pending);
                 }
             }
         }

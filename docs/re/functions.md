@@ -329,8 +329,15 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 21 | 17 | 226 |
-| **Total** | **361** | **81 (22%)** | **44** | **236** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 42 | 25 | 197 |
+| Type helpers (model shader jack, shells, debris, strips, trails, tiles, globals, owner stops) | 65 | 50 | 15 | 0 |
+| **Total** | **426** | **152 (36%)** | **67** | **207** |
+
+Part 2 (`fx-1to1`, 2026-10-05) added types 11 / 12 (effect models + the
+`ModelShaderJack`), 60 (shells), 32 (debris), 5 / 34 (two-point strips),
+13 (tiled / border-faded quads), 3 / 24 (trails), 19 (projected), 25
+(sounds), 114 (global value), the owner stop, and found the factory's types
+34 / 44 / 53 the first survey missed (`re/ca/esp_types.txt`).
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -435,7 +442,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00EDBE30` | stop (delay, fade; `MOVE` bytes 0x152 / 0x153 override) | T | `Esp::stop`; `+0x6C` 0x20 guard taken from the caller |
 | `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id) | P | `EffectInstance::fade_out`; which game objects stop which effects is not traced (`sim.rs` keeps its 10 s cleanup of endless objects) |
 | `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
-| `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | open: what ends objects of lifetime 0 that never fade (core 131 record 6, a full-screen flash, call `0x7204` with no owner) once their instance has died; no kill found in `0x00F201E0`, `0x00F128E0`, `0x00F422C0`; `sim.rs` keeps its 10 s cleanup |
+| `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | objects outlive their instance (no kill on its death, `0x00EF79A0` only ends the instance); an object without lifetime / fade (core 131 record 6, a screen flash) ends only by an owner stop: its controller (`+0x84`) lists it (`0x00EAA260` → `+0x98`) and `0x00EAA5B0` / `0x00F430B0` fade it (`0x00EDBE30`); game objects call these (`0x00A8C9B0` / `0x00A8C9F0` from ~100 character-code sites, script wrappers `0x00DFFCD0..` with owner 0x80000000 = all at phase changes). `sim.rs` keeps its 10 s cleanup until those owners call `Effects::fade_owner` |
 
 ### Draw path
 
@@ -462,13 +469,88 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 ### Type-specific slots
 
 `re/ca/esp_types.txt` maps every type to its vtable (slot 1 init, 2 update,
-4 draw). Types whose update is `0x00F12A40` (0, 18, 39, 51, 52, 117, 118)
-step exactly as translated; every other type currently runs the shared core
-(`0x00F2D190` + `0x00F12A40`) with the older per-class code in `sim.rs` on
-top: spawners 1 / 2 / 18, trails 3 / 24 / 27 / 29 / 31 / 33 / 50, strips
-5 / 6 / 21 / 34 (`trail.rs`), models 12 / 47 / 60, bursts 40..48, light 8,
-ambient 7, projected 19, sound 25, flag 105 — each **P**. All other types
-(9, 20, 104, 114, ...) are not run.
+4 draw); 34 (`0x00F360D0` / `0x00F1A9B0` / `0x00F27B30`), 44 (`0x00F379B0`
+/ `0x00F1C620` / `0x00F37BD0`, a multi-particle) and 53 (`0x00F38E60` /
+`0x00F25110`, type 12's init) are registered through `LAB_` create
+functions the first survey missed. Types whose update is `0x00F12A40` (0,
+18, 39, 51, 52, 117, 118) step exactly as translated. Translated classes
+below; still on the older per-class code in `sim.rs` (**P**): spawners 1 /
+2, trails 27 / 29 / 31 / 33 / 50, bursts 40 / 42 / 43 / 46 / 48, ambient 7,
+flag 105. Not run: 6 / 21 (strips with other point sources), 26 (a force
+field registered in the manager's 32-slot list `+0x1C10` by `0x00ECB4F0`;
+its reader is not found), 36, 44, 47, 100 (range light: draw type 0x49 /
+0x4A, `0x009D6170` / `0x009D6280` constants, the `g_ViewPos` source not
+traced), 101, 103, 109, 135, ...
+
+Effect models (types 11 / 12; `crates/mgrr-fx/src/esp_model.rs`, output
+`ModelDraw` = `Effects::models`, drawn by the model renderer; the fx pass
+keeps a stand-in):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F38E60` / `0x00F38C30` | type 12 / 11 init | P | `ModelProxy::init`; the child effect on the model (FWK byte 0x13, never set in the data) not started |
+| `0x00F38A30` / `0x00F2CFB0` | model object, model id `MJSG+0x14` (pack, else core; 0xF000.. fixed slots) | P | the model object is the renderer's |
+| `0x009F6260` | batch range (FWK byte 0x17 − 1, −2 random; model 0 = one batch, no jack) | T | |
+| `0x009F2A20`, `0x009DD0D0`, `0x00F8EE60` | the jack: textures, UV scrolls, curves, constants | T | |
+| `0x009D25B0` → `0x00FAE800`, table `0x018DAFB0` (`0x00FAD470`) | the `Vfx<00/10/20/30>_<5 letters>` shader | T | `ShaderKey`; names resolve through `shadersetting.bxm` |
+| `0x009DD2E0` / `0x009DD430` | render settings per batch material | P | `ModelRender` raw (blend byte `MJSG+0x16`, layer / group, flags) |
+| `0x00EF7EC0` / `0x00EF7FE0` | the model's motion (`MJSG` bytes 0x10..0x12) | – | no core / R-00 effect model has motions |
+| `0x00F23160` → `0x00F15F30` / `0x00F22F80` → `0x00F15360` | update | P | modes 3 / 4 (`0x00F03640`, the mode-4 matrix) unused by the data; the ≥ 500 m frustum test is the renderer's |
+| `0x00F0F590`, `0x00EE0200` | model matrix (bone, `+0x200`, camera-ward `TEX` f2, camera-facing mode, X→Y→Z rotation, scale, pivot `MJSG` f1..f3) | T | `model_world` |
+| `0x00F02FA0` | upright camera-facing matrix (mode 5) | P | Z / X product order from the call order |
+| `0x00ED8080` / `0x00DDE510` | face the motion (mode 2) | T | |
+| `0x00EF7BD0` → `0x009F0FC0`, `0x009DCE10`, `0x009DD660` | jack step (skipped while dt == age) | T | |
+| `0x009ECCA0` → `0x009E6CC0` | batch parameters (colour, alpha ≥ 0.01, UV transforms by size, textures) | T | `ModelProxy::draw` |
+| `0x00EC90D0` / `0x00EC6E40` | texture flipbook (chop-mode rounding) | T | `TexAnim` |
+| `0x00EC9270` / `0x00EC9530` / `0x00EC94A0` | UV scroll (scale, speed ± random, decay, quarter turns) | T | `UvScroll` |
+| `0x00ECA5A0` / `0x00ECA680` / `0x00EC8EA0`, `0x00ECA3B0` / `0x00ECA490` / `0x00EC8C70` | fresnel / distortion curves (fade-in / hold / decay, linear keys) | T | `Curve`; the spline keys (flag 0x40000000) are used by no record |
+
+Shells (type 60; `ShellProxy`, output `ShellDraw` = `Effects::shells` for
+the followed character's renderer):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x009F5C20`, `0x009DB5D0`, `0x009E5390`, `0x009F1D70`, `0x009DB710` | init: render slot / layer, jack, batch range, thickness | T | |
+| `0x009E5290` → `0x009DBA90`, `0x009D16E0` | update | T | |
+| `0x009F5DE0` | the packet for `0x009F23B0` (mode 0..5, textures, curves) | T | drawing it (`espmodelshadershellpolygon*`) is the renderer's |
+
+Debris (type 32; `crates/mgrr-fx/src/esp_debris.rs`, drawn as `ModelDraw`
+with the model's own materials):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F35BC0` | init | P | the model's motion (bytes 0x10 / 0x12) not played |
+| `0x00F2A8A0` | update: ray test every 3.999 frames (after 6), reflection, restitution, bounces, group start at the hit | T | `DebrisProxy::collide`; the game passes the stage collision (`step_with`) |
+| `0x00F26E90` / `0x00F27000` / `0x00EE0710` | texture, model, batches | P | render settings raw |
+| `0x00EFEE50` / `0x00F22BB0` | model matrix (pivot `TEX` f5 / f6) / colour, texture, UV | P | kinds 1 / 5 |
+
+Two-point strips (types 5 / 34; `crates/mgrr-fx/src/esp_strip.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2E1E0`, `0x00F2E570`, `0x00F360D0` | inits | T | type 5 needs the owner's model (bone B) |
+| `0x00F13B20` / `0x00F1A9B0` | updates | P | the parent motion `+0x3B0` not added; 34's stop test `0x00ED90D0` *inferred* as `0x00ED7C20` |
+| `0x00EE29D0` / `0x00ED6550` | Hermite positions / UVs | T | including the game's A/B mix-up for short segments |
+| `0x00EE3FD0` / `0x00ED6FF0`, `0x00E13960` | natural-spline bands / UVs, factor table | T / P | the UV mode-1 terms `0x01EE11F8` / `FC` (never written) taken as 0 |
+
+Trails (types 3 / 24; `crates/mgrr-fx/src/esp_trail.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F12B50`, `0x00F2DF00`, `0x00F34B70` | inits | T | |
+| `0x00F12E40` / `0x00F2A260` → `0x00F233D0` | updates | P | parent motion not added |
+| `0x00F18340` | 24's ray-tested bounces / ground plane | P | the hit is not turned back into bone space (`0x00EFD1F0`) |
+| `0x00EE0D40` / `0x00ED5520` / `0x00ED6110` | ribbon / UVs / scroll | T | |
+
+Others:
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2FBC0` / `0x00F16B60` / `0x00F2FF00` | type 13 init / update / draw (FVWK UV scroll, size tiling, quarter turns, 9-slice border fade) | T / P / T | camera roll taken as 0; drawn as ribbons in world space |
+| `0x00F34080` / `0x00F17700` / `0x00F342B0` | type 19 (projected: bone-anchored mode 1, world mode 0) | T / T / P | occlusion query not run; behind the camera hidden |
+| `0x00F34D30` / `0x00F18B70` | type 25: event id = `(s0 · 10000 + s1) · 10000 + s2`, posted at the object (`0x00E5E130`), s3 = 1 follows (`0x00E58E40`) | T / P | owner-visibility gate (byte 0x10) not applied |
+| `0x009D94E0` / `0x009D95D0` / `0x009CF120` | type 114: global value request by priority | T | `0x009F3EC0` stores it in `0x01BE5568`; its reader is not found |
+| `0x00F430B0` / `0x00EAA5B0` | owner stops (all / by owner / by controller list `+0x84` → `+0x98`) | T / P | `Effects::fade_owner`; the game objects' call sites (`0x00A8C9B0` / `0x00A8C9F0`, script `0x00DFFCD0..`) are gameplay code |
 
 Attribute calls (type 104, `EffectHitSystemProxy`; `crates/mgrr-fx/src/esp_attr.rs`,
 the surface test and `EffectAttr.bxm` lookup in `mgrr-game` `Effects::run_attr_call`):

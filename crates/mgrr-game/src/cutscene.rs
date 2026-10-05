@@ -810,6 +810,11 @@ pub fn event_pause_menu(mut cs: ResMut<Cutscenes>, input: Res<GameInput>, cli: R
                 p.skip_requested = true;
             }
         }
+    } else if !cli.capture() && p.frame > 0 && input.has(UiAction::SkipCutscene) && !paused.as_ref().is_some_and(|pz| pz.0) {
+        // DEVIATION (temporary): direct skip while the menu's UI is not drawn.
+        queue.post("core_se_sys_decide_l", crate::player::PLAYER_OBJECT, now_s);
+        info!("cutscene ev{:04x}: skipped (temporary skip key) at frame {}", p.id, p.frame);
+        p.skip_requested = true;
     } else if !cli.capture() && p.frame > 0 && (input.has(UiAction::Pause) || input.has(UiAction::Cancel)) && !paused.as_ref().is_some_and(|pz| pz.0) {
         p.menu = Some(PauseMenu::default());
         if let Some(pz) = paused.as_mut() {

@@ -79,6 +79,19 @@ enum Cmd {
     /// core/coreeff.dat; `all` = every DAT in the install), with the EST ids
     /// that use each type.
     EffKinds { paths: String },
+    /// Field survey: histogram of one field (`fmt` b u8, c i8, h u16, s i16,
+    /// u u32 hex, f f32) at byte `offset` of block slot `slot` (0 PART, 1
+    /// MOVE, 2 EMIF, 3 TEX, 7 FVWK, 8 FWK, 15 MJSG ...) over the records of
+    /// PART type `kind` in `paths` (`all`, `core`, comma separated DATs),
+    /// with example `pack:est:record`s.
+    EstSurvey {
+        kind: i16,
+        slot: usize,
+        offset: usize,
+        fmt: char,
+        #[arg(default_value = "all")]
+        paths: String,
+    },
     /// Run an effect (`core:006`, `sta/ra00.dat:002`) for `frames` steps at
     /// the origin (seed `seed`) and print every object's state each `every`
     /// frames: the translated runtime's numbers (`mgrr_fx::esp`).
@@ -1038,7 +1051,18 @@ fn main() -> Result<()> {
                 println!("  tex {:03}: {n} frames, wtp {} bytes", t.id, t.wtp.map_or(0, <[u8]>::len));
             }
             for m in &pack.models {
-                println!("  model {:04x}: dat {} bytes, dtt {} bytes", m.id, m.dat.len(), m.dtt.map_or(0, <[u8]>::len));
+                let members: Vec<String> = mgrr_formats::dat::Dat::parse(m.dat).map(|d| d.entries.iter().map(|e| e.name.clone()).collect()).unwrap_or_default();
+                println!("  model {:04x}: dat {} bytes, dtt {} bytes, members {members:?}", m.id, m.dat.len(), m.dtt.map_or(0, <[u8]>::len));
+                // Batches (the jack module's index range, `0x009F6260`) and
+                // their materials' shaders.
+                if let Some(wmb) = mgrr_formats::dat::Dat::parse(m.dat).ok().and_then(|d| d.find_ext("wmb").and_then(|e| d.bytes(e)).and_then(|b| mgrr_formats::wmb::Wmb::parse(b).ok())) {
+                    for (i, b) in wmb.batches.iter().enumerate() {
+                        println!("        batch {i}: {b:?}");
+                    }
+                    for (i, mat) in wmb.materials.iter().enumerate() {
+                        println!("        material {i}: {} {:?}", mat.shader_name, mat.textures);
+                    }
+                }
                 let file = mgrr_fx::ModelFile { id: m.id, dat: m.dat.to_vec(), dtt: m.dtt.unwrap_or(&[]).to_vec() };
                 if let Some(mesh) = file.mesh() {
                     let (lo, hi) = mesh.positions.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1]), lo[2].min(p[2])], [hi[0].max(p[0]), hi[1].max(p[1]), hi[2].max(p[2])]));
@@ -1090,6 +1114,59 @@ fn main() -> Result<()> {
             let mut ranked: Vec<(i16, usize)> = total.into_iter().collect();
             ranked.sort_by_key(|r| std::cmp::Reverse(r.1));
             println!("total: {}", ranked.iter().map(|(k, n)| format!("{k}:{n}")).collect::<Vec<_>>().join(" "));
+        }
+        Cmd::EstSurvey { kind, slot, offset, fmt, paths } => {
+            use std::collections::BTreeMap;
+            let list: Vec<String> = if paths == "all" {
+                vfs.files().map(|f| f.0.to_string()).filter(|p| p.ends_with(".dat")).collect()
+            } else {
+                paths.split(',').map(str::to_string).collect()
+            };
+            let mut hist = BTreeMap::<String, (usize, Vec<String>)>::new();
+            let mut absent = 0usize;
+            for path in &list {
+                let Ok((eff, eft)) = eff_pack_bytes(&vfs, path) else { continue };
+                if eff.is_empty() {
+                    continue;
+                }
+                let Ok(pack) = mgrr_formats::eff::EffPack::parse(&eff, eft.as_deref()) else { continue };
+                for e in &pack.ests {
+                    let Ok(t) = mgrr_formats::est::Est::parse(e.data) else { continue };
+                    for (i, r) in t.records.iter().enumerate() {
+                        if r.part().is_none_or(|p| p.kind != kind) {
+                            continue;
+                        }
+                        let Some(b) = r.block(slot) else {
+                            absent += 1;
+                            continue;
+                        };
+                        let g = |n: usize| b.get(offset..offset + n);
+                        let v = match fmt {
+                            'b' => g(1).map(|x| format!("{}", x[0])),
+                            'c' => g(1).map(|x| format!("{}", x[0] as i8)),
+                            'h' => g(2).map(|x| format!("{}", u16::from_le_bytes([x[0], x[1]]))),
+                            's' => g(2).map(|x| format!("{}", i16::from_le_bytes([x[0], x[1]]))),
+                            'u' => g(4).map(|x| format!("{:#010x}", u32::from_le_bytes([x[0], x[1], x[2], x[3]]))),
+                            _ => g(4).map(|x| format!("{}", f32::from_le_bytes([x[0], x[1], x[2], x[3]]))),
+                        };
+                        let Some(v) = v else {
+                            absent += 1;
+                            continue;
+                        };
+                        let h = hist.entry(v).or_default();
+                        h.0 += 1;
+                        if h.1.len() < 4 {
+                            h.1.push(format!("{}:{:03}:{i}", path.trim_end_matches(".dat"), e.id));
+                        }
+                    }
+                }
+            }
+            let mut rows: Vec<_> = hist.into_iter().collect();
+            rows.sort_by_key(|r| std::cmp::Reverse(r.1 .0));
+            for (v, (n, ex)) in rows {
+                println!("{v:>14}: {n:>6}  {}", ex.join(" "));
+            }
+            println!("block absent / short: {absent}");
         }
         Cmd::EffTextures { path, id, out } => {
             let (eff, eft) = eff_pack_bytes(&vfs, &path)?;
