@@ -17,6 +17,7 @@
 //! `docs/player.md`.
 
 pub mod blade;
+pub mod combo;
 pub mod controller;
 pub mod fx;
 pub mod motion;

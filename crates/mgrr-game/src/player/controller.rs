@@ -204,15 +204,14 @@ pub enum HitResult {
     Ignored,
 }
 
-/// Light (X / LMB) and strong (Y / RMB) chains. DEVIATION: the exe's attack
-/// table was not traced; these are the HF blade's 21xx / 22xx motions in
-/// order, chained through their `FlagsTrack` combo windows.
-pub const LIGHT_CHAIN: [&str; 5] = ["pl0010_2100", "pl0010_2101", "pl0010_2120", "pl0010_2121", "pl0010_2122"];
-pub const STRONG_CHAIN: [&str; 3] = ["pl0010_2200", "pl0010_2203", "pl0010_2206"];
-
-/// Stick length above which the character runs (pad units). The keyboard
-/// gives 1000 (run) or 500 with the walk key; inferred.
-pub const RUN_THRESHOLD: f32 = 500.0;
+/// Stick length above which the character runs (pad units): the idle /
+/// attack handlers request action 3 (run) above `DAT_01649284` = 900²,
+/// action 2 (walk) above `kLowerLimitOfWalk` (`0x00C0EB60`).
+pub const RUN_THRESHOLD: f32 = 900.0;
+/// `FlagsTrack` bits the attack handlers test (`0x00A8C760` on `+0x790`):
+/// 5 = home in on the target / stick, 25 = the special window.
+pub const FLAG_HOMING: u32 = 1 << 5;
+pub const FLAG_SPECIAL: u32 = 1 << 25;
 /// Input buffers (ticks) set on a press (`0x00A9A4C0`: 10).
 pub const BUFFER_TICKS: u32 = 10;
 /// Jump take-off speed (m/s). Inferred from footage: a standing jump peaks at
@@ -228,10 +227,19 @@ pub const SHEATHE_DELAY: f32 = 4.0;
 pub const AIR_SPEED_GROUND_JUMP: f32 = 6.0;
 pub const AIR_ACCEL: f32 = 18.0;
 
+/// The attack actions (`docs/player.md` "Attacks", `player::combo`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Chain {
+    /// `0x4F`: a light-string node.
     Light,
+    /// `0x50`: a link between two nodes.
+    Link,
+    /// `0x51`: a strong-tree state.
     Strong,
+    /// `0x52`: the rush.
+    Rush,
+    /// `0x6B` / `0x6C`: the specials of the bit-25 window.
+    Special,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -393,6 +401,20 @@ pub struct Controller {
     moving_ctx: bool,
     /// Effects of this tick (moved into `TickOut::fx`).
     fx: Vec<FxEvent>,
+    /// The light string's current node (`+0x2644`) and the node a link
+    /// leads to (`+0x2648`).
+    combo_node: Option<usize>,
+    combo_pending: Option<usize>,
+    /// The strong tree's state (`+0x263C`, −1 = fresh) and its X flags
+    /// (`+0x2630` / `+0x2638`) for the next `0x51`.
+    strong_state: i32,
+    strong_x_link: bool,
+    strong_x_first: bool,
+    /// The rush (`0x52`): phase, frames left (`+0x920`), budget (`+0x928`),
+    /// Y presses during the start (`+0x948`).
+    rush: (u8, f32, f32, u32),
+    /// The game's LCG for the random string (`0x00DDE2D0`).
+    rng: super::combo::Lcg,
 }
 
 fn wrap_angle(a: f32) -> f32 {
@@ -470,6 +492,13 @@ impl Controller {
             lean: 0.0,
             moving_ctx: false,
             fx: Vec::new(),
+            combo_node: None,
+            combo_pending: None,
+            strong_state: -1,
+            strong_x_link: false,
+            strong_x_first: false,
+            rush: (0, 0.0, 0.0, 0),
+            rng: super::combo::Lcg(0),
         };
         c.player.blend_root = true;
         c.play_id(anim::IDLE, 0.0);
@@ -690,9 +719,118 @@ impl Controller {
         None
     }
 
+    /// Picks the attack an `Act::Attack` request stands for (`player::combo`):
+    /// (action, map unit, blend frames). `step` carries the unit of a
+    /// special.
+    fn resolve_attack(&mut self, chain: Chain, step: u32) -> (Chain, u32, f32) {
+        use super::combo::{pick_next, strong_map, strong_next, NODES, ROOTS, RUSH};
+        match chain {
+            Chain::Light | Chain::Link => {
+                // `0x00C059E0`.
+                let node = match self.combo_node {
+                    None => ROOTS[self.rng.range(0, 2) as usize],
+                    Some(cur) => match pick_next(cur, &mut self.rng) {
+                        Some((next, branch)) => {
+                            if let Some(link) = NODES[cur].link[branch] {
+                                self.combo_pending = Some(next);
+                                return (Chain::Link, link, 0.0);
+                            }
+                            next
+                        }
+                        None => ROOTS[self.rng.range(0, 2) as usize],
+                    },
+                };
+                self.combo_node = Some(node);
+                self.strong_state = -1;
+                // Blend `DAT_0163D214` (1/6 s).
+                (Chain::Light, NODES[node].map, 10.0)
+            }
+            Chain::Strong => {
+                let s = strong_next(self.strong_state, self.strong_x_link, self.strong_x_first);
+                self.strong_state = s;
+                self.combo_node = None;
+                (Chain::Strong, strong_map(s), 6.0)
+            }
+            Chain::Rush => {
+                self.rush = (0, 0.0, 0.0, 0);
+                self.strong_state = 9;
+                (Chain::Rush, RUSH[0], 6.0)
+            }
+            Chain::Special => (Chain::Special, step, 4.0),
+        }
+    }
+
+    /// Starts an attack's unit (the behaviours' state 0): blade drawn,
+    /// buffers consumed, facing the target / stick.
+    fn begin_attack(&mut self, chain: Chain, unit: u32, fade: f32, pad: &PadState, cam_yaw: f32) {
+        self.act = Act::Attack { chain, step: unit as usize };
+        self.drawn = true;
+        self.light_buffer = 0;
+        self.strong_buffer = 0;
+        // Attacks start facing the target (`vtable +0x308(1, .., π)`, a
+        // snap) when one is near, else the stick direction.
+        let stick = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad));
+        match (stick, self.target_yaw(6.0)) {
+            (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
+            (Some(d), _) => self.yaw = d.x.atan2(d.z),
+            (None, Some(t)) => self.yaw = t,
+            _ => {}
+        }
+        if let Some(u) = self.lib.map.get(unit).cloned() {
+            self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror);
+        } else {
+            warn!("attack unit {unit:#x} missing");
+        }
+    }
+
+    /// The attack handlers' transitions (`0x00C088E0` light, `0x00C08B10`
+    /// link, `0x00C0FFA0` + `0x00C08CA0` strong): the next attack, if any.
+    fn attack_transition(&mut self, chain: Chain, w1: bool, w25: bool, x: bool, y: bool) -> Option<Act> {
+        use super::combo::{strong_step, StrongStep, SPECIAL_X, SPECIAL_Y};
+        match chain {
+            Chain::Light | Chain::Link => {
+                if w1 && x {
+                    return Some(Act::Attack { chain: Chain::Light, step: 0 });
+                }
+                if w1 && y {
+                    self.strong_state = -1;
+                    self.strong_x_link = false;
+                    self.strong_x_first = false;
+                    return Some(Act::Attack { chain: Chain::Strong, step: 0 });
+                }
+                (chain == Chain::Light && w25 && x).then_some(Act::Attack { chain: Chain::Special, step: SPECIAL_X as usize })
+            }
+            Chain::Strong => {
+                if self.strong_x_link && w1 && x {
+                    self.combo_node = None;
+                    return Some(Act::Attack { chain: Chain::Light, step: 0 });
+                }
+                match strong_step(self.strong_state, w25, w1, x, y)? {
+                    StrongStep::Next { x_link, x_first } => {
+                        self.strong_x_link = x_link;
+                        self.strong_x_first = x_first;
+                        Some(Act::Attack { chain: Chain::Strong, step: 0 })
+                    }
+                    StrongStep::Rush => Some(Act::Attack { chain: Chain::Rush, step: 0 }),
+                    StrongStep::Special => Some(Act::Attack { chain: Chain::Special, step: SPECIAL_Y as usize }),
+                }
+            }
+            Chain::Rush | Chain::Special => None,
+        }
+    }
+
     /// Enters `act` and starts its motion.
     fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
         let prev = self.act;
+        if !matches!(act, Act::Attack { .. }) {
+            // DEVIATION (inferred): a string ends when Raiden leaves the
+            // attacks (the exe clears `+0x2644` / `+0x263C` in the attack
+            // chooser `0x00C070A0`; the idle reset was not traced).
+            self.combo_node = None;
+            self.strong_state = -1;
+            self.strong_x_link = false;
+            self.strong_x_first = false;
+        }
         if act != Act::Blade && self.blade.take().is_some() {
             // Left Blade Mode without its exit (a fall): stop the slow.
             self.slow.end();
@@ -831,24 +969,8 @@ impl Controller {
             }
             Act::Vault => {}
             Act::Attack { chain, step } => {
-                self.drawn = true;
-                self.light_buffer = 0;
-                self.strong_buffer = 0;
-                // Attacks start facing the stick direction, or the target
-                // (the auto-target / lock-on, `0x00A81330`) when it is near
-                // and the stick is neutral or points at it.
-                let stick = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad));
-                match (stick, self.target_yaw(6.0)) {
-                    (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
-                    (Some(d), _) => self.yaw = d.x.atan2(d.z),
-                    (None, Some(t)) => self.yaw = t,
-                    _ => {}
-                }
-                let name = match chain {
-                    Chain::Light => LIGHT_CHAIN[step % LIGHT_CHAIN.len()],
-                    Chain::Strong => STRONG_CHAIN[step % STRONG_CHAIN.len()],
-                };
-                self.play_motion(name, false, 3.0, 0.0, Vec3::ONE);
+                let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
+                self.begin_attack(chain, unit, fade, pad, cam_yaw);
             }
             Act::Sheathe => {
                 self.play_id(anim::SHEATHE, 5.0);
@@ -1274,24 +1396,47 @@ impl Controller {
             Act::Fall { ninja } => {
                 self.steer_air(dir, pad, ninja, &k, target_yaw);
             }
-            Act::Attack { chain, step } => {
+            Act::Attack { chain, .. } => {
                 let (f0, _) = self.player.flags();
-                let wants = if self.light_buffer > 0 {
-                    Some(Chain::Light)
-                } else if self.strong_buffer > 0 {
-                    Some(Chain::Strong)
-                } else {
+                let (w1, w25) = (f0 & flag0::COMBO != 0, f0 & FLAG_SPECIAL != 0);
+                let (x, y) = (self.light_buffer > 0, self.strong_buffer > 0);
+                // Homing in the bit-5 window (the behaviours' state 1): toward
+                // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
+                // (`vtable +0x308(0.3, 0.1°, 16°)`).
+                if f0 & FLAG_HOMING != 0 {
+                    if let Some(t) = self.target_yaw(6.0) {
+                        self.yaw = turn_toward(self.yaw, t, 0.3, 0.139_626, 0.0);
+                    } else if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, 0.3, 0.279_253, 0.001_745_33);
+                    }
+                }
+                let parry = self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
+                let next = if parry || (pad.held(action::BLADE_MODE) && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
                     None
+                } else {
+                    self.attack_transition(chain, w1, w25, x, y)
                 };
+                if chain == Chain::Rush {
+                    self.rush_tick(pad);
+                }
                 if pad.held(action::BLADE_MODE) && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
                     self.enter(Act::Blade, pad, cam_yaw);
                 } else if self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
                     // Parry out of an attack (`0x00B8CD60` from the attack steps).
                     self.enter(Act::Guard, pad, cam_yaw);
-                } else if let (Some(c), true) = (wants, f0 & flag0::COMBO != 0) {
-                    let next_step = if c == chain { step + 1 } else { 0 };
-                    let len = if c == Chain::Light { LIGHT_CHAIN.len() } else { STRONG_CHAIN.len() };
-                    self.enter(Act::Attack { chain: c, step: next_step % len }, pad, cam_yaw);
+                } else if let Some(n) = next {
+                    self.enter(n, pad, cam_yaw);
+                } else if chain == Chain::Link && self.player.finished() {
+                    // `0x00B97F00` end: the pending node through `0x4F`
+                    // (blend `DAT_0163B71C`, 4 frames).
+                    if let Some(n) = self.combo_pending.take() {
+                        self.combo_node = Some(n);
+                        self.begin_attack(Chain::Light, super::combo::NODES[n].map, 4.0, pad, cam_yaw);
+                    } else {
+                        self.enter(Act::Idle, pad, cam_yaw);
+                    }
+                } else if chain == Chain::Rush && self.rush.0 < 2 {
+                    // The rush runs its own phases (`rush_tick`).
                 } else if self.jump_buffer > 0 && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
                     self.enter(Act::Jump { ninja: false }, pad, cam_yaw);
                 } else if f0 & flag0::MOVE_CANCEL != 0 && moving {
@@ -1428,6 +1573,50 @@ impl Controller {
     /// The run's own contact effect is EST 12 (`RunStatePl0010_execute`),
     /// empty in the retail pack; walk and idle start none. The start motion
     /// adds EST 10 at frame 16 (`DashStatePl0010_execute`).
+    /// The rush (`0x52`, `0x00B986A0` + input `0x00C09080`): Y presses after
+    /// frame 10 of the start (`+0x948`) lead into the loop (else straight
+    /// to the finish); the loop lasts 60 frames, 30 more per Y while its
+    /// 120-frame budget lasts, then the finish.
+    fn rush_tick(&mut self, pad: &PadState) {
+        use super::combo::RUSH;
+        let y = pad.pressed(action::STRONG_ATTACK);
+        match self.rush.0 {
+            0 => {
+                if y && self.player.frame() > 10.0 {
+                    self.rush.3 += 1;
+                }
+                if self.player.finished() {
+                    if self.rush.3 == 0 {
+                        self.rush.0 = 2;
+                        self.play_id_fade(RUSH[2], 2.0);
+                    } else {
+                        self.rush = (1, 60.0, 120.0, self.rush.3);
+                        self.play_id_fade(RUSH[1], 2.0);
+                    }
+                }
+            }
+            1 => {
+                if y && self.rush.2 > 0.0 {
+                    self.rush.1 = 30.0;
+                }
+                self.rush.1 -= 1.0;
+                self.rush.2 -= 1.0;
+                if self.rush.1 < 0.0 {
+                    self.rush.0 = 2;
+                    self.play_id_fade(RUSH[2], 2.0);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Plays map unit `id` with an explicit blend (the attack behaviours pass
+    /// theirs to `Behavior_requestAnimationByMap`).
+    fn play_id_fade(&mut self, id: u32, fade: f32) -> bool {
+        let Some(u) = self.lib.map.get(id).cloned() else { return false };
+        self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror)
+    }
+
     fn foot_effects(&mut self, pad: &PadState, frame_before: f32) {
         let held = pad.held(action::NINJA_RUN);
         if matches!(self.act, Act::NinjaRun | Act::Land | Act::Vault) {
