@@ -287,9 +287,14 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 42 | 25 | 197 |
-| Type helpers (model shader jack, shells, debris, strips, trails, tiles, globals, owner stops) | 65 | 50 | 15 | 0 |
-| **Total** | **426** | **152 (36%)** | **67** | **207** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 59 | 14 | 191 |
+| Type helpers (model shader jack, shells, debris, strips, trails, tiles, globals, owner stops) | 72 | 57 | 15 | 0 |
+| **Total** | **433** | **176 (41%)** | **56** | **201** |
+
+Part 3 (`fx-1to1-c`): the effect controller's stops (`0x00EAA5B0` by id,
+`0x00EAA6E0` all) with Raiden's state stops wired, the motion-bound list
+`+0x7A0` traced (`0x00AA36F0`), the 10 s cleanup removed; types 6 / 21
+(strips) and 27 / 29 / 31 / 33 / 50 (trails) translated.
 
 Part 2 (`fx-1to1`, 2026-10-05) added types 11 / 12 (effect models + the
 `ModelShaderJack`), 60 (shells), 32 (debris), 5 / 34 (two-point strips),
@@ -398,7 +403,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00F43B00` / `0x00F42180` | object creation | P | pools not modelled |
 | `0x00EF79A0` | instance age / lifetime / stop countdown | T | same as `0x00EDB270` |
 | `0x00EDBE30` | stop (delay, fade; `MOVE` bytes 0x152 / 0x153 override) | T | `Esp::stop`; `+0x6C` 0x20 guard taken from the caller |
-| `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id) | P | `EffectInstance::fade_out`; which game objects stop which effects is not traced (`sim.rs` keeps its 10 s cleanup of endless objects) |
+| `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id; `0x009E8560` all but type 101) | P | `EffectInstance::fade_out` / `stop_objects`, `Effects::fade_owner` / `stop_id`; `0x009E8560` not; callers: `docs/fx.md` "Owner stops" (no 10 s cleanup any more) |
 | `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
 | `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | objects outlive their instance (no kill on its death, `0x00EF79A0` only ends the instance); an object without lifetime / fade (core 131 record 6, a screen flash) ends only by an owner stop: its controller (`+0x84`) lists it (`0x00EAA260` → `+0x98`) and `0x00EAA5B0` / `0x00F430B0` fade it (`0x00EDBE30`); game objects call these (`0x00A8C9B0` / `0x00A8C9F0` from ~100 character-code sites, script wrappers `0x00DFFCD0..` with owner 0x80000000 = all at phase changes). `sim.rs` keeps its 10 s cleanup until those owners call `Effects::fade_owner` |
 
@@ -433,12 +438,14 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 functions the first survey missed. Types whose update is `0x00F12A40` (0,
 18, 39, 51, 52, 117, 118) step exactly as translated. Translated classes
 below; still on the older per-class code in `sim.rs` (**P**): spawners 1 /
-2, trails 27 / 29 / 31 / 33 / 50, bursts 40 / 42 / 43 / 46 / 48, ambient 7,
-flag 105. Not run: 6 / 21 (strips with other point sources), 26 (a force
+2, bursts 40 / 42 / 43 / 46 / 48, ambient 7, flag 105. Not run: 26 (a force
 field registered in the manager's 32-slot list `+0x1C10` by `0x00ECB4F0`;
-its reader is not found), 36, 44, 47, 100 (range light: draw type 0x49 /
-0x4A, `0x009D6170` / `0x009D6280` constants, the `g_ViewPos` source not
-traced), 101, 103, 109, 135, ...
+its reader is not found), 36 (`docs/fx.md`: a type-27 line to a bone; its
+walker `0x00EF35D0` decompiles garbled), 44 (local screen blur, `0x00F24BA0`
+/ `0x00F2BD60`), 47 (model parts, `0x00EF5B10` / `0x00EF5CA0` /
+`0x00ECA280`; drawn as a plain effect model), 100 (range light: draw type
+0x49 / 0x4A, `0x009D6170` / `0x009D6280` constants, the `g_ViewPos` source
+not traced), 101, 103, 109, 135, ...
 
 Effect models (types 11 / 12; `crates/mgrr-fx/src/esp_model.rs`, output
 `ModelDraw` = `Effects::models`, drawn by the model renderer; the fx pass
@@ -490,6 +497,8 @@ Two-point strips (types 5 / 34; `crates/mgrr-fx/src/esp_strip.rs`):
 | `0x00F13B20` / `0x00F1A9B0` | updates | P | the parent motion `+0x3B0` not added; 34's stop test `0x00ED90D0` *inferred* as `0x00ED7C20` |
 | `0x00EE29D0` / `0x00ED6550` | Hermite positions / UVs | T | including the game's A/B mix-up for short segments |
 | `0x00EE3FD0` / `0x00ED6FF0`, `0x00E13960` | natural-spline bands / UVs, factor table | T / P | the UV mode-1 terms `0x01EE11F8` / `FC` (never written) taken as 0 |
+| `0x00F2E930` / `0x00F144A0` / `0x00EEDD30` | type 6 init / update / bands: one history per bone of the chain min(bone, `FWK` s3) ..= max, longest segment `FVWK` f3 · 0.1, a spline band between neighbouring histories | T / T / T | `StripProxy::init_6`; `FVWK` f0..f2 and byte 0x10 stored only, as in the exe |
+| `0x00F34820` / `0x00F17AE0` / `0x00F29990` | type 21 init / update / draw: centre history, `FWK` s3 the frames it grows, `FVWK` UV scrolls; the edges ± `normalize(view × segment)` · width (head `+0x100` → tail `+0x104`) | T / P / P | `init_21`, `vertices_21`; parent motion `+0x3B0` not added; the view direction taken as the camera forward |
 
 Trails (types 3 / 24; `crates/mgrr-fx/src/esp_trail.rs`):
 
@@ -499,6 +508,11 @@ Trails (types 3 / 24; `crates/mgrr-fx/src/esp_trail.rs`):
 | `0x00F12E40` / `0x00F2A260` → `0x00F233D0` | updates | P | parent motion not added |
 | `0x00F18340` | 24's ray-tested bounces / ground plane | P | the hit is not turned back into bone space (`0x00EFD1F0`) |
 | `0x00EE0D40` / `0x00ED5520` / `0x00ED6110` | ribbon / UVs / scroll | T | |
+| `0x00F34FF0` / `0x00F18F60`, `0x00EF1980` / `0x00ED8880` / `0x00ED89F0` | type 27: type 3's history kept raw (`+0x4A0`), jittered into the drawn one (`FVWK` f1..f3, `FWK` byte 0x10 period, 0x11 ends) | T / P, T | parent motion not added; the random is the object's generator (*inferred*) |
+| `0x00F35560` / `0x00F19B60` | type 29: the points through each bone of a chain (n − 3 bones) or through two bones (`FWK` s7 / byte 0x10) | T / T | |
+| `0x00F358C0` / `0x00F1A100`, `0x00ED8FA0` | type 31: a rope (pull `FVWK` f0, segment f1, damping f2, gravity f3..f5 in the world / bone / root frame, the segment's rate f6 after `FWK` s6 frames; ends when it reaches 0) | T / T, T | |
+| `0x00F35FA0` / `0x00F1A6E0` | type 33: the history in the bone's space, drawn through its current matrix | T / T | |
+| `0x00F38380` / `0x00F1D470`, `0x00EDA250` | type 50: type 29's points, the chain's length for the V scale (UVs without U scroll) | T / T, P | UV mode-1 constants `0x018D6B6C` / `70` taken as type 3's |
 
 Others:
 
@@ -508,7 +522,9 @@ Others:
 | `0x00F34080` / `0x00F17700` / `0x00F342B0` | type 19 (projected: bone-anchored mode 1, world mode 0) | T / T / P | occlusion query not run; behind the camera hidden |
 | `0x00F34D30` / `0x00F18B70` | type 25: event id = `(s0 · 10000 + s1) · 10000 + s2`, posted at the object (`0x00E5E130`), s3 = 1 follows (`0x00E58E40`) | T / P | owner-visibility gate (byte 0x10) not applied |
 | `0x009D94E0` / `0x009D95D0` / `0x009CF120` | type 114: global value request by priority | T | `0x009F3EC0` stores it in `0x01BE5568`; its reader is not found |
-| `0x00F430B0` / `0x00EAA5B0` | owner stops (all / by owner / by controller list `+0x84` → `+0x98`) | T / P | `Effects::fade_owner`; the game objects' call sites (`0x00A8C9B0` / `0x00A8C9F0`, script `0x00DFFCD0..`) are gameplay code |
+| `0x00F430B0` / `0x00EAA5B0` | owner stops (all / by owner / by controller list `+0x84` → `+0x98`) | T / T | `Effects::fade_owner` / `stop_id`; Raiden's call sites (`0x00A8C9B0` from `IdleStatePl0010_enter`, `RunStatePl0010_enter`, `ZangekiStatePl0010_exit`) wired |
+| `0x00EAA6E0` | stop all of a controller but movement flag 0x8000 (the model's `0x00A8CA80`, the enemies' member controllers) | T | `Effects::stop_all`; the enemies' calls not wired |
+| `0x00AA36F0` → `0x00A8C9F0` | the model's motion-bound list `+0x7A0`: starts with an animation-map handle (`+0x144`) stop at fade 0 when the motion ends | P | `release_motion` stands in; which starts carry the handle not traced |
 
 Attribute calls (type 104, `EffectHitSystemProxy`; `crates/mgrr-fx/src/esp_attr.rs`,
 the surface test and `EffectAttr.bxm` lookup in `mgrr-game` `Effects::run_attr_call`):
