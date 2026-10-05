@@ -357,6 +357,7 @@ pub fn boss_tick(
         let Some(r) = brain.ray_mut() else { continue };
         if !active {
             r.missiles.clear();
+            r.pods.clear();
             continue;
         }
         for req in std::mem::take(&mut r.missiles) {
@@ -367,6 +368,14 @@ pub fn boss_tick(
                 a.lock().set_position(object, req.from);
             }
             queue.post("em0200_se_atk_missile_fire", object, now);
+        }
+        // The roof's pod bullets (`0x00556010` / `0x00557130`, damage param
+        // `0x18`).
+        for pod in std::mem::take(&mut r.pods) {
+            let damage = crate::enemy::assets::param_damage(&r.params, 0x18, r.difficulty).unwrap_or(ray::DEFAULT_DAMAGE).max(1);
+            b.stats.missiles += 1;
+            crate::enemy::gun::spawn_pod(&mut commands, pod.from, pod.dir, pod.speed, damage, b.stats.missiles);
+            debug!("RAY pod bullet from {:?} along {:?} at tick {}", pod.from, pod.dir, clock.tick);
         }
         if let Some((frames, rate)) = r.slow.take() {
             // `FUN_00B7AB80(60, 0.01)`: the world nearly stops (the parry's chance).

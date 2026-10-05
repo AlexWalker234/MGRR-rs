@@ -279,7 +279,7 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 |---|---|---|
 | Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
 | Mesh cutter | `MeshCut_*` on a 30 MB work heap | `mgrr-cut` (own algorithm); piece limit 96, min size 8 cm *(inferred)* |
-| Cut plane | `0x00BD43F0` at the slash's cut frame: the screen line clipped and unprojected, origin 1.35 m ahead of Raiden's root, roll = line angle + ?, pitch `+0x374`, sent with size 2.0 (`0x00DFFB90`); not translated | through the aim camera's line of sight at the cut angle, reach 4.5 m *(inferred)* |
+| Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
 | Cut face UVs | css atlas mapping not traced | box projection onto the atlas view the plane faces *(inferred)* |
 | Separation / anchoring | not traced | 0.9 m/s + 0.6 m/s swing, tall objects keep their base *(inferred)* |
 | Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |

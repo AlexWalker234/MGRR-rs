@@ -1002,21 +1002,18 @@ impl Controller {
                 2.0
             };
             let r = self.rng.range(0, 0x7FFF) as f32 / 32767.0;
-            let unit = if p <= 1.6 || r <= 0.4 {
-                // DEVIATION: the three-unit blend node plays its nearest
-                // unit (no 3-way blend in our motion player).
-                if p < 0.5 {
-                    0x509
-                } else if p < 1.5 {
-                    0x508
-                } else {
-                    0x507
+            self.zandatsu_short = true;
+            if p <= 1.6 || r <= 0.4 {
+                // The node's children sit at 0 (`0x509`), 1 (`0x508`) and 2
+                // (`0x507`), the parameter `p` (`0x00A947E0`): played as the
+                // 1-D node around `0x508` with the others at ∓60.
+                self.play_id_fade(0x508, 10.0);
+                if let (Some(left), Some(right)) = (self.unit_track(0x509), self.unit_track(0x507)) {
+                    self.player.lean = Some(super::motion::Lean { left, right, param: (p - 1.0) * super::motion::LEAN_RANGE });
                 }
             } else {
-                0x525
-            };
-            self.zandatsu_short = true;
-            self.play_id_fade(unit, 10.0);
+                self.play_id_fade(0x525, 10.0);
+            }
         } else {
             self.zandatsu_short = false;
             self.play_id(anim::ZANDATSU, 2.0);
@@ -1573,7 +1570,7 @@ impl Controller {
         match b.phase {
             Phase::Ready => b.ready_slows(&self.blade_params, &mut self.slow, frame_before, frame),
             Phase::Slash { angle, cut_done: false } if frame >= blade::CUT_FRAME => {
-                out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap));
+                out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap, b.pitch));
                 out.blade_slash = Some(blade::screen_line(angle, b.swap));
                 b.phase = Phase::Slash { angle, cut_done: true };
                 // `0x00BE6000`: every cut re-arms the Blade Mode slow.

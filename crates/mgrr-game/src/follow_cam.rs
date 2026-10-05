@@ -32,11 +32,13 @@
 //! up) for the callers and is `-ax`. The yaw (`+0x364`) is `atan2(dx, dz)` of
 //! the view direction in both.
 //!
+//! Translated but not driven (nothing in the port sets them yet): the
+//! camera override slots (`0x00DBE570`, `0x00DA5CD0` → [`apply_overrides`]),
+//! the blend between states (`0x00DB8AD0` / `0x00DA0060` / `0x00DA6B30` →
+//! [`state_blend_weight`]), the hand-held sway (`0x00DBE1B0` → [`Sway`]).
 //! DEVIATION / not translated yet: the wall steering while running along
-//! walls (`0x00DCC900` / `0x00DCA7C0`), the camera override slots
-//! (`0x00DBE570`, `0x00DA5CD0`), the camera blend between states
-//! (`0x00DB8AD0`), the high-target pitch case of `0x00DD0E40`, the hand-held
-//! sway (`0x00DBE1B0`) and every other `Camera::State*` (lock-on is still the
+//! walls (`0x00DCC900` / `0x00DCA7C0`), the high-target pitch case of
+//! `0x00DD0E40` and every other `Camera::State*` (lock-on is still the
 //! inferred overlay below, Blade Mode the aim view).
 
 use crate::collision::CollisionWorld;
@@ -914,6 +916,111 @@ pub fn aim_blend(w: f32) -> f32 {
     w * w * (3.0 - 2.0 * w)
 }
 
+/// `0x00DA6B30`: the camera's eased blend curve for `t` in 0..1 with
+/// sharpness `k` (< 10): a mix, weight `k` × 0.1, of a half-cosine S curve
+/// and the straight line, in two halves around 0.5. The state change blend
+/// (`0x00DB8AD0`) uses it with `k` = 1.4 when `+0x8C8` is 2, else the
+/// straight line. (`k` ≥ 10 takes a `_CIpow` branch, not translated.)
+pub fn state_blend_curve(t: f32, k: f32) -> f32 {
+    // The same curve as `0x00DA58C0` with its mix at k / 10.
+    s_curve(t, k * 0.1)
+}
+
+/// `0x00DB8AD0` / `0x00DA0060`: the blend from the previous state's view to
+/// the new one over `frames` (`+0x37C`); `elapsed` (`+0x380`) counts up by
+/// the frame; the weight is linear, or eased by [`state_blend_curve`] (1.4)
+/// in mode 2. Every field of the view (eye, target, up, the rest of the
+/// 0x40-byte block, distance `+0x4A4`, field of view `+0x4A8`) is lerped.
+pub fn state_blend_weight(elapsed: f32, frames: f32, eased: bool) -> Option<f32> {
+    if elapsed >= frames || frames <= 0.0 {
+        return None;
+    }
+    let t = elapsed / frames;
+    Some(if eased { state_blend_curve(t.clamp(0.0, 1.0), 1.4) } else { t })
+}
+
+/// `0x00DBE1B0`: the hand-held sway of the final view. Every 18 frames new
+/// goals (random −1..1 × the amplitude `+0x30`, 0.25° while
+/// `0x00DB5740` holds) for the pitch / yaw; each frame the angles move
+/// 5 % of the way (`a = a × 0.95 + goal × 0.05`); the target is turned by
+/// them about the eye (X, then Y, then Z, in the view's frame) at its
+/// distance. Its switch (`*this`) is set by no state the port runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Sway {
+    pub amplitude: f32,
+    pub timer: f32,
+    pub goal: [f32; 3],
+    pub angles: [f32; 3],
+}
+
+impl Sway {
+    /// One frame; `rand` draws −1..1. Returns the swayed target.
+    pub fn apply(&mut self, eye: Vec3, target: Vec3, frames: f32, small: bool, mut rand: impl FnMut() -> f32) -> Vec3 {
+        let amp = if small { 0.004_363_32 } else { self.amplitude };
+        self.timer -= frames;
+        if self.timer <= 0.0 {
+            self.timer = 18.0;
+            self.goal[0] = rand() * amp;
+            self.goal[1] = rand() * amp;
+        }
+        for i in 0..3 {
+            self.angles[i] = self.goal[i] * 0.05 + self.angles[i] * 0.95;
+        }
+        let d = target - eye;
+        let dist = d.length();
+        if dist <= 0.0 {
+            return target;
+        }
+        let view = Quat::from_rotation_arc(Vec3::Z, d / dist);
+        let r = Quat::from_rotation_z(self.angles[2]) * Quat::from_rotation_y(self.angles[1]) * Quat::from_rotation_x(self.angles[0]);
+        eye + (view * (r * Vec3::Z)).normalize() * dist
+    }
+}
+
+/// One of the three camera override slots (0x40 bytes each): pitch goal
+/// `+0x28` / rate `+0x2C`, a point `+0x10` the yaw turns to at rate
+/// `+0x24`, distance goal `+0x30` / rate `+0x34`. Rate 0 = slot off.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct OverrideSlot {
+    pub point: Vec3,
+    pub yaw_rate: f32,
+    pub pitch: f32,
+    pub pitch_rate: f32,
+    pub dist: f32,
+    pub dist_rate: f32,
+}
+
+/// The slots' step limits (`0x018BC3FC` pitch / yaw, stride 12;
+/// `0x018BC420` distance): 30°, 30°, 2° a frame; distance unlimited.
+pub const OVERRIDE_MAX_ANGLE: [f32; 3] = [std::f32::consts::FRAC_PI_6, std::f32::consts::FRAC_PI_6, 0.034_906_6];
+
+/// `0x00DBE570` (angles, from `0x00DC4950` / `0x00DC0FF0` / `0x00DCEE20`)
+/// / `0x00DA5CD0` (distance): the first slot with a pitch rate pulls the
+/// pitch (`approach_angle`), the first with a yaw rate turns the yaw
+/// toward halfway to the direction of its point (and the pitch toward it
+/// when that slot has no pitch rate, not below −80°), the first with a
+/// distance rate lerps the distance. The slots' writers (events / areas)
+/// were not located: nothing sets them in the port.
+pub fn apply_overrides(slots: &[OverrideSlot; 3], eye: Vec3, pitch: &mut f32, yaw: &mut f32, dist: &mut f32) {
+    if let Some((i, s)) = slots.iter().enumerate().find(|(_, s)| s.pitch_rate != 0.0) {
+        *pitch = approach_angle(*pitch, s.pitch, s.pitch_rate, OVERRIDE_MAX_ANGLE[i]);
+    }
+    if let Some((i, s)) = slots.iter().enumerate().find(|(_, s)| s.yaw_rate != 0.0) {
+        let d = s.point - eye;
+        let want_yaw = d.x.atan2(d.z);
+        let want_pitch = -(d.y.atan2(Vec3::new(d.x, 0.0, d.z).length()));
+        let mid = wrap(wrap(want_yaw - *yaw) * 0.5 + *yaw);
+        let max = OVERRIDE_MAX_ANGLE[i];
+        *yaw = approach_angle(*yaw, mid, s.yaw_rate, max);
+        if s.pitch_rate == 0.0 {
+            *pitch = approach_angle(*pitch, want_pitch, s.yaw_rate, max).max(-1.396_263);
+        }
+    }
+    if let Some(s) = slots.iter().find(|s| s.dist_rate != 0.0) {
+        *dist = s.dist * s.dist_rate + (1.0 - s.dist_rate) * *dist;
+    }
+}
+
 /// The eye offset at exe pitch `ax`, yaw `yaw` and distance `d`
 /// (`(0, 0, −d)` rotated about X then Y, `0x00DDC1D0` order 5).
 pub fn eye_offset(ax: f32, yaw: f32, d: f32) -> Vec3 {
@@ -1486,6 +1593,45 @@ pub fn wall_test(world: &CollisionWorld, player_pos: Vec3, eye: Vec3, target: Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn state_blend_curve_ends_and_middle() {
+        assert!(state_blend_curve(0.0, 1.4).abs() < 1e-6);
+        assert!((state_blend_curve(0.5, 1.4) - 0.5).abs() < 1e-6);
+        assert!((state_blend_curve(1.0, 1.4) - 1.0).abs() < 1e-5);
+        // Slower than the line at the start (the S curve's part).
+        assert!(state_blend_curve(0.1, 1.4) < 0.1);
+        assert_eq!(state_blend_weight(10.0, 10.0, true), None);
+        assert_eq!(state_blend_weight(5.0, 10.0, false), Some(0.5));
+    }
+
+    #[test]
+    fn override_slots() {
+        let mut slots = [OverrideSlot::default(); 3];
+        let (mut p, mut y, mut d) = (0.0, 0.0, 5.0);
+        apply_overrides(&slots, Vec3::ZERO, &mut p, &mut y, &mut d);
+        assert_eq!((p, y, d), (0.0, 0.0, 5.0));
+        slots[2].pitch = 1.0;
+        slots[2].pitch_rate = 1.0;
+        slots[1].dist = 9.0;
+        slots[1].dist_rate = 0.5;
+        apply_overrides(&slots, Vec3::ZERO, &mut p, &mut y, &mut d);
+        // Slot 2 steps at most 2° a frame.
+        assert!((p - OVERRIDE_MAX_ANGLE[2]).abs() < 1e-6);
+        assert!((d - 7.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn sway_keeps_the_distance() {
+        let mut s = Sway { amplitude: 0.05, ..Default::default() };
+        let mut k = 0.7f32;
+        let t = s.apply(Vec3::ZERO, Vec3::new(0.0, 0.0, 4.0), 1.0, false, || {
+            k = -k;
+            k
+        });
+        assert!((t.length() - 4.0).abs() < 1e-4);
+        assert!(t != Vec3::new(0.0, 0.0, 4.0));
+    }
 
     fn table() -> CamFactors {
         let base = CamFactor {

@@ -195,9 +195,17 @@ soldier's own perception sends message 1 / 2 (`0x00A85670`, `0x00A85780`; queued
 The receiver's handler (`0x00B403F0`) turns 1 into a notice at that point (level 2 only
 from below, `0x00A883F0` ? `0x00A88180`: the look of `Em0010_onNotice`) and 2 into
 battle; a received message is not passed on. *(inferred)*: delivery on the next tick
-(the queue's dispatch was not traced). Not translated: the noise test (`0x00C46EF0`),
-the sight sharing between members (`0x00A88C40`), and the search-point stack with its
-drop-back timer (`0x00A88620`, `0x00A87BA0`, `0x00B3FF10`), so levels do not drop back.
+(the queue's dispatch was not traced). **Sight sharing** (`0x00A88C40`): a soldier
+whose `SetFlag` has 0x8000 goes to battle when a corps member in battle (*inferred* for
+the member's flag `+0xDD8` 0x200000) stands in either of its cones (feet to 1.7 m, line
+of sight); one sharing a frame. **The search-point stack** (`+0x10`, `0x00A82D70` /
+`0x00A87BA0` / `0x00A88620`): (level, frames) entries, the timer runs down and pops;
+the search's end (`0x00B40AF0`) pushes (4, 600) + (2, 600) or (3, 600) + (2, 600) —
+translated (`caution::SearchStack`) but not fed, and the reader of the entries' level
+(the drop back itself) was not located, so levels still do not drop back. The
+`SetInfo` views go over the table rows of levels 1 and 2 when their distance is above
+0 (`0x00B2EC00`). Not translated: the noise test (`0x00C46EF0`: noise sources'
+sweeps within 10 m; the sources' writers not traced).
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, the parts R-00 needs): hit points down, battle at
 once, death at 0. Otherwise the reaction is knock-down (launch), heavy, or light. The hit
@@ -219,10 +227,16 @@ in battle it is in the right hand (bone 9, `_0001`), and the body shows `hand_ma
   after battle parameter `0x8E` + random up to `0x8F` frames, then one every 6 frames
   (`0x0163D2F8`) while the magazine (`0x9B` rounds, `0x00B4D140`) lasts, then the
   reload `0x2000E`. A shot needs battle, the soldier's own cooldown, ≤ 40 m and a
-  clear line (`0x00B30D00`). Rounds damage by battle parameter `0x10` (34 on Normal).
+  clear line (`0x00B30D00`). The round (`0x00B38210`, fired by the update `0x00B51460`
+  on `+0x12D8`): from the gun bone + (0, 0.01, 0.39), 0.8 m a frame with drag 0.998,
+  range 100 (125 frames), damage 3, spread ±1.5° (±3.5° while the soldier is off
+  screen, `0x00B2E440`); a pool bullet (`0x00AE0640` / `0x00AD2750`).
 * **RPG**: the wait `0x30000` (`6005`, think `0x00B57F20`), "RPG FIRE" `0x3000B`
   (`0x00B477B0`: warning line, aim for `0x8E` + random `0x8F` frames, fire through
-  `0x00B38500` — the rocket at the target, damage `0x7D`), reload `0x3000C`.
+  `0x00B38500` — the rocket at the target, damage `0x7D`), reload `0x3000C`. The rocket
+  (`BehaviorBulletBase` kind `0xF`, `0x00AD7100`): 1.2 m a frame, speed × 0.96^dt +
+  0.005 a frame for 2 frames then + 0.02 (cruise 0.5), homing beyond 3 m ahead by
+  min(0.1 × angle, 3°) a frame, range 300, hit sweep 0.15 m, exploding at the end.
 * **Projectiles** (`gun.rs`): muzzle flash (EST 0 of the weapon's pack), the sounds of
   `SeBullet.bxm` (`wp0040_se_gun_fire`, `core_se_bullet_pass`; `wp1000_se_rpg7_fire` /
   `_pass` / `_exp`), tracers drawn as streaks, the rocket's smoke (EST 1 of `wp1003`).
@@ -285,9 +299,9 @@ Raiden twice a second.
 | Notice | action 4 runs to the noticed point (`0x2C` / `0x2D`) | looks; the manager's meter decides battle | run-to not traced |
 | Brain | `Em0010_thinkBlade` with the caution manager's group tactics, paths | the blade branch (simplified `canAttack`: own cooldown + one attacker at a time) | tactics not traced |
 | Gun thinks | `0x00B57760` / `0x00B57F20` with cover, side walks, run-ups | wait / walk / run toward the target, bursts and rockets when they may shoot | partly traced |
-| Projectiles | `BehaviorBulletBase`, `Em0010RPGBullet` | our segments: 90 / 30 m/s, spread, 3 m blast, tracer streaks | bullet objects not traced |
+| Projectiles | `BehaviorBulletBase`, the bullet pool, flying along the gun bone | the exe's speeds, drag, ranges, spreads, damage, rocket homing (`gun.rs`); aimed at Raiden; the rifle sweep 0.05 m, 3 m blast, tracer streaks | the aim layers not blended; `"balkan"` sweep size and the blast not traced |
 | Gekko turns | side by the target's angle | turn motion `0x3F` for the target on the left, `0x42` on the right | sides not verified |
-| Group alert | messages 1 / 2 to the corps (`0x00A85670`, handler `0x00B403F0`) | the same, delivered next tick | the queue's dispatch; the sight sharing `0x00A88C40` |
+| Group alert | messages 1 / 2 to the corps (`0x00A85670`, handler `0x00B403F0`) | the same, delivered next tick; the sight sharing `0x00A88C40` | the queue's dispatch; the comrade flag `+0xDD8` 0x200000 taken as "in battle" |
 | Difficulty | `Difficulty` bits, battle parameter columns | bit *n* = difficulty *n* (0 Easy .. 4 Revengeance) | inferred from the data |
 | `em0220` and the others | their classes | not spawned (warning) | later |
 | RNG | the game's generator (`0x00DDE2A0` / `0x00DDE2D0` / `0x00DDE300`) | xorshift per soldier | deterministic captures |
