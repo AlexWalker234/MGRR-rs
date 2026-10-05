@@ -251,6 +251,11 @@ pub enum Chain {
     Rush,
     /// `0x6B` / `0x6C`: the specials of the bit-25 window.
     Special,
+    /// `0x61`: the directional attack at a target off to the side / behind.
+    Directional,
+    /// The skill attacks (`0x69` / `0x74` / `0x6E` / `0x75` / `0x53`), one
+    /// unit each here.
+    Skill,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -450,6 +455,17 @@ pub struct Controller {
     /// Pad rumble requested this tick (`FUN_00DDA360`: strength, second
     /// motor, frames).
     pub rumble: Option<(f32, f32, u32)>,
+    /// The stick command detector (`0x00B84E50`).
+    pub stick_cmd: super::combo::StickCommands,
+    /// Owned skills (`super::combo::skill`), 0 on a new save.
+    pub skills: u32,
+    /// `+0xE84`: frames the light attack has been held.
+    light_held: f32,
+    /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
+    dir_side: usize,
+    dir_alt: usize,
+    /// `+0xD30`: the stick's last world yaw.
+    last_stick_yaw: Option<f32>,
 }
 
 /// `JumpStatePl0010`'s fields (init `0x00BAB8B0`, enter `0x00BAB960`,
@@ -584,6 +600,12 @@ impl Controller {
             damage_pick: 0,
             damage_hold: 0.0,
             rumble: None,
+            stick_cmd: super::combo::StickCommands::default(),
+            skills: 0,
+            light_held: 0.0,
+            dir_side: 0,
+            dir_alt: 0,
+            last_stick_yaw: None,
         };
         c.player.blend_root = true;
         c.play_id(anim::IDLE, 0.0);
@@ -937,6 +959,9 @@ impl Controller {
         if self.jump_buffer > 0 {
             return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
         }
+        if let Some(unit) = self.skill_attack(self.light_buffer > 0, self.strong_buffer > 0) {
+            return Some(Act::Attack { chain: Chain::Skill, step: unit as usize });
+        }
         if self.light_buffer > 0 {
             if self.parry_wanted(pad) {
                 return Some(Act::Guard);
@@ -978,9 +1003,20 @@ impl Controller {
                 };
                 self.combo_node = Some(node);
                 self.strong_state = -1;
+                // The directional attack `0x61` replaces the node's request
+                // when the target lies ≥ 50° off the facing and the stick
+                // points to the side or behind (`0x00C059E0`).
+                if let Some(side) = self.directional_side() {
+                    self.dir_side = side;
+                    let unit = super::combo::DIRECTIONAL[side][self.dir_alt & 1][0];
+                    self.dir_alt += 1;
+                    // Blend `DAT_0163CF70` (1/30 s).
+                    return (Chain::Directional, unit, 2.0);
+                }
                 // Blend `DAT_0163D214` (1/6 s).
                 (Chain::Light, NODES[node].map, 10.0)
             }
+            Chain::Directional | Chain::Skill => (chain, step, 2.0),
             Chain::Strong => {
                 let s = strong_next(self.strong_state, self.strong_x_link, self.strong_x_first);
                 self.strong_state = s;
@@ -1006,11 +1042,20 @@ impl Controller {
         // Attacks start facing the target (`vtable +0x308(1, .., π)`, a
         // snap) when one is near, else the stick direction.
         let stick = Self::stick_dir(pad, cam_yaw).filter(|_| self.moving(pad));
-        match (stick, self.target_yaw(6.0)) {
-            (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
-            (Some(d), _) => self.yaw = d.x.atan2(d.z),
-            (None, Some(t)) => self.yaw = t,
-            _ => {}
+        if chain == Chain::Directional {
+            // `0x00B9A3D0` state 0: `0x00B7B270(1, 0.01°, 15°, offset)`, the
+            // target kept behind / at the side.
+            if let Some(t) = self.target_yaw(f32::MAX) {
+                let goal = wrap_angle(t + super::combo::DIRECTIONAL_OFFSET[self.dir_side]);
+                self.yaw = turn_toward(self.yaw, goal, 1.0, 0.261_799, 0.0);
+            }
+        } else {
+            match (stick, self.target_yaw(6.0)) {
+                (Some(d), Some(t)) if wrap_angle(d.x.atan2(d.z) - t).abs() < std::f32::consts::FRAC_PI_3 => self.yaw = t,
+                (Some(d), _) => self.yaw = d.x.atan2(d.z),
+                (None, Some(t)) => self.yaw = t,
+                _ => {}
+            }
         }
         if let Some(u) = self.lib.map.get(unit).cloned() {
             self.play_motion_m(&u.motion, u.looping, fade, u.start_frame.unwrap_or(0.0), Vec3::ONE, u.mirror);
@@ -1051,8 +1096,55 @@ impl Controller {
                     StrongStep::Special => Some(Act::Attack { chain: Chain::Special, step: SPECIAL_Y as usize }),
                 }
             }
-            Chain::Rush | Chain::Special => None,
+            // The follow-ups of `0x61` (its state 2) and the skill attacks'
+            // inputs were not traced: they run to their end.
+            Chain::Rush | Chain::Special | Chain::Directional | Chain::Skill => None,
         }
+    }
+
+    /// `0x00C059E0`'s directional test: the target alive and at least 50°
+    /// off the facing, the stick's yaw relative to the facing in a side or
+    /// back sector.
+    fn directional_side(&self) -> Option<usize> {
+        let p = self.combat.target?;
+        let to = Vec3::new(p.x - self.body.pos.x, 0.0, p.z - self.body.pos.z);
+        if to.length_squared() < 1e-6 {
+            return None;
+        }
+        let off = wrap_angle(to.x.atan2(to.z) - self.yaw);
+        if off * off < super::combo::DIRECTIONAL_MIN_ANGLE2 {
+            return None;
+        }
+        let stick = self.last_stick_yaw?;
+        super::combo::directional_side(wrap_angle(stick - self.yaw))
+    }
+
+    /// The skill attack the chooser (`0x00C070A0`) takes before the light /
+    /// strong ones: a forward double tap / a reverse tap with X or Y, the
+    /// light button held 25 frames. Each needs its skill.
+    fn skill_attack(&self, light: bool, strong: bool) -> Option<u32> {
+        use super::combo::*;
+        let has = |m: u32| self.skills & m != 0;
+        if strong {
+            if self.stick_cmd.forward > 0 && has(skill::DASH_STRONG) {
+                return Some(DASH_STRONG_UNIT);
+            }
+            if self.stick_cmd.reverse > 0 && has(skill::BACK_STRONG) {
+                return Some(BACK_STRONG_UNIT);
+            }
+        }
+        if light {
+            if self.light_held > HOLD_FRAMES && has(skill::HOLD_LIGHT) {
+                return Some(HOLD_LIGHT_UNIT);
+            }
+            if self.stick_cmd.forward > 0 && has(skill::DASH_LIGHT) {
+                return Some(DASH_LIGHT_UNIT);
+            }
+            if self.stick_cmd.reverse > 0 && has(skill::BACK_LIGHT) {
+                return Some(BACK_LIGHT_UNIT);
+            }
+        }
+        None
     }
 
     /// Enters `act` and starts its motion.
@@ -1454,6 +1546,12 @@ impl Controller {
         } else {
             self.stick_frames = 0;
         }
+        // `+0xD30` and the stick commands (`0x00B84E50`).
+        if let Some(d) = Self::stick_dir(pad, cam_yaw) {
+            self.last_stick_yaw = Some(d.x.atan2(d.z));
+        }
+        self.stick_cmd.update(pad.stick_len2(), pad.left.x.atan2(-pad.left.y), self.last_stick_yaw.unwrap_or(self.yaw));
+        self.light_held = if pad.held(action::LIGHT_ATTACK) { self.light_held + 1.0 } else { 0.0 };
         if pad.pressed(action::LIGHT_ATTACK) {
             self.light_buffer = BUFFER_TICKS;
             if (1..15).contains(&self.stick_frames) {
@@ -1687,7 +1785,14 @@ impl Controller {
                 // Homing in the bit-5 window (the behaviours' state 1): toward
                 // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
                 // (`vtable +0x308(0.3, 0.1°, 16°)`).
-                if f0 & FLAG_HOMING != 0 {
+                if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
+                    // `0x00B9A3D0`: `vtable +0x308(0.3, 0.01°, 10°, offset)`
+                    // toward the target with the side's offset.
+                    if let Some(t) = self.target_yaw(f32::MAX) {
+                        let goal = wrap_angle(t + super::combo::DIRECTIONAL_OFFSET[self.dir_side]);
+                        self.yaw = turn_toward(self.yaw, goal, 0.3, 0.174_533, 0.000_174_533);
+                    }
+                } else if f0 & FLAG_HOMING != 0 {
                     if let Some(t) = self.target_yaw(6.0) {
                         self.yaw = turn_toward(self.yaw, t, 0.3, 0.139_626, 0.0);
                     } else if let Some(t) = target_yaw {
