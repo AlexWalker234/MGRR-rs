@@ -189,6 +189,7 @@ fn setup_player_fx(mut commands: Commands, vfs: Res<GameVfs>, fx: Option<ResMut<
         AttrTable::default()
     });
     info!("player effects: pack {pack:?}, {} attribute calls", attrs.calls.len());
+    fx.attrs = Some(std::sync::Arc::new(attrs.clone()));
     commands.insert_resource(PlayerFx { pack, core, attrs, ..default() });
 }
 

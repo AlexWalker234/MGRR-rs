@@ -54,6 +54,31 @@ pub struct BladeStats {
     pub pieces: usize,
 }
 
+/// `core.dat` `debrisExplodeParameter` unit 0: the debris of a destroyed
+/// object / enemy goes off `waitFrame` 80 + up to `addFrame` 30 frames
+/// after the cut, waiting while Blade Mode runs (`waitZangeki` 1) and at
+/// the world's (slowed) rate (`slowZangeki` 1); further pieces follow every
+/// `selfExplodeInterval` 30 + up to 30 frames. The explosion deals no damage
+/// (the exe's debris explosion is a `DebrisExplode` effect object only).
+pub const DEBRIS_WAIT: f32 = 80.0;
+pub const DEBRIS_ADD: f32 = 30.0;
+pub const DEBRIS_INTERVAL: f32 = 30.0;
+
+/// A destroyed object's explosion waiting to go off (`CutModel::explosion`).
+#[derive(Debug, Clone)]
+pub struct PendingExplosion {
+    /// The object's DAT (its effect pack), e.g. `bm/bm0080.dat`.
+    pub dat: String,
+    pub est: u32,
+    pub sound: String,
+    pub at: Vec3,
+    pub timer: f32,
+}
+
+/// Explosions of destroyed objects waiting for the debris timer.
+#[derive(Resource, Default)]
+pub struct Explosions(pub Vec<PendingExplosion>);
+
 /// Sound objects of cut objects' break sounds and the blade's hits.
 pub const BREAK_OBJECT: mgrr_audio::GameObject = 40;
 pub const HIT_OBJECT: mgrr_audio::GameObject = 41;
@@ -63,12 +88,13 @@ pub struct BladePlugin;
 impl Plugin for BladePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CutQueue>()
+            .init_resource::<Explosions>()
             .init_resource::<TimeScale>()
             .init_resource::<BladeStats>()
             .add_systems(OnEnter(AppState::InGame), setup_blade)
             .add_systems(
                 FixedUpdate,
-                (apply_cuts, step_pieces).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
+                (apply_cuts, step_pieces, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, sword_cuts.in_set(GameSet::Motion).after(crate::player::attach_sword).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (screen_tone, cut_guide).in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))
@@ -155,6 +181,7 @@ pub fn apply_cuts(
     audio: Option<Res<crate::audio::GameAudio>>,
     clock: Res<GameClock>,
     mut stats: ResMut<BladeStats>,
+    mut explosions: ResMut<Explosions>,
 ) {
     let (Some(mut cuttables), Some(mut physics)) = (cuttables, physics) else {
         queue.0.clear();
@@ -209,6 +236,11 @@ pub fn apply_cuts(
                 sounds.post(se, BREAK_OBJECT, clock.seconds());
             }
             hit.get_or_insert((inst.model.hit_sound(), (lo + hi) * 0.5));
+            if let Some((est, sound)) = inst.model.explosion() {
+                let id = inst.model.id.to_ascii_lowercase();
+                let add = (clock.tick.wrapping_mul(2_654_435_761) % 31) as f32;
+                explosions.0.push(PendingExplosion { dat: format!("{}/{id}.dat", &id[..2.min(id.len())]), est, sound, at: (lo + hi) * 0.5, timer: DEBRIS_WAIT + add.min(DEBRIS_ADD) });
+            }
             info!("cut {} (instance {}) at tick {}", inst.model.id, inst.index, clock.tick);
         }
         // Pieces cut again.
@@ -276,6 +308,50 @@ fn step_pieces(
             continue;
         }
         *t = Transform::from_translation(pos).with_rotation(rot);
+    }
+}
+
+/// Fixed step: destroyed objects' explosions after the debris wait (paused in
+/// Blade Mode, at the world rate): the object's own EST + its explosion sound;
+/// no damage.
+fn step_explosions(
+    mut explosions: ResMut<Explosions>,
+    status: Res<PlayerStatus>,
+    time: Res<TimeScale>,
+    vfs: Res<GameVfs>,
+    fx: Option<ResMut<crate::fx::Effects>>,
+    mut sounds: ResMut<crate::audio::SoundQueue>,
+    audio: Option<Res<crate::audio::GameAudio>>,
+    clock: Res<GameClock>,
+) {
+    if explosions.0.is_empty() || status.blade.is_some() {
+        return;
+    }
+    let mut fx = fx;
+    let mut due = Vec::new();
+    explosions.0.retain_mut(|e| {
+        e.timer -= time.world;
+        if e.timer <= 0.0 {
+            due.push(e.clone());
+            false
+        } else {
+            true
+        }
+    });
+    for e in due {
+        if let Some(fx) = fx.as_mut() {
+            match fx.lib.add_dat(&vfs, &e.dat) {
+                Ok(Some(pack)) => {
+                    fx.spawn(pack, e.est, Mat4::from_translation(e.at));
+                }
+                _ => warn!("explosion of {}: no effect pack", e.dat),
+            }
+        }
+        if let Some(a) = audio.as_ref() {
+            a.lock().set_position(BREAK_OBJECT, e.at);
+        }
+        sounds.post(&e.sound, BREAK_OBJECT, clock.seconds());
+        info!("{} exploded at tick {} (EST {})", e.dat, clock.tick, e.est);
     }
 }
 

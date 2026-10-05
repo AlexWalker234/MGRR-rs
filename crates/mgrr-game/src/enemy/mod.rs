@@ -894,6 +894,8 @@ pub fn enemy_tick(
                         // The class's own effects (em0010 EST 2 at death: electric glows
                         // on bones 2..20, sparks, core 322) follow the falling body.
                         fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, Some(owner));
+                        // Its attribute calls (the vanish EST 3: call `0x7204` → core 131).
+                        fx.attr_calls_now(pack, *id, Mat4::from_translation(chest), Some(&attach));
                     }
                 }
             }

@@ -91,6 +91,16 @@ impl CutModel {
         self.damage.levels.first().and_then(|l| l.sound.as_deref()).filter(|s| !s.contains("_exp_"))
     }
 
+    /// The explosion of a destroyed object: `Lv0`'s `EffId` (an EST of the
+    /// object's own effect pack) with its `core_se_exp_*` sound (cars:
+    /// `bm0080` EST 1 + `core_se_exp_car`). Cut to pieces in Blade Mode it
+    /// goes off after the debris wait (`blade::Explosions`).
+    pub fn explosion(&self) -> Option<(u32, String)> {
+        let l = self.damage.levels.first()?;
+        let se = l.sound.as_deref().filter(|s| s.contains("_exp_"))?;
+        Some((l.effect.unwrap_or(1), se.to_string()))
+    }
+
     /// The blade's hit sound on this object's material. DEVIATION
     /// (inferred): the game picks it from the collision surface material
     /// (`SeCollision*.bin`, `RigidAttrTypes`), not traced; here from the

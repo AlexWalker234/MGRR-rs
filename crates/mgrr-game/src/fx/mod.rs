@@ -132,6 +132,9 @@ pub struct Effects {
     /// Sounds the effects started this tick (not posted: see `step`).
     pub sounds: Vec<SoundCue>,
     pub stats: FxStats,
+    /// `EffectAttr.bxm` (attribute calls of type-104 records), set by
+    /// `player::fx`.
+    pub attrs: Option<Arc<crate::player::fx::AttrTable>>,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -164,6 +167,7 @@ impl Effects {
             lights: Vec::new(),
             sounds: Vec::new(),
             stats: FxStats::default(),
+            attrs: None,
         }
     }
 
@@ -192,6 +196,29 @@ impl Effects {
 
     fn known_gap(&self, pack: PackId, id: u32) -> bool {
         !self.show_known_gaps && self.lib.packs.get(pack).is_some_and(|p| KNOWN_GAPS.iter().any(|&(name, n)| n == id && p.name == name))
+    }
+
+    /// Runs the attribute calls (type-104 records) of EST `est` of `pack`
+    /// once, now: each call's effect on attribute 0 (`_All`) at the record's
+    /// bone of `attach` (or `m`). E.g. a soldier's vanish EST 3 → call
+    /// `0x7204` → core 131, the fireball. DEVIATION: the record's `EMIF`
+    /// repetition and the hit categories are ignored here.
+    pub fn attr_calls_now(&mut self, pack: PackId, est: u32, m: Mat4, attach: Option<&Attach>) -> usize {
+        let Some(attrs) = self.attrs.clone() else { return 0 };
+        let calls: Vec<(u32, i16)> = self.lib.effect(pack, est).map_or_else(Vec::new, |d| {
+            d.records.iter().filter(|r| r.part.kind == crate::player::fx::KIND_ATTR_CALL).filter_map(|r| Some((r.free_work?.shorts[0] as u16 as u32, r.part.bone))).collect()
+        });
+        let mut n = 0;
+        for (call, bone) in calls {
+            let Some((data, id)) = attrs.ground(call, 0) else { continue };
+            let Some(p) = (if data == "core" { Some(mgrr_fx::CORE_PACK) } else { self.lib.packs.iter().position(|p| p.name.contains(data)) }) else { continue };
+            let at = attach.and_then(|a| (bone >= 0).then(|| a.bone(bone)).flatten()).unwrap_or(m);
+            let (_, r, t) = at.to_scale_rotation_translation();
+            if self.spawn(p, id, Mat4::from_rotation_translation(r, t)) {
+                n += 1;
+            }
+        }
+        n
     }
 
     /// Starts an effect now; false when it has nothing to simulate.

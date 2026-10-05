@@ -241,12 +241,16 @@ impl Plugin for CombatPlugin {
     }
 }
 
+/// Core EST of the debris / vanish explosion (`EffectAttr` call `0x7204`).
+pub const DEBRIS_EXPLOSION: u32 = 131;
+
 /// An enemy's piece after a cut: it bursts after the debris wait
 /// (`core.dat` `debrisExplodeParameter` unit 0: `waitFrame` 80 + up to
 /// `addFrame` 30 frames, `selfExplode` 1; the burst effect and sound are
 /// *inferred*).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct EnemyDebris {
+    /// Frames left (`blade::DEBRIS_WAIT` + ..).
     pub timer: f32,
 }
 
@@ -857,7 +861,7 @@ fn spawn_cut_part(
         None => (mesh, vel[if body_side { 1 } else { 0 }]),
     };
     if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half.0, cap, (pos, rot), half.1, false, 1) {
-        commands.entity(p).insert(EnemyDebris { timer: 80.0 + (seed % 31) as f32 });
+        commands.entity(p).insert(EnemyDebris { timer: crate::blade::DEBRIS_WAIT + (seed % 31) as f32 });
     }
 }
 
@@ -915,7 +919,7 @@ fn cut_whole(
             halves[k] = Some(p);
             // RAY's halves stay (they fall apart, `90AC`); the others burst.
             if enemy.class != Class::Ray {
-                commands.entity(p).insert(EnemyDebris { timer: 80.0 + 15.0 * k as f32 });
+                commands.entity(p).insert(EnemyDebris { timer: crate::blade::DEBRIS_WAIT + crate::blade::DEBRIS_INTERVAL * k as f32 });
             }
         }
     }
@@ -1150,16 +1154,27 @@ fn spine_pose(
     }
 }
 
-/// Enemy debris bursts after its wait (`debrisExplodeParameter`).
+/// Enemy debris bursts after its wait (`debrisExplodeParameter` unit 0:
+/// the timer waits while Blade Mode runs, `waitZangeki`, and runs at the
+/// world rate): the soldier's own vanish explosion (`em0010` EST 3 = the
+/// attribute call `0x7204` → core 131, the fireball its body makes when it
+/// vanishes after a normal death, `0x00B346D0`) with
+/// `em0010_se_dmg_spark_explosion`; no damage. DEVIATION (*inferred*): the
+/// `DebrisExplode` object's own effect choice is not traced.
+#[allow(clippy::too_many_arguments)]
 fn debris_explode(
     mut commands: Commands,
     time: Res<crate::blade::TimeScale>,
+    status: Res<PlayerStatus>,
     mut q: Query<(Entity, &mut EnemyDebris, &crate::blade::pieces::Piece, &Transform)>,
     mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
     mut queue: ResMut<crate::audio::SoundQueue>,
     clock: Res<GameClock>,
 ) {
+    if status.blade.is_some() {
+        return;
+    }
     for (e, mut d, p, t) in &mut q {
         d.timer -= time.world;
         if d.timer > 0.0 {
@@ -1167,9 +1182,9 @@ fn debris_explode(
         }
         let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
         if let Some(fx) = fx.as_mut() {
-            fx.spawn(mgrr_fx::CORE_PACK, 55, Mat4::from_translation(centre));
+            fx.spawn(mgrr_fx::CORE_PACK, DEBRIS_EXPLOSION, Mat4::from_translation(centre));
         }
-        queue.post("core_se_section_spark_s", crate::blade::BREAK_OBJECT, clock.seconds());
+        queue.post("em0010_se_dmg_spark_explosion", crate::blade::BREAK_OBJECT, clock.seconds());
         if let Some(ph) = physics.as_mut() {
             ph.remove_piece(p.body);
         }
