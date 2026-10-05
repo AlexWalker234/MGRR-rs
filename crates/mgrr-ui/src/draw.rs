@@ -71,10 +71,6 @@ fn corners(world: &Mat4, x0: f32, y0: f32, x1: f32, y1: f32) -> [[f32; 2]; 4] {
     [p(x0, y0), p(x1, y0), p(x0, y1), p(x1, y1)]
 }
 
-fn scale_color(c: [f32; 4], a: f32) -> [f32; 4] {
-    [c[0], c[1], c[2], c[3] * a]
-}
-
 /// Builds quads for one layout instance (and its sub-layouts).
 pub struct Builder<'a> {
     pub lib: &'a UiLibrary,
@@ -329,7 +325,7 @@ impl<'a> Builder<'a> {
         let style = TextStyle { spacing, line_spacing, align: m.align };
         let lib = self.lib;
         let block = layout_paragraph_icons(mcd, &self.lib.common, p, &style, &|id| lib.button_icon(id));
-        self.text_block(node, e, &block, &m.effects, strip);
+        self.text_block(node, e, &block, &m.effects, m.tail, strip);
     }
 
     fn string(&mut self, node: &UidNode, e: &NodeEval, t: &UidText, text: &str, strip: Option<&StripState>) {
@@ -337,37 +333,47 @@ impl<'a> Builder<'a> {
         let spacing = if t.bytes[0] != 0 { e.params[0].unwrap_or(t.spacing) } else { t.spacing };
         let style = TextStyle { spacing, line_spacing: 0.0, align: t.align };
         let block = layout_string(&self.lib.common, t.font, text, &style);
-        self.text_block(node, e, &block, &t.effects, strip);
+        self.text_block(node, e, &block, &t.effects, t.tail, strip);
     }
 
-    /// Glyph quads: outline passes (effect colours, glyph alpha only), then
-    /// the glyphs in the node colours; strip nodes cut each glyph into at
+    /// Glyph quads, as `cMsgPrimWork` draws them (`0x00CCCCD0` with
+    /// `fontshader.pso`): two passes, each skipped when its mode is 3. Pass
+    /// 0 sits at the node's shadow offset (`tail`, f32 pixels; `0x00D1FCF0`
+    /// turns them into clip units by dividing by the back buffer size, i.e.
+    /// half a pixel each), pass 1 in place. A pass's mode picks the font
+    /// texture channel (`0x00FCE3C0` → the shader's `v2` selector): 0 the
+    /// thin fill in alpha (white), 1 the thick outline in the colour
+    /// channels (white), 2 the texture's own colours; its colour multiplies
+    /// the glyph's vertex colour (the node colours) and its `kind` is the
+    /// blend (0 alpha, 1 additive, 2 reverse subtract). Button icons are
+    /// drawn once in their own colours. Strip nodes cut each glyph into at
     /// most 3 rows (`cMsgPrimWorkStrip`, `0x00D20740`).
-    fn text_block(&mut self, node: &UidNode, e: &NodeEval, block: &TextBlock, effects: &[UidTextEffect; 2], strip: Option<&StripState>) {
+    fn text_block(&mut self, node: &UidNode, e: &NodeEval, block: &TextBlock, effects: &[UidTextEffect; 2], tail: [u32; 2], strip: Option<&StripState>) {
         let colors = gradient(node.gradient, node.gradient_mix, e.color, e.color2);
-        let alpha = e.color[3].max(e.color2[3]).min(1.0);
-        for fx in effects.iter().filter(|f| f.enabled && f.color[3] > 0.0) {
-            // The effect's `kind` is its blend (0 alpha, 1 additive, 2
-            // subtract): the prologue gauge subtracts a blue-violet outline,
-            // which reads as a dark brown edge on its amber panel.
-            let fx_blend = UiBlend::from_uid(fx.kind);
-            let r = fx.size.max(1) as f32;
-            // A subtracted outline removes the complement of its colour: the
-            // prologue gauge's (0.235, 0, 1) leaves the dark brown edge of
-            // gameplay footage, the colour itself would leave a green one.
-            // (Inferred from footage; the outline primitive is not traced.)
-            let base = if fx_blend == UiBlend::Subtract { [1.0 - fx.color[0], 1.0 - fx.color[1], 1.0 - fx.color[2], fx.color[3]] } else { fx.color };
-            let c = scale_color(base, alpha);
-            for (dx, dy) in [(-r, 0.0), (r, 0.0), (0.0, -r), (0.0, r), (-r, -r), (r, -r), (-r, r), (r, r)] {
-                for gq in &block.glyphs {
-                    let Some(tex) = self.lib.texture(gq.texture) else { continue };
-                    let [x, y, w, h] = gq.rect;
-                    let q = LocalQuad { rect: [x + dx, y + dy, x + dx + w, y + dy + h], uv: gq.uv, colors: [c; 4], tex_size: self.tex_size(gq.texture) };
-                    self.quad(&e.world, tex, fx_blend, UiTexMode::AlphaOnly, &q, strip, 3);
-                }
+        let shadow = mgrr_formats::uid::shadow_offset(tail);
+        for (pass, fx) in effects.iter().enumerate() {
+            if !fx.enabled {
+                continue;
+            }
+            let blend = UiBlend::from_uid(fx.kind);
+            let mode = match fx.mode {
+                0 => UiTexMode::AlphaOnly,
+                1 => UiTexMode::LumaAlpha,
+                _ => UiTexMode::Rgba,
+            };
+            let (dx, dy) = if pass == 0 { (shadow[0] * 0.5, shadow[1] * 0.5) } else { (0.0, 0.0) };
+            let c = colors.map(|v| [v[0] * fx.color[0], v[1] * fx.color[1], v[2] * fx.color[2], v[3] * fx.color[3]]);
+            for gq in block.glyphs.iter().filter(|g| !g.icon) {
+                let Some(tex) = self.lib.texture(gq.texture) else {
+                    self.misses += 1;
+                    continue;
+                };
+                let [x, y, w, h] = gq.rect;
+                let q = LocalQuad { rect: [x + dx, y + dy, x + dx + w, y + dy + h], uv: gq.uv, colors: c, tex_size: self.tex_size(gq.texture) };
+                self.quad(&e.world, tex, blend, mode, &q, strip, 3);
             }
         }
-        for gq in &block.glyphs {
+        for gq in block.glyphs.iter().filter(|g| g.icon) {
             let Some(tex) = self.lib.texture(gq.texture) else {
                 self.misses += 1;
                 continue;

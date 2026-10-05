@@ -35,6 +35,27 @@ pub const DEATH_TO_MENU: f32 = 2.5;
 #[derive(Resource, Debug, Default)]
 pub struct Death(pub Option<u32>);
 
+/// Owner key of the gauge's electricity effect.
+const OWNER_GAUGE: u64 = 0x5C2E_E000_0000_0101;
+
+/// `cDryCellGauge2` (`0x00D426F0`): the black gauge's electricity, core EST
+/// 355 (screen space, lightning flipbooks 050 / 051), runs while the
+/// batteries' colour state is MID / FULL (`+0x300`, `0x00D2CFE0`), the boot-up
+/// has finished (`+0x2B8` bit 0, boot case 7) and the HUD shows; otherwise
+/// it is faded out. (EST 356, the additive variant, belongs to a mode the
+/// port does not have: `0x00B7CDA0` / vtable `+0x344` non-zero.)
+pub fn gauge_electricity(ui: Res<UiState>, fx: Option<ResMut<crate::fx::Effects>>, paused: Res<Paused>, mut on: Local<bool>) {
+    let Some(mut fx) = fx else { return };
+    let want = !paused.0 && ui.hud_alpha > 0.0 && ui.event_black <= 0.0 && ui.hud.as_ref().is_some_and(|h| h.booted() && h.charged_state());
+    if want && !*on {
+        fx.spawn_owned(0, 355, Mat4::IDENTITY, Some(OWNER_GAUGE));
+        *on = true;
+    } else if !want && *on {
+        fx.release_owner(OWNER_GAUGE);
+        *on = false;
+    }
+}
+
 /// Reloads the stage at the last checkpoint (or the current stage).
 fn restart(cli: &mut Cli, save: &Save, next: &mut NextState<AppState>) {
     if let Some(c) = &save.data.checkpoint {

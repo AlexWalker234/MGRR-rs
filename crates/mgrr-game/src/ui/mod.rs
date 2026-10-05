@@ -517,7 +517,7 @@ impl Plugin for UiPlugin {
             // Pause / game over stop the world, not the UI and the sound.
             .configure_sets(FixedUpdate, (GameSet::Objects, GameSet::Motion, GameSet::Effects, GameSet::Collision, GameSet::Camera).run_if(menus::not_paused))
             .add_plugins(render::UiRenderPlugin)
-            .add_systems(FixedUpdate, (menus::menus_tick, update_hud).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (menus::menus_tick, update_hud, menus::gauge_electricity).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
             .add_systems(OnEnter(AppState::InGame), |mut p: ResMut<menus::Paused>, mut d: ResMut<menus::Death>| {
                 p.0 = false;
                 d.0 = None;

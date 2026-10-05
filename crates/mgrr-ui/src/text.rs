@@ -17,6 +17,9 @@ pub struct GlyphQuad {
     pub uv: [f32; 4],
     /// WTB texture id.
     pub texture: u32,
+    /// A button icon (`0x8003`): drawn in its own colours, not as a font
+    /// glyph.
+    pub icon: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -45,7 +48,7 @@ fn align_offset(align: u32, size: f32) -> f32 {
 }
 
 /// One laid-out line: (glyph, pen x) pairs, width, height.
-type Line = (Vec<(McdGlyph, f32)>, f32, f32);
+type Line = (Vec<(McdGlyph, f32, bool)>, f32, f32);
 
 /// Aligns lines into a block.
 fn finish(lines: Vec<Line>, style: &TextStyle) -> TextBlock {
@@ -56,8 +59,8 @@ fn finish(lines: Vec<Line>, style: &TextStyle) -> TextBlock {
     let mut y = align_offset(style.align[1], total_h);
     for (glyphs, w, h) in lines {
         let x0 = align_offset(style.align[0], w);
-        for (g, x) in glyphs {
-            block.glyphs.push(GlyphQuad { rect: [x0 + x, y + (h - g.height), g.width, g.height], uv: g.uv, texture: g.texture });
+        for (g, x, icon) in glyphs {
+            block.glyphs.push(GlyphQuad { rect: [x0 + x, y + (h - g.height), g.width, g.height], uv: g.uv, texture: g.texture, icon });
         }
         y += h + style.line_spacing;
     }
@@ -84,7 +87,7 @@ pub fn layout_paragraph_icons(local: &Mcd, common: &Mcd, p: &McdParagraph, style
                 McdChar::Glyph { code, kerning } => {
                     let g = if code >= COMMON_BASE { common.glyphs.get((code - COMMON_BASE) as usize) } else { local.glyphs.get(code as usize) };
                     if let Some(g) = g {
-                        glyphs.push((*g, x));
+                        glyphs.push((*g, x, false));
                         x += g.width + kerning as f32 + style.spacing;
                     }
                 }
@@ -96,7 +99,7 @@ pub fn layout_paragraph_icons(local: &Mcd, common: &Mcd, p: &McdParagraph, style
                 }
                 McdChar::Control { code: 0x8003, arg } => {
                     if let Some((g, advance)) = icon(arg) {
-                        glyphs.push((g, x));
+                        glyphs.push((g, x, true));
                         x += g.width + advance + style.spacing;
                     }
                 }
@@ -131,7 +134,7 @@ pub fn layout_string(common: &Mcd, font: u32, text: &str, style: &TextStyle) -> 
         for ch in line.chars() {
             match find(ch) {
                 Some(g) if ch != ' ' => {
-                    glyphs.push((*g, x));
+                    glyphs.push((*g, x, false));
                     x += g.width + style.spacing;
                 }
                 _ => x += fw * 0.5 + style.spacing,

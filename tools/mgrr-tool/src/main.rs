@@ -506,7 +506,7 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 g.tex_mode
             ),
             UidDraw::Message(m) => format!(
-                "mess{}.mcd {} {:08x} align {:?} spacing {}{} bytes {:?} effects {:?}",
+                "mess{}.mcd {} {:08x} align {:?} spacing {}{} bytes {:?} passes (mode, blend, size, colour) {:?} shadow {:?}",
                 m.layout,
                 if m.by_event { "event" } else { "seq" },
                 m.message,
@@ -514,9 +514,17 @@ fn cmd_uid(vfs: &Vfs, path: &str, member: Option<&str>) -> Result<()> {
                 m.spacing,
                 if m.animate_params { " (animated)" } else { "" },
                 m.bytes,
-                m.effects.iter().map(|e| (e.enabled, e.size, e.color)).collect::<Vec<_>>()
+                m.effects.iter().map(|e| (e.mode, e.kind, e.size, e.color)).collect::<Vec<_>>(),
+                mgrr_formats::uid::shadow_offset(m.tail)
             ),
-            UidDraw::Text(t) => format!("font {} align {:?} spacing {} effects {:?}", t.font, t.align, t.spacing, t.effects.iter().map(|e| (e.enabled, e.size, e.color)).collect::<Vec<_>>()),
+            UidDraw::Text(t) => format!(
+                "font {} align {:?} spacing {} passes (mode, blend, size, colour) {:?} shadow {:?}",
+                t.font,
+                t.align,
+                t.spacing,
+                t.effects.iter().map(|e| (e.mode, e.kind, e.size, e.color)).collect::<Vec<_>>(),
+                mgrr_formats::uid::shadow_offset(t.tail)
+            ),
             UidDraw::Mask { mode, values } => format!("mask {mode:?} {values:x?}"),
             UidDraw::Hit(v) => format!("hit {v:x?}"),
         }

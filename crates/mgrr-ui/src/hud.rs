@@ -248,6 +248,14 @@ impl PlayerHud {
         self.boot.is_none()
     }
 
+    /// `cDryCellGauge2 +0x300` (`0x00D2CFE0`): set while the batteries'
+    /// colour state is 0 (MID / FULL: at least two charged), cleared on LOW /
+    /// EMPTY; the gauge's electricity (core EST 355) runs while it is set
+    /// (`0x00D426F0`). Black gauge only.
+    pub fn charged_state(&self) -> bool {
+        self.style == HudStyle::Black && matches!(self.fc_state, 0 | 3)
+    }
+
     /// Plays one of the layout's states (e.g. 16: damage shake).
     pub fn play(&mut self, lib: &UiLibrary, state: u32) {
         self.layout.play_state(lib, state);
