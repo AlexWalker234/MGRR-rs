@@ -279,6 +279,7 @@ pub fn push_draw(
     s: &mgrr_fx::Sprite,
     dw: &mgrr_fx::esp::DrawWork,
     view_proj: Mat4,
+    screen: bool,
     tex: AssetId<Image>,
     mask: Option<AssetId<Image>>,
     blend_tex: Option<AssetId<Image>>,
@@ -346,7 +347,7 @@ pub fn push_draw(
         textures[r] = Some(t);
         clamp[r] = c;
     }
-    draws.push(EspDraw { program: program.clone(), blend: s.blend.index(), ztest: !(0x2E..=0x31).contains(&dw.draw_type), consts, textures, clamp, first_vertex, mesh: None });
+    draws.push(EspDraw { program: program.clone(), blend: s.blend.index(), ztest: !screen && !(0x2E..=0x31).contains(&dw.draw_type), consts, textures, clamp, first_vertex, mesh: None });
 }
 
 /// Adds one multi-particle draw (`mgrr_fx::MultiOut`) to the frame.

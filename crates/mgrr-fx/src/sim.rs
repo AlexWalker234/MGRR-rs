@@ -1321,6 +1321,18 @@ impl EffectInstance {
                         p.esp.billboard(&tex, &cam)
                     }
                 });
+                // Screen records placed by themselves (no flare anchor):
+                // the game's screen quad (`0x00EFD280`), turned into our
+                // screen space (pixels from the centre, y up).
+                let quad = quad.or_else(|| {
+                    (is_screen && projected.is_none() && self.screen.is_none() && class == KindClass::Billboard).then(|| {
+                        let q = p.esp.screen(&tex);
+                        let up = |v: Vec3| Vec3::new(v.x, -v.y, 0.0);
+                        let o = q.origin;
+                        esp::Quad { origin: Vec3::new(o.x - 640.0, 360.0 - o.y, 0.0), x: up(q.x), y: up(q.y) }
+                    })
+                });
+                let color = if quad.is_some() && is_screen { p.esp.draw_color(&mv, p.esp.visibility(&tex, self.eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha) } else { color };
                 let (pos, size, axes) = match quad {
                     Some(q) => (q.centre(), Vec2::new(q.x.length(), q.y.length()), Some((q.x.normalize_or_zero(), q.y.normalize_or_zero()))),
                     None => (pos, size, None),

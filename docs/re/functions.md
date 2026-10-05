@@ -19,10 +19,10 @@ step by step, to compare with the same fields read from the running game.
 |---|---|---|---|---|
 | Shared object core (init, step, sine animations, fades, helpers) | 38 | 33 | 5 | 0 |
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
-| Instances (`espEmtEst`, stops) | 8 | 3 | 4 | 1 |
-| Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 8 | 6 |
+| Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
+| Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
 | Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 13 | 16 | 235 |
-| **Total** | **355** | **72 (20%)** | **39** | **244** |
+| **Total** | **356** | **72 (20%)** | **40** | **244** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -127,6 +127,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00EDBE30` | stop (delay, fade; `MOVE` bytes 0x152 / 0x153 override) | T | `Esp::stop`; `+0x6C` 0x20 guard taken from the caller |
 | `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id) | P | `EffectInstance::fade_out`; which game objects stop which effects is not traced (`sim.rs` keeps its 10 s cleanup of endless objects) |
 | `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
+| `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | open: what ends objects of lifetime 0 that never fade (core 131 record 6, a full-screen flash, call `0x7204` with no owner) once their instance has died; no kill found in `0x00F201E0`, `0x00F128E0`, `0x00F422C0`; `sim.rs` keeps its 10 s cleanup |
 
 ## Draw path
 
@@ -137,7 +138,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00F204B0` / `0x00F20370` | draw build / quad dispatch | P | |
 | `0x00F0CCE0` | camera-facing quad | T | quad vertex order of the draw (`(−1..0)²` assumed) to verify |
 | `0x00F0D230` | oriented quad | P | |
-| `0x00EFD280` | screen-space quad | – | |
+| `0x00EFD280` | screen-space quad | P | `Esp::screen`; anchorless screen records draw with the game's shaders over the pixel ortho `0x00A28070` / `0x009D5E00`; the screen taken as 1280×720, `TEX+8` not applied |
 | `0x00F0B6F0` / `0x00F0BF60` | `PART+4` 0x20 / `PART+8` 1 quads | – | |
 | `0x00EFE330` / `0x00EFE790` | `PART+8` 0x100000 extras | – | |
 | `0x00F49500` → `0x00F46F60` | draw colour | T | flash colour (`+0x3DC`, `+0x3F8`), parent colour |

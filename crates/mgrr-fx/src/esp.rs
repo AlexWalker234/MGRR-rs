@@ -1932,6 +1932,27 @@ impl Esp {
         Quad { origin, x: ax, y: ay }
     }
 
+    /// `0x00EFD280`: a screen-space quad (bone −3, or `+0x30` 0x100), in
+    /// pixels of the 1280×720 screen (top-left origin, y down; the draw's
+    /// projection is `0x00A28070`'s pixel ortho). The position is pixels
+    /// from the screen centre, the size hundreds of pixels; D3DX
+    /// `S·R·RotX(π)·T`, then the pivot.
+    ///
+    /// DEVIATION (*inferred*): the screen is taken as 1280×720 (the
+    /// resolution ratios `0x00A283A0` / `0x00A283D0` are 1) and the
+    /// camera-ward offset `TEX+8` is not applied to screen quads.
+    pub fn screen(&self, tex: &Blk) -> Quad {
+        let t = Mat4::from_translation(self.wpos.truncate() + Vec3::new(640.0, 360.0, 0.0));
+        let flip = Mat4::from_rotation_x(std::f32::consts::PI);
+        let r = if self.wrot.truncate() == Vec3::ZERO { Mat4::IDENTITY } else { euler_xyz(self.wrot.truncate()) };
+        let z = if self.f3c & 0x40 == 0 { 1.0 } else { self.draw_size.z * 100.0 };
+        let m = t * flip * r * Mat4::from_scale(Vec3::new(self.draw_size.x * 100.0, self.draw_size.y * 100.0, z));
+        let ax = m.x_axis.truncate();
+        let ay = m.y_axis.truncate();
+        let origin = m.w_axis.truncate() + ax * tex.f(5) + ay * tex.f(6);
+        Quad { origin, x: ax, y: ay }
+    }
+
     /// `0x00F0D230`: an oriented quad (`PART+4` 0x100000): rotation in the
     /// emitter's frame (`+0x200`) and the bone's.
     pub fn oriented(&self, tex: &Blk, cam: &Camera, bone: Option<&Mat4>) -> Quad {

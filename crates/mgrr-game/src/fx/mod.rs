@@ -821,12 +821,16 @@ fn build_frame(
     let push_sprite = |frame: &mut FxFrame, fx: &mut Effects, images: &mut Assets<Image>, s: &Sprite| {
         let Some(tex) = fx.image(s.texture, images, bc) else { return };
         // The game's own shader for the draw type when it is translated.
-        if let (Space::World, Some(dw), Some(progs)) = (s.space, s.draw.as_ref(), programs.as_ref()) {
+        if let (Some(dw), Some(progs)) = (s.draw.as_ref(), programs.as_ref()) {
             if let Some(p) = progs.get(&dw.draw_type) {
+                // Screen quads: the pixel ortho of `0x00A28070` (our screen
+                // space: pixels of 1280×720 from the centre, y up).
+                let screen = s.space != Space::World;
+                let vp = if screen { Mat4::from_scale(Vec3::new(1.0 / 640.0, 1.0 / 360.0, 0.0)) } else { view_proj };
                 let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map(|h| h.id());
                 let blend_tex = s.blend_texture.and_then(|k| fx.image(k, images, bc)).map(|h| h.id());
                 let i = frame.esp_draws.len() as u32;
-                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, view_proj, tex.id(), mask, blend_tex, white);
+                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, vp, screen, tex.id(), mask, blend_tex, white);
                 if frame.esp_draws.len() as u32 > i {
                     match frame.batches.last_mut() {
                         Some(b) if b.esp && b.range.end == i => b.range.end += 1,
