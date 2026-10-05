@@ -25,6 +25,7 @@ use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_debris::{DebrisProxy, RayFn};
 use crate::esp_strip::StripProxy;
+use crate::esp_tile::TileProxy;
 use crate::esp_flare::FlareProxy;
 use crate::esp_light::LightProxy;
 use crate::esp_model::{ModelBlocks, ModelDraw, ModelProxy, ShellDraw, ShellProxy};
@@ -499,6 +500,8 @@ struct Particle {
     debris: Option<DebrisProxy>,
     /// The strip state (`KindClass::Strip`, types 5 / 34).
     strip: Option<StripProxy>,
+    /// The tiled / border-faded quad (type 13).
+    tile: Option<TileProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -1030,6 +1033,9 @@ impl EffectInstance {
                 } else if let Some(sp) = p.shell.as_mut() {
                     // `0x009E5290` → `0x009DBA90`.
                     sp.step(&mut p.esp, &blocks, &ModelBlocks::of(&r.raw), &ctx, eye);
+                } else if let Some(tp) = p.tile.as_mut() {
+                    // `0x00F16B60`.
+                    tp.step(&mut p.esp, fwd, |o| o.step(&blocks, &ctx));
                 } else if let Some(sp) = p.strip.as_mut() {
                     // `0x00F13B20` / `0x00F1A9B0`.
                     p.esp.step(&blocks, &ctx);
@@ -1187,6 +1193,16 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F2FBC0`: the tiled quad.
+                    let tile = if r.part.kind == 13 {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match TileProxy::init(&mut o, &blocks.tex, &blk(8), &blk(7)) {
+                            Some(t) => Some(t),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     // `0x00F2E570` / `0x00F360D0`: the strips.
                     let strip = if class == KindClass::Strip {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
@@ -1234,6 +1250,7 @@ impl EffectInstance {
                     p.shell = shell;
                     p.debris = debris;
                     p.strip = strip;
+                    p.tile = tile;
                     if let Some(group) = debris_start {
                         spawns.push(Spawn { target: Target::OwnGroup, group, at: p.esp.wpos.truncate(), flare: None, frame: Mat4::IDENTITY });
                     }
@@ -1636,6 +1653,10 @@ impl EffectInstance {
                 if size.x <= 0.0 || size.y <= 0.0 {
                     continue;
                 }
+                // World-space type 13 draws its 9-slice (`ribbons`).
+                if p.tile.is_some() && space == Space::World {
+                    continue;
+                }
                 let base = Sprite {
                     position: pos,
                     rotation: if quad.is_some() { 0.0 } else { p.rot.z },
@@ -1694,6 +1715,33 @@ impl EffectInstance {
         for e in &self.emitters {
             let r = &self.records[e.record];
             if class_of(r.part.kind) == KindClass::Model {
+                continue;
+            }
+            // `0x00F2FF00`: world-space type 13 (the 9-slice quads).
+            if r.part.kind == 13 && self.screen.is_none() && r.part.bone != Part::BONE_SCREEN {
+                use crate::trail::RibbonVertex;
+                let Some(look) = Look::of(lib, self.pack, r) else { continue };
+                let blocks = Blocks::object(&r.raw);
+                let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+                for p in &e.particles {
+                    let Some(tp) = &p.tile else { continue };
+                    let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+                    let q = if p.esp.f38 & PART_FLAG_ORIENTED != 0 { p.esp.oriented(&blocks.tex, &cam, bone.as_ref()) } else { p.esp.billboard(&blocks.tex, &cam) };
+                    let mut vis = p.esp.visibility(&blocks.tex, eye);
+                    if r.part.flags2 & 0x800 != 0 {
+                        let s = self.fwd.normalize_or_zero().y.abs();
+                        if s > 0.6 {
+                            vis *= (1.0 - (s.min(1.0) - 0.6) / 0.4).clamp(0.0, 1.0);
+                        }
+                    }
+                    let v = tp.draw(&p.esp, &q, vis, r.texture.blend, blocks.tex.f(10), self.alpha);
+                    if v.is_empty() {
+                        continue;
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    let vertices = v.iter().map(|t| RibbonVertex { position: t.position, uv: t.uv, color: t.color }).collect();
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                }
                 continue;
             }
             // `0x00F27B30`: the strips' triangle strips.
@@ -2307,6 +2355,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         shell: None,
         debris: None,
         strip: None,
+        tile: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,

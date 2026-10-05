@@ -28,6 +28,7 @@ pub mod esp_multi;
 pub mod esp_screen;
 pub mod esp_shake;
 pub mod esp_strip;
+pub mod esp_tile;
 pub mod gpu;
 pub mod rng;
 pub mod sim;
