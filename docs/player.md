@@ -116,7 +116,7 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Fall | FreeFall 0xE (`0x00BAA6C0` / `0x00BDE9A0`) | 117 `0032`, 115 `6022` |
 | Land | Landing 0x13 (`0x00BABD30` / `0x00BDF1A0`) | 103 `0033`, 101 `0034` (high), 100 `6023` (ninja) |
 | Vault | LowOverJump 0x15 / MiddleOverJump 0x17 | 164/165 `6042`/`6043` (0.5 m up, 1 m on), 130/131 `6040`/`6041` (1 m up, 2 m on), alternating sides |
-| Attack | `Pl0000` actions | light `2100 2101 2120 2121 2122`, strong `2200 2203 2206` *(inferred order)* |
+| Attack | `Pl0000` actions `0x4F` / `0x50` / `0x51` / `0x52` / `0x6B` / `0x6C` | the light string's node graph (21xx / 22xx units), the strong tree (225x), see "Attacks" |
 | Sheathe | `0x482`/`0x483` end → `+0xB74` = 1 (`0x00BAB570`) | 1154 `0203` |
 
 Transitions (per tick, before the motion step): ground states take, in order,
@@ -193,9 +193,69 @@ is an attribute call: `FWK[0]` is a `CallId` of `core/coreeff.dat` `EffectAttr.b
 events (the exe's foot test for `+0x594` / `+0x598` was not traced) placed at the lower
 foot on the ground; our collision has no surface attributes, so attribute 0 is used.
 
-**Air control** *(exe)*: `kMaxVelocityOfJump` (0.12 m per frame) × 1.5 for
-ninja jumps (`Pl0000_jumpVelocity` `0x00B8AE90`); normal jumps keep the
-take-off ground velocity and steer up to 6 m/s *(inferred)*.
+**Air control** *(exe)*: `Pl0000_jumpVelocity` (`0x00B8AE90`, through
+`0x00B8AD30`): with the stick past `kLowerLimitOfWalk`, |stick| ×
+`kMaxVelocityOfJump` × 0.001 × 1.5 per frame along the facing (10.8 m/s at full
+stick, every jump); without stick the jump (`0x00BDEE30`) keeps 0.8 of the last
+velocity a frame, a fall out of the free-run (`0x00BDE9A0`) keeps its speed ×
+`kDeclineRateForFreeFall`. The jump state plays `0x5C` / `0x5B` (ninja) then
+`0x5F` / `0x5E`, lands on `CharacterControl_isOnGround` (or the proxy timer
+≤ 0.36) and falls (`FreeFall`) once below its start height. The vertical rise
+(the proxy's gravity is switched off in the jump, `0x008E0B70`) was not
+traced: take-off speed and gravity stay inferred.
+
+## Attacks *(exe)*
+
+`player/combo.rs`; the `Pl0000` action dispatcher (`0x00C104B0`, input
+handlers) and the behaviour table (`0x00C05000` → `0x00C054D4`):
+
+* **Light (X)** — `0x00C059E0` walks a random graph of 35 combo nodes
+  (`0x018A8010`; node = map unit, id, three successor ids, three link units).
+  A string starts at one of three roots (`0x018A809C`: nodes 0 / 1 / 3) picked
+  with the game's LCG (`0x00DDE2D0`); each press in the `Flag0` bit-1 window
+  picks a successor at random (`Pl0000_pickRandomComboNode` `0x00B7E9B0`). A
+  branch with a link unit plays it as action `0x50` (`0x00B97F00`, no blend)
+  before the node's unit as `0x4F` (`0x00B97C70`, blend 4 frames after a link,
+  else 1/6 s). An X in a node's bit-25 window (without bit 1) is the special
+  `0x6C` (unit `0x269` = `2360`).
+* **Strong (Y)** — `0x51` (`0x00B98190`) steps the state `+0x263C` (−1 fresh):
+  0 → 1 (Y) / 2 (X, bit 1) / 12 (X, bit 25); 1 → 3 (Y) / 5 (X); 2 → 4; 3 → 10
+  (X), Y = the rush `0x52`; 5 → 6; 10 → 11; 12 → 13 — units `0x188..0x195`
+  (`2250..225A`) (`0x00C08CA0`). Y in a bit-25 window of states 0 / 1 / 3 is
+  `0x6B` (unit `0x294` = `3500`). After an X step, X with bit 1 starts a
+  light string. Y from a light node (bit 1) starts the tree fresh.
+* **Rush** `0x52` (`0x00B986A0` / `0x00C09080`): `0x191`; Y presses after its
+  frame 10 lead into the loop `0x192` (60 frames, 30 more per Y within a
+  120-frame budget), else straight to the finish `0x193`.
+* **Homing**: in a motion's `Flag0` bit-5 window the attack turns toward the
+  target (rate 0.3, ≤ 8° a frame) or else the stick (0.3, ≤ 16°, 0.1°
+  threshold).
+* Move cancel: `Flag0` bit 0 with the stick past 300 (walk) / 900 (run,
+  `0x00C0EB60`: stick² > 810000).
+
+## Parry *(exe)*
+
+`Pl0000_updatePadInput` (`0x00A9A4C0`) arms the parry buffer (10 frames) when
+the light attack is pressed while the stick has been past
+`kLowerLimitOfWalk` for 1–14 frames (freshly pushed) and keeps that stick
+direction; `Pl0000_tryParry` (`0x00B8CD60`) enters the stance `0xB7` when the
+target lies within 60° of it (not during a hit stop). The stance
+(`0x00B96BD0`, unit `0x3DF` = `4615`) snaps to the parry direction; a hit
+(`Pl0000_enemyHitCheck` `0x00BE9590`) is parried only inside the stance's
+`Flag0` bit-11 window (0–70 frames of `4615`) while the 90-frame counter
+runs, and is **perfect** inside the `Flag1` bit 12 / 13 / 14 window by
+difficulty (Easy 0.62 s, Normal 0.45 s, Hard and above 0.30 s of `4615`)
+unless the attack's hit record carries `0x1000`. A parry stops every time
+group at 0.1 for 15 frames (`0x00B7AB80`); the parried motions (`0x00B96FA0`:
+`0x3E0` perfect, `0x3DA` / `0x3DB` alternating) start the 45-frame 0.1 slow in
+their bit-11 window.
+
+## Hit stop *(exe)*
+
+Raiden's blows have **no** hit stop of their own. The only ones are the
+parry's (above) and the motions' `Flag0` bit 14 / 15 / 16 windows
+(`0x00ABB5E8`: every time group at 0.01 / 0.05 / 0.1, renewed for 2 frames
+while the window lasts; only `2590` has one among the 21xx–25xx units).
 
 **Vaults** *(exe data, inferred probe)*: during the ninja run a ray at knee
 height (0.3 m) looks `kMaxDistanceOfLowObstacle` (1 m) + capsule radius
@@ -276,12 +336,23 @@ motion-number range, phase, area, situation), `CameraFactorGeneral.bxm`
 (`CameraFactor_readData` `0x00DB0EE0`): `Fovy`, `Dist`, `ViewFollowH/V`,
 `PivotOffset`, `AngX` (+range, follow, min/max, delay), `AngY` (+range,
 follow, apply min/max), `AngX/YType`, `EaseFrame[7]`, `DelayFrame[7]`,
-`DefaultEaseIn/Out`; `ValueFlag` bit 31−g says which group g (0 fov, 1 dist,
-2 follow, 3 pivot, 4 pitch, 5 yaw) the entry sets over the default (last,
-unnamed) entry. The first entry whose `IncMotion` contains the player's
-motion number (and no `ExcMotion`) applies — e.g. `Taiki` (idle), `Walk`,
-`Dash`, `NinjaRunTest1`, `NinjaRun_Tobibako1` (vaults), `jump`, `Attack1`,
-`Taiki(battou)` — and its groups ease in over `EaseFrame` frames.
+`DefaultEaseIn/Out`, `EaseFlag` / `DelayFlag` / `ControlFlag`; `ValueFlag`
+bit 31−g says which group g the entry sets over the built-in defaults
+(`0x00DA3530`, `0x00DAE980`): 0 fov (bit 31), 1 distance (30), 2 pivot offset
+(29), 3 `AngX` block (28), 4 `AngY` block (27), 5 follow rates (26), 6
+`AngXDelayByControl` (25). The first enabled entry (`Flag` bit 31) whose
+conditions hold applies (`0x00DAEB80`) — e.g. `Taiki` (idle), `Walk`, `Dash`,
+`NinjaRunTest1`, `NinjaRun_Tobibako1` (vaults), `jump`, `Attack1`,
+`Taiki(battou)`.
+
+**Factor work** (`cCameraGame +0x6E8`, `0x00DC25C0` / `0x00DBAFD0`): on an
+entry change the current values become the "from" block; each group waits its
+`DelayFrame` (when its `DelayFlag` bit is set) and eases over its `EaseFrame`
+(`EaseFlag` bit) or `DefaultEaseIn` (`DefaultEaseOut` of the old entry when
+none applies). The ease value is `S(sin(t·π/2))` (`0x00DB51C0`) with `S` a 20 %
+cosine S-curve blended into the linear ramp (`0x00DA58C0`); values lerp from →
+target by it. Vertical camera input holds the `AngX` group for
+`AngXDelayByControl` / `DelayAngXByControlFrame` (120) frames.
 
 `cCameraGame` (vtable `0x016A6BC4`, update `0x00DC7BC0`) runs a state machine
 of `Camera::State*` classes (`StateNormal`, `StateBattle`, `StateLockOn`,
@@ -290,21 +361,45 @@ of `Camera::State*` classes (`StateNormal`, `StateBattle`, `StateLockOn`,
 `CameraStateMachine_update` `0x00DA41A0`). `Camera::StateNormal` (vtable
 `0x016C300C`, `CameraStateNormal_update` `0x00DD1F30`) *(exe)*:
 
-* pivot = player position + 1.4 m (`DAT_0163C148`), followed per frame at
-  `ViewFollowH` (x, z) / `ViewFollowV` (y) once 1 cm away
-  (`Camera_followPivot` `0x00DB3540`);
-* look-at = pivot + `PivotOffset` in camera space; its height is smoothed
-  once more at 0.2 a frame and never more than 1.7 m behind
-  (`Camera_updateLookAt` `0x00DB36C0`);
-* eye = look-at − `Dist` along the view direction (yaw, pitch).
+* **field of view**: toward `Fovy` (50° without the group) by the group's
+  ease step `1 / ((1 − e)·EaseFrame + 1)`;
+* **automatic pitch / yaw** (`0x00DD0E40`): with the entry's `AngX` group, the
+  pitch toward −`AngX` outside `AngXRange`, within `AngXMin..Max`, at the ease
+  step × `AngXFollow` (`0x00DBB350`); else, while Raiden moves (stick past 300)
+  and the camera was not handled while standing (`0x00DB82C0`), the pitch back
+  to 7° at 2 % × weight × (1 − recent input); the yaw: with the `AngY` group
+  toward Raiden's yaw ± `AngY` (`0x00DC2D90`) while the camera is
+  `AngYApplyMin..Max` off his back, else while moving 3 % a frame toward his
+  back (weight `+0x8E4` ramping by 0.05 to the smoothing rate); each at most 4°
+  a frame;
+* **target point** = feet + 1.4 m, followed at `ViewFollowH` / `V` once 1 cm
+  away (`0x00DB3540`);
+* **input** (`0x00DB9880`): right stick / mouse (100 units per pixel) ×
+  1/2550: past 0.1 (yaw) / 0.2 (pitch) a squared response × 0.4 rad, at most 8°
+  a frame, × the sensitivity option (`0x00DA7500`); R3 / middle mouse turns
+  behind Raiden at 25 % a frame (up to 10 frames);
+* **distance** (`0x00DBD4B0`): `Dist` (3 m) + 1 m with more than one enemy
+  within 12 m + up to 1 m running toward the camera, through the group's ease
+  step, then 3 % a frame;
+* **angles** (`0x00DC4950`): the sum of input / reset / automatic velocities
+  (the automatic yaw dropped when the camera faces Raiden's front, 150°),
+  × `atan(3 / distance)`, smoothed toward at 0.15 (moving) / 0.35 (standing)
+  with at most 3° of change a frame; pitch (positive = above, looking down)
+  within `DefaultAngXMin..Max` (−60°..65°);
+* **eye** (`0x00DB36C0`): target − `Dist` along the view; its height eased at
+  0.2 a frame within ±1.7 m of the exact one, except for the 120 frames after
+  camera input;
+* **view** (`0x00DD03E0`): the pivot offset applied in camera space
+  (`0x00DB9090`: x along −side, z along −forward); the **wall test**
+  (`0x00DCAD20`): a 0.15 m sphere from Raiden's chest (1.4 m, lowered when the
+  waist → head cast hits a ceiling) to 0.5 m past the eye; a hit puts the eye
+  on the sphere, the look-at on the plane through the target and the chest
+  line, and clips the pivot offset to what fits — at once, every frame.
 
-*(inferred)*: mouse 0.0045 / 0.0035 rad per pixel, stick 3.0 / 1.6 rad/s at
-full deflection, the pitch returning to `AngX` at `AngXFollow` × 0.1 after the
-input delay, `AngYType` 2 swinging toward `AngY` off Raiden's back, the wall
-probe (a 0.2 m sphere from above Raiden's feet to the look-at, then back to
-the eye; pulls in at once, eases out at 0.1 a frame), middle mouse / R3
-resetting behind Raiden. `F1` toggles a free fly camera (dev; Raiden ignores
-the keyboard meanwhile).
+Not translated: the lock-on state (`Camera::StateLockOn`, vtable `0x016C3F34`;
+our `CameraFactorEnemy` overlay is inferred), the wall steering while running
+(`0x00DCC900`), camera blends and override slots. `F1` toggles a free fly
+camera (dev; Raiden ignores the keyboard meanwhile).
 
 ## Game hooks
 
@@ -343,12 +438,14 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 
 ## Deviations / not yet from the exe
 
-* Attack chains: the exe's player combo table was not found (the random
-  combo-node table at `0x018A8010`, `Pl0000_pickRandomComboNode` `0x00B7E9B0`,
-  is not it); chains are the motions in number order, linked through their
-  `FlagsTrack` windows, whose bit meanings are statistical.
-* Walk / run threshold (half stick), jump take-off speed, world gravity,
-  sheathe delay (4 s), normal-jump air speed: inferred.
+* Attacks: the light string (node graph) and the strong tree are the exe's
+  (above); not yet: the light hold `0x53`, the directional `0x61`, the
+  specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
+  sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
+  global); a string ends when Raiden leaves the attacks (*inferred*).
+* Jump take-off speed, world gravity, sheathe delay (4 s): inferred.
+* Raiden's damage reactions (`0x00C04430`: level from the hit's level byte)
+  are still the inferred direction / medium choice.
 * Character proxy: our own capsule sweeps instead of `hkpCharacterProxy`;
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
@@ -360,6 +457,7 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   blends was not traced.
 * Effects: ground attribute 0 for every attribute call; foot contacts from the
   footstep events at the lower foot.
-* Camera: the angle / distance part (`0x00DBE570`, `0x00DC4950`) and the
-  other camera states were not traced (see above).
+* Camera: `Camera::StateNormal` is translated; the lock-on state, wall
+  steering (`0x00DCC900`), blends, override slots and sway are not, and the
+  Havok cast filter is approximated (see "Camera").
 * `VibTrack` events are not played.

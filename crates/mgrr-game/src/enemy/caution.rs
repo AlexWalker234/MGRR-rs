@@ -53,8 +53,8 @@ impl CautionRow {
 
 /// The soldiers' default table (`DAT_018A7C18`, levels 1..4).
 pub const DEFAULT_TABLE: [[f32; 9]; 4] = [
-    [1.0, -60.0, 1.0, 1.0472, 0.174533, 15.0, 1.0472, 0.261799, 25.0],
-    [2.0, 180.0, 180.0, 1.0472, 0.174533, 15.0, 1.0472, 0.261799, 25.0],
+    [1.0, -60.0, 1.0, std::f32::consts::FRAC_PI_3, 0.174533, 15.0, std::f32::consts::FRAC_PI_3, 0.261799, 25.0],
+    [2.0, 180.0, 180.0, std::f32::consts::FRAC_PI_3, 0.174533, 15.0, std::f32::consts::FRAC_PI_3, 0.261799, 25.0],
     [3.0, 900.0, 30.0, std::f32::consts::PI, std::f32::consts::FRAC_PI_2, 50.0, std::f32::consts::PI, std::f32::consts::FRAC_PI_2, 50.0],
     [4.0, 900.0, -60.0, std::f32::consts::PI, std::f32::consts::FRAC_PI_2, 50.0, std::f32::consts::PI, std::f32::consts::FRAC_PI_2, 50.0],
 ];

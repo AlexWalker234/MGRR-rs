@@ -166,9 +166,28 @@ found (`Em0010_onFound` `0x00B48F90`) callbacks. Notice (action 4, `0x00B42230`)
 turn-look `0x28..0x2B` by the side the target is on, plus one of two voice lines
 (`em0010_vo_line_nortice1` / `..._action_nortice`). Found: battle, `SetWait`,
 `em0010_vo_line_found_1st`. The sight cones are R-00's `SetInfo` values (`ReflexView`
-60° / ±15° / 15 m, `ScoutView` 60° / ±20° / 25 m). *(inferred)* How the manager
-decides is not traced: inside the reflex cone the soldier is found at once; inside the
-scout cone it notices, and is found when the look ends (1.2 s). A hit always alerts.
+60° / ±15° / 15 m, `ScoutView` 60° / ±20° / 25 m).
+
+**The caution manager** *(exe, `enemy/caution.rs`)*: `cEnemyCautionStateManager`
+(vtable `0x0163F71C`, the enemy's sub-object at `+0xC10`; update `0x00A89560`). Levels
+(`+0x3C`) 1 normal, 2 notice, 3 alert, 4 battle, each with a row of the soldiers' table
+(`DAT_018A7C18`; `DAT_018A7B88` for set flag `0x20`) as `0x00A82B40` installs it:
+`[id, a, b, reflex yaw, pitch, dist, scout yaw, pitch, dist]` with the yaw limits and
+distances squared — the exe compares the plain yaw with the squared limit (60° → 62.8°).
+Rows: 1 `(-60, 1, 60°, 10°, 15 m, 60°, 15°, 25 m)`, 2 `(180, 180, …same)`, 3 `(900, 30,
+180°, 90°, 50 m ×2)`, 4 `(900, −60, …)`; the soldier's `SetInfo` cones replace those of
+levels 1 and 2 (*inferred*). Each frame the target's body (feet to 2.1 m, `0x00A85AA0`)
+is tested from the eye: |yaw| below the limit, distance², the pitch window ± the row's
+pitch overlapping the body, line of sight (`0x00A853D0`). Seen for more than 20 frames
+the manager turns **suspicious** (`+0x134` bit 25; 20 unseen frames clear it). While
+suspicious the meter `+0x100` fills 1 a frame plus `b · 0.2 · closeness` (1 at the
+reflex distance, 0 at the scout one); the **reflex** cone goes to battle at once
+(`0x00A88080`), a meter past `b` goes one level up (`0x00A87FF0`): about 20 frames of
+sight → notice (level 2, the turn-look), 180 more → alert (3), 30 more → battle — sooner
+when close, at once inside the reflex cone. Entering 2 calls `Em0010_onNotice`, 3
+`0x00B320B0` (flags), 4 `Em0010_onFound`. A hit always alerts. *(inferred)*: the eye
+(1.6 m above the feet at the body's yaw; the exe uses its head bone), the line of sight
+(one ray to the body's middle), the corps alert.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, the parts R-00 needs): hit points down, battle at
 once, death at 0. Otherwise the reaction is knock-down (launch), heavy, or light. The hit
@@ -252,8 +271,8 @@ Raiden twice a second.
 
 | Area | Exe | Here | Why |
 |---|---|---|---|
-| Caution manager | `cEnemyCautionStateManager` update, alert sharing, search routes | reflex cone → found, scout cone → notice then found after the look; no search / return | the manager's update not traced |
-| Notice | action 4 runs to the noticed point (`0x2C` / `0x2D`) | looks, then battle | same |
+| Caution manager | `cEnemyCautionStateManager` update, alert sharing, search routes | the update translated (`enemy/caution.rs`); eye / line of sight approximated, `SetInfo` cones over rows 1–2, no noise test, no level drops / search / return, group sharing inferred | drops, sharing and noise not traced |
+| Notice | action 4 runs to the noticed point (`0x2C` / `0x2D`) | looks; the manager's meter decides battle | run-to not traced |
 | Brain | `Em0010_thinkBlade` with the caution manager's group tactics, paths | the blade branch (simplified `canAttack`: own cooldown + one attacker at a time) | tactics not traced |
 | Gun thinks | `0x00B57760` / `0x00B57F20` with cover, side walks, run-ups | wait / walk / run toward the target, bursts and rockets when they may shoot | partly traced |
 | Projectiles | `BehaviorBulletBase`, `Em0010RPGBullet` | our segments: 90 / 30 m/s, spread, 3 m blast, tracer streaks | bullet objects not traced |
