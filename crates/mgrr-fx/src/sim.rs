@@ -24,6 +24,7 @@
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_flare::FlareProxy;
+use crate::esp_light::LightProxy;
 use crate::esp_screen::ScreenProxy;
 use crate::esp_shake::{ShakeProxy, ShakeRequest};
 use crate::esp_multi::{Multi, MultiDraw};
@@ -435,6 +436,8 @@ struct Particle {
     overlay: Option<ScreenProxy>,
     /// The lens-flare state (`KindClass::Flare`).
     flare: Option<FlareProxy>,
+    /// The light state (`KindClass::Light`).
+    light: Option<LightProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -985,11 +988,12 @@ impl EffectInstance {
                             sounds.push(SoundCue { event, position: world });
                         }
                     }
+                    // `0x00F00AD0`: the light handed to the scene.
                     KindClass::Light => {
-                        let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
-                        let a = p.color.w.clamp(0.0, 8.0);
-                        if a > 0.01 && p.size.x > 0.0 {
-                            lights.push(Light { position: world, color: p.color.truncate() * a * inst_alpha, radius: p.size.x });
+                        if let Some(l) = p.light.as_ref().and_then(|lp| lp.light(&p.esp, &blocks, eye, inst_alpha)) {
+                            if l.radius.x > 0.0 {
+                                lights.push(Light { position: l.position, color: l.color, radius: l.radius.x });
+                            }
                         }
                     }
                     _ => {}
@@ -1039,6 +1043,10 @@ impl EffectInstance {
                     let mut p = new_particle(o, r, &mut e.rng);
                     p.multi = multi;
                     p.attr = attr;
+                    if class == KindClass::Light {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        p.light = Some(LightProxy::init(&blk(8), &blk(7)));
+                    }
                     if class == KindClass::Flare {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         match FlareProxy::init(&mut p.esp, &blocks.mv, &blk(8), &blk(7)) {
@@ -2024,6 +2032,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         shake: None,
         overlay: None,
         flare: None,
+        light: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,

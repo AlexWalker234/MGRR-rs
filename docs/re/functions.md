@@ -21,8 +21,8 @@ step by step, to compare with the same fields read from the running game.
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
 | Instances (`espEmtEst`, stops) | 9 | 3 | 4 | 2 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 23 | 9 | 9 | 5 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 18 | 17 | 229 |
-| **Total** | **360** | **78 (22%)** | **43** | **239** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 21 | 17 | 226 |
+| **Total** | **361** | **81 (22%)** | **44** | **236** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -184,6 +184,13 @@ Camera shake (type 20; `crates/mgrr-fx/src/esp_shake.rs`, applied by
 | `0x00DA3EF0` → `0x00DA3B30` | shake update | T | frame time `0x01BE942C` taken as 1 frame |
 | `0x00DA3F20` → `0x00DA3CA0` | shake offset (camera-yaw frame) | T | |
 | `0x00DB1E20` / `0x00DB53C0` | strongest slot → eye / target offset | P | one slot; the rotation offset not applied |
+
+Effect lights (type 8; `crates/mgrr-fx/src/esp_light.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F2F2D0` / `0x00F14900` / `0x00ED7E10` | type 8 init / update / draw (none) | T | `LightProxy`; the enable test `0x009D5B00` (global condition bits) not applied |
+| `0x00F00AD0` | the light handed to the scene | P | `LightProxy::light` (visibility, camera-ward offset, colour, radii); the stage light scale `0x018D5DF0` (runtime) taken as 1; the scene's light slots (`0x00EC70E0`) and the models' `point_light1/2` constants are not fed yet: the lights still draw as glow sprites (`sim.rs`) |
 
 Lens flare (type 18; `crates/mgrr-fx/src/esp_flare.rs`, drawn by `EffectInstance::flare_sprites`):
 
