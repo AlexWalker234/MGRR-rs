@@ -326,6 +326,9 @@ pub struct TickOut {
     pub zandatsu_crush: bool,
     /// Effects of Raiden's pack started this tick (`player::fx`).
     pub fx: Vec<FxEvent>,
+    /// A Blade Mode slash cut this tick: its screen line (`blade::screen_line`),
+    /// for the slash effect (`player::fx`, `0x00BD5700`).
+    pub blade_slash: Option<(Vec2, Vec2)>,
 }
 
 /// Raiden's controller state.
@@ -1038,6 +1041,7 @@ impl Controller {
             Phase::Ready => b.ready_slows(&self.blade_params, &mut self.slow, frame_before, frame),
             Phase::Slash { angle, cut_done: false } if frame >= blade::CUT_FRAME => {
                 out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap));
+                out.blade_slash = Some(blade::screen_line(angle, b.swap));
                 b.phase = Phase::Slash { angle, cut_done: true };
                 // `0x00BE6000`: every cut re-arms the Blade Mode slow.
                 b.arm_slow(&self.blade_params, &mut self.slow, 0.3);

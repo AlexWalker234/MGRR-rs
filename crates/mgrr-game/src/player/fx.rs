@@ -43,6 +43,8 @@ use std::collections::HashMap;
 pub const PLAYER_PACK: &str = "pl/pl000f.dat";
 /// `PART` kind of an attribute call (`FWK[0]` = `CallId`).
 pub const KIND_ATTR_CALL: i16 = 104;
+/// Raiden's EST of a Blade Mode slash (`0x00BD5700`: `0x5F`).
+pub const SLASH_EST: u32 = 0x5F;
 /// The `PART` bone meaning "the effect's origin".
 pub const ORIGIN_BONE: i16 = 4095;
 
@@ -62,6 +64,9 @@ pub struct AttrEffect {
     pub est: u32,
     /// 0 = an effect, 2 = nothing.
     pub kind: u32,
+    /// `HitObjName` of `EffectAttrHit_ObjId` entries (object ids such as
+    /// `EM0142`, any case).
+    pub object: String,
 }
 
 /// `EffectAttr.bxm`: call id → per-attribute effects.
@@ -91,6 +96,7 @@ impl AttrTable {
                                 data: d.attr("DataName").unwrap_or_default().to_string(),
                                 est: d.attr("EstId").and_then(|v| v.trim().parse().ok()).unwrap_or(0),
                                 kind: d.attr("BehaviorKind").and_then(|v| v.trim().parse().ok()).unwrap_or(2),
+                                object: d.attr("HitObjName").unwrap_or_default().to_ascii_lowercase(),
                             });
                         }
                     }
@@ -108,6 +114,26 @@ impl AttrTable {
         let list = self.calls.get(&call)?;
         let pick = |a: u32| list.iter().find(|e| e.attr == a && e.category == "EffectAttrHit_All");
         let e = pick(attr).or_else(|| pick(ATTR_ALL)).or_else(|| pick(0))?;
+        (e.kind == 0 && !e.data.is_empty()).then_some((e.data.as_str(), e.est))
+    }
+}
+
+impl AttrTable {
+    /// The effect a call makes on object `object` (`em0142`): its
+    /// `EffectAttrHit_ObjId` entry, else `_Em` for enemies (`em*`), else
+    /// `_All` (`AttrAll` first, then attribute 0). E.g. call 0 (a blade hit,
+    /// `FrameCallBan` 8) → core 15 (red blood spray) on the soldiers`n    /// `EM0142` / `EM0010`, core 19 on the Gekko `EM0030`.
+    pub fn object(&self, call: u32, object: &str) -> Option<(&str, u32)> {
+        let list = self.calls.get(&call)?;
+        let object = object.to_ascii_lowercase();
+        let in_attr = |a: u32| list.iter().filter(move |e| e.attr == a);
+        let pick = |a: u32| {
+            in_attr(a)
+                .find(|e| e.category == "EffectAttrHit_ObjId" && e.object == object)
+                .or_else(|| in_attr(a).find(|e| e.category == "EffectAttrHit_Em" && object.starts_with("em")))
+                .or_else(|| in_attr(a).find(|e| e.category == "EffectAttrHit_All"))
+        };
+        let e = pick(ATTR_ALL).or_else(|| pick(0))?;
         (e.kind == 0 && !e.data.is_empty()).then_some((e.data.as_str(), e.est))
     }
 }
@@ -228,6 +254,33 @@ pub fn player_fx(
     }
     for (est, m) in starts {
         start(&mut pfx, &mut fx, pack, est, m);
+    }
+    // The Blade Mode slash (`0x00BD5700`, from the Zangeki cut states): EST
+    // `0x5F` = 95 (its `esp02` starts core 339, the slash arcs; a ground call,
+    // sparks core 55 on bone 18) at Raiden's position + 1.35 m up + 3 m ahead,
+    // turned by `RotZ(line angle + π) · RotY(π)` in his frame; the line angle
+    // is `acos` of the screen line's direction, negative when it goes down.
+    // DEVIATION (*inferred*): the orange colour set (`PART+0x20`
+    // `0x04000000`) is taken for Blade Mode — the owner's footage shows the
+    // marks orange; the exe's variant choice is not traced.
+    if let Some((p0, p1)) = events.blade_slash {
+        let mid = (p0 + p1) * 0.5;
+        let d = p1 - mid;
+        let mut ang = (d.x / d.length().max(1e-6)).clamp(-1.0, 1.0).acos();
+        if p1.y < p0.y {
+            ang = -ang;
+        }
+        let (_, rot, pos) = root.to_scale_rotation_translation();
+        let at = pos + rot * Vec3::new(0.0, 1.35, 3.0);
+        let r = rot * Quat::from_rotation_y(std::f32::consts::PI) * Quat::from_rotation_z(ang + std::f32::consts::PI);
+        let m = Mat4::from_rotation_translation(r, at);
+        let calls = attr_calls(&fx, pack, SLASH_EST, m);
+        pfx.pending.extend(calls);
+        if fx.spawn(pack, SLASH_EST, m) {
+            fx.set_last_variant(mgrr_fx::sim::VARIANT_RED);
+            fx.tag_player_time();
+            pfx.started += 1;
+        }
     }
     // Attribute calls: ground effects of the core pack.
     let mut due = Vec::new();

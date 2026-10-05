@@ -299,7 +299,7 @@ pub fn resolve(
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
     mut stats: ResMut<crate::enemy::EnemyStats>,
     mut commands: Commands,
-    (events, pparams, spine_model, packs): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>),
+    (events, pparams, spine_model, packs, pfx): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>, Option<Res<crate::player::fx::PlayerFx>>),
     (mut fx, mut free_cut, mut weak): (Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::boss::FreeCut>>, ResMut<crate::ui::weakpoint::WeakPoints>),
 ) {
     weak.0.clear();
@@ -372,15 +372,21 @@ pub fn resolve(
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(enemy.object, at);
         }
-        // The blade on the body: the slash sound, sparks and blood / fluid
-        // (core ESTs 52 / 93, the Gekko's 50; *inferred* choice).
-        let (se, effects): (&str, &[u32]) = match enemy.class {
-            Class::Soldier => ("core_se_slash_body", &[52, 93]),
-            Class::Gekko | Class::Ray => ("core_se_hit_metal_solid", &[50, 52]),
+        // The blade on the body: the slash sound and the hit effect of
+        // `EffectAttr.bxm` call 0 for the object hit (the blade's hit proxy;
+        // `EffectAttrHit_ObjId`): the soldiers' red blood spray core 15,
+        // the Gekko's core 19 (with metal sparks core 52, *inferred*); RAY
+        // has no entry (`_Em` → core 20) and keeps sparks 50 / 52.
+        let object = enemy.info.object_name();
+        let attr = pfx.as_ref().and_then(|p| p.attrs.object(0, &object)).filter(|(d, _)| *d == "core").map(|(_, e)| e);
+        let (se, effects): (&str, Vec<u32>) = match enemy.class {
+            Class::Soldier => ("core_se_slash_body", vec![attr.unwrap_or(15)]),
+            Class::Gekko => ("core_se_hit_metal_solid", vec![attr.unwrap_or(19), 52]),
+            Class::Ray => ("core_se_hit_metal_solid", vec![50, 52]),
         };
         queue.post(se, enemy.object, now);
         if let Some(fx) = fx.as_mut() {
-            for &id in effects {
+            for &id in &effects {
                 fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
             }
         }

@@ -891,7 +891,9 @@ pub fn enemy_tick(
                 }
                 if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
                     for id in &out.effects {
-                        fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, None);
+                        // The class's own effects (em0010 EST 2 at death: electric glows
+                        // on bones 2..20, sparks, core 322) follow the falling body.
+                        fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, Some(owner));
                     }
                 }
             }

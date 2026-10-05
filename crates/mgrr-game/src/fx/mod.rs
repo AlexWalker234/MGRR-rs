@@ -284,6 +284,14 @@ impl Effects {
         }
     }
 
+    /// The colour set (`PART+0x20` variant bits) of the last started effect
+    /// (and the children it starts).
+    pub fn set_last_variant(&mut self, variant: u32) {
+        if let Some(l) = self.live.last_mut() {
+            l.fx.set_variant(variant);
+        }
+    }
+
     /// The last started effect runs on Raiden's clock (`Live::player_time`).
     pub fn tag_player_time(&mut self) {
         if let Some(l) = self.live.last_mut() {

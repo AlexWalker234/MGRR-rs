@@ -957,6 +957,12 @@ fn main() -> Result<()> {
             }
             for m in &pack.models {
                 println!("  model {:04x}: dat {} bytes, dtt {} bytes", m.id, m.dat.len(), m.dtt.map_or(0, <[u8]>::len));
+                let file = mgrr_fx::ModelFile { id: m.id, dat: m.dat.to_vec(), dtt: m.dtt.unwrap_or(&[]).to_vec() };
+                if let Some(mesh) = file.mesh() {
+                    let (lo, hi) = mesh.positions.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1]), lo[2].min(p[2])], [hi[0].max(p[0]), hi[1].max(p[1]), hi[2].max(p[2])]));
+                    let (ul, uh) = mesh.uvs.iter().fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
+                    println!("        {} verts {} tris, bounds {lo:.2?}..{hi:.2?}, uv {ul:.2?}..{uh:.2?}", mesh.positions.len(), mesh.indices.len() / 3);
+                }
             }
         }
         Cmd::EffKinds { paths } => {

@@ -260,6 +260,12 @@ pub enum KindClass {
     Model,
     /// 5 / 6 / 21 / 34: two-point strips (`trail.rs`).
     Strip2p,
+    /// 19: screen-space sprites anchored at the projection of their frame's
+    /// origin (`esp19`): the enemies' attack warnings (core 320 / 319 red,
+    /// 318 yellow, started by `esp02` on the head bone from the attack
+    /// motions' `EffectTrack`): a bright point, long horizontal lines sweeping
+    /// out (positions and velocities in pixels, sizes in 100 px), a wide tint.
+    Projected,
     /// Not simulated (camera shake, vibration, post filters, ...).
     Unsupported,
 }
@@ -267,6 +273,7 @@ pub enum KindClass {
 pub fn class_of(kind: i16) -> KindClass {
     match kind {
         0 | 10 | 13 | 35 => KindClass::Billboard,
+        19 => KindClass::Projected,
         7 => KindClass::Ambient,
         3 | 24 | 27 | 29 | 31 | 33 | 50 => KindClass::Trail,
         // 47 (vtable `0x016D97C4`, init `0x00F380E0`) is a model whose
@@ -296,7 +303,9 @@ pub fn is_billboard(part: &Part) -> bool {
 /// Whether the effect simulation runs a record at all.
 pub fn is_simulated(r: &RecordDef) -> bool {
     r.part.flags & Part::FLAG_DISABLED == 0
-        && !matches!(class_of(r.part.kind), KindClass::Unsupported | KindClass::Strip2p | KindClass::Model)
+        && !matches!(class_of(r.part.kind), KindClass::Unsupported | KindClass::Strip2p)
+        // Effect models: those with a model block (`MJSG`) are drawn.
+        && !(class_of(r.part.kind) == KindClass::Model && r.model.is_none())
         && !debug_skipped(r.part.kind)
 }
 
@@ -341,6 +350,8 @@ fn debug_record_ok(id: u32, record: usize) -> bool {
 pub const VARIANT_MASK: u32 = 0x0600_0000;
 /// The default colour set (blue).
 pub const VARIANT_DEFAULT: u32 = 0x0200_0000;
+/// The red / orange colour set.
+pub const VARIANT_RED: u32 = 0x0400_0000;
 
 fn variant_ok(r: &RecordDef, variant: u32) -> bool {
     let v = r.part.variant & VARIANT_MASK;
@@ -493,6 +504,8 @@ pub struct EffectInstance {
     pub persistent: bool,
     /// Set for instances started by a flare: drawn in screen space.
     pub screen: Option<ScreenAnchor>,
+    /// The camera's view-projection of the last step (`esp19` anchors).
+    pub view_proj: Option<Mat4>,
     /// The character the effect follows (updated by its owner every tick).
     pub attach: Option<Arc<Attach>>,
     /// Bone the caller attached the effect to (`EffectTrack` `PartsNo`):
@@ -554,6 +567,7 @@ impl EffectInstance {
             flags: 0,
             persistent: false,
             screen: None,
+            view_proj: None,
             attach: None,
             bone: None,
             local: Mat4::IDENTITY,
@@ -569,6 +583,16 @@ impl EffectInstance {
             lights: Vec::new(),
             sounds: Vec::new(),
         })
+    }
+
+    /// Changes the colour set before the effect starts its records (the
+    /// pending ones are re-filtered).
+    pub fn set_variant(&mut self, variant: u32) {
+        self.variant = variant;
+        let records = self.records.clone();
+        let group = self.group;
+        let id = self.id;
+        self.pending = records.iter().enumerate().filter(|(i, r)| r.part.group == group && variant_ok(r, variant) && is_simulated(r) && debug_record_ok(id, *i)).map(|(i, _)| i).collect();
     }
 
     /// Nothing in this effect is simulated (no supported records).
@@ -676,6 +700,7 @@ impl EffectInstance {
         if let Some(v) = view {
             self.eye = v.eye;
             self.fwd = v.forward;
+            self.view_proj = Some(v.view_proj);
         }
         let prev = if self.frame == 0 { -1.0 } else { self.age };
         if self.frame > 0 {
@@ -888,12 +913,24 @@ impl EffectInstance {
             let m = self.frame_of(r);
             let ms = scale_of(&m);
             let class = class_of(r.part.kind);
-            if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient) {
+            if !matches!(class, KindClass::Billboard | KindClass::Multi | KindClass::Trail | KindClass::Light | KindClass::Ambient | KindClass::Projected) {
                 continue;
             }
             let centre = (class == KindClass::Ambient).then(|| ambient_centre(r, self.eye, self.fwd));
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
-            let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN;
+            // `esp19`: anchored at the projection of the record's frame
+            // (*inferred*: the class's draw is not traced; behind the camera
+            // nothing is drawn).
+            let projected = (class == KindClass::Projected).then(|| {
+                let vp = self.view_proj?;
+                let c = vp * m.w_axis.truncate().extend(1.0);
+                (c.w > 1e-4).then(|| Vec2::new(c.x / c.w * 640.0, c.y / c.w * 360.0))
+            });
+            if projected == Some(None) {
+                continue;
+            }
+            let projected = projected.flatten();
+            let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN || projected.is_some();
             for p in &e.particles {
                 if p.color.w <= 0.0 || p.size.x <= 0.0 {
                     continue;
@@ -910,8 +947,8 @@ impl EffectInstance {
                     // Screen space (`0x00EFD280`): positions and sizes in
                     // units of 100 pixels of the 1280×720 screen, around the
                     // flare's anchor (the screen centre without one).
-                    let anchor = self.screen.map_or(Vec2::ZERO, |a| a.pixel);
-                    let px = anchor + p.pos.truncate() * 100.0;
+                    let anchor = projected.or(self.screen.map(|a| a.pixel)).unwrap_or(Vec2::ZERO);
+                    let px = if projected.is_some() { anchor + p.pos.truncate() } else { anchor + p.pos.truncate() * 100.0 };
                     (px.extend(0.0), Vec2::new(p.size.x, p.size.x * p.size.y) * 100.0, Space::Screen { source: self.screen.filter(|a| a.params.occlude).map(|a| a.source) })
                 } else {
                     let world = if p.world { p.pos } else { m.transform_point3(p.pos) };
@@ -991,10 +1028,15 @@ impl EffectInstance {
         }
     }
 
-    /// Appends this frame's trail strips (camera-facing, world space).
+    /// Appends this frame's trail strips (camera-facing, world space) and
+    /// effect models (as world-space triangles).
     pub fn ribbons(&self, lib: &EffectLibrary, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
         for e in &self.emitters {
             let r = &self.records[e.record];
+            if class_of(r.part.kind) == KindClass::Model {
+                self.model_triangles(lib, r, e, eye, out);
+                continue;
+            }
             if class_of(r.part.kind) == KindClass::Multi && is_polyline(r) && self.screen.is_none() {
                 let Some(look) = Look::of(lib, self.pack, r) else { continue };
                 let m = self.frame_of(r);
@@ -1031,6 +1073,70 @@ impl EffectInstance {
         }
         for c in &self.children {
             c.ribbons(lib, eye, out);
+        }
+    }
+}
+
+impl EffectInstance {
+    /// Effect model objects (`esp12` / `esp60`): the record's model
+    /// (`MJSG`) at the object's position, X→Y→Z rotation (with its spin) and
+    /// size (x for X / Z, x · y for Y, like the sprites' height), drawn with
+    /// the `MJCM` texture, the object's colour × the vertex colour and the
+    /// record's blend. Core 339 (Blade Mode's slash: thin half-ring arcs
+    /// `0048` sweeping round, blue / orange sets) and the parry ring of core
+    /// 006 are such models. DEVIATION (*inferred*): the `ModelShader*`
+    /// constants (`MJCM` UV animation, `MJDT` curves) are not traced; the
+    /// model is drawn unlit with the fx pass, depth-tested.
+    fn model_triangles(&self, lib: &EffectLibrary, r: &RecordDef, e: &EmitterState, eye: Vec3, out: &mut Vec<crate::trail::Ribbon>) {
+        use crate::trail::RibbonVertex;
+        let Some((model, tex)) = r.model else { return };
+        let Some(mesh) = lib.model(self.pack, model) else { return };
+        let Some(look) = Look::of(lib, self.pack, r) else { return };
+        // The model's own texture (its `.wta` / `.wtp`); `MJCM+0` otherwise.
+        let own = (crate::MODEL_TEXTURE | model) as u16;
+        let (file, (tp, tf)) = match lib.texture(self.pack, own) {
+            Some(t) => (own, t),
+            None => match lib.texture(self.pack, tex) {
+                Some(t) => (tex, t),
+                None => return,
+            },
+        };
+        let texture = TexKey { pack: tp as u16, file, frame: (r.texture.frame as usize % tf.frames.max(1)) as u16 };
+        let m = self.frame_of(r);
+        let ms = scale_of(&m);
+        for p in &e.particles {
+            if p.color.w <= 0.0 || p.size.x <= 0.0 {
+                continue;
+            }
+            let mut color = look.color(r, p.color) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+            let at = if p.world { p.pos } else { m.transform_point3(p.pos) };
+            color.w *= camera_fade(&r.texture, at, eye);
+            if color.w <= 0.0 {
+                continue;
+            }
+            let q = Quat::from_rotation_z(p.rot.z) * Quat::from_rotation_y(p.rot.y) * Quat::from_rotation_x(p.rot.x);
+            let s = Vec3::new(p.size.x, p.size.x * p.size.y, p.size.x);
+            let w = if p.world {
+                let (_, fr, _) = m.to_scale_rotation_translation();
+                Mat4::from_translation(p.pos) * Mat4::from_quat(fr) * Mat4::from_scale_rotation_translation(s * ms, q, Vec3::ZERO)
+            } else {
+                m * Mat4::from_scale_rotation_translation(s, q, p.pos)
+            };
+            let mut vertices = Vec::with_capacity(mesh.indices.len());
+            for &i in &mesh.indices {
+                let i = i as usize;
+                let c = mesh.colors[i];
+                vertices.push(RibbonVertex {
+                    position: w.transform_point3(Vec3::from(mesh.positions[i])),
+                    uv: Vec2::from(mesh.uvs[i]),
+                    color: color * Vec4::new(c[0], c[1], c[2], c[3]),
+                });
+            }
+            let mut rb = crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: None };
+            if look.shimmer {
+                rb.shimmer = Some(look.rate);
+            }
+            out.push(rb);
         }
     }
 }
@@ -1770,6 +1876,7 @@ mod tests {
             emitter_movement: None,
             free_work: None,
             free_vec: None,
+            model: None,
             frames: 1,
         }
     }
@@ -1790,6 +1897,7 @@ mod tests {
             flags: 0,
             persistent: false,
             screen: None,
+            view_proj: None,
             attach: None,
             bone: None,
             local: Mat4::IDENTITY,
