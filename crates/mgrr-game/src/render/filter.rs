@@ -36,11 +36,19 @@ const FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 pub struct FilterShader(pub Handle<Shader>);
 
 /// The filter of the current stage (`None` = pass off).
-#[derive(Resource, Clone, Default)]
+#[derive(Resource, Clone)]
 pub struct FilterFrame {
     pub params: Option<FilterGpu>,
     /// Blade Mode's blue screen tone, 0..1 (`blade::screen_tone`).
     pub blade: f32,
+    /// `1 − dir.y²` of the camera while it looks down, else 1 (`0x00EB50C0`).
+    pub pitch: f32,
+}
+
+impl Default for FilterFrame {
+    fn default() -> Self {
+        FilterFrame { params: None, blade: 0.0, pitch: 1.0 }
+    }
 }
 
 /// Blade Mode screen tone. DEVIATION (inferred): the game's slow-motion
@@ -51,14 +59,51 @@ pub const BLADE_TONE_SAIDO: f32 = -0.5;
 
 #[derive(Clone, PartialEq)]
 pub struct FilterGpu {
-    /// c184 g_MatrialColor, c185 g_Saido, c186 g_AddColor.
+    /// The Work's `color`, `saido`, `addColor` as stored.
     pub constants: [Vec4; 3],
     pub lut: [u8; 256],
+    /// `hdr_range`: the scene is lit in a range compressed by it (the fog
+    /// table is scaled by it, `0x00EB50C0`) and the filter divides it out.
+    pub hdr_range: f32,
+    /// `glareRange` (`g_Saido.w`: the glare mask in the output alpha).
+    pub glare_range: f32,
 }
 
 impl FilterGpu {
     pub fn from_gad(f: &FilterParams) -> FilterGpu {
-        FilterGpu { constants: [f.color, f.saido, f.add_color], lut: tone_curve(&f.points) }
+        FilterGpu { constants: [f.color, f.saido, f.add_color], lut: tone_curve(&f.points), hdr_range: f.hdr_range, glare_range: f.glare_range }
+    }
+
+    /// Linear blend between two filter Works (the filter manager's Work
+    /// change, `0x00EB5C50` / `0x00EB5760`).
+    pub fn lerp(a: &FilterGpu, b: &FilterGpu, t: f32) -> FilterGpu {
+        let mut lut = [0u8; 256];
+        for (i, o) in lut.iter_mut().enumerate() {
+            *o = (a.lut[i] as f32 + (b.lut[i] as f32 - a.lut[i] as f32) * t).round() as u8;
+        }
+        FilterGpu {
+            constants: [0, 1, 2].map(|k| a.constants[k].lerp(b.constants[k], t)),
+            lut,
+            hdr_range: a.hdr_range + (b.hdr_range - a.hdr_range) * t,
+            glare_range: a.glare_range + (b.glare_range - a.glare_range) * t,
+        }
+    }
+
+    /// `filter00.pso`'s registers as the exe sets them (`0x00EB50C0` builds
+    /// the block, `0x00EB1010` uploads it): c184 g_MatrialColor = colour.rgb
+    /// / hdr_range; c185 g_Saido = saido.rgb (+ the auto-exposure term, not
+    /// ported: 0), w = glareRange; c186 g_AddColor = addColor.rgb · p, w =
+    /// 1 / (p · addColor.w) with p = 1 − dir.y² while the camera looks down
+    /// (else 1).
+    pub fn registers(&self, pitch: f32) -> [Vec4; 3] {
+        let [color, saido, add] = self.constants;
+        let hdr = if self.hdr_range != 0.0 { self.hdr_range } else { 1.0 };
+        let aw = pitch * add.w;
+        [
+            (color.truncate() / hdr).extend(color.w),
+            saido.truncate().extend(self.glare_range),
+            (add.truncate() * pitch).extend(if aw != 0.0 { 1.0 / aw } else { f32::MAX }),
+        ]
     }
 }
 
@@ -226,10 +271,10 @@ fn prepare_filter(
     };
     let mut constants = [Vec4::ZERO; 256];
     let k = frame.blade.clamp(0.0, 1.0);
-    constants[184] = params.constants[0] * Vec4::ONE.lerp(BLADE_TONE_COLOR, k);
-    let s = params.constants[1];
-    constants[185] = s + (Vec4::new(BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, s.w) - s) * k;
-    constants[186] = params.constants[2];
+    let [c184, c185, c186] = params.registers(frame.pitch);
+    constants[184] = c184 * Vec4::ONE.lerp(BLADE_TONE_COLOR, k);
+    constants[185] = c185 + (Vec4::new(BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, c185.w) - c185) * k;
+    constants[186] = c186;
     let ubuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr filter"), contents: bytemuck::cast_slice(&constants), usage: BufferUsages::UNIFORM });
     for (entity, view, old) in &views {
         let (w, h) = (view.viewport.z.max(1), view.viewport.w.max(1));

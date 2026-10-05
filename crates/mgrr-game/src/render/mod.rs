@@ -13,8 +13,11 @@
 
 pub mod d3d;
 pub mod filter;
+pub mod fx_models;
+pub mod lights;
 pub mod material;
 pub mod model;
+pub mod shadow;
 pub mod texture;
 
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
@@ -90,7 +93,7 @@ pub struct GameRenderPlugin;
 
 impl Plugin for GameRenderPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin));
+        app.add_plugins((MaterialPlugin::<D3dMaterial>::default(), filter::FilterPlugin, lights::LightsPlugin, shadow::ShadowPlugin, fx_models::FxModelsPlugin));
         insert_shader(app, &MODEL_SHADER, Shader::from_wesl(include_str!("shaders/model.wesl"), "embedded://mgrr_game/render/shaders/model.wesl"));
         insert_shader(app, &WATER_SHADER, Shader::from_wesl(include_str!("shaders/water.wesl"), "embedded://mgrr_game/render/shaders/water.wesl"));
         insert_shader(app, &MODEL_VERTEX_SHADER, Shader::from_wesl(include_str!("shaders/model_vs.wesl"), "embedded://mgrr_game/render/shaders/model_vs.wesl"));
@@ -243,6 +246,9 @@ pub fn spawn_model_draws_on(
     layers: bevy::camera::visibility::RenderLayers,
 ) {
     let default_layers = layers == bevy::camera::visibility::RenderLayers::default();
+    if let Some(light) = model.light {
+        commands.entity(parent).insert(lights::LightObject { light, group: -1 });
+    }
     for d in &model.draws {
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),
@@ -259,6 +265,26 @@ pub fn spawn_model_draws_on(
         }
         if !default_layers {
             e.insert(layers.clone());
+            continue;
+        }
+        // The draw's shadow-caster / Z-map twins (children: they follow its
+        // visibility), drawn only by the shadow cameras.
+        let draw = e.id();
+        let twins = model.shadow_materials.get(d.material).cloned().unwrap_or_default();
+        for (mat, layer) in twins.into_iter().zip([shadow::CASTER_LAYER, shadow::ZMAP_LAYER]) {
+            let Some(mat) = mat else { continue };
+            let mut t = commands.spawn((
+                Mesh3d(d.mesh.clone()),
+                MeshMaterial3d(mat),
+                Transform::IDENTITY,
+                Visibility::Inherited,
+                ChildOf(draw),
+                bevy::camera::visibility::RenderLayers::layer(layer),
+                bevy::camera::visibility::NoFrustumCulling,
+            ));
+            if let (true, Some(s)) = (d.skinned, skin) {
+                t.insert(s.clone());
+            }
         }
     }
 }

@@ -37,6 +37,11 @@ pub const TRAIL_VARIANT: u32 = 0x0200_0000;
 pub const OWNER_SST: u64 = 0x5353_5400_0000_0000;
 /// Owner key of Raiden's attached effects.
 pub const OWNER_PLAYER: u64 = 0x504C_5900_0000_0000;
+/// Owner key of the effects Raiden's states start (`FUN_004039A0` +
+/// `FUN_00A963E0` / `0x00A8C8B0` on his model's controller `+0x79C`; they
+/// are stopped by id, `Effects::stop_id`). Kept apart from `OWNER_PLAYER`
+/// so `update_attach` does not re-attach them.
+pub const OWNER_PLAYER_STATE: u64 = OWNER_PLAYER | 1;
 
 /// An effect that (re)starts at a time (`--fx`).
 #[derive(Debug, Clone)]
@@ -424,6 +429,28 @@ impl Effects {
         }
     }
 
+    /// The effect controller's stop by id (`0x00EAA5B0`, reached through
+    /// the model's `0x00A8C9B0` / `0x00A8CA50`): every live object of
+    /// `owner`'s effects started as EST `id` (object `+0x78`, the request's
+    /// `+0x110`) is stopped by `0x00EDBE30` — after `delay` frames it fades
+    /// out over `fade` frames (no 0 → 0.01 substitution, no 0x8000
+    /// exception).
+    pub fn stop_id(&mut self, owner: u64, id: u32, fade: f32, delay: f32) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner) && l.fx.id == id) {
+            l.fx.stop_objects(delay, fade, true);
+        }
+    }
+
+    /// The effect controller's stop of everything it started
+    /// (`0x00EAA6E0`, the model's `0x00A8CA80`; the enemies' own
+    /// controllers call it directly): objects whose movement block has
+    /// 0x8000 are left.
+    pub fn stop_all(&mut self, owner: u64, fade: f32, delay: f32) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.stop_objects(delay, fade, false);
+        }
+    }
+
     pub fn time(&self) -> f32 {
         self.frame as f32 / mgrr_fx::STEP_HZ
     }
@@ -565,7 +592,7 @@ impl Effects {
 
     /// GPU image of a texture frame (raw UNORM: the effects pass works on
     /// gamma values, as the game; clamp), uploaded on first use.
-    fn image(&mut self, key: TexKey, images: &mut Assets<Image>, bc: bool) -> Option<Handle<Image>> {
+    pub(crate) fn image(&mut self, key: TexKey, images: &mut Assets<Image>, bc: bool) -> Option<Handle<Image>> {
         let k = key.as_u64();
         if let Some(h) = self.images.get(&k) {
             return h.clone();

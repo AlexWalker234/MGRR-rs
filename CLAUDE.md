@@ -673,7 +673,14 @@ Shader gotchas (`docs/shaders.md`, `docs/re/shaders.md`):
 - `g_WorldArray` relative reads cover 256 bones (our joint indices are skeleton indices,
   not bone-set slots); direct reads of c184+ must not hit that range (`direct_count`).
 - `siv` stage shaders have no direct light (light map × saturate(ambient_rate +
-  shadow·ambient_rate_rate)); `g_ShadowUse` = 1 means "fully lit".
+  shadow·ambient_rate_rate)); `g_ShadowUse` = 1 means "fully lit", 0 reads the mask.
+- Shadow passes are extra cameras (cascades on `RenderLayers` 2, the Z map on 3) drawing
+  per-material twins that are children of each draw (they inherit its visibility);
+  `D3dMaterial::depth_target` drops blending for their `R32Float` targets. The
+  receiver's bias (GAD margin × 0.1 / 0.25 in far-normalised depth) is metres: few
+  cascade shadows show on light-mapped stages, by design (`docs/re/shadows.md`).
+- Light-buffer overrides must come after the bone-palette relative ranges in the
+  generated module (`*_crel`), or c184+ palette reads hit them (black triangles).
 - `wtr` model shaders are a depth-faded water fog overlay, not the sea surface.
 - Captured PNGs are RGB: the frame's alpha channel holds the shaders' masks.
 
@@ -758,7 +765,11 @@ Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
 - Flipbooks without the loop / hold bits (`TEX+0x20`) **kill** the object at the end;
   flipbook speed `TEX+0x1C` is frames × 0.01 per game frame.
 - Many records have no lifetime and never fade (screen glows, ambient volumes): their
-  owner ends them. Attach effects to an owner / motion, or they live forever.
+  owner ends them. Attach effects to an owner / motion, or they live forever (there is
+  no safety clear any more, as in the exe). Game objects stop their effects through the
+  effect controller: by EST id (`Effects::stop_id`, `0x00EAA5B0`, e.g. Raiden's Idle /
+  Run enter stop the gear-up EST 8) or all of them (`stop_all`, `0x00EAA6E0`, the
+  enemies' member controllers); a controller's death only detaches its objects.
 - `esp07` ambient particles keep world positions wrapped into a box that follows the
   camera; drawing them in emitter space puts a smoke wall in front of the camera.
 - Effect sound ids (`esp25`) are three shorts combined as `(s0*10000 + s1)*10000 + s2`,
@@ -769,8 +780,8 @@ Effect gotchas (`docs/fx.md`, `docs/formats/{eff,est}.md`):
 - Effect areas overlap on purpose: R-00's areas 10 and 20 share one volume and are
   switched by phase scripts (`0x00D81E90`); playing every area the camera is in fogs
   RAY's fight. `fx::forced_areas` holds the known switches.
-- Room `.sst` haze / glows are endless objects: the 10 s safety clear must not apply
-  to them (`EffectInstance::persistent`), or the stage's fires vanish after 10 s.
+- Room `.sst` haze / glows are endless objects ended by their area
+  (`EffectInstance::persistent`, `Effects::update_areas`).
 - `_us` DATs share the base object's `.dtt` (`pl0800_us.dat` → `pl0800.dtt`).
 - Raiden's sword: `pl/pl0102.dat` on pl0100 bone `0x700` (= `PartsNo` 1792 in seq
   AttackTracks), blade along +Z.
@@ -933,6 +944,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 9 | **Bevy port**: `mgrr-game` Bevy app (ECS, window, input, VFS asset loading; stage, Raiden, fx, UI, audio wired in) | ✅ | `mgrr-game` boots title → pa10 with HUD, BGM and SFX, at parity with the viewer |
 | 10 | **Shaders**: the game's D3D9 SM3 bytecode (`shader*.dat`) translated to WGSL at load time, D3D9 constant/sampler/render-state emulation | ✅ | Raiden + pa10 drawn by the game's own shaders (hair, specular, light maps, post FX match) |
 | 10b | **Prologue look + HUD fix**: R-00 Raiden in the standard body (costume 14: pl0100 + hair / visor / sheath / face parts, pl0102 blade), white prologue gauge, HUD drawn with the game's translated UI shaders, strips and scanline grid | ✅ | prologue Raiden and both gauges match gameplay footage |
+| 10c | **Rendering 1:1** (R-00, decompile-first): the light manager (areas, Work blend, categories, ranked point / effect lights, fog table), `ShaderSign.dat` switches, filter00 driving, directional shadow maps with the game's caster / Z-map / receiver shaders, effect models (11 / 12 / 32) with the `Vfx*` settings | 🔨 part 1 ✅ | coverage 32 / 54 rows translated (`docs/re/functions.md`, `docs/re/lights.md`, `docs/re/shadows.md`); next: glare / `kido` / DOF (`0x00EBBFD0`), material blend / alpha-test states, water with scene depth, shells (60) |
 | 11 | **Player**: input, Raiden controller (walk/run/**ninja run**/jump/attacks/parry/weapons), game camera, Havok `.hkx` collision | ✅ | Raiden playable on pa10 with the game's controls and camera (`docs/player.md`) |
 | 11b | **Player follow-ups** (🔨 logic 1:1 pass: combos, parry / perfect parry, hit stop, air velocity, `Camera::StateNormal`, part 2: the jump's rise, the damage handler and reactions, QuickTurn, directional / skill attacks translated — `docs/re/functions.md`): ~~the exe's attack / combo table~~, Turn state, parkour beyond low / middle vaults (high obstacles, wall run, slide, dive roll, cliff jumps, `TwoStageJump`), ~~camera angle / distance code~~, the other `Camera::State*` classes (`StateLockOn` located: `0x00DD1CF0`), wall steering `0x00DCC900`, `VibTrack`, `hkpCharacterProxy` parameters (slope, step), ~~the jump's rise~~, ~~Raiden's damage handler `0x00C04430`~~ (reactions `0xD1`..`0xD4` as rules + data, driving them needs the hit flag words), ~~light hold / directional / dash attacks~~ (their later states left), sub-weapons, ~~the Blade Mode cut plane `0x00BD43F0`~~ (part 3: the plane effect's frame; the sword's cutter and the aim stick `0x00BD5F40` left), the camera's override slots / state blend / sway translated but not driven, `StateLockOn` and wall steering left | 🔨 | movement and combo timing match footage frame for frame |
 | 12 | **Blade Mode**: free-angle cuts (real-time mesh slicing + cut surfaces), time slow, energy, objects cut and falling | ✅ | Objects cut like the game (`docs/blademode.md`); enemies / Zandatsu → 13 |
@@ -1106,8 +1118,8 @@ and Read the PNG.
 |---|---|---|---|
 | Graphics API | Direct3D 9 | wgpu 30 (D3D12/Vulkan), forward pass + 4x MSAA | portability; the game crate draws with the game's own shaders translated to WGSL at load time (`docs/shaders.md`); the standalone viewer keeps its approximation WGSL (`crates/mgrr-render/src/model.wgsl`) |
 | Translated shaders | D3D9 pipeline: standard projection, D24 depth, per-draw bone-set palettes, render states from `ShaderSign.dat` | `g_Proj` = Bevy's reversed-Z infinite projection; bone palette = the whole skeleton (relative range widened to 256 bones); render state inferred (texkill → alpha-to-coverage cutout + double-sided, `gla` → blend, else opaque back-face culled); `wtr` overlays drawn by the stand-in water | Bevy's depth convention and skinning; `ShaderSign.dat` not decoded (`docs/re/shaders.md`) |
-| Shader constants | engine light manager per object (apply flags/groups/categories, room point lights, hemisphere effects, shadow maps, exposure) | GAD Work 0 light 0 + ambient 0 with inferred categories (player 0, stage 3, effects 4), FogParam 0 (common room: 2), point/muzzle lights off, `g_ShadowUse` = 1 (no shadows) | per-object light selection and fog choice not traced |
-| Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | the rest of the post chain not reverse-engineered yet |
+| Shader constants | engine light manager per object (apply flags/groups/categories, room point lights, hemisphere effects, shadow maps, exposure) | the light manager translated (`mgrr_stage::light`, `render::lights`: areas, Work blend, categories, scale columns from `ShaderSign.dat`, ranked point / effect lights, fog table × `hdr_range`) through one storage buffer; directional shadow maps with the game's caster / Z-map / receiver shaders (`render::shadow`) | Work / fog blend linear (inferred); `g_ShadowUse` 0 for every managed draw (source `+0x364` not traced); mask cleared to 1; no texel snapping, shadow blur or spot / point shadows; hemisphere / exposure terms not ported |
+| Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | glare (`0x00EBBFD0` / `0x00EBDF20`, `0x00EB0A90`, `0x00EAE060`), `kido` and DOF are located (`docs/re/functions.md`), not translated |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
 | Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 36 of 53 PART types simulated (effect models handed to the renderer as `ModelDraw`; no distortion; camera shake and the zoom blur in `crate::screen`); lights as depth-masked glows, not engine lights; ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | `docs/fx.md` (§7 14fx-b) |
@@ -1769,6 +1781,15 @@ and Read the PNG.
   global value 114; per-particle projection 19; `esp25` sounds posted with the exe's id
   formula; `fade_owner` (owner stops `0x00EDBE30`) for game objects. Coverage
   `docs/re/functions.md`: 152 / 426 translated, 67 partial.
+- **2026-10-05 — Effects runtime part 3** (branch `fx-1to1-c`): the effect controller's
+  stops (`Effects::stop_id` `0x00EAA5B0`, `stop_all` `0x00EAA6E0`; the model's
+  motion-bound list `+0x7A0` traced in `0x00AA36F0`) and Raiden's state stops (Idle /
+  Run enter → EST 8, Blade Mode exit → EST 0x5F); the 10 s cleanup of endless objects
+  removed (a debug report remains); strips 6 (bone chain, `0x00EEDD30` bands) and 21
+  (camera-facing trail); trails 27 (jitter), 29 / 50 (bone chains), 31 (rope), 33
+  (bone-space history). Coverage `docs/re/functions.md`: 176 / 433 translated, 56
+  partial; types 38 / 53. Not yet: 36, 44 (local screen blur), 47 (model parts), 26 /
+  100 / 114 readers, the enemies' member-controller stops.
 - 2026-10-05 — **Gameplay logic 1:1 pass** (branch `logic-1to1`, 11b / 13c, decompile-first).
   - **Camera** (`follow_cam.rs`): `cCameraGame` / `Camera::StateNormal` translated — the
     factor work and its ease curve (`0x00DC25C0`, `0x00DBAFD0`, `0x00DB51C0`,
@@ -1788,6 +1809,20 @@ and Read the PNG.
     table).
   - Coverage in `docs/re/functions.md` (camera 65 %, Raiden 48 %, caution 43 %
     translated). RAY's follow-ups (14b) were not reached in this pass.
+- 2026-10-05 — Rendering 1:1, part 1 (branch `render-1to1`):
+  - **Light manager** (`mgrr_stage::light`, `render::lights`): graphic areas, the
+    Work blend, object categories / fog indices from the object id, scale columns from
+    `ShaderSign.dat` (`mgrr_formats::shadersign`), ranked room and effect (type 8)
+    point lights, the fog table × `hdr_range`, the filter00 registers; all per-draw
+    light / fog registers read one storage buffer.
+  - **Shadow maps** (`render::shadow`): the cascade fit `0x00A45A50`, caster / Z-map
+    twins of every material (`D3dShaders::shadow_pair`) on extra cameras, the
+    translated `ModelShaderNewShadowReceiver` with the exe's stencil / MIN blend into
+    the screen-space mask read through `Shadow_Tex_sampler`.
+  - **Effect models** (`render::fx_models`): `Effects::models` drawn with the `Vfx*`
+    settings; the fx-pass stand-in is off.
+  - Coverage 32 / 54 rendering rows translated (59 %); the glare / `kido` / DOF chain
+    is located (`0x00EBBFD0`, `0x00EBDF20`, `0x00EB0A90`, `0x00EAE060`), not ported.
 
 - 2026-10-05 — **Gameplay logic 1:1 pass, part 2** (branch `logic-1to1-b`, 11b / 13c / 14b).
   - **Jump** (`controller.rs` `JumpWork`): `JumpStatePl0010` translated — no take-off

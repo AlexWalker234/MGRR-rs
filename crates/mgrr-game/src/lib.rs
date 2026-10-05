@@ -160,6 +160,12 @@ fn boot(world: &mut World) {
                         }
                         Err(e) => warn!("UI shaders not translated: {e:#}"),
                     }
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| render::shadow::build_receiver_shader(&s, &mut shaders)) {
+                        Ok(h) => {
+                            world.insert_resource(render::shadow::ReceiverShader(h));
+                        }
+                        Err(e) => warn!("ModelShaderNewShadowReceiver not translated: {e:#}"),
+                    }
                     let esp = world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| fx::esp_render::build_esp_programs(&s, &mut shaders));
                     world.insert_resource(esp);
                     world.insert_resource(s);

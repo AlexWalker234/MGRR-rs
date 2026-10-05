@@ -113,12 +113,25 @@ fn face_gad(p: &RadioParam) -> GadWork {
     let az = d.x.atan2(d.z).to_degrees();
     GadWork {
         no: 0,
-        dir: vec![DirLight { angles: [el, az], color: p.light_color.extend(1.0), apply_flag: 0xFF, apply_scale: [1.0; 6], spec_rate: 1.0, spec_apply_scale: [1.0; 6] }],
+        dir: vec![DirLight {
+            angles: [el, az],
+            color: p.light_color.extend(1.0),
+            apply_flag: 0xFF,
+            apply_scale: [1.0; 6],
+            spec_rate: 1.0,
+            spec_apply_scale: [1.0; 6],
+            cube_rate: 1.0,
+            cube_apply_scale: [1.0; 6],
+        }],
         ambient: vec![Ambient { color: p.ambient.extend(1.0), apply_flag: 0xFF, apply_scale: [1.0; 6] }],
         hemisphere_sky: Vec::new(),
         hemisphere_ground: Vec::new(),
         back_light_rate: 0.0,
         light_map_shadow_pow: Vec3::ONE,
+        shadow_move: 0,
+        room_lights: Vec::new(),
+        shadow_dir: 0,
+        shadow: None,
         fog: vec![FogParam { color: Vec4::ZERO, near: 1.0e6, far: 1.0e6 + 1.0, scr_color: Vec4::ZERO, flag: 0 }],
         filter: None,
     }
