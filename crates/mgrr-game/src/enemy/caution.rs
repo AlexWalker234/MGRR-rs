@@ -65,6 +65,54 @@ pub const SUSPICION_FRAMES: f32 = 20.0;
 /// Raiden).
 pub const TARGET_HEIGHT: f32 = 2.1;
 
+/// Height of a comrade's body for the sight sharing (`0x00A88C40`:
+/// `DAT_0163F6C4`).
+pub const COMRADE_HEIGHT: f32 = 1.7;
+
+/// The search-point stack (`+0x10`, entries (frames, level)) and its timer
+/// `+0x108` / "forever" `+0x10C`.
+///
+/// * push (`0x00A82D70(level, frames)`): appended, the timer = its frames,
+///   forever when negative;
+/// * every frame (`0x00A88620`, from the update): unless forever, the
+///   timer runs down by the time scale; below 0 with entries left, pop;
+/// * pop (`0x00A87BA0`): the last entry goes, the timer = the new last's
+///   frames (−1 when empty). Also popped when the enemy reaches its search
+///   point (`0x00B3FF10`).
+///
+/// The search action's end (`0x00B40AF0`) pushes (4, 600) then (2, 600)
+/// for `+0x1710` = 1, (3, 600) then (2, 600) for 2. The reader of the
+/// entries' level (the drop back) was not located.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SearchStack {
+    pub entries: Vec<(f32, u8)>,
+    pub timer: f32,
+    pub forever: bool,
+}
+
+impl SearchStack {
+    pub fn push(&mut self, level: u8, frames: f32) {
+        self.entries.push((frames, level));
+        self.timer = frames;
+        self.forever = frames < 0.0;
+    }
+
+    pub fn pop(&mut self) {
+        self.entries.pop();
+        self.timer = self.entries.last().map_or(-1.0, |e| e.0);
+    }
+
+    pub fn tick(&mut self, frames: f32) {
+        if self.forever {
+            return;
+        }
+        self.timer -= frames;
+        if self.timer < 0.0 && !self.entries.is_empty() {
+            self.pop();
+        }
+    }
+}
+
 /// A level change for the enemy to act on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CautionEvent {
@@ -101,6 +149,7 @@ pub struct CautionManager {
     pub seen_frames: f32,
     /// `+0x100`.
     pub meter: f32,
+    pub search: SearchStack,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -116,11 +165,15 @@ fn wrap(a: f32) -> f32 {
 }
 
 impl CautionManager {
-    /// The default table with the soldier's `SetInfo` cones over levels 1 and
-    /// 2 (`ReflexView*` / `ScoutView*`: yaw°, pitch°, distance m;
-    /// *inferred* that the set's values replace those rows).
+    /// `0x00B2EC00`: the default table (copied to `+0xD80` by `0x00B2ED32`)
+    /// with the soldier's `SetInfo` cones over levels 1 and 2: `ReflexView*`
+    /// (`+0xBAC` yaw°, `+0xBB0` pitch°, `+0xBB4` m) into each row's reflex
+    /// words when its distance is above 0, `ScoutView*` (`+0xBB8..+0xBC0`)
+    /// likewise; then the rows are reinstalled at the current level.
     pub fn new(reflex_deg: Option<(f32, f32, f32)>, scout_deg: Option<(f32, f32, f32)>) -> CautionManager {
         let mut table = DEFAULT_TABLE;
+        let reflex_deg = reflex_deg.filter(|v| v.2 > 0.0);
+        let scout_deg = scout_deg.filter(|v| v.2 > 0.0);
         for row in table.iter_mut().take(2) {
             if let Some((y, p, d)) = reflex_deg {
                 row[3] = y.to_radians();
@@ -133,7 +186,7 @@ impl CautionManager {
                 row[8] = d;
             }
         }
-        CautionManager { rows: table.map(CautionRow::install), level: 1, suspicious: false, seen_frames: 0.0, meter: 0.0 }
+        CautionManager { rows: table.map(CautionRow::install), level: 1, suspicious: false, seen_frames: 0.0, meter: 0.0, search: SearchStack::default() }
     }
 
     fn row(&self) -> &CautionRow {
@@ -168,14 +221,13 @@ impl CautionManager {
         })
     }
 
-    /// One frame (`0x00A89560`), `frames` = the enemy's time step.
-    pub fn update(&mut self, s: &Sight, frames: f32) -> Option<CautionEvent> {
-        if self.level >= 4 {
-            return None;
-        }
+    /// The cone tests of `0x00A89560` / `0x00A88C40` for a body from
+    /// `s.target` to `height` above it: (in the reflex cone, in the scout
+    /// cone, the distance² to its top).
+    fn cones(&self, s: &Sight, height: f32) -> (bool, bool, f32) {
         let r = *self.row();
         let to = s.target - s.eye;
-        let top = s.target + Vec3::Y * TARGET_HEIGHT - s.eye;
+        let top = s.target + Vec3::Y * height - s.eye;
         let d2 = top.length_squared();
         let yaw = wrap(to.x.atan2(to.z) - s.yaw).abs();
         let pitch_of = |v: Vec3| v.y.atan2(Vec3::new(v.x, 0.0, v.z).length());
@@ -186,6 +238,28 @@ impl CautionManager {
         let overlap = |a: f32| lo < s.pitch + a && s.pitch - a < hi;
         let in_reflex = yaw < r.reflex_yaw && d2 <= r.reflex_dist2 && overlap(r.reflex_pitch) && s.visible;
         let in_scout = !in_reflex && yaw <= r.scout_yaw && d2 <= r.scout_dist2 && overlap(r.scout_pitch) && s.visible;
+        (in_reflex, in_scout, d2)
+    }
+
+    /// `0x00A88C40` (sight sharing): a flagged comrade's body (its feet to
+    /// 1.7 m up) inside either cone of the current row, in line of sight.
+    /// The caller goes to battle (`0x00A88080(1)`).
+    pub fn sees(&self, s: &Sight, height: f32) -> bool {
+        if self.level >= 4 {
+            return false;
+        }
+        let (a, b, _) = self.cones(s, height);
+        a || b
+    }
+
+    /// One frame (`0x00A89560`), `frames` = the enemy's time step.
+    pub fn update(&mut self, s: &Sight, frames: f32) -> Option<CautionEvent> {
+        self.search.tick(frames);
+        if self.level >= 4 {
+            return None;
+        }
+        let r = *self.row();
+        let (in_reflex, in_scout, d2) = self.cones(s, TARGET_HEIGHT);
         let seen = in_reflex || in_scout;
         // Closeness bonus between the reflex and scout distances.
         let (dr, ds) = (r.reflex_dist2.sqrt(), r.scout_dist2.sqrt());
@@ -231,6 +305,23 @@ mod tests {
     }
 
     #[test]
+    fn search_stack_runs_down_and_pops() {
+        let mut s = SearchStack::default();
+        s.push(4, 600.0);
+        s.push(2, 600.0);
+        for _ in 0..600 {
+            s.tick(1.0);
+        }
+        assert_eq!(s.entries.len(), 2);
+        s.tick(1.0);
+        assert_eq!(s.entries, vec![(600.0, 4)]);
+        assert_eq!(s.timer, 600.0);
+        s.push(1, -1.0);
+        s.tick(1000.0);
+        assert_eq!(s.entries.len(), 2, "a negative time holds");
+    }
+
+    #[test]
     fn scout_then_notice_then_battle() {
         let mut m = CautionManager::new(Some((60.0, 15.0, 15.0)), Some((60.0, 20.0, 25.0)));
         // 20 m: the scout cone only. 21 frames make it suspicious, then the
@@ -243,6 +334,10 @@ mod tests {
         assert_eq!(m.level, 2);
         // Inside the reflex cone while suspicious: battle at once.
         assert_eq!(m.update(&sight(10.0, true), 1.0), Some(CautionEvent::Battle));
+        // A battle comrade in the cones (sight sharing).
+        let m = CautionManager::new(None, None);
+        assert!(m.sees(&sight(10.0, true), COMRADE_HEIGHT));
+        assert!(!m.sees(&sight(40.0, true), COMRADE_HEIGHT));
         // Hidden: nothing.
         let mut m = CautionManager::new(None, None);
         for _ in 0..100 {

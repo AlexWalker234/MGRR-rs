@@ -794,6 +794,15 @@ pub fn enemy_tick(
     // `0x00C5E350`, addressed to the sender's corps `+0xB9C`; *inferred*:
     // delivered the next tick, the queue's dispatch was not traced).
     let inbox = std::mem::take(&mut *group_msgs);
+    // Sight sharing (`0x00A88C40`): the corps members in battle (*inferred*
+    // for their flag `+0xDD8` 0x200000), and one sharing a frame
+    // (`DAT_01D64270`).
+    let in_battle: Vec<(Entity, usize, Vec3)> = q
+        .iter()
+        .filter(|(_, en, b, ..)| en.active && b.alive() && b.caution() == em0010::Caution::Battle && en.info.corps != usize::MAX)
+        .map(|(e, en, b, ..)| (e, en.info.corps, b.body().pos))
+        .collect();
+    let mut shared = false;
     for (e, mut enemy, mut brain, mut anim, mut t) in &mut q {
         if !enemy.active {
             continue;
@@ -822,7 +831,9 @@ pub fn enemy_tick(
             em0010::TargetInfo::default()
         };
         let other_attacking = attackers.iter().any(|&o| o != e);
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt };
+        let comrades: Vec<Vec3> =
+            if shared { Vec::new() } else { in_battle.iter().filter(|c| c.0 != e && c.1 == enemy.info.corps).map(|c| c.2).collect() };
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
@@ -833,6 +844,7 @@ pub fn enemy_tick(
             }
         }
         let out = brain.tick(&input);
+        shared |= out.shared_sight;
         if let (Some(msg), true) = (out.group_msg, enemy.info.corps != usize::MAX) {
             // The point sent: the target's last position (`+0xD30`).
             let at = if status.active { status.position } else { pos };

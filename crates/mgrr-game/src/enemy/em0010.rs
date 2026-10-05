@@ -194,6 +194,10 @@ pub struct TickIn<'a> {
     pub world: &'a crate::collision::CollisionWorld,
     /// World time scale (Blade Mode / Zandatsu slows).
     pub time: f32,
+    /// Corps members flagged for the sight sharing (`+0xDD8` 0x200000;
+    /// *inferred*: those in battle), their feet. Empty when another enemy
+    /// already shared this frame (`DAT_01D64270`).
+    pub comrades: &'a [Vec3],
 }
 
 /// What a tick produced.
@@ -217,6 +221,9 @@ pub struct TickOut {
     /// The group message this enemy sends (`0x00A85670`, corps `+0xB9C`):
     /// 1 = notice (level 2 entered), 2 = battle (level 4).
     pub group_msg: Option<u8>,
+    /// This enemy found Raiden through a comrade (`0x00A88C40`): the
+    /// frame's one sharing is used (`DAT_01D64270`).
+    pub shared_sight: bool,
 }
 
 /// What a gun soldier fired.
@@ -569,6 +576,24 @@ impl Soldier {
         let len = d.length();
         let visible = len < 0.01 || input.world.raycast_except(eye, d / len, len, crate::collision::CollisionWorld::invisible_wall).is_none();
         let sight = Sight { eye, yaw: self.yaw, pitch: 0.0, target: t.pos, visible };
+        // `0x00A88C40` (sight sharing, owner `SetFlag` 0x8000): a flagged
+        // comrade inside a cone (its feet to 1.7 m up, line of sight) →
+        // battle (`0x00A88080(1)`).
+        if self.set_flag & 0x8000 != 0 && self.caution_mgr.level < 4 {
+            for &c in input.comrades {
+                let m = c + Vec3::Y * 0.85;
+                let d = m - eye;
+                let len = d.length();
+                let vis = len < 0.01 || input.world.raycast_except(eye, d / len, len, crate::collision::CollisionWorld::invisible_wall).is_none();
+                let s = Sight { eye, yaw: self.yaw, pitch: 0.0, target: c, visible: vis };
+                if self.caution_mgr.sees(&s, super::caution::COMRADE_HEIGHT) {
+                    out.shared_sight = true;
+                    self.caution_mgr.battle();
+                    self.found(out);
+                    return;
+                }
+            }
+        }
         match self.caution_mgr.update(&sight, input.time) {
             Some(CautionEvent::Notice) => {
                 // `Em0010_onNotice` (`0x00B48ED0`): action 4; the level-2
