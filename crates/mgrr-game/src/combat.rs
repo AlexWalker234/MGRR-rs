@@ -75,6 +75,8 @@ pub struct Combat {
     pub zandatsu_ready: Option<Vec3>,
     /// The locked enemy's point and object id (lock-on camera and marker).
     pub lock_view: Option<(Vec3, u32)>,
+    /// Living enemies within 12 m of Raiden (the camera's distance).
+    pub enemies_near: u32,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -516,6 +518,9 @@ pub fn resolve(
             }
         })
         .collect();
+    // The player's `+0x11A0` (`0x00B85D20` → `0x00C4D9A0(pos, 12.0)`):
+    // living enemies within 12 m, read by the camera's distance.
+    combat.enemies_near = alive.iter().filter(|a| a.1.distance(status.position) <= 12.0).count() as u32;
     let keep = combat.locked && locking && combat.target.is_some_and(|t| alive.iter().any(|a| a.0 == t));
     if !keep {
         let stick = input.pad.left;

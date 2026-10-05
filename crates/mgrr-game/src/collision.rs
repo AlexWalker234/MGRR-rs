@@ -274,6 +274,25 @@ impl CollisionWorld {
         best
     }
 
+    /// `sweep_sphere` past the triangles whose body `skip` accepts (the
+    /// camera's casts ignore the player-only invisible walls).
+    pub fn sweep_sphere_except(&self, center: Vec3, radius: f32, delta: Vec3, skip: impl Fn(&BodyInfo) -> bool) -> Option<Hit> {
+        let end = center + delta;
+        let r = Vec3::splat(radius);
+        let mut best: Option<Hit> = None;
+        self.query(center.min(end) - r, center.max(end) + r, |i, t| {
+            if self.bodies.get(t.body as usize).is_some_and(&skip) {
+                return;
+            }
+            if let Some((frac, point, normal)) = sphere_triangle_toi(center, radius, delta, t) {
+                if best.is_none_or(|b| frac < b.t) {
+                    best = Some(Hit { t: frac, point, normal, tri: i });
+                }
+            }
+        });
+        best
+    }
+
     /// Penetrations of a sphere: (push-out direction, depth) per triangle.
     pub fn sphere_contacts(&self, center: Vec3, radius: f32, out: &mut Vec<(Vec3, f32, u32)>) {
         out.clear();
