@@ -19,10 +19,10 @@ step by step, to compare with the same fields read from the running game.
 |---|---|---|---|---|
 | Shared object core (init, step, sine animations, fades, helpers) | 38 | 33 | 5 | 0 |
 | Emitters (`espEmt00`..`03`) | 13 | 11 | 2 | 0 |
-| Instances (`espEmtEst`) | 6 | 1 | 3 | 2 |
+| Instances (`espEmtEst`, stops) | 8 | 3 | 4 | 1 |
 | Draw path (draw work, quad builders, colour, shader constants, sort) | 22 | 8 | 8 | 6 |
-| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 3 | 20 | 241 |
-| **Total** | **343** | **56 (16%)** | **38** | **249** |
+| Type-specific slots (88 types × init / update / draw, `re/ca/esp_types.txt`) | 264 | 7 | 16 | 241 |
+| **Total** | **345** | **62 (18%)** | **35** | **248** |
 
 R-00 uses PART types (by record count) 0, 104, 1, 2, 12, 45, 41, 20, 9, 5, 18,
 8, 47, 60, 32, 13, 19, 31, 44, 29, 3, 36, 21, 24, 100, 25, 114, 6, 17, 48, 15,
@@ -79,7 +79,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00EFD190` / `0x00EDFC20` / `0x00EDB3C0` | step context | P | event time rate (`0x00F41080`), instance follow vector (`+0x88`) |
 | `0x00F12A40` | type 0 update | T | |
 | `0x00F0B530` | object step | T | callbacks (`0x00F0B110`), flash timer (`+0x3F8`), parent velocity (`+0x84` flag 0x40) |
-| `0x00EDB270` | age / lifetime | T | instance fade-out (`+0x30` 0x10) |
+| `0x00EDB270` | age / lifetime / stop countdown | T | `Esp::advance`, `Esp::stop_countdown` |
 | `0x00EDFDA0` | flipbook | T | |
 | `0x00F0AFE0` | fade-in, colour mode | T | |
 | `0x00EF9D70` | colour mode 0 | T | |
@@ -95,7 +95,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00F3FD00` | sine channel step | T | |
 | `0x00EFB130` | drawn position / rotation | T | |
 | `0x00EFBD40` | drawn size | T | parent instance scale (`+0x84` flag 0x10) |
-| `0x00EFED20` | visibility | T | manager pitch fade (`PART+8` 0x800) in `sim.rs` |
+| `0x00EFED20` | visibility | T | stop fade `+0x9C / +0x90` included; manager pitch fade (`PART+8` 0x800) in `sim.rs` |
 | `0x00EDBF30` | near fade | T | |
 | `0x00EDC040` | far fade | T | traced from the listing (the decompiler loses the stack) |
 | `0x00DDE300` / `0x00DDE2A0` | random float / int | T | |
@@ -110,8 +110,8 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 |---|---|---|---|
 | `0x00F09BA0` | init (class 0) | P | `PART+4` 0x2000 root frame |
 | `0x00F0A320` / `0x00F0A410` / `0x00F0A4E0` | class 1 / 2 / 3 init | T | |
-| `0x00F25140` → `0x00F1DAD0` | update | P | object budget (`0x00F41620`), camera cone / distance gates (`PART+8` 0x800000 / 4, `EMIF+0x12`), child links (`+0x530`), instance fade-out |
-| `0x00F0A1E0` | age / end | T | |
+| `0x00F25140` → `0x00F1DAD0` | update | P | object budget (`0x00F41620`), camera cone / distance gates (`PART+8` 0x800000 / 4, `EMIF+0x12`), child links (`+0x530`); a stopped emitter stops what it emits (`Emitter::adopt`) |
+| `0x00F0A1E0` | age / end / stop countdown | T | the child-link condition (`+0x530`, `+0x520` 2) taken as no links |
 | `0x00EF6850` / `0x00EF6870` / `0x00EDAD00` | class 0 / 1 / 2 placement | T | |
 | `0x00EDADA0` / `0x00EDACF0` | class 3 rotation / no-op | T | |
 
@@ -123,7 +123,9 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00F12490` | record start | P | seed advance translated; owner / phase checks, the `0x00F3BE60` delay term |
 | `0x00F39810` | start delay test | T | |
 | `0x00F43B00` / `0x00F42180` | object creation | P | pools not modelled |
-| `0x00EF79A0` | children | – | |
+| `0x00EF79A0` | instance age / lifetime / stop countdown | T | same as `0x00EDB270` |
+| `0x00EDBE30` | stop (delay, fade; `MOVE` bytes 0x152 / 0x153 override) | T | `Esp::stop`; `+0x6C` 0x20 guard taken from the caller |
+| `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id) | P | `EffectInstance::fade_out`; which game objects stop which effects is not traced (`sim.rs` keeps its 10 s cleanup of endless objects) |
 | `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
 
 ## Draw path
@@ -158,3 +160,15 @@ top: spawners 1 / 2 / 18, trails 3 / 24 / 27 / 29 / 31 / 33 / 50, strips
 5 / 6 / 21 / 34 (`trail.rs`), models 12 / 47 / 60, bursts 40..48, light 8,
 ambient 7, projected 19, sound 25, flag 105 — each **P**. All other types
 (9, 20, 104, 114, ...) are not run.
+
+GPU multi-particles (`crates/mgrr-fx/src/esp_multi.rs`; the game's own
+shaders draw the shared meshes in `mgrr-game` `fx/render.rs`):
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00F372B0` / `0x00F37C90` | type 41 / 45 init | T | `Multi::init` |
+| `0x00F1BE10` / `0x00F1C960` | type 41 / 45 update | T | `Multi::step` |
+| `0x00F47730` / `0x00F48000` / `0x00F48C80` / `0x00F48FC0` | multi draw work (constants `+0x90..+0x130`) | P | `Multi::draw_work`; FWK / FVWK reads around `0x00F48000` unclear in the decompile |
+| meshes 12 / 13 / 15 (`0x018D74E0`, seed 0xDEEDBEEF) | shared point / quad / strip meshes | T | `MultiMesh`; mesh 12 point sprites (0x52 / 0x53) not drawn yet, mesh 14 (0x5D) not built |
+
+Types 40, 42, 43, 46, 48 still run the older burst code.

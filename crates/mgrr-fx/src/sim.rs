@@ -22,6 +22,7 @@
 //! as `x · dt` and per-frame multipliers as `m^dt`.
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
+use crate::esp_multi::{Multi, MultiDraw};
 use crate::rng::Rng;
 use crate::{EffectLibrary, PackId, RecordDef, CORE_PACK};
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
@@ -208,6 +209,17 @@ pub struct Sprite {
 /// 14 of the 904 without).
 pub const PART_FLAG_ORIENTED: u32 = 0x0010_0000;
 
+/// One GPU multi-particle draw: the draw work, its textures and blend.
+#[derive(Debug, Clone, Copy)]
+pub struct MultiOut {
+    pub draw: MultiDraw,
+    pub texture: TexKey,
+    pub mask: Option<TexKey>,
+    pub blend: Blend,
+    /// The plain draw work (flags, address modes).
+    pub work: esp::DrawWork,
+}
+
 /// A point light an effect carries (PART type 8, `esp08`).
 #[derive(Debug, Clone, Copy)]
 pub struct Light {
@@ -253,6 +265,9 @@ pub enum KindClass {
     /// 40..48: GPU multi-particle bursts (`cEspDrawWorkMulti`,
     /// `espshadermultimoveparticle*`).
     Multi,
+    /// 41 / 45: GPU multi-particle objects translated (`esp_multi`): drawn by
+    /// the game's shaders over the static particle sets.
+    MultiGpu,
     /// 1: starts a group / another effect where it is (`esp01`).
     Spawner,
     /// 2: model attachment that may start a sub-effect (`esp02`).
@@ -292,7 +307,8 @@ pub fn class_of(kind: i16) -> KindClass {
         // particles. Drawn as a burst it put a ring of fire balls around
         // every parry (core 053 record 1).
         47 => KindClass::Model,
-        40..=43 | 45 | 46 | 48 => KindClass::Multi,
+        41 | 45 => KindClass::MultiGpu,
+        40 | 42 | 43 | 46 | 48 => KindClass::Multi,
         1 => KindClass::Spawner,
         2 => KindClass::SubEffect,
         18 => KindClass::Flare,
@@ -395,6 +411,8 @@ struct Sub {
 #[derive(Debug, Clone)]
 struct Particle {
     esp: Esp,
+    /// The multi-particle state (`KindClass::MultiGpu`).
+    multi: Option<Multi>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -829,6 +847,11 @@ impl EffectInstance {
         let mut lights = Vec::new();
         let mut sounds = Vec::new();
         let (eye, fwd, flags) = (self.eye, self.fwd, self.flags);
+        // tan(fov / 2) of the camera (`0x00FE0AC0`): 1 / the projection's y scale.
+        let fov_tan = self.view_proj.map_or(0.466, |vp| {
+            let k = Vec3::new(vp.x_axis.y, vp.y_axis.y, vp.z_axis.y).length();
+            if k > 0.0 { 1.0 / k } else { 0.466 }
+        });
         let mut emissions = Vec::new();
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
@@ -837,7 +860,10 @@ impl EffectInstance {
             for p in &mut e.particles {
                 // `0x00F12A40` (the shared object step).
                 let ctx = StepCtx { time_scale: dt, bone: if p.esp.attached { bone } else { None } };
-                p.esp.step(&blocks, &ctx);
+                match p.multi.as_mut() {
+                    Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
+                    None => p.esp.step(&blocks, &ctx),
+                }
                 if class == KindClass::Ambient {
                     // World positions wrapped into the box around its
                     // centre (`0x00F0DD70`).
@@ -915,10 +941,19 @@ impl EffectInstance {
                         inst_scale: scale,
                     };
                     let mut o = Esp::init(&blocks, &s);
-                    e.emt.adopt(&mut o, em.rot_add);
+                    e.emt.adopt(&mut o, &blocks.mv, em.rot_add);
+                    let multi = if class == KindClass::MultiGpu {
+                        match Multi::init(&mut o, &blocks, &r.raw) {
+                            Some(m) => Some(m),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     o.world(&blocks, s.bone_matrix.as_ref());
                     o.draw_size(&blocks, s.bone_matrix.as_ref());
-                    let p = new_particle(o, r, &mut e.rng);
+                    let mut p = new_particle(o, r, &mut e.rng);
+                    p.multi = multi;
                     e.particles.push(p);
                 }
                 e.done = e.emt.done;
@@ -978,6 +1013,34 @@ impl EffectInstance {
         }
         for c in &mut self.children {
             c.release();
+        }
+    }
+
+    /// The owner's stop (`0x00F430B0` / `0x00EAA5B0` → `0x00EDBE30` on each
+    /// live object and emitter): after `delay` frames everything fades out
+    /// over `fade` frames (0 becomes 0.01); objects whose movement block
+    /// has 0x8000 are left alone unless `all` (emitters: their `EMMV`,
+    /// taken as the record's `MOVE` here).
+    pub fn fade_out(&mut self, delay: f32, fade: f32, all: bool) {
+        let fade = if fade == 0.0 { 0.01 } else { fade };
+        self.pending.clear();
+        let records = self.records.clone();
+        for e in &mut self.emitters {
+            let keep = !all && records[e.record].movement.flags & 0x8000 != 0;
+            if keep {
+                continue;
+            }
+            if e.emt.obj.f30 & 0xC000_0000 == 0 {
+                e.emt.obj.stop(delay, fade, false);
+            }
+            for p in &mut e.particles {
+                if p.esp.f30 & 0xC000_0000 == 0 {
+                    p.esp.stop(delay, fade, false);
+                }
+            }
+        }
+        for c in &mut self.children {
+            c.fade_out(delay, fade, all);
         }
     }
 
@@ -1067,6 +1130,38 @@ impl EffectInstance {
             s.push_str(&c.debug_dump());
         }
         s
+    }
+
+    /// Appends this frame's GPU multi-particle draws (types 41 / 45).
+    pub fn multi_draws(&self, lib: &EffectLibrary, out: &mut Vec<MultiOut>) {
+        let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+        for e in &self.emitters {
+            let r = &self.records[e.record];
+            if class_of(r.part.kind) != KindClass::MultiGpu {
+                continue;
+            }
+            let Some(look) = Look::of(lib, self.pack, r) else { continue };
+            let blocks = Blocks::object(&r.raw);
+            for p in &e.particles {
+                let Some(m) = &p.multi else { continue };
+                let vis = p.esp.visibility(&blocks.tex, self.eye);
+                let color = p.esp.draw_color(&blocks.mv, vis) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                if color.w <= 0.0 {
+                    continue;
+                }
+                let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
+                let world = p.esp.oriented_matrix(&blocks.tex, &cam, bone.as_ref());
+                let draw = m.draw_work(&p.esp, &blocks, &r.raw, world, color, self.fwd);
+                if draw.count == 0 || draw.draw_type == 0 {
+                    continue;
+                }
+                let (texture, mask) = look.keys(r, p);
+                out.push(MultiOut { draw, texture, mask, blend: look.blend, work: p.esp.draw_work(&blocks.tex) });
+            }
+        }
+        for c in &self.children {
+            c.multi_draws(lib, out);
+        }
     }
 
     /// Appends this frame's sprites.
@@ -1771,6 +1866,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
     });
     let mut p = Particle {
         esp: o,
+        multi: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,

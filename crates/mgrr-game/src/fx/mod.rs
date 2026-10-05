@@ -733,6 +733,7 @@ fn build_frame(
     cams: Query<(&GlobalTransform, &Camera), With<crate::camera::GameCamera>>,
     mut sprites: Local<Vec<Sprite>>,
     mut ribbons: Local<Vec<Ribbon>>,
+    mut multis: Local<Vec<mgrr_fx::MultiOut>>,
     programs: Option<Res<esp_render::EspPrograms>>,
 ) {
     frame.sprites.clear();
@@ -749,7 +750,9 @@ fn build_frame(
     sprites.clear();
     ribbons.clear();
     let eye = cam_t.translation();
+    multis.clear();
     for l in &fx.live {
+        l.fx.multi_draws(&fx.lib, &mut multis);
         l.fx.sprites(&fx.lib, &mut sprites);
         l.fx.ribbons(&fx.lib, eye, &mut ribbons);
     }
@@ -804,6 +807,25 @@ fn build_frame(
     };
     for &i in &order[..world_end] {
         push_sprite(&mut frame, fx, &mut images, &sprites[i]);
+    }
+    // GPU multi-particle objects (types 41 / 45) with the game's shaders,
+    // far to near.
+    if let Some(progs) = programs.as_ref() {
+        let view = cam_t.to_matrix().inverse();
+        multis.sort_by(|a, b| (b.draw.world.w_axis.truncate() - eye).dot(fwd).total_cmp(&(a.draw.world.w_axis.truncate() - eye).dot(fwd)));
+        for mo in multis.iter() {
+            let Some(p) = progs.get(&mo.draw.draw_type) else { continue };
+            let Some(tex) = fx.image(mo.texture, &mut images, bc) else { continue };
+            let mask = mo.mask.and_then(|k| fx.image(k, &mut images, bc)).map(|h| h.id());
+            let i = frame.esp_draws.len() as u32;
+            esp_render::push_multi(&mut frame.esp_draws, p, mo, view, view_proj, fwd, tex.id(), mask, white);
+            if frame.esp_draws.len() as u32 > i {
+                match frame.batches.last_mut() {
+                    Some(b) if b.esp && b.range.end == i => b.range.end += 1,
+                    _ => frame.batches.push(FxBatch { kind: FxKind::Sprites, blend: mo.blend.index(), texture: tex.id(), mask: white, range: i..i + 1, esp: true }),
+                }
+            }
+        }
     }
     // Tracers and beams: one camera-facing quad each with the trail's glow
     // texture (core 006 frame 7: bright on its centre line, U across): bullets

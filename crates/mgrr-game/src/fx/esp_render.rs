@@ -41,6 +41,9 @@ pub struct EspProgram {
     pub samplers: &'static [(u32, Src)],
     /// Constant name → source.
     pub consts: &'static [(&'static str, Src)],
+    /// The static particle mesh a multi-particle draw type draws
+    /// (`esp_multi::mesh_of`); `None` = the object's quad.
+    pub mesh: Option<u8>,
 }
 
 /// The translated draw types (main world, extracted).
@@ -70,6 +73,34 @@ struct FxK {
 var<private> fx_none: array<vec4<f32>, 256>;
 ";
 
+/// Vertex inputs of the multi-particle meshes (half4 attributes): position,
+/// texcoord 0, 1, 2 at locations 0..3; draw types 0x51 / 0x56..0x58 have no
+/// texcoord 1 (`0x016D9288`).
+fn multi_input(u: Usage, i: u32) -> Option<VertexInput> {
+    match (u, i) {
+        (Usage::Position, 0) => Some(VertexInput { location: 0, uint: false }),
+        (Usage::TexCoord, n @ 0..=2) => Some(VertexInput { location: 1 + n, uint: false }),
+        _ => None,
+    }
+}
+
+fn multi_input3(u: Usage, i: u32) -> Option<VertexInput> {
+    match (u, i) {
+        (Usage::TexCoord, 1) => None,
+        _ => multi_input(u, i),
+    }
+}
+
+/// The translated multi-particle draw types: samplers (`esp::DRAW_BINDINGS`
+/// style, from their draw functions `0x00F75550` .. `0x00F76710`).
+pub const MULTI_TYPES: &[(u16, &[(u32, Src)])] = &[
+    (0x56, &[(0, Src::Tex)]),
+    (0x57, &[(0, Src::Tex)]),
+    (0x58, &[(0, Src::Tex), (1, Src::Frame), (2, Src::Mask)]),
+    (0x5E, &[(0, Src::Tex)]),
+    (0x5F, &[(0, Src::Tex)]),
+];
+
 fn vertex_input(u: Usage, i: u32) -> Option<VertexInput> {
     match (u, i) {
         (Usage::Position, 0) => Some(VertexInput { location: 0, uint: false }),
@@ -85,9 +116,19 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
     let mut out = HashMap::new();
     for &(t, samplers, consts) in DRAW_BINDINGS {
         let name = DRAW_SHADERS[t as usize].to_ascii_lowercase();
-        match build_one(lib, shaders, t, &name) {
+        match build_one(lib, shaders, t, &name, &vertex_input) {
             Ok((shader, slots)) => {
-                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers, consts }));
+                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers, consts, mesh: None }));
+            }
+            Err(e) => warn!("effect draw type {t:#04x} ({name}) not translated: {e:#}"),
+        }
+    }
+    for &(t, samplers) in MULTI_TYPES {
+        let name = DRAW_SHADERS[t as usize].to_ascii_lowercase();
+        let input: &dyn Fn(Usage, u32) -> Option<VertexInput> = if matches!(t, 0x51 | 0x56..=0x58) { &multi_input3 } else { &multi_input };
+        match build_one(lib, shaders, t, &name, input) {
+            Ok((shader, slots)) => {
+                out.insert(t, Arc::new(EspProgram { draw_type: t, shader, slots, samplers, consts: &[], mesh: mgrr_fx::esp_multi::mesh_of(t) }));
             }
             Err(e) => warn!("effect draw type {t:#04x} ({name}) not translated: {e:#}"),
         }
@@ -99,7 +140,7 @@ pub fn build_esp_programs(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> Esp
 /// A translated shader and its constant slots.
 type Built = (Handle<Shader>, Vec<(String, u32)>);
 
-fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str) -> anyhow::Result<Built> {
+fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str, input: &dyn Fn(Usage, u32) -> Option<VertexInput>) -> anyhow::Result<Built> {
     let load = |ext: &str| -> anyhow::Result<mgrr_d3d9::Shader> {
         let b = lib.bytes(&format!("{name}.{ext}")).ok_or_else(|| anyhow::anyhow!("{name}.{ext} not in shadereff.dat"))?;
         Ok(mgrr_d3d9::Shader::parse(&b)?)
@@ -147,7 +188,7 @@ fn build_one(lib: &D3dShaders, shaders: &mut Assets<Shader>, t: u16, name: &str)
     let opts = PairOptions {
         vs: vs_b,
         ps: ps_b,
-        vertex_input: &vertex_input,
+        vertex_input: input,
         instance_index: false,
         color_targets: 1,
         half_pixel: None,
@@ -199,6 +240,8 @@ pub struct EspDraw {
     pub clamp: [bool; 4],
     /// First of its 6 vertices.
     pub first_vertex: u32,
+    /// A multi-particle draw: (mesh, stream variant, index count).
+    pub mesh: Option<(u8, u8, u32)>,
 }
 
 /// Adds one effect object's draw (world-space quad with the game's draw
@@ -278,5 +321,78 @@ pub fn push_draw(
         textures[r] = Some(t);
         clamp[r] = c;
     }
-    draws.push(EspDraw { program: program.clone(), blend: s.blend.index(), ztest: !(0x2E..=0x31).contains(&dw.draw_type), consts, textures, clamp, first_vertex });
+    draws.push(EspDraw { program: program.clone(), blend: s.blend.index(), ztest: !(0x2E..=0x31).contains(&dw.draw_type), consts, textures, clamp, first_vertex, mesh: None });
+}
+
+/// Adds one multi-particle draw (`mgrr_fx::MultiOut`) to the frame.
+#[allow(clippy::too_many_arguments)]
+pub fn push_multi(
+    draws: &mut Vec<EspDraw>,
+    program: &Arc<EspProgram>,
+    m: &mgrr_fx::MultiOut,
+    view: Mat4,
+    view_proj: Mat4,
+    cam_fwd: Vec3,
+    tex: AssetId<Image>,
+    mask: Option<AssetId<Image>>,
+    white: AssetId<Image>,
+) {
+    let Some(mesh_id) = program.mesh else { return };
+    let Some(per) = mgrr_fx::esp_multi::MultiMesh::index_count(mesh_id) else { return };
+    let max = mgrr_fx::esp_multi::MultiMesh::capacity(mesh_id);
+    let count = m.draw.count.min(max);
+    if count == 0 {
+        return;
+    }
+    let d = &m.draw;
+    let wvp = view_proj * d.world;
+    let row = |mat: &Mat4, r: usize| [mat.x_axis[r], mat.y_axis[r], mat.z_axis[r], mat.w_axis[r]];
+    let rot = mgrr_fx::esp_multi::rot_matrix(&d.world, &view, false);
+    let mut consts = [[0.0f32; 4]; SLOTS];
+    for (i, (name, r)) in program.slots.iter().enumerate() {
+        let r = *r as usize & 3;
+        consts[i] = match name.as_str() {
+            "g_WorldViewProjMatrix" => row(&wvp, r),
+            "g_RotMatrix" => row(&rot, r),
+            "g_MatrialColor" => d.color.to_array(),
+            "g_Param" => d.get(0x90),
+            "g_ColParam" => d.get(0xA0),
+            "g_Rate" => d.get(0xA0),
+            "g_spd" => d.get(0xD0),
+            "g_r_spd" => d.get(0xE0),
+            "g_z_rot_param" => d.get(0xF0),
+            "g_CamVec" if d.draw_type == 0x5E => d.get(0xF0),
+            "g_CamVec" => mgrr_fx::esp_multi::cam_vec(cam_fwd),
+            "g_alpha_param" => d.get(0x100),
+            "g_r_pos" | "g_ofs_pos" => d.get(0x110),
+            "g_GravVec" | "g_sp_color" => d.get(0x120),
+            "g_CameraParam" => [0.0, 1.0, 0.0, 0.0],
+            _ => [0.0; 4],
+        };
+    }
+    let mut textures = [None; 4];
+    let mut clamp = [true; 4];
+    let clamp_all = m.work.flags & 0x40 != 0;
+    for &(reg, x) in program.samplers {
+        let r = reg as usize;
+        let (t, c) = match x {
+            Src::Tex => (EspTex::Image(tex), clamp_all),
+            Src::Mask => (EspTex::Image(mask.unwrap_or(white)), clamp_all),
+            Src::Depth => (EspTex::Depth, true),
+            Src::Frame => (EspTex::Frame, true),
+            _ => continue,
+        };
+        textures[r] = Some(t);
+        clamp[r] = c;
+    }
+    draws.push(EspDraw {
+        program: program.clone(),
+        blend: m.blend.index(),
+        ztest: true,
+        consts,
+        textures,
+        clamp,
+        first_vertex: 0,
+        mesh: Some((mesh_id, d.variant, count * per)),
+    });
 }

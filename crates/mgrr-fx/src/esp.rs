@@ -392,6 +392,10 @@ pub struct Esp {
     /// `+0x40E` / `+0x40F` (`MOVE` bytes 0x152 / 0x153).
     pub b40e: u8,
     pub b40f: u8,
+    /// The stop (`0x00EDBE30`, `+0x30` 0x10): `+0x90` fade length, `+0x94`
+    /// / `+0x98` delay left (and its previous value), `+0x9C` / `+0xA0`
+    /// fade left (and its previous value).
+    pub stop: [f32; 5],
 }
 
 impl Default for Esp {
@@ -450,6 +454,7 @@ impl Default for Esp {
             blend: 0,
             b40e: 0,
             b40f: 0,
+            stop: [0.0; 5],
         }
     }
 }
@@ -1377,7 +1382,7 @@ impl Esp {
             }
             self.attached = false;
         }
-        if !self.advance() || self.prev == 0.0 {
+        if !self.advance(ctx.time_scale) || self.prev == 0.0 {
             self.f34 |= 0x0100_0000;
         } else {
             let flags = b.mv.u(0);
@@ -1396,14 +1401,68 @@ impl Esp {
     }
 
     /// `0x00EDB270`: lifetime and age.
-    fn advance(&mut self) -> bool {
+    /// `rate` is the step context's time (`+0x24`).
+    fn advance(&mut self, rate: f32) -> bool {
         if self.life != 0 && (self.life as f32) <= self.age {
             self.f30 |= F30_DEAD;
             return false;
         }
         self.prev = self.age;
-        self.age += self.dt;
+        self.age += if self.f3c & 0x0100_0000 == 0 && self.f30 & 0x2000 == 0 { self.dt } else { rate };
+        self.stop_countdown(rate)
+    }
+
+    /// The stop countdown (`0x00EDB270`, `0x00EF79A0`): the delay, then
+    /// the fade; the object ends when the fade runs out.
+    fn stop_countdown(&mut self, rate: f32) -> bool {
+        if self.f30 & 0x10 == 0 {
+            return true;
+        }
+        if self.stop[1] > 0.0 {
+            self.stop[2] = self.stop[1];
+            self.stop[1] -= rate;
+            return true;
+        }
+        self.stop[4] = self.stop[3];
+        self.stop[3] -= rate;
+        if self.stop[3] <= 0.0 {
+            self.f30 |= F30_DEAD;
+            return false;
+        }
         true
+    }
+
+    /// `0x00EDBE30`: stops the object: after `delay` frames it fades out
+    /// over `fade` frames (`MOVE` bytes 0x152 / 0x153 override both).
+    /// `instance_guard` is the owner's `+0x6C` 0x20 (emitters ignore stops
+    /// then).
+    pub fn stop(&mut self, delay: f32, fade: f32, instance_guard: bool) {
+        if instance_guard && self.f30 & 0x0400_0000 != 0 {
+            return;
+        }
+        self.f30 |= 0x10;
+        let delay = if self.b40e != 0 { self.b40e as f32 } else { delay };
+        let fade = if self.b40f != 0 { self.b40f as f32 } else { fade };
+        if self.stop[0] == 0.0 || fade < self.stop[0] {
+            self.stop[0] = fade;
+            if self.stop[3] == 0.0 || fade < self.stop[3] {
+                self.stop[3] = fade;
+                self.stop[4] = fade - 1.0;
+                self.stop[1] = delay;
+                self.stop[2] = delay - 1.0;
+            }
+        }
+    }
+
+    /// The stop's share of the visibility (`0x00EFED20`).
+    pub fn stop_fade(&self) -> f32 {
+        if self.f30 & 0x10 == 0 {
+            1.0
+        } else if self.stop[0] == 0.0 {
+            0.0
+        } else {
+            self.stop[3] / self.stop[0]
+        }
     }
 
     /// `0x00EDFDA0`: the flipbook.
@@ -1733,6 +1792,7 @@ impl Esp {
             v *= near_fade(eye, p, tex.f(3), tex.f(4));
             v *= far_fade(eye, p, tex.f(0x18), tex.f(0x19));
         }
+        v *= self.stop_fade();
         if self.f3c & 0x1_0000 != 0 {
             v *= self.vis2;
         }
@@ -1875,6 +1935,14 @@ impl Esp {
     /// `0x00F0D230`: an oriented quad (`PART+4` 0x100000): rotation in the
     /// emitter's frame (`+0x200`) and the bone's.
     pub fn oriented(&self, tex: &Blk, cam: &Camera, bone: Option<&Mat4>) -> Quad {
+        let m = self.oriented_matrix(tex, cam, bone);
+        Quad { origin: m.w_axis.truncate(), x: m.x_axis.truncate(), y: m.y_axis.truncate() }
+    }
+
+    /// The full world matrix of `0x00F0D230` (axes scaled by the size,
+    /// translation at the quad's origin: the position, the camera-ward
+    /// offset `TEX+8` and the pivot).
+    pub fn oriented_matrix(&self, tex: &Blk, cam: &Camera, bone: Option<&Mat4>) -> Mat4 {
         let local = (self.pos + self.pssa_off).truncate();
         let base = match (self.attached, bone) {
             (true, Some(m)) => {
@@ -1901,11 +1969,12 @@ impl Esp {
         base.w_axis = Vec4::W;
         let r = euler_xyz(self.wrot.truncate());
         let z = if self.f3c & 0x40 == 0 { 1.0 } else { self.draw_size.z };
-        let m = base * self.m200 * r * Mat4::from_scale(Vec3::new(self.draw_size.x, self.draw_size.y, z));
+        let mut m = base * self.m200 * r * Mat4::from_scale(Vec3::new(self.draw_size.x, self.draw_size.y, z));
         let ax = m.x_axis.truncate();
         let ay = m.y_axis.truncate();
         let pivot = Vec2::new(tex.f(5), tex.f(6));
-        Quad { origin: t + ax * pivot.x + ay * pivot.y, x: ax, y: ay }
+        m.w_axis = (t + ax * pivot.x + ay * pivot.y).extend(1.0);
+        m
     }
 }
 
@@ -2116,7 +2185,21 @@ impl Emitter {
             o.f30 |= F30_DEAD;
         }
         o.prev = o.age;
-        o.age += o.dt;
+        o.age += if o.f3c & 0x0100_0000 == 0 && o.f30 & 0x2000 == 0 { o.dt } else { ctx.time_scale };
+        // The stop: delay, then fade (ends below 0, not at 0).
+        if o.f30 & 0x10 != 0 {
+            if o.stop[1] > 0.0 {
+                o.stop[2] = o.stop[1];
+                o.stop[1] -= ctx.time_scale;
+            } else {
+                o.stop[4] = o.stop[3];
+                o.stop[3] -= ctx.time_scale;
+                if o.stop[3] < 0.0 {
+                    self.done = true;
+                    o.f30 |= F30_DEAD;
+                }
+            }
+        }
         let flags = b.mv.u(0);
         if flags & 0x4000_0000 != 0 {
             o.color(&b.mv);
@@ -2241,7 +2324,7 @@ impl Emitter {
 
     /// After an object's init (`0x00F1DAD0`): the emitter's drawn size and
     /// colour scale it.
-    pub fn adopt(&self, o: &mut Esp, rot_add: Option<(usize, f32)>) {
+    pub fn adopt(&self, o: &mut Esp, mv: &Blk, rot_add: Option<(usize, f32)>) {
         if let Some((i, a)) = rot_add {
             o.rot[i] += a;
         }
@@ -2254,5 +2337,42 @@ impl Emitter {
         }
         o.col *= self.obj.col;
         o.col_base *= self.obj.col;
+        // A stopped emitter's objects are stopped too, as far into the
+        // fade as the emitter is.
+        let e = &self.obj;
+        if mv.u(0) & 0x8000 == 0 && e.f30 & 0x10 != 0 {
+            o.stop(e.b40e as f32, e.stop[0], false);
+            if o.stop[0] < e.stop[0] {
+                let gone = e.stop[0] - e.stop[3];
+                if o.stop[0] <= gone {
+                    o.stop[3] = 0.0;
+                    o.stop[4] = -1.0;
+                } else {
+                    o.stop[3] = o.stop[0] - gone;
+                    o.stop[4] = o.stop[3] - 1.0;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `0x00EDBE30` + `0x00EDB270`: delay 2, fade 4 (frames of 1).
+    #[test]
+    fn stop_delays_then_fades() {
+        let mut o = Esp::default();
+        o.stop(2.0, 4.0, false);
+        // A later, longer stop does not extend it.
+        o.stop(0.0, 8.0, false);
+        assert_eq!(o.stop, [4.0, 2.0, 1.0, 4.0, 3.0]);
+        let mut seen = Vec::new();
+        while o.stop_countdown(1.0) {
+            seen.push(o.stop_fade());
+        }
+        assert_eq!(seen, vec![1.0, 1.0, 0.75, 0.5, 0.25]);
+        assert!(o.dead());
     }
 }

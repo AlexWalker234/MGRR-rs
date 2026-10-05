@@ -16,6 +16,7 @@ use super::esp_render::{EspDraw, EspPrograms, EspTex, EspVertex, SLOTS};
 use super::FxFrame;
 use crate::render::{insert_shader, packed_layout};
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
+use bevy::mesh::VertexBufferLayout;
 use bevy::prelude::*;
 use bevy::render::extract_resource::{ExtractResource, ExtractResourcePlugin};
 use bevy::render::render_asset::RenderAssets;
@@ -128,6 +129,7 @@ impl Plugin for FxRenderPlugin {
             .init_resource::<SpecializedRenderPipelines<FxPipeline>>()
             .init_resource::<SpecializedRenderPipelines<EspPipeline>>()
             .init_resource::<SpecializedRenderPipelines<DepthCopyPipeline>>()
+            .init_resource::<EspMeshes>()
             .add_systems(RenderStartup, init_fx_pipeline)
             .add_systems(Render, prepare_fx.in_set(RenderSystems::PrepareBindGroups))
             .add_systems(Core3d, fx_pass.in_set(Core3dSystems::PostProcess).before(crate::render::filter::filter_pass));
@@ -249,6 +251,24 @@ pub struct EspKey {
     shader: Handle<Shader>,
     blend: u8,
     ztest: bool,
+    /// 0 = the object's quad; 13 = mesh 13 (four single-attribute
+    /// streams); 15 / 16 = mesh 15 with the variant's offsets.
+    layout: u8,
+}
+
+/// Vertex buffers of a layout (`EspKey::layout`).
+fn esp_buffers(layout: u8) -> Vec<VertexBufferLayout> {
+    let h4 = |loc: u32, off: u64| VertexAttribute { format: VertexFormat::Float16x4, offset: off, shader_location: loc };
+    match layout {
+        13 => (0..4).map(|l| VertexBufferLayout { array_stride: 8, step_mode: VertexStepMode::Vertex, attributes: vec![h4(l, 0)] }).collect(),
+        15 | 16 => {
+            let v = if layout == 15 { 0 } else { 1 };
+            let l = mgrr_fx::esp_multi::layout(0x5E, v);
+            let attributes = l.iter().enumerate().filter_map(|(i, a)| a.map(|(_, off)| h4(i as u32, off as u64))).collect();
+            vec![VertexBufferLayout { array_stride: 32, step_mode: VertexStepMode::Vertex, attributes }]
+        }
+        _ => vec![packed_layout(VertexStepMode::Vertex, [VertexFormat::Float32x4, VertexFormat::Float32x2, VertexFormat::Float32x4])],
+    }
 }
 
 impl SpecializedRenderPipeline for EspPipeline {
@@ -256,12 +276,12 @@ impl SpecializedRenderPipeline for EspPipeline {
 
     fn specialize(&self, key: EspKey) -> RenderPipelineDescriptor {
         RenderPipelineDescriptor {
-            label: Some(format!("mgrr esp blend {} z {}", key.blend, key.ztest).into()),
+            label: Some(format!("mgrr esp blend {} z {} layout {}", key.blend, key.ztest, key.layout).into()),
             layout: vec![self.consts_layout.clone(), self.tex_layout.clone()],
             vertex: VertexState {
                 shader: key.shader.clone(),
                 entry_point: Some("vertex".into()),
-                buffers: vec![packed_layout(VertexStepMode::Vertex, [VertexFormat::Float32x4, VertexFormat::Float32x2, VertexFormat::Float32x4])],
+                buffers: esp_buffers(key.layout),
                 ..default()
             },
             primitive: PrimitiveState { cull_mode: None, ..default() },
@@ -378,6 +398,8 @@ struct PreparedBatch {
 
 /// One draw of a translated effect shader.
 struct PreparedEsp {
+    /// (mesh, stream per vertex slot, index count) of a multi-particle draw.
+    mesh: Option<(u8, [usize; 4], u32)>,
     pipeline: CachedRenderPipelineId,
     tex_group: BindGroup,
     offset: u32,
@@ -397,6 +419,8 @@ pub struct FxDraws {
     sprites: Option<Buffer>,
     ribbons: Option<Buffer>,
     esp_vertices: Option<Buffer>,
+    /// The static multi-particle meshes (shared).
+    meshes: EspMeshes,
     esp_consts_group: Option<BindGroup>,
     batches: Vec<Prepared>,
     canvas: Texture,
@@ -425,6 +449,7 @@ fn prepare_fx(
     mut pipelines: ResMut<SpecializedRenderPipelines<FxPipeline>>,
     mut esp_pipelines: ResMut<SpecializedRenderPipelines<EspPipeline>>,
     mut copy_pipelines: ResMut<SpecializedRenderPipelines<DepthCopyPipeline>>,
+    mut meshes: ResMut<EspMeshes>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
     images: Res<RenderAssets<GpuImage>>,
@@ -541,8 +566,21 @@ fn prepare_fx(
                             g
                         }
                     };
-                    let id = esp_pipelines.specialize(&cache, &esp_pipeline, EspKey { shader: d.program.shader.clone(), blend: d.blend, ztest: d.ztest });
-                    draws.push(PreparedEsp { pipeline: id, tex_group: group, offset: i * SLOT_BYTES as u32, first_vertex: d.first_vertex });
+                    let layout = match d.mesh {
+                        Some((15, v, _)) => 15 + (v & 1),
+                        Some((m, _, _)) => m,
+                        None => 0,
+                    };
+                    if let Some((m, _, _)) = d.mesh {
+                        meshes.ensure(m, &device);
+                    }
+                    let id = esp_pipelines.specialize(&cache, &esp_pipeline, EspKey { shader: d.program.shader.clone(), blend: d.blend, ztest: d.ztest, layout });
+                    let streams = d.mesh.map(|(m, v, n)| {
+                        let order = mgrr_fx::esp_multi::layout(d.program.draw_type, v);
+                        let s: [usize; 4] = std::array::from_fn(|i| order[i].map_or(0, |(s, _)| s));
+                        (m, s, n)
+                    });
+                    draws.push(PreparedEsp { pipeline: id, tex_group: group, offset: i * SLOT_BYTES as u32, first_vertex: d.first_vertex, mesh: streams });
                 }
                 batches.push(Prepared::Esp(draws));
                 continue;
@@ -567,6 +605,7 @@ fn prepare_fx(
             sprites,
             ribbons,
             esp_vertices,
+            meshes: meshes.clone(),
             esp_consts_group,
             batches,
             canvas,
@@ -658,18 +697,65 @@ pub fn fx_pass(view: ViewQuery<(&ViewTarget, &FxDraws)>, cache: Res<PipelineCach
                     }
                 }
                 Prepared::Esp(list) => {
-                    let (Some(vb), Some(cg)) = (&draws.esp_vertices, &draws.esp_consts_group) else { continue };
-                    pass.set_vertex_buffer(0, (**vb).slice(..));
+                    let Some(cg) = &draws.esp_consts_group else { continue };
                     for d in list {
                         let Some(p) = cache.get_render_pipeline(d.pipeline) else { continue };
                         pass.set_pipeline(p);
                         pass.set_bind_group(0, cg, &[d.offset]);
                         pass.set_bind_group(1, &d.tex_group, &[]);
-                        pass.draw(d.first_vertex..d.first_vertex + 6, 0..1);
+                        match d.mesh {
+                            Some((m, streams, n)) => {
+                                let Some(g) = draws.meshes.0.get(&m) else { continue };
+                                if g.streams.len() == 1 {
+                                    pass.set_vertex_buffer(0, (*g.streams[0]).slice(..));
+                                } else {
+                                    for (slot, &s) in streams.iter().enumerate() {
+                                        pass.set_vertex_buffer(slot as u32, (*g.streams[s.min(g.streams.len() - 1)]).slice(..));
+                                    }
+                                }
+                                pass.set_index_buffer((*g.indices).slice(..), IndexFormat::Uint16);
+                                pass.draw_indexed(0..n.min(g.index_count), 0, 0..1);
+                            }
+                            None => {
+                                let Some(vb) = &draws.esp_vertices else { continue };
+                                pass.set_vertex_buffer(0, (**vb).slice(..));
+                                pass.draw(d.first_vertex..d.first_vertex + 6, 0..1);
+                            }
+                        }
                     }
                 }
             }
         }
     }
     encoder.copy_texture_to_texture(draws.canvas.as_image_copy(), post.destination_texture.as_image_copy(), size);
+}
+
+/// GPU buffers of a static multi-particle mesh (`esp_multi::MultiMesh`).
+#[derive(Clone)]
+pub struct GpuMesh {
+    streams: Vec<Buffer>,
+    indices: Buffer,
+    index_count: u32,
+}
+
+/// The multi-particle meshes uploaded so far (render world).
+#[derive(Resource, Clone, Default)]
+pub struct EspMeshes(std::collections::HashMap<u8, GpuMesh>);
+
+impl EspMeshes {
+    fn ensure(&mut self, id: u8, device: &RenderDevice) {
+        if self.0.contains_key(&id) {
+            return;
+        }
+        let Some(m) = mgrr_fx::esp_multi::MultiMesh::by_id(id) else { return };
+        let streams = m
+            .streams
+            .iter()
+            .map(|s| device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr esp mesh"), contents: bytemuck::cast_slice(s), usage: BufferUsages::VERTEX }))
+            .collect();
+        // Points (mesh 12) have no indices: one per particle.
+        let idx: Vec<u16> = if m.indices.is_empty() { (0..m.particles as u16).collect() } else { m.indices.clone() };
+        let indices = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr esp mesh indices"), contents: bytemuck::cast_slice(&idx), usage: BufferUsages::INDEX });
+        self.0.insert(id, GpuMesh { streams, indices, index_count: idx.len() as u32 });
+    }
 }

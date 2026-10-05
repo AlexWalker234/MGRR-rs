@@ -19,6 +19,7 @@
 //! (9, 20, 104, 114, ...); see `docs/fx.md`.
 
 pub mod esp;
+pub mod esp_multi;
 pub mod gpu;
 pub mod rng;
 pub mod sim;
@@ -33,7 +34,7 @@ use mgrr_formats::wta::Wta;
 use mgrr_vfs::Vfs;
 use std::sync::Arc;
 
-pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, SoundCue, Space, Sprite, TexKey, ViewInfo};
+pub use sim::{Blend, EffectInstance, KindClass, Light, MaskMode, MultiOut, SoundCue, Space, Sprite, TexKey, ViewInfo};
 pub use trail::{Ribbon, RibbonVertex, Trail};
 
 /// The game's logic rate; effects advance one step per 1/60 s.
