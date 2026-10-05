@@ -682,8 +682,9 @@ pub struct EffectInstance {
     /// The global effect flags (`0x01B78874`) of this step, set by the
     /// owner: bits of the live type-105 objects (`Effects::flags`).
     pub flags: u32,
-    /// The owner ends this instance (no 10 s safety clear of endless
-    /// objects); inherited by children.
+    /// The owner ends this instance (room `.sst` tables, ended by their
+    /// area): not reported by the endless-object diagnostic; inherited by
+    /// children.
     pub persistent: bool,
     /// Set for instances started by a flare: drawn in screen space.
     pub screen: Option<ScreenAnchor>,
@@ -1431,17 +1432,17 @@ impl EffectInstance {
             c.step_with(lib, dt, view, ray);
         }
         self.children.retain(|c| !c.finished());
-        // DEVIATION (safety): objects that never end (no lifetime, no fade,
-        // no flipbook end) are cleared 10 s after the last emitter stopped;
-        // the game ends them with the effect's owner. Owner-managed
-        // instances (`persistent`: room `.sst` tables) keep them.
+        // Objects without lifetime / fade / flipbook end live until their
+        // owner stops them (`Effects::stop_id` / `stop_all` / `fade_owner`,
+        // `0x00EAA5B0` / `0x00EAA6E0` / `0x00F430B0`): objects outlive their
+        // instance in the exe and nothing else ends them. Diagnostic only:
+        // an instance whose emitters all stopped 10 s ago but still has
+        // objects is reported once (an owner stop not wired yet).
         if !self.persistent && self.pending.is_empty() && self.emitters.iter().all(|e| e.done) {
+            let before = self.idle;
             self.idle += dt;
-            if self.idle > 600.0 {
-                if self.particle_count() > 0 {
-                    log::info!("FXCLEAN {}:{} {} objects", self.pack, self.id, self.particle_count());
-                }
-                self.kill();
+            if before <= 600.0 && self.idle > 600.0 && self.particle_count() > 0 {
+                log::debug!("fx {}:{}: {} objects 10 s after its emitters stopped (no owner stop)", self.pack, self.id, self.particle_count());
             }
         }
         self.frame += 1;
