@@ -23,6 +23,8 @@
 
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
+use crate::esp_debris::{DebrisProxy, RayFn};
+use crate::esp_strip::StripProxy;
 use crate::esp_flare::FlareProxy;
 use crate::esp_light::LightProxy;
 use crate::esp_model::{ModelBlocks, ModelDraw, ModelProxy, ShellDraw, ShellProxy};
@@ -329,7 +331,14 @@ pub enum KindClass {
     /// 60: a shell pass over the model the object is attached to
     /// (`esp_model::ShellProxy`); handed to the owner's renderer (`shells`).
     Shell,
-    /// 5 / 6 / 21 / 34: two-point strips (`trail.rs`).
+    /// 32: bouncing debris models (`esp_debris::DebrisProxy`); drawn as
+    /// effect models (`models`).
+    Debris,
+    /// 5 / 34: two-point strips translated (`esp_strip::StripProxy`), drawn
+    /// as ribbons.
+    Strip,
+    /// 6 / 21: two-point strips whose point sources are not translated
+    /// (not run; the sword's strip is `trail.rs`).
     Strip2p,
     /// 19: screen-space sprites anchored at the projection of their frame's
     /// origin (`esp19`): the enemies' attack warnings (core 320 / 319 red,
@@ -373,7 +382,9 @@ pub fn class_of(kind: i16) -> KindClass {
         105 => KindClass::Flag,
         12 => KindClass::Model,
         60 => KindClass::Shell,
-        5 | 6 | 21 | 34 => KindClass::Strip2p,
+        32 => KindClass::Debris,
+        5 | 34 => KindClass::Strip,
+        6 | 21 => KindClass::Strip2p,
         _ => KindClass::Unsupported,
     }
 }
@@ -484,6 +495,10 @@ struct Particle {
     model: Option<ModelProxy>,
     /// The shell state (`KindClass::Shell`, type 60).
     shell: Option<ShellProxy>,
+    /// The debris state (`KindClass::Debris`, type 32).
+    debris: Option<DebrisProxy>,
+    /// The strip state (`KindClass::Strip`, types 5 / 34).
+    strip: Option<StripProxy>,
     pos: Vec3,
     age: f32,
     rot: Vec3,
@@ -898,6 +913,12 @@ impl EffectInstance {
 
     /// Advances one game frame scaled by `dt` (the world time scale).
     pub fn step(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>) {
+        self.step_with(lib, dt, view, None);
+    }
+
+    /// `step` with the world's ray test (the debris of type 32 bounce on
+    /// it, `esp_debris::RayFn`).
+    pub fn step_with(&mut self, lib: &EffectLibrary, dt: f32, view: Option<&ViewInfo>, ray: Option<RayFn>) {
         self.lights.clear();
         self.shakes.clear();
         self.blurs.clear();
@@ -982,6 +1003,17 @@ impl EffectInstance {
         let view_proj = self.view_proj;
         let mut attr_calls = Vec::new();
         let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
+        // The followed model's bones (−1 its root): the strips' second
+        // point (`0x00A12290`).
+        let attach = self.attach.clone();
+        let bone_of = move |id: i16| -> Option<Mat4> {
+            let a = attach.as_ref()?;
+            if id == -1 {
+                Some(a.root)
+            } else {
+                a.bone(id)
+            }
+        };
         for (((e, &m), &bone), &base) in self.emitters.iter_mut().zip(&frames).zip(&bones).zip(&bases) {
             let r = &records[e.record];
             let class = class_of(r.part.kind);
@@ -998,6 +1030,18 @@ impl EffectInstance {
                 } else if let Some(sp) = p.shell.as_mut() {
                     // `0x009E5290` → `0x009DBA90`.
                     sp.step(&mut p.esp, &blocks, &ModelBlocks::of(&r.raw), &ctx, eye);
+                } else if let Some(sp) = p.strip.as_mut() {
+                    // `0x00F13B20` / `0x00F1A9B0`.
+                    p.esp.step(&blocks, &ctx);
+                    sp.step(&p.esp, ctx.bone.as_ref(), &bone_of);
+                } else if let Some(dp) = p.debris.as_mut() {
+                    // `0x00F2A8A0`: the shared step, the bounces; the draw's
+                    // visibility (`0x00F04AC0`).
+                    p.esp.step(&blocks, &ctx);
+                    if let Some(g) = dp.collide(&mut p.esp, ray) {
+                        spawns.push(Spawn { target: Target::OwnGroup, group: g.group, at: g.at, flare: None, frame: esp::euler_xyz(g.rot) });
+                    }
+                    p.esp.vis = p.esp.visibility(&blocks.tex, eye);
                 } else {
                     match p.multi.as_mut() {
                         Some(mu) => mu.step(&mut p.esp, &blocks, &ctx, eye, fov_tan),
@@ -1127,6 +1171,40 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F35BC0`: the debris model.
+                    let mut debris_start = None;
+                    let debris = if class == KindClass::Debris {
+                        let id = blocks.tex.h(4) as u32;
+                        let batches = lib.model_pack(self.pack, id).and_then(|p| lib.packs[p].meshes.iter().find(|(i, _)| *i == id)).map(|(_, m)| m.batches.len());
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        match DebrisProxy::init(&mut o, &blocks, &blk(8), &blk(7), batches) {
+                            Some((d, start)) => {
+                                debris_start = start.map(|g| g.group);
+                                Some(d)
+                            }
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
+                    // `0x00F2E570` / `0x00F360D0`: the strips.
+                    let strip = if class == KindClass::Strip {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        let bm = s.bone_matrix;
+                        o.world(&blocks, bm.as_ref());
+                        o.draw_size(&blocks, bm.as_ref());
+                        let sp = if r.part.kind == 34 {
+                            StripProxy::init_34(&mut o, &blk(8), &blk(7), bm.as_ref())
+                        } else {
+                            StripProxy::init_5(&mut o, &blocks, &blk(8), &blk(7), bm.as_ref(), &bone_of)
+                        };
+                        match sp {
+                            Some(sp) => Some(sp),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     // `0x009F5C20`: the shell over the model followed.
                     let shell = if class == KindClass::Shell {
                         let pack = self.pack;
@@ -1154,6 +1232,11 @@ impl EffectInstance {
                     p.attr = attr;
                     p.model = model;
                     p.shell = shell;
+                    p.debris = debris;
+                    p.strip = strip;
+                    if let Some(group) = debris_start {
+                        spawns.push(Spawn { target: Target::OwnGroup, group, at: p.esp.wpos.truncate(), flare: None, frame: Mat4::IDENTITY });
+                    }
                     if class == KindClass::Light {
                         let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
                         p.light = Some(LightProxy::init(&blk(8), &blk(7)));
@@ -1200,7 +1283,7 @@ impl EffectInstance {
         }
         for c in &mut self.children {
             c.flags = self.flags;
-            c.step(lib, dt, view);
+            c.step_with(lib, dt, view, ray);
         }
         self.children.retain(|c| !c.finished());
         // DEVIATION (safety): objects that never end (no lifetime, no fade,
@@ -1354,7 +1437,7 @@ impl EffectInstance {
                     let d = m.draw(o, &Blocks::object(&r.raw), &ModelBlocks::of(&r.raw), &cam, None, 1.0);
                     let _ = writeln!(
                         s,
-                        "     model {:04x} batches {}..={} {} vis {} col {:.4?} world t {:.4?} x {:.4?} y {:.4?} z {:.4?}",
+                        "     model {:04x} batches {}..={} {:?} vis {} col {:.4?} world t {:.4?} x {:.4?} y {:.4?} z {:.4?}",
                         d.model,
                         d.first,
                         d.last,
@@ -1613,6 +1696,30 @@ impl EffectInstance {
             if class_of(r.part.kind) == KindClass::Model {
                 continue;
             }
+            // `0x00F27B30`: the strips' triangle strips.
+            if class_of(r.part.kind) == KindClass::Strip {
+                use crate::trail::RibbonVertex;
+                let Some(look) = Look::of(lib, self.pack, r) else { continue };
+                let blocks = Blocks::object(&r.raw);
+                for p in &e.particles {
+                    let Some(sp) = &p.strip else { continue };
+                    let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    if color.w <= 0.0 {
+                        continue;
+                    }
+                    let v = sp.vertices(p.esp.f38);
+                    let mut vertices = Vec::with_capacity(v.len() * 3);
+                    for i in 0..v.len().saturating_sub(2) {
+                        let (a, b, c) = if i % 2 == 0 { (i, i + 1, i + 2) } else { (i + 1, i, i + 2) };
+                        for k in [a, b, c] {
+                            vertices.push(RibbonVertex { position: v[k].0, uv: v[k].1, color });
+                        }
+                    }
+                    let (texture, _) = look.keys(r, p);
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                }
+                continue;
+            }
             if class_of(r.part.kind) == KindClass::Multi && is_polyline(r) && self.screen.is_none() {
                 let Some(look) = Look::of(lib, self.pack, r) else { continue };
                 let m = self.frame_of(r);
@@ -1683,15 +1790,18 @@ impl EffectInstance {
         let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
         for e in &self.emitters {
             let r = &self.records[e.record];
-            if class_of(r.part.kind) != KindClass::Model {
+            if !matches!(class_of(r.part.kind), KindClass::Model | KindClass::Debris) {
                 continue;
             }
             let blocks = Blocks::object(&r.raw);
             let mb = ModelBlocks::of(&r.raw);
             for p in &e.particles {
-                let Some(mp) = &p.model else { continue };
                 let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
-                let draw = mp.draw(&p.esp, &blocks, &mb, &cam, bone.as_ref(), self.alpha);
+                let draw = match (&p.model, &p.debris) {
+                    (Some(mp), _) => mp.draw(&p.esp, &blocks, &mb, &cam, bone.as_ref(), self.alpha),
+                    (None, Some(dp)) => dp.draw(&p.esp, &blocks, &cam, bone.as_ref(), self.alpha),
+                    _ => continue,
+                };
                 let Some(pack) = lib.model_pack(self.pack, draw.model as u32) else { continue };
                 out.push(ModelOut { pack, effect_pack: self.pack, draw, blend: Blend::from_index(r.texture.blend) });
             }
@@ -2195,6 +2305,8 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         light: None,
         model: None,
         shell: None,
+        debris: None,
+        strip: None,
         pos: Vec3::ZERO,
         age: 0.0,
         rot: Vec3::ZERO,

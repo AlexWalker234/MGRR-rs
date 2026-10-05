@@ -467,9 +467,20 @@ impl Effects {
         let pdt = self.player_time_scale;
         let mut calls = Vec::new();
         let mut owner_calls = Vec::new();
+        // The effects' ray test (`0x009D60A0`, debris bounces): the stage
+        // collision (every hit is the stage, `0x009D6110`).
+        let ray = |a: Vec3, b: Vec3| -> Option<(Vec3, Vec3, bool)> {
+            let w = world?;
+            let d = b - a;
+            let len = d.length();
+            if len <= 1e-6 {
+                return None;
+            }
+            w.raycast_except(a, d / len, len, crate::collision::CollisionWorld::invisible_wall).map(|h| (h.point, h.normal, true))
+        };
         for l in &mut self.live {
             l.fx.flags = flags;
-            l.fx.step(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref());
+            l.fx.step_with(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref(), Some(&ray));
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);
             l.fx.take_attr_calls(&mut calls);

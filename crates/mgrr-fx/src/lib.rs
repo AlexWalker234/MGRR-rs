@@ -20,12 +20,14 @@
 
 pub mod esp;
 pub mod esp_attr;
+pub mod esp_debris;
 pub mod esp_flare;
 pub mod esp_light;
 pub mod esp_model;
 pub mod esp_multi;
 pub mod esp_screen;
 pub mod esp_shake;
+pub mod esp_strip;
 pub mod gpu;
 pub mod rng;
 pub mod sim;

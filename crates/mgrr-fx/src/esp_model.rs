@@ -57,7 +57,7 @@ impl TexAnim {
         let mut t = TexAnim { file, first, frame: first as u16, count, flags: b.u(3), delay: b.s(4) as f32, ..Default::default() };
         if b.h(6) != 0 {
             let r = rng.range(0.0, 1.0);
-            t.frame = t.frame.wrapping_add((((b.s(6) as f32 + 1.0) * r * 0.999) as f64).round_ties_even() as i32 as u16);
+            t.frame = t.frame.wrapping_add(((b.s(6) as f32 + 1.0) * r * 0.999) as i32 as u16);
         }
         if t.count <= t.frame {
             t.frame = t.count.wrapping_sub(1);
@@ -84,7 +84,7 @@ impl TexAnim {
             return true;
         }
         self.clock += self.speed * dt;
-        self.frame = self.clock.round_ties_even() as i32 as u16;
+        self.frame = self.clock as i32 as u16;
         if self.frame <= self.last as u16 && self.frame < self.count {
             return true;
         }
@@ -100,10 +100,10 @@ impl TexAnim {
             true
         } else {
             self.clock = end;
-            self.frame = self.clock.round_ties_even() as i32 as u16;
+            self.frame = self.clock as i32 as u16;
             return false;
         };
-        self.frame = self.clock.round_ties_even() as i32 as u16;
+        self.frame = self.clock as i32 as u16;
         ok
     }
 }
@@ -127,7 +127,13 @@ pub struct UvScroll {
 impl UvScroll {
     /// `0x00EC9270` over the block's floats from `+0x14`.
     pub fn init(b: &Blk, rng: &mut EspRng) -> UvScroll {
-        let f = |i: usize| b.f(5 + i);
+        UvScroll::from_words(std::array::from_fn(|i| b.f(5 + i)), rng)
+    }
+
+    /// `0x00EC9270` over 13 floats (`0x00EC94A0` hands it the `FVWK`
+    /// block of the model particles).
+    pub fn from_words(w: [f32; 13], rng: &mut EspRng) -> UvScroll {
+        let f = |i: usize| w[i];
         let mut s = UvScroll { scale: [f(0), f(1)], ..Default::default() };
         s.speed[0] = f(2) * 0.001 + f(8) * 0.001 * rng.sym();
         s.speed[1] = f(9) * 0.001 * rng.sym() + f(3) * 0.001;
@@ -371,8 +377,10 @@ pub struct ModelDraw {
     pub last: u8,
     /// The batches are drawn (alpha ≥ 0.01, `0x009E6CC0`); else hidden.
     pub visible: bool,
-    /// The shader replacing the batches' materials (`ShaderKey::name`).
-    pub shader: String,
+    /// The shader replacing the batches' materials (`ShaderKey::name`, a
+    /// `shadersetting.bxm` shader name); `None` = the model's own materials
+    /// (the model particles, `esp_debris`).
+    pub shader: Option<String>,
     /// The material colour (`+0x20`): the object's RGB and alpha × visibility.
     pub color: Vec4,
     /// The jack's shader constants (0x50 bytes, `+0x20` of the batch
@@ -648,6 +656,18 @@ impl ModelProxy {
     /// `0x00F0F590` (+ `0x00EE0200`, `0x00F02FA0`): the model's world
     /// matrix. `cam` = the camera (`0x00E9FE70` eye, `0x00E9FF30` axes).
     pub fn world(&self, o: &Esp, b: &Blocks, m: &ModelBlocks, cam: &Camera, bone: Option<&Mat4>) -> Mat4 {
+        // The pivot (`MJSG` f1..f3, 0.5 = the model's origin).
+        let mjsg = &m.mj[0];
+        let pivot = Vec3::new(mjsg.f(1) - 0.5, mjsg.f(2) - 0.5, mjsg.f(3) - 0.5);
+        model_world(o, b, cam, bone, self.mode, pivot)
+    }
+}
+
+/// The effect objects' model matrix: `0x00F0F590` (type 12) and its copy
+/// `0x00EFEE50` (the model particles 15 / 16 / 32 / 49, pivot from `TEX`).
+/// `mode` 1 = camera-facing, 5 = upright facing the camera (`0x00F02FA0`).
+pub fn model_world(o: &Esp, b: &Blocks, cam: &Camera, bone: Option<&Mat4>, mode: u32, pivot: Vec3) -> Mat4 {
+    {
         let mut s = o.draw_size;
         if o.f30 & 0x400 != 0 {
             s.x = -s.x;
@@ -681,7 +701,7 @@ impl ModelProxy {
             }
         };
         mtx.w_axis += off.extend(0.0);
-        if self.mode == 1 {
+        if mode == 1 {
             // Camera-facing: the axes' lengths on the camera's rotation.
             let t = mtx.w_axis;
             let l = Vec3::new(mtx.x_axis.truncate().length(), mtx.y_axis.truncate().length(), mtx.z_axis.truncate().length());
@@ -689,7 +709,7 @@ impl ModelProxy {
             mtx = d3d_mul(Mat4::from_scale(l), rot);
             mtx.w_axis = t;
         }
-        if self.mode == 5 {
+        if mode == 5 {
             mtx = upright(o, mtx, cam, bone);
         } else {
             let r = o.wrot.truncate();
@@ -698,13 +718,13 @@ impl ModelProxy {
             }
         }
         mtx = d3d_mul(Mat4::from_scale(s), mtx);
-        // The pivot (`MJSG` f1..f3, 0.5 = the model's origin).
-        let mjsg = &m.mj[0];
-        let v = Vec3::new(mjsg.f(1) - 0.5, mjsg.f(2) - 0.5, mjsg.f(3) - 0.5);
-        let d = mtx.transform_vector3(v);
+        let d = mtx.transform_vector3(pivot);
         mtx.w_axis += d.extend(0.0);
         mtx
     }
+}
+
+impl ModelProxy {
 
     /// `0x009E6CC0` / `0x009ECCA0`: what the batches get this step.
     pub fn draw(&self, o: &Esp, b: &Blocks, m: &ModelBlocks, cam: &Camera, bone: Option<&Mat4>, inst_alpha: f32) -> ModelDraw {
@@ -741,7 +761,7 @@ impl ModelProxy {
             first: self.first,
             last: self.last,
             visible: alpha >= 0.01 && o.f30 & 0xC000_0000 == 0,
-            shader: self.key.name(),
+            shader: Some(self.key.name()),
             color: o.col.truncate().extend(alpha),
             consts: self.consts,
             textures,
