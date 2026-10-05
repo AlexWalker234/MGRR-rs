@@ -20,6 +20,7 @@ pub mod capture;
 pub mod cli;
 pub mod collision;
 pub mod combat;
+pub mod cutscene;
 pub mod enemy;
 pub mod follow_cam;
 pub mod fx;
@@ -105,7 +106,7 @@ pub fn run() -> Result<()> {
             title::TitlePlugin,
             ingame::InGamePlugin,
         ))
-        .add_plugins((boss::BossPlugin, radio::RadioPlugin, movie::MoviePlugin))
+        .add_plugins((boss::BossPlugin, radio::RadioPlugin, movie::MoviePlugin, cutscene::CutscenePlugin))
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);

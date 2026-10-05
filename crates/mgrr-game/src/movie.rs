@@ -548,7 +548,7 @@ fn movie_tick(
 
 /// Scene requests of the phase triggers: movies switch to `AppState::Movie`;
 /// in-engine events go to the cutscene player.
-fn apply_scene_calls(mut calls: ResMut<SceneCalls>, cli: Res<Cli>, mut req: ResMut<EventRequest>, mut next: ResMut<NextState<AppState>>) {
+fn apply_scene_calls(mut calls: ResMut<SceneCalls>, cli: Res<Cli>, mut req: ResMut<EventRequest>, mut next: ResMut<NextState<AppState>>, mut cutscenes: ResMut<crate::cutscene::Cutscenes>) {
     for c in std::mem::take(&mut calls.0) {
         match c {
             SceneCall::Movie { event, phase, subphase } => {
@@ -559,7 +559,10 @@ fn apply_scene_calls(mut calls: ResMut<SceneCalls>, cli: Res<Cli>, mut req: ResM
                     info!("scene event ev{event:04x}: movies off or unknown id");
                 }
             }
-            SceneCall::Event { id, room } => info!("in-engine {} event {id:#x} requested", if room { "room" } else { "phase" }),
+            SceneCall::Event { id, room } => {
+                info!("in-engine {} event {id:#x} requested", if room { "room" } else { "phase" });
+                cutscenes.requests.push((id, room));
+            }
         }
     }
 }

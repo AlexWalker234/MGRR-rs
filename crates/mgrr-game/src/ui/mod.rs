@@ -158,6 +158,8 @@ pub struct UiState {
     /// A playing movie's frame texture (`crate::movie`): drawn full screen
     /// under everything else.
     pub movie: Option<UiTexture>,
+    /// An in-engine event hides the boss gauge this frame (`crate::cutscene`).
+    pub hide_boss: bool,
 }
 
 impl UiState {
@@ -187,6 +189,7 @@ impl UiState {
             event_black: 0.0,
             radio: None,
             movie: None,
+            hide_boss: false,
         })
     }
 
@@ -383,7 +386,7 @@ impl UiState {
         if let Some(h) = &self.hud {
             misses += h.draw(&self.lib, list);
         }
-        if let Some(b) = &self.boss {
+        if let Some(b) = self.boss.as_ref().filter(|_| !self.hide_boss) {
             misses += b.draw(&self.lib, list);
         }
         if let Some(r) = &self.radio {
@@ -464,6 +467,7 @@ pub fn update_hud(
         }
         // The boss battle's fades (its stubbed cutscenes).
         ui.event_black = battle.as_ref().map_or(0.0, |b| b.fade);
+        ui.hide_boss = false;
         if ui.player_driven && status.active {
             if let Some(h) = ui.hud.as_mut() {
                 h.life = status.life;

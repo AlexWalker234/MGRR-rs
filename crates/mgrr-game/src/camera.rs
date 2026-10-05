@@ -251,7 +251,7 @@ fn scripted_camera(
     world: Option<Res<crate::collision::CollisionWorld>>,
     mut yaw_out: ResMut<crate::player::CameraYaw>,
     mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
-    (combat, event_cam): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>),
+    (combat, event_cam, cutscene): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>, Option<Res<crate::cutscene::CutsceneCamera>>),
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -273,7 +273,9 @@ fn scripted_camera(
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
             let view = f.aim_view(aim);
             let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
-            let (eye, target, fov) = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
+            let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
+            // In-engine cutscenes (`crate::cutscene`) override everything.
+            let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
             *t = look(eye, target);
             yaw_out.0 = f.yaw;
             if let Projection::Perspective(p) = &mut *proj {

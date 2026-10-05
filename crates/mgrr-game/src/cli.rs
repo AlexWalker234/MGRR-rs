@@ -216,6 +216,10 @@ pub struct Cli {
     /// the movie (the event pause menu's "skip").
     #[arg(long)]
     pub skip_at: Option<f32>,
+    /// Plays the phase's in-engine event `ev<hex>` (`pa15.evn`) at this many
+    /// seconds of the stage: `cf01@1.0` (dev; the triggers start them in play).
+    #[arg(long)]
+    pub cutscene: Vec<String>,
 }
 
 impl Cli {
