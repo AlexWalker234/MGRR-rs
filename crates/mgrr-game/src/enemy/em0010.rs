@@ -214,6 +214,9 @@ pub struct TickOut {
     pub explode: bool,
     /// Shots fired this tick.
     pub shots: Vec<ShotKind>,
+    /// The group message this enemy sends (`0x00A85670`, corps `+0xB9C`):
+    /// 1 = notice (level 2 entered), 2 = battle (level 4).
+    pub group_msg: Option<u8>,
 }
 
 /// What a gun soldier fired.
@@ -565,10 +568,12 @@ impl Soldier {
         let sight = Sight { eye, yaw: self.yaw, pitch: 0.0, target: t.pos, visible };
         match self.caution_mgr.update(&sight, input.time) {
             Some(CautionEvent::Notice) => {
-                // `Em0010_onNotice` (`0x00B48ED0`): action 4.
+                // `Em0010_onNotice` (`0x00B48ED0`): action 4; the level-2
+                // entry (`0x00A87430`) tells the corps (message 1).
                 self.caution = Caution::Notice;
                 self.face = Some(t.pos);
                 self.request(action::NOTICE);
+                out.group_msg = Some(1);
             }
             Some(CautionEvent::Alert) => self.caution = Caution::Notice,
             Some(CautionEvent::Battle) => self.found(out),
@@ -588,6 +593,22 @@ impl Soldier {
             self.set_wait();
         }
         out.sounds.push((0.0, "em0010_vo_line_found_1st".into()));
+        // The level-4 entry (`0x00A87550` with its send flag) tells the
+        // corps (message 2, `0x00A85670` + `0x00A85780`).
+        out.group_msg = Some(2);
+    }
+
+    /// The group message 1 (`0x00B403F0` → `0x00A883F0(2)` →
+    /// `0x00A88180`): a soldier below notice goes to level 2 and looks at
+    /// the sender's point (`Em0010_onNotice`); no message is passed on.
+    pub fn notice_from(&mut self, at: Vec3) {
+        if !self.alive() || self.caution != Caution::Normal || self.caution_mgr.level >= 2 {
+            return;
+        }
+        self.caution_mgr.set_level(2);
+        self.caution = Caution::Notice;
+        self.face = Some(at);
+        self.request(action::NOTICE);
     }
 
     fn execute(&mut self, input: &TickIn, out: &mut TickOut) {

@@ -280,7 +280,22 @@ impl Brain {
             Brain::Gekko(g) => g.found(&mut out),
             Brain::Ray(r) => r.caution = Caution::Battle,
         }
+        // A battle reached through a group message is not passed on
+        // (`0x00A883F0` calls `0x00A88080(0)`).
+        out.group_msg = None;
         out
+    }
+
+    /// A group message (`0x00B403F0`): 1 notice at `at`, 2 battle.
+    pub fn group_message(&mut self, msg: u8, at: Vec3) -> TickOut {
+        match (msg, &mut *self) {
+            (1, Brain::Soldier(s)) => {
+                s.notice_from(at);
+                TickOut::default()
+            }
+            (2, _) => self.found(),
+            _ => TickOut::default(),
+        }
     }
 
     /// The datsu target (`_ZanTargetWork` registered through `0x0093C1F0`):
