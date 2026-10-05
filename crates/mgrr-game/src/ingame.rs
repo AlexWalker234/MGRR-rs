@@ -150,6 +150,13 @@ fn try_load(world: &mut World) -> Result<()> {
     if let Err(e) = crate::radio::load(world, &vfs, &stage_desc, &cli) {
         warn!("no radio: {e:#}");
     }
+    // Checkpoints: the phase start and the restart-point sub-phases.
+    world.insert_resource(crate::save::CheckpointWatch {
+        phase: stage_desc.phase.as_deref().and_then(mgrr_stage::costume::phase_number),
+        restart_points: stage_desc.restart_points.clone(),
+        last: None,
+        show: false,
+    });
     let from_title = world.resource::<crate::ingame::StageEntry>().from_title;
     let mut ui = world.resource_mut::<UiState>();
     ui.black = if from_title { 1.0 } else { 0.0 };
@@ -164,6 +171,8 @@ fn stage_flow(clock: Res<GameClock>, entry: Res<StageEntry>, cli: Res<Cli>, inpu
         ui.black = (1.0 - t / FADE_IN).clamp(0.0, 1.0);
         ui.hud_alpha = ((t - FADE_IN) / HUD_FADE).clamp(0.0, 1.0);
     }
+    // Pad Back (dev): straight to the title; the pause key opens the pause
+    // menu (`ui::menus`).
     if !cli.capture() && input.has(UiAction::Quit) {
         next.set(AppState::Title);
     }

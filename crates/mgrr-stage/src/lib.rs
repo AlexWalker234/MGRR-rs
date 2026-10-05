@@ -66,6 +66,8 @@ pub struct StageDesc {
     /// Player start of every sub-phase that has one (name, start): the
     /// warp of a later sub-phase loaded with `+` (`pa15:btl_ray01+btl_ray02_1_start`).
     pub subphase_starts: Vec<(String, PlayerStart)>,
+    /// Sub-phases marked `isRestartPoint YES` (checkpoints, `0x00D5E5E0`).
+    pub restart_points: Vec<String>,
 }
 
 fn stage_dir_of(room: &str) -> Result<String> {
@@ -98,6 +100,11 @@ pub fn resolve(vfs: &Vfs, id: &str) -> Result<StageDesc> {
         let list = bxm.root.find("InfoList").ok_or_else(|| anyhow!("{sub_name}: no InfoList"))?;
         let subs: Vec<_> = list.children_named("SubPhase").collect();
         desc.subphases = subs.iter().filter_map(|s| s.attr("name").map(str::to_string)).collect();
+        desc.restart_points = subs
+            .iter()
+            .filter(|s| s.child_text("isRestartPoint").is_some_and(|v| v.trim().eq_ignore_ascii_case("YES")))
+            .filter_map(|s| s.attr("name").map(str::to_string))
+            .collect();
         let find = |s: &str| {
             subs.iter()
                 .find(|n| n.attr("name").is_some_and(|a| a.eq_ignore_ascii_case(s)))

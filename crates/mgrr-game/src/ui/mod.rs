@@ -8,6 +8,7 @@
 
 pub mod boss;
 pub mod combat;
+pub mod menus;
 pub mod weakpoint;
 pub mod render;
 
@@ -180,6 +181,11 @@ pub struct UiState {
     pub tutorial_set: Option<u32>,
     /// The stage is R-00's pa10 / pa15 (Blade Mode shows set 0x10).
     pub prologue_phase: bool,
+    /// The pause menu (`pause0002`) and the game-over menu (`gameover0000`).
+    pub pause: Option<mgrr_ui::pause::PauseMenu>,
+    pub gameover: Option<mgrr_ui::pause::GameOverMenu>,
+    /// "CHECKPOINT" (`cCheckPointDispParts`, `core0011`).
+    pub checkpoint: Option<mgrr_ui::checkpoint::CheckpointDisp>,
 }
 
 impl UiState {
@@ -214,6 +220,9 @@ impl UiState {
             tutorial: None,
             tutorial_set: None,
             prologue_phase: false,
+            pause: None,
+            gameover: None,
+            checkpoint: None,
         })
     }
 
@@ -227,7 +236,7 @@ impl UiState {
 
     /// Title screen: `title` package, the logo movie (decoded with ffmpeg
     /// into `tmp`), `title0000` / `title0001`.
-    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, tmp: &std::path::Path) -> Result<()> {
+    pub fn open_title(&mut self, vfs: &mgrr_vfs::Vfs, images: &mut Assets<Image>, tmp: &std::path::Path, unlocks: title::TitleUnlocks) -> Result<()> {
         self.load_packages(vfs, images, &title::PACKAGES)?;
         let logo = match vfs.read_any(title::LOGO_MOVIE).map_err(anyhow::Error::from).and_then(|b| AlphaMovie::decode(&b, tmp)) {
             Ok(m) => {
@@ -243,7 +252,7 @@ impl UiState {
                 None
             }
         };
-        self.title = Some(TitleScreen::new(&self.lib, logo)?);
+        self.title = Some(TitleScreen::with_unlocks(&self.lib, logo, unlocks)?);
         Ok(())
     }
 
@@ -259,6 +268,7 @@ impl UiState {
         let mut names: Vec<&str> = hud::PACKAGES.to_vec();
         names.extend(subtitle::PACKAGES);
         names.extend(mgrr_ui::radio::PACKAGES);
+        names.extend(mgrr_ui::pause::PACKAGES);
         names.sort_unstable();
         names.dedup();
         self.load_packages(vfs, images, &names)?;
@@ -364,6 +374,15 @@ impl UiState {
                 }
             }
         }
+        self.pause = None;
+        self.gameover = None;
+        self.checkpoint = match mgrr_ui::checkpoint::CheckpointDisp::new(&self.lib) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                warn!("checkpoint display: {e:#}");
+                None
+            }
+        };
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -380,6 +399,9 @@ impl UiState {
         self.sounds.clear();
         self.tutorial = None;
         self.tutorial_set = None;
+        self.pause = None;
+        self.gameover = None;
+        self.checkpoint = None;
         self.hud_alpha = 1.0;
     }
 
@@ -454,6 +476,15 @@ impl UiState {
         if let Some(s) = &self.subs {
             misses += s.draw(&self.lib, list);
         }
+        if let Some(c) = &self.checkpoint {
+            misses += c.draw(&self.lib, list);
+        }
+        if let Some(p) = &self.pause {
+            misses += p.draw(&self.lib, list);
+        }
+        if let Some(g) = &self.gameover {
+            misses += g.draw(&self.lib, list);
+        }
         let black = self.black.max(self.event_black);
         if black > 0.0 {
             list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 0.0, black.min(1.0)]);
@@ -481,8 +512,17 @@ pub struct UiPlugin;
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<UiFrame>()
+            .init_resource::<menus::Paused>()
+            .init_resource::<menus::Death>()
+            // Pause / game over stop the world, not the UI and the sound.
+            .configure_sets(FixedUpdate, (GameSet::Objects, GameSet::Motion, GameSet::Effects, GameSet::Collision, GameSet::Camera).run_if(menus::not_paused))
             .add_plugins(render::UiRenderPlugin)
-            .add_systems(FixedUpdate, update_hud.in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (menus::menus_tick, update_hud).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(OnEnter(AppState::InGame), |mut p: ResMut<menus::Paused>, mut d: ResMut<menus::Death>| {
+                p.0 = false;
+                d.0 = None;
+            })
+            .add_systems(OnExit(AppState::InGame), |mut p: ResMut<menus::Paused>| p.0 = false)
             // Before the asset events: a replaced logo frame reaches this frame.
             .add_systems(PostUpdate, (place_marker.after(bevy::transform::TransformSystems::Propagate), upload_logo_frame, build_frame).chain().before(bevy::asset::AssetEventSystems))
             .add_systems(OnExit(AppState::InGame), |ui: Option<ResMut<UiState>>| {

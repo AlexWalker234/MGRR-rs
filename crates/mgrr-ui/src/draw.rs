@@ -11,6 +11,8 @@ pub use crate::strip::EXT_GLITCH;
 /// `cUIEx0500`: an image node that shows a model rendered by code (the
 /// radio face of `hud0016`, the codec windows).
 pub const EXT_MODEL: u32 = 500;
+/// `cUIEx1000`: a quad drawn from the frame behind it (`0x00CEA020`).
+pub const EXT_SCREEN: u32 = 1000;
 use crate::strip::StripState;
 use crate::text::{layout_paragraph_icons, layout_string, TextBlock, TextStyle};
 use glam::{Mat4, Vec3};
@@ -125,6 +127,12 @@ impl<'a> Builder<'a> {
                         self.model_image(node, e, img, tex);
                     }
                 }
+                // `cUIEx1000` (draw `0x00CEA020`): the quad samples the
+                // frame itself (texel size 1/w, 1/h, render state 0x67 /
+                // 0x3E: a screen-copy shader, the message window's
+                // backdrop). DEVIATION: not drawn yet; drawn as a plain image
+                // it tinted the whole screen.
+                UidDraw::Image(_) if node.extension == EXT_SCREEN => {}
                 UidDraw::Image(img) => self.image(&inst.package, node, e, img, strip),
                 UidDraw::ThreeGrid(g) => self.grid(&inst.package, node, e, g, false, strip),
                 UidDraw::NineGrid(g) => self.grid(&inst.package, node, e, g, true, strip),
