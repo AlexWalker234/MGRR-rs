@@ -155,6 +155,18 @@ impl CollisionWorld {
         if self.tris.is_empty() {
             return;
         }
+        // Debug aid: `MGRR_COL_LIST=musen` lists the bodies whose name holds
+        // it, with their bounds.
+        if let Ok(sub) = std::env::var("MGRR_COL_LIST") {
+            for (i, b) in self.bodies.iter().enumerate().filter(|(_, b)| b.name.contains(sub.as_str())) {
+                let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+                for t in self.tris.iter().filter(|t| t.body as usize == i) {
+                    lo = lo.min(t.a).min(t.b).min(t.c);
+                    hi = hi.max(t.a).max(t.b).max(t.c);
+                }
+                info!("collision body {} ({}): {lo:.1?} .. {hi:.1?}", b.name, b.source);
+            }
+        }
         let mut order: Vec<u32> = (0..self.tris.len() as u32).collect();
         let centroids: Vec<Vec3> = self.tris.iter().map(|t| (t.a + t.b + t.c) / 3.0).collect();
         self.nodes.reserve(self.tris.len() / LEAF * 2 + 1);
