@@ -235,6 +235,7 @@ impl Plugin for CombatPlugin {
                 FixedUpdate,
                 resolve.in_set(GameSet::Objects).after(crate::enemy::enemy_tick).before(crate::blade::apply_cuts).run_if(in_state(AppState::InGame)),
             )
+            .add_systems(FixedUpdate, crate::enemy::sam_grab::sam_grabs.in_set(GameSet::Objects).after(resolve).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (spine_pose, debris_explode).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut c: ResMut<Combat>| *c = Combat::default());
     }
@@ -469,6 +470,13 @@ pub fn resolve(
         // (`0x004213B0`, which also sets `+0x121C`).
         if let Ok((_, _, mut b, _, _)) = enemies.get_mut(e) {
             if let Brain::Sam(s) = &mut *b {
+                // The hook's grabs come first (`0x004213B0`).
+                if s.grab.is_some() {
+                    continue;
+                }
+                if ctl.can_be_grabbed() && s.try_grab() {
+                    continue;
+                }
                 if s.ending && ctl.hp < damage {
                     s.lethal_armed = true;
                 }

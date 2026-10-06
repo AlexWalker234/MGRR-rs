@@ -553,7 +553,7 @@ pub const ZANDATSU_SHORT_HEIGHT: f32 = 1.8;
 pub const JUMP_LAND_PROBE: f32 = 0.36;
 pub const GROUND_TEST_DEPTH: f32 = 0.5;
 
-fn wrap_angle(a: f32) -> f32 {
+pub fn wrap_angle(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
     if a > std::f32::consts::PI {
         a -= std::f32::consts::TAU;
@@ -925,6 +925,30 @@ impl Controller {
                 self.play_id_fade(dmg::DEATH, 2.0);
             }
         }
+    }
+
+    /// Whether an enemy's grab can take Raiden now (the same states the
+    /// hit test ignores).
+    pub fn can_be_grabbed(&self) -> bool {
+        !(matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0)
+    }
+
+    /// The end of a grab by an enemy (Sam's `0x00419ED0` / `0x0041A0D0` /
+    /// `0x0041C230`): the get-up `0xCD` / `0xCE` with life left, else the
+    /// death (the exe's `0xDB`; the port's death reaction).
+    pub fn end_grab(&mut self, get_up: u32) {
+        use super::damage as dmg;
+        self.event_rate = 1.0;
+        if self.hp <= 0 {
+            self.start_reaction(0xDA, self.yaw);
+            return;
+        }
+        self.set(Act::Damage);
+        self.damage_action = get_up;
+        self.damage_phase = 0;
+        let sheathed = usize::from(!self.drawn);
+        self.play_id_fade(dmg::GET_UP[(get_up - 0xCD) as usize & 1][sheathed], 2.0);
+        self.invincible = dmg::REACTION_INVINCIBLE;
     }
 
     /// The reaction behaviours' steps: the next unit when one ends, the

@@ -303,7 +303,8 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00437160` | battle-wait think | translated | turn / picker / back to idle / the dodge branch (`DAT_01B7B914` taken as clear) |
 | `0x0041D7E0`, `0x0041BE30`, `0x0041D320`, `0x00438910` (side) | under attack, dodge choice, probes, Raiden's side | partial | probes cast every tick (exe: one per 5 frames); the throw `0x30021` not |
 | `0x0042DC20`, `0x0042DCD0`, `0x0042DE10`, `0x0042E1C0`, `0x00427FF0`, `0x0042DB90`, `0x00434A80`, `0x00434BD0` | dodges, cornered, dodge slash and their thinks | translated | `Sam::dodge`, `think_dodge` |
-| `0x004213B0`, `0x0041EE70` (part) | hit hook, lethal arming | partial | the knock-back `0xC9` and `+0x121C`; the grabs and the duel's `0xF3` not |
+| `0x004213B0`, `0x0041EE70` (part) | hit hook, lethal arming | partial | the grabs, the knock-back `0xC9` and `+0x121C`; the duel's `0xF3` not |
+| `0x00425270`, `0x004253F0`, `0x00430500`; Raiden `0x00419ED0`, `0x0041A0D0`, `0x0041C230` | the grabs, both sides | translated | `em0020::Grab`, `enemy::sam_grab` (placement anchored at the grab's start, *inferred*) |
 | `0x00D51AB0`, `0x00D67150` (step 4) | the duel's end | translated | `radio::pa50_script`: ev0042 then the title (phase `0xF07` not ported) |
 | `0x004374D0` | turn think | translated | the `+0xAA0` test read as the angle (*inferred*) |
 | `0x00436300` | taunt think | translated |  |
