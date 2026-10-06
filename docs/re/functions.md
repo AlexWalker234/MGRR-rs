@@ -214,6 +214,13 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BC9930` | `Pl0010Constant_read` | translated | offsets `+0x14C..` (kMaxVelocityOfJump `+0x15C`) |
 | `0x00B827D0`, `0x00BB1EB0`, `0x00BCCAD0` | `TurnStatePl0010` | not started | a one-frame snap to the context's yaw, then parkour or dash / idle; its requester not found |
 | `hkpCharacterProxy` setup | slope / step / snap | not started | |
+| `0x00BAB440`, `0x00BCA750`, `0x00BAB570`, `0x00BAB7C0` | `IdleStatePl0010` enter / execute / update / exit | partial (update, exit translated) | no sheathe timer (the exe has none: the inferred 4 s `SHEATHE_DELAY` and `Act::Sheathe` are gone); a ninja run's sheathe goes on in Idle and sets `+0xB74` when `0x482` / `0x483` has played; after a ninja stop unit 5 `0200` (`FUN_00AA9280(5)`), in the prologue once the sheathe has played; the exit ends a sheathe in progress |
+| `0x00BA9BF0` | the ninja run's sheathe | partial | `Controller::start_dash_sheathe`: `0x482` on layer 3, prologue `0x483` (blend 5 f) + `0x4D` on layer 5 + the sheath on the left hand `0x701` (`FUN_00A9E120(3, 0x701, 0)` → `0x00A9CBA0` sets connection 3's parent bone); `0x146` on layer 2; `0x487` (layer 4, outside the prologue) not played |
+| `0x00BAA250`, `0x00B90D00`, `0x00BAA0F0` | `DashStatePl0010` exit / init / update | translated / partial / partial | exit: layers 5..2 off, sheath to `0x711`, into Idle drawn the sheathe, else a sheathe in progress ends at once; init: `+0x90` = −1 |
+| `0x00BDD4E0` (sheathe timer) | the run's post-slash sheathe | translated | `+0x90` = 2.0 s (`DAT_0163B740`) when a slash ends without a press, counted down by the frame time, then `0x00BA9BF0`; `+0x1078` = 5 freezes it and `+0x2C00` sheathes at once (deflect, not in the port) |
+| `0x00BA9A40` | slash hip layer | translated | `play_dash_hips`: `0x4F` during the gear-up, `0x4D` / `0x4E` by gear, base frame + 1 |
+| `0x00BA9990` | sheathe veto | translated | phases `0x740` / `0x750` in mode 5 only: never in R-00 |
+| `0x00B94810`, `0x00B7D840`, `0x00B95ED0`, `0x00B88590` | other `+0xB74` writers | not started | phase start (`0x00D5E1A0`, phase field `+0x1AC`), message handler (`+0x108`: 1 draw, 2 sheathe), codec walk `0x21` (`DAT_01BEA090` bit 30), weapon setup (sheathed) |
 
 ### Zandatsu and the Blade Mode cut — 2 / 7 translated, 4 partial, 1 not started
 

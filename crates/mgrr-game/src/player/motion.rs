@@ -545,17 +545,75 @@ pub struct MotionPlayer {
     /// 3..5, e.g. the ninja run's slashes `3F60` / `3F61` on layer 4): its
     /// bones replace the pose, it has no root motion and ends by itself.
     pub overlay: Option<Track>,
+    /// The layers the exe starts beside the main one (`FUN_00AA4080(unit,
+    /// layer, blend, ..)`: the ninja run's hip twist `3F62` / `3F63` /
+    /// `3F66` on layer 5, the helper offset `0F01` on layer 2 / 3): they
+    /// hold their last frame until faded (`FUN_00A94BC0(layer, time)`).
+    pub aux: Vec<AuxLayer>,
+    /// Blend-in frames of `overlay`.
+    overlay_blend: f32,
+}
+
+/// A supplementary motion layer (`MotionPlayer::aux`).
+#[derive(Clone)]
+pub struct AuxLayer {
+    /// The exe's layer number (applied in ascending order).
+    pub layer: u8,
+    pub track: Track,
+    /// Frames played since it started (for the blend-in).
+    age: f32,
+    /// Blend-in frames (the third argument of `FUN_00AA4080`, × 60).
+    blend_in: f32,
+    /// Fading out: (elapsed, duration) in frames.
+    fade: Option<(f32, f32)>,
+}
+
+impl AuxLayer {
+    fn weight(&self) -> f32 {
+        let w_in = if self.blend_in > 0.0 { (self.age / self.blend_in).min(1.0) } else { 1.0 };
+        let w_out = self.fade.map_or(1.0, |(e, d)| if d > 0.0 { 1.0 - (e / d).min(1.0) } else { 0.0 });
+        w_in * w_out
+    }
 }
 
 impl MotionPlayer {
-    /// Starts an upper-body layer motion (replacing any running one).
-    pub fn play_overlay(&mut self, track: Track) {
+    /// Starts an upper-body layer motion (replacing any running one),
+    /// blended in over `blend_frames` (the blend argument of
+    /// `FUN_00AA4080`; 0 = the inferred 2-frame ramp).
+    pub fn play_overlay(&mut self, track: Track, blend_frames: f32) {
+        self.overlay_blend = if blend_frames > 0.0 { blend_frames } else { 2.0 };
         self.overlay = Some(track);
     }
 
     /// The layer motion's name, if one plays.
     pub fn overlay_name(&self) -> Option<&str> {
         self.overlay.as_ref().map(|t| t.name.as_str())
+    }
+
+    /// Starts `track` on aux layer `layer` (replacing what it plays),
+    /// blended in over `blend_frames`.
+    pub fn play_aux(&mut self, layer: u8, track: Track, blend_frames: f32) {
+        self.aux.retain(|a| a.layer != layer);
+        let pos = self.aux.iter().position(|a| a.layer > layer).unwrap_or(self.aux.len());
+        self.aux.insert(pos, AuxLayer { layer, track, age: 0.0, blend_in: blend_frames, fade: None });
+    }
+
+    /// Fades aux layer `layer` out over `frames` (`FUN_00A94BC0`; 0 = at
+    /// once).
+    pub fn fade_aux(&mut self, layer: u8, frames: f32) {
+        if frames <= 0.0 {
+            self.aux.retain(|a| a.layer != layer);
+        } else if let Some(a) = self.aux.iter_mut().find(|a| a.layer == layer && a.fade.is_none()) {
+            a.fade = Some((0.0, frames));
+        }
+    }
+
+    /// Fades every aux layer out.
+    pub fn fade_all_aux(&mut self, frames: f32) {
+        let layers: Vec<u8> = self.aux.iter().map(|a| a.layer).collect();
+        for l in layers {
+            self.fade_aux(l, frames);
+        }
     }
 
     /// Starts `track` (its frame may be preset), cross-fading over
@@ -647,6 +705,15 @@ impl MotionPlayer {
                 self.overlay = None;
             }
         }
+        for a in &mut self.aux {
+            let rate = a.track.seq.speed_at(a.track.seconds());
+            advance_track(&mut a.track, frames * rate, None, None);
+            a.age += frames;
+            if let Some((e, _)) = &mut a.fade {
+                *e += frames;
+            }
+        }
+        self.aux.retain(|a| a.fade.is_none_or(|(e, d)| e < d));
         if let Some((t, elapsed, dur)) = &mut self.fade {
             let d = advance_track(t, frames, None, None);
             *elapsed += frames;
@@ -732,12 +799,23 @@ impl MotionPlayer {
             out.blend_from(&from, &to, *elapsed / *dur);
         }
         if let Some(o) = &self.overlay {
-            // Blended in over 2 frames and out over the last 6 (the layer
-            // weights the exe eases, `0x00A94BC0`; *inferred* lengths).
-            let w = (o.frame / 2.0).min((o.last_frame() - o.frame) / 6.0).clamp(0.0, 1.0);
+            // Blended in over its blend frames (2 when the exe passes 0)
+            // and out over the last 6 (the exe fades the layer when it
+            // ends, `0x00A94BC0`; the fade-out length is *inferred*).
+            let w = (o.frame / self.overlay_blend.max(1.0)).min((o.last_frame() - o.frame) / 6.0).clamp(0.0, 1.0);
             let under = out.clone();
             let mut over = out.clone();
             o.motion.sample_over(skeleton, o.frame, &mut over);
+            out.blend_from(&under, &over, w);
+        }
+        for a in &self.aux {
+            let w = a.weight();
+            if w <= 1e-4 {
+                continue;
+            }
+            let under = out.clone();
+            let mut over = out.clone();
+            a.track.motion.sample_over(skeleton, a.track.frame, &mut over);
             out.blend_from(&under, &over, w);
         }
         self.scratch = scratch;

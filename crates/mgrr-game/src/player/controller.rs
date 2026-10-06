@@ -18,7 +18,6 @@
 //! | `Land` | Landing (0x13) `0x00BABD30` | 103 `0033`, 101 `0034`, 100 `6023` |
 //! | `Vault` | LowOverJump (0x15), MiddleOverJump (0x17) | 164 / 165 `6042` / `6043`, 130 / 131 `6040` / `6041` |
 //! | `Attack` | Pl0000 attack actions | `21xx` light, `22xx` strong chains |
-//! | `Sheathe` | (`0x482` / `0x483` end → sheathed, `0x00BAB570`) | 1154 `0203` |
 //!
 //! From the exe and data: the motions and their blend frames / loop /
 //! cancel frames (animation map), root motion, the turn parameters (walk and
@@ -31,7 +30,9 @@
 //! `kNeedHeightFreeFall`, the low-obstacle sizes of `<freerun>`, the motion
 //! windows (`FlagsTrack`) and the sword hit windows (`AttackTrack`).
 //! Inferred (marked in `docs/player.md`): the walk / run stick threshold, the
-//! jump speed, the attack chains, the sheathe delay, the flag bit meanings.
+//! jump speed, the attack chains, the flag bit meanings. The blade is
+//! sheathed only by the ninja run (`DashStatePl0010`, `docs/player.md`
+//! "Sheathe"): the exe has no idle timer.
 
 use super::blade::{self, Blade, BladeParams, Energy, Next, Phase, SlashKind};
 use super::motion::{flag0, MotionLib, MotionPlayer, RootDelta, Track};
@@ -90,7 +91,16 @@ pub mod anim {
     pub const NINJA_LAND: u32 = 100;
     pub const VAULT_LOW: [u32; 2] = [164, 165];
     pub const VAULT_MIDDLE: [u32; 2] = [130, 131];
-    pub const SHEATHE: u32 = 1154;
+    /// The sheathe on layer 3 (`0x00BA9BF0`): `0x482` `0203` (upper body),
+    /// in the prologue `0x483` `0400` (the left hand takes the sheath).
+    pub const SHEATHE: u32 = 0x482;
+    pub const SHEATHE_PROLOGUE: u32 = 0x483;
+    /// The ninja run's hip layer 5 by gear (`0x00BA9A40`): `0x4D` `3F63`
+    /// `GearMin`, `0x4E` `3F62` `GearMax`, `0x4F` `3F66` during the gear-up.
+    pub const DASH_HIPS: [u32; 3] = [0x4D, 0x4E, 0x4F];
+    /// `0x146` `0F01`: the helper `0x720` offset on layer 2 (sheathe) / 3
+    /// (slash).
+    pub const DASH_HELPER: u32 = 0x146;
     /// The ninja run's slashes (`DashStatePl0010_execute` `0x00BDD4E0`):
     /// `0x29A` / `0x29B` = `3F60` / `3F61` on the upper-body layer 4,
     /// alternating per press.
@@ -247,9 +257,12 @@ pub const BUFFER_TICKS: u32 = 10;
 /// Ground walk / run turn (`0x00BB0D60`: 0.3, 30° = 0.523599).
 pub const TURN_RATE: f32 = 0.3;
 pub const TURN_MAX: f32 = std::f32::consts::FRAC_PI_6;
-/// Seconds with the blade drawn and no attack before Raiden sheathes it
-/// (inferred).
-pub const SHEATHE_DELAY: f32 = 4.0;
+/// The ninja run sheathes the blade this long after its last slash ended
+/// (`DashStatePl0010 +0x90` = `DAT_0163B740` 2.0 s, `0x00BDD4E0`).
+pub const DASH_SHEATHE_DELAY: f32 = 2.0;
+/// The prologue's sheath: on the hip helper `0x711`, in the left hand
+/// `0x701` while the sheathe plays (`FUN_00A9E120(3, bone, 0)`).
+pub const SHEATH_HAND_BONE: i16 = 0x701;
 
 /// The attack actions (`docs/player.md` "Attacks", `player::combo`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -284,7 +297,6 @@ pub enum Act {
     Land,
     Vault,
     Attack { chain: Chain, step: usize },
-    Sheathe,
     /// Blade Mode (`Zangeki*`, `blade.rs`).
     Blade,
     /// Parry stance (`0xB7`).
@@ -325,7 +337,6 @@ impl Act {
             Act::Land => "Land",
             Act::Vault => "Vault",
             Act::Attack { .. } => "Attack",
-            Act::Sheathe => "Sheathe",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
             Act::QuickTurn => "QuickTurn",
@@ -382,7 +393,16 @@ pub struct Controller {
     pub body: Body,
     /// Blade in the hand (`+0xB74` == 0).
     pub drawn: bool,
-    pub idle_time: f32,
+    /// The prologue (`DAT_01BEA090` bit 31, player category 1): R-00's
+    /// sheathe motions and the sheath in the left hand.
+    pub prologue: bool,
+    /// The sheath part follows the left hand (`SHEATH_HAND_BONE`).
+    pub sheath_in_hand: bool,
+    /// `DashStatePl0010 +0x90`: seconds until the run sheathes the
+    /// blade after a slash (≤ 0 = off).
+    dash_sheathe_timer: f32,
+    /// A ninja-run slash (`0x29A` / `0x29B`) is on layer 4.
+    dash_slashing: bool,
     light_buffer: u32,
     strong_buffer: u32,
     jump_buffer: u32,
@@ -609,7 +629,10 @@ impl Controller {
             yaw,
             body: Body::new(pos),
             drawn: false,
-            idle_time: 0.0,
+            prologue: false,
+            sheath_in_hand: false,
+            dash_sheathe_timer: -1.0,
+            dash_slashing: false,
             light_buffer: 0,
             strong_buffer: 0,
             jump_buffer: 0,
@@ -1093,13 +1116,59 @@ impl Controller {
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
     }
 
-    /// The ninja run's sheathe on the upper-body layer (`0x00BA9BF0`).
-    fn start_dash_sheathe(&mut self) {
-        if let Some(t) = self.unit_track(anim::SHEATHE) {
-            self.player.play_overlay(t);
-            self.dash_sheathing = true;
-        } else {
+    /// The ninja run's sheathe (`0x00BA9BF0`; `entering` = called from the
+    /// run's enter, its argument 1). Outside the prologue `0x482` on layer
+    /// 3 (no blend); in the prologue `0x483` blended in over 5 frames, the
+    /// hip layer `0x4D` on layer 5 (from the base motion's frame + 1, from 0
+    /// when entering) and the sheath relinked to the left hand `0x701`;
+    /// `0x146` on layer 2 in both. Context `+0x78` (`dash_sheathing`) is
+    /// set while it plays.
+    /// DEVIATION: outside the prologue the exe also loops `0x487` `4500` on
+    /// layer 4; how layer 4 combines with the sheathe on layer 3 (same
+    /// bones) was not traced, so it is not played.
+    fn start_dash_sheathe(&mut self, entering: bool) {
+        let main = if self.prologue { anim::SHEATHE_PROLOGUE } else { anim::SHEATHE };
+        let Some(t) = self.unit_track(main) else {
             self.drawn = false;
+            return;
+        };
+        self.player.play_overlay(t, if self.prologue { 5.0 } else { 0.0 });
+        self.dash_sheathing = true;
+        if self.prologue {
+            let start = if entering { 0.0 } else { self.player.frame() + 1.0 };
+            if let Some(mut h) = self.unit_track(anim::DASH_HIPS[0]) {
+                h.frame = start.min(h.last_frame());
+                self.player.play_aux(5, h, 0.0);
+            }
+            self.sheath_in_hand = true;
+        }
+        if let Some(h) = self.unit_track(anim::DASH_HELPER) {
+            self.player.play_aux(2, h, 0.0);
+        }
+    }
+
+    /// The sheathe's end (`0x00BAB570` / `0x00BDD4E0` when `0x482` / `0x483`
+    /// ended, the run's / Idle's exits): `+0xB74` = 1, context `+0x78` = 0,
+    /// layers 2..5 off, the prologue's sheath back on the hip (`0x711`).
+    fn finish_sheathe(&mut self) {
+        self.drawn = false;
+        self.dash_sheathing = false;
+        self.sheath_in_hand = false;
+        self.player.fade_aux(2, 0.0);
+        self.player.fade_aux(5, 6.0);
+    }
+
+    /// The ninja run's hip layer 5 for a slash (`0x00BA9A40`): `0x4F` during
+    /// the gear-up (`0x3D` / `0x3E`), else `0x4D` below `GearMax`, `0x4E` at
+    /// it; from the base motion's frame + 1, no blend.
+    fn play_dash_hips(&mut self) {
+        let name = self.player.name().to_string();
+        let gearing_up = anim::NINJA_GEAR_UP.iter().any(|&u| self.lib.map.get(u).is_some_and(|m| m.motion == name));
+        let unit = if gearing_up { anim::DASH_HIPS[2] } else if self.gear < 3 { anim::DASH_HIPS[0] } else { anim::DASH_HIPS[1] };
+        let start = self.player.frame() + 1.0;
+        if let Some(mut h) = self.unit_track(unit) {
+            h.frame = start.min(h.last_frame());
+            self.player.play_aux(5, h, 0.0);
         }
     }
 
@@ -1313,13 +1382,18 @@ impl Controller {
             self.strong_x_link = false;
             self.strong_x_first = false;
         }
-        if !matches!(act, Act::NinjaRun | Act::QuickTurn | Act::NinjaStop) {
-            // The ninja run's upper-body layers belong to its state.
+        if !matches!(act, Act::NinjaRun | Act::NinjaStop) && !(act == Act::Idle && self.dash_sheathing) {
+            // The ninja run's layers belong to its state: its exit
+            // (`0x00BAA250`) stops layers 2..5, and a sheathe still playing
+            // ends at once (`+0x78` → `+0xB74` = 1). Into Idle the sheathe
+            // goes on: Idle ends it when it has played (`0x00BAB570`).
             if self.dash_sheathing {
-                self.drawn = false;
+                self.finish_sheathe();
             }
             self.player.overlay = None;
-            self.dash_sheathing = false;
+            self.player.fade_all_aux(0.0);
+            self.dash_slashing = false;
+            self.sheath_in_hand = false;
         }
         if act != Act::Blade && self.blade.take().is_some() {
             // Left Blade Mode without its exit (a fall): stop the slow.
@@ -1333,8 +1407,11 @@ impl Controller {
                 self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0 });
                 self.gear = 2;
                 self.moving_ctx = false;
-                self.idle_time = 0.0;
-                self.play_id(if self.drawn { anim::IDLE_DRAWN } else { anim::IDLE }, 5.0);
+                // Out of a ninja-run stop Idle plays unit 5 `0200` whatever
+                // the blade (`0x00BAB570`: `FUN_00AA9280(5)` when the stops
+                // `8`..`11` end); else 5 drawn / 4 sheathed (`0x00BAB440`).
+                let id = if self.drawn || prev == Act::NinjaStop { anim::IDLE_DRAWN } else { anim::IDLE };
+                self.play_id(id, 5.0);
             }
             Act::Walk => {
                 self.moving_ctx = false;
@@ -1393,10 +1470,13 @@ impl Controller {
                 // 5-frame blend (`FUN_00BA9ED0(.., 5)`), from a standstill
                 // the start motion `0x36` with EST 9 (the kick-off: sparks and
                 // the ground dust call `0x7101`).
-                // Drawn, the sheathe layer (`0x00BA9BF0`: `0x487` / `0x482`
-                // on layers 4 / 3); the blade goes in when it ends.
+                // Drawn, the sheathe (`0x00BA9BF0` with 1); the blade goes
+                // in when it ends. `DashStatePl0010` slot 8 (`0x00B90D00`)
+                // clears the post-slash timer `+0x90`.
+                self.dash_sheathe_timer = -1.0;
+                self.dash_slashing = false;
                 if self.drawn && !self.dash_sheathing {
-                    self.start_dash_sheathe();
+                    self.start_dash_sheathe(true);
                 }
                 self.dash_release = 0.0;
                 self.gear_time = 0.0;
@@ -1412,9 +1492,17 @@ impl Controller {
                 }
             }
             Act::NinjaStop => {
-                // The run's exit to Idle (`0x00BAA250`): drawn, the sheathe.
-                if self.drawn && !self.dash_sheathing {
-                    self.start_dash_sheathe();
+                // The run's exit to Idle (`0x00BAA250`): layers 5..2 stop,
+                // the prologue's sheath goes back on the hip, and drawn, the
+                // sheathe starts (`0x00BA9BF0` with 0) and runs on in Idle.
+                if !self.dash_sheathing {
+                    self.player.overlay = None;
+                    self.player.fade_all_aux(0.0);
+                    self.sheath_in_hand = false;
+                    self.dash_slashing = false;
+                    if self.drawn {
+                        self.start_dash_sheathe(false);
+                    }
                 }
                 // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
                 // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
@@ -1473,9 +1561,6 @@ impl Controller {
             Act::Attack { chain, step } => {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
-            }
-            Act::Sheathe => {
-                self.play_id(anim::SHEATHE, 5.0);
             }
             Act::Guard => {
                 self.drawn = true;
@@ -1948,21 +2033,14 @@ impl Controller {
         // --- State logic (before the motion step) ---
         match self.act {
             Act::Idle => {
-                if let Some(next) = self.ground_choice(pad) {
-                    self.enter(next, pad, cam_yaw);
-                } else if self.drawn {
-                    self.idle_time += dt;
-                    if self.idle_time > SHEATHE_DELAY {
-                        self.enter(Act::Sheathe, pad, cam_yaw);
-                    }
+                // `IdleStatePl0010` (`0x00BCA750` / `0x00BAB570`): the exe
+                // never sheathes here by itself (no timer); a sheathe the
+                // ninja run started ends when its motion has played.
+                if self.dash_sheathing && self.player.overlay.is_none() {
+                    self.finish_sheathe();
                 }
-            }
-            Act::Sheathe => {
                 if let Some(next) = self.ground_choice(pad) {
                     self.enter(next, pad, cam_yaw);
-                } else if self.player.finished() {
-                    self.drawn = false;
-                    self.enter(Act::Idle, pad, cam_yaw);
                 }
             }
             Act::Walk | Act::Run => {
@@ -1991,7 +2069,9 @@ impl Controller {
                 if (f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) && self.ground_choice(pad).is_some() {
                     let next = self.ground_choice(pad).unwrap();
                     self.enter(next, pad, cam_yaw);
-                } else if self.player.finished() {
+                } else if self.player.finished() && !(self.act == Act::NinjaStop && self.prologue && self.drawn && self.player.overlay.is_some()) {
+                    // (`0x00BAB570`: in the prologue the stop's end waits
+                    // for the sheathe on layer 3 to end, or the blade in.)
                     let next = if self.act == Act::Land && moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
                     self.enter(next, pad, cam_yaw);
                 }
@@ -2011,31 +2091,70 @@ impl Controller {
                     self.dash_release -= dt;
                     leave = self.dash_release <= 0.0;
                 }
-                // X slashes without leaving the run (`0x00BDD4E0`, the X bit
-                // of `+0xCFC`, not during the start motion `0x36` / `0x37`):
-                // `0x29A` with `0x146` / `0x4D` on layers 3 / 5, or `0x29B`
-                // while `0x29A` plays (and back), the blade drawn (`+0xB74`
-                // = 0).
-                // A slash playing takes the next one only in its `Flag0`
-                // bit-1 window (`FUN_00A8C760(1)` in `0x00BDD4E0`; `3F60`
-                // from 0.25 s, `3F61` from 0.18 s), which caps how fast
-                // presses slash; until then the press waits in its buffer.
-                let slash_ready = self.player.overlay.as_ref().is_none_or(|t| !(t.name.ends_with("_3f60") || t.name.ends_with("_3f61")) || t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
-                if self.light_buffer > 0 && slash_ready && !self.player.name().ends_with("_6000") {
-                    self.light_buffer = 0;
-                    let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
-                    if let Some(t) = self.unit_track(id) {
-                        self.player.play_overlay(t);
-                        self.drawn = true;
-                        self.dash_sheathing = false;
+                // The post-slash timer `+0x90` (`0x00BDD4E0`): counting down
+                // (frozen while the deflect state `+0x1078` is 5: not in the
+                // port), at 0 the blade sheathes (`0x00BA9BF0` with 0). The
+                // deflect's end `+0x2C00` sheathes at once too (no deflect
+                // stance in the port).
+                let mut sheathe_now = false;
+                if self.dash_sheathe_timer > 0.0 {
+                    self.dash_sheathe_timer -= dt;
+                    if self.dash_sheathe_timer <= 0.0 {
+                        self.dash_sheathe_timer = -1.0;
+                        sheathe_now = true;
                     }
                 }
-                // After its slashes the blade stays drawn while the run goes
-                // on (the exe sheathes only on entering the run and on its
-                // exit to Idle, `0x00BAA250`).
-                if self.dash_sheathing && self.player.overlay.is_none() {
-                    self.drawn = false;
-                    self.dash_sheathing = false;
+                if sheathe_now {
+                    if self.drawn && !self.dash_sheathing {
+                        self.start_dash_sheathe(false);
+                    }
+                } else {
+                    // X slashes without leaving the run (the X bit of
+                    // `+0xCFC`, not during the start motion `0x36` / `0x37`):
+                    // `0x29A` / `0x29B` on layer 4 (blend 4 frames), `0x146`
+                    // on layer 3 and the gear's hip layer on 5
+                    // (`0x00BA9A40`), alternating: the other one while one
+                    // plays. The blade is drawn (`+0xB74` = 0), a sheathe
+                    // stops (`+0x78` = 0), the prologue's sheath goes back
+                    // on the hip, the timer is off.
+                    // A slash playing takes the next one only in its `Flag0`
+                    // bit-1 window (`FUN_00A8C760(1)`; `3F60` from 0.25 s,
+                    // `3F61` from 0.18 s), which caps how fast presses
+                    // slash; until then the press waits in its buffer.
+                    let slash_ready = self.player.overlay.as_ref().is_none_or(|t| !(t.name.ends_with("_3f60") || t.name.ends_with("_3f61")) || t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
+                    let pressed = self.light_buffer > 0 && slash_ready && !self.player.name().ends_with("_6000");
+                    // A slash ended without a new press: the blade stays
+                    // drawn, the timer starts (2 s) and layers 4 / 5 fade
+                    // over 5 frames.
+                    if self.dash_slashing && self.player.overlay.is_none() && !pressed {
+                        self.dash_slashing = false;
+                        self.dash_sheathe_timer = DASH_SHEATHE_DELAY;
+                        self.player.fade_aux(5, 5.0);
+                    }
+                    if pressed {
+                        self.light_buffer = 0;
+                        let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
+                        if let Some(t) = self.unit_track(id) {
+                            let fresh = !self.dash_slashing;
+                            self.player.play_overlay(t, 4.0);
+                            if fresh {
+                                if let Some(h) = self.unit_track(anim::DASH_HELPER) {
+                                    self.player.play_aux(3, h, 0.0);
+                                }
+                            }
+                            self.play_dash_hips();
+                            self.drawn = true;
+                            self.dash_sheathing = false;
+                            self.dash_slashing = true;
+                            self.sheath_in_hand = false;
+                            self.dash_sheathe_timer = -1.0;
+                        }
+                    }
+                    // A sheathe on layer 3 that has played (`0x482` /
+                    // `0x483` ended): the blade is in.
+                    if self.dash_sheathing && self.player.overlay.is_none() {
+                        self.finish_sheathe();
+                    }
                 }
                 if self.jump_buffer > 0 {
                     self.enter(Act::Jump { ninja: true }, pad, cam_yaw);

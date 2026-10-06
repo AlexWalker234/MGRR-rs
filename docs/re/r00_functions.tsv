@@ -5427,7 +5427,7 @@
 0x00B90C80	not started	
 0x00B90CA0	not started	
 0x00B90CC0	not started	
-0x00B90D00	not started	
+0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
 0x00B90DF0	not started	
 0x00B90E10	not started	
 0x00B90EA0	not started	
@@ -5600,13 +5600,13 @@
 0x00BA9690	not started	
 0x00BA97C0	not started	
 0x00BA98F0	not started	
-0x00BA9990	not started	
-0x00BA9A40	not started	
-0x00BA9BF0	not started	
+0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
+0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
+0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
 0x00BA9E10	not started	
 0x00BA9ED0	not started	
-0x00BAA0F0	not started	
-0x00BAA250	not started	
+0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
+0x00BAA250	translated	raiden: DashStatePl0010 exit
 0x00BAA3F0	not started	
 0x00BAA4C0	not started	
 0x00BAA570	not started	
@@ -5620,10 +5620,10 @@
 0x00BAB090	not started	
 0x00BAB230	not started	
 0x00BAB310	not started	
-0x00BAB440	not started	
-0x00BAB570	not started	
+0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
+0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	not started	
-0x00BAB7C0	not started	
+0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
 0x00BAB8B0	translated	
 0x00BAB960	translated	
 0x00BABA60	translated	
@@ -5869,11 +5869,11 @@
 0x00BC97C0	not started	
 0x00BC9860	not started	
 0x00BC9930	translated	
-0x00BC9C70	not started	
+0x00BC9C70	partial	raiden: DashStatePl0010 enter
 0x00BCA190	not started	
 0x00BCA480	not started	
 0x00BCA620	not started	
-0x00BCA750	not started	
+0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
 0x00BCAA10	not started	
 0x00BCAC70	not started	
 0x00BCADE0	not started	
@@ -5970,7 +5970,7 @@
 0x00BDCEA0	not started	
 0x00BDD120	not started	
 0x00BDD2F0	not started	
-0x00BDD4E0	translated	
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
 0x00BDE500	not started	
 0x00BDE5D0	not started	
 0x00BDE790	not started	

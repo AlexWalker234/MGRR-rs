@@ -117,7 +117,6 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Land | Landing 0x13 (`0x00BABD30` / `0x00BDF1A0`) | 103 `0033`, 101 `0034` (high), 100 `6023` (ninja) |
 | Vault | LowOverJump 0x15 / MiddleOverJump 0x17 | 164/165 `6042`/`6043` (0.5 m up, 1 m on), 130/131 `6040`/`6041` (1 m up, 2 m on), alternating sides |
 | Attack | `Pl0000` actions `0x4F` / `0x50` / `0x51` / `0x52` / `0x6B` / `0x6C` | the light string's node graph (21xx / 22xx units), the strong tree (225x), see "Attacks" |
-| Sheathe | `0x482`/`0x483` end → `+0xB74` = 1 (`0x00BAB570`) | 1154 `0203` |
 
 Transitions (per tick, before the motion step): ground states take, in order,
 a buffered jump, a buffered light / strong attack, the stick (ninja run while
@@ -127,8 +126,8 @@ can be left at their `FlagsTrack` move-cancel window or the map's
 `cancelStartFrame`; the ninja run jumps, attacks, vaults when an obstacle is
 ahead, and stops / falls back to a run when RT or the stick is released;
 attacks chain while the combo window is open, cancel into movement or jump
-at the cancel windows, and return to idle (blade drawn) at their end; after
-4 s of drawn idle Raiden sheathes. Walking off a ledge more than
+at the cancel windows, and return to idle (blade drawn) at their end; the
+blade stays drawn until a ninja run sheathes it (see "Sheathe"). Walking off a ledge more than
 `kNeedHeightFreeFall` (0.5 m) high starts a fall; the ninja run sheathes the
 blade (as in the game).
 
@@ -152,11 +151,38 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   `0x4D` on layers 3 / 5, or `0x29B` (`3F61`) while `0x29A` plays (and back): the run
   goes on underneath, the blade is drawn (`+0xB74` = 0) and their `AttackTrack`s (No
   240) hit. While one plays, the next press waits for its `Flag0` bit-1 window
-  (`FUN_00A8C760(1)`), which caps the rate. Ours plays the layer over the run
-  (`MotionPlayer::overlay`, blended in over 2 frames and out over 6, *inferred*).
-* **Sheathe** (`0x00BA9BF0`: `0x487` / `0x482` on layers 4 / 3): only when the run
-  starts with the blade drawn (enter `0x00BC9C70`) and when it ends into Idle drawn
-  (exit `0x00BAA250`); after slashes the blade stays drawn for the rest of the run.
+  (`FUN_00A8C760(1)`), which caps the rate. The slash blends in over 4 frames
+  (`0.0667` s); a fresh slash adds `0x146` (`0F01`, helper `0x720`) on layer 3 and
+  every slash the gear's hip layer 5 (`0x00BA9A40`: `0x4D` `3F63` below `GearMax`,
+  `0x4E` `3F62` at it, `0x4F` `3F66` during the gear-up; from the base motion's
+  frame + 1). Ours plays the slash as `MotionPlayer::overlay` (faded out over its
+  last 6 frames, *inferred*) and the others as `MotionPlayer::aux` layers.
+* **Sheathe** — the exe's whole rule (Alex's report, settled from the exe): the
+  blade is sheathed **only** by the ninja run (and by phase starts / scripted
+  actions: the phase-start setter `0x00B94810` from `0x00D5E1A0`, the message
+  handler `Pl0000` vtable `+0x108` (`0x00B7D840`, 2 = sheathe), the codec walk
+  action `0x21` (`0x00B95ED0`, `DAT_01BEA090` bit 30), the weapon setup
+  `0x00B88590`). **Idle never sheathes by itself**: `IdleStatePl0010`'s enter /
+  execute / update / exit (`0x00BAB440` / `0x00BCA750` / `0x00BAB570` / `0x00BAB7C0`)
+  and the idle action `0x00BBEB90` have no timer; every `+0xB74` writer in
+  `0x00B70000..0x00C20000` was checked. The run sheathes (`0x00BA9BF0`, guarded by
+  context `+0x78`, skipped in phases `0x740` / `0x750` in mode 5, `0x00BA9990`):
+  * when it starts with the blade drawn (enter `0x00BC9C70`, argument 1);
+  * 2 s after its last slash ended (`+0x90` = `DAT_0163B740` 2.0, counted down by the
+    frame time, frozen while the deflect state `+0x1078` is 5; `+0x2C00`, the
+    deflect's end, sheathes at once; slot 8 `0x00B90D00` resets it to −1);
+  * when it ends into Idle drawn (exit `0x00BAA250`; the sheathe goes on in Idle,
+    which sets `+0xB74` when `0x482` / `0x483` has played, `0x00BAB570`); into any
+    other state a sheathe in progress ends at once (`+0x78` → `+0xB74` = 1).
+  The motions: outside the prologue `0x482` `0203` on layer 3 (+ `0x487` `4500` loop
+  on layer 4, not played: how layer 4 combines with layer 3 on the same bones was not
+  traced); in the prologue (`DAT_01BEA090` bit 31, R-00) `0x483` `0400` blended in
+  over 5 frames, the hip layer `0x4D` on layer 5 (from frame 0 at the run's start,
+  else the base frame + 1) and the sheath relinked to the left hand `0x701`
+  (`FUN_00A9E120(3, 0x701, 0)`; back on the hip `0x711` at the end or on a slash);
+  `0x146` on layer 2 in both. After a ninja stop Idle plays unit 5 `0200`
+  whatever the blade (`FUN_00AA9280(5)`), in the prologue only once the sheathe
+  has played.
 * **Enter**: from a landing / vault, or when Raiden was already moving (the context's
   `+0x34`: run, jump, fall, a ninja stop), the gear's loop starts at once with a 5-frame
   blend; from a standstill the start `0x36` plays with EST 9 (the kick-off) and the loop
@@ -528,7 +554,7 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
-* World gravity (9.8), sheathe delay (4 s): inferred.
+* World gravity (9.8): inferred.
 * Raiden's damage reactions (`0x00C04430`: level from the hit's level byte)
   are still the inferred direction / medium choice.
 * Character proxy: our own capsule sweeps instead of `hkpCharacterProxy`;
