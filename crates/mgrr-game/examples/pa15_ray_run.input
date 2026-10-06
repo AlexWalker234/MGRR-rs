@@ -1,5 +1,5 @@
 # R-00 RAY, the run (docs/bosses.md "The run", "The left-arm QTE"):
-#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start --boss-start run --no-movies --input-script crates/mgrr-game/examples/pa15_ray_run.input --record c.mp4 --seconds 38
+#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2 --boss-start run --no-movies --input-script crates/mgrr-game/examples/pa15_ray_run.input --record c.mp4 --seconds 38
 # Ninja run held: Raiden hops across the left-arm pods' missiles to z 182.5, the
 # left-arm QTE (9050..9083) plays, then the end (mash X).
 0.5-30 W Ctrl

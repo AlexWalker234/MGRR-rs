@@ -1,5 +1,5 @@
 # R-00 RAY capture, run 2 (progress/2026-10-05_14_ray.mp4, docs/bosses.md):
-#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start --boss-start qte --input-script crates/mgrr-game/examples/pa15_ray_qte.input --record b.mp4 --seconds 27
+#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2 --boss-start qte --input-script crates/mgrr-game/examples/pa15_ray_qte.input --record b.mp4 --seconds 27
 # The QTE from its start (RAY weak, its blade slam parried): mash X through the
 # struggle, Y through the lift, X on the run up the arm; the arm cut in slow motion.
 1.12 LMB

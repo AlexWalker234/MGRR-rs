@@ -399,7 +399,7 @@ cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap
   # LMB with the stick toward a coming attack = parry, hold C (pad LB) = lock-on (camera + marker),
   # F in Blade Mode with a spine in reach = Zandatsu (B prompt); env MGRR_ENEMY_LOG=1 (enemies +
   # Raiden 2x/s); RUST_LOG=info,mgrr_game::enemy::gun=debug logs deflected rounds
-  # Metal Gear RAY (docs/bosses.md): --stage pa15:btl_ray01+btl_ray02_1_start (a "+"-joined
+  # Metal Gear RAY (docs/bosses.md): --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2 (a "+"-joined
   # sub-phase union: the rooms of both, the roof included); --boss-hp 0.01 (RAY's hit points
   # ratio: weak after a few blows), --boss-start qte|roof|run|arm|final (jump to a beat; stream = run);
   # the QTE mashes X = LMB / Y = RMB, the free cut is Blade Mode (Shift) + a cut;

@@ -46,8 +46,12 @@ FixedUpdate 60 Hz, GameSet::Objects
   `btl_ray01` uses (0, 0) and (5, 1); `btl_ray02` uses (5, 0).
 * The fight needs the rooms of both sub-phases, because the roof (`ra1a` / `ra1d`)
   only exists in the second. `mgrr-stage` resolves a union id:
-  `pa15:btl_ray01+btl_ray02_1_start` gives rooms `ra04 ra1b ra1a ra1d`, and the
-  starts of both sub-phases go in `StageDesc.subphase_starts`.
+  `pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2` gives rooms `ra04 ra1b ra1a ra1d ra1e`,
+  and the starts of the sub-phases go in `StageDesc.subphase_starts`. `ra1e` (the
+  roof's later sub-phases, `btl_ray02_0` on) holds the clock tower `ba0015` (the
+  scripts' `NEWTOWER`, object `0xF0015`) and `ba0018` (`0xF0018`) beside RAY's run
+  position; `ra1d` holds `ba0012` (`TOWER`, `0xF0012`, motions `9080` / `9083` for
+  the left-arm QTE) and the bell tower `ba0017` (`BELL`, `0xF0017`).
 * What RAY loads:
   * `em/em0200.dat` (and `em020a.dat`): model, 145 bones, 32 meshes.
   * Havok capsule hit bodies named by part (`rfoot`, `lfoot`, `*_reg`, body parts).
@@ -345,7 +349,7 @@ cutscene. Here:
 ### Command line
 
 ```text
-mgrr --stage pa15:btl_ray01+btl_ray02_1_start            the whole fight
+mgrr --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2            the whole fight
      --boss-hp 0.01                                       start RAY at 1 % (weak at the first hits)
      --boss-start qte | roof | run | arm | final          jump to a beat (stream = run)
 MGRR_ENEMY_LOG=1                                          RAY state twice a second, beams, missiles, effects
