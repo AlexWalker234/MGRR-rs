@@ -228,15 +228,33 @@ pub fn trigger_corps(trg: &mgrr_formats::trg::Trg) -> Vec<usize> {
     out
 }
 
-/// Corps requested by the triggers this tick (`EnemyByNumber`).
+/// Corps requested by the triggers this tick (`EnemyByNumber`), and corps
+/// cleared (`EnemyClearByNumber`).
 #[derive(Resource, Debug, Default)]
-pub struct CorpsRequests(pub Vec<usize>);
+pub struct CorpsRequests(pub Vec<usize>, pub Vec<usize>);
 
-/// Fixed step: `EnemyByNumber` wakes the held members of its corps.
-fn corps_requests(mut req: ResMut<CorpsRequests>, mut q: Query<(&mut Enemy, &mut Visibility)>, mut vis: Query<&mut Visibility, Without<Enemy>>) {
+/// Fixed step: `EnemyClearByNumber` deletes a corps' members (`0x00CA0B50`:
+/// each member object flagged deleted `0x00A805F0`, its task and model
+/// released), then `EnemyByNumber` wakes the held members of its corps.
+fn corps_requests(mut commands: Commands, mut req: ResMut<CorpsRequests>, mut q: Query<(Entity, &mut Enemy, &mut Visibility)>, mut vis: Query<&mut Visibility, Without<Enemy>>) {
+    for c in std::mem::take(&mut req.1) {
+        let mut n = 0;
+        for (e, mut en, _) in &mut q {
+            if en.info.corps == c {
+                commands.entity(e).despawn();
+                for m in &en.weapons {
+                    commands.entity(m.entity).despawn();
+                }
+                en.weapons.clear();
+                en.active = false;
+                n += 1;
+            }
+        }
+        info!("EnemyClearByNumber: corps {c} ({n} members)");
+    }
     for c in std::mem::take(&mut req.0) {
         let mut n = 0;
-        for (mut e, mut v) in &mut q {
+        for (_, mut e, mut v) in &mut q {
             if e.info.corps == c && e.wave == HELD_WAVE && !e.active {
                 e.active = true;
                 e.wave = 0;

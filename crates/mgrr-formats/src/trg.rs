@@ -89,6 +89,32 @@ pub mod act {
     /// (1..32, `0x00C20790`), 0xAE clears it (`0x00C207B0`).
     pub const GENERIC_FLAG: u32 = 0xAD;
     pub const GENERIC_FLAG_OFF: u32 = 0xAE;
+    /// `cActEnemyClearByNumber` (`0x00C193E0` → `0x00CA0B50`): every member
+    /// of corps `n` (16 groups × 17 members) deleted, the corps record reset.
+    pub const ENEMY_CLEAR_BY_NUMBER: u32 = 0x12;
+    /// `cActCollision` (`0x00C7F330`) / `cActCollisionOff` (`0x00C7F410`):
+    /// calls of the scenario region manager (`DAT_01BE9A34`, vtable
+    /// `0x016632F4`) whose slots `+0x64` / `+0x68` are empty in the retail
+    /// build (`0x00A6E520` returns 1, `0x00A6E530` returns): no effect.
+    pub const COLLISION: u32 = 0x37;
+    pub const COLLISION_OFF: u32 = 0x3C;
+    /// `cActPathWayEnd` (`0x00C7F690`): only checks its data; no effect.
+    pub const PATH_WAY_END: u32 = 0x49;
+    /// `cActObjectivePosSet` (`0x00C80390`): objective `id` shown (bit 0 of
+    /// its record `+0x1C`, `0x00C1C0D0`) or hidden, with the value `+0x18`
+    /// (`0x00C1BFF0`).
+    pub const OBJECTIVE_POS_SET: u32 = 0x75;
+    /// `cActSetUIAnimStartNone` (`0x00C806C0` → `0x00CAD360`): the UI
+    /// manager's `+0xD60`; non-zero also sets `+0xD58` / `+0xD5C`.
+    pub const SET_UI_ANIM_START_NONE: u32 = 0x80;
+    /// `cActGameFlagOn` (`0x00C87D80`): a bit of the game flags
+    /// `DAT_01BEA090` through the table `0x018AB9AC`.
+    pub const GAME_FLAG_ON: u32 = 0x6C;
+    /// `cActResultRecStart` (`0x00C807E0`): the results recorder starts the
+    /// record named by its char[16]; `ResultRecEnd` 0x89, `ResultSetDisp` 0x4E.
+    pub const RESULT_REC_START: u32 = 0x88;
+    pub const RESULT_REC_END: u32 = 0x89;
+    pub const RESULT_SET_DISP: u32 = 0x4E;
     /// `cActForceBattleFlag` (`0x00C7FF20` → `0x00C434A0`).
     pub const FORCE_BATTLE_FLAG: u32 = 0x64;
     /// `cActEmMsgDirectByNumber` (`0x00C88350`): char[32] message, then the
