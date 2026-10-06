@@ -260,12 +260,23 @@ Per-action thinks (`0x00AFFFF0`):
 * The cycle is `Em020a_think` `0x005473C0`, the actions `Em020a_dispatchAction`
   `0x00559860`.
 
-**The stream** (*inferred* trigger: half its hit points gone):
+**The run** *(exe)*: the hit handler (`0x0054F6A0`) starts it when RAY's hit
+points fall below 11:
 
-* RAY backs off to z 132.5.
-* It then fires from the shoulder tubes at speeds 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9
-  (`0x00551D10`).
-* `bgm_pstart_pa15_btl_ray02_2_start` turns the vocal on.
+* They stay at 10 and RAY takes no more hits (`+0x4E4`). It stands at
+  (310, 17.45, 212.5), and phase event 2 (`FUN_00C81E40(2)`) moves the phase to
+  `btl_ray02_2_start`: `bgm_pstart_pa15_btl_ray02_2_start` turns the vocal on.
+* Action 0xE (`0x0054B430`) plays `4f28` (unit `0x52`). In its `Flag0` bit-10
+  windows the left-arm pods (`0x806`..`0x815` in turn) fire a missile every frame,
+  every 10 frames in the bit-25 windows. They aim at the lane points
+  (304.5..313.5, 18..28, 97.5) (`ray::run_point`).
+* When `4f28` ends, action 0xF (`0x0054BC30`) loops `2068` (unit `0x3A`) with a
+  missile every 14 frames (20, skipping a pod, when Raiden is within 25 m), 5 m
+  higher.
+* The missiles are `0x3B003` at 0.33 m a frame, range 200, damage 50, bullet kind 4
+  (`0x00AD97E0`): 10 frames along the pod, then homing on Raiden until within 15 m.
+* The old stream (`0x00551D10` / `0x00552BE0`, shoulder missiles along the
+  `NEWTOWER` paths) belongs to the tower after the left-arm QTE (not ported).
 
 ### The missile run *(exe + inferred)*
 
@@ -281,11 +292,24 @@ Per-action thinks (`0x00AFFFF0`):
 
 **Riding and landing.**
 
-* On a missile, Raiden rides it.
+* On a missile, Raiden rides it 0.2 m up (`0x00BA5950`). A missile landed on stops
+  (kind 4 states 4 / 5): its velocity is zeroed, it sinks at (v − 0.003) × 0.94 a
+  frame, and it ends 190 frames later.
 * Jumping, or holding the ninja run, hops on to the next missile.
-* With RAY within reach, the last hop lands on its body.
 
-**The end.** Landing on RAY starts the last paired event (`0x0054C9B0` /
+**The left-arm QTE** *(exe)*: `pa15`'s `btl_ray02_2_start` script
+(`0x00D59630`) watches Raiden. Riding past z 182.5 sends message 0xE to RAY and
+Raiden (`0x00B8FBA0`):
+
+* RAY (action 0x16, `0x00558D60`) plays `9050`, `9051`, `9052`, `9053`, `9054`,
+  `907f`, `9080`..`9083`. Raiden (action `0xF8`, `0x00548800`) plays the
+  partner units on RAY's locator `0xF00`.
+* On `9054` frame 8 the left arm is off (`left_arm`, `kata_L`, `missilepod_L`,
+  `wp_al` hidden; the cap `qtelh` shown).
+* After `9083` phase event 3 starts the tower in the exe (Raiden falls,
+  `pl0010_908a`). Here the end follows at once.
+
+**The end.** After the left-arm QTE, the last paired event (`0x0054C9B0` /
 `0x005495E0`):
 
 * the sequence is `0x88` / `Pl0010_90a0`, `0x8D` / `90af`, `0x89` / `90a1` (mash X,
@@ -323,14 +347,16 @@ cutscene. Here:
 ```text
 mgrr --stage pa15:btl_ray01+btl_ray02_1_start            the whole fight
      --boss-hp 0.01                                       start RAY at 1 % (weak at the first hits)
-     --boss-start qte | roof | stream | final             jump to a beat
+     --boss-start qte | roof | run | arm | final          jump to a beat (stream = run)
 MGRR_ENEMY_LOG=1                                          RAY state twice a second, beams, missiles, effects
 ```
 
 Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 `crates/mgrr-game/examples/pa15_ray_fight.input` (the fight through the QTE, 50 s) and
 `pa15_ray_roof.input` (`--boss-start stream`: the run, the end, the free cut).
-`pa15_ray_qte.input` replays the QTE alone (`--boss-start qte`).
+`pa15_ray_qte.input` replays the QTE alone (`--boss-start qte`);
+`pa15_ray_run.input` the run into the left-arm QTE and the end
+(`--boss-start run --no-movies`, 38 s).
 
 ### Deviations
 
@@ -352,15 +378,20 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **Lasers.** Beams are drawn as two additive cylinders (red outer, white core). The
   `0xBA` bullets' own drawing is not reproduced. The head laser without an aim point
   tips down to the ground ahead.
-* **Missiles.** Shoulder missiles fly a quadratic curve 25 m over the midpoint. Arm
-  missiles home at 4° a frame after a 50 m climb. Explosions are core EST 333 at
-  scale 0.35, and the thruster is the pack's EST 4.
-* **The stream.** In the exe its paths climb the `NEWTOWER`. Ours fly straight from
-  the tubes toward Raiden at 0.35× speed, one every 30 frames (the exe: 5). The
-  trigger is half of RAY02's hit points.
+* **Missiles.** Shoulder missiles fly a quadratic curve 25 m over the midpoint.
+  Explosions are core EST 333 at scale 0.35, and the thruster is the pack's EST 4.
+* **The tower.** Between the left-arm QTE and the end, the exe has Raiden fall down
+  the `NEWTOWER` while RAY (actions 0x10..0x14, `0x0054A690`) fires the shoulder
+  stream along it (`0x00551D10`). Not ported: the end follows the QTE directly.
+* **The left-arm QTE.** The exe swaps the arm for the separate object
+  `Em020aLeftHand` (`em0205`, its own `9050`..`907f` motions, let go on `9054`
+  frame 142). Here RAY's own arm meshes play until frame 8 of `9054`, then vanish.
+  Raiden's Blade Mode window on `9050` (flag 0x20, the cut `0x24`) is not ported:
+  the QTE plays through.
+* **The run's hop targets.** The script's forced targets on RAY's bones `0x10C` /
+  `0x110` / `0x101` are not ported; the hops use the 12 m search only.
 * **Roof cycle.** Entry 9 is skipped and 8 plays the pods' salvo (their bullets are not traced). The side steps move at their cap (the proportional rate not traced). The move's 4 m descent is left out.
 * **Not implemented.**
-  * The left-arm QTE (`9050`..) on the roof.
   * The severed arm object `em0201`.
   * Raiden's face motions (`Pl0106`).
 * **Flow.** The flow is a director in `boss_tick`, not the phase's trigger scripts.

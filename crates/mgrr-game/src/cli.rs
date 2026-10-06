@@ -132,7 +132,8 @@ pub struct Cli {
     #[arg(long)]
     pub boss_hp: Option<f32>,
     /// Boss battles (dev / captures): start RAY's battle at a later part:
-    /// `roof` (the second half), `stream` (the missile run), `final` (the
+    /// `roof` (the second half), `run` / `stream` (the missile run: the
+    /// roof body at 10 hit points), `arm` (the left-arm QTE), `final` (the
     /// last QTE and the free cut).
     #[arg(long)]
     pub boss_start: Option<String>,

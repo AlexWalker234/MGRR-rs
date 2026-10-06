@@ -108,10 +108,18 @@ pub mod action {
     pub const R2_SALVO: u32 = 0x108;
     /// Action 9 (`0x00557130`): the arm shots from one side.
     pub const R2_ARM_SHOTS: u32 = 0x109;
+    /// Action 0xE (`0x0054B430`): hit points below 11 — unit `0x52`
+    /// (`4f28`) while the left-arm pods fire the missiles Raiden runs on.
+    pub const R2_RUN: u32 = 0x10E;
+    /// Action 0xF (`0x0054BC30`): the loop `0x3A` (`2068`) firing them.
+    pub const R2_RUN_LOOP: u32 = 0x10F;
     /// Ours: the missile stream (`0x00551D10`; its action number is not in
     /// the dispatcher `0x00559860`).
     pub const R2_STREAM: u32 = 0x1F0;
     pub const R2_STAGGER: u32 = 0x10B;
+    /// Action 0x16 (`0x00558D60`, Raiden's `0xF8` `0x00548800`): the
+    /// left-arm QTE, started by message 0xE from `pa15`'s
+    /// `btl_ray02_2_start` script (`0x00D59630` → `0x00B8FBA0`).
     pub const R2_ARM_QTE: u32 = 0x116;
     pub const R2_FINAL: u32 = 0x117;
     /// Ours: cut in half by Raiden's free cut (the pieces took over).
@@ -141,6 +149,11 @@ pub struct MissileReq {
     /// Initial speed (m per frame, `FUN_00416E30`).
     pub speed: f32,
     pub kind: MissileKind,
+    /// Range (m, `FUN_00416E30`); the arm missiles' lifetime is range /
+    /// speed frames.
+    pub range: f32,
+    /// The description's own damage (word 5) instead of `param`'s.
+    pub damage: Option<i32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -179,6 +192,11 @@ pub enum RayEvent {
     Qte1,
     /// The roof: Raiden reached RAY → the left-arm QTE and the end.
     Final,
+    /// The roof body's hit points fell below 11 (`0x0054F6A0`): the
+    /// missile run (`FUN_00C81E40(2)`, `btl_ray02_2_start`).
+    Run,
+    /// The left-arm QTE ended (`0x00558D60` step 0x13: `FUN_00C81E40(3)`).
+    ArmCut,
 }
 
 /// RAY.
@@ -281,6 +299,9 @@ pub struct Ray {
     pub fight_time: f32,
     /// A laser fired before (flag 0x30 set: the next sets 0x31).
     pub lasered: bool,
+    /// The roof body's run started (`0x0054F6A0`; the exe's `+0x4E4` = 1:
+    /// no more hits).
+    pub run: bool,
 }
 
 /// Phase flags RAY sets (`pa15.trg` conditions; `docs/radio.md`).
@@ -346,6 +367,31 @@ const ROOF_LANE_Z: f32 = 116.5;
 
 /// The roof body's pod gun (`0x00556010` pitches it toward Raiden).
 pub const GUN_BONE: i16 = 0x012;
+
+/// The roof body's hit points below which the run starts (`0x0054F6A0`:
+/// `+0x870 < 0xB` → 10).
+pub const RUN_HP: i32 = 11;
+/// Where the roof body stands for the run (`0x0054F6A0` / the
+/// `btl_ray02_2_start` script `0x00D59630`: vtable `+0x6C` with
+/// `DAT_016410A8` / `01641540` / `0164153C`).
+pub const RUN_RAY: Vec3 = Vec3::new(310.0, 17.45, 212.5);
+/// The run's missiles (`0x0054B430` / `0x0054BC30`): `0x3B003` from the
+/// left-arm pods, 0.33 m a frame (`DAT_01640894`), range 200, damage 50
+/// (description word 5 = `0x32`), behaviour kind 4 (`0x00AD97E0`).
+pub const RUN_MISSILE_SPEED: f32 = 0.33;
+pub const RUN_MISSILE_RANGE: f32 = 200.0;
+pub const RUN_MISSILE_DAMAGE: i32 = 50;
+/// The points the run's missiles are launched toward (the two actions'
+/// stack tables, rebuilt from their x87 stores): x 328 / 323 / 332 by
+/// turn, the heights below, z 115; used as (x − 18.5, y (+ 5 in the loop),
+/// z − 17.5). Action 0xE cycles the first 27, the loop all 30.
+pub const RUN_LANE_Y: [f32; 30] = [18.0, 18.0, 18.0, 20.0, 20.0, 20.0, 23.0, 23.0, 23.0, 25.0, 25.0, 25.0, 28.0, 28.0, 28.0, 25.0, 25.0, 25.0, 23.0, 23.0, 23.0, 20.0, 20.0, 20.0, 18.0, 18.0, 18.0, 16.0, 16.0, 16.0];
+pub const RUN_LANE_X: [f32; 3] = [328.0, 323.0, 332.0];
+
+/// Point `i` of the run's lane (`0x0054B430`; `up` = the loop's + 5 m).
+pub fn run_point(i: usize, up: bool) -> Vec3 {
+    Vec3::new(RUN_LANE_X[i % 3] - 18.5, RUN_LANE_Y[i % 30] + if up { 5.0 } else { 0.0 }, 115.0 - 17.5)
+}
 
 /// `0x00A981B0`: `cur` moves by (target − cur) × `k`, at most `max`; a
 /// step under `eps` lands on the target.
@@ -467,6 +513,7 @@ impl Ray {
             flags: Vec::new(),
             fight_time: 0.0,
             lasered: false,
+            run: false,
         };
         // The fight starts with RAY's roar (the entrance cutscene's end,
         // *inferred*: the exe's startup requests the wait `0x05`).
@@ -1323,7 +1370,7 @@ impl Ray {
                                 target += Vec3::new(self.rng.float(-5.0, 5.0), 0.0, self.rng.float(-5.0, 5.0));
                             }
                         }
-                        self.missiles.push(MissileReq { from, dir, target, param: 0x14, speed: 1.0, kind: MissileKind::Shoulder });
+                        self.missiles.push(MissileReq { from, dir, target, param: 0x14, speed: 1.0, kind: MissileKind::Shoulder, range: 800.0, damage: None });
                     }
                     self.count += 1;
                     self.timer2 = 5.0;
@@ -1530,7 +1577,7 @@ impl Ray {
                 if self.timer2 < 0.0 && (self.count as usize) < self.marks.len().min(6) {
                     let i = self.count as usize;
                     if let Some((from, dir)) = self.tube(SHOULDER_TUBES[i % 6]) {
-                        self.missiles.push(MissileReq { from, dir, target: self.marks[i], param: 0x14, speed: 1.0, kind: MissileKind::Shoulder });
+                        self.missiles.push(MissileReq { from, dir, target: self.marks[i], param: 0x14, speed: 1.0, kind: MissileKind::Shoulder, range: 800.0, damage: None });
                     }
                     self.set_flag(flag::BARRAGE);
                     self.count += 1;
@@ -1803,7 +1850,7 @@ impl Ray {
                 self.timer2 -= dt;
                 if self.timer2 < 0.0 {
                     if let Some((from, dir)) = self.tube(ARM_PODS[self.count as usize % 16]) {
-                        self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x13, speed: 2.0, kind: MissileKind::Arm });
+                        self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x13, speed: 2.0, kind: MissileKind::Arm, range: 800.0, damage: None });
                     }
                     self.set_flag(flag::ARM_MISSILES);
                     self.count = (self.count + 1) % 16;
@@ -2117,20 +2164,120 @@ impl Ray {
         }
     }
 
+    /// One of the run's missiles (`0x0054B430` / `0x0054BC30`): from left-arm
+    /// pod `pod` along its bone, toward lane point `point`, homing on Raiden
+    /// (`FUN_0043FED0(player, 0, 0)`).
+    fn fire_run_missile(&mut self, pod: usize, point: usize, up: bool) {
+        if let Some((from, dir)) = self.tube(ARM_PODS[pod % 16]) {
+            self.missiles.push(MissileReq { from, dir, target: run_point(point, up), param: 0, speed: RUN_MISSILE_SPEED, kind: MissileKind::Arm, range: RUN_MISSILE_RANGE, damage: Some(RUN_MISSILE_DAMAGE) });
+        }
+    }
+
+    /// `0x0054B430` (roof action 0xE): unit `0x52` (`4f28`, no blend); in
+    /// its `Flag0` bit-10 windows a missile every frame, every 10 frames in
+    /// the bit-25 windows (`+0x924`), from pods `0x806`.. in turn (`+0x940`,
+    /// 16) toward the lane's first 27 points (`+0x948`); at the unit's end
+    /// the action-end callback (`0x00547EF0`, `+0x4A0` = 1) starts 0xF.
+    fn run_pods(&mut self, input: &TickIn) {
+        let dt = input.time;
+        if self.step == 0 {
+            self.play(0x52, 0.0, 1.0);
+            self.timer2 = 0.0;
+            self.count = 0;
+            self.count3 = 0;
+            self.step = 1;
+        }
+        if self.finished() {
+            self.request(action::R2_RUN_LOOP, 0);
+            return;
+        }
+        let slow = self.flag(25);
+        if self.flag(10) || slow {
+            self.timer2 -= dt;
+            if self.timer2 < 0.0 {
+                self.fire_run_missile(self.count3 as usize, self.count as usize, false);
+                self.timer2 = if slow { 10.0 } else { 1.0 };
+                self.count3 = (self.count3 + 1) % 16;
+                self.count = (self.count + 1) % 27;
+            }
+        }
+    }
+
+    /// `0x0054BC30` (roof action 0xF): the loop `0x3A` (`2068`, blend 16
+    /// frames); a missile every 14 frames toward the lane's 30 points 5 m
+    /// higher, every 20 skipping a pod while Raiden is within 25 m
+    /// horizontally (`+0xA90` ≤ 625). Not ported: its steps 2 / 3 (range 40,
+    /// every 7 frames), which nothing in R-00's flow was seen to request.
+    fn run_loop(&mut self, input: &TickIn) {
+        let dt = input.time;
+        if self.step == 0 {
+            self.play(0x3A, 0.267, 1.0);
+            self.timer2 = 0.0;
+            self.count = 0;
+            self.count3 = 0;
+            self.step = 1;
+        }
+        self.timer2 -= dt;
+        if self.timer2 < 0.0 {
+            self.fire_run_missile(self.count3 as usize, self.count as usize, true);
+            self.timer2 = 14.0;
+            self.count3 += 1;
+            if input.target.present && input.target.hdist2 <= 625.0 {
+                self.timer2 = 20.0;
+                self.count3 += 1;
+            }
+            if self.count3 > 15 {
+                self.count3 = 0;
+            }
+            self.count = (self.count + 1) % 30;
+        }
+    }
+
+    /// `0x00558D60` (roof action 0x16): the left-arm QTE, RAY's side — units
+    /// `0x65` `9050`, `0x66` `9051`, `0x67` `9052`, `0x68` `9053`, `0x69`
+    /// `9054`, `0x6B` `907f`, `0x78`..`0x7B` `9080`..`9083`, each after the
+    /// last ends (Raiden's `0xF8` `0x00548800` plays the partner units
+    /// `0x6D`.. and the two sides set each other's steps, `FUN_00A8CB60`); on
+    /// `9054` frame 8 the arm's hit bodies go (vtable `+0x358(0x18)`), on
+    /// frame 142 the hand object `Em020aLeftHand` (`em0205`) is let go; after
+    /// `9083` phase event 3 (`FUN_00C81E40(3)`).
+    /// DEVIATION: the exe swaps the left arm (`left_arm`, `kata_L`,
+    /// `missilepod_L`, `wp_al`) for the separate `em0205` object at the start
+    /// and shows the cap `qtelh`; we keep RAY's own arm meshes and hide them
+    /// on frame 8 of `9054` (`em0205` is not loaded).
+    fn arm_qte(&mut self) {
+        const UNITS: [u32; 10] = [0x65, 0x66, 0x67, 0x68, 0x69, 0x6B, 0x78, 0x79, 0x7A, 0x7B];
+        if self.step == 0 {
+            self.beam = None;
+            self.path = None;
+        }
+        let i = (self.step / 2) as usize;
+        if i >= UNITS.len() {
+            return;
+        }
+        if self.step.is_multiple_of(2) {
+            self.play(UNITS[i], 0.0, 1.0);
+            self.step += 1;
+            return;
+        }
+        if UNITS[i] == 0x69 && self.crossed(8.0) && !self.hidden.contains(&"left_arm") {
+            self.hidden.extend(["left_arm", "kata_L", "missilepod_L", "wp_al"]);
+        }
+        if self.finished() {
+            self.step += 1;
+            if (self.step / 2) as usize >= UNITS.len() {
+                self.event = Some(RayEvent::ArmCut);
+            }
+        }
+    }
+
     /// Roof think: the wait picks the next attack of the cycle when its
     /// timer `+0xE84` ran out (`0x005473C0`: 5 laser, 6, 8, 7, 9, 1 move, 4
-    /// missiles, 6, 1, 7, 9, 1, 4); with half its hit points gone RAY fires
-    /// the stream Raiden runs up (*inferred* trigger).
+    /// missiles, 6, 1, 7, 9, 1, 4). The run is started by a hit
+    /// (`start_run`), not by the think.
     fn think2(&mut self, input: &TickIn) {
         let _ = input;
         if self.action != action::R2_WAIT || self.step == 0 || self.timer > 0.0 {
-            return;
-        }
-        if self.hp * 2 <= self.max_hp || self.stream {
-            // Back off to the far lane first (`0x0054FF60`), then the stream.
-            let a = if self.stream_moved { action::R2_STREAM } else { action::R2_MOVE };
-            self.stream = true;
-            self.request(a, 0);
             return;
         }
         const CYCLE: [u32; 13] = [5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4];
@@ -2219,7 +2366,7 @@ impl Ray {
                         self.timer2 -= dt;
                         if self.timer2 < 0.0 {
                             if let Some((from, dir)) = self.tube(SHOULDER_TUBES[self.count3 as usize % 6]) {
-                                self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x19, speed: 1.0, kind: MissileKind::Shoulder });
+                                self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x19, speed: 1.0, kind: MissileKind::Shoulder, range: 800.0, damage: None });
                             }
                             self.count3 = (self.count3 + 1) % 6;
                             self.timer2 = 30.0;
@@ -2359,7 +2506,7 @@ impl Ray {
                             let i = self.count3 as usize % 6;
                             if let Some((from, dir)) = self.tube(SHOULDER_TUBES[i]) {
                                 let speed = [1.3, 1.1, 0.9, 0.5, 1.1, 0.9][i];
-                                self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x1C, speed, kind: MissileKind::Stream });
+                                self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x1C, speed, kind: MissileKind::Stream, range: 800.0, damage: None });
                             }
                             self.count3 += 1;
                             // DEVIATION: every 30 frames (the exe: 5), a
@@ -2374,7 +2521,10 @@ impl Ray {
             action::R2_SALVO => self.salvo(input),
             action::R2_ARM_SHOTS => self.arm_shots(input),
             action::R2_STAGGER => self.reaction(0x2F, input),
-            action::R2_ARM_QTE | action::R2_FINAL | action::CUT | action::EVENT => {}
+            action::R2_RUN => self.run_pods(input),
+            action::R2_RUN_LOOP => self.run_loop(input),
+            action::R2_ARM_QTE => self.arm_qte(),
+            action::R2_FINAL | action::CUT | action::EVENT => {}
             _ => self.set_wait(),
         }
     }
@@ -2636,13 +2786,17 @@ impl Ray {
     /// (`+0x2F90`, hint `0x14`, stagger, the `5000` layer).
     pub fn take_hit(&mut self, damage: i32, part: &str) -> Vec<String> {
         let mut sounds = Vec::new();
-        if !self.alive() || self.scripted() {
+        if !self.alive() || self.scripted() || self.run {
             return sounds;
         }
         self.caution = Caution::Battle;
         let damage = if self.weak { 0 } else { damage };
         self.hp = (self.hp - damage).max(if self.kind == RayBody::Ray01 { 0 } else { 1 });
         self.hit_flag = true;
+        if self.kind == RayBody::Ray02 && self.hp < RUN_HP {
+            self.start_run();
+            return sounds;
+        }
         if self.hp < 1 && !self.weak {
             self.weak = true;
             self.set_flag(flag::WEAK);
@@ -2700,6 +2854,22 @@ impl Ray {
             _ => {}
         }
         sounds
+    }
+
+    /// `0x0054F6A0` (the roof body's hit handler) with its hit points below
+    /// 11: they stay at 10, action 0xB is requested and then `0x00547EB0`
+    /// (action 0xE, `+0x4A0` = 1 so that 0xF follows) in the same frame —
+    /// the last request wins —, RAY is put at (310, 17.45, 212.5) (vtable
+    /// `+0x6C`), phase event 2 (`FUN_00C81E40(2)`: `btl_ray02_2_start`) and
+    /// `+0x4E4` = 1 (no more hits).
+    pub fn start_run(&mut self) {
+        self.hp = RUN_HP - 1;
+        self.run = true;
+        self.beam = None;
+        self.path = None;
+        self.request(action::R2_RUN, 0);
+        self.body.pos = RUN_RAY;
+        self.event = Some(RayEvent::Run);
     }
 
     /// Parried by Raiden: the blade slam's `No` 0x10 while weak starts the
