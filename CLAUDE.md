@@ -1125,7 +1125,7 @@ and Read the PNG.
 | Post-processing | glare (`filter01..08`), auto exposure (`kido_*`), DOF, SSAO, colour filter | only the colour filter (`filter00.pso` translated, GAD `<Filter>`; tone curve from `pnt` as a monotone cubic — the original curve builder is not traced) | glare (`0x00EBBFD0` / `0x00EBDF20`, `0x00EB0A90`, `0x00EAE060`), `kido` and DOF are located (`docs/re/functions.md`), not translated |
 | Viewer lighting | stage lights, shadow maps, post FX | model viewer: camera-relative key/fill + hemisphere ambient; stages: `.gad` Work 0 key/fill/ambient + linear fog, no light maps/shadows | first approximation; `docs/render.md`, `docs/stages.md` |
 | Depth | conventional D3D9 projection | reversed-Z, infinite far plane | precision over 8 km sky domes |
-| Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 36 of 53 PART types simulated (effect models handed to the renderer as `ModelDraw`; no distortion; camera shake and the zoom blur in `crate::screen`); lights as depth-masked glows, not engine lights; ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea drawn at identity with procedural waves (`fs_water`) | `docs/fx.md` (§7 14fx-b) |
+| Effects | `espShader*` D3D9 effect shaders, 50 object classes, engine-driven placement | one sprite / ribbon WGSL shader with the game's blend table, mask modes and soft fade in a gamma-space pass; 36 of 53 PART types simulated (effect models handed to the renderer as `ModelDraw`; no distortion; camera shake and the zoom blur in `crate::screen`); lights handed to the light manager (no glow sprite, as the exe); ambient haze soft-faded; `EffectTrack` effects released on motion change / restart (inferred); camera-relative bones -4..-13 inferred; sword trail driven by AttackTrack windows; sea / waterway drawn by the stand-in water pipeline (`fs_water`) while their room effect runs | `docs/fx.md` (§7 14fx-b) |
 | Audio | Wwise 2012 runtime (buses, RTPCs, HDR, own audio thread) | `mgrr-audio`: bank-driven events/containers/attenuation, bus volumes + auto-ducking from `Init.bnk` (per 800-frame block), no bus effects/RTPCs/HDR, stereo 48 kHz software mixer + limiter, cpal output, Vorbis via rebuilt packets + lewton | `docs/audio.md` |
 | Music | Wwise 2012 interactive music runtime | `mgrr-audio::music`: switches/playlists/segments/clips, sync points from the segment meter, transition rules with fades, custom-state layers ramped in linear gain, 3 s scheduling look-ahead; no stingers, same-time/random-cue entries, music RTPCs; the game's BGM director re-implemented in `bgm.rs`, fed by the game's soldiers (`EnemyPresence`) or scripted (`--enemy-at`, viewer and game) | `docs/audio.md` |
 | Effect sounds | `esp25` objects post the Wwise event `(s0*10000 + s1)*10000 + s2` | the game posts `esp25` cues through `SoundQueue` with the effect's position (`SoundPositions`) | ids from the exe, verified on `em0200_se_dmg_spark` |
@@ -1929,3 +1929,12 @@ and Read the PNG.
   started. Gotcha: `DAT_01BEA090` bit 0x10 is Sam's duel, set by `pa50.cpp`; phase
   flag 0xE comes from a phase step with no xrefs (`0x00D47AA0`), found by searching
   the call sites of `0x00C81E40` with `PUSH 0xe`.
+- 2026-10-06 — **Effect renderer faults** (branch `fx-faults`, second PC; `docs/fx.md` "Fault
+  fixes"). The giant mirrored wedges on slashes and the parry slow's full-screen warps were
+  shimmer quads drawn at full alpha: without a mask texture the mask slot is the colour
+  texture (`0x00F26B40`), not white. The white glow on Sam / the floor after his finish was
+  the `esp08` glow sprite (the exe draws nothing for lights, `0x00F00AD0`) of pl000f 368,
+  which also never ended (released effects now stop their owner-ended objects). The long
+  white sheet beside pa50's train was R-00's sea, drawn always: water models now show only
+  while a room effect draws them (`011.sst` sea, `004.sst` waterway). Checked on pa10 / pa50
+  captures and against the owner's retail copy (hit arc + zoom blur).

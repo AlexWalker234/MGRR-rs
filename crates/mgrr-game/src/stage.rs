@@ -37,6 +37,9 @@ pub struct StageInfo {
     pub scene: SceneConstants,
     /// Water materials (their wave time is the stage time).
     pub water: Vec<Handle<D3dMaterial>>,
+    /// The water models' entities by (effect pack, model id): shown only
+    /// while an effect draws that model (`render::fx_models`).
+    pub water_models: Vec<(usize, u16, Entity)>,
     pub models: usize,
     pub instances: usize,
     pub triangles: usize,
@@ -248,6 +251,7 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         lighting,
         scene,
         water: Vec::new(),
+        water_models: Vec::new(),
         models: models.len(),
         instances: stage.instances.len(),
         triangles,
@@ -259,12 +263,15 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
 }
 
 /// Water surfaces (`wtr` materials) of the loaded effect packs (all but
-/// core), at the identity transform; returns their materials.
-pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLibrary, lighting: &Lighting, scene: &SceneConstants) -> Vec<Handle<D3dMaterial>> {
+/// core), hidden until an effect draws them (R-00's sea is `ra00`'s model
+/// 0100, drawn by `011.sst` of its effect areas: no area, no sea — pa50's
+/// train ran beside a white sheet); returns their materials and entities.
+pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLibrary, lighting: &Lighting, scene: &SceneConstants) -> (Vec<Handle<D3dMaterial>>, Vec<(usize, u16, Entity)>) {
     let mut water = Vec::new();
+    let mut entities = Vec::new();
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| TextureSet::from_wtb(b).ok());
-    for pack in effects.packs.iter().skip(1) {
+    for (pack_index, pack) in effects.packs.iter().enumerate().skip(1) {
         for m in &pack.models {
             let Ok(dat) = Dat::parse(&m.dat) else { continue };
             let Some(wmb) = dat.find_ext("wmb").and_then(|e| dat.bytes(e)).and_then(|b| Wmb::parse(b).ok()) else { continue };
@@ -285,11 +292,12 @@ pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLi
             let gm = upload_model(&mut up.upload(lighting, Some(scene), Category::Effect), &name, &wmb, &sets, false);
             info!("water model {name}: {} triangles", gm.triangles());
             water.extend(gm.materials.iter().cloned());
-            let e = commands.spawn((Transform::IDENTITY, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(name))).id();
+            let e = commands.spawn((Transform::IDENTITY, Visibility::Hidden, StageEntity, DespawnOnExit(AppState::InGame), Name::new(name))).id();
             spawn_model_draws(commands, e, &gm, None, false);
+            entities.push((pack_index, m.id as u16, e));
         }
     }
-    water
+    (water, entities)
 }
 
 pub struct StagePlugin;
