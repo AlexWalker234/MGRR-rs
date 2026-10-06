@@ -291,6 +291,12 @@ pub struct BossBattle {
     beams: Vec<BeamState>,
     pub stats: BossStats,
     stream_music: bool,
+    /// Raiden's B / Y press windows (`+0xE7C` / `+0xE78`, 15 frames from a
+    /// press while held) and the B + Y window (`+0xE74`, 12 frames) the
+    /// QTE area type 9 reads (pad update `0x00A9A4C0`, `0x00B90770`).
+    by_b: u32,
+    by_y: u32,
+    by_window: u32,
 }
 
 /// One RAY's beam.
@@ -729,8 +735,45 @@ pub fn boss_tick(
                 b.time = 0.0;
                 info!("RAY QTE starts at tick {} (Raiden at {:.2?})", clock.tick, ctl.body.pos);
             } else if let Some(e) = b.ray01 {
+                // `0x00A9A4C0`: the windows count down; a press of B / Y opens
+                // its 15 (`0x00B93790`'s value; *inferred* the same here),
+                // a released button closes it, both open → B + Y for 12 frames.
+                b.by_window = b.by_window.saturating_sub(1);
+                b.by_b = b.by_b.saturating_sub(1);
+                b.by_y = b.by_y.saturating_sub(1);
+                if pad.pressed(ia::INTERACT) {
+                    b.by_b = 15;
+                }
+                if pad.pressed(ia::STRONG_ATTACK) {
+                    b.by_y = 15;
+                }
+                if !pad.held(ia::INTERACT) {
+                    b.by_b = 0;
+                }
+                if !pad.held(ia::STRONG_ATTACK) {
+                    b.by_y = 0;
+                }
+                if b.by_b > 0 && b.by_y > 0 {
+                    b.by_b = 0;
+                    b.by_y = 0;
+                    b.by_window = 12;
+                }
                 if let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) {
                     if let Some(r) = br.ray_mut() {
+                        // The blade slam's area (`0x00AF2B30`, kind 0x14, type 9,
+                        // radius 14, height 2.5 around the blade 8.7 m out on
+                        // `0xF00`): B + Y in it → event 0x10, the QTE
+                        // (`0x00BF75D0`). Containment as the part areas
+                        // (*inferred*: the area test was not located).
+                        let free = !ctl.act.scripted() && !matches!(ctl.act, Act::Damage | Act::Zandatsu);
+                        if let (Some(c), true) = (r.blade_area, free) {
+                            let d = ctl.body.pos - c;
+                            if Vec2::new(d.x, d.z).length() <= 14.0 && d.y.abs() <= 2.5 && b.by_window > 0 {
+                                b.by_window = 0;
+                                r.start_qte1();
+                                info!("RAY blade slam QTE area (B + Y) at tick {}", clock.tick);
+                            }
+                        }
                         // The part QTEs (`0x00BF75D0`): RAY's area (type 4,
                         // radius 200, height 100) and LT pressed this frame.
                         let free = !ctl.act.scripted() && !matches!(ctl.act, Act::Damage | Act::Zandatsu);

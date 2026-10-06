@@ -540,6 +540,79 @@ pub struct AnglePose {
     pub amount: f32,
 }
 
+/// `Animation::Motion::NodeRingBlend` (`0x00E2F750`): the weight of each
+/// child `(x, angle°, y)` for the node's parameters. The cell is
+/// `floor(x)`, `floor(y)`; a child outside it weighs 0. Each of the cell's
+/// four corners (index `dx + 2·dy`) weighs bilinearly; inside a corner the
+/// children are placed on a ring by their angle: with `d` the child's angle
+/// minus the parameter (radians, wrapped to ±π, `0x00DDBA30`), the corner's
+/// nearest child below (`d ≤ 0`) and above (`d > 0`) share its weight
+/// linearly, `(|lo| + |hi| − |d|) / (|lo| + |hi|)`; a corner missing either
+/// side gives each of its children the full corner weight.
+pub fn ring_blend_weights(children: &[(f32, f32, f32)], x: f32, angle: f32, y: f32) -> Vec<f32> {
+    let (fx, fy) = (x.floor(), y.floor());
+    let wrap = |mut a: f32| {
+        while a < -std::f32::consts::PI {
+            a += std::f32::consts::TAU;
+        }
+        while a > std::f32::consts::PI {
+            a -= std::f32::consts::TAU;
+        }
+        a
+    };
+    let corner = |c: &(f32, f32, f32)| {
+        let (dx, dy) = (c.0 - fx, c.2 - fy);
+        ((0.0..=1.0).contains(&dx) && (0.0..=1.0).contains(&dy)).then(|| dx as usize + 2 * dy as usize)
+    };
+    let diff = |c: &(f32, f32, f32)| wrap(c.1.to_radians() - angle.to_radians());
+    // Per corner: (nearest below, nearest above).
+    let mut bounds: [(Option<f32>, Option<f32>); 4] = [(None, None); 4];
+    for c in children {
+        if let Some(i) = corner(c) {
+            let d = diff(c);
+            if d > 0.0 {
+                if bounds[i].1.is_none_or(|h| d < h) {
+                    bounds[i].1 = Some(d);
+                }
+            } else if bounds[i].0.is_none_or(|l| l < d) {
+                bounds[i].0 = Some(d);
+            }
+        }
+    }
+    let (tx, ty) = (x - fx, y - fy);
+    let cw = [(1.0 - tx) * (1.0 - ty), tx * (1.0 - ty), (1.0 - tx) * ty, tx * ty];
+    children
+        .iter()
+        .map(|c| {
+            let Some(i) = corner(c) else { return 0.0 };
+            let d = diff(c);
+            let w = match bounds[i] {
+                (Some(lo), Some(hi)) => {
+                    if d < lo || d > hi {
+                        0.0
+                    } else {
+                        let s = lo.abs() + hi.abs();
+                        if s <= 0.0 { 1.0 } else { (s - d.abs()) / s }
+                    }
+                }
+                _ => 1.0,
+            };
+            cw[i] * w
+        })
+        .collect()
+}
+
+/// A ring blend node playing over `cur` (Blade Mode's `ZangekiMove` /
+/// `ZangekiMoveCircle`): its children share one frame; their weighted pose
+/// is laid over what is below by the weights' sum. Partial motions (the
+/// move's legs) keep the bones they do not animate from below.
+#[derive(Clone)]
+pub struct RingPose {
+    pub tracks: Vec<Track>,
+    pub weights: Vec<f32>,
+    pub frame: f32,
+}
+
 /// Plays motions with cross-fades and reports root motion, sounds and
 /// windows per step.
 #[derive(Default)]
@@ -556,6 +629,8 @@ pub struct MotionPlayer {
     pub lean: Option<Lean>,
     /// Blade Mode's held-blade pose over `cur` (set every tick while held).
     pub angle_pose: Option<AnglePose>,
+    /// Blade Mode's move ring blends over `cur`, in order.
+    pub rings: Vec<RingPose>,
     /// Blend the root motion through cross-fades too (Raiden).
     pub blend_root: bool,
     /// `Skeleton::mirror_map` of the skeleton posed last.
@@ -811,6 +886,36 @@ impl MotionPlayer {
                 let centre = out.clone();
                 out.blend_from(&centre, &side, w.abs());
                 self.side = side;
+            }
+        }
+        for r in &self.rings {
+            let total: f32 = r.weights.iter().sum();
+            if total > 1e-5 {
+                let mut acc: Option<Pose> = None;
+                let mut sum = 0.0;
+                for (t, &w) in r.tracks.iter().zip(&r.weights) {
+                    if w <= 1e-5 {
+                        continue;
+                    }
+                    let last = t.last_frame().max(1.0);
+                    // Over what is below: the move's leg motions animate
+                    // the root bone but not the upper body.
+                    let mut p = out.clone();
+                    t.motion.sample_over(skeleton, r.frame.rem_euclid(last), &mut p);
+                    sum += w;
+                    acc = Some(match acc {
+                        None => p,
+                        Some(a) => {
+                            let mut b = Pose::default();
+                            b.blend_from(&a, &p, w / sum);
+                            b
+                        }
+                    });
+                }
+                if let Some(a) = acc {
+                    let stance = out.clone();
+                    out.blend_from(&stance, &a, total.min(1.0));
+                }
             }
         }
         if let Some(h) = &self.angle_pose {

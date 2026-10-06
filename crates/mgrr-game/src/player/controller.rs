@@ -1786,6 +1786,7 @@ impl Controller {
         }
         self.blade = None;
         self.player.angle_pose = None;
+        self.player.rings.clear();
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Exit".into()));
         self.enter(Act::Idle, pad, cam_yaw);
@@ -1881,6 +1882,7 @@ impl Controller {
         enum Req {
             Idle,
             Hold,
+            Move,
             Cut((Vec2, Vec2)),
             /// The stance's button cut along the held angle (`0x00BBAD20`).
             CutHeld,
@@ -1889,6 +1891,12 @@ impl Controller {
         }
         let mut req: Option<(u32, Req)> = None;
         let mut hold_pose: Option<(f32, f32)> = None;
+        let mut move_pose: Option<(Vec<f32>, Vec<f32>, f32)> = None;
+        // `0x00BD6CA0`: Idle (25) / Hold (50) enter the move with L3 held,
+        // the aim stick's |x + y| above 100 and no lock-on target.
+        // DEVIATION: its other test (`0x00BBB570` or the context's `+0x188`)
+        // is not traced and taken as passing.
+        let move_ok = pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN;
         let mut ask = |p: u32, r: Req| {
             if req.is_none_or(|(q, _)| p >= q) {
                 req = Some((p, r));
@@ -1927,12 +1935,75 @@ impl Controller {
                         ask(25, Req::Idle);
                     }
                     hold_pose = Some((b.angle, b.hold));
-                } else if stick_out {
-                    ask(25, Req::Hold);
+                    if move_ok {
+                        ask(50, Req::Move);
+                    }
+                } else {
+                    if move_ok {
+                        ask(25, Req::Move);
+                    }
+                    if stick_out {
+                        ask(25, Req::Hold);
+                    }
                 }
                 if let Some((line, _)) = b.stroke_cut() {
                     ask(50, Req::Cut(line));
                 }
+                if light || strong {
+                    ask(50, Req::CutHeld);
+                }
+            }
+            Phase::Move => {
+                // `0x00BE4030`: the stick sample and the free cut, back to
+                // the stance without L3 or with the aim stick near the
+                // centre, the step, the held angle, the node's parameters,
+                // then the button cut along the held angle.
+                b.push_stick(pad.right);
+                if let Some((line, _)) = b.stroke_cut() {
+                    ask(50, Req::Cut(line));
+                }
+                let a = pad.left;
+                if !pad.held(crate::input::pad::L3) || (a.x + a.y).abs() < blade::moving::STICK_MIN {
+                    ask(25, Req::Idle);
+                }
+                let near = (1.0 - ((a * 0.001).length() - blade::moving::NEAR_START) * blade::moving::NEAR_SCALE).clamp(0.0, 1.0);
+                // Raiden's local +Z / +X (`0x00A925A0` / `0x00A92640`).
+                let rot = Quat::from_rotation_y(aim_yaw);
+                let k = blade::moving::SPEED * (1.0 + near);
+                b.move_delta = (rot * Vec3::Z * -a.y + rot * Vec3::X * -a.x) * k * step;
+                let c = blade::cut_stick(pad.right);
+                if c != Vec2::ZERO {
+                    b.angle = c.x.atan2(-c.y).to_degrees();
+                }
+                let mut dir = if a != Vec2::ZERO { a.x.atan2(-a.y).to_degrees() } else { 0.0 };
+                match blade::moving::SNAP.iter().find(|z| dir > z.0 && dir < z.1) {
+                    Some(z) => {
+                        let latch = b.move_frame > blade::moving::LATCH_FRAMES.0 && b.move_frame <= blade::moving::LATCH_FRAMES.1;
+                        dir = match (latch, b.move_latch) {
+                            (true, Some(l)) => l,
+                            (true, None) => {
+                                b.move_latch = Some(z.2);
+                                z.2
+                            }
+                            (false, _) => z.2,
+                        };
+                    }
+                    None => b.move_latch = None,
+                }
+                let row = (c.x * 0.001).clamp(-1.0, 1.0);
+                b.move_frame += (blade::moving::RATE_BASE - blade::moving::RATE_NEAR * near) * step;
+                let held = (180.0 - c.x.atan2(c.y - 1.0).to_degrees()).abs();
+                let mut m = (c * 0.001).length().min(1.0);
+                if m < blade::moving::CIRCLE_MIN {
+                    m = 0.0;
+                }
+                let circle: Vec<(f32, f32, f32)> = blade::moving::CIRCLE.iter().map(|u| (u.0, u.1, 0.0)).collect();
+                let legs: Vec<(f32, f32, f32)> = blade::moving::UNITS.iter().map(|u| (0.0, u.0, u.1)).collect();
+                move_pose = Some((
+                    crate::player::motion::ring_blend_weights(&circle, 1.0 - m, held, 0.0),
+                    crate::player::motion::ring_blend_weights(&legs, near, dir, row),
+                    b.move_frame,
+                ));
                 if light || strong {
                     ask(50, Req::CutHeld);
                 }
@@ -1989,6 +2060,32 @@ impl Controller {
                 }
             }
         }
+        // `ZangekiMove`: "ZangekiMoveCircle" (`8200`..`820A`, the whole
+        // body) and "ZangekiMove" (`8300`..`8325`, hips and legs only) at one
+        // frame. *Inferred*: the leg node (flags `0xC0200`) is laid over the
+        // circle by its weight sum (`1 − near`); the engine's layer code was
+        // not traced.
+        match move_pose {
+            Some((circle, legs, frame)) => {
+                if self.player.rings.is_empty() {
+                    let c: Option<Vec<_>> = blade::moving::CIRCLE.iter().map(|u| self.unit_track(u.2)).collect();
+                    let l: Option<Vec<_>> = blade::moving::UNITS.iter().map(|u| self.unit_track(u.2)).collect();
+                    if let (Some(c), Some(l)) = (c, l) {
+                        self.player.rings = vec![
+                            crate::player::motion::RingPose { tracks: c, weights: Vec::new(), frame: 0.0 },
+                            crate::player::motion::RingPose { tracks: l, weights: Vec::new(), frame: 0.0 },
+                        ];
+                    }
+                }
+                if let [c, l] = &mut self.player.rings[..] {
+                    c.weights = circle;
+                    c.frame = frame;
+                    l.weights = legs;
+                    l.frame = frame;
+                }
+            }
+            None => self.player.rings.clear(),
+        }
         // `0x00BD6860`: the held blade's pose by angle while holding.
         match hold_pose {
             Some((angle, amount)) => {
@@ -2007,6 +2104,13 @@ impl Controller {
         match req.map(|(_, r)| r) {
             None => {}
             Some(Req::Idle) => self.blade_idle(),
+            Some(Req::Move) => {
+                if let Some(b) = self.blade.as_mut() {
+                    b.phase = Phase::Move;
+                    b.move_frame = 0.0;
+                    b.move_latch = None;
+                }
+            }
             Some(Req::Hold) => {
                 if let Some(b) = self.blade.as_mut() {
                     b.phase = Phase::Hold;
@@ -2676,6 +2780,11 @@ impl Controller {
         self.yaw = wrap_angle(self.yaw + root.yaw);
         let rot = Quat::from_rotation_y(self.yaw);
         let mut delta = rot * root.translation;
+        if self.act == Act::Blade {
+            if let Some(b) = self.blade.as_mut() {
+                delta += std::mem::take(&mut b.move_delta);
+            }
+        }
 
         // --- Physics ---
         let gravity = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
