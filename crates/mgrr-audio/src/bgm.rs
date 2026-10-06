@@ -86,6 +86,22 @@ impl BgmDirector {
         self.log.push(format!("{name}{}", if ok { "" } else { " (not in banks)" }));
     }
 
+    /// `0x009C94E0`: in the scripted mode 7 the battle status
+    /// (`bgm_p%03x_statusSB_battle`), once (`cActForceBattleFlag` 1).
+    pub fn script_battle(&mut self, e: &mut SoundEngine) {
+        if self.mode == 7 && self.status != SbStatus::Battle {
+            self.post_status(e, SbStatus::Battle);
+        }
+    }
+
+    /// `0x009C9440`: in the scripted mode 7 the stage status, once
+    /// (`cActForceBattleFlag` 0).
+    pub fn script_stage(&mut self, e: &mut SoundEngine) {
+        if self.mode == 7 && self.status != SbStatus::Stage {
+            self.post_status(e, SbStatus::Stage);
+        }
+    }
+
     fn post_status(&mut self, e: &mut SoundEngine, s: SbStatus) {
         let n = match s {
             SbStatus::Stage => "stage",
