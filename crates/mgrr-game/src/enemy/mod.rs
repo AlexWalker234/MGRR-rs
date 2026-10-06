@@ -202,6 +202,54 @@ pub struct ExtraBanks(pub Vec<String>);
 /// Waves: enemies of later waves wait (hidden) until the earlier waves are
 /// cleared (DEVIATION: the game requests corps from its trigger scripts
 /// `<phase>.trg`, subsystem 15; `--waves` chains the `--enemies` corps).
+/// The wave of corps held for a trigger's `EnemyByNumber`.
+pub const HELD_WAVE: usize = usize::MAX;
+
+/// Corps numbers a phase's `EnemyByNumber` actions (0xE, word 0) request.
+pub fn trigger_corps(trg: &mgrr_formats::trg::Trg) -> Vec<usize> {
+    fn walk(a: &mgrr_formats::trg::Action, out: &mut Vec<usize>) {
+        if a.kind == mgrr_formats::trg::act::ENEMY_BY_NUMBER {
+            let c = a.param(0) as usize;
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
+        for c in &a.children {
+            walk(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    for t in &trg.triggers {
+        walk(&t.action, &mut out);
+    }
+    out
+}
+
+/// Corps requested by the triggers this tick (`EnemyByNumber`).
+#[derive(Resource, Debug, Default)]
+pub struct CorpsRequests(pub Vec<usize>);
+
+/// Fixed step: `EnemyByNumber` wakes the held members of its corps.
+fn corps_requests(mut req: ResMut<CorpsRequests>, mut q: Query<(&mut Enemy, &mut Visibility)>, mut vis: Query<&mut Visibility, Without<Enemy>>) {
+    for c in std::mem::take(&mut req.0) {
+        let mut n = 0;
+        for (mut e, mut v) in &mut q {
+            if e.info.corps == c && e.wave == HELD_WAVE && !e.active {
+                e.active = true;
+                e.wave = 0;
+                *v = Visibility::Visible;
+                for m in &e.weapons {
+                    if let Ok(mut wv) = vis.get_mut(m.entity) {
+                        *wv = Visibility::Visible;
+                    }
+                }
+                n += 1;
+            }
+        }
+        info!("EnemyByNumber: corps {c} ({n} members)");
+    }
+}
+
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct Waves {
     pub current: usize,
@@ -217,10 +265,11 @@ impl Plugin for EnemyPlugin {
             .init_resource::<AttackCooldown>()
             .init_resource::<EnemyPacks>()
             .init_resource::<Waves>()
+            .init_resource::<CorpsRequests>()
             .init_resource::<gun::GunStats>()
             .add_systems(
                 FixedUpdate,
-                (enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly))
+                (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -317,6 +366,17 @@ pub fn spawn_enemies(
                 corps_to_spawn(cli, dat.get(&format!("{phase}_sub.bxm")), sub).into_iter().enumerate().map(|(w, c)| (c, if cli.waves { w } else { 0 })).collect();
             if corps.is_empty() && cli.enemies.is_none() {
                 corps = boss_corps(phase, sub);
+            }
+            // The corps the phase's triggers request later (`EnemyByNumber`,
+            // action 0xE): placed now, held hidden until the request.
+            if cli.enemies.is_none() {
+                if let Some(trg) = dat.get(&format!("{phase}.trg")).and_then(|b| mgrr_formats::trg::Trg::parse(b).ok()) {
+                    for c in trigger_corps(&trg) {
+                        if !corps.iter().any(|&(k, _)| k == c) {
+                            corps.push((c, HELD_WAVE));
+                        }
+                    }
+                }
             }
             for &(c, wave) in &corps {
                 members.extend(set.members(c, difficulty).into_iter().map(|m| (m, wave)));
@@ -482,7 +542,9 @@ pub fn spawn_enemies(
             }
         }
         spawn_enemy(commands, up, stage, &body, brain, &wassets, info, i, *wave, shared_set.as_ref(), inv_bind)?;
-        waves = waves.max(*wave + 1);
+        if *wave != HELD_WAVE {
+            waves = waves.max(*wave + 1);
+        }
         n += 1;
     }
     commands.insert_resource(EnemyStats { spawned: n, alive: n, ..default() });

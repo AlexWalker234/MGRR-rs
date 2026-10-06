@@ -465,7 +465,9 @@ Gotchas:
   mouse-right decreases it. Swept-sphere queries treat motion within ~0.006° of a surface
   as parallel — the triangulated hulls carry normal noise, and an exact `< 0` test made
   a capsule touching a wall "hit" it while stepping down (Raiden popped up and fell).
-  R-00's start area is closed by an invisible 23 m wall at x = 65 (`ra03_bar_*`).
+  R-00's start area is closed by an invisible 23 m wall at x = 65 (`ra03_bar_ATARI_COL`):
+  the battle area's electromagnetic barrier, up only between the triggers'
+  `BattleAreaOn` / `BattleAreaOff` (`CollisionWorld::barrier`).
   Lay out input scripts with `--example player_sim` before rendering.
 - Pyghidra batch scripts (`re/p11/gh.py`, `re/p12/gh.py`, scratch): RTTI names are found
   with `strings Camera@@` style substrings; a vtable is `rtti <type-name-string-addr>`.
@@ -1904,3 +1906,12 @@ and Read the PNG.
     rockets leave along the gun's bone-0 +Z instead of at Raiden's chest. Debug log
     `RUST_LOG=mgrr_game::enemy=debug` prints each shot's angle off Raiden (1–5° in
     the 13b scenario).
+- 2026-10-06 — **Fix: NEW GAME had no enemies and no way out of the plaza** (branch
+  `fix-new-game-enemies`). NEW GAME starts `pa10:btl_01_start`, whose sub-phase has no
+  `EnemyRequest`: the soldiers come from the triggers' `EnemyByNumber` (0xE), which the
+  runner skipped, and the plaza's barrier (`ra03_bar_ATARI_COL`) was always solid. Now
+  every corps a phase's `.trg` requests is placed at load and held hidden (wave
+  `HELD_WAVE`) until its `EnemyByNumber` (`enemy::CorpsRequests`); `BattleAreaOn` /
+  `BattleAreaOff` (0x92 / 0x93) switch the `_bar_` bodies (held off at load). Checked
+  headless: btl_01 → corps 0 → killed → btl_01_end → road_start, barrier off, corps 1.
+  DEVIATION: the area → barrier link is not traced (every `_bar_` body follows any area).

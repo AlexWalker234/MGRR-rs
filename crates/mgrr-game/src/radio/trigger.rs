@@ -86,6 +86,12 @@ pub enum Out {
     /// `TutorialStart` (its parameters) / `TutorialEnd` (`None`): the
     /// combat manual panel (`crate::ui::tutorial`).
     Tutorial(Option<Vec<u32>>),
+    /// `EnemyByNumber` (action 0xE): its parameters (word 0 = the corps of
+    /// `<phase>_EnemySet.bxm`).
+    EnemyByNumber(Vec<u32>),
+    /// `BattleAreaOn` / `BattleAreaOff` (0x92 / 0x93): the area's
+    /// electromagnetic barrier up / down.
+    BattleArea { area: u32, on: bool },
 }
 
 /// Runtime state of a condition (the exe's condition objects).
@@ -401,6 +407,8 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::ROOM_EVENT | act::PHASE_EVENT => out.push(Out::RoomEvent { id: a.param(0), room: a.kind == act::ROOM_EVENT }),
         act::TUTORIAL_START => out.push(Out::Tutorial(Some(a.params.clone()))),
         act::TUTORIAL_END => out.push(Out::Tutorial(None)),
+        act::ENEMY_BY_NUMBER => out.push(Out::EnemyByNumber(a.params.clone())),
+        act::BATTLE_AREA_ON | act::BATTLE_AREA_OFF => out.push(Out::BattleArea { area: a.param(0), on: a.kind == act::BATTLE_AREA_ON }),
         k => {
             if warned.insert(k) {
                 info!("trigger action {k:#x} ({}) belongs to the mission flow (subsystem 15): skipped", a.name());
