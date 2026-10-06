@@ -313,6 +313,37 @@ Raiden (`0x00B8FBA0`):
 * After `9083` phase event 3 starts the tower in the exe (Raiden falls,
   `pl0010_908a`). Here the end follows at once.
 
+**The tower** *(exe, read; not ported yet)*: what happens between the left-arm QTE
+and the end. Walkthroughs describe it as Raiden running down the falling clock
+tower (ninja run, right side, then left after the pillar).
+
+* RAY's QTE ends on `9083` with phase event 3 (`FUN_00C81E40(3)`). Raiden's side
+  (`0xF8` step 0x13) is placed on the `TOWER` object's bone `0xF00`; `ba0012` plays
+  `9080` / `9083` with the QTE.
+* `btl_ray02_2_start`'s script then puts Raiden at (270.53, 191.64, 259.23), yaw
+  135°, playing `pl0010_908a` (in `pha/pa15.dat`: the hard landing, 6.7 s).
+* `btl_ray02_2_end` (`0x00D60590`): `TOWER` vtable `+0x20`, `NEWTOWER` `+0x1C`,
+  waits for the third RAY body `em020b` (`0x2020B`), swaps `NEWTOWER`'s `_before` /
+  `_after` meshes, and after 120 frames moves on to `btl_ray02_3_start`.
+* `btl_ray02_3_start` (`0x00D59E90`, also the checkpoint start): Raiden at
+  (270.53, 191.64, 259.23) yaw 135°. `FUN_00B7FC20` sends him into action `0xF9`
+  (`0x00549250`: partner `9084` + face, `NEWTOWER` to `_after`, then his normal
+  action `0x3A`). `FUN_00B893E0` sets his up vector (`+0xB0` frame) from the tower
+  face found by `0x0090B130`, so he runs on the face. RAY is put at `NEWTOWER`'s
+  matrix × (0, 0, 20.22), yaw −45°, and `0x0054AAD0` (the arm-off restore) starts
+  action 0x10 then 0x13.
+* While he descends, RAY's think `0x0054A690` reads his height: at ≤ 178 m the
+  tower `0xF0018` (`ba0018`) starts to tilt (`0x00548420` scrubs its motion by the
+  height), ≤ 151 action 0x12 (`0x005511C0`: units `0x41` / `0x43` / `0x44` /
+  `0x45`, a laser, then the stream mode 2 `0x00552BE0`: shoulder missiles kind 9,
+  BulletId `0x57`, along `NEWTOWER` paths), ≤ 90 action 0x14 (`0x005515F0`) with
+  the stream off.
+* Below 55 m (`DAT_0163DEC8`) the script sends message 0x11 (`0x00B8FCE0`):
+  RAY's action 0x17, the last paired event below.
+* Needed to port it: stage objects that play motions and toggle meshes
+  (`ba0012`, `ba0015`, `ba0018`), Raiden's movement in a tilted up-frame (the
+  controller is Y-up only), the stream's paths, and `em020b`.
+
 **The end.** After the left-arm QTE, the last paired event (`0x0054C9B0` /
 `0x005495E0`):
 
