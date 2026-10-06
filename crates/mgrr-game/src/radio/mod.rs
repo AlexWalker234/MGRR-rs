@@ -383,8 +383,15 @@ fn pa50_script(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut brai
             _ => {}
         }
     }
-    if sub == "btl_sam_2" && !flags.get(0xE) && brains.iter().any(|(en, _, b)| en.active && matches!(&*b, Brain::Sam(s) if s.second_fight_over())) {
-        info!("pa50: Sam's victory (phase flag 0xe)");
+    // *Inferred*: fight 2 cannot be lost — `0x0041DBB0`'s other branch ends
+    // it with Raiden near Sam in a downed state (his `+0xB78` / vtable
+    // `+0x1FC`, not traced); here a lethal hit leaves 1 hit point and ends it.
+    let lethal = player.iter_mut().any(|mut c| {
+        c.undying = sub == "btl_sam_2";
+        std::mem::take(&mut c.lethal_hit)
+    });
+    if sub == "btl_sam_2" && !flags.get(0xE) && (lethal || brains.iter().any(|(en, _, b)| en.active && matches!(&*b, Brain::Sam(s) if s.second_fight_over()))) {
+        info!("pa50: Sam's victory (phase flag 0xe{})", if lethal { ", Raiden downed" } else { "" });
         flags.set(0xE);
     }
 }
