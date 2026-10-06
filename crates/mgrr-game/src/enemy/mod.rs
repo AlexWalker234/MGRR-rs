@@ -24,6 +24,7 @@ pub mod gun;
 pub mod ray;
 pub mod sam_grab;
 pub mod hits;
+pub mod item;
 pub mod set;
 
 use crate::anim::Animator;
@@ -82,6 +83,9 @@ pub struct Enemy {
     pub shots: u32,
     /// The last visibility applied per draw (to touch only changes).
     vis_state: Vec<bool>,
+    /// A Zandatsu gut was taken out of it (`+0xBFC`, set by `0x00C5F540`):
+    /// no item drop then (`0x00ACF6E0`).
+    pub gut_taken: bool,
 }
 
 /// A weapon held by an enemy.
@@ -263,6 +267,7 @@ pub struct EnemyPlugin;
 
 impl Plugin for EnemyPlugin {
     fn build(&self, app: &mut App) {
+        app.add_plugins(item::ItemPlugin);
         app.init_resource::<EnemyStats>()
             .init_resource::<EnemyPresence>()
             .init_resource::<AttackCooldown>()
@@ -341,6 +346,11 @@ fn parse_spawn(spec: &str, stage: &StageInfo) -> Result<SetInfo> {
         initial_pos: Vec3::ZERO,
         reflex_view: (60.0, 15.0, 15.0),
         scout_view: (60.0, 20.0, 25.0),
+        item_alias: 0,
+        free0: -1,
+        drop_item_normal: 0,
+        drop_item_stealth: 0,
+        viscera_table_no: 0,
     })
 }
 
@@ -502,6 +512,11 @@ pub fn spawn_enemies(
             }
         }
         commands.insert_resource(ray_assets);
+    }
+    // The items the enemies drop (`enemy::item`).
+    match item::load_assets(up, stage, vfs, fx, shared_set.as_ref(), packs.by_object.get(&0x10010).copied()) {
+        Ok(a) => commands.insert_resource(a),
+        Err(e) => warn!("item assets: {e:#}"),
     }
     commands.insert_resource(packs);
 
@@ -900,6 +915,7 @@ fn spawn_enemy(
             active,
             shots: 0,
             vis_state: vec![true; n],
+            gut_taken: false,
         },
         brain,
         animator,
@@ -953,7 +969,7 @@ pub fn enemy_tick(
     (mut presence, mut stats): (ResMut<EnemyPresence>, ResMut<EnemyStats>),
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
-    mut gun_stats: ResMut<gun::GunStats>,
+    (mut gun_stats, mut item_drops): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>),
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
@@ -1177,6 +1193,20 @@ pub fn enemy_tick(
                     fx.spawn(pk, 0, Mat4::from_rotation_translation(rot, muzzle));
                 }
             }
+        }
+        // The class drop (`0x00ACF6E0`, `enemy::item`): at the enemy's root
+        // (DEVIATION: the bone `0x009F8B40` picks was not traced).
+        if out.drop_item {
+            item_drops.requests.push(item::DropRequest {
+                class: enemy.class,
+                slot: (enemy.info.corps != usize::MAX).then_some((enemy.info.corps, enemy.info.set_no)),
+                id: enemy.info.id,
+                set_flag: enemy.info.set_flag,
+                item_alias: enemy.info.item_alias,
+                late: false,
+                gut_taken: enemy.gut_taken,
+                pos,
+            });
         }
         if out.remove {
             stats.killed += 1;

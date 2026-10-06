@@ -278,6 +278,23 @@ the part and shows its `*_DEC` cap. The cut damages by battle parameter `0x7A` (
 read by the soldier's cut evaluation `0x00B392C0`); the right arm drops the weapon, the
 head kills, a leg puts the soldier on the ground (`5300` / `5301`, ours `LIMB_CUT`).
 
+## Item drops *(exe)*
+
+`enemy/item.rs` (function table in `docs/re/functions.md`, "Enemy item drops"). The soldier's
+vanish (`0x00B346D0`, also at once for a body cut apart via `0xB0002`) and the Gekko's death
+explosion (`0x00B67710`) call the class drop `0x00ACF6E0`: only for an EnemySet enemy, once
+per (corps, `SetNo`) (`0x00C2A5B0`), not when a Zandatsu gut was taken out (`+0xBFC`). With
+`ItemAlias` (`SetInfo`) the aliased item drops every time (R-00's `em0142` soldiers:
+`0x36F036E1` FallViscera, the "self-repair units" of `pa10_HINT_ITEM`; Gekkos
+`0x5E77DF51` FallVisceraMeca); otherwise the class rate table `em0010_ItemRate.bxm` /
+`em0030_ItemRate.bxm` rolls 0..=100 on the unit of the class key (`0x00B347F0` /
+`0x00B67800`) — `em0140`: 30 % InfoChip(S), `em0142`'s keys 3..5 are empty. The viscera
+(`It0500`, model `it0500` with `et0501`'s textures) is thrown out (0.06–0.1 m a frame,
+0.05 up), falls (+0.001 m a frame², ≤ 0.2), lands, glows cyan (EST 5), is picked up inside
+Raiden's 1.5 m × 2 m volume one frame after landing, and gives `Viscera_Hp` / `Viscera_En`
+of the difficulty (Normal 400 hit points, 400 energy; `ItemCureParam.bxm`) with
+`core_se_sys_item_get`; it blinks after 20 s and goes after 22 s.
+
 ## Per tick (`enemy_tick`)
 
 Each soldier gets `TargetInfo` from `PlayerStatus` (distance², horizontal distance²,
