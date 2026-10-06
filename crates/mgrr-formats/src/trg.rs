@@ -85,7 +85,15 @@ pub mod act {
     pub const CODEC_END_ALL: u32 = 0xA2;
     pub const CODEC_START_FOR_SKIP: u32 = 0xAA;
     pub const NO_CODEC_MENU: u32 = 0xB7;
+    /// `cActGenericFlag` (`0x00C81500`): 0xAD sets generic flag `n`
+    /// (1..32, `0x00C20790`), 0xAE clears it (`0x00C207B0`).
     pub const GENERIC_FLAG: u32 = 0xAD;
+    pub const GENERIC_FLAG_OFF: u32 = 0xAE;
+    /// `cActForceBattleFlag` (`0x00C7FF20` → `0x00C434A0`).
+    pub const FORCE_BATTLE_FLAG: u32 = 0x64;
+    /// `cActEmMsgDirectByNumber` (`0x00C88350`): char[32] message, then the
+    /// corps, group and flag words (+0x28 / +0x2C / +0x30).
+    pub const EM_MSG_DIRECT_BY_NUMBER: u32 = 0x8E;
 }
 
 /// `@all`: armed in every sub-phase.
@@ -313,54 +321,44 @@ pub fn condition_name(id: u32) -> &'static str {
     N.get(id as usize).copied().unwrap_or("?")
 }
 
-/// `Trigger::cAct*` class of an action id (`0x00C99A70`'s jump table; ids
-/// that share a case print the first class).
+/// `Trigger::cAct*` class of an action id (`0x00C99A70`: the id indexes the
+/// byte table `0x00C9BA90` whose entry picks the case; several ids share a
+/// class, e.g. 0xAD / 0xAE `GenericFlag`).
 pub fn action_name(id: u32) -> &'static str {
-    match id {
-        0x00 => "Animation",
-        0x0B => "Subphase",
-        0x0C => "Phase",
-        0x0E => "EnemyByNumber",
-        0x12 => "EnemyClearByNumber",
-        0x17 => "TeleportIndex",
-        0x24 => "CameraAngle",
-        0x25 => "CameraAngleOff",
-        0x2D => "FlagOn",
-        0x2E => "FlagOff",
-        0x37 => "Collision",
-        0x3C => "CollisionOff",
-        0x44 => "RadioInfoStart",
-        0x45 => "RadioInfoEnd",
-        0x49 => "PathWayEnd",
-        0x4A => "TutorialStart",
-        0x4B => "TutorialEnd",
-        0x4E => "ResultSetDisp",
-        0x3E => "RoomEvent",
-        0x5A => "RoomEvent",
-        0x63 => "MoviePlay",
-        0x64 => "ForceBattleFlag",
-        0x69 => "SceneMovie",
-        0x6C => "GameFlagOn",
-        0x70 => "CodecStart",
-        0x75 => "ObjectivePosSet",
-        0x7D => "SetNextCodec",
-        0x80 => "SetUIAnimStartNone",
-        0x88 => "ResultRecStart",
-        0x89 => "ResultRecEnd",
-        0x8A => "Array",
-        0x8E => "EmMsgDirectByNumber",
-        0x8F => "CodecEnd",
-        0x92 => "BattleAreaOn",
-        0x93 => "BattleAreaOff",
-        0xA2 => "CodecEndAll",
-        0xAA => "CodecStartForSkip",
-        0xAD => "GenericFlag",
-        0xAE => "EnemyAppearResetPosByNumber",
-        0xB7 => "NoCodecMenu",
-        0x08 => "ScrCollisionOn",
-        0x09 => "ScrCollisionOff",
-        _ => "?",
-    }
+    const N: [&str; 192] = [
+        "?", "Camera", "TeleportExplicit", "StaFlagOn", "Terminate", "DoorOpen", "CamOff", "Animation",
+        "ScrCollisionOn", "ScrCollisionOff", "SoftEvent", "Subphase", "Phase", "Boss", "EnemyByNumber",
+        "EnemyByName", "EnemyRetreatByNumber", "EnemyRetreatByName", "EnemyClearByNumber", "Effect",
+        "Result", "EnemyByNumberForce", "EnemyByNameForce", "TeleportIndex", "EnemyClearByName", "TurnOff",
+        "SE", "Funcall", "?", "FollowPath", "AnimationOrigin", "CameraDistance", "?", "CameraDistanceOff",
+        "CameraFocusOff", "CameraFocus", "CameraAngle", "CameraAngleOff", "PhaseSubphase", "DoorClose", "?",
+        "DebugMessage", "Stage", "Substage", "Text", "FlagOn", "FlagOff", "LoadRoom", "UnloadRoom",
+        "TextOut", "?", "PosIndex", "EmMsg", "Scene", "EmMsgDirect", "Collision", "Bgm", "BgmSimple",
+        "SESimple", "Sound", "CollisionOff", "SeEntity", "RoomEvent", "EffectRoom", "PlayerDie", "EnemyMove",
+        "ReqBehaviorInstruction", "RaderMap", "RadioInfoStart", "RadioInfoEnd", "ConversationStart",
+        "ConversationEnd", "PathWayStart", "PathWayEnd", "TutorialStart", "TutorialEnd", "AreaBarrierOff",
+        "?", "ResultSetDisp", "?", "EmAnimation", "PlAnimation", "Task", "ResultSetEndDisp",
+        "PlayerDeadDemo", "HackEnd", "CamFlag", "?", "?", "ObjAttach", "RoomEvent", "QTEButtonDisp",
+        "EnemyRequestEnd", "EnemyRequestEndByName", "EnemyRequestEndBySubPhase", "EnemyRequestEndAll",
+        "EnemyRequest", "EnemyRequestByName", "EnemyRequestBySubPhase", "MoviePlay", "ForceBattleFlag",
+        "GimmickEnable", "FileRead", "FileRelease", "EnemyFirstRequestEnd", "SceneMovie", "StopObjectType",
+        "MvObjectType", "GameFlagOn", "GameFlagOff", "SendSignal", "SendSignalContext", "CodecStart",
+        "ObjMeshTrans", "PlayerEffectOn", "PlayerEffectOff", "QTEButtonDispOff", "ObjectivePosSet",
+        "EnemyGroupByNumber", "?", "JammingDispStart", "JammingDispEnd", "ReqGpBehaviorInstruction",
+        "StaFlagOff", "UIAnimStart", "SetNextCodec", "StpFlagOff", "StpFlagOn", "SetUIAnimStartNone",
+        "SetGameoverNormalFlag", "ScrMeshOn", "ScrMeshOff", "VmPlay", "ItemGet", "ActionMessageStart",
+        "ActionMessageFlagClear", "ResultRecStart", "ResultRecEnd", "?", "EffectRoomLoop",
+        "EffectRoomLoopOff", "MesDispOffSkip", "EmMsgDirectByNumber", "CodecEnd", "AntiqScrMove",
+        "AntiqScrReqEnd", "BattleAreaOn", "BattleAreaOff", "?", "EmAnimationByNumber", "?", "ObjectDisp",
+        "DoorLock", "ObjectCollision", "VrComplete", "VrMistake", "GimmickFinish", "GimmickRevert",
+        "EnemyHide", "EnemyAppear", "GimmickRevivalCancel", "EffectOff", "CodecEndAll", "VrGoalPoint",
+        "Fade", "ScrMeshOnAll", "ScrMeshOffAll", "DoorDispOn", "DoorDispOff", "AddExp", "CodecStartForSkip",
+        "ItemDelInstallation", "ItemDelDropAll", "GenericFlag", "GenericFlag", "EnemyAppearResetPosByNumber",
+        "EnemyGroupAppearResetPosByNumber", "EnemyDestroyByNumber", "ReqVrStart", "PlayerMaxHp",
+        "PlayerMaxDryCell", "SeObject", "ItemOnOff", "NoCodecMenu", "VrTimerStop", "CamFocusLock",
+        "CamFocusLockOff", "PlKgkPos", "VrBm6000On", "VrBm6000Off", "FlagOnDlc2", "FlagOffDlc2",
+    ];
+    N.get(id as usize).copied().unwrap_or("?")
 }
 
 #[cfg(test)]
