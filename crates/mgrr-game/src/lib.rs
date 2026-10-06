@@ -30,6 +30,7 @@ pub mod ingame;
 pub mod input;
 pub mod movie;
 pub mod player;
+pub mod playtest;
 pub mod radio;
 pub mod render;
 pub mod save;
@@ -113,6 +114,16 @@ pub fn run() -> Result<()> {
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);
+    }
+    // `MGRR_RENDER_DIAG=1`: per-pass CPU / GPU times in the log (profiling).
+    if std::env::var_os("MGRR_RENDER_DIAG").is_some() {
+        app.add_plugins((bevy::render::diagnostic::RenderDiagnosticsPlugin, bevy::diagnostic::LogDiagnosticsPlugin::default()));
+    }
+    if cli.exit_after.is_some() {
+        app.add_systems(FixedLast, playtest::exit_after.run_if(in_state(AppState::InGame)));
+    }
+    if let Some(p) = &cli.playtest {
+        app.add_plugins(playtest::PlaytestPlugin(p.clone()));
     }
     match app.run() {
         AppExit::Success => Ok(()),

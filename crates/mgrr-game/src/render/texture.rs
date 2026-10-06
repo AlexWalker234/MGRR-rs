@@ -105,10 +105,36 @@ pub fn dds_image(dds: &Dds, srgb: bool, bc: bool, sampler: ImageSampler) -> Opti
 
 /// A cube-map DDS (6 faces, each with its mip chain, in the file's
 /// face-major order = wgpu's layer-major upload order) as a cube `Image`.
-/// BC formats only (the install's cube maps are DXT).
+/// BC formats (the stages' cube maps), or 32-bit ones turned into RGBA (the
+/// effect models' reflection cubes are B8G8R8A8).
 pub fn dds_cube_image(dds: &Dds, srgb: bool, bc: bool, sampler: ImageSampler) -> Option<Image> {
     use bevy::render::render_resource::{TextureViewDescriptor, TextureViewDimension};
-    if !dds.cubemap || dds.width == 0 || dds.width != dds.height || !bc || !dds.width.is_multiple_of(4) {
+    if !dds.cubemap || dds.width == 0 || dds.width != dds.height {
+        return None;
+    }
+    if matches!(dds.format, DdsFormat::Bgra8 | DdsFormat::Bgrx8 | DdsFormat::Rgba8) {
+        let max_mips = 32 - dds.width.leading_zeros();
+        let mips = dds.mip_count.clamp(1, max_mips);
+        let face_bytes: usize = (0..mips).map(|l| ((dds.width >> l).max(1) as usize).pow(2) * 4).sum();
+        let src = dds.payload.get(..face_bytes * 6)?;
+        let mut data = Vec::with_capacity(src.len());
+        for p in src.as_chunks::<4>().0 {
+            data.extend_from_slice(&match dds.format {
+                DdsFormat::Rgba8 => *p,
+                DdsFormat::Bgrx8 => [p[2], p[1], p[0], 255],
+                _ => [p[2], p[1], p[0], p[3]],
+            });
+        }
+        let size = Extent3d { width: dds.width, height: dds.height, depth_or_array_layers: 6 };
+        let format = if srgb { TextureFormat::Rgba8UnormSrgb } else { TextureFormat::Rgba8Unorm };
+        let mut image = Image::new_uninit(size, TextureDimension::D2, format, RenderAssetUsages::RENDER_WORLD);
+        image.texture_descriptor.mip_level_count = mips;
+        image.data = Some(data);
+        image.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
+        image.sampler = sampler;
+        return Some(image);
+    }
+    if !bc || !dds.width.is_multiple_of(4) {
         return None;
     }
     let format = bc_format(dds.format, srgb)?;

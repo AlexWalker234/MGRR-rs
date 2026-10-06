@@ -280,8 +280,13 @@ pub fn spawn_model_draws_on(
                 Visibility::Inherited,
                 ChildOf(draw),
                 bevy::camera::visibility::RenderLayers::layer(layer),
-                bevy::camera::visibility::NoFrustumCulling,
             ));
+            // Culled by the shadow / Z-map cameras like the draw by the game
+            // camera (each twin times each view was most of the render
+            // world's time on the larger stages: RAY's fight at 25 fps).
+            if no_culling || d.skinned {
+                t.insert(bevy::camera::visibility::NoFrustumCulling);
+            }
             if let (true, Some(s)) = (d.skinned, skin) {
                 t.insert(s.clone());
             }

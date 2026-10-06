@@ -57,10 +57,16 @@ skeleton. Raiden is his character capsule (1.8 / 0.35 m).
 (`AtkPower`; the columns are named by `0x00D75D00`: `AtkPower`,
 `AtkHavokMulScalar`, `AtkHavokPow`, `HitStopTime`, `Int0..5`, `Float0..3`, `No`,
 `EASY` / `HARD` / `VERYHARD` / `GOD`). The **hit level** is the hit record's byte
-`+0x11`, taken from the attack's `AttackTrack` `Power` (*inferred* copy: the
-attack system's fill of the record was not traced; the ranges agree — Raiden's
-attacks 0–12, soldiers 0–2, RAY 0–5). Part 1 of the logic pass used `ints[3]`
-(`HitStopTime`) as the level; both directions now use `Power`.
+`+0x11`. For the enemies' attacks *(exe)* each class's attack builder (vtable
++0x130, called by the attack collision `0x00A9F960` with the `AttackTrack` `Seq`)
+makes the record (`CollisionAttackData`, `0x004105D0`: level 5, flag words 0) and
+sets the level and the flag words `+0x8C` / `+0x90` by the attack's `No`: soldier
+`0x00B36ED0`, Gekko `0x00B63500`, RAY `0x00AEBA00`, Sam `0x0041EE70`
+(`enemy/hits.rs`). Most enemy blows are level 5 (the flinch `0xC5`) or 7 (`0xC6`);
+`+0x90` bit 25 makes at least a knock-back. The `AttackTrack` `Power` goes to the
+record's `+0x82`, not to the level (Raiden's attacks on enemies still use it as the
+level, *inferred*). Before the 2026-10-06 playtests the port used `Power` both ways,
+so the enemies' Power-0 blows (all of Sam's) never made Raiden react.
 
 * Raiden → soldier: `pl0010` parameters, e.g. 8 for a light slash. Soldiers have
   55–65 hit points, so a light chain kills in 7–8 hits. Hit levels above 4 wear down the
@@ -74,7 +80,7 @@ attacks 0–12, soldiers 0–2, RAY 0–5). Part 1 of the logic pass used `ints[
   `player/damage.rs`): levels 0–3 make no reaction (ten of them make a flinch), 4–5
   the flinch `0xC5`, 6–7 `0xC6`, 8–10 a knock-back / knock-down with its get-up,
   the stagger at 8 weight points within 300 frames, air knock-downs, by the side the
-  attack came from. So the soldiers' Power-0 slashes do not stagger Raiden. Projectiles
+  attack came from. Projectiles
   (bullets, rockets, RAY's beams and missiles) use levels 4 / 6 *(inferred: the bullet
   objects are not traced)*. A reaction ends Blade Mode. Sound: `core_se_dmg_slash`, plus
   `em0010_se_machete_hit` at the soldier.

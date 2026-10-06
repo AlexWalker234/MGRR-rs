@@ -197,6 +197,14 @@ pub struct Cli {
     /// deterministic.
     #[arg(long)]
     pub input_script: Option<PathBuf>,
+    /// Write a playtest report (big hits, stun locks, falls, stuck enemies,
+    /// frame times; `crate::playtest`) to this file.
+    #[arg(long)]
+    pub playtest: Option<PathBuf>,
+    /// Interactive runs: quit after this many seconds of stage (playtests
+    /// of the real frame rate).
+    #[arg(long)]
+    pub exit_after: Option<f32>,
     /// Write the input of the stage session as an input script.
     #[arg(long)]
     pub record_input: Option<PathBuf>,

@@ -232,8 +232,10 @@ requester not.)
 
 ## Damage *(exe, `player/damage.rs`)*
 
-Raiden's damage handler (`0x00C04430`) turns the hit's level byte (the
-attack's `AttackTrack` `Power`, *inferred* copy) into a reaction level:
+Raiden's damage handler (`0x00C04430`) turns the hit's level byte (set by
+the enemy class's attack builder, `docs/combat.md` "Damage", `enemy/hits.rs`)
+and flag words (`+0x8C` bit 28: levels below 6 do nothing; `+0x90` bit 25:
+at least 4, bits 23 / 21: 7, bit 29: 5) into a reaction level:
 0–3 → 0 (no reaction: rumble 0.3, counted), 4–5 → 1 (`0xC5`), 6–7 → 2
 (`0xC6`), 8–10 → 4 (`0xC9`, or `0xCB` one time in three), above 10 none.
 Ten level-0 hits make a level 1, six level-1 reactions a level 2; the
