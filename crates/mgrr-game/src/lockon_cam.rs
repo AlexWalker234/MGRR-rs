@@ -672,7 +672,7 @@ impl LockOnCam {
     /// around the line (from the last one found) whose 5 m sphere cast from
     /// Raiden's chest is free.
     fn step_escape_yaw(&self, v: &mut View, world: Option<&CollisionWorld>) {
-        const OFFS: [f32; 12] = [std::f32::consts::FRAC_PI_6, -std::f32::consts::FRAC_PI_6, 0.0, 1.047_197_6, -1.047_197_6, FRAC_PI_2, -FRAC_PI_2, 2.094_395_2, -2.094_395_2, 2.617_993_8, -2.617_993_8, PI];
+        const OFFS: [f32; 12] = [std::f32::consts::FRAC_PI_6, -std::f32::consts::FRAC_PI_6, 0.0, std::f32::consts::FRAC_PI_3, -std::f32::consts::FRAC_PI_3, FRAC_PI_2, -FRAC_PI_2, 2.094_395_2, -2.094_395_2, 2.617_993_8, -2.617_993_8, PI];
         let w = self.work;
         let d = Vec3::new(w.t.pos.x - w.p.pos.x, 0.0, w.t.pos.z - w.p.pos.z);
         let len = d.length();
