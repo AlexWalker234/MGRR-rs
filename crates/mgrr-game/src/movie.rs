@@ -53,7 +53,7 @@ pub const R00_EVENTS: [(u32, &str); 6] = [
     (0x0020, "pa15.trg #800 SceneMovie at `end` → pa70 train_start"),
     (0x0030, "pa70.trg #85 SceneMovie at `end` → pa50 btl_sam_movie"),
     (0x0040, "pa50.trg #110 MoviePlay when flag 14 (btl_sam_2)"),
-    (0x0042, "after ev0040: the end of R-00 (inferred)"),
+    (0x0042, "pa50 step 4 `0x00D51AB0`: the duel is over (phase 0xF07)"),
 ];
 
 /// What happens after the event.
@@ -103,7 +103,10 @@ pub fn request(world_req: &mut EventRequest, cli: &Cli, event: u32, phase: Optio
     }
     let after = match phase {
         Some(p) => After::Stage(if subphase.is_empty() { format!("p{p:03x}") } else { format!("p{p:03x}:{subphase}") }),
-        None if event == 0x0040 => After::Movie(0x0042),
+        // `pa50.trg` #110 / #120: ev0040 plays inside the stage and the
+        // triggers go on to `btl_sam_2_end` (the duel). DEVIATION: the
+        // movie leaves the stage, so it is loaded again at that sub-phase.
+        None if event == 0x0040 => After::Stage("pa50:btl_sam_2_end".into()),
         None => After::Title,
     };
     world_req.0 = Some(SceneEvent { event, after });

@@ -45,6 +45,10 @@
 //! | `0x4000E` → `0x40012` | `0x004307C0` / `0x00430D10` | knocked back `0x151` → `0x152` → `0x153`, recover `0x15E` → guard stance |
 //! | `0x40013` | `0x0042C180` | his attack parried: `0xCF` `4720` → wait |
 //! | `0x80003` / `0x80006` | `0x0042DF40` / `0x0042E600` | `0xB2` `0041` → wait |
+//! | `0x80000` | `0x0042DC20` / `0x0042DB90` | dodge `0xAE` `2520` (flag 4 → again) |
+//! | `0x80001` / `0x80002` | `0x0042DCD0` / `0x0042DE10`, thinks `0x00434A80` / `0x00434BD0` | side dodges `0xAF` `2530` / `0xB0` `2540` at 1.5× → picker, or the slash `0x3000F` |
+//! | `0x80005` | `0x0042E1C0` | cornered: `0x56` `0250` → `0x57` `0251` (0.2 m a frame sideways) → `0x58` `0252` → wait |
+//! | `0x3000F` | `0x00427FF0` | the dodge's slash `0x4A` `3200` → wait |
 
 use super::em0010::{Caution, Rng, TickIn, TickOut};
 use crate::player::controller::turn_toward;
@@ -100,9 +104,35 @@ pub mod action {
     pub const PARRIED: u32 = 0x40013;
     pub const HOP: u32 = 0x80003;
     pub const HOP_B: u32 = 0x80006;
+    pub const DODGE: u32 = 0x80000;
+    pub const DODGE_R: u32 = 0x80001;
+    pub const DODGE_L: u32 = 0x80002;
+    pub const CORNERED: u32 = 0x80005;
+    pub const DODGE_SLASH: u32 = 0x3000F;
+    /// The guard break (`0x40000`); a dodge out of it is `0x80000`.
+    pub const GUARD_BROKEN: u32 = 0x40000;
 }
 
+/// `0x0041D320`'s probe length `+0x11B4` (`0x0163B568`), height above the
+/// feet (`0x0163B5E0`) and sphere radius (`0x0163B5E4`).
+const PROBE_LEN: f32 = 1.2;
+const PROBE_UP: f32 = 1.0;
+const PROBE_RADIUS: f32 = 0.5;
+
 const DEG: f32 = std::f32::consts::PI / 180.0;
+
+/// `0x00438910`: `+0x1104` from the yaw to Raiden in degrees.
+fn side_of(deg: f32) -> u32 {
+    if (-90.0..0.0).contains(&deg) {
+        1
+    } else if (0.0..=90.0).contains(&deg) {
+        0
+    } else if deg < -90.0 {
+        3
+    } else {
+        2
+    }
+}
 
 fn wrap(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
@@ -172,6 +202,21 @@ pub struct Sam {
     pub duel_time: f32,
     /// `+0x1220`: the duel's taunt has come.
     pub duel_taunt: bool,
+    /// `+0x108C`: how many times in a row the same action was asked for
+    /// (`0x00418000`).
+    pub repeat: u32,
+    /// `+0x10B0`: dodges left before the picker (counted down by the dodge
+    /// thinks; R-00's code paths never set it: 0).
+    pub dodges_left: i32,
+    /// `+0x1104` (`0x00438910`): where Raiden is, by the yaw to him — 0
+    /// front-left 0..90°, 1 front-right −90..0°, 2 back-left, 3 back-right.
+    pub side: u32,
+    /// `0x0041D320`'s four probes (front, back, right, left): blocked.
+    pub blocked: [bool; 4],
+    /// `+0x10B8`: a blow of his would have been lethal (armed after the
+    /// finish, `0x0041EE70`); `+0x121C`: one knocked Raiden back.
+    pub lethal_armed: bool,
+    pub knocked: bool,
 }
 
 impl Sam {
@@ -223,6 +268,12 @@ impl Sam {
             duel: false,
             duel_time: 0.0,
             duel_taunt: false,
+            repeat: 0,
+            dodges_left: 0,
+            side: 0,
+            blocked: [false; 4],
+            lethal_armed: false,
+            knocked: false,
         };
         s.action = action::IDLE;
         s
@@ -258,6 +309,15 @@ impl Sam {
         {
             self.queued = a;
             a = action::DRAW;
+        }
+        if a & 0xFFFF_0000 == 0x80000 || a == action::DODGE_SLASH {
+            debug!("Sam: {a:#x} (side {}, probes {:?}, repeat {})", self.side, self.blocked, self.repeat);
+        }
+        // `0x00418000`: the same action again counts up.
+        if a == self.action {
+            self.repeat += 1;
+        } else {
+            self.repeat = 0;
         }
         if a == action::WAIT {
             // A fresh wait: 0, 15 or 30 frames before it thinks.
@@ -344,6 +404,8 @@ impl Sam {
         }
         if t.present {
             self.bands(&t, dt);
+            self.side = side_of(t.rel_yaw / DEG);
+            self.probe(input.world);
             self.finish_check(input);
             self.think(input, &mut out);
         }
@@ -475,8 +537,115 @@ impl Sam {
                     self.set_wait();
                 }
             }
+            action::DODGE_R | action::DODGE_L => self.think_dodge(input),
+            action::DODGE => {
+                // `0x0042DB90`: in the cancel window (flag 4) the second
+                // dodge in a row, or one far from Raiden, ends in the wait.
+                if self.flag(4) && self.step != 0 && (self.repeat == 2 || (self.band == 2 && self.finished())) {
+                    self.set_wait();
+                }
+            }
             _ => {}
         }
+    }
+
+    /// `0x00434A80` (right) / `0x00434BD0` (left): in the dodge's cancel
+    /// window (flag 4), outside the duel, the picker — or, for one dodge in
+    /// five to the right / one in two to the left with Raiden within 2 m,
+    /// the slash `0x3000F`.
+    fn think_dodge(&mut self, input: &TickIn) {
+        if !self.flag(4) || self.step == 0 || self.duel {
+            return;
+        }
+        self.dodges_left -= 1;
+        if self.dodges_left > 0 {
+            self.set_wait();
+            return;
+        }
+        let slash = if self.action == action::DODGE_R { self.rng.int(0, 4) >= 4 } else { self.rng.int(0, 1) != 0 };
+        if slash && input.target.dist2.sqrt() < 2.0 {
+            self.request(action::DODGE_SLASH);
+            return;
+        }
+        self.pick();
+    }
+
+    /// `0x0041D7E0`: Raiden is attacking with Sam in front of him (within
+    /// ±90° of his facing). *Inferred*: the exe asks Raiden for his current
+    /// attack (vtable +4 / `0x00DD6D80`, `+0xB78`) and that his action is
+    /// not `0x2D`; the port's "Raiden is attacking" stands for both.
+    fn under_attack(&self, t: &super::em0010::TargetInfo) -> bool {
+        if !t.present || !t.attacking {
+            return false;
+        }
+        let d = self.body.pos - t.pos;
+        let a = wrap(d.x.atan2(d.z) - t.yaw);
+        (-std::f32::consts::FRAC_PI_2..=std::f32::consts::FRAC_PI_2).contains(&a)
+    }
+
+    /// `0x0041D320`: the probes Sam's dodges read (`0x0041BE30`): spheres of
+    /// 0.5 m, 1 m above his feet, 1.2 m to the front, back, right and left.
+    /// DEVIATION (*inferred* timing): the exe casts one every 5 frames in
+    /// turn and reads the last results; the port casts all four each tick.
+    fn probe(&mut self, world: &crate::collision::CollisionWorld) {
+        let rot = Quat::from_rotation_y(self.yaw);
+        let from = self.body.pos + Vec3::Y * PROBE_UP;
+        // Local +X is Sam's left (the exe's "Sam View Left" probe is +X).
+        let dirs = [Vec3::Z, -Vec3::Z, -Vec3::X, Vec3::X];
+        for (b, d) in self.blocked.iter_mut().zip(dirs) {
+            *b = world.sweep_sphere_except(from, PROBE_RADIUS, rot * d * PROBE_LEN, crate::collision::CollisionWorld::invisible_wall).is_some();
+        }
+    }
+
+    /// `0x0041BE30` (R-00): the dodge `want`, or the one the probes leave
+    /// room for. In the duel the idle instead (the exe's `0x80007` there is
+    /// not ported). DEVIATION: the throw `0x30021` (a chance in 7, or 16
+    /// before the finish, with Raiden's `+0x1E4` between −160° and −20°)
+    /// is not ported.
+    fn dodge(&mut self, want: u32) {
+        if self.duel {
+            self.request(action::IDLE);
+            return;
+        }
+        let [_front, back, right, left] = self.blocked;
+        if self.repeat > 1 && matches!(self.action, action::DODGE_R | action::DODGE_L) {
+            self.request(action::HOP);
+        }
+        let mut a = want;
+        if self.blocked.iter().all(|&b| b) {
+            a = action::CORNERED;
+        }
+        a = match a {
+            action::DODGE | action::HOP if back => {
+                if !right {
+                    action::DODGE_R
+                } else if !left {
+                    action::DODGE_L
+                } else {
+                    a
+                }
+            }
+            action::DODGE_R if right => {
+                if !left {
+                    action::DODGE_L
+                } else if !back {
+                    action::HOP
+                } else {
+                    a
+                }
+            }
+            action::DODGE_L if left => {
+                if !right {
+                    action::DODGE_R
+                } else if !back {
+                    action::HOP
+                } else {
+                    a
+                }
+            }
+            _ => a,
+        };
+        self.request(a);
     }
 
     /// `0x00422950`: out of reach for 5 s and before the time is up, Sam
@@ -556,6 +725,19 @@ impl Sam {
                         self.pick();
                     }
                 }
+            }
+        }
+        // Raiden swings at him from in front: a dodge away from the side
+        // Raiden is on (it replaces this frame's request, if any).
+        if self.band == 0 && self.under_attack(&t) {
+            match self.action {
+                action::DODGE_R | action::DODGE_L => {
+                    // `DAT_01B7B914 & 0xC0` clear (*inferred* in R-00):
+                    // `0x0042D970(0x80003)`, the hop.
+                    self.request(action::HOP);
+                }
+                action::GUARD_BROKEN => self.dodge(action::DODGE),
+                _ => self.dodge(if matches!(self.side, 0 | 2) { action::DODGE_R } else { action::DODGE_L }),
             }
         }
         self.timer -= dt;
@@ -1005,6 +1187,88 @@ impl Sam {
                     self.set_wait();
                 }
             }
+            action::DODGE_R | action::DODGE_L => {
+                // `0x0042DCD0` / `0x0042DE10`: the dodge at 1.5×; in the
+                // move window (flag 0) he keeps facing Raiden (the right one
+                // only the first time in a row).
+                if self.step == 0 {
+                    self.play(if self.action == action::DODGE_R { 0xAF } else { 0xB0 }, 0.2);
+                    self.step = 1;
+                } else {
+                    self.speed = 1.5;
+                    if self.finished() {
+                        self.set_wait();
+                    }
+                }
+                if (self.action == action::DODGE_L || self.repeat < 1) && self.flag(0) {
+                    self.turn(0.4, 1.745e-4, 20.0 * DEG);
+                }
+            }
+            action::DODGE => {
+                // `0x0042DC20`: after the action timer, `0xAE` at 1.5×; flag
+                // 4 asks for another.
+                if self.step == 0 {
+                    if self.timer > 0.0 {
+                        self.timer -= dt;
+                    } else {
+                        self.play(0xAE, 0.2);
+                        self.step = 1;
+                    }
+                } else {
+                    self.speed = 1.5;
+                    if self.flag(4) {
+                        self.request(action::DODGE);
+                    }
+                }
+            }
+            action::CORNERED => match self.step {
+                // `0x0042E1C0`.
+                0 => {
+                    self.play(0x56, 0.2);
+                    self.step = 1;
+                }
+                1 => {
+                    if self.finished() {
+                        self.step = 2;
+                    }
+                    self.timer = 60.0;
+                }
+                2 => {
+                    self.play(0x57, 0.2);
+                    self.step = 3;
+                }
+                3 => {
+                    // Facing Raiden, 0.2 m a frame along his local +X.
+                    if let Some(p) = self.face {
+                        let d = p - self.body.pos;
+                        self.yaw = d.x.atan2(d.z);
+                    }
+                    let side = Quat::from_rotation_y(self.yaw) * Vec3::X * 0.2 * dt;
+                    physics::move_shape(input.world, &CAPSULE, &mut self.body, side, dt / 60.0, 0.0);
+                    if self.finished() {
+                        self.step = 4;
+                    }
+                }
+                4 => {
+                    self.play(0x58, 0.2);
+                    self.step = 5;
+                }
+                _ => {
+                    if self.finished() {
+                        self.set_wait();
+                    }
+                }
+            },
+            action::DODGE_SLASH => {
+                // `0x00427FF0`.
+                if self.step == 0 {
+                    self.play(0x4A, 0.2);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+                self.turn(0.1, 1.745e-4, 5.0 * DEG);
+            }
             _ => self.set_wait(),
         }
     }
@@ -1132,11 +1396,14 @@ impl Sam {
 
     /// `0x0041DBB0`, polled by `pa50`'s step `0x00D47A60` in `btl_sam_2`
     /// (then `0x00D47AA0` raises phase flag 0xE: Sam's victory, ev0040):
-    /// twice battle parameter `0x58` seconds after the finish. (*Inferred*:
-    /// its other branch — Raiden within √3.5 m in a state the exe reads
-    /// from `+0x121C` / Raiden's `+0xB78` — is not taken.)
-    pub fn second_fight_over(&self) -> bool {
-        self.ending && self.clock > self.taunt_until_end * 2.0
+    /// Raiden within √3.5 m after one of Sam's blows knocked him back
+    /// (`+0x121C`) — with the blow armed (`+0x10B8`; *inferred*: Raiden's
+    /// vtable +0x1FC taken as true), Raiden attacking (`+0xB78`) or Sam in
+    /// an attack (`0x004183F0`) — or twice battle parameter `0x58` seconds
+    /// after the finish.
+    pub fn second_fight_over(&self, dist2: f32, raiden_attacking: bool) -> bool {
+        let near = dist2 < 3.5 && self.knocked && (self.lethal_armed || raiden_attacking || (self.attacking() && self.motion.cur.as_ref().is_some_and(|t| t.frame > 0.0)));
+        near || (self.ending && self.clock > self.taunt_until_end * 2.0)
     }
 
     /// His attack parried (`0x00422E80` with result 4): the recoil `0x40013`.

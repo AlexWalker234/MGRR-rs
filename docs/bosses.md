@@ -506,14 +506,40 @@ frames (`0x004377C0`), then strikes from the taunt when Raiden is within √1.5 
 (`0x00436300` → `0x00426760`: the taunt slash `0x30022` before 700, else slashes or the
 spin); he never flinches (`0x0041BB80`).
 
+### Dodges *(exe)*
+
+In the battle wait (`0x00437160`), near (band 0) with Raiden swinging at him from in
+front (`0x0041D7E0`: Sam within ±90° of Raiden's facing, Raiden in an attack), Sam
+dodges away from Raiden's side (`+0x1104` from the yaw to Raiden, `0x00438910`: 0 / 2
+→ `0x80001` `0xAF` `2530`, 1 / 3 → `0x80002` `0xB0` `2540`, at 1.5×). Four probe
+spheres (`0x0041D320`: 0.5 m, 1 m up, 1.2 m front / back / right / left) pick another
+way out (`0x0041BE30`): the other side, the hop back `0x80003`, or cornered `0x80005`
+(`0x56`..`0x58`). A dodge's cancel window (flag 4, thinks `0x00434A80` / `0x00434BD0`)
+goes to the picker, or with Raiden within 2 m (one in five right, one in two left) to
+the slash `0x3000F` (`0x4A` `3200`).
+
+### After the finish: no lethal blow, and the duel's end *(exe)*
+
+After the finish (`+0x1200`), a blow of Sam's that would kill Raiden is armed
+(`0x0041EE70`, `+0x10B8`) and his hit hook (`0x004213B0`, vtable +0x1A0) knocks Raiden
+back (`0xC9`) instead, noting it (`+0x121C`). Fight 2 is over (`0x0041DBB0`) when Raiden
+is within √3.5 m after such a knock-back, or after twice parameter `0x58`. In the duel
+the triggers teleport Raiden in front of Sam (`TeleportIndex` 0 → `pa50_pos.bxm`
+`TriggerPos` 0) and `pa50`'s step 4 (`0x00D51AB0`) ends it: once Sam's `+0x120C` is set
+(Raiden in `0xC9`..`0xCB` during the duel, `0x004377C0`) and Raiden is on his feet again,
+the phase jumps to `0xF07` "START" with scene event `0x42` and raises phase flag 0x10.
+The same hook turns his thrust / lunge / counter `0x30014` / `0x30016` / `0x30029` into
+the grabs `0x30015` / `0x30017` / `0x3002A` (Raiden's vtable +0x150 with `0x1E` / `0x1F`
+/ `0x23`), and in the duel before 700 frames forces Raiden's `0xF3`.
+
 ### Not ported yet
 
 The paired events with Raiden (`0x2000xx`, e.g. `0x004198F0` with Raiden's
-`Pl0010_9290`.. motions, flag 7 too), the grabs / QTEs `0x7xxxx`, the guard breaks
-`0x1000xx`, the dodges `0x80001` / `0x80002` (`0x0041BE30`, `0x0042D970`), the rush's
-`em0020_fireSlash` ground check (`0x0041F350`), the battle intro of the event `0x1000`,
-Raiden's own states the finish tests (`+0xB78`, `0x004183F0`, vtable `+0x14C`), and
-how the duel ends after ev0040 (the movie ev0042 follows; the port goes to the title).
+`Pl0010_9290`.. motions, flag 7 too), the grabs (`0x30015` / `0x30017` / `0x3002A` and
+Raiden's side of them), the QTEs `0x7xxxx`, the guard breaks `0x1000xx`, the throw
+`0x30021`, the duel's `0xF3`, the rush's `em0020_fireSlash` ground check (`0x0041F350`),
+the battle intro of the event `0x1000`, and phase `0xF07` after ev0042 (the port goes to
+the title).
 
 ### Deviations (Sam)
 
@@ -522,6 +548,7 @@ how the duel ends after ev0040 (the movie ev0042 follows; the port goes to the t
 * **The first Sam leaves** at `btl_sam_2_start` (corps 0 hidden): the exe's
   `EnemyNotSetByNumber(0)` (#105) shows he is gone by then; who removes him (the
   `cf00` event) is not traced.
-* **Fight 2's end** uses only the clock branch of `0x0041DBB0`; its other branch
-  (Raiden near in a state from `+0x121C` / his `+0xB78`) is not taken.
+* **Fight 2's end**: Raiden's vtable +0x1FC in `0x0041DBB0` is taken as true; the
+  lethal blow is armed when it lands (the exe arms it when the attack starts).
+* **ev0040** plays outside the stage, which is then loaded again at `btl_sam_2_end`.
 * **Flinch overrides** `+0x10E4` / `+0x10B4` of `0x0041BB80` stay off.

@@ -300,7 +300,11 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x0041DD40` | distance band `+0x1108` | translated | `Sam::bands` |
 | `0x00418510` | the taunting is over | translated | `Sam::time_up` |
 | `0x004215F0` | idle think | translated | incl. the duel branch |
-| `0x00437160` | battle-wait think | partial | turn / picker / back to idle; the `0x0041D7E0` dodge branch (`0x8000x`) not |
+| `0x00437160` | battle-wait think | translated | turn / picker / back to idle / the dodge branch (`DAT_01B7B914` taken as clear) |
+| `0x0041D7E0`, `0x0041BE30`, `0x0041D320`, `0x00438910` (side) | under attack, dodge choice, probes, Raiden's side | partial | probes cast every tick (exe: one per 5 frames); the throw `0x30021` not |
+| `0x0042DC20`, `0x0042DCD0`, `0x0042DE10`, `0x0042E1C0`, `0x00427FF0`, `0x0042DB90`, `0x00434A80`, `0x00434BD0` | dodges, cornered, dodge slash and their thinks | translated | `Sam::dodge`, `think_dodge` |
+| `0x004213B0`, `0x0041EE70` (part) | hit hook, lethal arming | partial | the knock-back `0xC9` and `+0x121C`; the grabs and the duel's `0xF3` not |
+| `0x00D51AB0`, `0x00D67150` (step 4) | the duel's end | translated | `radio::pa50_script`: ev0042 then the title (phase `0xF07` not ported) |
 | `0x004374D0` | turn think | translated | the `+0xAA0` test read as the angle (*inferred*) |
 | `0x00436300` | taunt think | translated |  |
 | `0x00421B90` | sheathe think | partial | near → wait; Raiden's `+0x354` / `0x00416D50` tests not |
@@ -322,9 +326,9 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x0042FDD0`, `0x00430030`, `0x00430290`, `0x004306B0`, `0x004307C0`, `0x00430D10`, `0x0042C180` | counters, flinch, knockback, recover, parried | translated |  |
 | `0x00D51790` | `pa50` sub-phase script | partial | `radio::pa50_script`: half life, the duel flag, Raiden at 1; the camera (`0x00A4D790`) and Raiden's `0x00D44940` / `0x00B8A040` not |
 | `0x00D47A60`, `0x00D47AA0` | `pa50` steps | translated | flag 0xE once `0x0041DBB0` holds |
-| `0x0041DB20`, `0x0041DBB0` | after the finish; fight 2 over | partial | `start_after_finish`, `second_fight_over` (clock branch only) |
+| `0x0041DB20`, `0x0041DBB0` | after the finish; fight 2 over | translated | `start_after_finish`, `second_fight_over` (Raiden's vtable +0x1FC taken as true) |
 | `0x004198F0` and the `0x2000xx` handlers | paired events with Raiden | not started |  |
-| `0x7xxxx`, `0x1000xx`, `0x80001` / `0x80002` | grabs, guard breaks, dodges | not started |  |
+| `0x7xxxx`, `0x1000xx` | QTEs, guard breaks | not started |  |
 
 ## Front-end, saves, HUD (subsystem 17)
 

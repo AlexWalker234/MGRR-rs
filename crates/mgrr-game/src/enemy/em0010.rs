@@ -196,6 +196,10 @@ pub struct TargetInfo {
     /// The target is attacking this soldier (`+0x13C4`, the player's attack
     /// list `0x00AA9120`).
     pub attacking_me: bool,
+    /// The target's facing (its `+0x94` yaw) and whether it is in an attack
+    /// at all (Raiden's `+0xB78`, read by Sam's dodge test `0x0041D7E0`).
+    pub yaw: f32,
+    pub attacking: bool,
 }
 
 /// Per-tick input the world gives a soldier.

@@ -404,6 +404,10 @@ pub struct Controller {
     /// lethal hit leaves 1 hit point and sets `lethal_hit` instead.
     pub undying: bool,
     pub lethal_hit: bool,
+    /// The next enemy hit knocks Raiden back (`0xC9`) and cannot kill him:
+    /// Sam's hit hook `0x004213B0` after his finish, when the blow would be
+    /// lethal (`+0x10B8`, armed in `0x0041EE70`).
+    pub forced_knockback: bool,
     /// This tick's combat input (set by `player_tick` before `tick`).
     pub combat: CombatIn,
     /// Frames since the parry stance started.
@@ -610,6 +614,7 @@ impl Controller {
             hp: MAX_HP,
             undying: false,
             lethal_hit: false,
+            forced_knockback: false,
             combat: CombatIn::default(),
             guard_frames: 0.0,
             invincible: 0.0,
@@ -819,7 +824,8 @@ impl Controller {
         // The damage handler (`0x00C04430`, `player::damage`): hit points
         // (`vtable +0x30C`), then the reaction from the hit level.
         use super::damage::{self as dmg, HitIn};
-        self.hp = (self.hp - damage).max(0);
+        let forced = std::mem::take(&mut self.forced_knockback);
+        self.hp = (self.hp - damage).max(if forced { 1 } else { 0 });
         if self.undying && self.hp == 0 {
             self.hp = 1;
             self.lethal_hit = true;
@@ -830,7 +836,12 @@ impl Controller {
         let dir = wrap_angle(yaw_to + std::f32::consts::PI);
         let armor = f0 & (1 << 8) != 0;
         let airborne = self.act.airborne() || (self.act == Act::Damage && self.damage_action == 0xD5);
-        let r = self.damage.react(HitIn { level, dir, damage }, armor, airborne, &mut self.rng);
+        let mut r = self.damage.react(HitIn { level, dir, damage }, armor, airborne, &mut self.rng);
+        if forced {
+            // `0x004213B0` → `FUN_00BF54E0(0xC9)`: the knock-back.
+            r.action = Some(0xC9);
+        }
+        debug!("Raiden hit: level {level}, damage {damage}, reaction {:?}", r.action);
         self.rumble = r.rumble;
         if self.hp <= 0 {
             // Out of life: the hit stop (45 frames at 0.1) and death `0xDA`.

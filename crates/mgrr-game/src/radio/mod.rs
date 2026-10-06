@@ -71,6 +71,11 @@ pub struct Radio {
     /// Codec sequences started by other systems this tick (cutscenes'
     /// control commands, `crate::cutscene`).
     pub calls: Vec<String>,
+    /// `<phase>_pos.bxm` `TriggerPos` (eId → position, yaw `eW`), the
+    /// targets of `TeleportIndex`.
+    pub positions: Vec<(u32, Vec3, f32)>,
+    /// A teleport the triggers asked for this tick (`apply_teleport`).
+    pub teleport: Option<(Vec3, f32)>,
 }
 
 impl Radio {
@@ -88,7 +93,7 @@ impl Plugin for RadioPlugin {
         app.init_resource::<PhaseFlags>()
             .add_systems(
                 FixedUpdate,
-                (collect_flags, run_triggers, pa50_script, run_codec)
+                (collect_flags, run_triggers, apply_teleport, pa50_script, run_codec)
                     .chain()
                     .after(crate::combat::resolve)
                     .after(crate::boss::boss_tick)
@@ -144,6 +149,19 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
         }
         None => None,
     };
+    // `<phase>_pos.bxm`: the trigger positions (`TeleportIndex`).
+    let mut positions = Vec::new();
+    if let Some(b) = dat.get(&format!("{phase}_pos.bxm")) {
+        if let Ok(bxm) = mgrr_formats::bxm::Bxm::parse(b) {
+            if let Some(list) = bxm.root.find("TriggerPos") {
+                for n in list.children_named("TriggerPos") {
+                    let f = |k: &str| n.child_text(k).and_then(|t| t.trim().parse::<f32>().ok()).unwrap_or(0.0);
+                    let id = n.child_text("eId").and_then(|t| t.trim().parse::<u32>().ok()).unwrap_or(0);
+                    positions.push((id, Vec3::new(f("eX"), f("eY"), f("eZ")), f("eW")));
+                }
+            }
+        }
+    }
     let scripted = cli
         .codec_at
         .iter()
@@ -168,6 +186,8 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
         arm_run: false,
         members: HashMap::new(),
         calls: Vec::new(),
+        positions,
+        teleport: None,
     });
     Ok(())
 }
@@ -286,6 +306,13 @@ fn run_triggers(
             Out::EnemyByNumber(p) => corps_req.0.push(p.first().copied().unwrap_or(0) as usize),
             // DEVIATION: the area → barrier link is not traced; every
             // `_bar_` body follows the areas (R-00 has one, area 1).
+            Out::Teleport(i) => match radio.positions.iter().find(|p| p.0 == i) {
+                Some(&(_, pos, yaw)) => {
+                    info!("teleport {i}: player to {pos:?}");
+                    radio.teleport = Some((pos, yaw));
+                }
+                None => warn!("teleport {i}: no TriggerPos"),
+            },
             Out::BattleArea { area, on } => {
                 let n = world.as_mut().map_or(0, |w| w.set_bodies(crate::collision::CollisionWorld::barrier, on));
                 info!("battle area {area} {}: {n} barrier bodies", if on { "on" } else { "off" });
@@ -332,7 +359,16 @@ fn run_triggers(
 ///   Sam's victory, from `pa50.trg` #110).
 /// * `btl_sam_2_end` / `btl_sam_3`: the duel flag (`DAT_01BEA090` |= 0x10)
 ///   and Raiden at 1 hit point.
-fn pa50_script(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut brains: Query<(&mut Enemy, &mut Visibility, &mut Brain)>, mut player: Query<&mut crate::player::controller::Controller>, mut last: Local<String>) {
+#[allow(clippy::too_many_arguments)]
+fn pa50_script(
+    mut radio: ResMut<Radio>,
+    mut flags: ResMut<PhaseFlags>,
+    mut brains: Query<(&mut Enemy, &mut Visibility, &mut Brain)>,
+    mut player: Query<&mut crate::player::controller::Controller>,
+    mut scene: ResMut<crate::movie::SceneCalls>,
+    mut duel_hit: Local<bool>,
+    mut last: Local<String>,
+) {
     let Some(t) = radio.triggers.as_mut() else { return };
     if t.phase != "pa50" {
         t.entered.clear();
@@ -386,14 +422,58 @@ fn pa50_script(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut brai
     // *Inferred*: fight 2 cannot be lost — `0x0041DBB0`'s other branch ends
     // it with Raiden near Sam in a downed state (his `+0xB78` / vtable
     // `+0x1FC`, not traced); here a lethal hit leaves 1 hit point and ends it.
+    let duel = flags_duel(&brains);
     let lethal = player.iter_mut().any(|mut c| {
-        c.undying = sub == "btl_sam_2";
+        // *Inferred*: the duel cannot be lost either (the exe calls Raiden's
+        // vtable +0x388(0) when it starts, not traced): a lethal hit leaves
+        // 1 hit point.
+        c.undying = sub == "btl_sam_2" || duel;
         std::mem::take(&mut c.lethal_hit)
     });
-    if sub == "btl_sam_2" && !flags.get(0xE) && (lethal || brains.iter().any(|(en, _, b)| en.active && matches!(&*b, Brain::Sam(s) if s.second_fight_over()))) {
+    // The duel's end (`0x004377C0` → Sam's `+0x120C`, then `pa50` step 4
+    // `0x00D51AB0`): once Sam has knocked Raiden back or down (his reactions
+    // `0xC9`..`0xCB`) and Raiden is back on his feet (action 0 / 2: idle,
+    // run), the phase jumps to `0xF07` "START" with scene event `0x42`
+    // and raises phase flag 0x10. DEVIATION: phase `0xF07` is not ported;
+    // after ev0042 the port goes to the title.
+    if duel {
+        use crate::player::controller::Act;
+        for c in player.iter() {
+            if c.act == Act::Damage && (0xC9..=0xCB).contains(&c.damage_action) {
+                *duel_hit = true;
+            }
+        }
+        let up = player.iter().any(|c| matches!(c.act, Act::Idle | Act::Run));
+        if *duel_hit && up && !flags.get(0x10) {
+            info!("pa50: the duel is over: phase 0xF07 with ev0042 (phase flag 0x10)");
+            flags.set(0x10);
+            scene.0.push(crate::movie::SceneCall::Movie { event: 0x42, phase: None, subphase: String::new() });
+        }
+    } else {
+        *duel_hit = false;
+    }
+    let (raiden_pos, raiden_attacking) = player.iter().next().map_or((Vec3::ZERO, false), |c| (c.body.pos, matches!(c.act, crate::player::controller::Act::Attack { .. })));
+    let over = brains.iter().any(|(en, _, b)| en.active && matches!(&*b, Brain::Sam(s) if s.second_fight_over((s.body.pos - raiden_pos).length_squared(), raiden_attacking)));
+    if sub == "btl_sam_2" && !flags.get(0xE) && (lethal || over) {
         info!("pa50: Sam's victory (phase flag 0xe{})", if lethal { ", Raiden downed" } else { "" });
         flags.set(0xE);
     }
+}
+
+/// `TeleportIndex`: Raiden to the trigger position, facing its yaw.
+/// DEVIATION (*inferred*): `eW` read as the yaw in the port's convention
+/// (the exe's `cActTeleportIndex` was not traced).
+fn apply_teleport(mut radio: ResMut<Radio>, mut player: Query<&mut crate::player::controller::Controller>) {
+    let Some((pos, yaw)) = radio.teleport.take() else { return };
+    for mut c in &mut player {
+        c.body.pos = pos;
+        c.yaw = yaw;
+    }
+}
+
+/// Sam's duel flag (`DAT_01BEA090` bit 0x10).
+fn flags_duel(brains: &Query<(&mut Enemy, &mut Visibility, &mut Brain)>) -> bool {
+    brains.iter().any(|(en, _, b)| en.active && matches!(&*b, Brain::Sam(s) if s.duel))
 }
 
 /// The codec manager's frame.

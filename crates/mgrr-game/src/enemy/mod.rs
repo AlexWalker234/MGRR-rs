@@ -955,6 +955,8 @@ pub fn enemy_tick(
                     let fwd = Vec3::new(status.yaw.sin(), 0.0, status.yaw.cos());
                     back.length() < 4.0 && back.normalize_or_zero().dot(fwd) > 0.5
                 },
+                yaw: status.yaw,
+                attacking: combat.player_attacking,
             }
         } else {
             em0010::TargetInfo::default()
