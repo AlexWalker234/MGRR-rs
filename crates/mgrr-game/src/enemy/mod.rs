@@ -1103,6 +1103,9 @@ pub fn enemy_tick(
         if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
             let owner = crate::fx::owner_of(e);
             let fired = brain.motion().effects_fired.clone();
+            for &id in &out.effects_stop {
+                fx.stop_id(owner, id, 0.0, 0.0);
+            }
             let mkey = crate::fx::motion_key(brain.motion());
             fx.release_motion(owner, mkey);
             if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {

@@ -34,9 +34,9 @@
 //! play the motion of the nearest weight. Head IK, the beam bullets' own
 //! drawing and the leap curve (`0x00AFB2B0`) are approximated (inferred).
 
-use super::em0010::{Caution, Rng, TickIn, TickOut};
+use super::em0010::{Caution, Rng, TargetInfo, TickIn, TickOut};
 use crate::player::controller::turn_toward;
-use crate::player::motion::{AttackSeq, MotionLib, MotionPlayer, Track};
+use crate::player::motion::{AttackSeq, Lean, MotionLib, MotionPlayer, Track, LEAN_RANGE};
 use crate::player::physics::{self, Body, CapsuleShape};
 use bevy::prelude::*;
 use mgrr_anim::Pose;
@@ -52,6 +52,9 @@ pub const RAY01: u32 = 0x20200;
 pub const RAY02: u32 = 0x2020A;
 /// Raiden's locator in RAY's paired motions (bone `0xF00`).
 pub const PARTNER_BONE: i16 = 0xF00;
+/// Bone 6: the head's top (the "Ray" probe `0x00AEAFE0`, the part
+/// camera of the head's QTE).
+pub const HEAD_TOP_BONE: i16 = 0x006;
 /// The head (the laser's muzzle, bone `0x00A`, after `0x009`).
 pub const HEAD_BONE: i16 = 0x00A;
 pub const NECK_BONE: i16 = 0x009;
@@ -232,8 +235,8 @@ pub struct Ray {
     /// Attack cooldown `+0xDD8` and the roar's `+0xDD4` (frames).
     pub cooldown: f32,
     pub roar_cooldown: f32,
-    /// Pattern cursors `+0x2014` / `+0x2018` / `+0x201C`.
-    pub pattern: [u32; 3],
+    /// Pattern cursors `+0x2014` / `+0x2018` / `+0x201C` / `+0x2020`.
+    pub pattern: [u32; 4],
     /// Hits per part (`+0x1D24` body, `+0x1D28` right leg, `+0x1D2C` left)
     /// and this frame's hits (`+0x1D40` / `+0x1D4C` / `+0x1D48`).
     pub part_hits: [i32; 3],
@@ -337,6 +340,51 @@ pub struct Ray {
     /// Pools broken once (`+0x751` body, `+0x74E` right, `+0x74F` left):
     /// their effect plays only the first time.
     pub broke_once: [bool; 3],
+    /// `+0x1F98`: Raiden parried one of RAY's attacks (`0x00AE9670`, the
+    /// result bits `0xE` for hit kinds `0xAF`..`0xB5`): the attacks read it
+    /// for their reaction and part-QTE window.
+    pub parried_flag: bool,
+    /// `+0x1D20` (and `+0x1D1C`): an attack of RAY's hit Raiden
+    /// (`0x00AE9670` result bit 1); the stomps stop and do not chain.
+    pub hit_target: bool,
+    /// `+0x1F9C` / `+0x1FA0`: frames the "Ray" probe ahead of the head found
+    /// the stage (`0x00AEAFE0`), held for 10 frames after the last hit.
+    pub blocked_ahead: u32,
+    pub blocked_hold: u32,
+    /// `+0x202C`: the stomps' follow-up counter (jump / missiles in turn,
+    /// `0x00AEC5E0`).
+    pub stomp_chain: u32,
+    /// `+0x21DC` / `+0x21E0`: the walk mode (1 for 900 frames, then 2 for
+    /// 1200, alternating; `0x00AEAFE0`) and its clock.
+    pub walk_mode: u32,
+    pub walk_mode_time: f32,
+    /// `+0x1F94`: frames walked (`0x00AEBD10`).
+    pub walk_time: f32,
+    /// `+0x2044` / `+0x2048`: the action that asked for the leap (3: a
+    /// charge turned into a leap by `0x00AE9920`); read back after it.
+    pub leap_from: i32,
+    pub leap_from_prev: i32,
+    /// `+0x924`: the blend node's parameter of the current action (the
+    /// stomps' distance layers).
+    pub blend_w: f32,
+    /// `0x00AC80A0`'s first argument this frame: the root motion's scale.
+    pub root_scale: f32,
+    /// The hop back's direction (`+0x920`: the facing + pi at its start).
+    pub hop_yaw: f32,
+    /// The leap's Bezier path (`0x00AFB2B0`: 7 points, two cubic segments),
+    /// its parameter `[0x24A]` (0..2), its length in frames `[0x24B]` and the
+    /// parameter of the last frame (`+0x2200`, for the drift `0x00AEBE20`).
+    pub leap_curve: Option<[Vec3; 7]>,
+    pub leap_t: f32,
+    pub leap_frames: f32,
+    pub leap_prev_t: f32,
+    /// The blade slam's QTE area (`0x00AF2B30`: kind `0x14`, type 9 at
+    /// bone `0xF00` + (0, 0, 8.7), radius 14, height 2.5) while its flag
+    /// 0x19 is up; read by `crate::boss`.
+    pub blade_area: Option<Vec3>,
+    /// Own effects to stop (vtable `+8` of an effect controller, e.g. the
+    /// laser's glow on `+0x1590` when the beam starts).
+    pub fx_stop: Vec<u32>,
 }
 
 /// The armour debris object of a cut region (`0x00AFB7A0`) and the meshes
@@ -482,6 +530,34 @@ fn pool(p: &BattleParams, id: u32, difficulty: u32) -> i32 {
     (if v > 0.0 { v } else { r.floats[0] }).round().max(1.0) as i32
 }
 
+/// The leap's path (`0x00AFB2B0`): seven control points of two cubic
+/// Bezier segments from `from` to `to`. The apex is the middle raised to
+/// `from`'s height + 30 m (35 beyond 60 m); either side of it the points a
+/// sixth of the leap away; the second and sixth points a sixth of the
+/// leap's length from the ends toward their neighbours.
+pub fn leap_curve(from: Vec3, to: Vec3) -> [Vec3; 7] {
+    let d = to - from;
+    let len = d.length();
+    let h = if len > 60.0 { 35.0 } else { 30.0 };
+    let apex = Vec3::new((from.x + to.x) * 0.5, from.y + h, (from.z + to.z) * 0.5);
+    let a = apex - d / 6.0;
+    let b = apex + d / 6.0;
+    let p1 = from + (a - from).normalize_or(Vec3::Y) * (len / 6.0);
+    let p5 = to + (b - to).normalize_or(Vec3::Y) * (len / 6.0);
+    [from, p1, a, apex, b, p5, to]
+}
+
+/// The leap path at parameter `t` in 0..2 (`0x00A581B0` with no distance:
+/// segment `floor(t)` at `t - floor(t)`, a cubic Bezier `0x00A56C00`).
+pub fn bezier2(c: &[Vec3; 7], t: f32) -> Vec3 {
+    let t = t.clamp(0.0, 2.0);
+    let i = (t.floor() as usize).min(1);
+    let u = t - i as f32;
+    let (p0, p1, p2, p3) = (c[i * 3], c[i * 3 + 1], c[i * 3 + 2], c[i * 3 + 3]);
+    let v = 1.0 - u;
+    p0 * (v * v * v) + p1 * (3.0 * u * v * v) + p2 * (3.0 * u * u * v) + p3 * (u * u * u)
+}
+
 impl Ray {
     /// `0x00AF6E90` (`Em0200` startup) / `0x0054D190` (`Em020a`): hit points
     /// param `0x22` (3000) with `SetType` 0, else `0x23`; the roof body
@@ -520,7 +596,7 @@ impl Ray {
             count3: 0,
             cooldown: 0.0,
             roar_cooldown: 0.0,
-            pattern: [0; 3],
+            pattern: [0; 4],
             part_hits: [0; 3],
             hit_now: [false; 3],
             pools: pools_max,
@@ -577,6 +653,26 @@ impl Ray {
             body_breaks: 0,
             fx_owned: Vec::new(),
             run: false,
+            parried_flag: false,
+            hit_target: false,
+            blocked_ahead: 0,
+            blocked_hold: 0,
+            stomp_chain: 0,
+            // `0x00AF6E90`: `+0x21DC` = 1 (its clock 0).
+            walk_mode: 1,
+            walk_mode_time: 0.0,
+            walk_time: 0.0,
+            leap_from: -1,
+            leap_from_prev: -1,
+            blend_w: 0.0,
+            root_scale: 1.0,
+            hop_yaw: 0.0,
+            leap_curve: None,
+            leap_t: 0.0,
+            leap_frames: 60.0,
+            leap_prev_t: 0.0,
+            blade_area: None,
+            fx_stop: Vec::new(),
         };
         // The fight starts with RAY's roar (the entrance cutscene's end,
         // *inferred*: the exe's startup requests the wait `0x05`).
@@ -697,10 +793,18 @@ impl Ray {
         self.finished()
     }
 
-    /// The posture pair (`00xx` far / `02xx` near, `0x00AECFE0`).
+    /// The posture pair (`00xx` far / `02xx` near): `FUN_00A9F4C0` + two
+    /// children at positions 0 (far) and 1 (near), the parameter `+0x1D10`
+    /// (`0x00AECFE0`). Built on `motion::Lean` with the far motion at its
+    /// centre and the near one at +60.
     fn play_pair(&mut self, far: u32, near: u32, blend: f32, speed: f32) {
-        let id = if self.posture > 0.5 { near } else { far };
-        self.play(id, blend, speed);
+        if !self.play(far, blend, speed) {
+            return;
+        }
+        if let Some(n) = self.track_of(near) {
+            let left = self.motion.cur.clone().expect("just played");
+            self.motion.lean = Some(Lean { left, right: n, param: self.posture * LEAN_RANGE });
+        }
     }
 
     /// The motion ended (`0x00A94CE0`): a one-shot at its end, a loop once
@@ -766,6 +870,15 @@ impl Ray {
         Mat4::from_rotation_translation(Quat::from_rotation_y(self.yaw), self.body.pos)
     }
 
+    /// `0x00AC80A0(scale, 1)`: the root motion's translation scale this
+    /// frame (the charge's speed, the stomps' 0.9).
+    fn set_root_scale(&mut self, scale: f32) {
+        self.root_scale = scale;
+        if let Some(t) = self.motion.cur.as_mut() {
+            t.root_scale = Vec3::splat(scale);
+        }
+    }
+
     /// A bone's matrix in model space (the last pose).
     pub fn bone(&self, id: i16) -> Option<Mat4> {
         self.lib.skeleton.index_of(id).and_then(|i| self.world.get(i).copied())
@@ -823,6 +936,7 @@ impl Ray {
         self.age += 1;
         out.effects_at.append(&mut self.effects_out);
         out.effects.append(&mut self.fx_owned);
+        out.effects_stop.append(&mut self.fx_stop);
         if !self.eye_fx && self.kind == RayBody::Ray01 {
             self.eye_fx = true;
             out.effects.push(2);
@@ -864,19 +978,25 @@ impl Ray {
                 self.caution = Caution::Battle;
             }
         }
-        // `0x00AECFE0`: the near posture toward 1 within 40 m, back to 0 past 47 m.
-        if self.posture_near {
-            self.posture += (1.0 - self.posture) * 0.1 * dt;
-            if t.dist2 > 2209.0 {
-                self.posture_near = false;
-            }
-        } else {
-            self.posture -= self.posture * 0.06 * dt;
-            if t.dist2 <= 1600.0 {
-                self.posture_near = true;
-            }
-        }
         if self.kind == RayBody::Ray01 {
+            // `0x00AEAFE0`: the walk mode's clock (`+0x21DC` 1 for 900
+            // frames, 2 for 1200) and the "Ray" probe ahead.
+            self.walk_mode_time -= dt;
+            if self.walk_mode_time < 0.0 {
+                if self.walk_mode == 1 {
+                    self.walk_mode = 2;
+                    self.walk_mode_time = 1200.0;
+                } else {
+                    self.walk_mode = 1;
+                    self.walk_mode_time = 900.0;
+                }
+            }
+            self.probe_ahead(input.world);
+            // The glow-off at most actions' start (`0x00AED150`) clears
+            // `+0x1D20`.
+            if self.step == 0 && !self.scripted() {
+                self.hit_target = false;
+            }
             if t.present && !self.scripted() {
                 self.think(input, &mut out);
             }
@@ -906,9 +1026,18 @@ impl Ray {
                 // Paired motions carry the root themselves.
                 self.body.pos += delta;
             }
-            _ if self.path.is_some() => {}
-            _ => self.move_ground(input.world, Vec3::new(delta.x, 0.0, delta.z)),
+            _ if self.path.is_some() || self.leap_curve.is_some() => {}
+            _ => {
+                let mut d = Vec3::new(delta.x, 0.0, delta.z);
+                // `0x00AF1390`: the hop back also moves back along its
+                // start's facing + pi by half the root motion's speed.
+                if self.action == action::HOP_BACK {
+                    d += Vec3::new(self.hop_yaw.sin(), 0.0, self.hop_yaw.cos()) * d.length() * 0.5;
+                }
+                self.move_ground(input.world, d);
+            }
         }
+        out.effects_stop.append(&mut self.fx_stop);
         self.pose_now();
         out
     }
@@ -936,47 +1065,596 @@ impl Ray {
         self.body.pos = to;
     }
 
+    /// A track of animation-map unit `id` (for the blend nodes' children).
+    fn track_of(&mut self, id: u32) -> Option<Track> {
+        let u = self.lib.map.get(id).cloned()?;
+        let m = self.lib.motion(&u.motion)?;
+        let seq = self.lib.seq(&u.motion);
+        Some(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror })
+    }
+
+    /// The stomps' 3-child node ("RHUMITUKE" / "LHUMITUKE",
+    /// `0x00AFDCF0` / `0x00AFE400`): children at positions 0 (near), 1 (mid),
+    /// 2 (far), parameter `+0x924` in 0..2. On `motion::Lean`: the mid motion
+    /// at the centre, near at −60, far at +60.
+    fn play_triple(&mut self, near: u32, mid: u32, far: u32, blend: f32) {
+        if !self.play(mid, blend, 1.0) {
+            return;
+        }
+        if let (Some(l), Some(r)) = (self.track_of(near), self.track_of(far)) {
+            self.motion.lean = Some(Lean { left: l, right: r, param: (self.blend_w - 1.0) * LEAN_RANGE });
+        }
+    }
+
+    /// `FUN_00A947E0(0, 0, 0, w)`: the blend node's parameter.
+    fn set_node_param(&mut self, p: f32) {
+        if let Some(l) = self.motion.lean.as_mut() {
+            l.param = p;
+        }
+    }
+
+    /// `0x00AECFE0`: the posture weight `+0x1D10`: toward 1 by 0.1 a frame
+    /// once Raiden is within 40 m (`+0x1D0C` set), back toward 0 by 0.06
+    /// once he is beyond 47 m; 0 for `SetType` 1; fed to the posture node.
+    fn update_posture(&mut self, t: &TargetInfo) {
+        if self.posture_near {
+            self.posture += (1.0 - self.posture) * 0.1;
+            if t.dist2 > 2209.0 {
+                self.posture_near = false;
+            }
+        } else {
+            self.posture += -self.posture * 0.06;
+            if t.dist2 <= 1600.0 {
+                self.posture_near = true;
+            }
+        }
+        if self.set_type == 1 {
+            self.posture = 0.0;
+            self.posture_near = false;
+        }
+        let p = self.posture * LEAN_RANGE;
+        self.set_node_param(p);
+    }
+
+    /// `0x00AEAFE0`'s "Ray" probe (layer `0x19`): from 8 m behind RAY's head
+    /// bone 6 to 15 m in front of it along RAY's facing; a hit counts
+    /// `+0x1F9C` up and holds it for 10 frames (`+0x1FA0`), else it falls
+    /// back to 0. DEVIATION: our stage has no collision layers; the probe
+    /// skips the `musen` walls as RAY's other probes do.
+    fn probe_ahead(&mut self, world: &crate::collision::CollisionWorld) {
+        let Some(head) = self.bone_pos(HEAD_TOP_BONE) else { return };
+        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
+        let from = head - fwd * 8.0;
+        if world.raycast_except(from, fwd, 23.0, crate::collision::CollisionWorld::invisible_wall).is_some() {
+            self.blocked_ahead += 1;
+            self.blocked_hold = 10;
+        } else {
+            if self.blocked_hold != 0 {
+                self.blocked_hold -= 1;
+            }
+            if self.blocked_hold == 0 {
+                self.blocked_ahead = 0;
+            }
+        }
+    }
+
+    /// `+0x1CFC`: RAY has no right arm (`SetType` 4, `0x00AF6E90`).
+    fn armless(&self) -> bool {
+        self.set_type == 4
+    }
+
+    /// `0x00AE9AB0` (the tail's think): its own cursor `+0x2020`; `SetType`
+    /// 0 picks from the first row, else the second, or with its hit points
+    /// at or below the battle parameter the third (by the far cursor); laser
+    /// 2 once used becomes the head laser.
+    fn pattern_tail(&mut self) {
+        const ROWS: [[u32; 8]; 3] = [[0x18, 3, 0x18, 0x14, 0xB, 0x14, 0x18, 3], [0x18, 0x1A, 0x18, 0x14, 0xB, 0x14, 0x18, 0x1A], [0x19, 0x1A, 0x19, 0x14, 0x19, 0x18, 0x19, 0x1A]];
+        let i = (self.pattern[3] & 7) as usize;
+        let a = if self.set_type == 0 {
+            ROWS[0][i]
+        } else {
+            // DEVIATION: the third row's hit-point threshold
+            // (`FUN_00FDBC60`, a battle parameter) is not traced; R-00's RAY
+            // is `SetType` 0.
+            let _ = ROWS[2];
+            ROWS[1][i]
+        };
+        let a = if a == action::LASER2 && self.laser2_used { action::LASER } else { a };
+        self.request(a, 0);
+        self.pattern[3] = (self.pattern[3] + 1) % 8;
+    }
+
+    /// Plays a unit from frame `start` (`FUN_00AA4080`'s sixth argument;
+    /// −1 elsewhere: the unit's own start).
+    fn play_from(&mut self, id: u32, blend: f32, speed: f32, start: f32) {
+        if self.play(id, blend, speed) {
+            if let Some(t) = self.motion.cur.as_mut() {
+                t.frame = start;
+            }
+        }
+    }
+
+    fn leap_end(&mut self, input: &TickIn) {
+        let t = input.target;
+        if !self.finished() {
+            return;
+        }
+        self.set_wait();
+        if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 1600.0 {
+            self.request(if self.laser2_used { action::LASER } else { action::LASER2 }, 0);
+        }
+        if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 3600.0 && self.rng.int(0, 1) != 0 {
+            self.request(action::CHARGE, 0);
+        }
+        if self.leap_from_prev == 3 && t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 1600.0 {
+            self.request(action::CHARGE, 0);
+        }
+        if self.weak {
+            self.request(action::LASER2, 0);
+        }
+    }
+
+    /// Moves along the leap's Bézier: the path's x / z first follow where
+    /// RAY was pushed since the last frame (`0x00AEBE20`), then RAY is put
+    /// on the path at `[0x24A]`, which runs 0 → 2 at 2 / frames a frame.
+    fn follow_leap(&mut self, dt: f32) {
+        let Some(mut c) = self.leap_curve else { return };
+        let was = bezier2(&c, self.leap_prev_t);
+        let drift = Vec3::new(self.body.pos.x - was.x, 0.0, self.body.pos.z - was.z);
+        if self.leap_t > 0.0 {
+            for p in &mut c {
+                *p += drift;
+            }
+        }
+        self.leap_curve = Some(c);
+        let p = bezier2(&c, self.leap_t.min(2.0));
+        self.leap_prev_t = self.leap_t;
+        self.leap_t += 2.0 / self.leap_frames.max(1.0) * dt;
+        self.body.pos = p;
+        self.body.vel_y = 0.0;
+        self.body.grounded = self.leap_t >= 2.0;
+    }
+
+    fn charge_start(&mut self, dt: f32, turn_start: f32) {
+        let _ = dt;
+        if self.finished() {
+            self.step = 3;
+        }
+        self.set_root_scale(self.timer2);
+        if self.flag(0) {
+            self.turn(0.3, 0.01 * DEG, turn_start);
+        }
+    }
+
+    fn charge_run(&mut self, input: &TickIn, rate: f32, per_frame: f32) {
+        let t = input.target;
+        let dt = input.time;
+        self.timer -= dt;
+        if t.abs_rel_yaw > 90.0 * DEG || self.timer < 0.0 {
+            self.step = 5;
+        }
+        self.set_root_scale(self.timer2);
+        // DEVIATION: the turn toward the `TOWER` object (`0xF0012`) when it
+        // stands within 15° of Raiden's line is left out: `ba0012` is not in
+        // the first fight's rooms.
+        self.turn(rate, 0.01 * DEG, dt * per_frame);
+    }
+
+    fn charge_brake(&mut self, dt: f32) {
+        self.timer -= dt;
+        let f = self.frame();
+        if self.timer < 0.0 && f > 0.0 && f <= 5.0 {
+            self.step = 7;
+        }
+        self.set_root_scale(self.timer2);
+    }
+
+    fn charge_end(&mut self, input: &TickIn) {
+        let t = input.target;
+        if self.finished() {
+            self.set_wait();
+        }
+        if self.flag(4) && t.dist2 > 100.0 {
+            if t.rel_yaw > 45.0 * DEG {
+                self.request(action::TURN_L90, 0);
+            }
+            if t.rel_yaw > 125.0 * DEG {
+                self.request(action::TURN_L180, 0);
+            }
+            if t.rel_yaw < -45.0 * DEG {
+                self.request(action::TURN_R90, 0);
+            }
+            if t.rel_yaw < -125.0 * DEG {
+                self.request(action::TURN_R180, 0);
+            }
+        }
+    }
+
+    /// A part-QTE window opened by a parried attack (`+0x204C` = kind,
+    /// `+0x2054` = 10, `+0x2050` = 60, phase flag 0x2D): no slow, no glow,
+    /// skipped once the part's cuts are done (`open_qte`).
+    fn parry_window(&mut self, kind: u32) {
+        self.open_qte(kind, false, false);
+    }
+
+    fn laser_aim(&mut self, t: &TargetInfo) {
+        if self.finished() {
+            self.step = 2;
+        }
+        if t.present && t.hdist2 > 400.0 {
+            self.turn(0.1, 0.01 * DEG, 3.0 * DEG);
+        }
+    }
+
+    fn laser_hold(&mut self, t: &TargetInfo, dt: f32) {
+        self.timer -= dt;
+        if self.finished() || self.timer < 0.0 {
+            self.step = 4;
+        }
+        if t.present && t.hdist2 > 400.0 {
+            self.turn(0.1, 0.01 * DEG, 1.0 * DEG);
+        }
+    }
+
+    fn laser_fire(&mut self) {
+        if self.crossed(60.0) || self.crossed(268.0) {
+            self.fx_stop.push(4);
+            if self.beam.is_none() {
+                self.laser_flag();
+            }
+            self.beam = Some(Beam { param: 0x15, aim: None });
+        }
+        if self.crossed(207.0) || self.crossed(450.0) {
+            self.beam = None;
+        }
+        if self.finished() {
+            self.beam = None;
+            self.set_wait();
+            self.arm_cooldown(60.0);
+        }
+    }
+
+    fn stomp_lift(&mut self, foot_d: f32, stop: f32) {
+        self.set_root_scale(0.9);
+        if self.finished() {
+            self.count -= 1;
+            // (The exe goes to the recovery whatever the count: the second
+            // stomp is never reached from here.)
+            let _ = (foot_d, stop);
+            self.step = 4;
+        }
+    }
+
+    fn stomp_down(&mut self, foot_d: f32, stop: f32) {
+        if self.finished() {
+            self.step = 4;
+            self.count -= 1;
+            if self.count > 0 {
+                self.step = 2;
+            }
+            if foot_d > stop || self.hit_target {
+                self.step = 4;
+            }
+        }
+    }
+
+    fn stomp_end(&mut self) {
+        if self.finished() {
+            self.set_wait();
+            self.arm_cooldown(60.0);
+        }
+    }
+
+    fn barrage_mark(&mut self, t: &TargetInfo, dt: f32) {
+        self.timer -= dt;
+        if self.timer < 0.0 {
+            self.step = 4;
+        }
+        self.timer2 -= dt;
+        if self.timer2 >= 0.0 || self.marks.len() > 5 {
+            return;
+        }
+        self.timer2 += 4.0;
+        let away = (self.body.pos - t.pos).with_y(0.0).normalize_or(Vec3::Y);
+        let d = self.rng.float(0.0, 3.0) + 5.0;
+        let mut p = t.pos + away * d;
+        p.x += self.rng.float(-8.0, 8.0);
+        p.z += self.rng.float(-8.0, 8.0);
+        self.marks.push(p);
+        self.effects_out.push((0xC4, p));
+    }
+
+    fn barrage_fire(&mut self, dt: f32) {
+        self.timer2 -= dt;
+        if self.timer2 < 0.0 && (self.count as usize) < self.marks.len().min(6) {
+            let i = self.count as usize;
+            if let Some((from, dir)) = self.tube(SHOULDER_TUBES[i % 6]) {
+                self.missiles.push(MissileReq { from, dir, target: self.marks[i], param: 0x14, speed: 1.0, kind: MissileKind::Shoulder, range: 800.0, damage: None });
+            }
+            self.set_flag(flag::BARRAGE);
+            self.count += 1;
+            self.timer2 = 3.0;
+        }
+        self.timer -= dt;
+        if self.timer < 0.0 {
+            self.step = 6;
+        }
+    }
+
+    fn barrage_end(&mut self) {
+        if self.finished() {
+            self.set_wait();
+            self.arm_cooldown(60.0);
+        }
+    }
+
+    fn blade_slam_swing(&mut self, t: &TargetInfo) {
+        if self.set_type != 3 && self.flag(0x19) {
+            self.blade_area = self.bone_world(PARTNER_BONE).map(|m| m.transform_point3(Vec3::new(0.0, 0.0, 8.7)));
+        }
+        if self.flag(10) && t.present {
+            if let Some(m) = self.bone_world(PARTNER_BONE) {
+                let tip = m.transform_point3(Vec3::new(0.0, 0.0, 8.7));
+                if Vec2::new(tip.x - t.pos.x, tip.z - t.pos.z).length() < 16.0 {
+                    self.slow = Some((60.0, 0.01));
+                }
+            }
+        }
+        if self.finished() {
+            self.step = 3;
+            if self.set_type == 3 {
+                self.step = 5;
+                self.set_flag(0x13);
+            }
+        }
+    }
+
+    fn blade_slam_end(&mut self) {
+        if self.finished() {
+            self.set_wait();
+            self.arm_cooldown(60.0);
+        }
+    }
+
+    fn laser2_aim(&mut self, t: &TargetInfo, dt: f32) {
+        self.timer -= dt;
+        if self.timer < 0.0 {
+            self.step = 4;
+        }
+        let away = (t.pos - self.body.pos).with_y(0.0).normalize_or(Vec3::Y);
+        let want = t.pos + away * 10.0;
+        let mut d = (want - self.aim) * 0.1;
+        if d.length_squared() > 9.0 {
+            d = d.normalize() * 3.0;
+        }
+        self.aim += d;
+    }
+
+    fn laser2_sweep(&mut self, t: &TargetInfo, dt: f32) {
+        self.aim.x += self.aim_vel.x * dt;
+        self.aim.z += self.aim_vel.z * dt;
+        self.aim_vel *= 1.02f32.powf(dt);
+        self.timer2 = wrap(self.timer2 + dt * 2.0 * DEG);
+        let to = (t.pos - self.aim).normalize_or(Vec3::Y);
+        self.aim.x += to.x * 0.03 * dt;
+        self.aim.z += to.z * 0.03 * dt;
+        self.beam = Some(Beam { param: 0x16, aim: Some(self.aim) });
+        self.timer -= dt;
+        if self.timer < 0.0 {
+            self.step = 8;
+            self.count3 -= 1;
+            if self.count3 < 1 || t.hdist2 <= 625.0 {
+                self.step = 10;
+            }
+            if self.weak {
+                self.step = 8;
+            }
+        }
+    }
+
+    fn arm_missiles_fire(&mut self, t: &TargetInfo, dt: f32) {
+        self.timer2 -= dt;
+        if self.timer2 < 0.0 {
+            self.set_flag(flag::ARM_MISSILES);
+            if let Some((from, dir)) = self.tube(ARM_PODS[self.count as usize % 16]) {
+                self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x13, speed: 2.0, kind: MissileKind::Arm, range: 800.0, damage: None });
+            }
+            self.count = (self.count + 1) % 16;
+            self.timer2 = if self.set_type == 0 { 20.0 } else { 15.0 };
+        }
+        self.timer -= dt;
+        if self.timer < 0.0 {
+            self.step = 4;
+        }
+    }
+
+    /// `0x00AF4780` (0x1A): the short volley, one unit `2064`: in its frames
+    /// 100..260 one missile every 15 frames from the pods `0x806`.. once
+    /// round (16; `0x3B003`, bullet kind 2 — 3 with `SetType` 3 —, param
+    /// `0x13`, flag 0x3B); at its end the wait (the blade slam with `SetType`
+    /// 3). It turns 0.06 a frame, ≤ 4°·dt, in `Flag0` bit 0.
+    /// DEVIATION: bullet kind 2 (a rising, slowing homing missile, inline
+    /// in `0x00AE8970`) flies as kind 4 (`MissileKind::Arm`).
+    fn arm_missiles2(&mut self, input: &TickIn) {
+        let t = input.target;
+        let dt = input.time;
+        if self.step == 0 {
+            self.play(0x86, 0.267, 1.0);
+            self.beam = None;
+            self.timer2 = 0.0;
+            self.count = 0;
+            self.count2 = 0;
+            self.step = 1;
+        }
+        if self.step == 1 {
+            if self.finished() {
+                self.set_wait();
+                self.cooldown = by_difficulty(self.difficulty, 60.0, 30.0, 6.0);
+                if self.set_type == 3 {
+                    self.request(action::BLADE_SLAM, 0);
+                }
+            }
+            let f = self.frame();
+            if f > 100.0 && f <= 260.0 {
+                self.set_flag(flag::ARM_MISSILES);
+                self.timer2 -= dt;
+                if self.timer2 < 0.0 && self.count2 == 0 {
+                    if let Some((from, dir)) = self.tube(ARM_PODS[self.count as usize % 16]) {
+                        self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x13, speed: 2.0, kind: MissileKind::Arm, range: 800.0, damage: None });
+                    }
+                    self.count += 1;
+                    self.timer2 = 15.0;
+                    if self.count > 15 {
+                        self.count2 = 1;
+                    }
+                }
+            }
+        }
+        if self.flag(0) && t.present {
+            self.turn(0.06, 0.01 * DEG, dt * 4.0 * DEG);
+        }
+    }
+
+    /// Step 4 of the jump: another jump (step 1) or the press (step 5) by
+    /// the jumps left, the angle and the distance (the last request wins).
+    fn jump_land(&mut self, t: &TargetInfo) {
+        let press_check = |s: &mut Self| {
+            if s.count < 2 && s.flag(4) && t.abs_rel_yaw < 40.0 * DEG && t.dist2 > 625.0 {
+                s.request(action::JUMP, 5);
+            }
+        };
+        if self.count < 1 {
+            press_check(self);
+        } else {
+            if self.flag(4) && t.abs_rel_yaw < 120.0 * DEG && t.dist2 <= 900.0 {
+                self.request(action::JUMP, 1);
+                if self.count < 2 {
+                    self.request(action::JUMP, 5);
+                }
+            }
+            if self.count < 1 || !self.flag(4) || t.abs_rel_yaw >= 60.0 * DEG || t.dist2 > 1444.0 {
+                press_check(self);
+            } else if self.count < 2 {
+                if self.rng.int(0, 1) != 0 {
+                    self.request(action::JUMP, 5);
+                }
+                press_check(self);
+            }
+        }
+        if self.finished() {
+            self.set_wait();
+            self.cooldown = by_difficulty(self.difficulty, 180.0, 60.0, 6.0);
+        }
+    }
+
+    /// `0x00AE9670` (vtable `+0x1A4`): the result of one of RAY's attacks on
+    /// Raiden — landed (`+0x1D1C` / `+0x1D20`), or parried with hit kind
+    /// `0xAF`..`0xB5` (`+0x1F98`).
+    pub fn attack_result(&mut self, no: u32, landed: bool, parried: bool) {
+        if landed {
+            self.hit_target = true;
+        }
+        if parried && hit_kind(no).is_some_and(|k| (0xAF..=0xB5).contains(&k)) {
+            self.parried_flag = true;
+        }
+    }
+
+    /// Event 0x10 on RAY (`0x00AE8F30`): the QTE `0x2F`; the sword, its
+    /// arm's and hand's hit bodies off.
+    pub fn start_qte1(&mut self) {
+        self.beam = None;
+        self.path = None;
+        self.leap_curve = None;
+        self.cut_region = 0x10;
+        self.event = Some(RayEvent::Qte1);
+        self.request(action::QTE, 0);
+    }
+
     /// The per-action think (`0x00AFFFF0`).
     fn think(&mut self, input: &TickIn, out: &mut TickOut) {
         let _ = out;
         let t = input.target;
-        let hard = self.difficulty > 1;
+        let d = self.difficulty;
         match self.action {
             action::WAIT => self.think_wait(input),
+            // `0x00AEBD10`.
             action::WALK => {
-                // `0x00AEBD10`: close in → leap back.
-                if self.step < 4 && t.dist2 <= 2500.0 && !self.weak {
+                self.walk_time += input.time;
+                if self.step != 0 && self.step < 4 {
                     self.timer -= input.time;
-                    if t.dist2 <= 900.0 {
+                    if self.step == 3 && t.abs_rel_yaw > 80.0 * DEG {
+                        self.step = 4;
+                    } else if self.walk_mode == 1 {
+                        if self.step == 3 && t.hdist2 < 900.0 {
+                            self.step = 4;
+                        } else if self.walk_time > 300.0 && t.hdist2 > 2500.0 {
+                            self.request(action::CHARGE, 0);
+                        }
+                    } else if t.dist2 <= 2500.0 {
                         self.request(action::LEAP, 0);
                     }
                 }
             }
             action::CHARGE => {
-                if self.step == 4 && t.abs_rel_yaw > 90.0 * DEG {
+                // The run stops: blocked ahead for more than 3 frames,
+                // Raiden behind, or `+0x1FAC` (never set in R-00).
+                if self.step == 4 && (self.blocked_ahead > 3 || t.abs_rel_yaw > 90.0 * DEG) {
                     self.step = 5;
                 }
             }
-            action::STOMP_R | action::STOMP_L if self.step != 0 && hard && self.flag(4) => {
-                // `0x00AEC5E0`: chain into a jump / the missiles.
-                if t.hdist2 <= 1225.0 && t.hdist2 > 25.0 && t.abs_rel_yaw < 150.0 * DEG {
-                    let a = if self.count3 & 1 == 0 { action::JUMP } else { action::MISSILES };
-                    self.count3 += 1;
+            // `0x00AEC5E0` / `0x00AEC6D0` (Hard and above).
+            action::STOMP_R | action::STOMP_L if self.step != 0 && d > 1 => {
+                if self.flag(4) && !self.hit_target && t.hdist2 <= 1225.0 && t.hdist2 > 25.0 && t.abs_rel_yaw < 150.0 * DEG {
+                    let a = if self.stomp_chain & 1 == 0 { action::JUMP } else { action::MISSILES };
                     self.request(a, 0);
+                    self.stomp_chain += 1;
+                }
+                if self.flag(4) && !self.hit_target && t.hdist2 <= 1225.0 && t.hdist2 > 400.0 && t.abs_rel_yaw < 150.0 * DEG {
+                    self.pattern_mid();
                 }
             }
+            // `0x00AEC7C0` (Hard and above): the tail.
+            action::BARRAGE if self.step != 0 && d > 1 => {
+                if self.flag(4) && t.hdist2 <= 5625.0 && t.hdist2 > 1600.0 && t.abs_rel_yaw < 90.0 * DEG {
+                    self.request(action::TAIL, 0);
+                }
+            }
+            // `0x00AEC860`: weak, Raiden within 40 m → the blade slam.
             action::LASER2 if self.weak && t.hdist2 < 1600.0 => {
-                // `0x00AEC860`: weak, Raiden near → the blade slam.
                 self.beam = None;
                 self.request(action::BLADE_SLAM, 0);
             }
-            action::ARM_MISSILES if self.step != 0 && self.flag(4) => {
-                // `0x00AEC8D0`.
-                if t.hdist2 <= 2025.0 && t.hdist2 > 400.0 && t.abs_rel_yaw < 90.0 * DEG {
+            // `0x00AEC8D0`: both tests run; the last request wins.
+            action::ARM_MISSILES if self.step != 0 => {
+                if self.flag(4) && t.hdist2 <= 2025.0 && t.hdist2 > 400.0 && t.abs_rel_yaw < 90.0 * DEG && !self.armless() {
                     self.request(action::BLADE_SLAM, 0);
-                } else if t.hdist2 <= 5625.0 && t.hdist2 > 1600.0 && t.abs_rel_yaw < 150.0 * DEG {
+                }
+                if self.flag(4) && t.hdist2 <= 5625.0 && t.hdist2 > 1600.0 && t.abs_rel_yaw < 150.0 * DEG {
                     self.request(action::TAIL, 0);
                 }
+            }
+            // `0x00AECA00` (Hard and above).
+            action::ARM_MISSILES2 if self.step != 0 && d > 1 => {
+                if self.flag(4) && t.hdist2 <= 5625.0 && t.hdist2 > 1600.0 && t.abs_rel_yaw < 150.0 * DEG {
+                    self.request(action::TAIL, 0);
+                }
+            }
+            // `0x00AECA80` (Hard and above): a charge, or one in three the
+            // pattern `0x00AE9AB0`.
+            action::TAIL | action::TAIL2 if self.step != 0 && d > 1 => {
+                let far = self.flag(4) && t.hdist2 <= 40000.0 && t.hdist2 > 2500.0 && t.abs_rel_yaw < 90.0 * DEG;
+                if far {
+                    self.request(action::CHARGE, 0);
+                }
+                if self.rng.int(0, 2) == 0 && far {
+                    self.pattern_tail();
+                }
+            }
+            // `0x00AF5240` (below Hard): after a jump that hit Raiden, the
+            // hop back (or a leap when blocked behind).
+            action::JUMP if d < 2 && self.hit_target && self.flag(4) => {
+                let a = if self.blocked_behind(input.world) { action::LEAP } else { action::HOP_BACK };
+                self.request(a, 0);
             }
             _ => {}
         }
@@ -1069,11 +1747,11 @@ impl Ray {
             }
         }
         let mut limit = 400.0;
-        if self.timer <= 0.0 && t.dist2 > 2500.0 {
-            self.request(action::WALK, 0);
+        if self.timer <= 0.0 {
             limit = 100.0;
-        } else if self.timer <= 0.0 {
-            limit = 100.0;
+            if t.dist2 > 2500.0 {
+                self.request(action::WALK, 0);
+            }
         }
         if t.dist2 > limit {
             if t.rel_yaw > 45.0 * DEG {
@@ -1091,16 +1769,18 @@ impl Ray {
         }
     }
 
-    /// `0x00AF6BF0` (15–26 m ahead): a stomp with the foot near Raiden, the
-    /// jump, or the hop back.
+    /// `0x00AF6BF0` (15–26 m ahead): beyond 12 m a stomp with the foot
+    /// within 7 m of Raiden (bone `0x20` → `0x13`, then `0x2B` → `0x12`,
+    /// which wins) or the jump; nearer, or with no foot near, a coin: the
+    /// wait or the hop back (a leap when blocked behind).
     fn pattern_near(&mut self, input: &TickIn) {
         const TABLE: [u32; 8] = [0x13, 0x1D, 0x12, 0x13, 0x1D, 0x13, 0x13, 0x1D];
         let mut a = TABLE[(self.pattern[0] & 7) as usize];
         let t = input.target.pos;
         let near = |p: Option<Vec3>| p.is_some_and(|p| Vec2::new(p.x - t.x, p.z - t.z).length() < 7.0);
         let hd = Vec2::new(self.body.pos.x - t.x, self.body.pos.z - t.z).length();
-        let mut fallback = hd < 12.0;
-        if !fallback && (a == action::STOMP_L || a == action::STOMP_R) {
+        let mut coin = hd < 12.0;
+        if !coin && (a == action::STOMP_L || a == action::STOMP_R) {
             let l = near(self.bone_pos(LEFT_FOOT));
             let r = near(self.bone_pos(RIGHT_FOOT));
             if r {
@@ -1108,38 +1788,50 @@ impl Ray {
             } else if l {
                 a = action::STOMP_L;
             } else {
-                fallback = true;
+                coin = true;
             }
         }
-        if fallback {
-            a = if self.rng.int(0, 1) == 0 { action::WAIT } else { action::HOP_BACK };
-            if a == action::HOP_BACK && self.blocked_behind(input.world) {
-                a = action::LEAP;
+        if coin {
+            a = action::WAIT;
+            if self.rng.int(0, 1) != 0 {
+                a = if self.blocked_behind(input.world) { action::LEAP } else { action::HOP_BACK };
             }
         }
-        if a != action::WAIT {
-            self.request(a, 0);
-        }
+        // (Action 0 is requested too: the wait restarts.)
+        self.request(a, 0);
         self.pattern[0] = (self.pattern[0] + 1) % 8;
     }
 
-    /// `0x00AE9920` (25–35 m): the barrage / charge, the arm slam when angry.
+    /// `0x00AE9920` (25–35 m): the barrage / charge, or the arm slams when
+    /// angry: `SetType` 0 with half its hit points gone or a part cut
+    /// (`+0xDC4`), or `SetType` 1 (not without the right arm, `+0x1CFC`).
+    /// A charge with the "Ray" probe blocked for more than a frame becomes
+    /// a leap that remembers it (`+0x2044` = 3).
     fn pattern_mid(&mut self) {
-        const NORMAL: [u32; 8] = [0x14, 3, 3, 0x14, 3, 0x14, 0x14, 3];
         const ANGRY: [u32; 8] = [0x16, 0x16, 3, 0x16, 0x16, 3, 0x16, 0x16];
+        const NORMAL: [u32; 8] = [0x14, 3, 3, 0x14, 3, 0x14, 0x14, 3];
         let i = (self.pattern[1] & 7) as usize;
-        let angry = (self.set_type == 0 && (self.hp as f32 <= self.max_hp as f32 * 0.5 || self.legs_half.iter().any(|h| *h))) || self.set_type == 1;
-        let a = if angry { ANGRY[i] } else { NORMAL[i] };
+        let mut a = NORMAL[i];
+        if self.set_type == 0 && !self.armless() && (self.hp as f32 <= self.max_hp as f32 * 0.5 || self.cut_parts != 0) {
+            a = ANGRY[i];
+        }
+        if self.set_type == 1 && !self.armless() {
+            a = ANGRY[i];
+        }
+        if a == action::CHARGE && self.blocked_ahead > 1 {
+            a = action::LEAP;
+            self.leap_from = 3;
+        }
         self.request(a, 0);
         self.pattern[1] = (self.pattern[1] + 1) % 8;
     }
 
-    /// `0x00AE9A30` (35–60 m): barrage, laser, tail, arm missiles.
+    /// `0x00AE9A30` (35–60 m): barrage, head laser, tail, the short arm
+    /// missiles `0x1A` (the tail is the head laser when `+0x1D04` is set,
+    /// never in R-00).
     fn pattern_far(&mut self) {
         const TABLE: [u32; 8] = [0x14, 0xB, 0x1B, 0x1A, 0x1A, 0x14, 0xB, 0x1B];
         let a = TABLE[(self.pattern[2] & 7) as usize];
-        // `0x1A` (`0x00AF4780`, `2064`): the arm missiles' long version.
-        let a = if a == action::ARM_MISSILES2 { action::ARM_MISSILES } else { a };
         self.request(a, 0);
         self.pattern[2] = (self.pattern[2] + 1) % 8;
     }
@@ -1157,6 +1849,10 @@ impl Ray {
     fn execute(&mut self, input: &TickIn, out: &mut TickOut) {
         let dt = input.time;
         let t = input.target;
+        // `0x00AC80A0` is called by every action that moves by its motion;
+        // the scale is 1 unless the action says otherwise.
+        self.set_root_scale(1.0);
+        self.blade_area = None;
         match self.action {
             action::WAIT => {
                 if self.step == 0 {
@@ -1166,12 +1862,17 @@ impl Ray {
                         self.play_pair(0x05, 0x06, 0.267, 1.0);
                     }
                     self.timer = self.wait_timer();
-                    self.step = 1;
                     self.count = 0;
+                    self.timer2 = 0.0;
+                    self.step = 1;
                 }
-                if self.difficulty < 2 && self.count == 0 && t.hdist2 <= 1600.0 {
-                    self.count = 1;
-                    self.timer = 240.0;
+                if self.step == 1 {
+                    self.update_posture(&t);
+                    // Below Hard, Raiden within 22 m holds the wait 240 frames once.
+                    if self.difficulty < 2 && self.count == 0 && t.hdist2 <= 484.0 {
+                        self.count = 1;
+                        self.timer = 240.0;
+                    }
                 }
                 if self.timer > 0.0 {
                     // (The exe's frame delta is never exactly 1: the timer
@@ -1182,19 +1883,37 @@ impl Ray {
                     }
                 }
             }
-            action::WALK => self.walk(),
+            action::WALK => self.walk(input),
             action::LEAP => self.leap(input),
-            action::CHARGE => self.charge(input, out),
+            action::CHARGE => self.charge(input),
             action::MISSILES => self.missiles_shoulder(input),
-            action::HOP | action::HOP_BACK => {
+            action::HOP => {
+                // Inline (`0x00B016A0` case 5): unit `0x1E`, 10 frames of blend.
                 if self.step == 0 {
-                    self.play(0x1E, 0.167, if self.action == action::HOP_BACK { 1.3 } else { 1.0 });
+                    self.play_from(0x1E, 0.1667, 1.0, 0.0);
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
                 }
             }
+            action::HOP_BACK => {
+                // `0x00AF1390`: the same unit at 1.3, pushed back along the
+                // facing + π at its start by half the root motion's speed
+                // (in `tick`); at its end the jump is requested, then the
+                // wait (the last request wins).
+                if self.step == 0 {
+                    self.play_from(0x1E, 0.1667, 1.3, 0.0);
+                    self.hop_yaw = wrap(self.yaw + std::f32::consts::PI);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::JUMP, 0);
+                    self.set_wait();
+                }
+            }
             action::TURN_R90 | action::TURN_R180 | action::TURN_L90 | action::TURN_L180 => {
+                // Inline: the posture pair at 0.9 (1.2 one in three) speed,
+                // the root motion scaled 1.5 (1 near, `+0x1D0C`); turning
+                // toward Raiden beyond 20 m in its `Flag0` bit-0 window.
                 if self.step == 0 {
                     let (far, near) = match self.action {
                         action::TURN_R90 => (0x2B, 0x30),
@@ -1202,22 +1921,32 @@ impl Ray {
                         action::TURN_L90 => (0x2C, 0x31),
                         _ => (0x2E, 0x33),
                     };
-                    let speed = if self.rng.int(0, 1) == 1 { 1.2 } else { 0.9 };
+                    let speed = if self.rng.int(0, 2) == 1 { 1.2 } else { 0.9 };
                     self.play_pair(far, near, 0.267, speed);
+                    self.timer = if self.posture_near { 1.0 } else { 1.5 };
                     self.step = 1;
-                } else if self.finished() {
-                    self.set_wait();
+                }
+                if self.step == 1 {
+                    self.update_posture(&t);
+                    self.set_root_scale(self.timer);
+                    if self.finished() {
+                        self.set_wait();
+                    }
                 }
                 if self.flag(0) && t.hdist2 > 400.0 {
-                    self.turn(0.1, 0.01 * DEG, 0.5 * DEG);
+                    self.turn(0.1, 0.01 * DEG, 1.0 * DEG);
                 }
             }
-            action::LASER => self.laser(input),
+            action::LASER => self.laser(input, out),
             action::ROAR => {
+                // `0x00AF1FF0`: the posture pair `0008` / `0208`.
                 if self.step == 0 {
                     self.play_pair(0x07, 0x08, 0.267, 1.0);
+                    self.beam = None;
                     self.step = 1;
-                } else if self.finished() {
+                }
+                self.update_posture(&t);
+                if self.finished() {
                     self.set_wait();
                     self.roar_cooldown = 3600.0;
                 }
@@ -1228,6 +1957,7 @@ impl Ray {
             action::BLADE_SLAM => self.blade_slam(input),
             action::LASER2 => self.laser2(input),
             action::ARM_MISSILES => self.arm_missiles(input),
+            action::ARM_MISSILES2 => self.arm_missiles2(input),
             action::TAIL | action::TAIL2 => self.tail(input),
             action::JUMP => self.jump(input),
             action::TAIL_HIT => self.reaction(0xA7, input),
@@ -1248,9 +1978,13 @@ impl Ray {
         }
     }
 
-    /// `0x00AF0630`: walk start, five loops, stop; turning toward Raiden
-    /// (0.1, 0.01°, 0.6°).
-    fn walk(&mut self) {
+    /// `0x00AF0630`: the walk — start (`0010` / `0210`), five loops, stop,
+    /// all posture pairs; it turns toward Raiden 0.2° a frame at most while
+    /// walking (`+0x1F90` is set every frame by the update `0x00B01870`; the
+    /// route turn of `0x00A979D0` needs a route, RAY's set has none). At its
+    /// end the roar follows when `+0x203C` is set.
+    fn walk(&mut self, input: &TickIn) {
+        let t = input.target;
         match self.step {
             0 => {
                 self.play_pair(0x10, 0x1F, 0.267, 1.0);
@@ -1258,124 +1992,139 @@ impl Ray {
                 self.count = 0;
                 self.step = 1;
             }
-            1 if self.finished() => {
-                self.play_pair(0x11, 0x20, 0.0167, 1.0);
-                self.step = 2;
+            1 => {
+                self.update_posture(&t);
+                if self.finished() {
+                    self.step = 2;
+                }
             }
             2 => {
+                self.play_pair(0x11, 0x20, 0.0167, 1.0);
+                self.step = 3;
+            }
+            3 => {
+                self.update_posture(&t);
                 if self.motion_end() {
                     self.count += 1;
                     if self.count > 4 {
-                        self.play_pair(0x12, 0x21, 0.5, 1.0);
-                        self.step = 3;
+                        self.step = 4;
                     }
                 }
             }
-            3 if self.finished() => self.set_wait(),
+            4 => {
+                self.play_pair(0x12, 0x21, 0.5, 1.0);
+                self.step = 5;
+            }
+            5 => {
+                self.update_posture(&t);
+                if self.finished() {
+                    self.set_wait();
+                }
+            }
             _ => {}
         }
-        if self.step < 3 {
-            self.turn(0.1, 0.01 * DEG, 0.6 * DEG);
+        if self.step < 4 {
+            self.turn(0.1, 0.01 * DEG, 0.2 * DEG);
         }
     }
 
-    /// `0x00AFD4E0`: the leap along a curve to a point within 10 m of
-    /// Raiden on his line (from frame 110 of `0060`), `0061` in the air,
-    /// `0062` landing; weak, to an end of the arena (`(95, 10.17, 74)` / `(105, 10.4, −77.52)`), then the
-    /// laser 2. DEVIATION: the curve (`0x00AFB2B0`) is a parabola, peak
-    /// *inferred* 12 m.
+    /// `0x00AFD4E0`: the leap. `0060` (from frame 110 along the path),
+    /// `0061` in the air, `0062` landing. The point: Raiden's position moved
+    /// `Lcg(−10, 10)` m along the line from RAY to him (`0x00AFB020` looks for
+    /// a route point first; RAY's set has none — `pa15_path.bin` is empty);
+    /// weak, an end of the arena (`(95, 10.17, 74)` or `(105, 10.4, −77.52)`).
+    /// The path is the two-segment Bézier of `0x00AFB2B0` over 60 frames
+    /// (plus half a frame per metre beyond 30 m). Afterwards: laser 2 (the
+    /// head laser once it was used) beyond 40 m ahead, a charge one in two
+    /// beyond 60 m or when the leap replaced a charge, laser 2 when weak.
     fn leap(&mut self, input: &TickIn) {
-        let dt = input.time;
         let t = input.target;
         match self.step {
             0 => {
                 self.play(0x0A, 0.267, 1.0);
-                // `0x00AFD4E0` step 0: by default Raiden's position moved
-                // `Lcg(−10, 10)` m along the line from RAY to him. Then
-                // `0x00AFB020` looks for a point of the enemy's route
-                // (`+0x7D8`, the set's route slot: `<phase>_path%02x.bin`,
-                // `0x00C75F70`) more than 40 m away, within ±80° of
-                // straight away from Raiden (else any direction), in sight
-                // 5 m up; RAY's set has no route (PathNo −1: the empty
-                // `pa15_path.bin`), so the default holds.
+                self.timer = 600.0;
+                self.timer2 = 20.0;
+                self.count = 0;
                 let line = (t.pos - self.body.pos).normalize_or(Vec3::Z);
                 let mut to = t.pos + line * self.rng.int(-10, 10) as f32;
                 if self.weak {
+                    self.timer2 = 28.0;
                     to = if self.body.pos.z <= 0.0 { Vec3::new(95.0, 10.17, 74.0) } else { Vec3::new(105.0, 10.4, -77.52) };
                 }
-                let dist = Vec2::new(to.x - self.body.pos.x, to.z - self.body.pos.z).length();
-                let frames = 60.0 + (dist - 30.0).max(0.0) * 0.5;
-                self.path = None;
                 self.saved = to;
-                self.timer2 = frames;
-                self.count2 = 0;
+                self.leap_t = 0.0;
+                self.leap_prev_t = 0.0;
+                self.leap_from_prev = self.leap_from;
+                self.leap_from = -1;
+                self.leap_curve = None;
+                self.path = None;
+                let d = Vec2::new(to.x - self.body.pos.x, to.z - self.body.pos.z).length();
+                self.leap_frames = 60.0;
+                if d > 30.0 {
+                    self.leap_frames = (d - 30.0) * 0.5 + 60.0;
+                }
                 self.step = 1;
             }
-            1 | 3 => {
-                if self.step == 1 && self.frame() > 110.0 && self.path.is_none() {
-                    self.path = Some((self.body.pos, self.saved, 0.0, self.timer2));
+            1 => {
+                // From frame 110 of `0060` (`0x00A950A0`).
+                if self.frame() > 110.0 && self.leap_curve.is_none() {
+                    self.leap_curve = Some(leap_curve(self.body.pos, self.saved));
                 }
-                if self.path.is_some() {
-                    self.follow_path(input, 12.0);
+                if self.leap_curve.is_some() {
+                    self.follow_leap(input.time);
                 }
-                if self.step == 1 && self.finished() {
-                    self.play(0x0B, 0.0333, 1.0);
-                    self.step = 3;
-                }
-                if self.step == 3 && self.path.is_none() {
-                    self.play(0x0C, 0.0833, 1.0);
-                    self.step = 5;
+                if self.finished() {
+                    self.step = 2;
                 }
             }
-            5 if self.finished() => {
-                self.set_wait();
-                if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 1600.0 {
-                    self.request(if self.laser2_used { action::LASER } else { action::LASER2 }, 0);
-                }
-                if t.abs_rel_yaw < 90.0 * DEG && t.hdist2 > 3600.0 && self.rng.int(0, 1) != 0 {
-                    self.request(action::CHARGE, 0);
-                }
-                if self.weak {
-                    self.request(action::LASER2, 0);
+            2 => {
+                self.play(0x0B, 0.0333, 1.0);
+                self.step = 3;
+                self.follow_leap(input.time);
+                if self.leap_t >= 2.0 {
+                    self.step = 4;
                 }
             }
+            3 => {
+                self.follow_leap(input.time);
+                if self.leap_t >= 2.0 {
+                    self.step = 4;
+                }
+            }
+            4 => {
+                self.play(0x0C, 0.0833, 1.0);
+                self.leap_curve = None;
+                self.step = 5;
+                self.leap_end(input);
+            }
+            5 => self.leap_end(input),
             _ => {}
         }
-        let _ = dt;
         if self.step == 3 {
             self.turn(0.1, 0.01 * DEG, 2.0 * DEG);
-        }
-    }
-
-    /// Moves along `path` (progress `+2 / frames` per frame to 2, as `[0x24A]`).
-    fn follow_path(&mut self, input: &TickIn, peak: f32) {
-        let Some((from, to, p, frames)) = self.path else { return };
-        let p = (p + 2.0 / frames.max(1.0) * input.time).min(2.0);
-        let k = p * 0.5;
-        let mut pos = from.lerp(to, k);
-        pos.y = from.y + (to.y - from.y) * k + 4.0 * peak * k * (1.0 - k);
-        self.body.pos = pos;
-        self.body.vel_y = 0.0;
-        if p >= 2.0 {
-            self.path = None;
-            // Settle on the ground below.
-            if let Some(h) = input.world.raycast(self.body.pos + Vec3::Y * 6.0, Vec3::NEG_Y, 40.0).filter(|h| h.normal.y > 0.7) {
-                self.body.pos.y = h.point.y;
-                self.body.grounded = true;
+            if self.weak {
+                self.turn(0.2, 0.01 * DEG, 8.0 * DEG);
             }
-        } else {
-            self.path = Some((from, to, p, frames));
         }
     }
 
-    /// `0x00AEBF20`: the charge (`2100` → `2101` up to 480 f → `2102`),
-    /// turning into Raiden (speed ×1.15 / ×1.3 when far on Hard+).
-    fn charge(&mut self, input: &TickIn, out: &mut TickOut) {
+
+    /// `0x00AEBF20`: the charge. Parried (`+0x1F98`) once running: the
+    /// stagger and the head's part-QTE window (`+0x204C` = `0xC`, 10 frames
+    /// of delay, 60 frames, phase flag 0x2D) unless the head is cut through.
+    /// `2100` (blend 16 frames) turning in (0.3 a frame, 7° / 10° / 14°),
+    /// the run `2101` up to 480 frames turning (0.1 / 0.12 / 0.15 a frame,
+    /// 0.5° / 1° / 2° × dt) until Raiden is behind or the "Ray" probe was
+    /// blocked (the think), 20 frames, then `2102` once the run's phase is in
+    /// its first 5 frames; the root motion scaled 1.15 / 1.3 on Hard and
+    /// above with Raiden beyond 55 / 80 m. Afterwards the turns toward him.
+    fn charge(&mut self, input: &TickIn) {
         let t = input.target;
         let dt = input.time;
-        if self.step != 0 && self.hit_flag {
-            self.hit_flag = false;
+        if self.step != 0 && self.parried_flag {
             self.request(action::STAGGER, 0);
+            self.body_breaks = 0;
+            self.parry_window(0xC);
             return;
         }
         let (turn_start, rate, per_frame) = match self.difficulty {
@@ -1383,60 +2132,50 @@ impl Ray {
             d if d > 2 => (14.0 * DEG, 0.15, 2.0 * DEG),
             _ => (7.0 * DEG, 0.1, 0.5 * DEG),
         };
+        if self.step == 0 {
+            self.count2 = 0;
+            self.step = 1;
+        }
         match self.step {
-            0 => {
-                self.set_flag(flag::LEG_ATTACK);
-                let mut speed = 1.0;
+            1 => {
+                self.play(0x16, 0.267, 1.0);
+                self.timer = 600.0;
+                self.timer2 = 1.0;
                 if self.difficulty > 1 {
                     if t.hdist2 > 3025.0 {
-                        speed = 1.15;
+                        self.timer2 = 1.15;
                     }
                     if t.hdist2 > 6400.0 {
-                        speed = 1.3;
+                        self.timer2 = 1.3;
                     }
                 }
-                self.timer2 = speed;
-                self.play(0x16, 0.267, speed);
-                self.timer = 600.0;
-                self.hit_flag = false;
+                self.parried_flag = false;
+                self.count = 0;
                 self.step = 2;
+                self.charge_start(dt, turn_start);
             }
-            2 => {
-                if self.finished() {
-                    self.step = 3;
-                }
-                if self.flag(0) {
-                    self.turn(0.3, 0.01 * DEG, turn_start);
-                }
-            }
+            2 => self.charge_start(dt, turn_start),
             3 => {
-                self.play(0x17, 0.0, self.timer2);
+                self.play(0x17, 0.0, 1.0);
                 self.timer = 480.0;
                 self.step = 4;
+                self.charge_run(input, rate, per_frame);
             }
-            4 => {
-                self.timer -= dt;
-                if t.abs_rel_yaw > 90.0 * DEG || self.timer < 0.0 {
-                    self.step = 5;
-                }
-                self.turn(rate, 0.01 * DEG, dt * per_frame);
-            }
+            4 => self.charge_run(input, rate, per_frame),
             5 => {
-                self.timer = 20.0;
                 self.step = 6;
+                self.timer = 20.0;
+                self.charge_brake(dt);
             }
-            6 => {
-                self.timer -= dt;
-                if self.timer < 0.0 {
-                    self.play(0x18, 0.267, 1.0);
-                    self.count2 += 1;
-                    self.step = 8;
-                }
+            6 => self.charge_brake(dt),
+            7 => {
+                self.play(0x18, 0.267, 1.0);
+                self.count2 += 1;
+                self.timer = 600.0;
+                self.step = 8;
+                self.charge_end(input);
             }
-            8 if self.finished() => {
-                self.set_wait();
-                out.sounds.push((0.0, "em0200_se_foot_walk_stop".into()));
-            }
+            8 => self.charge_end(input),
             _ => {}
         }
     }
@@ -1448,9 +2187,11 @@ impl Ray {
     }
 
     /// `0x00AF0AC0`: `0080`; from frame 15, a missile every 5 frames from
-    /// the shoulder tubes, two salvos of six (`0x3B002`, param `0x14`): the
-    /// first around where RAY stood (±5 m), the second on Raiden (±1 m, often
-    /// ±5 more).
+    /// the shoulder tubes, two salvos of six (`0x3B002`, param `0x14`,
+    /// 1 m a frame, range 800): the first around where RAY stood (±5 m), the
+    /// second on Raiden (±1 m, three times in four ±5 more). At its end,
+    /// with the cooldown over and Raiden beyond 40 m within ±50°: the tail,
+    /// then one in three each the charge and the barrage.
     fn missiles_shoulder(&mut self, input: &TickIn) {
         let t = input.target;
         let dt = input.time;
@@ -1483,7 +2224,7 @@ impl Ray {
                         self.count = 0;
                     }
                 }
-                if self.motion_end() {
+                if self.finished() {
                     self.set_wait();
                     if self.cooldown < 0.0 && t.hdist2 > 1600.0 && t.abs_rel_yaw < 50.0 * DEG {
                         self.request(action::TAIL, 0);
@@ -1501,307 +2242,277 @@ impl Ray {
         self.turn(0.1, 0.01 * DEG, 0.2 * DEG);
     }
 
-    /// `0x00AF95F0`: the head laser (`2020` → `2021` 30 f → `2022`), the
-    /// beam from frame 60 to 207 and 268 to 450 of `2022` (param `0x15`),
-    /// turning 1° a frame while Raiden is beyond 20 m.
-    fn laser(&mut self, input: &TickIn) {
+    /// `0x00AF95F0`: the head laser. `2020` with RAY's own effect 4 (the
+    /// charge glow on `+0x1590`), turning 3° a frame beyond 20 m; `2021`
+    /// (30 frames at most, 1° a frame); `2022`: at frames 60 and 268 the
+    /// glow stops and the beam bullet starts (param `0x15`, hit `0xBA`; flag
+    /// 0x30 / 0x31), ending at 207 and 450; no turning while it fires.
+    fn laser(&mut self, input: &TickIn, out: &mut TickOut) {
         let t = input.target;
         let dt = input.time;
         match self.step {
             0 => {
                 self.play(0x70, 0.267, 1.0);
+                self.beam = None;
+                out.effects.push(4);
                 self.step = 1;
+                self.laser_aim(&t);
             }
-            1 => {
-                if self.finished() {
-                    self.step = 2;
-                }
-                if t.hdist2 > 400.0 {
-                    self.turn(0.1, 0.01 * DEG, 3.0 * DEG);
-                }
-            }
+            1 => self.laser_aim(&t),
             2 => {
                 self.play(0x71, 0.0833, 1.0);
                 self.timer = 30.0;
                 self.step = 3;
+                self.laser_hold(&t, dt);
             }
-            3 => {
-                self.timer -= dt;
-                if self.finished() || self.timer < 0.0 {
-                    self.step = 4;
-                }
-                if t.hdist2 > 400.0 {
-                    self.turn(0.1, 0.01 * DEG, 1.0 * DEG);
-                }
-            }
+            3 => self.laser_hold(&t, dt),
             4 => {
                 self.play(0x72, 0.0833, 1.0);
                 self.step = 5;
+                self.laser_fire();
             }
-            5 => {
-                if self.crossed(60.0) || self.crossed(268.0) {
-                    if self.beam.is_none() {
-                        self.laser_flag();
-                    }
-                    self.beam = Some(Beam { param: 0x15, aim: None });
-                }
-                if self.crossed(207.0) || self.crossed(450.0) {
-                    self.beam = None;
-                }
-                if self.finished() {
-                    self.beam = None;
-                    self.set_wait();
-                    self.arm_cooldown(60.0);
-                }
-                if t.hdist2 > 400.0 {
-                    self.turn(0.1, 0.01 * DEG, 1.0 * DEG);
-                }
-            }
+            5 => self.laser_fire(),
             _ => {}
         }
     }
 
-    /// `0x00AFDCF0` / `0x00AFE400`: lift the foot (`2230` mid / `2234` near
-    /// / `2238` far by the foot's distance to Raiden), stomp once or twice
-    /// (`2231`..), recover (`2232`..); hit in the stuck window → the leg
-    /// gives (`0x28` / `0x29`).
+    /// `0x00AFDCF0` (0x12) / `0x00AFE400` (0x13): the stomp. Parried
+    /// (`+0x1F98`) in steps 3..5: the leg reaction (`0x28` / `0x29`) and the
+    /// leg's part-QTE window (`0x10` / `0xE`, 10 frames of delay). Else the
+    /// 3-child node "RHUMITUKE" / "LHUMITUKE" — near, mid, far (`2234` /
+    /// `2230` / `2238`, left `2244` / `2240` / `2248`) — lift and stomp, one
+    /// or (one in four) two stomps, recover; the root motion at 0.9 while
+    /// lifting. The node's parameter follows the stomping foot's distance
+    /// to Raiden (bone `0x20` for 0x12, `0x2B` for 0x13; 0 near .. 2 far,
+    /// eased 0.3 a frame in `Flag0` bit 0) and RAY turns so that its
+    /// locator `0xF00` points at Raiden (0.1 a frame, ≤ 3°), both until an
+    /// attack of RAY's hit Raiden (`+0x1D20`).
     fn stomp(&mut self, input: &TickIn) {
         let right = self.action == action::STOMP_R;
-        if (3..=5).contains(&self.step) && self.hit_flag {
-            self.hit_flag = false;
-            self.request(if right { action::LEG_R } else { action::LEG_L }, 0);
+        if (3..=5).contains(&self.step) && self.parried_flag {
+            self.request(if right { action::LEG_L } else { action::LEG_R }, 0);
+            self.body_breaks = 0;
+            self.parry_window(if right { 0x10 } else { 0xE });
             return;
         }
-        let foot = if right { RIGHT_FOOT } else { LEFT_FOOT };
-        let base: u32 = if right { 0x52 } else { 0x5B };
-        // Layer weight `+0x924` from the foot's distance (0 near .. 2 far).
         let t = input.target;
-        let d = self.bone_pos(foot).map_or(20.0, |p| Vec2::new(p.x - t.pos.x, p.z - t.pos.z).length());
-        let w = if d < 10.97 {
-            0.0
-        } else if d < 19.4 {
-            (d - 10.97) * 0.118624
-        } else if d < 30.75 {
-            (d - 19.4) * 0.0881057 + 1.0
-        } else {
-            2.0
-        };
-        if self.flag(0) {
-            self.timer2 += (w - self.timer2) * 0.3;
-        }
-        // Layers 0 near (`2234`), 1 mid (`2230`), 2 far (`2238`).
-        let layer = |w: f32, k: u32| -> u32 {
-            let off = match (w + 0.5) as u32 {
-                0 => 3,
-                1 => 0,
-                _ => 6,
-            };
-            base + off + k
-        };
+        // The exe measures 0x12's stomp from bone 0x20 and 0x13's from 0x2B.
+        let foot = if right { LEFT_FOOT } else { RIGHT_FOOT };
+        let (near, mid, far) = if right { (0x55u32, 0x52u32, 0x58u32) } else { (0x5E, 0x5B, 0x61) };
+        let (d_min, d0, d1, d2, k0, k1, stop) = if right { (9.873, 10.97, 19.4, 30.75, 0.118624, 0.0881057, 35.75) } else { (11.988, 13.32, 25.85, 37.4, 0.0798085, 0.0865801, 42.4) };
+        let foot_pos = self.bone_pos(foot);
+        let foot_d = foot_pos.map_or(0.0, |p| Vec2::new(p.x - t.pos.x, p.z - t.pos.z).length());
         match self.step {
             0 => {
-                self.set_flag(flag::LEG_ATTACK);
-                self.timer2 = 1.0;
+                self.blend_w = 1.0;
+                self.play_triple(near, mid, far, 0.5);
                 self.count = if self.rng.int(0, 3) == 1 { 2 } else { 1 };
-                self.hit_flag = false;
-                self.play(layer(self.timer2, 0), 0.5, 0.9);
+                self.hit_target = false;
+                self.beam = None;
+                self.parried_flag = false;
                 self.step = 1;
+                self.stomp_lift(foot_d, stop);
             }
-            1 if self.finished() => {
-                self.count -= 1;
-                self.step = 2;
-            }
+            1 => self.stomp_lift(foot_d, stop),
             2 => {
-                self.play(layer(self.timer2, 1), 0.0833, 1.0);
+                self.play_triple(near + 1, mid + 1, far + 1, 0.0833);
                 self.step = 3;
+                self.stomp_down(foot_d, stop);
             }
-            3 if self.finished() => {
-                self.count -= 1;
-                let far = Vec2::new(t.pos.x - self.body.pos.x, t.pos.z - self.body.pos.z).length() > 35.75;
-                self.step = if self.count > 0 && !far { 2 } else { 4 };
-            }
+            3 => self.stomp_down(foot_d, stop),
             4 => {
-                self.play(layer(self.timer2, 2), 0.0833, 1.0);
+                self.play_triple(near + 2, mid + 2, far + 2, 0.0833);
                 self.step = 5;
+                self.stomp_end();
             }
-            5 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
-            }
+            5 => self.stomp_end(),
             _ => {}
         }
-        // Turn so the locator `0xF00` (the stomping foot's line) faces Raiden.
-        if self.flag(0) && self.step <= 1 {
-            self.turn(0.1, 0.1 * DEG, 3.0 * DEG);
+        if self.flag(0) && !self.hit_target && foot_d > d_min {
+            let mut w = self.blend_w;
+            if foot_d < d0 {
+                w = 0.0;
+            }
+            if foot_d > d2 {
+                w = 2.0;
+            }
+            if foot_d >= d0 && foot_d < d1 {
+                w = (foot_d - d0) * k0;
+            }
+            if foot_d >= d1 && foot_d < d2 {
+                w = (foot_d - d1) * k1 + 1.0;
+            }
+            self.blend_w += (w - self.blend_w) * 0.3;
+        }
+        self.set_node_param((self.blend_w - 1.0) * LEAN_RANGE);
+        if self.flag(0) && !self.hit_target {
+            if let Some(loc) = self.bone_pos(PARTNER_BONE) {
+                let off = wrap((loc.x - self.body.pos.x).atan2(loc.z - self.body.pos.z) - self.yaw);
+                let want = wrap((t.pos.x - self.body.pos.x).atan2(t.pos.z - self.body.pos.z) - off);
+                self.yaw = turn_toward(self.yaw, want, 0.1, 3.0 * DEG, 0.1 * DEG);
+            }
         }
     }
 
-    /// `0x00AFEB10`: `2000`; `2001` marks six points 5–8 m from Raiden toward
-    /// RAY (±8 m) every 4 frames for 39 frames, `2001` again firing one
-    /// shoulder missile at each mark every 3 frames (78 frames), `2002`.
+    /// `0x00AFEB10`: the marked barrage. `2000`; `2001` marks six points
+    /// every 4 frames for 39 frames, each 5–8 m from Raiden toward RAY and
+    /// ±8 m, with the pack's effect `0xC4` on it; `2001` again firing one
+    /// shoulder missile (kind 6, param `0x14`) at each mark every 3 frames
+    /// (78 frames), each stopping its mark; flag 0x2F; `2002`.
     fn barrage(&mut self, input: &TickIn) {
         let t = input.target;
         let dt = input.time;
         match self.step {
             0 => {
                 self.play(0x69, 0.267, 1.0);
+                self.beam = None;
                 self.step = 1;
             }
-            1 if self.finished() => self.step = 2,
+            1 => {
+                if self.finished() {
+                    self.step = 2;
+                }
+            }
             2 => {
                 self.play(0x6A, 0.0, 1.0);
                 self.timer2 = 4.0;
                 self.timer = 39.0;
                 self.marks.clear();
                 self.step = 3;
+                self.barrage_mark(&t, dt);
             }
-            3 => {
-                self.timer -= dt;
-                self.timer2 -= dt;
-                if self.timer2 < 0.0 && self.marks.len() < 6 {
-                    self.timer2 += 4.0;
-                    let away = (self.body.pos - t.pos).with_y(0.0).normalize_or_zero();
-                    let d = self.rng.float(0.0, 3.0) + 5.0;
-                    let p = t.pos + away * d + Vec3::new(self.rng.float(-8.0, 8.0), 0.0, self.rng.float(-8.0, 8.0));
-                    self.marks.push(p);
-                }
-                if self.timer < 0.0 {
-                    self.step = 4;
-                }
-            }
+            3 => self.barrage_mark(&t, dt),
             4 => {
                 self.play(0x6A, 0.0, 1.0);
                 self.timer = 78.0;
                 self.count = 0;
                 self.timer2 = 0.0;
                 self.step = 5;
+                self.barrage_fire(dt);
             }
-            5 => {
-                self.timer2 -= dt;
-                if self.timer2 < 0.0 && (self.count as usize) < self.marks.len().min(6) {
-                    let i = self.count as usize;
-                    if let Some((from, dir)) = self.tube(SHOULDER_TUBES[i % 6]) {
-                        self.missiles.push(MissileReq { from, dir, target: self.marks[i], param: 0x14, speed: 1.0, kind: MissileKind::Shoulder, range: 800.0, damage: None });
-                    }
-                    self.set_flag(flag::BARRAGE);
-                    self.count += 1;
-                    self.timer2 = 3.0;
-                }
-                self.timer -= dt;
-                if self.timer < 0.0 {
-                    self.step = 6;
-                }
-            }
+            5 => self.barrage_fire(dt),
             6 => {
                 self.play(0x6B, 0.0833, 1.0);
                 self.step = 7;
+                self.barrage_end();
             }
-            7 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
-            }
+            7 => self.barrage_end(),
             _ => {}
         }
     }
 
-    /// `0x00AF2480`: the arm slam (`2400` → `2401` ×2 speed → `2402` ×1.4),
-    /// keeping about 30 m from Raiden while flag 10 is up; hit while slamming
-    /// → stuck (`0x2A`).
+    /// `0x00AF2480`: the arm slam (`2400` from frame 0, `2401` at ×2, `2402`
+    /// at ×1.4). Parried (`+0x1F98`) in steps 1..5: stuck (`0x2A`). In
+    /// `Flag0` bit 10 it closes in: during `2400` to 30 m of Raiden (1 % of
+    /// the gap a frame), during `2402` to 35 m (0.1 %) and back out to 33 m
+    /// (1 %). It turns 5° a frame toward Raiden beyond 15 m and 5°.
     fn arm_slam(&mut self, input: &TickIn) {
-        if (1..6).contains(&self.step) && self.hit_flag {
-            self.hit_flag = false;
+        if (1..6).contains(&self.step) && self.parried_flag {
+            self.body_breaks = 0;
             self.request(action::ARM_STUCK, 0);
             return;
         }
         let t = input.target;
+        let dt = input.time;
         match self.step {
             0 => {
-                self.play(0x74, 0.0833, 1.0);
-                self.hit_flag = false;
+                self.play_from(0x74, 0.0833, 1.0, 0.0);
+                self.beam = None;
+                self.parried_flag = false;
                 self.step = 1;
             }
-            1 if self.finished() => self.step = 2,
             2 => {
-                self.play(0x75, 0.0, 2.0);
+                self.play_from(0x75, 0.0, 2.0, 0.0);
                 self.step = 3;
             }
-            3 if self.finished() => self.step = 4,
             4 => {
-                self.play(0x76, 0.0833, 1.4);
+                self.play_from(0x76, 0.0833, 1.4, 0.0);
                 self.step = 5;
-            }
-            5 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
             }
             _ => {}
         }
-        // Homing (flag 10): close in to 30 m during the wind-up.
-        if self.flag(10) && self.step == 1 {
+        match self.step {
+            1 | 3 => {
+                if self.finished() {
+                    self.step += 1;
+                }
+            }
+            5 => {
+                if self.finished() {
+                    self.set_wait();
+                    self.arm_cooldown(60.0);
+                }
+            }
+            _ => {}
+        }
+        if self.flag(10) {
             let d = (self.body.pos - t.pos).with_y(0.0);
             let len = d.length();
-            if len > 30.0 {
-                self.body.pos -= d / len * (len - 30.0) * 0.01 * input.time;
+            let n = d.normalize_or(Vec3::Y);
+            if self.step == 1 && len * len > 900.0 {
+                self.body.pos += n * (30.0 - len) * 0.01 * dt;
+            }
+            if self.step == 5 {
+                if len * len > 1225.0 {
+                    self.body.pos += n * (35.0 - len) * 0.001 * dt;
+                }
+                if len * len < 1089.0 {
+                    self.body.pos += n * (33.0 - len) * 0.01 * dt;
+                }
             }
         }
-        if self.flag(0) && t.hdist2 >= 225.0 && t.abs_rel_yaw > 5.0 * DEG {
+        let hd = Vec2::new(self.body.pos.x - t.pos.x, self.body.pos.z - t.pos.z).length();
+        if hd >= 15.0 && self.flag(0) && t.abs_rel_yaw > 5.0 * DEG {
             self.turn(0.1, 0.01 * DEG, 5.0 * DEG);
         }
     }
 
-    /// `0x00AF2B30`: the blade-arm slam `2440` → `2442`; flag 0x19 shows the
-    /// parry marker at `0xF00` + 8.7 m; at flag 10 with the blade within
-    /// 16 m of Raiden the world slows (`FUN_00B7AB80(60, 0.01)`). Its `No`
-    /// 0x10 hit is the one the parry turns into the QTE (hit kind 3).
+    /// `0x00AF2B30`: the blade-arm slam `2440` → `2442`. Flag 0x15. In its
+    /// `Flag0` bit 0x19 window RAY carries a QTE area (kind `0x14`, type 9:
+    /// Raiden's B + Y, `+0xE74`) at its locator `0xF00` + (0, 0, 8.7), radius
+    /// 14, height 2.5 (`crate::boss`); in bit 10, with the blade tip there
+    /// within 16 m of Raiden, the world slows (`FUN_00B7AB80(60, 0.01)`).
+    /// In bit 0 the locator homes on Raiden (a tenth of the gap, at most
+    /// 0.1 m a frame) and RAY turns hard (0.3 a frame, ≤ 16°). The parry of
+    /// its `No` 0x10 (hit kind `0xB5`) is the other way into the QTE
+    /// (`parried`).
     fn blade_slam(&mut self, input: &TickIn) {
         let t = input.target;
+        if self.step == 0 {
+            self.step = 1;
+            self.count = self.rng.int(0, 1) + 1;
+            self.parried_flag = false;
+            self.set_flag(flag::BLADE_SLAM);
+        }
         match self.step {
-            0 => {
-                self.set_flag(flag::BLADE_SLAM);
-                self.count = self.rng.int(0, 1) + 1;
-                self.hit_flag = false;
+            1 => {
                 self.play(0x98, 0.267, 1.0);
+                self.beam = None;
                 self.step = 2;
+                self.blade_slam_swing(&t);
             }
-            2 => {
-                if self.flag(10) {
-                    if let Some(m) = self.bone_world(PARTNER_BONE) {
-                        let tip = m.transform_point3(Vec3::new(0.0, 0.0, 8.7));
-                        if Vec2::new(tip.x - t.pos.x, tip.z - t.pos.z).length() < 16.0 && self.crossed_flag(10) {
-                            self.slow = Some((60.0, 0.01));
-                        }
-                    }
-                }
-                if self.finished() {
-                    self.step = 3;
-                }
-            }
+            2 => self.blade_slam_swing(&t),
             3 => {
                 self.play(0x9A, 0.0167, 1.0);
                 self.step = 4;
+                self.blade_slam_end();
             }
-            4 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
+            4 => self.blade_slam_end(),
+            5 => {
+                // `SetType` 3: the QTE starts by itself.
+                self.event = Some(RayEvent::Qte1);
+                self.request(action::QTE, 0);
+                return;
             }
             _ => {}
         }
-        // Homing (flag 0): the locator toward Raiden (10 % a frame, at most
-        // 0.1 m), turning hard. DEVIATION: weak, at most 0.3 m — our arena's
-        // invisible walls keep Raiden ~35 m from where RAY lands, beyond the
-        // exe's 7 m of homing (*inferred* fix so the parry can happen).
         if self.flag(0) {
             if let Some(p) = self.bone_pos(PARTNER_BONE) {
                 let mut d = (t.pos - p).with_y(0.0) * 0.1;
                 if d.length_squared() > 0.01 {
                     d = d.normalize() * 0.1;
                 }
-                self.body.pos += d * input.time;
-            }
-            // Weak: a lunge to 24 m of Raiden (0.5 m a frame).
-            let to = (t.pos - self.body.pos).with_y(0.0);
-            if self.weak && to.length() > 24.0 {
-                self.body.pos += to.normalize() * (to.length() - 24.0).min(0.5) * input.time;
+                self.body.pos += d;
             }
             self.turn(0.3, 0.01 * DEG, 16.0 * DEG);
         }
@@ -1822,19 +2533,16 @@ impl Ray {
         }
     }
 
-    /// Flag `bit` came up in the last step.
-    fn crossed_flag(&self, bit: u32) -> bool {
-        let Some(tr) = &self.motion.cur else { return false };
-        let s0 = (self.last_step.0 / 60.0).max(0.0);
-        let (a0, a1) = tr.seq.flags_at(s0);
-        let prev = if bit < 32 { a0 & (1 << bit) != 0 } else { a1 & (1 << (bit - 32)) != 0 };
-        self.flag(bit) && (!prev || self.last_step.0 <= 0.0)
-    }
 
-    /// `0x00AF3100`: the sweeping laser: charge `2026`, aim `2027` (15 f,
-    /// the aim point follows Raiden 10 m beyond him at ≤ 3 m a frame), fire
-    /// `2028` (beam `0xBA`, param `0x16`), sweep `2029` (180 f), twice, end
-    /// `202A`; weak it repeats.
+    /// `0x00AF3100`: the sweeping laser. `2026` (head IK limits set, laser 2
+    /// marked used, two sweeps); `2027` for 15 frames: the aim point
+    /// (`+0x1570`) moves a tenth of the way (≤ 3 m a frame) toward 10 m
+    /// beyond Raiden on RAY's line; `2028` fires (bullet `0x35`, param
+    /// `0x16`, flag 0x30 / 0x31, the glow on `+0x1590` stopped); `2029` for
+    /// 180 frames: the aim drifts by a velocity set at 0.2 m a frame toward
+    /// Raiden, growing 1.02^dt, and creeps 0.03 m a frame toward him; then
+    /// another sweep (`2027` 30 frames) unless the sweeps are used up or
+    /// Raiden is within 25 m — weak, always — else `202A`.
     fn laser2(&mut self, input: &TickIn) {
         let t = input.target;
         let dt = input.time;
@@ -1844,67 +2552,52 @@ impl Ray {
                 self.beam = None;
                 self.count3 = 2;
                 self.laser2_used = true;
-                self.aim = t.pos;
                 self.step = 1;
             }
-            1 if self.finished() => self.step = 2,
+            1 => {
+                if self.finished() {
+                    self.step = 2;
+                }
+            }
             2 => {
                 self.play(0x7D, 0.267, 1.0);
                 self.timer = 15.0;
+                self.count = 0;
+                self.aim = t.pos;
                 self.step = 3;
+                self.laser2_aim(&t, dt);
             }
-            3 => {
-                self.timer -= dt;
-                if self.timer < 0.0 {
-                    self.step = 4;
-                }
-                let away = (t.pos - self.body.pos).with_y(0.0).normalize_or_zero();
-                let want = t.pos + away * 10.0;
-                let mut d = (want - self.aim) * 0.1;
-                if d.length_squared() > 9.0 {
-                    d = d.normalize() * 3.0;
-                }
-                self.aim += d * dt;
-            }
+            3 => self.laser2_aim(&t, dt),
             4 => {
                 self.play(0x7E, 0.0, 1.0);
+                self.fx_stop.push(4);
                 if self.beam.is_none() {
                     self.laser_flag();
                 }
                 self.beam = Some(Beam { param: 0x16, aim: Some(self.aim) });
                 self.step = 5;
             }
-            5 if self.finished() => self.step = 6,
+            5 => {
+                if self.finished() {
+                    self.step = 6;
+                }
+            }
             6 => {
                 self.play(0x7F, 0.0, 1.0);
                 self.timer = 180.0;
+                self.count = 0;
+                let to = t.pos - self.aim;
+                self.aim_vel = to.normalize_or(Vec3::Y) * 0.2;
                 self.timer2 = 0.0;
-                self.aim_vel = (t.pos - self.aim).with_y(0.0).normalize_or_zero() * 0.2;
                 self.step = 7;
+                self.laser2_sweep(&t, dt);
             }
-            7 => {
-                // Sweep: drift toward Raiden with a wobble, 0.03 m a frame.
-                self.aim += self.aim_vel * self.timer2.cos() * 0.8 * dt;
-                self.timer2 = wrap(self.timer2 + 2.0 * DEG * dt);
-                let to = (t.pos - self.aim).with_y(0.0).normalize_or_zero();
-                self.aim += to * 0.03 * 60.0 * dt * 0.5;
-                self.beam = Some(Beam { param: 0x16, aim: Some(self.aim) });
-                self.timer -= dt;
-                if self.timer < 0.0 {
-                    self.count3 -= 1;
-                    self.step = if self.weak {
-                        8
-                    } else if self.count3 < 1 || t.hdist2 <= 625.0 {
-                        10
-                    } else {
-                        8
-                    };
-                }
-            }
+            7 => self.laser2_sweep(&t, dt),
             8 => {
                 self.play(0x7D, 0.0833, 1.0);
-                self.beam = None;
                 self.timer = 30.0;
+                self.count = 0;
+                self.beam = None;
                 self.step = 9;
             }
             9 => {
@@ -1918,21 +2611,23 @@ impl Ray {
                 self.beam = None;
                 self.step = 11;
             }
-            11 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
+            11 => {
+                if self.finished() {
+                    self.set_wait();
+                    self.arm_cooldown(60.0);
+                }
             }
             _ => {}
         }
-        if self.flag(0) && t.hdist2 > 400.0 {
+        if matches!(self.step, 1 | 5) && t.present && t.hdist2 > 400.0 {
             self.turn(0.1, 0.01 * DEG, 3.0 * DEG);
         }
     }
 
     /// `0x00AF4190`: arm pods open (`2060`), `2061` for 540 frames firing a
     /// missile every 20 frames (15 with `SetType` ≠ 0) from the pods
-    /// `0x806`..`0x815` (`0x3B003`, param `0x13`): 50 m up, then on Raiden;
-    /// `2062` closes.
+    /// `0x806`..`0x815` in turn (`0x3B003`, bullet kind 4, param `0x13`, 2 m
+    /// a frame, range 800, flag 0x3B); `2062` closes.
     fn arm_missiles(&mut self, input: &TickIn) {
         let t = input.target;
         let dt = input.time;
@@ -1942,76 +2637,81 @@ impl Ray {
                 self.beam = None;
                 self.step = 1;
             }
-            1 if self.finished() => self.step = 2,
+            1 => {
+                if self.finished() {
+                    self.step = 2;
+                }
+            }
             2 => {
                 self.play(0x83, 0.0, 1.0);
                 self.timer = 540.0;
                 self.count = 0;
                 self.timer2 = 0.0;
                 self.step = 3;
+                self.arm_missiles_fire(&t, dt);
             }
-            3 => {
-                self.timer2 -= dt;
-                if self.timer2 < 0.0 {
-                    if let Some((from, dir)) = self.tube(ARM_PODS[self.count as usize % 16]) {
-                        self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x13, speed: 2.0, kind: MissileKind::Arm, range: 800.0, damage: None });
-                    }
-                    self.set_flag(flag::ARM_MISSILES);
-                    self.count = (self.count + 1) % 16;
-                    self.timer2 = if self.set_type == 0 { 20.0 } else { 15.0 };
-                }
-                self.timer -= dt;
-                if self.timer < 0.0 {
-                    self.step = 4;
-                }
-            }
+            3 => self.arm_missiles_fire(&t, dt),
             4 => {
                 self.play(0x85, 0.0833, 1.0);
                 self.step = 5;
             }
-            5 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
+            5 => {
+                if self.finished() {
+                    self.set_wait();
+                    self.cooldown = by_difficulty(self.difficulty, 60.0, 30.0, 6.0);
+                }
             }
             _ => {}
         }
-        self.turn(0.1, 0.01 * DEG, 0.5 * DEG);
     }
 
     /// `0x00AF4CD0`: two tail swipes (`2040` then `2050`, or the other way
-    /// round); within 30 m after the first it stops (missiles / leap); hit →
-    /// `0x26` and a half turn.
+    /// round for 0x1C); within 30 m after the first it stops (missiles /
+    /// leap). Parried (`+0x1F98`): the tail hit `0x26`, a half turn and the
+    /// tail's part-QTE window (`0xD`) unless the tail is cut.
     fn tail(&mut self, input: &TickIn) {
         let t = input.target;
-        if self.step != 0 && self.hit_flag {
-            self.hit_flag = false;
-            self.yaw = wrap(self.yaw + std::f32::consts::PI);
+        if self.step != 0 && self.parried_flag {
             self.request(action::TAIL_HIT, 0);
+            self.body_breaks = 0;
+            self.yaw = wrap(self.yaw + std::f32::consts::PI);
+            self.parry_window(0xD);
             return;
         }
         let first = if self.action == action::TAIL2 { 0x8A } else { 0x89 };
-        let second = if self.action == action::TAIL2 { 0x89 } else { 0x8A };
+        let second = if self.action == action::TAIL { 0x8A } else { 0x89 };
         match self.step {
             0 => {
                 self.set_flag(flag::LEG_ATTACK);
                 self.play(first, 0.267, 1.0);
-                self.hit_flag = false;
+                self.beam = None;
+                self.parried_flag = false;
                 self.step = 1;
             }
-            1 if self.finished() => {
-                if t.hdist2 <= 900.0 {
-                    self.set_wait();
-                    self.arm_cooldown(60.0);
-                    let a = if self.blocked_behind(input.world) { action::LEAP } else { action::MISSILES };
-                    self.request(a, 0);
-                } else {
-                    self.play(second, 0.267, 1.0);
-                    self.step = 3;
+            2 => {
+                self.play(second, 0.267, 1.0);
+                self.beam = None;
+                self.step = 3;
+            }
+            _ => {}
+        }
+        match self.step {
+            1 => {
+                if self.finished() {
+                    self.step = 2;
+                    if t.hdist2 <= 900.0 {
+                        self.set_wait();
+                        self.arm_cooldown(60.0);
+                        let a = if self.blocked_behind(input.world) { action::LEAP } else { action::MISSILES };
+                        self.request(a, 0);
+                    }
                 }
             }
-            3 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
+            3 => {
+                if self.finished() {
+                    self.set_wait();
+                    self.arm_cooldown(60.0);
+                }
             }
             _ => {}
         }
@@ -2020,63 +2720,73 @@ impl Ray {
         }
     }
 
-    /// `0x00AF52A0`: jumps toward Raiden (`2302` / `2300` crouch, `2303` /
-    /// `2301` landing on him, 1–2 times, 2–3 on Hard+), homing to within
-    /// 11 m (flag 0x19); the press (`2307`, `2308`, lying `2309` 300 f,
-    /// getting up `230A`) when he is near. Hit while jumping → stagger.
+    /// `0x00AF52A0`: jumps toward Raiden (crouch `2302` / `2300`, landing
+    /// on him `2303` / `2301`; one or two, two or three on Hard and above),
+    /// the press (`2307`, `2308`, lying `2309` 300 / 60 / 0 frames, getting
+    /// up `230A`). Parried (`+0x1F98`) in steps 2..8: the stagger and the
+    /// head's part-QTE window. In `Flag0` bit 0x19 RAY homes on Raiden
+    /// (to 11 m, 10 m for the press; 0.4 of the gap, ≤ 0.5 m a frame); it
+    /// turns 1° a frame beyond 15 m in bit 0.
     fn jump(&mut self, input: &TickIn) {
         let t = input.target;
         let dt = input.time;
-        if self.step > 1 && self.step < 9 && self.hit_flag {
-            self.hit_flag = false;
+        if self.step > 1 && self.step < 9 && self.parried_flag {
             self.request(action::STAGGER, 0);
+            self.body_breaks = 0;
+            self.parry_window(0xC);
             return;
         }
-        match self.step {
-            0 => {
-                self.set_flag(flag::LEG_ATTACK);
-                self.count = self.rng.int(0, 1) + 1;
-                if self.difficulty > 1 {
-                    self.count = self.rng.int(0, 2) + 2;
-                }
-                self.step = 1;
-                self.jump_crouch();
+        if self.step == 0 {
+            self.step = 1;
+            self.count = self.rng.int(0, 1) + 1;
+            if self.difficulty > 1 {
+                self.count = self.rng.int(0, 2) + 2;
             }
-            1 => self.jump_crouch(),
-            2 if self.finished() => self.step = 3,
+            self.set_flag(flag::LEG_ATTACK);
+        }
+        match self.step {
+            1 => {
+                self.jump_crouch();
+                if self.finished() {
+                    self.step = 3;
+                }
+            }
+            2 => {
+                if self.finished() {
+                    self.step = 3;
+                }
+            }
             3 => {
                 let id = if (self.reactions > 1 || self.difficulty > 1) && self.rng.int(0, 2) != 0 { 0x8D } else { 0x90 };
                 self.play(id, 0.267, 1.0);
-                self.hit_flag = false;
+                self.beam = None;
+                self.parried_flag = false;
                 self.step = 4;
+                self.jump_land(&t);
             }
-            4 => {
-                if self.flag(4) {
-                    if self.count >= 1 && t.abs_rel_yaw < 120.0 * DEG && t.dist2 <= 900.0 {
-                        self.step = 1;
-                    } else if self.count < 2 && t.abs_rel_yaw < 40.0 * DEG && t.dist2 > 625.0 {
-                        self.step = 5;
-                    }
-                }
-                if self.step == 4 && self.finished() {
-                    self.set_wait();
-                    self.cooldown = by_difficulty(self.difficulty, 180.0, 60.0, 6.0);
-                }
-            }
+            4 => self.jump_land(&t),
             5 => {
-                self.play(0x92, 0.133, 1.0);
+                self.play(0x92, 0.1333, 1.0);
+                self.beam = None;
                 self.step = 6;
             }
-            6 if self.finished() => self.step = 7,
+            6 | 8 => {
+                if self.finished() {
+                    self.step += 1;
+                }
+            }
             7 => {
                 self.play(0x93, 0.0333, 1.0);
                 self.step = 8;
             }
-            8 if self.finished() => self.step = 9,
             9 => {
                 self.play(0x94, 0.0667, 1.0);
                 self.timer = by_difficulty(self.difficulty, 300.0, 60.0, 0.0);
                 self.step = 10;
+                self.timer -= dt;
+                if self.timer < 0.0 {
+                    self.step = 11;
+                }
             }
             10 => {
                 self.timer -= dt;
@@ -2088,20 +2798,25 @@ impl Ray {
                 self.play(0x95, 0.0667, 1.0);
                 self.step = 12;
             }
-            12 if self.finished() => {
-                self.cooldown = by_difficulty(self.difficulty, 180.0, 60.0, 6.0);
-                self.set_wait();
+            12 => {
+                if self.finished() {
+                    self.cooldown = by_difficulty(self.difficulty, 180.0, 60.0, 6.0);
+                    self.set_wait();
+                }
             }
             _ => {}
         }
-        // Homing (flag 0x19) while airborne: toward 11 m (10 m for the press).
         if self.flag(0x19) {
             let d = (self.body.pos - t.pos).with_y(0.0);
-            let keep = if self.step >= 6 { 10.0 } else { 11.0 };
             let len = d.length();
-            if len > keep && matches!(self.step, 2 | 4 | 6 | 8) {
-                let mut v = -d / len * (len - keep) * 0.4;
-                if v.length() > 0.5 {
+            let keep = match self.step {
+                2 | 4 => Some(11.0),
+                6 | 8 => Some(10.0),
+                _ => None,
+            };
+            if let Some(keep) = keep.filter(|k| len > *k) {
+                let mut v = d.normalize_or(Vec3::Y) * (keep - len) * 0.4;
+                if v.length_squared() > 0.25 {
                     v = v.normalize() * 0.5;
                 }
                 self.body.pos += v * dt;
@@ -2112,44 +2827,69 @@ impl Ray {
         }
     }
 
+    /// The crouch: `2300`, or `2302` one in three after two reactions.
     fn jump_crouch(&mut self) {
         let id = if self.reactions > 1 && self.rng.int(0, 2) != 0 { 0x8C } else { 0x8F };
         self.play(id, 0.267, 1.0);
+        self.beam = None;
         self.count -= 1;
-        self.hit_flag = false;
+        self.parried_flag = false;
         self.step = 2;
     }
 
-    /// The reactions (`0x00AF6180` tail `4010`, `0x00AF6240` stagger `4020`,
-    /// `0x00AF63A0` legs `4430` / `4440`, `0x00AF6520` arm `4420`), then the
-    /// missiles or a leap.
+    /// The reactions: the tail hit `0x26` (`0x00AF6180`, `4010`, then the
+    /// roar), the stagger `0x27` (`0x00AF6240`, `4020`: the roar, then the
+    /// missiles or a leap, one in three the jump within 40 m and ±60°, the
+    /// leap when weak — the last request wins), the legs `0x28` / `0x29`
+    /// (`0x00AF63A0`, `4430` / `4440`: the missiles or a leap), the arm stuck
+    /// `0x2A` (`0x00AF6520`, `4420`: the wait). All but the arm keep RAY's
+    /// part-QTE area up (`0x00AEDAA0`); the stagger, the legs and the arm
+    /// keep the body pool full.
     fn reaction(&mut self, id: u32, input: &TickIn) {
-        match self.step {
-            0 => {
-                self.play(id, 0.167, 1.0);
-                self.beam = None;
-                self.path = None;
+        if self.action != action::TAIL_HIT {
+            self.pools[0] = self.pools_max[0];
+        }
+        if self.step == 0 {
+            let blend = match self.action {
+                action::TAIL_HIT => 0.0,
+                action::ARM_STUCK => 0.0333,
+                _ => 0.1667,
+            };
+            self.play(id, blend, 1.0);
+            self.beam = None;
+            self.path = None;
+            if self.action != action::TAIL_HIT {
                 self.reactions += 1;
-                self.step = 1;
             }
-            1 if self.finished() => {
-                self.set_wait();
-                self.arm_cooldown(60.0);
-                if self.action == action::TAIL_HIT {
-                    self.request(action::ROAR, 0);
-                    return;
-                }
+            self.step = 1;
+        }
+        if self.step != 1 || !self.finished() {
+            return;
+        }
+        let t = input.target;
+        match self.action {
+            action::TAIL_HIT => self.request(action::ROAR, 0),
+            action::STAGGER => {
+                self.request(action::ROAR, 0);
                 let a = if self.blocked_behind(input.world) { action::LEAP } else { action::MISSILES };
                 self.request(a, 0);
-                let t = input.target;
-                if self.action == action::STAGGER && self.rng.int(0, 2) == 1 && t.abs_rel_yaw < 60.0 * DEG && t.dist2 <= 1600.0 {
+                if self.rng.int(0, 2) == 1 && t.abs_rel_yaw < 60.0 * DEG && t.dist2 <= 1600.0 {
                     self.request(action::JUMP, 0);
                 }
                 if self.weak {
                     self.request(action::LEAP, 0);
                 }
             }
-            _ => {}
+            action::ARM_STUCK => {
+                self.set_wait();
+                self.arm_cooldown(60.0);
+            }
+            _ => {
+                self.set_wait();
+                self.arm_cooldown(60.0);
+                let a = if self.blocked_behind(input.world) { action::LEAP } else { action::MISSILES };
+                self.request(a, 0);
+            }
         }
     }
 
@@ -2883,36 +3623,39 @@ impl Ray {
         }
     }
 
-    /// Raiden's blow on a hit body `part` (`0x00AFC7E0`): hit points (none
-    /// while weak), the part pools (legs at half → `0x28` / `0x29` and the
-    /// foot's blast, body pool → stagger `0x27`), the hit counters, the
-    /// "hit during an attack" flag. At 0 hit points RAY turns weak
-    /// (`+0x2F90`, hint `0x14`, stagger, the `5000` layer).
+    /// Raiden's blow on a hit body `part` (`0x00AFC7E0`, vtable `+0x32C`):
+    /// hit points (none while weak); at 0 RAY turns weak (`+0x2F90`: hint
+    /// `0x14` once, the stagger). Else the part's pool (not in the down
+    /// actions 0x1F..0x21): the body's breaks into the stagger (every second
+    /// break its effect `0x33` once) and the head's part-QTE window; a leg's
+    /// half and its emptying into the leg reaction (`0x28` left, `0x29`
+    /// right), the foot's blast `0x36` and `em0200_se_dmg_exp_foot`, its
+    /// effect `0x35` / `0x34` the first time, and the leg's window. The
+    /// requests are unconditional.
     pub fn take_hit(&mut self, damage: i32, part: &str) -> Vec<String> {
         let mut sounds = Vec::new();
-        if !self.alive() || self.scripted() || self.run {
+        if !self.alive() || self.scripted() || self.run || self.set_type == 2 {
             return sounds;
         }
         self.caution = Caution::Battle;
         let damage = if self.weak { 0 } else { damage };
         self.hp = (self.hp - damage).max(if self.kind == RayBody::Ray01 { 0 } else { 1 });
-        self.hit_flag = true;
         if self.kind == RayBody::Ray02 && self.hp < RUN_HP {
             self.start_run();
             return sounds;
         }
-        if self.hp < 1 && !self.weak {
-            self.weak = true;
-            self.set_flag(flag::WEAK);
+        if self.hp < 1 {
             self.hp = 1;
-            self.beam = None;
-            self.path = None;
             self.request(action::STAGGER, 0);
-            sounds.push("em0200_vo_damage".into());
+            if !self.weak {
+                self.weak = true;
+                self.set_flag(flag::WEAK);
+            }
             return sounds;
         }
         // Part by the hit body's name (`_lreg` → left leg, `_rreg` → right,
-        // the rest the body; *inferred* mapping of the exe's part ids 1/2/3).
+        // the rest the body; *inferred* mapping of the exe's part ids 1 / 8
+        // body, 3 / 10 left, 2 / 9 right).
         let p = part.to_ascii_lowercase();
         let idx = if p.starts_with("r") && (p.contains("reg") || p.contains("foot")) || p.starts_with("crfoot") {
             2
@@ -2921,7 +3664,9 @@ impl Ray {
         } else {
             0
         };
-        let busy = matches!(self.action, action::STAGGER | action::LEG_L | action::LEG_R | action::ARM_STUCK | action::TAIL_HIT) || self.path.is_some();
+        if matches!(self.action, 0x1F..=0x21) {
+            return sounds;
+        }
         match idx {
             0 => {
                 self.part_hits[0] += 1;
@@ -2929,18 +3674,14 @@ impl Ray {
                 self.pools[0] -= damage;
                 if self.pools[0] < 0 {
                     self.pools[0] = self.pools_max[0];
-                    if !busy {
-                        self.request(action::STAGGER, 0);
-                    }
-                    // `0x00AFC7E0`: every second break the body's effect
-                    // `0x33` (once), then the head's part-QTE window.
+                    self.request(action::STAGGER, 0);
                     self.body_breaks += 1;
                     if self.body_breaks > 1 {
                         self.body_breaks = 0;
                         if !self.broke_once[0] {
-                            self.broke_once[0] = true;
                             self.fx_owned.push(0x33);
                         }
+                        self.broke_once[0] = true;
                     }
                     self.open_qte(0xC, true, true);
                 }
@@ -2950,7 +3691,7 @@ impl Ray {
                 // The leg's foot bone (`0x20` left, `0x2B` right), its first
                 // break effect (`0x35` / `0x34`) and its QTE window (`0xE` /
                 // `0x10`).
-                let (foot, first_fx, window) = if idx == 1 { (0x20, 0x35, 0xE) } else { (0x2B, 0x34, 0x10) };
+                let (foot, first_fx, window) = if idx == 1 { (LEFT_FOOT, 0x35, 0xE) } else { (RIGHT_FOOT, 0x34, 0x10) };
                 let foot_pos = self.bone_pos(foot).unwrap_or(self.body.pos);
                 self.part_hits[hits_i] += 1;
                 self.hit_now[hits_i] = true;
@@ -2960,22 +3701,18 @@ impl Ray {
                     *half = true;
                     self.effects_out.push((0x36, foot_pos));
                     sounds.push("em0200_se_dmg_exp_foot".into());
-                    if !busy {
-                        self.request(act, 0);
-                    }
+                    self.request(act, 0);
                     self.open_qte(window, true, true);
                 }
                 if self.pools[pool] < 0 {
                     if !self.broke_once[pool] {
-                        self.broke_once[pool] = true;
                         self.fx_owned.push(first_fx);
                     }
+                    self.broke_once[pool] = true;
                     self.effects_out.push((0x36, foot_pos));
                     self.pools[pool] = self.pools_max[pool];
+                    self.request(act, 0);
                     sounds.push("em0200_se_dmg_exp_foot".into());
-                    if !busy {
-                        self.request(act, 0);
-                    }
                     self.open_qte(window, true, true);
                 }
             }
@@ -3010,6 +3747,7 @@ impl Ray {
         let all = match kind {
             0xC => 7,
             0x10 => 0xC0,
+            0xD => 8,
             _ => 0x30,
         };
         if self.cut_parts & all == all {
@@ -3034,6 +3772,11 @@ impl Ray {
     /// its kind by the part's cuts so far (`+0xDC4`), else none.
     pub fn qte_area(&self) -> Option<u32> {
         let kind = self.qte_kind?;
+        // Registered by the reactions 0x26..0x29 only (and the down actions
+        // 0x1F..0x21, which nothing in R-00 requests).
+        if !matches!(self.action, action::TAIL_HIT | action::STAGGER | action::LEG_L | action::LEG_R | 0x1F..=0x21) {
+            return None;
+        }
         if self.qte_delay >= 0.0 || self.qte_time <= 0.0 {
             return None;
         }
@@ -3068,6 +3811,7 @@ impl Ray {
                     None
                 }
             }
+            0xD => (b & 8 == 0).then_some(0xD),
             _ => None,
         }
     }
@@ -3153,14 +3897,14 @@ impl Ray {
         self.set_wait();
     }
 
-    /// Parried by Raiden: the blade slam's `No` 0x10 while weak starts the
-    /// QTE (`Pl0000_enemyHitCheck` `0x00BE9590`: hit kind 3 → event 0x10 on
-    /// both; *inferred* gate: RAY's "can start" is its weak state).
+    /// Parried by Raiden (`Pl0000_enemyHitCheck` `0x00BE9590`): the parry of
+    /// hit kind `0xB5` (`No` 0x10, the blade slam) returns 3 from vtable
+    /// `+0x184` (`0x00AE9080`) and RAY accepts event 0x10 in any action
+    /// (`0x00AE8ED0`): the QTE starts — at any hit points.
     pub fn parried(&mut self, no: u32) -> bool {
-        if self.kind == RayBody::Ray01 && no == 0x10 && self.weak && self.action == action::BLADE_SLAM {
-            self.beam = None;
-            self.event = Some(RayEvent::Qte1);
-            self.request(action::QTE, 0);
+        self.attack_result(no, false, true);
+        if self.kind == RayBody::Ray01 && no == 0x10 && !self.scripted() {
+            self.start_qte1();
             return true;
         }
         false
