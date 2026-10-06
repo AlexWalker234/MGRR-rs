@@ -186,6 +186,50 @@ Per-action thinks (`0x00AFFFF0`):
   (`0x00BE9590`), which sends event 0x10 to both: RAY starts action `0x2F`, Raiden
   starts `0xDF`.
 
+### Armour and severed parts *(exe, traced 2026-10-06; not ported)*
+
+The full pass over RAY's code (`re/ray_all.txt`, `0x00AE9000`–`0x00B02000`, 148
+functions) found the armour mechanic Alex reported:
+
+* **Leg pools** (take-hit `0x00AFC7E0`, vtable slot `0x32C`): the first time a leg's
+  pool empties, the leg's hit bodies (`_lreg` / `_rreg`, part ids 3 / 2 via
+  `0x00AA3A10`) get collision layer 1 (`0x00AA3CE0` → `Collision +0x390`; RAY's bodies
+  are created with layer 9, `0x00915990(9)`), RAY's effect `0x35` / `0x34` plays
+  (vtable `+0x358` = `0x00AFAF20`), the foot blast `em0200_se_dmg_exp_foot` and
+  effect `0x36` at bone `0x20` / `0x2B`, the leg reaction `0x28` / `0x29`, and the
+  pool refills. The radio's "Use Blade Mode to damage its armor!" (flag `0x2D`).
+* **Cut callback** (vtable slot `0x150`, `0x00AE8F30(region, cut)`): a Blade Mode cut
+  through a cut region: `0xE` → action `0x30`, `0x10` (right arm) → the QTE `0x2F`,
+  `0x12`–`0x14` → `0x32`, `0x15` → `0x33`, `0x16` / `0x17` → `0x34`, `0x18` / `0x19` →
+  `0x35`; the region is kept in `+0xDC0`.
+* **Severing** (`0x32`–`0x35`, `0x00AFB7A0`): reaction unit `0xC2`–`0xC5`, and by region
+  the armour debris object (`RayArmorDebris`, init `0x00AEF8F0`): head `0x20209`
+  (`em0209`, hides `head_top`, shows `in_head_top`), tail `0x20202` (`em0202`,
+  `back_tail` / `front_tail`), left foot `0x20207` (`em0207`, `L_reg` → `in_L_reg`),
+  right foot `0x20206` (`em0206`, `R_reg` → `in_R_reg`); effects `0x110`–`0x113`
+  for the other regions; then back to the wait. The think `0x00AFFFF0` keeps the cut
+  parts in `+0xDC4` and the global `0x01B77CD4`.
+* **The part QTEs.** Emptying a pool opens a window: body `0x00AE9BD0` (`+0x204C` =
+  `0xC`), right leg `0x00AE9CA0` (`0x10`), left leg `0x00AE9D70` (`0xE`); 10 frames of
+  delay (`+0x2054`, 0 when the pool broke now) then 60 frames (`+0x2050`), a glow
+  effect (`+0x1B10`), a world slow (`0x00B7AB80(60, ..)`) and a phase flag; counted
+  down by `0x00AE9EA0`. While it is open RAY registers a QTE area on itself
+  (`0x00AEDAA0`, `0x00C593A0(owner, −1, offset 0, radius DAT_0163CF90, height 100,
+  kind, 4)`): kind `0xC` / `0x13` / `0x12` for the head (`+0xDC4` bits 1 / 4 / 2 =
+  parts already cut), `0x10` / `0x11` right leg (`0x40` / `0x80`), `0xE` / `0xF` left
+  leg (`0x10` / `0x20`), `0xD` the tail (`8`).
+* **Raiden's side** (`0x00BF75D0`, the QTE-area mapper): Blade Mode in such an area
+  starts the free-cut event `0x00BF5600` → `0x00BE8AA0` / `0x00BE8F50` on a camera bone
+  of RAY (kind `0xC` → bone 6 / `0x114`, `0x12` → `0x110`, `0x13` → `0x111`, `0xD` →
+  `0x3A` / `0x41`, `0xE` → `0x20` / `0x1E`, `0xF` → `0x112`, `0x10` → `0x2B` / `0x29`,
+  `0x11` → `0x26`, `0x17` → `0xE`) and signals RAY (vtable `+0x150`): kinds `0xC`,
+  `0x13`, `0x12`, `0xD`, `0xE`, `0xF`, `0x10`, `0x11` → events `0x12`, `0x13`, `0x14`,
+  `0x15`, `0x16`, `0x17`, `0x18`, `0x19`; kind `0x14` → `0x10` (the arm QTE).
+* Not traced yet: the free-cut event itself (Blade Mode's subsystem: the next full
+  pass), and whether layer 9 keeps normal attacks off the legs.
+* The legs' meshes fade to 0.4 while Raiden stands under a foot (`0x00AEAFE0`, the
+  "RayFoot" ray): mesh `+0x1C`. That is camera occlusion, not armour.
+
 ### The QTE (`0x2F`, `0x00B00770`) *(exe)*
 
 **Pairing.**
