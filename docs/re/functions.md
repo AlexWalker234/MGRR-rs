@@ -120,7 +120,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 |---|---|---|---|---|
 | Game camera (`cCameraGame`, `Camera::StateNormal`, lock-on) | 3 / 31 translated (10 %) | 20 / 31 (65 %), 6 partial, 5 not started | 23 / 34 (68 %), 6 partial, 5 not started | 26 / 34 (76 %), 6 partial, 2 not started |
 | Raiden's actions, combos, parry, hit stop, jump, damage | 3 / 31 (10 %) | 15 / 31 (48 %), 14 partial, 2 not started | 25 / 41 (61 %), 14 partial, 2 not started | 25 / 42 (60 %), 15 partial, 2 not started |
-| Enemy caution manager, group messages, guns, bullets | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started | 15 / 31 (48 %), 13 partial, 3 not started |
+| Enemy caution manager, group messages, guns, bullets | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started | 15 / 31 (48 %), 13 partial, 3 not started; aim pass (branch `enemy-aim`): 17 / 33 (52 %) |
 | Zandatsu / Blade Mode cut | — | — | 0 / 4 translated, 3 partial, 1 not started | 2 / 7 translated, 4 partial, 1 not started |
 | RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started |
 
@@ -222,7 +222,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B8BB40` | aim pitch setter | translated | `+0x374` clamped to ±84° (`0x016A22B0`): `blade::PITCH_LIMIT` |
 | `0x00BD5F40` | Blade Mode aim stick → `+0x378` / `+0x374` | not started | stick × sensitivity (`0x00DA7500` / `0x00DA7570`) × `0x0164970C`, limits from the caller (degrees); the port's pitch stays 0 |
 
-### Enemy caution manager, group messages, guns, bullets — 15 / 31 translated, 13 partial, 3 not started
+### Enemy caution manager, group messages, guns, bullets — 17 / 33 translated, 13 partial, 3 not started
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
@@ -246,12 +246,14 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00C46EF0` | noise test | not started | counts the noise sources (manager `+0x40` list, entries 0x44: position `+0x10`, velocity `+0x20`, radius `+0x30`) whose sweep (pos → pos + vel) meets a 10 m sphere round the enemy (`0x00D92360`); any → level up. The sources' writers not traced |
 | `0x00A88C40` | sight sharing | partial | `CautionManager::sees` + `Soldier::perceive`: owner `SetFlag` 0x8000; a corps member's body (feet to 1.7 m) in either cone with line of sight → battle; one sharing a frame (`DAT_01D64270`). *Inferred*: the member's flag `+0xDD8` 0x200000 taken as "in battle"; `0x00B2ED90` and the second global not traced |
 | `0x00CA1790`, `0x00B2EC00`, `0x00B2ED32` | `SetInfo` `ReflexView*` / `ScoutView*` and their install | translated | read by `0x00CA1790`; `0x00B2ED32` copies `DAT_018A7C18` to `+0xD80`, `0x00B2EC00` writes the views (degrees → radians) over levels 1 and 2 when the view's distance is above 0, reinstalls (`0x00A82B40`) and keeps the level: `CautionManager::new` |
+| `0x00B295A0`, `0x00B297B0` | the gun aim `+0x1590` (rifle / RPG) | translated | `Soldier::update_aim`: pitch from bone 5 to the target × 4/π (`DAT_0163EB00`), clamped ±1, eased 0.1 a frame; *inferred*: bone 5 at its bind height, the target point Raiden + 1.2 m (`+0x1ABC` / `+0x1AC0` not traced) |
+| `0x00B2AB60`, `0x00B2AC70`, `0x00B2AFC0` | "ASS WAIT", "ASS WALK", "RPG WAIT" blend nodes | translated | `Soldier::play_aim`: children at −1 / 0 / +1 (`FUN_00A9F600`'s 4th argument): `2405` / `2402` / `2404`, `2435` / the walk / `2434`, `6005` / `6002` / `6004`, the parameter = the aim (`FUN_00A947E0`), as `motion::Lean`; shots fly along the gun's bone-0 +Z (headless: 1–5° off Raiden's chest, the lag of the turn) |
 | `0x00B46D20` | `Em0010_rifleBurst` | partial | first shot after param `0x8E` + rand `0x8F`, 6 frames apart (8 once the target's `vtable +0x1FC` holds), ammo param `0x9B` / `0x9C`, then `0x2000E` with 60–180 (+120) frames; each shot is the partial motion `0x325` |
 | `0x00C76690`, `0x00C769E0` | `EffectBullet.bxm` / `SeBullet.bxm` readers | translated | (data, `gun.rs`) |
 | `0x004105D0`, `0x00410710`, `0x0041CF30`, `0x00416E30`, `0x0043FE30` | bullet description: defaults, start / target / rotation / speed / range (flag bit 1 = along the rotation, bit 0 = at the target) | translated | `gun.rs` header: word 5 damage, `0x44` BulletId, `0x45` behaviour kind, `0x58` speed (m a frame), `0x59` range, `0x5A` / `0x5B` gravity / drag, `0x64` / `0x65` spread angles; defaults speed 1, range 100, drag 1 |
 | `0x00AD3BE0`, `0x00AD00B0` | bullet object creation / init (`"bullet"` by object id) | partial | velocity from the flag, the two spread rotations (`gun::spread`), lifetime = range / speed; the bone target `+0xBD4`, the effect / sound set-up not |
 | `0x00AE2BC0`, `0x00AE0640`, `0x00AE0EA0`, `0x00AD2750` | the bullet pool (250 slots × 0x470): create, update | partial | `Projectile::step` (rifle): move by vel × dt, vel.y += gravity, vel × drag^dt, range counts down; the hit sweep from the last position (`"balkan"`, type 5) — its size not traced (*inferred* 0.05 m) |
-| `0x00B38210` (from `0x00B51460` on `+0x12D8`) | the rifle round | translated | gun bone 0 + (0, 0.01, 0.39), speed 0.8, range 100, drag 0.998, BulletId 25, damage 3, spread ±1.5° (±3.5° off screen); DEVIATION: aimed at Raiden's chest, the exe flies along the gun bone that the (unported) aim layers point |
+| `0x00B38210` (from `0x00B51460` on `+0x12D8`) | the rifle round | translated | gun bone 0 + (0, 0.01, 0.39), speed 0.8, range 100, drag 0.998, BulletId 25, damage 3, spread ±1.5° (±3.5° off screen); DEVIATION: along the gun bone that the aim node points (`enemy-aim`) |
 | `0x00B2E440` | soldier on screen (`+0x18E8`) | translated | `enemy::on_screen` (root projected inside the screen, depth > 1) |
 | `0x00B38500` | `Em0010_fireRocket` | partial | launcher bone 0 + (0, 0.01, 0.39), speed 1.2, range 300, BulletId 84, kind `0xF`, object `0x31002`, damage param `0x7D`, spread ±1° (±1.5° / ±3.5° off screen), homing point the target's bone 0 (+ (0, 0.8, 0), *inferred* for our hips point); the same aim DEVIATION |
 | `0x00AE8970` | `BehaviorBulletBase` update (vtable `+0x300` slot of `0x0169FE04`) | partial | the kind switch: 0 / 8 / 0x3E / 1 / 0xD / 0x25 / 0x26 / 0x28 / 2 / 3 inline, 4 / 0x27 `0x00AD97E0`, 5 `0x00ADA800`, 6 / 7 `0x00AE5AD0`, 9 `0x00AD8570`, 0xA / 0xB `0x00ADAA00`, 0xC `0x00AD1980`, 0xE / 0xF `0x00AD7100`, 0x10 `0x00AD7B40`, 0x11 / 0x29 `0x00AE4E70`, 0x12 / 0x13 `0x00AD8150`, 0x14..0x16 `0x00AE2DF0`, 0x17 `0x00AE32E0`, 0x18 inline, 0x1A..0x20; only 0xA / 0xB / 0xF translated |

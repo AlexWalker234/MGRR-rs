@@ -43,7 +43,7 @@
 
 use super::assets::{param_float, param_int};
 use crate::player::controller::turn_toward;
-use crate::player::motion::{AttackSeq, MotionLib, MotionPlayer, Track};
+use crate::player::motion::{AttackSeq, Lean, MotionLib, MotionPlayer, Track, LEAN_RANGE};
 use crate::player::physics::{self, Body, CapsuleShape};
 use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
@@ -107,16 +107,31 @@ pub mod action {
     pub const CUT: u32 = 0xFFFF_0001;
 }
 
-/// Gun motions (`Em0010_animationMap.bxm`). DEVIATION: the exe blends three
-/// aim layers (up / centre / down by `+0x1590`) and an additive recoil layer
-/// (`0x325` `2440`, RPG `0x327` `6030`); we play the centre motion only.
+/// Gun motions (`Em0010_animationMap.bxm`). The waits and the side walks
+/// are 1-D blend nodes over three units at −1 / 0 / +1 (`FUN_00A9F4C0` +
+/// `FUN_00A9F600`, the 4th argument the child's position) driven by the aim
+/// `+0x1590` (`FUN_00A947E0`): "ASS WAIT" `0x00B2AB60` (`2405` / `2402` /
+/// `2404`), "ASS WALK" `0x00B2AC70` (`2435` / the walk / `2434`), "RPG
+/// WAIT" `0x00B2AFC0` (`6005` / `6002` / `6004`). DEVIATION: the additive
+/// recoil layer (`0x325` `2440`, RPG `0x327` `6030`) is not played.
 pub mod gun {
-    pub const RIFLE_WAIT: u32 = 0x36; // `2405`
+    /// (−1, 0, +1) of the rifle wait.
+    pub const RIFLE_WAIT: [u32; 3] = [0x36, 0x32, 0x35];
     pub const RIFLE_WALK: [u32; 2] = [0x5A, 0x5B]; // `2433` / `2432`
+    /// (−1, +1) around the walk.
+    pub const RIFLE_WALK_AIM: [u32; 2] = [0x39, 0x38];
     pub const RIFLE_RUN: u32 = 0x4D; // `2419`
-    pub const RPG_WAIT: u32 = 0x112; // `6005`
+    /// (−1, 0, +1) of the RPG wait.
+    pub const RPG_WAIT: [u32; 3] = [0x112, 0x10E, 0x111];
     pub const RPG_RUN: u32 = 0x121; // `6014`
 }
+
+/// `0x00B295A0` / `0x00B297B0`: the aim's scale (4/π: ±45° → ±1,
+/// `DAT_0163EB00`) and its ease a frame (`DAT_0163B728`).
+pub const AIM_SCALE: f32 = 4.0 / std::f32::consts::PI;
+pub const AIM_EASE: f32 = 0.1;
+/// The aim's source bone (`FUN_00A12210(5)`).
+pub const AIM_BONE: i16 = 0x005;
 
 /// The default motion table at `+0x197C` (`Em0010_setMotionTable(0)`
 /// `0x00B2E5F0`): u16 animation-map ids by offset.
@@ -303,6 +318,8 @@ pub struct Soldier {
     /// `0x002` or `0x003` at random, no offset, size 10 → the cut must pass
     /// within 0.1 m of it).
     pub datsu_bone: i16,
+    /// The gun's vertical aim −1..1 (`+0x1590`, `0x00B295A0`).
+    pub aim: f32,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -393,6 +410,7 @@ impl Soldier {
             // The exe draws from the game's generator; a stream of its own
             // here so the soldier's other draws stay as they were.
             datsu_bone: if Rng(seed.rotate_left(21) | 1).next_u32() & 1 == 0 { 0x002 } else { 0x003 },
+            aim: 0.0,
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
@@ -461,6 +479,44 @@ impl Soldier {
 
     fn finished(&self) -> bool {
         self.motion.finished()
+    }
+
+    /// Plays `centre` as a blend node with `minus` / `plus` at −1 / +1
+    /// (`FUN_00A9F4C0` + `FUN_00A9F600`), weighted by the aim.
+    fn play_aim(&mut self, centre: u32, minus: u32, plus: u32, blend: f32, speed: f32) {
+        if !self.play(centre, blend, speed) {
+            return;
+        }
+        let side = |s: &mut Self, id: u32| -> Option<Track> {
+            let u = s.lib.map.get(id).cloned()?;
+            let m = s.lib.motion(&u.motion)?;
+            let seq = s.lib.seq(&u.motion);
+            Some(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror })
+        };
+        if let (Some(left), Some(right)) = (side(self, minus), side(self, plus)) {
+            self.motion.lean = Some(Lean { left, right, param: self.aim * LEAN_RANGE });
+        }
+    }
+
+    /// `0x00B295A0` (rifle) / `0x00B297B0` (RPG): the aim eases 0.1 a frame
+    /// toward the pitch from bone 5 to the target × 4/π, clamped to ±1, and
+    /// drives the blend node (`FUN_00A947E0`). DEVIATION: bone 5 is taken at
+    /// its bind height above the root, the target point at Raiden's feet +
+    /// 1.2 m (the exe's `+0x1ABC` / `+0x1AC0` target bone is not traced).
+    fn update_aim(&mut self, input: &TickIn) {
+        let t = input.target;
+        if !t.present {
+            return;
+        }
+        let bone = self.lib.skeleton.bones.iter().find(|b| b.id == AIM_BONE).map_or(Vec3::Y * 1.2, |b| b.bind_world);
+        let from = self.body.pos + Quat::from_rotation_y(self.yaw) * bone;
+        let d = t.pos + Vec3::Y * 1.2 - from;
+        let pitch = d.y.atan2(Vec2::new(d.x, d.z).length());
+        let want = (pitch * AIM_SCALE).clamp(-1.0, 1.0);
+        self.aim += (want - self.aim) * AIM_EASE;
+        if let Some(lean) = self.motion.lean.as_mut() {
+            lean.param = self.aim * LEAN_RANGE;
+        }
     }
 
     /// `FlagsTrack` bit test of the current motion (`0x00A8C760`).
@@ -543,6 +599,9 @@ impl Soldier {
             self.perceive(input, &mut out);
         }
         self.execute(input, &mut out);
+        if self.alive() && self.gun().is_some() {
+            self.update_aim(input);
+        }
         // Motion step (root motion moves and turns the body).
         let mut sounds = Vec::new();
         let root = self.motion.step(self.speed * dt, &mut sounds);
@@ -754,7 +813,7 @@ impl Soldier {
                 // burst logic keeps firing.
                 if self.step == 0 {
                     let i = (a - action::RIFLE_WALK[0]) as usize;
-                    self.play(gun::RIFLE_WALK[i], 0.3, 1.0);
+                    self.play_aim(gun::RIFLE_WALK[i], gun::RIFLE_WALK_AIM[0], gun::RIFLE_WALK_AIM[1], 0.3, 1.0);
                     self.timer = self.rng.int(1, 3) as f32 * 60.0;
                     self.step = 1;
                 } else {
@@ -932,7 +991,8 @@ impl Soldier {
         let t = input.target;
         let rifle = self.action == action::RIFLE_WAIT;
         if self.step == 0 {
-            self.play(if rifle { gun::RIFLE_WAIT } else { gun::RPG_WAIT }, 8.0 / 60.0, 1.0);
+            let [m, c, p] = if rifle { gun::RIFLE_WAIT } else { gun::RPG_WAIT };
+            self.play_aim(c, m, p, 8.0 / 60.0, 1.0);
             self.timer = (self.rng.int(1, 3) as f32 + 1.0) * 60.0;
             self.step = 1;
             return;
