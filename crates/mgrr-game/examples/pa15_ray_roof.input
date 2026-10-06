@@ -1,5 +1,5 @@
 # R-00 RAY capture, run 3 (progress/2026-10-05_14_ray.mp4, docs/bosses.md):
-#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start --boss-start stream --input-script crates/mgrr-game/examples/pa15_ray_roof.input --record c.mp4 --seconds 22
+#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2 --boss-start stream --input-script crates/mgrr-game/examples/pa15_ray_roof.input --record c.mp4 --seconds 22
 # The roof: RAY's second body backs off and fires its missile stream; Raiden
 # ninja-runs off the roof onto the missiles, hops up them onto RAY, the last QTE
 # (mash X), then the free cut: Blade Mode, a vertical cut parts RAY in two.

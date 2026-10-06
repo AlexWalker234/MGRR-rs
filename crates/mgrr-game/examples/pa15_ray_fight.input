@@ -1,5 +1,5 @@
 # R-00 RAY capture, run 1 (progress/2026-10-05_14_ray.mp4, docs/bosses.md):
-#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start --boss-hp 0.01 --input-script crates/mgrr-game/examples/pa15_ray_fight.input --record a.mp4 --seconds 48
+#   mgrr --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2 --boss-hp 0.01 --input-script crates/mgrr-game/examples/pa15_ray_fight.input --record a.mp4 --seconds 48
 # RAY roars in; Raiden runs at its right leg and slashes it (the gauge empties, RAY
 # staggers, weak); RAY leaps to the street's south end and fires its sweeping laser;
 # Raiden ninja-runs after it, the blade slam slows the world, Raiden parries it into
