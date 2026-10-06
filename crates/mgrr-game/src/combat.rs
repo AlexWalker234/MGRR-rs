@@ -72,8 +72,22 @@ pub struct Combat {
     pub zandatsu_ready: Option<Vec3>,
     /// The locked enemy's point and object id (lock-on camera and marker).
     pub lock_view: Option<(Vec3, u32)>,
+    /// The locked enemy for the lock-on camera: feet, object id, capsule
+    /// radius / height, yaw, entity bits.
+    pub lock_target: Option<LockTarget>,
     /// Living enemies within 12 m of Raiden (the camera's distance).
     pub enemies_near: u32,
+}
+
+/// The locked enemy as the lock-on camera reads it.
+#[derive(Debug, Clone, Copy)]
+pub struct LockTarget {
+    pub pos: Vec3,
+    pub id: u32,
+    pub radius: f32,
+    pub height: f32,
+    pub yaw: f32,
+    pub entity: u64,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -564,14 +578,15 @@ pub fn resolve(
             .min_by(|a, c| a.distance_squared(ppos).total_cmp(&c.distance_squared(ppos)))
             .map_or(b.body().pos, |p| Vec3::new(p.x, b.body().pos.y, p.z))
     };
-    let alive: Vec<(Entity, Vec3, u32, f32)> = enemies
+    let alive: Vec<(Entity, Vec3, u32, f32, f32, f32)> = enemies
         .iter()
         .filter(|(_, en, b, _, _)| en.active && b.alive() && !b.ray().is_some_and(|r| r.scripted()))
         .map(|(e, en, b, anim, tf)| {
+            let cap = b.capsule();
             if en.class == Class::Ray {
-                (e, ray_point(en, b, anim, tf), en.info.id, 3.0)
+                (e, ray_point(en, b, anim, tf), en.info.id, 3.0, cap.radius, b.yaw())
             } else {
-                (e, b.body().pos, en.info.id, b.capsule().height)
+                (e, b.body().pos, en.info.id, cap.height, cap.radius, b.yaw())
             }
         })
         .collect();
@@ -605,6 +620,7 @@ pub fn resolve(
     // The lock-on camera and marker follow the enemy's middle (*inferred*:
     // 60 % of its capsule height).
     combat.lock_view = target.filter(|_| combat.locked).map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
+    combat.lock_target = target.filter(|_| combat.locked).map(|a| LockTarget { pos: a.1, id: a.2, radius: a.4, height: a.3, yaw: a.5, entity: a.0.to_bits() });
 
     // --- Blade Mode cuts through enemies ---
     if let Some(physics) = physics.as_mut() {

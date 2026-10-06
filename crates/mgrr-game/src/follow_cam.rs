@@ -458,12 +458,19 @@ impl LockOnTable {
             p.pull_back_line_y = e.pull_back_line_y;
             p.pull_back_dist_offset = e.pull_back_dist_offset;
         }
-        // Groups whose bit was not seen in the readers keep the entry's
-        // values (*inferred*: their users were not traced).
-        p.height_base = e.height_base;
-        p.ang_x_base = e.ang_x_base;
-        p.ang_x_min = e.ang_x_min;
-        p.bound_rate_y = e.bound_rate_y;
+        // `0x00DC3840`: group 7 the height, group 3 the pitch; `0x00DB5960`:
+        // group 0 the bound rate.
+        if e.has(7) {
+            p.height_base = e.height_base;
+        }
+        if e.has(3) {
+            p.ang_x_base = e.ang_x_base;
+            p.ang_x_min = e.ang_x_min;
+        }
+        if e.has(0) {
+            p.bound_rate_y = e.bound_rate_y;
+        }
+        // The battle values' users were not traced: the entry's.
         p.battle_offset_y = e.battle_offset_y;
         p.battle_pull_back_line_y = e.battle_pull_back_line_y;
         p.battle_pull_back_dist_offset = e.battle_pull_back_dist_offset;
@@ -890,6 +897,8 @@ pub struct FollowCam {
     /// Lock-on (`Camera::StateLockOn`): the locked enemy's point and its
     /// `CameraFactorEnemy` values, set by the caller each tick; the blend.
     pub lock: Option<(Vec3, LockOnParams)>,
+    /// `Camera::StateLockOn` (`crate::lockon_cam`) while locked on.
+    pub lock_cam: Option<crate::lockon_cam::LockOnCam>,
     lock_w: f32,
     lock_dist: f32,
     /// The Zandatsu close-up blend and Raiden's frame when it started.
@@ -1085,6 +1094,7 @@ impl FollowCam {
             aim_w: 0.0,
             aim: (Vec3::ZERO, Vec3::Z),
             lock: None,
+            lock_cam: None,
             lock_w: 0.0,
             lock_dist: 0.0,
             zan_w: 0.0,
@@ -1468,6 +1478,36 @@ impl FollowCam {
         self.initialised = true;
         self.pitch = -self.ax;
         self.compose_view(player_pos, world);
+    }
+
+    /// `Camera::StateLockOn` (`crate::lockon_cam`): entered from the
+    /// current view when a target is locked, stepped instead of the normal
+    /// state, left (to `StateNormal` with its angles) when the lock ends.
+    /// Returns the view (eye, target, fov) while locked.
+    pub fn tick_lock(&mut self, player: crate::lockon_cam::Body, target: Option<crate::lockon_cam::Target>, pad: &PadState, world: Option<&CollisionWorld>) -> Option<(Vec3, Vec3, f32)> {
+        let Some(t) = target else {
+            self.lock_cam = None;
+            return None;
+        };
+        if !self.initialised {
+            return None;
+        }
+        let ang_x_max = self.factors.common.ang_x_max;
+        let cam = self.lock_cam.get_or_insert_with(|| crate::lockon_cam::LockOnCam::enter(self.eye, self.target_point, self.fov, player, &t, ang_x_max));
+        let moving = pad.left.length_squared() > MOVE_LIMIT * MOVE_LIMIT;
+        let flip = pad.pressed(crate::input::action::CAMERA_RESET);
+        let pose = cam.step(player, &t, self.eye, self.yaw, moving, flip, world);
+        // The normal state takes over from these angles (`+0x360` / `+0x364`).
+        self.ax = pose.ax;
+        self.yaw = pose.yaw;
+        self.pitch = -pose.ax;
+        self.fov = pose.fovy;
+        self.eye = pose.eye;
+        self.target_point = pose.target;
+        self.target = player.pos + Vec3::Y * PIVOT_HEIGHT;
+        self.dist = pose.eye.distance(pose.target);
+        self.cam_eye = self.target + eye_offset(self.ax, self.yaw, self.dist);
+        Some((pose.eye, pose.target, pose.fovy))
     }
 
     /// The lock-on view (*inferred*, `Camera::StateLockOn` not traced yet):

@@ -340,6 +340,15 @@ tower (ninja run, right side, then left after the pillar).
   the stream off.
 * Below 55 m (`DAT_0163DEC8`) the script sends message 0x11 (`0x00B8FCE0`):
   RAY's action 0x17, the last paired event below.
+* Read 2026-10-06 (`examples/tower_probe.rs`): `ba0015` (`NEWTOWER`, `ra1e`, at
+  (283.70, 17.5, 246.57) yaw 135°) has one collision plane through its axis (normal
+  (−0.707, 0, 0.707), local −Z) from the base to above 200 m; its only motion
+  `ba0015_0000` holds bone 0 at x −15° (a leaning tower) with bone 1 12 m along z.
+  Raiden's start (270.53, 191.64, 259.23) is 18.26 m off the upright plane, and
+  `0x00D59E90` waits frame by frame until `0x0090B130` finds the face under him: the
+  tower's collision follows its bones (the lean), which our static `_col` placement
+  does not. `ba0018` (the tilting tower) has `0000` / `0001` (the tilt, 4392 bytes,
+  scrubbed by Raiden's height) / `0002`.
 * Needed to port it: stage objects that play motions and toggle meshes
   (`ba0012`, `ba0015`, `ba0018`), Raiden's movement in a tilted up-frame (the
   controller is Y-up only), the stream's paths, and `em020b`.

@@ -445,9 +445,35 @@ of `Camera::State*` classes (`StateNormal`, `StateBattle`, `StateLockOn`,
   on the sphere, the look-at on the plane through the target and the chest
   line, and clips the pivot offset to what fits — at once, every frame.
 
-Not translated: the lock-on state (`Camera::StateLockOn`, vtable `0x016C3F34`;
-our `CameraFactorEnemy` overlay is inferred), the wall steering while running
-(`0x00DCC900`), camera blends and override slots. `F1` toggles a free fly
+**Lock-on** (`Camera::StateLockOn`, vtable `0x016C3F34`; `lockon_cam.rs`)
+*(exe)*: entered from the current view (`0x00DC6ED0`), it keeps three views of
+the Raiden → enemy line: the main one, its mirror across the line and an
+escape view. Each frame (`0x00DD1CF0`) both characters' velocities are smoothed
+(× 0.8 + step × 0.2, `0x00DB2B80`) and the enemy predicted by
+`LockOnMovePredictiveRate` (`0x00DBC080`); a view (`0x00DD0900`) turns its yaw
+by the line's turn-in (`LockOnIntoTurnYAng` × 0.3), the enemy's screen columns
+(`LockOnIntoTurnYMargin`) and, standing, the `LockOnDirYMin..Max` window (× 0.1)
+under ease 1 (`0x00DC3EA0`), escapes an overlap (`0x00DBBF50`), pitches from
+`LockOnAngXBase` toward the upper / lower look rows by the height difference
+beyond 1 m (`0x00DC4030`), frames both characters within 0.1 of the screen
+edges (`0x00DBF6E0` / `0x00DC3A00`), slides the look-at to 0.25 m of Raiden
+along the view (`0x00DBBD10`), takes `LockOnDistMin` plus the pull-back below
+`LockOnPullBackLineY` (`0x00DC3B10`) and the height (`0x00DBBE30`: 1.4 m +
+`LockOnHeightBase`, −1.2..0 by the slope to the enemy), all under ease 2, then
+keeps Raiden inside 0.1 of the edges. 0.1 m sphere casts at 0 / ±10° from
+Raiden's chest to the eye (`0x00DCC340`) flip to the mirror (when the camera
+faces within 45° of it and its ±30° 0.5 m casts are free, `0x00DCC620`) or to
+the escape view, which searches twelve directions round the line for a free
+5 m cast (`0x00DCBF70`) and is held 15 frames. The camera blends toward the
+chosen pose spherically about the up axis at an eased 0..0.08 a frame
+(`0x00DC6F70`, 10 frames), fov 50°. R3 (*inferred*: pad bit `0x8000` of
+`DAT_01B7B914`) flips to the mirror. Deviations: the pull-back `+0x120`
+(`0x008E2740` on the target's sub-object, not traced) stays 0; the escape view's
+height fit `0x00DBFFB0` is inferred; the screen is 1280×720 for the ratios;
+bodies' extents `+0x160` come from the capsules.
+
+Not translated: the wall steering while running (`0x00DCC900`), camera blends
+and override slots. `F1` toggles a free fly
 camera (dev; Raiden ignores the keyboard meanwhile).
 
 ## Game hooks
