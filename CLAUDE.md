@@ -1977,3 +1977,13 @@ and Read the PNG.
   height under two eases, wall flips by sphere casts, the 0.08 spherical blend. Gotcha: the
   view struct is `+0x10` flags + a projection frame (viewport, proj, view, eye `+0xA0` …); its
   `this` is `view + 0x10` for the screen helpers, `view` for the steps.
+- 2026-10-06 — **Enemy item drops** (branch `r00-enemies`). `enemy/item.rs` from the exe: the
+  class drop `0x00ACF6E0` (once per set slot, gut taken, `ItemAlias`, rate tables
+  `<class>_ItemRate.bxm` + keys `0x00B347F0` / `0x00B67800`, roll `0x00950700`, ground check
+  `0x009568F0`), `itemlist.bxm` / `ItemGenericParam.bxm` / `ItemCureParam.bxm` with the exe's
+  defaults (`0x0094EAF0`), the viscera item `It0500` / `It0510` (splash, fall, landing, glow,
+  pick-up volume 1.5 × 2 m, life + energy gain, blink / vanish). R-00's blade soldiers carry
+  `ItemAlias` FallViscera (the radio's "self-repair units"); `SetInfo` now reads `ItemAlias`,
+  `Free0`, `DropItem*`, `VisceraTableNo`. Gotcha: `0x0094DF20` looks items up by `Id`, the
+  possessions / `ItemAlias` by the `Alias` hash; rate-table items other than viscera
+  (InfoChips etc.) are rolled and logged, not spawned yet.

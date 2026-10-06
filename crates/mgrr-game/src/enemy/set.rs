@@ -55,6 +55,20 @@ pub struct SetInfo {
     /// Sight: (yaw half-angle°, pitch°, distance m).
     pub reflex_view: (f32, f32, f32),
     pub scout_view: (f32, f32, f32),
+    /// `ItemAlias` (record `+0xF4`, the enemy's `+0xBA4`): the alias hash
+    /// of the item the enemy drops instead of its class's rate table
+    /// (`0x00ACF6E0` → vtable `+0x36C` `0x00AC4C20`); R-00: `0x36F036E1`
+    /// FallViscera on the soldiers, `0x5E77DF51` FallVisceraMeca on the
+    /// Gekkos, 0 = none.
+    pub item_alias: u32,
+    /// `Free0` (byte `+0xF8`, the enemy's `+0xBA8`): the collectable's
+    /// index when `SetFlag` bit 28 is set (`0x00957BD0`).
+    pub free0: i32,
+    /// `DropItemNormal` / `DropItemStealth` / `VisceraTableNo` (bytes
+    /// `+0xF9..+0xFB`; not read by the R-00 classes' drops).
+    pub drop_item_normal: i32,
+    pub drop_item_stealth: i32,
+    pub viscera_table_no: i32,
 }
 
 impl SetInfo {
@@ -148,6 +162,11 @@ impl EnemySet {
                             initial_pos: v3(s.attr("InitialPos")),
                             reflex_view: view("ReflexViewAngY", "ReflexViewAngX", "ReflexViewDist"),
                             scout_view: view("ScoutViewAngY", "ScoutViewAngX", "ScoutViewDist"),
+                            item_alias: num::<u64>(s, "ItemAlias").unwrap_or(0) as u32,
+                            free0: num(s, "Free0").unwrap_or(-1),
+                            drop_item_normal: num(s, "DropItemNormal").unwrap_or(0),
+                            drop_item_stealth: num(s, "DropItemStealth").unwrap_or(0),
+                            viscera_table_no: num(s, "VisceraTableNo").unwrap_or(0),
                         });
                     }
                 }

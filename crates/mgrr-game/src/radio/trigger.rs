@@ -66,6 +66,10 @@ pub struct World<'a> {
     pub flags: &'a PhaseFlags,
     pub generic: &'a HashSet<u32>,
     pub areas: &'a Areas,
+    /// The trigger positions (`<phase>_pos.bxm`, the table `0x00C78580`
+    /// reads) on the game camera's screen: in front and inside the viewport
+    /// (`0x00C7A320`).
+    pub on_screen: &'a dyn Fn(u32) -> Option<bool>,
 }
 
 /// What a fired trigger asks for.
@@ -220,6 +224,23 @@ impl CondRt {
                     cond::FLAG => w.flags.get(p(0)),
                     cond::NOT_FLAG => !w.flags.get(p(0)),
                     cond::GENERIC_FLAG => w.generic.contains(&p(0)),
+                    // `0x00C7A320` / `0x00C7A3F0`: the position projected
+                    // (`0x00D9FA80`) with w > 0 and 0 < x < width, 0 < y <
+                    // height; false while the position is unknown (`+0x14`).
+                    cond::IN_CAMERA => (w.on_screen)(p(0)) == Some(true),
+                    cond::OUT_CAMERA => (w.on_screen)(p(0)) == Some(false),
+                    cond::RESULT_END => {
+                        // `0x00C7CE20`: the first check stores the results
+                        // display flag (`DAT_01DC1308` bit 0) and fails; then
+                        // it holds while the display is off. DEVIATION: the
+                        // results screen is not ported, so it is always off.
+                        if *counter == 0 {
+                            *counter = 1;
+                            false
+                        } else {
+                            true
+                        }
+                    }
                     cond::CODEC_SEQ_END => w.codec_ended.contains(&label_hash(&mgrr_formats::trg::param_str(params))),
                     cond::IS_ANY_CODEC => w.codec_playing,
                     cond::ROOM_EVENT_END => w.events_ended.contains(&p(0)),
@@ -543,7 +564,7 @@ mod tests {
             if tick == 400 {
                 corps.insert(0, CorpsState { members: 3, alive: 2, hp0: 1 });
             }
-            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas };
+            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas, on_screen: &|_| None };
             for o in p.tick(&w) {
                 if let Out::Subphase(s) = &o {
                     p.set_subphase(s);

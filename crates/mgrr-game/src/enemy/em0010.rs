@@ -251,6 +251,11 @@ pub struct TickOut {
     /// This enemy found Raiden through a comrade (`0x00A88C40`): the
     /// frame's one sharing is used (`DAT_01D64270`).
     pub shared_sight: bool,
+    /// The class drop (vtable `+0x364`, `0x00ACF6E0`) is called this tick:
+    /// the soldier's vanish `0x00B346D0` (after the death `0xB0000`, or at
+    /// once for a body cut apart, `0xB0002`), the Gekko's death explosion
+    /// `0x00B67710` (`enemy::item`).
+    pub drop_item: bool,
 }
 
 /// What a gun soldier fired.
@@ -626,6 +631,11 @@ impl Soldier {
         // Dead and gone, or cut (its halves are pieces now).
         if (self.action == action::DEATH && self.step >= 4) || self.action == action::CUT {
             out.remove = true;
+            // A body cut apart: the cut message → `0xB0002` (`0x00B3B110`),
+            // whose first step (`0x00B3F940`) vanishes and drops at once.
+            if self.action == action::CUT {
+                out.drop_item = true;
+            }
         }
         out
     }
@@ -1389,6 +1399,8 @@ impl Soldier {
                     out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
                     out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
                     out.effects.push(3);
+                    // `0x00B346D0` → vtable `+0x364(0x20010)`.
+                    out.drop_item = true;
                     self.step = 4;
                 }
             }

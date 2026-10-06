@@ -278,6 +278,60 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00AD7100`, `0x00ACC460`, `0x00DE2BC0`, `0x00ACB320` | rocket behaviour (kinds 0xE / 0xF) | translated | 2 frames at speed × 0.96^dt + 0.005·dt, then + 0.02·dt (0.01 twice for 0xF), 3° a frame roll, homing beyond 3 m ahead: turned by min(0.1·dt × angle, 3°·dt²); hit sweep 0.15 m (`"Bullet"`); at the end of its range it explodes |
 | `0x00ADAA00` | RAY's pod bullets (kinds 0xA / 0xB) | partial | `Projectile::step` (`Pod`): 15 frames speed × 0.85^dt falling 0.03 m a frame, then + 0.004 a frame, homing rate 0.06 (≤ 3°·dt²), sweep 0.5 m; its state 4 (rate 0.2, `0x0163E4D8`) and the effects not |
 
+### Enemy item drops and the viscera pick-up — 31 / 49 translated, 18 partial
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00ACF6E0` | class drop (vtable +0x364) | partial | `item::drop_items`: set slot once, gut taken, ItemAlias, rate table; the collectable (SetFlag bit 28, `0x00957BD0`) only logged |
+| `0x00AC96C0` | drop by rate table | translated | `class_object` + `drop_items` (0x20071 / 0x20081 fold) |
+| `0x00AC4C20` | drop by ItemAlias (vtable +0x36C) | translated | `drop_items` (alias path) |
+| `0x00B347F0` | Em0010 drop key (vtable +0x368) | translated | `item::drop_key` (flag +0xDD8 0x4000 not set by the port) |
+| `0x00B67800` | Em0030 drop key | translated | `item::drop_key` (flags +0xE68 not set by the port) |
+| `0x00950700` | rate unit roll | translated | `ItemRate::pick` |
+| `0x00957640` | ItemDropEmCheck drop | partial | `drop_items`: rate items other than the viscera only logged |
+| `0x009577E0` | ItemAliasCheck drop | partial | `drop_items` (viscera kinds spawned) |
+| `0x009568F0` | item ground check | partial | `drop_position`: a ray 2 m above to 0.1 m below; the first all-hits cast's material filter not |
+| `0x00954A90` | item kind → drop object | partial | type 9 (viscera) only |
+| `0x00952DB0` | viscera drop object | partial | `Viscera` component + `it0500` / `it0510` draws |
+| `0x0094DF20` | item by id | translated | `ItemList::by_id` |
+| `0x0094DFD0` | item by alias | translated | `ItemList::by_alias` |
+| `0x0094CB90` | itemlist.bxm entry | translated | `ItemList::parse` |
+| `0x00955CB0` | itemlist.bxm | translated | `ItemList::parse` |
+| `0x00953960` | ItemRate.bxm | translated | `ItemRate::parse` |
+| `0x00953680` | ItemRate unit | translated | `ItemRate::parse` (first `ParamSet` for every entry, as the exe) |
+| `0x00A92A30` | load the class rate table | translated | `load_assets` (em0012 / em003f) |
+| `0x0094B5E0` | ItemGenericParam / ItemCureParam | translated | `read_generic` / `read_cure` |
+| `0x0094B1F0` | object block | translated | `read_generic` |
+| `0x0094B3D0` | viscera block | translated | `read_generic` |
+| `0x0094AC80` | cure block | partial | viscera rows only |
+| `0x0094EAF0` | item param defaults | translated | `ObjectParams` / `VisceraParams` defaults |
+| `0x00DDE2A0` | LCG int | translated | `Lcg::int` (own seed) |
+| `0x00DDE300` | LCG float | translated | `Lcg::float` |
+| `0x00C2A5B0` | set slot drop gate | translated | `ItemDrops::dropped` |
+| `0x00C9EEF0` | counter per corps / SetNo | translated | `ItemDrops::dropped` |
+| `0x005EB6A0` | It0500 init | partial | `Viscera::new` (roll order); textures via 0x005E8070 |
+| `0x005EB860` | viscera splash | partial | `Viscera::new`; Raiden's velocity source (+0xC20 / +0xC28) inferred |
+| `0x005ED850` | item fall physics | translated | `Viscera::step` |
+| `0x005EC7B0` | landing cast | partial | `Viscera::step`: a ray, same span; no bounce for viscera |
+| `0x005EA150` | horizontal move / wall stop | partial | `Viscera::step`: a ray instead of the linear cast |
+| `0x005EB7E0` | move per state | translated | `Viscera::step` |
+| `0x005EC410` | It0500 update / pick-up gain | partial | `viscera_tick`: hp + energy + SE + effects; the HUD message 0x76 / 0x78 not drawn |
+| `0x005E8FC0` | lying blink / vanish | translated | `viscera_tick` |
+| `0x005E86F0` | pickable | translated | `Viscera::pickable` |
+| `0x005E9430` | get flag | translated | `viscera_tick` (`touched`) |
+| `0x00950420` | viscera get | translated | `viscera_tick` |
+| `0x009508B0` | drop list update / pick-up test | partial | `viscera_tick` (viscera only) |
+| `0x00D9C6C0` | pick-up volume test | partial | `in_pickup_volume`: cylinder between the cap planes |
+| `0x00955380` | pick-up volume constants | translated | radius 1.5, height 2, offset −0.3 |
+| `0x00B877B0` | life gain | translated | `viscera_tick` |
+| `0x00BDA060` | energy gain | translated | `item::add_energy` |
+| `0x005E9110` | glow colour | partial | variation 0 cyan on `light_mesh` (prefogcolor_enhance mapping inferred) |
+| `0x005E8280` | glow on | translated | EST 5 of the item's pack |
+| `0x005E81E0` | glow off | translated | `stop_id(5)` |
+| `0x00B346D0` | Em0010 vanish | partial | `TickOut::drop_item` at the vanish |
+| `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
+| `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
+
 ### RAY on the roof (`Em020a`) — 4 / 20 translated, 11 partial, 5 not started
 
 | Address | Name | Status | Rust / notes |
