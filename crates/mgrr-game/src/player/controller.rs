@@ -1695,6 +1695,7 @@ impl Controller {
             Idle,
             Hold,
             Move,
+            Forbid,
             Cut((Vec2, Vec2)),
             /// The stance's button cut along the held angle (`0x00BBAD20`).
             CutHeld,
@@ -1714,6 +1715,12 @@ impl Controller {
                 req = Some((p, r));
             }
         };
+        // Idle / Hold / Cut / Tate / Yoko (`0x00BE3F10`, `0x00BE2560`,
+        // `0x00BE18E0`, `0x00BE5640`, `0x00BE6000`): the forbid request
+        // `+0x56C` → `ZangekiForbid` at priority 100.
+        if b.forbid && matches!(b.phase, Phase::Idle | Phase::Hold | Phase::Slash { .. }) {
+            ask(100, Req::Forbid);
+        }
         match b.phase {
             Phase::Ready => {
                 // `0x00BE4D00`: cuts from frame 12 (with a slow, the ready
@@ -1765,6 +1772,8 @@ impl Controller {
                     ask(50, Req::CutHeld);
                 }
             }
+            // `ZangekiForbid`: nothing until Blade Mode ends.
+            Phase::Forbid => {}
             Phase::Move => {
                 // `0x00BE4030`: the stick sample and the free cut, back to
                 // the stance without L3 or with the aim stick near the
@@ -1916,6 +1925,11 @@ impl Controller {
         match req.map(|(_, r)| r) {
             None => {}
             Some(Req::Idle) => self.blade_idle(),
+            Some(Req::Forbid) => {
+                if let Some(b) = self.blade.as_mut() {
+                    b.phase = Phase::Forbid;
+                }
+            }
             Some(Req::Move) => {
                 if let Some(b) = self.blade.as_mut() {
                     b.phase = Phase::Move;

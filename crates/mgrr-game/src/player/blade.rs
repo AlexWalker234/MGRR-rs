@@ -273,6 +273,9 @@ pub enum Phase {
     Hold,
     /// Walking in the stance with L3 (`ZangekiMove`, 0x40).
     Move,
+    /// No cuts until Blade Mode ends (`ZangekiForbid`, 0x35: its functions
+    /// are the base node's; the motion of the moment plays on).
+    Forbid,
     /// A cut (`ZangekiYoko` 0x46 / `Tate` 0x45 / `Cut` 0x31) along the
     /// screen line.
     Slash { kind: SlashKind, line: (Vec2, Vec2), cut_done: bool },
@@ -334,6 +337,9 @@ pub struct Blade {
     pub move_frame: f32,
     pub move_latch: Option<f32>,
     pub move_delta: Vec3,
+    /// The context's forbid request `+0x56C` (cleared at Zangeki enter,
+    /// `0x00BF1210`; set by `ZangekiOnParts` at its end, `0x00BFFF20`).
+    pub forbid: bool,
 }
 
 /// `ZangekiMove` (`0x00BB6E70` enter, `0x00BE4030` execute).
@@ -434,6 +440,7 @@ impl Blade {
             move_frame: 0.0,
             move_latch: None,
             move_delta: Vec3::ZERO,
+            forbid: false,
         }
     }
 
