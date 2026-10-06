@@ -698,6 +698,10 @@ pub fn ray_mesh_visible(name: &str, r: &ray::Ray) -> bool {
     if name.starts_with("in_") {
         return false;
     }
+    // `0x00AF6E90` hides the `eye` meshes: RAY's effect 2 draws the eyes.
+    if r.kind == ray::RayBody::Ray01 && name.contains("eye") {
+        return false;
+    }
     match name {
         "qterh" => r.kind == ray::RayBody::Ray02 || r.hidden.contains(&"right_arm"),
         "qtelh" => r.hidden.contains(&"left_arm"),
@@ -1100,7 +1104,10 @@ pub fn enemy_tick(
                         // on bones 2..20, sparks, core 322) follow the falling body.
                         // Its attribute calls (the vanish EST 3: call `0x7204` →
                         // core 131) run as the EST's type-104 objects.
-                        fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, Some(owner));
+                        let ok = fx.spawn_attached(pack, *id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, Some(owner));
+                        if std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+                            info!("class effect {:#x}:{id} spawned {ok} at tick {}", enemy.class.effect_data(), clock.tick);
+                        }
                     }
                 }
             }

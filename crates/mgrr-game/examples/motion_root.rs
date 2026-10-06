@@ -9,7 +9,9 @@ use mgrr_game::player::motion::MotionLib;
 fn main() -> anyhow::Result<()> {
     let a: Vec<String> = std::env::args().collect();
     let vfs = mgrr_vfs::Vfs::open_default()?;
-    let files = mgrr_vfs::object::ObjectFiles::load(&vfs, &a[1])?;
+    // Raiden's motions (`pl/pl0010.dat`) have no model: his body's skeleton.
+    let model_dat = if a[1].contains("pl0010") { "pl/pl0100.dat".to_string() } else { a[1].clone() };
+    let files = mgrr_vfs::object::ObjectFiles::load(&vfs, &model_dat)?;
     let (wmb, _) = files.model()?;
     let mut lib = MotionLib::load(vfs.read(&a[1])?, &a[2], mgrr_anim::Skeleton::from_wmb(&wmb))?;
     for id in &a[3..] {
