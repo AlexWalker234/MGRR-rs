@@ -290,6 +290,63 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
 | `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | not started | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
 
+### RAY's first fight (`Em0200`, R-00) — 36 translated, 11 partial, 5 not R-00 (pass of 2026-10-07)
+
+| Address | What | Status | Notes |
+|---|---|---|---|
+| `0x00AF91B0` | RAY wait think | translated | (ray.rs think_wait) |
+| `0x00AFFFF0` | RAY per-action think | partial | (ray.rs think; part outcome part_done; damage on cut not) |
+| `0x00AEBD10` | RAY walk think | translated | `enemy/ray.rs` |
+| `0x00AEC5E0` | RAY stomp R follow-up think | translated | `enemy/ray.rs` |
+| `0x00AEC6D0` | RAY stomp L follow-up think | translated | `enemy/ray.rs` |
+| `0x00AEC7C0` | RAY barrage think | translated | `enemy/ray.rs` |
+| `0x00AEC860` | RAY laser2 think | translated | (weak blade slam) |
+| `0x00AEC8D0` | RAY arm missiles think | translated | `enemy/ray.rs` |
+| `0x00AECA00` | RAY arm missiles 0x1A think | translated | `enemy/ray.rs` |
+| `0x00AECA80` | RAY tail think | translated | `enemy/ray.rs` |
+| `0x00AF5240` | RAY jump think | translated | `enemy/ray.rs` |
+| `0x00AE9920` | RAY pattern mid | translated | `enemy/ray.rs` |
+| `0x00AE9A30` | RAY pattern far | translated | `enemy/ray.rs` |
+| `0x00AE9AB0` | RAY pattern tail | partial | (third row threshold param not traced) |
+| `0x00AF6BF0` | RAY pattern near | translated | `enemy/ray.rs` |
+| `0x00AF0630` | RAY walk | translated | (route turn n/a: no route) |
+| `0x00AEBF20` | RAY charge | partial | (TOWER aim left out) |
+| `0x00AF0AC0` | RAY shoulder missiles | translated | `enemy/ray.rs` |
+| `0x00AF1390` | RAY hop back | translated | `enemy/ray.rs` |
+| `0x00AF1FF0` | RAY roar | translated | `enemy/ray.rs` |
+| `0x00AF95F0` | RAY head laser | translated | (IK flags not) |
+| `0x00AFDCF0` | RAY stomp R | translated | `enemy/ray.rs` |
+| `0x00AFE400` | RAY stomp L | translated | `enemy/ray.rs` |
+| `0x00AFEB10` | RAY barrage | partial | (arm overlay unit 0xD5 not) |
+| `0x00AF2480` | RAY arm slam | translated | `enemy/ray.rs` |
+| `0x00AF2B30` | RAY blade slam + QTE area type 9 | translated | `enemy/ray.rs` |
+| `0x00AF3100` | RAY laser 2 | translated | (IK limits not) |
+| `0x00AF4190` | RAY arm missiles 0x19 | translated | `enemy/ray.rs` |
+| `0x00AF4780` | RAY arm missiles 0x1A | partial | (bullet kind 2 flown as kind 4) |
+| `0x00AF4CD0` | RAY tail | translated | `enemy/ray.rs` |
+| `0x00AF52A0` | RAY jump / press | translated | (IK flags not) |
+| `0x00AF6180` | RAY tail hit reaction | translated | `enemy/ray.rs` |
+| `0x00AF6240` | RAY stagger | translated | `enemy/ray.rs` |
+| `0x00AF63A0` | RAY leg reactions | translated | `enemy/ray.rs` |
+| `0x00AF6520` | RAY arm stuck | partial | (steps 2..5 unreached in R-00) |
+| `0x00AFD4E0` | RAY leap | translated | `enemy/ray.rs` |
+| `0x00AFB2B0` | RAY leap Bezier path | translated | `enemy/ray.rs` |
+| `0x00AFB020` | RAY leap route search | partial | (RAY's set has no route) |
+| `0x00AED900` | RAY 40 m probe behind | partial | (collision layer 0x19 approximated) |
+| `0x00AEBE20` | RAY leap path drift | translated | `enemy/ray.rs` |
+| `0x00AECFE0` | RAY posture weight | translated | `enemy/ray.rs` |
+| `0x00AFC7E0` | RAY take hit | partial | (flinch layer 0xD1, _lreg layer change not) |
+| `0x00AE9670` | RAY attack result | translated | (parried / landed flags) |
+| `0x00AE9080` | RAY parry kind | translated | (0xB5 -> QTE) |
+| `0x00AE8ED0` | RAY accepts event | translated | `enemy/ray.rs` |
+| `0x00B016A0` | RAY action dispatcher | partial | (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D) |
+| `0x00AEAFE0` | RAY pre-update | partial | (probe, walk mode, cooldowns, gauge; leg fade, proxy radius not) |
+| `0x00AF9B80` | RAY down state 0x1F | not R-00 | (no requester found) |
+| `0x00AF9EB0` | RAY down state 0x20 | not R-00 | (no requester found) |
+| `0x00AECB60` | RAY action 0x24 | not R-00 | (no requester found) |
+| `0x00AF22C0` | RAY action 0x15 | not R-00 | (no requester found) |
+| `0x00AE93C0` | RAY player +0xD90 flags | not R-00 | (only from unrequested actions) |
+
 ### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
 
 | Address | Name | Status | Rust / notes |
