@@ -362,6 +362,7 @@ cargo run --release -p mgrr-viewer -- --music bgm_pstart_pa10_start --music-bank
 cargo run -p mgrr-tool -- sound-wav sound/bgm/BGM.bnk,sta/ra00.dat bgm_pstart_pa10_start re/wav/m.wav --pre bgm_init,bgm_pstart --at 12:bgm_High_Low=High
 cargo run -p mgrr-tool -- uid ui/ui_hud_black.dat [hud_black0022.uid]   # UI layouts / one layout's nodes, curves, states
 cargo run -p mgrr-tool -- mcd ckmsg/ckmsg_pa10_us.dat --filter limo     # MCD messages decoded to text
+cargo run -p mgrr-tool -- trg pha/pa50.dat                              # a phase's triggers (windows, conditions, actions)
 cargo run -p mgrr-tool -- usm movie_ui/Title_Alpha.usm                  # USM streams + video headers
 cargo run -p mgrr-tool -- wtb ui/ui_title_us.dtt re/uitex               # WTB textures -> PNG
 cargo run --release -p mgrr-movie --example movie_dump -- movie/ev0000.usm re/tmp/m --png 100   # decode a USM
@@ -960,7 +961,7 @@ Status: ✅ done · 🔨 in progress · ⏳ queued
 | 14fx | **Effects accuracy**: the EST record hierarchy (groups, sub-ids, start delays, spawners `esp01` / `esp02`, flares `esp18`, global effect flags `esp105`), the blend table per record in a gamma-space fx pass, flipbook rules, soft particles, camera near / far / pitch fades, bone / screen / camera attachment, trail particles, GPU multi bursts, lights, ambient volumes (`esp07`), room effect areas + `.sst` (R-00's fires and smoke), `EffectTrack` release, RAY's missiles / QTE / parry effects | ✅ | RAY's fight without wrong swirls / washes, its parry / QTE flares drawn; R-00's fires, smoke columns, embers and haze placed from the exe's area data; 22 / 50 PART types (71 % of records) simulated (`docs/fx.md`) |
 | 14fx-b | **Effects follow-ups**: ~~effect models (11 / 12 / 60), bouncing debris (32), effect sound ids (25), strips 5 / 34, tiles 13, trails 3 / 24, global value 114, per-particle projection 19~~ (translated in part 2, `docs/fx.md`; models handed to the renderer as `ModelDraw` with the resolved `Vfx*` shader); left: the model renderer drawing `Effects.models`, distortion / shimmer, types 6 / 21 / 29 / 31 / 36 / 44 / 47 / 50, game objects calling `fade_owner` so the 10 s cleanup can go | ⏳ | every effect type of R-00 and RAY drawn |
 | 14s | **Screen and HUD effects**: Blade Mode / slow screens (core EST 0 / 1 / 2: hex frame, vignette, starburst, esp09 blur), esp20 camera shake (triangle + axis shakes), esp09 zoom blur (translated `espshaderscreenblur`), low-life redout (`hud0005` / `hud0018`, <30 % / <10 %, redout SE + BGM), RAY's prologue gauge `hud_white0023`, white gauge boot-up timing, instant battery display + full flash + battery SEs, combat manual (`hud0004`, `TutorialSet.tsd`, button icons), UI channel noise | ✅ | each from the exe (`docs/screen.md`); follow-ups: white-gauge colours vs footage (render-list order / grid opacity), `cBodyLine` boot lines, esp09 `g_Blur`, `cDepressionScreenDisp`, checkpoint / ALERT / radar / combo-log HUDs, extensions 2 / 502 / 1000 / 1010 |
-| 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 next (Sam) | each boss fight playable start to finish |
+| 14c | **Bosses part 2**: Sam (R-00's end), then Blade Wolf, Mistral, Monsoon, Sundowner, Metal Gear EXCELSUS, Armstrong (+ DLC bosses) | 🔨 Sam part 1 (branch `sam`: `Em0020` with the R-00 rules, picker, attacks, reactions, counters, the finish, `pa50`'s three fights; `docs/re/functions.md` 17 / 34 translated, 15 partial, 2 not started; paired events / grabs / dodges left) | each boss fight playable start to finish |
 | 14r | **Radio dialogue**: codec sequences (`.rad`), the phase triggers that start them (`.trg` / `.tgs`), voice + subtitle + the `hud0016` face window with the 3D speaker, bus ducking | ✅ | R-00's radio calls play from the game's own triggers (pa10's Boris calls incl. the limo call with his face, RAY's hints from RAY's flags, pa70's train calls) with the music ducked (`docs/radio.md`) |
 | 14r-b | **Radio follow-ups**: the codec call menu (`cCodecMenu`, `Codec_<n>st.rad`, forced codec windows), subtitle paging, the face shader / blinks / point light, starters of `pa10_ENM_1` / `pa15_008` / Sam's taunts, RAY's battery flag 0x2E and roof flag 0x33, the mission-flow actions (with 15) | ⏳ | every radio call of the game plays as in footage |
 | 15 | **All stages + mission flow**: R-00 … R-07, phases, triggers, checkpoints, codec calls, results screens | ⏳ | every chapter playable in order |
@@ -1915,3 +1916,16 @@ and Read the PNG.
   `BattleAreaOff` (0x92 / 0x93) switch the `_bar_` bodies (held off at load). Checked
   headless: btl_01 → corps 0 → killed → btl_01_end → road_start, barrier off, corps 1.
   DEVIATION: the area → barrier link is not traced (every `_bar_` body follows any area).
+- 2026-10-06 — **Jetstream Sam, part 1** (branch `sam`, 14c; second PC). `Em0020`
+  (`enemy/em0020.rs`) from the exe: the R-00 rules (3000 hit points held every frame,
+  the clock and its marks from battle parameters `0x57` / `0x58`, distance bands), the
+  idle / taunt / battle wait / turn thinks, the attack picker `0x004334E0` and its
+  R-00 branches, slashes, rush, combo, thrust, lunge, run-in and dash, the damage
+  records (flinch → guard stance → counters, knockback, parried recoil), the finish
+  (phase flag 7 → room event `cf00`). `pa50.cpp`'s sub-phase script and steps
+  (`radio::pa50_script`): fight 2 at half life ending in flag 0xE (ev0040), the duel
+  flag 0x10 with Raiden at 1 hit point. Also: `mgrr-tool trg`; pa50's empty `ra43.dtt`
+  loads. Coverage `docs/re/functions.md`: 17 / 34 translated, 15 partial, 2 not
+  started. Gotcha: `DAT_01BEA090` bit 0x10 is Sam's duel, set by `pa50.cpp`; phase
+  flag 0xE comes from a phase step with no xrefs (`0x00D47AA0`), found by searching
+  the call sites of `0x00C81E40` with `PUSH 0xe`.

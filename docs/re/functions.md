@@ -285,6 +285,47 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
 | `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | not started | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
 
+## Jetstream Sam (`Em0020`, R-00, 14c) — 17 / 34 translated, 15 partial, 2 not started
+
+`crate::enemy::em0020`, `radio::pa50_script`; `docs/bosses.md` "Jetstream Sam".
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x004377C0` | R-00 think | translated | 3000 hit points every frame, the finish check, the duel clock `+0x123C` (Raiden's `0xC9`..`0xCB` → `+0x120C` not) |
+| `0x00438910` | update | partial | the clock `+0x14CC`; the side `+0x1104`, the HUD feed `0x00CAD2A0`, `0x00435CB0` / `0x0041D320` not |
+| `0x004357E0` | startup | partial | the marks from parameters `0x57` / `0x58`; the rest of the fields not |
+| `0x0041FF10` | proxy | translated | capsule 2.0 / 0.5, gravity × 0.5 |
+| `0x00420B80` | request | partial | the R-00 wait rule, the draw detour `0x1000B` / `+0x1088`; the per-group state flags, `0x80008` counters and the camera / event side effects not |
+| `0x00438A80`, `0x00439190` | think / execute dispatchers | partial | the ids R-00 reaches (table in `em0020.rs`) |
+| `0x0041DD40` | distance band `+0x1108` | translated | `Sam::bands` |
+| `0x00418510` | the taunting is over | translated | `Sam::time_up` |
+| `0x004215F0` | idle think | translated | incl. the duel branch |
+| `0x00437160` | battle-wait think | partial | turn / picker / back to idle; the `0x0041D7E0` dodge branch (`0x8000x`) not |
+| `0x004374D0` | turn think | translated | the `+0xAA0` test read as the angle (*inferred*) |
+| `0x00436300` | taunt think | translated |  |
+| `0x00421B90` | sheathe think | partial | near → wait; Raiden's `+0x354` / `0x00416D50` tests not |
+| `0x004334E0` | attack picker | translated | R-00 branches (flag 0x10 clear and set) |
+| `0x00426830`, `0x00426760` | finish-soon / duel pickers | translated |  |
+| `0x00422950` | back to idle | translated | `Sam::leave_to_idle` |
+| `0x00432480`, `0x0041DA40`, `0x00422F50` | the finish | partial | Raiden's life / clock / distance; his states `+0xB78`, `0x004183F0`, vtable `+0x14C`, the camera and the event objects not |
+| `0x00434F00`, `0x0041BB20`, `0x0041BB80` | damage records | partial | hits / damage sums, knockback, strike back, the wait flinch; the Zandatsu-able guard `0x40010`, the `0x10000F` / `0x30019` grabs, `+0x10E4` / `+0x10B4` not |
+| `0x00422E80` | attack result (R-00) | partial | parried → `0x40013`, `+0x1230`; hit / guarded results and Raiden's `+0x30C` feed not |
+| `0x00435470`, `0x0042E9D0` | guard stance think, counters | partial | counters by band; the turn variants `0x20008` / `0x20009` and the `0x8000x` dodges not |
+| `0x00430670` | flinch think | translated |  |
+| `0x004273A0`, `0x00427490` | rush / rush-end thinks | translated |  |
+| `0x004174A0`, `0x00421750`, `0x00421A40`, `0x00421C60`, `0x0042EB30`, `0x00423110`, `0x00421950`, `0x00420490`, `0x00417710` | idle, taunt, run-in, sheathe, guard stance, step, draw, wait, turn | translated | their units in `em0020.rs` |
+| `0x00426E20`, `0x00426F10`, `0x00427000`, `0x00427150`, `0x004272A0`, `0x004274E0`, `0x00427580`, `0x004276D0`, `0x00427B00`, `0x00427C30`, `0x00428EE0`, `0x0042A6A0`, `0x0042DF40` | attacks | translated | play, track while flag 0, follow-ups |
+| `0x00427DC0` | lunge | translated | 0.2 m a frame × 0.95 on frames 89..110 |
+| `0x0041B310` | rush loop | partial | the 180-frame rush toward Raiden's point; the `em0020_fireSlash` ground check not |
+| `0x004277E0`, `0x0042E600` | combo end, hop | partial | their first / last units |
+| `0x004280D0` | dash | partial | straight, not the spline |
+| `0x0042FDD0`, `0x00430030`, `0x00430290`, `0x004306B0`, `0x004307C0`, `0x00430D10`, `0x0042C180` | counters, flinch, knockback, recover, parried | translated |  |
+| `0x00D51790` | `pa50` sub-phase script | partial | `radio::pa50_script`: half life, the duel flag, Raiden at 1; the camera (`0x00A4D790`) and Raiden's `0x00D44940` / `0x00B8A040` not |
+| `0x00D47A60`, `0x00D47AA0` | `pa50` steps | translated | flag 0xE once `0x0041DBB0` holds |
+| `0x0041DB20`, `0x0041DBB0` | after the finish; fight 2 over | partial | `start_after_finish`, `second_fight_over` (clock branch only) |
+| `0x004198F0` and the `0x2000xx` handlers | paired events with Raiden | not started |  |
+| `0x7xxxx`, `0x1000xx`, `0x80001` / `0x80002` | grabs, guard breaks, dodges | not started |  |
+
 ## Front-end, saves, HUD (subsystem 17)
 
 | Address | Name | Subsystem | Status | Notes |

@@ -122,7 +122,8 @@ impl AttrTable {
     /// The effect a call makes on object `object` (`em0142`): its
     /// `EffectAttrHit_ObjId` entry, else `_Em` for enemies (`em*`), else
     /// `_All` (`AttrAll` first, then attribute 0). E.g. call 0 (a blade hit,
-    /// `FrameCallBan` 8) → core 15 (red blood spray) on the soldiers`n    /// `EM0142` / `EM0010`, core 19 on the Gekko `EM0030`.
+    /// `FrameCallBan` 8) → core 15 (red blood spray) on the soldiers
+    /// `EM0142` / `EM0010`, core 19 on the Gekko `EM0030`.
     pub fn object(&self, call: u32, object: &str) -> Option<(&str, u32)> {
         let list = self.calls.get(&call)?;
         let object = object.to_ascii_lowercase();

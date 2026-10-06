@@ -230,7 +230,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
 }
 
 /// `<name>_0000.mot` of an object DAT bound to `skeleton`.
-fn default_motion(dat_bytes: &[u8], name: &str, skeleton: &Skeleton) -> Option<mgrr_anim::Motion> {
+pub(crate) fn default_motion(dat_bytes: &[u8], name: &str, skeleton: &Skeleton) -> Option<mgrr_anim::Motion> {
     let dat = mgrr_formats::dat::Dat::parse(dat_bytes).ok()?;
     let mot = mgrr_formats::mot::Mot::parse(dat.get(&format!("{name}_0000.mot"))?).ok()?;
     Some(mgrr_anim::Motion::bind(&mot, skeleton))

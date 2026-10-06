@@ -1,0 +1,1150 @@
+//! `Em0020`: Jetstream Sam (`em0020.dat`, object `0x20020`) as R-00's last
+//! fight runs him (`pa50:btl_sam`). Same engine scheme as the other
+//! enemies: the action at `+0x618`, its step at `+0x61C`; `0x00420B80`
+//! requests an action (R-00 rules first, then `FUN_00A8CAF0`); the think
+//! dispatcher `0x00438A80` runs before the execute dispatcher `0x00439190`
+//! each frame; the update `0x00438910` and the R-00 think `0x004377C0`
+//! run first.
+//!
+//! R-00 (`DAT_018B9174 - 0xA00 < 0x100`) rules, all from the exe:
+//!
+//! * Hit points are set to 3000 every frame (`0x004377C0`): Sam cannot be
+//!   beaten here.
+//! * A fight clock `+0x14CC` counts frames (`0x00438910`). Battle parameters
+//!   `0x57` / `0x58` (seconds × 60, `0x004357E0`) are when Sam stops
+//!   taunting (`0x00418510`, `+0x14BC` / `+0x14C0` after the finish), and
+//!   twice `0x57` (`+0x14C4`) is when the finish is due anyway.
+//! * The distance band `+0x1108` (`0x0041DD40`): 0 within √10 m, 1 within
+//!   √20 m, 2 farther; `+0x10AC` counts the frames spent out of reach.
+//! * The finish (`0x00432480` → `0x00422F50`): once Raiden is under half
+//!   health or the clock passes `+0x14C4` (`+0x1208`), and Raiden is within
+//!   √3.5 m (or the clock passed `+0x14C4`), Sam takes the scripted end
+//!   (`0x10006` with `+0x1200` set, `FUN_00C81E40(7)` raises the phase's
+//!   event 7 — the ending cutscene, not played here).
+//!
+//! | Id | Handler | Does (`em0020_animationMap.bxm` unit → motion) |
+//! |---|---|---|
+//! | `0x10000` | `0x004174A0` / think `0x004215F0` | idle `0x04` `0000`; step 2: sheathe `0x1B` `0001` → idle |
+//! | `0x10001` | `0x00421750` / `0x00436300` | taunt `0x09` `0010` → `0x0A` `0011` → `0x0B` `0012` → idle |
+//! | `0x10003` | `0x00421A40` / `0x00421A00` | run in `0x19` `0040` until within 9 m → dash `0x3001A` |
+//! | `0x10006` | `0x00421C60` / `0x00421B90` | sheathe `0x1B` → one of `0x05`..`0x07` `0080`..`0082` → idle |
+//! | `0x10008` | `0x0042EB30` / `0x00435470` | guard stance `0x126` `a610` → counters (`0x0042E9D0`) |
+//! | `0x1000A` | `0x00423110` | `0x17` `0048` → wait |
+//! | `0x1000B` | `0x00421950` | draw `0x82` `0008` → the queued action (`+0x1088`) |
+//! | `0x20000` | `0x00420490` / `0x00437160` | battle wait `0x23` `0200` (loop) |
+//! | `0x20001` | `0x00417710` / `0x004374D0` | turn `0x2B` `0234` → `0x26` `0231` → `0x2C` `0235` |
+//! | `0x30003`..`0x30006` | `0x00426E20` / `0x00426F10` / `0x00427000` / `0x00427150` | `0x5E` `2000`, `0x5F` `2020`, `0x61` `2040`, `0x62` `2060` |
+//! | `0x30007` → `0x30008` → `0x30009` | `0x004272A0` / `0x0041B310` / `0x004274E0` | `0x3D` `3000`, rush `0x3E` `3002` (≤ 3 s, until within 3 m) → `0x3F` `3004` |
+//! | `0x3000A` → `0x3000B` / `0x3000D` | `0x00427580` / `0x004276D0` / `0x00427B00` | `0x41` `3010` → `0x42` `3012` → `0x3000C` / `0x44` `3015` |
+//! | `0x3000C` | `0x004277E0` | `0x43` `3014` → `0x37` `3016` |
+//! | `0x30014` / `0x30016` | `0x00427C30` / `0x00427DC0` | `0x64` `2600`; `0x67` `2610` with a lunge on frames 89..110 |
+//! | `0x3001A` | `0x004280D0` | dash at Raiden `0x0D`..`0x0F` `0030`..`0032` → `0x6A` `3300` → `0x6B` `3301` |
+//! | `0x3001E` / `0x30022` | `0x00428EE0` / `0x0042A6A0` | `0x6E` `2010`; `0x7B` `0060` → `0x10006` |
+//! | `0x30027` / `0x30028` / `0x30029` | `0x0042FDD0` / `0x00430030` / `0x00430290` | counters `0x13D` `a644`, `0x13E` `a646`... / `0x144` → `0x145` → `0x149` |
+//! | `0x4000D` | `0x004306B0` | flinch `0x14B`..`0x14D` → guard stance |
+//! | `0x4000E` → `0x40012` | `0x004307C0` / `0x00430D10` | knocked back `0x151` → `0x152` → `0x153`, recover `0x15E` → guard stance |
+//! | `0x40013` | `0x0042C180` | his attack parried: `0xCF` `4720` → wait |
+//! | `0x80003` / `0x80006` | `0x0042DF40` / `0x0042E600` | `0xB2` `0041` → wait |
+
+use super::em0010::{Caution, Rng, TickIn, TickOut};
+use crate::player::controller::turn_toward;
+use crate::player::motion::{AttackSeq, MotionLib, MotionPlayer, Track};
+use crate::player::physics::{self, Body, CapsuleShape};
+use bevy::prelude::*;
+use mgrr_formats::battle_param::BattleParams;
+
+/// The object id.
+pub const SAM: u32 = 0x20020;
+
+/// `CharacterControl_create(this, 2.0, 0.5, 20, 20, ..)` in `0x0041FF10`.
+pub const CAPSULE: CapsuleShape = CapsuleShape { height: 2.0, radius: 0.5 };
+/// The world gravity × 5 × 0.5 (`+0xF4 *= 0.5` in `0x0041FF10`).
+pub const GRAVITY: f32 = physics::WORLD_GRAVITY * 5.0 * 0.5;
+
+/// R-00's fixed hit points (`0x004377C0`).
+pub const R00_HP: i32 = 3000;
+
+/// Action ids (`+0x618`).
+pub mod action {
+    pub const IDLE: u32 = 0x10000;
+    pub const TAUNT: u32 = 0x10001;
+    pub const RUN_IN: u32 = 0x10003;
+    pub const SHEATHE: u32 = 0x10006;
+    pub const GUARD: u32 = 0x10008;
+    pub const STEP: u32 = 0x1000A;
+    pub const DRAW: u32 = 0x1000B;
+    pub const WAIT: u32 = 0x20000;
+    pub const TURN: u32 = 0x20001;
+    pub const SLASH_A: u32 = 0x30003;
+    pub const SLASH_B: u32 = 0x30004;
+    pub const SLASH_C: u32 = 0x30005;
+    pub const SLASH_D: u32 = 0x30006;
+    pub const RUSH: u32 = 0x30007;
+    pub const RUSH_LOOP: u32 = 0x30008;
+    pub const RUSH_END: u32 = 0x30009;
+    pub const COMBO: u32 = 0x3000A;
+    pub const COMBO_2: u32 = 0x3000B;
+    pub const COMBO_3: u32 = 0x3000C;
+    pub const COMBO_END: u32 = 0x3000D;
+    pub const THRUST: u32 = 0x30014;
+    pub const LUNGE: u32 = 0x30016;
+    pub const DASH: u32 = 0x3001A;
+    pub const SPIN: u32 = 0x3001E;
+    pub const TAUNT_SLASH: u32 = 0x30022;
+    pub const COUNTER_A: u32 = 0x30027;
+    pub const COUNTER_B: u32 = 0x30028;
+    pub const COUNTER_C: u32 = 0x30029;
+    pub const FLINCH: u32 = 0x4000D;
+    pub const KNOCKBACK: u32 = 0x4000E;
+    pub const RECOVER: u32 = 0x40012;
+    pub const PARRIED: u32 = 0x40013;
+    pub const HOP: u32 = 0x80003;
+    pub const HOP_B: u32 = 0x80006;
+}
+
+const DEG: f32 = std::f32::consts::PI / 180.0;
+
+fn wrap(a: f32) -> f32 {
+    let mut a = a % std::f32::consts::TAU;
+    if a > std::f32::consts::PI {
+        a -= std::f32::consts::TAU;
+    } else if a < -std::f32::consts::PI {
+        a += std::f32::consts::TAU;
+    }
+    a
+}
+
+/// Sam.
+pub struct Sam {
+    pub lib: MotionLib,
+    pub motion: MotionPlayer,
+    pub body: Body,
+    pub yaw: f32,
+    pub action: u32,
+    pub step: u32,
+    /// The action asked for while drawing (`+0x1088`).
+    pub queued: u32,
+    /// `+0x920` (`[0x248]`): the action timer; `+0x93C` the wait's 3 s.
+    pub timer: f32,
+    pub timer2: f32,
+    /// `+0x1108`: 0 near, 1 mid, 2 far (`0x0041DD40`).
+    pub band: u32,
+    /// `+0x10AC`: frames out of reach.
+    pub far_time: f32,
+    /// `+0x14CC` the fight clock; `+0x14BC` / `+0x14C0` / `+0x14C4` its marks.
+    pub clock: f32,
+    pub taunt_until: f32,
+    pub taunt_until_end: f32,
+    pub finish_at: f32,
+    /// `+0x1208`: the finish may come; `+0x1200`: it came.
+    pub finish_ready: bool,
+    pub ending: bool,
+    /// `+0x1230`: his attacks that ended on Raiden (hit, guarded, parried).
+    pub results: u32,
+    /// `+0x10C8` / `+0x10CC` (`[0x432]` / `[0x433]`): damage and hits taken
+    /// since the last reaction.
+    pub damage_sum: i32,
+    pub hits: i32,
+    /// The rush's target point (`+0x1120`).
+    pub rush_to: Vec3,
+    /// The dash (`0x3001A`): from, to, progress.
+    pub dash: Option<(Vec3, Vec3, f32)>,
+    /// The lunge's speed (`[0x248]` in `0x30016`).
+    pub lunge: f32,
+    pub caution: Caution,
+    pub hp: i32,
+    pub max_hp: i32,
+    pub difficulty: u32,
+    pub rng: Rng,
+    pub params: std::sync::Arc<BattleParams>,
+    pub face: Option<Vec3>,
+    pub hit_done: Vec<(String, u32, u32)>,
+    pub age: u32,
+    pub speed: f32,
+    pub stunned: f32,
+    /// The finish began this tick (the phase's event 7).
+    pub finished_event: bool,
+    /// Phase flags raised this tick (`FUN_00C81E40`), drained by the radio.
+    pub flags: Vec<u32>,
+    /// `DAT_01BEA090` bit 0x10: the last duel (`btl_sam_3`, set by `pa50`'s
+    /// sub-phase script `0x00D51790`), and its clock `+0x123C`.
+    pub duel: bool,
+    pub duel_time: f32,
+    /// `+0x1220`: the duel's taunt has come.
+    pub duel_taunt: bool,
+}
+
+impl Sam {
+    /// `0x004357E0` for what R-00 uses.
+    pub fn new(lib: MotionLib, params: std::sync::Arc<BattleParams>, info: &super::set::SetInfo, seed: u64, difficulty: u32) -> Sam {
+        let mut rng = Rng(seed | 1);
+        for _ in 0..4 {
+            rng.next_u32();
+        }
+        let sec = |id| super::assets::param_float(&params, id) * 60.0;
+        let (a, b) = (sec(0x57), sec(0x58));
+        let mut s = Sam {
+            lib,
+            motion: MotionPlayer::default(),
+            body: Body::new(info.trans),
+            yaw: info.rotation,
+            action: 0,
+            step: 0,
+            queued: 0,
+            timer: 0.0,
+            timer2: 0.0,
+            band: 0,
+            far_time: 0.0,
+            clock: 0.0,
+            taunt_until: a,
+            taunt_until_end: b,
+            finish_at: a * 2.0,
+            finish_ready: false,
+            ending: false,
+            results: 0,
+            damage_sum: 0,
+            hits: 0,
+            rush_to: info.trans,
+            dash: None,
+            lunge: 0.0,
+            caution: Caution::Normal,
+            hp: R00_HP,
+            max_hp: R00_HP,
+            difficulty,
+            rng,
+            params,
+            face: None,
+            hit_done: Vec::new(),
+            age: 0,
+            speed: 1.0,
+            stunned: 0.0,
+            finished_event: false,
+            flags: Vec::new(),
+            duel: false,
+            duel_time: 0.0,
+            duel_taunt: false,
+        };
+        s.action = action::IDLE;
+        s
+    }
+
+    pub fn alive(&self) -> bool {
+        true
+    }
+
+    pub fn attacking(&self) -> bool {
+        self.action & 0xFFFF_0000 == 0x30000
+    }
+
+    /// `0x00418510`: the taunting is over.
+    fn time_up(&self) -> bool {
+        let mark = if self.ending { self.taunt_until_end } else { self.taunt_until };
+        self.clock > mark
+    }
+
+    /// `0x00420B80` (the R-00 parts) → `FUN_00A8CAF0`.
+    pub fn request(&mut self, a: u32) {
+        let mut a = a;
+        if self.time_up() && a == action::IDLE {
+            a = action::WAIT;
+        }
+        // Out of the idle family into anything else: draw first.
+        let cur = self.action;
+        if a & 0xFFFF_0000 != 0x60000
+            && !self.duel
+            && matches!(cur, action::IDLE | action::TAUNT | 0x10002 | action::SHEATHE)
+            && a & 0xFFFF_0000 != 0x10000
+            && !(cur == action::SHEATHE && self.step == 5)
+        {
+            self.queued = a;
+            a = action::DRAW;
+        }
+        if a == action::WAIT {
+            // A fresh wait: 0, 15 or 30 frames before it thinks.
+            self.timer = self.rng.int(0, 2) as f32 * 15.0;
+        }
+        self.action = a;
+        self.step = 0;
+        self.hit_done.clear();
+    }
+
+    /// vtable +0x34C.
+    fn set_wait(&mut self) {
+        self.request(action::WAIT);
+    }
+
+    fn play(&mut self, id: u32, blend: f32) -> bool {
+        let Some(u) = self.lib.map.get(id).cloned() else {
+            warn!("Em0020 animation map id {id:#x} missing");
+            return false;
+        };
+        let Some(m) = self.lib.motion(&u.motion) else { return false };
+        let seq = self.lib.seq(&u.motion);
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
+        self.motion.play(track, blend * 60.0);
+        self.speed = 1.0;
+        self.hit_done.clear();
+        true
+    }
+
+    /// `0x00A94CE0`: the motion ended, or a looping one wrapped.
+    fn finished(&self) -> bool {
+        self.motion.finished() || self.motion.cur.as_ref().is_some_and(|t| t.loops > 0)
+    }
+
+    pub fn flag(&self, bit: u32) -> bool {
+        let (f0, f1) = self.motion.flags();
+        if bit < 32 {
+            f0 & (1 << bit) != 0
+        } else {
+            f1 & (1 << (bit - 32)) != 0
+        }
+    }
+
+    /// vtable +0x308 (rate, threshold, max) toward the target.
+    fn turn(&mut self, rate: f32, threshold: f32, max: f32) {
+        if let Some(p) = self.face {
+            let d = p - self.body.pos;
+            if d.x * d.x + d.z * d.z > 1e-6 {
+                self.yaw = turn_toward(self.yaw, d.x.atan2(d.z), rate, max, threshold);
+            }
+        }
+    }
+
+    /// Attack windows of the current motion.
+    pub fn active_attacks(&self) -> Vec<(AttackSeq, String)> {
+        let Some(t) = &self.motion.cur else { return Vec::new() };
+        let s = t.seconds();
+        t.seq.attacks.iter().filter(|a| s >= a.start && s <= a.end).map(|a| (*a, t.name.clone())).collect()
+    }
+
+    /// One 60 Hz tick.
+    pub fn tick(&mut self, input: &TickIn) -> TickOut {
+        let mut out = TickOut::default();
+        let dt = input.time;
+        self.age += 1;
+        self.finished_event = false;
+        if self.stunned > 0.0 {
+            self.stunned -= dt;
+        }
+        let t = input.target;
+        if t.present {
+            self.face = Some(t.pos);
+            if self.caution != Caution::Battle {
+                self.caution = Caution::Battle;
+            }
+        }
+        // `0x00438910`: the clock.
+        self.clock += dt;
+        // `0x004377C0`: R-00 holds the hit points.
+        self.hp = R00_HP;
+        self.max_hp = R00_HP;
+        if self.duel {
+            self.duel_time += dt;
+        }
+        if t.present {
+            self.bands(&t, dt);
+            self.finish_check(input);
+            self.think(input, &mut out);
+        }
+        self.execute(input);
+        let mut sounds = Vec::new();
+        let root = self.motion.step(self.speed * dt, &mut sounds);
+        out.sounds.extend(sounds);
+        self.yaw = wrap(self.yaw + root.yaw);
+        let delta = Quat::from_rotation_y(self.yaw) * root.translation;
+        let extra = self.motion_extra(dt);
+        if self.dash.is_none() {
+            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + extra.x, 0.0, delta.z + extra.z), dt / 60.0, GRAVITY);
+        }
+        out
+    }
+
+    /// `0x0041DD40`: the distance band (`+0xA8C` is the distance²).
+    fn bands(&mut self, t: &super::em0010::TargetInfo, dt: f32) {
+        if t.dist2 <= 10.0 {
+            self.band = 0;
+            return;
+        }
+        self.band = if t.dist2 <= 20.0 { 1 } else { 2 };
+        self.far_time += dt;
+    }
+
+    /// `0x00432480` / `0x0041DA40`: the scripted finish. `+0x1208` comes
+    /// with Raiden under half health (`FUN_00B7C970` < max / 2) or the
+    /// clock past `+0x14C4`; then the finish starts past `+0x14C4`, or with
+    /// Raiden within √3.5 m (*inferred*: the exe also asks Raiden's
+    /// `0x004183F0` / `+0xB78` state and his vtable +0x14C(0x1C) — whether he
+    /// can take the event — which are taken as true).
+    fn finish_check(&mut self, input: &TickIn) {
+        if self.ending {
+            return;
+        }
+        if !self.finish_ready && (input.target_life < 0.5 || self.clock > self.finish_at) {
+            self.finish_ready = true;
+        }
+        if !self.finish_ready {
+            return;
+        }
+        let due = self.clock > self.finish_at || input.target.dist2 < 3.5;
+        if due {
+            // `0x00422F50`.
+            self.request(action::SHEATHE);
+            self.ending = true;
+            self.finished_event = true;
+            self.flags.push(7);
+            self.clock = 0.0;
+            info!("Sam: the R-00 finish (phase event 7; the ending cutscene is not played)");
+        }
+    }
+
+    /// The think dispatcher `0x00438A80`.
+    fn think(&mut self, input: &TickIn, _out: &mut TickOut) {
+        let t = input.target;
+        let dt = input.time;
+        match self.action {
+            action::IDLE => self.think_idle(),
+            action::TAUNT => {
+                // `0x00436300`.
+                self.timer += dt;
+                if self.duel_taunt {
+                    if t.dist2 < 1.5 {
+                        self.pick();
+                    }
+                    return;
+                }
+                if !self.ending && self.timer > self.rng.int(5, 7) as f32 * 100.0 && self.step == 3 {
+                    self.step = 4;
+                }
+                if self.band != 0 && !self.time_up() {
+                    return;
+                }
+                if self.step == 3 {
+                    self.step = 4;
+                }
+            }
+            action::SHEATHE => {
+                // `0x00421B90`: near again → fight.
+                if self.step > 0 && self.band == 0 && !self.ending {
+                    self.request(action::WAIT);
+                }
+            }
+            action::RUN_IN => {
+                // `0x00421A00`.
+                if self.step > 0 && t.hdist2 <= 81.0 {
+                    self.request(action::DASH);
+                }
+            }
+            action::WAIT => self.think_wait(input),
+            action::TURN => {
+                // `0x004374D0`.
+                if self.leave_to_idle() {
+                    return;
+                }
+                if self.band == 0 {
+                    self.pick();
+                }
+                if self.rng.int(0, 3) < 2 {
+                    if self.finished() && self.step > 0 {
+                        self.pick();
+                    }
+                } else if self.band == 2 && t.abs_rel_yaw <= 30.0 * DEG {
+                    self.set_wait();
+                }
+            }
+            action::GUARD => self.think_guard(input),
+            action::RUSH_LOOP => {
+                // `0x004273A0`.
+                if self.step > 0 {
+                    let near_point = (self.body.pos - self.rush_to).length_squared() <= 9.0;
+                    let deg = t.rel_yaw / DEG;
+                    if near_point || (deg < 15.0 && deg > -15.0 && t.dist2 <= 9.0) || self.timer <= 0.0 {
+                        self.request(action::RUSH_END);
+                    }
+                }
+            }
+            action::FLINCH => {
+                // `0x00430670`: the cancel window (flag 4) near → guard stance.
+                if self.flag(4) && self.step != 0 && self.band == 0 {
+                    self.request(action::GUARD);
+                }
+            }
+            action::RUSH_END => {
+                // `0x00427490`: flag 15 ends it.
+                if self.step > 0 && self.flag(15) {
+                    self.set_wait();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// `0x00422950`: out of reach for 5 s and before the time is up, Sam
+    /// sheathes again (the idle at step 2).
+    fn leave_to_idle(&mut self) -> bool {
+        if self.step != 0 && self.band != 0 && !self.ending && self.far_time > 300.0 && !self.time_up() {
+            self.request(action::IDLE);
+            self.step = 2;
+            return true;
+        }
+        false
+    }
+
+    /// `0x004215F0`.
+    fn think_idle(&mut self) {
+        if self.duel && self.duel_time > 700.0 {
+            self.duel_taunt = true;
+            self.request(action::TAUNT);
+            return;
+        }
+        if self.band != 0 && self.duel {
+            self.request(action::TAUNT);
+            return;
+        }
+        if self.band == 0 && !self.duel {
+            // Flag 0x10 clear: straight to the fight.
+            self.request(action::WAIT);
+            return;
+        }
+        let r = self.rng.int(0, 3) as f32 * 100.0 + 200.0;
+        if r < self.far_time && self.step == 1 && self.finished() {
+            match self.rng.int(0, 2) {
+                0 | 1 => {
+                    self.request(action::TAUNT);
+                    return;
+                }
+                _ => {
+                    self.request(action::SHEATHE);
+                    self.step = 2;
+                    return;
+                }
+            }
+        }
+        if self.ending && self.far_time > self.rng.int(0, 3) as f32 * 100.0 + 100.0 {
+            self.request(action::WAIT);
+        }
+    }
+
+    /// The battle wait's think `0x00437160`.
+    fn think_wait(&mut self, input: &TickIn) {
+        if self.step == 0 {
+            return;
+        }
+        if self.duel {
+            self.request(action::IDLE);
+        }
+        let t = input.target;
+        let dt = input.time;
+        self.timer2 -= dt;
+        if self.timer2 <= 0.0 && !self.time_up() && self.leave_to_idle() {
+            return;
+        }
+        let deg = t.rel_yaw / DEG;
+        if !(deg < 40.0 && deg > -40.0) {
+            self.request(action::TURN);
+        }
+        if deg < 40.0 && deg > -40.0 && self.timer <= 0.0 {
+            match self.band {
+                0 => self.pick(),
+                1 => {
+                    if self.rng.int(0, 5) < 4 {
+                        self.pick();
+                    }
+                }
+                _ => {
+                    if self.rng.int(0, 3) <= 2 {
+                        self.pick();
+                    }
+                }
+            }
+        }
+        self.timer -= dt;
+    }
+
+    /// The guard stance's think `0x00435470` (turning, then the counters).
+    fn think_guard(&mut self, input: &TickIn) {
+        let t = input.target;
+        let deg = t.rel_yaw / DEG;
+        if !(deg < 90.0 && deg > -90.0) {
+            self.request(action::TURN);
+        }
+        if deg < 90.0 && deg > -90.0 && self.timer <= 0.0 {
+            match self.band {
+                0 => self.counter(),
+                1 => {
+                    if self.rng.int(0, 5) < 4 {
+                        self.counter();
+                    }
+                }
+                _ => {
+                    if self.rng.int(0, 3) <= 2 {
+                        self.counter();
+                    }
+                }
+            }
+        }
+        self.timer -= input.time;
+    }
+
+    /// `0x0042E9D0`: the counters from the guard stance.
+    fn counter(&mut self) {
+        let r = self.rng.int(0, 1);
+        if self.band == 0 {
+            if self.results < 3 {
+                if r == 0 {
+                    self.request(action::COUNTER_A);
+                    return;
+                }
+            } else {
+                match self.rng.int(0, 3) {
+                    2 => return self.request(action::HOP_B),
+                    3 => return self.request(action::STEP),
+                    _ => {}
+                }
+            }
+        } else {
+            match self.rng.int(0, 1) {
+                0 => return self.request(action::COUNTER_C),
+                _ => return self.request(action::GUARD),
+            }
+        }
+        self.request(action::COUNTER_B);
+    }
+
+    /// The attack picker `0x004334E0` with the R-00 rules (flag 0x10 clear).
+    fn pick(&mut self) {
+        if self.duel {
+            // `0x00426760`.
+            if self.duel_time <= 700.0 {
+                return self.request(action::TAUNT_SLASH);
+            }
+            match self.rng.int(0, 5) {
+                0 => self.request(action::SLASH_C),
+                2 => self.request(action::SLASH_D),
+                3 => self.request(action::SLASH_A),
+                4 => self.request(action::SLASH_B),
+                5 => self.request(action::SPIN),
+                _ => {}
+            }
+            return;
+        }
+        if !self.time_up() {
+            if !self.ending && self.finish_ready {
+                return self.pick_finish_soon();
+            }
+            if !self.ending && self.band != 0 {
+                if self.action != action::WAIT {
+                    self.request(action::WAIT);
+                }
+                return;
+            }
+        }
+        // Own hit points ≥ half (always, at a fixed 3000) → 0; the finish → 2.
+        let low = self.ending;
+        let u = self.rng.int(0, 10);
+        match self.band {
+            0 => {
+                if self.results > 2 {
+                    match self.rng.int(0, 2) {
+                        0 => self.request(action::THRUST),
+                        1 => self.request(action::LUNGE),
+                        _ => self.request(action::HOP),
+                    }
+                    return;
+                }
+                let a = if !low {
+                    match u {
+                        0 => action::SLASH_A,
+                        1 => action::SLASH_B,
+                        2..=4 => action::SLASH_C,
+                        5..=7 => action::SLASH_D,
+                        _ => action::RUSH,
+                    }
+                } else {
+                    match u {
+                        0 | 1 => action::SLASH_A,
+                        2 | 3 => action::SLASH_B,
+                        4..=6 => action::SLASH_C,
+                        7..=9 => action::SLASH_D,
+                        _ => action::RUSH,
+                    }
+                };
+                self.request(a);
+            }
+            1 => {
+                let a = if !low {
+                    match u {
+                        0 | 1 => action::THRUST,
+                        2 | 3 => action::LUNGE,
+                        4..=6 => action::RUN_IN,
+                        7 | 8 => action::RUSH,
+                        _ => action::COMBO,
+                    }
+                } else {
+                    match u {
+                        0 => action::THRUST,
+                        1 => action::LUNGE,
+                        2..=4 => action::RUN_IN,
+                        5 | 6 => action::RUSH,
+                        7..=9 => action::DASH,
+                        _ => action::COMBO,
+                    }
+                };
+                self.request(a);
+            }
+            _ => {
+                if !self.ending {
+                    self.request(if u > 4 { action::DASH } else { action::RUSH });
+                    return;
+                }
+                self.request(match u {
+                    0..=4 => action::COMBO,
+                    5..=7 => action::DASH,
+                    _ => action::RUSH,
+                });
+            }
+        }
+    }
+
+    /// `0x00426830`: the attacks while the finish waits for its moment.
+    fn pick_finish_soon(&mut self) {
+        let a = match self.rng.int(0, 10) {
+            0 | 1 => action::SLASH_A,
+            2 | 3 => action::SLASH_B,
+            4..=6 => action::SLASH_C,
+            _ => action::SLASH_D,
+        };
+        let r = self.rng.int(0, 2);
+        if self.far_time > 700.0 && r != 0 {
+            if self.band == 0 {
+                return self.request(action::SPIN);
+            }
+            return self.request(action::RUSH);
+        }
+        self.request(a);
+    }
+
+    /// The motions' extra movement (the lunge of `0x30016`).
+    fn motion_extra(&mut self, dt: f32) -> Vec3 {
+        if self.action == action::LUNGE && self.step == 1 {
+            let f = self.motion.cur.as_ref().map_or(0.0, |t| t.frame);
+            if (89.0..111.0).contains(&f) {
+                let v = self.lunge * dt;
+                self.lunge *= 0.95;
+                return Quat::from_rotation_y(self.yaw) * Vec3::Z * v;
+            }
+        }
+        Vec3::ZERO
+    }
+
+    /// One play-then-wait attack: play `id` at step 0, track the target
+    /// while motion flag 0 is on, `next` at the end.
+    fn one(&mut self, id: u32, rate: f32, next: u32) {
+        if self.step == 0 {
+            self.play(id, 0.2);
+            self.step = 1;
+        } else if self.finished() {
+            self.request(next);
+            return;
+        }
+        if self.flag(0) {
+            self.turn(rate, 1.745e-4, 5.0 * DEG);
+        }
+    }
+
+    /// The execute dispatcher `0x00439190`.
+    fn execute(&mut self, input: &TickIn) {
+        let dt = input.time;
+        match self.action {
+            action::IDLE => match self.step {
+                0 => {
+                    self.play(0x04, 0.2);
+                    self.step = 1;
+                }
+                2 => {
+                    self.play(0x1B, 0.2);
+                    self.step = 3;
+                }
+                3 if self.finished() => {
+                    self.play(0x04, 0.2);
+                    self.step = 1;
+                }
+                _ => {}
+            },
+            action::TAUNT => {
+                match self.step {
+                    0 => {
+                        self.play(0x09, 0.2);
+                        self.timer = 0.0;
+                        self.step = 1;
+                    }
+                    1 if self.finished() => self.step = 2,
+                    2 => {
+                        self.play(0x0A, 0.2);
+                        self.step = 3;
+                    }
+                    4 if self.finished() || self.motion.cur.as_ref().is_some_and(|t| t.loops > 0) => self.step = 5,
+                    5 => {
+                        self.play(0x0B, 0.2);
+                        self.step = 6;
+                    }
+                    6 if self.finished() => self.request(action::IDLE),
+                    _ => {}
+                }
+                self.turn(0.8, 1.745e-4, 20.0 * DEG);
+            }
+            action::RUN_IN => {
+                if self.step == 0 {
+                    if input.target.hdist2 > 400.0 {
+                        self.play(0x19, 0.2);
+                        self.step = 1;
+                    } else {
+                        self.request(action::COMBO_3);
+                        return;
+                    }
+                }
+                self.turn(0.8, 1.745e-4, 20.0 * DEG);
+            }
+            action::SHEATHE => match self.step {
+                0 => {
+                    self.play(0x1B, 0.2);
+                    self.step = 1;
+                }
+                1 if self.finished() => self.step = 2,
+                2 => {
+                    let id = match self.rng.int(0, 2) {
+                        0 => 0x05,
+                        1 => 0x06,
+                        _ => 0x07,
+                    };
+                    self.play(id, 0.2);
+                    self.step = 3;
+                }
+                3 if self.finished() => {
+                    if self.band != 0 || self.ending {
+                        self.request(action::IDLE);
+                    }
+                }
+                _ => {}
+            },
+            action::GUARD => {
+                if self.step == 0 {
+                    self.play(0x126, 0.2);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.play(0x126, 0.2);
+                }
+            }
+            action::STEP => self.one(0x17, 0.1, action::WAIT),
+            action::DRAW => {
+                if self.step == 0 {
+                    self.play(0x82, 1.0 / 30.0);
+                    self.step = 1;
+                } else if self.finished() || self.flag(4) {
+                    let q = self.queued;
+                    self.action = q;
+                    self.step = 0;
+                }
+            }
+            action::WAIT => {
+                if self.step == 0 {
+                    self.play(0x23, 0.2);
+                    self.timer2 = 180.0;
+                    self.step = 1;
+                }
+            }
+            action::TURN => match self.step {
+                0 => {
+                    self.play(0x2B, 0.2);
+                    self.step = 1;
+                }
+                1 if self.finished() => {
+                    self.play(0x26, 0.0);
+                    self.step = 3;
+                }
+                3 => {
+                    self.turn(0.1, 1.745e-4, 5.0 * DEG);
+                    if input.target.abs_rel_yaw < 10.0 * DEG {
+                        self.play(0x2C, 0.0);
+                        self.step = 5;
+                    }
+                }
+                5 if self.finished() => self.set_wait(),
+                _ => {}
+            },
+            action::SLASH_A => self.one(0x5E, 0.4, action::WAIT),
+            action::SLASH_B => self.one(0x5F, 0.4, action::WAIT),
+            action::SLASH_C => self.one(0x61, 0.4, action::WAIT),
+            action::SLASH_D => self.one(0x62, 0.4, action::WAIT),
+            action::RUSH => self.one(0x3D, 0.5, action::RUSH_LOOP),
+            action::RUSH_LOOP => {
+                if self.step == 0 {
+                    self.rush_to = input.target.pos;
+                    self.play(0x3E, 1.0 / 60.0);
+                    self.timer = 180.0;
+                    self.step = 1;
+                }
+                self.timer -= dt;
+                self.face = Some(self.rush_to);
+                self.turn(0.8, 1.745e-4, 5.0 * DEG);
+            }
+            action::RUSH_END => {
+                if self.step == 0 {
+                    self.play(0x3F, 0.2);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
+            action::COMBO => {
+                if self.step == 0 {
+                    self.play(0x41, 0.2);
+                    self.step = 1;
+                } else if self.finished() {
+                    let n = match self.rng.int(0, 4) {
+                        0 | 1 => action::COMBO_2,
+                        _ if self.band != 2 => action::COMBO_END,
+                        _ => action::COMBO_2,
+                    };
+                    self.request(n);
+                }
+            }
+            action::COMBO_2 => self.one(0x42, 0.4, action::COMBO_3),
+            action::COMBO_3 => match self.step {
+                0 => {
+                    self.play(0x43, 0.2);
+                    self.step = 1;
+                }
+                1 if self.finished() => {
+                    self.play(0x37, 0.2);
+                    self.step = 4;
+                }
+                4 if self.finished() => self.set_wait(),
+                _ => {}
+            },
+            action::COMBO_END => self.one(0x44, 0.4, action::WAIT),
+            action::THRUST => self.one(0x64, 0.1, action::WAIT),
+            action::LUNGE => {
+                if self.step == 0 {
+                    self.results = 0;
+                    self.lunge = 0.2;
+                }
+                self.one(0x67, 0.8, action::WAIT);
+            }
+            action::DASH => self.dash(input),
+            action::SPIN => self.one(0x6E, 0.4, action::WAIT),
+            action::TAUNT_SLASH => self.one(0x7B, 0.4, action::SHEATHE),
+            action::COUNTER_A => self.one(0x13D, 0.4, action::GUARD),
+            action::COUNTER_B => self.one(0x13E, 0.4, action::GUARD),
+            action::COUNTER_C => match self.step {
+                0 => {
+                    self.play(0x144, 0.2);
+                    self.step = 1;
+                }
+                1 if self.finished() => {
+                    self.play(0x145, 0.2);
+                    self.step = 3;
+                }
+                3 if self.finished() => {
+                    self.play(0x149, 0.2);
+                    self.step = 5;
+                }
+                5 if self.finished() => self.request(action::GUARD),
+                _ => {}
+            },
+            action::FLINCH => {
+                if self.step == 0 {
+                    let id = match self.rng.int(0, 2) {
+                        0 => 0x14B,
+                        1 => 0x14C,
+                        _ => 0x14D,
+                    };
+                    self.play(id, 1.0 / 30.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::GUARD);
+                }
+            }
+            action::KNOCKBACK => match self.step {
+                0 => {
+                    self.play(0x151, 1.0 / 30.0);
+                    self.step = 1;
+                }
+                1 if self.finished() => {
+                    self.play(0x152, 1.0 / 30.0);
+                    self.step = 3;
+                }
+                3 if self.finished() || self.body.grounded => {
+                    self.play(0x153, 1.0 / 30.0);
+                    self.step = 5;
+                }
+                5 if self.finished() => self.request(action::RECOVER),
+                _ => {}
+            },
+            action::RECOVER => {
+                if self.step == 0 {
+                    self.play(0x15E, 8.0 / 60.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::GUARD);
+                }
+            }
+            action::PARRIED => {
+                if self.step == 0 {
+                    self.play(0xCF, 0.2);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
+            action::HOP | action::HOP_B => {
+                if self.step == 0 {
+                    self.play(0xB2, 0.2);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
+            _ => self.set_wait(),
+        }
+    }
+
+    /// `0x004280D0`: the dash along a curve to Raiden (*inferred* as a
+    /// straight line; the exe builds a spline `0x00422440` and its speed
+    /// `0x00418220` from the distance), ending in the slash `0x6A`/`0x6B`.
+    fn dash(&mut self, input: &TickIn) {
+        let dt = input.time;
+        let to = input.target.pos;
+        match self.step {
+            0 => {
+                self.play(0x0D, 0.2);
+                self.yaw = {
+                    let d = to - self.body.pos;
+                    d.x.atan2(d.z)
+                };
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                self.play(0x0E, 0.2);
+                let from = self.body.pos;
+                let d = Vec3::new(to.x - from.x, 0.0, to.z - from.z);
+                let stop = (d.length() - 1.5).max(0.0);
+                let end = from + d.normalize_or_zero() * stop;
+                self.dash = Some((from, end, 0.0));
+                self.step = 3;
+            }
+            3 | 5 => {
+                if let Some((from, end, p)) = self.dash.as_mut() {
+                    let len = (*end - *from).length().max(0.1);
+                    // 0.5 m a frame (*inferred* speed).
+                    *p = (*p + 0.5 * dt / len).min(1.0);
+                    let pos = from.lerp(*end, *p);
+                    self.body.pos.x = pos.x;
+                    self.body.pos.z = pos.z;
+                    let p = *p;
+                    if self.step == 3 && (self.finished() || p > 0.5) {
+                        self.play(0x0F, 0.2);
+                        self.step = 5;
+                    } else if self.step == 5 && p >= 1.0 {
+                        self.dash = None;
+                        self.play(0x6A, 0.2);
+                        self.step = 7;
+                    }
+                } else {
+                    self.step = 7;
+                }
+                self.turn(0.8, 1.745e-4, 20.0 * DEG);
+            }
+            7 if self.finished() => {
+                self.play(0x6B, 0.2);
+                self.step = 9;
+            }
+            9 if self.finished() => self.set_wait(),
+            _ => {}
+        }
+    }
+
+    /// Raiden's hit, as the damage records `0x00434F00` take it: no damage
+    /// (R-00 holds 3000), a flinch once the hits pass battle parameter
+    /// `0x60` (`0x0041BB20`, the higher-health column), a knockback for a
+    /// heavy blow, and at 75..150 accumulated damage a chance to strike
+    /// back (the picker), at 150 a sure one when near.
+    pub fn take_hit(&mut self, damage: i32, heavy: bool) {
+        self.caution = Caution::Battle;
+        if self.ending {
+            return;
+        }
+        self.damage_sum += damage;
+        self.hits += 1;
+        let threshold = super::assets::param_hp(&self.params, 0x60, self.difficulty);
+        if self.hits <= threshold {
+            return;
+        }
+        if heavy {
+            self.request(action::KNOCKBACK);
+            self.hits = 0;
+            self.damage_sum = 0;
+            return;
+        }
+        if self.damage_sum >= 150 {
+            if self.band == 0 {
+                self.hits = 0;
+                self.damage_sum = 0;
+                self.pick();
+                return;
+            }
+        } else if self.damage_sum > 74 {
+            match self.rng.int(0, 2) {
+                0 => {
+                    if self.band == 0 {
+                        self.request(action::GUARD);
+                    }
+                }
+                1 => {
+                    self.hits = 0;
+                    self.damage_sum = 0;
+                    self.pick();
+                    return;
+                }
+                _ => {}
+            }
+        }
+        // `0x0041BB80`: he flinches in the battle wait when his hits taken
+        // reach 0..2 (`+0x10CC` against a fresh random), never in the duel.
+        // (*Inferred*: its `+0x10E4` / `+0x10B4` overrides stay off.)
+        if self.duel {
+            return;
+        }
+        if self.action == action::WAIT && self.hits >= self.rng.int(0, 2) {
+            self.request(action::FLINCH);
+            self.hits = 0;
+            self.damage_sum = 0;
+        }
+    }
+
+    /// `0x0041DB20`, from `pa50`'s script at `btl_sam_2_start` and the duel:
+    /// the finish is over (`+0x1200`), the clock restarts.
+    pub fn start_after_finish(&mut self) {
+        self.ending = true;
+        self.finish_ready = true;
+        self.clock = 0.0;
+    }
+
+    /// `0x0041DBB0`, polled by `pa50`'s step `0x00D47A60` in `btl_sam_2`
+    /// (then `0x00D47AA0` raises phase flag 0xE: Sam's victory, ev0040):
+    /// twice battle parameter `0x58` seconds after the finish. (*Inferred*:
+    /// its other branch — Raiden within √3.5 m in a state the exe reads
+    /// from `+0x121C` / Raiden's `+0xB78` — is not taken.)
+    pub fn second_fight_over(&self) -> bool {
+        self.ending && self.clock > self.taunt_until_end * 2.0
+    }
+
+    /// His attack parried (`0x00422E80` with result 4): the recoil `0x40013`.
+    pub fn parried(&mut self, perfect: bool) {
+        if perfect {
+            self.stunned = 60.0;
+        }
+        self.results += 1;
+        self.request(action::PARRIED);
+    }
+}

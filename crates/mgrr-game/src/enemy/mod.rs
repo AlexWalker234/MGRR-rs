@@ -18,6 +18,7 @@ pub mod brain;
 pub mod caution;
 pub mod cut;
 pub mod em0010;
+pub mod em0020;
 pub mod em0030;
 pub mod gun;
 pub mod ray;
@@ -29,7 +30,7 @@ use crate::render::d3d::Category;
 use crate::render::model::{inverse_bindposes, upload_model};
 use crate::stage::{StageEntity, StageInfo, Uploads};
 use anyhow::{Context as ContextExt, Result};
-use assets::{EnemyBody, GekkoClass, HitBody, RayClass, SoldierClass, WeaponAsset};
+use assets::{EnemyBody, GekkoClass, HitBody, RayClass, SamClass, SoldierClass, WeaponAsset};
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
 use brain::{Brain, Class};
@@ -524,6 +525,20 @@ pub fn spawn_enemies(
                 info!("RAY {}: {} hit points (SetType {}), parts {:?}", info.object_name(), r.hp, info.set_type, r.pools_max);
                 (Brain::Ray(Box::new(r)), Vec::new())
             }
+            Class::Sam => {
+                let c = SamClass::load(vfs)?;
+                let lib = c.motion_lib(Skeleton::from_wmb(&body.wmb))?;
+                let s = em0020::Sam::new(lib, Arc::new(c.params.clone()), info, seed, difficulty);
+                info!(
+                    "Sam {}: R-00 rules (fixed {} hit points), taunts until {:.0} s, finish due at {:.0} s, flinch after {} hits",
+                    info.object_name(),
+                    s.hp,
+                    s.taunt_until / 60.0,
+                    s.finish_at / 60.0,
+                    assets::param_hp(&s.params, 0x60, difficulty)
+                );
+                (Brain::Sam(Box::new(s)), Vec::new())
+            }
         };
         let mut wassets = Vec::new();
         for (id, bone) in weapon_ids {
@@ -541,7 +556,24 @@ pub fn spawn_enemies(
                 wassets.push((w, bone));
             }
         }
-        spawn_enemy(commands, up, stage, &body, brain, &wassets, info, i, *wave, shared_set.as_ref(), inv_bind)?;
+        // Sam's linked parts (`0x00430F60`): hair `0x20021` (body bone 5 → 0),
+        // scabbard `0x20024` (`0x7F0` → 0, motion `em0024_0000`), blade
+        // `0x30100` (`0x700` → 0), face `0x20026` (0..6, 10 to the same ids),
+        // R-00's mask `0x20022` (5 → 5).
+        let mut parts = Vec::new();
+        if class == Class::Sam {
+            use mgrr_anim::BoneLink as L;
+            let face: Vec<L> = [0, 1, 2, 3, 4, 5, 6, 10].iter().map(|&b| L::new(b, b)).collect();
+            for (id, links) in [(0x20021, vec![L::new(5, 0)]), (0x20024, vec![L::new(0x7F0, 0)]), (0x30100, vec![L::new(0x700, 0)]), (0x20026, face), (0x20022, vec![L::new(5, 5)])] {
+                let name = set::object_name(id);
+                let path = format!("{}/{name}.dat", &name[..2]);
+                match mgrr_vfs::object::ObjectFiles::load(vfs, &path) {
+                    Ok(f) => parts.push((name, f, links)),
+                    Err(e) => warn!("Sam part {path}: {e:#}"),
+                }
+            }
+        }
+        spawn_enemy(commands, up, stage, &body, brain, &wassets, info, i, *wave, shared_set.as_ref(), inv_bind, &parts)?;
         if *wave != HELD_WAVE {
             waves = waves.max(*wave + 1);
         }
@@ -630,6 +662,11 @@ pub fn gekko_mesh_visible(name: &str, g: &em0030::Gekko, cut_legs: &[&str]) -> b
 /// name): the inner `in_*` parts and the cut caps `qterh` / `qtelh` stay
 /// hidden until a part is destroyed / an arm is cut (the roof body has no
 /// right arm: its cap shows).
+/// Sam's meshes: everything but the damage / cut variants (`_dam*`, `_DEC`).
+pub fn sam_mesh_visible(name: &str) -> bool {
+    !(name.contains("_DEC") || name.contains("_dam"))
+}
+
 pub fn ray_mesh_visible(name: &str, r: &ray::Ray) -> bool {
     if r.hidden.iter().any(|h| name.starts_with(h)) {
         return false;
@@ -693,6 +730,7 @@ fn spawn_enemy(
     wave: usize,
     shared: Option<&TextureSet>,
     inv_bind: &mut Assets<SkinnedMeshInverseBindposes>,
+    parts: &[(String, mgrr_vfs::object::ObjectFiles, Vec<mgrr_anim::BoneLink>)],
 ) -> Result<()> {
     let (wmb, tex) = body.files.model()?;
     let mut sets: Vec<&TextureSet> = vec![&tex];
@@ -722,6 +760,7 @@ fn spawn_enemy(
                 Brain::Soldier(s) => soldier_mesh_visible_cut(&name, s.drawn, gun_held(s), &[]),
                 Brain::Gekko(g) => gekko_mesh_visible(&name, g, &[]),
                 Brain::Ray(r) => ray_mesh_visible(&name, r),
+                Brain::Sam(_) => sam_mesh_visible(&name),
             };
         let mut e = commands.spawn((
             Mesh3d(d.mesh.clone()),
@@ -735,6 +774,34 @@ fn spawn_enemy(
             e.insert(skin.clone());
         }
         draws.push((e.id(), name, d.visible));
+    }
+    // Linked part models (Sam: hair, scabbard, blade, face, mask), as the
+    // player's (`0x00A8C5F0` links, `crate::player::PartState`).
+    let mut part_states = crate::player::PlayerParts::default();
+    let part_models = parts.iter().map(|(_, f, _)| f.model()).collect::<std::result::Result<Vec<_>, _>>()?;
+    for (i, (pname, files, links)) in parts.iter().enumerate() {
+        let (pwmb, ptex) = &part_models[i];
+        let mut psets: Vec<&TextureSet> = vec![ptex, &tex];
+        psets.extend(part_models.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, (_, t))| t));
+        psets.extend(shared);
+        let skinned = !pwmb.bone_sets.is_empty();
+        let pmodel = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), pname, pwmb, &psets, skinned);
+        let mut part = mgrr_anim::AttachedPart::new(Skeleton::from_wmb(pwmb), links);
+        if let Some(m) = crate::player::default_motion(&files.dat, pname, &part.skeleton) {
+            part.apply_motion(&m, 0.0);
+        }
+        let holder = commands.spawn((Transform::IDENTITY, Visibility::Inherited, ChildOf(root), StageEntity, Name::new(format!("part {pname}")))).id();
+        let pjoints: Vec<Entity> = (0..=pwmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
+        if skinned {
+            let pskin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(pwmb))), joints: pjoints.clone() };
+            crate::render::spawn_model_draws(commands, holder, &pmodel, Some(&pskin), true);
+        } else {
+            crate::render::spawn_model_draws(commands, holder, &pmodel, None, true);
+        }
+        part_states.0.push(crate::player::PartState { name: pname.clone(), part, joints: pjoints, holder, world: Vec::new() });
+    }
+    if !part_states.0.is_empty() {
+        commands.entity(root).insert(part_states);
     }
     let cut_source = Arc::new(cut::CutSource::new(&wmb, &model, body.name.clone()));
     let mut mounts = Vec::new();
@@ -895,7 +962,7 @@ pub fn enemy_tick(
         let other_attacking = attackers.iter().any(|&o| o != e);
         let comrades: Vec<Vec3> =
             if shared { Vec::new() } else { in_battle.iter().filter(|c| c.0 != e && c.1 == enemy.info.corps).map(|c| c.2).collect() };
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades };
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades, target_life: status.life };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
@@ -1083,6 +1150,7 @@ fn enemy_difficulty(b: &Brain) -> u32 {
         Brain::Soldier(s) => s.difficulty,
         Brain::Gekko(_) => 1,
         Brain::Ray(r) => r.difficulty,
+        Brain::Sam(s) => s.difficulty,
     }
 }
 
@@ -1141,6 +1209,7 @@ fn mesh_visibility(mut enemies: Query<(&mut Enemy, &Brain)>, mut vis: Query<&mut
                     Brain::Soldier(s) => soldier_mesh_visible_cut(name, s.drawn, gun_held(s), &s.severed),
                     Brain::Gekko(g) => gekko_mesh_visible(name, g, &gekko_legs),
                     Brain::Ray(r) => ray_mesh_visible(name, r),
+                    Brain::Sam(_) => sam_mesh_visible(name),
                 };
             if enemy.vis_state.get(i) != Some(&v) {
                 changes.push((i, *e, v));

@@ -3,6 +3,7 @@
 //! `combat`) talks to every class through this enum.
 
 use super::em0010::{self, Caution, Soldier, TickIn, TickOut};
+use super::em0020::{self, Sam};
 use super::em0030::{self, Gekko};
 use super::ray::{self, Ray};
 use crate::player::motion::{AttackSeq, MotionPlayer};
@@ -24,6 +25,8 @@ pub enum Class {
     Gekko,
     /// `Em0200` / `Em020a`: Metal Gear RAY (`em0200`, the roof `em020a`).
     Ray,
+    /// `Em0020`: Jetstream Sam (R-00's end).
+    Sam,
 }
 
 impl Class {
@@ -32,6 +35,7 @@ impl Class {
             0x20010 | 0x20140 | 0x20142 | 0x20144 => Some(Class::Soldier),
             0x20030 => Some(Class::Gekko),
             ray::RAY01 | ray::RAY02 => Some(Class::Ray),
+            em0020::SAM => Some(Class::Sam),
             _ => None,
         }
     }
@@ -43,6 +47,7 @@ impl Class {
             Class::Soldier => 0x20010,
             Class::Gekko => 0x20030,
             Class::Ray => ray::RAY01,
+            Class::Sam => em0020::SAM,
         }
     }
 }
@@ -53,6 +58,7 @@ pub enum Brain {
     Soldier(Box<Soldier>),
     Gekko(Box<Gekko>),
     Ray(Box<Ray>),
+    Sam(Box<Sam>),
 }
 
 macro_rules! each {
@@ -61,6 +67,7 @@ macro_rules! each {
             Brain::Soldier($b) => $e,
             Brain::Gekko($b) => $e,
             Brain::Ray($b) => $e,
+            Brain::Sam($b) => $e,
         }
     };
 }
@@ -71,6 +78,7 @@ impl Brain {
             Brain::Soldier(_) => Class::Soldier,
             Brain::Gekko(_) => Class::Gekko,
             Brain::Ray(_) => Class::Ray,
+            Brain::Sam(_) => Class::Sam,
         }
     }
 
@@ -129,6 +137,7 @@ impl Brain {
             Brain::Soldier(s) => s.attacking() || s.action == em0010::action::JUMP_SLASH,
             Brain::Gekko(g) => g.attacking(),
             Brain::Ray(r) => r.attacking(),
+            Brain::Sam(s) => s.attacking(),
         }
     }
 
@@ -139,6 +148,7 @@ impl Brain {
             Brain::Gekko(g) => g.attacking(),
             // RAY's attacks warn through their `No` 0 areas only.
             Brain::Ray(_) => false,
+            Brain::Sam(s) => s.attacking(),
         }
     }
 
@@ -203,6 +213,7 @@ impl Brain {
             Brain::Soldier(_) => em0010::CAPSULE,
             Brain::Gekko(_) => em0030::CAPSULE,
             Brain::Ray(_) => ray::CAPSULE,
+            Brain::Sam(_) => em0020::CAPSULE,
         }
     }
 
@@ -211,6 +222,7 @@ impl Brain {
             Brain::Soldier(_) => em0010::GRAVITY,
             Brain::Gekko(_) => em0030::GRAVITY,
             Brain::Ray(_) => ray::GRAVITY,
+            Brain::Sam(_) => em0020::GRAVITY,
         }
     }
 
@@ -234,6 +246,10 @@ impl Brain {
             Brain::Ray(r) => {
                 r.take_hit(damage, "");
             }
+            Brain::Sam(s) => {
+                let _ = (level, dir);
+                s.take_hit(damage, heavy)
+            }
         }
     }
 
@@ -250,6 +266,10 @@ impl Brain {
                 false
             }
             Brain::Ray(r) => r.parried(no),
+            Brain::Sam(s) => {
+                s.parried(perfect);
+                false
+            }
         }
     }
 
@@ -270,6 +290,8 @@ impl Brain {
                 r.beam = None;
                 r.action = ray::action::CUT;
             }
+            // R-00's Sam cannot be cut (fixed hit points, no datsu target).
+            Brain::Sam(_) => {}
         }
     }
 
@@ -279,6 +301,7 @@ impl Brain {
             Brain::Soldier(s) => s.found(&mut out),
             Brain::Gekko(g) => g.found(&mut out),
             Brain::Ray(r) => r.caution = Caution::Battle,
+            Brain::Sam(s) => s.caution = Caution::Battle,
         }
         // A battle reached through a group message is not passed on
         // (`0x00A883F0` calls `0x00A88080(0)`).
@@ -307,7 +330,7 @@ impl Brain {
         match self {
             Brain::Soldier(s) => Some((s.datsu_bone, DATSU_TARGET_SIZE * 0.01)),
             Brain::Gekko(_) => Some((0x007, DATSU_TARGET_SIZE * 0.01)),
-            Brain::Ray(_) => None,
+            Brain::Ray(_) | Brain::Sam(_) => None,
         }
     }
 
@@ -323,7 +346,7 @@ impl Brain {
             Brain::Soldier(s) => s.datsu_able(),
             Brain::Gekko(g) => g.alive() && (g.legless() || g.stunned > 0.0 || g.action == em0030::action::LAND),
             // RAY is cut only by the scripted free cut (`crate::boss`).
-            Brain::Ray(_) => false,
+            Brain::Ray(_) | Brain::Sam(_) => false,
         }
     }
 }

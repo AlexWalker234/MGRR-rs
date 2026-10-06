@@ -1,7 +1,7 @@
 # Bosses
 
-Subsystem 14. This page covers R-00's Metal Gear RAY only. Sam (R-00's last boss) is
-next in the queue.
+Subsystem 14. This page covers R-00's Metal Gear RAY and Jetstream Sam (R-00's last
+boss, from 14c).
 
 *(exe)* marks facts read from `METAL GEAR RISING REVENGEANCE.exe` (Ghidra names from
 this work are saved in `re/ghidra`) or from the game's data. *(inferred)* marks
@@ -443,3 +443,85 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   screen-filling rectangles. They are listed in `fx::KNOWN_GAPS` and skipped by
   default; `--fx-known-gaps` spawns them, and the next fx pass should restore them
   (CLAUDE.md §7).
+
+## Jetstream Sam (`em0020`, R-00's end)
+
+Class `Em0020` (object `0x20020`, everything in `em/em0020.dat`; vtable `0x01676874`),
+`crate::enemy::em0020::Sam`. The update `0x00438910` (clock `+0x14CC`, side
+`+0x1104`), then the R-00 think `0x004377C0`, the think dispatcher `0x00438A80` and the
+execute dispatcher `0x00439190`; requests go through `0x00420B80` *(exe)*. Capsule 2.0 /
+0.5, gravity × 5 × 0.5 (`0x0041FF10`).
+
+### The R-00 rules *(exe)*
+
+R-00 is `DAT_018B9174 - 0xA00 < 0x100`. Sam's hit points are reset to 3000 every frame
+(`0x004377C0`): he cannot be beaten. Battle parameters `0x57` / `0x58` (seconds,
+`0x004357E0`) mark when the taunting is over (`0x00418510`; `0x58` after the finish),
+twice `0x57` when the finish is due anyway (`+0x14C4`). The distance band `+0x1108`
+(`0x0041DD40`, on `+0xA8C`, the distance²): 0 within 10, 1 within 20, 2 beyond; the
+frames out of reach count in `+0x10AC`. Requests from the idle family to anything
+else draw the sword first (`0x1000B`, unit `0x82` `0008`, then the queued action
+`+0x1088`), except in the duel. A wait requested after the taunting is over stays a
+battle wait.
+
+* **Idle** (`0x004215F0`): near → the battle wait; out of reach for 200..500 frames
+  → a taunt (`0x10001`) or a sheathe-and-pose (`0x10006` from step 2).
+* **Battle wait** (`0x00437160`, unit `0x23` `0200`): Raiden beyond ±40° → the turn
+  (`0x20001`); within it once `+0x920` (0, 15 or 30 frames) runs out: the picker
+  (band 0 always, band 1 4 in 6, band 2 3 in 4). Out of reach 300 frames before the
+  time is up → idle again (`0x00422950`).
+* **The picker** (`0x004334E0`): before the time is up and with the finish pending →
+  `0x00426830` (slashes, a spin or the rush once out of reach for 700 frames); not
+  near → wait. Then by band: near — slashes `0x30003`..`0x30006` / the rush `0x30007`
+  (or after three attack results the thrust `0x30014`, lunge `0x30016`, hop
+  `0x80003`); mid — thrust, lunge, run-in `0x10003`, rush, combo `0x3000A` (+ the
+  dash `0x3001A` after the finish); far — dash or rush (combo / dash / rush after).
+* **Damage** (`0x00434F00`): no damage counts; hits and damage add up; past battle
+  parameter `0x60` hits a heavy blow knocks him back (`0x4000E`), 150 damage when near
+  makes him strike back, 75..150 a third chance of the guard stance and a third of a
+  strike; in the battle wait he flinches (`0x4000D`, `a658`..`a65a`), which turns into
+  the guard stance `0x10008` (`a610`) in its cancel window (`0x00430670`). From the
+  stance (`0x00435470`) come the counters `0x30027` / `0x30028` / `0x30029`
+  (`0x0042E9D0`). His attack parried (`0x00422E80`, result 4): the recoil `0x40013`
+  (`4720`).
+* **The finish** (`0x00432480` → `0x0041DA40` → `0x00422F50`): armed once Raiden is
+  under half health or the clock passes `+0x14C4`; it comes past `+0x14C4` or with
+  Raiden within √3.5 m. Sam sheathes and poses (`0x10006` from step 0) and raises
+  phase flag 7, which plays the room event `cf00` (`pa50.trg` #40).
+
+### `pa50`: three fights *(exe)*
+
+`pa50.trg` and `pa50.cpp`'s sub-phase script (`0x00D51790`) run Sam's part of R-00
+(`mgrr-tool trg pha/pa50.dat` prints the triggers):
+
+| Sub-phase | What happens |
+|---|---|
+| `btl_sam` | corps 0 placed (#30), room event `0x1000`; Sam's finish → flag 7 → room event `cf00` (#40) → `btl_sam_end` → `btl_sam_2_start` |
+| `btl_sam_2_start` | Raiden's life halved, Sam past his finish (`0x0041DB20`: `+0x1200`, the clock from 0) |
+| `btl_sam_2` | corps 1 once corps 0 is gone (#105); the phase steps `0x00D47A60` / `0x00D47AA0` raise flag 0xE when `0x0041DBB0` holds (twice parameter `0x58` after the finish) → ev0040, Sam's victory (#110) |
+| `btl_sam_2_end`, `btl_sam_3` | the duel flag `DAT_01BEA090` \|= 0x10, Raiden at 1 hit point; corps 2, codec `pa50_002` |
+
+In the duel (flag 0x10) Sam taunts (`0x10001`) until his clock `+0x123C` passes 700
+frames (`0x004377C0`), then strikes from the taunt when Raiden is within √1.5 m
+(`0x00436300` → `0x00426760`: the taunt slash `0x30022` before 700, else slashes or the
+spin); he never flinches (`0x0041BB80`).
+
+### Not ported yet
+
+The paired events with Raiden (`0x2000xx`, e.g. `0x004198F0` with Raiden's
+`Pl0010_9290`.. motions, flag 7 too), the grabs / QTEs `0x7xxxx`, the guard breaks
+`0x1000xx`, the dodges `0x80001` / `0x80002` (`0x0041BE30`, `0x0042D970`), the rush's
+`em0020_fireSlash` ground check (`0x0041F350`), the battle intro of the event `0x1000`,
+Raiden's own states the finish tests (`+0xB78`, `0x004183F0`, vtable `+0x14C`), and
+how the duel ends after ev0040 (the movie ev0042 follows; the port goes to the title).
+
+### Deviations (Sam)
+
+* **The dash** `0x3001A` runs straight at 0.5 m a frame; the exe builds a spline
+  (`0x00422440`) with a speed from the distance (`0x00418220`).
+* **The first Sam leaves** at `btl_sam_2_start` (corps 0 hidden): the exe's
+  `EnemyNotSetByNumber(0)` (#105) shows he is gone by then; who removes him (the
+  `cf00` event) is not traced.
+* **Fight 2's end** uses only the clock branch of `0x0041DBB0`; its other branch
+  (Raiden near in a state from `+0x121C` / his `+0xB78`) is not taken.
+* **Flinch overrides** `+0x10E4` / `+0x10B4` of `0x0041BB80` stay off.

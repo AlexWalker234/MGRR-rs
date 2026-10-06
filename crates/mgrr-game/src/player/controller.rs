@@ -400,6 +400,10 @@ pub struct Controller {
     pub blade_params: BladeParams,
     /// Hit points (`+0x870`) of `MAX_HP`.
     pub hp: i32,
+    /// A phase script keeps Raiden alive (`pa50`'s second Sam fight): a
+    /// lethal hit leaves 1 hit point and sets `lethal_hit` instead.
+    pub undying: bool,
+    pub lethal_hit: bool,
     /// This tick's combat input (set by `player_tick` before `tick`).
     pub combat: CombatIn,
     /// Frames since the parry stance started.
@@ -604,6 +608,8 @@ impl Controller {
             life: 1.0,
             tick: 0,
             hp: MAX_HP,
+            undying: false,
+            lethal_hit: false,
             combat: CombatIn::default(),
             guard_frames: 0.0,
             invincible: 0.0,
@@ -814,6 +820,10 @@ impl Controller {
         // (`vtable +0x30C`), then the reaction from the hit level.
         use super::damage::{self as dmg, HitIn};
         self.hp = (self.hp - damage).max(0);
+        if self.undying && self.hp == 0 {
+            self.hp = 1;
+            self.lethal_hit = true;
+        }
         self.life = self.hp as f32 / MAX_HP as f32;
         sounds.push((0.0, "core_se_dmg_slash".into()));
         // `+0x30`: the attack's direction, from the attacker to Raiden.
