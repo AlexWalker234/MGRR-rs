@@ -284,6 +284,13 @@ pub const TURN_MAX: f32 = std::f32::consts::FRAC_PI_6;
 /// The ninja run sheathes the blade this long after its last slash ended
 /// (`DashStatePl0010 +0x90` = `DAT_0163B740` 2.0 s, `0x00BDD4E0`).
 pub const DASH_SHEATHE_DELAY: f32 = 2.0;
+/// The ninja run's deflect (`0x00BC4200`, `Pl0000` vtable `+0x3D0`): a
+/// deflected hit sets `+0x2BFC` = 30 frames (`DAT_0163CF78`); the deflect
+/// machine (`0x00B7D1B0`, `+0x1078`) holds the block pose `0x49F` `4511`
+/// on layer 1 (blend 2 frames) and the hip layer `0x4A5` on layer 2 for 30
+/// frames (`+0x107C`, renewed by each deflect) while a ninja-run loop
+/// plays, then `+0x2C00` sheathes the blade.
+pub const DEFLECT_FRAMES: f32 = 30.0;
 /// The prologue's sheath: on the hip helper `0x711`, in the left hand
 /// `0x701` while the sheathe plays (`FUN_00A9E120(3, bone, 0)`).
 pub const SHEATH_HAND_BONE: i16 = 0x701;
@@ -427,6 +434,13 @@ pub struct Controller {
     dash_sheathe_timer: f32,
     /// A ninja-run slash (`0x29A` / `0x29B`) is on layer 4.
     dash_slashing: bool,
+    /// `+0x2BFC`: frames left of the last deflect; `+0x2BB4`: a deflect
+    /// this frame.
+    deflect_hit: f32,
+    deflect_now: bool,
+    /// `+0x1078` = 5 (the block pose plays) and its timer `+0x107C`.
+    deflecting: bool,
+    deflect_timer: f32,
     light_buffer: u32,
     strong_buffer: u32,
     jump_buffer: u32,
@@ -674,6 +688,10 @@ impl Controller {
             sheath_in_hand: false,
             dash_sheathe_timer: -1.0,
             dash_slashing: false,
+            deflect_hit: 0.0,
+            deflect_now: false,
+            deflecting: false,
+            deflect_timer: 0.0,
             light_buffer: 0,
             strong_buffer: 0,
             jump_buffer: 0,
@@ -1161,6 +1179,17 @@ impl Controller {
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
     }
 
+    /// A round deflected in the ninja run (`0x00BC4200`): `+0x2BFC` = 30,
+    /// `+0x2BB4` = 1; the run draws the blade (`0x00C104B0`: `+0xB74` = 0
+    /// while the deflect window is open in the Dash state).
+    pub fn ninja_deflect(&mut self) {
+        self.deflect_hit = DEFLECT_FRAMES;
+        self.deflect_now = true;
+        if self.act == Act::NinjaRun {
+            self.drawn = true;
+        }
+    }
+
     /// The ninja run's sheathe (`0x00BA9BF0`; `entering` = called from the
     /// run's enter, its argument 1). Outside the prologue `0x482` on layer
     /// 3 (no blend); in the prologue `0x483` blended in over 5 frames, the
@@ -1178,6 +1207,7 @@ impl Controller {
             return;
         };
         self.player.play_overlay(t, if self.prologue { 5.0 } else { 0.0 });
+        self.player.overlay_layer = 3;
         self.dash_sheathing = true;
         if self.prologue {
             let start = if entering { 0.0 } else { self.player.frame() + 1.0 };
@@ -1439,6 +1469,7 @@ impl Controller {
             self.player.fade_all_aux(0.0);
             self.dash_slashing = false;
             self.sheath_in_hand = false;
+            self.deflecting = false;
         }
         if act != Act::Blade && self.blade.take().is_some() {
             // Left Blade Mode without its exit (a fall): stop the slow.
@@ -2133,6 +2164,10 @@ impl Controller {
                 self.ground_drop = if v.y < 0.0 { -v.length() } else { v.length() };
             }
         }
+        // `0x00BC4200`: the deflect timer `+0x2BFC` runs down every frame.
+        if self.deflect_hit > 0.0 {
+            self.deflect_hit -= dt * FRAMES_PER_SECOND;
+        }
         let k = self.lib.constants.clone();
         let moving = self.moving(pad);
         let dir = Self::stick_dir(pad, cam_yaw).filter(|_| moving);
@@ -2252,7 +2287,50 @@ impl Controller {
                 // deflect's end `+0x2C00` sheathes at once too (no deflect
                 // stance in the port).
                 let mut sheathe_now = false;
-                if self.dash_sheathe_timer > 0.0 {
+                // The deflect machine (`0x00B7D1B0`), only while a loop of
+                // either gear plays (`0x3B` / `0x3C` / `0x40` / `0x41`).
+                let frames = dt * FRAMES_PER_SECOND;
+                let in_loop = self.dash_loop && !self.player.name().ends_with("_6010") && !self.player.name().ends_with("_6018");
+                if self.deflecting {
+                    // The hip layer follows the run's frame.
+                    let f = self.player.frame() + frames;
+                    if let Some(a) = self.player.aux.iter_mut().find(|a| a.layer == 2) {
+                        a.track.frame = f.min(a.track.last_frame());
+                    }
+                    self.deflect_timer -= frames;
+                    if self.deflect_now {
+                        self.deflect_timer = DEFLECT_FRAMES;
+                    }
+                    if self.deflect_timer < 0.0 || !in_loop {
+                        self.deflecting = false;
+                        self.player.fade_aux(1, 4.0);
+                        self.player.fade_aux(2, 4.0);
+                        sheathe_now = true;
+                    }
+                } else if in_loop && self.deflect_hit > 0.0 {
+                    // State 4 → 5: the pose (blend 2 frames, flags
+                    // `0x40200`), the hips (blend 8 frames, the run's frame
+                    // + 1), the prologue's sheath back on the hip.
+                    // DEVIATION: the exe swaps `0x4A5` / `0x4A6` (two
+                    // near-equal constant hip poses) on layer 2 every frame
+                    // through `+0x10A0`; `0x4A5` is held. Its event
+                    // `vtable +0x3E0(0x2B)` and the rumble on a renewal
+                    // (`0x00DDA360`) are not ported.
+                    self.deflecting = true;
+                    self.deflect_timer = DEFLECT_FRAMES;
+                    if let Some(t) = self.unit_track(0x49F) {
+                        self.player.play_aux(1, t, 2.0);
+                    }
+                    let f = self.player.frame() + frames;
+                    if let Some(mut h) = self.unit_track(0x4A5) {
+                        h.frame = f.min(h.last_frame());
+                        self.player.play_aux(2, h, 8.0);
+                    }
+                    self.sheath_in_hand = false;
+                }
+                self.deflect_now = false;
+                // (The post-slash timer is frozen while the pose plays.)
+                if self.dash_sheathe_timer > 0.0 && !self.deflecting {
                     self.dash_sheathe_timer -= dt;
                     if self.dash_sheathe_timer <= 0.0 {
                         self.dash_sheathe_timer = -1.0;
@@ -2292,6 +2370,7 @@ impl Controller {
                         if let Some(t) = self.unit_track(id) {
                             let fresh = !self.dash_slashing;
                             self.player.play_overlay(t, 4.0);
+                            self.player.overlay_layer = 4;
                             if fresh {
                                 if let Some(h) = self.unit_track(anim::DASH_HELPER) {
                                     self.player.play_aux(3, h, 0.0);

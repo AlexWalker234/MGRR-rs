@@ -4864,8 +4864,8 @@
 0x00B7D050	not started	
 0x00B7D0B0	not started	
 0x00B7D0C0	not started	
-0x00B7D1B0	not started	
-0x00B7D560	not started	
+0x00B7D1B0	partial	raiden: deflect machine (+0x1078)
+0x00B7D560	not started	raiden: deflect machine reset (vtable +0x394)
 0x00B7D5B0	not started	
 0x00B7D710	not started	
 0x00B7D760	not started	
@@ -5858,7 +5858,7 @@
 0x00BC3C20	not started	
 0x00BC3DC0	not started	
 0x00BC3FA0	not started	
-0x00BC4200	not started	
+0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
 0x00BC44D0	not started	
 0x00BC4610	not started	
 0x00BC4C20	not started	

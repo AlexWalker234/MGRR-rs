@@ -158,6 +158,19 @@ button). With stick and button the run starts at once out of `0x67` / `0x65`, at
 end of `0x64` / `0x6E`; `0x64` without them goes to idle at once. Not ported: the
 wall-ahead `0x6F` (`+0x4250` / `+0x4268`), the parkour states' units.
 
+**The ninja run's deflect** *(exe)*: in the ninja-run mode (action `0x47`) the hit
+records of the frame (`0x00BC4200`, `Pl0000` vtable `+0x3D0`: not record types 0 / 1 / 2 /
+`0x1B0` / `0x147`, not flag `0x4000000`, the window `+0x2BD0` = 3 frames renewed while in
+`0x47`) are deflected: the attacker gets `vtable +0x198(.., 2)`, `+0x2BFC` = 30 frames,
+`+0x2BB4` = 1, and the Dash state's blade is drawn (`0x00C104B0`). The deflect machine
+(`0x00B7D1B0`, `+0x1078`) then, while a loop of either gear plays, holds the block pose
+`0x49F` `4511` on layer 1 (blend 2) and the hips on layer 2 (`0x4A5` / `0x4A6`, synced to
+the run) for 30 frames (`+0x107C`, renewed by each deflect; the post-slash timer is
+frozen meanwhile), then fades them over 4 frames and sets `+0x2C00`, which sheathes the
+blade at once. The port deflects rifle rounds in `Act::NinjaRun` (`gun.rs`) and runs the
+machine (`Controller::ninja_deflect`); the record-type filter and the attacker callback
+are not ported (*inferred* which shots).
+
 **Free fall** *(exe, `FreeFallStatePl0010` enter `0x00BAA6C0`, update `0x00BAA8A0`,
 ground check `0x00BAA9A0`)*: `0x75` `0032`, with the stick and the ninja-run button
 `0x73` `6022` (`0x74` after `0xC6`), blended over 7 frames (`DAT_016A2400`); when the

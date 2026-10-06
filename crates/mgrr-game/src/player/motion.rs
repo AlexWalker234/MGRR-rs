@@ -576,6 +576,9 @@ pub struct MotionPlayer {
     pub aux: Vec<AuxLayer>,
     /// Blend-in frames of `overlay`.
     overlay_blend: f32,
+    /// The exe layer `overlay` stands for (3 the sheathe, 4 the slashes):
+    /// aux layers below it are applied before it.
+    pub overlay_layer: u8,
 }
 
 /// A supplementary motion layer (`MotionPlayer::aux`).
@@ -839,6 +842,15 @@ impl MotionPlayer {
             let to = out.clone();
             out.blend_from(&from, &to, *elapsed / *dur);
         }
+        for a in self.aux.iter().filter(|a| a.layer < self.overlay_layer.max(1)) {
+            let w = a.weight();
+            if w > 1e-4 {
+                let under = out.clone();
+                let mut over = out.clone();
+                a.track.motion.sample_over(skeleton, a.track.frame, &mut over);
+                out.blend_from(&under, &over, w);
+            }
+        }
         if let Some(o) = &self.overlay {
             // Blended in over its blend frames (2 when the exe passes 0)
             // and out over the last 6 (the exe fades the layer when it
@@ -849,7 +861,7 @@ impl MotionPlayer {
             o.motion.sample_over(skeleton, o.frame, &mut over);
             out.blend_from(&under, &over, w);
         }
-        for a in &self.aux {
+        for a in self.aux.iter().filter(|a| a.layer >= self.overlay_layer.max(1)) {
             let w = a.weight();
             if w <= 1e-4 {
                 continue;
