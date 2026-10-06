@@ -2,14 +2,14 @@
 # address	status	area
 0x00401040	not started	
 0x00401070	not started	
-0x00401370	not started	
-0x004013E0	not started	
-0x00401710	not started	
-0x00401730	not started	
-0x00401750	not started	
-0x004017B0	not started	
-0x004017D0	not started	
-0x00401CB0	not started	
+0x00401370	replaced	Rust std collections / allocators
+0x004013E0	replaced	Rust std collections / allocators
+0x00401710	replaced	Rust std collections / allocators
+0x00401730	replaced	Rust std collections / allocators
+0x00401750	replaced	Rust std collections / allocators
+0x004017B0	replaced	Rust std collections / allocators
+0x004017D0	replaced	Rust std collections / allocators
+0x00401CB0	replaced	Rust std collections / allocators
 0x00401F90	not started	
 0x004020E0	not started	
 0x004025B0	not started	
@@ -205,7 +205,7 @@
 0x0041BC30	not started	
 0x0041BE30	partial	
 0x0041C0D0	not started	
-0x0041C1A0	not started	
+0x0041C1A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0041C220	not started	
 0x0041C500	not started	
 0x0041C610	not started	
@@ -213,8 +213,8 @@
 0x0041C6D0	not started	
 0x0041C730	not started	
 0x0041C810	not started	
-0x0041C890	not started	
-0x0041C8A0	not started	
+0x0041C890	replaced	Rust std collections / allocators
+0x0041C8A0	replaced	Rust std collections / allocators
 0x0041C8E0	not started	
 0x0041C960	not started	
 0x0041CC40	not started	
@@ -249,10 +249,10 @@
 0x0041F500	not started	
 0x0041F620	not started	
 0x0041F670	not started	
-0x0041F710	not started	
+0x0041F710	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0041F750	not started	
-0x0041FB00	not started	
-0x0041FB30	not started	
+0x0041FB00	replaced	Rust std collections / allocators
+0x0041FB30	replaced	Rust std collections / allocators
 0x0041FEE0	not started	
 0x0041FF10	translated	
 0x00420150	not started	
@@ -261,9 +261,9 @@
 0x00420490	translated	
 0x00420530	not started	
 0x004206E0	not started	
-0x004209B0	not started	
-0x00420A20	not started	
-0x00420A50	not started	
+0x004209B0	replaced	Rust std collections / allocators
+0x00420A20	replaced	Rust std collections / allocators
+0x00420A50	replaced	Rust std collections / allocators
 0x00420AA0	not started	
 0x00420AD0	not started	
 0x00420B20	not started	
@@ -507,7 +507,7 @@
 0x00438910	partial	
 0x00438A80	partial	
 0x00439190	partial	
-0x00439B90	not started	
+0x00439B90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00439C10	not started	
 0x0043E160	not started	
 0x0043E870	not started	
@@ -533,27 +533,27 @@
 0x00467850	not started	
 0x00467870	not started	
 0x00467B20	not started	
-0x00468830	not started	
-0x00468840	not started	
+0x00468830	replaced	Rust std collections / allocators
+0x00468840	replaced	Rust std collections / allocators
 0x00468850	not started	
 0x004688B0	not started	
 0x00468970	not started	
 0x0046E870	not started	
 0x0046EC90	not started	
 0x0046ED30	not started	
-0x00471660	not started	
-0x004716C0	not started	
-0x00476CC0	not started	
-0x004784C0	not started	
-0x004784F0	not started	
+0x00471660	replaced	Rust std collections / allocators
+0x004716C0	replaced	Rust std collections / allocators
+0x00476CC0	replaced	Rust std collections / allocators
+0x004784C0	replaced	Rust std collections / allocators
+0x004784F0	replaced	Rust std collections / allocators
 0x0047ACA0	not started	
 0x0047F430	not started	
 0x0047F460	not started	
 0x0048AAF0	not started	
 0x0049B700	not started	
 0x0049CBF0	not started	
-0x0049CC30	not started	
-0x0049CC40	not started	
+0x0049CC30	replaced	mgrr-formats BXM reader
+0x0049CC40	replaced	mgrr-formats BXM reader
 0x0049CF50	not started	
 0x0049CFA0	not started	
 0x0049D0D0	not started	
@@ -573,17 +573,17 @@
 0x004B6750	not started	
 0x004B6770	not started	
 0x004B7AC0	not started	
-0x004B7B70	not started	
+0x004B7B70	replaced	Rust std collections / allocators
 0x004B7B80	not started	
 0x004B7C50	not started	
-0x004BDDD0	not started	
-0x004BDE00	not started	
+0x004BDDD0	replaced	Rust std collections / allocators
+0x004BDE00	replaced	Rust std collections / allocators
 0x004BDE80	not started	
 0x004BDF70	not started	
 0x004CB8D0	not started	
-0x004D1DA0	not started	
-0x004D1DD0	not started	
-0x004D1E00	not started	
+0x004D1DA0	replaced	Rust std collections / allocators
+0x004D1DD0	replaced	Rust std collections / allocators
+0x004D1E00	replaced	Rust std collections / allocators
 0x004DDCD0	not started	
 0x004E1300	not started	
 0x004E1460	not started	
@@ -591,7 +591,7 @@
 0x004E2700	not started	
 0x004E3AB0	not started	
 0x004E5AA0	not started	
-0x004EA4B0	not started	
+0x004EA4B0	replaced	Rust std collections / allocators
 0x004EC010	not started	
 0x004EC3A0	not started	
 0x004EC3B0	not started	
@@ -693,7 +693,7 @@
 0x00552BE0	not started	
 0x005549F0	not started	
 0x00554D40	not started	
-0x005552B0	not started	
+0x005552B0	replaced	Rust std collections / allocators
 0x005552E0	not started	
 0x00555980	translated	
 0x00556010	translated	
@@ -765,7 +765,7 @@
 0x005D8EC0	not started	
 0x005D8ED0	not started	
 0x005D8EE0	not started	
-0x005D9020	not started	
+0x005D9020	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005D9170	not started	
 0x005D9270	not started	
 0x005D9290	not started	
@@ -787,12 +787,12 @@
 0x005DBE60	not started	
 0x005DBEC0	not started	
 0x005DBEE0	not started	
-0x005DC0F0	not started	
-0x005DC150	not started	
+0x005DC0F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x005DC150	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DC230	not started	
 0x005DC290	not started	
 0x005DC340	not started	
-0x005DD9B0	not started	
+0x005DD9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DDA00	not started	
 0x005DE320	not started	
 0x005DF3A0	not started	
@@ -800,7 +800,7 @@
 0x005E1820	not started	
 0x005E1870	not started	
 0x005E2C20	not started	
-0x005E2C70	not started	
+0x005E2C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E2DD0	not started	
 0x005E3F70	not started	
 0x005E3F80	not started	
@@ -837,14 +837,14 @@
 0x005E8F90	not started	
 0x005E9430	not started	
 0x005E9460	not started	
-0x005E9580	not started	
+0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	not started	
 0x005E9F50	not started	
 0x005EA350	not started	
 0x005EB860	not started	
 0x005EC620	not started	
 0x005EC760	not started	
-0x005ED9F0	not started	
+0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
 0x005EE210	not started	
 0x005EE240	not started	
@@ -864,8 +864,8 @@
 0x005F5610	not started	
 0x005F5620	not started	
 0x005F5630	not started	
-0x005F57A0	not started	
-0x005F57B0	not started	
+0x005F57A0	replaced	Rust std collections / allocators
+0x005F57B0	replaced	Rust std collections / allocators
 0x005F57D0	not started	
 0x005F5800	not started	
 0x005F5AC0	not started	
@@ -873,11 +873,11 @@
 0x005FA060	not started	
 0x005FA210	not started	
 0x005FB330	not started	
-0x005FB890	not started	
-0x005FB8D0	not started	
-0x005FB980	not started	
-0x005FCA60	not started	
-0x005FD990	not started	
+0x005FB890	replaced	Rust std collections / allocators
+0x005FB8D0	replaced	Rust std collections / allocators
+0x005FB980	replaced	Rust std collections / allocators
+0x005FCA60	replaced	Rust std collections / allocators
+0x005FD990	replaced	Rust std collections / allocators
 0x005FF620	not started	
 0x00600000	not started	
 0x00601C30	not started	
@@ -886,10 +886,10 @@
 0x00602DC0	not started	
 0x00606DE0	not started	
 0x00606E40	not started	
-0x0061F720	not started	
+0x0061F720	not R-00	class not created in R-00 (other chapters / DLC)
 0x0065F570	not started	
 0x00708E60	not started	
-0x00711D10	not started	
+0x00711D10	not R-00	class not created in R-00 (other chapters / DLC)
 0x00808650	not started	
 0x00808850	not started	
 0x00808870	not started	
@@ -908,26 +908,26 @@
 0x0085D910	not started	
 0x0085DCF0	not started	
 0x0085DEF0	not started	
-0x0085F0D0	not started	
-0x0085F0E0	not started	
-0x0085F0F0	not started	
-0x0085F360	not started	
-0x0085F370	not started	
-0x0085F380	not started	
-0x0085F540	not started	
-0x0085F550	not started	
-0x0085F5A0	not started	
-0x0085F5C0	not started	
-0x0085F5D0	not started	
-0x0085F770	not started	
-0x0085F780	not started	
-0x0085F790	not started	
-0x00860750	not started	
-0x00860760	not started	
-0x008607C0	not started	
-0x008607D0	not started	
-0x00860820	not started	
-0x00860830	not started	
+0x0085F0D0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F0E0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F0F0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F360	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F370	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F380	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F540	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F550	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F5A0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F5C0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F5D0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F770	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F780	not R-00	class not created in R-00 (other chapters / DLC)
+0x0085F790	not R-00	class not created in R-00 (other chapters / DLC)
+0x00860750	replaced	Rust std collections / allocators
+0x00860760	replaced	Rust std collections / allocators
+0x008607C0	replaced	Rust std collections / allocators
+0x008607D0	replaced	Rust std collections / allocators
+0x00860820	replaced	Rust std collections / allocators
+0x00860830	replaced	Rust std collections / allocators
 0x008609B0	not started	
 0x00860A80	not started	
 0x00860B50	not started	
@@ -938,26 +938,26 @@
 0x00860F40	not started	
 0x008635C0	not started	
 0x00864400	not started	
-0x008679A0	not started	
-0x00867AE0	not started	
-0x00867BB0	not started	
-0x00867C10	not started	
-0x00867C30	not started	
-0x00867D40	not started	
+0x008679A0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00867AE0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00867BB0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00867C10	not R-00	class not created in R-00 (other chapters / DLC)
+0x00867C30	not R-00	class not created in R-00 (other chapters / DLC)
+0x00867D40	not R-00	class not created in R-00 (other chapters / DLC)
 0x00869630	not started	
 0x008696C0	not started	
-0x008699D0	not started	
-0x00869A00	not started	
-0x00869A90	not started	
-0x00869AF0	not started	
-0x00869BB0	not started	
-0x00869C10	not started	
+0x008699D0	replaced	Rust std collections / allocators
+0x00869A00	replaced	Rust std collections / allocators
+0x00869A90	replaced	Rust std collections / allocators
+0x00869AF0	replaced	Rust std collections / allocators
+0x00869BB0	replaced	Rust std collections / allocators
+0x00869C10	replaced	Rust std collections / allocators
 0x0086E930	not started	
 0x0086EFB0	not started	
 0x0086F370	not started	
-0x00870E40	not started	
-0x00870F80	not started	
-0x008712F0	not started	
+0x00870E40	not R-00	class not created in R-00 (other chapters / DLC)
+0x00870F80	not R-00	class not created in R-00 (other chapters / DLC)
+0x008712F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008714A0	not started	
 0x00871630	not started	
 0x00876530	not started	
@@ -965,59 +965,59 @@
 0x008774A0	not started	
 0x008779B0	not started	
 0x00877AD0	not started	
-0x00877E00	not started	
-0x00877E50	not started	
-0x00877EA0	not started	
-0x00877F90	not started	
-0x00877FC0	not started	
-0x00877FF0	not started	
-0x00878020	not started	
-0x00878050	not started	
-0x00878080	not started	
+0x00877E00	replaced	Rust std collections / allocators
+0x00877E50	replaced	Rust std collections / allocators
+0x00877EA0	replaced	Rust std collections / allocators
+0x00877F90	replaced	Rust std collections / allocators
+0x00877FC0	replaced	Rust std collections / allocators
+0x00877FF0	replaced	Rust std collections / allocators
+0x00878020	replaced	Rust std collections / allocators
+0x00878050	replaced	Rust std collections / allocators
+0x00878080	replaced	Rust std collections / allocators
 0x00878130	not started	
 0x008781B0	not started	
-0x00888730	not started	
-0x00888C30	not started	
-0x00888D60	not started	
-0x00889160	not started	
+0x00888730	not R-00	class not created in R-00 (other chapters / DLC)
+0x00888C30	not R-00	class not created in R-00 (other chapters / DLC)
+0x00888D60	not R-00	class not created in R-00 (other chapters / DLC)
+0x00889160	not R-00	class not created in R-00 (other chapters / DLC)
 0x0088FAA0	not started	
-0x00892D90	not started	
-0x00892DC0	not started	
+0x00892D90	replaced	Rust std collections / allocators
+0x00892DC0	replaced	Rust std collections / allocators
 0x0089C390	not started	
-0x0089D170	not started	
+0x0089D170	not R-00	class not created in R-00 (other chapters / DLC)
 0x0089D610	not started	
-0x0089D880	not started	
-0x0089F120	not started	
+0x0089D880	not R-00	class not created in R-00 (other chapters / DLC)
+0x0089F120	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A0770	not started	
 0x008A07C0	not started	
 0x008A20E0	not started	
 0x008A23D0	not started	
 0x008A2740	not started	
 0x008A2760	not started	
-0x008A40A0	not started	
-0x008A40B0	not started	
-0x008A40C0	not started	
-0x008A4330	not started	
-0x008A4340	not started	
-0x008A4350	not started	
-0x008A4490	not started	
-0x008A44A0	not started	
-0x008A44F0	not started	
-0x008A4510	not started	
-0x008A4520	not started	
-0x008A4530	not started	
-0x008A4580	not started	
-0x008A4F60	not started	
-0x008A4F70	not started	
+0x008A40A0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A40B0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A40C0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4330	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4340	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4350	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4490	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A44A0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A44F0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4510	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4520	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4530	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4580	not R-00	class not created in R-00 (other chapters / DLC)
+0x008A4F60	replaced	Rust std collections / allocators
+0x008A4F70	replaced	Rust std collections / allocators
 0x008A4F80	not started	
 0x008A50C0	not started	
 0x008A5FC0	not started	
 0x008A6450	not started	
 0x008A66B0	not started	
-0x008A9ED0	not started	
-0x008AA000	not started	
-0x008AA0D0	not started	
-0x008AA0F0	not started	
+0x008A9ED0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008AA000	not R-00	class not created in R-00 (other chapters / DLC)
+0x008AA0D0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008AA0F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA950	not started	
 0x008AA9E0	not started	
 0x008AAA30	not started	
@@ -1026,29 +1026,29 @@
 0x008ABF00	not started	
 0x008ABFD0	not started	
 0x008AC1F0	not started	
-0x008B35B0	not started	
-0x008B36F0	not started	
-0x008B3A60	not started	
+0x008B35B0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008B36F0	not R-00	class not created in R-00 (other chapters / DLC)
+0x008B3A60	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B7810	not started	
 0x008B8630	not started	
 0x008B86A0	not started	
 0x008B8BB0	not started	
 0x008B8CC0	not started	
-0x008B9050	not started	
-0x008B9090	not started	
-0x008B9140	not started	
+0x008B9050	replaced	Rust std collections / allocators
+0x008B9090	replaced	Rust std collections / allocators
+0x008B9140	replaced	Rust std collections / allocators
 0x008B9DA0	not started	
-0x008BCB20	not started	
-0x008BD040	not started	
+0x008BCB20	not R-00	class not created in R-00 (other chapters / DLC)
+0x008BD040	not R-00	class not created in R-00 (other chapters / DLC)
 0x008C23E0	not started	
 0x008C8C50	not started	
 0x008CE550	not started	
-0x008CEA20	not started	
-0x008CF660	not started	
-0x008D0ED0	not started	
+0x008CEA20	replaced	Rust std collections / allocators
+0x008CF660	not R-00	class not created in R-00 (other chapters / DLC)
+0x008D0ED0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D1370	not started	
-0x008D3810	not started	
-0x008D4910	not started	
+0x008D3810	not R-00	class not created in R-00 (other chapters / DLC)
+0x008D4910	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D7570	not started	
 0x008D7B20	not started	
 0x008D7B70	not started	
@@ -1069,12 +1069,12 @@
 0x008D90B0	not started	
 0x008D93A0	not started	
 0x008D9490	not started	
-0x008E0A30	not started	
-0x008E0A90	not started	
-0x008E0AA0	not started	
-0x008E0AB0	not started	
-0x008E0AC0	not started	
-0x008E0AD0	not started	
+0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E0AB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E0AC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E0AD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AE0	not started	
 0x008E0AF0	not started	
 0x008E0B70	not started	
@@ -1088,28 +1088,28 @@
 0x008E0DC0	not started	
 0x008E0E30	not started	
 0x008E10D0	not started	
-0x008E10F0	not started	
-0x008E1110	not started	
-0x008E1120	not started	
-0x008E1130	not started	
-0x008E1140	not started	
-0x008E1590	not started	
-0x008E15A0	not started	
-0x008E15D0	not started	
-0x008E15E0	not started	
-0x008E1680	not started	
-0x008E1690	not started	
-0x008E16C0	not started	
-0x008E16D0	not started	
+0x008E10F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1110	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1120	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1130	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1140	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1590	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E15A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E15D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E15E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1680	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E16C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E16D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1740	not started	
-0x008E17F0	not started	
-0x008E1800	not started	
-0x008E1810	not started	
-0x008E1820	not started	
-0x008E1830	not started	
+0x008E17F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1800	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1810	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1820	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1830	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1970	not started	
-0x008E19A0	not started	
-0x008E1A30	not started	
+0x008E19A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E1A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1B90	not started	
 0x008E1C60	not started	
 0x008E1C70	not started	
@@ -1126,16 +1126,16 @@
 0x008E28A0	not started	
 0x008E29C0	not started	
 0x008E29F0	not started	
-0x008E2F40	not started	
-0x008E2FB0	not started	
+0x008E2F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E2FB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E2FE0	not started	
-0x008E30A0	not started	
-0x008E3620	not started	
-0x008E39E0	not started	
-0x008E3A30	not started	
-0x008E3A90	not started	
-0x008E3AF0	not started	
-0x008E3BA0	not started	
+0x008E30A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E3620	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E39E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E3A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E3A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E3AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008E3BA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3C10	not started	
 0x008E3CF0	not started	
 0x008E4020	not started	
@@ -1168,101 +1168,101 @@
 0x008EBCD0	not started	
 0x008EBEC0	translated	
 0x008EC660	not started	
-0x008EC790	not started	
-0x008EC7B0	not started	
-0x008EC7C0	not started	
-0x008EC7F0	not started	
-0x008EC800	not started	
-0x008EC8C0	not started	
-0x008EC950	not started	
-0x008EC9E0	not started	
-0x008ECE10	not started	
-0x008ECE20	not started	
-0x008ECE30	not started	
-0x008ECE40	not started	
-0x008ECE50	not started	
-0x008ECE60	not started	
-0x008ECE70	not started	
-0x008ECE80	not started	
-0x008ECE90	not started	
-0x008ECEA0	not started	
-0x008ECEB0	not started	
-0x008ECF00	not started	
-0x008ECF10	not started	
-0x008ECF20	not started	
-0x008ED030	not started	
-0x008ED050	not started	
-0x008ED0E0	not started	
-0x008ED1E0	not started	
-0x008ED2F0	not started	
+0x008EC790	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC7B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC7C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC7F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC800	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC8C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC950	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EC9E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECE90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECEA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECEB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECF00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECF10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ECF20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED030	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED050	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED0E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED1E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED2F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED304	not started	
-0x008ED3B0	not started	
-0x008ED460	not started	
+0x008ED3B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED474	not started	
-0x008ED540	not started	
-0x008ED640	not started	
+0x008ED540	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED640	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED654	not started	
-0x008ED750	not started	
-0x008ED840	not started	
-0x008ED8E0	not started	
-0x008ED940	not started	
-0x008ED9C0	not started	
-0x008EDA90	not started	
-0x008EDB90	not started	
-0x008EDC90	not started	
-0x008EDD60	not started	
-0x008EDE60	not started	
-0x008EDF60	not started	
-0x008EE060	not started	
-0x008EE100	not started	
-0x008EE1E0	not started	
-0x008EE2C0	not started	
-0x008EE390	not started	
-0x008EE490	not started	
-0x008EE590	not started	
-0x008EE660	not started	
-0x008EE760	not started	
-0x008EE860	not started	
-0x008EE900	not started	
-0x008EE9E0	not started	
-0x008EEAC0	not started	
-0x008EEB60	not started	
-0x008EEC60	not started	
-0x008EED90	not started	
-0x008EEED0	not started	
-0x008EEF80	not started	
-0x008EF060	not started	
-0x008EF140	not started	
-0x008EF1E0	not started	
-0x008EF2C0	not started	
-0x008EF3A0	not started	
-0x008EF440	not started	
-0x008EF520	not started	
-0x008EF600	not started	
-0x008EF6A0	not started	
-0x008EF780	not started	
-0x008EF860	not started	
-0x008EF880	not started	
-0x008EF9F0	not started	
-0x008EFA90	not started	
-0x008EFB30	not started	
-0x008EFBE0	not started	
-0x008EFCA0	not started	
-0x008EFD40	not started	
-0x008EFE10	not started	
-0x008EFEF0	not started	
-0x008EFF90	not started	
-0x008F0060	not started	
-0x008F0140	not started	
+0x008ED750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED8E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED940	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED9C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EDA90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EDB90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EDC90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EDD60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EDE60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EDF60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE100	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE1E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE2C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE390	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE490	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE590	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE660	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE760	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE860	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE900	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EE9E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EEAC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EEB60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EEC60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EED90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EEED0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EEF80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF140	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF1E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF2C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF3A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF440	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF520	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF600	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF6A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF780	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF860	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF880	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EF9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFA90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFB30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFBE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFCA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFD40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFE10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFEF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008EFF90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0140	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F01E0	not started	
 0x008F03A0	not started	
 0x008F0450	not started	
-0x008F05D0	not started	
-0x008F0770	not started	
-0x008F0A10	not started	
-0x008F0A40	not started	
-0x008F0A90	not started	
-0x008F0AF0	not started	
+0x008F05D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0A10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0A40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F0AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0EA0	not started	
 0x008F0F00	not started	
 0x008F0FA0	not started	
@@ -1270,9 +1270,9 @@
 0x008F12D0	not started	
 0x008F1600	not started	
 0x008F18C0	not started	
-0x008F1F20	not started	
+0x008F1F20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F1F80	not started	
-0x008F2030	not started	
+0x008F2030	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F2390	not started	
 0x008F2440	not started	
 0x008F2520	not started	
@@ -1293,32 +1293,32 @@
 0x008F3CB0	not started	
 0x008F40F0	not started	
 0x008F4670	not started	
-0x008F46B0	not started	
-0x008F46C0	not started	
+0x008F46B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F46C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F46D0	not started	
 0x008F4760	not started	
 0x008F4FE0	not started	
 0x008F5990	not started	
 0x008F5CD0	not started	
-0x008F63F0	not started	
+0x008F63F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F6410	not started	
 0x008F71E0	not started	
 0x008F7700	not started	
 0x008F7780	not started	
-0x008F7CD0	not started	
-0x008F7CE0	not started	
-0x008F7D50	not started	
-0x008F7D60	not started	
-0x008F7DA0	not started	
-0x008F7DB0	not started	
+0x008F7CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F7CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F7D50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F7D60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008F7DA0	replaced	Rust std collections / allocators
+0x008F7DB0	replaced	Rust std collections / allocators
 0x008F7F00	not started	
 0x008F7F80	not started	
 0x008F80D0	not started	
 0x008F8280	not started	
 0x008F8320	not started	
 0x008F84A0	not started	
-0x008F88A0	not started	
-0x008F88D0	not started	
+0x008F88A0	replaced	Rust std collections / allocators
+0x008F88D0	replaced	Rust std collections / allocators
 0x008F8AC0	not started	
 0x008F8C00	not started	
 0x008F8C50	not started	
@@ -1326,11 +1326,11 @@
 0x008F8D20	not started	
 0x008F8E50	not started	
 0x008F9010	not started	
-0x008F9230	not started	
+0x008F9230	replaced	Rust std collections / allocators
 0x008F92A0	not started	
 0x008F95B0	not started	
 0x008F9610	not started	
-0x008F97B0	not started	
+0x008F97B0	replaced	Rust std collections / allocators
 0x008F9810	not started	
 0x008F9A20	not started	
 0x008F9FC0	not started	
@@ -1345,7 +1345,7 @@
 0x008FAD00	not started	
 0x008FAE70	not started	
 0x008FAF50	not started	
-0x008FAFB0	not started	
+0x008FAFB0	replaced	Rust std collections / allocators
 0x008FAFD0	not started	
 0x008FB0F0	not started	
 0x008FB1D0	not started	
@@ -1353,43 +1353,43 @@
 0x008FD480	not started	
 0x008FD4D0	not started	
 0x008FD620	not started	
-0x008FD690	not started	
+0x008FD690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD780	not started	
-0x008FD7E0	not started	
-0x008FD840	not started	
+0x008FD7E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008FD840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD890	not started	
-0x008FDE10	not started	
-0x008FDE20	not started	
-0x008FDE70	not started	
+0x008FDE10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008FDE20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008FDE70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FE850	not started	
 0x008FE990	not started	
 0x00900320	not started	
 0x00900350	not started	
 0x009003E0	not started	
 0x00900480	not started	
-0x00900500	not started	
-0x00900510	not started	
-0x00900540	not started	
-0x00900550	not started	
-0x00900750	not started	
-0x00900760	not started	
-0x00900770	not started	
+0x00900500	replaced	Rust std collections / allocators
+0x00900510	replaced	Rust std collections / allocators
+0x00900540	replaced	Rust std collections / allocators
+0x00900550	replaced	Rust std collections / allocators
+0x00900750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00900760	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00900770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00900940	not started	
 0x009009C0	not started	
 0x00900A90	not started	
 0x00900B00	not started	
 0x00900BD0	not started	
 0x00900CA0	not started	
-0x00900EB0	not started	
-0x00900EE0	not started	
-0x00900F60	not started	
-0x00900F90	not started	
+0x00900EB0	replaced	Rust std collections / allocators
+0x00900EE0	replaced	Rust std collections / allocators
+0x00900F60	replaced	Rust std collections / allocators
+0x00900F90	replaced	Rust std collections / allocators
 0x00901540	not started	
-0x00901710	not started	
-0x00901760	not started	
-0x00901820	not started	
+0x00901710	replaced	Rust std collections / allocators
+0x00901760	replaced	Rust std collections / allocators
+0x00901820	replaced	Rust std collections / allocators
 0x00901900	not started	
-0x00902100	not started	
+0x00902100	replaced	Rust std collections / allocators
 0x00903BF0	not started	
 0x00903C60	not started	
 0x00903CD0	not started	
@@ -1397,8 +1397,8 @@
 0x00903ED0	not started	
 0x00904240	not started	
 0x009042A0	not started	
-0x00904300	not started	
-0x00904320	not started	
+0x00904300	replaced	Rust std collections / allocators
+0x00904320	replaced	Rust std collections / allocators
 0x00904370	not started	
 0x009043A0	not started	
 0x009043E0	not started	
@@ -1407,7 +1407,7 @@
 0x00904440	not started	
 0x00904650	not started	
 0x00904680	not started	
-0x00904710	not started	
+0x00904710	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00904750	not started	
 0x00904840	not started	
 0x00904CF0	not started	
@@ -1418,25 +1418,25 @@
 0x009054F0	not started	
 0x00905500	not started	
 0x00905560	not started	
-0x009055D0	not started	
-0x009055E0	not started	
-0x009055F0	not started	
-0x00905600	not started	
-0x00905610	not started	
-0x00905620	not started	
-0x00905630	not started	
+0x009055D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009055E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009055F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905600	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905610	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905620	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905630	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009056A0	not started	
 0x00905720	not started	
-0x009058A0	not started	
-0x009058D0	not started	
+0x009058A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009058D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905900	not started	
 0x00905980	not started	
-0x009059E0	not started	
-0x00905A80	not started	
-0x00905A90	not started	
+0x009059E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905A80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905B30	not started	
-0x00905BF0	not started	
-0x00905C00	not started	
+0x00905BF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00905C00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905CE0	not started	
 0x00905D10	not started	
 0x00905E50	not started	
@@ -1444,28 +1444,28 @@
 0x00906150	not started	
 0x009062B0	not started	
 0x009062F0	not started	
-0x009066A0	not started	
-0x009066C0	not started	
-0x009066D0	not started	
+0x009066A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009066C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009066D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00906810	not started	
-0x009068B0	not started	
-0x009068D0	not started	
-0x00906910	not started	
-0x00906A00	not started	
-0x00906B50	not started	
-0x00906BF0	not started	
-0x00906C90	not started	
-0x00906D30	not started	
-0x00906DD0	not started	
-0x00906E70	not started	
-0x00906F10	not started	
+0x009068B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009068D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906910	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906A00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906B50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906BF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906C90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906D30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906DD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906E70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00906F10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00907360	not started	
 0x009074A0	not started	
 0x00907560	not started	
 0x00907640	not started	
 0x00907860	not started	
 0x009078E0	not started	
-0x00907BA0	not started	
+0x00907BA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00907BB0	not started	
 0x00907DC0	not started	
 0x00908250	not started	
@@ -1474,18 +1474,18 @@
 0x00908EF0	not started	
 0x0090A5D0	not started	
 0x0090A690	not started	
-0x0090A740	not started	
-0x0090A780	not started	
-0x0090A7C0	not started	
-0x0090A800	not started	
-0x0090A8B0	not started	
-0x0090A9A0	not started	
-0x0090AA90	not started	
-0x0090AB40	not started	
-0x0090AC30	not started	
-0x0090AD20	not started	
-0x0090ADD0	not started	
-0x0090AEC0	not started	
+0x0090A740	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090A780	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090A7C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090A800	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090A8B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090A9A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090AA90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090AB40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090AC30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090AD20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090ADD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090AEC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090B090	not started	
 0x0090B130	not started	
 0x0090B490	not started	
@@ -1497,19 +1497,19 @@
 0x0090CA20	not started	
 0x0090DC50	not started	
 0x0090E3F0	not started	
-0x0090E450	not started	
-0x0090E460	not started	
-0x0090E470	not started	
+0x0090E450	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090E460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090E470	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E490	not started	
-0x0090E4F0	not started	
-0x0090E500	not started	
+0x0090E4F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090E500	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E510	not started	
-0x0090E590	not started	
+0x0090E590	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E5B0	not started	
-0x0090E600	not started	
-0x0090E610	not started	
+0x0090E600	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0090E610	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E620	not started	
-0x0090E6A0	not started	
+0x0090E6A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E700	not started	
 0x0090E820	not started	
 0x0090E940	not started	
@@ -1528,25 +1528,25 @@
 0x00910AB0	not started	
 0x00910AC0	not started	
 0x00910AF0	not started	
-0x00910CD0	not started	
-0x00910CE0	not started	
+0x00910CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00910CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00910DA0	not started	
-0x00911440	not started	
-0x00911470	not started	
-0x00911480	not started	
-0x00911490	not started	
-0x00911680	not started	
-0x009116C0	not started	
-0x00911890	not started	
-0x009118A0	not started	
-0x009118B0	not started	
-0x009118D0	not started	
-0x009118E0	not started	
-0x009118F0	not started	
-0x00911900	not started	
-0x009119E0	not started	
-0x009119F0	not started	
-0x00911A00	not started	
+0x00911440	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911470	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911480	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911490	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911680	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009116C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911890	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009118A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009118B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009118D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009118E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009118F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911900	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009119E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009119F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00911A00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00911CE0	not started	
 0x00911DC0	not started	
 0x00911E50	not started	
@@ -1574,15 +1574,15 @@
 0x00913C30	not started	
 0x00913CE0	not started	
 0x00913ED0	not started	
-0x00913F40	not started	
-0x00914840	not started	
-0x009148F0	not started	
-0x009149C0	not started	
-0x00914A20	not started	
-0x00914C50	not started	
-0x00914C70	not started	
-0x00914CB0	not started	
-0x00914E70	not started	
+0x00913F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00914840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009148F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x009149C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00914A20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00914C50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00914C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00914CB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00914E70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00914F10	not started	
 0x00915420	not started	
 0x00915780	not started	
@@ -1648,7 +1648,7 @@
 0x009190D0	not started	
 0x00919270	not started	
 0x00919310	not started	
-0x00919470	not started	
+0x00919470	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0091A1C0	not started	
 0x0091A490	not started	
 0x0091A4E0	not started	
@@ -1689,7 +1689,7 @@
 0x0091D4F0	not started	
 0x0091D550	not started	
 0x0091D5E0	not started	
-0x0091D690	not started	
+0x0091D690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0091DF60	not started	
 0x0091E520	not started	
 0x0091E980	not started	
@@ -1737,67 +1737,67 @@
 0x0092B4E0	not started	
 0x0092B680	not started	
 0x0092BCD0	not started	
-0x0092BF50	not started	
+0x0092BF50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092C060	not started	
 0x0092C070	not started	
-0x0092C090	not started	
-0x0092C0C0	not started	
-0x0092C120	not started	
-0x0092C130	not started	
+0x0092C090	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C0C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C120	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C130	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092C170	not started	
 0x0092C180	not started	
 0x0092C290	not started	
 0x0092C2A0	not started	
-0x0092C350	not started	
-0x0092C360	not started	
-0x0092C530	not started	
+0x0092C350	replaced	Rust std collections / allocators
+0x0092C360	replaced	Rust std collections / allocators
+0x0092C530	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092C800	not started	
-0x0092C8C0	not started	
-0x0092C900	not started	
-0x0092C940	not started	
-0x0092C980	not started	
-0x0092C9C0	not started	
-0x0092CA00	not started	
+0x0092C8C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C900	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C940	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C980	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092C9C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092CA00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092CAF0	not started	
-0x0092CC30	not started	
-0x0092CC70	not started	
+0x0092CC30	replaced	Rust std collections / allocators
+0x0092CC70	replaced	Rust std collections / allocators
 0x0092CD40	not started	
 0x0092D040	not started	
-0x0092D0F0	not started	
-0x0092D110	not started	
-0x0092D1A0	not started	
-0x0092D1F0	not started	
+0x0092D0F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092D110	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092D1A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092D1F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092D240	not started	
-0x0092D310	not started	
-0x0092D530	not started	
-0x0092D5A0	not started	
+0x0092D310	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092D530	replaced	Rust std collections / allocators
+0x0092D5A0	replaced	Rust std collections / allocators
 0x0092D710	not started	
-0x0092D810	not started	
-0x0092D910	not started	
+0x0092D810	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092D910	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092DAC0	not started	
-0x0092DC00	not started	
-0x0092DD20	not started	
-0x0092DD40	not started	
-0x0092DD50	not started	
-0x0092DD60	not started	
-0x0092DDC0	not started	
-0x0092DDD0	not started	
-0x0092DDE0	not started	
-0x0092DE00	not started	
+0x0092DC00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DD20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DD40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DD50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DD60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DDC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DDD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DDE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092DE00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092DEB0	not started	
-0x0092E020	not started	
+0x0092E020	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092E090	not started	
 0x0092E170	not started	
 0x0092E200	not started	
 0x0092E290	not started	
 0x0092E380	not started	
 0x0092E490	not started	
-0x0092E500	not started	
-0x0092E510	not started	
-0x0092E520	not started	
-0x0092E530	not started	
-0x0092E590	not started	
-0x0092E5A0	not started	
+0x0092E500	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092E510	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092E520	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092E530	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092E590	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092E5A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092E610	not started	
 0x0092E620	not started	
 0x0092E790	not started	
@@ -1805,16 +1805,16 @@
 0x0092E970	not started	
 0x0092EB00	not started	
 0x0092EB50	not started	
-0x0092EBF0	not started	
+0x0092EBF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092ED00	not started	
-0x0092ED60	not started	
+0x0092ED60	replaced	Rust std collections / allocators
 0x0092EE30	not started	
 0x0092F1C0	not started	
 0x0092F750	not started	
 0x0092F760	not started	
 0x0092F970	not started	
-0x0092FAE0	not started	
-0x0092FB00	not started	
+0x0092FAE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x0092FB00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092FC40	not started	
 0x0092FC90	not started	
 0x0092FD20	not started	
@@ -1877,30 +1877,30 @@
 0x0093BED0	not started	
 0x0093C000	not started	
 0x0093C010	not started	
-0x0093C060	not started	
-0x0093C090	not started	
-0x0093C0D0	not started	
-0x0093C0E0	not started	
+0x0093C060	replaced	Rust std collections / allocators
+0x0093C090	replaced	Rust std collections / allocators
+0x0093C0D0	replaced	Rust std collections / allocators
+0x0093C0E0	replaced	Rust std collections / allocators
 0x0093C1F0	not started	
 0x0093C3A0	not started	
 0x0093C410	not started	
-0x0093C480	not started	
-0x0093C4C0	not started	
-0x0093C5A0	not started	
-0x0093C5D0	not started	
+0x0093C480	replaced	Rust std collections / allocators
+0x0093C4C0	replaced	Rust std collections / allocators
+0x0093C5A0	replaced	Rust std collections / allocators
+0x0093C5D0	replaced	Rust std collections / allocators
 0x0093C7E0	not started	
 0x0093C8A0	not started	
-0x0093C8D0	not started	
-0x0093C920	not started	
-0x0093C950	not started	
-0x0093C980	not started	
+0x0093C8D0	replaced	Rust std collections / allocators
+0x0093C920	replaced	Rust std collections / allocators
+0x0093C950	replaced	Rust std collections / allocators
+0x0093C980	replaced	Rust std collections / allocators
 0x0093C9F0	not started	
 0x0093CA60	not started	
 0x0093CAD0	not started	
 0x0093CD40	not started	
 0x0093CDA0	not started	
-0x0093CE00	not started	
-0x0093CE20	not started	
+0x0093CE00	replaced	Rust std collections / allocators
+0x0093CE20	replaced	Rust std collections / allocators
 0x0093CE40	not started	
 0x0093D040	not started	
 0x0093D070	not started	
@@ -2008,8 +2008,8 @@
 0x0094C2A0	not started	
 0x0094C2F0	not started	
 0x0094C360	not started	
-0x0094C5A0	not started	
-0x0094C600	not started	
+0x0094C5A0	replaced	Rust std collections / allocators
+0x0094C600	replaced	Rust std collections / allocators
 0x0094C820	not started	
 0x0094C8B0	not started	
 0x0094C9A0	not started	
@@ -2070,15 +2070,15 @@
 0x0094EC70	not started	
 0x0094F090	not started	
 0x0094F1B0	not started	
-0x0094F200	not started	
-0x0094F210	not started	
-0x0094F2A0	not started	
+0x0094F200	not R-00	class not created in R-00 (other chapters / DLC)
+0x0094F210	not R-00	class not created in R-00 (other chapters / DLC)
+0x0094F2A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F460	not started	
 0x0094F600	not started	
-0x0094F760	not started	
-0x0094F790	not started	
-0x0094F820	not started	
-0x0094F850	not started	
+0x0094F760	replaced	Rust std collections / allocators
+0x0094F790	replaced	Rust std collections / allocators
+0x0094F820	replaced	Rust std collections / allocators
+0x0094F850	replaced	Rust std collections / allocators
 0x0094FB10	not started	
 0x0094FC20	not started	
 0x0094FE80	not started	
@@ -2098,11 +2098,11 @@
 0x00951C80	not started	
 0x00951D60	not started	
 0x00951DA0	not started	
-0x009520F0	not started	
-0x00952130	not started	
-0x00952510	not started	
-0x00952560	not started	
-0x00952810	not started	
+0x009520F0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00952130	not R-00	class not created in R-00 (other chapters / DLC)
+0x00952510	replaced	Rust std collections / allocators
+0x00952560	replaced	Rust std collections / allocators
+0x00952810	replaced	Rust std collections / allocators
 0x00952A10	not started	
 0x00952B90	not started	
 0x00952C50	not started	
@@ -2135,43 +2135,43 @@
 0x009577E0	not started	
 0x00957930	not started	
 0x00957BD0	not started	
-0x0095A420	not started	
-0x0095A430	not started	
-0x0095A440	not started	
-0x0095A450	not started	
-0x0095A460	not started	
-0x0095A470	not started	
-0x0095A480	not started	
-0x0095A5A0	not started	
-0x0095A5F0	not started	
-0x0095A780	not started	
-0x0095A7D0	not started	
+0x0095A420	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A430	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A440	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A450	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A460	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A470	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A480	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A5A0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A5F0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A780	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095A7D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095C6A0	not started	
-0x0095C990	not started	
-0x0095C9D0	not started	
-0x0095CA40	not started	
+0x0095C990	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095C9D0	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095CA40	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CAC0	not started	
-0x0095CB30	not started	
-0x0095CBA0	not started	
+0x0095CB30	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095CBA0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CC20	not started	
 0x0095DF90	not started	
 0x0095E0D0	not started	
 0x0095E1B0	not started	
-0x0095E3E0	not started	
+0x0095E3E0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095E440	not started	
 0x0095E530	not started	
-0x0095E630	not started	
+0x0095E630	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095E690	not started	
 0x0095E780	not started	
 0x0095E950	not started	
 0x0095EA40	not started	
 0x0095F000	not started	
-0x0095F110	not started	
+0x0095F110	replaced	Rust std collections / allocators
 0x0095F140	not started	
 0x0095F260	not started	
 0x0095F380	not started	
-0x0095FA90	not started	
-0x0095FC60	not started	
+0x0095FA90	not R-00	class not created in R-00 (other chapters / DLC)
+0x0095FC60	not R-00	class not created in R-00 (other chapters / DLC)
 0x0096FD00	not started	
 0x00971230	not started	
 0x009712C0	not started	
@@ -2301,7 +2301,7 @@
 0x009CBA50	not started	
 0x009CC2E0	not started	
 0x009CC420	not started	
-0x009CC4E0	not started	
+0x009CC4E0	replaced	port renderer / engine (wgpu, Bevy)
 0x009CD310	not started	
 0x009CE370	not started	
 0x009CE380	not started	
@@ -2787,7 +2787,7 @@
 0x00A3AF70	not started	
 0x00A3C710	partial	
 0x00A3D4D0	not started	
-0x00A3E5B0	not started	
+0x00A3E5B0	replaced	port renderer / engine (wgpu, Bevy)
 0x00A40C60	not started	
 0x00A40E10	translated	
 0x00A424B0	not started	
@@ -2869,64 +2869,64 @@
 0x00A69130	not started	
 0x00A692D0	not started	
 0x00A6A060	not started	
-0x00A6ACF0	not started	
-0x00A6AD10	not started	
+0x00A6ACF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6AD10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6AD30	not started	
-0x00A6AD40	not started	
+0x00A6AD40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6ADA0	not started	
-0x00A6ADB0	not started	
+0x00A6ADB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6AE10	not started	
 0x00A6AE30	not started	
-0x00A6AE40	not started	
+0x00A6AE40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6AE60	not started	
 0x00A6AE80	not started	
 0x00A6B000	not started	
-0x00A6B100	not started	
+0x00A6B100	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B210	not started	
-0x00A6B230	not started	
-0x00A6B240	not started	
-0x00A6B260	not started	
+0x00A6B230	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B240	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B260	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B3C0	not started	
-0x00A6B420	not started	
-0x00A6B430	not started	
-0x00A6B450	not started	
+0x00A6B420	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B430	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B450	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B620	not started	
 0x00A6B690	not started	
-0x00A6B740	not started	
-0x00A6B750	not started	
-0x00A6B770	not started	
+0x00A6B740	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B870	not started	
-0x00A6B8A0	not started	
-0x00A6B8B0	not started	
-0x00A6B8D0	not started	
+0x00A6B8A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B8B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B8D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B960	not started	
-0x00A6B990	not started	
+0x00A6B990	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B9A0	not started	
-0x00A6BB70	not started	
-0x00A6BBB0	not started	
-0x00A6BD50	not started	
-0x00A6BE00	not started	
-0x00A6C0A0	not started	
-0x00A6C120	not started	
-0x00A6C300	not started	
-0x00A6C420	not started	
+0x00A6BB70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6BBB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6BD50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6BE00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C0A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C120	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C300	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C420	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6C680	not started	
 0x00A6C720	not started	
 0x00A6C790	not started	
 0x00A6C870	not started	
-0x00A6C9B0	not started	
-0x00A6C9C0	not started	
-0x00A6C9D0	not started	
-0x00A6C9E0	not started	
-0x00A6CA20	not started	
-0x00A6CA40	not started	
-0x00A6CA80	not started	
-0x00A6CAC0	not started	
-0x00A6CB00	not started	
-0x00A6CB40	not started	
-0x00A6CB80	not started	
+0x00A6C9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C9C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C9D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6C9E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CA20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CA40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CA80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CAC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CB00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CB40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6CB80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6CBC0	not started	
-0x00A6D060	not started	
+0x00A6D060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6DD90	not started	
 0x00A7C740	not started	
 0x00A7C7E0	not started	
@@ -2997,8 +2997,8 @@
 0x00A82E60	not started	
 0x00A82E70	not started	
 0x00A82E80	not started	
-0x00A82F60	not started	
-0x00A82F70	not started	
+0x00A82F60	replaced	Rust std collections / allocators
+0x00A82F70	replaced	Rust std collections / allocators
 0x00A831E0	not started	
 0x00A83270	not started	
 0x00A832D0	not started	
@@ -3018,8 +3018,8 @@
 0x00A85630	not started	
 0x00A85670	partial	
 0x00A85780	partial	
-0x00A85E40	not started	
-0x00A85EA0	not started	
+0x00A85E40	replaced	Rust std collections / allocators
+0x00A85EA0	replaced	Rust std collections / allocators
 0x00A86290	not started	
 0x00A866A0	not started	
 0x00A86B20	not started	
@@ -3038,8 +3038,8 @@
 0x00A87A80	not started	
 0x00A87B80	not started	
 0x00A87BA0	translated	
-0x00A87C50	not started	
-0x00A87C80	not started	
+0x00A87C50	replaced	Rust std collections / allocators
+0x00A87C80	replaced	Rust std collections / allocators
 0x00A87DC0	not started	
 0x00A87EA0	partial	
 0x00A88080	translated	
@@ -3060,7 +3060,7 @@
 0x00A89440	not started	
 0x00A89480	not started	
 0x00A89F40	not started	
-0x00A89FA0	not started	
+0x00A89FA0	replaced	Rust std collections / allocators
 0x00A8A0A0	not started	
 0x00A8A710	not started	
 0x00A8B0F0	not started	
@@ -3223,14 +3223,14 @@
 0x00A8FB10	not started	
 0x00A8FBA0	not started	
 0x00A8FE70	not started	
-0x00A90270	not started	
-0x00A90280	not started	
-0x00A90310	not started	
-0x00A90320	not started	
-0x00A90370	not started	
-0x00A90380	not started	
-0x00A904B0	not started	
-0x00A904C0	not started	
+0x00A90270	replaced	Rust std collections / allocators
+0x00A90280	replaced	Rust std collections / allocators
+0x00A90310	replaced	Rust std collections / allocators
+0x00A90320	replaced	Rust std collections / allocators
+0x00A90370	replaced	Rust std collections / allocators
+0x00A90380	replaced	Rust std collections / allocators
+0x00A904B0	replaced	Rust std collections / allocators
+0x00A904C0	replaced	Rust std collections / allocators
 0x00A90970	not started	
 0x00A90A70	not started	
 0x00A90D80	not started	
@@ -3403,10 +3403,10 @@
 0x00A99DA0	not started	
 0x00A99DC0	not started	
 0x00A9BBC0	not started	
-0x00A9BBF0	not started	
-0x00A9BC30	not started	
-0x00A9BCF0	not started	
-0x00A9BD30	not started	
+0x00A9BBF0	replaced	Rust std collections / allocators
+0x00A9BC30	replaced	Rust std collections / allocators
+0x00A9BCF0	replaced	Rust std collections / allocators
+0x00A9BD30	replaced	Rust std collections / allocators
 0x00A9BE00	not started	
 0x00A9C0B0	not started	
 0x00A9C200	not started	
@@ -3471,19 +3471,19 @@
 0x00AA1CE0	not started	
 0x00AA1D30	not started	
 0x00AA2970	not started	
-0x00AA2A20	not started	
+0x00AA2A20	replaced	Rust std collections / allocators
 0x00AA2A50	not started	
-0x00AA2AC0	not started	
-0x00AA2B10	not started	
-0x00AA2C50	not started	
-0x00AA2C90	not started	
-0x00AA2D40	not started	
-0x00AA2E30	not started	
-0x00AA2E60	not started	
-0x00AA2F20	not started	
-0x00AA2F50	not started	
-0x00AA2F80	not started	
-0x00AA2FB0	not started	
+0x00AA2AC0	replaced	Rust std collections / allocators
+0x00AA2B10	replaced	Rust std collections / allocators
+0x00AA2C50	replaced	Rust std collections / allocators
+0x00AA2C90	replaced	Rust std collections / allocators
+0x00AA2D40	replaced	Rust std collections / allocators
+0x00AA2E30	replaced	Rust std collections / allocators
+0x00AA2E60	replaced	Rust std collections / allocators
+0x00AA2F20	replaced	Rust std collections / allocators
+0x00AA2F50	replaced	Rust std collections / allocators
+0x00AA2F80	replaced	Rust std collections / allocators
+0x00AA2FB0	replaced	Rust std collections / allocators
 0x00AA3170	not started	
 0x00AA3680	not started	
 0x00AA3690	not started	
@@ -3508,18 +3508,18 @@
 0x00AA51D0	not started	
 0x00AA52C0	not started	
 0x00AA5700	not started	
-0x00AA58C0	not started	
-0x00AA5900	not started	
-0x00AA5A50	not started	
-0x00AA5A60	not started	
+0x00AA58C0	replaced	Rust std collections / allocators
+0x00AA5900	replaced	Rust std collections / allocators
+0x00AA5A50	replaced	Rust std collections / allocators
+0x00AA5A60	replaced	Rust std collections / allocators
 0x00AA5A70	not started	
 0x00AA5B30	not started	
-0x00AA5C30	not started	
-0x00AA5C70	not started	
-0x00AA5D20	not started	
-0x00AA5DF0	not started	
-0x00AA5E20	not started	
-0x00AA5E50	not started	
+0x00AA5C30	replaced	Rust std collections / allocators
+0x00AA5C70	replaced	Rust std collections / allocators
+0x00AA5D20	replaced	Rust std collections / allocators
+0x00AA5DF0	replaced	Rust std collections / allocators
+0x00AA5E20	replaced	Rust std collections / allocators
+0x00AA5E50	replaced	Rust std collections / allocators
 0x00AA6170	not started	
 0x00AA6870	not started	
 0x00AA68C0	not started	
@@ -3576,12 +3576,12 @@
 0x00AAF200	not started	
 0x00AAF210	not started	
 0x00AAF310	not started	
-0x00AB41D0	not started	
-0x00AB41E0	not started	
-0x00AB41F0	not started	
-0x00AB5FE0	not started	
-0x00AB5FF0	not started	
-0x00AB6000	not started	
+0x00AB41D0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00AB41E0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00AB41F0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00AB5FE0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00AB5FF0	not R-00	class not created in R-00 (other chapters / DLC)
+0x00AB6000	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB61B0	not started	
 0x00AB66E0	not started	
 0x00AB6820	not started	
@@ -3598,8 +3598,8 @@
 0x00AB7D10	not started	
 0x00AB7D80	not started	
 0x00AB84C0	not started	
-0x00ABA170	not started	
-0x00ABA870	not started	
+0x00ABA170	not R-00	class not created in R-00 (other chapters / DLC)
+0x00ABA870	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA990	not started	
 0x00ABABD0	not started	
 0x00ABAD90	not started	
@@ -3640,8 +3640,8 @@
 0x00AC31B0	not started	
 0x00AC3220	not started	
 0x00AC3280	not started	
-0x00AC3300	not started	
-0x00AC3320	not started	
+0x00AC3300	replaced	Rust std collections / allocators
+0x00AC3320	replaced	Rust std collections / allocators
 0x00AC35D0	not started	
 0x00AC4140	not started	
 0x00AC4160	not started	
@@ -5946,7 +5946,7 @@
 0x00BD9220	not started	
 0x00BD9360	not started	
 0x00BD9460	not started	
-0x00BD94E0	not started	
+0x00BD94E0	replaced	Rust std collections / allocators
 0x00BD9590	not started	
 0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
 0x00BD9E50	not started	
@@ -6024,7 +6024,7 @@
 0x00BE6000	partial	Blade Mode
 0x00BE6600	not started	
 0x00BE6620	partial	
-0x00BE6C90	not started	
+0x00BE6C90	replaced	Rust std collections / allocators
 0x00BE6CC0	not started	
 0x00BE6D80	not started	
 0x00BE6E90	not started	
@@ -6054,8 +6054,8 @@
 0x00BF1BA0	not started	
 0x00BF24F0	not started	
 0x00BF25D0	not started	
-0x00BF2630	not started	
-0x00BF2660	not started	
+0x00BF2630	replaced	Rust std collections / allocators
+0x00BF2660	replaced	Rust std collections / allocators
 0x00BF2680	not started	
 0x00BF26F0	not started	
 0x00BF2740	not started	
@@ -6416,10 +6416,10 @@
 0x00C641C0	not started	
 0x00C64410	not started	
 0x00C66140	not started	
-0x00C67810	not started	
-0x00C67820	not started	
-0x00C67830	not started	
-0x00C67840	not started	
+0x00C67810	replaced	Rust std collections / allocators
+0x00C67820	replaced	Rust std collections / allocators
+0x00C67830	replaced	Rust std collections / allocators
+0x00C67840	replaced	Rust std collections / allocators
 0x00C67850	not started	
 0x00C67860	not started	
 0x00C67870	not started	
@@ -6431,9 +6431,9 @@
 0x00C678D0	not started	
 0x00C678E0	not started	
 0x00C678F0	not started	
-0x00C67900	not started	
-0x00C67910	not started	
-0x00C67930	not started	
+0x00C67900	replaced	Rust std collections / allocators
+0x00C67910	replaced	Rust std collections / allocators
+0x00C67930	replaced	Rust std collections / allocators
 0x00C67970	not started	
 0x00C68660	not started	
 0x00C68720	not started	
@@ -6665,10 +6665,10 @@
 0x00D776B0	not started	
 0x00D776C0	not started	
 0x00D776E0	not started	
-0x00D778A0	not started	
-0x00D778B0	not started	
-0x00D77900	not started	
-0x00D77910	not started	
+0x00D778A0	replaced	Rust std collections / allocators
+0x00D778B0	replaced	Rust std collections / allocators
+0x00D77900	replaced	Rust std collections / allocators
+0x00D77910	replaced	Rust std collections / allocators
 0x00D77C50	not started	
 0x00D77C90	not started	
 0x00D77CC0	not started	
@@ -6689,28 +6689,28 @@
 0x00D78DA0	not started	
 0x00D78E50	not started	
 0x00D78E90	not started	
-0x00D78FC0	not started	
-0x00D79000	not started	
+0x00D78FC0	replaced	Rust std collections / allocators
+0x00D79000	replaced	Rust std collections / allocators
 0x00D790A0	not started	
 0x00D79810	not started	
 0x00D79F30	not started	
 0x00D7A140	not started	
 0x00D7A3A0	not started	
 0x00D7A5C0	not started	
-0x00D7A8D0	not started	
-0x00D7A920	not started	
-0x00D7AA80	not started	
-0x00D7AAB0	not started	
-0x00D7AAE0	not started	
-0x00D7AB10	not started	
+0x00D7A8D0	replaced	Rust std collections / allocators
+0x00D7A920	replaced	Rust std collections / allocators
+0x00D7AA80	replaced	Rust std collections / allocators
+0x00D7AAB0	replaced	Rust std collections / allocators
+0x00D7AAE0	replaced	Rust std collections / allocators
+0x00D7AB10	replaced	Rust std collections / allocators
 0x00D7ACC0	not started	
 0x00D7AD10	not started	
 0x00D7AD60	not started	
 0x00D7B0F0	not started	
 0x00D7B650	not started	
 0x00D7B890	not started	
-0x00D7BF60	not started	
-0x00D7BFA0	not started	
+0x00D7BF60	replaced	Rust std collections / allocators
+0x00D7BFA0	replaced	Rust std collections / allocators
 0x00D7C050	not started	
 0x00D7C2A0	not started	
 0x00D7C2B0	not started	
@@ -6760,8 +6760,8 @@
 0x00D825D0	not started	
 0x00D82640	not started	
 0x00D82650	not started	
-0x00D826C0	not started	
-0x00D826D0	not started	
+0x00D826C0	replaced	Rust std collections / allocators
+0x00D826D0	replaced	Rust std collections / allocators
 0x00D82720	not started	
 0x00D82760	not started	
 0x00D827E0	not started	
@@ -6769,16 +6769,16 @@
 0x00D82990	not started	
 0x00D829E0	not started	
 0x00D82A20	not started	
-0x00D82AA0	not started	
-0x00D82AD0	not started	
+0x00D82AA0	replaced	Rust std collections / allocators
+0x00D82AD0	replaced	Rust std collections / allocators
 0x00D82BF0	not started	
 0x00D82C40	not started	
 0x00D82D10	not started	
 0x00D82DE0	not started	
 0x00D82DF0	not started	
-0x00D82E20	not started	
-0x00D82E90	not started	
-0x00D82EC0	not started	
+0x00D82E20	replaced	Rust std collections / allocators
+0x00D82E90	replaced	Rust std collections / allocators
+0x00D82EC0	replaced	Rust std collections / allocators
 0x00D82F40	not started	
 0x00D82FF0	not started	
 0x00D83250	not started	
@@ -6918,54 +6918,54 @@
 0x00DC1300	partial	
 0x00DD2930	not started	
 0x00DD2960	not started	
-0x00DD2970	not started	
-0x00DD2980	not started	
-0x00DD2990	not started	
-0x00DD29A0	not started	
+0x00DD2970	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2980	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2990	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD29A0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD29B0	not started	
 0x00DD2A00	not started	
 0x00DD2A30	not started	
-0x00DD2AB0	not started	
+0x00DD2AB0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD2BA0	not started	
 0x00DD2BC0	not started	
-0x00DD2C00	not started	
-0x00DD2C20	not started	
-0x00DD2C30	not started	
-0x00DD2C40	not started	
-0x00DD2C50	not started	
-0x00DD2C70	not started	
-0x00DD2E50	not started	
-0x00DD3100	not started	
-0x00DD31E0	not started	
-0x00DD3290	not started	
-0x00DD32A0	not started	
-0x00DD32C0	not started	
+0x00DD2C00	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2C20	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2C30	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2C40	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2C50	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2C70	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD2E50	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD3100	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD31E0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD3290	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD32A0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD32C0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3500	not started	
 0x00DD3540	not started	
 0x00DD3580	not started	
 0x00DD36F0	not started	
-0x00DD3720	not started	
-0x00DD3790	not started	
+0x00DD3720	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD3790	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3890	not started	
-0x00DD39D0	not started	
-0x00DD3A90	not started	
+0x00DD39D0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD3A90	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3D90	not started	
-0x00DD3DD0	not started	
-0x00DD3EA0	not started	
+0x00DD3DD0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD3EA0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3F20	not started	
-0x00DD3FB0	not started	
-0x00DD4130	not started	
+0x00DD3FB0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD4130	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD48D0	not started	
 0x00DD4920	not started	
 0x00DD4940	not started	
-0x00DD4960	not started	
+0x00DD4960	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD4990	not started	
 0x00DD4A50	not started	
-0x00DD4B60	not started	
-0x00DD4DD0	not started	
-0x00DD4EC0	not started	
-0x00DD4F00	not started	
-0x00DD50C0	not started	
+0x00DD4B60	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD4DD0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD4EC0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD4F00	replaced	port renderer / engine (wgpu, Bevy)
+0x00DD50C0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD5650	not started	
 0x00DD56A0	not started	
 0x00DD6D70	not started	
@@ -7254,7 +7254,7 @@
 0x00DF2B20	not started	
 0x00DF2B70	not started	
 0x00DF2BC0	not started	
-0x00DF2EE0	not started	
+0x00DF2EE0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF30A0	not started	
 0x00DF3140	not started	
 0x00DF32B0	not started	
@@ -7273,10 +7273,10 @@
 0x00DF3CD0	not started	
 0x00DF3E00	not started	
 0x00DF3F10	not started	
-0x00DF3FE0	not started	
-0x00DF4020	not started	
-0x00DF4080	not started	
-0x00DF40A0	not started	
+0x00DF3FE0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF4020	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF4080	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF40A0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF4120	not started	
 0x00DF41B0	not started	
 0x00DF4230	not started	
@@ -7285,15 +7285,15 @@
 0x00DF4440	not started	
 0x00DF44E0	not started	
 0x00DF4570	not started	
-0x00DF4770	not started	
-0x00DF4790	not started	
-0x00DF47A0	not started	
+0x00DF4770	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF4790	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF47A0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF48B0	not started	
 0x00DF4920	not started	
 0x00DF4980	not started	
 0x00DF49B0	not started	
-0x00DF4A90	not started	
-0x00DF4AE0	not started	
+0x00DF4A90	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF4AE0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF4B30	not started	
 0x00DF4C40	not started	
 0x00DF4CE0	not started	
@@ -7301,17 +7301,17 @@
 0x00DF4E10	not started	
 0x00DF4E80	not started	
 0x00DF4EE0	not started	
-0x00DF50D0	not started	
-0x00DF5DA0	not started	
-0x00DF5E60	not started	
-0x00DF5EA0	not started	
-0x00DF5F20	not started	
-0x00DF5FA0	not started	
-0x00DF5FE0	not started	
-0x00DF6020	not started	
-0x00DF60E0	not started	
-0x00DF6120	not started	
-0x00DF6160	not started	
+0x00DF50D0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF5DA0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF5E60	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF5EA0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF5F20	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF5FA0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF5FE0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF6020	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF60E0	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF6120	replaced	port renderer / engine (wgpu, Bevy)
+0x00DF6160	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF6180	not started	
 0x00DF6200	not started	
 0x00DF62C0	not started	
@@ -7494,93 +7494,93 @@
 0x00E03D20	not started	
 0x00E03EA0	not started	
 0x00E04180	not started	
-0x00E041C0	not started	
-0x00E041D0	not started	
+0x00E041C0	replaced	mgrr-formats BXM reader
+0x00E041D0	replaced	mgrr-formats BXM reader
 0x00E049A0	not started	
 0x00E049B0	not started	
 0x00E04A00	not started	
 0x00E05360	not started	
 0x00E05380	not started	
-0x00E053E0	not started	
-0x00E05410	not started	
-0x00E05460	not started	
-0x00E05490	not started	
+0x00E053E0	replaced	mgrr-formats BXM reader
+0x00E05410	replaced	mgrr-formats BXM reader
+0x00E05460	replaced	mgrr-formats BXM reader
+0x00E05490	replaced	mgrr-formats BXM reader
 0x00E054C0	not started	
 0x00E05520	not started	
-0x00E05590	not started	
+0x00E05590	replaced	mgrr-formats BXM reader
 0x00E060F0	not started	
 0x00E06230	not started	
 0x00E062B0	not started	
-0x00E06390	not started	
-0x00E064C0	not started	
-0x00E065F0	not started	
-0x00E06650	not started	
-0x00E066F0	not started	
-0x00E06750	not started	
-0x00E067B0	not started	
-0x00E067F0	not started	
-0x00E06830	not started	
-0x00E06870	not started	
-0x00E068B0	not started	
-0x00E068F0	not started	
-0x00E06930	not started	
-0x00E06970	not started	
-0x00E069B0	not started	
-0x00E069F0	not started	
-0x00E06A30	not started	
-0x00E06A70	not started	
-0x00E06AB0	not started	
-0x00E06AF0	not started	
-0x00E06B30	not started	
-0x00E06B70	not started	
-0x00E06BF0	not started	
-0x00E06C30	not started	
-0x00E06C70	not started	
-0x00E06CB0	not started	
-0x00E06CF0	not started	
-0x00E06D30	not started	
-0x00E06D70	not started	
-0x00E06DB0	not started	
-0x00E06DF0	not started	
-0x00E06EC0	not started	
-0x00E06F00	not started	
-0x00E06F50	not started	
-0x00E06F70	not started	
-0x00E06FA0	not started	
-0x00E06FC0	not started	
-0x00E06FF0	not started	
-0x00E07010	not started	
-0x00E07030	not started	
-0x00E07050	not started	
-0x00E07070	not started	
-0x00E07090	not started	
-0x00E070B0	not started	
-0x00E070D0	not started	
-0x00E070F0	not started	
-0x00E07110	not started	
-0x00E07130	not started	
-0x00E07150	not started	
-0x00E07170	not started	
-0x00E07190	not started	
-0x00E071B0	not started	
-0x00E071D0	not started	
-0x00E07210	not started	
-0x00E07250	not started	
-0x00E07270	not started	
-0x00E07290	not started	
-0x00E072B0	not started	
-0x00E072D0	not started	
-0x00E072F0	not started	
-0x00E07310	not started	
-0x00E07330	not started	
-0x00E07350	not started	
-0x00E07370	not started	
-0x00E073A0	not started	
-0x00E073C0	not started	
-0x00E073F0	not started	
-0x00E07410	not started	
-0x00E07440	not started	
-0x00E07460	not started	
+0x00E06390	replaced	mgrr-formats BXM reader
+0x00E064C0	replaced	mgrr-formats BXM reader
+0x00E065F0	replaced	mgrr-formats BXM reader
+0x00E06650	replaced	mgrr-formats BXM reader
+0x00E066F0	replaced	mgrr-formats BXM reader
+0x00E06750	replaced	mgrr-formats BXM reader
+0x00E067B0	replaced	mgrr-formats BXM reader
+0x00E067F0	replaced	mgrr-formats BXM reader
+0x00E06830	replaced	mgrr-formats BXM reader
+0x00E06870	replaced	mgrr-formats BXM reader
+0x00E068B0	replaced	mgrr-formats BXM reader
+0x00E068F0	replaced	mgrr-formats BXM reader
+0x00E06930	replaced	mgrr-formats BXM reader
+0x00E06970	replaced	mgrr-formats BXM reader
+0x00E069B0	replaced	mgrr-formats BXM reader
+0x00E069F0	replaced	mgrr-formats BXM reader
+0x00E06A30	replaced	mgrr-formats BXM reader
+0x00E06A70	replaced	mgrr-formats BXM reader
+0x00E06AB0	replaced	mgrr-formats BXM reader
+0x00E06AF0	replaced	mgrr-formats BXM reader
+0x00E06B30	replaced	mgrr-formats BXM reader
+0x00E06B70	replaced	mgrr-formats BXM reader
+0x00E06BF0	replaced	mgrr-formats BXM reader
+0x00E06C30	replaced	mgrr-formats BXM reader
+0x00E06C70	replaced	mgrr-formats BXM reader
+0x00E06CB0	replaced	mgrr-formats BXM reader
+0x00E06CF0	replaced	mgrr-formats BXM reader
+0x00E06D30	replaced	mgrr-formats BXM reader
+0x00E06D70	replaced	mgrr-formats BXM reader
+0x00E06DB0	replaced	mgrr-formats BXM reader
+0x00E06DF0	replaced	mgrr-formats BXM reader
+0x00E06EC0	replaced	mgrr-formats BXM reader
+0x00E06F00	replaced	mgrr-formats BXM reader
+0x00E06F50	replaced	mgrr-formats BXM reader
+0x00E06F70	replaced	mgrr-formats BXM reader
+0x00E06FA0	replaced	mgrr-formats BXM reader
+0x00E06FC0	replaced	mgrr-formats BXM reader
+0x00E06FF0	replaced	mgrr-formats BXM reader
+0x00E07010	replaced	mgrr-formats BXM reader
+0x00E07030	replaced	mgrr-formats BXM reader
+0x00E07050	replaced	mgrr-formats BXM reader
+0x00E07070	replaced	mgrr-formats BXM reader
+0x00E07090	replaced	mgrr-formats BXM reader
+0x00E070B0	replaced	mgrr-formats BXM reader
+0x00E070D0	replaced	mgrr-formats BXM reader
+0x00E070F0	replaced	mgrr-formats BXM reader
+0x00E07110	replaced	mgrr-formats BXM reader
+0x00E07130	replaced	mgrr-formats BXM reader
+0x00E07150	replaced	mgrr-formats BXM reader
+0x00E07170	replaced	mgrr-formats BXM reader
+0x00E07190	replaced	mgrr-formats BXM reader
+0x00E071B0	replaced	mgrr-formats BXM reader
+0x00E071D0	replaced	mgrr-formats BXM reader
+0x00E07210	replaced	mgrr-formats BXM reader
+0x00E07250	replaced	mgrr-formats BXM reader
+0x00E07270	replaced	mgrr-formats BXM reader
+0x00E07290	replaced	mgrr-formats BXM reader
+0x00E072B0	replaced	mgrr-formats BXM reader
+0x00E072D0	replaced	mgrr-formats BXM reader
+0x00E072F0	replaced	mgrr-formats BXM reader
+0x00E07310	replaced	mgrr-formats BXM reader
+0x00E07330	replaced	mgrr-formats BXM reader
+0x00E07350	replaced	mgrr-formats BXM reader
+0x00E07370	replaced	mgrr-formats BXM reader
+0x00E073A0	replaced	mgrr-formats BXM reader
+0x00E073C0	replaced	mgrr-formats BXM reader
+0x00E073F0	replaced	mgrr-formats BXM reader
+0x00E07410	replaced	mgrr-formats BXM reader
+0x00E07440	replaced	mgrr-formats BXM reader
+0x00E07460	replaced	mgrr-formats BXM reader
 0x00E085E0	not started	
 0x00E08600	not started	
 0x00E08640	not started	
@@ -8101,21 +8101,21 @@
 0x00E91810	not started	
 0x00E91830	not started	
 0x00E919B0	not started	
-0x00E91C60	not started	
-0x00E91FC0	not started	
-0x00E91FD0	not started	
-0x00E92AE0	not started	
-0x00E92B30	not started	
+0x00E91C60	replaced	Rust std collections / allocators
+0x00E91FC0	replaced	Rust std collections / allocators
+0x00E91FD0	replaced	Rust std collections / allocators
+0x00E92AE0	replaced	Rust std collections / allocators
+0x00E92B30	replaced	Rust std collections / allocators
 0x00E92D60	not started	
-0x00E940B0	not started	
-0x00E94180	not started	
-0x00E94370	not started	
-0x00E943C0	not started	
-0x00E94420	not started	
-0x00E944E0	not started	
-0x00E96790	not started	
+0x00E940B0	replaced	Rust std collections / allocators
+0x00E94180	replaced	Rust std collections / allocators
+0x00E94370	replaced	Rust std collections / allocators
+0x00E943C0	replaced	Rust std collections / allocators
+0x00E94420	replaced	Rust std collections / allocators
+0x00E944E0	replaced	Rust std collections / allocators
+0x00E96790	replaced	Rust std collections / allocators
 0x00E96830	not started	
-0x00E96A80	not started	
+0x00E96A80	replaced	Rust std collections / allocators
 0x00E97CB0	not started	
 0x00E97CC0	not started	
 0x00E97D60	not started	
@@ -8131,21 +8131,21 @@
 0x00E97E80	not started	
 0x00E97EF0	not started	
 0x00E98A40	not started	
-0x00E98A60	not started	
+0x00E98A60	replaced	Rust std collections / allocators
 0x00E98BB0	not started	
 0x00E98C40	not started	
 0x00E98CD0	not started	
-0x00E995F0	not started	
-0x00E99620	not started	
-0x00E99650	not started	
-0x00E99680	not started	
-0x00E996B0	not started	
-0x00E996E0	not started	
-0x00E99710	not started	
-0x00E99720	not started	
-0x00E99730	not started	
-0x00E99CA0	not started	
-0x00E99CF0	not started	
+0x00E995F0	replaced	Rust std collections / allocators
+0x00E99620	replaced	Rust std collections / allocators
+0x00E99650	replaced	Rust std collections / allocators
+0x00E99680	replaced	Rust std collections / allocators
+0x00E996B0	replaced	Rust std collections / allocators
+0x00E996E0	replaced	Rust std collections / allocators
+0x00E99710	replaced	Rust std collections / allocators
+0x00E99720	replaced	Rust std collections / allocators
+0x00E99730	replaced	Rust std collections / allocators
+0x00E99CA0	replaced	Rust std collections / allocators
+0x00E99CF0	replaced	Rust std collections / allocators
 0x00E9C100	not started	
 0x00E9C110	not started	
 0x00E9C120	not started	
@@ -8339,7 +8339,7 @@
 0x00ED4CA0	not started	
 0x00EDBE30	not started	
 0x00F3B960	not started	
-0x00F400D0	not started	
+0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00F405C0	not started	
 0x00F40EA0	not started	
 0x00F40EF0	not started	
@@ -8608,12 +8608,12 @@
 0x00F9EE50	not started	
 0x00F9EEC0	not started	
 0x00F9EF30	not started	
-0x00F9EFF0	not started	
+0x00F9EFF0	replaced	port renderer / engine (wgpu, Bevy)
 0x00F9F050	not started	
-0x00F9F0B0	not started	
-0x00F9F110	not started	
-0x00F9F170	not started	
-0x00F9F1D0	not started	
+0x00F9F0B0	replaced	port renderer / engine (wgpu, Bevy)
+0x00F9F110	replaced	port renderer / engine (wgpu, Bevy)
+0x00F9F170	replaced	port renderer / engine (wgpu, Bevy)
+0x00F9F1D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00F9F490	not started	
 0x00F9F4E0	not started	
 0x00F9F540	not started	
@@ -8629,7 +8629,7 @@
 0x00FA0000	not started	
 0x00FA01A0	not started	
 0x00FA01F0	not started	
-0x00FA0370	not started	
+0x00FA0370	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA04E0	not started	
 0x00FA05B0	not started	
 0x00FA06C0	not started	
@@ -8662,7 +8662,7 @@
 0x00FA25D0	not started	
 0x00FA2620	not started	
 0x00FA26B0	not started	
-0x00FA2760	not started	
+0x00FA2760	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA2FF0	not started	
 0x00FA30D0	not started	
 0x00FA31C0	not started	
@@ -8673,13 +8673,13 @@
 0x00FA3830	not started	
 0x00FA39A0	not started	
 0x00FA3B30	not started	
-0x00FA3BC0	not started	
+0x00FA3BC0	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA3D60	not started	
-0x00FA3DE0	not started	
+0x00FA3DE0	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA3F20	not started	
-0x00FA4090	not started	
+0x00FA4090	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA4210	not started	
-0x00FA43D0	not started	
+0x00FA43D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA44A0	not started	
 0x00FA44E0	not started	
 0x00FA45A0	not started	
@@ -8715,8 +8715,8 @@
 0x00FA85C0	not started	
 0x00FA87E0	not started	
 0x00FA8830	not started	
-0x00FA8B50	not started	
-0x00FA8B70	not started	
+0x00FA8B50	replaced	port renderer / engine (wgpu, Bevy)
+0x00FA8B70	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA8DF0	not started	
 0x00FA8E80	not started	
 0x00FA8FA0	not started	
@@ -8731,11 +8731,11 @@
 0x00FA9820	not started	
 0x00FA98C0	not started	
 0x00FA99F0	not started	
-0x00FA9E40	not started	
+0x00FA9E40	replaced	port renderer / engine (wgpu, Bevy)
 0x00FAA050	not started	
 0x00FAA150	not started	
-0x00FAA380	not started	
-0x00FAAB90	not started	
+0x00FAA380	replaced	port renderer / engine (wgpu, Bevy)
+0x00FAAB90	replaced	port renderer / engine (wgpu, Bevy)
 0x00FAB380	not started	
 0x00FAB3F0	not started	
 0x00FAB500	not started	
@@ -8904,8 +8904,8 @@
 0x00FD60A0	not started	
 0x00FDA39B	not started	
 0x00FDA3E8	not started	
-0x00FDA4D7	not started	
-0x00FDA4F8	not started	
+0x00FDA4D7	replaced	Rust std collections / allocators
+0x00FDA4F8	replaced	Rust std collections / allocators
 0x00FDA789	not started	
 0x00FDB512	not started	
 0x00FDB68B	not started	
@@ -8997,12 +8997,12 @@
 0x00FDF416	not started	
 0x00FDF710	not started	
 0x00FDF740	not started	
-0x00FDF8FB	not started	
+0x00FDF8FB	replaced	Rust std collections / allocators
 0x00FDF908	not started	
 0x00FDF948	not started	
 0x00FDF966	not started	
 0x00FDF9C2	not started	
-0x00FDFA47	not started	
+0x00FDFA47	replaced	Rust std collections / allocators
 0x00FDFCE3	not started	
 0x00FDFD34	not started	
 0x00FE019C	replaced	C runtime
