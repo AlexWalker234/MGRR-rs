@@ -49,6 +49,8 @@
 //! | `0x80001` / `0x80002` | `0x0042DCD0` / `0x0042DE10`, thinks `0x00434A80` / `0x00434BD0` | side dodges `0xAF` `2530` / `0xB0` `2540` at 1.5× → picker, or the slash `0x3000F` |
 //! | `0x80005` | `0x0042E1C0` | cornered: `0x56` `0250` → `0x57` `0251` (0.2 m a frame sideways) → `0x58` `0252` → wait |
 //! | `0x3000F` | `0x00427FF0` | the dodge's slash `0x4A` `3200` → wait |
+//! | `0x30015` / `0x30017` | `0x00425270` / `0x004253F0` | grabs out of the thrust / lunge: `0x65` `92b0` / `0x68` `92c0` → wait (Raiden `0xF0` / `0xF1`) |
+//! | `0x3002A` | `0x00430500` | grab out of the counter `0x30029`: `0x146` `a648` → `0x147` `a649` → guard stance (Raiden `0xF7`) |
 
 use super::em0010::{Caution, Rng, TickIn, TickOut};
 use crate::player::controller::turn_toward;
@@ -109,6 +111,9 @@ pub mod action {
     pub const DODGE_L: u32 = 0x80002;
     pub const CORNERED: u32 = 0x80005;
     pub const DODGE_SLASH: u32 = 0x3000F;
+    pub const GRAB_THRUST: u32 = 0x30015;
+    pub const GRAB_LUNGE: u32 = 0x30017;
+    pub const GRAB_COUNTER: u32 = 0x3002A;
     /// The guard break (`0x40000`); a dodge out of it is `0x80000`.
     pub const GUARD_BROKEN: u32 = 0x40000;
 }
@@ -217,6 +222,47 @@ pub struct Sam {
     /// finish, `0x0041EE70`); `+0x121C`: one knocked Raiden back.
     pub lethal_armed: bool,
     pub knocked: bool,
+    /// A grab under way (`crate::enemy::sam_grab` drives Raiden's side).
+    pub grab: Option<Grab>,
+}
+
+/// One of Sam's grabs (his hit hook `0x004213B0` on the thrust, lunge and
+/// counter): his action and Raiden's (`Pl0000` vtable +0x150 with `0x1E` /
+/// `0x1F` / `0x23` → actions `0xF0` / `0xF1` / `0xF7`).
+#[derive(Debug, Clone)]
+pub struct Grab {
+    pub action: u32,
+    /// Raiden's motion (`em0020.dat`'s `Pl0010_*`, the map units `0x187` /
+    /// `0x188` / `0x146`..`0x147` with `other` = Raiden).
+    pub raiden_motions: &'static [&'static str],
+    /// Raiden's yaw is Sam's + the motion's root yaw, + π for `0xF0`.
+    pub turn: bool,
+    /// Raiden's get-up at the end (`0xCE` / `0xCD`).
+    pub get_up: u32,
+    /// Battle parameter of the damage dealt on Sam's flag 56.
+    pub damage_param: u32,
+    pub started: bool,
+    pub step: usize,
+    /// Sam's motion time already searched for the damage windows (−1 =
+    /// before his grab motion started).
+    pub prev_t: f32,
+    /// Sam's motion the search runs on.
+    pub track: String,
+    /// Where Sam stood and faced when the grab began.
+    pub anchor: (Vec3, f32),
+}
+
+impl Grab {
+    /// `0x004213B0`: the grab Sam's attack `action` turns into, if any.
+    pub fn of(action: u32) -> Option<Grab> {
+        let (a, m, turn, up, p): (u32, &'static [&'static str], bool, u32, u32) = match action {
+            action::THRUST => (action::GRAB_THRUST, &["Pl0010_92b0"], true, 0xCE, 0x18),
+            action::LUNGE => (action::GRAB_LUNGE, &["Pl0010_92c0"], false, 0xCD, 0x18),
+            action::COUNTER_C => (action::GRAB_COUNTER, &["Pl0010_a648", "Pl0010_a649"], false, 0xCE, 0x35),
+            _ => return None,
+        };
+        Some(Grab { action: a, raiden_motions: m, turn, get_up: up, damage_param: p, started: false, step: 0, prev_t: -1.0, track: String::new(), anchor: (Vec3::ZERO, 0.0) })
+    }
 }
 
 impl Sam {
@@ -274,6 +320,7 @@ impl Sam {
             blocked: [false; 4],
             lethal_armed: false,
             knocked: false,
+            grab: None,
         };
         s.action = action::IDLE;
         s
@@ -795,6 +842,10 @@ impl Sam {
 
     /// The attack picker `0x004334E0` with the R-00 rules (flag 0x10 clear).
     fn pick(&mut self) {
+        // Debug aid: `MGRR_SAM_PICK=0x30014` makes every pick that attack.
+        if let Some(a) = std::env::var("MGRR_SAM_PICK").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()) {
+            return self.request(a);
+        }
         if self.duel {
             // `0x00426760`.
             if self.duel_time <= 700.0 {
@@ -1259,6 +1310,28 @@ impl Sam {
                     }
                 }
             },
+            action::GRAB_THRUST | action::GRAB_LUNGE => {
+                // `0x00425270` / `0x004253F0`.
+                if self.step == 0 {
+                    self.play(if self.action == action::GRAB_THRUST { 0x65 } else { 0x68 }, 0.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
+            action::GRAB_COUNTER => match self.step {
+                // `0x00430500`.
+                0 => {
+                    self.play(0x146, 0.0);
+                    self.step = 1;
+                }
+                1 if self.finished() => {
+                    self.play(0x147, 0.0);
+                    self.step = 2;
+                }
+                2 if self.finished() => self.request(action::GUARD),
+                _ => {}
+            },
             action::DODGE_SLASH => {
                 // `0x00427FF0`.
                 if self.step == 0 {
@@ -1404,6 +1477,17 @@ impl Sam {
     pub fn second_fight_over(&self, dist2: f32, raiden_attacking: bool) -> bool {
         let near = dist2 < 3.5 && self.knocked && (self.lethal_armed || raiden_attacking || (self.attacking() && self.motion.cur.as_ref().is_some_and(|t| t.frame > 0.0)));
         near || (self.ending && self.clock > self.taunt_until_end * 2.0)
+    }
+
+    /// `0x004213B0`: his thrust / lunge / counter landed on Raiden: the grab.
+    /// Returns true when it became one (the hit does no damage of its own).
+    pub fn try_grab(&mut self) -> bool {
+        let Some(g) = Grab::of(self.action) else { return false };
+        let a = g.action;
+        self.grab = Some(g);
+        self.request(a);
+        info!("Sam: grab {a:#x}");
+        true
     }
 
     /// His attack parried (`0x00422E80` with result 4): the recoil `0x40013`.

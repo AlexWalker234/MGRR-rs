@@ -22,6 +22,7 @@ pub mod em0020;
 pub mod em0030;
 pub mod gun;
 pub mod ray;
+pub mod sam_grab;
 pub mod set;
 
 use crate::anim::Animator;

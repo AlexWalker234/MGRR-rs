@@ -534,9 +534,22 @@ the grabs `0x30015` / `0x30017` / `0x3002A` (Raiden's vtable +0x150 with `0x1E` 
 
 ### Not ported yet
 
+### Grabs *(exe)*
+
+His thrust / lunge / counter landing (`0x004213B0`) become `0x30015` (`0x65` `92b0`) /
+`0x30017` (`0x68` `92c0`) / `0x3002A` (`0x146` `a648` → `0x147` `a649` → guard stance).
+Raiden takes `0xF0` / `0xF1` / `0xF7` (`0x00419ED0` / `0x0041A0D0` / `0x0041C230`): his
+`Pl0010_92b0` / `92c0` / `a648`+`a649` out of `em0020.dat`, placed by the motion's root on
+Sam (yaw + π for `0xF0`), damage of parameter `0x18` (`0x35` for the counter) at each of
+Sam's flag-56 windows, then the get-up `0xCE` / `0xCD` or death (`enemy::sam_grab`).
+DEVIATION (*inferred*): Raiden is placed from where Sam stood when the grab began; the
+thrust grab's extra Raiden unit 7 (`+0xF84`) is not played. Debug: `MGRR_SAM_PICK=0x30014`
+makes every pick that attack.
+
+### Not ported yet
+
 The paired events with Raiden (`0x2000xx`, e.g. `0x004198F0` with Raiden's
-`Pl0010_9290`.. motions, flag 7 too), the grabs (`0x30015` / `0x30017` / `0x3002A` and
-Raiden's side of them), the QTEs `0x7xxxx`, the guard breaks `0x1000xx`, the throw
+`Pl0010_9290`.. motions, flag 7 too), the QTEs `0x7xxxx`, the guard breaks `0x1000xx`, the throw
 `0x30021`, the duel's `0xF3`, the rush's `em0020_fireSlash` ground check (`0x0041F350`),
 the battle intro of the event `0x1000`, and phase `0xF07` after ev0042 (the port goes to
 the title).

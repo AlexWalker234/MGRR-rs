@@ -1948,3 +1948,9 @@ and Read the PNG.
   after Sam's knock-back with ev0042 (phase `0xF07` not ported: then the title). ev0040
   now returns to the stage at `btl_sam_2_end`. Gotcha: Sam's `AttackTrack` `Power` is 0
   everywhere; his knock-backs come from the hit hook, not the hit level.
+- 2026-10-06 — **Sam's grabs** (branch `sam-3`, 14c). His hit hook (`0x004213B0`) turns the
+  thrust / lunge / counter into the grabs `0x30015` / `0x30017` / `0x3002A`; Raiden's side
+  (`0xF0` / `0xF1` / `0xF7`) plays `em0020.dat`'s `Pl0010_92b0` / `92c0` / `a648`+`a649`
+  placed by their root on Sam, takes parameter `0x18` / `0x35` damage on Sam's flag-56
+  windows (one-frame windows: search the time range crossed, not the current frame), then
+  gets up or dies (`enemy::sam_grab`). `MGRR_SAM_PICK=<hex action>` forces Sam's picks.
