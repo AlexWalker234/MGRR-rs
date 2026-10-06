@@ -239,7 +239,7 @@ fn run_triggers(
     mut flags: ResMut<PhaseFlags>,
     (clock, cli, status, presence): (Res<GameClock>, Res<Cli>, Res<crate::player::PlayerStatus>, Res<crate::enemy::EnemyPresence>),
     enemies: Query<(Entity, &Enemy, &Brain)>,
-    audio: Option<Res<GameAudio>>,
+    mut audio: Option<ResMut<GameAudio>>,
     mut ui: ResMut<UiState>,
     mut scene: ResMut<crate::movie::SceneCalls>,
     mut corps_req: ResMut<crate::enemy::CorpsRequests>,
@@ -299,11 +299,42 @@ fn run_triggers(
         radio.next_scripted += 1;
     }
     let mut tutorial = Vec::new();
+    let mut forced = Vec::new();
     let mut host = Host { audio: audio.as_deref(), ui: &mut ui, face: (&mut radio.face_character, &mut radio.face_motion), tick: clock.tick, log: &mut radio.log };
     for o in outs {
         match o {
             Out::Tutorial(t) => tutorial.push(t),
             Out::EnemyByNumber(p) => corps_req.0.push(p.first().copied().unwrap_or(0) as usize),
+            Out::Objective(id, on, value) => {
+                info!("radio {:.2}s: objective {id} {} ({value})", now, if on { "shown" } else { "hidden" });
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.objectives.insert(id, (on, value));
+                }
+            }
+            Out::UiAnimStartNone(v) => {
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.ui_anim_start_none = v;
+                }
+            }
+            Out::GameFlagOn(v) => {
+                // DEVIATION: the game flag table (`0x018AB9AC`) is not read;
+                // only pa50's last fight sets one.
+                info!("radio {:.2}s: game flag on {v:#x}", now);
+            }
+            Out::ResultRec(name) => {
+                info!("radio {:.2}s: result record {name:?}", now);
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.result_rec = name;
+                }
+            }
+            Out::ResultSetDisp => info!("radio {:.2}s: result display (results screen not ported)", now),
+            Out::EnemyClear(c) => {
+                // `0x00CA0B50` resets the corps record: its members are no
+                // longer counted (`EnemyNotSetByNumber` holds again).
+                info!("radio {:.2}s: enemy clear corps {c}", now);
+                radio.members.retain(|_, k| *k != c);
+                corps_req.1.push(c);
+            }
             // DEVIATION: the area → barrier link is not traced; every
             // `_bar_` body follows the areas (R-00 has one, area 1).
             Out::Teleport(i) => match radio.positions.iter().find(|p| p.0 == i) {
@@ -340,6 +371,17 @@ fn run_triggers(
                 if let Some(t) = radio.triggers.as_mut() {
                     t.generic.insert(f);
                 }
+            }
+            Out::GenericFlagOff(f) => {
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.generic.remove(&f);
+                }
+            }
+            Out::ForceBattle(p) => forced.push(p),
+            Out::EmMsg { message, corps, group, flag } => {
+                // DEVIATION: the enemies' message handlers (`0x00C5E350`)
+                // are not ported; logged for now.
+                info!("enemy message {message} to corps {corps} group {group} flag {flag}");
             }
             Out::Subphase(s) => {
                 if let Some(t) = radio.triggers.as_mut() {
@@ -383,6 +425,25 @@ fn run_triggers(
     for t in tutorial {
         info!("radio {:.2}s: tutorial {t:?}", now);
         ui.tutorial_trigger = Some(t);
+    }
+    // `cActForceBattleFlag` (`0x00C434A0`): the battle manager's forced flag
+    // (bit 3) and battle state (`0x00C20490`), which in the BGM director's
+    // scripted mode 7 posts the battle status (`0x009C94E0`); 0 lifts it and
+    // posts the stage status (`0x009C9440`). DEVIATION: the battle manager
+    // (`DAT_01BEA190`) itself is not ported, only its BGM side.
+    for p in forced {
+        info!("radio {:.2}s: force battle flag {p}", now);
+        if let Some(a) = audio.as_mut() {
+            let engine = a.engine.clone();
+            if let Some(m) = a.music.as_mut() {
+                let mut e = engine.lock().unwrap();
+                if p == 1 {
+                    m.director.script_battle(&mut e);
+                } else {
+                    m.director.script_stage(&mut e);
+                }
+            }
+        }
     }
 }
 
