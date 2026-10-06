@@ -297,8 +297,9 @@ impl Stage {
             let dat = vfs.read(&path).with_context(|| format!("loading {path}"))?;
             let dtt_path = path.replace(".dat", ".dtt");
             let mut scr_bank = None;
-            if vfs.exists(&dtt_path) {
-                let dtt = vfs.read(&dtt_path)?;
+            // Some rooms ship an empty `.dtt` (`ra43`: no textures of its own).
+            let dtt = if vfs.exists(&dtt_path) { vfs.read(&dtt_path)? } else { Vec::new() };
+            if !dtt.is_empty() {
                 let d = Dat::parse(&dtt)?;
                 for e in d.entries.iter().filter(|e| e.name.to_ascii_lowercase().ends_with(".wtb")) {
                     let idx = stage.textures.len();
