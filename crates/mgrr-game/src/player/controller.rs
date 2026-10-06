@@ -33,7 +33,7 @@
 //! Inferred (marked in `docs/player.md`): the walk / run stick threshold, the
 //! jump speed, the attack chains, the sheathe delay, the flag bit meanings.
 
-use super::blade::{self, Blade, BladeParams, Energy, Phase};
+use super::blade::{self, Blade, BladeParams, Energy, Next, Phase, SlashKind};
 use super::motion::{flag0, MotionLib, MotionPlayer, RootDelta, Track};
 use super::physics::{self, Body};
 use crate::blade::pieces::CutCommand;
@@ -1599,18 +1599,47 @@ impl Controller {
         self.enter(Act::Idle, pad, cam_yaw);
     }
 
-    /// Starts a cut at `angle` degrees: the slash motion of its screen line.
-    fn start_slash(&mut self, angle: f32) {
+    /// Starts a slash along a screen line (the enter of `ZangekiYoko`
+    /// `0x00BE5C40`, `ZangekiTate` `0x00BE5280`, `ZangekiCut` `0x00BE1500`):
+    /// the motion of the line's direction (`0x00BD3AF0`), the held angle
+    /// from the line (`+0x3F8` = the line's angle − 90°), the gates reset
+    /// (`+0x3C` / `+0x8C` / `+0x90`).
+    fn start_slash_line(&mut self, kind: SlashKind, line: (Vec2, Vec2)) {
         let Some(b) = self.blade.as_mut() else { return };
-        b.swap = !b.swap;
-        b.angle = angle;
-        b.phase = Phase::Slash { angle, cut_done: false };
-        let (p0, p1) = blade::screen_line(angle, b.swap);
-        let id = blade::slash_map_id(p0, p1);
+        b.phase = Phase::Slash { kind, line, cut_done: false };
+        b.hit_wait = 0.0;
+        b.hit_gate = true;
+        b.next = None;
+        b.angle = (blade::line_angle(line.0, line.1).to_degrees() - 90.0).rem_euclid(360.0);
+        let id = blade::slash_map_id(line.0, line.1);
         self.play_id(id, 2.0);
     }
 
-    /// Blade Mode before the motion step: drain, exit, cuts requested.
+    /// A button cut at `angle` degrees (`0x00B92AF0`'s line, alternating
+    /// direction `+0x310`).
+    fn start_slash(&mut self, kind: SlashKind, angle: f32) {
+        let Some(b) = self.blade.as_mut() else { return };
+        b.swap = !b.swap;
+        let line = blade::screen_line(angle, b.swap);
+        self.start_slash_line(kind, line);
+    }
+
+    /// `ZangekiIdle` enter (`0x00BE3E60`): the stance loop `8009`, the cut
+    /// counters `+0x564` / `+0x570` cleared.
+    fn blade_idle(&mut self) {
+        if let Some(b) = self.blade.as_mut() {
+            b.phase = Phase::Idle;
+            b.stroke_cuts = 0;
+            b.cut_count = 0;
+        }
+        self.play_id(blade::anim::IDLE, 5.0);
+    }
+
+    /// Blade Mode before the motion step (`ZangekiStatePl0010` `0x00BD2570`
+    /// and its child of the moment): drain, exit, and the child's state
+    /// requests. Requests carry a priority (`0x00D82510`: a request
+    /// replaces the pending one when its priority is not lower), applied at
+    /// the end of the frame.
     fn blade_pre(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
         let Some(b) = self.blade.as_mut() else { return };
         b.ticks += 1;
@@ -1630,13 +1659,6 @@ impl Controller {
             self.exit_blade(pad, cam_yaw, out);
             return;
         }
-        let frame = self.player.frame();
-        let can_cut = match b.phase {
-            Phase::Ready => frame >= self.blade_params.ready_to,
-            Phase::Idle => true,
-            // `ZangekiYoko` / `Tate`: the next cut from frame 11 on.
-            Phase::Slash { cut_done, .. } => cut_done && frame >= blade::NEXT_CUT_FRAME,
-        };
         // Zandatsu (`ZangekiDatsu*`, B / F): an exposed spine in reach.
         if pad.pressed(action::INTERACT) {
             out.zandatsu = true;
@@ -1645,25 +1667,167 @@ impl Controller {
                 return;
             }
         }
-        // The stick shows the free cut's angle while it is pushed.
-        if pad.right.length() >= blade::FREE_CUT_REARM {
-            b.angle = blade::stick_angle(pad.right);
+        let frame = self.player.frame();
+        let (f0, _) = self.player.flags();
+        let finished = self.player.finished();
+        let step = self.slow.player_rate();
+        let light = pad.pressed(action::LIGHT_ATTACK);
+        let strong = pad.pressed(action::STRONG_ATTACK);
+        let stick = blade::cut_stick(pad.right);
+        let stick_out = stick.x.abs() + stick.y.abs() > blade::HOLD_STICK;
+        let Some(b) = self.blade.as_mut() else { return };
+        // The pending request: (priority, what).
+        #[derive(Clone, Copy)]
+        enum Req {
+            Idle,
+            Hold,
+            Cut((Vec2, Vec2)),
+            /// The stance's button cut along the held angle (`0x00BBAD20`).
+            CutHeld,
+            Yoko,
+            Tate,
         }
-        // Presses come in at any time; the slash keeps one until it may cut.
-        if let Some(a) = b.wanted_cut(pad) {
-            b.buffered = Some(a);
-        }
-        if can_cut {
-            if let Some(angle) = b.buffered.take() {
-                self.start_slash(angle);
-                return;
+        let mut req: Option<(u32, Req)> = None;
+        let mut ask = |p: u32, r: Req| {
+            if req.is_none_or(|(q, _)| p >= q) {
+                req = Some((p, r));
+            }
+        };
+        match b.phase {
+            Phase::Ready => {
+                // `0x00BE4D00`: cuts from frame 12 (with a slow, the ready
+                // slow's end; without, `+0x40` = 12 or `Flag0` bit 1).
+                let open = frame >= self.blade_params.ready_to || (b.mode == blade::SlowMode::Off && f0 & flag0::COMBO != 0);
+                if open {
+                    b.push_stick(pad.right);
+                    if let Some((line, _)) = b.stroke_cut() {
+                        ask(50, Req::Cut(line));
+                    }
+                    if strong {
+                        ask(50, Req::Tate);
+                    }
+                    if light {
+                        ask(50, Req::Yoko);
+                    }
+                    if stick_out {
+                        ask(25, Req::Hold);
+                    }
+                }
+                if finished {
+                    ask(25, Req::Idle);
+                }
+            }
+            Phase::Idle | Phase::Hold => {
+                // `0x00BE3F10` / `0x00BE2560`: the stick sample, the hold,
+                // the free cut, the button cut along the held angle.
+                b.push_stick(pad.right);
+                if b.phase == Phase::Hold {
+                    if !b.hold_tick(pad.right) {
+                        ask(25, Req::Idle);
+                    }
+                } else if stick_out {
+                    ask(25, Req::Hold);
+                }
+                if let Some((line, _)) = b.stroke_cut() {
+                    ask(50, Req::Cut(line));
+                }
+                if light || strong {
+                    ask(50, Req::CutHeld);
+                }
+            }
+            Phase::Slash { kind, .. } => {
+                // `0x00BE6000` / `0x00BE5640` / `0x00BE18E0`.
+                if !b.hit_gate && b.hit_wait > 0.0 {
+                    b.hit_wait -= step;
+                    if b.hit_wait < 0.0 {
+                        b.hit_gate = true;
+                    }
+                }
+                let in_window = kind != SlashKind::Cut || (frame >= blade::CUT_STROKE_WINDOW.0 && frame <= blade::CUT_STROKE_WINDOW.1);
+                if in_window {
+                    b.push_stick(pad.right);
+                }
+                // The next action, decided once (`+0x54` / `+0x48` / `+0x4C`).
+                if b.next.is_none() {
+                    if kind == SlashKind::Cut && in_window {
+                        if let Some((line, stroke)) = b.stroke_cut() {
+                            b.next = Some(Next::Cut(line, stroke));
+                        }
+                    }
+                    if b.next.is_none() && strong {
+                        b.next = Some(Next::Tate);
+                    } else if b.next.is_none() && light {
+                        b.next = Some(Next::Yoko);
+                    }
+                }
+                let gate = frame >= blade::NEXT_CUT_FRAME && b.hit_gate;
+                if gate {
+                    match b.next.take() {
+                        Some(Next::Cut(line, stroke)) => {
+                            if stroke {
+                                b.stroke_cuts += 1;
+                            }
+                            b.cut_count += 1;
+                            ask(60, Req::Cut(line));
+                        }
+                        Some(Next::Tate) => ask(80, Req::Tate),
+                        Some(Next::Yoko) => ask(80, Req::Yoko),
+                        None => {
+                            if let Some((line, _)) = b.stroke_cut() {
+                                ask(50, Req::Cut(line));
+                            }
+                        }
+                    }
+                }
+                if (frame >= blade::NEXT_CUT_FRAME || f0 & flag0::MOVE_CANCEL != 0) && stick_out {
+                    ask(25, Req::Hold);
+                }
+                if finished {
+                    ask(25, Req::Idle);
+                }
             }
         }
-        if self.player.finished() && !matches!(b.phase, Phase::Idle) {
-            if let Some(b) = self.blade.as_mut() {
-                b.phase = Phase::Idle;
+        match req.map(|(_, r)| r) {
+            None => {}
+            Some(Req::Idle) => self.blade_idle(),
+            Some(Req::Hold) => {
+                if let Some(b) = self.blade.as_mut() {
+                    b.phase = Phase::Hold;
+                    b.hold = 0.0;
+                }
+                // DEVIATION: the hold stance's pose by angle (`8032` sampled
+                // at the angle, blended with `8030`, `0x00BD6860`) is not
+                // played; the stance loop stays.
+                let idle = self.lib.map.get(blade::anim::IDLE).map(|u| u.motion.clone()).unwrap_or_default();
+                if !self.player.is(&idle) {
+                    self.play_id(blade::anim::IDLE, 5.0);
+                }
             }
-            self.play_id(blade::anim::IDLE, 5.0);
+            Some(Req::Cut(line)) => self.start_slash_line(SlashKind::Cut, line),
+            Some(Req::CutHeld) => {
+                let angle = self.blade.as_ref().map_or(90.0, |b| b.angle);
+                self.start_slash(SlashKind::Cut, angle);
+            }
+            Some(Req::Yoko) => {
+                let a = self.blade.as_mut().map_or(90.0, |b| b.next_yoko());
+                self.start_slash(SlashKind::Yoko, a);
+            }
+            Some(Req::Tate) => {
+                let a = self.blade.as_mut().map_or(0.0, |b| b.next_tate());
+                self.start_slash(SlashKind::Tate, a);
+            }
+        }
+    }
+
+    /// A Blade Mode cut entered a target this frame (`EntryCutTarget` slot
+    /// → `DAT_01D61AC4`): the current slash's next cut waits 5 frames
+    /// (`+0x8C`, `0x00BE6000`).
+    pub fn blade_cut_entered(&mut self) {
+        if let Some(b) = self.blade.as_mut() {
+            if matches!(b.phase, Phase::Slash { .. }) {
+                b.hit_wait = blade::HIT_WAIT;
+                b.hit_gate = false;
+            }
         }
     }
 
@@ -1675,10 +1839,10 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         match b.phase {
             Phase::Ready => b.ready_slows(&self.blade_params, &mut self.slow, frame_before, frame),
-            Phase::Slash { angle, cut_done: false } if frame >= blade::CUT_FRAME => {
-                out.cuts.push(blade::cut_command(pos, yaw, angle, b.swap, b.pitch));
-                out.blade_slash = Some(blade::screen_line(angle, b.swap));
-                b.phase = Phase::Slash { angle, cut_done: true };
+            Phase::Slash { kind, line, cut_done: false } if frame >= blade::CUT_FRAME => {
+                out.cuts.push(blade::cut_command_line(pos, yaw, line, b.pitch));
+                out.blade_slash = Some(line);
+                b.phase = Phase::Slash { kind, line, cut_done: true };
                 // `0x00BE6000`: every cut re-arms the Blade Mode slow.
                 b.arm_slow(&self.blade_params, &mut self.slow, 0.3);
             }

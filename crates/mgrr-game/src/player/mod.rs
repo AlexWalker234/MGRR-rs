@@ -371,8 +371,12 @@ pub fn player_tick(
     mut cuts: ResMut<crate::blade::CutQueue>,
     mut time_scale: ResMut<crate::blade::TimeScale>,
     mut events: ResMut<PlayerEvents>,
+    mut entered: ResMut<crate::blade::CutEntered>,
 ) {
     let Ok((e, mut c, mut a, mut t)) = q.single_mut() else { return };
+    if std::mem::take(&mut entered.0) {
+        c.blade_cut_entered();
+    }
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
     if *settled != Some(e) && world.triangle_count() > 0 {

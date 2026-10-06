@@ -50,7 +50,6 @@
 
 use super::super::blade::slow::Slow;
 use super::super::blade::pieces::CutCommand;
-use crate::input::{action, PadState};
 use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
 
@@ -67,11 +66,35 @@ pub const YOKO_ANGLES: [f32; 14] = [90.0, -67.5, 67.5, -90.0, 81.0, -112.5, 78.7
 /// Vertical cuts (strong attack), `+0x31C`, degrees.
 pub const TATE_ANGLES: [f32; 12] = [158.0, 5.4, -153.4, -9.0, 154.55, -13.5, -141.9, 14.2, 153.4, -4.5, -153.4, 1.0];
 
-/// Stick units above which a stick flick cuts (the pad block's digital
-/// threshold, 600; inferred use).
-pub const FREE_CUT_THRESHOLD: f32 = 600.0;
-/// Stick back under this (the radial dead zone, 200) re-arms the free cut.
-pub const FREE_CUT_REARM: f32 = 200.0;
+/// The cut stick's samples kept for the stroke tests (`+0x170`,
+/// `StaticArray<Vec2, 20>`, pushed every frame by `0x00BD61B0`).
+pub const HISTORY: usize = 20;
+/// `0x00BBC9F0`: the cut stick's length cap (`|x| + |y|`).
+pub const STICK_CAP: f32 = 1000.0;
+/// `0x00BBB5E0`: a stroke's two samples at least this far apart ...
+pub const STROKE_LENGTH: f32 = 1200.0;
+/// ... within this many samples ...
+pub const STROKE_SAMPLES: usize = 7;
+/// ... with every sample between within this of their line.
+pub const STROKE_WIDTH: f32 = 200.0;
+/// `0x00BBB5E0`: samples at least this far out are "on the rim"; while
+/// fewer than two stroke cuts were made (`+0x3F4`), a stroke entirely on
+/// the rim (the stick swept round) does not cut.
+pub const STROKE_RIM: f32 = 950.0;
+/// `0x00BBBC20`: a flick: from at least this far out ...
+pub const FLICK_LENGTH: f32 = 750.0;
+/// ... back within this of the centre (each axis, three samples) ...
+pub const FLICK_CENTRE: f32 = 50.0;
+/// ... in fewer than this many samples.
+pub const FLICK_SAMPLES: usize = 5;
+/// `0x00BD6DD0`: the cut stick beyond this (`|x| + |y|`) holds the blade
+/// at its angle (`ZangekiHold`, 0x36).
+pub const HOLD_STICK: f32 = 200.0;
+/// `0x00BE6000` / `0x00BE18E0`: frames the next cut waits after a cut
+/// entered a target (`DAT_01D61AC4` from the `EntryCutTarget` slot → `+0x8C`).
+pub const HIT_WAIT: f32 = 5.0;
+/// `0x00BE1500`: the free cut's stroke window (motion frames).
+pub const CUT_STROKE_WINDOW: (f32, f32) = (5.0, 30.0);
 /// How far a Blade Mode cut reaches from Raiden's chest (m, inferred).
 pub const REACH: f32 = 4.5;
 /// Slash motion frame of the cut (`ZangekiYoko` `+0x70` = 5, the
@@ -234,10 +257,22 @@ pub fn energy_state(e: &Energy) -> u32 {
 pub enum Phase {
     /// `ZangekiReady`: drawing into the stance (map 237).
     Ready,
-    /// The stance loop.
+    /// The stance loop (`ZangekiIdle`, 0x3D).
     Idle,
-    /// A cut (`ZangekiYoko` / `Tate` / `Cut`) at `angle` degrees.
-    Slash { angle: f32, cut_done: bool },
+    /// The blade held at the cut stick's angle (`ZangekiHold`, 0x36).
+    Hold,
+    /// A cut (`ZangekiYoko` 0x46 / `Tate` 0x45 / `Cut` 0x31) along the
+    /// screen line.
+    Slash { kind: SlashKind, line: (Vec2, Vec2), cut_done: bool },
+}
+
+/// Which slash state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlashKind {
+    Yoko,
+    Tate,
+    /// The free cut (strokes, flicks and the stance's button cuts).
+    Cut,
 }
 
 /// Blade Mode state on the controller.
@@ -250,16 +285,32 @@ pub struct Blade {
     pub tate: usize,
     /// Alternating screen-line direction (`+0x310` bit 0).
     pub swap: bool,
-    /// Current blade angle (degrees) for the aim line.
+    /// The held blade angle (`+0x3F8`, degrees, 0..360; the button cut out
+    /// of the stance runs along it): 90 at entry, each cut's line after it,
+    /// eased toward the cut stick while it is held (`ZangekiHold`).
     pub angle: f32,
     /// The ready motion's long slow is due (`+0x88`).
     ready_slow_due: bool,
-    /// The free cut waits for the stick to come back.
-    stick_used: bool,
     /// Ticks in Blade Mode.
     pub ticks: u32,
-    /// A cut requested before the current slash allowed the next one.
-    pub buffered: Option<f32>,
+    /// The cut stick's last samples (`+0x170`, oldest first).
+    pub history: Vec<Vec2>,
+    /// Cuts made by strokes so far (`+0x564`; `+0x3F4` = fewer than 2).
+    pub stroke_cuts: u32,
+    /// Cuts made in this Blade Mode (`+0x570`).
+    pub cut_count: u32,
+    /// `ZangekiHold`'s stick amount (`+0x78`) and its target / rate
+    /// (`+0x7C` / `+0x80`).
+    pub hold: f32,
+    hold_target: f32,
+    hold_rate: f32,
+    /// The current slash's post-hit wait (`+0x8C`, frames) and whether it
+    /// is over (`+0x90`).
+    pub hit_wait: f32,
+    pub hit_gate: bool,
+    /// The current slash's next action (`+0x54` of `ZangekiCut`, `+0x48` /
+    /// `+0x4C` of Yoko / Tate): decided once, done when the gate opens.
+    pub next: Option<Next>,
     /// The aim pitch `+0x374` of the state context (radians, ±84°): set
     /// by the Blade Mode aim stick (`0x00BD5F40` → `0x00B8BB40`), not
     /// ported (stays 0).
@@ -279,7 +330,81 @@ impl Blade {
         } else {
             SlowMode::Off
         };
-        Blade { phase: Phase::Ready, mode, yoko: 0, tate: 0, swap: false, angle: 90.0, ready_slow_due: false, stick_used: false, ticks: 0, buffered: None, pitch: 0.0 }
+        Blade {
+            phase: Phase::Ready,
+            mode,
+            yoko: 0,
+            tate: 0,
+            swap: false,
+            angle: 90.0,
+            ready_slow_due: false,
+            ticks: 0,
+            history: Vec::with_capacity(HISTORY),
+            stroke_cuts: 0,
+            cut_count: 0,
+            hold: 0.0,
+            hold_target: 0.0,
+            hold_rate: 0.0,
+            hit_wait: 0.0,
+            hit_gate: true,
+            next: None,
+            pitch: 0.0,
+        }
+    }
+
+    /// `0x00BD61B0`: pushes this frame's cut stick (the oldest dropped at
+    /// 20).
+    pub fn push_stick(&mut self, s: Vec2) {
+        if self.history.len() >= HISTORY {
+            self.history.remove(0);
+        }
+        self.history.push(cut_stick(s));
+    }
+
+    /// `0x00BBB5E0` then `0x00BBBC20` (`0x00BD6EB0`): a stroke or a flick
+    /// in the stick's history makes a free cut: its screen line, the
+    /// history cleared, and whether it was a stroke (`+0x568`).
+    pub fn stroke_cut(&mut self) -> Option<((Vec2, Vec2), bool)> {
+        if let Some(l) = stroke_line(&self.history, self.stroke_cuts < 2, self.cut_count == 0) {
+            self.history.clear();
+            return Some((l, true));
+        }
+        if let Some(l) = flick_line(&self.history) {
+            self.history.clear();
+            return Some((l, false));
+        }
+        None
+    }
+
+    /// `ZangekiHold` (`0x00BE2560` with `0x00BB5FA0`): the held angle eases
+    /// toward the cut stick's direction while it is pushed. Returns false
+    /// once the stick is back and the hold has faded (→ Idle).
+    pub fn hold_tick(&mut self, s: Vec2) -> bool {
+        let s = cut_stick(s);
+        let m = (s * 0.001).length();
+        if m >= 0.1 {
+            self.hold_target = ((m + 1.0) * 0.5).clamp(0.5, 1.0);
+        } else {
+            self.hold_target = 0.0;
+        }
+        self.hold_rate = self.hold_target * self.hold_target;
+        if self.hold_rate == 0.0 {
+            self.hold_rate = 0.4;
+        }
+        self.hold += (self.hold_target - self.hold) * self.hold_rate * self.hold_rate;
+        if self.hold_target == 0.0 && self.hold < 0.01 {
+            return false;
+        }
+        let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(s) };
+        let mut d = want - self.angle;
+        if d > 180.0 {
+            d = want - (self.angle + 360.0);
+        }
+        if d < -180.0 {
+            d = want - (self.angle - 360.0);
+        }
+        self.angle = (self.angle + self.hold_rate * d * self.hold_rate).rem_euclid(360.0);
+        true
     }
 
     /// The ready motion's slows at its frames (`0x00BE4D00`); `frame_before`
@@ -312,41 +437,126 @@ impl Blade {
         slow.start(180.0, player, world, flag, ease);
     }
 
-    /// A cut requested this tick: the next button angle or the stick's.
-    pub fn wanted_cut(&mut self, pad: &PadState) -> Option<f32> {
-        if pad.pressed(action::LIGHT_ATTACK) {
-            let a = YOKO_ANGLES[self.yoko % YOKO_ANGLES.len()];
-            self.yoko += 1;
-            return Some(a);
-        }
-        if pad.pressed(action::STRONG_ATTACK) {
-            let a = TATE_ANGLES[self.tate % TATE_ANGLES.len()];
-            self.tate += 1;
-            return Some(a);
-        }
-        let s = pad.right;
-        if s.length() < FREE_CUT_REARM {
-            self.stick_used = false;
-        } else if !self.stick_used && s.length() >= FREE_CUT_THRESHOLD {
-            self.stick_used = true;
-            return Some(stick_angle(s));
-        }
-        None
+    /// `0x00BBAF90`: the next horizontal cut's angle (`+0x318`).
+    pub fn next_yoko(&mut self) -> f32 {
+        let a = YOKO_ANGLES[self.yoko % YOKO_ANGLES.len()];
+        self.yoko += 1;
+        a
+    }
+
+    /// `0x00BBAED0`: the next vertical cut's angle (`+0x31C`).
+    pub fn next_tate(&mut self) -> f32 {
+        let a = TATE_ANGLES[self.tate % TATE_ANGLES.len()];
+        self.tate += 1;
+        a
     }
 }
 
-/// Cut angle (degrees, 0 = vertical, ±90 = horizontal) of a stick flick
-/// (±1000, +y down): the cut line runs along the flick.
-pub fn stick_angle(s: Vec2) -> f32 {
-    let dir = s.x.atan2(-s.y).to_degrees(); // 0 = up
-    let mut a = -dir;
-    while a > 180.0 {
-        a -= 360.0;
+/// What a slash does next once its gate opens.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Next {
+    /// A free cut (stroke or flick) along this screen line.
+    Cut((Vec2, Vec2), bool),
+    Yoko,
+    Tate,
+}
+
+/// `0x00BBC9F0`: the cut stick along its direction with its length
+/// `|x| + |y|` capped at 1000 (straight down when centred).
+pub fn cut_stick(s: Vec2) -> Vec2 {
+    let dir = if s != Vec2::ZERO { s.normalize() } else { Vec2::new(0.0, 1.0) };
+    dir * (s.x.abs() + s.y.abs()).min(STICK_CAP)
+}
+
+/// `0x00BE2560`: the held angle a cut stick points (degrees, 0..360):
+/// `|180 − atan2(x, y − 1)|`.
+pub fn hold_angle(s: Vec2) -> f32 {
+    (180.0 - s.x.atan2(s.y - 1.0).to_degrees()).abs()
+}
+
+/// `0x00BBB5E0`: a stroke in the stick history: two samples more than
+/// 1200 apart within 7 samples, every sample between within 200 of their
+/// line; with `rim_rule`, not one whose samples are all on the rim. The
+/// first cut of a Blade Mode (`first`) moves the line through the screen
+/// centre (its ends pushed 100× out from its middle and clipped to the
+/// 1000 circle round the middle, `0x00B83EE0`).
+pub fn stroke_line(h: &[Vec2], rim_rule: bool, first: bool) -> Option<(Vec2, Vec2)> {
+    let n = h.len();
+    if n <= 2 {
+        return None;
     }
-    while a < -180.0 {
-        a += 360.0;
+    'outer: for i in 0..n - 1 {
+        let pi = h[i];
+        for j in i + 1..n {
+            if j - i > STROKE_SAMPLES {
+                break;
+            }
+            let pj = h[j];
+            if pj.distance(pi) <= STROKE_LENGTH {
+                continue;
+            }
+            let mut rim = true;
+            let mut ok = true;
+            let (dx, dy) = (pj.x - pi.x, pj.y - pi.y);
+            for &pk in &h[i..=j] {
+                if rim && pk.length() < STROKE_RIM {
+                    rim = false;
+                }
+                let off = if dx * dx <= dy * dy {
+                    pk.x - (pi.x + (pk.y - pi.y) * dx / dy)
+                } else {
+                    pk.y - (pi.y + (pk.x - pi.x) * dy / dx)
+                };
+                if off.abs() > STROKE_WIDTH {
+                    ok = false;
+                    break;
+                }
+            }
+            if rim_rule && rim {
+                continue 'outer;
+            }
+            if ok {
+                if !first {
+                    return Some((pi, pj));
+                }
+                let mid = (pi + pj) * 0.5;
+                let clip = |p: Vec2| {
+                    let far = (p - mid) * 101.0;
+                    let toward = if far != Vec2::ZERO { (-far).normalize() } else { Vec2::Y };
+                    ray_circle(far, toward, Vec2::ZERO, STICK_CAP).unwrap_or(far)
+                };
+                return Some((clip(pi), clip(pj)));
+            }
+        }
     }
-    a
+    None
+}
+
+/// `0x00BBBC20`: a flick released: a sample more than 750 out, then
+/// within 5 samples one more than 750 from it that, with the two before
+/// it, is back within 50 of the centre: the line from it to the start's
+/// opposite.
+pub fn flick_line(h: &[Vec2]) -> Option<(Vec2, Vec2)> {
+    let n = h.len();
+    if n <= 2 {
+        return None;
+    }
+    let near = |p: Vec2| p.x.abs() < FLICK_CENTRE && p.y.abs() < FLICK_CENTRE;
+    let (mut cur, mut prev, mut prev2) = (Vec2::ZERO, Vec2::ZERO, Vec2::ZERO);
+    for i in 0..n - 1 {
+        let pi = h[i];
+        for (j, &pj) in h.iter().enumerate().skip(i + 1) {
+            if j > 1 {
+                prev2 = prev;
+            }
+            prev = cur;
+            cur = pj;
+            if j - i < FLICK_SAMPLES && cur.distance(pi) > FLICK_LENGTH && pi.length() > FLICK_LENGTH && near(cur) && near(prev) && near(prev2) {
+                return Some((cur, -pi));
+            }
+        }
+    }
+    None
 }
 
 /// `0x00B92AF0`: the cut's line on the screen for `angle` degrees: the
@@ -529,6 +739,11 @@ pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 
 /// not located: the reach stays *inferred* ([`REACH`]).
 pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> CutCommand {
     let (p0, p1) = screen_line(angle, swap);
+    cut_command_line(pos, yaw, (p0, p1), pitch)
+}
+
+/// [`cut_command`] for a screen line.
+pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32) -> CutCommand {
     let m = plane_frame(pos, yaw, p0, p1, pitch);
     let origin = m.w_axis.truncate();
     let normal = m.y_axis.truncate().normalize();
