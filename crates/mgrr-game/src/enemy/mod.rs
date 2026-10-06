@@ -938,7 +938,8 @@ pub fn enemy_tick(
                 fx.spawn(mgrr_fx::CORE_PACK, 333, Mat4::from_translation(chest) * Mat4::from_scale(Vec3::splat(0.8)));
             }
         }
-        // Shots from the weapon's muzzle at Raiden's chest.
+        // Shots from the weapon's muzzle along its barrel (the gun's bone-0
+        // +Z, which the aim node points; description flag bit 1).
         for kind in out.shots {
             let Some(m) = enemy.weapons.first() else { continue };
             let Ok(wt) = weapons.get(m.entity) else { continue };
@@ -955,7 +956,11 @@ pub fn enemy_tick(
             let on_screen = cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos));
             let mut r = em0010::Rng(u64::from(seq) * 0x9E37_79B9 + 1);
             let rand = (r.float(-1.0, 1.0), r.float(-1.0, 1.0));
-            gun::fire(&mut commands, kind, muzzle, status.position + Vec3::Y * 1.2, damage, rand, on_screen, seq, &mut queue, audio.as_deref(), now, &mut gun_stats);
+            let barrel = wt.to_matrix().z_axis.truncate().normalize_or_zero();
+            let aim_at = if barrel == Vec3::ZERO { status.position + Vec3::Y * 1.2 } else { muzzle + barrel * 50.0 };
+            let to_raiden = (status.position + Vec3::Y * 1.2 - muzzle).normalize_or_zero();
+            debug!("shot {kind:?}: barrel {:.1}° off Raiden's chest (yaw {:.1}°, pitch {:.1}°)", barrel.angle_between(to_raiden).to_degrees(), (barrel.x.atan2(barrel.z) - to_raiden.x.atan2(to_raiden.z)).to_degrees(), (barrel.y.asin() - to_raiden.y.asin()).to_degrees());
+            gun::fire(&mut commands, kind, muzzle, aim_at, damage, rand, on_screen, seq, &mut queue, audio.as_deref(), now, &mut gun_stats);
             if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
                 let pk = if kind == em0010::ShotKind::Rifle { packs.rifle } else { packs.rpg };
                 if let Some(pk) = pk {

@@ -299,7 +299,7 @@ Raiden twice a second.
 | Notice | action 4 runs to the noticed point (`0x2C` / `0x2D`) | looks; the manager's meter decides battle | run-to not traced |
 | Brain | `Em0010_thinkBlade` with the caution manager's group tactics, paths | the blade branch (simplified `canAttack`: own cooldown + one attacker at a time) | tactics not traced |
 | Gun thinks | `0x00B57760` / `0x00B57F20` with cover, side walks, run-ups | wait / walk / run toward the target, bursts and rockets when they may shoot | partly traced |
-| Projectiles | `BehaviorBulletBase`, the bullet pool, flying along the gun bone | the exe's speeds, drag, ranges, spreads, damage, rocket homing (`gun.rs`); aimed at Raiden; the rifle sweep 0.05 m, 3 m blast, tracer streaks | the aim layers not blended; `"balkan"` sweep size and the blast not traced |
+| Projectiles | `BehaviorBulletBase`, the bullet pool, flying along the gun bone | the exe's speeds, drag, ranges, spreads, damage, rocket homing (`gun.rs`); aimed at Raiden; the rifle sweep 0.05 m, 3 m blast, tracer streaks | the aim node as the exe (`update_aim`, `play_aim`), its target point Raiden + 1.2 m inferred; the recoil layer not; `"balkan"` sweep size and the blast not traced |
 | Gekko turns | side by the target's angle | turn motion `0x3F` for the target on the left, `0x42` on the right | sides not verified |
 | Group alert | messages 1 / 2 to the corps (`0x00A85670`, handler `0x00B403F0`) | the same, delivered next tick; the sight sharing `0x00A88C40` | the queue's dispatch; the comrade flag `+0xDD8` 0x200000 taken as "in battle" |
 | Difficulty | `Difficulty` bits, battle parameter columns | bit *n* = difficulty *n* (0 Easy .. 4 Revengeance) | inferred from the data |

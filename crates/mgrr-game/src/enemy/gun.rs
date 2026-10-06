@@ -39,9 +39,9 @@
 //! not traced; 0.05 m round Raiden's capsule), the rocket's blast radius
 //! (3 m), the tracer drawing (a streak of the sword trail's texture; the
 //! core EST 26 is a PART type the effect simulation does not cover).
-//! DEVIATION: shots aim at Raiden's chest (rifle) / hips (rocket homing
-//! point, his bone 0 taken as 0.8 m up): the exe flies along the gun bone,
-//! which its three aim layers point at him (`em0010.rs`, not blended here).
+//! Shots fly along the gun's barrel (bone 0 +Z), which the soldier's aim
+//! node (`em0010::Soldier::update_aim`, `+0x1590`) points at Raiden; the
+//! rocket homes on his bone 0 (taken 0.8 m up).
 
 use super::em0010::ShotKind;
 use crate::audio::SoundQueue;
