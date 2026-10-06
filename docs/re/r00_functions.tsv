@@ -5612,10 +5612,10 @@
 0x00BAA4C0	not started	
 0x00BAA570	not started	
 0x00BAA620	not started	
-0x00BAA6C0	not started	
-0x00BAA8A0	not started	
-0x00BAA9A0	not started	
-0x00BAAA40	not started	
+0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
+0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
+0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
+0x00BAAA40	not started	raiden: FreeFallStatePl0010 exit
 0x00BAAAD0	not started	
 0x00BAAF90	not started	
 0x00BAB090	not started	

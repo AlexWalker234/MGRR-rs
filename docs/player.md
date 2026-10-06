@@ -158,6 +158,13 @@ button). With stick and button the run starts at once out of `0x67` / `0x65`, at
 end of `0x64` / `0x6E`; `0x64` without them goes to idle at once. Not ported: the
 wall-ahead `0x6F` (`+0x4250` / `+0x4268`), the parkour states' units.
 
+**Free fall** *(exe, `FreeFallStatePl0010` enter `0x00BAA6C0`, update `0x00BAA8A0`,
+ground check `0x00BAA9A0`)*: `0x75` `0032`, with the stick and the ninja-run button
+`0x73` `6022` (`0x74` after `0xC6`), blended over 7 frames (`DAT_016A2400`); when the
+playing motion's `cancelToFreeFall` is 0 it plays on and the fall's unit starts when it
+ends (or at once out of a ninja-run blend node). Landing when `GroundTest` hits
+within 0.36 m (`DAT_01640A9C`) or the proxy stands.
+
 **The action jump** *(exe, located, not translated)*: without the ninja-run button
 Raiden jumps with `Pl0000` action 4 (`0x00BBF670`, request `0x00B94500`, input
 `0x00BBF3B0`), not `JumpStatePl0010`: take-off `0x5C` `0030` (blend 2), then `0x5F`

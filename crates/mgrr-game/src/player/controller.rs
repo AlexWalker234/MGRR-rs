@@ -443,6 +443,8 @@ pub struct Controller {
     /// The landing's unit (`LandingStatePl0010 +0x30`; `None` = kept the
     /// air motion).
     land_unit: Option<u32>,
+    /// `FreeFallStatePl0010 +0x34`: the fall's unit waits for the motion.
+    fall_pending: Option<u32>,
     /// `+0x41C0`: the last ground point `GroundTest` hit (`0x00B95720`).
     last_ground: Vec3,
     /// `+0x41E8`: the signed distance from `last_ground` while no ground is
@@ -617,6 +619,8 @@ pub const GROUND_TEST_DEPTH: f32 = 0.5;
 /// (`+0x41E8`, negative below it, `0x00B95720`) is under −1.5 m
 /// (`DAT_0163DFAC`).
 pub const HARD_LANDING_DROP: f32 = -1.5;
+/// Free-fall blend (`DAT_016A2400` = 0.1167 s = 7 frames).
+pub const FALL_BLEND: f32 = 7.0;
 
 pub fn wrap_angle(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
@@ -680,6 +684,7 @@ impl Controller {
             fall_from: pos.y,
             last_ground: pos,
             land_unit: None,
+            fall_pending: None,
             ground_drop: 0.0,
             vault_side: 0,
             life: 1.0,
@@ -1572,7 +1577,22 @@ impl Controller {
                     self.air_vel = self.ground_vel;
                     self.fall_from = self.body.pos.y;
                 }
-                self.play_id(if ninja { anim::NINJA_FALL } else { anim::FALL }, 5.0);
+                let _ = ninja;
+                // `FreeFallStatePl0010_enter` (`0x00BAA6C0`): `0x75` `0032`,
+                // with the stick and the ninja-run button `0x73` `6022`,
+                // blended over 7 frames (`DAT_016A2400` 0.1167 s); a motion
+                // whose `cancelToFreeFall` is 0 plays on and the fall's unit
+                // follows when it ends (`0x00BAA8A0`, also at once out of a
+                // ninja-run blend node).
+                let id = if self.moving(pad) && pad.held(action::NINJA_RUN) { anim::NINJA_FALL } else { anim::FALL };
+                let cur = self.player.name().to_string();
+                let keep = self.lib.map.units.values().any(|u| u.motion == cur && !u.cancel_to_free_fall) && self.player.lean.is_none();
+                if keep {
+                    self.fall_pending = Some(id);
+                } else {
+                    self.fall_pending = None;
+                    self.play_id_fade(id, FALL_BLEND);
+                }
             }
             Act::Land => {
                 // `LandingStatePl0010_enter` (`0x00BABD30`): `0x67` `0033`;
@@ -2419,6 +2439,12 @@ impl Controller {
                 }
             }
             Act::Fall { ninja } => {
+                if let Some(id) = self.fall_pending {
+                    if self.player.finished() {
+                        self.fall_pending = None;
+                        self.play_id_fade(id, FALL_BLEND);
+                    }
+                }
                 self.steer_air(dir, pad, ninja, &k, target_yaw);
             }
             Act::Attack { chain, .. } => {

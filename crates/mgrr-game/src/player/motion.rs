@@ -50,6 +50,9 @@ pub struct AnimUnit {
     /// `cancelToLanding` (the map record's `[10]`, `FUN_008D7F90`): 0 = a
     /// landing keeps this motion (`LandingStatePl0010_enter`).
     pub cancel_to_landing: bool,
+    /// `cancelToFreeFall` (`[9]`, `FUN_008D7F50`): 0 = a free fall waits
+    /// for this motion to end (`FreeFallStatePl0010_enter`).
+    pub cancel_to_free_fall: bool,
     /// The object whose motion this is (`other`, −1 = the map's own): a
     /// boss's map lists the paired motions of its partner, e.g. RAY's
     /// `0x10E` → `Pl0010_9060` for Raiden (`other` = `0x20010`).
@@ -97,6 +100,7 @@ impl AnimationMap {
                     cancel_valid: i("cancelValidFrame", 0),
                     mirror: i("mirror", 0) != 0,
                     cancel_to_landing: i("cancelToLanding", 1) != 0,
+                    cancel_to_free_fall: i("cancelToFreeFall", 1) != 0,
                 },
             );
         }
