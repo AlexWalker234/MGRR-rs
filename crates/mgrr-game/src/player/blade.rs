@@ -59,6 +59,10 @@ pub mod anim {
     pub const READY: u32 = 237;
     /// Blade Mode stance loop: `8009` (map 235, loop).
     pub const IDLE: u32 = 235;
+    /// The held blade's angle poses (`0x00BD6860`): `8032` (map `0x527`) and
+    /// `8030` (`0xEF`), 361 frames, frame = the angle in degrees.
+    pub const HOLD_NEAR: u32 = 0x527;
+    pub const HOLD_FAR: u32 = 0xEF;
 }
 
 /// Horizontal cuts (light attack), `+0x318` (`0x00BF1210`), degrees.

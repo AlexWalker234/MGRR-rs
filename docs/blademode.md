@@ -34,11 +34,45 @@ Inside it:
 
 | Input | Cut |
 |---|---|
-| light attack (X / LMB) | `ZangekiYoko`: next angle of the horizontal list |
-| strong attack (Y / RMB) | `ZangekiTate`: next angle of the vertical list |
-| right stick / mouse flick | `ZangekiCut`: free angle along the flick |
+| light attack (X / LMB) | `ZangekiYoko`: next angle of the horizontal list (from Ready and chained from a slash); from the stance (Idle / Hold) a `ZangekiCut` along the held angle (`0x00BBAD20`) |
+| strong attack (Y / RMB) | `ZangekiTate`: next angle of the vertical list (same rule) |
+| right stick / mouse stroke | `ZangekiCut` along a recognised stroke or flick (below) |
+| right stick / mouse held out | `ZangekiHold`: the blade held at the stick's angle |
+| left stick / WASD | the aim (`0x00BD5F40`): Raiden's yaw and the cut plane's pitch |
 | interact (B / F) | Zandatsu with an exposed spine in reach (`docs/combat.md`) |
 | release the binding | exit (after a running slash has cut) |
+
+### The pass of 2026-10-06 *(exe; notes in `re/notes/blade_hfsm.md`)*
+
+* **The sticks** (`Pl0000` pad block): the aim stick is `+0x3BD4 / +0x3BD8` (the left
+  stick), the cut stick `+0x3BDC / +0x3BE0` (the right stick / mouse); control types 1 / 3
+  (`DAT_01B77E30`) swap them. `0x00BBC9F0` returns the cut stick along its direction with
+  `|x| + |y|` capped at 1000.
+* **Aim** (`ZangekiNormal` → `0x00BD5F40`): yaw −= x · 2.4e-5, pitch += y · 2.4e-5 radians
+  a frame (camera sensitivity 5), the pitch within −40°..35°, skipped while L3 is held
+  (`ZangekiMove`); Raiden faces the aim yaw every frame (`0x00BD2570`). The aim camera
+  does not pitch yet.
+* **Free cuts** come from a 20-sample history of the cut stick (`+0x170`, pushed every
+  frame by `0x00BD61B0`): a **stroke** (`0x00BBB5E0`: two samples more than 1200 apart
+  within 7 samples, every sample between within 200 of their line; while fewer than two
+  stroke cuts were made (`+0x3F4`), a stroke whose samples all lie beyond 950 is refused;
+  the first cut's line is moved through the screen centre) or a **flick** released
+  (`0x00BBBC20`: from beyond 750, back within 50 of the centre for three samples within
+  5 samples; the line runs from there to the start's opposite).
+* **Hold** (`ZangekiHold` 0x36, `0x00BE2560` / `0x00BB5FA0`): the cut stick beyond 200
+  (`0x00BD6DD0`); the held angle `+0x3F8` (degrees 0..360) eases toward
+  `|180 − atan2(x, y − 1)|` at the rate `r²` (`r` = the stick amount's square, 0.4 when
+  0); the pose (`0x00BD6860`) is `8032` (`0x527`) at frame = angle over the stance up to
+  half the stick, then blended toward `8030` (`0xEF`, also frame = angle) by
+  `2·amount − 1`. Each cut sets `+0x3F8` to its line's angle − 90°.
+* **Rate of cuts**: a slash's next action waits for frame 11 (`+0x38`) and, when the cut
+  entered a target (`EntryCutTarget` slot → `DAT_01D61AC4`), 5 more frames (`+0x8C`).
+* **Requests** carry priorities (`0x00D82510`: a request replaces the pending one when its
+  priority is not lower): chained Yoko / Tate 80, chained free cut 60, cuts 50, hold /
+  idle / move 25, forbid 100.
+* Not yet: `ZangekiMove` (L3 + left stick: a ring blend of 18 directional motions,
+  `0x00BB6E70`), Forbid, Landing, Chance, Intercept, EventQte, HugeCut / HugeHold, the
+  slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
 cancel window.
@@ -57,7 +91,8 @@ Mode (vtable slot 2 = enter, 4 = execute, 8 = exit):
 | 0x45 | `ZangekiTate` (`0x00BE5280` / `0x00BE5640`) | `Phase::Slash` (strong) |
 | 0x31 | `ZangekiCut` (`0x00BE1500` / `0x00BE18E0`) | `Phase::Slash` (stick) |
 | 0x40 | `ZangekiMove` (`0x00BB6E70`) | not implemented (Raiden stands) |
-| 0x36 | `ZangekiHold` (`0x00BE2410`) | not implemented |
+| 0x36 | `ZangekiHold` (`0x00BE2410` / `0x00BE2560`) | `Phase::Hold` |
+| 0x41 | `ZangekiNormal` (`0x00BB7550` / `0x00BF1190`): the aim | `Blade::aim` |
 | 0x30, 0x32–0x35, 0x37–0x3C, 0x3E, 0x3F, 0x41, 0x42 | Chance, DatsuJump / DatsuShort (Zandatsu), EventQte, Forbid, HugeCut* / HugeHold, Intercept, Landing, Normal, OnParts | subsystem 13+ |
 
 `StateMachineContextPl0010_ctor` (`0x00BF1BA0`) creates the Blade Mode effect object
@@ -139,7 +174,8 @@ Blade Mode slow** (except during chance slows).
   (`81xx` motions); between sectors the exe blends two motions (`0x00BB9B10`, here the
   nearest).
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
-  frame 11 (`+0x38`); presses in between are kept (`+0x48` / `+0x4C`).
+  frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
+  in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).
 * Sword swings outside Blade Mode cut too: the prologue's attacks carry the cut flag
   (`Pl0000_buildAttackHit` `0x00BE6E90`: battle parameter bit 0 → hit flag 0x10000).
 
