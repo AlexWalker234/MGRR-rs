@@ -10,6 +10,7 @@ cd "$(dirname "$0")/../.."
 label=${1:-$(git rev-parse --short HEAD)}
 filter=${2:-}
 exe=target/release/mgrr.exe
+export MGRR_MUTE=1  # test runs stay silent (Alex)
 out=re/playtest/$label
 mkdir -p "$out"
 ex=crates/mgrr-game/examples

@@ -72,6 +72,9 @@ pub const MASH_TIMEOUT: f32 = 12.0;
 pub struct RayAssets {
     pub missile: Option<crate::render::model::GameModel>,
     pub arm_missile: Option<crate::render::model::GameModel>,
+    /// The shoulder missile's collision (`wpb002_col.hkx`, one convex body)
+    /// bounds in its own frame: what a cut has to reach.
+    pub missile_bounds: Option<(Vec3, Vec3)>,
 }
 
 /// The free cut: Blade Mode cuts reach RAY while armed (`combat::resolve`).
@@ -1185,6 +1188,8 @@ pub fn fly_missiles(
     mut missiles: Query<(Entity, &mut Missile, &mut Transform), Without<Player>>,
     (mut queue, audio): (ResMut<SoundQueue>, Option<Res<GameAudio>>),
     (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>),
+    assets: Option<Res<RayAssets>>,
+    recent_cuts: Res<crate::blade::RecentCuts>,
     mut commands: Commands,
 ) {
     let Ok(mut ctl) = player.single_mut() else { return };
@@ -1213,14 +1218,29 @@ pub fn fly_missiles(
         if near && !ridden && !ctl.act.scripted() && m.kind != MissileKind::Stream && m.stuck.is_none() {
             boom = true;
         }
-        // A stuck missile Raiden's blade reaches is cut (*inferred* reach:
-        // 2.5 m in front of him, 3 m in Blade Mode).
+        // A stuck missile is cuttable (`0x00AE5AD0` state 4 arms its cut
+        // object `+0x7B0`; once that reports a cut, `0x008F5990` removes
+        // the missile: no blast). A cut of this or the last tick
+        // (`blade::RecentCuts`) through its hull (`wpb002_col.hkx`) cuts it.
         if m.stuck.is_some() && !boom {
-            let to = (m.pos - raiden).with_y(0.0);
-            let facing = Vec3::new(ctl.yaw.sin(), 0.0, ctl.yaw.cos());
-            let reach = if ctl.act == crate::player::controller::Act::Blade { 3.0 } else { 2.5 };
-            let swing = ctl.player.sword_active() && to.length() < reach && (to.length() < 0.8 || to.normalize().dot(facing) > 0.0);
-            if swing {
+            let hull = assets.as_ref().and_then(|a| a.missile_bounds).map(|(lo, hi)| {
+                let tf = m.transform().to_matrix();
+                let (mut a, mut b) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+                for k in 0..8 {
+                    let c = Vec3::new(if k & 1 == 0 { lo.x } else { hi.x }, if k & 2 == 0 { lo.y } else { hi.y }, if k & 4 == 0 { lo.z } else { hi.z });
+                    let p = tf.transform_point3(c);
+                    a = a.min(p);
+                    b = b.max(p);
+                }
+                (a, b)
+            });
+            let cut = hull.is_some_and(|h| clock.tick.saturating_sub(recent_cuts.tick) <= 1 && recent_cuts.cuts.iter().any(|c| c.reaches(h)));
+            if clock.tick.saturating_sub(recent_cuts.tick) <= 1 && !recent_cuts.cuts.is_empty() && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+                for c in &recent_cuts.cuts {
+                    info!("cut from {:.1?} reach {:.1} vs stuck missile hull {hull:.1?}: {}", c.origin, c.reach, hull.is_some_and(|h| c.reaches(h)));
+                }
+            }
+            if cut {
                 m.exploded = true;
                 let owner = crate::fx::owner_of(e);
                 if let Some(fx) = fx.as_mut() {

@@ -430,9 +430,12 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   Explosions are core EST 333 at scale 0.35, and the thruster is the pack's EST 4.
   They are kind 6 (`0x00AE5AD0`): what they hit (`0x00AD8440`) they stick in, with a
   360-frame fuse, the pack's effect 2 on landing and 4 with 120 frames left, then the
-  blast (the codec's "Cut that missile before it blows!"). Cut, one is gone without a
-  blast (*inferred*; reach 2.5 m in front, 3 m in Blade Mode). The exe also plays the
-  missile's own motion `0001` on landing (not played: the model is static).
+  blast (the codec's "Cut that missile before it blows!"). Stuck, its cut object
+  (`+0x7B0`) is armed; once cut, `0x008F5990` removes it without a blast. Ours: a
+  Blade Mode cut (`blade::RecentCuts`) that reaches its hull (`wpb002_col.hkx`).
+  Whether the normal attacks cut it in the exe is not traced (here they do not). The
+  exe also plays the missile's own motion `0001` on landing (not played: the model is
+  static).
 * **Sub-phase music.** `0x00D5E5E0` posts `bgm_psub_p<phase>_<sub>` on a sub-phase
   switch, `0x00D5E1A0` `bgm_pstart_…` on a phase start; ours posts the one the banks
   hold (after RAY's intro: `bgm_pstart_pa15_btl_ray01`, *inferred* choice).
