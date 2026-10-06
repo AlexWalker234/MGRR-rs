@@ -1579,6 +1579,9 @@ impl Controller {
         // camera sits behind him, or the auto-target when one is within
         // reach (subsystem 13; the exe's aim at a target was not traced).
         self.yaw = self.target_yaw(BLADE_TARGET_RANGE).unwrap_or(cam_yaw);
+        if let Some(b) = self.blade.as_mut() {
+            b.aim_yaw = self.yaw;
+        }
         self.play_id(blade::anim::READY, 3.0);
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
@@ -1675,6 +1678,14 @@ impl Controller {
         let strong = pad.pressed(action::STRONG_ATTACK);
         let stick = blade::cut_stick(pad.right);
         let stick_out = stick.x.abs() + stick.y.abs() > blade::HOLD_STICK;
+        let Some(b) = self.blade.as_mut() else { return };
+        // `ZangekiNormal` (`0x00BF1190` → `0x00BD5F40`): the aim, and
+        // Raiden facing it (`0x00BD2570`).
+        if !pad.held(crate::input::pad::L3) {
+            b.aim(pad.left);
+        }
+        let aim_yaw = b.aim_yaw;
+        self.yaw = aim_yaw;
         let Some(b) = self.blade.as_mut() else { return };
         // The pending request: (priority, what).
         #[derive(Clone, Copy)]
