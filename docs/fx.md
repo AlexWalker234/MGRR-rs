@@ -222,8 +222,30 @@ R-00's sea is effect model `0100` of `sta/ra00.dat`'s `ra00.eff` (material
 `wtr00_XbXxX`, plane at y = 7, ±2.2 km). `wtr` materials get `PipelineKind::Water`:
 `fs_water` in `model.wgsl` sums five travelling sine waves (deep-water dispersion) for
 the normal, mixes a deep colour with the fog/sky colour by Fresnel and adds a sun glint.
-DEVIATION: the game uses `effectwater*.pso` with a fluid wave simulation and its own
-placement through the effect system; we draw the model at identity.
+DEVIATION: we draw the model at identity, always.
+
+What the exe does (second-PC investigation, 2026-10-06; not yet acted on):
+
+* The `wtr` material shaders are fog only. `Wtr00_XBXXX` (the sea's `wtr00_XbXxX`) is
+  `vs_vavt1wo` + `ModelShaderWtr00_XXXXX.pso`: the scene's Z map (`g_Z_sampler`, s13,
+  `g_CameraParam` c193, `g_TargetUvParam` c194) against the pixel's depth gives
+  `g_WtrFogColor` (c46) by `g_WtrFogParam` (c45); no waves, no reflection.
+* The water surfaces are effect models placed by room effects. `ra00`'s
+  `004.sst` (area 4: the waterway, x 155..331, z −22..15) has three type-11 records
+  and `011.sst` (area 11) one; the effect-model path draws `ef0100` (the sea),
+  `ef0102` / `ef0112` / `ef0219` with `Vfx10_XBAMX` / `Vfx10_XBCAX` (the names the
+  port's `ShaderKey` gives their `MJDT`). At `pa15:waterway_start` both run.
+* `shadersetting.bxm` has neither `Vfx10_XBCAX` nor `Vfx10_XBAMX` (it has
+  `Vfx10_XBCMX`), so the key → name mapping for these records (`0x00FAE800`, the
+  table `0x018DAFB0`) needs checking before the effect-model path can draw them.
+* With `spawn_water` switched off, the waterway shows its bed: the effect-model
+  draws of these records add nothing visible. Switching the stand-in off is
+  therefore blocked on the point above.
+* The fluid simulation is separate: `esp51DrawWork` / `esp52DrawWork` (PART types 51
+  / 52, vtable `0x016DF3AC`, draw `0x00EDAC40`) with `EffectShaderWaterFluidWaveSimulate`
+  (`g_Sampler0` / `g_Sampler1`, `g_Rate`; object `0x01EECBF8`),
+  `EffectShaderWaterFluidNormalMap` (`0x01EECC68`), `effectwaterwave`,
+  `effectwaterdraw`, `effectwaterparallax`. R-00's packs use no type 51 / 52.
 
 ## Sword trail
 
