@@ -77,7 +77,10 @@ impl AnimationMap {
             let other = i("other", -1);
             // A partner's motion: `Pl<low 16 bits>` (`0x20010` → `Pl0010`,
             // `0x20106` → `Pl0106`, as the DATs name them).
-            let motion = if other > 0 { format!("Pl{:04x}_{name}", other & 0xFFFF) } else { format!("{prefix}_{name}") };
+            // `other` naming the object itself (a Gekko's `0x20030`) is its
+            // own motion.
+            let own = prefix.get(2..).is_some_and(|d| d.eq_ignore_ascii_case(&format!("{:04x}", other & 0xFFFF)));
+            let motion = if other > 0 && !own { format!("Pl{:04x}_{name}", other & 0xFFFF) } else { format!("{prefix}_{name}") };
             units.insert(
                 id as u32,
                 AnimUnit {

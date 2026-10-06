@@ -387,6 +387,9 @@ cargo run --release -p mgrr-game                    # THE GAME (Bevy): title -> 
   # (MGRR_SAVE_DIR overrides); captures: --title-menu --menu-at title/5:any --menu-at 3:pause ...
 cargo run --release -p mgrr-game -- --stage pa10    # straight into the stage (--title to keep the title)
   # --input-script f.input (deterministic play; format in docs/player.md), --record-input f.input
+tools/playtest/playtest.sh [label] [filter]          # playtests: 20 scenarios + 3 windowed fps runs →
+  # re/playtest/<label>/summary.md (docs/playtest.md). RUN BEFORE EVERY RELEASE; --playtest f.txt
+  # writes one game's report (big hits, stun locks, falls, stuck enemies, tick/frame times)
 cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/examples/pa10_player.input 15
   # headless controller + camera on the stage collision: state/pos/camera per 15 ticks
 cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap.png 50   # collision top view
@@ -1954,3 +1957,12 @@ and Read the PNG.
   placed by their root on Sam, takes parameter `0x18` / `0x35` damage on Sam's flag-56
   windows (one-frame windows: search the time range crossed, not the current frame), then
   gets up or dies (`enemy::sam_grab`). `MGRR_SAM_PICK=<hex action>` forces Sam's picks.
+- 2026-10-06 — **Playtests** (`docs/playtest.md`, `tools/playtest/`, `--playtest`). Every build is
+  played by 20 headless scenarios + 3 windowed frame-rate runs before release. First run's fixes:
+  the enemies' hit records (class attack builders, vtable +0x130: level 5 default, 7 / 10 and the
+  `+0x8C` / `+0x90` flag words per `No`; `enemy/hits.rs`) replace `Power` as the hit level, so
+  enemy blows flinch / knock Raiden back as in the exe; per-difficulty damage for every class;
+  RAY's laser hits once per shot; no hits on a dead Raiden; floorless enemies keep their height;
+  32-bit cube maps (effect model reflections) and 16-bit DDS formats load; Gekko `other` = self.
+  Frame rate: shadow-caster / Z-map twins are frustum-culled (RAY's fight 41 → 21 ms a frame).
+  Profiling: `--exit-after N`, `MGRR_RENDER_DIAG=1`, `--features bevy/trace_chrome` + `RUST_LOG=info`.

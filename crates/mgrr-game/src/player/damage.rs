@@ -19,11 +19,14 @@
 //! stagger `0xD0`. In the air a hit plays the overlay `0x451` and the fifth
 //! (or any level ≥ 2) knocks Raiden down (`0xD5`).
 //!
-//! The hit level byte is the attack's `AttackTrack` `Power` (*inferred*: the
-//! attack system's copy of the record into the hit entry was not traced; the
-//! field ranges agree: Raiden's attacks 0–12, soldiers 0–2, RAY 0–5). The
-//! battle parameter's fourth int, which the port used as the level before,
-//! is `HitStopTime` (`0x00D75D00` column names).
+//! The enemies' hit records (`CollisionAttackData`) are filled by each
+//! class's attack builder (vtable +0x130: soldier `0x00B36ED0`, Gekko
+//! `0x00B63500`, RAY `0x00AEBA00`, Sam `0x0041EE70`, called from
+//! `0x00A9F960`) by the attack's `AttackTrack` `No`: the level byte starts at
+//! 5 (`0x004105D0`) and the builders raise it (7 / 10) and set flag words;
+//! the `Power` goes to `+0x82`, not the level (`crate::enemy::hits`). The
+//! battle parameter's fourth int is `HitStopTime` (`0x00D75D00` column
+//! names). Raiden's own records (projectiles here) keep a plain level.
 
 use std::f32::consts::{FRAC_PI_4, PI};
 
@@ -52,6 +55,20 @@ pub struct DamageWork {
     pub low_life: bool,
 }
 
+/// A hit record's level byte `+0x11` and flag words `+0x8C` / `+0x90`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HitSpec {
+    pub level: u8,
+    pub f8c: u32,
+    pub f90: u32,
+}
+
+impl From<u8> for HitSpec {
+    fn from(level: u8) -> Self {
+        HitSpec { level, ..Default::default() }
+    }
+}
+
 /// One hit as the handler reads it.
 #[derive(Debug, Clone, Copy)]
 pub struct HitIn {
@@ -61,6 +78,9 @@ pub struct HitIn {
     pub dir: f32,
     /// Hit points (`+0x04`).
     pub damage: i32,
+    /// The flag words `+0x8C` / `+0x90`.
+    pub f8c: u32,
+    pub f90: u32,
 }
 
 /// What the handler decided.
@@ -110,12 +130,22 @@ impl DamageWork {
     /// reaction, the hit not counted); `airborne` = `Pl0000 +0x68C`; `rng` =
     /// the game's LCG for the one-in-three knock-down.
     pub fn react(&mut self, hit: HitIn, armor: bool, airborne: bool, rng: &mut super::combo::Lcg) -> Reaction {
-        self.react_level(reaction_level(hit.level), armor, airborne, rng)
+        // `+0x8C` bit 28: levels below 6 do nothing.
+        let mut level = if hit.f8c & 0x1000_0000 != 0 && hit.level < 6 { 0 } else { reaction_level(hit.level) };
+        // `+0x90` bit 25: at least the knock-back.
+        if hit.f90 & 0x200_0000 != 0 && level < 4 {
+            level = 4;
+        }
+        self.react_flags(level, hit.f90, armor, airborne, rng)
     }
 
     /// The rules after the hit's level was turned into a reaction level
     /// (levels 3 / 5..9 come from the hit's flag words).
     pub fn react_level(&mut self, level: i32, armor: bool, airborne: bool, rng: &mut super::combo::Lcg) -> Reaction {
+        self.react_flags(level, 0, armor, airborne, rng)
+    }
+
+    fn react_flags(&mut self, level: i32, f90: u32, armor: bool, airborne: bool, rng: &mut super::combo::Lcg) -> Reaction {
         let mut level = level;
         if self.light_hits > 9 {
             self.light_hits = 0;
@@ -128,6 +158,14 @@ impl DamageWork {
             if level < 2 {
                 level = 2;
             }
+        }
+        // `+0x90`: bits 23 / 21 send Raiden flying (7), bit 29 the
+        // knock-back `0xCB` (5).
+        if f90 & (0x80_0000 | 0x20_0000) != 0 {
+            level = 7;
+        }
+        if f90 & 0x2000_0000 != 0 {
+            level = 5;
         }
         if armor {
             level = 0;
@@ -320,7 +358,7 @@ mod tests {
     fn counters_escalate() {
         let mut w = DamageWork::default();
         let mut rng = crate::player::combo::Lcg(0);
-        let hit = HitIn { level: 0, dir: 0.0, damage: 10 };
+        let hit = HitIn { level: 0, dir: 0.0, damage: 10, f8c: 0, f90: 0 };
         for _ in 0..10 {
             assert_eq!(w.react(hit, false, false, &mut rng).action, None);
         }
@@ -332,7 +370,7 @@ mod tests {
     fn weight_staggers() {
         let mut w = DamageWork::default();
         let mut rng = crate::player::combo::Lcg(0);
-        let hit = HitIn { level: 8, dir: 0.0, damage: 10 };
+        let hit = HitIn { level: 8, dir: 0.0, damage: 10, f8c: 0, f90: 0 };
         w.react(hit, false, false, &mut rng);
         w.react(hit, false, false, &mut rng);
         assert_eq!(w.react(hit, false, false, &mut rng).action, Some(0xD0));

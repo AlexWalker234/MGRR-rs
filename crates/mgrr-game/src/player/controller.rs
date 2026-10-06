@@ -796,9 +796,12 @@ impl Controller {
     /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
     /// parried in the stance's window, else damage and a hit reaction.
     /// `from` = the attacker's position, `damage` in hit points.
-    pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, level: u8) -> (HitResult, Vec<(f32, String)>) {
+    pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, spec: impl Into<super::damage::HitSpec>) -> (HitResult, Vec<(f32, String)>) {
+        let spec = spec.into();
+        let level = spec.level;
         let mut sounds = Vec::new();
-        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 {
+        // Dead (`0xDA` playing): nothing more lands (*inferred*).
+        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 || self.hp <= 0 {
             return (HitResult::Ignored, sounds);
         }
         let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
@@ -836,7 +839,7 @@ impl Controller {
         let dir = wrap_angle(yaw_to + std::f32::consts::PI);
         let armor = f0 & (1 << 8) != 0;
         let airborne = self.act.airborne() || (self.act == Act::Damage && self.damage_action == 0xD5);
-        let mut r = self.damage.react(HitIn { level, dir, damage }, armor, airborne, &mut self.rng);
+        let mut r = self.damage.react(HitIn { level, dir, damage, f8c: spec.f8c, f90: spec.f90 }, armor, airborne, &mut self.rng);
         if forced {
             // `0x004213B0` → `FUN_00BF54E0(0xC9)`: the knock-back.
             r.action = Some(0xC9);

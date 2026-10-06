@@ -607,7 +607,24 @@ impl Effects {
             .and_then(|dds| dds_image(&dds, false, bc, clamp_sampler()))
             .map(|img| images.add(img));
         if h.is_none() {
-            warn!("fx texture {k:#x} could not be loaded");
+            let file = self.lib.packs.get(key.pack as usize).and_then(|p| p.textures.iter().find(|(id, _)| *id == key.file as u32)).map(|(_, f)| f);
+            let why = match file {
+                None => "no such file".to_string(),
+                Some(f) => match f.frame(key.frame as usize) {
+                    None => format!("no frame {} of {}", key.frame, f.frames),
+                    Some(b) => match Dds::parse(b) {
+                        Err(e) => format!("DDS: {e}"),
+                        Ok(d) => format!("DDS {:?} {}x{}{} not decoded", d.format, d.width, d.height, if d.cubemap { " cube map" } else { "" }),
+                    },
+                },
+            };
+            // The effect models' reflection cubes are loaded as cubes
+            // (`render::fx_models`), not as sprite frames.
+            if why.contains("cube map") {
+                debug!("fx texture {k:#x} is a cube map");
+            } else {
+                warn!("fx texture {k:#x} could not be loaded ({why})");
+            }
         }
         self.images.insert(k, h.clone());
         h

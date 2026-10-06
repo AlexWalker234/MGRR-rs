@@ -42,6 +42,17 @@ pub struct FxModels {
     models: HashMap<(PackId, u16), Option<GameModel>>,
     spawned: Vec<Entity>,
     materials: Vec<Handle<D3dMaterial>>,
+    /// The models' own reflection cube maps (their WTB's cube frame).
+    cubes: HashMap<(PackId, u16), Option<Handle<Image>>>,
+}
+
+/// The cube map among the frames of model `id`'s own textures.
+fn own_cube(fx: &Effects, images: &mut Assets<Image>, pack: PackId, id: u16, bc: bool) -> Option<Handle<Image>> {
+    let (_, f) = fx.lib.texture(pack, (mgrr_fx::MODEL_TEXTURE | id as u32) as u16)?;
+    (0..f.frames).find_map(|i| {
+        let dds = mgrr_formats::dds::Dds::parse(f.frame(i)?).ok().filter(|d| d.cubemap)?;
+        super::texture::dds_cube_image(&dds, false, bc, super::texture::model_sampler()).map(|img| images.add(img))
+    })
 }
 
 pub struct FxModelsPlugin;
@@ -159,7 +170,8 @@ fn draw_effect_models(
                 }
                 for s in &t.samplers {
                     if s.texture_type == TextureType::Cube {
-                        *mat.cube_mut(s.cube_slot.unwrap_or(0)) = Some(up.textures.grey_cube.clone());
+                        let cube = state.cubes.entry(key).or_insert_with(|| own_cube(&fx, &mut up.images, o.pack, d.model, bc)).clone();
+                        *mat.cube_mut(s.cube_slot.unwrap_or(0)) = Some(cube.unwrap_or_else(|| up.textures.grey_cube.clone()));
                         continue;
                     }
                     let tex = kind_of(&s.name).and_then(|k| d.textures.iter().find(|x| x.kind == k)).and_then(|x| {

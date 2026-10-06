@@ -444,6 +444,10 @@ pub fn boss_tick(
                     info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}");
                 }
                 if !bs.on {
+                    // A new shot: it may hit Raiden once (`0x00A8F040`: a
+                    // record whose attack id `+0x88` is among the last 8
+                    // that hit does nothing).
+                    bs.hit_cd = 0.0;
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
                 // Raiden in the beam.
@@ -459,7 +463,7 @@ pub fn boss_tick(
                         b.stats.beam_hits += 1;
                         info!("Raiden hit by RAY's laser for {damage} (life {:.2}) at tick {}", ctl.life, clock.tick);
                     }
-                    bs.hit_cd = 20.0;
+                    bs.hit_cd = f32::INFINITY;
                 }
                 if bs.fx_cd <= 0.0 {
                     bs.fx_cd = 4.0;

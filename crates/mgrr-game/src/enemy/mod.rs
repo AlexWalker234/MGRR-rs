@@ -23,6 +23,7 @@ pub mod em0030;
 pub mod gun;
 pub mod ray;
 pub mod sam_grab;
+pub mod hits;
 pub mod set;
 
 use crate::anim::Animator;
@@ -975,7 +976,17 @@ pub fn enemy_tick(
                 }
             }
         }
+        // No floor under it at all (a set position over a room whose
+        // collision the port does not load): it would fall forever, so it
+        // keeps its height until there is one (*inferred*; found by the
+        // playtests: a Revengeance Gekko of pa10 corps 10).
+        let floorless = !brain.body().grounded && world.raycast(pos + Vec3::Y, Vec3::NEG_Y, 400.0).is_none();
         let out = brain.tick(&input);
+        if floorless {
+            let b = brain.body_mut();
+            b.pos.y = pos.y;
+            b.vel_y = 0.0;
+        }
         shared |= out.shared_sight;
         if let (Some(msg), true) = (out.group_msg, enemy.info.corps != usize::MAX) {
             // The point sent: the target's last position (`+0xD30`).

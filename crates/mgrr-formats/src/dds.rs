@@ -42,6 +42,12 @@ pub enum DdsFormat {
     L8,
     /// 8-bit alpha
     A8,
+    /// 16-bit A4R4G4B4
+    Argb4,
+    /// 16-bit A1R5G5B5
+    Argb1555,
+    /// 16-bit R5G6B5
+    Rgb565,
     /// Anything else: fourCC or (flags, bitcount) for diagnostics.
     Other(u32, u32),
 }
@@ -61,6 +67,7 @@ impl DdsFormat {
         match self {
             DdsFormat::Bgra8 | DdsFormat::Rgba8 | DdsFormat::Bgrx8 => Some(4),
             DdsFormat::L8 | DdsFormat::A8 => Some(1),
+            DdsFormat::Argb4 | DdsFormat::Argb1555 | DdsFormat::Rgb565 => Some(2),
             _ => None,
         }
     }
@@ -143,6 +150,13 @@ impl<'a> Dds<'a> {
                 (0x0000_00FF, _) => DdsFormat::Rgba8,
                 _ => DdsFormat::Other(pf_flags, bits),
             }
+        } else if pf_flags & DDPF_RGB != 0 && bits == 16 {
+            match rmask {
+                0x0F00 => DdsFormat::Argb4,
+                0x7C00 => DdsFormat::Argb1555,
+                0xF800 => DdsFormat::Rgb565,
+                _ => DdsFormat::Other(pf_flags, bits),
+            }
         } else if pf_flags & DDPF_LUMINANCE != 0 && bits == 8 {
             DdsFormat::L8
         } else if pf_flags & DDPF_ALPHA != 0 && bits == 8 {
@@ -217,6 +231,17 @@ impl<'a> Dds<'a> {
                 for (o, &s) in out.as_chunks_mut::<4>().0.iter_mut().zip(src) {
                     let v = if self.format == DdsFormat::L8 { [s, s, s, 255] } else { [255, 255, 255, s] };
                     o.copy_from_slice(&v);
+                }
+            }
+            DdsFormat::Argb4 | DdsFormat::Argb1555 | DdsFormat::Rgb565 => {
+                for (o, s) in out.as_chunks_mut::<4>().0.iter_mut().zip(src.as_chunks::<2>().0) {
+                    let c = u16::from_le_bytes(*s);
+                    let n = |v: u16, bits: u32| ((v as u32 * 255 + ((1 << bits) - 1) / 2) / ((1 << bits) - 1)) as u8;
+                    *o = match self.format {
+                        DdsFormat::Argb4 => [n((c >> 8) & 0xF, 4), n((c >> 4) & 0xF, 4), n(c & 0xF, 4), n(c >> 12, 4)],
+                        DdsFormat::Argb1555 => [n((c >> 10) & 0x1F, 5), n((c >> 5) & 0x1F, 5), n(c & 0x1F, 5), if c & 0x8000 != 0 { 255 } else { 0 }],
+                        _ => rgb565(c),
+                    };
                 }
             }
             _ => return None,
