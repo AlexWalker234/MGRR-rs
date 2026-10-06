@@ -900,6 +900,7 @@ pub fn enemy_tick(
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
     (mut presence, mut stats): (ResMut<EnemyPresence>, ResMut<EnemyStats>),
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
+    game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     mut gun_stats: ResMut<gun::GunStats>,
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
@@ -907,6 +908,10 @@ pub fn enemy_tick(
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
     let dt = time.world;
+    let camera_yaw = game_cam.iter().next().map_or(0.0, |g| {
+        let f = g.forward();
+        f.x.atan2(f.z)
+    });
     if cooldown.0 > 0.0 {
         cooldown.0 -= dt;
     }
@@ -966,7 +971,7 @@ pub fn enemy_tick(
         let other_attacking = attackers.iter().any(|&o| o != e);
         let comrades: Vec<Vec3> =
             if shared { Vec::new() } else { in_battle.iter().filter(|c| c.0 != e && c.1 == enemy.info.corps).map(|c| c.2).collect() };
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades, target_life: status.life };
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades, target_life: status.life, camera_yaw };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {

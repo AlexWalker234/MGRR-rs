@@ -1966,3 +1966,8 @@ and Read the PNG.
   32-bit cube maps (effect model reflections) and 16-bit DDS formats load; Gekko `other` = self.
   Frame rate: shadow-caster / Z-map twins are frustum-culled (RAY's fight 41 → 21 ms a frame).
   Profiling: `--exit-after N`, `MGRR_RENDER_DIAG=1`, `--features bevy/trace_chrome` + `RUST_LOG=info`.
+- 2026-10-06 — **Sam: wall leap and duel repel** (14c). `0x30021` is a wall leap, not a throw
+  (`0x00429D20`: to the walkway's side, up, a dive at Raiden; `0x00AC80A0`'s first argument is the
+  **root-motion scale**, not the playback rate); picked in `0x0041BE30` by a chance with the
+  camera's `+0x1E4` (`DAT_01BEB8C0` = the camera). In the duel's first 700 frames Sam's blows
+  repel Raiden (`0xF3`, `0x0041B990`) without damage; Sam waiting after that is the exe's.

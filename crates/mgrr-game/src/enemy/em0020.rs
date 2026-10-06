@@ -39,6 +39,7 @@
 //! | `0x3000C` | `0x004277E0` | `0x43` `3014` → `0x37` `3016` |
 //! | `0x30014` / `0x30016` | `0x00427C30` / `0x00427DC0` | `0x64` `2600`; `0x67` `2610` with a lunge on frames 89..110 |
 //! | `0x3001A` | `0x004280D0` | dash at Raiden `0x0D`..`0x0F` `0030`..`0032` → `0x6A` `3300` → `0x6B` `3301` |
+//! | `0x30021` | `0x00429D20` | the wall leap: `0x73`..`0x79` `3500`..`3506` (run to the walkway's side, up, leap and dive at Raiden) → `0x20000` |
 //! | `0x3001E` / `0x30022` | `0x00428EE0` / `0x0042A6A0` | `0x6E` `2010`; `0x7B` `0060` → `0x10006` |
 //! | `0x30027` / `0x30028` / `0x30029` | `0x0042FDD0` / `0x00430030` / `0x00430290` | counters `0x13D` `a644`, `0x13E` `a646`... / `0x144` → `0x145` → `0x149` |
 //! | `0x4000D` | `0x004306B0` | flinch `0x14B`..`0x14D` → guard stance |
@@ -64,6 +65,9 @@ pub const SAM: u32 = 0x20020;
 
 /// `CharacterControl_create(this, 2.0, 0.5, 20, 20, ..)` in `0x0041FF10`.
 pub const CAPSULE: CapsuleShape = CapsuleShape { height: 2.0, radius: 0.5 };
+/// The wall leap's speed (`+0x12B0`, `0x00418280`).
+const LEAP_SPEED: f32 = 2.0;
+
 /// The world gravity × 5 × 0.5 (`+0xF4 *= 0.5` in `0x0041FF10`).
 pub const GRAVITY: f32 = physics::WORLD_GRAVITY * 5.0 * 0.5;
 
@@ -97,6 +101,7 @@ pub mod action {
     pub const DASH: u32 = 0x3001A;
     pub const SPIN: u32 = 0x3001E;
     pub const TAUNT_SLASH: u32 = 0x30022;
+    pub const LEAP: u32 = 0x30021;
     pub const COUNTER_A: u32 = 0x30027;
     pub const COUNTER_B: u32 = 0x30028;
     pub const COUNTER_C: u32 = 0x30029;
@@ -184,6 +189,11 @@ pub struct Sam {
     pub rush_to: Vec3,
     /// The dash (`0x3001A`): from, to, progress.
     pub dash: Option<(Vec3, Vec3, f32)>,
+    /// The wall leap (`0x30021`): Raiden's place when it dove, and the
+    /// fall per frame (`+0x1280..` / `+0x1284`).
+    pub leap: Option<(Vec3, f32)>,
+    /// The leap's root-motion scale (`0x00AC80A0`'s first argument).
+    pub leap_root: f32,
     /// The lunge's speed (`[0x248]` in `0x30016`).
     pub lunge: f32,
     pub caution: Caution,
@@ -297,6 +307,8 @@ impl Sam {
             hits: 0,
             rush_to: info.trans,
             dash: None,
+            leap: None,
+            leap_root: 1.0,
             lunge: 0.0,
             caution: Caution::Normal,
             hp: R00_HP,
@@ -463,10 +475,128 @@ impl Sam {
         self.yaw = wrap(self.yaw + root.yaw);
         let delta = Quat::from_rotation_y(self.yaw) * root.translation;
         let extra = self.motion_extra(dt);
-        if self.dash.is_none() {
+        if self.action == action::LEAP && (1..=11).contains(&self.step) {
+            // The leap moves Sam itself (`+0x50`): root motion, its rise
+            // (+0.05 a frame while running up, +0.01 at the top), the dive's
+            // fall, kept within the walkway and above its floor.
+            let (bound, floor) = self.leap_bounds();
+            let rise = match self.step {
+                1 | 3 => 0.05 * dt,
+                7 | 9 => 0.01,
+                10 | 11 => self.leap.map_or(0.0, |(_, fall)| fall * dt),
+                _ => 0.0,
+            };
+            let k = self.leap_root;
+            let p = &mut self.body.pos;
+            *p += Vec3::new(delta.x * k + extra.x, rise, delta.z * k + extra.z);
+            p.x = p.x.clamp(-bound, bound);
+            p.y = p.y.max(floor);
+            self.body.vel_y = 0.0;
+        } else if self.dash.is_none() {
             physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + extra.x, 0.0, delta.z + extra.z), dt / 60.0, GRAVITY);
         }
         out
+    }
+
+    /// The wall leap's side bound (`+0x1480`: 7.6, 5 after the finish) and
+    /// floor (6.8 after the finish, else 1.8): pa50's walkway.
+    fn leap_bounds(&self) -> (f32, f32) {
+        if self.ending {
+            (5.0, 6.8)
+        } else {
+            (7.6, 1.8)
+        }
+    }
+
+    /// The root-motion scale near the side (`0x00429D20` → `0x00AC80A0`):
+    /// shrinking to stop Sam at the bound; speed `+0x12B0` = 2.
+    fn leap_rate(&self) -> Option<f32> {
+        let (bound, _) = self.leap_bounds();
+        let x = self.body.pos.x;
+        let reach = LEAP_SPEED * 0.252;
+        (x + reach >= bound || x - reach <= -bound).then_some((bound - x) * 3.968_254)
+    }
+
+    /// `0x00429D20` (`0x30021`): to the walkway's +X side (`3500`, `3501`,
+    /// slowing near `+0x1480`), up (`3502`, `3503`), then turned at Raiden
+    /// (`3504`, yaw to him + π) it dives (`3505` at 2×, falling so it lands
+    /// 2 m short of where he stood) and slashes on landing (`3506`).
+    /// DEVIATION (*inferred*): the extra pushes of steps 3 / 7 / 9 (vectors
+    /// `+0x1270` and `+0x12A0`, not traced) are left out.
+    fn leap_step(&mut self, input: &TickIn) {
+        let blend = 0.2;
+        self.leap_root = 1.0;
+        match self.step {
+            0 => {
+                self.play(0x73, blend);
+                self.yaw = std::f32::consts::FRAC_PI_2;
+                self.leap = None;
+                self.step = 1;
+            }
+            1 | 3 => {
+                // Step 1 scales from its 16th frame on.
+                let from = self.step == 3 || self.motion.frame() > 15.0;
+                if let Some(r) = self.leap_rate().filter(|_| from) {
+                    self.leap_root = r.max(0.0);
+                    if self.step == 3 {
+                        self.step = 4;
+                        return;
+                    }
+                }
+                if self.finished() {
+                    if self.step == 1 {
+                        self.play(0x74, blend);
+                        self.step = 3;
+                    } else {
+                        self.step = 4;
+                    }
+                }
+            }
+            4 => {
+                self.play(0x75, blend);
+                self.step = 5;
+            }
+            5 | 7 if self.finished() => {
+                self.play(if self.step == 5 { 0x76 } else { 0x77 }, blend);
+                self.step = if self.step == 5 { 7 } else { 8 };
+                if self.step == 8 {
+                    // Turned at Raiden; the fall per frame that lands it
+                    // 2 m short of him at 0.252 m a frame × the speed.
+                    let to = input.target.pos - self.body.pos;
+                    let flat = Vec3::new(to.x, 0.0, to.z);
+                    let n = flat.normalize_or_zero();
+                    self.yaw = wrap(to.x.atan2(to.z) + std::f32::consts::PI);
+                    let short = flat - n * 2.0;
+                    let frames = (short.length() / (LEAP_SPEED * 0.252)).max(1.0);
+                    self.leap = Some((input.target.pos, -(self.body.pos.y / frames)));
+                }
+            }
+            8 => {}
+            9 => {
+                self.leap_root = LEAP_SPEED * 0.5;
+                if self.finished() {
+                    self.play(0x78, blend);
+                    self.step = 10;
+                }
+            }
+            10 | 11 => {
+                if self.step == 10 {
+                    self.leap_root = LEAP_SPEED;
+                }
+                let near = self.leap.is_some_and(|(to, _)| to.distance(self.body.pos) < 4.0);
+                if self.step == 10 && near {
+                    self.play(0x79, blend);
+                    self.step = 11;
+                } else if self.step == 11 && self.finished() {
+                    self.leap = None;
+                    self.request(action::WAIT);
+                }
+            }
+            _ => {}
+        }
+        if self.step == 8 && self.finished() {
+            self.step = 9;
+        }
     }
 
     /// `0x0041DD40`: the distance band (`+0xA8C` is the distance²).
@@ -644,14 +774,20 @@ impl Sam {
         }
     }
 
-    /// `0x0041BE30` (R-00): the dodge `want`, or the one the probes leave
-    /// room for. In the duel the idle instead (the exe's `0x80007` there is
-    /// not ported). DEVIATION: the throw `0x30021` (a chance in 7, or 16
-    /// before the finish, with Raiden's `+0x1E4` between −160° and −20°)
-    /// is not ported.
-    fn dodge(&mut self, want: u32) {
+    /// `0x0041BE30` (R-00): the wall leap `0x30021`, the dodge `want`, or the
+    /// one the probes leave room for. In the duel the idle instead (the
+    /// exe's `0x80007` there is not ported).
+    fn dodge(&mut self, want: u32, camera_yaw: f32) {
         if self.duel {
             self.request(action::IDLE);
+            return;
+        }
+        // The wall leap: one in 7 (16 before the finish) with the camera's
+        // `+0x1E4` (its yaw, *inferred*) between −160° and −20°.
+        let roll = if self.ending { self.rng.int(0, 6) } else { self.rng.int(0, 15) };
+        let cam = camera_yaw / DEG;
+        if roll == 0 && (-160.0..=-20.0).contains(&cam) {
+            self.request(action::LEAP);
             return;
         }
         let [_front, back, right, left] = self.blocked;
@@ -783,8 +919,8 @@ impl Sam {
                     // `0x0042D970(0x80003)`, the hop.
                     self.request(action::HOP);
                 }
-                action::GUARD_BROKEN => self.dodge(action::DODGE),
-                _ => self.dodge(if matches!(self.side, 0 | 2) { action::DODGE_R } else { action::DODGE_L }),
+                action::GUARD_BROKEN => self.dodge(action::DODGE, input.camera_yaw),
+                _ => self.dodge(if matches!(self.side, 0 | 2) { action::DODGE_R } else { action::DODGE_L }, input.camera_yaw),
             }
         }
         self.timer -= dt;
@@ -1167,6 +1303,7 @@ impl Sam {
             action::DASH => self.dash(input),
             action::SPIN => self.one(0x6E, 0.4, action::WAIT),
             action::TAUNT_SLASH => self.one(0x7B, 0.4, action::SHEATHE),
+            action::LEAP => self.leap_step(input),
             action::COUNTER_A => self.one(0x13D, 0.4, action::GUARD),
             action::COUNTER_B => self.one(0x13E, 0.4, action::GUARD),
             action::COUNTER_C => match self.step {

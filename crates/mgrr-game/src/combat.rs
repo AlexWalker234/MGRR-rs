@@ -489,6 +489,13 @@ pub fn resolve(
                 if ctl.can_be_grabbed() && s.try_grab() {
                     continue;
                 }
+                // The duel's first 700 frames: the blow repels Raiden
+                // (`0xF3`) and does nothing else.
+                if s.duel && s.duel_time <= 700.0 && ctl.can_be_grabbed() {
+                    ctl.duel_repel(s.yaw);
+                    info!("Sam's blow in the duel: Raiden repelled (0xF3)");
+                    continue;
+                }
                 if s.ending && ctl.hp < damage {
                     s.lethal_armed = true;
                 }
