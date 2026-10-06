@@ -240,8 +240,8 @@ pub struct TickOut {
     /// ESTs of the enemy's own pack to start at a world position (RAY's
     /// `0x00AFAF90(est, bone position)`).
     pub effects_at: Vec<(u32, Vec3)>,
-    /// Own effects to stop (by EST id, `Effects::stop_id`).
-    pub effects_stop: Vec<u32>,
+    /// Own effects to stop (EST id, fade frames; `Effects::stop_id`).
+    pub effects_stop: Vec<(u32, f32)>,
     /// The body blew up (the Gekko's death, `0x00B67710`): the core
     /// explosion at the chest.
     pub explode: bool,

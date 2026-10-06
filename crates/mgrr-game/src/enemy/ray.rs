@@ -384,7 +384,7 @@ pub struct Ray {
     pub blade_area: Option<Vec3>,
     /// Own effects to stop (vtable `+8` of an effect controller, e.g. the
     /// laser's glow on `+0x1590` when the beam starts).
-    pub fx_stop: Vec<u32>,
+    pub fx_stop: Vec<(u32, f32)>,
 }
 
 /// The armour debris object of a cut region (`0x00AFB7A0`) and the meshes
@@ -937,9 +937,18 @@ impl Ray {
         out.effects_at.append(&mut self.effects_out);
         out.effects.append(&mut self.fx_owned);
         out.effects_stop.append(&mut self.fx_stop);
-        if !self.eye_fx && self.kind == RayBody::Ray01 {
-            self.eye_fx = true;
-            out.effects.push(2);
+        // `0x00AFA5D0` (after the actions in the exe; here before them, a
+        // frame earlier): the eyes' effect 2 runs unless the motion has
+        // `Flag1` bit 0x35, which stops it (30 frames) and shows the `eye`
+        // meshes. (Not for `SetType` 2.)
+        if self.kind == RayBody::Ray01 && self.set_type != 2 {
+            if !self.eye_fx && !self.flag(0x35) {
+                self.eye_fx = true;
+                out.effects.push(2);
+            } else if self.eye_fx && self.flag(0x35) {
+                self.eye_fx = false;
+                out.effects_stop.push((2, 30.0));
+            }
         }
         self.missiles.clear();
         self.pods.clear();
@@ -1298,7 +1307,7 @@ impl Ray {
 
     fn laser_fire(&mut self) {
         if self.crossed(60.0) || self.crossed(268.0) {
-            self.fx_stop.push(4);
+            self.fx_stop.push((4, 60.0));
             if self.beam.is_none() {
                 self.laser_flag();
             }
@@ -1545,6 +1554,25 @@ impl Ray {
             self.set_wait();
             self.cooldown = by_difficulty(self.difficulty, 180.0, 60.0, 6.0);
         }
+    }
+
+    /// `0x00AE97E0` (every frame after the actions): the motion's flags
+    /// switch hit bodies off for Raiden's blows (`0x008F0450(name, 0x10000,
+    /// on)`): `Flag1` bit 0x32 the arms' (`hand`, `kata`), 0x33 the tail's,
+    /// 0x34 the body's and core's. Matched by substring of the body's name
+    /// (`em0200_COL._<bone>_<part>`).
+    pub fn hurtbox_on(&self, part: &str) -> bool {
+        let name = format!("_{part}");
+        if self.flag(0x32) && (name.contains("hand") || name.contains("kata")) {
+            return false;
+        }
+        if self.flag(0x33) && name.contains("tail") {
+            return false;
+        }
+        if self.flag(0x34) && (name.contains("_body") || name.contains("_core")) {
+            return false;
+        }
+        true
     }
 
     /// `0x00AE9670` (vtable `+0x1A4`): the result of one of RAY's attacks on
@@ -2306,6 +2334,12 @@ impl Ray {
             0 => {
                 self.blend_w = 1.0;
                 self.play_triple(near, mid, far, 0.5);
+                // `0x00AFB740`: the pack's effect `0xCE` on the locator
+                // `0xF00`. DEVIATION: started at the locator's position, not
+                // attached to it.
+                if let Some(p) = self.bone_pos(PARTNER_BONE) {
+                    self.effects_out.push((0xCE, p));
+                }
                 self.count = if self.rng.int(0, 3) == 1 { 2 } else { 1 };
                 self.hit_target = false;
                 self.beam = None;
@@ -2570,7 +2604,7 @@ impl Ray {
             3 => self.laser2_aim(&t, dt),
             4 => {
                 self.play(0x7E, 0.0, 1.0);
-                self.fx_stop.push(4);
+                self.fx_stop.push((4, 30.0));
                 if self.beam.is_none() {
                     self.laser_flag();
                 }

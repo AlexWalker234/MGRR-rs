@@ -349,8 +349,9 @@ pub fn resolve(
                 continue;
             }
             let root = tf.to_matrix();
+            let ray = brain.ray();
             let touched = enemy.hit_bodies.iter().find(|hb| {
-                anim.bone_world(hb.bone).is_some_and(|b| match hb.capsule {
+                ray.is_none_or(|r| r.hurtbox_on(&hb.part)) && anim.bone_world(hb.bone).is_some_and(|b| match hb.capsule {
                     // RAY's capsule bodies.
                     Some((ca, cb, r)) => {
                         let m = root * b;
