@@ -4832,7 +4832,7 @@
 0x00B7AD20	not started	
 0x00B7AD80	not started	
 0x00B7AD90	not started	
-0x00B7ADE0	not started	
+0x00B7ADE0	not started	raiden: Pl0000 velocity integrator (located)
 0x00B7B200	not started	
 0x00B7B230	not started	
 0x00B7B270	not started	
@@ -5002,7 +5002,7 @@
 0x00B81740	not started	
 0x00B81760	not started	
 0x00B817A0	not started	
-0x00B817C0	not started	
+0x00B817C0	translated	raiden: LandingStatePl0010 init
 0x00B817F0	not started	
 0x00B81830	not started	
 0x00B81850	not started	
@@ -5430,8 +5430,8 @@
 0x00B90CC0	not started	
 0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
 0x00B90DF0	not started	
-0x00B90E10	not started	
-0x00B90EA0	not started	
+0x00B90E10	not started	raiden: DeadStatePl0010 init (free-run exit flag)
+0x00B90EA0	not started	raiden: DeadStatePl0010 execute
 0x00B90EF0	not started	
 0x00B90F20	not started	
 0x00B90F40	not started	
@@ -5546,7 +5546,7 @@
 0x00B94460	not started	
 0x00B944B0	not started	
 0x00B944E0	not started	
-0x00B94500	not started	
+0x00B94500	not started	raiden: jump request (located)
 0x00B94640	not started	
 0x00B94770	not started	
 0x00B94790	not started	
@@ -5564,7 +5564,7 @@
 0x00B95330	not started	
 0x00B953A0	not started	
 0x00B954D0	not started	
-0x00B95720	translated	
+0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	not started	
 0x00B95E30	not started	
 0x00B95E80	not started	
@@ -5597,7 +5597,7 @@
 0x00BA9400	not started	
 0x00BA94B0	not started	
 0x00BA9540	not started	
-0x00BA95E0	not started	
+0x00BA95E0	replaced	raiden: BodyStatePl0010 (free-run entry state; port enters Act::NinjaRun)
 0x00BA9690	not started	
 0x00BA97C0	not started	
 0x00BA98F0	not started	
@@ -5630,9 +5630,9 @@
 0x00BABA60	translated	
 0x00BABBC0	translated	
 0x00BABCA0	not started	
-0x00BABD30	not started	
-0x00BAC1F0	not started	
-0x00BAC290	not started	
+0x00BABD30	partial	raiden: LandingStatePl0010 enter (wall-ahead 0x6F, parkour units not)
+0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
+0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
 0x00BAC320	not started	
 0x00BAC460	not started	
 0x00BAC520	not started	
@@ -5831,9 +5831,12 @@
 0x00BBE290	not started	
 0x00BBED70	not started	
 0x00BBEF10	translated	raiden: walk action 2
-0x00BBF3B0	not started	
+0x00BBF3B0	not started	raiden: jump input (located)
+0x00BBF670	not started	raiden: action jump 4 (located: docs/player.md)
 0x00BC0180	not started	
 0x00BC02D0	not started	
+0x00BC03D0	not started	raiden: fall action 0xB (located)
+0x00BC0630	not started	raiden: landing action 0xC (located)
 0x00BC15F0	not started	
 0x00BC1D10	not started	
 0x00BC27A0	partial	
@@ -5876,7 +5879,7 @@
 0x00BCA480	not started	
 0x00BCA620	not started	
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
-0x00BCAA10	not started	
+0x00BCAA10	partial	raiden: LandingStatePl0010 update
 0x00BCAC70	not started	
 0x00BCADE0	not started	
 0x00BCAEE0	not started	
@@ -5980,7 +5983,7 @@
 0x00BDE9A0	translated	
 0x00BDEB40	not started	
 0x00BDEE30	translated	
-0x00BDF1A0	not started	
+0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	not started	
 0x00BDF470	not started	
 0x00BDF590	not started	
@@ -6171,7 +6174,7 @@
 0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
 0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
-0x00C0F180	not started	
+0x00C0F180	not started	raiden: landing input (located)
 0x00C0F330	not started	
 0x00C0F520	not started	
 0x00C0F6D0	not started	

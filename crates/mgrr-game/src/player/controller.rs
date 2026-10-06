@@ -95,6 +95,8 @@ pub mod anim {
     pub const NINJA_FALL: u32 = 115;
     pub const LAND: u32 = 103;
     pub const LAND_HIGH: u32 = 101;
+    /// `0x6E` `6024`: the hard landing (`0x00BABD30`).
+    pub const LAND_HARD: u32 = 110;
     pub const NINJA_LAND: u32 = 100;
     pub const VAULT_LOW: [u32; 2] = [164, 165];
     pub const VAULT_MIDDLE: [u32; 2] = [130, 131];
@@ -438,6 +440,14 @@ pub struct Controller {
     ground_vel: Vec3,
     /// Height the current fall started from.
     fall_from: f32,
+    /// The landing's unit (`LandingStatePl0010 +0x30`; `None` = kept the
+    /// air motion).
+    land_unit: Option<u32>,
+    /// `+0x41C0`: the last ground point `GroundTest` hit (`0x00B95720`).
+    last_ground: Vec3,
+    /// `+0x41E8`: the signed distance from `last_ground` while no ground is
+    /// in reach (negative below it).
+    ground_drop: f32,
     vault_side: usize,
     /// Health 0..1 (HUD).
     pub life: f32,
@@ -602,6 +612,11 @@ pub const ZANDATSU_SHORT_HEIGHT: f32 = 1.8;
 /// the proxy radius 0.5 m below the feet) within `DAT_01640A9C` = 0.36 m.
 pub const JUMP_LAND_PROBE: f32 = 0.36;
 pub const GROUND_TEST_DEPTH: f32 = 0.5;
+/// `LandingStatePl0010_enter` (`0x00BABD30`): the hard landing `0x6E` when
+/// the signed distance from the last ground `GroundTest` found to Raiden
+/// (`+0x41E8`, negative below it, `0x00B95720`) is under −1.5 m
+/// (`DAT_0163DFAC`).
+pub const HARD_LANDING_DROP: f32 = -1.5;
 
 pub fn wrap_angle(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
@@ -663,6 +678,9 @@ impl Controller {
             air_vel: Vec3::ZERO,
             ground_vel: Vec3::ZERO,
             fall_from: pos.y,
+            last_ground: pos,
+            land_unit: None,
+            ground_drop: 0.0,
             vault_side: 0,
             life: 1.0,
             tick: 0,
@@ -1557,21 +1575,39 @@ impl Controller {
                 self.play_id(if ninja { anim::NINJA_FALL } else { anim::FALL }, 5.0);
             }
             Act::Land => {
-                let height = self.fall_from - self.body.pos.y;
-                let ninja = matches!(prev, Act::Jump { ninja: true } | Act::Fall { ninja: true }) && self.moving(pad) && pad.held(action::NINJA_RUN);
-                let id = if ninja {
-                    anim::NINJA_LAND
-                } else if height > self.lib.constants.freerun("kThresholdHeightOfSpecialLanding", 10.0) * 0.4 {
-                    anim::LAND_HIGH
-                } else {
-                    anim::LAND
+                // `LandingStatePl0010_enter` (`0x00BABD30`): `0x67` `0033`;
+                // stick and ninja-run button → `0x64` `6023`; else out of the
+                // ninja air units (`0x73` / `0x5E`) `0x65` `0034`; a drop of
+                // more than 1.5 m below the last ground → `0x6E` `6024`, or
+                // `0x65` standing. A motion whose `cancelToLanding` is 0
+                // keeps playing. Not ported: the wall-ahead variants `0x6F`
+                // (`+0x4250` / `+0x4268`), the parkour-state units.
+                let run_held = self.moving(pad) && pad.held(action::NINJA_RUN);
+                let cur = self.player.name().to_string();
+                let unit_of = |c: &Self, ids: &[u32]| ids.iter().any(|&u| c.lib.map.get(u).is_some_and(|m| m.motion == cur));
+                let mut id = anim::LAND;
+                if run_held {
+                    id = anim::NINJA_LAND;
+                } else if unit_of(self, &[0x73, 0x5E]) {
+                    id = anim::LAND_HIGH;
+                }
+                if self.ground_drop < HARD_LANDING_DROP {
+                    id = if self.moving(pad) { anim::LAND_HARD } else { anim::LAND_HIGH };
+                }
+                let keep = self.lib.map.units.values().any(|u| u.motion == cur && !u.cancel_to_landing);
+                if !keep {
+                    self.play_id(id, 2.0);
+                }
+                // The landing's dust by its unit (`FUN_00AA92C0`): `0x67` →
+                // 15, `0x64` / `0x65` → 7, `0x6E` → 8 (9 with the stick and
+                // the button).
+                let est = match id {
+                    anim::LAND => 15,
+                    anim::LAND_HARD => if run_held { 9 } else { 8 },
+                    _ => 7,
                 };
-                self.play_id(id, 2.0);
-                // `LandingStatePl0010_enter` (`0x00BABD30`): the landing's
-                // dust by its unit (`0x64` / `0x65` → EST 7, the ground call
-                // `0x7109`; `0x67` → EST 15, the same call).
-                let est = if id == anim::LAND { 15 } else { 7 };
                 self.fx.push(FxEvent { est, at: FxAt::Root });
+                self.land_unit = if keep { None } else { Some(id) };
             }
             Act::Vault => {}
             Act::Attack { chain, step } => {
@@ -2067,6 +2103,16 @@ impl Controller {
                 self.slow.hit_stop(2.0, rate);
             }
         }
+        // `Pl0010::GroundTest` (`0x00B95720`): a hit within 0.5 m below
+        // the feet keeps its point; without one the signed distance to the
+        // last point (negative below it) — the landing reads it.
+        match physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH) {
+            Some(d) => self.last_ground = self.body.pos - Vec3::Y * d,
+            None => {
+                let v = self.body.pos - self.last_ground;
+                self.ground_drop = if v.y < 0.0 { -v.length() } else { v.length() };
+            }
+        }
         let k = self.lib.constants.clone();
         let moving = self.moving(pad);
         let dir = Self::stick_dir(pad, cam_yaw).filter(|_| moving);
@@ -2129,7 +2175,31 @@ impl Controller {
                     _ => {}
                 }
             }
-            Act::Land | Act::NinjaStop => {
+            Act::Land => {
+                // `LandingStatePl0010` (`0x00BDF1A0` / `0x00BCAA10`): with the
+                // stick and the ninja-run button the run starts at once out
+                // of `0x67` / `0x65` (not `0x64` / `0x6E`: at their end);
+                // `0x64` without them goes to idle at once. Without the
+                // button (Raiden is back in the actions: the landing action's
+                // input `0x00C0F180`) attacks / jumps / Blade Mode take over
+                // any time, movement at the move-cancel window or the unit's
+                // cancel frame.
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                let ended = self.player.finished() || self.land_unit.is_none();
+                let quick = !matches!(self.land_unit, Some(anim::NINJA_LAND) | Some(anim::LAND_HARD));
+                let (f0, _) = self.player.flags();
+                let move_ok = f0 & flag0::MOVE_CANCEL != 0 || self.cancel_frame_reached();
+                if run_held && (quick || ended) {
+                    self.enter(Act::NinjaRun, pad, cam_yaw);
+                } else if self.land_unit == Some(anim::NINJA_LAND) && !run_held {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if let Some(next) = self.ground_choice(pad).filter(|n| *n != Act::NinjaRun && (!matches!(n, Act::Walk | Act::Run) || move_ok)) {
+                    self.enter(next, pad, cam_yaw);
+                } else if ended {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+            Act::NinjaStop => {
                 let (f0, _) = self.player.flags();
                 let unit_cancel = self.cancel_frame_reached();
                 if (f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) && self.ground_choice(pad).is_some() {
@@ -2138,8 +2208,7 @@ impl Controller {
                 } else if self.player.finished() && !(self.act == Act::NinjaStop && self.prologue && self.drawn && self.player.overlay.is_some()) {
                     // (`0x00BAB570`: in the prologue the stop's end waits
                     // for the sheathe on layer 3 to end, or the blade in.)
-                    let next = if self.act == Act::Land && moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
-                    self.enter(next, pad, cam_yaw);
+                    self.enter(Act::Idle, pad, cam_yaw);
                 }
             }
             Act::NinjaRun => {

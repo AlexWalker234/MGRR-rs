@@ -147,6 +147,34 @@ start has less than 2 frames left, stops by the blade and the foot (`0x00B8AFD0`
 then the action ends into idle. Turning `vtable +0x308(0.3, 0.1°, 30°)` (flag `0x10`:
 0.05 / 5°). Not yet: `+0x9A4` (run start without blend), `0x00B895D0` at the run loop.
 
+**Landing** *(exe, `LandingStatePl0010` enter `0x00BABD30`, execute `0x00BDF1A0`,
+update `0x00BCAA10`)*: the unit is `0x67` `0033`; with the stick and the ninja-run
+button `0x64` `6023`; else out of the ninja air units (`0x73` / `0x5E`) `0x65` `0034`;
+when the signed distance from the last ground `Pl0010::GroundTest` hit (`+0x41C0`) to
+Raiden (`+0x41E8`, negative below, `0x00B95720`) is under −1.5 m the hard landing
+`0x6E` `6024` (or `0x65` standing); a motion whose map `cancelToLanding` is 0 keeps
+playing. Dust: `0x67` → EST 15, `0x64` / `0x65` → 7, `0x6E` → 8 / 9 (with stick and
+button). With stick and button the run starts at once out of `0x67` / `0x65`, at the
+end of `0x64` / `0x6E`; `0x64` without them goes to idle at once. Not ported: the
+wall-ahead `0x6F` (`+0x4250` / `+0x4268`), the parkour states' units.
+
+**The action jump** *(exe, located, not translated)*: without the ninja-run button
+Raiden jumps with `Pl0000` action 4 (`0x00BBF670`, request `0x00B94500`, input
+`0x00BBF3B0`), not `JumpStatePl0010`: take-off `0x5C` `0030` (blend 2), then `0x5F`
+`0031` with a velocity (`+0x890`): 0.12 m a frame along the stick (`DAT_0163CFA0`),
+up `0.03` a frame plus `0.03` a frame (`+0x920`) while the button is held, for at most
+7 frames and at least 4 (`+0x924` = 7, released below 3 stops it); every frame Pl0000's
+integrator (`0x00B7ADE0`, vtable `+0x33C` gate) takes `+0x8A8` = 0.01 a frame off the
+rise (clamped at 0 at the apex), then falls by `(vy − 0.01·dt)·0.999^dt` (`·0.05` and
+`0.99^dt` during the hang `+0x3BC8`); air steering eases toward the stick ×0.9 a frame
+(×0.93 toward 0 without it). Its end requests the fall action `0xB` (`0x00BC03D0`, unit
+`0x75` `0032`), which lands into action `0xC` (`0x00BC0630`): `0x67` `0033`; `0x6D`
+`0034` (long cancel) when the landing speed `+0x2C60` ≤ −0.32 m a frame; `0x66` `0036`
+running past 900 (then the run without blend, `+0x9A4`); `0x6F` `0035` at ≤ −0.9;
+drawn `0x77`..`0x7A` (`0240`..`0243`); blend 3; EST 15. The port still jumps with the
+free-run jump state for both (whether the engine adds `0031`'s root lift on top of the
+action's velocity was not traced).
+
 **Turning** *(exe)*: the player's turn (`Pl0000` vtable +0x308,
 `Pl0000_turnToward` `0x00A984B0`, called from `Pl0000_applyTurn` `0x00B8A370` toward the target
 yaw of `Pl0000_updateTargetYaw` `0x00B8AF00`, camera-relative stick) uses
