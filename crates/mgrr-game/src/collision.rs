@@ -339,6 +339,27 @@ impl CollisionWorld {
         n
     }
 
+    /// The battle areas' electromagnetic barriers (`<room>_bar_*`, e.g.
+    /// `ra03_bar_ATARI_COL`).
+    pub fn barrier(b: &BodyInfo) -> bool {
+        b.name.contains("_bar_")
+    }
+
+    /// Switches the bodies `pick` accepts on or off; how many changed.
+    pub fn set_bodies(&mut self, pick: impl Fn(&BodyInfo) -> bool, enabled: bool) -> usize {
+        if self.disabled.len() < self.bodies.len() {
+            self.disabled.resize(self.bodies.len(), false);
+        }
+        let mut n = 0;
+        for (b, d) in self.bodies.iter().zip(self.disabled.iter_mut()) {
+            if pick(b) && *d == enabled {
+                *d = !enabled;
+                n += 1;
+            }
+        }
+        n
+    }
+
     /// Whether body `body` is switched off.
     pub fn body_disabled(&self, body: u32) -> bool {
         self.disabled.get(body as usize).copied().unwrap_or(false)
@@ -569,6 +590,12 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         }
     }
     world.build();
+    // The battle areas' barriers stand only while a trigger's
+    // `BattleAreaOn` (0x92) holds them (`BattleAreaOff` 0x93 drops them).
+    let bars = world.set_bodies(CollisionWorld::barrier, false);
+    if bars > 0 {
+        info!("collision: {bars} battle-area barrier bodies held off until BattleAreaOn");
+    }
     info!(
         "collision: {} triangles from {} bodies ({} placed objects) in {:.2} s",
         world.tris.len(),

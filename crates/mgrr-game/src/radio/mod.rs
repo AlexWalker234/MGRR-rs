@@ -216,6 +216,8 @@ fn run_triggers(
     audio: Option<Res<GameAudio>>,
     mut ui: ResMut<UiState>,
     mut scene: ResMut<crate::movie::SceneCalls>,
+    mut corps_req: ResMut<crate::enemy::CorpsRequests>,
+    mut world: Option<ResMut<crate::collision::CollisionWorld>>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -273,6 +275,13 @@ fn run_triggers(
     for o in outs {
         match o {
             Out::Tutorial(t) => tutorial.push(t),
+            Out::EnemyByNumber(p) => corps_req.0.push(p.first().copied().unwrap_or(0) as usize),
+            // DEVIATION: the area → barrier link is not traced; every
+            // `_bar_` body follows the areas (R-00 has one, area 1).
+            Out::BattleArea { area, on } => {
+                let n = world.as_mut().map_or(0, |w| w.set_bodies(crate::collision::CollisionWorld::barrier, on));
+                info!("battle area {area} {}: {n} barrier bodies", if on { "on" } else { "off" });
+            }
             Out::CodecStart(name) => {
                 if radio.codec.start(&name, &mut host) {
                     info!("radio {:.2}s: start {name}", now);
