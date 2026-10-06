@@ -518,6 +518,20 @@ pub struct Lean {
 /// `+0x54` = 60, `_DAT_0163B958`).
 pub const LEAN_RANGE: f32 = 60.0;
 
+/// Blade Mode's held-blade pose (`0x00BD6860`): two 361-frame motions
+/// indexed by the blade angle (frame = degrees), `near` (`8032`, map
+/// `0x527`) and `far` (`8030`, `0xEF`), held at `angle`. With the stick
+/// `amount` (`ZangekiHold` `+0x78`) up to 0.5 the near pose weighs `amount`
+/// against the stance's `1 − 2·amount`; above, the node "ZangekiHold"
+/// blends near → far by `2·amount − 1`.
+#[derive(Clone)]
+pub struct AnglePose {
+    pub near: Track,
+    pub far: Track,
+    pub angle: f32,
+    pub amount: f32,
+}
+
 /// Plays motions with cross-fades and reports root motion, sounds and
 /// windows per step.
 #[derive(Default)]
@@ -532,6 +546,8 @@ pub struct MotionPlayer {
     pub steps_fired: Vec<u8>,
     /// The blend node around `cur` (ninja run leans); a new `play` drops it.
     pub lean: Option<Lean>,
+    /// Blade Mode's held-blade pose over `cur` (set every tick while held).
+    pub angle_pose: Option<AnglePose>,
     /// Blend the root motion through cross-fades too (Raiden).
     pub blend_root: bool,
     /// `Skeleton::mirror_map` of the skeleton posed last.
@@ -784,6 +800,23 @@ impl MotionPlayer {
                 let centre = out.clone();
                 out.blend_from(&centre, &side, w.abs());
                 self.side = side;
+            }
+        }
+        if let Some(h) = &self.angle_pose {
+            let frame = h.angle.clamp(0.0, h.near.last_frame());
+            let mut near = Pose::default();
+            h.near.motion.sample(skeleton, frame, &mut near);
+            let a = h.amount.clamp(0.0, 1.0);
+            if a <= 0.5 {
+                // The near pose at weight a over the stance at 1 − 2a
+                // (normalised).
+                let w = if a > 0.0 { a / (a + (1.0 - 2.0 * a)) } else { 0.0 };
+                let stance = out.clone();
+                out.blend_from(&stance, &near, w);
+            } else {
+                let mut far = Pose::default();
+                h.far.motion.sample(skeleton, frame.min(h.far.last_frame()), &mut far);
+                out.blend_from(&near, &far, (2.0 * a - 1.0).min(1.0));
             }
         }
         if let Some((prev, elapsed, dur)) = &self.fade {

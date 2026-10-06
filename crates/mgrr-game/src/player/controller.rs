@@ -1664,6 +1664,9 @@ impl Controller {
         // camera sits behind him, or the auto-target when one is within
         // reach (subsystem 13; the exe's aim at a target was not traced).
         self.yaw = self.target_yaw(BLADE_TARGET_RANGE).unwrap_or(cam_yaw);
+        if let Some(b) = self.blade.as_mut() {
+            b.aim_yaw = self.yaw;
+        }
         self.play_id(blade::anim::READY, 3.0);
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
@@ -1679,6 +1682,7 @@ impl Controller {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
         self.blade = None;
+        self.player.angle_pose = None;
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Exit".into()));
         self.enter(Act::Idle, pad, cam_yaw);
@@ -1761,6 +1765,14 @@ impl Controller {
         let stick = blade::cut_stick(pad.right);
         let stick_out = stick.x.abs() + stick.y.abs() > blade::HOLD_STICK;
         let Some(b) = self.blade.as_mut() else { return };
+        // `ZangekiNormal` (`0x00BF1190` → `0x00BD5F40`): the aim, and
+        // Raiden facing it (`0x00BD2570`).
+        if !pad.held(crate::input::pad::L3) {
+            b.aim(pad.left);
+        }
+        let aim_yaw = b.aim_yaw;
+        self.yaw = aim_yaw;
+        let Some(b) = self.blade.as_mut() else { return };
         // The pending request: (priority, what).
         #[derive(Clone, Copy)]
         enum Req {
@@ -1773,6 +1785,7 @@ impl Controller {
             Tate,
         }
         let mut req: Option<(u32, Req)> = None;
+        let mut hold_pose: Option<(f32, f32)> = None;
         let mut ask = |p: u32, r: Req| {
             if req.is_none_or(|(q, _)| p >= q) {
                 req = Some((p, r));
@@ -1810,6 +1823,7 @@ impl Controller {
                     if !b.hold_tick(pad.right) {
                         ask(25, Req::Idle);
                     }
+                    hold_pose = Some((b.angle, b.hold));
                 } else if stick_out {
                     ask(25, Req::Hold);
                 }
@@ -1871,6 +1885,21 @@ impl Controller {
                     ask(25, Req::Idle);
                 }
             }
+        }
+        // `0x00BD6860`: the held blade's pose by angle while holding.
+        match hold_pose {
+            Some((angle, amount)) => {
+                if self.player.angle_pose.is_none() {
+                    if let (Some(near), Some(far)) = (self.unit_track(blade::anim::HOLD_NEAR), self.unit_track(blade::anim::HOLD_FAR)) {
+                        self.player.angle_pose = Some(crate::player::motion::AnglePose { near, far, angle, amount });
+                    }
+                }
+                if let Some(h) = self.player.angle_pose.as_mut() {
+                    h.angle = angle;
+                    h.amount = amount;
+                }
+            }
+            None => self.player.angle_pose = None,
         }
         match req.map(|(_, r)| r) {
             None => {}

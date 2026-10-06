@@ -5357,8 +5357,8 @@
 0x00B8B920	not started	
 0x00B8B9C0	not started	
 0x00B8BB10	not started	
-0x00B8BB40	translated	
-0x00B8BBB0	not started	
+0x00B8BB40	translated	Blade Mode
+0x00B8BBB0	translated	Blade Mode
 0x00B8BCD0	not started	
 0x00B8BD70	not started	
 0x00B8BE20	not started	
@@ -5517,7 +5517,7 @@
 0x00B91C60	not started	
 0x00B91CC0	not started	
 0x00B92A30	not started	
-0x00B92AF0	not started	
+0x00B92AF0	translated	Blade Mode
 0x00B92BE0	not started	
 0x00B92C60	not started	
 0x00B92CC0	not started	
@@ -5710,7 +5710,7 @@
 0x00BB2930	not started	
 0x00BB29C0	not started	
 0x00BB2AB0	not started	
-0x00BB2B40	not started	
+0x00BB2B40	partial	Blade Mode
 0x00BB2BC0	not started	
 0x00BB2E30	not started	
 0x00BB2F50	partial	
@@ -5749,7 +5749,7 @@
 0x00BB56A0	not started	
 0x00BB5830	not started	
 0x00BB5E40	not started	
-0x00BB5FA0	not started	
+0x00BB5FA0	translated	Blade Mode
 0x00BB60B0	not started	
 0x00BB60C3	not started	
 0x00BB61B0	not started	
@@ -5773,13 +5773,13 @@
 0x00BB6DA0	not started	
 0x00BB6E70	not started	
 0x00BB7470	not started	
-0x00BB7550	not started	
+0x00BB7550	partial	Blade Mode
 0x00BB75F0	partial	
 0x00BB8000	not started	
-0x00BB8110	not started	
-0x00BB85C0	not started	
+0x00BB8110	partial	Blade Mode
+0x00BB85C0	partial	Blade Mode
 0x00BB8640	not started	
-0x00BB8850	not started	
+0x00BB8850	partial	Blade Mode
 0x00BB88D0	not started	
 0x00BB8AE0	not started	
 0x00BB8D00	not started	
@@ -5794,19 +5794,19 @@
 0x00BB98C0	not started	
 0x00BB9B10	not started	
 0x00BB9F50	not started	
-0x00BBAD20	not started	
-0x00BBAED0	not started	
-0x00BBAF90	not started	
+0x00BBAD20	translated	Blade Mode
+0x00BBAED0	translated	Blade Mode
+0x00BBAF90	translated	Blade Mode
 0x00BBB050	not started	
 0x00BBB3A0	not started	
-0x00BBB430	not started	
+0x00BBB430	partial	Blade Mode
 0x00BBB500	not started	
 0x00BBB570	not started	
-0x00BBB5E0	not started	
-0x00BBBC20	not started	
+0x00BBB5E0	translated	Blade Mode
+0x00BBBC20	translated	Blade Mode
 0x00BBBEF0	not started	
 0x00BBC000	not started	
-0x00BBC0E0	not started	
+0x00BBC0E0	partial	Blade Mode
 0x00BBC2A0	not started	
 0x00BBC310	not started	
 0x00BBC390	not started	
@@ -5818,8 +5818,8 @@
 0x00BBC850	not started	
 0x00BBC8F0	not started	
 0x00BBC960	not started	
-0x00BBC9F0	not started	
-0x00BBCB90	not started	
+0x00BBC9F0	translated	Blade Mode
+0x00BBCB90	translated	Blade Mode
 0x00BBCC50	not started	
 0x00BBCD20	not started	
 0x00BBCE40	not started	
@@ -5915,9 +5915,9 @@
 0x00BCFF40	not started	
 0x00BD0590	not started	
 0x00BD1D40	not started	
-0x00BD2460	not started	
-0x00BD2570	not started	
-0x00BD2F70	not started	
+0x00BD2460	partial	Blade Mode
+0x00BD2570	partial	Blade Mode
+0x00BD2F70	partial	Blade Mode
 0x00BD3340	not started	
 0x00BD3610	not started	
 0x00BD3620	not started	
@@ -5925,19 +5925,19 @@
 0x00BD37F0	not started	
 0x00BD3910	not started	
 0x00BD39D0	not started	
-0x00BD3AF0	not started	
-0x00BD43F0	translated	
+0x00BD3AF0	translated	Blade Mode
+0x00BD43F0	translated	Blade Mode
 0x00BD5700	partial	
 0x00BD5D10	not started	
-0x00BD5F40	not started	
-0x00BD61B0	not started	
+0x00BD5F40	translated	Blade Mode
+0x00BD61B0	translated	Blade Mode
 0x00BD6370	not started	
 0x00BD6530	not started	
 0x00BD6680	not started	
-0x00BD6860	not started	
+0x00BD6860	partial	Blade Mode
 0x00BD6CA0	not started	
-0x00BD6DD0	not started	
-0x00BD6EB0	not started	
+0x00BD6DD0	translated	Blade Mode
+0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	not started	
 0x00BD7600	not started	
 0x00BD7640	not started	
@@ -5998,27 +5998,27 @@
 0x00BE11B0	not started	
 0x00BE1300	not started	
 0x00BE1450	not started	
-0x00BE1500	not started	
-0x00BE18E0	not started	
+0x00BE1500	partial	Blade Mode
+0x00BE18E0	partial	Blade Mode
 0x00BE2090	not started	
-0x00BE2410	not started	
-0x00BE2560	not started	
+0x00BE2410	partial	Blade Mode
+0x00BE2560	partial	Blade Mode
 0x00BE32A0	not started	
 0x00BE34F0	not started	
 0x00BE3740	not started	
 0x00BE3990	not started	
 0x00BE3BE0	not started	
 0x00BE3E30	not started	
-0x00BE3E60	not started	
-0x00BE3F10	not started	
+0x00BE3E60	partial	Blade Mode
+0x00BE3F10	partial	Blade Mode
 0x00BE4030	not started	
-0x00BE4C10	not started	
-0x00BE4D00	not started	
+0x00BE4C10	partial	Blade Mode
+0x00BE4D00	partial	Blade Mode
 0x00BE5120	not started	
-0x00BE5280	not started	
-0x00BE5640	not started	
-0x00BE5C40	not started	
-0x00BE6000	not started	
+0x00BE5280	partial	Blade Mode
+0x00BE5640	partial	Blade Mode
+0x00BE5C40	partial	Blade Mode
+0x00BE6000	partial	Blade Mode
 0x00BE6600	not started	
 0x00BE6620	partial	
 0x00BE6C90	not started	
@@ -6046,8 +6046,8 @@
 0x00BEF4C0	partial	
 0x00BF0530	partial	
 0x00BF0C10	not started	
-0x00BF1190	not started	
-0x00BF1210	not started	
+0x00BF1190	partial	Blade Mode
+0x00BF1210	partial	Blade Mode
 0x00BF1BA0	not started	
 0x00BF24F0	not started	
 0x00BF25D0	not started	
@@ -6751,7 +6751,7 @@
 0x00D82360	not started	
 0x00D823A0	not started	
 0x00D82410	not started	
-0x00D82510	not started	
+0x00D82510	translated	Blade Mode
 0x00D82530	not started	
 0x00D825C0	not started	
 0x00D825D0	not started	

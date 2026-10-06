@@ -59,6 +59,10 @@ pub mod anim {
     pub const READY: u32 = 237;
     /// Blade Mode stance loop: `8009` (map 235, loop).
     pub const IDLE: u32 = 235;
+    /// The held blade's angle poses (`0x00BD6860`): `8032` (map `0x527`) and
+    /// `8030` (`0xEF`), 361 frames, frame = the angle in degrees.
+    pub const HOLD_NEAR: u32 = 0x527;
+    pub const HOLD_FAR: u32 = 0xEF;
 }
 
 /// Horizontal cuts (light attack), `+0x318` (`0x00BF1210`), degrees.
@@ -87,6 +91,12 @@ pub const FLICK_LENGTH: f32 = 750.0;
 pub const FLICK_CENTRE: f32 = 50.0;
 /// ... in fewer than this many samples.
 pub const FLICK_SAMPLES: usize = 5;
+/// `0x00BD5F40`: the aim stick's rate (radians a frame per stick unit,
+/// `0x0164970C`) at camera sensitivity 5 (`0x00DA7500` / `0x00DA7570` = 1).
+pub const AIM_RATE: f32 = 2.4e-5;
+/// `0x00BD5F40` (called by `ZangekiNormal` with 35 / −40): the aim pitch's
+/// limits, degrees.
+pub const AIM_PITCH: (f32, f32) = (-40.0, 35.0);
 /// `0x00BD6DD0`: the cut stick beyond this (`|x| + |y|`) holds the blade
 /// at its angle (`ZangekiHold`, 0x36).
 pub const HOLD_STICK: f32 = 200.0;
@@ -311,6 +321,8 @@ pub struct Blade {
     /// The current slash's next action (`+0x54` of `ZangekiCut`, `+0x48` /
     /// `+0x4C` of Yoko / Tate): decided once, done when the gate opens.
     pub next: Option<Next>,
+    /// The aim yaw (`+0x378`): Raiden faces it (`0x00BD2570`).
+    pub aim_yaw: f32,
     /// The aim pitch `+0x374` of the state context (radians, ±84°): set
     /// by the Blade Mode aim stick (`0x00BD5F40` → `0x00B8BB40`), not
     /// ported (stays 0).
@@ -348,6 +360,7 @@ impl Blade {
             hit_wait: 0.0,
             hit_gate: true,
             next: None,
+            aim_yaw: 0.0,
             pitch: 0.0,
         }
     }
@@ -437,6 +450,19 @@ impl Blade {
         slow.start(180.0, player, world, flag, ease);
     }
 
+    /// `0x00BD5F40`: the aim stick (the left stick; the right one when the
+    /// sticks are swapped, `DAT_01B77E30` 1 / 3) turns the aim: yaw −= x · k,
+    /// pitch += y · k, the pitch held within −40°..35°. Skipped while L3 is
+    /// held (that moves Raiden, `ZangekiMove`) or a cut's slot is busy
+    /// (`+0x2F4`).
+    pub fn aim(&mut self, stick: Vec2) {
+        let k = AIM_RATE;
+        self.aim_yaw = wrap_angle(self.aim_yaw - stick.x * k);
+        let p = wrap_angle(self.pitch + stick.y * k);
+        let (lo, hi) = (AIM_PITCH.0.to_radians(), AIM_PITCH.1.to_radians());
+        self.pitch = p.clamp(lo, hi).clamp(-PITCH_LIMIT, PITCH_LIMIT);
+    }
+
     /// `0x00BBAF90`: the next horizontal cut's angle (`+0x318`).
     pub fn next_yoko(&mut self) -> f32 {
         let a = YOKO_ANGLES[self.yoko % YOKO_ANGLES.len()];
@@ -459,6 +485,18 @@ pub enum Next {
     Cut((Vec2, Vec2), bool),
     Yoko,
     Tate,
+}
+
+/// `0x00DDBA30`: an angle wrapped into −π..π.
+fn wrap_angle(a: f32) -> f32 {
+    let t = std::f32::consts::TAU;
+    let mut a = a % t;
+    if a > std::f32::consts::PI {
+        a -= t;
+    } else if a < -std::f32::consts::PI {
+        a += t;
+    }
+    a
 }
 
 /// `0x00BBC9F0`: the cut stick along its direction with its length
