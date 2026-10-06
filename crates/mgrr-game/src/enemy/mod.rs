@@ -237,6 +237,61 @@ pub fn trigger_corps(trg: &mgrr_formats::trg::Trg) -> Vec<usize> {
 #[derive(Resource, Debug, Default)]
 pub struct CorpsRequests(pub Vec<usize>, pub Vec<usize>);
 
+/// The enemy messages' ids (`0x01D64334`: name hash → id, filled in this
+/// order by the static initialiser `0x014B13F0`; `MSG_ESCAPE_DIVE_KOGEKKO`
+/// goes elsewhere).
+pub const MESSAGES: [(&str, u8); 35] = [
+    ("MSG_UP_CAUTIONLV1", 0x1),
+    ("MSG_UP_CAUTIONLV2", 0x2),
+    ("MSG_PL_FOUND", 0x3),
+    ("MSG_EM0040_DEAD", 0x4),
+    ("MSG_ARMORED_CAR_OPENED", 0x5),
+    ("MSG_ARMORED_CAR_GETTINGOFF", 0x6),
+    ("MSG_START_GENERATE", 0x7),
+    ("MSG_START_ESCAPE", 0x8),
+    ("MSG_PL_FIRE_ROCKET", 0x9),
+    ("MSG_START_ATTACK", 0xa),
+    ("MSG_INITMOVE_START", 0xb),
+    ("MSG_GATHERING_KOGEKKO", 0xc),
+    ("MSG_GATHERING_KOGEKKO_GIVE", 0xd),
+    ("MSG_GATHERING_KOGEKKO_WALL", 0xe),
+    ("MSG_GIVE_ARM_KOGEKKO", 0xf),
+    ("MSG_BATTLE_OFF", 0x10),
+    ("MSG_STAGE_ACTION", 0x11),
+    ("MSG_NEED_HELP", 0x12),
+    ("MSG_THROW_START_KOGEKKO", 0x13),
+    ("MSG_CLING_START_KOGEKKO", 0x14),
+    ("MSG_CHANGE_PATROL_PATH", 0x15),
+    ("MSG_KILL_THE_HOSTAGE", 0x16),
+    ("MSG_EM_RPG_FIRE", 0x17),
+    ("MSG_EM_JUMPDOWN", 0x18),
+    ("MSG_EM_BEZIER_JUMPDOWN", 0x19),
+    ("MSG_EM_BOMB_REQUEST", 0x1a),
+    ("MSG_EM_WAKE_UP", 0x1b),
+    ("MSG_EM_RESET_TYPE", 0x1c),
+    ("MSG_EM_STEALTH_EXIT", 0x1d),
+    ("MSG_EM_SET_CAUTION_NOMOVE", 0x1e),
+    ("MSG_EM_RESET_CAUTION_NOMOVE", 0x1f),
+    ("MSG_EM_GRA_ROBO_CHANGE", 0x20),
+    ("MSG_EM_TO_PATROL", 0x21),
+    ("MSG_EM_CONVERSATION_START", 0x22),
+    ("MSG_EM_CONVERSATION_START2", 0x23),
+];
+
+/// A message's id by name (`MESSAGES`).
+pub fn message_id(name: &str) -> Option<u8> {
+    MESSAGES.iter().find(|m| m.0 == name).map(|m| m.1)
+}
+
+/// Messages to enemies from the phase triggers (`cActEmMsgDirectByNumber`
+/// `0x00C88350` → the enemy manager's queue `0x00C5E350`): (id, corps,
+/// group, member) = the target words `[3..5]` of the message (the group
+/// messages of `0x00A85670` put −1 / −2 there). *Inferred*: the queue's
+/// dispatch was not traced; a message reaches the corps' members of that
+/// `GroupList` and `SetNo` (negative = any) on the next tick.
+#[derive(Resource, Debug, Default)]
+pub struct EnemyMessages(pub Vec<(u8, usize, i32, i32)>);
+
 /// Fixed step: `EnemyClearByNumber` deletes a corps' members (`0x00CA0B50`:
 /// each member object flagged deleted `0x00A805F0`, its task and model
 /// released), then `EnemyByNumber` wakes the held members of its corps.
@@ -292,6 +347,7 @@ impl Plugin for EnemyPlugin {
             .init_resource::<EnemyPacks>()
             .init_resource::<Waves>()
             .init_resource::<CorpsRequests>()
+            .init_resource::<EnemyMessages>()
             .init_resource::<gun::GunStats>()
             .add_systems(
                 FixedUpdate,
@@ -987,7 +1043,7 @@ pub fn enemy_tick(
     (mut presence, mut stats): (ResMut<EnemyPresence>, ResMut<EnemyStats>),
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
-    (mut gun_stats, mut item_drops): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>),
+    (mut gun_stats, mut item_drops, mut em_msgs): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>, ResMut<EnemyMessages>),
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
@@ -1016,6 +1072,7 @@ pub fn enemy_tick(
     // `0x00C5E350`, addressed to the sender's corps `+0xB9C`; *inferred*:
     // delivered the next tick, the queue's dispatch was not traced).
     let inbox = std::mem::take(&mut *group_msgs);
+    let direct = std::mem::take(&mut em_msgs.0);
     // Sight sharing (`0x00A88C40`): the corps members in battle (*inferred*
     // for their flag `+0xDD8` 0x200000), and one sharing a frame
     // (`DAT_01D64270`).
@@ -1057,6 +1114,15 @@ pub fn enemy_tick(
         let other_attacking = attackers.iter().any(|&o| o != e);
         let comrades: Vec<Vec3> =
             if shared { Vec::new() } else { in_battle.iter().filter(|c| c.0 != e && c.1 == enemy.info.corps).map(|c| c.2).collect() };
+        // The triggers' messages to this enemy (`0x00B403F0` for soldiers).
+        for &(id, corps, group, member) in &direct {
+            if enemy.info.corps == corps && (group < 0 || enemy.info.group as i32 == group) && (member < 0 || enemy.info.set_no as i32 == member) {
+                let o = brain.group_message(id, pos);
+                for s in o.sounds {
+                    queue.post(s.1, enemy.object, now);
+                }
+            }
+        }
         let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades, target_life: status.life, camera_yaw };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {

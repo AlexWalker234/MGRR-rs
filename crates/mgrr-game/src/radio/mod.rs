@@ -242,7 +242,7 @@ fn run_triggers(
     mut audio: Option<ResMut<GameAudio>>,
     mut ui: ResMut<UiState>,
     mut scene: ResMut<crate::movie::SceneCalls>,
-    mut corps_req: ResMut<crate::enemy::CorpsRequests>,
+    (mut corps_req, mut em_msgs): (ResMut<crate::enemy::CorpsRequests>, ResMut<crate::enemy::EnemyMessages>),
     mut world: Option<ResMut<crate::collision::CollisionWorld>>,
     cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
     cam: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>,
@@ -386,9 +386,15 @@ fn run_triggers(
             }
             Out::ForceBattle(p) => forced.push(p),
             Out::EmMsg { message, corps, group, flag } => {
-                // DEVIATION: the enemies' message handlers (`0x00C5E350`)
-                // are not ported; logged for now.
-                info!("enemy message {message} to corps {corps} group {group} flag {flag}");
+                // `0x00C88350` → the enemy manager's queue `0x00C5E350`;
+                // `flag` is the target's third word (the member, `SetNo`).
+                match crate::enemy::message_id(&message) {
+                    Some(id) => {
+                        info!("enemy message {message} ({id:#x}) to corps {corps} group {group} member {flag}");
+                        em_msgs.0.push((id, corps as usize, group as i32, flag as i32));
+                    }
+                    None => warn!("enemy message {message}: unknown name"),
+                }
             }
             Out::Subphase(s) => {
                 if let Some(t) = radio.triggers.as_mut() {

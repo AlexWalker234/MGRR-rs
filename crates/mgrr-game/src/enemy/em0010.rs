@@ -85,6 +85,12 @@ pub mod action {
     pub const STUN_AGAIN: u32 = 0xA0008;
     pub const DEATH: u32 = 0xB0000;
     pub const START_WALK: u32 = 0x100003;
+    /// `MSG_START_ATTACK`'s run (`0x00B29440`): the run motion of the
+    /// variation (`+0x198A` by `+0xAB4` mod 3; `0x4D` / `0x121` for the
+    /// rifle / RPG), speed 0.8..1.2, blend 8 frames, a 3..6 s timer,
+    /// turning to the target (vtable `+0x308`: rate 0.1, 0.1°..5°). It has
+    /// no end of its own: the caution callbacks (found → `SetWait`) end it.
+    pub const START_ATTACK: u32 = 0xA;
     /// Assault rifle (`SetWait` → `0x20000` "ASS WAIT", `0x00B2AB60`): the
     /// wait with its think `0x00B57760` (burst fire `0x00B46D20`), side walks
     /// `0x20003` / `0x20004` ("ASS WALK" `0x00B2AC70`), the approach run
@@ -299,6 +305,8 @@ pub struct Soldier {
     /// `SetFlag` (`+0x4A8`).
     pub set_flag: u32,
     pub set_rtn: i32,
+    /// `InitialRtn` (`+0x1710`, from the set record `+0xD4` by `0x00B3FC40`).
+    pub initial_rtn: i32,
     /// Sight (yaw half-angle, pitch, distance), radians / metres.
     pub reflex: (f32, f32, f32),
     pub scout: (f32, f32, f32),
@@ -407,6 +415,7 @@ impl Soldier {
             drawn: false,
             set_flag: info.set_flag,
             set_rtn: info.set_rtn,
+            initial_rtn: info.initial_rtn,
             reflex: d(info.reflex_view),
             scout: d(info.scout_view),
             caution_mgr: super::caution::CautionManager::new(Some(info.reflex_view), Some(info.scout_view)),
@@ -710,6 +719,25 @@ impl Soldier {
     /// The group message 1 (`0x00B403F0` → `0x00A883F0(2)` →
     /// `0x00A88180`): a soldier below notice goes to level 2 and looks at
     /// the sender's point (`Em0010_onNotice`); no message is passed on.
+    /// `MSG_START_ATTACK` (0xA) in the message handler `0x00B403F0`: by
+    /// `InitialRtn` the caution stack gets (4, 600) for 1 / 3 or (3, 600)
+    /// for 2, then (5, forever); the soldier runs at the target (action
+    /// 0xA). Dead soldiers ignore it (the gate on `+0x4E4`). The `em0150` /
+    /// `em0152` branch (`InitialRtn` 6 → `0xD0001`) is not R-00's; the
+    /// effect reset `0x00B30B70` is not needed (no effects run then).
+    pub fn start_attack(&mut self) {
+        if !self.alive() {
+            return;
+        }
+        match self.initial_rtn {
+            1 | 3 => self.caution_mgr.search.push(4, 600.0),
+            2 => self.caution_mgr.search.push(3, 600.0),
+            _ => {}
+        }
+        self.caution_mgr.search.push(5, -1.0);
+        self.request(action::START_ATTACK);
+    }
+
     pub fn notice_from(&mut self, at: Vec3) {
         if !self.alive() || self.caution != Caution::Normal || self.caution_mgr.level >= 2 {
             return;
@@ -758,6 +786,21 @@ impl Soldier {
                         self.think_blade(input, out);
                     }
                 }
+            }
+            action::START_ATTACK => {
+                if self.step == 0 {
+                    let id = match self.weapons[0] {
+                        2 => 0x4D,
+                        3 => 0x121,
+                        _ => table::RUN[(self.variation % 3) as usize],
+                    };
+                    let sp = self.rng.float(0.8, 1.2);
+                    self.play(id, 8.0 / 60.0, sp);
+                    self.timer = self.rng.int(3, 6) as f32 * 60.0;
+                    let _ = self.rng.int(0, 2);
+                    self.step = 1;
+                }
+                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
             }
             action::RUN => {
                 if self.step == 0 {

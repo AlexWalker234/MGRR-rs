@@ -319,6 +319,21 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
+### Dropped spines and the triggers' enemy messages
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00AE1C40` | BehaviorDatsu update | partial | `combat::spine_pose`: states 0..2 and the settle test → FallViscera (`0x00951970`); the throw velocity / Havok body inferred (Rapier) |
+| `0x00951970` | viscera from a dropped gut | translated | `item::spawn_viscera` without the splash + `core_se_sys_item_drop` |
+| `0x0094FE80` | gut viscera drop object | translated | `item::spawn_viscera` |
+| `0x00416DB0` | Raiden slowed | translated | `PlayerStatus::slowed` in the gut's settle gate |
+| `0x00C88350` | cActEmMsgDirectByNumber | translated | `radio::run_triggers` → `EnemyMessages` |
+| `0x00C5E350` | enemy message queue | partial | `EnemyMessages` (dispatch next tick to corps / group / SetNo, inferred) |
+| `0x014B13F0` | message name table | translated | `enemy::MESSAGES` |
+| `0x00B403F0` | Em0010 message handler | partial | `Brain::group_message`: 1, 2, 0xA (`Soldier::start_attack`); 4 / 9 / 0xF / 0x15..0x21 not |
+| `0x00B29440` | Em0010 action 0xA (start-attack run) | translated | `action::START_ATTACK` |
+| `0x00A82D70` | caution stack push | translated | `SearchStack::push` (used by `start_attack`) |
+
 ### RAY on the roof (`Em020a`) — 4 / 20 translated, 11 partial, 5 not started
 
 | Address | Name | Status | Rust / notes |

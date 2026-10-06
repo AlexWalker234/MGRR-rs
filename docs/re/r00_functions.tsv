@@ -141,7 +141,7 @@
 0x004168F0	not started	
 0x00416910	not started	
 0x00416D50	partial	
-0x00416DB0	not started	
+0x00416DB0	translated	enemies
 0x00416E30	translated	
 0x00416F50	not started	
 0x004170E0	not started	
@@ -2081,7 +2081,7 @@
 0x0094F850	replaced	Rust std collections / allocators
 0x0094FB10	not started	
 0x0094FC20	not started	
-0x0094FE80	not started	
+0x0094FE80	translated	enemies
 0x00950090	not started	
 0x009500F0	not started	
 0x00950190	not started	
@@ -2094,7 +2094,7 @@
 0x00950700	translated	items (enemy drops)
 0x00950A70	not started	
 0x009517C0	not started	
-0x00951970	not started	
+0x00951970	translated	enemies
 0x00951C80	not started	
 0x00951D60	not started	
 0x00951DA0	not started	
@@ -2990,7 +2990,7 @@
 0x00A82B40	translated	
 0x00A82D10	not started	
 0x00A82D50	not started	
-0x00A82D70	translated	
+0x00A82D70	translated	enemies
 0x00A82DD0	not started	
 0x00A82E00	not started	
 0x00A82E30	not started	
@@ -3911,7 +3911,7 @@
 0x00AE0150	not started	
 0x00AE0640	partial	
 0x00AE11F0	not started	
-0x00AE1C40	not started	
+0x00AE1C40	partial	enemies
 0x00AE2430	not started	
 0x00AE24F0	not started	
 0x00AE2910	not started	
@@ -4056,7 +4056,7 @@
 0x00B29320	not started	
 0x00B29330	not started	
 0x00B29370	not started	
-0x00B29440	not started	
+0x00B29440	translated	enemies
 0x00B295A0	translated	
 0x00B29670	not started	
 0x00B297B0	translated	
@@ -4374,7 +4374,7 @@
 0x00B3FBA0	not started	
 0x00B3FC40	not started	
 0x00B3FF10	not started	
-0x00B403F0	partial	
+0x00B403F0	partial	enemies
 0x00B40880	not started	
 0x00B409E0	not started	
 0x00B40AF0	translated	
@@ -6399,7 +6399,7 @@
 0x00C5BC40	not started	
 0x00C5DEF0	not started	
 0x00C5E220	not started	
-0x00C5E350	partial	
+0x00C5E350	partial	enemies
 0x00C5E700	not started	
 0x00C5FB10	not started	
 0x00C5FD80	not started	
@@ -16663,3 +16663,5 @@
 0x005E9110	partial	items (enemy drops)
 0x005E8280	translated	items (enemy drops)
 0x005E81E0	translated	items (enemy drops)
+0x00C88350	translated	enemies
+0x014B13F0	translated	enemies

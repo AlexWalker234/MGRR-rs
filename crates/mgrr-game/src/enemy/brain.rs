@@ -317,6 +317,10 @@ impl Brain {
                 TickOut::default()
             }
             (2, _) => self.found(),
+            (0xA, Brain::Soldier(s)) => {
+                s.start_attack();
+                TickOut::default()
+            }
             _ => TickOut::default(),
         }
     }
