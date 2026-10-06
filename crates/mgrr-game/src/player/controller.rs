@@ -1597,6 +1597,7 @@ impl Controller {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
         self.blade = None;
+        self.player.angle_pose = None;
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Exit".into()));
         self.enter(Act::Idle, pad, cam_yaw);
@@ -1699,6 +1700,7 @@ impl Controller {
             Tate,
         }
         let mut req: Option<(u32, Req)> = None;
+        let mut hold_pose: Option<(f32, f32)> = None;
         let mut ask = |p: u32, r: Req| {
             if req.is_none_or(|(q, _)| p >= q) {
                 req = Some((p, r));
@@ -1736,6 +1738,7 @@ impl Controller {
                     if !b.hold_tick(pad.right) {
                         ask(25, Req::Idle);
                     }
+                    hold_pose = Some((b.angle, b.hold));
                 } else if stick_out {
                     ask(25, Req::Hold);
                 }
@@ -1797,6 +1800,21 @@ impl Controller {
                     ask(25, Req::Idle);
                 }
             }
+        }
+        // `0x00BD6860`: the held blade's pose by angle while holding.
+        match hold_pose {
+            Some((angle, amount)) => {
+                if self.player.angle_pose.is_none() {
+                    if let (Some(near), Some(far)) = (self.unit_track(blade::anim::HOLD_NEAR), self.unit_track(blade::anim::HOLD_FAR)) {
+                        self.player.angle_pose = Some(crate::player::motion::AnglePose { near, far, angle, amount });
+                    }
+                }
+                if let Some(h) = self.player.angle_pose.as_mut() {
+                    h.angle = angle;
+                    h.amount = amount;
+                }
+            }
+            None => self.player.angle_pose = None,
         }
         match req.map(|(_, r)| r) {
             None => {}
