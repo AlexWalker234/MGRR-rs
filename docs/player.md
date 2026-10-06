@@ -151,8 +151,12 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   `0x36` / `0x37`, plays `0x29A` (`3F60`) on the upper-body layer 4 with `0x146` /
   `0x4D` on layers 3 / 5, or `0x29B` (`3F61`) while `0x29A` plays (and back): the run
   goes on underneath, the blade is drawn (`+0xB74` = 0) and their `AttackTrack`s (No
-  240) hit. Ours plays the layer over the run (`MotionPlayer::overlay`, blended in over
-  2 frames and out over 6, *inferred*), then the sheathe `0x482` the same way.
+  240) hit. While one plays, the next press waits for its `Flag0` bit-1 window
+  (`FUN_00A8C760(1)`), which caps the rate. Ours plays the layer over the run
+  (`MotionPlayer::overlay`, blended in over 2 frames and out over 6, *inferred*).
+* **Sheathe** (`0x00BA9BF0`: `0x487` / `0x482` on layers 4 / 3): only when the run
+  starts with the blade drawn (enter `0x00BC9C70`) and when it ends into Idle drawn
+  (exit `0x00BAA250`); after slashes the blade stays drawn for the rest of the run.
 * **Enter**: from a landing / vault, or when Raiden was already moving (the context's
   `+0x34`: run, jump, fall, a ninja stop), the gear's loop starts at once with a 5-frame
   blend; from a standstill the start `0x36` plays with EST 9 (the kick-off) and the loop

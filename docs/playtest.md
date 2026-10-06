@@ -57,7 +57,8 @@ Fixed:
   `RUST_LOG=info`) showed the render world in Bevy's per-view instance buffers and
   preprocessing: every draw's shadow-caster and Z-map twins had `NoFrustumCulling`, so
   each went through every view. They are culled now like their draw (21 ms; the frames
-  are pixel-identical). `MGRR_RENDER_DIAG=1` logs the per-pass CPU / GPU times.
+  are pixel-identical). `MGRR_RENDER_DIAG=1` logs the per-pass CPU / GPU times. `MGRR_MUTE=1`
+  keeps the sound engine running without the speakers (the harness sets it).
 
 Seen, not fixed yet:
 

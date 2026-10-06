@@ -291,7 +291,9 @@ pub fn init_audio(world: &mut World) -> Result<()> {
     let engine = Arc::new(Mutex::new(new_engine(&vfs)?));
     let audio = GameAudio { engine: engine.clone(), music: None, track: cli.capture().then(Vec::new), cues: Vec::new(), next_cue: 0, movie_ended: None };
     info!("sound engine ready ({:.1} s)", t0.elapsed().as_secs_f32());
-    let device = if cli.capture() {
+    // `MGRR_MUTE=1` (test runs): the sound engine runs, nothing reaches the
+    // speakers.
+    let device = if cli.capture() || std::env::var_os("MGRR_MUTE").is_some() {
         None
     } else {
         match mgrr_audio::device::AudioOutput::start(engine) {

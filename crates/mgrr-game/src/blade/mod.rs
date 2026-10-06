@@ -33,6 +33,14 @@ use std::collections::HashSet;
 #[derive(Resource, Default)]
 pub struct CutQueue(pub Vec<CutCommand>);
 
+/// The cuts `apply_cuts` made last, with their tick (for things outside
+/// the cuttables that a cut can reach: RAY's stuck missiles).
+#[derive(Resource, Debug, Default)]
+pub struct RecentCuts {
+    pub tick: u64,
+    pub cuts: Vec<CutCommand>,
+}
+
 /// Time scale of this tick: the world (everything but Raiden) and Raiden.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct TimeScale {
@@ -88,6 +96,7 @@ pub struct BladePlugin;
 impl Plugin for BladePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CutQueue>()
+            .init_resource::<RecentCuts>()
             .init_resource::<Explosions>()
             .init_resource::<TimeScale>()
             .init_resource::<BladeStats>()
@@ -182,7 +191,11 @@ pub fn apply_cuts(
     clock: Res<GameClock>,
     mut stats: ResMut<BladeStats>,
     mut explosions: ResMut<Explosions>,
+    mut recent: ResMut<RecentCuts>,
 ) {
+    if !queue.0.is_empty() {
+        *recent = RecentCuts { tick: clock.tick, cuts: queue.0.clone() };
+    }
     let (Some(mut cuttables), Some(mut physics)) = (cuttables, physics) else {
         queue.0.clear();
         return;

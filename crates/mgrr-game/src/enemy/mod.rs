@@ -460,6 +460,28 @@ pub fn spawn_enemies(
                 Err(e) => warn!("RAY missile {dat}: {e:#}"),
             }
         }
+        // The shoulder missile's collision hull, for cuts of a stuck one.
+        ray_assets.missile_bounds = vfs.read("wp/wpb002.dat").ok().and_then(|b| {
+            let dat = mgrr_formats::dat::Dat::parse(&b).ok()?;
+            let col = dat.entries.iter().find(|e| e.name.ends_with("_col.hkx"))?;
+            let scene = mgrr_formats::hkx::physics::PhysicsScene::parse(dat.bytes(col)?).ok()?;
+            let mut lo = Vec3::splat(f32::MAX);
+            let mut hi = Vec3::splat(f32::MIN);
+            for body in &scene.bodies {
+                body.shape.visit_leaves(body.transform, &mut |s, m| {
+                    if let mgrr_formats::hkx::physics::Shape::ConvexVertices { vertices, .. } = s {
+                        let m = Mat4::from_cols_array(&m);
+                        for v in vertices {
+                            let p = m.transform_point3(Vec3::from_array(*v));
+                            lo = lo.min(p);
+                            hi = hi.max(p);
+                        }
+                    }
+                });
+            }
+            (lo.x <= hi.x).then_some((lo, hi))
+        });
+        info!("RAY missile collision bounds {:?}", ray_assets.missile_bounds);
         commands.insert_resource(ray_assets);
     }
     commands.insert_resource(packs);

@@ -1090,6 +1090,16 @@ impl Controller {
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
     }
 
+    /// The ninja run's sheathe on the upper-body layer (`0x00BA9BF0`).
+    fn start_dash_sheathe(&mut self) {
+        if let Some(t) = self.unit_track(anim::SHEATHE) {
+            self.player.play_overlay(t);
+            self.dash_sheathing = true;
+        } else {
+            self.drawn = false;
+        }
+    }
+
     /// Ground action from the input, if any (the transitions shared by the
     /// ground states).
     fn ground_choice(&self, pad: &PadState) -> Option<Act> {
@@ -1300,8 +1310,11 @@ impl Controller {
             self.strong_x_link = false;
             self.strong_x_first = false;
         }
-        if !matches!(act, Act::NinjaRun | Act::QuickTurn) {
+        if !matches!(act, Act::NinjaRun | Act::QuickTurn | Act::NinjaStop) {
             // The ninja run's upper-body layers belong to its state.
+            if self.dash_sheathing {
+                self.drawn = false;
+            }
             self.player.overlay = None;
             self.dash_sheathing = false;
         }
@@ -1377,7 +1390,11 @@ impl Controller {
                 // 5-frame blend (`FUN_00BA9ED0(.., 5)`), from a standstill
                 // the start motion `0x36` with EST 9 (the kick-off: sparks and
                 // the ground dust call `0x7101`).
-                self.drawn = false;
+                // Drawn, the sheathe layer (`0x00BA9BF0`: `0x487` / `0x482`
+                // on layers 4 / 3); the blade goes in when it ends.
+                if self.drawn && !self.dash_sheathing {
+                    self.start_dash_sheathe();
+                }
                 self.dash_release = 0.0;
                 self.gear_time = 0.0;
                 self.gear_wait = 0.0;
@@ -1392,6 +1409,10 @@ impl Controller {
                 }
             }
             Act::NinjaStop => {
+                // The run's exit to Idle (`0x00BAA250`): drawn, the sheathe.
+                if self.drawn && !self.dash_sheathing {
+                    self.start_dash_sheathe();
+                }
                 // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
                 // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
                 // `GearMin` stops short (`603C` / `603D`), on the foot phase.
@@ -1817,8 +1838,13 @@ impl Controller {
                 // of `+0xCFC`, not during the start motion `0x36` / `0x37`):
                 // `0x29A` with `0x146` / `0x4D` on layers 3 / 5, or `0x29B`
                 // while `0x29A` plays (and back), the blade drawn (`+0xB74`
-                // = 0); after them the sheathe layer `0x482`.
-                if self.light_buffer > 0 && !self.player.name().ends_with("_6000") {
+                // = 0).
+                // A slash playing takes the next one only in its `Flag0`
+                // bit-1 window (`FUN_00A8C760(1)` in `0x00BDD4E0`; `3F60`
+                // from 0.25 s, `3F61` from 0.18 s), which caps how fast
+                // presses slash; until then the press waits in its buffer.
+                let slash_ready = self.player.overlay.as_ref().is_none_or(|t| !(t.name.ends_with("_3f60") || t.name.ends_with("_3f61")) || t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
+                if self.light_buffer > 0 && slash_ready && !self.player.name().ends_with("_6000") {
                     self.light_buffer = 0;
                     let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
                     if let Some(t) = self.unit_track(id) {
@@ -1827,16 +1853,12 @@ impl Controller {
                         self.dash_sheathing = false;
                     }
                 }
-                if self.drawn && self.player.overlay.is_none() {
-                    if self.dash_sheathing {
-                        self.drawn = false;
-                        self.dash_sheathing = false;
-                    } else if let Some(t) = self.unit_track(anim::SHEATHE) {
-                        self.player.play_overlay(t);
-                        self.dash_sheathing = true;
-                    } else {
-                        self.drawn = false;
-                    }
+                // After its slashes the blade stays drawn while the run goes
+                // on (the exe sheathes only on entering the run and on its
+                // exit to Idle, `0x00BAA250`).
+                if self.dash_sheathing && self.player.overlay.is_none() {
+                    self.drawn = false;
+                    self.dash_sheathing = false;
                 }
                 if self.jump_buffer > 0 {
                     self.enter(Act::Jump { ninja: true }, pad, cam_yaw);
