@@ -16,6 +16,14 @@ fn main() -> anyhow::Result<()> {
     for e in &dat.entries {
         println!("member {} ({} bytes)", e.name, dat.bytes(e).map_or(0, |b| b.len()));
     }
+    if let Some(e) = dat.entries.iter().find(|e| e.name.ends_with(".wmb")) {
+        if let Ok(w) = mgrr_formats::wmb::Wmb::parse(dat.bytes(e).unwrap()) {
+            println!("{}: wmb bones {} meshes {:?}", e.name, w.bones.len(), w.meshes.iter().map(|m| m.name.clone()).collect::<Vec<_>>());
+            for b in &w.bones {
+                println!("  bone {:#x} parent {} pos {:?}", b.id, b.parent, b.world_position);
+            }
+        }
+    }
     if let Some(e) = dat.entries.iter().find(|e| e.name.ends_with("_col.hkx")) {
         let scene = PhysicsScene::parse(dat.bytes(e).unwrap())?;
         println!("{}: {} bodies", e.name, scene.bodies.len());

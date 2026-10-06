@@ -207,6 +207,7 @@ pub fn apply_cuts(
     let mut alive = pieces.iter().count();
     let mut gone: HashSet<Entity> = HashSet::new();
     for cmd in &cmds {
+        debug!("cut command at tick {}: origin {:.2?} normal {:.2?}, {alive} pieces", clock.tick, cmd.origin, cmd.plane.normal);
         stats.cuts += 1;
         // One hit sound per cut and material (`HIT_OBJECT`, at the first
         // thing cut).

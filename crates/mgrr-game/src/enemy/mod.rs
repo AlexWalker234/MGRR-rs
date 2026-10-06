@@ -482,6 +482,25 @@ pub fn spawn_enemies(
             (lo.x <= hi.x).then_some((lo, hi))
         });
         info!("RAY missile collision bounds {:?}", ray_assets.missile_bounds);
+        // The armour debris (`0x00AFB7A0`), textured from RAY's own set.
+        let ray_files = mgrr_vfs::object::ObjectFiles::load(vfs, "em/em0200.dat").ok();
+        let ray_tex = ray_files.as_ref().and_then(|f| f.model().ok()).map(|(_, t)| t);
+        for (object, bone) in [(0x20209u32, 0x006i16), (0x20202, 0x036), (0x20207, 0x01E), (0x20206, 0x029)] {
+            let name = format!("em{:04x}", object & 0xFFFF);
+            let dat = format!("em/{name}.dat");
+            let loaded = mgrr_vfs::object::ObjectFiles::load(vfs, &dat).map_err(|e| anyhow::anyhow!("{e:#}")).and_then(|f| {
+                let (wmb, tex) = f.model()?;
+                let mut sets: Vec<&TextureSet> = vec![&tex];
+                sets.extend(ray_tex.as_ref());
+                sets.extend(shared_set.as_ref());
+                let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), &name, &wmb, &sets, false);
+                Ok(crate::boss::RayDebrisAsset { object, source: Arc::new(cut::CutSource::new(&wmb, &model, name.clone())), bone })
+            });
+            match loaded {
+                Ok(a) => ray_assets.debris.push(a),
+                Err(e) => warn!("RAY armour debris {dat}: {e:#}"),
+            }
+        }
         commands.insert_resource(ray_assets);
     }
     commands.insert_resource(packs);
@@ -696,7 +715,14 @@ pub fn ray_mesh_visible(name: &str, r: &ray::Ray) -> bool {
         return false;
     }
     if name.starts_with("in_") {
-        return false;
+        // The inner meshes show once their armour is cut off (`0x00AFB7A0`).
+        return r.shown.iter().any(|s| name.starts_with(s));
+    }
+    // The cut scars (`sc`, `srl`, `srr`) show after the part's cut
+    // (`0x00AFFFF0`); hidden before (*inferred*: RAY's startup gives them
+    // the mesh value 0.2, not traced further).
+    if matches!(name, "sc" | "srl" | "srr") || name.starts_with("srl") || name.starts_with("srr") {
+        return r.shown.iter().any(|s| name.starts_with(s));
     }
     // `0x00AF6E90` hides the `eye` meshes: RAY's effect 2 draws the eyes.
     if r.kind == ray::RayBody::Ray01 && name.contains("eye") {
@@ -1079,6 +1105,11 @@ pub fn enemy_tick(
             let fired = brain.motion().effects_fired.clone();
             let mkey = crate::fx::motion_key(brain.motion());
             fx.release_motion(owner, mkey);
+            if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
+                for &(id, p) in &out.effects_at {
+                    fx.spawn(pack, id, Mat4::from_translation(p));
+                }
+            }
             if !fired.is_empty() || !out.effects.is_empty() || fx.owns(owner) {
                 let attach = crate::fx::attach_of(root, a);
                 if fx.owns(owner) {

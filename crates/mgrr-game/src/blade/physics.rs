@@ -141,6 +141,22 @@ impl PiecePhysics {
         self.extra > 0
     }
 
+    /// Moves a body (a fixed piece carried by its owner).
+    pub fn set_pose(&mut self, h: RigidBodyHandle, pose: (Vec3, Quat)) {
+        if let Some(b) = self.world.bodies.get_mut(h) {
+            b.set_position(Pose::from_parts(pose.0, pose.1), true);
+        }
+    }
+
+    /// A fixed piece let go: dynamic from here, at `linvel` / `angvel`.
+    pub fn release(&mut self, h: RigidBodyHandle, linvel: Vec3, angvel: Vec3) {
+        if let Some(b) = self.world.bodies.get_mut(h) {
+            b.set_body_type(RigidBodyType::Dynamic, true);
+            b.set_linvel(linvel, true);
+            b.set_angvel(angvel, true);
+        }
+    }
+
     pub fn remove_piece(&mut self, h: RigidBodyHandle) -> Option<(Vec3, Vec3)> {
         let b = self.world.remove_body_with_colliders(h, true)?;
         Some((b.linvel(), b.angvel()))

@@ -290,6 +290,22 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
 | `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | not started | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
 
+### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00AE9BD0`, `0x00AE9CA0`, `0x00AE9D70` | part-QTE window openers (head / right leg / left leg) | translated | `Ray::open_qte`: 10-frame delay (0 when the pool broke now), 60 frames, world slow (60, 0.01), phase flag 0x2D, skipped when the part's cuts are done; the glow effect `+0x1B10` not |
+| `0x00AE9EA0` | window countdown | translated | `Ray::tick` |
+| `0x00AEDAA0` | QTE area while the window is open | translated | `Ray::qte_area`: kinds by the cut bits `+0xDC4`, radius 200 / height 100 in `boss_tick` |
+| `0x00AE8F30` | RAY's cut callback (vtable `+0x150`) | translated | `Ray::part_cut`: events 0x12–0x19 → actions 0x32–0x35 |
+| `0x00AFB7A0` | severing (actions 0x32–0x35) | partial | `Ray::sever`: reaction units `0xC2`–`0xC5`, mesh swap, the debris object; effects `0x110`–`0x113` of the other regions and the action-5 requests not |
+| `0x00AFFFF0` (part) | outcome in the think | translated | `Ray::part_done`: effect `0x36`, scar mesh, cut bits; the armour back when not cut |
+| `0x00AEF8F0`, `0x00ACF8B0`, `0x00ACA990` | `RayArmorDebris` init, attach, bone copy | partial | `boss::spawn_debris`: baked at RAY's bone (one bone per object), a fixed piece riding it; its collision parts and `+0x87C` not |
+| `0x00BF75D0` | Raiden's QTE-area mapper | partial | LT pressed in a type-4 area → (bone, event); the `+0xF5C` ≤ 14 test not |
+| `0x00BB75F0` | `ZangekiOnParts` enter | partial | part type by bone (stand bone kept) |
+| `0x00BFFF20` | `ZangekiOnParts` execute | partial | `Stage::PartQte`: units `0x52E` / `0x52C` / `0x530` / `0x531` / `0x52D`, Blade Mode on the part, kick SE; the stand point (target root), `Et000d` camera, the `+0x87C` end, EST `0x45` and the start-pos check not |
+| `0x00B7A1F0`, `0x00A92820` | Raiden's set position / rotation (vtable `+0x7C`) | translated | read to place Raiden; the port writes `body.pos` / `yaw` |
+
 ## Jetstream Sam (`Em0020`, R-00, 14c) — 17 / 34 translated, 15 partial, 2 not started
 
 `crate::enemy::em0020`, `radio::pa50_script`; `docs/bosses.md` "Jetstream Sam".

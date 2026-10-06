@@ -604,6 +604,11 @@ impl MotionPlayer {
         self.cur.as_ref().is_none_or(Track::finished)
     }
 
+    /// How far the current motion has played, 0..1.
+    pub fn progress(&self) -> f32 {
+        self.cur.as_ref().map_or(1.0, |t| if t.last_frame() > 0.0 { (t.frame / t.last_frame()).clamp(0.0, 1.0) } else { 1.0 })
+    }
+
     /// Flag0 / Flag1 bits at the current time.
     pub fn flags(&self) -> (u32, u32) {
         self.cur.as_ref().map_or((0, 0), |t| t.seq.flags_at(t.seconds()))

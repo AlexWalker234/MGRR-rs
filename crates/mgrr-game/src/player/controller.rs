@@ -388,6 +388,8 @@ pub struct Controller {
     jump_buffer: u32,
     /// The ninja run's sheathe layer after its slashes is playing.
     dash_sheathing: bool,
+    /// Held in place by the boss module (a part QTE's free cut on RAY).
+    pub pinned: bool,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -612,6 +614,7 @@ impl Controller {
             strong_buffer: 0,
             jump_buffer: 0,
             dash_sheathing: false,
+            pinned: false,
             air_vel: Vec3::ZERO,
             ground_vel: Vec3::ZERO,
             fall_from: pos.y,
@@ -1546,6 +1549,16 @@ impl Controller {
         }
     }
 
+    /// Blade Mode on a boss part (`ZangekiOnParts` phase 6): the ordinary
+    /// Blade Mode entry, Raiden keeping his facing.
+    pub fn start_part_blade(&mut self) -> Vec<(f32, String)> {
+        let mut out = TickOut::default();
+        let yaw = self.yaw;
+        self.enter_blade(yaw, &mut out);
+        self.yaw = yaw;
+        out.sounds
+    }
+
     /// Forces Blade Mode (the scripted free cut of a boss finish).
     pub fn force_blade(&mut self) {
         if self.act != Act::Blade {
@@ -2147,6 +2160,12 @@ impl Controller {
         match self.act {
             // Placed by the boss module (the partner's locator / the missile).
             Act::Event | Act::MissileRun => {}
+            // Held on a boss part by the boss module (`ZangekiOnParts`'s
+            // free cut): no physics.
+            _ if self.pinned => {
+                self.body.vel_y = 0.0;
+                self.body.grounded = true;
+            }
             Act::Vault => {
                 // Kinematic: the motion carries the body over the obstacle.
                 self.body.pos += delta;
