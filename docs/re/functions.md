@@ -113,7 +113,8 @@ translated, 20 partial, 5 not started.
 Counted per row below (a row with several addresses counts once). Part 1
 of the pass took the first column to the second; part 2 (branch
 `logic-1to1-b`) to the third, part 3 (branch `logic-1to1-c`) to the
-fourth, each adding rows for what it located.
+fourth, each adding rows for what it located. Part 4 (branch `ray-roof-run`,
+the second PC) covered the roof's run and the left-arm QTE.
 
 | Subsystem | Before the pass | After part 1 | After part 2 | After part 3 |
 |---|---|---|---|---|
@@ -121,7 +122,7 @@ fourth, each adding rows for what it located.
 | Raiden's actions, combos, parry, hit stop, jump, damage | 3 / 31 (10 %) | 15 / 31 (48 %), 14 partial, 2 not started | 25 / 41 (61 %), 14 partial, 2 not started | 25 / 42 (60 %), 15 partial, 2 not started |
 | Enemy caution manager, group messages, guns, bullets | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started | 15 / 31 (48 %), 13 partial, 3 not started; aim pass (branch `enemy-aim`): 17 / 33 (52 %) |
 | Zandatsu / Blade Mode cut | — | — | 0 / 4 translated, 3 partial, 1 not started | 2 / 7 translated, 4 partial, 1 not started |
-| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started |
+| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started |
 
 ### Game camera — 26 / 34 translated, 6 partial, 2 not started
 
@@ -259,7 +260,7 @@ fourth, each adding rows for what it located.
 | `0x00AD7100`, `0x00ACC460`, `0x00DE2BC0`, `0x00ACB320` | rocket behaviour (kinds 0xE / 0xF) | translated | 2 frames at speed × 0.96^dt + 0.005·dt, then + 0.02·dt (0.01 twice for 0xF), 3° a frame roll, homing beyond 3 m ahead: turned by min(0.1·dt × angle, 3°·dt²); hit sweep 0.15 m (`"Bullet"`); at the end of its range it explodes |
 | `0x00ADAA00` | RAY's pod bullets (kinds 0xA / 0xB) | partial | `Projectile::step` (`Pod`): 15 frames speed × 0.85^dt falling 0.03 m a frame, then + 0.004 a frame, homing rate 0.06 (≤ 3°·dt²), sweep 0.5 m; its state 4 (rate 0.2, `0x0163E4D8`) and the effects not |
 
-### RAY on the roof (`Em020a`) — 3 / 6 translated, 3 partial, 0 not started
+### RAY on the roof (`Em020a`) — 4 / 20 translated, 11 partial, 5 not started
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
@@ -269,6 +270,20 @@ fourth, each adding rows for what it located.
 | `0x00556010` | pod salvo (action 8) | partial | `Ray::salvo`: `0x14` easing to x 318 / z 116.5, `0x15` up to 720 frames: after 90 frames a pod bullet from `0x806 + n` every 6 / 12 frames (4 / 8 above Hard), 60 after sixteen, two rounds, 0.3 m a frame; the gun bone `0x12` pitched toward Raiden (`Ray::aim_gun`, 0.2^dt), `0x15` 120 frames while the pitch returns 0.5° a frame, `0x16`, the wait; phase flag 0x33. Its steps 4 / 5 (a second salvo at 0.15 m a frame drifting to x 311.5; not entered from here), the y ease to `+0x20E8`, the lane effect `0x00551C80` and the aborts on Raiden's `+0x354` / `+0x1FC` not |
 | `0x00557130` | arm shots (action 9) | partial | `Ray::arm_shots`: side by `Lcg(0, 1)` (`0x19..0x1E` / `0x20..0x25`), the lane x toward Raiden (319..337, then 300.5..318.5 in `Flag0` bit 0), aborted when he is on the other side, eight bullets every 15 frames (8 above Hard) from the side's pods, 0.3 m a frame aimed 30 m along the pod, then 90 frames; the end easing to x 310 / z 116.5 by 0.05. *Inferred*: the x eases' `_CIpow` bases (taken from action 8); the stream interrupt `+0x20FC` and the part toggles `0x00C4D210` not |
 | `0x00A981B0` | approach with a step cap and a snap | translated | `ray::approach` |
+| `0x0054F6A0` | `Em020a` hit handler | partial | the run rule (`Ray::start_run`): hit points below 11 → 10, action 0xB then `0x00547EB0` (0xE, `+0x4A0` = 1), RAY to (310, 17.45, 212.5), phase event 2, `+0x4E4` = 1. Not: the tail pools `+0x1D8C` / `+0x1D94` (`back_tail` / `front_tail` off, `Em020aTail` `0x20202`), the head pool `+0x1D84` → action 0xC with QTE area 0xC (`0x00548600`, `0x0054AF90`), the bullet hits `0xBB` / `0xBC` → `+0x20FC` (`0x00547CB0`) |
+| `0x00547250` | message handler (vtable `+0x150`) | partial | 0xE → action 0x16 (the director's `start_arm_qte`), 0x11 → 0x17 (the end), 0x12..0x14 → 0x19; the messages come from `boss_tick`, not Raiden's QTE areas |
+| `0x0054B430` | the run's first salvo (action 0xE) | translated | `Ray::run_pods`: unit `0x52` (`4f28`); in `Flag0` bit 10 a missile every frame, every 10 in bit 25, pods `0x806`.. in turn, lane points 0..26 (`ray::run_point`, the stack table rebuilt from its x87 stores), 0x3B003 at 0.33 m a frame, range 200, damage 50; at the unit's end 0xF. The global `DAT_01B7B914` bit `0x1000` end not |
+| `0x0054BC30` | the run's loop (action 0xF) | partial | `Ray::run_loop`: `0x3A` (`2068`); a missile every 14 frames toward the 30 points 5 m up, 20 skipping a pod with Raiden within 25 m (`+0xA90` ≤ 625). Its steps 2 / 3 (range 40, every 7 frames) not |
+| `0x00AD97E0` | `BehaviorBulletBase` kind 4 (RAY's arm missiles `0x3B003`) | partial | `Missile::step` (`Arm`): 10 frames along the pod's axis, homing on Raiden (rate 0.06, ≤ 3° a frame) until within 15 m, range / speed frames, then the end; landed on (states 4 / 5): velocity zeroed, fall speed (v − 0.003) × 0.94 a frame, 190 frames. The `0x27` variant's run-target registration (`0x00D7DEA0`), the effects and the state-0 velocity scale not |
+| `0x00D59630` | `pa15` script of `btl_ray02_2_start` | partial | Raiden riding past z 182.5 → `0x00B8FBA0` (message 0xE to both) = `start_arm_qte`. Not: the tower object `0xF0017` toggles at z 117.5 / 102.5, the forced hop targets on RAY's bones `0x10C` / `0x110` / `0x101` (by RAY's frame windows, within 1.396 rad² of Raiden's facing, `0x004F9DC0`), the wait for phase event 3 and Raiden's fall `pl0010_908a` from (270.53, 191.64, 259.23) |
+| `0x00558D60` | left-arm QTE, RAY's side (action 0x16) | partial | `Ray::arm_qte`: `0x65` `9050`, `0x66`, `0x67`, `0x68`, `0x69` `9054` (frame 8: the arm off), `0x6B` `907f`, `0x78`..`0x7B` `9080`..`9083`, then phase event 3 (`RayEvent::ArmCut`). Not: the `Em020aLeftHand` (`em0205`) / `Em0200 Sho` (`0x20208`) / `Em0200_PlBlade` (`0x10102`) objects and their motions, the steps set by Raiden (`FUN_00A8CB60`), the hit-body removal, the `+0x58D` flag at `907f` frame 260 |
+| `0x00548800` | left-arm QTE, Raiden's side (`Pl0000` action `0xF8`) | partial | Raiden plays the partner unit of RAY's motion (`Pl0010_9050`..`9083`) on RAY's locator `0xF00` (40-frame blend). Not: the `9050` flag 0x20 window that sends him into the Blade Mode cut `0x24` (`0x00B7DBE0`, `0x00B89C20`: action `0x46` returning to `0xF8` step 4), the face unit `0x75` (`Pl0106_907f`), the `TOWER` placement at `9083` |
+| `0x00BA5950` | the missile ride (`Pl0000` action `0x3D`) | partial | 0.2 m over the missile (`DAT_0163B7D4`); facing along it not |
+| `0x0054A690` | the tower think (actions 0x10..0x13) | not started | by Raiden's height (`+0xA84 +0x44`): ≤ 178 the `NEWTOWER` (`0xF0018`) tilts, ≤ 151 action 0x12, ≤ 90 action 0x14 and the stream off |
+| `0x00551D10`, `0x00552BE0` | the stream (modes 1 / 2 of `+0x2268`) | not started | shoulder missiles `0x3B002` kind 9 (BulletId `0x57`, damage 100) at 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9 m a frame along the `NEWTOWER` paths; set by actions 0x12 / 0x13 (`0x005511C0`) — the port's `R2_STREAM` is the old inferred stand-in, no longer started |
+| `0x0054AAD0` | arm-cut restore (`btl_ray02_3_start`) | not started | the left arm off without the QTE (`qtelh` on, `kata_L` / `left_arm` / `missilepod_L` off), `+0x4A0` = 2, action 0x13 |
+| `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
+| `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | not started | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
 
 ## Front-end, saves, HUD (subsystem 17)
 

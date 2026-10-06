@@ -5,13 +5,17 @@
 //!   climb and dive on their mark (`FUN_00416E30(pos, target, angles, speed,
 //!   800)`; the flight path itself is *inferred*: a quadratic curve 25 m over
 //!   the midpoint, at the launch speed).
-//! * **Arm missiles** (`0x3B003`, `wpb003`, `0x00AF4190`): launched toward
-//!   their pod + 50 m up at speed 2, then homing on Raiden
-//!   (`FUN_0043FED0(target)`; turn rate *inferred*).
-//! * **The stream** (`0x00551D10`): the roof's missiles Raiden can run on.
-//!   DEVIATION: the exe's paths climb the `NEWTOWER` (control points in its
-//!   frame, e.g. (1.8, 64, 1.7), (1, 182, 0.7)); ours fly from RAY's tubes
-//!   in a line past Raiden.
+//! * **Arm missiles** (`0x3B003`, `wpb003`; RAY's `0x00AF4190` at 2 m a
+//!   frame, range 800; the roof's run `0x0054B430` / `0x0054BC30` at 0.33,
+//!   range 200): `BehaviorBulletBase` kind 4 (`0x00AD97E0`): 10 frames
+//!   along the pod's axis, then homing on Raiden (`FUN_0043FED0(player)`,
+//!   `0x00ACC460` rate 0.06, at most 3° a frame) until within 15 m, for
+//!   range / speed frames in all, then the end (state 3).
+//! * **The stream** (`0x00551D10`): the tower's shoulder missiles (after the
+//!   left-arm QTE, not reached: the tower is not ported). DEVIATION: the
+//!   exe's paths climb the `NEWTOWER` (control points in its frame, e.g.
+//!   (1.8, 64, 1.7), (1, 182, 0.7)); ours fly from RAY's tubes in a line.
+//!   The run itself is on the arm missiles.
 //!
 //! **The missile run** (`Pl0000` actions `0x3E` / `0x3D` / `0x3F`): with the
 //! ninja run held, a stream missile within 12 m, in front (±60°,
@@ -40,8 +44,13 @@ pub struct Missile {
     /// Shoulder: curve progress 0..1 and its length in frames.
     pub t: f32,
     pub frames: f32,
-    /// Arm: climbing (0) or homing (1).
+    /// Arm (`0x00AD97E0`): launch (0), homing (1), straight within 15 m (2),
+    /// stopped under Raiden (3, its states 4 / 5).
     pub phase: u8,
+    /// Arm: speed (m a frame, description `+0x2E4`) and frames left
+    /// (range / speed, `+0x2FC`).
+    pub speed: f32,
+    pub life: f32,
     pub age: f32,
     pub damage: i32,
     pub exploded: bool,
@@ -50,6 +59,21 @@ pub struct Missile {
     /// Its flight effect is playing (`crate::fx`, owned by the entity).
     pub fx_started: bool,
 }
+
+/// `0x00AD97E0`: frames along the launch axis (`+0xD80` = 10,
+/// `DAT_0163B618`), the homing rate / cap a frame (`DAT_0163D2D0`,
+/// `DAT_0163D8FC`) and the distance that ends it (`DAT_0163BCD4`).
+pub const ARM_LAUNCH_FRAMES: f32 = 10.0;
+pub const ARM_HOMING_RATE: f32 = 0.06;
+pub const ARM_HOMING_MAX: f32 = 0.052_359_88;
+pub const ARM_HOMING_STOP: f32 = 15.0;
+/// `0x00AD97E0` states 4 / 5: landed on, the missile's velocity is zeroed,
+/// then each frame its fall speed becomes (v − 0.003) × 0.94
+/// (`DAT_0163EAC0`, `DAT_01640E04`) for 40 + 150 frames (`DAT_0163D390`,
+/// `DAT_0163CF68`) before it ends.
+pub const ARM_RIDDEN_DROP: f32 = 0.003;
+pub const ARM_RIDDEN_DAMP: f32 = 0.94;
+pub const ARM_RIDDEN_FRAMES: f32 = 190.0;
 
 /// Explosion radius (*inferred*).
 pub const BLAST: f32 = 4.0;
@@ -64,13 +88,14 @@ impl Missile {
                 let len = req.from.distance(req.target) + 30.0;
                 (req.dir * speed, (len / speed * 60.0).max(30.0))
             }
-            MissileKind::Arm => (req.dir * speed, 0.0),
+            MissileKind::Arm => (req.dir.normalize_or(Vec3::Y) * speed, 0.0),
             // DEVIATION (see the module docs): a third of the exe's speed
             // so the hops can catch them.
             MissileKind::Stream => ((req.target + Vec3::Y * 1.5 - req.from).normalize_or_zero() * speed * 0.35, 0.0),
         };
         let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, age: 0.0, damage, exploded: false, ridden: false, fx_started: false }
+        let life = req.range / req.speed.max(0.01);
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).
@@ -92,23 +117,40 @@ impl Missile {
                 }
             }
             MissileKind::Arm => {
-                if self.phase == 0 {
-                    let up = self.from + Vec3::Y * 50.0;
-                    let d = up - self.pos;
-                    if d.length() < 3.0 || self.age > 60.0 {
-                        self.phase = 1;
-                    } else {
-                        self.vel = d.normalize() * self.vel.length().max(60.0);
-                    }
-                } else {
-                    // Homing on Raiden's chest (turn 4° a frame, *inferred*).
-                    let want = (raiden + Vec3::Y * 1.2 - self.pos).normalize_or_zero();
-                    let cur = self.vel.normalize_or_zero();
-                    let ang = cur.angle_between(want);
-                    let dir = if ang > 1e-4 { cur.lerp(want, (4f32.to_radians() * dt / ang).min(1.0)).normalize_or_zero() } else { want };
-                    self.vel = dir * 72.0;
+                // `0x00AD97E0` state 1: along the launch axis; state 2:
+                // homing on Raiden (his bone 0, taken 0.8 m up as in
+                // `crate::enemy::gun`) until within 15 m (`+0xD90` = 0).
+                if self.ridden && self.phase < 3 {
+                    self.phase = 3;
+                    self.vel = Vec3::ZERO;
+                    self.life = ARM_RIDDEN_FRAMES;
                 }
+                if self.phase == 3 {
+                    let vy = (self.vel.y / 60.0 - ARM_RIDDEN_DROP * dt) * ARM_RIDDEN_DAMP.powf(dt);
+                    self.vel = Vec3::new(0.0, vy * 60.0, 0.0);
+                    self.pos += self.vel * dt / 60.0;
+                    self.life -= dt;
+                    return self.life < 0.0;
+                }
+                let mut fwd = self.vel.normalize_or(Vec3::Y);
+                if self.phase == 0 {
+                    if self.age >= ARM_LAUNCH_FRAMES {
+                        self.phase = 1;
+                    }
+                } else if self.phase == 1 {
+                    let to = raiden + Vec3::Y * 0.8 - self.pos;
+                    if to.length() < ARM_HOMING_STOP {
+                        self.phase = 2;
+                    } else {
+                        fwd = crate::enemy::gun::turn_toward(fwd, to.normalize(), ARM_HOMING_RATE * dt, ARM_HOMING_MAX * dt);
+                    }
+                }
+                self.vel = fwd * self.speed * 60.0;
                 self.pos += self.vel * dt / 60.0;
+                self.life -= dt;
+                if self.life < 0.0 {
+                    return true;
+                }
             }
             MissileKind::Stream => {
                 self.pos += self.vel * dt / 60.0;

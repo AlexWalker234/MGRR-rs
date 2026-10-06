@@ -9,10 +9,12 @@
 //!   out (weak, `+0x2F90`) → its blade slam parried → the QTE (`0x2F` /
 //!   Raiden's `0xDF`): the struggle, the throw, the run up the arm, the arm
 //!   cut → fade (the cutscene `btl_ray_ev` stubbed) → the roof
-//!   (`btl_ray02_1_start`, RAY's second body `em020a`): missiles and lasers,
-//!   then the missile stream Raiden runs up (`missile.rs`) → landing on RAY,
-//!   the last QTE (`90A0`..`90A2`) → the free cut in Blade Mode: RAY cut in
-//!   half (`mgrr-cut`) → the outro.
+//!   (`btl_ray02_1_start`, RAY's second body `em020a`): missiles and lasers;
+//!   below 11 hit points the run (`Ray::start_run`): Raiden hops across the
+//!   left-arm pods' missiles (`missile.rs`) to z 182.5 → the left-arm QTE
+//!   (`9050`..`9083`, `Stage::ArmQte`) → (the tower skipped) the last QTE
+//!   (`90A0`..`90A2`) → the free cut in Blade Mode: RAY cut in half
+//!   (`mgrr-cut`) → the outro.
 //! * **Paired events**: Raiden plays the partner's `Pl0010_*` motions from
 //!   RAY's DAT (map units with `other` = `0x20010`), placed on RAY's
 //!   locator bone `0xF00` (blended in over 40 frames), his own root motion
@@ -52,6 +54,9 @@ pub const NAME_EVENT: u32 = 0x45291AC1;
 /// The roof's start (`btl_ray02_1_start`) and RAY's lane there (`DAT_01881420`).
 pub const ROOF_SUBPHASE: &str = "btl_ray02_1_start";
 pub const ROOF_RAY: Vec3 = Vec3::new(310.0, 10.31, 116.5);
+/// Raiden's depth that starts the left-arm QTE while he rides
+/// (`DAT_016BD53C`, the `btl_ray02_2_start` script `0x00D59630`).
+pub const RUN_QTE_Z: f32 = 182.5;
 /// Frames Raiden is blended onto the partner's locator (`0x00AEDDA0`).
 pub const PLACE_FRAMES: f32 = 40.0;
 /// The QTE button masks (`cQTEButton_showButtons` `0x00D01B60`: `0x1000` X
@@ -135,6 +140,7 @@ pub enum Stage {
     Qte1,
     ToRoof,
     Roof,
+    ArmQte,
     Final,
     FreeCut,
     Outro,
@@ -308,17 +314,20 @@ pub fn boss_tick(
         b.stage = if b.ray01.is_some() { Stage::Fight1 } else { Stage::Roof };
         info!("boss battle: RAY ({:?} / {:?}), stage {:?}", b.ray01, b.ray02, b.stage);
         match cli.boss_start.as_deref() {
-            Some("roof") | Some("stream") | Some("final") => {
+            Some("roof") | Some("stream") | Some("run") | Some("arm") | Some("final") => {
                 let start = stage.as_ref().and_then(|s| s.desc.subphase_starts.iter().find(|(n, _)| n == ROOF_SUBPHASE).map(|(_, p)| *p));
                 to_roof(b, &mut ctl, &mut ptf, &mut enemies, start, world, &mut queue, now);
                 if cli.boss_start.as_deref() != Some("roof") {
                     if let Some(e) = b.ray02 {
                         if let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) {
                             if let Some(r) = br.ray_mut() {
-                                r.stream = true;
-                                r.hp = r.max_hp / 2;
-                                if cli.boss_start.as_deref() == Some("final") {
-                                    r.event = Some(RayEvent::Final);
+                                // The run (`start_run`), the left-arm QTE
+                                // or the end right away.
+                                r.start_run();
+                                match cli.boss_start.as_deref() {
+                                    Some("final") => r.event = Some(RayEvent::Final),
+                                    Some("arm") => b.run_reached = true,
+                                    _ => {}
                                 }
                             }
                         }
@@ -338,7 +347,7 @@ pub fn boss_tick(
                     }
                 }
             }
-            Some(other) => warn!("--boss-start {other}: expected qte / roof / stream / final"),
+            Some(other) => warn!("--boss-start {other}: expected qte / roof / run / arm / final"),
             None => {}
         }
     }
@@ -361,7 +370,7 @@ pub fn boss_tick(
             continue;
         }
         for req in std::mem::take(&mut r.missiles) {
-            let damage = crate::enemy::assets::param_damage(&r.params, req.param, r.difficulty).unwrap_or(ray::DEFAULT_DAMAGE).max(1);
+            let damage = req.damage.unwrap_or_else(|| crate::enemy::assets::param_damage(&r.params, req.param, r.difficulty).unwrap_or(ray::DEFAULT_DAMAGE)).max(1);
             missile::spawn(&mut commands, assets.as_deref(), &req, damage);
             b.stats.missiles += 1;
             if let Some(a) = audio.as_ref() {
@@ -539,7 +548,7 @@ pub fn boss_tick(
     // --- The gauge ---
     let shown_ray = match b.stage {
         Stage::Fight1 | Stage::Qte1 => b.ray01,
-        Stage::Roof | Stage::Final | Stage::FreeCut => b.ray02,
+        Stage::Roof | Stage::ArmQte | Stage::Final | Stage::FreeCut => b.ray02,
         _ => None,
     };
     *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().map(|r| (r.hp, r.max_hp, r.weak))) {
@@ -694,14 +703,47 @@ pub fn boss_tick(
             let Some(e) = b.ray02 else { return };
             let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) else { return };
             let Some(r) = br.ray_mut() else { return };
-            if r.stream && !b.stream_music {
+            if r.run && !b.stream_music {
                 b.stream_music = true;
-                // `btl_ray02_2_start`: vocal on, QTE1.
+                // Phase event 2 → `btl_ray02_2_start`: vocal on, QTE1.
                 queue.post("bgm_pstart_pa15_btl_ray02_2_start", 0, now);
-                info!("RAY: the missile stream at tick {}", clock.tick);
+                info!("RAY: the missile run at tick {} (RAY at {:.1?})", clock.tick, r.body.pos);
             }
-            if r.event.take() == Some(RayEvent::Final) || std::mem::take(&mut b.run_reached) {
+            match r.event.take() {
+                Some(RayEvent::Final) => start_final(b, &mut ctl, r, &mut queue, now),
+                _ if std::mem::take(&mut b.run_reached) => start_arm_qte(b, &mut ctl, r, &mut queue, now, &clock),
+                _ => {}
+            }
+        }
+        Stage::ArmQte => {
+            let Some(e) = b.ray02 else { return };
+            let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) else { return };
+            let Some(r) = br.ray_mut() else { return };
+            let q = &mut b.qte;
+            q.time += 1.0 / 60.0;
+            // RAY leads (`0x00558D60`); Raiden plays the partner unit of
+            // RAY's motion (`Em0200_9050` → `Pl0010_9050`, Raiden's `0xF8`
+            // `0x00548800`).
+            let name = r.motion.name().to_ascii_lowercase();
+            if name != q.follow {
+                q.follow = name.clone();
+                if let Some(n4) = name.strip_prefix("em0200_") {
+                    let partner = format!("Pl0010_{n4}");
+                    if !ctl.script_motion(&partner, 0.0, false) {
+                        debug!("no partner motion {partner}");
+                    }
+                    info!("RAY left-arm QTE: {name} at tick {}", clock.tick);
+                }
+            }
+            if r.event.take() == Some(RayEvent::ArmCut) {
+                // DEVIATION: the exe goes on with phase event 3 (Raiden's
+                // fall `pl0010_908a`, the tower `NEWTOWER`, RAY's actions
+                // 0x10..0x14 and the `btl_ray02_2_end` / `_3_start` scripts);
+                // not ported yet: straight to the end.
+                info!("RAY left arm off at tick {}", clock.tick);
                 start_final(b, &mut ctl, r, &mut queue, now);
+            } else {
+                place_on_partner(&mut ctl, &mut ptf, r, q, 1.0);
             }
         }
         Stage::Final => {
@@ -821,6 +863,11 @@ pub fn boss_tick(
                 event_cam.frame(hips, f, back, up, angle, 50.0);
             }
         }
+        Stage::ArmQte => {
+            if let Some(f) = focus(b.ray02) {
+                event_cam.frame(hips, f, 20.0, 5.0, 70.0, 50.0);
+            }
+        }
         Stage::Final => {
             if let Some(f) = focus(b.ray02) {
                 event_cam.frame(hips, f, 26.0, 6.0, 90.0, 50.0);
@@ -893,6 +940,23 @@ fn fail_qte(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform, r: &m
     b.stage = Stage::Fight1;
     b.time = 0.0;
     info!("RAY QTE failed");
+}
+
+/// Raiden rode the run's missiles past z 182.5 (`btl_ray02_2_start`'s
+/// script `0x00D59630`: `+0x48` > `DAT_016BD53C` with `+0x3EF8` set) →
+/// `0x00B8FBA0`: message 0xE to RAY and Raiden — RAY's action 0x16
+/// (`0x00547250`), Raiden's `0xF8` — with the radio barred (`+0x3F04` = 0).
+fn start_arm_qte(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mut SoundQueue, now: f32, clock: &GameClock) {
+    for (_, s) in ctl.start_scripted(Act::Event) {
+        queue.post(s, PLAYER_OBJECT, now);
+    }
+    r.beam = None;
+    r.request(ra::R2_ARM_QTE, 0);
+    b.qte = Qte { from: ctl.body.pos, from_yaw: ctl.yaw, ..default() };
+    b.stage = Stage::ArmQte;
+    b.time = 0.0;
+    b.run = Run::default();
+    info!("RAY: the left-arm QTE at tick {} (Raiden at {:.2?})", clock.tick, ctl.body.pos);
 }
 
 /// Raiden reached RAY on the roof: the last paired event (`Em020a`
@@ -980,6 +1044,7 @@ fn missile_run(
                     hop.to_pos = *p;
                 } else {
                     // The missile is gone: fall.
+                    debug!("missile run: hop target gone at tick {}", clock.tick);
                     run.hop = None;
                     run.riding = None;
                     ctl.end_scripted(Vec3::Y * 2.0, world);
@@ -1023,24 +1088,30 @@ fn missile_run(
         }
         (None, Some(e)) => {
             run.ride_time += 1.0;
+            if clock.tick.is_multiple_of(30) {
+                let near: Vec<String> = cands.iter().filter(|c| c.0 != e).map(|c| c.1 - ctl.body.pos).filter(|d| d.length() < 30.0).map(|d| format!("{d:.1}")).collect();
+                debug!("missile run: riding at {:.1?}, goal {:.1?}, {} near: {}", ctl.body.pos, goal, near.len(), near.join(" "));
+            }
             let Some((_, p)) = cands.iter().find(|c| c.0 == e).copied() else {
+                debug!("missile run: ridden missile gone at tick {} (z {:.1})", clock.tick, ctl.body.pos.z);
                 run.riding = None;
                 ctl.end_scripted(Vec3::Y * 2.0, world);
                 return;
             };
-            ctl.body.pos = p + Vec3::Y * 0.6;
+            // `0x00BA5950`: 0.2 m over the missile (`DAT_0163B7D4`).
+            ctl.body.pos = p + Vec3::Y * 0.2;
             *ptf = Transform::from_translation(ctl.body.pos).with_rotation(Quat::from_rotation_y(ctl.yaw));
             let to_goal = (goal - ctl.body.pos).with_y(0.0);
             ctl.yaw = to_goal.x.atan2(to_goal.z);
+            // `0x00D59630`: riding past z 182.5 → the left-arm QTE.
+            if ctl.body.pos.z > RUN_QTE_Z {
+                b.run_reached = true;
+                info!("missile run: past z {RUN_QTE_Z} after {} hops at tick {}", run.hops, clock.tick);
+                return;
+            }
             if run.ride_time > 6.0 && (jump || ninja) {
                 let dir = to_goal.normalize_or_zero();
-                // RAY in reach: the last hop (`0x00BEC070` treats it as a target).
-                if goal.distance(ctl.body.pos) < 16.0 {
-                    run.hop = Some(Hop { from: ctl.body.pos, to: None, to_pos: goal, progress: 0.0, speed: 0.8 });
-                    run.riding = None;
-                    ctl.script_id(0xB5, 2.0);
-                    b.stats.hops += 1;
-                } else if let Some((ne, np)) = missile::pick_target(ctl.body.pos, dir, goal, &cands, Some(e)) {
+                if let Some((ne, np)) = missile::pick_target(ctl.body.pos, dir, goal, &cands, Some(e)) {
                     let d = ctl.body.pos.distance(np);
                     run.hop = Some(Hop { from: ctl.body.pos, to: Some(ne), to_pos: np, progress: 0.0, speed: missile::hop_speed(d) });
                     run.riding = None;
@@ -1051,6 +1122,7 @@ fn missile_run(
             }
             if run.ride_time > 120.0 && run.hop.is_none() {
                 // `0x00BEBD30`: off the missile.
+                debug!("missile run: no next hop, off at tick {} (z {:.1})", clock.tick, ctl.body.pos.z);
                 run.riding = None;
                 ctl.end_scripted(Vec3::Y * 3.0, world);
             }
@@ -1103,6 +1175,10 @@ pub fn fly_missiles(
             // Do not blow up under Raiden's feet: keep flying a moment.
             boom = m.age > 600.0;
         }
+        if ridden && boom && m.kind == MissileKind::Arm {
+            // Stopped under Raiden it only ends with its frames.
+            boom = m.life < 0.0;
+        }
         *tf = m.transform();
         // The missile's own effects (*inferred* use of its pack's ESTs, the
         // bullet objects are not traced): in flight the trail strip + the
@@ -1151,7 +1227,9 @@ pub fn fly_missiles(
             commands.entity(e).despawn();
             continue;
         }
-        if m.kind == MissileKind::Stream {
+        // Raiden runs on the roof's missiles: the run's arm missiles
+        // (`0x0054B430`) and the stream's.
+        if matches!(m.kind, MissileKind::Stream | MissileKind::Arm) && battle.stage == Stage::Roof {
             cands.push((e, m.pos));
         }
     }
