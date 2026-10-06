@@ -186,6 +186,14 @@ Per-action thinks (`0x00AFFFF0`):
   (`0x00BE9590`), which sends event 0x10 to both: RAY starts action `0x2F`, Raiden
   starts `0xDF`.
 
+### The eyes *(exe)*
+
+`Em0200` startup (`0x00AF6E90`) starts its own effect 2 on controller `+0x16F0`
+(`0x00E02D50(this, 2, ..)`) and hides the meshes named `eye`: EST 2 is 12 pairs of a
+billboard and a trail-strip particle on bone 6, the red eye glow that streaks when RAY
+moves. Ported for the first body; the roof body's startup (`0x0054D190`) does not call
+it (its eyes not traced).
+
 ### Armour and severed parts *(exe, traced 2026-10-06; not ported)*
 
 The full pass over RAY's code (`re/ray_all.txt`, `0x00AE9000`–`0x00B02000`, 148

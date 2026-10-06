@@ -242,6 +242,10 @@ pub struct Ray {
     pub reactions: i32,
     /// The laser 2 was used (`+0x30C0`).
     pub laser2_used: bool,
+    /// Its own effect 2 is started (`0x00AF6E90`: `0x00E02D50(this, 2, ..)`
+    /// on controller `+0x16F0` at startup: the eyes' glow; the `eye` meshes
+    /// are hidden there).
+    pub eye_fx: bool,
     /// Posture blend `+0x1D10` (`0x00AECFE0`).
     pub posture: f32,
     pub posture_near: bool,
@@ -478,6 +482,7 @@ impl Ray {
             hit_flag: false,
             reactions: 0,
             laser2_used: false,
+            eye_fx: false,
             posture: 0.0,
             posture_near: false,
             rng,
@@ -746,6 +751,10 @@ impl Ray {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        if !self.eye_fx && self.kind == RayBody::Ray01 {
+            self.eye_fx = true;
+            out.effects.push(2);
+        }
         self.missiles.clear();
         self.pods.clear();
         self.slow = None;
