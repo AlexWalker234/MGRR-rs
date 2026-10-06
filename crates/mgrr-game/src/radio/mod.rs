@@ -305,6 +305,36 @@ fn run_triggers(
         match o {
             Out::Tutorial(t) => tutorial.push(t),
             Out::EnemyByNumber(p) => corps_req.0.push(p.first().copied().unwrap_or(0) as usize),
+            Out::Objective(id, on, value) => {
+                info!("radio {:.2}s: objective {id} {} ({value})", now, if on { "shown" } else { "hidden" });
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.objectives.insert(id, (on, value));
+                }
+            }
+            Out::UiAnimStartNone(v) => {
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.ui_anim_start_none = v;
+                }
+            }
+            Out::GameFlagOn(v) => {
+                // DEVIATION: the game flag table (`0x018AB9AC`) is not read;
+                // only pa50's last fight sets one.
+                info!("radio {:.2}s: game flag on {v:#x}", now);
+            }
+            Out::ResultRec(name) => {
+                info!("radio {:.2}s: result record {name:?}", now);
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.result_rec = name;
+                }
+            }
+            Out::ResultSetDisp => info!("radio {:.2}s: result display (results screen not ported)", now),
+            Out::EnemyClear(c) => {
+                // `0x00CA0B50` resets the corps record: its members are no
+                // longer counted (`EnemyNotSetByNumber` holds again).
+                info!("radio {:.2}s: enemy clear corps {c}", now);
+                radio.members.retain(|_, k| *k != c);
+                corps_req.1.push(c);
+            }
             // DEVIATION: the area → barrier link is not traced; every
             // `_bar_` body follows the areas (R-00 has one, area 1).
             Out::Teleport(i) => match radio.positions.iter().find(|p| p.0 == i) {

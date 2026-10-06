@@ -79,6 +79,18 @@ pub enum Out {
     GenericFlag(u32),
     /// `cActGenericFlag` with id 0xAE: the generic flag cleared.
     GenericFlagOff(u32),
+    /// `cActEnemyClearByNumber` (0x12): the corps' members deleted.
+    EnemyClear(usize),
+    /// `cActObjectivePosSet` (0x75): (objective, shown, value).
+    Objective(u32, bool, u32),
+    /// `cActSetUIAnimStartNone` (0x80).
+    UiAnimStartNone(u32),
+    /// `cActGameFlagOn` (0x6C): the raw parameter (a game flag table index).
+    GameFlagOn(u32),
+    /// `cActResultRecStart` (Some(name)) / `ResultRecEnd` (None).
+    ResultRec(Option<String>),
+    /// `cActResultSetDisp` (0x4E).
+    ResultSetDisp,
     /// `cActForceBattleFlag` (0x64): 1 forces the battle status, 0 lifts it.
     ForceBattle(u32),
     /// `cActEmMsgDirectByNumber` (0x8E): a message to a corps' enemies
@@ -291,6 +303,14 @@ pub struct PhaseTriggers {
     triggers: Vec<TriggerRt>,
     pub areas: Areas,
     pub generic: HashSet<u32>,
+    /// `ObjectivePosSet`: objective id → (shown, value) (`0x00C1C0D0` /
+    /// `0x00C1BFF0`). DEVIATION: the objective marker HUD is not ported.
+    pub objectives: std::collections::HashMap<u32, (bool, u32)>,
+    /// `SetUIAnimStartNone` (`0x00CAD360`, UI manager `+0xD60`).
+    pub ui_anim_start_none: u32,
+    /// `ResultRecStart`: the battle record running. DEVIATION: the results
+    /// screen is not ported; the record's name is kept.
+    pub result_rec: Option<String>,
     warned: HashSet<u32>,
     /// Trigger ids that fired (logs, tests).
     pub fired: Vec<u32>,
@@ -303,7 +323,7 @@ impl PhaseTriggers {
     pub fn new(phase: &str, trg: Trg, subphases: Vec<String>, areas: Areas, start: &str) -> PhaseTriggers {
         let triggers = trg.triggers.into_iter().map(|t| TriggerRt { cond: CondRt::new(&t.cond), def: t, state: State::Idle }).collect();
         let current = subphases.iter().position(|s| s == start).unwrap_or(0);
-        let mut p = PhaseTriggers { phase: phase.to_string(), subphases, current, triggers, areas, generic: HashSet::new(), warned: HashSet::new(), fired: Vec::new(), entered: Vec::new() };
+        let mut p = PhaseTriggers { phase: phase.to_string(), subphases, current, triggers, areas, generic: HashSet::new(), objectives: Default::default(), ui_anim_start_none: 0, result_rec: None, warned: HashSet::new(), fired: Vec::new(), entered: Vec::new() };
         p.rearm();
         p
     }
@@ -438,6 +458,15 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::TUTORIAL_START => out.push(Out::Tutorial(Some(a.params.clone()))),
         act::TUTORIAL_END => out.push(Out::Tutorial(None)),
         act::ENEMY_BY_NUMBER => out.push(Out::EnemyByNumber(a.params.clone())),
+        act::ENEMY_CLEAR_BY_NUMBER => out.push(Out::EnemyClear(a.param(0) as usize)),
+        // No effect in the retail build (see the constants).
+        act::COLLISION | act::COLLISION_OFF | act::PATH_WAY_END => {}
+        act::OBJECTIVE_POS_SET => out.push(Out::Objective(a.param(0), a.param(1) == 1, a.param(2))),
+        act::SET_UI_ANIM_START_NONE => out.push(Out::UiAnimStartNone(a.param(0))),
+        act::GAME_FLAG_ON => out.push(Out::GameFlagOn(a.param(0))),
+        act::RESULT_REC_START => out.push(Out::ResultRec(Some(a.text()))),
+        act::RESULT_REC_END => out.push(Out::ResultRec(None)),
+        act::RESULT_SET_DISP => out.push(Out::ResultSetDisp),
         act::TELEPORT_INDEX => out.push(Out::Teleport(a.param(0))),
         act::BATTLE_AREA_ON | act::BATTLE_AREA_OFF => out.push(Out::BattleArea { area: a.param(0), on: a.kind == act::BATTLE_AREA_ON }),
         act::SCR_COLLISION_ON | act::SCR_COLLISION_OFF => out.push(Out::ScrCollision {
