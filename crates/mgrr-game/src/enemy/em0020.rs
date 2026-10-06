@@ -213,6 +213,10 @@ pub struct Sam {
     pub side: u32,
     /// `0x0041D320`'s four probes (front, back, right, left): blocked.
     pub blocked: [bool; 4],
+    /// `+0x10B8`: a blow of his would have been lethal (armed after the
+    /// finish, `0x0041EE70`); `+0x121C`: one knocked Raiden back.
+    pub lethal_armed: bool,
+    pub knocked: bool,
 }
 
 impl Sam {
@@ -268,6 +272,8 @@ impl Sam {
             dodges_left: 0,
             side: 0,
             blocked: [false; 4],
+            lethal_armed: false,
+            knocked: false,
         };
         s.action = action::IDLE;
         s
@@ -1390,11 +1396,14 @@ impl Sam {
 
     /// `0x0041DBB0`, polled by `pa50`'s step `0x00D47A60` in `btl_sam_2`
     /// (then `0x00D47AA0` raises phase flag 0xE: Sam's victory, ev0040):
-    /// twice battle parameter `0x58` seconds after the finish. (*Inferred*:
-    /// its other branch — Raiden within √3.5 m in a state the exe reads
-    /// from `+0x121C` / Raiden's `+0xB78` — is not taken.)
-    pub fn second_fight_over(&self) -> bool {
-        self.ending && self.clock > self.taunt_until_end * 2.0
+    /// Raiden within √3.5 m after one of Sam's blows knocked him back
+    /// (`+0x121C`) — with the blow armed (`+0x10B8`; *inferred*: Raiden's
+    /// vtable +0x1FC taken as true), Raiden attacking (`+0xB78`) or Sam in
+    /// an attack (`0x004183F0`) — or twice battle parameter `0x58` seconds
+    /// after the finish.
+    pub fn second_fight_over(&self, dist2: f32, raiden_attacking: bool) -> bool {
+        let near = dist2 < 3.5 && self.knocked && (self.lethal_armed || raiden_attacking || (self.attacking() && self.motion.cur.as_ref().is_some_and(|t| t.frame > 0.0)));
+        near || (self.ending && self.clock > self.taunt_until_end * 2.0)
     }
 
     /// His attack parried (`0x00422E80` with result 4): the recoil `0x40013`.

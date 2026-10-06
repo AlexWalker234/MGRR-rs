@@ -1938,3 +1938,13 @@ and Read the PNG.
   white sheet beside pa50's train was R-00's sea, drawn always: water models now show only
   while a room effect draws them (`011.sst` sea, `004.sst` waterway). Checked on pa10 / pa50
   captures and against the owner's retail copy (hit arc + zoom blur).
+- 2026-10-06 — **Sam, part 2** (branch `sam-2`, 14c; second PC; `docs/bosses.md`). His dodges
+  from the exe (`0x0041D7E0` under attack, `0x0041BE30` choice with the four probes of
+  `0x0041D320`, the side `+0x1104`, dodges `0x80000`..`0x80002`, cornered `0x80005`, the
+  dodge slash `0x3000F`). After his finish a lethal blow knocks Raiden back instead
+  (`0x0041EE70` arms `+0x10B8`, the hit hook `0x004213B0` forces `0xC9` and sets `+0x121C`),
+  which ends fight 2 (`0x0041DBB0`, both branches now). The duel: `TeleportIndex`
+  (`pa50_pos.bxm`) puts Raiden in front of Sam; `pa50`'s step 4 (`0x00D51AB0`) ends it
+  after Sam's knock-back with ev0042 (phase `0xF07` not ported: then the title). ev0040
+  now returns to the stage at `btl_sam_2_end`. Gotcha: Sam's `AttackTrack` `Power` is 0
+  everywhere; his knock-backs come from the hit hook, not the hit level.

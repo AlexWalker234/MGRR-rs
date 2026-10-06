@@ -464,6 +464,20 @@ pub fn resolve(
         } else {
             damage
         };
+        // Sam after his finish (`+0x1200`): a blow that would be lethal is
+        // armed (`+0x10B8`, `0x0041EE70`) and knocks Raiden back instead
+        // (`0x004213B0`, which also sets `+0x121C`).
+        if let Ok((_, _, mut b, _, _)) = enemies.get_mut(e) {
+            if let Brain::Sam(s) = &mut *b {
+                if s.ending && ctl.hp < damage {
+                    s.lethal_armed = true;
+                }
+                if s.lethal_armed && ctl.damage_action != 0xC9 {
+                    s.knocked = true;
+                    ctl.forced_knockback = true;
+                }
+            }
+        }
         let (res, sounds) = ctl.on_enemy_hit(from, damage, power);
         for (_, name) in sounds {
             queue.post(name, crate::player::PLAYER_OBJECT, now);
