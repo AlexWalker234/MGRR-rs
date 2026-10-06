@@ -624,6 +624,7 @@ pub fn resolve(
     combat.lock_target = target.filter(|_| combat.locked).map(|a| LockTarget { pos: a.1, id: a.2, radius: a.4, height: a.3, yaw: a.5, entity: a.0.to_bits() });
 
     // --- Blade Mode cuts through enemies ---
+    let cuts_before = combat.stats.cuts;
     if let Some(physics) = physics.as_mut() {
         for cmd in &cuts.0 {
             if !matches!(ctl.act, Act::Blade) && status.blade.is_none() {
@@ -814,6 +815,11 @@ pub fn resolve(
         }
     }
 
+    // A cut entered a target (`EntryCutTarget` slot): the slash's next cut
+    // waits (`ZangekiYoko` `+0x8C`).
+    if combat.stats.cuts > cuts_before {
+        ctl.blade_cut_entered();
+    }
     // --- Weak points: Blade Mode shows the Zandatsu-able enemies' marker ---
     // (`ui::weakpoint`; registered only while Raiden is in Blade Mode, as
     // `0x00CDA6C0` tests his `+0x4C0` bit 0) at their datsu target: its bone

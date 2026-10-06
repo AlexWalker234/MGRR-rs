@@ -33,6 +33,11 @@ use std::collections::HashSet;
 #[derive(Resource, Default)]
 pub struct CutQueue(pub Vec<CutCommand>);
 
+/// A Blade Mode cut cut something this tick (the `EntryCutTarget` slot,
+/// `DAT_01D61AC4`): read by the player next tick.
+#[derive(Resource, Debug, Default)]
+pub struct CutEntered(pub bool);
+
 /// The cuts `apply_cuts` made last, with their tick (for things outside
 /// the cuttables that a cut can reach: RAY's stuck missiles).
 #[derive(Resource, Debug, Default)]
@@ -97,6 +102,7 @@ impl Plugin for BladePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CutQueue>()
             .init_resource::<RecentCuts>()
+            .init_resource::<CutEntered>()
             .init_resource::<Explosions>()
             .init_resource::<TimeScale>()
             .init_resource::<BladeStats>()
@@ -192,6 +198,7 @@ pub fn apply_cuts(
     mut stats: ResMut<BladeStats>,
     mut explosions: ResMut<Explosions>,
     mut recent: ResMut<RecentCuts>,
+    mut entered: ResMut<CutEntered>,
 ) {
     if !queue.0.is_empty() {
         *recent = RecentCuts { tick: clock.tick, cuts: queue.0.clone() };
@@ -225,6 +232,7 @@ pub fn apply_cuts(
             let Some((above, below)) = cut_mesh(&baked, &cap, pose, &cmd.plane) else { continue };
             inst.cut = true;
             stats.objects_cut += 1;
+            entered.0 = true;
             if let Ok(mut v) = vis.get_mut(inst.entity) {
                 *v = Visibility::Hidden;
             }
@@ -270,6 +278,7 @@ pub fn apply_cuts(
             }
             let Some((above, below)) = cut_mesh(&p.mesh, &p.cap, pose, &cmd.plane) else { continue };
             debug!("cut a {} piece (generation {}) at tick {}", p.model.id, p.generation, clock.tick);
+            entered.0 = true;
             hit.get_or_insert((p.model.hit_sound(), (wb.0 + wb.1) * 0.5));
             let parent = physics.velocity(p.body);
             physics.remove_piece(p.body);
