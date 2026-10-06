@@ -104,7 +104,7 @@ Same engine scheme as the soldiers (`docs/enemies.md`):
 |---|---|---|
 | 0 wait | inline | `0x05` `0000` (weak: `0xDC`); think `0x00AF91B0` |
 | 1 walk | `0x00AF0630` | `0x10` `0010` → loop `0x11` ×5 → `0x12`, turning toward Raiden |
-| 2 leap | `0x00AFD4E0` | `0x0A` `0060` → `0x0B` → `0x0C`; 40 m away along an arc, ±80° from Raiden; weak: to an end of the arena, then laser 2 |
+| 2 leap | `0x00AFD4E0` | `0x0A` `0060` → `0x0B` → `0x0C`; to Raiden ± `Lcg(−10, 10)` m on his line (a route point > 40 m away ±80° would win, `0x00AFB020`, but RAY's set has no route); weak: to an end of the arena, then laser 2 |
 | 3 charge | `0x00AEBF20` | `0x16` `2100` → run `0x17` `2101` (≤ 480 f) → `0x18` `2102` |
 | 4 missiles | `0x00AF0AC0` | `0x1D` `0080`; from frame 15, one missile every 5 f, 2 salvos × 6 from tubes `0x800`..`0x805` (param `0x14`) |
 | 5 / 6 hop / hop back | inline / `0x00AF1390` | `0x1E` `0082` |

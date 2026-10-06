@@ -853,8 +853,8 @@ fn spawn_enemy(
         animator,
     ));
     info!(
-        "spawned {} #{index} at {:.2?} yaw {:.2} (SetRtn {}, SetType {}, SetFlag {:#x}, wave {wave})",
-        body.name, info.trans, info.rotation, info.set_rtn, info.set_type, info.set_flag
+        "spawned {} #{index} at {:.2?} yaw {:.2} (SetRtn {}, SetType {}, SetFlag {:#x}, PathNo {}, wave {wave})",
+        body.name, info.trans, info.rotation, info.set_rtn, info.set_type, info.set_flag, info.path_no
     );
     Ok(())
 }

@@ -1177,9 +1177,9 @@ impl Ray {
         }
     }
 
-    /// `0x00AFD4E0`: the leap back along a curve to a point 40 m away (from
-    /// frame 110 of `0060`), `0061` in the air, `0062` landing; weak, to an
-    /// end of the arena (`(95, 10.17, 74)` / `(105, 10.4, −77.52)`), then the
+    /// `0x00AFD4E0`: the leap along a curve to a point within 10 m of
+    /// Raiden on his line (from frame 110 of `0060`), `0061` in the air,
+    /// `0062` landing; weak, to an end of the arena (`(95, 10.17, 74)` / `(105, 10.4, −77.52)`), then the
     /// laser 2. DEVIATION: the curve (`0x00AFB2B0`) is a parabola, peak
     /// *inferred* 12 m.
     fn leap(&mut self, input: &TickIn) {
@@ -1188,14 +1188,16 @@ impl Ray {
         match self.step {
             0 => {
                 self.play(0x0A, 0.267, 1.0);
-                // Away from Raiden, within ±80°, 40 m (`0x00AFB020`).
-                let away = wrap((self.body.pos - t.pos).x.atan2((self.body.pos - t.pos).z));
-                let mut to = self.body.pos + Vec3::new(away.sin(), 0.0, away.cos()) * 40.0;
-                if input.world.raycast_except(self.body.pos + Vec3::Y * 8.0, (to - self.body.pos).normalize_or_zero(), 40.0, crate::collision::CollisionWorld::invisible_wall).is_some() {
-                    // No room: across the arena instead.
-                    let back = wrap(away + std::f32::consts::PI);
-                    to = self.body.pos + Vec3::new(back.sin(), 0.0, back.cos()) * 40.0;
-                }
+                // `0x00AFD4E0` step 0: by default Raiden's position moved
+                // `Lcg(−10, 10)` m along the line from RAY to him. Then
+                // `0x00AFB020` looks for a point of the enemy's route
+                // (`+0x7D8`, the set's route slot: `<phase>_path%02x.bin`,
+                // `0x00C75F70`) more than 40 m away, within ±80° of
+                // straight away from Raiden (else any direction), in sight
+                // 5 m up; RAY's set has no route (PathNo −1: the empty
+                // `pa15_path.bin`), so the default holds.
+                let line = (t.pos - self.body.pos).normalize_or(Vec3::Z);
+                let mut to = t.pos + line * self.rng.int(-10, 10) as f32;
                 if self.weak {
                     to = if self.body.pos.z <= 0.0 { Vec3::new(95.0, 10.17, 74.0) } else { Vec3::new(105.0, 10.4, -77.52) };
                 }

@@ -24,6 +24,21 @@ fn main() -> anyhow::Result<()> {
         .map(|i| (stage.models[i.model].name.clone(), i.transform))
         .collect();
     let world = load_stage_collision(&vfs, &stage.desc, &objects);
+    // The invisible walls and barriers: their bounds.
+    let mut bounds = vec![(Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)); world.bodies.len()];
+    for t in &world.tris {
+        let b = &mut bounds[t.body as usize];
+        for p in [t.a, t.b, t.c] {
+            b.0 = b.0.min(p);
+            b.1 = b.1.max(p);
+        }
+    }
+    for (i, b) in world.bodies.iter().enumerate() {
+        if mgrr_game::collision::CollisionWorld::invisible_wall(b) || mgrr_game::collision::CollisionWorld::barrier(b) {
+            let (lo, hi) = bounds[i];
+            println!("wall {} [{}] x {:.1}..{:.1} y {:.1}..{:.1} z {:.1}..{:.1}", b.source, b.name, lo.x, hi.x, lo.y, hi.y, lo.z, hi.z);
+        }
+    }
     let mut feet = start.position;
     let body = |tri: u32| world.body_of(tri).map_or("?".to_string(), |b| format!("{} [{}]", b.source, b.name));
     if let Some(h) = world.raycast(feet + Vec3::Y * 3.0, Vec3::NEG_Y, 10.0) {
