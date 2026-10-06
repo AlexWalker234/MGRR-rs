@@ -65,6 +65,10 @@ enum Cmd {
     /// Messages of an MCD (DAT path + optional member, default the DAT's
     /// first `.mcd`) decoded to text; `filter` keeps messages containing it.
     Mcd { path: String, member: Option<String>, #[arg(long)] filter: Option<String> },
+    /// A phase's triggers (`pha/pa50.dat`: `pa50.trg` + `.tgs`): sub-phase
+    /// window, delay, condition and action trees with their parameters;
+    /// sub-phase hashes printed by name from the phase's `_sub.bxm`.
+    Trg { path: String },
     /// Chunk/stream summary of a movie under GameData (`movie_ui/Title_Alpha.usm`).
     Usm { path: String },
     /// Print an object's skeleton: local index, global id, parent, positions.
@@ -1303,6 +1307,7 @@ fn main() -> Result<()> {
             print!("{}", mgrr_formats::bxm::Bxm::parse(&d)?.to_text());
         }
         Cmd::Uid { path, member } => cmd_uid(&vfs, &path, member.as_deref())?,
+        Cmd::Trg { path } => cmd_trg(&vfs, &path)?,
         Cmd::Mcd { path, member, filter } => {
             let d = vfs.read(&path)?;
             let dat = Dat::parse(&d)?;
@@ -1410,6 +1415,56 @@ fn main() -> Result<()> {
                 image::save_buffer(out.join(format!("{:08x}_a.png", t.id)), &a, d.width, d.height, image::ExtendedColorType::L8)?;
                 println!("{}", p.display());
             }
+        }
+    }
+    Ok(())
+}
+
+/// `trg`: print a phase's trigger lists.
+fn cmd_trg(vfs: &Vfs, path: &str) -> Result<()> {
+    use mgrr_formats::trg::{Action, Cond, Trg};
+    let bytes = vfs.read(path)?;
+    let dat = Dat::parse(&bytes)?;
+    // Sub-phase names by hash (and every room event / corps label is a number).
+    let mut names = std::collections::HashMap::new();
+    for e in dat.entries.iter().filter(|e| e.name.ends_with("_sub.bxm")) {
+        let text = mgrr_formats::bxm::Bxm::parse(dat.bytes(e).unwrap_or(&[]))?.to_text();
+        for part in text.split("<SubPhase name=\"").skip(1) {
+            if let Some(n) = part.split('"').next() {
+                names.insert(mgrr_formats::mcd::label_hash(n), n.to_string());
+            }
+        }
+    }
+    names.insert(mgrr_formats::mcd::label_hash("@all"), "@all".into());
+    let name = |h: u32| names.get(&h).cloned().unwrap_or_else(|| format!("{h:#x}"));
+    fn params(p: &[u32]) -> String {
+        let text: String = p.iter().flat_map(|w| w.to_le_bytes()).take_while(|&b| b != 0).map(|b| b as char).collect();
+        let printable = text.len() >= 3 && text.chars().all(|c| c.is_ascii_graphic() || c == ' ');
+        let words: Vec<String> = p.iter().map(|w| {
+            let f = f32::from_bits(*w);
+            if *w > 0x10000 && f.is_finite() && f.abs() > 1e-4 && f.abs() < 1e6 { format!("{f}") } else { format!("{w:#x}") }
+        }).collect();
+        if printable { format!("\"{text}\" [{}]", words.join(" ")) } else { format!("[{}]", words.join(" ")) }
+    }
+    fn cond(c: &Cond, depth: usize, not: bool) {
+        println!("{:w$}{}{} {:#x} {}", "", if not { "NOT " } else { "" }, c.name(), c.kind, params(&c.params), w = depth * 2);
+        for (child, n) in &c.children {
+            cond(child, depth + 1, *n);
+        }
+    }
+    fn action(a: &Action, depth: usize) {
+        println!("{:w$}-> {} {:#x} {}", "", a.name(), a.kind, params(&a.params), w = depth * 2);
+        for child in &a.children {
+            action(child, depth + 1);
+        }
+    }
+    for e in dat.entries.iter().filter(|e| e.name.ends_with(".trg") || e.name.ends_with(".tgs")) {
+        let t = Trg::parse(dat.bytes(e).unwrap_or(&[]))?;
+        println!("== {} (version {}, {} triggers)", e.name, t.version, t.triggers.len());
+        for tr in &t.triggers {
+            println!("#{} {}..{} delay {} repeat {}", tr.id, name(tr.from.1), name(tr.to.1), tr.delay, tr.repeat);
+            cond(&tr.cond, 1, false);
+            action(&tr.action, 1);
         }
     }
     Ok(())

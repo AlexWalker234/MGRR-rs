@@ -278,6 +278,28 @@ impl RayClass {
     }
 }
 
+/// Sam's data: everything is in `em0020.dat` (model, `em0020_animationMap.bxm`,
+/// `em0020_*.mot`, `em0020_battleParameter.bin`, `em0020.eff`, `em0020.bnk`).
+pub struct SamClass {
+    pub lib_bytes: Vec<u8>,
+    pub params: BattleParams,
+}
+
+impl SamClass {
+    pub fn load(vfs: &mgrr_vfs::Vfs) -> Result<SamClass> {
+        let bytes = vfs.read("em/em0020.dat").context("em/em0020.dat")?;
+        let params = {
+            let dat = Dat::parse(&bytes)?;
+            BattleParams::parse(dat.get("em0020_battleParameter.bin").context("em0020_battleParameter.bin")?)?
+        };
+        Ok(SamClass { lib_bytes: bytes, params })
+    }
+
+    pub fn motion_lib(&self, skeleton: Skeleton) -> Result<MotionLib> {
+        MotionLib::load(self.lib_bytes.clone(), "em0020", skeleton)
+    }
+}
+
 /// The Gekko's guns by `SetType` (`0x00B722B0`: 0 / 6 → `wp0300` + `wp0301`
 /// heavy machine guns, 1 → `wp0302` + `wp0303` launchers), each on its
 /// mount bone (`0x010` left, `0x020` right of the head unit).

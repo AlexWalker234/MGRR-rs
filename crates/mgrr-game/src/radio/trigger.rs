@@ -61,6 +61,8 @@ pub struct World<'a> {
     pub battle: bool,
     pub codec_ended: &'a [u32],
     pub codec_playing: bool,
+    /// In-engine events that ended (`cCondRoomEventEnd`, by event id).
+    pub events_ended: &'a [u32],
     pub flags: &'a PhaseFlags,
     pub generic: &'a HashSet<u32>,
     pub areas: &'a Areas,
@@ -193,6 +195,7 @@ impl CondRt {
                     cond::GENERIC_FLAG => w.generic.contains(&p(0)),
                     cond::CODEC_SEQ_END => w.codec_ended.contains(&label_hash(&mgrr_formats::trg::param_str(params))),
                     cond::IS_ANY_CODEC => w.codec_playing,
+                    cond::ROOM_EVENT_END => w.events_ended.contains(&p(0)),
                     cond::IS_DIFFICULTY => cmp(p(0), w.difficulty as i64, p(1) as i64),
                     cond::IS_NOW_BATTLE => w.battle,
                     k => {
@@ -276,13 +279,16 @@ pub struct PhaseTriggers {
     warned: HashSet<u32>,
     /// Trigger ids that fired (logs, tests).
     pub fired: Vec<u32>,
+    /// Sub-phases entered since the phase scripts last looked (several can
+    /// pass in one frame: `Once` triggers chain them).
+    pub entered: Vec<String>,
 }
 
 impl PhaseTriggers {
     pub fn new(phase: &str, trg: Trg, subphases: Vec<String>, areas: Areas, start: &str) -> PhaseTriggers {
         let triggers = trg.triggers.into_iter().map(|t| TriggerRt { cond: CondRt::new(&t.cond), def: t, state: State::Idle }).collect();
         let current = subphases.iter().position(|s| s == start).unwrap_or(0);
-        let mut p = PhaseTriggers { phase: phase.to_string(), subphases, current, triggers, areas, generic: HashSet::new(), warned: HashSet::new(), fired: Vec::new() };
+        let mut p = PhaseTriggers { phase: phase.to_string(), subphases, current, triggers, areas, generic: HashSet::new(), warned: HashSet::new(), fired: Vec::new(), entered: Vec::new() };
         p.rearm();
         p
     }
@@ -331,6 +337,7 @@ impl PhaseTriggers {
         if i != self.current {
             info!("sub-phase {} → {name}", self.subphase());
             self.current = i;
+            self.entered.push(name.to_string());
             self.rearm();
         }
         true
@@ -478,7 +485,7 @@ mod tests {
             if tick == 400 {
                 corps.insert(0, CorpsState { members: 3, alive: 2, hp0: 1 });
             }
-            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, flags: &flags, generic: &generic, areas: &areas };
+            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas };
             for o in p.tick(&w) {
                 if let Out::Subphase(s) = &o {
                     p.set_subphase(s);

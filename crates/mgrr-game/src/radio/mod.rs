@@ -88,7 +88,7 @@ impl Plugin for RadioPlugin {
         app.init_resource::<PhaseFlags>()
             .add_systems(
                 FixedUpdate,
-                (collect_flags, run_triggers, run_codec)
+                (collect_flags, run_triggers, pa50_script, run_codec)
                     .chain()
                     .after(crate::combat::resolve)
                     .after(crate::boss::boss_tick)
@@ -177,6 +177,12 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
 fn collect_flags(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut brains: Query<&mut Brain>, battle: Option<Res<crate::boss::BossBattle>>) {
     use crate::boss::Stage;
     for mut b in &mut brains {
+        if let Brain::Sam(s) = &mut *b {
+            for f in s.flags.drain(..) {
+                info!("phase flag {f:#x} (Sam)");
+                flags.set(f);
+            }
+        }
         if let Some(r) = b.ray_mut() {
             for f in r.flags.drain(..) {
                 if !flags.get(f) {
@@ -218,6 +224,7 @@ fn run_triggers(
     mut scene: ResMut<crate::movie::SceneCalls>,
     mut corps_req: ResMut<crate::enemy::CorpsRequests>,
     mut world: Option<ResMut<crate::collision::CollisionWorld>>,
+    cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -252,6 +259,7 @@ fn run_triggers(
             difficulty: cli.difficulty_index(),
             battle: presence.0.is_some_and(|e| e.combat.is_some()),
             codec_ended: &radio.codec.ended,
+            events_ended: cutscenes.as_ref().map_or(&[][..], |c| &c.finished[..]),
             codec_playing: radio.codec.is_playing(),
             flags: &flags,
             generic: &generic,
@@ -312,6 +320,72 @@ fn run_triggers(
     for t in tutorial {
         info!("radio {:.2}s: tutorial {t:?}", now);
         ui.tutorial_trigger = Some(t);
+    }
+}
+
+/// `pa50.cpp`'s sub-phase script (`0x00D51790`) and its steps
+/// (`0x00D47A60` / `0x00D47AA0`): Sam's three fights.
+///
+/// * `btl_sam_2_start`: Raiden's life halved (`FUN_00A8EE20(max / 2)`),
+///   Sam past his finish (`0x0041DB20`).
+/// * `btl_sam_2`: once Sam's `0x0041DBB0` holds, phase flag 0xE (ev0040,
+///   Sam's victory, from `pa50.trg` #110).
+/// * `btl_sam_2_end` / `btl_sam_3`: the duel flag (`DAT_01BEA090` |= 0x10)
+///   and Raiden at 1 hit point.
+fn pa50_script(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut brains: Query<(&mut Enemy, &mut Visibility, &mut Brain)>, mut player: Query<&mut crate::player::controller::Controller>, mut last: Local<String>) {
+    let Some(t) = radio.triggers.as_mut() else { return };
+    if t.phase != "pa50" {
+        t.entered.clear();
+        return;
+    }
+    let mut entered = std::mem::take(&mut t.entered);
+    let sub = t.subphase().to_string();
+    if last.is_empty() {
+        entered.insert(0, sub.clone());
+    }
+    *last = sub.clone();
+    for sub in entered {
+        match sub.as_str() {
+            "btl_sam_2_start" => {
+                for mut c in &mut player {
+                    c.hp = crate::player::controller::MAX_HP / 2;
+                }
+                for (mut en, mut vis, mut b) in &mut brains {
+                    if let Brain::Sam(s) = &mut *b {
+                        s.start_after_finish();
+                    }
+                    // *Inferred*: the first fight's Sam (corps 0) leaves with
+                    // the finish event cf00 (`pa50.trg` #105 tests corps 0
+                    // gone before it places corps 1).
+                    if en.info.corps == 0 && en.active {
+                        en.active = false;
+                        *vis = Visibility::Hidden;
+                    }
+                }
+                info!("pa50: btl_sam_2_start: Raiden at half life, Sam past his finish");
+            }
+            "btl_sam_2_end" | "btl_sam_3" => {
+                let mut first = false;
+                for (_, _, mut b) in &mut brains {
+                    if let Brain::Sam(s) = &mut *b {
+                        first |= !s.duel;
+                        s.duel = true;
+                        s.start_after_finish();
+                    }
+                }
+                if first || sub == "btl_sam_2_end" {
+                    for mut c in &mut player {
+                        c.hp = 1;
+                    }
+                    info!("pa50: {sub}: the duel (flag 0x10), Raiden at 1 hit point");
+                }
+            }
+            _ => {}
+        }
+    }
+    if sub == "btl_sam_2" && !flags.get(0xE) && brains.iter().any(|(en, _, b)| en.active && matches!(&*b, Brain::Sam(s) if s.second_fight_over())) {
+        info!("pa50: Sam's victory (phase flag 0xe)");
+        flags.set(0xE);
     }
 }
 

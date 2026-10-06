@@ -379,17 +379,18 @@ pub fn resolve(
             a.lock().set_position(enemy.object, at);
         }
         // The blade on the body: the slash sound and the hit effect of
-        // `EffectAttr.bxm` call 0 for the object hit (the blade's hit proxy;
-        // `EffectAttrHit_ObjId`): the soldiers' red blood spray core 15,
-        // the Gekko's core 19 (with metal sparks core 52, *inferred*); RAY
-        // has no entry (`_Em` → core 20) and keeps sparks 50 / 52.
+        // `EffectAttr.bxm` call 0 for the object hit, nothing else (the
+        // data's own rule): `EffectAttrHit_ObjId` — the soldiers' red blood
+        // spray core 15 (`EM0142` / `EM0010`), the Gekko's core 19
+        // (`EM0030`) — else `EffectAttrHit_Em` core 20 (RAY, Sam). The old
+        // extra sparks (core 52 on the Gekko, 50 / 52 on RAY) were guesses.
         let object = enemy.info.object_name();
         let attr = pfx.as_ref().and_then(|p| p.attrs.object(0, &object)).filter(|(d, _)| *d == "core").map(|(_, e)| e);
-        let (se, effects): (&str, Vec<u32>) = match enemy.class {
-            Class::Soldier => ("core_se_slash_body", vec![attr.unwrap_or(15)]),
-            Class::Gekko => ("core_se_hit_metal_solid", vec![attr.unwrap_or(19), 52]),
-            Class::Ray => ("core_se_hit_metal_solid", vec![50, 52]),
+        let se = match enemy.class {
+            Class::Soldier | Class::Sam => "core_se_slash_body",
+            Class::Gekko | Class::Ray => "core_se_hit_metal_solid",
         };
+        let effects: Vec<u32> = attr.into_iter().collect();
         queue.post(se, enemy.object, now);
         if let Some(fx) = fx.as_mut() {
             for &id in &effects {
@@ -445,7 +446,7 @@ pub fn resolve(
         let reach = match enemy.class {
             Class::Gekko => 6.0,
             Class::Ray => 0.0,
-            Class::Soldier => 4.0,
+            Class::Soldier | Class::Sam => 4.0,
         };
         if brain.swinging() && bpos.distance(ppos) < reach && !incoming.contains(&bpos) && brain.motion().seconds() < 1.2 {
             incoming.push(bpos);
@@ -480,10 +481,9 @@ pub fn resolve(
                 if brain.parried(perfect, no) {
                     info!("{:?} #{} parried into its event at tick {}", enemy.class, enemy.index, clock.tick);
                 }
-                // The blades clash: the big spark burst (core EST 53, *inferred*).
-                if let Some(fx) = fx.as_mut() {
-                    fx.spawn(mgrr_fx::CORE_PACK, if perfect { 53 } else { 52 }, Mat4::from_translation(hit_at));
-                }
+                // No effect of its own: the exe's parry (`0x00B8CD60` →
+                // action 0xB7 `0x00B96BD0`) spawns none; the flare is the
+                // parry motion's `EffectTrack` (`pl0010_4615`: `pl000f` 206).
                 info!("{}parry of {:?} #{} at tick {}", if perfect { "perfect " } else { "" }, enemy.class, enemy.index, clock.tick);
             }
             HitResult::Damaged => {
@@ -492,6 +492,8 @@ pub fn resolve(
                     Class::Soldier => "em0010_se_machete_hit",
                     Class::Gekko => "em0030_se_kick",
                     Class::Ray => "em0200_se_atk_ground_s",
+                    // His motions' `SeTrack`s carry the swings; the hit itself is core's.
+                    Class::Sam => "core_se_slash_body",
                 };
                 queue.post(se, enemy.object, now);
                 if let Some(fx) = fx.as_mut() {
@@ -742,6 +744,13 @@ pub fn resolve(
                             stats.cut += 1;
                         }
                     }
+                    // R-00's Sam is not cut (fixed hit points): a cut lands as a blow.
+                    Class::Sam => {
+                        if torso_cut {
+                            brain.take_hit(20, 10, 0.0, false);
+                            queue.post("core_se_slash_body", enemy.object, now);
+                        }
+                    }
                 }
             }
         }
@@ -828,6 +837,9 @@ fn section_effects(
         Class::Ray => {
             queue.post("core_se_section_spark", object, now);
         }
+        Class::Sam => {
+            queue.post("core_se_hit_cyborg", object, now);
+        }
     }
     if let Some(fx) = fx {
         let ids: &[u32] = if class == Class::Soldier { &[93, 52] } else { &[50, 55] };
@@ -908,6 +920,7 @@ fn cut_whole(
             enemy.body.bake(&anim.world, |n| crate::enemy::gekko_mesh_visible(n, g, &legs) && !n.contains("_EFD"))
         }
         Brain::Ray(r) => enemy.body.bake(&anim.world, |n| crate::enemy::ray_mesh_visible(n, r)),
+        Brain::Sam(_) => enemy.body.bake(&anim.world, crate::enemy::sam_mesh_visible),
     };
     let model = enemy.body.cut_model(mesh.clone());
     let cap = crate::blade::pieces::piece_cap(&model, &mesh);
@@ -967,7 +980,7 @@ fn cut_whole(
     let se = match class {
         Class::Gekko => "em0030_se_dmg_spark_death",
         Class::Ray => "em0200_se_dmg_split_down",
-        Class::Soldier => "em0010_se_dmg_spark_death",
+        Class::Soldier | Class::Sam => "em0010_se_dmg_spark_death",
     };
     queue.post(se, enemy.object, now);
     section_effects(fx, queue, audio, enemy.object, chest, now, class);

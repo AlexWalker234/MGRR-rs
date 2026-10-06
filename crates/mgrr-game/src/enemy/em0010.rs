@@ -213,6 +213,8 @@ pub struct TickIn<'a> {
     /// *inferred*: those in battle), their feet. Empty when another enemy
     /// already shared this frame (`DAT_01D64270`).
     pub comrades: &'a [Vec3],
+    /// Raiden's life 0..1 (Sam's finish, `FUN_00B7C970` / `FUN_00B7C980`).
+    pub target_life: f32,
 }
 
 /// What a tick produced.
