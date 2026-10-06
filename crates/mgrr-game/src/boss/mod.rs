@@ -204,7 +204,8 @@ struct BeamState {
     on: bool,
     hit_cd: f32,
     fx_cd: f32,
-    /// The beam's damaging bullet: (position, velocity, seconds left).
+    /// The beam's damaging bullet: (position, velocity in m a frame,
+    /// frames left).
     shot: Option<(Vec3, Vec3, f32)>,
     /// The head laser's line at its start in RAY's frame (yaw only): the
     /// beam turns with RAY from there.
@@ -467,7 +468,8 @@ pub fn boss_tick(
                     // its last and new position each frame. The drawn beam
                     // sweeps on but does not hurt, so moving off the line
                     // it was fired along (the ninja run) dodges it.
-                    bs.shot = Some((origin, dir * 60.0, 100.0 / 60.0));
+                    bs.shot = Some((origin, dir, 100.0));
+                    info!("RAY laser shot {param:#x} from {origin:.1?} along {dir:.2?} (Raiden at {:.1?}) at tick {}", ctl.body.pos, clock.tick);
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
                 // Raiden in the bullet's sweep.
