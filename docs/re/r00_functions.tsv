@@ -4814,7 +4814,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	not started	
+0x00B7A500	partial	raiden: ninja-run button (15 frames with a QTE area not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4832,7 +4832,7 @@
 0x00B7AD20	not started	
 0x00B7AD80	not started	
 0x00B7AD90	not started	
-0x00B7ADE0	not started	
+0x00B7ADE0	not started	raiden: Pl0000 velocity integrator (located)
 0x00B7B200	not started	
 0x00B7B230	not started	
 0x00B7B270	not started	
@@ -4864,8 +4864,8 @@
 0x00B7D050	not started	
 0x00B7D0B0	not started	
 0x00B7D0C0	not started	
-0x00B7D1B0	not started	
-0x00B7D560	not started	
+0x00B7D1B0	partial	raiden: deflect machine (+0x1078)
+0x00B7D560	not started	raiden: deflect machine reset (vtable +0x394)
 0x00B7D5B0	not started	
 0x00B7D710	not started	
 0x00B7D760	not started	
@@ -4877,7 +4877,7 @@
 0x00B7DA60	not started	
 0x00B7DAB0	not started	
 0x00B7DF20	not started	
-0x00B7E090	not started	
+0x00B7E090	partial	raiden: enter free-run mode
 0x00B7E1D0	not started	
 0x00B7E1F0	not started	
 0x00B7E200	not started	
@@ -5002,7 +5002,7 @@
 0x00B81740	not started	
 0x00B81760	not started	
 0x00B817A0	not started	
-0x00B817C0	not started	
+0x00B817C0	translated	raiden: LandingStatePl0010 init
 0x00B817F0	not started	
 0x00B81830	not started	
 0x00B81850	not started	
@@ -5336,10 +5336,11 @@
 0x00B89850	not started	
 0x00B89A20	not started	
 0x00B89C20	partial	
-0x00B89E20	not started	
+0x00B89E20	partial	raiden: free-run mode check
 0x00B89F30	not started	
-0x00B89F80	not started	
+0x00B89F80	partial	raiden: leave free-run check
 0x00B8A040	partial	
+0x00B8A140	partial	raiden: leave free-run mode
 0x00B8A1D0	not started	
 0x00B8A4C0	not started	
 0x00B8A510	not started	
@@ -5427,10 +5428,10 @@
 0x00B90C80	not started	
 0x00B90CA0	not started	
 0x00B90CC0	not started	
-0x00B90D00	not started	
+0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
 0x00B90DF0	not started	
-0x00B90E10	not started	
-0x00B90EA0	not started	
+0x00B90E10	not started	raiden: DeadStatePl0010 init (free-run exit flag)
+0x00B90EA0	not started	raiden: DeadStatePl0010 execute
 0x00B90EF0	not started	
 0x00B90F20	not started	
 0x00B90F40	not started	
@@ -5545,7 +5546,7 @@
 0x00B94460	not started	
 0x00B944B0	not started	
 0x00B944E0	not started	
-0x00B94500	not started	
+0x00B94500	not started	raiden: jump request (located)
 0x00B94640	not started	
 0x00B94770	not started	
 0x00B94790	not started	
@@ -5563,7 +5564,7 @@
 0x00B95330	not started	
 0x00B953A0	not started	
 0x00B954D0	not started	
-0x00B95720	translated	
+0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	not started	
 0x00B95E30	not started	
 0x00B95E80	not started	
@@ -5596,42 +5597,42 @@
 0x00BA9400	not started	
 0x00BA94B0	not started	
 0x00BA9540	not started	
-0x00BA95E0	not started	
+0x00BA95E0	replaced	raiden: BodyStatePl0010 (free-run entry state; port enters Act::NinjaRun)
 0x00BA9690	not started	
 0x00BA97C0	not started	
 0x00BA98F0	not started	
-0x00BA9990	not started	
-0x00BA9A40	not started	
-0x00BA9BF0	not started	
+0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
+0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
+0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
 0x00BA9E10	not started	
 0x00BA9ED0	not started	
-0x00BAA0F0	not started	
-0x00BAA250	not started	
+0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
+0x00BAA250	translated	raiden: DashStatePl0010 exit
 0x00BAA3F0	not started	
 0x00BAA4C0	not started	
 0x00BAA570	not started	
 0x00BAA620	not started	
-0x00BAA6C0	not started	
-0x00BAA8A0	not started	
-0x00BAA9A0	not started	
-0x00BAAA40	not started	
+0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
+0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
+0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
+0x00BAAA40	not started	raiden: FreeFallStatePl0010 exit
 0x00BAAAD0	not started	
 0x00BAAF90	not started	
 0x00BAB090	not started	
 0x00BAB230	not started	
 0x00BAB310	not started	
-0x00BAB440	not started	
-0x00BAB570	not started	
+0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
+0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	not started	
-0x00BAB7C0	not started	
+0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
 0x00BAB8B0	translated	
 0x00BAB960	translated	
 0x00BABA60	translated	
 0x00BABBC0	translated	
 0x00BABCA0	not started	
-0x00BABD30	not started	
-0x00BAC1F0	not started	
-0x00BAC290	not started	
+0x00BABD30	partial	raiden: LandingStatePl0010 enter (wall-ahead 0x6F, parkour units not)
+0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
+0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
 0x00BAC320	not started	
 0x00BAC460	not started	
 0x00BAC520	not started	
@@ -5676,9 +5677,9 @@
 0x00BB0B80	not started	
 0x00BB0C10	translated	
 0x00BB0CE0	translated	
-0x00BB0D60	not started	
-0x00BB0F20	not started	
-0x00BB0FC0	not started	
+0x00BB0D60	partial	raiden: free-run Run state enter (from the ninja run)
+0x00BB0F20	partial	raiden: free-run Run state update
+0x00BB0FC0	translated	raiden: free-run Run state exit (turn params)
 0x00BB1050	not started	
 0x00BB1110	not started	
 0x00BB1260	not started	
@@ -5701,9 +5702,9 @@
 0x00BB21F0	not started	
 0x00BB23E0	not started	
 0x00BB24A0	not started	
-0x00BB2550	not started	
-0x00BB2600	not started	
-0x00BB2690	not started	
+0x00BB2550	replaced	raiden: free-run Walk state (port walks with action 2)
+0x00BB2600	replaced	raiden: free-run Walk state (port walks with action 2)
+0x00BB2690	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2720	not started	
 0x00BB27E0	not started	
 0x00BB2870	not started	
@@ -5829,9 +5830,13 @@
 0x00BBDEC0	not started	
 0x00BBE290	not started	
 0x00BBED70	not started	
-0x00BBF3B0	not started	
+0x00BBEF10	translated	raiden: walk action 2
+0x00BBF3B0	not started	raiden: jump input (located)
+0x00BBF670	not started	raiden: action jump 4 (located: docs/player.md)
 0x00BC0180	not started	
 0x00BC02D0	not started	
+0x00BC03D0	not started	raiden: fall action 0xB (located)
+0x00BC0630	not started	raiden: landing action 0xC (located)
 0x00BC15F0	not started	
 0x00BC1D10	not started	
 0x00BC27A0	partial	
@@ -5853,7 +5858,7 @@
 0x00BC3C20	not started	
 0x00BC3DC0	not started	
 0x00BC3FA0	not started	
-0x00BC4200	not started	
+0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
 0x00BC44D0	not started	
 0x00BC4610	not started	
 0x00BC4C20	not started	
@@ -5869,12 +5874,12 @@
 0x00BC97C0	not started	
 0x00BC9860	not started	
 0x00BC9930	translated	
-0x00BC9C70	not started	
+0x00BC9C70	partial	raiden: DashStatePl0010 enter
 0x00BCA190	not started	
 0x00BCA480	not started	
 0x00BCA620	not started	
-0x00BCA750	not started	
-0x00BCAA10	not started	
+0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
+0x00BCAA10	partial	raiden: LandingStatePl0010 update
 0x00BCAC70	not started	
 0x00BCADE0	not started	
 0x00BCAEE0	not started	
@@ -5893,7 +5898,7 @@
 0x00BCC900	not started	
 0x00BCCAD0	not started	
 0x00BCCB70	not started	
-0x00BCCC40	not started	
+0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	not started	
 0x00BCCEE0	not started	
 0x00BCD000	not started	
@@ -5946,6 +5951,7 @@
 0x00BD9460	not started	
 0x00BD94E0	replaced	Rust std collections / allocators
 0x00BD9590	not started	
+0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
 0x00BD9E50	not started	
 0x00BD9F60	not started	
 0x00BDA020	not started	
@@ -5970,14 +5976,14 @@
 0x00BDCEA0	not started	
 0x00BDD120	not started	
 0x00BDD2F0	not started	
-0x00BDD4E0	translated	
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
 0x00BDE500	not started	
 0x00BDE5D0	not started	
 0x00BDE790	not started	
 0x00BDE9A0	translated	
 0x00BDEB40	not started	
 0x00BDEE30	translated	
-0x00BDF1A0	not started	
+0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	not started	
 0x00BDF470	not started	
 0x00BDF590	not started	
@@ -5991,7 +5997,7 @@
 0x00BE03C0	not started	
 0x00BE0670	not started	
 0x00BE08F0	translated	
-0x00BE09A0	not started	
+0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	not started	
 0x00BE0D50	not started	
 0x00BE0E30	not started	
@@ -6165,10 +6171,10 @@
 0x00C0E7D0	not started	
 0x00C0E940	not started	
 0x00C0EB60	partial	
-0x00C0ED60	not started	
-0x00C0EEF0	not started	
+0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
+0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
-0x00C0F180	not started	
+0x00C0F180	not started	raiden: landing input (located)
 0x00C0F330	not started	
 0x00C0F520	not started	
 0x00C0F6D0	not started	
