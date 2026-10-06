@@ -707,7 +707,21 @@ impl Plugin for InputPlugin {
                 p.enabled = true;
                 p.pad = PadState::default();
             })
-            .add_systems(OnExit(AppState::InGame), finish_recording);
+            .add_systems(OnExit(AppState::InGame), finish_recording)
+            .add_systems(Update, capture_cursor);
+    }
+}
+
+/// The game hides the mouse cursor and keeps it in the window while the
+/// window has the focus (the camera reads the mouse's raw motion); it comes
+/// back when the window loses the focus (Alt+Tab).
+fn capture_cursor(mut windows: Query<(&Window, &mut bevy::window::CursorOptions), With<bevy::window::PrimaryWindow>>) {
+    for (w, mut c) in &mut windows {
+        let (visible, grab) = if w.focused { (false, bevy::window::CursorGrabMode::Confined) } else { (true, bevy::window::CursorGrabMode::None) };
+        if c.visible != visible || c.grab_mode != grab {
+            c.visible = visible;
+            c.grab_mode = grab;
+        }
     }
 }
 

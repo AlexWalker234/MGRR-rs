@@ -150,6 +150,9 @@ pub struct GameAudio {
     /// logo thunder, `--fx` explosions): (time, event, object).
     pub cues: Vec<(f32, String, GameObject)>,
     next_cue: usize,
+    /// The scene event whose movie just ended: its `bgm_ev%04x_end` /
+    /// `se_ev%04x_end` are posted again in the next stage's fresh engine.
+    pub movie_ended: Option<u32>,
 }
 
 /// The cpal stream (not `Send` on every platform): kept on the main thread.
@@ -238,9 +241,19 @@ impl GameAudio {
         let phase = desc.phase.as_deref().unwrap_or("");
         let sub = desc.subphase.as_deref().unwrap_or("start");
         let number = bgm::phase_number(phase).unwrap_or(0);
+        let movie_ended = self.movie_ended.take();
         let mut e = self.lock();
         let mut director = BgmDirector::new(number);
         director.boot(&mut e);
+        // The exe keeps one sound engine: the movie's end events (posted when
+        // it stops, `0x00C30000`) still hold when the phase starts. Ours is
+        // fresh for each state, so they are posted again first.
+        if let Some(ev) = movie_ended {
+            for name in [format!("bgm_ev{ev:04x}_end"), format!("se_ev{ev:04x}_end")] {
+                let ok = e.post_event_name(&name, 0);
+                info!("music: {name} after the movie{}", if ok { "" } else { " (not in banks)" });
+            }
+        }
         let start_event = format!("bgm_pstart_p{number:03x}_{sub}");
         let id = e.names.resolve(&start_event);
         let n = e.preload_music(id);
@@ -276,7 +289,7 @@ pub fn init_audio(world: &mut World) -> Result<()> {
     let vfs = world.resource::<GameVfs>().clone();
     let t0 = std::time::Instant::now();
     let engine = Arc::new(Mutex::new(new_engine(&vfs)?));
-    let audio = GameAudio { engine: engine.clone(), music: None, track: cli.capture().then(Vec::new), cues: Vec::new(), next_cue: 0 };
+    let audio = GameAudio { engine: engine.clone(), music: None, track: cli.capture().then(Vec::new), cues: Vec::new(), next_cue: 0, movie_ended: None };
     info!("sound engine ready ({:.1} s)", t0.elapsed().as_secs_f32());
     let device = if cli.capture() {
         None

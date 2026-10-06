@@ -335,7 +335,35 @@ fn run_triggers(
             }
             Out::Subphase(s) => {
                 if let Some(t) = radio.triggers.as_mut() {
-                    t.set_subphase(&s);
+                    let before = t.subphase().to_string();
+                    if t.set_subphase(&s) && before != s {
+                        // The sub-phase switch (`0x00D5E5E0`) posts
+                        // `bgm_psub_p<phase>_<sub>`; a sub-phase started
+                        // as a phase start (`0x00D5E1A0`) posts
+                        // `bgm_pstart_p<phase>_<sub>`. DEVIATION
+                        // (*inferred*): which of the two the exe takes is
+                        // not traced; the banks hold only one per
+                        // sub-phase, so the one they hold is posted (after
+                        // RAY's intro `btl_ray01_movie` → `btl_ray01`:
+                        // `bgm_pstart_pa15_btl_ray01`, the fight's Verse).
+                        if let (Some(a), Some(n)) = (audio.as_ref(), mgrr_audio::bgm::phase_number(&t.phase)) {
+                            let mut e = a.lock();
+                            let psub = format!("bgm_psub_p{n:03x}_{s}");
+                            let name = if e.post_event_name(&psub, 0) {
+                                psub
+                            } else {
+                                let pstart = format!("bgm_pstart_p{n:03x}_{s}");
+                                let id = e.names.resolve(&pstart);
+                                e.preload_music(id);
+                                if e.post_event_name(&pstart, 0) {
+                                    pstart
+                                } else {
+                                    format!("{psub} / {pstart} (not in banks)")
+                                }
+                            };
+                            info!("radio {:.2}s: {name}", now);
+                        }
+                    }
                 }
             }
             // Scene events (`crate::movie`): movies and in-engine cutscenes.

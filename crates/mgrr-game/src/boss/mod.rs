@@ -204,6 +204,11 @@ struct BeamState {
     on: bool,
     hit_cd: f32,
     fx_cd: f32,
+    /// The beam's damaging bullet: (position, velocity, seconds left).
+    shot: Option<(Vec3, Vec3, f32)>,
+    /// The head laser's line at its start in RAY's frame (yaw only): the
+    /// beam turns with RAY from there.
+    head_line: Option<Vec3>,
 }
 
 #[derive(Component)]
@@ -413,7 +418,7 @@ pub fn boss_tick(
                 };
                 let outer = spawn_draw(Color::srgba(1.0, 0.18, 0.06, 0.55));
                 let core = spawn_draw(Color::srgba(1.0, 0.85, 0.7, 0.9));
-                b.beams.push(BeamState { owner: e, outer, core, on: false, hit_cd: 0.0, fx_cd: 0.0 });
+                b.beams.push(BeamState { owner: e, outer, core, on: false, hit_cd: 0.0, fx_cd: 0.0, shot: None, head_line: None });
                 b.beams.len() - 1
             }
         };
@@ -427,11 +432,18 @@ pub fn boss_tick(
                 let dir = match aim {
                     Some(a) => (a - origin).normalize_or_zero(),
                     None => {
-                        let neck = r.bone_pos(ray::NECK_BONE).unwrap_or(origin - Vec3::Y);
-                        let d = (origin - neck).normalize_or_zero();
-                        // The head's line, tipped down to the ground ahead
-                        // (*inferred*: the exe's bullet follows bone 10).
-                        (d - Vec3::Y * 0.45).normalize_or_zero()
+                        // DEVIATION (*inferred*): the exe aims the head at
+                        // Raiden by IK (not ported; the bare bone `0x00A`
+                        // points over him) and fires along it. The line is
+                        // taken at Raiden's chest when the beam starts and
+                        // then turns with RAY's body (its turn of at most 1°
+                        // a frame while he is beyond 20 m).
+                        let rot = Quat::from_rotation_y(r.yaw);
+                        if !bs.on || bs.head_line.is_none() {
+                            let at = ctl.body.pos + Vec3::Y * 1.0;
+                            bs.head_line = Some(rot.inverse() * (at - origin).normalize_or(Vec3::NEG_Y));
+                        }
+                        (rot * bs.head_line.unwrap_or(Vec3::NEG_Y)).normalize_or_zero()
                     }
                 };
                 // The beam goes through the placed objects (trees, cars: the
@@ -448,12 +460,32 @@ pub fn boss_tick(
                     // record whose attack id `+0x88` is among the last 8
                     // that hit does nothing).
                     bs.hit_cd = 0.0;
+                    // The damage is one bullet (`0x00AD09E0`, hit record
+                    // `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`) fired from
+                    // the head (bone 10) when the beam starts: the default
+                    // 1 m a frame for range 100, its "Bullet" sweep between
+                    // its last and new position each frame. The drawn beam
+                    // sweeps on but does not hurt, so moving off the line
+                    // it was fired along (the ninja run) dodges it.
+                    bs.shot = Some((origin, dir * 60.0, 100.0 / 60.0));
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
-                // Raiden in the beam.
+                // Raiden in the bullet's sweep.
                 let feet = ctl.body.pos;
-                let d2 = crate::combat::segment_distance2(origin, end, feet + Vec3::Y * 0.35, feet + Vec3::Y * 1.45);
-                if d2 < 1.0 && bs.hit_cd <= 0.0 && !ctl.act.scripted() {
+                let mut struck = false;
+                if let Some((pos, vel, life)) = bs.shot.as_mut() {
+                    let prev = *pos;
+                    *pos += *vel * dt;
+                    *life -= dt;
+                    // It stops at the ground the beam ends on.
+                    let spent = *life <= 0.0 || (prev - origin).length_squared() > (end - origin).length_squared();
+                    let r = crate::player::physics::RADIUS + 0.15;
+                    struck = crate::combat::segment_distance2(prev, *pos, feet + Vec3::Y * crate::player::physics::RADIUS, feet + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS)) < r * r;
+                    if spent || struck {
+                        bs.shot = None;
+                    }
+                }
+                if struck && bs.hit_cd <= 0.0 && !ctl.act.scripted() {
                     let damage = crate::enemy::assets::param_damage(&r.params, param, r.difficulty).unwrap_or(100).max(1);
                     let (res, sounds) = ctl.on_enemy_hit(origin, damage, crate::player::damage::PROJECTILE_HEAVY);
                     for (_, s) in sounds {
@@ -507,6 +539,10 @@ pub fn boss_tick(
             }
         }
         bs.on = shown;
+        if !shown {
+            bs.shot = None;
+            bs.head_line = None;
+        }
     }
 
     // --- RAY's legs push Raiden away (the Havok proxies; *inferred*) ---
@@ -1172,8 +1208,32 @@ pub fn fly_missiles(
         let mut boom = m.step(dt, raiden, world);
         // Raiden in the blast's way (not the one he runs on).
         let near = m.pos.distance(raiden + Vec3::Y * 0.9) < 1.6;
-        if near && !ridden && !ctl.act.scripted() && m.kind != MissileKind::Stream {
+        if near && !ridden && !ctl.act.scripted() && m.kind != MissileKind::Stream && m.stuck.is_none() {
             boom = true;
+        }
+        // A stuck missile Raiden's blade reaches is cut (*inferred* reach:
+        // 2.5 m in front of him, 3 m in Blade Mode).
+        if m.stuck.is_some() && !boom {
+            let to = (m.pos - raiden).with_y(0.0);
+            let facing = Vec3::new(ctl.yaw.sin(), 0.0, ctl.yaw.cos());
+            let reach = if ctl.act == crate::player::controller::Act::Blade { 3.0 } else { 2.5 };
+            let swing = ctl.player.sword_active() && to.length() < reach && (to.length() < 0.8 || to.normalize().dot(facing) > 0.0);
+            if swing {
+                m.exploded = true;
+                let owner = crate::fx::owner_of(e);
+                if let Some(fx) = fx.as_mut() {
+                    fx.kill_owner(owner);
+                    fx.spawn(mgrr_fx::CORE_PACK, 10, Mat4::from_translation(m.pos));
+                }
+                let obj = crate::enemy::ENEMY_OBJECT_BASE + 60 + (e.to_bits() % 16) as mgrr_audio::GameObject;
+                if let Some(a) = audio.as_ref() {
+                    a.lock().set_position(obj, m.pos);
+                }
+                queue.post("core_se_btl_cut_obj", obj, now);
+                info!("RAY missile cut at {:.1?} (fuse {:.0}) at tick {}", m.pos, m.stuck.unwrap_or(0.0), clock.tick);
+                commands.entity(e).despawn();
+                continue;
+            }
         }
         if ridden && boom && m.kind == MissileKind::Stream {
             // Do not blow up under Raiden's feet: keep flying a moment.
@@ -1199,6 +1259,20 @@ pub fn fly_missiles(
                     MissileKind::Stream => 3,
                 };
                 fx.spawn_owned(p, flight, tf.to_matrix(), Some(owner));
+            }
+            // Stuck (`0x00AE5AD0` state 4): the flight effect ends, the
+            // landing effect (`0x004039A0(2)`); the warning (`(4)`) at
+            // 120 frames left.
+            if let Some(fuse) = m.stuck {
+                if m.stuck_fx == 0 {
+                    m.stuck_fx = 1;
+                    fx.kill_owner(owner);
+                    fx.spawn_owned(p, 2, tf.to_matrix(), Some(owner));
+                }
+                if m.stuck_fx == 1 && fuse <= missile::STUCK_WARN {
+                    m.stuck_fx = 2;
+                    fx.spawn_owned(p, 4, tf.to_matrix(), Some(owner));
+                }
             }
             fx.set_owner_transform(owner, tf.to_matrix());
         }

@@ -5,6 +5,12 @@
 //!   climb and dive on their mark (`FUN_00416E30(pos, target, angles, speed,
 //!   800)`; the flight path itself is *inferred*: a quadratic curve 25 m over
 //!   the midpoint, at the launch speed).
+//!   They are `BehaviorBulletBase` kind 6 (`0x00AE5AD0`, the description's
+//!   word `0x45` = 6 in `0x00AF0AC0` / `0x00AFEB10`): what they hit
+//!   (`0x00AD8440`) they stick in (state 4): stopped there, a fuse of 360
+//!   frames (`DAT_0163D820`), the warning effect (`0x004039A0(4)`) with 120
+//!   left (`DAT_0163CB98`), then the explosion (state 3). Stuck, Raiden can
+//!   cut them (*inferred*: cut, one falls apart without exploding).
 //! * **Arm missiles** (`0x3B003`, `wpb003`; RAY's `0x00AF4190` at 2 m a
 //!   frame, range 800; the roof's run `0x0054B430` / `0x0054BC30` at 0.33,
 //!   range 200): `BehaviorBulletBase` kind 4 (`0x00AD97E0`): 10 frames
@@ -58,7 +64,16 @@ pub struct Missile {
     pub ridden: bool,
     /// Its flight effect is playing (`crate::fx`, owned by the entity).
     pub fx_started: bool,
+    /// Shoulder (kind 6): stuck where it hit, with the fuse's frames left.
+    pub stuck: Option<f32>,
+    /// Stuck: its landing / warning effects were started.
+    pub stuck_fx: u8,
 }
+
+/// Kind 6 (`0x00AE5AD0` state 4): the fuse of a stuck missile
+/// (`DAT_0163D820`) and the frames left at its warning (`DAT_0163CB98`).
+pub const STUCK_FUSE: f32 = 360.0;
+pub const STUCK_WARN: f32 = 120.0;
 
 /// `0x00AD97E0`: frames along the launch axis (`+0xD80` = 10,
 /// `DAT_0163B618`), the homing rate / cap a frame (`DAT_0163D2D0`,
@@ -95,13 +110,17 @@ impl Missile {
         };
         let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
         let life = req.range / req.speed.max(0.01);
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false }
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0 }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).
     pub fn step(&mut self, dt: f32, raiden: Vec3, world: &crate::collision::CollisionWorld) -> bool {
         let prev = self.pos;
         self.age += dt;
+        if let Some(fuse) = self.stuck.as_mut() {
+            *fuse -= dt;
+            return *fuse < 0.0;
+        }
         match self.kind {
             MissileKind::Shoulder => {
                 // Up, then down on the mark: a quadratic curve.
@@ -113,7 +132,8 @@ impl Missile {
                 }
                 self.pos = p;
                 if self.t >= 1.0 {
-                    return true;
+                    self.stick(p);
+                    return false;
                 }
             }
             MissileKind::Arm => {
@@ -164,10 +184,21 @@ impl Missile {
         if d.length_squared() > 1e-8 && self.age > 10.0 {
             if let Some(h) = world.raycast_except(prev, d.normalize(), d.length(), crate::collision::CollisionWorld::invisible_wall) {
                 self.pos = h.point;
+                if self.kind == MissileKind::Shoulder {
+                    self.stick(h.point);
+                    return false;
+                }
                 return true;
             }
         }
         self.age > 900.0
+    }
+
+    /// `0x00AD8440`: stuck where it hit (its nose in the ground), the
+    /// fuse running (`0x00AE5AD0` states 4 / 5).
+    pub fn stick(&mut self, at: Vec3) {
+        self.pos = at;
+        self.stuck = Some(STUCK_FUSE);
     }
 
     pub fn transform(&self) -> Transform {

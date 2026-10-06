@@ -204,6 +204,10 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BDE9A0` | `FreeFallStatePl0010_execute` | translated | jump velocity (zero without stick) or the free-run decline, turn 0.075 / 15° |
 | `0x00BB0C10`, `0x00BE08F0`, `0x00BCC570`, `0x00BB0CE0` | `QuickTurnStatePl0010` | translated | `Act::QuickTurn`: `0x48` / `0x49` by the foot phase, at its end dash or idle |
 | `0x00BDD4E0` (flick test) | the ninja run's QuickTurn request | translated | stick drop ≥ 0.15 latches, a push ≥ 0.7 at dot ≤ −0.5 within 5 frames |
+| `0x00BDD4E0` (layers) | the ninja run's slashes | translated | X → `0x29A` / `0x29B` on layer 4 (+ `0x146` / `0x4D`), not in the start `0x36` / `0x37` |
+| `0x00AD3E80` | bullet kind 0 (RAY's lasers' damage) | translated | straight at its velocity for `+0x2FC` frames, "Bullet" sweep |
+| `0x00AE5AD0`, `0x00AD8440` | bullet kinds 6 / 7 (RAY's shoulder missiles) | partial | stick where they hit, fuse 360, effects 2 / 4, blast; the stuck model's motion `0001` and the stuck-missile contact rule not |
+| `0x00D5E1A0`, `0x00D5E5E0`, `0x009CB6E0` | phase start / sub-phase switch / sound boot | partial | `bgm_pstart_p…_sub` / `bgm_psub_p…_sub`; `bgm_init` only at boot |
 | `0x00C0EB60` | idle handler | partial | walk above 300, run above 900 |
 | `0x00B79E20` | `Pl0000_initButtonMasks` | translated | (earlier) |
 | `0x008EBEC0` | `CharacterControl_createCapsule` | translated | 1.8 / 0.35 (earlier) |

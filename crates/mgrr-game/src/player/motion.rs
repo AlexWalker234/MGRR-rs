@@ -541,9 +541,23 @@ pub struct MotionPlayer {
     /// they fell back to the bind pose (Raiden's sheathe raised his left arm
     /// into a T-pose).
     base: Option<Track>,
+    /// An upper-body layer over whatever plays (the exe's motion layers
+    /// 3..5, e.g. the ninja run's slashes `3F60` / `3F61` on layer 4): its
+    /// bones replace the pose, it has no root motion and ends by itself.
+    pub overlay: Option<Track>,
 }
 
 impl MotionPlayer {
+    /// Starts an upper-body layer motion (replacing any running one).
+    pub fn play_overlay(&mut self, track: Track) {
+        self.overlay = Some(track);
+    }
+
+    /// The layer motion's name, if one plays.
+    pub fn overlay_name(&self) -> Option<&str> {
+        self.overlay.as_ref().map(|t| t.name.as_str())
+    }
+
     /// Starts `track` (its frame may be preset), cross-fading over
     /// `fade_frames`. A layer motion keeps the motion it replaces running
     /// underneath (the bones it does not animate).
@@ -602,6 +616,10 @@ impl MotionPlayer {
         self.cur.as_ref().is_some_and(|t| {
             let s = t.seconds();
             t.seq.sword.iter().any(|&(a, b)| s >= a - 0.1 && s <= b + 0.12)
+        }) || self.overlay.as_ref().is_some_and(|t| {
+            // A layer slash has no sword track: its attack windows.
+            let s = t.seconds();
+            t.seq.attacks.iter().any(|a| a.no > 0 && s >= a.start - 0.05 && s <= a.end + 0.08)
         })
     }
 
@@ -616,6 +634,13 @@ impl MotionPlayer {
         let mut fade_delta = None;
         if let Some(b) = &mut self.base {
             advance_track(b, frames, None, None);
+        }
+        if let Some(o) = &mut self.overlay {
+            let rate = o.seq.speed_at(o.seconds());
+            advance_track(o, frames * rate, Some(sounds), None);
+            if o.finished() {
+                self.overlay = None;
+            }
         }
         if let Some((t, elapsed, dur)) = &mut self.fade {
             let d = advance_track(t, frames, None, None);
@@ -700,6 +725,15 @@ impl MotionPlayer {
             }
             let to = out.clone();
             out.blend_from(&from, &to, *elapsed / *dur);
+        }
+        if let Some(o) = &self.overlay {
+            // Blended in over 2 frames and out over the last 6 (the layer
+            // weights the exe eases, `0x00A94BC0`; *inferred* lengths).
+            let w = (o.frame / 2.0).min((o.last_frame() - o.frame) / 6.0).clamp(0.0, 1.0);
+            let under = out.clone();
+            let mut over = out.clone();
+            o.motion.sample_over(skeleton, o.frame, &mut over);
+            out.blend_from(&under, &over, w);
         }
         self.scratch = scratch;
     }

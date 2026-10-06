@@ -197,6 +197,34 @@ vertical gradient), `filter05` bright pass, `filter06`/`filter07` horizontal / v
 
 This was read from `0x00EBBFD0`; `0x00EBDF20` is its sibling.
 
+**Read 2026-10-06 (not ported yet; decompiles in `re/glare_*.txt`, `re/gather_decomp.txt`):**
+
+* The game's glare is `0x00EBDF20` (vtable `0x016D44B8` [1]); `0x00EBBFD0` is a
+  sibling class's (the `FilterScrShot*` shaders). Render targets (`0x00A21920`):
+  `0x01BE08E0` 320×176 (the glare result), `0x01BE0930` / `0x01BE0980` 320×176,
+  `0x01BE09D0` 160×80, `0x01BE0A20` 80×48, `0x01BE0A70` 48×32, `0x01BE0AC0` 32×16.
+* `0x00FA17A0(rt, x, y, w, h)` copies the **current render target** into `rt`
+  (`GetRenderTarget` + `StretchRect`, `0x00FA0F00`); drawing never leaves `0x01BE08E0`.
+* `0x00EAE060(src, colour, x, y, w, h, mode, …, blend)` draws `src`'s texture through
+  mode 0 `Filter01`, 1 `Filter02`, 2 `Filter03`, 3 `Filter05`, 4 `Filter06`, 5 `Filter07`;
+  blend 0 none, 1 (SRCALPHA, INVSRCALPHA), 2 (SRCALPHA, ONE). `0x00EAE450` = `Filter05`
+  from the frame.
+* Order: target `0x01BE08E0`; c186 = 1, c187 = (1, 1, 1, 1 − alpha), c185 = texel offsets
+  (`0x016D45EC..`: 0.0015625 / 0.0028409 = ½ texel of 320×176, …); `Filter05` of the frame
+  with g_MatrialColor = (work `+0x3C` × 2·hdr, `+0x74`, `+0x78` × 2·hdr, `+0x7C`); then
+  `0x00EB0A90` ×4: (no source) copy → P, `Filter02` P, copy, `Filter01` P, copy; (P → 80×48
+  Q, mode 0) `Filter05` of P with c186 = 1 / (glareColor × alpha) ≤ 10, then the blur pair
+  into Q; (P → 48×32 R, mode 1) `Filter05` only; (P → R, mode 2) `Filter05` added, then the
+  blur pair into R. Composite (`Filter08`, g_plusAlpha c185): P × (1, 1, 1, 0.4) opaque,
+  then Q and R added with (0.4, 0.4, 0.4, 1). Sets `DAT_018D1F70` = 1.
+* The final pass (`0x00A20B10` → `0x00EB84F0`) is then **`FilterShaderGatherNoise`**
+  (`0x01EDCEA8`; `FilterShaderGather` `0x01EDCE10` when Raiden's vtable +0x32C holds), not
+  `filter00`: s0 the frame, s1 the glare `0x01BE08E0`, s2 the tone LUT, s3 a noise
+  texture; c184 g_MulColor = work `+0x30` rgb, c185 g_AddColor = (`+0x50` rgb, 1 / `+0x5C`),
+  c186 g_Saido = (`+0x60..`, `+0x70`), c187 g_BloomColor = (`DAT_018D5DF4` ×3, 1) (`0x00EB1010`),
+  c188 g_Brightness = (1, 1, 1, 1) from `0x00A3AB10`, c189 g_NoiseOffset / c190
+  g_NoiseColor (`0x00EB22A0`: the wobble `0x01B83D40..` and `0x01B83D50`).
+
 **Pass order in the frame** (`0x00A3AEC0`):
 
 * Slot 7: the scene passes.
