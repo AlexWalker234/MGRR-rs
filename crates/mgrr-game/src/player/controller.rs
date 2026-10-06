@@ -62,6 +62,13 @@ pub mod anim {
     pub const RUN_STOP_R: u32 = 26;
     pub const RUN_STOP_L_DRAWN: u32 = 23;
     pub const RUN_STOP_R_DRAWN: u32 = 24;
+    /// Stops by the foot phase (`0x00B8AFD0`: 2 → the first): walk
+    /// `0x22` / `0x23` (`0012` / `0013`), drawn `0x20` / `0x21`; run `0x19` /
+    /// `0x1A`, drawn `0x17` / `0x18`.
+    pub const WALK_STOPS: [u32; 2] = [0x22, 0x23];
+    pub const WALK_STOPS_DRAWN: [u32; 2] = [0x20, 0x21];
+    pub const RUN_STOPS: [u32; 2] = [0x19, 0x1A];
+    pub const RUN_STOPS_DRAWN: [u32; 2] = [0x17, 0x18];
     /// `0x36` `6000` (the start from a standstill, `DashStatePl0010_enter`).
     pub const NINJA_START: u32 = 54;
     pub const NINJA_START_MIRROR: u32 = 55;
@@ -248,6 +255,21 @@ pub enum HitResult {
 /// attack handlers request action 3 (run) above `DAT_01649284` = 900²,
 /// action 2 (walk) above `kLowerLimitOfWalk` (`0x00C0EB60`).
 pub const RUN_THRESHOLD: f32 = 900.0;
+/// The walk action (`0x00C0ED60`) goes on while the stick is past 250
+/// (`DAT_01649288` = 62500 = 250²), else it stops; the run action
+/// (`0x00C0EEF0`) goes on past 850 (`DAT_016492A0` = 722500 = 850²), else
+/// it stops (it never drops back to a walk: only phase flag 7 does).
+pub const WALK_KEEP2: f32 = 62500.0;
+pub const RUN_KEEP2: f32 = 722500.0;
+/// Walk / run start motions blend in over 10 frames (`DAT_0163D214`
+/// 0.1667 s), their loops over 2 (`DAT_0163CF70` 0.0333 s) when the start
+/// has less than 2 frames left (`FUN_00A95C80(0) < 2`); run stops over 5
+/// (`DAT_0163D8F8`), walk stops over 10 (`0x00BBEF10` / `0x00BD9660`).
+pub const MOVE_START_BLEND: f32 = 10.0;
+pub const MOVE_LOOP_BLEND: f32 = 2.0;
+/// Walk / run turn threshold (`vtable +0x308` second argument
+/// `DAT_0163D824` = 0.1°).
+pub const MOVE_TURN_THRESHOLD: f32 = 0.0017453292;
 /// `FlagsTrack` bits the attack handlers test (`0x00A8C760` on `+0x790`):
 /// 5 = home in on the target / stick, 25 = the special window.
 pub const FLAG_HOMING: u32 = 1 << 5;
@@ -1414,11 +1436,11 @@ impl Controller {
                 self.play_id(id, 5.0);
             }
             Act::Walk => {
+                // `Pl0000` action 2 (`0x00BBEF10` step 0): the start, `0x1C`
+                // drawn / `0x1D` sheathed, over 10 frames.
                 self.moving_ctx = false;
                 let id = if self.drawn { anim::WALK_START_DRAWN } else { anim::WALK_START };
-                // From a run the loop continues directly.
-                let id = if matches!(prev, Act::Run) { if self.drawn { anim::WALK_LOOP_DRAWN } else { anim::WALK_LOOP } } else { id };
-                self.play_id(id, 5.0);
+                self.play_id_fade(id, MOVE_START_BLEND);
             }
             Act::Run => {
                 // `RunStatePl0010_enter` (`0x00BB0D60`): context `+0x40` = 2;
@@ -1427,7 +1449,7 @@ impl Controller {
                 self.gear = 2;
                 self.moving_ctx = true;
                 let id = match prev {
-                    Act::Walk | Act::NinjaRun | Act::NinjaStop | Act::Land | Act::Vault => {
+                    Act::NinjaRun | Act::NinjaStop | Act::Land | Act::Vault => {
                         if self.drawn {
                             anim::RUN_LOOP_DRAWN
                         } else {
@@ -1435,33 +1457,27 @@ impl Controller {
                         }
                     }
                     _ => {
-                        if self.drawn {
-                            anim::RUN_START_DRAWN
-                        } else {
-                            anim::RUN_START
-                        }
+                        // `Pl0000` action 3 (`0x00BD9660` step 0): `0x11`
+                        // drawn / `0x12` sheathed over 10 frames.
+                        let id = if self.drawn { anim::RUN_START_DRAWN } else { anim::RUN_START };
+                        self.play_id_fade(id, MOVE_START_BLEND);
+                        return;
                     }
                 };
                 self.play_id(id, 5.0);
             }
             Act::Stop => {
-                let id = if matches!(prev, Act::Walk) {
-                    if self.drawn {
-                        anim::WALK_STOP_DRAWN
-                    } else {
-                        anim::WALK_STOP
-                    }
-                } else {
-                    // Which foot is ahead: the first or second half of the loop.
-                    let second = self.player.cur.as_ref().is_some_and(|t| t.frame > t.last_frame() * 0.5);
-                    match (self.drawn, second) {
-                        (false, false) => anim::RUN_STOP_L,
-                        (false, true) => anim::RUN_STOP_R,
-                        (true, false) => anim::RUN_STOP_L_DRAWN,
-                        (true, true) => anim::RUN_STOP_R_DRAWN,
-                    }
+                // Step 4 of the walk / run actions: the stop by the blade and
+                // the foot phase (`0x00B8AFD0`; *inferred* reading: the pair
+                // member whose first pose has the same foot ahead).
+                let (pair, fade) = match (prev, self.drawn) {
+                    (Act::Walk, false) => (anim::WALK_STOPS, MOVE_START_BLEND),
+                    (Act::Walk, true) => (anim::WALK_STOPS_DRAWN, MOVE_START_BLEND),
+                    (_, false) => (anim::RUN_STOPS, 5.0),
+                    (_, true) => (anim::RUN_STOPS_DRAWN, 5.0),
                 };
-                self.play_id(id, 5.0);
+                let id = self.by_foot_phase(pair);
+                self.play_id_fade(id, fade);
             }
             Act::NinjaRun => {
                 // `DashStatePl0010_enter` (`0x00BC9C70`): the blade sheathes;
@@ -2073,26 +2089,47 @@ impl Controller {
                 }
             }
             Act::Walk | Act::Run => {
+                // The walk / run input handlers (`0x00C0ED60` / `0x00C0EEF0`):
+                // jumps, attacks, the ninja run and Blade Mode take over at
+                // once; a walk goes on past 250 and turns into a run past
+                // 900; a run goes on past 850, else both stop.
+                let len2 = pad.stick_len2();
                 match self.ground_choice(pad) {
-                    None => self.enter(Act::Stop, pad, cam_yaw),
-                    Some(next) if next != self.act && !(matches!(next, Act::Walk | Act::Run) && self.act_time < 0.1) => self.enter(next, pad, cam_yaw),
-                    _ => {}
+                    Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
+                    _ => {
+                        if self.act == Act::Walk && len2 > RUN_THRESHOLD * RUN_THRESHOLD {
+                            self.enter(Act::Run, pad, cam_yaw);
+                        } else if len2 <= if self.act == Act::Walk { WALK_KEEP2 } else { RUN_KEEP2 } {
+                            self.enter(Act::Stop, pad, cam_yaw);
+                        }
+                    }
                 }
-                // Start motion → loop.
-                if matches!(self.act, Act::Walk | Act::Run) && self.player.finished() {
+                // Start motion → loop (steps 1 → 2: under 2 frames left).
+                if matches!(self.act, Act::Walk | Act::Run) && self.player.cur.as_ref().is_some_and(|t| !t.looping && t.last_frame() - t.frame < 2.0) {
                     let id = match (self.act, self.drawn) {
                         (Act::Walk, false) => anim::WALK_LOOP,
                         (Act::Walk, true) => anim::WALK_LOOP_DRAWN,
                         (_, false) => anim::RUN_LOOP,
                         (_, true) => anim::RUN_LOOP_DRAWN,
                     };
-                    self.play_id(id, 5.0);
+                    self.play_id_fade(id, MOVE_LOOP_BLEND);
                 }
                 if let Some(t) = target_yaw {
-                    self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, 0.0);
+                    self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
                 }
             }
-            Act::Stop | Act::Land | Act::NinjaStop => {
+            Act::Stop => {
+                // The stop (step 4..5): jumps / attacks / the ninja run take
+                // over; past 900 the run starts again; at its end the action
+                // ends (back to idle, `vtable +0x388`).
+                match self.ground_choice(pad) {
+                    Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
+                    _ if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD => self.enter(Act::Run, pad, cam_yaw),
+                    _ if self.player.finished() => self.enter(Act::Idle, pad, cam_yaw),
+                    _ => {}
+                }
+            }
+            Act::Land | Act::NinjaStop => {
                 let (f0, _) = self.player.flags();
                 let unit_cancel = self.cancel_frame_reached();
                 if (f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) && self.ground_choice(pad).is_some() {

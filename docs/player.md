@@ -107,9 +107,9 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Act | Exe | Motions (map id → `pl0010_xxxx`) |
 |---|---|---|
 | Idle | Idle 0x11 (`IdleStatePl0010_enter` `0x00BAB440`) | 4 `0000` sheathed, 5 `0200` drawn |
-| Walk | Walk 0x2C (`0x00BB2550`) | 29/28 `0010`/`0210` start, 31/30 `0011`/`0211` loop |
-| Run | Run 0x24 (`0x00BB0D60`) | 18/17 `0020`/`0220` start, 20/19 `0021`/`0221` loop (6.05 m/s root motion) |
-| Stop | walk / run stops | 34/32 `0012`/`0212`; 25/26 `0022`/`0023`, 23/24 `0222`/`0223` by foot |
+| Walk | `Pl0000` action 2 (`0x00BBEF10`, input `0x00C0ED60`) | 29/28 `0010`/`0210` start (blend 10), 31/30 `0011`/`0211` loop (blend 2) |
+| Run | `Pl0000` action 3 (`0x00BD9660`, input `0x00C0EEF0`); from the ninja run / a landing the state machine's Run 0x24 (`0x00BB0D60`) | 18/17 `0020`/`0220` start (blend 10), 20/19 `0021`/`0221` loop (blend 2; 6.05 m/s root motion) |
+| Stop | the walk / run actions' step 4 | walk 34/35 `0012`/`0013`, drawn 32/33 `0212`/`0213` (blend 10); run 25/26 `0022`/`0023`, drawn 23/24 `0222`/`0223` (blend 5); by foot |
 | NinjaRun | Dash 10 (`0x00BC9C70`, execute `0x00BDD4E0`) | 54 / 55 `6000` start, gear 2 loop 59 / 60 `6001` (+ mirror, 11.56 m/s), gear-up 61 / 62 `6010` / `6018`, gear 3 loop 64 / 65 `6011` (+ mirror), lean sides 67 / 68 `6002` / `6003` (gear 2), 69 / 70 `6012` / `6013` (gear 3) |
 | NinjaStop | Idle from Dash (`0x00BAB310`) | gear 3: 8 / 9 `6014` / `6015`; gear 2: 10 / 11 `603C` / `603D`, by the leading foot |
 | Jump | Jump 0x12 (`0x00BAB960` / `0x00BDEE30`) | 92 `0030` / 91 `6020` take-off, 95 `0031` / 94 `6021` air |
@@ -130,6 +130,22 @@ at the cancel windows, and return to idle (blade drawn) at their end; the
 blade stays drawn until a ninja run sheathes it (see "Sheathe"). Walking off a ledge more than
 `kNeedHeightFreeFall` (0.5 m) high starts a fall; the ninja run sheathes the
 blade (as in the game).
+
+**Walk and run** *(exe)*: outside the ninja run Raiden's ground movement is
+`Pl0000` actions, not the state machine: the state machine (`StateMachineFactoryPl0010`)
+is the *free-run* mode, entered from any action's input handler while the ninja-run
+button is held (`0x00B89E20` → `0x00B7E090`: action `0x45`, machine state `0x44`;
+`0x00B7A500`: held, or held 15 frames while a QTE area `+0xF4C` / `+0xF58` is up) and
+left by `0x00B89F80` / `0x00B8A140`. Its Walk / Run states (`0x00BB2550`, `0x00BB0D60`)
+always play the drawn units. The actions: idle (`0x00C0EB60`) starts a walk past 300
+(90000) and a run past 900 (810000; phase flags 7 / `0x1B` keep it a walk, `0x21` blocks
+both); the walk (`0x00C0ED60`) goes on past 250 (62500) and becomes a run past 900;
+the run (`0x00C0EEF0`) goes on past 850 (722500) — it never drops back to a walk
+(only flag 7 does) — else both stop (step 4), and in the stop a push past 900 starts
+the run again (from its start). Starts blend in over 10 frames, loops over 2 when the
+start has less than 2 frames left, stops by the blade and the foot (`0x00B8AFD0`),
+then the action ends into idle. Turning `vtable +0x308(0.3, 0.1°, 30°)` (flag `0x10`:
+0.05 / 5°). Not yet: `+0x9A4` (run start without blend), `0x00B895D0` at the run loop.
 
 **Turning** *(exe)*: the player's turn (`Pl0000` vtable +0x308,
 `Pl0000_turnToward` `0x00A984B0`, called from `Pl0000_applyTurn` `0x00B8A370` toward the target

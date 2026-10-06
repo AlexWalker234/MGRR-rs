@@ -4814,7 +4814,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	not started	
+0x00B7A500	partial	raiden: ninja-run button (15 frames with a QTE area not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4877,7 +4877,7 @@
 0x00B7DA60	not started	
 0x00B7DAB0	not started	
 0x00B7DF20	not started	
-0x00B7E090	not started	
+0x00B7E090	partial	raiden: enter free-run mode
 0x00B7E1D0	not started	
 0x00B7E1F0	not started	
 0x00B7E200	not started	
@@ -5336,10 +5336,11 @@
 0x00B89850	not started	
 0x00B89A20	not started	
 0x00B89C20	partial	
-0x00B89E20	not started	
+0x00B89E20	partial	raiden: free-run mode check
 0x00B89F30	not started	
-0x00B89F80	not started	
+0x00B89F80	partial	raiden: leave free-run check
 0x00B8A040	partial	
+0x00B8A140	partial	raiden: leave free-run mode
 0x00B8A1D0	not started	
 0x00B8A4C0	not started	
 0x00B8A510	not started	
@@ -5676,9 +5677,9 @@
 0x00BB0B80	not started	
 0x00BB0C10	translated	
 0x00BB0CE0	translated	
-0x00BB0D60	not started	
-0x00BB0F20	not started	
-0x00BB0FC0	not started	
+0x00BB0D60	partial	raiden: free-run Run state enter (from the ninja run)
+0x00BB0F20	partial	raiden: free-run Run state update
+0x00BB0FC0	translated	raiden: free-run Run state exit (turn params)
 0x00BB1050	not started	
 0x00BB1110	not started	
 0x00BB1260	not started	
@@ -5701,9 +5702,9 @@
 0x00BB21F0	not started	
 0x00BB23E0	not started	
 0x00BB24A0	not started	
-0x00BB2550	not started	
-0x00BB2600	not started	
-0x00BB2690	not started	
+0x00BB2550	replaced	raiden: free-run Walk state (port walks with action 2)
+0x00BB2600	replaced	raiden: free-run Walk state (port walks with action 2)
+0x00BB2690	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2720	not started	
 0x00BB27E0	not started	
 0x00BB2870	not started	
@@ -5829,6 +5830,7 @@
 0x00BBDEC0	not started	
 0x00BBE290	not started	
 0x00BBED70	not started	
+0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	not started	
 0x00BC0180	not started	
 0x00BC02D0	not started	
@@ -5893,7 +5895,7 @@
 0x00BCC900	not started	
 0x00BCCAD0	not started	
 0x00BCCB70	not started	
-0x00BCCC40	not started	
+0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	not started	
 0x00BCCEE0	not started	
 0x00BCD000	not started	
@@ -5946,6 +5948,7 @@
 0x00BD9460	not started	
 0x00BD94E0	not started	
 0x00BD9590	not started	
+0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
 0x00BD9E50	not started	
 0x00BD9F60	not started	
 0x00BDA020	not started	
@@ -5991,7 +5994,7 @@
 0x00BE03C0	not started	
 0x00BE0670	not started	
 0x00BE08F0	translated	
-0x00BE09A0	not started	
+0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	not started	
 0x00BE0D50	not started	
 0x00BE0E30	not started	
@@ -6165,8 +6168,8 @@
 0x00C0E7D0	not started	
 0x00C0E940	not started	
 0x00C0EB60	partial	
-0x00C0ED60	not started	
-0x00C0EEF0	not started	
+0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
+0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
 0x00C0F180	not started	
 0x00C0F330	not started	

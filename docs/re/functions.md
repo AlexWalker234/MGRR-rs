@@ -209,6 +209,9 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00AE5AD0`, `0x00AD8440` | bullet kinds 6 / 7 (RAY's shoulder missiles) | partial | stick where they hit, fuse 360, effects 2 / 4, blast; the stuck model's motion `0001` and the stuck-missile contact rule not |
 | `0x00D5E1A0`, `0x00D5E5E0`, `0x009CB6E0` | phase start / sub-phase switch / sound boot | partial | `bgm_pstart_p…_sub` / `bgm_psub_p…_sub`; `bgm_init` only at boot |
 | `0x00C0EB60` | idle handler | partial | walk above 300, run above 900 |
+| `0x00BBEF10`, `0x00C0ED60` | walk action 2 + input | translated | start `0x1C` / `0x1D` by `+0xB74` (blend 10), loop when < 2 frames left (blend 2), stops `0x20` / `0x21` / `0x22` / `0x23` by blade and foot (blend 10); goes on past 250, run past 900, else stop; the input's QTE / wire (`0x00B7C5B0`), lock-on step `0xB`, flags `0x21` / 7 / `0x1B`, the comm-walk turn (flag `0x10`) not |
+| `0x00BD9660`, `0x00C0EEF0` | run action 3 + input | partial | start `0x11` / `0x12` (blend 10), loop (blend 2), stops `0x17`..`0x1A` (blend 5); goes on past 850, stops below, restarts past 900 while stopping; `+0x9A4`, `0x00B895D0`, the ground-type effects at the end not |
+| `0x00B89E20`, `0x00B7E090`, `0x00B89F80`, `0x00B8A140`, `0x00B7A500` | free-run mode in / out | partial | the ninja-run button held (15 frames with a QTE area up, not ported) enters the state machine (`0x45`, state `0x44`); the port enters `Act::NinjaRun` directly |
 | `0x00B79E20` | `Pl0000_initButtonMasks` | translated | (earlier) |
 | `0x008EBEC0` | `CharacterControl_createCapsule` | translated | 1.8 / 0.35 (earlier) |
 | `0x00BC9930` | `Pl0010Constant_read` | translated | offsets `+0x14C..` (kMaxVelocityOfJump `+0x15C`) |
