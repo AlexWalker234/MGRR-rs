@@ -147,13 +147,36 @@ The wait's think (`0x00AF91B0`):
     `[0x14, 0xB, 0x1B, 0x1A, 0x1A, 0x14, 0xB, 0x1B]`.
 * Otherwise: walk (beyond 50 m) and turns past ±45° / ±125°.
 
-Per-action thinks (`0x00AFFFF0`):
+Per-action thinks (`0x00AFFFF0`, rewritten 2026-10-07 from the decompile):
 
-* walk → leap when Raiden closes within 30 m (`0x00AEBD10`);
-* charge turns away past 90°;
-* on Hard and above, stomp → jump or missiles (`0x00AEC5E0`);
-* weak laser 2 with Raiden within 40 m → blade slam (`0x00AEC860`);
-* arm missiles → blade slam (20–45 m, ±90°) or tail (40–75 m) (`0x00AEC8D0`).
+* walk (`0x00AEBD10`): the walk mode `+0x21DC` alternates 1 (900 frames) /
+  2 (1200 frames, `0x00AEAFE0`). Mode 1: the walk loop stops within 30 m,
+  a charge after 300 frames walked with Raiden beyond 50 m; mode 2: a leap
+  within 50 m. Raiden beyond ±80° stops the loop.
+* charge: the run stops when the "Ray" probe (8 m behind the head bone 6 to
+  15 m ahead of it) was blocked for more than 3 frames, or Raiden is behind.
+* stomps (Hard and above, `0x00AEC5E0` / `0x00AEC6D0`): unless the stomp hit
+  Raiden (`+0x1D20`), within 5–35 m ±150° the jump / missiles in turn
+  (`+0x202C`), within 20–35 m the mid pattern (the last request wins).
+* barrage (Hard+, `0x00AEC7C0`) and the short volley 0x1A (Hard+,
+  `0x00AECA00`): the tail at 40–75 m.
+* weak laser 2 with Raiden within 40 m → blade slam (`0x00AEC860`).
+* arm missiles (`0x00AEC8D0`): blade slam (20–45 m, ±90°), then the tail
+  (40–75 m, ±150°) — the last wins.
+* tail (Hard+, `0x00AECA80`): a charge at 50–200 m ±90°, one in three the
+  tail pattern `0x00AE9AB0` (`[0x18, 3, 0x18, 0x14, 0xB, 0x14, 0x18, 3]`,
+  laser 2 → head laser once used).
+* jump (below Hard, `0x00AF5240`): after a jump that hit Raiden, the hop
+  back (a leap when blocked behind).
+
+The parry flag `+0x1F98` (`0x00AE9670`, set when Raiden parries hit kinds
+`0xAF`..`0xB5`) drives the attacks' reactions: a parried charge or jump
+→ the stagger and the head's part-QTE window (kind `0xC`), a parried stomp
+→ the leg reaction and that leg's window (`0x12` → `0x28` + kind `0x10`,
+`0x13` → `0x29` + `0xE`), a parried tail → the tail hit, a half turn and the
+tail's window (`0xD`), a parried arm slam → stuck. These windows have 10
+frames of delay and no slow. The part-QTE area (`0x00AEDAA0`) is only up
+while RAY is in a reaction (`0x26`..`0x29`).
 
 ### Hit points, parts, the weak state *(exe)*
 
@@ -182,9 +205,14 @@ Per-action thinks (`0x00AFFFF0`):
     `0x18` → `0x147`.
   * `No` 0 is a warning area. `No` 3 shape-4 areas are skipped.
   * All of RAY's blows are heavy. Without a damage record they do 80 (*inferred*).
-* The blade slam's `No` `0x10` parried while weak is hit kind 3 on Raiden's side
-  (`0x00BE9590`), which sends event 0x10 to both: RAY starts action `0x2F`, Raiden
-  starts `0xDF`.
+* The blade slam's `No` `0x10` parried is hit kind 3 on Raiden's side
+  (`0x00BE9590`: RAY's vtable `+0x184` `0x00AE9080` returns 3 for kind
+  `0xB5`, and `0x00AE8ED0` accepts event 0x10 in any action), which sends
+  event 0x10 to both: RAY starts action `0x2F`, Raiden starts `0xDF` — at any
+  hit points. The other way in: in the slam's `Flag0` bit-0x19 window RAY
+  carries a QTE area of kind `0x14`, type 9 (bone `0xF00` + (0, 0, 8.7),
+  radius 14, height 2.5): Raiden pressing B + Y within 15 frames of each
+  other in it (`+0xE74`, `0x00B90770` case 9) starts the QTE too.
 
 ### The eyes *(exe)*
 
@@ -490,11 +518,15 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **Posture and stomp blending.** The posture layers (`00xx` far / `02xx` near) and
   the three stomp distance layers are not blended; the nearest weight's motion plays.
   Head IK is not done.
-* **Leap curve.** The leap (`0x00AFB2B0`) is a parabola with a 12 m peak.
+* **Leap curve** *(exe since 2026-10-07)*: two cubic Bézier segments
+  (`0x00AFB2B0`, evaluated by `0x00A581B0` / `0x00A56C00`): apex at the
+  middle, the start's height + 30 m (35 beyond 60 m), the points a sixth of
+  the leap either side of it, the second / sixth point a sixth of the
+  length from the ends; 60 frames + half a frame per metre beyond 30 m.
 * **Parry aids.** RAY's damaging volumes within 6 m count as an incoming attack, so
-  the parry cue works against its huge areas. The weak blade slam lunges up to 24 m
-  at 0.5 m a frame, because Raiden is held by the invisible wall at z ≈ −42 while
-  RAY lands at z ≈ −77.
+  the parry cue works against its huge areas. (The weak blade slam's
+  inferred 24 m lunge is gone: the slam homes 0.1 m a frame at most, as the
+  exe.)
 * **Lock-on.** The target is the nearest leg capsule point, 3 m up.
 * **Lasers.** Beams are drawn as glow strips; the `0xBA` bullets' own drawing is not
   reproduced. The damage is the exe's: one bullet per beam start (`0x00AD09E0`, hit

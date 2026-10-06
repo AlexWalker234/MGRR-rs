@@ -349,8 +349,9 @@ pub fn resolve(
                 continue;
             }
             let root = tf.to_matrix();
+            let ray = brain.ray();
             let touched = enemy.hit_bodies.iter().find(|hb| {
-                anim.bone_world(hb.bone).is_some_and(|b| match hb.capsule {
+                ray.is_none_or(|r| r.hurtbox_on(&hb.part)) && anim.bone_world(hb.bone).is_some_and(|b| match hb.capsule {
                     // RAY's capsule bodies.
                     Some((ca, cb, r)) => {
                         let m = root * b;
@@ -544,6 +545,10 @@ pub fn resolve(
             }
             HitResult::Damaged => {
                 combat.stats.hits_taken += 1;
+                // `0x00AE9670` result bit 1: RAY's attack landed (`+0x1D20`).
+                if let Some(r) = brain.ray_mut() {
+                    r.attack_result(no, true, false);
+                }
                 let se = match enemy.class {
                     Class::Soldier => "em0010_se_machete_hit",
                     Class::Gekko => "em0030_se_kick",

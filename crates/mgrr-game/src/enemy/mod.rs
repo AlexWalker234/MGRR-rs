@@ -757,9 +757,10 @@ pub fn ray_mesh_visible(name: &str, r: &ray::Ray) -> bool {
     if matches!(name, "sc" | "srl" | "srr") || name.starts_with("srl") || name.starts_with("srr") {
         return r.shown.iter().any(|s| name.starts_with(s));
     }
-    // `0x00AF6E90` hides the `eye` meshes: RAY's effect 2 draws the eyes.
+    // `0x00AF6E90` / `0x00AFA5D0` hide the `eye` meshes while RAY's effect
+    // 2 draws the eyes (off in motions with `Flag1` bit 0x35).
     if r.kind == ray::RayBody::Ray01 && name.contains("eye") {
-        return false;
+        return !r.eye_fx;
     }
     match name {
         "qterh" => r.kind == ray::RayBody::Ray02 || r.hidden.contains(&"right_arm"),
@@ -1137,6 +1138,9 @@ pub fn enemy_tick(
         if let (Some(fx), Some(packs)) = (fx.as_mut(), packs.as_ref()) {
             let owner = crate::fx::owner_of(e);
             let fired = brain.motion().effects_fired.clone();
+            for &(id, fade) in &out.effects_stop {
+                fx.stop_id(owner, id, fade, 0.0);
+            }
             let mkey = crate::fx::motion_key(brain.motion());
             fx.release_motion(owner, mkey);
             if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {

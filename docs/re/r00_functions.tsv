@@ -3933,41 +3933,41 @@
 0x00AE78B0	not started	
 0x00AE8970	partial	
 0x00AE8B50	not started	
-0x00AE8D00	not started	
+0x00AE8D00	partial	RAY part-QTE glow stop (the glow on +0x1B10 is not drawn)
 0x00AE8D70	not started	
 0x00AE8DB0	not started	
 0x00AE8E00	not started	
 0x00AE8E80	not started	
-0x00AE8ED0	not started	
+0x00AE8ED0	translated	RAY accepts event
 0x00AE8F30	translated	
-0x00AE9030	not started	
-0x00AE9080	not started	
-0x00AE90B0	not started	
-0x00AE93C0	not started	
+0x00AE9030	partial	RAY event filter for cuts 0x12..0x19
+0x00AE9080	translated	RAY parry kind
+0x00AE90B0	translated	empty vtable slot
+0x00AE93C0	not R-00	RAY player +0xD90 flags (only from unrequested actions)
 0x00AE9590	not started	
-0x00AE9670	not started	
+0x00AE9670	translated	RAY attack result (parried / landed flags)
 0x00AE97A0	not started	
-0x00AE97E0	not started	
-0x00AE9920	not started	
-0x00AE9A30	not started	
-0x00AE9AB0	not started	
+0x00AE97E0	translated	RAY hit bodies off by motion flags 0x32..0x34 (Ray::hurtbox_on)
+0x00AE9920	translated	RAY pattern mid
+0x00AE9A30	translated	RAY pattern far
+0x00AE9AB0	partial	RAY pattern tail (third row threshold param not traced)
 0x00AE9BD0	translated	
 0x00AE9CA0	translated	
 0x00AE9D70	translated	
 0x00AE9EA0	translated	
-0x00AE9FA0	not started	
+0x00AE9FA0	translated	empty function
 0x00AE9FC0	not started	
-0x00AEA040	not started	
-0x00AEA310	not started	
-0x00AEA390	not started	
-0x00AEA3C0	not started	
-0x00AEA4A0	not started	
+0x00AEA040	translated	empty function
+0x00AEA310	not R-00	plays 90c5 on a cut-arm object (em0201 not ported)
+0x00AEA390	not R-00	plays 90c6 on a cut-arm object (em0201 not ported)
+0x00AEA3C0	not R-00	plays 90c7 on a cut-arm object (em0201 not ported)
+0x00AEA4A0	translated	empty function
 0x00AEA630	not started	
-0x00AEA8A0	not started	
+0x00AEA8A0	partial	cRayArmor attach (armour debris rides RAY's bone in boss.rs)
 0x00AEA920	not started	
-0x00AEA930	not started	
+0x00AEA930	partial	cRayArmor bone copy start (0x00ACF8B0)
 0x00AEA9C0	not started	
-0x00AEA9D0	not started	
+0x00AEA9D0	partial	cRayArmor fade-out update (alpha fade 1/60 not)
 0x00AEABE0	not started	
 0x00AEAC00	not started	
 0x00AEACB0	not started	
@@ -3978,74 +3978,74 @@
 0x00AEAD10	not started	
 0x00AEAD40	not started	
 0x00AEAE60	not started	
-0x00AEAFE0	not started	
+0x00AEAFE0	partial	RAY pre-update (probe, walk mode, cooldowns, gauge; leg fade, proxy radius not)
 0x00AEBA00	translated	
-0x00AEBD10	not started	
-0x00AEBE20	not started	
-0x00AEBF20	not started	
-0x00AEC5E0	not started	
-0x00AEC6D0	not started	
-0x00AEC7C0	not started	
-0x00AEC860	not started	
-0x00AEC8D0	not started	
-0x00AECA00	not started	
-0x00AECA80	not started	
-0x00AECB60	not started	
-0x00AECFE0	not started	
-0x00AED090	not started	
-0x00AED150	not started	
-0x00AED900	not started	
+0x00AEBD10	translated	RAY walk think
+0x00AEBE20	translated	RAY leap path drift
+0x00AEBF20	partial	RAY charge (TOWER aim left out)
+0x00AEC5E0	translated	RAY stomp R follow-up think
+0x00AEC6D0	translated	RAY stomp L follow-up think
+0x00AEC7C0	translated	RAY barrage think
+0x00AEC860	translated	RAY laser2 think (weak blade slam)
+0x00AEC8D0	translated	RAY arm missiles think
+0x00AECA00	translated	RAY arm missiles 0x1A think
+0x00AECA80	translated	RAY tail think
+0x00AECB60	not R-00	RAY action 0x24 (no requester found)
+0x00AECFE0	translated	RAY posture weight
+0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; effect stops partly)
+0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset)
+0x00AED900	partial	RAY 40 m probe behind (collision layer 0x19 approximated)
 0x00AEDAA0	translated	
-0x00AEF4C0	not started	
-0x00AEF570	not started	
+0x00AEF4C0	partial	RayArmorDebris collision filter pairing
+0x00AEF570	partial	RayArmorDebris kick impulse (pieces dropped, impulse not)
 0x00AEF850	not started	
 0x00AEF860	not started	
-0x00AF0630	not started	
-0x00AF0AC0	not started	
-0x00AF1390	not started	
-0x00AF1FF0	not started	
-0x00AF22C0	not started	
-0x00AF2480	not started	
-0x00AF2B30	not started	
-0x00AF3100	not started	
-0x00AF4190	not started	
-0x00AF4780	not started	
-0x00AF4CD0	not started	
-0x00AF5240	not started	
-0x00AF52A0	not started	
-0x00AF6180	not started	
-0x00AF6240	not started	
-0x00AF63A0	not started	
-0x00AF6520	not started	
-0x00AF6980	not started	
+0x00AF0630	translated	RAY walk (route turn n/a: no route)
+0x00AF0AC0	translated	RAY shoulder missiles
+0x00AF1390	translated	RAY hop back
+0x00AF1FF0	translated	RAY roar
+0x00AF22C0	not R-00	RAY action 0x15 (no requester found)
+0x00AF2480	translated	RAY arm slam
+0x00AF2B30	translated	RAY blade slam + QTE area type 9
+0x00AF3100	translated	RAY laser 2 (IK limits not)
+0x00AF4190	translated	RAY arm missiles 0x19
+0x00AF4780	partial	RAY arm missiles 0x1A (bullet kind 2 flown as kind 4)
+0x00AF4CD0	translated	RAY tail
+0x00AF5240	translated	RAY jump think
+0x00AF52A0	translated	RAY jump / press (IK flags not)
+0x00AF6180	translated	RAY tail hit reaction
+0x00AF6240	translated	RAY stagger
+0x00AF63A0	translated	RAY leg reactions
+0x00AF6520	partial	RAY arm stuck (steps 2..5 unreached in R-00)
+0x00AF6980	translated	RAY armless 0x36 (unit 0x10B; teleport in the QTE)
 0x00AF6B00	not started	
-0x00AF6BF0	not started	
-0x00AF6E90	not started	
-0x00AF91B0	not started	
-0x00AF95F0	not started	
-0x00AF9B80	not started	
-0x00AF9EB0	not started	
-0x00AFA5D0	not started	
-0x00AFA7E0	not started	
-0x00AFAF20	not started	
-0x00AFAF90	not started	
-0x00AFB020	not started	
-0x00AFB2B0	not started	
-0x00AFB740	not started	
+0x00AF6BF0	translated	RAY pattern near
+0x00AF6E90	partial	RAY startup (hit points, pools, eyes, walk mode; proxy and cloth not)
+0x00AF91B0	translated	RAY wait think (ray.rs think_wait)
+0x00AF95F0	translated	RAY head laser (IK flags not)
+0x00AF9B80	not R-00	RAY down state 0x1F (no requester found)
+0x00AF9EB0	not R-00	RAY down state 0x20 (no requester found)
+0x00AFA5D0	partial	RAY eye effect 2 by flag 0x35 (head layer unit 0xCF not)
+0x00AFA7E0	partial	RAY foot planting (not ported: foot IK)
+0x00AFAF20	translated	RAY own effect start (TickOut.effects)
+0x00AFAF90	translated	RAY effect at a position (TickOut.effects_at)
+0x00AFB020	partial	RAY leap route search (RAY's set has no route)
+0x00AFB2B0	translated	RAY leap Bezier path
+0x00AFB740	partial	RAY stomp effect 0xCE at the locator (not attached)
 0x00AFB7A0	partial	
-0x00AFC7E0	not started	
+0x00AFC7E0	partial	RAY take hit (flinch layer 0xD1, _lreg layer change not)
 0x00AFCFB0	not started	
-0x00AFD4E0	not started	
-0x00AFDCF0	not started	
-0x00AFE400	not started	
-0x00AFEB10	not started	
-0x00AFF410	not started	
-0x00AFFF60	not started	
-0x00AFFFF0	translated	
-0x00B00540	not started	
-0x00B00770	not started	
-0x00B016A0	not started	
-0x00B01870	not started	
+0x00AFD4E0	translated	RAY leap
+0x00AFDCF0	translated	RAY stomp R
+0x00AFE400	translated	RAY stomp L
+0x00AFEB10	partial	RAY barrage (arm overlay unit 0xD5 not)
+0x00AFF410	partial	RAY debris removal by object id (boss part_done)
+0x00AFFF60	translated	cFixedList insert (container helper, no port needed)
+0x00AFFFF0	partial	RAY per-action think (ray.rs think; part outcome part_done; damage on cut not)
+0x00B00540	partial	RAY tail chain bones 0x900.. (not ported: physics chain)
+0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
+0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
+0x00B01870	partial	RAY update (head IK / look-at not)
 0x00B036D0	not started	
 0x00B29220	not started	
 0x00B29240	not started	
