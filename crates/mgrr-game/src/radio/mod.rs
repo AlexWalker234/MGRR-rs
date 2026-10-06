@@ -313,6 +313,14 @@ fn run_triggers(
                 }
                 None => warn!("teleport {i}: no TriggerPos"),
             },
+            Out::ScrCollision { room, name, on } => {
+                // The room's bodies by name (`RigidBodyCollision` vtable
+                // `+0xE0` = `0x008ED540`: a substring of the body name; on =
+                // the body's own layer, off = layer 0x1F).
+                let room_tag = format!("r{room:03x}");
+                let n = world.as_mut().map_or(0, |w| w.set_bodies(|b| b.name.contains(name.as_str()) && b.source.contains(&format!("/{room_tag}_")), on));
+                info!("collision {room_tag} {name} {}: {n} bodies", if on { "on" } else { "off" });
+            }
             Out::BattleArea { area, on } => {
                 let n = world.as_mut().map_or(0, |w| w.set_bodies(crate::collision::CollisionWorld::barrier, on));
                 info!("battle area {area} {}: {n} barrier bodies", if on { "on" } else { "off" });

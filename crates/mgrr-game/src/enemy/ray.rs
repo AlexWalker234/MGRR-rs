@@ -992,6 +992,14 @@ impl Ray {
         if self.step == 0 {
             return;
         }
+        // Debug aid: `MGRR_RAY_PICK=0x14` makes every pick after a wait that
+        // action.
+        if let Some(a) = std::env::var("MGRR_RAY_PICK").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()) {
+            if self.timer <= 0.0 {
+                self.request(a, 0);
+                return;
+            }
+        }
         let d = self.difficulty;
         let body_limit = if d > 2 {
             2

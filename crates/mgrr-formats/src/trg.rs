@@ -60,6 +60,8 @@ pub mod act {
     pub const SUBPHASE: u32 = 0x0B;
     pub const ENEMY_BY_NUMBER: u32 = 0x0E;
     pub const TELEPORT_INDEX: u32 = 0x17;
+    pub const SCR_COLLISION_ON: u32 = 0x08;
+    pub const SCR_COLLISION_OFF: u32 = 0x09;
     pub const BATTLE_AREA_ON: u32 = 0x92;
     pub const BATTLE_AREA_OFF: u32 = 0x93;
     pub const FLAG_ON: u32 = 0x2D;

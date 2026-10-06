@@ -94,6 +94,11 @@ pub enum Out {
     /// `BattleAreaOn` / `BattleAreaOff` (0x92 / 0x93): the area's
     /// electromagnetic barrier up / down.
     BattleArea { area: u32, on: bool },
+    /// `ScrCollisionOn` / `ScrCollisionOff` (0x8 / 0x9): a room's collision
+    /// bodies whose name holds `name` on / off (`[room, name × 16 bytes]`;
+    /// pa15 drops `ra04`'s invisible walls `musen_10` / `musen_20` for the
+    /// whole RAY fight).
+    ScrCollision { room: u32, name: String, on: bool },
     /// `TeleportIndex` (0x17): the player to `<phase>_pos.bxm`'s
     /// `TriggerPos` with this `eId`.
     Teleport(u32),
@@ -420,6 +425,11 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::ENEMY_BY_NUMBER => out.push(Out::EnemyByNumber(a.params.clone())),
         act::TELEPORT_INDEX => out.push(Out::Teleport(a.param(0))),
         act::BATTLE_AREA_ON | act::BATTLE_AREA_OFF => out.push(Out::BattleArea { area: a.param(0), on: a.kind == act::BATTLE_AREA_ON }),
+        act::SCR_COLLISION_ON | act::SCR_COLLISION_OFF => out.push(Out::ScrCollision {
+            room: a.param(0),
+            name: mgrr_formats::trg::param_str(a.params.get(1..5).unwrap_or(&[])),
+            on: a.kind == act::SCR_COLLISION_ON,
+        }),
         k => {
             if warned.insert(k) {
                 info!("trigger action {k:#x} ({}) belongs to the mission flow (subsystem 15): skipped", a.name());
