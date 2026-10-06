@@ -239,7 +239,7 @@ fn run_triggers(
     mut flags: ResMut<PhaseFlags>,
     (clock, cli, status, presence): (Res<GameClock>, Res<Cli>, Res<crate::player::PlayerStatus>, Res<crate::enemy::EnemyPresence>),
     enemies: Query<(Entity, &Enemy, &Brain)>,
-    audio: Option<Res<GameAudio>>,
+    mut audio: Option<ResMut<GameAudio>>,
     mut ui: ResMut<UiState>,
     mut scene: ResMut<crate::movie::SceneCalls>,
     mut corps_req: ResMut<crate::enemy::CorpsRequests>,
@@ -299,6 +299,7 @@ fn run_triggers(
         radio.next_scripted += 1;
     }
     let mut tutorial = Vec::new();
+    let mut forced = Vec::new();
     let mut host = Host { audio: audio.as_deref(), ui: &mut ui, face: (&mut radio.face_character, &mut radio.face_motion), tick: clock.tick, log: &mut radio.log };
     for o in outs {
         match o {
@@ -340,6 +341,17 @@ fn run_triggers(
                 if let Some(t) = radio.triggers.as_mut() {
                     t.generic.insert(f);
                 }
+            }
+            Out::GenericFlagOff(f) => {
+                if let Some(t) = radio.triggers.as_mut() {
+                    t.generic.remove(&f);
+                }
+            }
+            Out::ForceBattle(p) => forced.push(p),
+            Out::EmMsg { message, corps, group, flag } => {
+                // DEVIATION: the enemies' message handlers (`0x00C5E350`)
+                // are not ported; logged for now.
+                info!("enemy message {message} to corps {corps} group {group} flag {flag}");
             }
             Out::Subphase(s) => {
                 if let Some(t) = radio.triggers.as_mut() {
@@ -383,6 +395,25 @@ fn run_triggers(
     for t in tutorial {
         info!("radio {:.2}s: tutorial {t:?}", now);
         ui.tutorial_trigger = Some(t);
+    }
+    // `cActForceBattleFlag` (`0x00C434A0`): the battle manager's forced flag
+    // (bit 3) and battle state (`0x00C20490`), which in the BGM director's
+    // scripted mode 7 posts the battle status (`0x009C94E0`); 0 lifts it and
+    // posts the stage status (`0x009C9440`). DEVIATION: the battle manager
+    // (`DAT_01BEA190`) itself is not ported, only its BGM side.
+    for p in forced {
+        info!("radio {:.2}s: force battle flag {p}", now);
+        if let Some(a) = audio.as_mut() {
+            let engine = a.engine.clone();
+            if let Some(m) = a.music.as_mut() {
+                let mut e = engine.lock().unwrap();
+                if p == 1 {
+                    m.director.script_battle(&mut e);
+                } else {
+                    m.director.script_stage(&mut e);
+                }
+            }
+        }
     }
 }
 

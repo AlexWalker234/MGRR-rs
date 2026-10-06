@@ -77,6 +77,13 @@ pub enum Out {
     FlagOn(u32),
     FlagOff(u32),
     GenericFlag(u32),
+    /// `cActGenericFlag` with id 0xAE: the generic flag cleared.
+    GenericFlagOff(u32),
+    /// `cActForceBattleFlag` (0x64): 1 forces the battle status, 0 lifts it.
+    ForceBattle(u32),
+    /// `cActEmMsgDirectByNumber` (0x8E): a message to a corps' enemies
+    /// (`0x00C5E350`): (message, corps, group, flag).
+    EmMsg { message: String, corps: u32, group: u32, flag: u32 },
     Subphase(String),
     /// `cActSceneMovie` (`0x00C7FFF0`): scene event, then phase + sub-phase.
     SceneMovie { event: u32, phase: u32, subphase: String },
@@ -415,6 +422,14 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::FLAG_ON => out.push(Out::FlagOn(a.param(0))),
         act::FLAG_OFF => out.push(Out::FlagOff(a.param(0))),
         act::GENERIC_FLAG => out.push(Out::GenericFlag(a.param(0))),
+        act::GENERIC_FLAG_OFF => out.push(Out::GenericFlagOff(a.param(0))),
+        act::FORCE_BATTLE_FLAG => out.push(Out::ForceBattle(a.param(0))),
+        act::EM_MSG_DIRECT_BY_NUMBER => out.push(Out::EmMsg {
+            message: mgrr_formats::trg::param_str(a.params.get(0..8).unwrap_or(&[])),
+            corps: a.param(8),
+            group: a.param(9),
+            flag: a.param(10),
+        }),
         act::SUBPHASE => out.push(Out::Subphase(a.text())),
         // Block words: phase, char[32] sub-phase, event (`+0x08` / `+0x0C` / `+0x2C`).
         act::SCENE_MOVIE => out.push(Out::SceneMovie { event: a.param(9), phase: a.param(0), subphase: mgrr_formats::trg::param_str(a.params.get(1..9).unwrap_or(&[])) }),
