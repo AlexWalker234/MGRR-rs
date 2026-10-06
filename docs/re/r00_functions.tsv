@@ -5771,8 +5771,8 @@
 0x00BB6C40	not started	
 0x00BB6D20	not started	
 0x00BB6DA0	not started	
-0x00BB6E70	not started	
-0x00BB7470	not started	
+0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
+0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
 0x00BB7550	partial	Blade Mode
 0x00BB75F0	partial	
 0x00BB8000	not started	
@@ -5935,7 +5935,7 @@
 0x00BD6530	not started	
 0x00BD6680	not started	
 0x00BD6860	partial	Blade Mode
-0x00BD6CA0	not started	
+0x00BD6CA0	partial	Blade Mode: move request (0x00BBB570 test not traced)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	not started	
@@ -6011,7 +6011,7 @@
 0x00BE3E30	not started	
 0x00BE3E60	partial	Blade Mode
 0x00BE3F10	partial	Blade Mode
-0x00BE4030	not started	
+0x00BE4030	partial	Blade Mode: ZangekiMove execute (blade-plane matrix not ported)
 0x00BE4C10	partial	Blade Mode
 0x00BE4D00	partial	Blade Mode
 0x00BE5120	not started	
@@ -7762,7 +7762,7 @@
 0x00E2F650	not started	
 0x00E2F6E0	not started	
 0x00E2F720	not started	
-0x00E2F750	not started	
+0x00E2F750	translated	animation: NodeRingBlend weights (ring_blend_weights)
 0x00E2FC30	not started	
 0x00E2FD20	not started	
 0x00E30000	not started	
