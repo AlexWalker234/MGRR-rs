@@ -1038,6 +1038,9 @@ fn cut_whole(
             spawn_gut(commands, g, start, follow);
         }
         queue.post("core_se_btl_datsu_target", enemy.object, now);
+        // `+0xBFC` (set by `0x00C5F540`): the gut is the enemy's item now,
+        // its own drop is skipped (`0x00ACF6E0`, `enemy::item`).
+        enemy.gut_taken = true;
         info!("{class:?} #{} cut, spine exposed at {bpos:.2?} (tick {tick})", enemy.index);
     } else {
         info!("{class:?} #{} cut at tick {tick}", enemy.index);
