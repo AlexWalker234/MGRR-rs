@@ -219,6 +219,9 @@ pub struct TickIn<'a> {
     pub comrades: &'a [Vec3],
     /// Raiden's life 0..1 (Sam's finish, `FUN_00B7C970` / `FUN_00B7C980`).
     pub target_life: f32,
+    /// The game camera's yaw (the camera's `+0x1E4`, read by Sam's
+    /// `0x0041BE30`; *inferred* to be its rotation y).
+    pub camera_yaw: f32,
 }
 
 /// What a tick produced.

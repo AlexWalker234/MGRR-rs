@@ -65,8 +65,9 @@ Seen, not fixed yet:
   `em020b` (pa15).
 * Effect draw types `0x13` (`espshaderpsmask_sp`) and `0x2B`
   (`espshadermonobrightnessalmasktexblendsoftpt`) are not translated (sampler `s13`).
-* In the duel (`pa50:btl_sam_2_end`) Sam waits in `0x10001` while Raiden keeps away
-  (the duel's `0xF3` is not ported).
+* In the duel (`pa50:btl_sam_2_end`) Sam waits in `0x10001` while Raiden keeps away:
+  the exe does the same after the duel's first 700 frames (`0x004215F0`), so the
+  `ENEMY_STUCK` there is expected.
 * On Revengeance a soldier's combo blow takes all 500 hit points (its `GOD` column). The
   exe scales the damage by Raiden's vtable +0x3B4 (`0x00B7F4E0`: rows of 5 floats at
   `+0x1C9C` by `DAT_01BEA024` and by `DAT_01BEA010 & 3`, `0x00B94640`) before applying

@@ -930,6 +930,18 @@ impl Controller {
         }
     }
 
+    /// The duel's repel `0xF3` (`0x0041B990`): Sam's blow within the
+    /// duel's first 700 frames (`0x004213B0`) does no damage; Raiden turns
+    /// to Sam's yaw + π and plays unit `0x19F`, then idles (`+0x388`).
+    pub fn duel_repel(&mut self, sam_yaw: f32) {
+        self.set(Act::Damage);
+        self.damage_action = 0xF3;
+        self.damage_phase = 0;
+        self.yaw = wrap_angle(sam_yaw + std::f32::consts::PI);
+        self.play_id_fade(0x19F, 0.0);
+        self.invincible = super::damage::REACTION_INVINCIBLE;
+    }
+
     /// Whether an enemy's grab can take Raiden now (the same states the
     /// hit test ignores).
     pub fn can_be_grabbed(&self) -> bool {
@@ -962,7 +974,7 @@ impl Controller {
         let sheathed = usize::from(!self.drawn);
         let done = self.player.finished();
         match self.damage_action {
-            0xC5 | 0xC6 | 0xCD | 0xCE => done,
+            0xC5 | 0xC6 | 0xCD | 0xCE | 0xF3 => done,
             0xC9..=0xCB => {
                 if !done {
                     return false;

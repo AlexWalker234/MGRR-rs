@@ -546,11 +546,31 @@ DEVIATION (*inferred*): Raiden is placed from where Sam stood when the grab bega
 thrust grab's extra Raiden unit 7 (`+0xF84`) is not played. Debug: `MGRR_SAM_PICK=0x30014`
 makes every pick that attack.
 
+### The wall leap `0x30021` *(exe)*
+
+`0x0041BE30` picks it before a dodge: one in 7 after the finish (16 before) with the camera's
+`+0x1E4` (`DAT_01BEB8C0` is the camera; its rotation y, *inferred*) between −160° and −20°.
+`0x00429D20`: Sam turns to +X (yaw π/2) and runs to the walkway's side (`3500`, `3501`), the
+root motion scaled by `(bound − x) × 3.968` (`0x00AC80A0`'s first argument is the root-motion
+scale, not the playback rate) once within speed × 0.252 of the bound `+0x1480` (7.6; 5 after the
+finish), rising 0.05 a frame; up (`3502`, `3503`, +0.01 a frame); then turned at Raiden (yaw
+to him + π, `3504`) he falls `y / frames` a frame, where frames = the flat distance to 2 m
+short of Raiden ÷ (0.252 × speed `+0x12B0` = 2), diving (`3505`, root × 2) until within 4 m of
+that point, and lands slashing (`3506`) above the floor (1.8; 6.8 after the finish) → battle
+wait. DEVIATION (*inferred*): the extra pushes along `+0x1270` / `+0x12A0` (not traced) are left
+out.
+
+### The duel's repel `0xF3` *(exe)*
+
+In the duel's first 700 frames (`+0x123C`) Sam's hit hook turns a blow into Raiden's `0xF3`
+(`0x0041B990`): no damage, Raiden turned to Sam's yaw + π playing `0x19F`, then idle. Past 700
+frames Sam waits (`0x004215F0` → `0x10001`, `+0x1220`) for Raiden's blow, as in the exe.
+
 ### Not ported yet
 
 The paired events with Raiden (`0x2000xx`, e.g. `0x004198F0` with Raiden's
-`Pl0010_9290`.. motions, flag 7 too), the QTEs `0x7xxxx`, the guard breaks `0x1000xx`, the throw
-`0x30021`, the duel's `0xF3`, the rush's `em0020_fireSlash` ground check (`0x0041F350`),
+`Pl0010_9290`.. motions, flag 7 too), the QTEs `0x7xxxx`, the guard breaks `0x1000xx`, the duel's
+`0x80007` (`0x0041BE30`), the rush's `em0020_fireSlash` ground check (`0x0041F350`),
 the battle intro of the event `0x1000`, and phase `0xF07` after ev0042 (the port goes to
 the title).
 
