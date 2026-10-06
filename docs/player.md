@@ -147,6 +147,12 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
 **The ninja run** *(exe, `DashStatePl0010_enter` `0x00BC9C70` / `_execute`
 `0x00BDD4E0`)*:
 
+* **Slashes** (`0x00BDD4E0`): X (the press bit 6 of `+0xCFC`), except during the start
+  `0x36` / `0x37`, plays `0x29A` (`3F60`) on the upper-body layer 4 with `0x146` /
+  `0x4D` on layers 3 / 5, or `0x29B` (`3F61`) while `0x29A` plays (and back): the run
+  goes on underneath, the blade is drawn (`+0xB74` = 0) and their `AttackTrack`s (No
+  240) hit. Ours plays the layer over the run (`MotionPlayer::overlay`, blended in over
+  2 frames and out over 6, *inferred*), then the sheathe `0x482` the same way.
 * **Enter**: from a landing / vault, or when Raiden was already moving (the context's
   `+0x34`: run, jump, fall, a ninja stop), the gear's loop starts at once with a 5-frame
   blend; from a standstill the start `0x36` plays with EST 9 (the kick-off) and the loop

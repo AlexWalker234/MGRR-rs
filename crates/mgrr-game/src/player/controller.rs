@@ -91,6 +91,10 @@ pub mod anim {
     pub const VAULT_LOW: [u32; 2] = [164, 165];
     pub const VAULT_MIDDLE: [u32; 2] = [130, 131];
     pub const SHEATHE: u32 = 1154;
+    /// The ninja run's slashes (`DashStatePl0010_execute` `0x00BDD4E0`):
+    /// `0x29A` / `0x29B` = `3F60` / `3F61` on the upper-body layer 4,
+    /// alternating per press.
+    pub const DASH_SLASH: [u32; 2] = [0x29A, 0x29B];
     /// Parry stance (`Pl0000` action 0xB7 → map 0x3DF `4615`, `0x00B96BD0`).
     pub const GUARD: u32 = 0x3DF;
     /// Parried an attack (0xB9 / 0xBA → 0x3DA `4613` / 0x3DB `4611`; heavy
@@ -382,6 +386,8 @@ pub struct Controller {
     light_buffer: u32,
     strong_buffer: u32,
     jump_buffer: u32,
+    /// The ninja run's sheathe layer after its slashes is playing.
+    dash_sheathing: bool,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -605,6 +611,7 @@ impl Controller {
             light_buffer: 0,
             strong_buffer: 0,
             jump_buffer: 0,
+            dash_sheathing: false,
             air_vel: Vec3::ZERO,
             ground_vel: Vec3::ZERO,
             fall_from: pos.y,
@@ -1293,6 +1300,11 @@ impl Controller {
             self.strong_x_link = false;
             self.strong_x_first = false;
         }
+        if !matches!(act, Act::NinjaRun | Act::QuickTurn) {
+            // The ninja run's upper-body layers belong to its state.
+            self.player.overlay = None;
+            self.dash_sheathing = false;
+        }
         if act != Act::Blade && self.blade.take().is_some() {
             // Left Blade Mode without its exit (a fall): stop the slow.
             self.slow.end();
@@ -1801,11 +1813,35 @@ impl Controller {
                     self.dash_release -= dt;
                     leave = self.dash_release <= 0.0;
                 }
+                // X slashes without leaving the run (`0x00BDD4E0`, the X bit
+                // of `+0xCFC`, not during the start motion `0x36` / `0x37`):
+                // `0x29A` with `0x146` / `0x4D` on layers 3 / 5, or `0x29B`
+                // while `0x29A` plays (and back), the blade drawn (`+0xB74`
+                // = 0); after them the sheathe layer `0x482`.
+                if self.light_buffer > 0 && !self.player.name().ends_with("_6000") {
+                    self.light_buffer = 0;
+                    let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
+                    if let Some(t) = self.unit_track(id) {
+                        self.player.play_overlay(t);
+                        self.drawn = true;
+                        self.dash_sheathing = false;
+                    }
+                }
+                if self.drawn && self.player.overlay.is_none() {
+                    if self.dash_sheathing {
+                        self.drawn = false;
+                        self.dash_sheathing = false;
+                    } else if let Some(t) = self.unit_track(anim::SHEATHE) {
+                        self.player.play_overlay(t);
+                        self.dash_sheathing = true;
+                    } else {
+                        self.drawn = false;
+                    }
+                }
                 if self.jump_buffer > 0 {
                     self.enter(Act::Jump { ninja: true }, pad, cam_yaw);
-                } else if self.light_buffer > 0 || self.strong_buffer > 0 {
-                    let chain = if self.light_buffer > 0 { Chain::Light } else { Chain::Strong };
-                    self.enter(Act::Attack { chain, step: 0 }, pad, cam_yaw);
+                } else if self.strong_buffer > 0 {
+                    self.enter(Act::Attack { chain: Chain::Strong, step: 0 }, pad, cam_yaw);
                 } else if leave {
                     let next = if moving { Act::Run } else { Act::NinjaStop };
                     self.enter(next, pad, cam_yaw);

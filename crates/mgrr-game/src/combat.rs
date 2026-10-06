@@ -328,12 +328,13 @@ pub fn resolve(
     let _ = &packs;
     let ppos = ctl.body.pos;
     let pcap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
-    combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::Parry { perfect: true });
+    combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::Parry { perfect: true }) || ctl.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
     let mut rng_seed = clock.tick as u32;
 
     // --- Raiden's attacks → enemies ---
     let mut active: Vec<(AttackSeq, String)> = Vec::new();
-    if let Some(t) = &ctl.player.cur {
+    // The motion and its upper-body layer (the ninja run's slashes).
+    for t in ctl.player.cur.iter().chain(ctl.player.overlay.iter()) {
         let s = t.seconds();
         active.extend(t.seq.attacks.iter().filter(|a| a.no > 0 && s >= a.start && s <= a.end).map(|a| (*a, t.name.clone())));
     }

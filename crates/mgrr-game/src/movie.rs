@@ -591,6 +591,9 @@ fn stop_movie(world: &mut World) {
     if let Some(mut pb) = world.remove_resource::<MoviePlayback>() {
         pb.worker.stop();
         let event = pb.event;
+        if let Some(mut audio) = world.get_resource_mut::<GameAudio>() {
+            audio.movie_ended = Some(event);
+        }
         if let (Some(audio), Some(id)) = (world.get_resource::<GameAudio>(), pb.stream_id) {
             let mut e = audio.lock();
             e.close_stream(id);

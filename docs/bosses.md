@@ -419,11 +419,23 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   at 0.5 m a frame, because Raiden is held by the invisible wall at z ≈ −42 while
   RAY lands at z ≈ −77.
 * **Lock-on.** The target is the nearest leg capsule point, 3 m up.
-* **Lasers.** Beams are drawn as two additive cylinders (red outer, white core). The
-  `0xBA` bullets' own drawing is not reproduced. The head laser without an aim point
-  tips down to the ground ahead.
+* **Lasers.** Beams are drawn as glow strips; the `0xBA` bullets' own drawing is not
+  reproduced. The damage is the exe's: one bullet per beam start (`0x00AD09E0`, hit
+  record `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`: 1 m a frame, range 100, a
+  "Bullet" sweep between its positions), so the sweeping beam itself does not hurt and
+  a ninja run off the line dodges it. The head laser's line is *inferred*: the exe aims
+  the head by IK (not ported), so it is taken at Raiden's chest when the beam starts
+  and turns with RAY's body from there.
 * **Missiles.** Shoulder missiles fly a quadratic curve 25 m over the midpoint.
   Explosions are core EST 333 at scale 0.35, and the thruster is the pack's EST 4.
+  They are kind 6 (`0x00AE5AD0`): what they hit (`0x00AD8440`) they stick in, with a
+  360-frame fuse, the pack's effect 2 on landing and 4 with 120 frames left, then the
+  blast (the codec's "Cut that missile before it blows!"). Cut, one is gone without a
+  blast (*inferred*; reach 2.5 m in front, 3 m in Blade Mode). The exe also plays the
+  missile's own motion `0001` on landing (not played: the model is static).
+* **Sub-phase music.** `0x00D5E5E0` posts `bgm_psub_p<phase>_<sub>` on a sub-phase
+  switch, `0x00D5E1A0` `bgm_pstart_…` on a phase start; ours posts the one the banks
+  hold (after RAY's intro: `bgm_pstart_pa15_btl_ray01`, *inferred* choice).
 * **The tower.** Between the left-arm QTE and the end, the exe has Raiden fall down
   the `NEWTOWER` while RAY (actions 0x10..0x14, `0x0054A690`) fires the shoulder
   stream along it (`0x00551D10`). Not ported: the end follows the QTE directly.

@@ -363,7 +363,8 @@ pub fn player_tick(
     input: Res<crate::input::PlayerInput>,
     cam: Res<CameraYaw>,
     world: Option<Res<crate::collision::CollisionWorld>>,
-    mut q: Query<(&mut controller::Controller, &mut Animator, &mut Transform), With<Player>>,
+    mut q: Query<(Entity, &mut controller::Controller, &mut Animator, &mut Transform), With<Player>>,
+    mut settled: Local<Option<Entity>>,
     mut queue: ResMut<crate::audio::SoundQueue>,
     fx: Option<ResMut<crate::fx::Effects>>,
     mut status: ResMut<PlayerStatus>,
@@ -371,9 +372,22 @@ pub fn player_tick(
     mut time_scale: ResMut<crate::blade::TimeScale>,
     mut events: ResMut<PlayerEvents>,
 ) {
-    let Ok((mut c, mut a, mut t)) = q.single_mut() else { return };
+    let Ok((e, mut c, mut a, mut t)) = q.single_mut() else { return };
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
+    if *settled != Some(e) && world.triangle_count() > 0 {
+        // A start inside a solid (`pa15`'s `btl_ray01_movie` start is 0.7 m
+        // under the top of a convex slab, where the capsule's sweeps and
+        // contacts cannot get out): stand on the ground found from 1.5 m
+        // above it (*inferred*: the exe's proxy settles the start).
+        *settled = Some(e);
+        let p = c.body.pos;
+        if let Some(h) = world.raycast(p + Vec3::Y * 1.5, Vec3::NEG_Y, 3.0).filter(|h| h.normal.y > 0.7 && h.point.y > p.y + 0.05) {
+            info!("player start {p:.2?} is under the ground at {:.2?}: placed on it", h.point);
+            c.body.pos.y = h.point.y;
+            c.body.ground_y = h.point.y;
+        }
+    }
     let mut out = c.tick(&input.pad, cam.0, world);
     events.zandatsu_crush = out.zandatsu_crush;
     events.fx = std::mem::take(&mut out.fx);
