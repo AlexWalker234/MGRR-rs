@@ -28,6 +28,7 @@ pub mod fx;
 pub mod game;
 pub mod ingame;
 pub mod input;
+pub mod lockon_cam;
 pub mod movie;
 pub mod player;
 pub mod playtest;

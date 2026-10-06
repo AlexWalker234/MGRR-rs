@@ -270,10 +270,27 @@ pub(crate) fn scripted_camera(
                 f.yaw = status.yaw;
             }
             f.enemies_near = combat.as_ref().map_or(0, |c| c.enemies_near);
-            f.lock = combat.as_ref().and_then(|c| c.lock_view).filter(|_| status.blade.is_none()).map(|(p, id)| (p, f.factors.lock_on.for_object(id)));
-            f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
+            // `Camera::StateLockOn` while locked on (`crate::lockon_cam`),
+            // else `Camera::StateNormal`.
+            let target = combat.as_ref().and_then(|c| c.lock_target).filter(|_| status.blade.is_none()).map(|t| {
+                let params = f.factors.lock_on.for_object(t.id);
+                let default = f.factors.lock_on.default;
+                // `+0x160` (*inferred* from the capsule), y × `BoundRateY`.
+                let rate = if params.has(0) { params.bound_rate_y } else { default.bound_rate_y };
+                let rate = if rate > 0.0 { rate } else { 1.0 };
+                let ext = Vec3::new(t.radius, t.height * 0.5 * rate, t.radius);
+                // `0x00DB5A00`: a Gekko is aimed 1 m behind its root.
+                let aim = if t.id == 0x20030 { t.pos + Quat::from_rotation_y(t.yaw) * Vec3::new(0.0, 0.0, -1.0) } else { t.pos };
+                crate::lockon_cam::Target { pos: t.pos, ext, aim, params, default, id: t.entity }
+            });
+            let player = crate::lockon_cam::Body { pos: status.position, ext: Vec3::new(0.35, 0.9, 0.35) };
+            f.lock = None;
+            let locked = f.tick_lock(player, target, &pad, world.as_deref());
+            if locked.is_none() {
+                f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
+            }
             let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
-            let view = f.aim_view(aim);
+            let view = locked.unwrap_or_else(|| f.aim_view(aim));
             let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
             let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
             // In-engine cutscenes (`crate::cutscene`) override everything.
