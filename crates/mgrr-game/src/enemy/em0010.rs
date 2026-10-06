@@ -237,6 +237,9 @@ pub struct TickOut {
     /// (vtable +0x358: `0x00B345B0` effect 2 at death, `0x00B346D0` 3 at
     /// the vanish; the Gekko's 1 / 2).
     pub effects: Vec<u32>,
+    /// ESTs of the enemy's own pack to start at a world position (RAY's
+    /// `0x00AFAF90(est, bone position)`).
+    pub effects_at: Vec<(u32, Vec3)>,
     /// The body blew up (the Gekko's death, `0x00B67710`): the core
     /// explosion at the chest.
     pub explode: bool,

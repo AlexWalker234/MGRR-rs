@@ -95,6 +95,13 @@ pub mod action {
     pub const LEG_R: u32 = 0x29;
     pub const ARM_STUCK: u32 = 0x2A;
     pub const QTE: u32 = 0x2F;
+    /// Parts cut in a part QTE (`0x00AFB7A0`): head, tail, left foot,
+    /// right foot (`0x00AE8F30` events 0x12–0x14, 0x15, 0x16 / 0x17,
+    /// 0x18 / 0x19).
+    pub const PART_HEAD: u32 = 0x32;
+    pub const PART_TAIL: u32 = 0x33;
+    pub const PART_LFOOT: u32 = 0x34;
+    pub const PART_RFOOT: u32 = 0x35;
     pub const ARMLESS: u32 = 0x36;
     /// `Em020a` (the roof): ours, offset by 0x100 (`0x00559860`).
     pub const R2_WAIT: u32 = 0x100;
@@ -306,7 +313,47 @@ pub struct Ray {
     /// The roof body's run started (`0x0054F6A0`; the exe's `+0x4E4` = 1:
     /// no more hits).
     pub run: bool,
+    /// The part-QTE window (`+0x204C` kind, `+0x2054` delay, `+0x2050`
+    /// frames left): opened when a pool breaks (`0x00AE9BD0` / `CA0` /
+    /// `D70`), counted down by `0x00AE9EA0`.
+    pub qte_kind: Option<u32>,
+    pub qte_delay: f32,
+    pub qte_time: f32,
+    /// Parts already cut (`+0xDC4`) and the region of the cut in progress
+    /// (`+0xDC0`).
+    pub cut_parts: u16,
+    pub cut_region: u32,
+    /// `in_*` meshes shown (the armour taken off) and the cut scars shown.
+    pub shown: Vec<&'static str>,
+    /// The armour debris to spawn for the cut in progress (object id,
+    /// `em0207` etc.), taken by `crate::boss`.
+    pub debris: Option<u32>,
+    /// Effects at positions queued outside a tick (`0x00AFAF90`).
+    pub effects_out: Vec<(u32, Vec3)>,
+    /// Own effects started outside a tick (vtable `+0x358` = `0x00AFAF20`).
+    pub fx_owned: Vec<u32>,
+    /// Body pool breaks since the last body effect (`+0x7F1`).
+    pub body_breaks: u32,
+    /// Pools broken once (`+0x751` body, `+0x74E` right, `+0x74F` left):
+    /// their effect plays only the first time.
+    pub broke_once: [bool; 3],
 }
+
+/// The armour debris object of a cut region (`0x00AFB7A0`) and the meshes
+/// it hides (`L_reg`) and shows (`in_L_reg`).
+pub fn part_meshes(region: u32) -> (Option<u32>, &'static [&'static str], &'static [&'static str]) {
+    match region {
+        0x12 => (Some(0x20209), &["head_top"], &["in_head_top"]),
+        0x15 => (Some(0x20202), &["back_tail", "front_tail"], &[]),
+        0x16 => (Some(0x20207), &["L_reg"], &["in_L_reg"]),
+        0x18 => (Some(0x20206), &["R_reg"], &["in_R_reg"]),
+        _ => (None, &[], &[]),
+    }
+}
+
+/// `0x00AE9BD0` etc.: the part-QTE window's delay and length (frames).
+pub const QTE_DELAY: f32 = 10.0;
+pub const QTE_FRAMES: f32 = 60.0;
 
 /// Phase flags RAY sets (`pa15.trg` conditions; `docs/radio.md`).
 pub mod flag {
@@ -518,6 +565,17 @@ impl Ray {
             flags: Vec::new(),
             fight_time: 0.0,
             lasered: false,
+            qte_kind: None,
+            qte_delay: 0.0,
+            qte_time: 0.0,
+            cut_parts: 0,
+            cut_region: 0,
+            shown: Vec::new(),
+            debris: None,
+            broke_once: [false; 3],
+            effects_out: Vec::new(),
+            body_breaks: 0,
+            fx_owned: Vec::new(),
             run: false,
         };
         // The fight starts with RAY's roar (the entrance cutscene's end,
@@ -562,7 +620,19 @@ impl Ray {
 
     /// In a scripted event with Raiden (no hits either way).
     pub fn scripted(&self) -> bool {
-        matches!(self.action, action::QTE | action::ARMLESS | action::R2_ARM_QTE | action::R2_FINAL | action::CUT | action::EVENT)
+        matches!(
+            self.action,
+            action::QTE
+                | action::ARMLESS
+                | action::R2_ARM_QTE
+                | action::R2_FINAL
+                | action::CUT
+                | action::EVENT
+                | action::PART_HEAD
+                | action::PART_TAIL
+                | action::PART_LFOOT
+                | action::PART_RFOOT
+        )
     }
 
     /// `FUN_00A8CAF0(action, step)`.
@@ -751,6 +821,8 @@ impl Ray {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        out.effects_at.append(&mut self.effects_out);
+        out.effects.append(&mut self.fx_owned);
         if !self.eye_fx && self.kind == RayBody::Ray01 {
             self.eye_fx = true;
             out.effects.push(2);
@@ -772,6 +844,18 @@ impl Ray {
         }
         if self.stunned > 0.0 {
             self.stunned -= dt;
+        }
+        // `0x00AE9EA0`: the part-QTE window's delay, then its frames.
+        if self.qte_kind.is_some() {
+            self.qte_delay -= dt;
+            if self.qte_delay < 0.0 {
+                self.qte_time -= dt;
+            }
+            if self.qte_time < 0.0 {
+                self.qte_kind = None;
+                self.qte_delay = 0.0;
+                self.qte_time = 0.0;
+            }
         }
         let t = input.target;
         if t.present {
@@ -1144,6 +1228,7 @@ impl Ray {
             action::LEG_R => self.reaction(0xB3, input),
             action::ARM_STUCK => self.reaction(0xB1, input),
             action::QTE => self.qte(),
+            action::PART_HEAD | action::PART_TAIL | action::PART_LFOOT | action::PART_RFOOT => self.sever(),
             action::ARMLESS => {
                 if self.step == 0 {
                     self.play(0x10B, 0.0, 1.0);
@@ -2839,27 +2924,51 @@ impl Ray {
                     if !busy {
                         self.request(action::STAGGER, 0);
                     }
+                    // `0x00AFC7E0`: every second break the body's effect
+                    // `0x33` (once), then the head's part-QTE window.
+                    self.body_breaks += 1;
+                    if self.body_breaks > 1 {
+                        self.body_breaks = 0;
+                        if !self.broke_once[0] {
+                            self.broke_once[0] = true;
+                            self.fx_owned.push(0x33);
+                        }
+                    }
+                    self.open_qte(0xC, true, true);
                 }
             }
             1 | 2 => {
                 let (pool, hits_i, act) = if idx == 1 { (1, 2, action::LEG_L) } else { (2, 1, action::LEG_R) };
+                // The leg's foot bone (`0x20` left, `0x2B` right), its first
+                // break effect (`0x35` / `0x34`) and its QTE window (`0xE` /
+                // `0x10`).
+                let (foot, first_fx, window) = if idx == 1 { (0x20, 0x35, 0xE) } else { (0x2B, 0x34, 0x10) };
+                let foot_pos = self.bone_pos(foot).unwrap_or(self.body.pos);
                 self.part_hits[hits_i] += 1;
                 self.hit_now[hits_i] = true;
                 self.pools[pool] -= damage;
                 let half = &mut self.legs_half[pool - 1];
                 if !*half && (self.pools[pool] as f32) < self.pools_max[pool] as f32 * 0.5 {
                     *half = true;
+                    self.effects_out.push((0x36, foot_pos));
                     sounds.push("em0200_se_dmg_exp_foot".into());
                     if !busy {
                         self.request(act, 0);
                     }
+                    self.open_qte(window, true, true);
                 }
                 if self.pools[pool] < 0 {
+                    if !self.broke_once[pool] {
+                        self.broke_once[pool] = true;
+                        self.fx_owned.push(first_fx);
+                    }
+                    self.effects_out.push((0x36, foot_pos));
                     self.pools[pool] = self.pools_max[pool];
                     sounds.push("em0200_se_dmg_exp_foot".into());
                     if !busy {
                         self.request(act, 0);
                     }
+                    self.open_qte(window, true, true);
                 }
             }
             _ => {}
@@ -2881,6 +2990,159 @@ impl Ray {
         self.request(action::R2_RUN, 0);
         self.body.pos = RUN_RAY;
         self.event = Some(RayEvent::Run);
+    }
+
+    /// Opens the part-QTE window (`0x00AE9BD0` head `0xC`, `0x00AE9CA0`
+    /// right leg `0x10`, `0x00AE9D70` left leg `0xE`): skipped once both of
+    /// the part's cuts are done; `now` (the pool broke this hit) skips the
+    /// 10-frame delay and slows the world (`FUN_00B7AB80(60, 0.01)`).
+    /// Phase flag 0x2D ("Use Blade Mode to damage its armor!").
+    fn open_qte(&mut self, kind: u32, now: bool, target: bool) {
+        self.qte_kind = None;
+        let all = match kind {
+            0xC => 7,
+            0x10 => 0xC0,
+            _ => 0x30,
+        };
+        if self.cut_parts & all == all {
+            return;
+        }
+        if now && target {
+            self.slow = Some((60.0, 0.01));
+        }
+        self.qte_delay = if now { 0.0 } else { QTE_DELAY };
+        self.qte_kind = Some(kind);
+        self.qte_time = QTE_FRAMES;
+        info!("RAY part QTE window {kind:#x} (now {now}, cut parts {:#x})", self.cut_parts);
+        self.set_flag(flag::LEG_ATTACK);
+    }
+
+    /// Dev (`--boss-start part[-head|-r]`): opens a part-QTE window now.
+    pub fn force_part_qte(&mut self, kind: u32) {
+        self.open_qte(kind, true, true);
+    }
+
+    /// The QTE area RAY carries while its window is open (`0x00AEDAA0`):
+    /// its kind by the part's cuts so far (`+0xDC4`), else none.
+    pub fn qte_area(&self) -> Option<u32> {
+        let kind = self.qte_kind?;
+        if self.qte_delay >= 0.0 || self.qte_time <= 0.0 {
+            return None;
+        }
+        let b = self.cut_parts;
+        match kind {
+            0xC | 0x12 | 0x13 => {
+                if b & 1 == 0 {
+                    Some(0xC)
+                } else if b & 4 == 0 {
+                    Some(0x13)
+                } else if b & 2 == 0 {
+                    Some(0x12)
+                } else {
+                    None
+                }
+            }
+            0x10 | 0x11 => {
+                if b & 0x40 == 0 {
+                    Some(0x10)
+                } else if b & 0x80 == 0 {
+                    Some(0x11)
+                } else {
+                    None
+                }
+            }
+            0xE | 0xF => {
+                if b & 0x10 == 0 {
+                    Some(0xE)
+                } else if b & 0x20 == 0 {
+                    Some(0xF)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// RAY's cut callback (vtable `+0x150`, `0x00AE8F30`): Raiden started
+    /// the part QTE of `event` (0x12–0x19).
+    pub fn part_cut(&mut self, event: u32) {
+        self.cut_region = event;
+        self.qte_kind = None;
+        let a = match event {
+            0x12..=0x14 => action::PART_HEAD,
+            0x15 => action::PART_TAIL,
+            0x16 | 0x17 => action::PART_LFOOT,
+            _ => action::PART_RFOOT,
+        };
+        self.beam = None;
+        self.path = None;
+        self.request(a, 0);
+    }
+
+    /// `0x00AFB7A0`: RAY held in its reaction while Raiden cuts: units
+    /// `0xC2` (head) / `0xC3` (tail) / `0xC5` (left foot) / `0xC4` (right
+    /// foot); the armour comes off as its own object (`RayArmorDebris`:
+    /// head `em0209`, tail `em0202`, left foot `em0207`, right foot
+    /// `em0206`) and the inner meshes show.
+    fn sever(&mut self) {
+        if self.step != 0 {
+            return;
+        }
+        self.step = 1;
+        let unit = match self.action {
+            action::PART_TAIL => 0xC3,
+            action::PART_LFOOT => 0xC5,
+            action::PART_RFOOT => 0xC4,
+            _ => 0xC2,
+        };
+        self.play(unit, 10.0 / 60.0, 1.0);
+        let (debris, outer, inner) = part_meshes(self.cut_region);
+        for m in outer {
+            if !self.hidden.contains(m) {
+                self.hidden.push(m);
+            }
+        }
+        for m in inner {
+            if !self.shown.contains(m) {
+                self.shown.push(m);
+            }
+        }
+        self.debris = debris;
+    }
+
+    /// RAY's think when Raiden's part QTE ends (`0x00AFFFF0`, actions
+    /// 0x32–0x35): cut → the part's blast (effect `0x36` at its bone), the
+    /// scar mesh (`sc` / `srl` / `srr`) and the part marked cut (`+0xDC4`);
+    /// not cut → the armour back on. Then the wait.
+    pub fn part_done(&mut self, cut: bool) {
+        let region = self.cut_region;
+        let (_, outer, inner) = part_meshes(region);
+        if cut {
+            let (bit, bone, scar): (u16, Option<i16>, Option<&'static str>) = match region {
+                0x12 => (1, Some(6), Some("sc")),
+                0x13 => (4, None, None),
+                0x14 => (2, None, None),
+                0x15 => (8, None, None),
+                0x16 => (0x10, Some(0x20), Some("srl")),
+                0x17 => (0x20, None, None),
+                0x18 => (0x40, Some(0x2B), Some("srr")),
+                0x19 => (0x80, None, None),
+                _ => (0, None, None),
+            };
+            self.cut_parts |= bit;
+            if let Some(p) = bone.and_then(|b| self.bone_pos(b)) {
+                self.effects_out.push((0x36, p));
+            }
+            if let Some(s) = scar {
+                self.shown.push(s);
+            }
+        } else {
+            self.hidden.retain(|h| !outer.contains(h));
+            self.shown.retain(|h| !inner.contains(h));
+        }
+        self.debris = None;
+        self.set_wait();
     }
 
     /// Parried by Raiden: the blade slam's `No` 0x10 while weak starts the

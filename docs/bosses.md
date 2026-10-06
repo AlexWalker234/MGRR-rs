@@ -194,7 +194,7 @@ billboard and a trail-strip particle on bone 6, the red eye glow that streaks wh
 moves. Ported for the first body; the roof body's startup (`0x0054D190`) does not call
 it (its eyes not traced).
 
-### Armour and severed parts *(exe, traced 2026-10-06; not ported)*
+### Armour and severed parts *(exe, traced 2026-10-06; ported 2026-10-06)*
 
 The full pass over RAY's code (`re/ray_all.txt`, `0x00AE9000`–`0x00B02000`, 148
 functions) found the armour mechanic Alex reported:
@@ -233,8 +233,33 @@ functions) found the armour mechanic Alex reported:
   `0x11` → `0x26`, `0x17` → `0xE`) and signals RAY (vtable `+0x150`): kinds `0xC`,
   `0x13`, `0x12`, `0xD`, `0xE`, `0xF`, `0x10`, `0x11` → events `0x12`, `0x13`, `0x14`,
   `0x15`, `0x16`, `0x17`, `0x18`, `0x19`; kind `0x14` → `0x10` (the arm QTE).
-* Not traced yet: the free-cut event itself (Blade Mode's subsystem: the next full
-  pass), and whether layer 9 keeps normal attacks off the legs.
+* **The free-cut event** (`ZangekiOnParts`, vtable `0x016A1FD0`, enter `0x00BB75F0`,
+  execute `0x00BFFF20`): phase 0 places the part camera `Et000d` (unit `0x24` + part
+  type = `90E0`..) on the target's root; 1 the jump `0x52E` (`90F8`) turning toward
+  the target; 4 the landing `0x52C` (`90F3`); 6 Blade Mode on the part
+  (`0x00BD1D40`) until the target's `+0x87C` is set; 9 the kick `0x530` (`90FC`,
+  `core_se_hit_kick_mg`, EST `0x45`); 10 the fall `0x531` (`90FD`); 8 the landing
+  `0x52D` (`90F4`); `0xC` back to the player. In phases 1 and 4 Raiden is set every
+  frame to the target's root position and rotation (`[EDI + 0x1D4]` = −1 →
+  `0x00A12210(−1)`, Raiden's vtable `+0x7C` = `0x00B7A1F0` → `0x00A92820`).
+* **The debris object** copies RAY's matrix and, bone by bone, RAY's bones of the same
+  id (`0x00ACF8B0` → `0x00ACA990`, parent bone `+0xA50` = −1 from `0x00AEA930`). Its
+  meshes are in one bone's space: `em0207` `0x1E`, `em0206` `0x29`, `em0209` `6`,
+  `em0202` `0x36` (the init's part names `_01e_1` …, `0x00AEF8F0`).
+* **Port** (`boss::Stage::PartQte`, `enemy::ray`): the window, the area (radius 200,
+  height 100), LT pressed in it (`0x00BF75D0`; the `+0xF5C` ≤ 14 condition is not
+  ported), RAY's cut event and severing, the units above, the debris baked from its
+  WMB at RAY's bone and spawned as a fixed piece that rides the bone until the kick
+  and that Blade Mode cuts, the outcome (`part_done`: scar mesh, effect `0x36`, cut
+  bits) and the armour put back when nothing was cut. `--boss-start part` /
+  `part-head` / `part-r` (dev) open a window at once.
+  DEVIATIONS (*inferred*): Raiden stands 3.5 m out from the part's bone, facing it,
+  and jumps / falls on a 3 m arc (the target root the exe uses was not resolved for
+  RAY's debris); the free cut ends when Blade Mode is released (the debris's `+0x87C`
+  was not traced) and counts as a cut when any cut went through the debris; the
+  pieces left on the leg drop at the kick; the camera frames Raiden from behind,
+  away from RAY's chest (`Et000d`'s part motions not placed); the kick's EST `0x45`
+  is not spawned. Whether layer 9 keeps normal attacks off the legs is not traced.
 * The legs' meshes fade to 0.4 while Raiden stands under a foot (`0x00AEAFE0`, the
   "RayFoot" ray): mesh `+0x1C`. That is camera occlusion, not armour.
 

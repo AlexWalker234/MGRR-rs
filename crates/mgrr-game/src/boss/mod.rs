@@ -75,6 +75,19 @@ pub struct RayAssets {
     /// The shoulder missile's collision (`wpb002_col.hkx`, one convex body)
     /// bounds in its own frame: what a cut has to reach.
     pub missile_bounds: Option<(Vec3, Vec3)>,
+    /// The armour debris objects (`RayArmorDebris`) by object id.
+    pub debris: Vec<RayDebrisAsset>,
+}
+
+/// An armour debris object (`em0209` head, `em0202` tail, `em0207` left
+/// foot, `em0206` right foot): rigid parts riding one RAY bone, whose
+/// name its init `0x00AEF8F0` gives the cut parts (`_01e_1` …).
+#[derive(Clone)]
+pub struct RayDebrisAsset {
+    pub object: u32,
+    pub source: std::sync::Arc<crate::enemy::cut::CutSource>,
+    /// The meshes are in this bone's space.
+    pub bone: i16,
 }
 
 /// The free cut: Blade Mode cuts reach RAY while armed (`combat::resolve`).
@@ -140,6 +153,8 @@ pub enum Stage {
     #[default]
     Off,
     Fight1,
+    /// A part QTE on RAY's armour (`ZangekiOnParts`).
+    PartQte,
     Qte1,
     ToRoof,
     Roof,
@@ -164,6 +179,84 @@ pub struct Qte {
     pub presses: u32,
 }
 
+/// Raiden's part QTE (`ZangekiOnParts`, enter `0x00BB75F0`, execute
+/// `0x00BFFF20`): jump to the part, Blade Mode on it, kick off, back down.
+#[derive(Debug, Clone, Default)]
+pub struct PartRun {
+    pub step: u32,
+    /// RAY's QTE area kind and the cut event it sends (`0x00BF75D0`).
+    pub kind: u32,
+    pub event: u32,
+    /// The part's bone (the stand point).
+    pub bone: i16,
+    pub from: Vec3,
+    pub from_yaw: f32,
+    pub stand: Vec3,
+    /// The debris object's model id and whether a cut went through it.
+    pub debris: Option<String>,
+    pub cut: bool,
+    /// The debris's bone (world) when last placed: the armour rides RAY's
+    /// bone until kicked off (`0x00ACA990` copies RAY's bones into it).
+    pub debris_bone: Option<(i16, Mat4)>,
+}
+
+/// How far out from the part's bone Raiden stands (m, away from RAY's
+/// centre). *Inferred*: the exe places him on its target's root
+/// (`0x00BFFF20` phases 1 / 4), which was not resolved for RAY's debris.
+const PART_STAND_OUT: f32 = 3.5;
+
+/// Raiden's units of the part QTE (pl0010 map): jump `0x52E` (`90F8`),
+/// land on the part `0x52C` (`90F3`), kick `0x530` (`90FC`), fall `0x531`
+/// (`90FD`), land back `0x52D` (`90F4`).
+mod part_unit {
+    pub const JUMP: u32 = 0x52E;
+    pub const LAND_ON: u32 = 0x52C;
+    pub const KICK: u32 = 0x530;
+    pub const FALL: u32 = 0x531;
+    pub const LAND: u32 = 0x52D;
+}
+
+/// The jump's and the fall's arc height (m). *Inferred*: the exe's stand-point
+/// path in `0x00BFFF20` decompiles garbled.
+const PART_ARC: f32 = 3.0;
+
+/// The QTE area's kind → (stand bone, RAY's cut event) (`0x00BF75D0`).
+fn part_target(kind: u32) -> Option<(i16, u32)> {
+    Some(match kind {
+        0xC => (6, 0x12),
+        0x12 => (0x110, 0x14),
+        0x13 => (0x111, 0x13),
+        0xD => (0x3A, 0x15),
+        0xE => (0x20, 0x16),
+        0xF => (0x112, 0x17),
+        0x10 => (0x2B, 0x18),
+        0x11 => (0x26, 0x19),
+        _ => return None,
+    })
+}
+
+/// Bakes an armour debris object at RAY's pose and spawns it as a fixed,
+/// cuttable piece (`RayArmorDebris`).
+fn spawn_debris(commands: &mut Commands, meshes: &mut Assets<Mesh>, physics: &mut crate::blade::physics::PiecePhysics, asset: &RayDebrisAsset, r: &Ray) -> Option<Entity> {
+    let m = r.bone_world(asset.bone)?;
+    let mut mesh = asset.source.bake(&[], |_| true);
+    for v in &mut mesh.vertices {
+        v.position = m.transform_point3(v.position);
+        v.normal = m.transform_vector3(v.normal).normalize_or_zero();
+        let t = m.transform_vector3(v.tangent.truncate()).normalize_or_zero();
+        v.tangent = t.extend(v.tangent.w);
+    }
+    let (lo, hi) = mesh.bounds()?;
+    let c = (lo + hi) * 0.5;
+    info!("RAY armour debris {}: {} vertices, centre {c:.2?}, size {:.2?}, bone {:#x} at {:.2?}", asset.source.name, mesh.vertices.len(), hi - lo, asset.bone, r.bone_pos(asset.bone));
+    for v in &mut mesh.vertices {
+        v.position -= c;
+    }
+    let model = asset.source.cut_model(mesh.clone());
+    let cap = crate::blade::pieces::piece_cap(&model, &mesh);
+    crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, mesh, cap, (c, Quat::IDENTITY), (Vec3::ZERO, Vec3::ZERO), true, 1)
+}
+
 /// Counters for logs and captures.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct BossStats {
@@ -184,6 +277,7 @@ pub struct BossBattle {
     pub ray01: Option<Entity>,
     pub ray02: Option<Entity>,
     pub qte: Qte,
+    pub part: PartRun,
     /// The QTE prompt shown (button mask).
     pub prompt: Option<u32>,
     /// Full-screen black 0..1 (the stubbed cutscenes).
@@ -291,6 +385,7 @@ pub fn boss_tick(
     (mut fx, packs, assets): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Option<Res<RayAssets>>),
     (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
     mut commands: Commands,
+    (mut physics, pieces): (Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<(Entity, &crate::blade::pieces::Piece)>),
 ) {
     let Ok((mut ctl, mut ptf, panim)) = player.single_mut() else { return };
     let empty = CollisionWorld::default();
@@ -356,7 +451,23 @@ pub fn boss_tick(
                     }
                 }
             }
-            Some(other) => warn!("--boss-start {other}: expected qte / roof / run / arm / final"),
+            Some(k @ ("part" | "part-head" | "part-r")) => {
+                // Dev: a part-QTE window open from the start (left leg, head,
+                // right leg).
+                let kind = match k {
+                    "part-head" => 0xC,
+                    "part-r" => 0x10,
+                    _ => 0xE,
+                };
+                if let Some(e) = b.ray01 {
+                    if let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) {
+                        if let Some(r) = br.ray_mut() {
+                            r.force_part_qte(kind);
+                        }
+                    }
+                }
+            }
+            Some(other) => warn!("--boss-start {other}: expected qte / roof / run / arm / final / part / part-head / part-r"),
             None => {}
         }
     }
@@ -617,6 +728,168 @@ pub fn boss_tick(
                 b.stage = Stage::Qte1;
                 b.time = 0.0;
                 info!("RAY QTE starts at tick {} (Raiden at {:.2?})", clock.tick, ctl.body.pos);
+            } else if let Some(e) = b.ray01 {
+                if let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) {
+                    if let Some(r) = br.ray_mut() {
+                        // The part QTEs (`0x00BF75D0`): RAY's area (type 4,
+                        // radius 200, height 100) and LT pressed this frame.
+                        let free = !ctl.act.scripted() && !matches!(ctl.act, Act::Damage | Act::Zandatsu);
+                        let d = ctl.body.pos - r.body.pos;
+                        let near = Vec2::new(d.x, d.z).length() <= 200.0 && d.y.abs() <= 100.0;
+                        if let (Some(kind), true, true) = (r.qte_area(), free, near) {
+                            b.prompt = Some(HOLD_LT);
+                            if let (true, Some((bone, event))) = (pad.pressed(ia::BLADE_MODE), part_target(kind)) {
+                                r.part_cut(event);
+                                for (_, s) in ctl.start_scripted(Act::Event) {
+                                    queue.post(s, PLAYER_OBJECT, now);
+                                }
+                                let stand = r.bone_pos(bone).unwrap_or(r.body.pos);
+                                b.part = PartRun { kind, event, bone, from: ctl.body.pos, from_yaw: ctl.yaw, stand, ..default() };
+                                b.stage = Stage::PartQte;
+                                info!("RAY part QTE kind {kind:#x} (event {event:#x}, bone {bone:#x} at {stand:.2?}, Raiden at {:.2?}, RAY at {:.2?}) at tick {}", ctl.body.pos, r.body.pos, clock.tick);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Stage::PartQte => {
+            let Some(e) = b.ray01 else { return };
+            let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) else { return };
+            let Some(r) = br.ray_mut() else { return };
+            let p = &mut b.part;
+            // The armour comes off as its own object (RAY's sever step).
+            if let Some(object) = r.debris.take() {
+                match (physics.as_deref_mut(), assets.as_deref().and_then(|a| a.debris.iter().find(|d| d.object == object))) {
+                    (Some(ph), Some(asset)) => {
+                        if spawn_debris(&mut commands, &mut meshes, ph, asset, r).is_some() {
+                            p.debris = Some(asset.source.name.clone());
+                            p.debris_bone = r.bone_world(asset.bone).map(|m| (asset.bone, m));
+                            info!("RAY armour debris {} at tick {}", asset.source.name, clock.tick);
+                        }
+                    }
+                    _ => warn!("RAY armour debris {object:#x}: no asset / piece world"),
+                }
+            }
+            // The armour still on the leg follows it.
+            if let (Some((bone, last)), Some(name), Some(ph)) = (p.debris_bone, &p.debris, physics.as_deref_mut()) {
+                if let Some(now_m) = r.bone_world(bone) {
+                    let delta = now_m * last.inverse();
+                    for (_, pc) in pieces.iter().filter(|(_, pc)| &pc.model.id == name && pc.fixed) {
+                        if let Some((pos, rot)) = ph.pose(pc.body) {
+                            let (_, r2, t2) = (delta * Mat4::from_rotation_translation(rot, pos)).to_scale_rotation_translation();
+                            ph.set_pose(pc.body, (t2, r2));
+                        }
+                    }
+                    p.debris_bone = Some((bone, now_m));
+                }
+            }
+            let mut inward = None;
+            if let Some(s) = r.bone_pos(p.bone) {
+                let out = (s - r.body.pos).with_y(0.0).normalize_or_zero();
+                p.stand = s + out * PART_STAND_OUT;
+                if out != Vec3::ZERO {
+                    inward = Some((-out.x).atan2(-out.z));
+                }
+            }
+            let to_part = p.stand - p.from;
+            let approach = if to_part.x * to_part.x + to_part.z * to_part.z > 1e-4 { to_part.x.atan2(to_part.z) } else { p.from_yaw };
+            // On the way up Raiden faces the stand point, on it the part.
+            let face = if p.step <= 1 { approach } else { inward.unwrap_or(approach) };
+            let arc = |k: f32| PART_ARC * 4.0 * k * (1.0 - k);
+            let mut place: Option<Vec3> = None;
+            let mut done = false;
+            match p.step {
+                0 => {
+                    if !ctl.script_id(part_unit::JUMP, 5.0) {
+                        warn!("part QTE: Raiden's unit {:#x} missing", part_unit::JUMP);
+                    }
+                    p.step = 1;
+                }
+                1 => {
+                    let k = ctl.player.progress();
+                    place = Some(p.from.lerp(p.stand, k) + Vec3::Y * arc(k));
+                    if ctl.player.finished() {
+                        ctl.script_id(part_unit::LAND_ON, 2.0);
+                        p.step = 2;
+                    }
+                }
+                2 => {
+                    place = Some(p.stand);
+                    if ctl.player.finished() {
+                        // Phase 6: Blade Mode on the part.
+                        ctl.yaw = face;
+                        ctl.pinned = true;
+                        for (_, s) in ctl.start_part_blade() {
+                            queue.post(s, PLAYER_OBJECT, now);
+                        }
+                        p.step = 3;
+                    }
+                }
+                3 => {
+                    ctl.body.pos = p.stand;
+                    *ptf = Transform::from_translation(p.stand).with_rotation(Quat::from_rotation_y(ctl.yaw));
+                    if let Some(name) = &p.debris {
+                        p.cut |= pieces.iter().any(|(_, pc)| &pc.model.id == name && pc.generation > 1);
+                    }
+                    // DEVIATION (inferred): the free cut ends when Blade Mode
+                    // does (the exe waits on its target's `+0x87C`).
+                    if ctl.act != Act::Blade {
+                        ctl.pinned = false;
+                        for (_, s) in ctl.start_scripted(Act::Event) {
+                            queue.post(s, PLAYER_OBJECT, now);
+                        }
+                        ctl.yaw = face;
+                        ctl.script_id(part_unit::KICK, 2.0);
+                        queue.post("core_se_hit_kick_mg", PLAYER_OBJECT, now);
+                        // The armour left on RAY falls (*inferred*: kicked off
+                        // away from Raiden).
+                        p.debris_bone = None;
+                        if let (Some(name), Some(ph)) = (&p.debris, physics.as_deref_mut()) {
+                            let push = Vec3::new(face.sin(), 0.5, face.cos()) * 3.0;
+                            for (_, pc) in pieces.iter().filter(|(_, pc)| &pc.model.id == name && pc.fixed) {
+                                ph.release(pc.body, push, Vec3::ZERO);
+                            }
+                        }
+                        p.step = 4;
+                    }
+                }
+                4 => {
+                    place = Some(p.stand);
+                    if ctl.player.finished() {
+                        ctl.script_id(part_unit::FALL, 2.0);
+                        p.step = 5;
+                    }
+                }
+                5 => {
+                    let k = ctl.player.progress();
+                    place = Some(p.stand.lerp(p.from, k) + Vec3::Y * arc(k));
+                    if ctl.player.finished() {
+                        ctl.script_id(part_unit::LAND, 2.0);
+                        p.step = 6;
+                    }
+                }
+                _ => {
+                    place = Some(p.from);
+                    if ctl.player.finished() {
+                        ctl.end_scripted(Vec3::ZERO, world);
+                        r.part_done(p.cut);
+                        info!("RAY part QTE {:#x} done (cut {}) at tick {}", p.event, p.cut, clock.tick);
+                        done = true;
+                    }
+                }
+            }
+            if let Some(pos) = place {
+                if !done {
+                    ctl.yaw = face;
+                }
+                ctl.body.pos = pos;
+                ctl.body.vel_y = 0.0;
+                *ptf = Transform::from_translation(pos).with_rotation(Quat::from_rotation_y(ctl.yaw));
+            }
+            if done {
+                b.stage = Stage::Fight1;
+                b.part = PartRun::default();
             }
         }
         Stage::Qte1 => {
@@ -906,6 +1179,14 @@ pub fn boss_tick(
             if let Some(f) = focus(b.ray01) {
                 let (back, up, angle) = if b.qte.step < 8 { (13.0, 2.5, 55.0) } else { (20.0, 5.0, 70.0) };
                 event_cam.frame(hips, f, back, up, angle, 50.0);
+            }
+        }
+        Stage::PartQte => {
+            // DEVIATION (inferred framing): the exe plays `Et000d`'s part
+            // camera (`90E0` + part type) on the target's root, which was
+            // not resolved; behind Raiden, away from RAY's chest.
+            if let Some(f) = focus(b.ray01) {
+                event_cam.frame(hips, f, 9.0, 3.0, 35.0, 55.0);
             }
         }
         Stage::ArmQte => {
