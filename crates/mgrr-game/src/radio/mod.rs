@@ -245,6 +245,7 @@ fn run_triggers(
     mut corps_req: ResMut<crate::enemy::CorpsRequests>,
     mut world: Option<ResMut<crate::collision::CollisionWorld>>,
     cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
+    cam: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -284,6 +285,12 @@ fn run_triggers(
             flags: &flags,
             generic: &generic,
             areas: &areas,
+            on_screen: &|id| {
+                let p = radio.positions.iter().find(|p| p.0 == id)?.1;
+                let (c, t) = cam.iter().next()?;
+                let size = c.logical_viewport_size()?;
+                Some(c.world_to_viewport(t, p).is_ok_and(|v| v.x > 0.0 && v.x < size.x && v.y > 0.0 && v.y < size.y))
+            },
         };
         outs = t.tick(&w);
         t.areas = areas;

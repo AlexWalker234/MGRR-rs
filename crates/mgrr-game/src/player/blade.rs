@@ -814,10 +814,12 @@ mod tests {
     }
 
     #[test]
-    fn stick_angles() {
-        // Flick up: vertical (0°); flick right: horizontal (±90°).
-        assert!(stick_angle(Vec2::new(0.0, -1000.0)).abs() < 1e-3);
-        assert!((stick_angle(Vec2::new(1000.0, 0.0)).abs() - 90.0).abs() < 1e-3);
+    fn hold_angles() {
+        // `0x00BB5FA0`: |180 − atan2(x, y − 1)|: stick up 180°, down 0°,
+        // sideways ~90°.
+        assert!((hold_angle(Vec2::new(0.0, 1000.0)) - 180.0).abs() < 1e-3);
+        assert!(hold_angle(Vec2::new(0.0, -1000.0)).abs() < 1e-3);
+        assert!((hold_angle(Vec2::new(1000.0, 0.0)) - 90.0).abs() < 0.1);
     }
 
     #[test]
