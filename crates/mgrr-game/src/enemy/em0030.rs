@@ -867,6 +867,8 @@ impl Gekko {
                 out.sounds.push((0.0, "em0030_se_dmg_exp_death".into()));
                 out.effects.push(2);
                 out.explode = true;
+                // `0x00B67710` → vtable `+0x364(0x20030)`.
+                out.drop_item = true;
                 self.exploded = true;
                 self.fade = 90.0;
                 self.step = 2;

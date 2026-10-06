@@ -835,13 +835,13 @@
 0x005E8A00	not started	
 0x005E8A40	not started	
 0x005E8F90	not started	
-0x005E9430	not started	
+0x005E9430	translated	items (enemy drops)
 0x005E9460	not started	
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	not started	
 0x005E9F50	not started	
 0x005EA350	not started	
-0x005EB860	not started	
+0x005EB860	partial	items (enemy drops)
 0x005EC620	not started	
 0x005EC760	not started	
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2057,8 +2057,8 @@
 0x0094DB50	not started	
 0x0094DCB0	not started	
 0x0094DE20	not started	
-0x0094DF20	not started	
-0x0094DFD0	not started	
+0x0094DF20	translated	items (enemy drops)
+0x0094DFD0	translated	items (enemy drops)
 0x0094E140	not started	
 0x0094E250	not started	
 0x0094E3E0	not started	
@@ -2089,9 +2089,9 @@
 0x00950280	not started	
 0x009502C0	not started	
 0x009503E0	not started	
-0x00950420	not started	
+0x00950420	translated	items (enemy drops)
 0x00950640	not started	
-0x00950700	not started	
+0x00950700	translated	items (enemy drops)
 0x00950A70	not started	
 0x009517C0	not started	
 0x00951970	not started	
@@ -2107,7 +2107,7 @@
 0x00952B90	not started	
 0x00952C50	not started	
 0x00952D00	not started	
-0x00952DB0	not started	
+0x00952DB0	partial	items (enemy drops)
 0x00952E60	not started	
 0x00952F10	not started	
 0x00953180	not started	
@@ -2116,8 +2116,8 @@
 0x00953350	not started	
 0x00953360	not started	
 0x00953370	not started	
-0x00953680	not started	
-0x00953960	not started	
+0x00953680	translated	items (enemy drops)
+0x00953960	translated	items (enemy drops)
 0x00953AA0	not started	
 0x00953D30	not started	
 0x00953D50	not started	
@@ -2127,12 +2127,12 @@
 0x009546D0	not started	
 0x00954780	not started	
 0x00954980	not started	
-0x00954A90	not started	
+0x00954A90	partial	items (enemy drops)
 0x00955810	not started	
-0x009568F0	not started	
+0x009568F0	partial	items (enemy drops)
 0x00957480	not started	
-0x00957640	not started	
-0x009577E0	not started	
+0x00957640	partial	items (enemy drops)
+0x009577E0	partial	items (enemy drops)
 0x00957930	not started	
 0x00957BD0	not started	
 0x0095A420	not R-00	class not created in R-00 (other chapters / DLC)
@@ -3263,7 +3263,7 @@
 0x00A929B0	not started	
 0x00A929D0	not started	
 0x00A92A00	not started	
-0x00A92A30	not started	
+0x00A92A30	translated	items (enemy drops)
 0x00A92A90	not started	
 0x00A92AE0	not started	
 0x00A92B10	not started	
@@ -3662,7 +3662,7 @@
 0x00AC4BA0	not started	
 0x00AC4BB0	not started	
 0x00AC4BD0	not started	
-0x00AC4C20	not started	
+0x00AC4C20	translated	items (enemy drops)
 0x00AC4C70	not started	
 0x00AC4D60	not started	
 0x00AC4F70	not started	
@@ -3748,7 +3748,7 @@
 0x00AC94E0	not started	
 0x00AC95A0	not started	
 0x00AC95D0	not started	
-0x00AC96C0	not started	
+0x00AC96C0	translated	items (enemy drops)
 0x00AC9720	not started	
 0x00AC9900	not started	
 0x00AC9CF0	not started	
@@ -3818,7 +3818,7 @@
 0x00ACF190	not started	
 0x00ACF1D0	not started	
 0x00ACF600	not started	
-0x00ACF6E0	not started	
+0x00ACF6E0	partial	items (enemy drops)
 0x00ACF8B0	partial	
 0x00ACFB40	not started	
 0x00ACFCB0	not started	
@@ -4247,8 +4247,8 @@
 0x00B342F0	not started	
 0x00B34510	not started	
 0x00B345B0	not started	
-0x00B346D0	not started	
-0x00B347F0	not started	
+0x00B346D0	partial	items (enemy drops)
+0x00B347F0	translated	items (enemy drops)
 0x00B34920	not started	
 0x00B34A80	not started	
 0x00B34B10	not started	
@@ -4368,7 +4368,7 @@
 0x00B3F0B0	not started	
 0x00B3F320	not started	
 0x00B3F750	not started	
-0x00B3F940	not started	
+0x00B3F940	partial	items (enemy drops)
 0x00B3F9E0	not started	
 0x00B3FB60	not started	
 0x00B3FBA0	not started	
@@ -4691,8 +4691,8 @@
 0x00B67430	not started	
 0x00B67570	not started	
 0x00B675F0	not started	
-0x00B67710	not started	
-0x00B67800	not started	
+0x00B67710	partial	items (enemy drops)
+0x00B67800	translated	items (enemy drops)
 0x00B67880	not started	
 0x00B67940	not started	
 0x00B679A0	not started	
@@ -5308,7 +5308,7 @@
 0x00B87120	not started	
 0x00B87260	not started	
 0x00B876D0	not started	
-0x00B877B0	not started	
+0x00B877B0	translated	items (enemy drops)
 0x00B87840	not started	
 0x00B878B0	not started	
 0x00B87910	not started	
@@ -5949,7 +5949,7 @@
 0x00BD9E50	not started	
 0x00BD9F60	not started	
 0x00BDA020	not started	
-0x00BDA060	not started	
+0x00BDA060	translated	items (enemy drops)
 0x00BDA140	not started	
 0x00BDA170	not started	
 0x00BDA1B0	not started	
@@ -6295,7 +6295,7 @@
 0x00C27F40	not started	
 0x00C28E20	not started	
 0x00C29A50	partial	
-0x00C2A5B0	not started	
+0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	not started	
 0x00C2DDC0	not started	
 0x00C2DE00	not started	
@@ -6513,7 +6513,7 @@
 0x00C9EA70	not started	
 0x00C9EAB0	not started	
 0x00C9EB80	not started	
-0x00C9EEF0	not started	
+0x00C9EEF0	translated	items (enemy drops)
 0x00C9EFC0	not started	
 0x00C9F000	not started	
 0x00CA01F0	not started	
@@ -6858,7 +6858,7 @@
 0x00D95F80	not started	
 0x00D96A00	not started	
 0x00D99510	not started	
-0x00D9C6C0	not started	
+0x00D9C6C0	partial	items (enemy drops)
 0x00D9FA80	not started	
 0x00D9FAB0	not started	
 0x00DA01F0	not started	
@@ -7052,9 +7052,9 @@
 0x00DDD760	not started	
 0x00DDE210	not started	
 0x00DDE290	not started	
-0x00DDE2A0	not started	
+0x00DDE2A0	translated	items (enemy drops)
 0x00DDE2D0	translated	
-0x00DDE300	not started	
+0x00DDE300	translated	items (enemy drops)
 0x00DDE430	not started	
 0x00DDE500	not started	
 0x00DDE510	not started	
@@ -16643,3 +16643,23 @@
 0x014A7310	replaced	middleware (Havok / CRI / Wwise)
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
+0x0094CB90	translated	items (enemy drops)
+0x00955CB0	translated	items (enemy drops)
+0x0094B5E0	translated	items (enemy drops)
+0x0094B1F0	translated	items (enemy drops)
+0x0094B3D0	translated	items (enemy drops)
+0x0094AC80	partial	items (enemy drops)
+0x0094EAF0	translated	items (enemy drops)
+0x005EB6A0	partial	items (enemy drops)
+0x005ED850	translated	items (enemy drops)
+0x005EC7B0	partial	items (enemy drops)
+0x005EA150	partial	items (enemy drops)
+0x005EB7E0	translated	items (enemy drops)
+0x005EC410	partial	items (enemy drops)
+0x005E8FC0	translated	items (enemy drops)
+0x005E86F0	translated	items (enemy drops)
+0x009508B0	partial	items (enemy drops)
+0x00955380	translated	items (enemy drops)
+0x005E9110	partial	items (enemy drops)
+0x005E8280	translated	items (enemy drops)
+0x005E81E0	translated	items (enemy drops)
