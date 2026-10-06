@@ -95,16 +95,31 @@ fn draw_effect_models(
         up.materials.remove(&m);
     }
     let (Some(mut fx), Some(stage)) = (fx, stage) else { return };
+    // Water models (`stage::spawn_water`) draw with the stage's water
+    // pipeline, at the effect's matrix, while an effect draws them.
+    let mut water_shown: Vec<Option<Mat4>> = vec![None; stage.water_models.len()];
+    for o in fx.models.iter().filter(|o| o.draw.visible) {
+        if let Some(i) = stage.water_models.iter().position(|&(p, id, _)| p == o.pack && id == o.draw.model) {
+            water_shown[i] = Some(o.draw.world);
+        }
+    }
+    for (&(_, _, e), shown) in stage.water_models.iter().zip(&water_shown) {
+        match shown {
+            Some(m) => commands.entity(e).insert((Transform::from_matrix(*m), Visibility::Visible)),
+            None => commands.entity(e).insert(Visibility::Hidden),
+        };
+    }
     // `MGRR_FX_MODEL_STANDIN=1`: the fx pass's stand-in instead (comparison).
     if up.d3d.is_none() || std::env::var_os("MGRR_FX_MODEL_STANDIN").is_some() {
         return;
     }
     mgrr_fx::sim::MODEL_STAND_IN.store(false, std::sync::atomic::Ordering::Relaxed);
     let outs = std::mem::take(&mut fx.models);
+
     let bc = up.textures.bc;
     for o in &outs {
         let d = &o.draw;
-        if !d.visible {
+        if !d.visible || stage.water_models.iter().any(|&(p, id, _)| p == o.pack && id == d.model) {
             continue;
         }
         let key = (o.pack, d.model);

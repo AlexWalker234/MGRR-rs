@@ -947,7 +947,7 @@ fn build_frame(
                 let mask = s.mask.and_then(|m| fx.image(m, images, bc)).map(|h| h.id());
                 let blend_tex = s.blend_texture.and_then(|k| fx.image(k, images, bc)).map(|h| h.id());
                 let i = frame.esp_draws.len() as u32;
-                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, vp, screen, tex, mask, blend_tex, white);
+                esp_render::push_draw(&mut frame.esp_vertices, &mut frame.esp_draws, p, s, dw, vp, screen, tex, mask, blend_tex);
                 if frame.esp_draws.len() as u32 > i {
                     match frame.batches.last_mut() {
                         Some(b) if b.esp && b.range.end == i => b.range.end += 1,
@@ -990,7 +990,7 @@ fn build_frame(
             let Some(tex) = fx.image(mo.texture, &mut images, bc) else { continue };
             let mask = mo.mask.and_then(|k| fx.image(k, &mut images, bc)).map(|h| h.id());
             let i = frame.esp_draws.len() as u32;
-            esp_render::push_multi(&mut frame.esp_draws, p, mo, view, view_proj, fwd, tex.id(), mask, white);
+            esp_render::push_multi(&mut frame.esp_draws, p, mo, view, view_proj, fwd, tex.id(), mask);
             if frame.esp_draws.len() as u32 > i {
                 match frame.batches.last_mut() {
                     Some(b) if b.esp && b.range.end == i => b.range.end += 1,

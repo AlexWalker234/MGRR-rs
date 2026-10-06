@@ -70,7 +70,7 @@ fn try_load(world: &mut World) -> Result<()> {
         // sword trail, and the water surfaces (sea) they contain.
         load_stage_effects(&mut fx, &vfs, &stage.desc, &cli, &stage.start)?;
         let bc = up.textures.bc;
-        stage.water = spawn_water(&mut commands, &mut up, &fx.lib, &stage.lighting, &stage.scene);
+        (stage.water, stage.water_models) = spawn_water(&mut commands, &mut up, &fx.lib, &stage.lighting, &stage.scene);
         // Collision of the rooms and the placed objects (Havok .hkx).
         commands.insert_resource(crate::collision::load_stage_collision(&vfs, &stage.desc, &stage.objects));
         if !cli.no_player {

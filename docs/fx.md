@@ -55,7 +55,7 @@ Counts over the 60,362 EST/SST records of the effect packs (`mgrr-tool eff-kinds
 | 18 | `esp18` (`0x00F32270` / `0x00F32A90`) | 1,425 | screen-space flare: projects its source (or the sun) to the screen and starts its child effect there | ✅ |
 | 9 | `esp09` (`0x00F2F550` / `0x00F14960`) | 1,376 | zoom blur of the frame around the projected object (`espshaderscreenblur`) | ✅ `docs/screen.md` |
 | 32 | `esp32` (`0x00F35BC0` / `0x00F2A8A0`) | 585 | bouncing debris: ray-cast against the world, restitution FWK[1] / FWK[2] %, FWK[3] bounces, model particle | ✅ (`esp_debris`) |
-| 8 | `esp08` | 451 | point light | ✅ as a glow on surfaces |
+| 8 | `esp08` | 451 | point light | ✅ handed to the light manager only (`0x00F00AD0` submits no draw) |
 | 25 | `esp25` | 330 | sound: Wwise event id `(FWK s0 · 10000 + s1) · 10000 + s2` | ✅ posted on its own sound object |
 | 3, 24, 27, 29, 31, 33, 50 | `cEspStrip` | 1,158 | particles with a trail strip: 27 jittered (lightning), 29 / 50 along a bone chain or two bones, 31 a rope, 33 a bone-space history | ✅ (`esp_trail`) |
 | 5, 6, 21, 34 | `cEspStrip2p` | 604 | two-point strips (`0x00F2E1E0`): 6 one history per bone of a chain, 21 a camera-facing trail | ✅ (`esp_strip`); the sword's strip is `trail.rs` |
@@ -222,7 +222,10 @@ R-00's sea is effect model `0100` of `sta/ra00.dat`'s `ra00.eff` (material
 `wtr00_XbXxX`, plane at y = 7, ±2.2 km). `wtr` materials get `PipelineKind::Water`:
 `fs_water` in `model.wgsl` sums five travelling sine waves (deep-water dispersion) for
 the normal, mixes a deep colour with the fog/sky colour by Fresnel and adds a sun glint.
-DEVIATION: we draw the model at identity, always.
+DEVIATION: the stand-in water pipeline draws the model, but only while a room effect
+draws it (`render::fx_models` shows the `stage::spawn_water` entity at the effect's
+matrix; `011.sst` for the sea, `004.sst` for the waterway): pa50's train, whose areas
+start no sea effect, had a white sheet beside the track while the sea was always on.
 
 What the exe does (second-PC investigation, 2026-10-06; not yet acted on):
 
@@ -300,3 +303,22 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
   phase scripts `0x00D4753C` / `0x00D4B23C`); no direct read exists — its
   reader goes through a pointer (the block next to the event clock
   `0x01BE5540`?), not found.
+
+## Fault fixes (2026-10-06, second PC)
+
+* **Shimmer mask** (`esp_render::push_draw`): a record without a mask texture binds its
+  colour texture in the mask slot (`0x00F26B40`: `+0x1C` = `+0x18`), so the shimmer
+  family's alpha is the distortion map's own alpha. We bound white: every shimmer quad
+  refracted at full alpha over its whole rectangle — the giant mirrored wedges on slashes
+  and the full-screen warps of the parry slow (core EST 0 / 2 record 1). `g_Rate` of the
+  shimmer family checked against `0x00F45E40`: (−0.1, 0.1) × `TEX+0x28`, then −0.5 twice
+  (0 with `+0x38` 0x100); the pixel shader offsets by (map.xy + g_Rate.zw) × g_Rate.xy.
+* **Lights draw nothing**: `esp08` (`0x00F00AD0`) only hands its light to the light
+  manager; the old glow sprite (an `espshaderpointlight3d` stand-in) at colour ×9 turned
+  whatever stood near the light solid white (Sam and the floor after his finish event).
+* **Released effects end their owner-ended objects**: a `lifetime 0` record with a colour
+  animation (pl000f 368's light in event `cf00`) outlived its motion forever; `release`
+  now stops those too (*inferred*, like the endless ones).
+* Retail reference (owner's copy, R-00 street): light attacks show no visible arc; a hit
+  / parry shows a large curved refracting arc and radial zoom-blur streaks — as the port
+  now draws them.

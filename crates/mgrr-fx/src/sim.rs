@@ -1466,6 +1466,14 @@ impl EffectInstance {
             if endless(r) {
                 e.done = true;
                 e.particles.clear();
+            } else if r.part.lifetime == 0 {
+                // Owner-ended objects with a colour animation (pl000f 368's
+                // light in Sam's finish event) hold their last colour and
+                // would outlive the motion: they stop with it too (*inferred*).
+                e.done = true;
+                for p in &mut e.particles {
+                    p.esp.stop(0.0, 0.01, false);
+                }
             }
         }
         for c in &mut self.children {
@@ -1844,15 +1852,11 @@ impl EffectInstance {
                     _ if class == KindClass::Trail => {}
                     // Attribute calls draw nothing (`0x009CFE70`).
                     _ if class == KindClass::AttrCall || class == KindClass::Shake => {}
-                    // DEVIATION: lights (`esp08`) are drawn as glows on the
-                    // surfaces within their radius, the way the effect
-                    // shader `espshaderpointlight3d` masks a sprite by its
-                    // distance to the scene depth (the engine's light
-                    // manager is not reproduced).
-                    _ if class == KindClass::Light => {
-                        let r = base.size.x.max(0.01);
-                        out.push(Sprite { size: Vec2::splat(2.0 * r), soft: -r, rotation: 0.0, pivot: Vec2::splat(0.5), ..base });
-                    }
+                    // Lights (`esp08`) draw nothing: `0x00F00AD0` only hands
+                    // the light to the light manager (`render::lights`).
+                    // Drawing them as `espshaderpointlight3d` glows washed
+                    // whatever stood near a light solid white.
+                    _ if class == KindClass::Light => {}
                     _ => out.push(base),
                 }
             }

@@ -310,7 +310,6 @@ pub fn push_draw(
     tex: AssetId<Image>,
     mask: Option<AssetId<Image>>,
     blend_tex: Option<AssetId<Image>>,
-    white: AssetId<Image>,
 ) {
     let Some((ax, ay)) = s.axes else { return };
     let first_vertex = vertices.len() as u32;
@@ -365,7 +364,10 @@ pub fn push_draw(
         }
         let (t, c) = match x {
             Src::Tex => (EspTex::Image(tex), tex_clamp),
-            Src::Mask => (EspTex::Image(mask.unwrap_or(white)), mask_clamp),
+            // Without a mask texture (`+0x38` bit 0x8000000 clear) the
+            // mask slot `+0x1C` is the colour texture `+0x18` itself
+            // (`0x00F26B40`): the shimmer family's alpha is its map's.
+            Src::Mask => (EspTex::Image(mask.unwrap_or(tex)), mask_clamp),
             Src::BlendFrame => (EspTex::Image(blend_tex.unwrap_or(tex)), false),
             Src::Depth => (EspTex::Depth, true),
             Src::Frame => (EspTex::Frame, true),
@@ -388,7 +390,6 @@ pub fn push_multi(
     cam_fwd: Vec3,
     tex: AssetId<Image>,
     mask: Option<AssetId<Image>>,
-    white: AssetId<Image>,
 ) {
     let Some(mesh_id) = program.mesh else { return };
     let Some(per) = mgrr_fx::esp_multi::MultiMesh::index_count(mesh_id) else { return };
@@ -439,7 +440,7 @@ pub fn push_multi(
         let r = reg as usize;
         let (t, c) = match x {
             Src::Tex => (EspTex::Image(tex), clamp_all),
-            Src::Mask => (EspTex::Image(mask.unwrap_or(white)), clamp_all),
+            Src::Mask => (EspTex::Image(mask.unwrap_or(tex)), clamp_all),
             Src::Depth => (EspTex::Depth, true),
             Src::Frame => (EspTex::Frame, true),
             _ => continue,
