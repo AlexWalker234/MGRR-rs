@@ -6524,10 +6524,13 @@
 0x00C77040	not started	
 0x00C770C0	not started	
 0x00C771B0	not started	
+0x00C775F0	partial	trigger camera block per frame (pitch part)
 0x00C797B0	translated	trigger: PhaseJump condition
 0x00C7A320	translated	trigger: InCamera
 0x00C7A3F0	translated	trigger: OutCamera
 0x00C7CE20	translated	trigger: ResultEnd condition
+0x00C7F050	translated	trigger: CameraAngle
+0x00C7F090	translated	trigger: CameraAngleOff
 0x00C7F330	translated	trigger: Collision (no-op in retail)
 0x00C7F410	translated	trigger: CollisionOff (no-op)
 0x00C7F690	translated	trigger: PathWayEnd (no-op)
@@ -6939,6 +6942,9 @@
 0x00DA47A0	not started	
 0x00DA4F60	not started	
 0x00DA4FE0	not started	
+0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
+0x00DA5BD0	translated	camera: any slot active
+0x00DA5CD0	translated	camera: slots apply distance
 0x00DA6EF0	not started	
 0x00DA7500	translated	
 0x00DA7570	translated	
@@ -6950,6 +6956,10 @@
 0x00DA8EA0	not started	
 0x00DA9230	not started	
 0x00DA9610	not started	
+0x00DA9630	translated	camera: slot flags2 request
+0x00DA9660	partial	camera: slot point request (angle gate not used)
+0x00DA9760	translated	camera: slot pitch request
+0x00DA9790	translated	camera: slot distance request
 0x00DA97C0	not started	
 0x00DA97E0	not started	
 0x00DA9820	not started	
@@ -6967,7 +6977,7 @@
 0x00DB8650	not started	
 0x00DB8F60	not started	
 0x00DB9090	translated	
-0x00DBE570	translated	
+0x00DBE570	translated	camera: slots apply angles
 0x00DC0F20	not started	
 0x00DC0F70	not started	
 0x00DC0FF0	not started	

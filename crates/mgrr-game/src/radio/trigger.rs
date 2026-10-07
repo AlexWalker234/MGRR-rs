@@ -90,6 +90,9 @@ pub enum Out {
     GenericFlagOff(u32),
     /// `cActEnemyClearByNumber` (0x12): the corps' members deleted.
     EnemyClear(usize),
+    /// `cActCameraAngle` (0x24): the pitch in degrees; `CameraAngleOff`
+    /// (0x25) = None.
+    CameraAngle(Option<f32>),
     /// `cActObjectivePosSet` (0x75): (objective, shown, value).
     Objective(u32, bool, u32),
     /// `cActSetUIAnimStartNone` (0x80).
@@ -492,6 +495,8 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::ENEMY_CLEAR_BY_NUMBER => out.push(Out::EnemyClear(a.param(0) as usize)),
         // No effect in the retail build (see the constants).
         act::COLLISION | act::COLLISION_OFF | act::PATH_WAY_END => {}
+        act::CAMERA_ANGLE => out.push(Out::CameraAngle(Some(f32::from_bits(a.param(0))))),
+        act::CAMERA_ANGLE_OFF => out.push(Out::CameraAngle(None)),
         act::OBJECTIVE_POS_SET => out.push(Out::Objective(a.param(0), a.param(1) == 1, a.param(2))),
         act::SET_UI_ANIM_START_NONE => out.push(Out::UiAnimStartNone(a.param(0))),
         act::GAME_FLAG_ON => out.push(Out::GameFlagOn(a.param(0))),

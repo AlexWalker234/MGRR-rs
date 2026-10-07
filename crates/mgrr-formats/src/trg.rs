@@ -104,6 +104,12 @@ pub mod act {
     /// its record `+0x1C`, `0x00C1C0D0`) or hidden, with the value `+0x18`
     /// (`0x00C1BFF0`).
     pub const OBJECTIVE_POS_SET: u32 = 0x75;
+    /// `cActCameraAngle` (`0x00C7F050`): the trigger manager's camera block
+    /// (`+0x650`) asks for the pitch (degrees → radians) every frame
+    /// (`0x00C775F0` → camera slot 2); `CameraAngleOff` (`0x00C7F090`) keeps
+    /// it 120 more frames.
+    pub const CAMERA_ANGLE: u32 = 0x24;
+    pub const CAMERA_ANGLE_OFF: u32 = 0x25;
     /// `cActSetUIAnimStartNone` (`0x00C806C0` → `0x00CAD360`): the UI
     /// manager's `+0xD60`; non-zero also sets `+0xD58` / `+0xD5C`.
     pub const SET_UI_ANIM_START_NONE: u32 = 0x80;

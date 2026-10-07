@@ -253,6 +253,7 @@ pub(crate) fn scripted_camera(
     mut yaw_out: ResMut<crate::player::CameraYaw>,
     mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
     (combat, event_cam, cutscene): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>, Option<Res<crate::cutscene::CutsceneCamera>>),
+    cam_block: Option<ResMut<crate::radio::CameraBlock>>,
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -285,6 +286,12 @@ pub(crate) fn scripted_camera(
             });
             let player = crate::lockon_cam::Body { pos: status.position, ext: Vec3::new(0.35, 0.9, 0.35) };
             f.lock = None;
+            // `0x00C775F0`: the triggers' camera angle → slot 2's pitch
+            // (`0x00DA9760`).
+            if let Some(p) = cam_block.and_then(|mut b| b.frame()) {
+                f.slot_req[2].flags |= 2;
+                f.slot_req[2].pitch = p;
+            }
             let locked = f.tick_lock(player, target, &pad, world.as_deref());
             if locked.is_none() {
                 f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());

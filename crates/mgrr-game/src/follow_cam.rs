@@ -890,6 +890,11 @@ pub struct FollowCam {
     pub eye: Vec3,
     pub target_point: Vec3,
     initialised: bool,
+    /// The camera override slots (`+0x6E8` → `+0x270`), their ramps and
+    /// this frame's requests.
+    pub slots: [OverrideSlot; 3],
+    pub slot_state: [SlotState; 3],
+    pub slot_req: [SlotRequest; 3],
     /// Blade Mode aim (`Camera::StateSlashing*`): blend 0..1 and the last
     /// aim eye / target.
     pub aim_w: f32,
@@ -999,6 +1004,86 @@ pub struct OverrideSlot {
     pub dist_rate: f32,
 }
 
+/// A frame's requests to a slot (`+0x00` flags: 1 point `0x00DA9660`, 2
+/// pitch `0x00DA9760`, 4 distance `0x00DA9790`; `+0x04` the second flags
+/// `0x00DA9630`), cleared by `0x00DA5990` after use.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct SlotRequest {
+    pub flags: u32,
+    pub flags2: u32,
+    pub point: Vec3,
+    pub pitch: f32,
+    pub dist: f32,
+}
+
+/// `0x00DA5990`'s per-slot ramps (step, maximum): the second flags' weight
+/// `+0x0C` (`0x018BC3AC`), the point's two rates `+0x20` (`0x018BC3D0`) and
+/// `+0x24`, the pitch rate `+0x2C` (both `0x018BC3F4`), the distance rate
+/// `+0x34` (`0x018BC418`); a weight without its request decays ×0.97 (zero
+/// below 0.01), the rates without theirs drop to 0.
+pub const SLOT_RAMP_W: [(f32, f32); 3] = [(1.0, 1.0), (0.025, 1.0), (0.005, 0.1)];
+pub const SLOT_RAMP_POINT: [(f32, f32); 3] = [(1.0, 1.0), (0.025, 1.0), (0.005, 0.1)];
+pub const SLOT_RAMP_ANGLE: [(f32, f32); 3] = [(1.0, 1.0), (0.025, 1.0), (0.0001, 0.05)];
+pub const SLOT_RAMP_DIST: [(f32, f32); 3] = [(1.0, 1.0), (0.025, 1.0), (0.02, 0.03)];
+
+/// The slots' live state (`+0x0C` weight, `+0x20` point rate) beside the
+/// rates in [`OverrideSlot`], and the `+0x38` hold timer.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct SlotState {
+    pub weight: f32,
+    pub point_rate: f32,
+    pub hold: f32,
+}
+
+/// `0x00DA5990`: one frame of the three slots. A lower slot's requests mask
+/// the same requests of the slots after it; each requested rate climbs by
+/// its step to its maximum, an unrequested one is 0; the requests are then
+/// cleared (callers repeat them every frame).
+pub fn tick_slots(req: &mut [SlotRequest; 3], slots: &mut [OverrideSlot; 3], state: &mut [SlotState; 3]) {
+    let (mut mask, mut mask2) = (0u32, 0u32);
+    for i in 0..3 {
+        let r = req[i];
+        let (s, st) = (&mut slots[i], &mut state[i]);
+        if !mask2 & r.flags2 & 1 != 0 {
+            st.weight = (st.weight + SLOT_RAMP_W[i].0).min(SLOT_RAMP_W[i].1);
+        } else {
+            st.weight *= 0.97;
+            if st.weight < 0.01 {
+                st.weight = 0.0;
+            }
+        }
+        let f = !mask & r.flags;
+        if f & 1 != 0 {
+            s.point = r.point;
+            st.point_rate = (st.point_rate + SLOT_RAMP_POINT[i].0).min(SLOT_RAMP_POINT[i].1);
+            s.yaw_rate = (s.yaw_rate + SLOT_RAMP_ANGLE[i].0).min(SLOT_RAMP_ANGLE[i].1);
+        } else {
+            st.point_rate = 0.0;
+            s.yaw_rate = 0.0;
+        }
+        if f & 2 != 0 {
+            s.pitch = r.pitch;
+            s.pitch_rate = (s.pitch_rate + SLOT_RAMP_ANGLE[i].0).min(SLOT_RAMP_ANGLE[i].1);
+        } else {
+            s.pitch_rate = 0.0;
+        }
+        if f & 4 != 0 {
+            s.dist = r.dist;
+            s.dist_rate = (s.dist_rate + SLOT_RAMP_DIST[i].0).min(SLOT_RAMP_DIST[i].1);
+        } else {
+            s.dist_rate = 0.0;
+        }
+        mask |= r.flags;
+        mask2 |= r.flags2;
+        req[i] = SlotRequest::default();
+        if st.hold > 0.0 {
+            s.pitch_rate = 0.0;
+            s.yaw_rate = 0.0;
+            st.hold = (st.hold - 1.0).max(0.0);
+        }
+    }
+}
+
 /// The slots' step limits (`0x018BC3FC` pitch / yaw, stride 12;
 /// `0x018BC420` distance): 30°, 30°, 2° a frame; distance unlimited.
 pub const OVERRIDE_MAX_ANGLE: [f32; 3] = [std::f32::consts::FRAC_PI_6, std::f32::consts::FRAC_PI_6, 0.034_906_6];
@@ -1008,8 +1093,8 @@ pub const OVERRIDE_MAX_ANGLE: [f32; 3] = [std::f32::consts::FRAC_PI_6, std::f32:
 /// pitch (`approach_angle`), the first with a yaw rate turns the yaw
 /// toward halfway to the direction of its point (and the pitch toward it
 /// when that slot has no pitch rate, not below −80°), the first with a
-/// distance rate lerps the distance. The slots' writers (events / areas)
-/// were not located: nothing sets them in the port.
+/// distance rate lerps the distance. The rates come from
+/// [`tick_slots`] (`0x00DA5990`); the triggers' `CameraAngle` drives slot 2.
 pub fn apply_overrides(slots: &[OverrideSlot; 3], eye: Vec3, pitch: &mut f32, yaw: &mut f32, dist: &mut f32) {
     if let Some((i, s)) = slots.iter().enumerate().find(|(_, s)| s.pitch_rate != 0.0) {
         *pitch = approach_angle(*pitch, s.pitch, s.pitch_rate, OVERRIDE_MAX_ANGLE[i]);
@@ -1094,6 +1179,9 @@ impl FollowCam {
             aim_w: 0.0,
             aim: (Vec3::ZERO, Vec3::Z),
             lock: None,
+            slots: [OverrideSlot::default(); 3],
+            slot_state: [SlotState::default(); 3],
+            slot_req: [SlotRequest::default(); 3],
             lock_cam: None,
             lock_w: 0.0,
             lock_dist: 0.0,
@@ -1422,6 +1510,8 @@ impl FollowCam {
     pub fn tick(&mut self, player_pos: Vec3, player_yaw: f32, motion_no: u32, phase: u32, pad: &PadState, world: Option<&CollisionWorld>) {
         let entry = self.factors.select(motion_no, phase);
         self.work.update(&self.factors, entry);
+        // `0x00DC7BC0`: the slots after the factor work.
+        tick_slots(&mut self.slot_req, &mut self.slots, &mut self.slot_state);
         self.entry = self.work.entry;
         self.cur = self.work.cur.params;
         let moving = pad.left.length_squared() > MOVE_LIMIT * MOVE_LIMIT;
@@ -1460,8 +1550,18 @@ impl FollowCam {
             self.in_yaw = 0.0;
         }
         self.update_dist(player_yaw, moving);
+        // `0x00DBD4B0` → `0x00DA5CD0`: the slots' distance.
+        if let Some(s) = self.slots.iter().find(|s| s.dist_rate != 0.0) {
+            self.dist = s.dist * s.dist_rate + (1.0 - s.dist_rate) * self.dist;
+        }
         self.lock_on_overlay(player_pos, pad);
         self.apply_angles(player_yaw);
+        // `0x00DC4950` → `0x00DBE570`: the slots' pitch / point.
+        if self.slots.iter().any(|s| s.pitch_rate != 0.0 || s.yaw_rate != 0.0) {
+            let mut d = self.dist;
+            let slots = self.slots.map(|s| OverrideSlot { dist_rate: 0.0, ..s });
+            apply_overrides(&slots, self.cam_eye, &mut self.ax, &mut self.yaw, &mut d);
+        }
         // Eye (0x00DB36C0): Dist behind the target, its height smoothed
         // except right after camera input.
         let raw = self.target + eye_offset(self.ax, self.yaw, self.dist);
@@ -1643,6 +1743,30 @@ mod tests {
         assert!(state_blend_curve(0.1, 1.4) < 0.1);
         assert_eq!(state_blend_weight(10.0, 10.0, true), None);
         assert_eq!(state_blend_weight(5.0, 10.0, false), Some(0.5));
+    }
+
+    #[test]
+    fn slot_ramps() {
+        let mut req = [SlotRequest::default(); 3];
+        let mut slots = [OverrideSlot::default(); 3];
+        let mut st = [SlotState::default(); 3];
+        // Slot 2's pitch climbs 1e-4 a frame to 0.05, while requested.
+        for _ in 0..3 {
+            req[2].flags = 2;
+            req[2].pitch = -0.3;
+            tick_slots(&mut req, &mut slots, &mut st);
+        }
+        assert!((slots[2].pitch_rate - 3e-4).abs() < 1e-7);
+        assert_eq!(slots[2].pitch, -0.3);
+        // A lower slot's request masks it.
+        req[1].flags = 2;
+        req[2].flags = 2;
+        tick_slots(&mut req, &mut slots, &mut st);
+        assert_eq!(slots[2].pitch_rate, 0.0);
+        assert_eq!(slots[1].pitch_rate, 0.025);
+        // Unrequested: 0.
+        tick_slots(&mut req, &mut slots, &mut st);
+        assert_eq!(slots[1].pitch_rate, 0.0);
     }
 
     #[test]
