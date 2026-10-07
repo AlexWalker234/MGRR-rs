@@ -26,12 +26,17 @@ use crate::stage::StageInfo;
 use bevy::prelude::*;
 use objects::{world_bounds, Cuttables};
 use physics::PiecePhysics;
-use pieces::{anchors, cut_mesh, piece_cap, separation, spawn_piece, CutCommand, Piece, MAX_PIECES, MIN_PIECE_SIZE};
+use pieces::{anchors, cut_mesh, cut_push, piece_cap, spawn_piece, CutCommand, Piece, MAX_PIECES, MIN_PIECE_SIZE};
 use std::collections::HashSet;
 
 /// Cuts requested this tick (player Blade Mode / sword swings).
 #[derive(Resource, Default)]
 pub struct CutQueue(pub Vec<CutCommand>);
+
+/// The cuts of this tick that are sword swings (`sword_cuts`): they reach by
+/// the blade's sweep; the others are Blade Mode's cutter (`CutCommand::in_cutter`).
+#[derive(Resource, Default)]
+pub struct SwordCuts(pub Vec<CutCommand>);
 
 /// A Blade Mode cut cut something this tick (the `EntryCutTarget` slot,
 /// `DAT_01D61AC4`): read by the player next tick.
@@ -101,6 +106,7 @@ pub struct BladePlugin;
 impl Plugin for BladePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CutQueue>()
+            .init_resource::<SwordCuts>()
             .init_resource::<RecentCuts>()
             .init_resource::<CutEntered>()
             .init_resource::<Explosions>()
@@ -199,7 +205,9 @@ pub fn apply_cuts(
     mut explosions: ResMut<Explosions>,
     mut recent: ResMut<RecentCuts>,
     mut entered: ResMut<CutEntered>,
+    mut swords: ResMut<SwordCuts>,
 ) {
+    let sword_cmds = std::mem::take(&mut swords.0);
     if !queue.0.is_empty() {
         *recent = RecentCuts { tick: clock.tick, cuts: queue.0.clone() };
     }
@@ -214,6 +222,8 @@ pub fn apply_cuts(
     let mut alive = pieces.iter().count();
     let mut gone: HashSet<Entity> = HashSet::new();
     for cmd in &cmds {
+        let sword = sword_cmds.contains(cmd);
+        let reaches = |b: (Vec3, Vec3)| if sword { cmd.reaches(b) } else { cmd.in_cutter(b) };
         debug!("cut command at tick {}: origin {:.2?} normal {:.2?}, {alive} pieces", clock.tick, cmd.origin, cmd.plane.normal);
         stats.cuts += 1;
         // One hit sound per cut and material (`HIT_OBJECT`, at the first
@@ -221,7 +231,7 @@ pub fn apply_cuts(
         let mut hit: Option<(&'static str, Vec3)> = None;
         // Placed objects cut for the first time.
         for inst in cuttables.instances.iter_mut().filter(|i| !i.cut) {
-            if alive + 2 > MAX_PIECES || !cmd.reaches(inst.bounds) {
+            if alive + 2 > MAX_PIECES || !reaches(inst.bounds) {
                 continue;
             }
             let (scale, rot, pos) = inst.transform.to_scale_rotation_translation();
@@ -245,10 +255,10 @@ pub fn apply_cuts(
             let tall = size.y > 1.5 * size.x.max(size.z);
             let base = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
             let m = Mat4::from_rotation_translation(rot, pos);
-            let vel = separation(cmd, (Vec3::ZERO, Vec3::ZERO));
-            for (half, v) in [(above, vel[0]), (below, vel[1])] {
+            let push = cut_push(cmd);
+            for (half, v) in [(above, push[0]), (below, push[1])] {
                 let fixed = anchors(&half, m, base, tall);
-                let v = if fixed { (Vec3::ZERO, Vec3::ZERO) } else { v };
+                let v = if fixed { (Vec3::ZERO, Vec3::ZERO) } else { (v, Vec3::ZERO) };
                 if spawn_piece(&mut commands, &mut meshes, &mut physics, &inst.model, half, cap.clone(), pose, v, fixed, 1).is_some() {
                     alive += 1;
                 }
@@ -273,7 +283,7 @@ pub fn apply_cuts(
             let Some(pose) = physics.pose(p.body) else { continue };
             let m = Mat4::from_rotation_translation(pose.1, pose.0);
             let wb = world_bounds(p.bounds, m);
-            if (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !cmd.reaches(wb) {
+            if p.ghost || (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !reaches(wb) {
                 continue;
             }
             let Some((above, below)) = cut_mesh(&p.mesh, &p.cap, pose, &cmd.plane) else { continue };
@@ -285,7 +295,8 @@ pub fn apply_cuts(
             commands.entity(e).despawn();
             gone.insert(e);
             alive -= 1;
-            let vel = separation(cmd, parent);
+            let push = cut_push(cmd);
+            let vel = [(parent.0 + push[0], parent.1), (parent.0 + push[1], parent.1)];
             // A fixed stump stays fixed in the half that keeps its bottom.
             let lowest_above = above.bounds().map(|b| world_bounds(b, m).0.y).unwrap_or(f32::MAX);
             let lowest_below = below.bounds().map(|b| world_bounds(b, m).0.y).unwrap_or(f32::MAX);
@@ -312,7 +323,7 @@ fn step_pieces(
     physics: Option<ResMut<PiecePhysics>>,
     time: Res<TimeScale>,
     status: Res<PlayerStatus>,
-    mut pieces: Query<(Entity, &Piece, &mut Transform)>,
+    mut pieces: Query<(Entity, &mut Piece, &mut Transform)>,
     mut commands: Commands,
 ) {
     let Some(mut physics) = physics else { return };
@@ -323,9 +334,17 @@ fn step_pieces(
         physics.set_player(status.position);
     }
     physics.step(time.world / GameClock::HZ);
-    for (e, p, mut t) in &mut pieces {
+    for (e, mut p, mut t) in &mut pieces {
         let Some((pos, rot)) = physics.pose(p.body) else { continue };
-        if pos.y < -200.0 {
+        // `0x005DDA00`: the debris's clock at the world rate (`0x00A93060`).
+        if !p.fixed {
+            p.age += time.world / GameClock::HZ;
+            if !p.ghost && p.alpha() <= pieces::DEBRIS_SOLID_ALPHA {
+                p.ghost = true;
+                physics.disable_collisions(p.body);
+            }
+        }
+        if pos.y < -200.0 || (!p.fixed && p.age > pieces::DEBRIS_LIFE) {
             physics.remove_piece(p.body);
             commands.entity(e).despawn();
             continue;
@@ -436,6 +455,7 @@ fn sword_cuts(
     mut queue: ResMut<CutQueue>,
     pieces: Query<&Piece>,
     physics: Option<Res<PiecePhysics>>,
+    mut sword_queue: ResMut<SwordCuts>,
     mut last: Local<Option<(Vec3, Vec3, u32)>>,
     mut done: Local<bool>,
 ) {
@@ -476,5 +496,6 @@ fn sword_cuts(
     if objects || piece {
         *done = true;
         queue.0.push(cmd);
+        sword_queue.0.push(cmd);
     }
 }

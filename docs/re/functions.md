@@ -740,6 +740,37 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x004056B0` | `Ba0105` event | partial | `_bridge_start` → `0100`, collision off; no R-00 data names it (not ported) |
 | `0x00D59630` | `btl_ray02_2_start` script | partial | the bell's fall / reset (`props::bell_tick`) and the arm-QTE start; the run camera's look points (`+0x3F10`, `0x004F9DC0`) and the 908a landing not |
 
+### Blade Mode cutter and debris (`Pl001c`, `ModelCutCtrl`, `BehaviorDebris*`)
+
+| Address | Name | Status | Notes |
+|---|---|---|---|
+| `0x00BB9F50` | slash cut set-up | partial | the plane matrix (`player::blade::plane_frame`); `DAT_01D61850`.. globals, the 0.0011 camera terms not |
+| `0x00B93000` | cut request to the blade | translated | `0x005EE330` on Raiden's blade |
+| `0x005EE330` | blade: arm the cutter | translated | matrix `+0x880` turned 90° about the normal, mode, `+0x984` (`CutCommand::in_cutter`) |
+| `0x005EDD30` | `Pl001c` startup | partial | state; the angle table `+0x8F0`.. not used |
+| `0x005EFB40` | `Pl001c` update | partial | actions 0..9; only action 1 (`0000`) as the disc |
+| `0x005EE4D0` | `Pl001c` action 1 | partial | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter`) |
+| `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, 3.0, 30°, mode); the disc test only |
+| `0x005EFA10` | `Pl001c` hit callback | not started | signals 0x13 / 0x14 (first hit, datsu target) |
+| `0x00A1CD90` | `ModelCutCtrl` job stages | partial | the staged pipeline; `mgrr-cut` slices at once |
+| `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
+| `0x00978340` | `MeshCut_cutModel` | replaced | `mgrr_cut::slice` |
+| `0x00977DD0` | `MeshCut_createCutMeshData` | replaced | `mgrr_cut` |
+| `0x00A1C910` | `ModelCutCtrl_createCutObjects` | partial | `blade::apply_cuts` spawns the halves; signals, the `0xD024F` phase event not |
+| `0x00A1BAF0` | `CutModel` / `CutParts` creation | partial | object `0x42000` per piece (`pieces::spawn_piece`) |
+| `0x00A1C790` | cut faces → effects / parents | not started | per piece `0x00A1C5B0`, parent links |
+| `0x00A1C5B0` | `ModelCutCtrl_callCutFaceEffect` | not started | an `EffectAttr` call per cut face; call id per face not traced |
+| `0x005DF3A0` | `BehaviorDebrisBase` startup | partial | timers, the `_DEB0` alpha, the body (`0x00923FF0`); explosion / discreate slots not |
+| `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade, collisions off, removal (`blade::step_pieces`); the fade not drawn |
+| `0x005D9DB0` | debris life | translated | 10 s (`DEBRIS_LIFE`; setting *inferred* 0) |
+| `0x005E1870` | debris activation push | partial | `pieces::cut_push`; the phantom contact test not |
+| `0x005D95E0` | mean cut-face normal | partial | the plane normal of the cut (one face) |
+| `0x00923FF0` | debris body build | partial | friction / restitution / damping / min mass (`blade::physics`); the parts' masses not |
+| `0x005E04A0` | `BehaviorDebrisObject` startup | partial | per-id cases not R-00 |
+| `0x005DDE10` | `BehaviorDebrisObject` update | partial | → `0x005DDA00` |
+| `0x00918D40` | apply linear impulse | replaced | Rapier `apply_impulse` (`PiecePhysics::apply_impulse`) |
+| `0x0118F7B0` | `hkpRigidBodyCinfo` defaults | replaced | Havok; values in `blade::physics` |
+
 ### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
 
 | Address | Name | Status | Rust / notes |

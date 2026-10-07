@@ -330,12 +330,56 @@ an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 c
   surface with the object's `D3dMaterial`s — the cut faces drawn by the translated
   `css` shader). Pieces can be cut again (smaller than 8 cm: no).
 * Rapier 0.36 (**DEVIATION** from Havok 2010.2): the stage collision's HKX triangles as
-  fixed trimeshes (one per placed object), a convex hull per piece (CCD, friction 0.7,
-  restitution 0.05, density 400), gravity 9.8, Raiden as a kinematic capsule
-  (1.8 / 0.35 m) that pushes pieces; stepped at `world rate / 60`.
-* Separation *(inferred)*: halves pushed apart along the plane normal at 0.9 m/s plus
-  0.6 m/s along the swing; a tall object (height > 1.5 × width) keeps the half holding
-  its base fixed (a palm stump stays, the crown falls); at most 96 pieces.
+  fixed trimeshes (one per placed object), a convex hull per piece, gravity 9.8
+  (*inferred*), Raiden as a kinematic capsule (1.8 / 0.35 m) that pushes pieces; stepped
+  at `world rate / 60`.
+
+### The cutter and the debris *(exe)*
+
+* **The cutter is an object**, `Pl001c` (`pl/pl001c.dat`, vtable `0x0166713C`): the
+  slashes' enter (Yoko `0x00BE5C40`, likewise Tate / Cut) calls `0x00BB9F50`, which builds
+  the cut's plane matrix (Raiden's frame, pitch `+0x3B0` + `+0x374` about X, the line's
+  angle about Z, `+0x3A4` + 1.35 m up — the frame `0x00BD43F0`'s effect also uses), keeps
+  it in `DAT_01D61860`, and hands it to the blade (`0x00B93000` → `0x005EE330`: matrix at
+  `+0x880` turned 90° about the normal, `+0x8C4` the cut mode, `+0x984` = 1). `Pl001c`
+  (actions `0x005EFB40`; action 1 `0x005EE4D0`) stands at that matrix and plays `0000`:
+  its bone `0xFFE` turns half a turn about the normal in 20 frames, and the motion's
+  `AttackTrack` shape 3 (No 52, `Size` 10 × 0.5 × 0.3 at (0, 0, 0.5), 0.067–0.267 s)
+  hits whatever it touches; `0x005EFBF0` writes each hit entity's cut request (`+0x94` =
+  1, the plane matrix, 3.0, 30°, the mode). Port: `CutCommand::in_cutter` — the plane
+  through the object, its nearest point within 10 m of the plane's origin in the plane.
+  DEVIATION (*inferred*): the whole disc counts (the sweep's window is not
+  reproduced), `Size` read as half extents (as `crate::combat`), the 3.0 / 30° unused
+  (their reader not traced). Sword swings keep their swept plane (`sword_cuts`,
+  `SwordCuts`). `player::blade::REACH` (4.5 m) is now used only by `CutCommand::reaches`.
+* **The cut** runs as a staged job (`0x00A1CD90`, queued through `0x00D8B3A0` /
+  `0x00A1AB40`): `ModelCutCtrl_execute` `0x00A1A540` → `MeshCut_cutModel` `0x00978340`,
+  then `0x00A1C910` creates one `CutModel` object (`0x42000`, `0x00A1BAF0`) per piece and
+  calls the cut-face effects (`0x00A1C790` → `ModelCutCtrl_callCutFaceEffect`
+  `0x00A1C5B0`: one `EffectAttr` call per cut face at its point along its normal; the
+  call id per face not traced, not ported).
+* **Debris** (`BehaviorDebrisBase` `0x0164393C` / `BehaviorDebrisObject` `0x01643F5C`):
+  * body (`0x00923FF0` over the `hkpRigidBodyCinfo` defaults `0x0118F7B0`): a convex hull
+    (radius 0.01) per part, mass = the parts' masses, at least 0.05, inertia from the
+    shape, friction 0.5, restitution 0, linear damping 0, angular damping 0.05. Port:
+    those values; the mass from a density of 400 (*inferred*: the parts' masses for a cut
+    model not traced; the push below does not depend on it).
+  * push (`0x005E1870`, once, when it becomes a free body): an impulse −mass × (n.x,
+    0.2 n.y, n.z), `n` = the mean of its cut faces' normals (`0x005D95E0`) — 1 m/s away
+    from the cut sideways, 0.2 m/s along y. Port: `pieces::cut_push` (the phantom test
+    that skips it while the piece touches something not ported). The inferred 0.9 /
+    0.6 m/s separation and the spin are gone for objects (enemies' pieces,
+    `crate::combat`, keep them).
+  * life (`0x005DDA00`): its clock (`+0x884`, the world rate) to 10 s (`0x005D9DB0`: 10 /
+    15 / 30 by `DAT_01B6EFD4`, *inferred* 0; 3 for a few ids), the last 2 s fading
+    (alpha 1 − (age − (life − 2)) × 0.5), collisions off at alpha ≤ 0.8 (*inferred*
+    meaning of flags 1 / 2), removed at the end. Port: as the exe, but not drawn fading
+    (DEVIATION); the stumps that stay standing (*inferred*, below) never expire.
+  * at most 400 (`StaticArray<DebrisHandleList::_DebrisHandleNode,400>`); the heap
+    checks (0x100000 / 786432 bytes free) not modelled.
+* Port only *(inferred)*: a tall object (height > 1.5 × width) keeps the half holding
+  its base fixed (a palm stump stays, the crown falls); pieces under 8 cm are not cut
+  again; fading pieces are not cut.
 
 ## Zandatsu and enemies
 

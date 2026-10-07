@@ -17,10 +17,19 @@ use std::collections::HashMap;
 /// Gravity of the piece world (m/s²). DEVIATION (inferred): the Havok world
 /// gravity is not recovered; 9.8 as for the player (`docs/player.md`).
 pub const GRAVITY: f32 = 9.8;
-/// Density of pieces (kg/m³, inferred: only mass ratios matter).
+/// Density of pieces (kg/m³, inferred: only mass ratios matter; the exe's
+/// debris mass is the sum of its parts' masses, `0x00923FF0`, whose source
+/// for a cut model was not traced). The pieces' velocities do not depend on
+/// it (`pieces::cut_push` is an impulse scaled by the piece's own mass).
 pub const DENSITY: f32 = 400.0;
-pub const FRICTION: f32 = 0.7;
-pub const RESTITUTION: f32 = 0.05;
+/// The debris body's `hkpRigidBodyCinfo` (`0x00923FF0` over the defaults of
+/// `0x0118F7B0`): friction 0.5, restitution 0, linear damping 0, angular
+/// damping 0.05, mass at least 0.05.
+pub const FRICTION: f32 = 0.5;
+pub const RESTITUTION: f32 = 0.0;
+pub const LINEAR_DAMPING: f32 = 0.0;
+pub const ANGULAR_DAMPING: f32 = 0.05;
+pub const MIN_MASS: f32 = 0.05;
 
 /// Rapier world of the cut pieces.
 #[derive(Resource)]
@@ -104,16 +113,49 @@ impl PiecePhysics {
             .linvel(linvel)
             .angvel(angvel)
             .ccd_enabled(true)
-            .linear_damping(0.05)
-            .angular_damping(0.2);
+            .linear_damping(LINEAR_DAMPING)
+            .angular_damping(ANGULAR_DAMPING);
         let h = self.world.insert_body(body);
         let collider = ColliderBuilder::convex_hull(points).unwrap_or_else(|| {
             let (lo, hi) = points.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
             let half = ((hi - lo) * 0.5).max(Vec3::splat(0.01));
             ColliderBuilder::cuboid(half.x, half.y, half.z).translation((lo + hi) * 0.5)
         });
-        self.world.insert_collider(collider.density(DENSITY).friction(FRICTION).restitution(RESTITUTION), Some(h));
+        // Havok combines restitution by product: a debris body (0) never
+        // bounces.
+        self.world.insert_collider(
+            collider.density(DENSITY).friction(FRICTION).restitution(RESTITUTION).restitution_combine_rule(CoefficientCombineRule::Multiply),
+            Some(h),
+        );
+        if let Some(b) = self.world.bodies.get_mut(h) {
+            let m = b.mass();
+            if m < MIN_MASS {
+                b.set_additional_mass(MIN_MASS - m, true);
+            }
+        }
         h
+    }
+
+    /// `hkpEntity::applyLinearImpulse` (`0x00918D40`).
+    pub fn apply_impulse(&mut self, h: RigidBodyHandle, impulse: Vec3) {
+        if let Some(b) = self.world.bodies.get_mut(h) {
+            b.apply_impulse(impulse, true);
+        }
+    }
+
+    pub fn mass(&self, h: RigidBodyHandle) -> f32 {
+        self.world.bodies.get(h).map_or(0.0, |b| b.mass())
+    }
+
+    /// Turns a body's collisions off (the fading debris, `0x005DDA00`).
+    pub fn disable_collisions(&mut self, h: RigidBodyHandle) {
+        let Some(b) = self.world.bodies.get(h) else { return };
+        let cs: Vec<ColliderHandle> = b.colliders().to_vec();
+        for c in cs {
+            if let Some(c) = self.world.colliders.get_mut(c) {
+                c.set_enabled(false);
+            }
+        }
     }
 
     /// A dropped spine (`BehaviorDatsu` state 2, `0x00AE1C40`: a rigid body
