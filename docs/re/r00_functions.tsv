@@ -4906,85 +4906,85 @@
 0x00B7B310	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B380	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7C060	not started	
-0x00B7C530	not started	
-0x00B7C550	not started	
-0x00B7C570	not started	
-0x00B7C5B0	not started	
-0x00B7C730	not started	
-0x00B7C750	not started	
-0x00B7C780	not started	
-0x00B7C7B0	not started	
-0x00B7C830	not started	
-0x00B7C8A0	not started	
-0x00B7C900	not started	
+0x00B7C060	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C550	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C5B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C730	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C750	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C780	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C7B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C830	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C8A0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C900	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C970	documented	Small functions: free functions
-0x00B7C980	not started	
-0x00B7C9C0	not started	
-0x00B7CA60	not started	
-0x00B7CB80	not started	
-0x00B7CC20	not started	
+0x00B7C980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C9C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CB80	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CC20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7CDA0	translated	raiden: Blade Mode energy state / total
-0x00B7CDB0	not started	
-0x00B7CE20	not started	
-0x00B7CF60	not started	
-0x00B7D050	not started	
-0x00B7D0B0	not started	
-0x00B7D0C0	not started	
+0x00B7CDB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CE20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CF60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D050	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D0B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D0C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D1B0	partial	raiden: deflect machine (+0x1078)
-0x00B7D560	not started	raiden: deflect machine reset (vtable +0x394)
-0x00B7D5B0	not started	
-0x00B7D710	not started	
-0x00B7D760	not started	
+0x00B7D560	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D5B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D710	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D760	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D790	documented	Small functions: free functions
-0x00B7D840	not started	
-0x00B7D8B0	not started	
-0x00B7D9E0	not started	
-0x00B7DA00	not started	
-0x00B7DA60	not started	
-0x00B7DAB0	not started	
-0x00B7DF20	not started	
+0x00B7D840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D8B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D9E0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DA00	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
-0x00B7E1D0	not started	
-0x00B7E1F0	not started	
-0x00B7E200	not started	
-0x00B7E410	not started	
-0x00B7E4C0	not started	
-0x00B7E4F0	not started	
-0x00B7E530	not started	
-0x00B7E570	not started	
-0x00B7E5C0	not started	
-0x00B7E5D0	not started	
-0x00B7E600	not started	
-0x00B7E640	not started	
-0x00B7E680	not started	
-0x00B7E6C0	not started	
-0x00B7E6F0	not started	
-0x00B7E760	not started	
-0x00B7E7D0	not started	
-0x00B7E820	not started	
-0x00B7E950	not started	
+0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E1F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E200	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E410	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E4C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E4F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E5C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E5D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E600	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E640	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E680	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E6C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E6F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E760	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E7D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E820	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E950	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
-0x00B7EBA0	not started	
+0x00B7EBA0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7EC70	documented	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
-0x00B7ED30	not started	
-0x00B7EDD0	not started	
-0x00B7EE70	not started	
-0x00B7EF20	not started	
-0x00B7F4E0	not started	
-0x00B7F530	not started	
-0x00B7F550	not started	
-0x00B7F610	not started	
-0x00B7F640	not started	
-0x00B7F6F0	not started	
-0x00B7F840	not started	
-0x00B7F940	not started	
-0x00B7F980	not started	
-0x00B7FA30	not started	
-0x00B7FCB0	not started	
-0x00B7FD30	not started	
-0x00B7FD70	not started	
+0x00B7ED30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EDD0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EE70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F4E0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F550	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F610	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F640	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F6F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F940	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FCB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FD30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FD70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B804F0	not started	
 0x00B80560	not started	
 0x00B80580	not started	
@@ -6346,174 +6346,174 @@
 0x00C1DD20	not started	
 0x00C1E230	not started	
 0x00C1E240	not started	
-0x00C20180	not started	
-0x00C20560	not started	
+0x00C20180	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C20560	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C206D0	documented	Small functions: free functions
 0x00C209F0	documented	Small functions: free functions
-0x00C21D60	not started	
-0x00C22330	not started	
-0x00C22910	not started	
-0x00C232E0	not started	
+0x00C21D60	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C22330	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C22910	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C232E0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C23E90	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
-0x00C245E0	not started	raiden: sub-weapon slot loader (slot 0 table 0x018A99F0, slot 1 0x018A9A08)
-0x00C25110	not started	
-0x00C26000	not started	
+0x00C245E0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C25110	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26000	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C26190	partial	part usable: enabled, owner alive; +0x6EC taken as set
-0x00C26530	not started	
-0x00C26580	not started	
-0x00C26680	not started	
-0x00C26760	not started	
-0x00C26AF0	not started	
-0x00C26B60	not started	
-0x00C26BC0	not started	
-0x00C26C40	not started	
-0x00C26CB0	not started	
-0x00C26D30	not started	
-0x00C26DA0	not started	
-0x00C26DB0	not started	
-0x00C26F40	not started	
-0x00C26FC0	not started	
-0x00C27040	not started	
-0x00C27130	not started	
-0x00C27260	not started	
-0x00C272A0	not started	
-0x00C272E0	not started	
-0x00C27500	not started	
-0x00C27610	not started	
-0x00C27650	not started	
-0x00C27750	not started	
-0x00C27B40	not started	
-0x00C27C10	not started	
-0x00C27CB0	not started	
-0x00C27F40	not started	
-0x00C28E20	not started	
+0x00C26530	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26580	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26680	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26760	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26AF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26B60	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26BC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26C40	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26CB0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26D30	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26DA0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26DB0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26F40	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C26FC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27040	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27130	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27260	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C272A0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C272E0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27500	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27610	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27650	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27750	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27B40	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27C10	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27CB0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C27F40	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C28E20	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C29A50	partial	
 0x00C2A5B0	translated	items (enemy drops)
-0x00C2AF30	not started	
+0x00C2AF30	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2B5F0	translated	results: battle record scoring (results::score)
 0x00C2C2D0	translated	Game work: chain counters
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
 0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
-0x00C2DDC0	not started	
-0x00C2DE00	not started	
-0x00C2DE50	not started	
-0x00C2DFF0	not started	
-0x00C2E2D0	not started	
-0x00C311F0	not started	
-0x00C31470	not started	
-0x00C3CA80	not started	
-0x00C3CCB0	not started	
-0x00C3CDF0	not started	
-0x00C3D2A0	not started	
-0x00C3D300	not started	
-0x00C3D750	not started	
-0x00C3D870	not started	
-0x00C3D9D0	not started	
-0x00C3DAC0	not started	
-0x00C3EE70	not started	
-0x00C3EF00	not started	
-0x00C3EFAF	not started	
-0x00C3FA00	not started	
-0x00C3FB50	not started	
-0x00C40800	not started	
-0x00C414C0	not started	
-0x00C420C0	not started	
+0x00C2DDC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2DE00	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2DFF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2E2D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C311F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C31470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3CA80	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3CCB0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3CDF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D2A0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D300	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D750	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D870	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3D9D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3DAC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3EE70	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3EF00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3EFAF	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3FA00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3FB50	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C40800	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C414C0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C420C0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C42A90	translated	Game work: chain counters
 0x00C42AA0	translated	Game work: chain counters
 0x00C42AB0	translated	Game work: chain counters
-0x00C44940	not started	
-0x00C450D0	not started	
-0x00C45FD0	not started	
-0x00C49590	not started	
-0x00C49730	not started	
-0x00C49880	not started	
-0x00C49970	not started	
-0x00C4ADD0	not started	
-0x00C4B000	not started	
-0x00C4B500	not started	
-0x00C4B550	not started	
-0x00C4B740	not started	
-0x00C4C4E0	not started	
-0x00C4D100	not started	
+0x00C44940	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C450D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C45FD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49880	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49970	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4ADD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4B000	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4B500	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4B550	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4B740	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4C4E0	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D100	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
 0x00C4D210	not R-00	
-0x00C4D2F0	not started	
-0x00C4D470	not started	
-0x00C4D5F0	not started	
-0x00C4D770	not started	
-0x00C4D900	not started	
+0x00C4D2F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D5F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D770	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D900	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4D9A0	translated	
-0x00C4DBF0	not started	
-0x00C4DF80	not started	
-0x00C4E230	not started	
-0x00C4E710	not started	
-0x00C4E880	not started	
-0x00C4E8F0	not started	
-0x00C4EC80	not started	
-0x00C4EDD0	not started	
-0x00C4F070	not started	
-0x00C4FD00	not started	
-0x00C50000	not started	
-0x00C51830	not started	
-0x00C518C0	not started	
-0x00C519C0	not started	
-0x00C51A30	not started	
-0x00C51AB0	not started	
-0x00C51ED0	not started	
-0x00C52690	not started	
-0x00C52700	not started	
-0x00C52770	not started	
-0x00C52850	not started	
-0x00C529C0	not started	
-0x00C52AB0	not started	
-0x00C52BB0	not started	
-0x00C54720	not started	
-0x00C54F40	not started	
-0x00C55960	not started	
-0x00C55F20	not started	
-0x00C567E0	not started	
-0x00C56880	not started	
-0x00C56920	not started	
-0x00C569E0	not started	
-0x00C56A80	not started	
-0x00C57120	not started	
+0x00C4DBF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4DF80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E230	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E710	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E880	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E8F0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4EC80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4EDD0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4F070	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4FD00	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C50000	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C51830	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C518C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C519C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C51A30	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C51AB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C51ED0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52690	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52700	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52770	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52850	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C529C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52AB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C52BB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C54720	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C54F40	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C55960	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C55F20	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C567E0	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C56880	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C56920	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C569E0	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C56A80	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C57120	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C57830	translated	lock-on part registration (LockOnParts, flags|1)
-0x00C57F00	not started	
+0x00C57F00	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C58490	partial	best part in a direction (LockOnParts::best); +0x64 and FUN_00c4e8f0 fallback not
 0x00C58840	translated	parts with flag 4 around (LockOnParts::around)
 0x00C58B60	translated	parts with flag 8 around (LockOnParts::around)
 0x00C58E90	partial	Intercept parts, flag 0x10 (LockOnParts::around); angle frame inferred
-0x00C59380	not started	
-0x00C593A0	not started	
-0x00C59410	not started	
-0x00C594F0	not started	
-0x00C595E0	not started	
-0x00C59850	not started	
-0x00C5A1D0	not started	
-0x00C5A280	not started	
-0x00C5ABE0	not started	
-0x00C5AD80	not started	
-0x00C5AF90	not started	
-0x00C5B080	not started	
-0x00C5BBB0	not started	
-0x00C5BC40	not started	
-0x00C5DEF0	not started	
-0x00C5E220	not started	
+0x00C59380	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C593A0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C59410	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C594F0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C595E0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C59850	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5A1D0	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5A280	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5ABE0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5AD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5AF90	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5B080	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5BBB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5BC40	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5DEF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5E220	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E350	partial	enemies
-0x00C5E700	not started	
-0x00C5FB10	not started	
-0x00C5FD80	not started	
-0x00C60300	not started	
-0x00C61BC0	not started	
-0x00C62510	not started	
-0x00C62C50	not started	
-0x00C62FE0	not started	
-0x00C630C0	not started	
-0x00C63390	not started	
-0x00C641C0	not started	
-0x00C64410	not started	
-0x00C66140	not started	
+0x00C5E700	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5FB10	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C60300	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C62510	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C62C50	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C62FE0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C630C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C63390	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C641C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C64410	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C66140	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C67810	replaced	Rust std collections / allocators
 0x00C67820	replaced	Rust std collections / allocators
 0x00C67830	replaced	Rust std collections / allocators
@@ -6533,21 +6533,21 @@
 0x00C67910	replaced	Rust std collections / allocators
 0x00C67930	replaced	Rust std collections / allocators
 0x00C67970	documented	Small functions: shared default virtuals
-0x00C68660	not started	
-0x00C68720	not started	
-0x00C68780	not started	
-0x00C687F0	not started	
-0x00C688A0	not started	
-0x00C68A70	not started	
-0x00C68AA0	not started	
-0x00C68B80	not started	
-0x00C69C60	not started	
-0x00C6A830	not started	
-0x00C6A860	not started	
-0x00C6A960	not started	
-0x00C6A9A0	not started	
-0x00C6AA60	not started	
-0x00C6AB00	not started	
+0x00C68660	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C68720	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C68780	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C687F0	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C688A0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C68A70	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C68AA0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C68B80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C69C60	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C6A830	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C6A860	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C6A960	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C6A9A0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C6AA60	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C6AB00	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C6AB70	not started	
 0x00C6B9B0	not started	
 0x00C6BAA0	not started	

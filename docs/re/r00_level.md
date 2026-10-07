@@ -1491,7 +1491,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B70150` | Em0030: foot contacts | 1827 |  | feet bones `0xE10` / `0xE11` (swapped when mirrored) in the body frame: a foot touches below 0.01 m and lifts above 0.09 m; flags 0x11 / 0x12 force the planted foot, 0x14 or stuck none; a planted foot keeps the body from sliding (root moved by its error); each touch-down at bone 0x62 / 0x42 a ground ray (`em0030_gekko`) and the footstep camera / effect | documented |
 | `0x00B70880` | Em0030: jump path | 1287 |  | as the soldier's (`0x00B4D490`) | documented |
 | `0x00B70D90` | Em0030Wire vt+0x4C: update | 58 | Em0030Wire[4c] | frame time; action 1 / 2 → wire hold / pull | documented |
-| `0x00B70DD0` | Em0030 vt+0x50: post-update | 193 | Em0030[50] | foot contacts; voice follows (`0x008F3CB0` / `0x008F5990`); caution counter `+0xBF4` (every 3 frames, then feeding `0x00C45FD0`) | documented |
+| `0x00B70DD0` | Em0030 vt+0x50: post-update | 193 | Em0030[50] | foot contacts; voice follows (`0x008F3CB0` / `0x008F5990`); after 3 frames the cut-piece push (`0x00C45FD0`) with its frame counter `+0xBF4` | documented |
 | `0x00B70EA0` | Em0030 exec 0x10007: jump to a point | 985 |  | unit `0xE`; flag 10 builds the jump path to `+0x1960` (30 / 3), follows it 0.04 × dt a frame; `0xF` in the air, `0x10` on landing; then the queued action | documented |
 | `0x00B712A0` | Em0030 exec 0xC0000: jump entrance | 1146 |  | as 0x10007 with route kind 2 units `0x8C..0x8E`; then the stuck-ready flag and the queued action | documented |
 | `0x00B71740` | Em0030 exec 0x50007: rush | 962 |  | unit `0x86` (90 frames); beyond 60° `0x89`; `0x87` with the attack camera (`0x20030`), the turn limits narrowing 20° a frame from `+0x93C`; repeats while the attack flag 0x4000 holds; `0x88` → cooldown, `SetWait`; flag 0 turns, beyond 100° sets `+0xE68` 0x10000000 for 60 frames | documented |
@@ -1540,3 +1540,252 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B7B310` | Raiden: active pick-up | 107 |  | `+0x129C` or `+0x12A8` when its item still exists | documented |
 | `0x00B7B380` | Raiden: pick-up search | 174 |  | an item near (`0x00C4E710`), else the target's own (vt+0x210) — remembers it in `+0x12A8` / `+0x12AC` (480) and marks it (`0x008A4F80`) | documented |
 | `0x00B7B440` | Raiden: damage meshes | 3023 |  | in costume 14 hides `_dam1` / `_dam2` and shows `_dam0` on the body and its parts (hiding `eye_blow`); other costumes by life | documented |
+
+### Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+The player functions at the end of the enemies' range: small state helpers, the battle-parameter tables, costume mesh switches. Costumes are `DAT_01BEA024` (14 = the prologue's standard body), the difficulty `DAT_01BEA010 & 3`.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B7C060` | Raiden: costume 13 armour meshes | 1160 |  | in costume 13 only: shows `saya_arm`, `armor_no`, `back_guard`, hides `armor_dam`, `blood_R` / `blood_W`; argument 1 swaps the blood meshes, 2 shows the damaged armour | documented |
+| `0x00B7C530` | Raiden: player flag 0x800 | 29 |  | the player manager (`0x00C13920`) vt+0xAC | documented |
+| `0x00B7C550` | Raiden: player flag 0x200 | 29 |  |  | documented |
+| `0x00B7C570` | Raiden: player flag 0x400 | 29 |  |  | documented |
+| `0x00B7C5B0` | Raiden: use an item point | 367 |  | on the pad press (or `+0x25A8`) when an item point is in reach (`0x009452B0`): consumes it, action `0x2A`, placed at the point's bone `0xF01` frame (vt+0x7C) | documented |
+| `0x00B7C730` | Pl0000 vt+0x340: grounded | 24 | Pl0000[340] Pl1400[340] … | its proxy reports ground (`0x008E2740` false) | documented |
+| `0x00B7C750` | Pl0000 vt+0x230: lock target | 43 | Pl0000[230] Pl1400[230] … | unless locked out (vt+0x1FC) or in an event: `+0xB80` | documented |
+| `0x00B7C780` | Pl0000 vt+0x234: second target | 43 | Pl0000[234] Pl1400[234] … | `+0xB84` | documented |
+| `0x00B7C7B0` | Raiden: use a sub-weapon item | 121 |  | item 1 (`0x23A6F56D`, not with the phase test) or 2 (`0x0D92BB0F`): the item's use (vt+0x34); on use effect `199` | documented |
+| `0x00B7C830` | Pl0000 vt+0x368: in the cut actions | 36 | Pl0000[368] | actions 0x8A..0x93 except 0x8E | documented |
+| `0x00B7C8A0` | Raiden: lose the blade | 88 |  | effects stopped, `+0xAB0` = 1, effect `0xC9` unless `DAT_01BEA064` 0x1000, `+0xB70` = 0 | documented |
+| `0x00B7C900` | Raiden: blade state 2 | 54 |  | effects stopped, `+0xAB0` = 2, `+0xB70` = 0 | documented |
+| `0x00B7C980` | Raiden: maximum life | 64 |  | `+0x874` + life-up items × `+0x1E40` (none in the prologue, flag `0x01BEA090` bit 31) | documented |
+| `0x00B7C9C0` | Raiden: set life | 150 |  | `+0x870` = value, clamped to the maximum | documented |
+| `0x00B7CA60` | Raiden: refill life | 87 |  | the player manager's refill, `+0x870` = maximum | documented |
+| `0x00B7CB80` | Raiden: life below 10 % | 145 |  |  | documented |
+| `0x00B7CC20` | Raiden: life below 30 % | 145 |  |  | documented |
+| `0x00B7CDB0` | Pl0000 vt+0x348: can take damage | 51 | Pl0000[348] Pl1400[348] … | not mode 1, `+0x341C` ≤ 0, `+0x3184` ≠ 1 | documented |
+| `0x00B7CE20` | Pl0000 vt+0x38C: kill | 50 | Pl0000[38c] PlBaseDLC[38c] | damage 30000, action `0xDA`, hit points 0 | documented |
+| `0x00B7CF60` | Raiden: move by a rotated offset | 238 |  | adds a local offset turned by a yaw to the position | documented |
+| `0x00B7D050` | handle resolve (discarded) | 11 |  |  | documented |
+| `0x00B7D0B0` | handle resolve (discarded) | 11 |  |  | documented |
+| `0x00B7D0C0` | linked object | 25 |  |  | documented |
+| `0x00B7D560` | Pl0000 vt+0x394 | 73 | Pl0000[394] Pl1500[394] … | outside mode 0: `+0x1078` = 0, layers 1 / 2 faded in 1/60, `+0x2BB4` = 0 | documented |
+| `0x00B7D5B0` | Pl0000 vt+0x398: can be interrupted | 63 | Pl0000[398] Pl1400[398] … | false while motion flags 0x3B, 0x3C, 0x40 and 0x41 are all set | documented |
+| `0x00B7D710` | Pl0000 vt+0x10C: weapon object | 67 | Pl0000[10c] Pl1400[10c] … | for ids `0x11014` / `0x10106` / `0x11017` / `0x11013` its weapon handle | documented |
+| `0x00B7D760` | Pl0000 vt+0x3F4 | 37 | Pl0000[3f4] Pl1400[3f4] … | clears his sound object's `+0x340` / `+0x33C` | documented |
+| `0x00B7D840` | Pl0000 vt+0x108: start routine | 90 | Pl0000[108] Pl1400[108] … | proxy off; 1 → vt+0x388(0), `+0xB74` = 0; 2 → `+0xB74` = 1; 3 → vt+0x388(0) | documented |
+| `0x00B7D8B0` | Raiden: `+0xB78` unless motion flag 0 | 36 |  |  | documented |
+| `0x00B7D9E0` | Pl0000 vt+0x1E8: state machine pause | 24 | Pl0000[1e8] Pl1400[1e8] … | `+0x39E8` = 2, the machine's slot 3 | documented |
+| `0x00B7DA00` | Pl0000 vt+0x1EC: state machine resume | 45 | Pl0000[1ec] Pl1400[1ec] … | `+0x39E8` = 0, slot 2 (30, 0, 0) | documented |
+| `0x00B7DA60` | Raiden: store a point (mode) | 70 |  | in mode vt+0x32C: `+0x3E40` = 1 and the vec4 at `+0x3E50` | documented |
+| `0x00B7DAB0` | Raiden: store a point (2) | 70 |  | `+0x3E24` = 1 and the vec4 at `+0x3E30` | documented |
+| `0x00B7DF20` | Raiden: start an event object | 275 |  | the `Et000d` object (`0x4000D`); unless the name is `DAT_0164351C`: slow ended (`+0x341C` = 5, rates 1), `DAT_01DC08D4` = 0; action 0 placed at Raiden with his yaw, its action by name (`0x005CBB20`) | documented |
+| `0x00B7E1D0` | Raiden: ground test (1/60) | 21 |  | vt+0x320 | documented |
+| `0x00B7E1F0` | Pl0000 vt+0x330: in action 0x47 | 16 | Pl0000[330] |  | documented |
+| `0x00B7E200` | Pl0000 vt+0x334: in action 0x7A | 16 | Pl0000[334] Pl1400[334] … |  | documented |
+| `0x00B7E410` | Raiden: jump pressed | 35 |  | `+0x41E0` or a fresh press of `+0xE24`, else `+0x5084` | documented |
+| `0x00B7E4C0` | Raiden: room effect flag 0x20 | 27 |  | with a room `+0x7CC` (`0x00D82980`) | documented |
+| `0x00B7E4F0` | Raiden: can land | 63 |  | grounded and not rising (`+0x41E4` ≥ the constant `+0x160`) | documented |
+| `0x00B7E530` | Raiden: on the ground | 52 |  | rising below 0.36 m or grounded | documented |
+| `0x00B7E570` | Raiden: room effect flag 0x43 | 21 |  |  | documented |
+| `0x00B7E5C0` | Pl0000 vt+0x34C | 12 | Pl0000[34c] PlBaseDLC[34c] | flag `0x01BEA090` bit 30 | documented |
+| `0x00B7E5D0` | Raiden: action 0x21 when vt+0x34C | 43 |  |  | documented |
+| `0x00B7E600` | Raiden: ground test (1/60) (2) | 21 |  |  | documented |
+| `0x00B7E640` | Raiden: ground test (1/60) (3) | 21 |  |  | documented |
+| `0x00B7E680` | Raiden: ground test (1/60) (4) | 21 |  |  | documented |
+| `0x00B7E6C0` | Pl0000 vt+0x160: link a handle | 39 | Pl0000[160] Pl1400[160] … |  | documented |
+| `0x00B7E6F0` | Pl0000 vt+0x158: release test | 111 | Pl0000[158] Pl1400[158] … | kind 0 unless in 0x54, 3 unless 0x56, 4 unless 0x57, 9 unless 0x72 before step 4 | documented |
+| `0x00B7E760` | linked object | 30 |  |  | documented |
+| `0x00B7E7D0` | Raiden: hold an object | 69 |  | `+0x380C` = kind, the handle | documented |
+| `0x00B7E820` | Raiden: drop held objects | 46 |  |  | documented |
+| `0x00B7E950` | Raiden: ground test with flag 0 | 58 |  | `+0xB78`, vt+0x320 | documented |
+| `0x00B7EBA0` | Raiden: pick-up search (2) | 191 |  | as `0x00B7B380`, then the pick-up flags `+0x12A4` / `+0x129C` / `+0xE0C` | documented |
+| `0x00B7ED30` | Raiden: battle parameter int by difficulty | 134 |  | `+0x754` int (slot 2) or the difficulty column (slots 0x60 / 0x68 / 0x70 / 0x78) when positive | documented |
+| `0x00B7EDD0` | Raiden: battle parameter float by difficulty | 138 |  | slots 0x34 / 0x5C.. | documented |
+| `0x00B7EE70` | Raiden: battle parameter scale by difficulty | 141 |  | the difficulty's column, 1 when 0 | documented |
+| `0x00B7EF20` | Raiden: damage tables | 1449 |  | reads his attack table from battle parameters 0x10E.. (12 groups × 6, ints / floats × difficulty), 0x11B..0x141, 0x161..0x174, 0x179..0x186, 0x188..0x18A into `+0x142C..+0x1E00` | documented |
+| `0x00B7F4E0` | Pl0000 vt+0x3B4: damage scale | 78 | Pl0000[3b4] | (motion flag 0x3B: `+0x27A0`, else 1) × the costume column × the difficulty column | documented |
+| `0x00B7F530` | Raiden: player flags read | 22 |  | `0x00C3DAC0` into `+0x53F0` | documented |
+| `0x00B7F550` | Raiden: player flag bit | 39 |  | bit n of the `+0x53F0` words | documented |
+| `0x00B7F610` | Raiden: player manager vt+0x6C | 14 |  |  | documented |
+| `0x00B7F640` | Raiden: run state helper | 162 |  | ground test; vt+0x34C → vt+0x388(0); without the run button (or with global 0x1000000 / 0x800000) action `0x8E` | documented |
+| `0x00B7F6F0` | Raiden: run state helper (2) | 162 |  | same | documented |
+| `0x00B7F840` | Raiden: wig item id | 182 |  | by the player manager's wig (1..7): `0x4B20F7AE`, `0x20CEB102`, `0x126FFCBB`, `0x70DCE4D0`, `0x3800CB76`, `0x7089ED6C`, `0x6553E9EF` / `0x2250063D` | documented |
+| `0x00B7F940` | Raiden: wig unlocked | 59 |  | difficulty 1, or the wig item's vt+0x44 | documented |
+| `0x00B7F980` | Raiden: unlock the wig | 53 |  |  | documented |
+| `0x00B7FA30` | Raiden: costume 6 poncho | 478 |  | in costume 6 only: the cloth bones' settings and the `poncyo` mesh by the wig | documented |
+| `0x00B7FCB0` | Raiden: air dash input | 115 |  | after step 2: jump pressed → action `0x39`; below 300 and falling faster than 8 → `0x3A` | documented |
+| `0x00B7FD30` | Raiden: land into 0x38 | 54 |  | on landing (1/30): `+0x8A0` = 1, action `0x38` (2) | documented |
+| `0x00B7FD70` | Raiden: fall choice | 84 |  | without jump: above 400 → `0x38` (4); else `0x39` | documented |
+
+### Game work: managers and helpers (0x00C20180..0x00C4D770)
+`DAT_01BEA100` is the player manager (vt+0x28(0) = Raiden's handle), `DAT_01BE8E54` Raiden's object, `DAT_01BEA108` the `TargetManagerImplement`. The enemy manager (`0x00C209F0` / the `+0x3C` list) keeps the shared timers: `0x00C27260` the soldiers' attack cooldown `+0x44`, `0x00C272A0` the Gekkos' `+0x48`.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00C20180` | Raiden battle parameters: guard table | 259 |  | reads parameters 0x106..0x10B (value, int, float columns) into a record | documented |
+| `0x00C20560` | state 2 or 4 | 25 |  | `+4` is 2 or 4 | documented |
+| `0x00C21D60` | lock-free stack push | 70 |  |  | middleware |
+| `0x00C22330` | 0x30-byte record copy (with handle) | 81 |  |  | documented |
+| `0x00C22910` | lock-free stack pop | 155 |  |  | middleware |
+| `0x00C232E0` | 0x3C-byte record copy (with handle) | 119 |  |  | documented |
+| `0x00C245E0` | sound channel sequence step | 267 |  | two channels (`DAT_01BE9FCC` + 5·n): plays the next entry of the table `DAT_018A99F0` / `DAT_018A9A08` (or `DAT_018A9A38` for negative ids) through `0x00A00A60`, stops the previous ones (`0x00A00BD0`), state machine 0 / 1 / 2 with load tests `0x00C13D30` / `0x00C13D80` | documented |
+| `0x00C25110` | target search (enemies and objects) | 752 |  | under the list lock: the nearest-in-angle target within range and angle of a yaw among the enemy list (`+0x44`) and, optionally, the object list (`+0x60`), skipping an exclusion list; each must be targetable (vt+0x200) and alive (`+0x6EC`) | documented |
+| `0x00C26000` | count targetable enemies near Raiden | 259 |  | those with `+0x4C0` bit 0x20 within the radius | documented |
+| `0x00C26530` | `TargetManagerImplement` create | 77 |  | the singleton `DAT_01BEA108` (0x24 bytes) | documented |
+| `0x00C26580` | TargetManagerImplement vt+0xC: validate | 246 | TargetManagerImplement[c] | clears the three remembered targets (`+0xC` / `+0x1C` / `+0x14`) when they left the entity list | documented |
+| `0x00C26680` | TargetManagerImplement vt+0x10: debug list | 209 | TargetManagerImplement[10] | prints every entity's id at (400, 100 + 15·n) | documented |
+| `0x00C26760` | TargetManagerImplement vt+0x14: debug draw | 898 | TargetManagerImplement[14] | marks each target on screen (colours by `+0x690`) and the three remembered targets (sizes 20 / 10 / 15) | documented |
+| `0x00C26AF0` | TargetManagerImplement vt+0x18: get target A | 102 | TargetManagerImplement[18] | `+0xC` while it exists | documented |
+| `0x00C26B60` | TargetManagerImplement vt+0x1C: set target A | 95 | TargetManagerImplement[1c] | when it is in the entity list | documented |
+| `0x00C26BC0` | TargetManagerImplement vt+0x20: get target B | 113 | TargetManagerImplement[20] | `+0x14` | documented |
+| `0x00C26C40` | TargetManagerImplement vt+0x24: set target B | 105 | TargetManagerImplement[24] |  | documented |
+| `0x00C26CB0` | TargetManagerImplement vt+0x28: get target C | 113 | TargetManagerImplement[28] | `+0x1C` | documented |
+| `0x00C26D30` | TargetManagerImplement vt+0x2C: set target C | 105 | TargetManagerImplement[2c] |  | documented |
+| `0x00C26DA0` | TargetManagerImplement vt+0x30: entity count | 14 | TargetManagerImplement[30] |  | documented |
+| `0x00C26DB0` | TargetManagerImplement vt+0x34: nearest in angle | 390 | TargetManagerImplement[34] | as `0x00C25110` over all entities | documented |
+| `0x00C26F40` | TargetManagerImplement vt+0x38 | 116 | TargetManagerImplement[38] | walks the entities calling vt+0x200 (result unused) | documented |
+| `0x00C26FC0` | TargetManagerImplement vt+0x3C | 118 | TargetManagerImplement[3c] | the same for targetable enemies | documented |
+| `0x00C27040` | TargetManagerImplement vt+0x44: boss lock pitch | 237 | TargetManagerImplement[44] | for a targetable boss in reach: RAY `0x20200` −15°, Gekko `0x20030` −2°, `0x20040` +12° | documented |
+| `0x00C27130` | TargetManagerImplement vt+0x58: nearest in angle (positions) | 300 | TargetManagerImplement[58] |  | documented |
+| `0x00C27260` | enemy manager: soldiers' attack cooldown | 51 |  | `+0x44` = seconds × 60 (under its lock) | documented |
+| `0x00C272A0` | enemy manager: Gekkos' attack cooldown | 51 |  | `+0x48` = seconds × 60 | documented |
+| `0x00C272E0` | enemy manager: nearest enemy in a cone | 531 |  | targetable, not dying, distance² within (min, max), the angle to the facing within ± half the cone | documented |
+| `0x00C27500` | enemy manager: nearest enemy to an object | 265 |  | within the radius | documented |
+| `0x00C27610` | enemy manager: nearest enemy to Raiden | 51 |  |  | documented |
+| `0x00C27650` | enemy manager: nearest enemy of an id to a point | 241 |  |  | documented |
+| `0x00C27750` | enemy manager: count enemies of an id near a point | 209 |  |  | documented |
+| `0x00C27B40` | enemy manager: collect enemies of an id near a point | 193 |  | into a list | documented |
+| `0x00C27C10` | enemy manager: collect living soldiers | 146 |  | class `0x01BE9D20` with hit points | documented |
+| `0x00C27CB0` | enemy manager: collect enemies near an object | 71 |  |  | documented |
+| `0x00C27F40` | enemy manager: set a timed slot | 58 |  | slot n: value and flag (`+0x78 + 8n`) | documented |
+| `0x00C28E20` | 0x30-byte record init | 51 |  | handles −1, scale 1 | documented |
+| `0x00C2AF30` | eased value from a table | 248 |  | up to eight entries chained by id (`0x00C1AE60`): the last one's target `+0x14` and duration `+0x18` move `+0x3AC` linearly toward it | documented |
+| `0x00C2DDC0` | clear `+0x128` under the lock | 52 |  |  | documented |
+| `0x00C2DE00` | release a handle under the lock | 53 |  |  | documented |
+| `0x00C2DE50` | weak point view ray | 415 |  | a ray `weakPointViewCheck` from Raiden's up axis to the target bone of a weak point; hit point returned | documented |
+| `0x00C2DFF0` | weak point view ray (offset) | 725 |  | from 1.35 m above Raiden toward the bone, the hit pushed by a distance along the ray | documented |
+| `0x00C2E2D0` | ray–sphere hit | 437 |  | distance and point where a ray from a point enters a sphere | documented |
+| `0x00C311F0` | mark entries with an id | 123 |  | sets bit n for each list entry (kind 0 / 1) containing the id | documented |
+| `0x00C31470` | mark entries and flag | 37 |  |  | documented |
+| `0x00C3CA80` | any member in battle | 123 |  | a member with caution 4 and `+0x134` bit 0x2000000 (skipping `0x20040` in VR) | documented |
+| `0x00C3CCB0` | battle director: battle off | 229 |  | unless in the listed DLC phases (`0xD20`..`0xD75`, `PD30_M2_BTL`): the BGM director vt+0x50; state 2, value 99.99; members told (`0x00A884F0(0)`); `0x009C94E0` | documented |
+| `0x00C3CDF0` | battle director: battle on | 127 |  | state 1, 99.99; the HUD's alert (`0x00CBD9F0`); members told (`0x00A885D0` / `0x00A88BE0`); `0x009C9490` | documented |
+| `0x00C3D2A0` | battle director: add a member | 92 |  | under the lock, reports a failed insert | documented |
+| `0x00C3D300` | object id test | 121 |  | 0 `0x310A1`, 1 `0x31011` / `0x31013`, 2 `0x31013`, 3 `0x31011`, 4 `0x12040` | documented |
+| `0x00C3D750` | collectible tally | 177 |  | counts the set bits of one of five flag sets (`DAT_01B77CE0..EC`, `DAT_01B73808`) | documented |
+| `0x00C3D870` | collectible reward | 49 |  | when a set reaches its count (9 / 5 / 5 / 5 / 4) calls its reward (table `0x00C3D8F8`) | documented |
+| `0x00C3D9D0` | phase flag record lookup | 116 |  | the first armed record (bit 31) whose condition (`0x00D900C0`) holds | documented |
+| `0x00C3DAC0` | phase flag words | 122 |  | ORs the four words of every armed record whose condition holds | documented |
+| `0x00C3EE70` | `std::string::erase` | 127 |  |  | middleware |
+| `0x00C3EF00` | `std::string` grow | 127 |  |  | middleware |
+| `0x00C3EFAF` | `std::string` grow (tail) | 94 |  |  | middleware |
+| `0x00C3FA00` | quicksort (16-byte records) | 334 |  |  | middleware |
+| `0x00C3FB50` | quicksort (12-byte records) | 298 |  |  | middleware |
+| `0x00C40800` | record init | 73 |  | handle cleared, id −1 | documented |
+| `0x00C414C0` | pick-up available | 38 |  | its owner is alive and `+8` bit 2 clear | documented |
+| `0x00C420C0` | request game over | 35 |  | global `0x01BEA060` bit 0x20000000, the reason, `0x00C29A50` | documented |
+| `0x00C44940` | weak point plane test | 1924 |  | the Blade Mode plane (at Raiden + 1.35 m, its width / aim) against a weak point's bone: segment and sphere tests (`0x00C1CB90`, `0x00C2E2D0`), the nearest hit returned | documented |
+| `0x00C450D0` | plane distance test | 402 |  | a point's distance to the camera plane against a limit | documented |
+| `0x00C45FD0` | cut piece push | 1382 |  | for a cut piece's cut faces: the average face normal; for `+0x26C` frames pushes it with (1 − t/T)² × 0.02 × `+0x270` along it, a sideways twist and a pull toward its root | documented |
+| `0x00C49590` | list remove (under lock) | 160 |  |  | documented |
+| `0x00C49730` | nearest object of a kind in an angle | 323 |  | kind by `0x00C3D300` | documented |
+| `0x00C49880` | count objects of a kind near | 226 |  |  | documented |
+| `0x00C49970` | set a collectible | 154 |  | sets bit n of a set; the reward when complete | documented |
+| `0x00C4ADD0` | list append (0x70) | 64 |  |  | documented |
+| `0x00C4B000` | list erase (0x60) | 265 |  |  | documented |
+| `0x00C4B500` | list append (0x90) | 66 |  |  | documented |
+| `0x00C4B550` | list erase (0x90) | 355 |  |  | documented |
+| `0x00C4B740` | list append (0x30) | 66 |  |  | documented |
+| `0x00C4C4E0` | quicksort (0x90 records) | 797 |  |  | middleware |
+| `0x00C4D100` | item list: release an owner's items | 160 |  |  | documented |
+| `0x00C4D2F0` | item list: clear the marks | 88 |  |  | documented |
+| `0x00C4D470` | item list: find by owner | 111 |  |  | documented |
+| `0x00C4D5F0` | item list: items in a cone | 371 |  | alive, in range (its radius + the argument), within the angle | documented |
+| `0x00C4D770` | item list: items in a cone (list) | 380 |  |  | documented |
+
+### Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x10` radius, `+0x30` priority, `+0x40` owner); the Zan target list (the enemy info manager's, records of 0x90 bytes, kinds 1 / 2 / 4 / 8 / 0x10 and the marker kinds 0x1000 / 0x2000 / 0x4000, id `+0x8C`) feeds Zandatsu and the weak-point markers; the action points are 0x60-byte records.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00C4D900` | lock list: distinct owners | 148 |  | up to 16 owners of the records | documented |
+| `0x00C4DBF0` | lock list: visible targets | 570 |  | counts records in range whose ray `LockCheck` (filter 0x1E; a capsule test in VR) reaches the owner | documented |
+| `0x00C4DF80` | lock list: Xcombo target | 681 |  | the nearest record from Raiden + 0.8 m whose ray `Xcombo` reaches the owner and the owner accepts (vt+0x1F4), else the nearest alive | documented |
+| `0x00C4E230` | lock list: dive-kill target | 912 |  | the nearest targetable owner below Raiden within range whose three rays (`isDiveKill AHEAD`, `DOWN`, `HEAD`, 0.5 m) are clear | documented |
+| `0x00C4E710` | lock list: nearest record of an owner | 267 |  | to a point, within 500 m | documented |
+| `0x00C4E880` | lock list: records of an owner | 104 |  |  | documented |
+| `0x00C4E8F0` | lock list: screen target | 844 |  | of an owner's records, those on screen (within the screen box, in front); then the highest priority (plus `+0x3A` when within `+0x3C`) and nearest to the point | documented |
+| `0x00C4EC80` | lock list: flagged record | 62 |  | the record with `+0x50`, else `+0x54` | documented |
+| `0x00C4EDD0` | action point list: add | 147 |  | under the lock, a 0x60-byte record (`0x005F5800`) | documented |
+| `0x00C4F070` | action point list: prune | 128 |  | removes records whose owner is gone | documented |
+| `0x00C4FD00` | phase area lookup | 338 |  | the first armed area (bit 0, not id −1) whose shape contains the point (`0x00D900C0` / `0x00D90100` with its object's or bone's frame) | documented |
+| `0x00C50000` | collect the entities of 32 slots | 187 |  | through `0x00CA36D0` into the list | documented |
+| `0x00C51830` | Zan list: all ids | 130 |  |  | documented |
+| `0x00C518C0` | Zan list: copy a record by id | 125 |  |  | documented |
+| `0x00C519C0` | Zan list: find a record by id | 103 |  |  | documented |
+| `0x00C51A30` | Zan list: has id | 114 |  |  | documented |
+| `0x00C51AB0` | Zan list: has an equal record | 126 |  | `0x00C1C890` | documented |
+| `0x00C51ED0` | Zan list: plane within reach | 1576 |  | the record's bone frame (with its rotation offsets) against the cut plane: true when the plane passes within (size + argument) × 0.01 of the bone (the Zandatsu's 0.1 m test) | documented |
+| `0x00C52690` | Zan list: set state | 107 |  | `+0x38` = state, `+0x3C` = 20 | documented |
+| `0x00C52700` | Zan list: set `+0x40` | 102 |  |  | documented |
+| `0x00C52770` | Zan list: set `+0x44` | 98 |  |  | documented |
+| `0x00C52850` | Zan list: set `+0x48` | 98 |  |  | documented |
+| `0x00C529C0` | Zan list: set `+0x50` | 102 |  |  | documented |
+| `0x00C52AB0` | Zan list: set `+0x54` | 102 |  |  | documented |
+| `0x00C52BB0` | weak point: marker position by enemy | 1605 |  | unless global 0x40: for kinds 2 / 4 / 8 and by the owner's id (DLC ids mapped back): Gekko `0x20030` view ray; `0x20060` two plane tests; `0x20070` / `0x20080` / `0x20100` / `0x20120` / `0x20140` / `0x20150` / `0x20160` / `0x20170` / `0x20220` the plane test (`0x00C44940`) with their offsets / widths | documented |
+| `0x00C54720` | free-list push | 70 |  |  | middleware |
+| `0x00C54F40` | list insert unique (under lock) | 141 |  |  | documented |
+| `0x00C55960` | `std::string::assign` (substring) | 230 |  |  | middleware |
+| `0x00C55F20` | intrusive list erase | 103 |  |  | middleware |
+| `0x00C567E0` | `cFixedList<tC>::insert` (0x44-byte) | 149 |  |  | middleware |
+| `0x00C56880` | `cFixedList<tC>::insert` (0x48-byte) | 157 |  |  | middleware |
+| `0x00C56920` | `cFixedList<tC>::insert` (0x20-byte) | 185 |  |  | middleware |
+| `0x00C569E0` | `cFixedList<tC>::insert` (handle) | 149 |  |  | middleware |
+| `0x00C56A80` | `cFixedList<tC>::insert` (word) | 144 |  |  | middleware |
+| `0x00C57120` | enemy list: remove | 176 |  | and from the three special slots `+0x74` | documented |
+| `0x00C57F00` | item list: next / previous on screen | 627 |  | the active items in range sorted by screen x; the neighbour of the given one | documented |
+| `0x00C59380` | action point list: clear | 17 |  |  | documented |
+| `0x00C593A0` | register a Zandatsu target (type A) | 101 |  | a Zan record (`0x00C15420`, angle π) added to the action point list | documented |
+| `0x00C59410` | register a Zandatsu target (type B) | 99 |  | with its own angles | documented |
+| `0x00C594F0` | action points sorted | 230 |  | by priority (`+0x5C`) into the list | documented |
+| `0x00C595E0` | TargetManagerImplement vt+0x50: two nearest | 608 | TargetManagerImplement[50] | the two targetable enemies nearest the camera centre (`0x00DC0F70`, 8 m) except one | documented |
+| `0x00C59850` | TargetManagerImplement vt+0x54: three nearest | 632 | TargetManagerImplement[54] |  | documented |
+| `0x00C5A1D0` | free-list pop (0x864) | 130 |  |  | middleware |
+| `0x00C5A280` | list destructor | 128 |  |  | middleware |
+| `0x00C5ABE0` | Zan list: add | 409 |  | unless in the prologue (no Zandatsu marker there, flag `0x01BEA090` bit 31): new id; kinds 2 / 4 lock their owner's caution (`+0xC00`), the slot's link; doubled size when `0x009C5600` | documented |
+| `0x00C5AD80` | Zan list: remove | 139 |  |  | documented |
+| `0x00C5AF90` | Zan list: ids of a kind | 236 |  | 4 / 8 count as 2 | documented |
+| `0x00C5B080` | Zan list: marker update | 2863 |  | for a record's bone frame: in reach (or forced) the screen box, the weak-point marker (`0x00B8C350`), state, its marker position (`0x00C52BB0`) and the plane's crossing points; queues a marker record | documented |
+| `0x00C5BBB0` | Zan list: markers of a kind | 126 |  |  | documented |
+| `0x00C5BC40` | Zan list: markers of an owner | 159 |  |  | documented |
+| `0x00C5DEF0` | enemy list: add a member | 88 |  |  | documented |
+| `0x00C5E220` | enemy list: add (fixed list) | 102 |  |  | documented |
+| `0x00C5E700` | phase areas: read | 519 |  | reads the area XML (count, per entry the shape and its flags) into the area list | documented |
+| `0x00C5FB10` | Zan list: Zandatsu hit | 617 |  | for kind 0x10 of an owner: Raiden not mid-event, the plane within reach (`0x00C51ED0`): state 1, the gut record queued, the record removed | documented |
+| `0x00C5FD80` | Zan list: cut through kind 1 | 1010 |  | records whose owner is uncut, within 2 m and the plane near: state 1 and a marker for enemies / `0xF0086` / `0xF0087` / `0xF0089` | documented |
+| `0x00C60300` | effect slot: queue | 243 |  |  | documented |
+| `0x00C61BC0` | ray `Xcombo Low Check` | 329 |  | a sphere sweep from Raiden; hits on the given object ignored | documented |
+| `0x00C62510` | phase areas: load | 98 |  | from an XML binary | documented |
+| `0x00C62C50` | effect list: add (world) | 209 |  |  | documented |
+| `0x00C62FE0` | effect list: add (bone) | 211 |  |  | documented |
+| `0x00C630C0` | effect list: add (bone, offset) | 225 |  |  | documented |
+| `0x00C63390` | effect list: add (record) | 214 |  |  | documented |
+| `0x00C641C0` | action point: cylinder test | 589 |  | a point within the radius and the height band, facing within the angle; kinds 8 / 10 need the approach within 45°; a `Xcombo Low Check` ray when it requires sight | documented |
+| `0x00C64410` | action point: box test | 738 |  | in the point's frame inside the box; kind 8 approach within 45°; sight ray | documented |
+| `0x00C66140` | action points: those in reach | 445 |  | tests each (cylinder / box), sorted | documented |
+| `0x00C68660` | path graph: layer | 39 |  | layer n (400-byte stride, 4 = the last) | documented |
+| `0x00C68720` | path search: init | 77 |  |  | documented |
+| `0x00C68780` | path search: heap push | 92 |  |  | middleware |
+| `0x00C687F0` | path search: heap pop | 164 |  |  | middleware |
+| `0x00C688A0` | path search: start | 71 |  | 0x500 nodes | documented |
+| `0x00C68A70` | path: flag test (from) | 40 |  |  | documented |
+| `0x00C68AA0` | path: flag test (to) | 40 |  |  | documented |
+| `0x00C68B80` | path: ray result | 81 |  |  | documented |
+| `0x00C69C60` | path graph: node by id | 70 |  |  | documented |
+| `0x00C6A830` | distance | 43 |  |  | documented |
+| `0x00C6A860` | path edge cost | 73 |  | stored cost unless either end is flagged | documented |
+| `0x00C6A960` | path: set `+0x88` (under lock) | 54 |  |  | documented |
+| `0x00C6A9A0` | path walker init | 190 |  |  | documented |
+| `0x00C6AA60` | path walker reset | 85 |  |  | documented |
+| `0x00C6AB00` | path walker: distance² to the current node | 58 |  | −1 without one | documented |
