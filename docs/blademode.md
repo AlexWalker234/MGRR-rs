@@ -312,9 +312,41 @@ camera.
   hidden. R-00 pa10: 40 of the 45 placed objects, 11 models — the cars
   `bm0080` / `bm0084` / `bm0085` (with `css` materials), the palms `bm00b3` / `bm00ba` /
   `bm00bb` (`CUTOFF`), and `ba0050`, `bm0020`, `bm0053`, `bm0061`, `bm0065` (`DEL`).
-* **`<id>_param.bxm`** (`ObjCustomData_read` `0x00A12B20`, `BehaviorObj_readParam`
-  `0x00AA94C0`): flags such as `InstallationFixed`, `CutFixed`, `EnemyNoBreak`
-  (not used yet).
+* **What is cuttable** is the exe's cut-control rule, not the `DRInfo`: every stage
+  object's init (`0x00AA94C0`) first calls `0x009FD240`, which gives the object a
+  `ModelCutCtrl` (`+0x370`) when its model has cut data — the WMB4 section at header
+  `+0x6C` (`0x00A0F9D0` sets the model data's `+0xD8`) — and a radius (the largest
+  half extent of the WMB box, `+0x1C`, × the matrix's largest axis, `0x00A13390`) of
+  at least 0.1 (*not traced*: the exe tests the radius only while the model's `+0xCC`
+  count is positive; the port always does); `+0x4A0` bit 3 makes it uncuttable (no
+  writer for stage objects found). The cut control's **boxes** (`0x00A1A1F0`) are the
+  cut section's box table (+0x38, 0x58-byte records: centre, three axis rows, half
+  extents at `+0x30`) grouped by the bone table (+0x40, 12 bytes: bone, first box,
+  count): `mgrr_cut::wmb::CutData`. R-00 pa10: 43 of the 45 placed objects (cars, palms,
+  pipes, `ba0050` / `ba0053`, `bm00b0`, `bm00c3`; the last three have no `DRInfo`); one
+  box per object except `bm0053` / `bm00bb` (3) and `bm0065` / `bm00c3` (2).
+* **`<id>_param.bxm`** (`ObjCustomData_read` `0x00A12B20`, the stage object's init
+  `0x00AA94C0`; a flag is set when its node exists): `Carry`, `CutZanMode` (`+0x8AC`:
+  the cut receiver `0x00A8F780` takes only requests with the force word `+0xEC` — Blade
+  Mode's cutter forces, sword swings do not, *inferred*), `NeedlessApplyRigidBody`,
+  `InstallationKeyframed`, `InstallationFixed`, `ZanTargetDisp` with `ZanTargetRad`
+  (10) / `ZanTargetEnableRange` (3.0) / `ZanTargetHomingRange` (1.0) (a Zandatsu
+  target marker on the object), `EnemyNoBreak` (`+0x9F8`: written, never read in
+  0x00400000..0x01000000): `blade::objects::ObjParam`. R-00's objects use none of
+  the cut flags.
+* **`DRInfo` damage** (`0x0092B680` hit, `0x0092BCD0` update, commands `0x0092AEB0`):
+  a hit locks the entry for 20 frames; damage carries over the levels; a level at 0
+  plays its `EffId` (an EST of the object's pack) and `SeId`, keeps the max `EffKt` as
+  the effect timer, runs the next level's commands and enters it when it has meshes or
+  bodies, else the entry ends. Commands: `MDEL` (all levels off), `DEL` + 2 hex
+  (frames, then hidden; deleted once the effect timer ran out), `DELAL` + hex seconds
+  (fade), `TIME` + hex (seconds) / `RTIME` + hex (random frames) to the next level,
+  `CUTOFF` (shadow off). R-00: the cars break at 5 (explosion, then `DEL00` is not
+  reached: level 1 has no meshes), the pipes / signs at 1–2 then `DEL`, the palms at 1–5
+  then `CUTOFF`. Port: `blade::objects::DamageWork`, fed through `blade::ObjectHits`
+  (no R-00 source pushes there yet: the sword's hits on stage bodies and explosions are
+  not wired). Not ported: the entry flags, the levels' collision bodies, `CommandList`,
+  `RECONST` / `HITDYNA`.
 * **Cut-surface material**: 596 WMB materials use `css00_*` / `css01_*` shaders —
   always the model's **last** material and drawn by no mesh. Its albedo is an atlas of
   three orthographic cross-section views of the object (a large side view on top, the
@@ -379,14 +411,11 @@ an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 c
   its bone `0xFFE` turns half a turn about the normal in 20 frames, and the motion's
   `AttackTrack` shape 3 (No 52, `Size` 10 × 0.5 × 0.3 at (0, 0, 0.5), 0.067–0.267 s)
   hits whatever it touches; `0x005EFBF0` writes each hit entity's cut request (`+0x94` =
-  1, the plane matrix, 3.0, 30°, the mode). Port: `CutCommand::in_cutter` — the plane
-  through the object, its nearest point within 10 m of the plane's origin in the plane.
-  DEVIATION (*inferred*): the whole disc counts (the sweep's window is not
-  reproduced), `Size` read as half extents (as `crate::combat`). The exe's reach is
-  traced below ("The cutter's reach"): a 3 m disc by default, not 10 m — the port does
-  not follow it yet.
+  1, the plane matrix, 3.0, 30°, the mode). Port: the request's reach tested per cut box
+  (below, "The cutter's reach"). DEVIATION (*inferred*): the sweep's own touch test is
+  not reproduced — every box in reach gets the request.
 
-### The cutter's reach *(exe, traced 2026-10-07; not ported)*
+### The cutter's reach *(exe, traced 2026-10-07; ported 2026-10-07)*
 
 The `AttackTrack` sweep only decides **which objects get a cut request**; whether an
 object is cut, and where, is decided by the request's own reach:
@@ -434,10 +463,16 @@ object is cut, and where, is decided by the request's own reach:
    300 (clamped to 2π); the fallback `0x00A8E680` moves the origin to a given bone and
    opens the angle to 2π when no box would be reached (`0x00A1B0B0`).
 
-For the port: `CutCommand::in_cutter`'s 10 m disc should become the request's radius
-(3 m from Blade Mode's Zangeki enter, 5 m from the states listed above), tested per
-cut box against the origin as above. The box geometry for stage objects is the model's
-cut boxes (`+0x38` / `+0x3C`); for soldiers the `CutInfo` boxes the port already reads. Sword swings keep their swept plane (`sword_cuts`,
+Note that the three conditions make the reach a **sphere** of radius r around the
+origin that must touch the box, plus the plane crossing the box: a box crossed by the
+plane far away can still be cut when it reaches into the sphere elsewhere.
+
+Port (`mgrr_cut::cutter`: `Obb::from_box` = `0x00973570`, `Cutter::box_state` =
+`0x00973B50` with `crosses` / `touches` / `face_in_reach`; `CutCommand::cutter` /
+`in_cutter_boxes`): stage objects are tested with their cut boxes in the world (bone
+boxes at the bone's bind position), pieces with their bounds as one box, enemies with
+their capsule bounds as one box (`crate::combat`). The radius is the command's `reach`
+(`pieces::CUTTER_REACH` 3.0 / `CUTTER_REACH_WIDE` 5.0, set by `player::blade`). Sword swings keep their swept plane (`sword_cuts`,
   `SwordCuts`). `player::blade::REACH` (4.5 m) is now used only by `CutCommand::reaches`.
 * **The cut** runs as a staged job (`0x00A1CD90`, queued through `0x00D8B3A0` /
   `0x00A1AB40`): `ModelCutCtrl_execute` `0x00A1A540` → `MeshCut_cutModel` `0x00978340`,
@@ -464,9 +499,55 @@ cut boxes (`+0x38` / `+0x3C`); for soldiers the `CutInfo` boxes the port already
     (DEVIATION); the stumps that stay standing (*inferred*, below) never expire.
   * at most 400 (`StaticArray<DebrisHandleList::_DebrisHandleNode,400>`); the heap
     checks (0x100000 / 786432 bytes free) not modelled.
+  The fade is drawn: a fading piece gets its own copies of its materials, blended,
+  with the alpha in `prefogcolor_enhance.w` (c77): `0x00FB0190` writes the mesh colour
+  × multiplier there (w forced to 0 only for opaque draws at alpha 1) and the model
+  shaders output `oC0.w = c77.w` (`siv*`, `css*`).
+* **The cut faces' effects** (`0x00A1C790` → `0x00A1C5B0`): each piece's cut faces
+  (0x70-byte records: point `+0`, normal `+0x10`, a value `+0x60`, an attribute byte
+  `+0x64`, bone `+0x68`) go to the hit-effect request `0x009F26B0` with the record reset
+  by `0x009DBCF0` (`EffectAttr` call 0), flag 0x100 and the object's id. Port:
+  `blade::cut_face_effects`, one per cut face (`mgrr_cut::CutFace`, a connected region
+  of the cap) and piece, `AttrTable::object(0, id)`. DEVIATION (*inferred*): the face's
+  attribute and value are not traced (the object's entry is used), +Y along the normal.
 * Port only *(inferred)*: a tall object (height > 1.5 × width) keeps the half holding
   its base fixed (a palm stump stays, the crown falls); pieces under 8 cm are not cut
   again; fading pieces are not cut.
+
+### The debris manager *(exe; `blade::debris`)*
+
+The 12 owner slots (`DebrisHandleList`, 0xB0 bytes) of a cut enemy's pieces
+(`0x00942E00` / `0x00941A90`; stage objects' pieces are not registered, `0x00A964F0`
+adds only enemy-body sources). The slot's parameters are its class's
+`DebrisExplodeParameter` unit (`core.dat` `debrisExplodeParameter.bxm`, 22 units read
+by `0x00944030` / `0x00943B10`: `waitFrame`, `addFrame`, `slowZangeki`,
+`waitZangeki`, `searchRange`, `selfExplode`, `weightThreshold`,
+`selfExplodeInterval`, `selfExplodeAddInterval`); a class has one only when it is in
+the list at `0x018865B8` (`Em0030`, `Em0033`, `Em0035`, `Em0060`, `Em0070`, `Em0071`,
+`Em0100`, `Em0180`..`Em0182`, `Em0190`, `Em0220`, `Bm0226`, `em0120`, `bm0301`,
+`bm030e`, `bm030f`, `bm00ed`, `bm0171`, `bm00ee`, `bm00e6`, `bm00e7`; `0x00943DC0`),
+its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldiers
+(`Em0010`) have none.**
+
+* **Blade Mode's end** (`0x009408B0`, Zangeki execute `0x00BD2570`): a slot without
+  parameters or without `selfExplode` explodes all its pieces at once (`0x005D9490`);
+  otherwise each piece gets an order number and a delay `selfExplodeInterval` + rand ×
+  `selfExplodeAddInterval`; one of at most `weightThreshold` mass gets a 5 s life
+  (`0x005D84F0`: it fades its last 2 s), a heavier one is queued to explode.
+* **Each frame** (`0x00943400`): with parameters, the slot's wait (`waitFrame`, +
+  `addFrame` per later piece, capped) counts down (1 a frame; in Blade Mode at the world
+  rate and held while `waitZangeki`), then the pieces are queued as above (`0x0093F4B0`;
+  *inferred* link: its call is in a block Ghidra drops from `0x00941F50`); the queued
+  piece with the lowest order counts its delay down and explodes at 0 (`0x009423C0`,
+  explosion `0x0093EFC0`); with `selfExplode`, unqueued heavy pieces farther than
+  `searchRange` from the slot's centre (`0x009422F0`) join the queue (`0x0093EB30`).
+  Without parameters (`0x0093ED00`): outside Blade Mode the pieces are deleted after 60
+  frames (the exe also wants the enemy's own handle in the slot, *inferred* present).
+* DEVIATION (*inferred*): the explosion (`0x005D9490`: a hit-effect request kind 0x400
+  on the piece, the class's notice `0x00C206D0` vfunc +8, hidden) is drawn as core 131
+  with `em0010_se_dmg_spark_explosion`; masses from Rapier (density 400). A piece of a
+  piece keeps its owner. The cut stage objects' own explosions (`CutModel::explosion`,
+  `blade::Explosions`) stay *inferred* (unit 0's timing).
 
 ## Zandatsu and enemies
 
@@ -498,7 +579,8 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Mesh cutter | `MeshCut_*` on a 30 MB work heap | `mgrr-cut` (own algorithm); piece limit 96, min size 8 cm *(inferred)* |
 | Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
 | Cut face UVs | css atlas mapping not traced | box projection onto the atlas view the plane faces *(inferred)* |
-| Separation / anchoring | not traced | 0.9 m/s + 0.6 m/s swing, tall objects keep their base *(inferred)* |
+| Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
+| Cutter reach | the request's sphere (3 / 5 m) per cut box, after the `Pl001c` sweep touched the body | the sphere per cut box for every box (the sweep's touch test not reproduced) |
 | Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |
 | Time scale | per-group scales for every object, effect and sound | Raiden's motion and the piece world only |
 | Free cut | `ZangekiCut` stick handling not traced | flick ≥ 600 cuts along the flick, re-armed under 200 *(inferred)* |
@@ -511,6 +593,6 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 Zandatsu and enemy cutting (subsystem 13), `ZangekiMove` / `Hold` / `Chance` /
 `HugeCut` / `Intercept` states, Ripper Mode, the blade-plane effect and ZanDisp,
 slow-motion for effects / sounds / the rest of the world, exact cut planes from the
-slash motions, `param.bxm` flags (`CutFixed`, `InstallationFixed`), cut face
-effects (`ModelCutCtrl_callCutFaceEffect`) and debris (`DebrisExplodeParameter`),
-`.sop`, energy pickups / refill (Zandatsu), the piece limits of the exe.
+slash motions, the cut-face records' attribute / value, the `DRInfo` hit sources and
+entry flags, the `Pl001c` sweep's touch test, `.sop`, energy pickups / refill
+(Zandatsu), the heap limits of the exe.

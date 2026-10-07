@@ -633,7 +633,7 @@
 0x004FB920	documented	Small functions: free functions
 0x004FB930	documented	Small functions: free functions
 0x004FBD50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
-0x004FBD80	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FBD80	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x004FBE50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004FC8E0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004FEDE0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
@@ -776,7 +776,7 @@
 0x005D8490	documented	Blade engine: Debris objects
 0x005D84B0	documented	Blade engine: Debris objects
 0x005D84D0	documented	Blade engine: Debris objects
-0x005D84F0	documented	Blade engine: Debris objects
+0x005D84F0	translated	Blade Mode cutter / debris: debris set life (Piece::set_life)
 0x005D8530	documented	Blade engine: Debris objects
 0x005D85A0	documented	Blade engine: Debris objects
 0x005D85C0	documented	Blade engine: Debris objects
@@ -793,7 +793,7 @@
 0x005D9340	replaced	Blade engine: Debris objects
 0x005D93C0	replaced	Blade engine: Debris objects
 0x005D93F0	documented	Blade engine: Debris objects
-0x005D9490	documented	Blade engine: Debris objects
+0x005D9490	partial	Blade Mode cutter / debris: debris explode (debris_tick)
 0x005D95E0	partial	Blade Mode cutter / debris: mean cut-face normal
 0x005D97E0	documented	Blade engine: Debris objects
 0x005D9950	documented	Blade engine: Debris objects
@@ -1744,8 +1744,8 @@
 0x009262F0	replaced	Blade engine: Physics wrappers
 0x009277E0	replaced	Blade engine: Physics wrappers
 0x00927840	replaced	Blade engine: Physics wrappers
-0x009287C0	documented	Blade engine: DRInfo damage levels
-0x00928830	documented	Blade engine: DRInfo damage levels
+0x009287C0	translated	Blade Mode cutter / debris: DRInfo level values
+0x00928830	translated	Blade Mode cutter / debris: DRInfo level values
 0x009288B0	documented	Blade engine: DRInfo damage levels
 0x00928930	documented	Blade engine: DRInfo damage levels
 0x00928A20	documented	Blade engine: DRInfo damage levels
@@ -1767,14 +1767,14 @@
 0x0092A7D0	documented	Blade engine: DRInfo damage levels
 0x0092AC10	documented	Blade engine: DRInfo damage levels
 0x0092AE50	documented	Blade engine: DRInfo damage levels
-0x0092AEB0	documented	Blade engine: DRInfo damage levels
+0x0092AEB0	partial	Blade Mode cutter / debris: DRInfo damage work (objects::DamageWork)
 0x0092B2C0	documented	Blade engine: DRInfo damage levels
 0x0092B350	documented	Blade engine: DRInfo damage levels
 0x0092B420	documented	Blade engine: DRInfo damage levels
 0x0092B460	documented	Blade engine: DRInfo damage levels
 0x0092B4E0	documented	Blade engine: DRInfo damage levels
-0x0092B680	documented	Blade engine: DRInfo damage levels
-0x0092BCD0	documented	Blade engine: DRInfo damage levels
+0x0092B680	partial	Blade Mode cutter / debris: DRInfo damage work (objects::DamageWork)
+0x0092BCD0	partial	Blade Mode cutter / debris: DRInfo damage work (objects::DamageWork)
 0x0092BF50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0092C060	replaced	Blade engine: Physics wrappers
 0x0092C070	replaced	Blade engine: Physics wrappers
@@ -1967,7 +1967,7 @@
 0x0093E370	documented	Blade engine: Debris manager
 0x0093E3A0	documented	Blade engine: Debris manager
 0x0093E3F0	documented	Blade engine: Debris manager
-0x0093E4F0	documented	Blade engine: Debris manager
+0x0093E4F0	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x0093E740	documented	Blade engine: Debris manager
 0x0093F1B0	documented	Blade engine: Debris manager
 0x0093F7A0	documented	Blade engine: Debris manager
@@ -1975,15 +1975,15 @@
 0x00940450	documented	Blade engine: Debris manager
 0x00940590	documented	Blade engine: Debris manager
 0x009406A0	documented	Blade engine: Debris manager
-0x009408B0	documented	Blade engine: Debris manager
+0x009408B0	translated	Blade Mode cutter / debris: debris manager Blade Mode end (debris::DebrisManager::blade_end)
 0x00940A60	documented	Blade engine: Debris manager
 0x00940B10	documented	Blade engine: Debris manager
 0x00940C10	documented	Blade engine: Debris manager
 0x00941450	documented	Blade engine: Debris manager
 0x00941570	documented	Blade engine: Debris manager
 0x00941600	documented	Blade engine: Debris manager
-0x00941A90	documented	Blade engine: Debris manager
-0x00942E00	documented	Blade engine: Debris manager
+0x00941A90	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
+0x00942E00	partial	Blade Mode cutter / debris: debris manager (debris::DebrisManager)
 0x009432A0	documented	Blade engine: Debris manager
 0x00944D60	documented	Blade engine: Items
 0x00944DA0	documented	Blade engine: Items
@@ -2225,21 +2225,21 @@
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
 0x00971ED0	documented	Blade engine: MeshCut_* mesh cutting
 0x00972E10	documented	Blade engine: MeshCut_* mesh cutting
-0x00973570	documented	Blade engine: MeshCut_* mesh cutting
-0x00973720	documented	Blade engine: MeshCut_* mesh cutting
-0x00973A70	documented	Blade engine: MeshCut_* mesh cutting
-0x00973B50	documented	Blade engine: MeshCut_* mesh cutting
+0x00973570	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
+0x00973720	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
+0x00973A70	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
+0x00973B50	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973C00	documented	Blade engine: MeshCut_* mesh cutting
 0x00973FF0	documented	Blade engine: MeshCut_* mesh cutting
 0x009740F0	documented	Blade engine: MeshCut_* mesh cutting
 0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
 0x00974720	documented	Blade engine: MeshCut_* mesh cutting
 0x009748A0	documented	Blade engine: MeshCut_* mesh cutting
-0x00974900	documented	Blade engine: MeshCut_* mesh cutting
+0x00974900	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x009749C0	documented	Blade engine: MeshCut_* mesh cutting
 0x009749E0	documented	Blade engine: MeshCut_* mesh cutting
 0x00974A40	documented	Blade engine: MeshCut_* mesh cutting
-0x00974AA0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00976700	partial	Enemy cutting: pieces → main piece
 0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
@@ -2468,7 +2468,7 @@
 0x009FCDB0	documented	Engine: Object base
 0x009FD040	documented	Engine: Motion player / animation
 0x009FD1E0	documented	Engine: Object base
-0x009FD240	documented	Engine: ModelCutCtrl / CutModel / CutParts
+0x009FD240	partial	Blade Mode cutter / debris: cut control creation (load_cuttables)
 0x009FD350	documented	Engine: Object base
 0x009FD5E0	documented	Engine: Object base
 0x009FD630	documented	Engine: Object base
@@ -2614,8 +2614,8 @@
 0x00A0F210	not started	
 0x00A0F390	not started	
 0x00A0F440	not started	
-0x00A0F740	not started	
-0x00A0F9D0	not started	
+0x00A0F740	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
+0x00A0F9D0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0FD00	not started	
 0x00A0FFD0	not started	
 0x00A10000	translated	Enemy cutting: CutInfo / box states
@@ -2655,7 +2655,7 @@
 0x00A12B20	documented	Blade engine: Model drawing helpers
 0x00A13040	documented	Blade engine: Model drawing helpers
 0x00A13340	documented	Blade engine: Model drawing helpers
-0x00A13390	documented	Blade engine: Model drawing helpers
+0x00A13390	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A134E0	documented	Blade engine: Model drawing helpers
 0x00A135C0	documented	Blade engine: Model drawing helpers
 0x00A13F90	documented	Blade engine: Model drawing helpers
@@ -2718,7 +2718,7 @@
 0x00A19BE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00A19C00	documented	Blade engine: MeshCut_* mesh cutting
 0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1A1F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A1F0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A1A330	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A400	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A480	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
@@ -2736,9 +2736,9 @@
 0x00A1BF60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C110	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C2F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1C430	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1C5B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1C790	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
+0x00A1C5B0	partial	Blade Mode cutter / debris: cut-face effects (cut_face_effects)
+0x00A1C790	partial	Blade Mode cutter / debris: cut-face effects (cut_face_effects)
 0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
 0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
@@ -3267,7 +3267,7 @@
 0x00A8F710	documented	Blade engine: Object base
 0x00A8F760	documented	Blade engine: Object base
 0x00A8F770	documented	Blade engine: Object base
-0x00A8F780	documented	Blade engine: Object base
+0x00A8F780	translated	Blade Mode cutter / debris: CutZanMode receive cut
 0x00A8F7C0	documented	Blade engine: Object base
 0x00A8F7E0	documented	Blade engine: Object base
 0x00A8F810	documented	Blade engine: Object base
@@ -3592,7 +3592,7 @@
 0x00AA91C0	documented	Blade engine: Object base
 0x00AA9280	documented	Blade engine: Object base
 0x00AA92C0	documented	Blade engine: Object base
-0x00AA94C0	documented	Blade engine: Object base
+0x00AA94C0	partial	Blade Mode cutter / debris: stage object param flags (ObjParam)
 0x00AA9D00	documented	Blade engine: Object base
 0x00AABB40	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AABB50	replaced	trivial constant (engine glue: the port has no vtable slot for it)
@@ -6962,7 +6962,7 @@
 0x00D8B460	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8B4A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8B4E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D8B880	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B880	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x00D8BC00	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8C550	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8CBF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -6988,8 +6988,8 @@
 0x00D909F0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D90BF0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D91800	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
-0x00D91D90	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
-0x00D91DC0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D91D90	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
+0x00D91DC0	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00D93A30	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93A90	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93B70	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)

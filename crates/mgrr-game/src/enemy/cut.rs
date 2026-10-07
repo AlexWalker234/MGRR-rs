@@ -115,7 +115,7 @@ impl CutSource {
 
     /// A `CutModel` for the pieces (the soldier's materials, its `css`).
     pub fn cut_model(&self, mesh: CutMesh) -> Arc<CutModel> {
-        Arc::new(CutModel { id: self.name.clone(), mesh, materials: self.materials.clone(), css: self.css, damage: DamageInfo::default() })
+        Arc::new(CutModel { id: self.name.clone(), mesh, materials: self.materials.clone(), css: self.css, damage: DamageInfo::default(), ..Default::default() })
     }
 }
 

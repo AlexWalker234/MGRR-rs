@@ -41,8 +41,9 @@ pub const CUT_PUSH_Y: f32 = 0.2;
 /// the setting at 0 (10 s), its writer was not traced.
 pub const DEBRIS_LIFE: f32 = 10.0;
 /// Its last seconds fade it out (`0x005DDA00`: alpha 1 − (age − (life − 2)) ×
-/// 0.5), its collisions off once the alpha is at most 0.8 (*inferred*:
-/// flags 1 / 2 of `0x0091ADF0`), removed at the end of its life.
+/// 0.5, drawn through [`PREFOG_ENHANCE`]), its collisions off once the
+/// alpha is at most 0.8 (*inferred*: flags 1 / 2 of `0x0091ADF0`), removed
+/// at the end of its life.
 pub const DEBRIS_FADE: f32 = 2.0;
 pub const DEBRIS_SOLID_ALPHA: f32 = 0.8;
 
@@ -63,6 +64,12 @@ pub struct Piece {
     pub age: f32,
     /// Its collisions are off (fading).
     pub ghost: bool,
+    /// Its life in seconds (`+0x924`: [`DEBRIS_LIFE`], or the debris
+    /// manager's 5 s, `0x005D84F0`).
+    pub life: f32,
+    /// Its own copies of the materials while it fades (alpha in
+    /// `prefogcolor_enhance.w`, [`PREFOG_ENHANCE`]).
+    pub fading: Vec<Handle<crate::render::material::D3dMaterial>>,
 }
 
 impl Piece {
@@ -71,9 +78,22 @@ impl Piece {
         if self.fixed {
             return 1.0;
         }
-        (1.0 - (self.age - (DEBRIS_LIFE - DEBRIS_FADE)) * 0.5).clamp(0.0, 1.0)
+        (1.0 - (self.age - (self.life - DEBRIS_FADE)) * 0.5).clamp(0.0, 1.0)
+    }
+
+    /// `0x005D84F0`: a new life, its clock restarted.
+    pub fn set_life(&mut self, life: f32) {
+        self.life = life;
+        self.age = 0.0;
     }
 }
+
+/// The pixel-shader register of `prefogcolor_enhance` in the model shaders
+/// (c77, `docs/re/shaders.md`): `0x00FB0190` writes the mesh colour × its
+/// multiplier there, alpha in w, and the shaders output `oC0.w = c77.w`
+/// (`siv*`, `css*`); a mesh with alpha below 1 draws blended. The debris's
+/// fade (`0x005DDA00`) lowers that alpha.
+pub const PREFOG_ENHANCE: usize = 77;
 
 /// Bevy mesh of one surface of a cut mesh (WMB clockwise winding rewound
 /// counter-clockwise as `render::model::batch_mesh`; the attributes of the
@@ -154,7 +174,7 @@ pub fn spawn_piece(
         let Some(m) = surface_mesh(&mesh, si) else { continue };
         commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
     }
-    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false });
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: DEBRIS_LIFE, fading: Vec::new() });
     Some(e)
 }
 
@@ -196,6 +216,11 @@ impl CutCommand {
 /// Slices `mesh` (body space, pose `pose`) by a world plane; the halves
 /// with their poses.
 pub fn cut_mesh(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plane) -> Option<(CutMesh, CutMesh)> {
+    cut_mesh_faces(mesh, cap, pose, plane).map(|(a, b, _)| (a, b))
+}
+
+/// [`cut_mesh`] with the cut faces in the world (`mgrr_cut::CutFace`).
+pub fn cut_mesh_faces(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plane) -> Option<(CutMesh, CutMesh, Vec<mgrr_cut::CutFace>)> {
     let m = Mat4::from_rotation_translation(pose.1, pose.0);
     let local = plane.to_local(m);
     let opts = SliceOptions { front: FrontFace::Cw, cap: Some(cap.clone()), ..Default::default() };
@@ -203,10 +228,11 @@ pub fn cut_mesh(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plan
     if !r.is_cut() {
         return None;
     }
+    let faces = r.faces.iter().map(|f| mgrr_cut::CutFace { point: m.transform_point3(f.point), area: f.area }).collect();
     let (mut a, mut b) = (r.above?, r.below?);
     a.compact();
     b.compact();
-    Some((a, b))
+    Some((a, b, faces))
 }
 
 /// The two halves of a cut flying apart: velocities of the above / below
@@ -230,34 +256,38 @@ pub fn cut_push(cmd: &CutCommand) -> [Vec3; 2] {
 }
 
 /// The cutter `Pl001c` (`pl/pl001c.dat`; vtable `0x0166713C`): placed at the
-/// cut's plane matrix (`0x00BB9F50` → `0x00B93000` → `0x005EE330`, turned
-/// 90° about the plane's normal), it plays `0000` (bone `0xFFE` turning
-/// half a turn about the normal in 20 frames) and its `AttackTrack` shape 3
-/// (No 52, `Size` 10 × 0.5 × 0.3 at (0, 0, 0.5), frames 4..16) sends every
-/// entity it touches the cut (`0x005EFBF0`: the plane matrix, 3.0, 30°, the
-/// cut mode). Here: a disc of `CUTTER_RADIUS` in the plane. DEVIATION
-/// (*inferred*): the sweep's angular window is not reproduced (the whole
-/// disc counts) and the shape is taken as a box of half extents `Size` (as
-/// `crate::combat`); the 3.0 / 30° of the request are not used (their
-/// reader was not traced).
-pub const CUTTER_RADIUS: f32 = 10.0;
+/// cut's plane matrix (`0x00BB9F50` → `0x00B93000` → `0x005EE330`), its
+/// `AttackTrack` sweep sends a cut request to what it touches
+/// (`0x005EFBF0`: the plane matrix, the reach `+0x980`, 30°, the mode, the
+/// force word 1). Whether the request cuts is the request's own reach,
+/// tested per cut box (`mgrr_cut::cutter`, `0x00973B50`): the plane must
+/// cross the box, the sphere of the reach around the cutter's origin
+/// must touch it and one of its faces must be within the reach. The reach
+/// is the command's [`CutCommand::reach`]: 3 m from Blade Mode's Zangeki
+/// enter (`0x00BF1210`, `DAT_0164544C`), 5 m in the states that set it
+/// (`0x00BF90C0`, `0x00BF9C40`, `0x00BFDF60`, `0x00BFE2D0`, `0x00BFDBD0`;
+/// `player::blade` sets it). DEVIATION (*inferred*): the sweep's own
+/// touch test is not reproduced, every box in reach gets the request.
+pub const CUTTER_REACH: f32 = 3.0;
+/// The reach of the states that set 5.0 (`0x005EDC60` callers above).
+pub const CUTTER_REACH_WIDE: f32 = 5.0;
 
 impl CutCommand {
-    /// The cutter's disc reaches the bounds `b` (the plane passes through
-    /// them, their nearest point within the disc).
+    /// The command's cutter (`0x00D8B880`): origin = the plane matrix's
+    /// translation, normal its Y row, radius the reach.
+    pub fn cutter(&self) -> mgrr_cut::cutter::Cutter {
+        mgrr_cut::cutter::Cutter::new(self.origin, self.plane.normal, self.reach)
+    }
+
+    /// The cutter cuts one of `boxes` (`0x00A1C430`: any box in state 2).
+    pub fn in_cutter_boxes(&self, boxes: &[mgrr_cut::cutter::Obb]) -> bool {
+        self.cutter().cuts_any(boxes)
+    }
+
+    /// The cutter cuts the axis-aligned box `b` (taken as one cut box: an
+    /// enemy's capsule bounds, `crate::combat`).
     pub fn in_cutter(&self, b: (Vec3, Vec3)) -> bool {
-        let (lo, hi) = b;
-        let c = (lo + hi) * 0.5;
-        let e = (hi - lo) * 0.5;
-        let n = self.plane.normal;
-        let r = e.x * n.x.abs() + e.y * n.y.abs() + e.z * n.z.abs();
-        if self.plane.distance(c).abs() > r {
-            return false;
-        }
-        let closest = self.origin.clamp(lo, hi);
-        let off = closest - self.origin;
-        let in_plane = off - n * off.dot(n);
-        in_plane.length() <= CUTTER_RADIUS
+        self.in_cutter_boxes(&[mgrr_cut::cutter::Obb::from_aabb(b, Mat4::IDENTITY)])
     }
 }
 
