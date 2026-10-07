@@ -6946,7 +6946,6 @@
 0x00D859E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D85B80	translated	free-run probes: sliding / dive roll (player/freerun.rs)
 0x00D85E10	translated	free-run probes: sliding / dive roll (player/freerun.rs)
-0x00D863E0	not R-00	free-run: downward-cliff record 3 analysis, unreferenced (no call, no pointer)
 0x00D87200	translated	raiden: free-run drop past the edge
 0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
 0x00D87970	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
