@@ -126,6 +126,16 @@ pub mod action {
     /// Ours: a limb cut off (the cut kinds of `0x00B392C0` pick reaction
     /// actions not traced): a heavy hit for an arm, the knock-down for a leg.
     pub const LIMB_CUT: u32 = 0xFFFF_0002;
+    /// A cut piece's reaction (`0x00B4C530` → `0xA001A` legs `0x00B3EE20`,
+    /// `0xA001B` / `0xA001C` arms `0x00B3F0B0`, `0xA001D` `0x00B2F830`,
+    /// `0xA001E` feet `0x00B2FAA0`, `0xA001F` belt `0x00B2FB40`): one motion
+    /// by the kind (`+0xDC8`), then `SetWait` in the limbless mode.
+    pub const LEG_CUT: u32 = 0xA001A;
+    pub const ARM_CUT: u32 = 0xA001B;
+    pub const ARM_CUT_MIRRORED: u32 = 0xA001C;
+    pub const LEGLESS_CUT: u32 = 0xA001D;
+    pub const FOOT_CUT: u32 = 0xA001E;
+    pub const BELT_CUT: u32 = 0xA001F;
     /// Ours: cut apart in Blade Mode (the exe hands the body to its cut
     /// objects; the soldier is gone).
     pub const CUT: u32 = 0xFFFF_0001;
@@ -377,6 +387,11 @@ pub struct Soldier {
     /// Limbs cut off (mesh name prefixes `R_arm_` / `L_arm_` / `R_leg_` /
     /// `L_leg_` / `head`), set by `combat`.
     pub severed: Vec<&'static str>,
+    /// `+0xDC8`: the last cut kind (`enemy::cutinfo`).
+    pub cut_kind: u32,
+    /// `+0xDC8`.. the soldier's box states after its cuts (`None` until
+    /// the first cut).
+    pub boxes: Option<crate::enemy::cutinfo::BoxStates>,
     pub difficulty: u32,
     /// The datsu target's bone (`0x00B34E20`: entry type 2 "gut" on bone
     /// `0x002` or `0x003` at random, no offset, size 10 → the cut must pass
@@ -502,6 +517,8 @@ impl Soldier {
             ammo: 0,
             fire_timer: 0.0,
             severed: Vec::new(),
+            cut_kind: 0,
+            boxes: None,
             difficulty,
             // The exe draws from the game's generator; a stream of its own
             // here so the soldier's other draws stay as they were.
@@ -573,13 +590,18 @@ impl Soldier {
     /// Plays animation-map unit `id` (`Behavior_requestAnimationByMap`
     /// `0x00AA4080`: id, blend seconds, playback speed).
     fn play(&mut self, id: u32, blend: f32, speed: f32) -> bool {
+        self.play_flags(id, blend, speed, false)
+    }
+
+    /// `play` with the play flag `0x40` (mirrored).
+    fn play_flags(&mut self, id: u32, blend: f32, speed: f32, mirrored: bool) -> bool {
         let Some(u) = self.lib.map.get(id).cloned() else {
             warn!("Em0010 animation map id {id:#x} missing");
             return false;
         };
         let Some(m) = self.lib.motion(&u.motion) else { return false };
         let seq = self.lib.seq(&u.motion);
-        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror != mirrored };
         self.motion.play(track, blend * 60.0);
         self.speed = speed;
         self.hit_done.clear();
@@ -749,9 +771,10 @@ impl Soldier {
         }
     }
 
-    /// Both legs or one leg cut off.
+    /// A leg cut off above the foot (a lost foot alone, `R_leg_C`, keeps
+    /// the soldier up: kinds 0x11 / 0x12).
     pub fn legless(&self) -> bool {
-        self.severed.iter().any(|s| s.contains("_leg_"))
+        self.severed.iter().any(|s| s.contains("_leg_") && !s.ends_with('C'))
     }
 
     /// Re-arms the soldier's own attack cooldown after an action
@@ -1206,6 +1229,7 @@ impl Soldier {
             }
             action::RPG_FIRE => self.rpg_fire(input, out),
             action::LIMB_CUT => self.limb_cut(),
+            action::LEG_CUT | action::ARM_CUT | action::ARM_CUT_MIRRORED | action::LEGLESS_CUT | action::FOOT_CUT | action::BELT_CUT => self.cut_reaction(),
             action::SLASH | action::SLASH_2 | action::TURN_SLASH | action::JUMP_SLASH | action::COMBO | action::SLASH_3 | action::RUN_SLASH => self.attack(input, out),
             action::HIT_LIGHT | action::HIT_HEAVY | action::PARRIED => self.hit_reaction(input),
             action::HIT_LIGHT_2 => {
@@ -1825,6 +1849,87 @@ impl Soldier {
 
     /// A limb cut off (ours): an arm → a heavy hit, then on without it (the
     /// weapon arm drops the weapon); a leg → thrown down to stay down.
+    /// The cut reactions (`action::LEG_CUT` ..): the kind's motion (blend 2
+    /// frames for legs / arms when `0x00AC82F0`, 10 for the others), then
+    /// `SetWait` (vtable `+0x34C`) in the legless (`+0x1744` = 1) or armless
+    /// (2) mode — ours: `set_wait` with the severed segments.
+    fn cut_reaction(&mut self) {
+        match self.step {
+            0 => {
+                let k = self.cut_kind;
+                let (id, blend, mirrored) = match self.action {
+                    // 0x364; kinds 8 / 9 0x48F (8 mirrored).
+                    action::LEG_CUT => (if matches!(k, 8 | 9) { 0x48F } else { 0x364 }, 2.0, k == 8),
+                    action::ARM_CUT => (0x379, 2.0, false),
+                    action::ARM_CUT_MIRRORED => (0x379, 2.0, true),
+                    action::LEGLESS_CUT => (0x4E9, 10.0, false),
+                    action::FOOT_CUT => (if k == 0x12 { 0x4EB } else { 0x4EC }, 10.0, false),
+                    _ => (0x4EE, 10.0, false),
+                };
+                self.play_flags(id, blend / 60.0, 1.0, mirrored);
+                self.step = 1;
+            }
+            1 if self.finished() => {
+                // Legs / arms: `+0x1088` = attack interval × 60 (+120 with
+                // `SetFlag` 0x40). DEVIATION: the leg reaction's
+                // `0x00B3B110` reaction-time test is not ported.
+                if matches!(self.action, action::LEG_CUT | action::ARM_CUT | action::ARM_CUT_MIRRORED) {
+                    self.arm_attack_cooldown();
+                }
+                self.set_wait();
+            }
+            _ => {}
+        }
+    }
+
+    /// A cut piece's kind applied (`0x00B4C530`, the piece that goes on as
+    /// the soldier): `segments` are the limb segments it lost (drawn with
+    /// the debris), `dir` the cut's direction. Kinds 4..9, 0xE, 0xF, 0x11,
+    /// 0x12, 0x1B, 0x1E; the death kinds and the Zandatsu go through
+    /// `Brain::set_cut`.
+    pub fn cut_reaction_for(&mut self, kind: u32, segments: &[&'static str], dir: f32) {
+        if !self.alive() {
+            return;
+        }
+        for s in segments {
+            if !self.severed.contains(s) {
+                self.severed.push(s);
+            }
+        }
+        self.caution = Caution::Battle;
+        self.hit_dir = wrap(dir - self.yaw);
+        if segments.iter().any(|s| s.starts_with("R_arm_")) {
+            // The gun-type weapons drop (`0x00B3EE20` / `0x00B3F0B0`: weapon
+            // types 3, 5, 6, 7; ours: the weapon arm).
+            self.drawn = false;
+            self.weapons[0] = 0;
+        }
+        let previous = self.cut_kind;
+        self.cut_kind = kind;
+        let a = match kind {
+            // The same leg kind again: no new reaction.
+            4 | 5 | 8 | 9 if previous == kind => return,
+            4 | 5 | 8 | 9 => action::LEG_CUT,
+            6 => action::ARM_CUT,
+            7 => action::ARM_CUT_MIRRORED,
+            0xE => {
+                // Legless already: `SetWait` (else `0x60007`, not ported).
+                self.set_wait();
+                return;
+            }
+            0xF => action::LEGLESS_CUT,
+            0x11 | 0x12 => action::FOOT_CUT,
+            0x1B => action::BELT_CUT,
+            // 0x1E: the light hit `0xA0000`; 0x1C (`0xA0020`) as one
+            // (DEVIATION: `0xA0020` not traced).
+            _ => {
+                self.take_hit(0, dir, false, false);
+                return;
+            }
+        };
+        self.request(a);
+    }
+
     fn limb_cut(&mut self) {
         let back = self.hit_dir * self.hit_dir < 2.467_4;
         match self.step {
@@ -1975,7 +2080,7 @@ impl Soldier {
         self.severed.push(limb);
         self.caution = Caution::Battle;
         self.hit_dir = wrap(dir - self.yaw);
-        if limb == "R_arm_" {
+        if limb.starts_with("R_arm_") {
             self.drawn = false;
             self.weapons[0] = 0;
         }

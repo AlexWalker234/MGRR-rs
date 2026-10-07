@@ -15,6 +15,7 @@
 //! ```
 //! See `docs/ui.md`, `docs/radio.md`.
 
+pub mod chain;
 pub mod checkpoint;
 pub mod damage;
 pub mod draw;

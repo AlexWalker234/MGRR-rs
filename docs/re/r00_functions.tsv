@@ -534,8 +534,8 @@
 0x0043E890	not started	
 0x0043F390	not started	
 0x0043F5B0	not started	
-0x0043F830	not started	
-0x0043F860	not started	
+0x0043F830	translated	Enemy cutting: CutInfo / box states
+0x0043F860	translated	Enemy cutting: CutInfo / box states
 0x0043F8F0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x0043FA90	not started	
 0x0043FE30	translated	
@@ -2241,6 +2241,7 @@
 0x00974A40	not started	
 0x00974AA0	not started	
 0x00974AE0	not started	
+0x00976700	partial	Enemy cutting: pieces → main piece
 0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
 0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
 0x009793A0	not started	
@@ -2617,12 +2618,12 @@
 0x00A0F9D0	not started	
 0x00A0FD00	not started	
 0x00A0FFD0	not started	
-0x00A10000	not started	
-0x00A10040	not started	
-0x00A101D0	not started	
-0x00A10300	not started	
-0x00A10470	not started	
-0x00A105C0	not started	
+0x00A10000	translated	Enemy cutting: CutInfo / box states
+0x00A10040	translated	Enemy cutting: CutInfo / box states
+0x00A101D0	translated	Enemy cutting: CutInfo / box states
+0x00A10300	translated	Enemy cutting: CutInfo / box states
+0x00A10470	translated	Enemy cutting: CutInfo / box states
+0x00A105C0	translated	Enemy cutting: CutInfo / box states
 0x00A10850	not started	
 0x00A10920	not started	
 0x00A10A00	not started	
@@ -2726,7 +2727,7 @@
 0x00A1AC70	not started	
 0x00A1AD60	not started	
 0x00A1AF00	not started	
-0x00A1B020	not started	
+0x00A1B020	partial	Enemy cutting: cut permission
 0x00A1B0B0	not started	
 0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
 0x00A1BD80	not started	
@@ -3298,7 +3299,7 @@
 0x00A91C40	not started	
 0x00A91C60	not started	
 0x00A91CA0	not started	
-0x00A91D70	not started	
+0x00A91D70	translated	Enemy cutting: CutInfo / box states
 0x00A91E10	not started	
 0x00A91E90	not started	
 0x00A924A0	not started	
@@ -3501,7 +3502,7 @@
 0x00A9F710	not started	
 0x00A9F760	not started	
 0x00A9F7D0	not started	
-0x00A9F890	not started	
+0x00A9F890	partial	Enemy cutting: cut permission
 0x00A9F960	translated	
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	not started	
@@ -3785,7 +3786,7 @@
 0x00AC8570	not started	
 0x00AC85C0	not started	
 0x00AC8660	not started	
-0x00AC8710	not started	
+0x00AC8710	partial	Enemy cutting: kill registration
 0x00AC87B0	not started	
 0x00AC8930	not started	
 0x00AC89D0	not started	
@@ -3799,7 +3800,7 @@
 0x00AC8BB0	not started	
 0x00AC8BE0	not started	
 0x00AC8C70	not started	
-0x00AC8CD0	not started	
+0x00AC8CD0	partial	Enemy cutting: cut permission
 0x00AC8D00	not started	
 0x00AC8D40	not started	
 0x00AC8D80	not started	
@@ -3882,7 +3883,7 @@
 0x00ACF0B0	not started	
 0x00ACF150	not started	
 0x00ACF190	not started	
-0x00ACF1D0	not started	
+0x00ACF1D0	partial	Enemy cutting: pieces → main piece
 0x00ACF600	not started	
 0x00ACF6E0	partial	items (enemy drops)
 0x00ACF8B0	partial	
@@ -4254,11 +4255,11 @@
 0x00B2F6C0	not started	
 0x00B2F6E0	not started	
 0x00B2F770	not started	
-0x00B2F830	not started	
+0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
 0x00B2F940	not started	
 0x00B2FA30	not started	
-0x00B2FAA0	not started	
-0x00B2FB40	not started	
+0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
+0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FBF0	not started	
 0x00B2FC20	not started	
 0x00B2FD20	not started	
@@ -4328,7 +4329,7 @@
 0x00B34F30	not started	
 0x00B34FD0	not started	
 0x00B35070	not started	
-0x00B353C0	not started	
+0x00B353C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B354B0	not started	
 0x00B35500	not started	
 0x00B35560	not started	
@@ -4337,7 +4338,7 @@
 0x00B356F0	not started	
 0x00B358D0	not started	
 0x00B359E0	not started	
-0x00B35B80	not started	
+0x00B35B80	partial	Enemy cutting: cut permission
 0x00B36020	not started	
 0x00B36870	not started	
 0x00B36970	not started	
@@ -4368,8 +4369,8 @@
 0x00B38F10	not started	
 0x00B390F0	not started	
 0x00B39250	not started	
-0x00B392C0	not started	
-0x00B39E70	not started	
+0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
+0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39F00	not started	
 0x00B3A190	not started	
 0x00B3A290	not started	
@@ -4430,8 +4431,8 @@
 0x00B3EBE0	not started	
 0x00B3ECC0	not started	
 0x00B3ED70	not started	
-0x00B3EE20	not started	
-0x00B3F0B0	not started	
+0x00B3EE20	translated	Enemy cutting: Em0010 cut reactions
+0x00B3F0B0	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F320	not started	
 0x00B3F750	not started	
 0x00B3F940	partial	items (enemy drops)
@@ -4561,7 +4562,7 @@
 0x00B4C320	not started	
 0x00B4C390	not started	
 0x00B4C3F0	not started	
-0x00B4C530	not started	
+0x00B4C530	translated	Enemy cutting: Em0010 cut reactions
 0x00B4C8D0	not started	
 0x00B4CCB0	not started	
 0x00B4CCE0	not started	
@@ -6320,7 +6321,12 @@
 0x00C1A4B0	not started	
 0x00C1A530	not started	
 0x00C1AE60	not started	
+0x00C1B070	translated	Game work: chain counters
 0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
+0x00C1B650	translated	Game work: chain counters
+0x00C1B6E0	translated	Game work: chain counters
+0x00C1B7F0	translated	Game work: chain counters
+0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
 0x00C1BD10	not started	
 0x00C1BD80	not started	
@@ -6385,6 +6391,8 @@
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	not started	
 0x00C2B5F0	translated	results: battle record scoring (results::score)
+0x00C2C2D0	translated	Game work: chain counters
+0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
 0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
 0x00C2DDC0	not started	
@@ -6411,6 +6419,9 @@
 0x00C40800	not started	
 0x00C414C0	not started	
 0x00C420C0	not started	
+0x00C42A90	translated	Game work: chain counters
+0x00C42AA0	translated	Game work: chain counters
+0x00C42AB0	translated	Game work: chain counters
 0x00C44940	not started	
 0x00C450D0	not started	
 0x00C45FD0	not started	
@@ -6633,7 +6644,7 @@
 0x00CA12C0	not started	
 0x00CA3140	not started	
 0x00CA36D0	not started	
-0x00CA84A0	translated	UI: HUD number format (mgrr_ui::results::hud_number)
+0x00CA84A0	translated	Combat log: cChainCombo / hud0039
 0x00CAC330	not started	
 0x00CAC9D0	not started	
 0x00CACFB0	not started	
@@ -6657,6 +6668,8 @@
 0x00CB3880	not started	
 0x00CB3890	not started	
 0x00CB3C20	not started	
+0x00CB5C60	partial	Combat log: cChainCombo / hud0039
+0x00CB5D80	translated	Combat log: cChainCombo / hud0039
 0x00CB5F10	not started	
 0x00CB6470	not started	
 0x00CB68B0	not started	
@@ -6715,6 +6728,7 @@
 0x00CE4C50	not started	
 0x00CEAA00	not started	
 0x00CEAA60	not started	
+0x00CEAD40	partial	Combat log: cChainCombo / hud0039
 0x00CECDA0	not started	
 0x00CECDD0	not started	
 0x00CF11C0	translated	results: cResultDispParts init (node ids)
@@ -6734,11 +6748,20 @@
 0x00D120F0	not started	
 0x00D12710	not started	
 0x00D12E40	not started	
+0x00D13210	translated	Combat log: cChainCombo / hud0039
+0x00D13620	translated	Combat log: cChainCombo / hud0039
+0x00D137D0	translated	Combat log: cChainCombo / hud0039
 0x00D15CF0	partial	results: panel rows (text reveal effects not ported)
 0x00D1E000	not started	
 0x00D20C90	not started	
 0x00D20CF0	not started	
+0x00D20FD0	translated	Combat log: cChainCombo / hud0039
+0x00D21060	translated	Combat log: cChainCombo / hud0039
 0x00D23540	not started	
+0x00D2A690	translated	Combat log: cChainCombo / hud0039
+0x00D2A6E0	partial	Combat log: cChainCombo / hud0039
+0x00D2AC60	partial	Combat log: cChainCombo / hud0039
+0x00D2B040	translated	Combat log: cChainCombo / hud0039
 0x00D32E00	translated	results: panel creation
 0x00D32E60	partial	results: cResultDispParts update (frame lines, follow not ported)
 0x00D334C0	partial	results: display driver (follow position not ported)

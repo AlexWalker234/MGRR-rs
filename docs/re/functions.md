@@ -771,6 +771,42 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00918D40` | apply linear impulse | replaced | Rapier `apply_impulse` (`PiecePhysics::apply_impulse`) |
 | `0x0118F7B0` | `hkpRigidBodyCinfo` defaults | replaced | Havok; values in `blade::physics` |
 
+### Enemy cutting (`CutInfo`, `Em0010_cutEvaluate`) and the combat log: 37 translated, 11 partial
+
+| Address | Name | Status | Notes |
+|---|---|---|---|
+| `0x00A105C0` | `CutInfo.bxm` reader | translated | `enemy::cutinfo::CutInfo::parse` |
+| `0x00A10300` | `Box` record | translated | max / min, index at `+0x20` |
+| `0x00A10470` | `ClsInfo` record | translated | clusters name box *slots*; state 0 for the named boxes (`BoxStates::whole`); the vertex mapping is not ported (bind-position membership instead) |
+| `0x00A101D0` | box state array | translated | states start at 2 |
+| `0x00A10040` / `0x00A10000` | box state / listed by index | translated | `BoxStates::state` / `listed` |
+| `0x00976700` | piece box states | partial | `BoxStates::split` (crossed = the plane parts the box's vertices) |
+| `0x00A91D70` | three bit sets | translated | `damaged` / `gone` / `present` |
+| `0x0043F830` / `0x0043F860` | damaged / gone | translated |  |
+| `0x00B392C0` | `Em0010_cutEvaluate` | translated | `cutinfo::evaluate`; motion flags 5 / 6 and `+0xE94` read as 0 |
+| `0x00B353C0` | body kind `0x4D` | translated | `EvalContext::kind_4d` |
+| `0x00ACF1D0` | pieces to classes, main piece | partial | `cutinfo::main_piece`; the `+0x20` priority and the instance lookup not |
+| `0x00B39E70` | no body piece: dies | translated | `cut_whole` |
+| `0x00B4C530` | cut kind to reaction | translated | `Soldier::cut_reaction_for`; `0xA0020` / `0x60007` as the light hit / `SetWait` |
+| `0x00B3EE20` | `0xA001A` leg cut | translated | `0x364` / `0x48F`; the reaction-time test `0x00B3B110` not |
+| `0x00B3F0B0` | `0xA001B` / `0xA001C` arm cut | translated | `0x379` (mirrored for `0xA001C`) |
+| `0x00B2F830` / `0x00B2FAA0` / `0x00B2FB40` | `0xA001D` / `0xA001E` / `0xA001F` | translated | `0x4E9`, `0x4EC` / `0x4EB`, `0x4EE` |
+| `0x00B35B80` | soldier cut entry | partial | gate = the cutter disc; record flags not read |
+| `0x00AC8CD0` / `0x00A9F890` / `0x00A1B020` | cut permission | partial | one cut per command; controller state / block not modelled |
+| `0x00AC8710` | kill registration | partial | `GameWork::kill` once per enemy; class / kind counters not |
+| `0x00C1B650` / `0x00C1B6E0` / `0x00C1B7F0` | game work hit / part / kill | translated | `crate::gamework` |
+| `0x00C2C2D0` | chain timer | translated | 6 s, kills summed, best hits |
+| `0x00C2C580` | game work frame | partial | only the chain (`0x00C2C2D0`); the stats blocks not |
+| `0x00C42A90` / `0x00C42AA0` / `0x00C1B8C0` / `0x00C42AB0` / `0x00C1B070` | readers, frame clear | translated |  |
+| `0x00CB5D80` / `0x00D2B040` | `cChainCombo` | translated | `mgrr_ui::chain::ChainCombo` |
+| `0x00D2A690` / `0x00D2A6E0` | `cChainComboParts` create / setup | partial | intro effect parts not drawn |
+| `0x00D2AC60` | parts update | partial | `0x00CB33D0` on the root not |
+| `0x00D20FD0` | `cChainComboBase`: load `hud0039` | translated |  |
+| `0x00D21060` / `0x00D13210` / `0x00D13620` / `0x00D137D0` | numbers | translated | label type-on shown at once |
+| `0x00CEAD40` | number-change glitch | partial | not drawn |
+| `0x00CB5C60` | hidden-HUD blink | partial | the flag is never set |
+| `0x00CA84A0` | HUD number format | translated | `results::hud_number` |
+
 ### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
 
 | Address | Name | Status | Rust / notes |

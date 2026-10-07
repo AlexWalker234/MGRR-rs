@@ -169,25 +169,46 @@ Stencil masks (`cUIDrawMask`) are skipped, not applied.
 A Blade Mode cut (`blade::CutQueue`, the same plane / reach as objects) that reaches a
 living enemy's box (its capsule, at least ±0.7 m):
 
-* **Soldiers**: the plane is *through the torso* when it parts the pelvis (bone 0) from
-  the chest (`0x003`) or runs within 0.15 m of either *(inferred)*. Through the torso it
-  goes **through** the soldier when it is Zandatsu-able (the stun reactions above:
-  `Em0010_cutEvaluate` `0x00B392C0` gives the cut kind `0x10` only then *(exe)*; the
-  torso test itself is inferred, `CutInfo` regions not traced): the body is skinned on the CPU at its current
-  pose (`CutSource::bake`: the WMB's batches with their bone sets,
-  `skin = bone_world × translate(-bind)`), sliced by `mgrr-cut`, and the halves become
-  Rapier pieces drawn with the soldier's own translated materials and its `css00`
-  cut-surface material. The soldier is gone (`em0010_se_dmg_spark_death`), and so are
-  its weapons. A healthy torso takes a heavy hit of 20 instead *(inferred)*. Otherwise
-  every **limb** whose joints all lie on the far side (arms `0x007` → `0x008`, `0x009`;
-  legs `0x00F` / `0x013` → knees, feet; head `0x004` → `0x005`) is cut off
-  (`docs/enemies.md`).
+* **Soldiers** (`enemy::cutinfo`, `combat::soldier_cut`): any Blade Mode cut whose cutter
+  disc (`CutCommand::in_cutter`, the `Pl001c` hit that reaches the cut entry `0x00B35B80`)
+  reaches the soldier and parts its meshes cuts it, healthy or not *(exe: the cut
+  permission `0x00A9F890` / `0x00A1B020` checks the cut controller, one cut per slash, no
+  hit points)*. The body's meshes are skinned at the pose (`CutSource::bake_with_bind`)
+  and split by the plane; each vertex belongs to the `CutInfo.bxm` boxes its bind-pose
+  position lies in, and each half gets the box states of `0x00976700` (0 whole, 1
+  crossed, 2 not in the half; crossed boxes stay crossed). `Em0010_cutEvaluate`
+  (`0x00B392C0`) judges each half: debris (`0x42000`: one core box, or no chest), armour
+  (`0x42004`) or a body piece with a cut kind (waist `0x13`..`0x1A`, chest of the R-00
+  bodies 1 / 2 / `0xA`..`0xD`, legs 4 / 5 / 8 / 9, arms 6 / 7, feet `0x11` / `0x12`, belt
+  `0x1B`, a graze `0x1E`; `0x10` over them while Zandatsu-able). The body piece with the
+  most present boxes goes on as the soldier (`0x00ACF1D0`); none: it dies whole
+  (`0x00B39E70`). The kind's reaction (`0x00B4C530`): the death kinds (and the Zandatsu
+  kind with the plane through the datsu target: the spine) slice the whole body into two
+  debris pieces (`cut_whole`); the others keep the soldier, its lost limb segments
+  (`cutinfo::SEGMENTS`: `R_arm_` / `R_arm_B` / `R_leg_` / `R_leg_B` / `R_leg_C` / `head`,
+  with their `_DEC` caps) hidden and flown off in the far half (`spawn_soldier_debris`),
+  and play `0xA001A` legs (`0x364`, kinds 8 / 9 `0x48F`), `0xA001B` / `0xA001C` arms
+  (`0x379`, mirrored), `0xA001D` (`0x4E9`), `0xA001E` feet (`0x4EC` / `0x4EB`), `0xA001F`
+  belt (`0x4EE`), then `SetWait` (legless / armless); `0x1E` is the light hit. The weapon
+  arm drops the weapon. Pieces get the debris push (`pieces::cut_push`, `0x005E1870`).
 * **Gekko**: lower legs (knee `0x052` / `0x032`, foot `0x056` / `0x036`) on the far side
   of the plane from the body are cut off (with the upper leg when the knee is too):
   hit points −20 %, the leg-cut state and the fall. Through the body (within 0.8 m of
   the root) it goes through when the Gekko is Zandatsu-able: stuck after its jump slam
   (`0x10003`, `0x00B6A370` sets the flag every frame) *(exe)*, legless or stunned
   *(inferred)*; else a 20-damage hit.
+
+### Combat log (`hud0039`) *(exe)*
+
+`cChainCombo` (`0x00D2B040`, `mgrr_ui::chain`) shows "COMBAT LOG" at (1000, 280) while
+the game work's chain runs (`crate::gamework`: a cut piece `+0x38`, a slash's hit on an
+enemy `+0x34`, a kill `+0x44` restart a 6 s timer; kills are summed into the chain while
+it runs). Its parts (`0x00D2A6E0` / `0x00D2AC60`) fade the panel in, then count each
+number up one a frame: PARTS from the first part, KILLS from the first kill (moved up
+into PARTS' row while there are none). The HITS row exists but its locator (id 1) is
+hidden at setup and nothing shows it. When the chain ends the panel plays state 1 and
+goes. DEVIATION: the intro effect sprites, the labels' type-on and the number-change
+glitch burst are not drawn.
 
 ### Weak points *(exe + inferred registration)*
 
@@ -316,7 +337,7 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 |---|---|---|---|
 | Hit tests | Havok shape casts of the attack shapes against the hit bodies | capsule / box vs the hulls' bone-space boxes, sampled segment–box distance | shapes' consumer not traced |
 | Perfect parry | the stance's Flag1 window by difficulty (exe, as here); the attacker told 4; the stun `0xA0005` follows hit flag `0x800000` | the perfect parry puts the soldier in `0xA0005`; hit records never carry `0x100` / `0x1000` | the soldier-side mapping and the record flags' producer not traced |
-| Cut permission | the Zandatsu-able flag (`+0x68C`) of the stun reactions; `CutInfo` regions for the rest | the flag (exe) for whole-body cuts, a torso test (pelvis / chest, 0.15 m) to tell them from limbs; else a 20-damage heavy hit | regions' producer not traced |
+| Cut permission | the cut controller (`0x00A1B020`: ready, one cut per slash per model, `0x00AC8E10` block); `Em0010` vt `+0x32C` player flags without the immediate-cut record bits | every Blade Mode cut that reaches the soldier (one per command); the player-flag part *inferred* to pass in Blade Mode | not traced in full |
 | Weak-point markers | `cWeakPointDisp` fed by the enemy info manager's Zan target list | Zandatsu-able enemies' datsu targets (RAY's body during the free cut, forced); lit = the aim plane within the target's size | the list's feeding for these enemies not traced |
 | Spine | gut object `BehaviorDatsu`: the target test, the bone's pose, motions + cloth, riding the piece, dropped → `naizou_syo` pickup | the test, pose, motions and riding as the exe; no cloth simulation (the `0002` pose stays rigid); in the hand: centre in the palm, the hand's rotation; glow colour through `prefogcolor_enhance`; dropped spines fall and go after 1 s | hand attach, cloth and pickups not done |
 | Zandatsu prompt | `cQTEButton` requested by game code | B (`0x2`) while a spine is within 10 m (`0x00BE6620`: hint kind 2), pad glyphs also for the keyboard | the hint switch `0x00BC8C50` ? `cQTEButton` path not followed |
@@ -326,5 +347,6 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 | Raiden reactions | `0x00C04430`: level from the hit's level byte (`<4` flinch, 4–5 `0xC5`, 6–7 `0xC6`, 8–10 `0xC9` / `0xCB`), 10 flinches → `0xC5`, 6 `0xC5` → `0xC6` | by direction, light / medium by hit level ≥ 14 | located, not translated |
 | Hit effects | per-hit effect choice (`em0010.eff`, `em0030.eff`, `core`) | core 50 / 52 / 53 / 55 / 93 as above | effect ids per hit not traced |
 | Hit-stop | parry 15 f at 0.1; `Flag0` bits 14–16 windows | the same (exe) | — |
-| Limb / leg cuts | `CutInfo.bxm` regions, `0x00B392C0` / `0x00B688A0` cut kinds | joints on the far side of the plane | regions' producer not traced |
+| Soldier cut regions | `CutInfo` clusters name each vertex's boxes; the main piece stays a skinned cut model | vertices belong to the boxes their bind position lies in; the soldier hides whole limb segments and the far half (with those segments whole) flies off; a graze (`0x1E`) separates nothing; the motion-flag kinds (`FlagsTrack` bits 5 / 6), `+0xE94`, armour (`+0xDD4` `0x200000`) and the `0xA0020` / `0x60007` reactions not used | the cut model's skinned drawing is not ported |
+| Gekko leg cuts | `0x00B688A0` cut kinds | joints on the far side of the plane | not traced |
 | UI masks | `cUIDrawMask` stencil | mask children not drawn, nothing clipped | stencil pass not done |
