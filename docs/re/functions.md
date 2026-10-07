@@ -1881,4 +1881,104 @@ What earlier rows call "the Blade Mode work" (`Pl0000 +0x7D0`, class id `DAT_01B
 | `0x00BF26F0` | `Pl0000` slot 190: instant death | not with `DAT_01BEA060 & 0x4A000400` or `+0x4E4`: neutral, action `0xDA`, `0x00B7C9C0(0)`, `vtable +0x220(10)` |
 | `0x00BF2740` | `Pl0000` slot 18: pre-update | queued events `0x00B94B00`, effect zones `0x00BC3690`; (not `DAT_01BEA094 & 0x20000`) previous velocity `+0x41B0..`, stick², GroundTest `0x00B95720`, glow `0x00BC3DC0`, `+0x27C0` / `+0x27D4` = 0, energy HUD; (not `DAT_01BEA070 & 0x40000000`) area flag, `0x00B7A090`; proxy height restore (`+0x3BA0..`) toward the proxy's `+0xF8` within 0.05; `0x00AA0C90`; frame dt `+0x910` (`0x00E049B0`), `vtable +0x3D0` / `+0x3D4`; timers −= dt (`+0x2BF0`, `+0x2BF4`, `+0x3418`, `+0x10D4`, `+0x10D8`, `+0x2C3C`, `+0x31A8`, `+0x39E4`, `+0x3854`, `+0x2C10`, `+0x31A0`, `+0x31A4`, `+0x27E4`), `+0xB90` −1; accessories `0x00B8F340`; `+0x3858` cleared without `+0xE48`; regen of 1 life every 2 s (`+0x31AC`) with `0x00416D50` once `+0x31A8` runs out; button 0 → `0x00A8D280`, `+0x392C` = 0 (3 with `0x00B7A600`); quick items `0x00BE7F50`; `vtable +0x3CC` (or `0x005912B0`); `0x00B7F530`; debug screen 0x25: the D-pad edits "ninjaRunSpeedRate" `+0x53E0` / "wallRunSpeedRate" `+0x53E4` (0.01, 0.1 with button 0x2000) |
 | `0x00BF2CC0` | `Pl0000` slot 20: post-motion update | `0x00B88E20`; with `+0x10E4`: the body capsule at bone 5 / yaw (`0x00901900`); with `+0x10F4` (no `DAT_01BEA060 & 0x4A000000`, proxy `+0x114`): every overlapping character body (flag 0x100 / 0x8000 rules) pushes Raiden out by 0.7 × normal × depth in the horizontal plane; `+0xBF0` → a 0.5 m down sweep snaps y; `0x00B93330`, `0x00B7AC20`, `0x00AA0CB0`; with `DAT_01BEA060 & 0x48000000` button `0x38` marks a target, pick-up `0x00B954D0`, fades `0x00BE9130`; bone positions 0x12 / 0x16 / 9 / 0xD stored with their previous values (`+0x40E0..+0x415C`); `vtable +0x128`, `0x008F3CB0` |
+
+### `0x00BF4E00`–`0x00BF8BD0`: light-attack openers, forced actions, the event / grab message table, missile-run inputs, constants
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BF4E00` | light-attack opener choice (from `0x00C059E0`) | `+0x2640` target: stick released → the nearest within 10 m (`0x00C4DF80`, attached `0x00B7B380`); pushed → 46° / 5 m, then 10 m (180° locked on), kept 30 frames (`+0x12A8`); the attack target (`0x00B86010(1)`); a 0.1 m cast "Xcombo Low Check" (layer 6) toward it: blocked by something else while the target is between radius + 2 and + 6 m → `0x66` (facing it); else: more than 3 lock-on parts within 2.5 m → `0x70`; 1-in-2 within 45° at 2.5..3.5 m → `0x6F`; behind (≥ 135°) → `0x61` (`+0xBF8` = 0, turn π); right / left 45°..135° → `0x61` sides 2 / 1 (turn ∓90°); between radius + 3 and + 6 m → `0x6F`; farther and in front → `0x62` |
+| `0x00BF54E0` | forced action (enemy code) | without the flag just the action; `0xC9` / `0xCA`: random `+0x940`, yaw = `+0x27EC` + π, neutral (`0xCA` shadow 0.7); `0xCB`: `vtable +0x220(10)`, neutral; action, phase 2 |
+| `0x00BF5600` | forced Blade Mode on a target (`0x00BF75D0`) | target kind `0x2020A` (RAY's part) uses the offset (310.78, 20.41, 96.59), else 0; `0x00BE8F50` |
+| `0x00BF5690` | `Pl0000` slot 84: event / grab message → action | clears the QTE-safety moves; with a sender: hit stop off, leave free run, pitch 0, layers 3..8 faded, the sender held; its lock-on part (`0x00C4E710`, or its `vtable +0x210` body) becomes the forced target for 480 frames; message 0 → `0x54` (event camera set from the relative angle: 4 presets of `0x00DB84E0` / `0x00DB8520`, 40-frame `+0x3418`), 2 → `0x54` sub 4 (60), 3 → `0x56`, 4 → `0x57`, 5 → `0x58`, 6 → `0x59`, 7 → `0x5A` (60), 0xB → `0xDC`, 0xE → `0xF8`, 0xF → `0xFC`, 0x10 → `0xDF`, 0x11 → `0xFB`, 0x1A → `0xEC`, 0x1B → `0xED`, 0x1C → `0xEE`, 0x1D → `0xF2`, 0x1E / 0x1F → `0xF0` / `0xF1`, 0x20..0x23 → `0xF4`..`0xF7`, 0x25..0x27 → `0xFD`..`0xFF`, 0x28 → `0x10B`, 0x29 → `0x10B` sub 6, 0x2A → `0x10C`, 0x2D → `0xE2`, 0x31 / 0x32 → `0xE3` / `0xE4`, 0x34..0x36 → `0x10D`..`0x10F`, 0x37..0x3F → `0x110`..`0x118`, 0x40 → `0x119`, 0x41 → `0x11A`, 0x42 → `0x11B`, 0x44..0x46 → `0x102`..`0x104`, 0x49 → `0x105`, 0x4A / 0x4B / 0x4C → `0xE6` / `0xE5` / `0xE7`, 0x51 / 0x52 → `0x100` / `0x101`, 0x57 → `0x11C`, 0x58..0x5A → `0x11D`..`0x11F`, 0x5C → `0x123`, 0x5D → `0x12A`, 0x5E → `0x125`, 0x5F → `0x12C`, 0x60 → `0x12E`, 0x61 → `0x12D`, 0x62 → `0x12F`, 0x63 → placed at (−198.5, −7.11, 494.66) facing 90°, `0x130`, 0x64 → `0x131`, 0x65 → `0x137`, 0x66..0x68 → `0x139`..`0x13B`, 0x69 → `0x13C`, 0x6A → `0x13E`, 0x6B → `0x13F` (sender told 0x6B), 0x70..0x74 → `0x106`..`0x10A`, 0x75 → `0x140`, 0x76 → `0x13D`; most of them start the QTE (`0x00BEE830`); several attach Raiden to the sender |
+| `0x00BF6B80` | input `0x3D` (on a RAY missile) | the next missile (`0x00BEC070(1)`); in phase 3 after 2 frames a jump press (or `+0x40CC` with the stick) → `0x3E` toward it; the current missile gone: jump held and a next one → `0x3E`, else `0x3F` (in phase `0xA15`) or the air fall `0xD5` |
+| `0x00BF6DA0` | input `0x3E` (jumping between missiles) | the next missile; the current one gone but a next alive → `0x3E` again; the cast "Ray Missile Run" to the current one blocked more than 4 frames (`+0x948`) → retarget `0x3E` |
+| `0x00BF88F0` | `Pl0010Constant` constructor (`0x00AC2180`, `0x00C02660`) | defaults before reading the DAT's "constant": `+0x14C` stick dead zone 300 (300² = 90000, the "pushed" threshold), `+0x150` 300, `+0x154` / `+0x158` 7, `+0x15C` 0.12, `+0x160` 0.5 (`kNeedHeightFreeFall`), `+0x164` 0.8, `+0x168` 0.1, `+0x16C` 15, `+0x170` 0.05, `+0x174` 10 |
+| `0x00BF8BD0` | Zangeki cut execute (from `0x00C05F10`) | target alive: sound stop, right-stick camera 30° / 30°, camera pitch 0, cut handler (100), energy drain × 1, target camera, `0x00C5BBB0(2)`; else time scale and shake off, end → Fall (0xB, 100), `+0x32C` = 1 |
+
+### Event-QTE types: set-ups (`0x00BE2090`) and executes (`0x00C05F10`) by the context's event type `+0x330`
+
+| Type | Set-up | Execute |
+|---|---|---|
+| 1 | `0x00BB35C0` | `0x00BB56A0` |
+| 3 | `0x00BCED60` | `0x00BF8BD0` |
+| 4 | `0x00BCEF40` | `0x00BF8E60` |
+| 5 | `0x00BB3640` | `0x00BF90C0` |
+| 6 | `0x00BB37C0` | `0x00BF9460` |
+| 7 | `0x00BB38D0` | `0x00BF9730` |
+| 8 | `0x00BCF000` | `0x00BF9C40` |
+| 9 | `0x00BB39D0` | `0x00BFA4F0` |
+| 0xA | `0x00BB3A90` | `0x00BFA7C0` |
+| 0xB | `0x00BB3B50` | `0x00BFAAC0` |
+| 0xC | `0x00BB3CA0` | `0x00BFAE40` |
+| 0xD | `0x00BB3E30` | `0x00BFB220` |
+| 0xE | `0x00BB3F80` | `0x00BFB5A0` |
+| 0xF | `0x00BCF2B0` | `0x00BFB920` |
+| 0x10 | `0x00BB40F0` | `0x00BFBD60` |
+| 0x11 | `0x00BB4240` | `0x00BFC0C0` |
+| 0x12 | `0x00BB43B0` | `0x00BFC480` |
+| 0x13 | `0x00BB4470` | `0x00BFC7B0` |
+| 0x14 | `0x00BB4560` | `0x00BFCA80` |
+| 0x15 | `0x00BB4630` | `0x00BFCE20` |
+| 0x16 | `0x00BB5300` | `0x00BFF080` |
+| 0x17 | `0x00BB4700` | `0x00BFD0E0` |
+| 0x18 | `0x00BB4850` | `0x00BFD4B0` |
+| 0x19 | `0x00BB49C0` | `0x00BFD870` |
+| 0x1A | `0x00BB4BA0` | `0x00BFDF60` |
+| 0x1B / 0x1C | `0x00BB4C70` | `0x00BFE2D0` |
+| 0x1D | `0x00BB4D80` | `0x00BF0C10` |
+| 0x1E | `0x00BB4F80` | `0x00BFE5E0` |
+| 0x1F | `0x00BB50E0` | `0x00BFE970` |
+| 0x20 | `0x00BB5240` | `0x00BFED00` |
+| 0x21 | `0x00BB53D0` | `0x00BFF3B0` |
+| 0x22 | `0x00BB5510` | (default) |
+| 0x23 | `0x00BB3700` | (default) |
+| 0x24 | `0x00BB4A90` | `0x00BFDBD0` |
+| other | `0x00BB55E0` | `0x00BFF6B0` |
+
+Which types R-00 uses is set by the enemies (RAY's part events use the part kinds `0x20200` / `0x2020A`); not traced here.
+
+### `0x00BF8E60`–`0x00BFB5A0`: event-QTE executes (types 4..0xE)
+
+Every execute: target held in `+0x30` (alive unless its `+0x87C`), `_DAT_01BEA9A0` = 1, `0x00BBC310`; while the target holds: sound stopped, the right-stick camera `0x00BCF3E0` (axes / limits per type, 30° / 30° mostly), pitch `0x00B8BB40`, Raiden `+0x378` = 0, energy drain `0x00BF24F0(1)`, the target camera unless context `+0x2F4`, a HUD prompt `0x00C5BBB0(flags)`; when it ends: `+0x500` = 0, camera / time scale reset, hit stop off, proxy on (layer 6), Fall (0xB, 100), context `+0x32C` = 1, `0x00B7AA80`.
+
+| Address | Type | Specifics |
+|---|---|---|
+| `0x00BF8E60` | 4 | stick camera 30° / 30°, energy drain, target camera |
+| `0x00BF90C0` | 5 | the target's bone `+0x3C` frame drives its position / angles (`vtable +0x7C`); a cut flag `0x00E3A1A0(0, 0x1000, 1)`; ends when no cut flag (context `+0x2F4..+0x304`, `+0x5D8`) is set; prompt 0x10; blade effects length 5 |
+| `0x00BF9460` | 6 | sound off; follow camera `0x00BB5830`, `+0xCC` += 1, `vtable +0x220(2)`, the cut handler `0x00BE6620(100)`, target list `0x00BD5F40(35, −40)`; prompt 0x2000; ends facing `+0x1B4` |
+| `0x00BF9730` | 7 | as 6 without the follow camera; a cut (`0x00BE6620`) makes the target `0x00A8CB60(4)`; on the end: shake / time scale off, proxy on; with `+0x1180` Raiden is placed at (0.4339, 0, −4.524) in the pair frame `+0x1140` unless the cast "`Pl0000::em0080Qte2SafeCheck`" hits (then −1.5 m); context `+0x360` reset |
+| `0x00BF9C40` | 8 | proxy teleported each frame; for a live target (not kind `0x20110`) whose screen box contains the view centre, Raiden drifts toward it by 1 % of the offset (1.5 m view distance − 0.005 × frames); `vtable +0x220(10)`; no cut → pitch 30°, target camera, prompt 0x2000, blade length 5, the target's position kept `+0x1F0`; a cut → Raiden placed at bone 5 height, facing `+0x1C0`, radius 1.9, proxy teleported, layer 6 faded, `vtable +0x314`; the end puts Raiden 0.1 m above `+0x1F0`, proxy layer 0x20, Fall, `0x00A8CA50(0xE, 1)`, `0x00DA0D70`; `+0x200` = 1, `DAT_01BEA060 &= ~8` |
+| `0x00BFA4F0` | 9 | as 4 with sound off and `0x00DA0D70` at the end |
+| `0x00BFA7C0` | 0xA | as 4 with the cut handler; time scale / shake off at the end |
+| `0x00BFAAC0`, `0x00BFAE40`, `0x00BFB220`, `0x00BFB5A0` | 0xB, 0xC, 0xD, 0xE | first phase `+0x40`: wait for the motion's end, then slow `0x00BBC0E0(0.3, 180, 1, 0.1)`, `0x00BBC2A0`, child state `0x36` (Hold; `0x3D` Idle for 0xC), context `+0x5D4` = 0; then as 0xA (0xC with the follow camera, list (35, −40) and blade length 4 for target kind `0x20170`); the end faces Raiden forward and clears the hit stop (`0x00B85350(0, 1, 1, 0, 0, 0.1)`) |
+
+### `0x00BFB920`–`0x00BFE5E0`: event-QTE executes (types 0xF..0x1E)
+
+Same frame as above; the per-type differences:
+
+| Address | Type | Specifics |
+|---|---|---|
+| `0x00BFB920` | 0xF | a cut (`0x00BE6620`) sets context `+0x2F4` and places Raiden 1.5 m up along his up vector facing his yaw; at the end Raiden is put 0.5 m in front of the target facing it, hit stop cleared, time scale / shake off, the Blade Mode camera's `+0x8D0` = 0, `+0x10F4` = 1 |
+| `0x00BFBD60` | 0x10 | waits for the motion's end, slow (0.3, 180), child 0x36; target camera `0x00BD7600`, prompt 2; `0x00DA0D70` at the end |
+| `0x00BFC0C0` | 0x11 | first phase: button `0xB` starts the slow and child 0x36 (`0x00E25500(0)`); until the motion ends the target follows Raiden (`vtable +0x7C`); then the follow camera, cut handler, list (35, −40), prompt 2 |
+| `0x00BFC480` | 0x12 | the HUD button set `+0x3DF4` / `+0x3DF8` from context `+0xF4` / `+0xF8` (or `+0xFC` / `+0x100` while object `0x20020` holds button `0xB`); runs while the target's motion is before frame 28, its action is not 5 and that button is not held: `0x00546E40`, follow camera, cut handler, list (35, −40), `0x00B8BBB0(0)`, prompt 0x10; the end faces Raiden backwards (yaw + π) |
+| `0x00BFC7B0` | 0x13 | follow camera, cut handler, list (35, −40), `+0x378` = −10°, prompts 2 and 0x10 |
+| `0x00BFCA80` | 0x14 | with context `+0x334`: `+0x500` = 1 and, once (`+0x1E0`), `+0x341C` = 1 with a hit stop (10, 0.05, 0.05, 0.3); ends when the target is idle (`0x00B83E50`) or gone: the HUD buttons from `+0xFC` / `+0x100` (else `+0xF4` / `+0xF8`), slow / shake off; prompt 0x10 |
+| `0x00BFCE20` | 0x15 | plain; ends facing `+0x1B4` with slow / shake off |
+| `0x00BFD0E0`, `0x00BFD4B0` | 0x17, 0x18 | the first phase keeps the target on Raiden until the motion ends, then slow (0.3, 180), child 0x36, `0x00E25500(0)`; target camera, prompt 2; the end clears the hit stop and `0x00DA0D70` |
+| `0x00BFD870`, `0x00BFDF60` | 0x19, 0x1A | proxy teleported each frame; prompt (default flags); 0x1A: blade length 5; at the end the target is placed on Raiden (0x1A: and its proxy teleported), slow / shake off, the Blade Mode camera's `+0x8D0` = 0, `0x00DA0D70` |
+| `0x00BFE2D0` | 0x1B / 0x1C | plain with blade length 5; the end sets the Blade Mode camera value 1 |
+| `0x00BFE5E0` | 0x1E | ends when the target is gone / `+0x87C` / `0x005AD6C0` (HUD buttons `+0xFC` / `+0x100`, slow / shake off) or `0x005AD690` (buttons `+0xF4` / `+0xF8`); else follow camera, cut handler, list (35, −40), prompt 0x10; the end `0x00B92CC0` |
+
+### `0x00BFE970`–`0x00C02660`: last event-QTE executes, ZangekiIntercept execute, Raiden's init
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BFE970` | event type 0x1F execute | as type 0x1E |
+| `0x00BFED00` | type 0x20 | ends when the target goes, or `DAT_01DC08B8` with a `+0xE38` press (HUD buttons from context `+0xF4` / `+0xF8`, else `+0xFC` / `+0x100`); follow camera, cut handler, list (35, −40), prompt 0x10; slow / shake off and `0x00B92CC0` at the end |
+| `0x00BFF080` | type 0x16 | plain; the end places Raiden at (72.5, 117, −39) facing −90° and teleports the proxy |
+| `0x00BFF3B0` | type 0x21 | bones −1 and 0 flagged 0x1000; plain; the end sets the Blade Mode camera value 1 |
+| `0x00BFF6B0` | default type | plain |
+| `0x00BFF980` | ZangekiIntercept execute | no energy → leave (`0x00B92BE0(100, 1)`); a right-stick push past 100 → manual (`+0x34`); auto-aim (not manual): pitch toward the held target (its position kept in context `+0x580`), else the list `0x00C58E90` (reach × 1.2 × 30, 45°), else the kept point; with nothing, pitch −10° and (with `DAT_01D61924` = 0) the 300-frame timer `+0x30` ends the intercept (context `+0x2FC` = 0); the Blade Mode camera's value 3.96 with object `0x2070A`, else distance to the target × 0.33; prompt 0x10, target camera, list (35, −60), the time handler `0x00BBC310`, energy drain |
+| `0x00C02660` | `Pl0000` slot 16: Raiden's init | costume `0x11060` loads `DAT_016A2C68` (`0x00E2C500`) and hides its "`DAT_016A2C5C`" meshes; flags (`+0x4C0 \|= 0x10`, `+0x364 \|= 0x100000`), `+0x460` = 0.1, collision shape settings; motion set-up (`0x00AA3EB0`, `0x00AA9080(0x10, 3)`, `0x00AC2010`); three cloth / physics bodies (`0x00D7DEA0` types 0x10 / 3 / 1 with 1.1 / 0.7, 1.9 / 0.9, 1.3 / 0.3); lists (`0x00410540` 0x40 / 0x20 / 0x40, `0x00B88C50`, `0x00B88D30`, `0x008609B0`); pad index `+0x2564` = `+0x4A0`; registers globally (`0x00B84B90`); the proxy `0x008EC660(height 1.8, radius 0.35, 15, 20, 0xC8, 6)` into `+0x764`, layers 4, gravity fields, its gravity × 0.75; first unit 4 (`0x460` with `DAT_01BEA090 & 0x10`, `0x46D` with `0x00416D50(0x1B)`); bones `0xF00` / `0x710` flagged; sound bits, action 0, the model set-up `0x00BBD320`, button masks `0x00B79E20`, `vtable +0x314`, `0x00A8EDF0(500)`; resets many fields (`+0x37E4` = 300, `+0x2318` = 500, `+0xE00` / `+0xE04` = 1, `+0x894` = −0.01, `+0x8A8` = 0.01, `+0x3190` = 180, `+0xF44` = 500, …); a block of battle-parameter values (`0x00B7EDD0(id)`, ids 0xD6..0xF9 into `+0x3374..+0x340C`; defaults 90, 20, 0.25, 1, 3, 0.16, 0.24, 0.25, 100, 360, 2, 0.01, 45, …, 0.6, 0.4°, 0.4°, 12, 0.05, 1°, 0.02, 0.5) and more (ids 0x18C..0x19D: `+0x1E40` max-life step, `+0x3410` / `+0x3414` multipliers, `+0x3198` / `+0x319C`, `+0x279C` = s × 60, `+0x27A0`, `+0x26C4..+0x26D0`, `+0x3BB4`; 0x192 / 0x193 squared → `+0x27B8` / `+0x27BC`; 0xCF / 0xF7 / 0xFB..0x104 table values → `+0x3E04..+0x40B4`); life / energy `0x00BE8060`; look-at controllers (bone 7 limits ±90° / ±180°, 60°; bone 5 ±20° / ±60°); the state machine factory and context (0x5E0) into `+0x7D4` / `+0x7D0`; motion layers (`+0x3CE0` = 0xB..0xD, `+0x3DE0` = 7..9); the free-run analyzer (0x1C10) into `+0x4268`; `Pl0010Constant` (0x178) into `+0x40D4` (turn params from `+0x16C` / `+0x168` / `+0x154`); `+0x1424` / `+0x1420` sheath bones; the slot listeners `SlashStartSlotPl0010` (events 0x11, 0xE) and `GetMoneySlotPl0010` (0xE); `vtable +0x3E0(200)`; the ground-check shape (radius 0.3); `+0x53E0` / `+0x53E4` = 0.9 / 0.8 (ninja-run / wall-run speed rates); "headHitCheck" and "qteCheck" (5 m) shapes; "vrWallCheck" object `0x44000` |
 <!-- raiden-pass:end -->

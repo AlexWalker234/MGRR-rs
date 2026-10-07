@@ -6141,49 +6141,49 @@
 0x00BF26F0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2740	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2CC0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BF4E00	not started	
-0x00BF54E0	not started	
-0x00BF5600	not started	
-0x00BF5690	not started	
-0x00BF6B80	not started	
-0x00BF6DA0	not started	
+0x00BF4E00	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF54E0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF5600	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF5690	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF6B80	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF6DA0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF75D0	partial	
-0x00BF88F0	not started	
+0x00BF88F0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF89B0	partial	raiden: ZangekiChance execute (forced exit on no energy / slow out, timer hold; target camera 0x00BBB050, enemy marks 0x00BBC000 not)
-0x00BF8BD0	not started	
-0x00BF8E60	not started	
-0x00BF90C0	not started	
-0x00BF9460	not started	
-0x00BF9730	not started	
-0x00BF9C40	not started	
-0x00BFA4F0	not started	
-0x00BFA7C0	not started	
-0x00BFAAC0	not started	
-0x00BFAE40	not started	
-0x00BFB220	not started	
-0x00BFB5A0	not started	
-0x00BFB920	not started	
-0x00BFBD60	not started	
-0x00BFC0C0	not started	
-0x00BFC480	not started	
-0x00BFC7B0	not started	
-0x00BFCA80	not started	
-0x00BFCE20	not started	
-0x00BFD0E0	not started	
-0x00BFD4B0	not started	
-0x00BFD870	not started	
+0x00BF8BD0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
+0x00BF8E60	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BF90C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BF9460	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BF9730	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BF9C40	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFA4F0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFA7C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFAAC0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFAE40	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFB220	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFB5A0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFB920	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFBD60	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFC0C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFC480	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFC7B0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFCA80	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFCE20	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFD0E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFD4B0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFD870	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFDBD0	partial	event `0x24` execute
-0x00BFDF60	not started	
-0x00BFE2D0	not started	
-0x00BFE5E0	not started	
-0x00BFE970	not started	
-0x00BFED00	not started	
-0x00BFF080	not started	
-0x00BFF3B0	not started	
-0x00BFF6B0	not started	
-0x00BFF980	not started	
+0x00BFDF60	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFE2D0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFE5E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFE970	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFED00	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF080	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF3B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF980	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFFF20	partial	
-0x00C02660	not started	
+0x00C02660	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
