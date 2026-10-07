@@ -207,8 +207,25 @@ translated (`caution::SearchStack`) but not fed, and the reader of the entries' 
 0 (`0x00B2EC00`). Not translated: the noise test (`0x00C46EF0`: noise sources'
 sweeps within 10 m; the sources' writers not traced).
 
-**Hits** (`Em0010_onHit` `0x00B4DDD0`, the parts R-00 needs): hit points down, battle at
-once, death at 0. Otherwise the reaction is knock-down (launch), heavy, or light. The hit
+**Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
+hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
+bits). Kinds 0 / 1 / 2 / 0x1B0 / 0x147 are ignored. In the guard stance (`0x110001..3`)
+a blow below level 6 (any level at rank 2) is blocked: the soldier faces Raiden and plays
+the block `0x110002` up to the limit (`+0x1740` < 1 at rank 2, else 2), then the counter
+`0x110003` (unit `0x483`, flag 10 → the counter slash `0x10003`). The rank `+0x1B60`
+comes from the difficulty (Hard 1, Very Hard / Revengeance 2, `0x00B50E00`). Otherwise a
+guard roll (kinds 0x4A..0x4C, 0x10 / 0x30 / 0x32..0x35 by rank) takes no damage and
+guards; the damage lands, `+0x90` bit 0x1000 kills outright, death at 0 (a Zandatsu-able
+soldier keeps reeling). The reaction is the last request of: the light hits (`0xA0000`,
+every second `0xA000A`; not under motion flag 0x10 or guard flags 5 / 6), kinds 0x42 /
+0x63 / 0x44 → `0xA000A`, 0x3B → `0xA0017`, 0x3E → `0xA0018`, 0x46 / `+0x90` 0x8000000 →
+the launch `0xA0012`, 0x34 / 0x40 → `0xA000F`, `+0x90` 0x2000000 → knock-down `0xA0004`,
+0x800000 → `0xA0005`, 0x1000000 → thrown `0xA000C`, kinds 0x4B / 0x4C → lifted `0xA0014`
+(or the guard), `+0x8C` 0x800 → down and up `0xA0015`, `+0x90` 0x80000000 / 0x40000000 /
+0x20000000 / 0x80000 → `0xA0017` / `0xA0018` / blown away `0xA0019` / heavy `0xA0001`.
+The light hits' thinks (`0x00B3CA20` / `0x00B3DD80`) try the guard chance `0x00B3AF80`
+(faced, every 4..9th time on Normal: parameters `0x69` + rand(`0x6A`)), and the step-away
+think guards 1 in 4. The stagger meter `+0x174C` is counted but never read. The hit
 direction is taken relative to the facing (`+0x914`) and picks the motion: light front
 `0x195..0x197`, back `0x198/9`, sides `0x19A/B` / `0x19C/D`; heavy `0x19F` (back) /
 `0x1A0` / `0x1A1` / `0x1A2`. These come from the exe's windows (45°..135°; back = d² ≥ (π/2)²
@@ -330,7 +347,8 @@ Raiden twice a second.
 | Notice | action 4 runs to the noticed point (`0x2C` / `0x2D`) | looks; the manager's meter decides battle | run-to not traced |
 | Brain | `Em0010_thinkBlade` with the caution manager's group tactics, paths | the blade branch (simplified `canAttack`: own cooldown + one attacker at a time) | tactics not traced |
 | Gun thinks | `0x00B57760` / `0x00B57F20` with cover, side walks, run-ups | wait / walk / run toward the target, bursts and rockets when they may shoot | partly traced |
-| Projectiles | `BehaviorBulletBase`, the bullet pool, flying along the gun bone | the exe's speeds, drag, ranges, spreads, damage, rocket homing (`gun.rs`); aimed at Raiden; the rifle sweep 0.05 m, 3 m blast, tracer streaks | the aim node as the exe (`update_aim`, `play_aim`), its target point Raiden + 1.2 m inferred; the recoil layer not; `"balkan"` sweep size and the blast not traced |
+| Projectiles | `BehaviorBulletBase`, the bullet pool, flying along the gun bone | the exe's speeds, drag, ranges, spreads, damage, rocket homing (`gun.rs`); aimed at Raiden; the rifle sweep 0.05 m, 3 m blast, tracer streaks | the aim node as the exe (`update_aim`, `play_aim`), its target point Raiden + 1.2 m inferred; the shot layers `0x325` / `0x327` on layer 2 end with their motion (flag 0x10 not decoded); `"balkan"` sweep size and the blast not traced |
+| Soldier hits | `Em0010_onHit` in full | the blade soldier's branches (`Soldier::on_hit`); not: armour strips, the shield guard, hit stops on a block / hit, the legless `0x6000x` reactions, the dead soldiers' reactions (`0x00B3C880`), `0xA000D` / `0xA0007`, Raiden's busy tests (taken as idle), the block's −0.2 m push, the launch's horizontal speed `+0xA24`; a dying soldier ends its reaction by dying | not traced / no R-00 record reaches them |
 | Gekko turns | side by the target's angle | turn motion `0x3F` for the target on the left, `0x42` on the right | sides not verified |
 | Group alert | messages 1 / 2 to the corps (`0x00A85670`, handler `0x00B403F0`) | the same, delivered next tick; the sight sharing `0x00A88C40` | the queue's dispatch; the comrade flag `+0xDD8` 0x200000 taken as "in battle" |
 | Difficulty | `Difficulty` bits, battle parameter columns | bit *n* = difficulty *n* (0 Easy .. 4 Revengeance) | inferred from the data |

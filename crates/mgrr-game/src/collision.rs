@@ -441,10 +441,18 @@ impl CollisionWorld {
         n
     }
 
-    /// The battle areas' electromagnetic barriers (`<room>_bar_*`, e.g.
-    /// `ra03_bar_ATARI_COL`).
+    /// The electromagnetic barrier bodies of battle area `area`: their
+    /// names hold `_BA%03d` or `_ba%03d` (`BattleRegionManagerImplement`
+    /// `0x00401DE0` / `0x00401980` → the room bodies by name `0x009357C0`),
+    /// e.g. `ra03_bar_ATARI_COL._BA001`.
+    pub fn battle_area(b: &BodyInfo, area: u32) -> bool {
+        b.name.contains(&format!("_BA{area:03}")) || b.name.contains(&format!("_ba{area:03}"))
+    }
+
+    /// Any battle area's barrier body (`_BA` / `_ba` and three digits).
     pub fn barrier(b: &BodyInfo) -> bool {
-        b.name.contains("_bar_")
+        let n = b.name.as_bytes();
+        n.windows(6).any(|w| (w[..3] == *b"_BA" || w[..3] == *b"_ba") && w[3..].iter().all(u8::is_ascii_digit))
     }
 
     /// Switches the bodies `pick` accepts on or off; how many changed.
