@@ -47,6 +47,12 @@ pub struct AnimUnit {
     pub cancel_start: i32,
     pub cancel_valid: i32,
     pub mirror: bool,
+    /// `cancelToLanding` (the map record's `[10]`, `FUN_008D7F90`): 0 = a
+    /// landing keeps this motion (`LandingStatePl0010_enter`).
+    pub cancel_to_landing: bool,
+    /// `cancelToFreeFall` (`[9]`, `FUN_008D7F50`): 0 = a free fall waits
+    /// for this motion to end (`FreeFallStatePl0010_enter`).
+    pub cancel_to_free_fall: bool,
     /// The object whose motion this is (`other`, −1 = the map's own): a
     /// boss's map lists the paired motions of its partner, e.g. RAY's
     /// `0x10E` → `Pl0010_9060` for Raiden (`other` = `0x20010`).
@@ -93,6 +99,8 @@ impl AnimationMap {
                     cancel_start: i("cancelStartFrame", -1),
                     cancel_valid: i("cancelValidFrame", 0),
                     mirror: i("mirror", 0) != 0,
+                    cancel_to_landing: i("cancelToLanding", 1) != 0,
+                    cancel_to_free_fall: i("cancelToFreeFall", 1) != 0,
                 },
             );
         }
@@ -532,6 +540,79 @@ pub struct AnglePose {
     pub amount: f32,
 }
 
+/// `Animation::Motion::NodeRingBlend` (`0x00E2F750`): the weight of each
+/// child `(x, angle°, y)` for the node's parameters. The cell is
+/// `floor(x)`, `floor(y)`; a child outside it weighs 0. Each of the cell's
+/// four corners (index `dx + 2·dy`) weighs bilinearly; inside a corner the
+/// children are placed on a ring by their angle: with `d` the child's angle
+/// minus the parameter (radians, wrapped to ±π, `0x00DDBA30`), the corner's
+/// nearest child below (`d ≤ 0`) and above (`d > 0`) share its weight
+/// linearly, `(|lo| + |hi| − |d|) / (|lo| + |hi|)`; a corner missing either
+/// side gives each of its children the full corner weight.
+pub fn ring_blend_weights(children: &[(f32, f32, f32)], x: f32, angle: f32, y: f32) -> Vec<f32> {
+    let (fx, fy) = (x.floor(), y.floor());
+    let wrap = |mut a: f32| {
+        while a < -std::f32::consts::PI {
+            a += std::f32::consts::TAU;
+        }
+        while a > std::f32::consts::PI {
+            a -= std::f32::consts::TAU;
+        }
+        a
+    };
+    let corner = |c: &(f32, f32, f32)| {
+        let (dx, dy) = (c.0 - fx, c.2 - fy);
+        ((0.0..=1.0).contains(&dx) && (0.0..=1.0).contains(&dy)).then(|| dx as usize + 2 * dy as usize)
+    };
+    let diff = |c: &(f32, f32, f32)| wrap(c.1.to_radians() - angle.to_radians());
+    // Per corner: (nearest below, nearest above).
+    let mut bounds: [(Option<f32>, Option<f32>); 4] = [(None, None); 4];
+    for c in children {
+        if let Some(i) = corner(c) {
+            let d = diff(c);
+            if d > 0.0 {
+                if bounds[i].1.is_none_or(|h| d < h) {
+                    bounds[i].1 = Some(d);
+                }
+            } else if bounds[i].0.is_none_or(|l| l < d) {
+                bounds[i].0 = Some(d);
+            }
+        }
+    }
+    let (tx, ty) = (x - fx, y - fy);
+    let cw = [(1.0 - tx) * (1.0 - ty), tx * (1.0 - ty), (1.0 - tx) * ty, tx * ty];
+    children
+        .iter()
+        .map(|c| {
+            let Some(i) = corner(c) else { return 0.0 };
+            let d = diff(c);
+            let w = match bounds[i] {
+                (Some(lo), Some(hi)) => {
+                    if d < lo || d > hi {
+                        0.0
+                    } else {
+                        let s = lo.abs() + hi.abs();
+                        if s <= 0.0 { 1.0 } else { (s - d.abs()) / s }
+                    }
+                }
+                _ => 1.0,
+            };
+            cw[i] * w
+        })
+        .collect()
+}
+
+/// A ring blend node playing over `cur` (Blade Mode's `ZangekiMove` /
+/// `ZangekiMoveCircle`): its children share one frame; their weighted pose
+/// is laid over what is below by the weights' sum. Partial motions (the
+/// move's legs) keep the bones they do not animate from below.
+#[derive(Clone)]
+pub struct RingPose {
+    pub tracks: Vec<Track>,
+    pub weights: Vec<f32>,
+    pub frame: f32,
+}
+
 /// Plays motions with cross-fades and reports root motion, sounds and
 /// windows per step.
 #[derive(Default)]
@@ -548,6 +629,8 @@ pub struct MotionPlayer {
     pub lean: Option<Lean>,
     /// Blade Mode's held-blade pose over `cur` (set every tick while held).
     pub angle_pose: Option<AnglePose>,
+    /// Blade Mode's move ring blends over `cur`, in order.
+    pub rings: Vec<RingPose>,
     /// Blend the root motion through cross-fades too (Raiden).
     pub blend_root: bool,
     /// `Skeleton::mirror_map` of the skeleton posed last.
@@ -561,17 +644,78 @@ pub struct MotionPlayer {
     /// 3..5, e.g. the ninja run's slashes `3F60` / `3F61` on layer 4): its
     /// bones replace the pose, it has no root motion and ends by itself.
     pub overlay: Option<Track>,
+    /// The layers the exe starts beside the main one (`FUN_00AA4080(unit,
+    /// layer, blend, ..)`: the ninja run's hip twist `3F62` / `3F63` /
+    /// `3F66` on layer 5, the helper offset `0F01` on layer 2 / 3): they
+    /// hold their last frame until faded (`FUN_00A94BC0(layer, time)`).
+    pub aux: Vec<AuxLayer>,
+    /// Blend-in frames of `overlay`.
+    overlay_blend: f32,
+    /// The exe layer `overlay` stands for (3 the sheathe, 4 the slashes):
+    /// aux layers below it are applied before it.
+    pub overlay_layer: u8,
+}
+
+/// A supplementary motion layer (`MotionPlayer::aux`).
+#[derive(Clone)]
+pub struct AuxLayer {
+    /// The exe's layer number (applied in ascending order).
+    pub layer: u8,
+    pub track: Track,
+    /// Frames played since it started (for the blend-in).
+    age: f32,
+    /// Blend-in frames (the third argument of `FUN_00AA4080`, × 60).
+    blend_in: f32,
+    /// Fading out: (elapsed, duration) in frames.
+    fade: Option<(f32, f32)>,
+}
+
+impl AuxLayer {
+    fn weight(&self) -> f32 {
+        let w_in = if self.blend_in > 0.0 { (self.age / self.blend_in).min(1.0) } else { 1.0 };
+        let w_out = self.fade.map_or(1.0, |(e, d)| if d > 0.0 { 1.0 - (e / d).min(1.0) } else { 0.0 });
+        w_in * w_out
+    }
 }
 
 impl MotionPlayer {
-    /// Starts an upper-body layer motion (replacing any running one).
-    pub fn play_overlay(&mut self, track: Track) {
+    /// Starts an upper-body layer motion (replacing any running one),
+    /// blended in over `blend_frames` (the blend argument of
+    /// `FUN_00AA4080`; 0 = the inferred 2-frame ramp).
+    pub fn play_overlay(&mut self, track: Track, blend_frames: f32) {
+        self.overlay_blend = if blend_frames > 0.0 { blend_frames } else { 2.0 };
         self.overlay = Some(track);
     }
 
     /// The layer motion's name, if one plays.
     pub fn overlay_name(&self) -> Option<&str> {
         self.overlay.as_ref().map(|t| t.name.as_str())
+    }
+
+    /// Starts `track` on aux layer `layer` (replacing what it plays),
+    /// blended in over `blend_frames`.
+    pub fn play_aux(&mut self, layer: u8, track: Track, blend_frames: f32) {
+        self.aux.retain(|a| a.layer != layer);
+        let pos = self.aux.iter().position(|a| a.layer > layer).unwrap_or(self.aux.len());
+        self.aux.insert(pos, AuxLayer { layer, track, age: 0.0, blend_in: blend_frames, fade: None });
+    }
+
+    /// Fades aux layer `layer` out over `frames` (`FUN_00A94BC0`; 0 = at
+    /// once).
+    pub fn fade_aux(&mut self, layer: u8, frames: f32) {
+        if frames <= 0.0 {
+            self.aux.retain(|a| a.layer != layer);
+        } else if let Some(a) = self.aux.iter_mut().find(|a| a.layer == layer && a.fade.is_none()) {
+            a.fade = Some((0.0, frames));
+        }
+    }
+
+    /// Fades every aux layer out.
+    pub fn fade_all_aux(&mut self, frames: f32) {
+        let layers: Vec<u8> = self.aux.iter().map(|a| a.layer).collect();
+        for l in layers {
+            self.fade_aux(l, frames);
+        }
     }
 
     /// Starts `track` (its frame may be preset), cross-fading over
@@ -663,6 +807,15 @@ impl MotionPlayer {
                 self.overlay = None;
             }
         }
+        for a in &mut self.aux {
+            let rate = a.track.seq.speed_at(a.track.seconds());
+            advance_track(&mut a.track, frames * rate, None, None);
+            a.age += frames;
+            if let Some((e, _)) = &mut a.fade {
+                *e += frames;
+            }
+        }
+        self.aux.retain(|a| a.fade.is_none_or(|(e, d)| e < d));
         if let Some((t, elapsed, dur)) = &mut self.fade {
             let d = advance_track(t, frames, None, None);
             *elapsed += frames;
@@ -735,6 +888,36 @@ impl MotionPlayer {
                 self.side = side;
             }
         }
+        for r in &self.rings {
+            let total: f32 = r.weights.iter().sum();
+            if total > 1e-5 {
+                let mut acc: Option<Pose> = None;
+                let mut sum = 0.0;
+                for (t, &w) in r.tracks.iter().zip(&r.weights) {
+                    if w <= 1e-5 {
+                        continue;
+                    }
+                    let last = t.last_frame().max(1.0);
+                    // Over what is below: the move's leg motions animate
+                    // the root bone but not the upper body.
+                    let mut p = out.clone();
+                    t.motion.sample_over(skeleton, r.frame.rem_euclid(last), &mut p);
+                    sum += w;
+                    acc = Some(match acc {
+                        None => p,
+                        Some(a) => {
+                            let mut b = Pose::default();
+                            b.blend_from(&a, &p, w / sum);
+                            b
+                        }
+                    });
+                }
+                if let Some(a) = acc {
+                    let stance = out.clone();
+                    out.blend_from(&stance, &a, total.min(1.0));
+                }
+            }
+        }
         if let Some(h) = &self.angle_pose {
             let frame = h.angle.clamp(0.0, h.near.last_frame());
             let mut near = Pose::default();
@@ -764,13 +947,33 @@ impl MotionPlayer {
             let to = out.clone();
             out.blend_from(&from, &to, *elapsed / *dur);
         }
+        for a in self.aux.iter().filter(|a| a.layer < self.overlay_layer.max(1)) {
+            let w = a.weight();
+            if w > 1e-4 {
+                let under = out.clone();
+                let mut over = out.clone();
+                a.track.motion.sample_over(skeleton, a.track.frame, &mut over);
+                out.blend_from(&under, &over, w);
+            }
+        }
         if let Some(o) = &self.overlay {
-            // Blended in over 2 frames and out over the last 6 (the layer
-            // weights the exe eases, `0x00A94BC0`; *inferred* lengths).
-            let w = (o.frame / 2.0).min((o.last_frame() - o.frame) / 6.0).clamp(0.0, 1.0);
+            // Blended in over its blend frames (2 when the exe passes 0)
+            // and out over the last 6 (the exe fades the layer when it
+            // ends, `0x00A94BC0`; the fade-out length is *inferred*).
+            let w = (o.frame / self.overlay_blend.max(1.0)).min((o.last_frame() - o.frame) / 6.0).clamp(0.0, 1.0);
             let under = out.clone();
             let mut over = out.clone();
             o.motion.sample_over(skeleton, o.frame, &mut over);
+            out.blend_from(&under, &over, w);
+        }
+        for a in self.aux.iter().filter(|a| a.layer >= self.overlay_layer.max(1)) {
+            let w = a.weight();
+            if w <= 1e-4 {
+                continue;
+            }
+            let under = out.clone();
+            let mut over = out.clone();
+            a.track.motion.sample_over(skeleton, a.track.frame, &mut over);
             out.blend_from(&under, &over, w);
         }
         self.scratch = scratch;

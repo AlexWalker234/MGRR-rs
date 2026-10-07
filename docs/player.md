@@ -107,9 +107,9 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Act | Exe | Motions (map id → `pl0010_xxxx`) |
 |---|---|---|
 | Idle | Idle 0x11 (`IdleStatePl0010_enter` `0x00BAB440`) | 4 `0000` sheathed, 5 `0200` drawn |
-| Walk | Walk 0x2C (`0x00BB2550`) | 29/28 `0010`/`0210` start, 31/30 `0011`/`0211` loop |
-| Run | Run 0x24 (`0x00BB0D60`) | 18/17 `0020`/`0220` start, 20/19 `0021`/`0221` loop (6.05 m/s root motion) |
-| Stop | walk / run stops | 34/32 `0012`/`0212`; 25/26 `0022`/`0023`, 23/24 `0222`/`0223` by foot |
+| Walk | `Pl0000` action 2 (`0x00BBEF10`, input `0x00C0ED60`) | 29/28 `0010`/`0210` start (blend 10), 31/30 `0011`/`0211` loop (blend 2) |
+| Run | `Pl0000` action 3 (`0x00BD9660`, input `0x00C0EEF0`); from the ninja run / a landing the state machine's Run 0x24 (`0x00BB0D60`) | 18/17 `0020`/`0220` start (blend 10), 20/19 `0021`/`0221` loop (blend 2; 6.05 m/s root motion) |
+| Stop | the walk / run actions' step 4 | walk 34/35 `0012`/`0013`, drawn 32/33 `0212`/`0213` (blend 10); run 25/26 `0022`/`0023`, drawn 23/24 `0222`/`0223` (blend 5); by foot |
 | NinjaRun | Dash 10 (`0x00BC9C70`, execute `0x00BDD4E0`) | 54 / 55 `6000` start, gear 2 loop 59 / 60 `6001` (+ mirror, 11.56 m/s), gear-up 61 / 62 `6010` / `6018`, gear 3 loop 64 / 65 `6011` (+ mirror), lean sides 67 / 68 `6002` / `6003` (gear 2), 69 / 70 `6012` / `6013` (gear 3) |
 | NinjaStop | Idle from Dash (`0x00BAB310`) | gear 3: 8 / 9 `6014` / `6015`; gear 2: 10 / 11 `603C` / `603D`, by the leading foot |
 | Jump | Jump 0x12 (`0x00BAB960` / `0x00BDEE30`) | 92 `0030` / 91 `6020` take-off, 95 `0031` / 94 `6021` air |
@@ -117,7 +117,6 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Land | Landing 0x13 (`0x00BABD30` / `0x00BDF1A0`) | 103 `0033`, 101 `0034` (high), 100 `6023` (ninja) |
 | Vault | LowOverJump 0x15 / MiddleOverJump 0x17 | 164/165 `6042`/`6043` (0.5 m up, 1 m on), 130/131 `6040`/`6041` (1 m up, 2 m on), alternating sides |
 | Attack | `Pl0000` actions `0x4F` / `0x50` / `0x51` / `0x52` / `0x6B` / `0x6C` | the light string's node graph (21xx / 22xx units), the strong tree (225x), see "Attacks" |
-| Sheathe | `0x482`/`0x483` end → `+0xB74` = 1 (`0x00BAB570`) | 1154 `0203` |
 
 Transitions (per tick, before the motion step): ground states take, in order,
 a buffered jump, a buffered light / strong attack, the stick (ninja run while
@@ -127,10 +126,74 @@ can be left at their `FlagsTrack` move-cancel window or the map's
 `cancelStartFrame`; the ninja run jumps, attacks, vaults when an obstacle is
 ahead, and stops / falls back to a run when RT or the stick is released;
 attacks chain while the combo window is open, cancel into movement or jump
-at the cancel windows, and return to idle (blade drawn) at their end; after
-4 s of drawn idle Raiden sheathes. Walking off a ledge more than
+at the cancel windows, and return to idle (blade drawn) at their end; the
+blade stays drawn until a ninja run sheathes it (see "Sheathe"). Walking off a ledge more than
 `kNeedHeightFreeFall` (0.5 m) high starts a fall; the ninja run sheathes the
 blade (as in the game).
+
+**Walk and run** *(exe)*: outside the ninja run Raiden's ground movement is
+`Pl0000` actions, not the state machine: the state machine (`StateMachineFactoryPl0010`)
+is the *free-run* mode, entered from any action's input handler while the ninja-run
+button is held (`0x00B89E20` → `0x00B7E090`: action `0x45`, machine state `0x44`;
+`0x00B7A500`: held, or held 15 frames while a QTE area `+0xF4C` / `+0xF58` is up) and
+left by `0x00B89F80` / `0x00B8A140`. Its Walk / Run states (`0x00BB2550`, `0x00BB0D60`)
+always play the drawn units. The actions: idle (`0x00C0EB60`) starts a walk past 300
+(90000) and a run past 900 (810000; phase flags 7 / `0x1B` keep it a walk, `0x21` blocks
+both); the walk (`0x00C0ED60`) goes on past 250 (62500) and becomes a run past 900;
+the run (`0x00C0EEF0`) goes on past 850 (722500) — it never drops back to a walk
+(only flag 7 does) — else both stop (step 4), and in the stop a push past 900 starts
+the run again (from its start). Starts blend in over 10 frames, loops over 2 when the
+start has less than 2 frames left, stops by the blade and the foot (`0x00B8AFD0`),
+then the action ends into idle. Turning `vtable +0x308(0.3, 0.1°, 30°)` (flag `0x10`:
+0.05 / 5°). Not yet: `+0x9A4` (run start without blend), `0x00B895D0` at the run loop.
+
+**Landing** *(exe, `LandingStatePl0010` enter `0x00BABD30`, execute `0x00BDF1A0`,
+update `0x00BCAA10`)*: the unit is `0x67` `0033`; with the stick and the ninja-run
+button `0x64` `6023`; else out of the ninja air units (`0x73` / `0x5E`) `0x65` `0034`;
+when the signed distance from the last ground `Pl0010::GroundTest` hit (`+0x41C0`) to
+Raiden (`+0x41E8`, negative below, `0x00B95720`) is under −1.5 m the hard landing
+`0x6E` `6024` (or `0x65` standing); a motion whose map `cancelToLanding` is 0 keeps
+playing. Dust: `0x67` → EST 15, `0x64` / `0x65` → 7, `0x6E` → 8 / 9 (with stick and
+button). With stick and button the run starts at once out of `0x67` / `0x65`, at the
+end of `0x64` / `0x6E`; `0x64` without them goes to idle at once. Not ported: the
+wall-ahead `0x6F` (`+0x4250` / `+0x4268`), the parkour states' units.
+
+**The ninja run's deflect** *(exe)*: in the ninja-run mode (action `0x47`) the hit
+records of the frame (`0x00BC4200`, `Pl0000` vtable `+0x3D0`: not record types 0 / 1 / 2 /
+`0x1B0` / `0x147`, not flag `0x4000000`, the window `+0x2BD0` = 3 frames renewed while in
+`0x47`) are deflected: the attacker gets `vtable +0x198(.., 2)`, `+0x2BFC` = 30 frames,
+`+0x2BB4` = 1, and the Dash state's blade is drawn (`0x00C104B0`). The deflect machine
+(`0x00B7D1B0`, `+0x1078`) then, while a loop of either gear plays, holds the block pose
+`0x49F` `4511` on layer 1 (blend 2) and the hips on layer 2 (`0x4A5` / `0x4A6`, synced to
+the run) for 30 frames (`+0x107C`, renewed by each deflect; the post-slash timer is
+frozen meanwhile), then fades them over 4 frames and sets `+0x2C00`, which sheathes the
+blade at once. The port deflects rifle rounds in `Act::NinjaRun` (`gun.rs`) and runs the
+machine (`Controller::ninja_deflect`); the record-type filter and the attacker callback
+are not ported (*inferred* which shots).
+
+**Free fall** *(exe, `FreeFallStatePl0010` enter `0x00BAA6C0`, update `0x00BAA8A0`,
+ground check `0x00BAA9A0`)*: `0x75` `0032`, with the stick and the ninja-run button
+`0x73` `6022` (`0x74` after `0xC6`), blended over 7 frames (`DAT_016A2400`); when the
+playing motion's `cancelToFreeFall` is 0 it plays on and the fall's unit starts when it
+ends (or at once out of a ninja-run blend node). Landing when `GroundTest` hits
+within 0.36 m (`DAT_01640A9C`) or the proxy stands.
+
+**The action jump** *(exe, located, not translated)*: without the ninja-run button
+Raiden jumps with `Pl0000` action 4 (`0x00BBF670`, request `0x00B94500`, input
+`0x00BBF3B0`), not `JumpStatePl0010`: take-off `0x5C` `0030` (blend 2), then `0x5F`
+`0031` with a velocity (`+0x890`): 0.12 m a frame along the stick (`DAT_0163CFA0`),
+up `0.03` a frame plus `0.03` a frame (`+0x920`) while the button is held, for at most
+7 frames and at least 4 (`+0x924` = 7, released below 3 stops it); every frame Pl0000's
+integrator (`0x00B7ADE0`, vtable `+0x33C` gate) takes `+0x8A8` = 0.01 a frame off the
+rise (clamped at 0 at the apex), then falls by `(vy − 0.01·dt)·0.999^dt` (`·0.05` and
+`0.99^dt` during the hang `+0x3BC8`); air steering eases toward the stick ×0.9 a frame
+(×0.93 toward 0 without it). Its end requests the fall action `0xB` (`0x00BC03D0`, unit
+`0x75` `0032`), which lands into action `0xC` (`0x00BC0630`): `0x67` `0033`; `0x6D`
+`0034` (long cancel) when the landing speed `+0x2C60` ≤ −0.32 m a frame; `0x66` `0036`
+running past 900 (then the run without blend, `+0x9A4`); `0x6F` `0035` at ≤ −0.9;
+drawn `0x77`..`0x7A` (`0240`..`0243`); blend 3; EST 15. The port still jumps with the
+free-run jump state for both (whether the engine adds `0031`'s root lift on top of the
+action's velocity was not traced).
 
 **Turning** *(exe)*: the player's turn (`Pl0000` vtable +0x308,
 `Pl0000_turnToward` `0x00A984B0`, called from `Pl0000_applyTurn` `0x00B8A370` toward the target
@@ -152,11 +215,38 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   `0x4D` on layers 3 / 5, or `0x29B` (`3F61`) while `0x29A` plays (and back): the run
   goes on underneath, the blade is drawn (`+0xB74` = 0) and their `AttackTrack`s (No
   240) hit. While one plays, the next press waits for its `Flag0` bit-1 window
-  (`FUN_00A8C760(1)`), which caps the rate. Ours plays the layer over the run
-  (`MotionPlayer::overlay`, blended in over 2 frames and out over 6, *inferred*).
-* **Sheathe** (`0x00BA9BF0`: `0x487` / `0x482` on layers 4 / 3): only when the run
-  starts with the blade drawn (enter `0x00BC9C70`) and when it ends into Idle drawn
-  (exit `0x00BAA250`); after slashes the blade stays drawn for the rest of the run.
+  (`FUN_00A8C760(1)`), which caps the rate. The slash blends in over 4 frames
+  (`0.0667` s); a fresh slash adds `0x146` (`0F01`, helper `0x720`) on layer 3 and
+  every slash the gear's hip layer 5 (`0x00BA9A40`: `0x4D` `3F63` below `GearMax`,
+  `0x4E` `3F62` at it, `0x4F` `3F66` during the gear-up; from the base motion's
+  frame + 1). Ours plays the slash as `MotionPlayer::overlay` (faded out over its
+  last 6 frames, *inferred*) and the others as `MotionPlayer::aux` layers.
+* **Sheathe** — the exe's whole rule (Alex's report, settled from the exe): the
+  blade is sheathed **only** by the ninja run (and by phase starts / scripted
+  actions: the phase-start setter `0x00B94810` from `0x00D5E1A0`, the message
+  handler `Pl0000` vtable `+0x108` (`0x00B7D840`, 2 = sheathe), the codec walk
+  action `0x21` (`0x00B95ED0`, `DAT_01BEA090` bit 30), the weapon setup
+  `0x00B88590`). **Idle never sheathes by itself**: `IdleStatePl0010`'s enter /
+  execute / update / exit (`0x00BAB440` / `0x00BCA750` / `0x00BAB570` / `0x00BAB7C0`)
+  and the idle action `0x00BBEB90` have no timer; every `+0xB74` writer in
+  `0x00B70000..0x00C20000` was checked. The run sheathes (`0x00BA9BF0`, guarded by
+  context `+0x78`, skipped in phases `0x740` / `0x750` in mode 5, `0x00BA9990`):
+  * when it starts with the blade drawn (enter `0x00BC9C70`, argument 1);
+  * 2 s after its last slash ended (`+0x90` = `DAT_0163B740` 2.0, counted down by the
+    frame time, frozen while the deflect state `+0x1078` is 5; `+0x2C00`, the
+    deflect's end, sheathes at once; slot 8 `0x00B90D00` resets it to −1);
+  * when it ends into Idle drawn (exit `0x00BAA250`; the sheathe goes on in Idle,
+    which sets `+0xB74` when `0x482` / `0x483` has played, `0x00BAB570`); into any
+    other state a sheathe in progress ends at once (`+0x78` → `+0xB74` = 1).
+  The motions: outside the prologue `0x482` `0203` on layer 3 (+ `0x487` `4500` loop
+  on layer 4, not played: how layer 4 combines with layer 3 on the same bones was not
+  traced); in the prologue (`DAT_01BEA090` bit 31, R-00) `0x483` `0400` blended in
+  over 5 frames, the hip layer `0x4D` on layer 5 (from frame 0 at the run's start,
+  else the base frame + 1) and the sheath relinked to the left hand `0x701`
+  (`FUN_00A9E120(3, 0x701, 0)`; back on the hip `0x711` at the end or on a slash);
+  `0x146` on layer 2 in both. After a ninja stop Idle plays unit 5 `0200`
+  whatever the blade (`FUN_00AA9280(5)`), in the prologue only once the sheathe
+  has played.
 * **Enter**: from a landing / vault, or when Raiden was already moving (the context's
   `+0x34`: run, jump, fall, a ninja stop), the gear's loop starts at once with a 5-frame
   blend; from a standstill the start `0x36` plays with EST 9 (the kick-off) and the loop
@@ -528,7 +618,7 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
-* World gravity (9.8), sheathe delay (4 s): inferred.
+* World gravity (9.8): inferred.
 * Raiden's damage reactions (`0x00C04430`: level from the hit's level byte)
   are still the inferred direction / medium choice.
 * Character proxy: our own capsule sweeps instead of `hkpCharacterProxy`;

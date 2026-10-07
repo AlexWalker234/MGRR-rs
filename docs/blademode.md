@@ -70,8 +70,31 @@ Inside it:
 * **Requests** carry priorities (`0x00D82510`: a request replaces the pending one when its
   priority is not lower): chained Yoko / Tate 80, chained free cut 60, cuts 50, hold /
   idle / move 25, forbid 100.
-* Not yet: `ZangekiMove` (L3 + left stick: a ring blend of 18 directional motions,
-  `0x00BB6E70`), Forbid, Landing, Chance, Intercept, EventQte, HugeCut / HugeHold, the
+* **Move** (`ZangekiMove` 0x40, `0x00BB6E70` / `0x00BE4030`): from Idle (priority 25) or
+  Hold (50) with L3 held, no lock-on and the aim stick's `|x + y|` above 100
+  (`0x00BD6CA0`); back to Idle without L3 or below 100. Each frame Raiden steps
+  `(forward · −y + local +X · −x) · 6e-5 · (1 + near)` metres (`near = clamp(1 −
+  (|stick|/1000 − 0.2) · 1.25, 0, 1)`), the held angle follows the cut stick
+  (`atan2(x, −y)`), and two ring blend nodes (`0x00E2F750`, `ring_blend_weights`) play at
+  one frame with rate `1.2 − 0.5 · near`: "ZangekiMoveCircle" (`8200`..`820A`, the whole
+  body, by `1 − |cut stick|` and the held angle) and "ZangekiMove" (`8300`..`8325`, hips
+  and legs, by the direction `atan2(x, −y)`, the row = cut stick x / 1000). Directions in
+  (−81°, −54°) / (99°, 126°) snap to −81° / 99° (the exe's comparison always picks those)
+  and stay latched while the node's frame is in (2, 31]. *Inferred*: the leg node laid
+  over the circle by its weight sum (`1 − near`); the second entry test (`0x00BBB570` /
+  context `+0x188`) taken as passing. Free cuts and the button cut work as in Idle.
+* **Forbid** (0x35): requested at priority 100 by Idle / Hold / the slashes while the
+  context's `+0x56C` is set (cleared at Zangeki enter); the state is the base node. In
+  R-00 only `ZangekiOnParts`' end sets it (`0x00BFFF20`).
+* **Child at entry** (`0x00BF1210`): unless Raiden's kind is 0x13 / 4 / 8, a search for
+  cuttable targets in range (`0x00C58E90`, radius `+0x574` · 1.2 · …) or a lock-on
+  target gives **Intercept** (0x3E); otherwise a chance timer `+0x341C` above 0
+  (`0x00416DB0`) or a slow running (`+0x528`) gives **Chance** (0x30); an `OnParts` target
+  gives 0x42; else Normal. Chance leaves Blade Mode when `+0x341C` ≤ 0 (`0x00BF89B0`); for
+  Raiden only enemies' code writes that timer (`0x004D07DD`, `0x005B49B1`, both 0), so how
+  Chance holds after a parry slow is not resolved yet — not ported.
+* Not R-00: **HugeCut / HugeHold** (Ripper Mode).
+* Not yet: Landing (with aerial Blade Mode), Chance, Intercept, EventQte (RAY's roof), the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
@@ -90,7 +113,7 @@ Mode (vtable slot 2 = enter, 4 = execute, 8 = exit):
 | 0x46 | `ZangekiYoko` (`0x00BE5C40` / `0x00BE6000`) | `Phase::Slash` (light) |
 | 0x45 | `ZangekiTate` (`0x00BE5280` / `0x00BE5640`) | `Phase::Slash` (strong) |
 | 0x31 | `ZangekiCut` (`0x00BE1500` / `0x00BE18E0`) | `Phase::Slash` (stick) |
-| 0x40 | `ZangekiMove` (`0x00BB6E70`) | not implemented (Raiden stands) |
+| 0x40 | `ZangekiMove` (`0x00BB6E70` / `0x00BE4030`) | `Phase::Move` |
 | 0x36 | `ZangekiHold` (`0x00BE2410` / `0x00BE2560`) | `Phase::Hold` |
 | 0x41 | `ZangekiNormal` (`0x00BB7550` / `0x00BF1190`): the aim | `Blade::aim` |
 | 0x30, 0x32–0x35, 0x37–0x3C, 0x3E, 0x3F, 0x41, 0x42 | Chance, DatsuJump / DatsuShort (Zandatsu), EventQte, Forbid, HugeCut* / HugeHold, Intercept, Landing, Normal, OnParts | subsystem 13+ |
