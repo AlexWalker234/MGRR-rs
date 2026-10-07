@@ -8916,254 +8916,254 @@
 0x00FBFFB0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FC0B20	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FC0F40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
-0x00FC12A0	not started	
-0x00FC13D0	not started	
-0x00FC1520	not started	
-0x00FC1ED0	not started	
-0x00FC1F10	not started	
-0x00FC1FC0	not started	
-0x00FC4990	not started	
-0x00FC49B0	not started	
-0x00FC4A00	not started	
-0x00FC4C30	not started	
-0x00FC4D90	not started	
-0x00FC4ED0	not started	
-0x00FC5000	not started	
-0x00FC5150	not started	
-0x00FC5180	not started	
-0x00FC53E0	not started	
-0x00FC5530	not started	
-0x00FC5660	not started	
-0x00FC5790	not started	
-0x00FC5A90	not started	
-0x00FC5FC0	not started	
-0x00FC6100	not started	
-0x00FC6230	not started	
-0x00FC6580	not started	
-0x00FC67A0	not started	
-0x00FC6AE0	not started	
-0x00FC6CA0	not started	
-0x00FC6DC0	not started	
-0x00FC6F10	not started	
-0x00FC70A0	not started	
-0x00FC7200	not started	
-0x00FC7330	not started	
-0x00FC7350	not started	
-0x00FC7370	not started	
-0x00FC73C0	not started	
-0x00FC7400	not started	
-0x00FC7430	not started	
-0x00FC7AC0	not started	
-0x00FC7F70	not started	
-0x00FC8290	not started	
-0x00FC85A0	not started	
-0x00FCCB80	not started	
-0x00FCEC10	not started	
-0x00FCEC30	not started	
-0x00FCEC50	not started	
-0x00FCEC70	not started	
-0x00FCEC90	not started	
-0x00FCED00	not started	
-0x00FCED90	not started	
-0x00FCEDB0	not started	
-0x00FCEDD0	not started	
-0x00FCEDF0	not started	
-0x00FCEE10	not started	
-0x00FCEEA0	not started	
-0x00FCEEC0	not started	
-0x00FCEEE0	not started	
-0x00FCEF00	not started	
-0x00FCEF20	not started	
-0x00FCEF90	not started	
-0x00FCEFC0	not started	
-0x00FCEFE0	not started	
-0x00FCF010	not started	
-0x00FCF0C0	not started	
-0x00FCF0E0	not started	
-0x00FCF100	not started	
-0x00FCF120	not started	
-0x00FCF140	not started	
-0x00FCF1B0	not started	
-0x00FCF1E0	not started	
-0x00FCF200	not started	
-0x00FCF230	not started	
-0x00FCF2E0	not started	
-0x00FCF300	not started	
-0x00FCF320	not started	
-0x00FCF340	not started	
-0x00FCF360	not started	
-0x00FCF3D0	not started	
-0x00FCF400	not started	
-0x00FCF480	not started	
-0x00FCF4A0	not started	
-0x00FCF4C0	not started	
-0x00FCF4E0	not started	
-0x00FCF500	not started	
-0x00FCF570	not started	
-0x00FCF5A0	not started	
-0x00FCF620	not started	
-0x00FCF640	not started	
-0x00FCF660	not started	
-0x00FCF680	not started	
-0x00FCF6A0	not started	
-0x00FCF6D0	not started	
-0x00FCF6F0	not started	
-0x00FCF710	not started	
-0x00FCFA30	not started	
-0x00FCFA50	not started	
-0x00FCFA70	not started	
-0x00FCFA90	not started	
-0x00FCFAB0	not started	
-0x00FCFB80	not started	
-0x00FCFBA0	not started	
-0x00FCFBC0	not started	
-0x00FCFBE0	not started	
-0x00FCFC00	not started	
-0x00FD0080	not started	
-0x00FD00A0	not started	
-0x00FD00C0	not started	
-0x00FD00E0	not started	
-0x00FD0100	not started	
-0x00FD04D0	not started	
-0x00FD1AA0	not started	
-0x00FD1BF0	not started	
-0x00FD1CA0	not started	
-0x00FD1DF0	not started	
-0x00FD1EA0	not started	
-0x00FD1FF0	not started	
-0x00FD20A0	not started	
-0x00FD2150	not started	
-0x00FD22A0	not started	
-0x00FD2350	not started	
-0x00FD2400	not started	
-0x00FD2550	not started	
-0x00FD2600	not started	
-0x00FD2750	not started	
-0x00FD2800	not started	
-0x00FD2890	not started	
-0x00FD2930	not started	
-0x00FD2B90	not started	
-0x00FD2CE0	not started	
-0x00FD2D90	not started	
-0x00FD2E20	not started	
-0x00FD2F70	not started	
-0x00FD3020	not started	
-0x00FD36E0	not started	
-0x00FD3830	not started	
-0x00FD38E0	not started	
-0x00FD4D60	not started	
-0x00FD4EE0	not started	
-0x00FD5320	not started	
-0x00FD5490	not started	
-0x00FD56B0	not started	
-0x00FD57E0	not started	
-0x00FD5910	not started	
-0x00FD5B30	not started	
-0x00FD5C60	not started	
-0x00FD60A0	not started	
-0x00FDA39B	not started	
-0x00FDA3E8	not started	
+0x00FC12A0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC13D0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC1520	documented	Engine: camera constant tables (functions.md engine pass)
+0x00FC1ED0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC1F10	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC1FC0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC4990	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC49B0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC4A00	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC4C30	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC4D90	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC4ED0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5000	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5150	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5180	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC53E0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5530	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5660	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5790	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5A90	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC5FC0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6100	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6230	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6580	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC67A0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6AE0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6CA0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6DC0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC6F10	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC70A0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7200	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7330	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7350	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7370	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC73C0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7400	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7430	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7AC0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC7F70	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC8290	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FC85A0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCCB80	documented	Engine: camera constant tables (functions.md engine pass)
+0x00FCEC10	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEC30	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEC50	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEC70	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEC90	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCED00	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCED90	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEDB0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEDD0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEDF0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEE10	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEEA0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEEC0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEEE0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEF00	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEF20	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEF90	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEFC0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCEFE0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF010	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF0C0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF0E0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF100	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF120	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF140	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF1B0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF1E0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF200	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF230	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00FCF2E0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF300	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF320	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF340	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF360	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF3D0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF400	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF480	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF4A0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF4C0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF4E0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF500	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF570	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF5A0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF620	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF640	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF660	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF680	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF6A0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF6D0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF6F0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCF710	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFA30	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFA50	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFA70	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFA90	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFAB0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFB80	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFBA0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFBC0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFBE0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FCFC00	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD0080	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD00A0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD00C0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD00E0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD0100	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD04D0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD1AA0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD1BF0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD1CA0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD1DF0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD1EA0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD1FF0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD20A0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2150	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD22A0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2350	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2400	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2550	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2600	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2750	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2800	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2890	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2930	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2B90	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2CE0	replaced	port renderer (wgpu): UI shaders (functions.md engine pass)
+0x00FD2D90	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD2E20	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD2F70	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD3020	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD36E0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD3830	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD38E0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD4D60	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD4EE0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD5320	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD5490	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD56B0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD57E0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD5910	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD5B30	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD5C60	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FD60A0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDA39B	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDA3E8	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
 0x00FDA4D7	replaced	Rust std collections / allocators
 0x00FDA4F8	replaced	Rust std collections / allocators
-0x00FDA789	not started	
-0x00FDB512	not started	
-0x00FDB68B	not started	
-0x00FDB6E9	not started	
-0x00FDB75E	not started	
-0x00FDB777	not started	
-0x00FDB894	not started	
-0x00FDB90B	not started	
-0x00FDBA87	not started	
-0x00FDBB6E	not started	
-0x00FDBBA4	not started	
-0x00FDBBAA	not started	
-0x00FDBBD0	not started	
-0x00FDBC60	not started	
-0x00FDBC96	not started	
-0x00FDBD10	not started	
-0x00FDBD90	not started	
-0x00FDC0F1	not started	
-0x00FDC1B0	not started	
-0x00FDC1F0	not started	
-0x00FDC24D	not started	
-0x00FDC43A	not started	
-0x00FDC4A0	not started	
-0x00FDC4E0	not started	
-0x00FDC538	not started	
-0x00FDC686	not started	
-0x00FDC7B0	not started	
-0x00FDC8B0	not started	
-0x00FDC908	not started	
-0x00FDC9C0	not started	
-0x00FDC9F0	not started	
-0x00FDCD51	not started	
-0x00FDCDE9	not started	
-0x00FDD014	not started	
-0x00FDD05C	not started	
-0x00FDD0B0	not started	
-0x00FDD0EA	not started	
-0x00FDD200	not started	
-0x00FDD22C	not started	
-0x00FDD30C	not started	
-0x00FDD33B	not started	
-0x00FDD380	not started	
-0x00FDD440	not started	
-0x00FDD479	not started	
-0x00FDD539	not started	
-0x00FDD5A1	not started	
-0x00FDD7C9	not started	
-0x00FDD88D	not started	
-0x00FDD96D	not started	
-0x00FDDB6A	not started	
-0x00FDDBFE	not started	
-0x00FDDCB6	not started	
-0x00FDDCCC	not started	
-0x00FDDCE0	not started	
-0x00FDDE40	not started	
-0x00FDDED0	not started	
-0x00FDE15B	not started	
-0x00FDE1C8	not started	
-0x00FDE2AA	not started	
-0x00FDE300	not started	
-0x00FDE41D	not started	
-0x00FDE4A0	not started	
-0x00FDE8EB	not started	
-0x00FDE937	not started	
-0x00FDE949	not started	
-0x00FDE96A	not started	
-0x00FDE9DA	not started	
-0x00FDEB47	not started	
-0x00FDEB51	not started	
-0x00FDEB60	not started	
-0x00FDEB7F	not started	
-0x00FDEBC0	not started	
-0x00FDEC25	not started	
-0x00FDECD0	not started	
-0x00FDECDA	not started	
-0x00FDECF0	not started	
-0x00FDED30	not started	
-0x00FDED7F	not started	
-0x00FDED88	not started	
-0x00FDEE20	not started	
-0x00FDEE60	not started	
-0x00FDEEAF	not started	
-0x00FDEEB8	not started	
-0x00FDEF70	not started	
-0x00FDEF84	not started	
-0x00FDEF8D	not started	
-0x00FDF030	not started	
-0x00FDF0A0	not started	
-0x00FDF416	not started	
-0x00FDF710	not started	
-0x00FDF740	not started	
+0x00FDA789	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB512	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB68B	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB6E9	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB75E	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB777	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB894	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDB90B	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBA87	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBB6E	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBBA4	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBBAA	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBBD0	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBC60	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBC96	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBD10	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDBD90	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDC0F1	replaced	MSVC CRT / port renderer (Rust std, wgpu) (functions.md engine pass)
+0x00FDC1B0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC1F0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC24D	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC43A	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC4A0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC4E0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC538	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC686	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC7B0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC8B0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC908	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC9C0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDC9F0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDCD51	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDCDE9	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD014	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD05C	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD0B0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD0EA	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD200	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD22C	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD30C	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD33B	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD380	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD440	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD479	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD539	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD5A1	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD7C9	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD88D	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDD96D	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDB6A	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDBFE	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDCB6	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDCCC	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDCE0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDE40	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDDED0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE15B	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE1C8	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE2AA	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE300	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE41D	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE4A0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE8EB	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE937	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE949	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE96A	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDE9DA	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEB47	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEB51	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEB60	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEB7F	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEBC0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEC25	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDECD0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDECDA	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDECF0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDED30	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDED7F	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDED88	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEE20	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEE60	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEEAF	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEEB8	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEF70	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEF84	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDEF8D	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF030	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF0A0	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF416	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF710	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF740	replaced	MSVC CRT (Rust std) (functions.md engine pass)
 0x00FDF8FB	replaced	Rust std collections / allocators
-0x00FDF908	not started	
-0x00FDF948	not started	
-0x00FDF966	not started	
-0x00FDF9C2	not started	
+0x00FDF908	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF948	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF966	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDF9C2	replaced	MSVC CRT (Rust std) (functions.md engine pass)
 0x00FDFA47	replaced	Rust std collections / allocators
-0x00FDFCE3	not started	
-0x00FDFD34	not started	
+0x00FDFCE3	replaced	MSVC CRT (Rust std) (functions.md engine pass)
+0x00FDFD34	replaced	MSVC CRT (Rust std) (functions.md engine pass)
 0x00FE019C	replaced	C runtime
 0x00FE0247	replaced	C runtime
 0x00FE02D5	replaced	C runtime

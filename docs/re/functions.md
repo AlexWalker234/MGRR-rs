@@ -3824,7 +3824,7 @@ post chain does this with wgpu (`docs/re/shaders.md` "Post chain"), so these are
 | `0x00EC9740` | handler: a point light (`0x00A382A0`: position, colour `+0x30..+0x38`, range `+0x40`, flags, a `cLightApplyScale` with `+0x48..+0x5C`) | effect type 8 → light manager (`docs/re/lights.md` step 4) |
 | `0x00EC75E0`, `0x00EC7600` | effect pack resource ctor / dtor (two file slots, id 0xFFF, a `cXmlBinary`) | |
 | `0x00EC7630` | pointer inside either of the pack's two files | |
-| `0x00EC7680`, `0x00EC77E0`, `0x00EC78F0`, `0x00EC7A30` | pack sub-file lookups through its `header.bxm` (element by index, then an attribute): a random variant of a list (`0x00FDDCCC(0, 1000)`, table `DAT_016D4768`); a texture `<hex>.wtb` (file 1); a texture pair `.wta` (file 0) / `.wtp` (file 1); a model pair `<hex×4>.dat` / `.dtt` | from `0x00F498F0`, `0x00F4B160`, `0x00F4B330` |
+| `0x00EC7680`, `0x00EC77E0`, `0x00EC78F0`, `0x00EC7A30` | pack sub-file lookups through its `header.bxm` (element by index, then an attribute): an EST table `NNN.est` / `NNN.sst` (number % 1000 as three decimal digits from `DAT_016CACF0`, number / 1000 picks the extension from `DAT_016D4768`; `0x00FDDCCC` is `ldiv`); a texture `NNN.wtb` (file 1); a texture pair `NNN.wta` (file 0) / `NNN.wtp` (file 1); a model pair `<hex×4>.dat` / `.dtt` | from `0x00F498F0`, `0x00F4B160`, `0x00F4B330` |
 | `0x00EC7DB0` | fill an effect request record (ids, pack, bone, owner, position block, optional 0x40-byte matrix + flags) | |
 | `0x00EC8050` | texture LOD estimate for effect textures waiting (`+0x78` = −1, list `DAT_01EDE1B0`): screen size from the distance to the camera (or the extent) and the FOV tangent, × the MSAA factor (`0x00F99150`: 2 / 4 / 8); ratio = loaded / needed clamped to 0..1 into `+0x78` (inferred purpose) | |
 | `0x00ED4CA0` | effect object: flag 0x40000 and the controller's five override values `+0x384..+0x394` | from `0x00EAA7B0` |
@@ -3847,7 +3847,7 @@ list, `+0x50` model list. The whole manager is guarded by the `0x00EAABC0` lock 
 | Address | What | Notes |
 |---|---|---|
 | `0x00F45840` | reset the frame's effect colour block (`DAT_018D7130` ← `DAT_018D7150`, scale 1) | from `0x00A4B080` |
-| `0x00F498F0` | register a pack's EST tables: with a `header.bxm`, each listed variant (`0x00EC7680`); without, try every `<variant>` name 0..1999 | `0x00F5A5C0` registers one |
+| `0x00F498F0` | register a pack's EST tables: with a `header.bxm`, each listed variant (`0x00EC7680`); without, try every table number 0..1999 (`NNN.est`, then `NNN.sst`) | `0x00F5A5C0` registers one |
 | `0x00F49A20`, `0x00F49D20` | effect model resource ctor / release (0x98 bytes) | |
 | `0x00F49AB0` | effect model resource load: from the pack's files, `ef<hex4>.wmb`, `ef<hex4>.wta` / `.wtp` (or `.wtb`), `ef<hex4>_param.bxm` and 32 motions `ef<hex4>_<name>.mot` (names `DAT_018D7170..`) | |
 | `0x00F49E10` | `GetNameFromEventNo`: event type 0 → `EV<hex4>`, 1 → `R<room hex3>EV<hex4>`, 2 → `P<phase hex3>EV<hex4>` (room / phase from `0x00932710` / `0x00932720`); asserts on the ranges and sizes | |
@@ -3859,9 +3859,9 @@ list, `+0x50` model list. The whole manager is guarded by the `0x00EAABC0` lock 
 | `0x00F4AC40` | add an effect model (`0x00F49AB0`) to `+0x50` | |
 | `0x00F4ACE0`, `0x00F4AE70` | free a pack's textures / models (back to their free lists; warnings for pointers outside the pool) | |
 | `0x00F4B0B0` | pack record by id (fixed 0..3 or the sorted table) | ~10 callers |
-| `0x00F4B160`, `0x00F4B330` | load a pack's textures (header list, or `<i>.wta/.wtp`, then `<i>.wtb`, for i < 255) / models (header list, or `<hex4>.dat` / `.dtt` for i < 0x255) | |
+| `0x00F4B160`, `0x00F4B330` | load a pack's textures (header list, or `NNN.wta/.wtp`, then `NNN.wtb`, for NNN < 255) / models (header list, or `<hex4>.dat` / `.dtt` for i < 0x255) | |
 | `0x00F4B4E0` | memory released by the object read system (`0x00E9CC50`): any pack whose data lies in it is dropped with a warning (its effects killed, textures and models freed, record removed from the table) | |
-| `0x00F4B6D0` | resolve an effect start: the pack (missing → warning naming it) and the EST file of the variant (random 0..999 suffix table; missing → warning with the number, ≥ 1000 marked) | from `0x00F41B10` |
+| `0x00F4B6D0` | resolve an effect start: the pack (missing → warning naming it) and the EST file of the effect number (`NNN.est`, or `NNN.sst` for 1000..1999; missing → warning with the number, ≥ 1000 marked as SST) | from `0x00F41B10` |
 | `0x00F4B820`, `0x00F4B860` | pack use / unuse by id under the lock | `0x00E00DE0`, `0x00E00E40` |
 | `0x00F4B8F0` | release a fixed pack (references 1 → free it, else −1) | |
 | `0x00F4B9A0` | load a pack: attach its files and `header.bxm` (`0x00EC4720`), copy the name, textures, models, EST tables, references = 1 | |
@@ -4088,4 +4088,34 @@ All `replaced` (wgpu).
 | `0x00FB2A00` | slot 4 ("reload") of every shader in the WMB shader table | replaced |
 | `0x00FBA040`, `0x00FBA2F0` | select camera set n (7 matrices of 0x40 per set: view `+0xE00`, projection `+0xE04`, view-projection `+0xE08`, inverse view, …; positions eye / target / up), transposed copies, the normalised view direction (target − eye) `+0xF20`; set 0 | `docs/fx.md` (set 0 / 2), `docs/re/shaders.md` |
 | `0x00FBA300` | upload the view constants (VS / PS c0..c15, VS c36..c39) | `docs/re/shaders.md` "View constants" |
+
+#### Camera constant tables, shader resets, UI shader setters (`0x00FC12A0`–`0x00FCF230`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00FC1520` | per frame (from `0x00A51080`): with `DAT_01BEA084 & 0x40000`, camera set 4 is built from set 0 with a sideways offset and blended toward a second pose (`DAT_01BE1FC0..`; factor `DAT_01662568`; an extra rotation from a 5-value block when its w ≠ 0) and the camera FOV `+0x98` (+ `DAT_01BE1FE0`) — a stereo / second-eye camera (inferred; `cFilterShaderOculus` exists); then for 6 of 7 camera sets (list `DAT_016F3CBC` / `DAT_016F3CD8`) the view, projection, view-projection, inverse and three more matrices plus eye / target / up / extra vectors are copied into the constant tables `DAT_01F6B9A0..DAT_01F6C73C`; near / far / two more values of set 0 into `DAT_01F6C924..`; with `DAT_01BEA084 & 0x2000000` a mirror / reflection set (`DAT_01BE8E54` plane, `0x00FBA040(DAT_01F6C900)`) | |
+| `0x00FC1ED0` | two 3000-entry fixed lists | replaced |
+| `0x00FC1F10` | call slot 1 of every object in two lists, free them | replaced |
+| `0x00FC12A0`, `0x00FC13D0`, `0x00FC1FC0`, `0x00FC4990`, `0x00FC49B0`, `0x00FC4A00`, `0x00FC4C30`, `0x00FC4D90`, `0x00FC4ED0`, `0x00FC5000`, `0x00FC5150`, `0x00FC5180`, `0x00FC53E0`, `0x00FC5530`, `0x00FC5660`, `0x00FC5790`, `0x00FC5A90`, `0x00FC5FC0`, `0x00FC6100`, `0x00FC6230`, `0x00FC6580`, `0x00FC67A0`, `0x00FC6AE0`, `0x00FC6CA0`, `0x00FC6DC0`, `0x00FC6F10`, `0x00FC70A0`, `0x00FC7200`, `0x00FC7330`, `0x00FC7350`, `0x00FC7370`, `0x00FC73C0`, `0x00FC7400`, `0x00FC7430`, `0x00FC7AC0`, `0x00FC7F70`, `0x00FC8290`, `0x00FC85A0` | model / post shader resets (`cModelShaderGBuffer` and the others registered by `0x00A26BB0`): handles −1, sampler words `0x1111111` | replaced |
+| `0x00FCCB80` | constant getter | |
+| `0x00FCEC10`, `0x00FCEC30`, `0x00FCEC50`, `0x00FCEC70`, `0x00FCEC90`, `0x00FCED00`, `0x00FCED90`, `0x00FCEDB0`, `0x00FCEDD0`, `0x00FCEDF0`, `0x00FCEE10`, `0x00FCEEA0`, `0x00FCEEC0`, `0x00FCEEE0`, `0x00FCEF00`, `0x00FCEF20`, `0x00FCEF90`, `0x00FCEFC0`, `0x00FCEFE0`, `0x00FCF010`, `0x00FCF0C0`, `0x00FCF0E0`, `0x00FCF100`, `0x00FCF120`, `0x00FCF140`, `0x00FCF1B0`, `0x00FCF1E0`, `0x00FCF200`, `0x00FCF230` | UI / sprite shader constant setters (three shaders used by `0x00CCACA0`, `0x00CCB150`, `0x00CCB270`, `0x00CCB410`): matrix, colour (4), two UV pairs (2 + 2), a channel selector (1 → (0, 1, 0, 0), 2 → (0, 0, 1, 0), else (1, 0, 0, 0)), on / off flags, a pair, screen / texture size ratio | replaced |
+
+#### UI / sprite shader setters and texture binders (`0x00FCF2E0`–`0x00FD2CE0`)
+
+All `replaced` (the port draws its UI with its own pipeline); the colour rule of the texture binders is worth keeping.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00FCF2E0`, `0x00FCF300`, `0x00FCF320`, `0x00FCF340`, `0x00FCF360`, `0x00FCF3D0`, `0x00FCF400`, `0x00FCF480`, `0x00FCF4A0`, `0x00FCF4C0`, `0x00FCF4E0`, `0x00FCF500`, `0x00FCF570`, `0x00FCF5A0`, `0x00FCF620`, `0x00FCF640`, `0x00FCF660`, `0x00FCF680`, `0x00FCF6A0`, `0x00FCF6D0`, `0x00FCF6F0`, `0x00FCF710`, `0x00FCFA30`, `0x00FCFA50`, `0x00FCFA70`, `0x00FCFA90`, `0x00FCFAB0`, `0x00FCFB80`, `0x00FCFBA0`, `0x00FCFBC0`, `0x00FCFBE0`, `0x00FCFC00`, `0x00FD0080`, `0x00FD00A0`, `0x00FD00C0`, `0x00FD00E0`, `0x00FD0100` | constant setters of the UI shaders used by `0x00CCB5C0`, `0x00CCB700`, `0x00CCB840`, `0x00CCAF10`, `0x00CCB030`, `0x00CCADE0` (matrix, colour, UV pairs, channel selector, flags) as in `0x00FCEC10..` | |
+| `0x00FD04D0` | upload up to 40 matrices as transposed 3×4 rows to VS c58 (through the cache) | from `0x00CCACA0` |
+| `0x00FD1AA0`, `0x00FD1CA0`, `0x00FD1EA0`, `0x00FD2150`, `0x00FD2400`, `0x00FD2600`, `0x00FD2B90` | bind the main texture of a UI shader with filter mode (1 point, 2 linear, 3 keep) and clamp, and write two colour constants: a texture flagged 0x8000000 (alpha-only, e.g. font pages; inferred) → multiply (0, 0, 0, 1) + add (1, 1, 1, 0) so RGB is white and alpha comes from the texture; else multiply (1, 1, 1, 1) + add 0; with the override flag → multiply (1, 1, 1, 1) with add alpha 1 … (RGB from the texture, alpha forced) | the UI colour rule |
+| `0x00FD1BF0`, `0x00FD1DF0`, `0x00FD1FF0`, `0x00FD20A0`, `0x00FD22A0`, `0x00FD2350`, `0x00FD2550`, `0x00FD2750`, `0x00FD2800`, `0x00FD2890`, `0x00FD2930`, `0x00FD2CE0` | bind a second / third texture of a UI shader with its filter mode | |
+
+#### UI binders (end), last shader resets, the C runtime (`0x00FD2D90`–`0x00FDFD34`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00FD2D90`, `0x00FD2E20`, `0x00FD2F70`, `0x00FD3020`, `0x00FD36E0`, `0x00FD3830`, `0x00FD38E0` | UI shader texture binders (as `0x00FD1AA0` / `0x00FD1BF0`; the third ones force linear wrap) | replaced |
+| `0x00FD4D60`, `0x00FD4EE0`, `0x00FD5320`, `0x00FD5490`, `0x00FD56B0`, `0x00FD57E0`, `0x00FD5910`, `0x00FD5B30`, `0x00FD5C60`, `0x00FD60A0` | shader resets (handles −1) | replaced |
+| `0x00FDA39B`, `0x00FDA3E8`, `0x00FDA789`, `0x00FDB512`, `0x00FDB68B`, `0x00FDB6E9`, `0x00FDB75E`, `0x00FDB777`, `0x00FDB894`, `0x00FDB90B`, `0x00FDBA87`, `0x00FDBB6E`, `0x00FDBBA4`, `0x00FDBBAA`, `0x00FDBBD0`, `0x00FDBC60`, `0x00FDBC96`, `0x00FDBD10`, `0x00FDBD90`, `0x00FDC0F1`, `0x00FDC1B0`, `0x00FDC1F0`, `0x00FDC24D`, `0x00FDC43A`, `0x00FDC4A0`, `0x00FDC4E0`, `0x00FDC538`, `0x00FDC686`, `0x00FDC7B0`, `0x00FDC8B0`, `0x00FDC908`, `0x00FDC9C0`, `0x00FDC9F0`, `0x00FDCD51`, `0x00FDCDE9`, `0x00FDD014`, `0x00FDD05C`, `0x00FDD0B0`, `0x00FDD0EA`, `0x00FDD200`, `0x00FDD22C`, `0x00FDD30C`, `0x00FDD33B`, `0x00FDD380`, `0x00FDD440`, `0x00FDD479`, `0x00FDD539`, `0x00FDD5A1`, `0x00FDD7C9`, `0x00FDD88D`, `0x00FDD96D`, `0x00FDDB6A`, `0x00FDDBFE`, `0x00FDDCB6`, `0x00FDDCCC`, `0x00FDDCE0`, `0x00FDDE40`, `0x00FDDED0`, `0x00FDE15B`, `0x00FDE1C8`, `0x00FDE2AA`, `0x00FDE300`, `0x00FDE41D`, `0x00FDE4A0`, `0x00FDE8EB`, `0x00FDE937`, `0x00FDE949`, `0x00FDE96A`, `0x00FDE9DA`, `0x00FDEB47`, `0x00FDEB51`, `0x00FDEB60`, `0x00FDEB7F`, `0x00FDEBC0`, `0x00FDEC25`, `0x00FDECD0`, `0x00FDECDA`, `0x00FDECF0`, `0x00FDED30`, `0x00FDED7F`, `0x00FDED88`, `0x00FDEE20`, `0x00FDEE60`, `0x00FDEEAF`, `0x00FDEEB8`, `0x00FDEF70`, `0x00FDEF84`, `0x00FDEF8D`, `0x00FDF030`, `0x00FDF0A0`, `0x00FDF416`, `0x00FDF710`, `0x00FDF740`, `0x00FDF908`, `0x00FDF948`, `0x00FDF966`, `0x00FDF9C2`, `0x00FDFCE3`, `0x00FDFD34` | the statically linked MSVC 2010 C / C++ runtime: `std::length_error` / `out_of_range` throws, lock init, `_purecall`, float-format init, `vsprintf_s` / `vsnprintf` / `printf`, `atexit` / `_onexit`, `strstr` / `strchr`, `_ftol2` (`0x00FDBC60`, `0x00FDBC96`: x87 → 64-bit integer), `memset`, `memcpy` / `memmove`, `strncpy_s`, `ldiv` (`0x00FDDCCC`, quotient and remainder), the math library (`sin` `0x00FDEE60`, `cos` `0x00FDED30`, `sqrt`, `floor` / `ceil`, `atan2`, `pow`, …), the security cookie check, the CRT entry point (`0x00FDEB47`), exception helpers | replaced (Rust std) |
 <!-- engine-pass:end -->
