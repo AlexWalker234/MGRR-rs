@@ -119,6 +119,23 @@ impl AttrTable {
 }
 
 impl AttrTable {
+    /// `0x009E5FD0`: the effect of call `call` for hit attribute `attr` and
+    /// hit category `category` (`EffectAttrHit_Pl`, ...): `AttrList`'s
+    /// entry of that attribute (its category, else `_All`), else `AttrAll`'s
+    /// (`0x009E5E80`). The hit handlers pass a fixed attribute for special
+    /// hits (`0x00AA07C0`: flag 2 / 4 / 0x200 → 230, 8 → 231), e.g. a
+    /// deflected rifle round (call 1286, 230) → core 66.
+    pub fn hit(&self, call: u32, attr: u32, category: &str) -> Option<(&str, u32)> {
+        let list = self.calls.get(&call)?;
+        // In a block: the category's entry, else `_All` (`0x009DC560`).
+        let pick = |a: u32| {
+            let in_attr = || list.iter().filter(move |e| e.attr == a);
+            in_attr().find(|e| e.category == category).or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_All"))
+        };
+        let e = pick(attr).or_else(|| pick(ATTR_ALL))?;
+        (e.kind == 0 && !e.data.is_empty()).then_some((e.data.as_str(), e.est))
+    }
+
     /// The effect a call makes on object `object` (`em0142`): its
     /// `EffectAttrHit_ObjId` entry, else `_Em` for enemies (`em*`), else
     /// `_All` (`AttrAll` first, then attribute 0). E.g. call 0 (a blade hit,

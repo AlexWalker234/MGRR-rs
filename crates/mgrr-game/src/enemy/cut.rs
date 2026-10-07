@@ -138,6 +138,8 @@ pub struct Spine {
     pub fx_on: bool,
     /// Dropped: a rigid body in the piece world (`0x00AE1C40` state 2).
     pub body: Option<rapier3d::prelude::RigidBodyHandle>,
+    /// Where it was dropped (`+0x950`, the settle test of `0x00AE1C40`).
+    pub drop_from: Vec3,
 }
 
 #[cfg(test)]

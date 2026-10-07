@@ -1987,3 +1987,12 @@ and Read the PNG.
   `Free0`, `DropItem*`, `VisceraTableNo`. Gotcha: `0x0094DF20` looks items up by `Id`, the
   possessions / `ItemAlias` by the `Alias` hash; rate-table items other than viscera
   (InfoChips etc.) are rolled and logged, not spawned yet.
+- 2026-10-06 — **Em0010 blade fight 1:1 + deflect effect** (branch `r00-enemies`). The blade
+  thinks by action (`0x00B54DB0`, strafes `0x00B55850` / `0x00B55C60` / `0x00B56070`, run
+  `0x00B56420`, run-to `0x00B567C0`) run before the action; sight = the caution manager's
+  suspicion bit, kept at level 4; the four move-area probes (`0x00B37D40`) and the wall check
+  gate strafes; turns / steps / slashes / `SetWait` / the waits from their handlers (the jump
+  slash scales its root motion, not its speed; the run has no 3 m stop). Deflected rifle
+  rounds use the exe's hit effect: `EffectAttr` call 1286 (the bullet's `AttrCallId`)
+  attribute 230 → core 66 (`0x00AA07C0`), not core 52's full-screen flare. Gotcha: thinks
+  test step 0 (= the action's first frame), so they run before the action handler.
