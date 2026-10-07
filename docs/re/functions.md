@@ -1862,6 +1862,78 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AA2970` | documented | damage scale from the player's skill data (`0x96`, `0x00A8FE70`) when `+0xE80` |
 | `0x00AA2A50` | documented | erase a 0x30-byte entry |
 | `0x00AA3170` | documented | copy a 0x34-byte record |
+| `0x00AA3680` | documented | `Behavior` +4: class info `DAT_01BE9C20` |
+| `0x00AA3690` | documented | `Behavior` destructor body (caution / lock-on lists, buffer `+0x67C`, base `0x009F88E0`) |
+| `0x00AA36F0` | documented | `Behavior` +0x64 motion bookkeeping (~200 callers): each map entry's frame `+0x28`, entries whose motion ended are dropped; motion player passes (`0x00E3E620`, `0x00E22E40`, `0x00E3F050`); effect records bound to finished motions are stopped (`0x00A8C9F0`); effect-attr entries whose motion window ended are unregistered; the `FlagsTrack` words (`0x00A96270`) |
+| `0x00AA3920` | documented | create the effect-attr list (250 entries) |
+| `0x00AA39C0` | documented | create the hit-volume list (64 entries) |
+| `0x00AA3A10` | documented | set the id `+0x380` of hit volumes by name |
+| `0x00AA3A90` | documented | rebuild the hit-volume list |
+| `0x00AA3CE0` | documented | set a value on hit volumes by name (`0x00D771D0`) |
+| `0x00AA3EB0` | documented | create the constraint list `+0x7C4` (32 attach records; "Behavior::initializeConstraint failed.") |
+| `0x00AA3F60` | documented | play a mapped motion with its map flags (loop 0x10000, 0x20000, 0x8000000, 0x40, blend / start from `0x008D7E50` / `0x008D7DF0`) ("not found AnimationMap.") |
+| `0x00AA4080` | documented | play a mapped motion by map id (~2570 callers) |
+| `0x00AA4120` | documented | play a mapped motion unless already playing (~260 callers) |
+| `0x00AA41C0` | documented | play a mapped motion with its flags and a given blend |
+| `0x00AA42D0` | documented | play a mapped motion with its flags and a given start |
+| `0x00AA4520` | documented | make another object play a mapped motion of this one (paired motions; ~190 callers) |
+| `0x00AA45F0` | documented | make another object play a mapped motion of a given object id |
+| `0x00AA4940` | documented | play unless playing, with flag 0x8000000 (callers: the debris `0x005E5760`, ..) |
+| `0x00AA4980` | documented | create the effect works: the effect-integration list (32), the effect controller array `+0x79C`, the custom controller `+0x798` (`EspCtrlCustomImpl`) |
+| `0x00AA4AC0` | documented | `BehaviorAppBase` +0x64: thunk of `0x00AA36F0` |
+| `0x00AA4D20` | documented | create the behaviour for a process (`0x00A98940`) |
+| `0x00AA51D0` | documented | `BehaviorWeapon` +0x54 late update: id 100 → pose; with a drop body: the weapon follows it (or its bone 0), pose; deleted when hidden off-screen with `+0x87C` |
+| `0x00AA52C0` | documented | weapon drop fade: state 1 → 2, the meshes fade 1/30 a frame, then 3 → body removed and the weapon deleted; the model follows the body |
+| `0x00AA5700` | documented | bullet object init (caller `0x00ABBB30`): `_col.hkx` proxy, effect 0 at the object, kind 0x11 effect (`0x00ACB220`, 4.0, 0.5), a 0.7 m phantom (layer 6) on the bullet's room |
+| `0x00AA5A70` | documented | copy a bullet description (two handle refs) |
+| `0x00AA5B30` | documented | copy a bullet description (handle refs, second form) |
+| `0x00AA6170` | documented | `BehaviorDatsu` +4: class info `DAT_01BE9CA8` |
+| `0x00AA68C0` | documented | `cPl0000Weapon` +4: class info `DAT_01BE9DBC` |
+| `0x00AA7000` | documented | behaviour destructor body (a class with nav / effect members) |
+| `0x00AA7180` | documented | behaviour destructor body (one effect member) |
+| `0x00AA78A0` | documented | `BehaviorDatsu` destructor body |
+| `0x00AA8F60` | documented | reset a free-list pool of 16-byte nodes |
+| `0x00AA9010` | documented | `Behavior` destructor |
+| `0x00AA9080` | documented | create both hit lists (250 effect-attr, 64 hit volumes) |
+| `0x00AA9120` | documented | is an object among the attacks touching this one (`0x00A93220`, 32 max) |
+| `0x00AA91C0` | documented | create the motion slots (16) and load the animation map `+0x75C` (`0x008D7570` by id) |
+| `0x00AA9280` | documented | play a mapped motion with its own blend |
+| `0x00AA92C0` | documented | start an effect by id on the object (`0x004039A0`, `0x00A963E0`; ~100 callers) |
+| `0x00AA94C0` | documented | `BehaviorBgBase` +0x40 stage object init: base init; keyframed flag from `InstallationFixed`; collision `_col.hkx` (also ids 0x71000..0x71005); `_DRInfo.bxm` → the DRInfo work `+0x884` (`0x0092B4E0`) and an effect work `+0x888`; `_param.bxm`: `Carry` (carriable, hit lists), `CutZanMode` (`+0x8AC`: cut only by forced requests), `NeedlessApplyRigidBody`, `InstallationKeyframed` (bodies keyframed with their mass), `RideCheckActivate`, `AutoSePlay` (`<name>_se_setobj_play` loop), `ZanTargetDisp` with `ZanTargetRad` (10), `ZanTargetEnableRange` (3.0), `ZanTargetHomingRange` (1.0) → a Zandatsu target marker and its lock-on entry, `EnemyNoBreak`; per-id tweaks (0xE0056, 0xE0047 mass 50, 0xD0700 hides `Monitor_On`, flag 0x800000 for a list of ids, 0xD0300 no shadow); `_sco.bxm` scouting data; `0x009880B0` for stage id ranges |
+| `0x00AA9D00` | documented | `BehaviorWeapon` +0x4C update: hit-stop timers, the drop fade (`0x00AA52C0`) or vfunc +0x64 for id 100 |
+| `0x00AABB70` | documented | `Em0010` +0x140: 4.8 when `0x00B34D30` / `0x00B34D50`, else 4.0 |
+| `0x00AABBA0` | documented | `Em0010` +0x144: 4.92 or 4.1 (same tests) |
+| `0x00AABBE0` | documented | `Em0010` +0x1E0: shadow work `+0x370` words 0 / 1 |
+| `0x00AABC10` | documented | `Em0010` +0x278: action 0xA0001 (heavy hit) |
+| `0x00AABC30` | documented | `Em0010` +0x1E8: effect controller `+0x12F0` fade 10 |
+| `0x00AABC60` | documented | `Em0010` +0x1EC: effect controller `+0x12F0` fade 10 |
+| `0x00AABC90` | documented | `Em0010` +0x1E4: shadow work words 0 / 0 when alive |
+| `0x00AABCC0` | documented | `Em0010` destructor body (members) |
+| `0x00AAC060` | documented | `Em0020` +4: class info `DAT_01B34C30` |
+| `0x00AAC070` | documented | `Em0020` destructor body |
+| `0x00AAC1C0` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x138: returns 0 |
+| `0x00AAC1D0` | documented | bullet +0x24: `+0xF20` |
+| `0x00AAC700` | documented | bullet class destructor body |
+| `0x00AAE1A0` | documented | `Em0200` +4: class info `DAT_01BE9CC0` |
+| `0x00AAE1B0` | documented | `Em0200` +0x20C: 5.0 |
+| `0x00AAE1C0` | documented | `Em0200` +0x17C: returns 0 |
+| `0x00AAE1D0` | documented | `Em0200` +0x1DC: returns 0 |
+| `0x00AAE1E0` | documented | `Em0200` destructor body |
+| `0x00AAE620` | documented | `Em020a` +4: class info `DAT_01B34F80` |
+| `0x00AAE630` | documented | `Em020a` +0x20C: 5.0 |
+| `0x00AAE640` | documented | `Em020a` +0x17C: returns 0 |
+| `0x00AAE650` | documented | `Em020a` +0x1DC: returns 0 |
+| `0x00AAE660` | documented | `Em020a` destructor body |
+| `0x00AAEFD0` | documented | `Em0030Wire` +4: class info |
+| `0x00AAF310` | documented | `cPl0000SaiWeapon` +4: class info |
+| `0x00AAFF30` | documented | `Ba0012` constructor (six handles, an effect controller) |
+| `0x00AAFF90` | documented | `Ba0012` +4: class info `DAT_01B34B04` |
+| `0x00AB61B0` | not R-00 | `BulletBaseDLC` +4: class info (DLC) |
+| `0x00AB66E0` | documented | `BehaviorDatsu` destructor |
+| `0x00AB6990` | documented | `Em0020` destructor |
+| `0x00AB6BE0` | documented | `cRayArmor` +4: class info `DAT_01BE9CD8` |
+| `0x00AB74E0` | documented | `Em0200` destructor |
+| `0x00AB7570` | documented | `Em020a` destructor |
 
 ### Behaviour utilities (`BehaviorUtility`, signals, slots)
 
