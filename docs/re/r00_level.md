@@ -2795,3 +2795,189 @@ The PC layer and the game system's data: archive mounting (`data000..` table `0x
 | `0x009D2F00` | `Spline<float>`: build |  |  | natural cubic spline coefficients from n ≥ 3 values | middleware |
 | `0x009D3240` | `Spline<float>`: evaluate |  |  |  | middleware |
 | `0x009D4730` | effect controller: stop and release |  |  |  | documented |
+
+### Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
+The `<motion>_seq.bxm` tracks are read by one loader per track (`EffectTrack`, `SeTrack`, `FlagsTrack`, `SpeedTrack`, `VibTrack`, `MeshTrack`, `AttackTrack`, the names in the table at `0x018CFA18`): `SeqNum` records, each with `LayerFlag`, `StartTime`, `SeqFlag`, `LayerNo` (→ the layer mask `1 << n`) and its own fields; every `StartTime` is snapped with floor(t × K + c) / K (K at `0x016CCF88`). The motion graph is built from pooled nodes (`Animation::Motion::Node` / `NodePlay` / `NodeBlend` / `NodeParallel` / `NodeGridBlend` / `NodeRingBlend`, `Animation::Control::Node`) whose handles come from a 256-generation slot table.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00E40240` | motion work: set the post-control work |  |  | logs when one is already set | documented |
+| `0x00E403F0` | read a record's id `+8` |  |  |  | documented |
+| `0x00E40750` | motion fade: start |  |  | negative time = hold (state 1); 0 = done at once (state 3, weight 1); else state 2 over the time | documented |
+| `0x00E40AA0` | 12-word record copy |  |  |  | middleware |
+| `0x00E41350` | comb sort (pointer array) |  |  | gap × 10 / 13 with a comparator | middleware |
+| `0x00E415E0` | node list: insert after a node |  |  |  | documented |
+| `0x00E41770` | AttackTrack record copy (tail) |  |  |  | documented |
+| `0x00E41880` | call vt+0x10 |  |  |  | middleware |
+| `0x00E41890` | call vt+8 |  |  |  | middleware |
+| `0x00E418A0` | call vt+0xC |  |  |  | middleware |
+| `0x00E41BA0` | `Animation::Motion::NodeListener` destructor |  |  |  | documented |
+| `0x00E41C10` | `Animation::Motion::NodeListener` destructor (2) |  |  |  | documented |
+| `0x00E41CA0` | empty |  |  |  | documented |
+| `0x00E41CB0` | empty |  |  |  | documented |
+| `0x00E41CC0` | empty |  |  |  | documented |
+| `0x00E41CE0` | `Animation::PostControl::Work` destructor |  |  |  | documented |
+| `0x00E41D00` | EffectTrack record: read |  |  | `StartTime`, `SeqFlag`, `EffDataType`, `EffDataId`, `EffNo`, `PartsNo`, `ControlType`, `Scale`, `OffsetX/Y/Z`, layer | documented |
+| `0x00E41FC0` | SeTrack record: read |  |  | `StartTime`, `SeqFlag`, `EventName` (0x30 chars), `PartsNo`, `Flag`, layer | documented |
+| `0x00E42180` | FlagsTrack record: read |  |  | `StartTime`, `EndTime`, `Config`, `Flag0`, `Flag1`, `FreeArg`, layer | documented |
+| `0x00E42370` | SpeedTrack record: read |  |  | `StartTime`, `EndTime`, `SeqFlag`, `Speed` (default 1), layer | documented |
+| `0x00E42550` | AttackTrack record: read |  |  | `StartTime`, `EndTime`, `SeqFlag`, `No`, `Shape`, `Dir`, `Power`, `PartsNo` (−1 default), `Offset`, `Rot`, `Size` (default 1, 1, 1), layer | documented |
+| `0x00E42820` | VibTrack record: read |  |  | `StartTime`, `SeqFlag`, `Length` (default 10), `LeftForceBegin` / `End`, `RightForceBegin` / `End`, layer | documented |
+| `0x00E42A30` | MeshTrack record: read |  |  | `StartTime`, `SeqFlag`, `MeshAct`, `MeshNo` (4 entries), layer | documented |
+| `0x00E42BF0` | `Animation::Control::NodeListener` destructor |  |  |  | documented |
+| `0x00E42CB0` | motion player work: reset |  |  | speed 1, fade times −1 | documented |
+| `0x00E42E10` | RTTI type |  |  |  | middleware |
+| `0x00E42EE0` | handle table: release a handle |  |  | generation checked; logs stale or bad handles | documented |
+| `0x00E431E0` | node: unlink from its parent and siblings |  |  |  | documented |
+| `0x00E433A0` | node: add a child after a sibling |  |  |  | documented |
+| `0x00E43440` | node: unlink (2) |  |  |  | documented |
+| `0x00E434D0` | handle table: new handle |  |  | the next free slot, handle = (generation << 16 or slot) << 8, generation wraps at 256 | documented |
+| `0x00E43710` | EffectTrack array: resize |  |  | records of 0x30 | middleware |
+| `0x00E43800` | SeTrack array: resize |  |  | 0x44 | middleware |
+| `0x00E43900` | FlagsTrack array: resize |  |  | 0x20 | middleware |
+| `0x00E439F0` | SpeedTrack array: resize |  |  | 0x14 | middleware |
+| `0x00E43B00` | VibTrack array: resize |  |  | 0x1C | middleware |
+| `0x00E43C00` | MeshTrack array: resize |  |  | 0x20 | middleware |
+| `0x00E43F00` | intrusive list: append |  |  |  | middleware |
+| `0x00E44030` | intrusive list: append with owner |  |  |  | middleware |
+| `0x00E440E0` | `Animation::Motion::Node` destructor |  |  |  | documented |
+| `0x00E44100` | node: append a child |  |  |  | documented |
+| `0x00E441C0` | `Animation::Motion::NodeListener` destructor (3) |  |  |  | documented |
+| `0x00E44210` | listener: detach from its node |  |  |  | documented |
+| `0x00E442C0` | listener: attach when the node has flag 0x100 |  |  |  | documented |
+| `0x00E44430` | `Animation::Control::NodeListener` destructor (2) |  |  |  | documented |
+| `0x00E44520` | `Animation::Motion::NodeBlend` constructor |  |  | weights 1 | documented |
+| `0x00E44590` | RTTI type (NodeBlend) |  |  |  | middleware |
+| `0x00E445A0` | NodeBlend: blend parameter `+0xA8` |  |  |  | documented |
+| `0x00E445C0` | `Animation::Motion::NodeParallel` constructor |  |  |  | documented |
+| `0x00E44620` | RTTI type |  |  |  | middleware |
+| `0x00E44660` | RTTI type |  |  |  | middleware |
+| `0x00E446A0` | RTTI type |  |  |  | middleware |
+| `0x00E446C0` | RTTI type |  |  |  | middleware |
+| `0x00E44C10` | node pool: new NodeParallel |  |  | 0x98 bytes, a handle; logs when the pool is full | documented |
+| `0x00E44CE0` | node pool: new NodePlay |  |  | 0x144 bytes | documented |
+| `0x00E44DB0` | node pool: new NodeGridBlend |  |  | 0xB0 bytes | documented |
+| `0x00E44E80` | node pool: new NodeRingBlend |  |  | 0xB0 bytes | documented |
+| `0x00E450F0` | control node pool: new node |  |  | 0x20 bytes | documented |
+| `0x00E45200` | AttackTrack array: resize |  |  | 0x40 | middleware |
+| `0x00E453D0` | motion unit: node handlers init |  |  | 16 slot handlers | documented |
+| `0x00E45490` | `Animation::Control::Node` destructor |  |  |  | documented |
+| `0x00E454D0` | `Animation::Motion::NodePlay` destructor |  |  | frees its curve work | documented |
+| `0x00E45520` | Motion node destructor (A) |  |  |  | documented |
+| `0x00E45540` | Motion node destructor (B) |  |  |  | documented |
+| `0x00E45560` | Motion node destructor (C) |  |  |  | documented |
+| `0x00E45580` | Motion node destructor (D) |  |  |  | documented |
+| `0x00E456F0` | seq: read `EffectTrack` |  |  |  | documented |
+| `0x00E457C0` | seq: read `SeTrack` |  |  |  | documented |
+| `0x00E45890` | seq: read `FlagsTrack` |  |  |  | documented |
+| `0x00E45960` | seq: read `SpeedTrack` |  |  |  | documented |
+| `0x00E45A30` | seq: read `VibTrack` |  |  |  | documented |
+| `0x00E45B00` | seq: read `MeshTrack` |  |  |  | documented |
+| `0x00E45E70` | seq: read `AttackTrack` |  |  |  | documented |
+| `0x00E46040` | seq: free all track arrays |  |  |  | documented |
+| `0x00E46170` | seq: reset all track arrays |  |  |  | documented |
+| `0x00E46830` | sound engine init settings |  |  | pools 0x40 / 0x100 / 0x100, 8, 0x10, 0x40000 | middleware |
+| `0x00E46880` | empty |  |  |  | documented |
+| `0x00E46890` | empty |  |  |  | documented |
+| `0x00E468A0` | sound: stop all |  |  | `AK::SoundEngine::StopAll` | middleware |
+| `0x00E4A010` | sound object: post its event |  |  | by name or id; keeps the name | replaced |
+| `0x00E4A120` | sound object: set position |  |  | and optionally a callback | replaced |
+| `0x00E4A830` | sound: set the listener |  |  | position, front and top (debug lines when enabled) | replaced |
+| `0x00E4AEB0` | sound: set the SE volume value |  |  |  | replaced |
+| `0x00E4AED0` | sound: set the voice volume value |  |  |  | replaced |
+| `0x00E4AEF0` | sound: set the BGM volume value |  |  |  | replaced |
+| `0x00E4F880` | sound banks: load the BGM banks |  |  | the `bnk` entries whose names contain `BGM` / `bgm` | replaced |
+| `0x00E4F930` | sound banks: unload the BGM banks |  |  |  | replaced |
+| `0x00E4FA00` | sound bank list: init |  |  |  | replaced |
+| `0x00E4FF40` | sound banks: load the other banks |  |  |  | replaced |
+| `0x00E4FFF0` | sound banks: unload the other banks |  |  |  | replaced |
+
+### Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
+The game's sound manager (`0x00E5DA00` in the frame): sound objects posting Wwise events at a position or a bone (handles in 256-generation slot tables), the `BGM_ch0` object, bank lists, the volume buses (`Volume_Master` / `BGM` / `SE` / `VOICE` / `ENV`) and the listener: eight presets from `ListenerPreset.bxm` (`Offset`, `Rot`, `PartsNo`, `OffsetType`, `Flag`, `DistGain`, `DistOffset`, a name), blended over time between two presets, with distances scaled by `DistGain` / `DistOffset`. The port has its own engine (`mgrr-audio`), so these rows are `replaced`. The event work's slots (8 records of 0x34 at `DAT_01DDA500`) close the range.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00E50140` | sound: distance-scaled emitter position |  |  | moves the emitter along the listener ray by the preset's gain and offset (min 1 m) | replaced |
+| `0x00E50370` | sound object: obstruction / room state |  |  | from the room test at its position | replaced |
+| `0x00E503D0` | sound list C: init |  |  |  | replaced |
+| `0x00E50890` | listener presets: init |  |  | 8 presets named by index, gain 1 | replaced |
+| `0x00E50930` | listener presets: read `ListenerPreset.bxm` |  |  |  | replaced |
+| `0x00E50B50` | listener: from the camera (follow mode) |  |  | the eye, pulled toward Raiden by `DAT_01DD9548` m, facing the look point | replaced |
+| `0x00E50E70` | listener: from the camera |  |  | eye, front, up | replaced |
+| `0x00E51030` | listener preset: camera-relative offset |  |  |  | replaced |
+| `0x00E51310` | listener preset: offset from a bone |  |  | the bone's position with the preset offset (or the reverse with flag 2) | replaced |
+| `0x00E51770` | listener preset: between camera and bone |  |  | the offset as a fraction of the camera-to-bone distance | replaced |
+| `0x00E51D80` | sound banks: load (presets, other, BGM) |  |  |  | replaced |
+| `0x00E51DB0` | sound banks: unload |  |  |  | replaced |
+| `0x00E54F70` | sound object: create its Wwise object |  |  | by name or id on the BGM channel | replaced |
+| `0x00E55460` | sound object: update position |  |  | from its owner, bone or the listener; distance scaling | replaced |
+| `0x00E55590` | sound object: update position (2) |  |  |  | replaced |
+| `0x00E587B0` | BGM channel: init |  |  | the `BGM_ch0` object, the BGM volume value | replaced |
+| `0x00E58D90` | SE object pools: init |  |  | volumes reset | replaced |
+| `0x00E58E40` | sound handle: set position |  |  |  | replaced |
+| `0x00E58ED0` | sound handle: valid |  |  |  | replaced |
+| `0x00E58FB0` | sound object: release |  |  |  | replaced |
+| `0x00E59000` | sound object: per-frame update |  |  | play on start, owner-gone stop, position, obstruction | replaced |
+| `0x00E59490` | listener: apply the current preset |  |  |  | replaced |
+| `0x00E59520` | listener: blend two presets |  |  | position, front and up lerped by the blend time, distance gains too | replaced |
+| `0x00E59840` | sound handle: set position (2) |  |  |  | replaced |
+| `0x00E59850` | sound handle: valid (2) |  |  |  | replaced |
+| `0x00E598C0` | sound manager: init |  |  | Wwise pools and settings, presets, pools, BGM | replaced |
+| `0x00E5BBA0` | sound: post an event on a new object |  |  |  | replaced |
+| `0x00E5BE80` | sound objects: free finished ones |  |  |  | replaced |
+| `0x00E5C000` | sound game object: find or create (owner, bone, kind) |  |  | reference counted | replaced |
+| `0x00E5C9A0` | listener: per-frame update |  |  | follow mode, preset blend timer | replaced |
+| `0x00E5CA30` | sound objects: call on all / one handle |  |  |  | replaced |
+| `0x00E5CB10` | sound objects: call on all / one handle (2 args) |  |  |  | replaced |
+| `0x00E5D1C0` | BGM: volume and finished objects |  |  | `Volume_BGM` | replaced |
+| `0x00E5D2E0` | SE: volumes and object updates |  |  | `Volume_SE`, `Volume_VOICE`, `Volume_ENV` | replaced |
+| `0x00E5D4E0` | sound object: attach at a position / bone |  |  |  | replaced |
+| `0x00E5D880` | sound: master volume and listener |  |  | `Volume_Master`, the listener's room state | replaced |
+| `0x00E5DA00` | sound manager: frame |  |  | Wwise render, listener, objects, SE, BGM | replaced |
+| `0x00E5DAD0` | BGM objects: release all |  |  |  | replaced |
+| `0x00E5DC80` | SE objects: release all |  |  |  | replaced |
+| `0x00E5DD40` | sound: post an event (global) |  |  |  | replaced |
+| `0x00E5DE30` | sound: post an event at a position / bone |  |  |  | replaced |
+| `0x00E5DF10` | sound: post an event on an object |  |  |  | replaced |
+| `0x00E5E050` | post an event by id |  |  |  | replaced |
+| `0x00E5E080` | post an event by id at a position |  |  |  | replaced |
+| `0x00E5E0C0` | post an event by id on an object |  |  |  | replaced |
+| `0x00E5E130` | post an event by name at a position |  |  |  | replaced |
+| `0x00E5E170` | post an event by name on an object |  |  |  | replaced |
+| `0x00E5E1B0` | post a BGM event by name |  |  |  | replaced |
+| `0x00E5EDE0` | sound list A: free |  |  |  | replaced |
+| `0x00E5F050` | sound list C: free |  |  |  | replaced |
+| `0x00E5F240` | sound list B: free |  |  |  | replaced |
+| `0x00E5FE10` | sound manager: shutdown |  |  |  | replaced |
+| `0x00E62A50` | handle table (A): allocate n |  |  |  | middleware |
+| `0x00E62AD0` | handle table (A): new handle |  |  |  | middleware |
+| `0x00E62B90` | handle table (A): release |  |  |  | middleware |
+| `0x00E62C40` | handle table (B): allocate n |  |  |  | middleware |
+| `0x00E62CC0` | handle table (B): new handle |  |  |  | middleware |
+| `0x00E62D80` | handle table (B): release |  |  |  | middleware |
+| `0x00E62E50` | sound object record: new |  |  |  | replaced |
+| `0x00E64190` | pool list free (A) |  |  |  | middleware |
+| `0x00E64210` | pool list free (B) |  |  |  | middleware |
+| `0x00E642B0` | pool list free (C) |  |  |  | middleware |
+| `0x00E643A0` | sound entries (0x44): release |  |  |  | replaced |
+| `0x00E64470` | sound entries (0x80): release |  |  |  | replaced |
+| `0x00E64E00` | sound objects: call on matching |  |  |  | replaced |
+| `0x00E64F70` | sound objects: call on matching (2 args) |  |  |  | replaced |
+| `0x00E65240` | sound entries (0xA0): release |  |  |  | replaced |
+| `0x00E65480` | pool list: free all |  |  |  | middleware |
+| `0x00E661B0` | sound groups A: release |  |  |  | replaced |
+| `0x00E66380` | sound groups C: release |  |  |  | replaced |
+| `0x00E66870` | sound groups B: release |  |  |  | replaced |
+| `0x00E678D0` | event key: kind, id, phase / room |  |  | −1 phase → the current phase (kind 2) or room (kind 1) | documented |
+| `0x00E6B900` | event pause mode |  |  | 3 when `DAT_01DD9ED4`, else 1 | documented |
+| `0x00E6B910` | empty |  |  |  | documented |
+| `0x00E6C310` | event slots: count playing |  |  | state 3 of the 8 slots | documented |
+| `0x00E6C380` | event slots: the n-th playing event's work |  |  |  | documented |
+| `0x00E71C60` | event slots: count playing (2) |  |  |  | documented |
+| `0x00E71C70` | event: its camera work |  |  | of the n-th playing event, else a default | documented |
+| `0x00E723D0` | event slots: find by key |  |  | kind, id, phase; optionally only flagged ones | documented |
+| `0x00E77370` | event: current cut |  |  |  | documented |
+| `0x00E773A0` | event: current time |  |  | −1 when not playing | documented |
+| `0x00E77510` | event: an actor's object |  |  | the event's actor record by name → its handle | documented |
+| `0x00E7A5F0` | event: loading or playing |  |  | states 1..5 | documented |
+| `0x00E7A6E0` | event: playing |  |  | state 3 | documented |

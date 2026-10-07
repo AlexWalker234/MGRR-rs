@@ -1,0 +1,86 @@
+## Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
+> The game's sound manager (`0x00E5DA00` in the frame): sound objects posting Wwise events at a position or a bone (handles in 256-generation slot tables), the `BGM_ch0` object, bank lists, the volume buses (`Volume_Master` / `BGM` / `SE` / `VOICE` / `ENV`) and the listener: eight presets from `ListenerPreset.bxm` (`Offset`, `Rot`, `PartsNo`, `OffsetType`, `Flag`, `DistGain`, `DistOffset`, a name), blended over time between two presets, with distances scaled by `DistGain` / `DistOffset`. The port has its own engine (`mgrr-audio`), so these rows are `replaced`. The event work's slots (8 records of 0x34 at `DAT_01DDA500`) close the range.
+00e50140 | sound: distance-scaled emitter position | moves the emitter along the listener ray by the preset's gain and offset (min 1 m) | replaced
+00e50370 | sound object: obstruction / room state | from the room test at its position | replaced
+00e503d0 | sound list C: init | | replaced
+00e50890 | listener presets: init | 8 presets named by index, gain 1 | replaced
+00e50930 | listener presets: read `ListenerPreset.bxm` | | replaced
+00e50b50 | listener: from the camera (follow mode) | the eye, pulled toward Raiden by `DAT_01DD9548` m, facing the look point | replaced
+00e50e70 | listener: from the camera | eye, front, up | replaced
+00e51030 | listener preset: camera-relative offset | | replaced
+00e51310 | listener preset: offset from a bone | the bone's position with the preset offset (or the reverse with flag 2) | replaced
+00e51770 | listener preset: between camera and bone | the offset as a fraction of the camera-to-bone distance | replaced
+00e51d80 | sound banks: load (presets, other, BGM) | | replaced
+00e51db0 | sound banks: unload | | replaced
+00e54f70 | sound object: create its Wwise object | by name or id on the BGM channel | replaced
+00e55460 | sound object: update position | from its owner, bone or the listener; distance scaling | replaced
+00e55590 | sound object: update position (2) | | replaced
+00e587b0 | BGM channel: init | the `BGM_ch0` object, the BGM volume value | replaced
+00e58d90 | SE object pools: init | volumes reset | replaced
+00e58e40 | sound handle: set position | | replaced
+00e58ed0 | sound handle: valid | | replaced
+00e58fb0 | sound object: release | | replaced
+00e59000 | sound object: per-frame update | play on start, owner-gone stop, position, obstruction | replaced
+00e59490 | listener: apply the current preset | | replaced
+00e59520 | listener: blend two presets | position, front and up lerped by the blend time, distance gains too | replaced
+00e59840 | sound handle: set position (2) | | replaced
+00e59850 | sound handle: valid (2) | | replaced
+00e598c0 | sound manager: init | Wwise pools and settings, presets, pools, BGM | replaced
+00e5bba0 | sound: post an event on a new object | | replaced
+00e5be80 | sound objects: free finished ones | | replaced
+00e5c000 | sound game object: find or create (owner, bone, kind) | reference counted | replaced
+00e5c9a0 | listener: per-frame update | follow mode, preset blend timer | replaced
+00e5ca30 | sound objects: call on all / one handle | | replaced
+00e5cb10 | sound objects: call on all / one handle (2 args) | | replaced
+00e5d1c0 | BGM: volume and finished objects | `Volume_BGM` | replaced
+00e5d2e0 | SE: volumes and object updates | `Volume_SE`, `Volume_VOICE`, `Volume_ENV` | replaced
+00e5d4e0 | sound object: attach at a position / bone | | replaced
+00e5d880 | sound: master volume and listener | `Volume_Master`, the listener's room state | replaced
+00e5da00 | sound manager: frame | Wwise render, listener, objects, SE, BGM | replaced
+00e5dad0 | BGM objects: release all | | replaced
+00e5dc80 | SE objects: release all | | replaced
+00e5dd40 | sound: post an event (global) | | replaced
+00e5de30 | sound: post an event at a position / bone | | replaced
+00e5df10 | sound: post an event on an object | | replaced
+00e5e050 | post an event by id | | replaced
+00e5e080 | post an event by id at a position | | replaced
+00e5e0c0 | post an event by id on an object | | replaced
+00e5e130 | post an event by name at a position | | replaced
+00e5e170 | post an event by name on an object | | replaced
+00e5e1b0 | post a BGM event by name | | replaced
+00e5ede0 | sound list A: free | | replaced
+00e5f050 | sound list C: free | | replaced
+00e5f240 | sound list B: free | | replaced
+00e5fe10 | sound manager: shutdown | | replaced
+00e62a50 | handle table (A): allocate n | | middleware
+00e62ad0 | handle table (A): new handle | | middleware
+00e62b90 | handle table (A): release | | middleware
+00e62c40 | handle table (B): allocate n | | middleware
+00e62cc0 | handle table (B): new handle | | middleware
+00e62d80 | handle table (B): release | | middleware
+00e62e50 | sound object record: new | | replaced
+00e64190 | pool list free (A) | | middleware
+00e64210 | pool list free (B) | | middleware
+00e642b0 | pool list free (C) | | middleware
+00e643a0 | sound entries (0x44): release | | replaced
+00e64470 | sound entries (0x80): release | | replaced
+00e64e00 | sound objects: call on matching | | replaced
+00e64f70 | sound objects: call on matching (2 args) | | replaced
+00e65240 | sound entries (0xA0): release | | replaced
+00e65480 | pool list: free all | | middleware
+00e661b0 | sound groups A: release | | replaced
+00e66380 | sound groups C: release | | replaced
+00e66870 | sound groups B: release | | replaced
+00e678d0 | event key: kind, id, phase / room | −1 phase → the current phase (kind 2) or room (kind 1) | documented
+00e6b900 | event pause mode | 3 when `DAT_01DD9ED4`, else 1 | documented
+00e6b910 | empty | |
+00e6c310 | event slots: count playing | state 3 of the 8 slots | documented
+00e6c380 | event slots: the n-th playing event's work | | documented
+00e71c60 | event slots: count playing (2) | | documented
+00e71c70 | event: its camera work | of the n-th playing event, else a default | documented
+00e723d0 | event slots: find by key | kind, id, phase; optionally only flagged ones | documented
+00e77370 | event: current cut | | documented
+00e773a0 | event: current time | −1 when not playing | documented
+00e77510 | event: an actor's object | the event's actor record by name → its handle | documented
+00e7a5f0 | event: loading or playing | states 1..5 | documented
+00e7a6e0 | event: playing | state 3 | documented

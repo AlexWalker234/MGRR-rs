@@ -1,0 +1,92 @@
+## Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
+> The `<motion>_seq.bxm` tracks are read by one loader per track (`EffectTrack`, `SeTrack`, `FlagsTrack`, `SpeedTrack`, `VibTrack`, `MeshTrack`, `AttackTrack`, the names in the table at `0x018CFA18`): `SeqNum` records, each with `LayerFlag`, `StartTime`, `SeqFlag`, `LayerNo` (→ the layer mask `1 << n`) and its own fields; every `StartTime` is snapped with floor(t × K + c) / K (K at `0x016CCF88`). The motion graph is built from pooled nodes (`Animation::Motion::Node` / `NodePlay` / `NodeBlend` / `NodeParallel` / `NodeGridBlend` / `NodeRingBlend`, `Animation::Control::Node`) whose handles come from a 256-generation slot table.
+00e40240 | motion work: set the post-control work | logs when one is already set | documented
+00e403f0 | read a record's id `+8` | | documented
+00e40750 | motion fade: start | negative time = hold (state 1); 0 = done at once (state 3, weight 1); else state 2 over the time | documented
+00e40aa0 | 12-word record copy | | middleware
+00e41350 | comb sort (pointer array) | gap × 10 / 13 with a comparator | middleware
+00e415e0 | node list: insert after a node | | documented
+00e41770 | AttackTrack record copy (tail) | | documented
+00e41880 | call vt+0x10 | | middleware
+00e41890 | call vt+8 | | middleware
+00e418a0 | call vt+0xC | | middleware
+00e41ba0 | `Animation::Motion::NodeListener` destructor | | documented
+00e41c10 | `Animation::Motion::NodeListener` destructor (2) | | documented
+00e41ca0 | empty | |
+00e41cb0 | empty | |
+00e41cc0 | empty | |
+00e41ce0 | `Animation::PostControl::Work` destructor | | documented
+00e41d00 | EffectTrack record: read | `StartTime`, `SeqFlag`, `EffDataType`, `EffDataId`, `EffNo`, `PartsNo`, `ControlType`, `Scale`, `OffsetX/Y/Z`, layer | documented
+00e41fc0 | SeTrack record: read | `StartTime`, `SeqFlag`, `EventName` (0x30 chars), `PartsNo`, `Flag`, layer | documented
+00e42180 | FlagsTrack record: read | `StartTime`, `EndTime`, `Config`, `Flag0`, `Flag1`, `FreeArg`, layer | documented
+00e42370 | SpeedTrack record: read | `StartTime`, `EndTime`, `SeqFlag`, `Speed` (default 1), layer | documented
+00e42550 | AttackTrack record: read | `StartTime`, `EndTime`, `SeqFlag`, `No`, `Shape`, `Dir`, `Power`, `PartsNo` (−1 default), `Offset`, `Rot`, `Size` (default 1, 1, 1), layer | documented
+00e42820 | VibTrack record: read | `StartTime`, `SeqFlag`, `Length` (default 10), `LeftForceBegin` / `End`, `RightForceBegin` / `End`, layer | documented
+00e42a30 | MeshTrack record: read | `StartTime`, `SeqFlag`, `MeshAct`, `MeshNo` (4 entries), layer | documented
+00e42bf0 | `Animation::Control::NodeListener` destructor | | documented
+00e42cb0 | motion player work: reset | speed 1, fade times −1 | documented
+00e42e10 | RTTI type | | middleware
+00e42ee0 | handle table: release a handle | generation checked; logs stale or bad handles | documented
+00e431e0 | node: unlink from its parent and siblings | | documented
+00e433a0 | node: add a child after a sibling | | documented
+00e43440 | node: unlink (2) | | documented
+00e434d0 | handle table: new handle | the next free slot, handle = (generation << 16 or slot) << 8, generation wraps at 256 | documented
+00e43710 | EffectTrack array: resize | records of 0x30 | middleware
+00e43800 | SeTrack array: resize | 0x44 | middleware
+00e43900 | FlagsTrack array: resize | 0x20 | middleware
+00e439f0 | SpeedTrack array: resize | 0x14 | middleware
+00e43b00 | VibTrack array: resize | 0x1C | middleware
+00e43c00 | MeshTrack array: resize | 0x20 | middleware
+00e43f00 | intrusive list: append | | middleware
+00e44030 | intrusive list: append with owner | | middleware
+00e440e0 | `Animation::Motion::Node` destructor | | documented
+00e44100 | node: append a child | | documented
+00e441c0 | `Animation::Motion::NodeListener` destructor (3) | | documented
+00e44210 | listener: detach from its node | | documented
+00e442c0 | listener: attach when the node has flag 0x100 | | documented
+00e44430 | `Animation::Control::NodeListener` destructor (2) | | documented
+00e44520 | `Animation::Motion::NodeBlend` constructor | weights 1 | documented
+00e44590 | RTTI type (NodeBlend) | | middleware
+00e445a0 | NodeBlend: blend parameter `+0xA8` | | documented
+00e445c0 | `Animation::Motion::NodeParallel` constructor | | documented
+00e44620 | RTTI type | | middleware
+00e44660 | RTTI type | | middleware
+00e446a0 | RTTI type | | middleware
+00e446c0 | RTTI type | | middleware
+00e44c10 | node pool: new NodeParallel | 0x98 bytes, a handle; logs when the pool is full | documented
+00e44ce0 | node pool: new NodePlay | 0x144 bytes | documented
+00e44db0 | node pool: new NodeGridBlend | 0xB0 bytes | documented
+00e44e80 | node pool: new NodeRingBlend | 0xB0 bytes | documented
+00e450f0 | control node pool: new node | 0x20 bytes | documented
+00e45200 | AttackTrack array: resize | 0x40 | middleware
+00e453d0 | motion unit: node handlers init | 16 slot handlers | documented
+00e45490 | `Animation::Control::Node` destructor | | documented
+00e454d0 | `Animation::Motion::NodePlay` destructor | frees its curve work | documented
+00e45520 | Motion node destructor (A) | | documented
+00e45540 | Motion node destructor (B) | | documented
+00e45560 | Motion node destructor (C) | | documented
+00e45580 | Motion node destructor (D) | | documented
+00e456f0 | seq: read `EffectTrack` | | documented
+00e457c0 | seq: read `SeTrack` | | documented
+00e45890 | seq: read `FlagsTrack` | | documented
+00e45960 | seq: read `SpeedTrack` | | documented
+00e45a30 | seq: read `VibTrack` | | documented
+00e45b00 | seq: read `MeshTrack` | | documented
+00e45e70 | seq: read `AttackTrack` | | documented
+00e46040 | seq: free all track arrays | | documented
+00e46170 | seq: reset all track arrays | | documented
+00e46830 | sound engine init settings | pools 0x40 / 0x100 / 0x100, 8, 0x10, 0x40000 | middleware
+00e46880 | empty | |
+00e46890 | empty | |
+00e468a0 | sound: stop all | `AK::SoundEngine::StopAll` | middleware
+00e4a010 | sound object: post its event | by name or id; keeps the name | replaced
+00e4a120 | sound object: set position | and optionally a callback | replaced
+00e4a830 | sound: set the listener | position, front and top (debug lines when enabled) | replaced
+00e4aeb0 | sound: set the SE volume value | | replaced
+00e4aed0 | sound: set the voice volume value | | replaced
+00e4aef0 | sound: set the BGM volume value | | replaced
+00e4f880 | sound banks: load the BGM banks | the `bnk` entries whose names contain `BGM` / `bgm` | replaced
+00e4f930 | sound banks: unload the BGM banks | | replaced
+00e4fa00 | sound bank list: init | | replaced
+00e4ff40 | sound banks: load the other banks | | replaced
+00e4fff0 | sound banks: unload the other banks | | replaced
