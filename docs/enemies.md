@@ -237,7 +237,19 @@ The Gekko's blows (`0x00B6BE30`, `Gekko::on_hit`): hit stop and invincibility as
 soldier's, the flinch layer `0x9A` / `0x9B`, the leg counter (parameter `0x15`, by damage)
 → leg flinch `0x60000`, the stun meter by damage (parameter `0x25` within `0x26` frames)
 → `0x60004`, the heavy hit `0x60001` only for kind 0x56 at level 10, kinds 0x4B / 0x4C
-while flinching → `0x60003`.
+while flinching → `0x60003`. The record's hit part `+0x128` is taken from the touched hit
+body's bone (*inferred*: right-leg chain `0x050..` → 1, left `0x030..` → 2, else 0) and
+picks the leg flinch's units (1 → `0xA0`/`0xA1`, 2 → `0xA2`/`0xA3`, 0 → `0x9E`/`0x9F`) and
+the armour part `0x00B67A90` breaks under parameter `0x16` hit points (0 the body and both
+legs; `_EFD01` / `_EFD03` / `_EFD02` overlays, effects 400 / 0x191 / 0x192 and
+0x193..0x195); kind 0x92 breaks all, `+0x8C` bit 2 all without effects. `+0x8C` 0x20000 →
+`0x60002` (legless `0x60006`), `+0x90` 0x4000 → `0x70007` → the explosion `0x80003`.
+
+Sam (`0x00434F00` with Raiden's records, `Sam::on_hit`): skipped while invincible or under
+motion flag 9; the record's hit stop and 2 invincible frames; the knock-back `0x4000E` only
+for `+0x90` 0x2000000; `+0x90` 0x8000 / kinds 0x55 / 0x57 are counted and end there. His
+handlers' invincibility (vt +0x220): the step `0x1000A` (10 on its first frame, then 2),
+the grabs and the wall leap (2 a frame), the dash (10 on its first frame).
 
 **Thinks and `+0xDD4` bit 22** (`0x00B3FF10`, every frame): set unless the target is
 out of sight and the navigation has not arrived at its point, or in sight beyond 20 m.

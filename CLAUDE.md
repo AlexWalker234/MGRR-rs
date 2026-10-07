@@ -2084,3 +2084,11 @@ and Read the PNG.
   with Raiden's records (`Gekko::on_hit`: leg counter → `0x60000`, damage stun meter, heavy
   hit only for kind 0x56 at level 10, `0x60003`). Gotcha: `BehaviorAppBase` vt +0x220 is
   the invincibility timer `+0x8D8`, not a gravity factor (the docs' "gravity 5" was wrong).
+- 2026-10-07 — **Enemies, part 3** (branch `r00-enemies`). `pa10_enemies.input` re-timed (perfect
+  parries at ticks 223 / 474; the prologue gives no spine, so its Zandatsu is only attempted).
+  Gekko: armour breaks by part (`0x00B67A90`), the hit part from the touched hit body (inferred
+  bone chains), `0x60002` / `0x60006` / `0x70007` / `0x80003`. Sam: Raiden's records through
+  `0x00434F00` (`Sam::on_hit`), hit stop, invincibility from his handlers' vt +0x220 calls. Sam's
+  "gravity" rows are velocity decay (`+0x894` −= 9.8 / (dt × 60) × n), not vt +0x220.
+  Unresolved: the launch's `+0xA20` / `+0xA24` (written by the reactions, no reader found in the
+  engine or enemy code).
