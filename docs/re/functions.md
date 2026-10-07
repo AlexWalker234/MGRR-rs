@@ -1429,6 +1429,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005E69D0` | documented | `Em0010DebrisActor::ExplosionSlot` callback: signal 0x1E from the owner's model work → explode (`0x005E6520`) |
 | `0x005E6A30` | documented | `Em0010DebrisActor` +0x40 startup: model / motion set-up (`0x00A91E90`, `0x00AA3EB0`, `0x00AA4980`), clears the state words, reads ride flags from the shared work (`+0x48` / `+0x4C`); the explosion slot on signal 0x1E; mesh colours (1,1,1,1); the soldier piece (0x20010) gets 8 hit-part ids (0xA0006, 0xB0007, 0xC0008, 0xD0009, 0x13000F..0x160012); without a world (`0x009F8D30`) only the `DAT_0164425C` mesh alpha from the work (`+0x90` / `+0x94`) and hides; else builds the body (`0x00923FF0`; zero mass → delete): motion type 6, flags 4 / 1 / 2 / 0x20 / 0x200000 off, 0x80 on, mass from the work `+0x30` or the class, transform from the work, damping 0x21 / 0x22 from work `+0x9C`; copies colours; a phantom with `Em0010DebrisActor::DebrisPhantomListener` when free; explosive ids: life 3 + rand(0..10) × 0.1 s |
 | `0x005E7680` | documented | `Em0010DebrisActor` +0x54 activation (the enemy twin of `0x005E1870`): body contact queries (point / pair collectors); the soldier piece: no contact → kind 0..2 by \/n.y\/ of the mean cut normal (> 0.8 → 0, < 0.3 → 2, else 1; 2 when the work's kind is set), restarts its motion; contact → added to the world, kind 3, the motion restarted 5..15 frames later when the work is shared, nudge −0.075·n; ids of `0x009F9460` / `94A0` / `9480`: −0.01·n and 0.02 along n turned 90°; added to the world; the push −m·(n.x, 0.2 n.y, n.z) when it touches nothing |
+| `0x00AB84C0` | documented | `Em0010DebrisActor` destructor |
 
 ### Cutter `Pl001c` and the blade object
 
@@ -1934,6 +1935,66 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AB6BE0` | documented | `cRayArmor` +4: class info `DAT_01BE9CD8` |
 | `0x00AB74E0` | documented | `Em0200` destructor |
 | `0x00AB7570` | documented | `Em020a` destructor |
+| `0x00AB7970` | documented | `Em0030Wire` destructor |
+| `0x00AB7BA0` | documented | `cEm0010Weapon` destructor |
+| `0x00AB7C10` | documented | `cEm0010Magazine` destructor |
+| `0x00AB7C80` | documented | `Em0010WeaponShield` destructor |
+| `0x00AB7CF0` | documented | `cPl0000Weapon` destructor |
+| `0x00AB7D10` | documented | `Em0010RPGBullet` destructor |
+| `0x00AB7D80` | documented | `cPl0000SaiWeapon` destructor |
+| `0x00AB8D90` | documented | `Ba0012` destructor |
+| `0x00ABA990` | not R-00 | `BulletBaseDLC` destructor (DLC) |
+| `0x00ABABD0` | documented | `cRayArmor` destructor |
+| `0x00ABAD90` | documented | create the attack work `+0x644` (0x3C bytes, scale 1, ids −1) and the 16-entry hit pool `+0x648` (caller `0x00AC2180`, `0x00C02660`) |
+| `0x00ABAEC0` | documented | collect the attacks of hit volumes with an id (~5 callers): for each active attack of each volume: an attack record (power 0.01 default, layer 0xB, the volume's two points and radius, the attacker, its direction to the target → yaw; the player's skill damage scale for class `0x01BE9C3C` with `+0xE80`) appended to the list (0x150 bytes each) |
+| `0x00ABBB30` | not R-00 | `BulletBaseDLC` kind 0x11 update (thrown projectile: spin, 120-frame life, contact → explode) (DLC class, caller `0x00AC31B0`) |
+| `0x00ABC750` | documented | instruction array release |
+| `0x00ABC7C0` | documented | collision pointer array release |
+| `0x00ABC930` | documented | instruction array allocate (n × 0x40) |
+| `0x00ABCA20` | documented | collision pointer array allocate (n × 4) |
+| `0x00AC0A70` | documented | `Pl0000` +4: class info `DAT_01BE9DB8` (the player class) |
+| `0x00AC0A80` | documented | `Pl0000` +0x338: action 0 or 1 (idle) |
+| `0x00AC0AA0` | documented | `Pl0000` +0x1FC: `+0x2668` |
+| `0x00AC0AB0` | documented | `Pl0000` +0x350: action 0x5E with step < 4 |
+| `0x00AC0AD0` | documented | `Pl0000` +0x354: action 0xD0 |
+| `0x00AC0AE0` | documented | `Pl0000` +0x358: action 0xB7 or 0xBD |
+| `0x00AC0B00` | documented | `Pl0000` +0x35C: action 0xC9, 0xCB or 0xD1 |
+| `0x00AC0B30` | documented | `Pl0000` +0x360: actions 0xB7..0xBA / 0xBD..0xBF with step ≤ 1 |
+| `0x00AC0B80` | documented | `Pl0000` +0x364: returns 0 |
+| `0x00AC0B90` | documented | `Pl0000` +0x36C: action in 0x7C..0x88 |
+| `0x00AC0BB0` | documented | `Pl0000` +0x370: falling (velocity y < 0) and the proxy airborne test (`0x008E2740`) |
+| `0x00AC0BE0` | documented | `Pl0000` +0x374: no `+0x1410` and action in 0x82..0x88 |
+| `0x00AC0C10` | documented | `Pl0000` +0x378: no `+0x1410` and action in 0x7C..0x81 |
+| `0x00AC0C40` | documented | `Pl0000` +0x37C: action 0x60 |
+| `0x00AC0C50` | documented | `Pl0000` +0x17C: returns 0 |
+| `0x00AC0C60` | documented | `Pl0000` +0x27C: target point = position + 1.4 m up |
+| `0x00AC0C90` | documented | `Pl0000` +0x314: gravity off (`+0x884` = 0, proxy `+0x104` = 0) |
+| `0x00AC0CC0` | documented | `Pl0000` +0x318: gravity on (proxy `+0x104` = 1, its vertical speed reset) |
+| `0x00AC0D00` | documented | `Pl0000` +0x3E4: surface 8 → `+0x2BAC` = −1 |
+| `0x00AC0D20` | documented | `Pl0000` +0x224: `+0x3444` = 1, `+0x3448` / `+0x344C` |
+| `0x00AC0D60` | documented | `Pl0000` +0x270: `+0x392C` |
+| `0x00AC0D70` | documented | `Pl0000` +0x3E8: returns 0 |
+| `0x00AC0D80` | documented | `Pl0000` +0x3F0: `+0x53EC` = 1 |
+| `0x00AC13C0` | replaced | `Pl0000` destructor body (Havok collectors, members) |
+| `0x00AC1EE0` | documented | create the instruction list (32) and the signal work `+0x638` |
+| `0x00AC1F70` | documented | free the attack work and the hit pool |
+| `0x00AC2010` | documented | create the collision list `+0x7B8` (128 pointers) |
+| `0x00AC2080` | documented | collect attacks into the object's list `+0x678` (~105 callers) |
+| `0x00AC31B0` | not R-00 | `BulletBaseDLC` +0x300: kind 0x11 update (DLC) |
+| `0x00AC3220` | documented | instruction array destructor |
+| `0x00AC3280` | documented | collision pointer array destructor |
+| `0x00AC35D0` | documented | `Pl0000` destructor |
+| `0x00AC4140` | documented | `BehaviorEmBase` +0x30: base +0x30, the model work's id `+0xB0` = `+0xAB8` |
+| `0x00AC4160` | documented | report to the HUD manager (`0x00C1B9A0` vfunc +0x34 with 0) |
+| `0x00AC4190` | documented | `BehaviorEmBase` +0x50: base post-update, vfunc +0x128 |
+| `0x00AC41B0` | documented | `BehaviorEmBase` +0x31C enemy gravity: proxy gravity on; unless `+0x884`: rising: speed −= g × 0.9 × dt (landing clears the jump flag `+0xA20`, timer `+0xA28`); falling: × 0.05 while the hang timer runs, else 1.1, times the decay; grounded → velocity y 0, `+0x8A0` = 1; horizontal velocity × 0.7 on the ground; moved through the proxy (`0x008E0C00`) |
+| `0x00AC4490` | documented | distance / angle to the target `+0xA84`: squared distance, horizontal, height delta, yaw delta and their absolutes |
+| `0x00AC45B0` | documented | the player (process from `0x00C13920`; ~100 callers) |
+| `0x00AC46D0` | documented | `+0x4A8` bit 31 |
+| `0x00AC4710` | documented | set a route on the set work (by the object's route set `+0xB9C` or the default) |
+| `0x00AC4770` | documented | `DAT_01BEA074` bit 15 |
+| `0x00AC4780` | documented | difficulty (`0x009C4BF0`; ~310 callers) |
+| `0x00AC4790` | documented | difficulty value from the class data (`+0x754` vfuncs by difficulty 0 / 2 / 3 / 4) |
 
 ### Behaviour utilities (`BehaviorUtility`, signals, slots)
 
