@@ -1,7 +1,7 @@
 # Every exe function R-00 reaches (Ghidra reachability from the entry point and R-00's classes; scripts/Dump.java R:).
 # address	status	area
-0x00401040	not started	
-0x00401070	not started	
+0x00401040	middleware	Engine helpers (0x0040xxxx)
+0x00401070	middleware	Engine helpers (0x0040xxxx)
 0x00401370	replaced	Rust std collections / allocators
 0x004013E0	replaced	Rust std collections / allocators
 0x00401710	replaced	Rust std collections / allocators
@@ -10,20 +10,20 @@
 0x004017B0	replaced	Rust std collections / allocators
 0x004017D0	replaced	Rust std collections / allocators
 0x00401CB0	replaced	Rust std collections / allocators
-0x00401F90	not started	
-0x004020E0	not started	
-0x004025B0	not started	
-0x004027C0	not started	
-0x00402820	not started	RAY's roof props: Ba0012 startup
-0x00403440	not started	RAY's roof props: Ba0012 action 0
-0x00403490	not started	RAY's roof props: Ba0012 action 3
-0x00403910	not started	RAY's roof props: Ba0012 teardown
-0x004039A0	not started	
-0x00403A90	not started	RAY's roof props: Ba0012 hit records
-0x00403C70	not started	RAY's roof props: Ba0012 hits
-0x00403E30	not started	RAY's roof props: Ba0012 action 1
-0x00403F10	not started	RAY's roof props: Ba0012 action 2
-0x00404180	not started	RAY's roof props: Ba0012 update
+0x00401F90	middleware	Engine helpers (0x0040xxxx)
+0x004020E0	middleware	Engine helpers (0x0040xxxx)
+0x004025B0	documented	Engine helpers (0x0040xxxx)
+0x004027C0	documented	Engine helpers (0x0040xxxx)
+0x00402820	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00403440	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00403490	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00403910	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x004039A0	documented	Engine helpers (0x0040xxxx)
+0x00403A90	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00403C70	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00403E30	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00403F10	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00404180	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00404610	translated	RAY's roof props: Ba0017 teardown
 0x00404670	translated	RAY's roof props: Ba0017 fall request
 0x00404680	translated	RAY's roof props: bone pull
@@ -32,330 +32,330 @@
 0x00404990	translated	RAY's roof props: Ba0017 reset
 0x00404A80	partial	RAY's roof props: Ba0017 hits
 0x00404AA0	translated	RAY's roof props: Ba0017 update
-0x00404B90	not started	
-0x00404BD0	not started	
-0x00405140	not started	
-0x00405230	not started	
-0x004055E0	not started	
+0x00404B90	documented	Engine helpers (0x0040xxxx)
+0x00404BD0	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00405140	documented	Engine helpers (0x0040xxxx)
+0x00405230	documented	Engine helpers (0x0040xxxx)
+0x004055E0	middleware	Engine helpers (0x0040xxxx)
 0x004056B0	partial	RAY's roof props: Ba0105 event
 0x00405740	translated	RAY's roof props: Ba0105 startup
 0x00405790	translated	RAY's roof props: Ba0105 teardown
-0x004066F0	not started	
-0x00406760	not started	
-0x00407B10	not started	
-0x00407B40	not started	
-0x0040AC60	not started	
-0x0040B190	not started	
-0x0040D840	not started	
-0x0040D850	not started	
-0x0040D860	not started	
-0x0040D870	not started	
-0x0040D880	not started	
-0x0040D890	not started	
-0x0040D8A0	not started	
-0x0040D8B0	not started	
-0x0040D8C0	not started	
-0x0040D8D0	not started	
-0x0040D8E0	not started	
-0x0040D8F0	not started	
-0x0040D900	not started	
-0x0040D910	not started	
-0x0040D920	not started	
-0x0040D930	not started	
-0x0040D940	not started	
-0x0040D950	not started	
-0x0040D960	not started	
-0x0040D970	not started	
-0x0040D980	not started	
-0x0040D990	not started	
-0x0040D9A0	not started	
-0x0040D9B0	not started	
-0x0040D9C0	not started	
-0x0040D9D0	not started	
-0x0040D9E0	not started	
-0x0040D9F0	not started	
-0x0040DA00	not started	
-0x0040DA10	not started	
-0x0040DA20	not started	
-0x0040DA30	not started	
-0x0040DA40	not started	
-0x0040DA50	not started	
-0x0040DA60	not started	
-0x0040DA70	not started	
-0x0040DA80	not started	
-0x0040DA90	not started	
-0x0040DAA0	not started	
-0x0040DAB0	not started	
-0x0040DAC0	not started	
-0x0040DAD0	not started	
-0x0040DAE0	not started	
-0x0040DAF0	not started	
-0x0040DB00	not started	
-0x0040DB10	not started	
-0x0040DB20	not started	
-0x0040DB30	not started	
-0x0040DB40	not started	
-0x0040DB50	not started	
-0x0040DB60	not started	
-0x0040DB70	not started	
-0x0040DB80	not started	
-0x0040DB90	not started	
-0x0040DBA0	not started	
-0x0040DBB0	not started	
-0x0040DBC0	not started	
-0x0040DBD0	not started	
-0x0040DBE0	not started	
-0x0040DBF0	not started	
-0x0040DC00	not started	
-0x0040DC10	not started	
-0x0040DC20	not started	
-0x0040DC30	not started	
-0x0040DC40	not started	
-0x0040DC50	not started	
-0x0040DC60	not started	
-0x0040DC70	not started	
-0x0040DC80	not started	
-0x0040DC90	not started	
-0x0040DCA0	not started	
-0x0040DCB0	not started	
-0x0040DCC0	not started	
-0x0040DCD0	not started	
-0x0040DCE0	not started	
-0x0040DCF0	not started	
-0x0040DD00	not started	
-0x0040DD10	not started	
-0x0040DD20	not started	
-0x0040DD30	not started	
-0x0040DD40	not started	
-0x0040DD50	not started	
-0x0040DD60	not started	
-0x0040DD70	not started	
-0x0040DD80	not started	
-0x0040DD90	not started	
-0x0040DDA0	not started	
-0x0040DDB0	not started	
-0x0040DDC0	not started	
-0x0040DDD0	not started	
-0x0040DDE0	not started	
-0x0040DE00	not started	
-0x0040DE20	not started	
-0x0040DE30	not started	
-0x0040DE70	not started	
-0x0040E5E0	not started	
-0x0040E5F0	not started	
-0x0040E600	not started	
-0x0040E610	not started	
-0x0040E620	not started	
-0x0040E630	not started	
-0x0040E660	not started	
-0x0040E950	not started	
-0x0040EA80	not started	
-0x00410130	not started	
-0x00410540	not started	
+0x004066F0	middleware	Engine helpers (0x0040xxxx)
+0x00406760	middleware	Engine helpers (0x0040xxxx)
+0x00407B10	documented	Engine helpers (0x0040xxxx)
+0x00407B40	documented	Engine helpers (0x0040xxxx)
+0x0040AC60	documented	Engine helpers (0x0040xxxx)
+0x0040B190	documented	Engine helpers (0x0040xxxx)
+0x0040D840	documented	Small functions: shared default virtuals
+0x0040D850	documented	Small functions: shared default virtuals
+0x0040D860	documented	Small functions: shared default virtuals
+0x0040D870	documented	Small functions: shared default virtuals
+0x0040D880	documented	Small functions: shared default virtuals
+0x0040D890	documented	Small functions: shared default virtuals
+0x0040D8A0	documented	Small functions: shared default virtuals
+0x0040D8B0	documented	Small functions: shared default virtuals
+0x0040D8C0	documented	Small functions: shared default virtuals
+0x0040D8D0	documented	Small functions: shared default virtuals
+0x0040D8E0	documented	Small functions: shared default virtuals
+0x0040D8F0	documented	Small functions: shared default virtuals
+0x0040D900	documented	Small functions: shared default virtuals
+0x0040D910	documented	Small functions: shared default virtuals
+0x0040D920	documented	Small functions: shared default virtuals
+0x0040D930	documented	Small functions: shared default virtuals
+0x0040D940	documented	Small functions: shared default virtuals
+0x0040D950	documented	Small functions: shared default virtuals
+0x0040D960	documented	Small functions: shared default virtuals
+0x0040D970	documented	Small functions: shared default virtuals
+0x0040D980	documented	Small functions: shared default virtuals
+0x0040D990	documented	Small functions: shared default virtuals
+0x0040D9A0	documented	Small functions: shared default virtuals
+0x0040D9B0	documented	Small functions: shared default virtuals
+0x0040D9C0	documented	Small functions: shared default virtuals
+0x0040D9D0	documented	Small functions: shared default virtuals
+0x0040D9E0	documented	Small functions: shared default virtuals
+0x0040D9F0	documented	Small functions: shared default virtuals
+0x0040DA00	documented	Small functions: shared default virtuals
+0x0040DA10	documented	Small functions: shared default virtuals
+0x0040DA20	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040DA30	documented	Small functions: shared default virtuals
+0x0040DA40	documented	Small functions: shared default virtuals
+0x0040DA50	documented	Small functions: shared default virtuals
+0x0040DA60	documented	Small functions: shared default virtuals
+0x0040DA70	documented	Small functions: shared default virtuals
+0x0040DA80	documented	Small functions: shared default virtuals
+0x0040DA90	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040DAA0	documented	Small functions: shared default virtuals
+0x0040DAB0	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040DAC0	documented	Small functions: shared default virtuals
+0x0040DAD0	documented	Small functions: shared default virtuals
+0x0040DAE0	documented	Small functions: shared default virtuals
+0x0040DAF0	documented	Small functions: shared default virtuals
+0x0040DB00	documented	Small functions: shared default virtuals
+0x0040DB10	documented	Small functions: shared default virtuals
+0x0040DB20	documented	Small functions: shared default virtuals
+0x0040DB30	documented	Small functions: shared default virtuals
+0x0040DB40	documented	Small functions: shared default virtuals
+0x0040DB50	documented	Small functions: shared default virtuals
+0x0040DB60	documented	Small functions: shared default virtuals
+0x0040DB70	documented	Small functions: shared default virtuals
+0x0040DB80	documented	Small functions: shared default virtuals
+0x0040DB90	documented	Small functions: shared default virtuals
+0x0040DBA0	documented	Small functions: shared default virtuals
+0x0040DBB0	documented	Small functions: shared default virtuals
+0x0040DBC0	documented	Small functions: shared default virtuals
+0x0040DBD0	documented	Small functions: shared default virtuals
+0x0040DBE0	documented	Small functions: shared default virtuals
+0x0040DBF0	documented	Small functions: shared default virtuals
+0x0040DC00	documented	Small functions: shared default virtuals
+0x0040DC10	documented	Small functions: shared default virtuals
+0x0040DC20	documented	Small functions: shared default virtuals
+0x0040DC30	documented	Small functions: shared default virtuals
+0x0040DC40	documented	Small functions: shared default virtuals
+0x0040DC50	documented	Small functions: shared default virtuals
+0x0040DC60	documented	Small functions: shared default virtuals
+0x0040DC70	documented	Small functions: shared default virtuals
+0x0040DC80	documented	Small functions: shared default virtuals
+0x0040DC90	documented	Small functions: shared default virtuals
+0x0040DCA0	documented	Small functions: shared default virtuals
+0x0040DCB0	documented	Small functions: shared default virtuals
+0x0040DCC0	documented	Small functions: shared default virtuals
+0x0040DCD0	documented	Small functions: shared default virtuals
+0x0040DCE0	documented	Small functions: shared default virtuals
+0x0040DCF0	documented	Small functions: shared default virtuals
+0x0040DD00	documented	Small functions: shared default virtuals
+0x0040DD10	documented	Small functions: shared default virtuals
+0x0040DD20	documented	Small functions: shared default virtuals
+0x0040DD30	documented	Small functions: shared default virtuals
+0x0040DD40	documented	Small functions: shared default virtuals
+0x0040DD50	documented	Small functions: shared default virtuals
+0x0040DD60	documented	Small functions: shared default virtuals
+0x0040DD70	documented	Small functions: shared default virtuals
+0x0040DD80	documented	Small functions: shared default virtuals
+0x0040DD90	documented	Small functions: shared default virtuals
+0x0040DDA0	documented	Small functions: shared default virtuals
+0x0040DDB0	documented	Small functions: shared default virtuals
+0x0040DDC0	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040DDD0	documented	Small functions: shared default virtuals
+0x0040DDE0	documented	Small functions: shared default virtuals
+0x0040DE00	documented	Small functions: shared default virtuals
+0x0040DE20	documented	Small functions: shared default virtuals
+0x0040DE30	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040DE70	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040E5E0	documented	Small functions: shared default virtuals
+0x0040E5F0	documented	Small functions: shared default virtuals
+0x0040E600	documented	Small functions: shared default virtuals
+0x0040E610	documented	Small functions: shared default virtuals
+0x0040E620	documented	Small functions: shared default virtuals
+0x0040E630	documented	Small functions: shared default virtuals
+0x0040E660	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040E950	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0040EA80	middleware	Shared object base (BehaviorAppBase family): small accessors
+0x00410130	documented	Shared object base (BehaviorAppBase family): small accessors
+0x00410540	documented	Shared object base (BehaviorAppBase family): small accessors
 0x004105D0	translated	
 0x00410710	translated	
-0x004117D0	not started	
-0x00412450	not started	
-0x00412580	not started	
-0x004161B0	not started	
-0x004168F0	not started	
-0x00416910	not started	
+0x004117D0	documented	Shared object base (BehaviorAppBase family): small accessors
+0x00412450	documented	Shared object base (BehaviorAppBase family): small accessors
+0x00412580	middleware	Shared object base (BehaviorAppBase family): small accessors
+0x004161B0	documented	Shared object base (BehaviorAppBase family): small accessors
+0x004168F0	documented	Shared object base (BehaviorAppBase family): small accessors
+0x00416910	documented	Shared object base (BehaviorAppBase family): small accessors
 0x00416D50	translated	raiden: flag-bit test DAT_01BEA090
 0x00416DB0	translated	raiden: Blade Mode energy state / total
 0x00416E30	translated	
-0x00416F50	not started	
-0x004170E0	not started	
-0x00417120	not started	
-0x00417160	not started	
-0x004171A0	not started	
-0x004171E0	not started	
-0x00417210	not started	
-0x00417250	not started	
-0x00417370	not started	
+0x00416F50	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004170E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417120	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417160	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004171A0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004171E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417210	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417250	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417370	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004174A0	translated	
-0x004175D0	not started	
-0x00417690	not started	
+0x004175D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417690	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x00417710	translated	
-0x004178E0	not started	
-0x00417B70	not started	
-0x00417DF0	not started	
-0x00418090	not started	
-0x004180D0	not started	
-0x00418130	not started	
-0x00418220	not started	
-0x00418280	not started	
+0x004178E0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417B70	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00417DF0	documented	Small functions: free functions
+0x00418090	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004180D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418130	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418220	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418280	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x004183F0	partial	
 0x00418510	translated	
-0x004185B0	not started	
-0x00418630	not started	
-0x004186B0	not started	
-0x00418730	not started	
-0x004187B0	not started	
-0x00418830	not started	
-0x004188B0	not started	
-0x00418930	not started	
-0x004189B0	not started	
-0x00418A50	not started	
-0x00418B00	not started	
-0x00418BB0	not started	
-0x00418C60	not started	
-0x00418D40	not started	
-0x00418E10	not started	
-0x00418EF0	not started	
-0x00419560	not started	
-0x004198E0	not started	
-0x00419DB0	not started	
-0x00419E00	not started	
-0x00419EC0	not started	
-0x0041A0C0	not started	
-0x0041A2B0	not started	
-0x0041A2D0	not started	
-0x0041A4D0	not started	
-0x0041AB80	not started	
-0x0041B200	not started	
-0x0041B240	not started	
+0x004185B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418630	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004186B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418730	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004187B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418830	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004188B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418930	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004189B0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418A50	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418B00	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418BB0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418C60	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418D40	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418E10	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00418EF0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00419560	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x004198E0	documented	Small functions: free functions
+0x00419DB0	documented	Small functions: free functions
+0x00419E00	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x00419EC0	documented	Small functions: free functions
+0x0041A0C0	documented	Small functions: free functions
+0x0041A2B0	documented	Small functions: free functions
+0x0041A2D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041A4D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041AB80	documented	Small functions: free functions
+0x0041B200	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B240	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B310	partial	
-0x0041B630	not started	
-0x0041B760	not started	
-0x0041B980	not started	
-0x0041BA60	not started	
-0x0041BAB0	not started	
+0x0041B630	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B760	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041B980	documented	Small functions: free functions
+0x0041BA60	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041BAB0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041BB20	partial	
 0x0041BB80	partial	
-0x0041BC30	not started	
+0x0041BC30	documented	Small functions: free functions
 0x0041BE30	partial	
-0x0041C0D0	not started	
+0x0041C0D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C1A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0041C220	not started	
-0x0041C500	not started	
-0x0041C610	not started	
-0x0041C670	not started	
-0x0041C6D0	not started	
-0x0041C730	not started	
-0x0041C810	not started	
+0x0041C220	documented	Small functions: free functions
+0x0041C500	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C610	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C670	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C6D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C730	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041C810	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041C890	replaced	Rust std collections / allocators
 0x0041C8A0	replaced	Rust std collections / allocators
-0x0041C8E0	not started	
-0x0041C960	not started	
-0x0041CC40	not started	
-0x0041CD00	not started	
-0x0041CDB0	not started	
+0x0041C8E0	documented	Shared object base (BehaviorAppBase family): small accessors
+0x0041C960	middleware	Shared object base (BehaviorAppBase family): small accessors
+0x0041CC40	documented	Engine helpers (0x0041Cxxx)
+0x0041CD00	documented	Engine helpers (0x0041Cxxx)
+0x0041CDB0	documented	Engine helpers (0x0041Cxxx)
 0x0041CF30	translated	
-0x0041D070	not started	
-0x0041D210	not started	
+0x0041D070	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D210	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D320	partial	
-0x0041D5B0	not started	
-0x0041D5E0	not started	
-0x0041D610	not started	
-0x0041D6B0	not started	
-0x0041D700	not started	
-0x0041D750	not started	
-0x0041D7C0	not started	
+0x0041D5B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D5E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D610	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D6B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D700	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D750	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D7C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041D7E0	partial	
-0x0041D8B0	not started	
-0x0041D920	not started	
-0x0041D980	not started	
+0x0041D8B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D920	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041D980	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041DA40	partial	
 0x0041DBB0	translated	
-0x0041DC50	not started	
+0x0041DC50	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041DD40	translated	
-0x0041DE60	not started	
-0x0041E8D0	not started	
-0x0041EC40	not started	
+0x0041DE60	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041E8D0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041EC40	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041EE70	translated	
-0x0041F350	not started	
-0x0041F470	not started	
-0x0041F4B0	not started	
-0x0041F500	not started	
-0x0041F620	not started	
-0x0041F670	not started	
+0x0041F350	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F470	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F4B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F500	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F620	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x0041F670	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041F710	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0041F750	not started	
+0x0041F750	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x0041FB00	replaced	Rust std collections / allocators
 0x0041FB30	replaced	Rust std collections / allocators
-0x0041FEE0	not started	
+0x0041FEE0	documented	Engine helpers (0x0041Cxxx)
 0x0041FF10	translated	
-0x00420150	not started	
-0x004202B0	not started	
-0x00420370	not started	
+0x00420150	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004202B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00420370	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x00420490	translated	
-0x00420530	not started	
-0x004206E0	not started	
+0x00420530	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004206E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x004209B0	replaced	Rust std collections / allocators
 0x00420A20	replaced	Rust std collections / allocators
 0x00420A50	replaced	Rust std collections / allocators
-0x00420AA0	not started	
-0x00420AD0	not started	
-0x00420B20	not started	
+0x00420AA0	documented	Engine helpers (0x0041Cxxx)
+0x00420AD0	documented	Engine helpers (0x0041Cxxx)
+0x00420B20	middleware	Engine helpers (0x0041Cxxx)
 0x00420B80	partial	
 0x004213B0	translated	
-0x00421570	not started	
+0x00421570	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x004215F0	translated	
 0x00421750	translated	
 0x00421950	translated	
-0x00421A00	not started	
+0x00421A00	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x00421A40	translated	
 0x00421B90	partial	
 0x00421C60	translated	
-0x00422050	not started	
-0x004222A0	not started	
-0x00422410	not started	
-0x00422440	not started	
+0x00422050	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004222A0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00422410	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00422440	documented	Engine helpers (0x0041Cxxx)
 0x00422950	translated	
-0x004229C0	not started	
-0x00422DB9	not started	
+0x004229C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00422DB9	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x00422E80	partial	
 0x00422F50	partial	
 0x00423110	translated	
-0x004231F0	not started	
-0x00423220	not started	
-0x00423380	not started	
-0x00423500	not started	
-0x00423630	not started	
-0x00423700	not started	
-0x00423750	not started	
-0x00423830	not started	
-0x00423880	not started	
-0x00423960	not started	
-0x004239B0	not started	
-0x00423A90	not started	
-0x00423AD0	not started	
-0x00423B00	not started	
-0x00423C70	not started	
-0x00423DA0	not started	
-0x00423E50	not started	
-0x00423F80	not started	
-0x00424030	not started	
-0x00424140	not started	
-0x004241F0	not started	
-0x004242F0	not started	
-0x004243A0	not started	
-0x00424450	not started	
-0x00424500	not started	
-0x004245B0	not started	
-0x00424660	not started	
-0x00424750	not started	
-0x00424850	not started	
-0x00424900	not started	
-0x004249C0	not started	
-0x00424AC0	not started	
-0x00424B70	not started	
-0x00424F50	not started	
-0x00425200	not started	
+0x004231F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423220	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423380	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423500	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423630	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423700	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423750	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423830	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423880	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423960	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004239B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423A90	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423AD0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423B00	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423C70	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423DA0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423E50	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00423F80	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424030	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424140	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004241F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004242F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004243A0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424450	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424500	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004245B0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424660	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424750	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424850	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424900	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x004249C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424AC0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424B70	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00424F50	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00425200	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x00425270	translated	
 0x004253F0	translated	
-0x004254E0	not started	
-0x00425630	not started	
-0x00425760	not started	
-0x004259F0	not started	
-0x00425EB0	not started	
+0x004254E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00425630	documented	Sam (`Em0020`): set-up, thinks and the QTE
+0x00425760	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x004259F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00425EB0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00426760	translated	
 0x00426830	translated	
-0x004268F0	not started	
-0x00426A00	not started	
-0x00426B30	not started	
-0x00426C20	not started	
-0x00426D30	not started	
+0x004268F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00426A00	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00426B30	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00426C20	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00426D30	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00426E20	translated	
 0x00426F10	translated	
 0x00427000	translated	
@@ -372,91 +372,91 @@
 0x00427DC0	translated	
 0x00427FF0	translated	
 0x004280D0	partial	
-0x00428880	not started	
-0x00428D30	not started	
+0x00428880	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00428D30	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00428EE0	translated	
-0x00428FD0	not started	
-0x00429070	not started	
-0x004290A0	not started	
+0x00428FD0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00429070	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x004290A0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00429D20	translated	
 0x0042A6A0	translated	
-0x0042A770	not started	
-0x0042AA10	not started	
-0x0042AD40	not started	
-0x0042B7E0	not started	
-0x0042B810	not started	
-0x0042B9F0	not started	
-0x0042BAE0	not started	
-0x0042BD20	not started	
-0x0042BE00	not started	
-0x0042BFC0	not started	
+0x0042A770	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042AA10	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042AD40	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042B7E0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042B810	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042B9F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042BAE0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042BD20	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042BE00	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042BFC0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C180	translated	
-0x0042C220	not started	
-0x0042C2C0	not started	
-0x0042C360	not started	
-0x0042C400	not started	
-0x0042C4B0	not started	
-0x0042C560	not started	
-0x0042C740	not started	
-0x0042C800	not started	
-0x0042CA40	not started	
-0x0042CBD0	not started	
-0x0042CBF0	not started	
-0x0042CC90	not started	
-0x0042CCB0	not started	
-0x0042CD50	not started	
-0x0042CD70	not started	
-0x0042CE10	not started	
-0x0042CE30	not started	
-0x0042CED0	not started	
-0x0042CEF0	not started	
-0x0042CF90	not started	
-0x0042CFB0	not started	
-0x0042D050	not started	
-0x0042D070	not started	
-0x0042D110	not started	
-0x0042D130	not started	
-0x0042D1D0	not started	
-0x0042D1F0	not started	
-0x0042D290	not started	
-0x0042D2B0	not started	
-0x0042D350	not started	
-0x0042D370	not started	
-0x0042D410	not started	
-0x0042D430	not started	
-0x0042D4D0	not started	
-0x0042D4F0	not started	
-0x0042D590	not started	
-0x0042D630	not started	
-0x0042D970	not started	
+0x0042C220	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C2C0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C360	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C400	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C4B0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C560	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C740	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C800	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CA40	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CBD0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CBF0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CC90	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CCB0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CD50	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CD70	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CE10	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CE30	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CED0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CEF0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CF90	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042CFB0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D050	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D070	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D110	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D130	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D1D0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D1F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D290	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D2B0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D350	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D370	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D410	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D430	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D4D0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D4F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D590	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D630	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042D970	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042DB90	translated	
 0x0042DC20	translated	
 0x0042DCD0	translated	
 0x0042DE10	translated	
 0x0042DF40	translated	
-0x0042DFF0	not started	
+0x0042DFF0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042E1C0	translated	
-0x0042E3D0	not started	
+0x0042E3D0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042E600	partial	
-0x0042E970	not started	
+0x0042E970	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042E9D0	partial	
 0x0042EB30	translated	
-0x0042EBC0	not started	
-0x0042EC30	not started	
-0x0042ECC0	not started	
-0x0042EE00	not started	
-0x0042EF80	not started	
-0x0042F040	not started	
-0x0042F1C0	not started	
-0x0042F2C0	not started	
-0x0042F440	not started	
-0x0042F540	not started	
-0x0042F840	not started	
-0x0042F970	not started	
-0x0042FA70	not started	
-0x0042FB30	not started	
-0x0042FC20	not started	
-0x0042FCE0	not started	
+0x0042EBC0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042EC30	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042ECC0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042EE00	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042EF80	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042F040	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042F1C0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042F2C0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042F440	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042F540	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042F840	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042F970	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042FA70	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042FB30	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042FC20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0042FCE0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x0042FDD0	translated	
 0x00430030	translated	
 0x00430290	translated	
@@ -464,209 +464,209 @@
 0x00430670	translated	
 0x004306B0	translated	
 0x004307C0	translated	
-0x00430940	not started	
-0x00430B20	not started	
-0x00430BF0	not started	
+0x00430940	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00430B20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00430BF0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00430D10	translated	
-0x00430DB0	not started	
-0x00430F60	not started	
-0x004312B0	not started	
-0x00431610	not started	
-0x00431700	not started	
-0x00431850	not started	
-0x00431910	not started	
-0x00431A50	not started	
-0x00431A80	not started	
-0x00431AE0	not started	
-0x00431CB0	not started	
-0x00431D40	not started	
-0x004320F0	not started	
-0x00432330	not started	
+0x00430DB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00430F60	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004312B0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431610	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431700	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431850	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431910	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431A50	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431A80	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431AE0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431CB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431D40	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004320F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00432330	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432480	partial	
-0x00432570	not started	
-0x004326A0	not started	
-0x004327D0	not started	
-0x004329F0	not started	
-0x00432AB0	not started	
-0x00432BD0	not started	
-0x00432D20	not started	
-0x00433120	not started	
+0x00432570	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004326A0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004327D0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004329F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00432AB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00432BD0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00432D20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00433120	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x004334E0	translated	
-0x00433C90	not started	
-0x00433DE0	not started	
-0x00433FB0	not started	
-0x004341B0	not started	
-0x00434270	not started	
-0x00434360	not started	
-0x00434450	not started	
-0x00434540	not started	
-0x00434630	not started	
-0x004346F0	not started	
-0x004347B0	not started	
-0x00434870	not started	
+0x00433C90	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00433DE0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00433FB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004341B0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00434270	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00434360	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00434450	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00434540	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00434630	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004346F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004347B0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00434870	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00434A80	translated	
 0x00434BD0	translated	
-0x00434D20	not started	
+0x00434D20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00434F00	partial	
 0x00435470	partial	
 0x004357E0	partial	
-0x00435C70	not started	
+0x00435C70	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00435CB0	partial	
-0x00435DC0	not started	
+0x00435DC0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00436300	translated	
-0x004363C0	not started	
+0x004363C0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00437160	translated	
 0x004374D0	translated	
-0x004375A0	not started	
-0x004376B0	not started	
+0x004375A0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004376B0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x004377C0	translated	
-0x00437860	not started	
-0x004378A0	not started	
-0x00438860	not started	
-0x004388C0	not started	
+0x00437860	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x004378A0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00438860	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
+0x004388C0	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
 0x00438910	partial	
 0x00438A80	partial	
 0x00439190	partial	
 0x00439B90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00439C10	not started	
-0x0043E160	not started	
-0x0043E870	not started	
-0x0043E890	not started	
-0x0043F390	not started	
-0x0043F5B0	not started	
+0x00439C10	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x0043E160	documented	Engine helpers (0x0043Exxx..0x00445xxx)
+0x0043E870	documented	Small functions: SignalContext
+0x0043E890	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
+0x0043F390	documented	Engine helpers (0x0043Exxx..0x00445xxx)
+0x0043F5B0	documented	Engine helpers (0x0043Exxx..0x00445xxx)
 0x0043F830	translated	Enemy cutting: CutInfo / box states
 0x0043F860	translated	Enemy cutting: CutInfo / box states
 0x0043F8F0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x0043FA90	not started	
+0x0043FA90	documented	Engine helpers (0x0043Exxx..0x00445xxx)
 0x0043FE30	translated	
-0x0043FED0	not started	
-0x004427D0	not started	
-0x00442A40	not started	
-0x00445B60	not started	
-0x00445B90	not started	
-0x00445CA0	not started	
-0x00445CC0	not started	
-0x00445D40	not started	
-0x00445DB0	not started	
-0x00448F50	not started	
-0x00464930	not started	
-0x00467850	not started	
-0x00467870	not started	
-0x00467B20	not started	
+0x0043FED0	documented	Engine helpers (0x0043Exxx..0x00445xxx)
+0x004427D0	documented	Engine helpers (0x0043Exxx..0x00445xxx)
+0x00442A40	documented	Small functions: free functions
+0x00445B60	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
+0x00445B90	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
+0x00445CA0	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
+0x00445CC0	middleware	Engine helpers (0x0043Exxx..0x00445xxx)
+0x00445D40	documented	Engine helpers (0x0043Exxx..0x00445xxx)
+0x00445DB0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00448F50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00464930	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00467850	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00467870	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00467B20	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x00468830	replaced	Rust std collections / allocators
 0x00468840	replaced	Rust std collections / allocators
-0x00468850	not started	
-0x004688B0	not started	
-0x00468970	not started	
-0x0046E870	not started	
-0x0046EC90	not started	
-0x0046ED30	not started	
+0x00468850	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004688B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00468970	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0046E870	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0046EC90	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0046ED30	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x00471660	replaced	Rust std collections / allocators
 0x004716C0	replaced	Rust std collections / allocators
 0x00476CC0	replaced	Rust std collections / allocators
 0x004784C0	replaced	Rust std collections / allocators
 0x004784F0	replaced	Rust std collections / allocators
-0x0047ACA0	not started	
-0x0047F430	not started	
-0x0047F460	not started	
-0x0048AAF0	not started	
-0x0049B700	not started	
-0x0049CBF0	not started	
+0x0047ACA0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0047F430	documented	Small functions: free functions
+0x0047F460	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0048AAF0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049B700	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049CBF0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x0049CC30	replaced	mgrr-formats BXM reader
 0x0049CC40	replaced	mgrr-formats BXM reader
-0x0049CF50	not started	
-0x0049CFA0	not started	
-0x0049D0D0	not started	
-0x0049D100	not started	
-0x0049D150	not started	
-0x004A1A50	not started	
-0x004A1A70	not started	
-0x004A1A90	not started	
-0x004AB4B0	not started	
-0x004ADF40	not started	
-0x004B4C60	not started	
-0x004B5380	not started	
-0x004B53D0	not started	
-0x004B6710	not started	
-0x004B6720	not started	
-0x004B6740	not started	
-0x004B6750	not started	
-0x004B6770	not started	
-0x004B7AC0	not started	
+0x0049CF50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049CFA0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049D0D0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049D100	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0049D150	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004A1A50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004A1A70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004A1A90	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004AB4B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ADF40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B4C60	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B5380	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B53D0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B6710	documented	Small functions: free functions
+0x004B6720	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B6740	documented	Small functions: free functions
+0x004B6750	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004B6770	documented	Small functions: free functions
+0x004B7AC0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004B7B70	replaced	Rust std collections / allocators
-0x004B7B80	not started	
-0x004B7C50	not started	
+0x004B7B80	documented	Small functions: shared default virtuals
+0x004B7C50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004BDDD0	replaced	Rust std collections / allocators
 0x004BDE00	replaced	Rust std collections / allocators
-0x004BDE80	not started	
-0x004BDF70	not started	
-0x004CB8D0	not started	
+0x004BDE80	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004BDF70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004CB8D0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004D1DA0	replaced	Rust std collections / allocators
 0x004D1DD0	replaced	Rust std collections / allocators
 0x004D1E00	replaced	Rust std collections / allocators
-0x004DDCD0	not started	
-0x004E1300	not started	
-0x004E1460	not started	
-0x004E14D0	not started	
-0x004E2700	not started	
-0x004E3AB0	not started	
-0x004E5AA0	not started	
+0x004DDCD0	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E1300	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E1460	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E14D0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E2700	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E3AB0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004E5AA0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004EA4B0	replaced	Rust std collections / allocators
-0x004EC010	not started	
-0x004EC3A0	not started	
-0x004EC3B0	not started	
-0x004EC3C0	not started	
+0x004EC010	middleware	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004EC3A0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004EC3B0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004EC3C0	documented	Small functions: shared default virtuals
 0x004EC3D0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
-0x004ECE70	not started	
-0x004ED830	not started	
+0x004ECE70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ED830	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004ED840	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED850	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
-0x004ED860	not started	
-0x004ED870	not started	
+0x004ED860	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004ED870	documented	Small functions: shared default virtuals
 0x004ED880	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x004ED890	not started	
+0x004ED890	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x004ED8C0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ED8D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED8E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED8F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x004ED900	not started	
-0x004FB920	not started	
-0x004FB930	not started	
-0x004FBD50	not started	
-0x004FBD80	not started	
-0x004FBE50	not started	
-0x004FC8E0	not started	
-0x004FEDE0	not started	
-0x0051B7E0	not started	
-0x0051BB40	not started	
-0x0051BC40	not started	
-0x0051BC50	not started	
-0x0051BC60	not started	
-0x0051BC70	not started	
-0x0051C090	not started	
-0x00546E40	not started	camera call wrapper (`0x00E36AC0` on the game camera; not ported)
+0x004ED900	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FB920	documented	Small functions: free functions
+0x004FB930	documented	Small functions: free functions
+0x004FBD50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FBD80	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FBE50	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FC8E0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x004FEDE0	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0051B7E0	documented	Small functions: free functions
+0x0051BB40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0051BC40	documented	Small functions: free functions
+0x0051BC50	documented	Small functions: free functions
+0x0051BC60	documented	Small functions: free functions
+0x0051BC70	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x0051C090	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+0x00546E40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x00546F50	partial	stops the `+0xDD0` effect slot (fade 10; RAY's effects end with its actions here)
 0x00547010	translated	handle set (Rust reference)
-0x005470E0	not started	hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` (not ported)
-0x00547120	not started	position hook keeping `+0x1D50` / `+0x1D60` (the tail points) in step (not ported)
+0x005470E0	documented	RAY's roof body (`Em020a`): small functions
+0x00547120	documented	RAY's roof body (`Em020a`): small functions
 0x00547170	partial	position hook (as `0x00547120`)
 0x005471F0	partial	move hook (as `0x00547120`)
 0x00547240	translated	empty vtable slot (returns 0)
 0x00547250	partial	
-0x00547350	not started	damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 (not ported)
+0x00547350	documented	RAY's roof body (`Em020a`): small functions
 0x00547380	translated	vtable slot (returns −1)
 0x00547390	translated	handle reset / set (Rust reference)
 0x005473C0	translated	
 0x00547550	translated	the roof's 13-entry cycle (`+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2`)
-0x00547760	not started	action 10: unit `0x51`, then action 0 with `+0x20E8` = z (not ported)
-0x00547800	not started	action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end (not ported)
-0x00547930	not started	a point in `NEWTOWER`'s (`0xF0015`) frame (the tower; not ported)
-0x00547990	not started	a point in `NEWTOWER`'s bone 1 frame (the tower; not ported)
-0x00547BD0	not started	sends RAY's distance to Raiden (`0x00B74960`; not ported)
+0x00547760	documented	RAY's roof body (`Em020a`): small functions
+0x00547800	documented	RAY's roof body (`Em020a`): small functions
+0x00547930	documented	RAY's roof body (`Em020a`): small functions
+0x00547990	documented	RAY's roof body (`Em020a`): small functions
+0x00547BD0	documented	RAY's roof body (`Em020a`): small functions
 0x00547CB0	partial	
 0x00547EB0	partial	
 0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
-0x00547F50	not started	the lock-on point: bone 6 − 1 m (≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported)
+0x00547F50	documented	RAY's roof body (`Em020a`): small functions
 0x005483F0	not started	starts stream 2 (`+0x2268` = 2, `+0x2278` = 3) (not ported)
 0x00548420	not started	`NEWTOWER` (`0xF0018`) tilt camera from Raiden's height (not ported)
 0x00548500	not started	clears the three head-pool slots and their effects (not ported)
@@ -729,34 +729,34 @@
 0x0055B4F0	translated	empty vtable slot
 0x0055B500	translated	empty vtable slot
 0x0055B520	translated	empty vtable slot
-0x0057D9D0	not started	
-0x0057D9E0	not started	
+0x0057D9D0	documented	Small functions: free functions
+0x0057D9E0	documented	Small functions: free functions
 0x0057E970	not started	
-0x0057E980	not started	
-0x0057E990	not started	
-0x0057E9A0	not started	
+0x0057E980	documented	Small functions: free functions
+0x0057E990	documented	Small functions: free functions
+0x0057E9A0	documented	Small functions: free functions
 0x005912B0	not started	
-0x0059F7C0	not started	
-0x0059F7D0	not started	
-0x0059F7E0	not started	
-0x0059F7F0	not started	
-0x0059F800	not started	
-0x0059FA90	not started	
-0x005ABBD0	not started	
-0x005AC240	not started	
-0x005AC9B0	not started	
-0x005ACE60	not started	
-0x005ACE70	not started	
-0x005AD240	not started	
-0x005AD680	not started	
+0x0059F7C0	documented	Small functions: free functions
+0x0059F7D0	documented	Small functions: free functions
+0x0059F7E0	documented	Small functions: free functions
+0x0059F7F0	documented	Small functions: free functions
+0x0059F800	documented	Small functions: free functions
+0x0059FA90	documented	Small functions: free functions
+0x005ABBD0	documented	Small functions: free functions
+0x005AC240	documented	Small functions: free functions
+0x005AC9B0	documented	Small functions: free functions
+0x005ACE60	documented	Small functions: free functions
+0x005ACE70	documented	Small functions: free functions
+0x005AD240	documented	Small functions: free functions
+0x005AD680	documented	Small functions: free functions
 0x005AD690	not started	
 0x005AD6C0	not started	
-0x005AE530	not started	
-0x005AE7E0	not started	
-0x005AF6A0	not started	
-0x005AFE50	not started	
-0x005B0220	not started	
-0x005B04D0	not started	
+0x005AE530	documented	Small functions: free functions
+0x005AE7E0	documented	Small functions: free functions
+0x005AF6A0	documented	Small functions: free functions
+0x005AFE50	documented	Small functions: free functions
+0x005B0220	documented	Small functions: free functions
+0x005B04D0	documented	Small functions: free functions
 0x005CA1A0	not started	
 0x005CA1F0	not started	
 0x005CA220	not started	
@@ -4153,7 +4153,7 @@
 0x00B2B4A0	not started	
 0x00B2B5F0	not started	
 0x00B2B6A0	not started	
-0x00B2B770	not started	
+0x00B2B770	documented	Small functions: cEm0010Magazine
 0x00B2B780	not started	
 0x00B2B790	not started	
 0x00B2B880	not started	
@@ -4161,9 +4161,9 @@
 0x00B2B900	not started	
 0x00B2B970	not started	
 0x00B2B9E0	not started	
-0x00B2BA60	not started	
+0x00B2BA60	documented	Small functions: free functions
 0x00B2BA90	not started	
-0x00B2BAE0	not started	
+0x00B2BAE0	documented	Small functions: free functions
 0x00B2BB10	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB20	not started	
 0x00B2BB30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -4217,10 +4217,10 @@
 0x00B2DED0	not started	
 0x00B2DF80	not started	
 0x00B2DFE0	not started	
-0x00B2E040	not started	
+0x00B2E040	documented	Small functions: shared default virtuals
 0x00B2E050	not started	
 0x00B2E0B0	not started	
-0x00B2E150	not started	
+0x00B2E150	documented	Small functions: Em0010
 0x00B2E160	not started	
 0x00B2E190	not started	
 0x00B2E1C0	not started	
@@ -4247,7 +4247,7 @@
 0x00B2F010	not started	
 0x00B2F060	not started	
 0x00B2F0F0	not started	
-0x00B2F240	not started	
+0x00B2F240	documented	Small functions: CardboardSlashSlot
 0x00B2F250	not started	
 0x00B2F270	not started	
 0x00B2F430	not started	
@@ -4356,8 +4356,8 @@
 0x00B380E0	not started	
 0x00B38210	translated	
 0x00B38500	partial	
-0x00B388B0	not started	
-0x00B388C0	not started	
+0x00B388B0	documented	Small functions: Em0010
+0x00B388C0	documented	Small functions: Em0010
 0x00B388D0	not started	
 0x00B389A0	not started	
 0x00B38A80	not started	
@@ -4661,7 +4661,7 @@
 0x00B60310	not started	
 0x00B60AB0	not started	
 0x00B60B10	not started	
-0x00B60B70	not started	
+0x00B60B70	documented	Small functions: Em0030
 0x00B60B80	not started	
 0x00B60BC0	not started	
 0x00B60CC0	not started	
@@ -4710,7 +4710,7 @@
 0x00B62C50	not started	
 0x00B62C70	not started	
 0x00B62CB0	not started	
-0x00B62D20	not started	
+0x00B62D20	documented	Small functions: Em0030
 0x00B62D30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62D40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62D50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -4867,16 +4867,16 @@
 0x00B794F0	not started	
 0x00B79650	not started	
 0x00B798A0	not started	
-0x00B79B20	not started	
+0x00B79B20	documented	Small functions: StateMachineContext
 0x00B79B40	not started	
-0x00B79D80	not started	
-0x00B79D90	not started	
+0x00B79D80	documented	Small functions: GetMoneySlotPl0010
+0x00B79D90	documented	Small functions: GetMoneySlotPl0010
 0x00B79DA0	not started	
-0x00B79DF0	not started	
-0x00B79E00	not started	
+0x00B79DF0	documented	Small functions: SlashStartSlotPl0010
+0x00B79E00	documented	Small functions: SlashStartSlotPl0010
 0x00B79E20	translated	
 0x00B79F30	not started	
-0x00B7A080	not started	
+0x00B7A080	documented	Small functions: shared default virtuals
 0x00B7A090	not started	
 0x00B7A1F0	translated	
 0x00B7A260	not started	
@@ -4897,7 +4897,7 @@
 0x00B7AC20	not started	
 0x00B7AD00	not started	
 0x00B7AD20	not started	
-0x00B7AD80	not started	
+0x00B7AD80	documented	Small functions: shared default virtuals
 0x00B7AD90	not started	
 0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
 0x00B7B200	not started	
@@ -4918,7 +4918,7 @@
 0x00B7C830	not started	
 0x00B7C8A0	not started	
 0x00B7C900	not started	
-0x00B7C970	not started	
+0x00B7C970	documented	Small functions: free functions
 0x00B7C980	not started	
 0x00B7C9C0	not started	
 0x00B7CA60	not started	
@@ -4936,7 +4936,7 @@
 0x00B7D5B0	not started	
 0x00B7D710	not started	
 0x00B7D760	not started	
-0x00B7D790	not started	
+0x00B7D790	documented	Small functions: free functions
 0x00B7D840	not started	
 0x00B7D8B0	not started	
 0x00B7D9E0	not started	
@@ -4966,8 +4966,8 @@
 0x00B7E950	not started	
 0x00B7E9B0	translated	
 0x00B7EBA0	not started	
-0x00B7EC70	not started	
-0x00B7EC80	not started	
+0x00B7EC70	documented	Small functions: shared default virtuals
+0x00B7EC80	documented	Small functions: free functions
 0x00B7ED30	not started	
 0x00B7EDD0	not started	
 0x00B7EE70	not started	
@@ -6348,8 +6348,8 @@
 0x00C1E240	not started	
 0x00C20180	not started	
 0x00C20560	not started	
-0x00C206D0	not started	
-0x00C209F0	not started	
+0x00C206D0	documented	Small functions: free functions
+0x00C209F0	documented	Small functions: free functions
 0x00C21D60	not started	
 0x00C22330	not started	
 0x00C22910	not started	
@@ -6518,21 +6518,21 @@
 0x00C67820	replaced	Rust std collections / allocators
 0x00C67830	replaced	Rust std collections / allocators
 0x00C67840	replaced	Rust std collections / allocators
-0x00C67850	not started	
-0x00C67860	not started	
-0x00C67870	not started	
-0x00C67880	not started	
-0x00C67890	not started	
-0x00C678A0	not started	
-0x00C678B0	not started	
-0x00C678C0	not started	
-0x00C678D0	not started	
-0x00C678E0	not started	
-0x00C678F0	not started	
+0x00C67850	documented	Small functions: shared default virtuals
+0x00C67860	documented	Small functions: shared default virtuals
+0x00C67870	documented	Small functions: shared default virtuals
+0x00C67880	documented	Small functions: shared default virtuals
+0x00C67890	documented	Small functions: shared default virtuals
+0x00C678A0	documented	Small functions: shared default virtuals
+0x00C678B0	documented	Small functions: shared default virtuals
+0x00C678C0	documented	Small functions: shared default virtuals
+0x00C678D0	documented	Small functions: shared default virtuals
+0x00C678E0	documented	Small functions: shared default virtuals
+0x00C678F0	documented	Small functions: shared default virtuals
 0x00C67900	replaced	Rust std collections / allocators
 0x00C67910	replaced	Rust std collections / allocators
 0x00C67930	replaced	Rust std collections / allocators
-0x00C67970	not started	
+0x00C67970	documented	Small functions: shared default virtuals
 0x00C68660	not started	
 0x00C68720	not started	
 0x00C68780	not started	
@@ -6575,13 +6575,13 @@
 0x00C73010	not started	
 0x00C730C0	not started	
 0x00C73380	not started	
-0x00C73E90	not started	
+0x00C73E90	documented	Small functions: free functions
 0x00C76330	not started	
 0x00C76390	not started	
 0x00C763F0	not started	
 0x00C76440	not started	
-0x00C765B0	not started	
-0x00C76620	not started	
+0x00C765B0	documented	Small functions: free functions
+0x00C76620	documented	Small functions: free functions
 0x00C76DB0	not started	
 0x00C76E20	not started	
 0x00C76E60	not started	
@@ -6624,7 +6624,7 @@
 0x00C88350	partial	trigger: EmMsgDirectByNumber (logged)
 0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
 0x00C9DA40	not started	
-0x00C9DA60	not started	
+0x00C9DA60	documented	Small functions: free functions
 0x00C9DA70	not started	
 0x00C9DB20	not started	
 0x00C9DB60	not started	
@@ -6647,7 +6647,7 @@
 0x00CA84A0	translated	Combat log: cChainCombo / hud0039
 0x00CAC330	not started	
 0x00CAC9D0	not started	
-0x00CACFB0	not started	
+0x00CACFB0	documented	Small functions: free functions
 0x00CAD030	not started	
 0x00CAD2A0	partial	
 0x00CAD390	not started	
@@ -6657,7 +6657,7 @@
 0x00CAD560	not started	
 0x00CAE000	not started	
 0x00CAE0A0	not started	
-0x00CAE150	not started	
+0x00CAE150	documented	Small functions: cUIWork
 0x00CAE180	not started	
 0x00CAEEC0	not started	
 0x00CAEF00	not started	
@@ -6665,7 +6665,7 @@
 0x00CAF060	not started	
 0x00CB2250	not started	
 0x00CB3870	not started	
-0x00CB3880	not started	
+0x00CB3880	documented	Small functions: shared default virtuals
 0x00CB3890	not started	
 0x00CB3C20	not started	
 0x00CB5C60	partial	Combat log: cChainCombo / hud0039
@@ -6695,7 +6695,7 @@
 0x00CCA770	not started	
 0x00CCA790	not started	
 0x00CCAA70	not started	
-0x00CCAB60	not started	
+0x00CCAB60	documented	Small functions: shared default virtuals
 0x00CCAB70	not started	
 0x00CCABB0	not started	
 0x00CCACA0	not started	
@@ -6736,7 +6736,7 @@
 0x00CF6AF0	not started	
 0x00CF6B20	not started	
 0x00CF72D0	not started	
-0x00CF9A40	not started	
+0x00CF9A40	documented	Small functions: cCustomObjWorkBase
 0x00CFD090	not started	
 0x00CFD440	not started	
 0x00CFD4B0	not started	
@@ -6777,35 +6777,35 @@
 0x00D4F120	not started	
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
-0x00D72650	not started	
+0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	not started	
-0x00D72970	not started	
+0x00D72970	documented	Small functions: free functions
 0x00D73030	not started	
-0x00D73050	not started	
+0x00D73050	documented	Small functions: CollisionAttackData
 0x00D73060	not started	
-0x00D730E0	not started	
+0x00D730E0	documented	Small functions: CollisionAttackDataProxy
 0x00D73100	not started	
 0x00D73120	not started	
 0x00D73BD0	not started	
 0x00D771D0	not started	
-0x00D771E0	not started	
-0x00D77200	not started	
+0x00D771E0	documented	Small functions: free functions
+0x00D77200	documented	Small functions: free functions
 0x00D77210	not started	
 0x00D77250	not started	
 0x00D77270	not started	
-0x00D77290	not started	
-0x00D773C0	not started	
+0x00D77290	documented	Small functions: Collision
+0x00D773C0	documented	Small functions: free functions
 0x00D773D0	not started	
-0x00D77400	not started	
+0x00D77400	documented	Small functions: CollisionSphere
 0x00D77410	not started	
 0x00D774A0	not started	
 0x00D77500	not started	
 0x00D77540	not started	
-0x00D77570	not started	
+0x00D77570	documented	Small functions: CollisionImpactWave
 0x00D77580	not started	
 0x00D775B0	not started	
-0x00D776B0	not started	
-0x00D776C0	not started	
+0x00D776B0	documented	Small functions: CollisionMesh
+0x00D776C0	documented	Small functions: CollisionMesh
 0x00D776E0	not started	
 0x00D778A0	replaced	Rust std collections / allocators
 0x00D778B0	replaced	Rust std collections / allocators
@@ -6854,27 +6854,27 @@
 0x00D7BF60	replaced	Rust std collections / allocators
 0x00D7BFA0	replaced	Rust std collections / allocators
 0x00D7C050	not started	
-0x00D7C2A0	not started	
+0x00D7C2A0	documented	Small functions: Collision
 0x00D7C2B0	not started	
 0x00D7CFC0	not started	
-0x00D7D040	not started	
-0x00D7D050	not started	
+0x00D7D040	documented	Small functions: CollisionCapsule
+0x00D7D050	documented	Small functions: CollisionCapsule
 0x00D7D060	not started	
 0x00D7D0C0	not started	
-0x00D7D140	not started	
+0x00D7D140	documented	Small functions: CollisionSphere
 0x00D7D150	not started	
 0x00D7D1B0	not started	
-0x00D7D230	not started	
+0x00D7D230	documented	Small functions: CollisionBox
 0x00D7D240	not started	
 0x00D7D2A0	not started	
-0x00D7D320	not started	
-0x00D7D330	not started	
+0x00D7D320	documented	Small functions: CollisionCylinder
+0x00D7D330	documented	Small functions: CollisionCylinder
 0x00D7D340	not started	
 0x00D7D3A0	not started	
-0x00D7D420	not started	
+0x00D7D420	documented	Small functions: CollisionImpactWave
 0x00D7D430	not started	
 0x00D7D490	not started	
-0x00D7D600	not started	
+0x00D7D600	documented	Small functions: CollisionMesh
 0x00D7D610	not started	
 0x00D7D670	not started	
 0x00D7D950	not started	
@@ -6898,9 +6898,9 @@
 0x00D82410	not started	
 0x00D82510	translated	Blade Mode
 0x00D82530	not started	
-0x00D825C0	not started	
+0x00D825C0	documented	Small functions: free functions
 0x00D825D0	not started	
-0x00D82640	not started	
+0x00D82640	documented	Small functions: free functions
 0x00D82650	not started	
 0x00D826C0	replaced	Rust std collections / allocators
 0x00D826D0	replaced	Rust std collections / allocators
@@ -6916,8 +6916,8 @@
 0x00D82BF0	not started	
 0x00D82C40	not started	
 0x00D82D10	not started	
-0x00D82DE0	not started	
-0x00D82DF0	not started	
+0x00D82DE0	documented	Small functions: free functions
+0x00D82DF0	documented	Small functions: free functions
 0x00D82E20	replaced	Rust std collections / allocators
 0x00D82E90	replaced	Rust std collections / allocators
 0x00D82EC0	replaced	Rust std collections / allocators
@@ -6946,9 +6946,9 @@
 0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
 0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
 0x00D89720	partial	free-run analyzer entry (wall, obstacles; edge / cliffs / slide / roll not ported)
-0x00D89870	not started	
-0x00D89880	not started	
-0x00D89890	not started	
+0x00D89870	documented	Small functions: shared default virtuals
+0x00D89880	documented	Small functions: shared default virtuals
+0x00D89890	documented	Small functions: shared default virtuals
 0x00D89A90	not started	
 0x00D89AF0	not started	
 0x00D89E60	not started	

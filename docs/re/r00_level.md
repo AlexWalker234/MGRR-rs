@@ -1,0 +1,786 @@
+# R-00's level: decompile-first notes (enemies agent)
+
+Owner direction (2026-10-07): read every R-00 function before porting more. This page
+holds the rest of R-00's level outside Raiden / Blade Mode: the `0x00400000`–`0x00600000`
+range (Sam `Em0020`, RAY's roof `Em020a`, R-00's objects `Ba*` / `Bm*`), `0x00B20000`–
+`0x00B80000` (`Em0010` soldiers, `Em0030` Gekko, the soldier's weapons, debris and the
+start of RAY's code), and `0x00C20000`–`0x00DA0000` (game work, phases and their
+scripts, triggers, HUD / UI parts, collision shapes). The `0x005D`–`0x005F` cutter /
+debris range is the RAY agent's.
+
+Every row is a function marked `documented` (or `not R-00` / `middleware`) in
+`r00_functions.tsv`. "vt+0xNN" is the vtable slot the catalogue (`C:`) found it in;
+sizes are bytes. Descriptions are behaviour, constants and fields, never code. Rows of
+tiny functions (≤ 10 bytes) were described from their instructions
+(`tools/re/stubnotes.py`); everything else was read in batched `K:` decompiles.
+
+### Small functions: CardboardSlashSlot
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B2F240` | CardboardSlashSlot vt+0x10 | 1 | CardboardSlashSlot[10] | empty virtual: does nothing | documented |
+
+### Small functions: Collision
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D77290` | Collision vt+0x14 | 1 | Collision[14] | empty virtual: does nothing | documented |
+| `0x00D7C2A0` | Collision vt+0x0 | 6 | Collision[0] | returns the constant pointer `0x01DC52F0` (type / name data) | documented |
+
+### Small functions: CollisionAttackData
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D73050` | CollisionAttackData vt+0x0 | 6 | CollisionAttackData[0] | returns the constant pointer `0x01DC526C` (type / name data) | documented |
+
+### Small functions: CollisionAttackDataProxy
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D730E0` | CollisionAttackDataProxy vt+0x0 | 6 | CollisionAttackDataProxy[0] | returns the constant pointer `0x01DC5268` (type / name data) | documented |
+
+### Small functions: CollisionBox
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D7D230` | CollisionBox vt+0x0 | 6 | CollisionBox[0] | returns the constant pointer `0x01DC5318` (type / name data) | documented |
+
+### Small functions: CollisionCapsule
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D7D040` | CollisionCapsule vt+0x0 | 6 | CollisionCapsule[0] | returns the constant pointer `0x01DC5310` (type / name data) | documented |
+| `0x00D7D050` | CollisionCapsule vt+0x24 | 1 | CollisionCapsule[24] | empty virtual: does nothing | documented |
+
+### Small functions: CollisionCylinder
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D7D320` | CollisionCylinder vt+0x0 | 6 | CollisionCylinder[0] | returns the constant pointer `0x01DC531C` (type / name data) | documented |
+| `0x00D7D330` | CollisionCylinder vt+0x24 | 1 | CollisionCylinder[24] | empty virtual: does nothing | documented |
+
+### Small functions: CollisionImpactWave
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D77570` | CollisionImpactWave vt+0x1c | 7 | CollisionImpactWave[1c] | getter: returns the float `+0x53c` | documented |
+| `0x00D7D420` | CollisionImpactWave vt+0x0 | 6 | CollisionImpactWave[0] | returns the constant pointer `0x01DC5320` (type / name data) | documented |
+
+### Small functions: CollisionMesh
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D776B0` | CollisionMesh vt+0x1c | 3 | CollisionMesh[1c] | returns 0.0 | documented |
+| `0x00D776C0` | CollisionMesh vt+0x24 | 1 | CollisionMesh[24] | empty virtual: does nothing | documented |
+| `0x00D7D600` | CollisionMesh vt+0x0 | 6 | CollisionMesh[0] | returns the constant pointer `0x01DC5328` (type / name data) | documented |
+
+### Small functions: CollisionSphere
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D77400` | CollisionSphere vt+0x1c | 7 | CollisionSphere[1c] | getter: returns the float `+0x510` | documented |
+| `0x00D7D140` | CollisionSphere vt+0x0 | 6 | CollisionSphere[0] | returns the constant pointer `0x01DC5314` (type / name data) | documented |
+
+### Small functions: CollisionUserData
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D72650` | CollisionUserData vt+0x0 | 6 | CollisionUserData[0] | returns the constant pointer `0x01DC52FC` (type / name data) | documented |
+
+### Small functions: Em0010
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B2E150` | Em0010 vt+0x1c0 | 5 | Em0010[1c0] | thunk: jumps to `0x00ACE740` | documented |
+| `0x00B388B0` | Em0010 vt+0x2b4 | 5 | Em0010[2b4] | thunk: jumps to `0x00B32100` | documented |
+| `0x00B388C0` | Em0010 vt+0x2b8 | 5 | Em0010[2b8] | thunk: jumps to `0x00B32100` | documented |
+
+### Small functions: Em0030
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B60B70` | Em0030 vt+0x54 | 5 | Em0030[54] | thunk: jumps to `0x00ACEE90` | documented |
+| `0x00B62D20` | Em0030 vt+0x1c0 | 5 | Em0030[1c0] | thunk: jumps to `0x00ACE740` | documented |
+
+### Small functions: GetMoneySlotPl0010
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B79D80` | GetMoneySlotPl0010 vt+0x10 | 1 | GetMoneySlotPl0010[10] | empty virtual: does nothing | documented |
+| `0x00B79D90` | GetMoneySlotPl0010 vt+0x14 | 1 | GetMoneySlotPl0010[14] | empty virtual: does nothing | documented |
+
+### Small functions: SignalContext
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0043E870` | SignalContext vt+0x0 | 6 | SignalContext[0] | returns the constant pointer `0x01DC53DC` (type / name data) | documented |
+
+### Small functions: SlashStartSlotPl0010
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B79DF0` | SlashStartSlotPl0010 vt+0x10 | 1 | SlashStartSlotPl0010[10] | empty virtual: does nothing | documented |
+| `0x00B79E00` | SlashStartSlotPl0010 vt+0x14 | 1 | SlashStartSlotPl0010[14] | empty virtual: does nothing | documented |
+
+### Small functions: StateMachineContext
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B79B20` | StateMachineContext vt+0x0 | 6 | StateMachineContext[0] | returns the constant pointer `0x01DC53C0` (type / name data) | documented |
+
+### Small functions: cCustomObjWorkBase
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00CF9A40` | cCustomObjWorkBase vt+0x14 | 5 | cCustomObjWorkBase[14] | returns 0 / false (pops 1 argument) | documented |
+
+### Small functions: cEm0010Magazine
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B2B770` | cEm0010Magazine vt+0x44 | 5 | cEm0010Magazine[44] | thunk: jumps to `0x00ACA650` | documented |
+
+### Small functions: cUIWork
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00CAE150` | cUIWork vt+0x10 | 1 | cUIWork[10] | empty virtual: does nothing | documented |
+
+### Small functions: free functions
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00417DF0` | FUN_00417df0 | 1 |  | empty virtual: does nothing | documented |
+| `0x004198E0` | FUN_004198e0 | 1 |  | empty virtual: does nothing | documented |
+| `0x00419DB0` | FUN_00419db0 | 1 |  | empty virtual: does nothing | documented |
+| `0x00419EC0` | FUN_00419ec0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0041A0C0` | FUN_0041a0c0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0041A2B0` | FUN_0041a2b0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0041AB80` | FUN_0041ab80 | 1 |  | empty virtual: does nothing | documented |
+| `0x0041B980` | FUN_0041b980 | 1 |  | empty virtual: does nothing | documented |
+| `0x0041BC30` | FUN_0041bc30 | 1 |  | empty virtual: does nothing | documented |
+| `0x0041C220` | FUN_0041c220 | 1 |  | empty virtual: does nothing | documented |
+| `0x00442A40` | FUN_00442a40 | 1 |  | empty virtual: does nothing | documented |
+| `0x0047F430` | FUN_0047f430 | 1 |  | empty virtual: does nothing | documented |
+| `0x004B6710` | FUN_004b6710 | 1 |  | empty virtual: does nothing | documented |
+| `0x004B6740` | FUN_004b6740 | 1 |  | empty virtual: does nothing | documented |
+| `0x004B6770` | FUN_004b6770 | 1 |  | empty virtual: does nothing | documented |
+| `0x004FB920` | FUN_004fb920 | 1 |  | empty virtual: does nothing | documented |
+| `0x004FB930` | FUN_004fb930 | 1 |  | empty virtual: does nothing | documented |
+| `0x0051B7E0` | FUN_0051b7e0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0051BC40` | FUN_0051bc40 | 1 |  | empty virtual: does nothing | documented |
+| `0x0051BC50` | FUN_0051bc50 | 1 |  | empty virtual: does nothing | documented |
+| `0x0051BC60` | FUN_0051bc60 | 1 |  | empty virtual: does nothing | documented |
+| `0x0057D9D0` | FUN_0057d9d0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0057D9E0` | FUN_0057d9e0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0057E980` | FUN_0057e980 | 10 |  | forwards to its own vtable slot `+0x3f0` | documented |
+| `0x0057E990` | FUN_0057e990 | 1 |  | empty virtual: does nothing | documented |
+| `0x0057E9A0` | FUN_0057e9a0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0059F7C0` | FUN_0059f7c0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0059F7D0` | FUN_0059f7d0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0059F7E0` | FUN_0059f7e0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0059F7F0` | FUN_0059f7f0 | 1 |  | empty virtual: does nothing | documented |
+| `0x0059F800` | FUN_0059f800 | 1 |  | empty virtual: does nothing | documented |
+| `0x0059FA90` | FUN_0059fa90 | 3 |  | returns 1.0 | documented |
+| `0x005ABBD0` | FUN_005abbd0 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AC240` | FUN_005ac240 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AC9B0` | FUN_005ac9b0 | 1 |  | empty virtual: does nothing | documented |
+| `0x005ACE60` | FUN_005ace60 | 1 |  | empty virtual: does nothing | documented |
+| `0x005ACE70` | FUN_005ace70 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AD240` | FUN_005ad240 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AD680` | FUN_005ad680 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AE530` | FUN_005ae530 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AE7E0` | FUN_005ae7e0 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AF6A0` | FUN_005af6a0 | 1 |  | empty virtual: does nothing | documented |
+| `0x005AFE50` | FUN_005afe50 | 1 |  | empty virtual: does nothing | documented |
+| `0x005B0220` | FUN_005b0220 | 1 |  | empty virtual: does nothing | documented |
+| `0x005B04D0` | FUN_005b04d0 | 1 |  | empty virtual: does nothing | documented |
+| `0x00B2BA60` | FUN_00b2ba60 | 1 |  | empty virtual: does nothing | documented |
+| `0x00B2BAE0` | FUN_00b2bae0 | 1 |  | empty virtual: does nothing | documented |
+| `0x00B7C970` | FUN_00b7c970 | 7 |  | getter: returns the field `+0x870` | documented |
+| `0x00B7D790` | FUN_00b7d790 | 3 |  | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x00B7EC80` | FUN_00b7ec80 | 10 |  | calls `0x009c4bf0` on the global object `0x1b5d1e0` | documented |
+| `0x00C206D0` | FUN_00c206d0 | 6 |  | returns the global `DAT_01BEA1A4` | documented |
+| `0x00C209F0` | FUN_00c209f0 | 6 |  | returns the global `DAT_01BEA1A8` | documented |
+| `0x00C73E90` | FUN_00c73e90 | 5 |  | thunk: jumps to `0x00C73380` | documented |
+| `0x00C765B0` | FUN_00c765b0 | 9 |  | constructor: clears the first word, returns `this` | documented |
+| `0x00C76620` | FUN_00c76620 | 9 |  | constructor: clears the first word, returns `this` | documented |
+| `0x00C9DA60` | FUN_00c9da60 | 10 |  | setter: stores its argument in `+0x4` | documented |
+| `0x00CACFB0` | FUN_00cacfb0 | 7 |  | getter: returns the field `+0xCC8` | documented |
+| `0x00D72970` | FUN_00d72970 | 6 |  | returns the global `DAT_01DC5260` | documented |
+| `0x00D771E0` | FUN_00d771e0 | 7 |  | getter: returns the field `+0x390` | documented |
+| `0x00D77200` | FUN_00d77200 | 7 |  | increments the counter `+0x350` | documented |
+| `0x00D773C0` | FUN_00d773c0 | 6 |  | returns the global `DAT_01DC52EC` | documented |
+| `0x00D825C0` | FUN_00d825c0 | 3 |  | empty virtual: does nothing (pops 4 arguments) | documented |
+| `0x00D82640` | FUN_00d82640 | 9 |  | constructor: clears the first word, returns `this` | documented |
+| `0x00D82DE0` | FUN_00d82de0 | 7 |  | forwards to `0x00d82d10` on the object at `+0` | documented |
+| `0x00D82DF0` | FUN_00d82df0 | 7 |  | forwards to `0x00d82c40` on the object at `+0` | documented |
+
+### Small functions: shared default virtuals
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0040D840` | AnimFlagObj vt+0x80 | 1 | AnimFlagObj[80] ArmThrowObj[80] … | empty virtual: does nothing | documented |
+| `0x0040D850` | AnimFlagObj vt+0x94 | 3 | AnimFlagObj[94] ArmoredCarObj[94] … | returns 0 / false | documented |
+| `0x0040D860` | AnimFlagObj vt+0xa0 | 3 | AnimFlagObj[a0] ArmThrowObj[a0] … | returns 0 / false | documented |
+| `0x0040D870` | AnimFlagObj vt+0xf0 | 6 | AnimFlagObj[f0] ArmThrowObj[f0] … | returns 1 | documented |
+| `0x0040D880` | AnimFlagObj vt+0x11c | 3 | AnimFlagObj[11c] ArmThrowObj[11c] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x0040D890` | AnimFlagObj vt+0x120 | 1 | AnimFlagObj[120] ArmThrowObj[120] … | empty virtual: does nothing | documented |
+| `0x0040D8A0` | AnimFlagObj vt+0x124 | 4 | AnimFlagObj[124] ArmThrowObj[124] … | returns −1 | documented |
+| `0x0040D8B0` | AnimFlagObj vt+0x138 | 3 | AnimFlagObj[138] ArmThrowObj[138] … | returns 0 / false | documented |
+| `0x0040D8C0` | AnimFlagObj vt+0x13c | 3 | AnimFlagObj[13c] ArmThrowObj[13c] … | returns 0 / false | documented |
+| `0x0040D8D0` | AnimFlagObj vt+0x140 | 7 | AnimFlagObj[140] ArmThrowObj[140] … | returns 4.0 | documented |
+| `0x0040D8E0` | AnimFlagObj vt+0x144 | 7 | AnimFlagObj[144] ArmThrowObj[144] … | returns 4.1 | documented |
+| `0x0040D8F0` | AnimFlagObj vt+0x148 | 7 | AnimFlagObj[148] ArmThrowObj[148] … | returns 6.5 | documented |
+| `0x0040D900` | AnimFlagObj vt+0x150 | 3 | AnimFlagObj[150] ArmThrowObj[150] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040D910` | AnimFlagObj vt+0x158 | 8 | AnimFlagObj[158] ArmThrowObj[158] … | returns 1 (pops 2 arguments) | documented |
+| `0x0040D920` | AnimFlagObj vt+0x15c | 3 | AnimFlagObj[15c] ArmoredCarObj[15c] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040D930` | AnimFlagObj vt+0x160 | 3 | AnimFlagObj[160] ArmThrowObj[160] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x0040D940` | AnimFlagObj vt+0x170 | 8 | AnimFlagObj[170] ArmThrowObj[170] … | returns 1 (pops 1 argument) | documented |
+| `0x0040D950` | AnimFlagObj vt+0x17c | 3 | AnimFlagObj[17c] ArmThrowObj[17c] … | returns 0 / false | documented |
+| `0x0040D960` | AnimFlagObj vt+0x180 | 3 | AnimFlagObj[180] ArmThrowObj[180] … | returns 0 / false | documented |
+| `0x0040D970` | AnimFlagObj vt+0x184 | 6 | AnimFlagObj[184] ArmThrowObj[184] … | returns −1 (pops 3 arguments) | documented |
+| `0x0040D980` | AnimFlagObj vt+0x188 | 3 | AnimFlagObj[188] ArmThrowObj[188] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040D990` | AnimFlagObj vt+0x18c | 10 | AnimFlagObj[18c] ArmThrowObj[18c] … | forwards to its own vtable slot `+0x194` | documented |
+| `0x0040D9A0` | AnimFlagObj vt+0x190 | 6 | AnimFlagObj[190] ArmThrowObj[190] … | returns 1 | documented |
+| `0x0040D9B0` | AnimFlagObj vt+0x194 | 6 | AnimFlagObj[194] ArmThrowObj[194] … | returns 1 | documented |
+| `0x0040D9C0` | AnimFlagObj vt+0x1a0 | 5 | AnimFlagObj[1a0] ArmThrowObj[1a0] … | returns 0 / false (pops 2 arguments) | documented |
+| `0x0040D9D0` | AnimFlagObj vt+0x1b0 | 5 | AnimFlagObj[1b0] ArmThrowObj[1b0] … | returns 0 / false (pops 1 argument) | documented |
+| `0x0040D9E0` | AnimFlagObj vt+0x1c0 | 3 | AnimFlagObj[1c0] ArmThrowObj[1c0] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040D9F0` | AnimFlagObj vt+0x1c4 | 3 | AnimFlagObj[1c4] ArmThrowObj[1c4] … | empty virtual: does nothing (pops 3 arguments) | documented |
+| `0x0040DA00` | AnimFlagObj vt+0x1c8 | 1 | AnimFlagObj[1c8] ArmThrowObj[1c8] … | empty virtual: does nothing | documented |
+| `0x0040DA10` | AnimFlagObj vt+0x1cc | 1 | AnimFlagObj[1cc] ArmThrowObj[1cc] … | empty virtual: does nothing | documented |
+| `0x0040DA30` | AnimFlagObj vt+0x1d8 | 7 | AnimFlagObj[1d8] ArmThrowObj[1d8] … | getter: returns the field `+0x68C` | documented |
+| `0x0040DA40` | AnimFlagObj vt+0x1dc | 3 | AnimFlagObj[1dc] ArmThrowObj[1dc] … | returns 0 / false | documented |
+| `0x0040DA50` | AnimFlagObj vt+0x1e0 | 1 | AnimFlagObj[1e0] ArmThrowObj[1e0] … | empty virtual: does nothing | documented |
+| `0x0040DA60` | AnimFlagObj vt+0x1e4 | 1 | AnimFlagObj[1e4] ArmThrowObj[1e4] … | empty virtual: does nothing | documented |
+| `0x0040DA70` | AnimFlagObj vt+0x1e8 | 1 | AnimFlagObj[1e8] ArmThrowObj[1e8] … | empty virtual: does nothing | documented |
+| `0x0040DA80` | AnimFlagObj vt+0x1ec | 1 | AnimFlagObj[1ec] ArmThrowObj[1ec] … | empty virtual: does nothing | documented |
+| `0x0040DAA0` | AnimFlagObj vt+0x1f4 | 7 | AnimFlagObj[1f4] ArmThrowObj[1f4] … | getter: returns the field `+0x6B4` | documented |
+| `0x0040DAC0` | AnimFlagObj vt+0x1fc | 7 | AnimFlagObj[1fc] ArmThrowObj[1fc] … | getter: returns the field `+0x6B8` | documented |
+| `0x0040DAD0` | AnimFlagObj vt+0x200 | 3 | AnimFlagObj[200] ArmoredCarObj[200] … | returns 0 / false | documented |
+| `0x0040DAE0` | AnimFlagObj vt+0x20c | 3 | AnimFlagObj[20c] ArmThrowObj[20c] … | returns 1.0 | documented |
+| `0x0040DAF0` | AnimFlagObj vt+0x210 | 3 | AnimFlagObj[210] ArmThrowObj[210] … | returns 0 / false | documented |
+| `0x0040DB00` | AnimFlagObj vt+0x220 | 3 | AnimFlagObj[220] ArmoredCarObj[220] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x0040DB10` | AnimFlagObj vt+0x224 | 3 | AnimFlagObj[224] ArmThrowObj[224] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040DB20` | AnimFlagObj vt+0x228 | 6 | AnimFlagObj[228] ArmThrowObj[228] … | returns 1 | documented |
+| `0x0040DB30` | AnimFlagObj vt+0x22c | 6 | AnimFlagObj[22c] ArmThrowObj[22c] … | returns 1 | documented |
+| `0x0040DB40` | AnimFlagObj vt+0x230 | 3 | AnimFlagObj[230] ArmThrowObj[230] … | returns 0 / false | documented |
+| `0x0040DB50` | AnimFlagObj vt+0x234 | 3 | AnimFlagObj[234] ArmThrowObj[234] … | returns 0 / false | documented |
+| `0x0040DB60` | AnimFlagObj vt+0x238 | 3 | AnimFlagObj[238] ArmThrowObj[238] … | returns 0 / false | documented |
+| `0x0040DB70` | AnimFlagObj vt+0x23c | 3 | AnimFlagObj[23c] ArmThrowObj[23c] … | returns 0 / false | documented |
+| `0x0040DB80` | AnimFlagObj vt+0x244 | 6 | AnimFlagObj[244] ArmThrowObj[244] … | returns 1 | documented |
+| `0x0040DB90` | ArmThrowObj vt+0x24c | 3 | ArmThrowObj[24c] ArmoredCarObj[24c] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x0040DBA0` | AnimFlagObj vt+0x250 | 3 | AnimFlagObj[250] ArmThrowObj[250] … | returns 0 / false | documented |
+| `0x0040DBB0` | AnimFlagObj vt+0x258 | 3 | AnimFlagObj[258] ArmThrowObj[258] … | empty virtual: does nothing (pops 3 arguments) | documented |
+| `0x0040DBC0` | AnimFlagObj vt+0x260 | 3 | AnimFlagObj[260] ArmThrowObj[260] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040DBD0` | AnimFlagObj vt+0x264 | 8 | AnimFlagObj[264] ArmThrowObj[264] … | returns 1 (pops 1 argument) | documented |
+| `0x0040DBE0` | AnimFlagObj vt+0x268 | 5 | AnimFlagObj[268] ArmThrowObj[268] … | returns 0 / false (pops 3 arguments) | documented |
+| `0x0040DBF0` | AnimFlagObj vt+0x26c | 5 | AnimFlagObj[26c] ArmThrowObj[26c] … | returns 0 / false (pops 3 arguments) | documented |
+| `0x0040DC00` | AnimFlagObj vt+0x270 | 3 | AnimFlagObj[270] ArmThrowObj[270] … | returns 0 / false | documented |
+| `0x0040DC10` | AnimFlagObj vt+0x274 | 3 | AnimFlagObj[274] ArmThrowObj[274] … | returns 0 / false | documented |
+| `0x0040DC20` | AnimFlagObj vt+0x278 | 1 | AnimFlagObj[278] ArmThrowObj[278] … | empty virtual: does nothing | documented |
+| `0x0040DC30` | AnimFlagObj vt+0x280 | 8 | AnimFlagObj[280] ArmThrowObj[280] … | returns 1 (pops 4 arguments) | documented |
+| `0x0040DC40` | AnimFlagObj vt+0x284 | 8 | AnimFlagObj[284] ArmThrowObj[284] … | returns 1 (pops 4 arguments) | documented |
+| `0x0040DC50` | AnimFlagObj vt+0x288 | 8 | AnimFlagObj[288] ArmThrowObj[288] … | returns 1 (pops 4 arguments) | documented |
+| `0x0040DC60` | AnimFlagObj vt+0x28c | 6 | AnimFlagObj[28c] ArmThrowObj[28c] … | returns 1 | documented |
+| `0x0040DC70` | AnimFlagObj vt+0x290 | 6 | AnimFlagObj[290] ArmThrowObj[290] … | returns 1 | documented |
+| `0x0040DC80` | AnimFlagObj vt+0x294 | 1 | AnimFlagObj[294] ArmThrowObj[294] … | empty virtual: does nothing | documented |
+| `0x0040DC90` | AnimFlagObj vt+0x298 | 1 | AnimFlagObj[298] ArmThrowObj[298] … | empty virtual: does nothing | documented |
+| `0x0040DCA0` | AnimFlagObj vt+0x29c | 1 | AnimFlagObj[29c] ArmThrowObj[29c] … | empty virtual: does nothing | documented |
+| `0x0040DCB0` | AnimFlagObj vt+0x2a0 | 1 | AnimFlagObj[2a0] ArmThrowObj[2a0] … | empty virtual: does nothing | documented |
+| `0x0040DCC0` | AnimFlagObj vt+0x2a4 | 1 | AnimFlagObj[2a4] ArmThrowObj[2a4] … | empty virtual: does nothing | documented |
+| `0x0040DCD0` | AnimFlagObj vt+0x2a8 | 1 | AnimFlagObj[2a8] ArmThrowObj[2a8] … | empty virtual: does nothing | documented |
+| `0x0040DCE0` | AnimFlagObj vt+0x2ac | 1 | AnimFlagObj[2ac] ArmThrowObj[2ac] … | empty virtual: does nothing | documented |
+| `0x0040DCF0` | AnimFlagObj vt+0x2b0 | 1 | AnimFlagObj[2b0] ArmThrowObj[2b0] … | empty virtual: does nothing | documented |
+| `0x0040DD00` | AnimFlagObj vt+0x2b4 | 1 | AnimFlagObj[2b4] ArmThrowObj[2b4] … | empty virtual: does nothing | documented |
+| `0x0040DD10` | AnimFlagObj vt+0x2b8 | 1 | AnimFlagObj[2b8] ArmThrowObj[2b8] … | empty virtual: does nothing | documented |
+| `0x0040DD20` | AnimFlagObj vt+0x2bc | 1 | AnimFlagObj[2bc] ArmThrowObj[2bc] … | empty virtual: does nothing | documented |
+| `0x0040DD30` | AnimFlagObj vt+0x2c0 | 1 | AnimFlagObj[2c0] ArmThrowObj[2c0] … | empty virtual: does nothing | documented |
+| `0x0040DD40` | AnimFlagObj vt+0x2c4 | 1 | AnimFlagObj[2c4] ArmThrowObj[2c4] … | empty virtual: does nothing | documented |
+| `0x0040DD50` | AnimFlagObj vt+0x2c8 | 1 | AnimFlagObj[2c8] ArmThrowObj[2c8] … | empty virtual: does nothing | documented |
+| `0x0040DD60` | AnimFlagObj vt+0x2cc | 1 | AnimFlagObj[2cc] ArmThrowObj[2cc] … | empty virtual: does nothing | documented |
+| `0x0040DD70` | AnimFlagObj vt+0x2d0 | 1 | AnimFlagObj[2d0] ArmThrowObj[2d0] … | empty virtual: does nothing | documented |
+| `0x0040DD80` | AnimFlagObj vt+0x2d4 | 6 | AnimFlagObj[2d4] ArmThrowObj[2d4] … | returns 1 | documented |
+| `0x0040DD90` | AnimFlagObj vt+0x2e0 | 1 | AnimFlagObj[2e0] ArmThrowObj[2e0] … | empty virtual: does nothing | documented |
+| `0x0040DDA0` | AnimFlagObj vt+0x2e8 | 1 | AnimFlagObj[2e8] ArmThrowObj[2e8] … | empty virtual: does nothing | documented |
+| `0x0040DDB0` | AnimFlagObj vt+0x2ec | 1 | AnimFlagObj[2ec] ArmThrowObj[2ec] … | empty virtual: does nothing | documented |
+| `0x0040DDD0` | AnimFlagObj vt+0x2fc | 3 | AnimFlagObj[2fc] ArmThrowObj[2fc] … | returns 0 / false | documented |
+| `0x0040DDE0` | AnimFlagObj vt+0x310 | 3 | AnimFlagObj[310] ArmoredCarObj[310] … | empty virtual: does nothing (pops 3 arguments) | documented |
+| `0x0040DE00` | AnimFlagObj vt+0x24 | 3 | AnimFlagObj[24] ArmoredCarObj[24] … | returns 1.0 | documented |
+| `0x0040DE20` | AnimFlagObj vt+0x98 | 7 | AnimFlagObj[98] ArmoredCarObj[98] … | getter: returns the field `+0x4B0` | documented |
+| `0x0040E5E0` | ArmThrowObj vt+0x14c | 5 | ArmThrowObj[14c] Ba0041[14c] … | returns 0 / false (pops 2 arguments) | documented |
+| `0x0040E5F0` | ArmThrowObj vt+0x154 | 3 | ArmThrowObj[154] Ba0041[154] … | empty virtual: does nothing (pops 3 arguments) | documented |
+| `0x0040E600` | ArmThrowObj vt+0x178 | 3 | ArmThrowObj[178] Ba0041[178] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x0040E610` | ArmThrowObj vt+0x1b4 | 3 | ArmThrowObj[1b4] Ba0041[1b4] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040E620` | AnimFlagObj vt+0x254 | 3 | AnimFlagObj[254] ArmThrowObj[254] … | empty virtual: does nothing (pops 2 arguments) | documented |
+| `0x0040E630` | ArmThrowObj vt+0x2f4 | 3 | ArmThrowObj[2f4] Ba0041[2f4] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x004B7B80` | lib::AllocatedArray<Entity*> vt+0x14 | 3 | lib::AllocatedArray<Entity*>[14] lib::Array<Entity*>[14] … | empty virtual: does nothing (pops 1 argument) | documented |
+| `0x004EC3C0` | ArmThrowObj vt+0x31c | 1 | ArmThrowObj[31c] Ba0041[31c] … | empty virtual: does nothing | documented |
+| `0x004ED870` | BehaviorEmBase vt+0x350 | 10 | BehaviorEmBase[350] E3_EnemyBoard[350] … | forwards to its own vtable slot `+0x34c` | documented |
+| `0x00B2E040` | Em0010RPGBullet vt+0x44 | 5 | Em0010RPGBullet[44] Em8010RPGBullet[44] … | thunk: jumps to `0x00A9D130` | documented |
+| `0x00B7A080` | Pl0000 vt+0x5c | 1 | Pl0000[5c] Pl1400[5c] … | empty virtual: does nothing | documented |
+| `0x00B7AD80` | Pl0000 vt+0x324 | 7 | Pl0000[324] Pl1400[324] … | getter: returns the field `+0x8A0` | documented |
+| `0x00B7EC70` | Pl0000 vt+0x288 | 8 | Pl0000[288] Pl1400[288] … | returns 1 (pops 4 arguments) | documented |
+| `0x00C67850` | lib::Archive vt+0x6c | 5 | lib::Archive[6c] lib::InputArchive[6c] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C67860` | lib::Archive vt+0x68 | 5 | lib::Archive[68] lib::InputArchive[68] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C67870` | lib::Archive vt+0x64 | 5 | lib::Archive[64] lib::InputArchive[64] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C67880` | lib::Archive vt+0x60 | 5 | lib::Archive[60] lib::InputArchive[60] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C67890` | lib::Archive vt+0x5c | 5 | lib::Archive[5c] lib::InputArchive[5c] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C678A0` | lib::Archive vt+0x58 | 5 | lib::Archive[58] lib::InputArchive[58] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C678B0` | lib::Archive vt+0x54 | 5 | lib::Archive[54] lib::InputArchive[54] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C678C0` | lib::Archive vt+0x50 | 5 | lib::Archive[50] lib::InputArchive[50] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C678D0` | lib::Archive vt+0x4c | 5 | lib::Archive[4c] lib::InputArchive[4c] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C678E0` | lib::Archive vt+0x48 | 5 | lib::Archive[48] lib::InputArchive[48] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C678F0` | lib::Archive vt+0x44 | 5 | lib::Archive[44] lib::InputArchive[44] … | returns false (byte) (pops 1 argument) | documented |
+| `0x00C67970` | lib::InputArchive vt+0x0 | 3 | lib::InputArchive[0] lib::InputBinaryArchive<unsigned_char_const*,unsigned_char>[0] … | returns true (byte) | documented |
+| `0x00CB3880` | ContentCheckFrameBase vt+0x4 | 1 | ContentCheckFrameBase[4] ContentCheckWindowBase[4] … | empty virtual: does nothing | documented |
+| `0x00CCAB60` | cUIPrimWorkBase vt+0x10 | 3 | cUIPrimWorkBase[10] cUIPrimWorkFan[10] … | returns 0 / false | documented |
+| `0x00D89870` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0x4 | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[4] BehaviorDebrisActor::ExplosionSlot[4] … | forwards to its own vtable slot `+0x10` | documented |
+| `0x00D89880` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0x8 | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[8] BehaviorDebrisActor::ExplosionSlot[8] … | forwards to its own vtable slot `+0x14` | documented |
+| `0x00D89890` | BattleCollisionManagerImplement::MainUpdateForPauseSlot vt+0xc | 7 | BattleCollisionManagerImplement::MainUpdateForPauseSlot[c] BehaviorDebrisActor::ExplosionSlot[c] … | forwards to its own vtable slot `+0x18` | documented |
+
+### Engine helpers (0x0040xxxx)
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00401040` | array callback loop | 39 |  | calls the callback once per element, from the last index down to 0 (a `vector destructor iterator`) | middleware |
+| `0x00401070` | array callback loop (with return) | 48 |  | as `0x00401040` and returns the last callback's result; size = count × stride | middleware |
+| `0x00401F90` | shared pointer assign | 104 |  | copies a (pointer, control block) pair, taking a reference on the new block and releasing the old one (destroys the object at 0 strong, the block at 0 weak) | middleware |
+| `0x004020E0` | heap allocator proxy setup | 205 |  | wraps a `sys::AllocatorByHeap` in an `AllocatorProxy::CoreT` and its shared core (strong = weak = 1), assigns it with `0x00401F90`; true when the proxy is set | middleware |
+| `0x004025B0` | hit record: real damage kind | 39 |  | true unless the record's kind (`+0`) is 0, 1, 2, 0x1B0 or 0x147 (the kinds that never damage objects) | documented |
+| `0x004027C0` | entity: dead-or-dying test | 35 |  | true when the entity's hit points `+0x870` are at most the truncated float argument | documented |
+| `0x00404B90` | sound: post on the global listener | 28 |  | gets the sound system (`0x00E26E90`) and posts the event argument through `0x00E22F10` | documented |
+| `0x004066F0` | debug lock enter | 100 |  | per-thread recursion counter: unless debugging is off (`DAT_01885D68` = 1) the first entry takes the global lock (`0x00DD72E0`) | middleware |
+| `0x00406760` | debug lock leave | 61 |  | counterpart of `0x004066F0`: the last leave releases the lock (`0x00DD7320`) | middleware |
+| `0x00407B10` | sound: set a value on the sound system | 40 |  | `0x00E368B0(a, b)` when the sound system exists | documented |
+| `0x00407B40` | sound: read a value | 42 |  | `0x00E36970(a)`, −1.0 without the sound system | documented |
+| `0x0040AC60` | 0x8C-byte record copy | 502 |  | copies a record of shorts and words (0x00..0x46 shorts, a 0x40-byte block at 0x48, 0x68..0x7A shorts, four bytes at 0xF8..0xFB, 0x7E..0x8A shorts); plain assignment operator | documented |
+| `0x0040B190` | transform block reset | 108 |  | zeroes a 0x80-byte block and sets the four diagonal entries of its 4×4 matrix (+0x10 / +0x38 / +0x24 / +0x4C as written) and the scale (+0x68..+0x70) to 1.0, `+0x74` = −1 | documented |
+| `0x004039A0` | model-bound helper init | 225 |  | binds a helper object (sound / effect source) to an owner: `+0x110` = owner handle, `+0x140` = bone, `+0x144` = −1, attaches to the owner's model `+0x4F0`; owners without a model name (`+0x79C` = 0) print their object id as a warning; clears `+0x120..+0x13C` | documented |
+| `0x00405140` | path / camera keyframe init | 209 |  | copies two vec4 (start `+0x10`, end `+0x20`), stores id / kind / two floats / a word, `+0x44` = −1.0, `+0x6C` / `+0x7C` = 1.0, `+0x80` / `+0x8C` = −1 | documented |
+| `0x00405230` | trigger area work init | 112 |  | `+0x18` = 12.0, `+0x10` = 0.5, short id `+4` = −1, flags cleared, `+0x60` = −1, `+0x64` = 1 | documented |
+| `0x004055E0` | `Slot` scalar deleting destructor | 31 | Slot[0] | resets the vtable to `Slot`, frees when bit 0 is set | middleware |
+
+### Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+`Ba0012` is placed by RAY's roof sub-phases. Its action `+0x618`: 0 idle, 1 hit, 2 broken, 3 fall. Hit points `+0xB30` (400), `+0xB34` = 400 max; it only takes hits whose attacker is RAY (`0x20200`). At 0 (and when Raiden's hit points `+0x870` allow it) the meshes named like `DAT_0163B600` are shown and `DAT_0163B5FC`'s hidden (the damaged variant), `+0xB38` = broken. It does not move in R-00 (RAY agent's note); the code is documented for completeness.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00402820` | Ba0012 vt+0x40 init | 59 | Ba0012[40] | base init (`0x00AC7530`); `0x00AC1EE0`; hit points 400 / max 400, flags cleared | documented |
+| `0x00403440` | Ba0012 action 0 (idle) | 72 |  | first frame: motion `0000` (blend 16 frames, 0.2667 s), the helper `0x00402AA0` | documented |
+| `0x00403490` | Ba0012 action 3 (fall) | 182 |  | step 0: motion `0002` (non-looping, flag 0x8000000) + helpers `0x00402AA0` / `0x004031C0`, the effect slot `+0xB60` at 10.0; step 1: at the motion's end the next step and the end call (vt+0x20, `+0xB3C` = 1); steps 2 / 3: `0x009FDDE0` (removed) | documented |
+| `0x00403910` | Ba0012 vt+0x44 shutdown | 81 | Ba0012[44] | frees the hit list `+0x67C` (count `+0x684`), then the base shutdowns | documented |
+| `0x00403A90` | Ba0012 hit intake | 453 |  | walks this frame's hit records `+0x67C` (0x150 bytes each): the first damaging one (`0x004025B0`) whose attacker is RAY: action 1 if idle, hit points −= damage; at ≤ 0 swaps the mesh set to the damaged one and sets `+0xB38` | documented |
+| `0x00403C70` | Ba0012 vt+0x48 update | 339 | Ba0012[48] | hit intake, base update, clears the hit list; finds the four placed pillars `HASHIRA1`..`HASHIRA4` (object `0xD0014`) and links them | documented |
+| `0x00403E30` | Ba0012 action 1 (hit) | 224 |  | motion `0003` (4 frames), binds the helper to RAY's model, then at the end back to action 0 and the effect at 10.0 | documented |
+| `0x00403F10` | Ba0012 action 2 (broken) | 611 |  | as action 1 with the motion `0003` at 16 frames; applies the damage swap (`0x00403560`); falls (action 0 + `+0xB40`++) unless RAY is in action 0x2B with `+0x1FF4` set and step < 4 | documented |
+| `0x00404180` | Ba0012 vt+0x4C think | 254 | Ba0012[4c] | base update; looks RAY up (`0x00A7F600(0x20200)`); RAY in action 0x2B (`+0x1FF4` set, step < 4) while the tower idles / is hit → action 2; then runs actions 0..3 | documented |
+| `0x00404BD0` | Ba0012: set fall request | 33 |  | `+0xB34` = 1 with two parameters `+0xB38` / `+0xB3C` | documented |
+
+### Shared object base (BehaviorAppBase family): small accessors
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0040DA20` | base vt+0x1D4 setter | 13 | AnimFlagObj[1d4] ArmThrowObj[1d4] … | stores the argument in `+0x68C` (the Zandatsu-able flag of enemies; vt+0x1D8 reads it) | documented |
+| `0x0040DA90` | base vt+0x1F0 setter | 13 | AnimFlagObj[1f0] ArmThrowObj[1f0] … | stores the argument in `+0x6B4` | documented |
+| `0x0040DAB0` | base vt+0x1F8 setter | 13 | AnimFlagObj[1f8] ArmThrowObj[1f8] … | stores the argument in `+0x6B8` | documented |
+| `0x0040DDC0` | base vt+0x2F8 | 12 | AnimFlagObj[2f8] ArmThrowObj[2f8] … | debug print of a fixed message (`DAT_0163C108`): the unimplemented-slot warning | documented |
+| `0x0040DE30` | base vt+0x27C lock-on point | 42 | AnimFlagObj[27c] ArmThrowObj[27c] … | the object's position `+0x40..+0x4C` with y + 1.4 m (the default lock-on / look-at point) | documented |
+| `0x0040DE70` | base vt+0x38 | 22 | AnimFlagObj[38] ArmThrowObj[38] … | returns the object when neither of the two low bits of `+0x4C8` is set, else null | documented |
+| `0x0040E660` | base vt+0x28 setter | 13 | ArmThrowObj[28] Ba0041[28] … | stores the argument in `+0x4E0` | documented |
+| `0x0040E950` | entity handle reset | 44 |  | a 0x24-byte handle: zero / −1 / −1 / −1 / −2 / 0 / −1 and flags `0x01010000` | documented |
+| `0x0040EA80` | RTTI cast to `DAT_01BE9C28` | 42 |  | returns the object when its runtime type (vt+4) matches the class descriptor `0x01BE9C28`, else null | middleware |
+| `0x00412580` | RTTI cast to `DAT_01BE9DB8` | 42 |  | as `0x0040EA80` for class descriptor `0x01BE9DB8` | middleware |
+| `0x0041C960` | RTTI cast to `DAT_01BE9DB8` (second copy) | 42 |  | same as `0x00412580` | middleware |
+| `0x00410130` | pack a 5-5-5-5 colour | 52 |  | packs four 5-bit fields and a flag bit into a 21-bit word | documented |
+| `0x00410540` | hit list allocation (0x150 records) | 121 |  | allocates `count × 0x150` bytes (the per-frame hit records) unless already done; prints the allocator's free size on failure; `+8` = count, `+0x10` = 1 | documented |
+| `0x0041C8E0` | list allocation (12-byte records) | 121 |  | the same pattern for 12-byte records | documented |
+| `0x004117D0` | model-bound helper init (by bone) | 122 |  | as `0x004039A0` with the bone given directly (no name lookup) | documented |
+| `0x00412450` | object update with a dt of 1/60 | 53 |  | calls vt+0x320 with 1/60 s, then vt+0x318 while the step `+0x61C` < 2, else vt+0x314 | documented |
+| `0x004161B0` | `+0x360` is 0 | 29 |  | true when the state word `+0x360` is 0 | documented |
+| `0x004168F0` | game flag clear | 31 |  | clears bit `n` of the global flag words `DAT_01BEA060` (MSB-first bit order) | documented |
+| `0x00416910` | game flag test | 33 |  | tests bit `n` of `DAT_01BEA060` (MSB-first) | documented |
+
+### Sam (`Em0020`): helpers and actions in 0x0041xxxx
+Action ids are Sam's (`exec` = the execute dispatcher `0x00439190`, `think` = `0x00438A80`). Motion numbers are animation-map ids (`em0020_animationMap.bxm`), played with a 0.2 s blend unless noted. `0x7xxxx` actions are the QTE with Raiden (his side in `0x00418EF0` / `0x00419560`), `0x2000xx` paired events.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00416F50` | Sam: damaged-body meshes | 394 |  | finds the meshes `_dam1_CBODY` / `_dam1_LBODY` / `_dam1_RBODY` (stored in `+0xF70..+0xF78`) and hides them (draw flag bit 0 cleared) | documented |
+| `0x004170E0` | Sam: effect slot `+0x119C` reset | 50 |  | `0x00907640(slot, 0, zero vector)`: releases / re-arms an attached effect | documented |
+| `0x00417120` | Sam: effect slot `+0x11A0` reset | 50 |  | same for `+0x11A0` | documented |
+| `0x00417160` | Sam: effect slot `+0x11A4` reset | 50 |  | same for `+0x11A4` | documented |
+| `0x004171A0` | Sam: effect slot `+0x11A8` reset | 50 |  | same for `+0x11A8` | documented |
+| `0x004171E0` | Sam: timer `+0x10E4` running | 24 |  | true while the float `+0x10E4` > 0 | documented |
+| `0x00417210` | Sam vt+0x184 | 34 | Em0020[184] | −1 without an argument; else 5 when vt+0x17C holds, −1 otherwise | documented |
+| `0x00417250` | Sam: look-at IK targets | 277 |  | target = Raiden's position + 1.2 m (when found); the head / spine look-at nodes are enabled unless global flags `0x42000000` or Sam's `+0x1064` bits `0x2000000` / `0x8000000` / `0x10000000` / `0x20000000` or motion flag 0x13 forbid it; both nodes (`0x00A84720` / `0x00A84780`) get the target at weight 1 | documented |
+| `0x00417370` | Sam: motion progress counters | 227 |  | while Raiden is linked (`+0xA84`) and Sam is not in `0x70000` steps 0..1: adds the frames two motion layers advanced into `+0x13C8` / `+0x13CC`; playback rate `+0x11C8` (1.0 → normal, else mode 2) | documented |
+| `0x004175D0` | Sam exec 0x10002 | 95 |  | unit `0x24`, then root motion | documented |
+| `0x00417690` | Sam exec 0x60000 | 121 |  | stops the event voice (`0x009C6930`), unit `0x20` (non-looping), root motion | documented |
+| `0x004178E0` | Sam exec 0x20003: big turn left | 626 |  | unit `0x31` → at its end `0x28` (a 150-frame hold `+0x920`) → frame end reached → `0x32` → `SetWait`; while turning (steps < 5) adds 20° to the four aim angles `+0x8F0..+0x8FC` and turns toward the target (vt+0x308: rate 0.1, 0.01°, 5°); the hold timer counts down by dt | documented |
+| `0x00417B70` | Sam exec 0x20004: big turn right | 607 |  | as `0x20003` with units `0x34` / `0x29` / `0x35` and −20° | documented |
+| `0x00418090` | Sam: set a target point | 52 |  | `+0x10F0..+0x10FC` = the vector, `+0x1100` = 0 | documented |
+| `0x004180D0` | Sam: camera behind test | 91 |  | true when the camera's yaw `+0x1E4` (`DAT_01BEB8C0`) is within ±30° or beyond ±150° | documented |
+| `0x00418130` | Sam: copy a 0x90-byte work block | 237 |  | assignment of a record (handle + 0x8C bytes) | documented |
+| `0x00418220` | Sam: speed check (empty) | 89 |  | computes the time scale × 0.49 × distance × 0.08 < 0.4; both branches return (dead code) | documented |
+| `0x00418280` | Sam: battle work reset | 283 |  | `+0x1204` = 1, `+0x1414` = 200, wall bound `+0x1480` = 7.6, speed `+0x12B0` = 2.0, push vectors `+0x1270` / `+0x12A0` (y −1.0), `+0x1278` 0.6, clears the clock / counters (`+0x13C0`, `+0x13C8`, `+0x13D0`, `+0x13E4`, `+0x1228`, `+0x11FC`, `+0x123C`, `+0x11F8`, `+0x121C`, `+0x1220`, `+0x13AC`, `+0x1208`, `+0x120C`, `+0x11F0`) | documented |
+| `0x004185B0` | Sam exec 0x70000: QTE start | 115 |  | step 0 → 1: `+0x11FC` = 1, unit `0xA2` by direct id (`0x00AA3F60`), counts its length into `+0x13D0`; root motion | documented |
+| `0x00418630` | Sam exec 0x70001 | 116 |  | QTE pose: unit `0x87`, root motion | documented |
+| `0x004186B0` | Sam exec 0x70002 | 116 |  | unit `0x88` | documented |
+| `0x00418730` | Sam exec 0x70003 | 116 |  | unit `0x8A` | documented |
+| `0x004187B0` | Sam exec 0x70004 | 116 |  | unit `0x8C` | documented |
+| `0x00418830` | Sam exec 0x70008 | 116 |  | unit `0x169` | documented |
+| `0x004188B0` | Sam exec 0x70009 | 116 |  | unit `0x8F` | documented |
+| `0x00418930` | Sam exec 0x7000A | 116 |  | unit `0x90` | documented |
+| `0x004189B0` | Sam exec 0x7000B | 141 |  | unit `0x91`; Sam's yaw `+0x94` += 90° | documented |
+| `0x00418A50` | Sam exec 0x7000D | 139 |  | unit `0x94`; `+0x10C0` (Raiden's input success) cleared; length added to `+0x13D0` | documented |
+| `0x00418B00` | Sam exec 0x70010 | 139 |  | unit `0x97`, as `0x7000D` | documented |
+| `0x00418BB0` | Sam exec 0x70013 | 139 |  | unit `0x9A`, as `0x7000D` | documented |
+| `0x00418C60` | Sam exec 0x70016 | 139 |  | unit `0x9D`, as `0x7000D` | documented |
+| `0x00418D40` | Sam exec 0x7001C | 145 |  | unit `0xA4`, as `0x7000D`; `+0x13E0` cleared in step 1 | documented |
+| `0x00418E10` | Sam exec 0x70020 | 145 |  | unit `0xA8`, as `0x7001C` | documented |
+| `0x00418EF0` | Raiden: Sam QTE follow (first QTE) | 636 |  | Raiden's side of Sam's QTE: with Sam found, his step chain advances by Sam's result `+0x10C0` / `+0x1110` at each motion end (2 → 3, 4 → 5 / 9 / 0xB, 6 → 0x15 / 9 / 0xD, 8 → 9 / 0xF, 10 → 0x11 / 0x13, 0x16 → 0x17 / 0xB, 0x18 → 7 / 0xD); steps 0xC / 0xE / 0x10 end with vt+0x388, the camera reset `0x00DC1270` and vt+0x30C(100); 0x12 / 0x14 end; Sam lost → vt+0x388 | documented |
+| `0x00419560` | Raiden: Sam QTE follow (second QTE) | 763 |  | the same pattern for the longer QTE: steps 2..0x2D advance at motion ends while Sam's `+0x13E0` / `+0x10C0` hold; step 0x10 branches by Sam's action (`0x70014` → 0x11, `0x7001B` → 0x1E, `0x7001F` → 0x26); without global flag 6 the QTE ends (vt+0x388); a step change clears Sam's `+0x13C4` | documented |
+| `0x00419E00` | Sam: pending camera shake | 51 |  | when `+0x13AC` is set, a shake (`0x00A8C9B0(0, 6, 20.0, 1.0)`) and the flag cleared | documented |
+| `0x0041A2D0` | Sam exec 0x200005: paired event | 471 |  | unit `0x10E` (non-looping); after 100 frames step 2: an optional hold `+0x1394` until frame `+0x920`, then the motion is played backwards from `+0x920` one frame a frame; Raiden (`+0xA84`) is placed by the paired transform: yaw + the motion's, position = Sam + rotated offset | documented |
+| `0x0041A4D0` | Sam: paired event step hook | 93 |  | in step 3 of `0x200006` → step 4; of `0x200007` → step 0xC | documented |
+| `0x0041B200` | Sam: sword lost / picked-up music | 62 |  | first call posts `bgm_Samuel_Stage6_Sword_Lost`, the second `..._Sword_Pickedup` (`+0x14B8` counts) | documented |
+| `0x0041B240` | Sam: finish music | 94 |  | `+0x14BA`: 0 → `bgm_Samuel_Stage6_Finish_etaer1` (→ 2), 1 → `..._Finish_failed` (→ 0), 2 → `..._Finish_succeeded` (→ 3) | documented |
+| `0x0041B630` | Sam exec 0x30018 | 97 |  | unit `0x5A`, root motion | documented |
+| `0x0041B760` | Sam: battle parameter by difficulty | 142 |  | reads parameter `n` from the parameter table `+0x754` through the slot of the current difficulty (`0x00AC4780`: 0 → +0x5C, 2 → +0x64, 3 → +0x6C, 4 → +0x74, else +0x24) and truncates it | documented |
+| `0x0041BA60` | Sam: idle loop unit | 44 |  | plays unit `0xD5` looping (flags `0x8000010`) with no blend | documented |
+| `0x0041BAB0` | Sam: random damage by Raiden's life | 97 |  | picks battle parameter pairs by Raiden's hit points (`0x00A8EEA0`): below `+0x12B8` (0x4E, 0x52), below `+0x12B4` (0x4D, 0x51), else (0x4C, 0x50), and draws a random value between them (`0x00DDE2A0`) | documented |
+| `0x0041C0D0` | Sam exec 0x80007 | 185 |  | unit `0xB3`, root motion; turns toward the target (rate 0.8, max 20°) | documented |
+| `0x0041C500` | Sam: eye blink / glance timer | 228 |  | motion flags 0x3B / 0x3C force states 3 / 6 with 30..50 frames; otherwise below state 8 the timer `+0x14B4` counts down by dt and at 0 sets state 4 with 60..120 frames | documented |
+| `0x0041C610` | Sam: pause his two attachments | 93 |  | for the attached objects `+0xF80` / `+0xF84` (when `+0x1060` is set) calls their vt+0x48 | documented |
+| `0x0041C670` | Sam: resume his two attachments | 93 |  | same with vt+0x50 | documented |
+| `0x0041C6D0` | Sam: hide his two attachments | 93 |  | same with vt+0x54 | documented |
+| `0x0041C730` | Sam: play a unit on the attachment `+0xF84` | 100 |  | unit `n` with a 1-frame blend, non-looping unless asked | documented |
+| `0x0041C810` | Sam vt+0x10C | 24 | Em0020[10c] | for object `0x20026` returns the attachment `+0xF7C`, else 0 | documented |
+
+### Engine helpers (0x0041Cxxx)
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0041CC40` | sound source: set three volumes | 34 |  | after the sound system check stores one value in `+0xE4` / `+0xE8` / `+0xEC` | documented |
+| `0x0041CD00` | name copy (32 chars) | 27 |  | copies a name into `+0x394` (31 characters max) | documented |
+| `0x0041CDB0` | set a vec4 at `+0x120` | 44 |  | copies four floats to `+0x120..+0x12C` | documented |
+| `0x0041FEE0` | bullet description constructor | 33 |  | runs the three description defaults (`0x004105D0`, `0x00410710`, `0x0041CF30`) | documented |
+| `0x00420AA0` | hit list free | 43 |  | frees the list's buffer (when owned) and clears count / capacity | documented |
+| `0x00420AD0` | vec3 list push | 72 |  | appends a 12-byte vector when there is room and returns its slot (else the first slot) | documented |
+| `0x00420B20` | contact point collector reset | 17 | CharacterControlPointCollectorEm0111[8] CharacterControlPointCollector[8] … | `+0x14` = 0, `+4` = the "no hit" distance `DAT_0163D07C` (vt+8 of the `CharacterControlPointCollector` family) | middleware |
+| `0x00422440` | three-point arc path | 1287 |  | builds a 3-segment curve from a start to an end point (`0x0041C8E0` list of 8): the middle control point rises by a third of the distance clamped to [min, max] (higher when the end is more than 5 m below), the tangents a sixth of the span, then hands the points to the curve builder `0x00A5E090` (the leap / dash spline) | documented |
+
+### Sam (`Em0020`): set-up, thinks and the QTE
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0041D070` | Sam: look-at limits | 401 |  | head node (bone set 4): yaw +6° / −10°, pitch ±20°, rate 0.1; spine (set 5): ±10°; the three helper bones `0x7A0`..`0x7A2` get flag 0x80 (driven by IK) | documented |
+| `0x0041D210` | Sam vt+0x264: placement | 267 | Em0020[264] | copies the set record's position / yaw, `+0x1068` = its mode; mode 1 starts the paired event `0x200002` and stops the attached voice / effect; in R-00's named sub-phase (`DAT_0163D100`) starts past the finish (`+0x1200` / `+0x1208` = 1, `+0x1414` = 200, wall bound 5.0, clock 0); record kind 2 also sets `+0x121C` | documented |
+| `0x0041D5B0` | Sam vt+0x104: pre-draw | 48 | Em0020[104] | base, look-at targets (`0x00417250`), and the sheath attachment `+0xF7C`'s vt+0x104 | documented |
+| `0x0041D5E0` | Sam vt+0x54: hide | 16 | Em0020[54] | base hide and his attachments hidden (`0x0041C6D0`) | documented |
+| `0x0041D610` | Sam vt+0x248: camera targets | 152 | Em0020[248] | registers the targets of the event camera: his model (or the scene's), the sheath `+0xF88` as 1, the sword `+0xF84` as 2, Raiden `+0xA84` as 5 and Raiden's attachment `+0x1190` as 6 | documented |
+| `0x0041D6B0` | Sam vt+0x14C: blockable hit | 70 | Em0020[14c] | true for hit kinds 9 / 10 / 11 when the attacker's `+0x4C0` bit 0x10 is set | documented |
+| `0x0041D700` | Sam vt+0x17C: can grab Raiden | 76 | Em0020[17c] | motion flag 0x32 and Raiden (`+0xA84`) not in a state his vt+0x1FC refuses | documented |
+| `0x0041D750` | Sam: Raiden's motion speed factor | 112 |  | 1.0 unless Raiden is in action 0x51 / 0x5D / 0x69 (then 1.3..1.5 at random); 0 without Raiden | documented |
+| `0x0041D7C0` | Sam think 0x10002 | 30 |  | within 4 m (distance² ≤ 16) → the battle wait `0x20000` | documented |
+| `0x0041D8B0` | Sam: action family hook | 102 |  | for families other than idle / battle wait / guard-break clears `+0x1098` and sets `+0x10B4`; else clears `+0x10B4` (the attack-family flag-4 test is dead code) | documented |
+| `0x0041D920` | Sam: actions that keep the finish pending | 87 |  | outside the duel: `0x30020`, `0x30021`, `0x10006`, `0x3002A`, `0x30025`; outside R-00 also while `+0x10E4` runs | documented |
+| `0x0041D980` | Sam: datsu target (re)register | 182 |  | when the target slot `+0x1378` is free: a target on bone `0x507`, size 20 / 5 (`0x00405140`) registered with the target list (`0x00C5ABE0`) and enabled | documented |
+| `0x0041DC50` | Sam: R-00 request hook | 239 |  | before a request in R-00: `0x200000` pins him to (−0.185, 1.737, −67..−50); other actions not in `0x0041D920`'s list clear `+0x1218`; resets `+0x1214`, the family hook, the same-action repeat counter `+0x108C`, the Zandatsu flag (vt+0x1D4(0)), `+0x1380` = 1.0, vt+0x314, the voice, `+0x10BC` and vt+0x1F8(0) | documented |
+| `0x0041DE60` | Sam exec 0x200002: sheathe pose | 222 |  | unit `0x108`, the sword plays unit `0x1B` in sync (its frame follows Sam's) | documented |
+| `0x0041E8D0` | Sam think 0x200003: hand cut-face effect | 359 |  | once: an attack description (kind 100, 0xF, 0x96, 2) and a bullet-like hit object (`0x00D7DEA0` kind 10) on bone `0x701`: size 2.0 / 5.0 before frame 10, 1.0 / 0.2 after, offset (0, −0.5, 0); stored in `+0xF98` | documented |
+| `0x0041EC40` | Sam: hit points from battle parameters | 545 |  | in R-00 requests `0x10006` and sets 3000 / 3000 hit points; elsewhere the datsu target (bone `0x507`, 10 / 0.5), hit points from parameter 0x40 by difficulty, thresholds 0x44 / 0x47 / 0x45 / 0x46 (percent of max) into `+0x12B4..+0x12C0`, `+0x12C4` = 0x48, `+0x12D0` = 0x4A | documented |
+| `0x0041F350` | Sam think 0x30025: ground check | 286 |  | once: an attack object on his model (`0x00D7DEA0` kind 10) sized 3.8 at (0, 0, 1) named `Bm0423_GroundCheck` (the rush's ground strike, `em0020_fireSlash`) | documented |
+| `0x0041F470` | Sam: near cancel to step 0 | 53 |  | within 2.5 m (distance² ≤ 6.25) with motion flag 0xF: clears the action's done flag and restarts at step 0 | documented |
+| `0x0041F4B0` | Sam think 0x30001 | 65 |  | as `0x0041F470` once the step is past 0 | documented |
+| `0x0041F500` | Sam think 0x3000C | 246 |  | below a tenth of his hit points with motion flag 10: a shock wave (`0x00C593A0`: 3.2 / 3.0 at (0, −0.5, 3), kind 0x1B / 9, push 0.8 / 0.4) and a camera shake on Raiden (3.0, 0.05); then the ground check | documented |
+| `0x0041F620` | Sam: hit accepted | 77 |  | refuses kind 0x4F; accepts unless motion flag 0x10 and the hit count `0x0041BB20` ≤ `+0x10CC`; then only with flag 0x37 and not kind 0x2F | documented |
+| `0x0041F670` | Sam: dodge request | 99 |  | with an argument clears `+0x10E4`, sets `+0x12C8` and dodges left / right at random (`0x0041BE30(0x80001 / 0x80002)`); else `+0x12C8` = 0 | documented |
+| `0x0041F750` | Sam: the sheath / scabbard object's motions | 813 |  | drives the attachment `+0xF7C` (`em0026`) by state `+0x14B2`: `0000`, `0001`, `0010`, `0002`, `0080`..`0082`, `a600` → `a6f0`, `a6f2`, each played once (blend 10 frames from 0, else 1) then back to state 0; the blink timer `0x0041C500` sets the states | documented |
+| `0x00420150` | Sam vt+0x44: shutdown | 342 | Em0020[44] | stops voice / effects (`0x00EAA6E0`), frees the event voice `+0x7B0`, clears the BGM ids, unregisters from the game work (`0x00C1CF50` / `0x00C1D1C0`), frees the hit list `+0x118C`, the four effect slots, base shutdown | documented |
+| `0x004202B0` | Sam vt+0x19C: hit receive | 179 | Em0020[19c] | copies the hit's matrix and point; hits without a part (`+0x84` = −1) go to vt+0x1AC with the attacker, else vt+0x1A8 | documented |
+| `0x00420370` | Sam: distance band (outside R-00) | 282 |  | in R-00 → `0x0041DD40`; else bands by Raiden's distance² `+0xA8C`: 0 within 10 (20 before `+0x1370`), 1 to 50, 2 beyond; the out-of-reach counter `+0x10AC`; `+0x10A4` / `+0x10A8` count frames near / far | documented |
+| `0x00420530` | Sam: request hook (outside R-00) | 426 |  | in R-00 → `0x0041DC50`; entering the battle wait from another family arms `+0x137C` = 150..190 frames; an attack → damage arms `+0x10E4` = 150; resets `+0x12C8`; the family hook; the attack timer `+0x10CC` cleared for attacks (or dodges with `+0x1370`); repeat counter, Zandatsu flag, rate, voice, vt+0x1F8; leaving `0x30025` sets `+0x1390` | documented |
+| `0x004206E0` | Sam: throw a slash wave | 682 |  | an attack description from his yaw (`0x00416E30`: offset + argument point, speed 2.0, life 120, kind 0x2B, flags `0x42002000` / `0x2000000`, attack 0xCF / 100 / 0x96 / 0xF / 2) fired through the bullet manager (`0x00AD3BE0`); when it is the slash-wave type it is aimed half way to Raiden (`0x00602820` / `0x00601C30`) | documented |
+| `0x00421570` | Sam: Raiden in this frame's hits | 116 |  | scans the hit list `+0x118C`; `+0x10D4` = 1 when one came from Raiden (`0x10010`) | documented |
+| `0x00421A00` | Sam think 0x10003 | 61 |  | step > 0 and within 9 m → the dash `0x3001A`, `+0x1380` = 1.0 | documented |
+| `0x00422050` | Sam exec 0x20002: turn round | 558 |  | unit `0x2E` → `0x27` (120-frame hold) → `0x2F` → `SetWait`; turns toward Raiden (0.1, 5°); during the hold in R-00 → step 4, elsewhere a big turn (`0x20003` / `0x20004`) at random | documented |
+| `0x004222A0` | Sam exec 0x30019: thrown recoil | 363 |  | motion flag 0x38 hands Raiden a reaction (parameter 0x2A in R-00, 0x2B elsewhere, vt+0x30C); step 0: in R-00 faces 0 or π by `+0x58` vs −62 (before the finish) / by its sign (after), unit `0x5C` (2 frames); end → guard stance (`+0x1370`) or battle wait | documented |
+| `0x00422410` | Sam vt+0x34C: SetWait | 46 | Em0020[34c] | idle `0x10000` when fight 2 is over (`0x0041DBB0`), else the battle wait | documented |
+| `0x004229C0` | Sam: leap along the arc | 1017 |  | sub-step `+0x1100`: take-off (unit 0xD / 0x12), rise, the arc from `0x00422440` (3.0 / 0.5) followed at speed 0.49 a frame (`0x00A581B0`) with the yaw along the path, landing units 0xF / 0x14 and 0x10 / 0x15 (2 frames); gravity 9.8 / (rate × 60) × 5 applied before the arc; returns true at the end | documented |
+| `0x00422DB9` | Sam: leap landing (tail) | 156 |  | the landing step of `0x004229C0` (units 0x10 / 0x15, Zandatsu flag off, speed 0) | documented |
+| `0x004231F0` | Sam think 0x70000 | 47 |  | step 2 at its end → `0x7000C` | documented |
+| `0x00423220` | Sam think 0x70001: QTE input | 341 |  | from step 1: motion flag 0x33 starts the QTE camera (helper 6 on him, `0x00E00B40(0x20020)`, `+0x13AC`); flag 0x30 opens the window (`+0x10C4`); the pad's buttons `DAT_01B7B914` 0xB0 → failed (`+0x10BC`, `+0x10C0` = 0), 0x40 → success; at the end: success → `0x70002` (2 in 3) or `0x70004`, no input → `0x70005` | documented |
+| `0x00423380` | Sam think 0x70002 | 377 |  | as `0x70001`; success → `0x70004` when `+0x58` within ±2, else `0x7000A`; none → `0x70006` | documented |
+| `0x00423500` | Sam think 0x70003 | 303 |  | as `0x70001`; success → `0x70004`; none → `0x70007` | documented |
+| `0x00423630` | Sam think 0x70004 | 198 |  | window on flag 0x31 (QTE slow flags `DAT_01DC1300` / `DAT_01DC12FC` set); buttons 0x70 → fail, 0x80 → success; success → `0x70008`, else `0x70009` | documented |
+| `0x00423700` | Sam think 0x70005 | 80 |  | at the end → hop back `0x80003`, the QTE camera released | documented |
+| `0x00423750` | Sam exec 0x70005 | 222 |  | QTE camera on, unit `0x89` | documented |
+| `0x00423830` | Sam think 0x70006 | 80 |  | at the end → battle wait, camera released | documented |
+| `0x00423880` | Sam exec 0x70006 | 222 |  | QTE camera on, unit `0x8B` | documented |
+| `0x00423960` | Sam think 0x70007 | 80 |  | at the end → battle wait, camera released | documented |
+| `0x004239B0` | Sam exec 0x70007 | 222 |  | QTE camera on, unit `0x8D` | documented |
+| `0x00423A90` | Sam think 0x70008 | 52 |  | at the end: vt+0x30C(100) on himself and the hop back | documented |
+| `0x00423AD0` | Sam think 0x70009 | 36 |  | at the end → battle wait | documented |
+| `0x00423B00` | Sam think 0x7000A | 354 |  | as `0x70001` (success needs `DAT_01B7B910` bit 0x10000 too); at the end yaw += 90°; success → `0x7000B`, none → `0x70005` | documented |
+| `0x00423C70` | Sam think 0x7000B | 303 |  | as `0x70001`; success → `0x70003`, none → `0x70006` | documented |
+| `0x00423DA0` | Sam exec 0x7000C | 166 |  | unit `0x93` (length into `+0x13D0`), then `0x7000D` | documented |
+| `0x00423E50` | Sam exec 0x7000E | 298 |  | releases the QTE camera; unit `0x95`; while `+0x13E0` the playback rate `+0x11C8` = length ratio; → `0x7000F` | documented |
+| `0x00423F80` | Sam exec 0x7000F | 166 |  | unit `0x96` → `0x70010` | documented |
+| `0x00424030` | Sam exec 0x70011 | 264 |  | unit `0x98` (rate as `0x7000E`) → `0x70012` | documented |
+| `0x00424140` | Sam exec 0x70012 | 166 |  | unit `0x99` → `0x70013` | documented |
+| `0x004241F0` | Sam exec 0x70014 | 254 |  | unit `0x9B` (rate) → `0x70015` | documented |
+| `0x004242F0` | Sam exec 0x70015 | 166 |  | unit `0x9C` → `0x70016` | documented |
+| `0x004243A0` | Sam exec 0x70017 | 166 |  | unit `0x9E` → `0x70018` | documented |
+| `0x00424450` | Sam exec 0x70018 | 166 |  | unit `0x9F` → `0x70019` | documented |
+| `0x00424500` | Sam exec 0x70019 | 166 |  | unit `0xA0` → `0x7001A` | documented |
+| `0x004245B0` | Sam exec 0x7001A | 166 |  | unit `0xA1` → hop back `0x80003` | documented |
+| `0x00424660` | Sam exec 0x7001B | 225 |  | unit `0xA3`; step 1 resets the world slow (`0x00A92F90`) and sets the sound pitch 1.2 (`0x00E36720`); → `0x7001C` | documented |
+| `0x00424750` | Sam exec 0x7001D | 254 |  | unit `0xA5` (rate) → `0x7001E` | documented |
+| `0x00424850` | Sam exec 0x7001E | 166 |  | unit `0xA6` → `0x70010` | documented |
+| `0x00424900` | Sam exec 0x7001F | 180 |  | unit `0xA7`, `+0x13E0` cleared → `0x70020` | documented |
+| `0x004249C0` | Sam exec 0x70021 | 254 |  | unit `0xA9` (rate) → `0x70022` | documented |
+| `0x00424AC0` | Sam exec 0x70022 | 166 |  | unit `0xAA` → `0x70010` | documented |
+| `0x00424B70` | Sam exec 0x200000: event sequence | 934 |  | units `0xFA`..`0x100` one after the other (flags `0x8038000`), a 0.12 world slow from `0xFF` until its frame 10; → `0x200001` | documented |
+| `0x00424F50` | Sam exec 0x200001: event sequence 2 | 639 |  | stays on object `0xD00A8`'s position / rotation (until step 9); units `0x102`..`0x106` by direct id; during `0x103` / `0x105` `+0x1204` is 0 (no collision); → idle `0x10000`, `+0x13EC` = 1 | documented |
+| `0x00425200` | Sam: QTE abort | 104 |  | sets `+0x13E4` / `+0x13E0` / `+0x10BC`, clears `+0x10C0`, the battle wait, releases the QTE camera (shake 6, 20.0) | documented |
+| `0x004254E0` | Sam exec 0x200003: sword lost | 322 |  | unit `0x10B`; sword music (`0x0041B200`); faces Raiden; the sword `+0xF88` is re-linked to bone `0xFFE` of his model (slot 0x12); scabbard state 0xE; at the end the guard stance `0x10008` and the link removed | documented |
+| `0x00425630` | Sam exec 0x200004 | 301 |  | unit `0x10D`, then `0x200005`; Raiden placed by the paired transform as in `0x200005` | documented |
+
+### Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+Outside R-00 (`DAT_018B9174 - 0xA00 ≥ 0x100`) Sam has a beatable fight with hit-point thresholds (`+0x12B4` / `+0x12B8`, parameters 0x44 / 0x47), damaged-body meshes and guard breaks (`0x1000xx`); those branches are documented with the R-00 ones they share code with.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00425760` | Sam think 0x200005: struggle | 647 |  | in step 2 with Raiden: the X mash prompt (`0x00CBC8F0(0x1000)`); each press (Raiden `+0xCFC` bit 0x40) spawns a hit effect at Raiden's attachment `+0x1190` bone 0 + 0.5 m (EST 0x88 on Sam), `+0x920` += 10 frames and `+0x1394` set; at the motion end → `0x200006`; past 2000 frames of struggle (`+0x924`) or with `+0x920` ≤ 0 → `0x200007` | documented |
+| `0x004259F0` | Sam exec 0x200008: the finish | 1158 |  | unit `0x11D` (finish music `0x0041B240`, datsu target `0x0041D980`, scabbard state 0x10) → unit `0xD1` with the datsu target armed (10.0) and flags 6 / 1 cleared on Raiden; counts frames Raiden holds the Zandatsu (`0x00A8E520`, `+0x95C`); at the end the target is disarmed, global flags `0x42000000` cleared, battle wait and the failed-finish music; step 5 (Raiden in action 0xF6 not slowed): flags `0x42000000` set, unit `0x120`, vt+0x344(0xB, 1, 1) (death), units `0x121`..`0x123`, the event voice stopped | documented |
+| `0x00425EB0` | Sam vt+0x128: build his attack collisions | 2166 | Em0020[128] | for each attack record of the current motion (`0x00A96130` count, `AttackTrack` entries): its bone's matrix (or his root), the record's offset / rotation (Z / Y / X, mirrored for mirrored units), shape by kind (`+3`: 7..12 copy the full matrix), the collision object from vt+0x130 gets part `+0x80` / `+0x82`, the hit normal angle, the matrix; shape 3 records feed every collision of the list with the attack id, power (vt+0x270), group `+0x760` + level | documented |
+| `0x004268F0` | Sam: pick a far attack (outside R-00) | 224 |  | first time: `0x30024` (+1 below the `+0x12B8` threshold); then by a 0..10 draw: dash `0x3001A` (or the rush `0x30025` variant), rush `0x30007`, `0x3000A` when not far, `0x30025` at random below the threshold; `+0x13A8` = 1 | documented |
+| `0x00426A00` | Sam: pick a near attack (outside R-00) | 263 |  | 0..8 (0..7 above the threshold): slashes `0x30003`..`0x30006`, rush `0x30007`, combo `0x3000A`, `0x3001E`, or `0x30025` | documented |
+| `0x00426B30` | Sam exec 0x30000 | 235 |  | unit `0x39`, turning to Raiden on motion flag 0 (0.2, 5°) → battle wait | documented |
+| `0x00426C20` | Sam exec 0x30001 | 264 |  | unit `0x3A`, same | documented |
+| `0x00426D30` | Sam exec 0x30002 | 235 |  | unit `0x3B`, same | documented |
+| `0x00428880` | Sam exec 0x3001B: leap at Raiden | 1153 |  | faces Raiden, unit `0xD`, the arc (`0x00422440`, 4.0 / 2.5) to Raiden's position with the speed from `0x00418220`, unit `0xE` along it until half way (Zandatsu flag on), the slash unit `0x7D` then units 0xF / 0x10 until he lands (vt+0x320 ground test at 4 cm), → battle wait | documented |
+| `0x00428D30` | Sam exec 0x3001C | 430 |  | motion flag 0x38 hands Raiden reaction parameter 0x1E (R-00) / 0x1F (else; flag 10 overrides with a computed value); global flag `0x2000000` while the unit `0x71` plays (the sword plays `0x19` in sync) → battle wait | documented |
+| `0x00428FD0` | Sam exec 0x3001F | 146 |  | unit `0x6F` → battle wait | documented |
+| `0x00429070` | Sam think 0x30020 | 36 |  | outside R-00 → battle wait at once | documented |
+| `0x004290A0` | Sam exec 0x30020: wall-run jump attack (outside R-00 / not in the duel) | 3108 |  | picks one of two wall points `+0x1240` / `+0x1250` by the camera's yaw (behind: the first, front: the second; side → battle wait), leaps there (`0x004229C0`), runs up (units 0x1B / 5), waits 20..60 frames (unit 4), dives at Raiden: the target 1 m short of him (z clamped to −41..−78 ± 2), ground found with the ray `em0020_Jump_Attack`, arc 2.5 / 2.0, units `0x6A` / `0x6B` along it, the landing `0x6C` (mirrored) with a pause flag → `0x10006` | documented |
+| `0x0042A770` | Sam exec 0x30023: slash waves | 637 |  | units `0x45` → `0x46` → `0x47` with the sword's units 0xF / 0x10 / 0x11; past frame 22 one slash wave (`0x004206E0`) with a small random spread → battle wait | documented |
+| `0x0042AA10` | Sam exec 0x30024: four slash waves | 788 |  | as `0x30023`, four waves (the first straight, the rest ±0.1 / 0.02..0.1 / 0.5..0.8 random) aimed at Raiden | documented |
+| `0x0042AD40` | Sam exec 0x30025: the rush (outside R-00) | 2669 |  | unit `0x41` (sword `0xC`); up to three dashes: QTE camera, faces 0.5 m beside Raiden, unit `0x37` with the root motion sped up to reach him (≤ 2×), until 30 frames or close; then the slash `0x7F` (or `0x80` on the third) gliding at 0.7 decaying 0.95 a frame (0.25 × 0.98 before frame 17), turning 0.8 / 5°; repeats via `0x30025`; the third ends: `+0x10E4` = 90, `+0x1390`, the effect slot `+0xF98` cleared, `0x10006` | documented |
+| `0x0042B7E0` | Sam think 0x3000E | 47 |  | within 9 m in step 2 → `0x3000C` | documented |
+| `0x0042B810` | Sam exec 0x3000E | 454 |  | unit `0x41` (sword `0xC`), then `0x19` (sword 4) → battle wait, rate 1.0; turning on flag 0 (0.8, 20°) | documented |
+| `0x0042B9F0` | Sam exec 0x30026 | 240 |  | unit `0x84` → battle wait, turning on flag 0 | documented |
+| `0x0042BAE0` | Sam exec 0x40009: knocked flying | 546 |  | unit `0xDE` (2 frames) with a 0.25 speed and 15-frame air time, landing `0xDF` (ground at 4 cm), `0xE0`; then `0x30026` within 3 m, else `0x1000C` | documented |
+| `0x0042BD20` | Sam exec 0x4000A | 221 |  | unit `0xEC`, speed 0.08, 9 frames of air → `0x40009` step 2 | documented |
+| `0x0042BE00` | Sam: guard-break gauge | 418 |  | unless invulnerable (vt+0x1FC): `+0x10D8` −= damage; at a third of `+0x12CC` he steps back 0.5 m and a guard break `0x100004`..`0x100007` by the current `0x100000`..`0x100003`; at 0: Raiden shaken (20.0, 0.05), `0x4000C`, `+0x10E4` = 280, reaction `+0x12C4` handed to Raiden, gauge refilled, `+0x10E8` set | documented |
+| `0x0042BFC0` | Sam exec 0x4000C: stunned | 420 |  | units `0xF2` → `0xF3` held while `+0x10E4` runs → `0xF4` → battle wait | documented |
+| `0x0042C220` | Sam exec 0x40014 | 149 |  | unit `0xD0` → battle wait | documented |
+| `0x0042C2C0` | Sam exec 0x40015 | 149 |  | unit `0xD1` → battle wait | documented |
+| `0x0042C360` | Sam exec 0x4000B | 149 |  | unit `0xEE` → battle wait | documented |
+| `0x0042C400` | Sam exec 0x40016 | 171 |  | hit-stop style shake (`+0x824` = 4, `+0x828` = 120), unit `0xF6` → battle wait | documented |
+| `0x0042C4B0` | Sam exec 0x40017 | 170 |  | unit `0xF7` → `0x40011` after the finish (`+0x1370`), else battle wait | documented |
+| `0x0042C560` | Sam vt+0x30C: take damage | 474 | Em0020[30c] | outside R-00: damage applied (`0x00A8EE30`) keeping 1 hit point; crossing `+0x12B4` → `0x80006` (`+0xDC0` = 2), below `+0x12B8` the `_dam1` meshes appear (R / L body at thirds of the range, C body at half of `+0x12B8`) | documented |
+| `0x0042C740` | Sam: Zandatsu opened | 179 |  | with Raiden: Raiden's slow (`0x00B85350`: 90 frames at 0.01), the datsu target armed, `0x40014`, `+0x10E8` = 1 | documented |
+| `0x0042C800` | Sam: guard-break follow-up pick | 450 |  | when `+0x1098` ≥ 2 (and a chance `+0x14DC` / count `+0x14E0` outside R-00): by a 0..7 draw and his side `+0x1104`: dodge `0x80001` / `0x80002`, `0x30012` / `0x30013`, `0x3001E`; long near time (`+0x10A4` > 400) uses requests, else the dodge chooser; past `+0x1414` frames near the wall run `0x30020`; else `0x10000E` | documented |
+| `0x0042CA40` | Sam: guard by Raiden's side | 392 |  | with Raiden attacking (`0x00B7D050`): the angle of Raiden's blade (`0x00A8EC30`) relative to his yaw picks the guard `0x100000` (−90..0 or −180..−90) or `0x100001` (0..180); else `0x100008` | documented |
+| `0x0042CBD0` | Sam: guard follow-up once | 25 |  | the first frame of a guard runs `0x0042C800` (`+0x940`) | documented |
+| `0x0042CBF0` | Sam exec 0x100000 | 159 |  | guard unit `0xB5` → battle wait (`+0x940` cleared) | documented |
+| `0x0042CC90` | Sam think 0x100001 | 25 |  | the guard follow-up once | documented |
+| `0x0042CCB0` | Sam exec 0x100001 | 159 |  | guard unit `0xB6` → battle wait | documented |
+| `0x0042CD50` | Sam think 0x100002 | 25 |  | the guard follow-up once | documented |
+| `0x0042CD70` | Sam exec 0x100002 | 159 |  | guard unit `0xB7` → battle wait | documented |
+| `0x0042CE10` | Sam think 0x100003 | 25 |  | the guard follow-up once | documented |
+| `0x0042CE30` | Sam exec 0x100003 | 159 |  | guard unit `0xB8` → battle wait | documented |
+| `0x0042CED0` | Sam think 0x100004 | 25 |  | the guard follow-up once | documented |
+| `0x0042CEF0` | Sam exec 0x100004 | 159 |  | guard break unit `0xBA` → battle wait | documented |
+| `0x0042CF90` | Sam think 0x100005 | 25 |  | the guard follow-up once | documented |
+| `0x0042CFB0` | Sam exec 0x100005 | 159 |  | guard break unit `0xBB` → battle wait | documented |
+| `0x0042D050` | Sam think 0x100006 | 25 |  | the guard follow-up once | documented |
+| `0x0042D070` | Sam exec 0x100006 | 159 |  | guard break unit `0xBC` → battle wait | documented |
+| `0x0042D110` | Sam think 0x100007 | 25 |  | the guard follow-up once | documented |
+| `0x0042D130` | Sam exec 0x100007 | 159 |  | guard break unit `0xBD` → battle wait | documented |
+| `0x0042D1D0` | Sam think 0x100008 | 25 |  | the guard follow-up once | documented |
+| `0x0042D1F0` | Sam exec 0x100008 | 159 |  | guard unit `0xC7` → battle wait | documented |
+| `0x0042D290` | Sam think 0x100009 | 25 |  | the guard follow-up once | documented |
+| `0x0042D2B0` | Sam exec 0x100009 | 159 |  | guard unit `0xC8` → battle wait | documented |
+| `0x0042D350` | Sam think 0x10000A | 25 |  | the guard follow-up once | documented |
+| `0x0042D370` | Sam exec 0x10000A | 159 |  | guard unit `0xC9` → battle wait | documented |
+| `0x0042D410` | Sam think 0x10000B | 25 |  | the guard follow-up once | documented |
+| `0x0042D430` | Sam exec 0x10000B | 159 |  | guard unit `0xCA` → battle wait | documented |
+| `0x0042D4D0` | Sam think 0x10000C | 25 |  | the guard follow-up once | documented |
+| `0x0042D4F0` | Sam exec 0x10000C | 159 |  | guard unit `0xCB` → battle wait | documented |
+| `0x0042D590` | Sam exec 0x10000D | 149 |  | unit `0xCD` → battle wait | documented |
+| `0x0042D630` | Sam exec 0x10000E: guard stance | 782 |  | unit `0xB2` (or flag 4) → `0xBF` (30..60 frames hold, random 5..10 × 6) → `0xC0` held; a hit in it (`+0x1400`) → the counter `0x3001C`; time out → `0xC1` → battle wait; turning (0.2, 5°) | documented |
+| `0x0042D970` | Sam: dodge chooser (R-00 wrapper) | 515 |  | outside R-00 → `0x0041BE30`; in R-00: one in 11 with the camera's yaw within −160..−20° (not the duel) → wall leap `0x30021`; all four probes blocked → cornered `0x80005`; the four step directions `0x30010`..`0x30013` swapped for an open side by the probes `0x004170E0`..`0x004171A0` | documented |
+| `0x0042DFF0` | Sam exec 0x80004 | 440 |  | units `0x52` → `0x53` (sliding 5× his facing a frame, turning 0.8 / 20°) → `0x54` → battle wait | documented |
+| `0x0042E3D0` | Sam think 0x80006 | 544 |  | first frame: the side `+0x10A0` from `+0x1104` corrected by the probes (both front blocked → the other side; three blocked → side 2 and step 6); with the two side probes and `0x00417120` open → battle wait | documented |
+| `0x0042E970` | Sam think 0x80007 | 96 |  | after step 0 at the motion end: a taunt `0x10001` when `+0x122C` > 1 (`+0x1220` set), else idle | documented |
+| `0x0042EBC0` | Sam think 0x10009: counter on Raiden's attack | 82 |  | within 50° (`+0xAA0` < 0.8727 rad) with Raiden attacking (`0x00AC8120`) in actions 0x7C..0x86 (not 0x81) → counter `0x30029` | documented |
+| `0x0042EC30` | Sam exec 0x10009 | 131 |  | unit `0x127` until flag 4 → guard stance `0x10008` | documented |
+| `0x0042ECC0` | Sam think 0x20006 | 290 |  | the same counter test; in step 3 the counter choice `0x0042E9D0` (first time, then 2 in 4 at the motion end); with `+0x1108` = 2 a big turn `0x20008` / `0x20009`; turning (0.1, 4°) | documented |
+| `0x0042EE00` | Sam exec 0x20006 | 350 |  | units `0x129` → `0x12A` (held) → `0x12B` → guard stance | documented |
+| `0x0042EF80` | Sam think 0x20007 | 167 |  | the counter test; turning in step 3 | documented |
+| `0x0042F040` | Sam exec 0x20007 | 350 |  | units `0x12D` → `0x12E` → `0x12F` → guard stance | documented |
+
+### Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0042F1C0` | Sam think 0x20008 | 232 |  | the counter test (Raiden attacking in 0x7C..0x86 within 50° → `0x30029`); at the motion end with Raiden within ±90° → guard stance; turning (0.1, 4°) | documented |
+| `0x0042F2C0` | Sam exec 0x20008: big turn | 350 |  | units `0x131` → `0x132` → `0x133` → guard stance | documented |
+| `0x0042F440` | Sam think 0x20009 | 232 |  | as `0x20008` | documented |
+| `0x0042F540` | Sam exec 0x20009 | 350 |  | units `0x135` → `0x136` → `0x137` → guard stance | documented |
+| `0x0042F840` | Sam think 0x80008: step chain | 303 |  | in the cancel window (flag 4) with Raiden near (band 0 / 1) and down (`+0xB78`): `0x80009` or `0x8000A` at random, `0x80008` after two repeats of those; else guard stance | documented |
+| `0x0042F970` | Sam exec 0x80008 | 249 |  | unit `0x139`; root motion scaled by `+0x13A0` for the first 40 frames; → guard stance; turning (0.8, 20°) | documented |
+| `0x0042FA70` | Sam think 0x80009 | 186 |  | in the cancel window with Raiden near and down → `0x80008`; else guard stance | documented |
+| `0x0042FB30` | Sam exec 0x80009 | 229 |  | unit `0x13A`, root × `+0x13A0` → guard stance | documented |
+| `0x0042FC20` | Sam think 0x8000A | 186 |  | as `0x80009` | documented |
+| `0x0042FCE0` | Sam exec 0x8000A | 229 |  | unit `0x13B`, root × `+0x13A0` → guard stance | documented |
+| `0x00430940` | Sam exec 0x4000F: knocked flying (2) | 454 |  | units `0x155` (speed 0.25, 15 frames of air) → `0x156` → `0x157` → `0x40012` | documented |
+| `0x00430B20` | Sam exec 0x40010 | 196 |  | air: unit `0x159` → `0x4000F` step 2 | documented |
+| `0x00430BF0` | Sam exec 0x40011 | 271 |  | units `0x15B` → `0x15C` → `0x40012` | documented |
+| `0x00430DB0` | Sam exec 0x10000F | 408 |  | `+0x122C` = 0; units `0x140` → `0x141` (to its end or flag 4) → `0x142` → guard stance | documented |
+| `0x00430F60` | Sam: attachments set-up | 848 |  | links `Em0020_HAIR` (`0x20021`, bone 5), `Em0020_SCABBARD` (`0x20024`, bone `0x7F0`, plays `em0024_0000`), `Em0020_BLADE` (`0x30100`, bone `0x700`, slot 0x12, model-bound helper), `Em0020_FACE` (`0x20026`, bones 0..6 and 10 linked one to one; its `+0x518` = Sam), `Em0020_MASK` (`0x20022` in R-00, else `0x20023`, bone 5); resets the effect / push work (`+0xF9C`, `+0x13F0..+0x14AC`: 0.5, 2.5, 0.2) | documented |
+| `0x004312B0` | Sam: attachments per frame | 851 |  | hide / show the blade, face, scabbard and hair with his visibility (`+0x4C0` bit 0, vt+0x20 / +0x1C); the blade in the hand (bone `0x700`) or in the scabbard (motion flag 0x34, slot 0x12 on the scabbard); hair update (vt+0x4C); motion flag 0x36 starts the QTE camera, its end releases it (shake 6, 2.0); the scabbard follows his motion frame | documented |
+| `0x00431610` | Sam: sword lost request | 142 |  | with Raiden: `0x200003` once (`+0x1384`), the threshold `+0x12B8` lowered to current hit points − `+0x12BC`; `+0x1370` = argument | documented |
+| `0x00431700` | Sam: battle state reset | 335 |  | guard gauge `+0x12CC` = parameter 0x41, `+0x10DC` / `+0x10E0` = parameter 0x42, timers −1 / 0, `+0xDC4` = 1200, `+0x13A0` = 2.0; requests `0x10006`; in phase `0x610` an event flag (`0x009C4B00(3)`) | documented |
+| `0x00431850` | Sam: may Raiden's hit interrupt | 179 |  | refuses during `0x40008` with flag 4, the finish-pending actions, flags 0x10 / 9 or invulnerability (`0x00A8EF10`); accepts the idle / battle wait or flag 4; a dodge request with `+0x12C8` picks a near attack instead | documented |
+| `0x00431910` | Sam: dodge Raiden's swing | 293 |  | when Raiden swings at him (`0x0041D7E0`) and the attack counter allows: in the duel beyond ±60° of Raiden's facing → idle; after damage `0x40000` → `0x80000`, after `0x4000D` → `0x80008`, else the side dodge `0x80001` / `0x80002` (not twice); clears `+0x10B4`, `+0x920`, `+0x924` | documented |
+| `0x00431A50` | Sam vt+0x150 | 35 | Em0020[150] | hit kind 0x22 (with a hit) → the finish `0x200008` | documented |
+| `0x00431A80` | Sam vt+0x188: grab test | 96 | Em0020[188] | with a target and his grab test (vt+0x17C) → the QTE `0x70000` | documented |
+| `0x00431AE0` | Sam vt+0x1A4: attack result | 450 | Em0020[1a4] | R-00 → `0x00422E80`; outside: parried / deflected results (bits 2 / 4 / 8) lead to the recoil `0x40013`, the counter's break `0x4000D`, or a dodge (`0x0041F670`) at low health; counts `+0x1230`; then the Zandatsu check `0x0042C740` | documented |
+| `0x00431CB0` | Sam exec 0x1000C | 138 |  | unit `0x1E` → hop back `0x80003` via the chooser | documented |
+| `0x00431D40` | Sam exec 0x10007: leap to the walkway | 889 |  | units 0xD → 0xE → 0xF, then the arc (3.0 / 0.5) to (0, 7, −38.6) in R-00's first fight (yaw 0), along it at 1/15 of the path a frame, landing `0x10` → battle wait; gravity 9.8 / (rate × 60) × 3 while airborne | documented |
+| `0x004320F0` | Sam: footstep effects | 574 |  | on foot contacts (`+0x598` / `+0x594` or motion flags 0x11 / 0x12): bone 0x12 / 0x16 projected to the ground with the ray `em0020_foot` (1 m up, 5 m down), an attribute effect call (helper 0xC) there | documented |
+| `0x00432330` | Sam: battle wait extras | 335 |  | once (`+0x1234`) Raiden's vt+0x354 → `0x10006`; after `+0x1414` frames near, not in an attack, not after the finish, not in the duel and under attack from behind (`0x004180D0`) → wall run `0x30020`; dodges end in idle (`+0x1220`); near → the dodge test `0x00431910` | documented |
+| `0x00432570` | Sam think 0x7000D | 292 |  | QTE window (flag 0x30, camera on 0x33): success → `0x7000E` (`+0x13E0`, `+0x1110`), failure / time out → QTE abort `0x00425200` | documented |
+| `0x004326A0` | Sam think 0x70010 | 298 |  | same with success → `0x70011` | documented |
+| `0x004327D0` | Sam think 0x70013 | 503 |  | success → one of `0x7001B` / `0x7001F` (each once, `+0x13D4` / `+0x13D8`; random 2 / 2, after the finish only `0x70014` when he is beyond ±5 in z) else `0x70014`; failure → abort | documented |
+| `0x004329F0` | Sam think 0x70016 | 192 |  | window buttons 0x70 fail / 0x80 succeed → `0x70017`; else abort | documented |
+| `0x00432AB0` | Sam think 0x7001C | 284 |  | success needs `DAT_01B7B910` bit 0x20000 → `0x7001D`; else abort | documented |
+| `0x00432BD0` | Sam think 0x70020 | 330 |  | success needs bit 0x10000 → `0x70021`; no input → `+0x13E4` / `+0x13E0` and battle wait; failure → abort | documented |
+| `0x00432D20` | Sam exec 0x200006: sword struggle won by Raiden | 974 |  | flag 0x38 deals 0x32 to Raiden (vt+0x30C) and shows the damaged C body below two thirds of the range; units `0x115` → `0x116` → `0x11A` (the blade re-linked to his root, slot 0x12) until frame 109 → `0x11B` → sword music, battle wait; Raiden placed by the paired transform; step 8 puts the blade on bone `0x701` and ends `+0x1370` | documented |
+| `0x00433120` | Sam exec 0x200007: sword struggle won by Sam | 919 |  | flag 0x38 gives Raiden reaction parameter 0x2F; units `0x110` → `0x111` → `0x11A` → `0x11B` as `0x200006` | documented |
+| `0x00433C90` | Sam exec 0x30011 | 307 |  | unit `0xB2` (with `0x00AA4120`), root × `+0x141C`, past frame 18 → the picker; turning (0.4, 5°) | documented |
+| `0x00433DE0` | Sam exec 0x30012 | 440 |  | unit `0xAF`, root × `+0x141C`; at flag 4: Raiden within 2 m → the picker, else `0x4F` → battle wait; turning (0.4, 20°) | documented |
+| `0x00433FB0` | Sam exec 0x30013 | 440 |  | as `0x30012` with units `0xB0` / `0x50` | documented |
+| `0x004341B0` | Sam exec 0x40000: flinch | 190 |  | `+0x6B8` = 1 (hit reaction), unit `0xD4` (2 frames) → a side dodge at random through the chooser | documented |
+| `0x00434270` | Sam exec 0x40001 | 231 |  | unit `0xD6`; at its end (R-00, or no Zandatsu window) a side dodge | documented |
+| `0x00434360` | Sam exec 0x40002 | 231 |  | unit `0xD7`, as `0x40001` | documented |
+| `0x00434450` | Sam exec 0x40003 | 231 |  | unit `0xD8`, as `0x40001` | documented |
+| `0x00434540` | Sam exec 0x40004 | 231 |  | unit `0xE2`, as `0x40001` | documented |
+| `0x00434630` | Sam exec 0x40005 | 190 |  | unit `0xE3` → a side dodge | documented |
+| `0x004346F0` | Sam exec 0x40006 | 190 |  | unit `0xE4` → a side dodge | documented |
+| `0x004347B0` | Sam exec 0x40007 | 190 |  | unit `0xE5` → a side dodge | documented |
+| `0x00434870` | Sam exec 0x40008: knocked down | 495 |  | unit `0xDA` facing away from Raiden (his yaw + π) → `0xDB` → `0xDC`; in its cancel window within 3 m: Raiden down (`+0xB78`) → `0x20005`, else `0x10000E`; at the end the hop back | documented |
+| `0x00434D20` | Sam think 0x80003: after the hop back | 451 |  | in the cancel window (not with `+0x12C8`, not in the duel): R-00 before the finish: a dodge after repeats, else from a dodge family the picker or `0x20005`; elsewhere 0..6: Raiden within 2 m → step `0x30013` / `0x30012` through the chooser, 4 / 5 nothing, else the rush `0x30007`; then the picker | documented |
+| `0x00435C70` | Sam vt+0x50: per-frame post | 64 | Em0020[50] | base, attachments resumed, footsteps (unless mode 1), the event voice, `0x00AC8050` | documented |
+| `0x00435DC0` | Sam: battle rules (outside R-00) | 1343 |  | the far-from-start flag `+0x1080` (> 60 m from `+0x1070`); once a Raiden lock (`0x00B7EBA0`); datsu target off unless the finish; the cool-down `+0x10E4`; a 1200 / 150-frame cycle `+0xDC4` switches `+0xDC0` 0 / 1 and requests `0x1000A` or `0x80006`; per action family resets the timers; the guard gauge refills after `+0x10DC` frames; after a damage family with the gauge broken → `0x1000A` / the picker / `0x80006` | documented |
+| `0x004363C0` | Sam think 0x1000B: draw / battle-wait think | 787 |  | in the duel (R-00) → idle; after the far check `0x00422950`: outside R-00 with `+0x137C` set a big turn; Raiden beyond ±40° (90° outside R-00) → turn `0x20001` (R-00) or big turns by side; within it and `+0x920` out: Raiden down → dash `0x3001A`, else the picker by band (band 1: 4 in 6, band 2: 3 in 4, else the turn); near and under attack → dodge by side, after a dodge the hop back unless a button is held; `+0x920` counts down | documented |
+| `0x004375A0` | Sam think 0x20003 | 246 |  | far check; within ±20° (90° outside R-00) in step 3 → step 4; near with attacks counted and Raiden swinging → dodge by side (`0x80000` after damage); at the end the picker | documented |
+| `0x004376B0` | Sam think 0x20004 | 246 |  | as `0x20003` (the `0x80000` case through the chooser) | documented |
+| `0x00437860` | Sam think 0x1000A | 49 |  | after step 0 in the cancel window with `+0xDC0` 1 / 2 → the picker | documented |
+| `0x004378A0` | Sam vt+0x32C: hit intake (outside R-00) | 3972 | Em0020[32c] | skipped while global flags `0x42000000` or `+0x1068` = 1; Raiden within 10 m flags `+0x6EC`; R-00 or the finish → `0x00434F00`; per hit record (`0x004025B0`): Zandatsu cuts (kind 0x2F with a cut plane through the datsu target, `0x00C5FB10`) push him 20 m away from the plane, arm a 150-frame window, Raiden's slow and the finish steps; damage kinds `0x57` / `0x55` / flag 0x8000 knock-backs, `0x20020` launches; guard / break / flinch reactions by action family and the guard gauge (`0x0042BE00`) | documented |
+| `0x00439C10` | Sam vt+0x4C: update | 303 | Em0020[4c] | clears `+0x6B8` / `+0x10C4`, base; mode 1 runs think / execute / attachments only; then the R-00 think `0x004377C0` or `0x00435DC0`; Raiden lost during a QTE ends it (Raiden's vt+0x388, idle); think, execute, attachments, look-at, scabbard; outside `0x60000` / `0x200008`: Raiden-hit scan, distance band, progress counters, counters cleared | documented |
+
+### Engine helpers (0x0043Exxx..0x00445xxx)
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00438860` | `hkpAllCdPointCollector` constructor | 39 |  | early-out distance `DAT_0163D07C`, an inline array of 8 points | middleware |
+| `0x004388C0` | `hkpAllCdPointCollector` destructor | 77 |  | frees the point array unless inline (0x30 bytes a point) | middleware |
+| `0x0043E160` | hit record copy | 302 |  | copies a 0xF8-byte hit record (header, handle, matrices at `+0x40` / `+0xA0`, part ids, flags) | documented |
+| `0x0043E890` | `SignalContext` scalar deleting destructor | 31 | SignalContext[4] |  | middleware |
+| `0x0043F390` | sound: read a value (2) | 42 |  | `0x00E36A50(a)`, −1.0 without the sound system | documented |
+| `0x0043F5B0` | effect stop by owner check | 90 |  | when `+0x798`'s vt+4 accepts the id, stops it (`0x00EAA6E0`) | documented |
+| `0x0043FA90` | `+0xDB4` bit 0 set | 19 |  | sets bit 0 unless bit 3 is set | documented |
+| `0x0043FED0` | bullet description: set target | 64 |  | `+0x174` = id, short `+0x178`, vec4 `+0x180` | documented |
+| `0x004427D0` | object update (base, dt 1/60) | 32 |  | `0x00B7D8B0` then vt+0x320 with 1/60 | documented |
+| `0x00445B60` | RTTI cast to `DAT_01BE9C78` | 42 |  |  | middleware |
+| `0x00445B90` | RTTI cast to `DAT_01BE9CA0` | 42 |  |  | middleware |
+| `0x00445CA0` | variant: pointer if type 1 | 20 |  | returns `this + offset +0x10` when the tag byte `+0x18` is 1 | middleware |
+| `0x00445CC0` | variant: pointer if type 2 | 20 |  | the same for tag 2 | middleware |
+| `0x00445D40` | ray / sphere query description | 100 |  | two vec4 (start, end) and six words | documented |
+
+### Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00445DB0` | bullet description defaults (2) | 112 |  | base defaults, two handles reset, `+0x140` = 0.01, `+0x12C` = −1, `+0x144` = 0xB, `+0x130..+0x138` = 0 | documented |
+| `0x00448F50` | hit record copy (0x148 bytes) | 249 |  | the 0xF8 part (`0x0043E160`) plus the attacker / owner handles and tail words `+0x100..+0x144` | documented |
+| `0x004AB4B0` | hit record copy (variant) | 304 |  | as `0x0043E160` with the second handle copier | documented |
+| `0x004ADF40` | hit record copy (0x148, variant) | 249 |  | as `0x00448F50` with `0x004AB4B0` | documented |
+| `0x00464930` | `+0xDB0` is 2 or −1 | 25 |  | the object's link state test | documented |
+| `0x00467850` | object update (base, dt 1/60) | 32 |  | `0x00B7D8B0` then vt+0x320 with 1/60 | documented |
+| `0x00467870` | object update (base, dt 1/60) | 32 |  | same | documented |
+| `0x00467B20` | object update (base, dt 1/60) | 32 |  | same | documented |
+| `0x004A1A50` | object update (base, dt 1/60) | 32 |  | same | documented |
+| `0x004A1A70` | object update (base, dt 1/60) | 32 |  | same | documented |
+| `0x004A1A90` | object update (base, dt 1/60) | 32 |  | same | documented |
+| `0x0051BB40` | object update (dt 1/60) | 21 |  | vt+0x320 with 1/60 | documented |
+| `0x00468850` | 0x18-byte record copy (with ref) | 51 |  | copies a counted reference (`0x00910AB0`) and five words | documented |
+| `0x004688B0` | 0x18-byte record placement copy | 47 |  | copies six words into an existing slot | documented |
+| `0x00468970` | ray-cast request init | 121 |  | two ids, start / end vec4, seven parameters | documented |
+| `0x0046E870` | QTE event object: mash test A | 324 |  | base update; ends at once when Raiden's `+0x148A` bit 8 is set; otherwise after step 0, while the motion is before frame 45 and Raiden's mash count (`0x00B7C970`) is positive: the Y prompt (`0x00CBC8F0(0x4000)`), presses (`0x00B7A7C0`) subtract from `+0x940`; a full count before frame 35 succeeds: Raiden's event end (`0x00B96B30`), camera reset over 15 frames, action 0x11, vt+0x1C | documented |
+| `0x0046EC90` | QTE event object: skip test B | 157 |  | ends (as above) when Raiden's `+0x148A` bit 0x10 is set | documented |
+| `0x0046ED30` | QTE event object: mash test C | 324 |  | as `0x0046E870` with bits 0x18 | documented |
+| `0x0047ACA0` | rigid body list init | 83 |  | two `StaticArray<RigidBodyList::ConnectMap, 256>`, link −1 | middleware |
+| `0x0047F460` | entity lookup (discarded) | 23 |  | resolves an entity handle without using it | documented |
+| `0x004B6720` | entity lookup (discarded) | 23 |  | same | documented |
+| `0x004B6750` | entity lookup (discarded) | 23 |  | same | documented |
+| `0x004B5380` | entity handle → object | 37 |  | the object of a handle, or null | documented |
+| `0x0048AAF0` | ray step | 33 |  | origin += direction × t (`+0x1C`), then direction negated (sign flip of four floats) | documented |
+| `0x0049B700` | RTTI cast to `DAT_01BE9C24` | 42 |  |  | middleware |
+| `0x004DDCD0` | RTTI cast to `DAT_01BE9D20` | 42 |  |  | middleware |
+| `0x0049CBF0` | `cXml` scalar deleting destructor | 31 | cXml[0] |  | middleware |
+| `0x0049CF50` | `Ba0120` (*inferred*, beside its stop): clear its global flags | 79 |  | `+0xD74` = 0; clears `DAT_01BEA070` bits 0x100000 / 0x80000 and `DAT_01BEA094` bit 0x1000; `+0xD76` = 0 | documented |
+| `0x0049CFA0` | `Ba0120`: stop | 289 |  | detaches the rider `+0xF20` (its `+0x364` bit 0x100000 cleared), the voice off, hides mesh 2, releases the camera target `+0xF44`, stops its effects (10 frames), bone 3's `+0x98` = 0, `ba0120_se_mov_motor_stop` when the motor ran, `0x00DA9610` | documented |
+| `0x0049D0D0` | object: restart with gravity 1 | 41 |  | `+0x26D4` = 0, gravity scale 1 (vt+0x220), `+0x26D8` = 1 | documented |
+| `0x0049D100` | object: flags | 28 |  | `+0xB94` = 1, `+0x26D4` = 0, `+0x26D8` = 1 | documented |
+| `0x0049D150` | object: restart with gravity 1 (2) | 41 |  | as `0x0049D0D0` | documented |
+| `0x004B4C60` | sound: set a value (3) | 40 |  | `0x00E36910(a, b)` with the sound system | documented |
+| `0x00546E40` | sound: set a value (4) | 40 |  | `0x00E36AC0(a, b)` with the sound system | documented |
+| `0x004B53D0` | attach link release | 147 |  | clears the "linked" flag (`+0xA2` bit 4) of the linked bone (or the model when −1), resets both handles, `+0x14` = −1 | documented |
+| `0x004B7AC0` | 0x44-byte record copy | 115 |  | id, two handles, words | documented |
+| `0x004B7C50` | list allocation (0x70 records) | 118 |  | allocates `count × 0x70` bytes, prints the free size on failure | documented |
+| `0x004FBE50` | list allocation (4-byte records) | 120 |  | same for 4-byte records | documented |
+| `0x004BDE80` | array erase (0x50 records) | 105 |  | removes one 0x50-byte element by moving the rest down; returns the slot | documented |
+| `0x004BDF70` | link list remove by id | 108 |  | finds the link whose first word is the id, releases it (`0x004B53D0`) and erases it | documented |
+| `0x004CB8D0` | `lib::Array<Entity*>` swap | 45 | lib::AllocatedArray<Entity*>[10] lib::Array<Entity*>[10] … | swaps buffer, count and capacity | middleware |
+| `0x004E1300` | partner: release its hold | 91 |  | when the linked object (class `0x01BE9D20`) is not in the given state (`0x00B2EC00`), calls `0x00B2ED20` on it; clears the handle | documented |
+| `0x004E1460` | partner: get | 97 |  | the linked object when it is of class `0x01BE9D20` | documented |
+| `0x004E14D0` | soldier-type request with partner (`0x1000xxxx`) | 214 |  | flags `+0x364` bit 2, `+0x18C` from `+0x135C`; in `0x1000002B` with a voice: voice 7; non-damage requests remember the previous action / `+0xDC0`; the request; clears `+0xDC0`, the motion pause, `+0xDDC`; the partner gets the same request (`0x00B39F00`); `+0xE14` = 0 | documented |
+| `0x004E2700` | hit flags → reaction words | 73 |  | `+0x90` bit 0x800 clear → `+0xDC4` = 0; `+0x8C` bit 0x100000 → `+0xDC8` = 2; `+0x90` bit 0x200 → `+0xDC8` = 4 | documented |
+| `0x004E3AB0` | soldier-type: partner broken off | 258 |  | the partner (not in mode 4) shaken 2 / 120, `+0x894` = 0, request `0x10000029`, its model released (`0x00A9E0D0`), `0x00B4AE90`, link released; unless invulnerable, `SetWait` and a group message (`0x0093C1F0`, 10.0 / 0.5) | documented |
+| `0x004E5AA0` | soldier-type: hit reaction (partner variant) | 1032 |  | ignores non-damaging kinds; hit flag 0x40 needs the attacker check; damage (vt+0x30C); Raiden's `+0x4C0` bit 0x10: hit-stop (vt+0x21C 0.01) and gravity 2 (kinds 0x47 / 0x48 / 0x42) or 10; flags `0x20000` → `0x10000024`, `0x20` → `0x10000025`; kind 0x18D or attacker `0x20091` → `0x1000001A`; else front / back by the hit angle `+0xA9C`: `0x10000016` / `0x10000017` (`0x1000001F` / `0x10000020` with flag `0x2000000`), `0x10000021` with flag `0x800000`; at 0 hit points: death `0x1000002A` (partner released), else vt+0x198 and the hit's yaw into `+0x914` | documented |
+| `0x004EC010` | `cEnemyCautionStateManager` scalar deleting destructor | 74 | cEnemyCautionStateManager[0] | destroys the ten member records | middleware |
+| `0x004ECE70` | caution manager destruction (embedded at `+0xC10`) | 106 |  | as `0x004EC010` plus three more members and the base | documented |
+| `0x004EC3A0` | base vt+0x314 | 11 | ArmThrowObj[314] Ba0041[314] … | `+0x884` = 0 (ground contact off) | documented |
+| `0x004EC3B0` | base vt+0x318 | 11 | ArmThrowObj[318] Ba0041[318] … | `+0x884` = 1 | documented |
+| `0x004ED830` | BehaviorEmBase vt+0x244 | 13 | BehaviorEmBase[244] E3_EnemyBoard[244] … | true unless motion flag 0x21 is set | documented |
+| `0x004ED860` | BehaviorEmBase vt+0x108 | 13 | BehaviorEmBase[108] E3_EnemyBoard[108] … | calls `SetWait` (vt+0x34C) | documented |
+| `0x004ED890` | BehaviorEmBase vt+0x18C | 34 | BehaviorEmBase[18c] E3_EnemyBoard[18c] … | when vt+0x194 accepts: `+0xD84` = 1, true | documented |
+| `0x004ED900` | BehaviorEmBase vt+0x34C default | 26 | BehaviorEmBase[34c] E3_EnemyBoard[34c] … | prints "SetWait not implemented" with the object id | documented |
+| `0x004FBD50` | range test (dead) | 38 |  | compares three values, no effect | documented |
+| `0x004FBD80` | compare (dead) | 23 |  | compares two values, no effect | documented |
+| `0x004FC8E0` | bone position or root | 81 |  | a bone's world position (`0x00A12290`) or the object's | documented |
+| `0x004FEDE0` | object: teleport request | 76 |  | in mode 1: `+0x1048` = argument, clears the velocity / angular velocity and requests an action | documented |
+| `0x0051BC70` | step > 11 hook | 15 |  | `0x00B7E5D0` after step 11 | documented |
+| `0x0051C090` | set two vec4 at `+0x120` / `+0x130` | 83 |  |  | documented |
+
+### RAY's roof body (`Em020a`): small functions
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x005470E0` | Em020a vt+0x264 | 54 | Em020a[264] | hands the record's `+0x5C` to `0x00AA0920`; with the stage work's `+0x810` set the motion flag `0x1000000` | documented |
+| `0x00547120` | Em020a vt+0x54 | 79 | Em020a[54] | moves the four path points `+0x1D50`/`+0x1D58`/`+0x1D60`/`+0x1D68` by the change of x / z since `+0x1E00` / `+0x1E08`, base | documented |
+| `0x00547350` | Em020a vt+0x158 | 41 | Em020a[158] | true for hit kinds 0x12 / 0x13 / 0x14 when not hit-stopped | documented |
+| `0x00547760` | Em020a action: settle | 125 |  | unit `0x51` (flags `0x8100000`), clears `+0x1634`, `+0x6EC`, `+0x20E0`; then action 0 and `+0x20E8` = y | documented |
+| `0x00547800` | Em020a action: stop the stream | 223 |  | unit `0x35` (10 frames), clears `+0x6EC` / `+0x20E0`, `+0x1634` = 1, ends the bullet `+0x15F0`, effect slot `+0x1640` at 10; root motion off; at its end `SetWait` | documented |
+| `0x00547930` | `NEWTOWER` point (root) | 95 |  | transforms a local offset by the placed object `NEWTOWER` (`0xF0015`)'s matrix | documented |
+| `0x00547990` | `NEWTOWER` point (bone 1) | 104 |  | the same on its bone 1 | documented |
+| `0x00547BD0` | Em020a: pod targets | 219 |  | four times: when the pod's target resolves, `0x00B74960(+0xA88)` (the distance check) | documented |
+| `0x00547F50` | Em020a vt+0x208: look / lock point | 993 | Em020a[208] | bone 6 minus 2 m (at least 21.5); actions 6 / 7 / 0xC: bone 6 + 1 m; action 8 with flag 10 or action 9 before step 2: 6 m along bone 0x13, ≥ 21.5, raised to Raiden's z + 5; in mode 2: bone 6 + 5 m (action 0x14: +1 in step 0x39, else −5) plus 30 m ahead (10 m when Raiden is below y + 70; 0 in action 0x14 with `+0x940`) | documented |
