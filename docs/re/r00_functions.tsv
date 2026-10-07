@@ -4999,7 +4999,7 @@
 0x00B80BC0	documented	Raiden: state slot 6 (base only)
 0x00B80BD0	documented	Raiden: state slot 9 (base only)
 0x00B80C10	documented	Raiden: state type id
-0x00B80C30	not started	
+0x00B80C30	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B80C70	documented	Raiden: state slot 6 (base only)
 0x00B80C80	documented	Raiden: state slot 9 (base only)
 0x00B80CC0	documented	Raiden: state type id
@@ -5007,7 +5007,7 @@
 0x00B80D00	documented	Raiden: state slot 6 (base only)
 0x00B80D10	documented	Raiden: state slot 9 (base only)
 0x00B80D50	documented	Raiden: state type id
-0x00B80D70	not started	
+0x00B80D70	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B80DB0	documented	Raiden: state slot 6 (base only)
 0x00B80DC0	documented	Raiden: state slot 9 (base only)
 0x00B80E00	documented	Raiden: state type id
@@ -5060,7 +5060,7 @@
 0x00B81590	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B815A0	translated	raiden: GlobalStatePl0010 [24] (list freed)
 0x00B81600	documented	Raiden: state type id
-0x00B81620	not started	
+0x00B81620	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B81660	documented	Raiden: state slot 6 (base only)
 0x00B81670	documented	Raiden: state slot 9 (base only)
 0x00B816B0	documented	Raiden: state type id
@@ -5205,7 +5205,7 @@
 0x00B82D00	documented	Raiden: empty slot callback
 0x00B82D20	documented	Raiden: empty slot callback
 0x00B82D30	documented	Raiden: empty slot callback
-0x00B82D40	not started	
+0x00B82D40	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B82D90	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B82DC0	documented	Raiden: state slot 6 (base only)
 0x00B82DD0	documented	Raiden: state slot 9 (base only)
@@ -5313,7 +5313,7 @@
 0x00B83980	documented	Raiden: empty slot callback
 0x00B839A0	documented	Raiden: empty slot callback
 0x00B839B0	documented	Raiden: empty slot callback
-0x00B839C0	not started	
+0x00B839C0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B83A10	documented	Raiden: state enter (base only)
 0x00B83A20	documented	Raiden: state slot 6 (base only)
 0x00B83A30	documented	Raiden: state slot 9 (base only)
@@ -5327,7 +5327,7 @@
 0x00B83B30	documented	Raiden: empty slot callback
 0x00B83B50	documented	Raiden: empty slot callback
 0x00B83B60	documented	Raiden: empty slot callback
-0x00B83B70	not started	
+0x00B83B70	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B83BC0	documented	Raiden: state enter (base only)
 0x00B83BD0	documented	Raiden: state slot 6 (base only)
 0x00B83BE0	documented	Raiden: state slot 9 (base only)
@@ -5540,9 +5540,9 @@
 0x00B91370	documented	Raiden: state destructor
 0x00B91390	documented	Raiden: state destructor
 0x00B913B0	documented	Raiden: state destructor
-0x00B913D0	not started	
-0x00B91420	not started	
-0x00B91470	not started	
+0x00B913D0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91420	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91470	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B914E0	documented	Raiden: slot destructor
 0x00B91500	documented	Raiden: slot destructor
 0x00B91520	documented	Raiden: slot destructor
@@ -5570,144 +5570,144 @@
 0x00B918B0	documented	Raiden: state destructor (member)
 0x00B918E0	documented	Raiden: state destructor
 0x00B91900	documented	Raiden: state destructor
-0x00B91920	not started	
-0x00B91970	not started	
-0x00B919C0	not started	
+0x00B91920	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91970	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B919C0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91A30	documented	Raiden: slot destructor
 0x00B91A50	documented	Raiden: slot destructor
 0x00B91A70	documented	Raiden: slot destructor
 0x00B91A90	documented	Raiden: slot destructor
 0x00B91AB0	documented	Raiden: state destructor
-0x00B91AD0	not started	
-0x00B91B20	not started	
-0x00B91B70	not started	
+0x00B91AD0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91B20	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00B91B70	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00B91BE0	documented	Raiden: slot destructor
 0x00B91C00	documented	Raiden: slot destructor
 0x00B91C20	documented	Raiden: slot destructor
 0x00B91C40	documented	Raiden: slot destructor
 0x00B91C60	documented	Raiden: state destructor
 0x00B91CC0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
-0x00B92A30	not started	
+0x00B92A30	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92AF0	translated	Blade Mode
 0x00B92BE0	partial	raiden: forced Blade Mode exit request
-0x00B92C60	not started	
-0x00B92CC0	not started	
-0x00B92D70	not started	
-0x00B92E00	not started	
-0x00B92EA0	not started	
-0x00B92F30	not started	
+0x00B92C60	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B92CC0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B92D70	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B92E00	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B92EA0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B92F30	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93000	translated	Blade Mode cutter / debris: cut request to the blade
 0x00B93090	translated	EventQte stance choice
-0x00B930D0	not started	
-0x00B93110	not started	
-0x00B932B0	not started	
-0x00B93330	not started	
-0x00B93680	not started	
-0x00B93700	not started	
-0x00B93790	not started	
-0x00B94140	not started	
-0x00B94200	not started	
-0x00B94280	not started	
-0x00B942C0	not started	
-0x00B94320	not started	
-0x00B94380	not started	
-0x00B943D0	not started	
-0x00B94400	not started	
-0x00B94460	not started	
-0x00B944B0	not started	
-0x00B944E0	not started	
-0x00B94500	not started	raiden: jump request (located)
-0x00B94640	not started	
-0x00B94770	not started	
-0x00B94790	not started	
-0x00B948D0	not started	
-0x00B949B0	not started	
-0x00B94B00	not started	
-0x00B94C10	not started	
-0x00B94D20	not started	
-0x00B94D60	not started	
+0x00B930D0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93110	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B932B0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93330	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93680	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93700	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93790	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94140	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94200	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94280	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B942C0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94320	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94380	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B943D0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94400	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94460	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B944B0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B944E0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94500	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94640	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94770	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94790	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B948D0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B949B0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94B00	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B94C10	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B94D20	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B94D60	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
 0x00B94ED0	partial	raiden: air-attack flags reset (ground actions / jump enter)
-0x00B94FC0	not started	
+0x00B94FC0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95140	partial	event QTE return
-0x00B95270	not started	
-0x00B95330	not started	
-0x00B953A0	not started	
-0x00B954D0	not started	
+0x00B95270	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B95330	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B953A0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B954D0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	partial	free-run analyzer query (every frame)
-0x00B95E30	not started	
-0x00B95E80	not started	
-0x00B96B30	not started	
-0x00B97230	not started	
+0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B95E80	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B96B30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B97230	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
-0x00B99D60	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
-0x00B9D610	not started	
-0x00B9F3C0	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
-0x00B9F5B0	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
-0x00B9F710	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
-0x00B9F850	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
-0x00BA1840	not started	
-0x00BA1AF0	not started	
-0x00BA5D30	not started	
-0x00BA5E90	not started	
-0x00BA65D0	not started	
-0x00BA6810	not started	
-0x00BA83B0	not started	
-0x00BA83F0	not started	
-0x00BA8700	not started	
-0x00BA8800	not started	
-0x00BA88B0	not started	
-0x00BA8A30	not started	
-0x00BA8B00	not started	
-0x00BA8BB0	not started	
-0x00BA8C40	not started	
-0x00BA8CD0	not started	
-0x00BA8E20	not started	
-0x00BA8EF0	not started	
-0x00BA8FF0	not started	
-0x00BA90B0	not started	
-0x00BA9180	not started	
-0x00BA9290	not started	
-0x00BA9340	not started	
-0x00BA9400	not started	
-0x00BA94B0	not started	
-0x00BA9540	not started	
+0x00B99D60	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B9D610	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B9F3C0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B9F5B0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B9F710	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA5E90	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA65D0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA6810	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA83B0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA83F0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8700	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8800	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA88B0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8A30	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8B00	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA8C40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA8CD0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8E20	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8EF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8FF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA90B0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9180	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9290	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9340	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9400	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA94B0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA9540	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
-0x00BA9690	not started	
-0x00BA97C0	not started	
-0x00BA98F0	not started	
+0x00BA9690	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA97C0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA98F0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
 0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
 0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
-0x00BA9E10	not started	
-0x00BA9ED0	not started	
+0x00BA9E10	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9ED0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
 0x00BAA250	translated	raiden: DashStatePl0010 exit
-0x00BAA3F0	not started	
-0x00BAA4C0	not started	
-0x00BAA570	not started	
-0x00BAA620	not started	
+0x00BAA3F0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAA4C0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAA570	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAA620	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
 0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
 0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
-0x00BAAA40	not started	raiden: FreeFallStatePl0010 exit
+0x00BAAA40	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter (mirror pairs, gravity x5)
 0x00BAAF90	partial	raiden: GlobalStatePl0010 exit (EST 8 stop, layers, gravity x0.75)
-0x00BAB090	not started	
-0x00BAB230	not started	
-0x00BAB310	not started	
+0x00BAB090	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAB230	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAB310	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
 0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
-0x00BAB720	not started	
+0x00BAB720	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
 0x00BAB8B0	translated	
 0x00BAB960	translated	
 0x00BABA60	translated	
 0x00BABBC0	translated	
-0x00BABCA0	not started	
+0x00BABCA0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BABD30	partial	Landing enter: parkour units, wall-ahead 0x6F
 0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
 0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
@@ -5715,44 +5715,44 @@
 0x00BAC460	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BAC520	translated	LowOverJump enter
 0x00BAC670	translated	LowOverJump exit
-0x00BAC720	not started	
-0x00BAC870	not started	
+0x00BAC720	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAC870	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAC920	translated	MiddleOverJump enter
 0x00BACA50	translated	MiddleOverJump landing request
 0x00BACB00	translated	MiddleOverJump exit
-0x00BACBB0	not started	
-0x00BACCC0	not started	
-0x00BACE20	not started	
-0x00BACEE0	not started	
-0x00BACF50	not started	
-0x00BACFD0	not started	
-0x00BAD050	not started	
-0x00BAD100	not started	
-0x00BAE2B0	not started	
-0x00BAE330	not started	
-0x00BAE3E0	not started	
-0x00BAEBE0	not started	
-0x00BAEC70	not started	
-0x00BAED20	not started	
-0x00BAF6A0	not started	
-0x00BAF730	not started	
-0x00BAF9C0	not started	
-0x00BAFC00	not started	
-0x00BAFCD0	not started	
-0x00BAFDA0	not started	
-0x00BAFE60	not started	
-0x00BAFF00	not started	
-0x00BB0030	not started	
-0x00BB0220	not started	
-0x00BB0340	not started	
-0x00BB03A0	not started	
-0x00BB0460	not started	
-0x00BB0730	not started	
-0x00BB07F0	not started	
-0x00BB0940	not started	
-0x00BB0A00	not started	
-0x00BB0AD0	not started	
-0x00BB0B80	not started	
+0x00BACBB0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BACCC0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BACE20	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BACEE0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BACF50	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BACFD0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAD050	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAD100	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAE2B0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAE330	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAE3E0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAEBE0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAEC70	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAED20	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAF6A0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAF730	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAF9C0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAFC00	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAFCD0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAFDA0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAFE60	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BAFF00	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BB0030	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BB0220	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BB0340	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BB03A0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BB0460	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
+0x00BB0730	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB07F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB0940	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB0A00	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB0AD0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB0B80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB0C10	translated	
 0x00BB0CE0	translated	
 0x00BB0D60	partial	raiden: free-run Run state enter (from the ninja run)
@@ -5763,90 +5763,90 @@
 0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
 0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BB17C0	not started	
-0x00BB1870	not started	
-0x00BB1900	not started	
-0x00BB19A0	not started	
-0x00BB1B00	not started	
-0x00BB1BE0	not started	
-0x00BB1C90	not started	
-0x00BB1D40	not started	
-0x00BB1E20	not started	
+0x00BB17C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB1870	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB1900	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB19A0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB1B00	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB1BE0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB1C90	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB1D40	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB1E20	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB1EB0	translated	raiden: TurnStatePl0010 enter
 0x00BB1F30	translated	raiden: TurnStatePl0010 execute
 0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
-0x00BB2030	not started	
-0x00BB2140	not started	
-0x00BB21F0	not started	
-0x00BB23E0	not started	
-0x00BB24A0	not started	
+0x00BB2030	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB2140	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB21F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB23E0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB24A0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB2550	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2600	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2690	replaced	raiden: free-run Walk state (port walks with action 2)
-0x00BB2720	not started	
-0x00BB27E0	not started	
-0x00BB2870	not started	
-0x00BB2930	not started	
-0x00BB29C0	not started	
-0x00BB2AB0	not started	
+0x00BB2720	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB27E0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB2870	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB2930	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB29C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB2AB0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB2B40	partial	Blade Mode
-0x00BB2BC0	not started	
-0x00BB2E30	not started	
+0x00BB2BC0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB2E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2F50	partial	
-0x00BB3420	not started	
-0x00BB35C0	not started	
-0x00BB3640	not started	
-0x00BB3700	not started	
-0x00BB37C0	not started	
-0x00BB38D0	not started	
-0x00BB39D0	not started	
-0x00BB3A90	not started	
-0x00BB3B50	not started	
-0x00BB3CA0	not started	
-0x00BB3E30	not started	
-0x00BB3F80	not started	
-0x00BB40F0	not started	
-0x00BB4240	not started	
-0x00BB43B0	not started	
-0x00BB4470	not started	
-0x00BB4560	not started	
-0x00BB4630	not started	
-0x00BB4700	not started	
-0x00BB4850	not started	
-0x00BB49C0	not started	
+0x00BB3420	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB35C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3640	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3700	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB37C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB38D0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB39D0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB3A90	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB3B50	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3CA0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3F80	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB40F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB4240	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB43B0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB4470	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB4560	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB4630	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB4700	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB4850	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB49C0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB4A90	partial	event `0x24` set-up
-0x00BB4BA0	not started	
-0x00BB4C70	not started	
-0x00BB4D80	not started	
-0x00BB4F80	not started	
-0x00BB50E0	not started	
-0x00BB5240	not started	
-0x00BB5300	not started	
-0x00BB53D0	not started	
-0x00BB5510	not started	
-0x00BB55E0	not started	
-0x00BB56A0	not started	
-0x00BB5830	not started	
-0x00BB5E40	not started	
+0x00BB4BA0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB4C70	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB4D80	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB4F80	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB50E0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5240	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB5300	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB53D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5510	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB55E0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB56A0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5830	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5E40	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5FA0	translated	Blade Mode
 0x00BB60B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BB60C3	not started	
+0x00BB60C3	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB61B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6260	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BB6273	not started	
+0x00BB6273	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB6370	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6420	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BB6433	not started	
+0x00BB6433	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB6530	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB65E0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BB65F3	not started	
+0x00BB65F3	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB66F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB67A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BB67B3	not started	
+0x00BB67B3	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB68B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6960	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BB6A70	not started	
-0x00BB6B30	not started	
+0x00BB6A70	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB6B30	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB6C40	translated	raiden: ZangekiLanding init
 0x00BB6D20	translated	raiden: ZangekiLanding update
 0x00BB6DA0	translated	raiden: ZangekiLanding exit
@@ -5857,26 +5857,26 @@
 0x00BB8000	partial	raiden: ZangekiReady enter (air flag part)
 0x00BB8110	partial	Blade Mode
 0x00BB85C0	partial	Blade Mode
-0x00BB8640	not started	
+0x00BB8640	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8850	partial	Blade Mode
-0x00BB88D0	not started	
+0x00BB88D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8AE0	partial	parkour request (low / middle over jump states)
 0x00BB8D00	translated	request dash or idle
 0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB90C0	translated	parkour end: FreeFall / Landing
-0x00BB91F0	not started	
-0x00BB92F0	not started	
-0x00BB93E0	not started	
-0x00BB94D0	not started	
-0x00BB9840	not started	
-0x00BB98C0	not started	
-0x00BB9B10	not started	
+0x00BB91F0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB92F0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB93E0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB94D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB9840	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB98C0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB9B10	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
-0x00BBB050	not started	raiden: Chance target camera (Et000d targets, event QTE only in R-00)
+0x00BBB050	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BBB3A0	translated	raiden: Zangeki landing test
 0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
 0x00BBB500	translated	raiden: Zangeki air landing test
@@ -6209,27 +6209,27 @@
 0x00C09930	not started	
 0x00C09BC0	not started	
 0x00C09F10	not started	
-0x00C09F70	not started	
+0x00C09F70	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0A140	not started	
 0x00C0A340	not started	
 0x00C0A740	not started	
 0x00C0A9A0	not started	
-0x00C0AB70	not started	
-0x00C0AD40	not started	
-0x00C0AF10	not started	
-0x00C0B0E0	not started	
-0x00C0B2B0	not started	
-0x00C0B480	not started	
-0x00C0B650	not started	
-0x00C0B820	not started	
+0x00C0AB70	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0AD40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0AF10	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B0E0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B2B0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0B820	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B9F0	not started	
-0x00C0BC80	not started	
+0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0BE20	not started	
 0x00C0C050	not started	
-0x00C0C270	not started	
-0x00C0C410	not started	
-0x00C0C5B0	not started	
-0x00C0C750	not started	
+0x00C0C270	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C410	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C5B0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0C750	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C8F0	not started	
 0x00C0CA50	not started	
 0x00C0CC20	not started	
@@ -6261,9 +6261,9 @@
 0x00C0FBA0	not started	
 0x00C0FC40	not started	
 0x00C0FCF0	not started	
-0x00C0FD90	not started	
-0x00C0FE40	not started	
-0x00C0FEF0	not started	
+0x00C0FD90	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0FE40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0FEF0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0FFA0	partial	
 0x00C10120	not started	
 0x00C10320	not started	
@@ -6275,7 +6275,7 @@
 0x00C12690	not started	
 0x00C12740	not started	
 0x00C13030	not started	
-0x00C13920	not started	
+0x00C13920	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C13980	not started	
 0x00C139A0	not started	
 0x00C139F0	not started	
@@ -6285,7 +6285,7 @@
 0x00C13AB0	not started	
 0x00C13AF0	not started	
 0x00C13B10	not started	
-0x00C14BB0	not started	
+0x00C14BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C14F90	not started	
 0x00C15010	translated	part world point = bone matrix x offset
 0x00C15090	not started	
@@ -6311,11 +6311,11 @@
 0x00C17720	not started	
 0x00C193E0	translated	trigger: EnemyClearByNumber
 0x00C19640	not started	
-0x00C196A0	not started	
+0x00C196A0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C19C00	not started	
 0x00C19CC0	not started	
-0x00C19E40	not started	
-0x00C1A020	not started	
+0x00C19E40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C1A020	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A1C0	documented	Raiden: empty slot callback
 0x00C1A300	not started	
 0x00C1A4B0	not started	
@@ -6328,15 +6328,15 @@
 0x00C1B7F0	translated	Game work: chain counters
 0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
-0x00C1BD10	not started	
+0x00C1BD10	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1BD80	not started	
-0x00C1C650	not started	
+0x00C1C650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1C780	not started	
 0x00C1C880	not started	
 0x00C1C890	not started	
 0x00C1CB90	not started	
 0x00C1CEE0	not started	
-0x00C1CF50	not started	
+0x00C1CF50	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1CFD0	not started	
 0x00C1D1C0	not started	
 0x00C1D6C0	not started	

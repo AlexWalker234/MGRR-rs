@@ -1358,6 +1358,27 @@ Slots: `[0]` type id, `[1]` destructor, `[2]` init (field reset), `[3]` enter, `
 | `00B81000` Body[5], `00B81290` Dead[5], `00B81570` Global[5], `00B81B60` MostHighWallPop[5], `00B81CD0` NarrowScaffoldIdle[5], `00B81D70` NarrowScaffoldRun[5], `00B81EE0` NarrowScaffoldWalk[5], `00B82930` UnevenCliffOverJump[5], `00B82C00` ZangekiChance[5], `00B82DF0` ZangekiDatsuJump[5], `00B82E80` ZangekiDatsuShort[5], `00B82F10` ZangekiEventQte[5], `00B82FF0` ZangekiForbid[5], `00B830A0` ZangekiHold[5], `00B834A0` ZangekiIdle[5], `00B83520` ZangekiIntercept[5], `00B83640` ZangekiMove[5], `00B836E0` ZangekiNormal[5], `00B83760` ZangekiOnParts[5], `00B83870` Zangeki[5] | `[5]` post-execute ("[14]"), base only (`0x00D822A0`): children, phase 4 |
 | `00B80BC0` AnyDiveRoll[6], `00B80C70` AnyHighOverJump[6], `00B80D00` AnySliding[6], `00B80DB0` AnywayHighJump[6], `00B80E50` AvoidEnemy[6], `00B80F70` AvoidSliding[6], `00B81010` Body[6], `00B810D0` CatLeap[6], `00B81210` Dash[6], `00B812A0` Dead[6], `00B81380` DiveRoll[6], `00B81580` Global[6], `00B81660` HighOverJump[6], `00B81870` LongCliffOverJump[6], `00B81900` LowOverJump[6], `00B81AD0` MiddleWallPop[6], `00B81B70` MostHighWallPop[6], `00B81CE0` NarrowScaffoldIdle[6], `00B81D80` NarrowScaffoldRun[6], `00B81EF0` NarrowScaffoldWalk[6], `00B81FA0` OvercomeBridge[6], `00B82060` OvercomeContainer[6], `00B821D0` OvercomeMissile[6], `00B82280` OvercomeTrainToTrain[6], `00B82310` QuickDash[6], `00B823A0` QuickTurn[6], `00B82440` Run[6], `00B82570` ShortCliffOverJump[6], `00B82610` Sliding[6], `00B826B0` SlipFall[6], `00B82760` SlipLanding[6], `00B82800` Turn[6], `00B82890` TwoStageJump[6], `00B829C0` Walk[6], `00B82A60` WallEdgeGrabFromBelow[6], `00B82B00` WallEdgeGrabFromOver[6], `00B82B90` WallPop[6], `00B82C10` ZangekiChance[6], `00B82DC0` ZangekiCut[6], `00B82E00` ZangekiDatsuJump[6], `00B82E90` ZangekiDatsuShort[6], `00B82F20` ZangekiEventQte[6], `00B83000` ZangekiForbid[6], `00B830B0` ZangekiHold[6], `00B834B0` ZangekiIdle[6], `00B83530` ZangekiIntercept[6], `00B835C0` ZangekiLanding[6], `00B83650` ZangekiMove[6], `00B836F0` ZangekiNormal[6], `00B83770` ZangekiOnParts[6], `00B83800` ZangekiReady[6], `00B83880` Zangeki[6], `00B83A20` ZangekiTate[6], `00B83BD0` ZangekiYoko[6] | `[6]` base only (`0x00D822E0`): children slot 6, phase 5 |
 | `00B82C90` ZangekiCut::SlashFirstHitSlot[4], `00B82CA0` ZangekiCut::SlashFirstHitSlot[5], `00B82CC0` ZangekiCut::DatsuTargetCreateSlot[4], `00B82CD0` ZangekiCut::DatsuTargetCreateSlot[5], `00B82CF0` ZangekiCut::SlashKogekkoBallSlot[4], `00B82D00` ZangekiCut::SlashKogekkoBallSlot[5], `00B82D20` ZangekiCut::EntryCutTargetSlot[4], `00B82D30` ZangekiCut::EntryCutTargetSlot[5], `00B83910` ZangekiTate::SlashFirstHitSlot[4], `00B83920` ZangekiTate::SlashFirstHitSlot[5], `00B83940` ZangekiTate::DatsuTargetCreateSlot[4], `00B83950` ZangekiTate::DatsuTargetCreateSlot[5], `00B83970` ZangekiTate::SlashKogekkoBallSlot[4], `00B83980` ZangekiTate::SlashKogekkoBallSlot[5], `00B839A0` ZangekiTate::EntryCutTargetSlot[4], `00B839B0` ZangekiTate::EntryCutTargetSlot[5], `00B83AC0` ZangekiYoko::SlashFirstHitSlot[4], `00B83AD0` ZangekiYoko::SlashFirstHitSlot[5], `00B83AF0` ZangekiYoko::DatsuTargetCreateSlot[4], `00B83B00` ZangekiYoko::DatsuTargetCreateSlot[5], `00B83B20` ZangekiYoko::SlashKogekkoBallSlot[4], `00B83B30` ZangekiYoko::SlashKogekkoBallSlot[5], `00B83B50` ZangekiYoko::EntryCutTargetSlot[4], `00B83B60` ZangekiYoko::EntryCutTargetSlot[5], `00C1A1C0` (c462C60 c463770), `00C1E230` (c40D3F0 c40D7C0) | empty `Slot` callbacks (`return;`) |
+
+### Repeated small functions (identical bodies)
+
+| Functions | What |
+|---|---|
+| `0x00BAEBE0` NarrowScaffoldRun, `0x00BAF6A0` NarrowScaffoldWalk, `0x00BB27E0` / `0x00BB2930` WallEdgeGrab Below / Over, `0x00BB2AB0` WallPop (`[8]` exit) | base exit, the proxy's collision back (`proxy +0x104` = 0), `+0x4170` = 0 |
+| `0x00BA8C40` AnySliding, `0x00BABCA0` Jump, `0x00BB0B80` QuickDash, `0x00BB1E20` SlipLanding (`[8]`) | base exit, the turn params restored from `+0x4188..+0x4190` |
+| `0x00BA9540` AvoidSliding, `0x00BA98F0` CatLeap, `0x00BAA620` DownwardCliffOverJump, `0x00BB1900` Sliding (`[8]`) | the same plus `+0x4170` = 0 |
+| `0x00BAA4C0` DiveRoll, `0x00BAC870` MiddleCatLeap, `0x00BB24A0` UnevenCliffOverJump (`[8]`) | collision back, `+0x4170` = 0, turn params restored |
+| `0x00B80C30` AnyHighOverJump, `0x00B80D70` AnywayHighJump, `0x00B81620` HighOverJump (`[2]`) | init: `+0x40`, `+0x48`, `+0x50`, `+0x54` = 0, speed scale `+0x58` = 0.8 |
+| `0x00BA8BB0` AnySliding, `0x00BA94B0` AvoidSliding, `0x00BB1870` Sliding (`[4]`) | execute: the stick yaw (`0x00B8AF00`), turn params from `kConst +0x24` (rate) / `+0x20` (deg), base execute |
+| `0x00B82D40`, `0x00B839C0`, `0x00B83B70` (`EntryCutTargetSlot [6]` of ZangekiCut / Tate / Yoko) | `DAT_01D61AC4` = 1 |
+| `0x00B913D0`, `0x00B91920`, `0x00B91AD0` (`SlashFirstHitSlot [6]`) | manager `vtable +0x28(0)`; the target's Blade Mode work `+0x3E0` = 1 |
+| `0x00B91420`, `0x00B91970`, `0x00B91B20` (`DatsuTargetCreateSlot [6]`) | the same, work `+0x3E4` = 1 |
+| `0x00B91470`, `0x00B919C0`, `0x00B91B70` (`SlashKogekkoBallSlot [6]`) | manager `vtable +0x28(0)`; with a target and the event data: `0x00B8BE50(its vector)` |
+| `0x00C0B0E0`, `0x00C0B2B0`, `0x00C0B480`, `0x00C0B650`, `0x00C0B820` (inputs `0x73`, `0x74`, `0x75`, `0x76`, `0x79`) | common start; Blade Mode (no `DAT_01BEA090 & 0x8000`; button `0x17` / `1` or the hit stop, `0x00B89E20`) → `0x00B7E090(0)`; parry `0x00B8CD60`; the attack chooser `0x00C070A0`; the jump input; button 0 → chooser, free run (`vtable +0x3EC` → `0x00B8A510`); stick > 300 → run (`3`, past 900 without `DAT_01BEA090` `0x1000000` / `0x10`) or walk (`2`) |
+| `0x00C09F70`, `0x00C0AB70`, `0x00C0AD40`, `0x00C0AF10` (inputs `0x66`, `0x6F` / `0x70`, `0x7B`, `0x71`) | the same with the parry tested first |
+| `0x00C0BC80`, `0x00C0C270`, `0x00C0C410`, `0x00C0C5B0`, `0x00C0C750` (inputs `0x7C`, `0x80`, `0x81`, `0x82`, `0x86`) | common start, `+0x26D8` / `+0xB94` = 1, forced event → `vtable +0x388(0)`; parry; Blade Mode from the air path (`0x00B89F30`); chooser, free run, walk / run as above |
+| `0x00C0FD90`, `0x00C0FE40`, `0x00C0FEF0` (inputs `0xCC`, `0xCD`, `0xCE`, get-ups) | step; past phase 0: not parrying and no attack, button 0 off or the jump input refused, then button 0 → parry |
+| `0x00C13920`, `0x00C14BB0`, `0x00C1BD10`, `0x00C1C650`, `0x00C1CF50` | global getters: `0x01BEA100` (player manager), `0x01BEA104`, `0x01BEA188`, `0x01BEA18C`, `0x01BEA190` |
+| `0x00C196A0`, `0x00C19E40`, `0x00C1A020` | entity list n (< 32, 0x7170 bytes each, base `+0x20`): count / get / … (`0x00C9E380` / `0x00C9EA70` / `0x00C9EB80`) |
 ### `0x00B804F0`–`0x00B86010`: weapons, state inits / constructors, targeting, hit stop
 
 Raiden (`Pl0000`/`Pl0010`) offsets: `+0x94` yaw, `+0x4F0` model, `+0x910` frame dt, `+0xD28` stick magnitude² (pad units, 300² = 90000 "pushed"), `+0xD30` stick yaw (camera relative), `+0xCFC` / `+0xE48` button words, `+0x618` (`param[0x186]`) current action, `+0x61C` (`[0x187]`) action phase, `+0x920` (`[0x248]`) action timer.
@@ -1517,4 +1538,156 @@ Input handlers (called by the dispatcher `0x00C104B0` with the current action `+
 | `0x00B91560` | ZangekiCut constructor | |
 | `0x00B91780` | ZangekiIdle enter | first entry: the held handle of class `DAT_01B35260` gets `0x005CA1A0(work +0x528 = 0)` |
 | `0x00B91CC0` | `StateMachineFactoryPl0010` slot 0: create state by id | 1 AnyDiveRoll, 2 AnyHighOverJump, 3 AnySliding, 4 AnywayHighJump, 5 AvoidEnemy, 6 AvoidMiddleOverJump, 7 AvoidSliding, 8 Body, 9 CatLeap, 0xA Dash, 0xB Dead, 0xC DiveRoll, 0xD DownwardCliffOverJump, 0xE FreeFall, 0xF Global, 0x10 HighOverJump, 0x11 Idle, 0x12 Jump, 0x13 Landing, 0x14 LongCliffOverJump, 0x15 LowOverJump, 0x16 MiddleCatLeap, 0x17 MiddleOverJump, 0x18 MiddleWallPop, 0x19 MostHighWallPop, 0x1A..0x1C NarrowScaffold Idle / Run / Walk, 0x1D OvercomeBridge, 0x1E OvercomeContainer, 0x1F OvercomeEnemy, 0x20 OvercomeMissile, 0x21 OvercomeTrainToTrain, 0x22 QuickDash, 0x23 QuickTurn, 0x24 Run, 0x25 ShortCliffOverJump, 0x26 Sliding, 0x27 SlipFall, 0x28 SlipLanding, 0x29 Turn, 0x2A TwoStageJump, 0x2B UnevenCliffOverJump, 0x2C Walk, 0x2D / 0x2E WallEdgeGrab Below / Over, 0x2F WallPop, 0x30 ZangekiChance, 0x31 ZangekiCut, 0x32 DatsuJump, 0x33 DatsuShort, 0x34 EventQte, 0x35 Forbid, 0x36 Hold, 0x37..0x3B HugeCut Down / LeftKesa / LeftToRight / RightKesa / RightToLeft, 0x3C HugeHold, 0x3D Idle, 0x3E Intercept, 0x3F Landing, 0x40 Move, 0x41 Normal, 0x42 OnParts, 0x43 Ready, 0x44 Zangeki, 0x45 Tate, 0x46 Yoko (sizes 0x30..0x220, heap `DAT_01B7BD48`) |
+
+### `0x00B92A30`–`0x00B949B0`: Zangeki helpers, the pad update, jump input, damage apply, sub-weapons
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00B92A30` | button-cut plane from an angle | the segment (0, ±1000, 0) rotated about Z by the angle (degrees); from the cut states `0x00BE32A0`.. |
+| `0x00B92C60` | held handle `+0x878` ≠ 0 | |
+| `0x00B92CC0` | held handle of class `DAT_01B35260`: `+0x8D0` = 0 | |
+| `0x00B92D70` | Zangeki exit BGM by work `+0x4C4` | 0 `bgm_Zangeki_Exit`, 1 `bgm_Zangeki_SP_Exit`, 2 `bgm_Zangeki_SP_Ray1_Exit`, 3 `bgm_Zangeki_SP_Ray2_Exit`, 4 `bgm_Datsu_Exit`; then 5 (played) |
+| `0x00B92E00` | work `+0x524` += 240 | |
+| `0x00B92EA0` | work `+0x240 → vtable +8(10, 0, 0)` | |
+| `0x00B92F30` | cut sound by count | 0 `0x005EE210` .. 4 `0x005EE2D0`, more `0x005EE300`; above 5 always the first unless work `+0x330` = 0x20 |
+| `0x00B930D0` | work `+0xE4` getter | |
+| `0x00B93110` | erase entry n of a 0x120-byte array | returns n or −1 |
+| `0x00B932B0` | constructor (`0x00C02660`) | handles + zeroed fields |
+| `0x00B93330` | VR wall check (`0x00BF2CC0`, `0x00AA24B0`) | "vrWallCheck": a 0.5 m sphere cast 10 m along the facing from bone 5 (not with `DAT_01BEA090` bit 31); a hit on body types 0x1A..0x1C gives the wall's yaw and `+0x26C0` = horizontal distance; the VR controller (class `DAT_01B352C0`) is told |
+| `0x00B93680` | area flag `+0x3BB8` | `0x00C3D9D0` at Raiden's position, bit 0x400000 |
+| `0x00B93700` | per-frame resets | gravity `+0x8A8` = 0.01, `+0x2658..+0x2668` 0, timers `+0x2384` / `+0x238C` (−= dt, flags `+0x2380` / `+0x2388` cleared at 0), then `0x00B85D20` |
+| `0x00B93790` | `Pl0000` slot 240: pad update | copies pad `+0x2564` (0: `DAT_01B7B910`, 1: `DAT_01B7B940`) into held `+0xCF8`, pressed `+0xCFC`, `+0xD04`, sticks `+0xD08` / `+0xD0C` (left), `+0xD10` / `+0xD14` (right); masked by `DAT_01BEA070` (0x200000 all, 0x100000 stick + button 0x10, 0x20000 right stick, 0x80000 bits 0xE0), `DAT_01BEA060 & 0x48000000`, `DAT_01BEA094` (0x20000 all, 2 the attack masks), `+0x3BCC`; camera yaw `+0xD34`; stick² `+0xD28`; stick yaw `+0xD30` through the camera (held `+0x37E8` frames); stick commands `0x00B84E50`; counts down the buffers `+0x2568..+0x25B0`, `+0xE70..+0xE7C`; presses: light `+0xE20` → `+0x2568` = 10 (14 in action `0x4E` with button 2), strong `+0xE24` → `+0x256C` = 10 (14), `+0xE60` → `+0xE78` 15, `+0xE68` → `+0x2590` 15, `+0xE5C` → `+0xE7C` 15, `+0xE64` → `+0x2594` 15, `+0xE38` → `+0x25A8` 10, `+0xE34` → `+0x25A4` 10, `+0xE3C` → `+0x25AC` 10, `+0xE30` (once per `+0x2584`) → `+0x2580` 10 with its yaw `+0x258C`; hold timers `+0xE80` (strong) / `+0xE84` (light); pushed-frames `+0x257C`; parry: `+0xE28` pressed (not `+0xE18` held) → `+0x2578` = 8, with the stick pushed 1..14 frames (or an attack press when `0x009C5600`) → `+0x2570` = 10, its yaw `+0x1070`; lock-on: `+0xE08` pressed → `+0xE10` = 1, `+0xE0C` toggled (not `DAT_01BEA094 & 0x400`); the pairs (`+0x2590` ∧ `+0x2594`, or `0x00A1D280(0x15)`) → `+0xE70` = 12 and (`+0xE78` ∧ `+0xE7C`, or `0x00A1D280(0x14)`) → `+0xE74` = 12; `+0xE14` → `+0x25B0` = 10; `+0x40CC` = `+0xE48` held ∧ pushed; `+0x53E8` toggled by button bit 8 with `+0x53EC` or `0x00416D50(0x19)` |
+| `0x00B94140` | inputs `0xC9` / `0xCA` (knocked down) | parry first; sub 1: button 0 with an `+0xE48` / `+0xE18` press → `0xCC` (get up); button `0xB` with `+0x2694` → `0xCF` facing `+0x2698` + π |
+| `0x00B94200` | input `0xCB` | the `0xCF` part only |
+| `0x00B94280` | input `0xCF` | phase 3 → 4 when the step ends; parry |
+| `0x00B942C0` | input `0xD1` (knock-flying) | after 3 frames `vtable +0x1D4(1)`; locked on → parry |
+| `0x00B94320`, `0x00B94400` | inputs `0xD2` / `0xD5` | step done → `0xCC`; locked on → parry |
+| `0x00B94380`, `0x00B94460` | inputs `0xD3` / `0xD6` | step done → `0xD4` / `0xD7`; parry |
+| `0x00B943D0`, `0x00B944B0` | inputs `0xD4` / `0xD7` | parry |
+| `0x00B944E0` | Blade Mode check only | `0x00B89E20` → `0x00B7E090(0)` |
+| `0x00B94500` | jump input | not with `DAT_01BEA090 & 0x10` or the flags "breakdown_1" / "breakdown_2" (`0x00D45A70`); (free-run arg) `+0xE48` held, `vtable +0x3EC`, pushed → free run (`0x00B8A510`); jump `+0xE18` pressed with the buffers `+0x25B4` / `+0x25B8` clear and `DAT_01BEA090 & 0x400` clear, not in Blade Mode (`0x00D82980(0x1D)`) → `+0x261C` += 1, `+0x2C5C` = −1, action 4 |
+| `0x00B94640` | `Pl0000` slot 195: take damage | HUD notice (`0x00C1B9A0 → +0x2C`); damage > 0 scaled (`vtable +0x3B4`, `0x00FDBC60`, ≥ 1); `0x00B87840`; `+0x31A8` = 180; when life `+0x870` ≤ 0: with the auto-use item `0x23A6F56D` (manager `+0x78` = 1, its `+0x34`) → `vtable +0x3E0(199)`, `0x00C209F0 → +0x14(0xF)`; with `DAT_01BEA090 & 0x100` or the flag: life restored (`0x00B877B0(1 − life)`), `DAT_01BEA094 & 8` → `+0xB8C` = 1 |
+| `0x00B94770` | heal unless `+0x4E4` | `0x00B877B0(n, 1)` |
+| `0x00B94790` | sound object bits | `+0x118C → +0x280`: bit 0 set (cleared in Ripper Mode `+0x3184` = 1), bit 1 cleared; `+0x1404` → `0x00B87970`; `0x00AA36F0` |
+| `0x00B948D0` | `Pl0000` slot 246: sub-weapon 1 model | "Pl0010_SUBWEP1" attached (slot 5) at bone `+0x1424` (`0x00B8AAE0`); its owner `+0x518` = Raiden |
+| `0x00B949B0` | sub-weapon 2 model | "Pl0010_SUBWEP2" at bone `0x701` (slot 6), offsets `0x00B887D0`; `+0x26DC` = −1, `+0x1420` / `+0x1424` = `0x701`, `+0x1428` = 0 |
+
+### `0x00B94B00`–`0x00BA5D30`: queued messages, Pl0000 resets, aerial `0x5E`, custom-weapon actions
+
+The manager's `+0x6C` reads as the equipped custom weapon (it picks the sheath bone offsets `0x00B887D0`, the weapon actions below and the pick-ups' motions); inferred: none is equipped in R-00.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00B94B00` | queued event pop (`0x00BF2740`) | with entries (`+0x2970`, count `+0x2858`): timer `+0x2860` −= `_DAT_01BE942C`; at 0 the last 0x120-byte entry is copied out and erased (`0x00B93110`), `+0x2974` = 1, timer reset to `+0x2864` |
+| `0x00B94C10` | `Pl0000` slot 63: hard reset | `0x00A8C110`, `0x00B7FA30(0)`, `0x00B7AA80`, `DAT_01DC08D4` / `DAT_01DC08BC` / `DAT_01DC08C8` = 0, `0x00CBC9C0(1,0)`, `vtable +0x394`, `+0x3BCC` = 0; in Blade Mode the work's machine reset; in free run (`vtable +0x3EC`) leave it (radius 0.35, `+0x5074` / `+0x416C` 0, `+0x5080` 1); `+0x26D4` = 0 |
+| `0x00B94D20` | `Pl0000` slot 64 | `0x00A8C180`, release a held enemy (`0x00B8C2B0`), proxy `0x008E6D00`, `vtable +0x388(0)` unless phase `0x370` |
+| `0x00B94D60` | `Pl0000` slot 107 | `0x00DDBAA0(−v.y / |w|)` of the given record (an angle) |
+| `0x00B94FC0` | attack-start reset (from the attack behaviours) | `DAT_01BEA090 &= ~0x40`, weapon meshes, `vtable +0x39C`, `0x00DA9230(0)`, pitch `+0x90` = 0, `0x00B8A040`, leave free run, `vtable +0x394`, `0x00A8D280`, sheath to `0x711` under `DAT_01BEA090` bit 31, layers 2..8 faded in 1/60 (`0x00A94BC0`), `+0x392C` = 3, `+0x3858` = 0, bone `0xF00` flag `+0xA2 \|= 0x1000` |
+| `0x00B95270` | input `0x45` (Blade Mode) | `+0x26D8` = 1; `0x00B89F80` (leave) → `+0x3188` = 180, `vtable +0x388(0)`, `0x00B8A040` |
+| `0x00B95330` | `Pl0000` slot 203 "in Blade Mode" | false with work `+0x5D4`; true with `DAT_01BEA090 & 0x20000000` or action `0x45`; else `+0x40C8` |
+| `0x00B953A0` | work `+0x528` and `vtable +0x32C` | |
+| `0x00B954D0` | carried pick-up (`0x00BF2CC0`, `0x00C064C0`) | sheath meshes (`0x00B8A740`); `+0x1400` = 2: the pick-up (class `DAT_01BE9F20`) updates (`0x00C11FD0`) and `0x00B8A670`; else after a first frame: by bone `0x720`'s offset (±0.09 x / y) the carry bone becomes `0x700` / `0x701` / `0x702` / `0x703` (state 0..4 `+0x13F4`) and the object is re-attached (slot 4), `0x00C11AC0` / `0x00C11BE0` |
+| `0x00B95E30` | stick past the dead zone | |
+| `0x00B95E80` | wall action from the free-run button | `+0xE48` held: 3 = edge grab from over (`0x00B8B920`), 4 = from below (`0x00B8B9C0`), 1 = wall pop (`0x00B8B840`), 0 none; from the jump / fall inputs |
+| `0x00B96B30` | QTE end | `+0x654` = −1, `0x00DA8810(30)`, `+0x380C` / `+0x3814` 0, `DAT_01BEA060 &= ~0x2000000`, `0x00B90990`, SE "core_se_btl_qte_out" |
+| `0x00B97230` | inputs `0xBD`..`0xC0` | `+0x2644` = 0, `vtable +0x1D4(1)`; parry; step done without button `0x12` → `0xC`; Blade Mode (with `0x00DA0F50` unless `+0x27D0` bit 0) |
+| `0x00B99D60` | aerial attack `0x5E` | phase 0: face the target (`vtable +0x308`), unit `0x3BD` (blend 1/6), the attack target, `+0x894` = 0.2, `0x00B94FC0`, air-attack count `+0x2620` += 1, `+0x1024` 0, `+0x2654 \|= 1`; phase 1: velocity × 0.97 / 0.994 (−0.005 a frame with button `0x12`), after frame 18 pitched toward the target (−angle, default 30°); phase 2: `0x3BE`, 30-frame timer; phase 3: no velocity, `+0x1024` −= 0.03 dt, moved by (0, 0, 0.7) in its frame, the timer runs (×3 while rising); at 0 → `vtable +0x324` (phase 4 / 8); yaw and pitch eased to the target (`0x00A8DB10`, 0.1, 0.1°..3°) when ≥ 2 m; phase 4 `0x3BF` → at the end `vtable +0x388`; phase 6 `0x3C0` / phase 8 `0x3C1` (`+0x894` = 0.15) → at the end action `0xB` |
+| `0x00B9D610` | custom-weapon attack (from `0x00C070A0`) | not with `DAT_01BEA090 & 0x40000`: weapon 8 / 9 (`0x00B876D0`) → `0x8A`; with `0x00B8F1B0`: weapons 1..4, 7 → `0x80`, 5 / 6 → `0x86` |
+| `0x00B9F3C0`, `0x00B9F5B0`, `0x00B9F710` | actions `0x8F`, `0x90`, `0x91` | `+0xB80` = 1, `vtable +0x314`; phase 0: the attached model's motion `0xB` / `0xF` / `0xC` (blend 1/15; weapon 8 adds `0x1C` / `0x20` / `0x1D`), `0x00B94FC0`, `+0x1408` = `0x701`; then `+0x26DC` = 3, `0x00B94790`; `0x8F` → `0x91` at the motion end and turns 2°/frame up to 90°; `0x90` → `0x8B` at the end |
+| `0x00B9F850` | actions `0x92` / `0x93` | cooldown `+0x2798` (`+0x2794` / `+0x2790` set at 0); motion `0xD` / `0xE` (+0x11 for weapon 8, blend 1/30); turns 0.5°/frame toward the stick within ±60° of the front / back |
+| `0x00BA1840` | input `0x9D` | `vtable +0x1D4(1)`; parry; forced event → velocities 0, action `0xB`; strong held time `+0xFDC`; the target's `+0x980` in phases 1..3 → phase 4; else Blade Mode (`0x00B80720`); button 1 with a strong press → `0xA2`; with a light press → `0x5B` (or `0xB1` in mode 5); else the jump input (`0x00B94500`) |
+| `0x00BA1AF0` | inputs `0x9F` / `0xA3` | step done → `0xA0` / `0xA4`; parry, Blade Mode, light → `0x5B` / `0xB1`, else the jump input |
+| `0x00BA5D30` | input `0x40` | pick object (`0x00B8FE40`, 180°); in sub 2 (or sub 1 past `+0x924`) a jump press or `+0x40CC` with the stick → message `0x80003` to it; `0x41` when it is not the list's last, else `0x43` |
+
+### `0x00BA5E90`–`0x00BAD050`: carried objects, QTE exit, parkour state enters / exits
+
+Parkour states keep the free-run turn parameters in `+0x417C` (max angle, rad) / `+0x4180` (rate) / `+0x4184`, saving them to `+0x4188..+0x4190` on enter and restoring them on exit; `+0x4170` = 1 marks a parkour move in progress; `proxy +0x104` = 1 turns the proxy's collision off (cleared on exit). Units: `0x2C` `60C7`, `0x30` `60B0`, `0x52` `6800`, `0xA8` `6060`, `0xA9` `6110`, `0xAB` `6062`, `0xAD` / `0xAF` / `0xB1` `60A0` / `60A2` / `60A5`, `0xB3` `6080`, `0xCA` / `0xCB` / `0xCC` `6025` / `6020` / `6021`, `0xD6` `6611`.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BA5E90` | carried object swing (`0x00BEC5A0`) | 300-frame timer `+0xDCC`; target (0, 0.3, 2.3) in the carrier's frame, root turned toward it (`0x00B90310`, 0.1 / 4°), moved at `+0xDC4` × 0.3 per unit time; when farther than 0.3 + step: the object placed at the carry matrix `+0xB90` (`vtable +0x18C`), yaw from it; else released; timer out → action 1 sub 4 |
+| `0x00BA65D0` | `cPl0000SaiWeapon` slot 105: grab hit | with `+0x988`: stores the hit record (`+0xD30..+0xD4C`), `+0xBD0` = 1; flag 0x8000 → action 1 sub 4 when in action 1 / 2; flag 1 → the hit enemy attached: carry matrix from the hit point, the root turned to face it, `0x00B80760` |
+| `0x00BA6810` | QTE exit (enemy code) | proxy re-enabled (flag), `vtable +0x388(0)`, `DAT_01BEA060 &= ~0x2000000`, `0x00B90990`, velocities 0; unless `0x00D467A0` with `+0x53F0` bit 19: the QTE safety casts `0x00B89A20` / `0x00B89850`; SE "core_se_btl_qte_out" |
+| `0x00BA83B0`, `0x00BA83F0` | inputs `0xD8` / `0xC4` | button 0 → jump input `0x00B94500(1,1,1)`; else parry |
+| `0x00BA8700`, `0x00BA8800` | AnyDiveRoll enter / exit | unit `0x30`, collision off, layer 3 off (`0x00AA92C0`), motion speed (1, 1.25, 1) (`0x00A95FF0`), turn params saved; exit restores |
+| `0x00BA88B0`, `0x00BA8A30` | AnyHighOverJump enter / exit | `0xB3`, collision off, turn params saved, proxy gravity fields `+0x1C0` / `+0x1CC` kept in `+0x5C` / `+0x60` and zeroed (`0x008E0B70` / `0x008E0BA0`); launch `0x00D83250(3 m, proxy radius + 3 m, |g|)`; scale 0.5 with the wall < 1 m; exit restores the gravity fields |
+| `0x00BA8B00` | AnySliding enter | `0x2C`, layer 4 off, turn params saved |
+| `0x00BA8CD0`, `0x00BA8E20` | AnywayHighJump enter / exit | as AnyHighOverJump; height = 3 m, or the record's `+0x46C` when `+0x490` (the 4 m bodies) |
+| `0x00BA8EF0`, `0x00BA8FF0`, `0x00BA90B0` | AvoidEnemy enter / post / exit | `0x52`, `+0x5088` = 1, `+0x4170` = 1, collision off; at the unit's end → Idle (`0x11`) if grounded or ground within `+0x160` (`kNeedHeightFreeFall`), else FreeFall (`0xE`), priority 100; exit clears the flags and the handle |
+| `0x00BA9180`, `0x00BA9290`, `0x00BA9340` | AvoidMiddleOverJump enter / slot 6 / exit | `0xA8` then `0xAB` (`+0x30`), the avoided handle kept; slot 6: with `+0x38` and a request pending, ground within 0.36 or grounded → Landing 100 |
+| `0x00BA9400` | AvoidSliding enter | `0x2C`, layer 4 off, `+0x4170` = 1 |
+| `0x00BA9690`, `0x00BA97C0` | CatLeap enter / post | layer unit `0xCA`, `+0x4170` = 1, launch `0x00D83250(2r + kConst+0x114, record 13 +0x5BC + r, |g|)` then fixed angle 50° speed 17; post: `0xCA` ends → `0xCB`; `0xCB` ends → `0xCC` with root flag 0x80 (`+0x44`); with `+0x40`: turn params from `+0x168` / `+0x16C`, the stick yaw, ground within 0.36 / grounded → Landing 100 |
+| `0x00BA9E10` | slide / dash foot pick | `0x00B8AFD0` foot (3 / 2) × the state's `+0x4C` (2 / 3) → units `0x3B` / `0x40` / `0x3C` / `0x41` |
+| `0x00BA9ED0` | dash gear change | units `0x40` / `0x41` "GearMax" else "GearMin" (`0x00A9F560`), layered `0x45` / `0x46` or `0x43` / `0x44` at ±(scaled) weight, blend 1/12; the min gear with `+0x94` also plays `0x4D` on layer 5 |
+| `0x00BAA3F0` | DiveRoll enter | `0x30`, collision off, layer 3 off, `+0x4170` = 1, turn params saved |
+| `0x00BAA570` | DownwardCliffOverJump slot 6 | with `+0x40`: ground within 0.36 / grounded → Landing priority 75 |
+| `0x00BAAA40` | FreeFall exit | clears the node's request fields, `+0x4170` = 0 |
+| `0x00BAB090`, `0x00BAB230` | HighOverJump enter / exit | `0xB3`, `+0x4170` = 1, collision off, gravity fields saved and zeroed, launch over record 9 (distance `+0x3F8`, height `+0x3FC` ≤ 3 m + radius), scale 0.5 with the wall < 1 m; exit restores |
+| `0x00BAB310` | idle stop unit pick (`0x00BAB440`) | after run (10), dash (0x23) or units `0x68` / `0x69` / `0x64` (run 2+ frames): foot 3 → layer `0x20` and 8, else `0x21` and 9; from 0x25 / 10: 10 / 11 by foot; else −1 |
+| `0x00BAB720` | Idle slot 6 | not grounded and no ground within `kNeedHeightFreeFall` → FreeFall 100 |
+| `0x00BAC720` | MiddleCatLeap enter | `+0x4170` = 1, turn params saved, record 8 values (`+0x394`, `+0x38C`, `+0x388`); `0xAD` then `0xAF`, or with `+0x3A8` `0xB1` scaled (`0x00A95FF0`); collision off |
+| `0x00BACBB0`, `0x00BACCC0`, `0x00BACE20` | MiddleWallPop enter / post / exit | `0xA9` with the motion scaled by (record 6 height `+0x31C` / `kBaseHeight… +0xD4`) and (1 − 2 × `+0x318`); collision off; at the end FreeFall (50) or Landing (50); from frame 5 the shadow scale (1, s, 1); exit resets it |
+| `0x00BACEE0`, `0x00BACF50`, `0x00BACFD0` | MostHighWallPop enter / execute / exit | `+0x4170` = 1; zero velocities; exit clears it |
+| `0x00BAD050` | NarrowScaffoldIdle enter | `0xD6`, `0x00A95FB0(0)`, collision off |
+
+### `0x00BAD100`–`0x00BB0460`: narrow scaffolds, Overcome (bridge / container / enemy / missile)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BAD100` | NarrowScaffoldIdle execute | velocities 0; stick inside the dead zone → unit `0xD6` (layer); else the stick in world (`0x00B8AE90` camera, `_DAT_01B7B920` / `_DAT_01B7B924`), for each of Raiden's ±forward / ±right whose dot with it > 0.5: a ray "narrow" (`0x0090B490`, layer `0x1A`) from 0.15 m (0.25 with pad bit 0x4000) to the side, 0.2 m up, 0.4 m down; a hit faces Raiden along it (`0x00B81BE0`), steps him 0.15 / 0.25 that way and snaps y to the hit; no hit at 0.15 retries at 0.05; none → `0xD6`; a body hit plays `0xD4` (`0xD5` with pad bit 0x4000); `0x00A95FB0(0)` |
+| `0x00BAE2B0` | NarrowScaffoldIdle exit | collision back |
+| `0x00BAE330`, `0x00BAE3E0` | NarrowScaffoldRun enter / execute | `0xD4`, collision off, `+0x4170` = 1; execute: stick released → NarrowScaffoldIdle (`0x1A`, 100); the four 0.15 m "narrow" rays push Raiden 0.05 m along a hit side through `vtable +0x70` |
+| `0x00BAEC70`, `0x00BAED20` | NarrowScaffoldWalk enter / execute | `0xD4`, collision off; the four 0.05 m rays (dot ≥ 0.5) turn (`0x00B81DF0`) and step 0.15 m; none or no stick → NarrowScaffoldIdle 100 |
+| `0x00BAF730` | OvercomeBridge execute | velocities 0; yaw toward the bridge point (`+0xCC` record `+0x50`); phase 0: direction to `+0x40`, object `0xF0033` told (`vtable +200(0)`), collision back when `0x00A54A60(time)`, path follow `0x00A581B0(…, 0.3, time)` moved through `vtable +0x6C` |
+| `0x00BAF9C0` | Overcome container / missile jump set-up (`0x00BAFC00`, `0x00BCC000`) | `+0x34` = 0; unit `0xB7` when the target is not ahead (dot ≤ ε) else `0xB8`; speed 0.5 on layer 0; jump height `+0x30` = 2 × (target y − y), at least 4; `0x00A937E0` |
+| `0x00BAFC00`, `0x00BAFCD0` | OvercomeContainer enter / exit | collision off, turn params saved, proxy off (`0x008E6C60(0)`), `0x00BAF9C0`; exit restores, proxy on, `0x00A93820` unless the request was 0x1E |
+| `0x00BAFDA0` | OvercomeEnemy (kind `0x20010`) set-up | `+0x40` = 1, `+0x44` = 1.6 / `kBaseHeightOfMiddleObstacle`, `0xA8` then `0xAB`, collision off |
+| `0x00BAFE60` | its slot 6 | with `+0x4C` and a request: ground within 0.36 / grounded → Landing 100 |
+| `0x00BAFF00` | OvercomeEnemy (kind `0x20030`) set-up | collision off, proxy off, turn params saved; the enemy's bone 7 height above Raiden → `+0x58`; unit `0xB5` at speed 0.25 |
+| `0x00BB0030` | its update (`0x00BCC1F0`) | yaw toward bone 7; after `0xB5` (`+0x5C` = 1): proxy on, `0x56`, the enemy accepting message 0x24 is told and Raiden attached (`0x00B7B380`); Raiden follows bone 7 (`vtable +0x6C` / `+0x88`); pad bit 0x40 steps `0x56` → `0x57` → `0x58` → `0x59`; `0x59` ends → Idle 100 |
+| `0x00BB0220`, `0x00BB0340`, `0x00BB03A0` | OvercomeEnemy enter / slot 6 / exit | `+0x5088` = 1, `+0x4170` = 1, turn params saved, the enemy from record `+0xC30`; kind `0x20010` → `0x00BAFDA0`, `0x20030` → `0x00BAFF00`; exit restores, proxy on |
+| `0x00BB0460` | OvercomeMissile enter | collision off, turn params saved, the missile from record `+0xB50`; target = its position + 0.5 m; `0xB7` / `0xB8` by side; launch `0x00D83250(6 m, radius + 3 m, |g|)` |
+
+### `0x00BB0730`–`0x00BB4850`: Overcome exits, slips, TwoStageJump, Uneven, wall grabs, Zangeki exits, event-QTE set-ups
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BB0730` | OvercomeMissile exit | collision back, turn params restored, `0x00A93820` unless the next request is 0x20 |
+| `0x00BB07F0`, `0x00BB0940`, `0x00BB0A00` | OvercomeTrainToTrain enter / post / exit | collision and proxy off, `0xB5` at speed 0.25, jump height = target y − y (`+0x30`), `0x00A937E0`; post: once `0xB7` / `0xB8` / `0xB5` ends the proxy is back and Dash (0xA, 100) is requested; exit restores |
+| `0x00BB0AD0` | QuickDash enter | `+0x70` = 0, `+0x5074` = 0, turn params saved, layer unit `0x39` |
+| `0x00BB17C0` | Sliding enter | `0x2C`, layer 4 off, `+0x4170` = 1 |
+| `0x00BB19A0` | SlipFall execute | velocities 0; nudged 0.1 m forward each frame for the first 1/12 s, then 0.1 m along the right vector and 0.05 m forward |
+| `0x00BB1B00`, `0x00BB1D40` | SlipFall / SlipLanding post | FreeFall (100) when not grounded and no ground within `kNeedHeightFreeFall`; Landing (100) when grounded or ground ≤ 0.36 |
+| `0x00BB1BE0`, `0x00BB1C90` | SlipLanding enter / execute | `0x2C`, layer 4 off; execute: the stick yaw, turn params `+0x24` / `+0x20` (deg), velocities 0 |
+| `0x00BB2030`, `0x00BB2140` | TwoStageJump enter / exit | `0xBA` at motion scale (record 11 `+0x4D8` / 2, 1, same), collision off; exit restores |
+| `0x00BB21F0` | UnevenCliffOverJump enter | `+0x4170` = 1; record 4: scale y = `+0x1CC` / `kConst +0x9C`, z = `+0x1C8` / `kConst +0x90`, speed 1 / z (≥ 0.8); with the ledge edge `+0x4250` < 0.5: `0x9F` scaled and collision off; else `0x9E` with z from (`+0x1C8` − 0.5); next unit `0xA0`, `0xA1` when the far side is high (`+0x1D8`) and `+0x1D4` > 2 |
+| `0x00BB23E0` | UnevenCliffOverJump slot 6 | in `0xA0` from frame 20 with a request pending: `0x00B7E530` or ground ≤ 0.25 → Landing 50 |
+| `0x00BB2720`, `0x00BB2870` | WallEdgeGrab From Below / Over enter | `+0x38` = 0, unit `0xC5` / `0xC4` (`60E1` / `60E0`), collision off, `+0x4170` = 1 |
+| `0x00BB29C0` | WallPop enter | `0xC0` (`60D0`), `0xC1` (`60D1`) when the wall is higher than 2 m; collision off; `+0x507C` = 1 (one wall pop per air time); `+0x4170` = 1; the free-run button held → layer `0x22` off |
+| `0x00BB2BC0` | ZangekiCut exit | the time scales back (`0x00E35DE0`, 0.05) from `+0x34` / `+0x38`; parked hit stop restored (`+0x7C`); work `+0x2F8` / `+0x3E4` = 0; the four slot listeners (`+0x1F4` / `+0x1F8` / `+0x1FC` / `+0x200`, events 0x13 / 0x14 / 0x1D / 0x12) unregistered (`0x00D8A1D0`) and freed; the cut-plane globals `DAT_01D61850..DAT_01D6192C` reset (`_DAT_01D61928` = 10) |
+| `0x00BB2E30` | ZangekiDatsuJump exit | `+0x3C` = −1, `DAT_01DC08BC` / `DAT_01DC08D4` = 0, work `+0x2F4` = 0, `DAT_01BEA060 &= ~0x2000400`, `0x00DA8810(0)`, shake off; the held enemy re-parented (`0x0093BDD0`) and its effect `0x6F` off; `0x00DA0D70` |
+| `0x00BB3420` | ZangekiDatsuShort exit | time scale back (10), as above, `DAT_01BEA060 &= ~0x400`, proxy layer 6, proxy on, collision back, work `+0x188` = 0, proxy teleported to Raiden, `vtable +0x314`, velocities (0, 0, 0, 1), work `+0x3EC` = 0 |
+| `0x00BB35C0`, `0x00BB3640`, `0x00BB37C0`, `0x00BB38D0`, `0x00BB3B50`, `0x00BB3CA0`, `0x00BB3E30`, `0x00BB3F80`, `0x00BB40F0`, `0x00BB4240`, `0x00BB4470`, `0x00BB4700`, `0x00BB4850`, `0x00BB3700`, `0x00BB39D0`, `0x00BB3A90`, `0x00BB43B0`, `0x00BB5240`, `0x00BB55E0`, `0x00BB4560`, `0x00BB4630`, `0x00BB49C0`, `0x00BB4BA0` | per-event set-ups of the event QTE (all called from `0x00BE2090`) | each takes the event's target handle into `+0x30`, velocities 0, proxy layer `0x1F` (or 4), then places Raiden through the target's `vtable +0x7C` (log `DAT_016A2428` / `2470` / `24B8` / `2500` / `2548` when missing) and plays Raiden's event unit (`0x00AA4520`): `0x348`, `0x338` (target kind `0x20170` → `0x005CA330(1.5)`), `0x194`, `0x126`, `0x128`, `0x85`, `0x7C`; camera pitch `0x00B8BB40` (0 or −20°), shakes 10 / 30; work `+0x5D4` = 1; `0x00BB3640` keeps `+0x91C`, bone `0x720`, `_DAT_01BEA9A0` = 1; `0x00BB37C0` stores Raiden's position in work `+0x360`; `0x00BB38D0` the target's id `+0x1DC`; the `0x00BB3700` group only turns the effect off, keeps the handle, zeroes the velocity, proxy layer `0x1F`; the `0x00BB4560` group also keeps the yaw in `+0x1B4` |
+
+### `0x00BB4C70`–`0x00BBB050`: event-QTE set-ups (cont.), Zangeki exits, parkour helpers, the Blade Mode slash blend
+
+The class `DAT_01B35260` is the Blade Mode camera (`0x005CA1A0` / `0x005CA1F0` / `0x005CA220` / `0x005CA2A0` / `0x005CA330` set its mode, up, angles, look and a time value).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BB4C70`, `0x00BB4D80`, `0x00BB4F80`, `0x00BB50E0`, `0x00BB5300`, `0x00BB53D0`, `0x00BB5510` | more event-QTE set-ups (`0x00BE2090`) | the target handle, velocities 0, proxy layer `0x1F`; Blade Mode camera value 2 / 20 (with up (0, 1, 0), pitch −5°, also kept in work `+0x3A0..+0x3BC`; Raiden drawn `+0xB74` = 1 and the target attached on bone `0x700`) / 7 (time scale and shake off, `0x00DC1270(0,0)`); facing the target through its `vtable +0x7C`; `+0x64` = 20°, or 10° with `+0x60` = −17° |
+| `0x00BB56A0` | ZangekiDatsu… release (`0x00C05F10`) | sound off (`0x00E22F10(0)`); without the target or with its `+0x87C`: hit stop off, proxy layer 6 and on, radius 0.35, heights 1.5 / 1.8, teleported, Fall (0xB, 100) requested, work `+0x324` = `+0x328`, `+0x32C` = 1 |
+| `0x00BB5830` | Blade Mode camera follow (the cut states) | from the root matrix's angles: a camera position 1.5 m along the view on work `+0x374` (halved for state 0x1D), rotated by the cut angle; the target camera's `vtable +0x6C` / `+0x88` get the position / angles |
+| `0x00BB5E40` | ZangekiHold exit | restores the slowed groups (`0x00E35DE0`): `+0x3C` (10, or `0x00808650` in state 0xC with `+0x40C8` = 8), `+0x40` (0), `+0x44` (10); all −1 |
+| `0x00BB60C3`, `0x00BB6273`, `0x00BB6433`, `0x00BB65F3`, `0x00BB67B3` | button-cut direction cases (switch at `0x00BB60B0`..) | the cutter object (`0x20600`) plays `0xF2` / `0xF4` / `0xF6` / `0xF3` / `0xF5` (speed from the class `DAT_01B351A0` when present, `0x0059FA90`); work `+0x3F8` (cut angle) = 0 / 315 / 270 / 45 / 90 degrees, `+0x2F8` = 1 |
+| `0x00BB6A70` | ZangekiIdle exit | with `+0x40C8` = 8 the slowed group `+0x34` restored (10) |
+| `0x00BB6B30` | ZangekiIntercept exit | `+0x40C8` = 0, hit stop 0, work `+0x2FC` = 0, Blade Mode camera value 1; with `+0x38` `0x005EDC60(3.0)` on work `+0x38C` / `+0x390` |
+| `0x00BB8640`, `0x00BB88D0` | ZangekiTate / ZangekiYoko exit | time groups back (0.05), work `+0x3C0` = 0, `+0x314` (Tate) / `+0x30C` (Yoko) = 1, `+0x2F8` = 0, parked hit stop restored, `+0x3E4` = 0, the four slot listeners freed, action 0 for the two targets |
+| `0x00BB91F0` | parkour early end | collision back; no ground within 0.36 and not grounded → FreeFall (0xE, 100) with the node's velocity copied from `+0x560`; else Landing (0x13, 100) |
+| `0x00BB92F0` | WallPop pre-move (from `0x00BD3620`) | collision off, velocity 0, moved (0, 0, wall distance − 0.75 (0.5 with `+0x41E0`)) along the facing (`0x00A8BDD0`, `vtable +0x70`), layer-0 root flag 0x80 |
+| `0x00BB93E0` | WallEdgeGrabFromOver pre-move | moved (0, wall height − `kAbosrbHeightOfWallEdgeGrabFromOver`, distance − `kAbsorbDistance…FromOver`) |
+| `0x00BB94D0` | WallEdgeGrabFromBelow pre-move | the same with the `…FromBelow` constants |
+| `0x00BB9840`, `0x00BB98C0` | 16-byte ring list: drop the oldest / push with drop when full | (`+0x178` list; `vtable +8` push) |
+| `0x00BB9B10` | Blade Mode slash blend (`0x00BD3AF0`) | "AirSlash" (air) or "GroundSlash" blend set (`0x00A9F560`, 0.05) of ten units at the cut angles 1°, 0°, 45°, 90°, 135°, 180°, −179°, −135°, −90°, −45°: air `0x124`, `0x11C`, `0x121`, `0x11E`, `0x11F`, `0x123`, `0x11B`, `0x122`, `0x11D`, `0x120`; ground `0xFA`, `0xF2`, `0xF7`, `0xF4`, `0xF5`, `0xF9`, `0xF1`, `0xF8`, `0xF3`, `0xF6`; the blend input = (cut angle + 90°) in degrees, wrapped, nudged off 0 to 1, and to ±180 near the seam (±160°..±180°) |
+| `0x00BBB050` | Blade Mode camera on the target (Chance) | from the root's angles: look offset (0, height × 1.35 above Raiden) at yaw (cut angle + 90°) and distance work `+0x374` (or the event's `_DAT_01D618B4` / `_DAT_01D618B8` with `+0x568`); `0x005CA2A0`; camera `+0x8D0` = 1, `+0x8D4` = 10; mode 1 unless work `+0x528` |
 <!-- raiden-pass:end -->
