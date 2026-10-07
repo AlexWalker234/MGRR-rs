@@ -319,6 +319,26 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
+### Deflected rounds' hit effect
+
+The ninja run's deflect calls Raiden's hit relay with flag 2; the hit
+effect takes the bullet's `EffectAttr` call (`EffectBullet.bxm`
+`AttrCallId`, BulletId 25 → 1286) with attribute 230: core EST 66 (the
+port drew core 52, a full-screen flare, before). `enemy/gun.rs`
+`deflect_fx` / `wall_fx`, `player/fx.rs` `AttrTable::hit`.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00A8CDE0` | Pl0000 vtable `+0x198`: hit-landed relay (own `+0x19C`, attacker `+0x1A4`) | partial | the attacker's (bullet's) side not modelled |
+| `0x00B94DA0` | Pl0000 `+0x19C`: lock-on marker `0x00B7B380`, hit effect | partial | marker not |
+| `0x00AA07C0` | hit effect request: attribute 230 for flags 2 / 4 / 0x200 / 0x40000 / 0x80000, 231 for 8, call = record `+0x84`, at record `+0x100` in the record's frame | translated | the record frame = the round's direction (*inferred*) |
+| `0x009EC4B0` | request → `0x009E5FD0` → effect | partial | stage remap, repeat limit not |
+| `0x009E5FD0` | `AttrList` attribute → category (else `_All`), else `AttrAll` | partial | `AttrTable::hit` |
+| `0x009E5D90` | effect matrix from the request, scale 1 | partial | |
+
+The rounds on the stage use call 1286 on the surface's attribute (concrete →
+core 32): *inferred* path, the pool round's stage hit was not traced.
+
 ### Dropped spines and the triggers' enemy messages
 
 | Address | Name | Status | Rust / notes |

@@ -2332,12 +2332,12 @@
 0x009DF6D0	not started	
 0x009DF740	not started	
 0x009E02A0	not started	
-0x009E5D90	not started	
+0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	not started	
-0x009E5FD0	not started	
+0x009E5FD0	partial	EffectAttr lookup: AttrList attr → category / _All, else AttrAll (player/fx.rs AttrTable::hit); repeat limit not
 0x009E7B70	not started	
 0x009E85D0	not started	
-0x009EC4B0	not started	
+0x009EC4B0	partial	hit effect request → attr table → spawn (gun.rs deflect_fx); stage remap, limits not
 0x009EC6B0	not started	
 0x009F79C0	not started	
 0x009F7A90	not started	
@@ -3136,7 +3136,7 @@
 0x00A8CD60	not started	
 0x00A8CDA0	not started	
 0x00A8CDB0	not started	
-0x00A8CDE0	not started	
+0x00A8CDE0	partial	hit-landed relay: own +0x19C, attacker +0x1A4 (deflect path)
 0x00A8CE60	not started	
 0x00A8CE70	not started	
 0x00A8CE80	not started	
@@ -3447,7 +3447,7 @@
 0x00A9F7D0	not started	
 0x00A9F890	not started	
 0x00A9F960	translated	
-0x00AA07C0	not started	
+0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	not started	
 0x00AA09C0	not started	
 0x00AA0BA0	not started	
@@ -5555,7 +5555,7 @@
 0x00B94C10	not started	
 0x00B94D20	not started	
 0x00B94D60	not started	
-0x00B94DA0	not started	
+0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
 0x00B94ED0	not started	
 0x00B94FC0	not started	
 0x00B95140	not started	
