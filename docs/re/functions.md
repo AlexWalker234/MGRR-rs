@@ -1332,7 +1332,7 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
-| `0x00A3AB10` | final composite | not started | |
+| `0x00A3AB10` | final composite | replaced | |
 | `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets; kido passes) | not started | |
 | `0x00EB0A90` | glare blur / accumulate step | not started | |
 | `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | not started | |
