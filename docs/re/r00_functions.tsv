@@ -14,12 +14,32 @@
 0x004020E0	not started	
 0x004025B0	not started	
 0x004027C0	not started	
+0x00402820	not started	RAY's roof props: Ba0012 startup
+0x00403440	not started	RAY's roof props: Ba0012 action 0
+0x00403490	not started	RAY's roof props: Ba0012 action 3
+0x00403910	not started	RAY's roof props: Ba0012 teardown
 0x004039A0	not started	
+0x00403A90	not started	RAY's roof props: Ba0012 hit records
+0x00403C70	not started	RAY's roof props: Ba0012 hits
+0x00403E30	not started	RAY's roof props: Ba0012 action 1
+0x00403F10	not started	RAY's roof props: Ba0012 action 2
+0x00404180	not started	RAY's roof props: Ba0012 update
+0x00404610	translated	RAY's roof props: Ba0017 teardown
+0x00404670	translated	RAY's roof props: Ba0017 fall request
+0x00404680	translated	RAY's roof props: bone pull
+0x00404740	partial	RAY's roof props: Ba0017 startup
+0x00404800	translated	RAY's roof props: Ba0017 action 1, the fall
+0x00404990	translated	RAY's roof props: Ba0017 reset
+0x00404A80	partial	RAY's roof props: Ba0017 hits
+0x00404AA0	translated	RAY's roof props: Ba0017 update
 0x00404B90	not started	
 0x00404BD0	not started	
 0x00405140	not started	
 0x00405230	not started	
 0x004055E0	not started	
+0x004056B0	partial	RAY's roof props: Ba0105 event
+0x00405740	translated	RAY's roof props: Ba0105 startup
+0x00405790	translated	RAY's roof props: Ba0105 teardown
 0x004066F0	not started	
 0x00406760	not started	
 0x00407B10	not started	
@@ -514,8 +534,8 @@
 0x0043E890	not started	
 0x0043F390	not started	
 0x0043F5B0	not started	
-0x0043F830	not started	
-0x0043F860	not started	
+0x0043F830	translated	Enemy cutting: CutInfo / box states
+0x0043F860	translated	Enemy cutting: CutInfo / box states
 0x0043F8F0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x0043FA90	not started	
 0x0043FE30	translated	
@@ -794,8 +814,10 @@
 0x005DC340	not started	
 0x005DD9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005DDA00	partial	Blade Mode cutter / debris: BehaviorDebrisBase update
+0x005DDE10	partial	Blade Mode cutter / debris: BehaviorDebrisObject update
 0x005DE320	not started	
 0x005DF3A0	partial	Blade Mode cutter / debris: BehaviorDebrisBase startup
+0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
 0x005E1730	not started	
 0x005E1820	not started	
 0x005E1870	partial	Blade Mode cutter / debris: debris activation push
@@ -857,6 +879,7 @@
 0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
+0x005EDD30	partial	Blade Mode cutter / debris: Pl001c startup
 0x005EE210	not started	
 0x005EE240	not started	
 0x005EE270	not started	
@@ -865,6 +888,10 @@
 0x005EE300	not started	
 0x005EE330	translated	Blade Mode cutter / debris: blade: arm the cutter
 0x005EE3D0	not started	
+0x005EE4D0	partial	Blade Mode cutter / debris: Pl001c action 1
+0x005EFA10	not started	Blade Mode cutter / debris: Pl001c hit callback
+0x005EFB40	partial	Blade Mode cutter / debris: Pl001c update
+0x005EFBF0	partial	Blade Mode cutter / debris: Pl001c attack volumes
 0x005F1330	not started	
 0x005F4370	not started	
 0x005F4730	not started	
@@ -2214,6 +2241,9 @@
 0x00974A40	not started	
 0x00974AA0	not started	
 0x00974AE0	not started	
+0x00976700	partial	Enemy cutting: pieces → main piece
+0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
+0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
 0x009793A0	not started	
 0x00979550	not started	
 0x00979970	not started	
@@ -2587,12 +2617,12 @@
 0x00A0F9D0	not started	
 0x00A0FD00	not started	
 0x00A0FFD0	not started	
-0x00A10000	not started	
-0x00A10040	not started	
-0x00A101D0	not started	
-0x00A10300	not started	
-0x00A10470	not started	
-0x00A105C0	not started	
+0x00A10000	translated	Enemy cutting: CutInfo / box states
+0x00A10040	translated	Enemy cutting: CutInfo / box states
+0x00A101D0	translated	Enemy cutting: CutInfo / box states
+0x00A10300	translated	Enemy cutting: CutInfo / box states
+0x00A10470	translated	Enemy cutting: CutInfo / box states
+0x00A105C0	translated	Enemy cutting: CutInfo / box states
 0x00A10850	not started	
 0x00A10920	not started	
 0x00A10A00	not started	
@@ -2691,12 +2721,14 @@
 0x00A1A330	not started	
 0x00A1A400	not started	
 0x00A1A480	not started	
+0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
 0x00A1ABE0	not started	
 0x00A1AC70	not started	
 0x00A1AD60	not started	
 0x00A1AF00	not started	
-0x00A1B020	not started	
+0x00A1B020	partial	Enemy cutting: cut permission
 0x00A1B0B0	not started	
+0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
 0x00A1BD80	not started	
 0x00A1BDD0	not started	
 0x00A1BEF0	not started	
@@ -2704,6 +2736,10 @@
 0x00A1C110	not started	
 0x00A1C2F0	not started	
 0x00A1C430	not started	
+0x00A1C5B0	not started	Blade Mode cutter / debris: ModelCutCtrl_callCutFaceEffect
+0x00A1C790	not started	Blade Mode cutter / debris: cut faces → effects / parents
+0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
+0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	not started	
 0x00A1D280	not started	
 0x00A1D2D0	not started	
@@ -3262,7 +3298,7 @@
 0x00A91C40	not started	
 0x00A91C60	not started	
 0x00A91CA0	not started	
-0x00A91D70	not started	
+0x00A91D70	translated	Enemy cutting: CutInfo / box states
 0x00A91E10	not started	
 0x00A91E90	not started	
 0x00A924A0	not started	
@@ -3465,7 +3501,7 @@
 0x00A9F710	not started	
 0x00A9F760	not started	
 0x00A9F7D0	not started	
-0x00A9F890	not started	
+0x00A9F890	partial	Enemy cutting: cut permission
 0x00A9F960	translated	
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	not started	
@@ -3596,6 +3632,12 @@
 0x00AAF200	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAF210	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00AAF310	not started	
+0x00AAFF30	not started	RAY's roof props: Ba0012 ctor
+0x00AAFF90	not started	RAY's roof props: Ba0012 type
+0x00AB0040	translated	RAY's roof props: Ba0017 ctor
+0x00AB0080	translated	RAY's roof props: Ba0017 type
+0x00AB1310	translated	RAY's roof props: Ba0105 ctor
+0x00AB1330	translated	RAY's roof props: Ba0105 type
 0x00AB41D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB41E0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB41F0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -3618,6 +3660,9 @@
 0x00AB7D10	not started	
 0x00AB7D80	not started	
 0x00AB84C0	not started	
+0x00AB8D90	not started	RAY's roof props: Ba0012 destructor
+0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
+0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
 0x00ABA170	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA870	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA990	not started	
@@ -3739,7 +3784,7 @@
 0x00AC8570	not started	
 0x00AC85C0	not started	
 0x00AC8660	not started	
-0x00AC8710	not started	
+0x00AC8710	partial	Enemy cutting: kill registration
 0x00AC87B0	not started	
 0x00AC8930	not started	
 0x00AC89D0	not started	
@@ -3753,7 +3798,7 @@
 0x00AC8BB0	not started	
 0x00AC8BE0	not started	
 0x00AC8C70	not started	
-0x00AC8CD0	not started	
+0x00AC8CD0	partial	Enemy cutting: cut permission
 0x00AC8D00	not started	
 0x00AC8D40	not started	
 0x00AC8D80	not started	
@@ -3836,7 +3881,7 @@
 0x00ACF0B0	not started	
 0x00ACF150	not started	
 0x00ACF190	not started	
-0x00ACF1D0	not started	
+0x00ACF1D0	partial	Enemy cutting: pieces → main piece
 0x00ACF600	not started	
 0x00ACF6E0	partial	items (enemy drops)
 0x00ACF8B0	partial	
@@ -4208,11 +4253,11 @@
 0x00B2F6C0	not started	
 0x00B2F6E0	not started	
 0x00B2F770	not started	
-0x00B2F830	not started	
+0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
 0x00B2F940	not started	
 0x00B2FA30	not started	
-0x00B2FAA0	not started	
-0x00B2FB40	not started	
+0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
+0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FBF0	not started	
 0x00B2FC20	not started	
 0x00B2FD20	not started	
@@ -4282,7 +4327,7 @@
 0x00B34F30	not started	
 0x00B34FD0	not started	
 0x00B35070	not started	
-0x00B353C0	not started	
+0x00B353C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B354B0	not started	
 0x00B35500	not started	
 0x00B35560	not started	
@@ -4291,7 +4336,7 @@
 0x00B356F0	not started	
 0x00B358D0	not started	
 0x00B359E0	not started	
-0x00B35B80	not started	
+0x00B35B80	partial	Enemy cutting: cut permission
 0x00B36020	not started	
 0x00B36870	not started	
 0x00B36970	not started	
@@ -4322,8 +4367,8 @@
 0x00B38F10	not started	
 0x00B390F0	not started	
 0x00B39250	not started	
-0x00B392C0	not started	
-0x00B39E70	not started	
+0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
+0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39F00	not started	
 0x00B3A190	not started	
 0x00B3A290	not started	
@@ -4384,8 +4429,8 @@
 0x00B3EBE0	not started	
 0x00B3ECC0	not started	
 0x00B3ED70	not started	
-0x00B3EE20	not started	
-0x00B3F0B0	not started	
+0x00B3EE20	translated	Enemy cutting: Em0010 cut reactions
+0x00B3F0B0	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F320	not started	
 0x00B3F750	not started	
 0x00B3F940	partial	items (enemy drops)
@@ -4515,7 +4560,7 @@
 0x00B4C320	not started	
 0x00B4C390	not started	
 0x00B4C3F0	not started	
-0x00B4C530	not started	
+0x00B4C530	translated	Enemy cutting: Em0010 cut reactions
 0x00B4C8D0	not started	
 0x00B4CCB0	not started	
 0x00B4CCE0	not started	
@@ -6264,7 +6309,12 @@
 0x00C1A4B0	not started	
 0x00C1A530	not started	
 0x00C1AE60	not started	
+0x00C1B070	translated	Game work: chain counters
 0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
+0x00C1B650	translated	Game work: chain counters
+0x00C1B6E0	translated	Game work: chain counters
+0x00C1B7F0	translated	Game work: chain counters
+0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
 0x00C1BD10	not started	
 0x00C1BD80	not started	
@@ -6327,6 +6377,8 @@
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	not started	
 0x00C2B5F0	translated	results: battle record scoring (results::score)
+0x00C2C2D0	translated	Game work: chain counters
+0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
 0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
 0x00C2DDC0	not started	
@@ -6353,6 +6405,9 @@
 0x00C40800	not started	
 0x00C414C0	not started	
 0x00C420C0	not started	
+0x00C42A90	translated	Game work: chain counters
+0x00C42AA0	translated	Game work: chain counters
+0x00C42AB0	translated	Game work: chain counters
 0x00C44940	not started	
 0x00C450D0	not started	
 0x00C45FD0	not started	
@@ -6368,7 +6423,7 @@
 0x00C4C4E0	not started	
 0x00C4D100	not started	
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
-0x00C4D210	not R-00
+0x00C4D210	not R-00	
 0x00C4D2F0	not started	
 0x00C4D470	not started	
 0x00C4D5F0	not started	
@@ -6575,7 +6630,7 @@
 0x00CA12C0	not started	
 0x00CA3140	not started	
 0x00CA36D0	not started	
-0x00CA84A0	translated	UI: HUD number format (mgrr_ui::results::hud_number)
+0x00CA84A0	translated	Combat log: cChainCombo / hud0039
 0x00CAC330	not started	
 0x00CAC9D0	not started	
 0x00CACFB0	not started	
@@ -6599,6 +6654,8 @@
 0x00CB3880	not started	
 0x00CB3890	not started	
 0x00CB3C20	not started	
+0x00CB5C60	partial	Combat log: cChainCombo / hud0039
+0x00CB5D80	translated	Combat log: cChainCombo / hud0039
 0x00CB5F10	not started	
 0x00CB6470	not started	
 0x00CB68B0	not started	
@@ -6657,6 +6714,7 @@
 0x00CE4C50	not started	
 0x00CEAA00	not started	
 0x00CEAA60	not started	
+0x00CEAD40	partial	Combat log: cChainCombo / hud0039
 0x00CECDA0	not started	
 0x00CECDD0	not started	
 0x00CF11C0	translated	results: cResultDispParts init (node ids)
@@ -6676,11 +6734,20 @@
 0x00D120F0	not started	
 0x00D12710	not started	
 0x00D12E40	not started	
+0x00D13210	translated	Combat log: cChainCombo / hud0039
+0x00D13620	translated	Combat log: cChainCombo / hud0039
+0x00D137D0	translated	Combat log: cChainCombo / hud0039
 0x00D15CF0	partial	results: panel rows (text reveal effects not ported)
 0x00D1E000	not started	
 0x00D20C90	not started	
 0x00D20CF0	not started	
+0x00D20FD0	translated	Combat log: cChainCombo / hud0039
+0x00D21060	translated	Combat log: cChainCombo / hud0039
 0x00D23540	not started	
+0x00D2A690	translated	Combat log: cChainCombo / hud0039
+0x00D2A6E0	partial	Combat log: cChainCombo / hud0039
+0x00D2AC60	partial	Combat log: cChainCombo / hud0039
+0x00D2B040	translated	Combat log: cChainCombo / hud0039
 0x00D32E00	translated	results: panel creation
 0x00D32E60	partial	results: cResultDispParts update (frame lines, follow not ported)
 0x00D334C0	partial	results: display driver (follow position not ported)
@@ -6695,6 +6762,7 @@
 0x00D4F0B0	not started	
 0x00D4F120	not started	
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
+0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D72650	not started	
 0x00D72670	not started	
 0x00D72970	not started	
@@ -16724,48 +16792,3 @@
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014B13F0	translated	enemies
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
-0x00AB0040	translated	RAY's roof props: Ba0017 ctor
-0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
-0x00AB0080	translated	RAY's roof props: Ba0017 type
-0x00404740	partial	RAY's roof props: Ba0017 startup
-0x00404610	translated	RAY's roof props: Ba0017 teardown
-0x00404A80	partial	RAY's roof props: Ba0017 hits
-0x00404AA0	translated	RAY's roof props: Ba0017 update
-0x00404800	translated	RAY's roof props: Ba0017 action 1, the fall
-0x00404680	translated	RAY's roof props: bone pull
-0x00404670	translated	RAY's roof props: Ba0017 fall request
-0x00404990	translated	RAY's roof props: Ba0017 reset
-0x00AAFF30	not started	RAY's roof props: Ba0012 ctor
-0x00AB8D90	not started	RAY's roof props: Ba0012 destructor
-0x00AAFF90	not started	RAY's roof props: Ba0012 type
-0x00402820	not started	RAY's roof props: Ba0012 startup
-0x00403910	not started	RAY's roof props: Ba0012 teardown
-0x00403C70	not started	RAY's roof props: Ba0012 hits
-0x00403A90	not started	RAY's roof props: Ba0012 hit records
-0x00404180	not started	RAY's roof props: Ba0012 update
-0x00403440	not started	RAY's roof props: Ba0012 action 0
-0x00403E30	not started	RAY's roof props: Ba0012 action 1
-0x00403F10	not started	RAY's roof props: Ba0012 action 2
-0x00403490	not started	RAY's roof props: Ba0012 action 3
-0x00AB1310	translated	RAY's roof props: Ba0105 ctor
-0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
-0x00AB1330	translated	RAY's roof props: Ba0105 type
-0x00405740	translated	RAY's roof props: Ba0105 startup
-0x00405790	translated	RAY's roof props: Ba0105 teardown
-0x004056B0	partial	RAY's roof props: Ba0105 event
-0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
-0x005EDD30	partial	Blade Mode cutter / debris: Pl001c startup
-0x005EFB40	partial	Blade Mode cutter / debris: Pl001c update
-0x005EE4D0	partial	Blade Mode cutter / debris: Pl001c action 1
-0x005EFBF0	partial	Blade Mode cutter / debris: Pl001c attack volumes
-0x005EFA10	not started	Blade Mode cutter / debris: Pl001c hit callback
-0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
-0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
-0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
-0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
-0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
-0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
-0x00A1C790	not started	Blade Mode cutter / debris: cut faces → effects / parents
-0x00A1C5B0	not started	Blade Mode cutter / debris: ModelCutCtrl_callCutFaceEffect
-0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
-0x005DDE10	partial	Blade Mode cutter / debris: BehaviorDebrisObject update

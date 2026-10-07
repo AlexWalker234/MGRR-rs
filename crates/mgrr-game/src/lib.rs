@@ -26,6 +26,7 @@ pub mod event_camera;
 pub mod follow_cam;
 pub mod fx;
 pub mod game;
+pub mod gamework;
 pub mod ingame;
 pub mod input;
 pub mod lockon_cam;

@@ -143,6 +143,8 @@ pub struct EnemyBody {
     pub files: ObjectFiles,
     pub wmb: Arc<Wmb>,
     pub hit_bodies: Vec<HitBody>,
+    /// `CutInfo.bxm` (soldiers' bodies).
+    pub cut_info: Option<Arc<super::cutinfo::CutInfo>>,
 }
 
 pub type SoldierBody = EnemyBody;
@@ -154,9 +156,11 @@ impl EnemyBody {
         let (wmb, _) = files.model()?;
         let dat = Dat::parse(&files.dat)?;
         let hit = dat.get(&format!("{name}_col.hkx")).map(hit_bodies).transpose()?.unwrap_or_default();
+        // The cut regions (`0x00A105C0`; `enemy::cutinfo`).
+        let cut_info = dat.get("CutInfo.bxm").and_then(|d| super::cutinfo::CutInfo::parse(d).ok()).map(Arc::new);
         drop(dat);
         info!("{name}: {} bones, {} meshes, {} hit bodies", wmb.bones.len(), wmb.meshes.len(), hit.len());
-        Ok(EnemyBody { id, name, files, wmb: Arc::new(wmb), hit_bodies: hit })
+        Ok(EnemyBody { id, name, files, wmb: Arc::new(wmb), hit_bodies: hit, cut_info })
     }
 }
 

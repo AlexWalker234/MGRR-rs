@@ -196,6 +196,8 @@ pub struct UiState {
     pub checkpoint: Option<mgrr_ui::checkpoint::CheckpointDisp>,
     /// "COMBAT RESULTS" while the battle results are displayed.
     pub results: Option<mgrr_ui::results::ResultPanel>,
+    /// The combat log (`cChainCombo`, `hud0039`), fed by `GameWork`.
+    pub chain: Option<mgrr_ui::chain::ChainCombo>,
 }
 
 impl UiState {
@@ -237,6 +239,7 @@ impl UiState {
             gameover: None,
             checkpoint: None,
             results: None,
+            chain: None,
         })
     }
 
@@ -398,6 +401,7 @@ impl UiState {
                 None
             }
         };
+        self.chain = Some(mgrr_ui::chain::ChainCombo::new());
         self.next_key = 0;
         self.hud_time = 0.0;
         Ok(())
@@ -418,6 +422,7 @@ impl UiState {
         self.gameover = None;
         self.checkpoint = None;
         self.results = None;
+        self.chain = None;
         self.hud_alpha = 1.0;
     }
 
@@ -501,6 +506,9 @@ impl UiState {
         if self.event_fade[3] > 0.0 {
             list.rect(UiTexture::WHITE, UiBlend::Alpha, UiTexMode::Rgba, [0.0, 0.0, 1280.0, 720.0], [0.0, 0.0, 1.0, 1.0], self.event_fade);
         }
+        if let Some(c) = &self.chain {
+            misses += c.draw(&self.lib, list);
+        }
         if let Some(c) = &self.checkpoint {
             misses += c.draw(&self.lib, list);
         }
@@ -520,6 +528,20 @@ impl UiState {
         if misses > 0 {
             debug!("UI: {misses} unresolved atlas entries / textures");
         }
+    }
+}
+
+/// The combat log's frame (`0x00D2B040`) from the game work's chain.
+fn update_chain(mut ui: ResMut<UiState>, work: Option<Res<crate::gamework::GameWork>>, paused: Res<menus::Paused>) {
+    if paused.0 {
+        return;
+    }
+    let ui = &mut *ui;
+    let Some(w) = work else { return };
+    let Some(c) = ui.chain.as_mut() else { return };
+    if let Err(e) = c.update(&ui.lib, w.chain(), [w.hits, w.parts, w.kills]) {
+        warn!("combat log: {e:#}");
+        ui.chain = None;
     }
 }
 
@@ -545,7 +567,7 @@ impl Plugin for UiPlugin {
             // Pause / game over stop the world, not the UI and the sound.
             .configure_sets(FixedUpdate, (GameSet::Objects, GameSet::Motion, GameSet::Effects, GameSet::Collision, GameSet::Camera).run_if(menus::not_paused))
             .add_plugins(render::UiRenderPlugin)
-            .add_systems(FixedUpdate, (menus::menus_tick, update_hud, menus::gauge_electricity).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (menus::menus_tick, update_hud, menus::gauge_electricity, update_chain).chain().in_set(GameSet::Ui).run_if(in_state(AppState::InGame)))
             .add_systems(OnEnter(AppState::InGame), |mut p: ResMut<menus::Paused>, mut d: ResMut<menus::Death>| {
                 p.0 = false;
                 d.0 = None;

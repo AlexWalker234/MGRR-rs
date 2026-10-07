@@ -29,6 +29,8 @@ pub struct CutSource {
     pub draws: Vec<(usize, Option<usize>, u32, String)>,
     pub materials: Vec<Handle<D3dMaterial>>,
     pub css: Option<usize>,
+    /// The body's cut regions (`enemy::cutinfo`).
+    pub cut_info: Option<Arc<super::cutinfo::CutInfo>>,
 }
 
 impl CutSource {
@@ -42,13 +44,19 @@ impl CutSource {
             let bone_set = wmb.batch_data[0].iter().find(|b| b.batch as usize == d.batch && b.mesh as usize == d.mesh_index).and_then(|b| (b.bone_set != 0xFFFF).then_some(b.bone_set as usize));
             draws.push((d.batch, bone_set, d.material as u32, mesh));
         }
-        CutSource { name, wmb: Arc::new(wmb.clone()), draws, materials: model.materials.clone(), css: mgrr_cut::wmb::cut_surface_material(wmb) }
+        CutSource { name, wmb: Arc::new(wmb.clone()), draws, materials: model.materials.clone(), css: mgrr_cut::wmb::cut_surface_material(wmb), cut_info: None }
     }
 
     /// The body at a pose (`world` = the skeleton's model-space bone
     /// matrices) as one cut mesh in model space; only meshes `visible` keeps.
     pub fn bake(&self, world: &[Mat4], visible: impl Fn(&str) -> bool) -> CutMesh {
+        self.bake_with_bind(world, visible).0
+    }
+
+    /// As `bake`, with each vertex's bind-pose position (model space).
+    pub fn bake_with_bind(&self, world: &[Mat4], visible: impl Fn(&str) -> bool) -> (CutMesh, Vec<Vec3>) {
         let wmb = &self.wmb;
+        let mut bind = Vec::new();
         let skin: Vec<Mat4> = wmb.bones.iter().enumerate().map(|(i, b)| world.get(i).copied().unwrap_or(Mat4::IDENTITY) * Mat4::from_translation(-Vec3::from(b.world_position))).collect();
         let mut mesh = CutMesh::default();
         for (batch, bone_set, material, name) in &self.draws {
@@ -59,6 +67,7 @@ impl CutSource {
             let (Some(verts), Some(idx)) = (wmb.batch_vertices(b), wmb.batch_indices(b)) else { continue };
             let base = mesh.vertices.len() as u32;
             let set = bone_set.and_then(|s| wmb.bone_sets.get(s));
+            bind.extend(verts.iter().map(|v| Vec3::from(v.position)));
             mesh.vertices.extend(verts.iter().map(|v| {
                 let m = match set {
                     Some(set) => {
@@ -101,7 +110,7 @@ impl CutSource {
                 }
             }
         }
-        mesh
+        (mesh, bind)
     }
 
     /// A `CutModel` for the pieces (the soldier's materials, its `css`).
@@ -157,7 +166,7 @@ mod tests {
         let mut world = Vec::new();
         skel.world_matrices(&skel.bind_pose(), &mut world);
         let model = GameModel::default();
-        let mut src = CutSource { name: "em0142".into(), wmb: Arc::new(wmb.clone()), draws: Vec::new(), materials: model.materials.clone(), css: None };
+        let mut src = CutSource { name: "em0142".into(), wmb: Arc::new(wmb.clone()), draws: Vec::new(), materials: model.materials.clone(), css: None, cut_info: None };
         for (bi, bd) in wmb.batch_data[0].iter().enumerate() {
             let _ = bi;
             src.draws.push((bd.batch as usize, (bd.bone_set != 0xFFFF).then_some(bd.bone_set as usize), bd.material as u32, wmb.meshes[bd.mesh as usize].name.clone()));
@@ -166,5 +175,49 @@ mod tests {
         let (lo, hi) = mesh.bounds().unwrap();
         // Standing ~1.9 m tall around the origin.
         assert!(lo.y > -0.2 && hi.y > 1.5 && hi.y < 2.2, "{lo:?} {hi:?}");
+    }
+
+    /// `em0142`'s `CutInfo` against its bind pose: a plane through the
+    /// right forearm takes the forearm (kind 7), one through the chest kills
+    /// (a death kind for the main piece), one through the right shin takes
+    /// the lower leg (kind 9).
+    #[test]
+    #[ignore]
+    fn cutinfo_judges_bind_pose_cuts() {
+        use crate::enemy::cutinfo::*;
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let files = mgrr_vfs::object::ObjectFiles::load(&vfs, "em/em0142.dat").unwrap();
+        let dat = mgrr_formats::dat::Dat::parse(&files.dat).unwrap();
+        let info = CutInfo::parse(dat.get("CutInfo.bxm").unwrap()).unwrap();
+        assert_eq!(info.boxes.len(), 40);
+        let (wmb, _) = files.model().unwrap();
+        let skel = mgrr_anim::Skeleton::from_wmb(&wmb);
+        let mut world = Vec::new();
+        skel.world_matrices(&skel.bind_pose(), &mut world);
+        let model = GameModel::default();
+        let mut src = CutSource { name: "em0142".into(), wmb: Arc::new(wmb.clone()), draws: Vec::new(), materials: model.materials.clone(), css: None, cut_info: None };
+        for bd in wmb.batch_data[0].iter() {
+            src.draws.push((bd.batch as usize, (bd.bone_set != 0xFFFF).then_some(bd.bone_set as usize), bd.material as u32, wmb.meshes[bd.mesh as usize].name.clone()));
+        }
+        let (mesh, bind) = src.bake_with_bind(&world, |n| crate::enemy::soldier_mesh_visible(n, true));
+        let masks: Vec<u64> = bind.iter().map(|p| info.mask_of(*p)).collect();
+        let ctx = EvalContext { kind_4d: true, ..Default::default() };
+        let judge = |normal: Vec3, d: f32| {
+            let above: Vec<bool> = mesh.vertices.iter().map(|v| v.position.dot(normal) - d >= 0.0).collect();
+            let states = BoxStates::whole(&info).split(&masks, &above);
+            let evals = [evaluate(&states[0], &ctx), evaluate(&states[1], &ctx)];
+            let m = main_piece(&evals, &states).expect("a body piece");
+            (evals[m], lost_segments(&states[m]))
+        };
+        // Right forearm (x -0.44 .. -0.74): the main piece is the +x side.
+        let (e, lost) = judge(Vec3::X, -0.6);
+        assert_eq!((e.class, e.kind), (PieceClass::Body, 7), "{e:?}");
+        assert_eq!(lost, vec!["R_arm_B"]);
+        // Through the chest.
+        let (e, _) = judge(Vec3::Y, 1.3);
+        assert_eq!(reaction(e.kind), CutReaction::Death, "{e:?}");
+        // Right shin (y 0.105 .. 0.555, x < 0): a plane across it at 0.3 m.
+        let (e, lost) = judge(Vec3::Y, 0.3);
+        assert!(matches!(e.kind, 4 | 5 | 8 | 9), "{e:?} {lost:?}");
     }
 }

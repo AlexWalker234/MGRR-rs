@@ -17,6 +17,7 @@ pub mod assets;
 pub mod brain;
 pub mod caution;
 pub mod cut;
+pub mod cutinfo;
 pub mod em0010;
 pub mod em0020;
 pub mod em0030;
@@ -87,6 +88,8 @@ pub struct Enemy {
     /// A Zandatsu gut was taken out of it (`+0xBFC`, set by `0x00C5F540`):
     /// no item drop then (`0x00ACF6E0`).
     pub gut_taken: bool,
+    /// Counted as a kill by the game work (`0x00AC8710` registers once).
+    pub kill_counted: bool,
 }
 
 /// A weapon held by an enemy.
@@ -729,14 +732,30 @@ pub fn soldier_mesh_visible(name: &str, held: bool) -> bool {
     soldier_mesh_visible_cut(name, held, false, &[])
 }
 
-/// As `soldier_mesh_visible` with the severed limbs.
+/// As `soldier_mesh_visible` with the severed limbs. `severed` holds limb
+/// prefixes (`R_arm_`: the whole arm) or segments (`R_arm_B` forearm and
+/// hand, `R_leg_B` shin and foot, `R_leg_C` foot; `enemy::cutinfo::SEGMENTS`).
+/// A severed segment shows its cap: `<limb>A_DEC` for a whole limb,
+/// `<segment>_DEC` for a segment (`R_arm_B_DEC`, `head_DEC`).
 pub fn soldier_mesh_visible_cut(name: &str, drawn: bool, gun: bool, severed: &[&str]) -> bool {
     let held = drawn || gun;
-    if let Some(limb) = severed.iter().find(|l| name.starts_with(**l)) {
-        // The cap of the top segment of a severed limb (`R_arm_A_DEC` for the
-        // arm, `R_leg_A_DEC` for the leg, `head_DEC`).
-        let _ = limb;
-        return name.ends_with("_DEC") && (name.contains("_A_") || name.starts_with("head"));
+    let covers = |s: &str| -> bool {
+        if name.starts_with(s) {
+            return true;
+        }
+        // A lost shin takes the foot.
+        if let Some(limb) = s.strip_suffix('B') {
+            if s.contains("_leg_") && name.starts_with(&format!("{limb}C")) {
+                return true;
+            }
+        }
+        false
+    };
+    if let Some(s) = severed.iter().find(|s| covers(s)) {
+        if name.ends_with("_DEC") {
+            return name == format!("{s}A_DEC") || name == format!("{s}_DEC");
+        }
+        return false;
     }
     if name.contains("_DEC") || name.contains("saya_Double") || name.contains("rifle_ATT") {
         return false;
@@ -744,11 +763,12 @@ pub fn soldier_mesh_visible_cut(name: &str, drawn: bool, gun: bool, severed: &[&
     if name.contains("hand_mac2") {
         return false;
     }
-    // The right hand's grips go with the right arm.
-    if (name.starts_with("RM_") || name.starts_with("RG_")) && severed.contains(&"R_arm_") {
+    // The hands' grips go with the arm or the forearm.
+    let lost = |side: &str| severed.iter().any(|s| *s == format!("{side}_arm_") || *s == format!("{side}_arm_B"));
+    if (name.starts_with("RM_") || name.starts_with("RG_")) && lost("R") {
         return false;
     }
-    if (name.starts_with("LM_") || name.starts_with("LG_")) && severed.contains(&"L_arm_") {
+    if (name.starts_with("LM_") || name.starts_with("LG_")) && lost("L") {
         return false;
     }
     if name.contains("hand_mac") {
@@ -949,7 +969,9 @@ fn spawn_enemy(
     if !part_states.0.is_empty() {
         commands.entity(root).insert(part_states);
     }
-    let cut_source = Arc::new(cut::CutSource::new(&wmb, &model, body.name.clone()));
+    let mut cut_source = cut::CutSource::new(&wmb, &model, body.name.clone());
+    cut_source.cut_info = body.cut_info.clone();
+    let cut_source = Arc::new(cut_source);
     let mut mounts = Vec::new();
     for (w, bone) in weapons {
         let (wwmb, wtex) = w.files.model()?;
@@ -993,6 +1015,7 @@ fn spawn_enemy(
             shots: 0,
             vis_state: vec![true; n],
             gut_taken: false,
+            kill_counted: false,
         },
         brain,
         animator,
@@ -1043,7 +1066,7 @@ pub fn enemy_tick(
     mut q: Query<(Entity, &mut Enemy, &mut Brain, &mut Animator, &mut Transform)>,
     weapons: Query<&Transform, (With<EnemyWeapon>, Without<Enemy>)>,
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
-    (mut presence, mut stats): (ResMut<EnemyPresence>, ResMut<EnemyStats>),
+    (mut presence, mut stats, mut work): (ResMut<EnemyPresence>, ResMut<EnemyStats>, ResMut<crate::gamework::GameWork>),
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     (mut gun_stats, mut item_drops, mut em_msgs): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>, ResMut<EnemyMessages>),
@@ -1302,6 +1325,12 @@ pub fn enemy_tick(
                 pos,
             });
         }
+        // The kill registration (vtable, `0x00AC8710`): the game work's
+        // `+0x44` once per enemy.
+        if !brain.alive() && !enemy.kill_counted {
+            enemy.kill_counted = true;
+            work.kill();
+        }
         if out.remove {
             stats.killed += 1;
             commands.entity(e).despawn();
@@ -1426,7 +1455,7 @@ fn mesh_visibility(mut enemies: Query<(&mut Enemy, &Brain)>, mut vis: Query<&mut
         }
         // A soldier that lost its weapon arm drops the weapon.
         if let Some(s) = brain.soldier() {
-            if s.weapons[0] == 0 && s.severed.contains(&"R_arm_") {
+            if s.weapons[0] == 0 && s.severed.iter().any(|l| l.starts_with("R_arm_")) {
                 for m in &enemy.weapons {
                     if !dropped.contains(&m.entity) {
                         dropped.push(m.entity);
@@ -1437,5 +1466,28 @@ fn mesh_visibility(mut enemies: Query<(&mut Enemy, &Brain)>, mut vis: Query<&mut
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::soldier_mesh_visible_cut as vis;
+
+    #[test]
+    fn severed_segments_and_caps() {
+        // The whole right arm: its meshes and grips go, the shoulder cap shows.
+        let arm = ["R_arm_"];
+        assert!(!vis("R_arm_A", true, false, &arm) && !vis("R_arm_B", true, false, &arm) && !vis("RM_hand_mac", true, false, &arm));
+        assert!(vis("R_arm_A_DEC", true, false, &arm) && !vis("R_arm_B_DEC", true, false, &arm));
+        // The forearm: the upper arm stays, the elbow cap shows.
+        let fore = ["R_arm_B"];
+        assert!(vis("R_arm_A", true, false, &fore) && !vis("R_arm_B", true, false, &fore) && !vis("RM_hand_mac", true, false, &fore));
+        assert!(vis("R_arm_B_DEC", true, false, &fore) && !vis("R_arm_A_DEC", true, false, &fore));
+        // The shin takes the foot.
+        let shin = ["L_leg_B"];
+        assert!(vis("L_leg_A", true, false, &shin) && !vis("L_leg_B", true, false, &shin) && !vis("L_leg_C", true, false, &shin));
+        // Uncut: no caps.
+        assert!(!vis("head_DEC", true, false, &[]) && vis("head", true, false, &[]));
+        assert!(vis("head_DEC", true, false, &["head"]));
     }
 }
