@@ -4274,7 +4274,7 @@
 0x00B34B10	not started	
 0x00B34C00	not started	
 0x00B34D00	translated	soldier class test (0x20010 / 0x20140 / 0x20142 / 0x20144)
-0x00B34D30	not started	
+0x00B34D30	translated	em0150 / em0152 class test
 0x00B34D50	not started	
 0x00B34D70	not started	
 0x00B34DA0	not started	
@@ -4359,9 +4359,9 @@
 0x00B3C750	not started	
 0x00B3C880	not started	
 0x00B3CA20	not started	
-0x00B3CA50	not started	
-0x00B3CB30	not started	
-0x00B3CC60	not started	
+0x00B3CA50	not R-00	em0150 frame-10 counter
+0x00B3CB30	translated	hit counter: blade within 2.5 m 1 in 2 -> 0x10001 (+0x10005 beyond 120 deg)
+0x00B3CC60	translated	heavy hit 0xA0001: by side, step away, counter
 0x00B3CE80	not started	
 0x00B3D190	not started	
 0x00B3D300	not started	
@@ -4373,7 +4373,7 @@
 0x00B3DBC0	not started	
 0x00B3DC20	not started	
 0x00B3DD80	not started	
-0x00B3DDB0	not started	
+0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
 0x00B3DFA0	not started	
 0x00B3E070	not started	
 0x00B3E180	not started	
@@ -4528,10 +4528,10 @@
 0x00B4D9A0	not started	
 0x00B4DA50	not started	
 0x00B4DC70	not started	
-0x00B4DDD0	not started	
+0x00B4DDD0	partial	Em0010_onHit: damage, death, light/second-light alternation, heavy, knock-down, stun; guard stance 0x11000x, Raiden hit kinds/flags not
 0x00B4F530	not started	
 0x00B50A20	not started	
-0x00B50B00	not started	
+0x00B50B00	translated	light hit 0xA0000: by side, cooldown, SetWait, step away, counter 0x00B3CB30
 0x00B50E00	not started	
 0x00B51460	translated	
 0x00B51680	not started	

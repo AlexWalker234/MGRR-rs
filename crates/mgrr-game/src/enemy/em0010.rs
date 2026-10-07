@@ -78,6 +78,9 @@ pub mod action {
     pub const TURN_SLASH: u32 = 0x10005;
     pub const HIT_LIGHT: u32 = 0xA0000;
     pub const HIT_HEAVY: u32 = 0xA0001;
+    /// The other light hit (`0x00B3DDB0`): `0x1CD` / `0x1CE`, every second
+    /// light hit (`+0x13D4` odd, `0x00B4DDD0`).
+    pub const HIT_LIGHT_2: u32 = 0xA000A;
     pub const PARRIED: u32 = 0xA0002;
     pub const KNOCKDOWN: u32 = 0xA0004;
     /// Reeling, open to the Zandatsu (`0x00B3D760`): `0x1A7` `5143`, then the
@@ -1205,6 +1208,21 @@ impl Soldier {
             action::LIMB_CUT => self.limb_cut(),
             action::SLASH | action::SLASH_2 | action::TURN_SLASH | action::JUMP_SLASH | action::COMBO | action::SLASH_3 | action::RUN_SLASH => self.attack(input, out),
             action::HIT_LIGHT | action::HIT_HEAVY | action::PARRIED => self.hit_reaction(input),
+            action::HIT_LIGHT_2 => {
+                // `0x00B3DDB0`: `0x1CD` / `0x1CE`, speed 0.6..1.2 (a 0.6..1
+                // draw for its 4th argument); at the end the own cooldown and
+                // `SetWait`. Its frame-10 counter `0x00B3CA50` is `em0150`'s.
+                if self.step == 0 {
+                    let id = if self.rng.int(0, 1) == 0 { 0x1CD } else { 0x1CE };
+                    let sp = self.rng.float(0.6, 1.2);
+                    let _ = self.rng.float(0.6, 1.0);
+                    self.play(id, 0.0, sp);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.arm_attack_cooldown();
+                    self.set_wait();
+                }
+            }
             action::STUN | action::STUN_HIT | action::STUN_AGAIN => self.stun(),
             action::KNOCKDOWN => self.knockdown(),
             action::DEATH => self.death(out),
@@ -1937,8 +1955,13 @@ impl Soldier {
         } else if heavy {
             self.request(action::HIT_HEAVY);
         } else {
-            self.hits += 1;
+            // `0x00B4DDD0`: `0xA0000`, the count `+0x13D4` up, odd →
+            // `0xA000A`.
             self.request(action::HIT_LIGHT);
+            self.hits += 1;
+            if self.hits & 1 == 1 {
+                self.request(action::HIT_LIGHT_2);
+            }
         }
     }
 
@@ -2074,13 +2097,25 @@ impl Soldier {
             return;
         }
         if self.finished() {
+            // The light / heavy hits (`0x00B50B00` / `0x00B3CC60`) step
+            // away and counter; the parried recoil (`0x00B3CE80`) only
+            // re-arms the cooldown and waits.
+            let was_light = self.action != action::PARRIED;
             self.arm_attack_cooldown();
             self.set_wait();
             // Close and in front: step away (`sVar2 + 0x19`).
             let t = &input.target;
-            if t.present && t.dist2 < 30.25 && t.abs_rel_yaw < 60f32.to_radians() {
+            if was_light && t.present && t.dist2 < 30.25 && t.abs_rel_yaw < 60f32.to_radians() {
                 let i = self.rng.int(0, 2) as usize;
                 self.request(action::STEP[i]);
+            }
+            // The light hit's counter (`0x00B3CB30`): a blade soldier within
+            // 2.5 m, 1 in 2 → the second slash (beyond 120° the turning one).
+            if was_light && !self.no_jump() && matches!(self.weapons[0], 1 | 5 | 6 | 7) && t.present && t.dist2 < 6.25 && self.rng.int(0, 1) != 0 {
+                self.request(action::SLASH_2);
+                if t.abs_rel_yaw > 120f32.to_radians() {
+                    self.request(action::TURN_SLASH);
+                }
             }
         }
     }

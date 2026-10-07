@@ -338,6 +338,21 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
+### Em0010's hit reactions (part)
+
+`0x00B4DDD0` asks for `0xA0000` and, every second light hit (`+0x13D4` odd),
+`0xA000A` (`0x00B3DDB0`: `0x1CD` / `0x1CE`); the light and heavy hits end
+with the step away and the counter `0x00B3CB30` (a blade soldier within
+2.5 m, 1 in 2, the second slash); the parried recoil does neither. Not yet:
+the guard stance `0x110001`..3 (soldiers block in it; needs Raiden's hit
+records' kinds and flags), launches `0xA000D`, the other reactions.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00B4DDD0` | `Em0010_onHit` | partial | guard branch, hit kinds / flag words not |
+| `0x00B50B00` / `0x00B3CC60` / `0x00B3DDB0` | light / heavy / second light hits | translated | |
+| `0x00B3CB30` | the hits' counter | translated | |
+
 ### Em0010's guns (rifle / RPG thinks, walks, turns, reloads)
 
 `enemy/em0010.rs` `think_gun` / `burst` / `rpg_fire`: the thinks run by action
