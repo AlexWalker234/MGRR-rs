@@ -371,6 +371,11 @@ pub enum Act {
     DiveRoll,
     /// `SlidingStatePl0010` (0x26): the slide under a bar (bit `0x20000`).
     Sliding,
+    /// `WallPopStatePl0010` (0x2F): the pop up a wall from the air.
+    WallPop,
+    /// `WallEdgeGrabStatePl0010` From Over (0x2E) / From Below (0x2D): the
+    /// grab of a wall's edge about 1 m above the feet.
+    WallGrab { over: bool },
 }
 
 impl Act {
@@ -396,6 +401,8 @@ impl Act {
             Act::HighJump { .. } => "HighJump",
             Act::DiveRoll => "DiveRoll",
             Act::Sliding => "Sliding",
+            Act::WallPop => "WallPop",
+            Act::WallGrab { .. } => "WallGrab",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -414,7 +421,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -507,6 +514,11 @@ pub struct Controller {
     high: HighJumpWork,
     /// The dive roll's / slide's work.
     surf: SurfaceWork,
+    /// The wall states' work.
+    wall: WallWork,
+    /// `+0x507C`: a wall pop happened this air time (cleared by Landing and
+    /// the free-run state's enter).
+    wall_popped: bool,
     /// The playing unit's flag `0x80` (`0x00A96070(unit, 0x80, 1)`): its
     /// root translation is not applied (*inferred* meaning: the states set
     /// it where they move Raiden themselves — the high jumps' flight — or
@@ -780,6 +792,8 @@ pub struct HighJumpWork {
     pub scale: f32,
     /// The air unit `0xB5` plays.
     pub air: bool,
+    /// `0xB5` passed frame 8: the wall request was made.
+    pub wall_checked: bool,
     /// This frame's displacement (Raiden's frame: +Z forward).
     pub step: Vec3,
 }
@@ -803,6 +817,32 @@ pub struct SurfaceWork {
     /// The slide loop runs.
     pub sliding: bool,
 }
+
+/// The wall states `0x00BD3620` asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WallKind {
+    /// `0x00B8B840` → WallPop `0x2F`.
+    Pop,
+    /// `0x00B8B920` → WallEdgeGrabFromOver `0x2E`.
+    Over,
+    /// `0x00B8B9C0` → WallEdgeGrabFromBelow `0x2D`.
+    Below,
+}
+
+/// The wall states' work (`+0x30` the unit, `+0x34` let go, `+0x38` never
+/// set, `+0x3C` a gap jump in range; WallPop's frame-35 landing test).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct WallWork {
+    pub unit: u32,
+    pub let_go: bool,
+    pub gap: bool,
+}
+
+/// `WallPopStatePl0010`: `0xC0` `60d0`, `0xC1` `60d1` (walls over 2 m).
+pub const WALL_POP_UNITS: [u32; 2] = [0xC0, 0xC1];
+/// `WallEdgeGrabStatePl0010`: From Over `0xC4` `60e0`, From Below `0xC5`
+/// `60e1`, then `0xC6` `60e2` / `0xC7` `60e3`.
+pub const WALL_GRAB_UNITS: [u32; 4] = [0xC4, 0xC5, 0xC6, 0xC7];
 
 /// `DiveRollStatePl0010`: the roll `0x30` `60b0`, the fall `0x31` `60b1`
 /// (loop), the landing `0x32` `60b2`.
@@ -1008,6 +1048,8 @@ impl Controller {
             cliff: CliffWork::default(),
             high: HighJumpWork::default(),
             surf: SurfaceWork::default(),
+            wall: WallWork::default(),
+            wall_popped: false,
             root_off: false,
             homing: Vec3::ZERO,
             attack_hit: false,
@@ -1761,6 +1803,11 @@ impl Controller {
     /// Enters `act` and starts its motion.
     fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
         let prev = self.act;
+        // `+0x507C` = 0 in Landing's enter (`0x00BABD30`) and the free-run
+        // state's (`0x00BAAAD0`).
+        if act == Act::Land || (act.freerun() && !prev.freerun()) {
+            self.wall_popped = false;
+        }
         // `0x00BAC460`: leaving the long cliff flips its unit pair.
         if prev == (Act::Cliff { long: true }) {
             self.cliff.long_pair = !self.cliff.long_pair;
@@ -2141,7 +2188,7 @@ impl Controller {
                 }
                 self.land_unit = if keep { None } else { Some(id) };
             }
-            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding => {}
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } => {}
             Act::Attack { chain, step } => {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
@@ -2935,6 +2982,123 @@ impl Controller {
         self.parkour_kind(pad).filter(|&k| k != skip && k != freerun::kind::ANYWAY_HIGH_JUMP)
     }
 
+    /// `0x00BD3620`'s tests (with the free-run button held): the grab from
+    /// over (`0x00B8B920`: falling, the wall's top `kMin/MaxHeightOfWallEdgeGrabFromOver`
+    /// above the feet, no ground within `GroundTest`, within
+    /// `kDistanceOfWallEdgeGrabFromOver`), from below (`0x00B8B9C0`: the
+    /// same rising, the `FromBelow` constants), the wall pop (`0x00B8B840`:
+    /// not in the prologue (`DAT_01BEA090` bit 31), once an air time,
+    /// falling; no ground: the top more than `kMaxHeightOfWallEdgeGrabFromOver`
+    /// up and the wall within 0.75 m; with ground: the top above −that, the
+    /// ground at least 0.5 m down and the wall within 0.5 m).
+    fn wall_candidate(&self, pad: &PadState, world: &CollisionWorld) -> Option<WallKind> {
+        if !pad.held(action::NINJA_RUN) {
+            return None;
+        }
+        let k = &self.lib.constants;
+        let w = self.analysis.wall;
+        if !w.valid {
+            return None;
+        }
+        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+        let vy = self.body.vel_y;
+        let grab = |side: &str, rising: bool| {
+            let (lo, hi) = (k.freerun(&format!("kMinHeightOfWallEdgeGrab{side}"), 1.0), k.freerun(&format!("kMaxHeightOfWallEdgeGrab{side}"), 1.0));
+            (vy >= 0.0) == rising && lo <= w.height && w.height <= hi && ground.is_none() && w.dist <= k.freerun(&format!("kDistanceOfWallEdgeGrab{side}"), 1.0)
+        };
+        if grab("FromOver", false) {
+            return Some(WallKind::Over);
+        }
+        if grab("FromBelow", true) {
+            return Some(WallKind::Below);
+        }
+        let max_over = k.freerun("kMaxHeightOfWallEdgeGrabFromOver", 1.0);
+        if self.prologue || self.wall_popped || vy >= 0.0 {
+            return None;
+        }
+        let pop = match ground {
+            None => w.height_signed > max_over && w.dist <= 0.75,
+            Some(d) => w.height_signed > -max_over && d >= 0.5 && w.dist <= 0.5,
+        };
+        pop.then_some(WallKind::Pop)
+    }
+
+    /// The pre-moves (`0x00BB92F0` / `0x00BB93E0` / `0x00BB94D0`): the
+    /// collision off, the velocity zeroed, moved in Raiden's frame up to the
+    /// wall: the pop (0, 0, distance − 0.75, 0.5 with ground under); the
+    /// grabs (0, height − `kAbosrbHeight…`, distance − `kAbsorbDistance…`).
+    /// (The current unit's root flag 0x80 is moot here: the wall state's
+    /// unit starts at once.)
+    fn wall_pre_move(&mut self, kind: WallKind, world: &CollisionWorld) {
+        let k = &self.lib.constants;
+        let w = self.analysis.wall;
+        let local = match kind {
+            WallKind::Pop => {
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                Vec3::new(0.0, 0.0, w.dist - if ground.is_some() { 0.5 } else { 0.75 })
+            }
+            WallKind::Over => Vec3::new(0.0, w.height - k.freerun("kAbosrbHeightOfWallEdgeGrabFromOver", 1.0), w.dist - k.freerun("kAbsorbDistanceOfWallEdgeGrabFromOver", 1.0)),
+            WallKind::Below => Vec3::new(0.0, w.height - k.freerun("kAbosrbHeightOfWallEdgeGrabFromBelow", 1.0), w.dist - k.freerun("kAbsorbDistanceOfWallEdgeGrabFromBelow", 1.0)),
+        };
+        self.vault.collide = false;
+        self.body.vel_y = 0.0;
+        self.air_vel = Vec3::ZERO;
+        self.body.pos += Quat::from_rotation_y(self.yaw) * local;
+    }
+
+    /// The enters: WallPop (`0x00BB29C0`) `0xC0`, `0xC1` for a wall over
+    /// 2 m, once an air time (`+0x507C`); the grabs (`0x00BB2870` /
+    /// `0x00BB2720`) `0xC4` / `0xC5`. All with the collision off. (The pop's
+    /// effect `0x22` with the button held is not ported.)
+    fn start_wall(&mut self, kind: WallKind) {
+        let unit = match kind {
+            WallKind::Pop => {
+                self.set(Act::WallPop);
+                self.wall_popped = true;
+                if self.analysis.wall.height > 2.0 { WALL_POP_UNITS[1] } else { WALL_POP_UNITS[0] }
+            }
+            WallKind::Over => {
+                self.set(Act::WallGrab { over: true });
+                WALL_GRAB_UNITS[0]
+            }
+            WallKind::Below => {
+                self.set(Act::WallGrab { over: false });
+                WALL_GRAB_UNITS[1]
+            }
+        };
+        self.wall = WallWork { unit, ..Default::default() };
+        self.vault.collide = false;
+        self.play_id(unit, 2.0);
+    }
+
+    /// `0x00BD3620`: a wall state when one of the tests holds (its pre-move,
+    /// then its state).
+    fn wall_request(&mut self, pad: &PadState, world: &CollisionWorld) -> bool {
+        let Some(kind) = self.wall_candidate(pad, world) else { return false };
+        self.wall_pre_move(kind, world);
+        self.start_wall(kind);
+        true
+    }
+
+    /// `0x00BB90C0`, the parkour end check: the collision back; FreeFall
+    /// (100) when not grounded and no ground within `kNeedHeightFreeFall`;
+    /// Landing (100) with ground within 0.36 m or grounded; else nothing.
+    fn parkour_end_check(&mut self, world: &CollisionWorld) -> Option<Act> {
+        if !self.vault.collide {
+            self.vault.collide = true;
+            self.body.pos = physics::depenetrate(world, self.body.pos);
+        }
+        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+        let need = self.lib.constants.need_height_free_fall;
+        if !self.body.grounded && ground.is_none_or(|d| d >= need) {
+            return Some(Act::Fall { ninja: true });
+        }
+        if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+            return Some(Act::Land);
+        }
+        None
+    }
+
     /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
     fn dash_or_idle(&mut self, pad: &PadState, cam_yaw: f32) {
         let next = if self.moving(pad) && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
@@ -3393,10 +3557,14 @@ impl Controller {
                 if (anyway || self.high.t > 0.1) && (self.analysis.short_cliff.in_range || self.analysis.long_cliff.in_range) {
                     self.high.cliff_near = true;
                 }
-                // (At the air unit's frame 8 the wall grabs / wall run
-                // `0x00BD3620` may take over: not ported.)
+                // At the air unit's frame 8 the wall request (`0x00BD3620`,
+                // 100).
                 let mut leave = false;
-                if !anyway {
+                if air && !self.high.wall_checked && self.player.frame() >= 8.0 {
+                    self.high.wall_checked = true;
+                    leave = self.wall_request(pad, world);
+                }
+                if !anyway && !leave {
                     if !air || self.high.t <= 1.0 {
                         self.high.let_go = !moving || self.high.cliff_near;
                     }
@@ -3581,6 +3749,72 @@ impl Controller {
                     }
                 }
             }
+            Act::WallPop => {
+                // Execute (`0x00BE1450`): velocities 0, the stick yaw (the
+                // turn with the parameters in force is not ported). Post
+                // (`0x00BCD000`): the unit's end → the end check; past
+                // frame 35 ground within 0.36 m or grounded → Landing (100,
+                // after it).
+                self.air_vel = Vec3::ZERO;
+                let mut next = None;
+                if self.player.finished() {
+                    next = self.parkour_end_check(world);
+                }
+                if self.player.frame() >= 35.0 {
+                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                    if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                        if !self.vault.collide {
+                            self.vault.collide = true;
+                            self.body.pos = physics::depenetrate(world, self.body.pos);
+                        }
+                        next = Some(Act::Land);
+                    }
+                }
+                if let Some(a) = next {
+                    let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                    self.enter(a, pad, cam_yaw);
+                }
+            }
+            Act::WallGrab { over } => {
+                // Execute (`0x00BE1300` / `0x00BE11B0`): velocities 0; a gap
+                // jump in range marks `+0x3C`; during the first unit and
+                // `0xC6`'s frames 0..21 `+0x34` = stick released or `+0x3C`.
+                self.air_vel = Vec3::ZERO;
+                if self.analysis.short_cliff.in_range || self.analysis.long_cliff.in_range {
+                    self.wall.gap = true;
+                }
+                let first = if over { WALL_GRAB_UNITS[0] } else { WALL_GRAB_UNITS[1] };
+                let frame = self.player.frame();
+                if self.wall.unit == first || (self.wall.unit == WALL_GRAB_UNITS[2] && frame <= 21.0) {
+                    self.wall.let_go = !moving || self.wall.gap;
+                }
+                // Post (`0x00BCCEE0` / `0x00BCCDC0`): the first unit's end →
+                // `0xC6` when not let go and `+0x38` (never set: `0xC7` in
+                // practice), else `0xC7`.
+                let ended = self.player.finished();
+                if self.wall.unit == first && ended {
+                    self.wall.unit = WALL_GRAB_UNITS[3];
+                    self.play_id(WALL_GRAB_UNITS[3], 0.0);
+                } else if matches!(self.wall.unit, 0xC6 | 0xC7) && ended {
+                    // The execute's wall request (100), then the post's end
+                    // check (100, later: it wins when it asks).
+                    let wall = self.wall_candidate(pad, world);
+                    if let Some(kind) = wall {
+                        self.wall_pre_move(kind, world);
+                    }
+                    match self.parkour_end_check(world) {
+                        Some(a) => {
+                            let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                            self.enter(a, pad, cam_yaw);
+                        }
+                        None => {
+                            if let Some(kind) = wall {
+                                self.start_wall(kind);
+                            }
+                        }
+                    }
+                }
+            }
             Act::Sliding => {
                 // `SlidingStatePl0010` execute (`0x00BB1870`): the stick yaw
                 // every frame, the turn at `kTurnRateForSliding` /
@@ -3635,7 +3869,12 @@ impl Controller {
                 let run_held = moving && pad.held(action::NINJA_RUN);
                 let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
                 let free_fall = !self.body.grounded && ground.is_none_or(|d| d >= k.need_height_free_fall);
-                if !self.vault.middle {
+                // `0x00BDF6E0`: the wall request (100) every frame with no
+                // request pending (and at `0xAB` frame 20).
+                let walled = self.vault.middle && self.wall_request(pad, world);
+                if walled {
+                    // The wall state took over.
+                } else if !self.vault.middle {
                     // `0x00BDF470`: the proxy collides again from frame 10;
                     // `0x00BCADE0` at the unit's end: FreeFall (100) without
                     // ground within `kNeedHeightFreeFall`, else the ninja run
@@ -4103,7 +4342,7 @@ impl Controller {
                 self.body.grounded = false;
                 self.high.step = step;
             }
-            Act::Vault | Act::Cliff { .. } | Act::DiveRoll if !self.vault.collide => {
+            Act::Vault | Act::Cliff { .. } | Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } if !self.vault.collide => {
                 // Kinematic: the motion carries the body over the obstacle
                 // while the proxy's collision is off (`+0x764` `+0x104` = 1).
                 self.body.pos += delta;
@@ -4120,7 +4359,7 @@ impl Controller {
                     self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
                 }
             }
-            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding => {
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } => {
                 // The proxy again: the root motion (its lift included) and
                 // the proxy's gravity (*inferred*: how the exe's proxy
                 // integrates a root motion's vertical part was not traced).
@@ -4754,14 +4993,50 @@ mod tests {
         surface_run(freerun::attr::SLIDING, (0.05, 0.25), Act::Sliding);
     }
 
+    /// Falling with the stick and button by a wall whose top is 0.95 m above
+    /// the feet and 0.8 m ahead: the grab from over (`0x00B8B920`), pulled to
+    /// the absorb point, `0xC4` → `0xC7`, then the end check lands Raiden
+    /// on the wall's top.
+    #[test]
+    #[ignore]
+    fn wall_grab_from_over() {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0)), (Vec3::new(-10.0, 0.0, 5.0), Vec3::new(10.0, 3.95, 8.0))]);
+        let mut c = Controller::new(lib, Vec3::new(0.0, 3.0, 4.2), 0.0);
+        let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        c.body.vel_y = -1.0;
+        c.body.grounded = false;
+        c.analysis = freerun::Query { world: &w, k: &c.lib.constants, pos: c.body.pos, fwd: Vec3::Z }.analyze();
+        assert_eq!(c.wall_candidate(&pad, &w), Some(WallKind::Over), "{:?}", c.analysis.wall);
+        assert!(c.wall_request(&pad, &w));
+        assert_eq!(c.act, Act::WallGrab { over: true });
+        let mut seen_c7 = false;
+        for _ in 0..240 {
+            c.tick(&pad, 0.0, &w);
+            seen_c7 |= c.wall.unit == WALL_GRAB_UNITS[3];
+            if !matches!(c.act, Act::WallGrab { .. }) {
+                break;
+            }
+        }
+        assert!(seen_c7 && !matches!(c.act, Act::WallGrab { .. }), "{:?} at {:?}", c.act, c.body.pos);
+        assert!(c.body.pos.y > 3.5 && c.body.pos.z > 5.0, "{:?} at {:?}", c.act, c.body.pos);
+    }
+
     #[test]
     #[ignore]
     fn ninja_run_high_jump() {
         wall_run(3.0, false);
     }
 
+    /// The exe's wall request at `0xB5` frame 8 (`0x00BDCC40`) finds
+    /// Raiden still rising about 1.8 m from the wall (the grabs need it
+    /// within 1 m, the pop falling): a 5 m wall is not climbed — the anyway
+    /// jump peaks at 3 m + the radius. Kept to show the run; not an exe
+    /// expectation.
     #[test]
-    #[ignore = "needs the wall grabs / wall pop 0x00BD3620 (not ported)"]
+    #[ignore = "the exe makes no wall state here (see above)"]
     fn ninja_run_anyway_high_jump() {
         wall_run(5.0, true);
     }

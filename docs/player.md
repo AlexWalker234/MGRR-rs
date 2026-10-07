@@ -497,6 +497,24 @@ height / 1 → `0xAB` down or `0xAC` onto a thick high top, `0xB0` running on
 with the stick, then FreeFall or Landing). Both turn toward the stick at the
 parkour constants.
 
+**Wall grabs and the wall pop** *(exe)*: `0x00BD3620` (from the middle over
+jump every frame, the high jumps at `0xB5` frame 8 and the grabs' ends; with
+the run button held) tries the grab from over (`0x00B8B920`: falling, the
+wall's top 0.9–1 m above the feet, no ground within `GroundTest`, the wall
+within 1 m), from below (`0x00B8B9C0`: rising, 1–1.1 m, within 1 m), then the
+pop (`0x00B8B840`: not in the prologue — so never in R-00 — once an air time,
+falling, the top over 1 m up and the wall within 0.75 m). Its pre-move pulls
+Raiden in Raiden's frame to the absorb point (grabs: up by top − 1, on by
+distance − 1; pop: on by distance − 0.75) with the collision off. The grab
+plays `0xC4` (over) / `0xC5` (below) then `0xC7` (`0xC6` needs `+0x38`, which
+nothing sets), the pop `0xC0` (`0xC1` over 2 m); their ends run the parkour end
+check (`0x00BB90C0`: FreeFall or Landing), the pop lands from frame 35 on
+ground within 0.36 m. Landing and the free-run state clear the once-an-air-time
+flag `+0x507C`. Not ported: the turn during the pop, the effect `0x22`, the
+calls from the cat leaps, the downward / uneven cliffs, `OvercomeEnemy` and the
+jump's `+0x84` mode. In flat test runs the high jump's frame-8 request finds
+Raiden still rising ~1.8 m from the wall, so it makes no wall state there.
+
 **The analyzer's casts** *(exe)*: `BehaviorUtility::checkRay` (`0x00A86290`) queues a
 `RayCastSingleHitWork` / `RayCastMultiHitWork` (`0x0090B490` / `0x009104A0`) that runs
 `hkpWorld::castRay` (`0x01193350` / `0x01193290`) into Havok's stock closest / all-hits
@@ -547,8 +565,8 @@ the end's end → ninja run / Idle or FreeFall. *Inferred*: the roll's velocity
 is its last displacement / dt; no turn before frame 6; re-requesting the
 playing end unit does not restart it. Not ported: the foot effects, the
 `AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
-DEVIATION: the other kinds' states (wall pop, cat leaps, uneven cliff,
-`TwoStageJump`, wall runs) are not ported; while the collision is off the body
+DEVIATION: the other kinds' states (cat leaps, uneven cliff, `TwoStageJump`)
+are not ported; while the collision is off the body
 moves kinematically, after it with the proxy (root lift + gravity, inferred).
 
 ## Motions *(exe data)*
@@ -759,8 +777,9 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
   turn; the ninja run's enemy steering during its start motion is not done.
-* Parkour: the vaults, gap jumps, high jumps, dive roll and slide are ported;
-  the wall run / wall pop, cat leaps, uneven cliff and `TwoStageJump` are not.
+* Parkour: the vaults, gap jumps, high jumps, dive roll, slide, wall grabs and
+  wall pop are ported; cat leaps, the uneven / downward cliffs, `TwoStageJump`
+  and the avoid moves are not.
 * Root motion across a cross-fade is blended between the outgoing and incoming
   motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
   blends was not traced.
