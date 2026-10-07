@@ -544,6 +544,8 @@ pub struct Viscera {
     pub alias: u32,
     pub obj_id: u32,
     pub pos: Vec3,
+    /// The model's rotation (a dropped gut's).
+    pub rot: Quat,
     /// The splash direction (degrees, `+0x8C0`) and speeds (`+0x8D0`
     /// horizontal, `+0x8C8` vertical; m a frame).
     pub angle: f32,
@@ -573,12 +575,40 @@ pub struct Viscera {
 }
 
 impl Viscera {
-    /// `0x005EB6A0` (init) + `0x005EB860` (the splash): `away` = Raiden's
-    /// horizontal velocity when he moves (`+0xC20` / `+0xC28`, *inferred*).
-    pub fn new(alias: u32, obj_id: u32, pos: Vec3, obj: &ObjectParams, vis: &VisceraParams, away: Option<Vec2>, rng: &mut Lcg, object: mgrr_audio::GameObject, pack: Option<mgrr_fx::PackId>) -> Viscera {
+    /// `0x005EB6A0` (init) + `0x005EB860` (the splash, `splash` = Some):
+    /// the splash's `away` = Raiden's horizontal velocity when he moves
+    /// (`+0xC20` / `+0xC28`, *inferred*). Without the splash (a dropped
+    /// gut, `0x00951970`) it keeps the init's state 0 and up speed and only
+    /// falls.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(alias: u32, obj_id: u32, pos: Vec3, obj: &ObjectParams, vis: &VisceraParams, splash: Option<Option<Vec2>>, rng: &mut Lcg, object: mgrr_audio::GameObject, pack: Option<mgrr_fx::PackId>) -> Viscera {
         // The init's roll (its result unused) and `+0x8C8`.
         rng.int(0, 5);
-        let _ = rng.float(vis.inj_y_min, vis.inj_y_min);
+        let init_vy = rng.float(vis.inj_y_min, vis.inj_y_min);
+        let Some(away) = splash else {
+            return Viscera {
+                alias,
+                obj_id,
+                pos,
+                rot: Quat::IDENTITY,
+                angle: 0.0,
+                speed: 0.0,
+                vy: init_vy,
+                fall: 0.0,
+                landed: false,
+                state: 0,
+                recheck: 0.0,
+                get_wait: obj.enable_get_count,
+                lying: 0.0,
+                blink: 0.0,
+                dark: false,
+                touched: false,
+                taken: false,
+                leave: 0.0,
+                object,
+                pack,
+            };
+        };
         let angle = match away {
             Some(v) => {
                 let flip = rng.int(0, 1) == 1;
@@ -593,6 +623,7 @@ impl Viscera {
             alias,
             obj_id,
             pos,
+            rot: Quat::IDENTITY,
             angle,
             speed,
             vy,
@@ -773,9 +804,7 @@ pub fn drop_items(
         };
         let Some(item) = item else { continue };
         let pos = drop_position(world, r.pos);
-        let n = drops.spawned;
-        drops.spawned += 1;
-        let object = ITEM_OBJECT_BASE + (n % 16) as mgrr_audio::GameObject;
+        let object = next_object(&mut drops);
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(object, pos);
         }
@@ -784,17 +813,34 @@ pub fn drop_items(
             info!("item drop: {} ({:#x}, type {}) at {pos:.2?} — this item kind is not ported", item.disp_name, item.alias, item.kind);
             continue;
         }
-        let Some(m) = assets.models.get(&item.obj_id) else { continue };
-        let v = Viscera::new(item.alias, item.obj_id, pos, &assets.object, &assets.viscera, away, &mut drops.rng, object, m.pack);
-        let tf = Transform::from_translation(pos);
-        let e = commands.spawn((v, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new(item.disp_name.clone()))).id();
-        crate::render::spawn_model_draws(&mut commands, e, &m.model, None, true);
-        // The glow (vtable `+0x30C`, `0x005E8280`: EST 5 for variation 0).
-        if let (Some(fx), Some(pack)) = (fx.as_mut(), m.pack) {
-            fx.spawn_owned(pack, 5, Mat4::from_translation(pos), Some(crate::fx::owner_of(e)));
-        }
+        let item = item.clone();
+        spawn_viscera(&mut commands, &assets, &mut drops, fx.as_deref_mut(), &item, pos, Quat::IDENTITY, Some(away), object);
         info!("item drop: {} ({:#x}) from {:#x} corps {} #{} at {pos:.2?}", item.disp_name, item.alias, r.id, slot.0, slot.1);
     }
+}
+
+/// Spawns a viscera item `item` at `pos` (`0x00952DB0` + the splash
+/// `0x005EB860` when `splash` is Some) with its glow (vtable `+0x30C`,
+/// `0x005E8280`: EST 5 for variation 0); `object` = its sound object.
+#[allow(clippy::too_many_arguments)]
+pub fn spawn_viscera(commands: &mut Commands, assets: &ItemAssets, drops: &mut ItemDrops, fx: Option<&mut crate::fx::Effects>, item: &ItemData, pos: Vec3, rot: Quat, splash: Option<Option<Vec2>>, object: mgrr_audio::GameObject) -> Option<Entity> {
+    let m = assets.models.get(&item.obj_id)?;
+    let mut v = Viscera::new(item.alias, item.obj_id, pos, &assets.object, &assets.viscera, splash, &mut drops.rng, object, m.pack);
+    v.rot = rot;
+    let tf = Transform::from_translation(pos).with_rotation(rot);
+    let e = commands.spawn((v, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new(item.disp_name.clone()))).id();
+    crate::render::spawn_model_draws(commands, e, &m.model, None, true);
+    if let (Some(fx), Some(pack)) = (fx, m.pack) {
+        fx.spawn_owned(pack, 5, Mat4::from_translation(pos), Some(crate::fx::owner_of(e)));
+    }
+    Some(e)
+}
+
+/// The next item sound object (`ITEM_OBJECT_BASE + n % 16`).
+pub fn next_object(drops: &mut ItemDrops) -> mgrr_audio::GameObject {
+    let n = drops.spawned;
+    drops.spawned += 1;
+    ITEM_OBJECT_BASE + (n % 16) as mgrr_audio::GameObject
 }
 
 /// The viscera's frames: physics, the pick-up test (`0x009508B0`), the
@@ -830,6 +876,7 @@ pub fn viscera_tick(
         }
         v.step(world, &assets.object, dt);
         tf.translation = v.pos;
+        tf.rotation = v.rot;
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(v.object, v.pos);
         }

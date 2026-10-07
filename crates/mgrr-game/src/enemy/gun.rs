@@ -251,10 +251,18 @@ pub fn fly(
                 hit_player = Some(closest_on_segment(a, b, to));
             }
         }
-        let wall = {
+        let wall_hit = {
             let d = b - a;
-            world.raycast(a, d.normalize_or_zero(), d.length()).map(|h| h.point)
+            world.raycast(a, d.normalize_or_zero(), d.length())
         };
+        let wall = wall_hit.as_ref().map(|h| h.point);
+        let wall_attr = wall_hit
+            .as_ref()
+            .and_then(|h| world.tris.get(h.tri as usize))
+            .and_then(|t| world.bodies.get(t.body as usize))
+            .and_then(|b| b.material)
+            .unwrap_or(0) as u32;
+        let dir = p.vel.normalize_or(p.fwd);
         let end = match (hit_player, wall) {
             (Some(h), Some(w)) if w.distance(a) < h.distance(a) => Some((w, false)),
             (Some(h), _) => Some((h, true)),
@@ -269,7 +277,7 @@ pub fn fly(
                     stats.deflected += 1;
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);
                     c.ninja_deflect();
-                    spark(fx.as_deref_mut(), at);
+                    deflect_fx(fx.as_deref_mut(), at, dir);
                     post(&mut queue, audio.as_deref(), "core_se_grd_bullet", at, p.object, now);
                 } else if p.kind != ShotKind::Rifle {
                     explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), at, p.object, now, &mut stats);
@@ -310,7 +318,7 @@ pub fn fly(
                         }
                     }
                 } else {
-                    spark(fx.as_deref_mut(), at);
+                    wall_fx(fx.as_deref_mut(), at, dir, wall_attr);
                     post(&mut queue, audio.as_deref(), "core_se_bullet_hit_conc", at, p.object, now);
                 }
                 commands.entity(e).despawn();
@@ -357,11 +365,50 @@ fn post(queue: &mut SoundQueue, audio: Option<&crate::audio::GameAudio>, name: &
     queue.post(name.to_string(), object, now);
 }
 
-/// Sparks of a deflected / ricocheting round (core EST 52, *inferred*).
-pub fn spark(fx: Option<&mut crate::fx::Effects>, at: Vec3) {
-    if let Some(fx) = fx {
-        fx.spawn(mgrr_fx::CORE_PACK, 52, Mat4::from_translation(at));
+/// The rifle round's `EffectAttr.bxm` call: `EffectBullet.bxm` BulletId 25
+/// (`wp0040`) `AttrCallId` 1286 (read by `0x00C76690`).
+pub const RIFLE_ATTR_CALL: u32 = 1286;
+/// The hit attribute the hit handler `0x00AA07C0` passes for a guarded /
+/// deflected hit (flag 2, 4, 0x200, 0x40000 or 0x80000; flag 8 → 231).
+pub const ATTR_DEFLECT: u32 = 230;
+
+/// Starts `EffectAttr.bxm`'s effect of a call (`(pack, EST)`) at `m`.
+fn attr_fx(fx: &mut crate::fx::Effects, e: Option<(String, u32)>, m: Mat4) {
+    let Some((data, id)) = e else { return };
+    let pack = if data == "core" { Some(mgrr_fx::CORE_PACK) } else { fx.lib.packs.iter().position(|p| p.name.contains(data.as_str())) };
+    if let Some(pack) = pack {
+        fx.spawn(pack, id, m);
     }
+}
+
+/// The hit's matrix: the hit position with the round's direction as +Z
+/// (*inferred*: the hit record's `+0x40` frame is not traced).
+fn hit_matrix(at: Vec3, dir: Vec3) -> Mat4 {
+    let rot = if dir.length_squared() > 1e-8 { Quat::from_rotation_arc(Vec3::Z, dir.normalize()) } else { Quat::IDENTITY };
+    Mat4::from_rotation_translation(rot, at)
+}
+
+/// A round deflected by Raiden's blade: the ninja run's deflect
+/// (`0x00BC4200`) calls Raiden's vtable `+0x198` (`0x00A8CDE0`) with
+/// flag 2 → `+0x19C` (`0x00B94DA0`) → the hit effect `0x00AA07C0`: the
+/// attack's `EffectAttr` call (hit record `+0x84`, the bullet's
+/// `AttrCallId`) with attribute 230 and Raiden's hit category
+/// (`+0x4BC`), placed at the hit position (`+0x100`) in the record's frame
+/// at scale 1 (`0x009E5D90`). For the rifle round: call 1286, attribute
+/// 230 → `_All` core 66.
+pub fn deflect_fx(fx: Option<&mut crate::fx::Effects>, at: Vec3, dir: Vec3) {
+    let Some(fx) = fx else { return };
+    let e = fx.attrs.as_ref().and_then(|t| t.hit(RIFLE_ATTR_CALL, ATTR_DEFLECT, "EffectAttrHit_Pl").map(|(d, i)| (d.to_string(), i)));
+    attr_fx(fx, e, hit_matrix(at, dir));
+}
+
+/// A round on the stage: the round's call 1286 on the surface's attribute
+/// (concrete 0 → core 32). *Inferred*: the pool round's stage-hit path
+/// was not traced; the call and table are the exe's.
+pub fn wall_fx(fx: Option<&mut crate::fx::Effects>, at: Vec3, dir: Vec3, attr: u32) {
+    let Some(fx) = fx else { return };
+    let e = fx.attrs.as_ref().and_then(|t| t.hit(RIFLE_ATTR_CALL, attr, "EffectAttrHit_All").map(|(d, i)| (d.to_string(), i)));
+    attr_fx(fx, e, hit_matrix(at, -dir));
 }
 
 /// Blood of a round on Raiden (core EST 93, *inferred*).

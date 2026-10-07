@@ -295,6 +295,20 @@ Raiden's 1.5 m × 2 m volume one frame after landing, and gives `Viscera_Hp` / `
 of the difficulty (Normal 400 hit points, 400 energy; `ItemCureParam.bxm`) with
 `core_se_sys_item_get`; it blinks after 20 s and goes after 22 s.
 
+## Messages from the triggers *(exe + inferred dispatch)*
+
+`cActEmMsgDirectByNumber` (`0x00C88350`) posts a named message (`enemy::MESSAGES`, the
+table `0x014B13F0`) to the enemy manager's queue `0x00C5E350` with a target of
+(corps, `GroupList`, `SetNo`). The port delivers it the next tick to the matching
+members (`EnemyMessages`; dispatch *inferred*). Soldiers (`0x00B403F0`) act on
+`MSG_START_ATTACK` (0xA): caution stack pushes by `InitialRtn`, then the run 0xA
+(`0x00B29440`). pa10 sends it at `road` to corps 1 group 1 members 0 / 1: the two
+`em0220` of Very Hard / Revengeance (class not ported yet).
+
+A spine cut out and not taken settles and becomes a FallViscera item where it lies
+(`0x00AE1C40` → `0x00951970`): moved > 0.5 m with |vy| < 0.1, or slower than 0.1,
+while Raiden is not slowed.
+
 ## Per tick (`enemy_tick`)
 
 Each soldier gets `TargetInfo` from `PlayerStatus` (distance², horizontal distance²,
