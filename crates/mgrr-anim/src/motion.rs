@@ -63,21 +63,93 @@ fn rotation_frames(frame: f32) -> (f32, f32, f32) {
     }
 }
 
-/// Shortest-path slerp of two Euler triples as quaternions (`0x00DE21A0`;
-/// its pitch shift within 0.5 degrees of +-90 degrees is not ported).
+/// `0x00DE21A0`'s gimbal band: a pitch within 0.5° (`DAT_0163D0FC`) of
+/// ±90° is moved to the band's edge for the blend.
+const GIMBAL_BAND: f32 = 0.008_726_646;
+/// The edges (doubles `0x016C4FE0` / `0x016C4FC8`): 90° ± 0.5°.
+const GIMBAL_OUT: f32 = 1.579_523;
+const GIMBAL_IN: f32 = 1.562_069_6;
+
+/// Wraps an angle to (−π, π] (`0x00DDBA30`).
+fn wrap(a: f32) -> f32 {
+    let mut a = a;
+    while a < -std::f32::consts::PI {
+        a += std::f32::consts::TAU;
+    }
+    while a > std::f32::consts::PI {
+        a -= std::f32::consts::TAU;
+    }
+    a
+}
+
+/// The pitch offset `0x00DE21A0` adds to both triples: 0 outside the band;
+/// else to 90° + 0.5° above +90°, −90° − 0.5° below −90°, and inside to
+/// ±(90° − 0.5°) by the pitch's sign (*inferred*: the inner branch's
+/// comparison operand was read as zero).
+fn gimbal_offset(y: f32) -> f32 {
+    let h = std::f32::consts::FRAC_PI_2;
+    if (y.abs() - h).abs() >= GIMBAL_BAND {
+        return 0.0;
+    }
+    if y > h {
+        GIMBAL_OUT - y
+    } else if y < -h {
+        -GIMBAL_OUT - y
+    } else if y > 0.0 {
+        GIMBAL_IN - y
+    } else {
+        -GIMBAL_IN - y
+    }
+}
+
+/// `q` as the X / Y / Z triple (`Rz·Ry·Rx`, `0x00DE13C0` order 5) of the
+/// two equivalent ones — (x, y, z) and (x + π, π − y, z + π) — nearest
+/// `near`.
+fn quat_to_euler_near(q: Quat, near: Vec3) -> Vec3 {
+    let (z, y, x) = q.to_euler(glam::EulerRot::ZYX);
+    let p = Vec3::new(x, y, z);
+    let pi = std::f32::consts::PI;
+    let alt = Vec3::new(wrap(x + pi), wrap(pi - y), wrap(z + pi));
+    let d = |e: Vec3| {
+        let v = Vec3::new(wrap(e.x - near.x), wrap(e.y - near.y), wrap(e.z - near.z));
+        v.length_squared()
+    };
+    if d(alt) < d(p) {
+        alt
+    } else {
+        p
+    }
+}
+
+/// Shortest-path slerp of two Euler triples as quaternions (`0x00DE21A0`).
+/// With the pitch of the nearer end (`b` past t = 0.5, else `a`) within
+/// 0.5° of ±90°, both pitches are moved out of the band by the same offset,
+/// the slerp's result is turned back into the triple nearest that end and
+/// the offset taken off its pitch (*inferred*: which triple is the
+/// reference).
 fn slerp_euler(a: Vec3, b: Vec3, t: f32) -> Quat {
-    let qa = euler_to_quat(a);
     if t <= 0.0 {
-        return qa;
+        return euler_to_quat(a);
     }
-    let mut qb = euler_to_quat(b);
     if t >= 1.0 {
-        return qb;
+        return euler_to_quat(b);
     }
+    let (a, b) = (Vec3::new(wrap(a.x), wrap(a.y), wrap(a.z)), Vec3::new(wrap(b.x), wrap(b.y), wrap(b.z)));
+    let off = gimbal_offset(if t > 0.5 { b.y } else { a.y });
+    let shift = |e: Vec3| Vec3::new(e.x, wrap(e.y + off), e.z);
+    let (sa, sb) = (shift(a), shift(b));
+    let qa = euler_to_quat(sa);
+    let mut qb = euler_to_quat(sb);
     if qa.dot(qb) < 0.0 {
         qb = -qb;
     }
-    qa.slerp(qb, t).normalize()
+    let q = qa.slerp(qb, t).normalize();
+    if off == 0.0 {
+        return q;
+    }
+    let mut e = quat_to_euler_near(q, if t > 0.5 { sb } else { sa });
+    e.y = wrap(e.y - off);
+    euler_to_quat(e)
 }
 
 impl Motion {
@@ -338,6 +410,23 @@ mod tests {
         assert_eq!(pose.bones[0].rotation, Quat::IDENTITY);
         m.sample(&s, 0.9995, &mut pose);
         assert!(pose.bones[0].rotation.abs_diff_eq(end, 1e-6));
+    }
+
+    #[test]
+    fn gimbal_band() {
+        let h = std::f32::consts::FRAC_PI_2;
+        assert_eq!(gimbal_offset(1.0), 0.0);
+        assert!((gimbal_offset(h + 0.001) - (GIMBAL_OUT - h - 0.001)).abs() < 1e-6);
+        assert!((gimbal_offset(h - 0.001) - (GIMBAL_IN - h + 0.001)).abs() < 1e-6);
+        // Round trip of the triple conversion.
+        let e = Vec3::new(0.3, -0.7, 1.1);
+        assert!(quat_to_euler_near(euler_to_quat(e), e).abs_diff_eq(e, 1e-5));
+        // Two ends near +90° pitch: the blend stays a rotation between them
+        // (no flip through the gimbal).
+        let a = Vec3::new(0.2, h - 0.002, 0.1);
+        let b = Vec3::new(0.25, h - 0.001, 0.12);
+        let q = slerp_euler(a, b, 0.5);
+        assert!(q.angle_between(euler_to_quat(a)) < 0.1, "{q:?}");
     }
 
     #[test]

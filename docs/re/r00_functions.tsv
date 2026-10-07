@@ -7798,7 +7798,7 @@
 0x00E23FD0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E240C0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E240F0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E24230	translated	animation: frame split floor / ceil (Curve::sample)
+0x00E24230	translated	Anim: frame split floor / ceil, bit 0 = whole frame (mgrr-anim rotation_frames)
 0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
 0x00E24400	documented	Engine: motion nodes (functions.md motion pass)
 0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
