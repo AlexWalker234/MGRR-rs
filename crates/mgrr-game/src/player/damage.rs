@@ -318,6 +318,10 @@ pub const AIR_DOWN: [u32; 2] = [0x44D, 0x44E];
 /// * `0xD4` (`0x00BF4570`): `0x44C` (blend 1/6 s), invincible 2; at the
 ///   unit's end 15 frames, then the get-up `0xCD`.
 pub const KNOCK_FLY: [u32; 4] = [0x448, 0x449, 0x44B, 0x44C];
+/// `0xD7` (`0x00BF4A00`): `0x44F`, after `0xD6` lands; its end → `0xCD`.
+pub const AIR_DOWN_LAND: u32 = 0x44F;
+/// `0xCC` (`0x00BC1640`): the quick get-up, drawn / sheathed.
+pub const QUICK_GET_UP: [u32; 2] = [0x434, 0x435];
 pub const KNOCK_FLY_UP: [f32; 2] = [0.432, 0.54];
 pub const KNOCK_FLY_PUSH: (f32, f32) = (0.2, 0.15);
 pub const KNOCK_DOWN_FALL: (f32, f32) = (-0.3, -0.05);

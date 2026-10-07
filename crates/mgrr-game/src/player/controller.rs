@@ -1393,7 +1393,7 @@ impl Controller {
         // `+0x30`: the attack's direction, from the attacker to Raiden.
         let dir = wrap_angle(yaw_to + std::f32::consts::PI);
         let armor = f0 & (1 << 8) != 0;
-        let airborne = self.act.airborne() || (self.act == Act::Damage && matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3 | 0xD5));
+        let airborne = self.act.airborne() || (self.act == Act::Damage && matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3 | 0xD5 | 0xD6));
         let mut r = self.damage.react(HitIn { level, dir, damage, f8c: spec.f8c, f90: spec.f90 }, armor, airborne, &mut self.rng);
         if forced {
             // `0x004213B0` → `FUN_00BF54E0(0xC9)`: the knock-back.
@@ -1501,6 +1501,20 @@ impl Controller {
                 self.play_id_fade(dmg::KNOCK_FLY[3], 10.0);
                 self.invincible = 2.0;
             }
+            0xD7 => {
+                // `0x00BF4A00`: `0x44F` (blend 1/30 s), invincible 10, up +Y.
+                self.play_id_fade(dmg::AIR_DOWN_LAND, 2.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.set_up(Vec3::Y);
+            }
+            0xCC => {
+                // `0x00BC1640`: the quick get-up `0x434` (`0x435` sheathed,
+                // blend 0.1 s), invincible 15, up +Y; its end → the action.
+                let unit = if sheathed { dmg::QUICK_GET_UP[1] } else { dmg::QUICK_GET_UP[0] };
+                self.play_id_fade(unit, 6.0);
+                self.invincible = 15.0;
+                self.set_up(Vec3::Y);
+            }
             _ => {
                 // 0xDA: death.
                 self.damage_action = 0xDA;
@@ -1597,16 +1611,40 @@ impl Controller {
                 false
             }
             0xD5 => {
-                // *Inferred*: the air knock-down's loop runs until Raiden
-                // lands, then `0xD6` (`0x44E`, blend 1/6 s) plays once.
+                // `0x00BF46D0`: `0x44D`'s end (its first wrap) → `0xD6`; its
+                // input `0x00B94400`: the landing (the step `vtable +0x320`)
+                // → the quick get-up `0xCC`.
                 if self.body.grounded {
+                    self.damage.landed();
+                    self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
+                } else if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
                     self.damage_action = 0xD6;
                     self.play_id_fade(dmg::AIR_DOWN[1], 10.0);
-                    self.damage.landed();
+                    self.invincible = dmg::REACTION_INVINCIBLE;
                 }
                 false
             }
-            0xD6 => self.player.finished() || self.player.cur.as_ref().is_some_and(|t| t.loops > 0),
+            0xD6 => {
+                // `0x00BF4950` (`0x44E`); its input `0x00B94460`: the landing
+                // → `0xD7`.
+                if self.body.grounded {
+                    self.damage.landed();
+                    self.start_reaction(0xD7, self.yaw + std::f32::consts::PI);
+                }
+                false
+            }
+            0xD7 => {
+                // `0x00BF4A00`: `0x44F` to its end (first wrap) → the get-up `0xCD`.
+                if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
+                    let sheathed = usize::from(!self.drawn);
+                    self.damage_action = 0xCD;
+                    self.damage_phase = 0;
+                    self.play_id_fade(dmg::GET_UP[0][sheathed], 2.0);
+                    self.invincible = dmg::REACTION_INVINCIBLE;
+                }
+                false
+            }
+            0xCC => done,
             0xD1 => {
                 // `0x448`'s end → `0xD2` (`0x00BF4280`): the fall `0x449`
                 // (blend 1/6 s); the frame's push `+0x2800` (not tracked:
@@ -1618,16 +1656,18 @@ impl Controller {
                 false
             }
             0xD2 | 0xD3 => {
-                // `0xD3` lowers its velocity by 0.05 a frame. Their end is not
-                // in the behaviours (*inferred*: on landing the get-up path
-                // of `0xD4`, as the air knock-down's `0xD6`).
+                // `0xD3` lowers its velocity by 0.05 a frame. Their inputs
+                // (`0x00B94320` / `0x00B94380`) end them on landing (the
+                // step `vtable +0x320`): `0xD2` → the quick get-up `0xCC`,
+                // `0xD3` → `0xD4`.
                 if self.damage_action == 0xD3 {
                     self.knock_vel.y += dmg::KNOCK_DOWN_FALL.1;
                 }
                 if self.body.grounded {
                     self.knock_vel = Vec3::ZERO;
                     self.damage.landed();
-                    self.start_reaction(0xD4, self.yaw + std::f32::consts::PI);
+                    let next = if self.damage_action == 0xD3 { 0xD4 } else { 0xCC };
+                    self.start_reaction(next, self.yaw + std::f32::consts::PI);
                 }
                 false
             }
@@ -4844,6 +4884,12 @@ impl Controller {
             }
             Act::Damage => {
                 let (f0, _) = self.player.flags();
+                // `0x00B94140` (inputs `0xC9` / `0xCA`): lying (step 1) in the
+                // motion's `Flag0` bit-0 window, a run-button (`+0xE48`) or
+                // jump (`+0xE18`) press gets up at once (`0xCC`).
+                if matches!(self.damage_action, 0xC9 | 0xCA) && self.damage_phase == 1 && f0 & flag0::MOVE_CANCEL != 0 && pad.pressed(action::NINJA_RUN | action::JUMP) {
+                    self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
+                }
                 if self.reaction_tick() {
                     self.enter(Act::Idle, pad, cam_yaw);
                 } else if matches!(self.damage_action, 0xC5 | 0xC6 | 0xCD | 0xCE)

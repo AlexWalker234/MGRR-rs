@@ -416,7 +416,15 @@ reactions' weights (1 / 2 / 2 / 3 / 3) add up within a 300-frame window and
 reaching 8 is the stagger `0xD0` (`0x443` → `0x444` held 300 frames →
 `0x445`). `Flag0` bit 8 of Raiden's motion means no reaction. In the air
 every hit is counted; the fifth, or any level ≥ 2, knocks him down (`0xD5`
-`0x44D`, then `0xD6` `0x44E` on landing). Units: `0xC5` `0x414..0x417` /
+`0x44D`; landing → the quick get-up `0xCC` `0x434` / `0x435`, invincible 15;
+`0x44D`'s end in the air → `0xD6` `0x44E`, whose landing is `0xD7` `0x44F` →
+`0xCD`); `+0x90` bit 24 in the air (the Gekko's attack 8) is `0xD3` (`0x44B`,
+falling 0.3 m a frame + 0.05 more each frame; landing → `0xD4` `0x44C`, 15
+frames, `0xCD`); level 7 sends him flying (`0xD1` `0x448` up 0.432 m a frame →
+`0xD2` `0x449`; landing → `0xCC`), 8–9 is `0xD4`. Lying in `0xC9` / `0xCA`, a
+run or jump press in the motion's `Flag0` bit-0 window gets up at once (`0xCC`).
+*Inferred*: the `+0x890` velocity of `0xD1` / `0xD2` integrated by the proxy's
+gravity. Units: `0xC5` `0x414..0x417` /
 `0xC6` `0x41E..0x421` by the side the attack came from (`|a| > 135°`
 front, `< 45°` back, the sides between; sheathed +4); `0xC9` / `0xCA` a
 knock-back pair picked at random (`0x42A` → `0x430` or `0x437` → `0x438`)
