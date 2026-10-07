@@ -115,7 +115,7 @@ animation-map ids (`pl0010_animationMap.bxm`, looked up by
 | Jump | Jump 0x12 (`0x00BAB960` / `0x00BDEE30`) | 92 `0030` / 91 `6020` take-off, 95 `0031` / 94 `6021` air |
 | Fall | FreeFall 0xE (`0x00BAA6C0` / `0x00BDE9A0`) | 117 `0032`, 115 `6022` |
 | Land | Landing 0x13 (`0x00BABD30` / `0x00BDF1A0`) | 103 `0033`, 101 `0034` (high), 100 `6023` (ninja) |
-| Vault | LowOverJump 0x15 / MiddleOverJump 0x17 | 164/165 `6042`/`6043` (0.5 m up, 1 m on), 130/131 `6040`/`6041` (1 m up, 2 m on), alternating sides |
+| Vault | LowOverJump 0x15 / MiddleOverJump 0x17 | 166 `6090`; 168 `6060` → 170 `6061` → 171 `6062` / 172 `6063`, 176 `6064` |
 | Attack | `Pl0000` actions `0x4F` / `0x50` / `0x51` / `0x52` / `0x6B` / `0x6C` | the light string's node graph (21xx / 22xx units), the strong tree (225x), see "Attacks" |
 
 Transitions (per tick, before the motion step): ground states take, in order,
@@ -428,15 +428,29 @@ parry's (above) and the motions' `Flag0` bit 14 / 15 / 16 windows
 (`0x00ABB5E8`: every time group at 0.01 / 0.05 / 0.1, renewed for 2 frames
 while the window lasts; only `2590` has one among the 21xx–25xx units).
 
-**Vaults** *(exe data, inferred probe)*: during the ninja run a ray at knee
-height (0.3 m) looks `kMaxDistanceOfLowObstacle` (1 m) + capsule radius
-ahead; the top of what it hits is found by a downward ray. Heights
-0.15–0.99 m (`kMin/MaxHeightOfLowObstacle`) play the low vault, 1–2 m
-(`…MiddleObstacle`) the middle one; the motion's root translation is scaled
-to the obstacle (height / authored height, reach / authored reach) and moves
-the body kinematically; at the end Raiden continues the ninja run on top or
-falls off. Higher parkour (`HighOverJump`, wall runs, cliff jumps, slides,
-`TwoStageJump` = 6130 / 6131) is not implemented.
+**Free-run analyzer and over jumps** *(exe, `player/freerun.rs`)*: every
+frame the analyzer (`0x00B95B30` → `0x00D89720`) casts from Raiden's feet:
+the wall ahead (`0x00D85250`: a ray at 0.195 m, 10 m ahead; its top from
+10 m above; its thickness) and the obstacles (`0x00D89130`: a ray at 0.15 m,
+the ground at the foot of what it hits, then per record the block test above
+the range's top, the top just past the face rounded to cm, the thickness, the
+ground a hop past it). Records: low (0–1 m away, 0.15–0.99 m high), middle
+(2.0–2.5 m, 1–2 m), middle cat leap (0–1.5 m, 1–2 m), high (0–3 m,
+2.01–3.5 m; a taller wall below 4 m counts as 3.5 m), anyway-high (wall
+≤ 6 m). With the stick past `kLowerLimitOfWalk` and RT, `0x00B8B610` picks
+anyway-high, high, middle, middle cat leap, low in that order; the ninja run
+(no slash playing) and the landing request it. Ported states: LowOverJump
+(`0xA6`, root lift scaled by height / 0.5, collision back at frame 10, then
+FreeFall / ninja run / Idle) and MiddleOverJump (`0xA8` → `0xAA` lifted by
+height / 1 → `0xAB` down or `0xAC` onto a thick high top, `0xB0` running on
+with the stick, then FreeFall or Landing). Both turn toward the stick at the
+parkour constants. DEVIATION: the other kinds' states (wall pop, cat leap,
+high and anyway-high jumps, cliffs, slides, the dive roll, `TwoStageJump`)
+are not ported, nor the ledge-edge / cliff / slide analyses; the obstacle's
+thickness is the same body's exit distance; while the collision is off the
+body moves kinematically, after it with the proxy (root lift + gravity,
+inferred) — a low hop into a car's hood can leave Raiden inside its hull,
+which our capsule cannot resolve (Havok's proxy would).
 
 ## Motions *(exe data)*
 
