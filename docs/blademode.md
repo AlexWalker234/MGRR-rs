@@ -118,8 +118,10 @@ Inside it:
 * Chance's camera (`0x00BBB050`) frames a target of class `0x01B35260`, which is `Et000d`
   (the event-QTE target, also read by event `0x24`'s `0x00BFDBD0`): in R-00 it exists only
   during RAY's event QTEs (child 0x34, not Chance), so this camera is not reached.
-* Not ported (Chance): the
-  marks on objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574` (`0x00BBC000`). Intercept
+* Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
+  woken by `0x00C5BC40(obj, 1)`) find nothing in R-00: no `ba0086` / `ba0087` / `ba0089`
+  is placed in any `sta` room (checked with `mgrr-tool room` over ra00..ra45), so it is
+  not ported. Intercept
   needs parts with flag 0x10, which no R-00 class registers (`enemy::lockon`); unreachable.
 * `DeadStatePl0010` (`0x00B90E10` / `0x00B90EA0`): cuts off in the Zangeki context; Zangeki's
   execute leaves Blade Mode when the life is out (`+0x870` < 1, not in an event QTE) — ported

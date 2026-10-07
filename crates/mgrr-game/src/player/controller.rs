@@ -323,6 +323,9 @@ pub enum Chain {
     /// The skill attacks (`0x69` / `0x74` / `0x6E` / `0x75` / `0x53`), one
     /// unit each here.
     Skill,
+    /// `0x7B` (`0x00B9BFD0`): every attack in Sam's duel (`DAT_01BEA090`
+    /// bit 0x10; `0x00C070A0` takes it before anything else).
+    Duel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -384,6 +387,9 @@ pub enum Act {
     UnevenCliff,
     /// `CatLeapStatePl0010` (9): the leap at a higher ledge across a gap.
     CatLeap,
+    /// `Pl0000` action `0x3A` (`0x00BA5250`): the run down RAY's leaning
+    /// tower, in the up frame of its face (`crate::boss` drives the tower).
+    TowerRun,
 }
 
 impl Act {
@@ -414,6 +420,7 @@ impl Act {
             Act::MiddleCatLeap => "MiddleCatLeap",
             Act::UnevenCliff => "UnevenCliff",
             Act::CatLeap => "CatLeap",
+            Act::TowerRun => "TowerRun",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -529,6 +536,20 @@ pub struct Controller {
     wall: WallWork,
     /// The cat leaps' / uneven cliff's work.
     leap: LeapWork,
+    /// The tower run's work (action `0x3A`).
+    tower: TowerWork,
+    /// Raiden's up vector (`0x00B893E0`: the frame `+0xB0` and the proxy's
+    /// up); +Y except on RAY's tower.
+    pub up: Vec3,
+    /// The body's roll about its forward axis (`+0x98`, the tower run's lean).
+    pub roll: f32,
+    /// The knock-flying reactions' velocity (`+0x890..+0x898`, m a frame).
+    knock_vel: Vec3,
+    /// Sam's duel (`DAT_01BEA090` bit 0x10, set by `pa50`'s script): the
+    /// attack chooser gives `0x7B` only and the stick walks, never runs.
+    pub duel: bool,
+    /// `+0x2628`: the duel attack's alternation count.
+    duel_count: u32,
     /// `+0x507C`: a wall pop happened this air time (cleared by Landing and
     /// the free-run state's enter).
     wall_popped: bool,
@@ -885,6 +906,23 @@ pub struct LeapWork {
     pub step: Vec3,
 }
 
+/// The tower run's work (`Pl0000 +0x61C` the step, `+0x3EA4` the forward
+/// speed, `+0x924` the side speed, `+0x928` the smoothed lean; `+0x3EC0` the
+/// face's normal found at the start, `+0x3ED0` the up vector that follows the
+/// face).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TowerWork {
+    pub step: u32,
+    pub speed: f32,
+    pub side: f32,
+    pub lean: f32,
+    pub face: Vec3,
+}
+
+/// Action `0x3A`'s units: `0x4B2` (`60c8`) at the start, then `0x4B4`
+/// (`6011`, the ninja-run loop).
+pub const TOWER_RUN_UNITS: [u32; 2] = [0x4B2, 0x4B4];
+
 /// `MiddleCatLeapStatePl0010`: `0xAD` `60a0`, `0xAE` `60a1` (scaled by the
 /// record), `0xAF` `60a2`; `0xB1` `60a5` for a record with `+0x28`.
 pub const MIDDLE_CAT_LEAP_UNITS: [u32; 4] = [0xAD, 0xAE, 0xAF, 0xB1];
@@ -1109,6 +1147,12 @@ impl Controller {
             surf: SurfaceWork::default(),
             wall: WallWork::default(),
             leap: LeapWork::default(),
+            tower: TowerWork::default(),
+            up: Vec3::Y,
+            roll: 0.0,
+            knock_vel: Vec3::ZERO,
+            duel: false,
+            duel_count: 0,
             wall_popped: false,
             root_off: false,
             homing: Vec3::ZERO,
@@ -1349,7 +1393,7 @@ impl Controller {
         // `+0x30`: the attack's direction, from the attacker to Raiden.
         let dir = wrap_angle(yaw_to + std::f32::consts::PI);
         let armor = f0 & (1 << 8) != 0;
-        let airborne = self.act.airborne() || (self.act == Act::Damage && self.damage_action == 0xD5);
+        let airborne = self.act.airborne() || (self.act == Act::Damage && matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3 | 0xD5 | 0xD6));
         let mut r = self.damage.react(HitIn { level, dir, damage, f8c: spec.f8c, f90: spec.f90 }, armor, airborne, &mut self.rng);
         if forced {
             // `0x004213B0` → `FUN_00BF54E0(0xC9)`: the knock-back.
@@ -1432,6 +1476,44 @@ impl Controller {
                 face(self);
                 self.play_id_fade(dmg::AIR_DOWN[0], 0.0);
                 self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xD1 => {
+                // `0x00BF4070`: `0x448`, invincible 10, turned to the attack
+                // + π, velocity (0, 0.432, 0) a frame (0.54 after a launch,
+                // `+0x3BC0`: not tracked here), up vector +Y.
+                face(self);
+                self.play_id_fade(dmg::KNOCK_FLY[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_FLY_UP[0], 0.0);
+                self.set_up(Vec3::Y);
+                self.body.grounded = false;
+            }
+            0xD3 => {
+                // `0x00BF4480`: `0x44B`, invincible 10, velocity (0, −0.3, 0),
+                // then −0.05 more a frame.
+                self.play_id_fade(dmg::KNOCK_FLY[2], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_DOWN_FALL.0, 0.0);
+                self.body.grounded = false;
+            }
+            0xD4 => {
+                // `0x00BF4570`: `0x44C` (blend 1/6 s), invincible 2.
+                self.play_id_fade(dmg::KNOCK_FLY[3], 10.0);
+                self.invincible = 2.0;
+            }
+            0xD7 => {
+                // `0x00BF4A00`: `0x44F` (blend 1/30 s), invincible 10, up +Y.
+                self.play_id_fade(dmg::AIR_DOWN_LAND, 2.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.set_up(Vec3::Y);
+            }
+            0xCC => {
+                // `0x00BC1640`: the quick get-up `0x434` (`0x435` sheathed,
+                // blend 0.1 s), invincible 15, up +Y; its end → the action.
+                let unit = if sheathed { dmg::QUICK_GET_UP[1] } else { dmg::QUICK_GET_UP[0] };
+                self.play_id_fade(unit, 6.0);
+                self.invincible = 15.0;
+                self.set_up(Vec3::Y);
             }
             _ => {
                 // 0xDA: death.
@@ -1529,16 +1611,90 @@ impl Controller {
                 false
             }
             0xD5 => {
-                // *Inferred*: the air knock-down's loop runs until Raiden
-                // lands, then `0xD6` (`0x44E`, blend 1/6 s) plays once.
+                // `0x00BF46D0`: `0x44D`'s end (its first wrap) → `0xD6`; its
+                // input `0x00B94400`: the landing (the step `vtable +0x320`)
+                // → the quick get-up `0xCC`.
                 if self.body.grounded {
+                    self.damage.landed();
+                    self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
+                } else if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
                     self.damage_action = 0xD6;
                     self.play_id_fade(dmg::AIR_DOWN[1], 10.0);
-                    self.damage.landed();
+                    self.invincible = dmg::REACTION_INVINCIBLE;
                 }
                 false
             }
-            0xD6 => self.player.finished() || self.player.cur.as_ref().is_some_and(|t| t.loops > 0),
+            0xD6 => {
+                // `0x00BF4950` (`0x44E`); its input `0x00B94460`: the landing
+                // → `0xD7`.
+                if self.body.grounded {
+                    self.damage.landed();
+                    self.start_reaction(0xD7, self.yaw + std::f32::consts::PI);
+                }
+                false
+            }
+            0xD7 => {
+                // `0x00BF4A00`: `0x44F` to its end (first wrap) → the get-up `0xCD`.
+                if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
+                    let sheathed = usize::from(!self.drawn);
+                    self.damage_action = 0xCD;
+                    self.damage_phase = 0;
+                    self.play_id_fade(dmg::GET_UP[0][sheathed], 2.0);
+                    self.invincible = dmg::REACTION_INVINCIBLE;
+                }
+                false
+            }
+            0xCC => done,
+            0xD1 => {
+                // `0x448`'s end → `0xD2` (`0x00BF4280`): the fall `0x449`
+                // (blend 1/6 s); the frame's push `+0x2800` (not tracked:
+                // zero) would be added to the velocity.
+                if done {
+                    self.damage_action = 0xD2;
+                    self.play_id_fade(dmg::KNOCK_FLY[1], 10.0);
+                }
+                false
+            }
+            0xD2 | 0xD3 => {
+                // `0xD3` lowers its velocity by 0.05 a frame. Their inputs
+                // (`0x00B94320` / `0x00B94380`) end them on landing (the
+                // step `vtable +0x320`): `0xD2` → the quick get-up `0xCC`,
+                // `0xD3` → `0xD4`.
+                if self.damage_action == 0xD3 {
+                    self.knock_vel.y += dmg::KNOCK_DOWN_FALL.1;
+                }
+                if self.body.grounded {
+                    self.knock_vel = Vec3::ZERO;
+                    self.damage.landed();
+                    let next = if self.damage_action == 0xD3 { 0xD4 } else { 0xCC };
+                    self.start_reaction(next, self.yaw + std::f32::consts::PI);
+                }
+                false
+            }
+            0xD4 => {
+                // `0x44C` to its end (a looping unit: its first wrap, as the
+                // exe's motion-end test `0x00A92F90`), 15 frames, then the
+                // get-up `0xCD`.
+                let wrapped = self.player.cur.as_ref().is_some_and(|t| t.loops > 0);
+                match self.damage_phase {
+                    0 if done || wrapped => {
+                        self.damage_phase = 1;
+                        self.damage_hold = dmg::KNOCK_LAND_WAIT;
+                    }
+                    1 => {
+                        self.damage_hold -= 1.0;
+                        if self.damage_hold < 0.0 {
+                            let sheathed = usize::from(!self.drawn);
+                            self.damage_action = 0xCD;
+                            self.damage_phase = 0;
+                            self.play_id_fade(dmg::GET_UP[0][sheathed], 2.0);
+                            self.invincible = dmg::REACTION_INVINCIBLE;
+                        }
+                    }
+                    _ => {}
+                }
+                false
+            }
             _ => false,
         }
     }
@@ -1672,6 +1828,14 @@ impl Controller {
         if self.jump_buffer > 0 {
             return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
         }
+        if self.duel && (self.light_buffer > 0 || self.strong_buffer > 0) {
+            // `0x00C070A0` under `DAT_01BEA090 & 0x10`: a strong or light
+            // press is `0x7B` (the parry is tested before the chooser).
+            if self.light_buffer > 0 && self.parry_wanted(pad) {
+                return Some(Act::Guard);
+            }
+            return Some(Act::Attack { chain: Chain::Duel, step: 0 });
+        }
         if let Some(unit) = self.skill_attack(self.light_buffer > 0, self.strong_buffer > 0) {
             return Some(Act::Attack { chain: Chain::Skill, step: unit as usize });
         }
@@ -1688,9 +1852,16 @@ impl Controller {
             if pad.held(action::NINJA_RUN) {
                 return Some(Act::NinjaRun);
             }
-            return Some(if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
+            return Some(if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
         }
         None
+    }
+
+    /// The handlers request the run (action 3) past 900 only without
+    /// `DAT_01BEA090` bits 24 / 0x10 (0x10: Sam's duel; bit 24 not traced
+    /// here), else the walk (`0x00C0EB60`, `0x00C0AD40`).
+    fn run_allowed(&self) -> bool {
+        !self.duel
     }
 
     /// Picks the attack an `Act::Attack` request stands for (`player::combo`):
@@ -1730,6 +1901,23 @@ impl Controller {
                 (Chain::Light, NODES[node].map, 10.0)
             }
             Chain::Directional | Chain::Skill => (chain, step, 2.0),
+            Chain::Duel => {
+                // `0x00B9BFD0` step 0: `0x467` in the prologue (`DAT_01BEA090`
+                // bit 31), else `0x474` / `0x475` every second (`+0x2628`);
+                // blend `DAT_0163D214` (1/6 s).
+                self.duel_count += 1;
+                let unit = if self.prologue {
+                    0x467
+                } else if self.duel_count == 2 {
+                    self.duel_count = 0;
+                    0x475
+                } else {
+                    0x474
+                };
+                self.combo_node = None;
+                self.strong_state = -1;
+                (Chain::Duel, unit, 10.0)
+            }
             Chain::Strong => {
                 let s = strong_next(self.strong_state, self.strong_x_link, self.strong_x_first);
                 self.strong_state = s;
@@ -1811,6 +1999,9 @@ impl Controller {
             }
             // The follow-ups of `0x61` (its state 2) and the skill attacks'
             // inputs were not traced: they run to their end.
+            // `0x00C0AD40` (input `0x7B`): the chooser on every frame, so a
+            // press starts the next `0x7B` at once.
+            Chain::Duel => (x || y).then_some(Act::Attack { chain: Chain::Duel, step: 0 }),
             Chain::Rush | Chain::Special | Chain::Directional | Chain::Skill => None,
         }
     }
@@ -2271,7 +2462,7 @@ impl Controller {
                 let id = self.by_foot_phase(QUICK_TURN_UNITS);
                 self.play_id(id, 3.0);
             }
-            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun => {}
+            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun | Act::TowerRun => {}
         }
     }
 
@@ -3216,6 +3407,178 @@ impl Controller {
         self.play_vault_unit(CAT_LEAP_UNITS[0], Vec3::ONE, 0.0);
     }
 
+    /// `0x00B893E0`: Raiden's up vector (normalised; +Y when it is not a
+    /// direction). The exe builds the frame `+0xB0` as the rotation from +Y
+    /// to it and hands it to the proxy (`0x008E29C0`).
+    pub fn set_up(&mut self, up: Vec3) {
+        self.up = up.try_normalize().unwrap_or(Vec3::Y);
+    }
+
+    /// Raiden's world rotation: the up frame, the yaw, the lean
+    /// (`+0xB0` × the rotation `+0x90..+0x98`).
+    pub fn body_rotation(&self) -> Quat {
+        Quat::from_rotation_arc(Vec3::Y, self.up) * Quat::from_rotation_y(self.yaw) * Quat::from_rotation_z(self.roll)
+    }
+
+    /// The face under `pos` the pa15 scripts look for before the fall and
+    /// the run (`0x00D59630` / `0x00D59E90`: `0x0090B130` from 1 m above to
+    /// 5 m below, mask "Player"): its normal.
+    pub fn tower_face_up(world: &CollisionWorld, pos: Vec3) -> Option<Vec3> {
+        world.raycast_except(pos + Vec3::Y, Vec3::NEG_Y, 6.0, CollisionWorld::invisible_wall).map(|h| h.normal)
+    }
+
+    /// The tower fall (`0x00D59630` after phase event 3): Raiden placed at
+    /// `pos` / `yaw` (the script's (259.23, 191.64, 270.53), 135°), his up
+    /// from the face under him (`up`, from [`Self::tower_face_up`]; kept
+    /// when none), `pl0010_908a` (`pha/pa15.dat`, add it to the library
+    /// first) played directly as a scripted act. Returns the sounds.
+    pub fn start_tower_fall(&mut self, pos: Vec3, yaw: f32, up: Option<Vec3>) -> Vec<(f32, String)> {
+        let sounds = self.start_scripted(Act::Event);
+        self.body.pos = pos;
+        self.yaw = yaw;
+        if let Some(u) = up {
+            self.tower.face = u;
+            self.set_up(u);
+        }
+        self.script_motion("pl0010_908a", 0.0, false);
+        sounds
+    }
+
+    /// The tower run (`0x00D59E90` → `0x00B7FC20`: action `0xF9`, whose end
+    /// (`0x00549250`) sets action `0x3A`): Raiden at `pos` / `yaw` with the
+    /// face normal `up` as his up vector (`+0x3EC0` / `+0x3ED0`). The caller
+    /// plays `0xF9`'s paired motion first (RAY's map, a scripted act).
+    pub fn start_tower_run(&mut self, pos: Vec3, yaw: f32, up: Vec3) -> Vec<(f32, String)> {
+        let sounds = self.start_scripted(Act::TowerRun);
+        self.body.pos = pos;
+        self.body.vel_y = 0.0;
+        self.air_vel = Vec3::ZERO;
+        self.yaw = yaw;
+        self.roll = 0.0;
+        self.set_up(up);
+        self.tower = TowerWork { face: self.up, ..Default::default() };
+        sounds
+    }
+
+    /// Off the tower (`0x00B8FB40`, action `0x3D`'s enter: up (0, 1, 0)).
+    pub fn end_tower(&mut self) {
+        self.set_up(Vec3::Y);
+        self.roll = 0.0;
+    }
+
+    /// One frame of action `0x3A` (`0x00BA5250`; `dt` in frames, `+0x910`).
+    /// Step 0 plays `0x4B2`; steps 1 / 3 move Raiden in his up frame
+    /// (`0x00B7CF60`: up frame × yaw × (0, 0, d)) with the proxy's gravity
+    /// off: forward 0.15 × 1.05 a frame, slowed by the stick pulled back past
+    /// 200 (× (s − 200) · 0.00125 · 0.037 / 0.035 · 1.05) and sped up by it
+    /// pushed past −200 (× 0.05 · 1.05); sideways along yaw + 90° by the
+    /// stick's x past ±200 (× ∓0.05 · 1.05, step 3 ∓0.06); step 1 ends with
+    /// the unit (`0x00A94CE0(0)`), step 2 plays `0x4B4`; in step 3 the lean
+    /// `+0x928` eases (0.3 a frame) to (x − 200) · 0.00125 · −0.4363 (the
+    /// body's roll). Every frame the up vector follows the face
+    /// (`0x00B8F840(0.05)`). *Inferred*: the units' own root motion is not
+    /// applied (the state moves Raiden itself).
+    fn tower_run(&mut self, pad: &PadState, world: &CollisionWorld, dt: f32) {
+        const SCALE: f32 = 1.05; // `DAT_018A80E0`
+        let fy = pad.left.y.max(-1000.0);
+        let sx = pad.left.x;
+        match self.tower.step {
+            0 => {
+                self.play_id(TOWER_RUN_UNITS[0], 2.0);
+                self.tower.lean = 0.3;
+                self.tower.step = 1;
+            }
+            2 => {
+                self.play_id(TOWER_RUN_UNITS[1], 2.0);
+                self.tower.step = 3;
+                self.tower.side = 0.0;
+                self.roll = 0.0;
+                self.tower.lean = 0.0;
+            }
+            _ => {}
+        }
+        if self.tower.step == 1 || self.tower.step == 3 {
+            let last = self.tower.step == 3;
+            self.tower_follow_face(world, 0.05, dt);
+            let mut s = 0.15 * SCALE;
+            if fy > 200.0 {
+                s -= (fy - 200.0) * 0.00125 * if last { 0.035 } else { 0.037 } * SCALE;
+            }
+            if fy < -200.0 {
+                s += (fy + 200.0) * -0.00125 * 0.05 * SCALE;
+            }
+            self.tower.speed = s;
+            let (kr, kl) = if last { (-0.06, 0.06) } else { (-0.05, 0.05) };
+            let mut side = 0.0;
+            if sx > 200.0 {
+                side = (sx - 200.0) * 0.00125 * kr * SCALE;
+            }
+            if sx < -200.0 {
+                side += (sx + 200.0) * -0.00125 * kl * SCALE;
+            }
+            self.tower.side = side;
+            let frame = Quat::from_rotation_arc(Vec3::Y, self.up);
+            let fwd = frame * Quat::from_rotation_y(self.yaw) * Vec3::Z;
+            let left = frame * Quat::from_rotation_y(wrap_angle(self.yaw + std::f32::consts::FRAC_PI_2)) * Vec3::Z;
+            self.tower_move(world, fwd * (dt * s) + left * (side * dt));
+            if last {
+                let target = (sx - 200.0) * 0.00125 * -0.436_332_3;
+                self.tower.lean += (target - self.tower.lean) * 0.3;
+                self.roll = self.tower.lean;
+            } else if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
+                self.tower.step = 2;
+            }
+        }
+        self.root_off = true;
+    }
+
+    /// The proxy on the tower: its capsule stands along the up vector (the
+    /// exe turns the proxy, `0x008E29C0`); ours is vertical, so the body is
+    /// moved as its foot sphere (radius 0.35, centred 0.35 up the up vector)
+    /// swept with the displacement and sliding (*inferred*).
+    fn tower_move(&mut self, world: &CollisionWorld, delta: Vec3) {
+        let r = freerun::RADIUS;
+        let mut c = self.body.pos + self.up * r;
+        let mut rest = delta;
+        for _ in 0..4 {
+            if rest.length_squared() < 1e-10 {
+                break;
+            }
+            match world.sweep_sphere_except(c, r, rest, CollisionWorld::invisible_wall) {
+                None => {
+                    c += rest;
+                    break;
+                }
+                Some(h) => {
+                    let len = rest.length();
+                    let go = (h.t * len - 0.01).max(0.0) / len;
+                    c += rest * go;
+                    rest *= 1.0 - go;
+                    rest -= h.normal * rest.dot(h.normal);
+                }
+            }
+        }
+        self.body.pos = c - self.up * r;
+        self.body.vel_y = 0.0;
+        self.body.grounded = false;
+    }
+
+    /// `0x00B8F840(rate)`: a ray along the up vector from 1 m above the feet
+    /// to 0.3 m below ("player sliding"); its normal (else the face found at
+    /// the start, `+0x3EC0`) pulls the up vector `+0x3ED0` toward it: the
+    /// angle × rate^dt, at most dt degrees (`0x00DE2BC0`), then
+    /// `0x00B893E0`.
+    fn tower_follow_face(&mut self, world: &CollisionWorld, rate: f32, dt: f32) {
+        let u = self.up;
+        let n = world.raycast_except(self.body.pos + u, -u, 1.3, CollisionWorld::invisible_wall).map(|h| h.normal).unwrap_or(self.tower.face);
+        let n = n.try_normalize().unwrap_or(Vec3::Y);
+        let axis = u.cross(n);
+        if axis.length_squared() > 0.001 {
+            let angle = (u.dot(n).clamp(-1.0, 1.0).acos() * rate.powf(dt)).min(dt * 0.017_453_292);
+            self.set_up(Quat::from_axis_angle(axis.normalize(), angle) * u);
+        }
+    }
+
     /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
     fn dash_or_idle(&mut self, pad: &PadState, cam_yaw: f32) {
         let next = if self.moving(pad) && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
@@ -3368,7 +3731,7 @@ impl Controller {
                 match self.ground_choice(pad) {
                     Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
                     _ => {
-                        if self.act == Act::Walk && len2 > RUN_THRESHOLD * RUN_THRESHOLD {
+                        if self.act == Act::Walk && self.run_allowed() && len2 > RUN_THRESHOLD * RUN_THRESHOLD {
                             self.enter(Act::Run, pad, cam_yaw);
                         } else if len2 <= if self.act == Act::Walk { WALK_KEEP2 } else { RUN_KEEP2 } {
                             self.enter(Act::Stop, pad, cam_yaw);
@@ -3395,7 +3758,7 @@ impl Controller {
                 // ends (back to idle, `vtable +0x388`).
                 match self.ground_choice(pad) {
                     Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
-                    _ if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD => self.enter(Act::Run, pad, cam_yaw),
+                    _ if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD => self.enter(Act::Run, pad, cam_yaw),
                     _ if self.player.finished() => self.enter(Act::Idle, pad, cam_yaw),
                     _ => {}
                 }
@@ -4444,7 +4807,16 @@ impl Controller {
                 // Homing in the bit-5 window (the behaviours' state 1): toward
                 // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
                 // (`vtable +0x308(0.3, 0.1°, 16°)`).
-                if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
+                if f0 & FLAG_HOMING != 0 && chain == Chain::Duel {
+                    // `0x00B9BFD0` step 1: toward the target (`0x00B7B270(0.05,
+                    // 0.01°, 2°)`), else the stick past 300 (`vtable +0x308(0.05,
+                    // 0.1°, 2°)`).
+                    if let Some(t) = self.target_yaw(f32::MAX) {
+                        self.yaw = turn_toward(self.yaw, t, 0.05, 0.034_906_585, 0.000_174_532_92);
+                    } else if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, 0.05, 0.034_906_585, 0.001_745_329_2);
+                    }
+                } else if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
                     // `0x00B9A3D0`: `vtable +0x308(0.3, 0.01°, 10°, offset)`
                     // toward the target with the side's offset.
                     if let Some(t) = self.target_yaw(f32::MAX) {
@@ -4512,6 +4884,12 @@ impl Controller {
             }
             Act::Damage => {
                 let (f0, _) = self.player.flags();
+                // `0x00B94140` (inputs `0xC9` / `0xCA`): lying (step 1) in the
+                // motion's `Flag0` bit-0 window, a run-button (`+0xE48`) or
+                // jump (`+0xE18`) press gets up at once (`0xCC`).
+                if matches!(self.damage_action, 0xC9 | 0xCA) && self.damage_phase == 1 && f0 & flag0::MOVE_CANCEL != 0 && pad.pressed(action::NINJA_RUN | action::JUMP) {
+                    self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
+                }
                 if self.reaction_tick() {
                     self.enter(Act::Idle, pad, cam_yaw);
                 } else if matches!(self.damage_action, 0xC5 | 0xC6 | 0xCD | 0xCE)
@@ -4562,6 +4940,7 @@ impl Controller {
                 }
             }
             Act::Event | Act::MissileRun => {}
+            Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
@@ -4610,6 +4989,24 @@ impl Controller {
         match self.act {
             // Placed by the boss module (the partner's locator / the missile).
             Act::Event | Act::MissileRun => {}
+            // Moved by its own step (`tower_run`).
+            Act::TowerRun => {}
+            Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
+                // The knock-flying velocity (m a frame) through the proxy
+                // with its gravity (*inferred*: the exe's integration of
+                // `+0x890` for these actions was not traced; `0xD3` sets its
+                // own fall, so no gravity there).
+                if self.damage_action == 0xD3 {
+                    self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, 0.0);
+                } else {
+                    if self.knock_vel.y != 0.0 {
+                        self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                        self.knock_vel.y = 0.0;
+                    }
+                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, gravity);
+                }
+            }
             // Held on a boss part by the boss module (`ZangekiOnParts`'s
             // free cut): no physics.
             _ if self.pinned => {
@@ -5329,6 +5726,101 @@ mod tests {
     #[ignore]
     fn ninja_run_cat_leap() {
         leap_run(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0)), (Vec3::new(-10.0, -5.0, 14.0), Vec3::new(10.0, 2.5, 40.0))], -10.0, Act::CatLeap, (14.0, -10.0));
+    }
+
+    /// The tower run on a face leaning 15° (normal n): Raiden stays on the
+    /// face (within 2 cm), keeps n as his up vector and covers ground at
+    /// about 0.1575 m a frame with the stick forward.
+    #[test]
+    #[ignore]
+    fn tower_run_on_a_leaning_face() {
+        use crate::collision::Tri;
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let n = Vec3::new(0.0, 15f32.to_radians().sin(), -15f32.to_radians().cos());
+        let (a, b) = (Vec3::X, n.cross(Vec3::X).normalize());
+        let corner = |i: f32, j: f32| a * i * 100.0 + b * j * 300.0;
+        let mut w = CollisionWorld::default();
+        for (p, q, r) in [(corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0)), (corner(-1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0))] {
+            w.tris.push(Tri { a: p, b: q, c: r, n, body: 0, solid: false });
+        }
+        w.bodies.push(crate::collision::BodyInfo { name: "face".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+        w.build();
+        let start = b * 50.0;
+        let mut c = Controller::new(lib, start, 0.0);
+        let up = Controller::tower_face_up(&w, start + n * 0.5).unwrap_or(n);
+        c.start_tower_run(start, 0.0, up);
+        let pad = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        for _ in 0..120 {
+            c.tick(&pad, 0.0, &w);
+            assert_eq!(c.act, Act::TowerRun);
+            assert!(c.body.pos.dot(n).abs() < 0.02, "off the face: {:?}", c.body.pos);
+        }
+        assert!(c.up.abs_diff_eq(n, 1e-3), "{:?}", c.up);
+        let moved = (c.body.pos - start).length();
+        assert!(moved > 15.0 && moved < 40.0, "moved {moved}");
+    }
+
+    /// Sam's duel: X is `0x7B` (`a0e4` in the prologue) and the stick
+    /// walks, never runs.
+    #[test]
+    #[ignore]
+    fn duel_attack() {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0))]);
+        let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+        c.duel = true;
+        c.prologue = true;
+        c.tick(&PadState::default(), 0.0, &w);
+        let x = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
+        c.tick(&x, 0.0, &w);
+        assert_eq!(c.act, Act::Attack { chain: Chain::Duel, step: 0x467 });
+        assert!(c.player.is("pl0010_a0e4"));
+        for _ in 0..200 {
+            c.tick(&PadState::default(), 0.0, &w);
+        }
+        let run = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        for _ in 0..30 {
+            c.tick(&run, 0.0, &w);
+            assert_ne!(c.act, Act::Run);
+        }
+        assert_eq!(c.act, Act::Walk);
+    }
+
+    /// A jump hit by the Gekko's attack 8 (`+0x90` bit 24): `0xD3` drives
+    /// Raiden down, the landing goes on to `0xD4`, the get-up and Idle.
+    #[test]
+    #[ignore]
+    fn knocked_down_from_the_air() {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0))]);
+        let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+        let jump = PadState { held: action::JUMP, pressed: action::JUMP, ..Default::default() };
+        c.tick(&jump, 0.0, &w);
+        for _ in 0..20 {
+            c.tick(&PadState::default(), 0.0, &w);
+        }
+        assert!(c.act.airborne() && c.body.pos.y > 0.3, "{:?} {:?}", c.act, c.body.pos);
+        let spec = super::super::damage::HitSpec { level: 7, f8c: 0, f90: 0x100_0000 };
+        c.on_enemy_hit(Vec3::new(0.0, 0.0, 3.0), 10, spec);
+        assert_eq!((c.act, c.damage_action), (Act::Damage, 0xD3));
+        let mut seen = Vec::new();
+        for _ in 0..400 {
+            c.tick(&PadState::default(), 0.0, &w);
+            if seen.last() != Some(&c.damage_action) {
+                seen.push(c.damage_action);
+            }
+            if c.act == Act::Idle {
+                break;
+            }
+        }
+        assert_eq!(c.act, Act::Idle, "{seen:x?}");
+        assert!(seen.contains(&0xD4) && seen.contains(&0xCD), "{seen:x?}");
     }
 
     #[test]

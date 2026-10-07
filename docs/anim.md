@@ -107,9 +107,12 @@ scale it to the obstacle.
   evaluated at the two integer frames around the sample time, each triple becomes a quaternion
   (X, then Y, then Z: `0x00DDB6B0` order 5) and the two are slerped the short way by the
   fraction; below 0.001 the first frame is used, above 0.999 the second (`0x00E278A0` /
-  `0x00E28240`, `0x00DE21A0`). Not ported: `0x00DE21A0`'s pitch shift within 0.5 degrees of
-  +-90 degrees, and the direct (unslerped) path when the sampler's flag bit 0 is set (its
-  meaning is not known). Mirrored sets negate the Euler y and z before and after, which is the
+  `0x00E28240`, `0x00DE21A0`). `0x00DE21A0`'s gimbal handling is ported: with the nearer end's
+  pitch within 0.5° of ±90°, both pitches move out of the band by one offset, the slerp's
+  result goes back to the Euler triple nearest that end and the offset comes off its pitch
+  (*inferred*: the reference triple and the inner branch's sign test). The sampler's flag
+  bit 0 (`0x00E24230`) means the time is a whole frame; its direct read equals sampling that
+  frame, which the port does. Mirrored sets negate the Euler y and z before and after, which is the
   reflection `BoneTransform::mirrored` already applies. `Motion::sample_root` still returns
   the root's Euler angles interpolated per channel (inferred to be fine for root yaw; not
   checked against the exe). Blending between motions is quaternion-based in the exe too

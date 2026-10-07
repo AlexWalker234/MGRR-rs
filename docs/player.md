@@ -416,7 +416,15 @@ reactions' weights (1 / 2 / 2 / 3 / 3) add up within a 300-frame window and
 reaching 8 is the stagger `0xD0` (`0x443` → `0x444` held 300 frames →
 `0x445`). `Flag0` bit 8 of Raiden's motion means no reaction. In the air
 every hit is counted; the fifth, or any level ≥ 2, knocks him down (`0xD5`
-`0x44D`, then `0xD6` `0x44E` on landing). Units: `0xC5` `0x414..0x417` /
+`0x44D`; landing → the quick get-up `0xCC` `0x434` / `0x435`, invincible 15;
+`0x44D`'s end in the air → `0xD6` `0x44E`, whose landing is `0xD7` `0x44F` →
+`0xCD`); `+0x90` bit 24 in the air (the Gekko's attack 8) is `0xD3` (`0x44B`,
+falling 0.3 m a frame + 0.05 more each frame; landing → `0xD4` `0x44C`, 15
+frames, `0xCD`); level 7 sends him flying (`0xD1` `0x448` up 0.432 m a frame →
+`0xD2` `0x449`; landing → `0xCC`), 8–9 is `0xD4`. Lying in `0xC9` / `0xCA`, a
+run or jump press in the motion's `Flag0` bit-0 window gets up at once (`0xCC`).
+*Inferred*: the `+0x890` velocity of `0xD1` / `0xD2` integrated by the proxy's
+gravity. Units: `0xC5` `0x414..0x417` /
 `0xC6` `0x41E..0x421` by the side the attack came from (`|a| > 135°`
 front, `< 45°` back, the sides between; sheathed +4); `0xC9` / `0xCA` a
 knock-back pair picked at random (`0x42A` → `0x430` or `0x437` → `0x438`)
@@ -800,8 +808,13 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 ## Deviations / not yet from the exe
 
 * Attacks: the light string (node graph) and the strong tree are the exe's
-  (above); not yet: the light hold `0x53`, the
-  specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
+  (above). Sam's duel (`DAT_01BEA090` bit 0x10) turns every attack into `0x7B`
+  (`0x00B9BFD0`: `a0e4` in the prologue, else `a305` / `a306` every second;
+  homing 0.05 / 2°; a press restarts it, `0x00C0AD40`) and the stick only walks.
+  What R-00 cannot reach: the light hold `0x53` (`0x00C059E0`: X held 25
+  frames, skill 0x10), the counter `0x63` (skill 0x800), the skill attacks,
+  the sub-weapon modes 1..5. Not ported: the specials' hold extensions
+  `0x27A` / `0x27B` (they need the victims' hit-result words, `+0x27D0`), the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
 * World gravity (9.8): inferred.

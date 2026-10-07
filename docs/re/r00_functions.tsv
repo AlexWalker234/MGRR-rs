@@ -681,6 +681,7 @@
 0x00548790	translated	action 0x16's think: none (gets Raiden)
 0x005487B0	partial	target-lost callback (vtable `+0x388`)
 0x00549240	translated	empty vtable slot
+0x00549250	documented	Raiden action 0xF9 (RAY's paired 9084, NEWTOWER meshes, then 0x3A)
 0x005495B0	translated	actions 0x17 / 0x18's think: none (gets Raiden)
 0x005495D0	translated	empty vtable slot
 0x00549F60	translated	type cast (`0x01BE9CE0`)
@@ -4933,7 +4934,7 @@
 0x00B7CDA0	translated	raiden: Blade Mode energy state / total
 0x00B7CDB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7CE20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7CF60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CF60	translated	Raiden: tower run (player/controller.rs)
 0x00B7D050	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -4988,6 +4989,7 @@
 0x00B7F940	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
 0x00B7FCB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5404,7 +5406,7 @@
 0x00B88C90	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88D30	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88E20	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
-0x00B893E0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B893E0	translated	Raiden: tower run (player/controller.rs)
 0x00B89630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B896B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89800	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5482,6 +5484,7 @@
 0x00B8F060	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8F1B0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8F340	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8F840	translated	Raiden: tower run (player/controller.rs)
 0x00B8FB40	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8FC60	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8FDA0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
@@ -5611,15 +5614,15 @@
 0x00B93680	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93700	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93790	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94140	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94140	partial	Raiden: inputs 0xC9 / 0xCA (the early get-up 0xCC; the wall 0xCF not)
 0x00B94200	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94280	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B942C0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94320	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94380	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94320	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
+0x00B94380	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00B943D0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94400	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B94460	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B94400	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
+0x00B94460	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00B944B0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B944E0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94500	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -5650,6 +5653,7 @@
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B9BFD0	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
 0x00B9D610	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B9F3C0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B9F5B0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5657,6 +5661,7 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA5E90	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA65D0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5922,6 +5927,7 @@
 0x00BC03D0	partial	raiden: fall action 0xB (long-fall re-jump not)
 0x00BC0630	translated	raiden: landing action 0xC
 0x00BC15F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC1640	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BC1D10	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC27A0	partial	
 0x00BC2BD0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6147,6 +6153,13 @@
 0x00BF26F0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2740	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2CC0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF4070	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
+0x00BF4280	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
+0x00BF4480	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
+0x00BF4570	partial	Raiden: knock-flying reactions 0xD1..0xD4 (player/controller.rs; +0x890 integration inferred)
+0x00BF46D0	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
+0x00BF4950	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
+0x00BF4A00	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
 0x00BF4E00	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF54E0	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
 0x00BF5600	documented	Raiden: attack openers, forced actions, message table, missile run, constants (functions.md raiden pass)
@@ -6221,7 +6234,7 @@
 0x00C0A740	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0A9A0	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0AB70	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0AD40	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00C0AD40	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
 0x00C0AF10	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B0E0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B2B0	documented	Raiden: repeated small functions (functions.md raiden pass)
@@ -6785,6 +6798,7 @@
 0x00D4F120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
+0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions
@@ -7788,7 +7802,7 @@
 0x00E23FD0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E240C0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E240F0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E24230	translated	animation: frame split floor / ceil (Curve::sample)
+0x00E24230	translated	Anim: frame split floor / ceil, bit 0 = whole frame (mgrr-anim rotation_frames)
 0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
 0x00E24400	documented	Engine: motion nodes (functions.md motion pass)
 0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
