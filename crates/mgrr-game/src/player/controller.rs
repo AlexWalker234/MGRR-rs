@@ -363,6 +363,9 @@ pub enum Act {
     /// The gap jumps: `ShortCliffOverJumpStatePl0010` (0x25) and
     /// `LongCliffOverJumpStatePl0010` (0x14).
     Cliff { long: bool },
+    /// `HighOverJumpStatePl0010` (0x10) / `AnywayHighJumpStatePl0010` (4):
+    /// the ballistic jump onto / over a high wall.
+    HighJump { anyway: bool },
 }
 
 impl Act {
@@ -385,6 +388,7 @@ impl Act {
             Act::Vault => "Vault",
             Act::AirAttack { .. } => "AirAttack",
             Act::Cliff { .. } => "Cliff",
+            Act::HighJump { .. } => "HighJump",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -403,7 +407,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -492,6 +496,14 @@ pub struct Controller {
     air_attack: AirAttackWork,
     /// The gap jumps' work.
     cliff: CliffWork,
+    /// The high jumps' work.
+    high: HighJumpWork,
+    /// The playing unit's flag `0x80` (`0x00A96070(unit, 0x80, 1)`): its
+    /// root translation is not applied (*inferred* meaning: the states set
+    /// it where they move Raiden themselves — the high jumps' flight — or
+    /// must not move him: the long cliff's take-off past the edge, the
+    /// landing at the edge). Cleared by the next unit.
+    root_off: bool,
     /// `+0x1020`: the attack homing's displacement a frame (added to the
     /// position by the object update `0x00ABB300`, then × 0.7^r).
     pub homing: Vec3,
@@ -741,6 +753,42 @@ pub const AIR_STRONG_HOLD: f32 = 0.01;
 /// `Flag0` bit 18 (`0x00A8C760(0x12)`).
 pub const FLAG0_AIR_SINK: u32 = 1 << 18;
 
+/// The high jumps' state (`+0x30` angle, `+0x34` speed, `+0x38` / `+0x3C`
+/// the last horizontal / vertical offsets, `+0x40` may land, `+0x48` time,
+/// `+0x4C` the gravity's accumulated drop, `+0x50` let go, `+0x54` a cliff
+/// is in range, `+0x58` the speed scale).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct HighJumpWork {
+    pub angle: f32,
+    pub speed: f32,
+    pub x: f32,
+    pub y: f32,
+    pub may_land: bool,
+    pub t: f32,
+    pub drop: f32,
+    pub let_go: bool,
+    pub cliff_near: bool,
+    pub scale: f32,
+    /// The air unit `0xB5` plays.
+    pub air: bool,
+    /// This frame's displacement (Raiden's frame: +Z forward).
+    pub step: Vec3,
+}
+
+/// `0x00BAB090` / `0x00BA8CD0`: the take-off `0xB3` `6080`, the air `0xB5`
+/// `6081`.
+pub const HIGH_JUMP_UNITS: [u32; 2] = [0xB3, 0xB5];
+
+/// `0x00D83250(dist, height, g)`: the launch that peaks `height` up after
+/// `dist`: vertical speed `sqrt(2 g h)`, horizontal `dist / (that / g)`;
+/// (angle, speed).
+pub fn ballistic_launch(dist: f32, height: f32, g: f32) -> (f32, f32) {
+    let t = (2.0 * g * height).sqrt() / g;
+    let vy = t * g;
+    let vx = dist / t;
+    (vy.atan2(vx), (vy * vy + vx * vx).sqrt())
+}
+
 /// The gap jumps' state (`+0x30` unit, `+0x34` node / rate, `+0x38` /
 /// `+0x3C` the long cliff's units).
 #[derive(Debug, Clone, Copy, Default)]
@@ -922,6 +970,8 @@ impl Controller {
             vault: VaultWork::default(),
             air_attack: AirAttackWork::default(),
             cliff: CliffWork::default(),
+            high: HighJumpWork::default(),
+            root_off: false,
             homing: Vec3::ZERO,
             attack_hit: false,
             no_air_attacks: false,
@@ -1005,6 +1055,7 @@ impl Controller {
     fn play_motion_m(&mut self, name: &str, looping: bool, fade: f32, start: f32, root_scale: Vec3, mirror: bool) -> bool {
         let Some(track) = self.track(name, looping, start, root_scale, mirror) else { return false };
         self.player.play(track, fade);
+        self.root_off = false;
         true
     }
 
@@ -2032,6 +2083,11 @@ impl Controller {
                         id = 0x6D;
                     }
                     self.play_id(id, 2.0);
+                    // At the ledge edge (within the radius): the landing
+                    // does not move Raiden on.
+                    if self.analysis.edge.is_some_and(|d| d <= freerun::RADIUS) {
+                        self.root_off = true;
+                    }
                 }
                 // The landing's dust by its unit (`FUN_00AA92C0`): `0x67` →
                 // 15, `0x6F` → 5, `0x6D` / `0x6B` → 6, `0x6E` → 8 (9 with the
@@ -2048,7 +2104,7 @@ impl Controller {
                 }
                 self.land_unit = if keep { None } else { Some(id) };
             }
-            Act::Vault | Act::Cliff { .. } => {}
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } => {}
             Act::Attack { chain, step } => {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
@@ -2821,7 +2877,11 @@ impl Controller {
             return None;
         }
         let k = self.analysis.kind();
-        matches!(k, freerun::kind::LOW_OVER_JUMP | freerun::kind::MIDDLE_OVER_JUMP | freerun::kind::SHORT_CLIFF | freerun::kind::LONG_CLIFF).then_some(k)
+        matches!(
+            k,
+            freerun::kind::LOW_OVER_JUMP | freerun::kind::MIDDLE_OVER_JUMP | freerun::kind::SHORT_CLIFF | freerun::kind::LONG_CLIFF | freerun::kind::HIGH_OVER_JUMP | freerun::kind::ANYWAY_HIGH_JUMP
+        )
+        .then_some(k)
     }
 
     /// One 60 Hz tick.
@@ -3232,6 +3292,81 @@ impl Controller {
                 if self.player.finished() {
                     let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
                     self.enter(next, pad, cam_yaw);
+                }
+            }
+            Act::HighJump { anyway } => {
+                // `0x00BDEB40` / `0x00BDCC40` and `0x00BCA620` /
+                // `0x00BC9690`.
+                let dt = dt;
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                if !self.high.air && self.player.finished() {
+                    // The take-off's end: the air unit (flag 0x80).
+                    self.high.air = true;
+                    self.play_id(HIGH_JUMP_UNITS[1], 2.0);
+                    self.root_off = true;
+                }
+                let air = self.high.air;
+                if air {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                    }
+                    self.high.t += dt;
+                }
+                let speed_rate = k.freerun("kSpeedRateOfHighObstacle", 1.5) * self.high.scale;
+                // A gap jump in range stops the high jump's hold (the high
+                // jump only past 0.1 s).
+                if (anyway || self.high.t > 0.1) && (self.analysis.short_cliff.in_range || self.analysis.long_cliff.in_range) {
+                    self.high.cliff_near = true;
+                }
+                // (At the air unit's frame 8 the wall grabs / wall run
+                // `0x00BD3620` may take over: not ported.)
+                let mut leave = false;
+                if !anyway {
+                    if !air || self.high.t <= 1.0 {
+                        self.high.let_go = !moving || self.high.cliff_near;
+                    }
+                    if self.high.let_go && self.high.step.y < 0.0 {
+                        // `0x00BB91F0`: the collision back; FreeFall without
+                        // ground within 0.36 m, else Landing.
+                        self.vault.collide = true;
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        }
+                        leave = true;
+                    }
+                }
+                if !leave && air {
+                    // The flight: (cos a, sin a) · speed · t · rate, the
+                    // gravity's drop `+0x4C` += g · dt² · rate² a frame.
+                    let t = self.high.t;
+                    let x = self.high.angle.cos() * self.high.speed * t * speed_rate;
+                    let y = self.high.angle.sin() * self.high.speed * t * speed_rate;
+                    self.high.drop -= physics::FREERUN_GRAVITY * dt * dt * speed_rate * speed_rate;
+                    self.high.step = Vec3::new(0.0, (y - self.high.y) + self.high.drop, x - self.high.x);
+                    self.high.x = x;
+                    self.high.y = y;
+                    if t > if anyway { 1.0 / 3.0 } else { 1.0 } {
+                        self.high.may_land = true;
+                    }
+                }
+                if !leave {
+                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                    if self.high.may_land && (ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded) && self.high.step.y <= 0.0 {
+                        self.vault.collide = true;
+                        self.enter(Act::Land, pad, cam_yaw);
+                    } else if air && self.player.finished() {
+                        // `0x00BB90C0`.
+                        self.vault.collide = true;
+                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
                 }
             }
             Act::Cliff { long } => {
@@ -3734,7 +3869,7 @@ impl Controller {
         // *Inferred*: the parkour units' root motion is scaled to land on
         // the analysed spot, so a cross-fade must not eat into it: their
         // root follows the incoming unit alone.
-        self.player.blend_root = !matches!(self.act, Act::Vault | Act::Cliff { .. });
+        self.player.blend_root = !matches!(self.act, Act::Vault | Act::Cliff { .. } | Act::HighJump { .. });
         let root: RootDelta = self.player.step(rate, &mut out.sounds);
         if self.act == Act::Blade {
             self.blade_post(frame_before, &mut out);
@@ -3747,6 +3882,9 @@ impl Controller {
         self.yaw = wrap_angle(self.yaw + root.yaw);
         let rot = Quat::from_rotation_y(self.yaw);
         let mut delta = rot * root.translation;
+        if self.root_off {
+            delta = Vec3::ZERO;
+        }
         if self.act == Act::Blade {
             if let Some(b) = self.blade.as_mut() {
                 delta += std::mem::take(&mut b.move_delta);
@@ -3765,13 +3903,22 @@ impl Controller {
                 self.body.vel_y = 0.0;
                 self.body.grounded = true;
             }
+            Act::HighJump { .. } if !self.vault.collide => {
+                // Kinematic: the take-off's root motion and the flight
+                // (`vtable +0x70` with the collision off).
+                let step = std::mem::take(&mut self.high.step);
+                self.body.pos += delta + rot * step;
+                self.body.vel_y = step.y / dt;
+                self.body.grounded = false;
+                self.high.step = step;
+            }
             Act::Vault | Act::Cliff { .. } if !self.vault.collide => {
                 // Kinematic: the motion carries the body over the obstacle
                 // while the proxy's collision is off (`+0x764` `+0x104` = 1).
                 self.body.pos += delta;
                 self.body.vel_y = 0.0;
             }
-            Act::Vault | Act::Cliff { .. } => {
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } => {
                 // The proxy again: the root motion (its lift included) and
                 // the proxy's gravity (*inferred*: how the exe's proxy
                 // integrates a root motion's vertical part was not traced).
@@ -4216,6 +4363,29 @@ impl Controller {
         self.vault.collide = false;
     }
 
+    /// `HighOverJumpStatePl0010_enter` (`0x00BAB090`) /
+    /// `AnywayHighJumpStatePl0010_enter` (`0x00BA8CD0`): `0xB3`, the
+    /// collision off, the parkour turn; the speed scale `+0x58` 0.8 (its
+    /// init `0x00B81620`, `DAT_0163BAD8`), 0.5 with the wall ahead nearer
+    /// than 1 m; the launch peaking (the record's height, at most 3 m) +
+    /// the radius up after the record's distance (the anyway jump: 3 m and
+    /// 3 m) under the proxy's gravity (free run: the world's × 5).
+    fn start_high_jump(&mut self, anyway: bool) {
+        self.set(Act::HighJump { anyway });
+        // (The anyway jump takes the wall's height only for the `_hvk_4m`
+        // bodies of phase 0x710, `+0x490`: not R-00.)
+        let (dist, h) = if anyway {
+            (3.0, 3.0)
+        } else {
+            (self.analysis.high.dist, self.analysis.high.height.min(3.0))
+        };
+        let (angle, speed) = ballistic_launch(dist, h + freerun::RADIUS, physics::FREERUN_GRAVITY);
+        let near = self.analysis.wall.valid && self.analysis.wall.dist < 1.0;
+        self.high = HighJumpWork { angle, speed, scale: if near { 0.5 } else { 0.8 }, ..Default::default() };
+        self.vault.collide = false;
+        self.play_id(HIGH_JUMP_UNITS[0], 3.0);
+    }
+
     /// `ShortCliffOverJumpStatePl0010_enter` (`0x00BB14D0`) /
     /// `LongCliffOverJumpStatePl0010_enter` (`0x00BAC320`): the parkour turn;
     /// the long cliff's units `0x99` → `0x9A` (or `0x9B` → `0x9C`, the pair
@@ -4232,6 +4402,8 @@ impl Controller {
             self.cliff.scale = self.analysis.long_cliff.dist * 0.25;
             self.vault.collide = true;
             self.play_vault_unit(a, Vec3::ONE, 0.0);
+            // Past the edge already: no take-off travel.
+            self.root_off = self.analysis.edge.is_some_and(|d| d <= 0.0);
         } else {
             let rec = self.analysis.short_cliff;
             self.play_cliff_hop(rec, true, 0.0);
@@ -4250,6 +4422,10 @@ impl Controller {
     fn start_over_jump(&mut self, kind: u32) {
         if kind == freerun::kind::SHORT_CLIFF || kind == freerun::kind::LONG_CLIFF {
             self.start_cliff(kind == freerun::kind::LONG_CLIFF);
+            return;
+        }
+        if kind == freerun::kind::HIGH_OVER_JUMP || kind == freerun::kind::ANYWAY_HIGH_JUMP {
+            self.start_high_jump(kind == freerun::kind::ANYWAY_HIGH_JUMP);
             return;
         }
         let k = &self.lib.constants;
@@ -4291,6 +4467,60 @@ mod tests {
     #[ignore]
     fn ninja_run_hops_to_a_beam() {
         gap_run((12.0, 13.0), Some(false));
+    }
+
+    /// Boxes as convex bodies (faces out), one body each.
+    fn box_world(boxes: &[(Vec3, Vec3)]) -> CollisionWorld {
+        use crate::collision::Tri;
+        let mut w = CollisionWorld::default();
+        for (body, &(lo, hi)) in boxes.iter().enumerate() {
+            let c = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+            let v = [c(lo.x, lo.y, lo.z), c(hi.x, lo.y, lo.z), c(hi.x, hi.y, lo.z), c(lo.x, hi.y, lo.z), c(lo.x, lo.y, hi.z), c(hi.x, lo.y, hi.z), c(hi.x, hi.y, hi.z), c(lo.x, hi.y, hi.z)];
+            for f in [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]] {
+                for (a, b, cc) in [(f[0], f[1], f[2]), (f[0], f[2], f[3])] {
+                    let mut n = (v[b] - v[a]).cross(v[cc] - v[a]).normalize();
+                    if n.dot((v[a] + v[b] + v[cc]) / 3.0 - (lo + hi) * 0.5) < 0.0 {
+                        n = -n;
+                    }
+                    w.tris.push(Tri { a: v[a], b: v[b], c: v[cc], n, body: body as u32, solid: true });
+                }
+            }
+            w.bodies.push(crate::collision::BodyInfo { name: format!("b{body}"), material: None, flags: None, source: String::new(), instance: None });
+        }
+        w.build();
+        w
+    }
+
+    /// Ninja-running at a wall `h` high and 1 m thick: the high / anyway-high
+    /// jump, ending on its top or past it, above the floor.
+    fn wall_run(h: f32, want_anyway: bool) {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0)), (Vec3::new(-10.0, 0.0, 5.0), Vec3::new(10.0, h, 6.0))]);
+        let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -10.0), 0.0);
+        let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        let mut jumped = false;
+        let mut top = f32::MIN;
+        for _ in 0..240 {
+            c.tick(&pad, 0.0, &w);
+            jumped |= c.act == (Act::HighJump { anyway: want_anyway });
+            top = top.max(c.body.pos.y);
+        }
+        assert!(jumped, "no high jump: {:?} at {:?}", c.act, c.body.pos);
+        assert!(top > h - 0.5 && c.body.pos.y > -0.1, "top {top} end {:?} {:?}", c.act, c.body.pos);
+    }
+
+    #[test]
+    #[ignore]
+    fn ninja_run_high_jump() {
+        wall_run(3.0, false);
+    }
+
+    #[test]
+    #[ignore = "needs the wall grabs / wall pop 0x00BD3620 (not ported)"]
+    fn ninja_run_anyway_high_jump() {
+        wall_run(5.0, true);
     }
 
     fn gap_run(far: (f32, f32), want_long: Option<bool>) {
