@@ -6187,33 +6187,33 @@
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
-0x00C05D50	not started	
+0x00C05D50	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C05F10	partial	`ZangekiEventQte` execute
-0x00C063C0	not started	
-0x00C064C0	not started	
+0x00C063C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
-0x00C07980	not started	
-0x00C07A90	not started	
-0x00C07EE0	not started	
-0x00C08080	not started	
-0x00C082C0	not started	
-0x00C08430	not started	
-0x00C08750	not started	
+0x00C07980	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C07A90	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C07EE0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08080	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C082C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08430	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C08750	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C088E0	partial	
 0x00C08B10	partial	
 0x00C08CA0	translated	
 0x00C09080	partial	
-0x00C09270	not started	
+0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
-0x00C096E0	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
-0x00C09930	not started	
-0x00C09BC0	not started	
-0x00C09F10	not started	
+0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
+0x00C09930	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C09BC0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C09F10	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C09F70	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0A140	not started	
-0x00C0A340	not started	
-0x00C0A740	not started	
-0x00C0A9A0	not started	
+0x00C0A140	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0A340	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0A740	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0A9A0	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0AB70	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0AD40	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0AF10	documented	Raiden: repeated small functions (functions.md raiden pass)
@@ -6222,43 +6222,43 @@
 0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B820	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B9F0	not started	
+0x00C0B9F0	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0BE20	not started	
-0x00C0C050	not started	
+0x00C0BE20	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0C050	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0C270	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C410	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C5B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0C750	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0C8F0	not started	
-0x00C0CA50	not started	
-0x00C0CC20	not started	
-0x00C0CF10	not started	
-0x00C0D120	not started	
-0x00C0D2F0	not started	
-0x00C0D4A0	not started	
-0x00C0D6F0	not started	
-0x00C0D8A0	not started	
-0x00C0DB60	not started	
-0x00C0DD10	not started	
-0x00C0DF40	not started	
-0x00C0E140	not started	
-0x00C0E350	not started	
-0x00C0E4D0	not started	
-0x00C0E650	not started	
-0x00C0E7D0	not started	
-0x00C0E940	not started	
+0x00C0C8F0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0CA50	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0CC20	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0CF10	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0D120	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0D2F0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0D4A0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0D6F0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0D8A0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0DB60	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0DD10	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0DF40	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0E140	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0E350	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0E4D0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0E650	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0E7D0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0E940	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0EB60	partial	
 0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
 0x00C0EEF0	partial	raiden: run input
-0x00C0F0D0	not started	
+0x00C0F0D0	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0F180	partial	raiden: landing input
-0x00C0F330	not started	
-0x00C0F520	not started	
-0x00C0F6D0	not started	
-0x00C0F880	not started	
-0x00C0FAA0	not started	
-0x00C0FBA0	not started	
+0x00C0F330	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0F520	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0F6D0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0F880	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0FAA0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0FBA0	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0FC40	not started	
 0x00C0FCF0	not started	
 0x00C0FD90	documented	Raiden: repeated small functions (functions.md raiden pass)
