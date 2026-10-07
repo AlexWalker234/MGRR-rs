@@ -3220,7 +3220,7 @@
 0x00A8DB10	documented	Blade engine: Behaviour utilities
 0x00A8DE10	documented	Blade engine: Object base
 0x00A8E2B0	documented	Blade engine: Object base
-0x00A8E4D0	not started	
+0x00A8E4D0	documented	Blade engine: Object base
 0x00A8E520	documented	Blade engine: Object base
 0x00A8E5D0	documented	Blade engine: Object base
 0x00A8E640	documented	Blade engine: Object base
@@ -3756,10 +3756,10 @@
 0x00AC5E20	documented	Blade engine: Object base
 0x00AC5EA0	documented	Blade engine: Object base
 0x00AC66D0	documented	Blade engine: Object base
-0x00AC66E0	documented	Blade engine: Items
-0x00AC67C0	documented	Blade engine: Items
-0x00AC68A0	documented	Blade engine: Items
-0x00AC6980	documented	Blade engine: Items
+0x00AC66E0	documented	Blade engine: DatsuSetTable
+0x00AC67C0	documented	Blade engine: DatsuSetTable
+0x00AC68A0	documented	Blade engine: DatsuSetTable
+0x00AC6980	documented	Blade engine: DatsuSetTable
 0x00AC6A70	documented	Blade engine: DatsuSetTable
 0x00AC6F30	documented	Blade engine: Object base
 0x00AC6FC0	documented	Blade engine: Object base
@@ -3866,12 +3866,12 @@
 0x00ACDEA0	documented	Blade engine: Object base
 0x00ACDF10	documented	Blade engine: DatsuSetTable
 0x00ACE260	documented	Blade engine: DatsuSetTable
-0x00ACE2A0	documented	Blade engine: Items
+0x00ACE2A0	documented	Blade engine: DatsuSetTable
 0x00ACE300	documented	Blade engine: Object base
 0x00ACE350	documented	Blade engine: Object base
 0x00ACE3A0	documented	Blade engine: Object base
 0x00ACE3F0	documented	Blade engine: Object base
-0x00ACE440	documented	Blade engine: Items
+0x00ACE440	documented	Blade engine: DatsuSetTable
 0x00ACE4A0	documented	Blade engine: DatsuSetTable
 0x00ACE6C0	documented	Blade engine: Object base
 0x00ACE700	documented	Blade engine: Object base
@@ -3903,79 +3903,79 @@
 0x00AD1C80	documented	Blade engine: Object base
 0x00AD1CE0	documented	Blade engine: Object base
 0x00AD1E00	documented	Blade engine: Object base
-0x00AD22A0	not started	
-0x00AD2300	not started	
-0x00AD2360	not started	
-0x00AD23B0	not started	
-0x00AD23E0	not started	
-0x00AD2980	not started	
-0x00AD2EA0	not started	
-0x00AD3010	not started	
-0x00AD3A20	not started	
-0x00AD3A80	not started	
-0x00AD3B00	not started	
+0x00AD22A0	documented	Blade engine: Object base
+0x00AD2300	documented	Blade engine: Object base
+0x00AD2360	documented	Blade engine: Object base
+0x00AD23B0	documented	Blade engine: Object base
+0x00AD23E0	documented	Blade engine: Object base
+0x00AD2980	documented	Blade engine: Object base
+0x00AD2EA0	documented	Blade engine: DatsuSetTable
+0x00AD3010	documented	Blade engine: DatsuSetTable
+0x00AD3A20	documented	Blade engine: Object base
+0x00AD3A80	documented	Blade engine: Object base
+0x00AD3B00	documented	Blade engine: Object base
 0x00AD3BE0	partial	
-0x00AD3C90	not started	
+0x00AD3C90	documented	Blade engine: Object base
 0x00AD3E80	translated	
-0x00AD4130	not started	
-0x00AD4300	not started	
-0x00AD4930	not started	
-0x00AD4AD0	not started	
-0x00AD5210	not started	
-0x00AD5260	not started	
-0x00AD5290	not started	
-0x00AD5570	not started	
-0x00AD5A30	not started	
-0x00AD5A60	not started	
-0x00AD61E0	not started	
-0x00AD6230	not started	
-0x00AD6730	not started	
-0x00AD67A0	not started	
-0x00AD6A90	not started	
-0x00AD6BE0	not started	
-0x00AD70E0	not started	
+0x00AD4130	documented	Blade engine: Object base
+0x00AD4300	documented	Blade engine: Object base
+0x00AD4930	documented	Blade engine: Object base
+0x00AD4AD0	documented	Blade engine: Object base
+0x00AD5210	documented	Blade engine: Object base
+0x00AD5260	documented	Blade engine: Object base
+0x00AD5290	documented	Blade engine: Object base
+0x00AD5570	documented	Blade engine: Object base
+0x00AD5A30	documented	Blade engine: Object base
+0x00AD5A60	documented	Blade engine: Object base
+0x00AD61E0	documented	Blade engine: Object base
+0x00AD6230	documented	Blade engine: Object base
+0x00AD6730	documented	Blade engine: Object base
+0x00AD67A0	documented	Blade engine: Object base
+0x00AD6A90	documented	Blade engine: Object base
+0x00AD6BE0	documented	Blade engine: Object base
+0x00AD70E0	documented	Blade engine: Object base
 0x00AD7100	translated	
-0x00AD76D0	not started	
-0x00AD7700	not started	
-0x00AD79E0	not started	
+0x00AD76D0	documented	Blade engine: Object base
+0x00AD7700	documented	Blade engine: Object base
+0x00AD79E0	documented	Blade engine: Object base
 0x00AD7B40	partial	
-0x00AD80D0	not started	
+0x00AD80D0	documented	Blade engine: Object base
 0x00AD8150	partial	
 0x00AD8440	partial	
 0x00AD8570	partial	
-0x00AD9760	not started	
+0x00AD9760	documented	Blade engine: Object base
 0x00AD97E0	partial	
 0x00ADA800	partial	
 0x00ADAA00	partial	
-0x00ADB1F0	not started	
-0x00ADB360	not started	
-0x00ADB940	not started	
-0x00ADB990	not started	
-0x00ADBB10	not started	
-0x00ADBB90	not started	
-0x00ADBDC0	not started	
-0x00ADC230	not started	
-0x00ADC300	not started	
-0x00ADC900	not started	
-0x00ADC970	not started	
-0x00ADCC30	not started	
-0x00ADCD60	not started	
-0x00ADD050	not started	
-0x00ADD0A0	not started	
-0x00ADD200	not started	
-0x00ADD6D0	not started	
-0x00ADD8D0	not started	
-0x00ADD9D0	not started	
-0x00ADDD40	not started	
-0x00ADE250	not started	
-0x00ADE4B0	not started	
-0x00ADED90	not started	
-0x00ADF0A0	not started	
-0x00ADF160	not started	
-0x00ADFB70	not started	
-0x00ADFC30	not started	
-0x00ADFEE0	not started	
-0x00AE0150	not started	
+0x00ADB1F0	documented	Blade engine: Object base
+0x00ADB360	documented	Blade engine: Object base
+0x00ADB940	documented	Blade engine: Object base
+0x00ADB990	documented	Blade engine: Object base
+0x00ADBB10	documented	Blade engine: Object base
+0x00ADBB90	documented	Blade engine: Object base
+0x00ADBDC0	documented	Blade engine: Object base
+0x00ADC230	documented	Blade engine: Object base
+0x00ADC300	documented	Blade engine: Object base
+0x00ADC900	documented	Blade engine: Object base
+0x00ADC970	documented	Blade engine: Object base
+0x00ADCC30	documented	Blade engine: Object base
+0x00ADCD60	documented	Blade engine: Object base
+0x00ADD050	documented	Blade engine: Object base
+0x00ADD0A0	documented	Blade engine: Object base
+0x00ADD200	documented	Blade engine: Object base
+0x00ADD6D0	documented	Blade engine: Object base
+0x00ADD8D0	documented	Blade engine: Object base
+0x00ADD9D0	documented	Blade engine: Object base
+0x00ADDD40	documented	Blade engine: Object base
+0x00ADE250	documented	Blade engine: Object base
+0x00ADE4B0	documented	Blade engine: Object base
+0x00ADED90	documented	Blade engine: Object base
+0x00ADF0A0	documented	Blade engine: Object base
+0x00ADF160	documented	Blade engine: Object base
+0x00ADFB70	documented	Blade engine: Object base
+0x00ADFC30	documented	Blade engine: Object base
+0x00ADFEE0	documented	Blade engine: Object base
+0x00AE0150	documented	Blade engine: Object base
 0x00AE0640	partial	
 0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
 0x00AE1C40	partial	enemies
@@ -3986,15 +3986,15 @@
 0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
-0x00AE4000	not started	
+0x00AE4000	documented	Blade engine: DatsuSetTable
 0x00AE4160	partial	BehaviorDatsu motions 0001 / 0002 (enemy/cut.rs)
-0x00AE4390	not started	
+0x00AE4390	documented	Blade engine: DatsuSetTable
 0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
-0x00AE45B0	not started	
-0x00AE4660	not started	
-0x00AE4860	not started	
-0x00AE4B80	not started	
-0x00AE4E30	not started	
+0x00AE45B0	documented	Blade engine: DatsuSetTable
+0x00AE4660	documented	Blade engine: DatsuSetTable
+0x00AE4860	replaced	Blade engine: Object base
+0x00AE4B80	documented	Blade engine: Object base
+0x00AE4E30	documented	Blade engine: DatsuSetTable
 0x00AE4E70	partial	
 0x00AE5AD0	partial	
 0x00AE78B0	partial	bullet kinds 0x2F / 0x30 (sticky charge; creator not traced, not ported)

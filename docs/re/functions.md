@@ -1584,6 +1584,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8DA30` | documented | `Behavior` +0xF4: empty |
 | `0x00A8DE10` | documented | move the object by a local offset rotated by the given yaw / pitch through its parent frame (vfunc +0x70) (~23 callers) |
 | `0x00A8E2B0` | documented | the player's `+0x39E0` flag |
+| `0x00A8E4D0` | documented | set two vectors `+0x694` / `+0x6A4` and the flag `+0x6B0` = 1 (~46 callers: the enemy class startups, e.g. `Em0010_startup` `0x00B53390`, `Em0030` `0x00B722B0`; meaning of the pair not traced) |
 | `0x00A8E520` | documented | the player's `+0x341C` timer is running (~80 callers) |
 | `0x00A8E5D0` | documented | cut request from an attack record (~50 callers): `0x00D8C550` with the record's plane `+0xA0`, `+0xE0` / `+0xE4` / `+0xEC` / `+0xF0` (the cutter's radius / angle / mode words), whether the attacker is the player |
 | `0x00A8E640` | documented | full cut request: `0x00D8C550` with angle 2π, radius 300, mode 1, 0xF0 |
@@ -2019,8 +2020,8 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC58F0` | documented | `Wpc001` / `Wpb004` +0x310: path ray (`0x00C770C0`) |
 | `0x00AC59C0` | documented | `Wpc001` / `Wpb004` +0x318 |
 | `0x00AC59F0` | documented | `Wpc001` / `Wpb004` +0x31C |
-| `0x00AC5AA0` | documented | request action 100 |
-| `0x00AC5BA0` | documented | bullet state test (caller `0x00AE8970`) |
+| `0x00AC5AA0` | documented | bullet kind 0x36 second step: request action 100 |
+| `0x00AC5BA0` | documented | bullet kind 0x3A update (dispatch `0x00AE8970`) |
 | `0x00AC5C10` | documented | `Wpc001` / `Wpb004` +0x324: empty |
 | `0x00AC5C40` | documented | the player (caller the bullet kind 4 `0x00AD97E0`) |
 | `0x00AC5C60` | documented | `Wpc001` / `Wpb004` +0xC8 |
@@ -2088,7 +2089,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ACB360` | documented | bullet off-screen ray ("BulletOutscreen", `0x0090FA30`) |
 | `0x00ACB3A0` | documented | bullet kind setup: sphere hit 0.5, an effect-attr volume, `0x20040`'s motion played, marker 400 (caller `0x00AD0F70`) |
 | `0x00ACB5C0` | documented | bullet kind setup: capsule 0.2 / 0.05, marker 400, attack by kind (0xE: power 3, scale 0.5, flag 0x800; 0xF: power 2, 0.5, flag 0x10; else 3, 2), position 0.3 m back (caller `0x00AD7100`) |
-| `0x00ACB750` | documented | bullet: action 2 when alive and `+0xC00` |
+| `0x00ACB750` | documented | bullet kinds 0x11 / 0x29 second step: action 2 when alive and `+0xC00` |
 | `0x00ACB780` | documented | bullet kind setup: random `+0xA34`, effect-attr kind 0xE, size 20 (kind 0xBD, `+0x111C` = 1) or 2.2, scale 3 for parent class 0x20600 else 1 (caller `0x00AD1950`) |
 | `0x00ACB910` | documented | rocket setup: capsule 2.0 / 0.3, effect-attr volume (2.0, 0.5), `_col.hkx` proxy (layer 7, filter bits 0x20 / 8), marker 400, attack power 2 / 0.1, a 0.7 m phantom from −2.3 to 2.3 m (caller `0x00AE5AD0`) |
 | `0x00ACBBE0` | documented | bullet setup: capsule 1.0 / 0.1 (caller `0x00AD8570`) |
@@ -2096,7 +2097,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ACBD90` | documented | bullet setup: effect-attr volume (2.0, 0.5), marker 400 (callers `0x00ADA800`, `0x00AD97E0` kind 4) |
 | `0x00ACBE80` | documented | bullet setup: capsule 2.0 / 0.3, effect-attr volume, marker 400 (caller `0x00ADAA00` pod bullet) |
 | `0x00ACBFC0` | documented | bullet setup: hit volume kind 1 with 0.1 (caller `0x00AD1980`) |
-| `0x00ACC070` | documented | bullet: action 2 when `+0xC00`, alive |
+| `0x00ACC070` | documented | bullet kinds 0x2D / 0x2E / 0x31 / 0x32 second step: action 2 when `+0xC00`, alive |
 | `0x00ACC0A0` | documented | bullet end (~40 callers): HUD off, off-screen ray released, effects stopped (`0x00EAA6E0`), its two loop sounds stopped with their fade (3.0 default), hit lists, proxy, body, phantom, marker |
 | `0x00ACC200` | documented | bullet silence: `+0xF24` = 0, HUD off, effects and loop sounds stopped, marker |
 | `0x00ACC2F0` | documented | bullet fade out: effects and the sound stopped, hit lists freed, `+0xD98` frames with step 1/n (≥ 0.01), hidden unless kept; proxy / body / phantom freed |
@@ -2107,7 +2108,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ACCF00` | documented | `BehaviorBulletBase` destructor |
 | `0x00ACCF70` | documented | bullet explosion attack volume: 1.25 × 1.25, 0.5, flags 0x400000 / 0x1000C0, ids 0x141, 100 / 100, 0x14, 0x500 (`0x00A94010`) |
 | `0x00ACD060` | documented | bullet kind setup: random `+0xA34`, effect-attr kind 0xE capsule of the model scale (caller `0x00AD23E0`) |
-| `0x00ACD0D0` | documented | bullet contact: the pending hit (`+0xC00`) or a ray from the last to the current position (`0x00907560`): an effect at the point, the hit record (yaw / pitch of the normal), vfunc +0x318, effect 0x65, bullet end |
+| `0x00ACD0D0` | documented | bullet kind 0x3D second step: contact: the pending hit (`+0xC00`) or a ray from the last to the current position (`0x00907560`): an effect at the point, the hit record (yaw / pitch of the normal), vfunc +0x318, effect 0x65, bullet end |
 | `0x00ACD520` | documented | copy a bullet launch record (description, matrices, attack record `0x00ACAE80`) |
 | `0x00ACDC90` | documented | create a `BehaviorEmBody` (class `0x01BE9CA0`) for a process: owner handle, room, collision flags `+0x840` / `+0x844` copied (caller `0x00ACF600`) |
 | `0x00ACDEA0` | documented | the parent as `BehaviorEmBase` (class `0x01BE9C78`) or 0 (~45 callers) |
@@ -2131,14 +2132,77 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AD0020` | documented | create a "bullet" object (`0x00A82090`), attach to a bone with an offset, kind 0x3A (~6 callers) |
 | `0x00AD09E0` | documented | create a bullet carried by an object (`0x00ACAF30`) at a launch point (`+0x120`) (callers RAY / `Em0200` `0x005515F0`, `0x0054C680`, ..) |
 | `0x00AD0A90` | documented | bullet stop: effect controller fade 30, loop sounds stopped (fade 3), fade out over 30 frames (~30 callers) |
-| `0x00AD0B70` | documented | bullet contact (with an explosion attack for kind 0x1E): the pending hit or a ray from the last position: effect at the point, hit record, vfunc +0x318, effect 0x65, end |
-| `0x00AD0F70` | documented | bullet kind 0x37 (`0x00AE8970`): target = the target object's bone + offset; steps 0 setup (10 frames, `0x00ACB3A0`), 1 / 2 wait the launch motion then `0x20040`'s motion, 3 fly (speed `+0xB90` decayed + 0.01 × dt, homing below 15 frames left, trail), 4 fly with spin (0.03 × dt, roll 3° a frame, homing after 5 frames), 5 end |
-| `0x00AD15E0` | documented | bullet contact (plain form) |
-| `0x00AD1950` | documented | bullet carried: setup once (`0x00ACB780`), then follow the carrier (`0x00ACC6E0`) |
-| `0x00AD1AD0` | documented | bullet pending hit → effect at the point, effect 0x65, end, `+0xF10` / `+0x4E4` = 1 |
-| `0x00AD1C80` | documented | bullet: vfunc +0x128, end when a hit is pending |
+| `0x00AD0B70` | documented | bullet kinds 0 / 8 / 0x1D / 0x1E / 0x3E second step (`0x00AE2910`): contact (with an explosion attack for kind 0x1E): the pending hit or a ray from the last position: effect at the point, hit record, vfunc +0x318, effect 0x65, end |
+| `0x00AD0F70` | documented | bullet kind 0x33 update (dispatch `0x00AE8970`): target = the target object's bone + offset; steps 0 setup (10 frames, `0x00ACB3A0`), 1 / 2 wait the launch motion then `0x20040`'s motion, 3 fly (speed `+0xB90` decayed + 0.01 × dt, homing below 15 frames left, trail), 4 fly with spin (0.03 × dt, roll 3° a frame, homing after 5 frames), 5 end |
+| `0x00AD15E0` | documented | bullet kind 0x1C second step: contact (plain form) |
+| `0x00AD1950` | documented | bullet kind 0x37 second step (carried, `0x00ACAF30`): setup once (`0x00ACB780`), then follow the carrier (`0x00ACC6E0`) |
+| `0x00AD1AD0` | documented | bullet kind 0xC second step: pending hit → effect at the point, effect 0x65, end, `+0xF10` / `+0x4E4` = 1 |
+| `0x00AD1C80` | documented | bullet kind 0x2A second step: vfunc +0x128, end when a hit is pending |
 | `0x00AD1CE0` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x1A4 hit by: store the hit point / normal (`+0xC10` / `+0xC20`), pending; kind 0x27 stops its effect; with flag 0x2000 (kind ≠ 0x1D): deflected — warp to the point and a full cut request `0x00A8E640`; else vfunc +0x324 |
 | `0x00AD1E00` | documented | bullet ray step (~12 callers): from the last to the current position (`0x00907640`); rigid bodies along the way pushed (`0x0092FD20` by distance × `+0xBF8` or `0x00930150` by velocity, `+0xBF4` mode); first contact not flagged 0x100 (or with 0x400000, or while the player is busy): hit point / normal out, the hit record with the target and its bone, vfunc +0x318, explosion attack, radar event 4 |
+| `0x00AD22A0` | documented | bullet kind 0x23 second step: alive and the ray step hits (or a pending hit) → fade out over 180 frames, ended, explosion volume (`0x00ACCF70`) on a ray hit |
+| `0x00AD2300` | documented | bullet kinds 0x21 / 0x22 second step: as kind 0x23 |
+| `0x00AD2360` | documented | bullet kind 0x24 second step: as kind 0x23 without the alive test |
+| `0x00AD23B0` | documented | bullet kind 0x3C second step: ray hit (or pending) → action 4 while below 3 |
+| `0x00AD23E0` | documented | bullet kind 0x3D update: step 0 setup (`0x00ACD060`); step 1 velocity `+0x920` + gravity `+0xB94` on y, decayed (`0x00FDC1F0`), moved, life `+0xBF0` counted down with a "Bullet" ray (filter 0x15) each frame; life out → step 2: effect controller fade, end |
+| `0x00AD2980` | documented | start a launch record's loop sound at its bone or stored point (as `0x00ACFE20` for a launch record) (caller `0x00AE0640`) |
+| `0x00AD3A20` | documented | `BehaviorEmBase` +0x358: start an effect (`0x004039A0`) at the room (vfunc +0x360), with a colour, owned by the object id |
+| `0x00AD3A80` | documented | `BehaviorEmBase` +0x354: start an effect at a point with a colour, owned by the object id |
+| `0x00AD3B00` | documented | `BehaviorEmBase` +0x35C: start an effect at the room with a colour, no owner (`0x00A8C930`) |
+| `0x00AD3C90` | documented | rifle round setup (kinds 0 / 8 / 0x3E, caller `0x00AD3E80`): random `+0xA34`; capsule kind 0xB (or 2 for kind 8, 0xC with flag 0x200000), radius 0.1 (0.75 for sound 0x73) of the model scale; kind 0x1E / id 0x30321 start effect 0; with a model, an effect-attr volume (1.1, 0.5) and the marker 400 |
+| `0x00AD4130` | documented | homing bullet setup (kinds 0x1D / 0x1E): capsule 0.1 of the scale; kind 0x1E / id 0x30321: effect 0, attack power 10 / 0.5 / 0.1 with scales 0.1 / 0.2; effect-attr volume and marker |
+| `0x00AD4300` | documented | bullet kinds 0x1D / 0x1E update: speed × 0.3 while the player is busy (× 0.1 more in `0x00B7E570`); target = the target's bone + offset; step 0 setup (homing angle `+0x1100` 30); step 1 fly along +Z at `+0xB90`; kind 0x1D steers by a lead point (`0x00A8CF30`) up to 0.1°·frame × angle (capped 30) until within 1.0, else turns toward the target 1.2°·frame while an "Em0080 Main" ray is clear and farther than 5; life out → step 2 end; a "Bullet" ray (filter 0x15) each frame |
+| `0x00AD4930` | documented | missile setup (kinds 1 / 0xD / 0x25 / 0x26 / 0x28): capsule 2.0 / 0.3, effect-attr volume (4.0, 0.8); kinds 0xD / 0x25 / 0x26 start effect 0 with the colour `+0xDB0`; kind 0x26 the marker 400 |
+| `0x00AD4AD0` | documented | missile update (kinds 1 / 0xD / 0x25 / 0x26 / 0x28): ended by vfunc +0x308; target = the target's bone + offset; kind 0xD × 0.3 / × 0.1 while the player is busy; kind 0x26 under flag `DAT_01BEA090` bit 25 drops `+0x6EC`; step 0 setup (10 frames) → step 1 launch: speed `+0xB90` decayed + 0.01·dt, homing below 15 frames (0.01·(15−t), 10°·dt) except kinds 0x1A / 0x26 (kind 0x26 sinks 0.025·dt); step 2 cruise: speed decayed + 0.03·dt (kind 0x26 max 0.5), roll 3°·dt, homing after 5 frames (kind 0x1A 1°, kind 0x26 after 25 frames and beyond 6.5 m at 2.25°, else the stored angle), trail (`0x00ACB320`), at life out a 2 m spot effect (`0x00C630C0`, 0.6, 3.0) → step 3 end |
+| `0x00AD5210` | documented | missile second step (kinds 1 / 0xD / 0x25 / 0x26 / 0x28): ray hit or pending → fade out 180, ended |
+| `0x00AD5260` | documented | bullet kind 0x33 second step: vfunc +0x64, pose, end on a ray hit |
+| `0x00AD5290` | documented | bomb setup (kinds 0x34..0x36): id 0x20046 → sphere hit, a 0.2 effect-attr volume and effect 2 with the colour; else capsule 0.8 / 0.3 0.6 m forward and a matching effect-attr volume; marker 400 |
+| `0x00AD5570` | documented | bomb update (kinds 0x34 / 0x35): step 0 setup (10 frames); step 1 fly forward at `+0xB90` decayed, at 0 → the attack's radius 0.2 and hit flag 0x100, trail; step 2 fall: forward + 0.005·dt down-pull, life out → step 3 hit record at the position, step 4 fade out |
+| `0x00AD5A30` | documented | bomb second step (kinds 0x34 / 0x35): ray hit or pending → action 4 while below 3 |
+| `0x00AD5A60` | documented | bouncing bomb update (kind 0x36, "kogecko_pinball" rays): step 1 fly 10 frames; step 2 fall: on ground (normal y ≈ 1) → bounce: 0.2 up, life 300, speed × 0.7, yaw from the velocity, effect 3; other contact → step 99; steps 3 / 4 roll: on a wall (normal y ≈ 0) after 15 frames reflect the yaw; life out → 99 hit record, 100 fade out |
+| `0x00AD61E0` | documented | start effect 0 with the colour `+0xDB0` on the bullet (kind 0x1B) |
+| `0x00AD6230` | documented | bullet kind 0x1B update: target = the target's bone + offset; step 0 setup (effect, 10 frames); step 1 fly with homing 0.05 at 60°·dt (kind 0x26 sinks); step 2 cruise + 0.03·dt, roll 3°·dt, homing 0.3 at 30°·dt, trail; life out → step 3 end |
+| `0x00AD6730` | documented | bullet kind 0x1B second step: end on a ray hit |
+| `0x00AD67A0` | documented | bullet kind 0x1C update: ballistic (velocity `+0x920` + gravity `+0xB94`, decayed), life `+0xBF0` with a "Bullet" ray (filter 5) each frame, then the effect controller fade and end; kind 0x1E starts effect 0 at setup |
+| `0x00AD6A90` | documented | missile setup (kind 0x1A): capsule 2.0 / 0.3, effect-attr volume (2.0, 0.5), effect 0 |
+| `0x00AD6BE0` | documented | bullet kind 0x1A update: target = the target's bone + offset; step 1 launch 60 frames (speed decayed + 0.01·dt, homing below 10 frames left at 10°·dt); step 2 cruise + 0.03·dt, roll 3°·dt, homing 0.1 beyond 5; trail; life out → end |
+| `0x00AD70E0` | documented | bullet kind 0x1A second step: end on a ray hit |
+| `0x00AD76D0` | documented | bullet kinds 0xE / 0xF second step: ray hit or pending → action 3 |
+| `0x00AD7700` | documented | bullet kinds 0x11 / 0x29 setup (caller `0x00AE4E70`): `_col.hkx` proxy (filter bits 0x100 / 0x80), effect 0 with the colour; kind 0x11: attack power 8 / 1 (sound 0x51, flags 0x20000 / 0x10000000 / 0x800) or 4 / 0.5; kind 0x29: attack 0x188, power 4.5, 1/12 scale; a 0.7 m phantom (layer 6) at the position |
+| `0x00AD79E0` | documented | bullet kind 0x10 setup (caller `0x00AD7B40`): `_col.hkx` proxy, effect 0, `hologram_` meshes shown |
+| `0x00AD80D0` | documented | bullet kinds 0x12 / 0x13 setup: effect 0, attack 0x96 power 5 / 2 |
+| `0x00AD9760` | documented | bullet kinds 2..5 / 0xA / 0xB / 0x27 second step: kind 0x27 in actions 4 / 5 with a live hit volume only refreshes it; else a ray hit → fade out 180, ended |
+| `0x00ADB1F0` | documented | bullet kind 0x1F setup: capsule 0.1 / 0.03, effect-attr volume (0.2, 0.08), effect 0, marker 400 |
+| `0x00ADB360` | documented | bullet kind 0x1F update: × 0.5 / × 0.1 while the player is busy; step 1 10 frames straight (+0.01·dt); step 2 random drift ±0.0375 a frame on x / y (decayed), speed + 0.026·dt, roll 3°·dt, homing 3.2°·dt beyond 1, trail; life out → end |
+| `0x00ADB940` | documented | bullet kind 0x1F second step: end on a ray hit / pending hit or vfunc +0x308 |
+| `0x00ADB990` | documented | bullet kind 0x20 setup: capsule 0.5 / 0.2, effect-attr volume kind 0 (0.5, 0.2, 0.25 forward), effect 1, marker 400 |
+| `0x00ADBB10` | documented | bullet kind 0x20 second step: fade out 180 on a hit or vfunc +0x308 |
+| `0x00ADBB90` | documented | bullet kind 0x2A setup: effect-attr capsule 3.8 (phase `DAT_018B9174` 0x610: 1.6 forward, 0.6; else 0.4 rotated −90° about z, at (−2, 0, −0.5)); with a carrier: effect 5 (0x14 in 0x610) on it, its yaw (+90° in 0x610), the default motion |
+| `0x00ADBDC0` | documented | bullet kind 0x2A update: ended → the carrier's effect 5 stopped; follow the carrier; step 0 setup (speed 0.2 in 0x610 else 1); step 1 move with a "Bullet" ray; at life out step 2 trail-only move; step 3 end |
+| `0x00ADC230` | documented | bullet kind 0x2C setup: capsule 2.0 / 0.3, effect 0, attack 100 power 0.4 / 0.05 |
+| `0x00ADC300` | documented | bullet kind 0x2C update: as the missile `0x00AD4AD0` with 5 launch frames and homing 0.01 after 5, spot effect at life out |
+| `0x00ADC900` | documented | bullet kind 0x2C second step: hit → effect controller off, fade out 180 |
+| `0x00ADC970` | documented | bullet setup (kind dispatch `0x00AE8970`): effect-attr capsule 0.3 / 0.6, a volume (1.0, 0.5), effect 0, marker 400, phantoms 2.3 m (layer 0x1D) and 1.0 m (layer 0xE), one mesh set shown |
+| `0x00ADCC30` | documented | bullet kind 0x3B setup: sphere hit 2.5, effect 0, the effect controller's light `+0xE60` at `+0xB50`, attack power 4 / 0.05 |
+| `0x00ADCD60` | documented | bullet kind 0x3B update (falling): speed + 0.0000163·dt (max 0.45) straight down until its life ends or it reaches the target's height `+0xB54`; trail and a 1.5 m spot effect; → hit record, both effect controllers off, fade out 120 |
+| `0x00ADD050` | documented | bullet kind 0x3B second step: within 5 m of the target height and a ray hit (or pending) → action 3 |
+| `0x00ADD0A0` | documented | bullet kind 0x40 setup (caller `0x00ADD200`): capsule kind 5 2.5 / 0.3, effect 0, effect-attr volume (10, 0.4, 9 forward) |
+| `0x00ADD200` | documented | bullet kind 0x40 update: step 1 launch 10 frames (+0.01·dt, homing below 15 frames, kind 0x26 sinks); step 2 cruise +0.03·dt with homing 0.1 at 3°·dt until within 5 m horizontally, then aim 1000 m up and turn 0.5 at 15°·dt (climb away); trail; life out → end |
+| `0x00ADD6D0` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x308 touched by an attack: collect the attacks (`0x00AC2080`); unless the player is busy, the first attack not of ids 0 / 1 / 2 / 0x1B0 / 0x147 (with the second argument: not flag 0x40000000 and no `+0x94`) → warp to its point, vfunc +0x198 (hit by), a hit record, vfunc +0x318; returns its id |
+| `0x00ADD8D0` | documented | `Wpc001` .. +0x30C: touched by such an attack (optionally warping to it) |
+| `0x00ADD9D0` | documented | bullet path from a point list (`NEWTOWER` paths, callers `Em020a` `0x00551D10` / `0x00552BE0`): a cubic Bézier per segment with control points along each end's tangent × the given length, into the curve at `+0x8D8` (`0x00A5E090`) |
+| `0x00ADDD40` | documented | arc path between two points (caller `0x00AE2C30`): a two-segment Bézier through a peak above the midpoint (height = ⅓ of the distance clamped to [min, max]; half when the target is more than 5 m below), tangents a sixth of the span |
+| `0x00ADE250` | documented | `Wpc001` .. +0x1D0 cut: copy the cut plane into the model work; id 0x31013 → effect 1, action 3, fade out 300, HUD off; else the cut request (0.5) on itself; id 0x30314 → Raiden's effect 0xC5 at the cut point with its plane angles |
+| `0x00ADE4B0` | documented | `Wpc001` .. +0x128 kind 0x2A attack volumes: the motion's attack records (`0x00A96130`, mirrored by the seq flag), each on its bone (or mirrored bone) with offset / rotation Z·Y·X, a hit volume per record (vfunc +0x130) with its kind / group, yaw; records of type 3 pass the collisions' owners (the player or this object) and a 5 m / 30° cone with 3 / 1 to them |
+| `0x00ADED90` | documented | bullet kind 0x23 setup: capsule 0.8 / 0.3; for a carrier of class 0x20120 an effect-attr volume (0.5, 0.2, 0.25 forward); effect 0; flags `+0x1110`: 0x20 → random offset `+0xBC0` in a range, 0x80 → random ring offset 5 + [0, `+0xBB0`] at a random angle, else none |
+| `0x00ADF0A0` | documented | bullet kinds 0x21 / 0x22 setup: capsule 0.8 / 0.3, effect 0, marker 400 |
+| `0x00ADF160` | documented | bullet kinds 0x21 / 0x22 update: deleted under `DAT_01BEA060` bit 16; target = the target's bone + offset (+ random offsets by `+0x1110` 0x40 / 0x20 / 0x80, fixed after launch with 0x10); × 0.5 while the player is busy, × 0.1 in `0x00B7E570`; step 1 accelerate 0.02·dt (max 0.3, × 1.5 off-screen), roll 8°·dt for 7 frames; step 2 speed + 0.04·dt decayed, roll, optional scale with distance (`+0x1114`: (d + 1)/7 in [0.2, 2]), homing 1.6°·dt beyond 2 m; trail (or the off-screen ray); in mode 0xE within 0.5 m or below the target → fade out 180, hit record, explosion volume, end |
+| `0x00ADFB70` | documented | bullet kind 0x24 setup: capsule 0.8 / 0.3, effect 0, speed `+0xB90` × 1.3 |
+| `0x00ADFC30` | documented | bullet kind 0x24 update: × 0.5 / × 0.1 while the player is busy; step 1 speed + 0.015·dt (max 0.4), roll 8°·dt, "Bullet" ray (radius 0.15); step 3 end |
+| `0x00ADFEE0` | documented | bullet kind 0x3C setup: capsule 0.8 / 0.3 and an effect-attr volume, effect 0, marker 400, model scale 1.5 turned 90° about z (the world scale kept in `+0x70..+0x78`, `+0x78` inverted) |
+| `0x00AE0150` | documented | bullet kind 0x3C update: step 1 fly 10 frames scaled by `+0x78`, speed decayed, roll 30°·dt, at the end the attack radius 0.2; step 2 fly on until its life ends, trail, spot effect 2 m (0.6, 3.0); step 3 hit record; step 4 fade out |
+| `0x00AE4860` | replaced | build a jointed body chain for the bone list n (Havok constraint chain into `+0xA0C` slot, bodies per bone with parent links, layer 0xB, filter 0x80) (caller `0x00B00540`) |
+| `0x00AE4B80` | documented | bullet kinds 0x2F / 0x30 setup (caller `0x00AE78B0`): effect-attr volume (1.1, 0.5), effects 4 and 6, marker 400, phantoms 1.0 m (layer 0xE) and 1.5 m (layer 0x1D), a keyframed body from the model, one mesh set shown |
 
 ### Behaviour utilities (`BehaviorUtility`, signals, slots)
 
@@ -2407,10 +2471,23 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x0093D690` | documented | `DatsuSetTableImplement` +0x14: column 5 |
 | `0x0093D6E0` | documented | `DatsuSetTableImplement` +0x18: column 6 |
 | `0x0093D760` | documented | `DatsuSetTableManagerImplement` +4 get: refcount +1, or load `datsuSetTable.bxm` from the class's DAT |
+| `0x00AC66E0` | documented | gut rise sequence, kind 1 (thresholds 214, 250 frames) (`BehaviorDatsu` update `0x00AE8B50`) |
+| `0x00AC67C0` | documented | gut rise sequence, kind 2 (`BehaviorDatsu` update `0x00AE8B50`) |
+| `0x00AC68A0` | documented | gut rise sequence, kind 3 (`BehaviorDatsu` update `0x00AE8B50`) |
+| `0x00AC6980` | documented | gut rise sequence, kind 4 (6000 threshold) (`BehaviorDatsu` update `0x00AE8B50`) |
 | `0x00AC6A70` | documented | gut glow colours by kind: `blue_dai` / `blue_tyu` / `light_mesh` meshes, a 30-frame rainbow cycle (caller `0x00AE8B50`) |
 | `0x00ACDF10` | documented | `BehaviorDatsu` +0x40 gut init: base init, constraint list, timers (30, −1), effect works, kind `+0x870` by id (0x40520 → 1 / 3, 0x40521 → 2), a random variant 0..5, life 120, random tilt 0..30° on x / y, three 100 values, 20 / 20, ids −1 |
 | `0x00ACE260` | documented | `BehaviorDatsu` +0x44 cleanup: its phantom, effects by kind (`0x00AC6FC0`), attached objects, base cleanup |
+| `0x00ACE2A0` | documented | gut rise sequence by kind `+0x870` (`0x00AC66E0` .. `0x00AC6980`) |
+| `0x00ACE440` | documented | gut lifetime: count frames `+0x904`, deleted after 5940 (99 s) when `+0x910` |
 | `0x00ACE4A0` | documented | release the held gut (`+0x988`): detach from Raiden, his hand motion slot cleared, hide, end effect 2 on him and his weapon, HUD vfuncs +0x3C (100) / +0x48, stop its effects (~15 callers incl. the player `0x00B8C2B0`) |
+| `0x00AD2EA0` | documented | gut of a destroyed machine: once create a "mechanicalDatsu" (0x40520) at the object with its ids / colour words (`+0x96C`..`+0x978`, `+0x8F0`), hide, play the default motion; when `+0x874` reaches 3 delete itself (caller `0x00AE4E30`) |
+| `0x00AD3010` | documented | `BehaviorDatsu` delete by kind `+0x870` (`0x00ACE300`..`0x00ACE3F0`), else delete once |
+| `0x00AE4000` | documented | `BehaviorDatsu` follow (kind `+0x870`): kinds 0 / 3 ride the cut half (`0x00AE11F0`) while not held; kind 2 rides it and, when not held, moves its parent to its root bone's position and angles (vfunc +0x7C) |
+| `0x00AE4390` | documented | `BehaviorDatsu` kind 1 update: once show and play the default motion (blend 0.2); show once more and set up (`0x00AE2430`); when `+0x874` reaches 3 delete itself |
+| `0x00AE45B0` | documented | gut taken by Raiden (caller `0x00B88B90`): motion slot rate 1, attach to his bone 0x700 with the gut's attach id `+0x97C` (`0x00A8C5F0`), rise timer 214, frame, show, set up, cloth on, held `+0x988` = 1; kind 0 → step 1 |
+| `0x00AE4660` | documented | gut taken (second form, ~6 callers incl. `0x00BF0530`): attach to the holder's bone 0x700 (0x730 in phases 0xCxx), through a kind-2 machine gut's carrier; kinds 1..3 turn the attach record 90° about x; rise timer 214, show; kind 0 loads its `_0_0_clp.bxm` cloth (0.5); cloth on; held; kinds 0 / 1 → step 1 |
+| `0x00AE4E30` | documented | `BehaviorDatsu` update by kind `+0x870`: 0 `0x00AE4160`, 1 `0x00AE4390`, 2 `0x00AD2EA0` (machine gut), 3 `0x00AE4460` |
 
 ### Game control flags (`DAT_01BEA090` / `DAT_01BEA094`) and their request work
 
@@ -2739,13 +2816,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00957930` | documented | drop viscera at a point (callers `0x00AC9650`, `0x00AC5D00`): "VisceraCheck" ground; kind 1 → 0x5E77DF51, else 0x36F036E1; SE, the drop, the object's splash vfunc +0x30C |
 | `0x00957BD0` | documented | drop a collectable (caller `0x00ACF6E0`) unless its bit is taken: "CollectableCheck", SE, the drop with its variant |
 | `0x00AC5D00` | documented | drop items by kind 0..5: viscera, item `0x7F9878C5` ×1, ×1–2, ×1–5, ×10–20 (caller `0x00ACCB40`) |
-| `0x00AC66E0` | documented | gut / item rise sequence, kind 1 (thresholds 214, 250 frames) (owner class inferred: caller `0x00AE8B50`) |
-| `0x00AC67C0` | documented | gut / item rise sequence, kind 2 (owner class inferred: caller `0x00AE8B50`) |
-| `0x00AC68A0` | documented | gut / item rise sequence, kind 3 (owner class inferred: caller `0x00AE8B50`) |
-| `0x00AC6980` | documented | gut / item rise sequence, kind 4 (6000 threshold) (owner class inferred: caller `0x00AE8B50`) |
 | `0x00ACCB40` | documented | `Wpb004` / `Wpb005` / `BehaviorBalkan` / `Pl1500Knife` +0x30: base, model scale `+0xB90`, the drop items (`0x00AC5D00`) unless phase 0xF14 / 0xF10, HUD vfunc +0x3C |
-| `0x00ACE2A0` | documented | rise sequence by kind `+0x870` (`0x00AC66E0` .. `0x00AC6980`) |
-| `0x00ACE440` | documented | lifetime: count frames `+0x904`, deleted after 5940 (99 s) when `+0x910` |
 
 ### Other functions in these ranges
 
