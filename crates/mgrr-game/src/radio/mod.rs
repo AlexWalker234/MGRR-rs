@@ -76,6 +76,10 @@ pub struct Radio {
     pub positions: Vec<(u32, Vec3, f32)>,
     /// A teleport the triggers asked for this tick (`apply_teleport`).
     pub teleport: Option<(Vec3, f32)>,
+    /// `BattleRegionManagerImplement`'s units (`+4`: area, seconds left):
+    /// switched-off areas whose barrier bodies still stand (game seconds
+    /// when they drop).
+    pub battle_off: Vec<(u32, f32)>,
 }
 
 impl Radio {
@@ -188,6 +192,7 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
         calls: Vec::new(),
         positions,
         teleport: None,
+        battle_off: Vec::new(),
     });
     Ok(())
 }
@@ -384,8 +389,6 @@ fn run_triggers(
                 radio.members.retain(|_, k| *k != c);
                 corps_req.1.push(c);
             }
-            // DEVIATION: the area → barrier link is not traced; every
-            // `_bar_` body follows the areas (R-00 has one, area 1).
             Out::Teleport(i) => match radio.positions.iter().find(|p| p.0 == i) {
                 Some(&(_, pos, yaw)) => {
                     info!("teleport {i}: player to {pos:?}");
@@ -401,9 +404,22 @@ fn run_triggers(
                 let n = world.as_mut().map_or(0, |w| w.set_bodies(|b| b.name.contains(name.as_str()) && b.source.contains(&format!("/{room_tag}_")), on));
                 info!("collision {room_tag} {name} {}: {n} bodies", if on { "on" } else { "off" });
             }
+            // `cActBattleAreaOn` / `Off` (`0x00C80C40` / `0x00C80C80`) →
+            // the battle region manager (`DAT_01B34B00`, vt +4 / +8): on
+            // (`0x00401DE0`) switches the room bodies named `_BA%03d` /
+            // `_ba%03d` on at once; off (`0x00401EB0`) queues the area for
+            // 1.2 s (`DAT_0163B568`), then its update (`0x00401980`) drops
+            // them. Not ported: the effect requests `0x5F` + 5 × area (on)
+            // and `0x60` + 5 × area (off; their pack was not traced).
             Out::BattleArea { area, on } => {
-                let n = world.as_mut().map_or(0, |w| w.set_bodies(crate::collision::CollisionWorld::barrier, on));
-                info!("battle area {area} {}: {n} barrier bodies", if on { "on" } else { "off" });
+                if on {
+                    radio.battle_off.retain(|u| u.0 != area);
+                    let n = world.as_mut().map_or(0, |w| w.set_bodies(|b| crate::collision::CollisionWorld::battle_area(b, area), true));
+                    info!("battle area {area} on: {n} barrier bodies");
+                } else {
+                    radio.battle_off.push((area, now + 1.2));
+                    info!("battle area {area} off in 1.2 s");
+                }
             }
             Out::CodecStart(name) => {
                 if radio.codec.start(&name, &mut host) {
@@ -475,6 +491,15 @@ fn run_triggers(
             Out::SceneMovie { event, phase, subphase } => scene.0.push(crate::movie::SceneCall::Movie { event, phase: Some(phase), subphase }),
             Out::MoviePlay { event, subphase } => scene.0.push(crate::movie::SceneCall::Movie { event, phase: None, subphase }),
             Out::RoomEvent { id, room } => scene.0.push(crate::movie::SceneCall::Event { id, room }),
+        }
+    }
+    // `0x00401980`: the switched-off areas' bodies drop when their time is up.
+    let due: Vec<u32> = radio.battle_off.iter().filter(|u| u.1 <= now).map(|u| u.0).collect();
+    if !due.is_empty() {
+        radio.battle_off.retain(|u| u.1 > now);
+        for area in due {
+            let n = world.as_mut().map_or(0, |w| w.set_bodies(|b| crate::collision::CollisionWorld::battle_area(b, area), false));
+            info!("battle area {area} off: {n} barrier bodies");
         }
     }
     for t in tutorial {

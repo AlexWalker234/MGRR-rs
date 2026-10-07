@@ -32,6 +32,16 @@
 //! | `0xA0002` | `0x00B3CE80` | knocked back (parried) |
 //! | `0xA0004` | `0x00B3D300` | knocked down `0x4C3..0x4C5` / `0x4C7..0x4C9` |
 //! | `0xB0000` | `0x00B3F320` | death `0x1B0..0x1B2`, sparks, vanish after 180 frames |
+//! | `0x110001` | `0x00B29E20` | guard stance `+0x199A` (`0x481`) for 60..90 frames, then `SetWait` |
+//! | `0x110002` | `0x00B42D20` | blocked a blow: `+0x199C` (`0x481`) 60 frames, then `0x110001` |
+//! | `0x110003` | `0x00B42E90` | guard counter: `+0x199E` (`0x483`) facing the target; flag 10 → `0x10003` |
+//! | `0x10003` | `0x00B44850` | the counter's jump slash `+0x19A2` (`0x48C`) |
+//! | `0xA000B` | `0x00B3DFA0` | guard broken `0x1DF` → `0xA0015` step 2 |
+//! | `0xA0015` | `0x00B36970` | knocked down `0x1DF` → `0x1E0` → up `0x1E1`, "awake" voice |
+//! | `0xA000C` / `0xA000F` / `0xA0014` / `0xA0017` / `0xA0018` | `0x00B3E070`.. | one reaction motion (`0x1AD` / `0x1D9` / `0x1DB` / `0x191` / `0x192`), then get up |
+//! | `0xA0012` | `0x00B3D760` | launched `0x1A7` → `0x1A8` in the air → `0xA0009` landing `0x1A9` |
+//! | `0xA0019` | `0x00B3E740` | blown away `0x4CB` → `0x4CC` → `0x4CD` |
+//! | `0xA0010` / `0xA0011` | `0x00B3E5B0` | get up `0x1AB` / `0x1AA`, then a close counter slash |
 //!
 //! Perception (the engine's `cEnemyCautionStateManager` at `+0xC10`, state at
 //! `+0x3C` = `+0xC4C`): the soldier's `SetInfo` sight cones (`ReflexView`:
@@ -93,6 +103,48 @@ pub mod action {
     /// Reeling on (`0x00B3DBC0`) until the timer runs out → `0xA0009`.
     pub const STUN_AGAIN: u32 = 0xA0008;
     pub const DEATH: u32 = 0xB0000;
+    /// The guard stance (`0x00B29E20`): unit `+0x199A` (`0x481`), 10-frame
+    /// blend, 60..90 frames, then `SetWait`. Requested by the step-away
+    /// think (1 in 4), the guard chance of the light hits' thinks
+    /// (`0x00B3AF80`) and `Em0010_onHit`'s guard roll.
+    pub const GUARD: u32 = 0x110001;
+    /// A blow blocked in the stance (`0x00B42D20`): unit `+0x199C`
+    /// (`0x481`), 60 frames, gravity 5, then `0x110001`.
+    pub const GUARD_BLOCK: u32 = 0x110002;
+    /// The guard's counter (`0x00B42E90`): unit `+0x199E` (`0x483`),
+    /// turned to the target at once, gravity 5; at its end `SetWait`, its
+    /// flag 10 → `0x10003`.
+    pub const GUARD_TURN: u32 = 0x110003;
+    /// The counter slash (`0x00B44850`, the jump slash's handler): unit
+    /// `+0x19A2` (`0x48C`).
+    pub const COUNTER_SLASH: u32 = 0x10003;
+    /// Guard broken (`0x00B3DFA0`): `0x1DF`, then `0xA0015` from step 2.
+    pub const GUARD_BROKEN: u32 = 0xA000B;
+    /// Knocked down and up (`0x00B36970`): `0x1DF` → `0x1E0` (lying) →
+    /// `0x1E1`, the attack timer, `SetWait`, `em0010_vo_line_action_awake`.
+    pub const DOWN_UP: u32 = 0xA0015;
+    /// Thrown (`0x00B3E070`): `0x1AD`, then the get-up from a hold.
+    pub const THROWN: u32 = 0xA000C;
+    /// Hit by kinds 0x34 / 0x40 (`0x00B3E4C0`): `0x1D9`, then get up.
+    pub const HIT_LOW: u32 = 0xA000F;
+    /// Get up (`0x00B3E5B0`): `0x1AB` from a hold (`0xA0010`), `0x1AA`.
+    pub const GET_UP_HOLD: u32 = 0xA0010;
+    pub const GET_UP: u32 = 0xA0011;
+    /// Launched (`0x00B3D760`, shared with `0xA0005`): `0x1A7`, vertical
+    /// speed parameter `0x53`, gravity 8, `0x1A8` in the air, landing →
+    /// `0xA0009`.
+    pub const LAUNCHED: u32 = 0xA0012;
+    /// Landing (`0x00B3DC20`): `0x1A9`, the attack timer, then get up.
+    pub const LANDING: u32 = 0xA0009;
+    /// Lifted (`0x00B3EAC0`): `0x1DB`, then get up.
+    pub const LIFTED: u32 = 0xA0014;
+    /// `0x00B3ECC0` / `0x00B3ED70`: `0x191` / `0x192`, then the get-up
+    /// from a hold.
+    pub const HIT_A0017: u32 = 0xA0017;
+    pub const HIT_A0018: u32 = 0xA0018;
+    /// Blown away (`0x00B3E740`): `0x4CB` (turned from the hit) →
+    /// `0x4CC` in the air → `0x4CD` on the ground, then get up.
+    pub const BLOWN: u32 = 0xA0019;
     pub const START_WALK: u32 = 0x100003;
     /// `MSG_START_ATTACK`'s run (`0x00B29440`): the run motion of the
     /// variation (`+0x198A` by `+0xAB4` mod 3; `0x4D` / `0x121` for the
@@ -146,8 +198,9 @@ pub mod action {
 /// `FUN_00A9F600`, the 4th argument the child's position) driven by the aim
 /// `+0x1590` (`FUN_00A947E0`): "ASS WAIT" `0x00B2AB60` (`2405` / `2402` /
 /// `2404`), "ASS WALK" `0x00B2AC70` (`2435` / the walk / `2434`), "RPG
-/// WAIT" `0x00B2AFC0` (`6005` / `6002` / `6004`). DEVIATION: the additive
-/// recoil layer (`0x325` `2440`, RPG `0x327` `6030`) is not played.
+/// WAIT" `0x00B2AFC0` (`6005` / `6002` / `6004`). Each round restarts the
+/// shot's arm motion on layer 2 (`Soldier::shot_layer`: `0x325` `2440`,
+/// the RPG's `0x327` `6030`).
 pub mod gun {
     /// (−1, 0, +1) of the rifle wait.
     pub const RIFLE_WAIT: [u32; 3] = [0x36, 0x32, 0x35];
@@ -163,9 +216,11 @@ pub mod gun {
     pub const RPG_WALK_AIM: [u32; 2] = [0x115, 0x114];
     pub const RPG_TURN: [u32; 3] = [0x12D, 0x12E, 0x12F];
     pub const RPG_RELOAD: u32 = 0x117;
-    /// "RPG FIRE"'s partial fire motions (layer 2): rifle round `0x325`,
-    /// rocket `0x327`.
+    /// The shots' partial arm motions on layer 2 (`0x00B46D20` /
+    /// `0x00B51680`: rifle round `0x325`; "RPG FIRE" `0x00B477B0`: rocket
+    /// `0x327`).
     pub const RIFLE_SHOT: u32 = 0x325;
+    pub const RPG_SHOT: u32 = 0x327;
     /// (−1, 0, +1) of the RPG wait.
     pub const RPG_WAIT: [u32; 3] = [0x112, 0x10E, 0x111];
     pub const RPG_RUN: u32 = 0x121; // `6014`
@@ -191,6 +246,24 @@ pub mod table {
     pub const BACK_STEP: [u32; 2] = [0x256, 0x257];
     pub const SLASH_3: u32 = 0x1F8;
     pub const RUN_SLASH: u32 = 0x1F4;
+    /// The guard units (`Em0010_startup` words `+0x199A` = `0x4810481`,
+    /// `+0x199E` = `0x47D0483`): stance, block, counter.
+    pub const GUARD: u32 = 0x481; // +0x199A
+    pub const GUARD_BLOCK: u32 = 0x481; // +0x199C
+    pub const GUARD_TURN: u32 = 0x483; // +0x199E
+    /// `+0x19A2` (`0x48C048C`): the counter slash.
+    pub const COUNTER_SLASH: u32 = 0x48C;
+}
+
+/// What `Soldier::on_hit` did with a blow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HitOutcome {
+    /// Not taken (dead already, or a kind the handler ignores).
+    Ignored,
+    /// Blocked in the guard stance (no damage).
+    Blocked,
+    Hit,
+    Killed,
 }
 
 /// Caution states (`+0xC4C`; 4 = battle, the BGM director's "in combat"
@@ -422,6 +495,24 @@ pub struct Soldier {
     fire_delay: f32,
     /// `+0x1970`: the side walk's time left (`0x00B51D50`).
     walk_left: f32,
+    /// `+0x1B60` (`0x00B50E00` every frame, by the difficulty
+    /// `0x00AC4780`): Hard 1, Very Hard / Revengeance 2, else 0. The guard
+    /// rolls and the guard's block limit read it.
+    pub guard_rank: u32,
+    /// `+0x1740`: blows blocked in the stance (cleared by the combat wait
+    /// `0x00B29FA0` and the item release `0x00B30B70`).
+    pub guards: i32,
+    /// `+0x1ACC` / `+0x1AC8`: the guard chance's count and its period
+    /// (parameters `0x69` + rand(`0x6A`), `Em0010_startup`).
+    guard_count: i32,
+    guard_every: i32,
+    /// `+0xDD4` bit 0x8000000: the last hit's level was above 5 (the hit
+    /// intake `0x00B5CCC0` clears it, `Em0010_onHit` sets it).
+    big_hit: bool,
+    /// `+0x4E4`: dying (hit points gone while open to the Zandatsu).
+    pub dying: bool,
+    /// The capsule's gravity (`vt+0x220`: the world's × the factor × 0.5).
+    gravity: f32,
     /// `+0x196C`: the last line-of-fire cast hit another enemy
     /// (`0x00B34080`).
     line_blocked: bool,
@@ -536,9 +627,21 @@ impl Soldier {
             fire_delay: 0.0,
             walk_left: 0.0,
             line_blocked: false,
+            guard_rank: match difficulty {
+                2 => 1,
+                3 | 4 => 2,
+                _ => 0,
+            },
+            guards: 0,
+            guard_count: 0,
+            guard_every: 0,
+            big_hit: false,
+            dying: false,
+            gravity: GRAVITY,
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
+        s.guard_every = super::assets::param_hp(&s.params, 0x69, difficulty) + s.rng.int(0, super::assets::param_hp(&s.params, 0x6A, difficulty));
         // `SetRtn` 6: blade drawn (`0x00B3A190`), the walk; others stand.
         match info.set_rtn {
             6 => {
@@ -577,6 +680,14 @@ impl Soldier {
         self.prev_action = self.action;
         self.action = a;
         self.step = 0;
+    }
+
+    /// `Em0010_requestAction` with a start step.
+    fn request_step(&mut self, a: u32, step: u32) {
+        self.request(a);
+        if self.action == a {
+            self.step = step;
+        }
     }
 
     pub fn alive(&self) -> bool {
@@ -762,6 +873,9 @@ impl Soldier {
             return;
         }
         self.wait_left = 30.0;
+        // The reactions' gravity factors (5 / 8) end with them (*inferred*:
+        // the waits run at the startup's factor).
+        self.gravity = GRAVITY;
         self.request(action::WAIT_NO_WEAPON);
         match self.weapons[0] {
             1 | 5 | 6 | 7 => self.request(action::COMBAT_WAIT),
@@ -837,10 +951,13 @@ impl Soldier {
         let mut sounds = Vec::new();
         let root = self.motion.step(self.speed * dt, &mut sounds);
         out.sounds.extend(sounds);
+        if self.motion.aux.iter().any(|a| a.layer == 2 && a.track.finished()) {
+            self.motion.fade_aux(2, 0.0);
+        }
         self.yaw = wrap(self.yaw + root.yaw);
         let delta = Quat::from_rotation_y(self.yaw) * root.translation;
         if self.action != action::CUT {
-            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x, 0.0, delta.z), dt / 60.0, GRAVITY);
+            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x, 0.0, delta.z), dt / 60.0, self.gravity);
         }
         // Dead and gone, or cut (its halves are pieces now).
         if (self.action == action::DEATH && self.step >= 4) || self.action == action::CUT {
@@ -981,6 +1098,7 @@ impl Soldier {
                 // first, overwritten), `+0x924` counts up. No turn here.
                 if self.step == 0 {
                     self.play(table::STANCE, 0.3, 1.0);
+                    self.guards = 0;
                     let _ = self.rng.int(3, 6);
                     self.step = 1;
                     self.timer = self.rng.int(1, 3) as f32 * 60.0;
@@ -1249,6 +1367,12 @@ impl Soldier {
             }
             action::STUN | action::STUN_HIT | action::STUN_AGAIN => self.stun(),
             action::KNOCKDOWN => self.knockdown(),
+            action::GUARD | action::GUARD_BLOCK | action::GUARD_TURN => self.guard(input),
+            action::COUNTER_SLASH => self.attack(input, out),
+            action::GUARD_BROKEN | action::DOWN_UP => self.down_up(out),
+            action::THROWN | action::HIT_LOW | action::LIFTED | action::HIT_A0017 | action::HIT_A0018 => self.one_reaction(),
+            action::LAUNCHED | action::LANDING | action::BLOWN => self.launched(),
+            action::GET_UP | action::GET_UP_HOLD => self.get_up(input),
             action::DEATH => self.death(out),
             action::CUT => {}
             _ => self.set_wait(),
@@ -1310,6 +1434,13 @@ impl Soldier {
             a if a == action::STRAFE[1] => self.think_strafe(input, out, ROOM_PX),
             a if a == action::STRAFE[2] => self.think_back(input, out),
             action::RUN => self.think_run(input, out),
+            // `0x00B3CA20` / `0x00B3DD80`: on the first frame a guard
+            // chance → the stance.
+            action::HIT_LIGHT | action::HIT_LIGHT_2 => {
+                if self.step == 0 && self.guard_chance(&input.target) {
+                    self.request(action::GUARD);
+                }
+            }
             action::RUN_TO => {
                 // `0x00B567C0`: blocked → a side strafe.
                 if self.step != 0 && self.blocked {
@@ -1347,16 +1478,18 @@ impl Soldier {
         }
     }
 
-    /// Hit while in sight: a step away, then (faced) a back step.
-    /// DEVIATION: the 1-in-4 idle `0x110001` (map `+0x199A`, not in our
-    /// table) is not requested; the draw is kept.
+    /// Hit while in sight: a step away, then (faced) a back step or, 1 in
+    /// 4, the guard stance `0x110001` (`0x00B54DB0` and the strafes'
+    /// thinks).
     fn step_away(&mut self, t: &TargetInfo) {
         let i = self.rng.int(0, 2) as usize;
         self.request(action::STEP[i]);
         if self.faced(t) {
             let j = self.rng.int(0, 1) as usize;
             self.request(action::BACK_STEP[j]);
-            let _ = self.rng.int(0, 3);
+            if self.rng.int(0, 3) == 1 {
+                self.request(action::GUARD);
+            }
         }
     }
 
@@ -1758,8 +1891,7 @@ impl Soldier {
     /// after param `0x8E` + rand `0x8F` frames, then one every 6 frames
     /// (8 after the target's vtable `+0x1FC`, not modelled), facing the
     /// target; empty → own cooldown 60..180 (+120 with `SetFlag` 0x40),
-    /// the reload `0x2000E` and true. DEVIATION: the shot's partial motion
-    /// `0x325` (layer 2) is not played.
+    /// the reload `0x2000E` and true. Each round plays `0x325` on layer 2.
     fn burst(&mut self, input: &TickIn, out: &mut TickOut) -> bool {
         let dt = input.time;
         let mut shared = true;
@@ -1773,6 +1905,7 @@ impl Soldier {
                 shared = false;
                 self.fire_timer -= dt;
                 if self.fire_timer <= 0.0 && self.ammo > 0 {
+                    self.shot_layer(gun::RIFLE_SHOT);
                     out.shots.push(ShotKind::Rifle);
                     self.ammo -= 1;
                     self.fire_timer = 8.0;
@@ -1783,6 +1916,7 @@ impl Soldier {
         if shared {
             self.fire_timer -= dt;
             if self.fire_timer <= 0.0 && self.ammo > 0 {
+                self.shot_layer(gun::RIFLE_SHOT);
                 out.shots.push(ShotKind::Rifle);
                 self.ammo -= 1;
                 self.fire_timer = 6.0;
@@ -1804,8 +1938,7 @@ impl Soldier {
     /// "RPG FIRE" (`0x00B477B0`): the aim blend node, the warning line, the
     /// rocket after param `0x8E` + rand `0x8F` frames (`0x00B38500` at the
     /// target), then 60 frames (the think's reload comes first, the
-    /// magazine being empty). DEVIATION: the partial fire motion `0x327` is
-    /// not played.
+    /// magazine being empty). The rocket plays `0x327` on layer 2.
     fn rpg_fire(&mut self, input: &TickIn, out: &mut TickOut) {
         match self.step {
             0 => {
@@ -1831,9 +1964,26 @@ impl Soldier {
         }
     }
 
+    /// A shot's arm motion on layer 2: the layer cleared
+    /// (`0x00A94BC0(2, 0)`) and the unit started on it with no blend
+    /// (`0x00AA4080(unit, 2, 0, 1, 0x8000010, ..)`). *Inferred*: the
+    /// layer ends with its motion (`tick`; the flag 0x10 was not decoded).
+    fn shot_layer(&mut self, id: u32) {
+        let Some(u) = self.lib.map.get(id).cloned() else {
+            warn!("Em0010 animation map id {id:#x} missing");
+            return;
+        };
+        let Some(m) = self.lib.motion(&u.motion) else { return };
+        let seq = self.lib.seq(&u.motion);
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: false, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
+        self.motion.fade_aux(2, 0.0);
+        self.motion.play_aux(2, track, 0.0);
+    }
+
     fn rpg_fire_step(&mut self, input: &TickIn, out: &mut TickOut) {
         self.timer -= input.time;
         if self.timer <= 0.0 && input.target.present {
+            self.shot_layer(gun::RPG_SHOT);
             out.shots.push(ShotKind::Rocket);
             self.ammo -= 1;
             self.step = 2;
@@ -1965,7 +2115,7 @@ impl Soldier {
         let a = self.action;
         // Turn limits on flag 0 (the first frame uses the same rate).
         let max = match a {
-            action::JUMP_SLASH => 1f32,
+            action::JUMP_SLASH | action::COUNTER_SLASH => 1f32,
             action::SLASH_3 => 10f32,
             action::RUN_SLASH => 3f32,
             _ => 5f32,
@@ -1978,16 +2128,17 @@ impl Soldier {
                 action::COMBO => (0x1F0, 0.1),
                 action::SLASH_3 => (table::SLASH_3, 2.0 / 60.0),
                 action::RUN_SLASH => (table::RUN_SLASH, 2.0 / 60.0),
+                action::COUNTER_SLASH => (table::COUNTER_SLASH, 0.1),
                 _ => (table::JUMP_SLASH, 0.1),
             };
             self.play(id, blend, 1.0);
-            if a == action::JUMP_SLASH && t.present {
+            if matches!(a, action::JUMP_SLASH | action::COUNTER_SLASH) && t.present {
                 self.root_scale((t.dist2.sqrt() * 0.222_222_22).clamp(0.2, 1.3));
             }
             self.step = 1;
             if a != action::RUN_SLASH {
                 out.arm_cooldown = Some(self.attack_interval);
-                let first = if a == action::JUMP_SLASH { 10f32 } else { 5f32 };
+                let first = if matches!(a, action::JUMP_SLASH | action::COUNTER_SLASH) { 10f32 } else { 5f32 };
                 if a != action::SLASH_3 {
                     self.turn(0.1, 0.1f32.to_radians(), first.to_radians());
                 }
@@ -2070,6 +2221,463 @@ impl Soldier {
         }
     }
 
+    /// `Em0010_onHit` (`0x00B4DDD0`) for one of Raiden's hit records
+    /// (`crate::raiden_hits`); `dir` = the yaw the blow travels along
+    /// (Raiden → soldier). The guard stance blocks; else the guard roll,
+    /// the damage, death, and the reaction the record's kind and `+0x8C` /
+    /// `+0x90` bits ask for (the last request wins, as in the exe).
+    ///
+    /// Not ported: the armour strip (kind `0x92`, `+0x8C` bit 2: the
+    /// armoured ids), the shield guard (`+0x377` bit 0x8000), the hit
+    /// stops (`vt+0x21C`: the record's `+0x10` on Raiden, parameter `0x56`
+    /// on a block), the attacker's callback / grab (`+0x184` = 9), the
+    /// kill record `0x00B354B0` and the dead soldiers' reactions
+    /// (`0x00B3C880`), the legless variants `0x6000x`, `0xA0002` step 2
+    /// (kind `0x4F` while parried), `0xA000D` (`+0x8C` bit 0x20000 or kind
+    /// `0x54`: no record of Raiden's carries them), `0xA0007`, the
+    /// `0x110000` / `+0x13A8` guard breaks (nothing of the port requests
+    /// `0x110000`).
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> HitOutcome {
+        if !self.alive() || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) {
+            return HitOutcome::Ignored;
+        }
+        // The intake (`0x00B5CCC0`) clears `+0xDD4` bit 0x8000000; a level
+        // above 5 sets it.
+        self.big_hit = hit.level > 5;
+        let mut damage = hit.damage;
+        if hit.kind == 0x9D || hit.f8c & 0x10 != 0 {
+            damage = 0;
+        }
+        let cur = self.action;
+        // vt+0x1D8 as the blow lands.
+        let datsu = self.datsu_able();
+        self.caution = Caution::Battle;
+        // The guard stance (`+0x13B8` is set by the startup): facing
+        // Raiden, the block (`0x110002`) up to the limit (1 at rank 2, else
+        // 2 blows), then the counter (`0x110003`).
+        let guarding = matches!(cur, action::GUARD | action::GUARD_BLOCK | action::GUARD_TURN);
+        if self.hp >= 1 && guarding && !datsu && hit.f8c & 0x2000 == 0 && (self.guard_rank == 2 || hit.level < 6) {
+            self.yaw = wrap(dir + std::f32::consts::PI);
+            let limit = if self.guard_rank == 2 { 1 } else { 2 };
+            // DEVIATION: Raiden's busy tests (`0x00A8E2B0` / `0x00AC82F0`
+            // with `0x00AC8350`: guard broken `0xA000B`, or always the
+            // block) are taken as false.
+            if self.guards < limit {
+                self.request(action::GUARD_BLOCK);
+            } else {
+                self.request(action::GUARD_TURN);
+            }
+            self.guards += 1;
+            return HitOutcome::Blocked;
+        }
+        self.hit_dir = wrap(dir - self.yaw);
+        // The guard roll: kinds 0x4A..0x4C always at rank 2, 1 in 2 at
+        // rank 1; kinds 0x10 / 0x30 / 0x32..0x35 1 in 2 at rank 2, 1 in 4
+        // at rank 1. Not with a gun in hand, legless, or in `0xA000D` /
+        // `0xA0015`. A rolled guard takes no damage.
+        let mut guard = false;
+        if matches!(hit.kind, 0x4A..=0x4C) && (self.guard_rank == 2 || (self.guard_rank == 1 && self.rng.int(1, 1000) & 1 != 0)) {
+            guard = true;
+        }
+        if matches!(hit.kind, 0x10 | 0x30 | 0x32..=0x35) {
+            match self.guard_rank {
+                2 if self.rng.int(1, 1000) & 1 != 0 => guard = true,
+                1 if self.rng.int(1, 1000) & 3 == 2 => guard = true,
+                _ => {}
+            }
+        }
+        if matches!(self.weapons[0], 2 | 3) || self.legless() || cur == action::DOWN_UP {
+            guard = false;
+        }
+        if guard {
+            damage = 0;
+        }
+        self.hp -= damage;
+        // `+0x90` bit 0x1000: killed outright.
+        if hit.f90 & 0x1000 != 0 {
+            self.hp = 0;
+        }
+        if self.hp < 1 {
+            self.hp = 0;
+            self.dying = true;
+            if !datsu {
+                self.death_kind = self.rng.int(0, 2);
+                self.request(action::DEATH);
+                return HitOutcome::Killed;
+            }
+        }
+        // `0x00B2E880`: the motion's guard bits (`+0xDD4` 0x400 / 0x200 from
+        // flags 5 / 6, `0x00B5F290`) keep the light reaction off.
+        let light = !(self.flag(5) || self.flag(6));
+        // `+0x174C` (30) loses levels above 4; nothing reads it.
+        if hit.level > 4 {
+            self.stagger -= i32::from(hit.level);
+        }
+        if self.legless() {
+            // The legless reactions (`0x6000x`) are not ported.
+            return HitOutcome::Hit;
+        }
+        if !self.flag(0x10) && light {
+            self.request(action::HIT_LIGHT);
+            self.hits += 1;
+            if self.hits & 1 == 1 {
+                self.request(action::HIT_LIGHT_2);
+            }
+        }
+        if matches!(hit.kind, 0x42 | 0x63 | 0x44) {
+            self.request(action::HIT_LIGHT_2);
+        }
+        if hit.kind == 0x3B {
+            self.request(action::HIT_A0017);
+        }
+        if hit.kind == 0x3E {
+            self.request(action::HIT_A0018);
+        }
+        if hit.kind == 0x46 || hit.f90 & 0x800_0000 != 0 {
+            self.request(action::LAUNCHED);
+        }
+        if matches!(hit.kind, 0x34 | 0x40) {
+            self.request(action::HIT_LOW);
+        }
+        if hit.f90 & 0x200_0000 != 0 {
+            self.request(action::KNOCKDOWN);
+            self.stagger = crate::combat::STAGGER;
+            // Turned toward Raiden (`vt+0x308(0.97, ..)`).
+            let to = wrap(dir + std::f32::consts::PI - self.yaw);
+            self.yaw = wrap(self.yaw + to * 0.97);
+            self.hit_dir = wrap(dir - self.yaw);
+        }
+        if hit.f90 & 0x80_0000 != 0 {
+            self.stagger = crate::combat::STAGGER;
+            self.request(action::STUN);
+        }
+        if hit.f90 & 0x100_0000 != 0 {
+            self.stagger = crate::combat::STAGGER;
+            self.request(action::THROWN);
+        }
+        if matches!(hit.kind, 0x4B | 0x4C) {
+            if guard {
+                self.request(action::GUARD);
+            } else {
+                self.stagger = 8;
+                self.request(action::LIFTED);
+            }
+        }
+        if cur != action::DOWN_UP && hit.f8c & 0x800 != 0 {
+            self.request(action::DOWN_UP);
+        }
+        if hit.f90 & 0x8000_0000 != 0 {
+            self.request(action::HIT_A0017);
+        }
+        if hit.f90 & 0x4000_0000 != 0 {
+            self.request(action::HIT_A0018);
+        }
+        if hit.f90 & 0x2000_0000 != 0 {
+            self.request(action::BLOWN);
+        }
+        if hit.f90 & 0x8_0000 != 0 {
+            self.request(action::HIT_HEAVY);
+        }
+        if guard && matches!(hit.kind, 0x4A | 0x10 | 0x30 | 0x32..=0x35) {
+            self.request(action::GUARD);
+        }
+        // Open to the Zandatsu: reeling again, unless the record throws it.
+        if datsu {
+            self.request(action::STUN_HIT);
+            if hit.f90 & 0x200_0000 != 0 {
+                self.request(action::KNOCKDOWN);
+            }
+            if hit.f90 & 0x4000_0000 != 0 {
+                self.request(action::HIT_A0018);
+            }
+            if hit.f90 & 0x2000_0000 != 0 {
+                self.request(action::BLOWN);
+            }
+            if hit.f90 & 0x8000_0000 != 0 {
+                self.request(action::HIT_A0017);
+            }
+        }
+        HitOutcome::Hit
+    }
+
+    /// `0x00B3AF80`: the guard chance of the light hits' thinks — a blade
+    /// soldier (types 1 / 5 / 6 / 7) without `SetFlag` 0x800, faced
+    /// (`+0x13C8`), not after a big hit at rank 0: every `guard_every`-th
+    /// time (parameters `0x69` + rand(`0x6A`) again). DEVIATION: Raiden is
+    /// taken as not busy (`0x00AC82F0`, his vt+0x32C; busy: a 1-in-
+    /// parameter-`0x62` roll); `+0xFA4`, `+0xDD8` 0x400 / 0x2000000 and the
+    /// global 0x20000 are not modelled.
+    fn guard_chance(&mut self, t: &TargetInfo) -> bool {
+        if !matches!(self.weapons[0], 1 | 5 | 6 | 7) || self.set_flag & 0x800 != 0 || !self.faced(t) || (self.guard_rank == 0 && self.big_hit) {
+            return false;
+        }
+        self.guard_count += 1;
+        if self.guard_count == self.guard_every {
+            self.guard_count = 0;
+            let d = self.difficulty;
+            self.guard_every = super::assets::param_hp(&self.params, 0x69, d) + self.rng.int(0, super::assets::param_hp(&self.params, 0x6A, d));
+            return true;
+        }
+        false
+    }
+
+    /// The guard stance `0x110001` (`0x00B29E20`), the block `0x110002`
+    /// (`0x00B42D20`) and the counter `0x110003` (`0x00B42E90`).
+    /// DEVIATION: the block's −0.2 m push (`+0x15A0`) and the stance's
+    /// world-slow sound stop (`+0xDD8` 0x2000) are not ported.
+    fn guard(&mut self, input: &TickIn) {
+        let g5 = physics::WORLD_GRAVITY * 5.0 * 0.5;
+        if self.step == 0 {
+            match self.action {
+                action::GUARD => {
+                    self.play(table::GUARD, 10.0 / 60.0, 1.0);
+                    self.timer = 60.0 + self.rng.float(0.0, 0.5) * 60.0;
+                }
+                action::GUARD_BLOCK => {
+                    self.play(table::GUARD_BLOCK, 10.0 / 60.0, 1.0);
+                    self.timer = 60.0;
+                    self.gravity = g5;
+                }
+                _ => {
+                    self.play(table::GUARD_TURN, 10.0 / 60.0, 1.0);
+                    // vt+0x308(1, 0.01°, 180°): faced at once.
+                    if input.target.present {
+                        self.face = Some(input.target.pos);
+                    }
+                    self.turn(1.0, 0.01f32.to_radians(), std::f32::consts::PI);
+                    self.gravity = g5;
+                }
+            }
+            self.step = 1;
+        }
+        match self.action {
+            action::GUARD | action::GUARD_BLOCK => {
+                self.timer -= input.time;
+                if self.timer < 0.0 {
+                    if self.action == action::GUARD {
+                        self.set_wait();
+                    } else {
+                        self.request(action::GUARD);
+                    }
+                }
+            }
+            _ => {
+                if self.finished() {
+                    self.set_wait();
+                }
+                if self.flag(10) {
+                    self.set_wait();
+                    self.request(action::COUNTER_SLASH);
+                }
+            }
+        }
+    }
+
+    /// Guard broken `0xA000B` (`0x00B3DFA0`) and `0xA0015` (`0x00B36970`):
+    /// down `0x1DF`, lying `0x1E0` (one loop, *inferred* end of the looping
+    /// unit), up `0x1E1`, the attack timer, `SetWait`, the "awake" line.
+    fn down_up(&mut self, out: &mut TickOut) {
+        match (self.action, self.step) {
+            (action::GUARD_BROKEN, 0) => {
+                self.play(0x1DF, 0.0, 1.0);
+                self.guards = 0;
+                self.step = 1;
+            }
+            (action::GUARD_BROKEN, _) => {
+                if self.finished() {
+                    self.request_step(action::DOWN_UP, 2);
+                }
+            }
+            (_, 0) => {
+                self.play(0x1DF, 2.0 / 60.0, 1.0);
+                self.step = 1;
+            }
+            (_, 1) => {
+                if self.finished() {
+                    self.step = 2;
+                }
+            }
+            (_, 2) => {
+                self.play(0x1E0, 0.0, 1.0);
+                self.step = 3;
+            }
+            (_, 3) => {
+                if self.loop_done() {
+                    self.step = 4;
+                }
+            }
+            (_, 4) => {
+                self.play(0x1E1, 0.0, 1.0);
+                self.step = 5;
+            }
+            _ => {
+                if self.finished() {
+                    self.arm_attack_cooldown();
+                    self.set_wait();
+                    out.sounds.push((0.0, "em0010_vo_line_action_awake".into()));
+                }
+            }
+        }
+    }
+
+    /// The current unit ended, or a looping one went round once.
+    fn loop_done(&self) -> bool {
+        self.motion.cur.as_ref().is_none_or(|t| t.finished() || t.loops > 0)
+    }
+
+    /// The end of a reaction (`0x00B3B400` "get up"): `0xA0011`, or the
+    /// legless state. A dying soldier (`+0x4E4`) holds there in the exe
+    /// until its update ends it; DEVIATION (*not traced*): ours dies.
+    fn reaction_end(&mut self, from_hold: bool) {
+        if self.dying {
+            self.death_kind = self.rng.int(0, 2);
+            self.request(action::DEATH);
+            return;
+        }
+        if self.legless() {
+            self.set_wait();
+        } else if from_hold {
+            // `0x00B3B440`: `0xA0010`.
+            self.request(action::GET_UP_HOLD);
+        } else {
+            self.request(action::GET_UP);
+        }
+    }
+
+    /// One reaction motion, then get up: `0xA000C` thrown `0x1AD`
+    /// (`0x00B3E070`), `0xA000F` `0x1D9` (`0x00B3E4C0`), `0xA0014` lifted
+    /// `0x1DB` (`0x00B3EAC0`, with the attack timer), `0xA0017` / `0xA0018`
+    /// `0x191` / `0x192`. The cut-kind reactions `0x00B3B110` (cut kind
+    /// 0x10 only) are not ported; the lift's rise (`0x00A8E520`) neither.
+    fn one_reaction(&mut self) {
+        if self.step == 0 {
+            let (id, blend) = match self.action {
+                action::THROWN => (0x1AD, 0.0),
+                action::HIT_LOW => (0x1D9, 0.0),
+                action::LIFTED => (0x1DB, 2.0 / 60.0),
+                action::HIT_A0017 => (0x191, 2.0 / 60.0),
+                _ => (0x192, 2.0 / 60.0),
+            };
+            self.play(id, blend, 1.0);
+            if matches!(self.action, action::THROWN | action::HIT_LOW | action::LIFTED) {
+                self.guards = 0;
+            }
+            self.step = 1;
+            return;
+        }
+        if self.step == 1 && self.finished() {
+            if self.action == action::LIFTED {
+                self.arm_attack_cooldown();
+            }
+            let hold = matches!(self.action, action::THROWN | action::HIT_A0017 | action::HIT_A0018);
+            self.reaction_end(hold);
+        }
+    }
+
+    /// Launched `0xA0012` (`0x00B3D760`): `0x1A7` with the vertical speed
+    /// `+0x894` = parameter `0x53` (0.13, *inferred* metres a frame) and
+    /// gravity 8, `0x1A8` until it lands → `0xA0009` (`0x00B3DC20`:
+    /// `0x1A9`, the attack timer, get up). Blown away `0xA0019`
+    /// (`0x00B3E740`): `0x4CB` turned from the hit → `0x4CC` while in the
+    /// air → `0x4CD`, the attack timer, get up. Not ported: `+0xA20` /
+    /// `+0xA24` (parameter `0x52`), the effect `0x3D`, vt+0x1D4 / +0x314 /
+    /// +0x318.
+    fn launched(&mut self) {
+        let on_ground = self.body.grounded;
+        match (self.action, self.step) {
+            (action::LAUNCHED, 0) => {
+                self.play(0x1A7, 0.0, 1.0);
+                self.body.vel_y = param_float(&self.params, 0x53) * 60.0;
+                self.body.grounded = false;
+                self.gravity = physics::WORLD_GRAVITY * 8.0 * 0.5;
+                self.guards = 0;
+                self.step = 1;
+            }
+            (action::LAUNCHED, 1) => {
+                if self.finished() {
+                    self.step = 2;
+                }
+            }
+            (action::LAUNCHED, 2) => {
+                self.play(0x1A8, 0.1, 1.0);
+                self.step = 3;
+            }
+            (action::LAUNCHED, _) => {
+                if on_ground {
+                    self.request(action::LANDING);
+                }
+            }
+            (action::LANDING, 0) => {
+                self.play(0x1A9, 1.0 / 60.0, 1.0);
+                self.guards = 0;
+                self.step = 1;
+            }
+            (action::LANDING, _) => {
+                if self.finished() {
+                    self.arm_attack_cooldown();
+                    self.reaction_end(false);
+                }
+            }
+            (_, 0) => {
+                self.play(0x4CB, 2.0 / 60.0, 1.0);
+                self.yaw = wrap(self.yaw + self.hit_dir + std::f32::consts::PI);
+                // The blow now comes from straight ahead.
+                self.hit_dir = -std::f32::consts::PI;
+                self.step = 1;
+            }
+            (_, 1) => {
+                if self.finished() {
+                    self.step = if on_ground { 4 } else { 2 };
+                }
+            }
+            (_, 2) => {
+                self.play(0x4CC, 2.0 / 60.0, 1.0);
+                self.step = 3;
+            }
+            (_, 3) => {
+                if on_ground {
+                    self.step = 4;
+                }
+            }
+            (_, 4) => {
+                self.play(0x4CD, 2.0 / 60.0, 1.0);
+                self.step = 5;
+            }
+            _ => {
+                if self.finished() {
+                    self.arm_attack_cooldown();
+                    self.reaction_end(false);
+                }
+            }
+        }
+    }
+
+    /// Get up `0xA0010` (`0x1AB`) / `0xA0011` (`0x1AA`) (`0x00B3E5B0`): at
+    /// the end the attack timer and `SetWait`; a blade soldier within
+    /// 2.5 m with the shared cooldown over strikes back — `0x10001` beyond
+    /// 60°, `0x10005` beyond 120°.
+    fn get_up(&mut self, input: &TickIn) {
+        if self.step == 0 {
+            let id = if self.action == action::GET_UP_HOLD { 0x1AB } else { 0x1AA };
+            self.play(id, 2.0 / 60.0, 1.0);
+            self.step = 1;
+            return;
+        }
+        if self.finished() {
+            self.arm_attack_cooldown();
+            self.set_wait();
+            let t = &input.target;
+            if self.weapons[0] == 1 && t.present && input.global_cooldown <= 0.0 && t.dist2 < 6.25 {
+                if t.abs_rel_yaw > 60f32.to_radians() {
+                    self.request(action::SLASH_2);
+                }
+                if t.abs_rel_yaw > 120f32.to_radians() {
+                    self.request(action::TURN_SLASH);
+                }
+            }
+        }
+    }
+
     /// A limb cut off in Blade Mode (`limb` = the mesh prefix): the cut's
     /// damage (battle parameter `0x7A`, `0x00B392C0`), the weapon dropped
     /// with the right arm, death with the head; else `LIMB_CUT`.
@@ -2111,10 +2719,10 @@ impl Soldier {
     /// Open to the Zandatsu (`Em0010` vtable +0x1D8 → `+0x68C`): the dispatchers
     /// (`0x00B52E40`, `0x00B5D0A0`, ...) clear the flag each frame and set it
     /// only in the reeling reactions `0xA0005`..`0xA0008`, `0xA0012`,
-    /// `0xA0014`. A Blade Mode cut through the body of such a soldier is the
+    /// `0xA0014` (ours: `0xA0007` is not ported). A Blade Mode cut through the body of such a soldier is the
     /// cut kind `0x10` of `Em0010_cutEvaluate` (`0x00B392C0`): the spine.
     pub fn datsu_able(&self) -> bool {
-        self.alive() && matches!(self.action, action::STUN | action::STUN_HIT | action::STUN_AGAIN)
+        self.alive() && matches!(self.action, action::STUN | action::STUN_HIT | action::STUN_AGAIN | action::LAUNCHED | action::LIFTED)
     }
 
     /// Reeling (`0xA0005` `0x00B3D760`, `0xA0006` `0x00B3D940`, `0xA0008`

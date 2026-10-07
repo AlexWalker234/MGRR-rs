@@ -470,11 +470,22 @@ pub fn resolve(
     }
     for (e, no, power, at, part) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
-        let rec = params.as_ref().and_then(|p| p.get(no).copied());
-        // `AtkPower` (int 0); the hit level is the `AttackTrack` `Power`
-        // (the battle parameter's int 3 is `HitStopTime`, `0x00D75D00`).
-        let damage = rec.map_or(8, |r| r.ints[0].max(1));
-        let level = power;
+        // Raiden's hit record (`0x00BE6E90`, `crate::raiden_hits`): his
+        // battle parameter looked up by the attack number, the damage by
+        // difficulty (× parameter `0x19D` in the prologue), the level, the
+        // reaction bits. Without the table: 8 at the `AttackTrack` power.
+        let hit = params.as_ref().map_or(
+            crate::raiden_hits::RaidenHit {
+                kind: crate::raiden_hits::kind_of(no),
+                damage: 8,
+                level: power.clamp(0, 255) as u8,
+                f8c: crate::raiden_hits::f8c::NORMAL,
+                f90: 0x800,
+                ..Default::default()
+            },
+            |p| crate::raiden_hits::raiden_hit(p, no, u32::from(ctl.difficulty), ctl.energy.prologue),
+        );
+        let damage = hit.damage.max(1);
         let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. }) || matches!(ctl.act, Act::Parry { perfect: true });
         let dir = {
             let d = brain.body().pos - ppos;
@@ -485,8 +496,8 @@ pub fn resolve(
             for s in r.take_hit(damage, &part) {
                 queue.post(s, enemy.object, now);
             }
-        } else {
-            brain.take_hit(damage, level, dir, heavy);
+        } else if brain.raiden_hit(&hit, dir, heavy) == crate::enemy::em0010::HitOutcome::Blocked {
+            debug!("{:?} #{} blocked attack {no:#x}", enemy.class, enemy.index);
         }
         combat.stats.hits_given += 1;
         if let Some(a) = audio.as_ref() {
