@@ -5126,10 +5126,10 @@
 0x00B82B90	not started	
 0x00B82BA0	not started	
 0x00B82BE0	not started	
-0x00B82C00	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00B82C10	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00B82C20	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00B82C60	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B82C00	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00B82C10	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00B82C20	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00B82C60	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00B82C90	not started	
 0x00B82CA0	not started	
 0x00B82CC0	not started	
@@ -5469,7 +5469,7 @@
 0x00B91350	not started	
 0x00B91370	not started	
 0x00B91390	not started	
-0x00B913B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B913B0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00B913D0	not started	
 0x00B91420	not started	
 0x00B91470	not started	
@@ -5902,9 +5902,9 @@
 0x00BCCDC0	not started	
 0x00BCCEE0	not started	
 0x00BCD000	not started	
-0x00BCD120	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BCD270	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BCD2C0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BCD120	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCD270	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCD2C0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00BCD390	partial	
 0x00BCD870	partial	
 0x00BCDBC0	not started	
@@ -6071,7 +6071,7 @@
 0x00BF6DA0	not started	
 0x00BF75D0	partial	
 0x00BF88F0	not started	
-0x00BF89B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BF89B0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00BF8BD0	not started	
 0x00BF8E60	not started	
 0x00BF90C0	not started	

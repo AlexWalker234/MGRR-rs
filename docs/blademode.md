@@ -86,9 +86,15 @@ Inside it:
 * **Forbid** (0x35): requested at priority 100 by Idle / Hold / the slashes while the
   context's `+0x56C` is set (cleared at Zangeki enter); the state is the base node. In
   R-00 only `ZangekiOnParts`' end sets it (`0x00BFFF20`).
-* Not R-00: **Chance** (0x30, Raiden's kind 2 / 5 is set only by the DLC player
-  `Pl1400`, `0x00887E10` / `0x0088A350`) and **HugeCut / HugeHold** (Ripper Mode).
-* Not yet: Landing (with aerial Blade Mode), Intercept, EventQte (RAY's roof), the
+* **Child at entry** (`0x00BF1210`): unless Raiden's kind is 0x13 / 4 / 8, a search for
+  cuttable targets in range (`0x00C58E90`, radius `+0x574` · 1.2 · …) or a lock-on
+  target gives **Intercept** (0x3E); otherwise a chance timer `+0x341C` above 0
+  (`0x00416DB0`) or a slow running (`+0x528`) gives **Chance** (0x30); an `OnParts` target
+  gives 0x42; else Normal. Chance leaves Blade Mode when `+0x341C` ≤ 0 (`0x00BF89B0`); for
+  Raiden only enemies' code writes that timer (`0x004D07DD`, `0x005B49B1`, both 0), so how
+  Chance holds after a parry slow is not resolved yet — not ported.
+* Not R-00: **HugeCut / HugeHold** (Ripper Mode).
+* Not yet: Landing (with aerial Blade Mode), Chance, Intercept, EventQte (RAY's roof), the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
