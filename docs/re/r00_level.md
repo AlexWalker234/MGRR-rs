@@ -784,3 +784,149 @@ Outside R-00 (`DAT_018B9174 - 0xA00 ≥ 0x100`) Sam has a beatable fight with hi
 | `0x00547990` | `NEWTOWER` point (bone 1) | 104 |  | the same on its bone 1 | documented |
 | `0x00547BD0` | Em020a: pod targets | 219 |  | four times: when the pod's target resolves, `0x00B74960(+0xA88)` (the distance check) | documented |
 | `0x00547F50` | Em020a vt+0x208: look / lock point | 993 | Em020a[208] | bone 6 minus 2 m (at least 21.5); actions 6 / 7 / 0xC: bone 6 + 1 m; action 8 with flag 10 or action 9 before step 2: 6 m along bone 0x13, ≥ 21.5, raised to Raiden's z + 5; in mode 2: bone 6 + 5 m (action 0x14: +1 in step 0x39, else −5) plus 30 m ahead (10 m when Raiden is below y + 70; 0 in action 0x14 with `+0x940`) | documented |
+
+### RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+Actions as `docs/re/functions.md` "RAY on the roof" lists them (`0x00559860` dispatch). `NEWTOWER` is the tower object placed as `0xF0015` (body) / `0xF0018` (its camera / collision part). The head pool is three 0xE0-byte slots at `+0x2290` (state byte `+0x2291`, flags `+0x2290` bit 0 armed / bit 1 hit, bone `+0x2294` = `0xE00` / `0xE10` / `0xE11`).
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x005483F0` | Em020a: start stream 2 | 45 |  | `+0x2268` = 2 (stream mode), timers `+0x226C` / `+0x2270` / `+0x2274` cleared, `+0x2278` = 3 | documented |
+| `0x00548420` | Em020a: tower climb camera / sound | 210 |  | while `+0x227C`: with `NEWTOWER` (`0xF0018`) and Raiden: Raiden's height above 120 m drives a value eased 0.1 a frame toward 181 − 1.2 × (y − 120) (`+0x2280`), sent per 1/60 s to the sound system (`0x00E36910(0, v)`); stops below 120 m | documented |
+| `0x00548500` | Em020a: head pool reset | 74 |  | clears the three slots (flags, state, timers) and stops their effects (10 frames) | documented |
+| `0x00548550` | Em020a: any head pool slot armed and hit | 41 |  | true when one slot has bits 0 and 1 | documented |
+| `0x005486C0` | Em020a: effect timer `+0x2100` | 150 |  | while set: `+0x2108` counts down, then `+0x2104`; at 0 the effect slot `+0xDD0` ends (10 frames), both timers −1, `+0xDCC` = 0 | documented |
+| `0x0054A690` | Em020a think 0x10..0x13: the tower climb | 574 |  | once Raiden is below 178 m: the tower (`0xF0018`) plays `DAT_0163B604` (non-looping), its `+0x364` bit 2 and two collision flags cleared, the climb camera on, the tower nudged (x + 0.5, z + 3.5); with motion flag 10 the `gareki` (rubble) meshes of `NEWTOWER` are shown; below 151 m action 0x12, below 90 m action 0x14 and the stream stopped | documented |
+| `0x0054A8E0` | Em020a action 0x10 | 174 |  | placed 20.22 m along `NEWTOWER`'s z; unit `0x3F` (32 frames); clears `+0x924`, `+0x940`, `+0x6EC` | documented |
+| `0x0054A9A0` | Em020a action 0x11 | 277 |  | placed on the tower as 0x10; unit 8 (8 frames, non-looping), a 60-frame wait (`+0x924` = 10), then `SetWait`, yaw −45°, `+0xE84` = 240 | documented |
+| `0x0054ADC0` | Em020a: head pool bones | 84 |  | resets the three slots' handles and sets their bones `0xE00` / `0xE10` / `0xE11` | documented |
+| `0x0054AE90` | Em020a: head pool slot state 0 | 113 |  | first frame: clears its bone's link flag, stops its effect (5 frames), clears the flags | documented |
+| `0x0054AF10` | Em020a: head pool slot state 2 (hit) | 111 |  | sets bit 1 for 15 frames (by RAY's time scale), then clears it and returns to state 1 | documented |
+| `0x0054B090` | Em020a action 0xC: the head hit | 893 |  | head pool update (`0x0054AF90`); unit `0x31` (32 frames), the stream / bullet `+0x15F0` ended, effect slot at 10; eases x to `DAT_01881420` and z to 119.5 (rate RAY's time × 0.5); unit `0x32`, then a hold of 420 frames (300 on Normal, 180 above), unit `0x33` easing z to `DAT_01881428`; at the end z = 116.5 and `SetWait` | documented |
+| `0x0054C680` | Em020a action 0x15 | 413 |  | unit `0x47` (8 frames); at frame 227 an effect slot (60) and a hit object (attack 100 / 0x1E / 0x96 / 0xA00, kind 0x14, `0x00AD09E0` type 6) on its model; at 460 it is removed; `SetWait` at the end | documented |
+| `0x0054C820` | Em020a vt+0x19C: hit relay | 238 | Em020a[19c] | as Sam's (`0x004202B0`) unless the hit's flag `0x10000000`; flag `0x20000000` (not a counter) plays `core_se_impact_kick` at the hit point | documented |
+| `0x0054C910` | Em020a: arm a head pool slot | 148 |  | the first free slot: its bone linked (flag 4) and placed at the point, armed, state 1, speed argument in `+0x14` | documented |
+| `0x005502E0` | Em020a action 3 (not in the cycle) | 1728 |  | unit `0x2A`, x eased 0.4 a frame toward 310; every 15 then 30 frames a shoulder missile (`0x3B002`, kind 0x16, bullet 100 / 0x1E / 0x96 / 0xA00) from the six pods `0x806`..`0x80B` in turn toward Raiden ± 5 m (speed 1.0, range 800); unit `0x2B`: a big hit object (kind 0x35, 300 / 300) for 300 frames and an event camera (`0x00E015D0`: 0xA00, mode 2, point (x, 22, 106.5)); Raiden's invulnerability noted (`+0x940`); unit `0x2C` → `SetWait`, `+0xE84` = 3..4 s | documented |
+| `0x005511C0` | Em020a actions 0x12 / 0x13: on the tower | 1033 |  | placed on the tower; units `0x41` (2.5× / 1× for 0x13) → `0x43` with an event camera (mode 4) → `0x44` (`0x4C` for 0x13) with a hit object (kind 0x56, parameter 0x1D's damage / level / power) and stream 2 started → `0x45` → `SetWait` | documented |
+| `0x005515F0` | Em020a action 0x14: off the tower | 784 |  | unit `0x47` (1.1×), yaw step 4.5°, placed on the tower; frame 190: event camera (mode 4); 227: the hit object (parameter 0x1D); from 170: eased toward the tower point at z 15.02; 460: hit object removed; `SetWait` | documented |
+| `0x00551900` | Em020a: posture layer and the `+0x1630` meshes | 510 |  | layer state `+0xE90`: plays unit `0x58` on layer 2 (16 frames, 0.7 weight) while `+0xE88` or motion flag 0x35 asks, fades it (`0x00A94BC0`) after; with `+0x1634` clear: an event camera (mode 2) and the meshes named `DAT_0164152C` hidden; when `+0x1634` returns, effects off and the meshes shown again | documented |
+| `0x00551B80` | Em020a vt+0x358: event camera call | 101 | Em020a[358] | the model-bound helper on Raiden's id, the camera owner his model, an optional target, `0x00A8C8B0(0x20200)` | documented |
+| `0x00551BF0` | Em020a: event camera at a point | 135 |  | as `0x00551B80` with a point handed to `0x00E00B40(0x20200)` | documented |
+| `0x00552BE0` | Em020a: stream 2 (along `NEWTOWER`) | 7600 |  | every 15 frames (`+0x226C`) a shoulder missile from pods `0x800`..`0x805` in turn (`+0x2270`): bullet kind 9, `0x3B002`, BulletId `0x57`, parameter 0x1C (damage, level, power), aimed by a five-point path through `NEWTOWER`'s bone 1 frame (per pod: (±3 / 0, 0, 8..10) ahead of the pod, then points at heights 44, 63..74, 72..90, 183 with small x / z offsets, z offsets 4.2 / 0.8 by difficulty for pods 2 and 5), the path fitted by `0x00ADD9D0` (pod 5's only above Normal); on higher difficulties a second timer `+0x2274` adds missiles | documented |
+| `0x005549F0` | Em020a: head pool slot state 1 (flying) | 834 |  | first frame: links its bone, an effect helper (0xCD) on it; then moves the bone toward Raiden + 1.3 m at the slot's speed × RAY's time; on arrival state 2 | documented |
+| `0x00554D40` | Em020a action 0x19: head down | 1317 |  | flags (`+0x1D70`, `+0x1600..+0x1604`, `+0xE88`, `+0x8C8`); layers 3 / 2 / 5 faded; unit `0x37`; in mode 0x12: the `Em020A Head` object (`0x2020C`) created, `head_down` meshes hidden, `in_head_down` shown; the effect slot `+0xDD0` ends; `0x14` requests the arm's action 5; x eased to 309.5; once `+0x2260` is set: event cameras (`0x111` for 0x13, `0x110` for 0x14) on Raiden | documented |
+| `0x00557E00` | Em020a: foot-down effects | 1088 |  | bones `0xE10` / `0xE11` (feet) and `0x2B` / `0x20`: when a foot's height crosses 0.01 → 0.09 (with hysteresis `+0xE92` / `+0xE93`), a ground effect at bone `0x2B` / `0x20` projected down with the ray `em0200_ray` and the camera call (`0x20200`); stores the old position in `+0x1E00` | documented |
+| `0x00558280` | remove every object of an id | 122 |  | collects the entities of the id (`0x00A7F440`, up to 256) and removes each (`0x009FDDE0`) | documented |
+| `0x00558300` | Em020a think 0x19 | 1084 |  | with the head object (`0x2020C`) resolved: waits for Raiden's `+0x3E18` / `+0x3E1C`; in mode 0x12 an event camera at bone 6 and the meshes `DAT_01641424` hidden (global `DAT_01B77CD4` | = 4); modes 0x13 / 0x14 / 0x19 / 0x17 hide `wp_ar` / `wp_al` / `wp_rr` / `wp_rl` ( |
+| `0x00558760` | Em020a vt+0x50: per-frame post | 1311 | Em020a[50] | `+0x20FC` = 0, base, foot effects; up to five shockwave colliders (`+0x2010..+0x2020`) built at bones 0x114 / 9 / 0x36 / 0x3B (matrices from the bone, height Raiden's, ≥ RAY − 5 m) through `0x00920C60` | documented |
+| `0x00558D10` | Em020a: head pool update | 68 |  | runs each slot by state (0 / 1 / 2) | documented |
+
+### Other objects in 0x0057xxxx..0x005Cxxxx
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x0057E970` | action is 0x13D | 16 |  | true when `+0x618` = 0x13D | documented |
+| `0x005912B0` | an object's hit intake (class `0x01B34EB0` / `0x01B35140`) | 671 |  | picks the highest-priority damaging hit of the frame (kind ≠ 0x147); kind 0x143 sends the attacker message 0x6C (step 3); else damage of `+0x1980` (0x140 by default), the game work's +0x2C, step 8 / 9 (random) or 0xB at 0 hit points, vt+0x198 and message 0x6D to the attacker | documented |
+| `0x005AD690` | entity getter `+0x12E4` | 36 |  | of the resolved object | documented |
+| `0x005AD6C0` | entity getter `+0x12E8` | 36 |  | of the resolved object | documented |
+| `0x005CA1A0` | event object: set mode | 67 |  | unless 2 or unchanged: effects stopped, `+0x8D8` = mode, action 1 | documented |
+| `0x005CA1F0` | event object: set vec4 `+0x8E0` | 42 |  |  | documented |
+| `0x005CA220` | event object: set vec4 `+0x8F0` | 42 |  |  | documented |
+| `0x005CA2A0` | event object: set frame | 107 |  | matrix `+0x870` and two vec4 `+0x8B0` / `+0x8C0` | documented |
+| `0x005CA330` | event object: set three timers | 32 |  | `+0x95C` = `+0x960` = `+0x964` = value, flag `+0x968` bit 0x10 | documented |
+| `0x005CBB20` | event object: action by name | 964 |  | stores a 4-character code (`+0x898..+0x89B`) and requests the action whose name matches (a table of names → actions 4, 9, 5, 6, 0x10, 0x12, 0x13, 0x14, …) | documented |
+
+### Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = `0x00B5D0A0`). Families: `0x5xxxx` the mode-2 actions (`SetWait` with `+0x1744` = 2; "HAIZURI" crawling waits), `0x6xxxx` the legless mode (`+0x1744` = 1), `0x7xxxx` scripted / event poses, `0x1000xxxx` a partnered variant (actions of the soldier class's derived bodies; "KamaeWaitSlider" stance), `0x11xxxx` the guard stance, `0x12xxxx` the shield. Units are animation-map ids of `Em0010_animationMap.bxm`.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B29220` | Em0010 vt+0xFC: pause | 30 | Em0010[fc] | base pause, `+0x1AB4` = −1, `+0xDD4` bit 0x1000000 | documented |
+| `0x00B29240` | Em0010 vt+0x100: resume | 59 | Em0010[100] | base resume, clears bit 0x1000000; its voice object gets message 0x1F | documented |
+| `0x00B29280` | Em0010 vt+0x104: pre-draw | 66 | Em0010[104] | base; when the camera manager (`0x00E678D0(2)`) has a view, vt+0x31C; `+0x168C` = 1 | documented |
+| `0x00B292D0` | Em0010 vt+0x10C | 35 | Em0010[10c] | for weapon objects `0x30030` / `0x30070` returns the weapon handle, else 0 | documented |
+| `0x00B29370` | Em0010 exec 0x100003: walk start | 176 |  | `+0xDD4` bit 0x800000; unit `+0x197E` (18 frames); turns to the target (1.0, 0.1°, 5°) | documented |
+| `0x00B29670` | Em0010 exec 8 | 290 |  | `+0x168C` = 1; unit `0x44F` → turning toward `+0x1ABC` (1.0, 2°, 10°) → unit `0x450` → loops | documented |
+| `0x00B29880` | Em0010 think 5 | 20 |  | in action 0: `+0x13A0` = 1 | documented |
+| `0x00B298A0` | Em0010 exec 5: idle variations | 440 |  | `+0x13A0` = 1; one of units 0x23..0x26 (0x85..0x88 for weapon mode 2; `0x465` with `+0xDDC` 0x8000) then 5 (`0x2E5` / `0x454`), looping | documented |
+| `0x00B29D40` | Em0010 exec 0x110000: guard hold | 193 |  | a 60..90-frame wait (`+0x920`), `+0x924` = 3 counting down, then `SetWait` | documented |
+| `0x00B29E20` | Em0010 exec 0x110001: guard stance | 347 |  | unit `+0x199A` (10 frames, non-looping); 60..90 frames; unit `0x481` with `+0xDD8` 0x2000 stops the world slow sound (`0x00E36B50`); effects stopped; then `SetWait` | documented |
+| `0x00B2A090` | Em0010 exec 0xF: battle wait | 380 |  | one of three units (`+0x197E`, `+0x1980`, `+0x1982`) at 0.8..1.2 speed, held 3..6 s (`+0x920`), `+0x1740` = 0, then `SetWait`; turning to the target (0.1, 0.1°, 5°) | documented |
+| `0x00B2A4E0` | Em0010 think 0x25 | 23 |  | without `+0xDD8` 0x2000000 → `SetWait` | documented |
+| `0x00B2A510` | Em0010: every-Nth counter | 138 |  | first call arms N = parameter 0x5D + rand(parameter 0x5E) (`+0x1AD0`), counts calls (`+0x1AD4`) and returns false on the Nth (then clears `+0xDD4` 0x2000); `+0xDD4` 0x1000 blocks it | documented |
+| `0x00B2A660` | Em0010: release the held object | 222 |  | detaches its handle (`0x00A9E0D0`); if it accepts (vt+0xD8(1)) throws it with (0, 10, 0) and a 5..10° / 10..20° spin | documented |
+| `0x00B2A740` | Em0010 vt+0x2C | 63 | Em0010[2c] | stops two effect sets (9 frames each) | documented |
+| `0x00B2A800` | Em0010 vt+0x110: set visible | 438 | Em0010[110] | base, then each of its ten attachments' vt+0x110; `+0xDD4` bit 0x40000 = hidden | documented |
+| `0x00B2A9C0` | Em0010 vt+0x1C: show | 206 | Em0010[1c] | base show, then its three weapons' vt+0x1C | documented |
+| `0x00B2AA90` | Em0010 vt+0x20: hide | 206 | Em0010[20] | base hide, then its three weapons' vt+0x20 | documented |
+| `0x00B2B350` | place on a partner by the motion | 129 |  | yaw = partner yaw + the motion's root yaw, position = partner + rotated motion offset | documented |
+| `0x00B2B450` | release `+0x654` handle | 50 |  | clears the link and the handle | documented |
+| `0x00B2B4A0` | Em0010 exec 0xA0021 | 323 |  | unit `0x2FD` (16 frames), arms the shared attack cooldown (2.5), motion pause; at its end `SetWait` and `+0xFBC` = 600..900 frames; turns on flags 0 (8°) / 10 (2°) | documented |
+| `0x00B2B5F0` | weapon pick-up check | 166 |  | base update (dt 1/60); unless busy (`0x00C070A0`), with motion flags 0x1C / 0x11 Raiden's pick-up test (`0x00B94500`) and the item take (`0x00C07980`) end the event (`0x00B96B30`) | documented |
+| `0x00B2B880` | object: play the falling motion | 63 |  | `DAT_0163B604` (non-looping), action 1 | documented |
+| `0x00B2B8C0` | object: play `DAT_0163BBB8`, action 2 | 63 |  |  | documented |
+| `0x00B2B900` | object: play `DAT_0163BBB8`, action 1 | 63 |  |  | documented |
+| `0x00B2B970` | magazine: drop step | 100 |  | on motion flag 0x30 the physics on (`+0xA64` = 1); at the end step 2, `+0xA60` = 10 | documented |
+| `0x00B2B9E0` | object: event step | 82 |  | first frame vt+0x20 and its camera target released; motion flag 0x31 → vt+0x1C | documented |
+| `0x00B2BA90` | Raiden: leave the event | 56 |  | Raiden's `0x00BA6810(1, 1)` then vt+0x388 | documented |
+| `0x00B2BB20` | Em0010 vt+0x2AC | 15 | Em0010[2ac] | `+0xDD4`: clears bit 0x40, sets bit 0x20 | documented |
+| `0x00B2BCA0` | object: play a named motion as action 0 | 80 |  | `+0x8C0` = argument, `+0x8C4` = 1 | documented |
+
+### cEm0010Magazine and the soldier's weapons
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B2B6A0` | cEm0010Magazine vt+0x40: startup | 204 | cEm0010Magazine[40] | base; motion `DAT_0163B5F4`, collision group 2, action 0; its voice set-up (flags 0x100, 0x80, 8, 1, 2, 0x20) | documented |
+| `0x00B2B780` | cEm0010Magazine vt+0x50 | 16 | cEm0010Magazine[50] | base post-update and motion update | documented |
+| `0x00B2B790` | cEm0010Magazine vt+0x54: follow the gun | 228 | cEm0010Magazine[54] | while held: copies the gun's bone 3 frame (matrix, position, rotation, scale) | documented |
+| `0x00B2DD90` | Em0010WeaponShield vt+0x50 | 52 | Em0010WeaponShield[50] | base; its voice / effect follows (`0x008F3CB0`) unless dropped | documented |
+| `0x00B2DDD0` | Em0010WeaponShield vt+0x54 | 103 | Em0010WeaponShield[54] | base; when dropped, the voice tracking (`0x008F7700`); a dropped shield touching the ground on a cut layer is removed | documented |
+| `0x00B2DE70` | weapon: drop | 82 |  | vt+0xD8(0), the falling motion, action 0, `+0x8C4` = 1 | documented |
+| `0x00B2DED0` | weapon: pick up | 98 |  | vt+0xD8(1); its voice placed at bone 0 | documented |
+| `0x00B2DF80` | Em0010WeaponShield vt+0xD8: held flag | 85 | Em0010WeaponShield[d8] | `+0x8D4` = argument, its voice told (on / off) | documented |
+| `0x00B2DFE0` | Em0010RPGBullet vt+0x40: startup | 93 | Em0010RPGBullet[40] | base (`0x00A91E90`), the idle motion, collision group 2, action 0 | documented |
+| `0x00B2E050` | object action 0: idle | 87 |  | first frame plays `DAT_0163B5F4` and releases its camera target | documented |
+| `0x00B2E0B0` | object action: fall | 147 |  | plays `DAT_0163B604`; motion flag 10 → vt+0x1C; at the end action 0 | documented |
+| `0x00B2E160` | Em0010: end on a group event | 42 |  | when `0x00A82E80` and `+0x18F0` → `SetWait` | documented |
+| `0x00B2E190` | Em0010: end on a group event (2) | 42 |  | same | documented |
+
+### Em0010: legless / mode-2 / partnered actions
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00B2BCF0` | Em0010 exec 0x60001: legless crawl start | 210 |  | unit `0x367` (`0x491` for leg kinds 8 / 9, mirrored for 8), `+0x13A0` = 1; turns (0.1, 1°) | documented |
+| `0x00B2BDE0` | Em0010 exec 0x60002 | 259 |  | unit `0x368` (`0x499` / `0x493` for kinds 8 / 9), pause; at the end `SetWait`, `+0x1088` = 30 | documented |
+| `0x00B2BF00` | Em0010 exec 0x60004 | 140 |  | unit `0x36B` (`0x49B` / `0x495`) | documented |
+| `0x00B2BFA0` | Em0010 exec 0x60005 | 167 |  | unit `0x36D` (`0x49C` / `0x496`) → `SetWait` | documented |
+| `0x00B2C070` | Em0010 exec 0x60009 / 0x6000A: legless turns | 258 |  | unit `0x374` / `0x375` (kinds 8 / 9: `0x4A4` / `0x4A3`, mirrored), turning (0.2) | documented |
+| `0x00B2C180` | Em0010: legless wait layer | 102 |  | layer 2 cleared; unit `0x36C` (`0x49D` / `0x497`) on layer 2, looping | documented |
+| `0x00B2C280` | Em0010 exec 0x50002 | 220 |  | unit `0x37F` (`0x388` with `+0x1748` bit 1), pause; `SetWait`, `+0x1088` = 30; turning | documented |
+| `0x00B2C370` | Em0010 exec 0x50004: crawl wait | 224 |  | the 1-D blend node "HAIZURI ASS WAIT" over units `0x386` / `0x382` / `0x385` (−1 / 0 / +1, mirrored with `+0x1748` bit 1), parameter = the aim `+0x1590` | documented |
+| `0x00B2C460` | Em0010 exec 0x50005 | 136 |  | unit 900 (mirrored by `+0x1748`) → `SetWait` | documented |
+| `0x00B2C4F0` | Em0010: mode-2 wait layer | 79 |  | unit 899 on layer 2, looping, mirrored by `+0x1748` | documented |
+| `0x00B2C550` | Em0010 exec 0x50007 | 145 |  | unit `0x389` (mirrored by `+0x1748`) → `SetWait` | documented |
+| `0x00B2C600` | Em0010 exec 0x1001A | 145 |  | unit `0x53C` (mirrored by `+0x1748`) → `SetWait` | documented |
+| `0x00B2C6B0` | Em0010 exec 0x10000000 | 96 |  | unit `0x3A5` | documented |
+| `0x00B2C720` | Em0010 exec 0x10000001 | 99 |  | unit `0x3A8` | documented |
+| `0x00B2C790` | Em0010 exec 0x10000002: stance wait | 226 |  | the blend node "KamaeWaitSlider" over units `0x3AC` / `0x3A9` / `0x3AD` (+1 / 0 / −1), parameter `+0x1590`; `+0xFA4` = 0 | documented |
+| `0x00B2C890` | Em0010 exec 0x10000003 | 99 |  | unit `0x3AA` | documented |
+| `0x00B2C940` | Em0010: aim toward the partner's target | 124 |  | `+0x1590` eased 0.1 toward the target's pitch × 4/π clamped ±1 (as the gun aim) | documented |
+| `0x00B2C9E0` | Em0010: aim (copy) | 124 |  | same | documented |
+| `0x00B2CAB0` | Em0010 exec 0x10000016..0x10000019 | 117 |  | unit `0x41E` (`0x41F` for 0x10000017) | documented |
+| `0x00B2CB40` | Em0010 exec 0x1000001B..0x1000001E | 117 |  | unit `0x426` (`0x427` for 0x10000017) | documented |
+| `0x00B2CCA0` | Em0010 exec 0x1000001A | 138 |  | gravity 10; unit `0x423` or `0x424` at random | documented |
+| `0x00B2CD40` | Em0010 exec 0x1000002B | 170 |  | unit `0x3F2` (`+0xFA4` = 1), then `0x3F3` | documented |
+| `0x00B2CE10` | Em0010 exec 0x1000002C | 109 |  | a frame later unit `0x3C0` (`0x00AA4120`) | documented |
+| `0x00B2CED0` | Em0010 exec 0x10000025 | 109 |  | a frame later unit `0x438` | documented |
+| `0x00B2CF50` | Em0010 exec 0x1000001F | 99 |  | unit `0x430` | documented |
+| `0x00B2CFD0` | Em0010 exec 0x10000020 | 99 |  | unit `0x431` | documented |
+| `0x00B2D040` | Em0010 exec 0x10000021 | 304 |  | units `0x433` → `0x434` → `0x435` | documented |
+| `0x00B2D1A0` | Em0010 exec 0x1000000E | 99 |  | unit `0x418` | documented |
+| `0x00B2D210` | Em0010: clear `+0x19D4` | 40 |  | and stop its effects (10 frames) | documented |
+| `0x00B2D2E0` | Em0010 exec 0x10015: shield bash chain | 952 |  | units `0x2A8` / `0x2A9` alternating with `0x2B6` / `0x2B7`: each hit (`+0xDD4` bit 0x10000) counts `+0x940`; at the count `+0x1AC4` → `0x2B8` → `SetWait`; flag 0xF with `+0xDD4` 0x8000 or the motion end branches to `0x2B2` / `0x2B1` → `SetWait`; turning on flag 0 (0.2, 0.1°, 10°) | documented |
+| `0x00B2D6E0` | Em0010 exec 0x10014 | 227 |  | `+0xDB4` bit 2; unit `0x2B4` → `SetWait`; turning on flag 0 | documented |
+| `0x00B2D970` | Em0010 exec 0x1000D | 159 |  | `+0xDB4` bit 2; unit `0x280` → `SetWait`; facing the target | documented |
+| `0x00B2DA20` | Em0010 exec 0x1000E | 159 |  | unit `0x281`, as `0x1000D` | documented |
+| `0x00B2DAD0` | Em0010 exec 0x1000F | 159 |  | unit `0x282`, as `0x1000D` | documented |
+| `0x00B2DB90` | Em0010 exec 0x70000 | 92 |  | unit `0x454` | documented |
+| `0x00B2DC20` | Em0010 exec 0x70009 | 169 |  | unit `0x489` or `0x48A` at random → `SetWait` | documented |
+| `0x00B2DD00` | Em0010 exec 0x7000D | 133 |  | unit `0x487`, `+0x4A0` = 0 → `SetWait` | documented |
