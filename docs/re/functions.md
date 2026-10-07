@@ -652,7 +652,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00AF6980` | RAY armless 0x36 | translated | (unit 0x10B; teleport in the QTE) |
 | `0x00B00770` | RAY QTE with Raiden | partial | (enemy/ray.rs qte, boss) |
 | `0x00AF6E90` | RAY startup | partial | (hit points, pools, eyes, walk mode; proxy and cloth not) |
-| `0x00B01870` | RAY update | partial | (head IK / look-at not) |
+| `0x00B01870` | RAY update | partial | (look-at ported, `boss::lookat`; `+0x4A0` / `+0x1F80` not) |
 | `0x00AFA7E0` | RAY foot planting | partial | (not ported: foot IK) |
 | `0x00B00540` | `Em0200RightHand` breaks into bodies | documented | on QTE1's `0x108` frame 3: the hand's bone groups `0x900`..`0x907` (by the bits of `+0xA60`) become Havok chains (`0x00AE4860`) of 20 kg, pushed −3 m/s per group (not ported: the hand keeps playing `90c7`) |
 | `0x00AFFE60` | `Em0200RightHand` (`em0201`, `cRayRightHand` vtable `0x0169D99C`) startup | translated | `boss::props::RayProp`: plays `0000`, hides `m017_01`; its 16 body-chain slots (`+0xA68`) not |
@@ -2884,7 +2884,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ACC0A0` | documented | bullet end (~40 callers): HUD off, off-screen ray released, effects stopped (`0x00EAA6E0`), its two loop sounds stopped with their fade (3.0 default), hit lists, proxy, body, phantom, marker |
 | `0x00ACC200` | documented | bullet silence: `+0xF24` = 0, HUD off, effects and loop sounds stopped, marker |
 | `0x00ACC2F0` | documented | bullet fade out: effects and the sound stopped, hit lists freed, `+0xD98` frames with step 1/n (≥ 0.01), hidden unless kept; proxy / body / phantom freed |
-| `0x00ACC6E0` | documented | bullet attached to its carrier (`+0x1200`): an "esp103" ray from the carrier's bone; a hit makes an effect-attr call (every 3 frames); the matrix from the carrier bone; aims the yaw / direction at the target (`+0x870`, 1.2 × beyond, 2 m lift when close), vfunc +0x24 counts down `+0xD80` |
+| `0x00ACC6E0` | partial | (port: the hit's `EffectAttr` call 1283 every 3 frames at the drawn beam's ray hit, `boss::boss_tick`) bullet attached to its carrier (`+0x1200`): an "esp103" ray from the carrier's bone; a hit makes an effect-attr call (every 3 frames); the matrix from the carrier bone; aims the yaw / direction at the target (`+0x870`, 1.2 × beyond, 2 m lift when close), vfunc +0x24 counts down `+0xD80` |
 | `0x00ACCBC0` | documented | bullet +0xD8 physics on / off: proxy dynamic, filter bit 0x20, the body handle |
 | `0x00ACCCC0` | documented | bullet physics on / off with the `_hvk_hontai` / `_hvk_smoke` bodies (layer 0x18) |
 | `0x00ACCEF0` | documented | `BehaviorBulletBase` +4: class info `DAT_01BE9C94` |
@@ -2913,12 +2913,12 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ACFCB0` | documented | `BehaviorBulletBase` +0x48 update: frame time, base pre-update; alive: vfunc +0x300 (the kind's update) or silence once when stopped; fading (`+0xDA4`): count down `+0xD98`, mesh alpha down by the step, ended → bullet end; the phantom's overlap update |
 | `0x00ACFE20` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x314: start the bullet's loop sound (`0x00C771B0`) at its bone or stored point, sound id `+0x90C`, emitter flag 0x40 and position |
 | `0x00AD0020` | documented | create a "bullet" object (`0x00A82090`), attach to a bone with an offset, kind 0x3A (~6 callers) |
-| `0x00AD09E0` | documented | create a bullet carried by an object (`0x00ACAF30`) at a launch point (`+0x120`) (callers RAY / `Em0200` `0x005515F0`, `0x0054C680`, ..) |
+| `0x00AD09E0` | partial | (port: RAY's lasers play the bullet's `ShotEstId` em0200 EST 5) create a bullet carried by an object (`0x00ACAF30`) at a launch point (`+0x120`) (callers RAY / `Em0200` `0x005515F0`, `0x0054C680`, ..) |
 | `0x00AD0A90` | documented | bullet stop: effect controller fade 30, loop sounds stopped (fade 3), fade out over 30 frames (~30 callers) |
 | `0x00AD0B70` | documented | bullet kinds 0 / 8 / 0x1D / 0x1E / 0x3E second step (`0x00AE2910`): contact (with an explosion attack for kind 0x1E): the pending hit or a ray from the last position: effect at the point, hit record, vfunc +0x318, effect 0x65, end |
 | `0x00AD0F70` | documented | bullet kind 0x33 update (dispatch `0x00AE8970`): target = the target object's bone + offset; steps 0 setup (10 frames, `0x00ACB3A0`), 1 / 2 wait the launch motion then `0x20040`'s motion, 3 fly (speed `+0xB90` decayed + 0.01 × dt, homing below 15 frames left, trail), 4 fly with spin (0.03 × dt, roll 3° a frame, homing after 5 frames), 5 end |
 | `0x00AD15E0` | documented | bullet kind 0x1C second step: contact (plain form) |
-| `0x00AD1950` | documented | bullet kind 0x37 second step (carried, `0x00ACAF30`): setup once (`0x00ACB780`), then follow the carrier (`0x00ACC6E0`) |
+| `0x00AD1950` | partial | bullet kind 0x37 second step (carried, `0x00ACAF30`): setup once (`0x00ACB780`), then follow the carrier (`0x00ACC6E0`) |
 | `0x00AD1AD0` | documented | bullet kind 0xC second step: pending hit → effect at the point, effect 0x65, end, `+0xF10` / `+0x4E4` = 1 |
 | `0x00AD1C80` | documented | bullet kind 0x2A second step: vfunc +0x128, end when a hit is pending |
 | `0x00AD1CE0` | documented | `Wpc001` / `Wpb004` / `Wpb005` / `BehaviorBalkan` +0x1A4 hit by: store the hit point / normal (`+0xC10` / `+0xC20`), pending; kind 0x27 stops its effect; with flag 0x2000 (kind ≠ 0x1D): deflected — warp to the point and a full cut request `0x00A8E640`; else vfunc +0x324 |

@@ -608,7 +608,33 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   objects.
 * **Posture and stomp blending.** The posture layers (`00xx` far / `02xx` near) and
   the three stomp distance layers play through `motion::Lean` (a 1-D blend of the
-  children at −60 / 0 / +60), not the exe's blend node; head IK is not done.
+  children at −60 / 0 / +60), not the exe's blend node.
+* **Head look-at** *(exe since 2026-10-07, `boss::lookat`)*: the engine's bone look-at
+  controller (`0x00A82790` / `0x00A82840` / `0x00A82870` set-up, `0x00A84720`
+  release, `0x00A84780` update; angles `0x00A96A40` / `0x00A96830`, ease `0x00A828E0`;
+  the rotation multiplied into the bone's world matrix in its own frame by
+  `0x00A15310`). Each frame the angles step toward the point by half a degree
+  (`Em020a`: a quarter) and are clamped:
+  * `Em0200` (`0x00AF6E90`, driven by `0x00B01870`): bones 1 / 2 / 3 yaw only (±5° /
+    ±10° / ±20°, measured from the model's +z) at Raiden; bones 4 / 5 / 6 pitch 6° /
+    10° / 10° down and 10° up, yaw ±6° / ±10° / ±10°, at Raiden with his height no
+    higher than RAY's root. Off unless Raiden is ahead of bone 6 with both feet at
+    least 8 m from him (`+0x2034`; off again behind 2 m or within 7 m); held while he
+    is under the head (`+0x2038`: |x| < 4 m, z ≤ 5 m; free past 5 / 6 m). Motion flag
+    `0x13` turns them off, except what the actions request each frame
+    (`+0x1544`..`+0x1560`): the head laser's yaw (steps 2 / 3 and frames 0–237) and
+    pitch (268–453) on, held at 90–237 / 358–453; the charge / tail hit / armless
+    turn the head and spine off; the slams the spine; the jump holds the head at
+    frames 55–80. The laser 2 widens the head's limits (9° / 25° / 25° down, ±6° /
+    ±25° / ±25°, 1° a frame) and looks at its aim point (`+0x1570`) while `+0x1564`
+    runs. Bone `0x17`'s controller (`+0x1060`, axis mode 0x10) is not ported.
+  * `Em020a` (`0x0054D190`, `0x005599B0`): bone 6, pitch ±10°, yaw ±15°, rate 0.06,
+    at Raiden; motion flag `0x13` turns it off (the roof laser's sweep is the
+    motion's own).
+  * The angles are measured in the bones' last matrices, which already carry last
+    frame's look-at rotations (the update runs before the model rebuilds them).
+    DEVIATION (*inferred*): `+0x4A0`, `DAT_01BEA060`'s event bits, `+0x1F80` and the
+    carrier test `+0xA84` are taken as not set.
 * **Leap curve** *(exe since 2026-10-07)*: two cubic Bézier segments
   (`0x00AFB2B0`, evaluated by `0x00A581B0` / `0x00A56C00`): apex at the
   middle, the start's height + 30 m (35 beyond 60 m), the points a sixth of
@@ -619,18 +645,32 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   inferred 24 m lunge is gone: the slam homes 0.1 m a frame at most, as the
   exe.)
 * **Lock-on.** The target is the nearest leg capsule point, 3 m up.
-* **Lasers.** Beams are drawn as glow strips; the bullets' own drawing is not
-  reproduced. Read 2026-10-07: the laser is a carried bullet object made by
-  `0x00AD09E0` (owner, kind 6, the description with object id `0xBD` at `+4`, damage
-  `0x14`, BulletId `0x1A`'s parameters) and attached to RAY's head by `0x00ACAF30` (kind
-  0x37, `0x00AD1950` follows the carrier); `0x00AD0A90` stops it (effect controller fade
-  30, loop sounds). Its own drawing comes from that object's model / effects (not
-  traced). The damage is the exe's: one bullet per beam start (`0x00AD09E0`, hit
-  record `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`: 1 m a frame, range 100, a
-  "Bullet" sweep between its positions), so the sweeping beam itself does not hurt and
-  a ninja run off the line dodges it. The head laser's line is *inferred*: the exe aims
-  the head by IK (not ported), so it is taken at Raiden's chest when the beam starts
-  and turns with RAY's body from there.
+* **Lasers.** The laser is a carried bullet object made by `0x00AD09E0` (owner, kind 6,
+  the description with the hit kind at `+0x10` — `0xBA` the head laser, `0xBD` the roof
+  laser — damage from parameter `0x15` / `0x16` / `0x1A`, BulletId 20) and attached to
+  RAY's head by `0x00ACAF30` (kind 0x37, `0x00AD1950` → setup `0x00ACB780` once, then
+  `0x00ACC6E0` every frame); `0x00AD0A90` stops it (effect controller fade 30).
+  * **Its look** is BulletId 20's `ShotEstId`, em0200 EST 5: a zoom blur, a local blur
+    (type 44, not drawn), two glows and two `esp28` beams on bone `0x114` (2.56 m ahead
+    of the head bone 6): each beam runs from that bone to a ray hit along the bone's +Z
+    (`mgrr_fx::esp_beam`, `docs/fx.md`). The port plays EST 5 on RAY while a beam is on
+    and stops it with a 30-frame fade.
+  * **Its hits** (`0x00ACC6E0`): the beam's start / end from the effect controller
+    (`0x00EA9EC0` / `0x00EA9F00`), an "esp103" ray between them, and on a hit, every 3
+    frames, the bullet's `EffectAttr` call (`vtable +0x318` = `0x00AC59C0` →
+    `0x00C76DB0`, `AttrCallId` 1283) on the surface (`Effects::beam_of`). The setup
+    `0x00ACB780` makes a `0x00D7DEA0` type `0xE` shape of size 20 for `0xBD` (else 2.2;
+    × 3 on `0x20600`): its role (the damage volume?) is not traced.
+  * **Its damage** stays the bullet of `0x00AD3E80` (hit record `0xBA`, kind 0: 1 m a
+    frame, range 100, a "Bullet" sweep between its positions), fired once per beam
+    start, so the sweeping beam itself does not hurt and a ninja run off the line dodges
+    it. DEVIATION (*inferred*): its line is taken at Raiden's chest when the beam starts
+    and turns with RAY's body; the exe aims the head with look-at controllers (`0x00B01870`,
+    see "Head look-at"), so the drawn beam (bone `0x114`) and the damage line differ
+    until those are ported. The roof's `M000F001_convex_RAY01` / `_RAY02` bodies (phase
+    scripts switch them by name, `0x00C14BB0` vtable `+0x44`) stop the drawn beam a few
+    metres from the head; whether the effect ray's layer `0x15` collides with them is
+    not traced.
 * **Missiles.** Shoulder missiles fly a quadratic curve 25 m over the midpoint.
   Explosions are core EST 333 at scale 0.35, and the thruster is the pack's EST 4.
   They are kind 6 (`0x00AE5AD0`): what they hit (`0x00AD8440`) they stick in, with a

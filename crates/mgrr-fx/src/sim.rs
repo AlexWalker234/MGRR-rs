@@ -24,6 +24,7 @@
 use crate::esp::{self, Blocks, Esp, StepCtx};
 use crate::esp_attr::{AttrCall, AttrProxy};
 use crate::esp_debris::{DebrisProxy, RayFn};
+use crate::esp_beam::BeamProxy;
 use crate::esp_strip::StripProxy;
 use crate::esp_tile::TileProxy;
 use crate::esp_trail::TrailProxy;
@@ -372,6 +373,9 @@ pub enum KindClass {
     /// (`esp_strip::StripProxy`: 5 two points, 6 a bone chain, 21 a
     /// camera-facing trail, 34 the object's Y axis), drawn as ribbons.
     Strip,
+    /// 28: a beam from its bone to a ray hit (`esp_beam::BeamProxy`, RAY's
+    /// lasers), drawn as a camera-facing band.
+    Beam,
     /// 19: screen-space sprites anchored at the projection of their frame's
     /// origin (`esp19`): the enemies' attack warnings (core 320 / 319 red,
     /// 318 yellow, started by `esp02` on the head bone from the attack
@@ -419,6 +423,7 @@ pub fn class_of(kind: i16) -> KindClass {
         114 => KindClass::GlobalValue,
         32 => KindClass::Debris,
         5 | 6 | 21 | 34 => KindClass::Strip,
+        28 => KindClass::Beam,
         _ => KindClass::Unsupported,
     }
 }
@@ -533,6 +538,8 @@ struct Particle {
     debris: Option<DebrisProxy>,
     /// The strip state (`KindClass::Strip`, types 5 / 34).
     strip: Option<StripProxy>,
+    /// The beam state (`KindClass::Beam`, type 28).
+    beam: Option<BeamProxy>,
     /// The tiled / border-faded quad (type 13).
     tile: Option<TileProxy>,
     /// `esp25`: its sound object.
@@ -882,6 +889,22 @@ impl EffectInstance {
         best
     }
 
+    /// The first live beam's (`esp28`) start and end in the world, as the
+    /// effect controller hands them to its owner (`0x00EA9EC0` /
+    /// `0x00EA9F00`, read by the laser bullet `0x00ACC6E0`).
+    pub fn beam(&self) -> Option<(Vec3, Vec3)> {
+        for e in &self.emitters {
+            for p in &e.particles {
+                if let Some(b) = &p.beam {
+                    if !p.esp.dead() {
+                        return Some((b.start, b.points[0]));
+                    }
+                }
+            }
+        }
+        self.children.iter().find_map(|c| c.beam())
+    }
+
     /// Lights of the last step (world space).
     pub fn lights(&self, out: &mut Vec<Light>) {
         out.extend_from_slice(&self.lights);
@@ -1112,6 +1135,10 @@ impl EffectInstance {
                     // `0x00F12E40` / `0x00F2A260`.
                     p.esp.step(&blocks, &ctx);
                     tr.step(&mut p.esp, ctx.bone.as_ref(), ray, &bone_of);
+                } else if let Some(bp) = p.beam.as_mut() {
+                    // `0x00F23880`.
+                    p.esp.step(&blocks, &ctx);
+                    bp.step(&mut p.esp, ctx.bone.as_ref(), ray, None);
                 } else if let Some(sp) = p.strip.as_mut() {
                     // `0x00F13B20` / `0x00F1A9B0`.
                     p.esp.step(&blocks, &ctx);
@@ -1349,6 +1376,18 @@ impl EffectInstance {
                     } else {
                         None
                     };
+                    // `0x00F352F0`: the beam.
+                    let beam = if class == KindClass::Beam {
+                        let blk = |i: usize| esp::Blk(r.raw.block(i).unwrap_or(&[]));
+                        o.world(&blocks, s.bone_matrix.as_ref());
+                        o.draw_size(&blocks, s.bone_matrix.as_ref());
+                        match BeamProxy::init(&mut o, &blk(8), &blk(7)) {
+                            Some(b) => Some(b),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    };
                     // `0x009F5C20`: the shell over the model followed.
                     let shell = if class == KindClass::Shell {
                         let pack = self.pack;
@@ -1378,6 +1417,7 @@ impl EffectInstance {
                     p.shell = shell;
                     p.debris = debris;
                     p.strip = strip;
+                    p.beam = beam;
                     p.tile = tile;
                     p.trail2 = trail2;
                     if let Some(group) = debris_start {
@@ -1898,6 +1938,32 @@ impl EffectInstance {
                     }
                     let (texture, _) = look.keys(r, p);
                     let vertices = v.iter().map(|t| RibbonVertex { position: t.position, uv: t.uv, color: t.color }).collect();
+                    out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
+                }
+                continue;
+            }
+            // `0x00F2A550`: the beams' bands (`0x00EF1C70` positions,
+            // `0x00ED8B40` UVs, `0x00EFFA20` colour).
+            if class_of(r.part.kind) == KindClass::Beam {
+                use crate::trail::RibbonVertex;
+                let Some(look) = Look::of(lib, self.pack, r) else { continue };
+                let blocks = Blocks::object(&r.raw);
+                for p in &e.particles {
+                    let Some(bp) = &p.beam else { continue };
+                    let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
+                    if color.w <= 0.0 {
+                        continue;
+                    }
+                    let pos = bp.positions(eye, p.esp.draw_size.x, p.esp.draw_size.y);
+                    let uv = bp.uvs(p.esp.f38);
+                    let mut vertices = Vec::with_capacity(pos.len() * 3);
+                    for i in 0..pos.len().min(uv.len()).saturating_sub(2) {
+                        let (a, b, c) = if i % 2 == 0 { (i, i + 1, i + 2) } else { (i + 1, i, i + 2) };
+                        for k in [a, b, c] {
+                            vertices.push(RibbonVertex { position: pos[k], uv: uv[k], color });
+                        }
+                    }
+                    let (texture, _) = look.keys(r, p);
                     out.push(crate::trail::Ribbon { vertices, texture, blend: look.blend, shimmer: look.shimmer.then_some(look.rate) });
                 }
                 continue;
@@ -2558,6 +2624,7 @@ fn new_particle(o: Esp, r: &RecordDef, rng: &mut Rng) -> Particle {
         shell: None,
         debris: None,
         strip: None,
+        beam: None,
         tile: None,
         sound_obj: 0,
         trail2: None,
