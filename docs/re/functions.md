@@ -1435,7 +1435,7 @@ Raiden (`Pl0000`/`Pl0010`) offsets: `+0x94` yaw, `+0x4F0` model, `+0x910` frame 
 | `0x00B87260` | `Pl0000` slot 134: its per-frame timers | `+0x73C` (values `+0x740` / `+0x744`), `+0x748` (`+0x74C` / `+0x750`), `+0x734` (`+0x730` / `+0x738`): when one runs out the set is applied to the model and attachments |
 | `0x00B876D0` | costume 8 / 9 special | with `DAT_01BEA090` bit 24 clear and the manager's `+0x6C` = 8 or 9: true when `DAT_01BEA010 % 4` = 1, else when the item hash `0x2A5686E6` (`0x4B211EB7` for 9) is owned (`0x0094E5E0`, `0x00949770`) |
 | `0x00B87840` | hit points down | with `+0x3828`: `+0x870` −= n, kept ≥ 1 with `DAT_01BEA094 & 0x4000` (no death), ≥ 0 |
-| `0x00B878B0`, `0x00B87910` | sub-weapon slot tests | entries of `+0x3820` (0x18 each): `+4` capacity, `+0xC` count — "usable" (non-zero, not full) / "has room"; with `DAT_01BEA090` bit 31 the single value `+0x3834` |
+| `0x00B878B0`, `0x00B87910` | Blade Mode energy cell n tests | cells at `+0x3820` (0x18 each: `+4` energy, `+0xC` capacity, `+0x14` locked; count `+0x3828`): `0x00B878B0` = partly filled (not empty, not full), `0x00B87910` = full; with `DAT_01BEA090` bit 31 the single gauge `+0x3830` / `+0x3834` |
 | `0x00B87970` | voice pitch by the manager's `+0x58` | 3 → 0.9, 7 → 1.15, 5 / 6 → 1.1 on Raiden's sound object (`+0x118C`, `0x00E36720`) and the attached body's |
 | `0x00B87BD0` | `Pl0000` slot 226: reset to idle | `0x00B7FA30(0)`, `+0x26E0` = 0, action 0 (1 when `0x00A8D9D0`), `vtable +0x39C` |
 | `0x00B87DF0` | "target within ±angle of a yaw" | the handle's position in Raiden's frame (`+0xF0` matrix); `atan2` vs the given yaw, true when the difference² ≤ limit² |
@@ -1690,4 +1690,100 @@ The class `DAT_01B35260` is the Blade Mode camera (`0x005CA1A0` / `0x005CA1F0` /
 | `0x00BB9840`, `0x00BB98C0` | 16-byte ring list: drop the oldest / push with drop when full | (`+0x178` list; `vtable +8` push) |
 | `0x00BB9B10` | Blade Mode slash blend (`0x00BD3AF0`) | "AirSlash" (air) or "GroundSlash" blend set (`0x00A9F560`, 0.05) of ten units at the cut angles 1°, 0°, 45°, 90°, 135°, 180°, −179°, −135°, −90°, −45°: air `0x124`, `0x11C`, `0x121`, `0x11E`, `0x11F`, `0x123`, `0x11B`, `0x122`, `0x11D`, `0x120`; ground `0xFA`, `0xF2`, `0xF7`, `0xF4`, `0xF5`, `0xF9`, `0xF1`, `0xF8`, `0xF3`, `0xF6`; the blend input = (cut angle + 90°) in degrees, wrapped, nudged off 0 to 1, and to ±180 near the seam (±160°..±180°) |
 | `0x00BBB050` | Blade Mode camera on the target (Chance) | from the root's angles: look offset (0, height × 1.35 above Raiden) at yaw (cut angle + 90°) and distance work `+0x374` (or the event's `_DAT_01D618B4` / `_DAT_01D618B8` with `+0x568`); `0x005CA2A0`; camera `+0x8D0` = 1, `+0x8D4` = 10; mode 1 unless work `+0x528` |
+
+### `0x00BBBEF0`–`0x00BBE290`: Blade Mode slow, cut plane, model set-up, Pl0000 post-update, attack collisions
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BBBEF0` | Blade Mode time slow (from the cut states) | parks the hit stop (`0x00B8BCD0`), then `0x00B85350(60 frames, 0.01, b, 0, 1, 0.3)` (50 / 0.025 with the flag); b = work `+0x5D0` on the ground outside state 0x13, else the same 0.01; `+0x3428` / `+0x342C` = 0; work `+0x5CC` = the time |
+| `0x00BBC000` | wake cuttable props (`0x00BF89B0`, `0x00BF1190`) | objects of kind `0xF0086` / `0xF0087` / `0xF0089` within work `+0x574` of Raiden → `0x00C5BC40(obj, 1)` |
+| `0x00BBC390` | the cut plane matrix | Raiden's root (pitch from `0x00DDBAA0`), rotated about X by work `+0x3B0` + `+0x374` and about Z, centred 1.35 + `+0x3A4` up along it; stored in `DAT_01D61860..` (16 floats) and sent to `0x005EE3D0`; the slashed target's `+0x8D8` from work `+0x38C` / `+0x390` |
+| `0x00BBC5F0`, `0x00BBC680` | special-cut tests | 1 / 2 when `+0x40C8` is 8 or 0x12 or the work state `+0x330` is 3..5 |
+| `0x00BBC710`, `0x00BBC780` | `+0x40C8` is 8 or 0x12 | |
+| `0x00BBC7F0` | Zangeki state enter hook | `DAT_01DC08BC` = 0 unless the request is 0x32 / 0x33 (Datsu) |
+| `0x00BBC8F0` | with `+0x40C8` = 8 the work's `+0xE8`, else 1 | |
+| `0x00BBC960` | level Raiden | rotation = (0, yaw, 0) |
+| `0x00BBCC50` | call `vtable +8` up to n times while it succeeds | |
+| `0x00BBCD20` | erase from a 0x20-byte array | |
+| `0x00BBCE40` | typed read (`0x00BC9930`) | a per-type id registered once (`DAT_01884314` counter), `vtable +0x10` / `0x00D83770` / `+0x14` |
+| `0x00BBCEE0` | `Pl0000` slot 17: tear-down | Blade Mode work flag `+0x5DC`, `0x00B8A040(1)`; frees the casts `+0x26A8`, the listeners `+0x41A0` / `+0x41A4` (events 0xE / 0x11), `+0x5090`, the constants `+0x40D4`, the arrays (`+0x1058`, `+0x67C`, `+0x2BE0`, `+0x2C4C`, `+0x1044`, `+0x3820`, `+0x2850`, `+0x297C`, `+0xF68`), `+0x7B0`, `+0x5070`; globals `DAT_01BE8E54` / `58` cleared; light scales 1 (`0x00E03A70`); `DAT_01BEA090 &= ~0x40` |
+| `0x00BBD320` | model set-up (`0x00C02660`) | from the costume table `DAT_01BEA01C` (`[0]` body, `[1]` hair, `[2]` helmet, `[3]` sheath, `[4]` face) and `DAT_01BE9FF4` (blade): "Pl0010_Hair" (slots 0 / 1, bones 4 / 5), "_dam1" / "_dam2" meshes hidden for body `0x10100` / hair `0x10101`, "Pl0010_Helmet" (slot 2, bone 5; `0x10104` mode 5, `0x110A4` bones 5 + 4 and `0x00A0B9D0(−0.1)`), "Pl0010_Sheath" (slot 3, bone `0x710`, `0x711` for `DAT_01BEA024` = 0xE, "connect" hidden), "Pl0010_Blade" on the sheath bone `0x700`, sub-weapon 2 (`0x00B949B0`), "Pl0100_FACE" (slots 8..10 bones 3..5, and 0xB..0xD for `0x10106`; hides the body's face mesh and "eye_blow"); saya_arm hidden under `DAT_01BEA090` bit 31 |
+| `0x00BBDC50` | instant-death hits (`0x00C04430`) | any hit record (0x150 each) with `+0x8C` bit 2 and no `+0x4E4`: death action `0xDA` (or, with `+0x3EE0`, life −1 and action `0x3C`); life `+0x870` = 0 |
+| `0x00BBDEC0` | `Pl0000` slot 21: post-update | with `+0x3BB8` (not locked on, not action `0x47`): a proxy sweep (`0x008EAF70`) from the last position; blocked → velocity y −0.3, teleport, a 2 m down sweep snaps y; the tunnelling guard `0x00B84BF0`; the held enemy follows Raiden (button `0x2F`) or keeps the grab points (`+0x3E24..`, `+0x3E50..`); `0x00A9D3E0`; frame displacement `+0x560` = pos − `+0x540`; Blade Mode work update (`0x00D82A20`); the free-run analyzer `0x00B95B30` unless `vtable +0x32C`; `vtable +0x5C` when buttons `0x25` / `0x1A` (debug, `0x00F96440`) |
+| `0x00BBE290` | `Pl0000` slot 74: attack collisions | for each attack entry of the current motions (`0x00A96130` / `0x00A9D9A0`): bone matrix (mirrored when `0x00E3A1E0`), the entry's offset / rotation (X, Y, Z) / length (`+0x14`), shape by type (`+3`: 7..0xC capsules / boxes); creates the collision through `vtable +0x130`, ids `+0x80` / `+0x82`, yaw; type 3 entries feed the existing slash records (`+0x378`: matrix `+0xA0`, `+0xE0`..`+0xF0`, `+0x94` = 1) unless weapon 4 / 8 rules |
+
+### `0x00BBED70`–`0x00BC8DE0`: idle-ish inputs, Blade Mode energy, effect zones, multipliers, paths
+
+Blade Mode energy: cells at `+0x3820` (0x18 bytes: `+0` / `+4` energy, `+8` / `+0xC` capacity, `+0x10` / `+0x14` locked), count `+0x3828`; with `DAT_01BEA090` bit 31 a single gauge `+0x3830` (capacity `+0x3834`).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BBED70` | input of action 1 | forced event → `0x21`; Blade Mode; a light press (or its buffer) → `0x78`; else the jump input, then the stick: run (`3`) past 900 unless `0x00416D50(7 / 0x1B)`, else walk (`2`) |
+| `0x00BC0180` | input of action 10 | `vtable +0x3F0`; Blade Mode; parry; `0x00B86B00(1,1,1,1)`; the wall action `0x00B95E80` = 5 with `+0x4194` ≤ 0 → free run |
+| `0x00BC15F0` | input `0xC5` | after phase 0: button 0 → jump input, else parry |
+| `0x00BC1D10` | input `0xDC` | no held handle → `vtable +0x388(0)`; button 0 → jump input |
+| `0x00BC2BD0` | energy HUD (`0x00AA2060`, `0x00BF2740`, `0x00D426F0`) | with `+0x3B98`: each cell to the HUD (`0x00CB7A60`), count `0x00CB7A40`, `_DAT_01DC088C` = `+0x33E0`; the single-gauge mode sends life / energy (`0x00CB8BF0`) |
+| `0x00BC2E10` | refill energy | every cell's energy = its capacity (with the flag also unlocked); life `+0x870` = base `+0x874` + manager `vtable +0x98` × `+0x1E40` (max-life upgrades); `+0x3830` = `+0x3834` |
+| `0x00BC2F00` | total capacity | (or only unlocked cells) |
+| `0x00BC3000` | drain energy by x | not with `DAT_01BEA090 & 2`, `+0x13E4` bit 2 or `DAT_01BEA010 % 4` = 2; `+0x383C` = `+0x3398`; from the last unlocked non-empty cell backwards; regen delay `+0x3838` = 600 |
+| `0x00BC3100` | set energy to x | fills the unlocked cells in order |
+| `0x00BC31D0` | drain unless `DAT_01BEA090 & 2` or `+0x3854` > 0 | |
+| `0x00BC3230` | energy full | sum ≥ capacity |
+| `0x00BC32B0` | at most one cell in use and cell 0 partly filled | false in the single-gauge mode |
+| `0x00BC3370` | `Pl0000` slot 209: special allowed | none of `DAT_01BEA060` `0x2000000` / `0x40000000` / `0x8000000` / `0x20000000`, `DAT_01BEA070 & 0x200000`; not mode 2 in Blade Mode; energy full |
+| `0x00BC33F0`, `0x00BC3470` | `Pl0000` slots 247 / 248: effect at Raiden | effect id (`0x004039A0`), the model registered for it (`0x00E03080`), kind `0x10010` (`0x00A8C8B0`); 248 with a colour (`0x00DFFB20`) |
+| `0x00BC34F0` | effect `0x82` at Raiden | |
+| `0x00BC3690` | effect zones and mash-out (`0x00AA2060`, `0x00BF2740`) | zones (`+0x297C`, 0x20 each: centre, radius `+0x10`, timer `+0x14` −= dt (−1 with `DAT_01BEA060` `0x40000000` / `0x8000000`), kind `+0x1C`): inside a kind-0 zone → effect `0x55` (`+0x2990`), leaving it fades (90); kind 1 → effect `0x58` (`+0x2A40`), leaving stops "wp1040_se_grenade_kirakira_stop"; with `+0x2BA8`: timer `+0x2BAC` −= dt; `+0x2BB0` −= dt + 5 per button pressed (`+0xCFC`, `+0x2600`); at 0 with no `+0x4E4` → `vtable +0x30C(1,0)` (6 more), life ≤ 0 → `vtable +0x38C` |
+| `0x00BC39F0`, `0x00BC3B00` | add an effect zone of kind 0 / 1 (enemy / weapon code) | under the `+0xBC0` lock; capacity `+0x2980` |
+| `0x00BC3C20` | point inside the zones (radius + margin) → kind 0 / kind 1 flags | |
+| `0x00BC3DC0` | glow effect machine (`0x00AA2060`, `0x00BF2740`) | phase byte `+0x39E8`: start, effect 7 with its colour `+0x39F0`, value `+0x39EC` += 3.2 × time to 300 (or to 100 while in Blade Mode), hold 30, fade by `0x00E049B0`; writes `+0x3A4C` / `+0x3A50`, flag `+0x3A58 \|= 0x10` |
+| `0x00BC3FA0` | input `0x46` | with work `+0x32C`: cleared, `0x00B95140` |
+| `0x00BC44D0` | `Pl0000` slot 245: deflect window | hit list `+0x2BE0` (0x150 records); while `+0x2C04` > 0 (counted down, layer 3 on at start / off at the end): every record not of kind 0, 1, 2, 0x1B0, 0x147 is deflected via `vtable +0x198(attacker, record, 0x2000)`; not with `DAT_01BEA060 & 0x2000000` |
+| `0x00BC4610` | handle in the list `+0x1044` | |
+| `0x00BC4C20` | `Pl0000` slot 236: attack multiplier | weapon upgrade byte 2 (table `+0x1438`, weapon 8 `+0x17F8`), × `+0x3410` unless energy cell 0 is full, × the difficulty / mode tables `+0x1CA8` / `+0x1DFC` |
+| `0x00BC6E00` | arc path between two points (jumps onto targets) | 7 points: start, ⅙ steps, apex at the middle lifted by min(distance / 3, 2) m (halved when the end is > 5 m lower), end; `0x00A5E090` |
+| `0x00BC89D0` | effect helper | id at the handle, colour, kind `+0x4B0` |
+| `0x00BC8A30` | blade contact (`0x00BDC0F0`) | the cast `+0xDD4`'s first hit body (`+0xDD8` = 1): material `0x00915990(9)`; in action 1 before phase 4 sparks `0x14B` (`0x14C` on materials 8 / 0x10); then a 0.05 m cast "`DAT_016A2684`" (mask `0x3FF001B`) from Raiden to the model root |
+| `0x00BC8C50` | pick-up prompt / effect by kind (`0x00C05D50`) | when free (`0x00B80840`) and `0x00C15520`: kind 1 → HUD `0x4000000`, 2 / 6 / 7 → 2, 3 → `0x102`, 4 / 5 with `+0xF54` → hit stop (`+0x33B8` or 90 frames, scales `+0x33B0` / `+0x33B4`), 8 (energy full, unless `0x00416D50(0x20)`) / 9 → 10, else `0x2800000` (`0x00CBC8F0`) |
+| `0x00BC8DE0` | `Pl0000` slot 228: nearby marked enemy | when free: the nearest (`0x00C4E230`, 10 m) whose `+0x814` < 4 gets effect `0xF2` (`+0x12C0`) and is kept 30 frames (`+0x12B4` / `+0x12B8`); `+0xBB4` = 3 while one is kept; else cleared, `0x00EAA6E0(10)` |
+
+### `0x00BC93E0`–`0x00BCCDC0`: parkour post-executes (`[5]`)
+
+`0x00BB8AE0` = request the parkour kind's state (priority), `0x00BB8D00` = request dash / idle (priority, …), `0x00BB90C0` = end check (FreeFall or Landing), `0x008E2740` = the proxy's grounded flag.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BC93E0` | AnyDiveRoll post | at the unit's end: dash / idle (25); FreeFall (100) when ungrounded with no ground within `kNeedHeightFreeFall` |
+| `0x00BC94A0`, `0x00BC9690`, `0x00BCA620` | AnyHighOverJump / AnywayHighJump / HighOverJump post | `0xB3` or `0xB4` ends → `0xB5` with root flag 0x80; with may-land `+0x40` (node `+0x30` = 1): ground ≤ 0.36 or grounded → Landing 100; `0xB5` ends (with no request pending, except AnyHighOverJump) → `0x00BB90C0`, else the velocity from `+0x560` |
+| `0x00BC95C0`, `0x00BC9860` | AnySliding / AvoidSliding post | end → dash / idle (25); FreeFall (100) when ungrounded, no ground near and the ledge record `+0x4260` valid |
+| `0x00BC97C0` | AvoidMiddleOverJump post | with `+0x34`, the unit `+0x30` ends → `+0x38` = 1, `0x00BB90C0` or velocity |
+| `0x00BCA190` | DiveRoll post | `0x30` ends: collision back; grounded / ground near → `0x32`, else `0x31` (velocity from `+0x560`); `0x32` ends → dash / idle, FreeFall when no ground; the parkour kind (`0x00B8B610`) → its state at 100 (1→0x15, 2→0x17, 3→0x18, 4→0x16, 5→0x10, 8→0x14, 9→0x25, 0xB→0x2B, 0xC→0xD, 0xD→9, 0x10→0x26); during `0x31` in the air: the jump velocity (`0x00B8AD30`) of the stored speed, scaled by `kConst +0x164` each frame (`+0x30`), set on the proxy; landing → `0x32` |
+| `0x00BCA480` | DownwardCliffOverJump post | `0xCF` ends → `0xD0` (root flag 0x80), `0xD0` ends → `0xD1` once (`+0x44`); with `+0x40`: turn params `+0x168` / `+0x16C`, stick yaw, ground ≤ 0.36 / grounded → Landing 75; the `+0x54` variant: `0x33` / `0x34` ends → `0x00BB90C0` |
+| `0x00BCAEE0`, `0x00BCB030` | MiddleCatLeap post / slot 6 | with `+0x6C`: the unit `+0x50` ends (`+0x70` = 1): ungrounded → `0x00BB90C0`, grounded → parkour (100) + dash / idle; while it runs (`0x00A9F7D0`): turn params `+0x170` / `+0x174`, stick yaw, parkour + dash with the run flag; slot 6: `+0x70` with a request, grounded → parkour + dash |
+| `0x00BCB190` | OvercomeBridge enter | collision off, `+0x416C` = 1, turn params saved; unit `0xDA` (`+0x34`) blend 0.2 at speed 1.6; a 4-point path (`0x00A5E090`): start, 30 % and 60 % toward the bridge point 9 m up, the bridge point; `DAT_01BEA070 \|= 0x80000`; object `0xF0035` front view ("front"), object `0x40001`; motion speed matched to the path; drawn (`+0xB74` = 1); layers 2..4 off |
+| `0x00BCB5B0` | OvercomeBridge post | `0xDA` ends → collision back; on the path's end (`0x00A54A60`) landed flag; `0xD8` ends: three `0x20190` objects told (`0x004FEDE0` 2 / 4 / 6), object `0xF0035`'s "_hide" meshes hidden and "_appear" shown, flags `0x11B` / `0x114`, `DAT_01BEA090 &= ~0x20000`; `+0x38` > 3 → `0xDB`, else `0xDC` with `0x00C420C0(80)`; `0xDB` frame 30 rumble (2, 2, 15); near its end: "BridgeRun" blend set, camera / object set-up (−278..−262), effect `DAT_01641BDC`, flag `0x11C`, `+0x53E0` = 1, `+0xB74` = 1, then Dash (stick pushed in free run) or Idle at 100; once landed (not in `0xD8` / `0xDB` / `0xDC`): path follow, layers 8 / 9 off, screen `0x00E01D00(10)`, flags `0x100` / `0x11C`, `0xD8` with collision off, rotation (0, 90°, 0), object `0xF0034`, `0x40001` plays `0xA102`, nearby `0xE0084..0xE0086` objects (x ≤ 280) removed; in `0xD8` from frame 90 rumble (0.6, 0.6, 90), and a pad-bit 0x80 counter `+0x38` += 60 × `0x00A93060`, `DAT_01BEA090 \|= 0x20000` |
+| `0x00BCC000` | OvercomeContainer post | after `0xB7` / `0xB8` / `0xB5` started: the next container from `0x00C1BD10 → +4(…, 30 m)` (`+0xC4..+0xCC`); found → `0x00BAF9C0` again, none → `0x00BB91F0` |
+| `0x00BCC150`, `0x00BCC1F0` | OvercomeEnemy post (kind `0x20010` / `0x20030` → `0x00BB0030`) | the unit `+0x30` ends with `+0x48` → `+0x4C` = 1, `0x00BB90C0` or velocity |
+| `0x00BCC260` | OvercomeMissile post | `0xB7` / `0xB8` → `+0x74` = 1; may-land: ground near → Landing 100 (and the missile state 0x20 at 150 when the kind is 0x16); with `+0x74` the end check |
+| `0x00BCC3A0`, `0x00BCC490` | QuickDash execute / post | velocities 0, turn 0.3 / 30°, stick yaw; FreeFall when no ground; parkour 100; post: stick pushed with the free-run button and `0x39` at frame 20 or ended → dash (100); `0x39` ended otherwise → `+0x5080` = 1 |
+| `0x00BCC900` | Sliding post | `0x2C` ends → `0x2D` (`+0x34` = 1); `0x2F` / `0x2E` ends → dash / idle (25) or FreeFall; with the ledge record: layer `0x2F` (or `0x2E` when `0x00B7E4F0`), and the parkour kind's state (0x11 → 0xC) at 100 |
+| `0x00BCCB70` | TwoStageJump post | `0xBA` ends → `0xBB`; in `0xBB` parkour 100 and, with no request, the end check |
+| `0x00BCCDC0` | WallEdgeGrabFromBelow post | `0xC5` ends → `0xC6` (`!+0x34 ∧ +0x38`) else `0xC7`; in `0xC6` at frame 21 with `+0x34 ∧ +0x38` → end check; `0xC6` / `0xC7` ends → end check or velocity |
+
+### `0x00BCCEE0`–`0x00BD3340`: wall states, Zangeki inits / enters, the Blade Mode context
+
+What earlier rows call "the Blade Mode work" (`Pl0000 +0x7D0`, class id `DAT_01BE9EF4`) is `StateMachineContextPl0010` (destructor `0x00BD3340`): the states' `param_2` is this context. Fields seen so far: `+0x188` air, `+0x2F4..+0x300` cut flags, `+0x330` the Zangeki sub-state, `+0x374` / `+0x3A0..+0x3BC` camera, `+0x38C` / `+0x390` blade effects, `+0x3C8..` parked hit stop, `+0x408` / `+0x410..+0x458` part data, `+0x4C4` the BGM played (0 normal, 1 SP, 2 / 3 RAY parts, 4 Datsu, 5 none), `+0x528` / `+0x52C` / `+0x530` special targets.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00BCCEE0` | WallEdgeGrabFromOver post | `0xC4` ends → `0xC6` (`!+0x34 ∧ +0x38`) else `0xC7` (199); `0xC6` frame 21 with `+0x34 ∧ +0x38` → end check; `0xC6` / `0xC7` ends → end check or velocity. `+0x38` is only cleared (enter and init); no writer found, so `0xC7` follows in practice (inferred) |
+| `0x00BCD000` | WallPop post | the unit ends → end check (FreeFall at 70 when it requests) or velocity; at frame 35 of `0xC0` / `0xC1`, ground ≤ 0.36 or grounded → Landing 100 |
+| `0x00BCD120` | ZangekiChance init | `+0x30` = 0; Raiden `+0x40C8` = 2, `+0x4058` = 0; BGM "bgm_Zangeki_Enter" (or "bgm_Zangeki_SP_Enter" with a special target `+0x52C` / `+0x530`), the previous exit BGM first; child state `0x43` (ZangekiReady) |
+| `0x00BCED60`, `0x00BCEF40`, `0x00BCF000`, `0x00BCF2B0` | event-QTE set-ups (`0x00BE2090`) | target handle; `0x00BCED60`: root kept (`+0x70` / `+0x80`), slow and shake 8, proxy off, layer 6; `0x00BCF000`: when the current motion is `DAT_016A27E0` the target is placed at Raiden's side (−0.5 m), camera value 2, `vtable +0x318`, collision off, layers 0x20 / 0x1F, the QTE-safety start `+0x3E60` = position, `+0x26D4` = 0, yaw `+0x1C0`, `DAT_01BEA060 \|= 8`, normal BGM; `0x00BCF2B0`: layer 0x1F, yaw `+0x1B4`, `+0x10F4` = 0; all switch to "bgm_Zangeki_SP_Enter" except `0x00BCF000` |
+| `0x00BCF3E0`, `0x00BD1D40` | Blade Mode camera by the right stick (cut states; `0x00BFFF20`) | angles `+0x60` / `+0x64` (or `+0xF4` / `+0xF8`) −= stick (`0x00DA7570` / `0x00DA7500`) × 2e-5 (x inverted in state 0xF), clamped to ± limits (degrees; 30 → the context's `+0x108` / `+0x104`), 0 when the axis is off (then 0.0001); the camera 1.5 m back along the view, rotated by the angles; camera `vtable +0x6C` / `+0x88` |
+| `0x00BCFB70` | ZangekiIntercept init | `+0x40C8` = 0x14; SP BGM; slow `0x00BBC0E0(0.1, 180, 1, 0.1)`, `0x00BBC2A0`; child `0x43`; context `+0x2FC` = 0; `+0x34` = 0, timer `+0x30` = 300, `+0x38` = 0 |
+| `0x00BCFC90` | ZangekiIntercept enter | object `0x201A0` present → `+0x38` = 1, blade effects length 5; object `0x20020` → blade length 0.9 × its distance (3 m ahead when missing); the context's `+0x190` reset; effect 1 at Raiden, models registered |
+| `0x00BCFF40` | ZangekiOnParts enter | from the target's part bone (`+0x408`) frame: the part points (`+0x410..` / `+0x450..`) in world (`+0x70`, `+0xB0`), the part's facing `+0xA4` / `+0x84`, Raiden's position / angles kept, part length `+0xDC`; target `0x20200` → BGM state 2, `0x2020A` → 3 (RAY parts SP BGMs); effect 1, `+0x160` = 35 |
+| `0x00BD0590` | ZangekiOnParts exit | `+0x40C8` = 0, hit stop off, `DAT_01DC08BC` / `D4` = 0, context `+0x2FC` / `+0x300` = 0, `DAT_01BEA060 &= ~0x2000400`, cut globals `_DAT_01D61A90..` reset, proxy on (layer 6), the target's part link cleared (`0x009FDDE0`), `DAT_01D61A88` = 0, context `+0x4A0` = 0 |
+| `0x00BD3340` | `StateMachineContextPl0010` destructor | frees its lists (`+0x348`, `+0x594`, `+0x5A8`, `+0x5BC`, `+0x4AC`), the attached objects, back to `StateMachineContext` |
 <!-- raiden-pass:end -->

@@ -5883,125 +5883,125 @@
 0x00BBB570	translated	raiden: standing test
 0x00BBB5E0	translated	Blade Mode
 0x00BBBC20	translated	Blade Mode
-0x00BBBEF0	not started	
-0x00BBC000	not started	
+0x00BBBEF0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC000	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC0E0	partial	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
 0x00BBC310	translated	raiden: Blade Mode slow timer hold
-0x00BBC390	not started	
-0x00BBC5F0	not started	
-0x00BBC680	not started	
-0x00BBC710	not started	
-0x00BBC780	not started	
-0x00BBC7F0	not started	
+0x00BBC390	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC5F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC680	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC710	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC780	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC7F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC850	partial	raiden: air / special stance test
-0x00BBC8F0	not started	
-0x00BBC960	not started	
+0x00BBC8F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC960	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC9F0	translated	Blade Mode
 0x00BBCB90	translated	Blade Mode
-0x00BBCC50	not started	
-0x00BBCD20	not started	
-0x00BBCE40	not started	
-0x00BBCEE0	not started	
-0x00BBD320	not started	
-0x00BBDC50	not started	
-0x00BBDEC0	not started	
-0x00BBE290	not started	
-0x00BBED70	not started	
+0x00BBCC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCD20	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCE40	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBCEE0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBD320	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBDC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBDEC0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBE290	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input (aerial attacks not)
 0x00BBF670	partial	raiden: action jump 4 (action 5 variant not)
-0x00BC0180	not started	
+0x00BC0180	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC02D0	partial	raiden: fall input (aerial attacks not)
 0x00BC03D0	partial	raiden: fall action 0xB (long-fall re-jump not)
 0x00BC0630	translated	raiden: landing action 0xC
-0x00BC15F0	not started	
-0x00BC1D10	not started	
+0x00BC15F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC1D10	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC27A0	partial	
-0x00BC2BD0	not started	
-0x00BC2E10	not started	
-0x00BC2F00	not started	
-0x00BC3000	not started	
-0x00BC3100	not started	
-0x00BC31D0	not started	
-0x00BC3230	not started	
-0x00BC32B0	not started	
-0x00BC3370	not started	
-0x00BC33F0	not started	
-0x00BC3470	not started	
-0x00BC34F0	not started	
-0x00BC3690	not started	
-0x00BC39F0	not started	
-0x00BC3B00	not started	
-0x00BC3C20	not started	
-0x00BC3DC0	not started	
-0x00BC3FA0	not started	
+0x00BC2BD0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC2E10	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC2F00	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3000	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3100	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC31D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3230	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC32B0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3370	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC33F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3470	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC34F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3690	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC39F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3B00	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3C20	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3DC0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3FA0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
-0x00BC44D0	not started	
-0x00BC4610	not started	
-0x00BC4C20	not started	
-0x00BC6E00	not started	
-0x00BC89D0	not started	
-0x00BC8A30	not started	
-0x00BC8C50	not started	
-0x00BC8DE0	not started	
-0x00BC93E0	not started	
-0x00BC94A0	not started	
-0x00BC95C0	not started	
-0x00BC9690	not started	
-0x00BC97C0	not started	
-0x00BC9860	not started	
+0x00BC44D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC4610	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC4C20	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC6E00	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC89D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC8A30	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC8C50	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC8DE0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC93E0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC94A0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC95C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC9690	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC97C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC9860	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
-0x00BCA190	not started	
-0x00BCA480	not started	
-0x00BCA620	not started	
+0x00BCA190	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCA480	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCA620	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
-0x00BCAEE0	not started	
-0x00BCB030	not started	
+0x00BCAEE0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCB030	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCB0F0	translated	MiddleOverJump end
-0x00BCB190	not started	
-0x00BCB5B0	not started	
-0x00BCC000	not started	
-0x00BCC150	not started	
-0x00BCC1F0	not started	
-0x00BCC260	not started	
-0x00BCC3A0	not started	
-0x00BCC490	not started	
+0x00BCB190	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCB5B0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC000	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC150	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC1F0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC260	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC3A0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC490	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
 0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BCC900	not started	
+0x00BCC900	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
-0x00BCCB70	not started	
+0x00BCCB70	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
-0x00BCCDC0	not started	
-0x00BCCEE0	not started	
-0x00BCD000	not started	
-0x00BCD120	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCCDC0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCCEE0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCD000	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCD120	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
 0x00BCD390	partial	
 0x00BCD870	partial	
 0x00BCDBC0	partial	`ZangekiEventQte` enter
 0x00BCE980	partial	`ZangekiEventQte` exit
-0x00BCED60	not started	
-0x00BCEF40	not started	
-0x00BCF000	not started	
-0x00BCF2B0	not started	
-0x00BCF3E0	not started	
-0x00BCFB70	not started	
-0x00BCFC90	not started	
+0x00BCED60	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCF000	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCF3E0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCFB70	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
-0x00BCFF40	not started	
-0x00BD0590	not started	
-0x00BD1D40	not started	
+0x00BCFF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BD0590	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BD1D40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD2460	partial	Blade Mode
 0x00BD2570	partial	Blade Mode
 0x00BD2F70	partial	Blade Mode
-0x00BD3340	not started	
+0x00BD3340	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	documented	Raiden: state type id
 0x00BD3620	not started	
 0x00BD3730	not started	
