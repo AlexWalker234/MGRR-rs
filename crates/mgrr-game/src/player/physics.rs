@@ -135,6 +135,60 @@ pub fn depenetrate_shape(world: &CollisionWorld, shape: &CapsuleShape, mut feet:
 /// Moves the capsule horizontally by `delta` (collide and slide; with a step
 /// up and down when grounded), then applies `vel_y` over `dt` with gravity
 /// `gravity` when airborne. Returns what was hit.
+/// The proxy with its gravity off (`0x008E0AF0`: proxy `+0x104` = 1, read
+/// by the update `0x008E9360`, which then adds no `g·dt²` to the vertical
+/// speed; it still collides): the whole displacement swept at once, sliding
+/// along what it hits (4 iterations, *inferred* like `move_shape`), no step
+/// or snap. The parkour states move Raiden this way.
+pub fn move_free(world: &CollisionWorld, body: &mut Body, delta: Vec3) -> MoveResult {
+    let shape = &CapsuleShape::PLAYER;
+    let mut res = MoveResult::default();
+    let mut pos = body.pos;
+    let mut remaining = delta;
+    let want = Vec3::new(delta.x, 0.0, delta.z).length();
+    body.grounded = false;
+    for _ in 0..4 {
+        if remaining.length_squared() < 1e-10 {
+            break;
+        }
+        match sweep_shape(world, shape, pos, remaining) {
+            None => {
+                pos += remaining;
+                break;
+            }
+            Some(hit) => {
+                let len = remaining.length();
+                let go = (hit.t * len - SKIN).max(0.0) / len;
+                pos += remaining * go;
+                remaining *= 1.0 - go;
+                let n = hit.normal;
+                if walkable(n) && remaining.y <= 0.0 {
+                    body.grounded = true;
+                    body.ground_normal = n;
+                    res.landed = true;
+                } else if n.y < -0.5 {
+                    res.hit_ceiling = true;
+                } else {
+                    let nh = Vec3::new(n.x, 0.0, n.z).normalize_or_zero();
+                    if nh != Vec3::ZERO && (res.wall == Vec3::ZERO || nh.dot(delta) < res.wall.dot(delta)) {
+                        res.wall = nh;
+                    }
+                }
+                remaining -= n * remaining.dot(n);
+            }
+        }
+    }
+    let hmoved = Vec3::new(pos.x - body.pos.x, 0.0, pos.z - body.pos.z).length();
+    res.moved = if want > 1e-6 { (hmoved / want).min(1.0) } else { 1.0 };
+    pos = depenetrate_shape(world, shape, pos);
+    body.vel_y = 0.0;
+    if body.grounded {
+        body.ground_y = pos.y;
+    }
+    body.pos = pos;
+    res
+}
+
 pub fn move_body(world: &CollisionWorld, body: &mut Body, delta: Vec3, dt: f32, gravity: f32) -> MoveResult {
     move_shape(world, &CapsuleShape::PLAYER, body, delta, dt, gravity)
 }

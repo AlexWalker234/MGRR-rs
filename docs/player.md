@@ -589,8 +589,15 @@ is its last displacement / dt; no turn before frame 6; re-requesting the
 playing end unit does not restart it. Not ported: the foot effects, the
 `AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
 DEVIATION: the downward cliff, the middle wall pop and `TwoStageJump` (records
-3 / 7 / 11) are not analysed or ported; while the collision is off the body
-moves kinematically, after it with the proxy (root lift + gravity, inferred).
+3 / 7 / 11) are not analysed or ported.
+**The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
+**gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
+not its collision: the root motion / flight still goes through the colliding
+proxy (`physics::move_free`: the whole displacement swept at once, sliding,
+*inferred* like the walk solver). Before this the port moved Raiden kinematically
+and the anyway-high jump flew into a 5 m wall; now it stops at the face, falls
+and lands. After the flag clears, the proxy with gravity (root lift + gravity,
+inferred).
 
 ## Motions *(exe data)*
 
