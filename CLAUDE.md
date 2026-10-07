@@ -2092,3 +2092,10 @@ and Read the PNG.
   "gravity" rows are velocity decay (`+0x894` −= 9.8 / (dt × 60) × n), not vt +0x220.
   Unresolved: the launch's `+0xA20` / `+0xA24` (written by the reactions, no reader found in the
   engine or enemy code).
+- 2026-10-07 — **Enemies, part 4** (branch `r00-enemies`). The enemies' attack power is read by
+  the battle parameter's `+0x2C` key (`0x00AC8520` → `0x00D75420`), not the record id: soldier
+  attack 4 deals 40 on Normal (was 60), Sam's counter grab 60 (was a 100 fallback). The victim's
+  result word for Raiden's `+0x27D0` comes back from `Brain::raiden_hit` (`HitReply`). Sam: the
+  counter throw `0x30019` with Raiden's `0xED`, the dash / wall-leap invincibility steps mapped.
+  Gotcha: enemy `battleParameter` tables hold two kinds of records — attacks keyed at `+0x2C`
+  and plain parameters by id; `BattleParams::get` is only right for the second kind.
