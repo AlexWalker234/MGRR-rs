@@ -3208,7 +3208,7 @@
 0x00A8E9B0	not started	
 0x00A8E9C0	not started	
 0x00A8EB50	not started	
-0x00A8EC30	not started	
+0x00A8EC30	translated	raiden: yaw toward a point
 0x00A8ED10	not started	
 0x00A8EDF0	not started	
 0x00A8EE20	not started	
@@ -5118,7 +5118,7 @@
 0x00B82760	not started	
 0x00B82770	not started	
 0x00B827B0	not started	
-0x00B827D0	not started	
+0x00B827D0	translated	raiden: TurnStatePl0010 init
 0x00B82800	not started	
 0x00B82810	not started	
 0x00B82850	not started	
@@ -5586,7 +5586,7 @@
 0x00B953A0	not started	
 0x00B954D0	not started	
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
-0x00B95B30	not started	
+0x00B95B30	not started	raiden: free-run analyzer query (located)
 0x00B95E30	not started	
 0x00B95E80	not started	
 0x00B96B30	not started	
@@ -5715,9 +5715,9 @@
 0x00BB1C90	not started	
 0x00BB1D40	not started	
 0x00BB1E20	not started	
-0x00BB1EB0	not started	
-0x00BB1F30	not started	
-0x00BB1FB0	not started	
+0x00BB1EB0	translated	raiden: TurnStatePl0010 enter
+0x00BB1F30	translated	raiden: TurnStatePl0010 execute
+0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
 0x00BB2030	not started	
 0x00BB2140	not started	
 0x00BB21F0	not started	
@@ -5803,9 +5803,9 @@
 0x00BB8640	not started	
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	not started	
-0x00BB8AE0	not started	
-0x00BB8D00	not started	
-0x00BB8DD0	not started	
+0x00BB8AE0	not started	raiden: parkour request by the analyzer kind (located)
+0x00BB8D00	translated	raiden: free-run move request (dash / idle)
+0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	not started	
 0x00BB90C0	not started	
 0x00BB91F0	not started	
@@ -5917,7 +5917,7 @@
 0x00BCC570	translated	
 0x00BCC5F0	not started	
 0x00BCC900	not started	
-0x00BCCAD0	not started	
+0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	not started	
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	not started	

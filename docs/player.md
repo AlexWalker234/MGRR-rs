@@ -172,6 +172,18 @@ blade at once. The port deflects rifle rounds in `Act::NinjaRun` (`gun.rs`) and 
 machine (`Controller::ninja_deflect`); the record-type filter and the attacker callback
 are not ported (*inferred* which shots).
 
+**Turn** *(exe, `TurnStatePl0010` 0x29: init `0x00B827D0`, enter `0x00BB1EB0`, execute
+`0x00BB1F30`, update `0x00BCCAD0`, exit `0x00BB1FB0`; requested by `0x00BB8DD0`)*: in the
+free-run Idle with the stick and RT, when the stick points 45° or more off the facing,
+the turn (priority 75, over the ninja run's 25) snaps the facing to the stick
+(`+0x94` = context `+0x74`) for one frame without a motion; the next frame the parkour
+check and the move request (ninja run / idle) run. The port holds Idle that frame.
+
+**Wall-ahead landing `0x6F`** *(located, not ported)*: `LandingStatePl0010`'s enter takes
+`0x6F` for a hard landing when the free-run analyzer (`FreeRunActivity`, the query set up
+by `0x00B95B30`) reports a wall within 3.5 m (`+0x4254` / `+0x4250`, or the analyzer
+record `+0x4268 +0x544` / `+0x548`); it needs the analyzer, which is not ported.
+
 **Free fall** *(exe, `FreeFallStatePl0010` enter `0x00BAA6C0`, update `0x00BAA8A0`,
 ground check `0x00BAA9A0`)*: `0x75` `0032`, with the stick and the ninja-run button
 `0x73` `6022` (`0x74` after `0xC6`), blended over 7 frames (`DAT_016A2400`); when the

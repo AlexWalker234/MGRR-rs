@@ -461,6 +461,8 @@ pub struct Controller {
     fall_pending: Option<u32>,
     /// The actions' air work (jump / fall / landing).
     pub air: ActionAir,
+    /// The tick after a free-run turn (`TurnStatePl0010`): no second turn.
+    idle_turned: Option<u64>,
     /// `+0x41C0`: the last ground point `GroundTest` hit (`0x00B95720`).
     last_ground: Vec3,
     /// `+0x41E8`: the signed distance from `last_ground` while no ground is
@@ -760,6 +762,7 @@ impl Controller {
             land_unit: None,
             fall_pending: None,
             air: ActionAir::default(),
+            idle_turned: None,
             ground_drop: 0.0,
             vault_side: 0,
             life: 1.0,
@@ -2458,7 +2461,19 @@ impl Controller {
                 if self.dash_sheathing && self.player.overlay.is_none() {
                     self.finish_sheathe();
                 }
-                if let Some(next) = self.ground_choice(pad) {
+                // The free-run Idle's turn request (`0x00BB8DD0`, priority
+                // 75 over the ninja run's 25): with the stick and RT and the
+                // stick 45° or more off the facing, `TurnStatePl0010` (0x29:
+                // `0x00BB1EB0` / `0x00BCCAD0`) snaps the facing to the stick
+                // for a frame (no motion); the run starts the frame after.
+                let turn = match (self.ground_choice(pad), target_yaw) {
+                    (Some(Act::NinjaRun), Some(t)) if self.idle_turned != Some(self.tick) => wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4,
+                    _ => false,
+                };
+                if turn {
+                    self.yaw = target_yaw.unwrap_or(self.yaw);
+                    self.idle_turned = Some(self.tick + 1);
+                } else if let Some(next) = self.ground_choice(pad) {
                     self.enter(next, pad, cam_yaw);
                 }
             }
