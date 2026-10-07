@@ -213,12 +213,12 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BAA6C0`, `0x00BAA8A0`, `0x00BAA9A0` | `FreeFallStatePl0010` enter / update / ground check | translated | `0x75` / `0x73` by stick + button (blend 7), `cancelToFreeFall` (map field parsed) waits for the motion; `0x74` after `0xC6` (a parkour unit) not |
 | `0x00BC4200`, `0x00B7D1B0`, `0x00B7D560` | ninja-run deflect: hit filter + deflect machine + reset | partial | `ninja_deflect`: `+0x2BFC` 30, blade drawn; block pose `0x49F` layer 1 + hips `0x4A5` layer 2 for 30 frames (renewed), then the sheathe (`+0x2C00`); the record-type filter, `vtable +0x198`, event `0x2B`, rumble, the `0x4A5` / `0x4A6` per-frame swap and the effect stop at state 0 not |
 | `0x00BB8DD0`, `0x00B827D0`, `0x00BB1EB0`, `0x00BB1F30`, `0x00BCCAD0`, `0x00BB1FB0`, `0x00A8EC30` | free-run turn request + `TurnStatePl0010` | translated | ≥ 45° (`DAT_0163DB48`) between the facing and the stick → a one-frame snap, then the run (`Controller::idle_turned`) |
-| `0x00B95B30`, `0x00D89720` | the free-run analyzer's query and entry (`FreeRunActivity` at `Pl0000 +0x4250`, records at `+0x4268`) | partial | `player/freerun.rs`; every frame (exe: in free-run mode); the ledge edge `0x00D87F90` / `0x00D87BA0`, the drop `0x00D87200`, the cliffs `0x00D883A0`, sliding `0x00D85E10` / `0x00D863E0`, the dive roll `0x00D85B80`, `0x00D85790` / `0x00D859E0` not started |
+| `0x00B95B30`, `0x00D89720` | the free-run analyzer's query and entry (`FreeRunActivity` at `Pl0000 +0x4250`, records at `+0x4268`) | partial | `player/freerun.rs`; every frame (exe: in free-run mode); the ledge edge `0x00D87F90` / `0x00D87BA0`, the drop `0x00D87200`, the cliffs `0x00D883A0`, sliding `0x00D85E10` and the dive roll `0x00D85B80` (on the bodies' `hkAttr` `FlagValue`) ported; `0x00D85790` / `0x00D859E0` (avoid) not |
 | `0x00D85250` | wall ahead (record 12: `+0x544` / `+0x548` distance / `+0x54C` height / `+0x554` thickness) | partial | thickness measured as the same body's exit distance (`0x00A8A0A0` casts out of a convex shape and back) |
 | `0x00D89130`, `0x00D87330` | obstacles: a ray at `kMinHeightOfLowObstacle`, the foot of the face, records 5 low / 6 middle (`kMin/MaxDistance` + 0.5) / 8 middle cat leap / 9 high, record 10 from the wall's height when the high one is too tall (< `kMaxHeightOfMostHighOBstacle` → high, ≤ 6 m → anyway-high) | translated / partial | `0x00D87330` codes 1..5, top rounded by `0x00DDB510(x, −2)`, far-side hop test; the collidable flag `+0x28` and `+0xE10` limit not read |
-| `0x00B8B610`, `0x00BB8AE0` | the parkour kind (stick past `kLowerLimitOfWalk` + ninja-run button) and its state request | partial | the ported records' priority; kinds 3..6 request states the port lacks (nothing happens) |
+| `0x00B8B610`, `0x00BB8AE0` | the parkour kind (stick past `kLowerLimitOfWalk` + ninja-run button) and its state request | partial | the ported records' priority (dive roll `0x11` → 0xC and sliding `0x10` → 0x26 first, seen-but-far holds the rest); kinds 3, 7, 0xC request states the port lacks (their records are not analysed either) |
 | `0x00BAC520`, `0x00BDF470`, `0x00BCADE0`, `0x00BAC670` | LowOverJump 0x15 enter / execute / end / exit | translated (execute partial) | `0xA6` with the root lift × height / `kBaseHeightOfLowObstacle`, collision off until frame 10, parkour turn constants, end → FreeFall / dash / idle; the foot effects (`0x00BD3730`..) not |
-| `0x00BAC920`, `0x00BDF6E0`, `0x00BCB0F0`, `0x00BACA50`, `0x00BACB00` | MiddleOverJump 0x17 | translated (execute partial) | `0xA8` → `0xAA` (lift × height / `kBaseHeightOfMiddleObstacle`) → `0xAB`, or `0xAC` (far side high and thicker than 2 m), `0xB0` running on (stick, or a parkour ahead in `0xAB`'s first 5 frames); end → FreeFall / Landing; `0x00BD3620` (wall-edge grabs / wall run `0x2D`..`0x2F`) not |
+| `0x00BAC920`, `0x00BDF6E0`, `0x00BCB0F0`, `0x00BACA50`, `0x00BACB00` | MiddleOverJump 0x17 | translated (execute partial) | `0xA8` → `0xAA` (lift × height / `kBaseHeightOfMiddleObstacle`) → `0xAB`, or `0xAC` (far side high and thicker than 2 m), `0xB0` running on (stick, or a parkour ahead in `0xAB`'s first 5 frames); end → FreeFall / Landing; the wall request `0x00BD3620` every frame (`Act::WallGrab` / `Act::WallPop`) |
 | `0x00BB90C0`, `0x00BB8D00` | parkour end (FreeFall / Landing), request dash or idle | translated | |
 | `0x00BABD30`, `0x00BCAA10` | Landing enter / [14] | partial | the parkour units' landings, the hard landing → `0x6F` with a wall within 3.5 m, `0x6D`, per-unit dust; [14]'s parkour / dash / idle requests; the ledge edge, the previous-state cases and the context flag not |
 | `0x00B95720` (`+0x41C0` / `+0x41E8`) | `GroundTest`'s last hit and signed drop | translated | `Controller::last_ground` / `ground_drop` |
@@ -1783,7 +1783,7 @@ Blade Mode energy: cells at `+0x3820` (0x18 bytes: `+0` / `+4` energy, `+8` / `+
 | `0x00BCC150`, `0x00BCC1F0` | OvercomeEnemy post (kind `0x20010` / `0x20030` → `0x00BB0030`) | the unit `+0x30` ends with `+0x48` → `+0x4C` = 1, `0x00BB90C0` or velocity |
 | `0x00BCC260` | OvercomeMissile post | `0xB7` / `0xB8` → `+0x74` = 1; may-land: ground near → Landing 100 (and the missile state 0x20 at 150 when the kind is 0x16); with `+0x74` the end check |
 | `0x00BCC3A0`, `0x00BCC490` | QuickDash execute / post | velocities 0, turn 0.3 / 30°, stick yaw; FreeFall when no ground; parkour 100; post: stick pushed with the free-run button and `0x39` at frame 20 or ended → dash (100); `0x39` ended otherwise → `+0x5080` = 1 |
-| `0x00BCC900` | Sliding post | `0x2C` ends → `0x2D` (`+0x34` = 1); `0x2F` / `0x2E` ends → dash / idle (25) or FreeFall; with the ledge record: layer `0x2F` (or `0x2E` when `0x00B7E4F0`), and the parkour kind's state (0x11 → 0xC) at 100 |
+| `0x00BCC900` | Sliding post | `0x2C` ends → `0x2D` (`+0x34` = 1); `0x2F` / `0x2E` ends → dash / idle (25) or FreeFall; while sliding with the slide-room flag (activity `+0x10`, `0x00D85E10`): the end `0x2F` when airborne (`0x00B7E4F0`), else `0x2E` (`0x00AA9280`), and the parkour kind's state (0x11 → 0xC) at 100 |
 | `0x00BCCB70` | TwoStageJump post | `0xBA` ends → `0xBB`; in `0xBB` parkour 100 and, with no request, the end check |
 | `0x00BCCDC0` | WallEdgeGrabFromBelow post | `0xC5` ends → `0xC6` (`!+0x34 ∧ +0x38`) else `0xC7`; in `0xC6` at frame 21 with `+0x34 ∧ +0x38` → end check; `0xC6` / `0xC7` ends → end check or velocity |
 
@@ -4243,10 +4243,10 @@ weight fader (`0x00E22F60..`, state `+0x74` / weight `+0x78`, time `+0x7C`, end 
 
 **Rotation sampling (`0x00E278A0`, `0x00E28240`):** a bone's rotation channels (tracks 3..5) are not interpolated as
 three Euler angles. Unless the sample context asks for a direct read (flag 1), the angles are evaluated at the two
-integer frames around the time (`+8`, `+0xA` of the context), each triple is turned into a quaternion
-(`0x00DDBDB0`) and the two are slerped (`0x00DE21A0`) by the fraction; a fraction below 0.001 uses the first frame, above
-0.999 the second. A mirrored set negates y and z of the result. `docs/anim.md` samples Euler per channel — a
-difference for the port to check.
+integer frames around the time (`+8`, `+0xA` of the context) and wrapped to (−π, π] (`0x00DDBDB0`); `0x00DE21A0`
+turns both triples into quaternions (`0x00DDB6B0` order 5: X, then Y, then Z) and slerps them by the fraction, then
+back to Euler; a fraction below 0.001 uses the first frame, above 0.999 the second. A mirrored set negates y and z
+before and after. Ported in `mgrr-anim` `Motion::sample` (`docs/anim.md`).
 
 | Address | What | Notes |
 |---|---|---|
@@ -5667,4 +5667,10 @@ so they are `replaced`. Boxes are stored as centre ± extent and turned into min
 | `0x00A0E8D0`, `0x00A0E960`, `0x00A0EC70`, `0x00A0ED40`, `0x00A0F210`, `0x00A0F390`, `0x00A0F440`, `0x00A0F740`, `0x00A0F9D0` | the extra block at header `+0x6C` (eight tables: named entries, 0x3C-byte matrices → 4 × float4 + 3 × float4, part lists marking used materials, 0x3C-byte boxes with ids and a name, nested lists, pointer pairs, 0x30-byte boxes, 0x58-byte records), then the model's scale (max of the three extents) and the table pointers copied into the model | replaced |
 | `0x00A0FD00` | the model's `+0xB0` table header (5 words) | replaced |
 | `0x00A0FFD0` | clear five words and the model header block (`0x00A06CD0`) | |
+
+### `0x00B036D0`: action `0x10C` input handler
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00B036D0` | `Pl0000` input handler for action `0x10C` (entered from event message 0x2A, `0x00BF5690`; called by the dispatcher `0x00C104B0`) | from phase `+0x61C` 2 on, once motion flag 11 is set (`0x00A8C760(11)`), the idle handler `0x00C0EB60` takes over (walk / run / chooser); before that, no input |
 <!-- a0-pass:end -->
