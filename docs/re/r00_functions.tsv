@@ -7188,7 +7188,7 @@
 0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
 0x00DDB590	documented	Engine: Math and containers
-0x00DDB6B0	documented	Engine: Math and containers
+0x00DDB6B0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DDBA30	translated	
 0x00DDBAA0	documented	Engine: Math and containers
 0x00DDBB50	documented	Engine: Math and containers
@@ -7232,7 +7232,7 @@
 0x00DE1CE0	documented	Engine: Math and containers
 0x00DE2070	documented	Engine: Math and containers
 0x00DE2190	documented	Engine: Math and containers
-0x00DE21A0	documented	Engine: Motion player / animation
+0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DE2760	documented	Engine: Motion player / animation
 0x00DE2850	documented	Engine: Motion player / animation
 0x00DE28E0	documented	Engine: Math and containers
@@ -7842,8 +7842,8 @@
 0x00E27330	documented	Engine: motion runtime (functions.md motion pass)
 0x00E273E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E27480	documented	Engine: motion runtime (functions.md motion pass)
-0x00E278A0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E28240	documented	Engine: motion runtime (functions.md motion pass)
+0x00E278A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
+0x00E28240	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00E29510	documented	Engine: motion runtime (functions.md motion pass)
 0x00E29600	documented	Engine: motion runtime (functions.md motion pass)
 0x00E297E0	documented	Engine: motion runtime (functions.md motion pass)

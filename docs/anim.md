@@ -103,13 +103,17 @@ scale it to the obstacle.
 
 ## Known gaps
 
-* Rotation sampling differs from the exe (port gap, to fix later). The game does not interpolate
-  the three Euler rotation tracks (3..5) per channel: it evaluates the angles at the two integer
-  frames around the sample time, turns each triple into a quaternion (`0x00DDBDB0`) and slerps
-  them by the fraction (`0x00DE21A0`); a fraction below 0.001 takes the first frame, above 0.999
-  the second (`0x00E278A0` / `0x00E28240`; mirrored sets negate y and z afterwards). Blending
-  between motions is also quaternion-based (`0x00E3C4C0`, `0x00E38CD0`). See `docs/re/functions.md`
-  (motion pass).
+* Rotation sampling follows the exe for bones (`Motion::sample`): the Euler tracks (3..5) are
+  evaluated at the two integer frames around the sample time, each triple becomes a quaternion
+  (X, then Y, then Z: `0x00DDB6B0` order 5) and the two are slerped the short way by the
+  fraction; below 0.001 the first frame is used, above 0.999 the second (`0x00E278A0` /
+  `0x00E28240`, `0x00DE21A0`). Not ported: `0x00DE21A0`'s pitch shift within 0.5 degrees of
+  +-90 degrees, and the direct (unslerped) path when the sampler's flag bit 0 is set (its
+  meaning is not known). Mirrored sets negate the Euler y and z before and after, which is the
+  reflection `BoneTransform::mirrored` already applies. `Motion::sample_root` still returns
+  the root's Euler angles interpolated per channel (inferred to be fine for root yaw; not
+  checked against the exe). Blending between motions is quaternion-based in the exe too
+  (`0x00E3C4C0`, `0x00E38CD0`).
 * `0x5xx` helper/twist bones are not driven (they follow their parent rigidly);
   forearm/shoulder twist is therefore stiffer than in the game.
 * No IK, foot locking, physics (hair/cloth) or facial animation; `EffectTrack`

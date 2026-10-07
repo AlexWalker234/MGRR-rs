@@ -2,7 +2,7 @@
 
 use crate::pose::{euler_to_quat, BoneTransform, Pose};
 use crate::skeleton::Skeleton;
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use mgrr_formats::mot::{track, Curve, Mot, ROOT_MOTION_BONE};
 
 /// MGR:R logic and motion frame rate.
@@ -30,12 +30,54 @@ pub struct Motion {
     pub ignored_tracks: usize,
 }
 
-/// Per-bone scratch values while sampling.
+/// Per-bone scratch values while sampling: the Euler rotation at the
+/// integer frames on either side of the sample time (`r0`, `r1`).
 #[derive(Clone, Copy)]
 struct Channels {
     t: Vec3,
-    r: Vec3,
+    r0: Vec3,
+    r1: Vec3,
     s: Vec3,
+}
+
+/// Fractions below this take the first frame's rotation, above
+/// `1 - ROTATION_SNAP` the second's (`0x00E278A0`: 0.001 / `DAT_0163E0C0` 0.999).
+const ROTATION_SNAP: f32 = 0.001;
+const ROTATION_SNAP_HI: f32 = 0.999;
+
+/// How a rotation is sampled at `frame`: the integer frame(s) to evaluate and
+/// the slerp fraction between them (`0x00E278A0` / `0x00E28240`). The game
+/// does not interpolate the Euler tracks: it evaluates them at the frames
+/// either side, turns each triple into a quaternion (X, then Y, then Z,
+/// `0x00DDB6B0` order 5) and slerps by the fraction (`0x00DE21A0`).
+fn rotation_frames(frame: f32) -> (f32, f32, f32) {
+    let f = frame.max(0.0);
+    let i = f.floor();
+    let frac = f - i;
+    if frac < ROTATION_SNAP {
+        (i, i, 0.0)
+    } else if frac > ROTATION_SNAP_HI {
+        (i + 1.0, i + 1.0, 0.0)
+    } else {
+        (i, i + 1.0, frac)
+    }
+}
+
+/// Shortest-path slerp of two Euler triples as quaternions (`0x00DE21A0`;
+/// its pitch shift within 0.5 degrees of +-90 degrees is not ported).
+fn slerp_euler(a: Vec3, b: Vec3, t: f32) -> Quat {
+    let qa = euler_to_quat(a);
+    if t <= 0.0 {
+        return qa;
+    }
+    let mut qb = euler_to_quat(b);
+    if t >= 1.0 {
+        return qb;
+    }
+    if qa.dot(qb) < 0.0 {
+        qb = -qb;
+    }
+    qa.slerp(qb, t).normalize()
 }
 
 impl Motion {
@@ -73,24 +115,28 @@ impl Motion {
     /// Bones the motion does not animate keep their bind transform; a bone
     /// whose rotation is animated on only some axes gets 0 on the others.
     pub fn sample(&self, skeleton: &Skeleton, frame: f32, out: &mut Pose) {
-        let mut ch: Vec<Channels> =
-            skeleton.bones.iter().map(|b| Channels { t: b.bind_local, r: Vec3::ZERO, s: Vec3::ONE }).collect();
-        let mut root = Channels { t: Vec3::ZERO, r: Vec3::ZERO, s: Vec3::ONE };
+        let blank = Channels { t: Vec3::ZERO, r0: Vec3::ZERO, r1: Vec3::ZERO, s: Vec3::ONE };
+        let mut ch: Vec<Channels> = skeleton.bones.iter().map(|b| Channels { t: b.bind_local, ..blank }).collect();
+        let mut root = blank;
+        let (f0, f1, frac) = rotation_frames(frame);
+        let finite = |v: f32| if v.is_finite() { v } else { 0.0 };
         for c in &self.channels {
-            let v = c.curve.sample(frame);
-            let v = if v.is_finite() { v } else { 0.0 };
             let dst = match c.bone {
                 Some(i) => &mut ch[i],
                 None => &mut root,
             };
             match c.track {
-                track::TRANSLATE_X..=track::TRANSLATE_Z => dst.t[c.track as usize] = v,
-                track::ROTATE_X..=track::ROTATE_Z => dst.r[(c.track - track::ROTATE_X) as usize] = v,
-                track::SCALE_X..=track::SCALE_Z => dst.s[(c.track - track::SCALE_X) as usize] = v,
+                track::TRANSLATE_X..=track::TRANSLATE_Z => dst.t[c.track as usize] = finite(c.curve.sample(frame)),
+                track::ROTATE_X..=track::ROTATE_Z => {
+                    let k = (c.track - track::ROTATE_X) as usize;
+                    dst.r0[k] = finite(c.curve.sample(f0));
+                    dst.r1[k] = finite(c.curve.sample(f1));
+                }
+                track::SCALE_X..=track::SCALE_Z => dst.s[(c.track - track::SCALE_X) as usize] = finite(c.curve.sample(frame)),
                 _ => {}
             }
         }
-        let to_bt = |c: &Channels| BoneTransform { translation: c.t, rotation: euler_to_quat(c.r), scale: c.s };
+        let to_bt = |c: &Channels| BoneTransform { translation: c.t, rotation: slerp_euler(c.r0, c.r1, frac), scale: c.s };
         out.bones.clear();
         out.bones.extend(ch.iter().map(to_bt));
         out.root_motion = to_bt(&root);
@@ -269,5 +315,37 @@ mod tests {
         assert!(pose.bones[0].rotation.abs_diff_eq(euler_to_quat(Vec3::Y), 1e-5));
         // Loop wraps at frame_count - 1.
         assert!(p.current_frame() < 10.0);
+    }
+
+    #[test]
+    fn rotation_is_slerped_between_integer_frames() {
+        let mut s = Skeleton::default();
+        s.bones.push(crate::SkeletonBone { id: 0, parent: None, bind_local: Vec3::ZERO, bind_world: Vec3::ZERO });
+        // X goes 0 -> pi/2 while Z goes 0 -> pi/2 between frames 0 and 1.
+        let h = std::f32::consts::FRAC_PI_2;
+        let x = Channel { bone: Some(0), track: track::ROTATE_X, curve: Curve::Frames(vec![0.0, h]) };
+        let z = Channel { bone: Some(0), track: track::ROTATE_Z, curve: Curve::Frames(vec![0.0, h]) };
+        let m = Motion { name: "r".into(), frame_count: 2, flags: 0, channels: vec![x, z], unresolved: 0, ignored_tracks: 0 };
+        let mut pose = Pose::default();
+        let end = euler_to_quat(Vec3::new(h, 0.0, h));
+        m.sample(&s, 0.5, &mut pose);
+        let want = Quat::IDENTITY.slerp(end, 0.5);
+        assert!(pose.bones[0].rotation.abs_diff_eq(want, 1e-5), "{:?}", pose.bones[0].rotation);
+        // Per-angle interpolation would give a different rotation here.
+        assert!(!pose.bones[0].rotation.abs_diff_eq(euler_to_quat(Vec3::new(h / 2.0, 0.0, h / 2.0)), 1e-3));
+        // Snaps: below 0.001 the first frame, above 0.999 the second.
+        m.sample(&s, 0.0005, &mut pose);
+        assert_eq!(pose.bones[0].rotation, Quat::IDENTITY);
+        m.sample(&s, 0.9995, &mut pose);
+        assert!(pose.bones[0].rotation.abs_diff_eq(end, 1e-6));
+    }
+
+    #[test]
+    fn rotation_slerp_takes_the_short_way() {
+        // 170 degrees to -170 degrees about Y is a 20 degree turn through 180.
+        let a = Vec3::new(0.0, 170f32.to_radians(), 0.0);
+        let b = Vec3::new(0.0, -170f32.to_radians(), 0.0);
+        let q = slerp_euler(a, b, 0.5);
+        assert!(q.abs_diff_eq(euler_to_quat(Vec3::new(0.0, std::f32::consts::PI, 0.0)), 1e-4) || q.abs_diff_eq(-euler_to_quat(Vec3::new(0.0, std::f32::consts::PI, 0.0)), 1e-4));
     }
 }

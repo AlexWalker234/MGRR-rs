@@ -4228,10 +4228,10 @@ weight fader (`0x00E22F60..`, state `+0x74` / weight `+0x78`, time `+0x7C`, end 
 
 **Rotation sampling (`0x00E278A0`, `0x00E28240`):** a bone's rotation channels (tracks 3..5) are not interpolated as
 three Euler angles. Unless the sample context asks for a direct read (flag 1), the angles are evaluated at the two
-integer frames around the time (`+8`, `+0xA` of the context), each triple is turned into a quaternion
-(`0x00DDBDB0`) and the two are slerped (`0x00DE21A0`) by the fraction; a fraction below 0.001 uses the first frame, above
-0.999 the second. A mirrored set negates y and z of the result. `docs/anim.md` samples Euler per channel — a
-difference for the port to check.
+integer frames around the time (`+8`, `+0xA` of the context) and wrapped to (−π, π] (`0x00DDBDB0`); `0x00DE21A0`
+turns both triples into quaternions (`0x00DDB6B0` order 5: X, then Y, then Z) and slerps them by the fraction, then
+back to Euler; a fraction below 0.001 uses the first frame, above 0.999 the second. A mirrored set negates y and z
+before and after. Ported in `mgrr-anim` `Motion::sample` (`docs/anim.md`).
 
 | Address | What | Notes |
 |---|---|---|
