@@ -390,3 +390,17 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   screens `cResultDisp` (`ui_result`).
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
   no input handling beyond the title window.
+
+## Combat results (`hud0040`)
+
+The battle record and its scoring are in `crates/mgrr-game/src/results.rs` (exe map in
+the module docs: `0x00C2C6E0` start, `0x00C1B430` per frame, `0x00C2C7D0` end,
+`0x00C2B5F0` scoring against the common room's `battleresult.bxm`). `ResultSetDisp`
+raises the display flag `DAT_01DC1308` for 360 frames (`0x00D334C0`); the panel is
+`cResultDispParts` (`mgrr_ui::results`: init `0x00CF11C0`, update `0x00D32E60`, rows
+`0x00D15CF0`, values `0x00CD7670`, bonuses `0x00CBE9D0`, numbers `0x00CA84A0` with the
+narrow `#` for a leading 1). In the prologue (phases 0xA00..0xAFF) every bonus and
+BATTLE POINTS show 0; the rank still comes from the bonuses. Not ported: the text
+reveal effects, the frame lines from Raiden, the panel following Raiden (it sits at
+the exe's fixed (660, 80) plus the record's `POS_X` / `POS_Y`). Dev:
+`MGRR_RESULT_TEST=PA15_RAY01:173.25` shows the panel at the stage start.

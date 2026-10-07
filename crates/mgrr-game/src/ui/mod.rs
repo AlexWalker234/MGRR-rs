@@ -194,6 +194,8 @@ pub struct UiState {
     pub gameover: Option<mgrr_ui::pause::GameOverMenu>,
     /// "CHECKPOINT" (`cCheckPointDispParts`, `core0011`).
     pub checkpoint: Option<mgrr_ui::checkpoint::CheckpointDisp>,
+    /// "COMBAT RESULTS" while the battle results are displayed.
+    pub results: Option<mgrr_ui::results::ResultPanel>,
 }
 
 impl UiState {
@@ -234,6 +236,7 @@ impl UiState {
             pause: None,
             gameover: None,
             checkpoint: None,
+            results: None,
         })
     }
 
@@ -414,6 +417,7 @@ impl UiState {
         self.pause = None;
         self.gameover = None;
         self.checkpoint = None;
+        self.results = None;
         self.hud_alpha = 1.0;
     }
 
@@ -499,6 +503,9 @@ impl UiState {
         }
         if let Some(c) = &self.checkpoint {
             misses += c.draw(&self.lib, list);
+        }
+        if let Some(r) = &self.results {
+            misses += r.draw(&self.lib, list);
         }
         if let Some(p) = &self.pause {
             misses += p.draw(&self.lib, list);

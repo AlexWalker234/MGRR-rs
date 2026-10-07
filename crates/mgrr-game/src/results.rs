@@ -145,6 +145,29 @@ pub fn score(info: &ResultInfo, r: &Record, hunting: i32, no_alert: bool) -> Sco
     Score { total, rank, time_bonus, no_damage_bonus }
 }
 
+/// `0x00CBE9D0`: the panel's rows from the scored record. Each counted row
+/// adds its first met rank's bonus, then NO DAMAGE / NO ALERT / NO KILLS;
+/// the rank comes from that total; in phases 0xA00..0xAFF (the prologue)
+/// every bonus and the total are then shown as 0.
+pub fn panel_data(info: &ResultInfo, r: &Record, hunting: i32, no_alert: bool, prologue: bool) -> mgrr_ui::results::PanelData {
+    let s = score(info, r, hunting, no_alert);
+    let mut total = s.total;
+    let no_damage = !r.damaged && info.no_damage.is_some();
+    let no_alert_row = no_alert && info.no_alert.is_some();
+    let no_kills = info.no_killed.is_some() && !r.kill_flag && r.kill_count > 0;
+    if prologue {
+        total = 0;
+    }
+    mgrr_ui::results::PanelData {
+        time: r.time,
+        time_scored: info.time.is_some(),
+        counts: [(r.bp, info.bp.is_some()), (r.seize, info.seize.is_some()), (r.hit, info.hit.is_some()), (r.killed, info.killed.is_some()), (hunting, info.hunting.is_some())],
+        bonus_rows: [no_damage, no_alert_row, no_kills],
+        total,
+        rank: s.rank as i32,
+    }
+}
+
 /// What the triggers ask of the results.
 #[derive(Debug, Clone)]
 pub enum ResultRequest {
@@ -166,6 +189,8 @@ pub struct BattleResults {
     /// The last finished record and its score (`+0xD0`).
     pub last: Option<(Record, Score)>,
     pub requests: Vec<ResultRequest>,
+    /// The phase id (`0x00932720`) of the stage, for the prologue rule.
+    pub phase_id: u32,
     /// `DAT_01DC1308`: the results display is up; `DAT_01DC130C` its frames.
     pub showing: bool,
     pub show_frames: i32,
@@ -185,6 +210,8 @@ impl BattleResults {
 /// Loads the common room's `battleresult.bxm`.
 pub fn load(world: &mut World, vfs: &crate::game::GameVfs, desc: &mgrr_stage::StageDesc) {
     let mut r = BattleResults::default();
+    // `pa15` → phase id 0xA15.
+    r.phase_id = desc.phase.as_deref().and_then(|p| u32::from_str_radix(p.get(1..)?, 16).ok()).unwrap_or(0);
     if let Some(room) = &desc.common_room {
         if let Ok(bytes) = vfs.read(&format!("{}/{room}.dat", desc.stage_dir)) {
             if let Ok(dat) = mgrr_formats::dat::Dat::parse(&bytes) {
@@ -194,13 +221,29 @@ pub fn load(world: &mut World, vfs: &crate::game::GameVfs, desc: &mgrr_stage::St
             }
         }
     }
+    // Dev: `MGRR_RESULT_TEST=PA15_RAY01:170` records that label for that many
+    // seconds and shows the panel at the start.
+    if let Ok(t) = std::env::var("MGRR_RESULT_TEST") {
+        let (label, secs) = t.split_once(':').unwrap_or((t.as_str(), "170"));
+        r.record = Record { label: label.to_string(), time: secs.parse().unwrap_or(170.0), ..Default::default() };
+        r.recording = true;
+        r.requests = vec![ResultRequest::End, ResultRequest::Display(0.0, 0)];
+    }
     world.insert_resource(r);
 }
 
 /// Fixed step: the requests, the record (`0x00C1B430`) and the display's
 /// clock (`0x00D334C0`).
-fn tick(mut res: ResMut<BattleResults>, status: Res<crate::player::PlayerStatus>, input: Res<crate::input::PlayerInput>) {
+fn tick(
+    mut res: ResMut<BattleResults>,
+    status: Res<crate::player::PlayerStatus>,
+    input: Res<crate::input::PlayerInput>,
+    mut ui: ResMut<crate::ui::UiState>,
+    mut queue: ResMut<crate::audio::SoundQueue>,
+    clock: Res<crate::game::GameClock>,
+) {
     let pad = &input.pad;
+    let ui = &mut *ui;
     let res = &mut *res;
     // `+0x28`: Raiden took damage this frame.
     let damaged = res.last_life.is_some_and(|l| status.life < l - 1e-6);
@@ -234,6 +277,15 @@ fn tick(mut res: ResMut<BattleResults>, status: Res<crate::player::PlayerStatus>
                 let _ = delay;
                 res.showing = true;
                 res.show_frames = DISPLAY_FRAMES;
+                // `0x00D32E00`: the panel, from the last record.
+                let prologue = (0xA00..0xB00).contains(&res.phase_id);
+                let panel = res.last.as_ref().and_then(|(rec, _)| res.info(&rec.label).map(|i| (panel_data(i, rec, 0, false, prologue), i.pos)));
+                if let Some((data, pos)) = panel {
+                    match mgrr_ui::results::ResultPanel::new(&ui.lib, data, pos) {
+                        Ok(p) => ui.results = Some(p),
+                        Err(e) => warn!("results panel: {e:#}"),
+                    }
+                }
             }
         }
     }
@@ -247,15 +299,23 @@ fn tick(mut res: ResMut<BattleResults>, status: Res<crate::player::PlayerStatus>
         res.started = true;
     }
     if res.showing {
-        // A confirm press (`0x00CAC640(0x20)`) once the panel is in ends it.
-        // DEVIATION: the panel's "in" test (`+0x3C4`) is taken as one second.
-        if pad.pressed(crate::input::pad::B) && res.show_frames < DISPLAY_FRAMES - 60 {
+        // A press (`0x00CAC640(0x20)`) once the panel is in (`+0x3C4`) ends it.
+        let skip = pad.pressed(crate::input::pad::B) || pad.pressed(crate::input::pad::A);
+        let panel_in = ui.results.as_ref().is_some_and(|p| p.done);
+        if let Some(p) = ui.results.as_mut() {
+            p.update(&ui.lib, skip);
+            for s in std::mem::take(&mut p.sounds) {
+                queue.post(s, crate::player::PLAYER_OBJECT, clock.seconds());
+            }
+        }
+        if pad.pressed(crate::input::pad::B) && panel_in {
             res.show_frames = 0;
         }
         res.show_frames -= 1;
         if res.show_frames < 1 {
             res.show_frames = 0;
             res.showing = false;
+            ui.results = None;
         }
     }
 }
@@ -264,7 +324,10 @@ pub struct ResultsPlugin;
 
 impl Plugin for ResultsPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<BattleResults>().add_systems(FixedUpdate, tick.in_set(GameSet::Ui).run_if(resource_exists::<crate::player::PlayerStatus>));
+        app.init_resource::<BattleResults>().add_systems(
+            FixedUpdate,
+            tick.in_set(GameSet::Ui).run_if(resource_exists::<crate::player::PlayerStatus>).run_if(resource_exists::<crate::ui::UiState>),
+        );
     }
 }
 
