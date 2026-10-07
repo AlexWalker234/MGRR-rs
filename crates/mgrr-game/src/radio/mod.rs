@@ -90,7 +90,7 @@ pub struct RadioPlugin;
 
 impl Plugin for RadioPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<PhaseFlags>()
+        app.init_resource::<PhaseFlags>().init_resource::<CameraBlock>()
             .add_systems(
                 FixedUpdate,
                 (collect_flags, run_triggers, apply_teleport, pa50_script, run_codec)
@@ -232,6 +232,29 @@ fn collect_flags(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut br
     }
 }
 
+/// The trigger manager's camera block (`+0x650`): the requested pitch and
+/// the frames left after `CameraAngleOff` (`+0x08`).
+#[derive(Resource, Default, Debug)]
+pub struct CameraBlock {
+    pub pitch: Option<f32>,
+    pub counter: u32,
+}
+
+impl CameraBlock {
+    /// `0x00C775F0` (pitch part): the request for this frame, counting down
+    /// after `CameraAngleOff`.
+    pub fn frame(&mut self) -> Option<f32> {
+        let p = self.pitch?;
+        if self.counter > 0 {
+            self.counter -= 1;
+            if self.counter < 1 {
+                self.pitch = None;
+            }
+        }
+        Some(p)
+    }
+}
+
 /// The trigger runner's frame.
 #[allow(clippy::too_many_arguments)]
 fn run_triggers(
@@ -247,6 +270,7 @@ fn run_triggers(
     cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
     cam: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>,
     mut results: ResMut<crate::results::BattleResults>,
+    mut cam_block: ResMut<CameraBlock>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -287,6 +311,7 @@ fn run_triggers(
             generic: &generic,
             areas: &areas,
             results_showing: results.showing,
+            phase_jump: t.phase_jump,
             on_screen: &|id| {
                 let p = radio.positions.iter().find(|p| p.0 == id)?.1;
                 let (c, t) = cam.iter().next()?;
@@ -340,6 +365,14 @@ fn run_triggers(
                     t.result_rec = name;
                 }
             }
+            Out::CameraAngle(a) => match a {
+                // `0x00C7F050` / `0x00C7F090`.
+                Some(deg) => {
+                    cam_block.pitch = Some(deg.to_radians());
+                    cam_block.counter = 0;
+                }
+                None => cam_block.counter = 120,
+            },
             Out::ResultSetDisp(delay, kind) => {
                 info!("radio {:.2}s: result display", now);
                 results.requests.push(crate::results::ResultRequest::Display(delay, kind));

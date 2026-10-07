@@ -90,9 +90,10 @@ Inside it:
   cuttable targets in range (`0x00C58E90`, radius `+0x574` · 1.2 · …) or a lock-on
   target gives **Intercept** (0x3E); otherwise a chance timer `+0x341C` above 0
   (`0x00416DB0`) or a slow running (`+0x528`) gives **Chance** (0x30); an `OnParts` target
-  gives 0x42; else Normal. Chance leaves Blade Mode when `+0x341C` ≤ 0 (`0x00BF89B0`); for
-  Raiden only enemies' code writes that timer (`0x004D07DD`, `0x005B49B1`, both 0), so how
-  Chance holds after a parry slow is not resolved yet — not ported.
+  gives 0x42; else Normal. Chance: `+0x341C` is Raiden's chance slow
+  time (`[0xD07]`), set by `0x00B89DB0` (140 frames, flag 1), which enemies call on their stun /
+  break actions (`0x00B31B10`, `0x00B66210`, `0x00B66640`, `0x00548800`); Chance leaves Blade Mode,
+  forced, once it is out (`0x00BF89B0` → `0x00B92BE0`; ported). The enemies' calls are not ported yet.
 * **Intercept targets** come from the enemies' lock-on parts lists (`cLockonPartsList`,
   vtable `0x0166416C`; 0x70-byte `cLockOnParts`: flags `+0x08` (bit 0 active, bit 4
   Blade Mode target), bone `+0x04` and offset `+0x20` (`0x00C15010`), radius `+0x10`);
