@@ -928,24 +928,24 @@
 0x0065F570	not started	
 0x00708E60	not started	
 0x00711D10	not R-00	class not created in R-00 (other chapters / DLC)
-0x00808650	not started	
-0x00808850	not started	
-0x00808870	not started	
-0x0085BF90	not started	
+0x00808650	documented	Engine: Blend nodes
+0x00808850	documented	Engine: Other functions in these ranges
+0x00808870	documented	Engine: Other functions in these ranges
+0x0085BF90	documented	Engine: Game system
 0x0085C0E0	translated	raiden: Blade Mode energy state / total
-0x0085C1B0	not started	
-0x0085C270	not started	
-0x0085C300	not started	
-0x0085C430	not started	
-0x0085C460	not started	
-0x0085C530	not started	
-0x0085C5B0	not started	
-0x0085C5F0	not started	
-0x0085C630	not started	
-0x0085C910	not started	
-0x0085D910	not started	
-0x0085DCF0	not started	
-0x0085DEF0	not started	
+0x0085C1B0	documented	Engine: Game system
+0x0085C270	documented	Engine: Raiden-side helpers
+0x0085C300	documented	Engine: Raiden-side helpers
+0x0085C430	documented	Engine: Raiden-side helpers
+0x0085C460	documented	Engine: Raiden-side helpers
+0x0085C530	documented	Engine: Raiden-side helpers
+0x0085C5B0	documented	Engine: Raiden-side helpers
+0x0085C5F0	documented	Engine: Raiden-side helpers
+0x0085C630	documented	Engine: Raiden-side helpers
+0x0085C910	documented	Engine: Raiden-side helpers
+0x0085D910	documented	Engine: Raiden-side helpers
+0x0085DCF0	documented	Engine: Raiden-side helpers
+0x0085DEF0	documented	Engine: Math and containers
 0x0085F0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0E0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0F0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -966,43 +966,43 @@
 0x008607D0	replaced	Rust std collections / allocators
 0x00860820	replaced	Rust std collections / allocators
 0x00860830	replaced	Rust std collections / allocators
-0x008609B0	not started	
-0x00860A80	not started	
-0x00860B50	not started	
-0x00860B80	not started	
-0x00860C00	not started	
-0x00860DE0	not started	
-0x00860E40	not started	
-0x00860F40	not started	
-0x008635C0	not started	
-0x00864400	not started	
+0x008609B0	documented	Engine: Math and containers
+0x00860A80	documented	Engine: Game system
+0x00860B50	documented	Engine: Game system
+0x00860B80	documented	Engine: Game system
+0x00860C00	documented	Engine: Math and containers
+0x00860DE0	replaced	Engine: Physics wrappers
+0x00860E40	replaced	Engine: Physics wrappers
+0x00860F40	documented	Engine: Raiden-side helpers
+0x008635C0	documented	Engine: Raiden-side helpers
+0x00864400	documented	Engine: Raiden-side helpers
 0x008679A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867AE0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867BB0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867C10	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867C30	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867D40	not R-00	class not created in R-00 (other chapters / DLC)
-0x00869630	not started	
-0x008696C0	not started	
+0x00869630	documented	Engine: Raiden-side helpers
+0x008696C0	documented	Engine: Raiden-side helpers
 0x008699D0	replaced	Rust std collections / allocators
 0x00869A00	replaced	Rust std collections / allocators
 0x00869A90	replaced	Rust std collections / allocators
 0x00869AF0	replaced	Rust std collections / allocators
 0x00869BB0	replaced	Rust std collections / allocators
 0x00869C10	replaced	Rust std collections / allocators
-0x0086E930	not started	
-0x0086EFB0	not started	
-0x0086F370	not started	
+0x0086E930	documented	Engine: Raiden-side helpers
+0x0086EFB0	documented	Engine: Raiden-side helpers
+0x0086F370	documented	Engine: Raiden-side helpers
 0x00870E40	not R-00	class not created in R-00 (other chapters / DLC)
 0x00870F80	not R-00	class not created in R-00 (other chapters / DLC)
 0x008712F0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008714A0	not started	
-0x00871630	not started	
-0x00876530	not started	
-0x00877430	not started	
-0x008774A0	not started	
-0x008779B0	not started	
-0x00877AD0	not started	
+0x008714A0	documented	Engine: Physics wrappers
+0x00871630	documented	Engine: Physics wrappers
+0x00876530	documented	Engine: Raiden-side helpers
+0x00877430	documented	Engine: Raiden-side helpers
+0x008774A0	documented	Engine: Raiden-side helpers
+0x008779B0	documented	Engine: Raiden-side helpers
+0x00877AD0	documented	Engine: Raiden-side helpers
 0x00877E00	replaced	Rust std collections / allocators
 0x00877E50	replaced	Rust std collections / allocators
 0x00877EA0	replaced	Rust std collections / allocators
@@ -1012,26 +1012,26 @@
 0x00878020	replaced	Rust std collections / allocators
 0x00878050	replaced	Rust std collections / allocators
 0x00878080	replaced	Rust std collections / allocators
-0x00878130	not started	
-0x008781B0	not started	
+0x00878130	documented	Engine: Math and containers
+0x008781B0	documented	Engine: Math and containers
 0x00888730	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888C30	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888D60	not R-00	class not created in R-00 (other chapters / DLC)
 0x00889160	not R-00	class not created in R-00 (other chapters / DLC)
-0x0088FAA0	not started	
+0x0088FAA0	documented	Engine: Raiden-side helpers
 0x00892D90	replaced	Rust std collections / allocators
 0x00892DC0	replaced	Rust std collections / allocators
-0x0089C390	not started	
+0x0089C390	documented	Engine: Raiden-side helpers
 0x0089D170	not R-00	class not created in R-00 (other chapters / DLC)
-0x0089D610	not started	
+0x0089D610	documented	Engine: Raiden-side helpers
 0x0089D880	not R-00	class not created in R-00 (other chapters / DLC)
 0x0089F120	not R-00	class not created in R-00 (other chapters / DLC)
-0x008A0770	not started	
-0x008A07C0	not started	
-0x008A20E0	not started	
-0x008A23D0	not started	
-0x008A2740	not started	
-0x008A2760	not started	
+0x008A0770	documented	Engine: Game system
+0x008A07C0	documented	Engine: Lock-on entries and enemy caution helpers
+0x008A20E0	documented	Engine: Raiden-side helpers
+0x008A23D0	documented	Engine: Items and possessions
+0x008A2740	documented	Engine: Raiden-side helpers
+0x008A2760	documented	Engine: Raiden-side helpers
 0x008A40A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A40B0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A40C0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1047,85 +1047,85 @@
 0x008A4580	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A4F60	replaced	Rust std collections / allocators
 0x008A4F70	replaced	Rust std collections / allocators
-0x008A4F80	not started	
-0x008A50C0	not started	
-0x008A5FC0	not started	
-0x008A6450	not started	
-0x008A66B0	not started	
+0x008A4F80	documented	Engine: Lock-on entries and enemy caution helpers
+0x008A50C0	documented	Engine: Lock-on entries and enemy caution helpers
+0x008A5FC0	documented	Engine: Raiden-side helpers
+0x008A6450	documented	Engine: Items and possessions
+0x008A66B0	documented	Engine: Raiden-side helpers
 0x008A9ED0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA000	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA0F0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008AA950	not started	
-0x008AA9E0	not started	
-0x008AAA30	not started	
-0x008ABC80	not started	
-0x008ABE00	not started	
-0x008ABF00	not started	
-0x008ABFD0	not started	
-0x008AC1F0	not started	
+0x008AA950	documented	Engine: Raiden-side helpers
+0x008AA9E0	documented	Engine: Raiden-side helpers
+0x008AAA30	documented	Engine: Raiden-side helpers
+0x008ABC80	documented	Engine: Raiden-side helpers
+0x008ABE00	documented	Engine: Raiden-side helpers
+0x008ABF00	documented	Engine: Raiden-side helpers
+0x008ABFD0	documented	Engine: Raiden-side helpers
+0x008AC1F0	documented	Engine: Raiden-side helpers
 0x008B35B0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B36F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B3A60	not R-00	class not created in R-00 (other chapters / DLC)
-0x008B7810	not started	
-0x008B8630	not started	
-0x008B86A0	not started	
-0x008B8BB0	not started	
-0x008B8CC0	not started	
+0x008B7810	documented	Engine: Raiden-side helpers
+0x008B8630	documented	Engine: Raiden-side helpers
+0x008B86A0	documented	Engine: Raiden-side helpers
+0x008B8BB0	documented	Engine: Raiden-side helpers
+0x008B8CC0	documented	Engine: Raiden-side helpers
 0x008B9050	replaced	Rust std collections / allocators
 0x008B9090	replaced	Rust std collections / allocators
 0x008B9140	replaced	Rust std collections / allocators
-0x008B9DA0	not started	
+0x008B9DA0	documented	Engine: Raiden-side helpers
 0x008BCB20	not R-00	class not created in R-00 (other chapters / DLC)
 0x008BD040	not R-00	class not created in R-00 (other chapters / DLC)
-0x008C23E0	not started	
-0x008C8C50	not started	
-0x008CE550	not started	
+0x008C23E0	documented	Engine: Raiden-side helpers
+0x008C8C50	documented	Engine: Raiden-side helpers
+0x008CE550	documented	Engine: Raiden-side helpers
 0x008CEA20	replaced	Rust std collections / allocators
 0x008CF660	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D0ED0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008D1370	not started	
+0x008D1370	documented	Engine: Raiden-side helpers
 0x008D3810	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D4910	not R-00	class not created in R-00 (other chapters / DLC)
-0x008D7570	not started	
-0x008D7B20	not started	
-0x008D7B70	not started	
-0x008D7BC0	not started	
-0x008D7D10	not started	
-0x008D7D70	not started	
-0x008D7DB0	not started	
-0x008D7DF0	not started	
-0x008D7E50	not started	
-0x008D7EB0	not started	
-0x008D7F00	not started	
-0x008D7F50	not started	
-0x008D7F90	not started	
-0x008D7FD0	not started	
-0x008D8010	not started	
-0x008D8050	not started	
-0x008D87E0	not started	
-0x008D90B0	not started	
-0x008D93A0	not started	
-0x008D9490	not started	
+0x008D7570	documented	Engine: Motion player / animation
+0x008D7B20	documented	Engine: Math and containers
+0x008D7B70	documented	Engine: Math and containers
+0x008D7BC0	documented	Engine: Math and containers
+0x008D7D10	documented	Engine: Motion player / animation
+0x008D7D70	documented	Engine: Motion player / animation
+0x008D7DB0	documented	Engine: Motion player / animation
+0x008D7DF0	documented	Engine: Motion player / animation
+0x008D7E50	documented	Engine: Motion player / animation
+0x008D7EB0	documented	Engine: Motion player / animation
+0x008D7F00	documented	Engine: Motion player / animation
+0x008D7F50	documented	Engine: Motion player / animation
+0x008D7F90	documented	Engine: Motion player / animation
+0x008D7FD0	documented	Engine: Motion player / animation
+0x008D8010	documented	Engine: Motion player / animation
+0x008D8050	documented	Engine: Motion player / animation
+0x008D87E0	documented	Engine: Math and containers
+0x008D90B0	documented	Engine: Math and containers
+0x008D93A0	documented	Engine: Loaders and resources
+0x008D9490	documented	Engine: Math and containers
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E0AE0	not started	
-0x008E0AF0	not started	
-0x008E0B70	not started	
-0x008E0B80	not started	
-0x008E0BA0	not started	
-0x008E0BB0	not started	
-0x008E0BE0	not started	
-0x008E0C00	not started	
-0x008E0C30	not started	
-0x008E0CE0	not started	
-0x008E0DC0	not started	
-0x008E0E30	not started	
-0x008E10D0	not started	
+0x008E0AE0	documented	Engine: Physics wrappers
+0x008E0AF0	documented	Engine: Physics wrappers
+0x008E0B70	documented	Engine: Physics wrappers
+0x008E0B80	documented	Engine: Physics wrappers
+0x008E0BA0	documented	Engine: Physics wrappers
+0x008E0BB0	documented	Engine: Physics wrappers
+0x008E0BE0	documented	Engine: Physics wrappers
+0x008E0C00	documented	Engine: Physics wrappers
+0x008E0C30	documented	Engine: Physics wrappers
+0x008E0CE0	documented	Engine: Physics wrappers
+0x008E0DC0	documented	Engine: Physics wrappers
+0x008E0E30	documented	Engine: Physics wrappers
+0x008E10D0	replaced	Engine: Physics wrappers
 0x008E10F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1110	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1120	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1139,34 +1139,34 @@
 0x008E1690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E16C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E16D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1740	not started	
+0x008E1740	replaced	Engine: Physics wrappers
 0x008E17F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1800	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1810	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1820	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1830	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1970	not started	
+0x008E1970	documented	Engine: Physics wrappers
 0x008E19A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1B90	not started	
-0x008E1C60	not started	
-0x008E1C70	not started	
-0x008E1CC0	not started	
-0x008E1D30	not started	
-0x008E1D50	not started	
-0x008E1E10	not started	
-0x008E24A0	not started	
-0x008E2520	not started	
-0x008E2620	not started	
-0x008E26E0	not started	
+0x008E1B90	documented	Engine: Physics wrappers
+0x008E1C60	documented	Engine: Physics wrappers
+0x008E1C70	documented	Engine: Physics wrappers
+0x008E1CC0	documented	Engine: Physics wrappers
+0x008E1D30	documented	Engine: Physics wrappers
+0x008E1D50	documented	Engine: Physics wrappers
+0x008E1E10	documented	Engine: Physics wrappers
+0x008E24A0	documented	Engine: Physics wrappers
+0x008E2520	documented	Engine: Physics wrappers
+0x008E2620	documented	Engine: Physics wrappers
+0x008E26E0	documented	Engine: Physics wrappers
 0x008E2740	translated	
-0x008E2760	not started	
-0x008E28A0	not started	
-0x008E29C0	not started	
-0x008E29F0	not started	
+0x008E2760	documented	Engine: Physics wrappers
+0x008E28A0	replaced	Engine: Physics wrappers
+0x008E29C0	documented	Engine: Physics wrappers
+0x008E29F0	documented	Engine: Physics wrappers
 0x008E2F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E2FB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E2FE0	not started	
+0x008E2FE0	replaced	Engine: Physics wrappers
 0x008E30A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3620	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E39E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1174,38 +1174,38 @@
 0x008E3A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3BA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E3C10	not started	
-0x008E3CF0	not started	
-0x008E4020	not started	
-0x008E43F0	not started	
-0x008E4580	not started	
-0x008E4780	not started	
-0x008E49E0	not started	
-0x008E4F60	not started	
-0x008E5270	not started	
-0x008E5370	not started	
-0x008E5610	not started	
-0x008E5720	not started	
-0x008E59C0	not started	
-0x008E5AC0	not started	
-0x008E5C50	not started	
-0x008E5E20	not started	
-0x008E6C60	not started	
-0x008E6D00	not started	
-0x008E6FE0	not started	
-0x008E7400	not started	
-0x008E8420	not started	
-0x008E90C0	not started	
-0x008EA0B0	not started	
-0x008EA110	not started	
-0x008EAC10	not started	
-0x008EAF70	not started	
+0x008E3C10	documented	Engine: Physics wrappers
+0x008E3CF0	documented	Engine: Physics wrappers
+0x008E4020	documented	Engine: Physics wrappers
+0x008E43F0	documented	Engine: Physics wrappers
+0x008E4580	documented	Engine: Physics wrappers
+0x008E4780	documented	Engine: Physics wrappers
+0x008E49E0	documented	Engine: Physics wrappers
+0x008E4F60	documented	Engine: Physics wrappers
+0x008E5270	documented	Engine: Physics wrappers
+0x008E5370	documented	Engine: Physics wrappers
+0x008E5610	documented	Engine: Physics wrappers
+0x008E5720	documented	Engine: Physics wrappers
+0x008E59C0	documented	Engine: Physics wrappers
+0x008E5AC0	documented	Engine: Physics wrappers
+0x008E5C50	documented	Engine: Physics wrappers
+0x008E5E20	documented	Engine: Physics wrappers
+0x008E6C60	documented	Engine: Physics wrappers
+0x008E6D00	documented	Engine: Physics wrappers
+0x008E6FE0	documented	Engine: Physics wrappers
+0x008E7400	documented	Engine: Physics wrappers
+0x008E8420	documented	Engine: Physics wrappers
+0x008E90C0	documented	Engine: Physics wrappers
+0x008EA0B0	documented	Engine: Physics wrappers
+0x008EA110	replaced	Engine: Physics wrappers
+0x008EAC10	documented	Engine: Physics wrappers
+0x008EAF70	documented	Engine: Physics wrappers
 0x008EB310	partial	
-0x008EB9C0	not started	
-0x008EBAF0	not started	
-0x008EBCD0	not started	
+0x008EB9C0	documented	Engine: Physics wrappers
+0x008EBAF0	replaced	Engine: Physics wrappers
+0x008EBCD0	documented	Engine: Physics wrappers
 0x008EBEC0	translated	
-0x008EC660	not started	
+0x008EC660	documented	Engine: Physics wrappers
 0x008EC790	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008EC7B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008EC7C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1233,13 +1233,13 @@
 0x008ED0E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED1E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED2F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED304	not started	
+0x008ED304	documented	Engine: Physics wrappers
 0x008ED3B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED474	not started	
+0x008ED474	documented	Engine: Physics wrappers
 0x008ED540	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED640	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED654	not started	
+0x008ED654	documented	Engine: Physics wrappers
 0x008ED750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED8E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1292,82 +1292,82 @@
 0x008EFF90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0140	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F01E0	not started	
-0x008F03A0	not started	
-0x008F0450	not started	
+0x008F01E0	documented	Engine: Physics wrappers
+0x008F03A0	documented	Engine: Physics wrappers
+0x008F0450	documented	Engine: Physics wrappers
 0x008F05D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F0EA0	not started	
-0x008F0F00	not started	
-0x008F0FA0	not started	
-0x008F1040	not started	
-0x008F12D0	not started	
-0x008F1600	not started	
-0x008F18C0	not started	
+0x008F0EA0	documented	Engine: Physics wrappers
+0x008F0F00	documented	Engine: Physics wrappers
+0x008F0FA0	documented	Engine: Physics wrappers
+0x008F1040	documented	Engine: Physics wrappers
+0x008F12D0	documented	Engine: Physics wrappers
+0x008F1600	documented	Engine: Physics wrappers
+0x008F18C0	documented	Engine: Physics wrappers
 0x008F1F20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F1F80	not started	
+0x008F1F80	documented	Engine: Physics wrappers
 0x008F2030	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F2390	not started	
-0x008F2440	not started	
-0x008F2520	not started	
-0x008F2630	not started	
-0x008F2A60	not started	
-0x008F2B00	not started	
-0x008F2B20	not started	
-0x008F2CD0	not started	
-0x008F2EA0	not started	
-0x008F3030	not started	
-0x008F30E0	not started	
-0x008F32A0	not started	
-0x008F33D0	not started	
-0x008F3840	not started	
-0x008F3970	not started	
-0x008F3C70	not started	
-0x008F3C80	not started	
-0x008F3CB0	not started	
-0x008F40F0	not started	
-0x008F4670	not started	
+0x008F2390	documented	Engine: Physics wrappers
+0x008F2440	documented	Engine: Physics wrappers
+0x008F2520	documented	Engine: Physics wrappers
+0x008F2630	documented	Engine: Physics wrappers
+0x008F2A60	documented	Engine: Physics wrappers
+0x008F2B00	documented	Engine: Physics wrappers
+0x008F2B20	documented	Engine: Physics wrappers
+0x008F2CD0	documented	Engine: Physics wrappers
+0x008F2EA0	documented	Engine: Physics wrappers
+0x008F3030	documented	Engine: Physics wrappers
+0x008F30E0	documented	Engine: Physics wrappers
+0x008F32A0	documented	Engine: Physics wrappers
+0x008F33D0	documented	Engine: Physics wrappers
+0x008F3840	documented	Engine: Physics wrappers
+0x008F3970	documented	Engine: Physics wrappers
+0x008F3C70	documented	Engine: Physics wrappers
+0x008F3C80	documented	Engine: Physics wrappers
+0x008F3CB0	documented	Engine: Physics wrappers
+0x008F40F0	documented	Engine: Physics wrappers
+0x008F4670	documented	Engine: Physics wrappers
 0x008F46B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F46C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F46D0	not started	
-0x008F4760	not started	
-0x008F4FE0	not started	
-0x008F5990	not started	
-0x008F5CD0	not started	
+0x008F46D0	documented	Engine: Physics wrappers
+0x008F4760	documented	Engine: Physics wrappers
+0x008F4FE0	documented	Engine: Physics wrappers
+0x008F5990	documented	Engine: Physics wrappers
+0x008F5CD0	documented	Engine: Physics wrappers
 0x008F63F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F6410	not started	
-0x008F71E0	not started	
-0x008F7700	not started	
-0x008F7780	not started	
+0x008F6410	documented	Engine: Physics wrappers
+0x008F71E0	documented	Engine: Physics wrappers
+0x008F7700	documented	Engine: Physics wrappers
+0x008F7780	documented	Engine: Physics wrappers
 0x008F7CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7D50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7D60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7DA0	replaced	Rust std collections / allocators
 0x008F7DB0	replaced	Rust std collections / allocators
-0x008F7F00	not started	
-0x008F7F80	not started	
-0x008F80D0	not started	
-0x008F8280	not started	
-0x008F8320	not started	
-0x008F84A0	not started	
+0x008F7F00	documented	Engine: Physics wrappers
+0x008F7F80	documented	Engine: Physics wrappers
+0x008F80D0	documented	Engine: Physics wrappers
+0x008F8280	documented	Engine: Physics wrappers
+0x008F8320	documented	Engine: Physics wrappers
+0x008F84A0	documented	Engine: Physics wrappers
 0x008F88A0	replaced	Rust std collections / allocators
 0x008F88D0	replaced	Rust std collections / allocators
-0x008F8AC0	not started	
-0x008F8C00	not started	
-0x008F8C50	not started	
-0x008F8CF0	not started	
-0x008F8D20	not started	
-0x008F8E50	not started	
-0x008F9010	not started	
+0x008F8AC0	documented	Engine: Physics wrappers
+0x008F8C00	documented	Engine: Physics wrappers
+0x008F8C50	documented	Engine: Physics wrappers
+0x008F8CF0	documented	Engine: Physics wrappers
+0x008F8D20	documented	Engine: Physics wrappers
+0x008F8E50	documented	Engine: Physics wrappers
+0x008F9010	documented	Engine: Physics wrappers
 0x008F9230	replaced	Rust std collections / allocators
-0x008F92A0	not started	
-0x008F95B0	not started	
-0x008F9610	not started	
+0x008F92A0	documented	Engine: Physics wrappers
+0x008F95B0	documented	Engine: Physics wrappers
+0x008F9610	documented	Engine: Physics wrappers
 0x008F97B0	replaced	Rust std collections / allocators
 0x008F9810	not started	
 0x008F9A20	not started	
@@ -7006,77 +7006,77 @@
 0x00D9C6C0	partial	items (enemy drops)
 0x00D9FA80	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D9FAB0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
-0x00DA01F0	not started	
-0x00DA0640	not started	
-0x00DA0730	not started	
-0x00DA0880	not started	
+0x00DA01F0	documented	Engine: Camera states
+0x00DA0640	documented	Engine: Camera states
+0x00DA0730	documented	Engine: Camera states
+0x00DA0880	documented	Engine: Camera states
 0x00DA0D70	translated	
-0x00DA0F40	not started	
-0x00DA0F50	not started	
-0x00DA0F90	not started	
-0x00DA10C0	not started	
-0x00DA3940	not started	
-0x00DA3980	not started	
-0x00DA3990	not started	
-0x00DA39A0	not started	
-0x00DA45A0	not started	
-0x00DA46A0	not started	
-0x00DA47A0	not started	
-0x00DA4F60	not started	
-0x00DA4FE0	not started	
+0x00DA0F40	documented	Engine: Camera states
+0x00DA0F50	documented	Engine: Camera states
+0x00DA0F90	documented	Engine: Camera states
+0x00DA10C0	documented	Engine: Camera states
+0x00DA3940	documented	Engine: Camera states
+0x00DA3980	documented	Engine: Camera states
+0x00DA3990	documented	Engine: Camera states
+0x00DA39A0	documented	Engine: Camera states
+0x00DA45A0	documented	Engine: Camera states
+0x00DA46A0	documented	Engine: Camera states
+0x00DA47A0	documented	Engine: Camera states
+0x00DA4F60	documented	Engine: Event work
+0x00DA4FE0	documented	Engine: Event work
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
 0x00DA5BD0	translated	camera: any slot active
 0x00DA5CD0	translated	camera: slots apply distance
-0x00DA6EF0	not started	
+0x00DA6EF0	documented	Engine: Camera states
 0x00DA7500	translated	
 0x00DA7570	translated	
-0x00DA8390	not started	
-0x00DA8480	not started	
+0x00DA8390	documented	Engine: Camera states
+0x00DA8480	documented	Engine: Camera states
 0x00DA8810	partial	
-0x00DA8900	not started	
-0x00DA8E40	not started	
-0x00DA8EA0	not started	
-0x00DA9230	not started	
-0x00DA9610	not started	
+0x00DA8900	documented	Engine: Camera states
+0x00DA8E40	documented	Engine: Camera states
+0x00DA8EA0	documented	Engine: Camera states
+0x00DA9230	documented	Engine: Camera states
+0x00DA9610	documented	Engine: Raiden-side helpers
 0x00DA9630	translated	camera: slot flags2 request
 0x00DA9660	partial	camera: slot point request (angle gate not used)
 0x00DA9760	translated	camera: slot pitch request
 0x00DA9790	translated	camera: slot distance request
-0x00DA97C0	not started	
-0x00DA97E0	not started	
-0x00DA9820	not started	
-0x00DB1DB0	not started	
+0x00DA97C0	documented	Engine: Raiden-side helpers
+0x00DA97E0	documented	Engine: Raiden-side helpers
+0x00DA9820	documented	Engine: Camera states
+0x00DB1DB0	documented	Engine: Camera states
 0x00DB3E80	partial	
-0x00DB5480	not started	
-0x00DB5C70	not started	
-0x00DB5FE0	not started	
-0x00DB61D0	not started	
-0x00DB6410	not started	
-0x00DB8150	not started	
-0x00DB84E0	not started	
-0x00DB8520	not started	
-0x00DB85A0	not started	
-0x00DB8650	not started	
-0x00DB8F60	not started	
+0x00DB5480	documented	Engine: Camera states
+0x00DB5C70	documented	Engine: Camera states
+0x00DB5FE0	documented	Engine: Camera states
+0x00DB61D0	documented	Engine: Camera states
+0x00DB6410	documented	Engine: Camera states
+0x00DB8150	documented	Engine: Camera states
+0x00DB84E0	documented	Engine: Camera states
+0x00DB8520	documented	Engine: Camera states
+0x00DB85A0	documented	Engine: Camera states
+0x00DB8650	documented	Engine: Camera states
+0x00DB8F60	documented	Engine: Camera states
 0x00DB9090	translated	
 0x00DBE570	translated	camera: slots apply angles
-0x00DC0F20	not started	
-0x00DC0F70	not started	
-0x00DC0FF0	not started	
-0x00DC1270	not started	
+0x00DC0F20	documented	Engine: Camera states
+0x00DC0F70	documented	Engine: Camera states
+0x00DC0FF0	documented	Engine: Camera states
+0x00DC1270	documented	Engine: Camera states
 0x00DC1300	partial	
-0x00DD2930	not started	
-0x00DD2960	not started	
+0x00DD2930	replaced	Engine: Other functions in these ranges
+0x00DD2960	replaced	Engine: Other functions in these ranges
 0x00DD2970	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD2980	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD2990	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD29A0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD29B0	not started	
-0x00DD2A00	not started	
-0x00DD2A30	not started	
+0x00DD29B0	replaced	Engine: Other functions in these ranges
+0x00DD2A00	replaced	Engine: Other functions in these ranges
+0x00DD2A30	replaced	Engine: Other functions in these ranges
 0x00DD2AB0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD2BA0	not started	
-0x00DD2BC0	not started	
+0x00DD2BA0	replaced	Engine: Other functions in these ranges
+0x00DD2BC0	replaced	Engine: Other functions in these ranges
 0x00DD2C00	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD2C20	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD2C30	replaced	port renderer / engine (wgpu, Bevy)
@@ -7089,367 +7089,367 @@
 0x00DD3290	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD32A0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD32C0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD3500	not started	
-0x00DD3540	not started	
-0x00DD3580	not started	
-0x00DD36F0	not started	
+0x00DD3500	replaced	Engine: Other functions in these ranges
+0x00DD3540	replaced	Engine: Other functions in these ranges
+0x00DD3580	replaced	Engine: Other functions in these ranges
+0x00DD36F0	replaced	Engine: Other functions in these ranges
 0x00DD3720	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3790	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD3890	not started	
+0x00DD3890	replaced	Engine: Other functions in these ranges
 0x00DD39D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3A90	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD3D90	not started	
+0x00DD3D90	replaced	Engine: Other functions in these ranges
 0x00DD3DD0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD3EA0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD3F20	not started	
+0x00DD3F20	replaced	Engine: Other functions in these ranges
 0x00DD3FB0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD4130	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD48D0	not started	
-0x00DD4920	not started	
-0x00DD4940	not started	
+0x00DD48D0	replaced	Engine: Other functions in these ranges
+0x00DD4920	replaced	Engine: Other functions in these ranges
+0x00DD4940	replaced	Engine: Other functions in these ranges
 0x00DD4960	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD4990	not started	
-0x00DD4A50	not started	
+0x00DD4990	replaced	Engine: Other functions in these ranges
+0x00DD4A50	replaced	Engine: Other functions in these ranges
 0x00DD4B60	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD4DD0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD4EC0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD4F00	replaced	port renderer / engine (wgpu, Bevy)
 0x00DD50C0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DD5650	not started	
-0x00DD56A0	not started	
-0x00DD6D70	not started	
-0x00DD6D80	not started	
-0x00DD6F40	not started	
-0x00DD7240	not started	
-0x00DD7270	not started	
-0x00DD7290	not started	
-0x00DD72C0	not started	
-0x00DD72E0	not started	
-0x00DD7300	not started	
-0x00DD7320	not started	
-0x00DD7340	not started	
-0x00DD7420	not started	
-0x00DD75D0	not started	
-0x00DD76A0	not started	
-0x00DD77B0	not started	
-0x00DD7870	not started	
-0x00DD79A0	not started	
-0x00DD7AD0	not started	
-0x00DD7B70	not started	
-0x00DD7C70	not started	
-0x00DD7CE0	not started	
-0x00DD7DB0	not started	
-0x00DD8000	not started	
-0x00DD80E0	not started	
-0x00DD8240	not started	
-0x00DD82C0	not started	
-0x00DD8450	not started	
-0x00DD8570	not started	
-0x00DD8810	not started	
-0x00DD8860	not started	
-0x00DD8A10	not started	
-0x00DD8B70	not started	
-0x00DD8DA0	not started	
-0x00DD93A0	not started	
-0x00DD9400	not started	
-0x00DD9670	not started	
-0x00DD9710	not started	
-0x00DD9800	not started	
-0x00DD99F0	not started	
-0x00DD9A70	not started	
-0x00DD9BF0	not started	
-0x00DDA0E0	not started	
-0x00DDA210	not started	
-0x00DDA270	not started	
-0x00DDA2F0	not started	
-0x00DDA340	not started	
-0x00DDA360	not started	
-0x00DDA410	not started	
-0x00DDA450	not started	
-0x00DDA460	not started	
-0x00DDA500	not started	
-0x00DDA660	not started	
-0x00DDA710	not started	
-0x00DDA850	not started	
-0x00DDA900	not started	
-0x00DDAAC0	not started	
-0x00DDAF70	not started	
-0x00DDAFC0	not started	
-0x00DDAFE0	not started	
-0x00DDAFF0	not started	
-0x00DDB010	not started	
-0x00DDB020	not started	
-0x00DDB140	not started	
-0x00DDB230	not started	
-0x00DDB2A0	not started	
-0x00DDB350	not started	
-0x00DDB3C0	not started	
-0x00DDB430	not started	
-0x00DDB500	not started	
+0x00DD5650	replaced	Engine: Other functions in these ranges
+0x00DD56A0	replaced	Engine: Other functions in these ranges
+0x00DD6D70	replaced	Engine: Other functions in these ranges
+0x00DD6D80	replaced	Engine: Other functions in these ranges
+0x00DD6F40	replaced	Engine: Other functions in these ranges
+0x00DD7240	replaced	Engine: Other functions in these ranges
+0x00DD7270	replaced	Engine: Other functions in these ranges
+0x00DD7290	replaced	Engine: Other functions in these ranges
+0x00DD72C0	replaced	Engine: Other functions in these ranges
+0x00DD72E0	replaced	Engine: Other functions in these ranges
+0x00DD7300	replaced	Engine: Other functions in these ranges
+0x00DD7320	replaced	Engine: Other functions in these ranges
+0x00DD7340	replaced	Engine: Other functions in these ranges
+0x00DD7420	replaced	Engine: Other functions in these ranges
+0x00DD75D0	replaced	Engine: Other functions in these ranges
+0x00DD76A0	replaced	Engine: Other functions in these ranges
+0x00DD77B0	replaced	Engine: Other functions in these ranges
+0x00DD7870	replaced	Engine: Other functions in these ranges
+0x00DD79A0	replaced	Engine: Other functions in these ranges
+0x00DD7AD0	replaced	Engine: Other functions in these ranges
+0x00DD7B70	replaced	Engine: Other functions in these ranges
+0x00DD7C70	replaced	Engine: Other functions in these ranges
+0x00DD7CE0	replaced	Engine: Other functions in these ranges
+0x00DD7DB0	replaced	Engine: Other functions in these ranges
+0x00DD8000	replaced	Engine: Other functions in these ranges
+0x00DD80E0	replaced	Engine: Other functions in these ranges
+0x00DD8240	replaced	Engine: Other functions in these ranges
+0x00DD82C0	replaced	Engine: Other functions in these ranges
+0x00DD8450	replaced	Engine: Other functions in these ranges
+0x00DD8570	replaced	Engine: Other functions in these ranges
+0x00DD8810	replaced	Engine: Other functions in these ranges
+0x00DD8860	replaced	Engine: Other functions in these ranges
+0x00DD8A10	replaced	Engine: Other functions in these ranges
+0x00DD8B70	replaced	Engine: Other functions in these ranges
+0x00DD8DA0	documented	Engine: Game system
+0x00DD93A0	documented	Engine: Other functions in these ranges
+0x00DD9400	documented	Engine: Other functions in these ranges
+0x00DD9670	replaced	Engine: Other functions in these ranges
+0x00DD9710	replaced	Engine: Other functions in these ranges
+0x00DD9800	documented	Engine: Other functions in these ranges
+0x00DD99F0	documented	Engine: Other functions in these ranges
+0x00DD9A70	documented	Engine: Other functions in these ranges
+0x00DD9BF0	documented	Engine: Other functions in these ranges
+0x00DDA0E0	replaced	Engine: Other functions in these ranges
+0x00DDA210	documented	Engine: Other functions in these ranges
+0x00DDA270	documented	Engine: Other functions in these ranges
+0x00DDA2F0	documented	Engine: Other functions in these ranges
+0x00DDA340	documented	Engine: Other functions in these ranges
+0x00DDA360	documented	Engine: Other functions in these ranges
+0x00DDA410	documented	Engine: Other functions in these ranges
+0x00DDA450	documented	Engine: Other functions in these ranges
+0x00DDA460	documented	Engine: Other functions in these ranges
+0x00DDA500	documented	Engine: Other functions in these ranges
+0x00DDA660	replaced	Engine: Other functions in these ranges
+0x00DDA710	documented	Engine: Other functions in these ranges
+0x00DDA850	replaced	Engine: Other functions in these ranges
+0x00DDA900	documented	Engine: Other functions in these ranges
+0x00DDAAC0	documented	Engine: Other functions in these ranges
+0x00DDAF70	replaced	Engine: Other functions in these ranges
+0x00DDAFC0	documented	Engine: Other functions in these ranges
+0x00DDAFE0	documented	Engine: Other functions in these ranges
+0x00DDAFF0	documented	Engine: Other functions in these ranges
+0x00DDB010	documented	Engine: Other functions in these ranges
+0x00DDB020	documented	Engine: Other functions in these ranges
+0x00DDB140	replaced	Engine: Other functions in these ranges
+0x00DDB230	replaced	Engine: Other functions in these ranges
+0x00DDB2A0	documented	Engine: Other functions in these ranges
+0x00DDB350	documented	Engine: Other functions in these ranges
+0x00DDB3C0	replaced	Engine: Other functions in these ranges
+0x00DDB430	documented	Engine: Other functions in these ranges
+0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
-0x00DDB590	not started	
-0x00DDB6B0	not started	
+0x00DDB590	documented	Engine: Math and containers
+0x00DDB6B0	documented	Engine: Math and containers
 0x00DDBA30	translated	
-0x00DDBAA0	not started	
-0x00DDBB50	not started	
-0x00DDBBD0	not started	
-0x00DDBDB0	not started	
-0x00DDC1D0	not started	
-0x00DDC540	not started	
+0x00DDBAA0	documented	Engine: Math and containers
+0x00DDBB50	documented	Engine: Math and containers
+0x00DDBBD0	documented	Engine: Math and containers
+0x00DDBDB0	documented	Engine: Math and containers
+0x00DDC1D0	documented	Engine: Math and containers
+0x00DDC540	documented	Engine: Math and containers
 0x00DDCBB0	translated	
-0x00DDCCC0	not started	
-0x00DDCFE0	not started	
-0x00DDD140	not started	
-0x00DDD1E0	not started	
-0x00DDD760	not started	
-0x00DDE210	not started	
-0x00DDE290	not started	
+0x00DDCCC0	documented	Engine: Math and containers
+0x00DDCFE0	documented	Engine: Math and containers
+0x00DDD140	documented	Engine: Math and containers
+0x00DDD1E0	documented	Engine: Math and containers
+0x00DDD760	documented	Engine: Math and containers
+0x00DDE210	documented	Engine: Math and containers
+0x00DDE290	documented	Engine: Math and containers
 0x00DDE2A0	translated	items (enemy drops)
 0x00DDE2D0	translated	
 0x00DDE300	translated	items (enemy drops)
-0x00DDE430	not started	
-0x00DDE500	not started	
-0x00DDE510	not started	
-0x00DDE5D0	not started	
-0x00DDEEC0	not started	
-0x00DDEF20	not started	
-0x00DDEF80	not started	
-0x00DDEFE0	not started	
-0x00DDF0F0	not started	
-0x00DDF270	not started	
-0x00DDF460	not started	
-0x00DDF520	not started	
-0x00DDF530	not started	
-0x00DDF620	not started	
-0x00DDFFF0	not started	
-0x00DE0190	not started	
+0x00DDE430	documented	Engine: Math and containers
+0x00DDE500	documented	Engine: Math and containers
+0x00DDE510	documented	Engine: Math and containers
+0x00DDE5D0	documented	Engine: Math and containers
+0x00DDEEC0	documented	Engine: Math and containers
+0x00DDEF20	documented	Engine: Math and containers
+0x00DDEF80	documented	Engine: Math and containers
+0x00DDEFE0	documented	Engine: Math and containers
+0x00DDF0F0	documented	Engine: Math and containers
+0x00DDF270	documented	Engine: Math and containers
+0x00DDF460	documented	Engine: Math and containers
+0x00DDF520	documented	Engine: Other functions in these ranges
+0x00DDF530	documented	Engine: Math and containers
+0x00DDF620	documented	Engine: Math and containers
+0x00DDFFF0	documented	Engine: Math and containers
+0x00DE0190	documented	Engine: Math and containers
 0x00DE01A0	translated	
-0x00DE05B0	not started	
-0x00DE1080	not started	
-0x00DE13B0	not started	
-0x00DE13C0	not started	
-0x00DE19D0	not started	
-0x00DE1CE0	not started	
-0x00DE2070	not started	
-0x00DE2190	not started	
-0x00DE21A0	not started	
-0x00DE2760	not started	
-0x00DE2850	not started	
-0x00DE28E0	not started	
+0x00DE05B0	documented	Engine: Math and containers
+0x00DE1080	documented	Engine: Math and containers
+0x00DE13B0	documented	Engine: Math and containers
+0x00DE13C0	documented	Engine: Math and containers
+0x00DE19D0	documented	Engine: Math and containers
+0x00DE1CE0	documented	Engine: Math and containers
+0x00DE2070	documented	Engine: Math and containers
+0x00DE2190	documented	Engine: Math and containers
+0x00DE21A0	documented	Engine: Motion player / animation
+0x00DE2760	documented	Engine: Motion player / animation
+0x00DE2850	documented	Engine: Motion player / animation
+0x00DE28E0	documented	Engine: Math and containers
 0x00DE2BC0	translated	
-0x00DE34C0	not started	
-0x00DE3530	not started	
-0x00DE3540	not started	
-0x00DE3550	not started	
-0x00DE3560	not started	
-0x00DE3570	not started	
-0x00DE3580	not started	
-0x00DE3590	not started	
-0x00DE3610	not started	
-0x00DE3670	not started	
-0x00DE36A0	not started	
-0x00DE3730	not started	
-0x00DE37A0	not started	
-0x00DE3850	not started	
-0x00DE38D0	not started	
-0x00DE3C20	not started	
-0x00DE3CF0	not started	
-0x00DE3D30	not started	
-0x00DE3D80	not started	
-0x00DE3DD0	not started	
-0x00DE3E90	not started	
-0x00DE3EE0	not started	
-0x00DE3F20	not started	
-0x00DE3FD0	not started	
-0x00DE4130	not started	
-0x00DE43C0	not started	
-0x00DE4420	not started	
-0x00DE44B0	not started	
-0x00DE4500	not started	
-0x00DE4550	not started	
-0x00DE46D0	not started	
-0x00DE47A0	not started	
-0x00DE4820	not started	
-0x00DE4850	not started	
-0x00DE48A0	not started	
-0x00DE4C10	not started	
-0x00DE4DC0	not started	
-0x00DE4EC0	not started	
-0x00DE5170	not started	
-0x00DE5180	not started	
-0x00DE5380	not started	
-0x00DE54E0	not started	
-0x00DE5560	not started	
-0x00DE5650	not started	
-0x00DE5710	not started	
-0x00DE57B0	not started	
-0x00DE58E0	not started	
-0x00DE59F0	not started	
-0x00DE5AA0	not started	
-0x00DE5B30	not started	
-0x00DE5B60	not started	
-0x00DE5D10	not started	
-0x00DE5F20	not started	
-0x00DE5FC0	not started	
-0x00DE6060	not started	
-0x00DE6410	not started	
-0x00DE6460	not started	
-0x00DE6B20	not started	
-0x00DE7C30	not started	
-0x00DE7E50	not started	
-0x00DE8100	not started	
-0x00DE8210	not started	
-0x00DE8260	not started	
-0x00DE8360	not started	
-0x00DE84A0	not started	
-0x00DE8560	not started	
-0x00DE8610	not started	
-0x00DE8800	not started	
-0x00DE8810	not started	
-0x00DE8820	not started	
-0x00DE8850	not started	
-0x00DE88B0	not started	
-0x00DE88C0	not started	
-0x00DE8C00	not started	
-0x00DE8E40	not started	
-0x00DE8E90	not started	
-0x00DE8EE0	not started	
-0x00DE8F70	not started	
-0x00DE9120	not started	
-0x00DE9330	not started	
-0x00DE93D0	not started	
-0x00DE9400	not started	
-0x00DE9430	not started	
-0x00DE9780	not started	
-0x00DE9810	not started	
-0x00DE98B0	not started	
-0x00DE9900	not started	
-0x00DE9A50	not started	
-0x00DE9B30	not started	
-0x00DE9BE0	not started	
-0x00DE9C80	not started	
-0x00DE9CE0	not started	
-0x00DE9D60	not started	
-0x00DE9E30	not started	
-0x00DE9E40	not started	
-0x00DE9E70	not started	
-0x00DEA380	not started	
-0x00DEA590	not started	
-0x00DEA7B0	not started	
-0x00DEA800	not started	
-0x00DEA8B0	not started	
-0x00DEAAA0	not started	
-0x00DEAB30	not started	
-0x00DEAD20	not started	
-0x00DEAED0	not started	
-0x00DEAF60	not started	
-0x00DEAFB0	not started	
-0x00DEB0C0	not started	
-0x00DEB160	not started	
-0x00DEB2F0	not started	
-0x00DEB530	not started	
-0x00DEB690	not started	
-0x00DEB7B0	not started	
-0x00DEB8B0	not started	
-0x00DEB980	not started	
-0x00DEB9D0	not started	
-0x00DEBA40	not started	
-0x00DEBB00	not started	
-0x00DEBC30	not started	
-0x00DEBC80	not started	
-0x00DEBCD0	not started	
-0x00DEBD10	not started	
-0x00DEBE10	not started	
-0x00DEBF10	not started	
-0x00DEBF70	not started	
-0x00DEC000	not started	
-0x00DEC390	not started	
-0x00DEC420	not started	
-0x00DEC4D0	not started	
-0x00DEC850	not started	
-0x00DEC940	not started	
-0x00DECB40	not started	
-0x00DECB90	not started	
-0x00DECCA0	not started	
-0x00DECDA0	not started	
-0x00DECE90	not started	
-0x00DEDA10	not started	
-0x00DEDC50	not started	
-0x00DEDCA0	not started	
-0x00DEDD30	not started	
-0x00DEE320	not started	
-0x00DEE650	not started	
-0x00DEE780	not started	
-0x00DEE920	not started	
-0x00DEE960	not started	
-0x00DEF970	not started	
-0x00DEF980	not started	
-0x00DEFC30	not started	
-0x00DEFD30	not started	
-0x00DF00F0	not started	
-0x00DF0F50	not started	
-0x00DF1510	not started	
-0x00DF1600	not started	
-0x00DF1620	not started	
-0x00DF1630	not started	
-0x00DF1650	not started	
-0x00DF1890	not started	
-0x00DF1A30	not started	
-0x00DF1F00	not started	
-0x00DF2180	not started	
-0x00DF2440	not started	
-0x00DF25B0	not started	
-0x00DF2950	not started	
-0x00DF2B20	not started	
-0x00DF2B70	not started	
-0x00DF2BC0	not started	
+0x00DE34C0	documented	Engine: Math and containers
+0x00DE3530	replaced	Engine: Other functions in these ranges
+0x00DE3540	replaced	Engine: Other functions in these ranges
+0x00DE3550	documented	Engine: Loaders and resources
+0x00DE3560	replaced	Engine: Other functions in these ranges
+0x00DE3570	documented	Engine: Loaders and resources
+0x00DE3580	documented	Engine: Loaders and resources
+0x00DE3590	documented	Engine: Loaders and resources
+0x00DE3610	replaced	Engine: Other functions in these ranges
+0x00DE3670	documented	Engine: Loaders and resources
+0x00DE36A0	documented	Engine: Loaders and resources
+0x00DE3730	documented	Engine: Loaders and resources
+0x00DE37A0	documented	Engine: Loaders and resources
+0x00DE3850	documented	Engine: Loaders and resources
+0x00DE38D0	documented	Engine: Loaders and resources
+0x00DE3C20	documented	Engine: Loaders and resources
+0x00DE3CF0	documented	Engine: Loaders and resources
+0x00DE3D30	documented	Engine: Loaders and resources
+0x00DE3D80	documented	Engine: Loaders and resources
+0x00DE3DD0	documented	Engine: Loaders and resources
+0x00DE3E90	documented	Engine: Loaders and resources
+0x00DE3EE0	documented	Engine: Loaders and resources
+0x00DE3F20	documented	Engine: Loaders and resources
+0x00DE3FD0	documented	Engine: Loaders and resources
+0x00DE4130	documented	Engine: Loaders and resources
+0x00DE43C0	replaced	Engine: Other functions in these ranges
+0x00DE4420	documented	Engine: Loaders and resources
+0x00DE44B0	documented	Engine: Loaders and resources
+0x00DE4500	documented	Engine: Loaders and resources
+0x00DE4550	documented	Engine: Loaders and resources
+0x00DE46D0	documented	Engine: Loaders and resources
+0x00DE47A0	documented	Engine: Loaders and resources
+0x00DE4820	documented	Engine: Loaders and resources
+0x00DE4850	documented	Engine: Loaders and resources
+0x00DE48A0	documented	Engine: Loaders and resources
+0x00DE4C10	documented	Engine: Loaders and resources
+0x00DE4DC0	documented	Engine: Camera states
+0x00DE4EC0	documented	Engine: Camera states
+0x00DE5170	documented	Engine: Camera states
+0x00DE5180	documented	Engine: Camera states
+0x00DE5380	documented	Engine: Camera states
+0x00DE54E0	documented	Engine: Camera states
+0x00DE5560	documented	Engine: Camera states
+0x00DE5650	documented	Engine: Camera states
+0x00DE5710	documented	Engine: Camera states
+0x00DE57B0	documented	Engine: Camera states
+0x00DE58E0	documented	Engine: Camera states
+0x00DE59F0	documented	Engine: Camera states
+0x00DE5AA0	documented	Engine: Camera states
+0x00DE5B30	documented	Engine: Camera states
+0x00DE5B60	documented	Engine: Camera states
+0x00DE5D10	documented	Engine: Camera states
+0x00DE5F20	documented	Engine: Camera states
+0x00DE5FC0	documented	Engine: Camera states
+0x00DE6060	documented	Engine: Camera states
+0x00DE6410	documented	Engine: Camera states
+0x00DE6460	documented	Engine: Camera states
+0x00DE6B20	documented	Engine: Camera states
+0x00DE7C30	replaced	Engine: Loaders and resources
+0x00DE7E50	replaced	Engine: Loaders and resources
+0x00DE8100	replaced	Engine: Loaders and resources
+0x00DE8210	replaced	Engine: Loaders and resources
+0x00DE8260	replaced	Engine: Loaders and resources
+0x00DE8360	replaced	Engine: Loaders and resources
+0x00DE84A0	replaced	Engine: Loaders and resources
+0x00DE8560	replaced	Engine: Loaders and resources
+0x00DE8610	replaced	Engine: Loaders and resources
+0x00DE8800	replaced	Engine: Loaders and resources
+0x00DE8810	replaced	Engine: Loaders and resources
+0x00DE8820	replaced	Engine: Loaders and resources
+0x00DE8850	replaced	Engine: Loaders and resources
+0x00DE88B0	replaced	Engine: Loaders and resources
+0x00DE88C0	replaced	Engine: Loaders and resources
+0x00DE8C00	replaced	Engine: Loaders and resources
+0x00DE8E40	replaced	Engine: Loaders and resources
+0x00DE8E90	replaced	Engine: Loaders and resources
+0x00DE8EE0	replaced	Engine: Loaders and resources
+0x00DE8F70	replaced	Engine: Loaders and resources
+0x00DE9120	replaced	Engine: Loaders and resources
+0x00DE9330	replaced	Engine: Loaders and resources
+0x00DE93D0	replaced	Engine: Loaders and resources
+0x00DE9400	replaced	Engine: Loaders and resources
+0x00DE9430	replaced	Engine: Loaders and resources
+0x00DE9780	replaced	Engine: Loaders and resources
+0x00DE9810	replaced	Engine: Loaders and resources
+0x00DE98B0	replaced	Engine: Loaders and resources
+0x00DE9900	replaced	Engine: Loaders and resources
+0x00DE9A50	replaced	Engine: Loaders and resources
+0x00DE9B30	replaced	Engine: Loaders and resources
+0x00DE9BE0	replaced	Engine: Loaders and resources
+0x00DE9C80	replaced	Engine: Loaders and resources
+0x00DE9CE0	replaced	Engine: Loaders and resources
+0x00DE9D60	replaced	Engine: Loaders and resources
+0x00DE9E30	replaced	Engine: Loaders and resources
+0x00DE9E40	replaced	Engine: Loaders and resources
+0x00DE9E70	replaced	Engine: Loaders and resources
+0x00DEA380	replaced	Engine: Loaders and resources
+0x00DEA590	replaced	Engine: Loaders and resources
+0x00DEA7B0	replaced	Engine: Loaders and resources
+0x00DEA800	replaced	Engine: Loaders and resources
+0x00DEA8B0	replaced	Engine: Loaders and resources
+0x00DEAAA0	replaced	Engine: Loaders and resources
+0x00DEAB30	replaced	Engine: Loaders and resources
+0x00DEAD20	replaced	Engine: Loaders and resources
+0x00DEAED0	replaced	Engine: Loaders and resources
+0x00DEAF60	replaced	Engine: Loaders and resources
+0x00DEAFB0	replaced	Engine: Loaders and resources
+0x00DEB0C0	replaced	Engine: Loaders and resources
+0x00DEB160	replaced	Engine: Loaders and resources
+0x00DEB2F0	replaced	Engine: Loaders and resources
+0x00DEB530	replaced	Engine: Loaders and resources
+0x00DEB690	replaced	Engine: Loaders and resources
+0x00DEB7B0	replaced	Engine: Loaders and resources
+0x00DEB8B0	replaced	Engine: Loaders and resources
+0x00DEB980	replaced	Engine: Loaders and resources
+0x00DEB9D0	replaced	Engine: Loaders and resources
+0x00DEBA40	replaced	Engine: Loaders and resources
+0x00DEBB00	replaced	Engine: Loaders and resources
+0x00DEBC30	replaced	Engine: Loaders and resources
+0x00DEBC80	replaced	Engine: Loaders and resources
+0x00DEBCD0	replaced	Engine: Loaders and resources
+0x00DEBD10	replaced	Engine: Loaders and resources
+0x00DEBE10	replaced	Engine: Loaders and resources
+0x00DEBF10	replaced	Engine: Loaders and resources
+0x00DEBF70	replaced	Engine: Loaders and resources
+0x00DEC000	replaced	Engine: Loaders and resources
+0x00DEC390	replaced	Engine: Loaders and resources
+0x00DEC420	replaced	Engine: Loaders and resources
+0x00DEC4D0	replaced	Engine: Loaders and resources
+0x00DEC850	replaced	Engine: Loaders and resources
+0x00DEC940	replaced	Engine: Loaders and resources
+0x00DECB40	replaced	Engine: Sound helpers
+0x00DECB90	replaced	Engine: Sound helpers
+0x00DECCA0	replaced	Engine: Sound helpers
+0x00DECDA0	replaced	Engine: Sound helpers
+0x00DECE90	replaced	Engine: Sound helpers
+0x00DEDA10	replaced	Engine: Sound helpers
+0x00DEDC50	replaced	Engine: Sound helpers
+0x00DEDCA0	replaced	Engine: Sound helpers
+0x00DEDD30	replaced	Engine: Sound helpers
+0x00DEE320	replaced	Engine: Sound helpers
+0x00DEE650	replaced	Engine: Sound helpers
+0x00DEE780	replaced	Engine: Sound helpers
+0x00DEE920	replaced	Engine: Sound helpers
+0x00DEE960	replaced	Engine: Sound helpers
+0x00DEF970	replaced	Engine: Sound helpers
+0x00DEF980	replaced	Engine: Sound helpers
+0x00DEFC30	replaced	Engine: Sound helpers
+0x00DEFD30	replaced	Engine: Sound helpers
+0x00DF00F0	replaced	Engine: Sound helpers
+0x00DF0F50	replaced	Engine: Sound helpers
+0x00DF1510	replaced	Engine: Sound helpers
+0x00DF1600	replaced	Engine: Sound helpers
+0x00DF1620	replaced	Engine: Sound helpers
+0x00DF1630	replaced	Engine: Sound helpers
+0x00DF1650	replaced	Engine: Sound helpers
+0x00DF1890	replaced	Engine: Sound helpers
+0x00DF1A30	replaced	Engine: Sound helpers
+0x00DF1F00	replaced	Engine: Sound helpers
+0x00DF2180	replaced	Engine: Sound helpers
+0x00DF2440	replaced	Engine: Sound helpers
+0x00DF25B0	replaced	Engine: Sound helpers
+0x00DF2950	replaced	Engine: Sound helpers
+0x00DF2B20	replaced	Engine: Sound helpers
+0x00DF2B70	replaced	Engine: Sound helpers
+0x00DF2BC0	replaced	Engine: Sound helpers
 0x00DF2EE0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DF30A0	not started	
-0x00DF3140	not started	
-0x00DF32B0	not started	
-0x00DF3400	not started	
-0x00DF3570	not started	
-0x00DF35D0	not started	
-0x00DF36B0	not started	
-0x00DF39F0	not started	
-0x00DF3A30	not started	
-0x00DF3AD0	not started	
-0x00DF3B20	not started	
-0x00DF3B40	not started	
-0x00DF3B60	not started	
-0x00DF3B80	not started	
-0x00DF3BF0	not started	
-0x00DF3CD0	not started	
-0x00DF3E00	not started	
-0x00DF3F10	not started	
+0x00DF30A0	replaced	Engine: Sound helpers
+0x00DF3140	replaced	Engine: Sound helpers
+0x00DF32B0	replaced	Engine: Sound helpers
+0x00DF3400	replaced	Engine: Sound helpers
+0x00DF3570	replaced	Engine: Sound helpers
+0x00DF35D0	replaced	Engine: Sound helpers
+0x00DF36B0	replaced	Engine: Sound helpers
+0x00DF39F0	replaced	Engine: Sound helpers
+0x00DF3A30	replaced	Engine: Sound helpers
+0x00DF3AD0	replaced	Engine: Sound helpers
+0x00DF3B20	replaced	Engine: Sound helpers
+0x00DF3B40	replaced	Engine: Sound helpers
+0x00DF3B60	replaced	Engine: Sound helpers
+0x00DF3B80	replaced	Engine: Sound helpers
+0x00DF3BF0	replaced	Engine: Sound helpers
+0x00DF3CD0	replaced	Engine: Sound helpers
+0x00DF3E00	replaced	Engine: Sound helpers
+0x00DF3F10	replaced	Engine: Sound helpers
 0x00DF3FE0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF4020	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF4080	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF40A0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DF4120	not started	
-0x00DF41B0	not started	
-0x00DF4230	not started	
-0x00DF42D0	not started	
-0x00DF4340	not started	
-0x00DF4440	not started	
-0x00DF44E0	not started	
-0x00DF4570	not started	
+0x00DF4120	replaced	Engine: Sound helpers
+0x00DF41B0	replaced	Engine: Sound helpers
+0x00DF4230	replaced	Engine: Sound helpers
+0x00DF42D0	replaced	Engine: Sound helpers
+0x00DF4340	replaced	Engine: Sound helpers
+0x00DF4440	replaced	Engine: Sound helpers
+0x00DF44E0	replaced	Engine: Sound helpers
+0x00DF4570	replaced	Engine: Sound helpers
 0x00DF4770	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF4790	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF47A0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DF48B0	not started	
-0x00DF4920	not started	
-0x00DF4980	not started	
-0x00DF49B0	not started	
+0x00DF48B0	replaced	Engine: Sound helpers
+0x00DF4920	replaced	Engine: Sound helpers
+0x00DF4980	replaced	Engine: Sound helpers
+0x00DF49B0	replaced	Engine: Sound helpers
 0x00DF4A90	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF4AE0	replaced	port renderer / engine (wgpu, Bevy)
-0x00DF4B30	not started	
-0x00DF4C40	not started	
-0x00DF4CE0	not started	
-0x00DF4DD0	not started	
-0x00DF4E10	not started	
-0x00DF4E80	not started	
-0x00DF4EE0	not started	
+0x00DF4B30	replaced	Engine: Sound helpers
+0x00DF4C40	replaced	Engine: Sound helpers
+0x00DF4CE0	replaced	Engine: Sound helpers
+0x00DF4DD0	replaced	Engine: Sound helpers
+0x00DF4E10	replaced	Engine: Sound helpers
+0x00DF4E80	replaced	Engine: Sound helpers
+0x00DF4EE0	replaced	Engine: Sound helpers
 0x00DF50D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF5DA0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF5E60	replaced	port renderer / engine (wgpu, Bevy)
@@ -7461,133 +7461,133 @@
 0x00DF60E0	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF6120	replaced	port renderer / engine (wgpu, Bevy)
 0x00DF6160	replaced	port renderer / engine (wgpu, Bevy)
-0x00DF6180	not started	
-0x00DF6200	not started	
-0x00DF62C0	not started	
-0x00DF63B0	not started	
-0x00DF6430	not started	
-0x00DF64F0	not started	
-0x00DF65F0	not started	
-0x00DF6670	not started	
-0x00DF6730	not started	
-0x00DF6A10	not started	
-0x00DF6B30	not started	
-0x00DF6B90	not started	
-0x00DF6C50	not started	
-0x00DF6D10	not started	
-0x00DF6D70	not started	
-0x00DF6DD0	not started	
-0x00DF6EF0	not started	
-0x00DF6F50	not started	
-0x00DF6FB0	not started	
-0x00DF73B0	not started	
-0x00DF7420	not started	
-0x00DF7480	not started	
-0x00DF74C0	not started	
-0x00DF7500	not started	
-0x00DF7C00	not started	
-0x00DF7CF0	not started	
-0x00DF7E50	not started	
-0x00DF7F70	not started	
-0x00DF7FD0	not started	
-0x00DF8090	not started	
-0x00DF8100	not started	
-0x00DF8110	not started	
-0x00DF81C0	not started	
-0x00DF81D0	not started	
-0x00DF8230	not started	
-0x00DF8260	not started	
-0x00DF8340	not started	
-0x00DF8410	not started	
-0x00DF84B0	not started	
-0x00DF84C0	not started	
-0x00DF84D0	not started	
-0x00DF84E0	not started	
-0x00DF84F0	not started	
-0x00DF8500	not started	
-0x00DF8520	not started	
-0x00DF8590	not started	
-0x00DF85C0	not started	
-0x00DF85D0	not started	
-0x00DF85E0	not started	
-0x00DF8BF0	not started	
-0x00DF8C00	not started	
-0x00DF8C10	not started	
-0x00DF8CA0	not started	
-0x00DF8CB0	not started	
-0x00DF8CC0	not started	
-0x00DF8CE0	not started	
-0x00DF8D10	not started	
-0x00DF8E40	not started	
-0x00DF8F20	not started	
-0x00DF9030	not started	
-0x00DF9580	not started	
-0x00DF95A0	not started	
-0x00DF9980	not started	
-0x00DF99F0	not started	
-0x00DF9B70	not started	
-0x00DF9BE0	not started	
-0x00DF9C70	not started	
-0x00DF9D60	not started	
-0x00DF9FA0	not started	
-0x00DFA080	not started	
-0x00DFA1D0	not started	
-0x00DFA2D0	not started	
-0x00DFA380	not started	
-0x00DFA6F0	not started	
-0x00DFA720	not started	
-0x00DFAA80	not started	
-0x00DFAB30	not started	
-0x00DFAD00	not started	
-0x00DFAE20	not started	
-0x00DFAE70	not started	
-0x00DFAF80	not started	
-0x00DFB0B0	not started	
-0x00DFB440	not started	
-0x00DFB4C0	not started	
-0x00DFB580	not started	
-0x00DFB6E0	not started	
-0x00DFB780	not started	
-0x00DFB910	not started	
-0x00DFB9D0	not started	
-0x00DFBE90	not started	
-0x00DFC100	not started	
-0x00DFC180	not started	
-0x00DFC250	not started	
-0x00DFC380	not started	
-0x00DFC450	not started	
-0x00DFC6A0	not started	
-0x00DFC790	not started	
-0x00DFC810	not started	
-0x00DFCAD0	not started	
-0x00DFCB40	not started	
-0x00DFCC70	not started	
-0x00DFCC80	not started	
-0x00DFCD00	not started	
-0x00DFCFC0	not started	
-0x00DFD140	not started	
-0x00DFD2D0	not started	
-0x00DFD500	not started	
-0x00DFD540	not started	
-0x00DFD580	not started	
-0x00DFD640	not started	
-0x00DFD6B0	not started	
-0x00DFD6F0	not started	
-0x00DFD7A0	not started	
-0x00DFE290	not started	
-0x00DFE530	not started	
-0x00DFE7C0	not started	
-0x00DFE820	not started	
-0x00DFE890	not started	
-0x00DFFAD0	not started	
-0x00DFFB20	not started	
-0x00DFFB30	not started	
+0x00DF6180	replaced	Engine: Sound helpers
+0x00DF6200	replaced	Engine: Sound helpers
+0x00DF62C0	replaced	Engine: Sound helpers
+0x00DF63B0	replaced	Engine: Sound helpers
+0x00DF6430	replaced	Engine: Sound helpers
+0x00DF64F0	replaced	Engine: Sound helpers
+0x00DF65F0	replaced	Engine: Sound helpers
+0x00DF6670	replaced	Engine: Sound helpers
+0x00DF6730	replaced	Engine: Sound helpers
+0x00DF6A10	replaced	Engine: Sound helpers
+0x00DF6B30	replaced	Engine: Sound helpers
+0x00DF6B90	replaced	Engine: Sound helpers
+0x00DF6C50	replaced	Engine: Sound helpers
+0x00DF6D10	replaced	Engine: Sound helpers
+0x00DF6D70	replaced	Engine: Sound helpers
+0x00DF6DD0	replaced	Engine: Sound helpers
+0x00DF6EF0	replaced	Engine: Sound helpers
+0x00DF6F50	replaced	Engine: Sound helpers
+0x00DF6FB0	replaced	Engine: Sound helpers
+0x00DF73B0	replaced	Engine: Sound helpers
+0x00DF7420	replaced	Engine: Sound helpers
+0x00DF7480	replaced	Engine: Sound helpers
+0x00DF74C0	replaced	Engine: Sound helpers
+0x00DF7500	replaced	Engine: Sound helpers
+0x00DF7C00	replaced	Engine: Other functions in these ranges
+0x00DF7CF0	replaced	Engine: Other functions in these ranges
+0x00DF7E50	replaced	Engine: Other functions in these ranges
+0x00DF7F70	replaced	Engine: Other functions in these ranges
+0x00DF7FD0	replaced	Engine: Other functions in these ranges
+0x00DF8090	replaced	Engine: Other functions in these ranges
+0x00DF8100	replaced	Engine: Other functions in these ranges
+0x00DF8110	replaced	Engine: Other functions in these ranges
+0x00DF81C0	replaced	Engine: Other functions in these ranges
+0x00DF81D0	replaced	Engine: Other functions in these ranges
+0x00DF8230	replaced	Engine: Other functions in these ranges
+0x00DF8260	replaced	Engine: Other functions in these ranges
+0x00DF8340	replaced	Engine: Other functions in these ranges
+0x00DF8410	replaced	Engine: Other functions in these ranges
+0x00DF84B0	replaced	Engine: Other functions in these ranges
+0x00DF84C0	replaced	Engine: Other functions in these ranges
+0x00DF84D0	replaced	Engine: Other functions in these ranges
+0x00DF84E0	replaced	Engine: Other functions in these ranges
+0x00DF84F0	replaced	Engine: Other functions in these ranges
+0x00DF8500	replaced	Engine: Other functions in these ranges
+0x00DF8520	replaced	Engine: Other functions in these ranges
+0x00DF8590	replaced	Engine: Other functions in these ranges
+0x00DF85C0	replaced	Engine: Other functions in these ranges
+0x00DF85D0	replaced	Engine: Other functions in these ranges
+0x00DF85E0	replaced	Engine: Other functions in these ranges
+0x00DF8BF0	replaced	Engine: Other functions in these ranges
+0x00DF8C00	replaced	Engine: Other functions in these ranges
+0x00DF8C10	replaced	Engine: Other functions in these ranges
+0x00DF8CA0	replaced	Engine: Other functions in these ranges
+0x00DF8CB0	replaced	Engine: Other functions in these ranges
+0x00DF8CC0	replaced	Engine: Other functions in these ranges
+0x00DF8CE0	replaced	Engine: Other functions in these ranges
+0x00DF8D10	replaced	Engine: Other functions in these ranges
+0x00DF8E40	replaced	Engine: Other functions in these ranges
+0x00DF8F20	replaced	Engine: Other functions in these ranges
+0x00DF9030	replaced	Engine: Other functions in these ranges
+0x00DF9580	replaced	Engine: Other functions in these ranges
+0x00DF95A0	replaced	Engine: Other functions in these ranges
+0x00DF9980	replaced	Engine: Other functions in these ranges
+0x00DF99F0	replaced	Engine: Other functions in these ranges
+0x00DF9B70	replaced	Engine: Other functions in these ranges
+0x00DF9BE0	replaced	Engine: Other functions in these ranges
+0x00DF9C70	replaced	Engine: Other functions in these ranges
+0x00DF9D60	replaced	Engine: Movie playback
+0x00DF9FA0	replaced	Engine: Movie playback
+0x00DFA080	replaced	Engine: Movie playback
+0x00DFA1D0	replaced	Engine: Movie playback
+0x00DFA2D0	replaced	Engine: Movie playback
+0x00DFA380	replaced	Engine: Movie playback
+0x00DFA6F0	replaced	Engine: Movie playback
+0x00DFA720	replaced	Engine: Movie playback
+0x00DFAA80	replaced	Engine: Movie playback
+0x00DFAB30	replaced	Engine: Movie playback
+0x00DFAD00	replaced	Engine: Movie playback
+0x00DFAE20	replaced	Engine: Movie playback
+0x00DFAE70	replaced	Engine: Movie playback
+0x00DFAF80	replaced	Engine: Movie playback
+0x00DFB0B0	replaced	Engine: Movie playback
+0x00DFB440	replaced	Engine: Movie playback
+0x00DFB4C0	replaced	Engine: Movie playback
+0x00DFB580	replaced	Engine: Movie playback
+0x00DFB6E0	replaced	Engine: Movie playback
+0x00DFB780	replaced	Engine: Movie playback
+0x00DFB910	replaced	Engine: Movie playback
+0x00DFB9D0	replaced	Engine: Movie playback
+0x00DFBE90	replaced	Engine: Movie playback
+0x00DFC100	replaced	Engine: Movie playback
+0x00DFC180	replaced	Engine: Movie playback
+0x00DFC250	replaced	Engine: Movie playback
+0x00DFC380	replaced	Engine: Movie playback
+0x00DFC450	replaced	Engine: Movie playback
+0x00DFC6A0	replaced	Engine: Movie playback
+0x00DFC790	replaced	Engine: Movie playback
+0x00DFC810	replaced	Engine: Movie playback
+0x00DFCAD0	replaced	Engine: Movie playback
+0x00DFCB40	replaced	Engine: Movie playback
+0x00DFCC70	replaced	Engine: Movie playback
+0x00DFCC80	replaced	Engine: Movie playback
+0x00DFCD00	replaced	Engine: Movie playback
+0x00DFCFC0	replaced	Engine: Movie playback
+0x00DFD140	documented	Engine: Other functions in these ranges
+0x00DFD2D0	replaced	Engine: Other functions in these ranges
+0x00DFD500	replaced	Engine: Other functions in these ranges
+0x00DFD540	replaced	Engine: Other functions in these ranges
+0x00DFD580	replaced	Engine: Other functions in these ranges
+0x00DFD640	replaced	Engine: Other functions in these ranges
+0x00DFD6B0	replaced	Engine: Other functions in these ranges
+0x00DFD6F0	replaced	Engine: Other functions in these ranges
+0x00DFD7A0	replaced	Engine: Other functions in these ranges
+0x00DFE290	replaced	Engine: Other functions in these ranges
+0x00DFE530	replaced	Engine: Other functions in these ranges
+0x00DFE7C0	replaced	Engine: Other functions in these ranges
+0x00DFE820	replaced	Engine: Other functions in these ranges
+0x00DFE890	replaced	Engine: Other functions in these ranges
+0x00DFFAD0	documented	Engine: Effect controller / effect start-stop
+0x00DFFB20	documented	Engine: Effect controller / effect start-stop
+0x00DFFB30	documented	Engine: Effect controller / effect start-stop
 0x00DFFB90	translated	
-0x00DFFBA0	not started	
-0x00DFFBC0	not started	
-0x00DFFBD0	not started	
-0x00DFFCD0	not started	
-0x00DFFD60	not started	
+0x00DFFBA0	documented	Engine: Effect controller / effect start-stop
+0x00DFFBC0	documented	Engine: Effect controller / effect start-stop
+0x00DFFBD0	documented	Engine: Effect controller / effect start-stop
+0x00DFFCD0	documented	Engine: Effect controller / effect start-stop
+0x00DFFD60	documented	Engine: Effect controller / effect start-stop
 0x00E001B0	not started	
 0x00E00260	not started	
 0x00E002F0	not started	
