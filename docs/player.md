@@ -530,6 +530,7 @@ DEVIATION: the other kinds' states (wall pop, cat leaps, uneven cliff, high and
 anyway-high jumps, slides, the dive roll, `TwoStageJump`, wall runs) are not ported, nor
 the slide / dive-roll analyses; while the collision is off the body moves kinematically,
 after it with the proxy (root lift + gravity, inferred).
+The surface bits those analyses need are known now: the parkour probes (`0x00D85B80` dive roll, `0x00D85E10` sliding) test collision attribute `0x40000` (dive roll) and `0x20000` (sliding) within `kDistanceOfDiveRoll` / `kDistanceOfSliding` and fill the request slots `+0x694` / `+0x624` (`docs/re/r00_level.md`, parkour probes).
 
 ## Motions *(exe data)*
 

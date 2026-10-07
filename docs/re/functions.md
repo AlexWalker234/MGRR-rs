@@ -4119,3 +4119,164 @@ All `replaced` (the port draws its UI with its own pipeline); the colour rule of
 | `0x00FD4D60`, `0x00FD4EE0`, `0x00FD5320`, `0x00FD5490`, `0x00FD56B0`, `0x00FD57E0`, `0x00FD5910`, `0x00FD5B30`, `0x00FD5C60`, `0x00FD60A0` | shader resets (handles −1) | replaced |
 | `0x00FDA39B`, `0x00FDA3E8`, `0x00FDA789`, `0x00FDB512`, `0x00FDB68B`, `0x00FDB6E9`, `0x00FDB75E`, `0x00FDB777`, `0x00FDB894`, `0x00FDB90B`, `0x00FDBA87`, `0x00FDBB6E`, `0x00FDBBA4`, `0x00FDBBAA`, `0x00FDBBD0`, `0x00FDBC60`, `0x00FDBC96`, `0x00FDBD10`, `0x00FDBD90`, `0x00FDC0F1`, `0x00FDC1B0`, `0x00FDC1F0`, `0x00FDC24D`, `0x00FDC43A`, `0x00FDC4A0`, `0x00FDC4E0`, `0x00FDC538`, `0x00FDC686`, `0x00FDC7B0`, `0x00FDC8B0`, `0x00FDC908`, `0x00FDC9C0`, `0x00FDC9F0`, `0x00FDCD51`, `0x00FDCDE9`, `0x00FDD014`, `0x00FDD05C`, `0x00FDD0B0`, `0x00FDD0EA`, `0x00FDD200`, `0x00FDD22C`, `0x00FDD30C`, `0x00FDD33B`, `0x00FDD380`, `0x00FDD440`, `0x00FDD479`, `0x00FDD539`, `0x00FDD5A1`, `0x00FDD7C9`, `0x00FDD88D`, `0x00FDD96D`, `0x00FDDB6A`, `0x00FDDBFE`, `0x00FDDCB6`, `0x00FDDCCC`, `0x00FDDCE0`, `0x00FDDE40`, `0x00FDDED0`, `0x00FDE15B`, `0x00FDE1C8`, `0x00FDE2AA`, `0x00FDE300`, `0x00FDE41D`, `0x00FDE4A0`, `0x00FDE8EB`, `0x00FDE937`, `0x00FDE949`, `0x00FDE96A`, `0x00FDE9DA`, `0x00FDEB47`, `0x00FDEB51`, `0x00FDEB60`, `0x00FDEB7F`, `0x00FDEBC0`, `0x00FDEC25`, `0x00FDECD0`, `0x00FDECDA`, `0x00FDECF0`, `0x00FDED30`, `0x00FDED7F`, `0x00FDED88`, `0x00FDEE20`, `0x00FDEE60`, `0x00FDEEAF`, `0x00FDEEB8`, `0x00FDEF70`, `0x00FDEF84`, `0x00FDEF8D`, `0x00FDF030`, `0x00FDF0A0`, `0x00FDF416`, `0x00FDF710`, `0x00FDF740`, `0x00FDF908`, `0x00FDF948`, `0x00FDF966`, `0x00FDF9C2`, `0x00FDFCE3`, `0x00FDFD34` | the statically linked MSVC 2010 C / C++ runtime: `std::length_error` / `out_of_range` throws, lock init, `_purecall`, float-format init, `vsprintf_s` / `vsnprintf` / `printf`, `atexit` / `_onexit`, `strstr` / `strchr`, `_ftol2` (`0x00FDBC60`, `0x00FDBC96`: x87 → 64-bit integer), `memset`, `memcpy` / `memmove`, `strncpy_s`, `ldiv` (`0x00FDDCCC`, quotient and remainder), the math library (`sin` `0x00FDEE60`, `cos` `0x00FDED30`, `sqrt`, `floor` / `ceil`, `atan2`, `pow`, …), the security cookie check, the CRT entry point (`0x00FDEB47`), exception helpers | replaced (Rust std) |
 <!-- engine-pass:end -->
+
+<!-- motion-pass:begin -->
+
+## Motion / effect-request / event runtime decompile-first pass (`0x00E00000`–`0x00E80000`, 2026-10-07)
+
+Status `documented`: read and described here, not ported; `replaced`: containers / CRT / D3D9 / middleware wrappers the
+port does with Rust std or its own crates. "(inferred)" marks names or purposes not proven by the exe.
+
+### `0x00E001B0`–`0x00E03D20`: effect start requests, pack ids, game speed
+
+The game starts effects through an **effect request** (0x100 bytes, ctor `0x00E01CA0` / `0x00E01D00` / `0x00E01EB0`, reset
+`0x00E00990`): up to 10 owner entries at `+4` (12 bytes each: part byte, owner, bone; count `+0x7C`), `+0x80` the
+owner matrix source, `+0x84` = 0x80000000, `+0x88..+0xA4` request fields (group `+0x98` = 0xFF, …), `+0xA8` scale (1),
+`+0xB0..+0xEC` two identity-ish blocks, `+0xF0` = 0xFFFF, `+0x100` flag. Pack ids: `0x7C0000` means `core` (id 0);
+room / object packs are ≥ 0x10000 or event ids (`0xE00xxxxx`); anything else is warned about (`DAT_0163E20C`);
+0xFFF = none.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E001B0`, `0x00E01540`, `0x00E015D0`, `0x00E01F10` | room-pack effect starts: id + 0x1000 (warning when the id has bits above 0xFFF), then start with a scale matrix / at a position | |
+| `0x00E00260` | pack id remap through the alias table `DAT_01885FA8` (pairs, −1 ends); `0x7C0000` → 0 | ~20 callers |
+| `0x00E002F0` | start one effect for one owner entry: `0x00F41B10` with the request's fields; on success register the start with the owner (`0x009CE390`), the sound / motion bindings (`0x00932C20`); warning when the entry already has a handle | |
+| `0x00E00900` | clear the owner count `+0x7C` | |
+| `0x00E00B40` | pack id normalise (`0x7C0000` → 0, warning on bad ids) | |
+| `0x00E00B80`, `0x00E01260` | start an effect for every owner entry of a request (no entries → once with the request's owner or the default `DAT_01BE9450`; entry owner's matrix `0x00A7C910` unless part 0xFF); success if any started | |
+| `0x00E00C50`, `0x00E01AB0` | load an object's effect pack (`SetEffectResource` with the object name, data and size of the object read files) unless the object is excluded (`0x009F9420`) | from `0x00E9CDC0` |
+| `0x00E00D60`, `0x00E01AC0`, `0x00E00DE0`, `0x00E01AD0`, `0x00E00E40`, `0x00E01AE0` | release / use / unuse an object's effect pack (`0x00F4BC40` / `0x00F4B820` / `0x00F4B860`) | |
+| `0x00E00F00`, `0x00E01BB0` | check an EST table `NNN.est` / `.sst` exists in a pack | |
+| `0x00E00FB0`, `0x00E01020`, `0x00E010C0` | start with a uniform scale matrix; at a position; at a position with Euler rotation Z·Y·X (or a full rotation × scale when scale ≠ 1) | |
+| `0x00E01B50`, `0x00E01C40` | the effect pack of a model (`+0x4F0` its object, `+0x4B0` the pack id; none → 0xFFF), and the table check for it | |
+| `0x00E020F0`, `0x00E021C0`, `0x00E02140`, `0x00E03080`, `0x00E030A0` | set the request's owner (part 0xFF), from a model's `+0x4F0`, or add / replace a part entry (max 10, warning) | |
+| `0x00E02240`, `0x00E023A0`, `0x00E028C0`, `0x00E029D0`, `0x00E02CD0`, `0x00E02CF0`, `0x00E02D50`, `0x00E02D70` | "start on this model" helpers: the model's pack, a request with the model as owner, scale / position variants | used by hundreds of enemy / object scripts |
+| `0x00E03760`, `0x00E03850` | request owner entries: remove by part / find-or-add by part | |
+| `0x00E03940`, `0x00E03960`, `0x00E03D00`, `0x00E03D10` | clear a word; constant getters; empty | |
+| `0x00E03970` | frame-time ratio: measured frame time (`0x00DF81D0`) averaged and × `+0x88` into `+0x7C`, clamped 1..2 (1 when not measuring) | from `0x00A52510` |
+| `0x00E03A70`, `0x00E03A90` | the four speed channels (`+0x3C + 16n` set, `+0x48 + 16n` get; 1 for n ≥ 4) | ~30 callers (time scales per category, inferred) |
+| `0x00E03BD0` | value × factor × the speed of its channel (`DAT_01DD9160`, warning when absent) into `+0x18` | |
+| `0x00E03D20` | lower-case copy of a name (< 128 chars); the hash loop has no effect (inferred: compiled-out hash) | |
+
+### `0x00E03EA0`–`0x00E239D0`: speed channels, BXM reader, motion tracks, blend faders
+
+The **speed manager** (`DAT_01DD9160`, set up by `0x00E086A0`) keeps a pool of 0x400 speed objects (0x34 bytes:
+`+4` channel, `+0xC` / `+0x10` factors, `+0x14` target, `+0x18` result, `+0x1C` fading flag, `+0x20` / `+0x24` fade
+frames, `+8` users) and four channels of four floats (`+0x3C..+0x78`, all 1; `+0x48 + 16n` is the channel speed,
+`+0x78` the global speed). An object's speed = its factors × its channel's speed (`0x00E03BD0`).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E03EA0` | lower-case name copy of a C string (`0x00E03D20`) | |
+| `0x00E049A0`, `0x00E049B0`, `0x00E04A00` | object speed handle: refresh its result; read it (no handle → the global speed `+0x78`; no manager → 1 with a warning); set a target with in / out frame counts (0 / 0 → applied at once) | ~60 callers (enemies, Raiden) |
+| `0x00E06230`, `0x00E08640` | create a speed object (channel 3, factors 1) from the pool and attach it / set an object's channel (warning without a manager) | |
+| `0x00E086A0` | speed manager init: pool of 0x400, the 1/60 s tick from the frame rate argument (`1 / (1/rate × 1000)`), all channels 1 | from `0x00A4B150` |
+| `0x00E08740` | speed manager teardown (warning for objects still referenced) | |
+| `0x00E060F0`, `0x00E085E0`, `0x00E08600` | speed handle release / release / assign (reference counted) | |
+| `0x00E04180`, `0x00E05360`, `0x00E05380`, `0x00E054C0`, `0x00E05520`, `0x00E062B0` | `cXmlBinary` (BXM): clear, ctor, parent table build (recursive), node data / attribute value pointers (16- or 32-bit offsets, flag 1 when the counts pass 0xFFFE), open (header counts at `+8..+0xF`, optional parent table) | replaced (`mgrr-formats` BXM) |
+| `0x00E144A0`, `0x00E14500`, `0x00E14560`, `0x00E145C0`, `0x00E14650`, `0x00E146D0`, `0x00E14730`, `0x00E147B0`, `0x00E14810`, `0x00E14870`, `0x00E148D0`, `0x00E14930`, `0x00E14990`, `0x00E149F0`, `0x00E14A50` | BXM text values → float2 / float3 / float4 / matrix (16) / byte, short and int arrays / float arrays / n × 3 floats (space separated) | replaced |
+| `0x00E14350`, `0x00E14F60`, `0x00E14FB0`, `0x00E17B80`, `0x00E198A0` | speed object pool: lock-free push / pop, chain, allocate n × 0x34 | replaced |
+| `0x00E22DE0` | evaluate the current track record with its interpolation kind (`PTR_018CF9C8[kind]`, kind = record byte 3) and advance | |
+| `0x00E22E40` | model motion: notify the motion owner (slot `+0x50`) when flag 1 of `+0x94` | |
+| `0x00E22E70` | a motion's frame step: 1/60 with flag 0x10; with flag 2 the owner's speed × 1/60; else 0 | |
+| `0x00E22F10` | set mode 1, or 3 with the flag | |
+| `0x00E22F60`, `0x00E22FD0`, `0x00E23040`, `0x00E230E0` | blend weight fader: state 0 off, 2 fading in (weight += dt (1 − w) / (end − t), then 3 on at 1), 5 fading out (w −= dt w / (end − t), then 6 off at 0); fade in / out requests with a duration (≤ 0 → immediate; a negative duration → states 1 / 4) | motion blend weights |
+| `0x00E23310` | retarget a translation by the size ratio of two skeletons per axis (offset when the reference is 0) | |
+| `0x00E233C0` | ratio of two bone distances (retarget scale; 1 when the reference is 0) (inferred) | |
+| `0x00E23490`, `0x00E234B0`, `0x00E234D0`, `0x00E234F0` | `Animation::Control::Node` slots 7..10 base: warn "not supported" and return 0 | |
+| `0x00E23740` | name kind: starts with a digit → 0; longer than n and containing `/` or `\` → 2 (path); else 1 | |
+| `0x00E23860`, `0x00E23900`, `0x00E23960` | motion track search in the sorted 12-byte records (bone short, component byte; end 0x7FFF): index of a bone; advance to a bone; advance to a bone and component | `docs/formats/mot.md` |
+| `0x00E239D0` | read a bone's three components (x / y / z) from the tracks at the cursor; flag 1 of the track set negates the vector (mirror) | |
+
+### `0x00E23BB0`–`0x00E26830`: track reads, key dequantisation, motion expressions, motion nodes
+
+The motion runtime is a tree of `Animation::Motion::Node` objects (`NodePlay` = one motion, `NodeSequence`,
+`NodeBlend`, `NodeParallel`, `NodeGridBlend`, `NodeRingBlend`), driven by `Animation::Control::Node`s. Each node has a
+weight fader (`0x00E22F60..`, state `+0x74` / weight `+0x78`, time `+0x7C`, end `+0x80`).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E23BB0`, `0x00E23F00`, `0x00E23FD0` | read a bone's translation (components 0..2, defaults from the bind values; mirror negates x), rotation (7..9 — the track numbering of `mot.md`; untouched channels left) and scale (7..9 default 1) at the track cursor | `docs/formats/mot.md` |
+| `0x00E240C0` | clear a track set (`+0`, `+0x10`, `+0x1C`, `+0x28`) | |
+| `0x00E240F0` | bone id remap through the set's pair table (`+0x28`, count `+0x2C`; −1 = drop, clears flag 1 of `+0x14`) | mirrored / retargeted motions |
+| `0x00E24400` | build the key dequantisation tables: 2^(i − 47) for i = 0..63 at `DAT_01DD91A0` and the negated copies at `+0x100` | compressed `mot` keys |
+| `0x00E24B50` | motion expression operator: + − × ÷ (÷0 → left), <, >, and, or (as 0 / 1) | |
+| `0x00E24CB0` | expression token is a value (kind 0 or 2) | |
+| `0x00E24CD0`, `0x00E24FF0` | expression bone value read / write by channel: 0..2 position × 10 (cm, inferred), 3..5 rotation in degrees (× 57.2958 / × 0.0174533), 7..9 scale; missing bone → warning | |
+| `0x00E24E20` | expression function call: 0 select (`a ? b : c`), 1 abs, 2 ceil, 3 floor, 4 a math function (`0x00FE090A`, not identified); argument count 1..8 | |
+| `0x00E250E0` | clear a motion slot (`+0x24..+0x3C`, weight `+0x40` = 1) | |
+| `0x00E25400` | set `+0x80` | |
+| `0x00E25450`, `0x00E25500`, `0x00E259D0` | node fade in (as `0x00E23040`) / fade out (`0x00E230E0`); the fade-out of a non-looping or 0x10-flag motion is immediate | ~20 callers |
+| `0x00E257F0` | node slot pointer by index 0..8 (`+0x10`, `+0xC0`, `+0x170`, `+0x220`, `+0x2D0`, `+0x380`; others → the extension `+0x430`) | |
+| `0x00E258F0` | create a motion effect binding (0x440 bytes, six `cEspControler`s) in the first of four free slots (warnings when full / out of memory) | |
+| `0x00E259B0` | loop mode of a motion (flag 0x10 → 2, else bit 18 of the motion flags `+0x64`) | |
+| `0x00E25A20` | fade progress of a node (0 off / on, 1 when done, else the eased fraction) | |
+| `0x00E25AA0` | bone filter test: the node's sorted bone list `+0x90` (count `+0x94`) is an include list, or an exclude list with flag 4 | |
+| `0x00E25B50`, `0x00E25BB0`, `0x00E25D10` | play cursor: start (speed, start frame, length; −1 start = 0 or the end for reverse play); advance with looping (counts wraps `+0x20` / total `+0x24`, ends within 0.001 of the end count as a wrap) or clamping; "reached the end" test | |
+| `0x00E25E50` | clear a 0x68-byte record (`+0x60` = −1) | |
+| `0x00E25F70`, `0x00E260C0` | did a frame (or a frame range) get crossed between the previous and current play time, for forward / reverse play, with loop-wrap and "include start" options | event keys (sequence tracks) |
+| `0x00E263A0` | a frame-ranged value lerp sent to `0x009315F0` (a pair of values over `+0xA` / 60 s) | |
+| `0x00E26430` | call slots 24 and 25 of a node | |
+| `0x00E26500` | set a node's parameter `+0x68` (only from its own parent, else a warning) and refresh | |
+| `0x00E26540`, `0x00E26550`, `0x00E26560`, `0x00E26680`, `0x00E267C0` | `Motion::Node` slots 17 / 18 / 19 / 23 defaults (return 0 / empty) | |
+| `0x00E265E0` | allocate n grid / ring points (16 bytes each) for a blend node, once | |
+| `0x00E26690` | grid blend weight of a point: (1 − \|dx\|)(1 − \|dy\|)(1 − \|dz\|) when the point is within 1 on every axis, else 0 | `NodeGridBlend` |
+| `0x00E26760`, `0x00E26780`, `0x00E267A0` | `NodeParallel` slots 13..15: not supported (warning, −1) | |
+| `0x00E267D0`, `0x00E26820`, `0x00E26830` | `NodePlay`: finished (fade state 6, or a stopped non-looping motion); flag 0x40; set the two end callbacks `+0x138` / `+0x13C` | |
+
+### `0x00E26850`–`0x00E2CFE0`: NodePlay, control nodes, motion banks, rotation sampling, curves
+
+**Rotation sampling (`0x00E278A0`, `0x00E28240`):** a bone's rotation channels (tracks 3..5) are not interpolated as
+three Euler angles. Unless the sample context asks for a direct read (flag 1), the angles are evaluated at the two
+integer frames around the time (`+8`, `+0xA` of the context), each triple is turned into a quaternion
+(`0x00DDBDB0`) and the two are slerped (`0x00DE21A0`) by the fraction; a fraction below 0.001 uses the first frame, above
+0.999 the second. A mirrored set negates y and z of the result. `docs/anim.md` samples Euler per channel — a
+difference for the port to check.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E26850` | `NodePlay` slot 10: set the end callbacks with flag 4 | |
+| `0x00E26870`, `0x00E26880`, `0x00E268A0`, `0x00E268B0`, `0x00E26920` | `NodePlay` slots 13..16 / 23: current frame `+0xFC`; total frames played (wraps × length + frame); length `+0x110`; (frame, length) when playing; empty | |
+| `0x00E269C0`, `0x00E2CF80` | find a motion bank entry by name among 16 (`+0xC`, name at `+0x20`); find a control node by name in a tree | |
+| `0x00E26A20` | relative rotation: q⁻¹ · q' between two quaternions applied to a third (inferred: retarget / additive) | |
+| `0x00E26D90`, `0x00E26DF0` | write a bone's position / rotation (and scale) into the model's bone record (`+0x50`, `+0x90`, `+0x70`) | |
+| `0x00E26E50`, `0x00E26E90` | motion paused flag (bit 1 of `+0x94`) / warn that a model has no motion (names its object) | |
+| `0x00E26FA0`, `0x00E26FD0`, `0x00E26FF0`, `0x00E27010` | `Animation::Control::Node` slots 2..4 / 6: forward to every child (slot 6 returns 1 if any child did) | |
+| `0x00E272B0`, `0x00E27330` | motion bank: set the main motion pack (object id, archive data) and add up to three more packs (`+0x2C`, 0x20-byte entries) | ~15 callers (enemies) |
+| `0x00E273E0`, `0x00E27480` | find a motion file `<pack>_<name><suffix>` / `<name><suffix>` (lower-cased) in the bank's packs | |
+| `0x00E278A0`, `0x00E28240` | bone rotation sampling with quaternion slerp (above) | |
+| `0x00E29510`, `0x00E29600`, `0x00E297E0`, `0x00E298D0` | velocity / extra track reads: position-like (tracks 0..2) and rotation-like (3..5, → quaternion) through the second / third evaluator tables (`PTR_018CF978`, `PTR_018CF9F0`; missing tracks 0) | |
+| `0x00E29AB0` | one angle with seam handling: interpolate the angle difference wrapped to ±π (`0x00DDBA30`) | |
+| `0x00E29E30`, `0x00E29E50` | motion cursor: free / bind a motion file (records at `+0xC`, per-record state × count `+0x10`; frame rate = header byte `+0x15` for files from 2011-11-09 on, else 60) | `docs/formats/mot.md` |
+| `0x00E29F00`, `0x00E29F40` | seek the cursor to a bone (remapped) / a bone and component | |
+| `0x00E2C3E0`, `0x00E2C500` | bind a curve file (tables at `+8` / `+0x10`; warning when empty) | from `0x00C02660` |
+| `0x00E2C450`, `0x00E2C4B4` | sample curve n at t: keys of (t, value, in, out) — before the first key its value, between keys a Hermite segment (`0x00E24360`), after the last its value | |
+| `0x00E2C540` | expression value: 1 constant (`0x00E30D90`), 3 bone value, 4 inline float, 6 function, 8 curve (`0x00E30DE0`); others warn | |
+| `0x00E2C5D0`, `0x00E2CDB0` | `Animation::PostControl::Work` dtors | |
+| `0x00E2CE30` | root-motion delta of a node: (position, rotation) difference between this and the previous sample, rotated into the model's frame | |
+| `0x00E2CFE0` | motion effect binding teardown: stop (fade 15) and detach both controllers, destroy the six | |
+
+### `0x00E2D0E0`–`0x00E2F370`: motion event keys, node tree defaults, blend / parallel nodes
+
+**Motion event lists** (sequence tracks inside a motion node, `+4` records, `+0xC` count, `+0x14` present): every record
+has a category mask (word 0), a start frame (1) and an end frame (2), flags (word 3; 0x8000 = disabled, 1 =
+range-type) and its payload. Each step the node tests every enabled record whose mask matches the caller's against the
+previous / current play time (`0x00E25F70` / `0x00E260C0`, loop- and direction-aware).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E2D0E0`, `0x00E2D3C0`, `0x00E2D400` | motion effect bindings: stop (fade 15) the main controller and kill the two side ones, the extension's slot 3; free a binding; stop all four of a model | |
+| `0x00E2D750` | node fader step (fade in / out by dt; states 1 / 4 warn) | |
+| `0x00E2D7E0` | seconds → frames (× 60); with motion flag 0x100000 snapped to whole frames (floor(t × 60 × k + 0.5) × k′, constants not decoded) | |
+| `0x00E2D8E0` | snap a play delta to the frame grid in the play direction (keeps it when within 0.001) | |
+| `0x00E2DAA0`, `0x00E2DBC0` | collect the crossed point events (≤ 8 per step, at most 64 records; their indices in a bitmask `+0x3C`), and list the events active at a frame (range records) plus the crossed ones | effect / sound keys |
+| `0x00E2DCC0`, `0x00E2DD80` | OR the two flag words of crossed range records (`+0x18` / `+0x1C`); the flag word n of records active at a frame | motion flags (e.g. cancel / hit windows) |
+| `0x00E2DFA0` | apply four bone toggles of an event (1 → set flag 1 of the bone record `+0x38`, 2 → clear) | bones `+0x320` × 0x70, count `+0x324` |
+| `0x00E2E010` | send each crossed event's payload to `0x00932F40` (event dispatch to the owner) | |
+| `0x00E2E0F0` | first record active at a frame with the mask → its value | |
+| `0x00E2E1C0` | ranged value events: for each record overlapping the step, its lerped value (`0x00E263A0`) | |
+| `0x00E2E390`, `0x00E2E3E0`, `0x00E2E410`, `0x00E2E450`, `0x00E2E540`, `0x00E2E590`, `0x00E2E5C0`, `0x00E2E5F0`, `0x00E2E620`, `0x00E2E650`, `0x00E2E690`, `0x00E2E770`, `0x00E2E7B0`, `0x00E2E860`, `0x00E2E890`, `0x00E2F000` | `Animation::Motion::Node` defaults (all node kinds): step children (dt from `0x009313F0` with flag 0x800000); all children finished; set / clear flags recursively; stop children and free the effect binding (`+0x84`, `+0x7C` = 1); recursive stop of looping parts; forward slots 7..10, 21, 23 (frame snapped), 22; weight = parent weight × `+0x70` × `+0x74` into `+0x78`; average frame / length of children (weighted by weight, else plain); speed = parent × `+0x68` into `+0x6C`; with flag 0x2000 only the heaviest child keeps root motion (flag 0x1000 on the others) | |
+| `0x00E2E8D0`, `0x00E2E950`, `0x00E2E9E0`, `0x00E2EA70`, `0x00E2EAF0`, `0x00E2EB10`, `0x00E2EB40`, `0x00E2ED00` | `NodeBlend` (and grid / ring): step children at the blend's normalised length; seek children to the same fraction (frame × child length / own length; only from the parent); current frame scaled; length of the first child; (frame, length) cached at `+0xA8`; weighted average of the children's root transforms (position + quaternion, weights summed, ≤ ε → none); the same for the (current, previous) pair | |
+| `0x00E2F020` | `NodeGridBlend` weights: each grid point's weight (`0x00E26690`) normalised by the sum; all 0 when the sum is 0 | |
+| `0x00E2F130`, `0x00E2F1B0`, `0x00E2F1E0`, `0x00E2F230`, `0x00E2F280`, `0x00E2F370` | `NodeParallel`: step children scaled by own length / the given length; cache (frame, length); seek children (only from the parent); root transforms summed (not averaged) | |
+<!-- motion-pass:end -->
