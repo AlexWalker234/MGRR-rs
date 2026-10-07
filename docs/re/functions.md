@@ -1524,6 +1524,37 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009303D0` | replaced | Havok shutdown |
 | `0x00930610` | documented | rigid attribute lookup: for key k copies a 0x30-byte record into the body cinfo (`+0x90` = value × scale, `+0x9C` = 1, `+0xA0`, `+0xA8`, `+0x94`, `+0x98`, `+0xAC`, `+0xB0`) (caller `0x009FDB60`) |
 
+### `MeshCut_*` mesh cutting
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x0096FD00` | documented | `MeshCut` work reset (buffers `+0x58` / `+0x60` freed, two sub-arrays, bone 0xFFF) |
+| `0x00971230` | documented | `MeshCut` mesh-part work clear |
+| `0x009712C0` | documented | `MeshCut` part buffers: n × 16-byte vertices `+0x38`, n flags `+0x48`, two m × 8 index buffers `+0x4C` / `+0x50` (on the given heap) |
+| `0x00971CB0` | documented | box corner k: centre + Σ axis_i × half-extent_i × sign table `DAT_01651B88` (8 × 3 signs) |
+| `0x00971ED0` | documented | part bind: bone `+0x38` (−1 → none) → its matrix block `+0x34` and the bone's world matrix (`0x00A06EC0`) into `+0x10`; for a skinned part (`+0x24`) state 2 and a 0x24-byte bone record (bone 0xFFF default) |
+| `0x00972E10` | documented | free a cut mesh's buffers and its 0x70-byte part entries |
+| `0x00973570` | documented | world OBB of a mesh box: centre / axes through the bone matrix, axis lengths × the box's half extents (`+0x30..+0x38`), axes normalised ((0,1,0) fallback) |
+| `0x00973720` | documented | closest point on a box face (corner + two edges, clamped to the edge lengths) to a point; 0 for a degenerate face |
+| `0x00973A70` | documented | cutter reach on a box: the 8 corners (`0x00971CB0`), then for each of the 6 faces (index table `DAT_01887C14`) the face point nearest the cutter's centre (`+0x80`), taken into the cutter's frame (`+0x40`) — inside when within the radius `+0xD0` |
+| `0x00973B50` | documented | box vs cutter: the box's OBB against the cut plane (`0x00D91DC0`, `+0xB0`) and the cutter's sphere (centre `+0x80`, radius `+0xD0`, `0x00D91D90`), then the face test `0x00973A70` → 2 (cut), 1 (the plane crosses it but the cutter misses), 0 |
+| `0x00973C00` | documented | same tests as `0x00973B50`, returns 1 when cut |
+| `0x00973FF0` | documented | free a cut mesh part (vertex / flag / index buffers, bone record, sub-meshes) |
+| `0x009740F0` | documented | bind a WMB batch to a cut part: vertex group `+0x20`, vertices from `+0x28`, indices from `+0x30`, counts `+0x2C` / `+0x34`; checks every index is within the batch ("index out of range" `DAT_01651BEC`); skinned → buffers (`0x009712C0`) |
+| `0x009745B0` | documented | free a cut result (vertex / index buffers, the two pieces' work) |
+| `0x00974720` | documented | cut box record clear (bone 0xFFF, id −1) |
+| `0x009748A0` | documented | box test (`0x00973C00`) against the box's bone (`+0x38`, −1 = the model) |
+| `0x00974900` | documented | box cut state (caller `0x00A1C430`): no cutter → state 3; else `0x00973B50` into `+0x20` / `+0x24` with the box's bone; true when state 2 |
+| `0x009749C0` | documented | box test when the cutter is set (caller `0x00A1A480`) |
+| `0x009749E0` | documented | free a box record's work |
+| `0x00974A40` | documented | reset a cut box (record freed) |
+| `0x00974AA0` | documented | init a cut box from the `CutInfo` box (index, vertex / index ranges by `+0x3C`, bone) |
+| `0x00974AE0` | documented | reset a cut box and its owner |
+| `0x009793A0` | documented | `MeshCut` piece record clear |
+| `0x00979550` | documented | `MeshCut` loop record clear |
+| `0x00979970` | documented | `MeshCut` cap work free |
+| `0x0097CFE0` | documented | `MeshCut` piece work free (two sides of three sub-arrays) |
+
 ### Debris manager (12 owner slots of 0xB0 bytes, `DebrisHandleList` nodes of 0x28), `DebrisExplodeParameter`
 
 | Address | Status | What it does |
@@ -1550,6 +1581,14 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009406A0` | documented | all slots: cut-model debris vfunc +0xC8(arg) (activate) (caller `0x00BD2570`) |
 | `0x009408B0` | documented | Blade Mode end (caller `0x00BD2570`): every debris of every slot: without `selfExplode` or the Zangeki flag → explode now; else by mass: ≤ `weightThreshold` → life 5 s and queued (`+0x14`), heavier → queued to explode (`+0x18`); each gets an order number and a delay rand × `selfExplodeAddInterval` + `selfExplodeInterval` |
 | `0x00940A60` | documented | all slots: `+0xA0` and each debris `+0x928` = arg |
+| `0x00940B10` | documented | all slots: explode every debris (`0x005D9490`) of slots not held (`+0x24` held → clear the handle's done flag) (callers: Zangeki execute `0x00BD2570`, `0x00535800`, ..) |
+| `0x00940C10` | documented | Blade Mode exit: every slot: debris transforms from the player's `+0x20` frame (`0x0093F7A0`) and a 2 s life (`0x0093F1B0`) |
+| `0x00941450` | documented | the owner's slot: set every debris's transform (`0x005D85C0`) (callers in `0x00870F80`..) |
+| `0x00941570` | documented | the owner's slot: each object of class `0x01BE9C78` gets `+0xBFC` = arg (callers: the gut `0x00C5F540`, `0x00AE11F0`) |
+| `0x00941600` | documented | the owner's slot: each object of class `0x01BE9C78` gets `+0xC00` = arg (caller `0x00C5ABE0`) |
+| `0x00941A90` | documented | `DebrisHandleList::addHandle`: the first handle sets the slot up from the object (`+0x83C` owner id, class `+0x4BC`, `0x0093E4F0` parameters, timers, the room, the centre (`0x005D9B40` for debris, else `+0x40`)); later ones add `addFrame` to the wait up to `waitFrame`, and a new class resets it; the handle (with its room and the cut-request flag) is appended (vfunc +8, "no blank, failure" when full); then `+0x80` = 30 frames and every debris's age `+0x884` reset unless faded / overridden; `+8` = 300 under `0x00D466F0` |
+| `0x00942E00` | documented | add a debris handle to the manager (~14 callers, the cut code `0x00ACEB90`, `0x00A964F0`, ..): its owner id `+0x83C` picks the slot with that id not closed (`+0xA4`), else the first empty slot; marks the slot's id in the 12-entry list |
+| `0x009432A0` | documented | collect the handles of the owner's slot into an array (caller `0x00AE11F0`) |
 
 ### DRInfo damage levels (`DamageRigidList`: `Lv0`..`Lv4`, `ColList`, `MeshList`, `Command`)
 
@@ -1645,7 +1684,48 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00938050` | documented | is the id in the list, else ask vfunc +8 |
 | `0x009398E0` | documented | end of the current request (callers: the game over `0x00C29A50`, `0x00593860`, `0x009AF8A0`, `0x009B4730`): by its kind clears the lock set it took (10 / 0x32 / 0x14 / 0x3C → A, 11 / 0x33 / 0x15 / 0x3D → B, 12 / 0x34 / 0x16 / 0x3E → C, 0x17 / 0x3F → D, 0x18 → A + D bits, 2 / 0x1E..0x22 / 0x46..0x48 → bit 20 plus A..D, 5 → E; kinds other than 4 / 5 also clear `DAT_01BEA060` bit 18); stores the request id / kind, then resets the work and the 16 requests |
 
-### Item object helpers (`It*`, callers in `0x0094xxxx` / `0x009Bxxxx`)
+### Model drawing helpers (LOD, visibility, shadow cascades, camera-occlusion fade, bone palettes)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00A10850` | documented | LOD pick: when the screen size > 30° and the model's LOD-off distance `+0xC` (× `+0x14` first time) is passed → −1 (hidden), unless `DAT_01B7B39C` bit 11; else the first of the three thresholds (`+0`..`+8`) the screen size is under, with 10 % hysteresis around the current LOD, capped at `+0x1C` |
+| `0x00A10920` | documented | screen size of a model: radius / (tan(fov/2) × distance) × 100 from the camera (`+0x1B0`), then the LOD (`0x00A10850`, 0.872); forced to the camera's level when given |
+| `0x00A10A00` | documented | visibility: in the view frustum (sphere `0x00DE5710` or box `0x00DE58E0` by flag 4 of `+0x364`), and far (≥ 40 m) flag; skipped with `DAT_01B7B39C` bit 29 |
+| `0x00A10AE0` | documented | shadow-cascade mask: for models that cast (`+0x364` bit 1): cascades whose volume the bounds touch are cleared from the mask; small far models skipped (radius ≤ 1 beyond 40 m, ≤ 10 beyond 120 m) |
+| `0x00A10CF0` | documented | world bounds: centre through the matrix, half extents as \/axis\/ sums (box) or the transformed radius |
+| `0x00A10ED0` | documented | player occlusion box: around the target position ±0.35, +0.9 / −0.85 (camera mode 1) or around the player root ±0.42, +0.45 / −0.85 |
+| `0x00A10F90` | documented | see-through test: the camera → player segment against the model's visible meshes' boxes (flag bit 0) under the sphere test; 1 when it passes through one |
+| `0x00A11250` | documented | camera-occlusion fade: target alpha `+4` when the player is hidden by the model (box or mesh tests), else 1; the current `+0` steps 0.05 a frame toward it, clamped 0..1 |
+| `0x00A11350` | documented | upload a bone's matrix to the palette (`0x00F91FC0`, and the previous one `0x00F92020`) |
+| `0x00A113F0` | documented | VS constant c24 (4 regs) = the bone matrix (`+0x8E` × 0x40) × the matrix `DAT_01F6C830`, written only when changed (`0x00F994A0` / `0x00F995E0`) |
+| `0x00A11460` | documented | VS constant c20 = the bone matrix × `DAT_01F6C7F0` (as `0x00A113F0`) |
+| `0x00A114D0` | documented | per-draw matrices by flags: 4 → c16 the world matrix, 2 → c20, 1 → c24 |
+| `0x00A11540` | documented | per-draw light index: when the model's light slot (`+0xB0` → `+0xC8`) changes: c195 / c199 (VS) from the light table `DAT_01B85D00` / `DAT_01B85D80`, or c189 / c190 (VS and PS) when `DAT_01BE5550`; zeros for none; then sampler states reset and the draw list (`0x00A07EB0`) |
+| `0x00A118E0` | documented | `cMeshBase` batch free (texture refs `+0x4FC`, `+0x4F4`) |
+| `0x00A11970` | documented | `cMeshBase` batch init from a WMB batch: material (`0x00FAB380`), vertex / index setup (`0x00A08100`, `0x00A082C0`); flags `+0x51C`: 0x10 when more than 2 bone sets, 1 for skinned formats, 0x2000 / 0x1000 from the batch flags, 0x8000, 0x20; draw state `+0x518` |
+| `0x00A11B90` | documented | `cMeshBase` destructor body (colours to 1, buffers freed) |
+| `0x00A11BE0` | documented | set every batch's alpha `+0x504` (0 when hidden, 1) |
+| `0x00A11C60` | documented | attach a model to a parent bone: the bone by id (`0x00A06DE0`; 0xFFF without a skeleton) → `+0x334` (warns `DAT_0165C8A8` for a missing bone), stores the id `+0x368` (~18 callers) |
+| `0x00A11D20` | documented | create the model's batches (0x560 bytes each) from the WMB's batch list |
+| `0x00A11E20` | documented | create the model's meshes (`cMesh`, 0x70 bytes: colours 1) from the WMB's mesh list, link to the batches |
+| `0x00A11F50` | documented | `cMesh` destructor (array form too) |
+| `0x00A12010` | documented | copy another model's pose (bone count must match): matrices `+0xB0` / `+0xF0`, every bone (`0x00A074D0`), flag 0x10000 |
+| `0x00A12110` | documented | share another model's skeleton (`+0x360`) and re-attach |
+| `0x00A12210` | documented | bone by id: index from the id table (`0x00A06DE0`) → the 0xB0-byte bone record (`+0x350`), or 0 (~1100 callers) |
+| `0x00A12290` | documented | bone by id (second copy, ~40 callers) |
+| `0x00A12310` | documented | forward to `0x00A07870` (set bone pose; callers: the cut code `0x00ACEE90`, Raiden) |
+| `0x00A12750` | documented | allocate the model's draw records: max(LOD counts) + shadow count × 0x44 bytes (`+0x474`), `+0x364` bit 0 when it has shadow meshes |
+| `0x00A12890` | documented | copy draw state from another model (the cut source → a piece): pose (`0x00A12010`), materials (`0x00A0A770`), camera alpha `+0x45C` / rate `+0x460`, anisotropy `+0x340`, matching meshes' flags / colours, the 0xD8-byte block `+0x374`, LOD bytes, flags 0x1000000 / 0x400000, the per-mesh timers `+0x450` |
+| `0x00A12B20` | documented | read the model's `param` BXM: `DistRate0`..`2` (`+0x180`..`+0x188`), `LostDistRate` (`+0x18C`), `ShadowLOD` (`+0x473`), `HemisphereNo` (`+0x43C`), `ShadowCast` (`0x00A0BA60`), `CamAlpha` (flag 0x100000), `CamAlphaRate` (default 0.3, `+0x460`), `InstallationFixed` (flag 0x2000000), `UseCullAABB` (flag 4), `EventLight` (`+0x444`), `AnisotropicType` 0 / 1 / 2 → 1 / 2 / 4 |
+| `0x00A13040` | documented | model draw update: lights (`0x00A2DEE0` / `0x00A2DC20`), draw constants (LOD-off distance default 1000), shadow light slot, light-buffer (`0x00FAC700` / `7D0`), each batch's time (`0x00A08810`, double speed with `DAT_01BEA064` bit 14 + `DAT_01BEA060` bit 30) and texture swap 0xC, per-mesh timers +0.1 (or +0.01) a frame |
+| `0x00A13340` | documented | set every batch's alpha (1, or 0 when hidden) (~12 callers) |
+| `0x00A13390` | documented | model radius: the largest axis length of its matrix (min `DAT_01651B14`) × the WMB radius `+0x30`; −1 without a WMB (callers incl. the debris score `0x005D8650`) |
+| `0x00A134E0` | documented | model visibility pass: bounds (`0x00A10CF0`), LOD (`0x00A10920`), frustum (`0x00A10A00`), shadow cascades unless flags; flag 0x40000 when hidden by the object's own flags |
+| `0x00A135C0` | documented | camera-occlusion fade pass: copies a parent's alpha, or runs `0x00A11250` when `CamAlpha` (rate from the camera `+0x74`, or 2.0) |
+| `0x00A13F90` | documented | draw permission by object id class: 0x1xxxx / 0x2xxxx / 0x5xxxx by `DAT_01BEA09C` bits 30 / 29 / 27; 0x300xx by option 11, 0x30100.. by option 2; 0xDxxxx bit 19; 0xFxxxx option 13; others options 5 / 3 (`0x009CEF70`) |
+| `0x00A14100` | documented | move finished objects (no owner or flag 2 of `+0x4C8`) to the free list (lock-free push, counters) |
+
+### Items (`cItem*` possessions and stage drops, the item objects `It*`)
 
 | Address | Status | What it does |
 |---|---|---|
@@ -1658,6 +1738,167 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005E9780` | documented | item 0x70200 colour by kind: looks the kind up in the 23-entry table `DAT_01645190` (kind, RGBA8) and sets the mesh-1 colour `+0x80`..`+0x8C` |
 | `0x005E9F50` | documented | item set data `+0x874`: hashes 0x0D92BB0F / 0x4CBFDA41 tint the mesh named at `0x01645164` (0.392, 1, 0.914), 0x23A6F56D / 0x3855170F (0.98, 0.667, 0.235); item 0x70200: hash 0x263B6DAE → mesh-1 colour white, 0x513C5D38 → (0.4, 0.267, 0.2) |
 | `0x005EA350` | documented | item 0x70200 mesh-1 colour: white when `0x00D46780`, (0.4, 0.267, 0.2) when `0x00D467A0` |
+| `0x00944D60` | documented | item: `+0x26D8` = 1, `+0x26D4` = 0, vfunc +0x320(1/60), vfunc +0x220(1.0) (caller `0x00C104B0`) |
+| `0x00944DA0` | documented | same as `0x00944D60` |
+| `0x00944DE0` | documented | same as `0x00944D60` |
+| `0x009452B0` | documented | first listed item with flag 0x200 and a value: its value, or 0 when flag 0x10 (then `0x00938DB0` on its `+0x4C`) (caller `0x00B7C5B0`) |
+| `0x00948180` | documented | hide and delete every object of a kind within a radius of a point (`0x00A81540`), then mark the debris pending (`0x0093DB80`) |
+| `0x009484D0` | documented | use the first item with flag 0x1000 (caller `0x00B7C5B0`, ..): its object's vfunc +0x324, body flag 1 off (`0x005E2DD0`), clears objects within 3 m of the player (`0x00948180`), its owner vfunc +0x114 |
+| `0x009491E0` | documented | `cItemBase` +0: name "cItemBase" |
+| `0x009491F0` | documented | `cItemBase` +8: empty |
+| `0x00949200` | documented | `cItemBase` +0xC: empty |
+| `0x00949290` | documented | copy the 0x48-byte item description into `+8`, then vfunc +8 |
+| `0x00949590` | documented | `cItemStageDrop` +0x18: with an object, set its position (`0x00A7CE90`) |
+| `0x00949650` | documented | `cItemStageDropChip` +0x20: empty |
+| `0x00949660` | documented | `cItemStageDropChip` +0x18: store a 16-byte vector at `+0xA0` |
+| `0x009496E0` | documented | `cItemPossessionBase` +0: name |
+| `0x009496F0` | documented | `cItemPossessionBase` +0x10: base name "cItemBase" |
+| `0x00949700` | documented | `cItemPossessionBase` +0x48: returns 0 |
+| `0x00949710` | documented | `cItemPossessionBase` +0x4C: returns 0 |
+| `0x00949720` | documented | `cItemPossessionBase` +0x50: returns 0 |
+| `0x00949770` | documented | count getter `+0x54` (caller `0x00B876D0`) |
+| `0x00949780` | documented | `cItemPossessionBase` +8: max `+0x58` = description `+0x10` |
+| `0x00949790` | documented | `cItemPossessionBase` +0x14: max `+0x58` |
+| `0x009497A0` | documented | `cItemPossessionBase` +0x30: use: if vfunc +0x44 (empty) is false, consume (vfunc +0x24) |
+| `0x009497D0` | documented | `cItemPossessionBase` +0x34: same as +0x30 |
+| `0x00949800` | documented | `cItemPossessionBase` +0x38: same as +0x30 |
+| `0x00949830` | documented | `cItemPossessionBase` +0x3C: returns 0 |
+| `0x00949840` | documented | `cItemPossessionBase` +0x40: returns 0 |
+| `0x00949850` | documented | `cItemPossessionBase` +0x2C: full (max ≤ count) |
+| `0x00949870` | documented | `cItemPossessionBase` +0x44: empty (flag 0x10000) |
+| `0x009498B0` | documented | `cItemPossessionBase` +0x54: add to the count, clamped to the max |
+| `0x00949910` | documented | `cItemPossessionWeaponGun` +0: name |
+| `0x00949920` | documented | `cItemPossessionWeaponGun` +0x10: base name |
+| `0x00949970` | documented | `cItemPossessionWeaponGun` +8: from the description: max `+0x58` (`+0x10`), magazine `+0x60` (`+0x40`), reload `+0x6C` (`+0x3C`), hard-mode magazine `+0x64` (`+0x44`); loaded / reserve 0 |
+| `0x009499A0` | documented | `cItemPossessionWeaponGun` +0x30 fire: reload when the magazine `+0x68` is empty, then −1 (0 → fail) |
+| `0x009499E0` | documented | `cItemPossessionWeaponGun` +0x40 reload: moves min(reload amount, reserve `+0x5C`) into the magazine |
+| `0x00949A20` | documented | `cItemPossessionWeaponGun` +0x48: magazine |
+| `0x00949A30` | documented | `cItemPossessionWeaponGun` +0x4C: magazine + reserve |
+| `0x00949A40` | documented | `cItemPossessionWeaponGun` +0x50: max (`+0x64` when `DAT_01BEA024` = 12, else `+0x60`) |
+| `0x00949A60` | documented | `cItemPossessionWeaponGun` +0x20: reserve − n (min 0) |
+| `0x00949A80` | documented | `cItemPossessionWeaponGun` +0x28: reserve = n (clamped to +0x50), magazine 0 |
+| `0x00949AB0` | documented | `cItemPossessionWeaponGun` +0x3C: has reserve |
+| `0x00949AC0` | documented | `cItemPossessionWeaponGun` +0x54: reserve + n (clamped), reload when empty |
+| `0x00949B00` | documented | `cItemPossessionWeaponGun` +0x2C: full (max ≤ magazine + reserve) |
+| `0x00949B40` | documented | `cItemPossessionWeaponGranade` +0: name |
+| `0x00949B50` | documented | `cItemPossessionWeaponGranade` +0x10: base name |
+| `0x00949BA0` | documented | `cItemPossessionWeaponGranade` +8: max `+0x58` (`+0x10`), hard max `+0x5C` (`+0x44`) |
+| `0x00949BC0` | documented | `cItemPossessionWeaponGranade` +0x14: max (`+0x5C` when `DAT_01BEA024` = 11) |
+| `0x00949BE0` | documented | `DAT_01DC08B0` = not `DAT_01BEA094` bit 18 (caller `0x0094DB50`) |
+| `0x00949C40` | documented | `cItemPossessionCure` +0x14: max (`+0x60` when `DAT_01BEA024` = 10) |
+| `0x00949C60` | documented | `cItemPossessionCure` +8: max `+0x58` (`+0x10`), cure `+0x5C` (`+0x38`), hard max `+0x60` (`+0x44`) |
+| `0x0094A8E0` | documented | kind 8 → 11, 9 → 0, else 20 |
+| `0x0094AA20` | documented | item hash → message id for the get display (0x3855170F 0x7D, 0x4CBFDA41 0x7E, 0x0D92BB0F 0x73, 0x23A6F56D 0x74, 0x5E77DF51 0x78, 0x6F2396E8 0x7F, 0x2A5686E6 0x70, 0x4B211EB7 0x71, 0x3800CB76..0x2250063D 0x69..0x6F, 0x1E2EEB96 0x96, 0x18BA9938 0x97, 0x53E64A9D 0x98, 0x154B4AAB 0x99, 0x6929DB00 0x9A, 0x36F036E1 / 0x75D75FE5 / 0x2C88CE8D / 0x49096F56 / 0x263B6DAE / 0x513C5D38 0x90, else 0x76) |
+| `0x0094BB80` | documented | is the id in the 11-entry table `DAT_0164FA8C` |
+| `0x0094BBD0` | documented | collectible bit n set: hashes 0x15E901D6 (`DAT_01B6F3A0`), 0x6F2396E8 (`DAT_01B6F3B4`), 0x75D75FE5 (`DAT_01B6F3B0`), 0xDEADBEEF (`DAT_01B6F3B8`), 0x3855170F (`DAT_01B758A8`) |
+| `0x0094BC80` | documented | count of collected bits for those hashes (20 / 30 / 20 / 5 / 32 bits) |
+| `0x0094BDE0` | documented | unlock message on count: 0xDEADBEEF (MIB) 1 / 3 / 5 → `MIB_01` / `03` / `05`; 0x6F2396E8 (left arms) 1 / 2 / 3 / 10 / 20 / 30 → `LEFT_ARM_NN` (`0x0093B4A0`) |
+| `0x0094BFE0` | documented | find a key in a 16-pair table (returns the pair) |
+| `0x0094C150` | documented | count of set bits in the save words of an item kind (by difficulty flags `0x00D46780` / `0x00D467A0`) |
+| `0x0094C290` | documented | `cItemPossessionWeaponHeatKnife` +0: name |
+| `0x0094C2A0` | documented | `cItemPossessionWeaponHeatKnife` +0x10: base name |
+| `0x0094C2F0` | documented | `cItemPossessionWeaponHeatKnife` +0x1C: +3 (clamped); the get message with the gained count and `core_se_sys_item_get` |
+| `0x0094C360` | documented | `cItemPossessionWeaponHeatKnife` +0x18: same as +0x1C |
+| `0x0094C820` | documented | RTTI test for class `0x01B35390` (item object) |
+| `0x0094C8B0` | documented | RTTI test for class `0x01B353C0` (viscera item) |
+| `0x0094C9A0` | documented | new `cItemPossessionWeaponHeatKnife` (0x5C bytes) |
+| `0x0094C9D0` | documented | new `cItemPossessionWeaponGranade` (0x60 bytes) |
+| `0x0094CD30` | documented | `cItemBase` destructor (deletes its object `+0x50`) |
+| `0x0094CDE0` | documented | `cItemStageDrop` +0: name |
+| `0x0094CDF0` | documented | `cItemStageDrop` +0x10: base name |
+| `0x0094CE00` | documented | `cItemStageDrop` +0x20: empty |
+| `0x0094CE10` | documented | `cItemStageDrop` +0x2C: empty |
+| `0x0094CE50` | documented | `cItemStageDrop` +0xC update: the object follows its room; state from the object (vfunc +0x300: 1 = lying) sets flag 0x100; the attached effect `+0x60` follows at the offset `+0x70`; below y = −1000 → gone (flag 1); the life `+0x58` counts down at the world rate unless flag 0x4000 / `DAT_01BEA094` bit 9 / not lying, else reset from the description `+0x10` |
+| `0x0094D060` | documented | `cItemStageDrop` +0x14: flag 0x100 unless the object (by RTTI cast) reports state 1 |
+| `0x0094D0D0` | documented | `cItemStageDrop` +0x24: start the item object's wander (`0x005E88C0`) for class `0x01B35398` |
+| `0x0094D120` | documented | `cItemStageDrop` +8: set the item data on its object (`0x005E9F50`) |
+| `0x0094D160` | documented | `cItemStageDropInstant` constructor (flags 0x1100, life from `DAT_01B37448`) |
+| `0x0094D1B0` | documented | `cItemStageDropInstant` +0: name |
+| `0x0094D1C0` | documented | `cItemStageDropInstant` +0x10: base name |
+| `0x0094D200` | documented | `cItemStageDropInstant` +0x2C: with the source flag bit 29, `+0x94` = 1 and `+0x90` = source `+0x54` |
+| `0x0094D230` | documented | `cItemStageDropCollectable` constructor |
+| `0x0094D280` | documented | `cItemStageDropCollectable` +0: name |
+| `0x0094D290` | documented | `cItemStageDropCollectable` +0x10: base name |
+| `0x0094D2D0` | documented | `cItemStageDropCollectable` set kind `+0x90` and colour (`0x005E9780`) |
+| `0x0094D320` | documented | `cItemStageDropCollectable` +0x2C: kind from the source `+0x5C`, colour |
+| `0x0094D380` | documented | `cItemStageDropChip` +0x1C: `0x005E8A00` on its object |
+| `0x0094D3C0` | documented | `cItemStageDropViscera` constructor (`+0xA0` = −1) |
+| `0x0094D420` | documented | `cItemStageDropViscera` +0: name |
+| `0x0094D430` | documented | `cItemStageDropViscera` +0x10: base name |
+| `0x0094D440` | documented | `cItemStageDropViscera` +0x2C: empty |
+| `0x0094D480` | documented | `cItemStageDropViscera` +0xC: the object follows its room, flag 0x100 unless lying, gone below y = −1000 |
+| `0x0094D510` | documented | `cItemStageDropViscera` +0x24: the viscera splash (`0x005EB860`) on its object |
+| `0x0094D560` | documented | `cItemStageDropViscera` +0x28: when not touched (`0x005E9460`), the item get display (`0x00CBB410`) with the message of `0x0094AA20` |
+| `0x0094D7D0` | documented | `cItemPossessionBase` destructor |
+| `0x0094D820` | documented | `cItemPossessionBase` +0x1C: +1 (clamped); get message and `core_se_sys_item_get` |
+| `0x0094D870` | documented | `cItemPossessionBase` +0x18: +n (clamped); get message and SE |
+| `0x0094D8D0` | documented | possession +0x24: −1, empty flag at 0 |
+| `0x0094D8F0` | documented | possession +0x20: −n, empty flag at 0 |
+| `0x0094D910` | documented | possession +0x28: count = n (clamped), empty flag when 0 |
+| `0x0094D950` | documented | `cItemPossessionWeaponGun` destructor |
+| `0x0094D9A0` | documented | `cItemPossessionWeaponGun` +0x44: magazine empty |
+| `0x0094D9B0` | documented | `cItemPossessionWeaponGun` +0x1C: reserve +1 (clamped); get message and SE |
+| `0x0094DA00` | documented | `cItemPossessionWeaponGun` +0x18: reserve + n (clamped); get message and SE |
+| `0x0094DA60` | documented | `cItemPossessionWeaponGranade` destructor |
+| `0x0094DAE0` | documented | `cItemPossessionCure` +0: name |
+| `0x0094DAF0` | documented | `cItemPossessionCure` +0x10: base name |
+| `0x0094DB00` | documented | `cItemPossessionCure` destructor |
+| `0x0094DB50` | documented | `cItemPossessionCure` +0x30 use: with a count and the player: 0x0D92BB0F (electrolyte) → energy +table[difficulty] at `+0x3C` (`0x00BE8310`, `core_se_sys_item_electro_repair`); 0x23A6F56D (repair) → life +table[difficulty] (`0x00B94770`, `core_se_sys_item_repair`, `DAT_01DC08B0`, the HUD vfunc +0x70); consumes one (difficulty index `DAT_01B76230`, or `0x009C4BF0` in phases 0xE00..0xE20 / `0x00D46710`) |
+| `0x0094DCB0` | documented | `cItemPossessionCure` +0x34 use (auto): repair → life + table `+0x14`; electrolyte → energy + `+0x3C`; consumes one |
+| `0x0094DE20` | documented | `cItemPossessionCure` +0x38 use: repair → life + table `+0x28` |
+| `0x0094E140` | documented | roll a drop from a rate table (by set slot or by key): rand 0..99 over the entries' (rate u16, item u16, variant) list; the item (`0x0094DF20`) unless that collectible is already taken |
+| `0x0094E250` | documented | free a rate table's entries |
+| `0x0094E3E0` | documented | mark a set item taken (`+0x4C` bit 0); with bit 31 record its id in the first free save slot (`DAT_01B7592C`, 16 slots) |
+| `0x0094E550` | documented | clear a set item's pending flags; mark it bit 4 when it had none |
+| `0x0094E5E0` | documented | find a possession by its id `+0x10` (~27 callers) |
+| `0x0094EA60` | documented | collectible bit test (`0x0094BBD0`) |
+| `0x0094EA80` | documented | collectible count (`0x0094BC80`) |
+| `0x0094EA90` | documented | collectible count and unlock messages under the item lock |
+| `0x0094EC70` | documented | set a collectible bit (the save words of `0x0094BBD0`), save dirty (`0x009C8C00`) |
+| `0x0094F090` | documented | item get display slot: refresh the 30-frame timer of the item's slot or take a free one (8 slots) |
+| `0x0094F1B0` | documented | `cItemStageDropCollectableDlc` constructor (flags 0x5100) |
+| `0x0094F460` | documented | set a collectible bit per difficulty (hashes 0x15E901D6, 0x263B6DAE, 0x513C5D38, 0x3855170F, 0x4CBFDA41), save dirty |
+| `0x0094F600` | documented | `cItemPossessionWeaponHeatKnife` destructor |
+| `0x0094FB10` | documented | erase one entry from a pointer array |
+| `0x0094FC20` | documented | erase one entry from a pointer array |
+| `0x00950090` | documented | `cItemStageDrop` destructor |
+| `0x009500F0` | documented | `cItemStageDrop` +0x28: the get display (`0x00CBB410`, 0xF00) unless a hard-difficulty set item flag 0x40000 says shown |
+| `0x00950190` | documented | `cItemStageDropInstant` destructor |
+| `0x009501D0` | documented | `cItemStageDropInstant` +0x1C pick-up: the possession of the same id, if not full: kind 7 → +count `+0x44`, else +1; `core_se_sys_item_get`, display slot, object hidden, gone; set items marked taken |
+| `0x00950280` | documented | `cItemStageDropCollectable` destructor |
+| `0x009502C0` | documented | `cItemStageDropChip` +0xC update: spawns its `InfoChip` object at `+0xA0` once (with a flag `+0xB4` for class `0x01B3539C`), then flag 0x100 unless lying; gone when the object is |
+| `0x009503E0` | documented | `cItemStageDropViscera` destructor |
+| `0x00950640` | documented | release a rate table by id (refcount; freed at 0) |
+| `0x00950A70` | documented | register a stage drop in the item manager (at 64 drops the oldest taken one is deleted first) |
+| `0x009517C0` | documented | save the possessions' counts into the 11 / 9 / 7-entry table (`DAT_01BEA030` 8 / 9 / other: VR / DLC / story), −1 for none |
+| `0x00951C80` | documented | new possession from a description: kind 0 gun (0x70), 2 cure (0x68, table `DAT_01B37458`), 14 heat knife (0x154B4AAB) or grenade, else base (0x5C) |
+| `0x00951D60` | documented | set a collectible bit under the item lock |
+| `0x00951DA0` | documented | item ground filter: accepts a body without a phantom unless its owner is of the classes `0x009F9480` / `94A0` / `9460` / `94C0` |
+| `0x00952A10` | documented | spawn a viscera drop: the object (`0x00A82090`) and its `cItemStageDropViscera` |
+| `0x00952B90` | documented | spawn a collectable drop: object and `cItemStageDropCollectable` |
+| `0x00952C50` | documented | spawn an instant drop |
+| `0x00952D00` | documented | spawn a collectable drop (no position) |
+| `0x00952E60` | documented | spawn a DLC collectable drop |
+| `0x00952F10` | documented | spawn a plain `cItemStageDrop` |
+| `0x00953180` | documented | `cItemStageDropCollectable` +0x1C pick-up: SE; 0x3855170F (left arm?) → player `0x00B7CA60` and display 4, 0x4CBFDA41 → display 5; sets its collectible bit, display slot; 0x75D75FE5 shows the count (display 3); gone; set items marked taken |
+| `0x00953290` | documented | `cItemStageDropChip` constructor (10-entity array, flags 0x1100) |
+| `0x00953340` | documented | `cItemStageDropChip` +0: name |
+| `0x00953350` | documented | `cItemStageDropChip` +0x10: base name |
+| `0x00953360` | documented | `cItemStageDropChip` +0x28: empty |
+| `0x00953370` | documented | `cItemStageDropChip` +0x14: empty |
+| `0x00953AA0` | documented | load one rate table BXM and add it |
+| `0x00953D30` | documented | save the possessions (`0x009517C0` into `DAT_01B758AC`) |
+| `0x00953D50` | documented | rebuild the possessions from the saved counts |
+| `0x00953E30` | documented | add one of an item to the possessions (creating it), under the lock |
+| `0x009544A0` | documented | new `cItemStageDropChip` |
+| `0x009544C0` | documented | `cItemStageDrop` +0x1C pick-up: the possession: if not full +1, else (outside phase lists `0x00A4A350`) BP for its value; display, SE, hidden, gone; set items marked taken; phase 0x220's 0x2A5686E6 sets flag 0x57 and `P220_DANBO` |
+| `0x009546D0` | documented | `cItemStageDropChip` destructor |
+| `0x00954780` | documented | load a rate table by id (refcount) |
+| `0x00954980` | documented | rebuild the possessions and copy the 32 saved words to `DAT_018869D0` |
+| `0x00955810` | documented | spawn item 0x7F9878C5 (below 20 drops; not when `DAT_01BEA094` bit 25) (caller `0x00AC5D00`) |
+| `0x00957480` | documented | drop an item from a rate table at a point (caller `0x00A98EE0`): ground found within 2..10 m (`0x009568F0`, "ItemDropCheck") + 0.5 m; rolled item → `core_se_sys_item_drop`, the drop object, its room / owner, kind 8 / 5 variants |
+| `0x00957930` | documented | drop viscera at a point (callers `0x00AC9650`, `0x00AC5D00`): "VisceraCheck" ground; kind 1 → 0x5E77DF51, else 0x36F036E1; SE, the drop, the object's splash vfunc +0x30C |
+| `0x00957BD0` | documented | drop a collectable (caller `0x00ACF6E0`) unless its bit is taken: "CollectableCheck", SE, the drop with its variant |
 
 ### Other functions in these ranges
 
@@ -1694,5 +1935,21 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00932F40` | documented | motion `SeTrack` sound: the object resolves the event (vfunc +0xBC); flag 0x80 → stop; else post at the bone with the surface switch `RigidAttrTypes` from the foot's ground contact (vfunc +0xF4) |
 | `0x009330F0` | documented | camera shake request with a default length `DAT_01BEA264` when negative |
 | `0x009335E0` | documented | effect attach work constructor (bone 0xFFF, id 0xFFFF, identity matrix) |
+| `0x0095C6A0` | documented | `vsprintf_s` into an 8-byte buffer |
+| `0x0095CAC0` | documented | the player's `0x00BDA140` value (0 without a player) |
+| `0x0095CC20` | documented | the player's `0x00BDA140` value (0 without a player) (caller `0x0095FC60`) |
+| `0x0095DF90` | documented | erase a 12-byte (handle, timer, flag) entry from the list at `+0x1B4`, returns the next |
+| `0x0095E0D0` | documented | erase a 12-byte entry from the list at `+0x1C0` |
+| `0x0095E1B0` | documented | append a 0x40-byte record (two keys, two vectors) to a fixed array |
+| `0x0095E440` | documented | add an object handle to the watch list `+0x1B4` (timer −1) unless listed |
+| `0x0095E530` | documented | watch list `+0x1B4` step: drops dead handles, counts each live one up by the world rate; 0 once one reached 1500 frames |
+| `0x0095E690` | documented | add an object handle to the watch list `+0x1C0` |
+| `0x0095E780` | documented | watch list `+0x1C0` step (as `0x0095E530`) |
+| `0x0095E950` | documented | store (a, b, vector, vector) in the 0x40-byte table `+0x864`, replacing the same (a, b) |
+| `0x0095EA40` | documented | for each of three listeners of kind 0x13: store the record (`0x0095E950`) |
+| `0x0095F000` | documented | forward a record to the listeners when the manager `DAT_01B37560` is active (caller `0x00A5C570`) |
+| `0x0095F140` | documented | watch every gut object (ids 0x40501, 0x40520) in list `+0x1B4`; 1 when any |
+| `0x0095F260` | documented | watch every gut object in list `+0x1C0` |
+| `0x0095F380` | documented | count the objects of ids 0x2C300, 0x2C330, 0x21010, 0x2C310 (from the 128-entity query `0x00C50000`) into `+0x34` |
 
 <!-- ray-dc end -->

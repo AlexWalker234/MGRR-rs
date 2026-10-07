@@ -854,21 +854,21 @@
 0x005E7680	documented	Blade engine: Enemy debris
 0x005E81E0	translated	items (enemy drops)
 0x005E8280	translated	items (enemy drops)
-0x005E86C0	documented	Blade engine: Item object helpers
+0x005E86C0	documented	Blade engine: Items
 0x005E86F0	translated	items (enemy drops)
-0x005E88C0	documented	Blade engine: Item object helpers
-0x005E8A00	documented	Blade engine: Item object helpers
-0x005E8A40	documented	Blade engine: Item object helpers
-0x005E8F90	documented	Blade engine: Item object helpers
+0x005E88C0	documented	Blade engine: Items
+0x005E8A00	documented	Blade engine: Items
+0x005E8A40	documented	Blade engine: Items
+0x005E8F90	documented	Blade engine: Items
 0x005E8FC0	translated	items (enemy drops)
 0x005E9110	partial	items (enemy drops)
 0x005E9430	translated	items (enemy drops)
-0x005E9460	documented	Blade engine: Item object helpers
+0x005E9460	documented	Blade engine: Items
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x005E9780	documented	Blade engine: Item object helpers
-0x005E9F50	documented	Blade engine: Item object helpers
+0x005E9780	documented	Blade engine: Items
+0x005E9F50	documented	Blade engine: Items
 0x005EA150	partial	items (enemy drops)
-0x005EA350	documented	Blade engine: Item object helpers
+0x005EA350	documented	Blade engine: Items
 0x005EB6A0	partial	items (enemy drops)
 0x005EB7E0	translated	items (enemy drops)
 0x005EB860	partial	items (enemy drops)
@@ -1977,211 +1977,211 @@
 0x009406A0	documented	Blade engine: Debris manager
 0x009408B0	documented	Blade engine: Debris manager
 0x00940A60	documented	Blade engine: Debris manager
-0x00940B10	not started	
-0x00940C10	not started	
-0x00941450	not started	
-0x00941570	not started	
-0x00941600	not started	
-0x00941A90	not started	
-0x00942E00	not started	
-0x009432A0	not started	
-0x00944D60	not started	
-0x00944DA0	not started	
-0x00944DE0	not started	
-0x009452B0	not started	
-0x00948180	not started	
-0x009484D0	not started	
-0x009491E0	not started	
-0x009491F0	not started	
-0x00949200	not started	
-0x00949290	not started	
-0x00949590	not started	
-0x00949650	not started	
-0x00949660	not started	
-0x009496E0	not started	
-0x009496F0	not started	
-0x00949700	not started	
-0x00949710	not started	
-0x00949720	not started	
-0x00949770	not started	
-0x00949780	not started	
-0x00949790	not started	
-0x009497A0	not started	
-0x009497D0	not started	
-0x00949800	not started	
-0x00949830	not started	
-0x00949840	not started	
-0x00949850	not started	
-0x00949870	not started	
-0x009498B0	not started	
-0x00949910	not started	
-0x00949920	not started	
-0x00949970	not started	
-0x009499A0	not started	
-0x009499E0	not started	
-0x00949A20	not started	
-0x00949A30	not started	
-0x00949A40	not started	
-0x00949A60	not started	
-0x00949A80	not started	
-0x00949AB0	not started	
-0x00949AC0	not started	
-0x00949B00	not started	
-0x00949B40	not started	
-0x00949B50	not started	
-0x00949BA0	not started	
-0x00949BC0	not started	
-0x00949BE0	not started	
-0x00949C40	not started	
-0x00949C60	not started	
-0x0094A8E0	not started	
-0x0094AA20	not started	
+0x00940B10	documented	Blade engine: Debris manager
+0x00940C10	documented	Blade engine: Debris manager
+0x00941450	documented	Blade engine: Debris manager
+0x00941570	documented	Blade engine: Debris manager
+0x00941600	documented	Blade engine: Debris manager
+0x00941A90	documented	Blade engine: Debris manager
+0x00942E00	documented	Blade engine: Debris manager
+0x009432A0	documented	Blade engine: Debris manager
+0x00944D60	documented	Blade engine: Items
+0x00944DA0	documented	Blade engine: Items
+0x00944DE0	documented	Blade engine: Items
+0x009452B0	documented	Blade engine: Items
+0x00948180	documented	Blade engine: Items
+0x009484D0	documented	Blade engine: Items
+0x009491E0	documented	Blade engine: Items
+0x009491F0	documented	Blade engine: Items
+0x00949200	documented	Blade engine: Items
+0x00949290	documented	Blade engine: Items
+0x00949590	documented	Blade engine: Items
+0x00949650	documented	Blade engine: Items
+0x00949660	documented	Blade engine: Items
+0x009496E0	documented	Blade engine: Items
+0x009496F0	documented	Blade engine: Items
+0x00949700	documented	Blade engine: Items
+0x00949710	documented	Blade engine: Items
+0x00949720	documented	Blade engine: Items
+0x00949770	documented	Blade engine: Items
+0x00949780	documented	Blade engine: Items
+0x00949790	documented	Blade engine: Items
+0x009497A0	documented	Blade engine: Items
+0x009497D0	documented	Blade engine: Items
+0x00949800	documented	Blade engine: Items
+0x00949830	documented	Blade engine: Items
+0x00949840	documented	Blade engine: Items
+0x00949850	documented	Blade engine: Items
+0x00949870	documented	Blade engine: Items
+0x009498B0	documented	Blade engine: Items
+0x00949910	documented	Blade engine: Items
+0x00949920	documented	Blade engine: Items
+0x00949970	documented	Blade engine: Items
+0x009499A0	documented	Blade engine: Items
+0x009499E0	documented	Blade engine: Items
+0x00949A20	documented	Blade engine: Items
+0x00949A30	documented	Blade engine: Items
+0x00949A40	documented	Blade engine: Items
+0x00949A60	documented	Blade engine: Items
+0x00949A80	documented	Blade engine: Items
+0x00949AB0	documented	Blade engine: Items
+0x00949AC0	documented	Blade engine: Items
+0x00949B00	documented	Blade engine: Items
+0x00949B40	documented	Blade engine: Items
+0x00949B50	documented	Blade engine: Items
+0x00949BA0	documented	Blade engine: Items
+0x00949BC0	documented	Blade engine: Items
+0x00949BE0	documented	Blade engine: Items
+0x00949C40	documented	Blade engine: Items
+0x00949C60	documented	Blade engine: Items
+0x0094A8E0	documented	Blade engine: Items
+0x0094AA20	documented	Blade engine: Items
 0x0094AC80	partial	items (enemy drops)
 0x0094B1F0	translated	items (enemy drops)
 0x0094B3D0	translated	items (enemy drops)
 0x0094B5E0	translated	items (enemy drops)
-0x0094BB80	not started	
-0x0094BBD0	not started	
-0x0094BC80	not started	
-0x0094BDE0	not started	
-0x0094BFE0	not started	
-0x0094C150	not started	
-0x0094C290	not started	
-0x0094C2A0	not started	
-0x0094C2F0	not started	
-0x0094C360	not started	
+0x0094BB80	documented	Blade engine: Items
+0x0094BBD0	documented	Blade engine: Items
+0x0094BC80	documented	Blade engine: Items
+0x0094BDE0	documented	Blade engine: Items
+0x0094BFE0	documented	Blade engine: Items
+0x0094C150	documented	Blade engine: Items
+0x0094C290	documented	Blade engine: Items
+0x0094C2A0	documented	Blade engine: Items
+0x0094C2F0	documented	Blade engine: Items
+0x0094C360	documented	Blade engine: Items
 0x0094C5A0	replaced	Rust std collections / allocators
 0x0094C600	replaced	Rust std collections / allocators
-0x0094C820	not started	
-0x0094C8B0	not started	
-0x0094C9A0	not started	
-0x0094C9D0	not started	
+0x0094C820	documented	Blade engine: Items
+0x0094C8B0	documented	Blade engine: Items
+0x0094C9A0	documented	Blade engine: Items
+0x0094C9D0	documented	Blade engine: Items
 0x0094CB90	translated	items (enemy drops)
-0x0094CD30	not started	
-0x0094CDE0	not started	
-0x0094CDF0	not started	
-0x0094CE00	not started	
-0x0094CE10	not started	
-0x0094CE50	not started	
-0x0094D060	not started	
-0x0094D0D0	not started	
-0x0094D120	not started	
-0x0094D160	not started	
-0x0094D1B0	not started	
-0x0094D1C0	not started	
-0x0094D200	not started	
-0x0094D230	not started	
-0x0094D280	not started	
-0x0094D290	not started	
-0x0094D2D0	not started	
-0x0094D320	not started	
-0x0094D380	not started	
-0x0094D3C0	not started	
-0x0094D420	not started	
-0x0094D430	not started	
-0x0094D440	not started	
-0x0094D480	not started	
-0x0094D510	not started	
-0x0094D560	not started	
-0x0094D7D0	not started	
-0x0094D820	not started	
-0x0094D870	not started	
-0x0094D8D0	not started	
-0x0094D8F0	not started	
-0x0094D910	not started	
-0x0094D950	not started	
-0x0094D9A0	not started	
-0x0094D9B0	not started	
-0x0094DA00	not started	
-0x0094DA60	not started	
-0x0094DAE0	not started	
-0x0094DAF0	not started	
-0x0094DB00	not started	
-0x0094DB50	not started	
-0x0094DCB0	not started	
-0x0094DE20	not started	
+0x0094CD30	documented	Blade engine: Items
+0x0094CDE0	documented	Blade engine: Items
+0x0094CDF0	documented	Blade engine: Items
+0x0094CE00	documented	Blade engine: Items
+0x0094CE10	documented	Blade engine: Items
+0x0094CE50	documented	Blade engine: Items
+0x0094D060	documented	Blade engine: Items
+0x0094D0D0	documented	Blade engine: Items
+0x0094D120	documented	Blade engine: Items
+0x0094D160	documented	Blade engine: Items
+0x0094D1B0	documented	Blade engine: Items
+0x0094D1C0	documented	Blade engine: Items
+0x0094D200	documented	Blade engine: Items
+0x0094D230	documented	Blade engine: Items
+0x0094D280	documented	Blade engine: Items
+0x0094D290	documented	Blade engine: Items
+0x0094D2D0	documented	Blade engine: Items
+0x0094D320	documented	Blade engine: Items
+0x0094D380	documented	Blade engine: Items
+0x0094D3C0	documented	Blade engine: Items
+0x0094D420	documented	Blade engine: Items
+0x0094D430	documented	Blade engine: Items
+0x0094D440	documented	Blade engine: Items
+0x0094D480	documented	Blade engine: Items
+0x0094D510	documented	Blade engine: Items
+0x0094D560	documented	Blade engine: Items
+0x0094D7D0	documented	Blade engine: Items
+0x0094D820	documented	Blade engine: Items
+0x0094D870	documented	Blade engine: Items
+0x0094D8D0	documented	Blade engine: Items
+0x0094D8F0	documented	Blade engine: Items
+0x0094D910	documented	Blade engine: Items
+0x0094D950	documented	Blade engine: Items
+0x0094D9A0	documented	Blade engine: Items
+0x0094D9B0	documented	Blade engine: Items
+0x0094DA00	documented	Blade engine: Items
+0x0094DA60	documented	Blade engine: Items
+0x0094DAE0	documented	Blade engine: Items
+0x0094DAF0	documented	Blade engine: Items
+0x0094DB00	documented	Blade engine: Items
+0x0094DB50	documented	Blade engine: Items
+0x0094DCB0	documented	Blade engine: Items
+0x0094DE20	documented	Blade engine: Items
 0x0094DF20	translated	items (enemy drops)
 0x0094DFD0	translated	items (enemy drops)
-0x0094E140	not started	
-0x0094E250	not started	
-0x0094E3E0	not started	
-0x0094E550	not started	
-0x0094E5E0	not started	
-0x0094EA60	not started	
-0x0094EA80	not started	
-0x0094EA90	not started	
+0x0094E140	documented	Blade engine: Items
+0x0094E250	documented	Blade engine: Items
+0x0094E3E0	documented	Blade engine: Items
+0x0094E550	documented	Blade engine: Items
+0x0094E5E0	documented	Blade engine: Items
+0x0094EA60	documented	Blade engine: Items
+0x0094EA80	documented	Blade engine: Items
+0x0094EA90	documented	Blade engine: Items
 0x0094EAF0	translated	items (enemy drops)
-0x0094EC70	not started	
-0x0094F090	not started	
-0x0094F1B0	not started	
+0x0094EC70	documented	Blade engine: Items
+0x0094F090	documented	Blade engine: Items
+0x0094F1B0	documented	Blade engine: Items
 0x0094F200	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F210	not R-00	class not created in R-00 (other chapters / DLC)
 0x0094F2A0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0094F460	not started	
-0x0094F600	not started	
+0x0094F460	documented	Blade engine: Items
+0x0094F600	documented	Blade engine: Items
 0x0094F760	replaced	Rust std collections / allocators
 0x0094F790	replaced	Rust std collections / allocators
 0x0094F820	replaced	Rust std collections / allocators
 0x0094F850	replaced	Rust std collections / allocators
-0x0094FB10	not started	
-0x0094FC20	not started	
+0x0094FB10	documented	Blade engine: Items
+0x0094FC20	documented	Blade engine: Items
 0x0094FE80	translated	enemies
-0x00950090	not started	
-0x009500F0	not started	
-0x00950190	not started	
-0x009501D0	not started	
-0x00950280	not started	
-0x009502C0	not started	
-0x009503E0	not started	
+0x00950090	documented	Blade engine: Items
+0x009500F0	documented	Blade engine: Items
+0x00950190	documented	Blade engine: Items
+0x009501D0	documented	Blade engine: Items
+0x00950280	documented	Blade engine: Items
+0x009502C0	documented	Blade engine: Items
+0x009503E0	documented	Blade engine: Items
 0x00950420	translated	items (enemy drops)
-0x00950640	not started	
+0x00950640	documented	Blade engine: Items
 0x00950700	translated	items (enemy drops)
 0x009508B0	partial	items (enemy drops)
-0x00950A70	not started	
-0x009517C0	not started	
+0x00950A70	documented	Blade engine: Items
+0x009517C0	documented	Blade engine: Items
 0x00951970	translated	enemies
-0x00951C80	not started	
-0x00951D60	not started	
-0x00951DA0	not started	
+0x00951C80	documented	Blade engine: Items
+0x00951D60	documented	Blade engine: Items
+0x00951DA0	documented	Blade engine: Items
 0x009520F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00952130	not R-00	class not created in R-00 (other chapters / DLC)
 0x00952510	replaced	Rust std collections / allocators
 0x00952560	replaced	Rust std collections / allocators
 0x00952810	replaced	Rust std collections / allocators
-0x00952A10	not started	
-0x00952B90	not started	
-0x00952C50	not started	
-0x00952D00	not started	
+0x00952A10	documented	Blade engine: Items
+0x00952B90	documented	Blade engine: Items
+0x00952C50	documented	Blade engine: Items
+0x00952D00	documented	Blade engine: Items
 0x00952DB0	partial	items (enemy drops)
-0x00952E60	not started	
-0x00952F10	not started	
-0x00953180	not started	
-0x00953290	not started	
-0x00953340	not started	
-0x00953350	not started	
-0x00953360	not started	
-0x00953370	not started	
+0x00952E60	documented	Blade engine: Items
+0x00952F10	documented	Blade engine: Items
+0x00953180	documented	Blade engine: Items
+0x00953290	documented	Blade engine: Items
+0x00953340	documented	Blade engine: Items
+0x00953350	documented	Blade engine: Items
+0x00953360	documented	Blade engine: Items
+0x00953370	documented	Blade engine: Items
 0x00953680	translated	items (enemy drops)
 0x00953960	translated	items (enemy drops)
-0x00953AA0	not started	
-0x00953D30	not started	
-0x00953D50	not started	
-0x00953E30	not started	
-0x009544A0	not started	
-0x009544C0	not started	
-0x009546D0	not started	
-0x00954780	not started	
-0x00954980	not started	
+0x00953AA0	documented	Blade engine: Items
+0x00953D30	documented	Blade engine: Items
+0x00953D50	documented	Blade engine: Items
+0x00953E30	documented	Blade engine: Items
+0x009544A0	documented	Blade engine: Items
+0x009544C0	documented	Blade engine: Items
+0x009546D0	documented	Blade engine: Items
+0x00954780	documented	Blade engine: Items
+0x00954980	documented	Blade engine: Items
 0x00954A90	partial	items (enemy drops)
 0x00955380	translated	items (enemy drops)
-0x00955810	not started	
+0x00955810	documented	Blade engine: Items
 0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
-0x00957480	not started	
+0x00957480	documented	Blade engine: Items
 0x00957640	partial	items (enemy drops)
 0x009577E0	partial	items (enemy drops)
-0x00957930	not started	
-0x00957BD0	not started	
+0x00957930	documented	Blade engine: Items
+0x00957BD0	documented	Blade engine: Items
 0x0095A420	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A430	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A440	not R-00	class not created in R-00 (other chapters / DLC)
@@ -2193,61 +2193,61 @@
 0x0095A5F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A780	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095A7D0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095C6A0	not started	
+0x0095C6A0	documented	Blade engine: Other functions in these ranges
 0x0095C990	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095C9D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CA40	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095CAC0	not started	
+0x0095CAC0	documented	Blade engine: Other functions in these ranges
 0x0095CB30	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095CBA0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095CC20	not started	
-0x0095DF90	not started	
-0x0095E0D0	not started	
-0x0095E1B0	not started	
+0x0095CC20	documented	Blade engine: Other functions in these ranges
+0x0095DF90	documented	Blade engine: Other functions in these ranges
+0x0095E0D0	documented	Blade engine: Other functions in these ranges
+0x0095E1B0	documented	Blade engine: Other functions in these ranges
 0x0095E3E0	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095E440	not started	
-0x0095E530	not started	
+0x0095E440	documented	Blade engine: Other functions in these ranges
+0x0095E530	documented	Blade engine: Other functions in these ranges
 0x0095E630	not R-00	class not created in R-00 (other chapters / DLC)
-0x0095E690	not started	
-0x0095E780	not started	
-0x0095E950	not started	
-0x0095EA40	not started	
-0x0095F000	not started	
+0x0095E690	documented	Blade engine: Other functions in these ranges
+0x0095E780	documented	Blade engine: Other functions in these ranges
+0x0095E950	documented	Blade engine: Other functions in these ranges
+0x0095EA40	documented	Blade engine: Other functions in these ranges
+0x0095F000	documented	Blade engine: Other functions in these ranges
 0x0095F110	replaced	Rust std collections / allocators
-0x0095F140	not started	
-0x0095F260	not started	
-0x0095F380	not started	
+0x0095F140	documented	Blade engine: Other functions in these ranges
+0x0095F260	documented	Blade engine: Other functions in these ranges
+0x0095F380	documented	Blade engine: Other functions in these ranges
 0x0095FA90	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095FC60	not R-00	class not created in R-00 (other chapters / DLC)
-0x0096FD00	not started	
-0x00971230	not started	
-0x009712C0	not started	
-0x00971CB0	not started	
-0x00971ED0	not started	
-0x00972E10	not started	
-0x00973570	not started	
-0x00973720	not started	
-0x00973A70	not started	
-0x00973B50	not started	
-0x00973C00	not started	
-0x00973FF0	not started	
-0x009740F0	not started	
-0x009745B0	not started	
-0x00974720	not started	
-0x009748A0	not started	
-0x00974900	not started	
-0x009749C0	not started	
-0x009749E0	not started	
-0x00974A40	not started	
-0x00974AA0	not started	
-0x00974AE0	not started	
+0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
+0x00971230	documented	Blade engine: MeshCut_* mesh cutting
+0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971ED0	documented	Blade engine: MeshCut_* mesh cutting
+0x00972E10	documented	Blade engine: MeshCut_* mesh cutting
+0x00973570	documented	Blade engine: MeshCut_* mesh cutting
+0x00973720	documented	Blade engine: MeshCut_* mesh cutting
+0x00973A70	documented	Blade engine: MeshCut_* mesh cutting
+0x00973B50	documented	Blade engine: MeshCut_* mesh cutting
+0x00973C00	documented	Blade engine: MeshCut_* mesh cutting
+0x00973FF0	documented	Blade engine: MeshCut_* mesh cutting
+0x009740F0	documented	Blade engine: MeshCut_* mesh cutting
+0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974720	documented	Blade engine: MeshCut_* mesh cutting
+0x009748A0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974900	documented	Blade engine: MeshCut_* mesh cutting
+0x009749C0	documented	Blade engine: MeshCut_* mesh cutting
+0x009749E0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974A40	documented	Blade engine: MeshCut_* mesh cutting
+0x00974AA0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00976700	partial	Enemy cutting: pieces → main piece
 0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
 0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
-0x009793A0	not started	
-0x00979550	not started	
-0x00979970	not started	
-0x0097CFE0	not started	
+0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
+0x00979550	documented	Blade engine: MeshCut_* mesh cutting
+0x00979970	documented	Blade engine: MeshCut_* mesh cutting
+0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00980110	not started	
 0x009804B0	not started	
 0x009809A0	not started	
@@ -2624,42 +2624,42 @@
 0x00A10300	translated	Enemy cutting: CutInfo / box states
 0x00A10470	translated	Enemy cutting: CutInfo / box states
 0x00A105C0	translated	Enemy cutting: CutInfo / box states
-0x00A10850	not started	
-0x00A10920	not started	
-0x00A10A00	not started	
-0x00A10AE0	not started	
-0x00A10CF0	not started	
-0x00A10ED0	not started	
-0x00A10F90	not started	
-0x00A11250	not started	
-0x00A11350	not started	
-0x00A113F0	not started	
-0x00A11460	not started	
-0x00A114D0	not started	
-0x00A11540	not started	
-0x00A118E0	not started	
-0x00A11970	not started	
-0x00A11B90	not started	
-0x00A11BE0	not started	
-0x00A11C60	not started	
-0x00A11D20	not started	
-0x00A11E20	not started	
-0x00A11F50	not started	
-0x00A12010	not started	
-0x00A12110	not started	
-0x00A12210	not started	
-0x00A12290	not started	
-0x00A12310	not started	
-0x00A12750	not started	
-0x00A12890	not started	
-0x00A12B20	not started	
-0x00A13040	not started	
-0x00A13340	not started	
-0x00A13390	not started	
-0x00A134E0	not started	
-0x00A135C0	not started	
-0x00A13F90	not started	
-0x00A14100	not started	
+0x00A10850	documented	Blade engine: Model drawing helpers
+0x00A10920	documented	Blade engine: Model drawing helpers
+0x00A10A00	documented	Blade engine: Model drawing helpers
+0x00A10AE0	documented	Blade engine: Model drawing helpers
+0x00A10CF0	documented	Blade engine: Model drawing helpers
+0x00A10ED0	documented	Blade engine: Model drawing helpers
+0x00A10F90	documented	Blade engine: Model drawing helpers
+0x00A11250	documented	Blade engine: Model drawing helpers
+0x00A11350	documented	Blade engine: Model drawing helpers
+0x00A113F0	documented	Blade engine: Model drawing helpers
+0x00A11460	documented	Blade engine: Model drawing helpers
+0x00A114D0	documented	Blade engine: Model drawing helpers
+0x00A11540	documented	Blade engine: Model drawing helpers
+0x00A118E0	documented	Blade engine: Model drawing helpers
+0x00A11970	documented	Blade engine: Model drawing helpers
+0x00A11B90	documented	Blade engine: Model drawing helpers
+0x00A11BE0	documented	Blade engine: Model drawing helpers
+0x00A11C60	documented	Blade engine: Model drawing helpers
+0x00A11D20	documented	Blade engine: Model drawing helpers
+0x00A11E20	documented	Blade engine: Model drawing helpers
+0x00A11F50	documented	Blade engine: Model drawing helpers
+0x00A12010	documented	Blade engine: Model drawing helpers
+0x00A12110	documented	Blade engine: Model drawing helpers
+0x00A12210	documented	Blade engine: Model drawing helpers
+0x00A12290	documented	Blade engine: Model drawing helpers
+0x00A12310	documented	Blade engine: Model drawing helpers
+0x00A12750	documented	Blade engine: Model drawing helpers
+0x00A12890	documented	Blade engine: Model drawing helpers
+0x00A12B20	documented	Blade engine: Model drawing helpers
+0x00A13040	documented	Blade engine: Model drawing helpers
+0x00A13340	documented	Blade engine: Model drawing helpers
+0x00A13390	documented	Blade engine: Model drawing helpers
+0x00A134E0	documented	Blade engine: Model drawing helpers
+0x00A135C0	documented	Blade engine: Model drawing helpers
+0x00A13F90	documented	Blade engine: Model drawing helpers
+0x00A14100	documented	Blade engine: Model drawing helpers
 0x00A14200	not started	
 0x00A14400	not started	
 0x00A14650	not started	
