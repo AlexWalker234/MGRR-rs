@@ -14,16 +14,37 @@ use mgrr_cut::{slice, CapStyle, CutMesh, FrontFace, Plane, SliceOptions};
 use rapier3d::prelude::RigidBodyHandle;
 use std::sync::Arc;
 
-/// Most pieces alive at once (DEVIATION, inferred: the exe's limits come
-/// from its 30 MB cut work heap and object pools, not traced).
-pub const MAX_PIECES: usize = 96;
-/// Pieces smaller than this (largest extent, metres) are not cut again.
+/// Most pieces alive at once: the debris handle list's capacity
+/// (`lib::StaticArray<DebrisHandleList::_DebrisHandleNode,400>`). The exe
+/// also refuses a debris body when its heap has less than 0x100000 bytes
+/// (`0x005D9950`) or 786432 (`0x00923FF0`), not modelled.
+pub const MAX_PIECES: usize = 400;
+/// Pieces smaller than this (largest extent, metres) are not cut again
+/// (*inferred*: the exe's `MeshCut` limits were not traced).
 pub const MIN_PIECE_SIZE: f32 = 0.08;
 /// Speed the two halves of a cut are pushed apart along the plane normal
-/// (m/s, inferred).
+/// (m/s, inferred; enemies' cut pieces, `crate::combat`).
 pub const SEPARATION_SPEED: f32 = 0.9;
 /// Speed added along the blade's swing (m/s, inferred).
 pub const SWING_SPEED: f32 = 0.6;
+
+/// The debris's push when it becomes a free body (`0x005E1870`): an impulse
+/// of −mass × (n.x, 0.2 n.y, n.z), `n` = the mean of its cut faces' normals
+/// (`0x005D95E0`, outward from the piece; (0, 1, 0) without faces) — the
+/// piece moves 1 m/s away from the cut sideways, 0.2 m/s along y. Skipped
+/// for objects `0x20141` and while its placement phantom touches something
+/// (DEVIATION: the phantom test is not ported).
+pub const CUT_PUSH_Y: f32 = 0.2;
+
+/// Seconds a debris lives (`0x005D9DB0`: 10, 15 or 30 by `DAT_01B6EFD4`;
+/// 3 for `0xD0428` / `0xD5035` / `0xD0438` or in phase `0x170`). *Inferred*:
+/// the setting at 0 (10 s), its writer was not traced.
+pub const DEBRIS_LIFE: f32 = 10.0;
+/// Its last seconds fade it out (`0x005DDA00`: alpha 1 − (age − (life − 2)) ×
+/// 0.5), its collisions off once the alpha is at most 0.8 (*inferred*:
+/// flags 1 / 2 of `0x0091ADF0`), removed at the end of its life.
+pub const DEBRIS_FADE: f32 = 2.0;
+pub const DEBRIS_SOLID_ALPHA: f32 = 0.8;
 
 /// A piece of a cut object.
 #[derive(Component)]
@@ -38,6 +59,20 @@ pub struct Piece {
     /// How many cuts made it.
     pub generation: u32,
     pub fixed: bool,
+    /// Seconds of world time since it became a body (`+0x884`).
+    pub age: f32,
+    /// Its collisions are off (fading).
+    pub ghost: bool,
+}
+
+impl Piece {
+    /// The debris's alpha (`0x005DDA00`).
+    pub fn alpha(&self) -> f32 {
+        if self.fixed {
+            return 1.0;
+        }
+        (1.0 - (self.age - (DEBRIS_LIFE - DEBRIS_FADE)) * 0.5).clamp(0.0, 1.0)
+    }
 }
 
 /// Bevy mesh of one surface of a cut mesh (WMB clockwise winding rewound
@@ -119,7 +154,7 @@ pub fn spawn_piece(
         let Some(m) = surface_mesh(&mesh, si) else { continue };
         commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
     }
-    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed });
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false });
     Some(e)
 }
 
@@ -183,6 +218,47 @@ pub fn separation(cmd: &CutCommand, parent: (Vec3, Vec3)) -> [(Vec3, Vec3); 2] {
     // A little spin about the cut line so the halves tip apart (inferred).
     let axis = n.cross(cmd.swing).normalize_or_zero() * 0.8;
     [(parent.0 + push + swing, parent.1 + axis), (parent.0 - push + swing * 0.5, parent.1 - axis * 0.5)]
+}
+
+/// `0x005E1870`'s push for the two halves (above / below `cmd.plane`) as
+/// velocity changes: the above half's cut face looks along −normal, so it
+/// moves along +normal (y scaled by 0.2), the below half the other way.
+pub fn cut_push(cmd: &CutCommand) -> [Vec3; 2] {
+    let n = cmd.plane.normal;
+    let v = Vec3::new(n.x, CUT_PUSH_Y * n.y, n.z);
+    [v, -v]
+}
+
+/// The cutter `Pl001c` (`pl/pl001c.dat`; vtable `0x0166713C`): placed at the
+/// cut's plane matrix (`0x00BB9F50` → `0x00B93000` → `0x005EE330`, turned
+/// 90° about the plane's normal), it plays `0000` (bone `0xFFE` turning
+/// half a turn about the normal in 20 frames) and its `AttackTrack` shape 3
+/// (No 52, `Size` 10 × 0.5 × 0.3 at (0, 0, 0.5), frames 4..16) sends every
+/// entity it touches the cut (`0x005EFBF0`: the plane matrix, 3.0, 30°, the
+/// cut mode). Here: a disc of `CUTTER_RADIUS` in the plane. DEVIATION
+/// (*inferred*): the sweep's angular window is not reproduced (the whole
+/// disc counts) and the shape is taken as a box of half extents `Size` (as
+/// `crate::combat`); the 3.0 / 30° of the request are not used (their
+/// reader was not traced).
+pub const CUTTER_RADIUS: f32 = 10.0;
+
+impl CutCommand {
+    /// The cutter's disc reaches the bounds `b` (the plane passes through
+    /// them, their nearest point within the disc).
+    pub fn in_cutter(&self, b: (Vec3, Vec3)) -> bool {
+        let (lo, hi) = b;
+        let c = (lo + hi) * 0.5;
+        let e = (hi - lo) * 0.5;
+        let n = self.plane.normal;
+        let r = e.x * n.x.abs() + e.y * n.y.abs() + e.z * n.z.abs();
+        if self.plane.distance(c).abs() > r {
+            return false;
+        }
+        let closest = self.origin.clamp(lo, hi);
+        let off = closest - self.origin;
+        let in_plane = off - n * off.dot(n);
+        in_plane.length() <= CUTTER_RADIUS
+    }
 }
 
 /// Whether the half `mesh` (world transform `m`) keeps the object's base:

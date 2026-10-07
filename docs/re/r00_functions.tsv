@@ -794,13 +794,13 @@
 0x005D93C0	not started	
 0x005D93F0	not started	
 0x005D9490	not started	
-0x005D95E0	not started	
+0x005D95E0	partial	Blade Mode cutter / debris: mean cut-face normal
 0x005D97E0	not started	
 0x005D9950	not started	
 0x005D9A30	not started	
 0x005D9B40	not started	
 0x005D9D00	not started	
-0x005D9DB0	not started	
+0x005D9DB0	translated	Blade Mode cutter / debris: debris life
 0x005DBB10	not started	
 0x005DBB40	not started	
 0x005DBB60	not started	
@@ -813,12 +813,14 @@
 0x005DC290	not started	
 0x005DC340	not started	
 0x005DD9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x005DDA00	not started	
+0x005DDA00	partial	Blade Mode cutter / debris: BehaviorDebrisBase update
+0x005DDE10	partial	Blade Mode cutter / debris: BehaviorDebrisObject update
 0x005DE320	not started	
-0x005DF3A0	not started	
+0x005DF3A0	partial	Blade Mode cutter / debris: BehaviorDebrisBase startup
+0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
 0x005E1730	not started	
 0x005E1820	not started	
-0x005E1870	not started	
+0x005E1870	partial	Blade Mode cutter / debris: debris activation push
 0x005E2C20	not started	
 0x005E2C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E2DD0	not started	
@@ -877,14 +879,19 @@
 0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
+0x005EDD30	partial	Blade Mode cutter / debris: Pl001c startup
 0x005EE210	not started	
 0x005EE240	not started	
 0x005EE270	not started	
 0x005EE2A0	not started	
 0x005EE2D0	not started	
 0x005EE300	not started	
-0x005EE330	not started	
+0x005EE330	translated	Blade Mode cutter / debris: blade: arm the cutter
 0x005EE3D0	not started	
+0x005EE4D0	partial	Blade Mode cutter / debris: Pl001c action 1
+0x005EFA10	not started	Blade Mode cutter / debris: Pl001c hit callback
+0x005EFB40	partial	Blade Mode cutter / debris: Pl001c update
+0x005EFBF0	partial	Blade Mode cutter / debris: Pl001c attack volumes
 0x005F1330	not started	
 0x005F4370	not started	
 0x005F4730	not started	
@@ -1674,7 +1681,7 @@
 0x00918920	not started	
 0x00918990	not started	
 0x00918B10	not started	
-0x00918D40	not started	
+0x00918D40	replaced	Blade Mode cutter / debris: apply linear impulse
 0x00918EC0	not started	
 0x009190D0	not started	
 0x00919270	not started	
@@ -1732,7 +1739,7 @@
 0x00921280	not started	
 0x009234E0	not started	
 0x00923500	not started	
-0x00923FF0	not started	
+0x00923FF0	partial	Blade Mode cutter / debris: debris body build
 0x00925920	not started	
 0x009262F0	not started	
 0x009277E0	not started	
@@ -2234,6 +2241,8 @@
 0x00974A40	not started	
 0x00974AA0	not started	
 0x00974AE0	not started	
+0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
+0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
 0x009793A0	not started	
 0x00979550	not started	
 0x00979970	not started	
@@ -2711,12 +2720,14 @@
 0x00A1A330	not started	
 0x00A1A400	not started	
 0x00A1A480	not started	
+0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
 0x00A1ABE0	not started	
 0x00A1AC70	not started	
 0x00A1AD60	not started	
 0x00A1AF00	not started	
 0x00A1B020	not started	
 0x00A1B0B0	not started	
+0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
 0x00A1BD80	not started	
 0x00A1BDD0	not started	
 0x00A1BEF0	not started	
@@ -2724,6 +2735,10 @@
 0x00A1C110	not started	
 0x00A1C2F0	not started	
 0x00A1C430	not started	
+0x00A1C5B0	not started	Blade Mode cutter / debris: ModelCutCtrl_callCutFaceEffect
+0x00A1C790	not started	Blade Mode cutter / debris: cut faces → effects / parents
+0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
+0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	not started	
 0x00A1D280	not started	
 0x00A1D2D0	not started	
@@ -5576,7 +5591,7 @@
 0x00B92E00	not started	
 0x00B92EA0	not started	
 0x00B92F30	not started	
-0x00B93000	not started	
+0x00B93000	translated	Blade Mode cutter / debris: cut request to the blade
 0x00B93090	translated	EventQte stance choice
 0x00B930D0	not started	
 0x00B93110	not started	
@@ -5847,7 +5862,7 @@
 0x00BB9840	not started	
 0x00BB98C0	not started	
 0x00BB9B10	not started	
-0x00BB9F50	not started	
+0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
@@ -11408,7 +11423,7 @@
 0x0118E720	replaced	middleware (Havok / CRI / Wwise)
 0x0118E960	replaced	middleware (Havok / CRI / Wwise)
 0x0118EB20	replaced	middleware (Havok / CRI / Wwise)
-0x0118F7B0	replaced	middleware (Havok / CRI / Wwise)
+0x0118F7B0	replaced	Blade Mode cutter / debris: hkpRigidBodyCinfo defaults
 0x0118F980	replaced	middleware (Havok / CRI / Wwise)
 0x0118FA20	replaced	middleware (Havok / CRI / Wwise)
 0x0118FAE0	replaced	middleware (Havok / CRI / Wwise)
