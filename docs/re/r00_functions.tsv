@@ -6003,85 +6003,85 @@
 0x00BD2F70	partial	Blade Mode
 0x00BD3340	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	documented	Raiden: state type id
-0x00BD3620	not started	
-0x00BD3730	not started	
-0x00BD37F0	not started	
-0x00BD3910	not started	
-0x00BD39D0	not started	
+0x00BD3620	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD3730	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD37F0	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD3910	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD39D0	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
 0x00BD5700	partial	
-0x00BD5D10	not started	
+0x00BD5D10	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
 0x00BD6370	partial	raiden: stance unit (air 0x13E)
-0x00BD6530	not started	
-0x00BD6680	not started	
+0x00BD6530	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD6680	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD6860	partial	raiden: hold pose units (air 0x528 / 0x119)
 0x00BD6CA0	partial	raiden: ZangekiMove request (air test)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
-0x00BD6F70	not started	
-0x00BD7600	not started	
-0x00BD7640	not started	
-0x00BD9220	not started	
-0x00BD9360	not started	
-0x00BD9460	not started	
+0x00BD6F70	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD7600	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD7640	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD9220	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BD9360	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BD9460	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BD94E0	replaced	Rust std collections / allocators
-0x00BD9590	not started	
+0x00BD9590	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
-0x00BD9E50	not started	
-0x00BD9F60	not started	
+0x00BD9E50	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BD9F60	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA020	translated	raiden: Blade Mode energy state / total
 0x00BDA060	translated	items (enemy drops)
 0x00BDA140	translated	raiden: Blade Mode energy state / total
-0x00BDA170	not started	
-0x00BDA1B0	not started	
-0x00BDA230	not started	
-0x00BDA2B0	not started	
-0x00BDA2D0	not started	
+0x00BDA170	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA1B0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA230	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA2B0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA2D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA310	partial	raiden: hit callback (+0x27C0 from combat; the rest not)
-0x00BDA8A0	not started	
-0x00BDBFD0	not started	
-0x00BDC060	not started	
-0x00BDC0F0	not started	
-0x00BDC120	not started	
-0x00BDC2A0	not started	
-0x00BDC370	not started	
-0x00BDC910	not started	
-0x00BDC9E0	not started	
-0x00BDCC40	not started	
-0x00BDCEA0	not started	
-0x00BDD120	not started	
-0x00BDD2F0	not started	
+0x00BDA8A0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDBFD0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC060	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC0F0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC2A0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC370	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC910	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDC9E0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDCC40	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDCEA0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDD2F0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
-0x00BDE500	not started	
-0x00BDE5D0	not started	
-0x00BDE790	not started	
+0x00BDE500	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDE790	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
-0x00BDEB40	not started	
+0x00BDEB40	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDEE30	translated	
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
-0x00BDF590	not started	
+0x00BDF590	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BDF6E0	partial	MiddleOverJump execute (0x00BD3620 wall states not)
-0x00BDF960	not started	
-0x00BDFA10	not started	
-0x00BDFB70	not started	
-0x00BDFDF0	not started	
-0x00BE0090	not started	
-0x00BE02E0	not started	
-0x00BE03C0	not started	
-0x00BE0670	not started	
+0x00BDF960	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDFA10	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDFB70	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDFDF0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0090	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE02E0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE03C0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0670	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE08F0	translated	
 0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BE0D50	not started	
-0x00BE0E30	not started	
-0x00BE11B0	not started	
-0x00BE1300	not started	
-0x00BE1450	not started	
+0x00BE0D50	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0E30	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE11B0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE1300	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE1450	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE1500	partial	Blade Mode
 0x00BE18E0	partial	Blade Mode
 0x00BE2090	partial	event set-up
@@ -6098,17 +6098,17 @@
 0x00BE4030	partial	Blade Mode: ZangekiMove execute (blade-plane matrix not ported)
 0x00BE4C10	partial	Blade Mode
 0x00BE4D00	partial	Blade Mode
-0x00BE5120	not started	
+0x00BE5120	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE5280	partial	Blade Mode
 0x00BE5640	partial	Blade Mode
 0x00BE5C40	partial	Blade Mode
 0x00BE6000	partial	Blade Mode
-0x00BE6600	not started	
+0x00BE6600	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6620	partial	
 0x00BE6C90	replaced	Rust std collections / allocators
-0x00BE6CC0	not started	
-0x00BE6D80	not started	
-0x00BE6E90	not started	
+0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6E90	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE7F50	not started	
 0x00BE8060	not started	
 0x00BE8310	not started	
