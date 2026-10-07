@@ -376,6 +376,14 @@ pub enum Act {
     /// `WallEdgeGrabStatePl0010` From Over (0x2E) / From Below (0x2D): the
     /// grab of a wall's edge about 1 m above the feet.
     WallGrab { over: bool },
+    /// `MiddleCatLeapStatePl0010` (0x16): the climb onto a 1–2 m obstacle
+    /// within 1.5 m.
+    MiddleCatLeap,
+    /// `UnevenCliffOverJumpStatePl0010` (0x2B): the jump up a gap onto a
+    /// ledge 0.5–2 m higher.
+    UnevenCliff,
+    /// `CatLeapStatePl0010` (9): the leap at a higher ledge across a gap.
+    CatLeap,
 }
 
 impl Act {
@@ -403,6 +411,9 @@ impl Act {
             Act::Sliding => "Sliding",
             Act::WallPop => "WallPop",
             Act::WallGrab { .. } => "WallGrab",
+            Act::MiddleCatLeap => "MiddleCatLeap",
+            Act::UnevenCliff => "UnevenCliff",
+            Act::CatLeap => "CatLeap",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -421,7 +432,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -516,6 +527,8 @@ pub struct Controller {
     surf: SurfaceWork,
     /// The wall states' work.
     wall: WallWork,
+    /// The cat leaps' / uneven cliff's work.
+    leap: LeapWork,
     /// `+0x507C`: a wall pop happened this air time (cleared by Landing and
     /// the free-run state's enter).
     wall_popped: bool,
@@ -838,6 +851,50 @@ pub struct WallWork {
     pub gap: bool,
 }
 
+/// The cat leaps' and the uneven cliff's work. MiddleCatLeap: `+0x50` the
+/// next unit, `+0x60` / `+0x64` / `+0x68` record 8's thickness / height /
+/// distance, `+0x6C` the last unit runs, `+0x70` it ended. UnevenCliff:
+/// `+0x34` the next unit, `+0x38` run on, `+0x3C` a parkour ahead,
+/// `+0x40` its frame, `+0x44` / `+0x48` the y / z scales, `+0x4C` the
+/// thickness, `+0x50` the rate. CatLeap: `+0x30` / `+0x34` angle / speed,
+/// `+0x38` / `+0x3C` the last offsets, `+0x40` may land, `+0x44` in the
+/// air unit, `+0x48` the time, `+0x4C` the start height.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LeapWork {
+    pub unit: u32,
+    pub next: u32,
+    pub last: bool,
+    pub ended: bool,
+    pub height: f32,
+    pub dist: f32,
+    pub thickness: f32,
+    pub run_on: bool,
+    pub found: bool,
+    pub at: f32,
+    pub scale: Vec3,
+    pub rate: f32,
+    pub angle: f32,
+    pub speed: f32,
+    pub x: f32,
+    pub y: f32,
+    pub may_land: bool,
+    pub air: bool,
+    pub t: f32,
+    pub start_y: f32,
+    /// This frame's displacement in Raiden's frame (+Z forward).
+    pub step: Vec3,
+}
+
+/// `MiddleCatLeapStatePl0010`: `0xAD` `60a0`, `0xAE` `60a1` (scaled by the
+/// record), `0xAF` `60a2`; `0xB1` `60a5` for a record with `+0x28`.
+pub const MIDDLE_CAT_LEAP_UNITS: [u32; 4] = [0xAD, 0xAE, 0xAF, 0xB1];
+/// `UnevenCliffOverJumpStatePl0010`: `0x9E` `6060` (run-up), `0x9F` `6061`
+/// (the jump), `0xA0` `6062` / `0xA1` `6063` (landing; far side high), `0xA2`
+/// `6064` (running on).
+pub const UNEVEN_CLIFF_UNITS: [u32; 5] = [0x9E, 0x9F, 0xA0, 0xA1, 0xA2];
+/// `CatLeapStatePl0010`: `0xCA` `6025`, `0xCB` `6020`, the air `0xCC` `6021`.
+pub const CAT_LEAP_UNITS: [u32; 3] = [0xCA, 0xCB, 0xCC];
+
 /// `WallPopStatePl0010`: `0xC0` `60d0`, `0xC1` `60d1` (walls over 2 m).
 pub const WALL_POP_UNITS: [u32; 2] = [0xC0, 0xC1];
 /// `WallEdgeGrabStatePl0010`: From Over `0xC4` `60e0`, From Below `0xC5`
@@ -1049,6 +1106,7 @@ impl Controller {
             high: HighJumpWork::default(),
             surf: SurfaceWork::default(),
             wall: WallWork::default(),
+            leap: LeapWork::default(),
             wall_popped: false,
             root_off: false,
             homing: Vec3::ZERO,
@@ -2188,7 +2246,7 @@ impl Controller {
                 }
                 self.land_unit = if keep { None } else { Some(id) };
             }
-            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } => {}
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap => {}
             Act::Attack { chain, step } => {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
@@ -2956,9 +3014,9 @@ impl Controller {
 
     /// `0x00B8B610` + `0x00BB8AE0`: the parkour kind of this frame's
     /// analysis when the stick is past `kLowerLimitOfWalk` and the ninja-run
-    /// button is held; only the kinds whose state is ported (the others —
-    /// wall pop, cat leap, uneven cliff — request states the port does not
-    /// have: nothing happens, DEVIATION).
+    /// button is held; only the kinds whose state is ported (3 middle wall
+    /// pop, 7 two-stage jump, 0xC downward cliff are not; their records are
+    /// not analysed either, DEVIATION).
     fn parkour_kind(&self, pad: &PadState) -> Option<u32> {
         if !(self.moving(pad) && pad.held(action::NINJA_RUN)) {
             return None;
@@ -2974,6 +3032,9 @@ impl Controller {
                 | freerun::kind::ANYWAY_HIGH_JUMP
                 | freerun::kind::SLIDING
                 | freerun::kind::DIVE_ROLL
+                | freerun::kind::MIDDLE_CAT_LEAP
+                | freerun::kind::UNEVEN_CLIFF
+                | freerun::kind::CAT_LEAP
         )
         .then_some(k)
     }
@@ -3100,6 +3161,57 @@ impl Controller {
             return Some(Act::Land);
         }
         None
+    }
+
+    /// `MiddleCatLeapStatePl0010_enter` (`0x00BAC720`): record 8's
+    /// thickness / height / distance; `0xAD` (then `0xAF`); the collision
+    /// off. DEVIATION: a record with `+0x28` (the collidable flag, not
+    /// analysed) would play `0xB1` scaled at once.
+    fn start_middle_cat_leap(&mut self) {
+        self.set(Act::MiddleCatLeap);
+        let r = self.analysis.middle_cat;
+        self.leap = LeapWork { unit: MIDDLE_CAT_LEAP_UNITS[0], next: MIDDLE_CAT_LEAP_UNITS[2], height: r.height, dist: r.dist, thickness: r.thickness, ..Default::default() };
+        self.vault.collide = false;
+        self.play_vault_unit(MIDDLE_CAT_LEAP_UNITS[0], Vec3::ONE, 0.0);
+    }
+
+    /// `UnevenCliffOverJumpStatePl0010_enter` (`0x00BB21F0`): record 4's
+    /// height / `kBaseHeightOfUnevenCliff` and distance /
+    /// `kBaseDistanceOfUnevenCliff` scale the jump, played at 1 / the z
+    /// scale (at least 0.8); with the ledge edge under 0.5 m the jump `0x9F`
+    /// at once with the collision off, else the run-up `0x9E` (z from the
+    /// distance − 0.5); the landing `0xA1` when the far side is high and
+    /// thicker than 2 m, else `0xA0`.
+    fn start_uneven_cliff(&mut self) {
+        self.set(Act::UnevenCliff);
+        let k = &self.lib.constants;
+        let r = self.analysis.uneven;
+        let base_d = k.freerun("kBaseDistanceOfUnevenCliff", 1.5);
+        let y = r.height / k.freerun("kBaseHeightOfUnevenCliff", 1.0);
+        let near = self.analysis.edge.is_some_and(|e| e < 0.5);
+        let z = if near { r.dist / base_d } else { (r.dist - 0.5) / base_d };
+        let rate = (1.0 / z).max(0.8);
+        let next = if r.far_high && r.thickness > 2.0 { UNEVEN_CLIFF_UNITS[3] } else { UNEVEN_CLIFF_UNITS[2] };
+        self.leap = LeapWork { next, thickness: r.thickness, scale: Vec3::new(1.0, y, z), rate, ..Default::default() };
+        if near {
+            self.leap.unit = UNEVEN_CLIFF_UNITS[1];
+            self.vault.collide = false;
+            self.play_vault_unit(UNEVEN_CLIFF_UNITS[1], self.leap.scale, 0.0);
+        } else {
+            self.leap.unit = UNEVEN_CLIFF_UNITS[0];
+            self.vault.collide = true;
+            self.play_vault_unit(UNEVEN_CLIFF_UNITS[0], Vec3::ONE, 0.0);
+        }
+    }
+
+    /// `CatLeapStatePl0010_enter` (`0x00BA9690`): `0xCA`; the launch is
+    /// fixed at 50° and 17 m/s (the `0x00D83250` result it computes first is
+    /// overwritten); the start height kept. The collision stays on.
+    fn start_cat_leap(&mut self) {
+        self.set(Act::CatLeap);
+        self.leap = LeapWork { unit: CAT_LEAP_UNITS[0], angle: 50f32.to_radians(), speed: 17.0, start_y: self.body.pos.y, ..Default::default() };
+        self.vault.collide = true;
+        self.play_vault_unit(CAT_LEAP_UNITS[0], Vec3::ONE, 0.0);
     }
 
     /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
@@ -3752,6 +3864,170 @@ impl Controller {
                     }
                 }
             }
+            Act::MiddleCatLeap => {
+                // Execute (`0x00BDF590`): `0xAD`'s end → `0xAE` scaled by
+                // (distance, height, distance); `0xAE`'s end → the last unit;
+                // outside `0xAE` the wall request (100).
+                self.air_vel = Vec3::ZERO;
+                let ended = self.player.finished();
+                let mut done = false;
+                if self.leap.unit == MIDDLE_CAT_LEAP_UNITS[0] && ended {
+                    self.leap.unit = MIDDLE_CAT_LEAP_UNITS[1];
+                    let s = Vec3::new(self.leap.dist, self.leap.height, self.leap.dist);
+                    self.play_vault_unit(MIDDLE_CAT_LEAP_UNITS[1], s, 0.0);
+                } else if self.leap.unit == MIDDLE_CAT_LEAP_UNITS[1] && ended {
+                    self.leap.last = true;
+                    self.leap.unit = self.leap.next;
+                    let u = self.leap.unit;
+                    self.play_vault_unit(u, Vec3::ONE, 0.0);
+                }
+                if self.leap.unit != MIDDLE_CAT_LEAP_UNITS[1] && self.wall_request(pad, world) {
+                    done = true;
+                }
+                // Post (`0x00BCAEE0`, slot 6 `0x00BCB030`): the last unit's end:
+                // off the ground the end check, on it a parkour (100) then
+                // the ninja run / Idle (100, later: it wins); in its cancel
+                // window the parkour turn, a parkour (100) and the ninja run
+                // only (100, later).
+                if !done && self.leap.last {
+                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                    let on = ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded;
+                    if self.player.finished() || self.leap.ended {
+                        self.leap.ended = true;
+                        if on {
+                            self.dash_or_idle(pad, cam_yaw);
+                        } else if let Some(a) = self.parkour_end_check(world) {
+                            let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                            self.enter(a, pad, cam_yaw);
+                        }
+                    } else if self.cancel_frame_reached() {
+                        if let Some(t) = target_yaw {
+                            self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                        }
+                        if moving && pad.held(action::NINJA_RUN) {
+                            self.enter(Act::NinjaRun, pad, cam_yaw);
+                        } else if let Some(kind) = self.parkour_kind(pad) {
+                            self.start_over_jump(kind);
+                        }
+                    }
+                }
+            }
+            Act::UnevenCliff => {
+                // Execute (`0x00BE0E30`).
+                self.air_vel = Vec3::ZERO;
+                let ended = self.player.finished();
+                let frame = self.player.frame();
+                let mut next: Option<Act> = None;
+                if self.leap.unit == UNEVEN_CLIFF_UNITS[0] && ended {
+                    // The run-up's end: the jump at the rate, scaled, the
+                    // collision off.
+                    self.leap.unit = UNEVEN_CLIFF_UNITS[1];
+                    self.vault.collide = false;
+                    let s = self.leap.scale;
+                    self.play_vault_unit(UNEVEN_CLIFF_UNITS[1], s, 0.0);
+                } else if self.leap.unit == UNEVEN_CLIFF_UNITS[1] && ended {
+                    // The jump's end: the landing, or `0xA2` running on.
+                    if self.leap.run_on {
+                        self.leap.next = UNEVEN_CLIFF_UNITS[4];
+                    }
+                    self.leap.unit = self.leap.next;
+                    let u = self.leap.unit;
+                    self.play_vault_unit(u, Vec3::ONE, 0.0);
+                } else if self.leap.unit == self.leap.next && ended {
+                    next = self.parkour_end_check(world);
+                }
+                let unit = self.leap.unit;
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                if unit == UNEVEN_CLIFF_UNITS[2] && frame >= 20.0 && next.is_none() && (ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded) {
+                    // From `0xA0`'s frame 20: Landing (50; slot 6 `0x00BB23E0` the same).
+                    if !self.vault.collide {
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                    }
+                    next = Some(Act::Land);
+                }
+                if unit == UNEVEN_CLIFF_UNITS[2] && frame <= 5.0 && self.leap.thickness > 0.35 {
+                    // A parkour ahead in `0xA0`'s first 5 frames: run on from here.
+                    if let Some(kind) = self.parkour_kind(pad) {
+                        if kind != 0xC {
+                            self.leap.at = frame;
+                            self.leap.run_on = true;
+                            self.leap.found = true;
+                        }
+                    }
+                }
+                if matches!(unit, 0xA0 | 0xA1) {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                    }
+                    if self.leap.run_on && next.is_none() {
+                        self.leap.unit = UNEVEN_CLIFF_UNITS[4];
+                        self.leap.next = UNEVEN_CLIFF_UNITS[4];
+                        let at = self.leap.at;
+                        self.play_vault_unit(UNEVEN_CLIFF_UNITS[4], Vec3::ONE, at);
+                    }
+                }
+                let unit = self.leap.unit;
+                let frame = self.player.frame();
+                let early = matches!(unit, 0x9E | 0x9F) || (matches!(unit, 0xA0 | 0xA1) && frame <= 5.0);
+                if early {
+                    // `+0x38`: the stick released, or a parkour ahead.
+                    self.leap.run_on = !moving || self.leap.found;
+                }
+                if next.is_none() && (!matches!(unit, 0x9E | 0x9F) || frame <= 5.0) && self.wall_request(pad, world) {
+                    // The wall state took over.
+                } else if let Some(a) = next {
+                    let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                    self.enter(a, pad, cam_yaw);
+                }
+            }
+            Act::CatLeap => {
+                // Execute (`0x00BDD2F0`): the wall request (100) every frame;
+                // in the air unit the turn (ninja-run rate / angle, the
+                // rotation threshold), the flight (cos, sin)(50°) · 17 · t in
+                // Raiden's frame under the proxy's gravity; may land once
+                // descending after 1/30 s. (Its FreeFall below the start
+                // height is tied to `0x5E`'s end, a jump unit, so never here.)
+                if self.wall_request(pad, world) {
+                    // The wall state took over.
+                } else {
+                    self.air_vel = Vec3::ZERO;
+                    if self.leap.air {
+                        if let Some(t) = target_yaw {
+                            self.yaw = turn_toward(self.yaw, t, k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians());
+                        }
+                        let t = self.leap.t;
+                        let x = self.leap.angle.cos() * self.leap.speed * t;
+                        let y = self.leap.angle.sin() * self.leap.speed * t;
+                        self.leap.step = Vec3::new(0.0, y - self.leap.y, x - self.leap.x);
+                        self.leap.x = x;
+                        self.leap.y = y;
+                        if t > 1.0 / 30.0 && self.body.vel_y < 0.0 {
+                            self.leap.may_land = true;
+                        }
+                        self.leap.t += dt;
+                    }
+                    // Post (`0x00BA97C0`): `0xCA` → `0xCB` → the air unit `0xCC`
+                    // (root flag 0x80); may land: the stick yaw, ground within
+                    // 0.36 m or grounded → Landing (100).
+                    let ended = self.player.finished();
+                    if self.leap.unit == CAT_LEAP_UNITS[0] && ended {
+                        self.leap.unit = CAT_LEAP_UNITS[1];
+                        self.play_vault_unit(CAT_LEAP_UNITS[1], Vec3::ONE, 0.0);
+                    } else if self.leap.unit == CAT_LEAP_UNITS[1] && ended && !self.leap.air {
+                        self.leap.air = true;
+                        self.leap.unit = CAT_LEAP_UNITS[2];
+                        self.play_vault_unit(CAT_LEAP_UNITS[2], Vec3::ONE, 0.0);
+                        self.root_off = true;
+                    }
+                    if self.leap.may_land {
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
+                }
+            }
             Act::WallPop => {
                 // Execute (`0x00BE1450`): velocities 0, the stick yaw (the
                 // turn with the parameters in force is not ported). Post
@@ -4296,13 +4572,15 @@ impl Controller {
             Act::Event | Act::MissileRun => self.slow.player_rate() * self.event_rate,
             // The cliff units' playback rate (`0x00A96030`).
             Act::Cliff { .. } => self.cliff.rate,
+            // `0x00A96030` on the uneven cliff's jump.
+            Act::UnevenCliff if self.leap.unit == UNEVEN_CLIFF_UNITS[1] => self.leap.rate,
             _ => 1.0,
         };
         let frame_before = self.player.frame();
         // *Inferred*: the parkour units' root motion is scaled to land on
         // the analysed spot, so a cross-fade must not eat into it: their
         // root follows the incoming unit alone.
-        self.player.blend_root = !matches!(self.act, Act::Vault | Act::Cliff { .. } | Act::HighJump { .. });
+        self.player.blend_root = !matches!(self.act, Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap);
         let root: RootDelta = self.player.step(rate, &mut out.sounds);
         if self.act == Act::Blade {
             self.blade_post(frame_before, &mut out);
@@ -4345,7 +4623,15 @@ impl Controller {
                 self.body.grounded = false;
                 self.high.step = step;
             }
-            Act::Vault | Act::Cliff { .. } | Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } if !self.vault.collide => {
+            Act::CatLeap => {
+                // The proxy with the flight's displacement and its gravity.
+                let step = std::mem::take(&mut self.leap.step);
+                if step.y > 0.0 {
+                    self.body.grounded = false;
+                }
+                physics::move_body(world, &mut self.body, delta + rot * step, dt, gravity);
+            }
+            Act::Vault | Act::Cliff { .. } | Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff if !self.vault.collide => {
                 // Kinematic: the motion carries the body over the obstacle
                 // while the proxy's collision is off (`+0x764` `+0x104` = 1).
                 self.body.pos += delta;
@@ -4362,7 +4648,7 @@ impl Controller {
                     self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
                 }
             }
-            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } => {
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff => {
                 // The proxy again: the root motion (its lift included) and
                 // the proxy's gravity (*inferred*: how the exe's proxy
                 // integrates a root motion's vertical part was not traced).
@@ -4864,6 +5150,12 @@ impl Controller {
     /// than 2 m (`DAT_0163B740`), else `0xAB`. Both save the turn
     /// parameters and set them to the parkour constants.
     fn start_over_jump(&mut self, kind: u32) {
+        match kind {
+            freerun::kind::MIDDLE_CAT_LEAP => return self.start_middle_cat_leap(),
+            freerun::kind::UNEVEN_CLIFF => return self.start_uneven_cliff(),
+            freerun::kind::CAT_LEAP => return self.start_cat_leap(),
+            _ => {}
+        }
         if kind == freerun::kind::DIVE_ROLL {
             self.start_dive_roll();
             return;
@@ -4982,6 +5274,49 @@ mod tests {
         }
         assert!(entered, "no {want:?}: {:?} at {:?}", c.act, c.body.pos);
         assert!(after, "{:?} at {:?}", c.act, c.body.pos);
+    }
+
+    /// Ninja-running from `start` (z) through `boxes`: `want` happens and
+    /// Raiden ends past `z` at least `y` up in another state.
+    fn leap_run(boxes: &[(Vec3, Vec3)], start: f32, want: Act, (z, y): (f32, f32)) {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(boxes);
+        let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, start), 0.0);
+        let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        let (mut entered, mut after, mut seen) = (false, false, Vec::new());
+        for _ in 0..300 {
+            c.tick(&pad, 0.0, &w);
+            if seen.last() != Some(&c.act.name()) {
+                seen.push(c.act.name());
+            }
+            entered |= c.act == want;
+            after |= entered && c.act != want && c.body.pos.z > z && c.body.pos.y > y;
+        }
+        assert!(entered && after, "{want:?}: {seen:?} end {:?}", c.body.pos);
+    }
+
+    /// A 1.5 m block 1.2 m ahead: the middle cat leap onto it.
+    #[test]
+    #[ignore]
+    fn ninja_run_middle_cat_leap() {
+        let floor = (Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0));
+        leap_run(&[floor, (Vec3::new(-10.0, 0.0, 1.2), Vec3::new(10.0, 1.5, 6.0))], 0.0, Act::MiddleCatLeap, (1.3, 1.3));
+    }
+
+    /// A 2 m gap to a slab 1 m higher: the uneven cliff.
+    #[test]
+    #[ignore]
+    fn ninja_run_uneven_cliff() {
+        leap_run(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0)), (Vec3::new(-10.0, -5.0, 12.0), Vec3::new(10.0, 1.0, 40.0))], -10.0, Act::UnevenCliff, (12.0, 0.9));
+    }
+
+    /// A 4 m gap to a ledge 2.5 m higher: the cat leap.
+    #[test]
+    #[ignore]
+    fn ninja_run_cat_leap() {
+        leap_run(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0)), (Vec3::new(-10.0, -5.0, 14.0), Vec3::new(10.0, 2.5, 40.0))], -10.0, Act::CatLeap, (14.0, -10.0));
     }
 
     #[test]

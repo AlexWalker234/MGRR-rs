@@ -5676,9 +5676,9 @@
 0x00BA94B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA9540	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
-0x00BA9690	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA97C0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA98F0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA9690	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BA97C0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BA98F0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
 0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
 0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
@@ -5715,8 +5715,8 @@
 0x00BAC460	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BAC520	translated	LowOverJump enter
 0x00BAC670	translated	LowOverJump exit
-0x00BAC720	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAC870	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAC720	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BAC870	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BAC920	translated	MiddleOverJump enter
 0x00BACA50	translated	MiddleOverJump landing request
 0x00BACB00	translated	MiddleOverJump exit
@@ -5777,9 +5777,9 @@
 0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
 0x00BB2030	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2140	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB21F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB23E0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB24A0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB21F0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BB23E0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BB24A0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BB2550	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2600	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2690	replaced	raiden: free-run Walk state (port walks with action 2)
@@ -5860,8 +5860,8 @@
 0x00BB8640	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB8AE0	partial	parkour request (over jumps, gap / high jumps, dive roll, slide)
-0x00BB8D00	translated	request dash or idle
+0x00BB8AE0	partial	parkour request (all ported kinds; 3, 7, 0xC states not)
+0x00BB8D00	translated	request dash / idle
 0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB90C0	translated	parkour end: FreeFall / Landing
@@ -5960,8 +5960,8 @@
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
-0x00BCAEE0	documented	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCB030	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCAEE0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BCB030	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BCB0F0	translated	MiddleOverJump end
 0x00BCB190	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCB5B0	documented	Raiden: parkour post-executes (functions.md raiden pass)
@@ -6053,7 +6053,7 @@
 0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDCEA0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDD2F0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDD2F0	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
 0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
 0x00BDE500	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
@@ -6064,7 +6064,7 @@
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
-0x00BDF590	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BDF590	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
 0x00BDF6E0	partial	MiddleOverJump execute (wall request ported; foot effects not)
 0x00BDF960	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BDFA10	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6078,7 +6078,7 @@
 0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BE0D50	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE0E30	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0E30	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
 0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1450	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
@@ -6923,7 +6923,7 @@
 0x00D82EC0	replaced	Rust std collections / allocators
 0x00D82F40	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82FF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D83250	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83250	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00D83290	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D83540	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D83580	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)

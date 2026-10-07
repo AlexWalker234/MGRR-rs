@@ -497,6 +497,29 @@ height / 1 → `0xAB` down or `0xAC` onto a thick high top, `0xB0` running on
 with the stick, then FreeFall or Landing). Both turn toward the stick at the
 parkour constants.
 
+**Cat leaps and the uneven cliff** *(exe)*: which kinds R-00's collision gives
+was counted with `--example parkour_scan` (pa10 / pa15, every standing spot
+in 8 headings): besides the ported ones, MiddleCatLeap, UnevenCliff and CatLeap
+(the analyzer's records 3 / 7 / 11 — downward cliff, middle wall pop, two-stage
+jump — are not analysed, so their kinds never come up). MiddleCatLeap
+(`0x00BAC720` / `0x00BDF590` / `0x00BCAEE0`): `0xAD`, `0xAE` scaled by
+(distance, height, distance) of record 8, `0xAF`, the collision off; the wall
+request outside `0xAE`; at the end on the ground the ninja run / Idle (the
+parkour request is overridden by the later dash / idle at the same
+priority), off it the end check; in `0xAF`'s cancel window the parkour turn,
+the ninja run with stick and button, else a parkour. UnevenCliff
+(`0x00BB21F0` / `0x00BE0E30`): scales y = height / `kBaseHeightOfUnevenCliff`,
+z = distance / `kBaseDistanceOfUnevenCliff` (distance − 0.5 with the run-up
+`0x9E`), the jump `0x9F` at 1 / z (at least 0.8) with the collision off, the
+landing `0xA0` (`0xA1` far side high and over 2 m thick) or `0xA2` running on
+(stick released, or a parkour in `0xA0`'s first 5 frames: from that frame);
+Landing from `0xA0`'s frame 20 near the ground; the end check at the end.
+CatLeap (`0x00BA9690` / `0x00BDD2F0` / `0x00BA97C0`): `0xCA` → `0xCB` → the
+air unit `0xCC` (no root motion) flying (cos, sin)(50°) · 17 m/s · t in
+Raiden's frame under the proxy's gravity, the wall request every frame (a
+grab onto the ledge), Landing once descending near the ground. Not ported:
+MiddleCatLeap's `0xB1` (record `+0x28`), the foot effects.
+
 **Wall grabs and the wall pop** *(exe)*: `0x00BD3620` (from the middle over
 jump every frame, the high jumps at `0xB5` frame 8 and the grabs' ends; with
 the run button held) tries the grab from over (`0x00B8B920`: falling, the
@@ -565,8 +588,8 @@ the end's end → ninja run / Idle or FreeFall. *Inferred*: the roll's velocity
 is its last displacement / dt; no turn before frame 6; re-requesting the
 playing end unit does not restart it. Not ported: the foot effects, the
 `AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
-DEVIATION: the other kinds' states (cat leaps, uneven cliff, `TwoStageJump`)
-are not ported; while the collision is off the body
+DEVIATION: the downward cliff, the middle wall pop and `TwoStageJump` (records
+3 / 7 / 11) are not analysed or ported; while the collision is off the body
 moves kinematically, after it with the proxy (root lift + gravity, inferred).
 
 ## Motions *(exe data)*
@@ -777,9 +800,10 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
   turn; the ninja run's enemy steering during its start motion is not done.
-* Parkour: the vaults, gap jumps, high jumps, dive roll, slide, wall grabs and
-  wall pop are ported; cat leaps, the uneven / downward cliffs, `TwoStageJump`
-  and the avoid moves are not.
+* Parkour: the vaults, gap jumps, high jumps, dive roll, slide, wall grabs,
+  wall pop, cat leaps and the uneven cliff are ported; the downward cliff,
+  middle / most-high wall pops, `TwoStageJump` and the avoid moves are not
+  (their analyses neither).
 * Root motion across a cross-fade is blended between the outgoing and incoming
   motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
   blends was not traced.
