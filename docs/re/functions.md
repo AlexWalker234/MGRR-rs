@@ -2895,3 +2895,276 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A1FFE0` | documented | address of the current entry (`+0xBF0` × 12 + 0x1E90) |
 
 <!-- ray-dc end -->
+
+<!-- ray-dc2 begin -->
+
+## Engine ranges on the R-00 path, decompile-first (2026-10-07)
+
+Read from the exe (Ghidra `K:` + `tools/re/gd.py`), not ported yet unless a row says so.
+Offsets are on the object (`this`) unless named. Status `documented` in the TSV;
+Havok internals `replaced` (the port uses Rapier).
+
+### Raiden-side helpers (`Pl0000` / `Pl0010` state machine, Zangeki, datsu, sub-weapons)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x0085C270` | documented | datsu enter: `DAT_01DC08BC` = 1, `DAT_01DC08C0` = 0, `core_se_btl_char_datsu_in` |
+| `0x0085C300` | documented | start the 300-frame timer `+0x2BAC` once, with vfunc +0x3E0 (0xB5, `+0x2AF0`) the first time |
+| `0x0085C430` | documented | `Pl0000` stored vector `+0x3E60` |
+| `0x0085C460` | documented | `Pl0000` stored vector `+0x3E70` |
+| `0x0085C530` | documented | `Pl0000` `+0x5430` and `+0x542C` both set |
+| `0x0085C5B0` | documented | `StateMachineFactory` destructor |
+| `0x0085C5F0` | documented | `StateMachineNode` +0: class info `DAT_01DC53C4` |
+| `0x0085C630` | documented | `StateMachineNode` destructor |
+| `0x0085C910` | documented | `Pl0000` sub-weapon / item use request: unless `DAT_01BEA090` bit 18: `0x00B876D0` → action 0x100043; with a sub-weapon (`0x00B8F1B0`) by its kind `0x00B7F610`: 1..4 / 7 → 0x10003A, 5 / 6 → 0x100040 |
+| `0x0085D910` | documented | `Pl0000` button request (input `+0xCFC` & `+0xE20`, or the latched `+0x2568`) → action 0x10000F, counters reset |
+| `0x0085DCF0` | documented | play a paired motion (map 0x11405) on the handle's object; `+0xB9C` = 4 |
+| `0x00860F40` | documented | a bone's position in the object's root frame (bone `0x00A12290`, inverse root) |
+| `0x008635C0` | documented | `Pl0000` attack-input dispatch (~50 callers): unless `DAT_01BEA090` bit 23 or a running script check: the request flags (light / strong / special / item / dodge) against the cancel flags (FlagsTrack 0 / 0x18 / 0x22) → actions 0x10001B, 0x100011 (light), 0x100012 / 0x100013 (strong forms), sub-weapon `0x0085C910`, `0x0085D910`, 0x10001C |
+| `0x00864400` | documented | play a mapped motion on the attached object of class `0x01BE9D80` (`0x00B7D0B0`) |
+| `0x00869630` | documented | post the Blade Mode exit BGM event by `+0x4C4` (0 `bgm_Zangeki_Exit`, 1 `_SP_Exit`, 2 `_SP_Ray1_Exit`, 3 `_SP_Ray2_Exit`, 4 `bgm_Datsu_Exit`), then `+0x4C4` = 5 |
+| `0x008696C0` | documented | add 240 to `+0x524` of an object of class `0x01B35B78` |
+| `0x0086E930` | documented | `Pl0000` sheath blend: when `+0x1078` ≤ 3 and not in `+0xB74`, `+0x5450` = 2 and motions 0xBA / 0xB9 on layers 1 / 2 (blend 1/15) and the attached object's 0xB9 |
+| `0x0086EFB0` | documented | `Pl0000` jump request: with the jump input (or the buffered `+0x40CC` / `+0x40D0`): action 0x100008 (from 0x10000A/B/9: `+0x61C` = 2), sheath blend, `+0xB74` = 1; else the double-jump input (`+0xCFC` & `+0xE18`) → 0x100003 (+0x100009 when in 0x100008), count `+0x261C` |
+| `0x0086F370` | documented | `Pl0000` idle / move dispatch: ground: attack input `0x008635C0`, run 0x100001 / 0x100002 by the stick (squared magnitude > 90000; > 810000 runs unless flags 0x1000000 / 0x10), jump `0x0086EFB0`, vfunc +0x39C; air (vfunc +0x1D8): 0x100017 / 0x100019 (two flags), 0x100004 (air attack, max 2), 0x10000C; else 0x100007 |
+| `0x00876530` | documented | state work: owner vfunc +0x320 (1/60) |
+| `0x00877430` | documented | state work: `+0x524` = the owner's `+0x341C` |
+| `0x008774A0` | documented | state work: `0x00B7AB30` with `+0x524` |
+| `0x008779B0` | documented | state work: owner kind `+0x40C8` 9 / 0xC / 0xD / 0xF, or a handle, or not finished → 1 |
+| `0x00877AD0` | documented | state work: owner vfunc +0x88 with the root's y (vfunc +0x84) |
+| `0x0088FAA0` | documented | collect guts in reach (`BehaviorDatsu`, not held, shown): from the player within a radius and a yaw window around a heading, below him or within 3 m height (unless asked), excluding one; into the list `+0x344` |
+| `0x0089C390` | documented | Zandatsu start test: off under `DAT_01BEA090` bit 31 / bit 11; the guts within π and 10 m (`0x0088FAA0`); none → clear the prompt; prompt only (no input bit 0x20 of `+0xCFC` and not forced) → datsu enter SE once, `+0xBB8` = 2.0, `+0xBBC` = 2; else the nearest gut within 10 m (yaw toward it); a held machine gut needs its carrier; outside kind 8: on the ground with two "datsuTransitionCheck" rays (from 1 m above to 10 m below the gut, then 1.5 m around Raiden) → the short Zandatsu (6) when both within 1.5 m in height, in the air when the gut is ≤ 1.8 m above → 6, else the jump Zandatsu (5) (`0x00D82510`), `+0x2F4` = 1 |
+| `0x0089D610` | documented | "DatsuJump::CollisionCheck": all-hits ray (filter 6) from a point to a point, ignoring hits on non-colliding / phantom-flagged (`+0x4C0` bit 6) objects; the nearest hit point out |
+| `0x008A20E0` | documented | sub-weapon attach offset / rotation by kind (`0x00B7F610`): 1 / 4 (0, −0.03, 0); 7 (0, 0, −0.1) rotated −90° about z; 10 (0, 0, −0.2) rotated −180° about x; else zero |
+| `0x008A2740` | documented | light-attack input (`+0xCFC` & `+0xE20`, or latched `+0x2568`) |
+| `0x008A2760` | documented | strong-attack input (`+0xCFC` & `+0xE24`, or latched `+0x256C`) |
+| `0x008A5FC0` | documented | attach the sub-weapon (attach slot 6) to Raiden's bone 0x700 with its offset (`0x008A20E0`) |
+| `0x008A66B0` | documented | leave the current action: vfunc +0x314, release the held object `+0x544C` (`0x008E5C50`), motion scale 1 |
+| `0x008AA950` | documented | post the Blade Mode exit BGM event by `+0x4C4` (copy of `0x00869630` for another state family) |
+| `0x008AA9E0` | documented | add 240 to `+0x524` of an object of class `0x01B35BDC` |
+| `0x008AAA30` | documented | state work: the effect controller `+0x190` fade 10 |
+| `0x008ABC80` | documented | change Raiden's action (~57 callers): previous action `+0x5414`, leave (`0x008A66B0`), request; outside 0x8xxxx actions stop effect 0x34 when `+0x5700` |
+| `0x008ABE00` | documented | attack from a move: light → 0x20002 (unless the string limit, `+0x2654` bit 1 with 3 hits), strong → 0x20003 (unless bit 0); optional vibration |
+| `0x008ABF00` | documented | attack from a move (second form): light → 0x20004, strong → 0x20005 |
+| `0x008ABFD0` | documented | dash attack (`+0x25F8`): strong → 0x20005, light → 0x20006 |
+| `0x008AC1F0` | documented | sub-weapon use: unless `DAT_01BEA090` bit 18, with one available and not in 0x80003 → action 0x80004 and attach it |
+| `0x008B7810` | documented | state work: airborne test (no FlagsTrack 0x2B, not riding): owner vfunc +0x320 or the proxy (`0x008E2740`) |
+| `0x008B8630` | documented | state work: `+0x524` = the owner's `+0x341C` (class `0x01B35B90`) |
+| `0x008B86A0` | documented | state work: `0x00B7AB30` with `+0x524` (class `0x01B35B90`) |
+| `0x008B8BB0` | documented | state work: owner kind 9 / 0xC / 0xD / 0xF, a handle, or not airborne → 1 |
+| `0x008B8CC0` | documented | state work: owner vfunc +0x88 with the root's y |
+| `0x008B9DA0` | documented | attack dispatch from the ground states (~24 callers): unless bit 23: forced light / strong forms, the sub-weapon input, dash attack, light 0x20000 / strong 0x20001 |
+| `0x008C23E0` | documented | collect guts in reach (copy of `0x0088FAA0` without the held test) |
+| `0x008C8C50` | documented | ground-state dispatch: the item input with flag 0x22 → 0x90000; attack (flag 1); jump from a ledge (flag 0x1C, proxy airborne) → 0x10005; run start by the stick (> 90000) → 0x10002 / 0x10004; returns 0xE0000 (stay) |
+| `0x008CE550` | documented | Zandatsu start test of the second state family (`Pl1500` / Sam DLC copy: prompt SE `core_se_btl_char_datsu_in_pl1500` when `+0x6B8`): as `0x0089C390`; jump kind forced by kind 8 or the request's `+0x2C` = 5; short when the gut is ≤ 2.3 m above |
+| `0x008D1370` | documented | "DatsuJump::CollisionCheck" (second family; ignores objects with `+0x4C0` bits 5 / 6) |
+
+### Motion player / animation (`0x00E2xxxx`..`0x00E3xxxx`: units, curves, layers, bones)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x008D7570` | documented | animation map load (empty body in this build; callers `0x00AA91C0`, `0x00A9D130`) |
+| `0x008D7D10` | documented | animation map: entry by id (0x3C-byte entries, `+0` id) or 0 |
+| `0x008D7D70` | documented | animation map: entry's motion slot block (`+8`) by id (~27 callers) |
+| `0x008D7DB0` | documented | animation map: entry flags `+0x10` |
+| `0x008D7DF0` | documented | animation map: entry blend `+0x14` in seconds (frames / 60, −1 kept) |
+| `0x008D7E50` | documented | animation map: entry start `+0x18` in seconds (−1 kept) |
+| `0x008D7EB0` | documented | animation map: entry window start `+0x1C` in seconds |
+| `0x008D7F00` | documented | animation map: entry window length `+0x20` in seconds |
+| `0x008D7F50` | documented | animation map: entry word `+0x24` |
+| `0x008D7F90` | documented | animation map: entry word `+0x28` |
+| `0x008D7FD0` | documented | animation map: entry word `+0x2C` |
+| `0x008D8010` | documented | animation map: entry word `+0x30` |
+| `0x008D8050` | documented | animation map: entry word `+0x34` |
+
+### Blend nodes (1-D / 2-D / grid / ring, parameters)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00808650` | documented | set a blend parameter on the object's motion player `+0x98` (`0x00E35DE0`) (callers `0x00CB6960`, `0x00872B80`, ..) |
+
+### Physics wrappers (character proxy, rigid bodies, phantoms, ray casts; Havok side)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00860DE0` | replaced | Havok world lock (thread-local count, `0x00DD72C0`) |
+| `0x00860E40` | replaced | Havok world unlock (`0x00DD7300`) |
+| `0x008714A0` | documented | ride body: a phantom on the owner's bone (`+0xEC`) with layer 3 and the bone's frame (callers `0x00871630`) |
+| `0x00871630` | documented | ride body update: created at frame `+0xE4`, removed at `+0xE8`; moved along its forward by a decaying speed (`+0xE0` × `+0xF4`) |
+| `0x008E0AE0` | documented | character proxy: `+0x10C` = value (~68 callers) |
+| `0x008E0AF0` | documented | character proxy: gravity flag `+0x104` = (arg == 0); on, clears the vertical speed |
+| `0x008E0B70` | documented | character proxy: `+0x1C0` = value (~113 callers) |
+| `0x008E0B80` | documented | character proxy: `+0x1C4` / `+0x1C8` |
+| `0x008E0BA0` | documented | character proxy: `+0x1CC` = value |
+| `0x008E0BB0` | documented | character proxy: `+0x1D0` = value |
+| `0x008E0BE0` | documented | `CharacterControl`: zero the velocity (`+0xD0` vector) |
+| `0x008E0C00` | documented | `CharacterControl`: set the velocity (~95 callers) |
+| `0x008E0C30` | documented | `CharacterControl`: set the horizontal velocity (x / z only) |
+| `0x008E0CE0` | documented | `CharacterControl`: displacement this step (`+0x1B0` − `+0x1A0`) |
+| `0x008E0DC0` | documented | `CharacterControl`: release the three listener / collector objects `+0x128..+0x130` |
+| `0x008E0E30` | documented | `CharacterControl`: half the height `+0xFC` |
+| `0x008E10D0` | replaced | empty virtual (Havok base objects, ~460 vtable slots) |
+| `0x008E1740` | replaced | `hkpCharacterProxyCinfo` defaults: dynamic friction 1, static 0, keep-contact tolerance 0.1, up (0, 1, 0), extra frictions 0, keep distance 0.05, contact angle sensitivity 10, user planes 4, max solver speed 10, strength `DAT_0163D07C`, mass 0, max slope π/2, penetration recovery 1, max cast iterations 10 |
+| `0x008E1970` | documented | `CharacterProxyListener` constructor (owner pointer) |
+| `0x008E1B90` | documented | `CharacterControlPointCollector` add point: ignores bodies whose collision word has bit 0x2000 |
+| `0x008E1C60` | documented | `CharacterControl`: flag `+0x168` bit 2 (~95 callers) |
+| `0x008E1C70` | documented | `CharacterControl` disable: release the ray `+0x160`, flag bit 1, recursively for the children `+0x54` |
+| `0x008E1CC0` | documented | `CharacterControl` enable: clear flag bit 1, recursively |
+| `0x008E1D30` | documented | `CharacterControl`: the proxy's shape (phantom or rigid body form by `+0x16C` bit 2) |
+| `0x008E1D50` | documented | `CharacterControl`: the proxy's position (under the world lock) |
+| `0x008E1E10` | documented | `CharacterControl`: set the proxy's position |
+| `0x008E24A0` | documented | collision filter bits of the player proxy & mask |
+| `0x008E2520` | documented | `CharacterControl`: set the collision filter info (`+0x2C` of its collidable), refresh in the world, recursively |
+| `0x008E2620` | documented | `CharacterControl`: collision filter info |
+| `0x008E26E0` | documented | `CharacterControl`: set the layer group (`+0x100`, high word of the filter), recursively (~32 callers) |
+| `0x008E2760` | documented | `CharacterControl`: `+0x10` = 2 when `+0x16C` bit 3 |
+| `0x008E28A0` | replaced | default `hkpCharacterProxyCinfo` value at `+0x5C` (keep distance 0.05) |
+| `0x008E29C0` | documented | set a stored vector `+0x70` on the proxy's data |
+| `0x008E29F0` | documented | `CharacterControl`: `+0x16C` bit 0 |
+| `0x008E2FE0` | replaced | `hkpCharacterRigidBodyCinfo` defaults: mass 100, max force 1000, max slope 60°, friction 0, up (0, 1, 0), max linear velocity 20, allowed penetration −0.1 / 10, 0.5, 0.1, quality 0xA0FF0000 |
+| `0x008E3C10` | documented | `CharacterControl` clear (~317 callers): flag bit 0, release the ray, filter to layer 0x1F, zero velocity, `+0x10C` / `+0x120` / `+0x124` = 0, recursively |
+| `0x008E3CF0` | documented | `CharacterControl`: proxy position from an object position: capsule kind 0 adds the radius + keep distance along the object's rotation (Euler order 5), kinds 1 / 4 add half the height |
+| `0x008E4020` | documented | `CharacterControl`: object position from the proxy position (inverse of `0x008E3CF0`) |
+| `0x008E43F0` | documented | `CharacterControl` warp with a transform: children first; the proxy at the converted position with the rotation; `+0x90` / `+0xA0` |
+| `0x008E4580` | documented | `CharacterControl` warp (~39 callers): optional velocity reset, children, proxy at the converted position; `+0x90` / `+0xA0` / `+0x1B0` |
+| `0x008E4780` | documented | `CharacterControl::setRadius`: kind 0 sphere (lifts the proxy by the change), kind 1 capsule radius, kind 4 capsule (radius < half the height, segment ±(h/2 − r)); warnings for bad radii |
+| `0x008E49E0` | documented | `CharacterControl::setHeight`: capsule kinds 1 / 4 (kind 4 keeps the height above twice the radius + 0.01), the proxy lifted by half the change along the object's frame; warning for other shapes |
+| `0x008E4F60` | documented | the player proxy's collision word `+0x10` |
+| `0x008E5270` | documented | `CharacterControl`: OR bits into the collision attribute word 2 (dirty bit 1), refresh, recursively |
+| `0x008E5370` | documented | `CharacterControl`: clear bits of attribute word 2 |
+| `0x008E5610` | documented | `CharacterControl`: OR bits into attribute word 0xC (dirty bit 0x400) |
+| `0x008E5720` | documented | `CharacterControl`: clear bits of attribute word 0xC |
+| `0x008E59C0` | documented | `CharacterControl`: OR bits into attribute word 3 (dirty bit 2) (~40 callers) |
+| `0x008E5AC0` | documented | `CharacterControl`: clear bits of attribute word 3 (~59 callers) |
+| `0x008E5C50` | documented | `CharacterControl`: set the collision layer (`+0x110`, low 5 bits of the filter) (~250 callers) |
+| `0x008E5E20` | documented | `CharacterControl`: build the proxy shape: sphere (radius, optional keep distance), capsule y-axis (height, radius 0.05 margin), kind 4 capsule (height − 2r), else the current shape |
+| `0x008E6C60` | documented | `CharacterControl`: collision on / off by layer: off → keep `+0x11C` and use layer 0x1F; on → back to the kept layer (~46 callers) |
+| `0x008E6D00` | documented | `CharacterControl` activate (~280 callers): warp the proxy to the owner (rotation Z·Y·X × parent frame), `+0x1A0` / `+0x1B0` = position, the filter (layer group + layer), zero velocity, scale 1, `+0x10C` = 1, limits 1000 / 1000, recursively |
+| `0x008E6FE0` | documented | `CharacterControl`: attribute bit 0x40 of word 2 and bits of word 4 on the proxy and its phantom, recursively |
+| `0x008E7400` | documented | `CharacterControl`: attribute word 5 = value (dirty bit 8), recursively |
+| `0x008E8420` | documented | "CharControl::createCharacterProxy" (phantom form): a shape phantom with the object's collision filter, every collision attribute word reset (words 2..0x21 to 0, 0x10 / 0x11 to −1), word 7 = 1, word 9 = the filter, word 10 = the proxy; the proxy cinfo over the defaults (`0x008E1740`) with up = −gravity (normalized; (0, 1, 0) without gravity), max slope 60° (1.0472), keep distance 0.02, 8 user planes; the owner id on the phantom (`0x008F7F00`); `CharacterProxy` + `CharacterProxyListener` |
+| `0x008E90C0` | documented | create the rigid-body character form: `hkpCharacterRigidBodyCinfo` defaults (`0x008E2FE0`) with up = −gravity, max slope 70° (1.2217), 0.02, the shape's `+0x10` = 0.2; `CharacterRigidBody` + listener; filter word / owner set |
+| `0x008EA0B0` | documented | `ContactPointCollector`: stop collecting at 32 points |
+| `0x008EA110` | replaced | `ContactPointCollector` destructor (Havok collector) |
+| `0x008EAC10` | documented | "CharacterControl::checkClosestPoints" / "checkSafeSpace": a temporary phantom of the proxy shape at a position (optionally lowered by the keep distance); every closest point pushes the position out along its normal by its distance; the pushed position out; 1 when any contact |
+| `0x008EAF70` | documented | "CharacterControl::checkLinearCast": cast the proxy shape from its position to a target (`0x009062F0`); the first hit's fraction gives the reachable object position (`0x008E4020`); 0 and the full target when clear (~26 callers) |
+| `0x008EB9C0` | documented | `CharacterControl`: create its point collectors (two `CharacterControlPointCollector`, one `ContactPointCollector`) |
+| `0x008EBAF0` | replaced | `CharacterControlPointCollector` destructor |
+| `0x008EBCD0` | documented | `CharacterControl` create: layer `+0x110` / group `+0x100`, phantom proxy (`0x008E8420`) or rigid-body form (`0x008E90C0`, flag 4 of `+0x16C`); owner `+0xF0`; gravity `+0xF4` = world gravity y × 5; velocity pointer `+0xD0` → `+0xC0`; up (0, 1, 0) `+0x140`; position `+0xA0` and proxy position `+0x90`; collectors; optional registration in the controller list `DAT_01B35D9C` (flag 2) |
+| `0x008EC660` | documented | create an object's `CharacterControl` at its position with its room (`0x008EBEC0`; ~60 callers) |
+| `0x008ED304` | documented | any collidable in a list (vfunc +0xC / +0x14) that is a phantom (`0x00916340`) → out flag |
+| `0x008ED474` | documented | bodies of a collection whose name matches: enable / disable each (`0x00916370` / `0x0091A8B0`), optionally the first only; returns the count |
+| `0x008ED654` | documented | bodies whose name matches: all active (`0x009163A0`), or the first |
+| `0x008F01E0` | documented | `RigidBodyCollision`: set every body to collision layer 0x1F (`0x00915C00`) |
+| `0x008F03A0` | documented | `RigidBodyCollision`: set / clear attribute word 10 bits on every body (~25 callers) |
+| `0x008F0450` | documented | `RigidBodyCollision`: set / clear attribute word 10 bits on the bodies with a name |
+| `0x008F0EA0` | documented | world step helper (`0x00904650` on the physics world `DAT_01885D20`) |
+| `0x008F0F00` | documented | world: optional `0x00904680`, then `0x00904370` |
+| `0x008F0FA0` | documented | `RigidBodyCollision`: the `_param.bxm` filter bits onto each body (`0x0091D410`) |
+| `0x008F1040` | documented | `RigidBodyCollision`: `0x00917F30` on each body |
+| `0x008F12D0` | documented | `RigidBodyCollision`: `0x0091D480` on each body |
+| `0x008F1600` | documented | `RigidBodyCollision`: OR collision attribute bits on each body (`0x00917BD0`; ~75 callers) |
+| `0x008F18C0` | documented | `RigidBodyCollision`: clear collision attribute bits on each body (`0x00917CF0`; ~38 callers) |
+| `0x008F1F80` | documented | `RigidBodyCollision`: remove its physics system from the world (`HkRemovePhysicsSystem` command), `+0x14` = 0 (~67 callers) |
+| `0x008F2390` | documented | set a body's motion: 0 dynamic (motion type 1; its bone flag 4), 1 keyframed (4; bone flag cleared), 2 type 3, else 5 (fixed); the bone from the body's word `+0x40` (−1 = the object) |
+| `0x008F2440` | documented | motion type on the bodies with an id (optionally the first only) |
+| `0x008F2520` | documented | motion type on the bodies with a name (not `DAT_016416FA`) |
+| `0x008F2630` | documented | `RigidBodyCollision`: flag every body's bone 0x100 and remove the constraints of one body |
+| `0x008F2A60` | documented | make a body dynamic (bone flag 4) |
+| `0x008F2B00` | documented | bodies with an id → dynamic |
+| `0x008F2B20` | documented | bodies with a name → dynamic |
+| `0x008F2CD0` | documented | `RigidBodyCollision`: every body quality type 4 (attribute word 0xE = 4); with the flag: friction 1, restitution 1, max linear 200, max angular 160 (~76 callers) |
+| `0x008F2EA0` | documented | `RigidBodyCollision`: every body quality type 5 |
+| `0x008F3030` | documented | make a body keyframed (bone flag 4 cleared) |
+| `0x008F30E0` | documented | bodies with an id → keyframed |
+| `0x008F32A0` | documented | body collision layer by its material: 1, or 0xB for some shapes; the material's layer (`0x008FD4D0`); `buran_wall` bodies → layer 0x1F and attribute bit 31; the layer group from the object |
+| `0x008F33D0` | documented | "applyTransformFromObject": a body's transform from its bone (or the object; Euler order 5) (`0x00918520`) |
+| `0x008F3840` | documented | "setAllTransform" for bodies driving bones: the bone's matrix from the body (`+0x120` rotation), bone flags 4 / 2; the object's root scaled by `+0x70` |
+| `0x008F3970` | documented | `RigidBodyCollision`: motion type on every body |
+| `0x008F3C70` | documented | `RigidBodyCollision`: all bodies dynamic |
+| `0x008F3C80` | documented | `RigidBodyCollision`: all bodies keyframed |
+| `0x008F3CB0` | documented | `RigidBodyCollision`: all bodies placed from their bones (~90 callers) |
+| `0x008F40F0` | documented | `RigidBodyCollision`: sync bodies and bones both ways by each body's flag `+0xE8` (~31 callers) |
+| `0x008F4670` | documented | `RigidBodyCollision` constructor (~81 callers) |
+| `0x008F46D0` | documented | `RigidBodyCollision` destructor body |
+| `0x008F4760` | documented | `RigidBodyCollision` add an object's body (caller `0x008F6410`): attribute words (4 = 1, 0xE = quality `+0xE8`, three shape values `+0x8C..+0x94`, bit 0x200000 of 0xC), its material / layer (`0x008F92A0`, `0x008F8C50`, `0x008F32A0`), scaled by the object's scale `+0x70` (`0x00927840`), its bone id (vfunc +0x20) in word 0x10, word 0x20 a material id; placed at the bone (rotation as a quaternion, the offset scaled about the object's position); added with 1.5 (`0x01271CB0`) |
+| `0x008F4FE0` | documented | `RigidBodyCollision` add a body without a bone (word 0x10 = −1): same attributes, placed at the object's position / rotation (Z·Y·X) |
+| `0x008F5990` | documented | `RigidBodyCollision` keyframed step (~14 callers): for each body the target transform from its bone (or the object; bones 0xFFF skipped) over the frame time (dt × 1/60, `0x008FA810`), then applies the computed linear / angular velocities (vfuncs +0x40 / +0x44) |
+| `0x008F5CD0` | documented | place one body at its bone (or the object), as a quaternion (`0x00918520`) |
+| `0x008F6410` | documented | `RigidBodyCollision` create from an `_col.hkx` resource (~81 callers): load the physics data (vfunc +0x18), the owner `+0x34`; each body: its attribute block (`0x008F8AC0`, every word reset), a body record; bone-driven (`+0x30` = 0, `0x008F4760`) or object-bound (1 / −1 for bone 0xFFF, `0x008F4FE0`, warning for unknown ids); place from the bones; vfunc +0x88 unless the object id is in `0x009F9320`; world refresh |
+| `0x008F71E0` | documented | "mappingHk2Parts": bones follow their bodies (the object root from bodies with id −1; bones 0xFFF skipped; warning when a bone is missing); bodies flagged in word 2 bit 0 are placed from the bone instead |
+| `0x008F7700` | documented | `RigidBodyCollision` bodies → bones by mode `+0x30`: 0 all (`0x008F71E0`), 1 the first body only ("mappingHk2PartsNullOnly") (~15 callers) |
+| `0x008F7780` | documented | the owner process of a collidable (`0x008F7F80`) (~140 callers) |
+| `0x008F7F00` | documented | set a collidable's owner handle (attribute block `+0xAC`) |
+| `0x008F7F80` | documented | a collidable's owner handle, resolved |
+| `0x008F80D0` | documented | 8-direction support points: keep the farthest point of a set along 8 diagonal axes (±1, ±1, ±1) |
+| `0x008F8280` | documented | support points of a convex vertex list in a frame |
+| `0x008F8320` | documented | centroid of a convex vertex list in a frame |
+| `0x008F84A0` | documented | contact listener: add an object to the touching list `+4` once (vfunc +8) |
+| `0x008F8AC0` | documented | create a collidable's attribute block (0xB0 bytes + owner handle) and register it with the entity / phantom listener; warnings on failure |
+| `0x008F8C00` | documented | set attribute word 0xC (flag 0x400) of a collidable |
+| `0x008F8C50` | documented | attribute word 0xC of a collidable |
+| `0x008F8CF0` | documented | attribute word 0xC & mask (~14 callers) |
+| `0x008F8D20` | documented | support points of a mesh's vertex sets (stride 0xC or 0x10) |
+| `0x008F8E50` | documented | centroid of a mesh's vertex sets |
+| `0x008F9010` | documented | contact listener: remove an object from the touching list |
+| `0x008F92A0` | documented | body attributes from the hkx `hkAttr` block: `MainAttrValue` → word 0xB, `FlagValue` → word 0xC, `VersusFilter` → word 4 (with word 2 bit 0x40), `EmMovePass` = 0 → word 0xC bit 0x80 |
+| `0x008F95B0` | documented | set attribute word 0xC |
+| `0x008F9610` | documented | set / clear bits of attribute word 0xC (~13 callers) |
+
+### Game system (game work, phase / room flow, managers, process table)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x0085BF90` | documented | the process behind a handle (`0x00A81330` → `0x00A7C8A0`), else 0 |
+| `0x0085C1B0` | documented | resolve a handle (result unused) |
+| `0x00860A80` | documented | RTTI cast to class `0x01BE9C3C` |
+| `0x00860B50` | documented | RTTI cast to class `0x01B35260` |
+| `0x00860B80` | documented | RTTI cast to `BehaviorDatsu` (`0x01BE9CA8`) |
+| `0x008A0770` | documented | the process of a handle when its `+0x34` is set |
+
+### Items and possessions
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x008A23D0` | documented | sub-weapon item id by kind: 1 `0x4B20F7AE`, 2 `0x20CEB102`, 3 `0x126FFCBB`, 4 `0x70DCE4D0`, 7 `0x2250063D`, 10 `0x154B4AAB`, else `0x65544DEF` |
+| `0x008A6450` | documented | sub-weapon available: its possession exists and is usable (vfunc +0x44 = 0) or has a count (vfunc +0x3C) |
+
+### Loaders and resources (DAT / BXM readers, file lookup)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x008D93A0` | documented | interned string pool: find by hash key or add (a copy of the text, refcount `+0x18`), under a critical section (~17 callers) |
+
+### Math and containers
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x0085DEF0` | documented | reset a 4×4 matrix at `+0x90` to identity and `+0xD0` = 0 |
+| `0x008609B0` | documented | pointer array allocate (n × 4, align 0x20; warning on failure) |
+| `0x00860C00` | documented | copy a vector when the destination exists |
+| `0x00878130` | documented | pool: take the next entry (or the first when full) |
+| `0x008781B0` | documented | pool: reset the free list |
+| `0x008D7B20` | documented | red-black tree rotate left |
+| `0x008D7B70` | documented | red-black tree rotate right |
+| `0x008D7BC0` | documented | red-black tree successor |
+| `0x008D87E0` | documented | red-black tree insert fix-up |
+| `0x008D90B0` | documented | red-black tree insert by key `+0x10` |
+| `0x008D9490` | documented | red-black tree erase |
+
+### Lock-on entries and enemy caution helpers
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x008A07C0` | documented | lock-on entry lookup (`0x00C4E710`): kept when active, with a part (or not required) and a process; timer 480 |
+| `0x008A4F80` | documented | copy a lock-on entry (0x68 bytes, handle by `0x00A7C960`) |
+| `0x008A50C0` | documented | copy a lock-on entry (handle by `0x00A7C940`) |
+
+### Other functions in these ranges
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00808850` | documented | `DebrisLeaveSignalContext` +0: class info `DAT_01B35310` |
+| `0x00808870` | documented | `DebrisLeaveSignalContext` destructor (base `SignalContext`) |
+
+<!-- ray-dc2 end -->
