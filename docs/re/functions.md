@@ -251,7 +251,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BD43F0` (+ `0x00B83EE0`, `0x00B83FB0`) | the cut's plane (effect request kind 5) | translated | `blade::plane_frame` / `cut_command`: the screen line pushed 100× out and clipped to a 10000 circle, its angle `acos` against +x (negative when it runs up), origin Raiden's root + 1.35 m along his up axis (shifted by the line's middle / 900 when it passes within 200 of the centre), rotation roll (angle + π) · pitch `+0x374` · Raiden's; the plane = the frame's XZ plane; sent as the plane effect scaled 2.0 (`0x00DFFB90`). It is the plane *effect*: the cutter that slices (the sword's sweep) was not located, the port cuts with this plane and the *inferred* reach |
 | `0x00BD5700` | the cut's line effects `0x5F` / `0x60` | partial | same line angle; origin 1.35 × `0x00A926E0` + 3 × `0x00A925A0`, rotated π about Y and by the camera angles `0x01BEA3B0..B8`; not spawned |
 | `0x00B8BB40` | aim pitch setter | translated | `+0x374` clamped to ±84° (`0x016A22B0`): `blade::PITCH_LIMIT` |
-| `0x00BD5F40` | Blade Mode aim stick → `+0x378` / `+0x374` | not started | stick × sensitivity (`0x00DA7500` / `0x00DA7570`) × `0x0164970C`, limits from the caller (degrees); the port's pitch stays 0 |
+| `0x00BD5F40` | Blade Mode aim stick → `+0x378` / `+0x374` | translated | stick × sensitivity (`0x00DA7500` / `0x00DA7570`) × `0x0164970C`, limits from the caller (degrees); the port's pitch stays 0 |
 
 ### Enemy caution manager, group messages, guns, bullets — 17 / 33 translated, 13 partial, 3 not started
 
@@ -720,9 +720,9 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00404680` | bone pull | translated | `props::bell_tick` |
 | `0x00404670` | `Ba0017` fall request | translated | `Bell::fall` |
 | `0x00404990` | `Ba0017` reset | translated | `Bell::reset` (effects stopped, action 0, the bones back on the motion) |
-| `0x00AAFF30` | `Ba0012` ctor | not started | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
-| `0x00AB8D90` | `Ba0012` destructor | not started | — |
-| `0x00AAFF90` | `Ba0012` type | not started | — |
+| `0x00AAFF30` | `Ba0012` ctor | documented | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
+| `0x00AB8D90` | `Ba0012` destructor | documented | — |
+| `0x00AAFF90` | `Ba0012` type | documented | — |
 | `0x00402820` | `Ba0012` startup | not started | 400 hit points `+0xB30` / `+0xB34` |
 | `0x00403910` | `Ba0012` teardown | not started | — |
 | `0x00403C70` | `Ba0012` hits | not started | `0x00403A90` + the `HASHIRA1..4` links |
@@ -751,15 +751,15 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x005EFB40` | `Pl001c` update | partial | actions 0..9; only action 1 (`0000`) as the disc |
 | `0x005EE4D0` | `Pl001c` action 1 | partial | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter`) |
 | `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, 3.0, 30°, mode); the disc test only |
-| `0x005EFA10` | `Pl001c` hit callback | not started | signals 0x13 / 0x14 (first hit, datsu target) |
+| `0x005EFA10` | `Pl001c` hit callback | documented | signals 0x13 / 0x14 (first hit, datsu target) |
 | `0x00A1CD90` | `ModelCutCtrl` job stages | partial | the staged pipeline; `mgrr-cut` slices at once |
 | `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
 | `0x00978340` | `MeshCut_cutModel` | replaced | `mgrr_cut::slice` |
 | `0x00977DD0` | `MeshCut_createCutMeshData` | replaced | `mgrr_cut` |
 | `0x00A1C910` | `ModelCutCtrl_createCutObjects` | partial | `blade::apply_cuts` spawns the halves; signals, the `0xD024F` phase event not |
 | `0x00A1BAF0` | `CutModel` / `CutParts` creation | partial | object `0x42000` per piece (`pieces::spawn_piece`) |
-| `0x00A1C790` | cut faces → effects / parents | not started | per piece `0x00A1C5B0`, parent links |
-| `0x00A1C5B0` | `ModelCutCtrl_callCutFaceEffect` | not started | an `EffectAttr` call per cut face; call id per face not traced |
+| `0x00A1C790` | cut faces → effects / parents | documented | per piece `0x00A1C5B0`, parent links |
+| `0x00A1C5B0` | `ModelCutCtrl_callCutFaceEffect` | documented | an `EffectAttr` call per cut face; call id per face not traced |
 | `0x005DF3A0` | `BehaviorDebrisBase` startup | partial | timers, the `_DEB0` alpha, the body (`0x00923FF0`); explosion / discreate slots not |
 | `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade, collisions off, removal (`blade::step_pieces`); the fade not drawn |
 | `0x005D9DB0` | debris life | translated | 10 s (`DEBRIS_LIFE`; setting *inferred* 0) |
@@ -1293,7 +1293,7 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
 | `0x00A45A50` | shadow fit: directional path | translated | `mgrr_stage::shadow::ShadowFit::fit` |
-| `0x00A45A50` | shadow fit: pool (spot / point) path | not started | |
+| `0x00A45A50` | shadow fit: pool (spot / point) path | translated | |
 | `0x00A3C710` | cascade boxes, grown sizes, far | partial | texel snapping (`0x01B83D3C & 0x100` clear) not ported |
 | `0x00DDCBB0` | `D3DXMatrixOrthoOffCenterRH` | translated | `shadow::ortho_off_center_rh` |
 | `0x00DE01A0` | look-at (RH, degenerate fallbacks) | translated | `shadow::look_at_rh` |
