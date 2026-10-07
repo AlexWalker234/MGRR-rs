@@ -588,8 +588,11 @@ the end's end → ninja run / Idle or FreeFall. *Inferred*: the roll's velocity
 is its last displacement / dt; no turn before frame 6; re-requesting the
 playing end unit does not restart it. Not ported: the foot effects, the
 `AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
-DEVIATION: the downward cliff, the middle wall pop and `TwoStageJump` (records
-3 / 7 / 11) are not analysed or ported.
+The downward cliff, the middle wall pop and `TwoStageJump` (records 3 / 7 / 11,
+kinds 0xC / 3 / 7) never come up in the exe: the analyzer `0x00D89720` fills
+none of them. Record 3's writer `0x00D863E0` has no caller and no pointer in the
+exe (dead code); records 7 and 11 are only read (`0x00B8B610`, `0x00D87330`).
+Their states are not ported.
 **The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
 **gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
 not its collision: the root motion / flight still goes through the colliding

@@ -667,8 +667,10 @@ impl Analysis {
         if self.sliding.valid {
             return kind::SLIDING;
         }
-        // (Records 11, 16, 17 and 25..28 — two-stage jump, the avoid
-        // moves, wall moves — are not analysed: clear.)
+        // (Records 16, 17 and 25..28 — the avoid moves, wall moves — are
+        // not analysed: clear. Records 3, 7 and 11 are never filled by the
+        // exe's analyzer either: `0x00D863E0`, record 3's writer, is dead
+        // code.)
         if !(self.uneven.valid || !self.uneven.later) {
             return kind::NONE;
         }
