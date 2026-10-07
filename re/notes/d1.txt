@@ -1,0 +1,102 @@
+## Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+> Many of these are small members of Raiden's state classes (`Pl0010` states, owner at `+0x5E0`): they pick the next action through `0x00A8CAF0` (request action id) from the pad masks (`+0xCFC` / `+0xCF8` pressed against the bindings `+0xE18..+0xE3C`) and the buffered presses (`+0x2568`, `+0x256C`, `+0x25B4..`). Action ids: `0x1000xx` the ground moves / attacks, `0x200xx` the light / strong starts, `0x800xx` sub-weapon, `0x90000` / `0xE0000` / `0x100xx` the air / jump table. The checked cast `ptr & -(rtti_is(ptr, T) != 0)` appears as "cast to …".
+00600000 | RAY roof: fire the 7 pod bullets | for 7 slots: a `0x3B005` bullet (kind 6, 30 / 150 frames, 0xA00) from each slot's frame at 0.1..800 m toward Raiden (`0x00AD3BE0`) |
+00601c30 | set the aim point `+0x1220` | |
+00602820 | object: create its impact wave | a `CollisionImpactWave` (layer 2) at radius 0.4 with the object's attack data, started |
+00602cb0 | create an `impactWave` object (0x3F000) | with its `CollisionImpactWave` at `+0x870` |
+00602dc0 | impactWave object: destroy | releases the collision |
+00606de0 | cast to the class of `DAT_01BE9EF4` | |
+00606e40 | cast to the class of `DAT_01B35300` | |
+0065f570 | cast to the class of `DAT_01BE9C20` | |
+00708e60 | flag block defaults | ten words, mostly 1 |
+00808650 | motion work: init at `+0x98` | |
+00808850 | RTTI type of `SignalContext` | | middleware
+00808870 | SignalContext destructor | |
+0085bf90 | handle → object (when valid) | |
+0085c1b0 | handle → object (unused result) | |
+0085c270 | Zandatsu prompt in | `DAT_01DC08BC` = 1, sound `core_se_btl_char_datsu_in` |
+0085c300 | arm a 300-frame timer once | calls vt+0x3E0(0xB5) the first time |
+0085c430 | get `+0x3E60` | |
+0085c460 | get `+0x3E70` | |
+0085c530 | both `+0x5430` and `+0x542C` set | |
+0085c5b0 | StateMachineFactory destructor | |
+0085c5f0 | RTTI type (`DAT_01DC53C4`) | | middleware
+0085c630 | StateMachineNode destructor | |
+0085c910 | Raiden: sub-weapon / item use choice | unless `DAT_01BEA090` bit 0x40000: an item in hand → 0x100043; else by the sub-weapon kind (`0x00B7F610`): 1..4 / 7 → 0x10003A, 5 / 6 → 0x100040 |
+0085d910 | Raiden: light-attack press → 0x10000F | the binding or buffered press; resets the string counter past 3 |
+0085dcf0 | Raiden: start a paired motion `0x11405` | on the held target; `+0xB9C` = 4 |
+0085def0 | matrix work reset | identity |
+008609b0 | pointer array: allocate n | 0x20-aligned; logs on failure |
+00860a80 | cast to the class of `DAT_01BE9C3C` | |
+00860b50 | cast to the class of `DAT_01B35260` | |
+00860b80 | cast to the soldier class (`DAT_01BE9CA8`) | |
+00860c00 | copy a vector when the target is set | |
+00860de0 | thread access counter: enter | per-thread count; the first one calls `0x00DD72C0` |
+00860e40 | thread access counter: leave | the last one calls `0x00DD7300` |
+00860f40 | bone position in the root's frame | |
+008635c0 | Raiden: ground action chooser | not in events (`0x800000`) nor while a hit stop holds: sub-weapon, the light press (string), the Blade Mode-locked attacks `0x100012` / `0x100013`, the strong / special `0x100011`, the light `0x10000F`, the pending `0x10001C`; the jump guard `0x10001B` |
+00864400 | Raiden: play an effect on the soldier he holds | |
+00869630 | Blade Mode end: post the BGM exit | by kind `+0x4C4`: `bgm_Zangeki_Exit`, `_SP_Exit`, `_SP_Ray1_Exit`, `_SP_Ray2_Exit`, `bgm_Datsu_Exit`; kind := 5 |
+008696c0 | add 240 to `+0x524` | |
+0086e930 | Raiden: ninja-run gear-up effects | stage 2 once: effects `0xBA` / `0xB9` (fade 1/15) |
+0086efb0 | Raiden: ninja run / jump request | in the run with the run binding → 0x100008 (`0x10000A/B/9` kept as continuations); the jump press (max 2) → 0x100003 / 0x100009 |
+0086f370 | Raiden: idle / move action chooser | the jump / run choosers, then by the stick: walk 0x100001 or run 0x100002 (above 900² unless walking is forced: flags 0x1000000 / 0x10 / ≤ 900²), dodge 0x100017 / 0x100019, double jump 0x100004, 0x10000C; else 0x100007 |
+008714a0 | thrown object: create its physics body | at the holder's bone, Havok filter `layer << 16 | 3`, flags 0x20 / 0x40 |
+00871630 | thrown object: update | follows the bone until released, then its speed × the decay and the body moved |
+00876530 | state: animation at its end (vt+0x320, 1/60) | |
+00877430 | state: copy the owner's `+0x341C` to `+0x524` | |
+008774a0 | state: apply `+0x524` (`0x00B7AB30`) | |
+008779b0 | state: may leave | not in the kinds 9 / 0xC / 0xD / 0xF, no held target and the motion finished |
+00877ad0 | state: face the stored yaw | |
+00878130 | fixed list: push | | middleware
+008781b0 | fixed list: reset | | middleware
+0088faa0 | Raiden: Zandatsu targets in reach | soldiers alive with a datsu target, not more than 3 m below (unless allowed), within the radius and the yaw window |
+0089c390 | Raiden: Zandatsu transition check (standard body) | not in the prologue's no-Zandatsu state: targets within 10 m / π; first time the prompt (`0x0085C270`, 2 s); then the nearest target, the `datsuTransitionCheck` rays (1 m up / 10 m down and 1.5 m) decide the short (6) or jump (5) Zandatsu |
+0089d610 | `DatsuJump::CollisionCheck` | ray from a to b; the nearest hit on a body that is not a phantom nor a flag-0x40 object |
+008a0770 | held object when its `+0x34` is set | |
+008a07c0 | lock record of an owner (480) | within reach and active |
+008a20e0 | sub-weapon: hand offset by kind | 1 / 4 (0, −0.03, 0); 7 (0, 0, −0.1) rotated −90°; 10 (0, 0, −0.2) rotated 180° |
+008a23d0 | sub-weapon: item id by kind | hashes for kinds 1 / 2 / 3 / 4 / 7 / 10 |
+008a2740 | light press pending | |
+008a2760 | strong press pending | |
+008a4f80 | motion request record copy (A) | |
+008a50c0 | motion request record copy (B) | |
+008a5fc0 | sub-weapon: attach to the hand | part 6 on bone 0x700 with `0x008A20E0`'s offset |
+008a6450 | sub-weapon: has ammo / may use | the item's vt+0x44 / vt+0x3C |
+008a66b0 | Raiden: leave the attack state | releases the lock, resets the colour scale |
+008aa950 | Blade Mode end: post the BGM exit (2) | as `0x00869630` |
+008aa9e0 | add 240 to `+0x524` (2) | |
+008aaa30 | set 10 on `+0x190` vt+8 | |
+008abc80 | Raiden: start an attack action | remembers the previous action (`+0x5414`), leaves the old, requests the id |
+008abe00 | Raiden: light / strong starts | 0x20002 / 0x20003 |
+008abf00 | Raiden: light / strong in the air | 0x20004 / 0x20005 |
+008abfd0 | Raiden: attack after a dash | 0x20006 / 0x20005 |
+008ac1f0 | Raiden: use the sub-weapon | `0x80004` with the hand attach |
+008b7810 | state: may end (Custom Body variant) | |
+008b8630 | state: copy `+0x341C` to `+0x524` (2) | |
+008b86a0 | state: apply `+0x524` (2) | |
+008b8bb0 | state: may leave (2) | |
+008b8cc0 | state: face the stored yaw (2) | |
+008b9da0 | Raiden: attack chooser | air light / strong, ground light / strong, sub-weapon, dash attacks: 0x20000 / 0x20001 … |
+008c23e0 | Raiden: Zandatsu targets in reach (Custom Body) | as `0x0088FAA0` without the cut test |
+008c8c50 | Raiden: air action chooser | Blade Mode `0x90000`, the attack chooser, the air dash `0x10005`, the ninja-run air `0x10004`, the fall `0x10002`; else `0xE0000` |
+008ce550 | Raiden: Zandatsu transition check (Custom Body / pl1500) | prompt sound `core_se_btl_char_datsu_in_pl1500`; short when the target is ≤ 2.3 m up |
+008d1370 | `DatsuJump::CollisionCheck` (2) | flag mask 0x60 |
+008d7570 | empty | |
+008d7b20 | red-black tree: rotate left | | middleware
+008d7b70 | red-black tree: rotate right | | middleware
+008d7bc0 | red-black tree: next | | middleware
+008d7d10 | id table: find a record | 15-word records |
+008d7d70 | id table: record data | |
+008d7db0 | id table: word 4 | |
+008d7df0 | id table: word 5 in seconds | −1 kept |
+008d7e50 | id table: word 6 in seconds | −1 kept |
+008d7eb0 | id table: word 7 in seconds | |
+008d7f00 | id table: word 8 in seconds | |
+008d7f50 | id table: word 9 | |
+008d7f90 | id table: word 10 | |
+008d7fd0 | id table: word 11 | |
+008d8010 | id table: word 12 | |
+008d8050 | id table: word 13 | |
+008d87e0 | red-black tree: insert fix-up | | middleware
+008d90b0 | red-black tree: insert | | middleware

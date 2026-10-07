@@ -917,35 +917,35 @@
 0x005FCA60	replaced	Rust std collections / allocators
 0x005FD990	replaced	Rust std collections / allocators
 0x005FF620	documented	Blade engine: Object base
-0x00600000	not started	
-0x00601C30	not started	
-0x00602820	not started	
-0x00602CB0	not started	
-0x00602DC0	not started	
-0x00606DE0	not started	
-0x00606E40	not started	
+0x00600000	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00601C30	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00602820	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00602CB0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00602DC0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00606DE0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00606E40	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x0061F720	not R-00	class not created in R-00 (other chapters / DLC)
-0x0065F570	not started	
-0x00708E60	not started	
+0x0065F570	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00708E60	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00711D10	not R-00	class not created in R-00 (other chapters / DLC)
-0x00808650	not started	
-0x00808850	not started	
-0x00808870	not started	
-0x0085BF90	not started	
+0x00808650	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00808850	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00808870	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085BF90	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x0085C0E0	translated	raiden: Blade Mode energy state / total
-0x0085C1B0	not started	
-0x0085C270	not started	
-0x0085C300	not started	
-0x0085C430	not started	
-0x0085C460	not started	
-0x0085C530	not started	
-0x0085C5B0	not started	
-0x0085C5F0	not started	
-0x0085C630	not started	
-0x0085C910	not started	
-0x0085D910	not started	
-0x0085DCF0	not started	
-0x0085DEF0	not started	
+0x0085C1B0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C270	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C300	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C430	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C460	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C530	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C5B0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C5F0	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C630	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085C910	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085D910	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085DCF0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0085DEF0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x0085F0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0E0	not R-00	class not created in R-00 (other chapters / DLC)
 0x0085F0F0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -966,43 +966,43 @@
 0x008607D0	replaced	Rust std collections / allocators
 0x00860820	replaced	Rust std collections / allocators
 0x00860830	replaced	Rust std collections / allocators
-0x008609B0	not started	
-0x00860A80	not started	
-0x00860B50	not started	
-0x00860B80	not started	
-0x00860C00	not started	
-0x00860DE0	not started	
-0x00860E40	not started	
-0x00860F40	not started	
-0x008635C0	not started	
-0x00864400	not started	
+0x008609B0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860A80	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860B50	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860B80	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860C00	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860DE0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860E40	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00860F40	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008635C0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00864400	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008679A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867AE0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867BB0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867C10	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867C30	not R-00	class not created in R-00 (other chapters / DLC)
 0x00867D40	not R-00	class not created in R-00 (other chapters / DLC)
-0x00869630	not started	
-0x008696C0	not started	
+0x00869630	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008696C0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008699D0	replaced	Rust std collections / allocators
 0x00869A00	replaced	Rust std collections / allocators
 0x00869A90	replaced	Rust std collections / allocators
 0x00869AF0	replaced	Rust std collections / allocators
 0x00869BB0	replaced	Rust std collections / allocators
 0x00869C10	replaced	Rust std collections / allocators
-0x0086E930	not started	
-0x0086EFB0	not started	
-0x0086F370	not started	
+0x0086E930	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0086EFB0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x0086F370	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00870E40	not R-00	class not created in R-00 (other chapters / DLC)
 0x00870F80	not R-00	class not created in R-00 (other chapters / DLC)
 0x008712F0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008714A0	not started	
-0x00871630	not started	
-0x00876530	not started	
-0x00877430	not started	
-0x008774A0	not started	
-0x008779B0	not started	
-0x00877AD0	not started	
+0x008714A0	3`, flags 0x20 / 0x40	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00871630	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00876530	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00877430	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008774A0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008779B0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00877AD0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00877E00	replaced	Rust std collections / allocators
 0x00877E50	replaced	Rust std collections / allocators
 0x00877EA0	replaced	Rust std collections / allocators
@@ -1012,26 +1012,26 @@
 0x00878020	replaced	Rust std collections / allocators
 0x00878050	replaced	Rust std collections / allocators
 0x00878080	replaced	Rust std collections / allocators
-0x00878130	not started	
-0x008781B0	not started	
+0x00878130	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008781B0	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00888730	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888C30	not R-00	class not created in R-00 (other chapters / DLC)
 0x00888D60	not R-00	class not created in R-00 (other chapters / DLC)
 0x00889160	not R-00	class not created in R-00 (other chapters / DLC)
-0x0088FAA0	not started	
+0x0088FAA0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00892D90	replaced	Rust std collections / allocators
 0x00892DC0	replaced	Rust std collections / allocators
-0x0089C390	not started	
+0x0089C390	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x0089D170	not R-00	class not created in R-00 (other chapters / DLC)
-0x0089D610	not started	
+0x0089D610	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x0089D880	not R-00	class not created in R-00 (other chapters / DLC)
 0x0089F120	not R-00	class not created in R-00 (other chapters / DLC)
-0x008A0770	not started	
-0x008A07C0	not started	
-0x008A20E0	not started	
-0x008A23D0	not started	
-0x008A2740	not started	
-0x008A2760	not started	
+0x008A0770	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A07C0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A20E0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A23D0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A2740	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A2760	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008A40A0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A40B0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A40C0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -1047,85 +1047,85 @@
 0x008A4580	not R-00	class not created in R-00 (other chapters / DLC)
 0x008A4F60	replaced	Rust std collections / allocators
 0x008A4F70	replaced	Rust std collections / allocators
-0x008A4F80	not started	
-0x008A50C0	not started	
-0x008A5FC0	not started	
-0x008A6450	not started	
-0x008A66B0	not started	
+0x008A4F80	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A50C0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A5FC0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A6450	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008A66B0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008A9ED0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA000	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA0D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008AA0F0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008AA950	not started	
-0x008AA9E0	not started	
-0x008AAA30	not started	
-0x008ABC80	not started	
-0x008ABE00	not started	
-0x008ABF00	not started	
-0x008ABFD0	not started	
-0x008AC1F0	not started	
+0x008AA950	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008AA9E0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008AAA30	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008ABC80	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008ABE00	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008ABF00	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008ABFD0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008AC1F0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008B35B0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B36F0	not R-00	class not created in R-00 (other chapters / DLC)
 0x008B3A60	not R-00	class not created in R-00 (other chapters / DLC)
-0x008B7810	not started	
-0x008B8630	not started	
-0x008B86A0	not started	
-0x008B8BB0	not started	
-0x008B8CC0	not started	
+0x008B7810	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008B8630	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008B86A0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008B8BB0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008B8CC0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008B9050	replaced	Rust std collections / allocators
 0x008B9090	replaced	Rust std collections / allocators
 0x008B9140	replaced	Rust std collections / allocators
-0x008B9DA0	not started	
+0x008B9DA0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008BCB20	not R-00	class not created in R-00 (other chapters / DLC)
 0x008BD040	not R-00	class not created in R-00 (other chapters / DLC)
-0x008C23E0	not started	
-0x008C8C50	not started	
-0x008CE550	not started	
+0x008C23E0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008C8C50	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008CE550	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008CEA20	replaced	Rust std collections / allocators
 0x008CF660	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D0ED0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008D1370	not started	
+0x008D1370	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x008D3810	not R-00	class not created in R-00 (other chapters / DLC)
 0x008D4910	not R-00	class not created in R-00 (other chapters / DLC)
-0x008D7570	not started	
-0x008D7B20	not started	
-0x008D7B70	not started	
-0x008D7BC0	not started	
-0x008D7D10	not started	
-0x008D7D70	not started	
-0x008D7DB0	not started	
-0x008D7DF0	not started	
-0x008D7E50	not started	
-0x008D7EB0	not started	
-0x008D7F00	not started	
-0x008D7F50	not started	
-0x008D7F90	not started	
-0x008D7FD0	not started	
-0x008D8010	not started	
-0x008D8050	not started	
-0x008D87E0	not started	
-0x008D90B0	not started	
-0x008D93A0	not started	
-0x008D9490	not started	
+0x008D7570	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7B20	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7B70	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7BC0	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7D10	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7D70	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7DB0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7DF0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7E50	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7EB0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7F00	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7F50	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7F90	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D7FD0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D8010	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D8050	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D87E0	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D90B0	middleware	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008D93A0	middleware	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008D9490	middleware	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E0AE0	not started	
-0x008E0AF0	not started	
-0x008E0B70	not started	
-0x008E0B80	not started	
-0x008E0BA0	not started	
-0x008E0BB0	not started	
-0x008E0BE0	not started	
-0x008E0C00	not started	
-0x008E0C30	not started	
-0x008E0CE0	not started	
-0x008E0DC0	not started	
-0x008E0E30	not started	
-0x008E10D0	not started	
+0x008E0AE0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0AF0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0B70	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0B80	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0BA0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0BB0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0BE0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0C00	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0C30	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0CE0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0DC0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E0E30	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E10D0	documented	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E10F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1110	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1120	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1139,34 +1139,34 @@
 0x008E1690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E16C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E16D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1740	not started	
+0x008E1740	middleware	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E17F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1800	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1810	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1820	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1830	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1970	not started	
+0x008E1970	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E19A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E1A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E1B90	not started	
-0x008E1C60	not started	
-0x008E1C70	not started	
-0x008E1CC0	not started	
-0x008E1D30	not started	
-0x008E1D50	not started	
-0x008E1E10	not started	
-0x008E24A0	not started	
-0x008E2520	not started	
-0x008E2620	not started	
-0x008E26E0	not started	
+0x008E1B90	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E1C60	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E1C70	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E1CC0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E1D30	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E1D50	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E1E10	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E24A0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E2520	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E2620	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E26E0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E2740	translated	
-0x008E2760	not started	
-0x008E28A0	not started	
-0x008E29C0	not started	
-0x008E29F0	not started	
+0x008E2760	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E28A0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E29C0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E29F0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E2F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E2FB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E2FE0	not started	
+0x008E2FE0	middleware	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008E30A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3620	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E39E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1174,38 +1174,38 @@
 0x008E3A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E3BA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008E3C10	not started	
-0x008E3CF0	not started	
-0x008E4020	not started	
-0x008E43F0	not started	
-0x008E4580	not started	
-0x008E4780	not started	
-0x008E49E0	not started	
-0x008E4F60	not started	
-0x008E5270	not started	
-0x008E5370	not started	
-0x008E5610	not started	
-0x008E5720	not started	
-0x008E59C0	not started	
-0x008E5AC0	not started	
-0x008E5C50	not started	
-0x008E5E20	not started	
-0x008E6C60	not started	
-0x008E6D00	not started	
-0x008E6FE0	not started	
-0x008E7400	not started	
-0x008E8420	not started	
-0x008E90C0	not started	
-0x008EA0B0	not started	
-0x008EA110	not started	
-0x008EAC10	not started	
-0x008EAF70	not started	
+0x008E3C10	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E3CF0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E4020	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E43F0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E4580	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E4780	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E49E0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E4F60	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5270	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5370	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5610	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5720	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E59C0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5AC0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5C50	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E5E20	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E6C60	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E6D00	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E6FE0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E7400	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E8420	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008E90C0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008EA0B0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008EA110	middleware	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008EAC10	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008EAF70	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008EB310	partial	
-0x008EB9C0	not started	
-0x008EBAF0	not started	
-0x008EBCD0	not started	
+0x008EB9C0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008EBAF0	middleware	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008EBCD0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008EBEC0	translated	
-0x008EC660	not started	
+0x008EC660	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008EC790	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008EC7B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008EC7C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1233,13 +1233,13 @@
 0x008ED0E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED1E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED2F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED304	not started	
+0x008ED304	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008ED3B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED474	not started	
+0x008ED474	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008ED540	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED640	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008ED654	not started	
+0x008ED654	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008ED750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED8E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1292,50 +1292,50 @@
 0x008EFF90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0140	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F01E0	not started	
-0x008F03A0	not started	
-0x008F0450	not started	
+0x008F01E0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F03A0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F0450	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F05D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F0AF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F0EA0	not started	
-0x008F0F00	not started	
-0x008F0FA0	not started	
-0x008F1040	not started	
-0x008F12D0	not started	
-0x008F1600	not started	
-0x008F18C0	not started	
+0x008F0EA0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F0F00	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F0FA0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F1040	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F12D0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F1600	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F18C0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F1F20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F1F80	not started	
+0x008F1F80	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F2030	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F2390	not started	
-0x008F2440	not started	
-0x008F2520	not started	
-0x008F2630	not started	
-0x008F2A60	not started	
-0x008F2B00	not started	
-0x008F2B20	not started	
-0x008F2CD0	not started	
-0x008F2EA0	not started	
-0x008F3030	not started	
-0x008F30E0	not started	
-0x008F32A0	not started	
-0x008F33D0	not started	
-0x008F3840	not started	
-0x008F3970	not started	
-0x008F3C70	not started	
-0x008F3C80	not started	
-0x008F3CB0	not started	
-0x008F40F0	not started	
-0x008F4670	not started	
+0x008F2390	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2440	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2520	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2630	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2A60	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2B00	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2B20	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2CD0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F2EA0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F3030	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F30E0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F32A0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F33D0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F3840	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F3970	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F3C70	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F3C80	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F3CB0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F40F0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F4670	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F46B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F46C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F46D0	not started	
-0x008F4760	not started	
-0x008F4FE0	not started	
+0x008F46D0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F4760	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+0x008F4FE0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F5990	not started	
 0x008F5CD0	not started	
 0x008F63F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
