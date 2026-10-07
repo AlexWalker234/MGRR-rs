@@ -333,6 +333,15 @@ pub struct Ray {
     pub debris: Option<u32>,
     /// Effects at positions queued outside a tick (`0x00AFAF90`).
     pub effects_out: Vec<(u32, Vec3)>,
+    /// The objects RAY's paired events drive (`crate::boss::props`): (object
+    /// id, motion) — `"0000"`.. plays it (made on first use), `""` deletes
+    /// it, `"+mesh"` shows a mesh. `0x20201` `Em0200RightHand` (`em0201`,
+    /// QTE1), `0x20205` `Em020aLeftHand` (`em0205`, the left-arm QTE),
+    /// `0x2020B` `Em020b` (the halves, the end).
+    pub props_out: Vec<(u32, &'static str)>,
+    /// Raiden is in his stagger (action `0xD0`, his `vtable +0x354`): the
+    /// roof salvo stops (`0x00556010`). Set by `crate::boss`.
+    pub raiden_stagger: bool,
     /// Own effects started outside a tick (vtable `+0x358` = `0x00AFAF20`).
     pub fx_owned: Vec<u32>,
     /// Body pool breaks since the last body effect (`+0x7F1`).
@@ -650,6 +659,8 @@ impl Ray {
             debris: None,
             broke_once: [false; 3],
             effects_out: Vec::new(),
+            props_out: Vec::new(),
+            raiden_stagger: false,
             body_breaks: 0,
             fx_owned: Vec::new(),
             run: false,
@@ -787,6 +798,11 @@ impl Ray {
         if self.action == action::EVENT {
             self.set_wait();
         }
+    }
+
+    /// The current motion's frame (`0x00A952E0` reads).
+    pub fn motion_frame(&self) -> f32 {
+        self.frame()
     }
 
     pub fn motion_finished(&self) -> bool {
@@ -2986,7 +3002,14 @@ impl Ray {
             }
             11 if self.finished() => self.step = 12,
             12 => {
+                // `0x00B00770` step 0xC: `sword_R` off, `Em0200RightHand`
+                // (`em0201`, `0x20201`) made on RAY (`0x00ACF8B0`), playing
+                // `0000` (its startup `0x00AFFE60`, `m017_01` hidden).
                 self.play(0x102, 0.0, 1.0);
+                if !self.hidden.contains(&"sword_R") {
+                    self.hidden.push("sword_R");
+                }
+                self.props_out.push((0x20201, "0000"));
                 self.step = 13;
             }
             13 if self.finished() => self.step = 14,
@@ -3006,14 +3029,17 @@ impl Ray {
             }
             19 if self.finished() => self.step = 20,
             20 => {
+                // Step 0x14: the hand plays `90c5` (`0x00AEA310`).
                 self.play(0x106, 0.0, 1.0);
+                self.props_out.push((0x20201, "90c5"));
                 self.step = 21;
             }
             21 => {
                 if self.flag(10) && !self.hidden.contains(&"right_arm") {
                     // The arm comes off (`kata_R`, `right_arm` hidden, the cap
-                    // `qterh` shown).
+                    // `qterh` shown; the hand's `m017_01` shown).
                     self.hidden.extend(["right_arm", "kata_R", "sword_R", "wp_ar"]);
+                    self.props_out.push((0x20201, "+m017_01"));
                 }
                 if self.finished() {
                     self.step = 22;
@@ -3021,11 +3047,13 @@ impl Ray {
             }
             22 => {
                 self.play(0x107, 0.0, 1.0);
+                self.props_out.push((0x20201, "90c6"));
                 self.step = 23;
             }
             23 if self.finished() => self.step = 24,
             24 => {
                 self.play(0x108, 0.0, 1.0);
+                self.props_out.push((0x20201, "90c7"));
                 self.body.pos = Vec3::new(98.04, 10.2, -25.3);
                 self.yaw = 0.0;
                 self.step = 25;
@@ -3036,6 +3064,8 @@ impl Ray {
                 self.step = 27;
             }
             27 if self.finished() => {
+                // The hand deleted with the QTE's end (`0x009FDDE0`).
+                self.props_out.push((0x20201, ""));
                 self.request(action::ARMLESS, 0);
             }
             _ => {}
@@ -3119,15 +3149,22 @@ impl Ray {
     /// `9054` frame 8 the arm's hit bodies go (vtable `+0x358(0x18)`), on
     /// frame 142 the hand object `Em020aLeftHand` (`em0205`) is let go; after
     /// `9083` phase event 3 (`FUN_00C81E40(3)`).
-    /// DEVIATION: the exe swaps the left arm (`left_arm`, `kata_L`,
-    /// `missilepod_L`, `wp_al`) for the separate `em0205` object at the start
-    /// and shows the cap `qtelh`; we keep RAY's own arm meshes and hide them
-    /// on frame 8 of `9054` (`em0205` is not loaded).
+    /// At the start (step 0) the left arm (`left_arm`, `kata_L`,
+    /// `missilepod_L`, `wp_al`) is hidden, the cap `qtelh` shown, and the
+    /// hand object `Em020aLeftHand` (`em0205`, `0x20205`) made on RAY
+    /// (`0x00ACF8B0`) plays `9050`; units `0x66`..`0x69` play `9051`..`9054`
+    /// on it too (`0x00A9E290`). Not ported: `Em0200 Sho` (`0x20208`,
+    /// `em0208`, removed on `9054` frame 8) and `Em0200_PlBlade` (`0x10102`
+    /// on bone `0xE00`).
     fn arm_qte(&mut self) {
         const UNITS: [u32; 10] = [0x65, 0x66, 0x67, 0x68, 0x69, 0x6B, 0x78, 0x79, 0x7A, 0x7B];
+        const HAND: [&str; 5] = ["9050", "9051", "9052", "9053", "9054"];
         if self.step == 0 {
             self.beam = None;
             self.path = None;
+            if !self.hidden.contains(&"left_arm") {
+                self.hidden.extend(["left_arm", "kata_L", "missilepod_L", "wp_al"]);
+            }
         }
         let i = (self.step / 2) as usize;
         if i >= UNITS.len() {
@@ -3135,11 +3172,15 @@ impl Ray {
         }
         if self.step.is_multiple_of(2) {
             self.play(UNITS[i], 0.0, 1.0);
+            if let Some(m) = HAND.get(i) {
+                self.props_out.push((0x20205, m));
+            }
             self.step += 1;
             return;
         }
-        if UNITS[i] == 0x69 && self.crossed(8.0) && !self.hidden.contains(&"left_arm") {
-            self.hidden.extend(["left_arm", "kata_L", "missilepod_L", "wp_al"]);
+        // `9054` frame 142: the hand is let go (deleted).
+        if UNITS[i] == 0x69 && self.crossed(142.0) {
+            self.props_out.push((0x20205, ""));
         }
         if self.finished() {
             self.step += 1;
@@ -3309,14 +3350,18 @@ impl Ray {
                 // `0x00555980` (actions 6 / 7): start `0x0D` / `0x10`, the
                 // hold `0x0E` / `0x11` for 240 frames (60 above Hard), the end
                 // `0x0F` / `0x12`; then the wait (3–4 s, 0.5–2 s on Hard, 6
-                // frames above). In the units' `Flag0` bit-0 window RAY slides
-                // along x — action 6 toward Raiden's x + 3 m within
-                // 300.5..318.5, action 7 to the middle lane 310 — at most 0.5 m
-                // a frame, z at most 1.5 m a frame (0.8 m without the lane
-                // change flag `+0x20E4`) toward its lane 116.5 (table
-                // `0x01881418`), its yaw at most 0.3 a frame toward `+0x20E8`.
-                // DEVIATION: the step's proportional rate (`0x00FDC1F0`'s
-                // result, not traced) is taken as 1: RAY moves at the cap.
+                // frames above). Only during the start unit (steps 0 / 1), in
+                // its `Flag0` bit-0 window, RAY slides (`0x00A981B0` with
+                // `_CIpow` rates): x — action 6 toward Raiden's x + 3 m within
+                // 300.5..318.5, action 7 to the middle lane 310
+                // (`0x01881420`) — by 0.2^dt of the gap, at most 0.5 m a
+                // frame; z to its lane's z − 3 (113.5, table `0x01881418`)
+                // by 0.2^dt, at most 0.5 m (with the stream flag `+0x20E4`:
+                // 0.3^dt, at most 1.5 m for 7 / 0.8 m for 6). The end unit
+                // sets z to the lane (116.5) when it ends and eases it 0.2 a
+                // frame. Not ported: the y ease to `+0x20E8` (0.2^dt, 0.3 m a
+                // frame; the ground follow holds y) and the head-hit
+                // interrupt (`+0x20FC` → action 0xC).
                 let mid = self.action == action::R2_STEP_MID;
                 let units = if mid { [0x10, 0x11, 0x12] } else { [0x0D, 0x0E, 0x0F] };
                 match self.step {
@@ -3341,29 +3386,24 @@ impl Ray {
                         self.step = 5;
                     }
                     5 => {
-                        // The end eases z 0.2 a frame to the lane, snapped
-                        // when the unit ends.
-                        self.body.pos.z += (ROOF_LANE_Z - self.body.pos.z) * 0.2;
                         if self.finished() {
-                            self.body.pos.z = ROOF_LANE_Z;
                             self.set_wait();
                             self.timer = by_difficulty(self.difficulty, self.rng.float(3.0, 4.0) * 60.0, self.rng.float(0.5, 2.0) * 60.0, 6.0);
+                            self.body.pos.z = ROOF_LANE_Z;
                         }
+                        self.body.pos.z += (ROOF_LANE_Z - self.body.pos.z) * 0.2;
                     }
                     _ => {}
                 }
-                if self.flag(0) && t.present {
-                    let goal_x = if mid { 310.0 } else { (t.pos.x + 3.0).clamp(300.5, 318.5) };
-                    let step = |cur: f32, goal: f32, max: f32| -> f32 {
-                        let d = goal - cur;
-                        if d.abs() < 0.01 {
-                            goal
-                        } else {
-                            cur + d.clamp(-max, max)
-                        }
+                if self.step <= 1 && self.flag(0) {
+                    let goal_x = if mid { 310.0 } else { t.present.then(|| (t.pos.x + 3.0).clamp(300.5, 318.5)).unwrap_or(self.body.pos.x) };
+                    self.body.pos.x = approach(self.body.pos.x, goal_x, 0.2f32.powf(dt), 0.01, 0.5 * dt);
+                    let (k, max) = match (self.stream, mid) {
+                        (false, _) => (0.2f32, 0.5),
+                        (true, true) => (0.3, 1.5),
+                        (true, false) => (0.3, 0.8),
                     };
-                    self.body.pos.x = step(self.body.pos.x, goal_x, 0.5 * dt);
-                    self.body.pos.z = step(self.body.pos.z, ROOF_LANE_Z, if mid { 1.5 } else { 0.8 } * dt);
+                    self.body.pos.z = approach(self.body.pos.z, ROOF_LANE_Z - 3.0, k.powf(dt), 0.01, max * dt);
                 }
             }
             action::R2_STREAM => {
@@ -3473,7 +3513,9 @@ impl Ray {
             }
             3 => {
                 self.timer3 -= dt;
-                if self.timer3 < 0.0 || self.count3 > 1 {
+                // Two rounds or the time out; Raiden's stagger (his `vtable
+                // +0x354`, action `0xD0`) stops it too.
+                if self.timer3 < 0.0 || self.count3 > 1 || self.raiden_stagger {
                     self.step = 6;
                     return;
                 }

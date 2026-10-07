@@ -696,7 +696,7 @@
 0x0054C680	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054C820	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054C910	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054C9B0	partial	the end, RAY's side (actions 0x17 / 0x18): units `0x88`..`0x8A` in `Stage::Final`; the rest not
+0x0054C9B0	partial	RAY roof (Em020a): the end, RAY's side
 0x0054D190	partial	`Em020a` startup: hit points, hit bodies (`Ray::new` roof body); the parts' collisions, cameras and objects not
 0x0054F6A0	partial	
 0x0054FF60	partial	action 1, the move (`ray::execute2` `R2_MOVE`)
@@ -715,15 +715,15 @@
 0x00554D40	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005552B0	replaced	Rust std collections / allocators
 0x005552E0	partial	action 5, the laser (`ray::execute2` `R2_LASER`)
-0x00555980	translated	
-0x00556010	translated	
+0x00555980	partial	RAY roof (Em020a): side steps
+0x00556010	partial	RAY roof (Em020a): pod salvo
 0x00557130	translated	
 0x00557E00	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558280	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558300	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558760	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558D10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558D60	partial	
+0x00558D60	partial	RAY roof (Em020a): left-arm QTE, RAY's side
 0x00559860	translated	
 0x005599B0	partial	`Em020a` update: think by action (0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2`)
 0x0055B4F0	translated	empty vtable slot
@@ -4025,9 +4025,9 @@
 0x00AE9FA0	translated	empty function
 0x00AE9FC0	partial	target-lost callback (vtable +0x388)
 0x00AEA040	translated	empty function
-0x00AEA310	not R-00	plays 90c5 on a cut-arm object (em0201 not ported)
-0x00AEA390	not R-00	plays 90c6 on a cut-arm object (em0201 not ported)
-0x00AEA3C0	not R-00	plays 90c7 on a cut-arm object (em0201 not ported)
+0x00AEA310	translated	RAY hands: Em0200RightHand plays 90c5 / 90c6 / 90c7
+0x00AEA390	translated	RAY hands: Em0200RightHand plays 90c5 / 90c6 / 90c7
+0x00AEA3C0	translated	RAY hands: Em0200RightHand plays 90c5 / 90c6 / 90c7
 0x00AEA4A0	translated	empty function
 0x00AEA630	partial	armour debris hit: front / back mesh off, em0200_se_dmg_spark (not ported)
 0x00AEA8A0	partial	cRayArmor attach (armour debris rides RAY's bone in boss.rs)
@@ -4109,7 +4109,7 @@
 0x00AFF410	partial	RAY debris removal by object id (boss part_done)
 0x00AFFF60	translated	cFixedList insert (container helper, no port needed)
 0x00AFFFF0	partial	RAY per-action think (ray.rs think; part outcome part_done; damage on cut not)
-0x00B00540	partial	RAY tail chain bones 0x900.. (not ported: physics chain)
+0x00B00540	documented	RAY hands: Em0200RightHand body chains
 0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
 0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
 0x00B01870	partial	RAY update (head IK / look-at not)

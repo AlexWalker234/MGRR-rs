@@ -16,16 +16,17 @@ Code:
   pools, the weak state, RAY's side of the QTE, and its outputs for a tick (missiles,
   beam, slow, event).
 * `boss/mod.rs`: `BossPlugin`, the battle around the brains. It covers the beats
-  (fight, QTE, roof, final, free cut, outro), the paired events (Raiden on RAY's
+  (fight, QTE, roof, final, the end, outro), the paired events (Raiden on RAY's
   locator, the mash), beams, the leg push, the gauge feed, music events, the event
-  camera and the stubbed cutscene fades.
+  camera, the stubbed cutscene fades and RAY's companion objects (`boss/props.rs`:
+  the bell tower, the hands `em0201` / `em0205`, the split body `em020b`).
 * `boss/missile.rs`: the shoulder, arm and stream missiles, and Raiden's missile run.
 * `ui/boss.rs`: the boss gauge `hud0022`.
 * `enemy/assets.rs`: `RayClass` (the DAT, the motion library with partner units, the
   battle parameters) and capsule hit bodies.
 * `combat.rs`: RAY's attack volumes against Raiden, Raiden's blows by hit-body part,
-  the parry into the QTE, the lock-on target (the nearest leg), and the free cut
-  (`cut_whole` while `FreeCut.armed`).
+  the parry into the QTE and the lock-on target (the nearest leg); its free cut
+  (`FreeCut.armed`) is never armed since the end follows the exe.
 * `player/controller.rs`: `Act::Event` and `Act::MissileRun` (scripted acts with
   `script_motion` / `script_id` / `end_scripted`), plus `event_rate`.
 
@@ -33,7 +34,7 @@ Code:
 FixedUpdate 60 Hz, GameSet::Objects
   enemy_tick        Ray::tick (think → action → motion step → ground follow → pose)
   boss_tick         missiles / beams / slows out of the brains, leg push, gauge,
-                    the beats (QTE mash, roof, final, free cut), the missile run,
+                    the beats (QTE mash, roof, final, the end), the missile run,
                     the event camera
   fly_missiles      missile flight, blasts, the stream's positions for the run
   combat::resolve   attack volumes both ways, parry → QTE, Blade Mode on RAY
@@ -506,21 +507,39 @@ Three `BehaviorAppBase` classes stand in RAY's rooms (vtables diffed against
   name containing `_bridge_start` (`0x004056B0`, `SubPhaseSlot` channel 0x3B); no
   R-00 data carries that name, so it stays as placed.
 
-### The free cut *(inferred, a deviation)*
+### The end *(exe, `0x0054C9B0` / `0x005495E0`; ported 2026-10-07)*
 
-In the exe the end is scripted: `90A4` / `90AC`, the arm and leg pieces, and the
-cutscene. Here:
+The end is scripted, with no Blade Mode cut (the free cut of the first port is gone):
 
-* Raiden lands 14 m in front of the held RAY, sword drawn.
-* `bgm_Zangeki_SP_Ray2_Enter` plays, and the LT prompt shows (`0x800000`).
-* The world stays slowed to 0.25.
-* In Blade Mode, Raiden's cut plane goes through RAY as a whole (`cut_whole`,
-  `mgrr-cut`). While the free cut is armed, RAY's chest shows the red weak-point square
-  (`hud0025`, `docs/combat.md` "Weak points"), forced at any distance, 2.5 m half size
-  *(inferred: RAY's target entry was not traced)*; no spine comes out.
-* The two halves topple apart and stay, with no debris burst.
-* Then `_Exit` and `bgm_MG_Ray_Disappeared` play, and the outro fades out after 6 s.
-* With no cut within 20 s, RAY plays `0x8F` and falls apart by itself.
+* RAY's action 0x17 plays `0x88` `90a0`, `0x8D` `90af`, `0x89` `90a1` (Raiden mashes X,
+  prompt `0x1000`), `0x8A` `90a2`; Raiden's action `0xFB` plays the partner units
+  `0x91`, `0x96`, `0x92`, `0x93` on RAY's locator.
+* At step 0 RAY makes the third body `Em020b` (`em020b.dat`: RAY already in two halves,
+  `R_side` / `L_side`), hidden, running the same action as 0x18.
+* Step 8: RAY moves to (305.5, ·, 224.5), plays `0x8B` `90a4` and hides itself
+  (`+0x58D`); `Em020b` shows (vtable `+0x1C`) and plays `0x8F` `90ac` — the halves
+  falling apart. Raiden plays `0x94` `Pl0010_90a4` (+ `0x9C`, his face).
+* Phase event 4 (the ending) at `90a4` frame 490 or on its `Flag0` bit 10.
+* Port: `Stage::End`; `Em020b` is a `boss::props::RayProp`; Raiden's `90a4` and the
+  camera come from the built event (`crate::cutscene::ray_end_event`), or with
+  `--no-movies` Raiden plays it on RAY's locator. Not ported: the layered weights of
+  `90a1` (`0x99` / `0x97` / `0x98` / `0x95`), the slash `0x164` a button press makes in
+  the lift's first 60 frames, Raiden's face motion.
+
+### RAY's hands *(exe; `boss::props`)*
+
+* **`Em0200RightHand`** (`em0201`, `0x20201`, `cRayRightHand`): QTE1's step 0xC (with
+  RAY's `0x102`) hides RAY's `sword_R` and makes the hand on RAY (`0x00ACF8B0`); it
+  starts in `0000` with `m017_01` hidden (`0x00AFFE60`). RAY plays `90c5` on it with
+  `0x106`, shows `m017_01` when its own arm comes off (flag 10), `90c6` with `0x107`,
+  `90c7` with `0x108`; on `0x108` frame 3 the hand breaks into eight Havok bone chains
+  (`0x00B00540`; not ported) and it is deleted when the QTE ends.
+* **`Em020aLeftHand`** (`em0205`, `0x20205`, `cRayLeftHand`): the left-arm QTE's step 0
+  hides RAY's left arm (`qtelh` shows) and makes the hand with `9050`; RAY's `0x66`..`0x69`
+  play `9051`..`9054` on it; it is deleted on `9054` frame 142.
+* DEVIATION (*inferred*): the hands' root is RAY's root each frame (`0x00ACF8B0`'s
+  attach flag not traced), their own root motion is not applied, their motions run at
+  the world rate.
 
 ### The gauge `hud0022` *(exe)*
 
@@ -543,7 +562,7 @@ MGRR_ENEMY_LOG=1                                          RAY state twice a seco
 
 Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 `crates/mgrr-game/examples/pa15_ray_fight.input` (the fight through the QTE, 50 s) and
-`pa15_ray_roof.input` (`--boss-start stream`: the run, the end, the free cut).
+`pa15_ray_roof.input` (`--boss-start stream`: the run, the end).
 `pa15_ray_qte.input` replays the QTE alone (`--boss-start qte`);
 `pa15_ray_run.input` the run into the left-arm QTE and the end
 (`--boss-start run --no-movies`, 38 s).
@@ -557,8 +576,8 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   missiles and RAY's probes pass through them, and beams also pass through placed
   objects.
 * **Posture and stomp blending.** The posture layers (`00xx` far / `02xx` near) and
-  the three stomp distance layers are not blended; the nearest weight's motion plays.
-  Head IK is not done.
+  the three stomp distance layers play through `motion::Lean` (a 1-D blend of the
+  children at −60 / 0 / +60), not the exe's blend node; head IK is not done.
 * **Leap curve** *(exe since 2026-10-07)*: two cubic Bézier segments
   (`0x00AFB2B0`, evaluated by `0x00A581B0` / `0x00A56C00`): apex at the
   middle, the start's height + 30 m (35 beyond 60 m), the points a sixth of
@@ -569,8 +588,13 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   inferred 24 m lunge is gone: the slam homes 0.1 m a frame at most, as the
   exe.)
 * **Lock-on.** The target is the nearest leg capsule point, 3 m up.
-* **Lasers.** Beams are drawn as glow strips; the `0xBA` bullets' own drawing is not
-  reproduced. The damage is the exe's: one bullet per beam start (`0x00AD09E0`, hit
+* **Lasers.** Beams are drawn as glow strips; the bullets' own drawing is not
+  reproduced. Read 2026-10-07: the laser is a carried bullet object made by
+  `0x00AD09E0` (owner, kind 6, the description with object id `0xBD` at `+4`, damage
+  `0x14`, BulletId `0x1A`'s parameters) and attached to RAY's head by `0x00ACAF30` (kind
+  0x37, `0x00AD1950` follows the carrier); `0x00AD0A90` stops it (effect controller fade
+  30, loop sounds). Its own drawing comes from that object's model / effects (not
+  traced). The damage is the exe's: one bullet per beam start (`0x00AD09E0`, hit
   record `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`: 1 m a frame, range 100, a
   "Bullet" sweep between its positions), so the sweeping beam itself does not hurt and
   a ninja run off the line dodges it. The head laser's line is *inferred*: the exe aims
@@ -615,8 +639,8 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   event camera.
 * **Event cameras.** The exe's event cameras were not traced. Ours frames Raiden's
   hips against RAY's chest with per-beat distances.
-* **The end.** The free cut replaces the scripted `90A4` / `90AC` end. The halves get
-  an outward push of 2 m/s and a 0.3 rad/s tip.
+* **The end.** As the exe (`90a4` / `Em020b`'s `90ac`, "The end"); the halves are
+  `Em020b`'s motion, not cut pieces.
 * **A lost QTE** (no presses for 12 s) throws Raiden off and RAY leaps away.
 * **Effects (known gap).** Raiden's `pl000f` EST 206 (the parry against the blade)
   and 333 (the QTE landing) are red lens flares: sprites tens of metres wide that the
