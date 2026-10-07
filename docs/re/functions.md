@@ -1587,7 +1587,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8E4D0` | documented | set two vectors `+0x694` / `+0x6A4` and the flag `+0x6B0` = 1 (~46 callers: the enemy class startups, e.g. `Em0010_startup` `0x00B53390`, `Em0030` `0x00B722B0`; meaning of the pair not traced) |
 | `0x00A8E520` | documented | the player's `+0x341C` timer is running (~80 callers) |
 | `0x00A8E5D0` | documented | cut request from an attack record (~50 callers): `0x00D8C550` with the record's plane `+0xA0`, `+0xE0` / `+0xE4` / `+0xEC` / `+0xF0` (the cutter's radius / angle / mode words), whether the attacker is the player |
-| `0x00A8E640` | documented | full cut request: `0x00D8C550` with angle 2π, radius 300, mode 1, 0xF0 |
+| `0x00A8E640` | documented | full cut request: `0x00D8C550` with radius 6.2832 (2π) and angle 300 (clamped to 2π by `0x00D8B880`), mode 1, 0xF0 |
 | `0x00A8E680` | documented | cut request fallback (~10 callers): when the model's cut boxes miss the cutter (`0x00A1B0B0`), the cutter centre is moved to the given bone and its angle opened to 2π |
 | `0x00A8E700` | documented | `Behavior` +0x2E4: `+0x848` = 1 |
 | `0x00A8E710` | documented | `Behavior` +0x110: `+0x310` = arg |
