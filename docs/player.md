@@ -544,7 +544,7 @@ also gives the landings `0x6F` (≤ 3.5 m) and `0x6D` (≤ the radius) and gates
 analysis. DEVIATION: the node plays its nearest child; the parkour units' root motion
 follows the incoming unit through a cross-fade (*inferred*: blending it loses the scaled
 distance); the proxy's penetration recovery is `depenetrate`.
-**Dive roll and slide** *(exe; no R-00 surface has the bits)*: the bodies'
+**Dive roll and slide** *(exe; in R-00 only pa15 has the bits: the roof room `ra1b`'s `M000F007` hull (`0x84010c`, dive roll) and the placed object `bh0016` (`0x82010c`, sliding); found with `--example parkour_scan`)*: the bodies'
 `hkAttr` `FlagValue` (`0x008F92A0`; the `.hkx` scene nodes' attribute groups,
 `collision.rs` `hk_attrs`) marks dive-roll (`0x40000`) and sliding (`0x20000`)
 surfaces. The probes (`0x00D85B80`, `0x00D85E10`) cast `kFrontMaxLenght`

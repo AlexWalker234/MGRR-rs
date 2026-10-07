@@ -30,7 +30,7 @@
 //! Ported: the wall ahead, the ledge edge, the drop past it, the cliffs (gap
 //! jumps, uneven / high ledges, cat leaps), the obstacles, sliding and the
 //! dive roll (surfaces with the `hkAttr` `FlagValue` bits `0x20000` /
-//! `0x40000`; no R-00 body has them). DEVIATION: the high-obstacle avoid
+//! `0x40000`; in R-00 only pa15's `ra1b` hull and `bh0016`). DEVIATION: the high-obstacle avoid
 //! analyses (`0x00D85790`, `0x00D859E0`) are not ported (their records stay
 //! clear); the record's `+0x28` (a collidable flag 0x40) and the `+0xE10`
 //! distance limit (`Pl0000 +0x26C0`, not traced) are not read.
