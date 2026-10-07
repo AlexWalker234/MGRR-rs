@@ -4223,385 +4223,385 @@
 0x00B2E150	documented	Small functions: Em0010
 0x00B2E160	documented	cEm0010Magazine and the soldier's weapons
 0x00B2E190	documented	cEm0010Magazine and the soldier's weapons
-0x00B2E1C0	not started	
-0x00B2E200	not started	
+0x00B2E1C0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E200	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E270	not R-00	blade switch test (weapons 2 + 1)
-0x00B2E2D0	not started	
+0x00B2E2D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E440	translated	
-0x00B2E550	not started	
-0x00B2E5F0	not started	
-0x00B2E880	not started	
-0x00B2E8F0	not started	
-0x00B2E920	not started	
-0x00B2E9B0	not started	
-0x00B2EA70	not started	
-0x00B2EB10	not started	
-0x00B2EB60	not started	
+0x00B2E550	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E5F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E880	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E8F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E9B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EA70	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EB10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EB60	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EC00	translated	
-0x00B2ED20	not started	
+0x00B2ED20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2ED32	translated	
 0x00B2ED90	partial	
-0x00B2EDB0	not started	
-0x00B2EDC0	not started	
-0x00B2EFD0	not started	
-0x00B2F010	not started	
-0x00B2F060	not started	
-0x00B2F0F0	not started	
+0x00B2EDB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EDC0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EFD0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F010	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F060	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F0F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F240	documented	Small functions: CardboardSlashSlot
-0x00B2F250	not started	
-0x00B2F270	not started	
-0x00B2F430	not started	
-0x00B2F6A0	not started	
-0x00B2F6C0	not started	
-0x00B2F6E0	not started	
-0x00B2F770	not started	
+0x00B2F250	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F270	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F430	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F6A0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F6C0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F6E0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F770	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
-0x00B2F940	not started	
-0x00B2FA30	not started	
+0x00B2F940	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FA30	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
-0x00B2FBF0	not started	
-0x00B2FC20	not started	
-0x00B2FD20	not started	
-0x00B2FE10	not started	
-0x00B2FEC0	not started	
-0x00B30080	not started	
-0x00B30330	not started	
-0x00B303B0	not started	
-0x00B30650	not started	
+0x00B2FBF0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FC20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FD20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FE10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FEC0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30080	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30330	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B303B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30650	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B308E0	translated	running slash 0x10009 (0x1F4)
-0x00B309C0	not started	
-0x00B30AB0	not started	
-0x00B30B70	not started	
+0x00B309C0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30AB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30B70	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30BF0	translated	Em0010MoveArea sphere cast r 0.5 from bone 0
-0x00B30CE0	not started	
+0x00B30CE0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30D00	translated	can shoot: sight, +0x19DC, +0xBE8, line of fire (global flags, 0x00AC8410 not)
-0x00B30DE0	not started	
-0x00B30EB0	not started	
-0x00B31530	not started	
-0x00B316D0	not started	
-0x00B320B0	not started	
-0x00B32100	not started	
-0x00B321D0	not started	
-0x00B322B0	not started	
-0x00B323F0	not started	
-0x00B32420	not started	
-0x00B32520	not started	
-0x00B32620	not started	
-0x00B32700	not started	
-0x00B327D0	not started	
-0x00B32950	not started	
-0x00B32BB0	not started	
-0x00B32C90	not started	
-0x00B32D90	not started	
-0x00B32F20	not started	
-0x00B32FA0	not started	
-0x00B33010	not started	
-0x00B33170	not started	
-0x00B33200	not started	
-0x00B332E0	not started	
-0x00B33310	not started	
-0x00B33370	not started	
-0x00B333B0	not started	
-0x00B33480	not started	
-0x00B334C0	not started	
-0x00B335D0	not started	
-0x00B33820	not started	
-0x00B33940	not started	
-0x00B33C90	not started	
+0x00B30DE0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B30EB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B31530	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B316D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B320B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32100	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B321D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B322B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B323F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32420	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32520	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32620	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32700	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B327D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32950	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32BB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32C90	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32D90	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32F20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32FA0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33010	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33170	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33200	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B332E0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33310	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33370	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B333B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33480	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B334C0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B335D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33820	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33940	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33C90	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B33DE0	partial	Em0010WallCheck (1 m forward r 0.1, inferred vectors); object kinds +0x1950.. not
 0x00B34080	partial	line-of-fire cast hitting an enemy (+0x196C); cast shape inferred
-0x00B342F0	not started	
+0x00B342F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34510	translated	probe result: free = no hit
-0x00B345B0	not started	
+0x00B345B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B346D0	partial	items (enemy drops)
 0x00B347F0	translated	items (enemy drops)
-0x00B34920	not started	
-0x00B34A80	not started	
-0x00B34B10	not started	
-0x00B34C00	not started	
+0x00B34920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B34A80	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B34B10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B34C00	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34D00	translated	soldier class test (0x20010 / 0x20140 / 0x20142 / 0x20144)
 0x00B34D30	translated	em0150 / em0152 class test
-0x00B34D50	not started	
-0x00B34D70	not started	
-0x00B34DA0	not started	
-0x00B34E20	not started	
-0x00B34F30	not started	
-0x00B34FD0	not started	
-0x00B35070	not started	
+0x00B34D50	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34D70	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34DA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34E20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34F30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34FD0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B35070	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B353C0	translated	Enemy cutting: Em0010 cut evaluation
-0x00B354B0	not started	
-0x00B35500	not started	
-0x00B35560	not started	
-0x00B355E0	not started	
-0x00B356D0	not started	
-0x00B356F0	not started	
-0x00B358D0	not started	
-0x00B359E0	not started	
+0x00B354B0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B35500	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B35560	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B355E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B356D0	middleware	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B356F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B358D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B359E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B35B80	partial	Enemy cutting: cut permission
-0x00B36020	not started	
-0x00B36870	not started	
-0x00B36970	not started	
-0x00B36B60	not started	
-0x00B36D40	not started	
+0x00B36020	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36870	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36970	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36B60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36D40	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36ED0	translated	
-0x00B374D0	not started	
+0x00B374D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B37650	translated	run 0x13: 3..6 s, +0x940 roll (no distance exit)
 0x00B377E0	partial	run-to 0x14: within 1.5 m of the target point; navigation end +0x1718 not
-0x00B37970	not started	
-0x00B37B20	not started	
-0x00B37C80	not started	
+0x00B37970	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B37B20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B37C80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B37D40	translated	four 3 m move-area probes every 60 frames (Soldier::probe)
-0x00B37F40	not started	
-0x00B380E0	not started	
+0x00B37F40	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B380E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B38210	translated	
 0x00B38500	partial	
 0x00B388B0	documented	Small functions: Em0010
 0x00B388C0	documented	Small functions: Em0010
-0x00B388D0	not started	
-0x00B389A0	not started	
-0x00B38A80	not started	
-0x00B38B30	not started	
-0x00B38C50	not started	
-0x00B38D00	not started	
-0x00B38DB0	not started	
-0x00B38E60	not started	
-0x00B38F10	not started	
-0x00B390F0	not started	
-0x00B39250	not started	
+0x00B388D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B389A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38A80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38B30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38C50	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38D00	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38DB0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38E60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B38F10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B390F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B39250	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
-0x00B39F00	not started	
-0x00B3A190	not started	
-0x00B3A290	not started	
-0x00B3A3A0	not started	
-0x00B3A480	not started	
-0x00B3A5D0	not started	
-0x00B3A660	not started	
-0x00B3A840	not started	
-0x00B3A8D0	not started	
-0x00B3A940	not started	
-0x00B3AA30	not started	
-0x00B3ABA0	not started	
-0x00B3AD10	not started	
-0x00B3AF80	not started	
-0x00B3B110	not started	
-0x00B3B2B0	not started	
-0x00B3B400	not started	
-0x00B3B440	not started	
-0x00B3B490	not started	
-0x00B3B4E0	not started	
-0x00B3B5C0	not started	
-0x00B3B6F0	not started	
-0x00B3B8F0	not started	
-0x00B3BAF0	not started	
-0x00B3BB60	not started	
-0x00B3BC30	not started	
-0x00B3BD20	not started	
-0x00B3BE10	not started	
-0x00B3BF00	not started	
-0x00B3C270	not started	
-0x00B3C430	not started	
-0x00B3C5D0	not started	
-0x00B3C750	not started	
-0x00B3C880	not started	
-0x00B3CA20	not started	
+0x00B39F00	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A190	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A290	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A3A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A480	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A5D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A660	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A840	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A8D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3A940	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3AA30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3ABA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3AD10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3AF80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B110	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B2B0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B400	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B440	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B490	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B4E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B5C0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B6F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B8F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BAF0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BB60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BC30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BD20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BE10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BF00	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3C270	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3C430	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3C5D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3C750	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3C880	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3CA20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3CA50	not R-00	em0150 frame-10 counter
 0x00B3CB30	translated	hit counter: blade within 2.5 m 1 in 2 -> 0x10001 (+0x10005 beyond 120 deg)
 0x00B3CC60	translated	heavy hit 0xA0001: by side, step away, counter
-0x00B3CE80	not started	
-0x00B3D190	not started	
-0x00B3D300	not started	
-0x00B3D700	not started	
-0x00B3D760	not started	
-0x00B3D940	not started	
-0x00B3DA70	not started	
-0x00B3DAC0	not started	
-0x00B3DBC0	not started	
-0x00B3DC20	not started	
-0x00B3DD80	not started	
+0x00B3CE80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D190	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D300	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D700	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D760	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D940	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3DA70	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3DAC0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3DBC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DC20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DD80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
-0x00B3DFA0	not started	
-0x00B3E070	not started	
-0x00B3E180	not started	
-0x00B3E4C0	not started	
-0x00B3E5B0	not started	
-0x00B3E740	not started	
-0x00B3EAC0	not started	
-0x00B3EBE0	not started	
-0x00B3ECC0	not started	
-0x00B3ED70	not started	
+0x00B3DFA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E070	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E180	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E4C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E5B0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E740	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3EAC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3EBE0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3ECC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3ED70	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3EE20	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F0B0	translated	Enemy cutting: Em0010 cut reactions
-0x00B3F320	not started	
-0x00B3F750	not started	
+0x00B3F320	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3F750	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3F940	partial	items (enemy drops)
-0x00B3F9E0	not started	
-0x00B3FB60	not started	
-0x00B3FBA0	not started	
-0x00B3FC40	not started	
+0x00B3F9E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3FB60	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3FBA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3FC40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3FF10	partial	target point +0x16C0 = the target (bit 22 taken as set); search / nav branches not
 0x00B403F0	partial	enemies
-0x00B40880	not started	
-0x00B409E0	not started	
+0x00B40880	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B409E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B40AF0	translated	
-0x00B40DD0	not started	
-0x00B410E0	not started	
-0x00B41380	not started	
-0x00B41630	not started	
-0x00B416D0	not started	
-0x00B418E0	not started	
-0x00B41930	not started	
-0x00B41B10	not started	
-0x00B41BB0	not started	
-0x00B41CB0	not started	
-0x00B41EF0	not started	
-0x00B41F40	not started	
-0x00B42060	not started	
-0x00B420B0	not started	
-0x00B42180	not started	
-0x00B42230	not started	
-0x00B425B0	not started	
-0x00B426F0	not started	
-0x00B42B80	not started	
-0x00B42C20	not started	
-0x00B42D20	not started	
-0x00B42E90	not started	
+0x00B40DD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B410E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41380	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41630	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B416D0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B418E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41930	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41B10	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41BB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41CB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41EF0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41F40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B420B0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42180	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42230	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B425B0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B426F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42B80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42C20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42D20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42E90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42FD0	translated	strafe 0x10: 2..3 s, 1-in-4 jump slash at the end
 0x00B43190	translated	strafe 0x11
-0x00B43350	not started	
-0x00B433F0	not started	
-0x00B43490	not started	
-0x00B43640	not started	
-0x00B43870	not started	
-0x00B43D70	not started	
-0x00B441E0	not started	
-0x00B44350	not started	
-0x00B44550	not started	
+0x00B43350	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B433F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B43490	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B43640	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B43870	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B43D70	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B441E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B44350	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B44550	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B44640	translated	slash 0x10000 / turning slash 0x10005 and follow-ups
 0x00B44850	partial	jump slash 0x10002: root scale sqrt(d2)*0.2222 in 0.2..1.3; 0x10003 / 0x70008 not R-00
 0x00B44B20	translated	combo 0x10004
 0x00B44D10	partial	slash 0x10008 (0x1F8); frame effect 0x00B37F40 not
-0x00B44E80	not started	
-0x00B44FA0	not started	
-0x00B452E0	not started	
-0x00B45640	not started	
-0x00B458C0	not started	
-0x00B45960	not started	
-0x00B45AA0	not started	
-0x00B45B20	not started	
+0x00B44E80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B44FA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B452E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45640	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B458C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45960	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45AA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45B20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
-0x00B45DC0	not started	
-0x00B45FD0	not started	
-0x00B46240	not started	
-0x00B46290	not started	
-0x00B462E0	not started	
-0x00B46340	not started	
-0x00B463F0	not started	
+0x00B45DC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45FD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46240	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46290	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B462E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46340	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B463F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B464C0	not R-00	rifle turn think: weapon switch only
 0x00B46500	translated	rifle turns 0x20006..8 (0x61..0x63), 1.5 deg on flag 0
-0x00B46620	not started	
-0x00B46730	not started	
-0x00B46890	not started	
-0x00B469A0	not started	
+0x00B46620	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46730	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46890	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B469A0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46AB0	partial	rifle reload 0x2000E: 0x3B, fire delay 0x92/0x93 (0x97/0x98 ninja run), magazine 0x9B/0x9C; 0x00B380E0 not
-0x00B46C90	not started	
+0x00B46C90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46D20	partial	rifle burst states +0xFC0 (burst); target +0x1FC (8-frame rate) and the 0x325 layer motion not
-0x00B47060	not started	
+0x00B47060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B47100	translated	RPG walk think: fire, +0x1970, rooms
 0x00B472A0	not R-00	RPG turn think: weapon switch only
 0x00B472D0	translated	RPG turns 0x30006..8 (0x12D..0x12F)
-0x00B473F0	not started	
-0x00B47500	not started	
+0x00B473F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B47500	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B47610	partial	RPG fire think: empty -> cooldown + reload; target +0x1FC branch not
 0x00B477B0	partial	RPG FIRE: aim node, warning, rocket after 0x8E+rand 0x8F; 0x327 layer motion not
 0x00B47AE0	partial	RPG reload 0x3000C: 0x117, fire delay 0x94/0x95; the player-class branch not
-0x00B47C80	not started	
-0x00B47D30	not started	
-0x00B48420	not started	
+0x00B47C80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B47D30	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B48420	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B48ED0	partial	
-0x00B48F90	not started	
-0x00B490E0	not started	
-0x00B491F0	not started	
-0x00B49270	not started	
-0x00B49420	not started	
-0x00B49500	not started	
-0x00B49690	not started	
-0x00B49740	not started	
-0x00B49850	not started	
-0x00B49890	not started	
-0x00B49AA0	not started	
-0x00B49D70	not started	
-0x00B49F30	not started	
-0x00B4A050	not started	
-0x00B4A160	not started	
-0x00B4A1B0	not started	
-0x00B4A2E0	not started	
-0x00B4A4B0	not started	
-0x00B4A6A0	not started	
-0x00B4A7A0	not started	
-0x00B4A920	not started	
-0x00B4AA00	not started	
-0x00B4AC10	not started	
-0x00B4AE90	not started	
-0x00B4AF80	not started	
-0x00B4B0A0	not started	
-0x00B4B1F0	not started	
-0x00B4B320	not started	
-0x00B4B4B0	not started	
-0x00B4B5A0	not started	
-0x00B4B720	not started	
-0x00B4BAA0	not started	
-0x00B4BB50	not started	
-0x00B4BC00	not started	
-0x00B4BD00	not started	
-0x00B4BE30	not started	
-0x00B4BF80	not started	
-0x00B4C100	not started	
-0x00B4C1F0	not started	
-0x00B4C320	not started	
-0x00B4C390	not started	
-0x00B4C3F0	not started	
+0x00B48F90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B490E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B491F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49270	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49420	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49500	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49690	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49740	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49850	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49890	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49AA0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49D70	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49F30	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A050	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A160	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A1B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A2E0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A4B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A6A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A7A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A920	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AA00	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AC10	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AE90	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AF80	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B0A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B1F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B320	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B4B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B5A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4B720	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4BAA0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4BB50	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4BC00	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4BD00	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4BE30	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4BF80	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4C100	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4C1F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4C320	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4C390	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4C3F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4C530	translated	Enemy cutting: Em0010 cut reactions
-0x00B4C8D0	not started	
-0x00B4CCB0	not started	
-0x00B4CCE0	not started	
-0x00B4CE20	not started	
-0x00B4CF00	not started	
-0x00B4D020	not started	
-0x00B4D140	not started	
-0x00B4D360	not started	
-0x00B4D490	not started	
-0x00B4D9A0	not started	
-0x00B4DA50	not started	
-0x00B4DC70	not started	
+0x00B4C8D0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CCB0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CCE0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CE20	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CF00	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4D020	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4D140	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4D360	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4D490	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4D9A0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4DA50	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4DC70	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4DDD0	partial	Em0010_onHit: damage, death, light/second-light alternation, heavy, knock-down, stun; guard stance 0x11000x, Raiden hit kinds/flags not
-0x00B4F530	not started	
-0x00B50A20	not started	
+0x00B4F530	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B50A20	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B50B00	translated	light hit 0xA0000: by side, cooldown, SetWait, step away, counter 0x00B3CB30
-0x00B50E00	not started	
+0x00B50E00	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51460	translated	
-0x00B51680	not started	
-0x00B51870	not started	
+0x00B51680	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B51870	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51D50	partial	rifle walk think: burst, run, +0x1970, rooms; blade switch not
-0x00B51FC0	not started	
-0x00B52090	not started	
-0x00B52180	not started	
-0x00B52220	not started	
-0x00B522F0	not started	
-0x00B52690	not started	
-0x00B52750	not started	
+0x00B51FC0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52090	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52180	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52220	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B522F0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52690	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52750	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52800	partial	canAttack: cooldown + sight or 1.5 m, no-jump flag, others attacking; +0xDAE / on-screen inferred
-0x00B529E0	not started	
-0x00B52B60	not started	
-0x00B52C90	not started	
-0x00B52DB0	not started	
-0x00B52E40	not started	
-0x00B530A0	not started	
-0x00B53330	not started	
-0x00B53390	not started	
+0x00B529E0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52B60	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52C90	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52DB0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52E40	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B530A0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B53330	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B53390	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
-0x00B55410	not started	
+0x00B55410	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not
 0x00B55C60	partial	strafe +X think (think_strafe); grenades, comrade slots not
 0x00B56070	partial	back strafe think (think_back); grenades, comrade slots not
@@ -4620,13 +4620,13 @@
 0x00B57C10	partial	rifle run think: blocked -> side walk, in sight within 6 m -> SetWait; nav links not
 0x00B57F20	partial	RPG wait think (think_gun): fire, walks, turns, run; SetFlag 0x40000 / patrol not
 0x00B583C0	partial	RPG run think: blocked -> side walk, within 6 m -> SetWait; nav links not
-0x00B585E0	not started	
-0x00B58670	not started	
-0x00B58A90	not started	
-0x00B58D50	not started	
-0x00B59030	not started	
-0x00B59310	not started	
-0x00B59580	not started	
+0x00B585E0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B58670	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B58A90	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B58D50	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B59030	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B59310	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B59580	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B598D0	not started	
 0x00B59C00	not started	
 0x00B59E40	not started	
