@@ -4289,6 +4289,24 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
+| `0x009CE370` | documented | empty |
+| `0x009CE380` | documented | empty |
+| `0x009CE390` | documented | empty |
+| `0x009CE4A0` | documented | copy the current light area's colours (three 0x18-byte sets) into the effect light work |
+| `0x009CF0E0` | documented | empty (effect-attr hook) |
+| `0x009CF0F0` | documented | effect system per-frame hook (`0x00F40EA0` when active) |
+| `0x009CF300` | documented | `EspControllerBullet` destructor body |
+| `0x009D18A0` | documented | effect controller `+0x44` = value (~12 callers) |
+| `0x009D18F0` | documented | effect controller flag bit set / clear (bitset `+0x30`) |
+| `0x009D4730` | documented | `cEspControler` +4: stop all and release |
+| `0x009D4750` | documented | `cEspControler` +8: fade or stop |
+| `0x009D4780` | documented | `cEspControler` +0xC: `+0x68` = 0 |
+| `0x009D5EA0` | documented | effect pools per-frame step (6 lists × slots) |
+| `0x009D5F00` | documented | effect system frame start: flag 0x40000 / 0x200 of `DAT_01BEA084`, light areas |
+| `0x009D5F80` | documented | effect system frame end |
+| `0x009D6140` | documented | `EspControllerBullet` destructor |
+| `0x009E02A0` | documented | effect debug hook when `DAT_01B7A738` bit 0 |
+| `0x009E85D0` | documented | end an object's effects (~7 callers incl. the bullet ends): every live, non-persistent (not 0xC0000000, not kind 0x65, no flag 0x8000) effect of the controller faded (`0x00EDBE30`) |
 | `0x00DFFAD0` | documented | effect request record: `+0x84` = value |
 | `0x00DFFB20` | documented | effect request record: colour / tint `+0x94` (~160 callers) |
 | `0x00DFFB30` | documented | effect request record: `+0x94` (second copy; ~70 callers) |
@@ -4302,6 +4320,22 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
+| `0x009C9410` | documented | empty |
+| `0x009C9490` | documented | BGM director: post `bgm_p%03x_statusSB_stealth` once when the director is in state 7 |
+| `0x009C94E0` | documented | BGM director: post `bgm_p%03x_statusSB_battle` once when in state 7 |
+| `0x009CA1B0` | documented | SE table lookup for a collision pair: by the object id / material, the object class groups (stage / enemy / weapon tables), id 0x700000 the stage; the matching or a default record |
+| `0x009CAB20` | documented | collision SE rule: first record whose masked id / material / attribute match |
+| `0x009CABD0` | documented | collision SE rule (second table): masked id / attribute match |
+| `0x009CAE00` | documented | collision SE request reset |
+| `0x009CB4F0` | documented | play the collision SE for a contact (rule found for the phase's material set; DLC alternate id; position, warning when the event fails) |
+| `0x009CB5A0` | documented | set the BGM volume option: Wwise bus volume and the movie volume from the dB table `DAT_0188F4E8` (−96.3 below 0) |
+| `0x009CB610` | documented | set the SE volume option (same table) |
+| `0x009CB680` | documented | set the voice volume option (same table, movie voice) |
+| `0x009CB9F0` | documented | footstep SE id by object, attribute and material (`SeFootstep` tables) |
+| `0x009CBA50` | documented | collision SE id by the two objects' classes, with a 0x200-entry cooldown table (one sound per pair; flags: needs a hit, not the same class) |
+| `0x009CC2E0` | documented | collision sound between two contact bodies: each side's SE (`0x009CBA50`) posted at its object |
+| `0x009CC420` | documented | collision sound (thunk; caller the contact listener `0x0092F1C0`) |
+| `0x009D1F40` | documented | hit sound request from a hit record (attacker / target / attribute / position or bone) (`0x009CB4F0`) |
 | `0x00DECB40` | replaced | sound manager settings defaults (0x40 / 0x80 / 0x100 / 0x200 counts, 0x20000 bytes) |
 | `0x00DECB90` | replaced | empty |
 | `0x00DECCA0` | replaced | Wwise id of a string (FNV-1 of the lowercase name, `AK::SoundEngine::GetIDFromString`) |
@@ -4398,6 +4432,19 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00DF7480` | replaced | Wwise wrapper: sound slot pool destroy |
 | `0x00DF74C0` | replaced | Wwise wrapper: sound slot pool destroy |
 | `0x00DF7500` | replaced | Wwise wrapper: sound slot pool destroy |
+
+### Hit / attack volumes and collision queries (`0x00D7xxxx`..)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x009CA8A0` | documented | attack table lookup and apply (vfuncs +0x9C / +0xE8) |
+| `0x009D1E40` | documented | object ids with no hit sound (0xD000F, 0xD0080, 0xD0084/5, 0xD00CD, 0xD00ED, 0xD0171, 0xD017B, 0xD01F1/2, 0xD0226, 0xD0315/6, 0xD0504, 0xD00E6/7, 0xD00EE, 0xE0084..0xE0086) |
+| `0x009DBCF0` | documented | hit record reset (~70 callers) |
+| `0x009DBD40` | documented | hit record: target class `+0x44` and room `+0x20` from an object |
+| `0x009DBF90` | documented | hit effect request reset (identity matrix, bone 0xFFF, ids −1) |
+| `0x009DC560` | documented | hit effect table by the target id: the no-sound ids, class 0xF0000, stage / enemy (0x10000) / weapon (0x20000) / 0x30000 tables, else the default |
+| `0x009E5E80` | documented | hit effect table: a per-object override list first, else `0x009DC560` |
+| `0x009EC6B0` | documented | hit effect table entry flag bit 30 |
 
 ### Physics wrappers (character proxy, rigid bodies, phantoms, ray casts; Havok side)
 
@@ -4538,7 +4585,44 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00860B50` | documented | RTTI cast to class `0x01B35260` |
 | `0x00860B80` | documented | RTTI cast to `BehaviorDatsu` (`0x01BE9CA8`) |
 | `0x008A0770` | documented | the process of a handle when its `+0x34` is set |
+| `0x00983FD0` | documented | unregister a callback node by owner (list `+0x11C`, lock `+0x118`) |
+| `0x009841C0` | documented | unregister a callback node by owner (list `+0x19C`, lock `+0x198`) |
+| `0x00987DD0` | documented | post a message to an object's queue (free node, warning when the pool is empty) |
+| `0x009880B0` | documented | stage navigation object: the model's `nr_navi_obj` mesh (hidden, flag 0x10, its batches flagged 0x80000) queued as a navigation mesh source (max 128; warning when full) (caller `BehaviorBgBase` init `0x00AA94C0`) |
+| `0x009C3BA0` | documented | empty |
+| `0x009C3E30` | documented | save work: clear a section (0 story / stats, 1 / 2 the two extra blocks), common fields reset |
+| `0x009C4020` | documented | save work: clear the counters `+0x9CC..+0xA68` |
+| `0x009C4120` | documented | save work: clear the possession block by part (0 all, 1 / 2 the sub-ranges from `0x0094A8E0`) with slot ids −1 |
+| `0x009C42F0` | documented | default PC key config: W S A D, Tab, Space, mouse 1 / 2, 0x9F / 0x9B, F R E C Q, 1 2 3, 0x91, mouse 4, X Z, mouse 1 |
+| `0x009C44E0` | documented | copy a save block out by kind (0 profile / name, 1 0x30 bytes, 2 0x1800, 3 0x3D0) |
+| `0x009C4980` | documented | copy a save work by section mask (1 all but options, 4 stats with the play-time sum capped at 9 999 999, 5 story + stats, 6 options, 7 story) |
+| `0x009C4B00` | documented | set the current mission result kind `DAT_01B762B8` |
+| `0x009C4B40` | documented | difficulty of a phase: 0xE02 → 3, 0xE03 → 4, 0xE40 → 1; the 0xC71..0xC75 / 0xD71..0xD75 VR phases follow difficulty 3 / 4; 0xC75 → 0; DLC / VR checks (`0x00A4A3D0` / `0x00A4A320` / `0x00A4A350`) → 1 / 2; else the chosen difficulty `DAT_01B76230` |
+| `0x009C4BF0` | documented | difficulty of the current phase (~60 callers) |
+| `0x009C5300` | documented | scale a colour by the brightness option (`DAT_01B6EFC0` × 0.2) |
+| `0x009C5530` | documented | story chapter of a save: phase 0xCxx → 8, 0xDxx → 9, else the high nibble of the checkpoint phase (`+0x7490`) 0..7, 0xA00 → 0 |
+| `0x009C5600` | documented | Easy assist flag `DAT_01B76234` when the current phase uses the chosen difficulty |
+| `0x009C56D0` | documented | save summary: chapter, play time in seconds, counts of collected items (> 2) in two groups, `+0x7250` |
+| `0x009C66E0` | documented | options defaults: volumes 10 / 10 / 10, 5 / 5, display mode, the key config |
+| `0x009C6770` | documented | apply options: the player's camera settings, flags 0x800000 / 0x400000 of `DAT_01BEA094`, BGM / SE / voice volumes (×0.1) |
+| `0x009C7170` | documented | save system state reset |
+| `0x009C7B50` | documented | save system init: "Variable" heap, handle tables, state |
+| `0x009C7C00` | documented | save system shutdown |
+| `0x009C7C20` | documented | apply the costume / blade / wig from the save (DLC phases use their own), the player's vfunc +0x84, item / wig refresh |
+| `0x009C8280` | documented | new save: clear every section, possession slots −1, profile flag from `DAT_01BEA098` bit 29, options defaults, copies into the live save `DAT_01B6EFE0`; apply costume and options |
+| `0x009C8520` | documented | save load / commit by kind: 0 / 1 / 4 player refresh, 2 new save, 3 keep the checkpoint snapshot (`+0x7490` 0x19C0, `+0x4880` 0x2160, count capped); copy sections into the live save |
+| `0x009C8B00` | documented | save write: start the "DataSave" thread with the save image (0x8EE0 bytes) and its summary |
+| `0x009C8BA0` | documented | save write of the current slot: snapshot `DAT_01B660C0`, summary (`0x009C56D0`), thread start |
+| `0x009C8C00` | documented | save request (~10 callers incl. game over `0x00C29A50`, checkpoints `0x00D4F310`): commit by kind (`0x009C8520`); DLC / VR phases skip the write (except phase 0xD20 kind 0); kinds other than 4 / 6 clear the dirty flag; writes queue while one runs, else start with a 120-frame indicator |
 | `0x00DD8DA0` | documented | fiber scheduler pass (the object update loop's fibers, `0x00DD8DA0` from the main loop): each fiber started on first use, resumed for its count, finished ones moved to the free list |
+
+### Game flags and requests
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x0099A2E0` | documented | `DAT_01B3922C` set (a game mode flag read by the player / pause code) |
+| `0x009CD310` | documented | bit of the flag set `DAT_01BEA080` |
+| `0x009CEF70` | documented | bit of the flag set `DAT_01BEA09C` |
 
 ### Items and possessions
 
@@ -4552,6 +4636,11 @@ Havok internals `replaced` (the port uses Rapier).
 | Address | Status | What it does |
 |---|---|---|
 | `0x008D93A0` | documented | interned string pool: find by hash key or add (a copy of the text, refcount `+0x18`), under a critical section (~17 callers) |
+| `0x00982310` | replaced | mount the sound stream CPKs (`sound/stream..`, "Sound Mount File[%s]", "%s.cpk") |
+| `0x00982480` | replaced | mount the data CPKs: patches (kinds 5..8 as `.edat`), else ROM / HDD ("Cpk Mount File[..]") |
+| `0x009825F0` | replaced | file system start-up: 10 / 0x80 / 0x2800 / 0x80 limits, mount CPKs ("Unused Cpk Mode!!" without) |
+| `0x00982690` | replaced | file system shutdown (thunk) |
+| `0x009826A0` | replaced | file system per-frame step (thunk) |
 | `0x00DE3550` | documented | pair: second word |
 | `0x00DE3570` | documented | DAT archive table: set slot n |
 | `0x00DE3580` | documented | DAT archive table: slot n |
@@ -4671,6 +4760,16 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008D87E0` | documented | red-black tree insert fix-up |
 | `0x008D90B0` | documented | red-black tree insert by key `+0x10` |
 | `0x008D9490` | documented | red-black tree erase |
+| `0x00984F50` | documented | lock-free stack push |
+| `0x00985150` | documented | lock-free stack push (second copy) |
+| `0x009853F0` | documented | lock-free stack pop (64-bit tagged head) |
+| `0x009855F0` | documented | lock-free stack pop (second copy) |
+| `0x009D2B00` | documented | `Spline<float>` destructor |
+| `0x009D2F00` | documented | `Spline<float>` natural cubic spline build (≥ 3 points; tridiagonal solve with the table `DAT_01DD8F60`) |
+| `0x009D3240` | documented | `Spline<float>` evaluate at t (segment clamp, cubic) |
+| `0x009DF6D0` | documented | atomic increment of a 64-bit counter (low word) |
+| `0x009DF740` | documented | atomic decrement while positive |
+| `0x009E7B70` | documented | pointer array push (or the first entry when full) |
 | `0x00DDB590` | documented | quaternion from Euler angles (X·Y·Z composition) |
 | `0x00DDB6B0` | documented | quaternion from Euler angles by rotation order 0..5 |
 | `0x00DDBAA0` | documented | asin clamped (±π/2 outside [−1, 1]) (~280 callers) |
@@ -4762,12 +4861,119 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00DFCD00` | replaced | stop all movies (second form) |
 | `0x00DFCFC0` | replaced | movie texture release |
 
+### Mesh cut work (`MeshCut` data records)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00980110` | documented | cut mesh work record reset (ids −1) |
+| `0x009804B0` | documented | cut mesh work: free the vertex block and the 0xB0-byte part records |
+| `0x009809A0` | documented | cut model work destroy: buffers `+0x10` / `+0x60..+0x68`, the index work, the two mesh works `+0x94` |
+| `0x00980DA0` | documented | cut cluster work: free its arrays and the 0x110-byte cluster records |
+| `0x00980EC0` | documented | cut face record reset: free five buffers and its cluster work, id −1 |
+| `0x009817E0` | documented | cut face list free |
+| `0x00981860` | documented | cut face list set-up from a mesh record (vertex data `0x00A06F70`, index / batch offsets) |
+| `0x009818F0` | documented | cut face list reset |
+
+### Object base (`cObj`, time groups, object ids, cloth)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x009F79C0` | documented | cloth / spring work reset (gravity scale 1, angle limit 60°, damping 0.1, 1.5 unless kept) |
+| `0x009F7A90` | documented | cloth work: release its debug lines |
+| `0x009F7B80` | documented | cloth collision debug draw (capsule / sphere) |
+| `0x009F82E0` | documented | read a cloth collision record from BXM: two bone ids, `weight`, `radius`, `offset1`, `offset2` |
+| `0x009F8460` | documented | `+0xBD8` bit 31 set |
+| `0x009F8470` | documented | `+0xBD8` bit 31 clear |
+| `0x009F88E0` | documented | `cObj` destructor (its `cXmlBinary` member) (~230 callers) |
+| `0x009F8930` | documented | pair store (thunk) |
+| `0x009F8940` | documented | `cObj` set-up from a creation record: ids, position, rotation, scale, parent matrix and its inverse, `+0x490` / `+0x49C` |
+| `0x009F8A10` | documented | `cObj` class id from a source object and its model set-up (`0x00A12110`) |
+| `0x009F8A30` | documented | empty virtual (+0x10 of ~300 classes) |
+| `0x009F8A40` | documented | empty virtual (+0x14) |
+| `0x009F8A50` | documented | `cObj` +0x18 pose: skip unless bones moved; `0x00A16680`; flag 0x10000 |
+| `0x009F8A60` | documented | `cObj` model draw set-up (`0x00A19180` with `+0x518`) |
+| `0x009F8A80` | documented | `cObj` draw: the shadow pass when flag 0x1000000 without 0x40000 |
+| `0x009F8AB0` | documented | `cObj` +0x3C: empty |
+| `0x009F8AE0` | documented | time group push: keep the current group, switch to a new one (vfunc +0x3C) (~140 callers) |
+| `0x009F8B10` | documented | time group pop (~100 callers) |
+| `0x009F8B40` | documented | the object's time group id (`+0x4D8` when pushed, else the group's) (~570 callers) |
+| `0x009F8B60` | documented | the object's time group record (~260 callers) |
+| `0x009F8C40` | documented | time group callback `+0x4DC` vfunc +4 |
+| `0x009F8C60` | documented | yaw from the object to a point (object frame) (~25 callers) |
+| `0x009F8CE0` | documented | first visible mesh of a mesh group (model `+0xB8` groups) |
+| `0x009F8D30` | documented | any mesh group visible |
+| `0x009F8EA0` | documented | object id → name (`pl0010`, `em0010`, prefixes from `DAT_01890198`; "eObjInvalid", "Null", "Unknow"; DLC prefixes) (~90 callers) |
+| `0x009F92A0` | documented | object id → prefix |
+| `0x009F92F0` | documented | object id → `%04x` |
+| `0x009F9320` | documented | id class 0x90000 or 0xD0000 |
+| `0x009F9350` | documented | id class 0x10000 (player) |
+| `0x009F93B0` | documented | id class 0x20000 (enemy) |
+| `0x009F9400` | documented | id class 0x30000 (weapon) |
+| `0x009F9420` | documented | id class 0x50000 |
+| `0x009F9460` | documented | id class 0xD0000 (background object) |
+| `0x009F9480` | documented | id class 0xF0000 |
+| `0x009F94A0` | documented | id class 0xE0000 |
+| `0x009F94C0` | documented | id class 0x70000 |
+| `0x009F9500` | documented | id has a high-byte prefix (DLC) |
+| `0x009F95C0` | documented | id classes that use the full update (0x10000..0x40000, 0x60000, 0xF0000, some 0xA0000 / 0x71000 / 0x8000xx ids) |
+| `0x009F9670` | documented | id not 0x50000 |
+| `0x009F96E0` | documented | weapon / enemy ids of the sword-type weapon list (63 ids) |
+| `0x009F9970` | documented | weapon / item ids of the second list (13 ids) |
+| `0x009F9A00` | documented | object memory group by id (player kinds 1..3 / 8, enemies 8 / 10, weapons 7 / 8 / 10, items 7 / 9, 0xA0000 effects 9 / 11 / 12) |
+| `0x009F9C10` | documented | object factory init |
+| `0x009F9C30` | documented | object factory shutdown |
+
+### UI / HUD side
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x009827A0` | documented | mouse hit test against a UI rectangle (`+0x18..+0x24`, when `+8` bit 0) |
+| `0x00982AB0` | documented | mouse button state of a UI hit area: hover → press (left 1 / right 3) → held 2 / 4, released |
+| `0x00982BF0` | documented | mouse drag direction of a UI hit area (beyond a threshold: 3 / 4 horizontal, 1 / 2 vertical) |
+| `0x00982F00` | documented | UI hit area by id → its state |
+| `0x009832C0` | documented | UI mouse input per frame: cursor history, each hit area's state and drag (threshold 5 % of its size, at least 2 px), pressed ids into a list; the free drag beyond 50 px |
+| `0x00984620` | documented | any of four UI works active (`+0x1C..+0x28`) |
+| `0x00984650` | documented | UI slot value n (`+0x68`) |
+| `0x00984670` | documented | UI slot n clear |
+| `0x009846C0` | documented | UI works update (`0x00CB68B0`, `0x00CB6470`, `0x00CB6D30`) |
+| `0x00984A00` | documented | UI work `+0x24` update (`0x00CB5F10`) |
+| `0x00989190` | documented | empty UI frame virtual (+0xC of ~110 menu classes) |
+| `0x009891A0` | documented | empty UI frame virtual (+0x10) |
+| `0x009891B0` | documented | empty UI frame virtual (+0x18) |
+| `0x0098E6D0` | documented | empty menu-parts virtual (+8) |
+| `0x0098E6E0` | documented | empty menu-parts virtual (+0x14) |
+
 ### Other functions in these ranges
 
 | Address | Status | What it does |
 |---|---|---|
 | `0x00808850` | documented | `DebrisLeaveSignalContext` +0: class info `DAT_01B35310` |
 | `0x00808870` | documented | `DebrisLeaveSignalContext` destructor (base `SignalContext`) |
+| `0x00981CB0` | replaced | Steam API init ("SteamAPI_Init() is failed"), remote storage |
+| `0x00981D10` | replaced | Steam achievement unlock by index (table `ACH_FILE_R_00_CLEAR`.., 100 bytes apart): set + store stats |
+| `0x00981D70` | replaced | `CCallback<UserStatsReceived_t>` run |
+| `0x00981D80` | replaced | `CCallback<UserStatsReceived_t>` run with result |
+| `0x00981DA0` | replaced | `CCallback<UserStatsReceived_t>` size |
+| `0x00981DD0` | replaced | `CCallback<UserStatsStored_t>` run |
+| `0x00981DE0` | replaced | `CCallback<UserStatsStored_t>` run with result |
+| `0x00981E00` | replaced | `CCallback<UserStatsStored_t>` size |
+| `0x00981E30` | replaced | `CCallback<UserAchievementStored_t>` run |
+| `0x00981E40` | replaced | `CCallback<UserAchievementStored_t>` run with result |
+| `0x00981E60` | replaced | `CCallback<UserAchievementStored_t>` size |
+| `0x009820D0` | replaced | `CSteamAchievements` constructor: three Steam callbacks (0x44D / 0x44E / 0x44F), app id |
+| `0x009821A0` | replaced | Steam step 0: create the achievements object (60 achievements) |
+| `0x00982200` | replaced | Steam shutdown (unregister callbacks) |
+| `0x00982280` | replaced | Steam per-frame: create → request stats → run callbacks |
+| `0x009826D0` | replaced | empty |
+| `0x0099A390` | documented | vsprintf into 0x20 bytes |
+| `0x0099A460` | documented | vsprintf into 0x10 bytes (motion names; ~24 callers) |
+| `0x009C5F50` | replaced | create a directory path recursively |
+| `0x009C6470` | replaced | "Variable" double buffer of 0x3C bytes |
+| `0x009C6540` | replaced | unlock an achievement id (bitset `DAT_01B737B4`; DLC ids 0x34..0x3B only in their DLC phases; not in phase 0xF01) |
+| `0x009C6930` | replaced | mission-end achievement by result kind (0x10..0x14, 0x35, 0x39) on difficulty > 1 |
+| `0x009C7930` | replaced | write `Documents\MGR\SaveData\GraphicOption` (0x30 bytes) |
+| `0x009C7A20` | replaced | read `GraphicOption` (defaults written when missing: 2, 2, 0, 1, brightness 5, ..) |
+| `0x009C8150` | replaced | read `GraphicOption` (thunk) |
 | `0x00DD2930` | replaced | `Hw` heap: parent `+0x28` |
 | `0x00DD2960` | replaced | `Hw` heap: name / id `+0x38` |
 | `0x00DD29B0` | replaced | `Hw` heap allocate (vfunc +0x38, falls back to the parent heap) (~380 callers) |
