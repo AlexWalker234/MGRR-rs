@@ -1,0 +1,102 @@
+## Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
+> `CharacterControl` is the game's character capsule over Havok: either an `hkpCharacterProxy` (`CharacterProxy`, a phantom shape cast each step) or, with `+0x16C` bit 4, an `hkpCharacterRigidBody` (`CharacterRigidBody`); `+0xF8` height, `+0xFC` radius, `+0x100` layer, `+0x110` the collision filter's sub-layer (5 bits), `+0xF0` the owner, `+0xD0` the velocity, `+0x90` / `+0xA0` the capsule centre and the owner position, `+0x128..+0x130` the point collectors; child controls at `+0x54` follow every setter. `RigidBodyCollision` is the per-object collection of Havok rigid bodies built from an object's `.hkx` (motion type, quality, layer from the body name such as `buran_wall`, transforms applied from the object's bones). Every Havok access is wrapped in the world's thread lock (`0x004066F0` … `0x00DD7320`). The port replaces all of it with its own capsule and Rapier bodies (`player/physics.rs`, `blade/physics.rs`), so these rows are `replaced`; the values are kept here for reference.
+008d93a0 | interned string table: add / reference | under a lock: the entry by hash, else a copy of the text (ref-counted) | middleware
+008d9490 | red-black tree: erase | | middleware
+008e0ae0 | CharacterControl: set `+0x10C` | | replaced
+008e0af0 | CharacterControl: gravity on / off | clearing the vertical speed when it turns off | replaced
+008e0b70 | CharacterControl: set `+0x1C0` | | replaced
+008e0b80 | CharacterControl: set `+0x1C4` / `+0x1C8` | | replaced
+008e0ba0 | CharacterControl: set `+0x1CC` | | replaced
+008e0bb0 | CharacterControl: set `+0x1D0` | | replaced
+008e0be0 | CharacterControl: clear the velocity | | replaced
+008e0c00 | CharacterControl: set the velocity | | replaced
+008e0c30 | CharacterControl: set the horizontal velocity | x and z only | replaced
+008e0ce0 | CharacterControl: frame displacement | current − previous position | replaced
+008e0dc0 | CharacterControl: free the point collectors | | replaced
+008e0e30 | CharacterControl: half the radius | | replaced
+008e10d0 | empty | |
+008e1740 | hkpCharacterProxyCinfo defaults | Havok's defaults (0.05, 10, π/2, …; field names inferred) | middleware
+008e1970 | CharacterProxyListener constructor | | replaced
+008e1b90 | CharacterProxy: process contact unless the body has flag 0x2000 | | replaced
+008e1c60 | CharacterControl: mark `+0x168` bit 4 | | replaced
+008e1c70 | CharacterControl: suspend (with children) | `+0x168` bit 2 | replaced
+008e1cc0 | CharacterControl: resume (with children) | | replaced
+008e1d30 | CharacterControl: shape | proxy phantom or rigid body | replaced
+008e1d50 | CharacterControl: position | | replaced
+008e1e10 | CharacterControl: set position | | replaced
+008e24a0 | rigid body: property mask | | replaced
+008e2520 | CharacterControl: set the collision filter (with children) | | replaced
+008e2620 | CharacterControl: collision filter | | replaced
+008e26e0 | CharacterControl: set the layer (with children) | filter = layer << 16 + sub-layer | replaced
+008e2760 | CharacterControl: mark state 2 when bit 8 | | replaced
+008e28a0 | CharacterControl: proxy cinfo read-back | | replaced
+008e29c0 | set a body's `+0x70` vector | | replaced
+008e29f0 | CharacterControl: enabled flag | `+0x16C` bit 1 | replaced
+008e2fe0 | hkpCharacterRigidBodyCinfo defaults | 100, 1000, 60°, 0.5, 20, −0.1, 10, 0.1 (field names inferred) | middleware
+008e3c10 | CharacterControl: disable (with children) | filter sub-layer 0x1F, velocity cleared | replaced
+008e3cf0 | CharacterControl: capsule centre from the owner position | owner + offset + (radius + keep distance) up, rotated by the owner's frame (proxy) or half height (rigid body) | replaced
+008e4020 | CharacterControl: owner position from the capsule centre | inverse of `0x008E3CF0` | replaced
+008e43f0 | CharacterControl: teleport with rotation (with children) | | replaced
+008e4580 | CharacterControl: teleport (with children) | optionally clearing the velocity | replaced
+008e4780 | `CharacterControl::setRadius` | rebuilds the capsule; keeps the bottom in place; the radius must stay below half the height | replaced
+008e49e0 | `CharacterControl::setHeight` | the capsule's ends from the height (≥ 2 × radius + 0.01), the centre kept on the ground | replaced
+008e4f60 | rigid body: collidable filter info | | replaced
+008e5270 | CharacterControl: set body flags (with children) | | replaced
+008e5370 | CharacterControl: clear body flags (with children) | | replaced
+008e5610 | CharacterControl: set property bits (with children) | | replaced
+008e5720 | CharacterControl: clear property bits (with children) | | replaced
+008e59c0 | CharacterControl: set quality bits (with children) | | replaced
+008e5ac0 | CharacterControl: clear quality bits (with children) | | replaced
+008e5c50 | CharacterControl: set the sub-layer | | replaced
+008e5e20 | CharacterControl: build a test shape | sphere, capsule (0.05 margin) or cylinder of the current size (optionally grown by the keep distance) | replaced
+008e6c60 | CharacterControl: collision off / on | parks the sub-layer at 0x1F and restores it | replaced
+008e6d00 | CharacterControl: enable at the owner | the owner's rotation (Z, Y, X) and position, filter restored, `+0x194` = 1, `+0x198` / `+0x19C` = 1000 | replaced
+008e6fe0 | CharacterControl: set the bodies' user flags | | replaced
+008e7400 | CharacterControl: set a body's word `+0x14` | | replaced
+008e8420 | `CharControl::createCharacterProxy` | the phantom with the shape and filter, up = −gravity, max slope 60°, keep distance 0.02, the properties reset, `CharacterProxy` + listener | replaced
+008e90c0 | CharacterControl: create the character rigid body | max slope 70°, keep distance 0.02, `CharacterRigidBody` + listener, added to the world | replaced
+008ea0b0 | point collector: reset after 32 | | replaced
+008ea110 | hkpAllCdPointCollector destructor | | middleware
+008eac10 | `CharacterControl::checkClosestPoints` | a phantom of the shape at a point; the summed penetration pushes out of all contacts | replaced
+008eaf70 | `CharacterControl::checkLinearCast` | casts the shape from the current to a target position; the first hit fraction gives the stop | replaced
+008eb9c0 | CharacterControl: create the point collectors | two `CharacterControlPointCollector`, one `ContactPointCollector` | replaced
+008ebaf0 | point collector destructor | | middleware
+008ebcd0 | CharacterControl: create | proxy or rigid body, gravity = world gravity × 5, the owner and position; registers with the physics manager | replaced
+008ec660 | CharacterControl: create (wrapper) | | replaced
+008ed304 | RigidBodyCollision: any body touching | | replaced
+008ed474 | RigidBodyCollision: enable / disable bodies by name | | replaced
+008ed654 | RigidBodyCollision: all bodies by name active | | replaced
+008f01e0 | RigidBodyCollision: park every body (filter 0x1F) | | replaced
+008f03a0 | RigidBodyCollision: set / clear body property 10 | | replaced
+008f0450 | RigidBodyCollision: set / clear property 10 by name | | replaced
+008f0ea0 | physics world: step lock | | replaced
+008f0f00 | physics world: release | | replaced
+008f0fa0 | RigidBodyCollision: apply to each body (A) | | replaced
+008f1040 | RigidBodyCollision: apply to each body (B) | | replaced
+008f12d0 | RigidBodyCollision: apply to each body (C) | | replaced
+008f1600 | RigidBodyCollision: apply to each body (D) | | replaced
+008f18c0 | RigidBodyCollision: apply to each body (E) | | replaced
+008f1f80 | RigidBodyCollision: remove from the world | `HkRemovePhysicsSystem` command | replaced
+008f2390 | rigid body: set motion type | Havok motion types: 0 → dynamic (1, object flag 4 set), 1 → keyframed (4), 2 → box inertia (3), else fixed (5) | replaced
+008f2440 | RigidBodyCollision: set motion type by name | | replaced
+008f2520 | RigidBodyCollision: set motion type by body name | | replaced
+008f2630 | RigidBodyCollision: release a constraint | | replaced
+008f2a60 | rigid body: dynamic | | replaced
+008f2b00 | RigidBodyCollision: dynamic by name | | replaced
+008f2b20 | RigidBodyCollision: dynamic by body name | | replaced
+008f2cd0 | RigidBodyCollision: make all bodies moving quality | quality type 4; optional damping 1 / 1, max speed 200 / 160 | replaced
+008f2ea0 | RigidBodyCollision: make all bodies critical quality | quality type 5 | replaced
+008f3030 | rigid body: keyframed | | replaced
+008f30e0 | RigidBodyCollision: keyframed by name | | replaced
+008f32a0 | rigid body: layer from its name | default 1 (0xB with mass), material table, `buran_wall` → 0x1F with the flag | replaced
+008f33d0 | rigid body: set the transform from its bone / the object | | replaced
+008f3840 | rigid body: set the transform (scaled) | | replaced
+008f3970 | RigidBodyCollision: set all motion types | | replaced
+008f3c70 | RigidBodyCollision: all dynamic | | replaced
+008f3c80 | RigidBodyCollision: all keyframed | | replaced
+008f3cb0 | RigidBodyCollision: `applyTransformFromObject` | | replaced
+008f40f0 | RigidBodyCollision: `setAllTransform` | | replaced
+008f4670 | RigidBodyCollision constructor | | replaced
+008f46d0 | RigidBodyCollision destructor | | replaced
+008f4760 | RigidBodyCollision: add a body (bone attached) | properties, friction / restitution / damping from the material, layer, the bone frame, max impulse 1.5 | replaced
+008f4fe0 | RigidBodyCollision: add a body (object frame) | | replaced

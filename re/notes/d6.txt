@@ -1,0 +1,102 @@
+## Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+> The PC layer and the game system's data: archive mounting (`data000..` table `0x0188DB38`: patch DATs as `.edat`, the rest as `.cpk`; sound streams from `0x0188DB80`), the mouse cursor over menu hit boxes, the save data (a 0x8EE0-byte block kept twice, `DataSave` thread, `Documents\MGR\SaveData`), the graphic options file (`GraphicOption`, 0x30 bytes), the BGM director's stealth / battle posts, and the collision-sound tables (event by the two objects' class masks and the material). The port has its own VFS, saves and audio (`docs/game.md`, `save.rs`, `mgrr-audio::bgm`), so rows the port replaces say so.
+009821a0 | Steam: start the achievements | the app id, `CSteamAchievements` (60 achievements) | middleware
+00982200 | Steam: shutdown | unregisters the callbacks, `SteamAPI_Shutdown` | middleware
+00982280 | Steam: per-frame step | init, then wait for the stats, then run callbacks | middleware
+00982310 | mount the sound stream archives | `%s.cpk` from the table `0x0188DB80` (`sound/stream…`), skipping disabled entries | replaced
+00982480 | mount the data archives | each entry of `0x0188DB38`: ids 5..8 are patches (`%s.edat`), else `%s.cpk` from the ROM / HDD path | replaced
+009825f0 | file system init | CRI file system limits (10 handles, 0x80 loaders, 0x2800 …), then the data and sound mounts | replaced
+00982690 | file system shutdown | | replaced
+009826a0 | file system: close the loaders | | replaced
+009826d0 | empty | |
+009827a0 | mouse hit box: point inside | when the box is enabled (`+8` bit 0) | documented
+00982ab0 | mouse hit box: state | 0 idle → 1 hover (left button down in the box) / 3 (right); 2 / 4 while held or still inside | documented
+00982bf0 | mouse menu: drag direction | the cursor moved past the box's size → 1..4 (up / down / right / left) | documented
+00982f00 | mouse hit box: find by id | | documented
+009832c0 | mouse menu: update | keeps three cursor positions (`0x00CAD4F0` / `0x00CAD560`), each box's state, the pressed ids queued, a drag over 50 px gives a direction | documented
+00983fd0 | release list A: remove an id | | middleware
+009841c0 | release list B: remove an id | | middleware
+00984620 | HUD values: any dirty | | documented
+00984650 | HUD slot n | | documented
+00984670 | HUD slot n: clear | | documented
+009846c0 | HUD values: flush dirty | calls the setters `0x00CB68B0` / `0x00CB6470` / `0x00CB6D30` | documented
+00984a00 | HUD values: flush `+0x24` | `0x00CB5F10` | documented
+00984f50 | lock-free stack push | | middleware
+00985150 | lock-free stack push (2) | | middleware
+009853f0 | lock-free stack pop | | middleware
+009855f0 | lock-free stack pop (2) | | middleware
+00987dd0 | load queue: push a request | | middleware
+009880b0 | model load queue: hide the navigation object | the mesh `nr_navi_obj` of a new model hidden (flags) and queued | documented
+00989190 | empty | |
+009891a0 | empty | |
+009891b0 | empty | |
+0098e6d0 | empty | |
+0098e6e0 | empty | |
+0099a2e0 | flag `DAT_01B3922C` set | | documented
+0099a390 | format into 32 bytes | | middleware
+0099a460 | format into 16 bytes | | middleware
+009c3ba0 | empty | |
+009c3e30 | save block: clear a section | 0 = the main one (0x600 bytes and the item counters), 1 / 2 = the DLC stories' (0xC0 each); shared tails | replaced
+009c4020 | save block: clear the 40 words at `+0x9CC` | | replaced
+009c4120 | save block: clear the progress section | 0 = story (phase table, 0x2020 bytes), 1 / 2 = DLC (start phases 10 / 0xF and 0xB / 0x10); chapter slots to −1 | replaced
+009c42f0 | key configuration defaults | W S A D, 9, space, mouse 1 / 2, … (PC bindings) | documented
+009c44e0 | save data: read a section | 0 the header (or the name), 1 the 0x30-byte settings, 2 the 0x1800-byte block, 3 the 0x3D0 block | replaced
+009c4980 | save data: copy by mode | 1 all, 4 money merge (BP added, capped 9,999,999), 5 / 6 / 7 partial | replaced
+009c4b00 | set the current menu mode | | documented
+009c4b40 | phase: save kind | 0xE02 → 3, 0xE03 → 4, Sam / DLC phases by the DLC state, other phases 1 or 2 by the phase tables (the kinds' meaning inferred) | documented
+009c4bf0 | current phase: save kind | | documented
+009c5300 | colour × brightness option | the option (0..10) × 0.2 | documented
+009c5530 | save data: story chapter | from the phase group bits 0x100..0x700 → 1..7, 0xC00 / 0xD00 → 8 / 9 (the chapter reading inferred) | documented
+009c5600 | difficulty in effect | 0 in VR / special phases, else the saved difficulty | documented
+009c56d0 | save slot summary | chapter, play time in seconds, counts of collected items, BP | replaced
+009c5f50 | create a directory path | recursively | replaced
+009c6470 | allocate the system work (0x3C) | | middleware
+009c6540 | Steam / trophy: unlock | not in DLC phases unless the matching ones; bit set in `DAT_01B737B4` | middleware
+009c66e0 | options defaults | camera speed 10, sensitivities 5, the language and the pad type, the key configuration | replaced
+009c6770 | apply the options | vibration and invert flags into `DAT_01BEA094`, the three volumes × 0.1 | replaced
+009c6930 | on leaving menu mode 0..6, unlock achievement 0x10..0x14 / 0x35 / 0x39 (inferred) | | middleware
+009c7170 | slot table reset | | replaced
+009c7930 | write `GraphicOption` | `%USERPROFILE%\Documents\MGR\SaveData\GraphicOption` (0x30 bytes) | replaced
+009c7a20 | read `GraphicOption` | defaults when missing (2, 2, 0, 1, brightness 5, 0, 1, 1, 1, 1) | replaced
+009c7b50 | save system init | | replaced
+009c7c00 | save system shutdown | | replaced
+009c7c20 | apply the loaded save | costume, wig and blade per story (main / DLC 1 / DLC 2), the flag sets restored | replaced
+009c8150 | read `GraphicOption` (2) | | replaced
+009c8280 | new game data | progress, collection and option sections reset, the copy kept at `DAT_01B6EFE0` | replaced
+009c8520 | save data: commit by mode | 0 / 1 / 4 store the player state, 2 new game, 3 checkpoint copy (play counter, capped) | replaced
+009c8b00 | save data: start the `DataSave` thread | | replaced
+009c8ba0 | save data: write a slot | | replaced
+009c8c00 | save data: request a save | not in VR modes; checkpoint state 3 for 120 frames | replaced
+009c9410 | empty | |
+009c9490 | BGM status: stealth | posts `bgm_p%03x_statusSB_stealth` once (status 4) | replaced
+009c94e0 | BGM status: battle | posts `bgm_p%03x_statusSB_battle` once (status 5) | replaced
+009ca1b0 | sound table: entry of an object | by object id and part, falling back by class (player, enemies, bosses, items) | documented
+009ca8a0 | play a sound by name on a slot | | documented
+009cab20 | collision sound table: find (masks, material, masks) | 24-byte records | documented
+009cabd0 | collision sound table: find (masks, masks) | 32-byte records | documented
+009cae00 | sound request record reset | | documented
+009cb4f0 | play a sound table event at a point | | documented
+009cb5a0 | set the BGM volume | option × 0.1 → the dB table `0x0188F4E8` (−96.3 below 0) | replaced
+009cb610 | set the SE volume | | replaced
+009cb680 | set the voice volume | | replaced
+009cb9f0 | collision sound: event by masks | | documented
+009cba50 | collision sound: event of a pair | not for class 0x90000; once flags (bit 2 needs a hit, bit 1 not between equals); 128 recent pairs kept to avoid repeats | documented
+009cc2e0 | collision sound: post both sides | the event of A on B and of B on A at the contact | documented
+009cc420 | collision sound: post both sides (2) | | documented
+009cd310 | global flag set A: test bit | `DAT_01BEA080` | documented
+009ce370 | empty | |
+009ce380 | empty | |
+009ce390 | empty | |
+009ce4a0 | copy the current light set into the draw constants | | documented
+009cef70 | global flag set B: test bit | `DAT_01BEA09C` | documented
+009cf0e0 | empty | |
+009cf0f0 | release an effect when active | | documented
+009cf300 | EspControllerBullet destructor | | documented
+009d18a0 | set `+0x44` | | documented
+009d18f0 | flag bits at `+0x30`: set / clear | | documented
+009d1e40 | sound: event is a voice / ambience exception | a list of `0xD00xx` / `0xE008x` ids | documented
+009d1f40 | play a sound table event for an object | | documented
+009d2b00 | `Spline<float>` destructor | | middleware
+009d2f00 | `Spline<float>`: build | natural cubic spline coefficients from n ≥ 3 values | middleware
+009d3240 | `Spline<float>`: evaluate | | middleware
+009d4730 | effect controller: stop and release | | documented
