@@ -830,20 +830,31 @@
 0x005E69D0	not started	
 0x005E6A30	not started	
 0x005E7680	not started	
+0x005E81E0	translated	items (enemy drops)
+0x005E8280	translated	items (enemy drops)
 0x005E86C0	not started	
+0x005E86F0	translated	items (enemy drops)
 0x005E88C0	not started	
 0x005E8A00	not started	
 0x005E8A40	not started	
 0x005E8F90	not started	
+0x005E8FC0	translated	items (enemy drops)
+0x005E9110	partial	items (enemy drops)
 0x005E9430	translated	items (enemy drops)
 0x005E9460	not started	
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	not started	
 0x005E9F50	not started	
+0x005EA150	partial	items (enemy drops)
 0x005EA350	not started	
+0x005EB6A0	partial	items (enemy drops)
+0x005EB7E0	translated	items (enemy drops)
 0x005EB860	partial	items (enemy drops)
+0x005EC410	partial	items (enemy drops)
 0x005EC620	not started	
 0x005EC760	not started	
+0x005EC7B0	partial	items (enemy drops)
+0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
 0x005EE210	not started	
@@ -1998,6 +2009,10 @@
 0x00949C60	not started	
 0x0094A8E0	not started	
 0x0094AA20	not started	
+0x0094AC80	partial	items (enemy drops)
+0x0094B1F0	translated	items (enemy drops)
+0x0094B3D0	translated	items (enemy drops)
+0x0094B5E0	translated	items (enemy drops)
 0x0094BB80	not started	
 0x0094BBD0	not started	
 0x0094BC80	not started	
@@ -2014,6 +2029,7 @@
 0x0094C8B0	not started	
 0x0094C9A0	not started	
 0x0094C9D0	not started	
+0x0094CB90	translated	items (enemy drops)
 0x0094CD30	not started	
 0x0094CDE0	not started	
 0x0094CDF0	not started	
@@ -2067,6 +2083,7 @@
 0x0094EA60	not started	
 0x0094EA80	not started	
 0x0094EA90	not started	
+0x0094EAF0	translated	items (enemy drops)
 0x0094EC70	not started	
 0x0094F090	not started	
 0x0094F1B0	not started	
@@ -2092,6 +2109,7 @@
 0x00950420	translated	items (enemy drops)
 0x00950640	not started	
 0x00950700	translated	items (enemy drops)
+0x009508B0	partial	items (enemy drops)
 0x00950A70	not started	
 0x009517C0	not started	
 0x00951970	not started	
@@ -2128,7 +2146,9 @@
 0x00954780	not started	
 0x00954980	not started	
 0x00954A90	partial	items (enemy drops)
+0x00955380	translated	items (enemy drops)
 0x00955810	not started	
+0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
 0x00957480	not started	
 0x00957640	partial	items (enemy drops)
@@ -7628,15 +7648,17 @@
 0x00E23900	not started	
 0x00E23960	not started	
 0x00E239D0	not started	
-0x00E23AC0	not started	
+0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
 0x00E23BB0	not started	
 0x00E23F00	not started	
 0x00E23FD0	not started	
 0x00E240C0	not started	
 0x00E240F0	not started	
-0x00E24230	not started	
-0x00E24360	not started	
+0x00E24230	translated	animation: frame split floor / ceil (Curve::sample)
+0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
 0x00E24400	not started	
+0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
+0x00E24990	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E24B50	not started	
 0x00E24CB0	not started	
 0x00E24CD0	not started	
@@ -7705,6 +7727,14 @@
 0x00E29E50	not started	
 0x00E29F00	not started	
 0x00E29F40	not started	
+0x00E2B100	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B180	translated	animation: MOT per-frame u16 curve, lerp floor / ceil
+0x00E2B260	translated	animation: MOT per-frame u8 curve (pghalf base / scale), lerp floor / ceil
+0x00E2B3D0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B500	translated	animation: MOT Hermite keys u16 (key search from ceil frame)
+0x00E2B6F0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B990	translated	animation: MOT Hermite keys u8 relative frames
+0x00E2BC70	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2C3E0	not started	
 0x00E2C450	not started	
 0x00E2C4B4	not started	
@@ -7720,7 +7750,7 @@
 0x00E2D400	not started	
 0x00E2D750	not started	
 0x00E2D7E0	not started	
-0x00E2D850	not started	
+0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
 0x00E2D8E0	not started	
 0x00E2DAA0	not started	
 0x00E2DBC0	not started	
@@ -16649,23 +16679,3 @@
 0x014A7310	replaced	middleware (Havok / CRI / Wwise)
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
-0x0094CB90	translated	items (enemy drops)
-0x00955CB0	translated	items (enemy drops)
-0x0094B5E0	translated	items (enemy drops)
-0x0094B1F0	translated	items (enemy drops)
-0x0094B3D0	translated	items (enemy drops)
-0x0094AC80	partial	items (enemy drops)
-0x0094EAF0	translated	items (enemy drops)
-0x005EB6A0	partial	items (enemy drops)
-0x005ED850	translated	items (enemy drops)
-0x005EC7B0	partial	items (enemy drops)
-0x005EA150	partial	items (enemy drops)
-0x005EB7E0	translated	items (enemy drops)
-0x005EC410	partial	items (enemy drops)
-0x005E8FC0	translated	items (enemy drops)
-0x005E86F0	translated	items (enemy drops)
-0x009508B0	partial	items (enemy drops)
-0x00955380	translated	items (enemy drops)
-0x005E9110	partial	items (enemy drops)
-0x005E8280	translated	items (enemy drops)
-0x005E81E0	translated	items (enemy drops)
