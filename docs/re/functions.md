@@ -3907,7 +3907,7 @@ behaviour worth keeping.
 | `0x00F972C0`, `0x00F972E0`, `0x00F972F0` | `Hw::cTexture` ctor / dtor / clear | replaced |
 | `0x00F97440`, `0x00F974A0`, `0x00F97510` | lock a texture (read-only / discard) → pointer and pitch; unlock (warning on failure) | replaced |
 | `0x00F97540`, `0x00F97580`, `0x00F975C0` | `Hw::cRenderTargetInfo`: dtor; set colour target n (< 4); set depth | replaced |
-| `0x00F97A10`, `0x00F97B10`, `0x00F97CF0` | a two-buffer occlusion / tile grid object (w × h cells < 128 rows, 0x48-byte block table): free / allocate / build the run list (≤ 6 or 1 runs: row in bits 30.., column in bits 23..) (inferred purpose) | replaced |
+| `0x00F97A10`, `0x00F97B10`, `0x00F97CF0` | draw packet queue (see `0x00F9AEA0`): free / allocate two buffers of passes × slots (≤ 128) with 0x20-byte packets; split the filled cells into ≤ 6 sort jobs (cell index: pass in bits 30.., slot in bits 23..) | replaced |
 | `0x00F97DE0`, `0x00F97DF0` | clear / set a pointer | |
 | `0x00F97F90` | `Present`; device lost (`D3DERR_DEVICELOST`) or a pending reset sets `DAT_01F206F4`; warning "present failed." | replaced |
 | `0x00F98000` | the time in ticks (QPC × `DAT_016B6980`) | |
@@ -3925,4 +3925,167 @@ behaviour worth keeping.
 | `0x00F98ED0` | render target n (< 4) | replaced |
 | `0x00F98F30` | primitive count from an index count by topology (list, strip, …) | replaced |
 | `0x00F98F80`, `0x00F98FB0`, `0x00F99010`, `0x00F99090`, `0x00F990E0` | cached state set: vertex declaration, reset all, texture stage n, index buffer, shader | replaced |
+
+#### Device wrapper (cont.), texture manager, draw packet queue (`0x00F99150`–`0x00F9AEA0`)
+
+The draw packet queue orders every draw of a frame. A packet (0x20 bytes) is added with `0x00F9AEA0(pass, slot, layer,
+key, callback, data)`: pass < `+0x50`, slot < `+0x54` (≤ 128), layer < 3, key < 2^20; its 64-bit sort word is
+`((slot | pass << 7) << 3 | layer) << 20 | key` followed by its index (stable). At frame end (`0x00F9AD00`) the filled
+cells are split into ≤ 6 jobs, each job sorted (quicksort on the word, `0x00F9A630`) by worker threads, the sorted runs
+merged (`0x00F9A7D0`) into one linked list (`+0x3C` first). So draws run by pass, then slot, then layer, then key
+(the depth / material keys of `0x00A184C0`). Two buffers alternate (`0x00F9A960`).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F99150`, `0x00F99190`, `0x00F991A0`, `0x00F99300` | empty / constant getters (`0x00F99150` = the MSAA factor read by `0x00EC8050`) | no behaviour |
+| `0x00F99180` | thunk of the device reset check `0x00F98960` | replaced |
+| `0x00F991F0`, `0x00F99260` | `TextureManager` heap (0x30000) and its 0x800-entry table; on / off flag `DAT_01F126C8` | replaced |
+| `0x00F993A0`, `0x00F99400` | set the vertex / pixel shader when it changed | replaced |
+| `0x00F994A0`, `0x00F99540`, `0x00F995E0`, `0x00F99620` | VS / PS float constant cache compare (`DAT_01F134D0` / `DAT_01F126D0`, 4 floats per register) and upload | replaced |
+| `0x00F99700`, `0x00F99740`, `0x00F997C0`, `0x00F998A0`, `0x00F998D0` | `SetTexture`; sampler address mode (U / V / W, mode 3 → 2); sampler filters (min / mag / mip / anisotropy); clear the 16 cached texture slots | replaced |
+| `0x00F999C0`, `0x00F99A40`, `0x00F99CA0`, `0x00F99D30`, `0x00F99D50` | index / vertex buffer lock and unlock (or the shared ring); fill a vertex buffer from memory | replaced |
+| `0x00F99B40`, `0x00F99E10`, `0x00F99EF0` | dynamic index / vertex ring: atomic sub-allocation (4-byte aligned; warning when full); create the ring buffer | replaced |
+| `0x00F9A130` | `Hw::cRenderTargetInfo` ctor | replaced |
+| `0x00F9A1D0`, `0x00F9A310`, `0x00F9A380` | texture table entries (`DAT_018DA4B0`, 0x1C bytes): release; the texture when loaded; the texture when loaded and ready (warnings on bad / unused ids) | replaced |
+| `0x00F9A480`, `0x00F9A570` | shader constant / sampler lookup by name in the constant table (`ID3DXConstantTable`); sampler types excluded | replaced |
+| `0x00F9A630`, `0x00F9A740`, `0x00F9A7D0`, `0x00F9A9B0`, `0x00F9AA50`, `0x00F9AB40`, `0x00F9AD00` | draw queue sort and merge (above): quicksort, per-job bucket counts, k-way merge, job runners, split, frame build | |
+| `0x00F9A960` | draw queue flip: switch buffers, clear the packet and cell counts | |
+| `0x00F9ADB0` | fill the per-cell state table from slot 1 of the queue object for every (pass, slot) | |
+| `0x00F9AEA0` | add a draw packet (above); a cell marked off (`+0x38` table) is skipped; warnings on bad indices or a full buffer | |
+
+#### Device creation, display modes, shader objects, device reset (`0x00F9B090`–`0x00F9D0B0`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F9B090`, `0x00F9D030` | dynamic vertex / index ring flip (two halves; unlock the old, lock the new, offsets 0) | replaced |
+| `0x00F9B1F0` | atomic aligned sub-allocation from a ring (warning when full) | replaced |
+| `0x00F9B2B0` | device creation: present parameters, MSAA probe (8, 4, 2 samples for both back-buffer formats; the lower common one, capped by the setting `DAT_01F20708`); the display mode list matched against 1920×1080, 1680×1050, 1366×768, 1280×720, 1024×768, 800×600 (the largest not above the request wins; its refresh rate kept); the 16:9 picture rectangle: height / width ≥ 0.5625 → bars top and bottom (`DAT_01F206C4` each), else bars left and right (`DAT_01F206C0`); `CreateDevice`; the frame interval (1/30 s with mode 1, else 1/60 s) and the start time | resolution list and letterbox are the visible behaviour |
+| `0x00F9BC30`, `0x00F9C010` | set the MSAA sample count (0 / 2 / 4 / 8) and request a reset | replaced |
+| `0x00F9BCA0`, `0x00F9C020` | switch to display mode n of the six above (when supported) and request a reset | replaced |
+| `0x00F9BE20` | `BeginScene` unless the device is lost | replaced |
+| `0x00F9BF20` | copy the 11-word render-target set `DAT_018DA6D4..` | replaced |
+| `0x00F9BF90` | flush the pending vertex declaration and shader pair | replaced |
+| `0x00F9C030` | default render state table (`DAT_018DA638..`) | replaced |
+| `0x00F9C130` | reset the 0x80-byte state block `DAT_01F204E0` | replaced |
+| `0x00F9C5F0` | write three render states 0xCF..0xD1 from a block | replaced |
+| `0x00F9C750` | sampler filters from a packed word (min / mag / mip nibbles, anisotropy bit) | replaced |
+| `0x00F9C7B0`, `0x00F9C880` | vertex / index buffer handle ctors | replaced |
+| `0x00F9C7D0`, `0x00F9CAE0` | allocate from the dynamic ring when the buffer has no own storage | replaced |
+| `0x00F9C810` | create an index buffer (16- or 32-bit indices) | replaced |
+| `0x00F9C8A0` | decode packed normals into a float3 buffer: x and y 11 bits, z 10 bits (signed, ×1/1023 or ×1/511 style scale), all zero → (0, 0, 1), normalised (zero length → (0, 1, 0) with a warning) | the port's WMB reader |
+| `0x00F9CB70` | release a COM object at `+4` | replaced |
+| `0x00F9CC10` | texture table tick: take finished loads (`0x00FA85C0`), free released entries, mark cube / volume ones (type 3) ready after a probe read | replaced |
+| `0x00F9CE80`, `0x00F9CF40` | create a vertex / pixel shader and its constant table | replaced |
+| `0x00F9D0B0` | device reset: release the default-pool resources (types 0, 1, 6..10), `Reset`, re-create them at the new back-buffer size (render targets, depth, textures), recompute the 16:9 rectangle; logs "device reset failed / succeed / end" | replaced |
+
+#### Render state cache, texture instances, constants (`0x00F9D650`–`0x00F9F490`)
+
+All `replaced` (wgpu pipelines and bind groups do this in the port).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F9D650` | frame end: pacing (`0x00F98070`) + texture table tick (`0x00F9CC10`) | the pacing is documented in `0x00F98070` |
+| `0x00F9D6E0`, `0x00F9D720`, `0x00F9D760`, `0x00F9D7A0`, `0x00F9D810`, `0x00F9D850`, `0x00F9D890`, `0x00F9D8F0`, `0x00F9D930`, `0x00F9D970`, `0x00F9DA00`, `0x00F9DA50`, `0x00F9DA90`, `0x00F9DB30`, `0x00F9DCF0`, `0x00F9DD70`, `0x00F9DE50`, `0x00F9DF20` | cached render states: cull mode (0x16), colour write 1 off (0xC2), z enable (7), z write (0xE), z func (0x17), alpha test (0xF), alpha ref + func (0x18 / 0x19), alpha blend (0x1B), separate alpha (0xCE), blend src / dst / op (0x13 / 0x14 / 0xAB), alpha blend ops (0xCF..0xD1), colour write mask (0xA8, RGB bits / A bit), stencil mode 0 / 1 / 2 (0x34 / 0xB9), stencil fail / z-fail / pass (0x35..0x37), stencil func / ref / mask (0x38..0x3A), stencil write mask (0x3B) | |
+| `0x00F9DFB0`, `0x00F9E050` | draw the bound vertex buffer as n primitives of a topology / an indexed draw after flushing the shader | |
+| `0x00F9E090` | thunk of the device reset `0x00F9D0B0` | |
+| `0x00F9E0E0`, `0x00F9E160`, `0x00F9E1C0`, `0x00F9E260` | texture resource user lists (two chains; flags 2 / 0x20 and 1 / 0x10): add / remove a user (warnings when missing) | |
+| `0x00F9E300`, `0x00F9E370` | texture lookup by hash (1033 buckets) under the table lock | |
+| `0x00F9E5A0` | allocate an array of n `Hw::cTextureInstance` (0x30 bytes) | |
+| `0x00F9E620` | shader object release (two shader / constant-table pairs) | |
+| `0x00F9E6D0` | find a shader constant by name in the VS, the PS or both (both → kind 2 when the registers agree, else a warning) | |
+| `0x00F9E7B0`, `0x00F9E870`, `0x00F9E930`, `0x00F9E9C0`, `0x00F9EE50`, `0x00F9EEC0` | write a transposed 4×4 matrix to VS / PS / both registers (cached and uncached versions) | |
+| `0x00F9EA50`, `0x00F9EC50` | write n float4 constants to VS / PS / both through the cache | |
+| `0x00F9EF30` | sampler max anisotropy from a packed sampler word (≥ 1) | |
+| `0x00F9F050` | create a vertex declaration and its usage mask (`0x00F96FC0`) | |
+| `0x00F9F490` | `Hw::cLockableTexture` ctor | |
+
+#### Textures, shader binding, render targets, device start-up (`0x00F9F4E0`–`0x00FA17A0`)
+
+All `replaced` (wgpu); listed for the count.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F9F4E0` | `Hw::cLockableTexture` dtor | |
+| `0x00F9F540` | take a texture table entry (`DAT_018DA4B0`, 0x1C bytes) and queue it | warning when full |
+| `0x00F9F5F0` | device teardown: free the resource list, release the swap chains, `IDirect3D9` and the device | |
+| `0x00F9F6D0` | indexed draw with the bound buffers | |
+| `0x00F9F880`, `0x00F9F940` | `TextureInfoManager` heap (0x50000) and its pools (0xC00 / 0x800 / 0x1000 entries) / teardown | |
+| `0x00F9F9F0`, `0x00F9FAC0`, `0x00F9FB80`, `0x00F9FC80` | texture registry by hash: register a texture instance (new or existing record); resolve a hash to the device texture (following aliases, `0x80000000` = direct); same with a 16-entry per-frame cache; get-or-create with the placeholder texture (hash `0x132ED5C3`) | |
+| `0x00F9FD80`, `0x00FA0000` | create the textures of a WTA / WTP pair: per entry 2D or cube (flag bit 31), mip flag bit 1, skipped with flag 1, registered by its hash with flag 0x20; table of 0x800 sets (`DAT_01F144D0`); failure frees the set | the port's WTA / WTP reader |
+| `0x00FA01A0`, `0x00FA04E0`, `0x00FA06C0` | create a shader pair; with `g_ViewProjMatrix` / `g_WorldMatrix` / `g_MatrialColor` | |
+| `0x00FA01F0` | bind a texture to sampler n with its packed sampler word (address, filter, anisotropy), only what changed; vertex samplers 0x100..0x10F get point / clamp | |
+| `0x00FA05B0` | ARGB colour → float4 `g_MatrialColor` | |
+| `0x00FA0740` | render target n of a target set (or by hash through the registry, cached per frame) | |
+| `0x00FA07F0` | resolve a multisampled target into its texture (`StretchRect`) | |
+| `0x00FA0850`, `0x00FA08F0` | sampler register lookup in the VS / PS constant table (types 5..14) | |
+| `0x00FA0D80` | device start-up: the 0x75330-byte resource list (10000 entries), `Direct3DCreate9`, `0x00F9B2B0` | |
+| `0x00FA0E20` | set colour target n (and the depth target with target 0) | |
+| `0x00FA0F00`, `0x00FA1080`, `0x00FA17A0` | `StretchRect` from a target to another (rectangles clipped to both sizes; linear filter) | |
+| `0x00FA1600` | copy the back buffer's render target data to a texture (`GetRenderTargetData`) | |
+| `0x00FA16D0` | move a resource record to the free list | |
+
+#### Render targets, buffers, texture references (`0x00FA17F0`–`0x00FA48F0`)
+
+All `replaced` (wgpu).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00FA17F0`, `0x00FA18E0` | `StretchRect` with a rectangle; copy the back buffer to a texture | |
+| `0x00FA1A10`, `0x00FA1A90` | texture reference get-or-create (+1) / release (remove from the hash table, free) | |
+| `0x00FA1AE0`, `0x00FA1BE0`, `0x00FA25D0`, `0x00FA37B0` | load a WTA / WTP texture set into a holder (under the set lock; set table `DAT_01F144D0`); warnings when already loaded / failed | |
+| `0x00FA1D50` | bind a texture with its sampler word | |
+| `0x00FA1ED0`, `0x00FA1EF0`, `0x00FA1F10`, `0x00FA1EC0`, `0x00FA21F0` | simple shader: view-projection / world matrix / colour writers; set-up (+ `g_OutLineColor` for the outline variant) | |
+| `0x00FA22E0`, `0x00FA2440`, `0x00FA2490` | create / free an index buffer (16 / 32-bit) / a vertex buffer filled from memory | |
+| `0x00FA2620`, `0x00FA26B0` | free a render target (with / without its depth surface) | |
+| `0x00FA2FF0` | frame begin: point size 512, `BeginScene`, reset the four colour targets and the depth target | |
+| `0x00FA30D0` | bind a render-target set: changed colour targets (resolving the old MSAA ones) and the depth target | |
+| `0x00FA31C0` | record a default-pool resource for re-creation after a device reset | |
+| `0x00FA3260` | frame start: invalidate the constant caches (0x7F7FFFFF), the sampler and texture caches, default states (z on, colour write RGB, z func 4), `0x00FA2FF0`, frame counter `DAT_01F20560` | |
+| `0x00FA3610`, `0x00FA3700` | drop a texture instance's reference (placeholder swapped out at < 2 users; freed at 0) | |
+| `0x00FA3830` | free a texture set (clear the per-frame cache entries, release each texture) | |
+| `0x00FA39A0`, `0x00FA3B30`, `0x00FA3D60`, `0x00FA3F20`, `0x00FA4210` | sampler lookups for the 2D / sprite shaders (`g_Sampler0..3`, `g_UVPos`) | |
+| `0x00FA44A0`, `0x00FA44E0`, `0x00FA45A0`, `0x00FA4600` | index / vertex buffer objects: free; create from memory (vertex buffers optionally decode packed normals `0x00F9C8A0`) | |
+| `0x00FA4780` | create a render target (MSAA from the setting unless format 8 / 9; a resolve texture with 4× MSAA) | |
+| `0x00FA48F0` | create a texture target by kind (0 plain, 1 / 2 render target 0x15, 3 0x1C, 4 0x74 float) | |
+
+#### Render targets (cont.), graphics start-up / shutdown, primitives (`0x00FA4A20`–`0x00FA6750`)
+
+All `replaced` (wgpu).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00FA4A20`, `0x00FA4D60` | create a render target with its depth surface (format 0x15, 0x72 for kind 1, `NULL` for kind 5; MSAA from the setting except formats 8 / 9) and a resolve texture | |
+| `0x00FA4D00` | load a WTA / WTP texture set into a holder (warning when already loaded / failed) | |
+| `0x00FA4DE0` | create a texture target (`0x00FA48F0`; Ghidra names it `CRect::SetRect` by a library-signature match) | |
+| `0x00FA4E30` | create an occlusion query (D3D query type 9) | |
+| `0x00FA4EB0`, `0x00FA6050` | the dynamic geometry rings: free / allocate (two system heaps, two vertex buffers, two index buffers, halves of the requested sizes) | |
+| `0x00FA5730`, `0x00FA6660`, `0x00FA66D0` | bind a render-target set (only when it differs); optionally set the full viewport of target 0 (or the back buffer); bind the back buffer / a given target | |
+| `0x00FA5910`, `0x00FA5A00`, `0x00FA6650` | free every texture set / those whose data lies in a memory range | the object read system calls this on release |
+| `0x00FA5B20`, `0x00FA5B50`, `0x00FA5B80`, `0x00FA5BB0` | 2D shader set-ups (1 / 1 / 3 / 4 samplers) | |
+| `0x00FA5BE0`, `0x00FA5C70` | free an index / vertex buffer object | |
+| `0x00FA5CD0` | create a render target into a holder | |
+| `0x00FA5D00`, `0x00FA5DF0` | occlusion query table (n queries, texture table `DAT_018DA4B0`) create / free | |
+| `0x00FA6150` | graphics start-up: device, texture manager, query table, samplers, texture info manager, four vertex declarations, default render states, colour write RGB | |
+| `0x00FA6300` | graphics shutdown: reset the built-in shaders, release the vertex declarations, free texture sets, texture info, queries and the device | |
+| `0x00FA6750` | `Hw::cPrimF`: a primitive of n 12-byte vertices copied into the dynamic ring (used by the screen fades) | |
+
+#### Pools, hash tables, shader table, camera sets (`0x00FA8570`–`0x00FC0F40`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00FA8570`, `0x00FA85C0`, `0x00FA87E0`, `0x00FA8830` | lock-free free-list push / pop (texture table entries, loads) | replaced |
+| `0x00FA8DF0`, `0x00FA8E80`, `0x00FA8FA0`, `0x00FA9040`, `0x00FA90E0`, `0x00FA92C0`, `0x00FA9350`, `0x00FA9460` | bitmap pools of 8- / 24-byte nodes (allocate the first free bit; heap fallback with a warning when full; free, recursively for chained 8-byte nodes) | replaced |
+| `0x00FA9220`, `0x00FA95E0` | texture table entries (0x1C bytes): allocate n and chain them free | replaced |
+| `0x00FA9740`, `0x00FA9820`, `0x00FA98C0`, `0x00FAA050` | texture hash table (1033 buckets keyed by `+0xC`): free all; insert; remove; free a node and its two user lists | replaced |
+| `0x00FA99F0`, `0x00FB95B0`, `0x00FBFFB0` | fixed-list init (free chains) / allocate | replaced |
+| `0x00FAA150` | `cFixedList<tC>::insert` (warning "list max over!") | replaced |
+| `0x00FAB380`, `0x00FAB3F0` | WMB vertex-layout / shader table (`DAT_01F21BF8`, 1500 entries of 0xC0 bytes): entry n; index by shader name (case-insensitive); unknown → 0, or 1 when the 9th character is `B` | `0x00A14B80` (WMB vertex groups) |
+| `0x00FAB500` | `+0xF68` | |
+| `0x00FAC700` | light constants of a draw: colour × intensity by light type (`DAT_01B85B30` table), the w terms from `DAT_01B84188` / `DAT_01B84168` by two indices × `+0x14` / `+0x10` | |
+| `0x00FAD610` | delete every object of a table (n at `+0x10`) | |
+| `0x00FB10A0`, `0x00FB10E0`, `0x00FB8A40`, `0x00FB8A60`, `0x00FB8A80`, `0x00FB9120`, `0x00FC0B20`, `0x00FC0F40` | shader object resets (handles −1) | replaced |
+| `0x00FB2080` | constant getter (empty body in Ghidra) | |
+| `0x00FB2A00` | slot 4 ("reload") of every shader in the WMB shader table | replaced |
+| `0x00FBA040`, `0x00FBA2F0` | select camera set n (7 matrices of 0x40 per set: view `+0xE00`, projection `+0xE04`, view-projection `+0xE08`, inverse view, …; positions eye / target / up), transposed copies, the normalised view direction (target − eye) `+0xF20`; set 0 | `docs/fx.md` (set 0 / 2), `docs/re/shaders.md` |
+| `0x00FBA300` | upload the view constants (VS / PS c0..c15, VS c36..c39) | `docs/re/shaders.md` "View constants" |
 <!-- engine-pass:end -->

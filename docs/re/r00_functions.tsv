@@ -8659,263 +8659,263 @@
 0x00F99010	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00F99090	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00F990E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
-0x00F99150	not started	
-0x00F99180	not started	
-0x00F99190	not started	
-0x00F991A0	not started	
-0x00F991F0	not started	
-0x00F99260	not started	
-0x00F99300	not started	
-0x00F993A0	not started	
-0x00F99400	not started	
-0x00F994A0	not started	
-0x00F99540	not started	
-0x00F995E0	not started	
-0x00F99620	not started	
-0x00F99700	not started	
-0x00F99740	not started	
-0x00F997C0	not started	
-0x00F998A0	not started	
-0x00F998D0	not started	
-0x00F999C0	not started	
-0x00F99A40	not started	
-0x00F99B40	not started	
-0x00F99CA0	not started	
-0x00F99D30	not started	
-0x00F99D50	not started	
-0x00F99E10	not started	
-0x00F99EF0	not started	
-0x00F9A130	not started	
-0x00F9A1D0	not started	
-0x00F9A310	not started	
-0x00F9A380	not started	
-0x00F9A480	not started	
-0x00F9A570	not started	
-0x00F9A630	not started	
-0x00F9A740	not started	
-0x00F9A7D0	not started	
-0x00F9A960	not started	
-0x00F9A9B0	not started	
-0x00F9AA50	not started	
-0x00F9AB40	not started	
-0x00F9AD00	not started	
-0x00F9ADB0	not started	
-0x00F9AEA0	not started	
-0x00F9B090	not started	
-0x00F9B1F0	not started	
-0x00F9B2B0	not started	
-0x00F9BC30	not started	
-0x00F9BCA0	not started	
-0x00F9BE20	not started	
-0x00F9BF20	not started	
-0x00F9BF90	not started	
-0x00F9C010	not started	
-0x00F9C020	not started	
-0x00F9C030	not started	
-0x00F9C130	not started	
-0x00F9C5F0	not started	
-0x00F9C750	not started	
-0x00F9C7B0	not started	
-0x00F9C7D0	not started	
-0x00F9C810	not started	
-0x00F9C880	not started	
-0x00F9C8A0	not started	
-0x00F9CAE0	not started	
-0x00F9CB70	not started	
-0x00F9CC10	not started	
-0x00F9CE80	not started	
-0x00F9CF40	not started	
-0x00F9D030	not started	
-0x00F9D0B0	not started	
-0x00F9D650	not started	
-0x00F9D6E0	not started	
-0x00F9D720	not started	
-0x00F9D760	not started	
-0x00F9D7A0	not started	
-0x00F9D810	not started	
-0x00F9D850	not started	
-0x00F9D890	not started	
-0x00F9D8F0	not started	
-0x00F9D930	not started	
-0x00F9D970	not started	
-0x00F9DA00	not started	
-0x00F9DA50	not started	
-0x00F9DA90	not started	
-0x00F9DB30	not started	
-0x00F9DCF0	not started	
-0x00F9DD70	not started	
-0x00F9DE50	not started	
-0x00F9DF20	not started	
-0x00F9DFB0	not started	
-0x00F9E050	not started	
-0x00F9E090	not started	
-0x00F9E0E0	not started	
-0x00F9E160	not started	
-0x00F9E1C0	not started	
-0x00F9E260	not started	
-0x00F9E300	not started	
-0x00F9E370	not started	
-0x00F9E5A0	not started	
-0x00F9E620	not started	
-0x00F9E6D0	not started	
-0x00F9E7B0	not started	
-0x00F9E870	not started	
-0x00F9E930	not started	
-0x00F9E9C0	not started	
-0x00F9EA50	not started	
-0x00F9EC50	not started	
-0x00F9EE50	not started	
-0x00F9EEC0	not started	
-0x00F9EF30	not started	
+0x00F99150	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F99180	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99190	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F991A0	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F991F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99260	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99300	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F993A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99400	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F994A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99540	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F995E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99620	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99700	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99740	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F997C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F998A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F998D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F999C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99A40	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99B40	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99CA0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99D30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99D50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99E10	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99EF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A130	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A1D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A310	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A380	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A480	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A570	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9A630	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9A740	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9A7D0	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9A960	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9A9B0	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9AA50	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9AB40	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9AD00	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9ADB0	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9AEA0	documented	Engine: draw packet queue (functions.md engine pass)
+0x00F9B090	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9B1F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9B2B0	documented	Engine: display modes / 16:9 letterbox (functions.md engine pass)
+0x00F9BC30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9BCA0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9BE20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9BF20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9BF90	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C010	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C020	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C030	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C130	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C5F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C750	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C7B0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C7D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C810	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C880	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9C8A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9CAE0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9CB70	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9CC10	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9CE80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9CF40	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D030	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D0B0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D650	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D6E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D720	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D760	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D7A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D810	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D850	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D890	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D8F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D930	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9D970	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DA00	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DA50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DA90	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DB30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DCF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DD70	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DE50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DF20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9DFB0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E050	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E090	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E0E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E160	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E1C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E260	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E300	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E370	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E5A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E620	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E6D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E7B0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E870	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E930	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9E9C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9EA50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9EC50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9EE50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9EEC0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9EF30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00F9EFF0	replaced	port renderer / engine (wgpu, Bevy)
-0x00F9F050	not started	
+0x00F9F050	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00F9F0B0	replaced	port renderer / engine (wgpu, Bevy)
 0x00F9F110	replaced	port renderer / engine (wgpu, Bevy)
 0x00F9F170	replaced	port renderer / engine (wgpu, Bevy)
 0x00F9F1D0	replaced	port renderer / engine (wgpu, Bevy)
-0x00F9F490	not started	
-0x00F9F4E0	not started	
-0x00F9F540	not started	
-0x00F9F5F0	not started	
-0x00F9F6D0	not started	
-0x00F9F880	not started	
-0x00F9F940	not started	
-0x00F9F9F0	not started	
-0x00F9FAC0	not started	
-0x00F9FB80	not started	
-0x00F9FC80	not started	
-0x00F9FD80	not started	
-0x00FA0000	not started	
-0x00FA01A0	not started	
-0x00FA01F0	not started	
+0x00F9F490	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F4E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F540	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F5F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F6D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F880	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F940	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9F9F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9FAC0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9FB80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9FC80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F9FD80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA0000	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA01A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA01F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00FA0370	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA04E0	not started	
-0x00FA05B0	not started	
-0x00FA06C0	not started	
-0x00FA0740	not started	
-0x00FA07F0	not started	
-0x00FA0850	not started	
-0x00FA08F0	not started	
-0x00FA0D80	not started	
-0x00FA0E20	not started	
-0x00FA0F00	not started	
-0x00FA1080	not started	
-0x00FA1600	not started	
-0x00FA16D0	not started	
-0x00FA17A0	not started	
-0x00FA17F0	not started	
-0x00FA18E0	not started	
-0x00FA1A10	not started	
-0x00FA1A90	not started	
-0x00FA1AE0	not started	
-0x00FA1BE0	not started	
-0x00FA1D50	not started	
-0x00FA1EC0	not started	
-0x00FA1ED0	not started	
-0x00FA1EF0	not started	
-0x00FA1F10	not started	
-0x00FA21F0	not started	
-0x00FA22E0	not started	
-0x00FA2440	not started	
-0x00FA2490	not started	
-0x00FA25D0	not started	
-0x00FA2620	not started	
-0x00FA26B0	not started	
+0x00FA04E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA05B0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA06C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA0740	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA07F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA0850	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA08F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA0D80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA0E20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA0F00	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1080	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1600	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA16D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA17A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA17F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA18E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1A10	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1A90	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1AE0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1BE0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1D50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1EC0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1ED0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1EF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA1F10	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA21F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA22E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA2440	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA2490	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA25D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA2620	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA26B0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00FA2760	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA2FF0	not started	
-0x00FA30D0	not started	
-0x00FA31C0	not started	
-0x00FA3260	not started	
-0x00FA3610	not started	
-0x00FA3700	not started	
-0x00FA37B0	not started	
-0x00FA3830	not started	
-0x00FA39A0	not started	
-0x00FA3B30	not started	
+0x00FA2FF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA30D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA31C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA3260	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA3610	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA3700	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA37B0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA3830	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA39A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA3B30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00FA3BC0	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA3D60	not started	
+0x00FA3D60	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00FA3DE0	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA3F20	not started	
+0x00FA3F20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00FA4090	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA4210	not started	
+0x00FA4210	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00FA43D0	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA44A0	not started	
-0x00FA44E0	not started	
-0x00FA45A0	not started	
-0x00FA4600	not started	
-0x00FA4780	not started	
-0x00FA48F0	not started	
-0x00FA4A20	not started	
-0x00FA4D00	not started	
-0x00FA4D60	not started	
-0x00FA4DE0	not started	
-0x00FA4E30	not started	
-0x00FA4EB0	not started	
-0x00FA5730	not started	
-0x00FA5910	not started	
-0x00FA5A00	not started	
-0x00FA5B20	not started	
-0x00FA5B50	not started	
-0x00FA5B80	not started	
-0x00FA5BB0	not started	
-0x00FA5BE0	not started	
-0x00FA5C70	not started	
-0x00FA5CD0	not started	
-0x00FA5D00	not started	
-0x00FA5DF0	not started	
-0x00FA6050	not started	
-0x00FA6150	not started	
-0x00FA6300	not started	
-0x00FA6650	not started	
-0x00FA6660	not started	
-0x00FA66D0	not started	
-0x00FA6750	not started	
-0x00FA8570	not started	
-0x00FA85C0	not started	
-0x00FA87E0	not started	
-0x00FA8830	not started	
+0x00FA44A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA44E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA45A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4600	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4780	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA48F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4A20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4D00	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4D60	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4DE0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4E30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA4EB0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5730	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5910	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5A00	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5B20	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5B50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5B80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5BB0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5BE0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5C70	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5CD0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5D00	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA5DF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA6050	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA6150	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA6300	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA6650	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA6660	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA66D0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA6750	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00FA8570	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA85C0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA87E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA8830	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FA8B50	replaced	port renderer / engine (wgpu, Bevy)
 0x00FA8B70	replaced	port renderer / engine (wgpu, Bevy)
-0x00FA8DF0	not started	
-0x00FA8E80	not started	
-0x00FA8FA0	not started	
-0x00FA9040	not started	
-0x00FA90E0	not started	
-0x00FA9220	not started	
-0x00FA92C0	not started	
-0x00FA9350	not started	
-0x00FA9460	not started	
-0x00FA95E0	not started	
-0x00FA9740	not started	
-0x00FA9820	not started	
-0x00FA98C0	not started	
-0x00FA99F0	not started	
+0x00FA8DF0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA8E80	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA8FA0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA9040	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA90E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA9220	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA92C0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA9350	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA9460	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA95E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA9740	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA9820	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA98C0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FA99F0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FA9E40	replaced	port renderer / engine (wgpu, Bevy)
-0x00FAA050	not started	
-0x00FAA150	not started	
+0x00FAA050	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FAA150	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FAA380	replaced	port renderer / engine (wgpu, Bevy)
 0x00FAAB90	replaced	port renderer / engine (wgpu, Bevy)
-0x00FAB380	not started	
-0x00FAB3F0	not started	
-0x00FAB500	not started	
-0x00FAC700	not started	
+0x00FAB380	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAB3F0	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAB500	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FAC700	documented	Engine: render constants / camera sets (functions.md engine pass)
 0x00FAC7D0	translated	
-0x00FAD610	not started	
-0x00FB10A0	not started	
-0x00FB10E0	not started	
-0x00FB2080	not started	
-0x00FB2A00	not started	
-0x00FB8A40	not started	
-0x00FB8A60	not started	
-0x00FB8A80	not started	
-0x00FB9120	not started	
-0x00FB95B0	not started	
-0x00FBA040	not started	
-0x00FBA2F0	not started	
-0x00FBA300	not started	
-0x00FBFFB0	not started	
-0x00FC0B20	not started	
-0x00FC0F40	not started	
+0x00FAD610	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FB10A0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB10E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB2080	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FB2A00	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB8A40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB8A60	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB8A80	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB9120	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FB95B0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FBA040	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBA2F0	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBA300	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBFFB0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FC0B20	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00FC0F40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FC12A0	not started	
 0x00FC13D0	not started	
 0x00FC1520	not started	
