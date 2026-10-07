@@ -2768,197 +2768,197 @@
 0x00A1F630	documented	Blade engine: Object base
 0x00A1FCC0	documented	Blade engine: Other functions in these ranges
 0x00A1FFE0	documented	Blade engine: Other functions in these ranges
-0x00A200A0	not started	
-0x00A201F0	not started	
-0x00A202B0	not started	
+0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A20B10	partial	
-0x00A21070	not started	
-0x00A21100	not started	
-0x00A21250	not started	
-0x00A212C0	not started	
-0x00A21750	not started	
-0x00A21780	not started	
-0x00A21830	not started	
-0x00A21920	not started	
-0x00A26B90	not started	
-0x00A26BB0	not started	
-0x00A27FE0	not started	
-0x00A28070	not started	
-0x00A281F0	not started	
-0x00A28210	not started	
-0x00A28270	not started	
-0x00A28280	not started	
-0x00A28680	not started	
-0x00A28820	not started	
-0x00A28830	not started	
-0x00A289A0	not started	
-0x00A28B40	not started	
-0x00A28B50	not started	
-0x00A28BD0	not started	
+0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A21250	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A212C0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A21750	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A21780	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A21830	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A21920	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A26B90	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A26BB0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A27FE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A281F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28210	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28270	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28280	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28680	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28820	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28830	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A289A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28B40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28B50	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28BD0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28C40	partial	
-0x00A28D40	not started	
-0x00A28F00	not started	
-0x00A29350	not started	
-0x00A2A030	not started	
-0x00A2A170	not started	
-0x00A2B3A0	not started	
-0x00A2D740	not started	
-0x00A2D7F0	not started	
-0x00A2D800	not started	
-0x00A2D8E0	not started	
-0x00A2D9A0	not started	
-0x00A2DC20	not started	
+0x00A28D40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A28F00	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A29350	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2A030	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2A170	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2B3A0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D740	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D7F0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D800	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D8E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2D9A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2DC20	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2DEE0	translated	
-0x00A2E730	not started	
-0x00A2EAF0	not started	
-0x00A30560	not started	
-0x00A30620	not started	
-0x00A30730	not started	
-0x00A307E0	not started	
+0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30620	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A307E0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30800	partial	
-0x00A308F0	not started	
-0x00A30940	not started	
-0x00A30BE0	not started	
-0x00A30E20	not started	
-0x00A33150	not started	
-0x00A331D0	not started	
-0x00A33220	not started	
-0x00A33270	not started	
-0x00A332C0	not started	
-0x00A33310	not started	
-0x00A33360	not started	
+0x00A308F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30940	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30BE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30E20	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A33150	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A331D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A33220	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A33270	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A332C0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A33310	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A33360	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A33CF0	translated	
-0x00A341D0	not started	
-0x00A35200	not started	
-0x00A36040	not started	
-0x00A36510	not started	
+0x00A341D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A35200	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A36040	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A36510	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A36590	translated	
-0x00A380B0	not started	
-0x00A381F0	not started	
+0x00A380B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A381F0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A382A0	partial	
-0x00A389E0	not started	
-0x00A391A0	not started	
-0x00A3A790	not started	
-0x00A3AB10	not started	
+0x00A389E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A391A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A3A790	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A3AB10	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3AEC0	partial	
-0x00A3AF70	not started	
+0x00A3AF70	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3C710	partial	
-0x00A3D4D0	not started	
+0x00A3D4D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A3E5B0	replaced	port renderer / engine (wgpu, Bevy)
-0x00A40C60	not started	
+0x00A40C60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A40E10	translated	
-0x00A424B0	not started	
-0x00A43E40	not started	
+0x00A424B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A43E40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A45590	partial	
 0x00A45A50	translated	
-0x00A46E50	not started	
-0x00A475D0	not started	
-0x00A497E0	not started	
-0x00A49D40	not started	
-0x00A4A2D0	not started	
-0x00A4A320	not started	
-0x00A4A350	not started	
-0x00A4A3D0	not started	
-0x00A4A4E0	not started	
-0x00A4A570	not started	
-0x00A4A6B0	not started	
-0x00A4A6D0	not started	
-0x00A4AE60	not started	
-0x00A4AED0	not started	
-0x00A4AF30	not started	
-0x00A4AF90	not started	
+0x00A46E50	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A475D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A497E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A49D40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A2D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A320	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A350	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A3D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A4E0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A570	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A6B0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4A6D0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4AE60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4AED0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4AF30	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4AF90	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A4B080	translated	
-0x00A4B150	not started	
-0x00A4B430	not started	
-0x00A4B460	not started	
-0x00A4B480	not started	
-0x00A4B4B0	not started	
-0x00A4B560	not started	
-0x00A4B740	not started	
-0x00A4BF60	not started	
-0x00A4C6C0	not started	
-0x00A4C6D0	not started	
-0x00A4C6E0	not started	
-0x00A4C720	not started	
-0x00A4C810	not started	
-0x00A4C980	not started	
-0x00A4D610	not started	
-0x00A4D630	not started	
-0x00A4DBA0	not started	
-0x00A4DC30	not started	
-0x00A4DD00	not started	
-0x00A4EB30	not started	
-0x00A4ED40	not started	
-0x00A4F560	not started	
-0x00A4F9B0	not started	
-0x00A4FA60	not started	
-0x00A50660	not started	
-0x00A50830	not started	
-0x00A50920	not started	
-0x00A50A50	not started	
-0x00A51080	not started	
-0x00A514E0	not started	
-0x00A51540	not started	
-0x00A517B0	not started	
-0x00A51A90	not started	
-0x00A52510	not started	
-0x00A52AD0	not started	
-0x00A52F10	not started	
-0x00A53360	not started	
-0x00A54A60	not started	
-0x00A54AE0	not started	
-0x00A54B20	not started	
-0x00A56440	not started	
-0x00A564D0	not started	
-0x00A56BB0	not started	
-0x00A56C00	not started	
-0x00A572F0	not started	
-0x00A57720	not started	
-0x00A57A00	not started	
-0x00A581B0	not started	
-0x00A585A0	not started	
-0x00A5C570	not started	
-0x00A5DC60	not started	
-0x00A5DCC0	not started	
-0x00A5E090	not started	
-0x00A603A0	not started	
-0x00A60400	not started	
-0x00A69130	not started	
-0x00A692D0	not started	
-0x00A6A060	not started	
+0x00A4B150	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B430	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B460	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B480	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B4B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4B740	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4BF60	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C6C0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C6D0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C6E0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C720	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C810	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4C980	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A4D610	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4D630	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4DBA0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4DC30	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4DD00	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4EB30	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4ED40	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4F560	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4F9B0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A4FA60	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A50660	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A50830	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A50920	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A50A50	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A51080	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A514E0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A51540	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A517B0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A51A90	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A52510	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A52AD0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A52F10	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A53360	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A54A60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A54AE0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A54B20	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A56440	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A564D0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A56BB0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A56C00	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A572F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A57720	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A57A00	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A581B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A585A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A5C570	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A5DC60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A5DCC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A5E090	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A603A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A60400	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A69130	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A692D0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6A060	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6ACF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6AD10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6AD30	not started	
+0x00A6AD30	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6AD40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6ADA0	not started	
+0x00A6ADA0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6ADB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6AE10	not started	
-0x00A6AE30	not started	
+0x00A6AE10	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6AE30	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6AE40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6AE60	not started	
-0x00A6AE80	not started	
-0x00A6B000	not started	
+0x00A6AE60	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6AE80	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6B000	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B100	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B210	not started	
+0x00A6B210	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B230	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B240	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B260	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B3C0	not started	
+0x00A6B3C0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B420	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B430	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B450	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B620	not started	
-0x00A6B690	not started	
+0x00A6B620	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6B690	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B740	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B870	not started	
+0x00A6B870	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B8A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B8B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B8D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B960	not started	
+0x00A6B960	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B990	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B9A0	not started	
+0x00A6B9A0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6BB70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6BBB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6BD50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2967,10 +2967,10 @@
 0x00A6C120	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6C300	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6C420	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6C680	not started	
-0x00A6C720	not started	
-0x00A6C790	not started	
-0x00A6C870	not started	
+0x00A6C680	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6C720	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6C790	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A6C870	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6C9B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6C9C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6C9D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2982,42 +2982,42 @@
 0x00A6CB00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6CB40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6CB80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6CBC0	not started	
+0x00A6CBC0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6D060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6DD90	not started	
-0x00A7C740	not started	
-0x00A7C7E0	not started	
-0x00A7C7F0	not started	
-0x00A7C800	not started	
-0x00A7C810	not started	
-0x00A7C890	not started	
-0x00A7C8A0	not started	
-0x00A7C8B0	not started	
-0x00A7C8D0	not started	
-0x00A7C8F0	not started	
-0x00A7C910	not started	
-0x00A7C930	not started	
-0x00A7C940	not started	
-0x00A7C950	not started	
-0x00A7C960	not started	
-0x00A7C970	not started	
-0x00A7C990	not started	
-0x00A7C9B0	not started	
-0x00A7CA20	not started	
-0x00A7CA30	not started	
-0x00A7CE60	not started	
-0x00A7CE90	not started	
-0x00A7CEC0	not started	
-0x00A7CF00	not started	
-0x00A7CF90	not started	
-0x00A7D000	not started	
-0x00A7F290	not started	
-0x00A7F2B0	not started	
-0x00A7F3B0	not started	
-0x00A7F440	not started	
-0x00A7F600	not started	
-0x00A7F660	not started	
-0x00A7F7B0	not started	
+0x00A6DD90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C740	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C7E0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C7F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C800	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C810	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C890	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C8A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C8B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C8D0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C8F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C910	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C930	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C940	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C950	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C960	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C970	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C990	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7C9B0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CA20	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CA30	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CE60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CE90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CEC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CF00	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7CF90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7D000	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F290	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F2B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F3B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F440	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F600	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F660	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A7F7B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A802E0	documented	Blade engine: Object base
 0x00A803A0	documented	Blade engine: Object base
 0x00A805F0	documented	Blade engine: Object base

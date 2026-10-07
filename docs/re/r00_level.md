@@ -2981,3 +2981,212 @@ The game's sound manager (`0x00E5DA00` in the frame): sound objects posting Wwis
 | `0x00E77510` | event: an actor's object |  |  | the event's actor record by name → its handle | documented |
 | `0x00E7A5F0` | event: loading or playing |  |  | states 1..5 | documented |
 | `0x00E7A6E0` | event: playing |  |  | state 3 | documented |
+
+### Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+The D3D9 graphics layer: `Graphic::Startup` (`0x00A30E20`: resolution presets 800×600 … 1920×1080, the device, render-target pools, `shader2.dat`'s `hwshader*` / `ModelShaderFixed` / `FilterShaderGather*` pairs), the frame's draw-list registration (`0x00F9AEA0(list, stage, order, …, callback, work)`), screen copies / letterboxing, and the light manager's work blend (`0x00A389E0` per-frame deltas, `0x00A391A0` applying them; Work records of 0xBF0+ bytes: 8 directional lights with colour and angles, ambient, hemisphere, fog). The port draws with wgpu / Bevy, so the D3D rows are `replaced`; the light-manager rows are `documented` (their maths is in `mgrr_stage::light`, `docs/re/lights.md`). The tail holds game-system helpers (phase kinds, the main-loop tail, unique ids).
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00A200A0` | empty |  |  |  | documented |
+| `0x00A201F0` | draw pass: full-screen copy |  |  | blend 5 / 0 by the flag, the target, an optional depth state | replaced |
+| `0x00A202B0` | draw pass: 2D projection setup |  |  | identity view and the screen projection, states for 2D | replaced |
+| `0x00A21070` | graphics: create the device's index buffer (0x14000) |  |  | sets `DAT_01BEA084` bit 0x8000 | replaced |
+| `0x00A21100` | render work: free its buffers |  |  |  | replaced |
+| `0x00A21250` | render pass table: entry |  |  |  | replaced |
+| `0x00A212C0` | draw list: add a callback |  |  | stage 0x49 also to 0x48; skipped unless enabled | replaced |
+| `0x00A21750` | draw: clear the main target |  |  |  | replaced |
+| `0x00A21780` | graphics: vertex / index pools |  |  | 10 MB minus the frame's needs | replaced |
+| `0x00A21830` | graphics: depth targets |  |  | the frame size, 0x400², 0x600² (shadow maps), 8×8 | replaced |
+| `0x00A21920` | graphics: render target pool |  |  | glare / blur chain sizes (0x140×0xB0, 0x100², 0x80², 0x40², 0x10² …), per-resolution sets with ¼ / ⅛ / 1/16 copies, 0x400² / 0x600² shadow targets | replaced |
+| `0x00A26B90` | graphics: release the shared texture |  |  |  | replaced |
+| `0x00A26BB0` | graphics: shutdown |  |  | releases every target, shader and pool | replaced |
+| `0x00A27FE0` | screen size changed |  |  |  | replaced |
+| `0x00A28070` | screen: aspect-fitted projection |  |  |  | replaced |
+| `0x00A281F0` | load a file into the shader table |  |  |  | replaced |
+| `0x00A28210` | set the render target (back buffer when lost) |  |  |  | replaced |
+| `0x00A28270` | set the viewport |  |  | updates the stored viewport and the device | replaced |
+| `0x00A28280` | frame: swap the double-buffered targets |  |  | the current light set's targets, depth, the alternate frame copy | replaced |
+| `0x00A28680` | render settings copy |  |  |  | replaced |
+| `0x00A28820` | frame begin: swap targets |  |  |  | replaced |
+| `0x00A28830` | frame begin: per-frame graphic flags |  |  | event pause mode, the event clock, slow-motion / chapter flags (phases 0x36x / 0x47x set `0x10000`) | documented |
+| `0x00A289A0` | any screen effect active |  |  |  | documented |
+| `0x00A28B40` | empty |  |  |  | documented |
+| `0x00A28B50` | filter enabled |  |  | not with `0x20000` | documented |
+| `0x00A28BD0` | 17-word copy |  |  |  | middleware |
+| `0x00A28D40` | project a point to the screen rectangle |  |  |  | replaced |
+| `0x00A28F00` | box: 36 triangle vertices |  |  | a box of half sizes as 12 triangles | middleware |
+| `0x00A29350` | draw a stencil work |  |  |  | replaced |
+| `0x00A2A030` | format into 64 bytes |  |  |  | middleware |
+| `0x00A2A170` | texture free list: init (1000) |  |  |  | replaced |
+| `0x00A2B3A0` | get `+0x10` vector |  |  |  | middleware |
+| `0x00A2D740` | light manager: switch off lights by mask |  |  | 1024 light records, under the lock | documented |
+| `0x00A2D7F0` | RTTI name `cLightApplyScale` |  |  |  | middleware |
+| `0x00A2D800` | `cObject` destructor |  |  |  | documented |
+| `0x00A2D8E0` | light record: reset |  |  | colour 1, radius / falloff defaults, category 0x1F | documented |
+| `0x00A2D9A0` | light record copy |  |  |  | documented |
+| `0x00A2DC20` | object lighting: pick the Work light sets |  |  | four light slots by the object's indices (8 = 0), the colours and directions; in events the event's light slot | documented |
+| `0x00A2E730` | draw pass: shadow / filter constants |  |  | sun direction at 5 m from the camera yaw (c192), half-texel sizes (c194), near / far (c193) | replaced |
+| `0x00A2EAF0` | draw pass: shadow mask target |  |  |  | replaced |
+| `0x00A30560` | depth bias value |  |  | clamp of x + 0x3FF into 0..0x7FF | replaced |
+| `0x00A30620` | frame: filter / glare switches |  |  | from the menu and event flags | documented |
+| `0x00A30730` | frame: render pass order |  |  | 1, 2 or 4 passes by the screen-effect flags | replaced |
+| `0x00A307E0` | frame: update pass switches |  |  |  | replaced |
+| `0x00A308F0` | draw list: add to stage (0x49 also 0x48) |  |  |  | replaced |
+| `0x00A30940` | frame: register the base passes |  |  | stages 0x15..0x1D | replaced |
+| `0x00A30BE0` | frame: register the HUD / effect passes |  |  | stages 1, 2, 4, 6 | replaced |
+| `0x00A30E20` | `Graphic::Startup` |  |  | resolution preset 0..5 (800×600, 1024×768, 1280×720, 1366×768, 1680×1050, 1920×1080), device, pools, `shader2.dat` utility shaders, `ModelShaderFixed` / `Weight`, `FilterShaderGather` / `Noise` / `Oculus`; "No Graphic Memory" on failure | replaced |
+| `0x00A33150` | set the back buffer as target |  |  |  | replaced |
+| `0x00A331D0` | light area list: find by id |  |  |  | documented |
+| `0x00A33220` | light area list B: find by id |  |  |  | documented |
+| `0x00A33270` | light area list C: find by id |  |  |  | documented |
+| `0x00A332C0` | light area list D: find by id |  |  |  | documented |
+| `0x00A33310` | light area list E: find by id |  |  |  | documented |
+| `0x00A33360` | graphic area at a point |  |  | the first area (of 32 shapes each) containing the point gives its Work pair (index x + y × 256); else the default | documented |
+| `0x00A341D0` | `Hw::cOtWork` destructor |  |  |  | replaced |
+| `0x00A35200` | light Work: defaults |  |  | 8 lights (colour 1, category 0x1F), fog 10 / 1000 / 0.1 / 5 / 2500, hemisphere, glare 0.15 / 0.4 / 16, exposure 0.2 / 0.005 / 3 / 5 / 0.5, 32 point-light slots | documented |
+| `0x00A36040` | light Work record copy |  |  |  | documented |
+| `0x00A36510` | light records: allocate |  |  | the first free of 1024 | documented |
+| `0x00A380B0` | light record from a GAD light |  |  | position, colour × intensity, range, flags | documented |
+| `0x00A381F0` | object: its graphic area |  |  | the area at its position (or its first bone's) | documented |
+| `0x00A389E0` | light manager: start a Work blend |  |  | per-frame deltas of every field over the blend frames | documented |
+| `0x00A391A0` | light manager: blend step |  |  | while blending adds the deltas; the last frame applies the target Work | documented |
+| `0x00A3A790` | screen: letterbox draw |  |  | pillar / letter bars for 16:9 | replaced |
+| `0x00A3AB10` | screen: final copy to the back buffer |  |  | brightness colour from the options | replaced |
+| `0x00A3AF70` | frame: register the effect passes |  |  | stages 8..0x13 by the enabled bits | replaced |
+| `0x00A3D4D0` | debug: draw the area shapes |  |  | stencil works of boxes / quads with a pulsing alpha | replaced |
+| `0x00A40C60` | light manager: add a GAD light |  |  | a record, its life, bound to an event actor's bone when set | documented |
+| `0x00A424B0` | light manager: set the Work |  |  | immediate or blended over n frames, keeping the sun angles when asked | documented |
+| `0x00A43E40` | debug: draw all area shapes |  |  |  | replaced |
+| `0x00A46E50` | effect texture free list: instance |  |  |  | replaced |
+| `0x00A475D0` | frame: register the scene passes |  |  | pass table `0x018A0940` / `0x018A0900` | replaced |
+| `0x00A497E0` | phase id: its group |  |  | the 0x20 group of a phase id (−1 above 0xDF) | documented |
+| `0x00A49D40` | game flags: reset |  |  | `DAT_01BEA060..08C` cleared | documented |
+| `0x00A4A2D0` | empty |  |  |  | documented |
+| `0x00A4A320` | phase is a VR / special phase |  |  | 0xEF3..0xEF7, 0xC08 / 0xC09 | documented |
+| `0x00A4A350` | phase is a DLC / extra phase |  |  | 0xD20 / 0xD21, 0xE00.., 0xC71..0xC7F, 0xC00..0xC0F, 0xD71..0xD7F, 0xD20..0xD2F | documented |
+| `0x00A4A3D0` | phase is 0xD20 / 0xD21 |  |  |  | documented |
+| `0x00A4A4E0` | main loop: frame tail |  |  | objects, ray casts, Steam, sound, UI | documented |
+| `0x00A4A570` | restart the process |  |  | `CreateProcessA` of the own exe when requested | middleware |
+| `0x00A4A6B0` | pause the game (flag 0x4000) |  |  |  | documented |
+| `0x00A4A6D0` | resume the game |  |  |  | documented |
+| `0x00A4AE60` | current phase is a DLC / extra phase |  |  |  | documented |
+| `0x00A4AED0` | unique id A: next |  |  | wraps at 0x0FFFFFFF to 0x10 | middleware |
+| `0x00A4AF30` | unique id B: next (high bit) |  |  |  | middleware |
+| `0x00A4AF90` | unique id C: next |  |  |  | middleware |
+| `0x00A4B150` | frame timer: 60 fps setup |  |  |  | documented |
+| `0x00A4B430` | resource slots: free one |  |  | 64 slots | replaced |
+| `0x00A4B460` | resource slots: any used |  |  |  | replaced |
+| `0x00A4B480` | resource slots: clear |  |  |  | replaced |
+| `0x00A4B4B0` | resource slots: release loaded textures |  |  |  | replaced |
+| `0x00A4B560` | resource slots: release all |  |  |  | replaced |
+| `0x00A4B740` | pointer array: allocate n |  |  |  | middleware |
+| `0x00A4BF60` | load slots: done |  |  | none of the 8 slots still in a loading state (2..0x13) | documented |
+| `0x00A4C6C0` | empty |  |  |  | documented |
+| `0x00A4C6D0` | screen width × 2 |  |  |  | replaced |
+| `0x00A4C6E0` | get `+0x134` |  |  |  | replaced |
+| `0x00A4C720` | `Hw::cOtWork` destructor (2) |  |  |  | replaced |
+| `0x00A4C810` | load slots: done (bool) |  |  |  | documented |
+| `0x00A4C980` | first loaded phase group |  |  |  | documented |
+
+### Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+The process frame: startup `0x00A52F10` (paths, GameData mount, the job threads `MainJob0` / `MainUpdate`, `Graphic::Startup`, sound, `GameTask`), the main loop `0x00A52510` (pad, objects, render, sound, present) and the cleanup `0x00A52AD0`. HD texture streaming swaps `HTextures/%08x.wtb` in and out. Cubic Bezier paths (control points from a BXM with `PARENTINFO` `ParentId` / `PartsNo` / `HashNo`, arc lengths by Simpson's rule) move objects along routes. `ShapeBase` / `ShapeSphere` / `Cylinder` / `Box` / `Capsule` / `Mesh` are the collision shape descriptions. Object handles (`+0x2C` id, `+0x3C` the object) and the object list's lookups close the range.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00A4D610` | phase group: first loaded (when set) |  |  |  | documented |
+| `0x00A4D630` | object: HD texture flag |  |  | not while a movie plays | documented |
+| `0x00A4DBA0` | HD texture: load `HTextures/%08x.wtb` |  |  | marks the texture loaded or missing | replaced |
+| `0x00A4DC30` | HD texture: unload |  |  |  | replaced |
+| `0x00A4DD00` | red-black tree: free a subtree |  |  |  | middleware |
+| `0x00A4EB30` | loading screen: draw a textured quad |  |  | a `cUIPrimWork` on list 0x67 | replaced |
+| `0x00A4ED40` | loading screen: draw |  |  | the loading picture by kind, scaled to the screen, its fade | replaced |
+| `0x00A4F560` | main loop: run the game jobs |  |  | the two job threads, pad and UI updates when running, clear on pause | documented |
+| `0x00A4F9B0` | free list reset (16-byte) |  |  |  | middleware |
+| `0x00A4FA60` | free list reset (16-byte, 2) |  |  |  | middleware |
+| `0x00A50660` | frame: loading picture or UI |  |  |  | documented |
+| `0x00A50830` | texture streaming: release |  |  |  | replaced |
+| `0x00A50920` | free list allocate (A) |  |  |  | middleware |
+| `0x00A50A50` | free list allocate (B) |  |  |  | middleware |
+| `0x00A51080` | frame: apply graphic option changes |  |  | resolution / quality changes, screenshot copy, then the frame's render passes | replaced |
+| `0x00A514E0` | texture streaming: init |  |  |  | replaced |
+| `0x00A51540` | texture streaming: collect used textures |  |  | from visible models' material slots | replaced |
+| `0x00A517B0` | texture streaming: state machine |  |  | load the HD versions of used textures, swap, unload unused | replaced |
+| `0x00A51A90` | string table: clear |  |  |  | middleware |
+| `0x00A52510` | main loop |  |  | each frame: time scale, pad, objects / jobs (`0x00A4F560`), render, the sound manager, present; exits on quit | documented |
+| `0x00A52AD0` | main cleanup |  |  | shuts down every system (`--- MAIN CLEANUP END ---`) | documented |
+| `0x00A52F10` | startup |  |  | GameData path from the exe, `GraphicOption`, memory, file system, flags, job threads, graphics at the chosen resolution and quality, sound, input, the `GameTask` | documented |
+| `0x00A53360` | WinMain body |  |  | startup, main loop, cleanup, restart if asked | documented |
+| `0x00A54A60` | Bezier path: segment index valid |  |  |  | documented |
+| `0x00A54AE0` | BXM: first child |  |  |  | middleware |
+| `0x00A54B20` | apply to the work at `+0xB0` |  |  | wrapper | middleware |
+| `0x00A56440` | path segment array: allocate (0x20) |  |  |  | middleware |
+| `0x00A564D0` | path segment array: resize |  |  |  | middleware |
+| `0x00A56BB0` | 12-word copy (Bezier control points) |  |  |  | middleware |
+| `0x00A56C00` | cubic Bezier: point at t |  |  | B(t) = (1−t)³P0 + 3t(1−t)²P1 + 3t²(1−t)P2 + t³P3 | documented |
+| `0x00A572F0` | cubic Bezier: derivative at t |  |  |  | documented |
+| `0x00A57720` | cubic Bezier: arc length |  |  | Simpson's rule over an even number of steps | documented |
+| `0x00A57A00` | cubic Bezier: parameter at a distance |  |  | marching chords from t0 | documented |
+| `0x00A581B0` | Bezier path: point at a distance |  |  | through the segments by length, in the parent bone's frame | documented |
+| `0x00A585A0` | Bezier path: tangent at a distance |  |  |  | documented |
+| `0x00A5C570` | event light queue: add / replace |  |  | 5 slots; forwarded in events | documented |
+| `0x00A5DC60` | Bezier path: free |  |  |  | documented |
+| `0x00A5DCC0` | Bezier path: read from BXM |  |  | points (3 per segment + 1), segment bounds and lengths, `PARENTINFO` (`ParentId`, `PartsNo`, `HashNo`) | documented |
+| `0x00A5E090` | Bezier path: copy from a point list |  |  |  | documented |
+| `0x00A603A0` | Bezier path constructor |  |  |  | documented |
+| `0x00A60400` | Bezier path destructor |  |  |  | documented |
+| `0x00A69130` | serialise a float by name |  |  |  | middleware |
+| `0x00A692D0` | serialise a vector (x, y, z) |  |  |  | middleware |
+| `0x00A6A060` | serialise a vector field |  |  |  | middleware |
+| `0x00A6AD30` | ShapeBase destructor (A) |  |  |  | replaced |
+| `0x00A6ADA0` | ShapeBase destructor (B) |  |  |  | replaced |
+| `0x00A6AE10` | ShapeBase destructor (C) |  |  |  | replaced |
+| `0x00A6AE30` | ShapeBase destructor (D) |  |  |  | replaced |
+| `0x00A6AE60` | shape: set its Havok shape |  |  |  | replaced |
+| `0x00A6AE80` | shape: release its Havok shape |  |  |  | replaced |
+| `0x00A6B000` | ShapeBase constructor |  |  | kind, a unique id, identity frame | replaced |
+| `0x00A6B210` | ShapeSphere constructor |  |  | radius 0.5 | replaced |
+| `0x00A6B3C0` | ShapeCylinder constructor |  |  | radius 0.5, height 1 | replaced |
+| `0x00A6B620` | shape: set the two end points |  |  |  | replaced |
+| `0x00A6B690` | ShapeCapsule constructor |  |  | radius 0.5, height 1 | replaced |
+| `0x00A6B870` | ShapeBox constructor |  |  | size 1 | replaced |
+| `0x00A6B960` | ShapeMesh constructor |  |  |  | replaced |
+| `0x00A6B9A0` | ShapeMesh destructor |  |  |  | replaced |
+| `0x00A6C680` | shape: serialise the base |  |  |  | replaced |
+| `0x00A6C720` | ShapeSphere: serialise |  |  | `radius` | replaced |
+| `0x00A6C790` | ShapeCylinder: serialise |  |  | `baseOffset`, `baseRotation`, `radius`, `height` | replaced |
+| `0x00A6C870` | ShapeCapsule: serialise |  |  | same fields | replaced |
+| `0x00A6CBC0` | debug: draw a Havok shape |  |  | convex hulls / meshes as triangles, lists recursively | replaced |
+| `0x00A6DD90` | empty |  |  |  | documented |
+| `0x00A7C740` | object: set `+0xE0` |  |  |  | documented |
+| `0x00A7C7E0` | object: alive |  |  | `+0x28` bits 0..1 clear | documented |
+| `0x00A7C7F0` | object: its handle |  |  | `+0x2C` | documented |
+| `0x00A7C800` | object: its model |  |  | `+0x3C` | documented |
+| `0x00A7C810` | object: create its motion work (0x344) |  |  |  | documented |
+| `0x00A7C890` | object: its motion work |  |  |  | documented |
+| `0x00A7C8A0` | object: `+0x48` |  |  |  | documented |
+| `0x00A7C8B0` | object: position |  |  | the model's `+0x50`, else zero | documented |
+| `0x00A7C8D0` | object: scale |  |  | `+0x90` | documented |
+| `0x00A7C8F0` | object: rotation |  |  | `+0x70` | documented |
+| `0x00A7C910` | empty |  |  |  | documented |
+| `0x00A7C930` | handle: clear |  |  |  | middleware |
+| `0x00A7C940` | handle: copy |  |  |  | middleware |
+| `0x00A7C950` | handle: clear (2) |  |  |  | middleware |
+| `0x00A7C960` | handle: copy (2) |  |  |  | middleware |
+| `0x00A7C970` | handle: of an object |  |  |  | middleware |
+| `0x00A7C990` | handles equal |  |  |  | middleware |
+| `0x00A7C9B0` | handles differ |  |  |  | middleware |
+| `0x00A7CA20` | object: `+0x38` |  |  |  | documented |
+| `0x00A7CA30` | object: `+0xE0` field |  |  |  | documented |
+| `0x00A7CE60` | object: free its motion work |  |  |  | documented |
+| `0x00A7CE90` | object: set position |  |  |  | documented |
+| `0x00A7CEC0` | object: move by |  |  |  | documented |
+| `0x00A7CF00` | object: set scale |  |  |  | documented |
+| `0x00A7CF90` | object: set rotation |  |  | also the motion work's yaw | documented |
+| `0x00A7D000` | object manager: register |  |  | filters debug / excluded classes by name (`em` ids, `db`, `bm` ids …), then notifies the listeners (kind 0xD) | documented |
+| `0x00A7F290` | handle: of an object (2) |  |  |  | middleware |
+| `0x00A7F2B0` | object manager: free the list buffer |  |  |  | documented |
+| `0x00A7F3B0` | object manager: queue an object |  |  | logs when full | documented |
+| `0x00A7F440` | object list: call on objects of an id |  |  |  | documented |
+| `0x00A7F600` | object list: first of an id |  |  |  | documented |
+| `0x00A7F660` | object list: first of an id within a distance |  |  |  | documented |
+| `0x00A7F7B0` | object list: nearest of an id |  |  | within 10,000 m | documented |
