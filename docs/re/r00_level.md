@@ -2583,3 +2583,215 @@ More of `RigidBodyCollision` (mapping Havok bodies to the model's parts — `map
 | `0x00916360` | rigid body: collisions off (handle) |  |  |  | replaced |
 | `0x00916370` | rigid body: collisions off (direct) |  |  |  | replaced |
 | `0x009163A0` | rigid body: is active (handle) |  |  |  | replaced |
+
+### Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+`RigidBodyList` (records of 0x18: the body, its bone link, the connect map `+0x1814`) applies the rigid body wrapper's setters to all its bodies; `RigidBodyCollisionListener` hooks a body's contact events. Then a few release helpers of model work records (0x00980xxx) and the Steam glue (`SteamAPI_Init`, remote storage, `CSteamAchievements` with the `ACH_FILE_R_00_CLEAR_01`.. table). Physics rows are `replaced`; Steam is middleware the port does not use.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00916410` | rigid body (handle): name contains |  |  |  | replaced |
+| `0x00916440` | rigid body (handle): extension hash equals |  |  |  | replaced |
+| `0x00916460` | rigid body (handle): name tag followed by a digit |  |  |  | replaced |
+| `0x00916480` | rigid body (handle): bone id |  |  | 0xFFF without | replaced |
+| `0x009164E0` | rigid body (handle): set filter if changed |  |  |  | replaced |
+| `0x00916500` | rigid body (handle): set filter |  |  |  | replaced |
+| `0x00916530` | rigid body (handle): refresh filter |  |  |  | replaced |
+| `0x009165D0` | rigid body: listener's owner |  |  |  | replaced |
+| `0x00916660` | rigid body: notify the listener's owner |  |  |  | replaced |
+| `0x00916970` | RigidBodyList: any body collides |  |  |  | replaced |
+| `0x00916D50` | RigidBodyList: centre of mass (each) |  |  |  | replaced |
+| `0x00916DE0` | RigidBodyList: total mass |  |  |  | replaced |
+| `0x00917420` | RigidBodyList: all keyframed |  |  | motion type 4 | replaced |
+| `0x009174C0` | RigidBodyList: all dynamic |  |  | motion type 1 | replaced |
+| `0x00917560` | RigidBodyList: all fixed |  |  | motion type 5 | replaced |
+| `0x00917600` | RigidBodyList: remove from the world |  |  | or only deactivate | replaced |
+| `0x00917740` | RigidBodyList: release |  |  |  | replaced |
+| `0x00917BD0` | rigid body: set property bits and refresh |  |  |  | replaced |
+| `0x00917CD0` | rigid body user data: flag word |  |  |  | replaced |
+| `0x00917CF0` | rigid body user data: set flags and refresh |  |  |  | replaced |
+| `0x00917F30` | rigid body user data: set word 4 bits and refresh |  |  |  | replaced |
+| `0x009182D0` | rigid body: restore the stored sub-layer |  |  |  | replaced |
+| `0x009183C0` | rigid body: set sub-layer |  |  |  | replaced |
+| `0x00918440` | rigid body: set layer |  |  |  | replaced |
+| `0x009184C0` | rigid body: filter |  |  |  | replaced |
+| `0x00918520` | rigid body: stop (zero velocities) unless fixed |  |  |  | replaced |
+| `0x00918630` | rigid body: linear and angular velocity |  |  |  | replaced |
+| `0x00918920` | rigid body: linear velocity |  |  |  | replaced |
+| `0x00918990` | rigid body: set linear velocity |  |  |  | replaced |
+| `0x00918B10` | rigid body: set angular velocity |  |  |  | replaced |
+| `0x00918EC0` | rigid body: apply linear impulse |  |  |  | replaced |
+| `0x009190D0` | rigid body: apply impulse at a point |  |  |  | replaced |
+| `0x00919270` | rigid body: settle (zero a residual motion) |  |  |  | replaced |
+| `0x00919310` | rigid body cinfo copy |  |  |  | middleware |
+| `0x0091A1C0` | rigid body user data: clear words 0x15..0x1F |  |  |  | replaced |
+| `0x0091A490` | rigid body (handle): stop |  |  |  | replaced |
+| `0x0091A4E0` | rigid body (handle): velocities |  |  |  | replaced |
+| `0x0091A5E0` | rigid body (handle): linear velocity |  |  |  | replaced |
+| `0x0091A620` | rigid body (handle): set linear velocity |  |  |  | replaced |
+| `0x0091A6D0` | rigid body (handle): set angular velocity |  |  |  | replaced |
+| `0x0091A7E0` | rigid body (handle): `0x00918D40` |  |  |  | replaced |
+| `0x0091A820` | rigid body (handle): apply linear impulse |  |  |  | replaced |
+| `0x0091A880` | rigid body (handle): apply impulse at a point |  |  |  | replaced |
+| `0x0091A8B0` | rigid body (handle): restore the sub-layer |  |  |  | replaced |
+| `0x0091A900` | rigid body (handle): bone id equals |  |  |  | replaced |
+| `0x0091A930` | rigid body (handle): set sub-layer |  |  |  | replaced |
+| `0x0091A950` | rigid body (handle): set sub-layer (direct) |  |  |  | replaced |
+| `0x0091A9A0` | rigid body (handle): set layer (direct) |  |  |  | replaced |
+| `0x0091A9D0` | rigid body (handle): filter |  |  |  | replaced |
+| `0x0091A9E0` | rigid body (handle): fixed |  |  | motion type 5 | replaced |
+| `0x0091AA00` | rigid body (handle): keyframed or fixed |  |  |  | replaced |
+| `0x0091AA30` | rigid body (handle): keyframed |  |  |  | replaced |
+| `0x0091AB40` | RigidBodyList: `0x00918D40` on all |  |  |  | replaced |
+| `0x0091ABD0` | RigidBodyList: impulse at a point on all |  |  |  | replaced |
+| `0x0091AC60` | RigidBodyList: linear impulse on all |  |  |  | replaced |
+| `0x0091ACF0` | RigidBodyList: collisions on / off |  |  |  | replaced |
+| `0x0091ADF0` | RigidBodyList: set property bits on all |  |  |  | replaced |
+| `0x0091AFB0` | RigidBodyList: set flags on all |  |  |  | replaced |
+| `0x0091B370` | RigidBodyList: union of flags |  |  |  | replaced |
+| `0x0091B870` | RigidBodyList: set word 4 bits on all |  |  |  | replaced |
+| `0x0091C130` | RigidBodyList: set user word 0x21 on all |  |  |  | replaced |
+| `0x0091C3E0` | RigidBodyList: set user word n on all |  |  |  | replaced |
+| `0x0091C550` | RigidBodyList: set user word n on all (2) |  |  |  | replaced |
+| `0x0091C6C0` | RigidBodyList: set sub-layer on all |  |  |  | replaced |
+| `0x0091C760` | RigidBodyList: set layer on all |  |  |  | replaced |
+| `0x0091CDA0` | RigidBodyList: body to its bone |  |  | the part's frame from its body | replaced |
+| `0x0091D010` | RigidBodyList: bone to its body |  |  | the part's frame (with the room offset) | replaced |
+| `0x0091D140` | RigidBodyList: add a body |  |  |  | replaced |
+| `0x0091D1D0` | RigidBodyList: add the first body of a system |  |  |  | replaced |
+| `0x0091D410` | rigid body user data: set word 4 and refresh |  |  |  | replaced |
+| `0x0091D480` | rigid body user data: set word 5 and refresh |  |  |  | replaced |
+| `0x0091D4F0` | rigid body: settle (locked) |  |  |  | replaced |
+| `0x0091D550` | rigid body: transform |  |  |  | replaced |
+| `0x0091D5E0` | RigidBodyCollisionListener constructor |  |  |  | replaced |
+| `0x0091DF60` | rigid body (handle): transform |  |  |  | replaced |
+| `0x0091E520` | RigidBodyList: set user word 4 on all |  |  |  | replaced |
+| `0x0091E980` | RigidBodyList: bones to bodies |  |  |  | replaced |
+| `0x0091EA00` | RigidBodyList: bodies to bones |  |  |  | replaced |
+| `0x0091F210` | RigidBodyList destructor |  |  |  | replaced |
+| `0x0091F260` | rigid body: set angular damping and settle |  |  |  | replaced |
+| `0x00980110` | model work record: reset |  |  |  | middleware |
+| `0x009804B0` | model work record: release (arrays of 0xB0) |  |  |  | middleware |
+| `0x009809A0` | model work: release |  |  |  | middleware |
+| `0x00980DA0` | model work part: release (arrays of 0x110) |  |  |  | middleware |
+| `0x00980EC0` | model work slot: release |  |  |  | middleware |
+| `0x009817E0` | model work slots: release |  |  |  | middleware |
+| `0x00981860` | model work slots: bind to a model by id |  |  |  | middleware |
+| `0x009818F0` | model work slots: clear |  |  |  | middleware |
+| `0x00981CB0` | Steam: init |  |  | `SteamAPI_Init`, remote storage | middleware |
+| `0x00981D10` | Steam: unlock an achievement |  |  | name from the table (`ACH_FILE_R_00_CLEAR_01`, …), then store | middleware |
+| `0x00981D70` | Steam callback: run |  |  |  | middleware |
+| `0x00981D80` | Steam callback: run with a result |  |  |  | middleware |
+| `0x00981DA0` | Steam callback: size |  |  |  | middleware |
+| `0x00981DD0` | Steam callback: run (2) |  |  |  | middleware |
+| `0x00981DE0` | Steam callback: run with a result (2) |  |  |  | middleware |
+| `0x00981E00` | Steam callback: size (2) |  |  |  | middleware |
+| `0x00981E30` | Steam callback: run (3) |  |  |  | middleware |
+| `0x00981E40` | Steam callback: run with a result (3) |  |  |  | middleware |
+| `0x00981E60` | Steam callback: size (3) |  |  |  | middleware |
+| `0x009820D0` | CSteamAchievements constructor |  |  | the stats received / stored / achievement stored callbacks, the app id | middleware |
+
+### Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+The PC layer and the game system's data: archive mounting (`data000..` table `0x0188DB38`: patch DATs as `.edat`, the rest as `.cpk`; sound streams from `0x0188DB80`), the mouse cursor over menu hit boxes, the save data (a 0x8EE0-byte block kept twice, `DataSave` thread, `Documents\MGR\SaveData`), the graphic options file (`GraphicOption`, 0x30 bytes), the BGM director's stealth / battle posts, and the collision-sound tables (event by the two objects' class masks and the material). The port has its own VFS, saves and audio (`docs/game.md`, `save.rs`, `mgrr-audio::bgm`), so rows the port replaces say so.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x009821A0` | Steam: start the achievements |  |  | the app id, `CSteamAchievements` (60 achievements) | middleware |
+| `0x00982200` | Steam: shutdown |  |  | unregisters the callbacks, `SteamAPI_Shutdown` | middleware |
+| `0x00982280` | Steam: per-frame step |  |  | init, then wait for the stats, then run callbacks | middleware |
+| `0x00982310` | mount the sound stream archives |  |  | `%s.cpk` from the table `0x0188DB80` (`sound/stream…`), skipping disabled entries | replaced |
+| `0x00982480` | mount the data archives |  |  | each entry of `0x0188DB38`: ids 5..8 are patches (`%s.edat`), else `%s.cpk` from the ROM / HDD path | replaced |
+| `0x009825F0` | file system init |  |  | CRI file system limits (10 handles, 0x80 loaders, 0x2800 …), then the data and sound mounts | replaced |
+| `0x00982690` | file system shutdown |  |  |  | replaced |
+| `0x009826A0` | file system: close the loaders |  |  |  | replaced |
+| `0x009826D0` | empty |  |  |  | documented |
+| `0x009827A0` | mouse hit box: point inside |  |  | when the box is enabled (`+8` bit 0) | documented |
+| `0x00982AB0` | mouse hit box: state |  |  | 0 idle → 1 hover (left button down in the box) / 3 (right); 2 / 4 while held or still inside | documented |
+| `0x00982BF0` | mouse menu: drag direction |  |  | the cursor moved past the box's size → 1..4 (up / down / right / left) | documented |
+| `0x00982F00` | mouse hit box: find by id |  |  |  | documented |
+| `0x009832C0` | mouse menu: update |  |  | keeps three cursor positions (`0x00CAD4F0` / `0x00CAD560`), each box's state, the pressed ids queued, a drag over 50 px gives a direction | documented |
+| `0x00983FD0` | release list A: remove an id |  |  |  | middleware |
+| `0x009841C0` | release list B: remove an id |  |  |  | middleware |
+| `0x00984620` | HUD values: any dirty |  |  |  | documented |
+| `0x00984650` | HUD slot n |  |  |  | documented |
+| `0x00984670` | HUD slot n: clear |  |  |  | documented |
+| `0x009846C0` | HUD values: flush dirty |  |  | calls the setters `0x00CB68B0` / `0x00CB6470` / `0x00CB6D30` | documented |
+| `0x00984A00` | HUD values: flush `+0x24` |  |  | `0x00CB5F10` | documented |
+| `0x00984F50` | lock-free stack push |  |  |  | middleware |
+| `0x00985150` | lock-free stack push (2) |  |  |  | middleware |
+| `0x009853F0` | lock-free stack pop |  |  |  | middleware |
+| `0x009855F0` | lock-free stack pop (2) |  |  |  | middleware |
+| `0x00987DD0` | load queue: push a request |  |  |  | middleware |
+| `0x009880B0` | model load queue: hide the navigation object |  |  | the mesh `nr_navi_obj` of a new model hidden (flags) and queued | documented |
+| `0x00989190` | empty |  |  |  | documented |
+| `0x009891A0` | empty |  |  |  | documented |
+| `0x009891B0` | empty |  |  |  | documented |
+| `0x0098E6D0` | empty |  |  |  | documented |
+| `0x0098E6E0` | empty |  |  |  | documented |
+| `0x0099A2E0` | flag `DAT_01B3922C` set |  |  |  | documented |
+| `0x0099A390` | format into 32 bytes |  |  |  | middleware |
+| `0x0099A460` | format into 16 bytes |  |  |  | middleware |
+| `0x009C3BA0` | empty |  |  |  | documented |
+| `0x009C3E30` | save block: clear a section |  |  | 0 = the main one (0x600 bytes and the item counters), 1 / 2 = the DLC stories' (0xC0 each); shared tails | replaced |
+| `0x009C4020` | save block: clear the 40 words at `+0x9CC` |  |  |  | replaced |
+| `0x009C4120` | save block: clear the progress section |  |  | 0 = story (phase table, 0x2020 bytes), 1 / 2 = DLC (start phases 10 / 0xF and 0xB / 0x10); chapter slots to −1 | replaced |
+| `0x009C42F0` | key configuration defaults |  |  | W S A D, 9, space, mouse 1 / 2, … (PC bindings) | documented |
+| `0x009C44E0` | save data: read a section |  |  | 0 the header (or the name), 1 the 0x30-byte settings, 2 the 0x1800-byte block, 3 the 0x3D0 block | replaced |
+| `0x009C4980` | save data: copy by mode |  |  | 1 all, 4 money merge (BP added, capped 9,999,999), 5 / 6 / 7 partial | replaced |
+| `0x009C4B00` | set the current menu mode |  |  |  | documented |
+| `0x009C4B40` | phase: save kind |  |  | 0xE02 → 3, 0xE03 → 4, Sam / DLC phases by the DLC state, other phases 1 or 2 by the phase tables (the kinds' meaning inferred) | documented |
+| `0x009C4BF0` | current phase: save kind |  |  |  | documented |
+| `0x009C5300` | colour × brightness option |  |  | the option (0..10) × 0.2 | documented |
+| `0x009C5530` | save data: story chapter |  |  | from the phase group bits 0x100..0x700 → 1..7, 0xC00 / 0xD00 → 8 / 9 (the chapter reading inferred) | documented |
+| `0x009C5600` | difficulty in effect |  |  | 0 in VR / special phases, else the saved difficulty | documented |
+| `0x009C56D0` | save slot summary |  |  | chapter, play time in seconds, counts of collected items, BP | replaced |
+| `0x009C5F50` | create a directory path |  |  | recursively | replaced |
+| `0x009C6470` | allocate the system work (0x3C) |  |  |  | middleware |
+| `0x009C6540` | Steam / trophy: unlock |  |  | not in DLC phases unless the matching ones; bit set in `DAT_01B737B4` | middleware |
+| `0x009C66E0` | options defaults |  |  | camera speed 10, sensitivities 5, the language and the pad type, the key configuration | replaced |
+| `0x009C6770` | apply the options |  |  | vibration and invert flags into `DAT_01BEA094`, the three volumes × 0.1 | replaced |
+| `0x009C6930` | on leaving menu mode 0..6, unlock achievement 0x10..0x14 / 0x35 / 0x39 (inferred) |  |  |  | middleware |
+| `0x009C7170` | slot table reset |  |  |  | replaced |
+| `0x009C7930` | write `GraphicOption` |  |  | `%USERPROFILE%\Documents\MGR\SaveData\GraphicOption` (0x30 bytes) | replaced |
+| `0x009C7A20` | read `GraphicOption` |  |  | defaults when missing (2, 2, 0, 1, brightness 5, 0, 1, 1, 1, 1) | replaced |
+| `0x009C7B50` | save system init |  |  |  | replaced |
+| `0x009C7C00` | save system shutdown |  |  |  | replaced |
+| `0x009C7C20` | apply the loaded save |  |  | costume, wig and blade per story (main / DLC 1 / DLC 2), the flag sets restored | replaced |
+| `0x009C8150` | read `GraphicOption` (2) |  |  |  | replaced |
+| `0x009C8280` | new game data |  |  | progress, collection and option sections reset, the copy kept at `DAT_01B6EFE0` | replaced |
+| `0x009C8520` | save data: commit by mode |  |  | 0 / 1 / 4 store the player state, 2 new game, 3 checkpoint copy (play counter, capped) | replaced |
+| `0x009C8B00` | save data: start the `DataSave` thread |  |  |  | replaced |
+| `0x009C8BA0` | save data: write a slot |  |  |  | replaced |
+| `0x009C8C00` | save data: request a save |  |  | not in VR modes; checkpoint state 3 for 120 frames | replaced |
+| `0x009C9410` | empty |  |  |  | documented |
+| `0x009C9490` | BGM status: stealth |  |  | posts `bgm_p%03x_statusSB_stealth` once (status 4) | replaced |
+| `0x009C94E0` | BGM status: battle |  |  | posts `bgm_p%03x_statusSB_battle` once (status 5) | replaced |
+| `0x009CA1B0` | sound table: entry of an object |  |  | by object id and part, falling back by class (player, enemies, bosses, items) | documented |
+| `0x009CA8A0` | play a sound by name on a slot |  |  |  | documented |
+| `0x009CAB20` | collision sound table: find (masks, material, masks) |  |  | 24-byte records | documented |
+| `0x009CABD0` | collision sound table: find (masks, masks) |  |  | 32-byte records | documented |
+| `0x009CAE00` | sound request record reset |  |  |  | documented |
+| `0x009CB4F0` | play a sound table event at a point |  |  |  | documented |
+| `0x009CB5A0` | set the BGM volume |  |  | option × 0.1 → the dB table `0x0188F4E8` (−96.3 below 0) | replaced |
+| `0x009CB610` | set the SE volume |  |  |  | replaced |
+| `0x009CB680` | set the voice volume |  |  |  | replaced |
+| `0x009CB9F0` | collision sound: event by masks |  |  |  | documented |
+| `0x009CBA50` | collision sound: event of a pair |  |  | not for class 0x90000; once flags (bit 2 needs a hit, bit 1 not between equals); 128 recent pairs kept to avoid repeats | documented |
+| `0x009CC2E0` | collision sound: post both sides |  |  | the event of A on B and of B on A at the contact | documented |
+| `0x009CC420` | collision sound: post both sides (2) |  |  |  | documented |
+| `0x009CD310` | global flag set A: test bit |  |  | `DAT_01BEA080` | documented |
+| `0x009CE370` | empty |  |  |  | documented |
+| `0x009CE380` | empty |  |  |  | documented |
+| `0x009CE390` | empty |  |  |  | documented |
+| `0x009CE4A0` | copy the current light set into the draw constants |  |  |  | documented |
+| `0x009CEF70` | global flag set B: test bit |  |  | `DAT_01BEA09C` | documented |
+| `0x009CF0E0` | empty |  |  |  | documented |
+| `0x009CF0F0` | release an effect when active |  |  |  | documented |
+| `0x009CF300` | EspControllerBullet destructor |  |  |  | documented |
+| `0x009D18A0` | set `+0x44` |  |  |  | documented |
+| `0x009D18F0` | flag bits at `+0x30`: set / clear |  |  |  | documented |
+| `0x009D1E40` | sound: event is a voice / ambience exception |  |  | a list of `0xD00xx` / `0xE008x` ids | documented |
+| `0x009D1F40` | play a sound table event for an object |  |  |  | documented |
+| `0x009D2B00` | `Spline<float>` destructor |  |  |  | middleware |
+| `0x009D2F00` | `Spline<float>`: build |  |  | natural cubic spline coefficients from n ≥ 3 values | middleware |
+| `0x009D3240` | `Spline<float>`: evaluate |  |  |  | middleware |
+| `0x009D4730` | effect controller: stop and release |  |  |  | documented |

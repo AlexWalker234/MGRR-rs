@@ -1651,89 +1651,89 @@
 0x00916360	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00916370	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x009163A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
-0x00916410	not started	
-0x00916440	not started	
-0x00916460	not started	
-0x00916480	not started	
-0x009164E0	not started	
-0x00916500	not started	
-0x00916530	not started	
-0x009165D0	not started	
-0x00916660	not started	
-0x00916970	not started	
-0x00916D50	not started	
-0x00916DE0	not started	
-0x00917420	not started	
-0x009174C0	not started	
-0x00917560	not started	
-0x00917600	not started	
-0x00917740	not started	
-0x00917BD0	not started	
-0x00917CD0	not started	
-0x00917CF0	not started	
-0x00917F30	not started	
-0x009182D0	not started	
-0x009183C0	not started	
-0x00918440	not started	
-0x009184C0	not started	
-0x00918520	not started	
-0x00918630	not started	
-0x00918920	not started	
-0x00918990	not started	
-0x00918B10	not started	
+0x00916410	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916440	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916460	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916480	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009164E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916500	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916530	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009165D0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916660	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916970	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916D50	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916DE0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917420	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009174C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917560	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917600	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917740	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917BD0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917CD0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917CF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00917F30	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009182D0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009183C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00918440	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009184C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00918520	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00918630	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00918920	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00918990	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00918B10	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00918D40	replaced	Blade Mode cutter / debris: apply linear impulse
-0x00918EC0	not started	
-0x009190D0	not started	
-0x00919270	not started	
-0x00919310	not started	
+0x00918EC0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009190D0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00919270	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00919310	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00919470	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0091A1C0	not started	
-0x0091A490	not started	
-0x0091A4E0	not started	
-0x0091A5E0	not started	
-0x0091A620	not started	
-0x0091A6D0	not started	
-0x0091A7E0	not started	
-0x0091A820	not started	
-0x0091A880	not started	
-0x0091A8B0	not started	
-0x0091A900	not started	
-0x0091A930	not started	
-0x0091A950	not started	
-0x0091A9A0	not started	
-0x0091A9D0	not started	
-0x0091A9E0	not started	
-0x0091AA00	not started	
-0x0091AA30	not started	
-0x0091AB40	not started	
-0x0091ABD0	not started	
-0x0091AC60	not started	
-0x0091ACF0	not started	
-0x0091ADF0	not started	
-0x0091AFB0	not started	
-0x0091B370	not started	
-0x0091B870	not started	
-0x0091C130	not started	
-0x0091C3E0	not started	
-0x0091C550	not started	
-0x0091C6C0	not started	
-0x0091C760	not started	
-0x0091CDA0	not started	
-0x0091D010	not started	
-0x0091D140	not started	
-0x0091D1D0	not started	
-0x0091D410	not started	
-0x0091D480	not started	
-0x0091D4F0	not started	
-0x0091D550	not started	
-0x0091D5E0	not started	
+0x0091A1C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A490	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A4E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A5E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A620	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A6D0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A7E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A820	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A880	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A8B0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A900	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A930	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A950	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A9A0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A9D0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091A9E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AA00	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AA30	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AB40	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091ABD0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AC60	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091ACF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091ADF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AFB0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091B370	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091B870	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C130	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C3E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C550	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C6C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C760	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091CDA0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D010	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D140	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D1D0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D410	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D480	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D4F0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D550	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091D5E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091D690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0091DF60	not started	
-0x0091E520	not started	
-0x0091E980	not started	
-0x0091EA00	not started	
-0x0091F210	not started	
-0x0091F260	not started	
+0x0091DF60	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091E520	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091E980	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091EA00	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091F210	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091F260	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00920C60	replaced	Blade engine: Physics wrappers
 0x009211C0	replaced	Blade engine: Physics wrappers
 0x00921280	replaced	Blade engine: Physics wrappers
@@ -2248,128 +2248,128 @@
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
 0x00979970	documented	Blade engine: MeshCut_* mesh cutting
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
-0x00980110	not started	
-0x009804B0	not started	
-0x009809A0	not started	
-0x00980DA0	not started	
-0x00980EC0	not started	
-0x009817E0	not started	
-0x00981860	not started	
-0x009818F0	not started	
-0x00981CB0	not started	
-0x00981D10	not started	
-0x00981D70	not started	
-0x00981D80	not started	
-0x00981DA0	not started	
-0x00981DD0	not started	
-0x00981DE0	not started	
-0x00981E00	not started	
-0x00981E30	not started	
-0x00981E40	not started	
-0x00981E60	not started	
-0x009820D0	not started	
-0x009821A0	not started	
-0x00982200	not started	
-0x00982280	not started	
-0x00982310	not started	
-0x00982480	not started	
-0x009825F0	not started	
-0x00982690	not started	
-0x009826A0	not started	
-0x009826D0	not started	
-0x009827A0	not started	
-0x00982AB0	not started	
-0x00982BF0	not started	
-0x00982F00	not started	
-0x009832C0	not started	
-0x00983FD0	not started	
-0x009841C0	not started	
-0x00984620	not started	
-0x00984650	not started	
-0x00984670	not started	
-0x009846C0	not started	
-0x00984A00	not started	
-0x00984F50	not started	
-0x00985150	not started	
-0x009853F0	not started	
-0x009855F0	not started	
-0x00987DD0	not started	
-0x009880B0	not started	
-0x00989190	not started	
-0x009891A0	not started	
-0x009891B0	not started	
-0x0098E6D0	not started	
-0x0098E6E0	not started	
-0x0099A2E0	not started	
-0x0099A390	not started	
-0x0099A460	not started	
-0x009C3BA0	not started	
-0x009C3E30	not started	
-0x009C4020	not started	
-0x009C4120	not started	
-0x009C42F0	not started	
-0x009C44E0	not started	
-0x009C4980	not started	
-0x009C4B00	not started	
-0x009C4B40	not started	
-0x009C4BF0	not started	
-0x009C5300	not started	
-0x009C5530	not started	
-0x009C5600	not started	
-0x009C56D0	not started	
-0x009C5F50	not started	
-0x009C6470	not started	
-0x009C6540	not started	
-0x009C66E0	not started	
-0x009C6770	not started	
-0x009C6930	not started	
-0x009C7170	not started	
-0x009C7930	not started	
-0x009C7A20	not started	
-0x009C7B50	not started	
-0x009C7C00	not started	
-0x009C7C20	not started	
+0x00980110	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009804B0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009809A0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00980DA0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00980EC0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009817E0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981860	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009818F0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981CB0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981D10	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981D70	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981D80	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981DA0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981DD0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981DE0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981E00	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981E30	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981E40	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00981E60	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009820D0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x009821A0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982200	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982280	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982310	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982480	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009825F0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982690	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009826A0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009826D0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009827A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982AB0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00982F00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009832C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00983FD0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009841C0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984620	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984650	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984670	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009846C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984A00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984F50	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00985150	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009853F0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009855F0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00987DD0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009880B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00989190	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009891A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009891B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x0098E6D0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x0098E6E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x0099A2E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x0099A390	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x0099A460	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C3BA0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C3E30	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4020	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4120	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C42F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C44E0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4980	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4B00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4B40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C4BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5530	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5600	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C56D0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5F50	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C6470	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C6540	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C66E0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C6770	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C6930	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7170	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7930	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7A20	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7B50	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7C00	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7C20	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C7E10	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
-0x009C8150	not started	
-0x009C8280	not started	
-0x009C8520	not started	
-0x009C8B00	not started	
-0x009C8BA0	not started	
-0x009C8C00	not started	
-0x009C9410	not started	
-0x009C9490	not started	
-0x009C94E0	not started	
-0x009CA1B0	not started	
-0x009CA8A0	not started	
-0x009CAB20	not started	
-0x009CABD0	not started	
-0x009CAE00	not started	
-0x009CB4F0	not started	
-0x009CB5A0	not started	
-0x009CB610	not started	
-0x009CB680	not started	
-0x009CB9F0	not started	
-0x009CBA50	not started	
-0x009CC2E0	not started	
-0x009CC420	not started	
+0x009C8150	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C8280	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C8520	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C8B00	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C8BA0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C8C00	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C9410	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C9490	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C94E0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CA1B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CA8A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CAB20	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CABD0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CAE00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB4F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB5A0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB610	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB680	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB9F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CBA50	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CC2E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CC420	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CC4E0	replaced	port renderer / engine (wgpu, Bevy)
-0x009CD310	not started	
-0x009CE370	not started	
-0x009CE380	not started	
-0x009CE390	not started	
-0x009CE4A0	not started	
-0x009CEF70	not started	
-0x009CF0E0	not started	
-0x009CF0F0	not started	
-0x009CF300	not started	
-0x009D18A0	not started	
-0x009D18F0	not started	
-0x009D1E40	not started	
-0x009D1F40	not started	
-0x009D2B00	not started	
-0x009D2F00	not started	
-0x009D3240	not started	
-0x009D4730	not started	
+0x009CD310	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CE370	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CE380	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CE390	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CE4A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CEF70	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CF0E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CF0F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CF300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D18A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D18F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D2B00	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D2F00	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D3240	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D4750	not started	
 0x009D4780	not started	
 0x009D5EA0	not started	

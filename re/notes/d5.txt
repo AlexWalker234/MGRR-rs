@@ -1,0 +1,102 @@
+## Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+> `RigidBodyList` (records of 0x18: the body, its bone link, the connect map `+0x1814`) applies the rigid body wrapper's setters to all its bodies; `RigidBodyCollisionListener` hooks a body's contact events. Then a few release helpers of model work records (0x00980xxx) and the Steam glue (`SteamAPI_Init`, remote storage, `CSteamAchievements` with the `ACH_FILE_R_00_CLEAR_01`.. table). Physics rows are `replaced`; Steam is middleware the port does not use.
+00916410 | rigid body (handle): name contains | | replaced
+00916440 | rigid body (handle): extension hash equals | | replaced
+00916460 | rigid body (handle): name tag followed by a digit | | replaced
+00916480 | rigid body (handle): bone id | 0xFFF without | replaced
+009164e0 | rigid body (handle): set filter if changed | | replaced
+00916500 | rigid body (handle): set filter | | replaced
+00916530 | rigid body (handle): refresh filter | | replaced
+009165d0 | rigid body: listener's owner | | replaced
+00916660 | rigid body: notify the listener's owner | | replaced
+00916970 | RigidBodyList: any body collides | | replaced
+00916d50 | RigidBodyList: centre of mass (each) | | replaced
+00916de0 | RigidBodyList: total mass | | replaced
+00917420 | RigidBodyList: all keyframed | motion type 4 | replaced
+009174c0 | RigidBodyList: all dynamic | motion type 1 | replaced
+00917560 | RigidBodyList: all fixed | motion type 5 | replaced
+00917600 | RigidBodyList: remove from the world | or only deactivate | replaced
+00917740 | RigidBodyList: release | | replaced
+00917bd0 | rigid body: set property bits and refresh | | replaced
+00917cd0 | rigid body user data: flag word | | replaced
+00917cf0 | rigid body user data: set flags and refresh | | replaced
+00917f30 | rigid body user data: set word 4 bits and refresh | | replaced
+009182d0 | rigid body: restore the stored sub-layer | | replaced
+009183c0 | rigid body: set sub-layer | | replaced
+00918440 | rigid body: set layer | | replaced
+009184c0 | rigid body: filter | | replaced
+00918520 | rigid body: stop (zero velocities) unless fixed | | replaced
+00918630 | rigid body: linear and angular velocity | | replaced
+00918920 | rigid body: linear velocity | | replaced
+00918990 | rigid body: set linear velocity | | replaced
+00918b10 | rigid body: set angular velocity | | replaced
+00918ec0 | rigid body: apply linear impulse | | replaced
+009190d0 | rigid body: apply impulse at a point | | replaced
+00919270 | rigid body: settle (zero a residual motion) | | replaced
+00919310 | rigid body cinfo copy | | middleware
+0091a1c0 | rigid body user data: clear words 0x15..0x1F | | replaced
+0091a490 | rigid body (handle): stop | | replaced
+0091a4e0 | rigid body (handle): velocities | | replaced
+0091a5e0 | rigid body (handle): linear velocity | | replaced
+0091a620 | rigid body (handle): set linear velocity | | replaced
+0091a6d0 | rigid body (handle): set angular velocity | | replaced
+0091a7e0 | rigid body (handle): `0x00918D40` | | replaced
+0091a820 | rigid body (handle): apply linear impulse | | replaced
+0091a880 | rigid body (handle): apply impulse at a point | | replaced
+0091a8b0 | rigid body (handle): restore the sub-layer | | replaced
+0091a900 | rigid body (handle): bone id equals | | replaced
+0091a930 | rigid body (handle): set sub-layer | | replaced
+0091a950 | rigid body (handle): set sub-layer (direct) | | replaced
+0091a9a0 | rigid body (handle): set layer (direct) | | replaced
+0091a9d0 | rigid body (handle): filter | | replaced
+0091a9e0 | rigid body (handle): fixed | motion type 5 | replaced
+0091aa00 | rigid body (handle): keyframed or fixed | | replaced
+0091aa30 | rigid body (handle): keyframed | | replaced
+0091ab40 | RigidBodyList: `0x00918D40` on all | | replaced
+0091abd0 | RigidBodyList: impulse at a point on all | | replaced
+0091ac60 | RigidBodyList: linear impulse on all | | replaced
+0091acf0 | RigidBodyList: collisions on / off | | replaced
+0091adf0 | RigidBodyList: set property bits on all | | replaced
+0091afb0 | RigidBodyList: set flags on all | | replaced
+0091b370 | RigidBodyList: union of flags | | replaced
+0091b870 | RigidBodyList: set word 4 bits on all | | replaced
+0091c130 | RigidBodyList: set user word 0x21 on all | | replaced
+0091c3e0 | RigidBodyList: set user word n on all | | replaced
+0091c550 | RigidBodyList: set user word n on all (2) | | replaced
+0091c6c0 | RigidBodyList: set sub-layer on all | | replaced
+0091c760 | RigidBodyList: set layer on all | | replaced
+0091cda0 | RigidBodyList: body to its bone | the part's frame from its body | replaced
+0091d010 | RigidBodyList: bone to its body | the part's frame (with the room offset) | replaced
+0091d140 | RigidBodyList: add a body | | replaced
+0091d1d0 | RigidBodyList: add the first body of a system | | replaced
+0091d410 | rigid body user data: set word 4 and refresh | | replaced
+0091d480 | rigid body user data: set word 5 and refresh | | replaced
+0091d4f0 | rigid body: settle (locked) | | replaced
+0091d550 | rigid body: transform | | replaced
+0091d5e0 | RigidBodyCollisionListener constructor | | replaced
+0091df60 | rigid body (handle): transform | | replaced
+0091e520 | RigidBodyList: set user word 4 on all | | replaced
+0091e980 | RigidBodyList: bones to bodies | | replaced
+0091ea00 | RigidBodyList: bodies to bones | | replaced
+0091f210 | RigidBodyList destructor | | replaced
+0091f260 | rigid body: set angular damping and settle | | replaced
+00980110 | model work record: reset | | middleware
+009804b0 | model work record: release (arrays of 0xB0) | | middleware
+009809a0 | model work: release | | middleware
+00980da0 | model work part: release (arrays of 0x110) | | middleware
+00980ec0 | model work slot: release | | middleware
+009817e0 | model work slots: release | | middleware
+00981860 | model work slots: bind to a model by id | | middleware
+009818f0 | model work slots: clear | | middleware
+00981cb0 | Steam: init | `SteamAPI_Init`, remote storage | middleware
+00981d10 | Steam: unlock an achievement | name from the table (`ACH_FILE_R_00_CLEAR_01`, …), then store | middleware
+00981d70 | Steam callback: run | | middleware
+00981d80 | Steam callback: run with a result | | middleware
+00981da0 | Steam callback: size | | middleware
+00981dd0 | Steam callback: run (2) | | middleware
+00981de0 | Steam callback: run with a result (2) | | middleware
+00981e00 | Steam callback: size (2) | | middleware
+00981e30 | Steam callback: run (3) | | middleware
+00981e40 | Steam callback: run with a result (3) | | middleware
+00981e60 | Steam callback: size (3) | | middleware
+009820d0 | CSteamAchievements constructor | the stats received / stored / achievement stored callbacks, the app id | middleware
