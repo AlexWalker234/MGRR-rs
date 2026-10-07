@@ -1,0 +1,102 @@
+## Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+> The D3D9 graphics layer: `Graphic::Startup` (`0x00A30E20`: resolution presets 800×600 … 1920×1080, the device, render-target pools, `shader2.dat`'s `hwshader*` / `ModelShaderFixed` / `FilterShaderGather*` pairs), the frame's draw-list registration (`0x00F9AEA0(list, stage, order, …, callback, work)`), screen copies / letterboxing, and the light manager's work blend (`0x00A389E0` per-frame deltas, `0x00A391A0` applying them; Work records of 0xBF0+ bytes: 8 directional lights with colour and angles, ambient, hemisphere, fog). The port draws with wgpu / Bevy, so the D3D rows are `replaced`; the light-manager rows are `documented` (their maths is in `mgrr_stage::light`, `docs/re/lights.md`). The tail holds game-system helpers (phase kinds, the main-loop tail, unique ids).
+00a200a0 | empty | |
+00a201f0 | draw pass: full-screen copy | blend 5 / 0 by the flag, the target, an optional depth state | replaced
+00a202b0 | draw pass: 2D projection setup | identity view and the screen projection, states for 2D | replaced
+00a21070 | graphics: create the device's index buffer (0x14000) | sets `DAT_01BEA084` bit 0x8000 | replaced
+00a21100 | render work: free its buffers | | replaced
+00a21250 | render pass table: entry | | replaced
+00a212c0 | draw list: add a callback | stage 0x49 also to 0x48; skipped unless enabled | replaced
+00a21750 | draw: clear the main target | | replaced
+00a21780 | graphics: vertex / index pools | 10 MB minus the frame's needs | replaced
+00a21830 | graphics: depth targets | the frame size, 0x400², 0x600² (shadow maps), 8×8 | replaced
+00a21920 | graphics: render target pool | glare / blur chain sizes (0x140×0xB0, 0x100², 0x80², 0x40², 0x10² …), per-resolution sets with ¼ / ⅛ / 1/16 copies, 0x400² / 0x600² shadow targets | replaced
+00a26b90 | graphics: release the shared texture | | replaced
+00a26bb0 | graphics: shutdown | releases every target, shader and pool | replaced
+00a27fe0 | screen size changed | | replaced
+00a28070 | screen: aspect-fitted projection | | replaced
+00a281f0 | load a file into the shader table | | replaced
+00a28210 | set the render target (back buffer when lost) | | replaced
+00a28270 | set the viewport | updates the stored viewport and the device | replaced
+00a28280 | frame: swap the double-buffered targets | the current light set's targets, depth, the alternate frame copy | replaced
+00a28680 | render settings copy | | replaced
+00a28820 | frame begin: swap targets | | replaced
+00a28830 | frame begin: per-frame graphic flags | event pause mode, the event clock, slow-motion / chapter flags (phases 0x36x / 0x47x set `0x10000`) | documented
+00a289a0 | any screen effect active | | documented
+00a28b40 | empty | |
+00a28b50 | filter enabled | not with `0x20000` | documented
+00a28bd0 | 17-word copy | | middleware
+00a28d40 | project a point to the screen rectangle | | replaced
+00a28f00 | box: 36 triangle vertices | a box of half sizes as 12 triangles | middleware
+00a29350 | draw a stencil work | | replaced
+00a2a030 | format into 64 bytes | | middleware
+00a2a170 | texture free list: init (1000) | | replaced
+00a2b3a0 | get `+0x10` vector | | middleware
+00a2d740 | light manager: switch off lights by mask | 1024 light records, under the lock | documented
+00a2d7f0 | RTTI name `cLightApplyScale` | | middleware
+00a2d800 | `cObject` destructor | | documented
+00a2d8e0 | light record: reset | colour 1, radius / falloff defaults, category 0x1F | documented
+00a2d9a0 | light record copy | | documented
+00a2dc20 | object lighting: pick the Work light sets | four light slots by the object's indices (8 = 0), the colours and directions; in events the event's light slot | documented
+00a2e730 | draw pass: shadow / filter constants | sun direction at 5 m from the camera yaw (c192), half-texel sizes (c194), near / far (c193) | replaced
+00a2eaf0 | draw pass: shadow mask target | | replaced
+00a30560 | depth bias value | clamp of x + 0x3FF into 0..0x7FF | replaced
+00a30620 | frame: filter / glare switches | from the menu and event flags | documented
+00a30730 | frame: render pass order | 1, 2 or 4 passes by the screen-effect flags | replaced
+00a307e0 | frame: update pass switches | | replaced
+00a308f0 | draw list: add to stage (0x49 also 0x48) | | replaced
+00a30940 | frame: register the base passes | stages 0x15..0x1D | replaced
+00a30be0 | frame: register the HUD / effect passes | stages 1, 2, 4, 6 | replaced
+00a30e20 | `Graphic::Startup` | resolution preset 0..5 (800×600, 1024×768, 1280×720, 1366×768, 1680×1050, 1920×1080), device, pools, `shader2.dat` utility shaders, `ModelShaderFixed` / `Weight`, `FilterShaderGather` / `Noise` / `Oculus`; "No Graphic Memory" on failure | replaced
+00a33150 | set the back buffer as target | | replaced
+00a331d0 | light area list: find by id | | documented
+00a33220 | light area list B: find by id | | documented
+00a33270 | light area list C: find by id | | documented
+00a332c0 | light area list D: find by id | | documented
+00a33310 | light area list E: find by id | | documented
+00a33360 | graphic area at a point | the first area (of 32 shapes each) containing the point gives its Work pair (index x + y × 256); else the default | documented
+00a341d0 | `Hw::cOtWork` destructor | | replaced
+00a35200 | light Work: defaults | 8 lights (colour 1, category 0x1F), fog 10 / 1000 / 0.1 / 5 / 2500, hemisphere, glare 0.15 / 0.4 / 16, exposure 0.2 / 0.005 / 3 / 5 / 0.5, 32 point-light slots | documented
+00a36040 | light Work record copy | | documented
+00a36510 | light records: allocate | the first free of 1024 | documented
+00a380b0 | light record from a GAD light | position, colour × intensity, range, flags | documented
+00a381f0 | object: its graphic area | the area at its position (or its first bone's) | documented
+00a389e0 | light manager: start a Work blend | per-frame deltas of every field over the blend frames | documented
+00a391a0 | light manager: blend step | while blending adds the deltas; the last frame applies the target Work | documented
+00a3a790 | screen: letterbox draw | pillar / letter bars for 16:9 | replaced
+00a3ab10 | screen: final copy to the back buffer | brightness colour from the options | replaced
+00a3af70 | frame: register the effect passes | stages 8..0x13 by the enabled bits | replaced
+00a3d4d0 | debug: draw the area shapes | stencil works of boxes / quads with a pulsing alpha | replaced
+00a40c60 | light manager: add a GAD light | a record, its life, bound to an event actor's bone when set | documented
+00a424b0 | light manager: set the Work | immediate or blended over n frames, keeping the sun angles when asked | documented
+00a43e40 | debug: draw all area shapes | | replaced
+00a46e50 | effect texture free list: instance | | replaced
+00a475d0 | frame: register the scene passes | pass table `0x018A0940` / `0x018A0900` | replaced
+00a497e0 | phase id: its group | the 0x20 group of a phase id (−1 above 0xDF) | documented
+00a49d40 | game flags: reset | `DAT_01BEA060..08C` cleared | documented
+00a4a2d0 | empty | |
+00a4a320 | phase is a VR / special phase | 0xEF3..0xEF7, 0xC08 / 0xC09 | documented
+00a4a350 | phase is a DLC / extra phase | 0xD20 / 0xD21, 0xE00.., 0xC71..0xC7F, 0xC00..0xC0F, 0xD71..0xD7F, 0xD20..0xD2F | documented
+00a4a3d0 | phase is 0xD20 / 0xD21 | | documented
+00a4a4e0 | main loop: frame tail | objects, ray casts, Steam, sound, UI | documented
+00a4a570 | restart the process | `CreateProcessA` of the own exe when requested | middleware
+00a4a6b0 | pause the game (flag 0x4000) | | documented
+00a4a6d0 | resume the game | | documented
+00a4ae60 | current phase is a DLC / extra phase | | documented
+00a4aed0 | unique id A: next | wraps at 0x0FFFFFFF to 0x10 | middleware
+00a4af30 | unique id B: next (high bit) | | middleware
+00a4af90 | unique id C: next | | middleware
+00a4b150 | frame timer: 60 fps setup | | documented
+00a4b430 | resource slots: free one | 64 slots | replaced
+00a4b460 | resource slots: any used | | replaced
+00a4b480 | resource slots: clear | | replaced
+00a4b4b0 | resource slots: release loaded textures | | replaced
+00a4b560 | resource slots: release all | | replaced
+00a4b740 | pointer array: allocate n | | middleware
+00a4bf60 | load slots: done | none of the 8 slots still in a loading state (2..0x13) | documented
+00a4c6c0 | empty | |
+00a4c6d0 | screen width × 2 | | replaced
+00a4c6e0 | get `+0x134` | | replaced
+00a4c720 | `Hw::cOtWork` destructor (2) | | replaced
+00a4c810 | load slots: done (bool) | | documented
+00a4c980 | first loaded phase group | | documented
