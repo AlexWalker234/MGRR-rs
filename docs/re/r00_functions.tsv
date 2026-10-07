@@ -3014,7 +3014,7 @@
 0x00A82DD0	not started	
 0x00A82E00	not started	
 0x00A82E30	not started	
-0x00A82E60	not started	
+0x00A82E60	translated	caution state 1
 0x00A82E70	not started	
 0x00A82E80	translated	caution state 3 or 4
 0x00A82F60	replaced	Rust std collections / allocators
@@ -3060,7 +3060,7 @@
 0x00A87BA0	translated	
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
-0x00A87DC0	not started	
+0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
 0x00A87EA0	partial	
 0x00A88080	translated	
 0x00A88180	translated	
@@ -3631,7 +3631,7 @@
 0x00ABCA20	not started	
 0x00AC0A70	not started	
 0x00AC0A80	not started	
-0x00AC0AA0	not started	
+0x00AC0AA0	not started	Pl0000 vtable +0x1FC = +0x2668 (meaning unknown)
 0x00AC0AB0	not started	
 0x00AC0AD0	not started	
 0x00AC0AE0	not started	
@@ -3733,7 +3733,7 @@
 0x00AC82F0	not started	
 0x00AC8350	not started	
 0x00AC8410	not started	
-0x00AC8470	not started	
+0x00AC8470	translated	target in a ninja run (vtable +0x330)
 0x00AC84D0	not started	
 0x00AC8520	not started	
 0x00AC8570	not started	
@@ -4097,10 +4097,10 @@
 0x00B2AA90	not started	
 0x00B2AB60	translated	
 0x00B2AC70	translated	
-0x00B2AE30	not started	
+0x00B2AE30	translated	rifle run 0x20005 (0x4D)
 0x00B2AFC0	translated	
-0x00B2B0D0	not started	
-0x00B2B270	not started	
+0x00B2B0D0	translated	RPG WALK blend node 0x30001..4
+0x00B2B270	translated	RPG run 0x30005 (0x121)
 0x00B2B350	not started	
 0x00B2B450	not started	
 0x00B2B4A0	not started	
@@ -4178,7 +4178,7 @@
 0x00B2E190	not started	
 0x00B2E1C0	not started	
 0x00B2E200	not started	
-0x00B2E270	not started	
+0x00B2E270	not R-00	blade switch test (weapons 2 + 1)
 0x00B2E2D0	not started	
 0x00B2E440	translated	
 0x00B2E550	not started	
@@ -4228,7 +4228,7 @@
 0x00B30B70	not started	
 0x00B30BF0	translated	Em0010MoveArea sphere cast r 0.5 from bone 0
 0x00B30CE0	not started	
-0x00B30D00	not started	
+0x00B30D00	translated	can shoot: sight, +0x19DC, +0xBE8, line of fire (global flags, 0x00AC8410 not)
 0x00B30DE0	not started	
 0x00B30EB0	not started	
 0x00B31530	not started	
@@ -4263,7 +4263,7 @@
 0x00B33940	not started	
 0x00B33C90	not started	
 0x00B33DE0	partial	Em0010WallCheck (1 m forward r 0.1, inferred vectors); object kinds +0x1950.. not
-0x00B34080	not started	
+0x00B34080	partial	line-of-fire cast hitting an enemy (+0x196C); cast shape inferred
 0x00B342F0	not started	
 0x00B34510	translated	probe result: free = no hit
 0x00B345B0	not started	
@@ -4274,7 +4274,7 @@
 0x00B34B10	not started	
 0x00B34C00	not started	
 0x00B34D00	translated	soldier class test (0x20010 / 0x20140 / 0x20142 / 0x20144)
-0x00B34D30	not started	
+0x00B34D30	translated	em0150 / em0152 class test
 0x00B34D50	not started	
 0x00B34D70	not started	
 0x00B34DA0	not started	
@@ -4359,9 +4359,9 @@
 0x00B3C750	not started	
 0x00B3C880	not started	
 0x00B3CA20	not started	
-0x00B3CA50	not started	
-0x00B3CB30	not started	
-0x00B3CC60	not started	
+0x00B3CA50	not R-00	em0150 frame-10 counter
+0x00B3CB30	translated	hit counter: blade within 2.5 m 1 in 2 -> 0x10001 (+0x10005 beyond 120 deg)
+0x00B3CC60	translated	heavy hit 0xA0001: by side, step away, counter
 0x00B3CE80	not started	
 0x00B3D190	not started	
 0x00B3D300	not started	
@@ -4373,7 +4373,7 @@
 0x00B3DBC0	not started	
 0x00B3DC20	not started	
 0x00B3DD80	not started	
-0x00B3DDB0	not started	
+0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
 0x00B3DFA0	not started	
 0x00B3E070	not started	
 0x00B3E180	not started	
@@ -4451,24 +4451,24 @@
 0x00B462E0	not started	
 0x00B46340	not started	
 0x00B463F0	not started	
-0x00B464C0	not started	
-0x00B46500	not started	
+0x00B464C0	not R-00	rifle turn think: weapon switch only
+0x00B46500	translated	rifle turns 0x20006..8 (0x61..0x63), 1.5 deg on flag 0
 0x00B46620	not started	
 0x00B46730	not started	
 0x00B46890	not started	
 0x00B469A0	not started	
-0x00B46AB0	not started	
+0x00B46AB0	partial	rifle reload 0x2000E: 0x3B, fire delay 0x92/0x93 (0x97/0x98 ninja run), magazine 0x9B/0x9C; 0x00B380E0 not
 0x00B46C90	not started	
-0x00B46D20	partial	
+0x00B46D20	partial	rifle burst states +0xFC0 (burst); target +0x1FC (8-frame rate) and the 0x325 layer motion not
 0x00B47060	not started	
-0x00B47100	not started	
-0x00B472A0	not started	
-0x00B472D0	not started	
+0x00B47100	translated	RPG walk think: fire, +0x1970, rooms
+0x00B472A0	not R-00	RPG turn think: weapon switch only
+0x00B472D0	translated	RPG turns 0x30006..8 (0x12D..0x12F)
 0x00B473F0	not started	
 0x00B47500	not started	
-0x00B47610	not started	
-0x00B477B0	not started	
-0x00B47AE0	not started	
+0x00B47610	partial	RPG fire think: empty -> cooldown + reload; target +0x1FC branch not
+0x00B477B0	partial	RPG FIRE: aim node, warning, rocket after 0x8E+rand 0x8F; 0x327 layer motion not
+0x00B47AE0	partial	RPG reload 0x3000C: 0x117, fire delay 0x94/0x95; the player-class branch not
 0x00B47C80	not started	
 0x00B47D30	not started	
 0x00B48420	not started	
@@ -4528,15 +4528,15 @@
 0x00B4D9A0	not started	
 0x00B4DA50	not started	
 0x00B4DC70	not started	
-0x00B4DDD0	not started	
+0x00B4DDD0	partial	Em0010_onHit: damage, death, light/second-light alternation, heavy, knock-down, stun; guard stance 0x11000x, Raiden hit kinds/flags not
 0x00B4F530	not started	
 0x00B50A20	not started	
-0x00B50B00	not started	
+0x00B50B00	translated	light hit 0xA0000: by side, cooldown, SetWait, step away, counter 0x00B3CB30
 0x00B50E00	not started	
 0x00B51460	translated	
 0x00B51680	not started	
 0x00B51870	not started	
-0x00B51D50	not started	
+0x00B51D50	partial	rifle walk think: burst, run, +0x1970, rooms; blade switch not
 0x00B51FC0	not started	
 0x00B52090	not started	
 0x00B52180	not started	
@@ -4569,10 +4569,10 @@
 0x00B572D0	partial	back step 0x1C (0x256); step chain root 1.2 not
 0x00B573E0	translated	back step 0x1D (0x257)
 0x00B574D0	partial	slash 0x10001: follow-ups + 1-in-4 jump slash; comrade slot 0xA0021 not
-0x00B57760	not started	
-0x00B57C10	not started	
-0x00B57F20	not started	
-0x00B583C0	not started	
+0x00B57760	partial	rifle wait think (think_gun): burst, walks by room, turns, run; patrol / lost weapon / blade switch 0x2000A / weapon switch not
+0x00B57C10	partial	rifle run think: blocked -> side walk, in sight within 6 m -> SetWait; nav links not
+0x00B57F20	partial	RPG wait think (think_gun): fire, walks, turns, run; SetFlag 0x40000 / patrol not
+0x00B583C0	partial	RPG run think: blocked -> side walk, within 6 m -> SetWait; nav links not
 0x00B585E0	not started	
 0x00B58670	not started	
 0x00B58A90	not started	
@@ -4603,8 +4603,8 @@
 0x00B5D0A0	partial	blade think by action (0xE, 0x10..0x14)
 0x00B5D5A0	translated	turn around 0x16: root x1.5, <=4 deg, then attack / run / run-to
 0x00B5D750	partial	step 0x19: root x1.5, flag 0 attack, flag 15 end, run after; step chain +0x1084 speed 1.4, grenade line not
-0x00B5D990	not started	
-0x00B5DD90	not started	
+0x00B5D990	partial	rifle think dispatch by action
+0x00B5DD90	partial	RPG think dispatch by action
 0x00B5E120	not started	
 0x00B5E570	not started	
 0x00B5E9C0	not started	
@@ -6230,10 +6230,10 @@
 0x00C13B10	not started	
 0x00C14BB0	not started	
 0x00C14F90	not started	
-0x00C15010	not started	
+0x00C15010	translated	part world point = bone matrix x offset
 0x00C15090	not started	
-0x00C151F0	not started	
-0x00C15270	not started	
+0x00C151F0	translated	lock-on part fill (enemy/lockon.rs PartDef)
+0x00C15270	translated	part flag 2 + +0x3A/+0x3C (RAY01 arms)
 0x00C152B0	not started	
 0x00C15320	not started	
 0x00C15370	not started	
@@ -6294,7 +6294,7 @@
 0x00C232E0	not started	
 0x00C25110	not started	
 0x00C26000	not started	
-0x00C26190	not started	
+0x00C26190	partial	part usable: enabled, owner alive; +0x6EC taken as set
 0x00C26530	not started	
 0x00C26580	not started	
 0x00C26680	not started	
@@ -6367,8 +6367,8 @@
 0x00C4B740	not started	
 0x00C4C4E0	not started	
 0x00C4D100	not started	
-0x00C4D1A0	not started	
-0x00C4D210	partial	
+0x00C4D1A0	partial	part enable by owner (enabled = alive)
+0x00C4D210	not R-00
 0x00C4D2F0	not started	
 0x00C4D470	not started	
 0x00C4D5F0	not started	
@@ -6409,12 +6409,12 @@
 0x00C569E0	not started	
 0x00C56A80	not started	
 0x00C57120	not started	
-0x00C57830	not started	
+0x00C57830	translated	lock-on part registration (LockOnParts, flags|1)
 0x00C57F00	not started	
-0x00C58490	not started	
-0x00C58840	not started	
-0x00C58B60	not started	
-0x00C58E90	not started	
+0x00C58490	partial	best part in a direction (LockOnParts::best); +0x64 and FUN_00c4e8f0 fallback not
+0x00C58840	translated	parts with flag 4 around (LockOnParts::around)
+0x00C58B60	translated	parts with flag 8 around (LockOnParts::around)
+0x00C58E90	partial	Intercept parts, flag 0x10 (LockOnParts::around); angle frame inferred
 0x00C59380	not started	
 0x00C593A0	not started	
 0x00C59410	not started	
