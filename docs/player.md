@@ -287,9 +287,11 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   NinjaStop (gear 3: `8` / `9` + EST `0x20` / `0x21`; gear 2: `10` / `11`), RT released
   with the stick held → Run.
 * **Mirrored units**: map entries with the mirror flag play the motion reflected across
-  Raiden's centre plane (`Skeleton::mirror_map` pairs bones by their reflected bind
-  positions; `BoneTransform::mirrored` negates x and the y / z rotation terms; root x and
-  yaw flip).
+  Raiden's centre plane (`BoneTransform::mirrored` negates x and the y / z rotation terms;
+  root x and yaw flip). The partners are the exe's list (`GlobalStatePl0010` enter
+  `0x00BAAAD0` → `0x00A95E20`: legs, arms, fingers `0x2xx` ↔ `0x1xx`, twist bones, the
+  hand helpers `0x701` ↔ `0x700`; `controller::MIRROR_PAIRS`); other bones keep the
+  geometric partner (`Skeleton::mirror_map`, *inferred*).
 * A stick flick back is the QuickTurn `0x23` (see "QuickTurn" below).
 
 **Effects** *(exe; `player/fx.rs`)*: the states start Raiden's pack `pl000f` ESTs by

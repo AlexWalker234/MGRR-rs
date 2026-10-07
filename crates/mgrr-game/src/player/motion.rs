@@ -635,6 +635,9 @@ pub struct MotionPlayer {
     pub blend_root: bool,
     /// `Skeleton::mirror_map` of the skeleton posed last.
     mirror_map: Vec<Option<usize>>,
+    /// Explicit mirror partners by bone id (`0x00A95E20`, the model's
+    /// `+0xD8` / `+0xDC` list); they replace the geometric partners.
+    pub mirror_pairs: &'static [(i16, i16)],
     /// The full-body motion under a layer motion (`Motion::is_partial`):
     /// the bones the layer leaves alone keep this motion's pose. Without it
     /// they fell back to the bind pose (Raiden's sheathe raised his left arm
@@ -868,6 +871,12 @@ impl MotionPlayer {
         };
         if self.mirror_map.len() != skeleton.len() {
             self.mirror_map = skeleton.mirror_map();
+            for &(a, b) in self.mirror_pairs {
+                if let (Some(i), Some(j)) = (skeleton.index_of(a), skeleton.index_of(b)) {
+                    self.mirror_map[i] = Some(j);
+                    self.mirror_map[j] = Some(i);
+                }
+            }
         }
         let mut scratch = std::mem::take(&mut self.scratch);
         match &self.base {

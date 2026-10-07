@@ -14,12 +14,32 @@
 0x004020E0	not started	
 0x004025B0	not started	
 0x004027C0	not started	
+0x00402820	not started	RAY's roof props: Ba0012 startup
+0x00403440	not started	RAY's roof props: Ba0012 action 0
+0x00403490	not started	RAY's roof props: Ba0012 action 3
+0x00403910	not started	RAY's roof props: Ba0012 teardown
 0x004039A0	not started	
+0x00403A90	not started	RAY's roof props: Ba0012 hit records
+0x00403C70	not started	RAY's roof props: Ba0012 hits
+0x00403E30	not started	RAY's roof props: Ba0012 action 1
+0x00403F10	not started	RAY's roof props: Ba0012 action 2
+0x00404180	not started	RAY's roof props: Ba0012 update
+0x00404610	translated	RAY's roof props: Ba0017 teardown
+0x00404670	translated	RAY's roof props: Ba0017 fall request
+0x00404680	translated	RAY's roof props: bone pull
+0x00404740	partial	RAY's roof props: Ba0017 startup
+0x00404800	translated	RAY's roof props: Ba0017 action 1, the fall
+0x00404990	translated	RAY's roof props: Ba0017 reset
+0x00404A80	partial	RAY's roof props: Ba0017 hits
+0x00404AA0	translated	RAY's roof props: Ba0017 update
 0x00404B90	not started	
 0x00404BD0	not started	
 0x00405140	not started	
 0x00405230	not started	
 0x004055E0	not started	
+0x004056B0	partial	RAY's roof props: Ba0105 event
+0x00405740	translated	RAY's roof props: Ba0105 startup
+0x00405790	translated	RAY's roof props: Ba0105 teardown
 0x004066F0	not started	
 0x00406760	not started	
 0x00407B10	not started	
@@ -141,7 +161,7 @@
 0x004168F0	not started	
 0x00416910	not started	
 0x00416D50	partial	
-0x00416DB0	translated	enemies
+0x00416DB0	translated	raiden: Blade Mode energy state / total
 0x00416E30	translated	
 0x00416F50	not started	
 0x004170E0	not started	
@@ -905,7 +925,7 @@
 0x00808850	not started	
 0x00808870	not started	
 0x0085BF90	not started	
-0x0085C0E0	not started	
+0x0085C0E0	translated	raiden: Blade Mode energy state / total
 0x0085C1B0	not started	
 0x0085C270	not started	
 0x0085C300	not started	
@@ -3356,7 +3376,7 @@
 0x00A95CE0	not started	
 0x00A95D20	not started	
 0x00A95DF0	not started	
-0x00A95E20	not started	
+0x00A95E20	translated	raiden: mirror pair list setter
 0x00A95E60	not started	
 0x00A95EE0	not started	
 0x00A95F70	not started	
@@ -3596,6 +3616,12 @@
 0x00AAF200	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAF210	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00AAF310	not started	
+0x00AAFF30	not started	RAY's roof props: Ba0012 ctor
+0x00AAFF90	not started	RAY's roof props: Ba0012 type
+0x00AB0040	translated	RAY's roof props: Ba0017 ctor
+0x00AB0080	translated	RAY's roof props: Ba0017 type
+0x00AB1310	translated	RAY's roof props: Ba0105 ctor
+0x00AB1330	translated	RAY's roof props: Ba0105 type
 0x00AB41D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB41E0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB41F0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -3618,6 +3644,9 @@
 0x00AB7D10	not started	
 0x00AB7D80	not started	
 0x00AB84C0	not started	
+0x00AB8D90	not started	RAY's roof props: Ba0012 destructor
+0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
+0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
 0x00ABA170	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA870	not R-00	class not created in R-00 (other chapters / DLC)
 0x00ABA990	not started	
@@ -4834,7 +4863,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	partial	raiden: LT held (15 frames with a QTE area not)
+0x00B7A500	translated	raiden: LT entry test (15 frames in a QTE area; +0x3860 not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4877,7 +4906,7 @@
 0x00B7CA60	not started	
 0x00B7CB80	not started	
 0x00B7CC20	not started	
-0x00B7CDA0	not started	
+0x00B7CDA0	translated	raiden: Blade Mode energy state / total
 0x00B7CDB0	not started	
 0x00B7CE20	not started	
 0x00B7CF60	not started	
@@ -5011,7 +5040,7 @@
 0x00B81570	not started	
 0x00B81580	not started	
 0x00B81590	not started	
-0x00B815A0	not started	
+0x00B815A0	translated	raiden: GlobalStatePl0010 [24] (list freed)
 0x00B81600	not started	
 0x00B81620	not started	
 0x00B81660	not started	
@@ -5321,7 +5350,7 @@
 0x00B86980	not started	
 0x00B86A20	not started	
 0x00B86A90	not started	
-0x00B86B00	not started	
+0x00B86B00	not started	raiden: aerial attack input (actions 0x5B / 0x5C / 0x5D / 0x5E; motions from the +0xFFC weapon object's DAT, not resolved)
 0x00B86EA0	translated	raiden: landing test
 0x00B87070	not started	
 0x00B870C0	not started	
@@ -5451,8 +5480,8 @@
 0x00B90CC0	not started	
 0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
 0x00B90DF0	not started	
-0x00B90E10	not started	raiden: DeadStatePl0010 init (free-run exit flag)
-0x00B90EA0	not started	raiden: DeadStatePl0010 execute
+0x00B90E10	not started	raiden: DeadStatePl0010 enter / execute (Zangeki context cuts off; Raiden's death not ported)
+0x00B90EA0	not started	raiden: DeadStatePl0010 enter / execute (Zangeki context cuts off; Raiden's death not ported)
 0x00B90EF0	not started	
 0x00B90F20	not started	
 0x00B90F40	not started	
@@ -5540,7 +5569,7 @@
 0x00B91CC0	not started	
 0x00B92A30	not started	
 0x00B92AF0	translated	Blade Mode
-0x00B92BE0	not started	
+0x00B92BE0	partial	raiden: forced Blade Mode exit request
 0x00B92C60	not started	
 0x00B92CC0	not started	
 0x00B92D70	not started	
@@ -5592,6 +5621,9 @@
 0x00B96B30	not started	
 0x00B97230	not started	
 0x00B9D610	not started	
+0x00B9F5B0	not started	raiden: aerial attack input (actions 0x5B / 0x5C / 0x5D / 0x5E; motions from the +0xFFC weapon object's DAT, not resolved)
+0x00B9F710	not started	raiden: aerial attack input (actions 0x5B / 0x5C / 0x5D / 0x5E; motions from the +0xFFC weapon object's DAT, not resolved)
+0x00B9F850	not started	raiden: aerial attack input (actions 0x5B / 0x5C / 0x5D / 0x5E; motions from the +0xFFC weapon object's DAT, not resolved)
 0x00BA1840	not started	
 0x00BA1AF0	not started	
 0x00BA5D30	not started	
@@ -5618,7 +5650,7 @@
 0x00BA9400	not started	
 0x00BA94B0	not started	
 0x00BA9540	not started	
-0x00BA95E0	replaced	raiden: BodyStatePl0010 (free-run entry state; port enters Act::NinjaRun)
+0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
 0x00BA9690	not started	
 0x00BA97C0	not started	
 0x00BA98F0	not started	
@@ -5637,8 +5669,8 @@
 0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
 0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
 0x00BAAA40	not started	raiden: FreeFallStatePl0010 exit
-0x00BAAAD0	not started	
-0x00BAAF90	not started	
+0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter (mirror pairs, gravity x5)
+0x00BAAF90	partial	raiden: GlobalStatePl0010 exit (EST 8 stop, layers, gravity x0.75)
 0x00BAB090	not started	
 0x00BAB230	not started	
 0x00BAB310	not started	
@@ -5829,8 +5861,8 @@
 0x00BBBEF0	not started	
 0x00BBC000	not started	
 0x00BBC0E0	partial	Blade Mode
-0x00BBC2A0	not started	
-0x00BBC310	not started	
+0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
+0x00BBC310	translated	raiden: Blade Mode slow timer hold
 0x00BBC390	not started	
 0x00BBC5F0	not started	
 0x00BBC680	not started	
@@ -5924,8 +5956,8 @@
 0x00BCCEE0	not started	
 0x00BCD000	not started	
 0x00BCD120	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
-0x00BCD270	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
-0x00BCD2C0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
+0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
 0x00BCD390	partial	
 0x00BCD870	partial	
 0x00BCDBC0	partial	`ZangekiEventQte` enter
@@ -5937,7 +5969,7 @@
 0x00BCF3E0	not started	
 0x00BCFB70	not started	
 0x00BCFC90	not started	
-0x00BCFEC0	not started	
+0x00BCFEC0	translated	raiden: ZangekiNormal exit
 0x00BCFF40	not started	
 0x00BD0590	not started	
 0x00BD1D40	not started	
@@ -5975,9 +6007,9 @@
 0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
 0x00BD9E50	not started	
 0x00BD9F60	not started	
-0x00BDA020	not started	
+0x00BDA020	translated	raiden: Blade Mode energy state / total
 0x00BDA060	translated	items (enemy drops)
-0x00BDA140	not started	
+0x00BDA140	translated	raiden: Blade Mode energy state / total
 0x00BDA170	not started	
 0x00BDA1B0	not started	
 0x00BDA230	not started	
@@ -6073,8 +6105,8 @@
 0x00BEF4C0	partial	
 0x00BF0530	partial	
 0x00BF0C10	not started	
-0x00BF1190	partial	Blade Mode
-0x00BF1210	partial	Blade Mode
+0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
+0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
 0x00BF1BA0	not started	
 0x00BF24F0	not started	
 0x00BF25D0	not started	
@@ -6092,7 +6124,7 @@
 0x00BF6DA0	not started	
 0x00BF75D0	partial	
 0x00BF88F0	not started	
-0x00BF89B0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BF89B0	partial	raiden: ZangekiChance execute (forced exit on no energy / slow out, timer hold; target camera 0x00BBB050, enemy marks 0x00BBC000 not)
 0x00BF8BD0	not started	
 0x00BF8E60	not started	
 0x00BF90C0	not started	
@@ -6368,7 +6400,7 @@
 0x00C4C4E0	not started	
 0x00C4D100	not started	
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
-0x00C4D210	not R-00
+0x00C4D210	not R-00	
 0x00C4D2F0	not started	
 0x00C4D470	not started	
 0x00C4D5F0	not started	
@@ -6695,6 +6727,7 @@
 0x00D4F0B0	not started	
 0x00D4F120	not started	
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
+0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D72650	not started	
 0x00D72670	not started	
 0x00D72970	not started	
@@ -16724,33 +16757,3 @@
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014B13F0	translated	enemies
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
-0x00AB0040	translated	RAY's roof props: Ba0017 ctor
-0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
-0x00AB0080	translated	RAY's roof props: Ba0017 type
-0x00404740	partial	RAY's roof props: Ba0017 startup
-0x00404610	translated	RAY's roof props: Ba0017 teardown
-0x00404A80	partial	RAY's roof props: Ba0017 hits
-0x00404AA0	translated	RAY's roof props: Ba0017 update
-0x00404800	translated	RAY's roof props: Ba0017 action 1, the fall
-0x00404680	translated	RAY's roof props: bone pull
-0x00404670	translated	RAY's roof props: Ba0017 fall request
-0x00404990	translated	RAY's roof props: Ba0017 reset
-0x00AAFF30	not started	RAY's roof props: Ba0012 ctor
-0x00AB8D90	not started	RAY's roof props: Ba0012 destructor
-0x00AAFF90	not started	RAY's roof props: Ba0012 type
-0x00402820	not started	RAY's roof props: Ba0012 startup
-0x00403910	not started	RAY's roof props: Ba0012 teardown
-0x00403C70	not started	RAY's roof props: Ba0012 hits
-0x00403A90	not started	RAY's roof props: Ba0012 hit records
-0x00404180	not started	RAY's roof props: Ba0012 update
-0x00403440	not started	RAY's roof props: Ba0012 action 0
-0x00403E30	not started	RAY's roof props: Ba0012 action 1
-0x00403F10	not started	RAY's roof props: Ba0012 action 2
-0x00403490	not started	RAY's roof props: Ba0012 action 3
-0x00AB1310	translated	RAY's roof props: Ba0105 ctor
-0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
-0x00AB1330	translated	RAY's roof props: Ba0105 type
-0x00405740	translated	RAY's roof props: Ba0105 startup
-0x00405790	translated	RAY's roof props: Ba0105 teardown
-0x004056B0	partial	RAY's roof props: Ba0105 event
-0x00D59630	partial	RAY's roof props: btl_ray02_2_start script

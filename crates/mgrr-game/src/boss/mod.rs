@@ -938,6 +938,9 @@ pub fn boss_tick(
                         let near = Vec2::new(d.x, d.z).length() <= 200.0 && d.y.abs() <= 100.0;
                         if let (Some(kind), true, true) = (r.qte_area(), free, near) {
                             b.prompt = Some(HOLD_LT);
+                            // Raiden's `+0xF4C` (`0x00B7A500`: Blade Mode
+                            // only after 15 frames of LT in an area).
+                            ctl.qte_area = true;
                             if let (true, Some((bone, event))) = (pad.pressed(ia::BLADE_MODE), part_target(kind)) {
                                 r.part_cut(event);
                                 for (_, s) in ctl.start_scripted(Act::Event) {

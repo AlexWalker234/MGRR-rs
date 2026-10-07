@@ -485,6 +485,13 @@ pub struct Controller {
     /// Health 0..1 (HUD).
     pub life: f32,
     pub tick: u64,
+    /// A QTE area holds Raiden (`+0xF4C` / `+0xF58`): set by the boss
+    /// module every frame it does, read and cleared by the next tick.
+    pub qte_area: bool,
+    /// `+0xF5C`: frames LT has been held inside a QTE area.
+    lt_frames: u32,
+    /// `0x00B7A500` this frame: Blade Mode wanted.
+    blade_wanted: bool,
     /// Blade Mode (while `act` is `Blade`).
     pub blade: Option<Blade>,
     /// Slow motion (`Pl0000 + 0x341C`, `blade::slow`).
@@ -656,6 +663,22 @@ pub const FALL_BLEND: f32 = 7.0;
 /// `Pl0000`'s air work for the actions (jump 4 `0x00BBF670`, fall `0xB`
 /// `0x00BC03D0`, landing `0xC` `0x00BC0630`): the velocity `+0x890`
 /// (metres a frame; x / z here in the world) that the integrator
+/// `GlobalStatePl0010` enter (`0x00BAAAD0`): the bone pairs mirrored units
+/// swap (`0x00A95E20`): legs, arms, the fingers `0x2xx` ↔ `0x1xx`, the twist
+/// bones and the blade / sheath hand helpers `0x701` ↔ `0x700`. The exe sets
+/// it when the free-run machine starts and never takes it back, so it holds
+/// for every mirrored unit. *Inferred*: bones off the list keep the
+/// geometric partner (`Skeleton::mirror_map`; the exe's mirror sampler was
+/// not traced).
+pub const MIRROR_PAIRS: [(i16, i16); 38] = [
+    (0xA, 6), (0xB, 7), (0xC, 8), (0xD, 9), (0x13, 0xF), (0x14, 0x10), (0x15, 0x11), (0x16, 0x12),
+    (0x200, 0x100), (0x201, 0x101), (0x202, 0x102), (0x203, 0x103), (0x204, 0x104), (0x205, 0x105), (0x206, 0x106),
+    (0x207, 0x107), (0x208, 0x108), (0x209, 0x109), (0x20A, 0x10A), (0x20B, 0x10B), (0x20C, 0x10C), (0x20D, 0x10D),
+    (0x20E, 0x10E), (0x20F, 0x10F), (0x210, 0x110), (0x211, 0x111), (0x212, 0x112),
+    (0x508, 0x501), (0x509, 0x502), (0x50A, 0x503), (0x50B, 0x504), (0x50C, 0x505), (0x50D, 0x506), (0x50E, 0x507),
+    (0x513, 0x511), (0x514, 0x512), (0x516, 0x515), (0x701, 0x700),
+];
+
 /// The over jumps' state fields (`LowOverJumpStatePl0010` /
 /// `MiddleOverJumpStatePl0010`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -816,6 +839,9 @@ impl Controller {
             analysis: freerun::Analysis::default(),
             life: 1.0,
             tick: 0,
+            qte_area: false,
+            lt_frames: 0,
+            blade_wanted: false,
             hp: MAX_HP,
             undying: false,
             lethal_hit: false,
@@ -867,6 +893,7 @@ impl Controller {
             qt_time: 0.0,
         };
         c.player.blend_root = true;
+        c.player.mirror_pairs = &MIRROR_PAIRS;
         c.play_id(anim::IDLE, 0.0);
         c
     }
@@ -1360,7 +1387,7 @@ impl Controller {
     /// ground states).
     fn ground_choice(&self, pad: &PadState) -> Option<Act> {
         // Blade Mode while the binding is held (LT / Shift).
-        if pad.held(action::BLADE_MODE) && self.body.grounded {
+        if self.blade_wanted && self.body.grounded {
             return Some(Act::Blade);
         }
         if self.jump_buffer > 0 {
@@ -2014,6 +2041,14 @@ impl Controller {
     fn enter_blade(&mut self, cam_yaw: f32, out: &mut TickOut) {
         self.set(Act::Blade);
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
+        // `ZangekiChance` enter (`0x00BCD270`): the Blade Mode slow at once
+        // (ease 0.1), its timer kept as the one to hold (`0x00BBC2A0`).
+        if let Some(b) = self.blade.as_mut() {
+            if matches!(b.child, blade::Child::Chance { .. }) {
+                b.arm_slow(&self.blade_params, &mut self.slow, 0.1);
+                b.child = blade::Child::Chance { held: self.slow.timer };
+            }
+        }
         self.drawn = true;
         self.light_buffer = 0;
         self.strong_buffer = 0;
@@ -2116,20 +2151,21 @@ impl Controller {
         // times the equipment factor `0x00BC4C20` (1 without upgrades).
         if !self.energy.prologue {
             self.energy.consume(self.blade_params.drain);
-            if b.mode != blade::SlowMode::Off && blade::energy_state(&self.energy) == 0 {
-                b.mode = blade::SlowMode::Off;
-                if self.slow.end() {
-                    out.sounds.push((0.0, "core_se_btl_slow_out".into()));
-                }
-            }
         }
         let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
-        // `ZangekiChance` (`0x00BF89B0`): Blade Mode entered during a chance
-        // slow (`0x00BF1210`: the chance timer `+0x341C` runs) is left,
-        // whatever runs, once that timer is out (`0x00B92BE0` forced).
-        if b.mode == blade::SlowMode::Chance && self.slow.timer <= 0.0 && b.event.is_none() {
-            self.exit_blade(pad, cam_yaw, out);
-            return;
+        // `ZangekiChance` (`0x00BF89B0`): left, forced, whatever runs, when
+        // the energy is gone (not in the prologue: `0x00BDA020` = 0) or the
+        // slow's timer `+0x341C` is out; else the timer is held at its start
+        // value (`0x00BBC310`).
+        if let (blade::Child::Chance { held }, None) = (b.child, b.event) {
+            let empty = !self.energy.prologue && self.energy.total() <= 0.0;
+            if empty || self.slow.timer <= 0.0 {
+                self.exit_blade(pad, cam_yaw, out);
+                return;
+            }
+            if held > 0.0 {
+                self.slow.timer = held;
+            }
         }
         // An event QTE (kind `+0x40C8` = 8, child 0x34, not `ZangekiChance`)
         // is ended by its event (`end_event_blade`), not by letting go of LT.
@@ -2440,9 +2476,8 @@ impl Controller {
                     b.phase = Phase::Hold;
                     b.hold = 0.0;
                 }
-                // DEVIATION: the hold stance's pose by angle (`8032` sampled
-                // at the angle, blended with `8030`, `0x00BD6860`) is not
-                // played; the stance loop stays.
+                // The stance loop stays under the held blade's pose by
+                // angle (`hold_pose` below, `0x00BD6860`).
                 let idle = self.lib.map.get(blade::anim::IDLE).map(|u| u.motion.clone()).unwrap_or_default();
                 if !self.player.is(&idle) {
                     self.play_id(blade::anim::IDLE, 5.0);
@@ -2536,6 +2571,17 @@ impl Controller {
         self.strong_buffer = self.strong_buffer.saturating_sub(1);
         self.jump_buffer = self.jump_buffer.saturating_sub(1);
         self.parry_buffer = self.parry_buffer.saturating_sub(1);
+        // `0x00B7A500`: Blade Mode is wanted while LT is held; inside a QTE
+        // area only once LT has been held for 15 frames (the area's own LT
+        // press goes first). Not read: the `+0x3860` block.
+        let lt = pad.held(action::BLADE_MODE);
+        if std::mem::take(&mut self.qte_area) {
+            self.lt_frames = if lt { self.lt_frames + 1 } else { 0 };
+            self.blade_wanted = self.lt_frames > 14;
+        } else {
+            self.lt_frames = 0;
+            self.blade_wanted = lt;
+        }
         if self.moving(pad) {
             self.stick_frames += 1;
         } else {
@@ -2996,7 +3042,7 @@ impl Controller {
                     }
                 }
             }
-            Act::Jump { ninja: false } | Act::Fall { ninja: false } if pad.held(action::BLADE_MODE) => {
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } if self.blade_wanted => {
                 // The jump / fall inputs (`0x00BBF3B0` / `0x00BC02D0`): Blade
                 // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
                 self.enter(Act::Blade, pad, cam_yaw);
@@ -3138,7 +3184,7 @@ impl Controller {
                     }
                 }
                 let parry = self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
-                let next = if parry || (pad.held(action::BLADE_MODE) && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
+                let next = if parry || (self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
                     None
                 } else {
                     self.attack_transition(chain, w1, w25, x, y)
@@ -3146,7 +3192,7 @@ impl Controller {
                 if chain == Chain::Rush {
                     self.rush_tick(pad);
                 }
-                if pad.held(action::BLADE_MODE) && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
+                if self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
                     self.enter(Act::Blade, pad, cam_yaw);
                 } else if self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
                     // Parry out of an attack (`0x00B8CD60` from the attack steps).
