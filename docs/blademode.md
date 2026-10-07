@@ -83,7 +83,12 @@ Inside it:
   and stay latched while the node's frame is in (2, 31]. *Inferred*: the leg node laid
   over the circle by its weight sum (`1 − near`); the second entry test (`0x00BBB570` /
   context `+0x188`) taken as passing. Free cuts and the button cut work as in Idle.
-* Not yet: Forbid, Landing, Chance, Intercept, EventQte, HugeCut / HugeHold, the
+* **Forbid** (0x35): requested at priority 100 by Idle / Hold / the slashes while the
+  context's `+0x56C` is set (cleared at Zangeki enter); the state is the base node. In
+  R-00 only `ZangekiOnParts`' end sets it (`0x00BFFF20`).
+* Not R-00: **Chance** (0x30, Raiden's kind 2 / 5 is set only by the DLC player
+  `Pl1400`, `0x00887E10` / `0x0088A350`) and **HugeCut / HugeHold** (Ripper Mode).
+* Not yet: Landing (with aerial Blade Mode), Intercept, EventQte (RAY's roof), the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
