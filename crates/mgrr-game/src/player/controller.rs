@@ -323,6 +323,9 @@ pub enum Chain {
     /// The skill attacks (`0x69` / `0x74` / `0x6E` / `0x75` / `0x53`), one
     /// unit each here.
     Skill,
+    /// `0x7B` (`0x00B9BFD0`): every attack in Sam's duel (`DAT_01BEA090`
+    /// bit 0x10; `0x00C070A0` takes it before anything else).
+    Duel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -540,6 +543,11 @@ pub struct Controller {
     pub up: Vec3,
     /// The body's roll about its forward axis (`+0x98`, the tower run's lean).
     pub roll: f32,
+    /// Sam's duel (`DAT_01BEA090` bit 0x10, set by `pa50`'s script): the
+    /// attack chooser gives `0x7B` only and the stick walks, never runs.
+    pub duel: bool,
+    /// `+0x2628`: the duel attack's alternation count.
+    duel_count: u32,
     /// `+0x507C`: a wall pop happened this air time (cleared by Landing and
     /// the free-run state's enter).
     wall_popped: bool,
@@ -1140,6 +1148,8 @@ impl Controller {
             tower: TowerWork::default(),
             up: Vec3::Y,
             roll: 0.0,
+            duel: false,
+            duel_count: 0,
             wall_popped: false,
             root_off: false,
             homing: Vec3::ZERO,
@@ -1703,6 +1713,14 @@ impl Controller {
         if self.jump_buffer > 0 {
             return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
         }
+        if self.duel && (self.light_buffer > 0 || self.strong_buffer > 0) {
+            // `0x00C070A0` under `DAT_01BEA090 & 0x10`: a strong or light
+            // press is `0x7B` (the parry is tested before the chooser).
+            if self.light_buffer > 0 && self.parry_wanted(pad) {
+                return Some(Act::Guard);
+            }
+            return Some(Act::Attack { chain: Chain::Duel, step: 0 });
+        }
         if let Some(unit) = self.skill_attack(self.light_buffer > 0, self.strong_buffer > 0) {
             return Some(Act::Attack { chain: Chain::Skill, step: unit as usize });
         }
@@ -1719,9 +1737,16 @@ impl Controller {
             if pad.held(action::NINJA_RUN) {
                 return Some(Act::NinjaRun);
             }
-            return Some(if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
+            return Some(if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
         }
         None
+    }
+
+    /// The handlers request the run (action 3) past 900 only without
+    /// `DAT_01BEA090` bits 24 / 0x10 (0x10: Sam's duel; bit 24 not traced
+    /// here), else the walk (`0x00C0EB60`, `0x00C0AD40`).
+    fn run_allowed(&self) -> bool {
+        !self.duel
     }
 
     /// Picks the attack an `Act::Attack` request stands for (`player::combo`):
@@ -1761,6 +1786,23 @@ impl Controller {
                 (Chain::Light, NODES[node].map, 10.0)
             }
             Chain::Directional | Chain::Skill => (chain, step, 2.0),
+            Chain::Duel => {
+                // `0x00B9BFD0` step 0: `0x467` in the prologue (`DAT_01BEA090`
+                // bit 31), else `0x474` / `0x475` every second (`+0x2628`);
+                // blend `DAT_0163D214` (1/6 s).
+                self.duel_count += 1;
+                let unit = if self.prologue {
+                    0x467
+                } else if self.duel_count == 2 {
+                    self.duel_count = 0;
+                    0x475
+                } else {
+                    0x474
+                };
+                self.combo_node = None;
+                self.strong_state = -1;
+                (Chain::Duel, unit, 10.0)
+            }
             Chain::Strong => {
                 let s = strong_next(self.strong_state, self.strong_x_link, self.strong_x_first);
                 self.strong_state = s;
@@ -1842,6 +1884,9 @@ impl Controller {
             }
             // The follow-ups of `0x61` (its state 2) and the skill attacks'
             // inputs were not traced: they run to their end.
+            // `0x00C0AD40` (input `0x7B`): the chooser on every frame, so a
+            // press starts the next `0x7B` at once.
+            Chain::Duel => (x || y).then_some(Act::Attack { chain: Chain::Duel, step: 0 }),
             Chain::Rush | Chain::Special | Chain::Directional | Chain::Skill => None,
         }
     }
@@ -3571,7 +3616,7 @@ impl Controller {
                 match self.ground_choice(pad) {
                     Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
                     _ => {
-                        if self.act == Act::Walk && len2 > RUN_THRESHOLD * RUN_THRESHOLD {
+                        if self.act == Act::Walk && self.run_allowed() && len2 > RUN_THRESHOLD * RUN_THRESHOLD {
                             self.enter(Act::Run, pad, cam_yaw);
                         } else if len2 <= if self.act == Act::Walk { WALK_KEEP2 } else { RUN_KEEP2 } {
                             self.enter(Act::Stop, pad, cam_yaw);
@@ -3598,7 +3643,7 @@ impl Controller {
                 // ends (back to idle, `vtable +0x388`).
                 match self.ground_choice(pad) {
                     Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
-                    _ if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD => self.enter(Act::Run, pad, cam_yaw),
+                    _ if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD => self.enter(Act::Run, pad, cam_yaw),
                     _ if self.player.finished() => self.enter(Act::Idle, pad, cam_yaw),
                     _ => {}
                 }
@@ -4647,7 +4692,16 @@ impl Controller {
                 // Homing in the bit-5 window (the behaviours' state 1): toward
                 // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
                 // (`vtable +0x308(0.3, 0.1°, 16°)`).
-                if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
+                if f0 & FLAG_HOMING != 0 && chain == Chain::Duel {
+                    // `0x00B9BFD0` step 1: toward the target (`0x00B7B270(0.05,
+                    // 0.01°, 2°)`), else the stick past 300 (`vtable +0x308(0.05,
+                    // 0.1°, 2°)`).
+                    if let Some(t) = self.target_yaw(f32::MAX) {
+                        self.yaw = turn_toward(self.yaw, t, 0.05, 0.034_906_585, 0.000_174_532_92);
+                    } else if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, 0.05, 0.034_906_585, 0.001_745_329_2);
+                    }
+                } else if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
                     // `0x00B9A3D0`: `vtable +0x308(0.3, 0.01°, 10°, offset)`
                     // toward the target with the side's offset.
                     if let Some(t) = self.target_yaw(f32::MAX) {
@@ -5569,6 +5623,34 @@ mod tests {
         assert!(c.up.abs_diff_eq(n, 1e-3), "{:?}", c.up);
         let moved = (c.body.pos - start).length();
         assert!(moved > 15.0 && moved < 40.0, "moved {moved}");
+    }
+
+    /// Sam's duel: X is `0x7B` (`a0e4` in the prologue) and the stick
+    /// walks, never runs.
+    #[test]
+    #[ignore]
+    fn duel_attack() {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0))]);
+        let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+        c.duel = true;
+        c.prologue = true;
+        c.tick(&PadState::default(), 0.0, &w);
+        let x = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
+        c.tick(&x, 0.0, &w);
+        assert_eq!(c.act, Act::Attack { chain: Chain::Duel, step: 0x467 });
+        assert!(c.player.is("pl0010_a0e4"));
+        for _ in 0..200 {
+            c.tick(&PadState::default(), 0.0, &w);
+        }
+        let run = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        for _ in 0..30 {
+            c.tick(&run, 0.0, &w);
+            assert_ne!(c.act, Act::Run);
+        }
+        assert_eq!(c.act, Act::Walk);
     }
 
     #[test]

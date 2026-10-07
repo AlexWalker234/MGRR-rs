@@ -605,6 +605,8 @@ fn pa50_script(
         // vtable +0x388(0) when it starts, not traced): a lethal hit leaves
         // 1 hit point.
         c.undying = sub == "btl_sam_2" || duel;
+        // `DAT_01BEA090` bit 0x10 for Raiden's attack chooser (`0x7B`) and run.
+        c.duel = duel;
         std::mem::take(&mut c.lethal_hit)
     });
     // The duel's end (`0x004377C0` → Sam's `+0x120C`, then `pa50` step 4

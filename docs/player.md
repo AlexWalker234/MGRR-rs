@@ -800,8 +800,13 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 ## Deviations / not yet from the exe
 
 * Attacks: the light string (node graph) and the strong tree are the exe's
-  (above); not yet: the light hold `0x53`, the
-  specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
+  (above). Sam's duel (`DAT_01BEA090` bit 0x10) turns every attack into `0x7B`
+  (`0x00B9BFD0`: `a0e4` in the prologue, else `a305` / `a306` every second;
+  homing 0.05 / 2°; a press restarts it, `0x00C0AD40`) and the stick only walks.
+  What R-00 cannot reach: the light hold `0x53` (`0x00C059E0`: X held 25
+  frames, skill 0x10), the counter `0x63` (skill 0x800), the skill attacks,
+  the sub-weapon modes 1..5. Not ported: the specials' hold extensions
+  `0x27A` / `0x27B` (they need the victims' hit-result words, `+0x27D0`), the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
 * World gravity (9.8): inferred.

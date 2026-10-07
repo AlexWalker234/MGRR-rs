@@ -169,7 +169,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 |---|---|---|---|
 | `0x00C104B0` | `Pl0000` action dispatcher (input handlers) | partial | the attack / parry handlers below; others in `controller.rs` as before |
 | `0x00C05000` (+ table `0x00C054D4`) | action behaviour jump table | partial | mapped for 0x4F..0x53, 0x61, 0x69..0x6E, 0x74 / 0x75, 0xB7..0xBC, 0xC5..0xDA |
-| `0x00C070A0` | attack chooser | partial | light → `0x00C059E0`, strong → `0x51`; the skill attacks: forward double tap + X `0x69` / + Y `0x6E`, reverse tap + X `0x74` / + Y `0x75`, stick rotation + Y `0x77`, each gated by its skill bit (`cPlayerManager +0xAC`: 1 / 4 / 2 / 8 / 0x20; none owned on a new save); sub-weapon types 1..5 (`vtable +0x68`) not |
+| `0x00C070A0` | attack chooser | partial | Sam's duel (`DAT_01BEA090` & 0x10) first: a light or strong press → `0x7B` (ported); light → `0x00C059E0`, strong → `0x51`; the skill attacks: forward double tap + X `0x69` / + Y `0x6E`, reverse tap + X `0x74` / + Y `0x75`, stick rotation + Y `0x77`, each gated by its skill bit (`cPlayerManager +0xAC`: 1 / 4 / 2 / 8 / 0x20; none owned on a new save); sub-weapon types 1..5 (`vtable +0x68`) not |
 | `0x00C059E0` | light attack | translated | node graph; the hold `0x53` after 25 held frames with skill 0x10; the directional `0x61` when the target is ≥ 50° off the facing (angle² ≥ 0.7615) and the stick points to a side / behind |
 | `0x00B84E50` | stick command detector | translated | `combo::StickCommands`: octant timers (22 f, > 5 live = rotation `+0x25E8`), fresh push past 800, double tap within 20 / 10 frames: forward (< 45°) `+0x25F8`, reverse (> 135°) `+0x25F4`, 10 frames each |
 | `0x00B9A3D0` | `0x61` directional attack | partial | `combo::DIRECTIONAL` units by side × alternation, the target kept at the side's offset (π / ±π/2), turn 1 / 15° at the start, 0.3 / 10° in the bit-5 window; its state-2 follow-up and the pull toward bone `0xF00` not |
@@ -182,7 +182,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B98190` | `0x51` strong tree | translated | `combo::strong_next` / `strong_map` |
 | `0x00C08CA0` | strong transitions | translated | `combo::strong_step` |
 | `0x00B986A0`, `0x00C09080` | `0x52` rush + its input | partial | phases and timers; the loop's speed-up per press not |
-| `0x00B9B1D0` | `0x6B` / `0x6C` specials | partial | unit only; the hold extension `0x27A` / `0x27B` not |
+| `0x00B9B1D0` | `0x6B` / `0x6C` specials | partial | unit only. The hold extension (not ported): for `0x6C` / `0x69` with X held (`+0x924` frames, `+0xE20`), for `0x6A` with Y; when the last hit's result word `+0x27D0` (written by Raiden's hit callback `0x00BDA310` from the victim's reply) has `0x801` and not `0x400`, `+0x27D8` = 0, the 3-frame timer `+0x920` run out, `Flag0` bit 11 and more than 10 frames held → step 6, `0x27B` / `0x27A`; step 7 ends at the unit's end with action 4. Needs the enemies' result words (`Em0010_onHit` etc.) first |
 | `0x00C088E0`, `0x00C08B10`, `0x00C0FFA0` | light / link / strong handlers | partial | combo windows (bits 1 / 25), move cancel at stick 300 / run 900 |
 | `0x00B8CD60` | `Pl0000_tryParry` | translated | buffer + target within 60° |
 | `0x00A9A4C0` | `Pl0000_updatePadInput` | partial | press buffers, parry buffer (stick 1–14 f), the stick commands; other buffers not |
