@@ -830,20 +830,31 @@
 0x005E69D0	not started	
 0x005E6A30	not started	
 0x005E7680	not started	
+0x005E81E0	translated	items (enemy drops)
+0x005E8280	translated	items (enemy drops)
 0x005E86C0	not started	
+0x005E86F0	translated	items (enemy drops)
 0x005E88C0	not started	
 0x005E8A00	not started	
 0x005E8A40	not started	
 0x005E8F90	not started	
+0x005E8FC0	translated	items (enemy drops)
+0x005E9110	partial	items (enemy drops)
 0x005E9430	translated	items (enemy drops)
 0x005E9460	not started	
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	not started	
 0x005E9F50	not started	
+0x005EA150	partial	items (enemy drops)
 0x005EA350	not started	
+0x005EB6A0	partial	items (enemy drops)
+0x005EB7E0	translated	items (enemy drops)
 0x005EB860	partial	items (enemy drops)
+0x005EC410	partial	items (enemy drops)
 0x005EC620	not started	
 0x005EC760	not started	
+0x005EC7B0	partial	items (enemy drops)
+0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
 0x005EE210	not started	
@@ -1998,6 +2009,10 @@
 0x00949C60	not started	
 0x0094A8E0	not started	
 0x0094AA20	not started	
+0x0094AC80	partial	items (enemy drops)
+0x0094B1F0	translated	items (enemy drops)
+0x0094B3D0	translated	items (enemy drops)
+0x0094B5E0	translated	items (enemy drops)
 0x0094BB80	not started	
 0x0094BBD0	not started	
 0x0094BC80	not started	
@@ -2014,6 +2029,7 @@
 0x0094C8B0	not started	
 0x0094C9A0	not started	
 0x0094C9D0	not started	
+0x0094CB90	translated	items (enemy drops)
 0x0094CD30	not started	
 0x0094CDE0	not started	
 0x0094CDF0	not started	
@@ -2067,6 +2083,7 @@
 0x0094EA60	not started	
 0x0094EA80	not started	
 0x0094EA90	not started	
+0x0094EAF0	translated	items (enemy drops)
 0x0094EC70	not started	
 0x0094F090	not started	
 0x0094F1B0	not started	
@@ -2092,6 +2109,7 @@
 0x00950420	translated	items (enemy drops)
 0x00950640	not started	
 0x00950700	translated	items (enemy drops)
+0x009508B0	partial	items (enemy drops)
 0x00950A70	not started	
 0x009517C0	not started	
 0x00951970	not started	
@@ -2128,7 +2146,9 @@
 0x00954780	not started	
 0x00954980	not started	
 0x00954A90	partial	items (enemy drops)
+0x00955380	translated	items (enemy drops)
 0x00955810	not started	
+0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
 0x00957480	not started	
 0x00957640	partial	items (enemy drops)
@@ -3196,7 +3216,7 @@
 0x00A8EE70	not started	
 0x00A8EEA0	not started	
 0x00A8EEB0	not started	
-0x00A8EED0	not started	
+0x00A8EED0	not started	raiden: +0x8D8 setter (meaning not traced)
 0x00A8EEE0	not started	
 0x00A8EF10	not started	
 0x00A8EF30	not started	
@@ -4832,7 +4852,7 @@
 0x00B7AD20	not started	
 0x00B7AD80	not started	
 0x00B7AD90	not started	
-0x00B7ADE0	not started	raiden: Pl0000 velocity integrator (located)
+0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
 0x00B7B200	not started	
 0x00B7B230	not started	
 0x00B7B270	not started	
@@ -5302,7 +5322,7 @@
 0x00B86A20	not started	
 0x00B86A90	not started	
 0x00B86B00	not started	
-0x00B86EA0	not started	
+0x00B86EA0	translated	raiden: landing test
 0x00B87070	not started	
 0x00B870C0	not started	
 0x00B87120	not started	
@@ -5314,6 +5334,7 @@
 0x00B87910	not started	
 0x00B87970	not started	
 0x00B87BD0	not started	
+0x00B87C60	translated	raiden: turn goal toward the target
 0x00B87DF0	not started	
 0x00B87F20	not started	
 0x00B87FF0	not started	
@@ -5831,12 +5852,12 @@
 0x00BBE290	not started	
 0x00BBED70	not started	
 0x00BBEF10	translated	raiden: walk action 2
-0x00BBF3B0	not started	raiden: jump input (located)
-0x00BBF670	not started	raiden: action jump 4 (located: docs/player.md)
+0x00BBF3B0	partial	raiden: jump input (aerial attacks not)
+0x00BBF670	partial	raiden: action jump 4 (action 5 variant not)
 0x00BC0180	not started	
-0x00BC02D0	not started	
-0x00BC03D0	not started	raiden: fall action 0xB (located)
-0x00BC0630	not started	raiden: landing action 0xC (located)
+0x00BC02D0	partial	raiden: fall input (aerial attacks not)
+0x00BC03D0	partial	raiden: fall action 0xB (long-fall re-jump not)
+0x00BC0630	translated	raiden: landing action 0xC
 0x00BC15F0	not started	
 0x00BC1D10	not started	
 0x00BC27A0	partial	
@@ -6174,7 +6195,7 @@
 0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
 0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
-0x00C0F180	not started	raiden: landing input (located)
+0x00C0F180	partial	raiden: landing input
 0x00C0F330	not started	
 0x00C0F520	not started	
 0x00C0F6D0	not started	
@@ -16649,23 +16670,3 @@
 0x014A7310	replaced	middleware (Havok / CRI / Wwise)
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
-0x0094CB90	translated	items (enemy drops)
-0x00955CB0	translated	items (enemy drops)
-0x0094B5E0	translated	items (enemy drops)
-0x0094B1F0	translated	items (enemy drops)
-0x0094B3D0	translated	items (enemy drops)
-0x0094AC80	partial	items (enemy drops)
-0x0094EAF0	translated	items (enemy drops)
-0x005EB6A0	partial	items (enemy drops)
-0x005ED850	translated	items (enemy drops)
-0x005EC7B0	partial	items (enemy drops)
-0x005EA150	partial	items (enemy drops)
-0x005EB7E0	translated	items (enemy drops)
-0x005EC410	partial	items (enemy drops)
-0x005E8FC0	translated	items (enemy drops)
-0x005E86F0	translated	items (enemy drops)
-0x009508B0	partial	items (enemy drops)
-0x00955380	translated	items (enemy drops)
-0x005E9110	partial	items (enemy drops)
-0x005E8280	translated	items (enemy drops)
-0x005E81E0	translated	items (enemy drops)
