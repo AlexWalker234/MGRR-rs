@@ -36,6 +36,7 @@
 //!   point / along the head (DEVIATION: drawn as glowing cylinders), damage
 //!   on contact; missiles: `missile.rs`; RAY's legs push Raiden away.
 
+pub mod lookat;
 pub mod missile;
 pub mod props;
 
@@ -746,7 +747,7 @@ pub fn boss_tick(
                 if clock.tick.is_multiple_of(20) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
                     let body = hit.and_then(|h| world.tris.get(h.tri as usize)).and_then(|t| world.bodies.get(t.body as usize)).map_or("", |b| b.name.as_str());
                     let drawn = fx.as_ref().and_then(|f| f.beam_of(crate::fx::owner_of(e), LASER_EST));
-                    info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}; drawn {drawn:.1?}");
+                    info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}; drawn {drawn:.1?}; look {:?}", r.look.iter().map(|c| (c.bone, c.pitch, c.yaw)).collect::<Vec<_>>());
                 }
                 if !bs.on {
                     // A new shot: it may hit Raiden once (`0x00A8F040`: a

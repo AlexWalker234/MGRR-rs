@@ -652,7 +652,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00AF6980` | RAY armless 0x36 | translated | (unit 0x10B; teleport in the QTE) |
 | `0x00B00770` | RAY QTE with Raiden | partial | (enemy/ray.rs qte, boss) |
 | `0x00AF6E90` | RAY startup | partial | (hit points, pools, eyes, walk mode; proxy and cloth not) |
-| `0x00B01870` | RAY update | partial | (head IK / look-at not) |
+| `0x00B01870` | RAY update | partial | (look-at ported, `boss::lookat`; `+0x4A0` / `+0x1F80` not) |
 | `0x00AFA7E0` | RAY foot planting | partial | (not ported: foot IK) |
 | `0x00B00540` | `Em0200RightHand` breaks into bodies | documented | on QTE1's `0x108` frame 3: the hand's bone groups `0x900`..`0x907` (by the bits of `+0xA60`) become Havok chains (`0x00AE4860`) of 20 kg, pushed −3 m/s per group (not ported: the hand keeps playing `90c7`) |
 | `0x00AFFE60` | `Em0200RightHand` (`em0201`, `cRayRightHand` vtable `0x0169D99C`) startup | translated | `boss::props::RayProp`: plays `0000`, hides `m017_01`; its 16 body-chain slots (`+0xA68`) not |

@@ -577,7 +577,33 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   objects.
 * **Posture and stomp blending.** The posture layers (`00xx` far / `02xx` near) and
   the three stomp distance layers play through `motion::Lean` (a 1-D blend of the
-  children at −60 / 0 / +60), not the exe's blend node; head IK is not done.
+  children at −60 / 0 / +60), not the exe's blend node.
+* **Head look-at** *(exe since 2026-10-07, `boss::lookat`)*: the engine's bone look-at
+  controller (`0x00A82790` / `0x00A82840` / `0x00A82870` set-up, `0x00A84720`
+  release, `0x00A84780` update; angles `0x00A96A40` / `0x00A96830`, ease `0x00A828E0`;
+  the rotation multiplied into the bone's world matrix in its own frame by
+  `0x00A15310`). Each frame the angles step toward the point by half a degree
+  (`Em020a`: a quarter) and are clamped:
+  * `Em0200` (`0x00AF6E90`, driven by `0x00B01870`): bones 1 / 2 / 3 yaw only (±5° /
+    ±10° / ±20°, measured from the model's +z) at Raiden; bones 4 / 5 / 6 pitch 6° /
+    10° / 10° down and 10° up, yaw ±6° / ±10° / ±10°, at Raiden with his height no
+    higher than RAY's root. Off unless Raiden is ahead of bone 6 with both feet at
+    least 8 m from him (`+0x2034`; off again behind 2 m or within 7 m); held while he
+    is under the head (`+0x2038`: |x| < 4 m, z ≤ 5 m; free past 5 / 6 m). Motion flag
+    `0x13` turns them off, except what the actions request each frame
+    (`+0x1544`..`+0x1560`): the head laser's yaw (steps 2 / 3 and frames 0–237) and
+    pitch (268–453) on, held at 90–237 / 358–453; the charge / tail hit / armless
+    turn the head and spine off; the slams the spine; the jump holds the head at
+    frames 55–80. The laser 2 widens the head's limits (9° / 25° / 25° down, ±6° /
+    ±25° / ±25°, 1° a frame) and looks at its aim point (`+0x1570`) while `+0x1564`
+    runs. Bone `0x17`'s controller (`+0x1060`, axis mode 0x10) is not ported.
+  * `Em020a` (`0x0054D190`, `0x005599B0`): bone 6, pitch ±10°, yaw ±15°, rate 0.06,
+    at Raiden; motion flag `0x13` turns it off (the roof laser's sweep is the
+    motion's own).
+  * The angles are measured in the bones' last matrices, which already carry last
+    frame's look-at rotations (the update runs before the model rebuilds them).
+    DEVIATION (*inferred*): `+0x4A0`, `DAT_01BEA060`'s event bits, `+0x1F80` and the
+    carrier test `+0xA84` are taken as not set.
 * **Leap curve** *(exe since 2026-10-07)*: two cubic Bézier segments
   (`0x00AFB2B0`, evaluated by `0x00A581B0` / `0x00A56C00`): apex at the
   middle, the start's height + 30 m (35 beyond 60 m), the points a sixth of
