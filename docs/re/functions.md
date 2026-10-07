@@ -5237,3 +5237,134 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00DFE890` | replaced | empty |
 
 <!-- ray-dc2 end -->
+
+<!-- a0-pass:begin -->
+
+## `0x00A00000`–`0x00A20000` decompile-first pass (2026-10-07)
+
+Status `documented`: read and described here, not ported. "(inferred)" marks names or purposes not proven by the exe.
+
+### `0x00A005F0`–`0x00A01350`: model resources, object data checks, chain physics
+
+Object data ids: `0x9xxxx` objects and the ids in the always-resident list `DAT_0189E7B8` (−1 ends) need no loading; any
+other object's data (its main file, up to 48 dependent objects `0x009F9ED0`, its weapon `0x009FE410` and attachment
+`0x009FE620`) goes through the object read system (`0x00E9EEB0` request, `0x00E9E7C0` ready, `0x00E9E810` loaded,
+`0x00E9E780` release; `docs/re/functions.md` engine pass).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00A005F0` | model: bind its object id `+0x4B0`, archive `+0x4B4` / `+0x4B8` (re-binding releases the old one with a warning), owner pair `+0x494`; mark it loaded (`0x009FE710`) | from the process creation `0x00A80E70` |
+| `0x00A006C0` | model: release its archive, detach its part list (`0x00A18C30`), clear `+0x520` / `+0x4F0` / `+0x514` | |
+| `0x00A00730`, `0x00A0076F` | behaviour slot 2 "load model": the object's model / texture files (`.wmb`; `.wtb`, or `.wta` / `.wtp`; `_param.bxm`; `CutInfo.bxm`), with `dummy.wmb` / `dummy.wtb` / `dummy.wta` / `dummy.wtp` stand-ins (flag 2 of `+0x4C0` while the dummy model is used); objects `0x700000` skip it; build the model (`0x00A19920`) and its materials / textures (`0x009FD350`) | `BehaviorAppBase`, `BehaviorEmBase`, … slot 2 |
+| `0x00A008C0` | model setup from given files (or the behaviour's own loader), optional parameter set (`0x009FD630`); objects that are not players (`0x2xxxx` other than 0x91 / 0x221, `0x3xxxx` other than 0x90) and not in the id tables `0x00C13980..0x00C13AB0` get flag 0x400000 of `+0x364` (inferred: environment-lit); allocate its light slot `+0x51C` (`0x00A4AF90`) | |
+| `0x00A00A60` | request an object's data and its dependencies; a missing dependency releases all of them again (remapping `0x2xxxx` / `0xFxxxx` ids through `DAT_0189E8A0`) | ~10 callers (stage / enemy loaders) |
+| `0x00A00BD0` | release an object's data and its dependencies | |
+| `0x00A00CA0`, `0x00A00F80` | object data (and dependencies) ready / loaded | ~20 callers each |
+| `0x00A01170` | create-or-get an object's data: already present (`0x009FE6B0`) → done; else request, pause the read system (`0x00E9C100(1)`), load synchronously (`0x00A4A6B0`), check (warning naming the object), release the request | `0x00A80E70`, `0x00C02660`, … |
+| `0x00A01300` | free two arrays (`+0x1C`, `+0x28`) | |
+| `0x00A01350` | **chain physics step** (hair / cloth / tail chains of a model; `0x00A9D3E0` late update, `0x00AC4040`; inferred name): per node (0x100 bytes, count `+0x18`) — rest length × the model's scale (bone `+0x2E6` length; a second bone `+0x2E7` checks the scale agrees within 0.2), wind / external force `+0x2CC` and per-node velocity integrated by dt, gravity / drag (`0x009FF550`, `0x009FB780`), pinned nodes (bone id ≠ 0xFFF without flag 0x2000, or a node with `+0xD4`) follow their bone, optional axis lock (`+0x2F3` 1..3 zeroes x / y / z in the bone frame), ground clamp from a ray cast down ("et0502_fall", 5 m) against the floor + offset `+0x2F0`, blend toward the animated pose by `+0x2E5` (or the node's own `+0xFC`), stretch limit to the parent (`+0x2D1`), then `+0x2C4` iterations of collision against capsules / spheres (`0x009FB210`, `0x009FADB0`, `0x009FAFB0` with node pairs / triangles) and `+0xB12` iterations of length constraints (parent `+0xB0` with stiffness `+0x2C3`, child `+0xB4`, mass ratio `+0xC8`, optional deferred accumulation `+0x2EF`); velocities = Δposition / dt × damping `+0x2C2` (dt clamped to ≥ 0.1); each bone is rotated so its axis points at its new position (angle limit `+0xD0` / `+0x2E3`, softness `+0x2E4` / `+0x2C1`), twist fix-ups toward a sibling around x; bones refreshed (`0x00A17B00`); debug spheres with the third argument | `docs/anim.md` known gap (no hair / cloth physics) |
+
+### `0x00A039E0`–`0x00A07870`: chain setup, object data hooks, `cParts` (bones)
+
+A model's bones are `cParts` (0xB0 bytes, ctor `0x00A07410`): `+0x10` world matrix, `+0x50` local position, `+0x70`
+scale, `+0x90` rotation, `+0xA0` bone id, `+0xA2` flags (4 kept on copy, 0x10 / 0x20 dirty, 8 / 0x1000 / 0x8000 / 0x80
+used by the motion and chain code). Bone id → index uses the WMB three-level table (`0x00A06DE0`, as `Wmb::bone_by_id`).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00A039E0` | chain physics setup: for n source records (0x20 bytes: bone, parent, child, link, side link, pin bone, radius, flags) fill the 0x100-byte nodes: rest offset to the child (or from the parent; from the bind positions `0x00A06EC0`), rest length, axis (normalised, warning when zero), phase angle +5° per node, current / previous positions from the bone; parent / child / side links by bone id (side link flag 0x8000 takes the other's links; side stiffness 0.5); mass ratio `+0xC8` from the argument for linked nodes | warning on allocation failure |
+| `0x00A040E0`, `0x00A04420` | chain collision shapes: n records (0x24 bytes: two bones, two offsets / radii) copied into 0x40-byte shapes; both bones must exist | |
+| `0x00A04230` | chain physics init from a chain file (`0x009FFAE0` header: node count, iteration counts `+0xB10` / `+0xB12`, damping, stiffness, gravity vector `+0xB30`, wind `+0xB50`, limits, …) then the nodes (`0x00A039E0`) | `0x00A91E90`, `0x005C97F0`, `0x00AE4660` |
+| `0x00A04490` | chain extra constraint records (0x44 bytes, `0x009FBB20`) | |
+| `0x00A04500` | start a model's effect pack binding: the object's pack and EST table variant (from the object's `0xC4` / `0xA0` parameters), a `cEspControler` at `+0x4DC` (warnings when it exists / fails), start on the model (`0x00E028C0`) | |
+| `0x00A04670` | `cObjReadManager::updateHookLoading`: count frames until the hooked object's data is ready or 300 frames pass ("…DATA IS TIMEOUT"), then resume the read system and the loader | |
+| `0x00A047A0` | four buffer handles ctor (3 vertex, 1 index) | replaced |
+| `0x00A04A40` | vertex element descriptor by usage bit (position 1, normal 2, tangent 4, colour 0x30, uv 0x100, blend 0x200, indices 0x10000; table `DAT_0165C500`) | replaced (WMB reader) |
+| `0x00A04E50`, `0x00A04E70` | clear a 7-word block; empty | |
+| `0x00A04F60` | dequantisation table 2^(−15)..2^(17) with negated copies (`DAT_01B7B3A0`) | compressed vertices / motion keys (inferred) |
+| `0x00A06470`, `0x00A06CD0` | clear a model-part block / a model header block (`+0x38` = 0xFFFF, `+0xDC` = −1) | |
+| `0x00A06520` | atomic decrement with an underflow warning | replaced |
+| `0x00A06DE0` | bone id → bone index (12-bit id, three 4-bit levels; 0xFFF when absent) | |
+| `0x00A06E70`, `0x00A06EC0` | bind local offset / bind world position of bone n (WMB bone record 0x20 bytes) | |
+| `0x00A06F30`, `0x00A06F70` | `+0x5C`; record n of 0x50 bytes at `+0x64` | |
+| `0x00A071E0` | free a model's mesh arrays | |
+| `0x00A07310` | index of an entry with `+0x20` = id in a 0x30-byte list | |
+| `0x00A074D0` | copy a bone (matrix, position, rotation, scale, id; flag 4 optionally) | |
+| `0x00A07600`, `0x00A07660`, `0x00A07750` | bone array: free; allocate n `cParts` and a pointer table; `cParts` deleting dtor (array form) | |
+| `0x00A07820` | clear the dirty flags 0x30 of a model's bones | |
+| `0x00A07870` | translate a model's bones and root by a vector | |
+
+### `0x00A07960`–`0x00A0AE50`: model materials, mesh visibility, draw batches
+
+A model's **materials** are 0x560-byte records (`+0x328`, count `+0x32C`): `+0xF0..+0x46F` the shader constant block,
+`+0x470` the shader, `+0x480..+0x48C` four material parameters (default 0.8, 1, 0, 0), `+0x490` the shader setting,
+`+0x494` eight texture overrides (id, holder, texture), `+0x4F4` texture slot table (count `+0x4F8`), `+0x4FC` texture
+list (kind, texture; count `+0x500`), `+0x51C` flags (2 / 4 / 8 / 0x10 / 0x20 dirty / 0x400000 / 0x800000 …),
+`+0x524..+0x54C` the slot index of each texture kind (11 kinds), `+0x550` the cube-map kind, `+0x554` a global texture
+override.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00A07960` | a 9-word record: four −1 values (or given), 0.85, `+0x1C` from the source | |
+| `0x00A07AC0` | bone matrix with the inverse bind offset (bind world position negated and added) | |
+| `0x00A07BE0` | model GAD set refresh: when asked (flag 1) or forced (`DAT_01BEA084` bit 28) re-pick the light set (`0x00A33360`) and its record (`0x00EBA270`), flag 4 when it changed | |
+| `0x00A07CF0` | ray against a model's collision parts (flag 1 parts; segment in the model's frame; `0x00D8D720`) | |
+| `0x00A07EB0` | blend mode n → render states: 0 alpha (SRCALPHA / INVSRCALPHA), 1 additive (SRCALPHA / ONE), 2 reverse-subtract (op 3), 3 DESTCOLOR / INVSRCALPHA, 4 max (op 5), 5 INVDESTCOLOR / INVSRCALPHA; others warn | the material / effect blend table |
+| `0x00A07FA0` | material reset (defaults above, all slots −1, 3 = `+0x518`) | |
+| `0x00A08100` | material textures from the WMB material (kind 0..10 + texture hash; kind 4 cube maps by hash `0x3619F83E` / `0x1D418CE6` / `0x750D0069` / `0x5E5574B1` → 0..3; bad kind warns) | |
+| `0x00A082C0` | material shader binding: slot table sized by the shader, slot index per kind from the shader setting bytes | |
+| `0x00A084C0` | material flags from the shader setting (alpha test, two-sided, normal map, specular …) | |
+| `0x00A08810` | material UV scroll: two scroll phases advance by dt / (speed × 30) when flag 8 | |
+| `0x00A088F0`, `0x00A08AE0` | resolve the material's texture slots (overrides first, then the list; the global override slot `DAT_01BE15B8` table) | |
+| `0x00A08C10` | material per frame: copy flags, resolve textures, shadow / light flags (`0x00A4A2D0`), material parameters (doubled when lit), shader slot 8 call (`+0x470`) | from the model draw update `0x00A13040` |
+| `0x00A08D50`, `0x00A08DE0` | set a texture override on a material (8 slots, dirty flag) | ~5 callers |
+| `0x00A08F20`, `0x00A08F70` | mesh group visibility block: reset (8 colour factors 1) / build the material pointer list of a mesh group | |
+| `0x00A09090` | mesh group colour: two RGBA multipliers (× the model's colour, alpha × fade) packed to ARGB; flags 2 (translucent) / 4 (visible) from the alphas (≤ 0.01 hidden, < 1 translucent) | |
+| `0x00A09750` | toggle flag 0x800000 on a mesh group's materials with setting bit 8 | |
+| `0x00A09C00` | read `meshPattern.bxm` of the object | |
+| `0x00A0A680` | build the model's bones from the WMB bone records (parent pointer, bind local position, id; id table) | `docs/formats/wmb4.md` |
+| `0x00A0A770` | copy all material records from another model with the same count | |
+| `0x00A0AAD0` | release the occlusion queries of a model's draw batches | |
+| `0x00A0AB30` | model draw flags at draw start (0x40000, 0x20000 with shadow, 0x200 while textures load, 0x80000 when any material is translucent) | |
+| `0x00A0ABF0` | model fully opaque (model alpha `+0x45C` and every mesh group's alphas ≥ 1, no translucent material) | |
+| `0x00A0ACC0`, `0x00A0AD80`, `0x00A0AE50` | build a draw batch record (mesh, material, vertex / index buffers, bone palette, light slot, LOD, pass kind: 0 none, 1 opaque, 2 translucent / alpha) and append it (0x44 bytes, warning when full); occlusion query allocated per batch when used | |
+
+### `0x00A0AF60`–`0x00A0E470`: draw batch building, bone palettes, mesh buffers, render frame globals
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00A0AF60` | build the draw batches of LOD n: consecutive meshes with the same material, buffers and bone set merge; a mesh joins only when its group is visible (flag 4) and, for the second pass, its material is lit and not suppressed (event graphic mode 3 with `DAT_01B83D3C & 0x40`) | |
+| `0x00A0B2D0` | read back the batches' occlusion queries: any visible pixels → `+0x484`; more than 20 → `+0x488` (no result yet counts as 50) | |
+| `0x00A0B370` | model batches for the frame: LOD `+0x198`, plus LOD 3 as the shadow pass when the model casts (flag 1, not with `DAT_01BE1F48`) | from `0x00A18770` |
+| `0x00A0B420` | submit every batch to its pass (opaque / translucent queue, `0x00A212C0`) | |
+| `0x00A0B990`, `0x00A0B9D0` | set `+0x50C` / `+0x510` on every material | |
+| `0x00A0BA60` | toggle flag 0x800000 on materials whose setting has bit 8 | ~10 callers |
+| `0x00A0BC90`, `0x00A0BCE0`, `0x00A0BD30` | any material whose shader has `+0x50` / `+0x38` / `+0x60` (feature tests) | |
+| `0x00A0BF60` | material flags 0x40 / 0x80 for shaders with `+0x20` | |
+| `0x00A0BFF0` | per mesh group colours (model alpha `+0x45C`, the colour table of the model; groups with flag 8 use the second table) | |
+| `0x00A0C110`, `0x00A0C1A0`, `0x00A0C240`, `0x00A0C2E0` | bone palettes per bone set (n bone indices, two buffers of n × 0x30 for double buffering): allocate; copy the bone matrices in; the current / previous palette of a set; its texture form | |
+| `0x00A0C350`, `0x00A0C560` | bone palettes as textures (with `DAT_01BEA084` bit 30): create 64 × 4 float textures and write the 3 × 4 matrices column-wise (current / previous) | vertex-texture skinning path (inferred) |
+| `0x00A0C7B0` | release a model's resource reference (`+0xF8`) | |
+| `0x00A0C8A0`, `0x00A0C900`, `0x00A0CF50`, `0x00A0CFA0` | lock-free lists (pop the first free; drain; push / pop by `+0x1E0`) | replaced |
+| `0x00A0D040`, `0x00A0D080`, `0x00A0D0D0`, `0x00A0D120` | red-black tree replace / rotate left / rotate right / delete fix-up | replaced |
+| `0x00A0D5A0`, `0x00A0D690`, `0x00A0D720` | mesh buffer sets (0xB0 bytes: two vertex streams, index buffer): create from WMB data (packed normals optional); bind; draw a range of primitive groups (0x14-byte records) | replaced (the port's WMB renderer) |
+| `0x00A0D7F0` | vertex stride per stream from the usage bits (`0x00A04A40`) | replaced |
+| `0x00A0DA20` | render frame inputs: current camera `DAT_01BEB8C0` (+ its plane `+0x2D0`), the mirror / second camera `DAT_01BE8E54` (`+0x130`), light tables | |
+| `0x00A0DE70` | frame flags `DAT_01B7B39C`: bit 31 `0x00A289A0`, 30 `DAT_01BE5550`, 29 `DAT_01BEA084` sign bit, 28 when `DAT_01BEA084 & 0x8000000` or `DAT_01BEA060 & 0x4A000400` | from the graphics step `0x00A4B080` |
+| `0x00A0E3F0` | mesh buffer description from WMB offsets | replaced |
+| `0x00A0E470` | WMB bone-set table: n (pointer, count) pairs relocated | `docs/formats/wmb4.md` |
+
+### `0x00A0E4F0`–`0x00A0FFD0`: WMB4 table readers
+
+These relocate the WMB4 header tables into runtime arrays (`docs/formats/wmb4.md`); the port's WMB reader does the same,
+so they are `replaced`. Boxes are stored as centre ± extent and turned into min / max.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00A0E4F0` | mesh groups (`+0x64`, count `+0x68`): bounding box min / max, four LOD batch lists, name, material list | replaced |
+| `0x00A0E690` | the four LOD batch ranges (`+0x38`; the highest LOD present at `+0x64`) | replaced |
+| `0x00A0E710` | bone bind positions table (`+0x3C`, count `+0x40`) negated into float4s | replaced |
+| `0x00A0E8D0`, `0x00A0E960`, `0x00A0EC70`, `0x00A0ED40`, `0x00A0F210`, `0x00A0F390`, `0x00A0F440`, `0x00A0F740`, `0x00A0F9D0` | the extra block at header `+0x6C` (eight tables: named entries, 0x3C-byte matrices → 4 × float4 + 3 × float4, part lists marking used materials, 0x3C-byte boxes with ids and a name, nested lists, pointer pairs, 0x30-byte boxes, 0x58-byte records), then the model's scale (max of the three extents) and the table pointers copied into the model | replaced |
+| `0x00A0FD00` | the model's `+0xB0` table header (5 words) | replaced |
+| `0x00A0FFD0` | clear five words and the model header block (`0x00A06CD0`) | |
+<!-- a0-pass:end -->
