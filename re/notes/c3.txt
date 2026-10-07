@@ -1,0 +1,82 @@
+## Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+> The path graph (`+0x30` nodes of 6 words, mask `+0x118` by layer, node radius `+0x10`) and its A* search (0x500-node heap, 0x30-byte nodes at `+0x8C10`, path length ≤ 4 kept per step) drive the soldiers' and Gekkos' route walks (`0x00C70800` advances, `waypoint1` / `waypoint2` / `ChkNodeSkip` rays). The phase flag sets are bit arrays behind a lock (`0x00C81E40` = set a phase flag).
+00c6ab70 | path walker: planar distance² to the current node | −1 without one |
+00c6b9b0 | path graph: node containing a point | an enabled node of the layer whose radius contains it within 1 m height; else the nearest |
+00c6baa0 | path graph: node ahead containing a point | as above, only nodes in front of a plane |
+00c6c440 | path search: run | A* from the start node to the goal over links not masked out, cost by edge (×`+0x20` on flagged links), heuristic the straight distance; finishes with the node list, or stops after 4 steps (partial) |
+00c6c720 | path search: request | from a walker's settings (`+0x844..+0x854`) starts the search and marks it done (state 3) |
+00c6c8f0 | path walker: at the last node | the search is done and the index is the last |
+00c6c950 | path walker: start probe | finds the start node and casts `waypoint1` (0.1 m above) to it |
+00c6d930 | path graph: lower bound by id | | middleware
+00c6e0b0 | path graph: nodes of a layer | |
+00c6e510 | path search: immediate | runs a whole search on the stack |
+00c6eaf0 | list erase | | middleware
+00c6ec10 | list erase (2) | | middleware
+00c6ed60 | `cFixedList<tC>::insert` | | middleware
+00c6edf0 | `cFixedList<tC>::insert` (2) | | middleware
+00c6f6e0 | path manager: free search slot | |
+00c6fcb0 | path graph: node by id (enabled) | |
+00c70560 | path manager: request a path | takes a free search; without one queues the walker and searches at once; returns the search |
+00c70730 | path walker: set start / goal | releases the old search, requests a new one (0x200 nodes) |
+00c70800 | path walker: next node | advances along the found nodes, the next node and its link; the skip ray released |
+00c70ca0 | path walker: skip probe | a `ChkNodeSkip` ray from the position to the node after next (radius `+0x860`) |
+00c70db0 | path walker: turn-back skip | the next node is behind (cosine below −0.85) → advance |
+00c70f90 | path walker: off the nodes | not inside the current / previous / next node |
+00c72330 | path manager: run a queued walker | |
+00c72f00 | path manager: release a search | |
+00c73010 | path manager: cancel a walker | |
+00c730c0 | path walker: reset | |
+00c73380 | path walker: end probe | the `waypoint2` ray from the goal (0.25 m up); steep hits (normal y < 0.86) drop the node; then starts the search |
+00c76330 | sound table: event of an object (A) | the current table (`DAT_01DBD1A0`) entry's first event when enabled |
+00c76390 | sound table: event of an object (B) | the second event |
+00c763f0 | sound table: bone of an object | (`DAT_01DBD188`), `0xFFFF` when absent |
+00c76440 | collision sound record | fills a sound request from a contact (`0x009EC4B0`) |
+00c76db0 | collision sound: play by object | |
+00c76e20 | contact list: first body | |
+00c76e60 | record init (13 words) | |
+00c76ea0 | matrix record init | identity |
+00c76f00 | record clear (12 words) | |
+00c76f30 | contact: owner, material, bone | |
+00c76fa0 | contact: first body of a shape | |
+00c76fc0 | collision sound: post at a contact | the sound system's position helpers and the event |
+00c77040 | collision sound: post (2) | |
+00c770c0 | collision sound: object A | the table's bone and event (`0x00E5E130`) |
+00c771b0 | collision sound: object B | (`0x00E5E170`) |
+00c81b30 | flag set: set bit | under the lock |
+00c81c60 | flag set: test bit | |
+00c81dd0 | flag set: test bit (2) | |
+00c81e40 | phase flag: set | |
+00c81fb0 | flag set: load | reads up to 10 words from the save block (`0x009C44E0(1)`) |
+00c82240 | flag set: set bit (3) | |
+00c82550 | flag set: set bit (4) | |
+00c826d0 | flag set: restore | copies four saved words (`DAT_01B77DE4..`) back when the set has fewer than 10 |
+00c82950 | flag set: set bit (5) | |
+00c82ad0 | flag set: restore (2) | from `DAT_01B77DF4..` |
+00c9da40 | route cursor init | |
+00c9da70 | route cursor: next | wraps; backwards when reversed |
+00c9db20 | route cursor: point flag | bit n of the point's word `+0xC` |
+00c9db60 | route cursor: arrival flag | bit n of the previous point's `+0xE` |
+00c9e380 | set slot: entity | the slot's entity when used (16 slots of 0x660) |
+00c9e690 | set slots: living count | |
+00c9e8b0 | set slot: member handle | |
+00c9ea70 | set slot: handle when active | |
+00c9eab0 | set slot: clear a member | |
+00c9eb80 | set slot: extra record | |
+00c9efc0 | set slot: member value | |
+00c9f000 | set slot: mark a member | |
+00ca01f0 | route: point position | in the route's object / bone frame unless flagged world |
+00ca02e0 | route: nearest point | |
+00ca03b0 | route cursor: position | |
+00ca12c0 | set slots: member by id | |
+00ca3140 | route: closest point on the route | the nearest point and its neighbours, the projection (`0x00D909F0`), the cursor moved forward or back |
+00ca36d0 | set slots: all members | |
+00cac330 | set: done state 5 | |
+00cac9d0 | any pad input | any key of the table `DAT_018B5D80`, mouse buttons or the two flags |
+00cad030 | menu row map | 0 → 0, 2..6 → 3..7, else 1 |
+00cad390 | HUD may show | not in the prologue's event / pause state |
+00cad4b0 | screen x scale | width / 1280 |
+00cad4d0 | screen y scale | height / 720 |
+00cad4f0 | mouse x in layout space | from the cursor, windowed or full screen |
+00cad560 | mouse y in layout space | |
+00cae000 | UI part: start closing (A) | states 1 / 2 → 3 |
+00cae0a0 | UI part: start closing (B) | |

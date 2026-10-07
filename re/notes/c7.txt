@@ -1,0 +1,22 @@
+## Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+> Plain vector maths used by the area shapes and the cut jobs (closest points, separating-axis tests, planes). Kind 8 is the eight-point hull read from `Point0..7`; kind 7 a six-plane hull tested by `0x00D95C60`.
+00d909f0 | closest point on a segment | parameter clamped to 0..1 |
+00d90bf0 | closest point on a triangle | the vertex / edge / face regions |
+00d91800 | box against box overlap | separating axes of the two boxes (centre / half sizes) with an epsilon |
+00d91d90 | sphere touches oriented box | the squared distance `0x00D908F0` against r² |
+00d91dc0 | oriented box against plane | which side and whether it straddles |
+00d93a30 | plane record init | normal (0, 1, 0), d 0 |
+00d93a90 | plane from a point and a normal | d = n·p and the squared length of n |
+00d93b70 | project a point onto a plane | |
+00d93bd0 | eight-point hull: face normals | cross products of the edges of the bottom and top quads |
+00d93e70 | area hull (kind 8): read | `Point0..7`, then the normals |
+00d95490 | area sphere: contains a point (world) | |
+00d954d0 | area sphere: contains a point (in a frame) | |
+00d95780 | area shape: read by kind | 0 sphere … 8 hull |
+00d95ac0 | point on the inner side of a triangle's plane | |
+00d95c60 | area box (kind 7): contains a point | six face tests |
+00d95f80 | triangle normal | normalised; up when degenerate |
+00d96a00 | sphere against sphere | |
+00d99510 | plane from three points | |
+00d9fa80 | apply `0x00DE5B60` to the work at `+0xB0` (scale −1) | wrapper |
+00d9fab0 | apply `0x00DE4DC0` to the work at `+0xB0` | wrapper |
