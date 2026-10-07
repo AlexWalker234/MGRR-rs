@@ -430,6 +430,39 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00AEA9D0` | cRayArmor fade-out update | partial | (alpha fade 1/60 not) |
 | `0x00AEF570` | RayArmorDebris kick impulse | partial | (pieces dropped, impulse not) |
 | `0x00AEF4C0` | RayArmorDebris collision filter pairing | partial | `enemy/ray.rs` |
+| `0x00AE11F0` | BehaviorDatsu ride on the cut piece | partial | (enemy/cut.rs spine; cloth not) |
+| `0x00AE2430` | BehaviorDatsu glow EST 0 by kind | partial | (enemy/cut.rs) |
+| `0x00AE24F0` | BehaviorDatsu motion ids by kind | partial | (enemy/cut.rs) |
+| `0x00AE4160` | BehaviorDatsu motions 0001 / 0002 | partial | (enemy/cut.rs) |
+| `0x00AE4460` | BehaviorDatsu glow colour by kind | partial | (enemy/cut.rs) |
+| `0x00AE8B50` | BehaviorDatsu update dispatcher | partial | (states 0..2 in enemy/cut.rs; 0x00AE1C40 by the enemies pass) |
+| `0x00AE2910` | BehaviorBulletBase hit-record dispatch by kind | partial | (enemy/gun.rs, boss/missile.rs per kind) |
+| `0x00AE2C30` | bullet kind 0x17/0x18 setup with its own _col.hkx | partial | (not created by R-00's RAY) |
+| `0x00AE78B0` | bullet kinds 0x2F / 0x30 | partial | (sticky charge; creator not traced, not ported) |
+| `0x00AE8D70` | Em0200 route setup | partial | (RAY's set has no route) |
+| `0x00AE8DB0` | Em0200 position hook keeping +0x1CA0 / +0x1CB0 in step | partial | (tail chain not ported) |
+| `0x00AE8E00` | Em0200 position hook | partial | (as above) |
+| `0x00AE8E80` | Em0200 move hook | partial | (as above) |
+| `0x00AE9590` | feeds RAY's target distance to Raiden | partial | (0x00B74960; not ported) |
+| `0x00AE97A0` | stops the 18 barrage-mark effect slots | partial | (mark effects one-shot in the port) |
+| `0x00AE9FC0` | target-lost callback | partial | (vtable +0x388) |
+| `0x00AEA630` | armour debris hit: front / back mesh off, em0200_se_dmg_spark | partial | (not ported) |
+| `0x00AEA920` | cRayArmor wrapper of 0x00A8E5D0 | translated |  |
+| `0x00AEA9C0` | empty vtable slot | translated |  |
+| `0x00AEABE0` | fills debris ids 0x42200 | translated |  |
+| `0x00AEAC00` | RayArmorDebris start: mesh colours 1, collision pairing | partial |  |
+| `0x00AEACB0` | empty debris vtable slot | translated |  |
+| `0x00AEACC0` | debris vtable stub | translated |  |
+| `0x00AEACE0` | empty debris vtable slot | translated |  |
+| `0x00AEACF0` | empty debris vtable slot | translated |  |
+| `0x00AEAD00` | empty debris vtable slot | translated |  |
+| `0x00AEAD10` | debris collision group set | partial |  |
+| `0x00AEAD40` | fills debris ids 0x42200 | translated |  |
+| `0x00AEAE60` | Em0200 teardown | translated | (Rust drop) |
+| `0x00AEF850` | RayArmorDebris type getter | translated |  |
+| `0x00AEF860` | RayArmorDebris destructor | translated |  |
+| `0x00AF6B00` | Em0200 hit-record dispatch | partial | (vtable +0x19C; combat.rs) |
+| `0x00AFCFB0` | Em0200 late update: foot IK, beam attachment matrices | partial | (beams drawn by boss.rs) |
 
 ### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
 

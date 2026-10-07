@@ -3910,19 +3910,19 @@
 0x00ADFEE0	not started	
 0x00AE0150	not started	
 0x00AE0640	partial	
-0x00AE11F0	not started	
+0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
 0x00AE1C40	not started	
-0x00AE2430	not started	
-0x00AE24F0	not started	
-0x00AE2910	not started	
+0x00AE2430	partial	BehaviorDatsu glow EST 0 by kind (enemy/cut.rs)
+0x00AE24F0	partial	BehaviorDatsu motion ids by kind (enemy/cut.rs)
+0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
 0x00AE2BC0	partial	
-0x00AE2C30	not started	
+0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
 0x00AE4000	not started	
-0x00AE4160	not started	
+0x00AE4160	partial	BehaviorDatsu motions 0001 / 0002 (enemy/cut.rs)
 0x00AE4390	not started	
-0x00AE4460	not started	
+0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
 0x00AE45B0	not started	
 0x00AE4660	not started	
 0x00AE4860	not started	
@@ -3930,23 +3930,23 @@
 0x00AE4E30	not started	
 0x00AE4E70	partial	
 0x00AE5AD0	partial	
-0x00AE78B0	not started	
+0x00AE78B0	partial	bullet kinds 0x2F / 0x30 (sticky charge; creator not traced, not ported)
 0x00AE8970	partial	
-0x00AE8B50	not started	
+0x00AE8B50	partial	BehaviorDatsu update dispatcher (states 0..2 in enemy/cut.rs; 0x00AE1C40 by the enemies pass)
 0x00AE8D00	partial	RAY part-QTE glow stop (the glow on +0x1B10 is not drawn)
-0x00AE8D70	not started	
-0x00AE8DB0	not started	
-0x00AE8E00	not started	
-0x00AE8E80	not started	
+0x00AE8D70	partial	Em0200 route setup (RAY's set has no route)
+0x00AE8DB0	partial	Em0200 position hook keeping +0x1CA0 / +0x1CB0 in step (tail chain not ported)
+0x00AE8E00	partial	Em0200 position hook (as above)
+0x00AE8E80	partial	Em0200 move hook (as above)
 0x00AE8ED0	translated	RAY accepts event
 0x00AE8F30	translated	
 0x00AE9030	partial	RAY event filter for cuts 0x12..0x19
 0x00AE9080	translated	RAY parry kind
 0x00AE90B0	translated	empty vtable slot
 0x00AE93C0	not R-00	RAY player +0xD90 flags (only from unrequested actions)
-0x00AE9590	not started	
+0x00AE9590	partial	feeds RAY's target distance to Raiden (0x00B74960; not ported)
 0x00AE9670	translated	RAY attack result (parried / landed flags)
-0x00AE97A0	not started	
+0x00AE97A0	partial	stops the 18 barrage-mark effect slots (mark effects one-shot in the port)
 0x00AE97E0	translated	RAY hit bodies off by motion flags 0x32..0x34 (Ray::hurtbox_on)
 0x00AE9920	translated	RAY pattern mid
 0x00AE9A30	translated	RAY pattern far
@@ -3956,28 +3956,28 @@
 0x00AE9D70	translated	
 0x00AE9EA0	translated	
 0x00AE9FA0	translated	empty function
-0x00AE9FC0	not started	
+0x00AE9FC0	partial	target-lost callback (vtable +0x388)
 0x00AEA040	translated	empty function
 0x00AEA310	not R-00	plays 90c5 on a cut-arm object (em0201 not ported)
 0x00AEA390	not R-00	plays 90c6 on a cut-arm object (em0201 not ported)
 0x00AEA3C0	not R-00	plays 90c7 on a cut-arm object (em0201 not ported)
 0x00AEA4A0	translated	empty function
-0x00AEA630	not started	
+0x00AEA630	partial	armour debris hit: front / back mesh off, em0200_se_dmg_spark (not ported)
 0x00AEA8A0	partial	cRayArmor attach (armour debris rides RAY's bone in boss.rs)
-0x00AEA920	not started	
+0x00AEA920	translated	cRayArmor wrapper of 0x00A8E5D0
 0x00AEA930	partial	cRayArmor bone copy start (0x00ACF8B0)
-0x00AEA9C0	not started	
+0x00AEA9C0	translated	empty vtable slot
 0x00AEA9D0	partial	cRayArmor fade-out update (alpha fade 1/60 not)
-0x00AEABE0	not started	
-0x00AEAC00	not started	
-0x00AEACB0	not started	
-0x00AEACC0	not started	
-0x00AEACE0	not started	
-0x00AEACF0	not started	
-0x00AEAD00	not started	
-0x00AEAD10	not started	
-0x00AEAD40	not started	
-0x00AEAE60	not started	
+0x00AEABE0	translated	fills debris ids 0x42200
+0x00AEAC00	partial	RayArmorDebris start: mesh colours 1, collision pairing
+0x00AEACB0	translated	empty debris vtable slot
+0x00AEACC0	translated	debris vtable stub
+0x00AEACE0	translated	empty debris vtable slot
+0x00AEACF0	translated	empty debris vtable slot
+0x00AEAD00	translated	empty debris vtable slot
+0x00AEAD10	partial	debris collision group set
+0x00AEAD40	translated	fills debris ids 0x42200
+0x00AEAE60	translated	Em0200 teardown (Rust drop)
 0x00AEAFE0	partial	RAY pre-update (probe, walk mode, cooldowns, gauge; leg fade, proxy radius not)
 0x00AEBA00	translated	
 0x00AEBD10	translated	RAY walk think
@@ -3998,8 +3998,8 @@
 0x00AEDAA0	translated	
 0x00AEF4C0	partial	RayArmorDebris collision filter pairing
 0x00AEF570	partial	RayArmorDebris kick impulse (pieces dropped, impulse not)
-0x00AEF850	not started	
-0x00AEF860	not started	
+0x00AEF850	translated	RayArmorDebris type getter
+0x00AEF860	translated	RayArmorDebris destructor
 0x00AF0630	translated	RAY walk (route turn n/a: no route)
 0x00AF0AC0	translated	RAY shoulder missiles
 0x00AF1390	translated	RAY hop back
@@ -4018,7 +4018,7 @@
 0x00AF63A0	translated	RAY leg reactions
 0x00AF6520	partial	RAY arm stuck (steps 2..5 unreached in R-00)
 0x00AF6980	translated	RAY armless 0x36 (unit 0x10B; teleport in the QTE)
-0x00AF6B00	not started	
+0x00AF6B00	partial	Em0200 hit-record dispatch (vtable +0x19C; combat.rs)
 0x00AF6BF0	translated	RAY pattern near
 0x00AF6E90	partial	RAY startup (hit points, pools, eyes, walk mode; proxy and cloth not)
 0x00AF91B0	translated	RAY wait think (ray.rs think_wait)
@@ -4034,7 +4034,7 @@
 0x00AFB740	partial	RAY stomp effect 0xCE at the locator (not attached)
 0x00AFB7A0	partial	
 0x00AFC7E0	partial	RAY take hit (flinch layer 0xD1, _lreg layer change not)
-0x00AFCFB0	not started	
+0x00AFCFB0	partial	Em0200 late update: foot IK, beam attachment matrices (beams drawn by boss.rs)
 0x00AFD4E0	translated	RAY leap
 0x00AFDCF0	translated	RAY stomp R
 0x00AFE400	translated	RAY stomp L
