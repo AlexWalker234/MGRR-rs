@@ -41,3 +41,10 @@ Python can't open msys `/tmp` paths: write outputs under `/c/Users/...` or `re/`
 
 Rules stay: decompiler output is a reference only (CLAUDE.md §1.2), exe-only behaviour
 with inferred items marked, `MGRR_MUTE=1` and `timeout` on every game run.
+
+## Status `documented` (2026-10-07)
+
+Owner direction: decompile first, implement later. A function that is fully read and
+described in `docs/re/*.md` (behaviour, constants, callers, data layout) but not yet
+ported gets `tsv.py set documented "<area>" ADDR..`. It sits between `not started` and
+`partial`; porting turns it into `partial` / `translated`.
