@@ -119,6 +119,10 @@ pub mod action {
     pub const GRAB_THRUST: u32 = 0x30015;
     pub const GRAB_LUNGE: u32 = 0x30017;
     pub const GRAB_COUNTER: u32 = 0x3002A;
+    /// The counter throw (`0x004222A0`): Raiden thrown (his `0xED`, `Pl0010_92e0`
+    /// from this DAT), `0x5C` `em0020_92e0`, the damage of attack `0x2A` on
+    /// flag 56.
+    pub const COUNTER_THROW: u32 = 0x30019;
     /// The guard break (`0x40000`); a dodge out of it is `0x80000`.
     pub const GUARD_BROKEN: u32 = 0x40000;
 }
@@ -266,6 +270,13 @@ pub struct Grab {
 }
 
 impl Grab {
+    /// `0x30019` with Raiden's `0xED` (`0x00417E00`): his unit `0x185`
+    /// placed on Sam by its root (the exe only while its frame is below
+    /// 26), at its end the get-up `0xCD` (death `0xDB`).
+    pub fn counter_throw() -> Grab {
+        Grab { action: action::COUNTER_THROW, raiden_motions: &["Pl0010_92e0"], turn: false, get_up: 0xCD, damage_param: 0x2A, started: false, step: 0, prev_t: -1.0, track: String::new(), anchor: (Vec3::ZERO, 0.0) }
+    }
+
     /// `0x004213B0`: the grab Sam's attack `action` turns into, if any.
     pub fn of(action: u32) -> Option<Grab> {
         let (a, m, turn, up, p): (u32, &'static [&'static str], bool, u32, u32) = match action {
@@ -1138,14 +1149,16 @@ impl Sam {
     /// The handlers' invincibility (vt +0x220 `+0x8D8`, frames): the step
     /// `0x1000A` (`0x00423110`) 2 every frame and 10 on its first, the
     /// grabs (`0x00425270` / `0x004253F0`) 2 every frame, the dash
-    /// `0x3001A` (`0x004280D0`) 10 on its first frame, the wall leap
-    /// `0x30021` (`0x00429D20`) 2 every frame. DEVIATION: the dash's second
-    /// call (its step 2) and the wall leap's end at its step 0xD are not
-    /// mapped onto the port's steps (the leap is invincible throughout).
+    /// `0x3001A` (`0x004280D0`) 10 when its units `0xD` and `0xE` start,
+    /// the wall leap `0x30021` (`0x00429D20`) 2 every frame until its
+    /// landing unit `0x79`.
     fn invincibility(&mut self) {
         let v = match (self.action, self.step) {
             (action::STEP, 0) | (action::DASH, 0) => 10.0,
-            (action::STEP, _) | (action::GRAB_THRUST | action::GRAB_LUNGE | action::LEAP, _) => 2.0,
+            (action::STEP, _) | (action::GRAB_THRUST | action::GRAB_LUNGE, _) => 2.0,
+            // The exe's steps below 0xD: until the landing unit `0x79`
+            // starts (ours: step 11).
+            (action::LEAP, s) if s < 11 => 2.0,
             _ => return,
         };
         self.invuln = self.invuln.max(v);
@@ -1486,6 +1499,27 @@ impl Sam {
                     self.set_wait();
                 }
             }
+            action::COUNTER_THROW => {
+                // `0x004222A0`: in R-00 faced 0 or π by where he stands
+                // (`+0x58` z: before the finish −62, after 0), unit `0x5C`;
+                // at its end the battle wait (the guard stance with `+0x1370`,
+                // which R-00 never sets).
+                if self.step == 0 {
+                    let z = self.body.pos.z;
+                    let pi = std::f32::consts::PI;
+                    if !self.ending {
+                        self.yaw = if z > -62.0 { 0.0 } else { pi };
+                    } else if z > 0.0 {
+                        self.yaw = 0.0;
+                    } else if z < 0.0 {
+                        self.yaw = pi;
+                    }
+                    self.play(0x5C, 2.0 / 60.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::WAIT);
+                }
+            }
             action::GRAB_COUNTER => match self.step {
                 // `0x00430500`.
                 0 => {
@@ -1530,6 +1564,7 @@ impl Sam {
             }
             1 if self.finished() => {
                 self.play(0x0E, 0.2);
+                self.invuln = self.invuln.max(10.0);
                 let from = self.body.pos;
                 let d = Vec3::new(to.x - from.x, 0.0, to.z - from.z);
                 let stop = (d.length() - 1.5).max(0.0);
@@ -1587,7 +1622,24 @@ impl Sam {
     /// grab `0x200004` (hit points below `+0x12B8`: R-00 holds 3000) and the
     /// counter grabs `0x30019` (`0x10000F` steps 2..3, kinds 0x4A..0x4D
     /// above Easy; Raiden's message 0x1B not ported).
-    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> super::em0010::HitOutcome {
+    ///
+    /// The counter throw (`0x30019`): above Easy, outside his counter
+    /// `0x30029` and his reactions (`+0x6B8`, set by the `0x4000x`
+    /// handlers), Raiden's kinds 0x4A..0x4D (`+0x2C` attacks 0x56 / 0x58 /
+    /// 0x59 / 0x64) make Raiden take message 0x1B (his action `0xED`) and
+    /// Sam throw him; no damage, nothing relayed. The result word is 1 after
+    /// any other blow.
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> super::em0010::HitReply {
+        let o = self.on_hit_inner(hit, dir);
+        let word = match o {
+            super::em0010::HitOutcome::Ignored => None,
+            _ if self.grab.as_ref().is_some_and(|g| g.action == action::COUNTER_THROW && !g.started) => None,
+            _ => Some(1),
+        };
+        super::em0010::HitReply { outcome: o, word }
+    }
+
+    fn on_hit_inner(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> super::em0010::HitOutcome {
         use super::em0010::HitOutcome;
         if matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || self.invuln > 0.0 || self.flag(9) {
             return HitOutcome::Ignored;
@@ -1596,6 +1648,13 @@ impl Sam {
             self.hit_stop = f32::from(hit.stop);
         }
         self.invuln = 2.0;
+        let in_reaction = self.action & 0xFFFF_0000 == 0x40000;
+        if self.difficulty > 0 && self.action != action::COUNTER_C && !in_reaction && matches!(hit.kind, 0x4A..=0x4D) && self.grab.is_none() {
+            self.grab = Some(Grab::counter_throw());
+            self.request(action::COUNTER_THROW);
+            info!("Sam: counter throw (kind {:#x})", hit.kind);
+            return HitOutcome::Blocked;
+        }
         let heavy = hit.f90 & 0x8000 != 0 || matches!(hit.kind, 0x55 | 0x57);
         if hit.f90 & 0x200_0000 != 0 && !heavy {
             self.caution = Caution::Battle;

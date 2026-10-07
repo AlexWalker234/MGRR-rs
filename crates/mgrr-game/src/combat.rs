@@ -488,8 +488,16 @@ pub fn resolve(
             for s in r.take_hit(damage, &part) {
                 queue.post(s, enemy.object, now);
             }
-        } else if brain.raiden_hit(&hit, dir, heavy, bone) == crate::enemy::em0010::HitOutcome::Blocked {
-            debug!("{:?} #{} blocked attack {no:#x}", enemy.class, enemy.index);
+        } else {
+            // `0x00BDA310`'s `+0x27D0`: the victim's result word.
+            let energy = ctl.energy.prologue || ctl.energy.total() > 0.0;
+            let reply = brain.raiden_hit(&hit, dir, heavy, bone, energy);
+            // The Raiden side (+0x27D0, the specials' hold 0x27A / 0x27B)
+            // reads `reply.word`; not stored here.
+            trace!("{:?} #{} attack {no:#x} kind {:#x}: {:?}, result word {:x?}", enemy.class, enemy.index, hit.kind, reply.outcome, reply.word);
+            if reply.outcome == crate::enemy::em0010::HitOutcome::Blocked {
+                debug!("{:?} #{} blocked attack {no:#x}", enemy.class, enemy.index);
+            }
         }
         combat.stats.hits_given += 1;
         if let Some(a) = audio.as_ref() {
@@ -574,7 +582,7 @@ pub fn resolve(
         }
     }
     for (e, no, spec, from, at) in taken {
-        let (rec, is_ray, diff) = enemies.get(e).ok().map_or((None, false, 1), |(_, en, b, _, _)| (b.params().get(no).copied(), en.class == Class::Ray, b.ray().map_or(1, |r| r.difficulty)));
+        let (rec, is_ray, diff) = enemies.get(e).ok().map_or((None, false, 1), |(_, en, b, _, _)| (b.params().by_key(no).copied(), en.class == Class::Ray, b.ray().map_or(1, |r| r.difficulty)));
         // `AtkPower` (the battle parameter's first int; the fourth is
         // `HitStopTime`, `0x00D75D00`); the reaction comes from the class's
         // hit record (`crate::enemy::hits`, `player::damage`).
@@ -583,13 +591,13 @@ pub fn resolve(
         let damage = enemies
             .get(e)
             .ok()
-            .and_then(|(_, _, b, _, _)| crate::enemy::assets::param_damage(b.params(), no, u32::from(ctl.difficulty)))
+            .and_then(|(_, _, b, _, _)| crate::enemy::assets::param_attack(b.params(), no, u32::from(ctl.difficulty)))
             .or(rec.map(|r| r.ints[0]))
             .unwrap_or(60)
             .max(1);
         // RAY's blows: the difficulty's damage.
         let damage = if is_ray {
-            enemies.get(e).ok().and_then(|(_, _, b, _, _)| crate::enemy::assets::param_damage(b.params(), no, diff)).unwrap_or(crate::enemy::ray::DEFAULT_DAMAGE).max(1)
+            enemies.get(e).ok().and_then(|(_, _, b, _, _)| crate::enemy::assets::param_attack(b.params(), no, diff)).unwrap_or(crate::enemy::ray::DEFAULT_DAMAGE).max(1)
         } else {
             damage
         };

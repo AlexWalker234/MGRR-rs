@@ -1,5 +1,6 @@
 //! Raiden's side of Sam's grabs (`Pl0000` actions `0xF0` / `0xF1` / `0xF7`:
-//! `0x00419ED0`, `0x0041A0D0`, `0x0041C230`).
+//! `0x00419ED0`, `0x0041A0D0`, `0x0041C230`) and his counter throw (`0xED`,
+//! `0x00417E00`).
 //!
 //! Sam's hit hook (`0x004213B0`) turns his thrust, lunge and counter into the
 //! grabs `0x30015` / `0x30017` / `0x3002A` (`em0020::Grab`). Raiden then plays
@@ -84,11 +85,12 @@ pub fn sam_grabs(
             // search it from its start.
             if g.track != t.name {
                 g.track = t.name.clone();
-                g.prev_t = if t.name.contains("92b0") || t.name.contains("92c0") || t.name.contains("a64") { 0.0 } else { -1.0 };
+                g.prev_t = if t.name.contains("92b0") || t.name.contains("92c0") || t.name.contains("92e0") || t.name.contains("a64") { 0.0 } else { -1.0 };
             }
             let crossed = t.seq.flags.iter().any(|w| w.flag1 & (1 << 24) != 0 && w.end >= g.prev_t && w.start <= now_t && now_t >= g.prev_t);
             if crossed && g.prev_t >= 0.0 {
-                let damage = s.params.get(g.damage_param).map_or(100, |r| r.ints[0].max(1));
+                // `0x00AC8520`: by the `+0x2C` key, by difficulty.
+                let damage = super::assets::param_attack(&s.params, g.damage_param, s.difficulty).unwrap_or(100).max(1);
                 ctl.hp = (ctl.hp - damage).max(if ctl.undying { 1 } else { 0 });
                 ctl.life = ctl.hp as f32 / crate::player::controller::MAX_HP as f32;
                 queue.post("core_se_dmg_slash", crate::player::PLAYER_OBJECT, clock.seconds());

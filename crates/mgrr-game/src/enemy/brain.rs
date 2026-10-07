@@ -230,15 +230,18 @@ impl Brain {
     /// the soldiers' handler `Em0010_onHit` reads the whole record; the
     /// others take its damage and level (`heavy`: the old strong-blow
     /// rule they still use).
-    /// `bone` = the bone of the hit body the blow touched.
-    pub fn raiden_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, heavy: bool, bone: i16) -> em0010::HitOutcome {
+    /// `bone` = the bone of the hit body the blow touched; `energy` =
+    /// Raiden's energy is usable (`0x00BDA170`: the prologue's single gauge,
+    /// or energy left). The reply's `word` is what the handler relays back
+    /// to Raiden (his `+0x27D0`, `0x00BDA310`); RAY's is not traced (`None`).
+    pub fn raiden_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, heavy: bool, bone: i16, energy: bool) -> em0010::HitReply {
         match self {
-            Brain::Soldier(s) => s.on_hit(hit, dir),
-            Brain::Gekko(g) => g.on_hit(hit, dir, em0030::hit_part(bone)),
+            Brain::Soldier(s) => s.on_hit(hit, dir, energy),
+            Brain::Gekko(g) => g.on_hit(hit, dir, em0030::hit_part(bone), energy),
             Brain::Sam(s) => s.on_hit(hit, dir),
             _ => {
                 self.take_hit(hit.damage.max(1), i32::from(hit.level), dir, heavy);
-                em0010::HitOutcome::Hit
+                em0010::HitReply { outcome: em0010::HitOutcome::Hit, word: None }
             }
         }
     }

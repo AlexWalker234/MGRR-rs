@@ -255,6 +255,16 @@ pub mod table {
     pub const COUNTER_SLASH: u32 = 0x48C;
 }
 
+/// What a class's handler did with one of Raiden's blows, and the result
+/// word it relays back to him (vt +0x198 → Raiden's hit callback
+/// `0x00BDA310`, which stores it in his `+0x27D0`); `None` when the
+/// handler relays nothing (ignored kinds, invincibility, grabs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HitReply {
+    pub outcome: HitOutcome,
+    pub word: Option<u32>,
+}
+
 /// What `Soldier::on_hit` did with a blow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HitOutcome {
@@ -525,6 +535,8 @@ pub struct Soldier {
     vanish: Option<f32>,
     /// `0x00B345B0`'s death spark and sound, to post on the next tick.
     die_fx: bool,
+    /// The last blow's result word (`HitReply::word`).
+    word: u32,
     /// `+0xDD4` bit 22, "the target point is straight ahead" (`0x00B3FF10`,
     /// every frame from `0x00B50E00`): the thinks turn, strafe for a lost
     /// target and walk off only while it is set; else they run to it.
@@ -661,6 +673,7 @@ impl Soldier {
             push: Vec3::ZERO,
             vanish: None,
             die_fx: false,
+            word: 0,
             direct: true,
         };
         s.ammo = s.magazine();
@@ -2310,9 +2323,27 @@ impl Soldier {
     /// `0x54`: no record of Raiden's carries them), `0xA0007`, the
     /// `0x110000` / `+0x13A8` guard breaks (nothing of the port requests
     /// `0x110000`).
-    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> HitOutcome {
+    ///
+    /// The result word (`local_4`, `HitReply`): 1; `+0x8C` bit 0x10000 (the
+    /// cut flag) adds 0x40 when Raiden's energy is usable (`0x00BDA170`,
+    /// `energy`); `+0x8C` 0x8000 or kind 0x92 turn 0x40 into 0x20; a rolled
+    /// guard is 2; the lift `0xA0014` adds 0x20000 (0x20040 with the cut
+    /// flag); death adds 0x80.
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, energy: bool) -> HitReply {
+        let o = self.on_hit_inner(hit, dir, energy);
+        HitReply { outcome: o, word: if o == HitOutcome::Ignored { None } else { Some(self.word) } }
+    }
+
+    fn on_hit_inner(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, energy: bool) -> HitOutcome {
         if !self.alive() || self.invuln > 0.0 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) {
             return HitOutcome::Ignored;
+        }
+        self.word = 1;
+        if hit.f8c & 0x1_0000 != 0 && energy {
+            self.word |= 0x40;
+        }
+        if hit.f8c & 0x8000 != 0 || hit.kind == 0x92 {
+            self.word = (self.word & !0x40) | 0x20;
         }
         // The intake (`0x00B5CCC0`) clears `+0xDD4` bit 0x8000000; a level
         // above 5 sets it.
@@ -2383,6 +2414,7 @@ impl Soldier {
         if self.hp < 1 {
             self.hp = 0;
             self.dying = true;
+            self.word |= 0x80;
             if !datsu {
                 self.death_kind = self.rng.int(0, 2);
                 self.request(action::DEATH);
@@ -2447,9 +2479,11 @@ impl Soldier {
         if matches!(hit.kind, 0x4B | 0x4C) {
             if guard {
                 self.request(action::GUARD);
+                self.word = 2;
             } else {
                 self.stagger = 8;
                 self.request(action::LIFTED);
+                self.word |= if hit.f8c & 0x1_0000 != 0 && energy { 0x2_0040 } else { 0x2_0000 };
             }
         }
         if cur != action::DOWN_UP && hit.f8c & 0x800 != 0 {
@@ -2469,6 +2503,7 @@ impl Soldier {
         }
         if guard && matches!(hit.kind, 0x4A | 0x10 | 0x30 | 0x32..=0x35) {
             self.request(action::GUARD);
+            self.word = 2;
         }
         // Open to the Zandatsu: reeling again, unless the record throws it.
         if datsu {
