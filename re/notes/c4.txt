@@ -1,0 +1,82 @@
+## UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+> The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 0..9 choosing the shader set, blend by `+0x70`), the `cUICtrl` node trees (colour × the global UI colour, nodes under alpha 1/255 skipped) and the HUD layout slot table (`0x00CE0370`, one slot set per mode; the prologue picks sets 3 / 4). Pointer input goes through the UI hit lists (`cUIHitData`, collision records added / found by id).
+00cae180 | UI part: may show | from the global UI flags |
+00caeec0 | set three fields | |
+00caef00 | UI prim buffer: allocate | |
+00caefd0 | UI prim buffer: allocate (2) | |
+00caf060 | UI quad build | 4 vertices and 6 indices from a rect, the UV rotated by modes 1..4 |
+00cb2250 | button icon index by pad type | maps a button to its icon for the current pad type |
+00cb3870 | ContentCheck vt+0x10 | |
+00cb3890 | LostDevice frame vt+0x8 | |
+00cb3c20 | free two buffers | |
+00cb5f10 | set dirty flag | |
+00cb6470 | set dirty flag (2) | |
+00cb68b0 | set dirty flags | |
+00cb6d30 | set dirty flags (2) | |
+00cb74a0 | object id is RAY or a 0x405xx boss part | ids 0x20200..0x20203, 0x2020x, 0x21020 or 0x40500..0x40502 |
+00cb7a40 | HUD record table: clear | up to 6 records at `DAT_01DC4290` |
+00cb7a60 | HUD record table: add | |
+00cb7ae0 | HUD value: set | change counter bumped when it differs |
+00cb8bf0 | HUD value: set (2) | |
+00cbac80 | 16-slot accumulator | |
+00cbb410 | 20-slot request table: add | |
+00cbc8f0 | QTE button prompt: show | the prompt record (`DAT_01DC1274`) with the button mask (`DAT_018B56B0`) |
+00cbc9c0 | QTE button prompt: hide | |
+00cbd9f0 | alert display: reset | |
+00cc1250 | message queue: push | 9 slots |
+00cc5800 | allocate n records of 0x28 | |
+00cc6430 | clamp RGBA to 0..1 | |
+00cc7640 | cUICtrl: release | |
+00cc8370 | binary search of 0x40-byte records | | middleware
+00cc9000 | load a UI id file | `%s%04x.uid` by the package table `0x018B3A30` |
+00cc90d0 | input mode detection | pad or mouse: a stick past 600 or a key switches to pad, mouse motion to mouse; repeat counters 10 / 13 |
+00cca770 | cUIWork destructor | |
+00cca790 | UI colour × the global colours | |
+00ccaa70 | cUIPrimWorkBase constructor | |
+00ccab70 | cUIPrimWorkBase destructor | |
+00ccabb0 | cUIPrimWork: set matrix and mode | |
+00ccaca0 | UI draw mode 0: base shader setup | |
+00ccade0 | UI draw mode 1: shader setup | |
+00ccaf10 | UI draw mode 2: shader setup | |
+00ccb030 | UI draw mode 3: shader setup | |
+00ccb150 | UI draw mode 4: shader setup | |
+00ccb270 | UI draw mode 5: custom object shader setup | |
+00ccb410 | UI draw mode 6: lit shader setup | |
+00ccb5c0 | UI draw mode 7: shader setup | |
+00ccb700 | UI draw mode 8: shader setup | |
+00ccb840 | UI draw mode 9: grid texture setup | textures `0x484B51B5` / `0x3F4C6123` |
+00ccba80 | cUIPrimWork: draw | blend mode by `+0x70`, the render targets, the mode's shader setup, then the quads |
+00ccdda0 | layout: play a state | |
+00cce830 | ContentCheck vt+0xC: draw | |
+00cd0060 | UI work init | |
+00cd2a30 | cEffectDatsuDisp destructor | |
+00cd4530 | object register (32 slots) | objects of id 0x31013 |
+00cd4630 | object unregister (32 slots) | |
+00cde410 | cCustomObjCtrlManager destructor | |
+00cdeec0 | play states on the nodes | |
+00ce0370 | HUD layout slot table per mode | fills the slot set for a HUD mode (positions, parts); in the prologue sets 3 / 4 |
+00ce12e0 | HUD layout: mode 0xE | calls `0x00CE0370` with 0xE |
+00ce4290 | UI draw list ordering | 28 layers |
+00ce4c10 | cCustomObjCtrlManager destructor (2) | |
+00ce4c50 | UI part vt+4: state machine | open / shown / closing / closed |
+00ceaa00 | UI hit data: release | |
+00ceaa60 | UI hit data: release (2) | |
+00cecda0 | cEffectDatsuDispParts vt+8 | |
+00cecdd0 | cEffectDatsuDispParts vt+0x14 | after 5 frames shows / hides its states |
+00cf5a90 | list append (12-byte) | | middleware
+00cf6af0 | cUICtrl destructor | |
+00cf6b20 | cUICtrl: draw the nodes | node colours × the parent's, nodes under alpha 1/255 skipped, the mask modes |
+00cf72d0 | mouse delta clamp | to 0.05 when `DAT_01BEA084` bit 0x800 |
+00cfd090 | UI hit: lookup | |
+00cfd440 | cUIHitData constructor | |
+00cfd4b0 | UI collision list: add | |
+00cfd730 | UI collision list: find | |
+00cfd830 | UI collision list: find (2) | |
+00cfd880 | UI collision list: add (2) | |
+00d0b8e0 | destructor | |
+00d120a0 | destructor (2) | |
+00d120f0 | UI hit area: register | |
+00d12710 | UI cursor hit record | the cursor against the areas, the hit recorded |
+00d12e40 | cUIHitData destructor | |
+00d1e000 | UI hit nodes: register | nodes of type 9 |
+00d20c90 | UI hit list: process | |

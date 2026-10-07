@@ -1789,3 +1789,175 @@ The lock-target list holds 0x70-byte records (`+8` bit 0 active, bit 2 off, `+0x
 | `0x00C6A9A0` | path walker init | 190 |  |  | documented |
 | `0x00C6AA60` | path walker reset | 85 |  |  | documented |
 | `0x00C6AB00` | path walker: distance² to the current node | 58 |  | −1 without one | documented |
+
+### Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+The path graph (`+0x30` nodes of 6 words, mask `+0x118` by layer, node radius `+0x10`) and its A* search (0x500-node heap, 0x30-byte nodes at `+0x8C10`, path length ≤ 4 kept per step) drive the soldiers' and Gekkos' route walks (`0x00C70800` advances, `waypoint1` / `waypoint2` / `ChkNodeSkip` rays). The phase flag sets are bit arrays behind a lock (`0x00C81E40` = set a phase flag).
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00C6AB70` | path walker: planar distance² to the current node | 44 |  | −1 without one | documented |
+| `0x00C6B9B0` | path graph: node containing a point | 236 |  | an enabled node of the layer whose radius contains it within 1 m height; else the nearest | documented |
+| `0x00C6BAA0` | path graph: node ahead containing a point | 325 |  | as above, only nodes in front of a plane | documented |
+| `0x00C6C440` | path search: run | 734 |  | A* from the start node to the goal over links not masked out, cost by edge (×`+0x20` on flagged links), heuristic the straight distance; finishes with the node list, or stops after 4 steps (partial) | documented |
+| `0x00C6C720` | path search: request | 301 |  | from a walker's settings (`+0x844..+0x854`) starts the search and marks it done (state 3) | documented |
+| `0x00C6C8F0` | path walker: at the last node | 86 |  | the search is done and the index is the last | documented |
+| `0x00C6C950` | path walker: start probe | 348 |  | finds the start node and casts `waypoint1` (0.1 m above) to it | documented |
+| `0x00C6D930` | path graph: lower bound by id | 85 |  |  | middleware |
+| `0x00C6E0B0` | path graph: nodes of a layer | 94 |  |  | documented |
+| `0x00C6E510` | path search: immediate | 380 |  | runs a whole search on the stack | documented |
+| `0x00C6EAF0` | list erase | 103 |  |  | middleware |
+| `0x00C6EC10` | list erase (2) | 103 |  |  | middleware |
+| `0x00C6ED60` | `cFixedList<tC>::insert` | 144 |  |  | middleware |
+| `0x00C6EDF0` | `cFixedList<tC>::insert` (2) | 144 |  |  | middleware |
+| `0x00C6F6E0` | path manager: free search slot | 118 |  |  | documented |
+| `0x00C6FCB0` | path graph: node by id (enabled) | 106 |  |  | documented |
+| `0x00C70560` | path manager: request a path | 457 |  | takes a free search; without one queues the walker and searches at once; returns the search | documented |
+| `0x00C70730` | path walker: set start / goal | 196 |  | releases the old search, requests a new one (0x200 nodes) | documented |
+| `0x00C70800` | path walker: next node | 230 |  | advances along the found nodes, the next node and its link; the skip ray released | documented |
+| `0x00C70CA0` | path walker: skip probe | 270 |  | a `ChkNodeSkip` ray from the position to the node after next (radius `+0x860`) | documented |
+| `0x00C70DB0` | path walker: turn-back skip | 465 |  | the next node is behind (cosine below −0.85) → advance | documented |
+| `0x00C70F90` | path walker: off the nodes | 160 |  | not inside the current / previous / next node | documented |
+| `0x00C72330` | path manager: run a queued walker | 136 |  |  | documented |
+| `0x00C72F00` | path manager: release a search | 262 |  |  | documented |
+| `0x00C73010` | path manager: cancel a walker | 163 |  |  | documented |
+| `0x00C730C0` | path walker: reset | 150 |  |  | documented |
+| `0x00C73380` | path walker: end probe | 719 |  | the `waypoint2` ray from the goal (0.25 m up); steep hits (normal y < 0.86) drop the node; then starts the search | documented |
+| `0x00C76330` | sound table: event of an object (A) | 95 |  | the current table (`DAT_01DBD1A0`) entry's first event when enabled | documented |
+| `0x00C76390` | sound table: event of an object (B) | 95 |  | the second event | documented |
+| `0x00C763F0` | sound table: bone of an object | 78 |  | (`DAT_01DBD188`), `0xFFFF` when absent | documented |
+| `0x00C76440` | collision sound record | 142 |  | fills a sound request from a contact (`0x009EC4B0`) | documented |
+| `0x00C76DB0` | collision sound: play by object | 105 |  |  | documented |
+| `0x00C76E20` | contact list: first body | 62 |  |  | documented |
+| `0x00C76E60` | record init (13 words) | 49 |  |  | documented |
+| `0x00C76EA0` | matrix record init | 84 |  | identity | documented |
+| `0x00C76F00` | record clear (12 words) | 42 |  |  | documented |
+| `0x00C76F30` | contact: owner, material, bone | 108 |  |  | documented |
+| `0x00C76FA0` | contact: first body of a shape | 31 |  |  | documented |
+| `0x00C76FC0` | collision sound: post at a contact | 113 |  | the sound system's position helpers and the event | documented |
+| `0x00C77040` | collision sound: post (2) | 114 |  |  | documented |
+| `0x00C770C0` | collision sound: object A | 237 |  | the table's bone and event (`0x00E5E130`) | documented |
+| `0x00C771B0` | collision sound: object B | 241 |  | (`0x00E5E170`) | documented |
+| `0x00C81B30` | flag set: set bit | 71 |  | under the lock | documented |
+| `0x00C81C60` | flag set: test bit | 38 |  |  | documented |
+| `0x00C81DD0` | flag set: test bit (2) | 38 |  |  | documented |
+| `0x00C81E40` | phase flag: set | 71 |  |  | documented |
+| `0x00C81FB0` | flag set: load | 129 |  | reads up to 10 words from the save block (`0x009C44E0(1)`) | documented |
+| `0x00C82240` | flag set: set bit (3) | 71 |  |  | documented |
+| `0x00C82550` | flag set: set bit (4) | 71 |  |  | documented |
+| `0x00C826D0` | flag set: restore | 124 |  | copies four saved words (`DAT_01B77DE4..`) back when the set has fewer than 10 | documented |
+| `0x00C82950` | flag set: set bit (5) | 71 |  |  | documented |
+| `0x00C82AD0` | flag set: restore (2) | 124 |  | from `DAT_01B77DF4..` | documented |
+| `0x00C9DA40` | route cursor init | 31 |  |  | documented |
+| `0x00C9DA70` | route cursor: next | 49 |  | wraps; backwards when reversed | documented |
+| `0x00C9DB20` | route cursor: point flag | 63 |  | bit n of the point's word `+0xC` | documented |
+| `0x00C9DB60` | route cursor: arrival flag | 119 |  | bit n of the previous point's `+0xE` | documented |
+| `0x00C9E380` | set slot: entity | 37 |  | the slot's entity when used (16 slots of 0x660) | documented |
+| `0x00C9E690` | set slots: living count | 71 |  |  | documented |
+| `0x00C9E8B0` | set slot: member handle | 46 |  |  | documented |
+| `0x00C9EA70` | set slot: handle when active | 52 |  |  | documented |
+| `0x00C9EAB0` | set slot: clear a member | 76 |  |  | documented |
+| `0x00C9EB80` | set slot: extra record | 34 |  |  | documented |
+| `0x00C9EFC0` | set slot: member value | 62 |  |  | documented |
+| `0x00C9F000` | set slot: mark a member | 81 |  |  | documented |
+| `0x00CA01F0` | route: point position | 235 |  | in the route's object / bone frame unless flagged world | documented |
+| `0x00CA02E0` | route: nearest point | 134 |  |  | documented |
+| `0x00CA03B0` | route cursor: position | 60 |  |  | documented |
+| `0x00CA12C0` | set slots: member by id | 106 |  |  | documented |
+| `0x00CA3140` | route: closest point on the route | 687 |  | the nearest point and its neighbours, the projection (`0x00D909F0`), the cursor moved forward or back | documented |
+| `0x00CA36D0` | set slots: all members | 162 |  |  | documented |
+| `0x00CAC330` | set: done state 5 | 35 |  |  | documented |
+| `0x00CAC9D0` | any pad input | 82 |  | any key of the table `DAT_018B5D80`, mouse buttons or the two flags | documented |
+| `0x00CAD030` | menu row map | 69 |  | 0 → 0, 2..6 → 3..7, else 1 | documented |
+| `0x00CAD390` | HUD may show | 67 |  | not in the prologue's event / pause state | documented |
+| `0x00CAD4B0` | screen x scale | 20 |  | width / 1280 | documented |
+| `0x00CAD4D0` | screen y scale | 20 |  | height / 720 | documented |
+| `0x00CAD4F0` | mouse x in layout space | 105 |  | from the cursor, windowed or full screen | documented |
+| `0x00CAD560` | mouse y in layout space | 106 |  |  | documented |
+| `0x00CAE000` | UI part: start closing (A) | 48 |  | states 1 / 2 → 3 | documented |
+| `0x00CAE0A0` | UI part: start closing (B) | 48 |  |  | documented |
+
+### UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 0..9 choosing the shader set, blend by `+0x70`), the `cUICtrl` node trees (colour × the global UI colour, nodes under alpha 1/255 skipped) and the HUD layout slot table (`0x00CE0370`, one slot set per mode; the prologue picks sets 3 / 4). Pointer input goes through the UI hit lists (`cUIHitData`, collision records added / found by id).
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00CAE180` | UI part: may show | 272 |  | from the global UI flags | documented |
+| `0x00CAEEC0` | set three fields | 24 |  |  | documented |
+| `0x00CAEF00` | UI prim buffer: allocate | 129 |  |  | documented |
+| `0x00CAEFD0` | UI prim buffer: allocate (2) | 140 |  |  | documented |
+| `0x00CAF060` | UI quad build | 1102 |  | 4 vertices and 6 indices from a rect, the UV rotated by modes 1..4 | documented |
+| `0x00CB2250` | button icon index by pad type | 180 |  | maps a button to its icon for the current pad type | documented |
+| `0x00CB3870` | ContentCheck vt+0x10 | 11 | ContentCheckFrameBase[10] ContentCheckWindowBase[10] … |  | documented |
+| `0x00CB3890` | LostDevice frame vt+0x8 | 66 | ContentCheckFrameBase[8] ContentCheckWindowBase[8] … |  | documented |
+| `0x00CB3C20` | free two buffers | 71 |  |  | documented |
+| `0x00CB5F10` | set dirty flag | 12 |  |  | documented |
+| `0x00CB6470` | set dirty flag (2) | 12 |  |  | documented |
+| `0x00CB68B0` | set dirty flags | 132 |  |  | documented |
+| `0x00CB6D30` | set dirty flags (2) | 69 |  |  | documented |
+| `0x00CB74A0` | object id is RAY or a 0x405xx boss part | 94 |  | ids 0x20200..0x20203, 0x2020x, 0x21020 or 0x40500..0x40502 | documented |
+| `0x00CB7A40` | HUD record table: clear | 25 |  | up to 6 records at `DAT_01DC4290` | documented |
+| `0x00CB7A60` | HUD record table: add | 76 |  |  | documented |
+| `0x00CB7AE0` | HUD value: set | 161 |  | change counter bumped when it differs | documented |
+| `0x00CB8BF0` | HUD value: set (2) | 109 |  |  | documented |
+| `0x00CBAC80` | 16-slot accumulator | 152 |  |  | documented |
+| `0x00CBB410` | 20-slot request table: add | 108 |  |  | documented |
+| `0x00CBC8F0` | QTE button prompt: show | 202 |  | the prompt record (`DAT_01DC1274`) with the button mask (`DAT_018B56B0`) | documented |
+| `0x00CBC9C0` | QTE button prompt: hide | 155 |  |  | documented |
+| `0x00CBD9F0` | alert display: reset | 31 |  |  | documented |
+| `0x00CC1250` | message queue: push | 78 |  | 9 slots | documented |
+| `0x00CC5800` | allocate n records of 0x28 | 123 |  |  | documented |
+| `0x00CC6430` | clamp RGBA to 0..1 | 149 |  |  | documented |
+| `0x00CC7640` | cUICtrl: release | 249 |  |  | documented |
+| `0x00CC8370` | binary search of 0x40-byte records | 102 |  |  | middleware |
+| `0x00CC9000` | load a UI id file | 201 |  | `%s%04x.uid` by the package table `0x018B3A30` | documented |
+| `0x00CC90D0` | input mode detection | 262 |  | pad or mouse: a stick past 600 or a key switches to pad, mouse motion to mouse; repeat counters 10 / 13 | documented |
+| `0x00CCA770` | cUIWork destructor | 31 | cUIWork[0] |  | documented |
+| `0x00CCA790` | UI colour × the global colours | 238 |  |  | documented |
+| `0x00CCAA70` | cUIPrimWorkBase constructor | 235 |  |  | documented |
+| `0x00CCAB70` | cUIPrimWorkBase destructor | 53 | cUIPrimWorkBase[0] |  | documented |
+| `0x00CCABB0` | cUIPrimWork: set matrix and mode | 81 |  |  | documented |
+| `0x00CCACA0` | UI draw mode 0: base shader setup | 305 |  |  | documented |
+| `0x00CCADE0` | UI draw mode 1: shader setup | 274 |  |  | documented |
+| `0x00CCAF10` | UI draw mode 2: shader setup | 274 |  |  | documented |
+| `0x00CCB030` | UI draw mode 3: shader setup | 274 |  |  | documented |
+| `0x00CCB150` | UI draw mode 4: shader setup | 273 |  |  | documented |
+| `0x00CCB270` | UI draw mode 5: custom object shader setup | 414 |  |  | documented |
+| `0x00CCB410` | UI draw mode 6: lit shader setup | 427 |  |  | documented |
+| `0x00CCB5C0` | UI draw mode 7: shader setup | 317 |  |  | documented |
+| `0x00CCB700` | UI draw mode 8: shader setup | 317 |  |  | documented |
+| `0x00CCB840` | UI draw mode 9: grid texture setup | 568 |  | textures `0x484B51B5` / `0x3F4C6123` | documented |
+| `0x00CCBA80` | cUIPrimWork: draw | 1411 | cUIPrimWorkBase[4] cUIPrimWorkFan[4] … | blend mode by `+0x70`, the render targets, the mode's shader setup, then the quads | documented |
+| `0x00CCDDA0` | layout: play a state | 79 |  |  | documented |
+| `0x00CCE830` | ContentCheck vt+0xC: draw | 219 | ContentCheckFrameBase[c] ContentCheckWindowBase[c] … |  | documented |
+| `0x00CD0060` | UI work init | 62 |  |  | documented |
+| `0x00CD2A30` | cEffectDatsuDisp destructor | 71 | cEffectDatsuDisp[0] |  | documented |
+| `0x00CD4530` | object register (32 slots) | 242 |  | objects of id 0x31013 | documented |
+| `0x00CD4630` | object unregister (32 slots) | 105 |  |  | documented |
+| `0x00CDE410` | cCustomObjCtrlManager destructor | 63 | cEffectDatsuDispParts[0] |  | documented |
+| `0x00CDEEC0` | play states on the nodes | 91 |  |  | documented |
+| `0x00CE0370` | HUD layout slot table per mode | 3773 |  | fills the slot set for a HUD mode (positions, parts); in the prologue sets 3 / 4 | documented |
+| `0x00CE12E0` | HUD layout: mode 0xE | 10 |  | calls `0x00CE0370` with 0xE | documented |
+| `0x00CE4290` | UI draw list ordering | 238 |  | 28 layers | documented |
+| `0x00CE4C10` | cCustomObjCtrlManager destructor (2) | 63 | cCustomObjCtrlManager[0] |  | documented |
+| `0x00CE4C50` | UI part vt+4: state machine | 139 | ContentCheckFrame[4] ContentCheckWindow[4] … | open / shown / closing / closed | documented |
+| `0x00CEAA00` | UI hit data: release | 94 |  |  | documented |
+| `0x00CEAA60` | UI hit data: release (2) | 67 |  |  | documented |
+| `0x00CECDA0` | cEffectDatsuDispParts vt+8 | 33 | cEffectDatsuDispParts[8] |  | documented |
+| `0x00CECDD0` | cEffectDatsuDispParts vt+0x14 | 122 | cEffectDatsuDispParts[14] | after 5 frames shows / hides its states | documented |
+| `0x00CF5A90` | list append (12-byte) | 74 |  |  | middleware |
+| `0x00CF6AF0` | cUICtrl destructor | 36 | cUICtrl[0] |  | documented |
+| `0x00CF6B20` | cUICtrl: draw the nodes | 1717 | cCustomObjCtrl[4] cUICtrl[4] | node colours × the parent's, nodes under alpha 1/255 skipped, the mask modes | documented |
+| `0x00CF72D0` | mouse delta clamp | 177 |  | to 0.05 when `DAT_01BEA084` bit 0x800 | documented |
+| `0x00CFD090` | UI hit: lookup | 162 |  |  | documented |
+| `0x00CFD440` | cUIHitData constructor | 35 |  |  | documented |
+| `0x00CFD4B0` | UI collision list: add | 243 |  |  | documented |
+| `0x00CFD730` | UI collision list: find | 139 |  |  | documented |
+| `0x00CFD830` | UI collision list: find (2) | 73 |  |  | documented |
+| `0x00CFD880` | UI collision list: add (2) | 338 |  |  | documented |
+| `0x00D0B8E0` | destructor | 65 | cEffectDatsuDispBase[0] |  | documented |
+| `0x00D120A0` | destructor (2) | 65 | cCustomObjWorkBase[0] |  | documented |
+| `0x00D120F0` | UI hit area: register | 148 |  |  | documented |
+| `0x00D12710` | UI cursor hit record | 429 |  | the cursor against the areas, the hit recorded | documented |
+| `0x00D12E40` | cUIHitData destructor | 77 | UICollision::cUIHitData[0] |  | documented |
+| `0x00D1E000` | UI hit nodes: register | 156 |  | nodes of type 9 | documented |
+| `0x00D20C90` | UI hit list: process | 86 |  |  | documented |

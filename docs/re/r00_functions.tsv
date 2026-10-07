@@ -6548,51 +6548,51 @@
 0x00C6A9A0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C6AA60	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C6AB00	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C6AB70	not started	
-0x00C6B9B0	not started	
-0x00C6BAA0	not started	
-0x00C6C440	not started	
-0x00C6C720	not started	
-0x00C6C8F0	not started	
-0x00C6C950	not started	
-0x00C6D930	not started	
-0x00C6E0B0	not started	
-0x00C6E510	not started	
-0x00C6EAF0	not started	
-0x00C6EC10	not started	
-0x00C6ED60	not started	
-0x00C6EDF0	not started	
-0x00C6F6E0	not started	
-0x00C6FCB0	not started	
-0x00C70560	not started	
-0x00C70730	not started	
-0x00C70800	not started	
-0x00C70CA0	not started	
-0x00C70DB0	not started	
-0x00C70F90	not started	
-0x00C72330	not started	
-0x00C72F00	not started	
-0x00C73010	not started	
-0x00C730C0	not started	
-0x00C73380	not started	
+0x00C6AB70	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6B9B0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6BAA0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6C440	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6C720	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6C8F0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6C950	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6D930	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6E0B0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6E510	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6EAF0	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6EC10	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6ED60	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6EDF0	middleware	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6F6E0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C6FCB0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70560	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70730	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70800	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70CA0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70DB0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C70F90	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C72330	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C72F00	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C73010	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C730C0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C73380	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73E90	documented	Small functions: free functions
-0x00C76330	not started	
-0x00C76390	not started	
-0x00C763F0	not started	
-0x00C76440	not started	
+0x00C76330	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76390	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C763F0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76440	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C765B0	documented	Small functions: free functions
 0x00C76620	documented	Small functions: free functions
-0x00C76DB0	not started	
-0x00C76E20	not started	
-0x00C76E60	not started	
-0x00C76EA0	not started	
-0x00C76F00	not started	
-0x00C76F30	not started	
-0x00C76FA0	not started	
-0x00C76FC0	not started	
-0x00C77040	not started	
-0x00C770C0	not started	
-0x00C771B0	not started	
+0x00C76DB0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76E20	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76E60	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76EA0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76F00	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76F30	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76FA0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C76FC0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C77040	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C770C0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C771B0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C775F0	partial	trigger camera block per frame (pitch part)
 0x00C797B0	translated	trigger: PhaseJump condition
 0x00C7A320	translated	trigger: InCamera
@@ -6609,151 +6609,151 @@
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
 0x00C81500	translated	trigger: GenericFlag
-0x00C81B30	not started	
-0x00C81C60	not started	
-0x00C81DD0	not started	
-0x00C81E40	not started	
-0x00C81FB0	not started	
-0x00C82240	not started	
-0x00C82550	not started	
-0x00C826D0	not started	
-0x00C82950	not started	
-0x00C82AD0	not started	
+0x00C81B30	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C81C60	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C81DD0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C81E40	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C81FB0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C82240	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C82550	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C826D0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C82950	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C82AD0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C85350	translated	trigger: InCamera position
 0x00C87D80	partial	trigger: GameFlagOn (flag table not read)
 0x00C88350	partial	trigger: EmMsgDirectByNumber (logged)
 0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
-0x00C9DA40	not started	
+0x00C9DA40	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9DA60	documented	Small functions: free functions
-0x00C9DA70	not started	
-0x00C9DB20	not started	
-0x00C9DB60	not started	
-0x00C9E380	not started	
-0x00C9E690	not started	
-0x00C9E8B0	not started	
-0x00C9EA70	not started	
-0x00C9EAB0	not started	
-0x00C9EB80	not started	
+0x00C9DA70	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9DB20	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9DB60	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9E380	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9E690	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9E8B0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9EA70	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9EAB0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9EB80	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C9EEF0	translated	items (enemy drops)
-0x00C9EFC0	not started	
-0x00C9F000	not started	
-0x00CA01F0	not started	
-0x00CA02E0	not started	
-0x00CA03B0	not started	
+0x00C9EFC0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00C9F000	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA01F0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA02E0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA03B0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CA0B50	translated	enemy manager: clear corps
-0x00CA12C0	not started	
-0x00CA3140	not started	
-0x00CA36D0	not started	
+0x00CA12C0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA3140	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CA36D0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CA84A0	translated	Combat log: cChainCombo / hud0039
-0x00CAC330	not started	
-0x00CAC9D0	not started	
+0x00CAC330	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAC9D0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CACFB0	documented	Small functions: free functions
-0x00CAD030	not started	
+0x00CAD030	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CAD2A0	partial	
-0x00CAD390	not started	
-0x00CAD4B0	not started	
-0x00CAD4D0	not started	
-0x00CAD4F0	not started	
-0x00CAD560	not started	
-0x00CAE000	not started	
-0x00CAE0A0	not started	
+0x00CAD390	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAD4B0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAD4D0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAD4F0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAD560	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAE000	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
+0x00CAE0A0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00CAE150	documented	Small functions: cUIWork
-0x00CAE180	not started	
-0x00CAEEC0	not started	
-0x00CAEF00	not started	
-0x00CAEFD0	not started	
-0x00CAF060	not started	
-0x00CB2250	not started	
-0x00CB3870	not started	
+0x00CAE180	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CAEEC0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CAEF00	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CAEFD0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CAF060	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB2250	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB3870	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CB3880	documented	Small functions: shared default virtuals
-0x00CB3890	not started	
-0x00CB3C20	not started	
+0x00CB3890	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB3C20	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CB5C60	partial	Combat log: cChainCombo / hud0039
 0x00CB5D80	translated	Combat log: cChainCombo / hud0039
-0x00CB5F10	not started	
-0x00CB6470	not started	
-0x00CB68B0	not started	
-0x00CB6D30	not started	
-0x00CB74A0	not started	
-0x00CB7A40	not started	
-0x00CB7A60	not started	
-0x00CB7AE0	not started	
-0x00CB8BF0	not started	
-0x00CBAC80	not started	
-0x00CBB410	not started	
-0x00CBC8F0	not started	
-0x00CBC9C0	not started	
-0x00CBD9F0	not started	
+0x00CB5F10	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB6470	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB68B0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB6D30	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB74A0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB7A40	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB7A60	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB7AE0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CB8BF0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CBAC80	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CBB410	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CBC8F0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CBC9C0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CBD9F0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CBE9D0	translated	results: panel bonuses / rank / prologue rule
-0x00CC1250	not started	
-0x00CC5800	not started	
-0x00CC6430	not started	
-0x00CC7640	not started	
-0x00CC8370	not started	
-0x00CC9000	not started	
-0x00CC90D0	not started	
-0x00CCA770	not started	
-0x00CCA790	not started	
-0x00CCAA70	not started	
+0x00CC1250	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CC5800	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CC6430	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CC7640	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CC8370	middleware	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CC9000	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CC90D0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCA770	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCA790	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCAA70	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CCAB60	documented	Small functions: shared default virtuals
-0x00CCAB70	not started	
-0x00CCABB0	not started	
-0x00CCACA0	not started	
-0x00CCADE0	not started	
-0x00CCAF10	not started	
-0x00CCB030	not started	
-0x00CCB150	not started	
-0x00CCB270	not started	
-0x00CCB410	not started	
-0x00CCB5C0	not started	
-0x00CCB700	not started	
-0x00CCB840	not started	
-0x00CCBA80	not started	
-0x00CCDDA0	not started	
-0x00CCE830	not started	
-0x00CD0060	not started	
-0x00CD2A30	not started	
-0x00CD4530	not started	
-0x00CD4630	not started	
+0x00CCAB70	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCABB0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCACA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCADE0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCAF10	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB030	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB150	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB270	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB410	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB5C0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB700	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCB840	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCBA80	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCDDA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CCE830	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CD0060	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CD2A30	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CD4530	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CD4630	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CD7670	translated	results: row values
 0x00CD7CB0	translated	results: battleresult.bxm reader (results::parse_table)
-0x00CDE410	not started	
+0x00CDE410	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CDED00	translated	
-0x00CDEEC0	not started	
+0x00CDEEC0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CDF400	translated	
-0x00CE0370	not started	
-0x00CE12E0	not started	
-0x00CE4290	not started	
-0x00CE4C10	not started	
-0x00CE4C50	not started	
-0x00CEAA00	not started	
-0x00CEAA60	not started	
+0x00CE0370	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CE12E0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CE4290	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CE4C10	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CE4C50	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CEAA00	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CEAA60	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CEAD40	partial	Combat log: cChainCombo / hud0039
-0x00CECDA0	not started	
-0x00CECDD0	not started	
+0x00CECDA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CECDD0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF11C0	translated	results: cResultDispParts init (node ids)
-0x00CF5A90	not started	
-0x00CF6AF0	not started	
-0x00CF6B20	not started	
-0x00CF72D0	not started	
+0x00CF5A90	middleware	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CF6AF0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CF6B20	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CF72D0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF9A40	documented	Small functions: cCustomObjWorkBase
-0x00CFD090	not started	
-0x00CFD440	not started	
-0x00CFD4B0	not started	
-0x00CFD730	not started	
-0x00CFD830	not started	
-0x00CFD880	not started	
-0x00D0B8E0	not started	
-0x00D120A0	not started	
-0x00D120F0	not started	
-0x00D12710	not started	
-0x00D12E40	not started	
+0x00CFD090	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CFD440	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CFD4B0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CFD730	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CFD830	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CFD880	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00D0B8E0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00D120A0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00D120F0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00D12710	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00D12E40	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00D13210	translated	Combat log: cChainCombo / hud0039
 0x00D13620	translated	Combat log: cChainCombo / hud0039
 0x00D137D0	translated	Combat log: cChainCombo / hud0039
 0x00D15CF0	partial	results: panel rows (text reveal effects not ported)
-0x00D1E000	not started	
-0x00D20C90	not started	
+0x00D1E000	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00D20C90	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00D20CF0	not started	
 0x00D20FD0	translated	Combat log: cChainCombo / hud0039
 0x00D21060	translated	Combat log: cChainCombo / hud0039
