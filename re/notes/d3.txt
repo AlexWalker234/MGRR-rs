@@ -1,0 +1,102 @@
+## Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+> More of `RigidBodyCollision` (mapping Havok bodies to the model's parts — `mappingHk2Parts` — and back, the `hkAttr` user data `MainAttrValue` / `FlagValue` / `VersusFilter` / `EmMovePass`), the physics system container and group manager, shape vertex / triangle extraction for bounds, and the ray-cast manager (`RayCastFactory`, 1000 work records, five worker queues, `TtV_CAST_MANAGER_UPDATE` in the frame). All of it is Havok glue the port replaces with its own collision (`collision.rs`) and Rapier, so the rows are `replaced`; the `hkAttr` names and bit meanings are kept here for reference.
+008f5990 | RigidBodyCollision: push bone poses to keyframed bodies | per body its bone frame (or the object's), velocities to reach it in one frame (1/60 × time scale), applied in a batch | replaced
+008f5cd0 | rigid body: pose from its bone or the object | | replaced
+008f6410 | RigidBodyCollision: build from a physics system | resets each body's properties, `hkAttr` read, attaches by bone (`0x008F4760`) or object frame (`0x008F4FE0`); unknown bones logged | replaced
+008f71e0 | RigidBodyCollision: `mappingHk2Parts` | bone parts follow their bodies (dynamic bodies only), bodies without a bone drive the object | replaced
+008f7700 | RigidBodyCollision: map bodies to parts by mode | 0 all, 1 only the root (`mappingHk2PartsNullOnly`) | replaced
+008f7780 | rigid body: owner object | | replaced
+008f7f00 | rigid body: owner handle release | | replaced
+008f7f80 | rigid body: owner handle | | replaced
+008f80d0 | bounds: extend 8 directions by a point | the support values along the box diagonals | replaced
+008f8280 | bounds: add a vertex list | | replaced
+008f8320 | vertex list: centroid | | replaced
+008f84a0 | body list: notify the owner | | replaced
+008f8ac0 | rigid body: attach the user data (0xB0 bytes) | for rigid bodies and phantoms | replaced
+008f8c00 | rigid body user data: set the flag word | | replaced
+008f8c50 | rigid body user data: flag word | | replaced
+008f8cf0 | rigid body user data: test flags | | replaced
+008f8d20 | bounds: add a compressed mesh's chunks | 12- or 16-byte vertices | replaced
+008f8e50 | compressed mesh: centroid | | replaced
+008f9010 | body list: remove an owner | | replaced
+008f92a0 | rigid body: read `hkAttr` | `MainAttrValue` (attribute), `FlagValue` (flags), `VersusFilter` (filter with flag 0x40), `EmMovePass` 0 → flag 0x80 (enemies pass) | replaced
+008f95b0 | rigid body user data: set flags (locked) | | replaced
+008f9610 | rigid body user data: set / clear flag bits | | replaced
+008f9810 | shape: collect mesh vertices and triangles | | replaced
+008f9a20 | shape: collect convex vertices and faces | | replaced
+008f9fc0 | bounds: add a convex shape | | replaced
+008fa0a0 | shape: collect convex vertices | | replaced
+008fa1e0 | convex shape: centroid | | replaced
+008fa330 | allocated array: free | | middleware
+008fa3a0 | allocated array: reserve | | middleware
+008fa520 | keyframed body: velocities to a target pose | linear (Δ × 1/dt) and angular (axis × 2·acos(w) / dt) unless already within 0.001 | replaced
+008fa810 | keyframed body: drive to its bone | for motion type 4 | replaced
+008fac40 | shape bounds by type (mesh / list / convex) | | replaced
+008faca0 | shape geometry by type | | replaced
+008fad00 | shape centroid by type | | replaced
+008fae70 | ImpactHistory: allocate (64 units) | | replaced
+008faf50 | ImpactHistory array destructor | | middleware
+008fafd0 | shape bounds by type (with a matrix) | | replaced
+008fb0f0 | shape geometry by type (with a matrix) | | replaced
+008fb1d0 | shape centroid by type (with a matrix) | | replaced
+008fba60 | 4×4 matrix copy | | middleware
+008fd480 | register three Havok classes | | middleware
+008fd4d0 | rigid body: layer from material flags | 0x20000 / 0x40000 / 0x400000 / 0x800 / 0x2000000 → 0x1B, 0x4000 → 0x16, 0x10 → 0x14, 0x200 → 2 | replaced
+008fd620 | empty | |
+008fd780 | HkSystemGroupManager: destroy | | replaced
+008fd890 | HkSystemGroupManager: destroy (2) | | replaced
+008fe850 | HkSystemGroupManager: create | 4093 group ids in a free list | replaced
+008fe990 | empty | |
+00900320 | physics body: apply linear impulse when dynamic | | replaced
+00900350 | physics body: apply angular impulse when dynamic | | replaced
+009003e0 | clear four words | | middleware
+00900480 | empty | |
+00900940 | phantom: add a listener | | replaced
+009009c0 | physics body: set name | | replaced
+00900a90 | physics body: set collision filter | | replaced
+00900b00 | physics body: collision filter | | replaced
+00900bd0 | physics body: add to the world | | replaced
+00900ca0 | physics body: release with listeners | | replaced
+00901540 | physics body: set the sub-layer | | replaced
+00901900 | physics body: set transform | | replaced
+00903bf0 | allocated array: free (listeners) | | middleware
+00903c60 | allocated array: free (overlap listeners) | | middleware
+00903cd0 | allocated array: reserve (listeners) | | middleware
+00903dd0 | allocated array: reserve (overlap listeners) | | middleware
+00903ed0 | phantom listener lists: create | | replaced
+00904240 | phantom listener array destructor | | middleware
+009042a0 | phantom overlap listener array destructor | | middleware
+00904370 | HkPhysicsSystemContainer: remove from the world | | replaced
+009043a0 | HkPhysicsSystemContainer: set the system | | replaced
+009043e0 | HkPhysicsSystemContainer: has a system | | replaced
+009043f0 | HkPhysicsSystemContainer: clear | | replaced
+00904420 | HkPhysicsSystemContainer constructor | | replaced
+00904440 | HkPhysicsSystemContainer destructor | | replaced
+00904650 | HkPhysicsSystemContainer: add to a world | | replaced
+00904680 | HkPhysicsSystemContainer: unlock bodies | | replaced
+00904750 | physics system: user property by key | | replaced
+00904840 | physics system: apply the bodies' user properties | keys 0x2001..0x2009 into the user data words | replaced
+00904cf0 | ray-cast record: set the filter callback | | replaced
+00904d20 | ray-cast record: set the filter and a vector | | replaced
+00904d60 | clear a word | | middleware
+009050e0 | pointer array: allocate n (aligned) | | middleware
+009053f0 | ray-cast work: finish | done flags, the hit body's index | replaced
+009054f0 | ray-cast work: kind | | replaced
+00905500 | ray-cast work: lock the hit body | | replaced
+00905560 | ray-cast work: unlock the hit body | | replaced
+009056a0 | ray-cast work: set a ray | from, to, filter with bit 0x8000 set, callbacks | replaced
+00905720 | ray-cast work: ray result | hit point (lerped by the fraction), normal, body, phantom, from, to | replaced
+00905900 | ray-cast work: set a ray (2) | | replaced
+00905980 | ray-cast work: linear-cast result | | replaced
+00905b30 | ray-cast work: sphere-cast result | | replaced
+00905ce0 | ray-cast handle: release | | replaced
+00905d10 | ray-cast manager: init | `RayCastFactory` pool, 1000 records, five queues of 1000 | replaced
+00905e50 | ray-cast manager: release a handle | | replaced
+009060a0 | world: cast a ray (locked) | | replaced
+00906150 | world: linear cast (locked) | | replaced
+009062b0 | world: closest points | | replaced
+009062f0 | world: linear cast | | replaced
+00906810 | `RayCastWork::get` | the result by kind | replaced
+00907360 | ray-cast manager: update | spreads the queued casts over the worker threads (4 or 5) and runs them (`TtV_CAST_MANAGER_UPDATE`) | replaced
+009074a0 | ray-cast manager: wait | | replaced
+00907560 | ray-cast handle: result | | replaced

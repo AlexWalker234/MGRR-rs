@@ -382,8 +382,62 @@ an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 c
   1, the plane matrix, 3.0, 30°, the mode). Port: `CutCommand::in_cutter` — the plane
   through the object, its nearest point within 10 m of the plane's origin in the plane.
   DEVIATION (*inferred*): the whole disc counts (the sweep's window is not
-  reproduced), `Size` read as half extents (as `crate::combat`), the 3.0 / 30° unused
-  (their reader not traced). Sword swings keep their swept plane (`sword_cuts`,
+  reproduced), `Size` read as half extents (as `crate::combat`). The exe's reach is
+  traced below ("The cutter's reach"): a 3 m disc by default, not 10 m — the port does
+  not follow it yet.
+
+### The cutter's reach *(exe, traced 2026-10-07; not ported)*
+
+The `AttackTrack` sweep only decides **which objects get a cut request**; whether an
+object is cut, and where, is decided by the request's own reach:
+
+1. **The request** (`Pl001c` update `0x005EFBF0`, vtable +0x128, for each collision its
+   shape-3 volume touches; written into the touched object's request record):
+   * `+0x94` = 1; `+0xA0..+0xDF` the plane matrix (the cutter's cut matrix `+0x880`
+     turned about Y); its translation row (`+0xD0`) is the cutter's **origin**;
+   * `+0xE0` **radius** = the cutter's reach `+0x980` (3.0 by default, `DAT_0164544C`);
+     when Raiden is in the `0x00B88550` case with `+0x3B9C` = 0 the radius is 0 and
+     `+0xEC` = 0;
+   * `+0xE4` **angle** = 30° (`DAT_0163D3A4`, 0.5236 rad);
+   * `+0xE8` the cutter's mode `+0x8C4`; `+0xEC` force flag (1); `+0xF0` the mode word
+     base `+0x760` + the track's `PartsNo` group (capped at 3).
+   * The reach `+0x980` is set through `0x005EDC60` (only values ≥ 3; the sweep motion's
+     rate becomes reach / 3) on the two cutter objects Raiden keeps at `+0x38C` /
+     `+0x390`: 3.0 by `0x00BF1210` (Zangeki enter) and `0x00BB6B30`; 5.0 by
+     `0x00BF90C0`, `0x00BF9C40`, `0x00BFDF60`, `0x00BFE2D0`, `0x00BFDBD0` (event `0x24`);
+     5.0 then 0.9 × a distance by `0x00BCFC90`; the event QTE's `+0x10C` by `0x00C05F10`
+     (`ZangekiEventQte`); an argument by `0x00B8C350` / `0x00B83EA0`. The two objects
+     are taken to be `Pl001c` because `Pl001c`'s update reads the same `+0x980`
+     (*inferred*: their class is not checked).
+2. **The cutter** (`0x00A8E5D0` → `0x00D8C550` → `0x00D8B880`): origin = the matrix's
+   translation; the cut plane passes through the origin spanned by the matrix's X and Z
+   rows (normal = its Y row, `+0xB0`); radius `+0xD0` = max(r, 0); angle `+0xD4` =
+   clamp(a, 0, 2π); the matrix and its inverse at `+0x00` / `+0x40`.
+3. **The test per cut box** (`ModelCutCtrl` request `0x00A1C430` → `0x00974900` →
+   `0x00973B50`; the gate `0x00A1B020` first): the box as an OBB (its bone's frame,
+   half extents scaled, `0x00973570`):
+   * it must straddle the plane (`0x00D91DC0`: |distance of the centre| < the
+     projected half extents), else state 0;
+   * the squared distance from the origin to the OBB must be ≤ r² (`0x00D908F0` /
+     `0x00D91D90`);
+   * and the point of one of its six faces nearest the origin (`0x00973720`, clamped to
+     the face), taken into the cutter's frame, must be within r (`0x00973A70`);
+   * all three → state 2 (cut); straddling but out of reach → state 1. The object is cut
+     when any box is in state 2; otherwise the request fails (`0x00A1A050`, vfunc +0x1C8).
+4. **The angle is not read.** No reader of the cutter's `+0xD4` (nor of the job copy's
+   `+0xE4`) exists in the cut chain: `MeshCut` (`0x00970000`–`0x00980000`), the cutter
+   library (`0x00D8B000`–`0x00D9A000`) or `ModelCutCtrl` (`0x00A1A000`–`0x00A1E000`)
+   (searched for every `+0xD4` / `+0xE4` operand; the `+0xE4` reads there are the
+   request's int "attacker is the player" word). So the reach is a **sphere of radius r
+   around the origin, cut by the plane: a disc of radius r**, not a 30° sector.
+5. Other requests: the full request `0x00A8E640` passes radius 6.2832 (2π) and angle
+   300 (clamped to 2π); the fallback `0x00A8E680` moves the origin to a given bone and
+   opens the angle to 2π when no box would be reached (`0x00A1B0B0`).
+
+For the port: `CutCommand::in_cutter`'s 10 m disc should become the request's radius
+(3 m from Blade Mode's Zangeki enter, 5 m from the states listed above), tested per
+cut box against the origin as above. The box geometry for stage objects is the model's
+cut boxes (`+0x38` / `+0x3C`); for soldiers the `CutInfo` boxes the port already reads. Sword swings keep their swept plane (`sword_cuts`,
   `SwordCuts`). `player::blade::REACH` (4.5 m) is now used only by `CutCommand::reaches`.
 * **The cut** runs as a staged job (`0x00A1CD90`, queued through `0x00D8B3A0` /
   `0x00A1AB40`): `ModelCutCtrl_execute` `0x00A1A540` → `MeshCut_cutModel` `0x00978340`,
