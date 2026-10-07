@@ -338,6 +338,31 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
+### Em0010's guns (rifle / RPG thinks, walks, turns, reloads)
+
+`enemy/em0010.rs` `think_gun` / `burst` / `rpg_fire`: the thinks run by action
+before the action. Behaviour changes: no 40 m / wall line test or own
+cooldown on firing (the exe's `0x00B30D00`: sight, the reload's fire delay
+`+0x19DC`, no enemy in the line of fire); the waits do not turn — ±60° asks
+for the turn actions; side / back walks by the room probes; the run starts
+when unseen within 50 m (rifle also seen beyond 30 m) and ends in sight
+within 6 m; the burst's states with the reload refilling at once; the
+reload motions `0x3B` / `0x117`; the RPG reloads as soon as it is empty.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00B5D990` / `0x00B5DD90` | think dispatch | partial | |
+| `0x00B57760` / `0x00B57F20` | wait thinks | partial | patrol, lost weapon, blade / weapon switch not |
+| `0x00B51D50` / `0x00B47100` | walk thinks | partial / translated | |
+| `0x00B57C10` / `0x00B583C0` | run thinks | partial | navigation links not |
+| `0x00B46D20` | burst | partial | target `+0x1FC` (8-frame rate), layer motion `0x325` not |
+| `0x00B30D00` | can shoot | translated | global flags, `0x00AC8410` not |
+| `0x00B34080` | line-of-fire cast | partial | shape *inferred* |
+| `0x00B477B0` / `0x00B47610` | RPG fire, its think | partial | layer motion `0x327` not |
+| `0x00B46500` / `0x00B472D0` | turns | translated | |
+| `0x00B46AB0` / `0x00B47AE0` | reloads | partial | |
+| `0x00B2AE30` / `0x00B2B270` / `0x00B2B0D0` | runs, RPG walk | translated | |
+
 ### Enemy lock-on parts (`cLockOnParts`)
 
 `enemy/lockon.rs`: the enemy manager's part table (`0x01BEB908` `+0x3C`,

@@ -1084,6 +1084,8 @@ pub fn enemy_tick(
         .filter(|(_, en, b, ..)| en.active && b.alive() && b.caution() == em0010::Caution::Battle && en.info.corps != usize::MAX)
         .map(|(e, en, b, ..)| (e, en.info.corps, b.body().pos))
         .collect();
+    // Every live enemy's feet (the gun's line-of-fire check, `0x00B34080`).
+    let everyone: Vec<(Entity, Vec3)> = q.iter().filter(|(_, en, b, ..)| en.active && b.alive()).map(|(e, _, b, ..)| (e, b.body().pos)).collect();
     let mut shared = false;
     for (e, mut enemy, mut brain, mut anim, mut t) in &mut q {
         if !enemy.active {
@@ -1110,6 +1112,7 @@ pub fn enemy_tick(
                 },
                 yaw: status.yaw,
                 attacking: combat.player_attacking,
+                ninja_run: status.state == "NinjaRun",
             }
         } else {
             em0010::TargetInfo::default()
@@ -1126,7 +1129,8 @@ pub fn enemy_tick(
                 }
             }
         }
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades, target_life: status.life, camera_yaw };
+        let others: Vec<Vec3> = everyone.iter().filter(|o| o.0 != e).map(|o| o.1).collect();
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt, comrades: &comrades, target_life: status.life, camera_yaw, others: &others };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
