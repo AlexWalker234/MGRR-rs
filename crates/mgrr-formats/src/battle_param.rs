@@ -75,6 +75,14 @@ impl BattleParams {
         self.records.iter().find(|r| r.id == id)
     }
 
+    /// The record whose `+0x2C` word (`unknown`) is `key`: the player's
+    /// getters by attack number (`BattleParameterImplement` slots `+0x8`,
+    /// `+0x10` .. `+0x30`, e.g. `0x00D75420`) look records up by it, falling
+    /// back to the first record.
+    pub fn by_key(&self, key: u32) -> Option<&BattleParam> {
+        self.records.iter().find(|r| r.unknown == key).or(self.records.first())
+    }
+
     /// Float column `col` (0..3) of record `id`.
     pub fn float(&self, id: u32, col: usize) -> Option<f32> {
         self.get(id).and_then(|r| r.floats.get(col).copied())

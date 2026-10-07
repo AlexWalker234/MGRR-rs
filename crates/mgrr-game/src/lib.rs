@@ -33,6 +33,7 @@ pub mod movie;
 pub mod player;
 pub mod playtest;
 pub mod radio;
+pub mod raiden_hits;
 pub mod render;
 pub mod results;
 pub mod save;
