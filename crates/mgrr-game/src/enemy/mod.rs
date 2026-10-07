@@ -806,8 +806,10 @@ pub fn gekko_mesh_visible(name: &str, g: &em0030::Gekko, cut_legs: &[&str]) -> b
         });
     }
     if name.contains("_EFD") {
+        // `0x00B67A90`: part 0 `_EFD01` (body), 1 `_EFD03` (right leg), 2
+        // `_EFD02` (left leg); the death breaks them all.
         let dying = !g.alive();
-        return (g.legs_damaged && (name.contains("_EFD02") || name.contains("_EFD03"))) || (dying && name.contains("_EFD01"));
+        return (name.contains("_EFD01") && (g.armour[0] || dying)) || (name.contains("_EFD03") && (g.armour[1] || dying)) || (name.contains("_EFD02") && (g.armour[2] || dying));
     }
     !name.contains("_DEC")
 }

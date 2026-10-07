@@ -454,13 +454,13 @@ pub fn resolve(
             if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
-                hits_given.push((e, a.no, a.power, at, hb.part.clone()));
+                hits_given.push((e, a.no, a.power, at, hb.part.clone(), hb.bone));
                 // Raiden's hit callback (`0x00BDA310`): `+0x27C0` = 1.
                 ctl.attack_hit = true;
             }
         }
     }
-    for (e, no, power, at, part) in hits_given {
+    for (e, no, power, at, part, bone) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         // Raiden's hit record (`0x00BE6E90`, `crate::raiden_hits`): his
         // battle parameter looked up by the attack number, the damage by
@@ -488,7 +488,7 @@ pub fn resolve(
             for s in r.take_hit(damage, &part) {
                 queue.post(s, enemy.object, now);
             }
-        } else if brain.raiden_hit(&hit, dir, heavy) == crate::enemy::em0010::HitOutcome::Blocked {
+        } else if brain.raiden_hit(&hit, dir, heavy, bone) == crate::enemy::em0010::HitOutcome::Blocked {
             debug!("{:?} #{} blocked attack {no:#x}", enemy.class, enemy.index);
         }
         combat.stats.hits_given += 1;
