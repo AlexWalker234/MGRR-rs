@@ -4878,7 +4878,12 @@ impl Controller {
 
     fn foot_effects(&mut self, pad: &PadState, frame_before: f32) {
         let held = pad.held(action::NINJA_RUN);
-        if matches!(self.act, Act::NinjaRun | Act::Land | Act::Vault) {
+        // The parkour states' executes call the foot effects (`0x00BD3910(0xB,
+        // 10)` with the button, `0x00BD39D0(10)` at the contact points; the
+        // other contact pair `+0x59C` / `+0x5A0` with 0xC / 0xD is not
+        // tracked); MiddleCatLeap only with the button (`0x00BDF590`).
+        let parkour = matches!(self.act, Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::UnevenCliff | Act::CatLeap) || (self.act == Act::MiddleCatLeap && held);
+        if parkour || matches!(self.act, Act::NinjaRun | Act::Land | Act::Vault) {
             for foot in std::mem::take(&mut self.player.steps_fired) {
                 self.fx.push(FxEvent { est: 10, at: FxAt::Contact(foot) });
                 if held {
