@@ -1719,7 +1719,7 @@ The class `DAT_01B35260` is the Blade Mode camera (`0x005CA1A0` / `0x005CA1F0` /
 | Address | What | Notes |
 |---|---|---|
 | `0x00BBBEF0` | Blade Mode time slow (from the cut states) | parks the hit stop (`0x00B8BCD0`), then `0x00B85350(60 frames, 0.01, b, 0, 1, 0.3)` (50 / 0.025 with the flag); b = work `+0x5D0` on the ground outside state 0x13, else the same 0.01; `+0x3428` / `+0x342C` = 0; work `+0x5CC` = the time |
-| `0x00BBC000` | wake cuttable props (`0x00BF89B0`, `0x00BF1190`) | objects of kind `0xF0086` / `0xF0087` / `0xF0089` within work `+0x574` of Raiden → `0x00C5BC40(obj, 1)` |
+| `0x00BBC000` | wake cuttable props (`0x00BF89B0`, `0x00BF1190`) | objects of kind `0xF0086` / `0xF0087` / `0xF0089` within work `+0x574` of Raiden → `0x00C5BC40(obj, 1)`; none of these objects is placed in R-00's rooms (a no-op there) |
 | `0x00BBC390` | the cut plane matrix | Raiden's root (pitch from `0x00DDBAA0`), rotated about X by work `+0x3B0` + `+0x374` and about Z, centred 1.35 + `+0x3A4` up along it; stored in `DAT_01D61860..` (16 floats) and sent to `0x005EE3D0`; the slashed target's `+0x8D8` from work `+0x38C` / `+0x390` |
 | `0x00BBC5F0`, `0x00BBC680` | special-cut tests | 1 / 2 when `+0x40C8` is 8 or 0x12 or the work state `+0x330` is 3..5 |
 | `0x00BBC710`, `0x00BBC780` | `+0x40C8` is 8 or 0x12 | |
