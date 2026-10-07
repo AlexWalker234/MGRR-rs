@@ -3060,7 +3060,7 @@
 0x00A87BA0	translated	
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
-0x00A87DC0	not started	
+0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
 0x00A87EA0	partial	
 0x00A88080	translated	
 0x00A88180	translated	
@@ -6230,10 +6230,10 @@
 0x00C13B10	not started	
 0x00C14BB0	not started	
 0x00C14F90	not started	
-0x00C15010	not started	
+0x00C15010	translated	part world point = bone matrix x offset
 0x00C15090	not started	
-0x00C151F0	not started	
-0x00C15270	not started	
+0x00C151F0	translated	lock-on part fill (enemy/lockon.rs PartDef)
+0x00C15270	translated	part flag 2 + +0x3A/+0x3C (RAY01 arms)
 0x00C152B0	not started	
 0x00C15320	not started	
 0x00C15370	not started	
@@ -6293,7 +6293,7 @@
 0x00C232E0	not started	
 0x00C25110	not started	
 0x00C26000	not started	
-0x00C26190	not started	
+0x00C26190	partial	part usable: enabled, owner alive; +0x6EC taken as set
 0x00C26530	not started	
 0x00C26580	not started	
 0x00C26680	not started	
@@ -6366,8 +6366,8 @@
 0x00C4B740	not started	
 0x00C4C4E0	not started	
 0x00C4D100	not started	
-0x00C4D1A0	not started	
-0x00C4D210	partial	
+0x00C4D1A0	partial	part enable by owner (enabled = alive)
+0x00C4D210	not R-00
 0x00C4D2F0	not started	
 0x00C4D470	not started	
 0x00C4D5F0	not started	
@@ -6408,12 +6408,12 @@
 0x00C569E0	not started	
 0x00C56A80	not started	
 0x00C57120	not started	
-0x00C57830	not started	
+0x00C57830	translated	lock-on part registration (LockOnParts, flags|1)
 0x00C57F00	not started	
-0x00C58490	not started	
-0x00C58840	not started	
-0x00C58B60	not started	
-0x00C58E90	not started	
+0x00C58490	partial	best part in a direction (LockOnParts::best); +0x64 and FUN_00c4e8f0 fallback not
+0x00C58840	translated	parts with flag 4 around (LockOnParts::around)
+0x00C58B60	translated	parts with flag 8 around (LockOnParts::around)
+0x00C58E90	partial	Intercept parts, flag 0x10 (LockOnParts::around); angle frame inferred
 0x00C59380	not started	
 0x00C593A0	not started	
 0x00C59410	not started	

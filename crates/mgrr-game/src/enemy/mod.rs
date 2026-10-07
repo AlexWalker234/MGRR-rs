@@ -25,6 +25,7 @@ pub mod ray;
 pub mod sam_grab;
 pub mod hits;
 pub mod item;
+pub mod lockon;
 pub mod set;
 
 use crate::anim::Animator;
@@ -348,10 +349,11 @@ impl Plugin for EnemyPlugin {
             .init_resource::<Waves>()
             .init_resource::<CorpsRequests>()
             .init_resource::<EnemyMessages>()
+            .init_resource::<lockon::LockOnParts>()
             .init_resource::<gun::GunStats>()
             .add_systems(
                 FixedUpdate,
-                (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly))
+                (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly), lockon::update_parts.after(enemy_tick).before(crate::combat::resolve))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )

@@ -338,6 +338,27 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
+### Enemy lock-on parts (`cLockOnParts`)
+
+`enemy/lockon.rs`: the enemy manager's part table (`0x01BEB908` `+0x3C`,
+0x70-byte records) as `LockOnParts`, refreshed every tick after the
+enemies; the classes' registrations as data (`SOLDIER`, `GEKKO`, `SAM`,
+`RAY01`, `ray02()`); queries `best` (`0x00C58490`), `around` (`0x00C58840`
+/ `0x00C58B60` / `0x00C58E90`) and `on_screen` (`0x00C58180`) for the
+lock-on and Blade Mode Intercept (`0x00BFF980`). No R-00 class sets flag
+0x10 at registration (its setter was not found): the Intercept query is
+empty until it is traced.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00C151F0` / `0x00C57830` / `0x00C15270` | fill / register / extra | translated | `PartDef` |
+| `0x00C15010` | part point | translated | bone world × offset |
+| `0x00C26190` | usable | partial | `+0x6EC` taken as set |
+| `0x00C58490` | best in a direction | partial | `+0x64`, the `0x00C4E8F0` fallback not |
+| `0x00C58180` / `0x00C58840` / `0x00C58B60` / `0x00C58E90` | screen / flag queries | translated / partial | angle frame (`0x009F8C60`) = world yaw (*inferred*) |
+| `0x00C4D1A0` | enable by owner | partial | enabled = alive |
+| `0x00B53390`, `0x00B722B0`, `0x004357E0`, `0x00AF6E90`, `0x0054D190` | the classes' registrations | translated (data) | soldier bone 3 / 8 m; Gekko bone 3 (0, 0, −0.29) / 30 m; Sam root / 100 m; RAY bone 6 + 2 arms; roof bone 6 + `0x806..0x815` |
+
 ### Em0010's blade fight (thinks, moves, slashes)
 
 `enemy/em0010.rs`: the blade thinks run by action before the action
