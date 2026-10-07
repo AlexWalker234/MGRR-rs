@@ -226,19 +226,28 @@ impl Brain {
         }
     }
 
-    /// Raiden's hit (damage, the hit level / power, the yaw the blow travels
-    /// along, heavy).
+    /// One of Raiden's blows with its hit record (`crate::raiden_hits`):
+    /// the soldiers' handler `Em0010_onHit` reads the whole record; the
+    /// others take its damage and level (`heavy`: the old strong-blow
+    /// rule they still use).
+    pub fn raiden_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, heavy: bool) -> em0010::HitOutcome {
+        match self {
+            Brain::Soldier(s) => s.on_hit(hit, dir),
+            _ => {
+                self.take_hit(hit.damage.max(1), i32::from(hit.level), dir, heavy);
+                em0010::HitOutcome::Hit
+            }
+        }
+    }
+
+    /// A hit from anything else (damage, the hit level, the yaw the blow
+    /// travels along, heavy): blasts, the cut fallbacks.
     pub fn take_hit(&mut self, damage: i32, level: i32, dir: f32, heavy: bool) {
         match self {
             Brain::Soldier(s) => {
-                // Stagger gauge (`+0x174C`): hit levels above 4 wear it down.
-                let mut heavy = heavy;
+                // `+0x174C` loses levels above 4 (nothing in the exe reads it).
                 if level > 4 {
                     s.stagger -= level;
-                    if s.stagger <= 0 {
-                        heavy = true;
-                        s.stagger = crate::combat::STAGGER;
-                    }
                 }
                 s.take_hit(damage, dir, heavy, false)
             }

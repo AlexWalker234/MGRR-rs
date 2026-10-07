@@ -4,14 +4,20 @@
 0x00401070	middleware	Engine helpers (0x0040xxxx)
 0x00401370	replaced	Rust std collections / allocators
 0x004013E0	replaced	Rust std collections / allocators
+0x00401470	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00401710	replaced	Rust std collections / allocators
 0x00401730	replaced	Rust std collections / allocators
 0x00401750	replaced	Rust std collections / allocators
 0x004017B0	replaced	Rust std collections / allocators
 0x004017D0	replaced	Rust std collections / allocators
+0x00401980	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00401CB0	replaced	Rust std collections / allocators
+0x00401DE0	partial	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
+0x00401EB0	partial	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00401F90	middleware	Engine helpers (0x0040xxxx)
 0x004020E0	middleware	Engine helpers (0x0040xxxx)
+0x00402440	documented	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
+0x00402550	documented	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x004025B0	documented	Engine helpers (0x0040xxxx)
 0x004027C0	documented	Engine helpers (0x0040xxxx)
 0x00402820	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
@@ -1365,7 +1371,7 @@
 0x008F8E50	documented	Engine: Physics wrappers
 0x008F9010	documented	Engine: Physics wrappers
 0x008F9230	replaced	Rust std collections / allocators
-0x008F92A0	documented	Engine: Physics wrappers
+0x008F92A0	partial	hkAttr read: MainAttrValue / FlagValue (collision.rs)
 0x008F95B0	documented	Engine: Physics wrappers
 0x008F9610	documented	Engine: Physics wrappers
 0x008F97B0	replaced	Rust std collections / allocators
@@ -4113,7 +4119,7 @@
 0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
 0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
 0x00B01870	partial	RAY update (head IK / look-at not)
-0x00B036D0	not started	
+0x00B036D0	documented	Raiden: event action input (functions.md a0 pass)
 0x00B29220	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B29240	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B29280	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
@@ -4131,7 +4137,7 @@
 0x00B298A0	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B29A70	partial	wait 0xB idle variants; +0x628 / 0x00A82D50 conditions of the rifle idle not
 0x00B29D40	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B29E20	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B29E20	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B29FA0	translated	combat wait 0xE: stance, +0x920 1..3 s, +0x924 up
 0x00B2A090	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2A210	translated	back strafe 0x12: 3..6 s
@@ -4341,7 +4347,7 @@
 0x00B35B80	partial	Enemy cutting: cut permission
 0x00B36020	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36870	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B36970	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36970	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36B60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36D40	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36ED0	translated	
@@ -4384,11 +4390,11 @@
 0x00B3AA30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3ABA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3AD10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3AF80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3AF80	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B110	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B2B0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B400	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B440	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B400	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B440	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B490	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B4E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B5C0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4405,32 +4411,32 @@
 0x00B3C5D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3C750	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3C880	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3CA20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3CA20	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3CA50	not R-00	em0150 frame-10 counter
 0x00B3CB30	translated	hit counter: blade within 2.5 m 1 in 2 -> 0x10001 (+0x10005 beyond 120 deg)
 0x00B3CC60	translated	heavy hit 0xA0001: by side, step away, counter
 0x00B3CE80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3D190	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3D300	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3D700	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3D760	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D700	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D760	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3D940	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3DA70	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3DAC0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3DBC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3DC20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3DD80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DC20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DD80	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
-0x00B3DFA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E070	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DFA0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E070	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3E180	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E4C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E5B0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E740	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3EAC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E4C0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E5B0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E740	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3EAC0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3EBE0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3ECC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3ED70	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3ECC0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3ED70	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3EE20	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F0B0	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F320	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4465,8 +4471,8 @@
 0x00B426F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42B80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42C20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B42D20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B42E90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42D20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42E90	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42FD0	translated	strafe 0x10: 2..3 s, 1-in-4 jump slash at the end
 0x00B43190	translated	strafe 0x11
 0x00B43350	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4950,7 +4956,7 @@
 0x00B7E200	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E410	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E4C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E4F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E4F0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00B7E530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E5C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5422,10 +5428,10 @@
 0x00B8AF00	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8AFD0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8B5D0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8B610	partial	parkour kind from the records (ported records)
-0x00B8B840	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8B920	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8B9C0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8B610	partial	parkour kind from the records (ported records incl. sliding / dive roll)
+0x00B8B840	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00B8B920	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00B8B9C0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00B8BB10	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8BB40	translated	Blade Mode
 0x00B8BBB0	translated	Blade Mode
@@ -5676,9 +5682,9 @@
 0x00BA94B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA9540	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
-0x00BA9690	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA97C0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA98F0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BA9690	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BA97C0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BA98F0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
 0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
 0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
@@ -5686,8 +5692,8 @@
 0x00BA9ED0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
 0x00BAA250	translated	raiden: DashStatePl0010 exit
-0x00BAA3F0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAA4C0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAA3F0	translated	Raiden: dive roll / slide (player/controller.rs)
+0x00BAA4C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BAA570	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAA620	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
@@ -5715,8 +5721,8 @@
 0x00BAC460	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BAC520	translated	LowOverJump enter
 0x00BAC670	translated	LowOverJump exit
-0x00BAC720	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAC870	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAC720	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BAC870	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BAC920	translated	MiddleOverJump enter
 0x00BACA50	translated	MiddleOverJump landing request
 0x00BACB00	translated	MiddleOverJump exit
@@ -5763,9 +5769,9 @@
 0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
 0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BB17C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB1870	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BB1900	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
+0x00BB1870	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
+0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB19A0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB1B00	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB1BE0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
@@ -5777,18 +5783,18 @@
 0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
 0x00BB2030	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2140	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB21F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB23E0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB24A0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB21F0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BB23E0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BB24A0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BB2550	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2600	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2690	replaced	raiden: free-run Walk state (port walks with action 2)
-0x00BB2720	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB27E0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BB2870	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB2930	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BB29C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB2AB0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB2720	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BB27E0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BB2870	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BB2930	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BB29C0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2B40	partial	Blade Mode
 0x00BB2BC0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
@@ -5860,15 +5866,15 @@
 0x00BB8640	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB8AE0	partial	parkour request (low / middle over jump states)
-0x00BB8D00	translated	request dash or idle
+0x00BB8AE0	partial	parkour request (all ported kinds; 3, 7, 0xC states not)
+0x00BB8D00	translated	request dash / idle
 0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB90C0	translated	parkour end: FreeFall / Landing
 0x00BB91F0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB92F0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB93E0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB94D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB92F0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BB93E0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BB94D0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB9840	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB98C0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB9B10	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
@@ -5953,15 +5959,15 @@
 0x00BC9860	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
-0x00BCA190	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCA190	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BCA480	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
-0x00BCAEE0	documented	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCB030	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCAEE0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
+0x00BCB030	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BCB0F0	translated	MiddleOverJump end
 0x00BCB190	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCB5B0	documented	Raiden: parkour post-executes (functions.md raiden pass)
@@ -5973,13 +5979,13 @@
 0x00BCC490	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
 0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BCC900	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC900	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
-0x00BCCDC0	documented	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCCEE0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCD000	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCCDC0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BCCEE0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
+0x00BCD000	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BCD120	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
@@ -6003,11 +6009,11 @@
 0x00BD2F70	partial	Blade Mode
 0x00BD3340	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD3610	documented	Raiden: state type id
-0x00BD3620	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD3730	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD37F0	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD3910	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
-0x00BD39D0	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD3620	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BD3730	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
+0x00BD37F0	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
+0x00BD3910	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
+0x00BD39D0	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
 0x00BD5700	partial	
@@ -6053,9 +6059,9 @@
 0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDCEA0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDD2F0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDD2F0	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
 0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
-0x00BDE500	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDE500	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
@@ -6064,8 +6070,8 @@
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
-0x00BDF590	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BDF6E0	partial	MiddleOverJump execute (0x00BD3620 wall states not)
+0x00BDF590	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
+0x00BDF6E0	partial	MiddleOverJump execute (wall request ported; foot effects not)
 0x00BDF960	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BDFA10	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BDFB70	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6078,10 +6084,10 @@
 0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BE0D50	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE0E30	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE11B0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE1300	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE1450	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE0E30	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
+0x00BE11B0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BE1300	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
+0x00BE1450	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BE1500	partial	Blade Mode
 0x00BE18E0	partial	Blade Mode
 0x00BE2090	partial	event set-up
@@ -6108,7 +6114,7 @@
 0x00BE6C90	replaced	Rust std collections / allocators
 0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE6E90	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6E90	partial	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE7F50	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8060	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8310	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
@@ -6608,6 +6614,8 @@
 0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
+0x00C80C40	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
+0x00C80C80	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00C81500	translated	trigger: GenericFlag
 0x00C81B30	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C81C60	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
@@ -6923,7 +6931,7 @@
 0x00D82EC0	replaced	Rust std collections / allocators
 0x00D82F40	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82FF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D83250	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83250	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00D83290	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D83540	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D83580	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -6936,8 +6944,8 @@
 0x00D85250	partial	free-run analyzer: wall ahead record 12 (thickness approximated)
 0x00D85790	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D859E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D85B80	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D85E10	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D85B80	translated	free-run probes: sliding / dive roll (player/freerun.rs)
+0x00D85E10	translated	free-run probes: sliding / dive roll (player/freerun.rs)
 0x00D87200	translated	raiden: free-run drop past the edge
 0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
 0x00D87970	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -6945,7 +6953,7 @@
 0x00D87F90	translated	raiden: free-run ledge edge (cliffAhead)
 0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
 0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
-0x00D89720	partial	free-run analyzer entry (wall, obstacles; edge / cliffs / slide / roll not ported)
+0x00D89720	partial	free-run analyzer entry (wall, edge, cliffs, obstacles, slide, roll; avoid probes not)
 0x00D89870	documented	Small functions: shared default virtuals
 0x00D89880	documented	Small functions: shared default virtuals
 0x00D89890	documented	Small functions: shared default virtuals
@@ -7188,7 +7196,7 @@
 0x00DDB500	replaced	Engine: Other functions in these ranges
 0x00DDB510	translated	round to centimetres
 0x00DDB590	documented	Engine: Math and containers
-0x00DDB6B0	documented	Engine: Math and containers
+0x00DDB6B0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DDBA30	translated	
 0x00DDBAA0	documented	Engine: Math and containers
 0x00DDBB50	documented	Engine: Math and containers
@@ -7232,7 +7240,7 @@
 0x00DE1CE0	documented	Engine: Math and containers
 0x00DE2070	documented	Engine: Math and containers
 0x00DE2190	documented	Engine: Math and containers
-0x00DE21A0	documented	Engine: Motion player / animation
+0x00DE21A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00DE2760	documented	Engine: Motion player / animation
 0x00DE2850	documented	Engine: Motion player / animation
 0x00DE28E0	documented	Engine: Math and containers
@@ -7842,8 +7850,8 @@
 0x00E27330	documented	Engine: motion runtime (functions.md motion pass)
 0x00E273E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E27480	documented	Engine: motion runtime (functions.md motion pass)
-0x00E278A0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E28240	documented	Engine: motion runtime (functions.md motion pass)
+0x00E278A0	partial	Anim: rotation sampling (mgrr-anim motion.rs)
+0x00E28240	partial	Anim: rotation sampling (mgrr-anim motion.rs)
 0x00E29510	documented	Engine: motion runtime (functions.md motion pass)
 0x00E29600	documented	Engine: motion runtime (functions.md motion pass)
 0x00E297E0	documented	Engine: motion runtime (functions.md motion pass)

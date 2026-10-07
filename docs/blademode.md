@@ -262,8 +262,8 @@ Blade Mode slow** (except during chance slows).
 * Sword swings outside Blade Mode cut too: the prologue's attacks carry the cut flag
   (`Pl0000_buildAttackHit` `0x00BE6E90`: battle parameter bit 0 → hit flag 0x10000).
 
-The **cut plane** *(inferred)*: the plane through the Blade Mode camera's line of sight
-whose screen trace has the cut's angle, reaching 4.5 m from Raiden's chest. A sword
+The **cut plane**: the plane of `0x00BD43F0` (below), its cutter's request radius 3 m
+(Zangeki enter `0x00BF1210`) or 5 m in the event QTE (`0x00BFDBD0`). A sword
 swing cuts with the plane its blade sweeps between two ticks (one cut per swing).
 
 ## Camera *(exe data)*
@@ -473,7 +473,10 @@ Port (`mgrr_cut::cutter`: `Obb::from_box` = `0x00973570`, `Cutter::box_state` =
 boxes at the bone's bind position), pieces with their bounds as one box, enemies with
 their capsule bounds as one box (`crate::combat`). The radius is the command's `reach`
 (`pieces::CUTTER_REACH` 3.0 / `CUTTER_REACH_WIDE` 5.0, set by `player::blade`). Sword swings keep their swept plane (`sword_cuts`,
-  `SwordCuts`). `player::blade::REACH` (4.5 m) is now used only by `CutCommand::reaches`.
+  `SwordCuts`; their own reach from the blade's length). `player::blade::REACH` (4.5 m, inferred) is gone:
+  `cut_command_line` takes the state's radius (3 m; 5 m with `Blade::event`). The other 5 m states
+  (`0x00BF90C0`, `0x00BF9C40`, `0x00BFDF60`, `0x00BFE2D0`) and `ZangekiIntercept`'s 0.9 × distance
+  (`0x00BCFC90`) are not ported states.
 * **The cut** runs as a staged job (`0x00A1CD90`, queued through `0x00D8B3A0` /
   `0x00A1AB40`): `ModelCutCtrl_execute` `0x00A1A540` → `MeshCut_cutModel` `0x00978340`,
   then `0x00A1C910` creates one `CutModel` object (`0x42000`, `0x00A1BAF0`) per piece and

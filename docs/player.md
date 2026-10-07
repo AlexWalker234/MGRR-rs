@@ -497,6 +497,47 @@ height / 1 → `0xAB` down or `0xAC` onto a thick high top, `0xB0` running on
 with the stick, then FreeFall or Landing). Both turn toward the stick at the
 parkour constants.
 
+**Cat leaps and the uneven cliff** *(exe)*: which kinds R-00's collision gives
+was counted with `--example parkour_scan` (pa10 / pa15, every standing spot
+in 8 headings): besides the ported ones, MiddleCatLeap, UnevenCliff and CatLeap
+(the analyzer's records 3 / 7 / 11 — downward cliff, middle wall pop, two-stage
+jump — are not analysed, so their kinds never come up). MiddleCatLeap
+(`0x00BAC720` / `0x00BDF590` / `0x00BCAEE0`): `0xAD`, `0xAE` scaled by
+(distance, height, distance) of record 8, `0xAF`, the collision off; the wall
+request outside `0xAE`; at the end on the ground the ninja run / Idle (the
+parkour request is overridden by the later dash / idle at the same
+priority), off it the end check; in `0xAF`'s cancel window the parkour turn,
+the ninja run with stick and button, else a parkour. UnevenCliff
+(`0x00BB21F0` / `0x00BE0E30`): scales y = height / `kBaseHeightOfUnevenCliff`,
+z = distance / `kBaseDistanceOfUnevenCliff` (distance − 0.5 with the run-up
+`0x9E`), the jump `0x9F` at 1 / z (at least 0.8) with the collision off, the
+landing `0xA0` (`0xA1` far side high and over 2 m thick) or `0xA2` running on
+(stick released, or a parkour in `0xA0`'s first 5 frames: from that frame);
+Landing from `0xA0`'s frame 20 near the ground; the end check at the end.
+CatLeap (`0x00BA9690` / `0x00BDD2F0` / `0x00BA97C0`): `0xCA` → `0xCB` → the
+air unit `0xCC` (no root motion) flying (cos, sin)(50°) · 17 m/s · t in
+Raiden's frame under the proxy's gravity, the wall request every frame (a
+grab onto the ledge), Landing once descending near the ground. Not ported:
+MiddleCatLeap's `0xB1` (record `+0x28`), the foot effects.
+
+**Wall grabs and the wall pop** *(exe)*: `0x00BD3620` (from the middle over
+jump every frame, the high jumps at `0xB5` frame 8 and the grabs' ends; with
+the run button held) tries the grab from over (`0x00B8B920`: falling, the
+wall's top 0.9–1 m above the feet, no ground within `GroundTest`, the wall
+within 1 m), from below (`0x00B8B9C0`: rising, 1–1.1 m, within 1 m), then the
+pop (`0x00B8B840`: not in the prologue — so never in R-00 — once an air time,
+falling, the top over 1 m up and the wall within 0.75 m). Its pre-move pulls
+Raiden in Raiden's frame to the absorb point (grabs: up by top − 1, on by
+distance − 1; pop: on by distance − 0.75) with the collision off. The grab
+plays `0xC4` (over) / `0xC5` (below) then `0xC7` (`0xC6` needs `+0x38`, which
+nothing sets), the pop `0xC0` (`0xC1` over 2 m); their ends run the parkour end
+check (`0x00BB90C0`: FreeFall or Landing), the pop lands from frame 35 on
+ground within 0.36 m. Landing and the free-run state clear the once-an-air-time
+flag `+0x507C`. Not ported: the turn during the pop, the effect `0x22`, the
+calls from the cat leaps, the downward / uneven cliffs, `OvercomeEnemy` and the
+jump's `+0x84` mode. In flat test runs the high jump's frame-8 request finds
+Raiden still rising ~1.8 m from the wall, so it makes no wall state there.
+
 **The analyzer's casts** *(exe)*: `BehaviorUtility::checkRay` (`0x00A86290`) queues a
 `RayCastSingleHitWork` / `RayCastMultiHitWork` (`0x0090B490` / `0x009104A0`) that runs
 `hkpWorld::castRay` (`0x01193350` / `0x01193290`) into Havok's stock closest / all-hits
@@ -526,11 +567,30 @@ also gives the landings `0x6F` (≤ 3.5 m) and `0x6D` (≤ the radius) and gates
 analysis. DEVIATION: the node plays its nearest child; the parkour units' root motion
 follows the incoming unit through a cross-fade (*inferred*: blending it loses the scaled
 distance); the proxy's penetration recovery is `depenetrate`.
-DEVIATION: the other kinds' states (wall pop, cat leaps, uneven cliff, high and
-anyway-high jumps, slides, the dive roll, `TwoStageJump`, wall runs) are not ported, nor
-the slide / dive-roll analyses; while the collision is off the body moves kinematically,
-after it with the proxy (root lift + gravity, inferred).
-The surface bits those analyses need are known now: the parkour probes (`0x00D85B80` dive roll, `0x00D85E10` sliding) test collision attribute `0x40000` (dive roll) and `0x20000` (sliding) within `kDistanceOfDiveRoll` / `kDistanceOfSliding` and fill the request slots `+0x694` / `+0x624` (`docs/re/r00_level.md`, parkour probes).
+**Dive roll and slide** *(exe; in R-00 only pa15 has the bits: the roof room `ra1b`'s `M000F007` hull (`0x84010c`, dive roll) and the placed object `bh0016` (`0x82010c`, sliding); found with `--example parkour_scan`)*: the bodies'
+`hkAttr` `FlagValue` (`0x008F92A0`; the `.hkx` scene nodes' attribute groups,
+`collision.rs` `hk_attrs`) marks dive-roll (`0x40000`) and sliding (`0x20000`)
+surfaces. The probes (`0x00D85B80`, `0x00D85E10`) cast `kFrontMaxLenght`
+forward from 1.175 m / 0.175 m up; such a body with nothing between is "seen",
+within `kDistanceOfDiveRoll` (2) / `kDistanceOfSliding` (5) it is requested, and
+`0x00B8B610` puts both first (kind `0x11` → `DiveRollStatePl0010` 0xC, `0x10` →
+`SlidingStatePl0010` 0x26); seen out of reach they hold the other kinds back.
+The dive roll: `0x30` with the collision off; at its frame 6 the stick yaw and
+the turn `kTurnRateForDiveRoll` / `kTurnMaxAngleForDiveRoll` (as radians); at its
+end the collision back and `0x32` on / near the ground, else `0x31` in the air
+with the speed of the moment along the facing decaying by
+`kDeclineRateForFreeFall` a frame (`0x32` on landing); `0x32`'s end → ninja run
+/ Idle, FreeFall without ground, or a parkour ahead. The slide: `0x2C` → the
+loop `0x2D` (collision on, the stick yaw at `kTurnRateForSliding` /
+`kTurnMaxAngleForSliding`°); once the probe finds room (nothing at 0.175 m within
+1.37 m ahead or behind) the end `0x2E` (`0x2F` airborne) and a parkour ahead;
+the end's end → ninja run / Idle or FreeFall. *Inferred*: the roll's velocity
+is its last displacement / dt; no turn before frame 6; re-requesting the
+playing end unit does not restart it. Not ported: the foot effects, the
+`AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
+DEVIATION: the downward cliff, the middle wall pop and `TwoStageJump` (records
+3 / 7 / 11) are not analysed or ported; while the collision is off the body
+moves kinematically, after it with the proxy (root lift + gravity, inferred).
 
 ## Motions *(exe data)*
 
@@ -740,8 +800,10 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
   turn; the ninja run's enemy steering during its start motion is not done.
-* Parkour beyond the low / middle vault, wall run, slides, dive roll,
-  catleap, cliff jumps: not implemented.
+* Parkour: the vaults, gap jumps, high jumps, dive roll, slide, wall grabs,
+  wall pop, cat leaps and the uneven cliff are ported; the downward cliff,
+  middle / most-high wall pops, `TwoStageJump` and the avoid moves are not
+  (their analyses neither).
 * Root motion across a cross-fade is blended between the outgoing and incoming
   motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
   blends was not traced.

@@ -44,9 +44,10 @@
 //!   of Raiden, rotated by π about Y and the camera angles `0x01BEA3B0..B8`).
 //!
 //! Inferred: the cut moment (end of the slash's `Flag0` 0x100 window), the
-//! cutter's reach (the object that slices, the sword's sweep, was not
-//! located; the plane of `0x00BD43F0` is used), the free-cut stick trigger,
-//! exit only outside a slash's cut window.
+//! free-cut stick trigger, exit only outside a slash's cut window. The
+//! cutter's reach is the request radius the states set on the blade
+//! (`0x005EDC60`): 3 m from Zangeki enter, 5 m in the event QTE
+//! (`blade::pieces::CUTTER_REACH` / `CUTTER_REACH_WIDE`).
 
 use super::super::blade::slow::Slow;
 use super::super::blade::pieces::CutCommand;
@@ -114,8 +115,6 @@ pub const HOLD_STICK: f32 = 200.0;
 pub const HIT_WAIT: f32 = 5.0;
 /// `0x00BE1500`: the free cut's stroke window (motion frames).
 pub const CUT_STROKE_WINDOW: (f32, f32) = (5.0, 30.0);
-/// How far a Blade Mode cut reaches from Raiden's chest (m, inferred).
-pub const REACH: f32 = 4.5;
 /// Slash motion frame of the cut (`ZangekiYoko` `+0x70` = 5, the
 /// `0x00BD43F0` call in `0x00BE6000`).
 pub const CUT_FRAME: f32 = 5.0;
@@ -961,15 +960,19 @@ pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 
 
 /// The world cut of `angle` for Raiden at `pos` / `yaw` with the aim
 /// `pitch`: the plane of `0x00BD43F0` (the cut's plane effect, request
-/// kind 5 at ×2). The cutter object that slices (the sword's sweep) was
-/// not located: the reach stays *inferred* ([`REACH`]).
+/// kind 5 at ×2) with Zangeki enter's request radius
+/// (`CUTTER_REACH`, `0x00BF1210`).
 pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> CutCommand {
     let (p0, p1) = screen_line(angle, swap);
-    cut_command_line(pos, yaw, (p0, p1), pitch)
+    cut_command_line(pos, yaw, (p0, p1), pitch, crate::blade::pieces::CUTTER_REACH)
 }
 
-/// [`cut_command`] for a screen line.
-pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32) -> CutCommand {
+/// [`cut_command`] for a screen line and the blade's request radius
+/// `reach` (`0x005EDC60`: 3 m from Zangeki enter `0x00BF1210`; 5 m in the
+/// states `0x00BF90C0`, `0x00BF9C40`, `0x00BFDF60`, `0x00BFE2D0` and the
+/// event QTE `0x00BFDBD0`; `ZangekiIntercept` `0x00BCFC90` 5 m, then 0.9 ×
+/// the distance to `0x20020`, not ported).
+pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32, reach: f32) -> CutCommand {
     let m = plane_frame(pos, yaw, p0, p1, pitch);
     let origin = m.w_axis.truncate();
     let normal = m.y_axis.truncate().normalize();
@@ -977,7 +980,7 @@ pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32)
     CutCommand {
         plane: mgrr_cut::Plane::from_point_normal(origin, normal),
         origin,
-        reach: REACH,
+        reach,
         swing,
         forward: Vec3::new(yaw.sin(), 0.0, yaw.cos()),
     }

@@ -40,6 +40,12 @@ pub struct BodyInfo {
     pub material: Option<u16>,
     /// `F###` of the name, when present.
     pub flags: Option<u16>,
+    /// The scene node's `hkAttr` group (`0x008F92A0`): `MainAttrValue`
+    /// (the surface attribute) and `FlagValue` (the bits the parkour probes
+    /// test: `0x800` avoid, `0x20000` sliding, `0x40000` dive roll,
+    /// `0x800000` long cliff, `0x2000000` wall avoid). 0 without one.
+    pub main_attr: u32,
+    pub attr_flags: u32,
     pub source: String,
     /// Placed object the body belongs to (index into `StageInfo::objects`);
     /// `None` for room collision.
@@ -81,6 +87,32 @@ pub struct CollisionWorld {
 const LEAF: usize = 4;
 
 /// Parses `M003F000` out of a body name.
+/// The `hkAttr` attribute groups of an `.hkx`'s scene nodes by node name
+/// (the rigid body of the same name): (`MainAttrValue`, `FlagValue`).
+fn hk_attrs(bytes: &[u8]) -> std::collections::HashMap<String, (u32, u32)> {
+    let mut out = std::collections::HashMap::new();
+    let Ok(f) = mgrr_formats::hkx::HkxFile::parse(bytes) else { return out };
+    let int = |o: Option<usize>| o.and_then(|i| f.object(i)).and_then(|v| v.array("ints").first().and_then(|x| x.as_int())).unwrap_or(0) as u32;
+    for (_, n) in f.of_class("hkxNode") {
+        let Some(name) = n.str("name") else { continue };
+        for g in n.array("attributeGroups").iter().filter_map(|g| g.as_object().and_then(|i| f.object(i))) {
+            if g.str("name") != Some("hkAttr") {
+                continue;
+            }
+            let (mut main, mut flags) = (0, 0);
+            for a in g.array("attributes").iter().filter_map(|a| a.as_struct()) {
+                match a.str("name") {
+                    Some("MainAttrValue") => main = int(a.object("value")),
+                    Some("FlagValue") => flags = int(a.object("value")),
+                    _ => {}
+                }
+            }
+            out.insert(name.to_string(), (main, flags));
+        }
+    }
+    out
+}
+
 fn name_codes(name: &str) -> (Option<u16>, Option<u16>) {
     let code = |key: char| -> Option<u16> {
         let after = name.split('.').nth(1).unwrap_or(name);
@@ -97,6 +129,7 @@ impl CollisionWorld {
     /// destroyed variants of breakables (`*_dam*`) are skipped.
     pub fn add_hkx(&mut self, bytes: &[u8], transform: Mat4, source: &str, instance: Option<u32>) -> Result<usize> {
         let scene = PhysicsScene::parse(bytes)?;
+        let attrs = hk_attrs(bytes);
         let mut added = 0;
         for b in &scene.bodies {
             let lower = b.name.to_ascii_lowercase();
@@ -105,7 +138,8 @@ impl CollisionWorld {
             }
             let body = self.bodies.len() as u32;
             let (material, flags) = name_codes(&b.name);
-            self.bodies.push(BodyInfo { name: b.name.clone(), material, flags, source: source.to_string(), instance });
+            let (main_attr, attr_flags) = attrs.get(&b.name).copied().unwrap_or((0, 0));
+            self.bodies.push(BodyInfo { name: b.name.clone(), material, flags, main_attr, attr_flags, source: source.to_string(), instance });
             self.disabled.push(false);
             let base = transform * Mat4::from_cols_array(&b.transform);
             let mut push = |t: [[f32; 3]; 3], m: &Mat4, centre: Option<Vec3>| {
@@ -407,10 +441,18 @@ impl CollisionWorld {
         n
     }
 
-    /// The battle areas' electromagnetic barriers (`<room>_bar_*`, e.g.
-    /// `ra03_bar_ATARI_COL`).
+    /// The electromagnetic barrier bodies of battle area `area`: their
+    /// names hold `_BA%03d` or `_ba%03d` (`BattleRegionManagerImplement`
+    /// `0x00401DE0` / `0x00401980` → the room bodies by name `0x009357C0`),
+    /// e.g. `ra03_bar_ATARI_COL._BA001`.
+    pub fn battle_area(b: &BodyInfo, area: u32) -> bool {
+        b.name.contains(&format!("_BA{area:03}")) || b.name.contains(&format!("_ba{area:03}"))
+    }
+
+    /// Any battle area's barrier body (`_BA` / `_ba` and three digits).
     pub fn barrier(b: &BodyInfo) -> bool {
-        b.name.contains("_bar_")
+        let n = b.name.as_bytes();
+        n.windows(6).any(|w| (w[..3] == *b"_BA" || w[..3] == *b"_ba") && w[3..].iter().all(u8::is_ascii_digit))
     }
 
     /// Switches the bodies `pick` accepts on or off; how many changed.
@@ -690,7 +732,7 @@ mod tests {
         // Wall x = 3, y 0..5.
         add(Vec3::new(3.0, 0.0, -10.0), Vec3::new(3.0, 5.0, -10.0), Vec3::new(3.0, 5.0, 10.0));
         add(Vec3::new(3.0, 0.0, -10.0), Vec3::new(3.0, 5.0, 10.0), Vec3::new(3.0, 0.0, 10.0));
-        w.bodies.push(BodyInfo { name: "test".into(), material: None, flags: None, source: String::new(), instance: Some(3) });
+        w.bodies.push(BodyInfo { name: "test".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: Some(3) });
         w.build();
         w
     }

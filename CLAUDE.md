@@ -471,7 +471,9 @@ Gotchas:
   a capsule touching a wall "hit" it while stepping down (Raiden popped up and fell).
   R-00's start area is closed by an invisible 23 m wall at x = 65 (`ra03_bar_ATARI_COL`):
   the battle area's electromagnetic barrier, up only between the triggers'
-  `BattleAreaOn` / `BattleAreaOff` (`CollisionWorld::barrier`).
+  `BattleAreaOn` / `BattleAreaOff`. An area's barrier bodies are the room bodies whose
+  names hold `_BA%03d` / `_ba%03d` (`ra03_bar_ATARI_COL._BA001` = area 1;
+  `CollisionWorld::battle_area`); off drops them 1.2 s later.
   Lay out input scripts with `--example player_sim` before rendering.
 - Pyghidra batch scripts (`re/p11/gh.py`, `re/p12/gh.py`, scratch): RTTI names are found
   with `strings Camera@@` style substrings; a vtable is `rtti <type-name-string-addr>`.
@@ -1146,7 +1148,7 @@ and Read the PNG.
 | Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: `Camera::StateNormal` translated (factor work + ease curve, stick response, automatic pitch / yaw, distance, angle smoothing, eye smoothing, pivot offset, wall test); the camera cast's Havok filter approximated (`musen` walls skipped); lock-on still an inferred overlay | `StateLockOn`, wall steering `0x00DCC900`, blends / override slots / sway not translated (`docs/re/functions.md`) |
 | Cut piece physics | Havok 2010.2 `hkpWorld`; debris objects (`BehaviorDebrisBase`, `0x00923FF0`) | Rapier 0.36: HKX triangles as fixed trimeshes (one per placed object), a convex hull per piece, Raiden a kinematic capsule; the exe's debris cinfo (friction 0.5, restitution 0, damping 0 / 0.05, mass ≥ 0.05), push (`0x005E1870`) and 10 s life with collisions off near its end; gravity 9.8 and the mass (density 400) inferred, the fade not drawn | Havok is proprietary; its world setup not traced |
 | Mesh cutting | `MeshCut_*` (`0x00977DD0`) on a 30 MB `CUT WORK` heap; the cutter object `Pl001c`; `ModelCutCtrl` boxes | `mgrr-cut` (own algorithm: split, welded loops, earcut caps); at most 400 pieces (the debris handle list); the cut request's reach tested per cut box as the exe (`mgrr_cut::cutter`; the `Pl001c` sweep's own touch test not reproduced); 8 cm min and tall objects keeping their base inferred | `docs/blademode.md` |
-| Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | plane through the aim camera's line of sight at the cut angle (4.5 m reach); while a slow runs (exe: `Pl0000_updateSlow` starts the screen effect, so the prologue's slow-less Blade Mode is untoned) a blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
+| Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | the plane of `0x00BD43F0` with the cutter's request radius (3 m, 5 m in the event QTE); while a slow runs (exe: `Pl0000_updateSlow` starts the screen effect, so the prologue's slow-less Blade Mode is untoned) a blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
 | Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion at the player rate; the piece world, the enemies and the effects at the world rate | sounds slow with 12b |
 | Enemy AI | `Em0010` / `Em0030` actions + `cEnemyCautionStateManager` + group tactics, the game's RNG | the blade / rifle / RPG soldier's and the Gekko's actions, brains and hit reactions from the exe (gun thinks simplified); the caution manager's update translated (`enemy/caution.rs`; eye 1.6 m at the body yaw, one line-of-sight ray, `SetInfo` cones over rows 1–2 inferred), corps members within 30 m alerted together (inferred), per-enemy xorshift RNG, horizontal capsule separation | level drops, noise, group sharing not traced; deterministic captures (`docs/enemies.md`) |
 | Projectiles | `BehaviorBulletBase` / `Em0010RPGBullet` objects | the exe's speeds / drag / ranges / spreads, along the gun's barrel that the soldier's aim node points (`enemy-aim`), tracer streaks, deflected by the ninja run / sword, rockets exploding (core 333 ×0.25, 3 m blast); the aim's target point Raiden + 1.2 m, no recoil layer | the `"balkan"` sweep, the blast and the aim target bone not traced |
@@ -2059,3 +2061,16 @@ and Read the PNG.
   on a tilted face), the stream's paths, the laser bullet object (`0x00AD09E0` / `0x00ACAF30`), the
   hand's body chains. Gotchas: animation map ids are decimal in the BXM (`0x8B` = 139 = `90a4`);
   `_CIpow` takes ST1 ^ ST0, the doubles `0x3FC99999A0000000` etc. are the bases (0.2).
+- 2026-10-07 — **R-00 enemies from the docs** (branch `r00-enemies`). Raiden's hit records
+  (`raiden_hits.rs`, looked up by attack number with `BattleParams::by_key`; the old lookup by
+  record id read the wrong rows) reach the enemies through `Brain::raiden_hit`. `Em0010_onHit`
+  ported as `Soldier::on_hit`: the guard stance and its block / counter (`0x110001..3`,
+  `0x10003`), the guard rolls and chance by difficulty rank `+0x1B60`, instant kills, and the
+  reactions `0xA000B` / `0xA0015` / `0xA000C` / `0xA000F` / `0xA0014` / `0xA0017` / `0xA0018` /
+  `0xA0012` → `0xA0009` / `0xA0019` / get-ups `0xA0010` / `0xA0011`. The invented "stagger
+  gauge → heavy hit" is gone (`+0x174C` is never read). The guns' shot motions play on layer
+  2 (`0x325` / `0x327`). Battle areas follow their own `_BA%03d` bodies through the battle
+  region manager (`0x00401DE0` / `0x00401EB0` / `0x00401980`). Gotchas: `0x00AC8170` is
+  "the attacker is Raiden" (`+0x4C0` bit 0x10, set by his init), not a facing test;
+  `0x00AC4780` returns the difficulty; Em0010's `0x10003` shares the jump slash's handler
+  with unit `+0x19A2`; looping units end the exe's waits when they wrap (`loop_done`).
