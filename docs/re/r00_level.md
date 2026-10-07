@@ -2371,3 +2371,215 @@ Many of these are small members of Raiden's state classes (`Pl0010` states, owne
 | `0x008F46D0` | RigidBodyCollision destructor |  |  |  | replaced |
 | `0x008F4760` | RigidBodyCollision: add a body (bone attached) |  |  | properties, friction / restitution / damping from the material, layer, the bone frame, max impulse 1.5 | replaced |
 | `0x008F4FE0` | RigidBodyCollision: add a body (object frame) |  |  |  | replaced |
+
+### Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+More of `RigidBodyCollision` (mapping Havok bodies to the model's parts — `mappingHk2Parts` — and back, the `hkAttr` user data `MainAttrValue` / `FlagValue` / `VersusFilter` / `EmMovePass`), the physics system container and group manager, shape vertex / triangle extraction for bounds, and the ray-cast manager (`RayCastFactory`, 1000 work records, five worker queues, `TtV_CAST_MANAGER_UPDATE` in the frame). All of it is Havok glue the port replaces with its own collision (`collision.rs`) and Rapier, so the rows are `replaced`; the `hkAttr` names and bit meanings are kept here for reference.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x008F5990` | RigidBodyCollision: push bone poses to keyframed bodies |  |  | per body its bone frame (or the object's), velocities to reach it in one frame (1/60 × time scale), applied in a batch | replaced |
+| `0x008F5CD0` | rigid body: pose from its bone or the object |  |  |  | replaced |
+| `0x008F6410` | RigidBodyCollision: build from a physics system |  |  | resets each body's properties, `hkAttr` read, attaches by bone (`0x008F4760`) or object frame (`0x008F4FE0`); unknown bones logged | replaced |
+| `0x008F71E0` | RigidBodyCollision: `mappingHk2Parts` |  |  | bone parts follow their bodies (dynamic bodies only), bodies without a bone drive the object | replaced |
+| `0x008F7700` | RigidBodyCollision: map bodies to parts by mode |  |  | 0 all, 1 only the root (`mappingHk2PartsNullOnly`) | replaced |
+| `0x008F7780` | rigid body: owner object |  |  |  | replaced |
+| `0x008F7F00` | rigid body: owner handle release |  |  |  | replaced |
+| `0x008F7F80` | rigid body: owner handle |  |  |  | replaced |
+| `0x008F80D0` | bounds: extend 8 directions by a point |  |  | the support values along the box diagonals | replaced |
+| `0x008F8280` | bounds: add a vertex list |  |  |  | replaced |
+| `0x008F8320` | vertex list: centroid |  |  |  | replaced |
+| `0x008F84A0` | body list: notify the owner |  |  |  | replaced |
+| `0x008F8AC0` | rigid body: attach the user data (0xB0 bytes) |  |  | for rigid bodies and phantoms | replaced |
+| `0x008F8C00` | rigid body user data: set the flag word |  |  |  | replaced |
+| `0x008F8C50` | rigid body user data: flag word |  |  |  | replaced |
+| `0x008F8CF0` | rigid body user data: test flags |  |  |  | replaced |
+| `0x008F8D20` | bounds: add a compressed mesh's chunks |  |  | 12- or 16-byte vertices | replaced |
+| `0x008F8E50` | compressed mesh: centroid |  |  |  | replaced |
+| `0x008F9010` | body list: remove an owner |  |  |  | replaced |
+| `0x008F92A0` | rigid body: read `hkAttr` |  |  | `MainAttrValue` (attribute), `FlagValue` (flags), `VersusFilter` (filter with flag 0x40), `EmMovePass` 0 → flag 0x80 (enemies pass) | replaced |
+| `0x008F95B0` | rigid body user data: set flags (locked) |  |  |  | replaced |
+| `0x008F9610` | rigid body user data: set / clear flag bits |  |  |  | replaced |
+| `0x008F9810` | shape: collect mesh vertices and triangles |  |  |  | replaced |
+| `0x008F9A20` | shape: collect convex vertices and faces |  |  |  | replaced |
+| `0x008F9FC0` | bounds: add a convex shape |  |  |  | replaced |
+| `0x008FA0A0` | shape: collect convex vertices |  |  |  | replaced |
+| `0x008FA1E0` | convex shape: centroid |  |  |  | replaced |
+| `0x008FA330` | allocated array: free |  |  |  | middleware |
+| `0x008FA3A0` | allocated array: reserve |  |  |  | middleware |
+| `0x008FA520` | keyframed body: velocities to a target pose |  |  | linear (Δ × 1/dt) and angular (axis × 2·acos(w) / dt) unless already within 0.001 | replaced |
+| `0x008FA810` | keyframed body: drive to its bone |  |  | for motion type 4 | replaced |
+| `0x008FAC40` | shape bounds by type (mesh / list / convex) |  |  |  | replaced |
+| `0x008FACA0` | shape geometry by type |  |  |  | replaced |
+| `0x008FAD00` | shape centroid by type |  |  |  | replaced |
+| `0x008FAE70` | ImpactHistory: allocate (64 units) |  |  |  | replaced |
+| `0x008FAF50` | ImpactHistory array destructor |  |  |  | middleware |
+| `0x008FAFD0` | shape bounds by type (with a matrix) |  |  |  | replaced |
+| `0x008FB0F0` | shape geometry by type (with a matrix) |  |  |  | replaced |
+| `0x008FB1D0` | shape centroid by type (with a matrix) |  |  |  | replaced |
+| `0x008FBA60` | 4×4 matrix copy |  |  |  | middleware |
+| `0x008FD480` | register three Havok classes |  |  |  | middleware |
+| `0x008FD4D0` | rigid body: layer from material flags |  |  | 0x20000 / 0x40000 / 0x400000 / 0x800 / 0x2000000 → 0x1B, 0x4000 → 0x16, 0x10 → 0x14, 0x200 → 2 | replaced |
+| `0x008FD620` | empty |  |  |  | documented |
+| `0x008FD780` | HkSystemGroupManager: destroy |  |  |  | replaced |
+| `0x008FD890` | HkSystemGroupManager: destroy (2) |  |  |  | replaced |
+| `0x008FE850` | HkSystemGroupManager: create |  |  | 4093 group ids in a free list | replaced |
+| `0x008FE990` | empty |  |  |  | documented |
+| `0x00900320` | physics body: apply linear impulse when dynamic |  |  |  | replaced |
+| `0x00900350` | physics body: apply angular impulse when dynamic |  |  |  | replaced |
+| `0x009003E0` | clear four words |  |  |  | middleware |
+| `0x00900480` | empty |  |  |  | documented |
+| `0x00900940` | phantom: add a listener |  |  |  | replaced |
+| `0x009009C0` | physics body: set name |  |  |  | replaced |
+| `0x00900A90` | physics body: set collision filter |  |  |  | replaced |
+| `0x00900B00` | physics body: collision filter |  |  |  | replaced |
+| `0x00900BD0` | physics body: add to the world |  |  |  | replaced |
+| `0x00900CA0` | physics body: release with listeners |  |  |  | replaced |
+| `0x00901540` | physics body: set the sub-layer |  |  |  | replaced |
+| `0x00901900` | physics body: set transform |  |  |  | replaced |
+| `0x00903BF0` | allocated array: free (listeners) |  |  |  | middleware |
+| `0x00903C60` | allocated array: free (overlap listeners) |  |  |  | middleware |
+| `0x00903CD0` | allocated array: reserve (listeners) |  |  |  | middleware |
+| `0x00903DD0` | allocated array: reserve (overlap listeners) |  |  |  | middleware |
+| `0x00903ED0` | phantom listener lists: create |  |  |  | replaced |
+| `0x00904240` | phantom listener array destructor |  |  |  | middleware |
+| `0x009042A0` | phantom overlap listener array destructor |  |  |  | middleware |
+| `0x00904370` | HkPhysicsSystemContainer: remove from the world |  |  |  | replaced |
+| `0x009043A0` | HkPhysicsSystemContainer: set the system |  |  |  | replaced |
+| `0x009043E0` | HkPhysicsSystemContainer: has a system |  |  |  | replaced |
+| `0x009043F0` | HkPhysicsSystemContainer: clear |  |  |  | replaced |
+| `0x00904420` | HkPhysicsSystemContainer constructor |  |  |  | replaced |
+| `0x00904440` | HkPhysicsSystemContainer destructor |  |  |  | replaced |
+| `0x00904650` | HkPhysicsSystemContainer: add to a world |  |  |  | replaced |
+| `0x00904680` | HkPhysicsSystemContainer: unlock bodies |  |  |  | replaced |
+| `0x00904750` | physics system: user property by key |  |  |  | replaced |
+| `0x00904840` | physics system: apply the bodies' user properties |  |  | keys 0x2001..0x2009 into the user data words | replaced |
+| `0x00904CF0` | ray-cast record: set the filter callback |  |  |  | replaced |
+| `0x00904D20` | ray-cast record: set the filter and a vector |  |  |  | replaced |
+| `0x00904D60` | clear a word |  |  |  | middleware |
+| `0x009050E0` | pointer array: allocate n (aligned) |  |  |  | middleware |
+| `0x009053F0` | ray-cast work: finish |  |  | done flags, the hit body's index | replaced |
+| `0x009054F0` | ray-cast work: kind |  |  |  | replaced |
+| `0x00905500` | ray-cast work: lock the hit body |  |  |  | replaced |
+| `0x00905560` | ray-cast work: unlock the hit body |  |  |  | replaced |
+| `0x009056A0` | ray-cast work: set a ray |  |  | from, to, filter ( | 0x8000), callbacks |
+| `0x00905720` | ray-cast work: ray result |  |  | hit point (lerped by the fraction), normal, body, phantom, from, to | replaced |
+| `0x00905900` | ray-cast work: set a ray (2) |  |  |  | replaced |
+| `0x00905980` | ray-cast work: linear-cast result |  |  |  | replaced |
+| `0x00905B30` | ray-cast work: sphere-cast result |  |  |  | replaced |
+| `0x00905CE0` | ray-cast handle: release |  |  |  | replaced |
+| `0x00905D10` | ray-cast manager: init |  |  | `RayCastFactory` pool, 1000 records, five queues of 1000 | replaced |
+| `0x00905E50` | ray-cast manager: release a handle |  |  |  | replaced |
+| `0x009060A0` | world: cast a ray (locked) |  |  |  | replaced |
+| `0x00906150` | world: linear cast (locked) |  |  |  | replaced |
+| `0x009062B0` | world: closest points |  |  |  | replaced |
+| `0x009062F0` | world: linear cast |  |  |  | replaced |
+| `0x00906810` | `RayCastWork::get` |  |  | the result by kind | replaced |
+| `0x00907360` | ray-cast manager: update |  |  | spreads the queued casts over the worker threads (4 or 5) and runs them (`TtV_CAST_MANAGER_UPDATE`) | replaced |
+| `0x009074A0` | ray-cast manager: wait |  |  |  | replaced |
+| `0x00907560` | ray-cast handle: result |  |  |  | replaced |
+
+### Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+`HavokRayCastManager` work kinds: `RayCastSingleHitWork` (1), `RayCastMultiHitWork` (2), `RayCastLinearWork` (4, a shape cast), `RayCastClosestPointsWork` (3, a phantom of a sphere / capsule / cylinder / box / mesh at a pose — what `Collision*::detectionForPenetration` uses). Works are queued per worker thread, run in the frame's cast update, and read back by handle; immediate versions run on the stack. The rigid body wrapper (`+0x2C` collision filter with the 5-bit sub-layer, `0x1F` = off; `+0x194` / `+0x196` damping halves, `+0x1FE`) and the body-name helpers (number suffixes, extension hash) follow. All replaced by the port's own collision queries.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00907640` | ray-cast handle: sphere-cast result |  |  | kind 4 only | replaced |
+| `0x00907860` | RayCastSingleHitWork: new |  |  |  | replaced |
+| `0x009078E0` | ray-cast manager: free all works |  |  |  | replaced |
+| `0x00907BB0` | ray-cast manager: retire finished works |  |  |  | replaced |
+| `0x00907DC0` | ray-cast manager: register a work |  |  | at most `+0x70`; logs when full | replaced |
+| `0x00908250` | ray-cast work: queue on this thread |  |  | priority, a worker's queue (`DAT_01B35E78`) | replaced |
+| `0x00908310` | `RayCastWork::set` |  |  | ray or linear by kind | replaced |
+| `0x009083C0` | ray-cast work: `setClosestPoints` |  |  | a phantom of the shape with the filter, collisions off except the query | replaced |
+| `0x00908EF0` | ray-cast work: `setLinearCast` |  |  |  | replaced |
+| `0x0090A5D0` | ray filter: skip bodies of hidden / flagged owners |  |  |  | replaced |
+| `0x0090A690` | ray filter: body belongs to a group |  |  |  | replaced |
+| `0x0090B090` | ray-cast manager: shutdown |  |  |  | replaced |
+| `0x0090B130` | ray cast now (single hit) |  |  |  | replaced |
+| `0x0090BBA0` | closest points: box at a pose |  |  |  | replaced |
+| `0x0090BFF0` | closest points: capsule |  |  |  | replaced |
+| `0x0090C1F0` | closest points: cylinder |  |  |  | replaced |
+| `0x0090C370` | closest points: sphere |  |  |  | replaced |
+| `0x0090C7A0` | closest points: a body's shape |  |  |  | replaced |
+| `0x0090CA20` | linear cast: sphere |  |  |  | replaced |
+| `0x0090DC50` | ray cast now (wrapper) |  |  |  | replaced |
+| `0x0090E3F0` | RayCastMultiHitWork destructor |  |  |  | replaced |
+| `0x0090E490` | RayCastLinearWork constructor |  |  |  | replaced |
+| `0x0090E510` | RayCastLinearWork destructor |  |  |  | replaced |
+| `0x0090E5B0` | RayCastClosestPointsWork constructor |  |  |  | replaced |
+| `0x0090E620` | RayCastClosestPointsWork destructor |  |  |  | replaced |
+| `0x0090E700` | point collector copy |  |  |  | middleware |
+| `0x0090E820` | closest points now: capsule |  |  | used by `CollisionCapsule::detectionForPenetration` | replaced |
+| `0x0090E940` | closest points now: cylinder |  |  |  | replaced |
+| `0x0090EA60` | closest points now: sphere |  |  |  | replaced |
+| `0x0090EC70` | closest points now: mesh |  |  |  | replaced |
+| `0x0090EEA0` | linear cast now: sphere |  |  | the hits copied out | replaced |
+| `0x0090EF80` | RayCastMultiHitWork: new |  |  |  | replaced |
+| `0x0090F3B0` | `HavokRayCastManager::set` (ray) |  |  | creates a single or multi-hit work | replaced |
+| `0x0090FA30` | ray-cast manager: queue a sphere cast |  |  |  | replaced |
+| `0x0090FB00` | ray-cast manager: queue a sphere cast (record) |  |  |  | replaced |
+| `0x0090FD80` | closest points now: box |  |  |  | replaced |
+| `0x00910180` | ray hit collector copy |  |  |  | middleware |
+| `0x00910A40` | set a pointer |  |  |  | middleware |
+| `0x00910A70` | rigid body: set motion type |  |  |  | replaced |
+| `0x00910AB0` | copy a pointer |  |  |  | middleware |
+| `0x00910AC0` | set a pointer (2) |  |  |  | middleware |
+| `0x00910AF0` | pointers differ |  |  |  | middleware |
+| `0x00910DA0` | empty |  |  |  | documented |
+| `0x00911CE0` | rigid body: activate |  |  |  | replaced |
+| `0x00911DC0` | rigid body: position |  |  |  | replaced |
+| `0x00911E50` | rigid body: rotation |  |  |  | replaced |
+| `0x00911F60` | rigid body: position and rotation |  |  |  | replaced |
+| `0x00912480` | rigid body: deactivate |  |  |  | replaced |
+| `0x00912530` | rigid body: set motion type unless fixed (5) |  |  |  | replaced |
+| `0x00912660` | body table: entry |  |  |  | replaced |
+| `0x00912680` | body table: entry id |  |  |  | replaced |
+| `0x00912890` | body table: add inactive bodies to the world |  |  |  | replaced |
+| `0x00912930` | name: number after a tag |  |  | `strtol` of n characters | replaced |
+| `0x009129A0` | name: number after a tag (3 then 2 digits) |  |  |  | replaced |
+| `0x00912B40` | body name contains |  |  |  | replaced |
+| `0x00912B70` | body name contains a tag followed by a digit |  |  |  | replaced |
+| `0x00912BF0` | body name extension hash equals |  |  |  | replaced |
+| `0x00912C40` | body name: bone id |  |  | unless tagged, the hex number after the bone tag (−1 none, 0xFFF the root) | replaced |
+| `0x00912D80` | rigid body: set filter and update |  |  |  | replaced |
+| `0x00912DD0` | rigid body: collisions off |  |  | sub-layer 0x1F | replaced |
+| `0x00912F30` | rigid body: is active |  |  |  | replaced |
+| `0x00913100` | rigid body: set filter if changed |  |  |  | replaced |
+| `0x00913180` | rigid body: refresh filter |  |  |  | replaced |
+| `0x00913410` | rigid body: set a damping |  |  |  | replaced |
+| `0x009135A0` | rigid body: set damping half |  |  |  | replaced |
+| `0x009138F0` | rigid body: apply impulse at a point |  |  |  | replaced |
+| `0x00913AF0` | rigid body: mass |  |  |  | replaced |
+| `0x00913C30` | rigid body: centre of mass |  |  |  | replaced |
+| `0x00913CE0` | rigid body: motion state |  |  |  | replaced |
+| `0x00913ED0` | rigid body: set transform |  |  |  | replaced |
+| `0x00914F10` | rigid body: keyframed or fixed |  |  | motion types 4 / 5 | replaced |
+| `0x00915420` | rigid body: speed |  |  |  | replaced |
+| `0x00915780` | rigid body: set transform (handle) |  |  |  | replaced |
+| `0x00915860` | rigid body user data: frame |  |  |  | replaced |
+| `0x009158D0` | rigid body user data: set bits in word n |  |  |  | replaced |
+| `0x00915930` | rigid body user data: clear bits in word n |  |  |  | replaced |
+| `0x00915990` | rigid body user data: word n |  |  |  | replaced |
+| `0x00915BB0` | rigid body user data: set word n |  |  |  | replaced |
+| `0x00915C00` | rigid body user data: set word n (2) |  |  |  | replaced |
+| `0x00915CB0` | rigid body: set velocities |  |  |  | replaced |
+| `0x00915D20` | rigid body: set both dampings |  |  |  | replaced |
+| `0x00915D60` | rigid body: linear velocity |  |  |  | replaced |
+| `0x00915D80` | rigid body: angular velocity |  |  |  | replaced |
+| `0x00915DA0` | rigid body: set linear velocity (non-zero) |  |  |  | replaced |
+| `0x00915E00` | rigid body: set angular velocity (non-zero) |  |  |  | replaced |
+| `0x00915E60` | rigid body: set a damping (handle) |  |  |  | replaced |
+| `0x00915E80` | rigid body: set max linear speed |  |  |  | replaced |
+| `0x00915EC0` | rigid body: set max angular speed |  |  |  | replaced |
+| `0x00915EF0` | rigid body: set damping half (handle) |  |  |  | replaced |
+| `0x00915F10` | rigid body: set linear damping |  |  |  | replaced |
+| `0x00915F60` | rigid body: set angular damping |  |  |  | replaced |
+| `0x00915FB0` | rigid body: set `+0x1FE` |  |  |  | replaced |
+| `0x00916030` | rigid body: mass (handle) |  |  |  | replaced |
+| `0x00916190` | rigid body: apply impulse (handle) |  |  |  | replaced |
+| `0x009161B0` | rigid body: apply impulse at a point (copy) |  |  |  | replaced |
+| `0x00916260` | rigid body: make keyframed debris |  |  | damping 1 / 1, max speeds 200 / 160 | replaced |
+| `0x00916340` | rigid body: collisions on |  |  |  | replaced |
+| `0x00916360` | rigid body: collisions off (handle) |  |  |  | replaced |
+| `0x00916370` | rigid body: collisions off (direct) |  |  |  | replaced |
+| `0x009163A0` | rigid body: is active (handle) |  |  |  | replaced |

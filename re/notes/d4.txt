@@ -1,0 +1,102 @@
+## Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+> `HavokRayCastManager` work kinds: `RayCastSingleHitWork` (1), `RayCastMultiHitWork` (2), `RayCastLinearWork` (4, a shape cast), `RayCastClosestPointsWork` (3, a phantom of a sphere / capsule / cylinder / box / mesh at a pose — what `Collision*::detectionForPenetration` uses). Works are queued per worker thread, run in the frame's cast update, and read back by handle; immediate versions run on the stack. The rigid body wrapper (`+0x2C` collision filter with the 5-bit sub-layer, `0x1F` = off; `+0x194` / `+0x196` damping halves, `+0x1FE`) and the body-name helpers (number suffixes, extension hash) follow. All replaced by the port's own collision queries.
+00907640 | ray-cast handle: sphere-cast result | kind 4 only | replaced
+00907860 | RayCastSingleHitWork: new | | replaced
+009078e0 | ray-cast manager: free all works | | replaced
+00907bb0 | ray-cast manager: retire finished works | | replaced
+00907dc0 | ray-cast manager: register a work | at most `+0x70`; logs when full | replaced
+00908250 | ray-cast work: queue on this thread | priority, a worker's queue (`DAT_01B35E78`) | replaced
+00908310 | `RayCastWork::set` | ray or linear by kind | replaced
+009083c0 | ray-cast work: `setClosestPoints` | a phantom of the shape with the filter, collisions off except the query | replaced
+00908ef0 | ray-cast work: `setLinearCast` | | replaced
+0090a5d0 | ray filter: skip bodies of hidden / flagged owners | | replaced
+0090a690 | ray filter: body belongs to a group | | replaced
+0090b090 | ray-cast manager: shutdown | | replaced
+0090b130 | ray cast now (single hit) | | replaced
+0090bba0 | closest points: box at a pose | | replaced
+0090bff0 | closest points: capsule | | replaced
+0090c1f0 | closest points: cylinder | | replaced
+0090c370 | closest points: sphere | | replaced
+0090c7a0 | closest points: a body's shape | | replaced
+0090ca20 | linear cast: sphere | | replaced
+0090dc50 | ray cast now (wrapper) | | replaced
+0090e3f0 | RayCastMultiHitWork destructor | | replaced
+0090e490 | RayCastLinearWork constructor | | replaced
+0090e510 | RayCastLinearWork destructor | | replaced
+0090e5b0 | RayCastClosestPointsWork constructor | | replaced
+0090e620 | RayCastClosestPointsWork destructor | | replaced
+0090e700 | point collector copy | | middleware
+0090e820 | closest points now: capsule | used by `CollisionCapsule::detectionForPenetration` | replaced
+0090e940 | closest points now: cylinder | | replaced
+0090ea60 | closest points now: sphere | | replaced
+0090ec70 | closest points now: mesh | | replaced
+0090eea0 | linear cast now: sphere | the hits copied out | replaced
+0090ef80 | RayCastMultiHitWork: new | | replaced
+0090f3b0 | `HavokRayCastManager::set` (ray) | creates a single or multi-hit work | replaced
+0090fa30 | ray-cast manager: queue a sphere cast | | replaced
+0090fb00 | ray-cast manager: queue a sphere cast (record) | | replaced
+0090fd80 | closest points now: box | | replaced
+00910180 | ray hit collector copy | | middleware
+00910a40 | set a pointer | | middleware
+00910a70 | rigid body: set motion type | | replaced
+00910ab0 | copy a pointer | | middleware
+00910ac0 | set a pointer (2) | | middleware
+00910af0 | pointers differ | | middleware
+00910da0 | empty | |
+00911ce0 | rigid body: activate | | replaced
+00911dc0 | rigid body: position | | replaced
+00911e50 | rigid body: rotation | | replaced
+00911f60 | rigid body: position and rotation | | replaced
+00912480 | rigid body: deactivate | | replaced
+00912530 | rigid body: set motion type unless fixed (5) | | replaced
+00912660 | body table: entry | | replaced
+00912680 | body table: entry id | | replaced
+00912890 | body table: add inactive bodies to the world | | replaced
+00912930 | name: number after a tag | `strtol` of n characters | replaced
+009129a0 | name: number after a tag (3 then 2 digits) | | replaced
+00912b40 | body name contains | | replaced
+00912b70 | body name contains a tag followed by a digit | | replaced
+00912bf0 | body name extension hash equals | | replaced
+00912c40 | body name: bone id | unless tagged, the hex number after the bone tag (−1 none, 0xFFF the root) | replaced
+00912d80 | rigid body: set filter and update | | replaced
+00912dd0 | rigid body: collisions off | sub-layer 0x1F | replaced
+00912f30 | rigid body: is active | | replaced
+00913100 | rigid body: set filter if changed | | replaced
+00913180 | rigid body: refresh filter | | replaced
+00913410 | rigid body: set a damping | | replaced
+009135a0 | rigid body: set damping half | | replaced
+009138f0 | rigid body: apply impulse at a point | | replaced
+00913af0 | rigid body: mass | | replaced
+00913c30 | rigid body: centre of mass | | replaced
+00913ce0 | rigid body: motion state | | replaced
+00913ed0 | rigid body: set transform | | replaced
+00914f10 | rigid body: keyframed or fixed | motion types 4 / 5 | replaced
+00915420 | rigid body: speed | | replaced
+00915780 | rigid body: set transform (handle) | | replaced
+00915860 | rigid body user data: frame | | replaced
+009158d0 | rigid body user data: set bits in word n | | replaced
+00915930 | rigid body user data: clear bits in word n | | replaced
+00915990 | rigid body user data: word n | | replaced
+00915bb0 | rigid body user data: set word n | | replaced
+00915c00 | rigid body user data: set word n (2) | | replaced
+00915cb0 | rigid body: set velocities | | replaced
+00915d20 | rigid body: set both dampings | | replaced
+00915d60 | rigid body: linear velocity | | replaced
+00915d80 | rigid body: angular velocity | | replaced
+00915da0 | rigid body: set linear velocity (non-zero) | | replaced
+00915e00 | rigid body: set angular velocity (non-zero) | | replaced
+00915e60 | rigid body: set a damping (handle) | | replaced
+00915e80 | rigid body: set max linear speed | | replaced
+00915ec0 | rigid body: set max angular speed | | replaced
+00915ef0 | rigid body: set damping half (handle) | | replaced
+00915f10 | rigid body: set linear damping | | replaced
+00915f60 | rigid body: set angular damping | | replaced
+00915fb0 | rigid body: set `+0x1FE` | | replaced
+00916030 | rigid body: mass (handle) | | replaced
+00916190 | rigid body: apply impulse (handle) | | replaced
+009161b0 | rigid body: apply impulse at a point (copy) | | replaced
+00916260 | rigid body: make keyframed debris | damping 1 / 1, max speeds 200 / 160 | replaced
+00916340 | rigid body: collisions on | | replaced
+00916360 | rigid body: collisions off (handle) | | replaced
+00916370 | rigid body: collisions off (direct) | | replaced
+009163a0 | rigid body: is active (handle) | | replaced

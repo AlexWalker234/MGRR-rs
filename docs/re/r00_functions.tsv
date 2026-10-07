@@ -1336,75 +1336,75 @@
 0x008F46D0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F4760	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
 0x008F4FE0	replaced	Physics glue: CharacterControl and RigidBodyCollision over Havok (0x008D93A0..0x008F4FE0)
-0x008F5990	not started	
-0x008F5CD0	not started	
+0x008F5990	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F5CD0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008F63F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008F6410	not started	
-0x008F71E0	not started	
-0x008F7700	not started	
-0x008F7780	not started	
+0x008F6410	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F71E0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F7700	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F7780	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008F7CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7D50	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7D60	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008F7DA0	replaced	Rust std collections / allocators
 0x008F7DB0	replaced	Rust std collections / allocators
-0x008F7F00	not started	
-0x008F7F80	not started	
-0x008F80D0	not started	
-0x008F8280	not started	
-0x008F8320	not started	
-0x008F84A0	not started	
+0x008F7F00	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F7F80	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F80D0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8280	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8320	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F84A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008F88A0	replaced	Rust std collections / allocators
 0x008F88D0	replaced	Rust std collections / allocators
-0x008F8AC0	not started	
-0x008F8C00	not started	
-0x008F8C50	not started	
-0x008F8CF0	not started	
-0x008F8D20	not started	
-0x008F8E50	not started	
-0x008F9010	not started	
+0x008F8AC0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8C00	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8C50	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8CF0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8D20	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F8E50	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F9010	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008F9230	replaced	Rust std collections / allocators
-0x008F92A0	not started	
-0x008F95B0	not started	
-0x008F9610	not started	
+0x008F92A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F95B0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F9610	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008F97B0	replaced	Rust std collections / allocators
-0x008F9810	not started	
-0x008F9A20	not started	
-0x008F9FC0	not started	
-0x008FA0A0	not started	
-0x008FA1E0	not started	
-0x008FA330	not started	
-0x008FA3A0	not started	
-0x008FA520	not started	
-0x008FA810	not started	
-0x008FAC40	not started	
-0x008FACA0	not started	
-0x008FAD00	not started	
-0x008FAE70	not started	
-0x008FAF50	not started	
+0x008F9810	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F9A20	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008F9FC0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FA0A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FA1E0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FA330	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FA3A0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FA520	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FA810	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FAC40	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FACA0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FAD00	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FAE70	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FAF50	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008FAFB0	replaced	Rust std collections / allocators
-0x008FAFD0	not started	
-0x008FB0F0	not started	
-0x008FB1D0	not started	
-0x008FBA60	not started	
-0x008FD480	not started	
-0x008FD4D0	not started	
-0x008FD620	not started	
+0x008FAFD0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FB0F0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FB1D0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FBA60	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FD480	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FD4D0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FD620	documented	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008FD690	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008FD780	not started	
+0x008FD780	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008FD7E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008FD890	not started	
+0x008FD890	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x008FDE10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FDE20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FDE70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x008FE850	not started	
-0x008FE990	not started	
-0x00900320	not started	
-0x00900350	not started	
-0x009003E0	not started	
-0x00900480	not started	
+0x008FE850	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FE990	documented	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900320	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900350	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009003E0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900480	documented	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00900500	replaced	Rust std collections / allocators
 0x00900510	replaced	Rust std collections / allocators
 0x00900540	replaced	Rust std collections / allocators
@@ -1412,50 +1412,50 @@
 0x00900750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00900760	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00900770	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00900940	not started	
-0x009009C0	not started	
-0x00900A90	not started	
-0x00900B00	not started	
-0x00900BD0	not started	
-0x00900CA0	not started	
+0x00900940	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009009C0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900A90	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900B00	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900BD0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00900CA0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00900EB0	replaced	Rust std collections / allocators
 0x00900EE0	replaced	Rust std collections / allocators
 0x00900F60	replaced	Rust std collections / allocators
 0x00900F90	replaced	Rust std collections / allocators
-0x00901540	not started	
+0x00901540	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00901710	replaced	Rust std collections / allocators
 0x00901760	replaced	Rust std collections / allocators
 0x00901820	replaced	Rust std collections / allocators
-0x00901900	not started	
+0x00901900	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00902100	replaced	Rust std collections / allocators
-0x00903BF0	not started	
-0x00903C60	not started	
-0x00903CD0	not started	
-0x00903DD0	not started	
-0x00903ED0	not started	
-0x00904240	not started	
-0x009042A0	not started	
+0x00903BF0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00903C60	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00903CD0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00903DD0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00903ED0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904240	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009042A0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00904300	replaced	Rust std collections / allocators
 0x00904320	replaced	Rust std collections / allocators
-0x00904370	not started	
-0x009043A0	not started	
-0x009043E0	not started	
-0x009043F0	not started	
-0x00904420	not started	
-0x00904440	not started	
-0x00904650	not started	
-0x00904680	not started	
+0x00904370	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009043A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009043E0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009043F0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904420	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904440	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904650	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904680	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00904710	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00904750	not started	
-0x00904840	not started	
-0x00904CF0	not started	
-0x00904D20	not started	
-0x00904D60	not started	
-0x009050E0	not started	
-0x009053F0	not started	
-0x009054F0	not started	
-0x00905500	not started	
-0x00905560	not started	
+0x00904750	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904840	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904CF0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904D20	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00904D60	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009050E0	middleware	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009053F0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009054F0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00905500	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00905560	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x009055D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009055E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009055F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1463,29 +1463,29 @@
 0x00905610	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905620	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905630	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x009056A0	not started	
-0x00905720	not started	
+0x009056A0	0x8000), callbacks	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00905720	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x009058A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009058D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00905900	not started	
-0x00905980	not started	
+0x00905900	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00905980	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x009059E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905A80	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00905B30	not started	
+0x00905B30	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00905BF0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905C00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00905CE0	not started	
-0x00905D10	not started	
-0x00905E50	not started	
-0x009060A0	not started	
-0x00906150	not started	
-0x009062B0	not started	
-0x009062F0	not started	
+0x00905CE0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00905D10	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00905E50	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009060A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00906150	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009062B0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009062F0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x009066A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009066C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009066D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00906810	not started	
+0x00906810	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x009068B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009068D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00906910	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1497,21 +1497,21 @@
 0x00906DD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00906E70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00906F10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00907360	not started	
-0x009074A0	not started	
-0x00907560	not started	
-0x00907640	not started	
-0x00907860	not started	
-0x009078E0	not started	
+0x00907360	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009074A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00907560	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x00907640	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00907860	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009078E0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00907BA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00907BB0	not started	
-0x00907DC0	not started	
-0x00908250	not started	
-0x00908310	not started	
-0x009083C0	not started	
-0x00908EF0	not started	
-0x0090A5D0	not started	
-0x0090A690	not started	
+0x00907BB0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00907DC0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00908250	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00908310	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009083C0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00908EF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090A5D0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090A690	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090A740	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090A780	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090A7C0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1524,51 +1524,51 @@
 0x0090AD20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090ADD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090AEC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0090B090	not started	
-0x0090B130	not started	
+0x0090B090	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090B130	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090B490	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
-0x0090BBA0	not started	
-0x0090BFF0	not started	
-0x0090C1F0	not started	
-0x0090C370	not started	
-0x0090C7A0	not started	
-0x0090CA20	not started	
-0x0090DC50	not started	
-0x0090E3F0	not started	
+0x0090BBA0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090BFF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090C1F0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090C370	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090C7A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090CA20	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090DC50	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090E3F0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090E450	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E470	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0090E490	not started	
+0x0090E490	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090E4F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E500	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0090E510	not started	
+0x0090E510	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090E590	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0090E5B0	not started	
+0x0090E5B0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090E600	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090E610	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0090E620	not started	
+0x0090E620	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x0090E6A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x0090E700	not started	
-0x0090E820	not started	
-0x0090E940	not started	
-0x0090EA60	not started	
-0x0090EC70	not started	
-0x0090EEA0	not started	
-0x0090EF80	not started	
-0x0090F3B0	not started	
-0x0090FA30	not started	
-0x0090FB00	not started	
-0x0090FD80	not started	
-0x00910180	not started	
+0x0090E700	middleware	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090E820	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090E940	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090EA60	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090EC70	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090EEA0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090EF80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090F3B0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090FA30	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090FB00	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x0090FD80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00910180	middleware	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x009104A0	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
-0x00910A40	not started	
-0x00910A70	not started	
-0x00910AB0	not started	
-0x00910AC0	not started	
-0x00910AF0	not started	
+0x00910A40	middleware	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00910A70	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00910AB0	middleware	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00910AC0	middleware	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00910AF0	middleware	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00910CD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00910CE0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00910DA0	not started	
+0x00910DA0	documented	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00911440	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00911470	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00911480	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1585,33 +1585,33 @@
 0x009119E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009119F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00911A00	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00911CE0	not started	
-0x00911DC0	not started	
-0x00911E50	not started	
-0x00911F60	not started	
-0x00912480	not started	
-0x00912530	not started	
-0x00912660	not started	
-0x00912680	not started	
-0x00912890	not started	
-0x00912930	not started	
-0x009129A0	not started	
-0x00912B40	not started	
-0x00912B70	not started	
-0x00912BF0	not started	
-0x00912C40	not started	
-0x00912D80	not started	
-0x00912DD0	not started	
-0x00912F30	not started	
-0x00913100	not started	
-0x00913180	not started	
-0x00913410	not started	
-0x009135A0	not started	
-0x009138F0	not started	
-0x00913AF0	not started	
-0x00913C30	not started	
-0x00913CE0	not started	
-0x00913ED0	not started	
+0x00911CE0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00911DC0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00911E50	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00911F60	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912480	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912530	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912660	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912680	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912890	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912930	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009129A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912B40	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912B70	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912BF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912C40	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912D80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912DD0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912F30	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913100	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913180	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913410	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009135A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009138F0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913AF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913C30	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913CE0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00913ED0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00913F40	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00914840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009148F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1621,36 +1621,36 @@
 0x00914C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00914CB0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00914E70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00914F10	not started	
-0x00915420	not started	
-0x00915780	not started	
-0x00915860	not started	
-0x009158D0	not started	
-0x00915930	not started	
-0x00915990	not started	
-0x00915BB0	not started	
-0x00915C00	not started	
-0x00915CB0	not started	
-0x00915D20	not started	
-0x00915D60	not started	
-0x00915D80	not started	
-0x00915DA0	not started	
-0x00915E00	not started	
-0x00915E60	not started	
-0x00915E80	not started	
-0x00915EC0	not started	
-0x00915EF0	not started	
-0x00915F10	not started	
-0x00915F60	not started	
-0x00915FB0	not started	
-0x00916030	not started	
-0x00916190	not started	
-0x009161B0	not started	
-0x00916260	not started	
-0x00916340	not started	
-0x00916360	not started	
-0x00916370	not started	
-0x009163A0	not started	
+0x00914F10	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915420	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915780	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915860	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009158D0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915930	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915990	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915BB0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915C00	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915CB0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915D20	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915D60	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915D80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915DA0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915E00	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915E60	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915E80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915EC0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915EF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915F10	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915F60	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00915FB0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00916030	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00916190	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009161B0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00916260	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00916340	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00916360	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00916370	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x009163A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00916410	not started	
 0x00916440	not started	
 0x00916460	not started	
