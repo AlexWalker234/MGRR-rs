@@ -588,18 +588,32 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   inferred 24 m lunge is gone: the slam homes 0.1 m a frame at most, as the
   exe.)
 * **Lock-on.** The target is the nearest leg capsule point, 3 m up.
-* **Lasers.** Beams are drawn as glow strips; the bullets' own drawing is not
-  reproduced. Read 2026-10-07: the laser is a carried bullet object made by
-  `0x00AD09E0` (owner, kind 6, the description with object id `0xBD` at `+4`, damage
-  `0x14`, BulletId `0x1A`'s parameters) and attached to RAY's head by `0x00ACAF30` (kind
-  0x37, `0x00AD1950` follows the carrier); `0x00AD0A90` stops it (effect controller fade
-  30, loop sounds). Its own drawing comes from that object's model / effects (not
-  traced). The damage is the exe's: one bullet per beam start (`0x00AD09E0`, hit
-  record `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`: 1 m a frame, range 100, a
-  "Bullet" sweep between its positions), so the sweeping beam itself does not hurt and
-  a ninja run off the line dodges it. The head laser's line is *inferred*: the exe aims
-  the head by IK (not ported), so it is taken at Raiden's chest when the beam starts
-  and turns with RAY's body from there.
+* **Lasers.** The laser is a carried bullet object made by `0x00AD09E0` (owner, kind 6,
+  the description with the hit kind at `+0x10` — `0xBA` the head laser, `0xBD` the roof
+  laser — damage from parameter `0x15` / `0x16` / `0x1A`, BulletId 20) and attached to
+  RAY's head by `0x00ACAF30` (kind 0x37, `0x00AD1950` → setup `0x00ACB780` once, then
+  `0x00ACC6E0` every frame); `0x00AD0A90` stops it (effect controller fade 30).
+  * **Its look** is BulletId 20's `ShotEstId`, em0200 EST 5: a zoom blur, a local blur
+    (type 44, not drawn), two glows and two `esp28` beams on bone `0x114` (2.56 m ahead
+    of the head bone 6): each beam runs from that bone to a ray hit along the bone's +Z
+    (`mgrr_fx::esp_beam`, `docs/fx.md`). The port plays EST 5 on RAY while a beam is on
+    and stops it with a 30-frame fade.
+  * **Its hits** (`0x00ACC6E0`): the beam's start / end from the effect controller
+    (`0x00EA9EC0` / `0x00EA9F00`), an "esp103" ray between them, and on a hit, every 3
+    frames, the bullet's `EffectAttr` call (`vtable +0x318` = `0x00AC59C0` →
+    `0x00C76DB0`, `AttrCallId` 1283) on the surface (`Effects::beam_of`). The setup
+    `0x00ACB780` makes a `0x00D7DEA0` type `0xE` shape of size 20 for `0xBD` (else 2.2;
+    × 3 on `0x20600`): its role (the damage volume?) is not traced.
+  * **Its damage** stays the bullet of `0x00AD3E80` (hit record `0xBA`, kind 0: 1 m a
+    frame, range 100, a "Bullet" sweep between its positions), fired once per beam
+    start, so the sweeping beam itself does not hurt and a ninja run off the line dodges
+    it. DEVIATION (*inferred*): its line is taken at Raiden's chest when the beam starts
+    and turns with RAY's body; the exe aims the head with look-at controllers (`0x00B01870`,
+    see "Head look-at"), so the drawn beam (bone `0x114`) and the damage line differ
+    until those are ported. The roof's `M000F001_convex_RAY01` / `_RAY02` bodies (phase
+    scripts switch them by name, `0x00C14BB0` vtable `+0x44`) stop the drawn beam a few
+    metres from the head; whether the effect ray's layer `0x15` collides with them is
+    not traced.
 * **Missiles.** Shoulder missiles fly a quadratic curve 25 m over the midpoint.
   Explosions are core EST 333 at scale 0.35, and the thruster is the pack's EST 4.
   They are kind 6 (`0x00AE5AD0`): what they hit (`0x00AD8440`) they stick in, with a

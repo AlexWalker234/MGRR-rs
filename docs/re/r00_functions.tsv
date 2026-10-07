@@ -3750,7 +3750,7 @@
 0x00AC57B0	documented	Blade engine: Object base
 0x00AC5880	documented	Blade engine: Object base
 0x00AC58F0	documented	Blade engine: Object base
-0x00AC59C0	documented	Blade engine: Object base
+0x00AC59C0	partial	Blade engine: Object base
 0x00AC59F0	documented	Blade engine: Object base
 0x00AC5AA0	documented	Blade engine: Object base
 0x00AC5BA0	documented	Blade engine: Object base
@@ -3858,7 +3858,7 @@
 0x00ACC200	documented	Blade engine: Object base
 0x00ACC2F0	documented	Blade engine: Object base
 0x00ACC460	translated	
-0x00ACC6E0	documented	Blade engine: Object base
+0x00ACC6E0	partial	Blade engine: Object base
 0x00ACCB40	documented	Blade engine: Items
 0x00ACCBC0	documented	Blade engine: Object base
 0x00ACCCC0	documented	Blade engine: Object base
@@ -3898,12 +3898,12 @@
 0x00ACFE20	documented	Blade engine: Object base
 0x00AD0020	documented	Blade engine: Object base
 0x00AD00B0	partial	
-0x00AD09E0	documented	Blade engine: Object base
-0x00AD0A90	documented	Blade engine: Object base
+0x00AD09E0	partial	Blade engine: Object base
+0x00AD0A90	partial	Blade engine: Object base
 0x00AD0B70	documented	Blade engine: Object base
 0x00AD0F70	documented	Blade engine: Object base
 0x00AD15E0	documented	Blade engine: Object base
-0x00AD1950	documented	Blade engine: Object base
+0x00AD1950	partial	Blade engine: Object base
 0x00AD1980	partial	
 0x00AD1AD0	documented	Blade engine: Object base
 0x00AD1C80	documented	Blade engine: Object base
@@ -8504,7 +8504,15 @@
 0x00EC8050	documented	Engine: effect system (functions.md engine pass)
 0x00EC9740	documented	Engine: effect system (functions.md engine pass)
 0x00ED4CA0	documented	Engine: effect system (functions.md engine pass)
+0x00ED8B40	translated	Effects: esp28 beam
 0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
+0x00EF1C70	translated	Effects: esp28 beam
+0x00EFFA20	partial	Effects: esp28 beam
+0x00F12B50	partial	Effects: esp28 beam
+0x00F195B0	partial	Effects: esp28 beam
+0x00F23880	translated	Effects: esp28 beam
+0x00F2A550	partial	Effects: esp28 beam
+0x00F352F0	translated	Effects: esp28 beam
 0x00F3B960	documented	Engine: effect system (functions.md engine pass)
 0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
 0x00F405C0	documented	Engine: effect system (functions.md engine pass)

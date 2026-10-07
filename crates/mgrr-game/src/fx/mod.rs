@@ -374,6 +374,12 @@ impl Effects {
         }
     }
 
+    /// The beam (`esp28`) start / end of `owner`'s EST `id` (the laser
+    /// bullet's effect controller, `0x00EA9EC0` / `0x00EA9F00`).
+    pub fn beam_of(&self, owner: u64, id: u32) -> Option<(Vec3, Vec3)> {
+        self.live.iter().rev().filter(|l| l.owner == Some(owner) && l.fx.id == id).find_map(|l| l.fx.beam())
+    }
+
     /// Whether `owner` has effects playing.
     pub fn owns(&self, owner: u64) -> bool {
         self.live.iter().any(|l| l.owner == Some(owner))

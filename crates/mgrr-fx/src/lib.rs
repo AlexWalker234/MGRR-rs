@@ -20,6 +20,7 @@
 
 pub mod esp;
 pub mod esp_attr;
+pub mod esp_beam;
 pub mod esp_debris;
 pub mod esp_flare;
 pub mod esp_light;

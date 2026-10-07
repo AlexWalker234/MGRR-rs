@@ -362,6 +362,11 @@ struct BeamState {
 #[derive(Component)]
 pub struct BeamDraw;
 
+/// em0200's laser EST (BulletId 20's `ShotEstId`).
+const LASER_EST: u32 = 5;
+/// BulletId 20's `AttrCallId`.
+const LASER_ATTR_CALL: u32 = 1283;
+
 pub struct BossPlugin;
 
 impl Plugin for BossPlugin {
@@ -740,13 +745,15 @@ pub fn boss_tick(
                 let end = hit.map_or(origin + dir * 250.0, |h| h.point);
                 if clock.tick.is_multiple_of(20) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
                     let body = hit.and_then(|h| world.tris.get(h.tri as usize)).and_then(|t| world.bodies.get(t.body as usize)).map_or("", |b| b.name.as_str());
-                    info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}");
+                    let drawn = fx.as_ref().and_then(|f| f.beam_of(crate::fx::owner_of(e), LASER_EST));
+                    info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}; drawn {drawn:.1?}");
                 }
                 if !bs.on {
                     // A new shot: it may hit Raiden once (`0x00A8F040`: a
                     // record whose attack id `+0x88` is among the last 8
                     // that hit does nothing).
                     bs.hit_cd = 0.0;
+                    bs.fx_cd = 0.0;
                     // The damage is one bullet (`0x00AD09E0`, hit record
                     // `0xBA`, BulletId 20, kind 0 = `0x00AD3E80`) fired from
                     // the head (bone 10) when the beam starts: the default
@@ -755,6 +762,17 @@ pub fn boss_tick(
                     // sweeps on but does not hurt, so moving off the line
                     // it was fired along (the ninja run) dodges it.
                     bs.shot = Some((origin, dir, 100.0));
+                    // The bullet's look: `EffectBullet.bxm` BulletId 20's
+                    // `ShotEstId` = em0200 EST 5 (zoom blur, local blur, two
+                    // glows and the two `esp28` beams on bone `0x114`, 2.56 m
+                    // ahead of the head), carried by the bullet object until
+                    // `0x00AD0A90` stops it (effect controller fade 30).
+                    if let (Some(fx), Some(&pack)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&ray::RAY01))) {
+                        let owner = crate::fx::owner_of(e);
+                        fx.stop_id(owner, LASER_EST, 30.0, 0.0);
+                        let root = Mat4::from_rotation_translation(Quat::from_rotation_y(r.yaw), r.body.pos);
+                        fx.spawn_attached(pack, LASER_EST, root, r.attach(), None, Mat4::IDENTITY, Some(owner));
+                    }
                     info!("RAY laser shot {param:#x} from {origin:.1?} along {dir:.2?} (Raiden at {:.1?}) at tick {}", ctl.body.pos, clock.tick);
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
@@ -785,27 +803,39 @@ pub fn boss_tick(
                     }
                     bs.hit_cd = f32::INFINITY;
                 }
-                if bs.fx_cd <= 0.0 {
-                    bs.fx_cd = 4.0;
-                    if let Some(fx) = fx.as_mut() {
-                        fx.spawn(mgrr_fx::CORE_PACK, 50, Mat4::from_translation(end));
-                    }
-                    if hit.is_some() && clock.tick.is_multiple_of(15) {
-                        if let Some(a) = audio.as_ref() {
-                            a.lock().set_position(object + 50, end);
-                        }
-                        queue.post("em0200_se_atk_laser_hit_ground", object + 50, now);
-                    }
-                }
-                // DEVIATION (*inferred*): the `0xBA` laser bullet's own drawing
-                // is not traced; the beam is drawn by the effects pass as two
-                // camera-facing glow strips (a red halo and a hot core) in
-                // gamma space, like the game's additive effects. The earlier
-                // solid additive cylinders filled the screen with flat salmon
-                // sheets whenever the camera was near the beam.
+                // `0x00ACC6E0`: the beam's start / end from the bullet's
+                // effect controller (`0x00EA9EC0` / `0x00EA9F00`), an
+                // "esp103" ray between them; on a hit, every 3 frames, the
+                // bullet's `EffectAttr` call (`vtable +0x318` → `0x00C76DB0`:
+                // `AttrCallId` 1283 of BulletId 20) on the surface hit.
                 if let Some(fx) = fx.as_mut() {
-                    fx.beams.push(crate::fx::Tracer { a: origin, b: end, width: 0.9, color: Vec4::new(1.0, 0.12, 0.08, 0.8) });
-                    fx.beams.push(crate::fx::Tracer { a: origin, b: end, width: 0.22, color: Vec4::new(1.0, 0.75, 0.65, 1.0) });
+                    let drawn = fx.beam_of(crate::fx::owner_of(e), LASER_EST);
+                    let surf = drawn.and_then(|(a0, b0)| {
+                        let d = b0 - a0;
+                        let len = d.length();
+                        (len > 1e-4).then(|| world.raycast_except(a0, d / len, len + 0.01, CollisionWorld::invisible_wall)).flatten().map(|h| (h, d / len))
+                    });
+                    if let Some((h, d)) = surf {
+                        if bs.fx_cd <= 0.0 {
+                            bs.fx_cd = 3.0;
+                            let attr = world.tris.get(h.tri as usize).and_then(|t| world.bodies.get(t.body as usize)).and_then(|b| b.material).unwrap_or(0) as u32;
+                            let call = fx.attrs.as_ref().and_then(|t| t.hit(LASER_ATTR_CALL, attr, "EffectAttrHit_All").map(|(d, i)| (d.to_string(), i)));
+                            if let Some((data, id)) = call {
+                                let pack = if data == "core" { Some(mgrr_fx::CORE_PACK) } else { fx.lib.packs.iter().position(|p| p.name.contains(data.as_str())) };
+                                if let Some(pack) = pack {
+                                    let rot = Quat::from_rotation_arc(Vec3::Z, -d);
+                                    fx.spawn(pack, id, Mat4::from_rotation_translation(rot, h.point));
+                                }
+                            }
+                        }
+                        // DEVIATION (*inferred*): the hit sound's timing.
+                        if clock.tick.is_multiple_of(15) {
+                            if let Some(a) = audio.as_ref() {
+                                a.lock().set_position(object + 50, h.point);
+                            }
+                            queue.post("em0200_se_atk_laser_hit_ground", object + 50, now);
+                        }
+                    }
                 }
                 for ent in [bs.outer, bs.core] {
                     if let Ok((_, mut v)) = beam_draws.get_mut(ent) {
@@ -819,6 +849,10 @@ pub fn boss_tick(
         if !shown {
             if bs.on {
                 queue.post("em0200_se_atk_laser_fire_end", object, now);
+                // `0x00AD0A90`: the bullet's effects fade over 30 frames.
+                if let Some(fx) = fx.as_mut() {
+                    fx.stop_id(crate::fx::owner_of(e), LASER_EST, 30.0, 0.0);
+                }
             }
             for ent in [bs.outer, bs.core] {
                 if let Ok((_, mut v)) = beam_draws.get_mut(ent) {

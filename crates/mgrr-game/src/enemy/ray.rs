@@ -905,6 +905,15 @@ impl Ray {
         self.bone(id).map(|m| self.root().transform_point3(m.w_axis.truncate()))
     }
 
+    /// The bones' world frames for attached effects (`fx::attach_of`).
+    pub fn attach(&self) -> std::sync::Arc<mgrr_fx::sim::Attach> {
+        let root = self.root();
+        let mut bones: Vec<(i16, Mat4)> = self.lib.skeleton.bones.iter().zip(&self.world).map(|(b, w)| (b.id, root * *w)).collect();
+        bones.sort_by_key(|b| b.0);
+        bones.dedup_by_key(|b| b.0);
+        std::sync::Arc::new(mgrr_fx::sim::Attach { root, bones })
+    }
+
     /// A bone's world matrix.
     pub fn bone_world(&self, id: i16) -> Option<Mat4> {
         self.bone(id).map(|m| self.root() * m)
