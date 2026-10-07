@@ -830,20 +830,31 @@
 0x005E69D0	not started	
 0x005E6A30	not started	
 0x005E7680	not started	
+0x005E81E0	translated	items (enemy drops)
+0x005E8280	translated	items (enemy drops)
 0x005E86C0	not started	
+0x005E86F0	translated	items (enemy drops)
 0x005E88C0	not started	
 0x005E8A00	not started	
 0x005E8A40	not started	
 0x005E8F90	not started	
+0x005E8FC0	translated	items (enemy drops)
+0x005E9110	partial	items (enemy drops)
 0x005E9430	translated	items (enemy drops)
 0x005E9460	not started	
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	not started	
 0x005E9F50	not started	
+0x005EA150	partial	items (enemy drops)
 0x005EA350	not started	
+0x005EB6A0	partial	items (enemy drops)
+0x005EB7E0	translated	items (enemy drops)
 0x005EB860	partial	items (enemy drops)
+0x005EC410	partial	items (enemy drops)
 0x005EC620	not started	
 0x005EC760	not started	
+0x005EC7B0	partial	items (enemy drops)
+0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
 0x005EE210	not started	
@@ -1998,6 +2009,10 @@
 0x00949C60	not started	
 0x0094A8E0	not started	
 0x0094AA20	not started	
+0x0094AC80	partial	items (enemy drops)
+0x0094B1F0	translated	items (enemy drops)
+0x0094B3D0	translated	items (enemy drops)
+0x0094B5E0	translated	items (enemy drops)
 0x0094BB80	not started	
 0x0094BBD0	not started	
 0x0094BC80	not started	
@@ -2014,6 +2029,7 @@
 0x0094C8B0	not started	
 0x0094C9A0	not started	
 0x0094C9D0	not started	
+0x0094CB90	translated	items (enemy drops)
 0x0094CD30	not started	
 0x0094CDE0	not started	
 0x0094CDF0	not started	
@@ -2067,6 +2083,7 @@
 0x0094EA60	not started	
 0x0094EA80	not started	
 0x0094EA90	not started	
+0x0094EAF0	translated	items (enemy drops)
 0x0094EC70	not started	
 0x0094F090	not started	
 0x0094F1B0	not started	
@@ -2092,6 +2109,7 @@
 0x00950420	translated	items (enemy drops)
 0x00950640	not started	
 0x00950700	translated	items (enemy drops)
+0x009508B0	partial	items (enemy drops)
 0x00950A70	not started	
 0x009517C0	not started	
 0x00951970	translated	enemies
@@ -2128,7 +2146,9 @@
 0x00954780	not started	
 0x00954980	not started	
 0x00954A90	partial	items (enemy drops)
+0x00955380	translated	items (enemy drops)
 0x00955810	not started	
+0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
 0x00957480	not started	
 0x00957640	partial	items (enemy drops)
@@ -3933,41 +3953,41 @@
 0x00AE78B0	not started	
 0x00AE8970	partial	
 0x00AE8B50	not started	
-0x00AE8D00	not started	
+0x00AE8D00	partial	RAY part-QTE glow stop (the glow on +0x1B10 is not drawn)
 0x00AE8D70	not started	
 0x00AE8DB0	not started	
 0x00AE8E00	not started	
 0x00AE8E80	not started	
-0x00AE8ED0	not started	
+0x00AE8ED0	translated	RAY accepts event
 0x00AE8F30	translated	
-0x00AE9030	not started	
-0x00AE9080	not started	
-0x00AE90B0	not started	
-0x00AE93C0	not started	
+0x00AE9030	partial	RAY event filter for cuts 0x12..0x19
+0x00AE9080	translated	RAY parry kind
+0x00AE90B0	translated	empty vtable slot
+0x00AE93C0	not R-00	RAY player +0xD90 flags (only from unrequested actions)
 0x00AE9590	not started	
-0x00AE9670	not started	
+0x00AE9670	translated	RAY attack result (parried / landed flags)
 0x00AE97A0	not started	
-0x00AE97E0	not started	
-0x00AE9920	not started	
-0x00AE9A30	not started	
-0x00AE9AB0	not started	
+0x00AE97E0	translated	RAY hit bodies off by motion flags 0x32..0x34 (Ray::hurtbox_on)
+0x00AE9920	translated	RAY pattern mid
+0x00AE9A30	translated	RAY pattern far
+0x00AE9AB0	partial	RAY pattern tail (third row threshold param not traced)
 0x00AE9BD0	translated	
 0x00AE9CA0	translated	
 0x00AE9D70	translated	
 0x00AE9EA0	translated	
-0x00AE9FA0	not started	
+0x00AE9FA0	translated	empty function
 0x00AE9FC0	not started	
-0x00AEA040	not started	
-0x00AEA310	not started	
-0x00AEA390	not started	
-0x00AEA3C0	not started	
-0x00AEA4A0	not started	
+0x00AEA040	translated	empty function
+0x00AEA310	not R-00	plays 90c5 on a cut-arm object (em0201 not ported)
+0x00AEA390	not R-00	plays 90c6 on a cut-arm object (em0201 not ported)
+0x00AEA3C0	not R-00	plays 90c7 on a cut-arm object (em0201 not ported)
+0x00AEA4A0	translated	empty function
 0x00AEA630	not started	
-0x00AEA8A0	not started	
+0x00AEA8A0	partial	cRayArmor attach (armour debris rides RAY's bone in boss.rs)
 0x00AEA920	not started	
-0x00AEA930	not started	
+0x00AEA930	partial	cRayArmor bone copy start (0x00ACF8B0)
 0x00AEA9C0	not started	
-0x00AEA9D0	not started	
+0x00AEA9D0	partial	cRayArmor fade-out update (alpha fade 1/60 not)
 0x00AEABE0	not started	
 0x00AEAC00	not started	
 0x00AEACB0	not started	
@@ -3978,74 +3998,74 @@
 0x00AEAD10	not started	
 0x00AEAD40	not started	
 0x00AEAE60	not started	
-0x00AEAFE0	not started	
+0x00AEAFE0	partial	RAY pre-update (probe, walk mode, cooldowns, gauge; leg fade, proxy radius not)
 0x00AEBA00	translated	
-0x00AEBD10	not started	
-0x00AEBE20	not started	
-0x00AEBF20	not started	
-0x00AEC5E0	not started	
-0x00AEC6D0	not started	
-0x00AEC7C0	not started	
-0x00AEC860	not started	
-0x00AEC8D0	not started	
-0x00AECA00	not started	
-0x00AECA80	not started	
-0x00AECB60	not started	
-0x00AECFE0	not started	
-0x00AED090	not started	
-0x00AED150	not started	
-0x00AED900	not started	
+0x00AEBD10	translated	RAY walk think
+0x00AEBE20	translated	RAY leap path drift
+0x00AEBF20	partial	RAY charge (TOWER aim left out)
+0x00AEC5E0	translated	RAY stomp R follow-up think
+0x00AEC6D0	translated	RAY stomp L follow-up think
+0x00AEC7C0	translated	RAY barrage think
+0x00AEC860	translated	RAY laser2 think (weak blade slam)
+0x00AEC8D0	translated	RAY arm missiles think
+0x00AECA00	translated	RAY arm missiles 0x1A think
+0x00AECA80	translated	RAY tail think
+0x00AECB60	not R-00	RAY action 0x24 (no requester found)
+0x00AECFE0	translated	RAY posture weight
+0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; effect stops partly)
+0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset)
+0x00AED900	partial	RAY 40 m probe behind (collision layer 0x19 approximated)
 0x00AEDAA0	translated	
-0x00AEF4C0	not started	
-0x00AEF570	not started	
+0x00AEF4C0	partial	RayArmorDebris collision filter pairing
+0x00AEF570	partial	RayArmorDebris kick impulse (pieces dropped, impulse not)
 0x00AEF850	not started	
 0x00AEF860	not started	
-0x00AF0630	not started	
-0x00AF0AC0	not started	
-0x00AF1390	not started	
-0x00AF1FF0	not started	
-0x00AF22C0	not started	
-0x00AF2480	not started	
-0x00AF2B30	not started	
-0x00AF3100	not started	
-0x00AF4190	not started	
-0x00AF4780	not started	
-0x00AF4CD0	not started	
-0x00AF5240	not started	
-0x00AF52A0	not started	
-0x00AF6180	not started	
-0x00AF6240	not started	
-0x00AF63A0	not started	
-0x00AF6520	not started	
-0x00AF6980	not started	
+0x00AF0630	translated	RAY walk (route turn n/a: no route)
+0x00AF0AC0	translated	RAY shoulder missiles
+0x00AF1390	translated	RAY hop back
+0x00AF1FF0	translated	RAY roar
+0x00AF22C0	not R-00	RAY action 0x15 (no requester found)
+0x00AF2480	translated	RAY arm slam
+0x00AF2B30	translated	RAY blade slam + QTE area type 9
+0x00AF3100	translated	RAY laser 2 (IK limits not)
+0x00AF4190	translated	RAY arm missiles 0x19
+0x00AF4780	partial	RAY arm missiles 0x1A (bullet kind 2 flown as kind 4)
+0x00AF4CD0	translated	RAY tail
+0x00AF5240	translated	RAY jump think
+0x00AF52A0	translated	RAY jump / press (IK flags not)
+0x00AF6180	translated	RAY tail hit reaction
+0x00AF6240	translated	RAY stagger
+0x00AF63A0	translated	RAY leg reactions
+0x00AF6520	partial	RAY arm stuck (steps 2..5 unreached in R-00)
+0x00AF6980	translated	RAY armless 0x36 (unit 0x10B; teleport in the QTE)
 0x00AF6B00	not started	
-0x00AF6BF0	not started	
-0x00AF6E90	not started	
-0x00AF91B0	not started	
-0x00AF95F0	not started	
-0x00AF9B80	not started	
-0x00AF9EB0	not started	
-0x00AFA5D0	not started	
-0x00AFA7E0	not started	
-0x00AFAF20	not started	
-0x00AFAF90	not started	
-0x00AFB020	not started	
-0x00AFB2B0	not started	
-0x00AFB740	not started	
+0x00AF6BF0	translated	RAY pattern near
+0x00AF6E90	partial	RAY startup (hit points, pools, eyes, walk mode; proxy and cloth not)
+0x00AF91B0	translated	RAY wait think (ray.rs think_wait)
+0x00AF95F0	translated	RAY head laser (IK flags not)
+0x00AF9B80	not R-00	RAY down state 0x1F (no requester found)
+0x00AF9EB0	not R-00	RAY down state 0x20 (no requester found)
+0x00AFA5D0	partial	RAY eye effect 2 by flag 0x35 (head layer unit 0xCF not)
+0x00AFA7E0	partial	RAY foot planting (not ported: foot IK)
+0x00AFAF20	translated	RAY own effect start (TickOut.effects)
+0x00AFAF90	translated	RAY effect at a position (TickOut.effects_at)
+0x00AFB020	partial	RAY leap route search (RAY's set has no route)
+0x00AFB2B0	translated	RAY leap Bezier path
+0x00AFB740	partial	RAY stomp effect 0xCE at the locator (not attached)
 0x00AFB7A0	partial	
-0x00AFC7E0	not started	
+0x00AFC7E0	partial	RAY take hit (flinch layer 0xD1, _lreg layer change not)
 0x00AFCFB0	not started	
-0x00AFD4E0	not started	
-0x00AFDCF0	not started	
-0x00AFE400	not started	
-0x00AFEB10	not started	
-0x00AFF410	not started	
-0x00AFFF60	not started	
-0x00AFFFF0	translated	
-0x00B00540	not started	
-0x00B00770	not started	
-0x00B016A0	not started	
-0x00B01870	not started	
+0x00AFD4E0	translated	RAY leap
+0x00AFDCF0	translated	RAY stomp R
+0x00AFE400	translated	RAY stomp L
+0x00AFEB10	partial	RAY barrage (arm overlay unit 0xD5 not)
+0x00AFF410	partial	RAY debris removal by object id (boss part_done)
+0x00AFFF60	translated	cFixedList insert (container helper, no port needed)
+0x00AFFFF0	partial	RAY per-action think (ray.rs think; part outcome part_done; damage on cut not)
+0x00B00540	partial	RAY tail chain bones 0x900.. (not ported: physics chain)
+0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
+0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
+0x00B01870	partial	RAY update (head IK / look-at not)
 0x00B036D0	not started	
 0x00B29220	not started	
 0x00B29240	not started	
@@ -4814,7 +4834,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	not started	
+0x00B7A500	partial	raiden: ninja-run button (15 frames with a QTE area not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4832,7 +4852,7 @@
 0x00B7AD20	not started	
 0x00B7AD80	not started	
 0x00B7AD90	not started	
-0x00B7ADE0	not started	
+0x00B7ADE0	not started	raiden: Pl0000 velocity integrator (located)
 0x00B7B200	not started	
 0x00B7B230	not started	
 0x00B7B270	not started	
@@ -4864,8 +4884,8 @@
 0x00B7D050	not started	
 0x00B7D0B0	not started	
 0x00B7D0C0	not started	
-0x00B7D1B0	not started	
-0x00B7D560	not started	
+0x00B7D1B0	partial	raiden: deflect machine (+0x1078)
+0x00B7D560	not started	raiden: deflect machine reset (vtable +0x394)
 0x00B7D5B0	not started	
 0x00B7D710	not started	
 0x00B7D760	not started	
@@ -4877,7 +4897,7 @@
 0x00B7DA60	not started	
 0x00B7DAB0	not started	
 0x00B7DF20	not started	
-0x00B7E090	not started	
+0x00B7E090	partial	raiden: enter free-run mode
 0x00B7E1D0	not started	
 0x00B7E1F0	not started	
 0x00B7E200	not started	
@@ -5002,7 +5022,7 @@
 0x00B81740	not started	
 0x00B81760	not started	
 0x00B817A0	not started	
-0x00B817C0	not started	
+0x00B817C0	translated	raiden: LandingStatePl0010 init
 0x00B817F0	not started	
 0x00B81830	not started	
 0x00B81850	not started	
@@ -5126,10 +5146,10 @@
 0x00B82B90	not started	
 0x00B82BA0	not started	
 0x00B82BE0	not started	
-0x00B82C00	not started	
-0x00B82C10	not started	
-0x00B82C20	not started	
-0x00B82C60	not started	
+0x00B82C00	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00B82C10	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00B82C20	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00B82C60	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00B82C90	not started	
 0x00B82CA0	not started	
 0x00B82CC0	not started	
@@ -5157,50 +5177,50 @@
 0x00B82F30	not started	
 0x00B82F50	not started	
 0x00B82F90	not started	
-0x00B82FB0	not started	
+0x00B82FB0	translated	Blade Mode: ZangekiForbid (base node)
 0x00B82FD0	not started	
 0x00B82FE0	not started	
 0x00B82FF0	not started	
 0x00B83000	not started	
-0x00B83010	not started	
-0x00B83030	not started	
+0x00B83010	translated	Blade Mode: ZangekiForbid (base node)
+0x00B83030	translated	Blade Mode: ZangekiForbid (base node)
 0x00B83070	not started	
 0x00B83090	not started	
 0x00B830A0	not started	
 0x00B830B0	not started	
 0x00B830C0	not started	
 0x00B83100	not started	
-0x00B83120	not started	
-0x00B83130	not started	
-0x00B83140	not started	
-0x00B83150	not started	
-0x00B83190	not started	
-0x00B831B0	not started	
-0x00B831C0	not started	
-0x00B831D0	not started	
-0x00B831E0	not started	
-0x00B83220	not started	
-0x00B83240	not started	
-0x00B83250	not started	
-0x00B83260	not started	
-0x00B83270	not started	
-0x00B832B0	not started	
-0x00B832D0	not started	
-0x00B832E0	not started	
-0x00B832F0	not started	
-0x00B83300	not started	
-0x00B83340	not started	
-0x00B83360	not started	
-0x00B83370	not started	
-0x00B83380	not started	
-0x00B83390	not started	
-0x00B833D0	not started	
-0x00B833F0	not started	
-0x00B83400	not started	
-0x00B83410	not started	
-0x00B83420	not started	
-0x00B83440	not started	
-0x00B83480	not started	
+0x00B83120	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83130	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83140	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83150	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83190	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B831B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B831C0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B831D0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B831E0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83220	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83240	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83250	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83260	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83270	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B832B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B832D0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B832E0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B832F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83300	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83340	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83360	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83370	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83380	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83390	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B833D0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B833F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83400	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83410	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83420	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83440	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B83480	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00B834A0	not started	
 0x00B834B0	not started	
 0x00B834C0	not started	
@@ -5336,10 +5356,11 @@
 0x00B89850	not started	
 0x00B89A20	not started	
 0x00B89C20	partial	
-0x00B89E20	not started	
+0x00B89E20	partial	raiden: free-run mode check
 0x00B89F30	not started	
-0x00B89F80	not started	
+0x00B89F80	partial	raiden: leave free-run check
 0x00B8A040	partial	
+0x00B8A140	partial	raiden: leave free-run mode
 0x00B8A1D0	not started	
 0x00B8A4C0	not started	
 0x00B8A510	not started	
@@ -5427,10 +5448,10 @@
 0x00B90C80	not started	
 0x00B90CA0	not started	
 0x00B90CC0	not started	
-0x00B90D00	not started	
+0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
 0x00B90DF0	not started	
-0x00B90E10	not started	
-0x00B90EA0	not started	
+0x00B90E10	not started	raiden: DeadStatePl0010 init (free-run exit flag)
+0x00B90EA0	not started	raiden: DeadStatePl0010 execute
 0x00B90EF0	not started	
 0x00B90F20	not started	
 0x00B90F40	not started	
@@ -5468,7 +5489,7 @@
 0x00B91350	not started	
 0x00B91370	not started	
 0x00B91390	not started	
-0x00B913B0	not started	
+0x00B913B0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00B913D0	not started	
 0x00B91420	not started	
 0x00B91470	not started	
@@ -5484,12 +5505,12 @@
 0x00B91610	not started	
 0x00B91680	not started	
 0x00B916A0	not started	
-0x00B916C0	not started	
-0x00B916E0	not started	
-0x00B91700	not started	
-0x00B91720	not started	
-0x00B91740	not started	
-0x00B91760	not started	
+0x00B916C0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B916E0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B91700	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B91720	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B91740	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00B91760	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00B91780	not started	
 0x00B91810	not started	
 0x00B91830	not started	
@@ -5545,7 +5566,7 @@
 0x00B94460	not started	
 0x00B944B0	not started	
 0x00B944E0	not started	
-0x00B94500	not started	
+0x00B94500	not started	raiden: jump request (located)
 0x00B94640	not started	
 0x00B94770	not started	
 0x00B94790	not started	
@@ -5563,7 +5584,7 @@
 0x00B95330	not started	
 0x00B953A0	not started	
 0x00B954D0	not started	
-0x00B95720	translated	
+0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	not started	
 0x00B95E30	not started	
 0x00B95E80	not started	
@@ -5596,42 +5617,42 @@
 0x00BA9400	not started	
 0x00BA94B0	not started	
 0x00BA9540	not started	
-0x00BA95E0	not started	
+0x00BA95E0	replaced	raiden: BodyStatePl0010 (free-run entry state; port enters Act::NinjaRun)
 0x00BA9690	not started	
 0x00BA97C0	not started	
 0x00BA98F0	not started	
-0x00BA9990	not started	
-0x00BA9A40	not started	
-0x00BA9BF0	not started	
+0x00BA9990	translated	raiden: sheathe veto (phases 0x740/0x750, never in R-00)
+0x00BA9A40	translated	raiden: ninja-run hip layer 5 by gear
+0x00BA9BF0	partial	raiden: ninja-run sheathe (0x487 on layer 4 not played)
 0x00BA9E10	not started	
 0x00BA9ED0	not started	
-0x00BAA0F0	not started	
-0x00BAA250	not started	
+0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
+0x00BAA250	translated	raiden: DashStatePl0010 exit
 0x00BAA3F0	not started	
 0x00BAA4C0	not started	
 0x00BAA570	not started	
 0x00BAA620	not started	
-0x00BAA6C0	not started	
-0x00BAA8A0	not started	
-0x00BAA9A0	not started	
-0x00BAAA40	not started	
+0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
+0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
+0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
+0x00BAAA40	not started	raiden: FreeFallStatePl0010 exit
 0x00BAAAD0	not started	
 0x00BAAF90	not started	
 0x00BAB090	not started	
 0x00BAB230	not started	
 0x00BAB310	not started	
-0x00BAB440	not started	
-0x00BAB570	not started	
+0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
+0x00BAB570	translated	raiden: Idle update: sheathe end, unit 5 after a ninja stop
 0x00BAB720	not started	
-0x00BAB7C0	not started	
+0x00BAB7C0	translated	raiden: Idle exit: a sheathe in progress ends
 0x00BAB8B0	translated	
 0x00BAB960	translated	
 0x00BABA60	translated	
 0x00BABBC0	translated	
 0x00BABCA0	not started	
-0x00BABD30	not started	
-0x00BAC1F0	not started	
-0x00BAC290	not started	
+0x00BABD30	partial	raiden: LandingStatePl0010 enter (wall-ahead 0x6F, parkour units not)
+0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
+0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
 0x00BAC320	not started	
 0x00BAC460	not started	
 0x00BAC520	not started	
@@ -5676,9 +5697,9 @@
 0x00BB0B80	not started	
 0x00BB0C10	translated	
 0x00BB0CE0	translated	
-0x00BB0D60	not started	
-0x00BB0F20	not started	
-0x00BB0FC0	not started	
+0x00BB0D60	partial	raiden: free-run Run state enter (from the ninja run)
+0x00BB0F20	partial	raiden: free-run Run state update
+0x00BB0FC0	translated	raiden: free-run Run state exit (turn params)
 0x00BB1050	not started	
 0x00BB1110	not started	
 0x00BB1260	not started	
@@ -5701,9 +5722,9 @@
 0x00BB21F0	not started	
 0x00BB23E0	not started	
 0x00BB24A0	not started	
-0x00BB2550	not started	
-0x00BB2600	not started	
-0x00BB2690	not started	
+0x00BB2550	replaced	raiden: free-run Walk state (port walks with action 2)
+0x00BB2600	replaced	raiden: free-run Walk state (port walks with action 2)
+0x00BB2690	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BB2720	not started	
 0x00BB27E0	not started	
 0x00BB2870	not started	
@@ -5750,29 +5771,29 @@
 0x00BB5830	not started	
 0x00BB5E40	not started	
 0x00BB5FA0	translated	Blade Mode
-0x00BB60B0	not started	
+0x00BB60B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB60C3	not started	
-0x00BB61B0	not started	
-0x00BB6260	not started	
+0x00BB61B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BB6260	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6273	not started	
-0x00BB6370	not started	
-0x00BB6420	not started	
+0x00BB6370	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BB6420	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6433	not started	
-0x00BB6530	not started	
-0x00BB65E0	not started	
+0x00BB6530	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BB65E0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB65F3	not started	
-0x00BB66F0	not started	
-0x00BB67A0	not started	
+0x00BB66F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BB67A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB67B3	not started	
-0x00BB68B0	not started	
-0x00BB6960	not started	
+0x00BB68B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BB6960	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6A70	not started	
 0x00BB6B30	not started	
 0x00BB6C40	not started	
 0x00BB6D20	not started	
 0x00BB6DA0	not started	
-0x00BB6E70	not started	
-0x00BB7470	not started	
+0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
+0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
 0x00BB7550	partial	Blade Mode
 0x00BB75F0	partial	
 0x00BB8000	not started	
@@ -5829,9 +5850,13 @@
 0x00BBDEC0	not started	
 0x00BBE290	not started	
 0x00BBED70	not started	
-0x00BBF3B0	not started	
+0x00BBEF10	translated	raiden: walk action 2
+0x00BBF3B0	not started	raiden: jump input (located)
+0x00BBF670	not started	raiden: action jump 4 (located: docs/player.md)
 0x00BC0180	not started	
 0x00BC02D0	not started	
+0x00BC03D0	not started	raiden: fall action 0xB (located)
+0x00BC0630	not started	raiden: landing action 0xC (located)
 0x00BC15F0	not started	
 0x00BC1D10	not started	
 0x00BC27A0	partial	
@@ -5853,7 +5878,7 @@
 0x00BC3C20	not started	
 0x00BC3DC0	not started	
 0x00BC3FA0	not started	
-0x00BC4200	not started	
+0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
 0x00BC44D0	not started	
 0x00BC4610	not started	
 0x00BC4C20	not started	
@@ -5869,12 +5894,12 @@
 0x00BC97C0	not started	
 0x00BC9860	not started	
 0x00BC9930	translated	
-0x00BC9C70	not started	
+0x00BC9C70	partial	raiden: DashStatePl0010 enter
 0x00BCA190	not started	
 0x00BCA480	not started	
 0x00BCA620	not started	
-0x00BCA750	not started	
-0x00BCAA10	not started	
+0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
+0x00BCAA10	partial	raiden: LandingStatePl0010 update
 0x00BCAC70	not started	
 0x00BCADE0	not started	
 0x00BCAEE0	not started	
@@ -5893,13 +5918,13 @@
 0x00BCC900	not started	
 0x00BCCAD0	not started	
 0x00BCCB70	not started	
-0x00BCCC40	not started	
+0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	not started	
 0x00BCCEE0	not started	
 0x00BCD000	not started	
-0x00BCD120	not started	
-0x00BCD270	not started	
-0x00BCD2C0	not started	
+0x00BCD120	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCD270	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCD2C0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00BCD390	partial	
 0x00BCD870	partial	
 0x00BCDBC0	not started	
@@ -5935,7 +5960,7 @@
 0x00BD6530	not started	
 0x00BD6680	not started	
 0x00BD6860	partial	Blade Mode
-0x00BD6CA0	not started	
+0x00BD6CA0	partial	Blade Mode: move request (0x00BBB570 test not traced)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	not started	
@@ -5946,6 +5971,7 @@
 0x00BD9460	not started	
 0x00BD94E0	replaced	Rust std collections / allocators
 0x00BD9590	not started	
+0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
 0x00BD9E50	not started	
 0x00BD9F60	not started	
 0x00BDA020	not started	
@@ -5970,14 +5996,14 @@
 0x00BDCEA0	not started	
 0x00BDD120	not started	
 0x00BDD2F0	not started	
-0x00BDD4E0	translated	
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
 0x00BDE500	not started	
 0x00BDE5D0	not started	
 0x00BDE790	not started	
 0x00BDE9A0	translated	
 0x00BDEB40	not started	
 0x00BDEE30	translated	
-0x00BDF1A0	not started	
+0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	not started	
 0x00BDF470	not started	
 0x00BDF590	not started	
@@ -5991,7 +6017,7 @@
 0x00BE03C0	not started	
 0x00BE0670	not started	
 0x00BE08F0	translated	
-0x00BE09A0	not started	
+0x00BE09A0	partial	raiden: free-run Run state execute
 0x00BE0C60	not started	
 0x00BE0D50	not started	
 0x00BE0E30	not started	
@@ -6003,15 +6029,15 @@
 0x00BE2090	not started	
 0x00BE2410	partial	Blade Mode
 0x00BE2560	partial	Blade Mode
-0x00BE32A0	not started	
-0x00BE34F0	not started	
-0x00BE3740	not started	
-0x00BE3990	not started	
-0x00BE3BE0	not started	
-0x00BE3E30	not started	
+0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BE34F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BE3740	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BE3990	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BE3BE0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
+0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E60	partial	Blade Mode
 0x00BE3F10	partial	Blade Mode
-0x00BE4030	not started	
+0x00BE4030	partial	Blade Mode: ZangekiMove execute (blade-plane matrix not ported)
 0x00BE4C10	partial	Blade Mode
 0x00BE4D00	partial	Blade Mode
 0x00BE5120	not started	
@@ -6065,7 +6091,7 @@
 0x00BF6DA0	not started	
 0x00BF75D0	partial	
 0x00BF88F0	not started	
-0x00BF89B0	not started	
+0x00BF89B0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00BF8BD0	not started	
 0x00BF8E60	not started	
 0x00BF90C0	not started	
@@ -6165,10 +6191,10 @@
 0x00C0E7D0	not started	
 0x00C0E940	not started	
 0x00C0EB60	partial	
-0x00C0ED60	not started	
-0x00C0EEF0	not started	
+0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
+0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
-0x00C0F180	not started	
+0x00C0F180	not started	raiden: landing input (located)
 0x00C0F330	not started	
 0x00C0F520	not started	
 0x00C0F6D0	not started	
@@ -7622,15 +7648,17 @@
 0x00E23900	not started	
 0x00E23960	not started	
 0x00E239D0	not started	
-0x00E23AC0	not started	
+0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
 0x00E23BB0	not started	
 0x00E23F00	not started	
 0x00E23FD0	not started	
 0x00E240C0	not started	
 0x00E240F0	not started	
-0x00E24230	not started	
-0x00E24360	not started	
+0x00E24230	translated	animation: frame split floor / ceil (Curve::sample)
+0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
 0x00E24400	not started	
+0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
+0x00E24990	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E24B50	not started	
 0x00E24CB0	not started	
 0x00E24CD0	not started	
@@ -7699,6 +7727,14 @@
 0x00E29E50	not started	
 0x00E29F00	not started	
 0x00E29F40	not started	
+0x00E2B100	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B180	translated	animation: MOT per-frame u16 curve, lerp floor / ceil
+0x00E2B260	translated	animation: MOT per-frame u8 curve (pghalf base / scale), lerp floor / ceil
+0x00E2B3D0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B500	translated	animation: MOT Hermite keys u16 (key search from ceil frame)
+0x00E2B6F0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B990	translated	animation: MOT Hermite keys u8 relative frames
+0x00E2BC70	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2C3E0	not started	
 0x00E2C450	not started	
 0x00E2C4B4	not started	
@@ -7714,7 +7750,7 @@
 0x00E2D400	not started	
 0x00E2D750	not started	
 0x00E2D7E0	not started	
-0x00E2D850	not started	
+0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
 0x00E2D8E0	not started	
 0x00E2DAA0	not started	
 0x00E2DBC0	not started	
@@ -7762,7 +7798,7 @@
 0x00E2F650	not started	
 0x00E2F6E0	not started	
 0x00E2F720	not started	
-0x00E2F750	not started	
+0x00E2F750	translated	animation: NodeRingBlend weights (ring_blend_weights)
 0x00E2FC30	not started	
 0x00E2FD20	not started	
 0x00E30000	not started	
@@ -16643,25 +16679,5 @@
 0x014A7310	replaced	middleware (Havok / CRI / Wwise)
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
-0x0094CB90	translated	items (enemy drops)
-0x00955CB0	translated	items (enemy drops)
-0x0094B5E0	translated	items (enemy drops)
-0x0094B1F0	translated	items (enemy drops)
-0x0094B3D0	translated	items (enemy drops)
-0x0094AC80	partial	items (enemy drops)
-0x0094EAF0	translated	items (enemy drops)
-0x005EB6A0	partial	items (enemy drops)
-0x005ED850	translated	items (enemy drops)
-0x005EC7B0	partial	items (enemy drops)
-0x005EA150	partial	items (enemy drops)
-0x005EB7E0	translated	items (enemy drops)
-0x005EC410	partial	items (enemy drops)
-0x005E8FC0	translated	items (enemy drops)
-0x005E86F0	translated	items (enemy drops)
-0x009508B0	partial	items (enemy drops)
-0x00955380	translated	items (enemy drops)
-0x005E9110	partial	items (enemy drops)
-0x005E8280	translated	items (enemy drops)
-0x005E81E0	translated	items (enemy drops)
 0x00C88350	translated	enemies
 0x014B13F0	translated	enemies

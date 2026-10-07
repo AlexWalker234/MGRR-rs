@@ -53,6 +53,7 @@ fn main() -> anyhow::Result<()> {
     let mut c = Controller::new(lib, start.position, yaw);
     let mut cam = FollowCam::new(CamFactors::load(&vfs)?, start.position, yaw);
     let phase = stage.desc.phase.as_deref().and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
+    c.prologue = mgrr_stage::costume::Loadout::for_phase(phase, &mgrr_stage::costume::SaveLoadout::default()).category == 1;
     let mut cam_yaw = yaw;
     let mut prev_held = 0;
     let mut contacts = Vec::new();
@@ -87,11 +88,12 @@ fn main() -> anyhow::Result<()> {
         if tick % every == 0 || before != c.act.name() {
             let p = c.body.pos;
             println!(
-                "{:6.2} {:10} {:14}{} g{} lean {:5.1} pos ({:7.2} {:6.2} {:7.2}) yaw {:6.1} ground {} cam yaw {:6.1} pitch {:5.1} dist {:4.2} {:?}",
+                "{:6.2} {:10} {:14}{} {} g{} lean {:5.1} pos ({:7.2} {:6.2} {:7.2}) yaw {:6.1} ground {} cam yaw {:6.1} pitch {:5.1} dist {:4.2} {:?}",
                 tick as f32 / 60.0,
                 c.act.name(),
                 c.player.name(),
                 if c.player.mirrored() { "m" } else { " " },
+                format!("{}{}{}", if c.drawn { "D" } else { "s" }, c.player.overlay_name().map_or(String::new(), |n| format!("+{}", &n[n.len() - 4..])), if c.sheath_in_hand { "h" } else { "" }),
                 c.gear,
                 c.lean,
                 p.x,

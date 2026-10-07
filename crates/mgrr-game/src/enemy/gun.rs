@@ -276,6 +276,7 @@ pub fn fly(
                     // Deflected by the blade: sparks and the guard sound.
                     stats.deflected += 1;
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);
+                    c.ninja_deflect();
                     deflect_fx(fx.as_deref_mut(), at, dir);
                     post(&mut queue, audio.as_deref(), "core_se_grd_bullet", at, p.object, now);
                 } else if p.kind != ShotKind::Rifle {

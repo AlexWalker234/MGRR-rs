@@ -271,6 +271,11 @@ pub enum Phase {
     Idle,
     /// The blade held at the cut stick's angle (`ZangekiHold`, 0x36).
     Hold,
+    /// Walking in the stance with L3 (`ZangekiMove`, 0x40).
+    Move,
+    /// No cuts until Blade Mode ends (`ZangekiForbid`, 0x35: its functions
+    /// are the base node's; the motion of the moment plays on).
+    Forbid,
     /// A cut (`ZangekiYoko` 0x46 / `Tate` 0x45 / `Cut` 0x31) along the
     /// screen line.
     Slash { kind: SlashKind, line: (Vec2, Vec2), cut_done: bool },
@@ -327,6 +332,76 @@ pub struct Blade {
     /// by the Blade Mode aim stick (`0x00BD5F40` → `0x00B8BB40`), not
     /// ported (stays 0).
     pub pitch: f32,
+    /// `ZangekiMove`: the move node's frame, the direction latch
+    /// (`+0x5C` / `+0x60`, degrees) and the step to apply this frame.
+    pub move_frame: f32,
+    pub move_latch: Option<f32>,
+    pub move_delta: Vec3,
+    /// The context's forbid request `+0x56C` (cleared at Zangeki enter,
+    /// `0x00BF1210`; set by `ZangekiOnParts` at its end, `0x00BFFF20`).
+    pub forbid: bool,
+}
+
+/// `ZangekiMove` (`0x00BB6E70` enter, `0x00BE4030` execute).
+pub mod moving {
+    /// The node "ZangekiMove": (angle°, row, map unit). The row is the cut
+    /// stick's x / 1000 (−1..1); `x` is 0 for every child.
+    pub const UNITS: [(f32, f32, u32); 18] = [
+        (0.0, 0.0, 0x51A),
+        (90.0, 0.0, 0x51C),
+        (135.0, 0.0, 0x51F),
+        (180.0, 0.0, 0x51B),
+        (-45.0, 0.0, 0x51E),
+        (-90.0, 0.0, 0x51D),
+        (0.0, 1.0, 0x50C),
+        (90.0, 1.0, 0x50E),
+        (135.0, 1.0, 0x511),
+        (180.0, 1.0, 0x50D),
+        (-45.0, 1.0, 0x510),
+        (-90.0, 1.0, 0x50F),
+        (0.0, -1.0, 0x513),
+        (90.0, -1.0, 0x515),
+        (135.0, -1.0, 0x518),
+        (180.0, -1.0, 0x514),
+        (-45.0, -1.0, 0x517),
+        (-90.0, -1.0, 0x516),
+    ];
+    /// The node "ZangekiMoveCircle" (the whole body walking with the blade
+    /// held): (x, angle°, map unit); its parameters are `1 − |cut stick|`
+    /// and the held angle `|180 − atan2(x, y − 1)|`.
+    pub const CIRCLE: [(f32, f32, u32); 11] = [
+        (1.0, 0.0, 0x109),
+        (0.0, 0.0, 0x10A),
+        (0.0, 45.0, 0x10B),
+        (0.0, 90.0, 0x10C),
+        (0.0, 135.0, 0x10D),
+        (0.0, 160.0, 0x10E),
+        (0.0, 170.0, 0x10F),
+        (0.0, -160.0, 0x110),
+        (0.0, -135.0, 0x111),
+        (0.0, -90.0, 0x112),
+        (0.0, -45.0, 0x113),
+    ];
+    /// `|cut stick| / 1000` below this counts as 0 (`0x0163B728`).
+    pub const CIRCLE_MIN: f32 = 0.1;
+    /// Leave the move when `|x + y|` of the aim stick is below this
+    /// (`0x0163B764`); the Idle / Hold states enter it above it.
+    pub const STICK_MIN: f32 = 100.0;
+    /// Metres a frame per stick unit (`0x016497A8`), times `1 + near`.
+    pub const SPEED: f32 = 6.0e-5;
+    /// `near = clamp(1 − (|stick|/1000 − 0.2) · 1.25, 0, 1)`.
+    pub const NEAR_START: f32 = 0.2;
+    pub const NEAR_SCALE: f32 = 1.25;
+    /// The node's rate `1.2 − 0.5 · near` (`0x0163B568`, `0x0163B5E4`).
+    pub const RATE_BASE: f32 = 1.2;
+    pub const RATE_NEAR: f32 = 0.5;
+    /// Directions inside these ranges snap to one edge (the exe compares
+    /// `−90 − d` with `−45 − d` and `135 − d` with `90 − d`, which always
+    /// picks −81° and 99°): (low, high, snapped), degrees.
+    pub const SNAP: [(f32, f32, f32); 2] = [(-81.0, -54.0, -81.0), (99.0, 126.0, 99.0)];
+    /// While the move node's frame is in (2, 31] (`0x00A94E10`) a snapped
+    /// direction is latched.
+    pub const LATCH_FRAMES: (f32, f32) = (2.0, 31.0);
 }
 
 impl Blade {
@@ -362,6 +437,10 @@ impl Blade {
             next: None,
             aim_yaw: 0.0,
             pitch: 0.0,
+            move_frame: 0.0,
+            move_latch: None,
+            move_delta: Vec3::ZERO,
+            forbid: false,
         }
     }
 

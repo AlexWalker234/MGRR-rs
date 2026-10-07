@@ -71,6 +71,10 @@ pub struct PartState {
     pub holder: Entity,
     /// Model-space (body space) bone matrices after this tick.
     pub world: Vec<Mat4>,
+    /// The sheath: its root's parent bone from the costume (`0x711` in
+    /// the prologue), moved to the left hand while the prologue's sheathe
+    /// plays (`controller::SHEATH_HAND_BONE`).
+    pub sheath_root: Option<i16>,
 }
 
 /// Raiden's parts (on the player entity).
@@ -125,6 +129,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         c.blade_params = params;
         c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
+        // `DAT_01BEA090` bit 31 (player category 1) for the motions.
+        c.prologue = loadout.category == 1;
         info!("blade mode: {} rules, params {params:?}", if prologue { "prologue" } else { "fuel cell" });
         (Animator::controlled(Skeleton::from_wmb(&wmb)), Some(c))
     } else {
@@ -206,7 +212,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         } else {
             spawn_model_draws(commands, holder, &pmodel, None, true);
         }
-        parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new() });
+        let sheath_root = (p.kind == costume::PartKind::Sheath).then(|| p.links.iter().find(|l| l.child == 0).map(|l| l.parent)).flatten();
+        parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new(), sheath_root });
     }
     commands.entity(root).insert((animator, AnimClock::default(), crate::anim::MotionSounds { object: PLAYER_OBJECT }, parts));
     if let Some(c) = controller {
@@ -460,9 +467,21 @@ pub fn attach_sword(player: Query<(&Animator, &Transform, Option<&controller::Co
 
 /// Fixed step: the parts follow the body's pose of this tick; unskinned
 /// parts (the sheath) are placed by their root bone.
-fn pose_parts(mut players: Query<(&Animator, &mut PlayerParts)>, mut holders: Query<&mut Transform>) {
-    for (anim, mut parts) in &mut players {
+fn pose_parts(mut players: Query<(&Animator, &mut PlayerParts, Option<&controller::Controller>)>, mut holders: Query<&mut Transform>) {
+    for (anim, mut parts, ctl) in &mut players {
+        let in_hand = ctl.is_some_and(|c| c.sheath_in_hand);
         for p in &mut parts.0 {
+            // `FUN_00A9E120(3, bone, 0)`: the sheath's root link.
+            if let Some(root) = p.sheath_root {
+                let parent = if in_hand { controller::SHEATH_HAND_BONE } else { root };
+                if let Some(root_index) = p.part.skeleton.index_of(0) {
+                    for l in &mut p.part.links {
+                        if l.0 == root_index {
+                            l.1 = parent;
+                        }
+                    }
+                }
+            }
             let mut world = std::mem::take(&mut p.world);
             p.part.world_matrices(|id| anim.bone_world(id), &mut world);
             if let Ok(mut t) = holders.get_mut(p.holder) {
