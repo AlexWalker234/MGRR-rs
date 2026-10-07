@@ -243,8 +243,7 @@ impl Effects {
     /// the instance's character root (ray direction mode 2).
     ///
     /// DEVIATION (*inferred* / not traced): the collision mask 0x15 is
-    /// taken as every surface but the invisible walls; the attribute is the
-    /// body's `M###` name code; the hit categories (`_Pl`, `_Em`, ...), the
+    /// taken as every surface but the invisible walls; the hit categories (`_Pl`, `_Em`, ...), the
     /// per-entry repeat limit (`+0x14` / `+0x18`), the stage's call remap
     /// (`0x01B7A938`) and the follow flag (`+0x4A4`) are not applied.
     fn run_attr_call(&mut self, c: &mgrr_fx::esp_attr::AttrCall, owner_root: Option<Mat4>, world: Option<&crate::collision::CollisionWorld>) -> bool {
@@ -259,7 +258,10 @@ impl Effects {
                 };
                 let Some(w) = world else { return false };
                 let Some(h) = w.raycast_except(*origin, d, *reach, crate::collision::CollisionWorld::invisible_wall) else { return false };
-                let attr = w.tris.get(h.tri as usize).and_then(|t| w.bodies.get(t.body as usize)).and_then(|b| b.material).unwrap_or(0) as u32;
+                // The hit body's `MainAttrValue` (`+0x2C` of its collidable
+                // info, `0x009F3F30`; the `.hkx` `hkAttr` group, `0x008F92A0`).
+                // (It differs from the name's `M###` code, e.g. `M023` = 0x19.)
+                let attr = w.body_of(h.tri).map_or(0, |b| b.main_attr);
                 (attr, c.on_hit(h.point, h.normal, d))
             }
         };

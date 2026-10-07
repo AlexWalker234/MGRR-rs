@@ -363,7 +363,8 @@ is an attribute call: `FWK[0]` is a `CallId` of `core/coreeff.dat` `EffectAttr.b
 110, `0x7101` (kick-off, short stop) → 118, `0x7109` (landings) → 115, water → 120 /
 122; the record's `EMIF` repeats it. Contacts are the motion's footstep `SeTrack`
 events (the exe's foot test for `+0x594` / `+0x598` was not traced) placed at the lower
-foot on the ground; our collision has no surface attributes, so attribute 0 is used.
+foot on the ground. The attribute is the surface body's `hkAttr` `MainAttrValue`, which
+the call's ray hits (`0x009F3F30` reads it at `+0x2C`; not the name's `M###` code).
 
 **Air control** *(exe)*: `Pl0000_jumpVelocity` (`0x00B8AE90`, through
 `0x00B8AD30`): with the stick past `kLowerLimitOfWalk`, |stick| ×
@@ -817,7 +818,7 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 * Root motion across a cross-fade is blended between the outgoing and incoming
   motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
   blends was not traced.
-* Effects: ground attribute 0 for every attribute call; foot contacts from the
+* Effects: foot contacts from the
   footstep events at the lower foot.
 * Camera: `Camera::StateNormal` is translated; the lock-on state, wall
   steering (`0x00DCC900`), blends, override slots and sway are not, and the
