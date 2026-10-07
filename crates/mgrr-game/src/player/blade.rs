@@ -148,12 +148,61 @@ pub struct BladeParams {
     /// First fuel cell / other cells.
     pub cell_first: f32,
     pub cell_other: f32,
+    /// The event-QTE window of an event action (record `0x104`, read into
+    /// `+0x40A0` / `+0x40A8` / `+0x40AC` / `+0x40B0` by `0x00C02660`).
+    pub event_window: EventWindow,
+}
+
+/// An event action's Blade Mode window (`pl0010_battleParameter.bin`
+/// `0x104`; RAY's left-arm QTE, `0x00548800`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EventWindow {
+    /// f0: the slow's rate (player and world), and the target player rate
+    /// at or below which the count runs (`+0x40A0`, 0.01).
+    pub rate: f32,
+    /// f1: the count's start (`+0x40A8`, 100 frames).
+    pub count: f32,
+    /// f2 / f3: a press counts while the count is in
+    /// `(count − f3, count − f2)` (`+0x40AC` 10, `+0x40B0` 99).
+    pub open_after: f32,
+    pub close_after: f32,
+}
+
+impl Default for EventWindow {
+    fn default() -> Self {
+        EventWindow { rate: 0.01, count: 100.0, open_after: 10.0, close_after: 99.0 }
+    }
+}
+
+/// The event QTE in Blade Mode (`ZangekiEventQte`, child 0x34 of `Zangeki`:
+/// enter `0x00BCDBC0`, execute `0x00C05F10`, exit `0x00BCE980`, the event's
+/// set-up `0x00BE2090`). An event action calls `0x00B89C20` (return action
+/// `+0x3DF4` / step `+0x3DF8`, event `+0x3DF0`, target), which sets action
+/// 0x46; its handler (`0x00B896F0`) sets Raiden's kind `+0x40C8` = 8 and asks
+/// for `Zangeki`, whose entry (`0x00BF1210`) picks this child for kind 8.
+pub mod event_qte {
+    /// Raiden's kind `+0x40C8` in an event QTE.
+    pub const KIND: u32 = 8;
+    /// The left-arm QTE's event (`0x00548800` → `0x00B89C20(0xF8, 4, 0x24, …)`).
+    pub const ARM: u32 = 0x24;
+    /// The return action and step (`+0x3DF4` / `+0x3DF8`) of `ARM`.
+    pub const ARM_RETURN: (u32, u32) = (0xF8, 4);
+    /// The window's slow (`0x00B89DB0`: `0x01648544` = 140 frames, ease 0.3,
+    /// with the 斬 display).
+    pub const WINDOW_SLOW_FRAMES: f32 = 140.0;
+    pub const WINDOW_SLOW_EASE: f32 = 0.3;
+    /// The window keeps the slow's timer at 5 while its count runs, then
+    /// sets it to 0 (`0x00B7AB30`, only while a slow runs).
+    pub const WINDOW_KEEP: f32 = 5.0;
+    /// The enter's Blade Mode slow for `ARM` (`0x00BBC0E0`: 180 frames, ease
+    /// 0.3, the rates by the context's chance / strong flags).
+    pub const ENTER_EASE: f32 = 0.3;
 }
 
 impl Default for BladeParams {
     /// The retail values (Normal difficulty).
     fn default() -> Self {
-        BladeParams { rates: [(0.8, 0.4), (0.8, 0.04), (0.8, 0.04)], ready_rate: 0.3, ready_from: 2.0, ready_to: 12.0, drain: 3.85, cell_first: 400.0, cell_other: 280.0 }
+        BladeParams { rates: [(0.8, 0.4), (0.8, 0.04), (0.8, 0.04)], ready_rate: 0.3, ready_from: 2.0, ready_to: 12.0, drain: 3.85, cell_first: 400.0, cell_other: 280.0, event_window: EventWindow::default() }
     }
 }
 
@@ -174,6 +223,12 @@ impl BladeParams {
             drain: t.float_for_difficulty(0xDC, difficulty).unwrap_or(d.drain),
             cell_first: f(0xF0, 0, d.cell_first),
             cell_other: f(0xEF, 0, d.cell_other),
+            event_window: EventWindow {
+                rate: f(0x104, 0, d.event_window.rate),
+                count: f(0x104, 1, d.event_window.count),
+                open_after: f(0x104, 2, d.event_window.open_after),
+                close_after: f(0x104, 3, d.event_window.close_after),
+            },
         }
     }
 
@@ -340,6 +395,9 @@ pub struct Blade {
     /// The context's forbid request `+0x56C` (cleared at Zangeki enter,
     /// `0x00BF1210`; set by `ZangekiOnParts` at its end, `0x00BFFF20`).
     pub forbid: bool,
+    /// An event QTE (Raiden's kind `+0x40C8` = 8, `event_qte`): its event
+    /// `+0x3DF0`. Blade Mode then ends when the event ends it, not on LT.
+    pub event: Option<u32>,
 }
 
 /// `ZangekiMove` (`0x00BB6E70` enter, `0x00BE4030` execute).
@@ -441,6 +499,7 @@ impl Blade {
             move_latch: None,
             move_delta: Vec3::ZERO,
             forbid: false,
+            event: None,
         }
     }
 

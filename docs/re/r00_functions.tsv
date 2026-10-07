@@ -4825,7 +4825,7 @@
 0x00B7A9E0	not started	
 0x00B7AA00	not started	
 0x00B7AA80	not started	
-0x00B7AB30	not started	
+0x00B7AB30	translated	holds the slow's timer
 0x00B7AB80	translated	
 0x00B7AC20	not started	
 0x00B7AD00	not started	
@@ -5335,7 +5335,7 @@
 0x00B89800	not started	
 0x00B89850	not started	
 0x00B89A20	not started	
-0x00B89C20	partial	
+0x00B89C20	translated	event QTE request
 0x00B89E20	partial	raiden: free-run mode check
 0x00B89F30	not started	
 0x00B89F80	partial	raiden: leave free-run check
@@ -5527,7 +5527,7 @@
 0x00B92EA0	not started	
 0x00B92F30	not started	
 0x00B93000	not started	
-0x00B93090	not started	
+0x00B93090	translated	EventQte stance choice
 0x00B930D0	not started	
 0x00B93110	not started	
 0x00B932B0	not started	
@@ -5559,7 +5559,7 @@
 0x00B94DA0	not started	
 0x00B94ED0	not started	
 0x00B94FC0	not started	
-0x00B95140	not started	
+0x00B95140	partial	event QTE return
 0x00B95270	not started	
 0x00B95330	not started	
 0x00B953A0	not started	
@@ -5736,7 +5736,7 @@
 0x00BB4700	not started	
 0x00BB4850	not started	
 0x00BB49C0	not started	
-0x00BB4A90	not started	
+0x00BB4A90	partial	event `0x24` set-up
 0x00BB4BA0	not started	
 0x00BB4C70	not started	
 0x00BB4D80	not started	
@@ -5907,8 +5907,8 @@
 0x00BCD2C0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00BCD390	partial	
 0x00BCD870	partial	
-0x00BCDBC0	not started	
-0x00BCE980	not started	
+0x00BCDBC0	partial	`ZangekiEventQte` enter
+0x00BCE980	partial	`ZangekiEventQte` exit
 0x00BCED60	not started	
 0x00BCEF40	not started	
 0x00BCF000	not started	
@@ -6006,7 +6006,7 @@
 0x00BE1450	not started	
 0x00BE1500	partial	Blade Mode
 0x00BE18E0	partial	Blade Mode
-0x00BE2090	not started	
+0x00BE2090	partial	event set-up
 0x00BE2410	partial	Blade Mode
 0x00BE2560	partial	Blade Mode
 0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
@@ -6094,7 +6094,7 @@
 0x00BFD0E0	not started	
 0x00BFD4B0	not started	
 0x00BFD870	not started	
-0x00BFDBD0	not started	
+0x00BFDBD0	partial	event `0x24` execute
 0x00BFDF60	not started	
 0x00BFE2D0	not started	
 0x00BFE5E0	not started	
@@ -6110,7 +6110,7 @@
 0x00C05000	partial	
 0x00C059E0	translated	
 0x00C05D50	not started	
-0x00C05F10	not started	
+0x00C05F10	partial	`ZangekiEventQte` execute
 0x00C063C0	not started	
 0x00C064C0	not started	
 0x00C070A0	partial	

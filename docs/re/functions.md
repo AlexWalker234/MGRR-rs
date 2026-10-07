@@ -122,7 +122,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | Raiden's actions, combos, parry, hit stop, jump, damage | 3 / 31 (10 %) | 15 / 31 (48 %), 14 partial, 2 not started | 25 / 41 (61 %), 14 partial, 2 not started | 25 / 42 (60 %), 15 partial, 2 not started |
 | Enemy caution manager, group messages, guns, bullets | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started | 15 / 31 (48 %), 13 partial, 3 not started; aim pass (branch `enemy-aim`): 17 / 33 (52 %) |
 | Zandatsu / Blade Mode cut | — | — | 0 / 4 translated, 3 partial, 1 not started | 2 / 7 translated, 4 partial, 1 not started |
-| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started |
+| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started; event QTE: 8 / 34, 21 partial, 5 not started |
 
 ### Game camera — 26 / 34 translated, 6 partial, 2 not started
 
@@ -334,7 +334,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
-### RAY on the roof (`Em020a`) — 4 / 20 translated, 11 partial, 5 not started
+### RAY on the roof (`Em020a`) — 8 / 34 translated, 21 partial, 5 not started (with Raiden's event QTE)
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
@@ -351,8 +351,22 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00AD97E0` | `BehaviorBulletBase` kind 4 (RAY's arm missiles `0x3B003`) | partial | `Missile::step` (`Arm`): 10 frames along the pod's axis, homing on Raiden (rate 0.06, ≤ 3° a frame) until within 15 m, range / speed frames, then the end; landed on (states 4 / 5): velocity zeroed, fall speed (v − 0.003) × 0.94 a frame, 190 frames. The `0x27` variant's run-target registration (`0x00D7DEA0`), the effects and the state-0 velocity scale not |
 | `0x00D59630` | `pa15` script of `btl_ray02_2_start` | partial | Raiden riding past z 182.5 → `0x00B8FBA0` (message 0xE to both) = `start_arm_qte`. Not: the tower object `0xF0017` toggles at z 117.5 / 102.5, the forced hop targets on RAY's bones `0x10C` / `0x110` / `0x101` (by RAY's frame windows, within 1.396 rad² of Raiden's facing, `0x004F9DC0`), the wait for phase event 3 and Raiden's fall `pl0010_908a` from (270.53, 191.64, 259.23) |
 | `0x00558D60` | left-arm QTE, RAY's side (action 0x16) | partial | `Ray::arm_qte`: `0x65` `9050`, `0x66`, `0x67`, `0x68`, `0x69` `9054` (frame 8: the arm off), `0x6B` `907f`, `0x78`..`0x7B` `9080`..`9083`, then phase event 3 (`RayEvent::ArmCut`). Not: the `Em020aLeftHand` (`em0205`) / `Em0200 Sho` (`0x20208`) / `Em0200_PlBlade` (`0x10102`) objects and their motions, the steps set by Raiden (`FUN_00A8CB60`), the hit-body removal, the `+0x58D` flag at `907f` frame 260 |
-| `0x00548800` | left-arm QTE, Raiden's side (`Pl0000` action `0xF8`) | partial | Raiden plays the partner unit of RAY's motion (`Pl0010_9050`..`9083`) on RAY's locator `0xF00` (40-frame blend). Not: the `9050` flag 0x20 window that sends him into the Blade Mode cut `0x24` (`0x00B7DBE0`, `0x00B89C20`: action `0x46` returning to `0xF8` step 4), the face unit `0x75` (`Pl0106_907f`), the `TOWER` placement at `9083` |
+| `0x00548800` | left-arm QTE, Raiden's side (`Pl0000` action `0xF8`) | partial | Raiden plays the partner unit of RAY's motion (`Pl0010_9050`..`9083`) on RAY's locator `0xF00` (40-frame blend). Step 1's Blade Mode window (flag 0x20 of `9050`, count `+0x40A4` from battle parameter `0x104`, the 140-frame 0.01 slow, LT in (1, 90)) → the event QTE `0x24`, and step 4 setting RAY's step 4 (`boss::arm_window`). Not: the face unit `0x75` (`Pl0106_907f`), the `TOWER` placement at `9083` |
 | `0x00BA5950` | the missile ride (`Pl0000` action `0x3D`) | partial | 0.2 m over the missile (`DAT_0163B7D4`); facing along it not |
+| `0x00B89DB0` | the event window's slow | translated | `+0x341C` = 0, then `0x00B85350(140, +0x40A0, +0x40A0, 1, 斬 on, ease)` (`boss::arm_window`) |
+| `0x00B7AB30` | holds the slow's timer | translated | only while a slow runs (`boss::arm_window`) |
+| `0x00B7DBE0` | event QTE start: `Et000d`, slow reset | partial | `Et000d` (`0x4000D`) found / made and its handle in `0x01D61AB8`; event → its action (`0x24` → 0x1E); unless 5: slow timer 5, rates 1, 斬 off; `+0x10A8` = −1. Here: the slow reset (`Controller::start_event_blade`) and `Et000d`'s 0x1E timing (`boss::EtCam`); its placement / camera not |
+| `0x00B89C20` | event QTE request | translated | `+0x3DF4` / `+0x3DF8` return action / step, `+0x3DF0` event, the target handle, `+0x3E00`, action 0x46, the context's `+0xF4`.. (`Controller::start_event_blade`) |
+| `0x00B896F0` | action 0x46 → `Zangeki` | partial | kind `+0x40C8` = 8, the context's timer `+0x328` = `+0x3E00` (100 when 0), state 0x44 asked. Not: event 4's unit 0x35 |
+| `0x00B95140` | event QTE return | partial | `Zangeki` left → action `+0x3DF4` step `+0x3DF8`; for `0xF8` the target's step too (`boss::arm_window`); the `+0x10A8` > 0 branch (action 0x49) not |
+| `0x00B93090` | EventQte stance choice | translated | the context's `+0xDC`: Idle (0x3D) when set, else Ready (0x43) |
+| `0x00BCDBC0` | `ZangekiEventQte` enter | partial | event `0x24`: the Blade Mode slow (`0x00BBC0E0`, ease 0.3), flags `+0xDC` / `+0xE0` / `+0xEC`, `ZangekiIdle` (`Controller::start_event_blade`); the other 35 events, the camera pitch `0x00B8BB40`, the `+0x1C0`.. work not |
+| `0x00C05F10` | `ZangekiEventQte` execute | partial | the per-event function (`0x24` → `0x00BFDBD0`); the target handle's `+0x500` flag, the `+0x10C` effects and the bone line `0x00B7DAB0` not |
+| `0x00BCE980` | `ZangekiEventQte` exit | partial | kind `+0x40C8` = 0 (`Controller::end_event_blade`); the camera / grab release and the `+0x1C0` work not |
+| `0x00BE2090` | event set-up | partial | per event (`0x24` → `0x00BB4A90`: the target = `Et000d`, the camera locks); not ported beyond the target |
+| `0x00BFDBD0` | event `0x24` execute | partial | Blade Mode while `Et000d` lives and its `+0x87C` is 0; then the slow off and `0xB` at priority 100 (`boss::arm_window` → `end_event_blade`). Its aim `0x00BCF3E0` (±30° around the camera) and the camera calls not |
+| `0x00BB4A90` | event `0x24` set-up | partial | the context's target = `Et000d` (`0x01D61AB8`); the camera (`0x008E5C50(0x1F)`) not |
+| `0x005CEA30` | `Et000d` action 0x1E | partial | motion `9051`; waits for its end while Raiden (kind 8) holds LT, else on at once; then 15 frames (`0x005CBEF0`), then action 0x37 (`+0x87C` = 1) (`boss::EtCam`). Its camera placement not |
 | `0x0054A690` | the tower think (actions 0x10..0x13) | not started | by Raiden's height (`+0xA84 +0x44`): ≤ 178 the `NEWTOWER` (`0xF0018`) tilts, ≤ 151 action 0x12, ≤ 90 action 0x14 and the stream off |
 | `0x00551D10`, `0x00552BE0` | the stream (modes 1 / 2 of `+0x2268`) | not started | shoulder missiles `0x3B002` kind 9 (BulletId `0x57`, damage 100) at 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9 m a frame along the `NEWTOWER` paths; set by actions 0x12 / 0x13 (`0x005511C0`) — the port's `R2_STREAM` is the old inferred stand-in, no longer started |
 | `0x0054AAD0` | arm-cut restore (`btl_ray02_3_start`) | not started | the left arm off without the QTE (`qtelh` on, `kata_L` / `left_arm` / `missilepod_L` off), `+0x4A0` = 2, action 0x13 |

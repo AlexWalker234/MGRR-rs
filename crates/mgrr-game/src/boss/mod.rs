@@ -177,7 +177,39 @@ pub struct Qte {
     /// The partner motion Raiden follows last.
     pub follow: String,
     pub presses: u32,
+    /// The left-arm QTE's Blade Mode window (Raiden's `0xF8`, `0x00548800`).
+    pub arm: ArmWindow,
 }
+
+/// Raiden's side of RAY's left-arm QTE (`Pl0000` action `0xF8`,
+/// `0x00548800`, steps 1..4) and the event camera `Et000d` it starts.
+#[derive(Debug, Clone, Default)]
+pub struct ArmWindow {
+    /// `+0x944`: the window was opened (motion flag 0x20 of `Pl0010_9050`).
+    pub opened: bool,
+    /// `+0x40A4`: the window's count (−1 when over).
+    pub count: f32,
+    /// Raiden reached step 4 (`0x6F`), which sets RAY's step 4.
+    pub step4: bool,
+    /// `Et000d` in action 0x1E (from `0x00B7DBE0(0x24)`), while Raiden is in
+    /// the event's Blade Mode.
+    pub cam: Option<EtCam>,
+}
+
+/// `Et000d` action 0x1E (`0x005CEA30`): its motion `9051` (13 frames); the
+/// step 2 count (`0x005CBEF0`: 15 frames for this action); then action
+/// 0x37, which sets `+0x87C` (the event QTE's end).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EtCam {
+    pub step: u32,
+    pub frame: f32,
+    pub count: f32,
+}
+
+/// `Et000d`'s `9051` (`et000d_9051.mot`: 13 frames, last frame 12).
+const ET_9051_LAST: f32 = 12.0;
+/// `0x005CBEF0` for action 0x1E (`DAT_0163BCD4`).
+const ET_END_FRAMES: f32 = 15.0;
 
 /// Raiden's part QTE (`ZangekiOnParts`, enter `0x00BB75F0`, execute
 /// `0x00BFFF20`): jump to the part, Blade Mode on it, kick off, back down.
@@ -352,6 +384,122 @@ fn wrap(a: f32) -> f32 {
 }
 
 /// Raiden on RAY's locator `0xF00` (blended in over `PLACE_FRAMES`).
+/// Raiden's `0xF8` around the partner motions (`0x00548800`): step 1's
+/// Blade Mode window and the event QTE it starts, then step 4 setting RAY's
+/// step (`FUN_00A8CB60(4)`). Returns true while Raiden is in the event's
+/// Blade Mode (nothing else of the stage runs for him).
+///
+/// * Step 1 (`Pl0010_9050`): at its flag 0x20 (`Flag1` bit 0, frames
+///   68..71) the window opens once (`+0x944`): the count `+0x40A4` = f1
+///   (100) and a slow of 140 frames to f0 (0.01) for player and world, ease
+///   0.3, with the 斬 display (`0x00B89DB0`). Each frame after, the slow's
+///   timer is held at 5 while the count is above 0, else set to 0 and the
+///   count to −1 (`0x00B7AB30`). While the slow's player target is at most
+///   f0 the count drops by 1; with it in `(f1 − f3, f1 − f2)` = (1, 90) and
+///   LT held (`+0xCF8 & +0xE50`), `0x00B7DBE0(0x24)` starts `Et000d`'s
+///   action 0x1E and `0x00B89C20(0xF8, 4, 0x24, RAY, 100, 30, 30, 0)` the
+///   event QTE (`Controller::start_event_blade`).
+/// * The event QTE runs until `Et000d` sets `+0x87C` (`0x00BFDBD0`):
+///   `Et000d` waits for its motion's end while Raiden holds LT (or is not
+///   in the event's Blade Mode), goes straight on when he lets go; then 15
+///   frames, then action 0x37 (`+0x87C` = 1). Raiden goes back to `0xF8`
+///   step 4 (`0x00B95140`), which sets RAY's step 4.
+/// * Without a press, step 1's motion ends → step 4 (`0x6F`), RAY's step 4.
+///
+/// DEVIATION (*inferred*): `Et000d`'s motion runs at the world rate (its
+/// time group was not traced); `Et000d`'s camera is not placed.
+#[allow(clippy::too_many_arguments)]
+fn arm_window(q: &mut Qte, ctl: &mut Controller, r: &mut Ray, pad: &crate::input::PadState, world_rate: f32, queue: &mut SoundQueue, now: f32, clock: &GameClock) -> bool {
+    use crate::input::action as ia;
+    use crate::player::blade::event_qte;
+    let w = ctl.blade_params.event_window;
+    if let Some(cam) = q.arm.cam.as_mut() {
+        let in_event = ctl.act == Act::Blade && ctl.blade.as_ref().is_some_and(|b| b.event.is_some());
+        let mut done = false;
+        match cam.step {
+            1 => {
+                cam.frame += world_rate;
+                if !in_event || pad.held(ia::BLADE_MODE) {
+                    if cam.frame >= ET_9051_LAST {
+                        cam.step = 2;
+                        cam.count = ET_END_FRAMES;
+                    }
+                } else {
+                    cam.step = 2;
+                    cam.count = ET_END_FRAMES;
+                }
+            }
+            _ => {
+                cam.count -= 1.0;
+                if cam.count < 0.0 {
+                    done = true;
+                }
+            }
+        }
+        if !done {
+            return in_event;
+        }
+        q.arm.cam = None;
+        ctl.pinned = false;
+        for (_, s) in ctl.end_event_blade() {
+            queue.post(s, PLAYER_OBJECT, now);
+        }
+        info!("RAY left-arm QTE: the event's Blade Mode ends at tick {}", clock.tick);
+        q.arm.step4 = true;
+        r.step = event_qte::ARM_RETURN.1;
+        q.follow.clear();
+        return false;
+    }
+    if q.arm.step4 || ctl.act != Act::Event {
+        return false;
+    }
+    if !ctl.player.name().eq_ignore_ascii_case("Pl0010_9050") {
+        return false;
+    }
+    let (_, f1) = ctl.player.flags();
+    if f1 & 1 != 0 && !q.arm.opened {
+        q.arm.count = w.count;
+        q.arm.opened = true;
+        ctl.slow.timer = 0.0;
+        if ctl.slow.start_chance(event_qte::WINDOW_SLOW_FRAMES, w.rate, w.rate, event_qte::WINDOW_SLOW_EASE) {
+            queue.post("core_se_btl_char_zan", PLAYER_OBJECT, now);
+        }
+        info!("RAY left-arm QTE: the Blade Mode window opens at tick {}", clock.tick);
+    }
+    if q.arm.opened {
+        let keep = if q.arm.count <= 0.0 {
+            q.arm.count = -1.0;
+            0.0
+        } else {
+            event_qte::WINDOW_KEEP
+        };
+        if ctl.slow.timer > 0.0 {
+            ctl.slow.timer = keep;
+        }
+        if w.rate >= ctl.slow.target_player {
+            q.arm.count -= 1.0;
+            let c = q.arm.count;
+            if c < w.count - w.open_after && w.count - w.close_after < c && pad.held(ia::BLADE_MODE) {
+                q.arm.cam = Some(EtCam { step: 1, frame: 0.0, count: 0.0 });
+                q.arm.count = -1.0;
+                for (_, s) in ctl.start_event_blade(event_qte::ARM) {
+                    queue.post(s, PLAYER_OBJECT, now);
+                }
+                // Held where the partner motion left him (action 0x46 does
+                // not move him).
+                ctl.pinned = true;
+                info!("RAY left-arm QTE: Blade Mode at tick {}", clock.tick);
+                return true;
+            }
+        }
+    }
+    if ctl.player.finished() {
+        q.arm.step4 = true;
+        r.step = event_qte::ARM_RETURN.1;
+    }
+    false
+}
+
 fn place_on_partner(ctl: &mut Controller, tf: &mut Transform, r: &Ray, qte: &mut Qte, dt: f32) {
     let Some(m) = r.bone_world(ray::PARTNER_BONE) else { return };
     let pos = m.w_axis.truncate();
@@ -1082,6 +1230,9 @@ pub fn boss_tick(
             let Some(r) = br.ray_mut() else { return };
             let q = &mut b.qte;
             q.time += 1.0 / 60.0;
+            if arm_window(q, &mut ctl, r, pad, time.world, &mut queue, now, &clock) {
+                return;
+            }
             // RAY leads (`0x00558D60`); Raiden plays the partner unit of
             // RAY's motion (`Em0200_9050` → `Pl0010_9050`, Raiden's `0xF8`
             // `0x00548800`).

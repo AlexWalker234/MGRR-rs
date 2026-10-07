@@ -415,6 +415,22 @@ Raiden (`0x00B8FBA0`):
   partner units on RAY's locator `0xF00`.
 * On `9054` frame 8 the left arm is off (`left_arm`, `kata_L`, `missilepod_L`,
   `wp_al` hidden; the cap `qtelh` shown).
+* **Raiden's Blade Mode window** (`0x00548800` step 1, `boss::arm_window`): on
+  `Pl0010_9050`'s flag 0x20 (`Flag1` bit 0, frames 68..71) a slow of 140 frames to
+  0.01 for player and world starts with the 斬 display (`0x00B89DB0`), and the count
+  `+0x40A4` = 100 (battle parameter `0x104`: f0 0.01, f1 100, f2 10, f3 99). The
+  count drops a frame while the slow's player target is at most 0.01; the slow's
+  timer is held at 5 while it is above 0, then 0 (`0x00B7AB30`). LT held while the
+  count is in (1, 90) — frames 11..99 — starts the event: `Et000d` action 0x1E
+  (`0x00B7DBE0(0x24)`), the slow reset (timer 5, rates 1), and
+  `0x00B89C20(0xF8, 4, 0x24, RAY, …)` → Raiden's action 0x46 → kind `+0x40C8` = 8 →
+  Blade Mode with the event child `ZangekiEventQte` (0x34; enter `0x00BCDBC0`, event
+  `0x24`: the Blade Mode slow with ease 0.3, the stance `ZangekiIdle`). LT no longer
+  ends that Blade Mode: `Et000d` does (`0x005CEA30`) — it waits for its motion `9051`
+  (13 frames) while LT is held, goes on at once when LT is let go, counts 15 frames,
+  then action 0x37 sets its `+0x87C`, which the event's execute (`0x00BFDBD0`) takes
+  as the end (slow off, `Zangeki` left). `0x00B95140` puts Raiden back in `0xF8`
+  step 4 and sets RAY's step 4 (`9052`). Without a press, `9050`'s end does the same.
 * After `9083` phase event 3 starts the tower in the exe (Raiden falls,
   `pl0010_908a`). Here the end follows at once.
 
@@ -554,8 +570,11 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **The left-arm QTE.** The exe swaps the arm for the separate object
   `Em020aLeftHand` (`em0205`, its own `9050`..`907f` motions, let go on `9054`
   frame 142). Here RAY's own arm meshes play until frame 8 of `9054`, then vanish.
-  Raiden's Blade Mode window on `9050` (flag 0x20, the cut `0x24`) is not ported:
-  the QTE plays through.
+  In the window's Blade Mode, `Et000d`'s camera is not placed and its motion is
+  timed at the world rate (*inferred*: its time group not traced); the event's aim
+  (`0x00BCF3E0`, ±30° around that camera) is the normal Blade Mode aim; Raiden is
+  held where `9050` left him. RAY's step 4 is set by Raiden's step 4 only (RAY's
+  own `9051` is skipped when both reach the end of `9050` together).
 * **The run's hop targets.** The script's forced targets on RAY's bones `0x10C` /
   `0x110` / `0x101` are not ported; the hops use the 12 m search only.
 * **Roof cycle.** Entry 9 is skipped and 8 plays the pods' salvo (their bullets are not traced). The side steps move at their cap (the proportional rate not traced). The move's 4 m descent is left out.
