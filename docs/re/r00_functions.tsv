@@ -624,91 +624,91 @@
 0x0051BC60	not started	
 0x0051BC70	not started	
 0x0051C090	not started	
-0x00546E40	not started	
-0x00546F50	not started	
-0x00547010	not started	
-0x005470E0	not started	
-0x00547120	not started	
-0x00547170	not started	
-0x005471F0	not started	
-0x00547240	not started	
+0x00546E40	not started	camera call wrapper (`0x00E36AC0` on the game camera; not ported)
+0x00546F50	partial	stops the `+0xDD0` effect slot (fade 10; RAY's effects end with its actions here)
+0x00547010	translated	handle set (Rust reference)
+0x005470E0	not started	hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` (not ported)
+0x00547120	not started	position hook keeping `+0x1D50` / `+0x1D60` (the tail points) in step (not ported)
+0x00547170	partial	position hook (as `0x00547120`)
+0x005471F0	partial	move hook (as `0x00547120`)
+0x00547240	translated	empty vtable slot (returns 0)
 0x00547250	partial	
-0x00547350	not started	
-0x00547380	not started	
-0x00547390	not started	
+0x00547350	not started	damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 (not ported)
+0x00547380	translated	vtable slot (returns −1)
+0x00547390	translated	handle reset / set (Rust reference)
 0x005473C0	translated	
-0x00547550	not started	
-0x00547760	not started	
-0x00547800	not started	
-0x00547930	not started	
-0x00547990	not started	
-0x00547BD0	not started	
+0x00547550	translated	the roof's 13-entry cycle (`+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2`)
+0x00547760	not started	action 10: unit `0x51`, then action 0 with `+0x20E8` = z (not ported)
+0x00547800	not started	action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end (not ported)
+0x00547930	not started	a point in `NEWTOWER`'s (`0xF0015`) frame (the tower; not ported)
+0x00547990	not started	a point in `NEWTOWER`'s bone 1 frame (the tower; not ported)
+0x00547BD0	not started	sends RAY's distance to Raiden (`0x00B74960`; not ported)
 0x00547CB0	partial	
 0x00547EB0	partial	
-0x00547EF0	not started	
-0x00547F50	not started	
-0x005483F0	not started	
-0x00548420	not started	
-0x00548500	not started	
-0x00548550	not started	
-0x005486C0	not started	
-0x00548790	not started	
-0x005487B0	not started	
-0x00549240	not started	
-0x005495B0	not started	
-0x005495D0	not started	
-0x00549F60	not started	
-0x00549FA0	not started	
-0x0054A0A0	not started	
-0x0054A1F0	not started	
-0x0054A310	not started	
-0x0054A4F0	not started	
+0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
+0x00547F50	not started	the lock-on point: bone 6 − 1 m (≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported)
+0x005483F0	not started	starts stream 2 (`+0x2268` = 2, `+0x2278` = 3) (not ported)
+0x00548420	not started	`NEWTOWER` (`0xF0018`) tilt camera from Raiden's height (not ported)
+0x00548500	not started	clears the three head-pool slots and their effects (not ported)
+0x00548550	not started	any head-pool slot both set and hit (not ported)
+0x005486C0	not started	the `+0x2100` effect timer: ends the `+0xDD0` slot (not ported)
+0x00548790	translated	action 0x16's think: none (gets Raiden)
+0x005487B0	partial	target-lost callback (vtable `+0x388`)
+0x00549240	translated	empty vtable slot
+0x005495B0	translated	actions 0x17 / 0x18's think: none (gets Raiden)
+0x005495D0	translated	empty vtable slot
+0x00549F60	translated	type cast (`0x01BE9CE0`)
+0x00549FA0	translated	teardown (Rust drop)
+0x0054A0A0	partial	pre-update: the boss gauge feed (`boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0`
+0x0054A1F0	partial	bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` (the pod bullets, `boss::mod`)
+0x0054A310	partial	action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out (not)
+0x0054A4F0	partial	action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` (`R2_WAIT` plays its unit; the z step not)
 0x0054A690	not started	
-0x0054A8E0	not started	
-0x0054A9A0	not started	
-0x0054ADC0	not started	
-0x0054AE90	not started	
-0x0054AF10	not started	
+0x0054A8E0	not started	action 0x10 (tower): unit `0x3F` on `NEWTOWER` (not ported)
+0x0054A9A0	not started	action 0x11 (tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported)
+0x0054ADC0	not started	the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` (not ported)
+0x0054AE90	not started	head-pool slot state 0 (not ported)
+0x0054AF10	not started	head-pool slot state 2: 15 frames (not ported)
 0x0054AF90	partial	
-0x0054B090	not started	
+0x0054B090	not started	action 0xC: the head hit (not ported)
 0x0054B430	translated	
 0x0054BC30	partial	
-0x0054C680	not started	
-0x0054C820	not started	
-0x0054C910	not started	
-0x0054C9B0	not started	
-0x0054D190	not started	
+0x0054C680	not started	action 0x15: unit `0x47`, an effect at its frames (not ported)
+0x0054C820	not started	hit relay to the parts (`core_se_impact_kick` for flag `0x20000000`) (not ported)
+0x0054C910	not started	arms a head-pool slot at a point (not ported)
+0x0054C9B0	partial	the end, RAY's side (actions 0x17 / 0x18): units `0x88`..`0x8A` in `Stage::Final`; the rest not
+0x0054D190	partial	`Em020a` startup: hit points, hit bodies (`Ray::new` roof body); the parts' collisions, cameras and objects not
 0x0054F6A0	partial	
-0x0054FF60	not started	
-0x005502E0	not started	
-0x005509C0	not started	
-0x00551070	not started	
-0x005511C0	not started	
-0x005515F0	not started	
-0x00551900	not started	
-0x00551B80	not started	
-0x00551BF0	not started	
+0x0054FF60	partial	action 1, the move (`ray::execute2` `R2_MOVE`)
+0x005502E0	not started	action 3 (not ported; not in the think's cycle)
+0x005509C0	partial	action 4, the missiles (`ray::execute2` `R2_MISSILES`)
+0x00551070	partial	action 0xB: unit `0x2F`, phase event 2 at its start and end (`R2_STAGGER`; the effects not)
+0x005511C0	not started	actions 0x12 / 0x13 (tower; not ported)
+0x005515F0	not started	action 0x14 (tower; not ported)
+0x00551900	not started	the layer unit `0x58` by `+0xE88` / flag 0x35, the `+0x1630` meshes (not ported)
+0x00551B80	not started	event camera call (`0x20200`) (not ported)
+0x00551BF0	not started	event camera call at a point (`0x20200`) (not ported)
 0x00551C80	partial	
-0x00551D10	not started	
-0x00552BE0	not started	
-0x005549F0	not started	
-0x00554D40	not started	
+0x00551D10	partial	stream 1 (`+0x2268` = 1): the shoulder missiles (`R2_STREAM`, not started by the think)
+0x00552BE0	not started	stream 2 (`+0x2268` = 2) along `NEWTOWER` (not ported)
+0x005549F0	not started	head-pool slot state 1 (not ported)
+0x00554D40	not started	action 0x19: the head down (`head_down` / `in_head_down`) (not ported)
 0x005552B0	replaced	Rust std collections / allocators
-0x005552E0	not started	
+0x005552E0	partial	action 5, the laser (`ray::execute2` `R2_LASER`)
 0x00555980	translated	
 0x00556010	translated	
 0x00557130	translated	
-0x00557E00	not started	
-0x00558280	not started	
-0x00558300	not started	
-0x00558760	not started	
-0x00558D10	not started	
+0x00557E00	not started	`em0200_ray` effect / object set-up for the head (not ported)
+0x00558280	not started	removes every object of a type (the arm QTE's `0x20208`; not ported)
+0x00558300	not started	action 0x19's think (not ported)
+0x00558760	not started	head-pool helper (not ported)
+0x00558D10	not started	the three head-pool slots' update by state (not ported)
 0x00558D60	partial	
 0x00559860	translated	
-0x005599B0	not started	
-0x0055B4F0	not started	
-0x0055B500	not started	
-0x0055B520	not started	
+0x005599B0	partial	`Em020a` update: think by action (0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2`)
+0x0055B4F0	translated	empty vtable slot
+0x0055B500	translated	empty vtable slot
+0x0055B520	translated	empty vtable slot
 0x0057D9D0	not started	
 0x0057D9E0	not started	
 0x0057E970	not started	
@@ -3930,19 +3930,19 @@
 0x00ADFEE0	not started	
 0x00AE0150	not started	
 0x00AE0640	partial	
-0x00AE11F0	not started	
+0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
 0x00AE1C40	partial	enemies
-0x00AE2430	not started	
-0x00AE24F0	not started	
-0x00AE2910	not started	
+0x00AE2430	partial	BehaviorDatsu glow EST 0 by kind (enemy/cut.rs)
+0x00AE24F0	partial	BehaviorDatsu motion ids by kind (enemy/cut.rs)
+0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
 0x00AE2BC0	partial	
-0x00AE2C30	not started	
+0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
 0x00AE2DF0	partial	
 0x00AE32E0	partial	
 0x00AE4000	not started	
-0x00AE4160	not started	
+0x00AE4160	partial	BehaviorDatsu motions 0001 / 0002 (enemy/cut.rs)
 0x00AE4390	not started	
-0x00AE4460	not started	
+0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
 0x00AE45B0	not started	
 0x00AE4660	not started	
 0x00AE4860	not started	
@@ -3950,23 +3950,23 @@
 0x00AE4E30	not started	
 0x00AE4E70	partial	
 0x00AE5AD0	partial	
-0x00AE78B0	not started	
+0x00AE78B0	partial	bullet kinds 0x2F / 0x30 (sticky charge; creator not traced, not ported)
 0x00AE8970	partial	
-0x00AE8B50	not started	
+0x00AE8B50	partial	BehaviorDatsu update dispatcher (states 0..2 in enemy/cut.rs; 0x00AE1C40 by the enemies pass)
 0x00AE8D00	partial	RAY part-QTE glow stop (the glow on +0x1B10 is not drawn)
-0x00AE8D70	not started	
-0x00AE8DB0	not started	
-0x00AE8E00	not started	
-0x00AE8E80	not started	
+0x00AE8D70	partial	Em0200 route setup (RAY's set has no route)
+0x00AE8DB0	partial	Em0200 position hook keeping +0x1CA0 / +0x1CB0 in step (tail chain not ported)
+0x00AE8E00	partial	Em0200 position hook (as above)
+0x00AE8E80	partial	Em0200 move hook (as above)
 0x00AE8ED0	translated	RAY accepts event
 0x00AE8F30	translated	
 0x00AE9030	partial	RAY event filter for cuts 0x12..0x19
 0x00AE9080	translated	RAY parry kind
 0x00AE90B0	translated	empty vtable slot
 0x00AE93C0	not R-00	RAY player +0xD90 flags (only from unrequested actions)
-0x00AE9590	not started	
+0x00AE9590	partial	feeds RAY's target distance to Raiden (0x00B74960; not ported)
 0x00AE9670	translated	RAY attack result (parried / landed flags)
-0x00AE97A0	not started	
+0x00AE97A0	partial	stops the 18 barrage-mark effect slots (mark effects one-shot in the port)
 0x00AE97E0	translated	RAY hit bodies off by motion flags 0x32..0x34 (Ray::hurtbox_on)
 0x00AE9920	translated	RAY pattern mid
 0x00AE9A30	translated	RAY pattern far
@@ -3976,28 +3976,28 @@
 0x00AE9D70	translated	
 0x00AE9EA0	translated	
 0x00AE9FA0	translated	empty function
-0x00AE9FC0	not started	
+0x00AE9FC0	partial	target-lost callback (vtable +0x388)
 0x00AEA040	translated	empty function
 0x00AEA310	not R-00	plays 90c5 on a cut-arm object (em0201 not ported)
 0x00AEA390	not R-00	plays 90c6 on a cut-arm object (em0201 not ported)
 0x00AEA3C0	not R-00	plays 90c7 on a cut-arm object (em0201 not ported)
 0x00AEA4A0	translated	empty function
-0x00AEA630	not started	
+0x00AEA630	partial	armour debris hit: front / back mesh off, em0200_se_dmg_spark (not ported)
 0x00AEA8A0	partial	cRayArmor attach (armour debris rides RAY's bone in boss.rs)
-0x00AEA920	not started	
+0x00AEA920	translated	cRayArmor wrapper of 0x00A8E5D0
 0x00AEA930	partial	cRayArmor bone copy start (0x00ACF8B0)
-0x00AEA9C0	not started	
+0x00AEA9C0	translated	empty vtable slot
 0x00AEA9D0	partial	cRayArmor fade-out update (alpha fade 1/60 not)
-0x00AEABE0	not started	
-0x00AEAC00	not started	
-0x00AEACB0	not started	
-0x00AEACC0	not started	
-0x00AEACE0	not started	
-0x00AEACF0	not started	
-0x00AEAD00	not started	
-0x00AEAD10	not started	
-0x00AEAD40	not started	
-0x00AEAE60	not started	
+0x00AEABE0	translated	fills debris ids 0x42200
+0x00AEAC00	partial	RayArmorDebris start: mesh colours 1, collision pairing
+0x00AEACB0	translated	empty debris vtable slot
+0x00AEACC0	translated	debris vtable stub
+0x00AEACE0	translated	empty debris vtable slot
+0x00AEACF0	translated	empty debris vtable slot
+0x00AEAD00	translated	empty debris vtable slot
+0x00AEAD10	partial	debris collision group set
+0x00AEAD40	translated	fills debris ids 0x42200
+0x00AEAE60	translated	Em0200 teardown (Rust drop)
 0x00AEAFE0	partial	RAY pre-update (probe, walk mode, cooldowns, gauge; leg fade, proxy radius not)
 0x00AEBA00	translated	
 0x00AEBD10	translated	RAY walk think
@@ -4018,8 +4018,8 @@
 0x00AEDAA0	translated	
 0x00AEF4C0	partial	RayArmorDebris collision filter pairing
 0x00AEF570	partial	RayArmorDebris kick impulse (pieces dropped, impulse not)
-0x00AEF850	not started	
-0x00AEF860	not started	
+0x00AEF850	translated	RayArmorDebris type getter
+0x00AEF860	translated	RayArmorDebris destructor
 0x00AF0630	translated	RAY walk (route turn n/a: no route)
 0x00AF0AC0	translated	RAY shoulder missiles
 0x00AF1390	translated	RAY hop back
@@ -4038,7 +4038,7 @@
 0x00AF63A0	translated	RAY leg reactions
 0x00AF6520	partial	RAY arm stuck (steps 2..5 unreached in R-00)
 0x00AF6980	translated	RAY armless 0x36 (unit 0x10B; teleport in the QTE)
-0x00AF6B00	not started	
+0x00AF6B00	partial	Em0200 hit-record dispatch (vtable +0x19C; combat.rs)
 0x00AF6BF0	translated	RAY pattern near
 0x00AF6E90	partial	RAY startup (hit points, pools, eyes, walk mode; proxy and cloth not)
 0x00AF91B0	translated	RAY wait think (ray.rs think_wait)
@@ -4054,7 +4054,7 @@
 0x00AFB740	partial	RAY stomp effect 0xCE at the locator (not attached)
 0x00AFB7A0	partial	
 0x00AFC7E0	partial	RAY take hit (flinch layer 0xD1, _lreg layer change not)
-0x00AFCFB0	not started	
+0x00AFCFB0	partial	Em0200 late update: foot IK, beam attachment matrices (beams drawn by boss.rs)
 0x00AFD4E0	translated	RAY leap
 0x00AFDCF0	translated	RAY stomp R
 0x00AFE400	translated	RAY stomp L
@@ -4845,7 +4845,7 @@
 0x00B7A9E0	not started	
 0x00B7AA00	not started	
 0x00B7AA80	not started	
-0x00B7AB30	not started	
+0x00B7AB30	translated	holds the slow's timer
 0x00B7AB80	translated	
 0x00B7AC20	not started	
 0x00B7AD00	not started	
@@ -5356,7 +5356,7 @@
 0x00B89800	not started	
 0x00B89850	not started	
 0x00B89A20	not started	
-0x00B89C20	partial	
+0x00B89C20	translated	event QTE request
 0x00B89E20	partial	raiden: Blade Mode request (LT) from the actions
 0x00B89F30	not started	
 0x00B89F80	partial	raiden: leave Blade Mode check
@@ -5548,7 +5548,7 @@
 0x00B92EA0	not started	
 0x00B92F30	not started	
 0x00B93000	not started	
-0x00B93090	not started	
+0x00B93090	translated	EventQte stance choice
 0x00B930D0	not started	
 0x00B93110	not started	
 0x00B932B0	not started	
@@ -5580,7 +5580,7 @@
 0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
 0x00B94ED0	not started	
 0x00B94FC0	not started	
-0x00B95140	not started	
+0x00B95140	partial	event QTE return
 0x00B95270	not started	
 0x00B95330	not started	
 0x00B953A0	not started	
@@ -5757,7 +5757,7 @@
 0x00BB4700	not started	
 0x00BB4850	not started	
 0x00BB49C0	not started	
-0x00BB4A90	not started	
+0x00BB4A90	partial	event `0x24` set-up
 0x00BB4BA0	not started	
 0x00BB4C70	not started	
 0x00BB4D80	not started	
@@ -5928,8 +5928,8 @@
 0x00BCD2C0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
 0x00BCD390	partial	
 0x00BCD870	partial	
-0x00BCDBC0	not started	
-0x00BCE980	not started	
+0x00BCDBC0	partial	`ZangekiEventQte` enter
+0x00BCE980	partial	`ZangekiEventQte` exit
 0x00BCED60	not started	
 0x00BCEF40	not started	
 0x00BCF000	not started	
@@ -6027,7 +6027,7 @@
 0x00BE1450	not started	
 0x00BE1500	partial	Blade Mode
 0x00BE18E0	partial	Blade Mode
-0x00BE2090	not started	
+0x00BE2090	partial	event set-up
 0x00BE2410	partial	Blade Mode
 0x00BE2560	partial	Blade Mode
 0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
@@ -6115,7 +6115,7 @@
 0x00BFD0E0	not started	
 0x00BFD4B0	not started	
 0x00BFD870	not started	
-0x00BFDBD0	not started	
+0x00BFDBD0	partial	event `0x24` execute
 0x00BFDF60	not started	
 0x00BFE2D0	not started	
 0x00BFE5E0	not started	
@@ -6131,7 +6131,7 @@
 0x00C05000	partial	
 0x00C059E0	translated	
 0x00C05D50	not started	
-0x00C05F10	not started	
+0x00C05F10	partial	`ZangekiEventQte` execute
 0x00C063C0	not started	
 0x00C064C0	not started	
 0x00C070A0	partial	
@@ -16724,3 +16724,33 @@
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
 0x014B13F0	translated	enemies
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
+0x00AB0040	translated	RAY's roof props: Ba0017 ctor
+0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
+0x00AB0080	translated	RAY's roof props: Ba0017 type
+0x00404740	partial	RAY's roof props: Ba0017 startup
+0x00404610	translated	RAY's roof props: Ba0017 teardown
+0x00404A80	partial	RAY's roof props: Ba0017 hits
+0x00404AA0	translated	RAY's roof props: Ba0017 update
+0x00404800	translated	RAY's roof props: Ba0017 action 1, the fall
+0x00404680	translated	RAY's roof props: bone pull
+0x00404670	translated	RAY's roof props: Ba0017 fall request
+0x00404990	translated	RAY's roof props: Ba0017 reset
+0x00AAFF30	not started	RAY's roof props: Ba0012 ctor
+0x00AB8D90	not started	RAY's roof props: Ba0012 destructor
+0x00AAFF90	not started	RAY's roof props: Ba0012 type
+0x00402820	not started	RAY's roof props: Ba0012 startup
+0x00403910	not started	RAY's roof props: Ba0012 teardown
+0x00403C70	not started	RAY's roof props: Ba0012 hits
+0x00403A90	not started	RAY's roof props: Ba0012 hit records
+0x00404180	not started	RAY's roof props: Ba0012 update
+0x00403440	not started	RAY's roof props: Ba0012 action 0
+0x00403E30	not started	RAY's roof props: Ba0012 action 1
+0x00403F10	not started	RAY's roof props: Ba0012 action 2
+0x00403490	not started	RAY's roof props: Ba0012 action 3
+0x00AB1310	translated	RAY's roof props: Ba0105 ctor
+0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
+0x00AB1330	translated	RAY's roof props: Ba0105 type
+0x00405740	translated	RAY's roof props: Ba0105 startup
+0x00405790	translated	RAY's roof props: Ba0105 teardown
+0x004056B0	partial	RAY's roof props: Ba0105 event
+0x00D59630	partial	RAY's roof props: btl_ray02_2_start script

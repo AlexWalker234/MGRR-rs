@@ -83,6 +83,9 @@ fn try_load(world: &mut World) -> Result<()> {
                 Err(e) => warn!("enemies: {e:#}"),
             }
         }
+        // The roof's animated props (`boss::props`: the bell tower).
+        let banks = crate::boss::props::spawn_props(&mut commands, &mut up, &vfs, &stage, &mut inv, &mut fx);
+        commands.insert_resource(crate::boss::props::PropBanks(banks));
         // Every effect texture of the loaded packs (stage, core, enemies).
         let n = fx.preload_textures(&mut up.images, bc);
         info!("effects: {n} texture frames preloaded");
@@ -132,6 +135,12 @@ fn try_load(world: &mut World) -> Result<()> {
 
     // The placed enemies' own banks (RAY's `em0200.bnk` and voices).
     if let Some(extra) = world.remove_resource::<crate::enemy::ExtraBanks>() {
+        if let Some(audio) = world.get_resource::<GameAudio>() {
+            audio.load_banks(&vfs, &extra.0);
+        }
+    }
+
+    if let Some(extra) = world.remove_resource::<crate::boss::props::PropBanks>() {
         if let Some(audio) = world.get_resource::<GameAudio>() {
             audio.load_banks(&vfs, &extra.0);
         }

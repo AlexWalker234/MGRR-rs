@@ -1952,6 +1952,55 @@ impl Controller {
         out.sounds
     }
 
+    /// An event action's Blade Mode press (`0x00548800` for RAY's left arm):
+    /// `0x00B7DBE0` resets the slow (timer 5, every rate 1, the 斬 display
+    /// off; the chance flag stays), `0x00B89C20` keeps the return action and
+    /// sets action 0x46, whose handler (`0x00B896F0`) sets the kind
+    /// `+0x40C8` = 8 and asks for `Zangeki`; the entry (`0x00BF1210`) picks
+    /// `ZangekiEventQte` (0x34), whose enter (`0x00BCDBC0`, event `0x24`)
+    /// starts the Blade Mode slow (`0x00BBC0E0`, ease 0.3) and asks for the
+    /// stance: `0x00B93090` reads the context's `+0xDC`, which event `0x24`
+    /// sets, so `ZangekiIdle` (0x3D), not the ready motion and its slows.
+    /// Raiden keeps his facing.
+    /// DEVIATION: the event's aim (`0x00BCF3E0`: around `Et000d`'s camera,
+    /// ±30°) is the normal aim here.
+    pub fn start_event_blade(&mut self, event: u32) -> Vec<(f32, String)> {
+        self.slow.timer = blade::event_qte::WINDOW_KEEP;
+        self.slow.target_world = 1.0;
+        self.slow.target_player = 1.0;
+        self.slow.world = 1.0;
+        self.slow.player = 1.0;
+        self.slow.zan_disp = false;
+        let mut out = TickOut::default();
+        let yaw = self.yaw;
+        self.enter_blade(yaw, &mut out);
+        self.yaw = yaw;
+        if let Some(b) = self.blade.as_mut() {
+            b.aim_yaw = yaw;
+            b.event = Some(event);
+            b.arm_slow(&self.blade_params, &mut self.slow, blade::event_qte::ENTER_EASE);
+        }
+        self.blade_idle();
+        out.sounds
+    }
+
+    /// The event QTE's end (`0x00BFDBD0` once its target `Et000d` sets
+    /// `+0x87C`): the slow stops (`0x00B7AA80`, then `0x00B85350(0, 1, 1)`),
+    /// Blade Mode is left (`0x00D82510(0xB, 100)`; exit `0x00BCE980`: kind
+    /// `+0x40C8` = 0) and `0x00B95140` puts Raiden back in the return action
+    /// — the caller's scripted event.
+    pub fn end_event_blade(&mut self) -> Vec<(f32, String)> {
+        let mut sounds = Vec::new();
+        if self.blade.is_some() {
+            self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
+            self.player.angle_pose = None;
+            self.player.rings.clear();
+            sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+        }
+        sounds.extend(self.start_scripted(Act::Event));
+        sounds
+    }
+
     /// Forces Blade Mode (the scripted free cut of a boss finish).
     pub fn force_blade(&mut self) {
         if self.act != Act::Blade {
@@ -2078,11 +2127,13 @@ impl Controller {
         // `ZangekiChance` (`0x00BF89B0`): Blade Mode entered during a chance
         // slow (`0x00BF1210`: the chance timer `+0x341C` runs) is left,
         // whatever runs, once that timer is out (`0x00B92BE0` forced).
-        if b.mode == blade::SlowMode::Chance && self.slow.timer <= 0.0 {
+        if b.mode == blade::SlowMode::Chance && self.slow.timer <= 0.0 && b.event.is_none() {
             self.exit_blade(pad, cam_yaw, out);
             return;
         }
-        if !pad.held(action::BLADE_MODE) && !cutting {
+        // An event QTE (kind `+0x40C8` = 8, child 0x34, not `ZangekiChance`)
+        // is ended by its event (`end_event_blade`), not by letting go of LT.
+        if !pad.held(action::BLADE_MODE) && !cutting && b.event.is_none() {
             self.exit_blade(pad, cam_yaw, out);
             return;
         }

@@ -107,7 +107,20 @@ Inside it:
   fall; `ZangekiReady`'s enter (`0x00BB8000`) marks it (`+0x188`) and zeroes the vertical
   velocity; Raiden falls with `Pl0000`'s integrator at his time rate; the stance is `0x13E`;
   touching down with no cut running starts `ZangekiLanding` (0x3F: `0x13F`, then the stance).
-* Not yet: Chance, Intercept, EventQte (RAY's roof), the
+* **EventQte** (0x34; enter `0x00BCDBC0`, execute `0x00C05F10`, exit `0x00BCE980`,
+  the event's set-up `0x00BE2090`): an event action calls `0x00B89C20` (return action
+  `+0x3DF4` / step `+0x3DF8`, event `+0x3DF0`, target handle, `+0x3E00`), which sets
+  action 0x46; its handler (`0x00B896F0`) sets the kind `+0x40C8` = 8 and asks for
+  `Zangeki`, whose entry picks 0x34 for kind 8. The enter copies the event to the
+  context `+0x330`, sets the context's flags by event (`+0xD8`..`+0xF0`), starts the
+  Blade Mode slow for most events (`0x00BBC0E0` with ease 0.3) and asks for
+  `ZangekiIdle` when `+0xDC` is set (`0x00B93090`), else Ready / Hold / Normal by the
+  event. Each frame the event's own function runs (36 events; R-00 uses `0x24`, RAY's
+  left arm: `0x00BFDBD0`, Blade Mode until the target `Et000d` sets `+0x87C`, then the
+  slow off and `0xB` at priority 100). LT does not end it (`0x00BD2570` skips its exit
+  for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
+  the window that starts it is in `docs/bosses.md` (the left-arm QTE).
+* Not yet: Chance, Intercept, EventQte's other events, the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
@@ -129,7 +142,8 @@ Mode (vtable slot 2 = enter, 4 = execute, 8 = exit):
 | 0x40 | `ZangekiMove` (`0x00BB6E70` / `0x00BE4030`) | `Phase::Move` |
 | 0x36 | `ZangekiHold` (`0x00BE2410` / `0x00BE2560`) | `Phase::Hold` |
 | 0x41 | `ZangekiNormal` (`0x00BB7550` / `0x00BF1190`): the aim | `Blade::aim` |
-| 0x30, 0x32–0x35, 0x37–0x3C, 0x3E, 0x3F, 0x41, 0x42 | Chance, DatsuJump / DatsuShort (Zandatsu), EventQte, Forbid, HugeCut* / HugeHold, Intercept, Landing, Normal, OnParts | subsystem 13+ |
+| 0x34 | `ZangekiEventQte` (`0x00BCDBC0` / `0x00C05F10` / `0x00BCE980`): event `0x24` | `Blade::event` |
+| 0x30, 0x32, 0x33, 0x35, 0x37–0x3C, 0x3E, 0x3F, 0x41, 0x42 | Chance, DatsuJump / DatsuShort (Zandatsu), Forbid, HugeCut* / HugeHold, Intercept, Landing, Normal, OnParts | subsystem 13+ |
 
 `StateMachineContextPl0010_ctor` (`0x00BF1BA0`) creates the Blade Mode effect object
 (`zangekiEffectDiskDummy`, the blade-plane disc).

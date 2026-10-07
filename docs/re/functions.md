@@ -122,7 +122,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | Raiden's actions, combos, parry, hit stop, jump, damage | 3 / 31 (10 %) | 15 / 31 (48 %), 14 partial, 2 not started | 25 / 41 (61 %), 14 partial, 2 not started | 25 / 42 (60 %), 15 partial, 2 not started |
 | Enemy caution manager, group messages, guns, bullets | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started | 15 / 31 (48 %), 13 partial, 3 not started; aim pass (branch `enemy-aim`): 17 / 33 (52 %) |
 | Zandatsu / Blade Mode cut | — | — | 0 / 4 translated, 3 partial, 1 not started | 2 / 7 translated, 4 partial, 1 not started |
-| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started |
+| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started; event QTE + triage: 22 / 102, 38 partial, 42 not started |
 
 ### Game camera — 26 / 34 translated, 6 partial, 2 not started
 
@@ -478,7 +478,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00B29440` | Em0010 action 0xA (start-attack run) | translated | `action::START_ATTACK` |
 | `0x00A82D70` | caution stack push | translated | `SearchStack::push` (used by `start_attack`) |
 
-### RAY on the roof (`Em020a`) — 4 / 20 translated, 11 partial, 5 not started
+### RAY on the roof (`Em020a`) — 22 / 102 translated, 38 partial, 42 not started (with Raiden's event QTE)
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
@@ -495,13 +495,95 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00AD97E0` | `BehaviorBulletBase` kind 4 (RAY's arm missiles `0x3B003`) | partial | `Missile::step` (`Arm`): 10 frames along the pod's axis, homing on Raiden (rate 0.06, ≤ 3° a frame) until within 15 m, range / speed frames, then the end; landed on (states 4 / 5): velocity zeroed, fall speed (v − 0.003) × 0.94 a frame, 190 frames. The `0x27` variant's run-target registration (`0x00D7DEA0`), the effects and the state-0 velocity scale not |
 | `0x00D59630` | `pa15` script of `btl_ray02_2_start` | partial | Raiden riding past z 182.5 → `0x00B8FBA0` (message 0xE to both) = `start_arm_qte`. Not: the tower object `0xF0017` toggles at z 117.5 / 102.5, the forced hop targets on RAY's bones `0x10C` / `0x110` / `0x101` (by RAY's frame windows, within 1.396 rad² of Raiden's facing, `0x004F9DC0`), the wait for phase event 3 and Raiden's fall `pl0010_908a` from (270.53, 191.64, 259.23) |
 | `0x00558D60` | left-arm QTE, RAY's side (action 0x16) | partial | `Ray::arm_qte`: `0x65` `9050`, `0x66`, `0x67`, `0x68`, `0x69` `9054` (frame 8: the arm off), `0x6B` `907f`, `0x78`..`0x7B` `9080`..`9083`, then phase event 3 (`RayEvent::ArmCut`). Not: the `Em020aLeftHand` (`em0205`) / `Em0200 Sho` (`0x20208`) / `Em0200_PlBlade` (`0x10102`) objects and their motions, the steps set by Raiden (`FUN_00A8CB60`), the hit-body removal, the `+0x58D` flag at `907f` frame 260 |
-| `0x00548800` | left-arm QTE, Raiden's side (`Pl0000` action `0xF8`) | partial | Raiden plays the partner unit of RAY's motion (`Pl0010_9050`..`9083`) on RAY's locator `0xF00` (40-frame blend). Not: the `9050` flag 0x20 window that sends him into the Blade Mode cut `0x24` (`0x00B7DBE0`, `0x00B89C20`: action `0x46` returning to `0xF8` step 4), the face unit `0x75` (`Pl0106_907f`), the `TOWER` placement at `9083` |
+| `0x00548800` | left-arm QTE, Raiden's side (`Pl0000` action `0xF8`) | partial | Raiden plays the partner unit of RAY's motion (`Pl0010_9050`..`9083`) on RAY's locator `0xF00` (40-frame blend). Step 1's Blade Mode window (flag 0x20 of `9050`, count `+0x40A4` from battle parameter `0x104`, the 140-frame 0.01 slow, LT in (1, 90)) → the event QTE `0x24`, and step 4 setting RAY's step 4 (`boss::arm_window`). Not: the face unit `0x75` (`Pl0106_907f`), the `TOWER` placement at `9083` |
 | `0x00BA5950` | the missile ride (`Pl0000` action `0x3D`) | partial | 0.2 m over the missile (`DAT_0163B7D4`); facing along it not |
+| `0x00B89DB0` | the event window's slow | translated | `+0x341C` = 0, then `0x00B85350(140, +0x40A0, +0x40A0, 1, 斬 on, ease)` (`boss::arm_window`) |
+| `0x00B7AB30` | holds the slow's timer | translated | only while a slow runs (`boss::arm_window`) |
+| `0x00B7DBE0` | event QTE start: `Et000d`, slow reset | partial | `Et000d` (`0x4000D`) found / made and its handle in `0x01D61AB8`; event → its action (`0x24` → 0x1E); unless 5: slow timer 5, rates 1, 斬 off; `+0x10A8` = −1. Here: the slow reset (`Controller::start_event_blade`) and `Et000d`'s 0x1E timing (`boss::EtCam`); its placement / camera not |
+| `0x00B89C20` | event QTE request | translated | `+0x3DF4` / `+0x3DF8` return action / step, `+0x3DF0` event, the target handle, `+0x3E00`, action 0x46, the context's `+0xF4`.. (`Controller::start_event_blade`) |
+| `0x00B896F0` | action 0x46 → `Zangeki` | partial | kind `+0x40C8` = 8, the context's timer `+0x328` = `+0x3E00` (100 when 0), state 0x44 asked. Not: event 4's unit 0x35 |
+| `0x00B95140` | event QTE return | partial | `Zangeki` left → action `+0x3DF4` step `+0x3DF8`; for `0xF8` the target's step too (`boss::arm_window`); the `+0x10A8` > 0 branch (action 0x49) not |
+| `0x00B93090` | EventQte stance choice | translated | the context's `+0xDC`: Idle (0x3D) when set, else Ready (0x43) |
+| `0x00BCDBC0` | `ZangekiEventQte` enter | partial | event `0x24`: the Blade Mode slow (`0x00BBC0E0`, ease 0.3), flags `+0xDC` / `+0xE0` / `+0xEC`, `ZangekiIdle` (`Controller::start_event_blade`); the other 35 events, the camera pitch `0x00B8BB40`, the `+0x1C0`.. work not |
+| `0x00C05F10` | `ZangekiEventQte` execute | partial | the per-event function (`0x24` → `0x00BFDBD0`); the target handle's `+0x500` flag, the `+0x10C` effects and the bone line `0x00B7DAB0` not |
+| `0x00BCE980` | `ZangekiEventQte` exit | partial | kind `+0x40C8` = 0 (`Controller::end_event_blade`); the camera / grab release and the `+0x1C0` work not |
+| `0x00BE2090` | event set-up | partial | per event (`0x24` → `0x00BB4A90`: the target = `Et000d`, the camera locks); not ported beyond the target |
+| `0x00BFDBD0` | event `0x24` execute | partial | Blade Mode while `Et000d` lives and its `+0x87C` is 0; then the slow off and `0xB` at priority 100 (`boss::arm_window` → `end_event_blade`). Its aim `0x00BCF3E0` (±30° around the camera) and the camera calls not |
+| `0x00BB4A90` | event `0x24` set-up | partial | the context's target = `Et000d` (`0x01D61AB8`); the camera (`0x008E5C50(0x1F)`) not |
+| `0x005CEA30` | `Et000d` action 0x1E | partial | motion `9051`; waits for its end while Raiden (kind 8) holds LT, else on at once; then 15 frames (`0x005CBEF0`), then action 0x37 (`+0x87C` = 1) (`boss::EtCam`). Its camera placement not |
+| `0x00546E40` | camera call wrapper | not started | `0x00E36AC0` on the game camera; not ported |
+| `0x00546F50` | stops the `+0xDD0` effect slot | partial | fade 10; RAY's effects end with its actions here |
+| `0x00547010` | handle set | translated | Rust reference |
+| `0x005470E0` | hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` | not started | not ported |
+| `0x00547120` | position hook keeping `+0x1D50` / `+0x1D60` | not started | the tail points) in step (not ported |
+| `0x00547170` | position hook | partial | as `0x00547120` |
+| `0x005471F0` | move hook | partial | as `0x00547120` |
+| `0x00547240` | empty vtable slot | translated | returns 0 |
+| `0x00547350` | damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 | not started | not ported |
+| `0x00547380` | vtable slot | translated | returns −1 |
+| `0x00547390` | handle reset / set | translated | Rust reference |
+| `0x00547550` | the roof's 13-entry cycle | translated | `+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2` |
+| `0x00547760` | action 10: unit `0x51`, then action 0 with `+0x20E8` = z | not started | not ported |
+| `0x00547800` | action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end | not started | not ported |
+| `0x00547930` | a point in `NEWTOWER`'s | not started | `0xF0015`) frame (the tower; not ported |
+| `0x00547990` | a point in `NEWTOWER`'s bone 1 frame | not started | the tower; not ported |
+| `0x00547BD0` | sends RAY's distance to Raiden | not started | `0x00B74960`; not ported |
+| `0x00547EF0` | action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 | partial | 0xF in `Ray::run_pods` |
+| `0x00547F50` | the lock-on point: bone 6 − 1 m | not started | ≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported |
+| `0x005483F0` | starts stream 2 | not started | `+0x2268` = 2, `+0x2278` = 3) (not ported |
+| `0x00548420` | `NEWTOWER` | not started | `0xF0018`) tilt camera from Raiden's height (not ported |
+| `0x00548500` | clears the three head-pool slots and their effects | not started | not ported |
+| `0x00548550` | any head-pool slot both set and hit | not started | not ported |
+| `0x005486C0` | the `+0x2100` effect timer: ends the `+0xDD0` slot | not started | not ported |
+| `0x00548790` | action 0x16's think: none | translated | gets Raiden |
+| `0x005487B0` | target-lost callback | partial | vtable `+0x388` |
+| `0x00549240` | empty vtable slot | translated |  |
+| `0x005495B0` | actions 0x17 / 0x18's think: none | translated | gets Raiden |
+| `0x005495D0` | empty vtable slot | translated |  |
+| `0x00549F60` | type cast | translated | `0x01BE9CE0` |
+| `0x00549FA0` | teardown | translated | Rust drop |
+| `0x0054A0A0` | pre-update: the boss gauge feed | partial | `boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0` |
+| `0x0054A1F0` | bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` | partial | the pod bullets, `boss::mod` |
+| `0x0054A310` | action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out | partial | not |
+| `0x0054A4F0` | action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` | partial | `R2_WAIT` plays its unit; the z step not |
+| `0x0054A8E0` | action 0x10 | not started | tower): unit `0x3F` on `NEWTOWER` (not ported |
+| `0x0054A9A0` | action 0x11 | not started | tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported |
+| `0x0054ADC0` | the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` | not started | not ported |
+| `0x0054AE90` | head-pool slot state 0 | not started | not ported |
+| `0x0054AF10` | head-pool slot state 2: 15 frames | not started | not ported |
+| `0x0054B090` | action 0xC: the head hit | not started | not ported |
+| `0x0054C680` | action 0x15: unit `0x47`, an effect at its frames | not started | not ported |
+| `0x0054C820` | hit relay to the parts | not started | `core_se_impact_kick` for flag `0x20000000`) (not ported |
+| `0x0054C910` | arms a head-pool slot at a point | not started | not ported |
+| `0x0054D190` | `Em020a` startup: hit points, hit bodies | partial | `Ray::new` roof body); the parts' collisions, cameras and objects not |
+| `0x0054FF60` | action 1, the move | partial | `ray::execute2` `R2_MOVE` |
+| `0x005502E0` | action 3 | not started | not ported; not in the think's cycle |
+| `0x005509C0` | action 4, the missiles | partial | `ray::execute2` `R2_MISSILES` |
+| `0x00551070` | action 0xB: unit `0x2F`, phase event 2 at its start and end | partial | `R2_STAGGER`; the effects not |
+| `0x005511C0` | actions 0x12 / 0x13 | not started | tower; not ported |
+| `0x005515F0` | action 0x14 | not started | tower; not ported |
+| `0x00551900` | the layer unit `0x58` by `+0xE88` / flag 0x35, the `+0x1630` meshes | not started | not ported |
+| `0x00551B80` | event camera call | not started | `0x20200`) (not ported |
+| `0x00551BF0` | event camera call at a point | not started | `0x20200`) (not ported |
+| `0x00551D10` | stream 1 | partial | `+0x2268` = 1): the shoulder missiles (`R2_STREAM`, not started by the think |
+| `0x00552BE0` | stream 2 | not started | `+0x2268` = 2) along `NEWTOWER` (not ported |
+| `0x005549F0` | head-pool slot state 1 | not started | not ported |
+| `0x00554D40` | action 0x19: the head down | not started | `head_down` / `in_head_down`) (not ported |
+| `0x005552E0` | action 5, the laser | partial | `ray::execute2` `R2_LASER` |
+| `0x00557E00` | `em0200_ray` effect / object set-up for the head | not started | not ported |
+| `0x00558280` | removes every object of a type | not started | the arm QTE's `0x20208`; not ported |
+| `0x00558300` | action 0x19's think | not started | not ported |
+| `0x00558760` | head-pool helper | not started | not ported |
+| `0x00558D10` | the three head-pool slots' update by state | not started | not ported |
+| `0x005599B0` | `Em020a` update: think by action | partial | 0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2` |
+| `0x0055B4F0` | empty vtable slot | translated |  |
+| `0x0055B500` | empty vtable slot | translated |  |
+| `0x0055B520` | empty vtable slot | translated |  |
 | `0x0054A690` | the tower think (actions 0x10..0x13) | not started | by Raiden's height (`+0xA84 +0x44`): ≤ 178 the `NEWTOWER` (`0xF0018`) tilts, ≤ 151 action 0x12, ≤ 90 action 0x14 and the stream off |
 | `0x00551D10`, `0x00552BE0` | the stream (modes 1 / 2 of `+0x2268`) | not started | shoulder missiles `0x3B002` kind 9 (BulletId `0x57`, damage 100) at 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9 m a frame along the `NEWTOWER` paths; set by actions 0x12 / 0x13 (`0x005511C0`) — the port's `R2_STREAM` is the old inferred stand-in, no longer started |
 | `0x0054AAD0` | arm-cut restore (`btl_ray02_3_start`) | not started | the left arm off without the QTE (`qtelh` on, `kata_L` / `left_arm` / `missilepod_L` off), `+0x4A0` = 2, action 0x13 |
 | `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
-| `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | not started | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
+| `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | partial | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
 
 ### RAY's first fight (`Em0200`, R-00) — 46 translated, 28 partial, 8 not R-00 (pass of 2026-10-07)
 
@@ -589,6 +671,74 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00AEA9D0` | cRayArmor fade-out update | partial | (alpha fade 1/60 not) |
 | `0x00AEF570` | RayArmorDebris kick impulse | partial | (pieces dropped, impulse not) |
 | `0x00AEF4C0` | RayArmorDebris collision filter pairing | partial | `enemy/ray.rs` |
+| `0x00AE11F0` | BehaviorDatsu ride on the cut piece | partial | (enemy/cut.rs spine; cloth not) |
+| `0x00AE2430` | BehaviorDatsu glow EST 0 by kind | partial | (enemy/cut.rs) |
+| `0x00AE24F0` | BehaviorDatsu motion ids by kind | partial | (enemy/cut.rs) |
+| `0x00AE4160` | BehaviorDatsu motions 0001 / 0002 | partial | (enemy/cut.rs) |
+| `0x00AE4460` | BehaviorDatsu glow colour by kind | partial | (enemy/cut.rs) |
+| `0x00AE8B50` | BehaviorDatsu update dispatcher | partial | (states 0..2 in enemy/cut.rs; 0x00AE1C40 by the enemies pass) |
+| `0x00AE2910` | BehaviorBulletBase hit-record dispatch by kind | partial | (enemy/gun.rs, boss/missile.rs per kind) |
+| `0x00AE2C30` | bullet kind 0x17/0x18 setup with its own _col.hkx | partial | (not created by R-00's RAY) |
+| `0x00AE78B0` | bullet kinds 0x2F / 0x30 | partial | (sticky charge; creator not traced, not ported) |
+| `0x00AE8D70` | Em0200 route setup | partial | (RAY's set has no route) |
+| `0x00AE8DB0` | Em0200 position hook keeping +0x1CA0 / +0x1CB0 in step | partial | (tail chain not ported) |
+| `0x00AE8E00` | Em0200 position hook | partial | (as above) |
+| `0x00AE8E80` | Em0200 move hook | partial | (as above) |
+| `0x00AE9590` | feeds RAY's target distance to Raiden | partial | (0x00B74960; not ported) |
+| `0x00AE97A0` | stops the 18 barrage-mark effect slots | partial | (mark effects one-shot in the port) |
+| `0x00AE9FC0` | target-lost callback | partial | (vtable +0x388) |
+| `0x00AEA630` | armour debris hit: front / back mesh off, em0200_se_dmg_spark | partial | (not ported) |
+| `0x00AEA920` | cRayArmor wrapper of 0x00A8E5D0 | translated |  |
+| `0x00AEA9C0` | empty vtable slot | translated |  |
+| `0x00AEABE0` | fills debris ids 0x42200 | translated |  |
+| `0x00AEAC00` | RayArmorDebris start: mesh colours 1, collision pairing | partial |  |
+| `0x00AEACB0` | empty debris vtable slot | translated |  |
+| `0x00AEACC0` | debris vtable stub | translated |  |
+| `0x00AEACE0` | empty debris vtable slot | translated |  |
+| `0x00AEACF0` | empty debris vtable slot | translated |  |
+| `0x00AEAD00` | empty debris vtable slot | translated |  |
+| `0x00AEAD10` | debris collision group set | partial |  |
+| `0x00AEAD40` | fills debris ids 0x42200 | translated |  |
+| `0x00AEAE60` | Em0200 teardown | translated | (Rust drop) |
+| `0x00AEF850` | RayArmorDebris type getter | translated |  |
+| `0x00AEF860` | RayArmorDebris destructor | translated |  |
+| `0x00AF6B00` | Em0200 hit-record dispatch | partial | (vtable +0x19C; combat.rs) |
+| `0x00AFCFB0` | Em0200 late update: foot IK, beam attachment matrices | partial | (beams drawn by boss.rs) |
+
+### RAY's roof props (`Ba0017` / `Ba0012` / `Ba0105`)
+
+| Address | Name | Status | Notes |
+|---|---|---|---|
+| `0x00AB0040` | `Ba0017` ctor | translated | `boss::props::spawn_props` |
+| `0x00AB8E00` | `Ba0017` destructor | translated | Rust drop |
+| `0x00AB0080` | `Ba0017` type | translated | — |
+| `0x00404740` | `Ba0017` startup | partial | the `_damage` collision parts off, the camera hook; its collision not moved |
+| `0x00404610` | `Ba0017` teardown | translated | Rust drop |
+| `0x00404A80` | `Ba0017` hits | partial | the base's hit handling; the bell takes none in R-00 |
+| `0x00404AA0` | `Ba0017` update | translated | action 0 `0000` once, action 1 → `0x00404800` (`props::bell_tick`) |
+| `0x00404800` | `Ba0017` action 1, the fall | translated | `0001`; bones `0x005`.. pulled toward Raiden's x / z by 0.1 in frames (40, 290] (`props::bell_tick`; children *inferred*) |
+| `0x00404680` | bone pull | translated | `props::bell_tick` |
+| `0x00404670` | `Ba0017` fall request | translated | `Bell::fall` |
+| `0x00404990` | `Ba0017` reset | translated | `Bell::reset` (effects stopped, action 0, the bones back on the motion) |
+| `0x00AAFF30` | `Ba0012` ctor | not started | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
+| `0x00AB8D90` | `Ba0012` destructor | not started | — |
+| `0x00AAFF90` | `Ba0012` type | not started | — |
+| `0x00402820` | `Ba0012` startup | not started | 400 hit points `+0xB30` / `+0xB34` |
+| `0x00403910` | `Ba0012` teardown | not started | — |
+| `0x00403C70` | `Ba0012` hits | not started | `0x00403A90` + the `HASHIRA1..4` links |
+| `0x00403A90` | `Ba0012` hit records | not started | RAY01's blows (kinds ≠ 0 / 1 / 2 / `0x1B0` / `0x147`) → action 1, hit points down; at 0 the `_BF` → `_AF` mesh swap (absent in R-00's model) |
+| `0x00404180` | `Ba0012` update | not started | action 2 while RAY01's action 0x2B with `+0x1FF4` (never set in R-00's code); actions 0..3 |
+| `0x00403440` | `Ba0012` action 0 | not started | `0000`, `0x00402AA0` |
+| `0x00403E30` | `Ba0012` action 1 | not started | `0003`, EST 1, then action 0 |
+| `0x00403F10` | `Ba0012` action 2 | not started | `0003`, the mesh swap, `0x00403560` |
+| `0x00403490` | `Ba0012` action 3 | not started | `0001`, then hidden |
+| `0x00AB1310` | `Ba0105` ctor | translated | stays a static instance: nothing in R-00 sends its event |
+| `0x00AB97C0` | `Ba0105` destructor | translated | — |
+| `0x00AB1330` | `Ba0105` type | translated | — |
+| `0x00405740` | `Ba0105` startup | translated | the `SubPhaseSlot` (channel 0x3B); no R-00 effect |
+| `0x00405790` | `Ba0105` teardown | translated | — |
+| `0x004056B0` | `Ba0105` event | partial | `_bridge_start` → `0100`, collision off; no R-00 data names it (not ported) |
+| `0x00D59630` | `btl_ray02_2_start` script | partial | the bell's fall / reset (`props::bell_tick`) and the arm-QTE start; the run camera's look points (`+0x3F10`, `0x004F9DC0`) and the 908a landing not |
 
 ### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
 
