@@ -7588,78 +7588,78 @@
 0x00DFFBD0	documented	Engine: Effect controller / effect start-stop
 0x00DFFCD0	documented	Engine: Effect controller / effect start-stop
 0x00DFFD60	documented	Engine: Effect controller / effect start-stop
-0x00E001B0	not started	
-0x00E00260	not started	
-0x00E002F0	not started	
-0x00E00900	not started	
-0x00E00990	not started	
-0x00E00B40	not started	
-0x00E00B80	not started	
-0x00E00C50	not started	
-0x00E00D60	not started	
-0x00E00DE0	not started	
-0x00E00E40	not started	
-0x00E00F00	not started	
-0x00E00FB0	not started	
-0x00E01020	not started	
-0x00E010C0	not started	
-0x00E01260	not started	
-0x00E01540	not started	
-0x00E015D0	not started	
-0x00E01AB0	not started	
-0x00E01AC0	not started	
-0x00E01AD0	not started	
-0x00E01AE0	not started	
-0x00E01B50	not started	
-0x00E01BB0	not started	
-0x00E01C40	not started	
-0x00E01CA0	not started	
-0x00E01D00	not started	
-0x00E01EB0	not started	
-0x00E01F10	not started	
-0x00E020F0	not started	
-0x00E02140	not started	
-0x00E021C0	not started	
-0x00E02240	not started	
-0x00E023A0	not started	
-0x00E028C0	not started	
-0x00E029D0	not started	
-0x00E02CD0	not started	
-0x00E02CF0	not started	
-0x00E02D50	not started	
-0x00E02D70	not started	
-0x00E03080	not started	
-0x00E030A0	not started	
-0x00E03760	not started	
-0x00E03850	not started	
-0x00E03940	not started	
-0x00E03960	not started	
-0x00E03970	not started	
-0x00E03A70	not started	
-0x00E03A90	not started	
-0x00E03BD0	not started	
-0x00E03D00	not started	
-0x00E03D10	not started	
-0x00E03D20	not started	
-0x00E03EA0	not started	
-0x00E04180	not started	
+0x00E001B0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00260	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E002F0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00900	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00990	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00B40	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00B80	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00C50	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00D60	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00DE0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00E40	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00F00	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00FB0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01020	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E010C0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01260	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01540	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E015D0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01AB0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01AC0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01AD0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01AE0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01B50	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01BB0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01C40	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01CA0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01D00	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01EB0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E01F10	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E020F0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E02140	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E021C0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E02240	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E023A0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E028C0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E029D0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E02CD0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E02CF0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E02D50	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E02D70	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03080	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E030A0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03760	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03850	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03940	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03960	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03970	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03A70	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03A90	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03BD0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03D00	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03D10	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03D20	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03EA0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E04180	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E041C0	replaced	mgrr-formats BXM reader
 0x00E041D0	replaced	mgrr-formats BXM reader
-0x00E049A0	not started	
-0x00E049B0	not started	
-0x00E04A00	not started	
-0x00E05360	not started	
-0x00E05380	not started	
+0x00E049A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E049B0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E04A00	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E05360	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E05380	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E053E0	replaced	mgrr-formats BXM reader
 0x00E05410	replaced	mgrr-formats BXM reader
 0x00E05460	replaced	mgrr-formats BXM reader
 0x00E05490	replaced	mgrr-formats BXM reader
-0x00E054C0	not started	
-0x00E05520	not started	
+0x00E054C0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E05520	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E05590	replaced	mgrr-formats BXM reader
-0x00E060F0	not started	
-0x00E06230	not started	
-0x00E062B0	not started	
+0x00E060F0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E06230	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E062B0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E06390	replaced	mgrr-formats BXM reader
 0x00E064C0	replaced	mgrr-formats BXM reader
 0x00E065F0	replaced	mgrr-formats BXM reader
@@ -7730,129 +7730,129 @@
 0x00E07410	replaced	mgrr-formats BXM reader
 0x00E07440	replaced	mgrr-formats BXM reader
 0x00E07460	replaced	mgrr-formats BXM reader
-0x00E085E0	not started	
-0x00E08600	not started	
-0x00E08640	not started	
-0x00E086A0	not started	
-0x00E08740	not started	
-0x00E14350	not started	
-0x00E144A0	not started	
-0x00E14500	not started	
-0x00E14560	not started	
-0x00E145C0	not started	
-0x00E14650	not started	
-0x00E146D0	not started	
-0x00E14730	not started	
-0x00E147B0	not started	
-0x00E14810	not started	
-0x00E14870	not started	
-0x00E148D0	not started	
-0x00E14930	not started	
-0x00E14990	not started	
-0x00E149F0	not started	
-0x00E14A50	not started	
-0x00E14F60	not started	
-0x00E14FB0	not started	
-0x00E17B80	not started	
-0x00E198A0	not started	
-0x00E22DE0	not started	
-0x00E22E40	not started	
-0x00E22E70	not started	
-0x00E22F10	not started	
-0x00E22F60	not started	
-0x00E22FD0	not started	
-0x00E23040	not started	
-0x00E230E0	not started	
-0x00E23310	not started	
-0x00E233C0	not started	
-0x00E23490	not started	
-0x00E234B0	not started	
-0x00E234D0	not started	
-0x00E234F0	not started	
-0x00E23740	not started	
-0x00E23860	not started	
-0x00E23900	not started	
-0x00E23960	not started	
-0x00E239D0	not started	
+0x00E085E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E08600	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E08640	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E086A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E08740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E14350	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E144A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14500	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14560	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E145C0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14650	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E146D0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14730	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E147B0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14810	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14870	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E148D0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14930	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14990	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E149F0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14A50	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14F60	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E14FB0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E17B80	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E198A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
+0x00E22DE0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22E40	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22F10	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22F60	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22FD0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E230E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23310	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E233C0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23490	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E234B0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E234D0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E234F0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23860	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23900	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E23960	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E239D0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
-0x00E23BB0	not started	
-0x00E23F00	not started	
-0x00E23FD0	not started	
-0x00E240C0	not started	
-0x00E240F0	not started	
+0x00E23BB0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E23F00	documented	Engine: motion nodes (functions.md motion pass)
+0x00E23FD0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E240C0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E240F0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E24230	translated	animation: frame split floor / ceil (Curve::sample)
 0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
-0x00E24400	not started	
+0x00E24400	documented	Engine: motion nodes (functions.md motion pass)
 0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
 0x00E24990	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
-0x00E24B50	not started	
-0x00E24CB0	not started	
-0x00E24CD0	not started	
-0x00E24E20	not started	
-0x00E24FF0	not started	
-0x00E250E0	not started	
-0x00E25400	not started	
-0x00E25450	not started	
-0x00E25500	not started	
-0x00E257F0	not started	
-0x00E258F0	not started	
-0x00E259B0	not started	
-0x00E259D0	not started	
-0x00E25A20	not started	
-0x00E25AA0	not started	
-0x00E25B50	not started	
-0x00E25BB0	not started	
-0x00E25D10	not started	
-0x00E25E50	not started	
-0x00E25F70	not started	
-0x00E260C0	not started	
-0x00E263A0	not started	
-0x00E26430	not started	
-0x00E26500	not started	
-0x00E26540	not started	
-0x00E26550	not started	
-0x00E26560	not started	
-0x00E265E0	not started	
-0x00E26680	not started	
-0x00E26690	not started	
-0x00E26760	not started	
-0x00E26780	not started	
-0x00E267A0	not started	
-0x00E267C0	not started	
-0x00E267D0	not started	
-0x00E26820	not started	
-0x00E26830	not started	
-0x00E26850	not started	
-0x00E26870	not started	
-0x00E26880	not started	
-0x00E268A0	not started	
-0x00E268B0	not started	
-0x00E26920	not started	
-0x00E269C0	not started	
-0x00E26A20	not started	
-0x00E26D90	not started	
-0x00E26DF0	not started	
-0x00E26E50	not started	
-0x00E26E90	not started	
-0x00E26FA0	not started	
-0x00E26FD0	not started	
-0x00E26FF0	not started	
-0x00E27010	not started	
-0x00E272B0	not started	
-0x00E27330	not started	
-0x00E273E0	not started	
-0x00E27480	not started	
-0x00E278A0	not started	
-0x00E28240	not started	
-0x00E29510	not started	
-0x00E29600	not started	
-0x00E297E0	not started	
-0x00E298D0	not started	
-0x00E29AB0	not started	
-0x00E29E30	not started	
-0x00E29E50	not started	
-0x00E29F00	not started	
-0x00E29F40	not started	
+0x00E24B50	documented	Engine: motion nodes (functions.md motion pass)
+0x00E24CB0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E24CD0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E24E20	documented	Engine: motion nodes (functions.md motion pass)
+0x00E24FF0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E250E0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25400	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25450	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25500	documented	Engine: motion nodes (functions.md motion pass)
+0x00E257F0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E258F0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E259B0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E259D0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25A20	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25AA0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25B50	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25BB0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25D10	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25E50	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25F70	documented	Engine: motion nodes (functions.md motion pass)
+0x00E260C0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E263A0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26430	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26500	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26540	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26550	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26560	documented	Engine: motion nodes (functions.md motion pass)
+0x00E265E0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26680	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26690	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26760	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26780	documented	Engine: motion nodes (functions.md motion pass)
+0x00E267A0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E267C0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E267D0	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26820	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26830	documented	Engine: motion nodes (functions.md motion pass)
+0x00E26850	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26870	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26880	documented	Engine: motion runtime (functions.md motion pass)
+0x00E268A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E268B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26920	documented	Engine: motion runtime (functions.md motion pass)
+0x00E269C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26A20	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26D90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26DF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26E50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26E90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26FA0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26FD0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E26FF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E27010	documented	Engine: motion runtime (functions.md motion pass)
+0x00E272B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E27330	documented	Engine: motion runtime (functions.md motion pass)
+0x00E273E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E27480	documented	Engine: motion runtime (functions.md motion pass)
+0x00E278A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E28240	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29510	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29600	documented	Engine: motion runtime (functions.md motion pass)
+0x00E297E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E298D0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29AB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29E30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29E50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29F00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29F40	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2B100	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2B180	translated	animation: MOT per-frame u16 curve, lerp floor / ceil
 0x00E2B260	translated	animation: MOT per-frame u8 curve (pghalf base / scale), lerp floor / ceil
@@ -7861,220 +7861,220 @@
 0x00E2B6F0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2B990	translated	animation: MOT Hermite keys u8 relative frames
 0x00E2BC70	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
-0x00E2C3E0	not started	
-0x00E2C450	not started	
-0x00E2C4B4	not started	
-0x00E2C500	not started	
-0x00E2C540	not started	
-0x00E2C5D0	not started	
-0x00E2CDB0	not started	
-0x00E2CE30	not started	
-0x00E2CF80	not started	
-0x00E2CFE0	not started	
-0x00E2D0E0	not started	
-0x00E2D3C0	not started	
-0x00E2D400	not started	
-0x00E2D750	not started	
-0x00E2D7E0	not started	
+0x00E2C3E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2C450	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2C4B4	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2C500	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2C540	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2C5D0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CDB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CE30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CF80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CFE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2D0E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2D3C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2D400	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2D750	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2D7E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
-0x00E2D8E0	not started	
-0x00E2DAA0	not started	
-0x00E2DBC0	not started	
-0x00E2DCC0	not started	
-0x00E2DD80	not started	
-0x00E2DFA0	not started	
-0x00E2E010	not started	
-0x00E2E0F0	not started	
-0x00E2E1C0	not started	
-0x00E2E390	not started	
-0x00E2E3E0	not started	
-0x00E2E410	not started	
-0x00E2E450	not started	
-0x00E2E540	not started	
-0x00E2E590	not started	
-0x00E2E5C0	not started	
-0x00E2E5F0	not started	
-0x00E2E620	not started	
-0x00E2E650	not started	
-0x00E2E690	not started	
-0x00E2E770	not started	
-0x00E2E7B0	not started	
-0x00E2E860	not started	
-0x00E2E890	not started	
-0x00E2E8D0	not started	
-0x00E2E950	not started	
-0x00E2E9E0	not started	
-0x00E2EA70	not started	
-0x00E2EAF0	not started	
-0x00E2EB10	not started	
-0x00E2EB40	not started	
-0x00E2ED00	not started	
-0x00E2F000	not started	
-0x00E2F020	not started	
-0x00E2F130	not started	
-0x00E2F1B0	not started	
-0x00E2F1E0	not started	
-0x00E2F230	not started	
-0x00E2F280	not started	
-0x00E2F370	not started	
-0x00E2F4F0	not started	
-0x00E2F510	not started	
-0x00E2F580	not started	
-0x00E2F5D0	not started	
-0x00E2F650	not started	
-0x00E2F6E0	not started	
-0x00E2F720	not started	
+0x00E2D8E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2DAA0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2DBC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2DCC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2DD80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2DFA0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E010	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E0F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E1C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E390	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E3E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E410	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E450	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E540	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E590	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E5C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E5F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E620	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E650	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E690	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E770	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E7B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E860	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E890	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E8D0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E950	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2E9E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2EA70	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2EAF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2EB10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2EB40	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2ED00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F000	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F020	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F130	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F1B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F1E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F230	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F280	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F370	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F4F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F510	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F580	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F5D0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F650	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F6E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2F720	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2F750	translated	animation: NodeRingBlend weights (ring_blend_weights)
-0x00E2FC30	not started	
-0x00E2FD20	not started	
-0x00E30000	not started	
-0x00E30070	not started	
-0x00E30140	not started	
-0x00E30220	not started	
-0x00E30480	not started	
-0x00E30490	not started	
-0x00E304B0	not started	
-0x00E307A0	not started	
-0x00E308C0	not started	
-0x00E30950	not started	
-0x00E30A10	not started	
-0x00E30C80	not started	
-0x00E30D90	not started	
-0x00E30DE0	not started	
-0x00E33270	not started	
-0x00E332B0	not started	
-0x00E33350	not started	
-0x00E333A0	not started	
-0x00E33580	not started	
-0x00E33780	not started	
-0x00E33870	not started	
-0x00E338F0	not started	
-0x00E339B0	not started	
-0x00E33A10	not started	
-0x00E33B60	not started	
-0x00E33C00	not started	
-0x00E33CF0	not started	
-0x00E33D50	not started	
-0x00E33DB0	not started	
-0x00E33DF0	not started	
-0x00E33E50	not started	
-0x00E33EB0	not started	
-0x00E33F30	not started	
-0x00E33FB0	not started	
-0x00E34030	not started	
-0x00E340C0	not started	
-0x00E34180	not started	
-0x00E34230	not started	
-0x00E342F0	not started	
-0x00E34620	not started	
-0x00E34A80	not started	
-0x00E34CC0	not started	
-0x00E34D10	not started	
-0x00E34DF0	not started	
-0x00E34E60	not started	
-0x00E35080	not started	
-0x00E35190	not started	
-0x00E352E0	not started	
-0x00E35340	not started	
-0x00E355E0	not started	
-0x00E356A0	not started	
-0x00E35750	not started	
-0x00E35AB0	not started	
-0x00E35AE0	not started	
-0x00E35B70	not started	
-0x00E35C60	not started	
-0x00E35DE0	not started	
-0x00E36060	not started	
-0x00E36390	not started	
-0x00E36450	not started	
-0x00E36510	not started	
-0x00E365C0	not started	
-0x00E36640	not started	
-0x00E366B0	not started	
-0x00E36720	not started	
-0x00E36840	not started	
-0x00E368B0	not started	
-0x00E36910	not started	
-0x00E36970	not started	
-0x00E36A50	not started	
-0x00E36AC0	not started	
-0x00E36B50	not started	
-0x00E36B80	not started	
-0x00E36C20	not started	
-0x00E36D20	not started	
-0x00E36F60	not started	
-0x00E37190	not started	
-0x00E37790	not started	
-0x00E37D80	not started	
-0x00E37E30	not started	
-0x00E37EF0	not started	
-0x00E38160	not started	
-0x00E381E0	not started	
-0x00E38260	not started	
-0x00E38390	not started	
-0x00E38620	not started	
-0x00E38730	not started	
-0x00E38770	not started	
-0x00E38840	not started	
-0x00E38850	not started	
-0x00E38860	not started	
-0x00E38930	not started	
-0x00E38970	not started	
-0x00E38CD0	not started	
-0x00E39380	not started	
-0x00E3A1A0	not started	
-0x00E3A1E0	not started	
-0x00E3A2C0	not started	
-0x00E3A360	not started	
-0x00E3A400	not started	
-0x00E3A4C0	not started	
-0x00E3A560	not started	
-0x00E3A7F0	not started	
-0x00E3A8C0	not started	
-0x00E3A9E0	not started	
-0x00E3AAE0	not started	
-0x00E3AB70	not started	
-0x00E3AC00	not started	
-0x00E3ADE0	not started	
-0x00E3B160	not started	
-0x00E3B310	not started	
-0x00E3B3F0	not started	
-0x00E3BAB0	not started	
-0x00E3C3B0	not started	
-0x00E3C4C0	not started	
-0x00E3C7F0	not started	
-0x00E3CCD0	not started	
-0x00E3D0A0	not started	
-0x00E3D170	not started	
-0x00E3D1F0	not started	
-0x00E3E620	not started	
-0x00E3E690	not started	
-0x00E3E820	not started	
-0x00E3E9D0	not started	
-0x00E3EAC0	not started	
-0x00E3EAF0	not started	
-0x00E3EBE0	not started	
-0x00E3EC90	not started	
-0x00E3ED40	not started	
-0x00E3EE30	not started	
-0x00E3EEE0	not started	
-0x00E3EF70	not started	
-0x00E3F050	not started	
-0x00E3F1E0	not started	
-0x00E3F3B0	not started	
-0x00E3F490	not started	
-0x00E3F520	not started	
-0x00E3F570	not started	
-0x00E3F600	not started	
-0x00E3F7F0	not started	
-0x00E3F940	not started	
-0x00E3FA90	not started	
-0x00E3FAC0	not started	
-0x00E3FB10	not started	
-0x00E3FC50	not started	
-0x00E3FD90	not started	
-0x00E3FEA0	not started	
-0x00E3FF90	not started	
+0x00E2FC30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2FD20	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30000	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30070	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30140	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30220	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30480	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30490	documented	Engine: motion runtime (functions.md motion pass)
+0x00E304B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E307A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E308C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30950	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30A10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30C80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30D90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30DE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33270	documented	Engine: motion runtime (functions.md motion pass)
+0x00E332B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33350	documented	Engine: motion runtime (functions.md motion pass)
+0x00E333A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33580	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33780	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33870	documented	Engine: motion runtime (functions.md motion pass)
+0x00E338F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E339B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33A10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33B60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33C00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33CF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33D50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33DB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33DF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33E50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33EB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33F30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E33FB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34030	documented	Engine: motion runtime (functions.md motion pass)
+0x00E340C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34180	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34230	documented	Engine: motion runtime (functions.md motion pass)
+0x00E342F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34620	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34A80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34CC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34D10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34DF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E34E60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35080	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35190	documented	Engine: motion runtime (functions.md motion pass)
+0x00E352E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35340	documented	Engine: motion runtime (functions.md motion pass)
+0x00E355E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E356A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35750	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35AB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35AE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35B70	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35C60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E35DE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36060	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36390	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36450	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36510	documented	Engine: motion runtime (functions.md motion pass)
+0x00E365C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36640	documented	Engine: motion runtime (functions.md motion pass)
+0x00E366B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36720	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36840	documented	Engine: motion runtime (functions.md motion pass)
+0x00E368B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36910	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36970	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36A50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36AC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36B50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36B80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36C20	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36D20	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36F60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E37190	documented	Engine: motion runtime (functions.md motion pass)
+0x00E37790	documented	Engine: motion runtime (functions.md motion pass)
+0x00E37D80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E37E30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E37EF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38160	documented	Engine: motion runtime (functions.md motion pass)
+0x00E381E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38260	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38390	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38620	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38730	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38770	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38840	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38850	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38860	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38930	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38970	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38CD0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E39380	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A1A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A1E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A2C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A360	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A400	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A4C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A560	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A7F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A8C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A9E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3AAE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3AB70	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3AC00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3ADE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3B160	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3B310	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3B3F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3BAB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3C3B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3C4C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3C7F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3CCD0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3D0A0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3D170	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3D1F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3E620	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3E690	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3E820	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3E9D0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EAC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EAF0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EBE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EC90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3ED40	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EE30	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EEE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3EF70	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F050	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F1E0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F3B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F490	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F520	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F570	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F600	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F7F0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F940	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FA90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FAC0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FB10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FC50	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FD90	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FEA0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3FF90	documented	Engine: motion runtime (functions.md motion pass)
 0x00E40240	documented	Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
 0x00E403F0	documented	Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
 0x00E40750	documented	Motion: seq track readers, motion / control node pools, sound glue (0x00E40240..0x00E4FFF0)
