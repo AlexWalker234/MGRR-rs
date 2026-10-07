@@ -72,6 +72,9 @@ pub struct World<'a> {
     pub on_screen: &'a dyn Fn(u32) -> Option<bool>,
     /// The battle results display is up (`DAT_01DC1308`).
     pub results_showing: bool,
+    /// The phase manager's bit 8: set when the phase starts (`0x00D5E1A0`),
+    /// cleared at the first sub-phase change (`0x00D5E5E0`).
+    pub phase_jump: bool,
 }
 
 /// What a fired trigger asks for.
@@ -231,6 +234,8 @@ impl CondRt {
                     // height; false while the position is unknown (`+0x14`).
                     cond::IN_CAMERA => (w.on_screen)(p(0)) == Some(true),
                     cond::OUT_CAMERA => (w.on_screen)(p(0)) == Some(false),
+                    // `0x00C797B0` → `0x00D4F160`.
+                    cond::PHASE_JUMP => w.phase_jump,
                     cond::RESULT_END => {
                         // `0x00C7CE20`: while the stored flag is 0 it stores
                         // the results display flag (`DAT_01DC1308`) and
@@ -331,6 +336,8 @@ pub struct PhaseTriggers {
     pub objectives: std::collections::HashMap<u32, (bool, u32)>,
     /// `SetUIAnimStartNone` (`0x00CAD360`, UI manager `+0xD60`).
     pub ui_anim_start_none: u32,
+    /// The phase manager's "entered by a phase start" bit (`PhaseJump`).
+    pub phase_jump: bool,
     /// `ResultRecStart`: the battle record running. DEVIATION: the results
     /// screen is not ported; the record's name is kept.
     pub result_rec: Option<String>,
@@ -346,7 +353,7 @@ impl PhaseTriggers {
     pub fn new(phase: &str, trg: Trg, subphases: Vec<String>, areas: Areas, start: &str) -> PhaseTriggers {
         let triggers = trg.triggers.into_iter().map(|t| TriggerRt { cond: CondRt::new(&t.cond), def: t, state: State::Idle }).collect();
         let current = subphases.iter().position(|s| s == start).unwrap_or(0);
-        let mut p = PhaseTriggers { phase: phase.to_string(), subphases, current, triggers, areas, generic: HashSet::new(), objectives: Default::default(), ui_anim_start_none: 0, result_rec: None, warned: HashSet::new(), fired: Vec::new(), entered: Vec::new() };
+        let mut p = PhaseTriggers { phase: phase.to_string(), subphases, current, triggers, areas, generic: HashSet::new(), objectives: Default::default(), ui_anim_start_none: 0, phase_jump: true, result_rec: None, warned: HashSet::new(), fired: Vec::new(), entered: Vec::new() };
         p.rearm();
         p
     }
@@ -395,6 +402,7 @@ impl PhaseTriggers {
         if i != self.current {
             info!("sub-phase {} → {name}", self.subphase());
             self.current = i;
+            self.phase_jump = false;
             self.entered.push(name.to_string());
             self.rearm();
         }
@@ -566,7 +574,7 @@ mod tests {
             if tick == 400 {
                 corps.insert(0, CorpsState { members: 3, alive: 2, hp0: 1 });
             }
-            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas, on_screen: &|_| None, results_showing: false };
+            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas, on_screen: &|_| None, results_showing: false, phase_jump: false };
             for o in p.tick(&w) {
                 if let Out::Subphase(s) = &o {
                     p.set_subphase(s);

@@ -287,6 +287,7 @@ fn run_triggers(
             generic: &generic,
             areas: &areas,
             results_showing: results.showing,
+            phase_jump: t.phase_jump,
             on_screen: &|id| {
                 let p = radio.positions.iter().find(|p| p.0 == id)?.1;
                 let (c, t) = cam.iter().next()?;

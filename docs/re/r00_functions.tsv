@@ -6252,6 +6252,7 @@
 0x00C16430	not started	
 0x00C17700	not started	
 0x00C17720	not started	
+0x00C193E0	translated	trigger: EnemyClearByNumber
 0x00C19640	not started	
 0x00C196A0	not started	
 0x00C19C00	not started	
@@ -6523,9 +6524,19 @@
 0x00C77040	not started	
 0x00C770C0	not started	
 0x00C771B0	not started	
+0x00C797B0	translated	trigger: PhaseJump condition
+0x00C7A320	translated	trigger: InCamera
+0x00C7A3F0	translated	trigger: OutCamera
 0x00C7CE20	translated	trigger: ResultEnd condition
+0x00C7F330	translated	trigger: Collision (no-op in retail)
+0x00C7F410	translated	trigger: CollisionOff (no-op)
+0x00C7F690	translated	trigger: PathWayEnd (no-op)
+0x00C7FF20	translated	trigger: ForceBattleFlag
+0x00C80390	partial	trigger: ObjectivePosSet (marker HUD not ported)
+0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
+0x00C81500	translated	trigger: GenericFlag
 0x00C81B30	not started	
 0x00C81C60	not started	
 0x00C81DD0	not started	
@@ -6536,7 +6547,9 @@
 0x00C826D0	not started	
 0x00C82950	not started	
 0x00C82AD0	not started	
-0x00C88350	translated	enemies
+0x00C85350	translated	trigger: InCamera position
+0x00C87D80	partial	trigger: GameFlagOn (flag table not read)
+0x00C88350	partial	trigger: EmMsgDirectByNumber (logged)
 0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
 0x00C9DA40	not started	
 0x00C9DA60	not started	
@@ -6555,6 +6568,7 @@
 0x00CA01F0	not started	
 0x00CA02E0	not started	
 0x00CA03B0	not started	
+0x00CA0B50	translated	enemy manager: clear corps
 0x00CA12C0	not started	
 0x00CA3140	not started	
 0x00CA36D0	not started	
@@ -6677,6 +6691,7 @@
 0x00D4EF90	not started	
 0x00D4F0B0	not started	
 0x00D4F120	not started	
+0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D72650	not started	
 0x00D72670	not started	
 0x00D72970	not started	
