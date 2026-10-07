@@ -915,6 +915,9 @@ Rendering gotchas (`docs/render.md`):
   For interactive use, GhidraMCP's GUI plugin + `bridge_mcp_ghidra.py` also works when
   Ghidra is open with the plugin enabled.
 - Without MCP, use `pyghidra` scripts in `re/scripts/` (ignored) to dump a function.
+- **Token-saving scripts** (`docs/re/workflow.md`, `tools/re/`): batch decompiles with
+  constants inlined (`K:` + `gd.py`), the x87 tracer, `tsv.py` for the function table,
+  `check.sh` for merge / build / test. Use them instead of reading raw dumps.
 
 Process per feature:
 1. Find the entry point: string xrefs (file names like `"pl0100"`, `".wmb"`, debug
