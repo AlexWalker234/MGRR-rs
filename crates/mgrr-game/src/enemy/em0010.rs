@@ -513,6 +513,10 @@ pub struct Soldier {
     pub dying: bool,
     /// The capsule's gravity (`vt+0x220`: the world's × the factor × 0.5).
     gravity: f32,
+    /// `+0xDD4` bit 22, "the target point is straight ahead" (`0x00B3FF10`,
+    /// every frame from `0x00B50E00`): the thinks turn, strafe for a lost
+    /// target and walk off only while it is set; else they run to it.
+    direct: bool,
     /// `+0x196C`: the last line-of-fire cast hit another enemy
     /// (`0x00B34080`).
     line_blocked: bool,
@@ -638,6 +642,7 @@ impl Soldier {
             big_hit: false,
             dying: false,
             gravity: GRAVITY,
+            direct: true,
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
@@ -750,6 +755,20 @@ impl Soldier {
     /// ours; *inferred* from the field's readers).
     fn faced(&self, t: &TargetInfo) -> bool {
         wrap(t.yaw - self.yaw).abs() > 135f32.to_radians()
+    }
+
+    /// `0x00B3FF10`'s `+0xDD4` bit 22. Set first; cleared when the target
+    /// is out of sight and the navigation has not arrived at the target
+    /// point (`0x00AA09C0` with radius 1.5, `0x00A8D380`), or in sight
+    /// beyond 20 m (`+0xA8C` > 400) or with a navigation route in the way.
+    /// DEVIATION: the port has no navigation mesh: the route is the straight
+    /// line (arrived = within 1.5 m) and the route test (`0x00A8D3D0(6)`,
+    /// `+0x1920`) is taken as false.
+    fn update_direct(&mut self, t: &TargetInfo) {
+        if !t.present {
+            return;
+        }
+        self.direct = if self.visible() { t.dist2 <= 400.0 } else { t.dist2 < 2.25 };
     }
 
     /// `0x00B37D40` (see `room`) and the wall check of `0x00B50E00`.
@@ -932,6 +951,7 @@ impl Soldier {
         if self.alive() {
             self.perceive(input, &mut out);
             self.probe(input.world, dt);
+            self.update_direct(&input.target);
         }
         // The blade's thinks (`0x00B5F130` → `0x00B5D0A0`, by the action)
         // run before the action (they test step 0 = the action's first
@@ -1425,8 +1445,8 @@ impl Soldier {
     /// `0x00B2E920` / `0x00B2E9B0` → `0x12000x`, `0x00AC4D60` → `0x26` /
     /// `0x27`), the comrade slots (`0x00B52C90` → `0x10008`, `0x00B529E0`
     /// → `0xA0021`, `0x00B52B60` → `0x1000C`), the weapon switch
-    /// `0x00B3AD10` and the `+0xDDA` bit 0 mode; `+0xDD4` bit 22 is set
-    /// every frame (`0x00B3FF10`) and taken as always set.
+    /// `0x00B3AD10` and the `+0xDDA` bit 0 mode; `+0xDD4` bit 22 is
+    /// `direct` (`0x00B3FF10`).
     fn think(&mut self, input: &TickIn, out: &mut TickOut) {
         match self.action {
             action::COMBAT_WAIT => self.think_blade(input, out),
@@ -1508,8 +1528,8 @@ impl Soldier {
                 _ => {}
             }
         }
-        // Lost from sight while searching: run to it.
-        if self.searching() && self.wait_left < 0.0 && t.dist2 > 12.25 && !self.visible() {
+        // Lost from sight (or no straight way) while searching: run to it.
+        if self.searching() && self.wait_left < 0.0 && t.dist2 > 12.25 && (!self.visible() || !self.direct) {
             return self.request(action::RUN_TO);
         }
         if self.can_attack(input) && t.dist2 < 25.0 {
@@ -1531,16 +1551,16 @@ impl Soldier {
         if self.visible() && ((t.dist2 > 36.0 && t.abs_rel_yaw < deg(30.0)) || (t.dist2 > 100.0 && t.abs_rel_yaw < deg(45.0))) {
             return self.request(action::RUN);
         }
-        if t.rel_yaw > deg(45.0) {
+        if self.direct && t.rel_yaw > deg(45.0) {
             return self.request(action::TURN[2]);
         }
-        if t.rel_yaw < deg(-45.0) {
+        if self.direct && t.rel_yaw < deg(-45.0) {
             return self.request(action::TURN[1]);
         }
         if t.attacking_me && self.visible() {
             return self.step_away(&t);
         }
-        if self.timer < 0.0 || !self.visible() {
+        if self.direct && (self.timer < 0.0 || !self.visible()) {
             if self.rng.int(0, 1) == 0 {
                 if self.room[ROOM_PX] {
                     return self.request(action::STRAFE[1]);
@@ -1651,7 +1671,7 @@ impl Soldier {
             }
             if !self.visible() {
                 self.timer2 += dt;
-                if self.timer2 > 30.0 {
+                if self.timer2 > 30.0 && self.direct {
                     let a = if self.rng.int(0, 1) == 0 { action::STRAFE[1] } else { action::STRAFE[0] };
                     self.request(a);
                 }
@@ -1797,7 +1817,7 @@ impl Soldier {
     /// `0x00B47610`. Not modelled: patrol paths (`+0xB08`, caution 1), the
     /// lost weapon `0x23`, navigation links, the comrade slot `0x1000C`, the
     /// blade switch `0x2000A` (`SetType` 6 / 7) and the weapon switch
-    /// `0x00B3AD10`; `+0xDD8` flags taken as clear, `+0xDD4` bit 22 as set.
+    /// `0x00B3AD10`; `+0xDD8` flags taken as clear; `+0xDD4` bit 22 = `direct`.
     fn think_gun(&mut self, input: &TickIn, out: &mut TickOut) {
         let t = input.target;
         let rpg = self.gun() == Some(ShotKind::Rocket);
@@ -1832,11 +1852,11 @@ impl Soldier {
                 }
             }
             // `+0x20008` / `+0x30008` are tested after ±60° and never
-            // reached (the exe's order).
-            if t.rel_yaw > deg(60.0) {
+            // reached (the exe's order); only with `+0xDD4` bit 22.
+            if self.direct && t.rel_yaw > deg(60.0) {
                 return self.request(turn[0]);
             }
-            if t.rel_yaw < deg(-60.0) {
+            if self.direct && t.rel_yaw < deg(-60.0) {
                 return self.request(turn[1]);
             }
             if rpg {
