@@ -800,13 +800,11 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 ## Deviations / not yet from the exe
 
 * Attacks: the light string (node graph) and the strong tree are the exe's
-  (above); not yet: the light hold `0x53`, the directional `0x61`, the
+  (above); not yet: the light hold `0x53`, the
   specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
 * World gravity (9.8): inferred.
-* Raiden's damage reactions (`0x00C04430`: level from the hit's level byte)
-  are still the inferred direction / medium choice.
 * Character proxy: our own capsule sweeps instead of `hkpCharacterProxy`;
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
