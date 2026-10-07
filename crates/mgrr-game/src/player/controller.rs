@@ -459,6 +459,10 @@ pub struct Controller {
     land_unit: Option<u32>,
     /// `FreeFallStatePl0010 +0x34`: the fall's unit waits for the motion.
     fall_pending: Option<u32>,
+    /// The actions' air work (jump / fall / landing).
+    pub air: ActionAir,
+    /// The tick after a free-run turn (`TurnStatePl0010`): no second turn.
+    idle_turned: Option<u64>,
     /// `+0x41C0`: the last ground point `GroundTest` hit (`0x00B95720`).
     last_ground: Vec3,
     /// `+0x41E8`: the signed distance from `last_ground` while no ground is
@@ -636,6 +640,60 @@ pub const HARD_LANDING_DROP: f32 = -1.5;
 /// Free-fall blend (`DAT_016A2400` = 0.1167 s = 7 frames).
 pub const FALL_BLEND: f32 = 7.0;
 
+/// `Pl0000`'s air work for the actions (jump 4 `0x00BBF670`, fall `0xB`
+/// `0x00BC03D0`, landing `0xC` `0x00BC0630`): the velocity `+0x890`
+/// (metres a frame; x / z here in the world) that the integrator
+/// `0x00B7ADE0` (`Pl0000` vtable `+0x31C`) hands the character proxy every
+/// frame, on top of the motion's root displacement.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ActionAir {
+    /// The behaviour's step `+0x61C` (jump: 1 take-off, 3 air).
+    pub step: u8,
+    pub vel: Vec3,
+    /// `+0x924`: frames the jump may still rise.
+    rise_left: f32,
+    /// `+0x940`: rising.
+    pub rising: bool,
+    /// `+0x928`: frames in the air (aerial attacks after 7).
+    air_time: f32,
+    /// `+0x2C60`: the vertical speed at the landing (metres a frame).
+    land_speed: f32,
+    /// `+0x944`: the landing runs on (`0x66`).
+    land_run: bool,
+    /// The landing is the action `0xC` (not the free-run state).
+    pub action_land: bool,
+    /// Frames the proxy has been off the ground (`+0x764 +0x124`).
+    pub off_ground: f32,
+}
+
+/// `0x00B7ADE0`: the per-frame fall `+0x8A8` (`DAT_0163CCE0` 0.01 m a
+/// frame²) and the descent's damping (0.999 a frame); `0x00BBF670`: the
+/// rise 0.03 a frame for up to 7 frames (`DAT_0163D2CC`, `DAT_0163D370`),
+/// at least while 3 are left (`DAT_0163B75C`); air steering 0.12 m a
+/// frame along the stick (`DAT_0163CFA0`) eased 0.9 a frame (0.93 toward
+/// rest); 0.7 a frame on the ground (`DAT_0163D2E8`).
+pub const AIR_FALL: f32 = 0.01;
+pub const AIR_DAMP: f32 = 0.999;
+pub const JUMP_RISE: f32 = 0.03;
+pub const JUMP_RISE_FRAMES: f32 = 7.0;
+pub const JUMP_RISE_MIN_LEFT: f32 = 3.0;
+pub const AIR_SPEED: f32 = 0.12;
+pub const AIR_EASE: f32 = 0.9;
+pub const AIR_EASE_REST: f32 = 0.93;
+pub const GROUND_FRICTION: f32 = 0.7;
+/// The input handlers start the fall action `0xB` after 20 frames off the
+/// ground (`0x14 < +0x764 +0x124`, `0x00C0EB60`); the fall clamps the
+/// descent at 1 m a frame (`DAT_0163B73C`).
+pub const OFF_GROUND_FALL_FRAMES: f32 = 20.0;
+pub const AIR_MAX_DESCENT: f32 = -1.0;
+/// Landing units of the action `0xC` (`0x00BC0630`): `0x67` `0033`,
+/// `0x6D` `0034` at ≤ −0.32 m a frame (`DAT_01649674`), `0x66` `0036`
+/// running past 900, `0x6F` `0035` at ≤ −0.9 (`DAT_0163EF48`); drawn
+/// `0x77` / `0x78` / `0x79` / `0x7A` (`0240` / `0241` / `0243` / `0242`);
+/// blended over 3 frames (`DAT_0163D194`).
+pub const LAND_LONG_SPEED: f32 = -0.32;
+pub const LAND_HARD_SPEED: f32 = -0.9;
+
 pub fn wrap_angle(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
     if a > std::f32::consts::PI {
@@ -703,6 +761,8 @@ impl Controller {
             last_ground: pos,
             land_unit: None,
             fall_pending: None,
+            air: ActionAir::default(),
+            idle_turned: None,
             ground_drop: 0.0,
             vault_side: 0,
             life: 1.0,
@@ -1587,6 +1647,22 @@ impl Controller {
                 }
                 self.gear = 2;
             }
+            Act::Jump { ninja: false } => {
+                // `Pl0000` action 4 (`0x00BBF670` step 0): the take-off
+                // `0x5C` over 2 frames; the blade goes into the sheath
+                // (`+0xB74` = 1), layers 2..8 fade, the prologue's sheath
+                // back on the hip.
+                self.moving_ctx = true;
+                self.jump_buffer = 0;
+                self.drawn = false;
+                self.sheath_in_hand = false;
+                self.player.overlay = None;
+                self.player.fade_all_aux(1.0);
+                self.air = ActionAir { step: 1, vel: Vec3::new(0.0, self.air.vel.y.min(0.0), 0.0), rising: true, off_ground: self.air.off_ground, ..Default::default() };
+                self.play_id_fade(anim::JUMP, 2.0);
+                self.air_vel = Vec3::ZERO;
+                self.fall_from = self.body.pos.y;
+            }
             Act::Jump { ninja } => {
                 self.moving_ctx = true;
                 self.jump_buffer = 0;
@@ -1600,6 +1676,16 @@ impl Controller {
                 self.play_id(if ninja { anim::NINJA_JUMP } else { anim::JUMP }, 2.0);
                 self.air_vel = Vec3::ZERO;
                 self.fall_from = self.body.pos.y;
+            }
+            Act::Fall { ninja: false } => {
+                // `Pl0000` action `0xB` (`0x00BC03D0` step 0): `0x75` `0032`
+                // over 12 frames (`DAT_0163B7D4` 0.2 s).
+                if !prev.airborne() {
+                    self.fall_from = self.body.pos.y;
+                }
+                self.air.step = 1;
+                self.air.rising = false;
+                self.play_id_fade(anim::FALL, 12.0);
             }
             Act::Fall { ninja } => {
                 // `FreeFallStatePl0010_enter` sets context `+0x34`.
@@ -1625,7 +1711,39 @@ impl Controller {
                     self.play_id_fade(id, FALL_BLEND);
                 }
             }
+            Act::Land if matches!(prev, Act::Jump { ninja: false } | Act::Fall { ninja: false }) => {
+                // `Pl0000` action `0xC` (`0x00BC0630` step 0): the unit by
+                // the landing speed / the stick / the blade, EST 15, the
+                // velocity cleared.
+                let speed = self.air.land_speed;
+                let mut id = 0x67;
+                self.air.land_run = false;
+                if speed <= LAND_LONG_SPEED {
+                    id = 0x6D;
+                }
+                if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD {
+                    id = 0x66;
+                    self.air.land_run = true;
+                }
+                if speed <= LAND_HARD_SPEED {
+                    id = 0x6F;
+                }
+                if self.drawn {
+                    id = match id {
+                        0x67 => 0x77,
+                        0x6D => 0x78,
+                        0x66 => 0x79,
+                        _ => 0x7A,
+                    };
+                }
+                self.air.action_land = true;
+                self.air.vel = Vec3::ZERO;
+                self.play_id_fade(id, 3.0);
+                self.land_unit = Some(id);
+                self.fx.push(FxEvent { est: 15, at: FxAt::Root });
+            }
             Act::Land => {
+                self.air.action_land = false;
                 // `LandingStatePl0010_enter` (`0x00BABD30`): `0x67` `0033`;
                 // stick and ninja-run button → `0x64` `6023`; else out of the
                 // ninja air units (`0x73` / `0x5E`) `0x65` `0034`; a drop of
@@ -1771,6 +1889,16 @@ impl Controller {
             b.aim_yaw = self.yaw;
         }
         self.play_id(blade::anim::READY, 3.0);
+        // `ZangekiReady` enter (`0x00BB8000`): off the ground the context's
+        // `+0x188` = 1 and the vertical velocity `+0x894` = 0.
+        if !self.body.grounded {
+            if let Some(b) = self.blade.as_mut() {
+                b.air = true;
+            }
+            self.air.vel.y = 0.0;
+            self.air.step = 3;
+            self.air.rising = false;
+        }
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
         debug!("blade mode: {:?}", self.blade.as_ref().map(|b| b.mode));
@@ -1825,7 +1953,9 @@ impl Controller {
             b.stroke_cuts = 0;
             b.cut_count = 0;
         }
-        self.play_id(blade::anim::IDLE, 5.0);
+        // In the air the stance is `0x13E` (`0x00BD6370`).
+        let air = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
+        self.play_id(if air { blade::anim::AIR_IDLE } else { blade::anim::IDLE }, 5.0);
     }
 
     /// Blade Mode before the motion step (`ZangekiStatePl0010` `0x00BD2570`
@@ -1884,6 +2014,8 @@ impl Controller {
             Hold,
             Move,
             Forbid,
+            /// `ZangekiLanding` (0x3F).
+            Landing,
             Cut((Vec2, Vec2)),
             /// The stance's button cut along the held angle (`0x00BBAD20`).
             CutHeld,
@@ -1895,9 +2027,9 @@ impl Controller {
         let mut move_pose: Option<(Vec<f32>, Vec<f32>, f32)> = None;
         // `0x00BD6CA0`: Idle (25) / Hold (50) enter the move with L3 held,
         // the aim stick's |x + y| above 100 and no lock-on target.
-        // DEVIATION: its other test (`0x00BBB570` or the context's `+0x188`)
-        // is not traced and taken as passing.
-        let move_ok = pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN;
+        // Its other test: standing (`0x00BBB570`) or not entered in the air
+        // (the context's `+0x188`).
+        let move_ok = pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN && (b.landed || !b.air);
         let mut ask = |p: u32, r: Req| {
             if req.is_none_or(|(q, _)| p >= q) {
                 req = Some((p, r));
@@ -1909,7 +2041,22 @@ impl Controller {
         if b.forbid && matches!(b.phase, Phase::Idle | Phase::Hold | Phase::Slash { .. }) {
             ask(100, Req::Forbid);
         }
+        // `0x00BBB430` (Ready / Idle / Hold / Cut / Tate / Yoko, priority
+        // 100): entered in the air and touched down, with no cut running
+        // (`+0x2F4..+0x304`; *inferred*: a slash whose cut has been made) →
+        // the landing.
+        let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
+        if b.air && b.landed && !cutting && !matches!(b.phase, Phase::Landing | Phase::Forbid | Phase::Move) {
+            ask(100, Req::Landing);
+        }
         match b.phase {
+            Phase::Landing => {
+                // `0x00BB6D20`: at the motion's end the stance (0x3D,
+                // priority 0x19).
+                if finished {
+                    ask(0x19, Req::Idle);
+                }
+            }
             Phase::Ready => {
                 // `0x00BE4D00`: cuts from frame 12 (with a slow, the ready
                 // slow's end; without, `+0x40` = 12 or `Flag0` bit 1).
@@ -2138,6 +2285,17 @@ impl Controller {
                     self.play_id(blade::anim::IDLE, 5.0);
                 }
             }
+            Some(Req::Landing) => {
+                // `0x00BB6C40`: `0x13F` over a frame, the velocity cleared;
+                // the exit (`0x00BB6DA0`) clears `+0x188`.
+                if let Some(b) = self.blade.as_mut() {
+                    b.phase = Phase::Landing;
+                    b.air = false;
+                    b.landed = false;
+                }
+                self.air.vel = Vec3::ZERO;
+                self.play_id_fade(blade::anim::AIR_LANDING, 1.0);
+            }
             Some(Req::Cut(line)) => self.start_slash_line(SlashKind::Cut, line),
             Some(Req::CutHeld) => {
                 let angle = self.blade.as_ref().map_or(90.0, |b| b.angle);
@@ -2303,7 +2461,19 @@ impl Controller {
                 if self.dash_sheathing && self.player.overlay.is_none() {
                     self.finish_sheathe();
                 }
-                if let Some(next) = self.ground_choice(pad) {
+                // The free-run Idle's turn request (`0x00BB8DD0`, priority
+                // 75 over the ninja run's 25): with the stick and RT and the
+                // stick 45° or more off the facing, `TurnStatePl0010` (0x29:
+                // `0x00BB1EB0` / `0x00BCCAD0`) snaps the facing to the stick
+                // for a frame (no motion); the run starts the frame after.
+                let turn = match (self.ground_choice(pad), target_yaw) {
+                    (Some(Act::NinjaRun), Some(t)) if self.idle_turned != Some(self.tick) => wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4,
+                    _ => false,
+                };
+                if turn {
+                    self.yaw = target_yaw.unwrap_or(self.yaw);
+                    self.idle_turned = Some(self.tick + 1);
+                } else if let Some(next) = self.ground_choice(pad) {
                     self.enter(next, pad, cam_yaw);
                 }
             }
@@ -2348,7 +2518,7 @@ impl Controller {
                     _ => {}
                 }
             }
-            Act::Land => {
+            Act::Land if !self.air.action_land => {
                 // `LandingStatePl0010` (`0x00BDF1A0` / `0x00BCAA10`): with the
                 // stick and the ninja-run button the run starts at once out
                 // of `0x67` / `0x65` (not `0x64` / `0x6E`: at their end);
@@ -2600,6 +2770,82 @@ impl Controller {
                     }
                 }
             }
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } if pad.held(action::BLADE_MODE) => {
+                // The jump / fall inputs (`0x00BBF3B0` / `0x00BC02D0`): Blade
+                // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
+                self.enter(Act::Blade, pad, cam_yaw);
+            }
+            Act::Jump { ninja: false } => {
+                // `0x00BBF670`: the take-off ends → the air unit `0x5F` and
+                // the rise; then every frame the rise and the steering.
+                if self.air.step == 1 && self.player.finished() {
+                    self.play_id_fade(anim::JUMP_AIR, 2.0);
+                    self.air.vel = Vec3::new(0.0, JUMP_RISE, 0.0);
+                    if let Some(d) = dir {
+                        self.air.vel += d * AIR_SPEED;
+                    }
+                    self.air.rise_left = JUMP_RISE_FRAMES;
+                    self.air.rising = true;
+                    self.air.step = 3;
+                    self.drawn = false;
+                    self.body.grounded = false;
+                }
+                if self.air.step >= 3 {
+                    self.air.air_time += 1.0;
+                    // The rise: the button released with fewer than 3 frames
+                    // left, or the frames used up, ends it.
+                    if !pad.held(action::JUMP) && self.air.rise_left < JUMP_RISE_MIN_LEFT {
+                        self.air.rising = false;
+                    }
+                    if self.air.rise_left <= 0.0 {
+                        self.air.rising = false;
+                    } else {
+                        self.air.rise_left -= 1.0;
+                        if self.air.rising && self.air.rise_left < 0.0 {
+                            self.air.rising = false;
+                            self.air.vel.y += (self.air.rise_left + 1.0) * JUMP_RISE;
+                        }
+                    }
+                    if self.air.rising {
+                        self.air.vel.y += JUMP_RISE;
+                    }
+                }
+                self.action_air_steer(dir, target_yaw);
+            }
+            Act::Fall { ninja: false } => {
+                self.action_air_steer(dir, target_yaw);
+                if self.air.vel.y <= AIR_MAX_DESCENT {
+                    self.air.vel.y = AIR_MAX_DESCENT;
+                }
+            }
+            Act::Land => {
+                // `0x00BC0630` step 1 / input `0x00C0F180`: jumps, attacks
+                // and Blade Mode any time; past the move-cancel window the
+                // stick walks (≤ 900) or runs; the run landing `0x66` runs on
+                // at its end (`+0x9A4`: the run without its start), stops
+                // when the stick drops to 250; else idle at the end. Turning
+                // toward the stick outside `Flag0` bit 11.
+                let (f0, _) = self.player.flags();
+                let len2 = pad.stick_len2();
+                if f0 & (1 << 11) == 0 {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
+                    }
+                }
+                match self.ground_choice(pad) {
+                    Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
+                    Some(next) if f0 & flag0::MOVE_CANCEL != 0 => self.enter(next, pad, cam_yaw),
+                    _ if self.air.land_run && len2 <= WALK_KEEP2 => self.enter(Act::Idle, pad, cam_yaw),
+                    _ if self.player.finished() => {
+                        if self.air.land_run && len2 > WALK_KEEP2 {
+                            self.enter(Act::Run, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Idle, pad, cam_yaw);
+                        }
+                    }
+                    _ => {}
+                }
+            }
             Act::Jump { ninja } => {
                 // `JumpStatePl0010_execute` (`0x00BDEE30`).
                 self.jump.prev_y = self.body.pos.y;
@@ -2818,6 +3064,73 @@ impl Controller {
                 self.body.pos = physics::depenetrate(world, self.body.pos);
                 self.body.vel_y = 0.0;
             }
+            Act::Blade if self.blade.as_ref().is_some_and(|b| b.air) => {
+                // Aerial Blade Mode: `Pl0000`'s integrator at Raiden's time
+                // rate (`+0x910`), the proxy, the landing test (`0x00BBB500`).
+                let rate = self.slow.player_rate();
+                let v = &mut self.air.vel;
+                if v.y > 0.0 {
+                    v.y = (v.y - AIR_FALL * rate).max(0.0);
+                } else {
+                    v.y = (v.y - AIR_FALL * rate) * AIR_DAMP.powf(rate);
+                }
+                self.body.grounded = false;
+                self.body.vel_y = self.air.vel.y / dt;
+                let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z) * rate;
+                let r = physics::move_body(world, &mut self.body, mv, dt * rate, gravity);
+                let landed = self.air.vel.y <= 0.0 && (r.landed || self.body.grounded);
+                if let Some(b) = self.blade.as_mut() {
+                    b.landed = landed;
+                }
+                if landed {
+                    self.air.vel = Vec3::new(0.0, -0.01, 0.0);
+                }
+            }
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } => {
+                // The integrator `0x00B7ADE0` (rising: −0.01 a frame, the
+                // apex at 0; falling: −0.01 then × 0.999) and the proxy:
+                // its velocity is the work's, plus its own gravity this
+                // frame (`0x008E9360`), plus the motion's root displacement.
+                let v = &mut self.air.vel;
+                if v.y > 0.0 {
+                    v.y -= AIR_FALL;
+                    if v.y < 0.0 {
+                        v.y = 0.0;
+                    }
+                } else {
+                    v.y = (v.y - AIR_FALL) * AIR_DAMP;
+                }
+                if self.air.step <= 1 && self.act == (Act::Jump { ninja: false }) {
+                    // The take-off stands.
+                    self.air.vel.y = 0.0;
+                    delta.y = 0.0;
+                    let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z);
+                    physics::move_body(world, &mut self.body, mv, dt, gravity);
+                } else {
+                    if self.air.vel.y > 0.0 {
+                        self.body.grounded = false;
+                    }
+                    self.body.vel_y = self.air.vel.y / dt;
+                    let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z);
+                    let r = physics::move_body(world, &mut self.body, mv, dt, gravity);
+                    if r.wall != Vec3::ZERO {
+                        let w = r.wall;
+                        self.air.vel -= w * self.air.vel.dot(w).min(0.0);
+                    }
+                    // The landing test (`0x00B86EA0`, the inputs `0x00BBF3B0`
+                    // past step 2 when not rising / `0x00BC02D0`).
+                    let can = if self.act == (Act::Jump { ninja: false }) { self.air.step > 2 && !self.air.rising } else { true };
+                    if can && self.air.vel.y <= 0.0 && (r.landed || self.body.grounded) {
+                        self.air.land_speed = self.air.vel.y;
+                        self.air.vel = Vec3::new(0.0, -0.01, 0.0);
+                        jump_request = Some(Act::Land);
+                    }
+                }
+                if self.body.grounded {
+                    self.air.vel.x *= GROUND_FRICTION;
+                    self.air.vel.z *= GROUND_FRICTION;
+                }
+            }
             Act::Jump { .. } if self.jump.phase <= 1 => {
                 // The take-off stands on the ground.
                 delta.y = 0.0;
@@ -2868,12 +3181,24 @@ impl Controller {
             _ => {
                 delta.y = 0.0;
                 physics::move_body(world, &mut self.body, delta, dt, gravity);
+                if self.body.grounded {
+                    self.air.off_ground = 0.0;
+                } else {
+                    self.air.off_ground += 1.0;
+                }
                 if !self.body.grounded && self.act != Act::Damage {
-                    // Off a ledge: fall when the ground is far enough.
-                    let near = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_some();
-                    if !near {
-                        let ninja = self.act == Act::NinjaRun;
-                        self.enter(Act::Fall { ninja }, pad, cam_yaw);
+                    if self.act.freerun() {
+                        // The free-run states (`0x00BCC... ground checks`):
+                        // FreeFall when the ground is far enough.
+                        let near = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_some();
+                        if !near {
+                            self.enter(Act::Fall { ninja: true }, pad, cam_yaw);
+                        }
+                    } else if self.air.off_ground > OFF_GROUND_FALL_FRAMES {
+                        // The actions' input handlers: the fall action `0xB`
+                        // after 20 frames off the ground.
+                        self.air.vel.y = self.body.vel_y * dt;
+                        self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
                     }
                 }
             }
@@ -3042,6 +3367,28 @@ impl Controller {
             return Some(Act::Fall { ninja });
         }
         None
+    }
+
+    /// The actions' air steering (`0x00BBF670` / `0x00BC03D0` tails): the
+    /// turn toward the locked target (`0x00B87C60`, 0.3 / 0.3° / 30°) or
+    /// the stick (0.3 / 0.1° / 30°), and the horizontal velocity eased
+    /// toward 0.12 m a frame along the stick (0.9), or toward rest (0.93).
+    fn action_air_steer(&mut self, dir: Option<Vec3>, target_yaw: Option<f32>) {
+        let lock = if self.combat.locked { self.combat.target.map(|t| {
+            let d = t - self.body.pos;
+            d.x.atan2(d.z)
+        }) } else { None };
+        if let Some(t) = lock {
+            self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, 0.005_235_988);
+        } else if let Some(t) = target_yaw {
+            self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
+        }
+        let (goal, k) = match dir {
+            Some(d) => (d * AIR_SPEED, AIR_EASE),
+            None => (Vec3::ZERO, AIR_EASE_REST),
+        };
+        self.air.vel.x = self.air.vel.x * k + goal.x * (1.0 - k);
+        self.air.vel.z = self.air.vel.z * k + goal.z * (1.0 - k);
     }
 
     fn steer_air(&mut self, dir: Option<Vec3>, pad: &PadState, ninja: bool, k: &super::motion::Constants, target_yaw: Option<f32>) {

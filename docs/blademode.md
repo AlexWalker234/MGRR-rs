@@ -102,7 +102,11 @@ Inside it:
   scale by its distance (`0x005CA330`). The lists' feeding is not ported (the port has
   no lock-on parts yet), so neither is Intercept.
 * Not R-00: **HugeCut / HugeHold** (Ripper Mode).
-* Not yet: Landing (with aerial Blade Mode), Chance, Intercept, EventQte (RAY's roof), the
+* **Aerial Blade Mode** *(exe, `docs/re/functions.md`)*: entered from the action jump /
+  fall; `ZangekiReady`'s enter (`0x00BB8000`) marks it (`+0x188`) and zeroes the vertical
+  velocity; Raiden falls with `Pl0000`'s integrator at his time rate; the stance is `0x13E`;
+  touching down with no cut running starts `ZangekiLanding` (0x3F: `0x13F`, then the stance).
+* Not yet: Chance, Intercept, EventQte (RAY's roof), the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's

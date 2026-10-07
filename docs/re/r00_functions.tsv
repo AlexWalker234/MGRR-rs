@@ -3208,7 +3208,7 @@
 0x00A8E9B0	not started	
 0x00A8E9C0	not started	
 0x00A8EB50	not started	
-0x00A8EC30	not started	
+0x00A8EC30	translated	raiden: yaw toward a point
 0x00A8ED10	not started	
 0x00A8EDF0	not started	
 0x00A8EE20	not started	
@@ -3216,7 +3216,7 @@
 0x00A8EE70	not started	
 0x00A8EEA0	not started	
 0x00A8EEB0	not started	
-0x00A8EED0	not started	
+0x00A8EED0	not started	raiden: +0x8D8 setter (meaning not traced)
 0x00A8EEE0	not started	
 0x00A8EF10	not started	
 0x00A8EF30	not started	
@@ -4834,7 +4834,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	partial	raiden: ninja-run button (15 frames with a QTE area not)
+0x00B7A500	partial	raiden: LT held (15 frames with a QTE area not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4852,7 +4852,7 @@
 0x00B7AD20	not started	
 0x00B7AD80	not started	
 0x00B7AD90	not started	
-0x00B7ADE0	not started	raiden: Pl0000 velocity integrator (located)
+0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
 0x00B7B200	not started	
 0x00B7B230	not started	
 0x00B7B270	not started	
@@ -4897,7 +4897,7 @@
 0x00B7DA60	not started	
 0x00B7DAB0	not started	
 0x00B7DF20	not started	
-0x00B7E090	partial	raiden: enter free-run mode
+0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	not started	
 0x00B7E1F0	not started	
 0x00B7E200	not started	
@@ -5118,7 +5118,7 @@
 0x00B82760	not started	
 0x00B82770	not started	
 0x00B827B0	not started	
-0x00B827D0	not started	
+0x00B827D0	translated	raiden: TurnStatePl0010 init
 0x00B82800	not started	
 0x00B82810	not started	
 0x00B82850	not started	
@@ -5322,7 +5322,7 @@
 0x00B86A20	not started	
 0x00B86A90	not started	
 0x00B86B00	not started	
-0x00B86EA0	not started	
+0x00B86EA0	translated	raiden: landing test
 0x00B87070	not started	
 0x00B870C0	not started	
 0x00B87120	not started	
@@ -5334,6 +5334,7 @@
 0x00B87910	not started	
 0x00B87970	not started	
 0x00B87BD0	not started	
+0x00B87C60	translated	raiden: turn goal toward the target
 0x00B87DF0	not started	
 0x00B87F20	not started	
 0x00B87FF0	not started	
@@ -5356,14 +5357,14 @@
 0x00B89850	not started	
 0x00B89A20	not started	
 0x00B89C20	partial	
-0x00B89E20	partial	raiden: free-run mode check
+0x00B89E20	partial	raiden: Blade Mode request (LT) from the actions
 0x00B89F30	not started	
-0x00B89F80	partial	raiden: leave free-run check
+0x00B89F80	partial	raiden: leave Blade Mode check
 0x00B8A040	partial	
-0x00B8A140	partial	raiden: leave free-run mode
+0x00B8A140	partial	raiden: leave Blade Mode
 0x00B8A1D0	not started	
-0x00B8A4C0	not started	
-0x00B8A510	not started	
+0x00B8A4C0	partial	raiden: free-run allowed
+0x00B8A510	partial	raiden: enter free-run mode (action 0x47)
 0x00B8A620	not started	
 0x00B8A670	not started	
 0x00B8A740	not started	
@@ -5585,7 +5586,7 @@
 0x00B953A0	not started	
 0x00B954D0	not started	
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
-0x00B95B30	not started	
+0x00B95B30	not started	raiden: free-run analyzer query (located)
 0x00B95E30	not started	
 0x00B95E80	not started	
 0x00B96B30	not started	
@@ -5714,9 +5715,9 @@
 0x00BB1C90	not started	
 0x00BB1D40	not started	
 0x00BB1E20	not started	
-0x00BB1EB0	not started	
-0x00BB1F30	not started	
-0x00BB1FB0	not started	
+0x00BB1EB0	translated	raiden: TurnStatePl0010 enter
+0x00BB1F30	translated	raiden: TurnStatePl0010 execute
+0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
 0x00BB2030	not started	
 0x00BB2140	not started	
 0x00BB21F0	not started	
@@ -5789,22 +5790,22 @@
 0x00BB6960	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6A70	not started	
 0x00BB6B30	not started	
-0x00BB6C40	not started	
-0x00BB6D20	not started	
-0x00BB6DA0	not started	
+0x00BB6C40	translated	raiden: ZangekiLanding init
+0x00BB6D20	translated	raiden: ZangekiLanding update
+0x00BB6DA0	translated	raiden: ZangekiLanding exit
 0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
 0x00BB7550	partial	Blade Mode
 0x00BB75F0	partial	
-0x00BB8000	not started	
+0x00BB8000	partial	raiden: ZangekiReady enter (air flag part)
 0x00BB8110	partial	Blade Mode
 0x00BB85C0	partial	Blade Mode
 0x00BB8640	not started	
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	not started	
-0x00BB8AE0	not started	
-0x00BB8D00	not started	
-0x00BB8DD0	not started	
+0x00BB8AE0	not started	raiden: parkour request by the analyzer kind (located)
+0x00BB8D00	translated	raiden: free-run move request (dash / idle)
+0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	not started	
 0x00BB90C0	not started	
 0x00BB91F0	not started	
@@ -5819,10 +5820,10 @@
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
 0x00BBB050	not started	
-0x00BBB3A0	not started	
-0x00BBB430	partial	Blade Mode
-0x00BBB500	not started	
-0x00BBB570	not started	
+0x00BBB3A0	translated	raiden: Zangeki landing test
+0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
+0x00BBB500	translated	raiden: Zangeki air landing test
+0x00BBB570	translated	raiden: standing test
 0x00BBB5E0	translated	Blade Mode
 0x00BBBC20	translated	Blade Mode
 0x00BBBEF0	not started	
@@ -5836,7 +5837,7 @@
 0x00BBC710	not started	
 0x00BBC780	not started	
 0x00BBC7F0	not started	
-0x00BBC850	not started	
+0x00BBC850	partial	raiden: air / special stance test
 0x00BBC8F0	not started	
 0x00BBC960	not started	
 0x00BBC9F0	translated	Blade Mode
@@ -5851,12 +5852,12 @@
 0x00BBE290	not started	
 0x00BBED70	not started	
 0x00BBEF10	translated	raiden: walk action 2
-0x00BBF3B0	not started	raiden: jump input (located)
-0x00BBF670	not started	raiden: action jump 4 (located: docs/player.md)
+0x00BBF3B0	partial	raiden: jump input (aerial attacks not)
+0x00BBF670	partial	raiden: action jump 4 (action 5 variant not)
 0x00BC0180	not started	
-0x00BC02D0	not started	
-0x00BC03D0	not started	raiden: fall action 0xB (located)
-0x00BC0630	not started	raiden: landing action 0xC (located)
+0x00BC02D0	partial	raiden: fall input (aerial attacks not)
+0x00BC03D0	partial	raiden: fall action 0xB (long-fall re-jump not)
+0x00BC0630	translated	raiden: landing action 0xC
 0x00BC15F0	not started	
 0x00BC1D10	not started	
 0x00BC27A0	partial	
@@ -5916,7 +5917,7 @@
 0x00BCC570	translated	
 0x00BCC5F0	not started	
 0x00BCC900	not started	
-0x00BCCAD0	not started	
+0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	not started	
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	not started	
@@ -5956,11 +5957,11 @@
 0x00BD5D10	not started	
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
-0x00BD6370	not started	
+0x00BD6370	partial	raiden: stance unit (air 0x13E)
 0x00BD6530	not started	
 0x00BD6680	not started	
 0x00BD6860	partial	Blade Mode
-0x00BD6CA0	partial	Blade Mode: move request (0x00BBB570 test not traced)
+0x00BD6CA0	partial	raiden: ZangekiMove request (air test)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	not started	
@@ -6194,7 +6195,7 @@
 0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
 0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
-0x00C0F180	not started	raiden: landing input (located)
+0x00C0F180	partial	raiden: landing input
 0x00C0F330	not started	
 0x00C0F520	not started	
 0x00C0F6D0	not started	

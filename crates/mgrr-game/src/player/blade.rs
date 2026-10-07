@@ -63,6 +63,11 @@ pub mod anim {
     /// `8030` (`0xEF`), 361 frames, frame = the angle in degrees.
     pub const HOLD_NEAR: u32 = 0x527;
     pub const HOLD_FAR: u32 = 0xEF;
+    /// In the air (context `+0x188`): the stance `0x13E` `8A02`
+    /// (`0x00BD6370` / `0x00BD6680`) and the landing `0x13F` `8A03`
+    /// (`ZangekiLanding` `0x00BB6C40`).
+    pub const AIR_IDLE: u32 = 0x13E;
+    pub const AIR_LANDING: u32 = 0x13F;
 }
 
 /// Horizontal cuts (light attack), `+0x318` (`0x00BF1210`), degrees.
@@ -276,6 +281,9 @@ pub enum Phase {
     /// No cuts until Blade Mode ends (`ZangekiForbid`, 0x35: its functions
     /// are the base node's; the motion of the moment plays on).
     Forbid,
+    /// Touching down from aerial Blade Mode (`ZangekiLanding`, 0x3F:
+    /// `0x00BB6C40` / `0x00BB6D20` / `0x00BB6DA0`).
+    Landing,
     /// A cut (`ZangekiYoko` 0x46 / `Tate` 0x45 / `Cut` 0x31) along the
     /// screen line.
     Slash { kind: SlashKind, line: (Vec2, Vec2), cut_done: bool },
@@ -294,6 +302,13 @@ pub enum SlashKind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Blade {
     pub phase: Phase,
+    /// Entered in the air (context `+0x188`, set by `ZangekiReady`'s enter
+    /// `0x00BB8000` when the proxy is off the ground; cleared by the
+    /// landing's exit).
+    pub air: bool,
+    /// The landing test of this frame (`+0x3C4`, `0x00BBB500` →
+    /// `0x00BBB3A0` → `0x00B86EA0`).
+    pub landed: bool,
     pub mode: SlowMode,
     /// Next entries of the angle lists (`+0x308` / `+0x30C`).
     pub yoko: usize,
@@ -441,6 +456,8 @@ impl Blade {
             move_latch: None,
             move_delta: Vec3::ZERO,
             forbid: false,
+            air: false,
+            landed: false,
         }
     }
 

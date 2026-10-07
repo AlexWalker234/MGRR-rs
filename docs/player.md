@@ -133,10 +133,11 @@ blade (as in the game).
 
 **Walk and run** *(exe)*: outside the ninja run Raiden's ground movement is
 `Pl0000` actions, not the state machine: the state machine (`StateMachineFactoryPl0010`)
-is the *free-run* mode, entered from any action's input handler while the ninja-run
-button is held (`0x00B89E20` → `0x00B7E090`: action `0x45`, machine state `0x44`;
-`0x00B7A500`: held, or held 15 frames while a QTE area `+0xF4C` / `+0xF58` is up) and
-left by `0x00B89F80` / `0x00B8A140`. Its Walk / Run states (`0x00BB2550`, `0x00BB0D60`)
+runs the free-run mode (action `0x47`, entered by `0x00B8A510` when `Pl0000` vtable
+`+0x3EC` = `0x00B8A4C0` allows it: machine states Global `0xF` + Body 8; RT) and Blade
+Mode (action `0x45`, state `0x44` Zangeki, entered by `0x00B7E090` when `0x00B89E20`
+sees LT held — `0x00B7A500`: held, or held 15 frames while a QTE area `+0xF4C` / `+0xF58`
+is up — and left by `0x00B89F80` / `0x00B8A140`). Its Walk / Run states (`0x00BB2550`, `0x00BB0D60`)
 always play the drawn units. The actions: idle (`0x00C0EB60`) starts a walk past 300
 (90000) and a run past 900 (810000; phase flags 7 / `0x1B` keep it a walk, `0x21` blocks
 both); the walk (`0x00C0ED60`) goes on past 250 (62500) and becomes a run past 900;
@@ -171,6 +172,18 @@ blade at once. The port deflects rifle rounds in `Act::NinjaRun` (`gun.rs`) and 
 machine (`Controller::ninja_deflect`); the record-type filter and the attacker callback
 are not ported (*inferred* which shots).
 
+**Turn** *(exe, `TurnStatePl0010` 0x29: init `0x00B827D0`, enter `0x00BB1EB0`, execute
+`0x00BB1F30`, update `0x00BCCAD0`, exit `0x00BB1FB0`; requested by `0x00BB8DD0`)*: in the
+free-run Idle with the stick and RT, when the stick points 45° or more off the facing,
+the turn (priority 75, over the ninja run's 25) snaps the facing to the stick
+(`+0x94` = context `+0x74`) for one frame without a motion; the next frame the parkour
+check and the move request (ninja run / idle) run. The port holds Idle that frame.
+
+**Wall-ahead landing `0x6F`** *(located, not ported)*: `LandingStatePl0010`'s enter takes
+`0x6F` for a hard landing when the free-run analyzer (`FreeRunActivity`, the query set up
+by `0x00B95B30`) reports a wall within 3.5 m (`+0x4254` / `+0x4250`, or the analyzer
+record `+0x4268 +0x544` / `+0x548`); it needs the analyzer, which is not ported.
+
 **Free fall** *(exe, `FreeFallStatePl0010` enter `0x00BAA6C0`, update `0x00BAA8A0`,
 ground check `0x00BAA9A0`)*: `0x75` `0032`, with the stick and the ninja-run button
 `0x73` `6022` (`0x74` after `0xC6`), blended over 7 frames (`DAT_016A2400`); when the
@@ -178,22 +191,30 @@ playing motion's `cancelToFreeFall` is 0 it plays on and the fall's unit starts 
 ends (or at once out of a ninja-run blend node). Landing when `GroundTest` hits
 within 0.36 m (`DAT_01640A9C`) or the proxy stands.
 
-**The action jump** *(exe, located, not translated)*: without the ninja-run button
-Raiden jumps with `Pl0000` action 4 (`0x00BBF670`, request `0x00B94500`, input
-`0x00BBF3B0`), not `JumpStatePl0010`: take-off `0x5C` `0030` (blend 2), then `0x5F`
-`0031` with a velocity (`+0x890`): 0.12 m a frame along the stick (`DAT_0163CFA0`),
-up `0.03` a frame plus `0.03` a frame (`+0x920`) while the button is held, for at most
-7 frames and at least 4 (`+0x924` = 7, released below 3 stops it); every frame Pl0000's
-integrator (`0x00B7ADE0`, vtable `+0x33C` gate) takes `+0x8A8` = 0.01 a frame off the
-rise (clamped at 0 at the apex), then falls by `(vy − 0.01·dt)·0.999^dt` (`·0.05` and
-`0.99^dt` during the hang `+0x3BC8`); air steering eases toward the stick ×0.9 a frame
-(×0.93 toward 0 without it). Its end requests the fall action `0xB` (`0x00BC03D0`, unit
-`0x75` `0032`), which lands into action `0xC` (`0x00BC0630`): `0x67` `0033`; `0x6D`
-`0034` (long cancel) when the landing speed `+0x2C60` ≤ −0.32 m a frame; `0x66` `0036`
-running past 900 (then the run without blend, `+0x9A4`); `0x6F` `0035` at ≤ −0.9;
-drawn `0x77`..`0x7A` (`0240`..`0243`); blend 3; EST 15. The port still jumps with the
-free-run jump state for both (whether the engine adds `0031`'s root lift on top of the
-action's velocity was not traced).
+**The action jump, fall and landing** *(exe, `controller.rs` `ActionAir`)*: without the
+ninja-run button Raiden jumps with `Pl0000` action 4 (`0x00BBF670`, requested by
+`0x00B94500`, input `0x00BBF3B0`), not `JumpStatePl0010`. The blade goes into the sheath
+at the take-off (`+0xB74` = 1; a retail capture shows the same). Take-off `0x5C` `0030`
+(blend 2), then `0x5F` `0031` with the velocity `+0x890` (metres a frame): 0.12 along the
+stick, up 0.03 plus 0.03 a frame while the button is held, for at most 7 frames and at
+least 4 (`+0x924`; released with fewer than 3 left stops it). Every frame `Pl0000`'s
+integrator (`0x00B7ADE0`) takes 0.01 off a rise (0 at the apex) and makes a descent
+`(vy − 0.01)·0.999`; the steering eases x / z toward 0.12 along the stick ×0.9 a frame
+(×0.93 toward rest); the turn faces the locked target (`0x00B87C60`) or the stick. The
+velocity goes to the character proxy (`0x008E0C00`), which adds its own gravity for the
+frame; the motion's root displacement goes through the motion accumulator as in every
+state — `0x5F` is played with the same map flags (`0x8000000`, Y / Z ease off clear) here
+and in `JumpStatePl0010`, so `0031`'s root lift applies in both (the jump peaks near
+2.7 m with the button held; the airtime, about 0.65 s, matches a retail capture within
+its frame rate). The landing test (`0x00B86EA0`: descending and the proxy standing or its
+sweep hitting) runs past step 2 when not rising and starts the landing action `0xC`
+(`0x00BC0630`): `0x67` `0033`, `0x6D` `0034` at ≤ −0.32 m a frame, `0x66` `0036` with the
+stick past 900 (then the run without its start), `0x6F` `0035` at ≤ −0.9, the drawn
+variants `0x77`..`0x7A`; blend 3; EST 15; its input (`0x00C0F180`) walks / runs at the
+move-cancel window. Walking off a ledge, the input handlers start the fall action `0xB`
+(`0x00BC03D0`: `0x75` `0032` over 12 frames, descent clamped at 1 m a frame) after 20
+frames off the ground. Not ported: aerial attacks (`0x00B86B00`, after 7 frames in the
+air), the long-fall re-jump (`+0x2C5C`), the apex hang `+0x3BC8`, actions 5 / `0xD` / `0xE`.
 
 **Turning** *(exe)*: the player's turn (`Pl0000` vtable +0x308,
 `Pl0000_turnToward` `0x00A984B0`, called from `Pl0000_applyTurn` `0x00B8A370` toward the target
