@@ -3657,3 +3657,272 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A1FFE0` | documented | address of the current entry (`+0xBF0` × 12 + 0x1E90) |
 
 <!-- ray-dc end -->
+
+<!-- engine-pass:begin -->
+
+## Engine runtime decompile-first pass (`0x00E80000`–`0x00FE0000`, 2026-10-07)
+
+Status `documented`: read and described here, not ported. `replaced`: a container / string / CRT / D3D9 / middleware wrapper
+whose job the port does with Rust std, wgpu / Bevy or its own loaders (listed so the count is complete). Addresses are
+functions unless named `DAT_`; `+0xNN` are fields of `this` unless named. "(inferred)" marks names or purposes not proven
+by the exe.
+
+### `0x00E86520`–`0x00E9D2C0`: text / BXM archives, ObjReadSystem, FileReadWork
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E86520` | index of a `(kind, id)` pair in a table (records of 100 bytes at `+4 → +0x50`, count `+0x58`) | kind `0x7F0000` returns the id itself (low 16 bits); not found → −1 |
+| `0x00E91360`, `0x00E913A0`, `0x00E913D0`, `0x00E91810` | the `sys::String` heap (0x4CC20 bytes, flag `DAT_01DDA6A0`): create, alloc (align 4), free, destroy | replaced |
+| `0x00E91420` | `sys::InputBxmArchive` open: bind the data, push the root element on the element stack (`+0x5C`), current child −1 | |
+| `0x00E916F0`, `0x00E91740`, `0x00E98A40` | `sys::InputBxmArchive` ctor / dtor / deleting dtor (with an `InputTextArchive<char const*,32>` at `+8`, a `cXmlBinary` at `+0x3C`, a `DynamicArray<cXml::ELEM>` stack at `+0x5C`) | replaced (the port's BXM reader `mgrr-formats`) |
+| `0x00E91830` | archive slot 4 "enter child by name": scans the current element's children (resuming after the remembered one `+0x70`) for a tag name equal to the requested name, pushes it and loads its text into the text reader | replaced |
+| `0x00E919B0` | archive slot 5 "leave": pops the element stack, remembers the child left, reloads the parent's text | replaced |
+| `0x00E92D60` | text cursor has more (pos ≠ end and no error) | replaced |
+| `0x00E96830` | read a token from a text stream into a sink: when it starts with the quote char, copy up to the matching quote (Shift-JIS lead bytes `0x81..0x9F` / `0xE0..0xEF` copy their trail byte, `\` escapes the next byte); otherwise copy to the end | replaced |
+| `0x00E97CB0`, `0x00E97CC0` | archive slots 1 / 3: return 0 | replaced |
+| `0x00E97D60`, `0x00E97D70`, `0x00E97D80`, `0x00E97D90`, `0x00E97DA0`, `0x00E97DB0`, `0x00E97DC0`, `0x00E97DD0`, `0x00E97DE0`, `0x00E97E50`, `0x00E97E80`, `0x00E91320` | archive slots 6..16 / 29: forward to the text reader at `+8` (slots 14 / 15 write `0xFC` on success) | replaced |
+| `0x00E97EF0` | `std::string::assign(ptr, len)` (handles self-assign; "string too long") | replaced |
+| `0x00E98BB0`, `0x00E98C40`, `0x00E98CD0` | text reader: skip spaces, parse a number (`0x00EA36D0` int / `0x00EA3A20` float), require a space or the end after it | replaced |
+| `0x00E9C100`, `0x00E9C110` | set / clear bits of `+0x80` (the ObjReadSystem pause mask) | |
+| `0x00E9C120` | copy a name lower-cased into a 32-byte zero-padded key | |
+| `0x00E9C170` | 32-byte key equality | |
+| `0x00E9C520`, `0x00E9CDC0` | ObjReadSystem work: unregister / register the loaded data with the resource system (`0x00DE3530`, `0x00932820` / `0x00932810`, the 0x1C-byte `+8/+0x14/+0x18` record), bit 31 of `+4` = registered | warnings `DAT_016D1C20` / `016D1BDC` / `016D1DD0` / `016D1D90` when the work's flags are wrong |
+| `0x00E9C5E0`, `0x00E9CE80` | `ObjReadSystem::Work` slots 3 / 2: a file of the work finished / was released: clear the matching handle (`+0xC` or `+0x10`, flags `4` / `8`, `0x00DE3570(0, 0 or 1)`); slot 3 deletes the work when both are gone | |
+| `0x00E9C7B0` | load watchdog: while any work in state 1 has flag 4, count frames `+0x84`; after 90 frames flag the highest-priority (`+0x48`) loading work with bit 8 (= read it first, inferred), subtract 30 and log once (`DAT_016D1CAC`); otherwise clear bit 8 everywhere | |
+| `0x00E9C8F0`, `0x00E9C940` | find a live work (state `+0x4C` ≠ 0) by name key / by id `+0x28` | |
+| `0x00E9CBC0`, `0x00E9CC50` | file work "attach" / "detach" (bit 2 of `+0x3C`): for kinds 1..3 load / release the data (`0x00DE4420` / `0x00DE48A0` + `0x00F4B4E0` effect release), notify the listener `+0x58` (slot 1 / 2), register with `0x00932660` / `0x009326B0` | |
+| `0x00E9CD30`, `0x00E9CEE0` | pools: 0x200 `ObjReadSystemWork` (0x24 bytes), 0x400 `FileReadWork` (0x5C bytes) + 0x400 list; clears the counters `+0x7C..+0x9C` | |
+| `0x00E9CF60` | "id not loading": false while the work of that id is in state 1..5, 8 or 9 | used by the stage / enemy loaders |
+| `0x00E9D0B0` | data of a loaded work (state 6) by id, else 0 | |
+| `0x00E9D120` | per frame: the watchdog unless paused (`+0x80` ≠ 0 → clear bit 8 and the counters) | |
+| `0x00E9D1E0` | file work finish: with data (`+0x40` / `+0x44` > 0 and not flag 1) attach and go to state 6 once `0x00DEBC80` reports ready; else state 4 | |
+| `0x00E9D2C0` | ObjReadSystem work ready: its file (`+0xC`) is not loading and, with flag 1, its second id `+0x10` neither | |
+
+#### ObjReadSystem file works (`0x00E9D3C0`–`0x00E9FBD0`)
+
+A file work (0x5C bytes, `0x00E9F7A0`) has `+4` kind (3 = object data, 5 / 7 others), `+8` the 32-byte lower-case name key,
+`+0x28` id (a running counter `+0x7C` of the system, never 0), `+0x30` data, `+0x34` size, `+0x38` archive, `+0x3C` flags
+(1 = released, 2 = attached, 4 = alloc failed, 8 = forced reload, 0x10 = keep, 0x20 = second heap), `+0x40` / `+0x44` the
+two reference counts, `+0x48` frames idle, `+0x4C` state, `+0x50` wait frames, `+0x54` priority (+1 for kind 5, −1 for 7),
+`+0x58` listener. The system singleton keeps the works at `+0x6C` (count `+0x74`; also `DAT_01DDA8AC` / `DAT_01DDA8B4`).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E9D3C0` | `ObjReadSystem::Work` slot 1 "file loaded": store the data of the matching handle (`+0x1C` / `+0x20`, flag 4 / 8) and register (`0x00E9CDC0`) | |
+| `0x00E9D660`, `0x00E9D6A0` | add / drop a reference (`+0x40`) by id (state 0 → 1 on add); warnings on unknown ids / underflow | |
+| `0x00E9D710`, `0x00E9D7A0` | add / drop the second reference (`+0x44`) | |
+| `0x00E9D860` | clear the listener of a work when it is the given one | |
+| `0x00E9D9A0` | free a work's data (detach first), reset counts and state 0 | |
+| `0x00E9DA20`, `0x00E9FAC0`, `0x00E9F380` | `ObjReadSystem::Work` dtor / deleting dtor; `FileRead::Listener` deleting dtor | |
+| `0x00E9DAA0`, `0x00E9DBC0` | release an object work's file (and its second file with flag 1) / a file by name | |
+| `0x00E9DF40` | request a file: a live work of the same name must have the same kind / archive / listener (else a warning); else a new work (kind 6 → 7) with a new id | |
+| `0x00E9E0A0` | state 1 "allocate": nothing referenced → free; after the wait, look the size up (`0x00DEB980`, missing → state 7 with a warning) and allocate it (alignment 0x1000); out of memory → flag 4, retry in 60 frames | |
+| `0x00E9E170` | state 2 "start read": after the wait, `0x00DEC420(data, size, name, priority)`; failure → retry in 60 frames | |
+| `0x00E9E260` | state 9 "re-check": forced reload (flag 8) → free and back to state 1; referenced → state 6; else free | |
+| `0x00E9E570` | request + add a reference, returns the id | used by the stage / object loaders |
+| `0x00E9E630` | work state machine: 1 allocate, 2 start, 3 finish (`0x00E9D1E0`), 4 cancel (`0x00DEBC30`) → 5 wait for the cancel, 6 loaded (stays while referenced; flag 8 → 8), 7 failed (free once unreferenced), 8 → 9 re-check | |
+| `0x00E9E750`, `0x00E9F150`, `0x00E9FA60`, `0x00E9FBD0` | system teardown: delete every object work; free every file work (listener slot 3 told) | |
+| `0x00E9E780`, `0x00E9E7C0`, `0x00E9E810`, `0x00E9E8F0`, `0x00E9E9D0`, `0x00E9EA80` | by object id (a list of object works in the `DAT_01DDA8E8` pool): release; ready (`0x00E9D2C0`); loaded (flag 4, and 8 when it has two files); its data pair `+0x14` / `+0x18`; add / drop the second reference of its files | |
+| `0x00E9EB50`, `0x00E9EEB0`, `0x00E9EBB0` | find or create the object work of an object id, then request its files: the main file (`0x009FE180` name, `0x009327D0` archive) and, unless flag 2, the second file of the same object if it exists (`0x00DEC390`; flag 1 when it does) | |
+| `0x00E9EFB0`, `0x00E9F140` | per frame: step every file work (drop the forced-reload flag while the second count is held; count idle frames of loaded unreferenced kind-3 works), delete works back in state 0; then the watchdog | |
+| `0x00E9F4A0` | pointer array allocation (n × 4 bytes, align 0x20) | replaced |
+| `0x00E9F5E0`, `0x00E9F7A0` | `ObjReadSystem::Work` / file work constructors | |
+| `0x00E9FD40` | start the sound streaming file system (`"sound_stream"`, 2 slots) | |
+| `0x00E9FD70` | file system shutdown thunk (`0x00DEBB00` + CRT cleanup) | |
+
+#### Current camera matrices, CRC, number parsing (`0x00E9FE60`–`0x00EA1CD0`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00E9FE60` | the current camera's (`DAT_01BEB8C0`) plane `+0x2D0` | |
+| `0x00E9FE70`, `0x00E9FEB0`, `0x00E9FED0`, `0x00E9FEF0`, `0x00E9FF30`, `0x00E9FF50` | the current camera's matrices `+0x1B0` / `+0x1C0` / `+0x1D0` / `+0x1E0` (rows of one matrix, inferred) / `+0x130` / `+0xF0`; without a camera they return small constant addresses (a compiled-in null-object offset) | used by the effect renderer (`0x00F416F0`, `0x00F43BB0`, …) |
+| `0x00EA0A50`, `0x00EA0A60` | empty | |
+| `0x00EA10E0`, `0x00EA1210` | CRC-32 (table `DAT_016D23B8`, init / final inversion) of a buffer; null → 0 | replaced (name hashes in `mgrr-formats`) |
+| `0x00EA1CD0` | decimal digits → 64-bit integer | replaced |
+
+#### Number parsing, effect controller, DOF / filter blends, exposure, clipping (`0x00EA1DD0`–`0x00EB1C20`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00EA1DD0`, `0x00EA3680`, `0x00EA36D0`, `0x00EA3A20`, `0x00EA77B0` | text → number: hex digits; `0x` hex; signed decimal; float through `atof` (sign, digits, one `.`); span of chars from a set | replaced |
+| `0x00EA9E60` | set `+0x10` = 1 and the vector `+0x14..+0x1C` | callers `0x00A6F120`, `0x00ACC6E0` |
+| `0x00EA9EB0` | clear `+0x68` | |
+| `0x00EA9EC0`, `0x00EA9F00`, `0x00EA9FC0` | read the two optional vec4s `+0xB0` / `+0xC0` (valid with bit 7 of `+0x68`); clear them and the `+0x10` flag | |
+| `0x00EAA060` | `cEspControler` ctor: list `+0x98` empty, count `+0xA4`, magic `+0x9C` (0xDEEDBEEF → 0xABCDABCD once its lock `0x00DD7240` exists) | see `docs/fx.md` "Owner stops" |
+| `0x00EAA260` | add an effect object to the controller's list (push front `+0x98`, count `+0xA4` +1) under the lock | |
+| `0x00EAA5B0`, `0x00EAA6E0`, `0x00EAA750` | stop by EST id / all except movement flag 0x8000 / all: `0x00EDBE30(delay, fade)` on every live object (flags `+0x30` without `0xC0000000`) | `docs/fx.md` |
+| `0x00EAA7B0` | store five values `+0x10..+0x20` and apply them to every live object (`0x00ED4CA0`) | |
+| `0x00EAA840` | detach every object (`+0x84`, `+0x3B8`, links cleared), list emptied | `docs/fx.md` |
+| `0x00EAA8C0` | kill all: each object (all, or with 0 only those without `+0x38` flag 0x400000 unless the controller kind `+0x24` is 6) gets flag bit 31, its slot 3 (kill) and bit 27 | |
+| `0x00EAA9B0`, `0x00EAAB00`, `0x00EAAD60` | `cEspControler` dtor (kill all, detach, free the lock; warning on a bad magic) / `EspControllerHitStrip` dtor / deleting dtor | |
+| `0x00EAABC0`, `0x00EAAC50` | the controller's lock: a 64-bit spin / reader count with an optional critical section (`+8`, used when `+0x20` ≠ 0) | replaced |
+| `0x00EAB070`, `0x00EAF7D0` | empty / returns its argument | |
+| `0x00EAB260`, `0x00EB0300` | DOF block blend start: three sets of 10 floats (`+0x30`, `+0x58`, `+0x80`) step toward the targets (`+0x160..`) over `+0x284` frames (10, or 1 with time 0); `0x00EB0300` copies the new source sets (`src+0xC/+0x34/+0x5C`) and the 0x21-word block to `+0x154`, the rate `+0x298` | defaults `0x00A1EBC0` |
+| `0x00EAB330` | DOF blend step: rate `+0x298` > 0 → add step × rate × 10; else linear steps until the frame count `+0x284` runs out (−1 per frame), then snap to the targets and copy the 0x21-word block into `+0x1D8` and `+0xD0` | |
+| `0x00EAB5E0` | DOF set choice by the value `0x00E773A0(DAT_01BE5540)` (inferred: the camera's focus distance): set 0 when above `+0x50` (and `+0x50` ≠ `+0x54`), set 1 when above `+0x78`; lerp of that set's five values from its near to its far end (t clamped to 1) into `+0x25C..+0x26C`; none → copy set 0 | |
+| `0x00EB0210` | per frame with the event graphic mode (`0x00E6B900` = 3): DOF step and choice | |
+| `0x00EB0450` | clear `+0x2AC` | |
+| `0x00EAC200` | filter Work lerp `a + (b − a) t`: the byte pairs (count `+0x10`, warning when the counts differ), floats `+0x30..+0x7C` and `+0x90..+0x9C`, 16 records of 0x80 bytes from `+0xA0` (10 floats each), `+0x8A0..+0x8C0` | used by `0x00EB5760` |
+| `0x00EAC880` | tone-curve texture: 256 values clamped to 0..1 → grey RGBA8 (×255, alpha 255), written into the other of two textures (`+0x20` flips) | |
+| `0x00EACE00` | eye adaptation: `+0x4438 += (target − it) × +0x2E78`, clamped to [`+0x2E6C`, `+0x2E70`] | |
+| `0x00EACEB0` | reset 16 colour multipliers `+0x480..` to 1 (under the lock `+0x590`) | |
+| `0x00EADF00` | screen-quad matrices: scale by the target / screen size, flip y, half-texel offset when asked | D3DX |
+| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): read the 1-pixel luminance target (`0x00F97440`), luma = 0.1145 B + 0.5866 G + (R weight, an f64 not decoded) × `DAT_018D5DF4`, feed the eye adaptation; `DAT_01EDD5F0` = 1 | |
+| `0x00EAF160` | clip a polygon (vec4 vertices) against a plane `n·p + d > 0` (Sutherland–Hodgman); warning when it grows past n + 1 | |
+| `0x00EAF5E0`, `0x00EAF630`, `0x00EAF660` | graphics device: create (`0x00FA6050` with width, height, mode) + the device wrapper; per frame `0x00F9D030`; release | replaced (wgpu) |
+| `0x00EB1C20` | the first shape (0x60-byte entries, `0x00D900C0`) containing a point among 8 area lists | filter / fog areas (`0x00EB5760`, `0x00A381F0`) |
+
+#### Sun direction, filter constants, visible-quad pass, screen fades, tone curve, copy shaders (`0x00EB1EB0`–`0x00EB6BA0`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00EB1EB0`, `0x00EB1FB0` | GAD light direction: with `+0x61C` the current light's position (`0x00A1FFE0`, w 0); else from the polar / azimuth angles: x = sin p · sin a, z = sin p · cos a, y = cos p (`0x00FDEE60` sin, `0x00FDED30` cos) into `+0x5D0..+0x5D8` | from `0x00A45590` |
+| `0x00EB22A0` | write PS constants c189 / c190 (`0xBD` / `0xBE`) when they changed (cache `DAT_01F132A0` / `DAT_01F132B0`) | final filter `0x00A20B10` |
+| `0x00EB2340` | bind the filter's extra texture: none while `DAT_01EDD5DC` < 12, else `DAT_01EDD5D8 + 0x210` | |
+| `0x00EB2470` | `cFilterShaderZCullReload` slot 1: six constant handles −1, reload | |
+| `0x00EB2490` | visible-quad pass (from the light step `0x00A4B080`): every 4-vertex quad of the 8 registered lists (`DAT_01DDAA90`, 0x18-byte entries with an optional matrix; registered by `0x00EAF360` / `0x00EAF450`) is transformed, clipped against the camera's near plane (`+0x1B0` direction, `+0x344` offset) and four frustum planes (`+0x2E0..+0x31C` × `DAT_016C4358`, `0x00EAF160`), projected (`0x00DA3980`) and ranked by screen area (top 12); quads hidden behind a larger nearer one (every vertex inside its fan with a depth test) are dropped; the survivors (≤ 8) are cut at the near plane (0–4 vertices in front) into `DAT_01EDD2A8` (count `DAT_01DDAB50`) | purpose inferred (portal / window quads read back by `0x00A4B080`) |
+| `0x00EB3850` | `{0, 0, 0, 1}` | |
+| `0x00EB3F70`, `0x00EB3FE0` | GAD set lookup: of 6 loaded sets (stride 0x388, id first) the one with this id whose slot n exists → handle set × 0x100 + n (warnings on −1 / missing) / the slot's 7-word record | `0x00A381F0`, `0x00EB9FC0` |
+| `0x00EB4040` | screen fades (list `+0x7C..+0x80`): colour lerp from the start RGBA bytes (`+0xC..+0xF`) to the end (`+0x10..+0x13`) by frame / (frames − 1), or 1 − `+0x1C` with flag 2; a full-screen quad (draw type 5) with that ARGB and the entry's blend (`+0x20` / `+0x24`, `0x009327A0`); alpha 0 draws nothing | |
+| `0x00EB4300`, `0x00EB4340` | fade by id running (frames left or flag 1) / done (not found or no frames left) | ~40 callers (events, menus) |
+| `0x00EB4790` | tone curve: the filter Work's control points (byte pairs, count `+0x10`) shifted by the exposure term `(lum − +0x8A4) × +0x8A8` (off with `DAT_01BEA080 & 0x2000`), end points (261, 256) or, in the `+0x8A0` = 0.5 mode, (143, 143) and (261, 266); two 18-point splines (`StaticSpline<float,18>`, `0x009D2F00`) sampled into 256 values 0..1 with a slope factor `1 − term × 0.005` (≥ 0.98) | from `0x00EB50C0` |
+| `0x00EB5CF0` | filter Work blend start: weight `+0x442C`, both Works prepared (`0x00EC3380`), timer `+0x4424` = 0 over `+0x4428` = 10 frames | |
+| `0x00EB69B0`, `0x00EB6BA0` | copy-texture shader set-ups (`FilterShaderCopyTex.pso/.vso`; `g_WorldViewProjMatrix`, `g_MatrialColor`, `g_Sampler[0]`), sampler state linear / clamp bits | replaced (wgpu) |
+| `0x00EB6A70` | sampler filter choice (point / linear) for the copy shader | replaced |
+
+#### Filter shader objects, filter quads, back-buffer copy, filter Work copy (`0x00EB6C40`–`0x00EC49B0`)
+
+The `cFilterShader*` classes wrap one D3D9 shader pair each; slot 1 ("reset") sets every constant / sampler handle to −1
+(sampler state words to `0x1111111`) and reloads (`0x00F9E620`); the set-ups look the named constants up. The port's
+post chain does this with wgpu (`docs/re/shaders.md` "Post chain"), so these are `replaced`.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00EB6C40`, `0x00EB6E20` | filter shader 00 set-up: `g_WorldViewProjMatrix`, `g_Brightness`, `g_MulColor`, `g_AddColor`, `g_Saido`, `g_BloomColor`, `g_Sampler[0..1]`, `ColorTableTexture[0]` (point, clamp), and the noise variant's `NoiseTexture` (wrap) | replaced |
+| `0x00EB7310` | `FilterShaderCopyTex` set-up (as `0x00EB69B0`) | replaced |
+| `0x00EB76A0` | filter quad draw (`0x00A3AB10`, `0x00A20B10`, …; with `DAT_01EDAB78`): blend mode 0 off, 1 SRCALPHA / INVSRCALPHA, 2 SRCALPHA / ONE, 3 ONE / ONE, 4 DESTCOLOR / INVSRCALPHA (inferred from the D3DBLEND numbers); z off; the quad matrix (`0x00EADF00`) × the caller's; colour; shader 0 copy, 1 copy-alpha (`DAT_01EDCD80`), 2 colour with alpha from the colour (PS c185); the states restored after | |
+| `0x00EB9070` | copy the frame into a target: same size → `StretchRect` (`0x00FA17A0`); else via the back buffer `DAT_01B83C00` and a copy quad, optionally a second alpha-blended pass; then the default 0..65535 depth matrix | |
+| `0x00EBA270` | GAD set record by handle (set = low byte, slot = bits 8..23) | |
+| `0x00EBBF70`, `0x00EC3660`, `0x00EC3240`, `0x00EC3B70` | `FactoryFixed` pool (0x28-byte items): allocate n × 12 bytes, chain the free list; delete every item | replaced |
+| `0x00EBDA80`, `0x00EBDB30`, `0x00EBF550`, `0x00EBF700`, `0x00EBF960`, `0x00EBFBE0`, `0x00EBFDA0`, `0x00EBFF40`, `0x00EC00D0`, `0x00EC0340`, `0x00EC0580`, `0x00EC06D0`, `0x00EC0820`, `0x00EC0AA0`, `0x00EC0BC0`, `0x00EC1030`, `0x00EC1070`, `0x00EC11E0`, `0x00EC1310`, `0x00EC1450`, `0x00EC16B0`, `0x00EC17F0`, `0x00EC1920`, `0x00EC1E40` | slot 1 "reset" of `cFilterShader10` (and 0x00EC4060's), `Oculus`, `00`, `01` / `02`, `03`, `04`, `05`, `06`, `07`, `08`, `09`, `09_Sub`, `09_Sub2`, `10`, `CopyTex` / `CopyTexAlp`, `Gather`, `GatherNoise` base, `ZCopy`, `ZConversion`, `ZLinearConversion`, `Movie`, `2xAAResolve` / `Rot90`, `ZTurn`, `GatherNoise` | replaced |
+| `0x00EBDCC0` | screen-fade list tick: running entries count down (`+0x14`); finished ones without the hold flag 1 go back to the free list | |
+| `0x00EC1A50` | screen-fade manager teardown (delete items, free the pool) | |
+| `0x00EC24A0` | copy of a 0xC0-byte ranked-quad record (`0x00EB2490`) | |
+| `0x00EC3220` | `Spline<float>` deleting dtor | replaced |
+| `0x00EC3380` | filter Work copy: header (5 words, 8 shorts), floats `+0x30..+0x9C`, 16 records of 0x80 bytes, `+0x8A0..+0x8C8`, 0x54 trailing words | |
+| `0x00EC4720` | effect resource: attach the pack data and read its `header.bxm` (`0x00DE3D80`, `0x00E062B0`) | from `0x00F4B9A0` |
+| `0x00EC4790` | empty | |
+| `0x00EC49B0` | register 22 shader descriptors (`DAT_016D9180..9478`, `0x00F9F050`), then `0x009CE370` | replaced |
+
+#### Effect system: registration, light requests, pack sub-files, object stop, manager (`0x00EC4BA0`–`0x00F44C80`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00EC4BA0` | free the 22 shader descriptors (`0x00F9CB70`) after `0x009CE380` | replaced |
+| `0x00EC6040` | effect class registration at boot: ~190 `0x00F80F10` calls (one per `esp*` class / factory id), the model-data pool (`0x00F5C430`) and `0x00F5B4B0` | the factory tables of `docs/fx.md` |
+| `0x00EC6FF0` | effect light requests of the frame: each 0x60-byte record (count `+0x3000`) runs its kind's handler (`PTR_016D6E94[kind]`) | with `0x00A4D630` true |
+| `0x00EC9740` | handler: a point light (`0x00A382A0`: position, colour `+0x30..+0x38`, range `+0x40`, flags, a `cLightApplyScale` with `+0x48..+0x5C`) | effect type 8 → light manager (`docs/re/lights.md` step 4) |
+| `0x00EC75E0`, `0x00EC7600` | effect pack resource ctor / dtor (two file slots, id 0xFFF, a `cXmlBinary`) | |
+| `0x00EC7630` | pointer inside either of the pack's two files | |
+| `0x00EC7680`, `0x00EC77E0`, `0x00EC78F0`, `0x00EC7A30` | pack sub-file lookups through its `header.bxm` (element by index, then an attribute): a random variant of a list (`0x00FDDCCC(0, 1000)`, table `DAT_016D4768`); a texture `<hex>.wtb` (file 1); a texture pair `.wta` (file 0) / `.wtp` (file 1); a model pair `<hex×4>.dat` / `.dtt` | from `0x00F498F0`, `0x00F4B160`, `0x00F4B330` |
+| `0x00EC7DB0` | fill an effect request record (ids, pack, bone, owner, position block, optional 0x40-byte matrix + flags) | |
+| `0x00EC8050` | texture LOD estimate for effect textures waiting (`+0x78` = −1, list `DAT_01EDE1B0`): screen size from the distance to the camera (or the extent) and the FOV tangent, × the MSAA factor (`0x00F99150`: 2 / 4 / 8); ratio = loaded / needed clamped to 0..1 into `+0x78` (inferred purpose) | |
+| `0x00ED4CA0` | effect object: flag 0x40000 and the controller's five override values `+0x384..+0x394` | from `0x00EAA7B0` |
+| `0x00EDBE30` | effect object stop (delay, fade; the `MOVE` bytes `+0x40E` / `+0x40F` override; keeps the shortest pending values; skipped when flag 0x20 of `+0x6C` and 0x4000000 of `+0x30`) | `docs/fx.md` (`Esp::stop`) |
+| `0x00F3B960`, `0x00F405C0` | `cEffResource<cEffectModelData>` free list: clear the 0x1000 slots; singleton construction | |
+| `0x00F40EA0`, `0x00F40EF0`, `0x00F40F20`, `0x00F40F60` | effect manager wrappers on the system `+0x1E70`: run slot 4 with `+0x1EF8` set; set / get `+0xC8` / `+0xCC`; slot 6 | |
+| `0x00F416F0` | effect manager per-frame camera block: view / projection rows of the current camera (`0x00E9FE70`..`0x00E9FF50`), screen size, near plane eased toward `DAT_01BE942C`, the plane `+0x2D0`; a fade factor `+0x1EFC` from the camera pitch (1 below \|sin\| 0.6, fading above; constants not decoded); per-category flag words merged into three masks | `docs/fx.md` lists it as the pitch fade |
+| `0x00F41B10` | start an effect (manager): not while flag 2; resolve the pack (`0x00F4B6D0`), count, allocate the instance (system slot `+0x1688`), fill the request (`0x00EC7DB0`), random seed when 0, init with the matrix (identity without one, × the owner's when given), add to the owner's controller (`0x00EAA260`) | |
+| `0x00F422C0`, `0x00F44C80` | drain the dead list (lock-free pop): finish each object, drop its class counter (ids < 0x100 or 0x8000..0x8013, else the shared one), delete | |
+| `0x00F42F70` | kill every live object whose slot 6 matches the argument | |
+| `0x00F430B0` | stop by owner / pack / id (owner 0x80000000 = all; movement flag 0x8000 spared unless asked); fade 0 → 0.01 | `docs/fx.md` |
+
+#### EffectResourceManager: packs, names, textures, models (`0x00F45840`–`0x00F4BED0`)
+
+The manager keeps 4 fixed packs (`DAT_01EE5430` + i × 0x54: 0 = `core`, …; `DAT_018D7270` names) and a sorted table of
+loaded packs (`DAT_018D72AC`, count `DAT_018D72B4`, binary search on the id; records 0x58 bytes in `DAT_018D72D8`).
+A pack record: `+8` id (0xFFF = none), `+0x2C` name (16 chars), `+0x3C` references, `+0x40` user count, `+0x4C` texture
+list, `+0x50` model list. The whole manager is guarded by the `0x00EAABC0` lock and `DAT_01EE6550` (manager alive).
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F45840` | reset the frame's effect colour block (`DAT_018D7130` ← `DAT_018D7150`, scale 1) | from `0x00A4B080` |
+| `0x00F498F0` | register a pack's EST tables: with a `header.bxm`, each listed variant (`0x00EC7680`); without, try every `<variant>` name 0..1999 | `0x00F5A5C0` registers one |
+| `0x00F49A20`, `0x00F49D20` | effect model resource ctor / release (0x98 bytes) | |
+| `0x00F49AB0` | effect model resource load: from the pack's files, `ef<hex4>.wmb`, `ef<hex4>.wta` / `.wtp` (or `.wtb`), `ef<hex4>_param.bxm` and 32 motions `ef<hex4>_<name>.mot` (names `DAT_018D7170..`) | |
+| `0x00F49E10` | `GetNameFromEventNo`: event type 0 → `EV<hex4>`, 1 → `R<room hex3>EV<hex4>`, 2 → `P<phase hex3>EV<hex4>` (room / phase from `0x00932710` / `0x00932720`); asserts on the ranges and sizes | |
+| `0x00F4A3F0` | event effect id (`0xE00xxxxx`) → (type = bits 16..19, number = low 16, room or phase) | |
+| `0x00F4A450`, `0x00F4A4A0` | pack user count up / down; for an event pack (id ≥ 0x10000, event range) the object read system's second reference is taken / dropped (`0x00E9E9D0` / `0x00E9EA80`, ready check `0x00E9E810`), and on the last release its effects are killed (`0x009E02A0`); warning on underflow | |
+| `0x00F4A7A0` | `GetNameFromEffId`: ids 0..3 the fixed names; 0x1000..0x1FFF `r<hex3>` (room packs); 0x2000..0x2FFF `p<hex3>`; event ids by `0x00F49E10`; else the object name (`0x009F8EA0`) | |
+| `0x00F4A970` | take a pack record from the pool (`0x00F4C8D0`) when below the limit | |
+| `0x00F4AA90`, `0x00F4AB60` | add a texture (`<i>.wtb`, or a `.wta` / `.wtp` pair through `0x00FA4D00`) to a pack: a `cEffResource<Hw::cTexture>` (0x3C bytes) created with the device (`0x00FA25D0`), linked into `+0x4C`; warnings on failure | |
+| `0x00F4AC40` | add an effect model (`0x00F49AB0`) to `+0x50` | |
+| `0x00F4ACE0`, `0x00F4AE70` | free a pack's textures / models (back to their free lists; warnings for pointers outside the pool) | |
+| `0x00F4B0B0` | pack record by id (fixed 0..3 or the sorted table) | ~10 callers |
+| `0x00F4B160`, `0x00F4B330` | load a pack's textures (header list, or `<i>.wta/.wtp`, then `<i>.wtb`, for i < 255) / models (header list, or `<hex4>.dat` / `.dtt` for i < 0x255) | |
+| `0x00F4B4E0` | memory released by the object read system (`0x00E9CC50`): any pack whose data lies in it is dropped with a warning (its effects killed, textures and models freed, record removed from the table) | |
+| `0x00F4B6D0` | resolve an effect start: the pack (missing → warning naming it) and the EST file of the variant (random 0..999 suffix table; missing → warning with the number, ≥ 1000 marked) | from `0x00F41B10` |
+| `0x00F4B820`, `0x00F4B860` | pack use / unuse by id under the lock | `0x00E00DE0`, `0x00E00E40` |
+| `0x00F4B8F0` | release a fixed pack (references 1 → free it, else −1) | |
+| `0x00F4B9A0` | load a pack: attach its files and `header.bxm` (`0x00EC4720`), copy the name, textures, models, EST tables, references = 1 | |
+| `0x00F4BC40` | release a pack by id (aliases `DAT_01885E50` remap first; 0xFFE ignored): last reference → kill its effects, free, remove; else −1; unknown → warning with its name | ~5 callers (`0x00E00860`, …) |
+| `0x00F4BE20` | add a fixed pack (load on first use, else +1 reference) | |
+| `0x00F4BED0` | release every pack queued in `DAT_01EE5530` (count `DAT_01EE5428`) as `0x00F4BC40` does; notes when a room pack (0x1000..0x1FFF) was among them | |
+
+#### Effect resources (cont.), pools, model shader objects (`0x00F4C130`–`0x00F92020`)
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F4C130` | `SetEffectResource(id, name, data, size)`: aliases remapped; fixed packs → `0x00F4BE20`; a new id → take a record, load it (`0x00F4B9A0`), insert into the sorted table (`0x00F4E660`); an id already loaded must come from the same data / size (then +1 reference), else a warning (with the name when given) | `docs/fx.md` (`EffectResourceManager`) |
+| `0x00F4C3A0` | release the queued packs under the manager's critical section | |
+| `0x00F4C4A0`, `0x00F4C520` | append a texture / model resource to a pack's list | |
+| `0x00F4C880`, `0x00F4C8D0`, `0x00F4CA90`, `0x00F4CAE0`, `0x00F4CB30`, `0x00F4CBD0`, `0x00F4CC20`, `0x00F4CD70` | lock-free free-list push / pop of the pack records (0x58), table nodes (0xC), textures (0x3C), models (0xB8) | replaced |
+| `0x00F4CF80`, `0x00F4E050` | return a pack record / a texture resource to its pool (warning when outside) | replaced |
+| `0x00F4CFD0`, `0x00F4D040`, `0x00F4D0D0`, `0x00F4D130` | per-index resource chains of the texture table (index < 1000 or 0xF000..0xF01F) / model table (< 0x1000 or the same range): link / unlink (warnings on bad indices) | |
+| `0x00F4D6C0` | binary search with a compare callback | replaced |
+| `0x00F4DF70`, `0x00F4E490`, `0x00F4E5E0`, `0x00F4E660` | sorted pack table erase / append / insert-at-position / insert-or-find | replaced |
+| `0x00F5A480`, `0x00F5A5C0` | relocate an EST file's tables: each record's offsets → pointers (warning on a null block) | `mgrr-formats` `est` reader |
+| `0x00F5B4B0` | free the effect data heap block (`0x00DE3580(0)`) | |
+| `0x00F5C430`, `0x00F80F10` | `cEspShaderLine` / generic effect shader (`Shimmer_DAF`, `Mosaic`, `OutlineExtraction`, …) reset: handles −1 | replaced |
+| `0x00F90060` | store two render settings (`DAT_01EEE948` / `94C`) | from `0x00A30E20` (graphics start-up) |
+| `0x00F90120`, `0x00F90150`, `0x00F901C0` | `cModelShaderEventFixed` / `_I` / `EventWeight` reset | replaced |
+| `0x00F908F0` | model shader table start-up: 49 model shader objects initialised and their pointers stored by kind (`+0x24C..+0x30C`) | replaced |
+| `0x00F90ED0` | free 49 model shader descriptors | replaced |
+| `0x00F91FC0`, `0x00F92020` | upload n bone matrices (3 registers each) to VS c40 / c112 when they differ from the cached copy | replaced |
+
+#### Model shader objects, D3D9 device wrapper, frame pacing (`0x00F92220`–`0x00F990E0`)
+
+The device wrapper keeps the `IDirect3DDevice9` in `DAT_01F206D4` and caches the bound state (`DAT_01F2059C` vertex
+declaration, `DAT_01F205A0[16]` textures, `DAT_01F20594` index buffer, `DAT_01F20590` shader …) so a call that sets the
+same value again does nothing. The port renders with wgpu, so the wrapper is `replaced`; the frame pacing rows are the
+behaviour worth keeping.
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00F92220`, `0x00F92330`, `0x00F93460`, `0x00F93790`, `0x00F93A90` | `cModelShaderFixedDepth` / `WeightDepth` / `Fixed` / `Fixed_I` / `Weight` reset (handles −1) | replaced |
+| `0x00F92600`, `0x00F92A80` | fixed / skinned model shader set-up: `g_WorldViewProj` or `g_WorldArray`, `g_MatrialColor`, `g_Sampler0`, optional `g_SetTangent` / `g_SetNormal` / `g_SetColor` | replaced |
+| `0x00F95E50`, `0x00F95E80`, `0x00F95E90`, `0x00F95EB0`, `0x00F95F40`, `0x00F95F60`, `0x00F95FA0`, `0x00F96060`, `0x00F96100`, `0x00F96110`, `0x00F961D0`, `0x00F96220`, `0x00F96230`, `0x00F962E0`, `0x00F96420`, `0x00F96440`, `0x00F96550`, `0x00F96580`, `0x00F96E50`, `0x00F96F20`, `0x00F98A40`, `0x00F98A70`, `0x00F98A80`, `0x00F98A90`, `0x00F98AA0`, `0x00F98B40`, `0x00F98B50`, `0x00F98C30`, `0x00F98C40`, `0x00F98CD0`, `0x00F98E50`, `0x00F98F20`, `0x00F97DD0` | empty bodies / constant getters (debug and platform hooks compiled out; the getters return a register value Ghidra does not show, e.g. the screen width / height for `0x00F98A90` / `0x00F98AA0`) | no behaviour |
+| `0x00F96FC0` | vertex declaration → usage mask (position 1, blend weight 0x10, indices 0x20, normal 2, texcoord n 0x100 << n, tangent 4, colour 0x10000) | replaced |
+| `0x00F97120`, `0x00F971F0` | create a 2D / cube texture from a file in memory (`D3DXCreate…FromFileInMemoryEx`; width rounded up to 4; mips all or 1) into a `Hw::cTexture` | replaced |
+| `0x00F972C0`, `0x00F972E0`, `0x00F972F0` | `Hw::cTexture` ctor / dtor / clear | replaced |
+| `0x00F97440`, `0x00F974A0`, `0x00F97510` | lock a texture (read-only / discard) → pointer and pitch; unlock (warning on failure) | replaced |
+| `0x00F97540`, `0x00F97580`, `0x00F975C0` | `Hw::cRenderTargetInfo`: dtor; set colour target n (< 4); set depth | replaced |
+| `0x00F97A10`, `0x00F97B10`, `0x00F97CF0` | a two-buffer occlusion / tile grid object (w × h cells < 128 rows, 0x48-byte block table): free / allocate / build the run list (≤ 6 or 1 runs: row in bits 30.., column in bits 23..) (inferred purpose) | replaced |
+| `0x00F97DE0`, `0x00F97DF0` | clear / set a pointer | |
+| `0x00F97F90` | `Present`; device lost (`D3DERR_DEVICELOST`) or a pending reset sets `DAT_01F206F4`; warning "present failed." | replaced |
+| `0x00F98000` | the time in ticks (QPC × `DAT_016B6980`) | |
+| `0x00F98070` | frame end: present, then wait until the frame interval `DAT_01F206EC` has passed since the last frame (sleeping a third of the remainder per try) | frame cap |
+| `0x00F98AD0` | frame interval: mode 1 → 1/30 s, else 1/60 s (× the tick rate) | 30 / 60 fps |
+| `0x00F981C0`, `0x00F98250` | the windowed / fullscreen present parameters (back buffer size `DAT_01F206DC` × `DAT_01F206E0`, format 0x15 / 0x16, refresh 60 for fullscreen) | replaced |
+| `0x00F98300`, `0x00F98960` | device reset handling (`TestCooperativeLevel`, switching windowed / fullscreen parameters) | replaced |
+| `0x00F98510`, `0x00F98BF0`, `0x00F98C00` | scissor rectangle on / off | replaced |
+| `0x00F98600`, `0x00F98720` | `SetStreamSource` / `DrawIndexedPrimitive` wrappers | replaced |
+| `0x00F98930` | MSAA sample count (0, 2, 4, 8) | replaced |
+| `0x00F98A50`, `0x00F98CE0`, `0x00F98D70` | store the clear colour pair / a flag; copy the 6-float viewport | replaced |
+| `0x00F98B60` | `Clear` (flags, colour, z, stencil) | replaced |
+| `0x00F98C50`, `0x00F98C90` | tile count for a w × h target (80 × 16 tiles, 40 × 8 with 4× MSAA, 80 × 8 with 2×) | replaced |
+| `0x00F98CF0` | full-target viewport | replaced |
+| `0x00F98ED0` | render target n (< 4) | replaced |
+| `0x00F98F30` | primitive count from an index count by topology (list, strip, …) | replaced |
+| `0x00F98F80`, `0x00F98FB0`, `0x00F99010`, `0x00F99090`, `0x00F990E0` | cached state set: vertex declaration, reset all, texture stage n, index buffer, shader | replaced |
+<!-- engine-pass:end -->

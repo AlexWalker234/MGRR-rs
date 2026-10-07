@@ -8249,23 +8249,23 @@
 0x00E77510	not started	
 0x00E7A5F0	not started	
 0x00E7A6E0	not started	
-0x00E86520	not started	
-0x00E91320	not started	
-0x00E91360	not started	
-0x00E913A0	not started	
-0x00E913D0	not started	
-0x00E91420	not started	
-0x00E916F0	not started	
-0x00E91740	not started	
-0x00E91810	not started	
-0x00E91830	not started	
-0x00E919B0	not started	
+0x00E86520	documented	Engine: file / object read system (functions.md engine pass)
+0x00E91320	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E91360	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E913A0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E913D0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E91420	documented	Engine: file / object read system (functions.md engine pass)
+0x00E916F0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E91740	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E91810	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E91830	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E919B0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E91C60	replaced	Rust std collections / allocators
 0x00E91FC0	replaced	Rust std collections / allocators
 0x00E91FD0	replaced	Rust std collections / allocators
 0x00E92AE0	replaced	Rust std collections / allocators
 0x00E92B30	replaced	Rust std collections / allocators
-0x00E92D60	not started	
+0x00E92D60	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E940B0	replaced	Rust std collections / allocators
 0x00E94180	replaced	Rust std collections / allocators
 0x00E94370	replaced	Rust std collections / allocators
@@ -8273,27 +8273,27 @@
 0x00E94420	replaced	Rust std collections / allocators
 0x00E944E0	replaced	Rust std collections / allocators
 0x00E96790	replaced	Rust std collections / allocators
-0x00E96830	not started	
+0x00E96830	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E96A80	replaced	Rust std collections / allocators
-0x00E97CB0	not started	
-0x00E97CC0	not started	
-0x00E97D60	not started	
-0x00E97D70	not started	
-0x00E97D80	not started	
-0x00E97D90	not started	
-0x00E97DA0	not started	
-0x00E97DB0	not started	
-0x00E97DC0	not started	
-0x00E97DD0	not started	
-0x00E97DE0	not started	
-0x00E97E50	not started	
-0x00E97E80	not started	
-0x00E97EF0	not started	
-0x00E98A40	not started	
+0x00E97CB0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97CC0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97D60	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97D70	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97D80	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97D90	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97DA0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97DB0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97DC0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97DD0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97DE0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97E50	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97E80	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E97EF0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E98A40	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E98A60	replaced	Rust std collections / allocators
-0x00E98BB0	not started	
-0x00E98C40	not started	
-0x00E98CD0	not started	
+0x00E98BB0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E98C40	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
+0x00E98CD0	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E995F0	replaced	Rust std collections / allocators
 0x00E99620	replaced	Rust std collections / allocators
 0x00E99650	replaced	Rust std collections / allocators
@@ -8305,360 +8305,360 @@
 0x00E99730	replaced	Rust std collections / allocators
 0x00E99CA0	replaced	Rust std collections / allocators
 0x00E99CF0	replaced	Rust std collections / allocators
-0x00E9C100	not started	
-0x00E9C110	not started	
-0x00E9C120	not started	
-0x00E9C170	not started	
-0x00E9C520	not started	
-0x00E9C5E0	not started	
-0x00E9C7B0	not started	
-0x00E9C8F0	not started	
-0x00E9C940	not started	
-0x00E9CBC0	not started	
-0x00E9CC50	not started	
-0x00E9CD30	not started	
-0x00E9CDC0	not started	
-0x00E9CE80	not started	
-0x00E9CEE0	not started	
-0x00E9CF60	not started	
-0x00E9D0B0	not started	
-0x00E9D120	not started	
-0x00E9D1E0	not started	
-0x00E9D2C0	not started	
-0x00E9D3C0	not started	
-0x00E9D660	not started	
-0x00E9D6A0	not started	
-0x00E9D710	not started	
-0x00E9D7A0	not started	
-0x00E9D860	not started	
-0x00E9D9A0	not started	
-0x00E9DA20	not started	
-0x00E9DAA0	not started	
-0x00E9DBC0	not started	
-0x00E9DF40	not started	
-0x00E9E0A0	not started	
-0x00E9E170	not started	
-0x00E9E260	not started	
-0x00E9E570	not started	
-0x00E9E630	not started	
-0x00E9E750	not started	
-0x00E9E780	not started	
-0x00E9E7C0	not started	
-0x00E9E810	not started	
-0x00E9E8F0	not started	
-0x00E9E9D0	not started	
-0x00E9EA80	not started	
-0x00E9EB50	not started	
-0x00E9EBB0	not started	
-0x00E9EEB0	not started	
-0x00E9EFB0	not started	
-0x00E9F140	not started	
-0x00E9F150	not started	
-0x00E9F380	not started	
-0x00E9F4A0	not started	
-0x00E9F5E0	not started	
-0x00E9F7A0	not started	
-0x00E9FA60	not started	
-0x00E9FAC0	not started	
-0x00E9FBD0	not started	
-0x00E9FD40	not started	
-0x00E9FD70	not started	
-0x00E9FE60	not started	
-0x00E9FE70	not started	
-0x00E9FEB0	not started	
-0x00E9FED0	not started	
-0x00E9FEF0	not started	
-0x00E9FF30	not started	
-0x00E9FF50	not started	
-0x00EA0A50	not started	
-0x00EA0A60	not started	
-0x00EA10E0	not started	
-0x00EA1210	not started	
-0x00EA1CD0	not started	
-0x00EA1DD0	not started	
-0x00EA3680	not started	
-0x00EA36D0	not started	
-0x00EA3A20	not started	
-0x00EA77B0	not started	
-0x00EA9E60	not started	
-0x00EA9EB0	not started	
-0x00EA9EC0	not started	
-0x00EA9F00	not started	
-0x00EA9FC0	not started	
-0x00EAA060	not started	
-0x00EAA260	not started	
-0x00EAA5B0	not started	
-0x00EAA6E0	not started	
-0x00EAA750	not started	
-0x00EAA7B0	not started	
-0x00EAA840	not started	
-0x00EAA8C0	not started	
-0x00EAA9B0	not started	
-0x00EAAB00	not started	
-0x00EAABC0	not started	
-0x00EAAC50	not started	
-0x00EAAD60	not started	
-0x00EAB070	not started	
-0x00EAB260	not started	
-0x00EAB330	not started	
-0x00EAB5E0	not started	
-0x00EAC200	not started	
-0x00EAC880	not started	
-0x00EACE00	not started	
-0x00EACEB0	not started	
-0x00EADF00	not started	
-0x00EAE710	not started	
-0x00EAF160	not started	
-0x00EAF5E0	not started	
-0x00EAF630	not started	
-0x00EAF660	not started	
-0x00EAF7D0	not started	
-0x00EB0210	not started	
+0x00E9C100	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C110	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C120	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C170	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C520	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C5E0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C7B0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C8F0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9C940	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CBC0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CC50	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CD30	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CDC0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CE80	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CEE0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9CF60	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D0B0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D120	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D1E0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D2C0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D3C0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D660	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D6A0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D710	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D7A0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D860	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9D9A0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9DA20	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9DAA0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9DBC0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9DF40	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E0A0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E170	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E260	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E570	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E630	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E750	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E780	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E7C0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E810	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E8F0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9E9D0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9EA80	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9EB50	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9EBB0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9EEB0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9EFB0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9F140	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9F150	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9F380	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9F4A0	replaced	Rust std (functions.md engine pass)
+0x00E9F5E0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9F7A0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FA60	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FAC0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FBD0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FD40	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FD70	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FE60	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FE70	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FEB0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FED0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FEF0	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FF30	documented	Engine: file / object read system (functions.md engine pass)
+0x00E9FF50	documented	Engine: file / object read system (functions.md engine pass)
+0x00EA0A50	documented	Engine: file / object read system (functions.md engine pass)
+0x00EA0A60	documented	Engine: file / object read system (functions.md engine pass)
+0x00EA10E0	replaced	Rust std (functions.md engine pass)
+0x00EA1210	replaced	Rust std (functions.md engine pass)
+0x00EA1CD0	replaced	Rust std (functions.md engine pass)
+0x00EA1DD0	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EA3680	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EA36D0	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EA3A20	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EA77B0	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EA9E60	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9EB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9EC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9F00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9FC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA060	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA260	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA5B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA6E0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA750	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA7B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA840	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA8C0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA9B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAAB00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAABC0	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAAC50	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAAD60	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB070	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB260	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB330	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB5E0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAC200	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAC880	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EACE00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EACEB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EADF00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAE710	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAF160	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAF660	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAF7D0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EB0210	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0240	partial	
-0x00EB0300	not started	
-0x00EB0450	not started	
+0x00EB0300	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EB0450	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB1010	translated	
-0x00EB1C20	not started	
-0x00EB1EB0	not started	
-0x00EB1FB0	not started	
-0x00EB22A0	not started	
-0x00EB2340	not started	
-0x00EB2470	not started	
-0x00EB2490	not started	
-0x00EB3850	not started	
-0x00EB3F70	not started	
-0x00EB3FE0	not started	
-0x00EB4040	not started	
-0x00EB4300	not started	
-0x00EB4340	not started	
-0x00EB4790	not started	
+0x00EB1C20	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EB1EB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB1FB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB22A0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB2340	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB2470	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00EB2490	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB3850	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB3F70	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB3FE0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB4040	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB4300	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB4340	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB4790	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB50C0	translated	
 0x00EB5760	partial	
 0x00EB5C50	partial	
-0x00EB5CF0	not started	
-0x00EB69B0	not started	
-0x00EB6A70	not started	
-0x00EB6BA0	not started	
-0x00EB6C40	not started	
-0x00EB6E20	not started	
-0x00EB7310	not started	
-0x00EB76A0	not started	
+0x00EB5CF0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB69B0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00EB6A70	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00EB6BA0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00EB6C40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EB6E20	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EB7310	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EB76A0	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EB84F0	translated	
-0x00EB9070	not started	
-0x00EBA270	not started	
-0x00EBBF70	not started	
-0x00EBDA80	not started	
-0x00EBDB30	not started	
-0x00EBDCC0	not started	
-0x00EBF550	not started	
-0x00EBF700	not started	
-0x00EBF960	not started	
-0x00EBFBE0	not started	
-0x00EBFDA0	not started	
-0x00EBFF40	not started	
-0x00EC00D0	not started	
-0x00EC0340	not started	
-0x00EC0580	not started	
-0x00EC06D0	not started	
-0x00EC0820	not started	
-0x00EC0AA0	not started	
-0x00EC0BC0	not started	
-0x00EC1030	not started	
-0x00EC1070	not started	
-0x00EC11E0	not started	
-0x00EC1310	not started	
-0x00EC1450	not started	
-0x00EC16B0	not started	
-0x00EC17F0	not started	
-0x00EC1920	not started	
-0x00EC1A50	not started	
-0x00EC1E40	not started	
-0x00EC24A0	not started	
-0x00EC3220	not started	
-0x00EC3240	not started	
-0x00EC3380	not started	
-0x00EC3660	not started	
-0x00EC3B70	not started	
-0x00EC4720	not started	
-0x00EC4790	not started	
-0x00EC49B0	not started	
-0x00EC4BA0	not started	
-0x00EC6040	not started	
-0x00EC6FF0	not started	
-0x00EC75E0	not started	
-0x00EC7600	not started	
-0x00EC7630	not started	
-0x00EC7680	not started	
-0x00EC77E0	not started	
-0x00EC78F0	not started	
-0x00EC7A30	not started	
-0x00EC7DB0	not started	
-0x00EC8050	not started	
-0x00EC9740	not started	
-0x00ED4CA0	not started	
-0x00EDBE30	not started	
-0x00F3B960	not started	
+0x00EB9070	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EBA270	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EBBF70	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBDA80	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBDB30	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBDCC0	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EBF550	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBF700	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBF960	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBFBE0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBFDA0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBFF40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC00D0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC0340	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC0580	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC06D0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC0820	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC0AA0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC0BC0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC1030	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC1070	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC11E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC1310	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC1450	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC16B0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC17F0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC1920	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC1A50	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EC1E40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC24A0	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EC3220	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC3240	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC3380	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EC3660	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC3B70	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC4720	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EC4790	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EC49B0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EC4BA0	replaced	port renderer (wgpu) (functions.md engine pass)
+0x00EC6040	documented	Engine: effect system (functions.md engine pass)
+0x00EC6FF0	documented	Engine: effect system (functions.md engine pass)
+0x00EC75E0	documented	Engine: effect system (functions.md engine pass)
+0x00EC7600	documented	Engine: effect system (functions.md engine pass)
+0x00EC7630	documented	Engine: effect system (functions.md engine pass)
+0x00EC7680	documented	Engine: effect system (functions.md engine pass)
+0x00EC77E0	documented	Engine: effect system (functions.md engine pass)
+0x00EC78F0	documented	Engine: effect system (functions.md engine pass)
+0x00EC7A30	documented	Engine: effect system (functions.md engine pass)
+0x00EC7DB0	documented	Engine: effect system (functions.md engine pass)
+0x00EC8050	documented	Engine: effect system (functions.md engine pass)
+0x00EC9740	documented	Engine: effect system (functions.md engine pass)
+0x00ED4CA0	documented	Engine: effect system (functions.md engine pass)
+0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
+0x00F3B960	documented	Engine: effect system (functions.md engine pass)
 0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
-0x00F405C0	not started	
-0x00F40EA0	not started	
-0x00F40EF0	not started	
-0x00F40F20	not started	
-0x00F40F60	not started	
-0x00F416F0	not started	
-0x00F41B10	not started	
-0x00F422C0	not started	
-0x00F42F70	not started	
-0x00F430B0	not started	
-0x00F44C80	not started	
-0x00F45840	not started	
-0x00F498F0	not started	
-0x00F49A20	not started	
-0x00F49AB0	not started	
-0x00F49D20	not started	
-0x00F49E10	not started	
-0x00F4A3F0	not started	
-0x00F4A450	not started	
-0x00F4A4A0	not started	
-0x00F4A7A0	not started	
-0x00F4A970	not started	
-0x00F4AA90	not started	
-0x00F4AB60	not started	
-0x00F4AC40	not started	
-0x00F4ACE0	not started	
-0x00F4AE70	not started	
-0x00F4B0B0	not started	
-0x00F4B160	not started	
-0x00F4B330	not started	
-0x00F4B4E0	not started	
-0x00F4B6D0	not started	
-0x00F4B820	not started	
-0x00F4B860	not started	
-0x00F4B8F0	not started	
-0x00F4B9A0	not started	
-0x00F4BC40	not started	
-0x00F4BE20	not started	
-0x00F4BED0	not started	
-0x00F4C130	not started	
-0x00F4C3A0	not started	
-0x00F4C4A0	not started	
-0x00F4C520	not started	
-0x00F4C880	not started	
-0x00F4C8D0	not started	
-0x00F4CA90	not started	
-0x00F4CAE0	not started	
-0x00F4CB30	not started	
-0x00F4CBD0	not started	
-0x00F4CC20	not started	
-0x00F4CD70	not started	
-0x00F4CF80	not started	
-0x00F4CFD0	not started	
-0x00F4D040	not started	
-0x00F4D0D0	not started	
-0x00F4D130	not started	
-0x00F4D6C0	not started	
-0x00F4DF70	not started	
-0x00F4E050	not started	
-0x00F4E490	not started	
-0x00F4E5E0	not started	
-0x00F4E660	not started	
-0x00F5A480	not started	
-0x00F5A5C0	not started	
-0x00F5B4B0	not started	
-0x00F5C430	not started	
-0x00F80F10	not started	
-0x00F90060	not started	
-0x00F90120	not started	
-0x00F90150	not started	
-0x00F901C0	not started	
-0x00F908F0	not started	
-0x00F90ED0	not started	
-0x00F91FC0	not started	
-0x00F92020	not started	
-0x00F92220	not started	
-0x00F92330	not started	
-0x00F92600	not started	
-0x00F92A80	not started	
-0x00F93460	not started	
-0x00F93790	not started	
-0x00F93A90	not started	
-0x00F95E50	not started	
-0x00F95E80	not started	
-0x00F95E90	not started	
-0x00F95EB0	not started	
-0x00F95F40	not started	
-0x00F95F60	not started	
-0x00F95FA0	not started	
-0x00F96060	not started	
-0x00F96100	not started	
-0x00F96110	not started	
-0x00F961D0	not started	
-0x00F96220	not started	
-0x00F96230	not started	
-0x00F962E0	not started	
-0x00F96420	not started	
-0x00F96440	not started	
-0x00F96550	not started	
-0x00F96580	not started	
-0x00F96E50	not started	
-0x00F96F20	not started	
-0x00F96FC0	not started	
-0x00F97120	not started	
-0x00F971F0	not started	
-0x00F972C0	not started	
-0x00F972E0	not started	
-0x00F972F0	not started	
-0x00F97440	not started	
-0x00F974A0	not started	
-0x00F97510	not started	
-0x00F97540	not started	
-0x00F97580	not started	
-0x00F975C0	not started	
-0x00F97A10	not started	
-0x00F97B10	not started	
-0x00F97CF0	not started	
-0x00F97DD0	not started	
-0x00F97DE0	not started	
-0x00F97DF0	not started	
-0x00F97F90	not started	
-0x00F98000	not started	
-0x00F98070	not started	
-0x00F981C0	not started	
-0x00F98250	not started	
-0x00F98300	not started	
-0x00F98510	not started	
-0x00F98600	not started	
-0x00F98720	not started	
-0x00F98930	not started	
-0x00F98960	not started	
-0x00F98A40	not started	
-0x00F98A50	not started	
-0x00F98A70	not started	
-0x00F98A80	not started	
-0x00F98A90	not started	
-0x00F98AA0	not started	
-0x00F98AD0	not started	
-0x00F98B40	not started	
-0x00F98B50	not started	
-0x00F98B60	not started	
-0x00F98BF0	not started	
-0x00F98C00	not started	
-0x00F98C30	not started	
-0x00F98C40	not started	
-0x00F98C50	not started	
-0x00F98C90	not started	
-0x00F98CD0	not started	
-0x00F98CE0	not started	
-0x00F98CF0	not started	
-0x00F98D70	not started	
-0x00F98E50	not started	
-0x00F98ED0	not started	
-0x00F98F20	not started	
-0x00F98F30	not started	
-0x00F98F80	not started	
-0x00F98FB0	not started	
-0x00F99010	not started	
-0x00F99090	not started	
-0x00F990E0	not started	
+0x00F405C0	documented	Engine: effect system (functions.md engine pass)
+0x00F40EA0	documented	Engine: effect system (functions.md engine pass)
+0x00F40EF0	documented	Engine: effect system (functions.md engine pass)
+0x00F40F20	documented	Engine: effect system (functions.md engine pass)
+0x00F40F60	documented	Engine: effect system (functions.md engine pass)
+0x00F416F0	documented	Engine: effect system (functions.md engine pass)
+0x00F41B10	documented	Engine: effect system (functions.md engine pass)
+0x00F422C0	documented	Engine: effect system (functions.md engine pass)
+0x00F42F70	documented	Engine: effect system (functions.md engine pass)
+0x00F430B0	documented	Engine: effect system (functions.md engine pass)
+0x00F44C80	documented	Engine: effect system (functions.md engine pass)
+0x00F45840	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F498F0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F49A20	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F49AB0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F49D20	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F49E10	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4A3F0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4A450	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4A4A0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4A7A0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4A970	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4AA90	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4AB60	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4AC40	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4ACE0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4AE70	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B0B0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B160	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B330	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B4E0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B6D0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B820	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B860	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B8F0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B9A0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4BC40	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4BE20	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4BED0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4C130	documented	Engine: effect resources (functions.md engine pass)
+0x00F4C3A0	documented	Engine: effect resources (functions.md engine pass)
+0x00F4C4A0	documented	Engine: effect resources (functions.md engine pass)
+0x00F4C520	documented	Engine: effect resources (functions.md engine pass)
+0x00F4C880	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4C8D0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CA90	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CAE0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CB30	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CBD0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CC20	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CD70	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CF80	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4CFD0	documented	Engine: effect resources (functions.md engine pass)
+0x00F4D040	documented	Engine: effect resources (functions.md engine pass)
+0x00F4D0D0	documented	Engine: effect resources (functions.md engine pass)
+0x00F4D130	documented	Engine: effect resources (functions.md engine pass)
+0x00F4D6C0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4DF70	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4E050	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4E490	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4E5E0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F4E660	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F5A480	documented	Engine: effect resources (functions.md engine pass)
+0x00F5A5C0	documented	Engine: effect resources (functions.md engine pass)
+0x00F5B4B0	documented	Engine: effect resources (functions.md engine pass)
+0x00F5C430	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F80F10	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F90060	documented	Engine: effect resources (functions.md engine pass)
+0x00F90120	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F90150	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F901C0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F908F0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F90ED0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F91FC0	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F92020	replaced	Rust std / port renderer (wgpu) (functions.md engine pass)
+0x00F92220	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F92330	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F92600	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F92A80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F93460	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F93790	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F93A90	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F95E50	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F95E80	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F95E90	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F95EB0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F95F40	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F95F60	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F95FA0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96060	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96100	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96110	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F961D0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96220	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96230	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F962E0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96420	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96440	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96550	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96580	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96E50	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96F20	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F96FC0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97120	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F971F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F972C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F972E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F972F0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97440	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F974A0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97510	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97540	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97580	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F975C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97A10	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97B10	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97CF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F97DD0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F97DE0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F97DF0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F97F90	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98000	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98070	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F981C0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98250	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98300	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98510	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98600	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98720	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98930	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98960	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98A40	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98A50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98A70	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98A80	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98A90	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98AA0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98AD0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98B40	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98B50	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98B60	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98BF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98C00	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98C30	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98C40	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98C50	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98C90	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98CD0	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98CE0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98CF0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98D70	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98E50	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98ED0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98F20	documented	Engine: stubs / frame pacing (functions.md engine pass)
+0x00F98F30	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98F80	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F98FB0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99010	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F99090	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
+0x00F990E0	replaced	port renderer (wgpu): D3D9 device wrapper (functions.md engine pass)
 0x00F99150	not started	
 0x00F99180	not started	
 0x00F99190	not started	
