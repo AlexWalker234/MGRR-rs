@@ -1526,7 +1526,7 @@
 0x0090AEC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x0090B090	not started	
 0x0090B130	not started	
-0x0090B490	not started	
+0x0090B490	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
 0x0090BBA0	not started	
 0x0090BFF0	not started	
 0x0090C1F0	not started	
@@ -1560,7 +1560,7 @@
 0x0090FB00	not started	
 0x0090FD80	not started	
 0x00910180	not started	
-0x009104A0	not started	
+0x009104A0	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
 0x00910A40	not started	
 0x00910A70	not started	
 0x00910AB0	not started	
@@ -3077,7 +3077,7 @@
 0x00A85780	partial	
 0x00A85E40	replaced	Rust std collections / allocators
 0x00A85EA0	replaced	Rust std collections / allocators
-0x00A86290	not started	
+0x00A86290	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
 0x00A866A0	not started	
 0x00A86B20	not started	
 0x00A873E0	partial	
@@ -3114,11 +3114,11 @@
 0x00A89210	not started	
 0x00A89310	not started	
 0x00A89390	not started	
-0x00A89440	not started	
+0x00A89440	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
 0x00A89480	not started	
 0x00A89F40	not started	
 0x00A89FA0	replaced	Rust std collections / allocators
-0x00A8A0A0	replaced	obstacle thickness (same-body exit distance)
+0x00A8A0A0	translated	raiden: obstacle thickness (Havok casts)
 0x00A8A710	not started	
 0x00A8B0F0	not started	
 0x00A8B210	not started	
@@ -5146,7 +5146,7 @@
 0x00B82440	not started	
 0x00B82450	not started	
 0x00B82490	not started	
-0x00B824B0	not started	
+0x00B824B0	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00B82540	not started	
 0x00B82570	not started	
 0x00B82580	not started	
@@ -5711,8 +5711,8 @@
 0x00BABD30	partial	Landing enter: parkour units, wall-ahead 0x6F
 0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
 0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
-0x00BAC320	not started	
-0x00BAC460	not started	
+0x00BAC320	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
+0x00BAC460	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BAC520	translated	LowOverJump enter
 0x00BAC670	translated	LowOverJump exit
 0x00BAC720	not started	
@@ -5758,11 +5758,11 @@
 0x00BB0D60	partial	raiden: free-run Run state enter (from the ninja run)
 0x00BB0F20	partial	raiden: free-run Run state update
 0x00BB0FC0	translated	raiden: free-run Run state exit (turn params)
-0x00BB1050	not started	
-0x00BB1110	not started	
-0x00BB1260	not started	
-0x00BB14D0	not started	
-0x00BB16F0	not started	
+0x00BB1050	translated	raiden: short cliff unit / scale / continuation / stick check
+0x00BB1110	translated	raiden: short cliff unit / scale / continuation / stick check
+0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
+0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
+0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BB17C0	not started	
 0x00BB1870	not started	
 0x00BB1900	not started	
@@ -5863,7 +5863,7 @@
 0x00BB8AE0	partial	parkour request (low / middle over jump states)
 0x00BB8D00	translated	request dash or idle
 0x00BB8DD0	translated	raiden: free-run turn request
-0x00BB9020	not started	
+0x00BB9020	translated	raiden: short cliff unit / scale / continuation / stick check
 0x00BB90C0	translated	parkour end: FreeFall / Landing
 0x00BB91F0	not started	
 0x00BB92F0	not started	
@@ -5958,7 +5958,7 @@
 0x00BCA620	not started	
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
-0x00BCAC70	not started	
+0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
 0x00BCAEE0	not started	
 0x00BCB030	not started	
@@ -5972,7 +5972,7 @@
 0x00BCC3A0	not started	
 0x00BCC490	not started	
 0x00BCC570	translated	
-0x00BCC5F0	not started	
+0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BCC900	not started	
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	not started	
@@ -6062,7 +6062,7 @@
 0x00BDEB40	not started	
 0x00BDEE30	translated	
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
-0x00BDF390	not started	
+0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
 0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
 0x00BDF590	not started	
 0x00BDF6E0	partial	MiddleOverJump execute (0x00BD3620 wall states not)
@@ -6076,7 +6076,7 @@
 0x00BE0670	not started	
 0x00BE08F0	translated	
 0x00BE09A0	partial	raiden: free-run Run state execute
-0x00BE0C60	not started	
+0x00BE0C60	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BE0D50	not started	
 0x00BE0E30	not started	
 0x00BE11B0	not started	
@@ -6938,12 +6938,12 @@
 0x00D859E0	not started	
 0x00D85B80	not started	
 0x00D85E10	not started	
-0x00D87200	not started	
+0x00D87200	translated	raiden: free-run drop past the edge
 0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
 0x00D87970	not started	
-0x00D87BA0	not started	
-0x00D87F90	not started	
-0x00D883A0	not started	
+0x00D87BA0	translated	raiden: free-run ledge edge (cliffAhead)
+0x00D87F90	translated	raiden: free-run ledge edge (cliffAhead)
+0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
 0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
 0x00D89720	partial	free-run analyzer entry (wall, obstacles; edge / cliffs / slide / roll not ported)
 0x00D89870	not started	

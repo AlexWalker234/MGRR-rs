@@ -274,7 +274,7 @@ mod tests {
         let mut quad = |a: Vec3, b: Vec3, c: Vec3, d: Vec3| {
             for (p, q, r) in [(a, b, c), (a, c, d)] {
                 let n = (q - p).cross(r - p).normalize();
-                w.tris.push(Tri { a: p, b: q, c: r, n, body: 0 });
+                w.tris.push(Tri { a: p, b: q, c: r, n, body: 0, solid: false });
             }
         };
         quad(Vec3::new(-20.0, 0.0, -20.0), Vec3::new(-20.0, 0.0, 20.0), Vec3::new(2.0, 0.0, 20.0), Vec3::new(2.0, 0.0, -20.0));

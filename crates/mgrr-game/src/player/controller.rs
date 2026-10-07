@@ -360,6 +360,9 @@ pub enum Act {
     /// The aerial attacks (`0x00B86B00`): `0x5B` light (`0x00B99330`),
     /// `0x5C` strong (`0x00B99680`).
     AirAttack { action: u32 },
+    /// The gap jumps: `ShortCliffOverJumpStatePl0010` (0x25) and
+    /// `LongCliffOverJumpStatePl0010` (0x14).
+    Cliff { long: bool },
 }
 
 impl Act {
@@ -381,6 +384,7 @@ impl Act {
             Act::Land => "Land",
             Act::Vault => "Vault",
             Act::AirAttack { .. } => "AirAttack",
+            Act::Cliff { .. } => "Cliff",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -399,7 +403,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -486,6 +490,8 @@ pub struct Controller {
     vault: VaultWork,
     /// The aerial attacks' work.
     air_attack: AirAttackWork,
+    /// The gap jumps' work.
+    cliff: CliffWork,
     /// `+0x1020`: the attack homing's displacement a frame (added to the
     /// position by the object update `0x00ABB300`, then × 0.7^r).
     pub homing: Vec3,
@@ -735,6 +741,26 @@ pub const AIR_STRONG_HOLD: f32 = 0.01;
 /// `Flag0` bit 18 (`0x00A8C760(0x12)`).
 pub const FLAG0_AIR_SINK: u32 = 1 << 18;
 
+/// The gap jumps' state (`+0x30` unit, `+0x34` node / rate, `+0x38` /
+/// `+0x3C` the long cliff's units).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CliffWork {
+    pub unit: u32,
+    pub second_unit: u32,
+    /// The long cliff's second unit plays; or a short cliff's hop.
+    pub second: bool,
+    /// Playback rate of the scaled unit (`0x00A96030`).
+    pub rate: f32,
+    pub scale: f32,
+    /// `+0x7C`: the stick or the button was let go (`0x00BB9020`).
+    pub released: bool,
+    /// The context's `+0x110`: the long cliff's pair alternates.
+    pub long_pair: bool,
+}
+
+/// `0x00BB1260`: the "CliffOverShort" node's children (positions 1..6).
+pub const CLIFF_SHORT_NODE: [[u32; 6]; 2] = [[0x8C, 0x8E, 0x90, 0x92, 0x94, 0x96], [0x8D, 0x8F, 0x91, 0x93, 0x95, 0x97]];
+
 /// The over jumps' state fields (`LowOverJumpStatePl0010` /
 /// `MiddleOverJumpStatePl0010`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -895,6 +921,7 @@ impl Controller {
             ground_drop: 0.0,
             vault: VaultWork::default(),
             air_attack: AirAttackWork::default(),
+            cliff: CliffWork::default(),
             homing: Vec3::ZERO,
             attack_hit: false,
             no_air_attacks: false,
@@ -1646,6 +1673,10 @@ impl Controller {
     /// Enters `act` and starts its motion.
     fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
         let prev = self.act;
+        // `0x00BAC460`: leaving the long cliff flips its unit pair.
+        if prev == (Act::Cliff { long: true }) {
+            self.cliff.long_pair = !self.cliff.long_pair;
+        }
         if matches!(act, Act::Idle | Act::Walk | Act::Run | Act::Land | Act::Jump { ninja: false }) {
             self.reset_air_attacks();
         }
@@ -1945,10 +1976,12 @@ impl Controller {
                 // The hard landing with a wall within 3.5 m ahead (record 12)
                 // → `0x6F` `0035`, without the stick → `0x65`. A unit whose
                 // `cancelToLanding` is 0 keeps playing; `0x64` without the
-                // stick and the button → `0x6D`. Not ported: the previous
-                // states' cases (`0x14` LongCliff → `0x69`, `0x2F` / `0x10` →
-                // `0x64`, `0xD` → `0x6E`), the ledge edge (`+0x4250`), the
-                // context flag `+0x30` → `0x6B`.
+                // stick and the button, or with the ledge edge within the
+                // radius → `0x6D`; the ledge edge within 3.5 m also gives
+                // `0x6F`; out of the long cliff `0x69`. Not ported: the other
+                // previous states' cases (`0x2F` / `0x10` → `0x64`, `0xD` →
+                // `0x6E`: their states are not), the context flag `+0x30` →
+                // `0x6B`.
                 let run_held = self.moving(pad) && pad.held(action::NINJA_RUN);
                 let cur = self.player.name().to_string();
                 let unit_of = |c: &Self, ids: &[u32]| ids.iter().any(|&u| c.lib.map.get(u).is_some_and(|m| m.motion == cur));
@@ -1957,6 +1990,10 @@ impl Controller {
                     id = anim::NINJA_LAND;
                 } else if unit_of(self, &[0x73, 0x5E]) {
                     id = anim::LAND_HIGH;
+                }
+                // Out of the long cliff (state 0x14) `0x69`.
+                if prev == (Act::Cliff { long: true }) {
+                    id = 0x69;
                 }
                 if self.ground_drop < HARD_LANDING_DROP {
                     id = anim::LAND_HARD;
@@ -1981,13 +2018,17 @@ impl Controller {
                     if w.valid && w.dist <= 3.5 {
                         id = 0x6F;
                     }
+                    // The ledge edge within 3.5 m too (`+0x4254` / `+0x4250`).
+                    if self.analysis.edge.is_some_and(|d| d <= 3.5) {
+                        id = 0x6F;
+                    }
                     if !self.moving(pad) {
                         id = anim::LAND_HIGH;
                     }
                 }
                 let keep = self.lib.map.units.values().any(|u| u.motion == cur && !u.cancel_to_landing);
                 if !keep {
-                    if id == anim::NINJA_LAND && !run_held {
+                    if id == anim::NINJA_LAND && (!run_held || self.analysis.edge.is_some_and(|d| d <= freerun::RADIUS)) {
                         id = 0x6D;
                     }
                     self.play_id(id, 2.0);
@@ -2007,7 +2048,7 @@ impl Controller {
                 }
                 self.land_unit = if keep { None } else { Some(id) };
             }
-            Act::Vault => {}
+            Act::Vault | Act::Cliff { .. } => {}
             Act::Attack { chain, step } => {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
@@ -2780,7 +2821,7 @@ impl Controller {
             return None;
         }
         let k = self.analysis.kind();
-        matches!(k, freerun::kind::LOW_OVER_JUMP | freerun::kind::MIDDLE_OVER_JUMP).then_some(k)
+        matches!(k, freerun::kind::LOW_OVER_JUMP | freerun::kind::MIDDLE_OVER_JUMP | freerun::kind::SHORT_CLIFF | freerun::kind::LONG_CLIFF).then_some(k)
     }
 
     /// One 60 Hz tick.
@@ -3191,6 +3232,69 @@ impl Controller {
                 if self.player.finished() {
                     let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
                     self.enter(next, pad, cam_yaw);
+                }
+            }
+            Act::Cliff { long } => {
+                // The executes (`0x00BDF390` / `0x00BE0C60`): the parkour
+                // turn; the short cliff stops turning in `Flag0` bit 28 and
+                // notes a released stick / button (`0x00BB9020`).
+                let (f0, _) = self.player.flags();
+                let turning = long || f0 & (1 << 28) == 0;
+                if let (true, Some(t)) = (turning, target_yaw) {
+                    self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                }
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                if !long {
+                    self.cliff.released = !run_held;
+                }
+                if long {
+                    // `0x00BCAC70`: the first unit's end → the second (rate,
+                    // root scale, collision off); its end → FreeFall /
+                    // Landing (`0x00BB90C0`).
+                    if !self.cliff.second && self.player.finished() {
+                        self.cliff.second = true;
+                        let s = self.cliff.scale;
+                        let unit = self.cliff.second_unit;
+                        self.cliff.rate = if 1.0 / s < 1.0 { 1.0 } else { 1.0 / s };
+                        self.play_vault_unit(unit, Vec3::new(s, 1.0, s), 0.0);
+                        self.vault.collide = false;
+                    } else if self.cliff.second && self.player.finished() {
+                        // (The proxy resolves its penetration when it is
+                        // back: `depenetrate` stands in.)
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
+                } else if self.player.finished() {
+                    // `0x00BCC5F0` at the unit's end: another hop while the
+                    // second-hop record holds and the stick and button do;
+                    // else the collision back, FreeFall without ground in
+                    // reach, the ninja run / Idle (50) and a parkour (100).
+                    let rec = self.analysis.second_cliff;
+                    if rec.valid && !self.cliff.released {
+                        let fade = 2.0;
+                        self.play_cliff_hop(rec, false, fade);
+                    } else {
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if let Some(kind) = self.parkour_kind(pad) {
+                            self.start_over_jump(kind);
+                        } else if run_held {
+                            self.enter(Act::NinjaRun, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Idle, pad, cam_yaw);
+                        }
+                    }
                 }
             }
             Act::Vault => {
@@ -3622,9 +3726,15 @@ impl Controller {
         let rate = match self.act {
             Act::Blade => self.slow.player_rate(),
             Act::Event | Act::MissileRun => self.slow.player_rate() * self.event_rate,
+            // The cliff units' playback rate (`0x00A96030`).
+            Act::Cliff { .. } => self.cliff.rate,
             _ => 1.0,
         };
         let frame_before = self.player.frame();
+        // *Inferred*: the parkour units' root motion is scaled to land on
+        // the analysed spot, so a cross-fade must not eat into it: their
+        // root follows the incoming unit alone.
+        self.player.blend_root = !matches!(self.act, Act::Vault | Act::Cliff { .. });
         let root: RootDelta = self.player.step(rate, &mut out.sounds);
         if self.act == Act::Blade {
             self.blade_post(frame_before, &mut out);
@@ -3655,13 +3765,13 @@ impl Controller {
                 self.body.vel_y = 0.0;
                 self.body.grounded = true;
             }
-            Act::Vault if !self.vault.collide => {
+            Act::Vault | Act::Cliff { .. } if !self.vault.collide => {
                 // Kinematic: the motion carries the body over the obstacle
                 // while the proxy's collision is off (`+0x764` `+0x104` = 1).
                 self.body.pos += delta;
                 self.body.vel_y = 0.0;
             }
-            Act::Vault => {
+            Act::Vault | Act::Cliff { .. } => {
                 // The proxy again: the root motion (its lift included) and
                 // the proxy's gravity (*inferred*: how the exe's proxy
                 // integrates a root motion's vertical part was not traced).
@@ -4044,6 +4154,91 @@ impl Controller {
         self.play_motion(&u.motion, false, u.interpolate.unwrap_or(3.0), start, scale);
     }
 
+    /// `0x00BB1110(first)`: the short cliff's unit by the record's height
+    /// (`+0xC` at least `kSwitchHeightOfShortCliff` → up, `+0x10` ≤ −0.3 →
+    /// down, else the "CliffOverShort" node) and the foot phase
+    /// (`0x00B8AFD0`; the pair member by `by_foot_phase`, *inferred*): the
+    /// first hop `0x82` / `0x83` up, `0x84` / `0x85` down, the second
+    /// `0x87` / `0x88`, `0x89` / `0x8A`; the node `0x8C` / `0x8D`.
+    fn cliff_short_unit(&mut self, rec: freerun::Cliff, first: bool) -> u32 {
+        let k = &self.lib.constants;
+        let up = k.freerun("kSwitchHeightOfShortCliff", 0.3) <= rec.height;
+        let down = rec.signed <= -0.3;
+        let pair = if down {
+            if first { [0x84, 0x85] } else { [0x89, 0x8A] }
+        } else if up {
+            if first { [0x82, 0x83] } else { [0x87, 0x88] }
+        } else {
+            [0x8C, 0x8D]
+        };
+        self.by_foot_phase(pair)
+    }
+
+    /// `0x00BB1050`: the distance scale of a cliff unit (the record's
+    /// distance over `kBaseDistanceOfShortCliff` for the hop units, over
+    /// `kBaseDistanceOfCliff` for the node, else `kBaseDistanceOfLongCliff`).
+    fn cliff_scale(&self, unit: u32, dist: f32) -> f32 {
+        let k = &self.lib.constants;
+        match unit {
+            0x82..=0x85 | 0x87..=0x8A => dist / k.freerun("kBaseDistanceOfShortCliff", 2.0),
+            0x8C | 0x8D => dist / k.freerun("kBaseDistanceOfCliff", 6.0),
+            _ => dist / k.freerun("kBaseDistanceOfLongCliff", 5.0),
+        }
+    }
+
+    /// A short cliff's hop (`0x00BB14D0` / `0x00BCC5F0`): the scale and
+    /// rate `1 / scale` within 0.85..1.15, the height scale `|h| /
+    /// kBaseHeightOfCliff` (1 below `kSwitchHeightOfShortCliff` unless going
+    /// down), the root motion scaled (scale, height, scale); the node plays
+    /// its child at `scale · 6` (DEVIATION: the nearest child, not the
+    /// blend). The proxy's collision is off.
+    fn play_cliff_hop(&mut self, rec: freerun::Cliff, first: bool, fade: f32) {
+        let k = self.lib.constants.clone();
+        let unit = self.cliff_short_unit(rec, first);
+        let scale = self.cliff_scale(unit, rec.dist);
+        let mut yscale = rec.height / k.freerun("kBaseHeightOfCliff", 1.0);
+        if !(k.freerun("kSwitchHeightOfShortCliff", 0.3) <= rec.height) && rec.signed > -0.3 {
+            yscale = 1.0;
+        }
+        let rate = (1.0 / scale).clamp(0.85, 1.15);
+        self.cliff.unit = unit;
+        if unit == 0x8C || unit == 0x8D {
+            let node = CLIFF_SHORT_NODE[(unit - 0x8C) as usize];
+            let i = ((scale * 6.0).round() as i32).clamp(1, 6) as usize - 1;
+            self.cliff.rate = 1.0;
+            self.play_vault_unit(node[i], Vec3::ONE, 0.0);
+        } else {
+            self.cliff.rate = rate;
+            if let Some(u) = self.lib.map.get(unit).cloned() {
+                self.play_motion(&u.motion, false, fade, u.start_frame.unwrap_or(0.0), Vec3::new(scale, yscale, scale));
+            }
+        }
+        self.vault.collide = false;
+    }
+
+    /// `ShortCliffOverJumpStatePl0010_enter` (`0x00BB14D0`) /
+    /// `LongCliffOverJumpStatePl0010_enter` (`0x00BAC320`): the parkour turn;
+    /// the long cliff's units `0x99` → `0x9A` (or `0x9B` → `0x9C`, the pair
+    /// alternating, `+0x110`), the second scaled by (d / 4, 1, d / 4) at the
+    /// rate 4 / d (at least 1).
+    fn start_cliff(&mut self, long: bool) {
+        let pair = self.cliff.long_pair;
+        self.set(Act::Cliff { long });
+        self.cliff = CliffWork { long_pair: pair, rate: 1.0, ..Default::default() };
+        if long {
+            let (a, b) = if pair { (0x9B, 0x9C) } else { (0x99, 0x9A) };
+            self.cliff.unit = a;
+            self.cliff.second_unit = b;
+            self.cliff.scale = self.analysis.long_cliff.dist * 0.25;
+            self.vault.collide = true;
+            self.play_vault_unit(a, Vec3::ONE, 0.0);
+        } else {
+            let rec = self.analysis.short_cliff;
+            self.play_cliff_hop(rec, true, 0.0);
+            self.cliff.second = true;
+        }
+    }
+
     /// `LowOverJumpStatePl0010_enter` (`0x00BAC520`): `0xA6` with its root
     /// lift scaled by the record's height / `kBaseHeightOfLowObstacle`; the
     /// proxy's collision off (`+0x764` `+0x104`) until frame 10.
@@ -4053,6 +4248,10 @@ impl Controller {
     /// than 2 m (`DAT_0163B740`), else `0xAB`. Both save the turn
     /// parameters and set them to the parkour constants.
     fn start_over_jump(&mut self, kind: u32) {
+        if kind == freerun::kind::SHORT_CLIFF || kind == freerun::kind::LONG_CLIFF {
+            self.start_cliff(kind == freerun::kind::LONG_CLIFF);
+            return;
+        }
         let k = &self.lib.constants;
         let middle = kind == freerun::kind::MIDDLE_OVER_JUMP;
         let rec = if middle { self.analysis.middle } else { self.analysis.low };
@@ -4079,6 +4278,58 @@ mod tests {
     /// The ninja run's paired units: the gear loops are mirror pairs, the
     /// gear-up and the stops a motion per leading foot (what `by_foot_phase`
     /// picks by), the lean side units the same stride leaning both ways.
+    /// Ninja-running at a 2.5 m gap to a long slab: the long cliff, landing
+    /// on the far slab.
+    #[test]
+    #[ignore]
+    fn ninja_run_jumps_a_gap() {
+        gap_run((12.5, 40.0), Some(true));
+    }
+
+    /// A 2 m gap to a 1 m beam: the short cliff.
+    #[test]
+    #[ignore]
+    fn ninja_run_hops_to_a_beam() {
+        gap_run((12.0, 13.0), Some(false));
+    }
+
+    fn gap_run(far: (f32, f32), want_long: Option<bool>) {
+        use crate::collision::Tri;
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let mut w = CollisionWorld::default();
+        let mut slab = |lo: Vec3, hi: Vec3, body: u32| {
+            let c = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+            let v = [c(lo.x, lo.y, lo.z), c(hi.x, lo.y, lo.z), c(hi.x, hi.y, lo.z), c(lo.x, hi.y, lo.z), c(lo.x, lo.y, hi.z), c(hi.x, lo.y, hi.z), c(hi.x, hi.y, hi.z), c(lo.x, hi.y, hi.z)];
+            for f in [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]] {
+                for (a, b, cc) in [(f[0], f[1], f[2]), (f[0], f[2], f[3])] {
+                    let mut n = (v[b] - v[a]).cross(v[cc] - v[a]).normalize();
+                    if n.dot((v[a] + v[b] + v[cc]) / 3.0 - (lo + hi) * 0.5) < 0.0 {
+                        n = -n;
+                    }
+                    w.tris.push(Tri { a: v[a], b: v[b], c: v[cc], n, body, solid: true });
+                }
+            }
+        };
+        slab(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0), 0);
+        slab(Vec3::new(-10.0, -5.0, far.0), Vec3::new(10.0, 0.0, far.1), 1);
+        w.bodies.push(crate::collision::BodyInfo { name: "a".into(), material: None, flags: None, source: String::new(), instance: None });
+        w.bodies.push(crate::collision::BodyInfo { name: "b".into(), material: None, flags: None, source: String::new(), instance: None });
+        w.build();
+        let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -10.0), 0.0);
+        let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        let mut cliff = false;
+        let mut landed = false;
+        for _ in 0..200 {
+            c.tick(&pad, 0.0, &w);
+            cliff |= matches!(c.act, Act::Cliff { long } if want_long.is_none_or(|w| w == long));
+            landed |= !matches!(c.act, Act::Cliff { .. } | Act::Fall { .. } | Act::Jump { .. }) && c.body.pos.z > far.0 && c.body.pos.y > -0.05;
+        }
+        assert!(cliff, "no gap jump: {:?} at {:?}", c.act, c.body.pos);
+        assert!(landed, "fell: {:?} at {:?}", c.act, c.body.pos);
+    }
+
     #[test]
     #[ignore]
     fn ninja_run_unit_pairs() {

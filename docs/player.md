@@ -495,13 +495,41 @@ anyway-high, high, middle, middle cat leap, low in that order; the ninja run
 FreeFall / ninja run / Idle) and MiddleOverJump (`0xA8` → `0xAA` lifted by
 height / 1 → `0xAB` down or `0xAC` onto a thick high top, `0xB0` running on
 with the stick, then FreeFall or Landing). Both turn toward the stick at the
-parkour constants. DEVIATION: the other kinds' states (wall pop, cat leap,
-high and anyway-high jumps, cliffs, slides, the dive roll, `TwoStageJump`)
-are not ported, nor the ledge-edge / cliff / slide analyses; the obstacle's
-thickness is the same body's exit distance; while the collision is off the
-body moves kinematically, after it with the proxy (root lift + gravity,
-inferred) — a low hop into a car's hood can leave Raiden inside its hull,
-which our capsule cannot resolve (Havok's proxy would).
+parkour constants.
+
+**The analyzer's casts** *(exe)*: `BehaviorUtility::checkRay` (`0x00A86290`) queues a
+`RayCastSingleHitWork` / `RayCastMultiHitWork` (`0x0090B490` / `0x009104A0`) that runs
+`hkpWorld::castRay` (`0x01193350` / `0x01193290`) into Havok's stock closest / all-hits
+collectors (`0x0114F770` / `0x0112C0B0`: every hit, no normal test); the works only drop
+disabled bodies (`0x0090A5D0`). So rays hit mesh triangles from both sides and convex
+shapes only where they enter them (Havok's convex casts report nothing from inside):
+`CollisionWorld::raycast_havok` (`Tri::solid`, convex faces oriented out of their shape at
+load).
+
+**Ledge edge and gap jumps** *(exe)*: `0x00D87F90` casts along the run from just under the
+ground: the first hit with a surface between it and the origin is the far side of a gap
+(`0x00D87BA0`), a ray back from it finds the edge — its signed distance (`+0x4250`, kept
+within radius + keep behind). `0x00D87200` measures the drop past it. With an edge,
+`0x00D883A0` looks for the gap's far side from 0.5–2 m below the feet, the landing just past
+its face and its thickness (`0x00A8A0A0`, ported with the Havok casts): a level landing up
+to 6 m with the edge within 1 m is a **long cliff** (`LongCliffOverJumpStatePl0010` 0x14:
+`0x99` → `0x9A`, or `0x9B` → `0x9C` alternating; the second scaled (d/4, 1, d/4) at the rate
+4/d (at least 1), the collision off, FreeFall / Landing at its end, the landing `0x69`); a
+landing on a thin top (≤ `kMaxThicknessOfShortCliff`, up to `kMaxHeightOfShortCliff` up)
+with the edge within 1.5 m is a **short cliff** (`ShortCliffOverJumpStatePl0010` 0x25: hop
+units by height and foot `0x82`..`0x8A`, or the "CliffOverShort" node `0x8C` / `0x8D` by
+distance, scaled by distance / `kBaseDistance…` and height / `kBaseHeightOfCliff`, rate
+1/scale within 0.85..1.15, collision off; further hops while the second-hop record holds
+and the stick and button do; then FreeFall, the ninja run / Idle or the next parkour). The
+uneven, high and cat-leap records are filled too (their states are not ported). The edge
+also gives the landings `0x6F` (≤ 3.5 m) and `0x6D` (≤ the radius) and gates the obstacle
+analysis. DEVIATION: the node plays its nearest child; the parkour units' root motion
+follows the incoming unit through a cross-fade (*inferred*: blending it loses the scaled
+distance); the proxy's penetration recovery is `depenetrate`.
+DEVIATION: the other kinds' states (wall pop, cat leaps, uneven cliff, high and
+anyway-high jumps, slides, the dive roll, `TwoStageJump`, wall runs) are not ported, nor
+the slide / dive-roll analyses; while the collision is off the body moves kinematically,
+after it with the proxy (root lift + gravity, inferred).
 
 ## Motions *(exe data)*
 

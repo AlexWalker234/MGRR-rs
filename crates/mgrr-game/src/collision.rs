@@ -19,13 +19,17 @@ use mgrr_formats::dat::Dat;
 use mgrr_formats::hkx::physics::{convex_triangles, PhysicsScene, Shape};
 
 /// One triangle with its (unit) normal and owning body.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct Tri {
     pub a: Vec3,
     pub b: Vec3,
     pub c: Vec3,
     pub n: Vec3,
     pub body: u32,
+    /// From a convex shape (hull, box, capsule, sphere): `n` points out of
+    /// it. Havok's convex ray casts only enter such a shape (a ray starting
+    /// inside it reports nothing); mesh triangles are hit from both sides.
+    pub solid: bool,
 }
 
 /// A rigid body the triangles came from.
@@ -104,42 +108,51 @@ impl CollisionWorld {
             self.bodies.push(BodyInfo { name: b.name.clone(), material, flags, source: source.to_string(), instance });
             self.disabled.push(false);
             let base = transform * Mat4::from_cols_array(&b.transform);
-            let mut push = |t: [[f32; 3]; 3], m: &Mat4| {
+            let mut push = |t: [[f32; 3]; 3], m: &Mat4, centre: Option<Vec3>| {
                 let [a, bb, c] = t.map(|p| m.transform_point3(Vec3::from(p)));
-                let n = (bb - a).cross(c - a);
+                let mut n = (bb - a).cross(c - a);
                 if n.length_squared() > 1e-12 {
-                    self.tris.push(Tri { a, b: bb, c, n: n.normalize(), body });
+                    // A convex leaf's faces point away from its centre.
+                    if let Some(o) = centre {
+                        if n.dot((a + bb + c) / 3.0 - m.transform_point3(o)) < 0.0 {
+                            n = -n;
+                        }
+                    }
+                    self.tris.push(Tri { a, b: bb, c, n: n.normalize(), body, solid: centre.is_some() });
                     added += 1;
                 }
             };
+            let mean = |v: &[[f32; 3]]| v.iter().fold(Vec3::ZERO, |s, p| s + Vec3::from(*p)) / v.len().max(1) as f32;
             b.shape.visit_leaves(mgrr_formats::hkx::physics::IDENTITY, &mut |s, m| {
                 let m = base * Mat4::from_cols_array(&m);
                 match s {
                     Shape::ConvexVertices { vertices, planes, .. } => {
+                        let o = mean(vertices);
                         for t in convex_triangles(vertices, planes) {
-                            push(t, &m);
+                            push(t, &m, Some(o));
                         }
                     }
                     Shape::Mesh { triangles } => {
                         for t in triangles {
-                            push(*t, &m);
+                            push(*t, &m, None);
                         }
                     }
                     Shape::Box { half_extents: h, .. } => {
                         let v: Vec<[f32; 3]> = (0..8).map(|i| [if i & 1 != 0 { h[0] } else { -h[0] }, if i & 2 != 0 { h[1] } else { -h[1] }, if i & 4 != 0 { h[2] } else { -h[2] }]).collect();
                         let planes = [[1.0, 0.0, 0.0, -h[0]], [-1.0, 0.0, 0.0, -h[0]], [0.0, 1.0, 0.0, -h[1]], [0.0, -1.0, 0.0, -h[1]], [0.0, 0.0, 1.0, -h[2]], [0.0, 0.0, -1.0, -h[2]]];
                         for t in convex_triangles(&v, &planes) {
-                            push(t, &m);
+                            push(t, &m, Some(Vec3::ZERO));
                         }
                     }
                     Shape::Capsule { a, b, radius } | Shape::Cylinder { a, b, radius } => {
+                        let o = (Vec3::from(*a) + Vec3::from(*b)) * 0.5;
                         for t in tube(Vec3::from(*a), Vec3::from(*b), *radius) {
-                            push(t, &m);
+                            push(t, &m, Some(o));
                         }
                     }
                     Shape::Sphere { radius } => {
                         for t in tube(Vec3::ZERO, Vec3::ZERO, *radius) {
-                            push(t, &m);
+                            push(t, &m, Some(Vec3::ZERO));
                         }
                     }
                     _ => {}
@@ -257,6 +270,49 @@ impl CollisionWorld {
         let end = origin + dir * max;
         self.query(origin.min(end), origin.max(end), |i, t| {
             if self.bodies.get(t.body as usize).is_some_and(&skip) {
+                return;
+            }
+            if let Some(d) = ray_triangle(origin, dir, t) {
+                if d <= max && best.is_none_or(|b| d < b.t) {
+                    let n = if t.n.dot(dir) > 0.0 { -t.n } else { t.n };
+                    best = Some(Hit { t: d, point: origin + dir * d, normal: n, tri: i });
+                }
+            }
+        });
+        best
+    }
+
+    /// The engine's ray cast (`BehaviorUtility::checkRay` `0x00A86290` →
+    /// `RayCastSingleHitWork` / `RayCastMultiHitWork` → `hkpWorld::castRay`
+    /// `0x01193350` / `0x01193290` with Havok's closest / all-hits
+    /// collectors `0x0114F770` / `0x0112C0B0`, which take every hit; the
+    /// works drop only disabled bodies `0x0090A5D0`): mesh triangles from
+    /// both sides, convex shapes only where the ray enters them. All hits
+    /// within `max`, nearest first.
+    pub fn raycast_havok_all(&self, origin: Vec3, dir: Vec3, max: f32) -> Vec<Hit> {
+        let end = origin + dir * max;
+        let mut out = Vec::new();
+        self.query(origin.min(end), origin.max(end), |i, t| {
+            if t.solid && t.n.dot(dir) >= 0.0 {
+                return;
+            }
+            if let Some(d) = ray_triangle(origin, dir, t) {
+                if d <= max {
+                    let n = if t.n.dot(dir) > 0.0 { -t.n } else { t.n };
+                    out.push(Hit { t: d, point: origin + dir * d, normal: n, tri: i });
+                }
+            }
+        });
+        out.sort_by(|a, b| a.t.total_cmp(&b.t));
+        out
+    }
+
+    /// `raycast_havok_all`'s nearest hit.
+    pub fn raycast_havok(&self, origin: Vec3, dir: Vec3, max: f32) -> Option<Hit> {
+        let end = origin + dir * max;
+        let mut best: Option<Hit> = None;
+        self.query(origin.min(end), origin.max(end), |i, t| {
+            if t.solid && t.n.dot(dir) >= 0.0 {
                 return;
             }
             if let Some(d) = ray_triangle(origin, dir, t) {
@@ -626,7 +682,7 @@ mod tests {
         let mut w = CollisionWorld::default();
         let mut add = |a: Vec3, b: Vec3, c: Vec3| {
             let n = (b - a).cross(c - a).normalize();
-            w.tris.push(Tri { a, b, c, n, body: 0 });
+            w.tris.push(Tri { a, b, c, n, body: 0, solid: false });
         };
         // Floor y = 0 over [-10, 10]².
         add(Vec3::new(-10.0, 0.0, -10.0), Vec3::new(-10.0, 0.0, 10.0), Vec3::new(10.0, 0.0, 10.0));
@@ -668,7 +724,7 @@ mod tests {
         let a = Vec3::new(0.0, 0.5, -5.0);
         let b = Vec3::new(0.0, 0.5, 5.0);
         let c = Vec3::new(5.0, 0.5, 5.0);
-        w.tris.push(Tri { a, b, c, n: (b - a).cross(c - a).normalize(), body: 0 });
+        w.tris.push(Tri { a, b, c, n: (b - a).cross(c - a).normalize(), body: 0, solid: false });
         w.build();
         let h = w.sweep_sphere(Vec3::new(-0.3, 2.0, 0.0), 0.5, Vec3::new(0.0, -3.0, 0.0)).unwrap();
         // Touches the edge x = 0: centre height 0.5 + sqrt(0.25 - 0.09) = 0.9.
