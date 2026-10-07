@@ -93,6 +93,14 @@ Inside it:
   gives 0x42; else Normal. Chance leaves Blade Mode when `+0x341C` ≤ 0 (`0x00BF89B0`); for
   Raiden only enemies' code writes that timer (`0x004D07DD`, `0x005B49B1`, both 0), so how
   Chance holds after a parry slow is not resolved yet — not ported.
+* **Intercept targets** come from the enemies' lock-on parts lists (`cLockonPartsList`,
+  vtable `0x0166416C`; 0x70-byte `cLockOnParts`: flags `+0x08` (bit 0 active, bit 4
+  Blade Mode target), bone `+0x04` and offset `+0x20` (`0x00C15010`), radius `+0x10`);
+  `0x00C58E90` keeps the parts within radius + range that are on screen or within the
+  yaw cone, nearest first. The Intercept state (`0x00BFF980`) pitches the aim at the
+  first one (`0x00B8BB40`), keeps its position (`+0x580`) and sets the target's time
+  scale by its distance (`0x005CA330`). The lists' feeding is not ported (the port has
+  no lock-on parts yet), so neither is Intercept.
 * Not R-00: **HugeCut / HugeHold** (Ripper Mode).
 * Not yet: Landing (with aerial Blade Mode), Chance, Intercept, EventQte (RAY's roof), the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
