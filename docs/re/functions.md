@@ -2958,6 +2958,75 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008C8C50` | documented | ground-state dispatch: the item input with flag 0x22 → 0x90000; attack (flag 1); jump from a ledge (flag 0x1C, proxy airborne) → 0x10005; run start by the stick (> 90000) → 0x10002 / 0x10004; returns 0xE0000 (stay) |
 | `0x008CE550` | documented | Zandatsu start test of the second state family (`Pl1500` / Sam DLC copy: prompt SE `core_se_btl_char_datsu_in_pl1500` when `+0x6B8`): as `0x0089C390`; jump kind forced by kind 8 or the request's `+0x2C` = 5; short when the gut is ≤ 2.3 m above |
 | `0x008D1370` | documented | "DatsuJump::CollisionCheck" (second family; ignores objects with `+0x4C0` bits 5 / 6) |
+| `0x00DA9610` | documented | clear the lock-on marker words `+0x4C` / `+0x54` of the object at `+0x6E4` |
+| `0x00DA97C0` | documented | the aim work `+0x6E8`'s `+0x340` is 0 (or none) |
+| `0x00DA97E0` | documented | the aim work `+0x6E8`'s `+0x344` is 0 (or none) |
+
+### Camera states (`cCameraGame`, `Camera::State*`, shake, event camera hooks)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00DA01F0` | documented | copy a 0x4C-byte camera view record (eye, target, up, roll, fov, distance) (~34 callers) |
+| `0x00DA0640` | documented | `cCameraGame` rotation-only view matrix: look-at from eye `+0x1B0` / target `+0x1C0` / up `+0x1D0` without translation, inverted |
+| `0x00DA0730` | documented | camera axis: (1, 0, 0) rotated by the angles `+0x1E0` (Euler order 5) and the frame `+0x390`, plus `+0x3C0`, scaled |
+| `0x00DA0880` | documented | `cCameraGame` view record `+0x4B0` |
+| `0x00DA0F40` | documented | `cCameraGame` `+0x8CC` (override slot owner) |
+| `0x00DA0F50` | documented | `cCameraGame` override slot on / off with two values (`+0x8D0`, `+0x8DC` / `+0x8E0`) |
+| `0x00DA0F90` | documented | `cCameraGame` `+0x8D0` |
+| `0x00DA10C0` | documented | `cCameraGame` `+0x8B4` |
+| `0x00DA3940` | documented | view × projection products: `+0x200` = view `+0x10` × `+0xB0`, `+0x240` = `+0x130` × `+0x50` |
+| `0x00DA3980` | documented | view-projection matrix `+0x200` |
+| `0x00DA3990` | documented | matrix `+0x240` |
+| `0x00DA39A0` | documented | previous view-projection `+0x280` |
+| `0x00DA45A0` | documented | camera look-target: an object handle with a bone `+0x8C` and offset `+0x70` → the target point `+0x40` (bone frame, or the object's, or the offset as a world point) |
+| `0x00DA46A0` | documented | camera eye anchor: object, bone `+0x88`, offset `+0x60` → the point `+0x30` |
+| `0x00DA47A0` | documented | camera fixed eye / target: mode `+0x94`, handles cleared, eye `+0x10`, target `+0x20` |
+| `0x00DA6EF0` | documented | point rotated by Euler angles (order 5) in a frame, plus the frame's translation |
+| `0x00DA8390` | documented | `cCameraGame` projection defaults: fov 50° (0.8727), aspect 16:9, near 0.1, far 10000; eye (0, 0, −2) looking at the origin, up y |
+| `0x00DA8480` | documented | `cCameraGame` per-frame matrices: keep the previous view-projection `+0x280` and view `+0x170`, rebuild view / projection / products; with `+0x350` and not `DAT_01BEA084` bit 31, projection from fov `+0x94`, near / far `+0x98` / `+0x9C` |
+| `0x00DA8900` | documented | the camera's view record out: eye, target, up, roll `+0x1E8`, fov `+0x94`, distance /eye − target/ |
+| `0x00DA8E40` | documented | camera subject position: the player (or the event's player in `DAT_01BEA094` bit 17) or the subject handle |
+| `0x00DA8EA0` | documented | `Camera::StateNormal` reset: angles (pitch 7°, yaw = the subject's), distance work `+0x4F4` = 3.0, pivot = subject + 1.4 m, fov 50°, eye placed from the angles; the view record copied twice |
+| `0x00DA9230` | documented | `cCameraGame` set override owner `+0x8CC`, slot cleared |
+| `0x00DA9820` | documented | view angles of a view record: pitch / yaw from eye → target, roll from the up vector |
+| `0x00DB1DB0` | documented | camera manager: release, `+4` = 0 |
+| `0x00DB5480` | documented | camera subject: handle, its model `+4` and the player cast `+8` |
+| `0x00DB5C70` | documented | normalize with a 0.001 floor (fallback: the default up `DAT_01BEA920`) |
+| `0x00DB5FE0` | documented | cross product normalized (parallel within 0.999 → a fallback axis) |
+| `0x00DB61D0` | documented | cross product normalized (second fallback form) |
+| `0x00DB6410` | documented | look-at matrix from eye / target / up (rows: right, up, forward, eye) (~22 callers) |
+| `0x00DB8150` | documented | set the camera subject (thunk of `0x00DB5480`) |
+| `0x00DB84E0` | documented | camera look-target from the lock-on work `+0x6E4` |
+| `0x00DB8520` | documented | camera eye anchor from the lock-on work |
+| `0x00DB85A0` | documented | camera fixed mode with the current eye / target |
+| `0x00DB8650` | documented | screen extent of a sphere at a point (target 1.3 m up, clamped to a distance from the subject): the camera distance needed to frame it with fov − 5° (min 5°) and the aspect |
+| `0x00DB8F60` | documented | wall-steer frame: two points shifted along the normal with y up |
+| `0x00DC0F20` | documented | `cCameraGame` +0xC reset: subject cleared, angles, `+0x5D0` / `+0x580` / `+0x5D4` = 0, `+0x584` = 1, `+0x570` = 0 |
+| `0x00DC0F70` | documented | framing distance for an object's lock-on point and radius (vfuncs +0x208 / +0x20C(8)) |
+| `0x00DC0FF0` | documented | `Camera::StateNormal` snap behind the subject (unless an override `+0x8C0` runs): yaw to the subject's yaw, pitch to 7°, the turn works cleared, distance 3.0 (+1.0 when the player's `+0x11A0` > 1, outside events), pivot = subject + 1.4 m, eye placed back along the angles |
+| `0x00DC1270` | documented | `cCameraGame` override request (~56 callers): kind 0 a timed override (`+0x8C0` = t, `+0x8C4` = t / 2; warning when kind 1 is running), kinds 1..3 (`+0x8C4` = 0); `+0x8C8` = kind; t = 0 snaps behind (`0x00DC0FF0`) |
+| `0x00DE4DC0` | documented | unproject a screen point with the camera (viewport = the screen size) |
+| `0x00DE4EC0` | documented | `Hw` camera defaults: eye / target 0, up (0, 1, 0), roll 0, angles 0, kind 2, distance 1 |
+| `0x00DE5170` | documented | camera: inverse view `+0x80` |
+| `0x00DE5180` | documented | camera: set the view matrix and its inverse |
+| `0x00DE5380` | documented | camera: pitch `+0x130` / yaw `+0x134` from eye → target, roll `+0x138` from the up vector |
+| `0x00DE54E0` | documented | camera: distance `+0x144` = /target − eye/ |
+| `0x00DE5560` | documented | camera frustum set-up: aspect = w / h, sin / cos of half fov, side-plane factors, near / far `+0x74` / `+0x78` |
+| `0x00DE5650` | documented | frustum test of a sphere (near / far band + four side planes) |
+| `0x00DE5710` | documented | frustum test of a sphere without the far plane |
+| `0x00DE57B0` | documented | frustum test of a box (centre + extents) |
+| `0x00DE58E0` | documented | frustum test of a box without the far plane |
+| `0x00DE59F0` | documented | frustum side planes from a new fov |
+| `0x00DE5AA0` | documented | camera projection: fov `+0x94`, aspect (16:9 unless `+0xA0` gives `+0x90`), near / far; and its inverse |
+| `0x00DE5B30` | documented | camera: set the projection matrix and its inverse |
+| `0x00DE5B60` | documented | project a world point to the screen with depth (outside 0..1 → zero, w −0.1) |
+| `0x00DE5D10` | documented | camera: set eye / target / up, angles and distance |
+| `0x00DE5F20` | documented | camera: set the eye, angles and distance |
+| `0x00DE5FC0` | documented | camera: set the target, angles and distance |
+| `0x00DE6060` | documented | camera: set the up vector and angles |
+| `0x00DE6410` | documented | camera: view matrix from eye / target / up and its transposed rotation `+0x40` |
+| `0x00DE6460` | documented | camera frustum planes: the view direction plane at the eye, four side planes from the sin / cos factors (`+0x64..+0x70`), the eye stored |
+| `0x00DE6B20` | documented | orthographic frustum planes: side planes offset by the half extents, near / far `+0x74` / `+0x78` |
 
 ### Motion player / animation (`0x00E2xxxx`..`0x00E3xxxx`: units, curves, layers, bones)
 
@@ -2976,12 +3045,136 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008D7FD0` | documented | animation map: entry word `+0x2C` |
 | `0x008D8010` | documented | animation map: entry word `+0x30` |
 | `0x008D8050` | documented | animation map: entry word `+0x34` |
+| `0x00DE21A0` | documented | Euler triple interpolation for motion blending: handles the gimbal case near ±90° pitch (within 0.5°), picks the shorter of the two equivalent triples, slerps in order 5, back to the triple nearest the source |
+| `0x00DE2760` | documented | additive Euler blend: a × b in quaternions, slerped by t, back to a triple near a |
+| `0x00DE2850` | documented | subtractive Euler blend: a × b⁻¹ slerped by t |
 
 ### Blend nodes (1-D / 2-D / grid / ring, parameters)
 
 | Address | Status | What it does |
 |---|---|---|
 | `0x00808650` | documented | set a blend parameter on the object's motion player `+0x98` (`0x00E35DE0`) (callers `0x00CB6960`, `0x00872B80`, ..) |
+
+### Event work (`.evn`, executors, event pause)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00DA4F60` | documented | event camera key record: active, eye / target / up, fov, roll, two words, flag `+0x50` = 0 (callers `0x009330F0`, `0x009323A0`) |
+| `0x00DA4FE0` | documented | event camera key record: `+0x50` = 1 (done) |
+
+### Effect controller / effect start-stop (`0x00EAxxxx`, `esp` helpers)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00DFFAD0` | documented | effect request record: `+0x84` = value |
+| `0x00DFFB20` | documented | effect request record: colour / tint `+0x94` (~160 callers) |
+| `0x00DFFB30` | documented | effect request record: `+0x94` (second copy; ~70 callers) |
+| `0x00DFFBA0` | documented | effect request record: `+0xA4` |
+| `0x00DFFBC0` | documented | effect request record: bone id `+0xF0` |
+| `0x00DFFBD0` | documented | effect request record: offset `+0xE0` |
+| `0x00DFFCD0` | documented | effect-attr call by id on an object (`0x009CF0E0`) and its sound side (`0x00F430B0`) |
+| `0x00DFFD60` | documented | effect-attr call with an attribute (as `0x00DFFCD0`) |
+
+### Sound helpers (SE posting, sound work)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00DECB40` | replaced | sound manager settings defaults (0x40 / 0x80 / 0x100 / 0x200 counts, 0x20000 bytes) |
+| `0x00DECB90` | replaced | empty |
+| `0x00DECCA0` | replaced | Wwise id of a string (FNV-1 of the lowercase name, `AK::SoundEngine::GetIDFromString`) |
+| `0x00DECDA0` | replaced | Wwise wrapper: `SoundEngine::LoadBank` |
+| `0x00DECE90` | replaced | sound command ring buffer allocate |
+| `0x00DEDA10` | replaced | Wwise wrapper: `SoundEngine::RegisterPlugin` |
+| `0x00DEDC50` | replaced | Wwise wrapper: `SoundEngine::RegisterPlugin` |
+| `0x00DEDCA0` | replaced | Wwise wrapper: `SoundEngine::RegisterPlugin` |
+| `0x00DEDD30` | replaced | Wwise wrapper: `SoundEngine::RegisterPlugin`, `MotionEngine::RegisterMotionDevice` |
+| `0x00DEE320` | replaced | bank table: binary search by id |
+| `0x00DEE650` | replaced | Wwise wrapper: `SoundEngine::RegisterGameObj` |
+| `0x00DEE780` | replaced | Wwise wrapper: `SoundEngine::SetGameObjectAuxSendValues` |
+| `0x00DEE920` | replaced | bank slot table clear |
+| `0x00DEE960` | replaced | event slot table clear |
+| `0x00DEF970` | replaced | Wwise wrapper: `SoundEngine::StopAll` |
+| `0x00DEF980` | replaced | stop everything and render until the stop is acknowledged |
+| `0x00DEFC30` | replaced | empty |
+| `0x00DEFD30` | replaced | sound command ring: release one entry (warning when nearly full) |
+| `0x00DF00F0` | replaced | find a registered sound object by id in the object lists |
+| `0x00DF0F50` | replaced | Wwise init: default settings (memory 0x300000, 0x3C0000, 0.8), music engine, plug-ins and the Vorbis codec |
+| `0x00DF1510` | replaced | Wwise stream device: report a read completion |
+| `0x00DF1600` | replaced | Wwise memory hook: allocate |
+| `0x00DF1620` | replaced | Wwise memory hook: free |
+| `0x00DF1630` | replaced | Wwise memory hook: allocate (pool form) |
+| `0x00DF1650` | replaced | Wwise memory hook: free (pool form) |
+| `0x00DF1890` | replaced | Wwise wrapper: `StreamMgr::GetCurrentLanguage` |
+| `0x00DF1A30` | replaced | Wwise wrapper: `StreamMgr::GetCurrentLanguage` |
+| `0x00DF1F00` | replaced | find a registered sound object by id (thunk) |
+| `0x00DF2180` | replaced | Wwise wrapper: `SoundEngine::SetListenerPosition` |
+| `0x00DF2440` | replaced | Wwise wrapper: `StreamMgr::GetFileLocationResolver`, `StreamMgr::SetFileLocationResolver`, `StreamMgr::CreateDevice`, `MemoryMgr::CreatePool` |
+| `0x00DF25B0` | replaced | Wwise wrapper: `StreamMgr::GetFileLocationResolver`, `StreamMgr::SetFileLocationResolver`, `StreamMgr::DestroyDevice`, `MemoryMgr::DestroyPool` |
+| `0x00DF2950` | replaced | bank slot: release a reference |
+| `0x00DF2B20` | replaced | bank slot: release a reference (thunk) |
+| `0x00DF2B70` | replaced | Wwise wrapper ("FactoryFixed") |
+| `0x00DF2BC0` | replaced | Wwise wrapper: `SoundEngine::UnloadBank` |
+| `0x00DF30A0` | replaced | Wwise wrapper ("FactoryFixed") |
+| `0x00DF3140` | replaced | playing id state: 0 / 1 → 0, 2 / 3 → 1, unknown → −1 |
+| `0x00DF32B0` | replaced | Wwise wrapper ("FactoryFixed") |
+| `0x00DF3400` | replaced | Wwise wrapper: `SoundEngine::SetPosition` |
+| `0x00DF3570` | replaced | Wwise wrapper: `SoundEngine::SetGameObjectOutputBusVolume` |
+| `0x00DF35D0` | replaced | Wwise wrapper: `SoundEngine::SetRTPCValue` |
+| `0x00DF36B0` | replaced | Wwise wrapper: sound handle validation (warning on a stale handle) |
+| `0x00DF39F0` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3A30` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3AD0` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3B20` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3B40` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3B60` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3B80` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3BF0` | replaced | playing-id state query (`0x00DF3140`) with a warning for bad ids |
+| `0x00DF3CD0` | replaced | Wwise wrapper: `SoundEngine::GetIDFromString` |
+| `0x00DF3E00` | replaced | Wwise wrapper: queue a sound command into the ring (post event / stop / set switch / state / RTPC / position kinds) |
+| `0x00DF3F10` | replaced | Wwise wrapper: bank / object slot management |
+| `0x00DF4120` | replaced | Wwise wrapper: `SoundEngine::CancelEventCallback`, `SoundEngine::StopPlayingID` |
+| `0x00DF41B0` | replaced | Wwise wrapper: `SoundEngine::CancelEventCallback`, `SoundEngine::StopPlayingID` |
+| `0x00DF4230` | replaced | Wwise wrapper: `SoundEngine::PostEvent` |
+| `0x00DF42D0` | replaced | Wwise wrapper: `SoundEngine::ExecuteActionOnEvent`, `SoundEngine::StopPlayingID` |
+| `0x00DF4340` | replaced | stream device set-up: base path `sound/stream/` and the language folder (`English(US)`) |
+| `0x00DF4440` | replaced | Wwise wrapper: `SoundEngine::UnregisterGameObj` |
+| `0x00DF44E0` | replaced | Wwise wrapper: `SoundEngine::UnregisterGameObj` |
+| `0x00DF4570` | replaced | sound manager init: Wwise, the "WwiseUpdate" thread, languages (Japanese / English(US)), bank / event / object tables, the command ring |
+| `0x00DF48B0` | replaced | Wwise wrapper: sound object / bank / stream bookkeeping |
+| `0x00DF4920` | replaced | Wwise wrapper: sound object / bank / stream bookkeeping |
+| `0x00DF4980` | replaced | Wwise wrapper: sound object / bank / stream bookkeeping |
+| `0x00DF49B0` | replaced | Wwise wrapper: `SoundEngine::UnloadBank` |
+| `0x00DF4B30` | replaced | Wwise wrapper: `SoundEngine::CancelEventCallback`, `SoundEngine::StopPlayingID` |
+| `0x00DF4C40` | replaced | Wwise wrapper: `SoundEngine::UnregisterGameObj` |
+| `0x00DF4CE0` | replaced | Wwise wrapper: `MusicEngine::Term`, `SoundEngine::Term`, `IAkStreamMgr::m_pStreamMgr`, `MemoryMgr::Term` |
+| `0x00DF4DD0` | replaced | Wwise wrapper: sound object / bank / stream bookkeeping |
+| `0x00DF4E10` | replaced | Wwise wrapper: `SoundEngine::GetIDFromString` |
+| `0x00DF4E80` | replaced | Wwise wrapper: sound object / bank / stream bookkeeping |
+| `0x00DF4EE0` | replaced | Wwise wrapper: sound object / bank / stream bookkeeping |
+| `0x00DF6180` | replaced | Wwise wrapper: sound slot pool create ("FactoryFixed") |
+| `0x00DF6200` | replaced | Wwise wrapper: sound slot pool: allocate a slot (generation-tagged handle) |
+| `0x00DF62C0` | replaced | Wwise wrapper: sound slot pool: free a slot |
+| `0x00DF63B0` | replaced | Wwise wrapper: sound slot pool create ("FactoryFixed") |
+| `0x00DF6430` | replaced | Wwise wrapper: sound slot pool: allocate a slot (generation-tagged handle) |
+| `0x00DF64F0` | replaced | Wwise wrapper: sound slot pool: free a slot |
+| `0x00DF65F0` | replaced | Wwise wrapper: sound slot pool create ("FactoryFixed") |
+| `0x00DF6670` | replaced | Wwise wrapper: sound slot pool: allocate a slot (generation-tagged handle) |
+| `0x00DF6730` | replaced | Wwise wrapper: sound slot pool: free a slot |
+| `0x00DF6A10` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6B30` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6B90` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6C50` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6D10` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6D70` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6DD0` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6EF0` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6F50` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF6FB0` | replaced | Wwise wrapper: sound command: execute one queued command on the sound thread |
+| `0x00DF73B0` | replaced | Wwise wrapper: sound object create in a pool slot |
+| `0x00DF7420` | replaced | Wwise wrapper: sound object create in a pool slot |
+| `0x00DF7480` | replaced | Wwise wrapper: sound slot pool destroy |
+| `0x00DF74C0` | replaced | Wwise wrapper: sound slot pool destroy |
+| `0x00DF7500` | replaced | Wwise wrapper: sound slot pool destroy |
 
 ### Physics wrappers (character proxy, rigid bodies, phantoms, ray casts; Havok side)
 
@@ -3122,6 +3315,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00860B50` | documented | RTTI cast to class `0x01B35260` |
 | `0x00860B80` | documented | RTTI cast to `BehaviorDatsu` (`0x01BE9CA8`) |
 | `0x008A0770` | documented | the process of a handle when its `+0x34` is set |
+| `0x00DD8DA0` | documented | fiber scheduler pass (the object update loop's fibers, `0x00DD8DA0` from the main loop): each fiber started on first use, resumed for its count, finished ones moved to the free list |
 
 ### Items and possessions
 
@@ -3135,6 +3329,109 @@ Havok internals `replaced` (the port uses Rapier).
 | Address | Status | What it does |
 |---|---|---|
 | `0x008D93A0` | documented | interned string pool: find by hash key or add (a copy of the text, refcount `+0x18`), under a critical section (~17 callers) |
+| `0x00DE3550` | documented | pair: second word |
+| `0x00DE3570` | documented | DAT archive table: set slot n |
+| `0x00DE3580` | documented | DAT archive table: slot n |
+| `0x00DE3590` | documented | DAT: file count of the first archive |
+| `0x00DE3670` | documented | DAT: member size by index (archive in the top 4 bits, `+0x14` sizes) |
+| `0x00DE36A0` | documented | DAT: index of the n-th member with an extension (`+0xC` 4-byte extensions) in archive k |
+| `0x00DE3730` | documented | DAT: index of a member by name (case-insensitive, `+0x10` name table) in archive k |
+| `0x00DE37A0` | documented | DAT: index of a member by hash (`+0x18` hash table: shift, bucket table, sorted hashes, indices) in archive k |
+| `0x00DE3850` | documented | DAT: index of the n-th member whose name matches a pattern (`0x00FDBBD0`) in archive k |
+| `0x00DE38D0` | documented | DAT: member name by index |
+| `0x00DE3C20` | documented | DAT: extension of member n |
+| `0x00DE3CF0` | documented | DAT: member data by index (`+8` offsets) (~40 callers) |
+| `0x00DE3D30` | documented | DAT: data of the n-th member with an extension in archive k |
+| `0x00DE3D80` | documented | DAT: data of a member by name in archive k (empty name → the archive) |
+| `0x00DE3DD0` | documented | DAT: data of the n-th pattern match in archive k |
+| `0x00DE3E90` | documented | DAT: data of a member by hash in archive k (~23 callers) |
+| `0x00DE3EE0` | documented | DAT: member size by index |
+| `0x00DE3F20` | documented | DAT: n-th member with an extension over the two archives (dat, dtt) |
+| `0x00DE3FD0` | documented | DAT: member by name over both archives |
+| `0x00DE4130` | documented | DAT: n-th pattern match over both archives |
+| `0x00DE4420` | documented | file registry: add an entry (two words and a 32-char name) |
+| `0x00DE44B0` | documented | DAT: data of the n-th member with an extension (~22 callers) |
+| `0x00DE4500` | documented | DAT: data of a member by name (~90 callers) |
+| `0x00DE4550` | documented | DAT: data of the n-th member matching a pattern (e.g. `_col.hkx`) (~160 callers) |
+| `0x00DE46D0` | documented | DAT: size of the n-th pattern match |
+| `0x00DE47A0` | documented | file registry entry: match a path prefix (either slash), then the member under it |
+| `0x00DE4820` | documented | file registry clear |
+| `0x00DE4850` | documented | file registry: find a loaded file by path (`dir/member`) |
+| `0x00DE48A0` | documented | file registry: remove an entry |
+| `0x00DE4C10` | documented | file registry: free every entry |
+| `0x00DE7C30` | replaced | file log ring (256 × 0x38): the last path parts of a loaded file |
+| `0x00DE7E50` | replaced | `Hw` directory iterator: FindFirstFile with "\*" for directories |
+| `0x00DE8100` | replaced | `Hw::cDvdFst` free its tables |
+| `0x00DE8210` | replaced | `Hw::cDvdFst` debug print of its counts |
+| `0x00DE8260` | replaced | path ends with one of the excluded names |
+| `0x00DE8360` | replaced | `cDvdFst` add a directory name to the string pool |
+| `0x00DE84A0` | replaced | `cDvdFst` add a file name to the string pool |
+| `0x00DE8560` | replaced | async read request table (n × 0x10) |
+| `0x00DE8610` | replaced | read request kinds 1 / 2 / 4 not done |
+| `0x00DE8800` | replaced | file system option `DAT_018CDE0C` |
+| `0x00DE8810` | replaced | file system option `DAT_018CDE10` |
+| `0x00DE8820` | replaced | file system option `DAT_018CDE14` |
+| `0x00DE8850` | replaced | file system option `DAT_018CDE18` |
+| `0x00DE88B0` | replaced | the base path buffer `DAT_01DD4158` |
+| `0x00DE88C0` | replaced | empty |
+| `0x00DE8C00` | replaced | close every open file handle slot |
+| `0x00DE8E40` | replaced | file system init: queues, log |
+| `0x00DE8E90` | replaced | read queue: append a request (highest priority kept) |
+| `0x00DE8EE0` | replaced | read queue: remove a request (priority recomputed) |
+| `0x00DE8F70` | replaced | read queue: may this request run now (exclusive mode, priority) |
+| `0x00DE9120` | replaced | `cDvdFst` free all tables |
+| `0x00DE9330` | replaced | `cDvdFst` allocate the directory / file / string tables |
+| `0x00DE93D0` | replaced | `cDvdFst` next directory node |
+| `0x00DE9400` | replaced | `cDvdFst` next file node |
+| `0x00DE9430` | replaced | `cDvdFst` scan a directory tree (skips ".", "..", ".svn" and excluded folders), file sizes |
+| `0x00DE9780` | replaced | `cDvdFst` find a file by a backslash path |
+| `0x00DE9810` | replaced | `cDvdFst` total size of a tree |
+| `0x00DE98B0` | replaced | read request close |
+| `0x00DE9900` | replaced | read request start (save data from "D:/project/PRJ_020/SaveData/" for `PRJ_020_SaveData.bxm`, else the base path), state 2 or 6 |
+| `0x00DE9A50` | replaced | read request poll (state 3 done, 6 error) |
+| `0x00DE9B30` | replaced | read request: poll the close (state 5 done, 6 error) |
+| `0x00DE9BE0` | replaced | read request: file size lookup through the CRI file system |
+| `0x00DE9C80` | replaced | "DvdReadFactory" heap for 0xCC-byte read requests |
+| `0x00DE9CE0` | replaced | read request cancel (state 5, or 4 after stopping a running read) |
+| `0x00DE9D60` | replaced | read request reset |
+| `0x00DE9E30` | replaced | close every open file handle slot (thunk) |
+| `0x00DE9E40` | replaced | read request heap has room |
+| `0x00DE9E70` | replaced | CRI file system init (callbacks, buffers, the load mode `DAT_018CDE24`) |
+| `0x00DEA380` | replaced | find a file in the patch / base / extra trees, then the plain paths |
+| `0x00DEA590` | replaced | start the queued read requests sorted by their file offset |
+| `0x00DEA7B0` | replaced | read request close (thunk form) |
+| `0x00DEA800` | replaced | read request state machine: 1 queue or start, 2 poll, 4 poll close |
+| `0x00DEA8B0` | replaced | wait for a read request (busy step until done) |
+| `0x00DEAAA0` | replaced | file size: from the tree (mode 1) or the CRI file system (mode 2) |
+| `0x00DEAB30` | replaced | `Hw::cDvdFst` init: scan the root (and patch root) tree, timing and size print |
+| `0x00DEAD20` | replaced | file system init: base directory (SetCurrentDirectory), options, the trees, CRI heap, read factory, queues |
+| `0x00DEAED0` | replaced | file lookup: found in a tree → the file system handle |
+| `0x00DEAF60` | replaced | file exists (trees or open handle slots) (~7 callers) |
+| `0x00DEAFB0` | replaced | open a file handle slot (CRI open, "%s%s" path) |
+| `0x00DEB0C0` | replaced | open a handle slot (second form) |
+| `0x00DEB160` | replaced | read request create for a path (queued with its priority) |
+| `0x00DEB2F0` | replaced | read request create when the request heap has room |
+| `0x00DEB530` | replaced | open a file into a handle slot (warning on failure) |
+| `0x00DEB690` | replaced | read into a new buffer: request create, buffer allocate |
+| `0x00DEB7B0` | replaced | read request step and finish (free on error) |
+| `0x00DEB8B0` | replaced | file system shutdown: requests, slots, trees |
+| `0x00DEB980` | replaced | file exists for a formatted path |
+| `0x00DEB9D0` | replaced | open a file by path into a free handle slot |
+| `0x00DEBA40` | replaced | open a handle slot for a path (second form) |
+| `0x00DEBB00` | replaced | read requests: batch the starts, step all, finish the done ones |
+| `0x00DEBC30` | replaced | cancel every read request of an owner |
+| `0x00DEBC80` | replaced | find a read request by owner |
+| `0x00DEBCD0` | replaced | file system per-frame step (requests, CRI server) |
+| `0x00DEBD10` | replaced | load a file into a heap buffer (path formatted, size, request) |
+| `0x00DEBE10` | replaced | load a file into a given buffer |
+| `0x00DEBF10` | replaced | cancel every read request of an owner (second form) |
+| `0x00DEBF70` | replaced | find a read request by owner (second form) |
+| `0x00DEC000` | replaced | load a file into a buffer, synchronously (request, wait, close) |
+| `0x00DEC390` | replaced | file exists for a path (~30 callers) |
+| `0x00DEC420` | replaced | load a file into a given buffer (thunk) |
+| `0x00DEC4D0` | replaced | load a file synchronously (thunk; ~9 callers) |
+| `0x00DEC850` | replaced | read request destroy (free, unlink) |
+| `0x00DEC940` | replaced | read requests: destroy all |
 
 ### Math and containers
 
@@ -3151,6 +3448,46 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008D87E0` | documented | red-black tree insert fix-up |
 | `0x008D90B0` | documented | red-black tree insert by key `+0x10` |
 | `0x008D9490` | documented | red-black tree erase |
+| `0x00DDB590` | documented | quaternion from Euler angles (X·Y·Z composition) |
+| `0x00DDB6B0` | documented | quaternion from Euler angles by rotation order 0..5 |
+| `0x00DDBAA0` | documented | asin clamped (±π/2 outside [−1, 1]) (~280 callers) |
+| `0x00DDBB50` | documented | acos clamped (π / 0 outside [−1, 1]) |
+| `0x00DDBBD0` | documented | store a word |
+| `0x00DDBDB0` | documented | wrap three angles to (−π, π] (`0x00DDBA30`) |
+| `0x00DDC1D0` | documented | rotation matrix from Euler angles by order: 0 X·Y·Z, 1 X·Z·Y, 2 Y·X·Z, 3 Y·Z·X, 4 Z·X·Y, 5 (default) Z·Y·X (~154 callers) |
+| `0x00DDC540` | documented | rotation matrix from Euler angles by order (second copy) |
+| `0x00DDCCC0` | documented | perspective projection from fov, aspect, near / far (D3D form, z / w) |
+| `0x00DDCFE0` | documented | rotation matrix about an axis (quaternion) |
+| `0x00DDD140` | documented | scaling matrix from a vector (~75 callers) |
+| `0x00DDD1E0` | documented | Euler angles from a quaternion by order 0..5 |
+| `0x00DDD760` | documented | Euler angles from a quaternion, w = 1 |
+| `0x00DDE210` | documented | angle step: the wrapped difference × rate, clamped to ±max, added and wrapped |
+| `0x00DDE290` | documented | random generator seed word = 0 |
+| `0x00DDE430` | documented | reflect a vector about a normal (v − 2(v·n)n) |
+| `0x00DDE500` | documented | reflect (thunk) |
+| `0x00DDE510` | documented | pitch / yaw from point a to point b (asin-free atan2 forms) |
+| `0x00DDE5D0` | documented | pitch / yaw between two points (thunk; ~130 callers) |
+| `0x00DDEEC0` | documented | add two angle triples, wrapped |
+| `0x00DDEF20` | documented | subtract two angle triples, wrapped |
+| `0x00DDEF80` | documented | subtract angle triples, wrapped (second form) |
+| `0x00DDEFE0` | documented | interpolate two Euler triples by t (0 → a, 1 → b): through quaternions (slerp) by order; a when the dot passes `DAT_0163E0C0` |
+| `0x00DDF0F0` | documented | project a world point to the screen: view × projection, viewport x / y, depth; behind the camera → the centre |
+| `0x00DDF270` | documented | project to the screen (thunk) |
+| `0x00DDF460` | documented | normalize a vector (zero kept) (~690 callers) |
+| `0x00DDF530` | documented | rotation about an axis around a pivot point (translate, rotate, translate back) |
+| `0x00DDF620` | documented | rotation about an axis around a pivot (thunk) |
+| `0x00DDFFF0` | documented | direction angles (pitch, yaw, 0) of a vector |
+| `0x00DE0190` | documented | direction angles (thunk; callers incl. RAY `0x00558760`) |
+| `0x00DE05B0` | documented | right-handed look-at view matrix (eye, target, up) (~24 callers) |
+| `0x00DE1080` | documented | shortest-arc quaternion between two directions (identity above `DAT_016C4FB8`, a perpendicular axis for opposite ones) |
+| `0x00DE13B0` | documented | shortest-arc quaternion (thunk) |
+| `0x00DE13C0` | documented | Euler triple from a quaternion closest to a reference triple (the two equivalent solutions compared) |
+| `0x00DE19D0` | documented | distance from a point to a segment (and the nearest point) |
+| `0x00DE1CE0` | documented | distance point–segment (thunk; ~17 callers) |
+| `0x00DE2070` | documented | unproject a screen point at a depth to world space |
+| `0x00DE2190` | documented | unproject (thunk) |
+| `0x00DE28E0` | documented | rotation-and-translation matrix rebuilt from a matrix with scale (Z·Y·X angles extracted) |
+| `0x00DE34C0` | documented | the equivalent Euler triple (x + π, π − y, z + π), wrapped |
 
 ### Lock-on entries and enemy caution helpers
 
@@ -3160,11 +3497,205 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008A4F80` | documented | copy a lock-on entry (0x68 bytes, handle by `0x00A7C960`) |
 | `0x008A50C0` | documented | copy a lock-on entry (handle by `0x00A7C940`) |
 
+### Movie playback (CRI Mana wrapper)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00DF9D60` | replaced | movie settings defaults |
+| `0x00DF9FA0` | replaced | CRI Mana init (60 fps, 2400 work units, buffer sizes) |
+| `0x00DFA080` | replaced | CRI Mana shutdown |
+| `0x00DFA1D0` | replaced | movie: set the file / memory source |
+| `0x00DFA2D0` | replaced | movie: allocate the work buffer |
+| `0x00DFA380` | replaced | movie: playback speed 1.0 |
+| `0x00DFA6F0` | replaced | movie: frame time |
+| `0x00DFA720` | replaced | movie: frame time (second form) |
+| `0x00DFAA80` | replaced | movie: destroy the CRI handle |
+| `0x00DFAB30` | replaced | movie: fetch the next frame when due |
+| `0x00DFAD00` | replaced | movie: sync to the sound time |
+| `0x00DFAE20` | replaced | movie: mark finished |
+| `0x00DFAE70` | replaced | movie: decode / upload a frame |
+| `0x00DFAF80` | replaced | no movie playing |
+| `0x00DFB0B0` | replaced | movie: release textures |
+| `0x00DFB440` | replaced | movie: load the file into memory |
+| `0x00DFB4C0` | replaced | movie: destroy |
+| `0x00DFB580` | replaced | movie: audio state |
+| `0x00DFB6E0` | replaced | movie: prepare |
+| `0x00DFB780` | replaced | movie: header decode |
+| `0x00DFB910` | replaced | movie: start |
+| `0x00DFB9D0` | replaced | movie: stop |
+| `0x00DFBE90` | replaced | movie record constructor |
+| `0x00DFC100` | replaced | movie: delayed requests by time |
+| `0x00DFC180` | replaced | movie: per-frame update |
+| `0x00DFC250` | replaced | movie state machine |
+| `0x00DFC380` | replaced | movie record pool allocate |
+| `0x00DFC450` | replaced | movie record reset |
+| `0x00DFC6A0` | replaced | movie: create textures |
+| `0x00DFC790` | replaced | movie system init |
+| `0x00DFC810` | replaced | movie system shutdown |
+| `0x00DFCAD0` | replaced | movie system per-frame update |
+| `0x00DFCB40` | replaced | movie list maintenance |
+| `0x00DFCC70` | replaced | movie list maintenance (thunk) |
+| `0x00DFCC80` | replaced | stop all movies |
+| `0x00DFCD00` | replaced | stop all movies (second form) |
+| `0x00DFCFC0` | replaced | movie texture release |
+
 ### Other functions in these ranges
 
 | Address | Status | What it does |
 |---|---|---|
 | `0x00808850` | documented | `DebrisLeaveSignalContext` +0: class info `DAT_01B35310` |
 | `0x00808870` | documented | `DebrisLeaveSignalContext` destructor (base `SignalContext`) |
+| `0x00DD2930` | replaced | `Hw` heap: parent `+0x28` |
+| `0x00DD2960` | replaced | `Hw` heap: name / id `+0x38` |
+| `0x00DD29B0` | replaced | `Hw` heap allocate (vfunc +0x38, falls back to the parent heap) (~380 callers) |
+| `0x00DD2A00` | replaced | `Hw` heap: append a child to the sibling chain `+0x30` |
+| `0x00DD2A30` | replaced | `Hw` heap: remove a child from the chain |
+| `0x00DD2BA0` | replaced | `Hw` heap: address within `+0x48`..`+0x54` |
+| `0x00DD2BC0` | replaced | `Hw` heap: allocate its whole remaining block |
+| `0x00DD3500` | replaced | operator new on a heap (align 0x20) (~690 callers) |
+| `0x00DD3540` | replaced | operator new on a heap (second copy) |
+| `0x00DD3580` | replaced | operator new[] on a heap (~200 callers) |
+| `0x00DD36F0` | replaced | `Hw::cHeapFixed` constructor |
+| `0x00DD3890` | replaced | `Hw` heap set-up over a block: first free node, 256 size bins |
+| `0x00DD3D90` | replaced | `Hw` heap free through the block's owner heap |
+| `0x00DD3F20` | replaced | `Hw::cHeapGlobal` constructor |
+| `0x00DD48D0` | replaced | free through the owner heap (~1300 callers) |
+| `0x00DD4920` | replaced | operator delete (~3800 callers) |
+| `0x00DD4940` | replaced | operator delete[] (~230 callers) |
+| `0x00DD4990` | replaced | `Hw` global heap create (Win32 `HeapCreate`) |
+| `0x00DD4A50` | replaced | `Hw::cHeapFixed` destructor |
+| `0x00DD5650` | replaced | debug print (empty in retail; ~2600 callers) |
+| `0x00DD56A0` | replaced | debug print (empty in retail) |
+| `0x00DD6D70` | replaced | RTTI: same class info |
+| `0x00DD6D80` | replaced | RTTI: class info in the parent chain (`IsKindOf`; ~2000 callers) |
+| `0x00DD6F40` | replaced | thread / job slot table: 0x24 slots −1, filled from a list, reverse index for the first six |
+| `0x00DD7240` | replaced | critical section init (spin 4000) once |
+| `0x00DD7270` | replaced | critical section delete |
+| `0x00DD7290` | replaced | lock object init (`+0x28`) |
+| `0x00DD72C0` | replaced | lock object enter |
+| `0x00DD72E0` | replaced | lock object enter (second copy) |
+| `0x00DD7300` | replaced | lock object leave |
+| `0x00DD7320` | replaced | lock object leave (second copy; ~475 callers) |
+| `0x00DD7340` | replaced | lock object delete |
+| `0x00DD7420` | replaced | priority list: take the free node and insert it sorted by priority |
+| `0x00DD75D0` | replaced | worker pool: set a job function / argument for one or all workers |
+| `0x00DD76A0` | replaced | thread table: wait for a thread by id |
+| `0x00DD77B0` | replaced | thread table: this thread's id |
+| `0x00DD7870` | replaced | task list: register a task (function, argument, priority) → handle |
+| `0x00DD79A0` | replaced | worker pool: run a job on n workers (semaphores) and wait |
+| `0x00DD7AD0` | replaced | worker pool: this thread's worker index |
+| `0x00DD7B70` | replaced | thread table create (n × 0x14) |
+| `0x00DD7C70` | replaced | thread exit: clear its slot, `_endthreadex` |
+| `0x00DD7CE0` | replaced | thread table: stop and join every thread |
+| `0x00DD7DB0` | replaced | create a thread (suspended, priority, resume) |
+| `0x00DD8000` | replaced | fiber / thread object destroy (semaphores) |
+| `0x00DD80E0` | replaced | fiber switch: run and wait; exit when finished |
+| `0x00DD8240` | replaced | thread table shutdown |
+| `0x00DD82C0` | replaced | thread table: start a thread in a free slot (id counter `DAT_01DD0560`); refused during shutdown |
+| `0x00DD8450` | replaced | fiber set destroy (each fiber's semaphores) |
+| `0x00DD8570` | replaced | fiber switch (thunk) |
+| `0x00DD8810` | replaced | fiber thread body: wait, run the fiber function, signal back, exit |
+| `0x00DD8860` | replaced | `JobManager` shutdown: wake and join the workers, close semaphores |
+| `0x00DD8A10` | replaced | fiber set create (n × 0x38 records, two semaphores each, linked list) |
+| `0x00DD8B70` | replaced | `JobManager` create: n workers (0x18 records) on threads named by the list (default "JobManager"), stack 0x10000, priorities / affinities |
+| `0x00DD93A0` | documented | bit test in a big-endian bitset (bit 31 first) (~8 callers) |
+| `0x00DD9400` | documented | bit test in the bitset at `+0x18` |
+| `0x00DD9670` | replaced | DirectInput keyboard poll (256-byte state; reacquire when lost or minimized) |
+| `0x00DD9710` | replaced | DirectInput mouse poll: relative state, the cursor position before / now (`DAT_018CDDF4..`) |
+| `0x00DD9800` | documented | mouse buttons → held / pressed / released / repeat words (left 1, right 2, middle 4), wheel, cursor; repeat after `DAT_018CDDEC` frames every `DAT_018CDDF0` |
+| `0x00DD99F0` | documented | stick dead zone / range per pad (5 = all four) |
+| `0x00DD9A70` | documented | pad button repeat delay / interval (`DAT_01DD05BC` / `DAT_01DD05B8`) |
+| `0x00DD9BF0` | documented | XInput state → the engine pad record: sticks (y negated), triggers, D-pad as 8 / 4 / 1 / 2 + bits 0x8000000.., face / shoulder / start / back / stick-click bits (A 0x1000, B 0x2000, X 0x4000, Y 0x8000 → 0x10 / 0x20 / 0x40 / 0x80 ..) |
+| `0x00DDA0E0` | replaced | DirectInput mouse axis range set-up (−32767..32767) when needed |
+| `0x00DDA210` | documented | button word → held / pressed / released / repeat (repeat after `DAT_01DD05BC`, every `DAT_01DD05B8`) |
+| `0x00DDA270` | documented | stick dead zone set (thunk) |
+| `0x00DDA2F0` | documented | vibration enable for the four pads (`+0x24` of each 0x38-byte pad record) |
+| `0x00DDA340` | documented | pad connected word of a pad |
+| `0x00DDA360` | documented | pad vibration: left / right motor targets and blend frames (~78 callers) |
+| `0x00DDA410` | documented | vibration only while the window is active (`DAT_01DD0810`) |
+| `0x00DDA450` | documented | mouse state update (thunk of `0x00DD9800`) |
+| `0x00DDA460` | documented | set the cursor position; optionally forget the previous position |
+| `0x00DDA500` | documented | keyboard bitset (6 words) → pressed / released / repeat words (repeat `DAT_018CD830` / `DAT_018CD834`) |
+| `0x00DDA660` | replaced | DirectInput keyboard device create (non-exclusive, foreground) |
+| `0x00DDA710` | documented | keyboard state → the engine's key bitset through the scan-code table `DAT_018CD838` (0x5B pairs), then edges |
+| `0x00DDA850` | replaced | DirectInput mouse device create |
+| `0x00DDA900` | documented | XInput vibration step: blend the motor values over `+0x2C` / `+0x30` frames, clamp 0..1, send when changed (scale `DAT_016C4EA8`) |
+| `0x00DDAAC0` | documented | XInput pad → engine pad (`0x00DDAFE0` from the pad update): sticks scaled by the range (default 1000; ÷32767 / ×1/32768), dead zone 400 (circular, per stick), direction bits beyond 600 (left 0x10000..0x80000, right 0x100000..0x800000), triggers ×1000/255 with dead zone 400 and button bits 0x800 (LT) / 0x4000 (RT) beyond 600; held / pressed / released / repeat words (repeat after 10 frames, every 3) |
+| `0x00DDAF70` | replaced | DirectInput joysticks release |
+| `0x00DDAFC0` | documented | clear a pad record (0x30 bytes) |
+| `0x00DDAFE0` | documented | pad update (thunk of `0x00DDAAC0`) |
+| `0x00DDAFF0` | documented | clear a keyboard record (0x7C bytes) |
+| `0x00DDB010` | documented | keyboard update (thunk of `0x00DDA710`) |
+| `0x00DDB020` | documented | clear a mouse record (cursor −1) |
+| `0x00DDB140` | replaced | DirectInput joystick enumeration and set-up (up to 4) |
+| `0x00DDB230` | replaced | input devices release |
+| `0x00DDB2A0` | documented | input defaults: stick range 1000, dead zone 400, digital threshold 600 (sticks and triggers), button repeat after 10 frames every 3, vibration on for all pads |
+| `0x00DDB350` | documented | XInput poll of the four pads: connected flags, vibration step, vibration timer countdown (motors off at 0) |
+| `0x00DDB3C0` | replaced | DirectInput8 create + input defaults + keyboard / mouse devices |
+| `0x00DDB430` | documented | input poll: pads, keyboard, mouse |
+| `0x00DDB500` | replaced | empty |
+| `0x00DDF520` | documented | clear `DAT_01DD0814` |
+| `0x00DE3530` | replaced | empty constructor (~80 callers) |
+| `0x00DE3540` | replaced | store two words (pair constructor) |
+| `0x00DE3560` | replaced | empty |
+| `0x00DE3610` | replaced | store two words |
+| `0x00DE43C0` | replaced | "FactoryFixed" heap for 0x28-byte factory entries |
+| `0x00DF7C00` | replaced | `Hw` OS: frame hook (empty in this build) |
+| `0x00DF7CF0` | replaced | `Hw` OS init flags (`IsDebuggerPresent`) |
+| `0x00DF7E50` | replaced | `Hw` OS: build a full base path ("%s%s%s") |
+| `0x00DF7F70` | replaced | empty |
+| `0x00DF7FD0` | replaced | empty |
+| `0x00DF8090` | replaced | `Hw` OS: copy a path with backslashes |
+| `0x00DF8100` | replaced | empty |
+| `0x00DF8110` | replaced | `Hw` timer init (1 ms period, performance counter) |
+| `0x00DF81C0` | replaced | `timeGetTime` |
+| `0x00DF81D0` | replaced | seconds since start (performance counter) |
+| `0x00DF8230` | replaced | ticks since start |
+| `0x00DF8260` | replaced | seconds per tick |
+| `0x00DF8340` | replaced | destroy the game window |
+| `0x00DF8410` | replaced | window: clip / move the cursor to the client area |
+| `0x00DF84B0` | replaced | empty getter (instance handle) |
+| `0x00DF84C0` | replaced | empty getter (window handle) |
+| `0x00DF84D0` | replaced | empty getter |
+| `0x00DF84E0` | replaced | empty getter |
+| `0x00DF84F0` | replaced | empty getter |
+| `0x00DF8500` | replaced | empty getter |
+| `0x00DF8520` | replaced | empty getter (client size) |
+| `0x00DF8590` | replaced | empty getter (window active) |
+| `0x00DF85C0` | replaced | empty getter (cursor x) |
+| `0x00DF85D0` | replaced | empty getter (cursor y) |
+| `0x00DF85E0` | replaced | window: requested cursor position |
+| `0x00DF8BF0` | replaced | empty getter |
+| `0x00DF8C00` | replaced | `timeGetTime` |
+| `0x00DF8C10` | replaced | seconds since start (thunk) |
+| `0x00DF8CA0` | replaced | empty getter |
+| `0x00DF8CB0` | replaced | empty getter |
+| `0x00DF8CC0` | replaced | window: fullscreen flag |
+| `0x00DF8CE0` | replaced | window: show / hide the cursor |
+| `0x00DF8D10` | replaced | window: screen size and the window size |
+| `0x00DF8E40` | replaced | window: show and focus |
+| `0x00DF8F20` | replaced | window: resize |
+| `0x00DF9030` | replaced | window: toggle fullscreen / windowed |
+| `0x00DF9580` | replaced | window: class / title name |
+| `0x00DF95A0` | replaced | window: resize (thunk) |
+| `0x00DF9980` | replaced | window: show (count) |
+| `0x00DF99F0` | replaced | window class register (icons `MAINICON` / `SMALLICON`) |
+| `0x00DF9B70` | replaced | window: recreate ("[HW::OsWindow] Warning cleanup.") |
+| `0x00DF9BE0` | replaced | window create (detects an existing instance) |
+| `0x00DF9C70` | replaced | `Hw` OS init: timer, window, flags |
+| `0x00DFD140` | documented | pad index remap (a forced pad `DAT_018CEA10` becomes pad 0) |
+| `0x00DFD2D0` | replaced | double buffer allocate |
+| `0x00DFD500` | replaced | "Variable" heap (0x4000) |
+| `0x00DFD540` | replaced | "Variable" heap release |
+| `0x00DFD580` | replaced | empty |
+| `0x00DFD640` | replaced | forward to `0x00981D10` |
+| `0x00DFD6B0` | replaced | empty |
+| `0x00DFD6F0` | replaced | double buffer allocate (thunk) |
+| `0x00DFD7A0` | replaced | empty |
+| `0x00DFE290` | replaced | handle table A clear (id base 0x6000000) |
+| `0x00DFE530` | replaced | handle table B clear (id base 0x5000000) |
+| `0x00DFE7C0` | replaced | handle tables init (bases 0x1000000..0x6000000) |
+| `0x00DFE820` | replaced | empty |
+| `0x00DFE890` | replaced | empty |
 
 <!-- ray-dc2 end -->
