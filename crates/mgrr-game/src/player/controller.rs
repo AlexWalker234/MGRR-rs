@@ -16,7 +16,7 @@
 //! | `Jump` | Jump (0x12) `0x00BAB960` | 92 `0030` / 91 `6020` takeoff, 95 `0031` / 94 `6021` air |
 //! | `Fall` | FreeFall (0xE) `0x00BAA6C0` | 117 `0032` / 115 `6022` |
 //! | `Land` | Landing (0x13) `0x00BABD30` | 103 `0033`, 101 `0034`, 100 `6023` |
-//! | `Vault` | LowOverJump (0x15), MiddleOverJump (0x17) | 164 / 165 `6042` / `6043`, 130 / 131 `6040` / `6041` |
+//! | `Vault` | LowOverJump (0x15) `0x00BAC520`, MiddleOverJump (0x17) `0x00BAC920` | 166 `6090`; 168 `6060`, 170 `6061`, 171 / 172 `6062` / `6063`, 176 `6064` |
 //! | `Attack` | Pl0000 attack actions | `21xx` light, `22xx` strong chains |
 //!
 //! From the exe and data: the motions and their blend frames / loop /
@@ -36,6 +36,7 @@
 
 use super::blade::{self, Blade, BladeParams, Energy, Next, Phase, SlashKind};
 use super::motion::{flag0, MotionLib, MotionPlayer, RootDelta, Track};
+use super::freerun;
 use super::physics::{self, Body};
 use crate::blade::pieces::CutCommand;
 use crate::blade::slow::Slow;
@@ -98,8 +99,17 @@ pub mod anim {
     /// `0x6E` `6024`: the hard landing (`0x00BABD30`).
     pub const LAND_HARD: u32 = 110;
     pub const NINJA_LAND: u32 = 100;
-    pub const VAULT_LOW: [u32; 2] = [164, 165];
-    pub const VAULT_MIDDLE: [u32; 2] = [130, 131];
+    /// `LowOverJumpStatePl0010` (`0x00BAC520`): `0xA6` `6090`.
+    pub const LOW_OVER_JUMP: u32 = 0xA6;
+    /// `MiddleOverJumpStatePl0010` (`0x00BAC920` / `0x00BDF6E0`): `0xA8`
+    /// `6060` take-off, `0xAA` `6061` over (its root lift scaled to the
+    /// height), `0xAB` `6062` down / `0xAC` `6063` onto a thick top, `0xB0`
+    /// `6064` running on.
+    pub const MIDDLE_JUMP_OFF: u32 = 0xA8;
+    pub const MIDDLE_JUMP_OVER: u32 = 0xAA;
+    pub const MIDDLE_JUMP_DOWN: u32 = 0xAB;
+    pub const MIDDLE_JUMP_ONTO: u32 = 0xAC;
+    pub const MIDDLE_JUMP_RUN: u32 = 0xB0;
     /// The sheathe on layer 3 (`0x00BA9BF0`): `0x482` `0203` (upper body),
     /// in the prologue `0x483` `0400` (the left hand takes the sheath).
     pub const SHEATHE: u32 = 0x482;
@@ -468,7 +478,10 @@ pub struct Controller {
     /// `+0x41E8`: the signed distance from `last_ground` while no ground is
     /// in reach (negative below it).
     ground_drop: f32,
-    vault_side: usize,
+    /// The over jumps' state (`LowOverJump` / `MiddleOverJump`).
+    vault: VaultWork,
+    /// This frame's free-run analysis (`FreeRunActivity`, `Pl0000 +0x4250`).
+    pub analysis: freerun::Analysis,
     /// Health 0..1 (HUD).
     pub life: f32,
     pub tick: u64,
@@ -643,6 +656,41 @@ pub const FALL_BLEND: f32 = 7.0;
 /// `Pl0000`'s air work for the actions (jump 4 `0x00BBF670`, fall `0xB`
 /// `0x00BC03D0`, landing `0xC` `0x00BC0630`): the velocity `+0x890`
 /// (metres a frame; x / z here in the world) that the integrator
+/// The over jumps' state fields (`LowOverJumpStatePl0010` /
+/// `MiddleOverJumpStatePl0010`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct VaultWork {
+    pub middle: bool,
+    /// `+0x30`: the unit playing / next.
+    pub unit: u32,
+    /// `+0x40`: the obstacle's thickness (record `+0x14`).
+    pub thickness: f32,
+    /// `+0x44`: the over unit's height scale.
+    pub height_scale: f32,
+    /// `+0x34`: run on (`0xB0`); `+0x38` a parkour was found; `+0x3C` the
+    /// frame of `0xAB` to switch at.
+    pub run_on: bool,
+    pub found: bool,
+    pub switch_frame: f32,
+    /// `+0x48`: the last unit started; `+0x4C` it ended.
+    pub last: bool,
+    pub ended: bool,
+    /// The proxy's collision is back (`+0x764` `+0x104` = 0).
+    pub collide: bool,
+    /// `0xAC` instead of `0xAB`.
+    pub onto: bool,
+}
+
+impl VaultWork {
+    fn next_unit(&self) -> u32 {
+        if self.onto {
+            anim::MIDDLE_JUMP_ONTO
+        } else {
+            anim::MIDDLE_JUMP_DOWN
+        }
+    }
+}
+
 /// `0x00B7ADE0` (`Pl0000` vtable `+0x31C`) hands the character proxy every
 /// frame, on top of the motion's root displacement.
 #[derive(Debug, Clone, Copy, Default)]
@@ -764,7 +812,8 @@ impl Controller {
             air: ActionAir::default(),
             idle_turned: None,
             ground_drop: 0.0,
-            vault_side: 0,
+            vault: VaultWork::default(),
+            analysis: freerun::Analysis::default(),
             life: 1.0,
             tick: 0,
             hp: MAX_HP,
@@ -1745,12 +1794,19 @@ impl Controller {
             Act::Land => {
                 self.air.action_land = false;
                 // `LandingStatePl0010_enter` (`0x00BABD30`): `0x67` `0033`;
-                // stick and ninja-run button → `0x64` `6023`; else out of the
+                // stick and ninja-run button → `0x64` `6023`, else out of the
                 // ninja air units (`0x73` / `0x5E`) `0x65` `0034`; a drop of
-                // more than 1.5 m below the last ground → `0x6E` `6024`, or
-                // `0x65` standing. A motion whose `cancelToLanding` is 0
-                // keeps playing. Not ported: the wall-ahead variants `0x6F`
-                // (`+0x4250` / `+0x4268`), the parkour-state units.
+                // more than 1.5 m below the last ground → `0x6E` `6024`; out
+                // of the parkour units: LowOverJump `0xA6`, `0x33` / `0x34`,
+                // `0xA0` / `0xA1`, MiddleOverJump's `0xAB` / `0xAC` → `0x64`,
+                // `0xC7` / `0x74` → `0x70`, `0xB0` → `0x6A`, `0xA2` → `0x6C`.
+                // The hard landing with a wall within 3.5 m ahead (record 12)
+                // → `0x6F` `0035`, without the stick → `0x65`. A unit whose
+                // `cancelToLanding` is 0 keeps playing; `0x64` without the
+                // stick and the button → `0x6D`. Not ported: the previous
+                // states' cases (`0x14` LongCliff → `0x69`, `0x2F` / `0x10` →
+                // `0x64`, `0xD` → `0x6E`), the ledge edge (`+0x4250`), the
+                // context flag `+0x30` → `0x6B`.
                 let run_held = self.moving(pad) && pad.held(action::NINJA_RUN);
                 let cur = self.player.name().to_string();
                 let unit_of = |c: &Self, ids: &[u32]| ids.iter().any(|&u| c.lib.map.get(u).is_some_and(|m| m.motion == cur));
@@ -1761,21 +1817,52 @@ impl Controller {
                     id = anim::LAND_HIGH;
                 }
                 if self.ground_drop < HARD_LANDING_DROP {
-                    id = if self.moving(pad) { anim::LAND_HARD } else { anim::LAND_HIGH };
+                    id = anim::LAND_HARD;
+                }
+                if prev == Act::Vault {
+                    // (The map's motions are shared by several units: the
+                    // over jump's own unit decides.)
+                    id = match self.vault.unit {
+                        anim::LOW_OVER_JUMP | anim::MIDDLE_JUMP_DOWN | anim::MIDDLE_JUMP_ONTO => anim::NINJA_LAND,
+                        anim::MIDDLE_JUMP_RUN => 0x6A,
+                        _ => id,
+                    };
+                } else if unit_of(self, &[0x33, 0x34, 0xA0, 0xA1]) {
+                    id = anim::NINJA_LAND;
+                } else if unit_of(self, &[0xC7, 0x74]) {
+                    id = 0x70;
+                } else if unit_of(self, &[0xA2]) {
+                    id = 0x6C;
+                }
+                if id == anim::LAND_HARD {
+                    let w = &self.analysis.wall;
+                    if w.valid && w.dist <= 3.5 {
+                        id = 0x6F;
+                    }
+                    if !self.moving(pad) {
+                        id = anim::LAND_HIGH;
+                    }
                 }
                 let keep = self.lib.map.units.values().any(|u| u.motion == cur && !u.cancel_to_landing);
                 if !keep {
+                    if id == anim::NINJA_LAND && !run_held {
+                        id = 0x6D;
+                    }
                     self.play_id(id, 2.0);
                 }
                 // The landing's dust by its unit (`FUN_00AA92C0`): `0x67` →
-                // 15, `0x64` / `0x65` → 7, `0x6E` → 8 (9 with the stick and
-                // the button).
-                let est = match id {
-                    anim::LAND => 15,
-                    anim::LAND_HARD => if run_held { 9 } else { 8 },
-                    _ => 7,
-                };
-                self.fx.push(FxEvent { est, at: FxAt::Root });
+                // 15, `0x6F` → 5, `0x6D` / `0x6B` → 6, `0x6E` → 8 (9 with the
+                // stick and the button), the others 7.
+                if !keep {
+                    let est = match id {
+                        anim::LAND => 15,
+                        0x6F => 5,
+                        0x6D | 0x6B => 6,
+                        anim::LAND_HARD => if run_held { 9 } else { 8 },
+                        _ => 7,
+                    };
+                    self.fx.push(FxEvent { est, at: FxAt::Root });
+                }
                 self.land_unit = if keep { None } else { Some(id) };
             }
             Act::Vault => {}
@@ -2361,34 +2448,17 @@ impl Controller {
         }
     }
 
-    /// Looks for a low / middle obstacle ahead during the ninja run
-    /// (`<freerun>` low obstacle: 0.15–0.99 m high, 0.9–1 m away; middle:
-    /// 1–2 m). Returns (height above the feet, distance to its far side).
-    fn obstacle_ahead(&self, world: &CollisionWorld) -> Option<(f32, f32, bool)> {
-        let k = &self.lib.constants;
-        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
-        let feet = self.body.pos;
-        let reach = k.freerun("kMaxDistanceOfLowObstacle", 1.0) + physics::RADIUS + 0.4;
-        // Something at knee height ahead...
-        let knee = world.raycast(feet + Vec3::Y * 0.3, fwd, reach)?;
-        if knee.normal.y > 0.5 {
+    /// `0x00B8B610` + `0x00BB8AE0`: the parkour kind of this frame's
+    /// analysis when the stick is past `kLowerLimitOfWalk` and the ninja-run
+    /// button is held; only the kinds whose state is ported (the others —
+    /// wall pop, cat leap, high / anyway-high jumps — request states the
+    /// port does not have: nothing happens, DEVIATION).
+    fn parkour_kind(&self, pad: &PadState) -> Option<u32> {
+        if !(self.moving(pad) && pad.held(action::NINJA_RUN)) {
             return None;
         }
-        // ...find its top just beyond the front face.
-        let probe_xz = knee.point + fwd * 0.15;
-        let max_h = k.freerun("kMaxHeightOfMiddleObstacle", 2.0);
-        let top = world.raycast(Vec3::new(probe_xz.x, feet.y + max_h + 0.5, probe_xz.z), Vec3::NEG_Y, max_h + 0.5)?;
-        let h = top.point.y - feet.y;
-        let low = (k.freerun("kMinHeightOfLowObstacle", 0.15)..=k.freerun("kMaxHeightOfLowObstacle", 0.99)).contains(&h);
-        let middle = (k.freerun("kMinHeightOfMiddleObstacle", 1.0)..=max_h).contains(&h);
-        if !(low || middle) {
-            return None;
-        }
-        // Room above it for the body.
-        if world.raycast(top.point + Vec3::Y * 0.05, Vec3::Y, physics::HEIGHT).is_some() {
-            return None;
-        }
-        Some((h, knee.t, middle))
+        let k = self.analysis.kind();
+        matches!(k, freerun::kind::LOW_OVER_JUMP | freerun::kind::MIDDLE_OVER_JUMP).then_some(k)
     }
 
     /// One 60 Hz tick.
@@ -2458,6 +2528,10 @@ impl Controller {
                 self.ground_drop = if v.y < 0.0 { -v.length() } else { v.length() };
             }
         }
+        // `0x00B95B30` (`Pl0000` +0x54): the free-run analysis
+        // (DEVIATION: every frame, not only in free-run mode — only the
+        // free-run states read it).
+        self.analysis = freerun::Query { world, k: &self.lib.constants, pos: self.body.pos, fwd: Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos()) }.analyze();
         // `0x00BC4200`: the deflect timer `+0x2BFC` runs down every frame.
         if self.deflect_hit > 0.0 {
             self.deflect_hit -= dt * FRAMES_PER_SECOND;
@@ -2547,10 +2621,17 @@ impl Controller {
                 // cancel frame.
                 let run_held = moving && pad.held(action::NINJA_RUN);
                 let ended = self.player.finished() || self.land_unit.is_none();
-                let quick = !matches!(self.land_unit, Some(anim::NINJA_LAND) | Some(anim::LAND_HARD));
+                // `0x00BCAA10`: the run and a parkour may start at once out of
+                // every unit but `0x64` / `0x66` / `0x68` / `0x69` / `0x6E`
+                // (at their end); a parkour out of those at the unit's
+                // cancel frame too.
+                let quick = !matches!(self.land_unit, Some(0x64) | Some(0x66) | Some(0x68) | Some(0x69) | Some(0x6E));
                 let (f0, _) = self.player.flags();
                 let move_ok = f0 & flag0::MOVE_CANCEL != 0 || self.cancel_frame_reached();
-                if run_held && (quick || ended) {
+                let parkour = (quick || ended || self.cancel_frame_reached()).then(|| self.parkour_kind(pad)).flatten();
+                if let Some(kind) = parkour {
+                    self.start_over_jump(kind);
+                } else if run_held && (quick || ended) {
                     self.enter(Act::NinjaRun, pad, cam_yaw);
                 } else if self.land_unit == Some(anim::NINJA_LAND) && !run_held {
                     self.enter(Act::Idle, pad, cam_yaw);
@@ -2763,8 +2844,10 @@ impl Controller {
                         // a slow swing turns at the run's rate.
                         self.yaw = turn_toward(self.yaw, t, rate, max, thr);
                     }
-                    if let Some((h, d, middle)) = self.obstacle_ahead(world) {
-                        self.start_vault(h, d, middle);
+                    // `0x00BDE458`: no slash (`0x29A` / `0x29B`) playing →
+                    // the parkour request (`0x00BB8AE0`, priority 100).
+                    if let Some(kind) = self.parkour_kind(pad).filter(|_| !self.dash_slashing) {
+                        self.start_over_jump(kind);
                     } else if self.quick_turn_wanted(pad, dt) {
                         self.enter(Act::QuickTurn, pad, cam_yaw);
                     }
@@ -2778,13 +2861,80 @@ impl Controller {
                 }
             }
             Act::Vault => {
-                if self.player.finished() {
-                    let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else if moving { Act::Run } else { Act::Idle };
-                    self.body.grounded = physics::ground_distance(world, self.body.pos, 0.3).is_some();
-                    if !self.body.grounded {
-                        self.enter(Act::Fall { ninja: next == Act::NinjaRun }, pad, cam_yaw);
-                    } else {
-                        self.enter(next, pad, cam_yaw);
+                // Both execute: the turn toward the stick at
+                // `kParkourInterpolateTurnRate` / `MaxAngle` (`+0x4180` /
+                // `+0x417C`, no threshold; `0x00B8AF00` only with the stick
+                // past `kLowerLimitOfWalk`).
+                if let Some(t) = target_yaw {
+                    self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                }
+                let frame = self.player.cur.as_ref().map_or(0.0, |t| t.frame);
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                let free_fall = !self.body.grounded && ground.is_none_or(|d| d >= k.need_height_free_fall);
+                if !self.vault.middle {
+                    // `0x00BDF470`: the proxy collides again from frame 10;
+                    // `0x00BCADE0` at the unit's end: FreeFall (100) without
+                    // ground within `kNeedHeightFreeFall`, else the ninja run
+                    // or Idle (`0x00BB8D00`, 50).
+                    if frame >= 10.0 && !self.vault.collide {
+                        // (The proxy resolves its penetration when it is
+                        // back: `depenetrate` stands in.)
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                    }
+                    if self.player.finished() {
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if run_held {
+                            self.enter(Act::NinjaRun, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Idle, pad, cam_yaw);
+                        }
+                    }
+                } else {
+                    // `0x00BDF6E0`.
+                    let v = self.vault;
+                    if v.unit == anim::MIDDLE_JUMP_OFF && self.player.finished() {
+                        self.vault.unit = anim::MIDDLE_JUMP_OVER;
+                        self.play_vault_unit(anim::MIDDLE_JUMP_OVER, Vec3::new(1.0, v.height_scale, 1.0), 0.0);
+                    } else if v.unit == anim::MIDDLE_JUMP_OVER && self.player.finished() {
+                        self.vault.last = true;
+                        let next = if v.run_on { anim::MIDDLE_JUMP_RUN } else { v.next_unit() };
+                        self.vault.unit = next;
+                        self.play_vault_unit(next, Vec3::ONE, 0.0);
+                    }
+                    let v = self.vault;
+                    let down = v.last && v.unit == anim::MIDDLE_JUMP_DOWN;
+                    if down && frame <= 5.0 && v.thickness > 0.35 {
+                        // A parkour ahead within its first 5 frames: run on
+                        // at this frame (`0x00B8B610` ≠ 0 / `0xC`).
+                        if self.moving(pad) && pad.held(action::NINJA_RUN) && !matches!(self.analysis.kind(), freerun::kind::NONE) {
+                            self.vault.switch_frame = frame;
+                            self.vault.run_on = true;
+                            self.vault.found = true;
+                        }
+                    }
+                    if v.last && matches!(v.unit, anim::MIDDLE_JUMP_DOWN | anim::MIDDLE_JUMP_ONTO) && self.vault.run_on {
+                        self.vault.unit = anim::MIDDLE_JUMP_RUN;
+                        let at = self.vault.switch_frame;
+                        self.play_vault_unit(anim::MIDDLE_JUMP_RUN, Vec3::ONE, at);
+                    }
+                    let early = !v.last || frame <= 5.0;
+                    if early && self.vault.unit != anim::MIDDLE_JUMP_RUN {
+                        self.vault.run_on = self.moving(pad) || self.vault.found;
+                    }
+                    // `0x00BCB0F0` / `0x00BACA50`: the last unit's end →
+                    // FreeFall as above, else Landing when the ground is
+                    // within 0.36 m or the proxy stands.
+                    if self.vault.last && self.player.finished() {
+                        self.vault.ended = true;
+                        self.vault.collide = true;
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
                     }
                 }
             }
@@ -3076,11 +3226,17 @@ impl Controller {
                 self.body.vel_y = 0.0;
                 self.body.grounded = true;
             }
-            Act::Vault => {
-                // Kinematic: the motion carries the body over the obstacle.
+            Act::Vault if !self.vault.collide => {
+                // Kinematic: the motion carries the body over the obstacle
+                // while the proxy's collision is off (`+0x764` `+0x104` = 1).
                 self.body.pos += delta;
-                self.body.pos = physics::depenetrate(world, self.body.pos);
                 self.body.vel_y = 0.0;
+            }
+            Act::Vault => {
+                // The proxy again: the root motion (its lift included) and
+                // the proxy's gravity (*inferred*: how the exe's proxy
+                // integrates a root motion's vertical part was not traced).
+                physics::move_body(world, &mut self.body, delta, dt, gravity);
             }
             Act::Blade if self.blade.as_ref().is_some_and(|b| b.air) => {
                 // Aerial Blade Mode: `Pl0000`'s integrator at Raiden's time
@@ -3438,17 +3594,38 @@ impl Controller {
         self.lib.map.units.values().find(|u| u.motion == t.name).is_some_and(|u| u.cancel_start >= 0 && t.frame >= u.cancel_start as f32)
     }
 
-    fn start_vault(&mut self, height: f32, dist: f32, middle: bool) {
-        // Motions are authored for a 0.5 m (low) / 1 m (middle) obstacle at
-        // 1 m / 2 m; the root motion is scaled to this one.
-        let (ids, base_h, base_d) = if middle { (anim::VAULT_MIDDLE, 1.0, 2.0) } else { (anim::VAULT_LOW, 0.5, 1.0) };
-        let id = ids[self.vault_side % 2];
-        self.vault_side += 1;
+    /// Plays an over-jump unit with its blend and a root-motion scale.
+    fn play_vault_unit(&mut self, id: u32, scale: Vec3, start: f32) {
         let Some(u) = self.lib.map.get(id).cloned() else { return };
-        let reach = (dist + 0.3).max(0.5);
-        let scale = Vec3::new(1.0, (height + 0.02) / base_h, (reach / base_d).clamp(0.5, 2.0));
+        let start = if start > 0.0 { start } else { u.start_frame.unwrap_or(0.0) };
+        self.play_motion(&u.motion, false, u.interpolate.unwrap_or(3.0), start, scale);
+    }
+
+    /// `LowOverJumpStatePl0010_enter` (`0x00BAC520`): `0xA6` with its root
+    /// lift scaled by the record's height / `kBaseHeightOfLowObstacle`; the
+    /// proxy's collision off (`+0x764` `+0x104`) until frame 10.
+    /// `MiddleOverJumpStatePl0010_enter` (`0x00BAC920`): `0xA8`, then `0xAA`
+    /// lifted by height / `kBaseHeightOfMiddleObstacle`, then `0xAC` when the
+    /// ground a hop past the face is still high and the obstacle is thicker
+    /// than 2 m (`DAT_0163B740`), else `0xAB`. Both save the turn
+    /// parameters and set them to the parkour constants.
+    fn start_over_jump(&mut self, kind: u32) {
+        let k = &self.lib.constants;
+        let middle = kind == freerun::kind::MIDDLE_OVER_JUMP;
+        let rec = if middle { self.analysis.middle } else { self.analysis.low };
+        let base = if middle { k.freerun("kBaseHeightOfMiddleObstacle", 1.0) } else { k.freerun("kBaseHeightOfLowObstacle", 0.5) };
+        let scale = rec.height / base;
         self.set(Act::Vault);
-        self.play_motion(&u.motion, false, u.interpolate.unwrap_or(3.0), 0.0, scale);
+        self.vault = VaultWork { middle, thickness: rec.thickness, height_scale: scale, ..Default::default() };
+        if middle {
+            self.vault.unit = anim::MIDDLE_JUMP_OFF;
+            self.play_vault_unit(anim::MIDDLE_JUMP_OFF, Vec3::ONE, 0.0);
+            self.vault.onto = rec.far_high && rec.thickness > 2.0;
+        } else {
+            self.vault.unit = anim::LOW_OVER_JUMP;
+            self.vault.last = true;
+            self.play_vault_unit(anim::LOW_OVER_JUMP, Vec3::new(1.0, scale, 1.0), 0.0);
+        }
     }
 }
 

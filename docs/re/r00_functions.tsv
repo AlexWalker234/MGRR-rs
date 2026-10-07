@@ -3081,7 +3081,7 @@
 0x00A89480	not started	
 0x00A89F40	not started	
 0x00A89FA0	replaced	Rust std collections / allocators
-0x00A8A0A0	not started	
+0x00A8A0A0	replaced	obstacle thickness (same-body exit distance)
 0x00A8A710	not started	
 0x00A8B0F0	not started	
 0x00A8B210	not started	
@@ -5374,7 +5374,7 @@
 0x00B8AF00	not started	
 0x00B8AFD0	not started	
 0x00B8B5D0	not started	
-0x00B8B610	not started	
+0x00B8B610	partial	parkour kind from the records (ported records)
 0x00B8B840	not started	
 0x00B8B920	not started	
 0x00B8B9C0	not started	
@@ -5586,7 +5586,7 @@
 0x00B953A0	not started	
 0x00B954D0	not started	
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
-0x00B95B30	not started	raiden: free-run analyzer query (located)
+0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	not started	
 0x00B95E80	not started	
 0x00B96B30	not started	
@@ -5651,18 +5651,18 @@
 0x00BABA60	translated	
 0x00BABBC0	translated	
 0x00BABCA0	not started	
-0x00BABD30	partial	raiden: LandingStatePl0010 enter (wall-ahead 0x6F, parkour units not)
+0x00BABD30	partial	Landing enter: parkour units, wall-ahead 0x6F
 0x00BAC1F0	translated	raiden: LandingStatePl0010 ground check (FreeFall request)
 0x00BAC290	translated	raiden: LandingStatePl0010 exit (turn params)
 0x00BAC320	not started	
 0x00BAC460	not started	
-0x00BAC520	not started	
-0x00BAC670	not started	
+0x00BAC520	translated	LowOverJump enter
+0x00BAC670	translated	LowOverJump exit
 0x00BAC720	not started	
 0x00BAC870	not started	
-0x00BAC920	not started	
-0x00BACA50	not started	
-0x00BACB00	not started	
+0x00BAC920	translated	MiddleOverJump enter
+0x00BACA50	translated	MiddleOverJump landing request
+0x00BACB00	translated	MiddleOverJump exit
 0x00BACBB0	not started	
 0x00BACCC0	not started	
 0x00BACE20	not started	
@@ -5803,11 +5803,11 @@
 0x00BB8640	not started	
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	not started	
-0x00BB8AE0	not started	raiden: parkour request by the analyzer kind (located)
-0x00BB8D00	translated	raiden: free-run move request (dash / idle)
+0x00BB8AE0	partial	parkour request (low / middle over jump states)
+0x00BB8D00	translated	request dash or idle
 0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	not started	
-0x00BB90C0	not started	
+0x00BB90C0	translated	parkour end: FreeFall / Landing
 0x00BB91F0	not started	
 0x00BB92F0	not started	
 0x00BB93E0	not started	
@@ -5900,12 +5900,12 @@
 0x00BCA480	not started	
 0x00BCA620	not started	
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
-0x00BCAA10	partial	raiden: LandingStatePl0010 update
+0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	not started	
-0x00BCADE0	not started	
+0x00BCADE0	translated	LowOverJump end: FreeFall / dash / idle
 0x00BCAEE0	not started	
 0x00BCB030	not started	
-0x00BCB0F0	not started	
+0x00BCB0F0	translated	MiddleOverJump end
 0x00BCB190	not started	
 0x00BCB5B0	not started	
 0x00BCC000	not started	
@@ -6006,9 +6006,9 @@
 0x00BDEE30	translated	
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	not started	
-0x00BDF470	not started	
+0x00BDF470	partial	LowOverJump execute (foot effects 0xD/0xC not)
 0x00BDF590	not started	
-0x00BDF6E0	not started	
+0x00BDF6E0	partial	MiddleOverJump execute (0x00BD3620 wall states not)
 0x00BDF960	not started	
 0x00BDFA10	not started	
 0x00BDFB70	not started	
@@ -6825,19 +6825,19 @@
 0x00D83770	not started	
 0x00D85060	not started	
 0x00D850D0	not started	
-0x00D85250	not started	
+0x00D85250	partial	free-run analyzer: wall ahead record 12 (thickness approximated)
 0x00D85790	not started	
 0x00D859E0	not started	
 0x00D85B80	not started	
 0x00D85E10	not started	
 0x00D87200	not started	
-0x00D87330	not started	
+0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
 0x00D87970	not started	
 0x00D87BA0	not started	
 0x00D87F90	not started	
 0x00D883A0	not started	
-0x00D89130	not started	
-0x00D89720	not started	
+0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
+0x00D89720	partial	free-run analyzer entry (wall, obstacles; edge / cliffs / slide / roll not ported)
 0x00D89870	not started	
 0x00D89880	not started	
 0x00D89890	not started	
@@ -7071,7 +7071,7 @@
 0x00DDB3C0	not started	
 0x00DDB430	not started	
 0x00DDB500	not started	
-0x00DDB510	not started	
+0x00DDB510	translated	round to centimetres
 0x00DDB590	not started	
 0x00DDB6B0	not started	
 0x00DDBA30	translated	
