@@ -2833,7 +2833,10 @@ impl Controller {
         match b.phase {
             Phase::Ready => b.ready_slows(&self.blade_params, &mut self.slow, frame_before, frame),
             Phase::Slash { kind, line, cut_done: false } if frame >= blade::CUT_FRAME => {
-                out.cuts.push(blade::cut_command_line(pos, yaw, line, b.pitch));
+                // The request radius: 5 m in the event QTE (`0x00BFDBD0`),
+                // else Zangeki enter's 3 m (`0x00BF1210`).
+                let reach = if b.event.is_some() { crate::blade::pieces::CUTTER_REACH_WIDE } else { crate::blade::pieces::CUTTER_REACH };
+                out.cuts.push(blade::cut_command_line(pos, yaw, line, b.pitch, reach));
                 out.blade_slash = Some(line);
                 b.phase = Phase::Slash { kind, line, cut_done: true };
                 // `0x00BE6000`: every cut re-arms the Blade Mode slow.
