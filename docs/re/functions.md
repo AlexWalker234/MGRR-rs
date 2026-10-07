@@ -122,7 +122,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | Raiden's actions, combos, parry, hit stop, jump, damage | 3 / 31 (10 %) | 15 / 31 (48 %), 14 partial, 2 not started | 25 / 41 (61 %), 14 partial, 2 not started | 25 / 42 (60 %), 15 partial, 2 not started |
 | Enemy caution manager, group messages, guns, bullets | 0 / 14 (0 %) | 6 / 14 (43 %), 4 partial, 4 not started | 9 / 23 (39 %), 9 partial, 5 not started | 15 / 31 (48 %), 13 partial, 3 not started; aim pass (branch `enemy-aim`): 17 / 33 (52 %) |
 | Zandatsu / Blade Mode cut | — | — | 0 / 4 translated, 3 partial, 1 not started | 2 / 7 translated, 4 partial, 1 not started |
-| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started; event QTE: 8 / 34, 21 partial, 5 not started |
+| RAY roof (`Em020a`, `docs/bosses.md` for the rest) | — | — | 2 / 5 translated, 1 partial, 2 not started | 3 / 6 translated, 3 partial, 0 not started; part 4: 4 / 20, 11 partial, 5 not started; event QTE + triage: 22 / 102, 38 partial, 42 not started |
 
 ### Game camera — 26 / 34 translated, 6 partial, 2 not started
 
@@ -334,7 +334,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
 
-### RAY on the roof (`Em020a`) — 8 / 34 translated, 21 partial, 5 not started (with Raiden's event QTE)
+### RAY on the roof (`Em020a`) — 22 / 102 translated, 38 partial, 42 not started (with Raiden's event QTE)
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
@@ -367,11 +367,79 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BFDBD0` | event `0x24` execute | partial | Blade Mode while `Et000d` lives and its `+0x87C` is 0; then the slow off and `0xB` at priority 100 (`boss::arm_window` → `end_event_blade`). Its aim `0x00BCF3E0` (±30° around the camera) and the camera calls not |
 | `0x00BB4A90` | event `0x24` set-up | partial | the context's target = `Et000d` (`0x01D61AB8`); the camera (`0x008E5C50(0x1F)`) not |
 | `0x005CEA30` | `Et000d` action 0x1E | partial | motion `9051`; waits for its end while Raiden (kind 8) holds LT, else on at once; then 15 frames (`0x005CBEF0`), then action 0x37 (`+0x87C` = 1) (`boss::EtCam`). Its camera placement not |
+| `0x00546E40` | camera call wrapper | not started | `0x00E36AC0` on the game camera; not ported |
+| `0x00546F50` | stops the `+0xDD0` effect slot | partial | fade 10; RAY's effects end with its actions here |
+| `0x00547010` | handle set | translated | Rust reference |
+| `0x005470E0` | hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` | not started | not ported |
+| `0x00547120` | position hook keeping `+0x1D50` / `+0x1D60` | not started | the tail points) in step (not ported |
+| `0x00547170` | position hook | partial | as `0x00547120` |
+| `0x005471F0` | move hook | partial | as `0x00547120` |
+| `0x00547240` | empty vtable slot | translated | returns 0 |
+| `0x00547350` | damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 | not started | not ported |
+| `0x00547380` | vtable slot | translated | returns −1 |
+| `0x00547390` | handle reset / set | translated | Rust reference |
+| `0x00547550` | the roof's 13-entry cycle | translated | `+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2` |
+| `0x00547760` | action 10: unit `0x51`, then action 0 with `+0x20E8` = z | not started | not ported |
+| `0x00547800` | action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end | not started | not ported |
+| `0x00547930` | a point in `NEWTOWER`'s | not started | `0xF0015`) frame (the tower; not ported |
+| `0x00547990` | a point in `NEWTOWER`'s bone 1 frame | not started | the tower; not ported |
+| `0x00547BD0` | sends RAY's distance to Raiden | not started | `0x00B74960`; not ported |
+| `0x00547EF0` | action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 | partial | 0xF in `Ray::run_pods` |
+| `0x00547F50` | the lock-on point: bone 6 − 1 m | not started | ≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported |
+| `0x005483F0` | starts stream 2 | not started | `+0x2268` = 2, `+0x2278` = 3) (not ported |
+| `0x00548420` | `NEWTOWER` | not started | `0xF0018`) tilt camera from Raiden's height (not ported |
+| `0x00548500` | clears the three head-pool slots and their effects | not started | not ported |
+| `0x00548550` | any head-pool slot both set and hit | not started | not ported |
+| `0x005486C0` | the `+0x2100` effect timer: ends the `+0xDD0` slot | not started | not ported |
+| `0x00548790` | action 0x16's think: none | translated | gets Raiden |
+| `0x005487B0` | target-lost callback | partial | vtable `+0x388` |
+| `0x00549240` | empty vtable slot | translated |  |
+| `0x005495B0` | actions 0x17 / 0x18's think: none | translated | gets Raiden |
+| `0x005495D0` | empty vtable slot | translated |  |
+| `0x00549F60` | type cast | translated | `0x01BE9CE0` |
+| `0x00549FA0` | teardown | translated | Rust drop |
+| `0x0054A0A0` | pre-update: the boss gauge feed | partial | `boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0` |
+| `0x0054A1F0` | bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` | partial | the pod bullets, `boss::mod` |
+| `0x0054A310` | action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out | partial | not |
+| `0x0054A4F0` | action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` | partial | `R2_WAIT` plays its unit; the z step not |
+| `0x0054A8E0` | action 0x10 | not started | tower): unit `0x3F` on `NEWTOWER` (not ported |
+| `0x0054A9A0` | action 0x11 | not started | tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported |
+| `0x0054ADC0` | the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` | not started | not ported |
+| `0x0054AE90` | head-pool slot state 0 | not started | not ported |
+| `0x0054AF10` | head-pool slot state 2: 15 frames | not started | not ported |
+| `0x0054B090` | action 0xC: the head hit | not started | not ported |
+| `0x0054C680` | action 0x15: unit `0x47`, an effect at its frames | not started | not ported |
+| `0x0054C820` | hit relay to the parts | not started | `core_se_impact_kick` for flag `0x20000000`) (not ported |
+| `0x0054C910` | arms a head-pool slot at a point | not started | not ported |
+| `0x0054D190` | `Em020a` startup: hit points, hit bodies | partial | `Ray::new` roof body); the parts' collisions, cameras and objects not |
+| `0x0054FF60` | action 1, the move | partial | `ray::execute2` `R2_MOVE` |
+| `0x005502E0` | action 3 | not started | not ported; not in the think's cycle |
+| `0x005509C0` | action 4, the missiles | partial | `ray::execute2` `R2_MISSILES` |
+| `0x00551070` | action 0xB: unit `0x2F`, phase event 2 at its start and end | partial | `R2_STAGGER`; the effects not |
+| `0x005511C0` | actions 0x12 / 0x13 | not started | tower; not ported |
+| `0x005515F0` | action 0x14 | not started | tower; not ported |
+| `0x00551900` | the layer unit `0x58` by `+0xE88` / flag 0x35, the `+0x1630` meshes | not started | not ported |
+| `0x00551B80` | event camera call | not started | `0x20200`) (not ported |
+| `0x00551BF0` | event camera call at a point | not started | `0x20200`) (not ported |
+| `0x00551D10` | stream 1 | partial | `+0x2268` = 1): the shoulder missiles (`R2_STREAM`, not started by the think |
+| `0x00552BE0` | stream 2 | not started | `+0x2268` = 2) along `NEWTOWER` (not ported |
+| `0x005549F0` | head-pool slot state 1 | not started | not ported |
+| `0x00554D40` | action 0x19: the head down | not started | `head_down` / `in_head_down`) (not ported |
+| `0x005552E0` | action 5, the laser | partial | `ray::execute2` `R2_LASER` |
+| `0x00557E00` | `em0200_ray` effect / object set-up for the head | not started | not ported |
+| `0x00558280` | removes every object of a type | not started | the arm QTE's `0x20208`; not ported |
+| `0x00558300` | action 0x19's think | not started | not ported |
+| `0x00558760` | head-pool helper | not started | not ported |
+| `0x00558D10` | the three head-pool slots' update by state | not started | not ported |
+| `0x005599B0` | `Em020a` update: think by action | partial | 0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2` |
+| `0x0055B4F0` | empty vtable slot | translated |  |
+| `0x0055B500` | empty vtable slot | translated |  |
+| `0x0055B520` | empty vtable slot | translated |  |
 | `0x0054A690` | the tower think (actions 0x10..0x13) | not started | by Raiden's height (`+0xA84 +0x44`): ≤ 178 the `NEWTOWER` (`0xF0018`) tilts, ≤ 151 action 0x12, ≤ 90 action 0x14 and the stream off |
 | `0x00551D10`, `0x00552BE0` | the stream (modes 1 / 2 of `+0x2268`) | not started | shoulder missiles `0x3B002` kind 9 (BulletId `0x57`, damage 100) at 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9 m a frame along the `NEWTOWER` paths; set by actions 0x12 / 0x13 (`0x005511C0`) — the port's `R2_STREAM` is the old inferred stand-in, no longer started |
 | `0x0054AAD0` | arm-cut restore (`btl_ray02_3_start`) | not started | the left arm off without the QTE (`qtelh` on, `kata_L` / `left_arm` / `missilepod_L` off), `+0x4A0` = 2, action 0x13 |
 | `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
-| `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | not started | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
+| `0x0054C9B0` | the end, RAY's side (actions 0x17 / 0x18) | partial | the port's `Stage::Final` plays its units `0x88`..`0x8A` |
 
 ### RAY's first fight (`Em0200`, R-00) — 46 translated, 28 partial, 8 not R-00 (pass of 2026-10-07)
 

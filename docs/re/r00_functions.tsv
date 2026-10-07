@@ -624,91 +624,91 @@
 0x0051BC60	not started	
 0x0051BC70	not started	
 0x0051C090	not started	
-0x00546E40	not started	
-0x00546F50	not started	
-0x00547010	not started	
-0x005470E0	not started	
-0x00547120	not started	
-0x00547170	not started	
-0x005471F0	not started	
-0x00547240	not started	
+0x00546E40	not started	camera call wrapper (`0x00E36AC0` on the game camera; not ported)
+0x00546F50	partial	stops the `+0xDD0` effect slot (fade 10; RAY's effects end with its actions here)
+0x00547010	translated	handle set (Rust reference)
+0x005470E0	not started	hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` (not ported)
+0x00547120	not started	position hook keeping `+0x1D50` / `+0x1D60` (the tail points) in step (not ported)
+0x00547170	partial	position hook (as `0x00547120`)
+0x005471F0	partial	move hook (as `0x00547120`)
+0x00547240	translated	empty vtable slot (returns 0)
 0x00547250	partial	
-0x00547350	not started	
-0x00547380	not started	
-0x00547390	not started	
+0x00547350	not started	damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 (not ported)
+0x00547380	translated	vtable slot (returns −1)
+0x00547390	translated	handle reset / set (Rust reference)
 0x005473C0	translated	
-0x00547550	not started	
-0x00547760	not started	
-0x00547800	not started	
-0x00547930	not started	
-0x00547990	not started	
-0x00547BD0	not started	
+0x00547550	translated	the roof's 13-entry cycle (`+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2`)
+0x00547760	not started	action 10: unit `0x51`, then action 0 with `+0x20E8` = z (not ported)
+0x00547800	not started	action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end (not ported)
+0x00547930	not started	a point in `NEWTOWER`'s (`0xF0015`) frame (the tower; not ported)
+0x00547990	not started	a point in `NEWTOWER`'s bone 1 frame (the tower; not ported)
+0x00547BD0	not started	sends RAY's distance to Raiden (`0x00B74960`; not ported)
 0x00547CB0	partial	
 0x00547EB0	partial	
-0x00547EF0	not started	
-0x00547F50	not started	
-0x005483F0	not started	
-0x00548420	not started	
-0x00548500	not started	
-0x00548550	not started	
-0x005486C0	not started	
-0x00548790	not started	
-0x005487B0	not started	
-0x00549240	not started	
-0x005495B0	not started	
-0x005495D0	not started	
-0x00549F60	not started	
-0x00549FA0	not started	
-0x0054A0A0	not started	
-0x0054A1F0	not started	
-0x0054A310	not started	
-0x0054A4F0	not started	
+0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
+0x00547F50	not started	the lock-on point: bone 6 − 1 m (≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported)
+0x005483F0	not started	starts stream 2 (`+0x2268` = 2, `+0x2278` = 3) (not ported)
+0x00548420	not started	`NEWTOWER` (`0xF0018`) tilt camera from Raiden's height (not ported)
+0x00548500	not started	clears the three head-pool slots and their effects (not ported)
+0x00548550	not started	any head-pool slot both set and hit (not ported)
+0x005486C0	not started	the `+0x2100` effect timer: ends the `+0xDD0` slot (not ported)
+0x00548790	translated	action 0x16's think: none (gets Raiden)
+0x005487B0	partial	target-lost callback (vtable `+0x388`)
+0x00549240	translated	empty vtable slot
+0x005495B0	translated	actions 0x17 / 0x18's think: none (gets Raiden)
+0x005495D0	translated	empty vtable slot
+0x00549F60	translated	type cast (`0x01BE9CE0`)
+0x00549FA0	translated	teardown (Rust drop)
+0x0054A0A0	partial	pre-update: the boss gauge feed (`boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0`
+0x0054A1F0	partial	bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` (the pod bullets, `boss::mod`)
+0x0054A310	partial	action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out (not)
+0x0054A4F0	partial	action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` (`R2_WAIT` plays its unit; the z step not)
 0x0054A690	not started	
-0x0054A8E0	not started	
-0x0054A9A0	not started	
-0x0054ADC0	not started	
-0x0054AE90	not started	
-0x0054AF10	not started	
+0x0054A8E0	not started	action 0x10 (tower): unit `0x3F` on `NEWTOWER` (not ported)
+0x0054A9A0	not started	action 0x11 (tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported)
+0x0054ADC0	not started	the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` (not ported)
+0x0054AE90	not started	head-pool slot state 0 (not ported)
+0x0054AF10	not started	head-pool slot state 2: 15 frames (not ported)
 0x0054AF90	partial	
-0x0054B090	not started	
+0x0054B090	not started	action 0xC: the head hit (not ported)
 0x0054B430	translated	
 0x0054BC30	partial	
-0x0054C680	not started	
-0x0054C820	not started	
-0x0054C910	not started	
-0x0054C9B0	not started	
-0x0054D190	not started	
+0x0054C680	not started	action 0x15: unit `0x47`, an effect at its frames (not ported)
+0x0054C820	not started	hit relay to the parts (`core_se_impact_kick` for flag `0x20000000`) (not ported)
+0x0054C910	not started	arms a head-pool slot at a point (not ported)
+0x0054C9B0	partial	the end, RAY's side (actions 0x17 / 0x18): units `0x88`..`0x8A` in `Stage::Final`; the rest not
+0x0054D190	partial	`Em020a` startup: hit points, hit bodies (`Ray::new` roof body); the parts' collisions, cameras and objects not
 0x0054F6A0	partial	
-0x0054FF60	not started	
-0x005502E0	not started	
-0x005509C0	not started	
-0x00551070	not started	
-0x005511C0	not started	
-0x005515F0	not started	
-0x00551900	not started	
-0x00551B80	not started	
-0x00551BF0	not started	
+0x0054FF60	partial	action 1, the move (`ray::execute2` `R2_MOVE`)
+0x005502E0	not started	action 3 (not ported; not in the think's cycle)
+0x005509C0	partial	action 4, the missiles (`ray::execute2` `R2_MISSILES`)
+0x00551070	partial	action 0xB: unit `0x2F`, phase event 2 at its start and end (`R2_STAGGER`; the effects not)
+0x005511C0	not started	actions 0x12 / 0x13 (tower; not ported)
+0x005515F0	not started	action 0x14 (tower; not ported)
+0x00551900	not started	the layer unit `0x58` by `+0xE88` / flag 0x35, the `+0x1630` meshes (not ported)
+0x00551B80	not started	event camera call (`0x20200`) (not ported)
+0x00551BF0	not started	event camera call at a point (`0x20200`) (not ported)
 0x00551C80	partial	
-0x00551D10	not started	
-0x00552BE0	not started	
-0x005549F0	not started	
-0x00554D40	not started	
+0x00551D10	partial	stream 1 (`+0x2268` = 1): the shoulder missiles (`R2_STREAM`, not started by the think)
+0x00552BE0	not started	stream 2 (`+0x2268` = 2) along `NEWTOWER` (not ported)
+0x005549F0	not started	head-pool slot state 1 (not ported)
+0x00554D40	not started	action 0x19: the head down (`head_down` / `in_head_down`) (not ported)
 0x005552B0	replaced	Rust std collections / allocators
-0x005552E0	not started	
+0x005552E0	partial	action 5, the laser (`ray::execute2` `R2_LASER`)
 0x00555980	translated	
 0x00556010	translated	
 0x00557130	translated	
-0x00557E00	not started	
-0x00558280	not started	
-0x00558300	not started	
-0x00558760	not started	
-0x00558D10	not started	
+0x00557E00	not started	`em0200_ray` effect / object set-up for the head (not ported)
+0x00558280	not started	removes every object of a type (the arm QTE's `0x20208`; not ported)
+0x00558300	not started	action 0x19's think (not ported)
+0x00558760	not started	head-pool helper (not ported)
+0x00558D10	not started	the three head-pool slots' update by state (not ported)
 0x00558D60	partial	
 0x00559860	translated	
-0x005599B0	not started	
-0x0055B4F0	not started	
-0x0055B500	not started	
-0x0055B520	not started	
+0x005599B0	partial	`Em020a` update: think by action (0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2`)
+0x0055B4F0	translated	empty vtable slot
+0x0055B500	translated	empty vtable slot
+0x0055B520	translated	empty vtable slot
 0x0057D9D0	not started	
 0x0057D9E0	not started	
 0x0057E970	not started	
