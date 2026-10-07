@@ -1912,12 +1912,22 @@ impl Controller {
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
+        // The action Blade Mode resumes (`0x00B8A040` / `0x00B8A140`: the
+        // context's `+0x3EC`, set to the fall `0xB` by `ZangekiReady`'s enter
+        // in the air and cleared by the landing's exit): the fall with the
+        // velocity cleared, else idle.
+        let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
         self.blade = None;
         self.player.angle_pose = None;
         self.player.rings.clear();
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Exit".into()));
-        self.enter(Act::Idle, pad, cam_yaw);
+        if resume_fall {
+            self.air.vel = Vec3::ZERO;
+            self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+        } else {
+            self.enter(Act::Idle, pad, cam_yaw);
+        }
     }
 
     /// Starts a slash along a screen line (the enter of `ZangekiYoko`
@@ -2245,8 +2255,16 @@ impl Controller {
         // `0x00BD6860`: the held blade's pose by angle while holding.
         match hold_pose {
             Some((angle, amount)) => {
+                // Off the ground (or entered in the air and not yet down)
+                // the air poses.
+                let air = !self.body.grounded || self.blade.as_ref().is_some_and(|b| b.air && !b.landed);
+                let (near_id, far_id) = if air { (blade::anim::AIR_HOLD_NEAR, blade::anim::AIR_HOLD_FAR) } else { (blade::anim::HOLD_NEAR, blade::anim::HOLD_FAR) };
+                let want = self.lib.map.get(near_id).map(|u| u.motion.clone()).unwrap_or_default();
+                if self.player.angle_pose.as_ref().is_some_and(|p| p.near.name != want) {
+                    self.player.angle_pose = None;
+                }
                 if self.player.angle_pose.is_none() {
-                    if let (Some(near), Some(far)) = (self.unit_track(blade::anim::HOLD_NEAR), self.unit_track(blade::anim::HOLD_FAR)) {
+                    if let (Some(near), Some(far)) = (self.unit_track(near_id), self.unit_track(far_id)) {
                         self.player.angle_pose = Some(crate::player::motion::AnglePose { near, far, angle, amount });
                     }
                 }
@@ -3203,7 +3221,7 @@ impl Controller {
                 }
             }
         }
-        if let (Some(next), Act::Jump { .. }) = (jump_request, self.act) {
+        if let (Some(next), Act::Jump { .. } | Act::Fall { ninja: false }) = (jump_request, self.act) {
             self.enter(next, pad, cam_yaw);
         }
         let moved = self.body.pos - before;

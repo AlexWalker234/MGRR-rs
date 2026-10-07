@@ -63,6 +63,10 @@ pub mod anim {
     /// `8030` (`0xEF`), 361 frames, frame = the angle in degrees.
     pub const HOLD_NEAR: u32 = 0x527;
     pub const HOLD_FAR: u32 = 0xEF;
+    /// The same in the air (`0x00BD6860` with `0x00BBC850` or the context's
+    /// `+0x188` off the ground): `8732` (`0x528`) and `8730` (`0x119`).
+    pub const AIR_HOLD_NEAR: u32 = 0x528;
+    pub const AIR_HOLD_FAR: u32 = 0x119;
     /// In the air (context `+0x188`): the stance `0x13E` `8A02`
     /// (`0x00BD6370` / `0x00BD6680`) and the landing `0x13F` `8A03`
     /// (`ZangekiLanding` `0x00BB6C40`).

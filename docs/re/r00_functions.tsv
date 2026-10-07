@@ -5360,7 +5360,7 @@
 0x00B89E20	partial	raiden: Blade Mode request (LT) from the actions
 0x00B89F30	not started	
 0x00B89F80	partial	raiden: leave Blade Mode check
-0x00B8A040	partial	
+0x00B8A040	partial	raiden: Blade Mode exit → resume action (+0x3EC: the fall 0xB in the air)
 0x00B8A140	partial	raiden: leave Blade Mode
 0x00B8A1D0	not started	
 0x00B8A4C0	partial	raiden: free-run allowed
@@ -5960,7 +5960,7 @@
 0x00BD6370	partial	raiden: stance unit (air 0x13E)
 0x00BD6530	not started	
 0x00BD6680	not started	
-0x00BD6860	partial	Blade Mode
+0x00BD6860	partial	raiden: hold pose units (air 0x528 / 0x119)
 0x00BD6CA0	partial	raiden: ZangekiMove request (air test)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
