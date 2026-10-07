@@ -481,6 +481,31 @@ tower (ninja run, right side, then left after the pillar).
   the lift), `0x8A` / `90a2`;
 * `bgm_pstart_pa15_btl_ray02_3_start` plays (vocal, QTE2).
 
+### The roof's props *(exe; `boss::props`)*
+
+Three `BehaviorAppBase` classes stand in RAY's rooms (vtables diffed against
+`BehaviorAppBase`'s; their own functions only):
+
+* **The bell tower `ba0017`** (`Ba0017`, `BELL`, `0xF0017`; skinned, 40 bones):
+  action 0 plays `0000` once (`0x00404AA0`); action 1 (`0x00404800`) plays `0001`
+  (8.4 s: the tower collapses; `ba0017_se_collapse`, EST 1 of `ba0017.eff`, a
+  rumble) and pulls the pieces' bones `0x005` `0x008` `0x00C` `0x00D` `0x00E`
+  `0x010` `0x011` `0x012` toward Raiden in frames (40, 290]: x / z by 0.1 of the
+  difference a frame, y kept (`0x00404680`). `0x00404990` puts it back.
+  `btl_ray02_2_start`'s script fells it once Raiden's z passes 117.5 in the run,
+  puts it back below 102.5 and when the run reaches the left-arm QTE. Port:
+  the static instance is hidden and a skinned copy plays the motions at the world
+  rate. DEVIATION: its collision stays as placed; the pulled bones' children follow
+  by the same move (*inferred*).
+* **`TOWER` `ba0012`** (`Ba0012`, `0xF0012`): no bones, one mesh; its motions are
+  constant tracks (`9083` is played on it by Raiden's `0xF8` step 0x12 as a timing
+  carrier). Its logic — 400 hit points (`0x00402820`), RAY01's blows (`0x00403A90`)
+  → `0003` with EST 1 (`0x00403E30`), actions 2 / 3, the `HASHIRA1..4` links — needs
+  RAY's attacks against placed objects: not ported. Nothing of it moves.
+* **`Ba0105`** (13 in `ra43`): plays `0100` and drops its collision on an event
+  name containing `_bridge_start` (`0x004056B0`, `SubPhaseSlot` channel 0x3B); no
+  R-00 data carries that name, so it stays as placed.
+
 ### The free cut *(inferred, a deviation)*
 
 In the exe the end is scripted: `90A4` / `90AC`, the arm and leg pieces, and the
@@ -575,8 +600,12 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
   (`0x00BCF3E0`, ±30° around that camera) is the normal Blade Mode aim; Raiden is
   held where `9050` left him. RAY's step 4 is set by Raiden's step 4 only (RAY's
   own `9051` is skipped when both reach the end of `9050` together).
-* **The run's hop targets.** The script's forced targets on RAY's bones `0x10C` /
-  `0x110` / `0x101` are not ported; the hops use the 12 m search only.
+* **The run camera.** `btl_ray02_2_start`'s script sets Raiden's `+0x3F10` /
+  `+0x3F04` every frame (`0x004F9DC0`): a look point for the run camera
+  (`0x00DAD840`, the only reader) — RAY's bone `0x13` + 3 m, or, while the bell
+  tower's `0001` is in frames (0, 60] / (60, 100] / (126, 204], its bones `0x10C` /
+  `0x110` / `0x101` when within 80° of Raiden's facing. (They are not hop targets,
+  as read before.) The camera state is not ported; ours frames the run's goal.
 * **Roof cycle.** Entry 9 is skipped and 8 plays the pods' salvo (their bullets are not traced). The side steps move at their cap (the proportional rate not traced). The move's 4 m descent is left out.
 * **Not implemented.**
   * The severed arm object `em0201`.

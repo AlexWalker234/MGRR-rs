@@ -16669,3 +16669,33 @@
 0x005E9110	partial	items (enemy drops)
 0x005E8280	translated	items (enemy drops)
 0x005E81E0	translated	items (enemy drops)
+0x00AB0040	translated	RAY's roof props: Ba0017 ctor
+0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
+0x00AB0080	translated	RAY's roof props: Ba0017 type
+0x00404740	partial	RAY's roof props: Ba0017 startup
+0x00404610	translated	RAY's roof props: Ba0017 teardown
+0x00404A80	partial	RAY's roof props: Ba0017 hits
+0x00404AA0	translated	RAY's roof props: Ba0017 update
+0x00404800	translated	RAY's roof props: Ba0017 action 1, the fall
+0x00404680	translated	RAY's roof props: bone pull
+0x00404670	translated	RAY's roof props: Ba0017 fall request
+0x00404990	translated	RAY's roof props: Ba0017 reset
+0x00AAFF30	not started	RAY's roof props: Ba0012 ctor
+0x00AB8D90	not started	RAY's roof props: Ba0012 destructor
+0x00AAFF90	not started	RAY's roof props: Ba0012 type
+0x00402820	not started	RAY's roof props: Ba0012 startup
+0x00403910	not started	RAY's roof props: Ba0012 teardown
+0x00403C70	not started	RAY's roof props: Ba0012 hits
+0x00403A90	not started	RAY's roof props: Ba0012 hit records
+0x00404180	not started	RAY's roof props: Ba0012 update
+0x00403440	not started	RAY's roof props: Ba0012 action 0
+0x00403E30	not started	RAY's roof props: Ba0012 action 1
+0x00403F10	not started	RAY's roof props: Ba0012 action 2
+0x00403490	not started	RAY's roof props: Ba0012 action 3
+0x00AB1310	translated	RAY's roof props: Ba0105 ctor
+0x00AB97C0	translated	RAY's roof props: Ba0105 destructor
+0x00AB1330	translated	RAY's roof props: Ba0105 type
+0x00405740	translated	RAY's roof props: Ba0105 startup
+0x00405790	translated	RAY's roof props: Ba0105 teardown
+0x004056B0	partial	RAY's roof props: Ba0105 event
+0x00D59630	partial	RAY's roof props: btl_ray02_2_start script

@@ -37,6 +37,7 @@
 //!   on contact; missiles: `missile.rs`; RAY's legs push Raiden away.
 
 pub mod missile;
+pub mod props;
 
 use crate::audio::{GameAudio, SoundQueue};
 use crate::collision::CollisionWorld;
@@ -331,6 +332,14 @@ pub struct BossBattle {
     by_window: u32,
 }
 
+impl BossBattle {
+    /// `btl_ray02_2_start`'s script (`0x00D59630`) runs: from phase event 2
+    /// (the run) until the left-arm QTE.
+    pub fn run_script(&self) -> bool {
+        self.stage == Stage::Roof && self.stream_music
+    }
+}
+
 /// One RAY's beam.
 struct BeamState {
     owner: Entity,
@@ -360,7 +369,7 @@ impl Plugin for BossPlugin {
             .init_resource::<EventCamera>()
             .add_systems(
                 FixedUpdate,
-                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve))
+                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -1465,7 +1474,8 @@ fn fail_qte(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform, r: &m
 /// Raiden rode the run's missiles past z 182.5 (`btl_ray02_2_start`'s
 /// script `0x00D59630`: `+0x48` > `DAT_016BD53C` with `+0x3EF8` set) →
 /// `0x00B8FBA0`: message 0xE to RAY and Raiden — RAY's action 0x16
-/// (`0x00547250`), Raiden's `0xF8` — with the radio barred (`+0x3F04` = 0).
+/// (`0x00547250`), Raiden's `0xF8`; it also clears the run camera's look point (`+0x3F04` = 0,
+/// read by the run camera `0x00DAD840`).
 fn start_arm_qte(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mut SoundQueue, now: f32, clock: &GameClock) {
     for (_, s) in ctl.start_scripted(Act::Event) {
         queue.post(s, PLAYER_OBJECT, now);

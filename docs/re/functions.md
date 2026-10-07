@@ -561,6 +561,41 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00AF6B00` | Em0200 hit-record dispatch | partial | (vtable +0x19C; combat.rs) |
 | `0x00AFCFB0` | Em0200 late update: foot IK, beam attachment matrices | partial | (beams drawn by boss.rs) |
 
+### RAY's roof props (`Ba0017` / `Ba0012` / `Ba0105`)
+
+| Address | Name | Status | Notes |
+|---|---|---|---|
+| `0x00AB0040` | `Ba0017` ctor | translated | `boss::props::spawn_props` |
+| `0x00AB8E00` | `Ba0017` destructor | translated | Rust drop |
+| `0x00AB0080` | `Ba0017` type | translated | — |
+| `0x00404740` | `Ba0017` startup | partial | the `_damage` collision parts off, the camera hook; its collision not moved |
+| `0x00404610` | `Ba0017` teardown | translated | Rust drop |
+| `0x00404A80` | `Ba0017` hits | partial | the base's hit handling; the bell takes none in R-00 |
+| `0x00404AA0` | `Ba0017` update | translated | action 0 `0000` once, action 1 → `0x00404800` (`props::bell_tick`) |
+| `0x00404800` | `Ba0017` action 1, the fall | translated | `0001`; bones `0x005`.. pulled toward Raiden's x / z by 0.1 in frames (40, 290] (`props::bell_tick`; children *inferred*) |
+| `0x00404680` | bone pull | translated | `props::bell_tick` |
+| `0x00404670` | `Ba0017` fall request | translated | `Bell::fall` |
+| `0x00404990` | `Ba0017` reset | translated | `Bell::reset` (effects stopped, action 0, the bones back on the motion) |
+| `0x00AAFF30` | `Ba0012` ctor | not started | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
+| `0x00AB8D90` | `Ba0012` destructor | not started | — |
+| `0x00AAFF90` | `Ba0012` type | not started | — |
+| `0x00402820` | `Ba0012` startup | not started | 400 hit points `+0xB30` / `+0xB34` |
+| `0x00403910` | `Ba0012` teardown | not started | — |
+| `0x00403C70` | `Ba0012` hits | not started | `0x00403A90` + the `HASHIRA1..4` links |
+| `0x00403A90` | `Ba0012` hit records | not started | RAY01's blows (kinds ≠ 0 / 1 / 2 / `0x1B0` / `0x147`) → action 1, hit points down; at 0 the `_BF` → `_AF` mesh swap (absent in R-00's model) |
+| `0x00404180` | `Ba0012` update | not started | action 2 while RAY01's action 0x2B with `+0x1FF4` (never set in R-00's code); actions 0..3 |
+| `0x00403440` | `Ba0012` action 0 | not started | `0000`, `0x00402AA0` |
+| `0x00403E30` | `Ba0012` action 1 | not started | `0003`, EST 1, then action 0 |
+| `0x00403F10` | `Ba0012` action 2 | not started | `0003`, the mesh swap, `0x00403560` |
+| `0x00403490` | `Ba0012` action 3 | not started | `0001`, then hidden |
+| `0x00AB1310` | `Ba0105` ctor | translated | stays a static instance: nothing in R-00 sends its event |
+| `0x00AB97C0` | `Ba0105` destructor | translated | — |
+| `0x00AB1330` | `Ba0105` type | translated | — |
+| `0x00405740` | `Ba0105` startup | translated | the `SubPhaseSlot` (channel 0x3B); no R-00 effect |
+| `0x00405790` | `Ba0105` teardown | translated | — |
+| `0x004056B0` | `Ba0105` event | partial | `_bridge_start` → `0100`, collision off; no R-00 data names it (not ported) |
+| `0x00D59630` | `btl_ray02_2_start` script | partial | the bell's fall / reset (`props::bell_tick`) and the arm-QTE start; the run camera's look points (`+0x3F10`, `0x004F9DC0`) and the 908a landing not |
+
 ### RAY's armour and part QTEs (`Em0200`, R-00) — 6 / 11 translated, 5 partial
 
 | Address | Name | Status | Rust / notes |
