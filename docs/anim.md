@@ -103,6 +103,13 @@ scale it to the obstacle.
 
 ## Known gaps
 
+* Rotation sampling differs from the exe (port gap, to fix later). The game does not interpolate
+  the three Euler rotation tracks (3..5) per channel: it evaluates the angles at the two integer
+  frames around the sample time, turns each triple into a quaternion (`0x00DDBDB0`) and slerps
+  them by the fraction (`0x00DE21A0`); a fraction below 0.001 takes the first frame, above 0.999
+  the second (`0x00E278A0` / `0x00E28240`; mirrored sets negate y and z afterwards). Blending
+  between motions is also quaternion-based (`0x00E3C4C0`, `0x00E38CD0`). See `docs/re/functions.md`
+  (motion pass).
 * `0x5xx` helper/twist bones are not driven (they follow their parent rigidly);
   forearm/shoulder twist is therefore stiffer than in the game.
 * No IK, foot locking, physics (hair/cloth) or facial animation; `EffectTrack`

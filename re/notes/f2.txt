@@ -1,0 +1,99 @@
+## Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+> The process frame: startup `0x00A52F10` (paths, GameData mount, the job threads `MainJob0` / `MainUpdate`, `Graphic::Startup`, sound, `GameTask`), the main loop `0x00A52510` (pad, objects, render, sound, present) and the cleanup `0x00A52AD0`. HD texture streaming swaps `HTextures/%08x.wtb` in and out. Cubic Bezier paths (control points from a BXM with `PARENTINFO` `ParentId` / `PartsNo` / `HashNo`, arc lengths by Simpson's rule) move objects along routes. `ShapeBase` / `ShapeSphere` / `Cylinder` / `Box` / `Capsule` / `Mesh` are the collision shape descriptions. Object handles (`+0x2C` id, `+0x3C` the object) and the object list's lookups close the range.
+00a4d610 | phase group: first loaded (when set) | | documented
+00a4d630 | object: HD texture flag | not while a movie plays | documented
+00a4dba0 | HD texture: load `HTextures/%08x.wtb` | marks the texture loaded or missing | replaced
+00a4dc30 | HD texture: unload | | replaced
+00a4dd00 | red-black tree: free a subtree | | middleware
+00a4eb30 | loading screen: draw a textured quad | a `cUIPrimWork` on list 0x67 | replaced
+00a4ed40 | loading screen: draw | the loading picture by kind, scaled to the screen, its fade | replaced
+00a4f560 | main loop: run the game jobs | the two job threads, pad and UI updates when running, clear on pause | documented
+00a4f9b0 | free list reset (16-byte) | | middleware
+00a4fa60 | free list reset (16-byte, 2) | | middleware
+00a50660 | frame: loading picture or UI | | documented
+00a50830 | texture streaming: release | | replaced
+00a50920 | free list allocate (A) | | middleware
+00a50a50 | free list allocate (B) | | middleware
+00a51080 | frame: apply graphic option changes | resolution / quality changes, screenshot copy, then the frame's render passes | replaced
+00a514e0 | texture streaming: init | | replaced
+00a51540 | texture streaming: collect used textures | from visible models' material slots | replaced
+00a517b0 | texture streaming: state machine | load the HD versions of used textures, swap, unload unused | replaced
+00a51a90 | string table: clear | | middleware
+00a52510 | main loop | each frame: time scale, pad, objects / jobs (`0x00A4F560`), render, the sound manager, present; exits on quit | documented
+00a52ad0 | main cleanup | shuts down every system (`--- MAIN CLEANUP END ---`) | documented
+00a52f10 | startup | GameData path from the exe, `GraphicOption`, memory, file system, flags, job threads, graphics at the chosen resolution and quality, sound, input, the `GameTask` | documented
+00a53360 | WinMain body | startup, main loop, cleanup, restart if asked | documented
+00a54a60 | Bezier path: segment index valid | | documented
+00a54ae0 | BXM: first child | | middleware
+00a54b20 | apply to the work at `+0xB0` | wrapper | middleware
+00a56440 | path segment array: allocate (0x20) | | middleware
+00a564d0 | path segment array: resize | | middleware
+00a56bb0 | 12-word copy (Bezier control points) | | middleware
+00a56c00 | cubic Bezier: point at t | B(t) = (1−t)³P0 + 3t(1−t)²P1 + 3t²(1−t)P2 + t³P3 | documented
+00a572f0 | cubic Bezier: derivative at t | | documented
+00a57720 | cubic Bezier: arc length | Simpson's rule over an even number of steps | documented
+00a57a00 | cubic Bezier: parameter at a distance | marching chords from t0 | documented
+00a581b0 | Bezier path: point at a distance | through the segments by length, in the parent bone's frame | documented
+00a585a0 | Bezier path: tangent at a distance | | documented
+00a5c570 | event light queue: add / replace | 5 slots; forwarded in events | documented
+00a5dc60 | Bezier path: free | | documented
+00a5dcc0 | Bezier path: read from BXM | points (3 per segment + 1), segment bounds and lengths, `PARENTINFO` (`ParentId`, `PartsNo`, `HashNo`) | documented
+00a5e090 | Bezier path: copy from a point list | | documented
+00a603a0 | Bezier path constructor | | documented
+00a60400 | Bezier path destructor | | documented
+00a69130 | serialise a float by name | | middleware
+00a692d0 | serialise a vector (x, y, z) | | middleware
+00a6a060 | serialise a vector field | | middleware
+00a6ad30 | ShapeBase destructor (A) | | replaced
+00a6ada0 | ShapeBase destructor (B) | | replaced
+00a6ae10 | ShapeBase destructor (C) | | replaced
+00a6ae30 | ShapeBase destructor (D) | | replaced
+00a6ae60 | shape: set its Havok shape | | replaced
+00a6ae80 | shape: release its Havok shape | | replaced
+00a6b000 | ShapeBase constructor | kind, a unique id, identity frame | replaced
+00a6b210 | ShapeSphere constructor | radius 0.5 | replaced
+00a6b3c0 | ShapeCylinder constructor | radius 0.5, height 1 | replaced
+00a6b620 | shape: set the two end points | | replaced
+00a6b690 | ShapeCapsule constructor | radius 0.5, height 1 | replaced
+00a6b870 | ShapeBox constructor | size 1 | replaced
+00a6b960 | ShapeMesh constructor | | replaced
+00a6b9a0 | ShapeMesh destructor | | replaced
+00a6c680 | shape: serialise the base | | replaced
+00a6c720 | ShapeSphere: serialise | `radius` | replaced
+00a6c790 | ShapeCylinder: serialise | `baseOffset`, `baseRotation`, `radius`, `height` | replaced
+00a6c870 | ShapeCapsule: serialise | same fields | replaced
+00a6cbc0 | debug: draw a Havok shape | convex hulls / meshes as triangles, lists recursively | replaced
+00a6dd90 | empty | |
+00a7c740 | object: set `+0xE0` | | documented
+00a7c7e0 | object: alive | `+0x28` bits 0..1 clear | documented
+00a7c7f0 | object: its handle | `+0x2C` | documented
+00a7c800 | object: its model | `+0x3C` | documented
+00a7c810 | object: create its motion work (0x344) | | documented
+00a7c890 | object: its motion work | | documented
+00a7c8a0 | object: `+0x48` | | documented
+00a7c8b0 | object: position | the model's `+0x50`, else zero | documented
+00a7c8d0 | object: scale | `+0x90` | documented
+00a7c8f0 | object: rotation | `+0x70` | documented
+00a7c910 | empty | |
+00a7c930 | handle: clear | | middleware
+00a7c940 | handle: copy | | middleware
+00a7c950 | handle: clear (2) | | middleware
+00a7c960 | handle: copy (2) | | middleware
+00a7c970 | handle: of an object | | middleware
+00a7c990 | handles equal | | middleware
+00a7c9b0 | handles differ | | middleware
+00a7ca20 | object: `+0x38` | | documented
+00a7ca30 | object: `+0xE0` field | | documented
+00a7ce60 | object: free its motion work | | documented
+00a7ce90 | object: set position | | documented
+00a7cec0 | object: move by | | documented
+00a7cf00 | object: set scale | | documented
+00a7cf90 | object: set rotation | also the motion work's yaw | documented
+00a7d000 | object manager: register | filters debug / excluded classes by name (`em` ids, `db`, `bm` ids …), then notifies the listeners (kind 0xD) | documented
+00a7f290 | handle: of an object (2) | | middleware
+00a7f2b0 | object manager: free the list buffer | | documented
+00a7f3b0 | object manager: queue an object | logs when full | documented
+00a7f440 | object list: call on objects of an id | | documented
+00a7f600 | object list: first of an id | | documented
+00a7f660 | object list: first of an id within a distance | | documented
+00a7f7b0 | object list: nearest of an id | within 10,000 m | documented
