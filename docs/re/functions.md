@@ -1470,6 +1470,187 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A18BE0` | documented | add an object to the work's list `+0xAC` (under the lock) |
 | `0x00A18C30` | documented | remove an object from the list `+0xAC` |
 | `0x00A18D70` | documented | find a listed object by `+0x4EC` (set id) and `+0x4B0` (object id), returns its process `+0x4F0` (~50 callers) |
+| `0x00A1F620` | documented | `cObject` +0: class name |
+| `0x00A1F630` | documented | `cObject` destructor |
+| `0x00A802E0` | documented | handle table: allocate a handle for an object (8-byte slots, generation byte in the high bits, never 0) |
+| `0x00A803A0` | documented | handle table: free a handle (checks index and generation; three warnings) |
+| `0x00A805F0` | documented | process end (~320 callers): once (bit 1 of `+0x28`): the behaviour's vfunc +0xC; the object hidden and ended (vfuncs +0x20 / +0xC); its sound object `+0x40` released; without an object the process is marked done |
+| `0x00A80900` | documented | create the handle table (4096 slots) |
+| `0x00A80CF0` | documented | allocate a 12-byte-element work array (32-aligned) |
+| `0x00A80E70` | documented | process create: name, id, handle; the object's DAT / model resources (`0x00A01170`); a behaviour (`0x00AA4D20`) built from the class id or from an existing object (`+0x494`), its model (`0x00A008C0` / `0x009FD5E0`), sound bank (`0x00E3FB10`) and motions, then the behaviour's init (vfunc +0x40); custom processes call their factory (vfunc +4) |
+| `0x00A81290` | documented | process destroy: behaviour freed (`0x00AA12A0`), bank released, sound object, handle freed |
+| `0x00A81330` | documented | handle → process (generation checked; ~2100 callers) |
+| `0x00A81410` | documented | remove an object from a locked list (`+0xFC`) |
+| `0x00A814D0` | documented | collect the live processes of an object id into an array (callers incl. the gut watch `0x0095F260`) |
+| `0x00A81540` | documented | collect processes of a kind (`0x009F94A0`) within a horizontal radius of a point (caller `0x00948180`) |
+| `0x00A816F0` | documented | fixed list insert ("cFixedList<tC>::insert list max over!") |
+| `0x00A81B80` | documented | object create (~11 callers incl. `CutModel` creation `0x00A1BAF0`): a process record (0x60 bytes), `0x00A80E70`; ids 0x42000..0x42FFF register with the cut-model manager (`0x00C1C650`, which also limits its count over 90); `0x00A7D000` |
+| `0x00A82090` | documented | create an object by name / id at a position (~200 callers) |
+| `0x00A8B0F0` | documented | attach record: kind, two handles (owner, target), bone, mode; with "lock" the target bone gets flag 4 |
+| `0x00A8B210` | documented | motion blend work defaults (rate 0.5, angle π, 0.8 / 0.4, ids −1) |
+| `0x00A8B590` | documented | resolve a handle (result unused) |
+| `0x00A8B6D0` | documented | `Behavior` +0x114: empty (~100 classes) |
+| `0x00A8B6E0` | documented | release the model work `+0x584` / `+0x588` (`DAT_01BE9BF4` vfunc +0x10) |
+| `0x00A8B740` | documented | attach the model's parts when it has some (`+0x490`, `0x009FEB00`) |
+| `0x00A8B760` | documented | `Behavior` +0x240: show / hide the two attached weapons `+0x76C` / `+0x770` (`0x009FD040` test; `+0xBD4` = 1 when hidden) |
+| `0x00A8B7F0` | documented | `BehaviorAppBase` +0x4C update head (~120 callers): vfunc +0x218, the hit-stop counter `+0x730` down while `+0x734` < 1, the effect-attr work `+0x7D0` |
+| `0x00A8B840` | documented | `Behavior` +0x58: empty |
+| `0x00A8B850` | documented | `Behavior` +0x5C: empty |
+| `0x00A8B8A0` | documented | forward (Z) direction of the object's rotation `+0x90` (Euler order 5) in the parent frame `+0xB0`, plus `+0xE0`, × a scale (~130 callers) |
+| `0x00A8B9B0` | documented | right (X) direction, as `0x00A8B8A0` |
+| `0x00A8BAC0` | documented | up (Y) direction, as `0x00A8B8A0` |
+| `0x00A8BDD0` | documented | rotate a vector by the object's rotation and parent frame (plus `+0xE0`) |
+| `0x00A8BF30` | documented | `Behavior` +0xA4: empty |
+| `0x00A8BF40` | documented | `Behavior` +0xA8: returns 0 |
+| `0x00A8BF50` | documented | `Behavior` +0xAC: returns 0 |
+| `0x00A8BF60` | documented | `Behavior` +0xB0: returns 0 |
+| `0x00A8BF70` | documented | `Behavior` +0xC4: set the character proxy `+0x7B0` (`0x008F0F00`) and the body `+0x7B4` (`0x00917600`) transform |
+| `0x00A8BFA0` | documented | `Behavior` +0xC8 enable / disable physics: the collision work `+0x764`, the proxy (vfunc +0xDC), the body (`0x0091ACF0`) |
+| `0x00A8BFF0` | documented | `Behavior` +0xCC: proxy vfunc +0xE4 (set velocity) |
+| `0x00A8C020` | documented | `Behavior` +0xD0: collision work `0x008E0AE0` |
+| `0x00A8C040` | documented | `Behavior` +0xD4: collision work `0x008E0AF0` |
+| `0x00A8C060` | documented | `Behavior` +0xD8: returns 0 |
+| `0x00A8C090` | documented | `Behavior` +0xB4: transform the position `+0x50` by a matrix |
+| `0x00A8C0C0` | documented | `Behavior` +0xB8: multiply the parent frame `+0xB0` by a matrix, clear `+0xE0`, store its inverse `+0xF0` |
+| `0x00A8C100` | documented | `Behavior` +0xBC: returns 0 |
+| `0x00A8C110` | documented | `Behavior` +0xFC save state: `+0x570` = 1 and the collision work's flags (`+0x114`, `+0x104`, `+0x10C`) or 1 |
+| `0x00A8C180` | documented | `Behavior` +0x100 restore state: when vfunc +0xEC, re-apply the saved flags through vfuncs +0xC8 / +0xD4 / +0xD0 / +0xD8; `+0x570` = 0 |
+| `0x00A8C1F0` | documented | `Behavior` +0xEC: returns 0 |
+| `0x00A8C200` | documented | `Behavior` +0xDC: returns 0 |
+| `0x00A8C210` | documented | `Behavior` +0xE0: returns 0 |
+| `0x00A8C220` | documented | `Behavior` +0xE4: returns 0 |
+| `0x00A8C230` | documented | `Behavior` +0xE8: returns 0 |
+| `0x00A8C240` | documented | saved-state flag `+0x570` |
+| `0x00A8C250` | documented | `Behavior` +0x108: empty |
+| `0x00A8C260` | documented | `Behavior` +0x10C: returns 0 |
+| `0x00A8C270` | documented | `Behavior` +0x2D8: empty |
+| `0x00A8C280` | documented | `Behavior` +0x2DC: empty |
+| `0x00A8C2E0` | documented | create the sound work `+0x7CC` (`0x00D82640`) |
+| `0x00A8C370` | documented | effect-attr call on the object: list `+0x7A4` vfunc +8, `+0x374` = the result, registered with `0x00D773C0` |
+| `0x00A8C420` | documented | proxy vfunc +0xE0 (move) when the object has a proxy (~26 callers) |
+| `0x00A8C480` | documented | proxy `0x008F3C70` (enable) |
+| `0x00A8C4B0` | documented | proxy `0x008F2B00` |
+| `0x00A8C500` | documented | proxy `0x008F30E0` |
+| `0x00A8C5F0` | documented | attach request (~70 callers): an attach record to the object's attach list `+0x7C4` |
+| `0x00A8C640` | documented | attach request at a bone (by id, `0x00A07310`) |
+| `0x00A8C6B0` | documented | forward to `0x008D7D70` |
+| `0x00A8C720` | documented | append a (u16, u16) pair to the hit-part list `+0x788` (~20 callers) |
+| `0x00A8C760` | documented | motion flag test: bit n of the `FlagsTrack` words `+0x790` (n < 64; ~2000 callers) |
+| `0x00A8C7B0` | documented | `cEspControler` destructor (array form too) |
+| `0x00A8C820` | documented | free the effect controllers (`+0x798`, `+0x79C` array, `+0x7A0`) |
+| `0x00A8C890` | documented | effect controller slot n (`+0x79C` + n × 0xB0) |
+| `0x00A8C8B0` | documented | start an effect attached to the object (~210 callers): the attach notification (`+0x7A0` vfunc +8) and the effect start `0x00E00FB0` |
+| `0x00A8C930` | documented | start an effect at a point (~160 callers): notification, then `0x00E010C0` with position / rotation |
+| `0x00A8C9B0` | documented | stop effects by EST id on the object's controller (`0x00EAA5B0`; ~260 callers) |
+| `0x00A8C9F0` | documented | stop an effect by record: id −1 → `0x00DFFD60`, else by EST id |
+| `0x00A8CA50` | documented | stop effects by id (second entry) |
+| `0x00A8CAB0` | documented | action getter `+0x618` (~1050 callers) |
+| `0x00A8CAC0` | documented | step getter `+0x61C` (~650 callers) |
+| `0x00A8CAD0` | documented | sub-step getter `+0x620` |
+| `0x00A8CAE0` | documented | `+0x624` getter |
+| `0x00A8CAF0` | documented | set action (action, step, sub-step, extra) keeping the previous four at `+0x628`.. (~2000 callers) |
+| `0x00A8CB50` | documented | set action word only |
+| `0x00A8CB60` | documented | set step |
+| `0x00A8CBE0` | documented | action == n |
+| `0x00A8CCA0` | documented | action += n |
+| `0x00A8CCB0` | documented | step += n |
+| `0x00A8CCC0` | documented | sub-step += n |
+| `0x00A8CD20` | documented | `Behavior` +0x1B8: fill N 12-byte entries with object id 0x42000 (the cut-model class) |
+| `0x00A8CD60` | documented | is the material kind (`0x00A10040`) 1 or 2 |
+| `0x00A8CDA0` | documented | `Behavior` +0x12C: returns 0 |
+| `0x00A8CDB0` | documented | `Behavior` +0x130: new 0x110-byte effect-attr request (`0x00D73030`) |
+| `0x00A8CE60` | documented | `Behavior` +0x19C: empty |
+| `0x00A8CE70` | documented | `Behavior` +0x1A4: empty |
+| `0x00A8CE80` | documented | `Behavior` +0x134: returns 0 |
+| `0x00A8CE90` | documented | root-motion bone 0xF00: its position `+0x50` and rotation `+0x90` (zeros without it) (~95 callers) |
+| `0x00A8CF00` | documented | `Behavior` +0x164: `+0x658` set and `+0x65C` clear |
+| `0x00A8CF20` | documented | `Behavior` +0x248: empty |
+| `0x00A8D230` | documented | the object's target position: `+0x40`, or the bone `+0x6E0` (~60 callers) |
+| `0x00A8D280` | documented | `+0x760` = the time-group 5 value (`0x00A4AED0`; ~450 callers) |
+| `0x00A8D2A0` | documented | time group 5 refresh (`0x00A4AF30`) |
+| `0x00A8D330` | documented | path / navigation move request (`+0x7D8`, `0x00C6C950`), goal `+0x7F0` |
+| `0x00A8D380` | documented | navigation: arrived flag (`+0x83C`) |
+| `0x00A8D3D0` | documented | navigation: point reachable (`0x00C68A70`) |
+| `0x00A8D400` | documented | navigation: next point when a route exists (`0x00C6B9B0`) |
+| `0x00A8D560` | documented | navigation: `+0x840` = arg |
+| `0x00A8D580` | documented | navigation speed `+0x800` (and the path work's `+0x864`) |
+| `0x00A8D640` | documented | navigation step (`0x00C68B80`), re-plan every 10 calls (`0x00C70CA0`) |
+| `0x00A8D6C0` | documented | set work `+0x808`: request (`0x00CA02E0` / `0x00C9DA60`) |
+| `0x00A8D710` | documented | set work `+0x808`: `0x00CA3140(arg, 1)` |
+| `0x00A8D790` | documented | set work `+0x808`: its point (`+0xC` when fixed, else `0x00CA03B0`) |
+| `0x00A8D980` | documented | `Behavior` +0x21C: forward a hit to itself and its rider (vfunc +0x214) |
+| `0x00A8D9D0` | documented | collision work grounded (`0x008E29F0`) |
+| `0x00A8DA30` | documented | `Behavior` +0xF4: empty |
+| `0x00A8DE10` | documented | move the object by a local offset rotated by the given yaw / pitch through its parent frame (vfunc +0x70) (~23 callers) |
+| `0x00A8E2B0` | documented | the player's `+0x39E0` flag |
+| `0x00A8E520` | documented | the player's `+0x341C` timer is running (~80 callers) |
+| `0x00A8E5D0` | documented | cut request from an attack record (~50 callers): `0x00D8C550` with the record's plane `+0xA0`, `+0xE0` / `+0xE4` / `+0xEC` / `+0xF0` (the cutter's radius / angle / mode words), whether the attacker is the player |
+| `0x00A8E640` | documented | full cut request: `0x00D8C550` with angle 2π, radius 300, mode 1, 0xF0 |
+| `0x00A8E680` | documented | cut request fallback (~10 callers): when the model's cut boxes miss the cutter (`0x00A1B0B0`), the cutter centre is moved to the given bone and its angle opened to 2π |
+| `0x00A8E700` | documented | `Behavior` +0x2E4: `+0x848` = 1 |
+| `0x00A8E710` | documented | `Behavior` +0x110: `+0x310` = arg |
+| `0x00A8E720` | documented | `+0x784` = arg (motion rate; callers: the blade object `0x005EDC60`) |
+| `0x00A8E730` | documented | `Behavior` +0x2F0: returns 0 |
+| `0x00A8E790` | documented | `BehaviorAppBase` +0xFC: thunk of `0x00A8C110` |
+| `0x00A8E7A0` | documented | `BehaviorAppBase` +0x100: thunk of `0x00A8C180` |
+| `0x00A8E7B0` | documented | `BehaviorAppBase` +0xDC: collision work `+0x114` |
+| `0x00A8E7D0` | documented | `BehaviorAppBase` +0xE0: collision work `+0x10C` |
+| `0x00A8E7F0` | documented | `BehaviorAppBase` +0xE4: collision work `+0x104` == 0 |
+| `0x00A8E830` | documented | `BehaviorAppBase` +0x114: vfunc +0x118 |
+| `0x00A8E880` | documented | look-at point: store the point `+0x8E0` and its yaw from the object in the parent frame `+0x8F4` (~575 callers) |
+| `0x00A8E960` | documented | look-at yaw `+0x8F4` = arg |
+| `0x00A8E9B0` | documented | look-at work address `+0x8F0` |
+| `0x00A8E9C0` | documented | yaw toward the stored look-at point (0 when within 1 mm) |
+| `0x00A8EB50` | documented | pitch / yaw / roll toward a point (caller `0x00BDCEA0`) |
+| `0x00A8ED10` | documented | yaw from a point toward another in the parent frame |
+| `0x00A8EDF0` | documented | hit points: current `+0x870` and max `+0x874` = n (~57 callers) |
+| `0x00A8EE20` | documented | current hit points = n |
+| `0x00A8EE30` | documented | `BehaviorAppBase` +0x30C damage: hit points − n (min 0; 1 when "keep alive") |
+| `0x00A8EE70` | documented | `BehaviorAppBase` +0x310 heal: + n up to the max |
+| `0x00A8EEA0` | documented | current hit points (~125 callers) |
+| `0x00A8EEB0` | documented | max hit points |
+| `0x00A8EED0` | documented | `BehaviorAppBase` +0x220: invincibility timer `+0x8D8` = n |
+| `0x00A8EEE0` | documented | `BehaviorAppBase` +0x328: invincibility timer − dt |
+| `0x00A8EF10` | documented | invincible (timer > 0) |
+| `0x00A8EF30` | documented | `BehaviorAppBase` +0x320 ground move: velocity `+0x890` × dt × 60; rising → 0; else the collision work steps it (`0x008E2740` / `0x008EB310`), `0x008E2760`; 1 when moved |
+
+### Behaviour utilities (`BehaviorUtility`, signals, slots)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00A82610` | documented | link holder: handle of an object + two words |
+| `0x00A82640` | documented | resolve a held object and clear its bone `+0xA4` (~15 callers) |
+| `0x00A826C0` | documented | forward to `0x009FE6B0` |
+| `0x00A826E0` | documented | look-at controller defaults (~40 callers): yaw / pitch limits ±π/2, rates 0.1, dead zone 30°, epsilon 0.1°, identity matrices |
+| `0x00A82790` | documented | bone controller bind: object, bone ids, reset (~50 callers) |
+| `0x00A82840` | documented | bone controller: enable flag 4 with five words `+0x10`..`+0x30` (~50 callers) |
+| `0x00A82870` | documented | bone controller: enable flag 8 with five words `+0x14`..`+0x34` (~60 callers) |
+| `0x00A828A0` | documented | store three words at `+0x20` / `+0x28` / `+0x30` |
+| `0x00A828E0` | documented | angle step: when within the limit of the current angle return 1, else step toward the target (`0x00DDE210`) clamped to ±limit |
+| `0x00A829B0` | documented | bone controller reset |
+| `0x00A82A50` | documented | free a small array |
+| `0x00A82AC0` | documented | enemy set-info binding (~18 callers): flags `+0x134` (0x1000000, 0x100000 with a set index `+0x44`, 0x80000000; bit 31 cleared under `0x00D466F0`), the object handle, kind `+0x3C`, `0x00C54F40` |
+| `0x00A82D10` | documented | release: `+0x10` object, `0x00905E50(+0x48)`, `0x00C49590` |
+| `0x00A82D50` | documented | getter `+0x3C` (~190 callers) |
+| `0x00A82DD0` | documented | flag `+0x134` bit 28 on / off |
+| `0x00A82E00` | documented | flag `+0x134` bit 29 on / off |
+| `0x00A82E30` | documented | flag `+0x134` bit 27 on / off |
+| `0x00A82E70` | documented | `+0x3C` == 2 |
+| `0x00A831E0` | documented | aim controller defaults: limits ±π/2, rate 0.1, 30° |
+| `0x00A83270` | documented | aim controller target: point, current angles 0, yaw / pitch limits ±a / ±b |
+| `0x00A832D0` | documented | aim controller target with four explicit limits (callers incl. Zangeki enter `0x00BF1210`) |
+| `0x00A83330` | documented | aim controller update (~18 callers): the bone and its parent, base rotation from `+0x20..+0x28` and the bone's rest (`+0x90..+0x98`), the target in the parent frame → pitch (−atan2(y, horizontal)) and yaw (atan2(x, z)) clamped to the limits, each eased toward the target at rate `+0xD0` × the time step (`0x00DDE210`, the object's rate `+0xD4`); half the angles on the child bone when chained; the result matrix `+0x80` → the bone's extra matrix `+0xA4` (`0x00DE2BC0`) |
+| `0x00A83990` | documented | aim controller release: angles 0, the bone's extra matrix cleared (~12 callers incl. Blade Mode states) |
+| `0x00A83FD0` | documented | store a body's filter (`0x00917CD0`) into `+0x30` and reset it |
+| `0x00A84000` | documented | is the bone in front of the camera and inside the centre half of the screen (`0x00D9FA80`, screen size `0x00F98A90` / `0x00F98AA0`) |
+| `0x00A84140` | documented | debug draw of a capsule / segment with its end positions (`%s %7.2f %7.2f %7.2f`) |
+| `0x00A84420` | documented | debug draw of a ray probe and its hits (distance and height) |
+| `0x00A84720` | documented | bone controller release: bone flag 0x40 on (off when the controller has flag 0x40), extra matrix cleared (~60 callers) |
+| `0x00A84780` | documented | bone controller update (~60 callers): target angles from the bone (`0x00A96670` / `0x00A96830` / `0x00A96A40` by flags 0x20 / 2), pitch (flag 4) and yaw (flag 8) stepped with `0x00A828E0` at rate × the scale (`+0x28` / `+0x30`, `+0x2C` / `+0x34`), clamped to `+0x10`..`+0x1C` (±π for yaw), deltas `+0x50..+0x5C`, the rotation matrix `+0x60` (Z·Y·X, or about the axis `+0xC0` with flag 0x10) set as the bone's extra matrix; `+0xA0` / `+0xA4` report "reached" |
+| `0x00A84D60` | documented | bone chain: collect a bone and its parents up to the root (array of bone pointers), `+8` the model's bone block (caller `0x00C02660`) |
+| `0x00A8A710` | documented | ray probe result word (`0x00A8A0A0`) (callers in the camera code `0x00D85250`..) |
+| `0x00A8CF30` | documented | lead aim: intercept time of a projectile of speed s toward a target moving with velocity v (quadratic, positive root, max 9000), returns the predicted point × the factor |
+| `0x00A8DB10` | documented | angle step (same as `0x00A828E0`) |
 
 ### Physics wrappers (rigid bodies, phantoms, shapes)
 
@@ -1526,6 +1707,8 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00930340` | replaced | `cHavok::startupBaseSystem`: memory (2 MiB solver), class registration, the remove / data managers, world (`0x008FE850`, `0x00905D10`, `0x008FD480`) |
 | `0x009303D0` | replaced | Havok shutdown |
 | `0x00930610` | documented | rigid attribute lookup: for key k copies a 0x30-byte record into the body cinfo (`+0x90` = value × scale, `+0x9C` = 1, `+0xA0`, `+0xA8`, `+0x94`, `+0x98`, `+0xAC`, `+0xB0`) (caller `0x009FDB60`) |
+| `0x00A89310` | replaced | ray-probe work constructor (Havok ray / point collectors) |
+| `0x00A89390` | replaced | ray-probe work destructor (Havok collectors) |
 
 ### `MeshCut_*` mesh cutting
 
@@ -1806,6 +1989,37 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A19920` | documented | model data by WMB pointer: look up the cache tree (`DAT_01B7B398`), else build one (`0x00A163B0`) and insert it ("model data alloc error" `DAT_0165CAD0`) |
 | `0x00A19A90` | documented | release the model data of every WMB inside a freed memory range |
 
+### Enemy caution / lock-on helpers (`cEnemyCautionStateManager` side, `cLockonPartsList`)
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00A85150` | documented | lock-on part list: set the enable word of the entry with the given bone (callers: RAY `0x0054F6A0`, `0x00AF9EB0`, `0x00B016A0`) |
+| `0x00A852E0` | documented | lock-on part list: give an entry a priority bonus (flag 1, `+0x2A` bonus, `+0x2C` radius) |
+| `0x00A85390` | documented | the caution owner's object (`0x00A7C8A0` of the handle), when alive and not `+0x4E4` (else level 0) |
+| `0x00A866A0` | documented | lock-on target pick (callers: Raiden `0x008892A0`, `0x00BD7640`, ..): marks the enabled parts on screen within ±(w, h) of the centre (flag 1) and those whose height range contains the player's (flag 2); then the on-screen part with the highest priority (+ bonus when within its radius), ties by distance, optionally within an angle of a direction; outputs the owner, the part's position and offset |
+| `0x00A86B20` | documented | lock-on target pick without the angle filter (callers `0x00A97030`, `0x00A97190`) |
+| `0x00A87500` | documented | caution level exit callback (owner vfunc +0x29C) unless the owner is dead (`+0x4E4`) |
+| `0x00A87680` | documented | level entry callback (vfunc +0x2A4); unless `+0x134` bit 27 the owner's wait `+0x824` = 0, `+0x828` = 120 |
+| `0x00A87700` | documented | level entry callback (vfunc +0x2A8) |
+| `0x00A87760` | documented | level exit callback (vfunc +0x2AC) |
+| `0x00A87940` | documented | level 1 callback (vfunc +0x2C4) |
+| `0x00A87990` | documented | level 2 callback (vfunc +0x2C8) |
+| `0x00A879E0` | documented | level 3 callback (vfunc +0x2CC) |
+| `0x00A87A30` | documented | level 4 callback (vfunc +0x2D0) |
+| `0x00A87A80` | documented | can the caution manager react: active (`+0x134` bit 31), a level, not in a cutscene / event (`DAT_01BEA060` bits 30 / 27), enabled `+0x118`, not locked (bit 24); option 6 vs the owner's class test; owner vfunc +0x2D4 |
+| `0x00A87B80` | documented | clear the sub-state array and the timer `+0x108` = −1 |
+| `0x00A881B0` | documented | drop to level 3 (`0x00A85340(3)`) with the level's callback, then exit callbacks (`0x00A87500` below 3, else `0x00A87760`) |
+| `0x00A88250` | documented | notice at a point (~27 callers): when able, battle (`0x00A88080(1)`) and the point `+0x120` (or the given object's position) |
+| `0x00A884F0` | documented | battle unless locked |
+| `0x00A885D0` | documented | to level 2 (`0x00A87EA0(2)`) unless locked or already at 1 / 2 |
+| `0x00A88880` | documented | `cLockonPartsList` destructor |
+| `0x00A889E0` | documented | add a lock-on part (bone, owner, offset, priority, flags) unless listed |
+| `0x00A88BE0` | documented | caution message: at level 1 → `0x00A881B0`, at 3 / 4 → `0x00A885D0` |
+| `0x00A891A0` | documented | sub-state array release |
+| `0x00A89210` | documented | sub-state array allocate (n × 8) |
+| `0x00A89480` | documented | caution manager init (~29 callers): 8 sub-states, the owner, the kind `+0x44`, timer 30 frames `+0x138`; with a table: `0x00A82B40`, active bit 31, `0x00C54F40` |
+| `0x00A89F40` | documented | sub-state array destructor (`cEnemySubState`) |
+
 ### Items (`cItem*` possessions and stage drops, the item objects `It*`)
 
 | Address | Status | What it does |
@@ -2042,5 +2256,19 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A1D5C0` | documented | the current thread's heap context (`DAT_01B7BEA8` + thread × 0x58) (~50 callers) |
 | `0x00A1D670` | documented | window creation: resolution by `DAT_01B6EFB0` (800×600, 1024×768, 1280×720, 1366×768, 1680×1050, 1920×1080), fullscreen `DAT_01B6EFC8`, title "METAL GEAR RISING: REVENGEANCE" |
 | `0x00A1D720` | documented | window message pump step (frame counter `DAT_01DD4F28`) |
+| `0x00A1D730` | documented | window cleanup (`[HW::OsWindow] Warning cleanup.`, `DestroyWindow`, `UnregisterClassA`, `timeEndPeriod(1)`) |
+| `0x00A1D740` | documented | returns 0 (stub) |
+| `0x00A1D790` | documented | clear the 10 × 16-byte table `DAT_01B7B6F0` |
+| `0x00A1D7B0` | documented | warn for every entry of `DAT_01B7B6F0` still in use, then clear it |
+| `0x00A1D830` | documented | the global heap root (`DAT_01B83AF0`, constructed once) |
+| `0x00A1D860` | documented | input init: pad dead zones / repeat (1000 / 200 / 600 ms for pads 0, 1; 1000 / 50 / 100 for 2, 3), clear the 14 pad states, the keyboard and mouse states |
+| `0x00A1D9E0` | documented | keyboard / mouse → pad mapping per frame: menus or cutscenes (`DAT_01BEA060` bits 12 / 7, `0x00E6B910`) release the cursor; camera from the mouse (×100, or ×2 accumulated with a 200-unit clamp while aiming, key `DAT_01B77E80`; aim held by key 9 or the player's vfunc +0x32C); movement keys → stick ±1000 (±500 walking, `DAT_01B77E70`); buttons 5..22 through the player's map (`0x00B79F30`); stick values keep the larger of pad and keys; cursor clipped to the window |
+| `0x00A1E1E0` | documented | memory heaps at boot: `CORE_V`, `PL_SKIN_V`, `PL_WEP1..3_V`, `PL_BULLET_V`, `ENEMY_BG_V` (0x5500000), `EFFECT_V`, `UI_CODEC_V`, `UI_MESSAGE_V`, `GLOBAL`, `HAVOK` (0x1400000), `HAVOKUD`, `HAVOKSMALL`, `SOUND`, `SIGNAL`, `MODELRESOURCE`, 5 × `THREADWORK`, the file heaps (`CORE FILE`, `PL FILE`, .., `SHADER FILE`), `CUT DATA` (0x1E00000), `SAVE DATA` |
+| `0x00A1E8A0` | documented | pad update (main loop): the four pads read (`0x00DDAAC0`) or cleared, copies for the logic / menu, merged state, keyboard / mouse (`0x00A1D9E0`) |
+| `0x00A1EBC0` | documented | fog / DOF parameter block defaults (magic 0x464F44 "DOF", near 0.1 / far 20 / 100 for three sets) |
+| `0x00A1EF10` | documented | light-buffer entry slot: the light record (`DAT_01BB1E00` + i × 0xB0) or the default `DAT_01BDDE00` |
+| `0x00A1EF40` | documented | light-buffer entry scale (1 without a light) |
+| `0x00A1FCC0` | documented | light table pass: 256 × 4 lights: lights out of their room (`+0x5A19C` the current room) get flag 0x20 (and lose flag 1 when flag 4), others clear it; the 0xF000+ ids are global |
+| `0x00A1FFE0` | documented | address of the current entry (`+0xBF0` × 12 + 0x1E90) |
 
 <!-- ray-dc end -->
