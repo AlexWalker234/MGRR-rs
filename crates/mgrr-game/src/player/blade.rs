@@ -160,6 +160,10 @@ pub struct BladeParams {
     /// The event-QTE window of an event action (record `0x104`, read into
     /// `+0x40A0` / `+0x40A8` / `+0x40AC` / `+0x40B0` by `0x00C02660`).
     pub event_window: EventWindow,
+    /// Raiden's attack homing (`0x00C02660` → `0x00B7EDD0`: battle
+    /// parameters `0x198` reach scale `+0x26C4`, `0x199` vertical scale
+    /// `+0x26C8`, `0x19A` highest `+0x26D0`, `0x19B` lowest `+0x26CC`).
+    pub homing: [f32; 4],
 }
 
 /// An event action's Blade Mode window (`pl0010_battleParameter.bin`
@@ -211,7 +215,7 @@ pub mod event_qte {
 impl Default for BladeParams {
     /// The retail values (Normal difficulty).
     fn default() -> Self {
-        BladeParams { rates: [(0.8, 0.4), (0.8, 0.04), (0.8, 0.04)], ready_rate: 0.3, ready_from: 2.0, ready_to: 12.0, drain: 3.85, cell_first: 400.0, cell_other: 280.0, event_window: EventWindow::default() }
+        BladeParams { rates: [(0.8, 0.4), (0.8, 0.04), (0.8, 0.04)], ready_rate: 0.3, ready_from: 2.0, ready_to: 12.0, drain: 3.85, cell_first: 400.0, cell_other: 280.0, event_window: EventWindow::default(), homing: [0.5, 1.0, 2.0, -0.5] }
     }
 }
 
@@ -232,6 +236,7 @@ impl BladeParams {
             drain: t.float_for_difficulty(0xDC, difficulty).unwrap_or(d.drain),
             cell_first: f(0xF0, 0, d.cell_first),
             cell_other: f(0xEF, 0, d.cell_other),
+            homing: [f(0x198, 0, d.homing[0]), f(0x199, 0, d.homing[1]), f(0x19A, 0, d.homing[2]), f(0x19B, 0, d.homing[3])],
             event_window: EventWindow {
                 rate: f(0x104, 0, d.event_window.rate),
                 count: f(0x104, 1, d.event_window.count),

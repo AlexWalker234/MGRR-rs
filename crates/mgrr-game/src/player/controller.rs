@@ -486,6 +486,17 @@ pub struct Controller {
     vault: VaultWork,
     /// The aerial attacks' work.
     air_attack: AirAttackWork,
+    /// `+0x1020`: the attack homing's displacement a frame (added to the
+    /// position by the object update `0x00ABB300`, then × 0.7^r).
+    pub homing: Vec3,
+    /// `+0x27C0`: a blow of the current attack landed (`0x00BDA310`).
+    pub attack_hit: bool,
+    /// `DAT_01BEA090` bit `0x800000` (`0x00416D50(8)`): the jump's aerial
+    /// attacks are off. The exe sets it with `0x8000` (no Blade Mode from
+    /// the attacks' inputs) in the scripted-control functions `0x009378B0`..
+    /// `0x00937A30` (called by `0x00938AB0`..`0x0093A230`); nothing in the
+    /// port sets it yet.
+    pub no_air_attacks: bool,
     /// This frame's free-run analysis (`FreeRunActivity`, `Pl0000 +0x4250`).
     pub analysis: freerun::Analysis,
     /// Health 0..1 (HUD).
@@ -694,12 +705,17 @@ pub struct AirAttackWork {
     pub light_next: u32,
     pub light_done: bool,
     pub lift: f32,
+    /// `0x5D`'s step (`+0x61C`): 0/1 the dive's start, 3 its loop, 5 the
+    /// landing.
+    pub step: u32,
 }
 
 /// `0x00B99330`: the light string's units (`2400`..`2404`).
 pub const AIR_LIGHT_UNITS: [u32; 5] = [0x3B1, 0x3B2, 0x3B3, 0x3B4, 0x3B5];
 /// `0x00B99680`: the strong attack `2410`.
 pub const AIR_STRONG_UNIT: u32 = 0x3B7;
+/// `0x00B99960`: the dive `2420` start, `2421` loop, `2422` landing.
+pub const AIR_DIVE_UNITS: [u32; 3] = [0x3B9, 0x3BA, 0x3BB];
 /// The light's start: vertical velocity 0.03 (`DAT_0163D2CC`), lift 0.06.
 pub const AIR_LIGHT_RISE: f32 = 0.03;
 pub const AIR_LIGHT_LIFT: f32 = 0.06;
@@ -879,6 +895,9 @@ impl Controller {
             ground_drop: 0.0,
             vault: VaultWork::default(),
             air_attack: AirAttackWork::default(),
+            homing: Vec3::ZERO,
+            attack_hit: false,
+            no_air_attacks: false,
             analysis: freerun::Analysis::default(),
             life: 1.0,
             tick: 0,
@@ -1630,6 +1649,9 @@ impl Controller {
         if matches!(act, Act::Idle | Act::Walk | Act::Run | Act::Land | Act::Jump { ninja: false }) {
             self.reset_air_attacks();
         }
+        // *Inferred*: a new action clears the hit flag `+0x27C0` (cleared by
+        // `0x00AA2060` / `0x00BF2740`, not traced).
+        self.attack_hit = false;
         if !matches!(act, Act::Attack { .. }) {
             // DEVIATION (inferred): a string ends when Raiden leaves the
             // attacks (the exe clears `+0x2644` / `+0x263C` in the attack
@@ -1817,6 +1839,25 @@ impl Controller {
                 self.air_attack.lift = AIR_LIGHT_LIFT;
                 self.air_attack.flags |= 2;
                 self.air.air_time = -1.0;
+                self.drawn = true;
+            }
+            Act::AirAttack { action: 0x5D } => {
+                // `0x00B99960` step 0: facing the target, `2420` (10
+                // frames), vertical velocity 0.2, the homing's vertical part
+                // 0, the light string's index + 1 (0 past 5), flag bit 3.
+                if let Some(t) = self.combat.target {
+                    let d = t - self.body.pos;
+                    self.yaw = d.x.atan2(d.z);
+                }
+                self.play_id_fade(AIR_DIVE_UNITS[0], 10.0);
+                self.air.vel.y = 0.2;
+                self.homing.y = 0.0;
+                self.air_attack.light_next += 1;
+                if self.air_attack.light_next > 5 {
+                    self.air_attack.light_next = 0;
+                }
+                self.air_attack.flags |= 8;
+                self.air_attack.step = 1;
                 self.drawn = true;
             }
             Act::AirAttack { .. } => {
@@ -2638,7 +2679,7 @@ impl Controller {
                 return Some(0x5C);
             }
             if w.flags & 8 == 0 {
-                return None;
+                return Some(0x5D);
             }
         }
         if light && light_ok && !w.light_done && (w.flags & 2 == 0 || again) {
@@ -2650,7 +2691,7 @@ impl Controller {
     /// Starts the aerial attack `a` the choice gave (the buffers taken; a
     /// strong, or a light from the jump / fall, starts the string over).
     fn start_air_attack(&mut self, a: u32, again: bool, pad: &PadState, cam_yaw: f32) {
-        if a == 0x5C {
+        if a == 0x5C || a == 0x5D {
             self.strong_buffer = 0;
             self.air_attack.light_next = 0;
         } else {
@@ -2662,9 +2703,68 @@ impl Controller {
         self.enter(Act::AirAttack { action: a }, pad, cam_yaw);
     }
 
+    /// `0x00B8CED0(reach, stop, vrate, vmax)`: toward the attack target's
+    /// point (turn 0.2 / 0.1° / 30°); in the `Flag0` bit-5 window, a metre
+    /// lower (turn 0.1 / 0.01° / 5°), and when it is between the lowest and
+    /// the highest (`+0x26CC` / `+0x26D0`) above Raiden's waist (+0.5 m) and
+    /// within `reach · +0x26C4` horizontally: the displacement toward it,
+    /// (horizontal distance − `stop`) · 0.15 · `+0x26C4` long, its vertical
+    /// part the height difference · `vrate · +0x26C8` within ±`vmax ·
+    /// +0x26C8`. *Inferred*: the target's `+0x1380` / `+0x1384` (radius and
+    /// reach of its part) taken as 0; the target is the auto / lock-on
+    /// target's point.
+    fn attack_homing(&mut self, target: Vec3, reach: f32, stop: f32, vrate: f32, vmax: f32) {
+        let [r198, r199, hi, lo] = self.blade_params.homing;
+        self.homing = Vec3::ZERO;
+        let me = self.body.pos + Vec3::Y * 0.5;
+        let d0 = target - self.body.pos;
+        self.yaw = turn_toward(self.yaw, d0.x.atan2(d0.z), 0.2, 0.523_598_8, 0.001_745_329_2);
+        let (f0, _) = self.player.flags();
+        if f0 & FLAG_HOMING == 0 {
+            return;
+        }
+        let p = target - Vec3::Y;
+        let d = p - me;
+        self.yaw = turn_toward(self.yaw, d.x.atan2(d.z), 0.1, 0.087_266_46, 0.000_174_532_92);
+        let reach = reach * r198;
+        if !(d.y <= hi && d.y > lo) || d.x * d.x + d.z * d.z > reach * reach {
+            return;
+        }
+        let vy = (d.y * vrate * r199).clamp(-vmax * r199, vmax * r199);
+        let s = Vec2::new(d.x, d.z).length() - stop;
+        if s <= 0.0 {
+            return;
+        }
+        let n = Vec3::new(d.x, vy, d.z).normalize_or_zero() * (s * 0.15 * r198);
+        self.homing = Vec3::new(n.x, vy, n.z);
+    }
+
+    /// The aerial attacks' turn: the homing on the target when there is one
+    /// in front of the stick (`0x00B86410`: within ±60° of the stick's
+    /// direction, or the stick at rest), else toward the stick past 300
+    /// (0.3, 0.1°, 16°).
+    fn air_attack_turn(&mut self, pad: &PadState, target_yaw: Option<f32>, h: (f32, f32, f32, f32)) {
+        let target = self.combat.target.filter(|t| {
+            let d = *t - self.body.pos;
+            let a = wrap_angle(d.x.atan2(d.z) - self.last_stick_yaw.unwrap_or(self.yaw));
+            !(a.abs() > 1.047_197_6 && pad.stick_len2() > 90000.0)
+        });
+        if let Some(t) = target {
+            self.attack_homing(t, h.0, h.1, h.2, h.3);
+        } else if pad.stick_len2() > 90000.0 {
+            if let Some(t) = target_yaw {
+                self.yaw = turn_toward(self.yaw, t, 0.3, 0.279_252_68, 0.001_745_329_2);
+            }
+        }
+    }
+
     /// `0x00B94ED0` (the ground actions' and the jump's enter): the
     /// aerial-attack flags and the string cleared.
     fn reset_air_attacks(&mut self) {
+        // (*Inferred*: the homing displacement, decayed by the object update
+        // in every state, is dropped on the ground; the port applies it in
+        // the air only.)
+        self.homing = Vec3::ZERO;
         self.air_attack.flags = 0;
         self.air_attack.light_done = false;
         self.air_attack.light_next = 0;
@@ -3180,7 +3280,7 @@ impl Controller {
             // step 2 when not rising and more than 7 frames in the air
             // (`+0x940` / `+0x928`), from the fall any time.
             Act::Jump { ninja: false } | Act::Fall { ninja: false }
-                if (self.act == (Act::Fall { ninja: false }) || (self.air.step >= 3 && !self.air.rising && self.air.air_time > 7.0))
+                if (self.act == (Act::Fall { ninja: false }) || (!self.no_air_attacks && self.air.step >= 3 && !self.air.rising && self.air.air_time > 7.0))
                     && self.air_attack_choice(pad, true, false, true).is_some() =>
             {
                 if let Some(a) = self.air_attack_choice(pad, true, false, true) {
@@ -3212,17 +3312,54 @@ impl Controller {
                         self.air.vel.y -= AIR_ATTACK_SINK;
                     }
                 }
-                // The turn toward the stick past 300 (`vtable +0x308(0.3,
-                // 0.1°, 16°)`; the locked target's homing `0x00B8CED0` is not
-                // ported).
-                if pad.stick_len2() > 90000.0 {
-                    if let Some(t) = target_yaw {
-                        self.yaw = turn_toward(self.yaw, t, 0.3, 0.279_252_68, 0.001_745_329_2);
+                // The turn: homing `0x00B8CED0(4, 0.8, 0.08, 0.08)` for the
+                // light, `(4, 1.5, 0.1, 0.3)` for the strong.
+                let h = if a == 0x5B { (4.0, 0.8, 0.08, 0.08) } else { (4.0, 1.5, 0.1, 0.3) };
+                if a != 0x5D {
+                    self.air_attack_turn(pad, target_yaw, h);
+                }
+                // `0x00B8D2F0`: a blow of the strong landed (`+0x27C0`) →
+                // vertical velocity 0.3.
+                if a == 0x5C && self.attack_hit {
+                    self.air.vel.y = 0.3;
+                }
+                if a == 0x5D {
+                    // `0x00B99960`: the dive. Rising (steps 0 / 1) and its
+                    // loop (3): horizontal × 0.97, vertical × 0.994; outside
+                    // `Flag0` bit 18 the homing's vertical part − 0.1 r;
+                    // inside it vertical − 0.005 and the homing
+                    // `(4, 1.5, 0.1, 0.3)`; the start's end → the loop
+                    // `2421`; the loop's landing → `2422`, its end → idle.
+                    let st = self.air_attack.step;
+                    if st <= 3 {
+                        self.air.vel.x *= 0.97;
+                        self.air.vel.z *= 0.97;
+                        self.air.vel.y *= 0.994;
+                        if f0 & FLAG0_AIR_SINK == 0 || st == 3 {
+                            self.homing.y -= 0.1 * r;
+                        } else {
+                            self.air.vel.y -= 0.005;
+                            self.air_attack_turn(pad, target_yaw, (4.0, 1.5, 0.1, 0.3));
+                        }
+                    }
+                    if st <= 1 && self.player.finished() {
+                        self.air_attack.step = 3;
+                        self.play_id_fade(AIR_DIVE_UNITS[1], 2.0);
+                    } else if st == 5 && self.player.finished() {
+                        self.enter(Act::Idle, pad, cam_yaw);
+                    }
+                    if st == 5 {
+                        // The landing's input (`0x00C09520`): ground moves
+                        // at its move-cancel window.
+                        let (f0b, _) = self.player.flags();
+                        if let Some(next) = self.ground_choice(pad).filter(|n| !matches!(n, Act::Walk | Act::Run) || f0b & flag0::MOVE_CANCEL != 0) {
+                            self.enter(next, pad, cam_yaw);
+                        }
                     }
                 }
                 if self.blade_wanted {
                     self.enter(Act::Blade, pad, cam_yaw);
-                } else if f0 & flag0::COMBO != 0 {
+                } else if a != 0x5D && f0 & flag0::COMBO != 0 {
                     // In the combo window `0x00B86B00(1, 0, 1)` (the light
                     // goes on) / `(1, 1, 1)` (the strong).
                     let again = a == 0x5B;
@@ -3230,7 +3367,7 @@ impl Controller {
                         self.start_air_attack(next, again, pad, cam_yaw);
                     }
                 }
-                if matches!(self.act, Act::AirAttack { .. }) && self.player.finished() {
+                if matches!(self.act, Act::AirAttack { action: 0x5B | 0x5C }) && self.player.finished() {
                     // The unit's end: the fall `0xB`.
                     self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
                 }
@@ -3556,6 +3693,10 @@ impl Controller {
                 // The aerial attacks add the light's lift to the position
                 // (`+0x54`) first.
                 self.body.pos.y += std::mem::take(&mut self.air.lift_step);
+                // `0x00ABB300`: the homing displacement, then × 0.7^r.
+                let hr = self.slow.player_rate();
+                delta += self.homing * hr;
+                self.homing *= 0.7f32.powf(hr);
                 // The integrator `0x00B7ADE0` (rising: −0.01 a frame, the
                 // apex at 0; falling: −0.01 then × 0.999) and the proxy:
                 // its velocity is the work's, plus its own gravity this
@@ -3589,7 +3730,14 @@ impl Controller {
                     // The landing test (`0x00B86EA0`, the inputs `0x00BBF3B0`
                     // past step 2 when not rising / `0x00BC02D0`).
                     let can = if self.act == (Act::Jump { ninja: false }) { self.air.step > 2 && !self.air.rising } else { true };
-                    if can && self.air.vel.y <= 0.0 && (r.landed || self.body.grounded) {
+                    let dive = self.act == (Act::AirAttack { action: 0x5D });
+                    if dive && self.air_attack.step == 3 && (r.landed || self.body.grounded) {
+                        // `0x00C09520` step 3: the landing test → `2422`.
+                        self.air.vel = Vec3::ZERO;
+                        self.homing = Vec3::ZERO;
+                        self.air_attack.step = 5;
+                        self.play_id_fade(AIR_DIVE_UNITS[2], 2.0);
+                    } else if !dive && can && self.air.vel.y <= 0.0 && (r.landed || self.body.grounded) {
                         self.air.land_speed = self.air.vel.y;
                         self.air.vel = Vec3::new(0.0, -0.01, 0.0);
                         jump_request = Some(Act::Land);

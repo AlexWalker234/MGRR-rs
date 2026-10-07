@@ -330,7 +330,7 @@ pub fn resolve(
     let _ = &packs;
     let ppos = ctl.body.pos;
     let pcap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
-    combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::Parry { perfect: true }) || ctl.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
+    combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::AirAttack { .. } | Act::Parry { perfect: true }) || ctl.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
     let mut rng_seed = clock.tick as u32;
 
     // --- Raiden's attacks → enemies ---
@@ -370,6 +370,8 @@ pub fn resolve(
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
                 hits_given.push((e, a.no, a.power, at, hb.part.clone()));
+                // Raiden's hit callback (`0x00BDA310`): `+0x27C0` = 1.
+                ctl.attack_hit = true;
             }
         }
     }

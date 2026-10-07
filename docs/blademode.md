@@ -115,7 +115,10 @@ Inside it:
 * `DAT_01BEA094` bit `0x800` (the Strong mode without the slow, `0x00BBC0E0`; Zangeki's exit
   `0x00BD2F70`): only tested, no writer found in the exe's code (Ripper-Mode related), so
   taken as clear.
-* Not ported (Chance): the camera on a target of class `0x01B35260` (`0x00BBB050`) and the
+* Chance's camera (`0x00BBB050`) frames a target of class `0x01B35260`, which is `Et000d`
+  (the event-QTE target, also read by event `0x24`'s `0x00BFDBD0`): in R-00 it exists only
+  during RAY's event QTEs (child 0x34, not Chance), so this camera is not reached.
+* Not ported (Chance): the
   marks on objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574` (`0x00BBC000`). Intercept
   needs parts with flag 0x10, which no R-00 class registers (`enemy::lockon`); unreachable.
 * `DeadStatePl0010` (`0x00B90E10` / `0x00B90EA0`): cuts off in the Zangeki context; Zangeki's

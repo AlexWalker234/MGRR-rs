@@ -236,8 +236,29 @@ and more than 7 frames in the air, and the fall's input any time, ask `0x00B86B0
   (`Flag0` bit 1: the light `(1, 0, 1)`, the strong `(1, 1, 1)`). The flags and the string
   reset when a ground action or the jump starts (`0x00B94ED0`). `Pl0000`'s integrator runs
   on as in the fall (it is called from the object update, not the actions).
-* Not ported: the homing on a locked target (`0x00B8CED0`), the strong's `+0x27C0` bounce
-  (vertical velocity 0.3), `0x5D` / `0x5E`, the jump input's `0x00416D50(8)` test.
+* A second strong in the jump → the dive `0x5D` (`0x00B99960`, input `0x00C09520`): facing
+  the target, `2420` (10 frames), vertical velocity 0.2, the string index + 1, flag bit 3;
+  rising and in the loop `2421` horizontal × 0.97, vertical × 0.994, the homing's vertical
+  part − 0.1 r a frame (with `Flag0` bit 18 instead vertical − 0.005 and the homing); the
+  loop's landing plays `2422`, its end idles; ground moves at its move-cancel window. It is
+  reached from `2410`'s combo window (frame ~46), so only from a high jump.
+* Homing (`0x00B8CED0(reach, stop, vrate, vmax)`; light `(4, 0.8, 0.08, 0.08)`, strong / dive
+  `(4, 1.5, 0.1, 0.3)`) when a target lies within ±60° of the stick (`0x00B86410`): turn to its
+  point (0.2 / 0.1° / 30°); in the `Flag0` bit-5 window a metre lower (0.1 / 0.01° / 5°) and,
+  when it is between `+0x26CC` (−0.5) and `+0x26D0` (2.0) above Raiden's waist and within
+  `reach · +0x26C4` (0.5) horizontally, a displacement toward it: (horizontal distance −
+  `stop`) · 0.15 · `+0x26C4` long, its vertical part the height difference · `vrate ·
+  +0x26C8` (1.0) within ±`vmax · +0x26C8` (battle parameters `0x198`..`0x19B`). The object
+  update (`0x00ABB300`) adds it to the position and scales it by 0.7^r every frame. Inferred:
+  the target part's `+0x1380` / `+0x1384` taken as 0; the displacement applied in the air
+  only and dropped on the ground.
+* The strong's bounce: a blow of the strong landed (`+0x27C0`, Raiden's hit callback
+  `0x00BDA310`; `combat::resolve` sets it) → vertical velocity 0.3 (`0x00B8D2F0`); a new
+  action clears the flag (inferred).
+* The jump's aerial attacks are off while `DAT_01BEA090` bit `0x800000` is set
+  (`0x00416D50(8)`): the scripted-control functions `0x009378B0`..`0x00937A30` set it with bit
+  `0x8000` (no Blade Mode out of the attacks). `Controller::no_air_attacks`, not driven yet.
+* Not ported: `0x5E` (skill `0x2000`), the dive's long-fall re-jump (`+0x2C5C`).
 * The sub-weapon actions `0x8F`..`0x92` (`0x00B9F3C0`..`0x00B9F850`) play motions from the
   object at `+0xFFC` ("Pl0010_SUBWEP2", `0x00B949B0`): the loadout (`0x009C7E10` /
   `0x00C23E90`) gives category 1 (R-00) sub-weapon index 0 in both slots, and the slot loader

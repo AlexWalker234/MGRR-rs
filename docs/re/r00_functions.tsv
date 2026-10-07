@@ -160,7 +160,7 @@
 0x004161B0	not started	
 0x004168F0	not started	
 0x00416910	not started	
-0x00416D50	partial	
+0x00416D50	translated	raiden: flag-bit test DAT_01BEA090
 0x00416DB0	translated	raiden: Blade Mode energy state / total
 0x00416E30	translated	
 0x00416F50	not started	
@@ -3669,6 +3669,7 @@
 0x00ABABD0	not started	
 0x00ABAD90	not started	
 0x00ABAEC0	not started	
+0x00ABB300	partial	raiden: object update: the homing displacement (× 0.7^r)
 0x00ABBB30	not started	
 0x00ABC750	not started	
 0x00ABC7C0	not started	
@@ -5357,6 +5358,7 @@
 0x00B85BE0	not started	
 0x00B85D20	translated	
 0x00B86010	not started	
+0x00B86410	translated	raiden: target in front of the stick (±60°)
 0x00B865A0	not started	
 0x00B866C0	not started	
 0x00B866E0	not started	
@@ -5366,7 +5368,7 @@
 0x00B86980	not started	
 0x00B86A20	not started	
 0x00B86A90	not started	
-0x00B86B00	partial	raiden: aerial attack request (R-00: light 0x5B, strong 0x5C; 0x5D / 0x5E not)
+0x00B86B00	partial	raiden: aerial attack request (R-00: 0x5B, 0x5C, 0x5D; 0x5E skill-gated not)
 0x00B86EA0	translated	raiden: landing test
 0x00B87070	not started	
 0x00B870C0	not started	
@@ -5445,6 +5447,7 @@
 0x00B8CBD0	not started	
 0x00B8CC70	not started	
 0x00B8CD60	translated	
+0x00B8CED0	partial	raiden: attack homing (target part radius / reach +0x1380 / +0x1384 as 0)
 0x00B8D240	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
 0x00B8D2F0	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
 0x00B8D3B0	not started	
@@ -5638,7 +5641,7 @@
 0x00B97230	not started	
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
-0x00B99960	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
+0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
 0x00B9D610	not started	
 0x00B9F3C0	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
@@ -5872,7 +5875,7 @@
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
-0x00BBB050	not started	
+0x00BBB050	not started	raiden: Chance target camera (Et000d targets, event QTE only in R-00)
 0x00BBB3A0	translated	raiden: Zangeki landing test
 0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
 0x00BBB500	translated	raiden: Zangeki air landing test
@@ -6036,7 +6039,7 @@
 0x00BDA230	not started	
 0x00BDA2B0	not started	
 0x00BDA2D0	not started	
-0x00BDA310	not started	
+0x00BDA310	partial	raiden: hit callback (+0x27C0 from combat; the rest not)
 0x00BDA8A0	not started	
 0x00BDBFD0	not started	
 0x00BDC060	not started	
@@ -6200,7 +6203,7 @@
 0x00C08CA0	translated	
 0x00C09080	partial	
 0x00C09270	not started	
-0x00C09520	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
+0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00C096E0	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
 0x00C09930	not started	
 0x00C09BC0	not started	
