@@ -249,6 +249,19 @@ impl DamageWork {
                 }
                 _ => {}
             }
+            // `+0x90` bit 24: knocked down out of the air (`0xD3`), after the
+            // level's own request (the later request wins).
+            if f90 & 0x100_0000 != 0 {
+                out.action = Some(0xD3);
+                self.air_down = true;
+                out.rumble = Some((0.8, 0.8, 8));
+            }
+            // Level 7 sends him flying from the air too (`0xD1`, requested
+            // after the air block).
+            if level == 7 {
+                out.action = Some(0xD1);
+                out.rumble = Some((0.8, 0.8, 8));
+            }
         }
         out
     }
@@ -292,8 +305,7 @@ pub const STAGGER_HOLD: f32 = 300.0;
 pub const AIR_DOWN: [u32; 2] = [0x44D, 0x44E];
 /// The knock-flying reactions (`0x00BF4070` .. `0x00BF4570`), requested by
 /// the levels 7 (`0xD1`) / 8–9 (`0xD4`) and, in the air, the hit flag
-/// `+0x90` bit 24 (`0xD3`); the port's attacks set none of these levels /
-/// flags yet, so they are data here:
+/// `+0x90` bit 24 (`0xD3`, the Gekko's attack `8`):
 /// * `0xD1` (`0x00BF4070`): unit `0x448`, invincible 10, Raiden turned to
 ///   the attack's direction + π, velocity (0, 0.432, 0) m a frame (0.54
 ///   after a launch, `+0x3BC0`), the frame's push `+0x2800` cleared; at the
@@ -384,6 +396,13 @@ mod tests {
         assert_eq!(w.react_level(7, false, false, &mut rng).action, Some(0xD1));
         assert_eq!(w.react_level(8, false, false, &mut rng).action, Some(0xD4));
         assert_eq!(w.react_level(7, false, true, &mut rng).action, Some(0xD1));
+        // In the air, `+0x90` bit 24 (the Gekko's attack 8) is `0xD3`; on
+        // the ground it does nothing by itself.
+        let hit = HitIn { level: 7, dir: 0.0, damage: 10, f8c: 0, f90: 0x100_0000 };
+        let mut w = DamageWork::default();
+        assert_eq!(w.react(hit, false, true, &mut rng).action, Some(0xD3));
+        let mut w = DamageWork::default();
+        assert_eq!(w.react(hit, false, false, &mut rng).action, Some(0xC6));
     }
 
     #[test]

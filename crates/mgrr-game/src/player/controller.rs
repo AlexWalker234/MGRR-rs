@@ -543,6 +543,8 @@ pub struct Controller {
     pub up: Vec3,
     /// The body's roll about its forward axis (`+0x98`, the tower run's lean).
     pub roll: f32,
+    /// The knock-flying reactions' velocity (`+0x890..+0x898`, m a frame).
+    knock_vel: Vec3,
     /// Sam's duel (`DAT_01BEA090` bit 0x10, set by `pa50`'s script): the
     /// attack chooser gives `0x7B` only and the stick walks, never runs.
     pub duel: bool,
@@ -1148,6 +1150,7 @@ impl Controller {
             tower: TowerWork::default(),
             up: Vec3::Y,
             roll: 0.0,
+            knock_vel: Vec3::ZERO,
             duel: false,
             duel_count: 0,
             wall_popped: false,
@@ -1390,7 +1393,7 @@ impl Controller {
         // `+0x30`: the attack's direction, from the attacker to Raiden.
         let dir = wrap_angle(yaw_to + std::f32::consts::PI);
         let armor = f0 & (1 << 8) != 0;
-        let airborne = self.act.airborne() || (self.act == Act::Damage && self.damage_action == 0xD5);
+        let airborne = self.act.airborne() || (self.act == Act::Damage && matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3 | 0xD5));
         let mut r = self.damage.react(HitIn { level, dir, damage, f8c: spec.f8c, f90: spec.f90 }, armor, airborne, &mut self.rng);
         if forced {
             // `0x004213B0` → `FUN_00BF54E0(0xC9)`: the knock-back.
@@ -1473,6 +1476,30 @@ impl Controller {
                 face(self);
                 self.play_id_fade(dmg::AIR_DOWN[0], 0.0);
                 self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xD1 => {
+                // `0x00BF4070`: `0x448`, invincible 10, turned to the attack
+                // + π, velocity (0, 0.432, 0) a frame (0.54 after a launch,
+                // `+0x3BC0`: not tracked here), up vector +Y.
+                face(self);
+                self.play_id_fade(dmg::KNOCK_FLY[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_FLY_UP[0], 0.0);
+                self.set_up(Vec3::Y);
+                self.body.grounded = false;
+            }
+            0xD3 => {
+                // `0x00BF4480`: `0x44B`, invincible 10, velocity (0, −0.3, 0),
+                // then −0.05 more a frame.
+                self.play_id_fade(dmg::KNOCK_FLY[2], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_DOWN_FALL.0, 0.0);
+                self.body.grounded = false;
+            }
+            0xD4 => {
+                // `0x00BF4570`: `0x44C` (blend 1/6 s), invincible 2.
+                self.play_id_fade(dmg::KNOCK_FLY[3], 10.0);
+                self.invincible = 2.0;
             }
             _ => {
                 // 0xDA: death.
@@ -1580,6 +1607,54 @@ impl Controller {
                 false
             }
             0xD6 => self.player.finished() || self.player.cur.as_ref().is_some_and(|t| t.loops > 0),
+            0xD1 => {
+                // `0x448`'s end → `0xD2` (`0x00BF4280`): the fall `0x449`
+                // (blend 1/6 s); the frame's push `+0x2800` (not tracked:
+                // zero) would be added to the velocity.
+                if done {
+                    self.damage_action = 0xD2;
+                    self.play_id_fade(dmg::KNOCK_FLY[1], 10.0);
+                }
+                false
+            }
+            0xD2 | 0xD3 => {
+                // `0xD3` lowers its velocity by 0.05 a frame. Their end is not
+                // in the behaviours (*inferred*: on landing the get-up path
+                // of `0xD4`, as the air knock-down's `0xD6`).
+                if self.damage_action == 0xD3 {
+                    self.knock_vel.y += dmg::KNOCK_DOWN_FALL.1;
+                }
+                if self.body.grounded {
+                    self.knock_vel = Vec3::ZERO;
+                    self.damage.landed();
+                    self.start_reaction(0xD4, self.yaw + std::f32::consts::PI);
+                }
+                false
+            }
+            0xD4 => {
+                // `0x44C` to its end (a looping unit: its first wrap, as the
+                // exe's motion-end test `0x00A92F90`), 15 frames, then the
+                // get-up `0xCD`.
+                let wrapped = self.player.cur.as_ref().is_some_and(|t| t.loops > 0);
+                match self.damage_phase {
+                    0 if done || wrapped => {
+                        self.damage_phase = 1;
+                        self.damage_hold = dmg::KNOCK_LAND_WAIT;
+                    }
+                    1 => {
+                        self.damage_hold -= 1.0;
+                        if self.damage_hold < 0.0 {
+                            let sheathed = usize::from(!self.drawn);
+                            self.damage_action = 0xCD;
+                            self.damage_phase = 0;
+                            self.play_id_fade(dmg::GET_UP[0][sheathed], 2.0);
+                            self.invincible = dmg::REACTION_INVINCIBLE;
+                        }
+                    }
+                    _ => {}
+                }
+                false
+            }
             _ => false,
         }
     }
@@ -4870,6 +4945,22 @@ impl Controller {
             Act::Event | Act::MissileRun => {}
             // Moved by its own step (`tower_run`).
             Act::TowerRun => {}
+            Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
+                // The knock-flying velocity (m a frame) through the proxy
+                // with its gravity (*inferred*: the exe's integration of
+                // `+0x890` for these actions was not traced; `0xD3` sets its
+                // own fall, so no gravity there).
+                if self.damage_action == 0xD3 {
+                    self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, 0.0);
+                } else {
+                    if self.knock_vel.y != 0.0 {
+                        self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                        self.knock_vel.y = 0.0;
+                    }
+                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, gravity);
+                }
+            }
             // Held on a boss part by the boss module (`ZangekiOnParts`'s
             // free cut): no physics.
             _ if self.pinned => {
@@ -5651,6 +5742,39 @@ mod tests {
             assert_ne!(c.act, Act::Run);
         }
         assert_eq!(c.act, Act::Walk);
+    }
+
+    /// A jump hit by the Gekko's attack 8 (`+0x90` bit 24): `0xD3` drives
+    /// Raiden down, the landing goes on to `0xD4`, the get-up and Idle.
+    #[test]
+    #[ignore]
+    fn knocked_down_from_the_air() {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0))]);
+        let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+        let jump = PadState { held: action::JUMP, pressed: action::JUMP, ..Default::default() };
+        c.tick(&jump, 0.0, &w);
+        for _ in 0..20 {
+            c.tick(&PadState::default(), 0.0, &w);
+        }
+        assert!(c.act.airborne() && c.body.pos.y > 0.3, "{:?} {:?}", c.act, c.body.pos);
+        let spec = super::super::damage::HitSpec { level: 7, f8c: 0, f90: 0x100_0000 };
+        c.on_enemy_hit(Vec3::new(0.0, 0.0, 3.0), 10, spec);
+        assert_eq!((c.act, c.damage_action), (Act::Damage, 0xD3));
+        let mut seen = Vec::new();
+        for _ in 0..400 {
+            c.tick(&PadState::default(), 0.0, &w);
+            if seen.last() != Some(&c.damage_action) {
+                seen.push(c.damage_action);
+            }
+            if c.act == Act::Idle {
+                break;
+            }
+        }
+        assert_eq!(c.act, Act::Idle, "{seen:x?}");
+        assert!(seen.contains(&0xD4) && seen.contains(&0xCD), "{seen:x?}");
     }
 
     #[test]
