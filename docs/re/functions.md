@@ -5652,4 +5652,10 @@ so they are `replaced`. Boxes are stored as centre ± extent and turned into min
 | `0x00A0E8D0`, `0x00A0E960`, `0x00A0EC70`, `0x00A0ED40`, `0x00A0F210`, `0x00A0F390`, `0x00A0F440`, `0x00A0F740`, `0x00A0F9D0` | the extra block at header `+0x6C` (eight tables: named entries, 0x3C-byte matrices → 4 × float4 + 3 × float4, part lists marking used materials, 0x3C-byte boxes with ids and a name, nested lists, pointer pairs, 0x30-byte boxes, 0x58-byte records), then the model's scale (max of the three extents) and the table pointers copied into the model | replaced |
 | `0x00A0FD00` | the model's `+0xB0` table header (5 words) | replaced |
 | `0x00A0FFD0` | clear five words and the model header block (`0x00A06CD0`) | |
+
+### `0x00B036D0`: action `0x10C` input handler
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00B036D0` | `Pl0000` input handler for action `0x10C` (entered from event message 0x2A, `0x00BF5690`; called by the dispatcher `0x00C104B0`) | from phase `+0x61C` 2 on, once motion flag 11 is set (`0x00A8C760(11)`), the idle handler `0x00C0EB60` takes over (walk / run / chooser); before that, no input |
 <!-- a0-pass:end -->
