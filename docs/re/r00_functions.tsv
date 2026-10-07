@@ -720,7 +720,7 @@
 0x00557130	translated	
 0x00557E00	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558280	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558300	= 4); modes 0x13 / 0x14 / 0x19 / 0x17 hide `wp_ar` / `wp_al` / `wp_rr` / `wp_rl` (	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558300	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558760	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558D10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558D60	partial	
@@ -6991,7 +6991,7 @@
 0x00D91D90	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D91DC0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93A30	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
-0x00D93A90	n	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D93A90	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93B70	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93BD0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93E70	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)

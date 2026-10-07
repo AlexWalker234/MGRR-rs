@@ -816,7 +816,7 @@ Actions as `docs/re/functions.md` "RAY on the roof" lists them (`0x00559860` dis
 | `0x00554D40` | Em020a action 0x19: head down | 1317 |  | flags (`+0x1D70`, `+0x1600..+0x1604`, `+0xE88`, `+0x8C8`); layers 3 / 2 / 5 faded; unit `0x37`; in mode 0x12: the `Em020A Head` object (`0x2020C`) created, `head_down` meshes hidden, `in_head_down` shown; the effect slot `+0xDD0` ends; `0x14` requests the arm's action 5; x eased to 309.5; once `+0x2260` is set: event cameras (`0x111` for 0x13, `0x110` for 0x14) on Raiden | documented |
 | `0x00557E00` | Em020a: foot-down effects | 1088 |  | bones `0xE10` / `0xE11` (feet) and `0x2B` / `0x20`: when a foot's height crosses 0.01 → 0.09 (with hysteresis `+0xE92` / `+0xE93`), a ground effect at bone `0x2B` / `0x20` projected down with the ray `em0200_ray` and the camera call (`0x20200`); stores the old position in `+0x1E00` | documented |
 | `0x00558280` | remove every object of an id | 122 |  | collects the entities of the id (`0x00A7F440`, up to 256) and removes each (`0x009FDDE0`) | documented |
-| `0x00558300` | Em020a think 0x19 | 1084 |  | with the head object (`0x2020C`) resolved: waits for Raiden's `+0x3E18` / `+0x3E1C`; in mode 0x12 an event camera at bone 6 and the meshes `DAT_01641424` hidden (global `DAT_01B77CD4` | = 4); modes 0x13 / 0x14 / 0x19 / 0x17 hide `wp_ar` / `wp_al` / `wp_rr` / `wp_rl` ( |
+| `0x00558300` | Em020a think 0x19 | 1084 |  | with the head object (`0x2020C`) resolved: waits for Raiden's `+0x3E18` / `+0x3E1C`; in mode 0x12 an event camera at bone 6 and the meshes `DAT_01641424` hidden (global `DAT_01B77CD4` bit 4 set); modes 0x13 / 0x14 / 0x19 / 0x17 hide `wp_ar` / `wp_al` / `wp_rr` / `wp_rl` (bit 0x40 set for 0x14); damage `+0x20D8` / `+0x20DC` (vt+0x30C), hit points kept ≥ 1; on loss: the head object removed, `head_down` shown, `in_head_down` hidden; action 0xD, `+0xE84` = 3..4 s | documented |
 | `0x00558760` | Em020a vt+0x50: per-frame post | 1311 | Em020a[50] | `+0x20FC` = 0, base, foot effects; up to five shockwave colliders (`+0x2010..+0x2020`) built at bones 0x114 / 9 / 0x36 / 0x3B (matrices from the bone, height Raiden's, ≥ RAY − 5 m) through `0x00920C60` | documented |
 | `0x00558D10` | Em020a: head pool update | 68 |  | runs each slot by state (0 / 1 / 2) | documented |
 
@@ -2145,7 +2145,7 @@ Plain vector maths used by the area shapes and the cut jobs (closest points, sep
 | `0x00D91D90` | sphere touches oriented box | 42 |  | the squared distance `0x00D908F0` against r² | documented |
 | `0x00D91DC0` | oriented box against plane | 168 |  | which side and whether it straddles | documented |
 | `0x00D93A30` | plane record init | 42 |  | normal (0, 1, 0), d 0 | documented |
-| `0x00D93A90` | plane from a point and a normal | 83 |  | d = n·p, and | n |
+| `0x00D93A90` | plane from a point and a normal | 83 |  | d = n·p and the squared length of n | documented |
 | `0x00D93B70` | project a point onto a plane | 83 |  |  | documented |
 | `0x00D93BD0` | eight-point hull: face normals | 657 |  | cross products of the edges of the bottom and top quads | documented |
 | `0x00D93E70` | area hull (kind 8): read | 327 |  | `Point0..7`, then the normals | documented |

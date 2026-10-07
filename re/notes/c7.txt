@@ -6,7 +6,7 @@
 00d91d90 | sphere touches oriented box | the squared distance `0x00D908F0` against r² |
 00d91dc0 | oriented box against plane | which side and whether it straddles |
 00d93a30 | plane record init | normal (0, 1, 0), d 0 |
-00d93a90 | plane from a point and a normal | d = n·p, and |n|² |
+00d93a90 | plane from a point and a normal | d = n·p and the squared length of n |
 00d93b70 | project a point onto a plane | |
 00d93bd0 | eight-point hull: face normals | cross products of the edges of the bottom and top quads |
 00d93e70 | area hull (kind 8): read | `Point0..7`, then the normals |
