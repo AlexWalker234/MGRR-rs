@@ -6754,10 +6754,10 @@
 0x00D15CF0	partial	results: panel rows (text reveal effects not ported)
 0x00D1E000	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00D20C90	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
-0x00D20CF0	not started	
+0x00D20CF0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D20FD0	translated	Combat log: cChainCombo / hud0039
 0x00D21060	translated	Combat log: cChainCombo / hud0039
-0x00D23540	not started	
+0x00D23540	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D2A690	translated	Combat log: cChainCombo / hud0039
 0x00D2A6E0	partial	Combat log: cChainCombo / hud0039
 0x00D2AC60	partial	Combat log: cChainCombo / hud0039
@@ -6765,182 +6765,182 @@
 0x00D32E00	translated	results: panel creation
 0x00D32E60	partial	results: cResultDispParts update (frame lines, follow not ported)
 0x00D334C0	partial	results: display driver (follow position not ported)
-0x00D450C0	not started	
-0x00D45A70	not started	
-0x00D46690	not started	
-0x00D466F0	not started	
-0x00D46710	not started	
-0x00D46780	not started	
-0x00D467A0	not started	
-0x00D4EF90	not started	
-0x00D4F0B0	not started	
-0x00D4F120	not started	
+0x00D450C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D45A70	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D46690	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D466F0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D46710	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D46780	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D467A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D4EF90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D4F0B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D4F120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D72650	documented	Small functions: CollisionUserData
-0x00D72670	not started	
+0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions
-0x00D73030	not started	
+0x00D73030	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D73050	documented	Small functions: CollisionAttackData
-0x00D73060	not started	
+0x00D73060	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D730E0	documented	Small functions: CollisionAttackDataProxy
-0x00D73100	not started	
-0x00D73120	not started	
-0x00D73BD0	not started	
-0x00D771D0	not started	
+0x00D73100	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D73120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D73BD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D771D0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D771E0	documented	Small functions: free functions
 0x00D77200	documented	Small functions: free functions
-0x00D77210	not started	
-0x00D77250	not started	
-0x00D77270	not started	
+0x00D77210	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77250	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77270	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77290	documented	Small functions: Collision
 0x00D773C0	documented	Small functions: free functions
-0x00D773D0	not started	
+0x00D773D0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77400	documented	Small functions: CollisionSphere
-0x00D77410	not started	
-0x00D774A0	not started	
-0x00D77500	not started	
-0x00D77540	not started	
+0x00D77410	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D774A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77500	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77540	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77570	documented	Small functions: CollisionImpactWave
-0x00D77580	not started	
-0x00D775B0	not started	
+0x00D77580	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D775B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D776B0	documented	Small functions: CollisionMesh
 0x00D776C0	documented	Small functions: CollisionMesh
-0x00D776E0	not started	
+0x00D776E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D778A0	replaced	Rust std collections / allocators
 0x00D778B0	replaced	Rust std collections / allocators
 0x00D77900	replaced	Rust std collections / allocators
 0x00D77910	replaced	Rust std collections / allocators
-0x00D77C50	not started	
-0x00D77C90	not started	
-0x00D77CC0	not started	
-0x00D77D20	not started	
-0x00D77E40	not started	
-0x00D77EC0	not started	
-0x00D77FD0	not started	
-0x00D78120	not started	
-0x00D78380	not started	
-0x00D78490	not started	
-0x00D78680	not started	
-0x00D786C0	not started	
-0x00D78790	not started	
-0x00D787D0	not started	
-0x00D788E0	not started	
-0x00D78B10	not started	
-0x00D78D00	not started	
-0x00D78DA0	not started	
-0x00D78E50	not started	
-0x00D78E90	not started	
+0x00D77C50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77C90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77CC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77D20	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77E40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77EC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77FD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78380	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78680	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D786C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78790	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D787D0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D788E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78B10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78D00	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78DA0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78E50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78E90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78FC0	replaced	Rust std collections / allocators
 0x00D79000	replaced	Rust std collections / allocators
-0x00D790A0	not started	
-0x00D79810	not started	
-0x00D79F30	not started	
-0x00D7A140	not started	
-0x00D7A3A0	not started	
-0x00D7A5C0	not started	
+0x00D790A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D79810	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D79F30	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7A140	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7A3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7A5C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A8D0	replaced	Rust std collections / allocators
 0x00D7A920	replaced	Rust std collections / allocators
 0x00D7AA80	replaced	Rust std collections / allocators
 0x00D7AAB0	replaced	Rust std collections / allocators
 0x00D7AAE0	replaced	Rust std collections / allocators
 0x00D7AB10	replaced	Rust std collections / allocators
-0x00D7ACC0	not started	
-0x00D7AD10	not started	
-0x00D7AD60	not started	
-0x00D7B0F0	not started	
-0x00D7B650	not started	
-0x00D7B890	not started	
+0x00D7ACC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7AD10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7AD60	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7B0F0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7B650	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7B890	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7BF60	replaced	Rust std collections / allocators
 0x00D7BFA0	replaced	Rust std collections / allocators
-0x00D7C050	not started	
+0x00D7C050	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7C2A0	documented	Small functions: Collision
-0x00D7C2B0	not started	
-0x00D7CFC0	not started	
+0x00D7C2B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7CFC0	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D040	documented	Small functions: CollisionCapsule
 0x00D7D050	documented	Small functions: CollisionCapsule
-0x00D7D060	not started	
-0x00D7D0C0	not started	
+0x00D7D060	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D0C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D140	documented	Small functions: CollisionSphere
-0x00D7D150	not started	
-0x00D7D1B0	not started	
+0x00D7D150	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D1B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D230	documented	Small functions: CollisionBox
-0x00D7D240	not started	
-0x00D7D2A0	not started	
+0x00D7D240	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D2A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D320	documented	Small functions: CollisionCylinder
 0x00D7D330	documented	Small functions: CollisionCylinder
-0x00D7D340	not started	
-0x00D7D3A0	not started	
+0x00D7D340	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D420	documented	Small functions: CollisionImpactWave
-0x00D7D430	not started	
-0x00D7D490	not started	
+0x00D7D430	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D600	documented	Small functions: CollisionMesh
-0x00D7D610	not started	
-0x00D7D670	not started	
-0x00D7D950	not started	
+0x00D7D610	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7D950	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DEA0	partial	
-0x00D7DEF0	not started	
-0x00D7DF40	not started	
-0x00D7DF90	not started	
-0x00D7DFE0	not started	
-0x00D7E080	not started	
-0x00D81E90	not started	
-0x00D821A0	not started	
-0x00D821D0	not started	
-0x00D82210	not started	
-0x00D82220	not started	
-0x00D82260	not started	
-0x00D822A0	not started	
-0x00D822E0	not started	
-0x00D82320	not started	
-0x00D82360	not started	
-0x00D823A0	not started	
-0x00D82410	not started	
+0x00D7DEF0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7DF40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7DF90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D7DFE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D7E080	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D81E90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D821A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D821D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82210	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82220	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82260	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D822A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D822E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82320	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82360	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D823A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82410	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82510	translated	Blade Mode
-0x00D82530	not started	
+0x00D82530	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D825C0	documented	Small functions: free functions
-0x00D825D0	not started	
+0x00D825D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82640	documented	Small functions: free functions
-0x00D82650	not started	
+0x00D82650	middleware	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D826C0	replaced	Rust std collections / allocators
 0x00D826D0	replaced	Rust std collections / allocators
-0x00D82720	not started	
-0x00D82760	not started	
-0x00D827E0	not started	
-0x00D82980	not started	
-0x00D82990	not started	
-0x00D829E0	not started	
-0x00D82A20	not started	
+0x00D82720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82760	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D827E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82980	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82990	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D829E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82A20	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82AA0	replaced	Rust std collections / allocators
 0x00D82AD0	replaced	Rust std collections / allocators
-0x00D82BF0	not started	
-0x00D82C40	not started	
-0x00D82D10	not started	
+0x00D82BF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82C40	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82D10	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D82DE0	documented	Small functions: free functions
 0x00D82DF0	documented	Small functions: free functions
 0x00D82E20	replaced	Rust std collections / allocators
 0x00D82E90	replaced	Rust std collections / allocators
 0x00D82EC0	replaced	Rust std collections / allocators
-0x00D82F40	not started	
-0x00D82FF0	not started	
-0x00D83250	not started	
-0x00D83290	not started	
-0x00D83540	not started	
-0x00D83580	not started	
-0x00D835F0	not started	
-0x00D83610	not started	
-0x00D836D0	not started	
-0x00D83770	not started	
-0x00D85060	not started	
-0x00D850D0	not started	
+0x00D82F40	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D82FF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83250	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83290	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83540	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83580	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D835F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83610	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D836D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D83770	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D85060	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D850D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D85250	partial	free-run analyzer: wall ahead record 12 (thickness approximated)
-0x00D85790	not started	
-0x00D859E0	not started	
-0x00D85B80	not started	
-0x00D85E10	not started	
+0x00D85790	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D859E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D85B80	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D85E10	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D87200	translated	raiden: free-run drop past the edge
 0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
-0x00D87970	not started	
+0x00D87970	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D87BA0	translated	raiden: free-run ledge edge (cliffAhead)
 0x00D87F90	translated	raiden: free-run ledge edge (cliffAhead)
 0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
@@ -6949,63 +6949,63 @@
 0x00D89870	documented	Small functions: shared default virtuals
 0x00D89880	documented	Small functions: shared default virtuals
 0x00D89890	documented	Small functions: shared default virtuals
-0x00D89A90	not started	
-0x00D89AF0	not started	
-0x00D89E60	not started	
-0x00D89E90	not started	
-0x00D89EC0	not started	
-0x00D89F90	not started	
-0x00D8A1D0	not started	
-0x00D8AC30	not started	
-0x00D8B020	not started	
-0x00D8B330	not started	
-0x00D8B460	not started	
-0x00D8B4A0	not started	
-0x00D8B4E0	not started	
-0x00D8B880	not started	
-0x00D8BC00	not started	
-0x00D8C550	not started	
-0x00D8CBF0	not started	
-0x00D8D620	not started	
-0x00D8D6C0	not started	
-0x00D8D720	not started	
-0x00D8D9F0	not started	
-0x00D8DAE0	not started	
-0x00D8DB20	not started	
-0x00D8DBC0	not started	
-0x00D8DCF0	not started	
-0x00D8DDA0	not started	
-0x00D8DEA0	not started	
-0x00D8FB20	not started	
+0x00D89A90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D89AF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D89E60	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D89E90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D89EC0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D89F90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8A1D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8AC30	middleware	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B020	middleware	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B330	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B460	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B4A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B4E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8B880	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8BC00	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8C550	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8CBF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D620	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D6C0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D9F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8DAE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8DB20	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8DBC0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8DCF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8DDA0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8DEA0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8FB20	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D900C0	translated	
-0x00D90100	not started	
-0x00D90360	not started	
-0x00D903D0	not started	
-0x00D904A0	not started	
-0x00D90580	not started	
-0x00D90660	not started	
-0x00D908F0	not started	
-0x00D909F0	not started	
-0x00D90BF0	not started	
-0x00D91800	not started	
-0x00D91D90	not started	
-0x00D91DC0	not started	
-0x00D93A30	not started	
-0x00D93A90	not started	
-0x00D93B70	not started	
-0x00D93BD0	not started	
-0x00D93E70	not started	
-0x00D95490	not started	
-0x00D954D0	not started	
-0x00D95780	not started	
-0x00D95AC0	not started	
-0x00D95C60	not started	
-0x00D95F80	not started	
-0x00D96A00	not started	
-0x00D99510	not started	
+0x00D90100	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D90360	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D903D0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D904A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D90580	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D90660	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D908F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D909F0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D90BF0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D91800	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D91D90	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D91DC0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D93A30	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D93A90	n	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D93B70	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D93BD0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D93E70	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D95490	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D954D0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D95780	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D95AC0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D95C60	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D95F80	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D96A00	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D99510	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D9C6C0	partial	items (enemy drops)
-0x00D9FA80	not started	
-0x00D9FAB0	not started	
+0x00D9FA80	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00D9FAB0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00DA01F0	not started	
 0x00DA0640	not started	
 0x00DA0730	not started	

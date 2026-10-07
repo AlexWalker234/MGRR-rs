@@ -1,0 +1,82 @@
+## Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+> The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` forward, `+0xD80` down axes) casts rays tagged with their purpose (`avoid`, `diveroll`, `sliding`, `forceLongCliff`) against the surfaces' attribute bits (`0x800` avoid, `0x2000000` wall avoid, `0x40000` dive roll, `0x20000` sliding, `0x800000` long cliff) and fills the player's parkour request slots (`+0x3F4`, `+0x624`, `+0x694`, …). Area shapes (the trigger / effect / phase areas) are records whose first byte is the kind: 0 sphere, 1 cylinder (top / bottom), 2 prism of four points, 3 polyline with radius, 4 capsule-like cylinder in a matrix, 5 / 6 / 7 boxes and oriented shapes, 8 none; they read their fields by name from BXM (`Trans`, `RoomOffset`, `PreCheckRadiusSqr`, `Radius`, `Point0..3`, `HeightHalf`, `WorldMatrixIm0..3`, `Quat_x..w`).
+00d7df90 | CollisionSphere: new | 0x530 bytes |
+00d7dfe0 | CollisionImpactWave: new | 0x540 bytes |
+00d7e080 | CollisionMesh: new | 0x520 bytes |
+00d81e90 | effect area: switch on / off | the area id of a room's area list (`0x3024`), slot n (< 64): bit 0x8000000 marks it scripted, bits 0xA0000000 on or off, under the lock (R-00's areas 10 / 20 switched by the phase scripts) |
+00d821a0 | StateMachineContext constructor | |
+00d821d0 | state machine node: contains id | recursive over the two children |
+00d82210 | StateMachineNode vt+8: reset | |
+00d82220 | StateMachineNode vt+0xC: enter | children first, state 2 once |
+00d82260 | StateMachineNode vt+0x10: execute | children; state 3, time += the context's frame time |
+00d822a0 | StateMachineNode vt+0x14 | state 4 |
+00d822e0 | StateMachineNode vt+0x18 | state 5 |
+00d82320 | StateMachineNode vt+0x1C | state 6 (shared by the parkour states' nodes) |
+00d82360 | StateMachineNode vt+0x20: exit | children in reverse; state 7 |
+00d823a0 | StateMachineNode vt+0x24: leave | |
+00d82410 | state machine node: resolve the next node | a node with a next id is replaced by the factory's node (the old one exited and freed); children resolved recursively |
+00d82530 | StateMachineNode constructor | |
+00d825d0 | state machine: enter a node once | |
+00d82650 | free a pointer | | middleware
+00d82720 | state machine node: append a child at the end of the chain | entered once |
+00d82760 | state machine node: destroy | children first, exit, state 8 |
+00d827e0 | state machine: any node has id | |
+00d82980 | state machine: has id | |
+00d82990 | state machine: enter + execute all | |
+00d829e0 | state machine: vt+0x14 on all | |
+00d82a20 | state machine: vt+0x18 on all | |
+00d82bf0 | state machine node: add a child | |
+00d82c40 | state machine: resolve all nodes | replaced nodes removed from the list |
+00d82d10 | state machine: destroy all | |
+00d82f40 | state machine: node list alloc | 32 nodes (`lib::StaticArray<StateMachineNode*,32>`) |
+00d82ff0 | Raiden's parkour constants: defaults | e.g. ground thickness 0.098, wall 0.1, sliding / dive roll turn 2° (0.0349 rad), cliff distances 1.5..6 m, heights 2.01 / 3.01 (the values the BXM may override) |
+00d83250 | jump: launch speed and angle for a height and distance | v = √(2·g·h)/g·g …; returns the length and `atan2` angle |
+00d83290 | jump: launch angle for a range | from 60° down by 1° until the landing distance falls in [d, d + 1]; else 45° |
+00d83540 | parkour probe: forward × length | `+0xD70` |
+00d83580 | parkour probe: down × length | `+0xD80` |
+00d835f0 | parkour record: set the flag | records of 0x70 |
+00d83610 | parkour records: clear | |
+00d836d0 | parkour flags serialise | `dashGearSingle`, `wallRunFromJumpOnly` |
+00d83770 | parkour constants serialise | `kThresholdBase`, ground / wall thickness, special landing height, front / up lengths, sliding / dive roll turn and distance, horizontal bar, cliff distances / heights (short / middle / long) and the rest of the block |
+00d85060 | serialise the flags block (one type id) | |
+00d850d0 | parkour flag set constructor | reads `freeRunFlag` |
+00d85790 | parkour probe: avoid | a ray ahead (length +1 m) then down; on an `0x800` surface within the constant's reach requests the avoid move (`+0x3F4` distance, 3.0) |
+00d859e0 | parkour probe: wall avoid | 0.2 m ahead, back 1 m; an `0x2000000` surface requests it (3.0 / 3.0) |
+00d85b80 | parkour probe: dive roll | an `0x40000` surface within `kDistanceOfDiveRoll` (and the limit `+0xE10`) requests the dive roll (`+0x694`) |
+00d85e10 | parkour probe: sliding | two side rays decide room to slide (`+0x10`); an `0x20000` surface within `kDistanceOfSliding` requests the slide (`+0x624`) |
+00d87970 | parkour probe: forced long cliff | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0) |
+00d89a90 | listener list: notify all (0) | under the lock |
+00d89af0 | listener list: notify all (value) | |
+00d89e60 | listener manager: notify (0) | |
+00d89e90 | listener manager: notify (value) | |
+00d89ec0 | listener manager: add | |
+00d89f90 | listener list: remove | |
+00d8a1d0 | listener manager: remove | |
+00d8ac30 | lock-free stack push | | middleware
+00d8b020 | lock-free stack pop | | middleware
+00d8b330 | physics job slot: release (0x130) | |
+00d8b460 | physics job counters: add | Raiden's (`0x2xxxx` objects) and all |
+00d8b4a0 | physics job counters: remove | |
+00d8b4e0 | physics job: may start | enough free heap (> 1 MB in four pools) and the per-kind limit; with `DAT_01BEA090` bit 0x100000 never |
+00d8b880 | cut job: plane record | origin, normal and up normalised, the angle range clamped to 0..2π, the plane basis and its inverse |
+00d8bc00 | physics job slot: release (0x210) | reference counted |
+00d8c550 | cut job: request a mesh cut | when allowed and the model is ready: the plane record and the job (`0x00A1C430`); else notifies the owner (vt+0x1C8) |
+00d8cbf0 | job queue: push a 0x3C-word record | lock-free |
+00d8d620 | point to box: squared distance | |
+00d8d6c0 | point inside box | |
+00d8d720 | sphere touches box | |
+00d8d9f0 | area shape: read the common fields | kind bytes, `PreCheckRadiusSqr`, `oldTrans`, `Trans`, `RoomOffset` |
+00d8dae0 | area sphere: read | `Radius` |
+00d8db20 | area cylinder: read | `Radius`, top, `Bottom` |
+00d8dbc0 | area prism: read | `Point0..3`, top, `Bottom`; edge vectors precomputed |
+00d8dcf0 | area polyline: read | `Radius`, `PointNum`, `PointList` |
+00d8dda0 | area oriented cylinder: read | `Radius`, `HeightHalf`, `WorldMatrixIm0..3` |
+00d8dea0 | area oriented prism: read | `Point0..3`, `HeightHalf`, matrix |
+00d8fb20 | area prism: contains a point | inside the height band and the four edges |
+00d90100 | area shape: contains a point | by kind in the shape's (object / bone) frame: sphere, cylinder band + radius, prism edges, polyline distance below the radius, oriented cylinder, kinds 6 / 7 by their helpers (`0x00D9C6C0` / `0x00D95C60`), 8 never |
+00d90360 | area shape: record size by kind | 0x60 / 0x80 / 0x460 / 0xA0 / 0xC0 / 0x150 / 400 / 0xF0 |
+00d903d0 | area shape: fix up after load | cylinder band around `Trans`; kind 5's matrix re-based |
+00d904a0 | area shape: read the rotation | position and `Quat_x..w` |
+00d90580 | area box (sides): read | left / right / front / back extents (`RIGHT`, `FLONG`, `BEHIND`, …) |
+00d90660 | area rotated cylinder: read | `Radius`, height |
+00d908f0 | point to oriented box: squared distance | |

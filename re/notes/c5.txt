@@ -1,0 +1,82 @@
+## UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+> `Collision` (vtable `Collision::vftable`, 0x110 header in front of the shape) is the attack / hit volume object: shapes `CollisionSphere` (radius `+0x510`), `CollisionCapsule` (ends `+0x540` / `+0x550`, radius `+0x590`, length `+0x594`), `CollisionBox` (sizes `+0x510..`), `CollisionCylinder` (`+0x530` / `+0x540`, radius `+0x570`), `CollisionImpactWave` (a growing sphere), `CollisionMesh`. Each frame `detectionForPenetration` casts its shape through Havok with the filter `layer << 16 | 0x1C` (both the current pose and, when `+0x38C` = 1, the sweep from the previous pose); contacts become history records (5 kept, `lib::StaticArray<Collision::History,5>`; one hit per body per frame `Collision::WithinOneFrame`).
+00d20cf0 | UI hit list: process when enabled | `DAT_01DC0730` set → `0x00D20C90` |
+00d23540 | cEffectDatsuDispBase vt+0x14: load | layout `hud0060` (`0x00CC9000(2, 0x60)`), state 4, hit nodes registered |
+00d450c0 | pa10 phase step: RAY's hint voice | on sub-phase 0x118 outside menu modes 2..4 posts `R00h1000_121010` on Raiden |
+00d45a70 | phase: sub-phase is a named one | `+0x38` equals the crc of the name |
+00d46690 | load `_EnemyWay%02x.bxm` | the n-th enemy route file of the phase |
+00d466f0 | phase is in group 0xC00 / 0xD00 | |
+00d46710 | phase is a Sam / DLC phase | ids 0xE21..0xE50, 0xC71..0xC75 or 0xC00..0xCF0 |
+00d46780 | phase is in group 0xC00 | |
+00d467a0 | phase is in group 0xD00 | |
+00d4ef90 | sub-phase index by name | in the phase's sub-phase table (`+0x118`, records of 0x2C, crc at `+0x20`); −1 |
+00d4f0b0 | sub-phase order: is before | compares the current sub-phase's index with a named one's; unknown names logged |
+00d4f120 | sub-phase is before (by name) | |
+00d72670 | CollisionUserData destructor | |
+00d73030 | CollisionAttackData constructor | |
+00d73060 | CollisionAttackData destructor | |
+00d73100 | CollisionAttackDataProxy destructor | |
+00d73120 | CollisionAttackDataProxy: new (shared data) | |
+00d73bd0 | CollisionAttackDataProxy: new (own copy) | |
+00d771d0 | Collision: set `+0x390` | |
+00d77210 | Collision: release the sound handle | `+0x428` / `+0x42C` |
+00d77250 | Collision: set owner id pair | `+0x410` / `+0x414` |
+00d77270 | Collision: owner differs | |
+00d773d0 | CollisionCapsule: bounding radius | max(length / 2, radius) |
+00d77410 | CollisionSphere: debug draw | colours by hit state |
+00d774a0 | CollisionBox: bounding radius | the largest half size |
+00d77500 | CollisionBox: debug draw | |
+00d77540 | CollisionCylinder: bounding radius | |
+00d77580 | CollisionImpactWave: set radii and speed | start, end, growth; current = start |
+00d775b0 | CollisionImpactWave: debug draw | |
+00d776e0 | CollisionMesh: debug draw | |
+00d77c50 | Collision: set hit kind | `+0x3F0..+0x3F8`, frame stamp from Raiden's `+0x4B4` |
+00d77c90 | Collision: set the offset vector | `+0x400` |
+00d77cc0 | Collision: set the owner frame's position | |
+00d77d20 | Collision: direction from the owner to a point | normalised; up when zero |
+00d77e40 | Collision: take a sound handle | |
+00d77ec0 | Collision: history record n | when not consumed |
+00d77fd0 | Collision: unconsumed history count | |
+00d78120 | Collision: physics body release | |
+00d78380 | CollisionCapsule::detectionForPenetration | the capsule cast at the pose, then the sweep from the previous one |
+00d78490 | CollisionCapsule: debug draw | |
+00d78680 | CollisionSphere: update the centre | from the owner frame |
+00d786c0 | CollisionSphere::detectionForPenetration | |
+00d78790 | CollisionBox: update the centre | |
+00d787d0 | CollisionBox::detectionForPenetration | half sizes, the sweep as a 0.1 m capsule |
+00d788e0 | CollisionCylinder::detectionForPenetration | |
+00d78b10 | CollisionCylinder: debug draw | |
+00d78d00 | CollisionImpactWave::detectionForPenetration | sphere at the current radius |
+00d78da0 | CollisionMesh::detectionForPenetration | the mesh shape with the filter swapped in, 0.01 tolerance |
+00d78e50 | Collision: enter rigid body | the body's name copied to `+0x394` |
+00d78e90 | Collision: leave rigid body | name `leaveRigidBody` |
+00d790a0 | history record copy | |
+00d79810 | history record constructor | ids, flags, position, normal, contact, depth |
+00d79f30 | Collision: add a hit | marks hit (`+0x41C`), skips a body already in the history, the depth from the shape (vt+0x1C), pushes a record (5 at most) |
+00d7a140 | Collision: create the phantom body | the shape at the owner frame in the physics world with its filter, flags from `+0x48` |
+00d7a3a0 | Collision body constructor | created at once when the owner is live |
+00d7a5c0 | CollisionImpactWave: grow | radius += speed × time scale, clamped to start..end |
+00d7acc0 | Collision: stop | releases the contact listener; hit state off |
+00d7ad10 | Collision: build its body | |
+00d7ad60 | Collision: contact callback | contacts whose body name matches the entered one become hits (`0x00D79F30`) |
+00d7b0f0 | Collision: release a reference | the last one frees the body |
+00d7b650 | history record copy (2) | |
+00d7b890 | Collision: start | a contact listener, hit state on |
+00d7c050 | Collision constructor | the collectors, history (5) and within-one-frame (5) arrays |
+00d7c2b0 | Collision destructor | |
+00d7cfc0 | RTTI name `Collision` | | middleware
+00d7d060 | RTTI name `CollisionCapsule` | | middleware
+00d7d0c0 | CollisionCapsule destructor | |
+00d7d150 | RTTI name `CollisionSphere` | | middleware
+00d7d1b0 | CollisionSphere destructor | |
+00d7d240 | RTTI name `CollisionBox` | | middleware
+00d7d2a0 | CollisionBox destructor | |
+00d7d340 | RTTI name `CollisionCylinder` | | middleware
+00d7d3a0 | CollisionCylinder destructor | |
+00d7d430 | RTTI name `CollisionImpactWave` | | middleware
+00d7d490 | CollisionImpactWave destructor | |
+00d7d610 | RTTI name `CollisionMesh` | | middleware
+00d7d670 | CollisionMesh destructor | |
+00d7d950 | Collision destructor (deleting) | |
+00d7def0 | CollisionCylinder: new | 0x580 bytes |
+00d7df40 | CollisionBox: new | 0x560 bytes |

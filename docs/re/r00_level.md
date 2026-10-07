@@ -1961,3 +1961,201 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00D12E40` | cUIHitData destructor | 77 | UICollision::cUIHitData[0] |  | documented |
 | `0x00D1E000` | UI hit nodes: register | 156 |  | nodes of type 9 | documented |
 | `0x00D20C90` | UI hit list: process | 86 |  |  | documented |
+
+### UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+`Collision` (vtable `Collision::vftable`, 0x110 header in front of the shape) is the attack / hit volume object: shapes `CollisionSphere` (radius `+0x510`), `CollisionCapsule` (ends `+0x540` / `+0x550`, radius `+0x590`, length `+0x594`), `CollisionBox` (sizes `+0x510..`), `CollisionCylinder` (`+0x530` / `+0x540`, radius `+0x570`), `CollisionImpactWave` (a growing sphere), `CollisionMesh`. Each frame `detectionForPenetration` casts its shape through Havok with the filter `layer << 16 | 0x1C` (both the current pose and, when `+0x38C` = 1, the sweep from the previous pose); contacts become history records (5 kept, `lib::StaticArray<Collision::History,5>`; one hit per body per frame `Collision::WithinOneFrame`).
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D20CF0` | UI hit list: process when enabled | 23 |  | `DAT_01DC0730` set → `0x00D20C90` | documented |
+| `0x00D23540` | cEffectDatsuDispBase vt+0x14: load | 125 | cEffectDatsuDispBase[14] | layout `hud0060` (`0x00CC9000(2, 0x60)`), state 4, hit nodes registered | documented |
+| `0x00D450C0` | pa10 phase step: RAY's hint voice | 108 |  | on sub-phase 0x118 outside menu modes 2..4 posts `R00h1000_121010` on Raiden | documented |
+| `0x00D45A70` | phase: sub-phase is a named one | 30 |  | `+0x38` equals the crc of the name | documented |
+| `0x00D46690` | load `_EnemyWay%02x.bxm` | 91 |  | the n-th enemy route file of the phase | documented |
+| `0x00D466F0` | phase is in group 0xC00 / 0xD00 | 31 |  |  | documented |
+| `0x00D46710` | phase is a Sam / DLC phase | 65 |  | ids 0xE21..0xE50, 0xC71..0xC75 or 0xC00..0xCF0 | documented |
+| `0x00D46780` | phase is in group 0xC00 | 21 |  |  | documented |
+| `0x00D467A0` | phase is in group 0xD00 | 21 |  |  | documented |
+| `0x00D4EF90` | sub-phase index by name | 73 |  | in the phase's sub-phase table (`+0x118`, records of 0x2C, crc at `+0x20`); −1 | documented |
+| `0x00D4F0B0` | sub-phase order: is before | 111 |  | compares the current sub-phase's index with a named one's; unknown names logged | documented |
+| `0x00D4F120` | sub-phase is before (by name) | 34 |  |  | documented |
+| `0x00D72670` | CollisionUserData destructor | 31 | CollisionUserData[4] |  | documented |
+| `0x00D73030` | CollisionAttackData constructor | 31 |  |  | documented |
+| `0x00D73060` | CollisionAttackData destructor | 31 | CollisionAttackData[4] |  | documented |
+| `0x00D73100` | CollisionAttackDataProxy destructor | 31 | CollisionAttackDataProxy[4] |  | documented |
+| `0x00D73120` | CollisionAttackDataProxy: new (shared data) | 67 |  |  | documented |
+| `0x00D73BD0` | CollisionAttackDataProxy: new (own copy) | 79 |  |  | documented |
+| `0x00D771D0` | Collision: set `+0x390` | 13 |  |  | documented |
+| `0x00D77210` | Collision: release the sound handle | 64 |  | `+0x428` / `+0x42C` | documented |
+| `0x00D77250` | Collision: set owner id pair | 23 |  | `+0x410` / `+0x414` | documented |
+| `0x00D77270` | Collision: owner differs | 30 |  |  | documented |
+| `0x00D773D0` | CollisionCapsule: bounding radius | 34 | CollisionCapsule[1c] | max(length / 2, radius) | documented |
+| `0x00D77410` | CollisionSphere: debug draw | 137 | CollisionSphere[14] | colours by hit state | documented |
+| `0x00D774A0` | CollisionBox: bounding radius | 90 | CollisionBox[1c] | the largest half size | documented |
+| `0x00D77500` | CollisionBox: debug draw | 53 | CollisionBox[14] |  | documented |
+| `0x00D77540` | CollisionCylinder: bounding radius | 34 | CollisionCylinder[1c] |  | documented |
+| `0x00D77580` | CollisionImpactWave: set radii and speed | 39 |  | start, end, growth; current = start | documented |
+| `0x00D775B0` | CollisionImpactWave: debug draw | 53 | CollisionImpactWave[14] |  | documented |
+| `0x00D776E0` | CollisionMesh: debug draw | 53 | CollisionMesh[14] |  | documented |
+| `0x00D77C50` | Collision: set hit kind | 50 |  | `+0x3F0..+0x3F8`, frame stamp from Raiden's `+0x4B4` | documented |
+| `0x00D77C90` | Collision: set the offset vector | 42 |  | `+0x400` | documented |
+| `0x00D77CC0` | Collision: set the owner frame's position | 36 |  |  | documented |
+| `0x00D77D20` | Collision: direction from the owner to a point | 279 | CollisionBox[18] CollisionCapsule[18] … | normalised; up when zero | documented |
+| `0x00D77E40` | Collision: take a sound handle | 127 |  |  | documented |
+| `0x00D77EC0` | Collision: history record n | 40 |  | when not consumed | documented |
+| `0x00D77FD0` | Collision: unconsumed history count | 67 |  |  | documented |
+| `0x00D78120` | Collision: physics body release | 94 |  |  | documented |
+| `0x00D78380` | CollisionCapsule::detectionForPenetration | 260 | CollisionCapsule[10] | the capsule cast at the pose, then the sweep from the previous one | documented |
+| `0x00D78490` | CollisionCapsule: debug draw | 486 | CollisionCapsule[14] |  | documented |
+| `0x00D78680` | CollisionSphere: update the centre | 49 | CollisionSphere[24] | from the owner frame | documented |
+| `0x00D786C0` | CollisionSphere::detectionForPenetration | 194 | CollisionSphere[10] |  | documented |
+| `0x00D78790` | CollisionBox: update the centre | 49 | CollisionBox[24] |  | documented |
+| `0x00D787D0` | CollisionBox::detectionForPenetration | 262 | CollisionBox[10] | half sizes, the sweep as a 0.1 m capsule | documented |
+| `0x00D788E0` | CollisionCylinder::detectionForPenetration | 555 | CollisionCylinder[10] |  | documented |
+| `0x00D78B10` | CollisionCylinder: debug draw | 486 | CollisionCylinder[14] |  | documented |
+| `0x00D78D00` | CollisionImpactWave::detectionForPenetration | 66 | CollisionImpactWave[10] | sphere at the current radius | documented |
+| `0x00D78DA0` | CollisionMesh::detectionForPenetration | 163 | CollisionMesh[10] | the mesh shape with the filter swapped in, 0.01 tolerance | documented |
+| `0x00D78E50` | Collision: enter rigid body | 51 |  | the body's name copied to `+0x394` | documented |
+| `0x00D78E90` | Collision: leave rigid body | 40 |  | name `leaveRigidBody` | documented |
+| `0x00D790A0` | history record copy | 143 |  |  | documented |
+| `0x00D79810` | history record constructor | 179 |  | ids, flags, position, normal, contact, depth | documented |
+| `0x00D79F30` | Collision: add a hit | 528 |  | marks hit (`+0x41C`), skips a body already in the history, the depth from the shape (vt+0x1C), pushes a record (5 at most) | documented |
+| `0x00D7A140` | Collision: create the phantom body | 595 |  | the shape at the owner frame in the physics world with its filter, flags from `+0x48` | documented |
+| `0x00D7A3A0` | Collision body constructor | 88 |  | created at once when the owner is live | documented |
+| `0x00D7A5C0` | CollisionImpactWave: grow | 181 | CollisionImpactWave[24] | radius += speed × time scale, clamped to start..end | documented |
+| `0x00D7ACC0` | Collision: stop | 79 |  | releases the contact listener; hit state off | documented |
+| `0x00D7AD10` | Collision: build its body | 76 | CollisionBox[20] CollisionCapsule[20] … |  | documented |
+| `0x00D7AD60` | Collision: contact callback | 786 | CollisionBox[c] CollisionCapsule[c] … | contacts whose body name matches the entered one become hits (`0x00D79F30`) | documented |
+| `0x00D7B0F0` | Collision: release a reference | 135 |  | the last one frees the body | documented |
+| `0x00D7B650` | history record copy (2) | 143 |  |  | documented |
+| `0x00D7B890` | Collision: start | 77 |  | a contact listener, hit state on | documented |
+| `0x00D7C050` | Collision constructor | 579 |  | the collectors, history (5) and within-one-frame (5) arrays | documented |
+| `0x00D7C2B0` | Collision destructor | 260 |  |  | documented |
+| `0x00D7CFC0` | RTTI name `Collision` | 52 | Collision[4] |  | middleware |
+| `0x00D7D060` | RTTI name `CollisionCapsule` | 52 | CollisionCapsule[4] |  | middleware |
+| `0x00D7D0C0` | CollisionCapsule destructor | 49 | CollisionCapsule[8] |  | documented |
+| `0x00D7D150` | RTTI name `CollisionSphere` | 52 | CollisionSphere[4] |  | middleware |
+| `0x00D7D1B0` | CollisionSphere destructor | 49 | CollisionSphere[8] |  | documented |
+| `0x00D7D240` | RTTI name `CollisionBox` | 52 | CollisionBox[4] |  | middleware |
+| `0x00D7D2A0` | CollisionBox destructor | 49 | CollisionBox[8] |  | documented |
+| `0x00D7D340` | RTTI name `CollisionCylinder` | 52 | CollisionCylinder[4] |  | middleware |
+| `0x00D7D3A0` | CollisionCylinder destructor | 49 | CollisionCylinder[8] |  | documented |
+| `0x00D7D430` | RTTI name `CollisionImpactWave` | 52 | CollisionImpactWave[4] |  | middleware |
+| `0x00D7D490` | CollisionImpactWave destructor | 49 | CollisionImpactWave[8] |  | documented |
+| `0x00D7D610` | RTTI name `CollisionMesh` | 52 | CollisionMesh[4] |  | middleware |
+| `0x00D7D670` | CollisionMesh destructor | 49 | CollisionMesh[8] |  | documented |
+| `0x00D7D950` | Collision destructor (deleting) | 30 | Collision[8] |  | documented |
+| `0x00D7DEF0` | CollisionCylinder: new | 77 |  | 0x580 bytes | documented |
+| `0x00D7DF40` | CollisionBox: new | 77 |  | 0x560 bytes | documented |
+
+### Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` forward, `+0xD80` down axes) casts rays tagged with their purpose (`avoid`, `diveroll`, `sliding`, `forceLongCliff`) against the surfaces' attribute bits (`0x800` avoid, `0x2000000` wall avoid, `0x40000` dive roll, `0x20000` sliding, `0x800000` long cliff) and fills the player's parkour request slots (`+0x3F4`, `+0x624`, `+0x694`, …). Area shapes (the trigger / effect / phase areas) are records whose first byte is the kind: 0 sphere, 1 cylinder (top / bottom), 2 prism of four points, 3 polyline with radius, 4 capsule-like cylinder in a matrix, 5 / 6 / 7 boxes and oriented shapes, 8 none; they read their fields by name from BXM (`Trans`, `RoomOffset`, `PreCheckRadiusSqr`, `Radius`, `Point0..3`, `HeightHalf`, `WorldMatrixIm0..3`, `Quat_x..w`).
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D7DF90` | CollisionSphere: new | 77 |  | 0x530 bytes | documented |
+| `0x00D7DFE0` | CollisionImpactWave: new | 77 |  | 0x540 bytes | documented |
+| `0x00D7E080` | CollisionMesh: new | 77 |  | 0x520 bytes | documented |
+| `0x00D81E90` | effect area: switch on / off | 157 |  | the area id of a room's area list (`0x3024`), slot n (< 64): bit 0x8000000 marks it scripted, bits 0xA0000000 on or off, under the lock (R-00's areas 10 / 20 switched by the phase scripts) | documented |
+| `0x00D821A0` | StateMachineContext constructor | 23 |  |  | documented |
+| `0x00D821D0` | state machine node: contains id | 64 |  | recursive over the two children | documented |
+| `0x00D82210` | StateMachineNode vt+8: reset | 16 | StateMachineNode[8] |  | documented |
+| `0x00D82220` | StateMachineNode vt+0xC: enter | 64 | StateMachineNode[c] | children first, state 2 once | documented |
+| `0x00D82260` | StateMachineNode vt+0x10: execute | 64 | StateMachineNode[10] | children; state 3, time += the context's frame time | documented |
+| `0x00D822A0` | StateMachineNode vt+0x14 | 55 | StateMachineNode[14] | state 4 | documented |
+| `0x00D822E0` | StateMachineNode vt+0x18 | 55 | StateMachineNode[18] | state 5 | documented |
+| `0x00D82320` | StateMachineNode vt+0x1C | 55 | AnyDiveRollStatePl0010[1c] AnyHighOverJumpStatePl0010[1c] … | state 6 (shared by the parkour states' nodes) | documented |
+| `0x00D82360` | StateMachineNode vt+0x20: exit | 55 | StateMachineNode[20] | children in reverse; state 7 | documented |
+| `0x00D823A0` | StateMachineNode vt+0x24: leave | 52 | StateMachineNode[24] |  | documented |
+| `0x00D82410` | state machine node: resolve the next node | 186 |  | a node with a next id is replaced by the factory's node (the old one exited and freed); children resolved recursively | documented |
+| `0x00D82530` | StateMachineNode constructor | 50 |  |  | documented |
+| `0x00D825D0` | state machine: enter a node once | 78 |  |  | documented |
+| `0x00D82650` | free a pointer | 26 |  |  | middleware |
+| `0x00D82720` | state machine node: append a child at the end of the chain | 58 |  | entered once | documented |
+| `0x00D82760` | state machine node: destroy | 127 |  | children first, exit, state 8 | documented |
+| `0x00D827E0` | state machine: any node has id | 89 |  |  | documented |
+| `0x00D82980` | state machine: has id | 16 |  |  | documented |
+| `0x00D82990` | state machine: enter + execute all | 73 |  |  | documented |
+| `0x00D829E0` | state machine: vt+0x14 on all | 52 |  |  | documented |
+| `0x00D82A20` | state machine: vt+0x18 on all | 52 |  |  | documented |
+| `0x00D82BF0` | state machine node: add a child | 72 |  |  | documented |
+| `0x00D82C40` | state machine: resolve all nodes | 190 |  | replaced nodes removed from the list | documented |
+| `0x00D82D10` | state machine: destroy all | 196 |  |  | documented |
+| `0x00D82F40` | state machine: node list alloc | 117 |  | 32 nodes (`lib::StaticArray<StateMachineNode*,32>`) | documented |
+| `0x00D82FF0` | Raiden's parkour constants: defaults | 598 |  | e.g. ground thickness 0.098, wall 0.1, sliding / dive roll turn 2° (0.0349 rad), cliff distances 1.5..6 m, heights 2.01 / 3.01 (the values the BXM may override) | documented |
+| `0x00D83250` | jump: launch speed and angle for a height and distance | 56 |  | v = √(2·g·h)/g·g …; returns the length and `atan2` angle | documented |
+| `0x00D83290` | jump: launch angle for a range | 166 |  | from 60° down by 1° until the landing distance falls in [d, d + 1]; else 45° | documented |
+| `0x00D83540` | parkour probe: forward × length | 54 |  | `+0xD70` | documented |
+| `0x00D83580` | parkour probe: down × length | 54 |  | `+0xD80` | documented |
+| `0x00D835F0` | parkour record: set the flag | 20 |  | records of 0x70 | documented |
+| `0x00D83610` | parkour records: clear | 133 |  |  | documented |
+| `0x00D836D0` | parkour flags serialise | 145 |  | `dashGearSingle`, `wallRunFromJumpOnly` | documented |
+| `0x00D83770` | parkour constants serialise | 5909 |  | `kThresholdBase`, ground / wall thickness, special landing height, front / up lengths, sliding / dive roll turn and distance, horizontal bar, cliff distances / heights (short / middle / long) and the rest of the block | documented |
+| `0x00D85060` | serialise the flags block (one type id) | 112 |  |  | documented |
+| `0x00D850D0` | parkour flag set constructor | 143 |  | reads `freeRunFlag` | documented |
+| `0x00D85790` | parkour probe: avoid | 586 |  | a ray ahead (length +1 m) then down; on an `0x800` surface within the constant's reach requests the avoid move (`+0x3F4` distance, 3.0) | documented |
+| `0x00D859E0` | parkour probe: wall avoid | 401 |  | 0.2 m ahead, back 1 m; an `0x2000000` surface requests it (3.0 / 3.0) | documented |
+| `0x00D85B80` | parkour probe: dive roll | 649 |  | an `0x40000` surface within `kDistanceOfDiveRoll` (and the limit `+0xE10`) requests the dive roll (`+0x694`) | documented |
+| `0x00D85E10` | parkour probe: sliding | 1475 |  | two side rays decide room to slide (`+0x10`); an `0x20000` surface within `kDistanceOfSliding` requests the slide (`+0x624`) | documented |
+| `0x00D87970` | parkour probe: forced long cliff | 556 |  | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0) | documented |
+| `0x00D89A90` | listener list: notify all (0) | 87 |  | under the lock | documented |
+| `0x00D89AF0` | listener list: notify all (value) | 100 |  |  | documented |
+| `0x00D89E60` | listener manager: notify (0) | 34 |  |  | documented |
+| `0x00D89E90` | listener manager: notify (value) | 39 |  |  | documented |
+| `0x00D89EC0` | listener manager: add | 87 |  |  | documented |
+| `0x00D89F90` | listener list: remove | 159 |  |  | documented |
+| `0x00D8A1D0` | listener manager: remove | 35 |  |  | documented |
+| `0x00D8AC30` | lock-free stack push | 70 |  |  | middleware |
+| `0x00D8B020` | lock-free stack pop | 158 |  |  | middleware |
+| `0x00D8B330` | physics job slot: release (0x130) | 102 |  |  | documented |
+| `0x00D8B460` | physics job counters: add | 56 |  | Raiden's (`0x2xxxx` objects) and all | documented |
+| `0x00D8B4A0` | physics job counters: remove | 56 |  |  | documented |
+| `0x00D8B4E0` | physics job: may start | 185 |  | enough free heap (> 1 MB in four pools) and the per-kind limit; with `DAT_01BEA090` bit 0x100000 never | documented |
+| `0x00D8B880` | cut job: plane record | 648 |  | origin, normal and up normalised, the angle range clamped to 0..2π, the plane basis and its inverse | documented |
+| `0x00D8BC00` | physics job slot: release (0x210) | 132 |  | reference counted | documented |
+| `0x00D8C550` | cut job: request a mesh cut | 190 |  | when allowed and the model is ready: the plane record and the job (`0x00A1C430`); else notifies the owner (vt+0x1C8) | documented |
+| `0x00D8CBF0` | job queue: push a 0x3C-word record | 168 |  | lock-free | documented |
+| `0x00D8D620` | point to box: squared distance | 147 |  |  | documented |
+| `0x00D8D6C0` | point inside box | 95 |  |  | documented |
+| `0x00D8D720` | sphere touches box | 47 |  |  | documented |
+| `0x00D8D9F0` | area shape: read the common fields | 232 |  | kind bytes, `PreCheckRadiusSqr`, `oldTrans`, `Trans`, `RoomOffset` | documented |
+| `0x00D8DAE0` | area sphere: read | 62 |  | `Radius` | documented |
+| `0x00D8DB20` | area cylinder: read | 134 |  | `Radius`, top, `Bottom` | documented |
+| `0x00D8DBC0` | area prism: read | 296 |  | `Point0..3`, top, `Bottom`; edge vectors precomputed | documented |
+| `0x00D8DCF0` | area polyline: read | 173 |  | `Radius`, `PointNum`, `PointList` | documented |
+| `0x00D8DDA0` | area oriented cylinder: read | 248 |  | `Radius`, `HeightHalf`, `WorldMatrixIm0..3` | documented |
+| `0x00D8DEA0` | area oriented prism: read | 362 |  | `Point0..3`, `HeightHalf`, matrix | documented |
+| `0x00D8FB20` | area prism: contains a point | 163 |  | inside the height band and the four edges | documented |
+| `0x00D90100` | area shape: contains a point | 1212 |  | by kind in the shape's (object / bone) frame: sphere, cylinder band + radius, prism edges, polyline distance below the radius, oriented cylinder, kinds 6 / 7 by their helpers (`0x00D9C6C0` / `0x00D95C60`), 8 never | documented |
+| `0x00D90360` | area shape: record size by kind | 66 |  | 0x60 / 0x80 / 0x460 / 0xA0 / 0xC0 / 0x150 / 400 / 0xF0 | documented |
+| `0x00D903D0` | area shape: fix up after load | 115 |  | cylinder band around `Trans`; kind 5's matrix re-based | documented |
+| `0x00D904A0` | area shape: read the rotation | 218 |  | position and `Quat_x..w` | documented |
+| `0x00D90580` | area box (sides): read | 221 |  | left / right / front / back extents (`RIGHT`, `FLONG`, `BEHIND`, …) | documented |
+| `0x00D90660` | area rotated cylinder: read | 104 |  | `Radius`, height | documented |
+| `0x00D908F0` | point to oriented box: squared distance | 246 |  |  | documented |
+
+### Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+Plain vector maths used by the area shapes and the cut jobs (closest points, separating-axis tests, planes). Kind 8 is the eight-point hull read from `Point0..7`; kind 7 a six-plane hull tested by `0x00D95C60`.
+
+| Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
+|---|---|---|---|---|---|
+| `0x00D909F0` | closest point on a segment | 161 |  | parameter clamped to 0..1 | documented |
+| `0x00D90BF0` | closest point on a triangle | 1129 |  | the vertex / edge / face regions | documented |
+| `0x00D91800` | box against box overlap | 456 |  | separating axes of the two boxes (centre / half sizes) with an epsilon | documented |
+| `0x00D91D90` | sphere touches oriented box | 42 |  | the squared distance `0x00D908F0` against r² | documented |
+| `0x00D91DC0` | oriented box against plane | 168 |  | which side and whether it straddles | documented |
+| `0x00D93A30` | plane record init | 42 |  | normal (0, 1, 0), d 0 | documented |
+| `0x00D93A90` | plane from a point and a normal | 83 |  | d = n·p, and | n |
+| `0x00D93B70` | project a point onto a plane | 83 |  |  | documented |
+| `0x00D93BD0` | eight-point hull: face normals | 657 |  | cross products of the edges of the bottom and top quads | documented |
+| `0x00D93E70` | area hull (kind 8): read | 327 |  | `Point0..7`, then the normals | documented |
+| `0x00D95490` | area sphere: contains a point (world) | 64 |  |  | documented |
+| `0x00D954D0` | area sphere: contains a point (in a frame) | 98 |  |  | documented |
+| `0x00D95780` | area shape: read by kind | 200 |  | 0 sphere … 8 hull | documented |
+| `0x00D95AC0` | point on the inner side of a triangle's plane | 402 |  |  | documented |
+| `0x00D95C60` | area box (kind 7): contains a point | 225 |  | six face tests | documented |
+| `0x00D95F80` | triangle normal | 263 |  | normalised; up when degenerate | documented |
+| `0x00D96A00` | sphere against sphere | 72 |  |  | documented |
+| `0x00D99510` | plane from three points | 88 |  |  | documented |
+| `0x00D9FA80` | apply `0x00DE5B60` to the work at `+0xB0` (scale −1) | 35 |  | wrapper | documented |
+| `0x00D9FAB0` | apply `0x00DE4DC0` to the work at `+0xB0` | 25 |  | wrapper | documented |
