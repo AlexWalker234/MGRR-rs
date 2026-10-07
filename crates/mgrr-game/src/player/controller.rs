@@ -366,6 +366,11 @@ pub enum Act {
     /// `HighOverJumpStatePl0010` (0x10) / `AnywayHighJumpStatePl0010` (4):
     /// the ballistic jump onto / over a high wall.
     HighJump { anyway: bool },
+    /// `DiveRollStatePl0010` (0xC): the dive through a gap (a surface with
+    /// the `FlagValue` bit `0x40000` ahead).
+    DiveRoll,
+    /// `SlidingStatePl0010` (0x26): the slide under a bar (bit `0x20000`).
+    Sliding,
 }
 
 impl Act {
@@ -389,6 +394,8 @@ impl Act {
             Act::AirAttack { .. } => "AirAttack",
             Act::Cliff { .. } => "Cliff",
             Act::HighJump { .. } => "HighJump",
+            Act::DiveRoll => "DiveRoll",
+            Act::Sliding => "Sliding",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -407,7 +414,7 @@ impl Act {
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::Jump { ninja: true } | Act::Fall { ninja: true })
     }
 }
 
@@ -498,6 +505,8 @@ pub struct Controller {
     cliff: CliffWork,
     /// The high jumps' work.
     high: HighJumpWork,
+    /// The dive roll's / slide's work.
+    surf: SurfaceWork,
     /// The playing unit's flag `0x80` (`0x00A96070(unit, 0x80, 1)`): its
     /// root translation is not applied (*inferred* meaning: the states set
     /// it where they move Raiden themselves — the high jumps' flight — or
@@ -775,6 +784,33 @@ pub struct HighJumpWork {
     pub step: Vec3,
 }
 
+/// The dive roll's and the slide's work (`DiveRollStatePl0010` `+0x14` in
+/// the air, `+0x20..+0x2C` the stored velocity, `+0x30` its decay;
+/// `SlidingStatePl0010` `+0x34` sliding).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SurfaceWork {
+    /// The playing unit (`DIVE_ROLL_UNITS` / `SLIDING_UNITS`).
+    pub unit: u32,
+    /// The stick yaw the turn follows (`+0x41B4`, `0x00B8AF00`).
+    pub target: Option<f32>,
+    /// The dive roll took its turn at frame 6.
+    pub turned: bool,
+    /// The velocity at the roll's end (`+0x560`, m/s) and its decay.
+    pub vel: Vec3,
+    pub decay: f32,
+    /// The last frame's displacement / dt while the collision is off.
+    pub last_vel: Vec3,
+    /// The slide loop runs.
+    pub sliding: bool,
+}
+
+/// `DiveRollStatePl0010`: the roll `0x30` `60b0`, the fall `0x31` `60b1`
+/// (loop), the landing `0x32` `60b2`.
+pub const DIVE_ROLL_UNITS: [u32; 3] = [0x30, 0x31, 0x32];
+/// `SlidingStatePl0010`: the start `0x2C` `60c7`, the slide `0x2D` `60ca`
+/// (loop), the ends `0x2E` `60c8` (grounded) / `0x2F` `60c9` (airborne).
+pub const SLIDING_UNITS: [u32; 4] = [0x2C, 0x2D, 0x2E, 0x2F];
+
 /// `0x00BAB090` / `0x00BA8CD0`: the take-off `0xB3` `6080`, the air `0xB5`
 /// `6081`.
 pub const HIGH_JUMP_UNITS: [u32; 2] = [0xB3, 0xB5];
@@ -971,6 +1007,7 @@ impl Controller {
             air_attack: AirAttackWork::default(),
             cliff: CliffWork::default(),
             high: HighJumpWork::default(),
+            surf: SurfaceWork::default(),
             root_off: false,
             homing: Vec3::ZERO,
             attack_hit: false,
@@ -2104,7 +2141,7 @@ impl Controller {
                 }
                 self.land_unit = if keep { None } else { Some(id) };
             }
-            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } => {}
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding => {}
             Act::Attack { chain, step } => {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
@@ -2870,8 +2907,8 @@ impl Controller {
     /// `0x00B8B610` + `0x00BB8AE0`: the parkour kind of this frame's
     /// analysis when the stick is past `kLowerLimitOfWalk` and the ninja-run
     /// button is held; only the kinds whose state is ported (the others —
-    /// wall pop, cat leap, high / anyway-high jumps — request states the
-    /// port does not have: nothing happens, DEVIATION).
+    /// wall pop, cat leap, uneven cliff — request states the port does not
+    /// have: nothing happens, DEVIATION).
     fn parkour_kind(&self, pad: &PadState) -> Option<u32> {
         if !(self.moving(pad) && pad.held(action::NINJA_RUN)) {
             return None;
@@ -2879,9 +2916,47 @@ impl Controller {
         let k = self.analysis.kind();
         matches!(
             k,
-            freerun::kind::LOW_OVER_JUMP | freerun::kind::MIDDLE_OVER_JUMP | freerun::kind::SHORT_CLIFF | freerun::kind::LONG_CLIFF | freerun::kind::HIGH_OVER_JUMP | freerun::kind::ANYWAY_HIGH_JUMP
+            freerun::kind::LOW_OVER_JUMP
+                | freerun::kind::MIDDLE_OVER_JUMP
+                | freerun::kind::SHORT_CLIFF
+                | freerun::kind::LONG_CLIFF
+                | freerun::kind::HIGH_OVER_JUMP
+                | freerun::kind::ANYWAY_HIGH_JUMP
+                | freerun::kind::SLIDING
+                | freerun::kind::DIVE_ROLL
         )
         .then_some(k)
+    }
+
+    /// The parkour after the dive roll / slide (their posts' switch over
+    /// `0x00B8B610`): the same kinds less `skip` (a state does not restart
+    /// itself; the anyway-high jump and the two-stage jump are not in it).
+    fn parkour_after(&self, pad: &PadState, skip: u32) -> Option<u32> {
+        self.parkour_kind(pad).filter(|&k| k != skip && k != freerun::kind::ANYWAY_HIGH_JUMP)
+    }
+
+    /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
+    fn dash_or_idle(&mut self, pad: &PadState, cam_yaw: f32) {
+        let next = if self.moving(pad) && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
+        self.enter(next, pad, cam_yaw);
+    }
+
+    /// `DiveRollStatePl0010_enter` (`0x00BAA3F0`): `0x30`, the proxy's
+    /// collision off (`+0x764` `+0x104` = 1), the turn parameters saved.
+    fn start_dive_roll(&mut self) {
+        self.set(Act::DiveRoll);
+        self.surf = SurfaceWork { unit: DIVE_ROLL_UNITS[0], decay: 1.0, ..Default::default() };
+        self.vault.collide = false;
+        self.play_id(DIVE_ROLL_UNITS[0], 2.0);
+    }
+
+    /// `SlidingStatePl0010_enter` (`0x00BB17C0`): `0x2C`, the turn
+    /// parameters saved (the collision stays on).
+    fn start_sliding(&mut self) {
+        self.set(Act::Sliding);
+        self.surf = SurfaceWork { unit: SLIDING_UNITS[0], decay: 1.0, ..Default::default() };
+        self.vault.collide = true;
+        self.play_id(SLIDING_UNITS[0], 2.0);
     }
 
     /// One 60 Hz tick.
@@ -3432,6 +3507,122 @@ impl Controller {
                     }
                 }
             }
+            Act::DiveRoll => {
+                // `DiveRollStatePl0010` execute (`0x00BDE500`): when `0x30`
+                // passes frame 6, the dive-roll turn (`kTurnRateForDiveRoll`,
+                // `kTurnMaxAngleForDiveRoll` taken as radians, unconverted
+                // like the exe) and the stick yaw, once. (Before it the
+                // saved parameters and the stale yaw: no turn here,
+                // *inferred*. The foot effects are not ported.)
+                if self.surf.unit == DIVE_ROLL_UNITS[0] && !self.surf.turned && self.player.frame() >= 6.0 {
+                    self.surf.turned = true;
+                    if target_yaw.is_some() {
+                        self.surf.target = target_yaw;
+                    }
+                }
+                if let (true, Some(t)) = (self.surf.turned, self.surf.target) {
+                    self.yaw = turn_toward(self.yaw, t, k.freerun("kTurnRateForDiveRoll", 0.1), k.freerun("kTurnMaxAngleForDiveRoll", 0.05), 0.0);
+                }
+                // The post (`0x00BCA190`).
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                let near = self.body.grounded || ground.is_some_and(|d| d < k.need_height_free_fall);
+                let mut step_done = false;
+                let mut next: Option<Act> = None;
+                if self.surf.unit == DIVE_ROLL_UNITS[0] && self.player.finished() {
+                    // The roll's end: the collision back; on (or near) the
+                    // ground the landing, else the fall with the velocity
+                    // of the moment (`+0x560`; here the roll's last
+                    // displacement / dt, *inferred*).
+                    self.vault.collide = true;
+                    self.body.pos = physics::depenetrate(world, self.body.pos);
+                    if near {
+                        self.surf.unit = DIVE_ROLL_UNITS[2];
+                    } else {
+                        self.surf.vel = self.surf.last_vel;
+                        self.air_vel = Vec3::new(self.surf.vel.x, 0.0, self.surf.vel.z);
+                        self.surf.unit = DIVE_ROLL_UNITS[1];
+                    }
+                    let u = self.surf.unit;
+                    self.play_id(u, 2.0);
+                    step_done = true;
+                }
+                if self.surf.unit == DIVE_ROLL_UNITS[2] && self.player.finished() {
+                    // Dash / idle (25); FreeFall (100) without ground near.
+                    next = Some(if near { Act::Idle } else { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } });
+                    step_done = true;
+                }
+                if step_done {
+                    if let Some(kind) = self.parkour_after(pad, freerun::kind::DIVE_ROLL) {
+                        if !matches!(next, Some(Act::Fall { .. })) {
+                            self.start_over_jump(kind);
+                            next = None;
+                        }
+                    }
+                }
+                match next {
+                    Some(Act::Idle) => self.dash_or_idle(pad, cam_yaw),
+                    Some(a) => self.enter(a, pad, cam_yaw),
+                    None => {}
+                }
+                if self.act == Act::DiveRoll && self.surf.unit == DIVE_ROLL_UNITS[1] {
+                    // In the air: the stored horizontal speed along the
+                    // facing (`0x00B8AD30`), decaying by
+                    // `kDeclineRateForFreeFall` a frame; near the ground the
+                    // landing.
+                    if near {
+                        self.surf.unit = DIVE_ROLL_UNITS[2];
+                        self.play_id(DIVE_ROLL_UNITS[2], 2.0);
+                        self.air_vel = Vec3::ZERO;
+                    } else {
+                        self.surf.decay *= k.decline_rate_for_free_fall;
+                        let speed = Vec2::new(self.surf.vel.x, self.surf.vel.z).length();
+                        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
+                        self.air_vel = fwd * speed * self.surf.decay;
+                    }
+                }
+            }
+            Act::Sliding => {
+                // `SlidingStatePl0010` execute (`0x00BB1870`): the stick yaw
+                // every frame, the turn at `kTurnRateForSliding` /
+                // `kTurnMaxAngleForSliding` degrees.
+                if target_yaw.is_some() {
+                    self.surf.target = target_yaw;
+                }
+                if let Some(t) = self.surf.target {
+                    self.yaw = turn_toward(self.yaw, t, k.freerun("kTurnRateForSliding", 0.1), k.freerun("kTurnMaxAngleForSliding", 0.04).to_radians(), 0.0);
+                }
+                // The post (`0x00BCC900`).
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                let near = self.body.grounded || ground.is_some_and(|d| d < k.need_height_free_fall);
+                let mut left = false;
+                if self.surf.unit == SLIDING_UNITS[0] && self.player.finished() {
+                    self.surf.unit = SLIDING_UNITS[1];
+                    self.play_id(SLIDING_UNITS[1], 2.0);
+                    self.surf.sliding = true;
+                }
+                if matches!(self.surf.unit, 0x2E | 0x2F) && self.player.finished() {
+                    if near {
+                        self.dash_or_idle(pad, cam_yaw);
+                    } else {
+                        self.enter(Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) }, pad, cam_yaw);
+                    }
+                    left = true;
+                }
+                if !left && self.surf.sliding && self.analysis.slide_room {
+                    // Out from under: the end, `0x2F` airborne (`0x00B7E4F0`),
+                    // else `0x2E` (a request of the unit already playing
+                    // does not restart it, *inferred*), and a parkour ahead
+                    // (100).
+                    let end = if near { SLIDING_UNITS[2] } else { SLIDING_UNITS[3] };
+                    if self.surf.unit != end {
+                        self.surf.unit = end;
+                        self.play_id(end, 2.0);
+                    }
+                    if let Some(kind) = self.parkour_after(pad, freerun::kind::SLIDING) {
+                        self.start_over_jump(kind);
+                    }
+                }
+            }
             Act::Vault => {
                 // Both execute: the turn toward the stick at
                 // `kParkourInterpolateTurnRate` / `MaxAngle` (`+0x4180` /
@@ -3912,13 +4103,24 @@ impl Controller {
                 self.body.grounded = false;
                 self.high.step = step;
             }
-            Act::Vault | Act::Cliff { .. } if !self.vault.collide => {
+            Act::Vault | Act::Cliff { .. } | Act::DiveRoll if !self.vault.collide => {
                 // Kinematic: the motion carries the body over the obstacle
                 // while the proxy's collision is off (`+0x764` `+0x104` = 1).
                 self.body.pos += delta;
                 self.body.vel_y = 0.0;
+                if self.act == Act::DiveRoll {
+                    self.surf.last_vel = delta / dt;
+                }
             }
-            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } => {
+            Act::DiveRoll if self.surf.unit == DIVE_ROLL_UNITS[1] => {
+                // The fall: the proxy with the state's horizontal velocity.
+                delta.y = 0.0;
+                let r = physics::move_body(world, &mut self.body, delta + self.air_vel * dt, dt, gravity);
+                if r.wall != Vec3::ZERO {
+                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
+                }
+            }
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding => {
                 // The proxy again: the root motion (its lift included) and
                 // the proxy's gravity (*inferred*: how the exe's proxy
                 // integrates a root motion's vertical part was not traced).
@@ -4420,6 +4622,14 @@ impl Controller {
     /// than 2 m (`DAT_0163B740`), else `0xAB`. Both save the turn
     /// parameters and set them to the parkour constants.
     fn start_over_jump(&mut self, kind: u32) {
+        if kind == freerun::kind::DIVE_ROLL {
+            self.start_dive_roll();
+            return;
+        }
+        if kind == freerun::kind::SLIDING {
+            self.start_sliding();
+            return;
+        }
         if kind == freerun::kind::SHORT_CLIFF || kind == freerun::kind::LONG_CLIFF {
             self.start_cliff(kind == freerun::kind::LONG_CLIFF);
             return;
@@ -4485,7 +4695,7 @@ mod tests {
                     w.tris.push(Tri { a: v[a], b: v[b], c: v[cc], n, body: body as u32, solid: true });
                 }
             }
-            w.bodies.push(crate::collision::BodyInfo { name: format!("b{body}"), material: None, flags: None, source: String::new(), instance: None });
+            w.bodies.push(crate::collision::BodyInfo { name: format!("b{body}"), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
         }
         w.build();
         w
@@ -4509,6 +4719,39 @@ mod tests {
         }
         assert!(jumped, "no high jump: {:?} at {:?}", c.act, c.body.pos);
         assert!(top > h - 0.5 && c.body.pos.y > -0.1, "top {top} end {:?} {:?}", c.act, c.body.pos);
+    }
+
+    /// Ninja-running at a 0.5 m thick slab at z 5 between heights `y`
+    /// flagged `bit`: the dive roll / the slide, after which Raiden is
+    /// past it on the floor in another state.
+    fn surface_run(bit: u32, y: (f32, f32), want: Act) {
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let mut w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 200.0)), (Vec3::new(-10.0, y.0, 5.0), Vec3::new(10.0, y.1, 5.5))]);
+        w.bodies[1].attr_flags = bit;
+        let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -5.0), 0.0);
+        let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        let (mut entered, mut after) = (false, false);
+        for _ in 0..300 {
+            c.tick(&pad, 0.0, &w);
+            entered |= c.act == want;
+            after |= entered && c.act != want && c.body.pos.z > 6.0 && c.body.pos.y > -0.1;
+        }
+        assert!(entered, "no {want:?}: {:?} at {:?}", c.act, c.body.pos);
+        assert!(after, "{:?} at {:?}", c.act, c.body.pos);
+    }
+
+    #[test]
+    #[ignore]
+    fn ninja_run_dive_roll() {
+        surface_run(freerun::attr::DIVE_ROLL, (1.0, 3.0), Act::DiveRoll);
+    }
+
+    #[test]
+    #[ignore]
+    fn ninja_run_slide() {
+        surface_run(freerun::attr::SLIDING, (0.05, 0.25), Act::Sliding);
     }
 
     #[test]
@@ -4544,8 +4787,8 @@ mod tests {
         };
         slab(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0), 0);
         slab(Vec3::new(-10.0, -5.0, far.0), Vec3::new(10.0, 0.0, far.1), 1);
-        w.bodies.push(crate::collision::BodyInfo { name: "a".into(), material: None, flags: None, source: String::new(), instance: None });
-        w.bodies.push(crate::collision::BodyInfo { name: "b".into(), material: None, flags: None, source: String::new(), instance: None });
+        w.bodies.push(crate::collision::BodyInfo { name: "a".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+        w.bodies.push(crate::collision::BodyInfo { name: "b".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
         w.build();
         let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -10.0), 0.0);
         let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };

@@ -526,11 +526,30 @@ also gives the landings `0x6F` (≤ 3.5 m) and `0x6D` (≤ the radius) and gates
 analysis. DEVIATION: the node plays its nearest child; the parkour units' root motion
 follows the incoming unit through a cross-fade (*inferred*: blending it loses the scaled
 distance); the proxy's penetration recovery is `depenetrate`.
-DEVIATION: the other kinds' states (wall pop, cat leaps, uneven cliff, high and
-anyway-high jumps, slides, the dive roll, `TwoStageJump`, wall runs) are not ported, nor
-the slide / dive-roll analyses; while the collision is off the body moves kinematically,
-after it with the proxy (root lift + gravity, inferred).
-The surface bits those analyses need are known now: the parkour probes (`0x00D85B80` dive roll, `0x00D85E10` sliding) test collision attribute `0x40000` (dive roll) and `0x20000` (sliding) within `kDistanceOfDiveRoll` / `kDistanceOfSliding` and fill the request slots `+0x694` / `+0x624` (`docs/re/r00_level.md`, parkour probes).
+**Dive roll and slide** *(exe; no R-00 surface has the bits)*: the bodies'
+`hkAttr` `FlagValue` (`0x008F92A0`; the `.hkx` scene nodes' attribute groups,
+`collision.rs` `hk_attrs`) marks dive-roll (`0x40000`) and sliding (`0x20000`)
+surfaces. The probes (`0x00D85B80`, `0x00D85E10`) cast `kFrontMaxLenght`
+forward from 1.175 m / 0.175 m up; such a body with nothing between is "seen",
+within `kDistanceOfDiveRoll` (2) / `kDistanceOfSliding` (5) it is requested, and
+`0x00B8B610` puts both first (kind `0x11` → `DiveRollStatePl0010` 0xC, `0x10` →
+`SlidingStatePl0010` 0x26); seen out of reach they hold the other kinds back.
+The dive roll: `0x30` with the collision off; at its frame 6 the stick yaw and
+the turn `kTurnRateForDiveRoll` / `kTurnMaxAngleForDiveRoll` (as radians); at its
+end the collision back and `0x32` on / near the ground, else `0x31` in the air
+with the speed of the moment along the facing decaying by
+`kDeclineRateForFreeFall` a frame (`0x32` on landing); `0x32`'s end → ninja run
+/ Idle, FreeFall without ground, or a parkour ahead. The slide: `0x2C` → the
+loop `0x2D` (collision on, the stick yaw at `kTurnRateForSliding` /
+`kTurnMaxAngleForSliding`°); once the probe finds room (nothing at 0.175 m within
+1.37 m ahead or behind) the end `0x2E` (`0x2F` airborne) and a parkour ahead;
+the end's end → ninja run / Idle or FreeFall. *Inferred*: the roll's velocity
+is its last displacement / dt; no turn before frame 6; re-requesting the
+playing end unit does not restart it. Not ported: the foot effects, the
+`AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
+DEVIATION: the other kinds' states (wall pop, cat leaps, uneven cliff,
+`TwoStageJump`, wall runs) are not ported; while the collision is off the body
+moves kinematically, after it with the proxy (root lift + gravity, inferred).
 
 ## Motions *(exe data)*
 
@@ -740,8 +759,8 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
   turn; the ninja run's enemy steering during its start motion is not done.
-* Parkour beyond the low / middle vault, wall run, slides, dive roll,
-  catleap, cliff jumps: not implemented.
+* Parkour: the vaults, gap jumps, high jumps, dive roll and slide are ported;
+  the wall run / wall pop, cat leaps, uneven cliff and `TwoStageJump` are not.
 * Root motion across a cross-fade is blended between the outgoing and incoming
   motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
   blends was not traced.

@@ -1365,7 +1365,7 @@
 0x008F8E50	documented	Engine: Physics wrappers
 0x008F9010	documented	Engine: Physics wrappers
 0x008F9230	replaced	Rust std collections / allocators
-0x008F92A0	documented	Engine: Physics wrappers
+0x008F92A0	partial	hkAttr read: MainAttrValue / FlagValue (collision.rs)
 0x008F95B0	documented	Engine: Physics wrappers
 0x008F9610	documented	Engine: Physics wrappers
 0x008F97B0	replaced	Rust std collections / allocators
@@ -4950,7 +4950,7 @@
 0x00B7E200	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E410	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E4C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E4F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E4F0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00B7E530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E5C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5422,7 +5422,7 @@
 0x00B8AF00	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8AFD0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8B5D0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8B610	partial	parkour kind from the records (ported records)
+0x00B8B610	partial	parkour kind from the records (ported records incl. sliding / dive roll)
 0x00B8B840	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8B920	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8B9C0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5686,8 +5686,8 @@
 0x00BA9ED0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAA0F0	partial	raiden: DashStatePl0010 update (start / gear-up -> loop)
 0x00BAA250	translated	raiden: DashStatePl0010 exit
-0x00BAA3F0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BAA4C0	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BAA3F0	translated	Raiden: dive roll / slide (player/controller.rs)
+0x00BAA4C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BAA570	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAA620	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BAA6C0	translated	raiden: FreeFallStatePl0010 enter
@@ -5763,9 +5763,9 @@
 0x00BB1260	partial	raiden: CliffOverShort node (nearest child)
 0x00BB14D0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
 0x00BB16F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BB17C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB1870	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BB1900	documented	Raiden: repeated small functions (functions.md raiden pass)
+0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
+0x00BB1870	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
+0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB19A0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB1B00	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB1BE0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
@@ -5860,7 +5860,7 @@
 0x00BB8640	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB8AE0	partial	parkour request (low / middle over jump states)
+0x00BB8AE0	partial	parkour request (over jumps, gap / high jumps, dive roll, slide)
 0x00BB8D00	translated	request dash or idle
 0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	translated	raiden: short cliff unit / scale / continuation / stick check
@@ -5953,7 +5953,7 @@
 0x00BC9860	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
-0x00BCA190	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCA190	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BCA480	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA620	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
@@ -5973,7 +5973,7 @@
 0x00BCC490	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCC570	translated	
 0x00BCC5F0	partial	raiden: ShortCliffOverJump enter / execute / [14] / exit (the CliffOverShort node as its nearest child)
-0x00BCC900	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCC900	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
@@ -6055,7 +6055,7 @@
 0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD2F0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
-0x00BDE500	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDE500	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
@@ -6936,8 +6936,8 @@
 0x00D85250	partial	free-run analyzer: wall ahead record 12 (thickness approximated)
 0x00D85790	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D859E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D85B80	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D85E10	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D85B80	translated	free-run probes: sliding / dive roll (player/freerun.rs)
+0x00D85E10	translated	free-run probes: sliding / dive roll (player/freerun.rs)
 0x00D87200	translated	raiden: free-run drop past the edge
 0x00D87330	partial	free-run analyzer: one obstacle record (+0x28 flag not read)
 0x00D87970	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -6945,7 +6945,7 @@
 0x00D87F90	translated	raiden: free-run ledge edge (cliffAhead)
 0x00D883A0	partial	raiden: free-run cliffs: gap jumps, uneven / high / cat-leap records (record +0x28 flag not read)
 0x00D89130	translated	free-run analyzer: obstacles (records 5, 6, 8, 9, 10)
-0x00D89720	partial	free-run analyzer entry (wall, obstacles; edge / cliffs / slide / roll not ported)
+0x00D89720	partial	free-run analyzer entry (wall, edge, cliffs, obstacles, slide, roll; avoid probes not)
 0x00D89870	documented	Small functions: shared default virtuals
 0x00D89880	documented	Small functions: shared default virtuals
 0x00D89890	documented	Small functions: shared default virtuals

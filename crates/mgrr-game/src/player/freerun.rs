@@ -28,11 +28,12 @@
 //! (mesh triangles both sides, convex shapes only entered).
 //!
 //! Ported: the wall ahead, the ledge edge, the drop past it, the cliffs (gap
-//! jumps, uneven / high ledges, cat leaps) and the obstacles. DEVIATION: the
-//! sliding / dive-roll / high-obstacle analyses (`0x00D85E10`, `0x00D85B80`,
-//! `0x00D85790`, `0x00D859E0`) are not ported (their records stay clear); the
-//! record's `+0x28` (a collidable flag 0x40) and the `+0xE10` distance limit
-//! (`Pl0000 +0x26C0`, not traced) are not read.
+//! jumps, uneven / high ledges, cat leaps), the obstacles, sliding and the
+//! dive roll (surfaces with the `hkAttr` `FlagValue` bits `0x20000` /
+//! `0x40000`; no R-00 body has them). DEVIATION: the high-obstacle avoid
+//! analyses (`0x00D85790`, `0x00D859E0`) are not ported (their records stay
+//! clear); the record's `+0x28` (a collidable flag 0x40) and the `+0xE10`
+//! distance limit (`Pl0000 +0x26C0`, not traced) are not read.
 
 use crate::collision::{CollisionWorld, Hit};
 use bevy::prelude::*;
@@ -103,6 +104,24 @@ pub struct Cliff {
     pub in_range: bool,
 }
 
+/// A surface-attribute record: sliding (record 14, `+0x620`) and the dive
+/// roll (record 15, `+0x690`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct SurfaceProbe {
+    /// `+0x4`: within reach.
+    pub valid: bool,
+    /// `+0x8`: horizontal distance to the hit.
+    pub dist: f32,
+    /// `+0x20`: such a surface is ahead with nothing between (any distance).
+    pub seen: bool,
+}
+
+/// `FlagValue` bits the probes test.
+pub mod attr {
+    pub const SLIDING: u32 = 0x20000;
+    pub const DIVE_ROLL: u32 = 0x40000;
+}
+
 /// One frame's analysis.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Analysis {
@@ -124,6 +143,14 @@ pub struct Analysis {
     pub high: Obstacle,
     /// Record 10 (`+0x464` / `+0x46C`): the anyway-high jump's height.
     pub anyway_high: Option<f32>,
+    /// Records 14 / 15 (`0x00D85E10` / `0x00D85B80`).
+    pub sliding: SurfaceProbe,
+    pub dive_roll: SurfaceProbe,
+    /// The activity's `+0x10` (`0x00D85E10`): nothing at half the radius up
+    /// within radius + 1 m + keep ahead and behind (nor on the diagonals
+    /// down to the keep distance at the feet). The Sliding state plays its
+    /// end on it.
+    pub slide_room: bool,
 }
 
 /// `0x00B8B610`'s kinds (the values `0x00BB8AE0` maps to states).
@@ -141,6 +168,10 @@ pub mod kind {
     pub const HIGH_OVER_JUMP: u32 = 5;
     /// AnywayHighJump (`4`).
     pub const ANYWAY_HIGH_JUMP: u32 = 6;
+    /// Sliding (`0x26`).
+    pub const SLIDING: u32 = 0x10;
+    /// DiveRoll (`0xC`).
+    pub const DIVE_ROLL: u32 = 0x11;
     /// LongCliffOverJump (`0x14`).
     pub const LONG_CLIFF: u32 = 8;
     /// ShortCliffOverJump (`0x25`).
@@ -568,6 +599,50 @@ impl Query<'_> {
         }
     }
 
+    /// A surface-attribute probe (`0x00D85E10` / `0x00D85B80`'s last part):
+    /// a ray from `from` `kFrontMaxLenght` forward; a hit on a body with
+    /// `bit` and nothing between (`kThresholdBase` short of it) is seen;
+    /// within `reach` (horizontal) it is valid.
+    fn surface_probe(&self, from: Vec3, bit: u32, reach: f32) -> SurfaceProbe {
+        let mut out = SurfaceProbe::default();
+        let k0 = self.c("kThresholdBase", 0.01);
+        let Some(h) = self.ray(from, from + self.fwd * self.c("kFrontMaxLenght", 10.0)) else { return out };
+        let flags = self.world.body_of(h.tri).map_or(0, |b| b.attr_flags);
+        if flags & bit == 0 || self.ray(from, h.point - self.fwd * k0).is_some() {
+            return out;
+        }
+        out.seen = true;
+        let d = horizontal(self.pos, h.point);
+        if d <= reach {
+            out.valid = true;
+            out.dist = d;
+        }
+        out
+    }
+
+    /// `0x00D85E10`: the room test (`Analysis::slide_room`) and record 14
+    /// (a sliding surface ahead at half the radius up within
+    /// `kDistanceOfSliding`).
+    pub fn sliding(&self, a: &mut Analysis) {
+        let up = Vec3::Y;
+        let l = RADIUS + 1.0 + KEEP_DISTANCE;
+        let start = self.pos + up * HALF_RADIUS;
+        let low = self.pos + up * KEEP_DISTANCE;
+        let far = start + self.fwd * l;
+        let (ahead, base) = if self.ray(start, far).is_some() { (true, start) } else { (self.ray(far, low).is_some(), far) };
+        let back = base - self.fwd * l;
+        let behind = self.ray(base, back).is_some() || self.ray(back, low).is_some();
+        a.slide_room = !ahead && !behind;
+        a.sliding = self.surface_probe(start, attr::SLIDING, self.c("kDistanceOfSliding", 5.0));
+    }
+
+    /// `0x00D85B80`: record 15 (a dive-roll surface ahead at half the
+    /// radius + 1 m up within `kDistanceOfDiveRoll`).
+    pub fn dive_roll(&self, a: &mut Analysis) {
+        let from = self.pos + Vec3::Y * (HALF_RADIUS + 1.0);
+        a.dive_roll = self.surface_probe(from, attr::DIVE_ROLL, self.c("kDistanceOfDiveRoll", 2.0));
+    }
+
     /// `0x00D89720` (the ported analyses, in its order).
     pub fn analyze(&self) -> Analysis {
         let mut a = Analysis { wall: self.wall_ahead(), ..Default::default() };
@@ -575,6 +650,8 @@ impl Query<'_> {
         a.drop = a.edge.and_then(|e| self.drop_past(e));
         self.cliffs(&mut a);
         self.obstacles(&mut a);
+        self.sliding(&mut a);
+        self.dive_roll(&mut a);
         a
     }
 }
@@ -584,8 +661,14 @@ impl Analysis {
     /// the button). The records it reads first (sliding, dive roll, the
     /// cliffs, the two-stage jump...) are clear.
     pub fn kind(&self) -> u32 {
-        // (Records 11, 14..17 and 25..28 — two-stage jump, sliding, dive
-        // roll, wall moves — are not analysed: clear.)
+        if self.dive_roll.valid {
+            return kind::DIVE_ROLL;
+        }
+        if self.sliding.valid {
+            return kind::SLIDING;
+        }
+        // (Records 11, 16, 17 and 25..28 — two-stage jump, the avoid
+        // moves, wall moves — are not analysed: clear.)
         if !(self.uneven.valid || !self.uneven.later) {
             return kind::NONE;
         }
@@ -601,8 +684,17 @@ impl Analysis {
             if self.uneven.valid && !self.short_cliff.later {
                 return kind::UNEVEN_CLIFF;
             }
-            if self.cat_leap.valid && !self.short_cliff.later && !self.long_cliff.later {
+            if self.cat_leap.valid && !self.short_cliff.later && !self.long_cliff.later && !self.dive_roll.seen && !self.sliding.seen {
                 return kind::CAT_LEAP;
+            }
+            // (Record 3, the downward cliff, kind 0xC: not analysed.)
+            // A dive-roll / sliding surface ahead but out of reach holds
+            // the rest back.
+            if !self.dive_roll.valid && self.dive_roll.seen {
+                return kind::NONE;
+            }
+            if !self.sliding.valid && self.sliding.seen {
+                return kind::NONE;
             }
             if self.anyway_high.is_some() {
                 return kind::ANYWAY_HIGH_JUMP;
@@ -678,6 +770,39 @@ mod tests {
         assert!(a.wall.valid && (a.wall.height - 5.0).abs() < 0.02);
         let a = run(&world(0.5, 4.0, 0.5));
         assert_eq!(a.kind(), kind::NONE, "{a:?}");
+    }
+
+    /// A wall flagged for the dive roll 1.5 m ahead (its bottom 1 m up)
+    /// asks for the dive roll; 3 m ahead it is seen but out of reach and
+    /// holds the other kinds back. A flagged sliding wall at 4 m asks for
+    /// the slide.
+    #[test]
+    fn surface_probes() {
+        let k = Constants::default();
+        let flagged = |z0: f32, y0: f32, bit: u32| {
+            let mut w = CollisionWorld::default();
+            boxed(&mut w, Vec3::new(-20.0, -1.0, -20.0), Vec3::new(20.0, 0.0, 40.0), 0);
+            boxed(&mut w, Vec3::new(-2.0, y0, z0), Vec3::new(2.0, y0 + 2.0, z0 + 0.5), 1);
+            for b in 0..2 {
+                w.bodies.push(crate::collision::BodyInfo { name: format!("b{b}"), material: None, flags: None, main_attr: 0, attr_flags: if b == 1 { bit } else { 0 }, source: String::new(), instance: None });
+            }
+            w.build();
+            w
+        };
+        let run = |w: &CollisionWorld| Query { world: w, k: &k, pos: Vec3::ZERO, fwd: Vec3::Z }.analyze();
+        let a = run(&flagged(1.5, 1.0, attr::DIVE_ROLL));
+        assert!(a.dive_roll.valid && (a.dive_roll.dist - 1.5).abs() < 0.01, "{a:?}");
+        assert_eq!(a.kind(), kind::DIVE_ROLL);
+        let a = run(&flagged(3.0, 1.0, attr::DIVE_ROLL));
+        assert!(!a.dive_roll.valid && a.dive_roll.seen, "{a:?}");
+        assert_eq!(a.kind(), kind::NONE);
+        let a = run(&flagged(4.0, 0.1, attr::SLIDING));
+        assert!(a.sliding.valid, "{a:?}");
+        assert_eq!(a.kind(), kind::SLIDING);
+        // Unflagged, the same wall is no surface probe; nothing near: room.
+        let a = run(&flagged(1.5, 1.0, 0));
+        assert!(!a.dive_roll.seen && !a.sliding.seen);
+        assert!(a.slide_room);
     }
 
     /// A 2 m gap 1 m ahead with the far side level: the ledge edge and a

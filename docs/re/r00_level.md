@@ -1585,7 +1585,7 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00B7E200` | Pl0000 vt+0x334: in action 0x7A | 16 | Pl0000[334] Pl1400[334] … |  | documented |
 | `0x00B7E410` | Raiden: jump pressed | 35 |  | `+0x41E0` or a fresh press of `+0xE24`, else `+0x5084` | documented |
 | `0x00B7E4C0` | Raiden: room effect flag 0x20 | 27 |  | with a room `+0x7CC` (`0x00D82980`) | documented |
-| `0x00B7E4F0` | Raiden: can land | 63 |  | grounded and not rising (`+0x41E4` ≥ the constant `+0x160`) | documented |
+| `0x00B7E4F0` | Raiden: airborne | 63 |  | not grounded and no ground within `kNeedHeightFreeFall` (no record `+0x41E0`, or `+0x41E4` ≥ the constant `+0x160`) | documented |
 | `0x00B7E530` | Raiden: on the ground | 52 |  | rising below 0.36 m or grounded | documented |
 | `0x00B7E570` | Raiden: room effect flag 0x43 | 21 |  |  | documented |
 | `0x00B7E5C0` | Pl0000 vt+0x34C | 12 | Pl0000[34c] PlBaseDLC[34c] | flag `0x01BEA090` bit 30 | documented |
@@ -2049,7 +2049,7 @@ The UI draws through `cUIPrimWork` (quads of 4 vertices / 6 indices, draw modes 
 | `0x00D7DF40` | CollisionBox: new | 77 |  | 0x560 bytes | documented |
 
 ### Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` forward, `+0xD80` down axes) casts rays tagged with their purpose (`avoid`, `diveroll`, `sliding`, `forceLongCliff`) against the surfaces' attribute bits (`0x800` avoid, `0x2000000` wall avoid, `0x40000` dive roll, `0x20000` sliding, `0x800000` long cliff) and fills the player's parkour request slots (`+0x3F4`, `+0x624`, `+0x694`, …). Area shapes (the trigger / effect / phase areas) are records whose first byte is the kind: 0 sphere, 1 cylinder (top / bottom), 2 prism of four points, 3 polyline with radius, 4 capsule-like cylinder in a matrix, 5 / 6 / 7 boxes and oriented shapes, 8 none; they read their fields by name from BXM (`Trans`, `RoomOffset`, `PreCheckRadiusSqr`, `Radius`, `Point0..3`, `HeightHalf`, `WorldMatrixIm0..3`, `Quat_x..w`).
+The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` up, `+0xD80` forward, `+0xD90` side axes: Raiden's local Y / Z / X, `0x00A926E0` / `0x00A925A0` / `0x00A92640`, filled by `0x00B95B30`; `+0xDA4` the proxy radius, `+0xDA8` the keep distance, `+0xDAC` half the radius) casts rays tagged with their purpose (`avoid`, `diveroll`, `sliding`, `forceLongCliff`) against the surfaces' attribute bits (`0x800` avoid, `0x2000000` wall avoid, `0x40000` dive roll, `0x20000` sliding, `0x800000` long cliff) and fills the player's parkour request slots (`+0x3F4`, `+0x624`, `+0x694`, …). Area shapes (the trigger / effect / phase areas) are records whose first byte is the kind: 0 sphere, 1 cylinder (top / bottom), 2 prism of four points, 3 polyline with radius, 4 capsule-like cylinder in a matrix, 5 / 6 / 7 boxes and oriented shapes, 8 none; they read their fields by name from BXM (`Trans`, `RoomOffset`, `PreCheckRadiusSqr`, `Radius`, `Point0..3`, `HeightHalf`, `WorldMatrixIm0..3`, `Quat_x..w`).
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
@@ -2085,8 +2085,8 @@ The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` forwa
 | `0x00D82FF0` | Raiden's parkour constants: defaults | 598 |  | e.g. ground thickness 0.098, wall 0.1, sliding / dive roll turn 2° (0.0349 rad), cliff distances 1.5..6 m, heights 2.01 / 3.01 (the values the BXM may override) | documented |
 | `0x00D83250` | jump: launch speed and angle for a height and distance | 56 |  | v = √(2·g·h)/g·g …; returns the length and `atan2` angle | documented |
 | `0x00D83290` | jump: launch angle for a range | 166 |  | from 60° down by 1° until the landing distance falls in [d, d + 1]; else 45° | documented |
-| `0x00D83540` | parkour probe: forward × length | 54 |  | `+0xD70` | documented |
-| `0x00D83580` | parkour probe: down × length | 54 |  | `+0xD80` | documented |
+| `0x00D83540` | parkour probe: up × length | 54 |  | `+0xD70` | documented |
+| `0x00D83580` | parkour probe: forward × length | 54 |  | `+0xD80` | documented |
 | `0x00D835F0` | parkour record: set the flag | 20 |  | records of 0x70 | documented |
 | `0x00D83610` | parkour records: clear | 133 |  |  | documented |
 | `0x00D836D0` | parkour flags serialise | 145 |  | `dashGearSingle`, `wallRunFromJumpOnly` | documented |
@@ -2095,8 +2095,8 @@ The parkour checker (`+0xD58` its constants, `+0xD60` the origin, `+0xD70` forwa
 | `0x00D850D0` | parkour flag set constructor | 143 |  | reads `freeRunFlag` | documented |
 | `0x00D85790` | parkour probe: avoid | 586 |  | a ray ahead (length +1 m) then down; on an `0x800` surface within the constant's reach requests the avoid move (`+0x3F4` distance, 3.0) | documented |
 | `0x00D859E0` | parkour probe: wall avoid | 401 |  | 0.2 m ahead, back 1 m; an `0x2000000` surface requests it (3.0 / 3.0) | documented |
-| `0x00D85B80` | parkour probe: dive roll | 649 |  | an `0x40000` surface within `kDistanceOfDiveRoll` (and the limit `+0xE10`) requests the dive roll (`+0x694`) | documented |
-| `0x00D85E10` | parkour probe: sliding | 1475 |  | two side rays decide room to slide (`+0x10`); an `0x20000` surface within `kDistanceOfSliding` requests the slide (`+0x624`) | documented |
+| `0x00D85B80` | parkour probe: dive roll | 649 |  | a ray from half the radius + 1 m up `kFrontMaxLenght` forward; a body with `FlagValue` `0x40000` and nothing between marks record 15 seen (`+0x6B0`); within `kDistanceOfDiveRoll` horizontally (and under the limit `+0xE10` when set) it requests the dive roll (`+0x694`, distance `+0x698`) | documented |
+| `0x00D85E10` | parkour probe: sliding | 1475 |  | room (`+0x10`): no hit at half the radius up within radius + 1 m + keep ahead, nor behind (each falling back to a diagonal down to the keep height at the feet); then a ray at half the radius up `kFrontMaxLenght` forward: a `FlagValue` `0x20000` body with nothing between marks record 14 seen (`+0x640`), within `kDistanceOfSliding` it requests the slide (`+0x624`, distance `+0x628`) | documented |
 | `0x00D87970` | parkour probe: forced long cliff | 556 |  | an `0x800000` surface within 1 m requests the long cliff jump (6.0 / 2.0) | documented |
 | `0x00D89A90` | listener list: notify all (0) | 87 |  | under the lock | documented |
 | `0x00D89AF0` | listener list: notify all (value) | 100 |  |  | documented |
@@ -2396,7 +2396,7 @@ More of `RigidBodyCollision` (mapping Havok bodies to the model's parts — `map
 | `0x008F8D20` | bounds: add a compressed mesh's chunks |  |  | 12- or 16-byte vertices | replaced |
 | `0x008F8E50` | compressed mesh: centroid |  |  |  | replaced |
 | `0x008F9010` | body list: remove an owner |  |  |  | replaced |
-| `0x008F92A0` | rigid body: read `hkAttr` |  |  | `MainAttrValue` (attribute), `FlagValue` (flags), `VersusFilter` (filter with flag 0x40), `EmMovePass` 0 → flag 0x80 (enemies pass) | replaced |
+| `0x008F92A0` | rigid body: read `hkAttr` |  |  | the scene node's `hkAttr` attribute group (`hkxAttributeGroup` in the `.hkx`): `MainAttrValue` (attribute, `+0x2C`), `FlagValue` (flags, `+0x30`, the bits the parkour probes test), `VersusFilter` (filter with flag 0x40), `EmMovePass` 0 → flag 0x80 (enemies pass); the port reads the first two (`collision.rs` `hk_attrs`) | replaced |
 | `0x008F95B0` | rigid body user data: set flags (locked) |  |  |  | replaced |
 | `0x008F9610` | rigid body user data: set / clear flag bits |  |  |  | replaced |
 | `0x008F9810` | shape: collect mesh vertices and triangles |  |  |  | replaced |
