@@ -86,14 +86,44 @@ Inside it:
 * **Forbid** (0x35): requested at priority 100 by Idle / Hold / the slashes while the
   context's `+0x56C` is set (cleared at Zangeki enter); the state is the base node. In
   R-00 only `ZangekiOnParts`' end sets it (`0x00BFFF20`).
-* **Child at entry** (`0x00BF1210`): unless Raiden's kind is 0x13 / 4 / 8, a search for
-  cuttable targets in range (`0x00C58E90`, radius `+0x574` · 1.2 · …) or a lock-on
-  target gives **Intercept** (0x3E); otherwise a chance timer `+0x341C` above 0
-  (`0x00416DB0`) or a slow running (`+0x528`) gives **Chance** (0x30); an `OnParts` target
-  gives 0x42; else Normal. Chance: `+0x341C` is Raiden's chance slow
-  time (`[0xD07]`), set by `0x00B89DB0` (140 frames, flag 1), which enemies call on their stun /
-  break actions (`0x00B31B10`, `0x00B66210`, `0x00B66640`, `0x00548800`); Chance leaves Blade Mode,
-  forced, once it is out (`0x00BF89B0` → `0x00B92BE0`; ported). The enemies' calls are not ported yet.
+* **Child at entry** (`0x00BF1210`): the slow mode first — a running slow with its chance
+  flag (`+0x3450`) → chance (`+0x528` + `+0x52C`); a running slow without it (the perfect
+  parry's 45 frames) or Ripper Mode → strong (`+0x528` + `+0x530`); else energy
+  (`0x0085C0E0` = 1) → normal (`+0x528`); the prologue or no energy → none. Then, unless
+  Raiden's kind is 0xC / 0xE / 0x12 / 0x13 / 4 / 8, a search for cuttable targets in range
+  (`0x00C58E90`) or a lock-on target gives **Intercept** (0x3E, not ported); otherwise a slow
+  timer above 0 (`0x00416DB0`) or any slow mode (`+0x528`) gives **Chance** (0x30); kind 0xC
+  `OnParts` (0x42), kind 8 `EventQte` (0x34); else **Normal** (0x41). So Blade Mode with
+  energy, or right after a perfect parry (in the prologue too), is `ZangekiChance`; the
+  prologue's Blade Mode without the meter, or Blade Mode with the energy gone, is
+  `ZangekiNormal`.
+* **ZangekiChance** (enter `0x00BCD270`, execute `0x00BF89B0`, exit `0x00BCD2C0`): starts the
+  Blade Mode slow at once (`0x00BBC0E0`: 180 frames, ease 0.1; the rates by the mode:
+  `+0x4060` normal, `+0x4068` strong, `+0x4070` chance) and keeps its start value
+  (`0x00BBC2A0` → `+0x524`); every frame the timer is put back to it while it runs
+  (`0x00BBC310`), so the slow lasts as long as Blade Mode. Blade Mode is left, forced
+  (`0x00B92BE0` at 100), when the energy is gone (`0x00BDA020` = 0, not in the prologue) or the
+  timer is out. The exit clears the timer and Raiden's kind. Not ported: the camera on a
+  lock-on target (`0x00BBB050`), the marks on nearby `0xF0086` / `0xF0087` / `0xF0089`
+  objects (`0x00BBC000`), the aim's −65° limit against `0x2070A`.
+* **ZangekiNormal** (`0x00BB7550` / `0x00BF1190` / `0x00BCFEC0`): the aim only — no slow, no
+  drain (`0x00BF24F0` is not called), no forced exit; Blade Mode lasts while LT is held.
+* The chance slow (`0x00B89DB0`: 140 frames at `+0x40A0`, flag 1) is called by Raiden's own
+  actions (behaviours in his action table `0x00C054D4`) — RAY's left-arm window
+  (`0x00548800`) and `0x00B31B10` / `0x00B66210` / `0x00B66640` (paired event actions with a
+  target; their action ids not identified) — not by the enemies.
+* `DAT_01BEA094` bit `0x800` (the Strong mode without the slow, `0x00BBC0E0`; Zangeki's exit
+  `0x00BD2F70`): only tested, no writer found in the exe's code (Ripper-Mode related), so
+  taken as clear.
+* Not ported (Chance): the camera on a target of class `0x01B35260` (`0x00BBB050`) and the
+  marks on objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574` (`0x00BBC000`). Intercept
+  needs parts with flag 0x10, which no R-00 class registers (`enemy::lockon`); unreachable.
+* `DeadStatePl0010` (`0x00B90E10` / `0x00B90EA0`): cuts off in the Zangeki context; Zangeki's
+  execute leaves Blade Mode when the life is out (`+0x870` < 1, not in an event QTE) — ported
+  as that exit; the death reaction `0xDA` comes from the damage handler.
+* **Entry with LT** (`0x00B7A500`): LT held; inside a QTE area (`+0xF4C` / `+0xF58`) only
+  after 15 frames held (`+0xF5C` > 14), so the area's own LT press comes first. The port's
+  areas: RAY's part QTEs (`Controller::qte_area`, set by the boss module).
 * **Intercept targets** come from the enemies' lock-on parts lists (`cLockonPartsList`,
   vtable `0x0166416C`; 0x70-byte `cLockOnParts`: flags `+0x08` (bit 0 active, bit 4
   Blade Mode target), bone `+0x04` and offset `+0x20` (`0x00C15010`), radius `+0x10`);
@@ -120,7 +150,7 @@ Inside it:
   slow off and `0xB` at priority 100). LT does not end it (`0x00BD2570` skips its exit
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
-* Not yet: Chance, Intercept, EventQte's other events, the
+* Not yet: Intercept, EventQte's other events, the
   slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's

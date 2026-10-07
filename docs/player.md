@@ -213,8 +213,36 @@ stick past 900 (then the run without its start), `0x6F` `0035` at ≤ −0.9, th
 variants `0x77`..`0x7A`; blend 3; EST 15; its input (`0x00C0F180`) walks / runs at the
 move-cancel window. Walking off a ledge, the input handlers start the fall action `0xB`
 (`0x00BC03D0`: `0x75` `0032` over 12 frames, descent clamped at 1 m a frame) after 20
-frames off the ground. Not ported: aerial attacks (`0x00B86B00`, after 7 frames in the
-air), the long-fall re-jump (`+0x2C5C`), the apex hang `+0x3BC8`, actions 5 / `0xD` / `0xE`.
+frames off the ground. Not ported: the long-fall re-jump (`+0x2C5C`), the apex hang
+`+0x3BC8`, actions 5 / `0xD` / `0xE`.
+
+**Aerial attacks** *(exe, `Act::AirAttack`)*: the jump's input past step 2 when not rising
+and more than 7 frames in the air, and the fall's input any time, ask `0x00B86B00(1, 1, 1)`
+(the action table `0x00C054D4` maps `0x5B`..`0x5E` to `0x00B99330`, `0x00B99680`,
+`0x00B99960`, `0x00B99D60`; the inputs are `0x00B8D240`, `0x00B8D2F0`, `0x00C09520`,
+`0x00C096E0`). With Raiden's weapon kind 0:
+* the strong button (or its buffer) → `0x5C`: `2410` (`0x3B7`, 0.1 s), vertical velocity
+  0.15, +0.01 a frame before frame 15, flag `+0x2654` bit 2; a second strong in the same
+  jump is `0x5D` (the dive `2420`..`2422`, not ported) and with the stick past 300 and skill
+  `0x2000` the directional `0x5E` (`2430`..`2434`, the skill is not owned on a new save);
+* the light button (or buffer), the string not ended (`+0x268C`) and no light this jump
+  (bit 1) unless asked from the light's own combo window → `0x5B`: the string's next unit
+  `2400`..`2404` (`0x3B1`..`0x3B5`; the fifth ends the string; a light from the jump / fall
+  starts it over), vertical velocity 0.03 and a lift of 0.06 m a frame added to the
+  position; each frame horizontal × 0.97^r, vertical and lift × 0.94^r, lift − 0.005 r,
+  `Flag0` bit 18 takes 0.004 r more off the vertical velocity.
+* Both turn toward the stick past 300 (0.3, 0.1°, 16°), fall (`0xB`) at the unit's end,
+  land through the action landing `0xC`, enter Blade Mode, and chain in their combo window
+  (`Flag0` bit 1: the light `(1, 0, 1)`, the strong `(1, 1, 1)`). The flags and the string
+  reset when a ground action or the jump starts (`0x00B94ED0`). `Pl0000`'s integrator runs
+  on as in the fall (it is called from the object update, not the actions).
+* Not ported: the homing on a locked target (`0x00B8CED0`), the strong's `+0x27C0` bounce
+  (vertical velocity 0.3), `0x5D` / `0x5E`, the jump input's `0x00416D50(8)` test.
+* The sub-weapon actions `0x8F`..`0x92` (`0x00B9F3C0`..`0x00B9F850`) play motions from the
+  object at `+0xFFC` ("Pl0010_SUBWEP2", `0x00B949B0`): the loadout (`0x009C7E10` /
+  `0x00C23E90`) gives category 1 (R-00) sub-weapon index 0 in both slots, and the slot loader
+  (`0x00C245E0`) loads slot 1's `0x018A9A08[0]` = `0x31000` (`wp/wp1000.dat`, whose `.mot`
+  members hold Raiden's `25Ax` / `261x` motions). Not ported (sub-weapons).
 
 **Turning** *(exe)*: the player's turn (`Pl0000` vtable +0x308,
 `Pl0000_turnToward` `0x00A984B0`, called from `Pl0000_applyTurn` `0x00B8A370` toward the target
@@ -287,9 +315,11 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   NinjaStop (gear 3: `8` / `9` + EST `0x20` / `0x21`; gear 2: `10` / `11`), RT released
   with the stick held → Run.
 * **Mirrored units**: map entries with the mirror flag play the motion reflected across
-  Raiden's centre plane (`Skeleton::mirror_map` pairs bones by their reflected bind
-  positions; `BoneTransform::mirrored` negates x and the y / z rotation terms; root x and
-  yaw flip).
+  Raiden's centre plane (`BoneTransform::mirrored` negates x and the y / z rotation terms;
+  root x and yaw flip). The partners are the exe's list (`GlobalStatePl0010` enter
+  `0x00BAAAD0` → `0x00A95E20`: legs, arms, fingers `0x2xx` ↔ `0x1xx`, twist bones, the
+  hand helpers `0x701` ↔ `0x700`; `controller::MIRROR_PAIRS`); other bones keep the
+  geometric partner (`Skeleton::mirror_map`, *inferred*).
 * A stick flick back is the QuickTurn `0x23` (see "QuickTurn" below).
 
 **Effects** *(exe; `player/fx.rs`)*: the states start Raiden's pack `pl000f` ESTs by

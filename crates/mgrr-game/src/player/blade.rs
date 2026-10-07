@@ -348,6 +348,26 @@ pub enum Phase {
     Slash { kind: SlashKind, line: (Vec2, Vec2), cut_done: bool },
 }
 
+/// The child `Zangeki` picks at entry (`0x00BF1210`): `ZangekiChance`
+/// (0x30) whenever a slow is due (`+0x528`: energy, Ripper Mode, or a slow
+/// already running — the perfect parry's, a chance slow), else
+/// `ZangekiNormal` (0x41: the prologue, no energy). Not ported: Intercept
+/// (0x3E, cuttable targets in range), OnParts (0x42, kind 0xC); the event
+/// QTE (0x34, kind 8) is `Blade::event`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Child {
+    /// `ZangekiChance` (enter `0x00BCD270`, execute `0x00BF89B0`, exit
+    /// `0x00BCD2C0`): the Blade Mode slow started at once (`0x00BBC0E0`,
+    /// 180 frames, ease 0.1) and its timer held at its start value
+    /// (`0x00BBC2A0` → `+0x524`, `0x00BBC310` every frame); Blade Mode is
+    /// left, forced (`0x00B92BE0` at 100), when the energy is gone (not in
+    /// the prologue) or the slow is out.
+    Chance { held: f32 },
+    /// `ZangekiNormal` (`0x00BB7550` / `0x00BF1190` / `0x00BCFEC0`): the aim
+    /// only; no slow, no drain, no forced exit.
+    Normal,
+}
+
 /// Which slash state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SlashKind {
@@ -369,6 +389,8 @@ pub struct Blade {
     /// `0x00BBB3A0` → `0x00B86EA0`).
     pub landed: bool,
     pub mode: SlowMode,
+    /// `ZangekiChance` / `ZangekiNormal`.
+    pub child: Child,
     /// Next entries of the angle lists (`+0x308` / `+0x30C`).
     pub yoko: usize,
     pub tate: usize,
@@ -494,9 +516,11 @@ impl Blade {
         } else {
             SlowMode::Off
         };
+        let child = if mode == SlowMode::Off { Child::Normal } else { Child::Chance { held: 0.0 } };
         Blade {
             phase: Phase::Ready,
             mode,
+            child,
             yoko: 0,
             tate: 0,
             swap: false,

@@ -161,7 +161,7 @@
 0x004168F0	not started	
 0x00416910	not started	
 0x00416D50	partial	
-0x00416DB0	translated	enemies
+0x00416DB0	translated	raiden: Blade Mode energy state / total
 0x00416E30	translated	
 0x00416F50	not started	
 0x004170E0	not started	
@@ -932,7 +932,7 @@
 0x00808850	not started	
 0x00808870	not started	
 0x0085BF90	not started	
-0x0085C0E0	not started	
+0x0085C0E0	translated	raiden: Blade Mode energy state / total
 0x0085C1B0	not started	
 0x0085C270	not started	
 0x0085C300	not started	
@@ -2329,6 +2329,7 @@
 0x009C7B50	not started	
 0x009C7C00	not started	
 0x009C7C20	not started	
+0x009C7E10	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
 0x009C8150	not started	
 0x009C8280	not started	
 0x009C8520	not started	
@@ -3392,7 +3393,7 @@
 0x00A95CE0	not started	
 0x00A95D20	not started	
 0x00A95DF0	not started	
-0x00A95E20	not started	
+0x00A95E20	translated	raiden: mirror pair list setter
 0x00A95E60	not started	
 0x00A95EE0	not started	
 0x00A95F70	not started	
@@ -4879,7 +4880,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	partial	raiden: LT held (15 frames with a QTE area not)
+0x00B7A500	translated	raiden: LT entry test (15 frames in a QTE area; +0x3860 not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4922,7 +4923,7 @@
 0x00B7CA60	not started	
 0x00B7CB80	not started	
 0x00B7CC20	not started	
-0x00B7CDA0	not started	
+0x00B7CDA0	translated	raiden: Blade Mode energy state / total
 0x00B7CDB0	not started	
 0x00B7CE20	not started	
 0x00B7CF60	not started	
@@ -5056,7 +5057,7 @@
 0x00B81570	not started	
 0x00B81580	not started	
 0x00B81590	not started	
-0x00B815A0	not started	
+0x00B815A0	translated	raiden: GlobalStatePl0010 [24] (list freed)
 0x00B81600	not started	
 0x00B81620	not started	
 0x00B81660	not started	
@@ -5366,7 +5367,7 @@
 0x00B86980	not started	
 0x00B86A20	not started	
 0x00B86A90	not started	
-0x00B86B00	not started	
+0x00B86B00	partial	raiden: aerial attack request (R-00: light 0x5B, strong 0x5C; 0x5D / 0x5E not)
 0x00B86EA0	translated	raiden: landing test
 0x00B87070	not started	
 0x00B870C0	not started	
@@ -5445,8 +5446,8 @@
 0x00B8CBD0	not started	
 0x00B8CC70	not started	
 0x00B8CD60	translated	
-0x00B8D240	not started	
-0x00B8D2F0	not started	
+0x00B8D240	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
+0x00B8D2F0	partial	raiden: aerial light / strong inputs (landing, Blade Mode, combo-window chain; +0x27C0 bounce not)
 0x00B8D3B0	not started	
 0x00B8DAA0	not started	
 0x00B8DBB0	not started	
@@ -5496,8 +5497,8 @@
 0x00B90CC0	not started	
 0x00B90D00	partial	raiden: DashStatePl0010 init (+0x90 timer)
 0x00B90DF0	not started	
-0x00B90E10	not started	raiden: DeadStatePl0010 init (free-run exit flag)
-0x00B90EA0	not started	raiden: DeadStatePl0010 execute
+0x00B90E10	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
+0x00B90EA0	replaced	raiden: DeadStatePl0010 (Zangeki cuts off): death leaves Blade Mode (Zangeki execute's life < 1 exit, the damage handler's 0xDA)
 0x00B90EF0	not started	
 0x00B90F20	not started	
 0x00B90F40	not started	
@@ -5585,7 +5586,7 @@
 0x00B91CC0	not started	
 0x00B92A30	not started	
 0x00B92AF0	translated	Blade Mode
-0x00B92BE0	not started	
+0x00B92BE0	partial	raiden: forced Blade Mode exit request
 0x00B92C60	not started	
 0x00B92CC0	not started	
 0x00B92D70	not started	
@@ -5623,7 +5624,7 @@
 0x00B94D20	not started	
 0x00B94D60	not started	
 0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
-0x00B94ED0	not started	
+0x00B94ED0	partial	raiden: air-attack flags reset (ground actions / jump enter)
 0x00B94FC0	not started	
 0x00B95140	partial	event QTE return
 0x00B95270	not started	
@@ -5636,7 +5637,15 @@
 0x00B95E80	not started	
 0x00B96B30	not started	
 0x00B97230	not started	
+0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
+0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
+0x00B99960	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
+0x00B99D60	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
 0x00B9D610	not started	
+0x00B9F3C0	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
+0x00B9F5B0	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
+0x00B9F710	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
+0x00B9F850	not started	raiden: sub-weapon actions 0x8F..0x92 (motions from the +0xFFC sub-weapon object's DAT: R-00 slot 1 = 0x31000 wp1000)
 0x00BA1840	not started	
 0x00BA1AF0	not started	
 0x00BA5D30	not started	
@@ -5663,7 +5672,7 @@
 0x00BA9400	not started	
 0x00BA94B0	not started	
 0x00BA9540	not started	
-0x00BA95E0	replaced	raiden: BodyStatePl0010 (free-run entry state; port enters Act::NinjaRun)
+0x00BA95E0	partial	raiden: BodyStatePl0010 enter (dash / idle by stick + RT)
 0x00BA9690	not started	
 0x00BA97C0	not started	
 0x00BA98F0	not started	
@@ -5682,8 +5691,8 @@
 0x00BAA8A0	translated	raiden: FreeFallStatePl0010 update
 0x00BAA9A0	translated	raiden: FreeFallStatePl0010 ground check
 0x00BAAA40	not started	raiden: FreeFallStatePl0010 exit
-0x00BAAAD0	not started	
-0x00BAAF90	not started	
+0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter (mirror pairs, gravity x5)
+0x00BAAF90	partial	raiden: GlobalStatePl0010 exit (EST 8 stop, layers, gravity x0.75)
 0x00BAB090	not started	
 0x00BAB230	not started	
 0x00BAB310	not started	
@@ -5874,8 +5883,8 @@
 0x00BBBEF0	not started	
 0x00BBC000	not started	
 0x00BBC0E0	partial	Blade Mode
-0x00BBC2A0	not started	
-0x00BBC310	not started	
+0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
+0x00BBC310	translated	raiden: Blade Mode slow timer hold
 0x00BBC390	not started	
 0x00BBC5F0	not started	
 0x00BBC680	not started	
@@ -5969,8 +5978,8 @@
 0x00BCCEE0	not started	
 0x00BCD000	not started	
 0x00BCD120	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
-0x00BCD270	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
-0x00BCD2C0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
+0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
 0x00BCD390	partial	
 0x00BCD870	partial	
 0x00BCDBC0	partial	`ZangekiEventQte` enter
@@ -5982,7 +5991,7 @@
 0x00BCF3E0	not started	
 0x00BCFB70	not started	
 0x00BCFC90	not started	
-0x00BCFEC0	not started	
+0x00BCFEC0	translated	raiden: ZangekiNormal exit
 0x00BCFF40	not started	
 0x00BD0590	not started	
 0x00BD1D40	not started	
@@ -6020,9 +6029,9 @@
 0x00BD9660	partial	raiden: run action 3 (+0x9A4, 0x00B895D0 not)
 0x00BD9E50	not started	
 0x00BD9F60	not started	
-0x00BDA020	not started	
+0x00BDA020	translated	raiden: Blade Mode energy state / total
 0x00BDA060	translated	items (enemy drops)
-0x00BDA140	not started	
+0x00BDA140	translated	raiden: Blade Mode energy state / total
 0x00BDA170	not started	
 0x00BDA1B0	not started	
 0x00BDA230	not started	
@@ -6118,8 +6127,8 @@
 0x00BEF4C0	partial	
 0x00BF0530	partial	
 0x00BF0C10	not started	
-0x00BF1190	partial	Blade Mode
-0x00BF1210	partial	Blade Mode
+0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
+0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
 0x00BF1BA0	not started	
 0x00BF24F0	not started	
 0x00BF25D0	not started	
@@ -6137,7 +6146,7 @@
 0x00BF6DA0	not started	
 0x00BF75D0	partial	
 0x00BF88F0	not started	
-0x00BF89B0	not started	Blade Mode: Chance (entered with a slow running, 0x00BF1210)
+0x00BF89B0	partial	raiden: ZangekiChance execute (forced exit on no energy / slow out, timer hold; target camera 0x00BBB050, enemy marks 0x00BBC000 not)
 0x00BF8BD0	not started	
 0x00BF8E60	not started	
 0x00BF90C0	not started	
@@ -6192,8 +6201,8 @@
 0x00C08CA0	translated	
 0x00C09080	partial	
 0x00C09270	not started	
-0x00C09520	not started	
-0x00C096E0	not started	
+0x00C09520	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
+0x00C096E0	not started	raiden: aerial strong follow-up 0x5D (2420..2422 dive) / directional 0x5E (2430..2434, skill 0x2000) and inputs
 0x00C09930	not started	
 0x00C09BC0	not started	
 0x00C09F10	not started	
@@ -6342,6 +6351,8 @@
 0x00C22330	not started	
 0x00C22910	not started	
 0x00C232E0	not started	
+0x00C23E90	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
+0x00C245E0	not started	raiden: sub-weapon slot loader (slot 0 table 0x018A99F0, slot 1 0x018A9A08)
 0x00C25110	not started	
 0x00C26000	not started	
 0x00C26190	partial	part usable: enabled, owner alive; +0x6EC taken as set
