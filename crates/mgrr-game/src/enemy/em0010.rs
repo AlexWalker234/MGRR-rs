@@ -19,7 +19,7 @@
 //! | `0xE` | `0x00B29FA0` | combat wait: stance `+0x197C` (0x241 `0100`), wait 1–3 s; the brain runs |
 //! | `0x13` | `0x00B37650` | run at the target (`0x24E..0x250` `0026..0028`, speed 0.8–1.2) for 3–6 s |
 //! | `0x14` | `0x00B377E0` | run to a point (until within 1.5 m) |
-//! | `0x10..0x12` | `0x00B42FD0`.. | strafe walk (`0x25A` / `0x25D` / `0x260`) 2–3 s, then a 1-in-3 jump attack |
+//! | `0x10..0x12` | `0x00B42FD0`.. | strafe walk (`0x25A` / `0x25D` / `0x260`) 2–3 s (back 3–6 s), then 1 in 4 a jump slash |
 //! | `0x16..0x18` | `0x00B5D5A0`.. | turn (`0x263` / `0x264` / `0x265`) |
 //! | `0x19..0x1B` | `0x00B5D750`.. | step away (`0x253` / `0x254` / `0x255`) |
 //! | `0x10000` | `0x00B44640` | slash `0x1E8` (`2100`) |
@@ -65,6 +65,12 @@ pub mod action {
     pub const RUN_TO: u32 = 0x14;
     pub const TURN: [u32; 3] = [0x16, 0x17, 0x18];
     pub const STEP: [u32; 3] = [0x19, 0x1A, 0x1B];
+    /// Back steps (`0x00B572D0` / `0x00B573E0`): `0x256` / `0x257`.
+    pub const BACK_STEP: [u32; 2] = [0x1C, 0x1D];
+    /// Slash `0x1F8` (`0x00B44D10`), from the back-strafe think.
+    pub const SLASH_3: u32 = 0x10008;
+    /// Running slash `0x1F4` (`0x00B308E0`), from the run think.
+    pub const RUN_SLASH: u32 = 0x10009;
     pub const SLASH: u32 = 0x10000;
     pub const SLASH_2: u32 = 0x10001;
     pub const JUMP_SLASH: u32 = 0x10002;
@@ -72,6 +78,9 @@ pub mod action {
     pub const TURN_SLASH: u32 = 0x10005;
     pub const HIT_LIGHT: u32 = 0xA0000;
     pub const HIT_HEAVY: u32 = 0xA0001;
+    /// The other light hit (`0x00B3DDB0`): `0x1CD` / `0x1CE`, every second
+    /// light hit (`+0x13D4` odd, `0x00B4DDD0`).
+    pub const HIT_LIGHT_2: u32 = 0xA000A;
     pub const PARRIED: u32 = 0xA0002;
     pub const KNOCKDOWN: u32 = 0xA0004;
     /// Reeling, open to the Zandatsu (`0x00B3D760`): `0x1A7` `5143`, then the
@@ -85,12 +94,27 @@ pub mod action {
     pub const STUN_AGAIN: u32 = 0xA0008;
     pub const DEATH: u32 = 0xB0000;
     pub const START_WALK: u32 = 0x100003;
+    /// `MSG_START_ATTACK`'s run (`0x00B29440`): the run motion of the
+    /// variation (`+0x198A` by `+0xAB4` mod 3; `0x4D` / `0x121` for the
+    /// rifle / RPG), speed 0.8..1.2, blend 8 frames, a 3..6 s timer,
+    /// turning to the target (vtable `+0x308`: rate 0.1, 0.1°..5°). It has
+    /// no end of its own: the caution callbacks (found → `SetWait`) end it.
+    pub const START_ATTACK: u32 = 0xA;
     /// Assault rifle (`SetWait` → `0x20000` "ASS WAIT", `0x00B2AB60`): the
     /// wait with its think `0x00B57760` (burst fire `0x00B46D20`), side walks
     /// `0x20003` / `0x20004` ("ASS WALK" `0x00B2AC70`), the approach run
     /// `0x20005` (`0x00B2AE30`), the reload `0x2000E`.
     pub const RIFLE_WAIT: u32 = 0x20000;
     pub const RIFLE_WALK: [u32; 2] = [0x20003, 0x20004];
+    /// Forward / back walks (`0x00B2AC70`: centre `0x43` / `0x59`).
+    pub const RIFLE_WALK_FWD: u32 = 0x20001;
+    pub const RIFLE_WALK_BACK: u32 = 0x20002;
+    /// Turns (`0x00B46500`: `0x61` / `0x62` / `0x63`).
+    pub const RIFLE_TURN: [u32; 3] = [0x20006, 0x20007, 0x20008];
+    /// RPG walks (`0x00B2B0D0` "RPG WALK": `0x11B` / `0x125` / `0x126` /
+    /// `0x127`) and turns (`0x00B472D0`: `0x12D` / `0x12E` / `0x12F`).
+    pub const RPG_WALK: [u32; 4] = [0x30001, 0x30002, 0x30003, 0x30004];
+    pub const RPG_TURN: [u32; 3] = [0x30006, 0x30007, 0x30008];
     pub const RIFLE_RUN: u32 = 0x20005;
     pub const RIFLE_RELOAD: u32 = 0x2000E;
     /// RPG (`0x30000` "RPG WAIT" `0x00B2AFC0`, think `0x00B57F20`): fire
@@ -121,6 +145,17 @@ pub mod gun {
     /// (−1, +1) around the walk.
     pub const RIFLE_WALK_AIM: [u32; 2] = [0x39, 0x38];
     pub const RIFLE_RUN: u32 = 0x4D; // `2419`
+    /// "ASS WALK" centres by action `0x20001..0x20004`.
+    pub const RIFLE_WALK_ALL: [u32; 4] = [0x43, 0x59, 0x5A, 0x5B];
+    pub const RIFLE_TURN: [u32; 3] = [0x61, 0x62, 0x63];
+    pub const RIFLE_RELOAD: u32 = 0x3B;
+    pub const RPG_WALK: [u32; 4] = [0x11B, 0x125, 0x126, 0x127];
+    pub const RPG_WALK_AIM: [u32; 2] = [0x115, 0x114];
+    pub const RPG_TURN: [u32; 3] = [0x12D, 0x12E, 0x12F];
+    pub const RPG_RELOAD: u32 = 0x117;
+    /// "RPG FIRE"'s partial fire motions (layer 2): rifle round `0x325`,
+    /// rocket `0x327`.
+    pub const RIFLE_SHOT: u32 = 0x325;
     /// (−1, 0, +1) of the RPG wait.
     pub const RPG_WAIT: [u32; 3] = [0x112, 0x10E, 0x111];
     pub const RPG_RUN: u32 = 0x121; // `6014`
@@ -143,6 +178,9 @@ pub mod table {
     pub const TURN: [u32; 3] = [0x263, 0x264, 0x265]; // +0x19A0, +0x1990, +0x1992
     pub const STEP: [u32; 3] = [0x253, 0x254, 0x255]; // +0x1994 / 96 / 98
     pub const JUMP_SLASH: u32 = 0x1EA; // +0x19A4 `2102`
+    pub const BACK_STEP: [u32; 2] = [0x256, 0x257];
+    pub const SLASH_3: u32 = 0x1F8;
+    pub const RUN_SLASH: u32 = 0x1F4;
 }
 
 /// Caution states (`+0xC4C`; 4 = battle, the BGM director's "in combat"
@@ -200,6 +238,9 @@ pub struct TargetInfo {
     /// at all (Raiden's `+0xB78`, read by Sam's dodge test `0x0041D7E0`).
     pub yaw: f32,
     pub attacking: bool,
+    /// The target is in a ninja run (Raiden's vtable `+0x330`, read by
+    /// `0x00AC8470`: the guns' reload delays / magazine).
+    pub ninja_run: bool,
 }
 
 /// Per-tick input the world gives a soldier.
@@ -222,6 +263,8 @@ pub struct TickIn<'a> {
     /// The game camera's yaw (the camera's `+0x1E4`, read by Sam's
     /// `0x0041BE30`; *inferred* to be its rotation y).
     pub camera_yaw: f32,
+    /// The other live enemies' feet (the line-of-fire check).
+    pub others: &'a [Vec3],
 }
 
 /// What a tick produced.
@@ -301,6 +344,8 @@ pub struct Soldier {
     /// `SetFlag` (`+0x4A8`).
     pub set_flag: u32,
     pub set_rtn: i32,
+    /// `InitialRtn` (`+0x1710`, from the set record `+0xD4` by `0x00B3FC40`).
+    pub initial_rtn: i32,
     /// Sight (yaw half-angle, pitch, distance), radians / metres.
     pub reflex: (f32, f32, f32),
     pub scout: (f32, f32, f32),
@@ -339,7 +384,38 @@ pub struct Soldier {
     pub datsu_bone: i16,
     /// The gun's vertical aim −1..1 (`+0x1590`, `0x00B295A0`).
     pub aim: f32,
+    /// Room to move (`0x00B37D40`): every 60 frames one of four 3 m sphere
+    /// casts (r 0.5, `"Em0010MoveArea"` `0x00B30BF0`) from bone 0 along the
+    /// body's axes, read a step later (`0x00B34510`): `+0xFA8` +X, `+0xFAC`
+    /// −Z (behind), `+0xFB0` −X, `+0xFB4` +X; true = nothing in the way.
+    pub room: [bool; 4],
+    probe_step: u8,
+    probe_timer: f32,
+    probe_pending: bool,
+    /// `+0x1948`: frames the wall check (`0x00B33DE0`, `"Em0010WallCheck"`)
+    /// has hit; 30 or more sets `+0xDD4` bit 4 (`blocked`, `0x00B50E00`).
+    wall_frames: f32,
+    pub blocked: bool,
+    /// `+0x1824`: 30 frames from `SetWait`, counting down.
+    wait_left: f32,
+    /// `+0x940`: the run's roll 0..2 (`0x00B37650`), read by its think.
+    run_roll: i32,
+    /// The burst's state `+0xFC0` (`0x00B46D20`).
+    fire_state: u8,
+    /// `+0x19DC`: frames before the gun may fire again (set by the
+    /// reloads, counted down by the update `0x00B50E00`).
+    fire_delay: f32,
+    /// `+0x1970`: the side walk's time left (`0x00B51D50`).
+    walk_left: f32,
+    /// `+0x196C`: the last line-of-fire cast hit another enemy
+    /// (`0x00B34080`).
+    line_blocked: bool,
 }
+
+/// Room indices (`Soldier::room`).
+const ROOM_BACK: usize = 1;
+const ROOM_NX: usize = 2;
+const ROOM_PX: usize = 3;
 
 fn wrap(a: f32) -> f32 {
     let mut a = a % std::f32::consts::TAU;
@@ -409,6 +485,7 @@ impl Soldier {
             drawn: false,
             set_flag: info.set_flag,
             set_rtn: info.set_rtn,
+            initial_rtn: info.initial_rtn,
             reflex: d(info.reflex_view),
             scout: d(info.scout_view),
             caution_mgr: super::caution::CautionManager::new(Some(info.reflex_view), Some(info.scout_view)),
@@ -430,6 +507,18 @@ impl Soldier {
             // here so the soldier's other draws stay as they were.
             datsu_bone: if Rng(seed.rotate_left(21) | 1).next_u32() & 1 == 0 { 0x002 } else { 0x003 },
             aim: 0.0,
+            room: [false; 4],
+            probe_step: 0,
+            probe_timer: 0.0,
+            probe_pending: false,
+            wall_frames: 0.0,
+            blocked: false,
+            wait_left: 0.0,
+            run_roll: 0,
+            fire_state: 0,
+            fire_delay: 0.0,
+            walk_left: 0.0,
+            line_blocked: false,
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
@@ -467,6 +556,7 @@ impl Soldier {
         if self.action == action::CUT || (self.action == action::DEATH && a != action::DEATH) {
             return;
         }
+        trace!("Em0010 request {:#x} -> {a:#x} (step {}, age {})", self.action, self.step, self.age);
         self.prev_action = self.action;
         self.action = a;
         self.step = 0;
@@ -498,6 +588,78 @@ impl Soldier {
 
     fn finished(&self) -> bool {
         self.motion.finished()
+    }
+
+    /// The motion's root-motion scale (`FUN_00AC80A0`'s first argument).
+    fn root_scale(&mut self, s: f32) {
+        if let Some(c) = self.motion.cur.as_mut() {
+            c.root_scale = Vec3::splat(s);
+        }
+    }
+
+    /// `+0x18F0`: the target is in sight (the caution manager's suspicion
+    /// bit, `+0x134` bit 25).
+    fn visible(&self) -> bool {
+        self.caution_mgr.suspicious
+    }
+
+    /// `+0xBE8`: no jump slash (`SetFlag` 0x10).
+    fn no_jump(&self) -> bool {
+        self.set_flag & 0x10 != 0
+    }
+
+    /// `0x00A82E80`: the caution state is 3 or 4.
+    fn searching(&self) -> bool {
+        matches!(self.caution_mgr.level, 3 | 4)
+    }
+
+    /// `+0x13C8`: the target faces this soldier (its yaw more than 135° from
+    /// ours; *inferred* from the field's readers).
+    fn faced(&self, t: &TargetInfo) -> bool {
+        wrap(t.yaw - self.yaw).abs() > 135f32.to_radians()
+    }
+
+    /// `0x00B37D40` (see `room`) and the wall check of `0x00B50E00`.
+    fn probe(&mut self, world: &crate::collision::CollisionWorld, dt: f32) {
+        let hips = self.lib.skeleton.bones.iter().find(|b| b.id == 0).map_or(Vec3::Y, |b| b.bind_world);
+        let rot = Quat::from_rotation_y(self.yaw);
+        let from = self.body.pos + rot * hips;
+        let free = |v: Vec3, r: f32| world.sweep_sphere_except(from, r, rot * v, crate::collision::CollisionWorld::invisible_wall).is_none();
+        // DEVIATION: the wall check's cast is read as a 1 m forward sphere
+        // of 0.1 m from bone 0 (its vectors were not fully decoded); the
+        // `+0xDD4` bit 2 gate is not modelled.
+        if !free(Vec3::Z, 0.1) && self.alive() {
+            self.wall_frames += dt;
+            if self.wall_frames >= 30.0 {
+                self.blocked = true;
+            }
+        } else {
+            self.wall_frames = 0.0;
+            self.blocked = false;
+        }
+        self.probe_timer -= dt;
+        if self.probe_timer > 0.0 {
+            return;
+        }
+        let step = self.probe_step;
+        if step > 0 {
+            self.room[(step - 1) as usize] = self.probe_pending;
+            self.probe_timer = 60.0;
+        }
+        let next = match step {
+            0 => Some(Vec3::X * 3.0),
+            1 => Some(Vec3::Z * -3.0),
+            2 => Some(Vec3::X * -3.0),
+            3 => Some(Vec3::X * 3.0),
+            _ => None,
+        };
+        match next {
+            Some(v) => {
+                self.probe_pending = free(v, 0.5);
+                self.probe_step += 1;
+            }
+            None => self.probe_step = 0,
+        }
     }
 
     /// Plays `centre` as a blend node with `minus` / `plus` at −1 / +1
@@ -565,20 +727,25 @@ impl Soldier {
         t.seq.attacks.iter().filter(|a| s >= a.start && s <= a.end).map(|a| (*a, t.name.clone())).collect()
     }
 
-    /// `SetWait` (vtable +0x34C, `0x00B45C60`): back to the weapon's wait.
+    /// `SetWait` (vtable +0x34C, `0x00B45C60`): `+0x1824` = 30, the plain
+    /// wait `0xB`, then (the weapon not lost, `+0xFA4`) the weapon's wait:
+    /// `0xE` for types 1 / 5 / 6 / 7, `0x20000` rifle, `0x30000` RPG. The
+    /// modes `+0x1744` 1 / 2 (`0x60000` / `0x50000`) and the `+0xDDC`
+    /// 0x8000 branch (`0x70000`) are not R-00's.
     fn set_wait(&mut self) {
-        self.timer2 = 30.0;
         // A soldier without legs stays down (ours: the severed-leg state).
         if self.legless() {
             self.request(action::LIMB_CUT);
             self.step = 3;
             return;
         }
+        self.wait_left = 30.0;
+        self.request(action::WAIT_NO_WEAPON);
         match self.weapons[0] {
+            1 | 5 | 6 | 7 => self.request(action::COMBAT_WAIT),
             2 => self.request(action::RIFLE_WAIT),
             3 => self.request(action::RPG_WAIT),
-            1 | 5 | 6 | 7 if self.drawn => self.request(action::COMBAT_WAIT),
-            _ => self.request(action::WAIT_NO_WEAPON),
+            _ => {}
         }
     }
 
@@ -591,16 +758,23 @@ impl Soldier {
     /// (`+0x1088 = +0x18E4 · 60`).
     fn arm_attack_cooldown(&mut self) {
         self.attack_cooldown = self.attack_interval * 60.0;
+        // `SetFlag` 0x40: 120 frames more (`0x00B44640` and the others).
+        if self.set_flag & 0x40 != 0 {
+            self.attack_cooldown += 120.0;
+        }
     }
 
-    /// `Em0010_canAttack` (`0x00B52800`, simplified: own cooldown over, in
-    /// battle, no other soldier holding the attack; right next to the target
-    /// it may always).
+    /// `Em0010_canAttack` (`0x00B52800`): own cooldown over and the target
+    /// in sight (or within 1.5 m), the jump slash allowed (`+0xBE8`), no
+    /// other enemy attacking or nearer. DEVIATION (*inferred*): the gate
+    /// `+0xDAE` > 4 / `+0xDB0` is taken as "in battle", the on-screen test
+    /// `+0x18E8` as true; the `+0x1B60` = 2 shortcut is not R-00's.
     fn can_attack(&self, t: &TickIn) -> bool {
-        if t.target.dist2 < 2.25 {
-            return true;
+        if self.caution != Caution::Battle || self.no_jump() {
+            return false;
         }
-        self.attack_cooldown <= 0.0 && self.caution == Caution::Battle && !t.other_attacking
+        let ok = (self.attack_cooldown <= 0.0 && self.visible()) || t.target.dist2 < 2.25;
+        ok && !t.other_attacking
     }
 
     /// One 60 Hz tick: sight, the action, motion + root motion, the capsule.
@@ -614,8 +788,23 @@ impl Soldier {
         if self.stunned > 0.0 {
             self.stunned -= dt;
         }
+        self.wait_left -= dt;
+        if self.fire_delay > 0.0 {
+            self.fire_delay -= dt;
+        }
         if self.alive() {
             self.perceive(input, &mut out);
+            self.probe(input.world, dt);
+        }
+        // The blade's thinks (`0x00B5F130` → `0x00B5D0A0`, by the action)
+        // run before the action (they test step 0 = the action's first
+        // frame).
+        if self.alive() && self.weapons[0] == 1 {
+            self.think(input, &mut out);
+        }
+        if self.alive() && self.gun().is_some() {
+            self.line_blocked = self.line_of_fire_blocked(input);
+            self.think_gun(input, &mut out);
         }
         self.execute(input, &mut out);
         if self.alive() && self.gun().is_some() {
@@ -647,7 +836,7 @@ impl Soldier {
     fn perceive(&mut self, input: &TickIn, out: &mut TickOut) {
         use super::caution::{CautionEvent, Sight, TARGET_HEIGHT};
         let t = &input.target;
-        if !t.present || self.caution == Caution::Battle || self.age < 2 {
+        if !t.present || self.age < 2 {
             return;
         }
         // The eye (*inferred*: 1.6 m above the feet at the body's yaw; the
@@ -659,6 +848,11 @@ impl Soldier {
         let len = d.length();
         let visible = len < 0.01 || input.world.raycast_except(eye, d / len, len, crate::collision::CollisionWorld::invisible_wall).is_none();
         let sight = Sight { eye, yaw: self.yaw, pitch: 0.0, target: t.pos, visible };
+        if self.caution == Caution::Battle {
+            // In battle only the sight bit changes (`0x00A89560` at level 4).
+            self.caution_mgr.update(&sight, input.time);
+            return;
+        }
         // `0x00A88C40` (sight sharing, owner `SetFlag` 0x8000): a flagged
         // comrade inside a cone (its feet to 1.7 m up, line of sight) →
         // battle (`0x00A88080(1)`).
@@ -712,6 +906,25 @@ impl Soldier {
     /// The group message 1 (`0x00B403F0` → `0x00A883F0(2)` →
     /// `0x00A88180`): a soldier below notice goes to level 2 and looks at
     /// the sender's point (`Em0010_onNotice`); no message is passed on.
+    /// `MSG_START_ATTACK` (0xA) in the message handler `0x00B403F0`: by
+    /// `InitialRtn` the caution stack gets (4, 600) for 1 / 3 or (3, 600)
+    /// for 2, then (5, forever); the soldier runs at the target (action
+    /// 0xA). Dead soldiers ignore it (the gate on `+0x4E4`). The `em0150` /
+    /// `em0152` branch (`InitialRtn` 6 → `0xD0001`) is not R-00's; the
+    /// effect reset `0x00B30B70` is not needed (no effects run then).
+    pub fn start_attack(&mut self) {
+        if !self.alive() {
+            return;
+        }
+        match self.initial_rtn {
+            1 | 3 => self.caution_mgr.search.push(4, 600.0),
+            2 => self.caution_mgr.search.push(3, 600.0),
+            _ => {}
+        }
+        self.caution_mgr.search.push(5, -1.0);
+        self.request(action::START_ATTACK);
+    }
+
     pub fn notice_from(&mut self, at: Vec3) {
         if !self.alive() || self.caution != Caution::Normal || self.caution_mgr.level >= 2 {
             return;
@@ -738,68 +951,87 @@ impl Soldier {
                     self.turn(1.0, 0.1f32.to_radians(), 5f32.to_radians());
                 }
             }
-            action::WAIT_NO_WEAPON => {
-                if self.step == 0 {
-                    self.play(4, 1.0 / 6.0, 1.0);
-                    self.step = 1;
-                    self.timer = 10.0;
-                }
-            }
+            action::WAIT_NO_WEAPON => self.wait_no_weapon(dt),
             action::NOTICE => self.notice(&t, out),
             action::COMBAT_WAIT => {
+                // `0x00B29FA0`: the stance; `+0x920` = 1..3 s (a 3..6 draw
+                // first, overwritten), `+0x924` counts up. No turn here.
                 if self.step == 0 {
                     self.play(table::STANCE, 0.3, 1.0);
+                    let _ = self.rng.int(3, 6);
                     self.step = 1;
                     self.timer = self.rng.int(1, 3) as f32 * 60.0;
                     self.timer2 = 0.0;
                 } else {
                     self.timer -= dt;
                     self.timer2 += dt;
-                    if t.present {
-                        self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
-                        self.think_blade(input, out);
-                    }
                 }
             }
+            action::START_ATTACK => {
+                if self.step == 0 {
+                    let id = match self.weapons[0] {
+                        2 => 0x4D,
+                        3 => 0x121,
+                        _ => table::RUN[(self.variation % 3) as usize],
+                    };
+                    let sp = self.rng.float(0.8, 1.2);
+                    self.play(id, 8.0 / 60.0, sp);
+                    self.timer = self.rng.int(3, 6) as f32 * 60.0;
+                    let _ = self.rng.int(0, 2);
+                    self.step = 1;
+                }
+                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+            }
             action::RUN => {
+                // `0x00B37650`: the run of the variation, speed 0.8..1.2,
+                // blend 8 frames, 3..6 s, `+0x924` = 0, `+0x940` = 0..2.
                 if self.step == 0 {
                     let id = table::RUN[(self.variation % 3) as usize];
                     let sp = self.rng.float(0.8, 1.2);
                     self.play(id, 8.0 / 60.0, sp);
                     self.timer = self.rng.int(3, 6) as f32 * 60.0;
                     self.step = 1;
+                    self.timer2 = 0.0;
+                    self.run_roll = self.rng.int(0, 2);
                 } else {
                     self.timer -= dt;
-                    if self.timer < 0.0 || t.dist2 < 9.0 {
+                    if self.timer < 0.0 {
                         self.set_wait();
                     }
                 }
                 self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
             }
             action::RUN_TO => {
+                // `0x00B377E0`: until within 1.5 m of the point `+0x16C0`
+                // (the target's position, `0x00B3FF10`) or the path's end
+                // `+0x1718` (navigation not modelled).
                 if self.step == 0 {
                     let id = table::RUN[(self.variation % 3) as usize];
                     let sp = self.rng.float(0.8, 1.2);
-                    self.play(id, 10.0 / 60.0, sp);
+                    self.play(id, 1.0 / 6.0, sp);
                     self.step = 1;
-                } else if t.dist2 < 2.25 * 4.0 {
+                } else if t.dist2 < 2.25 {
                     self.set_wait();
                 }
                 self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
             }
             a if action::STRAFE.contains(&a) => {
+                // `0x00B42FD0` / `0x00B43190`: 2..3 s; `0x00B2A210` (back):
+                // 3..6 s. The side ones end with a 1-in-4 jump slash.
                 let i = (a - action::STRAFE[0]) as usize;
                 if self.step == 0 {
                     let sp = self.rng.float(0.8, 1.2);
                     self.play(table::STRAFE[i], 0.3, sp);
-                    self.timer = self.rng.int(2, 3) as f32 * 60.0;
+                    self.timer = if i == 2 { self.rng.int(3, 6) } else { self.rng.int(2, 3) } as f32 * 60.0;
+                    if i != 2 {
+                        self.timer2 = 0.0;
+                    }
                     self.step = 1;
                 } else {
                     self.timer -= dt;
                     if self.timer < 0.0 {
                         self.set_wait();
-                        // `0x00B42FD0`: 1 in 4 a jump slash (soldier bodies only).
-                        if self.rng.int(0, 3) == 0 && input.global_cooldown <= 0.0 && self.can_attack(input) {
+                        if i != 2 && self.rng.int(0, 3) == 0 && input.global_cooldown <= 0.0 && !self.no_jump() {
                             self.request(action::JUMP_SLASH);
                         }
                     }
@@ -807,78 +1039,190 @@ impl Soldier {
                 self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
             }
             a if action::TURN.contains(&a) => {
+                // `0x00B5D5A0` (around, root × 1.5, ≤ 4°) / `0x00B56AF0` /
+                // `0x00B56C50` (sides, ≤ 2°): turn on flag 0; at the end
+                // `SetWait`, the after-turn attack, a run or a run-to.
                 let i = (a - action::TURN[0]) as usize;
                 if self.step == 0 {
                     let sp = self.rng.float(0.8, 1.2);
                     self.play(table::TURN[i], 8.0 / 60.0, sp);
+                    self.root_scale(if i == 0 { 1.5 } else { 1.0 });
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
-                }
-                if self.flag(0) {
-                    self.turn(0.2, 0.1f32.to_radians(), 4f32.to_radians());
-                }
-            }
-            a if action::STEP.contains(&a) => {
-                let i = (a - action::STEP[0]) as usize;
-                if self.step == 0 {
-                    let sp = self.rng.float(0.8, 1.2);
-                    self.play(table::STEP[i], 2.0 / 60.0, sp);
-                    self.step = 1;
-                } else if self.finished() || self.flag(0xF) {
-                    self.set_wait();
-                    self.after_move_attack(input);
-                }
-                self.turn(0.2, 0.1f32.to_radians(), 10f32.to_radians());
-            }
-            action::RIFLE_WAIT | action::RPG_WAIT => self.gun_wait(input, out),
-            a if action::RIFLE_WALK.contains(&a) => {
-                // "ASS WALK" (`0x00B2AC70`): side walk for 1–3 s while the
-                // burst logic keeps firing.
-                if self.step == 0 {
-                    let i = (a - action::RIFLE_WALK[0]) as usize;
-                    self.play_aim(gun::RIFLE_WALK[i], gun::RIFLE_WALK_AIM[0], gun::RIFLE_WALK_AIM[1], 0.3, 1.0);
-                    self.timer = self.rng.int(1, 3) as f32 * 60.0;
-                    self.step = 1;
-                } else {
-                    self.timer -= dt;
-                    if self.timer < 0.0 {
-                        self.set_wait();
+                    if self.turn_attack(input, out) {
+                        return;
+                    }
+                    if i == 0 && t.dist2 > 64.0 && t.abs_rel_yaw < 30f32.to_radians() && self.rng.int(0, 1) != 0 {
+                        self.request(action::RUN);
+                        return;
+                    }
+                    if self.searching() && !self.visible() && t.dist2 > 12.25 {
+                        self.request(action::RUN_TO);
+                        return;
                     }
                 }
-                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
-                self.burst(input, out);
+                if self.flag(0) {
+                    self.turn(0.2, 0.1f32.to_radians(), if i == 0 { 4f32 } else { 2f32 }.to_radians());
+                }
+            }
+            a if action::STEP.contains(&a) || action::BACK_STEP.contains(&a) => {
+                // Steps `0x00B5D750` (root × 1.5, speed 0.8..1.2),
+                // `0x00B56FF0` / `0x00B57160`; back steps `0x00B572D0` /
+                // `0x00B573E0` (≤ 1°). Flag 0: the step attack; flag 15 or
+                // the end: `SetWait`; after the first step a run.
+                let back = action::BACK_STEP.contains(&a);
+                if self.step == 0 {
+                    let (id, sp, rs) = if back {
+                        (table::BACK_STEP[(a - action::BACK_STEP[0]) as usize], 1.0, 1.0)
+                    } else if a == action::STEP[0] {
+                        (table::STEP[0], self.rng.float(0.8, 1.2), 1.5)
+                    } else {
+                        (table::STEP[(a - action::STEP[0]) as usize], 1.0, 1.0)
+                    };
+                    self.play(id, 2.0 / 60.0, sp);
+                    self.root_scale(rs);
+                    self.step = 1;
+                } else {
+                    if !back && self.flag(0) {
+                        self.step_attack(input, out);
+                    }
+                    if !back && self.flag(0xF) {
+                        self.set_wait();
+                    }
+                    if self.finished() {
+                        self.set_wait();
+                        if self.step_attack(input, out) {
+                            return;
+                        }
+                        if a == action::STEP[0] && t.dist2 > 64.0 && t.abs_rel_yaw < 30f32.to_radians() && self.rng.int(0, 1) != 0 {
+                            self.request(action::RUN);
+                            return;
+                        }
+                    }
+                }
+                if back {
+                    self.turn(0.1, 0.1f32.to_radians(), 1f32.to_radians());
+                } else {
+                    self.turn(0.2, 0.1f32.to_radians(), 10f32.to_radians());
+                }
+            }
+            action::RIFLE_WAIT | action::RPG_WAIT => {
+                // "ASS WAIT" `0x00B2AB60` / "RPG WAIT" `0x00B2AFC0`: the
+                // aim blend node, `+0x920` = (1..3 + 1) s; no turn (the
+                // thinks turn by the turn actions).
+                if self.step == 0 {
+                    let [m, c, p] = if self.action == action::RIFLE_WAIT { gun::RIFLE_WAIT } else { gun::RPG_WAIT };
+                    self.play_aim(c, m, p, 8.0 / 60.0, 1.0);
+                    self.timer = (self.rng.int(1, 3) as f32 + 1.0) * 60.0;
+                    self.timer2 = 0.0;
+                    self.step = 1;
+                }
+            }
+            a if a == action::RIFLE_WALK_FWD || a == action::RIFLE_WALK_BACK || action::RIFLE_WALK.contains(&a) || action::RPG_WALK.contains(&a) => {
+                // "ASS WALK" `0x00B2AC70` / "RPG WALK" `0x00B2B0D0`: the
+                // walk unit between the aim's −1 / +1 units, blend 16
+                // frames, `+0x920` = 1..3 s (read by nothing here); turning
+                // to the target in sight (rifle 0.1, 0.1°..5°; RPG 0.1,
+                // 0.01°..0.5°). Their thinks end them.
+                let rpg = action::RPG_WALK.contains(&a);
+                if self.step == 0 {
+                    let blend = 16.0 / 60.0;
+                    if rpg {
+                        let i = (a - action::RPG_WALK[0]) as usize;
+                        self.play_aim(gun::RPG_WALK[i], gun::RPG_WALK_AIM[0], gun::RPG_WALK_AIM[1], blend, 1.0);
+                    } else {
+                        let i = (a - action::RIFLE_WALK_FWD) as usize;
+                        if !rpg {
+                            let _ = self.rng.int(3, 6);
+                        }
+                        self.play_aim(gun::RIFLE_WALK_ALL[i], gun::RIFLE_WALK_AIM[0], gun::RIFLE_WALK_AIM[1], blend, 1.0);
+                    }
+                    self.timer = self.rng.int(1, 3) as f32 * 60.0;
+                    self.timer2 = 0.0;
+                    self.step = 1;
+                }
+                if t.present {
+                    if rpg {
+                        self.turn(0.1, 0.01f32.to_radians(), 0.5f32.to_radians());
+                    } else {
+                        self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+                    }
+                }
+            }
+            a if action::RIFLE_TURN.contains(&a) || action::RPG_TURN.contains(&a) => {
+                // `0x00B46500` / `0x00B472D0`: the turn unit, the burst
+                // reset, back to the wait at its end; on flag 0 turning
+                // (0.1, 0.1°..1.5°).
+                let rpg = action::RPG_TURN.contains(&a);
+                if self.step == 0 {
+                    let id = if rpg { gun::RPG_TURN[(a - action::RPG_TURN[0]) as usize] } else { gun::RIFLE_TURN[(a - action::RIFLE_TURN[0]) as usize] };
+                    self.play(id, 8.0 / 60.0, 1.0);
+                    self.aim = 0.0;
+                    self.fire_state = 0;
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(if rpg { action::RPG_WAIT } else { action::RIFLE_WAIT });
+                }
+                if t.present && self.flag(0) {
+                    self.turn(0.1, 0.1f32.to_radians(), 1.5f32.to_radians());
+                }
             }
             action::RIFLE_RUN | action::RPG_RUN => {
-                // `0x00B2AE30` / `0x00B2B270`: run until within 15 m.
+                // `0x00B2AE30` / `0x00B2B270`: the run (`0x4D` / `0x121`),
+                // blend 10 frames; its think ends it.
                 if self.step == 0 {
                     let id = if self.action == action::RIFLE_RUN { gun::RIFLE_RUN } else { gun::RPG_RUN };
                     self.play(id, 1.0 / 6.0, 1.0);
                     self.step = 1;
-                } else if t.dist2 < 225.0 {
-                    self.set_wait();
                 }
-                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+                if t.present {
+                    self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+                }
             }
             action::RIFLE_RELOAD | action::RPG_RELOAD => {
-                // DEVIATION: the reload motions are not identified; the
-                // soldier holds its wait pose for 1–3 s (`0x00B47610`:
-                // `(random 0..2 + 1) · 60` frames) and refills.
+                // `0x00B46AB0` / `0x00B47AE0`: own cooldown 120 frames (240
+                // with `SetFlag` 0x40), the fire delay `+0x19DC` = param
+                // `0x92` + rand `0x93` s (in a ninja run `0x97` / `0x98`;
+                // RPG `0x94` / `0x95`), every frame; the magazine refilled
+                // (param `0x9B`, `0x9C` in a ninja run; the RPG its maximum)
+                // and the reload motion; its end → the wait.
+                let rpg = self.action == action::RPG_RELOAD;
+                self.attack_cooldown = if self.set_flag & 0x40 != 0 { 240.0 } else { 120.0 };
+                let (a_id, b_id) = match (rpg, t.ninja_run) {
+                    (true, _) => (0x94, 0x95),
+                    (false, true) => (0x97, 0x98),
+                    (false, false) => (0x92, 0x93),
+                };
+                self.fire_delay = param_float(&self.params, a_id) * 60.0 + self.rng.float(0.0, param_float(&self.params, b_id)) * 60.0;
                 if self.step == 0 {
-                    self.timer = self.rng.int(1, 3) as f32 * 60.0;
+                    self.play(if rpg { gun::RPG_RELOAD } else { gun::RIFLE_RELOAD }, 8.0 / 60.0, 1.0);
+                    self.ammo = if rpg { 1 } else { self.magazine_for(t.ninja_run) };
+                    self.fire_state = 0;
                     self.step = 1;
-                } else {
-                    self.timer -= dt;
-                    if self.timer < 0.0 {
-                        self.ammo = if self.gun() == Some(ShotKind::Rocket) { 1 } else { self.magazine() };
-                        self.set_wait();
-                    }
+                } else if self.finished() {
+                    self.request(if rpg { action::RPG_WAIT } else { action::RIFLE_WAIT });
                 }
             }
             action::RPG_FIRE => self.rpg_fire(input, out),
             action::LIMB_CUT => self.limb_cut(),
-            action::SLASH | action::SLASH_2 | action::TURN_SLASH | action::JUMP_SLASH | action::COMBO => self.attack(input, out),
+            action::SLASH | action::SLASH_2 | action::TURN_SLASH | action::JUMP_SLASH | action::COMBO | action::SLASH_3 | action::RUN_SLASH => self.attack(input, out),
             action::HIT_LIGHT | action::HIT_HEAVY | action::PARRIED => self.hit_reaction(input),
+            action::HIT_LIGHT_2 => {
+                // `0x00B3DDB0`: `0x1CD` / `0x1CE`, speed 0.6..1.2 (a 0.6..1
+                // draw for its 4th argument); at the end the own cooldown and
+                // `SetWait`. Its frame-10 counter `0x00B3CA50` is `em0150`'s.
+                if self.step == 0 {
+                    let id = if self.rng.int(0, 1) == 0 { 0x1CD } else { 0x1CE };
+                    let sp = self.rng.float(0.6, 1.2);
+                    let _ = self.rng.float(0.6, 1.0);
+                    self.play(id, 0.0, sp);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.arm_attack_cooldown();
+                    self.set_wait();
+                }
+            }
             action::STUN | action::STUN_HIT | action::STUN_AGAIN => self.stun(),
             action::KNOCKDOWN => self.knockdown(),
             action::DEATH => self.death(out),
@@ -923,175 +1267,559 @@ impl Soldier {
         self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
     }
 
-    /// The blade soldier's brain (`Em0010_thinkBlade` `0x00B54DB0`), run in
-    /// the combat wait.
-    fn think_blade(&mut self, input: &TickIn, _out: &mut TickOut) {
-        let t = &input.target;
-        // Attack: within 5 m (25 = 5²) with the attack token.
-        if self.can_attack(input) && self.weapons[0] == 1 && t.dist2 < 25.0 && input.global_cooldown <= 0.0 {
-            self.request(action::JUMP_SLASH);
-            if t.dist2 < 12.25 {
-                self.request(action::COMBO);
-            }
-            if t.dist2 < 4.0 {
-                self.request(action::SLASH);
-            }
-            if t.dist2 < 6.25 {
-                if t.abs_rel_yaw > 60f32.to_radians() {
-                    self.request(action::SLASH_2);
+    /// The blade's think by action (`0x00B5D0A0`): `0xE` → `0x00B54DB0`,
+    /// `0x10` / `0x11` → `0x00B55850` / `0x00B55C60`, `0x12` → `0x00B56070`,
+    /// `0x13` → `0x00B56420`, `0x14` → `0x00B567C0`. The others (`0xF`,
+    /// `0xA`, `0xB`, 4) are not R-00's blade fight.
+    ///
+    /// Not modelled (no R-00 counterpart in the port): grenades
+    /// (`0x00B34DA0` → `0x19`), navigation links (`0x00B2EA70` /
+    /// `0x00B2E920` / `0x00B2E9B0` → `0x12000x`, `0x00AC4D60` → `0x26` /
+    /// `0x27`), the comrade slots (`0x00B52C90` → `0x10008`, `0x00B529E0`
+    /// → `0xA0021`, `0x00B52B60` → `0x1000C`), the weapon switch
+    /// `0x00B3AD10` and the `+0xDDA` bit 0 mode; `+0xDD4` bit 22 is set
+    /// every frame (`0x00B3FF10`) and taken as always set.
+    fn think(&mut self, input: &TickIn, out: &mut TickOut) {
+        match self.action {
+            action::COMBAT_WAIT => self.think_blade(input, out),
+            a if a == action::STRAFE[0] => self.think_strafe(input, out, ROOM_NX),
+            a if a == action::STRAFE[1] => self.think_strafe(input, out, ROOM_PX),
+            a if a == action::STRAFE[2] => self.think_back(input, out),
+            action::RUN => self.think_run(input, out),
+            action::RUN_TO => {
+                // `0x00B567C0`: blocked → a side strafe.
+                if self.step != 0 && self.blocked {
+                    self.blocked = false;
+                    let a = if self.rng.int(0, 1) != 0 { action::STRAFE[0] } else { action::STRAFE[1] };
+                    self.request(a);
                 }
-                if t.abs_rel_yaw > 120f32.to_radians() {
-                    self.request(action::TURN_SLASH);
-                }
             }
+            _ => {}
+        }
+    }
+
+    /// The slashes by distance (the last request wins): jump slash, combo
+    /// under 3.5 m (`0x00B54DB0`; the strafes: slash under 2 m), the turning
+    /// slashes under 2.5 m.
+    fn attack_choice(&mut self, t: &TargetInfo, out: &mut TickOut, combo: bool) {
+        self.request(action::JUMP_SLASH);
+        if combo && t.dist2 < 12.25 {
+            self.request(action::COMBO);
+        }
+        out.arm_cooldown = Some(self.attack_interval);
+        if t.dist2 < 4.0 {
+            self.request(action::SLASH);
+            if !combo && t.abs_rel_yaw > 120f32.to_radians() {
+                self.request(action::TURN_SLASH);
+            }
+        }
+        if t.dist2 < 6.25 {
+            if t.abs_rel_yaw > 60f32.to_radians() {
+                self.request(action::SLASH_2);
+            }
+            if t.abs_rel_yaw > 120f32.to_radians() {
+                self.request(action::TURN_SLASH);
+            }
+        }
+    }
+
+    /// Hit while in sight: a step away, then (faced) a back step.
+    /// DEVIATION: the 1-in-4 idle `0x110001` (map `+0x199A`, not in our
+    /// table) is not requested; the draw is kept.
+    fn step_away(&mut self, t: &TargetInfo) {
+        let i = self.rng.int(0, 2) as usize;
+        self.request(action::STEP[i]);
+        if self.faced(t) {
+            let j = self.rng.int(0, 1) as usize;
+            self.request(action::BACK_STEP[j]);
+            let _ = self.rng.int(0, 3);
+        }
+    }
+
+    /// The combat wait's think (`Em0010_thinkBlade` `0x00B54DB0`).
+    fn think_blade(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        if self.step == 0 || !t.present {
             return;
         }
-        let in_battle = self.caution == Caution::Battle;
-        // Strafe around the target within 6 m.
-        if t.dist2 <= 36.0 && in_battle && self.timer < 0.0 {
-            let i = if self.rng.int(0, 1) == 0 { 1 } else { 0 };
-            self.request(action::STRAFE[i]);
-            return;
+        let deg = |d: f32| d.to_radians();
+        if self.blocked {
+            match self.rng.int(0, 100) % 3 {
+                0 if self.room[ROOM_BACK] => return self.request(action::STRAFE[2]),
+                1 if self.room[ROOM_NX] => return self.request(action::STRAFE[0]),
+                2 if self.room[ROOM_PX] => return self.request(action::STRAFE[1]),
+                _ => {}
+            }
         }
-        // Too close: step back.
-        if t.dist2 <= 4.0 {
+        // Lost from sight while searching: run to it.
+        if self.searching() && self.wait_left < 0.0 && t.dist2 > 12.25 && !self.visible() {
+            return self.request(action::RUN_TO);
+        }
+        if self.can_attack(input) && t.dist2 < 25.0 {
+            return self.attack_choice(&t, out, true);
+        }
+        if t.dist2 <= 36.0 && self.visible() {
+            if self.rng.int(0, 1) == 0 {
+                if self.room[ROOM_PX] {
+                    self.request(action::STRAFE[1]);
+                }
+            } else if self.room[ROOM_NX] {
+                self.request(action::STRAFE[0]);
+            }
+        }
+        if !self.no_jump() && t.dist2 <= 4.0 {
             let i = self.rng.int(0, 2) as usize;
             self.request(action::STEP[i]);
+        }
+        if self.visible() && ((t.dist2 > 36.0 && t.abs_rel_yaw < deg(30.0)) || (t.dist2 > 100.0 && t.abs_rel_yaw < deg(45.0))) {
+            return self.request(action::RUN);
+        }
+        if t.rel_yaw > deg(45.0) {
+            return self.request(action::TURN[2]);
+        }
+        if t.rel_yaw < deg(-45.0) {
+            return self.request(action::TURN[1]);
+        }
+        if t.attacking_me && self.visible() {
+            return self.step_away(&t);
+        }
+        if self.timer < 0.0 || !self.visible() {
+            if self.rng.int(0, 1) == 0 {
+                if self.room[ROOM_PX] {
+                    return self.request(action::STRAFE[1]);
+                }
+            } else if self.room[ROOM_NX] {
+                return self.request(action::STRAFE[0]);
+            }
+        }
+        if self.timer2 >= 120.0 {
+            self.timer2 = 0.0;
+        }
+    }
+
+    /// The side strafes' think (`0x00B55850` / `0x00B55C60`): no room on
+    /// that side → `SetWait`; lost from sight → run to it; the attack
+    /// within 6 m; hit → step away; unseen for a second → a step.
+    fn think_strafe(&mut self, input: &TickIn, out: &mut TickOut, room: usize) {
+        let t = input.target;
+        let dt = input.time;
+        if self.step != 0 {
+            if !self.room[room] {
+                return self.set_wait();
+            }
+            if t.present {
+                if self.searching() && !self.visible() && self.wait_left < 0.0 && t.dist2 > 12.25 {
+                    return self.request(action::RUN_TO);
+                }
+                if self.can_attack(input) && t.dist2 < 36.0 {
+                    return self.attack_choice(&t, out, false);
+                }
+                if t.attacking_me && self.visible() {
+                    return self.step_away(&t);
+                }
+                if self.visible() {
+                    self.timer2 = (self.timer2 - dt).max(0.0);
+                } else {
+                    self.timer2 += dt;
+                    if self.timer2 > 60.0 {
+                        if self.rng.int(0, 1) != 0 && self.room[ROOM_NX] {
+                            self.request(action::STEP[1]);
+                        } else if self.room[ROOM_PX] {
+                            self.request(action::STEP[2]);
+                        }
+                    }
+                }
+            }
+        }
+        if self.step != 0 && t.dist2 > 100.0 && !self.blocked {
+            self.set_wait();
+        }
+    }
+
+    /// The back strafe's think (`0x00B56070`): as the side ones with the
+    /// attack within 5 m, back to the wait beyond 5 m; faced in sight at
+    /// 2.5..4.5 m within 45° → the slash `0x10008`.
+    fn think_back(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        if self.step != 0 {
+            if !self.room[ROOM_BACK] {
+                return self.set_wait();
+            }
+            if t.present {
+                if self.searching() && !self.visible() && self.wait_left < 0.0 && t.dist2 > 12.25 {
+                    return self.request(action::RUN_TO);
+                }
+                if self.can_attack(input) && t.dist2 < 25.0 {
+                    return self.attack_choice(&t, out, false);
+                }
+                if t.attacking_me && self.visible() {
+                    return self.step_away(&t);
+                }
+            }
+            if t.dist2 > 25.0 && !self.blocked {
+                return self.set_wait();
+            }
+        }
+        if self.visible() && self.faced(&t) && t.dist2 < 20.25 && t.dist2 > 6.25 && t.abs_rel_yaw < 45f32.to_radians() {
+            self.request(action::SLASH_3);
+        }
+    }
+
+    /// The run's think (`0x00B56420`): the running slash (`0x10009`, 1 in
+    /// 2 within 5 m), else by the run's roll `+0x940` a jump slash under
+    /// 4 m (roll 1) or the combo under 2.5 m; lost from sight for half a
+    /// second → a side strafe; blocked → a side strafe; back to the wait in
+    /// sight within 3.5 m and 80°. The search stack's top 2 stops it.
+    fn think_run(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        let dt = input.time;
+        if self.caution_mgr.search.top() == Some(2) {
             return;
         }
-        // Far: run at it.
-        if (t.dist2 > 36.0 && t.abs_rel_yaw < 30f32.to_radians() && in_battle) || (t.dist2 > 100.0 && t.abs_rel_yaw < 45f32.to_radians() && in_battle) {
-            self.request(action::RUN);
-            return;
-        }
-        // Being attacked: step away (`+0x13C4`).
-        if t.attacking_me && in_battle && self.rng.int(0, 2) == 0 {
-            let i = self.rng.int(0, 2) as usize;
-            self.request(action::STEP[i]);
-            return;
-        }
-        // Facing away: turn (the turn actions by the side).
-        if t.abs_rel_yaw > 45f32.to_radians() && self.timer2 > 30.0 {
-            let a = if t.rel_yaw > 125f32.to_radians() || t.rel_yaw < -125f32.to_radians() {
-                action::TURN[0]
-            } else if t.rel_yaw > 0.0 {
-                action::TURN[2]
+        if self.step != 0 {
+            if t.present && self.can_attack(input) {
+                let odd = self.rng.int(0, 100) & 1 != 0;
+                let a = if t.dist2 < 25.0 && odd {
+                    Some(action::RUN_SLASH)
+                } else if self.run_roll == 1 {
+                    (t.dist2 < 16.0).then_some(action::JUMP_SLASH)
+                } else {
+                    (t.dist2 < 6.25).then_some(action::COMBO)
+                };
+                if let Some(a) = a {
+                    self.request(a);
+                    out.arm_cooldown = Some(self.attack_interval);
+                    return;
+                }
+            }
+            if !self.visible() {
+                self.timer2 += dt;
+                if self.timer2 > 30.0 {
+                    let a = if self.rng.int(0, 1) == 0 { action::STRAFE[1] } else { action::STRAFE[0] };
+                    self.request(a);
+                }
             } else {
-                action::TURN[1]
-            };
-            self.request(a);
-        }
-    }
-
-    /// After a move (`0x00B56940` / `0x00B56DB0`): within 5 m and 30°, 1 in 4
-    /// an attack.
-    fn after_move_attack(&mut self, input: &TickIn) {
-        let t = &input.target;
-        if self.weapons[0] == 1 && t.dist2 < 25.0 && t.abs_rel_yaw < 30f32.to_radians() && self.can_attack(input) && input.global_cooldown <= 0.0 && self.rng.int(0, 3) == 0 {
-            self.request(action::JUMP_SLASH);
-            if t.dist2 < 9.0 {
-                self.request(action::COMBO);
+                self.timer2 = (self.timer2 - dt).max(0.0);
+            }
+            if self.blocked {
+                self.blocked = false;
+                let a = if self.rng.int(0, 1) == 0 { action::STRAFE[1] } else { action::STRAFE[0] };
+                return self.request(a);
             }
         }
+        if self.visible() && t.dist2 < 12.25 && t.abs_rel_yaw < 80f32.to_radians() {
+            self.set_wait();
+        }
     }
 
-    /// May fire (`0x00B30D00`: in battle with the attack token, the own
-    /// cooldown over; *inferred*: and a clear line to the target).
-    fn can_shoot(&self, input: &TickIn) -> bool {
+    /// After a turn (`0x00B56940`): 1 in 4 within 5 m on screen a jump
+    /// slash, plus the combo under 3 m (`+0xDDC` = 0: the soldiers of R-00).
+    fn turn_attack(&mut self, input: &TickIn, out: &mut TickOut) -> bool {
         let t = &input.target;
-        if !t.present || self.caution != Caution::Battle || self.attack_cooldown > 0.0 || t.dist2 > 1600.0 {
+        if self.no_jump() || self.weapons[0] != 1 || !t.present || t.dist2 >= 25.0 {
             return false;
         }
-        let from = self.body.pos + Vec3::Y * 1.4;
-        let to = t.pos + Vec3::Y * 1.2;
-        let d = to - from;
-        input.world.raycast(from, d.normalize_or_zero(), d.length()).is_none()
+        if self.rng.int(0, 3) != 0 {
+            return false;
+        }
+        self.request(action::JUMP_SLASH);
+        if t.dist2 < 9.0 {
+            self.request(action::COMBO);
+        }
+        out.arm_cooldown = Some(self.attack_interval);
+        true
     }
 
-    /// The gun waits (`0x00B2AB60` rifle, `0x00B2AFC0` RPG): the stance for
-    /// 2–4 s; the thinks `0x00B57760` / `0x00B57F20` (simplified: run up
-    /// beyond 30 m, side walks within 8 m, the burst / the rocket).
-    fn gun_wait(&mut self, input: &TickIn, out: &mut TickOut) {
-        let t = input.target;
-        let rifle = self.action == action::RIFLE_WAIT;
-        if self.step == 0 {
-            let [m, c, p] = if rifle { gun::RIFLE_WAIT } else { gun::RPG_WAIT };
-            self.play_aim(c, m, p, 8.0 / 60.0, 1.0);
-            self.timer = (self.rng.int(1, 3) as f32 + 1.0) * 60.0;
-            self.step = 1;
-            return;
+    /// During / after a step (`0x00B56DB0`): the same draw within 30°, but
+    /// the slash needs `+0xDDC` bit 0x80 or 0x20, which R-00's soldiers do
+    /// not have (`SetType` 0xC / 0xD set them): the draw only.
+    fn step_attack(&mut self, input: &TickIn, _out: &mut TickOut) -> bool {
+        let t = &input.target;
+        if self.no_jump() || self.weapons[0] != 1 || !t.present || t.dist2 >= 25.0 || t.abs_rel_yaw >= 30f32.to_radians() {
+            return false;
         }
-        self.timer -= input.time;
-        if !t.present || self.caution != Caution::Battle {
-            return;
-        }
-        self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
-        if t.dist2 > 900.0 {
-            self.request(if rifle { action::RIFLE_RUN } else { action::RPG_RUN });
-            return;
-        }
-        if rifle {
-            if t.dist2 <= 64.0 && t.abs_rel_yaw < 60f32.to_radians() && self.timer < 0.0 && self.rng.int(0, 2) == 0 {
-                let i = self.rng.int(0, 1) as usize;
-                self.request(action::RIFLE_WALK[i]);
-                return;
-            }
-            self.burst(input, out);
-        } else if self.can_shoot(input) && t.abs_rel_yaw < 30f32.to_radians() && self.ammo > 0 {
-            self.request(action::RPG_FIRE);
-        }
+        let _ = self.rng.int(0, 3);
+        false
     }
 
-    /// The rifle's burst (`0x00B46D20`): the first round after param `0x8E`
-    /// plus random up to `0x8F` frames, then one every 6 frames
-    /// (`0x0163D2F8`) until the magazine is empty, then the reload `0x2000E`.
-    fn burst(&mut self, input: &TickIn, out: &mut TickOut) {
-        if !self.can_shoot(input) || input.target.abs_rel_yaw > 45f32.to_radians() {
-            return;
-        }
-        if self.fire_timer <= -1000.0 || self.fire_timer == 0.0 && self.ammo == self.magazine() {
-            self.fire_timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
-        }
-        self.fire_timer -= input.time;
-        if self.fire_timer <= 0.0 && self.ammo > 0 {
-            out.shots.push(ShotKind::Rifle);
-            self.ammo -= 1;
-            self.fire_timer = 6.0;
-        }
-        if self.ammo <= 0 && self.fire_timer <= 0.0 {
-            self.fire_timer = -1000.0;
-            self.attack_cooldown = (self.rng.int(0, 2) + 1) as f32 * 60.0;
-            self.request(action::RIFLE_RELOAD);
-        }
-    }
-
-    /// "RPG FIRE" (`0x00B477B0`): the warning line, aim for param `0x8E` +
-    /// random up to `0x8F` frames, fire (`0x00B38500`: the rocket from the
-    /// launcher's muzzle at the target, damage param `0x7D`), reload.
-    fn rpg_fire(&mut self, input: &TickIn, out: &mut TickOut) {
+    /// `0xB` (`0x00B29A70`): the idle `4`, 1 in 3 `5`, 1 in 50 one of
+    /// `7` / `8` / `9`, the rifle's `0x30`; `+0x920` = 10, `+0x924` =
+    /// 3..6 s (1 in 4: 1..1.5 s); replayed when it ends. The rifle's second
+    /// idle (`0x2E3` / `0x2E5`, 1 in 20 `0x2E4`) after `+0x924`.
+    fn wait_no_weapon(&mut self, dt: f32) {
         match self.step {
             0 => {
-                out.sounds.push((0.0, "em0010_vo_line_caution_rpg".into()));
-                self.timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
+                let mut id = 4;
+                if self.rng.int(0, 100) % 3 == 0 {
+                    id = 5;
+                }
+                if self.rng.int(0, 1000) % 50 == 0 {
+                    id = [7, 8, 9][self.rng.int(0, 2) as usize];
+                }
+                if self.weapons[0] == 2 {
+                    id = 0x30;
+                }
+                self.play(id, 1.0 / 6.0, 1.0);
                 self.step = 1;
+                self.timer = 10.0;
+                self.timer2 = self.rng.int(0, 3) as f32 * 60.0 + 180.0;
+                if self.rng.int(0, 3) == 2 {
+                    self.timer2 = self.rng.int(0, 30) as f32 + 60.0;
+                }
             }
             1 => {
-                self.timer -= input.time;
-                self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
-                if self.timer <= 0.0 && input.target.present {
-                    out.shots.push(ShotKind::Rocket);
-                    self.ammo -= 1;
-                    self.timer = 30.0;
+                if self.weapons[0] != 2 || self.timer2 > 0.0 {
+                    if self.finished() {
+                        self.step = 0;
+                    }
+                } else {
                     self.step = 2;
                 }
             }
+            2 => {
+                let mut id = [0x2E3, 0x2E5][self.rng.int(0, 1) as usize];
+                if self.rng.int(0, 100) % 20 == 0 {
+                    id = 0x2E4;
+                }
+                self.play(id, 1.0 / 6.0, 1.0);
+                self.step = 3;
+            }
             _ => {
-                self.timer -= input.time;
-                if self.timer <= 0.0 {
-                    self.attack_cooldown = (self.rng.int(0, 2) + 1) as f32 * 60.0;
-                    self.request(action::RPG_RELOAD);
+                if self.finished() {
+                    self.step = 0;
                 }
             }
+        }
+        if self.timer > 0.0 {
+            self.timer -= dt;
+        }
+        if self.timer2 > 0.0 {
+            self.timer2 -= dt;
+        }
+    }
+
+    /// `+0x196C` (`0x00B34080`, the update's line-of-fire cast toward the
+    /// target): another enemy in the way. DEVIATION (*inferred*): the cast's
+    /// shape is taken as a 0.5 m sphere from 1.2 m up to the target's 1.2 m,
+    /// against the other enemies' feet-to-1.8 m bodies.
+    fn line_of_fire_blocked(&self, input: &TickIn) -> bool {
+        let t = &input.target;
+        if !t.present {
+            return false;
+        }
+        let a = self.body.pos + Vec3::Y * 1.2;
+        let b = t.pos + Vec3::Y * 1.2;
+        input.others.iter().any(|&o| crate::combat::segment_distance2(a, b, o, o + Vec3::Y * 1.8) < 0.5 * 0.5)
+    }
+
+    /// May fire (`0x00B30D00`): the target in sight, the fire delay
+    /// `+0x19DC` over, `+0xBE8` clear, no enemy in the line of fire; when
+    /// not, the burst resets (`+0xFC0` = 0). The global flags
+    /// (`DAT_01BEA060`) and the player test `0x00AC8410` (Raiden's
+    /// `+2000` object) are not modelled.
+    fn can_shoot(&mut self) -> bool {
+        let ok = self.visible() && self.fire_delay <= 0.0 && !self.no_jump() && !self.line_blocked;
+        if !ok {
+            self.fire_state = 0;
+        }
+        ok
+    }
+
+    /// The magazine (`0x9B`, or `0x9C` while the target is in a ninja run).
+    fn magazine_for(&self, ninja_run: bool) -> i32 {
+        if ninja_run {
+            param_int(&self.params, 0x9C, 4).max(1)
+        } else {
+            self.magazine()
+        }
+    }
+
+    /// The gun thinks by action (`0x00B5D990` rifle / `0x00B5DD90` RPG):
+    /// the waits `0x00B57760` / `0x00B57F20`, the walks `0x00B51D50` /
+    /// `0x00B47100`, the runs `0x00B57C10` / `0x00B583C0`, the RPG's fire
+    /// `0x00B47610`. Not modelled: patrol paths (`+0xB08`, caution 1), the
+    /// lost weapon `0x23`, navigation links, the comrade slot `0x1000C`, the
+    /// blade switch `0x2000A` (`SetType` 6 / 7) and the weapon switch
+    /// `0x00B3AD10`; `+0xDD8` flags taken as clear, `+0xDD4` bit 22 as set.
+    fn think_gun(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        let rpg = self.gun() == Some(ShotKind::Rocket);
+        let (wait, walk, run, turn) = if rpg { (action::RPG_WAIT, &action::RPG_WALK, action::RPG_RUN, &action::RPG_TURN) } else { (action::RIFLE_WAIT, &[action::RIFLE_WALK_FWD, action::RIFLE_WALK_BACK, action::RIFLE_WALK[0], action::RIFLE_WALK[1]], action::RIFLE_RUN, &action::RIFLE_TURN) };
+        let deg = |d: f32| d.to_radians();
+        let a = self.action;
+        if a == wait {
+            if self.step == 0 || !t.present {
+                return;
+            }
+            if self.can_shoot() {
+                if rpg {
+                    return self.request(action::RPG_FIRE);
+                }
+                if self.burst(input, out) {
+                    return;
+                }
+            }
+            if (t.dist2 <= 64.0 && t.abs_rel_yaw < deg(80.0)) || self.line_blocked {
+                if !self.line_blocked {
+                    if self.room[ROOM_BACK] && self.rng.int(0, 2) == 0 {
+                        return self.request(walk[1]);
+                    }
+                } else {
+                    self.walk_left = self.rng.float(1.0, 2.0) * 60.0;
+                }
+                if self.room[ROOM_NX] && self.rng.int(0, 2) == 0 {
+                    return self.request(walk[3]);
+                }
+                if self.room[ROOM_PX] && self.rng.int(0, 2) == 0 {
+                    return self.request(walk[2]);
+                }
+            }
+            // `+0x20008` / `+0x30008` are tested after ±60° and never
+            // reached (the exe's order).
+            if t.rel_yaw > deg(60.0) {
+                return self.request(turn[0]);
+            }
+            if t.rel_yaw < deg(-60.0) {
+                return self.request(turn[1]);
+            }
+            if rpg {
+                if !self.visible() && t.dist2 <= 2500.0 {
+                    self.request(run);
+                }
+            } else if t.dist2 > 36.0 && ((!self.visible() && t.dist2 <= 2500.0) || (self.visible() && t.dist2 > 900.0)) {
+                self.request(run);
+            }
+        } else if walk.contains(&a) {
+            if self.step == 0 {
+                return;
+            }
+            if self.can_shoot() {
+                if rpg {
+                    return self.request(action::RPG_FIRE);
+                }
+                if self.burst(input, out) {
+                    return;
+                }
+            }
+            if !rpg && t.dist2 > 49.0 && !self.blocked && ((!self.visible() && t.dist2 <= 1600.0) || (self.visible() && t.dist2 > 900.0)) {
+                self.request(run);
+            }
+            if self.walk_left > 0.0 {
+                self.walk_left -= input.time;
+            }
+            let no_room = (a == walk[1] && !self.room[ROOM_BACK]) || (a == walk[3] && !self.room[ROOM_NX]) || (a == walk[2] && !self.room[ROOM_PX]);
+            if (self.walk_left <= 0.0 && t.dist2 > 100.0) || no_room {
+                self.request(wait);
+            }
+        } else if a == run {
+            if self.caution_mgr.search.top() == Some(2) {
+                return;
+            }
+            if self.step != 0 && self.blocked {
+                self.blocked = false;
+                let s = if self.rng.int(0, 1) == 0 { walk[2] } else { walk[3] };
+                return self.request(s);
+            }
+            if (rpg || self.visible()) && t.dist2 <= 36.0 && t.abs_rel_yaw < deg(80.0) {
+                self.set_wait();
+            }
+        } else if a == action::RPG_FIRE && self.step != 0 && self.ammo <= 0 {
+            // `0x00B47610`: out of rockets → the reload.
+            self.attack_cooldown = (self.rng.int(0, 2) + 1) as f32 * 60.0 + if self.set_flag & 0x40 != 0 { 120.0 } else { 0.0 };
+            self.request(action::RPG_RELOAD);
+        }
+    }
+
+    /// The rifle's burst (`0x00B46D20`, states `+0xFC0`): the first round
+    /// after param `0x8E` + rand `0x8F` frames, then one every 6 frames
+    /// (8 after the target's vtable `+0x1FC`, not modelled), facing the
+    /// target; empty → own cooldown 60..180 (+120 with `SetFlag` 0x40),
+    /// the reload `0x2000E` and true. DEVIATION: the shot's partial motion
+    /// `0x325` (layer 2) is not played.
+    fn burst(&mut self, input: &TickIn, out: &mut TickOut) -> bool {
+        let dt = input.time;
+        let mut shared = true;
+        match self.fire_state {
+            0 => {
+                self.fire_timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
+                self.fire_state = 1;
+            }
+            2 | 3 => {
+                self.fire_state = 3;
+                shared = false;
+                self.fire_timer -= dt;
+                if self.fire_timer <= 0.0 && self.ammo > 0 {
+                    out.shots.push(ShotKind::Rifle);
+                    self.ammo -= 1;
+                    self.fire_timer = 8.0;
+                }
+            }
+            _ => {}
+        }
+        if shared {
+            self.fire_timer -= dt;
+            if self.fire_timer <= 0.0 && self.ammo > 0 {
+                out.shots.push(ShotKind::Rifle);
+                self.ammo -= 1;
+                self.fire_timer = 6.0;
+            }
+        }
+        if input.target.present {
+            self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+        }
+        if self.ammo <= 0 && self.fire_timer <= 0.0 {
+            self.attack_cooldown = (self.rng.int(0, 2) + 1) as f32 * 60.0 + if self.set_flag & 0x40 != 0 { 120.0 } else { 0.0 };
+            self.request(action::RIFLE_RELOAD);
+            self.ammo = self.magazine_for(input.target.ninja_run);
+            self.fire_state = 0;
+            return true;
+        }
+        false
+    }
+
+    /// "RPG FIRE" (`0x00B477B0`): the aim blend node, the warning line, the
+    /// rocket after param `0x8E` + rand `0x8F` frames (`0x00B38500` at the
+    /// target), then 60 frames (the think's reload comes first, the
+    /// magazine being empty). DEVIATION: the partial fire motion `0x327` is
+    /// not played.
+    fn rpg_fire(&mut self, input: &TickIn, out: &mut TickOut) {
+        match self.step {
+            0 => {
+                let [m, c, p] = gun::RPG_WAIT;
+                self.play_aim(c, m, p, 8.0 / 60.0, 1.0);
+                let _ = self.rng.int(3, 6);
+                self.timer2 = self.rng.int(1, 3) as f32 * 60.0;
+                self.timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
+                out.sounds.push((0.0, "em0010_vo_line_caution_rpg".into()));
+                self.step = 1;
+                self.rpg_fire_step(input, out);
+            }
+            1 => self.rpg_fire_step(input, out),
+            2 => {
+                self.step = 3;
+                self.timer = 60.0;
+                self.rpg_fire_wait(input);
+            }
+            _ => self.rpg_fire_wait(input),
+        }
+        if input.target.present {
+            self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
+        }
+    }
+
+    fn rpg_fire_step(&mut self, input: &TickIn, out: &mut TickOut) {
+        self.timer -= input.time;
+        if self.timer <= 0.0 && input.target.present {
+            out.shots.push(ShotKind::Rocket);
+            self.ammo -= 1;
+            self.step = 2;
+        }
+    }
+
+    fn rpg_fire_wait(&mut self, input: &TickIn) {
+        self.timer -= input.time;
+        if self.timer <= 0.0 {
+            self.request(action::RPG_RELOAD);
         }
     }
 
@@ -1118,43 +1846,80 @@ impl Soldier {
         }
     }
 
-    /// The slash actions (`0x00B44640`, `0x00B574D0`, `0x00B44850`,
-    /// `0x00B44B20`).
+    /// The slash actions: `0x10000` / `0x10005` (`0x00B44640`), `0x10001`
+    /// (`0x00B574D0`), `0x10002` (`0x00B44850`), `0x10004` (`0x00B44B20`),
+    /// `0x10008` (`0x00B44D10`), `0x10009` (`0x00B308E0`). The first frame
+    /// faces the target and arms the shared cooldown (`0x00C27260`); at the
+    /// end the own cooldown, `SetWait` and the follow-ups within 2.5 m (the
+    /// shared cooldown over): beyond 60° the second slash, beyond 120° the
+    /// turning slash; after the second slash 1 in 4 a jump slash within 6 m
+    /// beyond 90°. The jump slash's root motion is scaled by the distance
+    /// (√d² × 0.2222, 0.2..1.3).
     fn attack(&mut self, input: &TickIn, out: &mut TickOut) {
         let t = &input.target;
+        let a = self.action;
+        // Turn limits on flag 0 (the first frame uses the same rate).
+        let max = match a {
+            action::JUMP_SLASH => 1f32,
+            action::SLASH_3 => 10f32,
+            action::RUN_SLASH => 3f32,
+            _ => 5f32,
+        };
         if self.step == 0 {
-            let (id, blend) = match self.action {
+            let (id, blend) = match a {
                 action::SLASH => (0x1E8, 0.1),
                 action::TURN_SLASH => (0x1F3, 0.1),
                 action::SLASH_2 => (0x1E9, 0.1),
                 action::COMBO => (0x1F0, 0.1),
+                action::SLASH_3 => (table::SLASH_3, 2.0 / 60.0),
+                action::RUN_SLASH => (table::RUN_SLASH, 2.0 / 60.0),
                 _ => (table::JUMP_SLASH, 0.1),
             };
-            // The jump slash's speed follows the distance (√d² · k, clamped).
-            let speed = if self.action == action::JUMP_SLASH && t.present { (t.dist2.sqrt() * 0.25).clamp(0.2, 1.2) } else { 1.0 };
-            self.play(id, blend, speed);
+            self.play(id, blend, 1.0);
+            if a == action::JUMP_SLASH && t.present {
+                self.root_scale((t.dist2.sqrt() * 0.222_222_22).clamp(0.2, 1.3));
+            }
             self.step = 1;
-            out.arm_cooldown = Some(self.attack_interval);
-            // Face the target before the swing.
-            self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
-            return;
-        }
-        // Turn into the target while the turn flag (bit 0) is up.
-        if self.flag(0) {
-            self.turn(0.1, 0.1f32.to_radians(), 5f32.to_radians());
-        }
-        if self.finished() {
-            self.arm_attack_cooldown();
-            self.set_wait();
-            // Follow-ups: behind within 2.5 m → turn slashes.
-            if t.present && t.dist2 < 6.25 && self.can_attack(input) {
-                if t.abs_rel_yaw > 60f32.to_radians() {
-                    self.request(action::SLASH_2);
-                }
-                if t.abs_rel_yaw > 120f32.to_radians() {
-                    self.request(action::TURN_SLASH);
+            if a != action::RUN_SLASH {
+                out.arm_cooldown = Some(self.attack_interval);
+                let first = if a == action::JUMP_SLASH { 10f32 } else { 5f32 };
+                if a != action::SLASH_3 {
+                    self.turn(0.1, 0.1f32.to_radians(), first.to_radians());
                 }
             }
+            return;
+        }
+        let rate = if a == action::SLASH_3 { 0.2 } else { 0.1 };
+        if self.flag(0) || a == action::SLASH_3 {
+            self.turn(rate, 0.1f32.to_radians(), max.to_radians());
+        }
+        if !self.finished() {
+            return;
+        }
+        if a == action::SLASH_3 || a == action::RUN_SLASH {
+            self.set_wait();
+            return;
+        }
+        self.arm_attack_cooldown();
+        self.set_wait();
+        if !t.present || input.global_cooldown > 0.0 || self.weapons[0] != 1 {
+            return;
+        }
+        if a == action::SLASH_2 && self.no_jump() {
+            return;
+        }
+        if t.dist2 < 6.25 {
+            if t.abs_rel_yaw > 60f32.to_radians() {
+                self.request(action::SLASH_2);
+            }
+            if t.abs_rel_yaw > 120f32.to_radians() {
+                self.request(action::TURN_SLASH);
+            }
+        }
+        if a == action::SLASH_2 && t.dist2 < 36.0 && t.abs_rel_yaw > 90f32.to_radians() && self.rng.int(0, 3) == 0 {
+            self.request(action::JUMP_SLASH);
+            // Faced at once (rate 1, up to 180°).
+            self.turn(1.0, 0.1f32.to_radians(), std::f32::consts::PI);
         }
     }
 
@@ -1190,8 +1955,13 @@ impl Soldier {
         } else if heavy {
             self.request(action::HIT_HEAVY);
         } else {
-            self.hits += 1;
+            // `0x00B4DDD0`: `0xA0000`, the count `+0x13D4` up, odd →
+            // `0xA000A`.
             self.request(action::HIT_LIGHT);
+            self.hits += 1;
+            if self.hits & 1 == 1 {
+                self.request(action::HIT_LIGHT_2);
+            }
         }
     }
 
@@ -1327,13 +2097,25 @@ impl Soldier {
             return;
         }
         if self.finished() {
+            // The light / heavy hits (`0x00B50B00` / `0x00B3CC60`) step
+            // away and counter; the parried recoil (`0x00B3CE80`) only
+            // re-arms the cooldown and waits.
+            let was_light = self.action != action::PARRIED;
             self.arm_attack_cooldown();
             self.set_wait();
             // Close and in front: step away (`sVar2 + 0x19`).
             let t = &input.target;
-            if t.present && t.dist2 < 30.25 && t.abs_rel_yaw < 60f32.to_radians() {
+            if was_light && t.present && t.dist2 < 30.25 && t.abs_rel_yaw < 60f32.to_radians() {
                 let i = self.rng.int(0, 2) as usize;
                 self.request(action::STEP[i]);
+            }
+            // The light hit's counter (`0x00B3CB30`): a blade soldier within
+            // 2.5 m, 1 in 2 → the second slash (beyond 120° the turning one).
+            if was_light && !self.no_jump() && matches!(self.weapons[0], 1 | 5 | 6 | 7) && t.present && t.dist2 < 6.25 && self.rng.int(0, 1) != 0 {
+                self.request(action::SLASH_2);
+                if t.abs_rel_yaw > 120f32.to_radians() {
+                    self.request(action::TURN_SLASH);
+                }
             }
         }
     }

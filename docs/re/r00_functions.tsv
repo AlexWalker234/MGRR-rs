@@ -141,7 +141,7 @@
 0x004168F0	not started	
 0x00416910	not started	
 0x00416D50	partial	
-0x00416DB0	not started	
+0x00416DB0	translated	enemies
 0x00416E30	translated	
 0x00416F50	not started	
 0x004170E0	not started	
@@ -516,7 +516,7 @@
 0x0043F5B0	not started	
 0x0043F830	not started	
 0x0043F860	not started	
-0x0043F8F0	not started	
+0x0043F8F0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x0043FA90	not started	
 0x0043FE30	translated	
 0x0043FED0	not started	
@@ -596,19 +596,19 @@
 0x004EC3A0	not started	
 0x004EC3B0	not started	
 0x004EC3C0	not started	
-0x004EC3D0	not started	
+0x004EC3D0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ECE70	not started	
 0x004ED830	not started	
-0x004ED840	not started	
-0x004ED850	not started	
+0x004ED840	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x004ED850	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ED860	not started	
 0x004ED870	not started	
-0x004ED880	not started	
+0x004ED880	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED890	not started	
-0x004ED8C0	not started	
-0x004ED8D0	not started	
-0x004ED8E0	not started	
-0x004ED8F0	not started	
+0x004ED8C0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
+0x004ED8D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x004ED8E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x004ED8F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED900	not started	
 0x004FB920	not started	
 0x004FB930	not started	
@@ -830,20 +830,31 @@
 0x005E69D0	not started	
 0x005E6A30	not started	
 0x005E7680	not started	
+0x005E81E0	translated	items (enemy drops)
+0x005E8280	translated	items (enemy drops)
 0x005E86C0	not started	
+0x005E86F0	translated	items (enemy drops)
 0x005E88C0	not started	
 0x005E8A00	not started	
 0x005E8A40	not started	
 0x005E8F90	not started	
+0x005E8FC0	translated	items (enemy drops)
+0x005E9110	partial	items (enemy drops)
 0x005E9430	translated	items (enemy drops)
 0x005E9460	not started	
 0x005E9580	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E9780	not started	
 0x005E9F50	not started	
+0x005EA150	partial	items (enemy drops)
 0x005EA350	not started	
+0x005EB6A0	partial	items (enemy drops)
+0x005EB7E0	translated	items (enemy drops)
 0x005EB860	partial	items (enemy drops)
+0x005EC410	partial	items (enemy drops)
 0x005EC620	not started	
 0x005EC760	not started	
+0x005EC7B0	partial	items (enemy drops)
+0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	not started	
 0x005EE210	not started	
@@ -1998,6 +2009,10 @@
 0x00949C60	not started	
 0x0094A8E0	not started	
 0x0094AA20	not started	
+0x0094AC80	partial	items (enemy drops)
+0x0094B1F0	translated	items (enemy drops)
+0x0094B3D0	translated	items (enemy drops)
+0x0094B5E0	translated	items (enemy drops)
 0x0094BB80	not started	
 0x0094BBD0	not started	
 0x0094BC80	not started	
@@ -2014,6 +2029,7 @@
 0x0094C8B0	not started	
 0x0094C9A0	not started	
 0x0094C9D0	not started	
+0x0094CB90	translated	items (enemy drops)
 0x0094CD30	not started	
 0x0094CDE0	not started	
 0x0094CDF0	not started	
@@ -2067,6 +2083,7 @@
 0x0094EA60	not started	
 0x0094EA80	not started	
 0x0094EA90	not started	
+0x0094EAF0	translated	items (enemy drops)
 0x0094EC70	not started	
 0x0094F090	not started	
 0x0094F1B0	not started	
@@ -2081,7 +2098,7 @@
 0x0094F850	replaced	Rust std collections / allocators
 0x0094FB10	not started	
 0x0094FC20	not started	
-0x0094FE80	not started	
+0x0094FE80	translated	enemies
 0x00950090	not started	
 0x009500F0	not started	
 0x00950190	not started	
@@ -2092,9 +2109,10 @@
 0x00950420	translated	items (enemy drops)
 0x00950640	not started	
 0x00950700	translated	items (enemy drops)
+0x009508B0	partial	items (enemy drops)
 0x00950A70	not started	
 0x009517C0	not started	
-0x00951970	not started	
+0x00951970	translated	enemies
 0x00951C80	not started	
 0x00951D60	not started	
 0x00951DA0	not started	
@@ -2128,7 +2146,9 @@
 0x00954780	not started	
 0x00954980	not started	
 0x00954A90	partial	items (enemy drops)
+0x00955380	translated	items (enemy drops)
 0x00955810	not started	
+0x00955CB0	translated	items (enemy drops)
 0x009568F0	partial	items (enemy drops)
 0x00957480	not started	
 0x00957640	partial	items (enemy drops)
@@ -2332,12 +2352,12 @@
 0x009DF6D0	not started	
 0x009DF740	not started	
 0x009E02A0	not started	
-0x009E5D90	not started	
+0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	not started	
-0x009E5FD0	not started	
+0x009E5FD0	partial	EffectAttr lookup: AttrList attr → category / _All, else AttrAll (player/fx.rs AttrTable::hit); repeat limit not
 0x009E7B70	not started	
 0x009E85D0	not started	
-0x009EC4B0	not started	
+0x009EC4B0	partial	hit effect request → attr table → spawn (gun.rs deflect_fx); stage remap, limits not
 0x009EC6B0	not started	
 0x009F79C0	not started	
 0x009F7A90	not started	
@@ -2990,13 +3010,13 @@
 0x00A82B40	translated	
 0x00A82D10	not started	
 0x00A82D50	not started	
-0x00A82D70	translated	
+0x00A82D70	translated	enemies
 0x00A82DD0	not started	
 0x00A82E00	not started	
 0x00A82E30	not started	
-0x00A82E60	not started	
+0x00A82E60	translated	caution state 1
 0x00A82E70	not started	
-0x00A82E80	not started	
+0x00A82E80	translated	caution state 3 or 4
 0x00A82F60	replaced	Rust std collections / allocators
 0x00A82F70	replaced	Rust std collections / allocators
 0x00A831E0	not started	
@@ -3015,7 +3035,7 @@
 0x00A852E0	not started	
 0x00A85340	translated	
 0x00A85390	not started	
-0x00A85630	not started	
+0x00A85630	translated	search stack top
 0x00A85670	partial	
 0x00A85780	partial	
 0x00A85E40	replaced	Rust std collections / allocators
@@ -3040,7 +3060,7 @@
 0x00A87BA0	translated	
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
-0x00A87DC0	not started	
+0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
 0x00A87EA0	partial	
 0x00A88080	translated	
 0x00A88180	translated	
@@ -3136,7 +3156,7 @@
 0x00A8CD60	not started	
 0x00A8CDA0	not started	
 0x00A8CDB0	not started	
-0x00A8CDE0	not started	
+0x00A8CDE0	partial	hit-landed relay: own +0x19C, attacker +0x1A4 (deflect path)
 0x00A8CE60	not started	
 0x00A8CE70	not started	
 0x00A8CE80	not started	
@@ -3177,18 +3197,18 @@
 0x00A8E7B0	not started	
 0x00A8E7D0	not started	
 0x00A8E7F0	not started	
-0x00A8E810	not started	
-0x00A8E820	not started	
+0x00A8E810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00A8E820	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00A8E830	not started	
-0x00A8E850	not started	
-0x00A8E860	not started	
-0x00A8E870	not started	
+0x00A8E850	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00A8E860	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00A8E870	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00A8E880	not started	
 0x00A8E960	not started	
 0x00A8E9B0	not started	
 0x00A8E9C0	not started	
 0x00A8EB50	not started	
-0x00A8EC30	not started	
+0x00A8EC30	translated	raiden: yaw toward a point
 0x00A8ED10	not started	
 0x00A8EDF0	not started	
 0x00A8EE20	not started	
@@ -3196,7 +3216,7 @@
 0x00A8EE70	not started	
 0x00A8EEA0	not started	
 0x00A8EEB0	not started	
-0x00A8EED0	not started	
+0x00A8EED0	not started	raiden: +0x8D8 setter (meaning not traced)
 0x00A8EEE0	not started	
 0x00A8EF10	not started	
 0x00A8EF30	not started	
@@ -3221,7 +3241,7 @@
 0x00A8FAD0	not started	
 0x00A8FB00	not started	
 0x00A8FB10	not started	
-0x00A8FBA0	not started	
+0x00A8FBA0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00A8FE70	not started	
 0x00A90270	replaced	Rust std collections / allocators
 0x00A90280	replaced	Rust std collections / allocators
@@ -3447,7 +3467,7 @@
 0x00A9F7D0	not started	
 0x00A9F890	not started	
 0x00A9F960	translated	
-0x00AA07C0	not started	
+0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	not started	
 0x00AA09C0	not started	
 0x00AA0BA0	not started	
@@ -3521,10 +3541,10 @@
 0x00AA5E20	replaced	Rust std collections / allocators
 0x00AA5E50	replaced	Rust std collections / allocators
 0x00AA6170	not started	
-0x00AA6870	not started	
+0x00AA6870	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA68C0	not started	
-0x00AA68F0	not started	
-0x00AA6BD0	not started	
+0x00AA68F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AA6BD0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA7000	not started	
 0x00AA7180	not started	
 0x00AA78A0	not started	
@@ -3537,12 +3557,12 @@
 0x00AA92C0	not started	
 0x00AA94C0	not started	
 0x00AA9D00	not started	
-0x00AABB40	not started	
-0x00AABB50	not started	
-0x00AABB60	not started	
+0x00AABB40	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AABB50	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AABB60	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AABB70	not started	
 0x00AABBA0	not started	
-0x00AABBD0	not started	
+0x00AABBD0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AABBE0	not started	
 0x00AABC10	not started	
 0x00AABC30	not started	
@@ -3553,13 +3573,13 @@
 0x00AAC070	not started	
 0x00AAC1C0	not started	
 0x00AAC1D0	not started	
-0x00AAC690	not started	
-0x00AAC6A0	not started	
-0x00AAC6B0	not started	
-0x00AAC6C0	not started	
-0x00AAC6D0	not started	
-0x00AAC6E0	not started	
-0x00AAC6F0	not started	
+0x00AAC690	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6A0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6B0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6C0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAC700	not started	
 0x00AAE1A0	not started	
 0x00AAE1B0	not started	
@@ -3572,9 +3592,9 @@
 0x00AAE650	not started	
 0x00AAE660	not started	
 0x00AAEFD0	not started	
-0x00AAF150	not started	
-0x00AAF200	not started	
-0x00AAF210	not started	
+0x00AAF150	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAF200	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAF210	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00AAF310	not started	
 0x00AB41D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB41E0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -3584,10 +3604,10 @@
 0x00AB6000	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB61B0	not started	
 0x00AB66E0	not started	
-0x00AB6820	not started	
+0x00AB6820	replaced	trivial destructor (engine glue: the port has no vtable slot for it)
 0x00AB6990	not started	
 0x00AB6BE0	not started	
-0x00AB6CC0	not started	
+0x00AB6CC0	replaced	trivial destructor (engine glue: the port has no vtable slot for it)
 0x00AB74E0	not started	
 0x00AB7570	not started	
 0x00AB7970	not started	
@@ -3611,7 +3631,7 @@
 0x00ABCA20	not started	
 0x00AC0A70	not started	
 0x00AC0A80	not started	
-0x00AC0AA0	not started	
+0x00AC0AA0	not started	Pl0000 vtable +0x1FC = +0x2668 (meaning unknown)
 0x00AC0AB0	not started	
 0x00AC0AD0	not started	
 0x00AC0AE0	not started	
@@ -3713,7 +3733,7 @@
 0x00AC82F0	not started	
 0x00AC8350	not started	
 0x00AC8410	not started	
-0x00AC8470	not started	
+0x00AC8470	translated	target in a ninja run (vtable +0x330)
 0x00AC84D0	not started	
 0x00AC8520	not started	
 0x00AC8570	not started	
@@ -3911,7 +3931,7 @@
 0x00AE0150	not started	
 0x00AE0640	partial	
 0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
-0x00AE1C40	not started	
+0x00AE1C40	partial	enemies
 0x00AE2430	partial	BehaviorDatsu glow EST 0 by kind (enemy/cut.rs)
 0x00AE24F0	partial	BehaviorDatsu motion ids by kind (enemy/cut.rs)
 0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
@@ -4051,23 +4071,23 @@
 0x00B29240	not started	
 0x00B29280	not started	
 0x00B292D0	not started	
-0x00B29300	not started	
-0x00B29310	not started	
-0x00B29320	not started	
-0x00B29330	not started	
+0x00B29300	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B29310	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00B29320	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00B29330	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B29370	not started	
-0x00B29440	not started	
+0x00B29440	translated	enemies
 0x00B295A0	translated	
 0x00B29670	not started	
 0x00B297B0	translated	
 0x00B29880	not started	
 0x00B298A0	not started	
-0x00B29A70	not started	
+0x00B29A70	partial	wait 0xB idle variants; +0x628 / 0x00A82D50 conditions of the rifle idle not
 0x00B29D40	not started	
 0x00B29E20	not started	
-0x00B29FA0	not started	
+0x00B29FA0	translated	combat wait 0xE: stance, +0x920 1..3 s, +0x924 up
 0x00B2A090	not started	
-0x00B2A210	not started	
+0x00B2A210	translated	back strafe 0x12: 3..6 s
 0x00B2A4E0	not started	
 0x00B2A510	not started	
 0x00B2A660	not started	
@@ -4077,10 +4097,10 @@
 0x00B2AA90	not started	
 0x00B2AB60	translated	
 0x00B2AC70	translated	
-0x00B2AE30	not started	
+0x00B2AE30	translated	rifle run 0x20005 (0x4D)
 0x00B2AFC0	translated	
-0x00B2B0D0	not started	
-0x00B2B270	not started	
+0x00B2B0D0	translated	RPG WALK blend node 0x30001..4
+0x00B2B270	translated	RPG run 0x30005 (0x121)
 0x00B2B350	not started	
 0x00B2B450	not started	
 0x00B2B4A0	not started	
@@ -4097,15 +4117,15 @@
 0x00B2BA60	not started	
 0x00B2BA90	not started	
 0x00B2BAE0	not started	
-0x00B2BB10	not started	
+0x00B2BB10	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB20	not started	
-0x00B2BB30	not started	
-0x00B2BB40	not started	
-0x00B2BB50	not started	
-0x00B2BB60	not started	
-0x00B2BB70	not started	
-0x00B2BB80	not started	
-0x00B2BB90	not started	
+0x00B2BB30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB60	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB70	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB80	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB90	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BCA0	not started	
 0x00B2BCF0	not started	
 0x00B2BDE0	not started	
@@ -4158,7 +4178,7 @@
 0x00B2E190	not started	
 0x00B2E1C0	not started	
 0x00B2E200	not started	
-0x00B2E270	not started	
+0x00B2E270	not R-00	blade switch test (weapons 2 + 1)
 0x00B2E2D0	not started	
 0x00B2E440	translated	
 0x00B2E550	not started	
@@ -4202,13 +4222,13 @@
 0x00B30330	not started	
 0x00B303B0	not started	
 0x00B30650	not started	
-0x00B308E0	not started	
+0x00B308E0	translated	running slash 0x10009 (0x1F4)
 0x00B309C0	not started	
 0x00B30AB0	not started	
 0x00B30B70	not started	
-0x00B30BF0	not started	
+0x00B30BF0	translated	Em0010MoveArea sphere cast r 0.5 from bone 0
 0x00B30CE0	not started	
-0x00B30D00	not started	
+0x00B30D00	translated	can shoot: sight, +0x19DC, +0xBE8, line of fire (global flags, 0x00AC8410 not)
 0x00B30DE0	not started	
 0x00B30EB0	not started	
 0x00B31530	not started	
@@ -4242,10 +4262,10 @@
 0x00B33820	not started	
 0x00B33940	not started	
 0x00B33C90	not started	
-0x00B33DE0	not started	
-0x00B34080	not started	
+0x00B33DE0	partial	Em0010WallCheck (1 m forward r 0.1, inferred vectors); object kinds +0x1950.. not
+0x00B34080	partial	line-of-fire cast hitting an enemy (+0x196C); cast shape inferred
 0x00B342F0	not started	
-0x00B34510	not started	
+0x00B34510	translated	probe result: free = no hit
 0x00B345B0	not started	
 0x00B346D0	partial	items (enemy drops)
 0x00B347F0	translated	items (enemy drops)
@@ -4253,8 +4273,8 @@
 0x00B34A80	not started	
 0x00B34B10	not started	
 0x00B34C00	not started	
-0x00B34D00	not started	
-0x00B34D30	not started	
+0x00B34D00	translated	soldier class test (0x20010 / 0x20140 / 0x20142 / 0x20144)
+0x00B34D30	translated	em0150 / em0152 class test
 0x00B34D50	not started	
 0x00B34D70	not started	
 0x00B34DA0	not started	
@@ -4279,12 +4299,12 @@
 0x00B36D40	not started	
 0x00B36ED0	translated	
 0x00B374D0	not started	
-0x00B37650	not started	
-0x00B377E0	not started	
+0x00B37650	translated	run 0x13: 3..6 s, +0x940 roll (no distance exit)
+0x00B377E0	partial	run-to 0x14: within 1.5 m of the target point; navigation end +0x1718 not
 0x00B37970	not started	
 0x00B37B20	not started	
 0x00B37C80	not started	
-0x00B37D40	not started	
+0x00B37D40	translated	four 3 m move-area probes every 60 frames (Soldier::probe)
 0x00B37F40	not started	
 0x00B380E0	not started	
 0x00B38210	translated	
@@ -4339,9 +4359,9 @@
 0x00B3C750	not started	
 0x00B3C880	not started	
 0x00B3CA20	not started	
-0x00B3CA50	not started	
-0x00B3CB30	not started	
-0x00B3CC60	not started	
+0x00B3CA50	not R-00	em0150 frame-10 counter
+0x00B3CB30	translated	hit counter: blade within 2.5 m 1 in 2 -> 0x10001 (+0x10005 beyond 120 deg)
+0x00B3CC60	translated	heavy hit 0xA0001: by side, step away, counter
 0x00B3CE80	not started	
 0x00B3D190	not started	
 0x00B3D300	not started	
@@ -4353,7 +4373,7 @@
 0x00B3DBC0	not started	
 0x00B3DC20	not started	
 0x00B3DD80	not started	
-0x00B3DDB0	not started	
+0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
 0x00B3DFA0	not started	
 0x00B3E070	not started	
 0x00B3E180	not started	
@@ -4373,8 +4393,8 @@
 0x00B3FB60	not started	
 0x00B3FBA0	not started	
 0x00B3FC40	not started	
-0x00B3FF10	not started	
-0x00B403F0	partial	
+0x00B3FF10	partial	target point +0x16C0 = the target (bit 22 taken as set); search / nav branches not
+0x00B403F0	partial	enemies
 0x00B40880	not started	
 0x00B409E0	not started	
 0x00B40AF0	translated	
@@ -4400,8 +4420,8 @@
 0x00B42C20	not started	
 0x00B42D20	not started	
 0x00B42E90	not started	
-0x00B42FD0	not started	
-0x00B43190	not started	
+0x00B42FD0	translated	strafe 0x10: 2..3 s, 1-in-4 jump slash at the end
+0x00B43190	translated	strafe 0x11
 0x00B43350	not started	
 0x00B433F0	not started	
 0x00B43490	not started	
@@ -4411,10 +4431,10 @@
 0x00B441E0	not started	
 0x00B44350	not started	
 0x00B44550	not started	
-0x00B44640	not started	
-0x00B44850	not started	
-0x00B44B20	not started	
-0x00B44D10	not started	
+0x00B44640	translated	slash 0x10000 / turning slash 0x10005 and follow-ups
+0x00B44850	partial	jump slash 0x10002: root scale sqrt(d2)*0.2222 in 0.2..1.3; 0x10003 / 0x70008 not R-00
+0x00B44B20	translated	combo 0x10004
+0x00B44D10	partial	slash 0x10008 (0x1F8); frame effect 0x00B37F40 not
 0x00B44E80	not started	
 0x00B44FA0	not started	
 0x00B452E0	not started	
@@ -4423,7 +4443,7 @@
 0x00B45960	not started	
 0x00B45AA0	not started	
 0x00B45B20	not started	
-0x00B45C60	not started	
+0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	not started	
 0x00B45FD0	not started	
 0x00B46240	not started	
@@ -4431,24 +4451,24 @@
 0x00B462E0	not started	
 0x00B46340	not started	
 0x00B463F0	not started	
-0x00B464C0	not started	
-0x00B46500	not started	
+0x00B464C0	not R-00	rifle turn think: weapon switch only
+0x00B46500	translated	rifle turns 0x20006..8 (0x61..0x63), 1.5 deg on flag 0
 0x00B46620	not started	
 0x00B46730	not started	
 0x00B46890	not started	
 0x00B469A0	not started	
-0x00B46AB0	not started	
+0x00B46AB0	partial	rifle reload 0x2000E: 0x3B, fire delay 0x92/0x93 (0x97/0x98 ninja run), magazine 0x9B/0x9C; 0x00B380E0 not
 0x00B46C90	not started	
-0x00B46D20	partial	
+0x00B46D20	partial	rifle burst states +0xFC0 (burst); target +0x1FC (8-frame rate) and the 0x325 layer motion not
 0x00B47060	not started	
-0x00B47100	not started	
-0x00B472A0	not started	
-0x00B472D0	not started	
+0x00B47100	translated	RPG walk think: fire, +0x1970, rooms
+0x00B472A0	not R-00	RPG turn think: weapon switch only
+0x00B472D0	translated	RPG turns 0x30006..8 (0x12D..0x12F)
 0x00B473F0	not started	
 0x00B47500	not started	
-0x00B47610	not started	
-0x00B477B0	not started	
-0x00B47AE0	not started	
+0x00B47610	partial	RPG fire think: empty -> cooldown + reload; target +0x1FC branch not
+0x00B477B0	partial	RPG FIRE: aim node, warning, rocket after 0x8E+rand 0x8F; 0x327 layer motion not
+0x00B47AE0	partial	RPG reload 0x3000C: 0x117, fire delay 0x94/0x95; the player-class branch not
 0x00B47C80	not started	
 0x00B47D30	not started	
 0x00B48420	not started	
@@ -4508,15 +4528,15 @@
 0x00B4D9A0	not started	
 0x00B4DA50	not started	
 0x00B4DC70	not started	
-0x00B4DDD0	not started	
+0x00B4DDD0	partial	Em0010_onHit: damage, death, light/second-light alternation, heavy, knock-down, stun; guard stance 0x11000x, Raiden hit kinds/flags not
 0x00B4F530	not started	
 0x00B50A20	not started	
-0x00B50B00	not started	
+0x00B50B00	translated	light hit 0xA0000: by side, cooldown, SetWait, step away, counter 0x00B3CB30
 0x00B50E00	not started	
 0x00B51460	translated	
 0x00B51680	not started	
 0x00B51870	not started	
-0x00B51D50	not started	
+0x00B51D50	partial	rifle walk think: burst, run, +0x1970, rooms; blade switch not
 0x00B51FC0	not started	
 0x00B52090	not started	
 0x00B52180	not started	
@@ -4524,7 +4544,7 @@
 0x00B522F0	not started	
 0x00B52690	not started	
 0x00B52750	not started	
-0x00B52800	not started	
+0x00B52800	partial	canAttack: cooldown + sight or 1.5 m, no-jump flag, others attacking; +0xDAE / on-screen inferred
 0x00B529E0	not started	
 0x00B52B60	not started	
 0x00B52C90	not started	
@@ -4533,26 +4553,26 @@
 0x00B530A0	not started	
 0x00B53330	not started	
 0x00B53390	not started	
-0x00B54DB0	not started	
+0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
 0x00B55410	not started	
-0x00B55850	not started	
-0x00B55C60	not started	
-0x00B56070	not started	
-0x00B56420	not started	
-0x00B567C0	not started	
-0x00B56940	not started	
-0x00B56AF0	not started	
-0x00B56C50	not started	
-0x00B56DB0	not started	
-0x00B56FF0	not started	
-0x00B57160	not started	
-0x00B572D0	not started	
-0x00B573E0	not started	
-0x00B574D0	not started	
-0x00B57760	not started	
-0x00B57C10	not started	
-0x00B57F20	not started	
-0x00B583C0	not started	
+0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not
+0x00B55C60	partial	strafe +X think (think_strafe); grenades, comrade slots not
+0x00B56070	partial	back strafe think (think_back); grenades, comrade slots not
+0x00B56420	partial	run think: running slash / jump / combo by +0x940, unseen strafe, blocked (think_run); nav links, jump-downs, +0x1718 not
+0x00B567C0	partial	run-to think: blocked -> strafe; nav links not
+0x00B56940	translated	after-turn attack: 1 in 4 jump slash (+combo < 3 m) within 5 m (turn_attack)
+0x00B56AF0	translated	turn 0x17: <=2 deg, then attack / run-to
+0x00B56C50	partial	turn 0x18 (taken as the mirror of 0x00B56AF0)
+0x00B56DB0	translated	step attack: needs +0xDDC 0x80 / 0x20, none in R-00 (step_attack)
+0x00B56FF0	partial	step 0x1A; step chain +0x1084 not
+0x00B57160	partial	step 0x1B (mirror of 0x1A); step chain not
+0x00B572D0	partial	back step 0x1C (0x256); step chain root 1.2 not
+0x00B573E0	translated	back step 0x1D (0x257)
+0x00B574D0	partial	slash 0x10001: follow-ups + 1-in-4 jump slash; comrade slot 0xA0021 not
+0x00B57760	partial	rifle wait think (think_gun): burst, walks by room, turns, run; patrol / lost weapon / blade switch 0x2000A / weapon switch not
+0x00B57C10	partial	rifle run think: blocked -> side walk, in sight within 6 m -> SetWait; nav links not
+0x00B57F20	partial	RPG wait think (think_gun): fire, walks, turns, run; SetFlag 0x40000 / patrol not
+0x00B583C0	partial	RPG run think: blocked -> side walk, within 6 m -> SetWait; nav links not
 0x00B585E0	not started	
 0x00B58670	not started	
 0x00B58A90	not started	
@@ -4580,16 +4600,16 @@
 0x00B5CA00	not started	
 0x00B5CA10	not started	
 0x00B5CCC0	not started	
-0x00B5D0A0	not started	
-0x00B5D5A0	not started	
-0x00B5D750	not started	
-0x00B5D990	not started	
-0x00B5DD90	not started	
+0x00B5D0A0	partial	blade think by action (0xE, 0x10..0x14)
+0x00B5D5A0	translated	turn around 0x16: root x1.5, <=4 deg, then attack / run / run-to
+0x00B5D750	partial	step 0x19: root x1.5, flag 0 attack, flag 15 end, run after; step chain +0x1084 speed 1.4, grenade line not
+0x00B5D990	partial	rifle think dispatch by action
+0x00B5DD90	partial	RPG think dispatch by action
 0x00B5E120	not started	
 0x00B5E570	not started	
 0x00B5E9C0	not started	
 0x00B5EDF0	not started	
-0x00B5F130	not started	
+0x00B5F130	partial	think dispatch by weapon (blade only)
 0x00B5F290	not started	
 0x00B60310	not started	
 0x00B60AB0	not started	
@@ -4610,7 +4630,7 @@
 0x00B61730	not started	
 0x00B61760	not started	
 0x00B617C0	not started	
-0x00B61810	not started	
+0x00B61810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B61880	not started	
 0x00B61920	not started	
 0x00B619D0	not started	
@@ -4644,20 +4664,20 @@
 0x00B62C70	not started	
 0x00B62CB0	not started	
 0x00B62D20	not started	
-0x00B62D30	not started	
-0x00B62D40	not started	
-0x00B62D50	not started	
-0x00B62D60	not started	
-0x00B62D70	not started	
-0x00B62D80	not started	
-0x00B62D90	not started	
-0x00B62DA0	not started	
-0x00B62DB0	not started	
-0x00B62DC0	not started	
-0x00B62DD0	not started	
-0x00B62DE0	not started	
-0x00B62DF0	not started	
-0x00B62E00	not started	
+0x00B62D30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D60	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D70	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D80	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D90	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DA0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DB0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DC0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DD0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DE0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DF0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62E00	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62E10	not started	
 0x00B62E20	not started	
 0x00B62EB0	not started	
@@ -4814,7 +4834,7 @@
 0x00B7A1F0	translated	
 0x00B7A260	not started	
 0x00B7A490	not started	
-0x00B7A500	partial	raiden: ninja-run button (15 frames with a QTE area not)
+0x00B7A500	partial	raiden: LT held (15 frames with a QTE area not)
 0x00B7A600	not started	
 0x00B7A710	not started	
 0x00B7A760	not started	
@@ -4832,7 +4852,7 @@
 0x00B7AD20	not started	
 0x00B7AD80	not started	
 0x00B7AD90	not started	
-0x00B7ADE0	not started	raiden: Pl0000 velocity integrator (located)
+0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
 0x00B7B200	not started	
 0x00B7B230	not started	
 0x00B7B270	not started	
@@ -4877,7 +4897,7 @@
 0x00B7DA60	not started	
 0x00B7DAB0	not started	
 0x00B7DF20	not started	
-0x00B7E090	partial	raiden: enter free-run mode
+0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	not started	
 0x00B7E1F0	not started	
 0x00B7E200	not started	
@@ -5098,7 +5118,7 @@
 0x00B82760	not started	
 0x00B82770	not started	
 0x00B827B0	not started	
-0x00B827D0	not started	
+0x00B827D0	translated	raiden: TurnStatePl0010 init
 0x00B82800	not started	
 0x00B82810	not started	
 0x00B82850	not started	
@@ -5302,7 +5322,7 @@
 0x00B86A20	not started	
 0x00B86A90	not started	
 0x00B86B00	not started	
-0x00B86EA0	not started	
+0x00B86EA0	translated	raiden: landing test
 0x00B87070	not started	
 0x00B870C0	not started	
 0x00B87120	not started	
@@ -5314,6 +5334,7 @@
 0x00B87910	not started	
 0x00B87970	not started	
 0x00B87BD0	not started	
+0x00B87C60	translated	raiden: turn goal toward the target
 0x00B87DF0	not started	
 0x00B87F20	not started	
 0x00B87FF0	not started	
@@ -5336,14 +5357,14 @@
 0x00B89850	not started	
 0x00B89A20	not started	
 0x00B89C20	translated	event QTE request
-0x00B89E20	partial	raiden: free-run mode check
+0x00B89E20	partial	raiden: Blade Mode request (LT) from the actions
 0x00B89F30	not started	
-0x00B89F80	partial	raiden: leave free-run check
+0x00B89F80	partial	raiden: leave Blade Mode check
 0x00B8A040	partial	
-0x00B8A140	partial	raiden: leave free-run mode
+0x00B8A140	partial	raiden: leave Blade Mode
 0x00B8A1D0	not started	
-0x00B8A4C0	not started	
-0x00B8A510	not started	
+0x00B8A4C0	partial	raiden: free-run allowed
+0x00B8A510	partial	raiden: enter free-run mode (action 0x47)
 0x00B8A620	not started	
 0x00B8A670	not started	
 0x00B8A740	not started	
@@ -5556,7 +5577,7 @@
 0x00B94C10	not started	
 0x00B94D20	not started	
 0x00B94D60	not started	
-0x00B94DA0	not started	
+0x00B94DA0	partial	Pl0000 +0x19C: lock-on hit marker 0x00B7B380 not; hit effect 0x00AA07C0 (deflect)
 0x00B94ED0	not started	
 0x00B94FC0	not started	
 0x00B95140	partial	event QTE return
@@ -5565,7 +5586,7 @@
 0x00B953A0	not started	
 0x00B954D0	not started	
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
-0x00B95B30	not started	
+0x00B95B30	not started	raiden: free-run analyzer query (located)
 0x00B95E30	not started	
 0x00B95E80	not started	
 0x00B96B30	not started	
@@ -5694,9 +5715,9 @@
 0x00BB1C90	not started	
 0x00BB1D40	not started	
 0x00BB1E20	not started	
-0x00BB1EB0	not started	
-0x00BB1F30	not started	
-0x00BB1FB0	not started	
+0x00BB1EB0	translated	raiden: TurnStatePl0010 enter
+0x00BB1F30	translated	raiden: TurnStatePl0010 execute
+0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
 0x00BB2030	not started	
 0x00BB2140	not started	
 0x00BB21F0	not started	
@@ -5769,22 +5790,22 @@
 0x00BB6960	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6A70	not started	
 0x00BB6B30	not started	
-0x00BB6C40	not started	
-0x00BB6D20	not started	
-0x00BB6DA0	not started	
+0x00BB6C40	translated	raiden: ZangekiLanding init
+0x00BB6D20	translated	raiden: ZangekiLanding update
+0x00BB6DA0	translated	raiden: ZangekiLanding exit
 0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
 0x00BB7550	partial	Blade Mode
 0x00BB75F0	partial	
-0x00BB8000	not started	
+0x00BB8000	partial	raiden: ZangekiReady enter (air flag part)
 0x00BB8110	partial	Blade Mode
 0x00BB85C0	partial	Blade Mode
 0x00BB8640	not started	
 0x00BB8850	partial	Blade Mode
 0x00BB88D0	not started	
-0x00BB8AE0	not started	
-0x00BB8D00	not started	
-0x00BB8DD0	not started	
+0x00BB8AE0	not started	raiden: parkour request by the analyzer kind (located)
+0x00BB8D00	translated	raiden: free-run move request (dash / idle)
+0x00BB8DD0	translated	raiden: free-run turn request
 0x00BB9020	not started	
 0x00BB90C0	not started	
 0x00BB91F0	not started	
@@ -5799,10 +5820,10 @@
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
 0x00BBB050	not started	
-0x00BBB3A0	not started	
-0x00BBB430	partial	Blade Mode
-0x00BBB500	not started	
-0x00BBB570	not started	
+0x00BBB3A0	translated	raiden: Zangeki landing test
+0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
+0x00BBB500	translated	raiden: Zangeki air landing test
+0x00BBB570	translated	raiden: standing test
 0x00BBB5E0	translated	Blade Mode
 0x00BBBC20	translated	Blade Mode
 0x00BBBEF0	not started	
@@ -5816,7 +5837,7 @@
 0x00BBC710	not started	
 0x00BBC780	not started	
 0x00BBC7F0	not started	
-0x00BBC850	not started	
+0x00BBC850	partial	raiden: air / special stance test
 0x00BBC8F0	not started	
 0x00BBC960	not started	
 0x00BBC9F0	translated	Blade Mode
@@ -5831,12 +5852,12 @@
 0x00BBE290	not started	
 0x00BBED70	not started	
 0x00BBEF10	translated	raiden: walk action 2
-0x00BBF3B0	not started	raiden: jump input (located)
-0x00BBF670	not started	raiden: action jump 4 (located: docs/player.md)
+0x00BBF3B0	partial	raiden: jump input (aerial attacks not)
+0x00BBF670	partial	raiden: action jump 4 (action 5 variant not)
 0x00BC0180	not started	
-0x00BC02D0	not started	
-0x00BC03D0	not started	raiden: fall action 0xB (located)
-0x00BC0630	not started	raiden: landing action 0xC (located)
+0x00BC02D0	partial	raiden: fall input (aerial attacks not)
+0x00BC03D0	partial	raiden: fall action 0xB (long-fall re-jump not)
+0x00BC0630	translated	raiden: landing action 0xC
 0x00BC15F0	not started	
 0x00BC1D10	not started	
 0x00BC27A0	partial	
@@ -5896,7 +5917,7 @@
 0x00BCC570	translated	
 0x00BCC5F0	not started	
 0x00BCC900	not started	
-0x00BCCAD0	not started	
+0x00BCCAD0	translated	raiden: TurnStatePl0010 update (snap)
 0x00BCCB70	not started	
 0x00BCCC40	replaced	raiden: free-run Walk state (port walks with action 2)
 0x00BCCDC0	not started	
@@ -5936,11 +5957,11 @@
 0x00BD5D10	not started	
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
-0x00BD6370	not started	
+0x00BD6370	partial	raiden: stance unit (air 0x13E)
 0x00BD6530	not started	
 0x00BD6680	not started	
 0x00BD6860	partial	Blade Mode
-0x00BD6CA0	partial	Blade Mode: move request (0x00BBB570 test not traced)
+0x00BD6CA0	partial	raiden: ZangekiMove request (air test)
 0x00BD6DD0	translated	Blade Mode
 0x00BD6EB0	translated	Blade Mode
 0x00BD6F70	not started	
@@ -6174,7 +6195,7 @@
 0x00C0ED60	partial	raiden: walk input (QTE/wire/lock-on/phase flags not)
 0x00C0EEF0	partial	raiden: run input
 0x00C0F0D0	not started	
-0x00C0F180	not started	raiden: landing input (located)
+0x00C0F180	partial	raiden: landing input
 0x00C0F330	not started	
 0x00C0F520	not started	
 0x00C0F6D0	not started	
@@ -6209,10 +6230,10 @@
 0x00C13B10	not started	
 0x00C14BB0	not started	
 0x00C14F90	not started	
-0x00C15010	not started	
+0x00C15010	translated	part world point = bone matrix x offset
 0x00C15090	not started	
-0x00C151F0	not started	
-0x00C15270	not started	
+0x00C151F0	translated	lock-on part fill (enemy/lockon.rs PartDef)
+0x00C15270	translated	part flag 2 + +0x3A/+0x3C (RAY01 arms)
 0x00C152B0	not started	
 0x00C15320	not started	
 0x00C15370	not started	
@@ -6231,6 +6252,7 @@
 0x00C16430	not started	
 0x00C17700	not started	
 0x00C17720	not started	
+0x00C193E0	translated	trigger: EnemyClearByNumber
 0x00C19640	not started	
 0x00C196A0	not started	
 0x00C19C00	not started	
@@ -6242,6 +6264,7 @@
 0x00C1A4B0	not started	
 0x00C1A530	not started	
 0x00C1AE60	not started	
+0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
 0x00C1B9A0	partial	
 0x00C1BD10	not started	
 0x00C1BD80	not started	
@@ -6271,7 +6294,7 @@
 0x00C232E0	not started	
 0x00C25110	not started	
 0x00C26000	not started	
-0x00C26190	not started	
+0x00C26190	partial	part usable: enabled, owner alive; +0x6EC taken as set
 0x00C26530	not started	
 0x00C26580	not started	
 0x00C26680	not started	
@@ -6303,6 +6326,9 @@
 0x00C29A50	partial	
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	not started	
+0x00C2B5F0	translated	results: battle record scoring (results::score)
+0x00C2C6E0	translated	results: record start (ResultRecStart)
+0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
 0x00C2DDC0	not started	
 0x00C2DE00	not started	
 0x00C2DE50	not started	
@@ -6341,8 +6367,8 @@
 0x00C4B740	not started	
 0x00C4C4E0	not started	
 0x00C4D100	not started	
-0x00C4D1A0	not started	
-0x00C4D210	partial	
+0x00C4D1A0	partial	part enable by owner (enabled = alive)
+0x00C4D210	not R-00
 0x00C4D2F0	not started	
 0x00C4D470	not started	
 0x00C4D5F0	not started	
@@ -6383,12 +6409,12 @@
 0x00C569E0	not started	
 0x00C56A80	not started	
 0x00C57120	not started	
-0x00C57830	not started	
+0x00C57830	translated	lock-on part registration (LockOnParts, flags|1)
 0x00C57F00	not started	
-0x00C58490	not started	
-0x00C58840	not started	
-0x00C58B60	not started	
-0x00C58E90	not started	
+0x00C58490	partial	best part in a direction (LockOnParts::best); +0x64 and FUN_00c4e8f0 fallback not
+0x00C58840	translated	parts with flag 4 around (LockOnParts::around)
+0x00C58B60	translated	parts with flag 8 around (LockOnParts::around)
+0x00C58E90	partial	Intercept parts, flag 0x10 (LockOnParts::around); angle frame inferred
 0x00C59380	not started	
 0x00C593A0	not started	
 0x00C59410	not started	
@@ -6405,7 +6431,7 @@
 0x00C5BC40	not started	
 0x00C5DEF0	not started	
 0x00C5E220	not started	
-0x00C5E350	partial	
+0x00C5E350	partial	enemies
 0x00C5E700	not started	
 0x00C5FB10	not started	
 0x00C5FD80	not started	
@@ -6498,6 +6524,22 @@
 0x00C77040	not started	
 0x00C770C0	not started	
 0x00C771B0	not started	
+0x00C775F0	partial	trigger camera block per frame (pitch part)
+0x00C797B0	translated	trigger: PhaseJump condition
+0x00C7A320	translated	trigger: InCamera
+0x00C7A3F0	translated	trigger: OutCamera
+0x00C7CE20	translated	trigger: ResultEnd condition
+0x00C7F050	translated	trigger: CameraAngle
+0x00C7F090	translated	trigger: CameraAngleOff
+0x00C7F330	translated	trigger: Collision (no-op in retail)
+0x00C7F410	translated	trigger: CollisionOff (no-op)
+0x00C7F690	translated	trigger: PathWayEnd (no-op)
+0x00C7FF20	translated	trigger: ForceBattleFlag
+0x00C80390	partial	trigger: ObjectivePosSet (marker HUD not ported)
+0x00C806C0	partial	trigger: SetUIAnimStartNone
+0x00C807E0	translated	results: ResultRecStart
+0x00C80840	translated	results: ResultRecEnd
+0x00C81500	translated	trigger: GenericFlag
 0x00C81B30	not started	
 0x00C81C60	not started	
 0x00C81DD0	not started	
@@ -6508,6 +6550,10 @@
 0x00C826D0	not started	
 0x00C82950	not started	
 0x00C82AD0	not started	
+0x00C85350	translated	trigger: InCamera position
+0x00C87D80	partial	trigger: GameFlagOn (flag table not read)
+0x00C88350	partial	trigger: EmMsgDirectByNumber (logged)
+0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
 0x00C9DA40	not started	
 0x00C9DA60	not started	
 0x00C9DA70	not started	
@@ -6525,9 +6571,11 @@
 0x00CA01F0	not started	
 0x00CA02E0	not started	
 0x00CA03B0	not started	
+0x00CA0B50	translated	enemy manager: clear corps
 0x00CA12C0	not started	
 0x00CA3140	not started	
 0x00CA36D0	not started	
+0x00CA84A0	translated	UI: HUD number format (mgrr_ui::results::hud_number)
 0x00CAC330	not started	
 0x00CAC9D0	not started	
 0x00CACFB0	not started	
@@ -6565,6 +6613,7 @@
 0x00CBC8F0	not started	
 0x00CBC9C0	not started	
 0x00CBD9F0	not started	
+0x00CBE9D0	translated	results: panel bonuses / rank / prologue rule
 0x00CC1250	not started	
 0x00CC5800	not started	
 0x00CC6430	not started	
@@ -6595,6 +6644,8 @@
 0x00CD2A30	not started	
 0x00CD4530	not started	
 0x00CD4630	not started	
+0x00CD7670	translated	results: row values
+0x00CD7CB0	translated	results: battleresult.bxm reader (results::parse_table)
 0x00CDE410	not started	
 0x00CDED00	translated	
 0x00CDEEC0	not started	
@@ -6608,6 +6659,7 @@
 0x00CEAA60	not started	
 0x00CECDA0	not started	
 0x00CECDD0	not started	
+0x00CF11C0	translated	results: cResultDispParts init (node ids)
 0x00CF5A90	not started	
 0x00CF6AF0	not started	
 0x00CF6B20	not started	
@@ -6624,10 +6676,14 @@
 0x00D120F0	not started	
 0x00D12710	not started	
 0x00D12E40	not started	
+0x00D15CF0	partial	results: panel rows (text reveal effects not ported)
 0x00D1E000	not started	
 0x00D20C90	not started	
 0x00D20CF0	not started	
 0x00D23540	not started	
+0x00D32E00	translated	results: panel creation
+0x00D32E60	partial	results: cResultDispParts update (frame lines, follow not ported)
+0x00D334C0	partial	results: display driver (follow position not ported)
 0x00D450C0	not started	
 0x00D45A70	not started	
 0x00D46690	not started	
@@ -6638,6 +6694,7 @@
 0x00D4EF90	not started	
 0x00D4F0B0	not started	
 0x00D4F120	not started	
+0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D72650	not started	
 0x00D72670	not started	
 0x00D72970	not started	
@@ -6885,6 +6942,9 @@
 0x00DA47A0	not started	
 0x00DA4F60	not started	
 0x00DA4FE0	not started	
+0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
+0x00DA5BD0	translated	camera: any slot active
+0x00DA5CD0	translated	camera: slots apply distance
 0x00DA6EF0	not started	
 0x00DA7500	translated	
 0x00DA7570	translated	
@@ -6896,6 +6956,10 @@
 0x00DA8EA0	not started	
 0x00DA9230	not started	
 0x00DA9610	not started	
+0x00DA9630	translated	camera: slot flags2 request
+0x00DA9660	partial	camera: slot point request (angle gate not used)
+0x00DA9760	translated	camera: slot pitch request
+0x00DA9790	translated	camera: slot distance request
 0x00DA97C0	not started	
 0x00DA97E0	not started	
 0x00DA9820	not started	
@@ -6913,7 +6977,7 @@
 0x00DB8650	not started	
 0x00DB8F60	not started	
 0x00DB9090	translated	
-0x00DBE570	translated	
+0x00DBE570	translated	camera: slots apply angles
 0x00DC0F20	not started	
 0x00DC0F70	not started	
 0x00DC0FF0	not started	
@@ -7628,15 +7692,17 @@
 0x00E23900	not started	
 0x00E23960	not started	
 0x00E239D0	not started	
-0x00E23AC0	not started	
+0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
 0x00E23BB0	not started	
 0x00E23F00	not started	
 0x00E23FD0	not started	
 0x00E240C0	not started	
 0x00E240F0	not started	
-0x00E24230	not started	
-0x00E24360	not started	
+0x00E24230	translated	animation: frame split floor / ceil (Curve::sample)
+0x00E24360	translated	animation: MOT Hermite segment (mgrr_formats::mot::hermite)
 0x00E24400	not started	
+0x00E24700	translated	animation: pghalf decode (mgrr_formats::mot)
+0x00E24990	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E24B50	not started	
 0x00E24CB0	not started	
 0x00E24CD0	not started	
@@ -7705,6 +7771,14 @@
 0x00E29E50	not started	
 0x00E29F00	not started	
 0x00E29F40	not started	
+0x00E2B100	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B180	translated	animation: MOT per-frame u16 curve, lerp floor / ceil
+0x00E2B260	translated	animation: MOT per-frame u8 curve (pghalf base / scale), lerp floor / ceil
+0x00E2B3D0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B500	translated	animation: MOT Hermite keys u16 (key search from ceil frame)
+0x00E2B6F0	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
+0x00E2B990	translated	animation: MOT Hermite keys u8 relative frames
+0x00E2BC70	translated	animation: MOT encoding evaluator (table 0x018CF9C8)
 0x00E2C3E0	not started	
 0x00E2C450	not started	
 0x00E2C4B4	not started	
@@ -7720,7 +7794,7 @@
 0x00E2D400	not started	
 0x00E2D750	not started	
 0x00E2D7E0	not started	
-0x00E2D850	not started	
+0x00E2D850	partial	animation: seconds -> frames (x60); the 1/512 snap flag 0x100000 not ported
 0x00E2D8E0	not started	
 0x00E2DAA0	not started	
 0x00E2DBC0	not started	
@@ -16648,27 +16722,8 @@
 0x014A7100	replaced	middleware (Havok / CRI / Wwise)
 0x014A7310	replaced	middleware (Havok / CRI / Wwise)
 0x014A7630	replaced	middleware (Havok / CRI / Wwise)
+0x014B13F0	translated	enemies
 0x014BEAA6	replaced	middleware (Havok / CRI / Wwise)
-0x0094CB90	translated	items (enemy drops)
-0x00955CB0	translated	items (enemy drops)
-0x0094B5E0	translated	items (enemy drops)
-0x0094B1F0	translated	items (enemy drops)
-0x0094B3D0	translated	items (enemy drops)
-0x0094AC80	partial	items (enemy drops)
-0x0094EAF0	translated	items (enemy drops)
-0x005EB6A0	partial	items (enemy drops)
-0x005ED850	translated	items (enemy drops)
-0x005EC7B0	partial	items (enemy drops)
-0x005EA150	partial	items (enemy drops)
-0x005EB7E0	translated	items (enemy drops)
-0x005EC410	partial	items (enemy drops)
-0x005E8FC0	translated	items (enemy drops)
-0x005E86F0	translated	items (enemy drops)
-0x009508B0	partial	items (enemy drops)
-0x00955380	translated	items (enemy drops)
-0x005E9110	partial	items (enemy drops)
-0x005E8280	translated	items (enemy drops)
-0x005E81E0	translated	items (enemy drops)
 0x00AB0040	translated	RAY's roof props: Ba0017 ctor
 0x00AB8E00	translated	RAY's roof props: Ba0017 destructor
 0x00AB0080	translated	RAY's roof props: Ba0017 type

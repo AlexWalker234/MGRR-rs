@@ -90,10 +90,23 @@ Inside it:
   cuttable targets in range (`0x00C58E90`, radius `+0x574` · 1.2 · …) or a lock-on
   target gives **Intercept** (0x3E); otherwise a chance timer `+0x341C` above 0
   (`0x00416DB0`) or a slow running (`+0x528`) gives **Chance** (0x30); an `OnParts` target
-  gives 0x42; else Normal. Chance leaves Blade Mode when `+0x341C` ≤ 0 (`0x00BF89B0`); for
-  Raiden only enemies' code writes that timer (`0x004D07DD`, `0x005B49B1`, both 0), so how
-  Chance holds after a parry slow is not resolved yet — not ported.
+  gives 0x42; else Normal. Chance: `+0x341C` is Raiden's chance slow
+  time (`[0xD07]`), set by `0x00B89DB0` (140 frames, flag 1), which enemies call on their stun /
+  break actions (`0x00B31B10`, `0x00B66210`, `0x00B66640`, `0x00548800`); Chance leaves Blade Mode,
+  forced, once it is out (`0x00BF89B0` → `0x00B92BE0`; ported). The enemies' calls are not ported yet.
+* **Intercept targets** come from the enemies' lock-on parts lists (`cLockonPartsList`,
+  vtable `0x0166416C`; 0x70-byte `cLockOnParts`: flags `+0x08` (bit 0 active, bit 4
+  Blade Mode target), bone `+0x04` and offset `+0x20` (`0x00C15010`), radius `+0x10`);
+  `0x00C58E90` keeps the parts within radius + range that are on screen or within the
+  yaw cone, nearest first. The Intercept state (`0x00BFF980`) pitches the aim at the
+  first one (`0x00B8BB40`), keeps its position (`+0x580`) and sets the target's time
+  scale by its distance (`0x005CA330`). The lists' feeding is not ported (the port has
+  no lock-on parts yet), so neither is Intercept.
 * Not R-00: **HugeCut / HugeHold** (Ripper Mode).
+* **Aerial Blade Mode** *(exe, `docs/re/functions.md`)*: entered from the action jump /
+  fall; `ZangekiReady`'s enter (`0x00BB8000`) marks it (`+0x188`) and zeroes the vertical
+  velocity; Raiden falls with `Pl0000`'s integrator at his time rate; the stance is `0x13E`;
+  touching down with no cut running starts `ZangekiLanding` (0x3F: `0x13F`, then the stance).
 * **EventQte** (0x34; enter `0x00BCDBC0`, execute `0x00C05F10`, exit `0x00BCE980`,
   the event's set-up `0x00BE2090`): an event action calls `0x00B89C20` (return action
   `+0x3DF4` / step `+0x3DF8`, event `+0x3DF0`, target handle, `+0x3E00`), which sets
@@ -107,8 +120,8 @@ Inside it:
   slow off and `0xB` at priority 100). LT does not end it (`0x00BD2570` skips its exit
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
-* Not yet: Landing (with aerial Blade Mode), Chance, Intercept, EventQte's other events,
-  the slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
+* Not yet: Chance, Intercept, EventQte's other events, the
+  slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
 cancel window.

@@ -90,7 +90,7 @@ pub struct RadioPlugin;
 
 impl Plugin for RadioPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<PhaseFlags>()
+        app.init_resource::<PhaseFlags>().init_resource::<CameraBlock>()
             .add_systems(
                 FixedUpdate,
                 (collect_flags, run_triggers, apply_teleport, pa50_script, run_codec)
@@ -232,6 +232,29 @@ fn collect_flags(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut br
     }
 }
 
+/// The trigger manager's camera block (`+0x650`): the requested pitch and
+/// the frames left after `CameraAngleOff` (`+0x08`).
+#[derive(Resource, Default, Debug)]
+pub struct CameraBlock {
+    pub pitch: Option<f32>,
+    pub counter: u32,
+}
+
+impl CameraBlock {
+    /// `0x00C775F0` (pitch part): the request for this frame, counting down
+    /// after `CameraAngleOff`.
+    pub fn frame(&mut self) -> Option<f32> {
+        let p = self.pitch?;
+        if self.counter > 0 {
+            self.counter -= 1;
+            if self.counter < 1 {
+                self.pitch = None;
+            }
+        }
+        Some(p)
+    }
+}
+
 /// The trigger runner's frame.
 #[allow(clippy::too_many_arguments)]
 fn run_triggers(
@@ -242,10 +265,12 @@ fn run_triggers(
     mut audio: Option<ResMut<GameAudio>>,
     mut ui: ResMut<UiState>,
     mut scene: ResMut<crate::movie::SceneCalls>,
-    mut corps_req: ResMut<crate::enemy::CorpsRequests>,
+    (mut corps_req, mut em_msgs): (ResMut<crate::enemy::CorpsRequests>, ResMut<crate::enemy::EnemyMessages>),
     mut world: Option<ResMut<crate::collision::CollisionWorld>>,
     cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
     cam: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>,
+    mut results: ResMut<crate::results::BattleResults>,
+    mut cam_block: ResMut<CameraBlock>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -285,6 +310,8 @@ fn run_triggers(
             flags: &flags,
             generic: &generic,
             areas: &areas,
+            results_showing: results.showing,
+            phase_jump: t.phase_jump,
             on_screen: &|id| {
                 let p = radio.positions.iter().find(|p| p.0 == id)?.1;
                 let (c, t) = cam.iter().next()?;
@@ -330,11 +357,26 @@ fn run_triggers(
             }
             Out::ResultRec(name) => {
                 info!("radio {:.2}s: result record {name:?}", now);
+                results.requests.push(match &name {
+                    Some(n) => crate::results::ResultRequest::Start(n.clone()),
+                    None => crate::results::ResultRequest::End,
+                });
                 if let Some(t) = radio.triggers.as_mut() {
                     t.result_rec = name;
                 }
             }
-            Out::ResultSetDisp => info!("radio {:.2}s: result display (results screen not ported)", now),
+            Out::CameraAngle(a) => match a {
+                // `0x00C7F050` / `0x00C7F090`.
+                Some(deg) => {
+                    cam_block.pitch = Some(deg.to_radians());
+                    cam_block.counter = 0;
+                }
+                None => cam_block.counter = 120,
+            },
+            Out::ResultSetDisp(delay, kind) => {
+                info!("radio {:.2}s: result display", now);
+                results.requests.push(crate::results::ResultRequest::Display(delay, kind));
+            }
             Out::EnemyClear(c) => {
                 // `0x00CA0B50` resets the corps record: its members are no
                 // longer counted (`EnemyNotSetByNumber` holds again).
@@ -386,9 +428,15 @@ fn run_triggers(
             }
             Out::ForceBattle(p) => forced.push(p),
             Out::EmMsg { message, corps, group, flag } => {
-                // DEVIATION: the enemies' message handlers (`0x00C5E350`)
-                // are not ported; logged for now.
-                info!("enemy message {message} to corps {corps} group {group} flag {flag}");
+                // `0x00C88350` → the enemy manager's queue `0x00C5E350`;
+                // `flag` is the target's third word (the member, `SetNo`).
+                match crate::enemy::message_id(&message) {
+                    Some(id) => {
+                        info!("enemy message {message} ({id:#x}) to corps {corps} group {group} member {flag}");
+                        em_msgs.0.push((id, corps as usize, group as i32, flag as i32));
+                    }
+                    None => warn!("enemy message {message}: unknown name"),
+                }
             }
             Out::Subphase(s) => {
                 if let Some(t) = radio.triggers.as_mut() {

@@ -212,11 +212,15 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00BABD30`, `0x00BDF1A0`, `0x00BCAA10` | `LandingStatePl0010` enter / execute / update | partial | units `0x67` / `0x64` / `0x65` / `0x6E` by stick + button, ninja air units, the −1.5 m drop (`+0x41E8`), `cancelToLanding`; EST 15 / 7 / 8 / 9; run / idle transitions; the wall-ahead `0x6F` and the parkour units not |
 | `0x00BAA6C0`, `0x00BAA8A0`, `0x00BAA9A0` | `FreeFallStatePl0010` enter / update / ground check | translated | `0x75` / `0x73` by stick + button (blend 7), `cancelToFreeFall` (map field parsed) waits for the motion; `0x74` after `0xC6` (a parkour unit) not |
 | `0x00BC4200`, `0x00B7D1B0`, `0x00B7D560` | ninja-run deflect: hit filter + deflect machine + reset | partial | `ninja_deflect`: `+0x2BFC` 30, blade drawn; block pose `0x49F` layer 1 + hips `0x4A5` layer 2 for 30 frames (renewed), then the sheathe (`+0x2C00`); the record-type filter, `vtable +0x198`, event `0x2B`, rumble, the `0x4A5` / `0x4A6` per-frame swap and the effect stop at state 0 not |
+| `0x00BB8DD0`, `0x00B827D0`, `0x00BB1EB0`, `0x00BB1F30`, `0x00BCCAD0`, `0x00BB1FB0`, `0x00A8EC30` | free-run turn request + `TurnStatePl0010` | translated | ≥ 45° (`DAT_0163DB48`) between the facing and the stick → a one-frame snap, then the run (`Controller::idle_turned`) |
+| `0x00B95B30` (+ `0x00D89720`) | the free-run analyzer's query (wall / obstacle results `+0x4250` / `+0x4268`) | not started (located) | needed for the landing `0x6F` and the parkour states |
 | `0x00B95720` (`+0x41C0` / `+0x41E8`) | `GroundTest`'s last hit and signed drop | translated | `Controller::last_ground` / `ground_drop` |
-| `0x00BBF670`, `0x00B94500`, `0x00BBF3B0`, `0x00B7ADE0`, `0x00BC03D0`, `0x00BC0630`, `0x00C0F180` | action jump 4, request, input, the velocity integrator, fall `0xB`, landing `0xC` + input | not started (located) | see `docs/player.md` "The action jump": velocity rise 0.03 + 0.03 / held frame (4..7 frames), gravity `+0x8A8` 0.01, decay 0.999 / 0.99; landing units by `+0x2C60`; the port uses the free-run jump |
+| `0x00BBF670`, `0x00BBF3B0`, `0x00B7ADE0`, `0x00B86EA0`, `0x00BC03D0`, `0x00BC02D0`, `0x00BC0630`, `0x00C0F180` | action jump 4 + input, the velocity integrator, the landing test, fall `0xB` + input, landing `0xC` + input | partial (ported) | see `docs/player.md` "The action jump": velocity rise 0.03 + 0.03 / held frame (4..7 frames), gravity `+0x8A8` 0.01, decay 0.999 / 0.99; landing units by `+0x2C60`; the port uses the free-run jump |
 | `0x00BBEF10`, `0x00C0ED60` | walk action 2 + input | translated | start `0x1C` / `0x1D` by `+0xB74` (blend 10), loop when < 2 frames left (blend 2), stops `0x20` / `0x21` / `0x22` / `0x23` by blade and foot (blend 10); goes on past 250, run past 900, else stop; the input's QTE / wire (`0x00B7C5B0`), lock-on step `0xB`, flags `0x21` / 7 / `0x1B`, the comm-walk turn (flag `0x10`) not |
 | `0x00BD9660`, `0x00C0EEF0` | run action 3 + input | partial | start `0x11` / `0x12` (blend 10), loop (blend 2), stops `0x17`..`0x1A` (blend 5); goes on past 850, stops below, restarts past 900 while stopping; `+0x9A4`, `0x00B895D0`, the ground-type effects at the end not |
-| `0x00B89E20`, `0x00B7E090`, `0x00B89F80`, `0x00B8A140`, `0x00B7A500` | free-run mode in / out | partial | the ninja-run button held (15 frames with a QTE area up, not ported) enters the state machine (`0x45`, state `0x44`); the port enters `Act::NinjaRun` directly |
+| `0x00B89E20`, `0x00B7E090`, `0x00B89F80`, `0x00B8A140`, `0x00B7A500` | Blade Mode in / out from the actions | partial | LT held (15 frames while a QTE area is up, not ported) → action `0x45` + state `0x44` (Zangeki); called from the idle / walk / run / jump / fall / landing inputs, so Blade Mode also starts in the air |
+| `0x00B8A4C0`, `0x00B8A510` | free-run mode allowed / enter | partial | action `0x47`, states Global `0xF` + Body 8 (the port enters `Act::NinjaRun` directly) |
+| `0x00BB8000` (air part), `0x00BB6C40`, `0x00BB6D20`, `0x00BB6DA0`, `0x00BBB430`, `0x00BBB500`, `0x00BBB3A0`, `0x00BBB570`, `0x00BBC850`, `0x00BD6370` (air unit), `0x00BD6CA0` (air test) | aerial Blade Mode | partial | `Blade::air` (`+0x188`, set when Ready enters off the ground, vertical velocity 0), the integrator at Raiden's rate, the landing test each frame, `ZangekiLanding` (0x3F: `0x13F`, velocity 0, the stance at its end, priority 0x19) requested at 100 from Ready / Idle / Hold / the slashes when no cut runs; the air stance `0x13E`; no `ZangekiMove` in the air. Not: the air hold units `0x119` / `0x528` (`0x00BD6860`), `+0x3EC` = 0xB, the cut-flag words (*inferred*: a slash whose cut is made) |
 | `0x00B79E20` | `Pl0000_initButtonMasks` | translated | (earlier) |
 | `0x008EBEC0` | `CharacterControl_createCapsule` | translated | 1.8 / 0.35 (earlier) |
 | `0x00BC9930` | `Pl0010Constant_read` | translated | offsets `+0x14C..` (kMaxVelocityOfJump `+0x15C`) |
@@ -246,7 +250,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
-| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update` + the sight sharing hook and the search stack's tick; the noise test not |
+| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update` + the sight sharing hook and the search stack's tick; the sight bit is kept at level 4 too (the soldier's `+0x18F0`); the noise test not |
 | `0x00A82B40` | table install | translated | `CautionRow::install` (yaw limits squared) |
 | `DAT_018A7C18` (`DAT_018A7B88` alt) | caution table | translated | `DEFAULT_TABLE` |
 | `0x00A88B50`, `0x00A85340` | set level | translated | `set_level` |
@@ -333,6 +337,139 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B346D0` | Em0010 vanish | partial | `TickOut::drop_item` at the vanish |
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
+
+### Em0010's hit reactions (part)
+
+`0x00B4DDD0` asks for `0xA0000` and, every second light hit (`+0x13D4` odd),
+`0xA000A` (`0x00B3DDB0`: `0x1CD` / `0x1CE`); the light and heavy hits end
+with the step away and the counter `0x00B3CB30` (a blade soldier within
+2.5 m, 1 in 2, the second slash); the parried recoil does neither. Not yet:
+the guard stance `0x110001`..3 (soldiers block in it; needs Raiden's hit
+records' kinds and flags), launches `0xA000D`, the other reactions.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00B4DDD0` | `Em0010_onHit` | partial | guard branch, hit kinds / flag words not |
+| `0x00B50B00` / `0x00B3CC60` / `0x00B3DDB0` | light / heavy / second light hits | translated | |
+| `0x00B3CB30` | the hits' counter | translated | |
+
+### Em0010's guns (rifle / RPG thinks, walks, turns, reloads)
+
+`enemy/em0010.rs` `think_gun` / `burst` / `rpg_fire`: the thinks run by action
+before the action. Behaviour changes: no 40 m / wall line test or own
+cooldown on firing (the exe's `0x00B30D00`: sight, the reload's fire delay
+`+0x19DC`, no enemy in the line of fire); the waits do not turn — ±60° asks
+for the turn actions; side / back walks by the room probes; the run starts
+when unseen within 50 m (rifle also seen beyond 30 m) and ends in sight
+within 6 m; the burst's states with the reload refilling at once; the
+reload motions `0x3B` / `0x117`; the RPG reloads as soon as it is empty.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00B5D990` / `0x00B5DD90` | think dispatch | partial | |
+| `0x00B57760` / `0x00B57F20` | wait thinks | partial | patrol, lost weapon, blade / weapon switch not |
+| `0x00B51D50` / `0x00B47100` | walk thinks | partial / translated | |
+| `0x00B57C10` / `0x00B583C0` | run thinks | partial | navigation links not |
+| `0x00B46D20` | burst | partial | target `+0x1FC` (8-frame rate), layer motion `0x325` not |
+| `0x00B30D00` | can shoot | translated | global flags, `0x00AC8410` not |
+| `0x00B34080` | line-of-fire cast | partial | shape *inferred* |
+| `0x00B477B0` / `0x00B47610` | RPG fire, its think | partial | layer motion `0x327` not |
+| `0x00B46500` / `0x00B472D0` | turns | translated | |
+| `0x00B46AB0` / `0x00B47AE0` | reloads | partial | |
+| `0x00B2AE30` / `0x00B2B270` / `0x00B2B0D0` | runs, RPG walk | translated | |
+
+### Enemy lock-on parts (`cLockOnParts`)
+
+`enemy/lockon.rs`: the enemy manager's part table (`0x01BEB908` `+0x3C`,
+0x70-byte records) as `LockOnParts`, refreshed every tick after the
+enemies; the classes' registrations as data (`SOLDIER`, `GEKKO`, `SAM`,
+`RAY01`, `ray02()`); queries `best` (`0x00C58490`), `around` (`0x00C58840`
+/ `0x00C58B60` / `0x00C58E90`) and `on_screen` (`0x00C58180`) for the
+lock-on and Blade Mode Intercept (`0x00BFF980`). No R-00 class sets flag
+0x10 at registration (its setter was not found): the Intercept query is
+empty until it is traced.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00C151F0` / `0x00C57830` / `0x00C15270` | fill / register / extra | translated | `PartDef` |
+| `0x00C15010` | part point | translated | bone world × offset |
+| `0x00C26190` | usable | partial | `+0x6EC` taken as set |
+| `0x00C58490` | best in a direction | partial | `+0x64`, the `0x00C4E8F0` fallback not |
+| `0x00C58180` / `0x00C58840` / `0x00C58B60` / `0x00C58E90` | screen / flag queries | translated / partial | angle frame (`0x009F8C60`) = world yaw (*inferred*) |
+| `0x00C4D1A0` | enable by owner | partial | enabled = alive |
+| `0x00B53390`, `0x00B722B0`, `0x004357E0`, `0x00AF6E90`, `0x0054D190` | the classes' registrations | translated (data) | soldier bone 3 / 8 m; Gekko bone 3 (0, 0, −0.29) / 30 m; Sam root / 100 m; RAY bone 6 + 2 arms; roof bone 6 + `0x806..0x815` |
+
+### Em0010's blade fight (thinks, moves, slashes)
+
+`enemy/em0010.rs`: the blade thinks run by action before the action
+(`0x00B5D0A0`), sight = the caution manager's suspicion bit at every level,
+room to move from the four probes, `+0x1824`, `+0x940`, the wall check.
+Behaviour changes: the run no longer stops at 3 m (only its timer or its
+think), the run-to stops within 1.5 m, the combat wait does not turn, the
+jump slash plays at speed 1 with its root motion scaled by the distance,
+steps never slash (R-00's `+0xDDC` = 0), turns can; the follow-ups use the
+shared cooldown. Not modelled (no R-00 counterpart): grenades, navigation
+links / jump-downs, the comrade slots (`0x10008` / `0xA0021` / `0x1000C`
+from `0x00B52C90` / `0x00B529E0` / `0x00B52B60`), the idle `0x110001`, the
+weapon switch, the step chain `+0x1080` / `+0x1084`.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00B5F130` / `0x00B5D0A0` | think dispatch by weapon / by action | partial | blade, actions 0xE / 0x10..0x14 |
+| `0x00B54DB0` | combat wait think | partial | the order of requests as the exe (last wins) |
+| `0x00B55850` / `0x00B55C60` | side strafe thinks | partial | room −X / +X, attack within 6 m, unseen 1 s → step |
+| `0x00B56070` | back strafe think | partial | attack within 5 m, `0x10008` faced at 2.5..4.5 m |
+| `0x00B56420` | run think | partial | `0x10009` 1 in 2 within 5 m; by `+0x940` jump < 4 m / combo < 2.5 m |
+| `0x00B567C0` | run-to think | partial | blocked → strafe |
+| `0x00B37D40`, `0x00B30BF0`, `0x00B34510` | move-area probes | translated | `Soldier::probe` |
+| `0x00B33DE0` | wall check | partial | 1 m forward, r 0.1 (*inferred* vectors); 30 frames → `+0xDD4` bit 4 |
+| `0x00B56940` / `0x00B56DB0` | after-turn / step attacks | translated | `turn_attack` / `step_attack` |
+| `0x00B5D5A0`, `0x00B56AF0`, `0x00B56C50` | turns | translated / partial | 0x18 taken as 0x17's mirror |
+| `0x00B5D750`, `0x00B56FF0`, `0x00B57160`, `0x00B572D0`, `0x00B573E0` | steps, back steps | partial | step chain not |
+| `0x00B44640`, `0x00B574D0`, `0x00B44850`, `0x00B44B20`, `0x00B44D10`, `0x00B308E0` | slashes | translated / partial | `attack` |
+| `0x00B45C60` | `SetWait` | partial | modes `+0x1744` not R-00's |
+| `0x00B29A70`, `0x00B29FA0`, `0x00B2A210`, `0x00B42FD0`, `0x00B43190`, `0x00B37650`, `0x00B377E0` | waits, strafes, run, run-to | translated / partial | navigation end not |
+| `0x00B52800` | `canAttack` | partial | `+0xDAE` gate = battle, on screen = true (*inferred*) |
+| `0x00B34D00`, `0x00A82E80`, `0x00A85630`, `0x00B3FF10` | class test, caution 3 / 4, stack top, target point | translated / partial | |
+
+61 trivial class functions (30 no-ops, 26 constants, 3 field getters, 2
+destructors) are `replaced` in `r00_functions.tsv`: engine glue with no
+behaviour.
+
+### Deflected rounds' hit effect
+
+The ninja run's deflect calls Raiden's hit relay with flag 2; the hit
+effect takes the bullet's `EffectAttr` call (`EffectBullet.bxm`
+`AttrCallId`, BulletId 25 → 1286) with attribute 230: core EST 66 (the
+port drew core 52, a full-screen flare, before). `enemy/gun.rs`
+`deflect_fx` / `wall_fx`, `player/fx.rs` `AttrTable::hit`.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00A8CDE0` | Pl0000 vtable `+0x198`: hit-landed relay (own `+0x19C`, attacker `+0x1A4`) | partial | the attacker's (bullet's) side not modelled |
+| `0x00B94DA0` | Pl0000 `+0x19C`: lock-on marker `0x00B7B380`, hit effect | partial | marker not |
+| `0x00AA07C0` | hit effect request: attribute 230 for flags 2 / 4 / 0x200 / 0x40000 / 0x80000, 231 for 8, call = record `+0x84`, at record `+0x100` in the record's frame | translated | the record frame = the round's direction (*inferred*) |
+| `0x009EC4B0` | request → `0x009E5FD0` → effect | partial | stage remap, repeat limit not |
+| `0x009E5FD0` | `AttrList` attribute → category (else `_All`), else `AttrAll` | partial | `AttrTable::hit` |
+| `0x009E5D90` | effect matrix from the request, scale 1 | partial | |
+
+The rounds on the stage use call 1286 on the surface's attribute (concrete →
+core 32): *inferred* path, the pool round's stage hit was not traced.
+
+### Dropped spines and the triggers' enemy messages
+
+| Address | Name | Status | Rust / notes |
+|---|---|---|---|
+| `0x00AE1C40` | BehaviorDatsu update | partial | `combat::spine_pose`: states 0..2 and the settle test → FallViscera (`0x00951970`); the throw velocity / Havok body inferred (Rapier) |
+| `0x00951970` | viscera from a dropped gut | translated | `item::spawn_viscera` without the splash + `core_se_sys_item_drop` |
+| `0x0094FE80` | gut viscera drop object | translated | `item::spawn_viscera` |
+| `0x00416DB0` | Raiden slowed | translated | `PlayerStatus::slowed` in the gut's settle gate |
+| `0x00C88350` | cActEmMsgDirectByNumber | translated | `radio::run_triggers` → `EnemyMessages` |
+| `0x00C5E350` | enemy message queue | partial | `EnemyMessages` (dispatch next tick to corps / group / SetNo, inferred) |
+| `0x014B13F0` | message name table | translated | `enemy::MESSAGES` |
+| `0x00B403F0` | Em0010 message handler | partial | `Brain::group_message`: 1, 2, 0xA (`Soldier::start_attack`); 4 / 9 / 0xF / 0x15..0x21 not |
+| `0x00B29440` | Em0010 action 0xA (start-attack run) | translated | `action::START_ATTACK` |
+| `0x00A82D70` | caution stack push | translated | `SearchStack::push` (used by `start_attack`) |
 
 ### RAY on the roof (`Em020a`) — 22 / 102 translated, 38 partial, 42 not started (with Raiden's event QTE)
 

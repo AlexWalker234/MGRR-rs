@@ -1157,7 +1157,7 @@ and Read the PNG.
 | Effect known gaps | the game's lens-flare effects (`pl000f` 206 / 333) | drawn as screen-space flares (`esp18`); `fx::KNOWN_GAPS` is empty (`--fx-known-gaps` kept); flare facing limits and occlusion helpers approximated by a depth test at the source pixel | `docs/fx.md` |
 | Screen effects | camera shake object `0x01DC5F60` (`cCameraShakeOld` / axis), `esp09` draw work `g_Blur`, the UI render list | `crate::screen`: the exe's request / triangle-wave maths; axis shake offsets from the `PSSA` / `RTSA` sines (field layout and evaluation inferred, target 4 m ahead); `g_Blur` = (0, −1, −2, −3)·0.02·width; Blade Mode tone through `filter00` in Blade Mode and slows (footage); screen-space sizes w × h with pixel size velocities, type 13 tiled per pixel; combat manual layout and position from footage; button icons from the pad column only | not traced (`docs/screen.md`) |
 | Costumes | costume / blade / wig from the save, category per phase, DLC and unlock checks; parts linked by the engine's attach code | `mgrr_stage::costume` reproduces the tables and the phase → category → costume choice with a default save (costume 0, wig 0, blade 0); unlinked part bones posed by the part's `_0000.mot` frame 0 and the unskinned sheath drawn in its bone 1's frame (inferred); no damage variants (`_dam1/2`) yet | the save keeps costume / blade / wig (`save.rs`) but no customize screen sets them yet |
-| Animation sampling | unknown (not yet traced in Ghidra) | per-frame MOT curves linearly interpolated between frames; linear cross-fade with quaternion slerp | smooth playback at arbitrary times; revisit when the original sampler is found |
+| Animation sampling | per-encoding evaluators (table `0x018CF9C8`), frames split floor / ceil (`0x00E24230`), Hermite `0x00E24360`, seconds → frames `0x00E2D850` | the same curve maths (`mgrr_formats::mot::Curve::sample`: per-frame curves lerped floor → ceil, keyed curves Hermite with unscaled tangents); not ported: the 1/512 frame snap of units with flag `0x100000`; cross-fades as linear blend + slerp (the blend nodes are partly translated: grid / ring) | sampler traced 2026-10-06; the cross-fade node not yet |
 | Architecture | 32-bit x86 | 64-bit | struct layouts are re-declared, never `transmute`d from 32-bit memory |
 | Engine runtime | PlatinumGames engine (own task/scene system) | Bevy 0.20 app (`mgrr-game`): ECS + schedules; game logic runs in a 60 Hz `FixedUpdate` with the original update order kept as ordered `GameSet`s (`docs/game.md`) | owner's choice (2026-10-04); behaviour must still match 1:1 |
 | Bevy rendering | D3D9 draws with per-material shader pairs into a gamma-space back buffer | Bevy's material pipeline with `D3dMaterial` (c0..c255 ps/vs constants, s0..s15 + cube slots, translated shader pair, vertex input mask, cull/alpha state); translated shaders store gamma values in Bevy's sRGB target (`mgrr_gamma_out`); background / effects / UI as `Core3d` passes; the effects, filter and UI passes work on `Rgba8Unorm` copies of the frame (copied back), effects before the filter as in the game | Bevy's target is sRGB; effects use their own WGSL (not the translated `espshader*`) |
@@ -1987,6 +1987,15 @@ and Read the PNG.
   `Free0`, `DropItem*`, `VisceraTableNo`. Gotcha: `0x0094DF20` looks items up by `Id`, the
   possessions / `ItemAlias` by the `Alias` hash; rate-table items other than viscera
   (InfoChips etc.) are rolled and logged, not spawned yet.
+- 2026-10-06 — **Em0010 blade fight 1:1 + deflect effect** (branch `r00-enemies`). The blade
+  thinks by action (`0x00B54DB0`, strafes `0x00B55850` / `0x00B55C60` / `0x00B56070`, run
+  `0x00B56420`, run-to `0x00B567C0`) run before the action; sight = the caution manager's
+  suspicion bit, kept at level 4; the four move-area probes (`0x00B37D40`) and the wall check
+  gate strafes; turns / steps / slashes / `SetWait` / the waits from their handlers (the jump
+  slash scales its root motion, not its speed; the run has no 3 m stop). Deflected rifle
+  rounds use the exe's hit effect: `EffectAttr` call 1286 (the bullet's `AttrCallId`)
+  attribute 230 → core 66 (`0x00AA07C0`), not core 52's full-screen flare. Gotcha: thinks
+  test step 0 (= the action's first frame), so they run before the action handler.
 - 2026-10-06 — **RAY: the left-arm QTE's Blade Mode, the roof's props, Em020a triage** (branch
   `r00-ray`). Raiden's `0xF8` window (`Pl0010_9050` flag 0x20, battle parameter `0x104`: a
   140-frame 0.01 slow with 斬, LT in (1, 90)) → `0x00B89C20` → action 0x46 → kind `+0x40C8` = 8 →

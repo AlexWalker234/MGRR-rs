@@ -25,6 +25,7 @@ pub mod movie;
 pub mod package;
 pub mod pause;
 pub mod radio;
+pub mod results;
 pub mod strip;
 pub mod subtitle;
 pub mod text;

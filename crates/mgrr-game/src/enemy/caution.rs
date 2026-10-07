@@ -91,6 +91,11 @@ pub struct SearchStack {
 }
 
 impl SearchStack {
+    /// The level of the newest entry (`0x00A85630`), if any.
+    pub fn top(&self) -> Option<u8> {
+        self.entries.last().map(|e| e.1)
+    }
+
     pub fn push(&mut self, level: u8, frames: f32) {
         self.entries.push((frames, level));
         self.timer = frames;
@@ -253,11 +258,12 @@ impl CautionManager {
     }
 
     /// One frame (`0x00A89560`), `frames` = the enemy's time step.
+    /// At level 4 the sight test still runs: the suspicion bit (`+0x134`
+    /// bit 25, the soldier's `+0x18F0` "visible") is kept at every level;
+    /// only the level changes stop (`0x00A88080` / `0x00A87FF0` do nothing
+    /// at 4).
     pub fn update(&mut self, s: &Sight, frames: f32) -> Option<CautionEvent> {
         self.search.tick(frames);
-        if self.level >= 4 {
-            return None;
-        }
         let r = *self.row();
         let (in_reflex, in_scout, d2) = self.cones(s, TARGET_HEIGHT);
         let seen = in_reflex || in_scout;

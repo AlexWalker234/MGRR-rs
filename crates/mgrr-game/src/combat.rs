@@ -49,9 +49,11 @@ pub const WEAK_RADIUS_RAY: f32 = 2.5;
 pub const GUT_APPEAR_FRAMES: f32 = 120.0;
 /// The gut's appear motion `0001` plays at 2× (`DAT_0163B740`, `0x00AE4160`).
 pub const GUT_APPEAR_RATE: f32 = 2.0;
-/// Frames a dropped gut rests before it goes (*inferred*: the exe turns it
-/// into the `naizou_syo` pickup `0x70500`, not done here).
-pub const GUT_REST_FRAMES: f32 = 300.0;
+/// The dropped gut's settle test (`0x00AE1C40` state 2): moved more than
+/// 0.5 m (`DAT_0163B5E4`) with a vertical speed under 0.1 (`DAT_0163B728`),
+/// or slower than 0.1 overall.
+pub const GUT_SETTLE_MOVED: f32 = 0.5;
+pub const GUT_SETTLE_SPEED: f32 = 0.1;
 /// The damage of a limb cut (the soldier's cut evaluation `0x00B392C0` reads
 /// battle parameter `0x7A`: 50).
 pub const LIMB_PARAM: u32 = 0x7A;
@@ -1088,7 +1090,7 @@ fn spawn_gut(commands: &mut Commands, g: &crate::enemy::GutModel, start: Mat4, f
     }
     let center = start.transform_point3(gut_center(&animator));
     let object = if g.model.name.contains("0520") { 0x40520 } else { 0x40501 };
-    commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim, object, fx_on: false, body: None }, animator));
+    commands.entity(root).insert((cut::Spine { position: center, state: 0, timer: GUT_APPEAR_FRAMES, grabbed: false, follow, fall: 0.0, anim, object, fx_on: false, body: None, drop_from: Vec3::ZERO }, animator));
     root
 }
 
@@ -1115,6 +1117,8 @@ fn spine_pose(
     time: Res<crate::blade::TimeScale>,
     mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
     (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<crate::enemy::EnemyPacks>>),
+    (items, mut drops, status, clock): (Option<Res<crate::enemy::item::ItemAssets>>, ResMut<crate::enemy::item::ItemDrops>, Res<PlayerStatus>, Res<crate::game::GameClock>),
+    (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
 ) {
     let dt = 1.0 / crate::game::GameClock::HZ;
     let rate = time.world;
@@ -1174,6 +1178,7 @@ fn spine_pose(
                     if s.state == 1 && (!datsu_able || s.follow.is_none()) {
                         s.state = 2;
                         s.follow = None;
+                        s.drop_from = s.position;
                         if let Some(ph) = physics.as_mut() {
                             // A box around its posed bones (local space).
                             let pts: Vec<Vec3> = a.world.iter().map(|m| m.w_axis.truncate()).collect();
@@ -1186,50 +1191,56 @@ fn spine_pose(
                     }
                 }
                 2 => {
+                    let settled;
                     match (s.body, physics.as_ref()) {
                         (Some(b), Some(ph)) => {
                             if let Some((p, r)) = ph.pose(b) {
                                 t.translation = p;
                                 t.rotation = r;
                             }
-                            let (v, w) = ph.velocity(b);
-                            s.fall += dt * rate;
-                            // At rest (or after 4 s): it lies there.
-                            if (v.length() < 0.05 && w.length() < 0.2 && s.fall > 0.5) || s.fall > 4.0 {
-                                s.state = 3;
-                                s.timer = GUT_REST_FRAMES;
-                            }
+                            let (v, _) = ph.velocity(b);
+                            let here = t.transform_point(c0);
+                            settled = (here.distance(s.drop_from) > GUT_SETTLE_MOVED && v.y.abs() < GUT_SETTLE_SPEED) || v.length() < GUT_SETTLE_SPEED;
                         }
                         _ => {
-                            // No piece world: straight down until it goes.
+                            // No piece world: straight down (*inferred*).
                             s.fall += 9.8 * dt * rate;
                             t.translation.y -= s.fall * dt * rate;
-                            if s.fall > 20.0 {
-                                s.state = 3;
-                                s.timer = 0.0;
-                            }
+                            settled = s.fall > 20.0;
                         }
                     }
-                }
-                _ => {
-                    if let (Some(b), Some(ph)) = (s.body, physics.as_ref()) {
-                        if let Some((p, r)) = ph.pose(b) {
-                            t.translation = p;
-                            t.rotation = r;
-                        }
-                    }
-                    s.timer -= rate;
-                    if s.timer <= 0.0 {
+                    // `0x00AE1C40`: settled while Raiden is in no slow
+                    // (`0x00416DB0`) and not taking it (`0x00B8BB10` /
+                    // vtable `+0x32C`, *inferred*: not in the Zandatsu) →
+                    // the gut becomes the FallViscera item ("naizou_syo"
+                    // `0x70500`, the mechanical one `0x70510`) where it lies,
+                    // with core EST 0x114 (`0x00951970`, no splash).
+                    if settled && !status.slowed && act != Some(Act::Zandatsu) {
+                        let here = t.transform_point(c0);
                         if let (Some(b), Some(ph)) = (s.body.take(), physics.as_mut()) {
                             ph.remove_spine(b);
                         }
                         if let Some(fx) = fx.as_mut() {
                             fx.stop_owner(owner);
+                            fx.spawn(mgrr_fx::CORE_PACK, 0x114, Mat4::from_rotation_translation(t.rotation, here));
+                        }
+                        let alias = if s.object == 0x40520 { crate::enemy::item::VISCERA_MECA } else { crate::enemy::item::VISCERA };
+                        if let Some(items) = items.as_deref() {
+                            if let Some(item) = items.list.by_alias(alias).cloned() {
+                                let object = crate::enemy::item::next_object(&mut drops);
+                                if let Some(a) = audio.as_ref() {
+                                    a.lock().set_position(object, here);
+                                }
+                                queue.post("core_se_sys_item_drop", object, clock.seconds());
+                                crate::enemy::item::spawn_viscera(&mut commands, items, &mut drops, fx.as_deref_mut(), &item, here, t.rotation, None, object);
+                                info!("gut dropped: {} at {here:.2?}", item.disp_name);
+                            }
                         }
                         commands.entity(e).despawn();
                         continue;
                     }
                 }
+                _ => {}
             }
         }
         s.position = t.transform_point(c0);
