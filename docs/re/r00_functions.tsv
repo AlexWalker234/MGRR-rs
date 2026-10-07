@@ -1120,7 +1120,7 @@
 0x008E0AC0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AD0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AE0	documented	Engine: Physics wrappers
-0x008E0AF0	documented	Engine: Physics wrappers
+0x008E0AF0	partial	character proxy: gravity flag +0x104 (physics::move_free)
 0x008E0B70	documented	Engine: Physics wrappers
 0x008E0B80	documented	Engine: Physics wrappers
 0x008E0BA0	documented	Engine: Physics wrappers

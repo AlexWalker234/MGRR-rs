@@ -77,6 +77,19 @@ fn main() -> anyhow::Result<()> {
                             .filter_map(|h| world.body_of(h.tri).map(|b| format!("{} [{}] {:#x}", b.source, b.name, b.attr_flags)))
                             .collect();
                         println!("kind {kd:#x} at {feet:.2?} heading {}° ahead {ahead:?}", d * 45);
+                        if std::env::var_os("SCAN_PROFILE").is_some() {
+                            // The first hit ahead every 0.25 m up to 3 m.
+                            let prof: Vec<String> = (0..13)
+                                .map(|i| {
+                                    let up = i as f32 * 0.25;
+                                    match world.raycast_havok(feet + Vec3::Y * up, fwd, 10.0) {
+                                        Some(h) => format!("{up:.2}:{:.2}", h.t),
+                                        None => format!("{up:.2}:-"),
+                                    }
+                                })
+                                .collect();
+                            println!("  profile {}", prof.join(" "));
+                        }
                     }
                     for (n, v) in [
                         ("low", an.low.valid),

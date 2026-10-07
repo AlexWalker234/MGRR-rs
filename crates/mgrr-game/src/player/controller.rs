@@ -961,7 +961,9 @@ pub struct VaultWork {
     /// `+0x48`: the last unit started; `+0x4C` it ended.
     pub last: bool,
     pub ended: bool,
-    /// The proxy's collision is back (`+0x764` `+0x104` = 0).
+    /// The proxy's gravity is back (`+0x764` `+0x104` = 0). The old name: the
+    /// flag was read as "collision off", but the proxy update `0x008E9360`
+    /// only skips its `g·dt²` with it; it still collides (`move_free`).
     pub collide: bool,
     /// `0xAC` instead of `0xAB`.
     pub onto: bool,
@@ -4615,10 +4617,11 @@ impl Controller {
                 self.body.grounded = true;
             }
             Act::HighJump { .. } if !self.vault.collide => {
-                // Kinematic: the take-off's root motion and the flight
-                // (`vtable +0x70` with the collision off).
+                // The take-off's root motion and the flight (`vtable +0x70`)
+                // through the proxy with its gravity off (`+0x104` = 1: no
+                // `g·dt²`, still colliding, `0x008E9360`).
                 let step = std::mem::take(&mut self.high.step);
-                self.body.pos += delta + rot * step;
+                physics::move_free(world, &mut self.body, delta + rot * step);
                 self.body.vel_y = step.y / dt;
                 self.body.grounded = false;
                 self.high.step = step;
@@ -4632,10 +4635,11 @@ impl Controller {
                 physics::move_body(world, &mut self.body, delta + rot * step, dt, gravity);
             }
             Act::Vault | Act::Cliff { .. } | Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff if !self.vault.collide => {
-                // Kinematic: the motion carries the body over the obstacle
-                // while the proxy's collision is off (`+0x764` `+0x104` = 1).
-                self.body.pos += delta;
-                self.body.vel_y = 0.0;
+                // The motion carries the body over the obstacle through the
+                // proxy with its gravity off (`+0x764` `+0x104` = 1, which the
+                // update `0x008E9360` reads as "no gravity"; it still
+                // collides).
+                physics::move_free(world, &mut self.body, delta);
                 if self.act == Act::DiveRoll {
                     self.surf.last_vel = delta / dt;
                 }
@@ -5261,9 +5265,9 @@ mod tests {
     }
 
     /// Ninja-running at a 0.5 m thick slab at z 5 between heights `y`
-    /// flagged `bit`: the dive roll / the slide, after which Raiden is
-    /// past it on the floor in another state.
-    fn surface_run(bit: u32, y: (f32, f32), want: Act) {
+    /// flagged `bit`: the dive roll / the slide, after which Raiden is on
+    /// the floor in another state (`past`: beyond the slab), never inside it.
+    fn surface_run(bit: u32, y: (f32, f32), want: Act, past: bool) {
         let vfs = mgrr_vfs::Vfs::open_default().unwrap();
         let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
         let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
@@ -5275,7 +5279,10 @@ mod tests {
         for _ in 0..300 {
             c.tick(&pad, 0.0, &w);
             entered |= c.act == want;
-            after |= entered && c.act != want && c.body.pos.z > 6.0 && c.body.pos.y > -0.1;
+            after |= entered && c.act != want && (!past || c.body.pos.z > 6.0) && c.body.pos.y > -0.1;
+            let p = c.body.pos;
+            let inside = p.z > 5.0 - 0.3 && p.z < 5.5 + 0.3 && p.y < y.1 - 0.1 && p.y + 1.8 > y.0 + 0.1;
+            assert!(!inside, "inside the slab: {:?} at {p:?}", c.act);
         }
         assert!(entered, "no {want:?}: {:?} at {:?}", c.act, c.body.pos);
         assert!(after, "{:?} at {:?}", c.act, c.body.pos);
@@ -5327,13 +5334,15 @@ mod tests {
     #[test]
     #[ignore]
     fn ninja_run_dive_roll() {
-        surface_run(freerun::attr::DIVE_ROLL, (1.0, 3.0), Act::DiveRoll);
+        // The proxy keeps colliding in the roll (only its gravity is off,
+        // `0x008E9360`): Raiden rolls up to the slab, not through it.
+        surface_run(freerun::attr::DIVE_ROLL, (1.0, 3.0), Act::DiveRoll, false);
     }
 
     #[test]
     #[ignore]
     fn ninja_run_slide() {
-        surface_run(freerun::attr::SLIDING, (0.05, 0.25), Act::Sliding);
+        surface_run(freerun::attr::SLIDING, (0.05, 0.25), Act::Sliding, true);
     }
 
     /// Falling with the stick and button by a wall whose top is 0.95 m above

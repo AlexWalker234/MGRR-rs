@@ -1624,7 +1624,7 @@ The manager's `+0x6C` reads as the equipped custom weapon (it picks the sheath b
 
 ### `0x00BA5E90`–`0x00BAD050`: carried objects, QTE exit, parkour state enters / exits
 
-Parkour states keep the free-run turn parameters in `+0x417C` (max angle, rad) / `+0x4180` (rate) / `+0x4184`, saving them to `+0x4188..+0x4190` on enter and restoring them on exit; `+0x4170` = 1 marks a parkour move in progress; `proxy +0x104` = 1 turns the proxy's collision off (cleared on exit). Units: `0x2C` `60C7`, `0x30` `60B0`, `0x52` `6800`, `0xA8` `6060`, `0xA9` `6110`, `0xAB` `6062`, `0xAD` / `0xAF` / `0xB1` `60A0` / `60A2` / `60A5`, `0xB3` `6080`, `0xCA` / `0xCB` / `0xCC` `6025` / `6020` / `6021`, `0xD6` `6611`.
+Parkour states keep the free-run turn parameters in `+0x417C` (max angle, rad) / `+0x4180` (rate) / `+0x4184`, saving them to `+0x4188..+0x4190` on enter and restoring them on exit; `+0x4170` = 1 marks a parkour move in progress; `proxy +0x104` = 1 turns the proxy's **gravity** off (cleared on exit; `0x008E0AF0`, read by the proxy update `0x008E9360`, which then adds no g·dt² — the proxy still collides; earlier rows that say "collision off" mean this). Units: `0x2C` `60C7`, `0x30` `60B0`, `0x52` `6800`, `0xA8` `6060`, `0xA9` `6110`, `0xAB` `6062`, `0xAD` / `0xAF` / `0xB1` `60A0` / `60A2` / `60A5`, `0xB3` `6080`, `0xCA` / `0xCB` / `0xCC` `6025` / `6020` / `6021`, `0xD6` `6611`.
 
 | Address | What | Notes |
 |---|---|---|

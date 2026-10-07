@@ -23,8 +23,8 @@
 //!   interval, duration) repeats the call, at its `PART` bone (4095 = the
 //!   effect's origin).
 //!
-//! DEVIATION (*inferred*): our collision has no surface attributes, so every
-//! call uses attribute 0 (R-00's concrete); the foot contacts are the motions'
+//! The attribute is the hit body's `MainAttrValue` (`crate::fx`
+//! `run_attr_call`, `0x009F3F30`). DEVIATION (*inferred*): the foot contacts are the motions'
 //! footstep events (the exe sets `+0x594` / `+0x598` from a foot test not
 //! traced) at the lower foot, on the ground under its bone.
 

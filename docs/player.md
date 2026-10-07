@@ -363,7 +363,8 @@ is an attribute call: `FWK[0]` is a `CallId` of `core/coreeff.dat` `EffectAttr.b
 110, `0x7101` (kick-off, short stop) → 118, `0x7109` (landings) → 115, water → 120 /
 122; the record's `EMIF` repeats it. Contacts are the motion's footstep `SeTrack`
 events (the exe's foot test for `+0x594` / `+0x598` was not traced) placed at the lower
-foot on the ground; our collision has no surface attributes, so attribute 0 is used.
+foot on the ground. The attribute is the surface body's `hkAttr` `MainAttrValue`, which
+the call's ray hits (`0x009F3F30` reads it at `+0x2C`; not the name's `M###` code).
 
 **Air control** *(exe)*: `Pl0000_jumpVelocity` (`0x00B8AE90`, through
 `0x00B8AD30`): with the stick past `kLowerLimitOfWalk`, |stick| ×
@@ -588,9 +589,19 @@ the end's end → ninja run / Idle or FreeFall. *Inferred*: the roll's velocity
 is its last displacement / dt; no turn before frame 6; re-requesting the
 playing end unit does not restart it. Not ported: the foot effects, the
 `AnyDiveRoll` / `AnySliding` / `AvoidSliding` variants.
-DEVIATION: the downward cliff, the middle wall pop and `TwoStageJump` (records
-3 / 7 / 11) are not analysed or ported; while the collision is off the body
-moves kinematically, after it with the proxy (root lift + gravity, inferred).
+The downward cliff, the middle wall pop and `TwoStageJump` (records 3 / 7 / 11,
+kinds 0xC / 3 / 7) never come up in the exe: the analyzer `0x00D89720` fills
+none of them. Record 3's writer `0x00D863E0` has no caller and no pointer in the
+exe (dead code); records 7 and 11 are only read (`0x00B8B610`, `0x00D87330`).
+Their states are not ported.
+**The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
+**gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
+not its collision: the root motion / flight still goes through the colliding
+proxy (`physics::move_free`: the whole displacement swept at once, sliding,
+*inferred* like the walk solver). Before this the port moved Raiden kinematically
+and the anyway-high jump flew into a 5 m wall; now it stops at the face, falls
+and lands. After the flag clears, the proxy with gravity (root lift + gravity,
+inferred).
 
 ## Motions *(exe data)*
 
@@ -789,13 +800,11 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 ## Deviations / not yet from the exe
 
 * Attacks: the light string (node graph) and the strong tree are the exe's
-  (above); not yet: the light hold `0x53`, the directional `0x61`, the
+  (above); not yet: the light hold `0x53`, the
   specials' hold extensions, the ninja-run / dash attacks of `0x00C070A0`, the
   sub-weapon blades; the LCG is seeded 0 per Raiden (the exe's generator is
   global); a string ends when Raiden leaves the attacks (*inferred*).
 * World gravity (9.8): inferred.
-* Raiden's damage reactions (`0x00C04430`: level from the hit's level byte)
-  are still the inferred direction / medium choice.
 * Character proxy: our own capsule sweeps instead of `hkpCharacterProxy`;
   slope limit, step height and snap distance are inferred.
 * Turn / QuickTurn states (big reversals) are approximated by the ground
@@ -807,7 +816,7 @@ knee-height obstacles, barriers) and lists the placed objects' bounds.
 * Root motion across a cross-fade is blended between the outgoing and incoming
   motions (`MotionPlayer::blend_root`, Raiden only); the exe's root handling during
   blends was not traced.
-* Effects: ground attribute 0 for every attribute call; foot contacts from the
+* Effects: foot contacts from the
   footstep events at the lower foot.
 * Camera: `Camera::StateNormal` is translated; the lock-on state, wall
   steering (`0x00DCC900`), blends, override slots and sway are not, and the
