@@ -1995,6 +1995,77 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AC4770` | documented | `DAT_01BEA074` bit 15 |
 | `0x00AC4780` | documented | difficulty (`0x009C4BF0`; ~310 callers) |
 | `0x00AC4790` | documented | difficulty value from the class data (`+0x754` vfuncs by difficulty 0 / 2 / 3 / 4) |
+| `0x00AC4820` | documented | difficulty value from the class data, second set (`+0x754` vfuncs +0x60 / +0x68 / +0x70 / +0x78 by difficulty) |
+| `0x00AC48E0` | documented | HUD manager vfunc +0x4C |
+| `0x00AC48F0` | documented | bone on screen within the centre half of the viewport |
+| `0x00AC4B50` | documented | `BehaviorEmBase` +0x248: vfunc +0x360 |
+| `0x00AC4B90` | documented | `BehaviorEmBase` +0x228: not flag 0x1D |
+| `0x00AC4BA0` | documented | `BehaviorEmBase` +0x33C: cut piece class 0x42000 |
+| `0x00AC4BB0` | documented | `BehaviorEmBase` +0x340: `+0xA48` = 0 (cut request done) |
+| `0x00AC4BD0` | documented | end the child process |
+| `0x00AC4C70` | documented | material-swap texture by mode 0 / 1 / 2 |
+| `0x00AC4D60` | documented | test a bit of the `+0xD94` bitset |
+| `0x00AC4F70` | documented | `+0xA34` = −1 |
+| `0x00AC5020` | documented | `+0xA1C` = 1 with two values |
+| `0x00AC5490` | documented | `BehaviorPartsModel` +0x4C: resolve the parent object |
+| `0x00AC54E0` | documented | `BehaviorPartsModel` / `cRayLeftHand` +0x50 post-update |
+| `0x00AC5540` | documented | `BehaviorPartsModel` +0x54: sync the bodies to the model |
+| `0x00AC55A0` | documented | proxy vfunc +0x114 |
+| `0x00AC55C0` | documented | thunk: proxy enable |
+| `0x00AC5700` | documented | attach to a bone with an offset |
+| `0x00AC5790` | documented | `Wpc001` / `Wpb004` +0x118: the model work |
+| `0x00AC57B0` | documented | `BehaviorBalkan` / `Pl1500Knife` +0x50: follow the owner's bone |
+| `0x00AC5880` | documented | `BehaviorBalkan` / `Pl1500Knife` +0x54 late update |
+| `0x00AC58F0` | documented | `Wpc001` / `Wpb004` +0x310: path ray (`0x00C770C0`) |
+| `0x00AC59C0` | documented | `Wpc001` / `Wpb004` +0x318 |
+| `0x00AC59F0` | documented | `Wpc001` / `Wpb004` +0x31C |
+| `0x00AC5AA0` | documented | request action 100 |
+| `0x00AC5BA0` | documented | bullet state test (caller `0x00AE8970`) |
+| `0x00AC5C10` | documented | `Wpc001` / `Wpb004` +0x324: empty |
+| `0x00AC5C40` | documented | the player (caller the bullet kind 4 `0x00AD97E0`) |
+| `0x00AC5C60` | documented | `Wpc001` / `Wpb004` +0xC8 |
+| `0x00AC5CE0` | documented | `Wpc001` / `Wpb004` +0x1B8: piece class 0x4200B |
+| `0x00AC5E20` | documented | player test (`0x00B7E570`) |
+| `0x00AC5EA0` | documented | path ray toward a point (caller `0x00AE0640`) |
+| `0x00AC66D0` | documented | `BehaviorDatsu` +0x48: empty |
+| `0x00AC6F30` | documented | request action 1 |
+| `0x00AC6FC0` | documented | stop an effect by kind |
+| `0x00AC7150` | documented | RTTI test for class `0x01DC526C` |
+| `0x00AC7C10` | documented | `BehaviorEmBase` +0x40 enemy init: base init (`0x00A98340`); flags `+0x364` bit 0x100000; the collision list; time group 2; locator `0xF00` flag 0x1000; hit points 100 (`0x00A8EDF0`); effect-attr list (8); `+0x894` −0.01 / `+0x8A8` 0.01; vfunc +0x314 (gravity off); `+0xA28` −1; effect works; the attack work and hit pool (`0x00A8D280`), lock-on parts (`0x00A7C950`); the caution work (`0x009FD240`) unless flag 2 of `+0x4C0`; datsu ids −1 |
+| `0x00AC7E90` | documented | `BehaviorEmBase` +0x48 pre-update: the player and his class `DAT_01BE9C24` into `+0xA84` / `+0xA88`; time scale `+0x910`; flag 0x15 → hit pool; vfunc +0x32C; the hit work's time; flag 0x18 off → the two neck / eye aim angles (`0x00A92B10`); the caution update (`0x00C3DAC0`); base pre-update |
+| `0x00AC8050` | documented | `BehaviorEmBase` +0x128: copy the position into the shadow work `+0x900` and update it (`0x00A9F960`) |
+| `0x00AC80A0` | documented | motion step with a root-motion scale: scale the motion player `+0xE4..+0xEC` by the first argument, motion bookkeeping, then the yaw change scaled by the second (~2600 callers) |
+| `0x00AC8120` | documented | the player as `Pl0000` (class `DAT_01BE9DB8`) or 0 |
+| `0x00AC8170` | documented | `+0x4C0` bit 4 of an object |
+| `0x00AC8190` | documented | player vfunc +0x354 (action 0xD0) |
+| `0x00AC81F0` | documented | player screen position of a point (`0x00BC3C20`, offset 0) |
+| `0x00AC8270` | documented | player screen position of a point (offset 2.0) |
+| `0x00AC82F0` | documented | player vfunc +0x32C (busy) |
+| `0x00AC8350` | documented | player busy test `0x00B8C050` |
+| `0x00AC8410` | documented | player test `0x00B8BB10` |
+| `0x00AC84D0` | documented | class data int vfunc +4, overridden by the difficulty value |
+| `0x00AC8520` | documented | class data int vfunc +8, overridden by the second difficulty set |
+| `0x00AC8570` | documented | class data float vfunc +0x34, overridden by the difficulty value |
+| `0x00AC85C0` | documented | class data float by kind 5..8 (vfuncs +0x34 / +0x3C / +0x44 / +0x4C), overridden by the difficulty value |
+| `0x00AC8660` | documented | class data int by kind 0..4 (vfuncs +0x24 / +0x2C / +0x7C / +0x84 / +0x8C), overridden by the difficulty value |
+| `0x00AC8930` | documented | `BehaviorEmBase` +0x360: room of the parent (or `+0x4F0`) |
+| `0x00AC89D0` | documented | the gut (`BehaviorDatsu`, class `DAT_01BE9CA0`) of the parent, else 0 (~160 callers) |
+| `0x00AC8A30` | documented | model work `+0x330` of the gut or the object |
+| `0x00AC8A50` | documented | model work word `+0xCC` (gut or object) |
+| `0x00AC8A80` | documented | attach-list helper `0x009F8AE0` on the object and its gut |
+| `0x00AC8AB0` | documented | attach-list helper `0x009F8B10` on the object and its gut |
+| `0x00AC8AD0` | documented | effect start `0x00A8C640` on the gut or the object |
+| `0x00AC8B20` | documented | attach list `0x00A9E060` on the gut or the object |
+| `0x00AC8B80` | documented | detach `0x00A9E0D0` on the gut or the object |
+| `0x00AC8BB0` | documented | attached object by id on the gut or the object |
+| `0x00AC8BE0` | documented | attach record word on the gut or the object |
+| `0x00AC8C70` | documented | attach record of an object on the gut or the object |
+| `0x00AC8D00` | documented | cut request (`0x00A8E5D0`) with `+0xA48` = 1, through the gut when there is one |
+| `0x00AC8D40` | documented | shadow work `+0x370` value (`0x00A1ABE0`), gut or object |
+| `0x00AC8D80` | documented | shadow work entry n (0xC bytes) word 0 = value |
+| `0x00AC8DD0` | documented | shadow work value (`0x00A1BD80`) |
+| `0x00AC8E10` | documented | shadow on / off: word 0 of `+0x370`, flag 0x400000 of `+0x364` when off |
+| `0x00AC8EB0` | documented | shadow work words 1 / 2 |
 
 ### Behaviour utilities (`BehaviorUtility`, signals, slots)
 
@@ -2034,6 +2105,10 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8CF30` | documented | lead aim: intercept time of a projectile of speed s toward a target moving with velocity v (quadratic, positive root, max 9000), returns the predicted point × the factor |
 | `0x00A8DB10` | documented | angle step (same as `0x00A828E0`) |
 | `0x00A980D0` | documented | horizontal step toward a point: arrive within a radius, else move by speed × dir, clamped to a max step and at least the radius |
+| `0x00AC7060` | documented | store a point |
+| `0x00AC70A0` | documented | stored point |
+| `0x00AC70B0` | documented | store a point (second form) |
+| `0x00AC7100` | documented | vsprintf into a 0x30-byte buffer |
 
 ### Physics wrappers (rigid bodies, phantoms, shapes)
 
@@ -2258,6 +2333,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x0093D690` | documented | `DatsuSetTableImplement` +0x14: column 5 |
 | `0x0093D6E0` | documented | `DatsuSetTableImplement` +0x18: column 6 |
 | `0x0093D760` | documented | `DatsuSetTableManagerImplement` +4 get: refcount +1, or load `datsuSetTable.bxm` from the class's DAT |
+| `0x00AC6A70` | documented | gut glow colours by kind: `blue_dai` / `blue_tyu` / `light_mesh` meshes, a 30-frame rainbow cycle (caller `0x00AE8B50`) |
 
 ### Game control flags (`DAT_01BEA090` / `DAT_01BEA094`) and their request work
 
@@ -2371,6 +2447,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A198D0` | documented | return a model data record to the pool when it belongs to it |
 | `0x00A19920` | documented | model data by WMB pointer: look up the cache tree (`DAT_01B7B398`), else build one (`0x00A163B0`) and insert it ("model data alloc error" `DAT_0165CAD0`) |
 | `0x00A19A90` | documented | release the model data of every WMB inside a freed memory range |
+| `0x00AC8F80` | documented | first mesh's alpha (`+0x320` mesh `+0x1C`) |
+| `0x00AC8FD0` | documented | set every mesh's alpha (`+0x1C` of each 0x70-byte mesh) |
+| `0x00AC9210` | documented | hide meshes by name (flag 1 of mesh `+0x38`) on the gut or the object |
 
 ### Enemy caution / lock-on helpers (`cEnemyCautionStateManager` side, `cLockonPartsList`)
 
@@ -2402,6 +2481,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A89210` | documented | sub-state array allocate (n × 8) |
 | `0x00A89480` | documented | caution manager init (~29 callers): 8 sub-states, the owner, the kind `+0x44`, timer 30 frames `+0x138`; with a table: `0x00A82B40`, active bit 31, `0x00C54F40` |
 | `0x00A89F40` | documented | sub-state array destructor (`cEnemySubState`) |
+| `0x00AC87B0` | documented | `BehaviorEmBase` +0x348 off-screen timer: true in debug / event flags of `DAT_01BEA060`; false while the player is busy; locator `0` within the middle of the screen and in front → timer `+0xBD0` = 0; else it adds the frame time, true at the limit |
 
 ### Items (`cItem*` possessions and stage drops, the item objects `It*`)
 
@@ -2577,6 +2657,11 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00957480` | documented | drop an item from a rate table at a point (caller `0x00A98EE0`): ground found within 2..10 m (`0x009568F0`, "ItemDropCheck") + 0.5 m; rolled item → `core_se_sys_item_drop`, the drop object, its room / owner, kind 8 / 5 variants |
 | `0x00957930` | documented | drop viscera at a point (callers `0x00AC9650`, `0x00AC5D00`): "VisceraCheck" ground; kind 1 → 0x5E77DF51, else 0x36F036E1; SE, the drop, the object's splash vfunc +0x30C |
 | `0x00957BD0` | documented | drop a collectable (caller `0x00ACF6E0`) unless its bit is taken: "CollectableCheck", SE, the drop with its variant |
+| `0x00AC5D00` | documented | drop items by kind 0..5: viscera, item `0x7F9878C5` ×1, ×1–2, ×1–5, ×10–20 (caller `0x00ACCB40`) |
+| `0x00AC66E0` | documented | gut / item rise sequence, kind 1 (thresholds 214, 250 frames) |
+| `0x00AC67C0` | documented | gut / item rise sequence, kind 2 |
+| `0x00AC68A0` | documented | gut / item rise sequence, kind 3 |
+| `0x00AC6980` | documented | gut / item rise sequence, kind 4 (6000 threshold) |
 
 ### Other functions in these ranges
 
