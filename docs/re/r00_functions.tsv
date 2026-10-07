@@ -2660,98 +2660,98 @@
 0x00A135C0	documented	Blade engine: Model drawing helpers
 0x00A13F90	documented	Blade engine: Model drawing helpers
 0x00A14100	documented	Blade engine: Model drawing helpers
-0x00A14200	not started	
-0x00A14400	not started	
-0x00A14650	not started	
-0x00A147A0	not started	
-0x00A14870	not started	
-0x00A14990	not started	
-0x00A14A50	not started	
-0x00A14B80	not started	
-0x00A14D00	not started	
-0x00A15310	not started	
-0x00A15760	not started	
-0x00A158B0	not started	
-0x00A159C0	not started	
-0x00A15AC0	not started	
-0x00A15BC0	not started	
-0x00A15CF0	not started	
-0x00A15E10	not started	
-0x00A15E90	not started	
-0x00A15F50	not started	
-0x00A16210	not started	
-0x00A163B0	not started	
-0x00A165B0	not started	
-0x00A16680	not started	
-0x00A16800	not started	
-0x00A168F0	not started	
+0x00A14200	documented	Blade engine: Model drawing helpers
+0x00A14400	documented	Blade engine: Model drawing helpers
+0x00A14650	documented	Blade engine: Model drawing helpers
+0x00A147A0	documented	Blade engine: Model drawing helpers
+0x00A14870	documented	Blade engine: Model drawing helpers
+0x00A14990	documented	Blade engine: Model drawing helpers
+0x00A14A50	documented	Blade engine: Model drawing helpers
+0x00A14B80	documented	Blade engine: Model drawing helpers
+0x00A14D00	documented	Blade engine: Model drawing helpers
+0x00A15310	documented	Blade engine: Model drawing helpers
+0x00A15760	documented	Blade engine: Model drawing helpers
+0x00A158B0	documented	Blade engine: Model drawing helpers
+0x00A159C0	documented	Blade engine: Model drawing helpers
+0x00A15AC0	documented	Blade engine: Model drawing helpers
+0x00A15BC0	documented	Blade engine: Model drawing helpers
+0x00A15CF0	documented	Blade engine: Model drawing helpers
+0x00A15E10	documented	Blade engine: Model drawing helpers
+0x00A15E90	documented	Blade engine: Model drawing helpers
+0x00A15F50	documented	Blade engine: Model drawing helpers
+0x00A16210	documented	Blade engine: Model drawing helpers
+0x00A163B0	documented	Blade engine: Model drawing helpers
+0x00A165B0	documented	Blade engine: Model drawing helpers
+0x00A16680	documented	Blade engine: Model drawing helpers
+0x00A16800	documented	Blade engine: Model drawing helpers
+0x00A168F0	documented	Blade engine: Model drawing helpers
 0x00A16950	partial	
-0x00A16F10	not started	
-0x00A176F0	not started	
-0x00A177C0	not started	
-0x00A17860	not started	
-0x00A17A40	not started	
-0x00A17AA0	not started	
-0x00A17B00	not started	
-0x00A17B70	not started	
-0x00A17C30	not started	
-0x00A18040	not started	
-0x00A183C0	not started	
-0x00A184C0	not started	
-0x00A18770	not started	
-0x00A18940	not started	
-0x00A18980	not started	
-0x00A18BE0	not started	
-0x00A18C30	not started	
-0x00A18D70	not started	
-0x00A19070	not started	
-0x00A19180	not started	
-0x00A193C0	not started	
-0x00A19540	not started	
-0x00A19620	not started	
-0x00A196D0	not started	
-0x00A196F0	not started	
-0x00A19870	not started	
-0x00A198D0	not started	
-0x00A19920	not started	
-0x00A19A90	not started	
-0x00A19BE0	not started	
-0x00A19C00	not started	
-0x00A1A050	not started	
-0x00A1A1F0	not started	
-0x00A1A330	not started	
-0x00A1A400	not started	
-0x00A1A480	not started	
+0x00A16F10	documented	Blade engine: Model drawing helpers
+0x00A176F0	documented	Blade engine: Model drawing helpers
+0x00A177C0	documented	Blade engine: Model drawing helpers
+0x00A17860	documented	Blade engine: Model drawing helpers
+0x00A17A40	documented	Blade engine: Model drawing helpers
+0x00A17AA0	documented	Blade engine: Model drawing helpers
+0x00A17B00	documented	Blade engine: Model drawing helpers
+0x00A17B70	documented	Blade engine: Model drawing helpers
+0x00A17C30	documented	Blade engine: Model drawing helpers
+0x00A18040	documented	Blade engine: Model drawing helpers
+0x00A183C0	documented	Blade engine: Model drawing helpers
+0x00A184C0	documented	Blade engine: Model drawing helpers
+0x00A18770	documented	Blade engine: Model drawing helpers
+0x00A18940	documented	Blade engine: Model drawing helpers
+0x00A18980	documented	Blade engine: Model drawing helpers
+0x00A18BE0	documented	Blade engine: Object base
+0x00A18C30	documented	Blade engine: Object base
+0x00A18D70	documented	Blade engine: Object base
+0x00A19070	documented	Blade engine: Model drawing helpers
+0x00A19180	documented	Blade engine: Model drawing helpers
+0x00A193C0	documented	Blade engine: Model drawing helpers
+0x00A19540	documented	Blade engine: Model drawing helpers
+0x00A19620	documented	Blade engine: Model drawing helpers
+0x00A196D0	documented	Blade engine: Model drawing helpers
+0x00A196F0	documented	Blade engine: Model drawing helpers
+0x00A19870	documented	Blade engine: Model drawing helpers
+0x00A198D0	documented	Blade engine: Model drawing helpers
+0x00A19920	documented	Blade engine: Model drawing helpers
+0x00A19A90	documented	Blade engine: Model drawing helpers
+0x00A19BE0	documented	Blade engine: MeshCut_* mesh cutting
+0x00A19C00	documented	Blade engine: MeshCut_* mesh cutting
+0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A1F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A330	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A400	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A480	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
-0x00A1ABE0	not started	
-0x00A1AC70	not started	
-0x00A1AD60	not started	
-0x00A1AF00	not started	
+0x00A1ABE0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1AC70	documented	Blade engine: MeshCut_* mesh cutting
+0x00A1AD60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1AF00	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1B020	partial	Enemy cutting: cut permission
-0x00A1B0B0	not started	
+0x00A1B0B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
-0x00A1BD80	not started	
-0x00A1BDD0	not started	
-0x00A1BEF0	not started	
-0x00A1BF60	not started	
-0x00A1C110	not started	
-0x00A1C2F0	not started	
-0x00A1C430	not started	
-0x00A1C5B0	not started	Blade Mode cutter / debris: ModelCutCtrl_callCutFaceEffect
-0x00A1C790	not started	Blade Mode cutter / debris: cut faces → effects / parents
+0x00A1BD80	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BDD0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BEF0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1BF60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C110	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C2F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C430	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C5B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1C790	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
 0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
-0x00A1D230	not started	
-0x00A1D280	not started	
-0x00A1D2D0	not started	
-0x00A1D370	not started	
-0x00A1D390	not started	
-0x00A1D3A0	not started	
-0x00A1D3F0	not started	
-0x00A1D400	not started	
-0x00A1D5C0	not started	
-0x00A1D670	not started	
-0x00A1D720	not started	
+0x00A1D230	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1D280	documented	Blade engine: Other functions in these ranges
+0x00A1D2D0	documented	Blade engine: Other functions in these ranges
+0x00A1D370	documented	Blade engine: Other functions in these ranges
+0x00A1D390	documented	Blade engine: Other functions in these ranges
+0x00A1D3A0	documented	Blade engine: Other functions in these ranges
+0x00A1D3F0	documented	Blade engine: Other functions in these ranges
+0x00A1D400	documented	Blade engine: Other functions in these ranges
+0x00A1D5C0	documented	Blade engine: Other functions in these ranges
+0x00A1D670	documented	Blade engine: Other functions in these ranges
+0x00A1D720	documented	Blade engine: Other functions in these ranges
 0x00A1D730	not started	
 0x00A1D740	not started	
 0x00A1D790	not started	

@@ -1467,6 +1467,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005FA210` | documented | `Em0010` scripted step: `Em0010_<DAT_016457D4>` once, `0x00B345B0(+0x1748, 2.0)`, then the motion at rate 1 |
 | `0x005FB330` | documented | `Em0010` scripted sequence (caller `0x00B5F290`): steps 0–1 `Em0010_<DAT_01645814>` (the partner object follows the soldier's frame while flag 0x1C is off; `0x00A5C570` once after frame 0x115 when `DAT_01BEA060` bit 6), at the end → action 0xA0020; steps 2–3 `<DAT_0163F42C>` looping with a 1-in-5 chance to go on; steps 4–5 `<DAT_016457D4>`; `+0x824` = 4, `+0x828` = 120 |
 | `0x005FF620` | documented | `+0x870` = 0 (callers `0x0064FA80`, `0x007435C0`, `0x00B66A90`) |
+| `0x00A18BE0` | documented | add an object to the work's list `+0xAC` (under the lock) |
+| `0x00A18C30` | documented | remove an object from the list `+0xAC` |
+| `0x00A18D70` | documented | find a listed object by `+0x4EC` (set id) and `+0x4B0` (object id), returns its process `+0x4F0` (~50 callers) |
 
 ### Physics wrappers (rigid bodies, phantoms, shapes)
 
@@ -1554,6 +1557,33 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00979550` | documented | `MeshCut` loop record clear |
 | `0x00979970` | documented | `MeshCut` cap work free |
 | `0x0097CFE0` | documented | `MeshCut` piece work free (two sides of three sub-arrays) |
+| `0x00A19BE0` | documented | 5-word array header clear |
+| `0x00A19C00` | documented | 5-word array header free |
+| `0x00A1AC70` | documented | array header free |
+
+### `ModelCutCtrl` / `CutModel` / `CutParts`
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x00A1A050` | documented | `ModelCutCtrl` cut work free: job `+0x10` (`0x00D8B330`), the piece handles `+0xB0`, cut mesh parts `+0x40`, pieces `+0x30` (`0x009809A0`), cap work `+0x28` (`0x009817E0`), boxes `+0x38`, buffers; ids −1 |
+| `0x00A1A1F0` | documented | `ModelCutCtrl` boxes: one cut box per `CutInfo` cluster member (`0x00974AA0`: 0x60-byte boxes, the cluster's bone) |
+| `0x00A1A330` | documented | `ModelCutCtrl` cut groups (0x14-byte records → 0x1C-byte work, `0x00981860`) |
+| `0x00A1A400` | documented | `ModelCutCtrl` per-mesh work (n × 4) |
+| `0x00A1A480` | documented | "would the cutter reach any box" test: cutter from the plane / centre / radius (`0x00D8B880`), each box `0x009749C0` (caller `0x00A9F890`) |
+| `0x00A1ABE0` | documented | set every cut group's state word (~24 callers: the enemies' cut permissions) |
+| `0x00A1AD60` | documented | `ModelCutCtrl` constructor (ids −1) |
+| `0x00A1AF00` | documented | `ModelCutCtrl` cut groups from the cut data `+0x74`: 0x0C records (state 1, name, two u16 ids) and the 8-byte result array |
+| `0x00A1B0B0` | documented | "would the cutter reach any box" (bone-relative `0x009748A0`; caller `0x00A8E680`) |
+| `0x00A1BD80` | documented | set the state of the cut groups whose name matches (~9 callers) |
+| `0x00A1BDD0` | documented | `ModelCutCtrl` free |
+| `0x00A1BEF0` | documented | `ModelCutCtrl` init from a model and its cut data (groups, boxes, cut groups, mesh work) (caller `0x009FD240`) |
+| `0x00A1BF60` | documented | copy the bone matrices (with the inverse bind offsets) into the cut work and each bone set's palette |
+| `0x00A1C110` | documented | cut work skeleton: bone matrices (n × 0x40), per bone set palettes, the root (bone `+0x38` of the WMB or the model) matrix `+0x50` / `+0x90` |
+| `0x00A1C2F0` | documented | prepare the cut: skeleton (`0x00A1C110`), bind each box's part (`0x00971ED0`), the batch parts (0x80 each, `0x009740F0`) ("prepare failed" warnings) |
+| `0x00A1C430` | documented | `ModelCutCtrl` cut request (caller `0x00D8C550`): unless already cutting, the plane / cutter test on the model (`0x00A1B020`); groups → state 3; each box's cut state (`0x00974900`); any box cut → queue the cut job (`0x00D8CBF0`) and prepare it, signal 0x12; else clear, and for an enemy (class 0x2xxxx except 0x20180) with the "count" flag a miss is reported (`0x00C1B9A0` vfunc +0x34), owner vfunc +0x1C8 |
+| `0x00A1C5B0` | documented | `ModelCutCtrl_callCutFaceEffect`: for each cut face of a piece (`+0xC0`, 0x70-byte faces): its bone (−1 → the cut root) and bone id, the face point and normal (face `+0` / `+0x10`), two words from face `+0x60` / `+0x64`, flag 0x100 → the effect call `0x009F26B0` ("normal vec is zero" warning) |
+| `0x00A1C790` | documented | after a cut: per piece pair: the new piece's model matched to its source (`0x009F8A10`), cut-face effects (`0x00A1C5B0`), then the pieces' vfunc +0x1BC (one) or +0x1C0 (two, with the other) |
+| `0x00A1D230` | documented | thunk of `0x00A1BDD0` |
 
 ### Debris manager (12 owner slots of 0xB0 bytes, `DebrisHandleList` nodes of 0x28), `DebrisExplodeParameter`
 
@@ -1724,6 +1754,57 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A135C0` | documented | camera-occlusion fade pass: copies a parent's alpha, or runs `0x00A11250` when `CamAlpha` (rate from the camera `+0x74`, or 2.0) |
 | `0x00A13F90` | documented | draw permission by object id class: 0x1xxxx / 0x2xxxx / 0x5xxxx by `DAT_01BEA09C` bits 30 / 29 / 27; 0x300xx by option 11, 0x30100.. by option 2; 0xDxxxx bit 19; 0xFxxxx option 13; others options 5 / 3 (`0x009CEF70`) |
 | `0x00A14100` | documented | move finished objects (no owner or flag 2 of `+0x4C8`) to the free list (lock-free push, counters) |
+| `0x00A14200` | documented | red-black tree insert with a compare callback (node: colour, parent, left, right) |
+| `0x00A14400` | documented | red-black tree erase |
+| `0x00A14650` | documented | build the free list of 0x1F0-byte draw records (lock-free push) |
+| `0x00A147A0` | documented | free the WMB's bone / vertex-group work |
+| `0x00A14870` | documented | allocate the skeleton work: n bones × 0xB0 (constructed by `0x00A047A0`), m × 0x14 id-table entries, the id table (`0x00A0D7F0`) |
+| `0x00A14990` | documented | 0x24-byte material-ref record destructor (array form too) |
+| `0x00A14A50` | documented | read the WMB bones (0x1C-byte records → bone records) and the bone id translate table (0x14-byte entries) |
+| `0x00A14B80` | documented | read the WMB vertex groups (0x18-byte records: vertex / extra / index buffers, counts, format; layout via `0x00FAB3F0`) |
+| `0x00A14D00` | documented | create the WMB's material work (`0x00A105C0`) and bind it (`0x00A0FD00`) |
+| `0x00A15310` | documented | bone world matrix: local rotation (quaternion) + translation × the parent; scale × the parent's scale; flag 1 (no inherited scale: rotations Z·Y·X from `+0x90..+0x98`), flag 0x2000 (parent's translation only), `+0xA4` extra matrix (pre / post by flag 0x40) (~12 callers) |
+| `0x00A15760` | documented | bone-set palette: each bone's matrix × its inverse bind offset → 3×4 rows |
+| `0x00A158B0` | documented | `cMeshBase` destructor |
+| `0x00A159C0` | documented | free the bone-set palettes (0xA8-byte entries) |
+| `0x00A15AC0` | documented | allocate the bone-set palettes (n × 0x30 rows, m × 0xA8 sets), the root bone index `+0x8C` |
+| `0x00A15BC0` | documented | double-buffered palette update: flip `+0x8E`, rebuild rows (`0x00A15760`, `0x00A0C1A0`), the root matrix transposed into the current slot |
+| `0x00A15CF0` | documented | job: per object: finished → free list; else bone update (`0x009FD6A0`), skinning (`0x00A0AB30` when visible meshes), draw request when permitted (`0x00A13F90`) |
+| `0x00A15E10` | documented | schedule the model update jobs (`0x00A15CF0` / `0x00A14100` / `0x00A0C900`) on the job system |
+| `0x00A15E90` | documented | schedule them threaded unless paused / a cutscene / one core (`DAT_01BE8E50` < 2) |
+| `0x00A15F50` | documented | allocate the draw record pool (n × 0x1F0, 32-aligned) |
+| `0x00A16210` | documented | free a WMB's model data (bones, groups, materials, meshes, batches, shadow lists; warns while referenced) |
+| `0x00A163B0` | documented | create a WMB's model data (bones, vertex groups, batches, meshes, materials, bounding box, LOD tables) (caller `0x00A19920`) |
+| `0x00A165B0` | documented | update dirty bones (flag 0x10 or a dirty parent): world matrices unless flags 0x8004, mark 0x20 |
+| `0x00A16680` | documented | update every bone from its local transform (quaternion from euler `0x00DDB590` unless flags 0x4002), root through the model matrix |
+| `0x00A16800` | documented | draw one batch: bone palette or the single-bone matrix (`0x00FA01F0`), then the draw (`0x00A0D720`) |
+| `0x00A168F0` | documented | draw a batch with its LOD distance (`+0x368` = 100 or the table value) |
+| `0x00A16F10` | documented | per-draw light constants then draw (`0x00A11540`, `0x00A16950`) |
+| `0x00A176F0` | documented | model release (`0x00A07600`, palettes, meshes, batches, material work, WMB refcount) |
+| `0x00A177C0` | documented | create the batch draw records from the WMB's batch list (`0x00A0C110`) |
+| `0x00A17860` | documented | bind a WMB to the model: model data (`0x00A0A680`), shared or own (`0x00FA25D0` / `0x00FA4D00`), batches, meshes, draw records; bounding box `+0x150..+0x16C`; attach to bone 0 (or the first bone); flags 0x10000, 2 |
+| `0x00A17A40` | documented | update the pose from the motion (`0x00A16680`) unless the model is a static one-bone child; flag 0x10000 (~410 callers) |
+| `0x00A17AA0` | documented | same as `0x00A17A40` (second copy) |
+| `0x00A17B00` | documented | update dirty bones (`0x00A165B0`) for a model with its own skeleton |
+| `0x00A17B70` | documented | model free: draw records (`0x00F9A1D0`), the cut work `+0x370` (`0x00A1BDD0`), mesh timers, `0x00D8BC00`, release |
+| `0x00A17C30` | documented | `cModel` init (caller `0x009FD350`): bind the WMB (`0x00A17860`), draw records, flags from the create info (cull AABB 4, fixed 0x2000000, 0x1000000, 0x80), anisotropy 4, the `param` BXM (`0x00A12B20`), per-mesh timers, per-batch cull mode from the scale signs, bones of meshes with flag 2, shadow-type per batch by object id (0 / 2 / 4 by class ranges and the tables `DAT_0165C564` / `DAT_0165C57C`); flag 0x20 for classes 0x1xxxx / 0x2xxxx / 0x3xxxx / 0x6xxxx |
+| `0x00A18040` | documented | queue one batch's draws (pass ids 0x51 / 0x40 / 0x1B / 0x42 / 0x4B / 0x4C / 0x15 / 0x1A / 0x1C / 0x49) by its blend, camera alpha (`+0x45C` < 1 → pass 0x51 with the alpha key), water / reflection flags and `DAT_01BEA084` bits (`0x00A212C0`) |
+| `0x00A183C0` | documented | queue the shadow-cascade draws (cascades 3..0 not masked in `+0x472`) |
+| `0x00A184C0` | documented | queue a model's draws: depth key from the camera (`DAT_01BEB8C0` `+0x2D0` plane, 0..0xFFF), the shadow key (0..0x7F), per draw record: the cut-face flag (`0x00BC3C20`) then `0x00A18040` / `0x00A183C0` |
+| `0x00A18770` | documented | model draw entry (caller `0x009F8A80`): hidden → `0x00A0AAD0`; else update (`0x00A13040`), then the normal path (`0x00A184C0`) or the fixed passes (2 / 3, 4 / 5, 0x66) by `+0x44E` / flags |
+| `0x00A18940` | documented | model system init: draw record pool, lock, model data list cleared |
+| `0x00A18980` | documented | model system shutdown (pool freed) |
+| `0x00A19070` | documented | per-model visibility then (unless hidden by flags) camera alpha, the palette flip (`0x00A15BC0`) when dirty, and the draw-record update |
+| `0x00A19180` | documented | visibility for a `CamAlpha` model: flag 0x1000 under `0x00D467A0`, else 0x200000, then `0x00A19070` |
+| `0x00A193C0` | documented | `cParts` / `cModelBase` destructor body (distances −1, `+0x194` = 0.85) |
+| `0x00A19540` | documented | `cModel` destructor body (model freed, LOD bytes reset, camera alpha 1 / rate 0.3) |
+| `0x00A19620` | documented | model data record constructor |
+| `0x00A196D0` | documented | `cModelBase` destructor |
+| `0x00A196F0` | documented | `cModel` destructor |
+| `0x00A19870` | documented | model data record destructor |
+| `0x00A198D0` | documented | return a model data record to the pool when it belongs to it |
+| `0x00A19920` | documented | model data by WMB pointer: look up the cache tree (`DAT_01B7B398`), else build one (`0x00A163B0`) and insert it ("model data alloc error" `DAT_0165CAD0`) |
+| `0x00A19A90` | documented | release the model data of every WMB inside a freed memory range |
 
 ### Items (`cItem*` possessions and stage drops, the item objects `It*`)
 
@@ -1951,5 +2032,15 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x0095F140` | documented | watch every gut object (ids 0x40501, 0x40520) in list `+0x1B4`; 1 when any |
 | `0x0095F260` | documented | watch every gut object in list `+0x1C0` |
 | `0x0095F380` | documented | count the objects of ids 0x2C300, 0x2C330, 0x21010, 0x2C310 (from the 128-entity query `0x00C50000`) into `+0x34` |
+| `0x00A1D280` | documented | pad button held (`0x00DD93A0`, or the virtual bits `DAT_01B7B798`) by the 23-entry map `DAT_01B77E60` |
+| `0x00A1D2D0` | documented | pad button pressed (`0x00DD9400`, or `DAT_01B7B79C`) |
+| `0x00A1D370` | documented | window shutdown (`0x00DF8CE0(1)`, `0x00DDB230`) |
+| `0x00A1D390` | documented | lock init |
+| `0x00A1D3A0` | documented | lock release |
+| `0x00A1D3F0` | documented | empty |
+| `0x00A1D400` | documented | free the boot heaps (13 × `0x00DD3A90`, 26 × `0x00DD4B60`) |
+| `0x00A1D5C0` | documented | the current thread's heap context (`DAT_01B7BEA8` + thread × 0x58) (~50 callers) |
+| `0x00A1D670` | documented | window creation: resolution by `DAT_01B6EFB0` (800×600, 1024×768, 1280×720, 1366×768, 1680×1050, 1920×1080), fullscreen `DAT_01B6EFC8`, title "METAL GEAR RISING: REVENGEANCE" |
+| `0x00A1D720` | documented | window message pump step (frame counter `DAT_01DD4F28`) |
 
 <!-- ray-dc end -->
