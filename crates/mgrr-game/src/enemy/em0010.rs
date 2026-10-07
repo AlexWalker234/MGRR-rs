@@ -109,10 +109,10 @@ pub mod action {
     /// (`0x00B3AF80`) and `Em0010_onHit`'s guard roll.
     pub const GUARD: u32 = 0x110001;
     /// A blow blocked in the stance (`0x00B42D20`): unit `+0x199C`
-    /// (`0x481`), 60 frames, gravity 5, then `0x110001`.
+    /// (`0x481`), 60 frames, invincible 5 frames, then `0x110001`.
     pub const GUARD_BLOCK: u32 = 0x110002;
     /// The guard's counter (`0x00B42E90`): unit `+0x199E` (`0x483`),
-    /// turned to the target at once, gravity 5; at its end `SetWait`, its
+    /// turned to the target at once, invincible 5 frames; at its end `SetWait`, its
     /// flag 10 → `0x10003`.
     pub const GUARD_TURN: u32 = 0x110003;
     /// The counter slash (`0x00B44850`, the jump slash's handler): unit
@@ -131,7 +131,7 @@ pub mod action {
     pub const GET_UP_HOLD: u32 = 0xA0010;
     pub const GET_UP: u32 = 0xA0011;
     /// Launched (`0x00B3D760`, shared with `0xA0005`): `0x1A7`, vertical
-    /// speed parameter `0x53`, gravity 8, `0x1A8` in the air, landing →
+    /// speed parameter `0x53`, invincible 8 frames, `0x1A8` in the air, landing →
     /// `0xA0009`.
     pub const LAUNCHED: u32 = 0xA0012;
     /// Landing (`0x00B3DC20`): `0x1A9`, the attack timer, then get up.
@@ -511,8 +511,20 @@ pub struct Soldier {
     big_hit: bool,
     /// `+0x4E4`: dying (hit points gone while open to the Zandatsu).
     pub dying: bool,
-    /// The capsule's gravity (`vt+0x220`: the world's × the factor × 0.5).
-    gravity: f32,
+    /// `+0x8D8` (`BehaviorAppBase` vt +0x220 sets it, +0x328 counts it
+    /// down): frames the hit intake (`0x00B5CCC0`) ignores blows.
+    invuln: f32,
+    /// The hit stop (`Behavior` vt +0x214 `0x00A97EF0` through vt +0x21C):
+    /// frames left at the rate 0.01.
+    pub hit_stop: f32,
+    /// `+0x15A0`: a push (m a frame) the update `0x00B60310` adds to the
+    /// position and decays by 0.7 a frame.
+    push: Vec3,
+    /// `+0x15BC` / `+0x15C0` (`0x00B345B0`): frames to the vanish of a
+    /// dying soldier.
+    vanish: Option<f32>,
+    /// `0x00B345B0`'s death spark and sound, to post on the next tick.
+    die_fx: bool,
     /// `+0xDD4` bit 22, "the target point is straight ahead" (`0x00B3FF10`,
     /// every frame from `0x00B50E00`): the thinks turn, strafe for a lost
     /// target and walk off only while it is set; else they run to it.
@@ -521,6 +533,9 @@ pub struct Soldier {
     /// (`0x00B34080`).
     line_blocked: bool,
 }
+
+/// The step a dying soldier's reaction holds at (`+0x61C` + 1 in the exe).
+const HOLD: u32 = 100;
 
 /// Room indices (`Soldier::room`).
 const ROOM_BACK: usize = 1;
@@ -641,7 +656,11 @@ impl Soldier {
             guard_every: 0,
             big_hit: false,
             dying: false,
-            gravity: GRAVITY,
+            invuln: 0.0,
+            hit_stop: 0.0,
+            push: Vec3::ZERO,
+            vanish: None,
+            die_fx: false,
             direct: true,
         };
         s.ammo = s.magazine();
@@ -685,6 +704,15 @@ impl Soldier {
         self.prev_action = self.action;
         self.action = a;
         self.step = 0;
+    }
+
+    /// The soldier's time rate: 0.01 during a hit stop (`0x00A97EF0`).
+    pub fn time_scale(&self) -> f32 {
+        if self.hit_stop > 0.0 {
+            0.01
+        } else {
+            1.0
+        }
     }
 
     /// `Em0010_requestAction` with a start step.
@@ -892,9 +920,6 @@ impl Soldier {
             return;
         }
         self.wait_left = 30.0;
-        // The reactions' gravity factors (5 / 8) end with them (*inferred*:
-        // the waits run at the startup's factor).
-        self.gravity = GRAVITY;
         self.request(action::WAIT_NO_WEAPON);
         match self.weapons[0] {
             1 | 5 | 6 | 7 => self.request(action::COMBAT_WAIT),
@@ -938,6 +963,33 @@ impl Soldier {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        // Real frames (the time scale only slows the soldier).
+        let frame = dt / self.time_scale();
+        if self.hit_stop > 0.0 {
+            self.hit_stop -= frame;
+        }
+        if self.invuln > 0.0 {
+            self.invuln -= dt;
+        }
+        if self.die_fx {
+            self.die_fx = false;
+            out.sounds.push((0.0, "em0010_se_dmg_spark_death".into()));
+            out.effects.push(2);
+        }
+        // `0x00B346D0`: the vanish when the dying timer runs out.
+        if let Some(v) = self.vanish.as_mut() {
+            *v -= dt;
+            if *v <= 0.0 && self.action != action::CUT {
+                self.vanish = None;
+                out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
+                out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
+                out.effects.push(3);
+                out.drop_item = true;
+                out.remove = true;
+                self.request(action::DEATH);
+                self.step = 4;
+            }
+        }
         if self.attack_cooldown > 0.0 {
             self.attack_cooldown -= dt;
         }
@@ -977,7 +1029,9 @@ impl Soldier {
         self.yaw = wrap(self.yaw + root.yaw);
         let delta = Quat::from_rotation_y(self.yaw) * root.translation;
         if self.action != action::CUT {
-            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x, 0.0, delta.z), dt / 60.0, self.gravity);
+            let push = self.push * dt;
+            self.push *= 0.7f32.powf(dt);
+            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, GRAVITY);
         }
         // Dead and gone, or cut (its halves are pieces now).
         if (self.action == action::DEATH && self.step >= 4) || self.action == action::CUT {
@@ -2248,9 +2302,8 @@ impl Soldier {
     /// `+0x90` bits ask for (the last request wins, as in the exe).
     ///
     /// Not ported: the armour strip (kind `0x92`, `+0x8C` bit 2: the
-    /// armoured ids), the shield guard (`+0x377` bit 0x8000), the hit
-    /// stops (`vt+0x21C`: the record's `+0x10` on Raiden, parameter `0x56`
-    /// on a block), the attacker's callback / grab (`+0x184` = 9), the
+    /// armoured ids), the shield guard (`+0x377` bit 0x8000), the
+    /// attacker's callback / grab (`+0x184` = 9), the
     /// kill record `0x00B354B0` and the dead soldiers' reactions
     /// (`0x00B3C880`), the legless variants `0x6000x`, `0xA0002` step 2
     /// (kind `0x4F` while parried), `0xA000D` (`+0x8C` bit 0x20000 or kind
@@ -2258,7 +2311,7 @@ impl Soldier {
     /// `0x110000` / `+0x13A8` guard breaks (nothing of the port requests
     /// `0x110000`).
     pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> HitOutcome {
-        if !self.alive() || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) {
+        if !self.alive() || self.invuln > 0.0 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) {
             return HitOutcome::Ignored;
         }
         // The intake (`0x00B5CCC0`) clears `+0xDD4` bit 0x8000000; a level
@@ -2276,6 +2329,14 @@ impl Soldier {
         // Raiden, the block (`0x110002`) up to the limit (1 at rank 2, else
         // 2 blows), then the counter (`0x110003`).
         let guarding = matches!(cur, action::GUARD | action::GUARD_BLOCK | action::GUARD_TURN);
+        if self.hp >= 1 {
+            // Raiden's blow: the record's hit stop (`+0x10`, rate 0.01) and
+            // 2 invincible frames.
+            if hit.stop > 0 {
+                self.hit_stop = f32::from(hit.stop);
+            }
+            self.invuln = 2.0;
+        }
         if self.hp >= 1 && guarding && !datsu && hit.f8c & 0x2000 == 0 && (self.guard_rank == 2 || hit.level < 6) {
             self.yaw = wrap(dir + std::f32::consts::PI);
             let limit = if self.guard_rank == 2 { 1 } else { 2 };
@@ -2288,6 +2349,8 @@ impl Soldier {
                 self.request(action::GUARD_TURN);
             }
             self.guards += 1;
+            // The block's hit stop: battle parameter `0x56` (`HitStopTime`).
+            self.hit_stop = param_int(&self.params, 0x56, 3) as f32;
             return HitOutcome::Blocked;
         }
         self.hit_dir = wrap(dir - self.yaw);
@@ -2324,6 +2387,12 @@ impl Soldier {
                 self.death_kind = self.rng.int(0, 2);
                 self.request(action::DEATH);
                 return HitOutcome::Killed;
+            }
+            // Open to the Zandatsu: `0x00B345B0` — the death spark, and the
+            // vanish 240..360 frames later.
+            if self.vanish.is_none() {
+                self.die_fx = true;
+                self.vanish = Some(240.0 + self.rng.float(0.0, 120.0));
             }
         }
         // `0x00B2E880`: the motion's guard bits (`+0xDD4` 0x400 / 0x200 from
@@ -2443,10 +2512,9 @@ impl Soldier {
 
     /// The guard stance `0x110001` (`0x00B29E20`), the block `0x110002`
     /// (`0x00B42D20`) and the counter `0x110003` (`0x00B42E90`).
-    /// DEVIATION: the block's −0.2 m push (`+0x15A0`) and the stance's
-    /// world-slow sound stop (`+0xDD8` 0x2000) are not ported.
+    /// DEVIATION: the stance's world-slow sound stop (`+0xDD8` 0x2000) is
+    /// not ported.
     fn guard(&mut self, input: &TickIn) {
-        let g5 = physics::WORLD_GRAVITY * 5.0 * 0.5;
         if self.step == 0 {
             match self.action {
                 action::GUARD => {
@@ -2456,7 +2524,9 @@ impl Soldier {
                 action::GUARD_BLOCK => {
                     self.play(table::GUARD_BLOCK, 10.0 / 60.0, 1.0);
                     self.timer = 60.0;
-                    self.gravity = g5;
+                    // `+0x15A0` = (0, 0, −0.2) turned by the yaw.
+                    self.push = Quat::from_rotation_y(self.yaw) * Vec3::new(0.0, 0.0, -0.2);
+                    self.invuln = 5.0;
                 }
                 _ => {
                     self.play(table::GUARD_TURN, 10.0 / 60.0, 1.0);
@@ -2465,7 +2535,7 @@ impl Soldier {
                         self.face = Some(input.target.pos);
                     }
                     self.turn(1.0, 0.01f32.to_radians(), std::f32::consts::PI);
-                    self.gravity = g5;
+                    self.invuln = 5.0;
                 }
             }
             self.step = 1;
@@ -2546,12 +2616,11 @@ impl Soldier {
     }
 
     /// The end of a reaction (`0x00B3B400` "get up"): `0xA0011`, or the
-    /// legless state. A dying soldier (`+0x4E4`) holds there in the exe
-    /// until its update ends it; DEVIATION (*not traced*): ours dies.
+    /// legless state. A dying soldier (`+0x4E4`) holds its last step until
+    /// the vanish timer of `0x00B345B0` ends it.
     fn reaction_end(&mut self, from_hold: bool) {
         if self.dying {
-            self.death_kind = self.rng.int(0, 2);
-            self.request(action::DEATH);
+            self.step = HOLD;
             return;
         }
         if self.legless() {
@@ -2596,7 +2665,7 @@ impl Soldier {
 
     /// Launched `0xA0012` (`0x00B3D760`): `0x1A7` with the vertical speed
     /// `+0x894` = parameter `0x53` (0.13, *inferred* metres a frame) and
-    /// gravity 8, `0x1A8` until it lands → `0xA0009` (`0x00B3DC20`:
+    /// 8 invincible frames, `0x1A8` until it lands → `0xA0009` (`0x00B3DC20`:
     /// `0x1A9`, the attack timer, get up). Blown away `0xA0019`
     /// (`0x00B3E740`): `0x4CB` turned from the hit → `0x4CC` while in the
     /// air → `0x4CD`, the attack timer, get up. Not ported: `+0xA20` /
@@ -2609,7 +2678,7 @@ impl Soldier {
                 self.play(0x1A7, 0.0, 1.0);
                 self.body.vel_y = param_float(&self.params, 0x53) * 60.0;
                 self.body.grounded = false;
-                self.gravity = physics::WORLD_GRAVITY * 8.0 * 0.5;
+                self.invuln = 8.0;
                 self.guards = 0;
                 self.step = 1;
             }
@@ -2774,7 +2843,11 @@ impl Soldier {
         }
         if matches!((self.action, self.step), (action::STUN, 2) | (action::STUN_AGAIN, 1)) && self.stunned <= 0.0 {
             self.stunned = 0.0;
-            self.set_wait();
+            if self.dying {
+                self.step = HOLD;
+            } else {
+                self.set_wait();
+            }
         }
     }
 
@@ -2876,9 +2949,14 @@ impl Soldier {
                 }
             }
             _ => {
-                if self.finished() {
+                if self.finished() && self.step != HOLD {
                     self.arm_attack_cooldown();
-                    self.set_wait();
+                    // `0x00B3D300`: a dying soldier holds.
+                    if self.dying {
+                        self.step = HOLD;
+                    } else {
+                        self.set_wait();
+                    }
                 }
             }
         }

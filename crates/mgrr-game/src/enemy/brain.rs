@@ -240,6 +240,14 @@ impl Brain {
         }
     }
 
+    /// The enemy's own time rate (the soldiers' hit stop).
+    pub fn time_scale(&self) -> f32 {
+        match self {
+            Brain::Soldier(s) => s.time_scale(),
+            _ => 1.0,
+        }
+    }
+
     /// A hit from anything else (damage, the hit level, the yaw the blow
     /// travels along, heavy): blasts, the cut fallbacks.
     pub fn take_hit(&mut self, damage: i32, level: i32, dir: f32, heavy: bool) {
