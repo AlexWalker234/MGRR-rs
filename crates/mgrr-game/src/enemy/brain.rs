@@ -233,10 +233,20 @@ impl Brain {
     pub fn raiden_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, heavy: bool) -> em0010::HitOutcome {
         match self {
             Brain::Soldier(s) => s.on_hit(hit, dir),
+            Brain::Gekko(g) => g.on_hit(hit, dir),
             _ => {
                 self.take_hit(hit.damage.max(1), i32::from(hit.level), dir, heavy);
                 em0010::HitOutcome::Hit
             }
+        }
+    }
+
+    /// The enemy's own time rate (the soldiers' hit stop).
+    pub fn time_scale(&self) -> f32 {
+        match self {
+            Brain::Soldier(s) => s.time_scale(),
+            Brain::Gekko(g) => g.time_scale(),
+            _ => 1.0,
         }
     }
 

@@ -913,7 +913,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B2C9E0` | Em0010: aim (copy) | 124 |  | same | documented |
 | `0x00B2CAB0` | Em0010 exec 0x10000016..0x10000019 | 117 |  | unit `0x41E` (`0x41F` for 0x10000017) | documented |
 | `0x00B2CB40` | Em0010 exec 0x1000001B..0x1000001E | 117 |  | unit `0x426` (`0x427` for 0x10000017) | documented |
-| `0x00B2CCA0` | Em0010 exec 0x1000001A | 138 |  | gravity 10; unit `0x423` or `0x424` at random | documented |
+| `0x00B2CCA0` | Em0010 exec 0x1000001A | 138 |  | invincible 10 frames (vt+0x220 `+0x8D8`); unit `0x423` or `0x424` at random | documented |
 | `0x00B2CD40` | Em0010 exec 0x1000002B | 170 |  | unit `0x3F2` (`+0xFA4` = 1), then `0x3F3` | documented |
 | `0x00B2CE10` | Em0010 exec 0x1000002C | 109 |  | a frame later unit `0x3C0` (`0x00AA4120`) | documented |
 | `0x00B2CED0` | Em0010 exec 0x10000025 | 109 |  | a frame later unit `0x438` | documented |
@@ -961,17 +961,17 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B2F6C0` | Em0010 think 0xA0006 | 22 |  | same | documented |
 | `0x00B2F6E0` | Em0010 think 0xA0008 | 22 |  | same | documented |
 | `0x00B2F770` | Em0010 think 0xA0013 / 0xA0019 | 22 |  | same | documented |
-| `0x00B2F940` | Em0010 exec 0xB000A: fade out and vanish | 211 |  | gravity 10; first frame alpha mode, visible, `+0xDD4` bit 0x40000 cleared, 150 frames, effect `0x1CC`; alpha falls 0.01 × dt a frame; removed (`0x009FDDE0`) when the 150 frames are up | documented |
+| `0x00B2F940` | Em0010 exec 0xB000A: fade out and vanish | 211 |  | invincible 10 frames (vt+0x220 `+0x8D8`); first frame alpha mode, visible, `+0xDD4` bit 0x40000 cleared, 150 frames, effect `0x1CC`; alpha falls 0.01 × dt a frame; removed (`0x009FDDE0`) when the 150 frames are up | documented |
 | `0x00B2FA30` | Em0010 exec 0xB000B | 87 |  | `+0xDD8` bit 0x800000, alpha mode, its area link message 5, `0x00A937E0` | documented |
 | `0x00B2FBF0` | RTTI test `DAT_01BE9D28` | 42 |  | the object when it is of that class | documented |
 | `0x00B2FC20` | RTTI test `DAT_01BE9D2C` (`Em0010Shield`) | 42 |  |  | documented |
 | `0x00B2FD20` | Em0010 vt+0x30: death clean-up | 228 | Em0010[30] | base; `+0xDD8` bit 0x4000000; two hold records reset (−1); with `+0xDDC` 0x2000 its partner broken off (`0x004E3AB0`); effects stopped (9 frames ×2); `0x00A87B80` | documented |
 | `0x00B2FE10` | Em0010 vt+0x14C: can take a hit kind | 150 | Em0010[14c] | alive, not dying, not invulnerable, `+0x1744` ≠ 1: 0x24 when not busy and `+0x19B8` clear; 0x28 / 0x29 / 0x26 / 0x27 always; 0x25 with `+0x19B8` clear | documented |
-| `0x00B2FEC0` | Em0010 exec 0x100005: follow a path | 445 |  | gravity 5; first frame finds path `+0xB24` (`0x00D46690`; none → `SetWait` with a message), unit `+0x198A` (8 frames); then walks it at 0.15 × dt, yaw along it, `SetWait` at its end | documented |
+| `0x00B2FEC0` | Em0010 exec 0x100005: follow a path | 445 |  | invincible 5 frames (vt+0x220 `+0x8D8`); first frame finds path `+0xB24` (`0x00D46690`; none → `SetWait` with a message), unit `+0x198A` (8 frames); then walks it at 0.15 × dt, yaw along it, `SetWait` at its end | documented |
 | `0x00B30080` | Em0010 exec 0xC: fall back | 654 |  | units `0x1FE` → `0x1FF` (×10 loops) → `0x200` → `SetWait`; 600-frame budget; within (4 + √`DAT_01646208`) m it nudges the yaw by ±20°; turning (0.1, 0.01°, 5°) | documented |
 | `0x00B30330` | Em0010 think 0xD | 119 |  | with a target: in step 3 stops (step 4) when Raiden is behind (> 135°), or at 9 m | documented |
 | `0x00B303B0` | Em0010 exec 0x15: climb / vault | 634 |  | units `0x4FE` → `0x4FF` (rising 0.1 a frame toward a ray hit 1 m ahead of bone `0xF00`, x / z eased 0.1 to `+0x16D0`) → `0x500` → `SetWait`; flag 12 → vt+0x318 | documented |
-| `0x00B30650` | Em0010 exec 0x10005 / 0x10006: dodge step | 643 |  | unit `0x1F1` (`+0xDB4` bit 2), turns, the next-attack timer from `+0x18E4`, gravity 15, an offset (−1.5, 0, 0.8) rotated; at its end `SetWait` and `+0x1088` = `+0x18E4` × 60 (+120); flag 10 eases toward the target + offset; flag 0 turns and arms Raiden's 15-frame slow cue (`0x00B7AB80`) once | documented |
+| `0x00B30650` | Em0010 exec 0x10005 / 0x10006: dodge step | 643 |  | unit `0x1F1` (`+0xDB4` bit 2), turns, the next-attack timer from `+0x18E4`, invincible 15 frames (vt+0x220 `+0x8D8`), an offset (−1.5, 0, 0.8) rotated; at its end `SetWait` and `+0x1088` = `+0x18E4` × 60 (+120); flag 10 eases toward the target + offset; flag 0 turns and arms Raiden's 15-frame slow cue (`0x00B7AB80`) once | documented |
 | `0x00B309C0` | Em0010 vt+0x1A0: shared grab | 234 | Em0010[1a0] | for message 0x9E: picks hit kind 0x29 (attacker within 90° of its yaw) or 0x28, and both sides reserve it (vt+0x14C / vt+0x150) | documented |
 | `0x00B30AB0` | Em0010 vt+0x360: camera targets | 181 | Em0010[360] | registers itself (or its link) and its weapons (kinds 1..5 by object id 0x30070 / 0x30080) with the camera (`0x00E03080`) | documented |
 | `0x00B30B70` | Em0010: release the held item | 121 |  | its link removed, `+0x654` = −1, `+0xFC0` = 0, effects stopped (10 / 1 frames), `+0x1740` = 0 | documented |
@@ -1010,7 +1010,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B33940` | Em0010: obstacle ray `Em0010Obstacle` | 270 |  | the same with filter 0x78, result in `+0x1910` | documented |
 | `0x00B33C90` | Em0010: floor ray `Em0010FloorCheck` | 327 |  | reads the last result `+0x1924` (rejects a drop > 0.3 m, or 1 m when Raiden's state 8), then casts 100 m down from 2 m ahead | documented |
 | `0x00B342F0` | Em0010: wall ray `Em0010PhotoFrameRouteWallCheck` | 535 |  | reads the last result (a hit on an object of a listed kind counts), then casts toward the given point with filter `0x3FF001B` | documented |
-| `0x00B345B0` | Em0010: die | 278 |  | unless already: with `+0xDD4` 0x10000000 and not silent, effect 2 + `em0010_se_dmg_spark_death`; unless 0x100, vanish timer (argument s, or 240..360 frames); dying flag; held item released; effects off; effect `0x20` unless `+0x1748` | documented |
+| `0x00B345B0` | Em0010: die | 278 |  | unless already: with `+0xDD4` 0x10000000 and not silent, effect 2 + `em0010_se_dmg_spark_death`; unless 0x100, vanish timer (argument s, or 240..360 frames); dying flag; held item released; effects off; effect `0x20` unless `+0x1748` | partial |
 | `0x00B34920` | Em0010 think 0x120001..0x120004: Zandatsu-able | 339 |  | alive, no damage bits, not stunned / held, a step in progress, not in 0x100001: registers a Zandatsu target (`0x00C59410`: 1.5 m, 180°, 45°, 0x1001) | documented |
 | `0x00B34A80` | Em0010 vt+0x13C: can be targeted | 142 | Em0010[13c] | alive, not dying, no damage bits, step > 0, no group event | documented |
 | `0x00B34B10` | Em0010: stun Zandatsu target | 233 |  | in 0xA0015 (alive, no global 0x2000000): registers a target (`0x00C593A0`: 2.5 / 1.5, 0x24, 8) | documented |
@@ -1055,7 +1055,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B38D00` | Em0010 exec 0x10017 | 173 |  | unit `0x539`, gun `DAT_0164652C` | documented |
 | `0x00B38DB0` | Em0010 exec 0x10018 | 173 |  | unit `0x53A`, gun `DAT_01646534` | documented |
 | `0x00B38E60` | Em0010 exec 0x10019 | 173 |  | unit `0x53B`, gun `DAT_0164653C` | documented |
-| `0x00B38F10` | Em0010 exec 0xA0023 | 449 |  | turns at once to the target, gravity 5, item released; units `0x540` → `0x541` → `0x542` (gun motions) → `SetWait` | documented |
+| `0x00B38F10` | Em0010 exec 0xA0023 | 449 |  | turns at once to the target, invincible 5 frames (vt+0x220 `+0x8D8`), item released; units `0x540` → `0x541` → `0x542` (gun motions) → `SetWait` | documented |
 | `0x00B390F0` | Em0010: shield lost → blade units | 351 |  | without a shield: shield soldiers take the rifle unit set (`0x292`..), others the blade set (`0x241`..); clears stance 0x8000; `SetWait` | documented |
 | `0x00B39250` | Em0010WeaponShield vt+0x44 | 100 | Em0010WeaponShield[44] | frees its buffer, base weapon end | documented |
 | `0x00B39F00` | `Em0010_requestAction` | 655 |  | pending ninja-run voice off, vt+0x314, flags cleared, effects stopped, model colour reset; 0x20 / 0x1F (the turn requests) are queued in `+0x1ADC` while a weapon switch (0x2000E / 0x3000C / 0x1F) runs; other requests (or damage ones `0xAxxxx` / `0xBxxxx`) go through `0x00A8CAF0` (a queued one first); the `0x20170` armour toggles two effect flags | documented |
@@ -1081,7 +1081,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B3B5C0` | Em0010: killed | 292 |  | armour voice, kill record (`0x00C1A1C0`), `+0xDD4` bit 0x10000000, queues cleared, hit points 0, dying; when not held: legless → `0x60008`, else `0xB0000`; then die (`0x00B345B0`) | documented |
 | `0x00B3B6F0` | Em0010: hide in a box | 495 |  | `Em0010_Box` (`0x21000`) linked as part 1, `CardboardSlashSlot` registered (`0x00D89EC0(0x16)`), corps told, `hand_mac` shown, the hit bodies off; request `0xC0000` | documented |
 | `0x00B3B8F0` | Em0010: leave the box | 253 |  | request `0xC0001`, the box dropped as a pick-up (1.65 / 0.35), the item `0xDEADBEEF` given, the hit bodies back, armour message | documented |
-| `0x00B3BAF0` | Em0010: vanish timer | 109 |  | while `+0x15C0`: counts `+0x15BC` down unless frozen; at 0 request `0xB0002` and gravity 10 | documented |
+| `0x00B3BAF0` | Em0010: vanish timer | 109 |  | while `+0x15C0`: counts `+0x15BC` down unless frozen; at 0 request `0xB0002` and invincible 10 frames (vt+0x220 `+0x8D8`) | documented |
 | `0x00B3BB60` | Em0010 react-think 0xC0001 | 208 |  | unit `0x38F`; flag 10: collision off, corps told, `+0x19C0` = 1; at the end `0xC0002` | documented |
 | `0x00B3BC30` | Em0010: spawn `Em0010UIKnife` (`0x30030`) | 229 |  | at its position, the given motion from frame (argument s) | documented |
 | `0x00B3BD20` | Em0010: spawn `Em0010UIGun` (`0x30020`) | 229 |  | same | documented |
@@ -1097,7 +1097,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B3D190` | Em0010 exec 0xA0003: light flinch | 362 |  | unit `0x1D0` (mirrored); at its end attack timer and `SetWait`, then within 5.5 m and 60° a slash `0x19` + rand(0..2); a guard weapon → `0x23` | documented |
 | `0x00B3D300` | Em0010 exec 0xA0004: knock-back | 983 |  | yaw toward / away from the hit (`0x4C3` / `0x4C7`; `0x550` for `0x20170`), push ±0.1 along its facing; `0x4C4` / `0x4C8` sliding until it lands (vt+0x324), `0x4C5` / `0x4C9`; at the end leg-kind reactions (`0x00B3B110`) or get up | documented |
 | `0x00B3D700` | Em0010 react-think 0xA0012 / think 0xA0005 / 0xA0012 | 82 |  | `+0x1764` clear → vt+0x1F0(0); in step 3 a landing test (vt+0x320, 1/15) → `0xA0009` | partial |
-| `0x00B3D760` | Em0010 exec 0xA0005 / 0xA0012: launched | 451 |  | unit `0x1A7` (`0x54C`), launch speeds from parameters 0x47 / 0x48 (0x52 / 0x53 for 0xA0012), gravity 8; `0x1A8` (`0x54D`) in the air; landing → `0xA0009` | partial |
+| `0x00B3D760` | Em0010 exec 0xA0005 / 0xA0012: launched | 451 |  | unit `0x1A7` (`0x54C`), launch speeds from parameters 0x47 / 0x48 (0x52 / 0x53 for 0xA0012), invincible 8 frames (vt+0x220 `+0x8D8`); `0x1A8` (`0x54D`) in the air; landing → `0xA0009` | partial |
 | `0x00B3D940` | Em0010 exec 0xA0006: dead launch | 296 |  | `+0xDB4` bit 8; unit `0x1E3` or `0x1E4` (mirrored), speeds from parameters 0x4B / 0x4C (−0.3 when `+0x13A4`); → `0xA0008` | documented |
 | `0x00B3DA70` | Em0010 think 0xA0007 | 70 |  | `+0x1764` clear → vt+0x1F0(0); landing → `0xA0009` | documented |
 | `0x00B3DAC0` | Em0010 exec 0xA0007: dead launch (2) | 252 |  | unit `0x1A8`, the same speeds → `0xA0008` | documented |
@@ -1116,7 +1116,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B3E5B0` | Em0010 exec 0xA0010 / 0xA0011: get up | 386 |  | unit `0x1AB` (0xA0010) / `0x1AA` (`0x557`); at its end attack timer; a ready blade soldier within 2.5 m strikes back: `0x10001` beyond 60°, `0x10005` beyond 120°; guard weapons → `0x23` | partial |
 | `0x00B3E740` | Em0010 exec 0xA0013 / 0xA0019: blown away | 838 |  | 0xA0019: units `0x4CB` (yaw turned from the hit) → `0x4CC` in the air → `0x4CD` with effect `0x3D`; 0xA0013: unit `0x1DD` at 2× with `+0x894` = 0.01, effect `0x3D` on landing; then leg-kind reactions / get up | partial |
 | `0x00B3EAC0` | Em0010 exec 0xA0014: lifted | 273 |  | unit `0x1DB` (`0x555`), rising 0.05 × dt while held up (`0x00A8E520`); at its end attack timer, leg-kind reactions or get up | partial |
-| `0x00B3EBE0` | Em0010 exec 0xA0016: caught | 222 |  | `+0x19A8` = 1; unit `0x309`; when released (vt+0x190 false): `SetWait`, gravity 4, `+0x914` = π, request `0xA0004` | documented |
+| `0x00B3EBE0` | Em0010 exec 0xA0016: caught | 222 |  | `+0x19A8` = 1; unit `0x309`; when released (vt+0x190 false): `SetWait`, invincible 4 frames (vt+0x220 `+0x8D8`), `+0x914` = π, request `0xA0004` | documented |
 | `0x00B3ECC0` | Em0010 exec 0xA0017 | 172 |  | unit `0x191`, then leg-kind reactions or get up (hold) | partial |
 | `0x00B3ED70` | Em0010 exec 0xA0018 | 172 |  | unit `0x192`, the same | partial |
 | `0x00B3F320` | Em0010 exec 0xB0000: death | 938 |  | death unit by the hit kind `+0xDC8` and direction `+0x13CC`: 1 → `0x1B0`..`0x1B2` (`0x55A`.. armoured; `0x4A1` armless), 2 → `0x1B4` / `0x1B6` / `0x1B7` / `0x1B9` (or `0x192`), 3 → `0x364`, 10 / 0x17 → `0x4D7`, 0xB / 0x18 → `0x4D6`, 0xD → `0x4DB`, 0x13..0x16 → `0x4F0`..`0x4F2`, else `0x4DC`, at 0.9..1.2 speed; die (`0x00B345B0`), 0..60 frames; at the end effects stopped, `+0x6BC` = 1; 180 frames, then `0xB000B` when bit 0x100 or removed | documented |
@@ -1147,8 +1147,8 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B426F0` | Em0010 exec 6: inspect an object | 1114 |  | walks to the camera link object (unit `0x1FF` / `0x3D` / `0x119` / `0x524`), within 1 m: units `0x30D` → `0x30E` → `0x30F` (or `0x312`..`0x314`), 1800 frames while the link exists, `0x310` / `0x315`; then walk 7 back to the route | documented |
 | `0x00B42B80` | Em0010 think 0xB | 159 |  | camera link → 6; with `+0x13B8` and a step: stop done + route → 0; group event + held weapon → `0x23` | documented |
 | `0x00B42C20` | Em0010 think 0xC | 243 |  | as 0xD (Raiden behind or 9 m: step 4) plus camera link → 6 and stop done → 0 | documented |
-| `0x00B42D20` | Em0010 exec 0x110002: guard hold | 354 |  | unit `+0x199C`, 60 frames, a −0.2 m push along its yaw, effects off, gravity 5; then `0x110001` with `+0xDD8` bit 0x2000 | partial |
-| `0x00B42E90` | Em0010 exec 0x110003: guard turn | 317 |  | unit `+0x199E`, turns at once, gravity 5, gun motion; at its end `SetWait`; flag 10 → `0x10003` | partial |
+| `0x00B42D20` | Em0010 exec 0x110002: guard hold | 354 |  | unit `+0x199C`, 60 frames, a −0.2 m push along its yaw, effects off, invincible 5 frames (vt+0x220 `+0x8D8`); then `0x110001` with `+0xDD8` bit 0x2000 | partial |
+| `0x00B42E90` | Em0010 exec 0x110003: guard turn | 317 |  | unit `+0x199E`, turns at once, invincible 5 frames (vt+0x220 `+0x8D8`), gun motion; at its end `SetWait`; flag 10 → `0x10003` | partial |
 | `0x00B43350` | Em0010 think 0x16 | 154 |  | camera link of class `0x01BE9C94` with bit 0: its position into `+0x960`, `+0xDD8` bit 0x40000000, request `0x19` | documented |
 | `0x00B433F0` | Em0010 think 0x17 | 154 |  | same | documented |
 | `0x00B43490` | Em0010 think 0x18 | 154 |  | same | documented |
@@ -1200,7 +1200,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B49850` | Em0010: legless empty | 51 |  | magazine 0 → `0x60004`, `+0x1088` = 30 | documented |
 | `0x00B49890` | Em0010 exec 0x60006: legless fire | 465 |  | unit `0x36B` (`0x49B` / `0x495`); 60..180 frames; 50 frames, then 15 rounds 6 frames apart (layer `0x00B2C180`, bullet at the target `0x00B38210`) with the event camera; → `0x60004` | documented |
 | `0x00B49AA0` | Em0010 exec 0x6000B: legless knock-back | 688 |  | yaw from the attacker; units `0x4D3` → `0x4C4` (until landing) → `0x4C5` (kinds 8 / 9: `0x4CF` / `0x4D0` / `0x4D1`); then leg-kind reactions or get up | documented |
-| `0x00B49D70` | Em0010 exec 0x6000C: legless launched | 418 |  | unit `0x4A7`, speeds from parameters 0x47 / 0x48, gravity 8, `0x4A8` in the air; landing → `0x60010` | documented |
+| `0x00B49D70` | Em0010 exec 0x6000C: legless launched | 418 |  | unit `0x4A7`, speeds from parameters 0x47 / 0x48, invincible 8 frames (vt+0x220 `+0x8D8`), `0x4A8` in the air; landing → `0x60010` | documented |
 | `0x00B49F30` | Em0010 exec 0x6000D: legless dead launch | 274 |  | unit `0x1E3` / `0x1E4`, parameters 0x4B / 0x4C → `0x6000F` | documented |
 | `0x00B4A050` | Em0010 exec 0x6000E | 257 |  | unit `0x4A8`, parameters 0x4B / 0x4C → `0x6000F` | documented |
 | `0x00B4A160` | Em0010 exec 0x6000F | 80 |  | landing (1/15) → `0x60010` | documented |
@@ -1258,7 +1258,7 @@ Action ids are `Em0010`'s (`exec` = `Em0010_updateMain` `0x00B5F290`, `think` = 
 | `0x00B52090` | Em0010: armless think dispatcher | 178 |  | 0x50000 / 0x50001 / 0x50004 thinks; 0x50006 eases the aim and ends at an empty magazine (`0x50004`, 30 frames) | documented |
 | `0x00B52180` | Em0010: aim at the target | 153 |  | in a step with a target and no burst running: `+0x1590` eased 0.1 toward the target pitch × 4/π (±1) | documented |
 | `0x00B52220` | Em0010WeaponShield: hit intake | 201 |  | picks the frame's highest-priority hit (not 0x147); a held shield pushes the owner (`0x00A8E5D0`); `0x00B4C3F0` | documented |
-| `0x00B522F0` | Em0010 vt+0x334: become a cut piece | 919 | Em0010[334] | base; a piece of a soldier (class `0x01BE9D20`) takes the parent's action, motion and frame, flags, hit points, weapons and hold kind; the armour meshes by flags; the cut's limb flags (`0x00A8CD60`: 4 → `+0xDD4` 0x40000000, 7 → 0x20000000); effect `0x17C`; gravity 10; reaction by the cut kind (`0x00B4C530`), and the corps told | documented |
+| `0x00B522F0` | Em0010 vt+0x334: become a cut piece | 919 | Em0010[334] | base; a piece of a soldier (class `0x01BE9D20`) takes the parent's action, motion and frame, flags, hit points, weapons and hold kind; the armour meshes by flags; the cut's limb flags (`0x00A8CD60`: 4 → `+0xDD4` 0x40000000, 7 → 0x20000000); effect `0x17C`; invincible 10 frames (vt+0x220 `+0x8D8`); reaction by the cut kind (`0x00B4C530`), and the corps told | documented |
 | `0x00B52690` | Em0010: create the first weapon | 155 |  | by kind `+0x13DC`: 1 / 7 blade, 2 rifle, 3 RPG, 5 hammer, 6 two blades | documented |
 | `0x00B52750` | Em0010: create the second weapon | 134 |  | by kind `+0x13E0`: also 4 shield | documented |
 | `0x00B529E0` | Em0010: partner grab chance | 372 |  | not shield / armoured, 1 in 4, `+0x13C8`, no cooldown `+0xFBC`, 1.5..5.5 m and beyond 30°: at least two soldiers within 7 m of Raiden and none already in `0xA0021` / `0xA0022` | documented |
@@ -1308,7 +1308,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B5E9C0` | Em0010: two-blade think dispatcher | 792 |  | the 0xE..0x13 set `0x00B5A7E0..0x00B5BD50`, walk 0x100003 | documented |
 | `0x00B5EDF0` | Em0010: shield-stance think dispatcher | 638 |  | 0x70000 returns to the route; the 0xE..0x13 set `0x00B5C110..0x00B4BE30`; 0x7000B → `0x00B390F0` | documented |
 | `0x00B5F290` | `Em0010_updateMain` (exec dispatcher) | 3328 |  | runs the action handler of `+0x618` (table in `en/em_map.txt`); then motion flags: 0x1A / 0x1B hit-stop 2 / 0, 5 / 6 guard bits (`+0xDD4` 0x400 / 0x200), 0 turns toward the target (0.2, 0.1°, 5°), 0x26 hit body on, 12 vt+0x318; `0x20160` swaps `face_A` / `Dam_face_A` / `face_C` / `Dam_face_C` by flag 0x38 | documented |
-| `0x00B60310` | Em0010 vt+0x4C: per-frame update | 1602 | Em0010[4c] | unless frozen: react-think and weapon carry; frame time `+0x910`; ally in front (`0x00AA9120`, 60°, 4 m) → `+0x13C4`; Raiden behind (> 135°) → `+0x13C8`; `+0x15B4` −1; thrown objects' pick-up; grab-chance counts (`0x00C49730` / `0x00C49880`); voice ground contacts (`hkpAllCdPointCollector`) → `+0x1B68`; think (unless locked) and `Em0010_updateMain`; knock-back velocity `+0x15A0` applied with drag; weapon timers; failed-action voices; the proxy pushed back to the ground when it slid onto a wall | documented |
+| `0x00B60310` | Em0010 vt+0x4C: per-frame update | 1602 | Em0010[4c] | unless frozen: react-think and weapon carry; frame time `+0x910`; ally in front (`0x00AA9120`, 60°, 4 m) → `+0x13C4`; Raiden behind (> 135°) → `+0x13C8`; `+0x15B4` −1; thrown objects' pick-up; grab-chance counts (`0x00C49730` / `0x00C49880`); voice ground contacts (`hkpAllCdPointCollector`) → `+0x1B68`; think (unless locked) and `Em0010_updateMain`; knock-back velocity `+0x15A0` applied with drag; weapon timers; failed-action voices; the proxy pushed back to the ground when it slid onto a wall | partial |
 
 ### Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 
@@ -1317,7 +1317,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B60AB0` | Em0030 vt+0xFC: pause | 86 | Em0030[fc] | base, `+0xE68` bits 0xA0000000; its two leg hit objects' `+0xBAC` / `+0xBB0` cleared | documented |
 | `0x00B60B10` | Em0030 vt+0x100: resume | 96 | Em0030[100] | bits cleared, legs' `+0xBAC` = 1, voice vt+0x108(7) | documented |
 | `0x00B60B80` | Em0030 vt+0xC8 | 45 | Em0030[c8] | base, then its voice vt+0xDC | documented |
-| `0x00B60BC0` | Em0030 exec 0x10000 / 0x1000A: wait | 244 |  | when `0x00AC46D0`: `+0xE68` 0x20000000; unless `+0xE6C` 0x4000, a leg that may attack sets `+0xBB0` and the corps' 5 s cooldown; unit 5, 120 frames | documented |
+| `0x00B60BC0` | Em0030 exec 0x10000 / 0x1000A: wait | 244 |  | when `0x00AC46D0`: `+0xE68` 0x20000000; unless `+0xE6C` 0x4000, a leg that may attack sets `+0xBB0` and the corps' 5 s cooldown; unit 5, 120 frames | partial |
 | `0x00B60CC0` | Em0030 exec 0x10002 | 238 |  | unit `0x28`, 90 frames, `+0x18D4` = 1; `SetWait`; turning (0.1, 0.1°, 5°) | documented |
 | `0x00B60DE0` | Em0030 exec 0x10008 | 286 |  | `+0xE68` 0x20000000; units 8 → 9 until `+0x18D0`; `SetWait` | documented |
 | `0x00B60F60` | Em0030: corps cooldown 5 s | 21 |  | `0x00C272A0(5)` | documented |
@@ -1325,7 +1325,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B61090` | Em0030 exec 0x40005 | 234 |  | unit `0x15` (`0x16`), turning (4°) | documented |
 | `0x00B61190` | Em0030 exec 0x40006 | 130 |  | unit `0x4A` → `SetWait` | documented |
 | `0x00B61230` | Em0030 exec 0x40007 | 355 |  | hit-stop 1 / 0x78; units `0x1AA` → `0x1AB` (while `+0xE68` bit 0x100) → `0x1AC` → `SetWait` | documented |
-| `0x00B613E0` | Em0030 exec 0x30002 | 201 |  | unit by leg state (`0xC3`; 3 `0xC1`, 4 `0xC2`, 6 `0xC4`, mirrored by `+0xE50`), effect 9 (10); `SetWait` | documented |
+| `0x00B613E0` | Em0030 exec 0x30002 | 201 |  | unit by leg state (`0xC3`; 3 `0xC1`, 4 `0xC2`, 6 `0xC4`, mirrored by `+0xE50`), effect 9 (10); `SetWait` | partial |
 | `0x00B614C0` | Em0030 exec 0x30003 | 201 |  | unit `0xBE` (`0xBC` / `0xBD` / `0xBF`), effect 9 | documented |
 | `0x00B615A0` | Em0030 exec 0x30004 | 361 |  | units `0x45` → `0x46` (×3) → `0x47` → `SetWait` | documented |
 | `0x00B61730` | Em0030 vt+0x208: lock point | 36 | Em0030[208] | its position + 1.5 m up | documented |
@@ -1338,11 +1338,11 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B61C30` | Em0030 exec 0x70002 | 141 |  | unit `0xAD`, then `SetWait`, `+0xE68` bit 0x2000000 cleared | documented |
 | `0x00B61CF0` | Em0030 exec 0x70005 | 141 |  | unit `0xB3`, bit 0x1000000 cleared | documented |
 | `0x00B61DA0` | Em0030 exec 0x60002: stunned | 392 |  | hit-stop 4 / 0x78; units `0x112` → `0x113` (×10) → `0x114` → `SetWait` | documented |
-| `0x00B61F50` | Em0030 exec 0x60003 | 168 |  | `+0xE68` 0xA0000000; unit `0x170` with the hit body on, then off → `SetWait` | documented |
-| `0x00B62010` | Em0030 exec 0x60004 | 255 |  | `+0xE68` 0x40000; units `0x1A6` → `0x1A7` → `SetWait` | documented |
+| `0x00B61F50` | Em0030 exec 0x60003 | 168 |  | `+0xE68` 0xA0000000; unit `0x170` with the hit body on, then off → `SetWait` | partial |
+| `0x00B62010` | Em0030 exec 0x60004 | 255 |  | `+0xE68` 0x40000; units `0x1A6` → `0x1A7` → `SetWait` | partial |
 | `0x00B62140` | Em0030: hit body off after a hold | 92 |  | `+0x920` counts down, then its hit body is released | documented |
-| `0x00B621D0` | Em0030 exec 0xB0000: death | 306 |  | `+0xE68` 0x20800000; unit by the leg state `+0xDC0` (7 `0xE0`, 9 `0xD1`, 0xB `0xF9`, 0xD `0xEC`, 0xF `0xF2`, mirrored for 8 / 10 / 0xC / 0xE); legs flagged, the corps' 5 s cooldown | documented |
-| `0x00B62330` | Em0030 exec 0xB0001 | 331 |  | units `0xDF` / `0xD0` / `0xFB` by `+0xDC0`; turning (0.1, 0.01°, 0.5°); legs flagged | documented |
+| `0x00B621D0` | Em0030 exec 0xB0000: death | 306 |  | `+0xE68` 0x20800000; unit by the leg state `+0xDC0` (7 `0xE0`, 9 `0xD1`, 0xB `0xF9`, 0xD `0xEC`, 0xF `0xF2`, mirrored for 8 / 10 / 0xC / 0xE); legs flagged, the corps' 5 s cooldown | partial |
+| `0x00B62330` | Em0030 exec 0xB0001 | 331 |  | units `0xDF` / `0xD0` / `0xFB` by `+0xDC0`; turning (0.1, 0.01°, 0.5°); legs flagged | partial |
 | `0x00B624E0` | Em0030 exec 0xB0004 | 260 |  | hit-stop 1 / 0x78, then the 0xB0000 death unit | documented |
 | `0x00B62610` | Em0030 vt+0x158 | 108 | Em0030[158] | hit kind 0 unless in 0x30001; 0x32 / 0x2D / 0x31 unless in 0xA0002 / 0xA0000 / 0xA0001 | documented |
 | `0x00B62680` | Em0030 vt+0x15C | 33 | Em0030[15c] | base, collision class 6 | documented |
@@ -1354,10 +1354,10 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B629F0` | Em0030: can attack | 31 |  | not Raiden's state 1 and `+0x17FC` clear | documented |
 | `0x00B62A10` | Em0030: can attack (2) | 39 |  | also `+0x1810` | documented |
 | `0x00B62A40` | Em0030: can attack (3) | 51 |  | Raiden's state 2 → true | documented |
-| `0x00B62AD0` | Em0030: angle of Raiden's facing to it | 66 |  |  | documented |
+| `0x00B62AD0` | Em0030: angle of Raiden's facing to it | 66 |  |  | partial |
 | `0x00B62B20` | Em0030: voice | 34 |  | vt+0x344(3, a, b) | documented |
-| `0x00B62B50` | Em0030: not hidden | 25 |  | `+0xE68` bits 0x10000 / 0x4000000 | documented |
-| `0x00B62B70` | Em0030: alive and shown | 39 |  |  | documented |
+| `0x00B62B50` | Em0030: not hidden | 25 |  | `+0xE68` bits 0x10000 / 0x4000000 | partial |
+| `0x00B62B70` | Em0030: alive and shown | 39 |  |  | translated |
 | `0x00B62BA0` | Em0030Wire vt+0x40: startup | 157 | Em0030Wire[40] | base, collision group 2, mode 2, capsule (0.2 / 3 / 2, 0.9 / 1.2 / 1.1), action 0 | documented |
 | `0x00B62C40` | Em0030Wire vt+0x44 | 16 | Em0030Wire[44] | base end | documented |
 | `0x00B62C50` | Em0030Wire vt+0x50 | 28 | Em0030Wire[50] | base post-update, vt+0x128 | documented |
@@ -1377,23 +1377,23 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B63370` | Em0030 exec 0x30000 | 192 |  | motion blend reset (`0x00A96030`), the sound's state; at the end `SetWait` and the attack cooldown | documented |
 | `0x00B63440` | Em0030 vt+0x1B0 | 133 | Em0030[1b0] | held by a `0x01BE9DB8` object: in Raiden's action `0xE4` its count = battle parameter 0x1E; true in `0xE4` / `0xE2` | documented |
 | `0x00B634D0` | Em0030 vt+0x2F8: remove | 46 | Em0030[2f8] | voice, `+0x6BC` = 1, removed | documented |
-| `0x00B63890` | Em0030 exec 0x50000: kick | 439 |  | units `0x5A` → `0x5B` (mirrored by `+0xE50`), 90 frames; cooldown; turning slowly (0.03) on flag 0 | documented |
+| `0x00B63890` | Em0030 exec 0x50000: kick | 439 |  | units `0x5A` → `0x5B` (mirrored by `+0xE50`), 90 frames; cooldown; turning slowly (0.03) on flag 0 | partial |
 | `0x00B63A60` | Em0030 exec 0x40008 / 0x50001: kick | 435 |  | units `0x63` → `0x64`; cooldown; turning 0.07 | documented |
-| `0x00B63C30` | Em0030 exec 0x50002 | 435 |  | units `0x76` → `0x77`; cooldown | documented |
-| `0x00B63E00` | Em0030 exec 0x50003: grab kick | 583 |  | units `0x67` → `0x68`; with leg state 0x40000 and flag 10 eases toward Raiden's bone `0xF00` (0.1) and turns | documented |
-| `0x00B64060` | Em0030 exec 0x50004: stomp | 807 |  | units `0x67` → `0x6A` (effect `0x15` / `0x17` on flag 0x19) → `0x6B` (a Zandatsu target registered: 3 / 1.5, 0x27, 6, unless set flag 0x200) → `0x6C`; flag 0x31 stops effects; cooldown | documented |
-| `0x00B643B0` | Em0030 exec 0x50005 | 439 |  | units `0x6F` → `0x70`; turning with a π offset | documented |
-| `0x00B64580` | Em0030 exec 0x50009: combo | 724 |  | units `0x7A` → `0x7B` (repeated; one in five or beyond 5 m ends with `0x7C`) → `0x7D` → `0x7E` → `SetWait` | documented |
-| `0x00B64880` | Em0030: hit relay for the wire | 166 |  | a hit from an attacker with `+0x4C0` bit 0x10: hit-stop, gravity 10, relay | documented |
-| `0x00B64930` | Em0030: hit makes it stagger | 90 |  | kind 0x56 with level 10; or alive and not stuck / hidden | documented |
-| `0x00B64990` | Em0030: damage a leg | 109 |  | plays the leg's hit layer unit (unless kind 0x54); damage 0 with set flag 2; subtracts from the leg's hit points | documented |
-| `0x00B64A00` | Em0030 exec 0x60000: leg flinch | 296 |  | unit by leg (`0x9E` / `0x9F` alternate; leg 3 `0xA0` / `0xA1`; leg 4 `0xA2` / `0xA3`), 120 frames, effect 9; cooldown | documented |
-| `0x00B64B30` | Em0030 exec 0x60001: flinch by side | 212 |  | unit `0xA6` (`0xA7` / `0xA9` / `0xA8` by direction), effect 9; cooldown | documented |
+| `0x00B63C30` | Em0030 exec 0x50002 | 435 |  | units `0x76` → `0x77`; cooldown | partial |
+| `0x00B63E00` | Em0030 exec 0x50003: grab kick | 583 |  | units `0x67` → `0x68`; with leg state 0x40000 and flag 10 eases toward Raiden's bone `0xF00` (0.1) and turns | partial |
+| `0x00B64060` | Em0030 exec 0x50004: stomp | 807 |  | units `0x67` → `0x6A` (effect `0x15` / `0x17` on flag 0x19) → `0x6B` (a Zandatsu target registered: 3 / 1.5, 0x27, 6, unless set flag 0x200) → `0x6C`; flag 0x31 stops effects; cooldown | partial |
+| `0x00B643B0` | Em0030 exec 0x50005 | 439 |  | units `0x6F` → `0x70`; turning with a π offset | partial |
+| `0x00B64580` | Em0030 exec 0x50009: combo | 724 |  | units `0x7A` → `0x7B` (repeated; one in five or beyond 5 m ends with `0x7C`) → `0x7D` → `0x7E` → `SetWait` | partial |
+| `0x00B64880` | Em0030: hit relay for the wire | 166 |  | a hit from an attacker with `+0x4C0` bit 0x10: hit-stop, invincible 10 frames (vt+0x220 `+0x8D8`), relay | documented |
+| `0x00B64930` | Em0030: hit makes it stagger | 90 |  | kind 0x56 with level 10; or alive and not stuck / hidden | translated |
+| `0x00B64990` | Em0030: damage a leg | 109 |  | plays the leg's hit layer unit (unless kind 0x54); damage 0 with set flag 2; subtracts from the leg's hit points | partial |
+| `0x00B64A00` | Em0030 exec 0x60000: leg flinch | 296 |  | unit by leg (`0x9E` / `0x9F` alternate; leg 3 `0xA0` / `0xA1`; leg 4 `0xA2` / `0xA3`), 120 frames, effect 9; cooldown | partial |
+| `0x00B64B30` | Em0030 exec 0x60001: flinch by side | 212 |  | unit `0xA6` (`0xA7` / `0xA9` / `0xA8` by direction), effect 9; cooldown | partial |
 | `0x00B64C10` | Em0030 exec 0x80002: fade out | 332 |  | dying; hit body released, effects stopped, corps told, voice; alpha −1/90 a frame on it and its legs, hidden and removed at 0 | documented |
 | `0x00B64D60` | Em0030 vt+0x14C: can take a hit kind | 136 | Em0030[14c] | alive: 0x34 / 0x35 always; unless Raiden's state 1: 0x24 / 0x31 when not dying, 0x32 / 0x33 / 0x36 | documented |
 | `0x00B66A90` | Em0030: drop the wire | 130 |  | a held `Em0030Wire` (`0x3030A`) released (`0x005FF620`), link and hit body cleared | documented |
 | `0x00B66B20` | `Em0030_requestAction` | 476 |  | weapon link released, effects stopped; remembers the previous action / step / leg state; the side test sets bit 31; clears the attack flags, resets the legs' `+0xBB0` / `+0xBAC`; per family: 0x50000 attack flags and the corps cooldown, 0x10000 / 0x40000 / 0x70000 / 0x90000 flags; vt+0x314, the request, leg state `+0xDC8` = argument (mirrored → motion mirror 0x40) | documented |
-| `0x00B66D00` | Em0030 vt+0x34C: SetWait | 42 | Em0030[34c] | `0x40000` when stuck-ready (`+0xE68` 0x8000000), else `0x10000` | documented |
+| `0x00B66D00` | Em0030 vt+0x34C: SetWait | 42 | Em0030[34c] | `0x40000` when stuck-ready (`+0xE68` 0x8000000), else `0x10000` | partial |
 | `0x00B66D30` | Em0030 vt+0x350 | 42 | Em0030[350] | `0x40008` / `0x1000A` likewise | documented |
 | `0x00B66D60` | Em0030: path ray `Em0030UsePath` | 274 |  | 0.5 m above both, filter `0x3FF001B` / 0x10, result `+0x182C` | documented |
 | `0x00B671A0` | Em0030: attack line ray `Em0030AttackLine` | 591 |  | reads the last result (blocked by a listed object kind), then casts from 2 m up to Raiden + 1.5 m, radius 0.1 | documented |
@@ -1414,11 +1414,11 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B683D0` | Em0030Wire vt+0x1A0: grab | 259 | Em0030Wire[1a0] | a 200 hit reserves kind 0x32 on Raiden and both ends | documented |
 | `0x00B684E0` | Em0030 wire hold | 294 |  | units `0x176` → `0x177` on the linked object (`0x00AA4520`) | documented |
 | `0x00B68620` | Em0030 wire pull | 607 |  | units `0x17F`, `0x181`, `0x182`, `0x183` on the linked object, the wire length eased each step | documented |
-| `0x00B688A0` | Em0030 vt+0x33C: cut kind | 2420 | Em0030[33c] | from the cut's box states: fewer than 3 of boxes 2..26 hit → whole cut (`0x42000`); leg combinations (boxes 2 / 4 / 3 / 5) give leg states 7..0xF, 0x10..0x1B (legless kinds), 3 / 4 / 0x1D (stuck), 0x1C (wire), 0..2 / 5 / 6 by the body flags (`+0xE68` 0x400000 / 0x200000) | documented |
+| `0x00B688A0` | Em0030 vt+0x33C: cut kind | 2420 | Em0030[33c] | from the cut's box states: fewer than 3 of boxes 2..26 hit → whole cut (`0x42000`); leg combinations (boxes 2 / 4 / 3 / 5) give leg states 7..0xF, 0x10..0x1B (legless kinds), 3 / 4 / 0x1D (stuck), 0x1C (wire), 0..2 / 5 / 6 by the body flags (`+0xE68` 0x400000 / 0x200000) | partial |
 | `0x00B69220` | Em0030 vt+0x338: cut message | 97 | Em0030[338] | when its id is in the list: voice and the `0x20030` message | documented |
 | `0x00B69290` | Em0030 vt+0x258: attach a leg | 168 | Em0030[258] | a leg object (class `0x01BE9D70`) into slot `+0xE54` / `+0xE58`, flagged | documented |
 | `0x00B69340` | Em0030 vt+0x260: detach a leg | 105 | Em0030[260] |  | documented |
-| `0x00B693B0` | Em0030 vt+0x334: become a cut piece | 948 | Em0030[334] | as the soldier's: takes the parent's action, flags and hit points; broken parts by flags; by the cut kind: 0..6 dies (`0x80001`), 7..0xF loses legs (`0x90000`, `0x60005` stuck), 0x10..0x1B legless (`0xB0003`), 0x1D stuck (`0x80004`) | documented |
+| `0x00B693B0` | Em0030 vt+0x334: become a cut piece | 948 | Em0030[334] | as the soldier's: takes the parent's action, flags and hit points; broken parts by flags; by the cut kind: 0..6 dies (`0x80001`), 7..0xF loses legs (`0x90000`, `0x60005` stuck), 0x10..0x1B legless (`0xB0003`), 0x1D stuck (`0x80004`) | partial |
 | `0x00B698E0` | Em0030 vt+0x2A0: found | 31 | Em0030[2a0] | unless hidden / stuck: `0x20000` | documented |
 | `0x00B69A70` | Em0030 vt+0x2A4: lost | 195 | Em0030[2a4] | stuck → `0x20001`; walk `0x10008` to the route or the last point | documented |
 | `0x00B69B40` | Em0030 vt+0x104: pre-draw | 634 | Em0030[104] | in event 0x46 placed on Raiden's bone `0xF00` (matrix and angles); four sound slots reset; legs' flags cleared | documented |
@@ -1428,8 +1428,8 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B6A200` | Em0030: patrol think | 107 |  | stop done → `0x10005`; group event → `0x20000` | documented |
 | `0x00B6A270` | Em0030: notice think | 157 |  | as the soldier's 0xC think (Raiden behind or 12 m: step 4), else route / found | documented |
 | `0x00B6A310` | Em0030: idle think | 86 |  | route → `0x10005`, found → `0x20000` | documented |
-| `0x00B6A370` | Em0030 exec 0x10003: land | 228 |  | hit body on; unless leg flag 0x20000 the world slow sound stops; unit `0x8F` until landing → `0x10004` | documented |
-| `0x00B6A460` | Em0030 exec 0x10004 | 193 |  | unit `0x8E`; at its end ground snap and `0x40000`; cooldown | documented |
+| `0x00B6A370` | Em0030 exec 0x10003: land | 228 |  | hit body on; unless leg flag 0x20000 the world slow sound stops; unit `0x8F` until landing → `0x10004` | partial |
+| `0x00B6A460` | Em0030 exec 0x10004 | 193 |  | unit `0x8E`; at its end ground snap and `0x40000`; cooldown | partial |
 | `0x00B6A530` | Em0030: found think | 40 |  | group event → `0x20000` | documented |
 | `0x00B6A560` | Em0030 exec 0x10005: patrol walk | 536 |  | unit 9; toward the route point; within 1.5 m → `0x10006`; at a stop → `0x10007` with the next action 0x10005 | documented |
 | `0x00B6A780` | Em0030: found think (2) | 40 |  |  | documented |
@@ -1439,15 +1439,15 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B6ADF0` | Em0030 exec 0x20000: notice | 151 |  | unit `0x2B`, 90 frames → `0x40000`, `+0xE68` 0x8000000 | documented |
 | `0x00B6AE90` | Em0030 exec 0x20001: lost | 283 |  | unit `0x4D` → walk `0x10008` to the route / last point | documented |
 | `0x00B6AFB0` | Em0030 exec 0x40001: turn | 418 |  | units `0x31` → `0x32` (120 frames) → `0x33` → the queued action | documented |
-| `0x00B6B170` | Em0030 exec 0x40002: turn back | 442 |  | units `0x36` → `0x37` → `0x38` / `0x39` (by frame 23) → the queued action | documented |
+| `0x00B6B170` | Em0030 exec 0x40002: turn back | 442 |  | units `0x36` → `0x37` → `0x38` / `0x39` (by frame 23) → the queued action | partial |
 | `0x00B6B350` | Em0030: leg-state step choice | 348 |  | from leg state 2 / 3 / 4 picks the next step `0x40003` (2 / 3 / 4) by the free legs `+0x1814..+0x181C` | documented |
-| `0x00B6B4B0` | Em0030 exec 0x40003: step | 707 |  | unit `0x3C` / `0x3F` / `0x42` by leg state; unless 0x40000 the world slow sound stops; at the end: in leg state 2 with 0x40000 a random attack (`0x50008` / `0x50009` / `0x5000A`) queued after `0x40000`; else a 1-in-5 step, `0x50007` within 15 m or `0x5000A` within 10 m | documented |
+| `0x00B6B4B0` | Em0030 exec 0x40003: step | 707 |  | unit `0x3C` / `0x3F` / `0x42` by leg state; unless 0x40000 the world slow sound stops; at the end: in leg state 2 with 0x40000 a random attack (`0x50008` / `0x50009` / `0x5000A`) queued after `0x40000`; else a 1-in-5 step, `0x50007` within 15 m or `0x5000A` within 10 m | partial |
 | `0x00B6B790` | Em0030 vt+0x19C: hit relay | 179 | Em0030[19c] | as the soldier's | documented |
-| `0x00B6B850` | Em0030 vt+0x1A4: message | 624 | Em0030[1a4] | 0xC3: Raiden's grab (kind 0x2D) on it; 0xC4 hit body off; other hits above half life → `0x40003` (0x40002), 0xC1 turns it; else stagger `0x30002` by kind (0xBE / 0xC6 → leg 3, 0xBF / 0xC1 / 0xC7 → 4, 0xC0 / 0xC5 → 4); attack flags by kind (0xBE `0x2000`, 0xC3 `0x4000` 30 frames, 0xC4 / 0xC5 `0x800` and the held item) | documented |
+| `0x00B6B850` | Em0030 vt+0x1A4: message | 624 | Em0030[1a4] | 0xC3: Raiden's grab (kind 0x2D) on it; 0xC4 hit body off; other hits above half life → `0x40003` (0x40002), 0xC1 turns it; else stagger `0x30002` by kind (0xBE / 0xC6 → leg 3, 0xBF / 0xC1 / 0xC7 → 4, 0xC0 / 0xC5 → 4); attack flags by kind (0xBE `0x2000`, 0xC3 `0x4000` 30 frames, 0xC4 / 0xC5 `0x800` and the held item) | partial |
 | `0x00B6BB00` | Em0030 vt+0x188: stuck | 127 | Em0030[188] | message 1 → `0x30000` keeping the previous action | documented |
 | `0x00B6BB80` | Em0030: combo chance | 215 |  | after step 2 within 8 m at frame 45: `0x50001`, alternating `0x50004` (2 in 3, when it may attack) / `0x50003` | documented |
 | `0x00B6BC60` | Em0030 exec 0x5000A: wire throw | 443 |  | creates the wire on Raiden's link (part 2), units `0x173` → `0x174`, then drops it | documented |
-| `0x00B6BE30` | Em0030: hit handler | 2420 |  | ignores kinds 0..2 / 0x1B0 / 0x147 / flag 0x10 and jumps; Sam's `0x20600` locks; hit-stop for attackers with bit 0x10; global 0x2000000 → relay; flag 2 breaks armour; in 0x60000 / 0x60001 kinds 0x4B / 0x4C → `0x60003`; leg damage layers `0x9A` / `0x9B`; part armour by hit points; leg broken → `0x60000` (5 / 3 / 4); stun meter `+0x1A08` vs `+0x1A0C` → `0x60004`; flags 0x800 / 1 → `0x60004`, 0x20000 → `0x60002`; staggers by direction `0x60001` (1..4); kind 0x92 strips armour; flag 0x4000 → `0x70007`; stuck → `0x60005` / `0x60006`; damage; kind 0x185 kills; death: corps message 0xE, voice, kill record, `0x80000` / `0x80004` | documented |
+| `0x00B6BE30` | Em0030: hit handler | 2420 |  | ignores kinds 0..2 / 0x1B0 / 0x147 / flag 0x10 and jumps; Sam's `0x20600` locks; hit-stop for attackers with bit 0x10; global 0x2000000 → relay; flag 2 breaks armour; in 0x60000 / 0x60001 kinds 0x4B / 0x4C → `0x60003`; leg damage layers `0x9A` / `0x9B`; part armour by hit points; leg broken → `0x60000` (5 / 3 / 4); stun meter `+0x1A08` vs `+0x1A0C` → `0x60004`; flags 0x800 / 1 → `0x60004`, 0x20000 → `0x60002`; staggers by direction `0x60001` (1..4); kind 0x92 strips armour; flag 0x4000 → `0x70007`; stuck → `0x60005` / `0x60006`; damage; kind 0x185 kills; death: corps message 0xE, voice, kill record, `0x80000` / `0x80004` | partial |
 | `0x00B6C7B0` | Em0030: blocked hit | 472 |  | flag 0x20000 strips armour; with armour on, hits with flags 0x600 / 0x40000 / 0x20000 or an unblockable test are blocked (`0x00AC8D00`, relay 0x100) | documented |
 | `0x00B6C990` | Em0030 exec 0x70000: stuck | 170 |  | unit `0xAC`, effect 9 → `0x70001`, 300 frames | documented |
 | `0x00B6CA40` | Em0030 exec 0x70001: stuck hold | 305 |  | `+0xE68` 0x82000000; unit `0xAE` / `0xAF` alternate; a Zandatsu target (3 / 1.5, 10, 1), hit-stop 0 / 7; after 300 frames `0x70002` | documented |
@@ -1461,20 +1461,20 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
 | `0x00B6CDB0` | Em0030 exec 0x70007 | 166 |  | unit `0x1AF`, voice, then `0x80003` | documented |
-| `0x00B6CE60` | Em0030 exec 0x90000: legs lost | 285 |  | `+0xE68` 0x26000000; fall unit by leg state (7 `0xDE`, 9 `0xCF`, 0xB `0xF8`, 0xD `0xEB`, 0xF `0xF1`, mirrored for the even ones); then `0xB0000` | documented |
-| `0x00B6CFB0` | Em0030 exec 0x80000: death | 737 |  | hit body released, effects stopped; unit `0x102` (`0x103` / `0x104` / `0x105` by the stuck flags), effect 1, `em0030_se_dmg_spark_death`, all armour broken, effect 9, voice; at its end the core explosion (`0x00B67710`), 50 frames, wait for the voice, removed; without a voice fades 1/90 a frame | documented |
+| `0x00B6CE60` | Em0030 exec 0x90000: legs lost | 285 |  | `+0xE68` 0x26000000; fall unit by leg state (7 `0xDE`, 9 `0xCF`, 0xB `0xF8`, 0xD `0xEB`, 0xF `0xF1`, mirrored for the even ones); then `0xB0000` | partial |
+| `0x00B6CFB0` | Em0030 exec 0x80000: death | 737 |  | hit body released, effects stopped; unit `0x102` (`0x103` / `0x104` / `0x105` by the stuck flags), effect 1, `em0030_se_dmg_spark_death`, all armour broken, effect 9, voice; at its end the core explosion (`0x00B67710`), 50 frames, wait for the voice, removed; without a voice fades 1/90 a frame | partial |
 | `0x00B6D2B0` | Em0030 exec 0x80001: cut death | 484 |  | unit by cut kind (`0x108`..`0x10A`, 3 `0xEB`, 4 `0xF1`, 5 `0xC7` / `0xCA`, 6 `0xC8` / `0xCB`), effect 9; then as 0x80000 | documented |
 | `0x00B6D4C0` | Em0030 exec 0x80003: explode | 203 |  | hit body released, dying, the core explosion, 50 frames, voice end → removed | documented |
-| `0x00B6D590` | Em0030: legless think | 118 |  | gives up (`0x80003`) after the notice timer; beyond 5 m (not leg states 0xD..0xF) → `0xB0001` | documented |
-| `0x00B6D610` | Em0030: legless crawl think | 125 |  | gives up; within 3.5 m `0xB0002` (leg states 7..0xA) or `0xB0000` | documented |
+| `0x00B6D590` | Em0030: legless think | 118 |  | gives up (`0x80003`) after the notice timer; beyond 5 m (not leg states 0xD..0xF) → `0xB0001` | partial |
+| `0x00B6D610` | Em0030: legless crawl think | 125 |  | gives up; within 3.5 m `0xB0002` (leg states 7..0xA) or `0xB0000` | partial |
 | `0x00B6D690` | Em0030: legless give-up think | 56 |  |  | documented |
-| `0x00B6D6D0` | Em0030 exec 0xB0002: legless attack | 273 |  | unit `0xE1` / `0xD2` (mirrored), then `0xB0000`; legs flagged, the corps' cooldown | documented |
-| `0x00B6D800` | Em0030 exec 0x60005: stuck fall | 254 |  | unit by leg state (`0xE2` / `0xD3` / `0xFC` / `0xEE` / `0xF4`), then `0xB0000` | documented |
+| `0x00B6D6D0` | Em0030 exec 0xB0002: legless attack | 273 |  | unit `0xE1` / `0xD2` (mirrored), then `0xB0000`; legs flagged, the corps' cooldown | partial |
+| `0x00B6D800` | Em0030 exec 0x60005: stuck fall | 254 |  | unit by leg state (`0xE2` / `0xD3` / `0xFC` / `0xEE` / `0xF4`), then `0xB0000` | partial |
 | `0x00B6D930` | Em0030 exec 0x60006 | 270 |  | hit-stop 4 / 0x78; unit `0xE4` / `0xD5` / `0xFD` / `0xEF` / `0xF5`, then `0xB0000` | documented |
-| `0x00B6DA70` | Em0030 exec 0x80004: stuck death | 479 |  | unit `0xE3` / `0xD4` / `0xFA` / `0xED` / `0xF3`, effect 1, spark death sound, effect 9; then the explosion and removal | documented |
+| `0x00B6DA70` | Em0030 exec 0x80004: stuck death | 479 |  | unit `0xE3` / `0xD4` / `0xFA` / `0xED` / `0xF3`, effect 1, spark death sound, effect 9; then the explosion and removal | partial |
 | `0x00B6DC90` | Em0030 exec 0xB0003: become legless | 368 |  | maps the cut kinds 0x10..0x1B to leg states 9..0xE with units `0xE6`, `0xE7`, `0xE8`, `0xD7`, `0xD8`, `0xFF` (mirrored for the odd kinds); then `0xB0000` | documented |
 | `0x00B6DE30` | Em0030: legless turn end | 31 |  | without `+0xE68` bit 0x100 → `0xB0000` | documented |
-| `0x00B6DE50` | Em0030 vt+0x150: start a grab | 399 | Em0030[150] | links the attacker, gravity 10; kind 0 → `0x30001`, 0x24 → `0x30004`, 0x2D → `0xA0000`, 0x32 → `0xA0002` (the wire to Raiden, action 2), 0x31 → `0xA0001`, 0x34 / 0x35 / 0x36 → `0xA0003` / `0xA0004` / `0xA0005` | documented |
+| `0x00B6DE50` | Em0030 vt+0x150: start a grab | 399 | Em0030[150] | links the attacker, invincible 10 frames (vt+0x220 `+0x8D8`); kind 0 → `0x30001`, 0x24 → `0x30004`, 0x2D → `0xA0000`, 0x32 → `0xA0002` (the wire to Raiden, action 2), 0x31 → `0xA0001`, 0x34 / 0x35 / 0x36 → `0xA0003` / `0xA0004` / `0xA0005` | documented |
 | `0x00B6DFE0` | Em0030 exec 0xA0000: rush block | 741 |  | held by Raiden (class `0x01BE9DB8`), else `SetWait`; unit `0x126`, then the blend "RushBlock" (`0x128` / `0x127`) driven by Raiden's `+0x93C` and frame `+0x938`; `0x129` with the leg Zandatsu target; `0x12A` → `SetWait` | documented |
 | `0x00B6E2F0` | Em0030 exec 0xA0001: thrown | 818 |  | placed on Raiden's root motion in his action `0xE3`; unit `0x164`, effect `0xFA` once; flag 0x1F breaks the front armour or kills; `0x166` / `0x167`; dead → kill record and `0x80000` | documented |
 | `0x00B6E640` | Em0030 exec 0xA0002: wire tug of war | 1456 |  | unit `0x179` → `0x17B`, a count = battle parameter 0x1E; each frame Raiden's mash (`0x00B7A7C0`, Y prompt `0x00CBC8F0(0x4000)`) subtracts; Raiden wins below 0 (`DAT_018B56B4` = 1, `0x17C`, step 4 on both) else `0x17D` and damages 0x1F / 0x20 / 0x21 on Raiden on flag 11; win: damage 0x22 to it (`0x70005` / `0x80000`), Raiden released (camera 15, `0x00BA6810`); loss: Raiden takes the hits and gets `0xCD` (or `0xDB` without mash) | documented |
@@ -1485,24 +1485,24 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B6F6A0` | Em0030: turn toward Raiden | 228 |  | when Raiden is to the side (70..135°) `0x40004` left / right, behind (> 135°) `0x40005` | documented |
 | `0x00B6F890` | Em0030: wall ray `Em0030WallCheck` | 280 |  | 2 m forward from 2 m up, radius 0.1, result `+0x1838` | documented |
 | `0x00B6F9B0` | Em0030: space probes | 659 |  | every 60 frames one of eight `Em0030Space` rays (7 m forward / back / right / left, 2 m diagonals, 10 m up) → free flags `+0x1810..+0x1828` | documented |
-| `0x00B6FC90` | Em0030 vt+0x48: per-frame pre-update | 333 | Em0030[48] | timers (`+0x18F0` attack cooldown, `+0xDE8`, the stun meter `+0x1A04`), leg objects updated, the vanish timer, sight from the caution word, the space / path / attack-line / wall rays, the move target, Zandatsu targets, the turn request | documented |
+| `0x00B6FC90` | Em0030 vt+0x48: per-frame pre-update | 333 | Em0030[48] | timers (`+0x18F0` attack cooldown, `+0xDE8`, the stun meter `+0x1A04`), leg objects updated, the vanish timer, sight from the caution word, the space / path / attack-line / wall rays, the move target, Zandatsu targets, the turn request | partial |
 | `0x00B6FDE0` | Em0030 vt+0x32C: hit intake | 641 | Em0030[32c] | three hit slots read; the frame's top hit (not 0x147); hit side flags (`+0xE68` 0x80000..0x400000: front / back / left / right); blocked hits (`0x00B6C7B0`), else the hit handler (or the held one) | documented |
 | `0x00B70070` | Em0030: create a leg | 216 |  | the leg object (class `0x01BE9D70`) into slot `+0xE54` / `+0xE58` with hit points from battle parameters 0x36 / 0x37 | documented |
 | `0x00B70150` | Em0030: foot contacts | 1827 |  | feet bones `0xE10` / `0xE11` (swapped when mirrored) in the body frame: a foot touches below 0.01 m and lifts above 0.09 m; flags 0x11 / 0x12 force the planted foot, 0x14 or stuck none; a planted foot keeps the body from sliding (root moved by its error); each touch-down at bone 0x62 / 0x42 a ground ray (`em0030_gekko`) and the footstep camera / effect | documented |
-| `0x00B70880` | Em0030: jump path | 1287 |  | as the soldier's (`0x00B4D490`) | documented |
+| `0x00B70880` | Em0030: jump path | 1287 |  | as the soldier's (`0x00B4D490`) | partial |
 | `0x00B70D90` | Em0030Wire vt+0x4C: update | 58 | Em0030Wire[4c] | frame time; action 1 / 2 → wire hold / pull | documented |
 | `0x00B70DD0` | Em0030 vt+0x50: post-update | 193 | Em0030[50] | foot contacts; voice follows (`0x008F3CB0` / `0x008F5990`); after 3 frames the cut-piece push (`0x00C45FD0`) with its frame counter `+0xBF4` | documented |
 | `0x00B70EA0` | Em0030 exec 0x10007: jump to a point | 985 |  | unit `0xE`; flag 10 builds the jump path to `+0x1960` (30 / 3), follows it 0.04 × dt a frame; `0xF` in the air, `0x10` on landing; then the queued action | documented |
 | `0x00B712A0` | Em0030 exec 0xC0000: jump entrance | 1146 |  | as 0x10007 with route kind 2 units `0x8C..0x8E`; then the stuck-ready flag and the queued action | documented |
 | `0x00B71740` | Em0030 exec 0x50007: rush | 962 |  | unit `0x86` (90 frames); beyond 60° `0x89`; `0x87` with the attack camera (`0x20030`), the turn limits narrowing 20° a frame from `+0x93C`; repeats while the attack flag 0x4000 holds; `0x88` → cooldown, `SetWait`; flag 0 turns, beyond 100° sets `+0xE68` 0x10000000 for 60 frames | documented |
 | `0x00B72120` | Em0030: may attack | 393 |  | the attack-slot gate (`+0xDAE` ≥ 5, slot state 2 / −1), cooldown over, sight; no other Gekko within 100 m attacking (else cooldown + 0.1..1 s) | documented |
-| `0x00B722B0` | `Em0030_startup` (vt+0x40) | 3468 | Em0030[40] | object table, `Em0030Body` / `Em0033Body` / `Em0035Body`, hit body, capsule (0.2 / 3 / 2, 0.9 / 1.2 / 1.1), damage scales from parameters 0x29..0x2B (`0x20033` / `0x20035`), hit points 0x14..0x16 (or 0x3E..0x40 with set flag 0x400), stun 0x25 / 0x26, cooldown 0x32, 0x2F / 0x2E; caution table `DAT_018A7CE0` (7 rows) or a fixed view; a sight point at bone 7 1.4 m; caution 30 m; voice 4 / 20; `_col.hkx` with `_BODY` / `_FOOTL` / `_FOOTR`; turn limits for bones 5 / 6 / 0x73 / 0x74; legs `Wp0300`..`Wp030f` by type; the feet's rest points; motion flag map (0x50.. → 0x30..); start `0x40000` for `SetType` 6; effect 0; set flag 0x40 starts hidden | documented |
-| `0x00B73040` | Em0030: battle think | 1659 |  | stuck-ready: after `+0x93C` the queued action; group event → `0x20001`; may attack: within 3.5 m a random step `0x40003` (1 in 10) or attacks `0x50008` / `0x50009` / `0x50003` / `0x50004` (by free space), else kick `0x50000` / `0x50005` by angle; within 6 m the same; jump `0x5000A` (6..10 m, 1 in 5), rush `0x50007` (5..30 m), combo `0x50009` / `0x50002`; beyond 15 m `0x50008`; else side steps; turns; `0x40002` when far | documented |
-| `0x00B736C0` | Em0030 exec 0x40000: battle wait | 272 |  | far legs flag the corps cooldown; unit `0x2E` (mirrored), 1..2 s | documented |
+| `0x00B722B0` | `Em0030_startup` (vt+0x40) | 3468 | Em0030[40] | object table, `Em0030Body` / `Em0033Body` / `Em0035Body`, hit body, capsule (0.2 / 3 / 2, 0.9 / 1.2 / 1.1), damage scales from parameters 0x29..0x2B (`0x20033` / `0x20035`), hit points 0x14..0x16 (or 0x3E..0x40 with set flag 0x400), stun 0x25 / 0x26, cooldown 0x32, 0x2F / 0x2E; caution table `DAT_018A7CE0` (7 rows) or a fixed view; a sight point at bone 7 1.4 m; caution 30 m; voice 4 / 20; `_col.hkx` with `_BODY` / `_FOOTL` / `_FOOTR`; turn limits for bones 5 / 6 / 0x73 / 0x74; legs `Wp0300`..`Wp030f` by type; the feet's rest points; motion flag map (0x50.. → 0x30..); start `0x40000` for `SetType` 6; effect 0; set flag 0x40 starts hidden | partial |
+| `0x00B73040` | Em0030: battle think | 1659 |  | stuck-ready: after `+0x93C` the queued action; group event → `0x20001`; may attack: within 3.5 m a random step `0x40003` (1 in 10) or attacks `0x50008` / `0x50009` / `0x50003` / `0x50004` (by free space), else kick `0x50000` / `0x50005` by angle; within 6 m the same; jump `0x5000A` (6..10 m, 1 in 5), rush `0x50007` (5..30 m), combo `0x50009` / `0x50002`; beyond 15 m `0x50008`; else side steps; turns; `0x40002` when far | partial |
+| `0x00B736C0` | Em0030 exec 0x40000: battle wait | 272 |  | far legs flag the corps cooldown; unit `0x2E` (mirrored), 1..2 s | partial |
 | `0x00B737E0` | Em0030: turn think | 293 |  | may attack within 5 m: queued kick `0x50000` / `0x50005`; `SetWait` without a target; 0x40002 after the timer; turns; `SetWait` within 3 m | documented |
-| `0x00B73910` | Em0030: turn-back think | 553 |  | may attack within 3.5 m: kicks; within 3 m side step `0x40003`; Raiden's states 7 / 8 / 10 → `0x50008`; turns; `SetWait` within 3 m or blocked | documented |
-| `0x00B73B40` | Em0030: think dispatcher | 616 |  | thinks per action (see `en/em_map.txt`), then the stun Zandatsu target | documented |
-| `0x00B73E60` | Em0030: exec dispatcher | 654 |  | the action handlers; `0x50008`: the jump attack (unit `0x8C` → path toward Raiden 2.5 m short, `0x8D` 6 / 3, collision test `0x00B66FA0`, landing → `0x10004`, else `0x10003`) inline | documented |
+| `0x00B73910` | Em0030: turn-back think | 553 |  | may attack within 3.5 m: kicks; within 3 m side step `0x40003`; Raiden's states 7 / 8 / 10 → `0x50008`; turns; `SetWait` within 3 m or blocked | partial |
+| `0x00B73B40` | Em0030: think dispatcher | 616 |  | thinks per action (see `en/em_map.txt`), then the stun Zandatsu target | partial |
+| `0x00B73E60` | Em0030: exec dispatcher | 654 |  | the action handlers; `0x50008`: the jump attack (unit `0x8C` → path toward Raiden 2.5 m short, `0x8D` 6 / 3, collision test `0x00B66FA0`, landing → `0x10004`, else `0x10003`) inline | partial |
 | `0x00B741F0` | Em0030 vt+0x4C: per-frame update | 539 | Em0030[4c] | frame time; detach; flags; Raiden in an event → `+0xE6C` 0x4000; think and exec; stuck-ready hit-stop 3 / 0x78; legs' hit bodies on / off; its four look targets aimed at the ally | documented |
 | `0x00B74960` | handle release (one argument) | 32 |  |  | documented |
 | `0x00B76A90` | handle release (one argument) | 32 |  |  | documented |

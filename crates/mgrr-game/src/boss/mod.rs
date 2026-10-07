@@ -92,6 +92,8 @@ pub struct RayDebrisAsset {
 }
 
 /// The free cut: Blade Mode cuts reach RAY while armed (`combat::resolve`).
+/// Never armed since the end follows the exe (`90a4` / `90ac`, `Stage::End`);
+/// kept for `crate::combat`.
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct FreeCut {
     pub armed: bool,
@@ -161,7 +163,8 @@ pub enum Stage {
     Roof,
     ArmQte,
     Final,
-    FreeCut,
+    /// RAY's scripted end (`90a4` / the halves' `90ac`).
+    End,
     Outro,
     Done,
 }
@@ -367,9 +370,10 @@ impl Plugin for BossPlugin {
             .init_resource::<FreeCut>()
             .init_resource::<BossGauge>()
             .init_resource::<EventCamera>()
+            .init_resource::<props::RayPropCmds>()
             .add_systems(
                 FixedUpdate,
-                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick))
+                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), props::ray_prop_tick.after(boss_tick))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -538,7 +542,7 @@ fn mash(qte: &mut Qte, pressed: bool, dt: f32) {
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn boss_tick(
     mut battle: ResMut<BossBattle>,
-    (mut gauge, mut free_cut, mut event_cam): (ResMut<BossGauge>, ResMut<FreeCut>, ResMut<EventCamera>),
+    (mut gauge, mut event_cam): (ResMut<BossGauge>, ResMut<EventCamera>),
     (clock, cli, vfs, stage, input, time): (Res<GameClock>, Res<crate::cli::Cli>, Res<GameVfs>, Option<Res<crate::stage::StageInfo>>, Res<crate::input::PlayerInput>, Res<crate::blade::TimeScale>),
     world: Option<Res<CollisionWorld>>,
     mut player: Query<(&mut Controller, &mut Transform, &crate::anim::Animator), With<Player>>,
@@ -548,7 +552,7 @@ pub fn boss_tick(
     (mut fx, packs, assets): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Option<Res<RayAssets>>),
     (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
     mut commands: Commands,
-    (mut physics, pieces): (Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<(Entity, &crate::blade::pieces::Piece)>),
+    (mut physics, pieces, mut prop_cmds): (Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<(Entity, &crate::blade::pieces::Piece)>, ResMut<props::RayPropCmds>),
 ) {
     let Ok((mut ctl, mut ptf, panim)) = player.single_mut() else { return };
     let empty = CollisionWorld::default();
@@ -643,10 +647,15 @@ pub fn boss_tick(
     if let Some(fx) = fx.as_mut() {
         fx.beams.clear();
     }
+    // Raiden's stagger (`0xD0`, his `vtable +0x354`) for RAY's salvo.
+    let stagger = ctl.act == Act::Damage && ctl.damage_action == 0xD0;
     for (e, en, mut brain, _, _) in &mut enemies {
         let object = en.object;
         let active = en.active;
         let Some(r) = brain.ray_mut() else { continue };
+        r.raiden_stagger = stagger;
+        // The objects its events drive (`props::ray_prop_tick`).
+        prop_cmds.0.extend(r.props_out.drain(..).map(|(id, m)| (id, m, e)));
         if !active {
             r.missiles.clear();
             r.pods.clear();
@@ -867,7 +876,7 @@ pub fn boss_tick(
     // --- The gauge ---
     let shown_ray = match b.stage {
         Stage::Fight1 | Stage::Qte1 => b.ray01,
-        Stage::Roof | Stage::ArmQte | Stage::Final | Stage::FreeCut => b.ray02,
+        Stage::Roof | Stage::ArmQte | Stage::Final | Stage::End => b.ray02,
         _ => None,
     };
     *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().map(|r| (r.hp, r.max_hp, r.weak))) {
@@ -1280,9 +1289,40 @@ pub fn boss_tick(
             const SEQ: [(u32, &str); 4] = [(0x88, "Pl0010_90a0"), (0x8D, "Pl0010_90af"), (0x89, "Pl0010_90a1"), (0x8A, "Pl0010_90a2")];
             let i = (q.step / 2) as usize;
             if i >= SEQ.len() {
-                // The free cut: RAY held in its last pose.
-                r.speed = 0.0;
-                start_free_cut(b, &mut ctl, &mut ptf, r, world, &mut free_cut, &mut queue, now);
+                // `0x0054C9B0` step 8 (and Raiden's `0x005495E0` step 8,
+                // `0x94` `90a4`): RAY (action 0x17) plays `0x8B` `90a4` at
+                // (305.5, ·, 224.5) and hides (`+0x58D`); the halves `Em020b`
+                // (made hidden at step 0) show and play `0x8F` `90ac`. Phase
+                // event 4 (the ending) at frame 490 of `90a4` or on its
+                // `Flag0` bit 10.
+                r.speed = 1.0;
+                r.body.pos.x = 305.5;
+                r.body.pos.z = 224.5;
+                r.script_play(0x8B, 0.0, 1.0);
+                if !r.hidden.contains(&"") {
+                    r.hidden.push("");
+                }
+                if let Some(e) = b.ray02 {
+                    prop_cmds.0.push((0x2020B, "90ac", e));
+                }
+                info!("RAY: the end `90a4` at tick {}", clock.tick);
+                queue.post("bgm_MG_Ray_Disappeared", 0, now);
+                // Raiden's `90a4` and the event camera (the built event,
+                // `crate::cutscene`), from RAY's locator.
+                if let (Some(cs), false) = (cutscenes.as_deref_mut(), cli.no_movies) {
+                    let (pos, yaw) = match r.bone_world(ray::PARTNER_BONE) {
+                        Some(m) => {
+                            let z = m.z_axis.truncate();
+                            (m.w_axis.truncate(), if z.x * z.x + z.z * z.z > 1e-6 { z.x.atan2(z.z) } else { r.yaw })
+                        }
+                        None => (r.body.pos, r.yaw),
+                    };
+                    cs.play_built(0x90A4, crate::cutscene::ray_end_event(pos, yaw));
+                } else {
+                    ctl.script_motion("Pl0010_90a4", 0.0, false);
+                }
+                b.stage = Stage::End;
+                b.time = 0.0;
                 return;
             }
             if q.step.is_multiple_of(2) {
@@ -1309,49 +1349,26 @@ pub fn boss_tick(
             }
             place_on_partner(&mut ctl, &mut ptf, r, q, 1.0);
         }
-        Stage::FreeCut => {
-            // Blade Mode: the prompt until Raiden is in it, the slow on.
-            if ctl.act != Act::Blade {
-                b.prompt = Some(HOLD_LT);
-            }
-            if free_cut.done {
-                info!("RAY cut in half at tick {} (plane normal {:?})", clock.tick, free_cut.plane);
-                queue.post("bgm_Zangeki_SP_Ray2_Exit", 0, now);
-                queue.post("bgm_MG_Ray_Disappeared", 0, now);
-                // RAY's scripted end (`Em0200_90a4` / `Pl0010_90a4` with its
-                // camera; `crate::cutscene`) from RAY's frame.
-                if let (Some(cs), false) = (cutscenes.as_deref_mut(), cli.no_movies) {
-                    if let Some((_, _, br, _, _)) = b.ray02.and_then(|e| enemies.get(e).ok()) {
+        Stage::End => {
+            // `0x0054C9B0` step 9: phase event 4 at `90a4` frame 490 (or its
+            // `Flag0` bit 10) → the ending.
+            let event = cutscenes.as_deref().is_some_and(|c| c.busy() || c.requests.iter().any(|r| r.0 == 0x90A4));
+            if !event {
+                // Without the built event Raiden plays `Pl0010_90a4` on RAY's
+                // locator himself.
+                if let Some(e) = b.ray02 {
+                    if let Ok((_, _, br, _, _)) = enemies.get(e) {
                         if let Some(r) = br.ray() {
-                            // Partner motions are placed on RAY's locator `0xF00`.
-                            let (pos, yaw) = match r.bone_world(ray::PARTNER_BONE) {
-                                Some(m) => {
-                                    let z = m.z_axis.truncate();
-                                    (m.w_axis.truncate(), if z.x * z.x + z.z * z.z > 1e-6 { z.x.atan2(z.z) } else { r.yaw })
-                                }
-                                None => (r.body.pos, r.yaw),
-                            };
-                            info!("RAY's end from its locator at {pos:.2?}, yaw {:.1}", yaw.to_degrees());
-                            cs.play_built(0x90A4, crate::cutscene::ray_end_event(pos, yaw));
+                            place_on_partner(&mut ctl, &mut ptf, r, &mut b.qte, 1.0);
                         }
                     }
                 }
+            }
+            let over = b.ray02.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, _, _)| br.ray().map(|r| r.motion_frame() >= 490.0 || r.flag(10) || r.motion_finished()));
+            if over.unwrap_or(true) {
+                info!("RAY: phase event 4 at tick {}", clock.tick);
                 b.stage = Stage::Outro;
                 b.time = 0.0;
-            } else if b.time > 20.0 {
-                // DEVIATION: no cut in time → RAY falls apart (`90AC`) without it.
-                if let Some((_, _, mut br, _, _)) = b.ray02.and_then(|e| enemies.get_mut(e).ok()) {
-                    if let Some(r) = br.ray_mut() {
-                        r.script_play(0x8F, 0.0, 1.0);
-                    }
-                }
-                free_cut.armed = false;
-                queue.post("bgm_MG_Ray_Disappeared", 0, now);
-                b.stage = Stage::Outro;
-                b.time = 0.0;
-            } else {
-                // Keep the world slow while the cut waits (*inferred*).
-                ctl.slow.start(30.0, 1.0, 0.25, true, 0.1);
             }
         }
         Stage::Outro if cutscenes.as_deref().is_some_and(|c| c.busy() || c.requests.iter().any(|r| r.0 == 0x90A4)) => {
@@ -1405,7 +1422,7 @@ pub fn boss_tick(
                 event_cam.frame(hips, f, 26.0, 6.0, 90.0, 50.0);
             }
         }
-        Stage::FreeCut | Stage::Outro => {
+        Stage::End | Stage::Outro => {
             // Looking up at RAY over Raiden's shoulder (the cut and the
             // halves falling).
             if let Some(f) = focus(b.ray02) {
@@ -1507,29 +1524,6 @@ fn start_final(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mu
     // `btl_ray02_3_start`: vocal on, QTE2.
     queue.post("bgm_pstart_pa15_btl_ray02_3_start", 0, now);
     info!("RAY: the end begins (Raiden at {:.2?})", ctl.body.pos);
-}
-
-/// The free cut (DEVIATION: the exe's end is scripted, `90A4` / `90AC`;
-/// here Raiden cuts RAY himself in Blade Mode): Raiden on the ground in
-/// front of the held RAY, the special Blade Mode music.
-#[allow(clippy::too_many_arguments)]
-fn start_free_cut(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform, r: &Ray, world: &CollisionWorld, free_cut: &mut FreeCut, queue: &mut SoundQueue, now: f32) {
-    let fwd = Vec3::new(r.yaw.sin(), 0.0, r.yaw.cos());
-    let mut p = r.body.pos + fwd * 14.0 + Vec3::Y * 12.0;
-    if let Some(h) = world.raycast(p, Vec3::NEG_Y, 40.0) {
-        p = h.point;
-    }
-    ctl.body.pos = p;
-    ctl.yaw = wrap((r.body.pos - p).x.atan2((r.body.pos - p).z));
-    ctl.end_scripted(Vec3::ZERO, world);
-    ctl.drawn = true;
-    *ptf = Transform::from_translation(ctl.body.pos).with_rotation(Quat::from_rotation_y(ctl.yaw));
-    free_cut.armed = true;
-    free_cut.done = false;
-    queue.post("bgm_Zangeki_SP_Ray2_Enter", 0, now);
-    b.stage = Stage::FreeCut;
-    b.time = 0.0;
-    info!("RAY: the free cut (Raiden at {:.2?})", ctl.body.pos);
 }
 
 /// Raiden's run over the stream (`missile.rs`).

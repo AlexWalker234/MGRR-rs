@@ -90,6 +90,7 @@ pub struct PropBanks(pub Vec<String>);
 /// Spawns the props of the loaded stage that R-00 animates: each bell
 /// tower instance replaces its static draw with a skinned one.
 pub fn spawn_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>, fx: &mut crate::fx::Effects) -> Vec<String> {
+    spawn_ray_props(commands, up, vfs, stage, inv_bind);
     let bells: Vec<_> = stage.object_instances.iter().filter(|i| i.id.eq_ignore_ascii_case("ba0017")).cloned().collect();
     if bells.is_empty() {
         return Vec::new();
@@ -283,5 +284,168 @@ pub fn bell_tick(
                 fx.spawn_attached(pack, es.eff_no, root * local, crate::fx::attach_of(root, a), None, local, Some(owner));
             }
         }
+    }
+}
+
+// --- RAY's companion objects (`docs/bosses.md` "RAY's hands and halves") ---
+//
+// RAY's paired events make objects of their own (`FUN_00A82090(name, id)`)
+// and attach them to RAY (`0x00ACF8B0(RAY, 1)`):
+//
+// * `Em0200RightHand` (`em0201`, `0x20201`, class `cRayRightHand`, vtable
+//   `0x0169D99C`): QTE1 step 0xC (`0x00B00770`, with RAY's `0x102`) makes
+//   it; its startup (`0x00AFFE60`) plays `0000` and hides `m017_01`; RAY
+//   plays `90c5` on it with `0x106` (`0x00AEA310`), shows `m017_01` when
+//   its own arm comes off (flag 10), `90c6` with `0x107` (`0x00AEA390`),
+//   `90c7` with `0x108` (`0x00AEA3C0`); deleted when the QTE ends.
+//   Not ported: on `0x108` frame 3 its eight bone chunks become rigid
+//   bodies (`0x00B00540`, bones `0x900`..`0x907`) that hit the ground with
+//   effects 0x18 / 0x19 (its update `0x00B00100`, "Ray RoghtHand").
+// * `Em020aLeftHand` (`em0205`, `0x20205`, class `cRayLeftHand`, vtable
+//   `0x0167C6EC`; startup `0x00AEA400`): the left-arm QTE's step 0
+//   (`0x00558D60`) makes it with `9050`, units `0x66`..`0x69` play
+//   `9051`..`9054` on it; deleted on `9054` frame 142.
+// * `Em020b` (`em020b`, `0x2020B`, RAY cut in two: `R_side` / `L_side`):
+//   the end's step 0 (`0x0054C9B0`, action 0x17) makes it hidden; RAY's
+//   step 8 hides RAY (`+0x58D`) and shows it (vtable `+0x1C`); it runs the
+//   same end as action 0x18 and plays `0x8F` = `90ac` there.
+//
+// DEVIATION (*inferred*): the attached object's root is RAY's root each
+// frame (`0x00ACF8B0`'s flag not traced further); its own root motion is
+// not applied; its motions run at the world rate.
+
+/// A companion object of RAY.
+#[derive(Component)]
+pub struct RayProp {
+    pub id: u32,
+    prefix: &'static str,
+    lib: MotionLib,
+    player: MotionPlayer,
+    /// The draws' mesh names and their own visibility (the children are
+    /// the draws in order).
+    meshes: Vec<(String, bool)>,
+    /// Meshes shown by the script (`"+name"`).
+    shown: Vec<String>,
+    /// Meshes the object hides at its startup.
+    startup_hidden: &'static [&'static str],
+    /// The RAY it rides.
+    pub owner: Option<Entity>,
+    pub live: bool,
+}
+
+/// Commands for the companion objects: (object id, motion / `""` delete /
+/// `"+mesh"` show, the RAY entity), from `Ray::props_out`.
+#[derive(Resource, Default)]
+pub struct RayPropCmds(pub Vec<(u32, &'static str, Entity)>);
+
+/// (object id, DAT, motion prefix, meshes hidden at startup).
+const RAY_PROPS: [(u32, &str, &str, &[&str]); 3] = [(0x20201, "em/em0201.dat", "em0201", &["m017_01"]), (0x20205, "em/em0205.dat", "em0205", &[]), (0x2020B, "em/em020b.dat", "Em0200", &[])];
+
+/// Spawns RAY's companion objects (hidden) when the phase is RAY's (`pa15`).
+pub fn spawn_ray_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>) {
+    if !stage.desc.phase.as_deref().is_some_and(|p| p.eq_ignore_ascii_case("pa15")) {
+        return;
+    }
+    // The hands have no textures of their own: RAY's.
+    let ray_tex: Vec<ObjectFiles> = ["em/em0200.dat", "em/em020a.dat"].iter().filter_map(|p| ObjectFiles::load(vfs, p).ok()).collect();
+    for (id, path, prefix, hidden) in RAY_PROPS {
+        let files = match ObjectFiles::load(vfs, path) {
+            Ok(f) => f,
+            Err(e) => {
+                warn!("RAY prop {path}: {e:#}");
+                continue;
+            }
+        };
+        let Ok((wmb, tex)) = files.model() else { continue };
+        let others: Vec<_> = ray_tex.iter().filter_map(|f| f.model().ok().map(|(_, t)| t)).collect();
+        let mut sets = vec![&tex];
+        sets.extend(others.iter());
+        let name = path.trim_start_matches("em/").trim_end_matches(".dat");
+        let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Enemy), name, &wmb, &sets, true);
+        let skeleton = Skeleton::from_wmb(&wmb);
+        let lib = match MotionLib::load(files.dat.to_vec(), name, skeleton.clone()) {
+            Ok(l) => l,
+            Err(e) => {
+                warn!("RAY prop motions {path}: {e:#}");
+                continue;
+            }
+        };
+        let root = commands.spawn((Transform::IDENTITY, Visibility::Hidden, StageEntity, DespawnOnExit(AppState::InGame), Name::new(format!("{name} (RAY prop)")))).id();
+        let joints: Vec<Entity> = (0..=wmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
+        let mut animator = Animator::controlled(skeleton);
+        animator.joints = joints.clone();
+        let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
+        crate::render::spawn_model_draws(commands, root, &model, Some(&skin), true);
+        let meshes = model.draws.iter().map(|d| (model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default(), d.visible)).collect();
+        commands.entity(root).insert((animator, RayProp { id, prefix, lib, player: MotionPlayer::default(), meshes, shown: Vec::new(), startup_hidden: hidden, owner: None, live: false }));
+        info!("RAY prop {name} ({id:#x}) loaded");
+    }
+}
+
+impl RayProp {
+    fn play(&mut self, m: &str) -> bool {
+        let full = format!("{}_{m}", self.prefix);
+        let Some(motion) = self.lib.motion(&full) else {
+            warn!("RAY prop {:#x}: no motion {full}", self.id);
+            return false;
+        };
+        let seq = self.lib.seq(&full);
+        self.player.play(Track { name: full, motion, seq, frame: 0.0, looping: false, loops: 0, root_scale: Vec3::ONE, mirror: false }, 0.0);
+        true
+    }
+
+    fn mesh_visible(&self, name: &str) -> bool {
+        !self.startup_hidden.contains(&name) || self.shown.iter().any(|s| s == name)
+    }
+}
+
+/// Fixed step (after `boss_tick`): the companion objects' commands, their
+/// motions at the world rate, their root on their RAY.
+#[allow(clippy::type_complexity)]
+pub fn ray_prop_tick(
+    mut cmds: ResMut<RayPropCmds>,
+    time: Res<crate::blade::TimeScale>,
+    owners: Query<&Transform, (With<crate::enemy::Enemy>, Without<RayProp>)>,
+    mut props: Query<(&mut RayProp, &mut Animator, &mut Transform, &mut Visibility, &Children), Without<crate::enemy::Enemy>>,
+    mut draws: Query<&mut Visibility, (Without<RayProp>, Without<crate::enemy::Enemy>)>,
+) {
+    for (id, m, owner) in std::mem::take(&mut cmds.0) {
+        let Some((mut p, _, _, mut vis, children)) = props.iter_mut().find(|q| q.0.id == id) else { continue };
+        if m.is_empty() {
+            p.live = false;
+            *vis = Visibility::Hidden;
+            continue;
+        }
+        if let Some(mesh) = m.strip_prefix('+') {
+            p.shown.push(mesh.to_string());
+        } else {
+            if !p.live {
+                p.shown.clear();
+            }
+            if p.play(m) {
+                p.live = true;
+                p.owner = Some(owner);
+                *vis = Visibility::Visible;
+            }
+        }
+        for (i, c) in children.iter().enumerate() {
+            let Some((name, own)) = p.meshes.get(i) else { continue };
+            if let Ok(mut v) = draws.get_mut(c) {
+                *v = if *own && p.mesh_visible(name) { Visibility::Inherited } else { Visibility::Hidden };
+            }
+        }
+    }
+    for (mut p, mut anim, mut tf, _, _) in &mut props {
+        if !p.live {
+            continue;
+        }
+        if let Some(t) = p.owner.and_then(|o| owners.get(o).ok()) {
+            *tf = *t;
+        }
+        let mut sounds = Vec::new();
+        p.player.step(time.world, &mut sounds);
+        let a = &mut *anim;
+        p.player.pose(&a.skeleton, &mut a.pose);
+        a.set_pose();
     }
 }
