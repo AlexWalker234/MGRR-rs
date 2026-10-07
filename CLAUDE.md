@@ -1145,7 +1145,7 @@ and Read the PNG.
 | Character physics | Havok `hkpCharacterProxy` (capsule 1.8 / 0.35, gravity × 5 × 0.75) in an `hkpWorld` | the same capsule swept as 3 spheres through our BVH of the HKX triangles (collide and slide, 0.3 m step, 50° slope, 0.25 m snap — inferred), world gravity 9.8 inferred | proxy cinfo not recovered; MOPP not interpreted |
 | Game camera | `cCameraGame` state machine (`Camera::StateNormal` …) | `follow_cam.rs`: `Camera::StateNormal` translated (factor work + ease curve, stick response, automatic pitch / yaw, distance, angle smoothing, eye smoothing, pivot offset, wall test); the camera cast's Havok filter approximated (`musen` walls skipped); lock-on still an inferred overlay | `StateLockOn`, wall steering `0x00DCC900`, blends / override slots / sway not translated (`docs/re/functions.md`) |
 | Cut piece physics | Havok 2010.2 `hkpWorld`; debris objects (`BehaviorDebrisBase`, `0x00923FF0`) | Rapier 0.36: HKX triangles as fixed trimeshes (one per placed object), a convex hull per piece, Raiden a kinematic capsule; the exe's debris cinfo (friction 0.5, restitution 0, damping 0 / 0.05, mass ≥ 0.05), push (`0x005E1870`) and 10 s life with collisions off near its end; gravity 9.8 and the mass (density 400) inferred, the fade not drawn | Havok is proprietary; its world setup not traced |
-| Mesh cutting | `MeshCut_*` (`0x00977DD0`) on a 30 MB `CUT WORK` heap; the cutter object `Pl001c` | `mgrr-cut` (own algorithm: split, welded loops, earcut caps); at most 400 pieces (the debris handle list); Blade Mode reaches through the cutter's 10 m disc in the plane (its sweep window inferred away); 8 cm min and tall objects keeping their base inferred | `docs/blademode.md` |
+| Mesh cutting | `MeshCut_*` (`0x00977DD0`) on a 30 MB `CUT WORK` heap; the cutter object `Pl001c`; `ModelCutCtrl` boxes | `mgrr-cut` (own algorithm: split, welded loops, earcut caps); at most 400 pieces (the debris handle list); the cut request's reach tested per cut box as the exe (`mgrr_cut::cutter`; the `Pl001c` sweep's own touch test not reproduced); 8 cm min and tall objects keeping their base inferred | `docs/blademode.md` |
 | Blade Mode cut plane / look | blade sweep of the slash motion; blade-plane disc effect, ZanDisp, filter changes | plane through the aim camera's line of sight at the cut angle (4.5 m reach); while a slow runs (exe: `Pl0000_updateSlow` starts the screen effect, so the prologue's slow-less Blade Mode is untoned) a blue tone through `filter00` (inferred colour / saturation); a glowing cut line; css cap UVs by box projection onto the atlas view (inferred) | not traced yet (§7 12b) |
 | Time scale | per-group scales for every object, effect and sound (`0x00E03A70`) | Raiden's motion at the player rate; the piece world, the enemies and the effects at the world rate | sounds slow with 12b |
 | Enemy AI | `Em0010` / `Em0030` actions + `cEnemyCautionStateManager` + group tactics, the game's RNG | the blade / rifle / RPG soldier's and the Gekko's actions, brains and hit reactions from the exe (gun thinks simplified); the caution manager's update translated (`enemy/caution.rs`; eye 1.6 m at the body yaw, one line-of-sight ray, `SetInfo` cones over rows 1–2 inferred), corps members within 30 m alerted together (inferred), per-enemy xorshift RNG, horizontal capsule separation | level drops, noise, group sharing not traced; deterministic captures (`docs/enemies.md`) |
@@ -2035,3 +2035,15 @@ and Read the PNG.
   hidden at setup and never shown; a hidden UI node hides its children (`0x00CF6B20` skips
   nodes deeper than a hidden one); the parts' code positions (`+0x360` / `+0x364`) are
   offsets from the file's.
+- 2026-10-07 — **Blade Mode from the docs, part 1** (branch `r00-ray`, 12b). The cutter's reach
+  (`mgrr_cut::cutter`): the request's sphere (3 m, 5 m in some states) per cut box with the exe's three
+  tests (`0x00973B50`), replacing the 10 m disc; stage objects' cut boxes from the WMB4 cut section
+  (`+0x6C`, `mgrr_cut::wmb::CutData`); cuttable = the cut-control rule (`0x009FD240`: cut data, radius
+  ≥ 0.1), so `ba0053`, `bm00b0`, `bm00c3` (no `DRInfo`) are cuttable too; `_param.bxm` flags
+  (`ObjParam`, `CutZanMode` honoured); the `DRInfo` damage work (`DamageWork`, fed by `ObjectHits`);
+  the debris manager (`blade::debris`: Blade Mode's end explodes R-00 soldiers' pieces at once — `Em0010`
+  has no `DebrisExplodeParameter`; queues / delays for the 22 classes that have one); cut-face effects
+  (`EffectAttr` call 0 per face); the debris fade drawn through `prefogcolor_enhance.w`. Gotchas: an
+  object's cuttability comes from its WMB cut section, not its `DRInfo`; `prefogcolor_enhance` (c77)
+  `.w` is the model shaders' output alpha; `debrisExplodeParameter`'s unit k belongs to class k of the
+  list at `0x018865B8` (unit 0 is the Gekko's, not a default).

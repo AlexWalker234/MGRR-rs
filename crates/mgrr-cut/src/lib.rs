@@ -26,6 +26,7 @@
 //! Pure Rust, no I/O; `wmb` builds meshes from `mgrr-formats` WMB4 batches.
 
 pub mod cap;
+pub mod cutter;
 pub mod wmb;
 
 use glam::{Mat4, Vec2, Vec3, Vec4};
@@ -306,6 +307,19 @@ pub struct SliceResult {
     pub loops: usize,
     pub open_chains: usize,
     pub cap_triangles: usize,
+    /// The cut faces: one per connected region of the cap, as the exe's
+    /// cut-face records (`0x00A1C5B0` reads a point and a normal per face,
+    /// face `+0x00` / `+0x10`). The above piece's face looks along
+    /// −normal, the below piece's along +normal.
+    pub faces: Vec<CutFace>,
+}
+
+/// One cut face (a connected region of the cap) in the mesh's space.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CutFace {
+    /// Area-weighted centroid.
+    pub point: Vec3,
+    pub area: f32,
 }
 
 impl SliceResult {
@@ -451,6 +465,7 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
         result.loops = caps.loops;
         result.open_chains = caps.open_chains;
         result.cap_triangles = caps.triangles.len();
+        result.faces = cap_faces(&positions, &caps.triangles);
         add_cap(&mut hi.mesh, &caps.triangles, &splits, plane, -plane.normal, material, &style.uv, opts.front);
         add_cap(&mut lo.mesh, &caps.triangles, &splits, plane, plane.normal, material, &style.uv, opts.front);
     }
@@ -461,6 +476,45 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
     result.above = Some(hi.mesh).filter(|m| !m.is_empty());
     result.below = Some(lo.mesh).filter(|m| !m.is_empty());
     result
+}
+
+/// Connected regions of the cap triangles (sharing a split vertex) with
+/// their area-weighted centroids.
+fn cap_faces(positions: &[Vec3], tris: &[[u32; 3]]) -> Vec<CutFace> {
+    let mut parent: HashMap<u32, u32> = HashMap::new();
+    fn find(parent: &mut HashMap<u32, u32>, x: u32) -> u32 {
+        let p = *parent.entry(x).or_insert(x);
+        if p == x {
+            return x;
+        }
+        let r = find(parent, p);
+        parent.insert(x, r);
+        r
+    }
+    for t in tris {
+        let a = find(&mut parent, t[0]);
+        for &v in &t[1..] {
+            let b = find(&mut parent, v);
+            if a != b {
+                parent.insert(b, a);
+            }
+        }
+    }
+    let mut regions: Vec<(u32, Vec3, f32)> = Vec::new();
+    for t in tris {
+        let root = find(&mut parent, t[0]);
+        let [a, b, c] = t.map(|i| positions[i as usize]);
+        let area = (b - a).cross(c - a).length() * 0.5;
+        let centre = (a + b + c) / 3.0;
+        match regions.iter_mut().find(|r| r.0 == root) {
+            Some(r) => {
+                r.1 += centre * area;
+                r.2 += area;
+            }
+            None => regions.push((root, centre * area, area)),
+        }
+    }
+    regions.into_iter().filter(|r| r.2 > 0.0).map(|(_, p, a)| CutFace { point: p / a, area: a }).collect()
 }
 
 /// Appends cap triangles (split vertex ids) facing `facing` to `mesh`.
@@ -579,6 +633,9 @@ mod tests {
         assert!(r.is_cut());
         assert_eq!(r.loops, 1);
         assert_eq!(r.open_chains, 0);
+        // One cut face on the plane.
+        assert_eq!(r.faces.len(), 1);
+        assert!(plane.distance(r.faces[0].point).abs() < 1e-4 && r.faces[0].area > 4.0);
         let (a, b) = (r.above.unwrap(), r.below.unwrap());
         assert!(closed(&a) && closed(&b));
         let (va, vb) = (a.volume(FrontFace::Cw), b.volume(FrontFace::Cw));

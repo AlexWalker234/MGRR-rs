@@ -11,12 +11,15 @@
 //!   is the `Lv0` mesh list (later levels' meshes — the burnt car
 //!   `bm0080_2`, the palm stump `miki_02` — are hidden);
 //! * the model's `css` material (`mgrr_cut::wmb`) draws the cut faces;
-//! * `<id>_param.bxm` (`0x00A12B20`, `0x00AA94C0`) flags such as
-//!   `InstallationFixed`, `CutFixed`, `EnemyNoBreak`.
+//! * `<id>_param.bxm` (`0x00A12B20`, `0x00AA94C0`): [`ObjParam`];
+//! * the WMB's cut data (`mgrr_cut::wmb::CutData`): an object is cuttable
+//!   when it has a cut control (`0x009FD240`, called first by every stage
+//!   object's init `0x00AA94C0`): cut data and a model radius of at least
+//!   0.1 — with or without a `DRInfo`. Its cut boxes decide whether a cut
+//!   request reaches it (`mgrr_cut::cutter`).
 //!
 //! Inferred (not traced): which piece stays anchored (tall objects keep the
-//! piece holding their base), the reach of a cut, the separation speed and
-//! the piece limits.
+//! piece holding their base).
 
 use crate::render::material::D3dMaterial;
 use crate::stage::StageInfo;
@@ -31,11 +34,15 @@ use std::sync::Arc;
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DamageLevel {
     pub command: String,
-    pub hp: i32,
+    /// Hit points (`0x009287C0`: a float, 500 when absent).
+    pub hp: f32,
     pub collisions: Vec<String>,
     pub meshes: Vec<String>,
     pub effect: Option<u32>,
     pub sound: Option<String>,
+    /// `EffKt` (`0x00928830`): frames of the object's effect timer (`+8`,
+    /// the max of the levels passed).
+    pub eff_kt: f32,
 }
 
 /// `<id>_DRInfo.bxm`.
@@ -56,11 +63,12 @@ impl DamageInfo {
             };
             levels.push(DamageLevel {
                 command: l.child_text("Command").unwrap_or("").trim().to_string(),
-                hp: l.child_text("Hp").and_then(|s| s.trim().parse().ok()).unwrap_or(0),
+                hp: l.child_text("Hp").and_then(|s| s.trim().parse().ok()).unwrap_or(500.0),
                 collisions: names("ColList", "Col"),
                 meshes: names("MeshList", "Mesh"),
                 effect: l.child_text("EffId").and_then(|s| s.trim().parse().ok()),
                 sound: l.child_text("SeId").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+                eff_kt: l.child_text("EffKt").and_then(|s| s.trim().parse().ok()).unwrap_or(0.0),
             });
         }
         Some(DamageInfo { levels })
@@ -74,13 +82,20 @@ impl DamageInfo {
 }
 
 /// A cuttable model: the uncut mesh (object space) and how it draws.
+#[derive(Default)]
 pub struct CutModel {
     pub id: String,
     pub mesh: CutMesh,
     pub materials: Vec<Handle<D3dMaterial>>,
     /// The `css` cut-surface material index, if the model has one.
     pub css: Option<usize>,
+    /// Empty when the object has no `DRInfo` (cuttable all the same).
     pub damage: DamageInfo,
+    pub param: ObjParam,
+    /// The cut control's boxes (`mgrr_cut::wmb::CutData`), object space.
+    pub boxes: Vec<mgrr_cut::wmb::CutBox>,
+    /// Bone bind positions (model space) for boxes on a bone.
+    pub bone_positions: Vec<Vec3>,
 }
 
 impl CutModel {
@@ -119,6 +134,71 @@ impl CutModel {
     }
 }
 
+impl CutModel {
+    /// The cut boxes as world boxes under the object's matrix `m`
+    /// (`0x00973570`; bones at their bind positions: stage objects are not
+    /// posed).
+    pub fn world_boxes(&self, m: Mat4) -> Vec<mgrr_cut::cutter::Obb> {
+        self.boxes
+            .iter()
+            .map(|b| {
+                let bone = usize::try_from(b.bone).ok().and_then(|i| self.bone_positions.get(i)).copied().unwrap_or(Vec3::ZERO);
+                mgrr_cut::cutter::Obb::from_box(b.centre, b.axes, b.half, m * Mat4::from_translation(bone))
+            })
+            .collect()
+    }
+}
+
+/// `<id>_param.bxm` as the stage object's init reads it (`0x00AA94C0`; a
+/// flag is set when its node exists, whatever its value).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ObjParam {
+    /// `Carry` (`+0x658`): the object can be carried.
+    pub carry: bool,
+    /// `CutZanMode` (`+0x8AC`): cut only by forced requests
+    /// (`0x00A8F780`: the request's force word `+0xEC`; Blade Mode's
+    /// cutter sets it, sword swings do not, *inferred*).
+    pub cut_zan_mode: bool,
+    /// `NeedlessApplyRigidBody` (`+0x88C`).
+    pub needless_rigid_body: bool,
+    /// `InstallationKeyframed` (`+0x890`): bodies keyframed.
+    pub keyframed: bool,
+    /// `InstallationFixed` (the model's flag 0x2000000, `0x00A12B20`).
+    pub fixed: bool,
+    /// `ZanTargetDisp` with `ZanTargetRad` (10), `ZanTargetEnableRange`
+    /// (3.0), `ZanTargetHomingRange` (1.0): a Zandatsu target marker on
+    /// the object (`0x00405140` / `0x00C5ABE0`, lock-on `0x00C151F0`).
+    pub zan_target: Option<ZanTarget>,
+    /// `EnemyNoBreak` (`+0x9F8`): set, never read (no reader of `+0x9F8`
+    /// in the code, 0x00400000..0x01000000).
+    pub enemy_no_break: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ZanTarget {
+    pub radius: f32,
+    pub enable_range: f32,
+    pub homing_range: f32,
+}
+
+impl ObjParam {
+    pub fn parse(bytes: &[u8]) -> ObjParam {
+        let Ok(bxm) = Bxm::parse(bytes) else { return ObjParam::default() };
+        let r = &bxm.root;
+        let has = |n: &str| r.find(n).is_some();
+        let num = |n: &str, d: f32| r.find(n).and_then(|x| x.text().trim().parse().ok()).unwrap_or(d);
+        ObjParam {
+            carry: has("Carry"),
+            cut_zan_mode: has("CutZanMode"),
+            needless_rigid_body: has("NeedlessApplyRigidBody"),
+            keyframed: has("InstallationKeyframed"),
+            fixed: has("InstallationFixed"),
+            zan_target: has("ZanTargetDisp").then(|| ZanTarget { radius: num("ZanTargetRad", 10.0), enable_range: num("ZanTargetEnableRange", 3.0), homing_range: num("ZanTargetHomingRange", 1.0) }),
+            enemy_no_break: has("EnemyNoBreak"),
+        }
+    }
+}
+
 /// A placed object that can be cut.
 pub struct CuttableInstance {
     pub model: Arc<CutModel>,
@@ -128,7 +208,11 @@ pub struct CuttableInstance {
     pub transform: Mat4,
     /// World-space bounds of the uncut mesh.
     pub bounds: (Vec3, Vec3),
+    /// The cut boxes in the world.
+    pub boxes: Vec<mgrr_cut::cutter::Obb>,
     pub cut: bool,
+    /// The `DRInfo` damage state (`0x0092B680` / `0x0092BCD0`).
+    pub work: DamageWork,
 }
 
 /// Every cuttable object of the stage.
@@ -150,10 +234,11 @@ pub fn world_bounds(local: (Vec3, Vec3), m: Mat4) -> (Vec3, Vec3) {
     out
 }
 
-/// Builds the cut models of the stage's breakable objects (those with a
-/// `DRInfo`) and hides their later damage levels' meshes on the stage.
+/// Builds the cut models of the stage's objects that get a cut control
+/// (`0x009FD240`: WMB cut data, model radius ≥ 0.1) and hides their later
+/// damage levels' meshes on the stage.
 pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(Entity, usize)>) -> Cuttables {
-    let mut models: HashMap<String, Option<Arc<CutModel>>> = HashMap::new();
+    let mut models: HashMap<String, Option<(Arc<CutModel>, f32)>> = HashMap::new();
     let mut out = Cuttables::default();
     for (index, inst) in stage.object_instances.iter().enumerate() {
         let model = models
@@ -163,7 +248,11 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                 let prefix = &inst.id[..2.min(inst.id.len())];
                 let bytes = vfs.read(&format!("{prefix}/{}.dat", inst.id)).ok()?;
                 let dat = Dat::parse(&bytes).ok()?;
-                let damage = DamageInfo::parse(dat.get(&format!("{}_DRInfo.bxm", inst.id))?)?;
+                let wmb_bytes = dat.get(&format!("{}.wmb", inst.id))?;
+                let cut = mgrr_cut::wmb::CutData::parse(wmb_bytes)?;
+                let radius = mgrr_cut::wmb::model_radius(wmb_bytes, Vec3::ONE)?;
+                let damage = dat.get(&format!("{}_DRInfo.bxm", inst.id)).and_then(DamageInfo::parse).unwrap_or_default();
+                let param = dat.get(&format!("{}_param.bxm", inst.id)).map(ObjParam::parse).unwrap_or_default();
                 let wmb = &om.wmb;
                 let lv0: Vec<&str> = damage.levels.first().map_or_else(Vec::new, |l| l.meshes.iter().map(String::as_str).collect());
                 let later: Vec<&str> = damage.later_meshes().collect();
@@ -185,16 +274,22 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                 }
                 let css = mgrr_cut::wmb::cut_surface_material(wmb);
                 info!(
-                    "cuttable {}: {} triangles, cut surface {:?}, levels {:?}",
+                    "cuttable {}: {} triangles, {} cut boxes, radius {radius:.2}, cut surface {:?}, levels {:?}, {param:?}",
                     inst.id,
                     mesh.triangle_count(),
+                    cut.boxes.len(),
                     css.map(|i| wmb.materials[i].shader_name.clone()),
                     damage.levels.iter().map(|l| (l.command.as_str(), l.hp)).collect::<Vec<_>>()
                 );
-                Some(Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage }))
+                let bone_positions = wmb.bones.iter().map(|b| Vec3::from(b.world_position)).collect();
+                Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, boxes: cut.boxes, bone_positions }), radius))
             })
             .clone();
-        let Some(model) = model else { continue };
+        let Some((model, radius)) = model else { continue };
+        let (scale, _, _) = inst.transform.to_scale_rotation_translation();
+        if radius * scale.abs().max_element() < mgrr_cut::wmb::MIN_CUT_RADIUS {
+            continue;
+        }
         // Hide the destroyed variants drawn on the stage.
         if let Some(om) = stage.object_models.get(&inst.id) {
             let later: Vec<&str> = model.damage.later_meshes().collect();
@@ -206,10 +301,178 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
             }
         }
         let bounds = model.mesh.bounds().map(|b| world_bounds(b, inst.transform)).unwrap_or((Vec3::ZERO, Vec3::ZERO));
-        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, cut: false });
+        let boxes = model.world_boxes(inst.transform);
+        let work = DamageWork::new(&model.damage);
+        out.instances.push(CuttableInstance { model, index: index as u32, entity: inst.entity, transform: inst.transform, bounds, boxes, cut: false, work });
     }
     info!("cuttable objects: {} of {} placed", out.instances.len(), stage.object_instances.len());
     out
+}
+
+/// Frames a hit locks a `DRInfo` entry (`0x0092B680`: bit 29, counted
+/// down at the world rate).
+pub const DAMAGE_LOCK: f32 = 20.0;
+
+/// What a `DRInfo` step asks of the object.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DamageEvent {
+    /// Level `level` ran out of hit points: its effect (`EffId`, an EST of
+    /// the object's own pack, `0x0092A0A0`) and sound (`SeId`, `0x009291C0`).
+    Broke { level: usize, effect: Option<u32>, sound: Option<String> },
+    /// Every level off (`MDEL`, or the `DEL` timer ran out): hidden.
+    Hidden,
+    /// The object is deleted (`DEL` / `DELAL` ended, `0x0092BCD0`).
+    Deleted,
+}
+
+/// The `DRInfo` work of one object (its single `DamageRigid` entry; R-00's
+/// objects have one): the level, each level's remaining hit points, the
+/// hit lock and the command timers (`0x0092AEB0`, `0x0092B680`,
+/// `0x0092BCD0`). Not ported: the entry flags 1 / 2 / 4 / 8 (which attack
+/// ids count, 99999 damage), the levels' collision bodies (`ColList`), the
+/// `CommandList` and the `RECONST` / `HITDYNA` body commands.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DamageWork {
+    /// `None`: the entry ended (level 0xFF) or there is no `DRInfo`.
+    pub level: Option<usize>,
+    pub hp: Vec<f32>,
+    pub levels: Vec<DamageLevel>,
+    pub lock: f32,
+    /// `DEL` + 2 hex digits: frames until the object is hidden and deleted
+    /// (`+4`, bit 31).
+    pub del: Option<f32>,
+    /// `TIME` (n × 60) / `RTIME` (rand 0..n) frames until the next level
+    /// as a hit would (`+0x14`, bit 28).
+    pub timer: Option<f32>,
+    /// `DELAL` + hex seconds: fade rate a frame (bit 30).
+    pub fade: Option<f32>,
+    pub alpha: f32,
+    /// The effect timer `+8` (`EffKt`, the max of the levels passed).
+    pub effect_timer: f32,
+    /// `CUTOFF`: the owner's shadow off.
+    pub shadow_off: bool,
+    pub hidden: bool,
+    pub deleted: bool,
+}
+
+/// The hex number after a command word's prefix (none = 0).
+fn hex_arg(word: &str, prefix: &str) -> Option<u32> {
+    let rest = &word[prefix.len()..];
+    if rest.is_empty() {
+        return Some(0);
+    }
+    u32::from_str_radix(rest, 16).ok()
+}
+
+impl DamageWork {
+    /// Every entry starts at level 0 with level 0's commands (`0x0092B4E0`).
+    pub fn new(info: &DamageInfo) -> DamageWork {
+        let mut w = DamageWork { level: (!info.levels.is_empty()).then_some(0), hp: info.levels.iter().map(|l| l.hp).collect(), levels: info.levels.clone(), alpha: 1.0, ..Default::default() };
+        let mut ev = Vec::new();
+        w.commands(0, 0, &mut ev);
+        w
+    }
+
+    /// `0x0092AEB0`: level `n`'s command words (`MDEL`, `DELAL`, `DEL`,
+    /// `RTIME`, `TIME`, `CUTOFF`).
+    fn commands(&mut self, n: usize, rand: u32, events: &mut Vec<DamageEvent>) {
+        let Some(l) = self.levels.get(n) else { return };
+        let words: Vec<String> = l.command.split_whitespace().map(|w| w.to_ascii_uppercase()).collect();
+        for w in words {
+            if w == "MDEL" {
+                self.hidden = true;
+                events.push(DamageEvent::Hidden);
+            } else if w.starts_with("DELAL") {
+                if let Some(s) = hex_arg(&w, "DELAL") {
+                    self.fade = Some(1.0 / (s as f32 * 60.0).max(1.0));
+                    self.shadow_off = true;
+                }
+            } else if w.starts_with("DEL") {
+                if let Some(f) = hex_arg(&w, "DEL") {
+                    self.del = Some(f as f32);
+                }
+            } else if w.starts_with("RTIME") {
+                if let Some(t) = hex_arg(&w, "RTIME") {
+                    self.timer = Some((rand % (t + 1)) as f32);
+                }
+            } else if w.starts_with("TIME") {
+                if let Some(t) = hex_arg(&w, "TIME") {
+                    self.timer = Some(t as f32 * 60.0);
+                }
+            } else if w == "CUTOFF" {
+                self.shadow_off = true;
+            }
+        }
+    }
+
+    /// The current level ran out: effect / sound, `EffKt`, the next
+    /// level's commands, then the next level if it has meshes or bodies,
+    /// else the entry ends.
+    fn break_level(&mut self, rand: u32, events: &mut Vec<DamageEvent>) {
+        let Some(n) = self.level else { return };
+        let l = &self.levels[n];
+        events.push(DamageEvent::Broke { level: n, effect: l.effect, sound: l.sound.clone() });
+        self.effect_timer = self.effect_timer.max(l.eff_kt);
+        self.commands(n + 1, rand, events);
+        let next = self.levels.get(n + 1).filter(|l| !l.meshes.is_empty() || !l.collisions.is_empty());
+        self.level = next.map(|_| n + 1);
+    }
+
+    /// `0x0092B680`: a hit of `damage` (carried over the levels). Returns
+    /// whether the entry took it.
+    pub fn damage(&mut self, mut damage: f32, rand: u32, events: &mut Vec<DamageEvent>) -> bool {
+        if self.level.is_none() || self.lock > 0.0 || self.del.is_some() || self.fade.is_some() || self.timer.is_some() {
+            return false;
+        }
+        self.lock = DAMAGE_LOCK;
+        while let Some(n) = self.level {
+            let take = damage.min(self.hp[n]);
+            self.hp[n] -= take;
+            damage -= take;
+            if self.hp[n] > 0.0 {
+                break;
+            }
+            self.break_level(rand, events);
+            if damage <= 0.0 {
+                break;
+            }
+        }
+        true
+    }
+
+    /// `0x0092BCD0`, one frame at the world rate `rate`.
+    pub fn update(&mut self, rate: f32, rand: u32, events: &mut Vec<DamageEvent>) {
+        if self.deleted {
+            return;
+        }
+        self.lock = (self.lock - rate).max(0.0);
+        self.effect_timer = (self.effect_timer - rate).max(0.0);
+        if let Some(t) = self.del.as_mut() {
+            *t -= rate;
+            if *t <= 0.0 && !self.hidden {
+                self.hidden = true;
+                events.push(DamageEvent::Hidden);
+            }
+            if *t <= 0.0 && self.effect_timer <= 0.0 {
+                self.deleted = true;
+                events.push(DamageEvent::Deleted);
+            }
+        }
+        if let Some(t) = self.timer.as_mut() {
+            *t -= rate;
+            if *t <= 0.0 {
+                self.timer = None;
+                self.break_level(rand, events);
+            }
+        }
+        if let Some(r) = self.fade {
+            self.alpha = (self.alpha - r * rate).max(0.0);
+            if self.alpha <= 0.0 {
+                self.deleted = true;
+                events.push(DamageEvent::Deleted);
+            }
+        }
+    }
 }
 
 /// Cap style of a model in a space whose bounds are `bounds`.
@@ -235,9 +498,56 @@ mod tests {
         let dat = Dat::parse(&bytes).unwrap();
         let d = DamageInfo::parse(dat.get("bm00b3_DRInfo.bxm").unwrap()).unwrap();
         assert_eq!(d.levels.len(), 5);
-        assert_eq!(d.levels[0].hp, 1);
+        assert_eq!(d.levels[0].hp, 1.0);
         assert_eq!(d.levels[0].sound.as_deref(), Some("core_se_brk_tree_m"));
         assert_eq!(d.levels[1].command, "CUTOFF");
         assert_eq!(d.later_meshes().collect::<Vec<_>>(), vec!["miki_02"]);
+    }
+
+    fn level(hp: f32, command: &str, sound: &str) -> DamageLevel {
+        DamageLevel { command: command.into(), hp, effect: Some(1), sound: Some(sound.into()), ..Default::default() }
+    }
+
+    /// The car's `DRInfo` (`bm0080`): 5 hit points to the first explosion,
+    /// 15 more to the second, then `DEL00` (deleted once the effect timer
+    /// ran out); damage carries over levels; a hit locks for 20 frames.
+    #[test]
+    fn car_damage_levels() {
+        let mut lv = vec![level(5.0, "", "core_se_exp_car"), level(15.0, "", "core_se_exp_car_2nd"), level(500.0, "DEL00", "")];
+        lv[0].eff_kt = 120.0;
+        // The levels need meshes to be entered.
+        lv[1].meshes.push("m".into());
+        lv[2].meshes.push("m".into());
+        let mut w = DamageWork::new(&DamageInfo { levels: lv });
+        let mut ev = Vec::new();
+        assert!(w.damage(3.0, 0, &mut ev));
+        assert!(ev.is_empty() && w.hp[0] == 2.0);
+        assert!(!w.damage(3.0, 0, &mut ev), "locked");
+        for _ in 0..20 {
+            w.update(1.0, 0, &mut ev);
+        }
+        // 2 + 15 at once: both levels break, level 2's DEL00 runs.
+        assert!(w.damage(17.0, 0, &mut ev));
+        assert_eq!(ev.iter().filter(|e| matches!(e, DamageEvent::Broke { .. })).count(), 2);
+        assert_eq!(w.del, Some(0.0));
+        w.update(1.0, 0, &mut ev);
+        assert!(w.hidden && !w.deleted, "waits for the effect timer");
+        for _ in 0..120 {
+            w.update(1.0, 0, &mut ev);
+        }
+        assert!(w.deleted);
+    }
+
+    /// R-00's pipes (`bm0020`): level 0 breaks, level 1 has no meshes or
+    /// bodies so the entry ends, but its `DEL` still runs.
+    #[test]
+    fn pipe_breaks_and_is_deleted() {
+        let mut w = DamageWork::new(&DamageInfo { levels: vec![level(2.0, "", "core_se_brk_mthl_pipe_s"), level(500.0, "DEL", "")] });
+        let mut ev = Vec::new();
+        assert!(w.damage(2.0, 0, &mut ev));
+        assert_eq!(w.level, None);
+        assert_eq!(w.del, Some(0.0));
+        w.update(1.0, 0, &mut ev);
+        assert!(w.deleted);
     }
 }

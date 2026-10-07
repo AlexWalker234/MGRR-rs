@@ -170,7 +170,7 @@ A Blade Mode cut (`blade::CutQueue`, the same plane / reach as objects) that rea
 living enemy's box (its capsule, at least ±0.7 m):
 
 * **Soldiers** (`enemy::cutinfo`, `combat::soldier_cut`): any Blade Mode cut whose cutter
-  disc (`CutCommand::in_cutter`, the `Pl001c` hit that reaches the cut entry `0x00B35B80`)
+  reach (`CutCommand::in_cutter`: the request's sphere on the capsule bounds, `mgrr_cut::cutter`; the `Pl001c` hit that reaches the cut entry `0x00B35B80`)
   reaches the soldier and parts its meshes cuts it, healthy or not *(exe: the cut
   permission `0x00A9F890` / `0x00A1B020` checks the cut controller, one cut per slash, no
   hit points)*. The body's meshes are skinned at the pose (`CutSource::bake_with_bind`)
