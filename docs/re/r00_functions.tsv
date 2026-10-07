@@ -6109,38 +6109,38 @@
 0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6E90	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE7F50	not started	
-0x00BE8060	not started	
-0x00BE8310	not started	
-0x00BE8330	not started	
-0x00BE86F0	not started	
-0x00BE8AA0	not started	
-0x00BE8E60	not started	
-0x00BE8F50	not started	
-0x00BE9130	not started	
-0x00BE9580	not started	
+0x00BE7F50	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8060	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8310	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8330	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE86F0	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8AA0	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8E60	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8F50	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE9130	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE9580	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE9590	partial	
-0x00BE9E40	not started	
-0x00BEA700	not started	
-0x00BEC070	not started	
-0x00BEC5A0	not started	
-0x00BEE830	not started	
-0x00BEE8D0	not started	
+0x00BE9E40	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BEA700	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BEC070	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BEC5A0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BEE830	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BEE8D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEF020	partial	
 0x00BEF4C0	partial	
 0x00BF0530	partial	
-0x00BF0C10	not started	
+0x00BF0C10	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
 0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
-0x00BF1BA0	not started	
-0x00BF24F0	not started	
-0x00BF25D0	not started	
+0x00BF1BA0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF24F0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF25D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2630	replaced	Rust std collections / allocators
 0x00BF2660	replaced	Rust std collections / allocators
-0x00BF2680	not started	
-0x00BF26F0	not started	
-0x00BF2740	not started	
-0x00BF2CC0	not started	
+0x00BF2680	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF26F0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF2740	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF2CC0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF4E00	not started	
 0x00BF54E0	not started	
 0x00BF5600	not started	
