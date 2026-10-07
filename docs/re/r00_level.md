@@ -1337,8 +1337,8 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B61A30` | Em0030 exec 0x5000B: crawl | 399 |  | units `0x81` → `0x82` (×5) → `0x83` (mirrored) → `SetWait` | documented |
 | `0x00B61C30` | Em0030 exec 0x70002 | 141 |  | unit `0xAD`, then `SetWait`, `+0xE68` bit 0x2000000 cleared | documented |
 | `0x00B61CF0` | Em0030 exec 0x70005 | 141 |  | unit `0xB3`, bit 0x1000000 cleared | documented |
-| `0x00B61DA0` | Em0030 exec 0x60002: stunned | 392 |  | hit-stop 4 / 0x78; units `0x112` → `0x113` (×10) → `0x114` → `SetWait` | documented |
-| `0x00B61F50` | Em0030 exec 0x60003 | 168 |  | `+0xE68` 0xA0000000; unit `0x170` with the hit body on, then off → `SetWait` | partial |
+| `0x00B61DA0` | Em0030 exec 0x60002: stunned | 392 |  | hit-stop 4 / 0x78; units `0x112` → `0x113` (×10) → `0x114` → `SetWait` | partial |
+| `0x00B61F50` | Em0030 exec 0x60003 | 168 |  | `+0xE68` 0xA0000000; unit `0x170` with the hit body on, then off → `SetWait` | translated |
 | `0x00B62010` | Em0030 exec 0x60004 | 255 |  | `+0xE68` 0x40000; units `0x1A6` → `0x1A7` → `SetWait` | partial |
 | `0x00B62140` | Em0030: hit body off after a hold | 92 |  | `+0x920` counts down, then its hit body is released | documented |
 | `0x00B621D0` | Em0030 exec 0xB0000: death | 306 |  | `+0xE68` 0x20800000; unit by the leg state `+0xDC0` (7 `0xE0`, 9 `0xD1`, 0xB `0xF9`, 0xD `0xEC`, 0xF `0xF2`, mirrored for 8 / 10 / 0xC / 0xE); legs flagged, the corps' 5 s cooldown | partial |
@@ -1386,8 +1386,8 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B64580` | Em0030 exec 0x50009: combo | 724 |  | units `0x7A` → `0x7B` (repeated; one in five or beyond 5 m ends with `0x7C`) → `0x7D` → `0x7E` → `SetWait` | partial |
 | `0x00B64880` | Em0030: hit relay for the wire | 166 |  | a hit from an attacker with `+0x4C0` bit 0x10: hit-stop, invincible 10 frames (vt+0x220 `+0x8D8`), relay | documented |
 | `0x00B64930` | Em0030: hit makes it stagger | 90 |  | kind 0x56 with level 10; or alive and not stuck / hidden | translated |
-| `0x00B64990` | Em0030: damage a leg | 109 |  | plays the leg's hit layer unit (unless kind 0x54); damage 0 with set flag 2; subtracts from the leg's hit points | partial |
-| `0x00B64A00` | Em0030 exec 0x60000: leg flinch | 296 |  | unit by leg (`0x9E` / `0x9F` alternate; leg 3 `0xA0` / `0xA1`; leg 4 `0xA2` / `0xA3`), 120 frames, effect 9; cooldown | partial |
+| `0x00B64990` | Em0030: damage a leg | 109 |  | plays the leg's hit layer unit (unless kind 0x54); damage 0 with set flag 2; subtracts from the leg's hit points | translated |
+| `0x00B64A00` | Em0030 exec 0x60000: leg flinch | 296 |  | unit by leg (`0x9E` / `0x9F` alternate; leg 3 `0xA0` / `0xA1`; leg 4 `0xA2` / `0xA3`), 120 frames, effect 9; cooldown | translated |
 | `0x00B64B30` | Em0030 exec 0x60001: flinch by side | 212 |  | unit `0xA6` (`0xA7` / `0xA9` / `0xA8` by direction), effect 9; cooldown | partial |
 | `0x00B64C10` | Em0030 exec 0x80002: fade out | 332 |  | dying; hit body released, effects stopped, corps told, voice; alpha −1/90 a frame on it and its legs, hidden and removed at 0 | documented |
 | `0x00B64D60` | Em0030 vt+0x14C: can take a hit kind | 136 | Em0030[14c] | alive: 0x34 / 0x35 always; unless Raiden's state 1: 0x24 / 0x31 when not dying, 0x32 / 0x33 / 0x36 | documented |
@@ -1404,7 +1404,7 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B67880` | Em0030: Zandatsu target (stun) | 192 |  | alive, not stuck, step > 0, no group event: target 3 / 1.5, 180°, 30°, 0x1003 | documented |
 | `0x00B67940` | Em0030 vt+0x13C: can be targeted | 87 | Em0030[13c] |  | documented |
 | `0x00B679A0` | Em0030: Zandatsu target (legless) | 235 |  | with `+0xE68` 0x40000: 3.5 / 1.5 (kind 2, 8) in Raiden's state 2, else 4 / 1.5 (0x28, 8) | documented |
-| `0x00B67A90` | Em0030: leg armour broken | 700 |  | part 0 (`_EFD01`: hit groups 0, 1, 4..6, effects 400 / `0x193`, a corps message), 1 (`_EFD03`: 7 / 8, `0x191` / `0x194`), 2 (`_EFD02`: 2 / 3, `0x192` / `0x195`); bits `+0xE6C` 0x200000 / 0x80000 / 0x100000 | documented |
+| `0x00B67A90` | Em0030: leg armour broken | 700 |  | part 0 (`_EFD01`: hit groups 0, 1, 4..6, effects 400 / `0x193`, a corps message), 1 (`_EFD03`: 7 / 8, `0x191` / `0x194`), 2 (`_EFD02`: 2 / 3, `0x192` / `0x195`); bits `+0xE6C` 0x200000 / 0x80000 / 0x100000 | partial |
 | `0x00B67D50` | Em0030: move target | 615 |  | Raiden's position (or the last known `+0x1890`) unless the route says otherwise; within 1.5 m (4 m in 0x40002) `+0x18D0`; the area link; `+0xE68` 0x20000 when it uses the escape point `+0x18E0`; turns toward it | documented |
 | `0x00B67FC0` | Em0030: notice timer | 159 |  | as the soldier's (`+0xBD0`) | documented |
 | `0x00B68060` | Em0030: can jump | 38 |  | not set flag 0x80, Raiden not in state 1, `+0x17FC` clear | documented |
@@ -1460,17 +1460,17 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00B6CDB0` | Em0030 exec 0x70007 | 166 |  | unit `0x1AF`, voice, then `0x80003` | documented |
+| `0x00B6CDB0` | Em0030 exec 0x70007 | 166 |  | unit `0x1AF`, voice, then `0x80003` | partial |
 | `0x00B6CE60` | Em0030 exec 0x90000: legs lost | 285 |  | `+0xE68` 0x26000000; fall unit by leg state (7 `0xDE`, 9 `0xCF`, 0xB `0xF8`, 0xD `0xEB`, 0xF `0xF1`, mirrored for the even ones); then `0xB0000` | partial |
 | `0x00B6CFB0` | Em0030 exec 0x80000: death | 737 |  | hit body released, effects stopped; unit `0x102` (`0x103` / `0x104` / `0x105` by the stuck flags), effect 1, `em0030_se_dmg_spark_death`, all armour broken, effect 9, voice; at its end the core explosion (`0x00B67710`), 50 frames, wait for the voice, removed; without a voice fades 1/90 a frame | partial |
 | `0x00B6D2B0` | Em0030 exec 0x80001: cut death | 484 |  | unit by cut kind (`0x108`..`0x10A`, 3 `0xEB`, 4 `0xF1`, 5 `0xC7` / `0xCA`, 6 `0xC8` / `0xCB`), effect 9; then as 0x80000 | documented |
-| `0x00B6D4C0` | Em0030 exec 0x80003: explode | 203 |  | hit body released, dying, the core explosion, 50 frames, voice end → removed | documented |
+| `0x00B6D4C0` | Em0030 exec 0x80003: explode | 203 |  | hit body released, dying, the core explosion, 50 frames, voice end → removed | partial |
 | `0x00B6D590` | Em0030: legless think | 118 |  | gives up (`0x80003`) after the notice timer; beyond 5 m (not leg states 0xD..0xF) → `0xB0001` | partial |
 | `0x00B6D610` | Em0030: legless crawl think | 125 |  | gives up; within 3.5 m `0xB0002` (leg states 7..0xA) or `0xB0000` | partial |
 | `0x00B6D690` | Em0030: legless give-up think | 56 |  |  | documented |
 | `0x00B6D6D0` | Em0030 exec 0xB0002: legless attack | 273 |  | unit `0xE1` / `0xD2` (mirrored), then `0xB0000`; legs flagged, the corps' cooldown | partial |
 | `0x00B6D800` | Em0030 exec 0x60005: stuck fall | 254 |  | unit by leg state (`0xE2` / `0xD3` / `0xFC` / `0xEE` / `0xF4`), then `0xB0000` | partial |
-| `0x00B6D930` | Em0030 exec 0x60006 | 270 |  | hit-stop 4 / 0x78; unit `0xE4` / `0xD5` / `0xFD` / `0xEF` / `0xF5`, then `0xB0000` | documented |
+| `0x00B6D930` | Em0030 exec 0x60006 | 270 |  | hit-stop 4 / 0x78; unit `0xE4` / `0xD5` / `0xFD` / `0xEF` / `0xF5`, then `0xB0000` | partial |
 | `0x00B6DA70` | Em0030 exec 0x80004: stuck death | 479 |  | unit `0xE3` / `0xD4` / `0xFA` / `0xED` / `0xF3`, effect 1, spark death sound, effect 9; then the explosion and removal | partial |
 | `0x00B6DC90` | Em0030 exec 0xB0003: become legless | 368 |  | maps the cut kinds 0x10..0x1B to leg states 9..0xE with units `0xE6`, `0xE7`, `0xE8`, `0xD7`, `0xD8`, `0xFF` (mirrored for the odd kinds); then `0xB0000` | documented |
 | `0x00B6DE30` | Em0030: legless turn end | 31 |  | without `+0xE68` bit 0x100 → `0xB0000` | documented |

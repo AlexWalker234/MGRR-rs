@@ -71,6 +71,15 @@ pub mod action {
     /// 3: `0xA0` / `0xA1`, 4: `0xA2` / `0xA3`), then `SetWait` and the
     /// attack timer.
     pub const LEG_FLINCH: u32 = 0x60000;
+    /// Stunned (`0x00B61DA0`, `+0x8C` bit 0x20000): `0x112`, `0x113` ten
+    /// times, `0x114`, then `SetWait`.
+    pub const STUNNED: u32 = 0x60002;
+    /// The legless stun (`0x00B6D930`): the leg state's unit, then lying.
+    pub const LEGLESS_STUN: u32 = 0x60006;
+    /// `0x00B6CDB0` (`+0x90` bit 0x4000): `0x1AF`, then `0x80003`.
+    pub const BREAK_DOWN: u32 = 0x70007;
+    /// `0x00B6D4C0`: the core explosion at once, then removed.
+    pub const EXPLODE: u32 = 0x80003;
     pub const HIT_HEAVY: u32 = 0x60001;
     /// Hit by kinds 0x4B / 0x4C while flinching (`0x00B61F50`): `0x170`,
     /// then `SetWait`.
@@ -99,6 +108,18 @@ pub fn fall_motion(state: u32) -> (u32, bool) {
         0xB | 0xC => (0xF8, state == 0xC),
         0xD | 0xE => (0xEB, state == 0xE),
         _ => (0xF1, false),
+    }
+}
+
+/// The record's hit part `+0x128` from the touched hit body's bone
+/// (*inferred*: the right leg's chain `0x050..` → 1, the left's `0x030..`
+/// → 2, else 0 — matching `0x00B67A90`'s parts `_EFD03` right / `_EFD02`
+/// left; the exe's writer of `+0x128` was not traced).
+pub fn hit_part(bone: i16) -> usize {
+    match bone {
+        0x050..=0x06F => 1,
+        0x030..=0x04F => 2,
+        _ => 0,
     }
 }
 
@@ -170,6 +191,14 @@ pub struct Gekko {
     /// `0x15`), down by each blow's damage; below 0 → `0x60000`.
     leg_counter: i32,
     leg_counter_max: i32,
+    /// `+0xE6C` bits 0x200000 / 0x80000 / 0x100000: the armour of the
+    /// body / right leg / left leg broken (its `_EFD01` / `_EFD03` /
+    /// `_EFD02` overlay meshes shown, `0x00B67A90`).
+    pub armour: [bool; 3],
+    /// Own-pack effects to start on the next tick (vt +0x358).
+    pending_fx: Vec<u32>,
+    /// `+0x940`: the stun's `0x113` count.
+    loops_done: u32,
     /// `+0xE6C` bits 0x1000 / 0x100 / 0x80 / 0x40: the alternating flinch
     /// units.
     alt: u32,
@@ -239,6 +268,9 @@ impl Gekko {
             exploded: false,
             leg_counter: 0,
             leg_counter_max: 0,
+            armour: [false; 3],
+            pending_fx: Vec::new(),
+            loops_done: 0,
             alt: 0,
             invuln: 0.0,
             hit_stop: 0.0,
@@ -250,7 +282,7 @@ impl Gekko {
     }
 
     pub fn alive(&self) -> bool {
-        !matches!(self.action, action::DEATH | action::DEATH_CUT | action::LEGLESS_DEATH | action::CUT)
+        !matches!(self.action, action::DEATH | action::DEATH_CUT | action::LEGLESS_DEATH | action::EXPLODE | action::CUT)
     }
 
     pub fn attacking(&self) -> bool {
@@ -291,6 +323,50 @@ impl Gekko {
             0.01
         } else {
             1.0
+        }
+    }
+
+    /// `play` with the mirror flag (`0x40`) set.
+    fn play_mirrored(&mut self, id: u32, blend: f32, mirrored: bool) {
+        if self.play(id, blend, 1.0) && mirrored {
+            if let Some(c) = self.motion.cur.as_mut() {
+                c.mirror = !c.mirror;
+            }
+        }
+    }
+
+    /// `0x00B67A90(part, 1, fx)`: break part 0 (body), 1 (right leg) or 2
+    /// (left leg): its overlay meshes and, with `fx`, its effect (400 /
+    /// 0x191 / 0x192); a leg also starts 0x194 / 0x195 while the other
+    /// leg and the body are whole, the body 0x193.
+    fn break_armour(&mut self, part: usize, fx: bool) {
+        if part > 2 || self.armour[part] {
+            return;
+        }
+        self.armour[part] = true;
+        match part {
+            0 => {
+                if fx {
+                    self.pending_fx.push(400);
+                }
+                self.pending_fx.push(0x193);
+            }
+            1 => {
+                if fx {
+                    self.pending_fx.push(0x191);
+                }
+                if !self.armour[0] && !self.armour[2] {
+                    self.pending_fx.push(0x194);
+                }
+            }
+            _ => {
+                if fx {
+                    self.pending_fx.push(0x192);
+                }
+                if !self.armour[0] && !self.armour[1] {
+                    self.pending_fx.push(0x195);
+                }
+            }
         }
     }
 
@@ -356,6 +432,7 @@ impl Gekko {
         if self.hit_stop > 0.0 {
             self.hit_stop -= dt / 0.01;
         }
+        out.effects.extend(self.pending_fx.drain(..));
         if self.invuln > 0.0 {
             self.invuln -= dt;
         }
@@ -749,7 +826,54 @@ impl Gekko {
                     self.request(action::LEGLESS, 0);
                 }
             }
-            action::DEATH | action::LEGLESS_DEATH => self.death(out),
+            action::DEATH | action::LEGLESS_DEATH | action::EXPLODE => self.death(out),
+            action::BREAK_DOWN => {
+                if self.step == 0 {
+                    self.play(0x1AF, 5.0 / 60.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::EXPLODE, 0);
+                }
+            }
+            action::STUNNED => match self.step {
+                0 => {
+                    self.play(0x112, 10.0 / 60.0, 1.0);
+                    self.step = 1;
+                }
+                1 if self.finished() => {
+                    self.loops_done = 0;
+                    self.step = 2;
+                }
+                2 => {
+                    self.play(0x113, 2.0 / 60.0, 1.0);
+                    self.step = 3;
+                }
+                3 if self.finished() => {
+                    self.loops_done += 1;
+                    self.step = if self.loops_done > 9 { 4 } else { 2 };
+                }
+                4 => {
+                    self.play(0x114, 2.0 / 60.0, 1.0);
+                    self.step = 5;
+                }
+                5 if self.finished() => self.set_wait(),
+                _ => {}
+            },
+            action::LEGLESS_STUN => {
+                if self.step == 0 {
+                    let (id, m) = match self.cut_state {
+                        7 | 8 => (0xE4, self.cut_state == 8),
+                        9 | 10 => (0xD5, self.cut_state == 10),
+                        0xB | 0xC => (0xFD, self.cut_state == 0xC),
+                        0xD | 0xE => (0xEF, self.cut_state == 0xE),
+                        _ => (0xF5, false),
+                    };
+                    self.play_mirrored(id, 0.0, m);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::LEGLESS, 0);
+                }
+            }
             action::CUT => {}
             _ => self.set_wait(),
         }
@@ -918,6 +1042,10 @@ impl Gekko {
     /// SE, then the explosion (`0x00B67710`: effect 2 of the pack,
     /// `em0030_se_dmg_exp_death`) and a fade-out (alpha −0.0111 per frame).
     fn death(&mut self, out: &mut TickOut) {
+        if self.action == action::EXPLODE && self.step == 0 {
+            // `0x00B6D4C0`: no death motion.
+            self.step = 1;
+        }
         match self.step {
             0 => {
                 let id = if self.action == action::LEGLESS_DEATH {
@@ -938,7 +1066,7 @@ impl Gekko {
                 self.legs_damaged = true;
                 self.step = 1;
             }
-            1 if self.finished() => {
+            1 if self.finished() || self.action == action::EXPLODE => {
                 out.sounds.push((0.0, "em0030_se_dmg_exp_death".into()));
                 out.effects.push(2);
                 out.explode = true;
@@ -1018,12 +1146,15 @@ impl Gekko {
     /// parameter `0x26` frames reaching `0x25` → `0x60004`; `+0x8C` 0x800
     /// too), the heavy hit by side `0x60001` only for kind 0x56 at level 10
     /// (`0x00B64930`); legless → `0x60005`; then the damage and death.
-    /// Not ported: armour breaks (`+0x8C` bit 2, kind 0x92, part armour by
-    /// hit points `0x00B67A90`), the relay, Sam's lock, `+0x90` 0x4000
-    /// (`0x70007`), `0x60002` / `0x60006` (`+0x8C` 0x20000: no record of
-    /// Raiden's has it). DEVIATION: the hit part `+0x128` of the record
-    /// (picking the leg flinch's units) is not known to the port: 0.
-    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> super::em0010::HitOutcome {
+    /// Armour (`0x00B67A90`): `+0x8C` bit 2 breaks both legs', kind 0x92
+    /// all, and under parameter `0x16` hit points each blow breaks its
+    /// part's (the body's all three). `+0x8C` 0x20000 → `0x60002` (legless
+    /// `0x60006`), `+0x90` 0x4000 → `0x70007` with no damage.
+    /// Not ported: the relay, Sam's lock, the `SetFlag` 2 no-damage rule,
+    /// the stuns' hit-stop words (4 / 0x78).
+    /// `part` = the record's hit part `+0x128` (0 body, 1 right leg, 2 left
+    /// leg; `hit_part`).
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, part: usize) -> super::em0010::HitOutcome {
         use super::em0010::HitOutcome;
         if !self.alive() || self.invuln > 0.0 || self.action & 0xFFFF_0000 == 0xC0000 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || hit.f8c & 0x10 != 0 {
             return HitOutcome::Ignored;
@@ -1034,8 +1165,14 @@ impl Gekko {
         self.invuln = 2.0;
         self.caution = Caution::Battle;
         self.hit_dir = wrap(dir + std::f32::consts::PI - self.yaw);
-        let damage = hit.damage;
+        let mut damage = hit.damage;
         let staggered = self.action == action::STAGGER;
+        if hit.f8c & 2 != 0 {
+            self.pending_fx.push(399);
+            self.break_armour(0, false);
+            self.break_armour(1, false);
+            self.break_armour(2, false);
+        }
         if matches!(self.action, action::LEG_FLINCH | action::HIT_HEAVY) {
             if matches!(hit.kind, 0x4B | 0x4C) {
                 self.request(action::LIFTED, 0);
@@ -1051,9 +1188,19 @@ impl Gekko {
             }
             if self.hp < self.leg_damage_hp {
                 self.legs_damaged = true;
+                self.break_armour(part, true);
+                if part == 0 {
+                    self.break_armour(1, false);
+                    self.break_armour(2, false);
+                }
             }
             if self.leg_counter < 0 && !self.legless() && self.stunned <= 0.0 {
-                self.request(action::LEG_FLINCH, 5);
+                let p = match part {
+                    1 => 3,
+                    2 => 4,
+                    _ => 5,
+                };
+                self.request(action::LEG_FLINCH, p);
                 self.leg_counter = self.leg_counter_max;
             }
             let meter = !matches!(self.action, action::JUMP_SLAM | action::LAND | action::LEG_CUT);
@@ -1072,6 +1219,9 @@ impl Gekko {
             if !stagger_now && hit.f8c & 0x800 != 0 && meter {
                 self.request(action::STAGGER, 0);
             }
+            if !stagger_now && hit.f8c & 0x20000 != 0 {
+                self.request(action::STUNNED, 0);
+            }
             if hit.kind == 0x56 && hit.level == 10 {
                 let a = self.hit_dir.abs();
                 let side = if a > 135.0 * DEG {
@@ -1088,8 +1238,22 @@ impl Gekko {
                 self.request(action::HIT_HEAVY, side);
             }
         }
+        if hit.kind == 0x92 {
+            self.break_armour(0, true);
+            self.break_armour(1, true);
+            self.break_armour(2, true);
+        }
+        if hit.f90 & 0x4000 != 0 {
+            self.request(action::BREAK_DOWN, 0);
+            damage = 0;
+        }
         if self.legless() {
-            self.request(action::LEGLESS_HIT, 0);
+            if self.action != action::LEGLESS_STUN {
+                self.request(action::LEGLESS_HIT, 0);
+            }
+            if !staggered && hit.f8c & 0x20000 != 0 {
+                self.request(action::LEGLESS_STUN, 0);
+            }
         }
         self.hp -= damage;
         if self.hp <= 0 {

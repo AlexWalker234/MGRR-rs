@@ -1,13 +1,17 @@
 # R-00 enemies capture (25 s, docs/combat.md): the opening soldiers spot Raiden
-# (battle BGM), perfect parry, Blade Mode cut + Zandatsu, chains on the other two,
-# one hit taken, a second perfect parry. The fight is deterministic but any code
-# change moves the hits: re-time the parries with MGRR_ENEMY_LOG=1.
-4.55-4.7 W          # stick toward soldier #2's combo
-4.5-8.0 C           # lock-on keeps him as the target
-4.62 LMB            # perfect parry (hit at tick 286)
-5.9-8.0 Shift       # Blade Mode, turned to the stunned soldier
-6.25 RMB            # vertical cut through the torso: spine exposed
-7.0 F               # Zandatsu (crush at 10.0 s)
+# (battle BGM), perfect parry of soldier #2 (tick 223), Blade Mode cut through him
+# (the prologue gives no spine, so no Zandatsu), a second perfect parry of soldier
+# #1 (tick 474), chains (soldier #0 dies at tick 954). The fight is deterministic but
+# any code change moves the hits: re-time the parries with MGRR_ENEMY_LOG=1
+# (re-timed 2026-10-07 after the onHit / hit-stop pass).
+3.50-3.65 W          # stick toward soldier #2's running slash
+3.45-6.95 C           # lock-on keeps him as the target
+3.57 LMB            # perfect parry (hit at tick 223)
+4.85-6.95 Shift       # Blade Mode, turned to the stunned soldier
+5.50 RMB            # vertical cut through the reeling soldier
+6.25 F              # Zandatsu attempt (no spine in the prologue)
+7.62-7.77 S          # stick toward soldier #1's slash
+7.72 LMB            # second perfect parry (hit at tick 474)
 12.8 LMB
 13.2 LMB
 13.6 LMB
@@ -15,20 +19,20 @@
 14.4 LMB
 15.4 RMB
 15.75-15.95 W
-15.85 LMB           # parry attempt (the guard ends before the swing)
+15.85 LMB
 16.4-16.55 W
 16.45 LMB
-17.0 LMB            # soldier #1's slash lands first: the one hit taken
+17.0 LMB
 17.4 LMB
 17.8 LMB
 18.2 LMB
 19.5 LMB
 19.9 LMB
 20.3 LMB
-20.7 LMB            # soldier #1 dies
-21.4-21.55 S        # stick toward soldier #0's jump slash
-21.47 LMB           # second perfect parry (hit at tick 1296)
+20.7 LMB
+21.4-21.55 S
+21.47 LMB
 22.0 LMB
 22.4 LMB
-22.8 LMB            # soldier #0 dies
+22.8 LMB
 23.2 LMB

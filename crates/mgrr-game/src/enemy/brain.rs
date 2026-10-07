@@ -230,10 +230,12 @@ impl Brain {
     /// the soldiers' handler `Em0010_onHit` reads the whole record; the
     /// others take its damage and level (`heavy`: the old strong-blow
     /// rule they still use).
-    pub fn raiden_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, heavy: bool) -> em0010::HitOutcome {
+    /// `bone` = the bone of the hit body the blow touched.
+    pub fn raiden_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, heavy: bool, bone: i16) -> em0010::HitOutcome {
         match self {
             Brain::Soldier(s) => s.on_hit(hit, dir),
-            Brain::Gekko(g) => g.on_hit(hit, dir),
+            Brain::Gekko(g) => g.on_hit(hit, dir, em0030::hit_part(bone)),
+            Brain::Sam(s) => s.on_hit(hit, dir),
             _ => {
                 self.take_hit(hit.damage.max(1), i32::from(hit.level), dir, heavy);
                 em0010::HitOutcome::Hit
@@ -246,6 +248,7 @@ impl Brain {
         match self {
             Brain::Soldier(s) => s.time_scale(),
             Brain::Gekko(g) => g.time_scale(),
+            Brain::Sam(s) => s.time_scale(),
             _ => 1.0,
         }
     }

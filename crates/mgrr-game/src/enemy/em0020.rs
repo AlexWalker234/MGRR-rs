@@ -223,6 +223,9 @@ pub struct Sam {
     /// `+0x10B0`: dodges left before the picker (counted down by the dodge
     /// thinks; R-00's code paths never set it: 0).
     pub dodges_left: i32,
+    /// `+0x8D8` (vt +0x220): invincible frames; the hit stop (rate 0.01).
+    pub invuln: f32,
+    pub hit_stop: f32,
     /// `+0x1104` (`0x00438910`): where Raiden is, by the yaw to him — 0
     /// front-left 0..90°, 1 front-right −90..0°, 2 back-left, 3 back-right.
     pub side: u32,
@@ -295,6 +298,8 @@ impl Sam {
             timer: 0.0,
             timer2: 0.0,
             band: 0,
+            invuln: 0.0,
+            hit_stop: 0.0,
             far_time: 0.0,
             clock: 0.0,
             taunt_until: a,
@@ -442,6 +447,14 @@ impl Sam {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        if self.hit_stop > 0.0 {
+            self.hit_stop -= dt / 0.01;
+        }
+        // The invincibility timer `+0x8D8` (vt +0x220, counted down by
+        // vt +0x328); the leaps and dodges set it each frame.
+        if self.invuln > 0.0 {
+            self.invuln -= dt;
+        }
         self.finished_event = false;
         if self.stunned > 0.0 {
             self.stunned -= dt;
@@ -1122,7 +1135,24 @@ impl Sam {
     }
 
     /// The execute dispatcher `0x00439190`.
+    /// The handlers' invincibility (vt +0x220 `+0x8D8`, frames): the step
+    /// `0x1000A` (`0x00423110`) 2 every frame and 10 on its first, the
+    /// grabs (`0x00425270` / `0x004253F0`) 2 every frame, the dash
+    /// `0x3001A` (`0x004280D0`) 10 on its first frame, the wall leap
+    /// `0x30021` (`0x00429D20`) 2 every frame. DEVIATION: the dash's second
+    /// call (its step 2) and the wall leap's end at its step 0xD are not
+    /// mapped onto the port's steps (the leap is invincible throughout).
+    fn invincibility(&mut self) {
+        let v = match (self.action, self.step) {
+            (action::STEP, 0) | (action::DASH, 0) => 10.0,
+            (action::STEP, _) | (action::GRAB_THRUST | action::GRAB_LUNGE | action::LEAP, _) => 2.0,
+            _ => return,
+        };
+        self.invuln = self.invuln.max(v);
+    }
+
     fn execute(&mut self, input: &TickIn) {
+        self.invincibility();
         let dt = input.time;
         match self.action {
             action::IDLE => match self.step {
@@ -1536,6 +1566,63 @@ impl Sam {
             9 if self.finished() => self.set_wait(),
             _ => {}
         }
+    }
+
+    /// The time rate: 0.01 during a hit stop.
+    pub fn time_scale(&self) -> f32 {
+        if self.hit_stop > 0.0 {
+            0.01
+        } else {
+            1.0
+        }
+    }
+
+    /// One of Raiden's blows with his hit record (`0x00434F00`, R-00's
+    /// damage records): kinds 0 / 1 / 2 / 0x1B0 / 0x147 skipped; nothing
+    /// while invincible (`0x00A8EF10`) or under motion flag 9; the record's
+    /// hit stop and 2 invincible frames; the knock-back `0x4000E` (turned
+    /// to Raiden at 0.97) only for `+0x90` bit 0x2000000 — `+0x90` 0x8000
+    /// and kinds 0x55 / 0x57 count as heavy and end the reaction instead;
+    /// the rest as `take_hit` (`heavy` = false). Not ported: the finish's
+    /// grab `0x200004` (hit points below `+0x12B8`: R-00 holds 3000) and the
+    /// counter grabs `0x30019` (`0x10000F` steps 2..3, kinds 0x4A..0x4D
+    /// above Easy; Raiden's message 0x1B not ported).
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> super::em0010::HitOutcome {
+        use super::em0010::HitOutcome;
+        if matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || self.invuln > 0.0 || self.flag(9) {
+            return HitOutcome::Ignored;
+        }
+        if hit.stop > 0 {
+            self.hit_stop = f32::from(hit.stop);
+        }
+        self.invuln = 2.0;
+        let heavy = hit.f90 & 0x8000 != 0 || matches!(hit.kind, 0x55 | 0x57);
+        if hit.f90 & 0x200_0000 != 0 && !heavy {
+            self.caution = Caution::Battle;
+            if self.ending {
+                return HitOutcome::Hit;
+            }
+            self.damage_sum += hit.damage;
+            self.hits += 1;
+            let threshold = super::assets::param_hp(&self.params, 0x60, self.difficulty);
+            let gated = hit.kind != 0x4F && (self.flag(0x10) || (self.flag(0x37) && hit.kind != 0x2F));
+            if self.hits > threshold && !gated {
+                self.request(action::KNOCKBACK);
+                // Faced toward Raiden (`vt+0x308(0.97, ..)`).
+                let to = wrap(dir + std::f32::consts::PI - self.yaw);
+                self.yaw = wrap(self.yaw + to * 0.97);
+            }
+            return HitOutcome::Hit;
+        }
+        if heavy {
+            // Counted, no reaction.
+            self.caution = Caution::Battle;
+            self.damage_sum += hit.damage;
+            self.hits += 1;
+            return HitOutcome::Hit;
+        }
+        self.take_hit(hit.damage, false);
+        HitOutcome::Hit
     }
 
     /// Raiden's hit, as the damage records `0x00434F00` take it: no damage
