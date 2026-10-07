@@ -2248,14 +2248,14 @@
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
 0x00979970	documented	Blade engine: MeshCut_* mesh cutting
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
-0x00980110	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x009804B0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x009809A0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x00980DA0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x00980EC0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x009817E0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x00981860	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x009818F0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00980110	documented	Engine: Mesh cut work
+0x009804B0	documented	Engine: Mesh cut work
+0x009809A0	documented	Engine: Mesh cut work
+0x00980DA0	documented	Engine: Mesh cut work
+0x00980EC0	documented	Engine: Mesh cut work
+0x009817E0	documented	Engine: Mesh cut work
+0x00981860	documented	Engine: Mesh cut work
+0x009818F0	documented	Engine: Mesh cut work
 0x00981CB0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00981D10	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00981D70	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -2282,18 +2282,18 @@
 0x00982BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00982F00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009832C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00983FD0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009841C0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00983FD0	documented	Engine: Game system
+0x009841C0	documented	Engine: Game system
 0x00984620	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00984650	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00984670	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009846C0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00984A00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00984F50	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00985150	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009853F0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009855F0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x00987DD0	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x00984F50	documented	Engine: Math and containers
+0x00985150	documented	Engine: Math and containers
+0x009853F0	documented	Engine: Math and containers
+0x009855F0	documented	Engine: Math and containers
+0x00987DD0	documented	Engine: Game system
 0x009880B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x00989190	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009891A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
@@ -2301,53 +2301,53 @@
 0x0098E6D0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x0098E6E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x0099A2E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x0099A390	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x0099A460	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x0099A390	documented	Engine: Other functions in these ranges
+0x0099A460	documented	Engine: Other functions in these ranges
 0x009C3BA0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C3E30	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C4020	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C4120	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C3E30	documented	Engine: Game system
+0x009C4020	documented	Engine: Game system
+0x009C4120	documented	Engine: Game system
 0x009C42F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C44E0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C4980	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C44E0	documented	Engine: Game system
+0x009C4980	documented	Engine: Game system
 0x009C4B00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C4B40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C4BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C5300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C5530	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C5600	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C56D0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C56D0	documented	Engine: Game system
 0x009C5F50	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C6470	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C6540	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C66E0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C6770	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C66E0	documented	Engine: Game system
+0x009C6770	documented	Engine: Game system
 0x009C6930	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C7170	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7170	documented	Engine: Game system
 0x009C7930	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C7A20	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C7B50	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C7C00	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C7C20	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C7B50	documented	Engine: Game system
+0x009C7C00	documented	Engine: Game system
+0x009C7C20	documented	Engine: Game system
 0x009C7E10	partial	raiden: loadout by category (blade / sub-weapon slots; R-00 category 1: blade 9, both slots 0)
 0x009C8150	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C8280	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C8520	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C8B00	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C8BA0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C8C00	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C8280	documented	Engine: Game system
+0x009C8520	documented	Engine: Game system
+0x009C8B00	documented	Engine: Game system
+0x009C8BA0	documented	Engine: Game system
+0x009C8C00	documented	Engine: Game system
 0x009C9410	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C9490	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C94E0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C9490	documented	Engine: Sound helpers
+0x009C94E0	documented	Engine: Sound helpers
 0x009CA1B0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CA8A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CAB20	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CABD0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CAE00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CB4F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CB5A0	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CB610	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009CB680	replaced	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009CB5A0	documented	Engine: Sound helpers
+0x009CB610	documented	Engine: Sound helpers
+0x009CB680	documented	Engine: Sound helpers
 0x009CB9F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CBA50	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009CC2E0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
@@ -2366,151 +2366,151 @@
 0x009D18F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D2B00	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D2F00	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D3240	middleware	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D2B00	documented	Engine: Math and containers
+0x009D2F00	documented	Engine: Math and containers
+0x009D3240	documented	Engine: Math and containers
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D4750	not started	
-0x009D4780	not started	
-0x009D5EA0	not started	
-0x009D5F00	not started	
-0x009D5F80	not started	
-0x009D6140	not started	
-0x009DBCF0	not started	
-0x009DBD40	not started	
-0x009DBF90	not started	
-0x009DC560	not started	
-0x009DF6D0	not started	
-0x009DF740	not started	
-0x009E02A0	not started	
+0x009D4750	documented	Engine: Effect controller / effect start-stop
+0x009D4780	documented	Engine: Effect controller / effect start-stop
+0x009D5EA0	documented	Engine: Effect controller / effect start-stop
+0x009D5F00	documented	Engine: Effect controller / effect start-stop
+0x009D5F80	documented	Engine: Effect controller / effect start-stop
+0x009D6140	documented	Engine: Effect controller / effect start-stop
+0x009DBCF0	documented	Engine: Hit / attack volumes and collision queries
+0x009DBD40	documented	Engine: Hit / attack volumes and collision queries
+0x009DBF90	documented	Engine: Hit / attack volumes and collision queries
+0x009DC560	documented	Engine: Hit / attack volumes and collision queries
+0x009DF6D0	documented	Engine: Math and containers
+0x009DF740	documented	Engine: Math and containers
+0x009E02A0	documented	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
-0x009E5E80	not started	
+0x009E5E80	documented	Engine: Hit / attack volumes and collision queries
 0x009E5FD0	partial	EffectAttr lookup: AttrList attr → category / _All, else AttrAll (player/fx.rs AttrTable::hit); repeat limit not
-0x009E7B70	not started	
-0x009E85D0	not started	
+0x009E7B70	documented	Engine: Math and containers
+0x009E85D0	documented	Engine: Effect controller / effect start-stop
 0x009EC4B0	partial	hit effect request → attr table → spawn (gun.rs deflect_fx); stage remap, limits not
-0x009EC6B0	not started	
-0x009F79C0	not started	
-0x009F7A90	not started	
-0x009F7B80	not started	
-0x009F82E0	not started	
-0x009F8460	not started	
-0x009F8470	not started	
-0x009F88E0	not started	
-0x009F8930	not started	
-0x009F8940	not started	
-0x009F8A10	not started	
-0x009F8A30	not started	
-0x009F8A40	not started	
-0x009F8A50	not started	
-0x009F8A60	not started	
-0x009F8A80	not started	
-0x009F8AB0	not started	
-0x009F8AE0	not started	
-0x009F8B10	not started	
-0x009F8B40	not started	
-0x009F8B60	not started	
+0x009EC6B0	documented	Engine: Hit / attack volumes and collision queries
+0x009F79C0	documented	Engine: Object base
+0x009F7A90	documented	Engine: Object base
+0x009F7B80	documented	Engine: Object base
+0x009F82E0	documented	Engine: Object base
+0x009F8460	documented	Engine: Object base
+0x009F8470	documented	Engine: Object base
+0x009F88E0	documented	Engine: Object base
+0x009F8930	documented	Engine: Object base
+0x009F8940	documented	Engine: Object base
+0x009F8A10	documented	Engine: Object base
+0x009F8A30	documented	Engine: Object base
+0x009F8A40	documented	Engine: Object base
+0x009F8A50	documented	Engine: Object base
+0x009F8A60	documented	Engine: Object base
+0x009F8A80	documented	Engine: Object base
+0x009F8AB0	documented	Engine: Object base
+0x009F8AE0	documented	Engine: Object base
+0x009F8B10	documented	Engine: Object base
+0x009F8B40	documented	Engine: Object base
+0x009F8B60	documented	Engine: Object base
 0x009F8B80	translated	
-0x009F8C40	not started	
-0x009F8C60	not started	
-0x009F8CE0	not started	
-0x009F8D30	not started	
-0x009F8EA0	not started	
-0x009F92A0	not started	
-0x009F92F0	not started	
-0x009F9320	not started	
-0x009F9350	not started	
+0x009F8C40	documented	Engine: Object base
+0x009F8C60	documented	Engine: Object base
+0x009F8CE0	documented	Engine: Object base
+0x009F8D30	documented	Engine: Object base
+0x009F8EA0	documented	Engine: Object base
+0x009F92A0	documented	Engine: Object base
+0x009F92F0	documented	Engine: Object base
+0x009F9320	documented	Engine: Object base
+0x009F9350	documented	Engine: Object base
 0x009F9370	translated	
-0x009F93B0	not started	
-0x009F9400	not started	
-0x009F9420	not started	
-0x009F9460	not started	
-0x009F9480	not started	
-0x009F94A0	not started	
-0x009F94C0	not started	
-0x009F9500	not started	
-0x009F95C0	not started	
-0x009F9670	not started	
-0x009F96E0	not started	
-0x009F9970	not started	
-0x009F9A00	not started	
-0x009F9C10	not started	
-0x009F9C30	not started	
-0x009F9D10	not started	
-0x009F9D60	not started	
-0x009F9ED0	not started	
-0x009F9F80	not started	
-0x009FA070	not started	
-0x009FAB30	not started	
-0x009FAB40	not started	
-0x009FAB50	not started	
-0x009FAB60	not started	
-0x009FABA0	not started	
-0x009FABB0	not started	
-0x009FAC50	not started	
-0x009FAD80	not started	
-0x009FADB0	not started	
-0x009FAFB0	not started	
-0x009FB210	not started	
-0x009FB580	not started	
-0x009FB780	not started	
-0x009FB990	not started	
-0x009FBB20	not started	
-0x009FBC50	not started	
-0x009FBDD0	not started	
-0x009FC170	not started	
-0x009FC5E0	not started	
-0x009FC640	not started	
-0x009FC970	not started	
-0x009FCB40	not started	
-0x009FCBD0	not started	
-0x009FCD20	not started	
-0x009FCDB0	not started	
-0x009FD040	not started	
-0x009FD1E0	not started	
-0x009FD240	not started	
-0x009FD350	not started	
-0x009FD5E0	not started	
-0x009FD630	not started	
-0x009FD6A0	not started	
-0x009FD6C0	not started	
+0x009F93B0	documented	Engine: Object base
+0x009F9400	documented	Engine: Object base
+0x009F9420	documented	Engine: Object base
+0x009F9460	documented	Engine: Object base
+0x009F9480	documented	Engine: Object base
+0x009F94A0	documented	Engine: Object base
+0x009F94C0	documented	Engine: Object base
+0x009F9500	documented	Engine: Object base
+0x009F95C0	documented	Engine: Object base
+0x009F9670	documented	Engine: Object base
+0x009F96E0	documented	Engine: Object base
+0x009F9970	documented	Engine: Object base
+0x009F9A00	documented	Engine: Object base
+0x009F9C10	documented	Engine: Object base
+0x009F9C30	documented	Engine: Object base
+0x009F9D10	documented	Engine: Object base
+0x009F9D60	documented	Engine: Object base
+0x009F9ED0	documented	Engine: Object base
+0x009F9F80	documented	Engine: Object base
+0x009FA070	documented	Engine: Object base
+0x009FAB30	documented	Engine: Object base
+0x009FAB40	documented	Engine: Object base
+0x009FAB50	documented	Engine: Object base
+0x009FAB60	documented	Engine: Object base
+0x009FABA0	documented	Engine: Object base
+0x009FABB0	documented	Engine: Object base
+0x009FAC50	documented	Engine: Object base
+0x009FAD80	documented	Engine: Object base
+0x009FADB0	documented	Engine: Object base
+0x009FAFB0	documented	Engine: Object base
+0x009FB210	documented	Engine: Object base
+0x009FB580	documented	Engine: Object base
+0x009FB780	documented	Engine: Object base
+0x009FB990	documented	Engine: Object base
+0x009FBB20	documented	Engine: Object base
+0x009FBC50	documented	Engine: Object base
+0x009FBDD0	documented	Engine: Object base
+0x009FC170	documented	Engine: Object base
+0x009FC5E0	documented	Engine: Object base
+0x009FC640	documented	Engine: Object base
+0x009FC970	documented	Engine: Object base
+0x009FCB40	documented	Engine: Object base
+0x009FCBD0	documented	Engine: Object base
+0x009FCD20	documented	Engine: Object base
+0x009FCDB0	documented	Engine: Object base
+0x009FD040	documented	Engine: Motion player / animation
+0x009FD1E0	documented	Engine: Object base
+0x009FD240	documented	Engine: ModelCutCtrl / CutModel / CutParts
+0x009FD350	documented	Engine: Object base
+0x009FD5E0	documented	Engine: Object base
+0x009FD630	documented	Engine: Object base
+0x009FD6A0	documented	Engine: Object base
+0x009FD6C0	documented	Engine: Object base
 0x009FD700	translated	
-0x009FDB60	not started	
-0x009FDD80	not started	
-0x009FDDE0	not started	
-0x009FDE20	not started	
-0x009FDE60	not started	
-0x009FE180	not started	
-0x009FE410	not started	
-0x009FE620	not started	
-0x009FE6B0	not started	
-0x009FE710	not started	
-0x009FE7D0	not started	
-0x009FEB00	not started	
-0x009FEDD0	not started	
-0x009FF550	not started	
-0x009FF5B0	not started	
-0x009FF660	not started	
-0x009FF680	not started	
-0x009FF9B0	not started	
-0x009FFA00	not started	
-0x009FFA70	not started	
-0x009FFAE0	not started	
-0x009FFB90	not started	
-0x009FFCA0	not started	
-0x009FFDF0	not started	
-0x00A005F0	not started	
-0x00A006C0	not started	
-0x00A00730	not started	
-0x00A0076F	not started	
-0x00A008C0	not started	
-0x00A00A60	not started	
-0x00A00BD0	not started	
-0x00A00CA0	not started	
-0x00A00F80	not started	
-0x00A01170	not started	
-0x00A01300	not started	
-0x00A01350	not started	
+0x009FDB60	documented	Engine: Physics wrappers
+0x009FDD80	documented	Engine: Physics wrappers
+0x009FDDE0	documented	Engine: Object base
+0x009FDE20	documented	Engine: Object base
+0x009FDE60	documented	Engine: Object base
+0x009FE180	documented	Engine: Loaders and resources
+0x009FE410	documented	Engine: Loaders and resources
+0x009FE620	documented	Engine: Loaders and resources
+0x009FE6B0	documented	Engine: Loaders and resources
+0x009FE710	documented	Engine: Loaders and resources
+0x009FE7D0	documented	Engine: Loaders and resources
+0x009FEB00	documented	Engine: Object base
+0x009FEDD0	documented	Engine: Object base
+0x009FF550	documented	Engine: Object base
+0x009FF5B0	documented	Engine: Object base
+0x009FF660	documented	Engine: Object base
+0x009FF680	documented	Engine: Object base
+0x009FF9B0	documented	Engine: Object base
+0x009FFA00	documented	Engine: Object base
+0x009FFA70	documented	Engine: Object base
+0x009FFAE0	documented	Engine: Object base
+0x009FFB90	documented	Engine: Object base
+0x009FFCA0	documented	Engine: Object base
+0x009FFDF0	documented	Engine: Object base
+0x00A005F0	documented	Engine: Object base
+0x00A006C0	documented	Engine: Object base
+0x00A00730	documented	Engine: Object base
+0x00A0076F	documented	Engine: Object base
+0x00A008C0	documented	Engine: Object base
+0x00A00A60	documented	Engine: Loaders and resources
+0x00A00BD0	documented	Engine: Loaders and resources
+0x00A00CA0	documented	Engine: Loaders and resources
+0x00A00F80	documented	Engine: Loaders and resources
+0x00A01170	documented	Engine: Loaders and resources
+0x00A01300	documented	Engine: Object base
+0x00A01350	documented	Engine: Object base
 0x00A039E0	not started	
 0x00A040E0	not started	
 0x00A04230	not started	
