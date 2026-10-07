@@ -84,7 +84,7 @@
 009054f0 | ray-cast work: kind | | replaced
 00905500 | ray-cast work: lock the hit body | | replaced
 00905560 | ray-cast work: unlock the hit body | | replaced
-009056a0 | ray-cast work: set a ray | from, to, filter (| 0x8000), callbacks | replaced
+009056a0 | ray-cast work: set a ray | from, to, filter with bit 0x8000 set, callbacks | replaced
 00905720 | ray-cast work: ray result | hit point (lerped by the fraction), normal, body, phantom, from, to | replaced
 00905900 | ray-cast work: set a ray (2) | | replaced
 00905980 | ray-cast work: linear-cast result | | replaced

@@ -2206,7 +2206,7 @@ Many of these are small members of Raiden's state classes (`Pl0010` states, owne
 | `0x0086E930` | Raiden: ninja-run gear-up effects |  |  | stage 2 once: effects `0xBA` / `0xB9` (fade 1/15) | documented |
 | `0x0086EFB0` | Raiden: ninja run / jump request |  |  | in the run with the run binding → 0x100008 (`0x10000A/B/9` kept as continuations); the jump press (max 2) → 0x100003 / 0x100009 | documented |
 | `0x0086F370` | Raiden: idle / move action chooser |  |  | the jump / run choosers, then by the stick: walk 0x100001 or run 0x100002 (above 900² unless walking is forced: flags 0x1000000 / 0x10 / ≤ 900²), dodge 0x100017 / 0x100019, double jump 0x100004, 0x10000C; else 0x100007 | documented |
-| `0x008714A0` | thrown object: create its physics body |  |  | at the holder's bone, Havok filter `layer << 16 | 3`, flags 0x20 / 0x40 |
+| `0x008714A0` | thrown object: create its physics body |  |  | at the holder's bone, Havok filter layer << 16 plus 3, flags 0x20 / 0x40 | documented |
 | `0x00871630` | thrown object: update |  |  | follows the bone until released, then its speed × the decay and the body moved | documented |
 | `0x00876530` | state: animation at its end (vt+0x320, 1/60) |  |  |  | documented |
 | `0x00877430` | state: copy the owner's `+0x341C` to `+0x524` |  |  |  | documented |
@@ -2461,7 +2461,7 @@ More of `RigidBodyCollision` (mapping Havok bodies to the model's parts — `map
 | `0x009054F0` | ray-cast work: kind |  |  |  | replaced |
 | `0x00905500` | ray-cast work: lock the hit body |  |  |  | replaced |
 | `0x00905560` | ray-cast work: unlock the hit body |  |  |  | replaced |
-| `0x009056A0` | ray-cast work: set a ray |  |  | from, to, filter ( | 0x8000), callbacks |
+| `0x009056A0` | ray-cast work: set a ray |  |  | from, to, filter with bit 0x8000 set, callbacks | replaced |
 | `0x00905720` | ray-cast work: ray result |  |  | hit point (lerped by the fraction), normal, body, phantom, from, to | replaced |
 | `0x00905900` | ray-cast work: set a ray (2) |  |  |  | replaced |
 | `0x00905980` | ray-cast work: linear-cast result |  |  |  | replaced |

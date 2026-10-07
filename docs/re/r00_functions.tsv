@@ -996,7 +996,7 @@
 0x00870E40	not R-00	class not created in R-00 (other chapters / DLC)
 0x00870F80	not R-00	class not created in R-00 (other chapters / DLC)
 0x008712F0	not R-00	class not created in R-00 (other chapters / DLC)
-0x008714A0	3`, flags 0x20 / 0x40	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x008714A0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00871630	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00876530	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00877430	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
@@ -1463,7 +1463,7 @@
 0x00905610	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905620	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00905630	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x009056A0	0x8000), callbacks	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x009056A0	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x00905720	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
 0x009058A0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x009058D0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
