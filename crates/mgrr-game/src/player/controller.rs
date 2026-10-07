@@ -1978,6 +1978,13 @@ impl Controller {
             }
         }
         let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
+        // `ZangekiChance` (`0x00BF89B0`): Blade Mode entered during a chance
+        // slow (`0x00BF1210`: the chance timer `+0x341C` runs) is left,
+        // whatever runs, once that timer is out (`0x00B92BE0` forced).
+        if b.mode == blade::SlowMode::Chance && self.slow.timer <= 0.0 {
+            self.exit_blade(pad, cam_yaw, out);
+            return;
+        }
         if !pad.held(action::BLADE_MODE) && !cutting {
             self.exit_blade(pad, cam_yaw, out);
             return;
