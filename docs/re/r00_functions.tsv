@@ -681,6 +681,7 @@
 0x00548790	translated	action 0x16's think: none (gets Raiden)
 0x005487B0	partial	target-lost callback (vtable `+0x388`)
 0x00549240	translated	empty vtable slot
+0x00549250	documented	Raiden action 0xF9 (RAY's paired 9084, NEWTOWER meshes, then 0x3A)
 0x005495B0	translated	actions 0x17 / 0x18's think: none (gets Raiden)
 0x005495D0	translated	empty vtable slot
 0x00549F60	translated	type cast (`0x01BE9CE0`)
@@ -4933,7 +4934,7 @@
 0x00B7CDA0	translated	raiden: Blade Mode energy state / total
 0x00B7CDB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7CE20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7CF60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CF60	translated	Raiden: tower run (player/controller.rs)
 0x00B7D050	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -4988,6 +4989,7 @@
 0x00B7F940	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
 0x00B7FCB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5404,7 +5406,7 @@
 0x00B88C90	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88D30	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88E20	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
-0x00B893E0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B893E0	translated	Raiden: tower run (player/controller.rs)
 0x00B89630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B896B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B89800	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5482,6 +5484,7 @@
 0x00B8F060	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8F1B0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8F340	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
+0x00B8F840	translated	Raiden: tower run (player/controller.rs)
 0x00B8FB40	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8FC60	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
 0x00B8FDA0	documented	Raiden: inputs / accessories / state factory (functions.md raiden pass)
@@ -5657,6 +5660,7 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA5E90	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA65D0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -6785,6 +6789,7 @@
 0x00D4F120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
+0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions

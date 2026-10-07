@@ -384,6 +384,9 @@ pub enum Act {
     UnevenCliff,
     /// `CatLeapStatePl0010` (9): the leap at a higher ledge across a gap.
     CatLeap,
+    /// `Pl0000` action `0x3A` (`0x00BA5250`): the run down RAY's leaning
+    /// tower, in the up frame of its face (`crate::boss` drives the tower).
+    TowerRun,
 }
 
 impl Act {
@@ -414,6 +417,7 @@ impl Act {
             Act::MiddleCatLeap => "MiddleCatLeap",
             Act::UnevenCliff => "UnevenCliff",
             Act::CatLeap => "CatLeap",
+            Act::TowerRun => "TowerRun",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -529,6 +533,13 @@ pub struct Controller {
     wall: WallWork,
     /// The cat leaps' / uneven cliff's work.
     leap: LeapWork,
+    /// The tower run's work (action `0x3A`).
+    tower: TowerWork,
+    /// Raiden's up vector (`0x00B893E0`: the frame `+0xB0` and the proxy's
+    /// up); +Y except on RAY's tower.
+    pub up: Vec3,
+    /// The body's roll about its forward axis (`+0x98`, the tower run's lean).
+    pub roll: f32,
     /// `+0x507C`: a wall pop happened this air time (cleared by Landing and
     /// the free-run state's enter).
     wall_popped: bool,
@@ -885,6 +896,23 @@ pub struct LeapWork {
     pub step: Vec3,
 }
 
+/// The tower run's work (`Pl0000 +0x61C` the step, `+0x3EA4` the forward
+/// speed, `+0x924` the side speed, `+0x928` the smoothed lean; `+0x3EC0` the
+/// face's normal found at the start, `+0x3ED0` the up vector that follows the
+/// face).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TowerWork {
+    pub step: u32,
+    pub speed: f32,
+    pub side: f32,
+    pub lean: f32,
+    pub face: Vec3,
+}
+
+/// Action `0x3A`'s units: `0x4B2` (`60c8`) at the start, then `0x4B4`
+/// (`6011`, the ninja-run loop).
+pub const TOWER_RUN_UNITS: [u32; 2] = [0x4B2, 0x4B4];
+
 /// `MiddleCatLeapStatePl0010`: `0xAD` `60a0`, `0xAE` `60a1` (scaled by the
 /// record), `0xAF` `60a2`; `0xB1` `60a5` for a record with `+0x28`.
 pub const MIDDLE_CAT_LEAP_UNITS: [u32; 4] = [0xAD, 0xAE, 0xAF, 0xB1];
@@ -1109,6 +1137,9 @@ impl Controller {
             surf: SurfaceWork::default(),
             wall: WallWork::default(),
             leap: LeapWork::default(),
+            tower: TowerWork::default(),
+            up: Vec3::Y,
+            roll: 0.0,
             wall_popped: false,
             root_off: false,
             homing: Vec3::ZERO,
@@ -2271,7 +2302,7 @@ impl Controller {
                 let id = self.by_foot_phase(QUICK_TURN_UNITS);
                 self.play_id(id, 3.0);
             }
-            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun => {}
+            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun | Act::TowerRun => {}
         }
     }
 
@@ -3214,6 +3245,178 @@ impl Controller {
         self.leap = LeapWork { unit: CAT_LEAP_UNITS[0], angle: 50f32.to_radians(), speed: 17.0, start_y: self.body.pos.y, ..Default::default() };
         self.vault.collide = true;
         self.play_vault_unit(CAT_LEAP_UNITS[0], Vec3::ONE, 0.0);
+    }
+
+    /// `0x00B893E0`: Raiden's up vector (normalised; +Y when it is not a
+    /// direction). The exe builds the frame `+0xB0` as the rotation from +Y
+    /// to it and hands it to the proxy (`0x008E29C0`).
+    pub fn set_up(&mut self, up: Vec3) {
+        self.up = up.try_normalize().unwrap_or(Vec3::Y);
+    }
+
+    /// Raiden's world rotation: the up frame, the yaw, the lean
+    /// (`+0xB0` × the rotation `+0x90..+0x98`).
+    pub fn body_rotation(&self) -> Quat {
+        Quat::from_rotation_arc(Vec3::Y, self.up) * Quat::from_rotation_y(self.yaw) * Quat::from_rotation_z(self.roll)
+    }
+
+    /// The face under `pos` the pa15 scripts look for before the fall and
+    /// the run (`0x00D59630` / `0x00D59E90`: `0x0090B130` from 1 m above to
+    /// 5 m below, mask "Player"): its normal.
+    pub fn tower_face_up(world: &CollisionWorld, pos: Vec3) -> Option<Vec3> {
+        world.raycast_except(pos + Vec3::Y, Vec3::NEG_Y, 6.0, CollisionWorld::invisible_wall).map(|h| h.normal)
+    }
+
+    /// The tower fall (`0x00D59630` after phase event 3): Raiden placed at
+    /// `pos` / `yaw` (the script's (259.23, 191.64, 270.53), 135°), his up
+    /// from the face under him (`up`, from [`Self::tower_face_up`]; kept
+    /// when none), `pl0010_908a` (`pha/pa15.dat`, add it to the library
+    /// first) played directly as a scripted act. Returns the sounds.
+    pub fn start_tower_fall(&mut self, pos: Vec3, yaw: f32, up: Option<Vec3>) -> Vec<(f32, String)> {
+        let sounds = self.start_scripted(Act::Event);
+        self.body.pos = pos;
+        self.yaw = yaw;
+        if let Some(u) = up {
+            self.tower.face = u;
+            self.set_up(u);
+        }
+        self.script_motion("pl0010_908a", 0.0, false);
+        sounds
+    }
+
+    /// The tower run (`0x00D59E90` → `0x00B7FC20`: action `0xF9`, whose end
+    /// (`0x00549250`) sets action `0x3A`): Raiden at `pos` / `yaw` with the
+    /// face normal `up` as his up vector (`+0x3EC0` / `+0x3ED0`). The caller
+    /// plays `0xF9`'s paired motion first (RAY's map, a scripted act).
+    pub fn start_tower_run(&mut self, pos: Vec3, yaw: f32, up: Vec3) -> Vec<(f32, String)> {
+        let sounds = self.start_scripted(Act::TowerRun);
+        self.body.pos = pos;
+        self.body.vel_y = 0.0;
+        self.air_vel = Vec3::ZERO;
+        self.yaw = yaw;
+        self.roll = 0.0;
+        self.set_up(up);
+        self.tower = TowerWork { face: self.up, ..Default::default() };
+        sounds
+    }
+
+    /// Off the tower (`0x00B8FB40`, action `0x3D`'s enter: up (0, 1, 0)).
+    pub fn end_tower(&mut self) {
+        self.set_up(Vec3::Y);
+        self.roll = 0.0;
+    }
+
+    /// One frame of action `0x3A` (`0x00BA5250`; `dt` in frames, `+0x910`).
+    /// Step 0 plays `0x4B2`; steps 1 / 3 move Raiden in his up frame
+    /// (`0x00B7CF60`: up frame × yaw × (0, 0, d)) with the proxy's gravity
+    /// off: forward 0.15 × 1.05 a frame, slowed by the stick pulled back past
+    /// 200 (× (s − 200) · 0.00125 · 0.037 / 0.035 · 1.05) and sped up by it
+    /// pushed past −200 (× 0.05 · 1.05); sideways along yaw + 90° by the
+    /// stick's x past ±200 (× ∓0.05 · 1.05, step 3 ∓0.06); step 1 ends with
+    /// the unit (`0x00A94CE0(0)`), step 2 plays `0x4B4`; in step 3 the lean
+    /// `+0x928` eases (0.3 a frame) to (x − 200) · 0.00125 · −0.4363 (the
+    /// body's roll). Every frame the up vector follows the face
+    /// (`0x00B8F840(0.05)`). *Inferred*: the units' own root motion is not
+    /// applied (the state moves Raiden itself).
+    fn tower_run(&mut self, pad: &PadState, world: &CollisionWorld, dt: f32) {
+        const SCALE: f32 = 1.05; // `DAT_018A80E0`
+        let fy = pad.left.y.max(-1000.0);
+        let sx = pad.left.x;
+        match self.tower.step {
+            0 => {
+                self.play_id(TOWER_RUN_UNITS[0], 2.0);
+                self.tower.lean = 0.3;
+                self.tower.step = 1;
+            }
+            2 => {
+                self.play_id(TOWER_RUN_UNITS[1], 2.0);
+                self.tower.step = 3;
+                self.tower.side = 0.0;
+                self.roll = 0.0;
+                self.tower.lean = 0.0;
+            }
+            _ => {}
+        }
+        if self.tower.step == 1 || self.tower.step == 3 {
+            let last = self.tower.step == 3;
+            self.tower_follow_face(world, 0.05, dt);
+            let mut s = 0.15 * SCALE;
+            if fy > 200.0 {
+                s -= (fy - 200.0) * 0.00125 * if last { 0.035 } else { 0.037 } * SCALE;
+            }
+            if fy < -200.0 {
+                s += (fy + 200.0) * -0.00125 * 0.05 * SCALE;
+            }
+            self.tower.speed = s;
+            let (kr, kl) = if last { (-0.06, 0.06) } else { (-0.05, 0.05) };
+            let mut side = 0.0;
+            if sx > 200.0 {
+                side = (sx - 200.0) * 0.00125 * kr * SCALE;
+            }
+            if sx < -200.0 {
+                side += (sx + 200.0) * -0.00125 * kl * SCALE;
+            }
+            self.tower.side = side;
+            let frame = Quat::from_rotation_arc(Vec3::Y, self.up);
+            let fwd = frame * Quat::from_rotation_y(self.yaw) * Vec3::Z;
+            let left = frame * Quat::from_rotation_y(wrap_angle(self.yaw + std::f32::consts::FRAC_PI_2)) * Vec3::Z;
+            self.tower_move(world, fwd * (dt * s) + left * (side * dt));
+            if last {
+                let target = (sx - 200.0) * 0.00125 * -0.436_332_3;
+                self.tower.lean += (target - self.tower.lean) * 0.3;
+                self.roll = self.tower.lean;
+            } else if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
+                self.tower.step = 2;
+            }
+        }
+        self.root_off = true;
+    }
+
+    /// The proxy on the tower: its capsule stands along the up vector (the
+    /// exe turns the proxy, `0x008E29C0`); ours is vertical, so the body is
+    /// moved as its foot sphere (radius 0.35, centred 0.35 up the up vector)
+    /// swept with the displacement and sliding (*inferred*).
+    fn tower_move(&mut self, world: &CollisionWorld, delta: Vec3) {
+        let r = freerun::RADIUS;
+        let mut c = self.body.pos + self.up * r;
+        let mut rest = delta;
+        for _ in 0..4 {
+            if rest.length_squared() < 1e-10 {
+                break;
+            }
+            match world.sweep_sphere_except(c, r, rest, CollisionWorld::invisible_wall) {
+                None => {
+                    c += rest;
+                    break;
+                }
+                Some(h) => {
+                    let len = rest.length();
+                    let go = (h.t * len - 0.01).max(0.0) / len;
+                    c += rest * go;
+                    rest *= 1.0 - go;
+                    rest -= h.normal * rest.dot(h.normal);
+                }
+            }
+        }
+        self.body.pos = c - self.up * r;
+        self.body.vel_y = 0.0;
+        self.body.grounded = false;
+    }
+
+    /// `0x00B8F840(rate)`: a ray along the up vector from 1 m above the feet
+    /// to 0.3 m below ("player sliding"); its normal (else the face found at
+    /// the start, `+0x3EC0`) pulls the up vector `+0x3ED0` toward it: the
+    /// angle × rate^dt, at most dt degrees (`0x00DE2BC0`), then
+    /// `0x00B893E0`.
+    fn tower_follow_face(&mut self, world: &CollisionWorld, rate: f32, dt: f32) {
+        let u = self.up;
+        let n = world.raycast_except(self.body.pos + u, -u, 1.3, CollisionWorld::invisible_wall).map(|h| h.normal).unwrap_or(self.tower.face);
+        let n = n.try_normalize().unwrap_or(Vec3::Y);
+        let axis = u.cross(n);
+        if axis.length_squared() > 0.001 {
+            let angle = (u.dot(n).clamp(-1.0, 1.0).acos() * rate.powf(dt)).min(dt * 0.017_453_292);
+            self.set_up(Quat::from_axis_angle(axis.normalize(), angle) * u);
+        }
     }
 
     /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
@@ -4562,6 +4765,7 @@ impl Controller {
                 }
             }
             Act::Event | Act::MissileRun => {}
+            Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
@@ -4610,6 +4814,8 @@ impl Controller {
         match self.act {
             // Placed by the boss module (the partner's locator / the missile).
             Act::Event | Act::MissileRun => {}
+            // Moved by its own step (`tower_run`).
+            Act::TowerRun => {}
             // Held on a boss part by the boss module (`ZangekiOnParts`'s
             // free cut): no physics.
             _ if self.pinned => {
@@ -5329,6 +5535,40 @@ mod tests {
     #[ignore]
     fn ninja_run_cat_leap() {
         leap_run(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0)), (Vec3::new(-10.0, -5.0, 14.0), Vec3::new(10.0, 2.5, 40.0))], -10.0, Act::CatLeap, (14.0, -10.0));
+    }
+
+    /// The tower run on a face leaning 15° (normal n): Raiden stays on the
+    /// face (within 2 cm), keeps n as his up vector and covers ground at
+    /// about 0.1575 m a frame with the stick forward.
+    #[test]
+    #[ignore]
+    fn tower_run_on_a_leaning_face() {
+        use crate::collision::Tri;
+        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+        let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+        let n = Vec3::new(0.0, 15f32.to_radians().sin(), -15f32.to_radians().cos());
+        let (a, b) = (Vec3::X, n.cross(Vec3::X).normalize());
+        let corner = |i: f32, j: f32| a * i * 100.0 + b * j * 300.0;
+        let mut w = CollisionWorld::default();
+        for (p, q, r) in [(corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0)), (corner(-1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0))] {
+            w.tris.push(Tri { a: p, b: q, c: r, n, body: 0, solid: false });
+        }
+        w.bodies.push(crate::collision::BodyInfo { name: "face".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+        w.build();
+        let start = b * 50.0;
+        let mut c = Controller::new(lib, start, 0.0);
+        let up = Controller::tower_face_up(&w, start + n * 0.5).unwrap_or(n);
+        c.start_tower_run(start, 0.0, up);
+        let pad = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+        for _ in 0..120 {
+            c.tick(&pad, 0.0, &w);
+            assert_eq!(c.act, Act::TowerRun);
+            assert!(c.body.pos.dot(n).abs() < 0.02, "off the face: {:?}", c.body.pos);
+        }
+        assert!(c.up.abs_diff_eq(n, 1e-3), "{:?}", c.up);
+        let moved = (c.body.pos - start).length();
+        assert!(moved > 15.0 && moved < 40.0, "moved {moved}");
     }
 
     #[test]

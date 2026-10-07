@@ -471,6 +471,37 @@ tower (ninja run, right side, then left after the pillar).
   tower's collision follows its bones (the lean), which our static `_col` placement
   does not. `ba0018` (the tilting tower) has `0000` / `0001` (the tilt, 4392 bytes,
   scrubbed by Raiden's height) / `0002`.
+* **Position order.** Both scripts store the start as x 259.23, y 191.64,
+  z 270.53 (the lowest stack slot holds 259.23 in `0x00D59E90` / `0x00D59630`);
+  the (270.53, …, 259.23) above is the earlier reading, kept until the tower
+  geometry settles which is right (*to check* against the face).
+* **Raiden's side** *(exe, ported in `player::controller`)*: the fall plays
+  `pl0010_908a` (with `_0_seq.bxm`) directly (`0x00BC2600`, "Direct") after the
+  script's vertical ray (`0x0090B130`, 1 m above to 5 m below, mask "Player")
+  stored the face normal (`+0x3EC0` / `+0x3ED0`) and set it as his up vector
+  (`0x00B893E0`: frame `+0xB0` = the rotation from +Y to it, the proxy's up
+  `0x008E29C0`). The run is action `0x3A` (`0x00BA5250`, table `0x00C054D4`):
+  the proxy's gravity off; `0x4B2` then `0x4B4` (the ninja-run loop); each frame
+  the up vector follows the face (`0x00B8F840(0.05)`: a ray along it from 1 m
+  above to 0.3 m below, the normal — else the start face — pulls it by
+  5 % of the angle, at most 1° a frame); the move `0x00B7CF60`: up frame × yaw ×
+  (0, 0, d): forward 0.1575 m a frame (stick y past ±200 slows / speeds it),
+  sideways by the stick's x, and in the loop a lean (roll `+0x98`) easing toward
+  −0.436 × the stick's x. Actions `0x3B` (`0x00BA5730`, the same on flat ground
+  with `0x4B9`) and `0x3C` (`0x00BEBA20`, back to up (0, 1, 0) relative to
+  `NEWTOWER`) belong to the same family.
+* **Hook for `crate::boss`** (Raiden's side only; the tower objects, RAY,
+  the camera and the 55 m end stay with the boss module):
+  `Controller::tower_face_up(world, pos)` (the scripts' ray),
+  `start_tower_fall(pos, yaw, up)` (add `pha/pa15.dat` to `ctl.lib` first; a
+  scripted act playing `pl0010_908a`), `start_tower_run(pos, yaw, up)` (after
+  `0xF9`'s paired motion; `Act::TowerRun` reads the pad and moves Raiden
+  through the world collision), `end_tower()` (up back to +Y), `ctl.up` /
+  `ctl.roll` and `body_rotation()` (draw Raiden with it; `player::mod` does).
+  DEVIATION (*inferred*): the units' root motion is not applied in the run;
+  the proxy is moved as its foot sphere along the up vector (our capsule is
+  vertical); the tower's collision must lean with its bones for the follow
+  ray to find the face (our `_col` placement is static).
 * Needed to port it: stage objects that play motions and toggle meshes
   (`ba0012`, `ba0015`, `ba0018`), Raiden's movement in a tilted up-frame (the
   controller is Y-up only), the stream's paths, and `em020b`.

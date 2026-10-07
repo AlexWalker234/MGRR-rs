@@ -414,7 +414,7 @@ pub fn player_tick(
     let a = &mut *a;
     c.player.pose(&a.skeleton, &mut a.pose);
     a.set_pose();
-    *t = Transform::from_translation(c.body.pos).with_rotation(Quat::from_rotation_y(c.yaw));
+    *t = Transform::from_translation(c.body.pos).with_rotation(c.body_rotation());
     let now = clock.seconds();
     for (frac, name) in out.sounds {
         queue.post(name, PLAYER_OBJECT, now + frac / GameClock::HZ);
