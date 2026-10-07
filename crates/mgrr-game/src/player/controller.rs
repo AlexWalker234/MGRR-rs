@@ -357,6 +357,9 @@ pub enum Act {
     MissileRun,
     /// `QuickTurnStatePl0010` (0x23): the ninja run's 180° turn.
     QuickTurn,
+    /// The aerial attacks (`0x00B86B00`): `0x5B` light (`0x00B99330`),
+    /// `0x5C` strong (`0x00B99680`).
+    AirAttack { action: u32 },
 }
 
 impl Act {
@@ -377,6 +380,7 @@ impl Act {
             Act::Fall { .. } => "Fall",
             Act::Land => "Land",
             Act::Vault => "Vault",
+            Act::AirAttack { .. } => "AirAttack",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -390,7 +394,7 @@ impl Act {
     }
 
     fn airborne(&self) -> bool {
-        matches!(self, Act::Jump { .. } | Act::Fall { .. })
+        matches!(self, Act::Jump { .. } | Act::Fall { .. } | Act::AirAttack { .. })
     }
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
@@ -480,6 +484,8 @@ pub struct Controller {
     ground_drop: f32,
     /// The over jumps' state (`LowOverJump` / `MiddleOverJump`).
     vault: VaultWork,
+    /// The aerial attacks' work.
+    air_attack: AirAttackWork,
     /// This frame's free-run analysis (`FreeRunActivity`, `Pl0000 +0x4250`).
     pub analysis: freerun::Analysis,
     /// Health 0..1 (HUD).
@@ -679,6 +685,40 @@ pub const MIRROR_PAIRS: [(i16, i16); 38] = [
     (0x513, 0x511), (0x514, 0x512), (0x516, 0x515), (0x701, 0x700),
 ];
 
+/// The aerial attacks' work (`Pl0000`): `+0x2654` the air-attack flags
+/// (bit 1 a light, bit 2 a strong this jump), `+0x2620` the light's next
+/// unit, `+0x268C` the light string ended, `+0x920` the light's lift.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct AirAttackWork {
+    pub flags: u32,
+    pub light_next: u32,
+    pub light_done: bool,
+    pub lift: f32,
+}
+
+/// `0x00B99330`: the light string's units (`2400`..`2404`).
+pub const AIR_LIGHT_UNITS: [u32; 5] = [0x3B1, 0x3B2, 0x3B3, 0x3B4, 0x3B5];
+/// `0x00B99680`: the strong attack `2410`.
+pub const AIR_STRONG_UNIT: u32 = 0x3B7;
+/// The light's start: vertical velocity 0.03 (`DAT_0163D2CC`), lift 0.06.
+pub const AIR_LIGHT_RISE: f32 = 0.03;
+pub const AIR_LIGHT_LIFT: f32 = 0.06;
+/// Per frame (at Raiden's rate r): horizontal × 0.97^r (`DAT_016410B8`),
+/// vertical and lift × 0.94^r (`DAT_0163E438`), lift − 0.005 r
+/// (`DAT_0163DFA0`); `Flag0` bit 18 takes 0.004 r more off the vertical
+/// velocity (`DAT_0164A078`).
+pub const AIR_LIGHT_DAMP_XZ: f64 = 0.97;
+pub const AIR_LIGHT_DAMP_Y: f64 = 0.94;
+pub const AIR_LIGHT_LIFT_FALL: f32 = 0.005;
+pub const AIR_ATTACK_SINK: f32 = 0.004;
+/// The strong's start: vertical velocity 0.15 (`DAT_0163DAD0`); before
+/// frame 15 (`DAT_0163BCD4`) +0.01 r a frame (`DAT_0163CCE0`).
+pub const AIR_STRONG_RISE: f32 = 0.15;
+pub const AIR_STRONG_HOLD_FRAMES: f32 = 15.0;
+pub const AIR_STRONG_HOLD: f32 = 0.01;
+/// `Flag0` bit 18 (`0x00A8C760(0x12)`).
+pub const FLAG0_AIR_SINK: u32 = 1 << 18;
+
 /// The over jumps' state fields (`LowOverJumpStatePl0010` /
 /// `MiddleOverJumpStatePl0010`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -718,6 +758,8 @@ impl VaultWork {
 /// frame, on top of the motion's root displacement.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ActionAir {
+    /// The aerial light attack's lift this frame (added to the position).
+    pub lift_step: f32,
     /// The behaviour's step `+0x61C` (jump: 1 take-off, 3 air).
     pub step: u8,
     pub vel: Vec3,
@@ -836,6 +878,7 @@ impl Controller {
             idle_turned: None,
             ground_drop: 0.0,
             vault: VaultWork::default(),
+            air_attack: AirAttackWork::default(),
             analysis: freerun::Analysis::default(),
             life: 1.0,
             tick: 0,
@@ -1584,6 +1627,9 @@ impl Controller {
     /// Enters `act` and starts its motion.
     fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
         let prev = self.act;
+        if matches!(act, Act::Idle | Act::Walk | Act::Run | Act::Land | Act::Jump { ninja: false }) {
+            self.reset_air_attacks();
+        }
         if !matches!(act, Act::Attack { .. }) {
             // DEVIATION (inferred): a string ends when Raiden leaves the
             // attacks (the exe clears `+0x2644` / `+0x263C` in the attack
@@ -1753,6 +1799,34 @@ impl Controller {
                 self.air_vel = Vec3::ZERO;
                 self.fall_from = self.body.pos.y;
             }
+            Act::AirAttack { action: 0x5B } => {
+                // `0x00B99330` step 0: the string's next unit (the string
+                // ends after the fifth), 0.1 s blend, vertical velocity 0.03,
+                // lift 0.06, flag bit 1, the air time −1.
+                let i = self.air_attack.light_next.min(4);
+                if self.air_attack.light_next > 4 {
+                    self.air_attack.light_next = 0;
+                    self.air_attack.light_done = true;
+                }
+                if i == 4 {
+                    self.air_attack.light_done = true;
+                }
+                self.air_attack.light_next = i + 1;
+                self.play_id_fade(AIR_LIGHT_UNITS[i as usize], 6.0);
+                self.air.vel.y = AIR_LIGHT_RISE;
+                self.air_attack.lift = AIR_LIGHT_LIFT;
+                self.air_attack.flags |= 2;
+                self.air.air_time = -1.0;
+                self.drawn = true;
+            }
+            Act::AirAttack { .. } => {
+                // `0x00B99680` step 0: `2410` (0.1 s), vertical velocity
+                // 0.15, flag bit 2.
+                self.play_id_fade(AIR_STRONG_UNIT, 6.0);
+                self.air.vel.y = AIR_STRONG_RISE;
+                self.air_attack.flags |= 4;
+                self.drawn = true;
+            }
             Act::Fall { ninja: false } => {
                 // `Pl0000` action `0xB` (`0x00BC03D0` step 0): `0x75` `0032`
                 // over 12 frames (`DAT_0163B7D4` 0.2 s).
@@ -1787,7 +1861,7 @@ impl Controller {
                     self.play_id_fade(id, FALL_BLEND);
                 }
             }
-            Act::Land if matches!(prev, Act::Jump { ninja: false } | Act::Fall { ninja: false }) => {
+            Act::Land if matches!(prev, Act::Jump { ninja: false } | Act::Fall { ninja: false } | Act::AirAttack { .. }) => {
                 // `Pl0000` action `0xC` (`0x00BC0630` step 0): the unit by
                 // the landing speed / the stick / the blade, EST 15, the
                 // velocity cleared.
@@ -2167,6 +2241,12 @@ impl Controller {
                 self.slow.timer = held;
             }
         }
+        // `0x00BD2570`: no life left (`+0x870` < 1) ends Blade Mode, forced,
+        // except in an event QTE.
+        if self.life <= 0.0 && b.event.is_none() {
+            self.exit_blade(pad, cam_yaw, out);
+            return;
+        }
         // An event QTE (kind `+0x40C8` = 8, child 0x34, not `ZangekiChance`)
         // is ended by its event (`end_event_blade`), not by letting go of LT.
         if !pad.held(action::BLADE_MODE) && !cutting && b.event.is_none() {
@@ -2539,6 +2619,55 @@ impl Controller {
             }
             _ => {}
         }
+    }
+
+    /// `0x00B86B00` (Raiden's weapon kind 0, no Ripper Mode): the strong
+    /// button (or its buffer) with `strong_ok` → `0x5C`, or `0x5D` after a
+    /// strong this jump (flag bit 2, not bit 3) — not ported, nothing then;
+    /// with the stick past 300 and skill `0x2000` the directional `0x5E` (the
+    /// skill is not owned on a new save: not ported). Then the light button
+    /// (or buffer) with `light_ok`, the string not ended, and no light this
+    /// jump unless `again` → `0x5B`; a light from the jump / fall (`again`
+    /// false) starts the string over.
+    fn air_attack_choice(&self, pad: &PadState, light_ok: bool, again: bool, strong_ok: bool) -> Option<u32> {
+        let w = self.air_attack;
+        let strong = pad.pressed(action::STRONG_ATTACK) || self.strong_buffer > 0;
+        let light = pad.pressed(action::LIGHT_ATTACK) || self.light_buffer > 0;
+        if strong && strong_ok {
+            if w.flags & 4 == 0 {
+                return Some(0x5C);
+            }
+            if w.flags & 8 == 0 {
+                return None;
+            }
+        }
+        if light && light_ok && !w.light_done && (w.flags & 2 == 0 || again) {
+            return Some(0x5B);
+        }
+        None
+    }
+
+    /// Starts the aerial attack `a` the choice gave (the buffers taken; a
+    /// strong, or a light from the jump / fall, starts the string over).
+    fn start_air_attack(&mut self, a: u32, again: bool, pad: &PadState, cam_yaw: f32) {
+        if a == 0x5C {
+            self.strong_buffer = 0;
+            self.air_attack.light_next = 0;
+        } else {
+            self.light_buffer = 0;
+            if !again {
+                self.air_attack.light_next = 0;
+            }
+        }
+        self.enter(Act::AirAttack { action: a }, pad, cam_yaw);
+    }
+
+    /// `0x00B94ED0` (the ground actions' and the jump's enter): the
+    /// aerial-attack flags and the string cleared.
+    fn reset_air_attacks(&mut self) {
+        self.air_attack.flags = 0;
+        self.air_attack.light_done = false;
+        self.air_attack.light_next = 0;
     }
 
     /// `0x00B8B610` + `0x00BB8AE0`: the parkour kind of this frame's
@@ -3047,6 +3176,65 @@ impl Controller {
                 // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
                 self.enter(Act::Blade, pad, cam_yaw);
             }
+            // The aerial attacks (`0x00B86B00(1, 1, 1)`): from the jump past
+            // step 2 when not rising and more than 7 frames in the air
+            // (`+0x940` / `+0x928`), from the fall any time.
+            Act::Jump { ninja: false } | Act::Fall { ninja: false }
+                if (self.act == (Act::Fall { ninja: false }) || (self.air.step >= 3 && !self.air.rising && self.air.air_time > 7.0))
+                    && self.air_attack_choice(pad, true, false, true).is_some() =>
+            {
+                if let Some(a) = self.air_attack_choice(pad, true, false, true) {
+                    self.start_air_attack(a, false, pad, cam_yaw);
+                }
+            }
+            Act::AirAttack { action: a } => {
+                // The behaviours `0x00B99330` / `0x00B99680` and their inputs
+                // `0x00B8D240` / `0x00B8D2F0`.
+                let r = self.slow.player_rate();
+                let (f0, _) = self.player.flags();
+                let frame = self.player.cur.as_ref().map_or(0.0, |t| t.frame);
+                if a == 0x5B {
+                    let dxz = AIR_LIGHT_DAMP_XZ.powf(r as f64) as f32;
+                    let dy = AIR_LIGHT_DAMP_Y.powf(r as f64) as f32;
+                    self.air.vel.x *= dxz;
+                    self.air.vel.z *= dxz;
+                    self.air.vel.y *= dy;
+                    if f0 & FLAG0_AIR_SINK != 0 {
+                        self.air.vel.y -= AIR_ATTACK_SINK * r;
+                    }
+                    self.air.lift_step = self.air_attack.lift * r;
+                    self.air_attack.lift = self.air_attack.lift * dy - AIR_LIGHT_LIFT_FALL * r;
+                } else {
+                    if frame < AIR_STRONG_HOLD_FRAMES {
+                        self.air.vel.y += AIR_STRONG_HOLD * r;
+                    }
+                    if f0 & FLAG0_AIR_SINK != 0 {
+                        self.air.vel.y -= AIR_ATTACK_SINK;
+                    }
+                }
+                // The turn toward the stick past 300 (`vtable +0x308(0.3,
+                // 0.1°, 16°)`; the locked target's homing `0x00B8CED0` is not
+                // ported).
+                if pad.stick_len2() > 90000.0 {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, 0.3, 0.279_252_68, 0.001_745_329_2);
+                    }
+                }
+                if self.blade_wanted {
+                    self.enter(Act::Blade, pad, cam_yaw);
+                } else if f0 & flag0::COMBO != 0 {
+                    // In the combo window `0x00B86B00(1, 0, 1)` (the light
+                    // goes on) / `(1, 1, 1)` (the strong).
+                    let again = a == 0x5B;
+                    if let Some(next) = self.air_attack_choice(pad, true, again, true) {
+                        self.start_air_attack(next, again, pad, cam_yaw);
+                    }
+                }
+                if matches!(self.act, Act::AirAttack { .. }) && self.player.finished() {
+                    // The unit's end: the fall `0xB`.
+                    self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+                }
+            }
             Act::Jump { ninja: false } => {
                 // `0x00BBF670`: the take-off ends → the air unit `0x5F` and
                 // the rise; then every frame the rise and the steering.
@@ -3364,7 +3552,10 @@ impl Controller {
                     self.air.vel = Vec3::new(0.0, -0.01, 0.0);
                 }
             }
-            Act::Jump { ninja: false } | Act::Fall { ninja: false } => {
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } | Act::AirAttack { .. } => {
+                // The aerial attacks add the light's lift to the position
+                // (`+0x54`) first.
+                self.body.pos.y += std::mem::take(&mut self.air.lift_step);
                 // The integrator `0x00B7ADE0` (rising: −0.01 a frame, the
                 // apex at 0; falling: −0.01 then × 0.999) and the proxy:
                 // its velocity is the work's, plus its own gravity this
@@ -3481,7 +3672,7 @@ impl Controller {
                 }
             }
         }
-        if let (Some(next), Act::Jump { .. } | Act::Fall { ninja: false }) = (jump_request, self.act) {
+        if let (Some(next), Act::Jump { .. } | Act::Fall { ninja: false } | Act::AirAttack { .. }) = (jump_request, self.act) {
             self.enter(next, pad, cam_yaw);
         }
         let moved = self.body.pos - before;

@@ -109,9 +109,18 @@ Inside it:
 * **ZangekiNormal** (`0x00BB7550` / `0x00BF1190` / `0x00BCFEC0`): the aim only — no slow, no
   drain (`0x00BF24F0` is not called), no forced exit; Blade Mode lasts while LT is held.
 * The chance slow (`0x00B89DB0`: 140 frames at `+0x40A0`, flag 1) is called by Raiden's own
-  actions — RAY's left-arm window (`0x00548800`) and the sub-weapon aerial strong attacks
-  `0xAD` / `0xB1` / `0xB2` (`0x00B31B10`, `0x00B66210`, `0x00B66640`, reached from
-  `0x00B86B00` with weapon kinds 3 / 4 / 5) — not by the enemies.
+  actions (behaviours in his action table `0x00C054D4`) — RAY's left-arm window
+  (`0x00548800`) and `0x00B31B10` / `0x00B66210` / `0x00B66640` (paired event actions with a
+  target; their action ids not identified) — not by the enemies.
+* `DAT_01BEA094` bit `0x800` (the Strong mode without the slow, `0x00BBC0E0`; Zangeki's exit
+  `0x00BD2F70`): only tested, no writer found in the exe's code (Ripper-Mode related), so
+  taken as clear.
+* Not ported (Chance): the camera on a target of class `0x01B35260` (`0x00BBB050`) and the
+  marks on objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574` (`0x00BBC000`). Intercept
+  needs parts with flag 0x10, which no R-00 class registers (`enemy::lockon`); unreachable.
+* `DeadStatePl0010` (`0x00B90E10` / `0x00B90EA0`): cuts off in the Zangeki context; Zangeki's
+  execute leaves Blade Mode when the life is out (`+0x870` < 1, not in an event QTE) — ported
+  as that exit; the death reaction `0xDA` comes from the damage handler.
 * **Entry with LT** (`0x00B7A500`): LT held; inside a QTE area (`+0xF4C` / `+0xF58`) only
   after 15 frames held (`+0xF5C` > 14), so the area's own LT press comes first. The port's
   areas: RAY's part QTEs (`Controller::qte_area`, set by the boss module).
