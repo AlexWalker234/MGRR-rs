@@ -1763,6 +1763,105 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A96E10` | documented | `Behavior` +0x174 detach and fall: proxy limits (160°, 200°, 140°), velocity, gravity 1, 0.6, 120, 200 |
 | `0x00A96F60` | documented | riding: world matrix = the parent bone × the local rotation / offset, bone flag 4 |
 | `0x00A97030` | documented | `Behavior` +0x204 lock-on point: the player's chosen part (`0x00A86B20` in the screen centre) or the target bone `+0x6C4` offset `+0x6D0`, else `+0x40` |
+| `0x00A97190` | documented | `Behavior` +0x208 lock-on point (second form): the chosen part or the bone `+0x6E4`'s position, else `+0x40` |
+| `0x00A974F0` | documented | nearest bone to a point (its id; −1 without bones) (caller `0x00BA65D0`) |
+| `0x00A979D0` | documented | navigation: route exists (`+0x82C`) |
+| `0x00A979F0` | documented | navigation: the route's next point, or the goal `+0x7F0` |
+| `0x00A97B30` | documented | navigation: next node unless a wall ("findnode" ray from 0.1 m up to the node; walls steeper than n.y 0.86 make it re-route `0x00C6BAA0`) |
+| `0x00A97E60` | documented | set work `+0x808`: within a radius (horizontal only when asked) of its point → `0x00C9DA70`, 1 |
+| `0x00A97EF0` | documented | `Behavior` +0x214 hit stop: with frames, store (rate `+0x730`, length `+0x734`, kind `+0x738`); else apply now through the time group (`0x00E04A00`) |
+| `0x00A97F80` | documented | `Behavior` +0x218 hit-stop timers: three countdowns (`+0x73C`, `+0x748`, `+0x734`) each applying its time-group rate at 0 |
+| `0x00A98280` | documented | damage blink: with `+0x4C0` bit 17: bit 18 counts 6 frames toggling bit 16 every two, then clears bits 16..18 |
+| `0x00A982F0` | documented | `BehaviorAppBase` +0x30: `+0x674` = 1, model work room, vfunc +0x300 |
+| `0x00A98340` | documented | `BehaviorAppBase` +0x40 init: base init (`0x00A91E90`), vfunc +0x304, rate 2.0, motion slots, ids 0x16 / 0x12, time group 3, identity matrix `+0x990`, 8 colour words 0xFEFEFEFE |
+| `0x00A984B0` | documented | `BehaviorAppBase` +0x308 turn: yaw toward `+0x8F4` + offset; inside a dead zone nothing, else a speed scaled by the excess (×`DAT_0163D9D0` capped at 1), stepped at speed × time (or snapped) |
+| `0x00A98630` | documented | `BehaviorAppBase` +0x200: alive (process and hit points > 0) |
+| `0x00A98940` | documented | behaviour factory: class info by id (`0x00A8F420`), its constructor (vfunc +4), ids `+0x604` / `+0x608`, init (vfunc +0x40, deleted on failure) (caller `0x00AA4D20`) |
+| `0x00A98E10` | documented | `BehaviorBgBase` +0x7C: move, then sync the body (`0x0091EA00`) |
+| `0x00A98E40` | documented | `BehaviorBgBase` +0x78: warp, then sync the body |
+| `0x00A98E70` | documented | `BehaviorBgBase` +0x28: `+0x4E0` = arg, proxy vfunc +0x124 |
+| `0x00A98EA0` | documented | `BehaviorBgBase` +0x3C set room: base, body transform, proxy |
+| `0x00A98EE0` | documented | `BehaviorBgBase` +0x2C break: the item drop (`0x00957480`) and the model work's collision flags `+0x2C` / `+0x30` and `+0x9C` / `+0x98` |
+| `0x00A98F50` | documented | `BehaviorBgBase` collision: `_col.hkx` → a character proxy (`0x008F4670`, `0x008F6410`), static or keyframed with flag 0x200000 for fixed objects, its mass `+0x7C0` |
+| `0x00A99040` | documented | `BehaviorBgBase` +0x4C update: hit-stop timers, the delete countdown `+0x8B4` (deleted at 0), `+0x818` = 1 when shown with `+0x9F4` |
+| `0x00A990D0` | documented | `BehaviorBgBase` +0x30: model work room; unless the player is busy (`0x00B8C050`), the radar / map marker (`0x00C206D0` vfunc +4, kind 5) |
+| `0x00A99170` | documented | `BehaviorBgBase` +0x1C show: flag, physics on, proxy refresh |
+| `0x00A99210` | documented | `BehaviorBgBase` +0x20 hide |
+| `0x00A99270` | documented | `BehaviorBgBase` +0x168: `+0x8A4` = 1, then ride (`0x00A96C90`) |
+| `0x00A99280` | documented | `BehaviorBgBase` effect-attr volume from the proxy's first body (id 0x18A, 50, flags 7) |
+| `0x00A993C0` | documented | proxy bodies: keyframed (`0x008F3030`) for filter bits 0x60000, else dynamic (`0x008F2A60`) when `+0x658` |
+| `0x00A99500` | documented | RTTI test for class `0x01BE9C34` on a handle |
+| `0x00A99600` | documented | `BehaviorBgBase` +0x30C: copy the handle and room |
+| `0x00A99640` | documented | `BehaviorBgBase` +0x1B8 piece classes after a cut: without a source → every piece 0x42000; else per piece the class vfuncs +0x314 / +0x310 fill 0x24-byte records; the piece keeping the most of the source's DRInfo bits (or the lowest order) stays the source class (`+0x4B4`, flag 1), the others become cut models; none kept → the source is deleted |
+| `0x00A999C0` | documented | `BehaviorWeapon` +0x40 init: `_col.hkx` proxy (layers 1 / 2 / 0x20 off) unless id 100; weapon SE states (`core_se_set_state_wep2_wp2000`.., `wep3_wp1000`.. for ids 0x31000..0x32040) |
+| `0x00A99CA0` | documented | `BehaviorWeapon` +0xD8: physics on (proxy dynamic) or off |
+| `0x00A99D80` | documented | `BehaviorWeapon` +0x20 hide |
+| `0x00A99DA0` | documented | `BehaviorWeapon` +0x1C show |
+| `0x00A99DC0` | documented | weapon drop body (caller `0x00AA1D30`): once: a rigid body (friction 0.4 / 0.4, restitution 0.8, damping 20 / 120 inferred field meaning) at the weapon with the given velocity / angular velocity, layers 1 / 2 off |
+| `0x00A9BBC0` | not R-00 | `BulletBaseDLC` +0x304: kind 0x11 → action 2 (DLC class) |
+| `0x00A9BE00` | documented | erase a 0x1C-byte entry from an array |
+| `0x00A9C0B0` | documented | copy a 0x34-byte record |
+| `0x00A9C200` | documented | return a 0x14-byte record to its pool |
+| `0x00A9C270` | documented | rebuild a pointer array from a range |
+| `0x00A9CBA0` | documented | attach record by id: set two words `+0xC` / `+0x10` |
+| `0x00A9CC10` | documented | attach record by id: set `+0x40` |
+| `0x00A9CCB0` | documented | attached objects (pre-motion pass): each follows its parent bone with the record's rotation (Z·Y·X) and offset, then its pose update |
+| `0x00A9CEF0` | documented | attached objects (post-motion pass): the same for records with the late flag |
+| `0x00A9D130` | documented | `BehaviorAppBase` +0x44 base cleanup (~108 callers): motion map, motion data `+0x75C`, class data `+0x754`, model work, set work `+0x808`, navigation `+0x7D8`, effect controllers, locks, attached objects, the two weapons, hit-part list |
+| `0x00A9D2F0` | documented | `Behavior` +0x48 pre-update (~86 callers): sound work step (time 1/60 × rate), navigation (`0x00C73380`), clear the move vector `+0x860` |
+| `0x00A9D380` | documented | `Behavior` +0x50 post-update: sound work, pose for objects with weapons and cloth, riding (`0x00A96F60`) |
+| `0x00A9D3D0` | documented | `BehaviorAppBase` +0x60: damage blink (thunk of `0x00A98280`) |
+| `0x00A9D3E0` | documented | `BehaviorAppBase` +0x54 late update: motion player blend steps (`0x00E30490` / `0x00E304B0`), attached objects pre / post, cloth step(s) (`0x00A01350`) when vfunc +0x244 |
+| `0x00A9D8A0` | documented | free the hit volumes, effect-attr and `+0x7AC` lists and the hit work `+0x7B8` (~106 callers) |
+| `0x00A9D9A0` | documented | rebuild the effect-attr list |
+| `0x00A9DAC0` | documented | remove effect-attr entries of a group (`+0x354`) that are not active kinds |
+| `0x00A9DD90` | documented | remove effect-attr entries by id |
+| `0x00A9E060` | documented | attach list helper `0x004BDF70` |
+| `0x00A9E0D0` | documented | detach an object from the attach list (`0x004B53D0`, `0x004BDE80`) |
+| `0x00A9E120` | documented | attach record words (`0x00A9CBA0`) |
+| `0x00A9E140` | documented | attach record word (`0x00A9CC10`) |
+| `0x00A9E160` | documented | attach record of an object (0 when absent) |
+| `0x00A9E1E0` | documented | motion map: set an entry's name (or add one) |
+| `0x00A9E290` | documented | play a motion by name (~247 callers): `0x00E3FF90`, its seq BXM under `0x00D466F0`, map entry, scale 1, root flag off, vfunc +0x24C, `+0x778` = 1 |
+| `0x00A9E440` | documented | play another object's motion by name (`<obj>_<name>`, 0x10100 as 0x10010) with its seq BXM |
+| `0x00A9E6A0` | documented | play a motion of a given object id by name |
+| `0x00A9EFB0` | documented | play a loaded motion as "Direct" (with its seq) (~57 callers) |
+| `0x00A9F0E0` | documented | play `<name>.mot` + `<name>_<v>_seq.bxm` directly |
+| `0x00A9F2B0` | documented | play a motion by name with flag 0x8000000 |
+| `0x00A9F2F0` | documented | play unless already playing (or when the current one finished) |
+| `0x00A9F3C0` | documented | play the motion of a looked-up name (`DAT_01665404` table) directly |
+| `0x00A9F4C0` | documented | blend node: add a 1-D blend child (`0x00E36390`; ~120 callers) |
+| `0x00A9F560` | documented | blend node: add another node kind (`0x00E36450`) |
+| `0x00A9F600` | documented | play a mapped motion by id (`0x008D7D70` → `0x00A94640`; ~126 callers) |
+| `0x00A9F6B0` | documented | motion slot playing and not finished |
+| `0x00A9F710` | documented | motion playing by id |
+| `0x00A9F760` | documented | motion playing by map id |
+| `0x00A9F7D0` | documented | motion data window test: the entry's start / length (`0x008D7EB0` / `0x008D7F00`) in 60ths → frame passed / crossed |
+| `0x00AA0920` | documented | create the navigation work `+0x7D8` (0x8A0 bytes) for a route (or the default `DAT_01D64500`) |
+| `0x00AA09C0` | documented | navigation update toward a goal: re-path every 10 calls when blocked (`0x00A97B30`), arrival radius (or the node's), next node (`0x00C70730`) |
+| `0x00AA0BA0` | documented | create the set work `+0x808` for a set / route |
+| `0x00AA0C30` | documented | `BehaviorAppBase` +0xF4 ground info: the contact body's material (`+0x2C`) and its owner id (or 0x700000 for the stage) |
+| `0x00AA0C90` | documented | `BehaviorAppBase` +0x48: pre-update, invincibility timer −1 frame (vfunc +0x328) |
+| `0x00AA0CB0` | documented | `BehaviorAppBase` +0x50 post-update: sound, weapons, riding, the collision work's time `+0x170`, the motion frame into `+0x8B4`, pose when moved |
+| `0x00AA0DE0` | documented | `BehaviorAppBase` +0x19C hit dispatch: with no hit bone (`+0x84` = −1) vfunc +0x1AC (hit effect), else vfunc +0x1A8 |
+| `0x00AA0F30` | documented | add an object to its update group list (18 groups by `+0x604`; warning out of range) |
+| `0x00AA1040` | documented | remove an object from its update group list |
+| `0x00AA1290` | documented | register (thunk of `0x00AA0F30`) |
+| `0x00AA12A0` | documented | unregister, vfunc +0x44, delete |
+| `0x00AA12D0` | documented | `BehaviorBgBase` +0x44 cleanup (stage objects): loop SE stop and `<name>_se_setobj_stop`; hit volumes, proxy, body, effect `+0x888`, effect controllers, DRInfo work `+0x884`, `+0x9F4`, lock-on entries, child process; base cleanup |
+| `0x00AA14B0` | documented | `BehaviorBgBase` +0x48 pre-update: when shown with a DRInfo work: its update and damage (`0x0092BCD0` / `0x0092B680`); destroyed → stop the loop SE and `<name>_se_setobj_stop` |
+| `0x00AA15C0` | documented | `BehaviorBgBase` +0x50 post-update: riding; shown and moved: the body / proxy follow the model, or the keyframed proxy (`0x008F5990`) |
+| `0x00AA1660` | documented | `BehaviorBgBase` +0x54 late update: the model follows the body / proxy, pose |
+| `0x00AA16C0` | documented | `BehaviorBgBase` +0x60: flag 8 of `+0x4C0` from `0x00C1E240`, blink |
+| `0x00AA16F0` | documented | `BehaviorBgBase` +0x16C detach (bodies back to dynamic / keyframed) |
+| `0x00AA1760` | documented | `BehaviorBgBase` +0x174 detach and fall: proxy limits and velocity, state 3, effect-attr volume, 180-frame timer `+0x9F0` |
+| `0x00AA18A0` | documented | `BehaviorBgBase` +0x178 detach and throw: as +0x174 with a stored velocity `+0x8C0` |
+| `0x00AA1C50` | documented | `BehaviorWeapon` +0x44 cleanup: proxy, bodies `+0x8A0` / `+0x8A8`, base |
+| `0x00AA1CE0` | documented | `BehaviorWeapon` +0x50 post-update |
+| `0x00AA1D30` | documented | `BehaviorWeapon` +0x25C drop: notify rider / owner; else physics on, or a drop body with random velocity ±10 and spin ±1 (`0x00A99DC0`, 180) |
+| `0x00AA2970` | documented | damage scale from the player's skill data (`0x96`, `0x00A8FE70`) when `+0xE80` |
+| `0x00AA2A50` | documented | erase a 0x30-byte entry |
+| `0x00AA3170` | documented | copy a 0x34-byte record |
 
 ### Behaviour utilities (`BehaviorUtility`, signals, slots)
 
@@ -1801,6 +1900,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8A710` | documented | ray probe result word (`0x00A8A0A0`) (callers in the camera code `0x00D85250`..) |
 | `0x00A8CF30` | documented | lead aim: intercept time of a projectile of speed s toward a target moving with velocity v (quadratic, positive root, max 9000), returns the predicted point × the factor |
 | `0x00A8DB10` | documented | angle step (same as `0x00A828E0`) |
+| `0x00A980D0` | documented | horizontal step toward a point: arrive within a radius, else move by speed × dir, clamped to a max step and at least the radius |
 
 ### Physics wrappers (rigid bodies, phantoms, shapes)
 

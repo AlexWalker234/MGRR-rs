@@ -3422,114 +3422,114 @@
 0x00A96E10	documented	Blade engine: Object base
 0x00A96F60	documented	Blade engine: Object base
 0x00A97030	documented	Blade engine: Object base
-0x00A97190	not started	
-0x00A974F0	not started	
-0x00A979D0	not started	
-0x00A979F0	not started	
-0x00A97B30	not started	
-0x00A97E60	not started	
-0x00A97EF0	not started	
-0x00A97F80	not started	
-0x00A980D0	not started	
+0x00A97190	documented	Blade engine: Object base
+0x00A974F0	documented	Blade engine: Object base
+0x00A979D0	documented	Blade engine: Object base
+0x00A979F0	documented	Blade engine: Object base
+0x00A97B30	documented	Blade engine: Object base
+0x00A97E60	documented	Blade engine: Object base
+0x00A97EF0	documented	Blade engine: Object base
+0x00A97F80	documented	Blade engine: Object base
+0x00A980D0	documented	Blade engine: Behaviour utilities
 0x00A981B0	translated	
-0x00A98280	not started	
-0x00A982F0	not started	
-0x00A98340	not started	
-0x00A984B0	not started	
-0x00A98630	not started	
-0x00A98940	not started	
-0x00A98E10	not started	
-0x00A98E40	not started	
-0x00A98E70	not started	
-0x00A98EA0	not started	
-0x00A98EE0	not started	
-0x00A98F50	not started	
-0x00A99040	not started	
-0x00A990D0	not started	
-0x00A99170	not started	
-0x00A99210	not started	
-0x00A99270	not started	
-0x00A99280	not started	
-0x00A993C0	not started	
-0x00A99500	not started	
-0x00A99600	not started	
-0x00A99640	not started	
-0x00A999C0	not started	
-0x00A99CA0	not started	
-0x00A99D80	not started	
-0x00A99DA0	not started	
-0x00A99DC0	not started	
-0x00A9BBC0	not started	
+0x00A98280	documented	Blade engine: Object base
+0x00A982F0	documented	Blade engine: Object base
+0x00A98340	documented	Blade engine: Object base
+0x00A984B0	documented	Blade engine: Object base
+0x00A98630	documented	Blade engine: Object base
+0x00A98940	documented	Blade engine: Object base
+0x00A98E10	documented	Blade engine: Object base
+0x00A98E40	documented	Blade engine: Object base
+0x00A98E70	documented	Blade engine: Object base
+0x00A98EA0	documented	Blade engine: Object base
+0x00A98EE0	documented	Blade engine: Object base
+0x00A98F50	documented	Blade engine: Object base
+0x00A99040	documented	Blade engine: Object base
+0x00A990D0	documented	Blade engine: Object base
+0x00A99170	documented	Blade engine: Object base
+0x00A99210	documented	Blade engine: Object base
+0x00A99270	documented	Blade engine: Object base
+0x00A99280	documented	Blade engine: Object base
+0x00A993C0	documented	Blade engine: Object base
+0x00A99500	documented	Blade engine: Object base
+0x00A99600	documented	Blade engine: Object base
+0x00A99640	documented	Blade engine: Object base
+0x00A999C0	documented	Blade engine: Object base
+0x00A99CA0	documented	Blade engine: Object base
+0x00A99D80	documented	Blade engine: Object base
+0x00A99DA0	documented	Blade engine: Object base
+0x00A99DC0	documented	Blade engine: Object base
+0x00A9BBC0	not R-00	Blade engine: Object base
 0x00A9BBF0	replaced	Rust std collections / allocators
 0x00A9BC30	replaced	Rust std collections / allocators
 0x00A9BCF0	replaced	Rust std collections / allocators
 0x00A9BD30	replaced	Rust std collections / allocators
-0x00A9BE00	not started	
-0x00A9C0B0	not started	
-0x00A9C200	not started	
-0x00A9C270	not started	
-0x00A9CBA0	not started	
-0x00A9CC10	not started	
-0x00A9CCB0	not started	
-0x00A9CEF0	not started	
-0x00A9D130	not started	
-0x00A9D2F0	not started	
-0x00A9D380	not started	
-0x00A9D3D0	not started	
-0x00A9D3E0	not started	
-0x00A9D8A0	not started	
-0x00A9D9A0	not started	
-0x00A9DAC0	not started	
-0x00A9DD90	not started	
-0x00A9E060	not started	
-0x00A9E0D0	not started	
-0x00A9E120	not started	
-0x00A9E140	not started	
-0x00A9E160	not started	
-0x00A9E1E0	not started	
-0x00A9E290	not started	
-0x00A9E440	not started	
-0x00A9E6A0	not started	
-0x00A9EFB0	not started	
-0x00A9F0E0	not started	
-0x00A9F2B0	not started	
-0x00A9F2F0	not started	
-0x00A9F3C0	not started	
-0x00A9F4C0	not started	
-0x00A9F560	not started	
-0x00A9F600	not started	
-0x00A9F6B0	not started	
-0x00A9F710	not started	
-0x00A9F760	not started	
-0x00A9F7D0	not started	
+0x00A9BE00	documented	Blade engine: Object base
+0x00A9C0B0	documented	Blade engine: Object base
+0x00A9C200	documented	Blade engine: Object base
+0x00A9C270	documented	Blade engine: Object base
+0x00A9CBA0	documented	Blade engine: Object base
+0x00A9CC10	documented	Blade engine: Object base
+0x00A9CCB0	documented	Blade engine: Object base
+0x00A9CEF0	documented	Blade engine: Object base
+0x00A9D130	documented	Blade engine: Object base
+0x00A9D2F0	documented	Blade engine: Object base
+0x00A9D380	documented	Blade engine: Object base
+0x00A9D3D0	documented	Blade engine: Object base
+0x00A9D3E0	documented	Blade engine: Object base
+0x00A9D8A0	documented	Blade engine: Object base
+0x00A9D9A0	documented	Blade engine: Object base
+0x00A9DAC0	documented	Blade engine: Object base
+0x00A9DD90	documented	Blade engine: Object base
+0x00A9E060	documented	Blade engine: Object base
+0x00A9E0D0	documented	Blade engine: Object base
+0x00A9E120	documented	Blade engine: Object base
+0x00A9E140	documented	Blade engine: Object base
+0x00A9E160	documented	Blade engine: Object base
+0x00A9E1E0	documented	Blade engine: Object base
+0x00A9E290	documented	Blade engine: Object base
+0x00A9E440	documented	Blade engine: Object base
+0x00A9E6A0	documented	Blade engine: Object base
+0x00A9EFB0	documented	Blade engine: Object base
+0x00A9F0E0	documented	Blade engine: Object base
+0x00A9F2B0	documented	Blade engine: Object base
+0x00A9F2F0	documented	Blade engine: Object base
+0x00A9F3C0	documented	Blade engine: Object base
+0x00A9F4C0	documented	Blade engine: Object base
+0x00A9F560	documented	Blade engine: Object base
+0x00A9F600	documented	Blade engine: Object base
+0x00A9F6B0	documented	Blade engine: Object base
+0x00A9F710	documented	Blade engine: Object base
+0x00A9F760	documented	Blade engine: Object base
+0x00A9F7D0	documented	Blade engine: Object base
 0x00A9F890	partial	Enemy cutting: cut permission
 0x00A9F960	translated	
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
-0x00AA0920	not started	
-0x00AA09C0	not started	
-0x00AA0BA0	not started	
-0x00AA0C30	not started	
-0x00AA0C90	not started	
-0x00AA0CB0	not started	
-0x00AA0DE0	not started	
-0x00AA0F30	not started	
-0x00AA1040	not started	
-0x00AA1290	not started	
-0x00AA12A0	not started	
-0x00AA12D0	not started	
-0x00AA14B0	not started	
-0x00AA15C0	not started	
-0x00AA1660	not started	
-0x00AA16C0	not started	
-0x00AA16F0	not started	
-0x00AA1760	not started	
-0x00AA18A0	not started	
-0x00AA1C50	not started	
-0x00AA1CE0	not started	
-0x00AA1D30	not started	
-0x00AA2970	not started	
+0x00AA0920	documented	Blade engine: Object base
+0x00AA09C0	documented	Blade engine: Object base
+0x00AA0BA0	documented	Blade engine: Object base
+0x00AA0C30	documented	Blade engine: Object base
+0x00AA0C90	documented	Blade engine: Object base
+0x00AA0CB0	documented	Blade engine: Object base
+0x00AA0DE0	documented	Blade engine: Object base
+0x00AA0F30	documented	Blade engine: Object base
+0x00AA1040	documented	Blade engine: Object base
+0x00AA1290	documented	Blade engine: Object base
+0x00AA12A0	documented	Blade engine: Object base
+0x00AA12D0	documented	Blade engine: Object base
+0x00AA14B0	documented	Blade engine: Object base
+0x00AA15C0	documented	Blade engine: Object base
+0x00AA1660	documented	Blade engine: Object base
+0x00AA16C0	documented	Blade engine: Object base
+0x00AA16F0	documented	Blade engine: Object base
+0x00AA1760	documented	Blade engine: Object base
+0x00AA18A0	documented	Blade engine: Object base
+0x00AA1C50	documented	Blade engine: Object base
+0x00AA1CE0	documented	Blade engine: Object base
+0x00AA1D30	documented	Blade engine: Object base
+0x00AA2970	documented	Blade engine: Object base
 0x00AA2A20	replaced	Rust std collections / allocators
-0x00AA2A50	not started	
+0x00AA2A50	documented	Blade engine: Object base
 0x00AA2AC0	replaced	Rust std collections / allocators
 0x00AA2B10	replaced	Rust std collections / allocators
 0x00AA2C50	replaced	Rust std collections / allocators
@@ -3541,7 +3541,7 @@
 0x00AA2F50	replaced	Rust std collections / allocators
 0x00AA2F80	replaced	Rust std collections / allocators
 0x00AA2FB0	replaced	Rust std collections / allocators
-0x00AA3170	not started	
+0x00AA3170	documented	Blade engine: Object base
 0x00AA3680	not started	
 0x00AA3690	not started	
 0x00AA36F0	not started	
