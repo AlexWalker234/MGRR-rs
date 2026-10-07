@@ -2074,3 +2074,13 @@ and Read the PNG.
   "the attacker is Raiden" (`+0x4C0` bit 0x10, set by his init), not a facing test;
   `0x00AC4780` returns the difficulty; Em0010's `0x10003` shares the jump slash's handler
   with unit `+0x19A2`; looping units end the exe's waits when they wrap (`loop_done`).
+- 2026-10-07 — **Enemies, part 2** (branch `r00-enemies`). The Hard strafe / wait flip
+  (~1,250 requests a minute) came from `+0xDD4` bit 22 being taken as always set: it is
+  `0x00B3FF10`'s "target point straight ahead", cleared when the target is out of sight
+  and the navigation has not arrived (or in sight beyond 20 m); the thinks' turns, lost-target
+  strafes and the run-to depend on it (`Soldier::direct`; Hard fuzz run now ~110 requests).
+  Hit stops on a hit / block, 2 / 5 / 8 invincible frames, the block push and the dying
+  soldier's hold + vanish (`0x00B345B0`) from the exe; the Gekko's hit handler `0x00B6BE30`
+  with Raiden's records (`Gekko::on_hit`: leg counter → `0x60000`, damage stun meter, heavy
+  hit only for kind 0x56 at level 10, `0x60003`). Gotcha: `BehaviorAppBase` vt +0x220 is
+  the invincibility timer `+0x8D8`, not a gravity factor (the docs' "gravity 5" was wrong).

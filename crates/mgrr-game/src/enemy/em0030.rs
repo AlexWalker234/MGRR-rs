@@ -67,7 +67,14 @@ pub mod action {
     pub const KICK_BACK: u32 = 0x50005;
     pub const JUMP_SLAM: u32 = 0x50008;
     pub const COMBO: u32 = 0x50009;
+    /// Leg flinch (`0x00B64A00`): `0x9E` / `0x9F` alternately (parameter
+    /// 3: `0xA0` / `0xA1`, 4: `0xA2` / `0xA3`), then `SetWait` and the
+    /// attack timer.
+    pub const LEG_FLINCH: u32 = 0x60000;
     pub const HIT_HEAVY: u32 = 0x60001;
+    /// Hit by kinds 0x4B / 0x4C while flinching (`0x00B61F50`): `0x170`,
+    /// then `SetWait`.
+    pub const LIFTED: u32 = 0x60003;
     pub const STAGGER: u32 = 0x60004;
     pub const LEGLESS_HIT: u32 = 0x60005;
     pub const DEATH: u32 = 0x80000;
@@ -159,6 +166,16 @@ pub struct Gekko {
     /// Dead and exploded: fading out (frames).
     pub fade: f32,
     pub exploded: bool,
+    /// `+0xDCC` / `+0xDD0`: the leg flinch counter (battle parameter
+    /// `0x15`), down by each blow's damage; below 0 → `0x60000`.
+    leg_counter: i32,
+    leg_counter_max: i32,
+    /// `+0xE6C` bits 0x1000 / 0x100 / 0x80 / 0x40: the alternating flinch
+    /// units.
+    alt: u32,
+    /// `+0x8D8`: invincible frames; the hit stop (rate 0.01) in frames.
+    invuln: f32,
+    pub hit_stop: f32,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -220,7 +237,14 @@ impl Gekko {
             rush_ok: true,
             fade: 0.0,
             exploded: false,
+            leg_counter: 0,
+            leg_counter_max: 0,
+            alt: 0,
+            invuln: 0.0,
+            hit_stop: 0.0,
         };
+        g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
+        g.leg_counter = g.leg_counter_max;
         g.request(action::IDLE, 0);
         g
     }
@@ -259,6 +283,25 @@ impl Gekko {
         } else {
             self.request(action::IDLE, 0);
         }
+    }
+
+    /// The time rate: 0.01 during a hit stop.
+    pub fn time_scale(&self) -> f32 {
+        if self.hit_stop > 0.0 {
+            0.01
+        } else {
+            1.0
+        }
+    }
+
+    /// `0x00B64990`'s flinch: `unit` on motion layer 1 (blend 2 frames).
+    fn flinch_layer(&mut self, id: u32) {
+        let Some(u) = self.lib.map.get(id).cloned() else { return };
+        let Some(m) = self.lib.motion(&u.motion) else { return };
+        let seq = self.lib.seq(&u.motion);
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: false, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
+        self.motion.fade_aux(1, 0.0);
+        self.motion.play_aux(1, track, 2.0);
     }
 
     fn play(&mut self, id: u32, blend: f32, speed: f32) -> bool {
@@ -310,6 +353,12 @@ impl Gekko {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        if self.hit_stop > 0.0 {
+            self.hit_stop -= dt / 0.01;
+        }
+        if self.invuln > 0.0 {
+            self.invuln -= dt;
+        }
         // `0x00B6FC90`: cooldowns and the stagger window.
         if self.attack_cooldown > 0.0 {
             self.attack_cooldown -= dt;
@@ -582,6 +631,32 @@ impl Gekko {
                         _ => 0xC3,
                     };
                     self.play(id, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
+            action::LEG_FLINCH => {
+                // `0x00B64A00`.
+                if self.step == 0 {
+                    let (bit, a, b) = match self.param & 0xFFFF {
+                        3 => (0x80, 0xA0, 0xA1),
+                        4 => (0x40, 0xA2, 0xA3),
+                        _ => (0x100, 0x9E, 0x9F),
+                    };
+                    let id = if self.alt & bit != 0 { b } else { a };
+                    self.alt ^= bit;
+                    self.play(id, 2.0 / 60.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                    self.attack_cooldown = self.attack_interval * 60.0;
+                }
+            }
+            action::LIFTED => {
+                // `0x00B61F50`.
+                if self.step == 0 {
+                    self.play(0x170, 2.0 / 60.0, 1.0);
                     self.step = 1;
                 } else if self.finished() {
                     self.set_wait();
@@ -932,6 +1007,98 @@ impl Gekko {
             };
             self.request(action::HIT_HEAVY, side);
         }
+    }
+
+    /// One of Raiden's blows (`0x00B6BE30` with his hit record; `dir` = the
+    /// yaw the blow travels along). Ignored in `0xC0000` actions, for kinds
+    /// 0 / 1 / 2 / 0x1B0 / 0x147 and `+0x8C` bit 0x10; the record's hit stop
+    /// and 2 invincible frames; while flinching kinds 0x4B / 0x4C lift it
+    /// (`0x60003`). Else the flinch layer `0x9A` / `0x9B` and the leg
+    /// counter (below 0 → `0x60000`), the stun meter (the damage within
+    /// parameter `0x26` frames reaching `0x25` → `0x60004`; `+0x8C` 0x800
+    /// too), the heavy hit by side `0x60001` only for kind 0x56 at level 10
+    /// (`0x00B64930`); legless → `0x60005`; then the damage and death.
+    /// Not ported: armour breaks (`+0x8C` bit 2, kind 0x92, part armour by
+    /// hit points `0x00B67A90`), the relay, Sam's lock, `+0x90` 0x4000
+    /// (`0x70007`), `0x60002` / `0x60006` (`+0x8C` 0x20000: no record of
+    /// Raiden's has it). DEVIATION: the hit part `+0x128` of the record
+    /// (picking the leg flinch's units) is not known to the port: 0.
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32) -> super::em0010::HitOutcome {
+        use super::em0010::HitOutcome;
+        if !self.alive() || self.invuln > 0.0 || self.action & 0xFFFF_0000 == 0xC0000 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || hit.f8c & 0x10 != 0 {
+            return HitOutcome::Ignored;
+        }
+        if hit.stop > 0 {
+            self.hit_stop = f32::from(hit.stop);
+        }
+        self.invuln = 2.0;
+        self.caution = Caution::Battle;
+        self.hit_dir = wrap(dir + std::f32::consts::PI - self.yaw);
+        let damage = hit.damage;
+        let staggered = self.action == action::STAGGER;
+        if matches!(self.action, action::LEG_FLINCH | action::HIT_HEAVY) {
+            if matches!(hit.kind, 0x4B | 0x4C) {
+                self.request(action::LIFTED, 0);
+            }
+        } else {
+            if !self.legless() {
+                let id = if self.alt & 0x1000 != 0 { 0x9B } else { 0x9A };
+                self.alt ^= 0x1000;
+                if hit.kind != 0x54 {
+                    self.flinch_layer(id);
+                }
+                self.leg_counter -= damage;
+            }
+            if self.hp < self.leg_damage_hp {
+                self.legs_damaged = true;
+            }
+            if self.leg_counter < 0 && !self.legless() && self.stunned <= 0.0 {
+                self.request(action::LEG_FLINCH, 5);
+                self.leg_counter = self.leg_counter_max;
+            }
+            let meter = !matches!(self.action, action::JUMP_SLAM | action::LAND | action::LEG_CUT);
+            let mut stagger_now = staggered;
+            if meter {
+                self.stagger_timer = self.stagger_window;
+                self.stagger += damage;
+                if !staggered && self.stagger >= self.stagger_max {
+                    self.stagger = 0;
+                    self.request(action::STAGGER, 0);
+                    stagger_now = true;
+                }
+            } else {
+                self.stagger = 0;
+            }
+            if !stagger_now && hit.f8c & 0x800 != 0 && meter {
+                self.request(action::STAGGER, 0);
+            }
+            if hit.kind == 0x56 && hit.level == 10 {
+                let a = self.hit_dir.abs();
+                let side = if a > 135.0 * DEG {
+                    1
+                } else if a >= 45.0 * DEG {
+                    if self.hit_dir >= 0.0 {
+                        4
+                    } else {
+                        3
+                    }
+                } else {
+                    2
+                };
+                self.request(action::HIT_HEAVY, side);
+            }
+        }
+        if self.legless() {
+            self.request(action::LEGLESS_HIT, 0);
+        }
+        self.hp -= damage;
+        if self.hp <= 0 {
+            self.hp = 0;
+            let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
+            self.request(a, 0);
+            return HitOutcome::Killed;
+        }
+        HitOutcome::Hit
     }
 
     /// Parried (the hit kinds `0xBE`..`0xC7` of `0x00B6B850`): over half its
