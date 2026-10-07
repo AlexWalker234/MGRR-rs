@@ -4,14 +4,20 @@
 0x00401070	middleware	Engine helpers (0x0040xxxx)
 0x00401370	replaced	Rust std collections / allocators
 0x004013E0	replaced	Rust std collections / allocators
+0x00401470	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00401710	replaced	Rust std collections / allocators
 0x00401730	replaced	Rust std collections / allocators
 0x00401750	replaced	Rust std collections / allocators
 0x004017B0	replaced	Rust std collections / allocators
 0x004017D0	replaced	Rust std collections / allocators
+0x00401980	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00401CB0	replaced	Rust std collections / allocators
+0x00401DE0	partial	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
+0x00401EB0	partial	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00401F90	middleware	Engine helpers (0x0040xxxx)
 0x004020E0	middleware	Engine helpers (0x0040xxxx)
+0x00402440	documented	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
+0x00402550	documented	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x004025B0	documented	Engine helpers (0x0040xxxx)
 0x004027C0	documented	Engine helpers (0x0040xxxx)
 0x00402820	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
@@ -4131,7 +4137,7 @@
 0x00B298A0	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B29A70	partial	wait 0xB idle variants; +0x628 / 0x00A82D50 conditions of the rifle idle not
 0x00B29D40	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B29E20	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B29E20	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B29FA0	translated	combat wait 0xE: stance, +0x920 1..3 s, +0x924 up
 0x00B2A090	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2A210	translated	back strafe 0x12: 3..6 s
@@ -4341,7 +4347,7 @@
 0x00B35B80	partial	Enemy cutting: cut permission
 0x00B36020	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36870	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B36970	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36970	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36B60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36D40	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36ED0	translated	
@@ -4384,11 +4390,11 @@
 0x00B3AA30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3ABA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3AD10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3AF80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3AF80	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B110	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B2B0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B400	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B440	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B400	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B440	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B490	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B4E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B5C0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4405,32 +4411,32 @@
 0x00B3C5D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3C750	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3C880	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3CA20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3CA20	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3CA50	not R-00	em0150 frame-10 counter
 0x00B3CB30	translated	hit counter: blade within 2.5 m 1 in 2 -> 0x10001 (+0x10005 beyond 120 deg)
 0x00B3CC60	translated	heavy hit 0xA0001: by side, step away, counter
 0x00B3CE80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3D190	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3D300	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3D700	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3D760	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D700	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3D760	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3D940	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3DA70	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3DAC0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3DBC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3DC20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3DD80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DC20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DD80	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3DDB0	translated	second light hit 0xA000A: 0x1CD/0x1CE, speed 0.6..1.2, cooldown + SetWait
-0x00B3DFA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E070	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3DFA0	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E070	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3E180	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E4C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E5B0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3E740	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3EAC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E4C0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E5B0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3E740	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3EAC0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3EBE0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3ECC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3ED70	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3ECC0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3ED70	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3EE20	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F0B0	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F320	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4465,8 +4471,8 @@
 0x00B426F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42B80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42C20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B42D20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B42E90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42D20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B42E90	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42FD0	translated	strafe 0x10: 2..3 s, 1-in-4 jump slash at the end
 0x00B43190	translated	strafe 0x11
 0x00B43350	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -6108,7 +6114,7 @@
 0x00BE6C90	replaced	Rust std collections / allocators
 0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE6E90	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
+0x00BE6E90	partial	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE7F50	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8060	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8310	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
@@ -6608,6 +6614,8 @@
 0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
+0x00C80C40	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
+0x00C80C80	translated	Battle areas: the battle region manager and its trigger actions (0x00401470..0x00C80C80)
 0x00C81500	translated	trigger: GenericFlag
 0x00C81B30	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C81C60	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)

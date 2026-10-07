@@ -471,7 +471,9 @@ Gotchas:
   a capsule touching a wall "hit" it while stepping down (Raiden popped up and fell).
   R-00's start area is closed by an invisible 23 m wall at x = 65 (`ra03_bar_ATARI_COL`):
   the battle area's electromagnetic barrier, up only between the triggers'
-  `BattleAreaOn` / `BattleAreaOff` (`CollisionWorld::barrier`).
+  `BattleAreaOn` / `BattleAreaOff`. An area's barrier bodies are the room bodies whose
+  names hold `_BA%03d` / `_ba%03d` (`ra03_bar_ATARI_COL._BA001` = area 1;
+  `CollisionWorld::battle_area`); off drops them 1.2 s later.
   Lay out input scripts with `--example player_sim` before rendering.
 - Pyghidra batch scripts (`re/p11/gh.py`, `re/p12/gh.py`, scratch): RTTI names are found
   with `strings Camera@@` style substrings; a vtable is `rtti <type-name-string-addr>`.
@@ -2047,3 +2049,16 @@ and Read the PNG.
   object's cuttability comes from its WMB cut section, not its `DRInfo`; `prefogcolor_enhance` (c77)
   `.w` is the model shaders' output alpha; `debrisExplodeParameter`'s unit k belongs to class k of the
   list at `0x018865B8` (unit 0 is the Gekko's, not a default).
+- 2026-10-07 — **R-00 enemies from the docs** (branch `r00-enemies`). Raiden's hit records
+  (`raiden_hits.rs`, looked up by attack number with `BattleParams::by_key`; the old lookup by
+  record id read the wrong rows) reach the enemies through `Brain::raiden_hit`. `Em0010_onHit`
+  ported as `Soldier::on_hit`: the guard stance and its block / counter (`0x110001..3`,
+  `0x10003`), the guard rolls and chance by difficulty rank `+0x1B60`, instant kills, and the
+  reactions `0xA000B` / `0xA0015` / `0xA000C` / `0xA000F` / `0xA0014` / `0xA0017` / `0xA0018` /
+  `0xA0012` → `0xA0009` / `0xA0019` / get-ups `0xA0010` / `0xA0011`. The invented "stagger
+  gauge → heavy hit" is gone (`+0x174C` is never read). The guns' shot motions play on layer
+  2 (`0x325` / `0x327`). Battle areas follow their own `_BA%03d` bodies through the battle
+  region manager (`0x00401DE0` / `0x00401EB0` / `0x00401980`). Gotchas: `0x00AC8170` is
+  "the attacker is Raiden" (`+0x4C0` bit 0x10, set by his init), not a facing test;
+  `0x00AC4780` returns the difficulty; Em0010's `0x10003` shares the jump slash's handler
+  with unit `+0x19A2`; looping units end the exe's waits when they wrap (`loop_done`).
