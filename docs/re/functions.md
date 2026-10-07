@@ -231,7 +231,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
-| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update` + the sight sharing hook and the search stack's tick; the noise test not |
+| `0x00A89560` | `cEnemyCautionStateManager` update | partial | `CautionManager::update` + the sight sharing hook and the search stack's tick; the sight bit is kept at level 4 too (the soldier's `+0x18F0`); the noise test not |
 | `0x00A82B40` | table install | translated | `CautionRow::install` (yaw limits squared) |
 | `DAT_018A7C18` (`DAT_018A7B88` alt) | caution table | translated | `DEFAULT_TABLE` |
 | `0x00A88B50`, `0x00A85340` | set level | translated | `set_level` |
@@ -318,6 +318,43 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B346D0` | Em0010 vanish | partial | `TickOut::drop_item` at the vanish |
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
+
+### Em0010's blade fight (thinks, moves, slashes)
+
+`enemy/em0010.rs`: the blade thinks run by action before the action
+(`0x00B5D0A0`), sight = the caution manager's suspicion bit at every level,
+room to move from the four probes, `+0x1824`, `+0x940`, the wall check.
+Behaviour changes: the run no longer stops at 3 m (only its timer or its
+think), the run-to stops within 1.5 m, the combat wait does not turn, the
+jump slash plays at speed 1 with its root motion scaled by the distance,
+steps never slash (R-00's `+0xDDC` = 0), turns can; the follow-ups use the
+shared cooldown. Not modelled (no R-00 counterpart): grenades, navigation
+links / jump-downs, the comrade slots (`0x10008` / `0xA0021` / `0x1000C`
+from `0x00B52C90` / `0x00B529E0` / `0x00B52B60`), the idle `0x110001`, the
+weapon switch, the step chain `+0x1080` / `+0x1084`.
+
+| Address | Function | Status | Notes |
+|---|---|---|---|
+| `0x00B5F130` / `0x00B5D0A0` | think dispatch by weapon / by action | partial | blade, actions 0xE / 0x10..0x14 |
+| `0x00B54DB0` | combat wait think | partial | the order of requests as the exe (last wins) |
+| `0x00B55850` / `0x00B55C60` | side strafe thinks | partial | room −X / +X, attack within 6 m, unseen 1 s → step |
+| `0x00B56070` | back strafe think | partial | attack within 5 m, `0x10008` faced at 2.5..4.5 m |
+| `0x00B56420` | run think | partial | `0x10009` 1 in 2 within 5 m; by `+0x940` jump < 4 m / combo < 2.5 m |
+| `0x00B567C0` | run-to think | partial | blocked → strafe |
+| `0x00B37D40`, `0x00B30BF0`, `0x00B34510` | move-area probes | translated | `Soldier::probe` |
+| `0x00B33DE0` | wall check | partial | 1 m forward, r 0.1 (*inferred* vectors); 30 frames → `+0xDD4` bit 4 |
+| `0x00B56940` / `0x00B56DB0` | after-turn / step attacks | translated | `turn_attack` / `step_attack` |
+| `0x00B5D5A0`, `0x00B56AF0`, `0x00B56C50` | turns | translated / partial | 0x18 taken as 0x17's mirror |
+| `0x00B5D750`, `0x00B56FF0`, `0x00B57160`, `0x00B572D0`, `0x00B573E0` | steps, back steps | partial | step chain not |
+| `0x00B44640`, `0x00B574D0`, `0x00B44850`, `0x00B44B20`, `0x00B44D10`, `0x00B308E0` | slashes | translated / partial | `attack` |
+| `0x00B45C60` | `SetWait` | partial | modes `+0x1744` not R-00's |
+| `0x00B29A70`, `0x00B29FA0`, `0x00B2A210`, `0x00B42FD0`, `0x00B43190`, `0x00B37650`, `0x00B377E0` | waits, strafes, run, run-to | translated / partial | navigation end not |
+| `0x00B52800` | `canAttack` | partial | `+0xDAE` gate = battle, on screen = true (*inferred*) |
+| `0x00B34D00`, `0x00A82E80`, `0x00A85630`, `0x00B3FF10` | class test, caution 3 / 4, stack top, target point | translated / partial | |
+
+61 trivial class functions (30 no-ops, 26 constants, 3 field getters, 2
+destructors) are `replaced` in `r00_functions.tsv`: engine glue with no
+behaviour.
 
 ### Deflected rounds' hit effect
 

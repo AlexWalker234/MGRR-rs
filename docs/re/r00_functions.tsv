@@ -516,7 +516,7 @@
 0x0043F5B0	not started	
 0x0043F830	not started	
 0x0043F860	not started	
-0x0043F8F0	not started	
+0x0043F8F0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x0043FA90	not started	
 0x0043FE30	translated	
 0x0043FED0	not started	
@@ -596,19 +596,19 @@
 0x004EC3A0	not started	
 0x004EC3B0	not started	
 0x004EC3C0	not started	
-0x004EC3D0	not started	
+0x004EC3D0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ECE70	not started	
 0x004ED830	not started	
-0x004ED840	not started	
-0x004ED850	not started	
+0x004ED840	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x004ED850	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
 0x004ED860	not started	
 0x004ED870	not started	
-0x004ED880	not started	
+0x004ED880	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED890	not started	
-0x004ED8C0	not started	
-0x004ED8D0	not started	
-0x004ED8E0	not started	
-0x004ED8F0	not started	
+0x004ED8C0	replaced	trivial field getter (engine glue: the port has no vtable slot for it)
+0x004ED8D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x004ED8E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x004ED8F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x004ED900	not started	
 0x004FB920	not started	
 0x004FB930	not started	
@@ -2996,7 +2996,7 @@
 0x00A82E30	not started	
 0x00A82E60	not started	
 0x00A82E70	not started	
-0x00A82E80	not started	
+0x00A82E80	translated	caution state 3 or 4
 0x00A82F60	replaced	Rust std collections / allocators
 0x00A82F70	replaced	Rust std collections / allocators
 0x00A831E0	not started	
@@ -3015,7 +3015,7 @@
 0x00A852E0	not started	
 0x00A85340	translated	
 0x00A85390	not started	
-0x00A85630	not started	
+0x00A85630	translated	search stack top
 0x00A85670	partial	
 0x00A85780	partial	
 0x00A85E40	replaced	Rust std collections / allocators
@@ -3177,12 +3177,12 @@
 0x00A8E7B0	not started	
 0x00A8E7D0	not started	
 0x00A8E7F0	not started	
-0x00A8E810	not started	
-0x00A8E820	not started	
+0x00A8E810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00A8E820	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00A8E830	not started	
-0x00A8E850	not started	
-0x00A8E860	not started	
-0x00A8E870	not started	
+0x00A8E850	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00A8E860	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00A8E870	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00A8E880	not started	
 0x00A8E960	not started	
 0x00A8E9B0	not started	
@@ -3221,7 +3221,7 @@
 0x00A8FAD0	not started	
 0x00A8FB00	not started	
 0x00A8FB10	not started	
-0x00A8FBA0	not started	
+0x00A8FBA0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00A8FE70	not started	
 0x00A90270	replaced	Rust std collections / allocators
 0x00A90280	replaced	Rust std collections / allocators
@@ -3521,10 +3521,10 @@
 0x00AA5E20	replaced	Rust std collections / allocators
 0x00AA5E50	replaced	Rust std collections / allocators
 0x00AA6170	not started	
-0x00AA6870	not started	
+0x00AA6870	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA68C0	not started	
-0x00AA68F0	not started	
-0x00AA6BD0	not started	
+0x00AA68F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AA6BD0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AA7000	not started	
 0x00AA7180	not started	
 0x00AA78A0	not started	
@@ -3537,12 +3537,12 @@
 0x00AA92C0	not started	
 0x00AA94C0	not started	
 0x00AA9D00	not started	
-0x00AABB40	not started	
-0x00AABB50	not started	
-0x00AABB60	not started	
+0x00AABB40	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AABB50	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AABB60	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AABB70	not started	
 0x00AABBA0	not started	
-0x00AABBD0	not started	
+0x00AABBD0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AABBE0	not started	
 0x00AABC10	not started	
 0x00AABC30	not started	
@@ -3553,13 +3553,13 @@
 0x00AAC070	not started	
 0x00AAC1C0	not started	
 0x00AAC1D0	not started	
-0x00AAC690	not started	
-0x00AAC6A0	not started	
-0x00AAC6B0	not started	
-0x00AAC6C0	not started	
-0x00AAC6D0	not started	
-0x00AAC6E0	not started	
-0x00AAC6F0	not started	
+0x00AAC690	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6A0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6B0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6C0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6D0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6E0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAC6F0	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00AAC700	not started	
 0x00AAE1A0	not started	
 0x00AAE1B0	not started	
@@ -3572,9 +3572,9 @@
 0x00AAE650	not started	
 0x00AAE660	not started	
 0x00AAEFD0	not started	
-0x00AAF150	not started	
-0x00AAF200	not started	
-0x00AAF210	not started	
+0x00AAF150	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAF200	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00AAF210	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00AAF310	not started	
 0x00AB41D0	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB41E0	not R-00	class not created in R-00 (other chapters / DLC)
@@ -3584,10 +3584,10 @@
 0x00AB6000	not R-00	class not created in R-00 (other chapters / DLC)
 0x00AB61B0	not started	
 0x00AB66E0	not started	
-0x00AB6820	not started	
+0x00AB6820	replaced	trivial destructor (engine glue: the port has no vtable slot for it)
 0x00AB6990	not started	
 0x00AB6BE0	not started	
-0x00AB6CC0	not started	
+0x00AB6CC0	replaced	trivial destructor (engine glue: the port has no vtable slot for it)
 0x00AB74E0	not started	
 0x00AB7570	not started	
 0x00AB7970	not started	
@@ -4051,10 +4051,10 @@
 0x00B29240	not started	
 0x00B29280	not started	
 0x00B292D0	not started	
-0x00B29300	not started	
-0x00B29310	not started	
-0x00B29320	not started	
-0x00B29330	not started	
+0x00B29300	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B29310	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00B29320	replaced	trivial constant (engine glue: the port has no vtable slot for it)
+0x00B29330	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B29370	not started	
 0x00B29440	translated	enemies
 0x00B295A0	translated	
@@ -4062,12 +4062,12 @@
 0x00B297B0	translated	
 0x00B29880	not started	
 0x00B298A0	not started	
-0x00B29A70	not started	
+0x00B29A70	partial	wait 0xB idle variants; +0x628 / 0x00A82D50 conditions of the rifle idle not
 0x00B29D40	not started	
 0x00B29E20	not started	
-0x00B29FA0	not started	
+0x00B29FA0	translated	combat wait 0xE: stance, +0x920 1..3 s, +0x924 up
 0x00B2A090	not started	
-0x00B2A210	not started	
+0x00B2A210	translated	back strafe 0x12: 3..6 s
 0x00B2A4E0	not started	
 0x00B2A510	not started	
 0x00B2A660	not started	
@@ -4097,15 +4097,15 @@
 0x00B2BA60	not started	
 0x00B2BA90	not started	
 0x00B2BAE0	not started	
-0x00B2BB10	not started	
+0x00B2BB10	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB20	not started	
-0x00B2BB30	not started	
-0x00B2BB40	not started	
-0x00B2BB50	not started	
-0x00B2BB60	not started	
-0x00B2BB70	not started	
-0x00B2BB80	not started	
-0x00B2BB90	not started	
+0x00B2BB30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB60	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB70	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB80	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B2BB90	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BCA0	not started	
 0x00B2BCF0	not started	
 0x00B2BDE0	not started	
@@ -4202,11 +4202,11 @@
 0x00B30330	not started	
 0x00B303B0	not started	
 0x00B30650	not started	
-0x00B308E0	not started	
+0x00B308E0	translated	running slash 0x10009 (0x1F4)
 0x00B309C0	not started	
 0x00B30AB0	not started	
 0x00B30B70	not started	
-0x00B30BF0	not started	
+0x00B30BF0	translated	Em0010MoveArea sphere cast r 0.5 from bone 0
 0x00B30CE0	not started	
 0x00B30D00	not started	
 0x00B30DE0	not started	
@@ -4242,10 +4242,10 @@
 0x00B33820	not started	
 0x00B33940	not started	
 0x00B33C90	not started	
-0x00B33DE0	not started	
+0x00B33DE0	partial	Em0010WallCheck (1 m forward r 0.1, inferred vectors); object kinds +0x1950.. not
 0x00B34080	not started	
 0x00B342F0	not started	
-0x00B34510	not started	
+0x00B34510	translated	probe result: free = no hit
 0x00B345B0	not started	
 0x00B346D0	partial	items (enemy drops)
 0x00B347F0	translated	items (enemy drops)
@@ -4253,7 +4253,7 @@
 0x00B34A80	not started	
 0x00B34B10	not started	
 0x00B34C00	not started	
-0x00B34D00	not started	
+0x00B34D00	translated	soldier class test (0x20010 / 0x20140 / 0x20142 / 0x20144)
 0x00B34D30	not started	
 0x00B34D50	not started	
 0x00B34D70	not started	
@@ -4279,12 +4279,12 @@
 0x00B36D40	not started	
 0x00B36ED0	translated	
 0x00B374D0	not started	
-0x00B37650	not started	
-0x00B377E0	not started	
+0x00B37650	translated	run 0x13: 3..6 s, +0x940 roll (no distance exit)
+0x00B377E0	partial	run-to 0x14: within 1.5 m of the target point; navigation end +0x1718 not
 0x00B37970	not started	
 0x00B37B20	not started	
 0x00B37C80	not started	
-0x00B37D40	not started	
+0x00B37D40	translated	four 3 m move-area probes every 60 frames (Soldier::probe)
 0x00B37F40	not started	
 0x00B380E0	not started	
 0x00B38210	translated	
@@ -4373,7 +4373,7 @@
 0x00B3FB60	not started	
 0x00B3FBA0	not started	
 0x00B3FC40	not started	
-0x00B3FF10	not started	
+0x00B3FF10	partial	target point +0x16C0 = the target (bit 22 taken as set); search / nav branches not
 0x00B403F0	partial	enemies
 0x00B40880	not started	
 0x00B409E0	not started	
@@ -4400,8 +4400,8 @@
 0x00B42C20	not started	
 0x00B42D20	not started	
 0x00B42E90	not started	
-0x00B42FD0	not started	
-0x00B43190	not started	
+0x00B42FD0	translated	strafe 0x10: 2..3 s, 1-in-4 jump slash at the end
+0x00B43190	translated	strafe 0x11
 0x00B43350	not started	
 0x00B433F0	not started	
 0x00B43490	not started	
@@ -4411,10 +4411,10 @@
 0x00B441E0	not started	
 0x00B44350	not started	
 0x00B44550	not started	
-0x00B44640	not started	
-0x00B44850	not started	
-0x00B44B20	not started	
-0x00B44D10	not started	
+0x00B44640	translated	slash 0x10000 / turning slash 0x10005 and follow-ups
+0x00B44850	partial	jump slash 0x10002: root scale sqrt(d2)*0.2222 in 0.2..1.3; 0x10003 / 0x70008 not R-00
+0x00B44B20	translated	combo 0x10004
+0x00B44D10	partial	slash 0x10008 (0x1F8); frame effect 0x00B37F40 not
 0x00B44E80	not started	
 0x00B44FA0	not started	
 0x00B452E0	not started	
@@ -4423,7 +4423,7 @@
 0x00B45960	not started	
 0x00B45AA0	not started	
 0x00B45B20	not started	
-0x00B45C60	not started	
+0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	not started	
 0x00B45FD0	not started	
 0x00B46240	not started	
@@ -4524,7 +4524,7 @@
 0x00B522F0	not started	
 0x00B52690	not started	
 0x00B52750	not started	
-0x00B52800	not started	
+0x00B52800	partial	canAttack: cooldown + sight or 1.5 m, no-jump flag, others attacking; +0xDAE / on-screen inferred
 0x00B529E0	not started	
 0x00B52B60	not started	
 0x00B52C90	not started	
@@ -4533,22 +4533,22 @@
 0x00B530A0	not started	
 0x00B53330	not started	
 0x00B53390	not started	
-0x00B54DB0	not started	
+0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
 0x00B55410	not started	
-0x00B55850	not started	
-0x00B55C60	not started	
-0x00B56070	not started	
-0x00B56420	not started	
-0x00B567C0	not started	
-0x00B56940	not started	
-0x00B56AF0	not started	
-0x00B56C50	not started	
-0x00B56DB0	not started	
-0x00B56FF0	not started	
-0x00B57160	not started	
-0x00B572D0	not started	
-0x00B573E0	not started	
-0x00B574D0	not started	
+0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not
+0x00B55C60	partial	strafe +X think (think_strafe); grenades, comrade slots not
+0x00B56070	partial	back strafe think (think_back); grenades, comrade slots not
+0x00B56420	partial	run think: running slash / jump / combo by +0x940, unseen strafe, blocked (think_run); nav links, jump-downs, +0x1718 not
+0x00B567C0	partial	run-to think: blocked -> strafe; nav links not
+0x00B56940	translated	after-turn attack: 1 in 4 jump slash (+combo < 3 m) within 5 m (turn_attack)
+0x00B56AF0	translated	turn 0x17: <=2 deg, then attack / run-to
+0x00B56C50	partial	turn 0x18 (taken as the mirror of 0x00B56AF0)
+0x00B56DB0	translated	step attack: needs +0xDDC 0x80 / 0x20, none in R-00 (step_attack)
+0x00B56FF0	partial	step 0x1A; step chain +0x1084 not
+0x00B57160	partial	step 0x1B (mirror of 0x1A); step chain not
+0x00B572D0	partial	back step 0x1C (0x256); step chain root 1.2 not
+0x00B573E0	translated	back step 0x1D (0x257)
+0x00B574D0	partial	slash 0x10001: follow-ups + 1-in-4 jump slash; comrade slot 0xA0021 not
 0x00B57760	not started	
 0x00B57C10	not started	
 0x00B57F20	not started	
@@ -4580,16 +4580,16 @@
 0x00B5CA00	not started	
 0x00B5CA10	not started	
 0x00B5CCC0	not started	
-0x00B5D0A0	not started	
-0x00B5D5A0	not started	
-0x00B5D750	not started	
+0x00B5D0A0	partial	blade think by action (0xE, 0x10..0x14)
+0x00B5D5A0	translated	turn around 0x16: root x1.5, <=4 deg, then attack / run / run-to
+0x00B5D750	partial	step 0x19: root x1.5, flag 0 attack, flag 15 end, run after; step chain +0x1084 speed 1.4, grenade line not
 0x00B5D990	not started	
 0x00B5DD90	not started	
 0x00B5E120	not started	
 0x00B5E570	not started	
 0x00B5E9C0	not started	
 0x00B5EDF0	not started	
-0x00B5F130	not started	
+0x00B5F130	partial	think dispatch by weapon (blade only)
 0x00B5F290	not started	
 0x00B60310	not started	
 0x00B60AB0	not started	
@@ -4610,7 +4610,7 @@
 0x00B61730	not started	
 0x00B61760	not started	
 0x00B617C0	not started	
-0x00B61810	not started	
+0x00B61810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B61880	not started	
 0x00B61920	not started	
 0x00B619D0	not started	
@@ -4644,20 +4644,20 @@
 0x00B62C70	not started	
 0x00B62CB0	not started	
 0x00B62D20	not started	
-0x00B62D30	not started	
-0x00B62D40	not started	
-0x00B62D50	not started	
-0x00B62D60	not started	
-0x00B62D70	not started	
-0x00B62D80	not started	
-0x00B62D90	not started	
-0x00B62DA0	not started	
-0x00B62DB0	not started	
-0x00B62DC0	not started	
-0x00B62DD0	not started	
-0x00B62DE0	not started	
-0x00B62DF0	not started	
-0x00B62E00	not started	
+0x00B62D30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D60	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D70	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D80	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62D90	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DA0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DB0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DC0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DD0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DE0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62DF0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
+0x00B62E00	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62E10	not started	
 0x00B62E20	not started	
 0x00B62EB0	not started	
