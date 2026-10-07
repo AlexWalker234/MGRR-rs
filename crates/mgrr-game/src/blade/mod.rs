@@ -14,6 +14,7 @@
 //! Cuts through enemies, the exposed spine and the Zandatsu are
 //! `crate::combat` / `crate::enemy::cut` (subsystem 13).
 
+pub mod debris;
 pub mod objects;
 pub mod physics;
 pub mod pieces;
@@ -26,7 +27,7 @@ use crate::stage::StageInfo;
 use bevy::prelude::*;
 use objects::{world_bounds, Cuttables};
 use physics::PiecePhysics;
-use pieces::{anchors, cut_mesh, cut_push, piece_cap, spawn_piece, CutCommand, Piece, MAX_PIECES, MIN_PIECE_SIZE};
+use pieces::{anchors, cut_mesh_faces, cut_push, piece_cap, spawn_piece, CutCommand, Piece, MAX_PIECES, MIN_PIECE_SIZE};
 use std::collections::HashSet;
 
 /// Cuts requested this tick (player Blade Mode / sword swings).
@@ -72,12 +73,12 @@ pub struct BladeStats {
     pub pieces: usize,
 }
 
-/// `core.dat` `debrisExplodeParameter` unit 0: the debris of a destroyed
-/// object / enemy goes off `waitFrame` 80 + up to `addFrame` 30 frames
-/// after the cut, waiting while Blade Mode runs (`waitZangeki` 1) and at
-/// the world's (slowed) rate (`slowZangeki` 1); further pieces follow every
-/// `selfExplodeInterval` 30 + up to 30 frames. The explosion deals no damage
-/// (the exe's debris explosion is a `DebrisExplode` effect object only).
+/// The wait of a cut stage object's explosion (`CutModel::explosion`).
+/// DEVIATION (*inferred*): the exe registers only enemies' pieces with the
+/// debris manager (`debris`, `0x00A964F0`); how a cut car's `DRInfo`
+/// explosion is timed is not traced. Here unit 0 of
+/// `debrisExplodeParameter` (`Em0030`'s): `waitFrame` 80 + up to `addFrame`
+/// 30 frames, paused in Blade Mode, at the world rate.
 pub const DEBRIS_WAIT: f32 = 80.0;
 pub const DEBRIS_ADD: f32 = 30.0;
 pub const DEBRIS_INTERVAL: f32 = 30.0;
@@ -112,15 +113,18 @@ impl Plugin for BladePlugin {
             .init_resource::<Explosions>()
             .init_resource::<TimeScale>()
             .init_resource::<BladeStats>()
+            .init_resource::<debris::DebrisManager>()
+            .init_resource::<ObjectHits>()
             .add_systems(OnEnter(AppState::InGame), setup_blade)
             .add_systems(
                 FixedUpdate,
-                (apply_cuts, step_pieces, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
+                (apply_cuts, object_damage, step_pieces, debris::debris_tick, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, sword_cuts.in_set(GameSet::Motion).after(crate::player::attach_sword).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, (screen_tone, cut_guide).in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))
-            .add_systems(OnExit(AppState::InGame), |mut commands: Commands, mut q: ResMut<CutQueue>, mut ts: ResMut<TimeScale>| {
+            .add_systems(OnExit(AppState::InGame), |mut commands: Commands, mut q: ResMut<CutQueue>, mut ts: ResMut<TimeScale>, mut dm: ResMut<debris::DebrisManager>| {
                 commands.remove_resource::<Cuttables>();
+                *dm = debris::DebrisManager::default();
                 commands.remove_resource::<PiecePhysics>();
                 q.0.clear();
                 *ts = TimeScale::default();
@@ -181,6 +185,7 @@ fn setup_blade(
         }
     }
     commands.insert_resource(cuttables);
+    commands.insert_resource(debris::load_params(&vfs));
     commands.insert_resource(PiecePhysics::new(&collision));
     *stats = BladeStats::default();
     info!("blade mode: ready ({:.2} s)", t0.elapsed().as_secs_f32());
@@ -196,16 +201,16 @@ pub fn apply_cuts(
     physics: Option<ResMut<PiecePhysics>>,
     mut collision: Option<ResMut<CollisionWorld>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    pieces: Query<(Entity, &Piece)>,
+    pieces: Query<(Entity, &Piece, Option<&debris::DebrisHandle>)>,
     mut vis: Query<&mut Visibility>,
     mut sounds: ResMut<crate::audio::SoundQueue>,
     audio: Option<Res<crate::audio::GameAudio>>,
     clock: Res<GameClock>,
     mut stats: ResMut<BladeStats>,
     mut explosions: ResMut<Explosions>,
-    mut recent: ResMut<RecentCuts>,
-    mut entered: ResMut<CutEntered>,
+    (mut recent, mut entered): (ResMut<RecentCuts>, ResMut<CutEntered>),
     mut swords: ResMut<SwordCuts>,
+    mut fx: Option<ResMut<crate::fx::Effects>>,
 ) {
     let sword_cmds = std::mem::take(&mut swords.0);
     if !queue.0.is_empty() {
@@ -223,15 +228,19 @@ pub fn apply_cuts(
     let mut gone: HashSet<Entity> = HashSet::new();
     for cmd in &cmds {
         let sword = sword_cmds.contains(cmd);
-        let reaches = |b: (Vec3, Vec3)| if sword { cmd.reaches(b) } else { cmd.in_cutter(b) };
+        // Blade Mode's cutter reaches by the cut boxes (`mgrr_cut::cutter`);
+        // a sword swing by its sweep (*inferred*).
+        let reaches = |b: (Vec3, Vec3), boxes: &[mgrr_cut::cutter::Obb]| if sword { cmd.reaches(b) } else { cmd.in_cutter_boxes(boxes) };
         debug!("cut command at tick {}: origin {:.2?} normal {:.2?}, {alive} pieces", clock.tick, cmd.origin, cmd.plane.normal);
         stats.cuts += 1;
         // One hit sound per cut and material (`HIT_OBJECT`, at the first
         // thing cut).
         let mut hit: Option<(&'static str, Vec3)> = None;
         // Placed objects cut for the first time.
-        for inst in cuttables.instances.iter_mut().filter(|i| !i.cut) {
-            if alive + 2 > MAX_PIECES || !reaches(inst.bounds) {
+        for inst in cuttables.instances.iter_mut().filter(|i| !i.cut && !i.work.hidden) {
+            // `CutZanMode` (`0x00A8F780`): only forced requests cut it; Blade
+            // Mode's cutter forces, a sword swing does not (*inferred*).
+            if alive + 2 > MAX_PIECES || (sword && inst.model.param.cut_zan_mode) || !reaches(inst.bounds, &inst.boxes) {
                 continue;
             }
             let (scale, rot, pos) = inst.transform.to_scale_rotation_translation();
@@ -239,8 +248,9 @@ pub fn apply_cuts(
             baked.transform(Mat4::from_scale(scale));
             let cap = piece_cap(&inst.model, &baked);
             let pose = (pos, rot);
-            let Some((above, below)) = cut_mesh(&baked, &cap, pose, &cmd.plane) else { continue };
+            let Some((above, below, faces)) = cut_mesh_faces(&baked, &cap, pose, &cmd.plane) else { continue };
             inst.cut = true;
+            cut_face_effects(fx.as_deref_mut(), &inst.model.id, &faces, cmd.plane.normal);
             stats.objects_cut += 1;
             entered.0 = true;
             if let Ok(mut v) = vis.get_mut(inst.entity) {
@@ -276,17 +286,18 @@ pub fn apply_cuts(
             info!("cut {} (instance {}) at tick {}", inst.model.id, inst.index, clock.tick);
         }
         // Pieces cut again.
-        for (e, p) in &pieces {
+        for (e, p, handle) in &pieces {
             if gone.contains(&e) || alive + 1 > MAX_PIECES {
                 continue;
             }
             let Some(pose) = physics.pose(p.body) else { continue };
             let m = Mat4::from_rotation_translation(pose.1, pose.0);
             let wb = world_bounds(p.bounds, m);
-            if p.ghost || (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !reaches(wb) {
+            if p.ghost || (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !reaches(wb, &[mgrr_cut::cutter::Obb::from_aabb(p.bounds, m)]) {
                 continue;
             }
-            let Some((above, below)) = cut_mesh(&p.mesh, &p.cap, pose, &cmd.plane) else { continue };
+            let Some((above, below, faces)) = cut_mesh_faces(&p.mesh, &p.cap, pose, &cmd.plane) else { continue };
+            cut_face_effects(fx.as_deref_mut(), &p.model.id, &faces, cmd.plane.normal);
             debug!("cut a {} piece (generation {}) at tick {}", p.model.id, p.generation, clock.tick);
             entered.0 = true;
             hit.get_or_insert((p.model.hit_sound(), (wb.0 + wb.1) * 0.5));
@@ -304,8 +315,12 @@ pub fn apply_cuts(
                 let keeps = if k == 0 { lowest_above <= lowest_below } else { lowest_below < lowest_above };
                 let fixed = p.fixed && keeps;
                 let v = if fixed { (Vec3::ZERO, Vec3::ZERO) } else { v };
-                if spawn_piece(&mut commands, &mut meshes, &mut physics, &p.model, half, p.cap.clone(), pose, v, fixed, p.generation + 1).is_some() {
+                if let Some(n) = spawn_piece(&mut commands, &mut meshes, &mut physics, &p.model, half, p.cap.clone(), pose, v, fixed, p.generation + 1) {
                     alive += 1;
+                    // A debris cut again stays its owner's (*inferred*).
+                    if let Some(h) = handle {
+                        commands.entity(n).insert(h.clone());
+                    }
                 }
             }
         }
@@ -319,12 +334,16 @@ pub fn apply_cuts(
 
 /// Fixed step: Raiden's capsule, one step of the piece world at the world
 /// time scale, piece transforms.
+#[allow(clippy::too_many_arguments)]
 fn step_pieces(
     physics: Option<ResMut<PiecePhysics>>,
     time: Res<TimeScale>,
     status: Res<PlayerStatus>,
     mut pieces: Query<(Entity, &mut Piece, &mut Transform)>,
     mut commands: Commands,
+    children: Query<&Children>,
+    mut draws: Query<&mut MeshMaterial3d<crate::render::material::D3dMaterial>>,
+    mut materials: ResMut<Assets<crate::render::material::D3dMaterial>>,
 ) {
     let Some(mut physics) = physics else { return };
     if pieces.is_empty() && !physics.has_extra() {
@@ -344,12 +363,130 @@ fn step_pieces(
                 physics.disable_collisions(p.body);
             }
         }
-        if pos.y < -200.0 || (!p.fixed && p.age > pieces::DEBRIS_LIFE) {
+        if pos.y < -200.0 || (!p.fixed && p.age > p.life) {
             physics.remove_piece(p.body);
             commands.entity(e).despawn();
             continue;
         }
+        // The fade (`0x005DDA00`): the mesh alpha into `prefogcolor_enhance.w`
+        // of the piece's own blended copies of its materials.
+        let alpha = p.alpha();
+        if alpha < 1.0 {
+            if p.fading.is_empty() {
+                for c in children.get(e).into_iter().flatten() {
+                    let Ok(mut d) = draws.get_mut(*c) else { continue };
+                    let Some(mut m) = materials.get(&d.0).cloned() else { continue };
+                    m.state.alpha = AlphaMode::Blend;
+                    let h = materials.add(m);
+                    d.0 = h.clone();
+                    p.fading.push(h);
+                }
+            }
+            for h in &p.fading {
+                if let Some(mut m) = materials.get_mut(h) {
+                    m.ps[pieces::PREFOG_ENHANCE].w = alpha;
+                }
+            }
+        }
         *t = Transform::from_translation(pos).with_rotation(rot);
+    }
+}
+
+/// A hit on stage objects for their `DRInfo` (`0x0092B680` reads the hits
+/// of the current level's bodies): every uncut object whose cut boxes the
+/// sphere touches takes `damage`. Sources push here; R-00's own sources
+/// (the sword's hit records on stage bodies, explosions) are not wired.
+#[derive(Debug, Clone, Copy)]
+pub struct ObjectHit {
+    pub at: Vec3,
+    pub radius: f32,
+    pub damage: f32,
+}
+
+#[derive(Resource, Default)]
+pub struct ObjectHits(pub Vec<ObjectHit>);
+
+/// Fixed step: the stage objects' `DRInfo` works (`0x0092B680` damage,
+/// `0x0092BCD0` update): level effects / sounds, hidden and deleted objects.
+#[allow(clippy::too_many_arguments)]
+fn object_damage(
+    mut hits: ResMut<ObjectHits>,
+    cuttables: Option<ResMut<Cuttables>>,
+    time: Res<TimeScale>,
+    vfs: Res<GameVfs>,
+    mut fx: Option<ResMut<crate::fx::Effects>>,
+    mut sounds: ResMut<crate::audio::SoundQueue>,
+    audio: Option<Res<crate::audio::GameAudio>>,
+    mut vis: Query<&mut Visibility>,
+    mut collision: Option<ResMut<CollisionWorld>>,
+    mut physics: Option<ResMut<PiecePhysics>>,
+    clock: Res<GameClock>,
+) {
+    let hits = std::mem::take(&mut hits.0);
+    let Some(mut cuttables) = cuttables else { return };
+    let rand = (clock.tick.wrapping_mul(2_654_435_761) >> 7) as u32;
+    for inst in cuttables.instances.iter_mut().filter(|i| !i.cut && !i.work.deleted) {
+        let mut events = Vec::new();
+        for h in &hits {
+            let c = mgrr_cut::cutter::Cutter::new(h.at, Vec3::Y, h.radius);
+            if inst.boxes.iter().any(|b| c.touches(b)) {
+                inst.work.damage(h.damage, rand, &mut events);
+            }
+        }
+        inst.work.update(time.world, rand, &mut events);
+        let centre = (inst.bounds.0 + inst.bounds.1) * 0.5;
+        for ev in events {
+            match ev {
+                objects::DamageEvent::Broke { level, effect, sound } => {
+                    info!("{} (instance {}) broke level {level} at tick {}", inst.model.id, inst.index, clock.tick);
+                    let id = inst.model.id.to_ascii_lowercase();
+                    if let (Some(est), Some(fx)) = (effect, fx.as_mut()) {
+                        if let Ok(Some(pack)) = fx.lib.add_dat(&vfs, &format!("{}/{id}.dat", &id[..2.min(id.len())])) {
+                            fx.spawn(pack, est, Mat4::from_translation(centre));
+                        }
+                    }
+                    if let Some(se) = sound {
+                        if let Some(a) = audio.as_ref() {
+                            a.lock().set_position(BREAK_OBJECT, centre);
+                        }
+                        sounds.post(&se, BREAK_OBJECT, clock.seconds());
+                    }
+                }
+                objects::DamageEvent::Hidden | objects::DamageEvent::Deleted => {
+                    if let Ok(mut v) = vis.get_mut(inst.entity) {
+                        *v = Visibility::Hidden;
+                    }
+                    if let Some(c) = collision.as_mut() {
+                        c.disable_instance(inst.index);
+                    }
+                    if let Some(p) = physics.as_mut() {
+                        p.remove_object(inst.index);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `0x00A1C790` → `ModelCutCtrl_callCutFaceEffect` `0x00A1C5B0`: each piece's
+/// cut faces get a hit-effect request (`0x009F26B0`: the record reset by
+/// `0x009DBCF0`, so `EffectAttr` call 0, flag 0x100, the face's point and
+/// normal, the object's id). Both pieces have the face, looking opposite
+/// ways. DEVIATION (*inferred*): the face's attribute (`+0x64`) and value
+/// (`+0x60`, tested against the entry's minimum) are not traced; the call
+/// is looked up by the object only (`AttrTable::object`), core effects only,
+/// oriented with +Y along the face normal.
+fn cut_face_effects(fx: Option<&mut crate::fx::Effects>, object: &str, faces: &[mgrr_cut::CutFace], normal: Vec3) {
+    let Some(fx) = fx else { return };
+    let Some(attrs) = fx.attrs.clone() else { return };
+    let Some((data, est)) = attrs.object(0, object) else { return };
+    if data != "core" {
+        return;
+    }
+    for f in faces {
+        for n in [-normal, normal] {
+            fx.spawn(mgrr_fx::CORE_PACK, est, Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Y, n), f.point));
+        }
     }
 }
 

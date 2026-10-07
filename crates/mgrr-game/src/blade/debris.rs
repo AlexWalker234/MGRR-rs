@@ -1,0 +1,440 @@
+//! The debris manager (`docs/blademode.md` "The debris manager"): what
+//! happens to an enemy's cut pieces after the cut.
+//!
+//! The exe keeps 12 owner slots (0xB0 bytes) of `DebrisHandleList` nodes
+//! (0x28 bytes). A cut enemy registers itself and its pieces under its
+//! owner id (`0x00942E00` / `0x00941A90`; stage objects' pieces are not
+//! registered: `0x00A964F0` adds only enemy-body sources). The first handle
+//! sets the slot up: the class's `DebrisExplodeParameter` unit
+//! (`0x0093E4F0`), the wait timer `waitFrame`; later handles add `addFrame`
+//! up to `waitFrame`.
+//!
+//! * Blade Mode's end (`0x009408B0`, from Zangeki execute `0x00BD2570`):
+//!   every piece of every slot — a slot without parameters, or with
+//!   `selfExplode` 0, explodes its pieces at once (`0x005D9490`); else a
+//!   piece of at most `weightThreshold` mass gets a 5 s life (it fades
+//!   out), a heavier one is queued to explode, each with an order number
+//!   and a delay of `selfExplodeInterval` + rand × `selfExplodeAddInterval`
+//!   frames.
+//! * Each frame (`0x00943400`): a slot with parameters counts its wait down
+//!   (1 a frame; in Blade Mode at the world rate, held while `waitZangeki`)
+//!   and then queues its pieces the same way (`0x0093F4B0`, *inferred*: its
+//!   caller is in a block Ghidra drops from `0x00941F50`); the queued piece
+//!   with the lowest order counts its delay down and explodes at 0
+//!   (`0x00941F50` / `0x009423C0`, the explosion `0x0093EFC0`) and is
+//!   deleted; with `selfExplode`, unqueued heavy pieces farther than
+//!   `searchRange` from the slot's centre are queued too (`0x0093EB30`).
+//!   A slot without parameters (`0x0093ED00`) deletes its pieces 60 frames
+//!   after the cut, outside Blade Mode (the exe also requires the enemy's
+//!   own handle in the slot, *inferred* present).
+//!
+//! The parameters (`core.dat` `debrisExplodeParameter.bxm`, `0x00943B10`)
+//! are 22 units; the manager loads one resource per class of the list at
+//! `0x018865B8` (`0x00943DC0`) and picks a class's unit by its index in that
+//! list (`0x00943E80`) — R-00's soldiers (`Em0010`) are not in it, so their
+//! pieces explode when Blade Mode ends.
+//!
+//! DEVIATION (*inferred*): the explosion is the hit-effect request kind
+//! 0x400 on the piece (`0x009EC4B0`, call 0 of `EffectAttr` on the class)
+//! plus the class's notice (`0x00C206D0` vfunc +8); drawn here as core 131
+//! with `em0010_se_dmg_spark_explosion` (the soldier's vanish burst). The
+//! piece masses come from Rapier (density 400, *inferred*).
+
+use super::pieces::Piece;
+use super::physics::PiecePhysics;
+use super::TimeScale;
+use crate::game::{GameClock, GameVfs};
+use crate::player::PlayerStatus;
+use bevy::prelude::*;
+use mgrr_formats::bxm::Bxm;
+use mgrr_formats::dat::Dat;
+
+/// The classes with a `DebrisExplodeParameter` resource, in the order of
+/// the list at `0x018865B8` (unit k = class k).
+pub const DEBRIS_CLASSES: [&str; 22] = [
+    "Em0030", "Em0033", "Em0035", "Em0060", "Em0070", "Em0071", "Em0100", "Em0180", "Em0181", "Em0182", "Em0190", "Em0220", "Bm0226", "em0120", "bm0301", "bm030e", "bm030f", "bm00ed", "bm0171",
+    "bm00ee", "bm00e6", "bm00e7",
+];
+
+/// Slots of the manager.
+pub const SLOTS: usize = 12;
+/// Life given to light pieces at Blade Mode's end (`0x005D84F0(5.0)`).
+pub const LIGHT_LIFE: f32 = 5.0;
+/// Frames before a slot without parameters deletes its pieces (`0x0093ED00`).
+pub const NO_PARAM_FRAMES: f32 = 60.0;
+/// The burst drawn for an explosion (DEVIATION, see the module docs).
+pub const EXPLOSION_EST: u32 = 131;
+pub const EXPLOSION_SE: &str = "em0010_se_dmg_spark_explosion";
+
+/// One `DebrisExplodeParameter` unit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DebrisUnit {
+    pub wait_frame: f32,
+    pub add_frame: f32,
+    pub slow_zangeki: bool,
+    pub wait_zangeki: bool,
+    pub search_range: f32,
+    pub self_explode: bool,
+    pub weight_threshold: f32,
+    pub interval: f32,
+    pub add_interval: f32,
+}
+
+/// `core.dat` `debrisExplodeParameter.bxm` (`0x00944030` / `0x00943B10`).
+#[derive(Resource, Debug, Clone, Default)]
+pub struct DebrisParams {
+    pub units: Vec<(i32, DebrisUnit)>,
+}
+
+impl DebrisParams {
+    pub fn parse(bytes: &[u8]) -> Option<DebrisParams> {
+        let bxm = Bxm::parse(bytes).ok()?;
+        let root = bxm.root.find("debrisExplodeParameter")?;
+        let mut units = Vec::new();
+        for u in root.children_named("unit") {
+            let f = |n: &str| u.child_text(n).and_then(|s| s.trim().parse::<f32>().ok()).unwrap_or(0.0);
+            let id = u.child_text("id").and_then(|s| s.trim().parse().ok()).unwrap_or(-1);
+            units.push((
+                id,
+                DebrisUnit {
+                    wait_frame: f("waitFrame"),
+                    add_frame: f("addFrame"),
+                    slow_zangeki: f("slowZangeki") != 0.0,
+                    wait_zangeki: f("waitZangeki") != 0.0,
+                    search_range: f("searchRange"),
+                    self_explode: f("selfExplode") != 0.0,
+                    weight_threshold: f("weightThreshold"),
+                    interval: f("selfExplodeInterval"),
+                    add_interval: f("selfExplodeAddInterval"),
+                },
+            ));
+        }
+        Some(DebrisParams { units })
+    }
+
+    /// The unit of a class (`0x00943E80` → `0x00944300`: the unit with that
+    /// id, else the first), `None` for classes without a resource.
+    pub fn for_class(&self, class: &str) -> Option<DebrisUnit> {
+        let k = DEBRIS_CLASSES.iter().position(|c| c.eq_ignore_ascii_case(class))? as i32;
+        self.units.iter().find(|(id, _)| *id == k).or(self.units.first()).map(|(_, u)| *u)
+    }
+}
+
+/// A piece the debris manager owns: its enemy (the owner id) and class.
+#[derive(Component, Debug, Clone, PartialEq)]
+pub struct DebrisHandle {
+    pub owner: u64,
+    pub class: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Handle {
+    entity: Entity,
+    /// Queued (`+8`).
+    queued: bool,
+    /// Done (`+0x14`): a light piece left to its life, or exploded.
+    done: bool,
+    /// Queued to explode (`+0x18`).
+    heavy: bool,
+    order: i32,
+    /// Frames (`+0xC`).
+    delay: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Slot {
+    owner: u64,
+    params: Option<DebrisUnit>,
+    /// The wait (`+0x18`).
+    wait: f32,
+    triggered: bool,
+    order: i32,
+    /// `0x0093ED00`'s frame counter.
+    idle: f32,
+    centre: Vec3,
+    handles: Vec<Handle>,
+}
+
+/// What the manager does to a piece this frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum DebrisAction {
+    Explode(Entity),
+    /// Light piece: its remaining life (seconds).
+    Life(Entity, f32),
+    Delete(Entity),
+}
+
+/// The 12 slots (`DebrisHandleList`).
+#[derive(Resource, Debug, Default)]
+pub struct DebrisManager {
+    slots: Vec<Slot>,
+    seed: u32,
+}
+
+impl DebrisManager {
+    fn rand(&mut self) -> f32 {
+        self.seed = self.seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        ((self.seed >> 8) & 0xFFFF) as f32 / 65_535.0
+    }
+
+    /// `0x00942E00` / `0x00941A90`: a piece of `owner`; false when the 12
+    /// slots are taken.
+    pub fn add(&mut self, owner: u64, params: Option<DebrisUnit>, entity: Entity) -> bool {
+        let slot = match self.slots.iter().position(|s| s.owner == owner) {
+            Some(i) => i,
+            None if self.slots.len() < SLOTS => {
+                let wait = params.map_or(0.0, |p| p.wait_frame);
+                self.slots.push(Slot { owner, params, wait, triggered: false, order: -1, idle: 0.0, centre: Vec3::ZERO, handles: Vec::new() });
+                self.slots.len() - 1
+            }
+            None => {
+                warn!("DebrisHandleList:addHandle() no blank, failure.");
+                return false;
+            }
+        };
+        let s = &mut self.slots[slot];
+        if !s.handles.is_empty() {
+            if let Some(p) = s.params {
+                s.wait = (s.wait + p.add_frame).min(p.wait_frame);
+            }
+        }
+        s.handles.push(Handle { entity, queued: false, done: false, heavy: false, order: 0, delay: 0.0 });
+        true
+    }
+
+    /// Queues a slot's pieces (`0x009408B0` per slot, `0x0093F4B0`): without
+    /// parameters or `selfExplode` they explode now.
+    fn queue_slot(&mut self, k: usize, mass: &dyn Fn(Entity) -> f32, out: &mut Vec<DebrisAction>) {
+        let params = self.slots[k].params;
+        let rands: Vec<f32> = (0..self.slots[k].handles.len()).map(|_| self.rand()).collect();
+        let s = &mut self.slots[k];
+        for (h, r) in s.handles.iter_mut().zip(rands) {
+            if h.done {
+                continue;
+            }
+            match params.filter(|p| p.self_explode) {
+                None => {
+                    h.done = true;
+                    out.push(DebrisAction::Explode(h.entity));
+                }
+                Some(p) => {
+                    if h.queued {
+                        continue;
+                    }
+                    h.queued = true;
+                    s.order += 1;
+                    h.order = s.order;
+                    h.delay = r * p.add_interval + p.interval;
+                    if mass(h.entity) <= p.weight_threshold {
+                        h.done = true;
+                        out.push(DebrisAction::Life(h.entity, LIGHT_LIFE));
+                    } else {
+                        h.heavy = true;
+                    }
+                }
+            }
+        }
+    }
+
+    /// `0x009408B0`: Blade Mode ended.
+    pub fn blade_end(&mut self, mass: &dyn Fn(Entity) -> f32) -> Vec<DebrisAction> {
+        let mut out = Vec::new();
+        for k in 0..self.slots.len() {
+            self.queue_slot(k, mass, &mut out);
+        }
+        out
+    }
+
+    /// `0x00943400`, one frame. `in_blade`: Raiden in Blade Mode; `rate`:
+    /// the world's time rate; `alive` / `pos` / `mass` describe the pieces.
+    pub fn update(&mut self, in_blade: bool, rate: f32, alive: &dyn Fn(Entity) -> bool, pos: &dyn Fn(Entity) -> Option<Vec3>, mass: &dyn Fn(Entity) -> f32) -> Vec<DebrisAction> {
+        let mut out = Vec::new();
+        // `0x00941E50`: drop handles of pieces gone, free empty slots.
+        for s in &mut self.slots {
+            s.handles.retain(|h| alive(h.entity));
+        }
+        self.slots.retain(|s| !s.handles.is_empty());
+        for k in 0..self.slots.len() {
+            let Some(p) = self.slots[k].params else {
+                // `0x0093ED00`.
+                let s = &mut self.slots[k];
+                if in_blade {
+                    continue;
+                }
+                s.idle += 1.0;
+                if s.idle > NO_PARAM_FRAMES {
+                    out.extend(s.handles.iter().map(|h| DebrisAction::Delete(h.entity)));
+                    s.handles.clear();
+                }
+                continue;
+            };
+            // `0x009422F0`: the centre of the pieces near the old centre.
+            {
+                let s = &mut self.slots[k];
+                let near: Vec<Vec3> = s.handles.iter().filter(|h| !h.queued).filter_map(|h| pos(h.entity)).filter(|q| s.centre == Vec3::ZERO || q.distance(s.centre) <= p.search_range).collect();
+                if !near.is_empty() {
+                    s.centre = near.iter().sum::<Vec3>() / near.len() as f32;
+                }
+            }
+            // The step of a wait or a delay (`0x00941F50`): 1 a frame, the
+            // world rate in Blade Mode; held at 1 while `waitZangeki`.
+            let step = |t: &mut f32| {
+                if in_blade {
+                    *t -= rate;
+                    if p.wait_zangeki && *t < 0.0 {
+                        *t = 1.0;
+                    }
+                } else {
+                    *t -= 1.0;
+                }
+            };
+            if !self.slots[k].triggered {
+                step(&mut self.slots[k].wait);
+                if self.slots[k].wait < 0.0 {
+                    self.slots[k].triggered = true;
+                    self.queue_slot(k, mass, &mut out);
+                }
+            }
+            // `0x0093EB30`: far heavy pieces join the queue.
+            if p.self_explode {
+                let rands: Vec<f32> = (0..self.slots[k].handles.len()).map(|_| self.rand()).collect();
+                let s = &mut self.slots[k];
+                let centre = s.centre;
+                for (h, r) in s.handles.iter_mut().zip(rands) {
+                    if !h.queued && !h.done && pos(h.entity).is_some_and(|q| q.distance(centre) > p.search_range) && mass(h.entity) > p.weight_threshold {
+                        h.queued = true;
+                        h.heavy = true;
+                        s.order += 1;
+                        h.order = s.order;
+                        h.delay = r * p.add_interval + p.interval;
+                    }
+                }
+            }
+            // `0x009423C0`: the first queued heavy piece explodes after its delay.
+            let s = &mut self.slots[k];
+            if let Some(h) = s.handles.iter_mut().filter(|h| h.queued && h.heavy && !h.done).min_by_key(|h| h.order) {
+                step(&mut h.delay);
+                if h.delay < 0.0 {
+                    h.done = true;
+                    out.push(DebrisAction::Explode(h.entity));
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Loads the parameters.
+pub fn load_params(vfs: &GameVfs) -> DebrisParams {
+    let p = vfs.read("core.dat").ok().and_then(|b| Dat::parse(&b).ok().and_then(|d| d.get("debrisExplodeParameter.bxm").and_then(DebrisParams::parse)));
+    if p.is_none() {
+        warn!("debrisExplodeParameter.bxm not read");
+    }
+    p.unwrap_or_default()
+}
+
+/// Fixed step: registers new pieces, Blade Mode's end, the slots' frame.
+#[allow(clippy::too_many_arguments)]
+pub fn debris_tick(
+    mut commands: Commands,
+    mut manager: ResMut<DebrisManager>,
+    params: Option<Res<DebrisParams>>,
+    added: Query<(Entity, &DebrisHandle), Added<DebrisHandle>>,
+    mut pieces: Query<(&mut Piece, &Transform)>,
+    status: Res<PlayerStatus>,
+    time: Res<TimeScale>,
+    mut physics: Option<ResMut<PiecePhysics>>,
+    mut fx: Option<ResMut<crate::fx::Effects>>,
+    mut sounds: ResMut<crate::audio::SoundQueue>,
+    audio: Option<Res<crate::audio::GameAudio>>,
+    clock: Res<GameClock>,
+    mut was_blade: Local<bool>,
+) {
+    for (e, h) in &added {
+        let unit = params.as_ref().and_then(|p| p.for_class(&h.class));
+        manager.add(h.owner, unit, e);
+    }
+    let in_blade = status.blade.is_some();
+    let mass = |e: Entity| pieces.get(e).ok().and_then(|(p, _)| physics.as_ref().map(|ph| ph.mass(p.body))).unwrap_or(0.0);
+    let mut actions = Vec::new();
+    if *was_blade && !in_blade {
+        actions = manager.blade_end(&mass);
+    }
+    *was_blade = in_blade;
+    let alive = |e: Entity| pieces.contains(e);
+    let pos = |e: Entity| pieces.get(e).ok().map(|(p, t)| t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5));
+    actions.extend(manager.update(in_blade, time.world, &alive, &pos, &mass));
+    for a in actions {
+        match a {
+            DebrisAction::Life(e, life) => {
+                if let Ok((mut p, _)) = pieces.get_mut(e) {
+                    p.set_life(life);
+                }
+            }
+            DebrisAction::Explode(e) | DebrisAction::Delete(e) => {
+                let Ok((p, t)) = pieces.get(e) else { continue };
+                if matches!(a, DebrisAction::Explode(_)) {
+                    let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
+                    if let Some(fx) = fx.as_mut() {
+                        fx.spawn(mgrr_fx::CORE_PACK, EXPLOSION_EST, Mat4::from_translation(centre));
+                    }
+                    if let Some(a) = audio.as_ref() {
+                        a.lock().set_position(super::BREAK_OBJECT, centre);
+                    }
+                    sounds.post(EXPLOSION_SE, super::BREAK_OBJECT, clock.seconds());
+                }
+                if let Some(ph) = physics.as_mut() {
+                    ph.remove_piece(p.body);
+                }
+                commands.entity(e).despawn();
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unit() -> DebrisUnit {
+        DebrisUnit { wait_frame: 80.0, add_frame: 30.0, slow_zangeki: true, wait_zangeki: true, search_range: 10.0, self_explode: true, weight_threshold: 1.0, interval: 30.0, add_interval: 30.0 }
+    }
+
+    #[test]
+    fn soldiers_have_no_parameters_and_explode_at_blade_end() {
+        let p = DebrisParams { units: vec![(0, unit())] };
+        assert!(p.for_class("em0010").is_none());
+        assert!(p.for_class("em0030").is_some());
+        let mut m = DebrisManager::default();
+        let (a, b) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2));
+        m.add(7, None, a);
+        m.add(7, None, b);
+        // In Blade Mode nothing happens.
+        let none = m.update(true, 0.4, &|_| true, &|_| Some(Vec3::ZERO), &|_| 5.0);
+        assert!(none.is_empty());
+        let out = m.blade_end(&|_| 5.0);
+        assert_eq!(out, vec![DebrisAction::Explode(a), DebrisAction::Explode(b)]);
+    }
+
+    #[test]
+    fn parameters_queue_heavy_pieces_in_order() {
+        let mut m = DebrisManager::default();
+        let (a, b, c) = (Entity::from_bits(1 << 32 | 1), Entity::from_bits(1 << 32 | 2), Entity::from_bits(1 << 32 | 3));
+        for e in [a, b, c] {
+            m.add(3, Some(unit()), e);
+        }
+        let mass = |e: Entity| if e == b { 0.5 } else { 5.0 };
+        let out = m.blade_end(&mass);
+        // The light piece gets 5 s; the heavy ones wait for their delays.
+        assert_eq!(out, vec![DebrisAction::Life(b, LIGHT_LIFE)]);
+        let mut exploded = Vec::new();
+        for _ in 0..200 {
+            for x in m.update(false, 1.0, &|_| true, &|_| Some(Vec3::ZERO), &mass) {
+                if let DebrisAction::Explode(e) = x {
+                    exploded.push(e);
+                }
+            }
+        }
+        assert_eq!(exploded, vec![a, c]);
+    }
+}

@@ -511,30 +511,30 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00BFDBD0` | event `0x24` execute | partial | Blade Mode while `Et000d` lives and its `+0x87C` is 0; then the slow off and `0xB` at priority 100 (`boss::arm_window` → `end_event_blade`). Its aim `0x00BCF3E0` (±30° around the camera) and the camera calls not |
 | `0x00BB4A90` | event `0x24` set-up | partial | the context's target = `Et000d` (`0x01D61AB8`); the camera (`0x008E5C50(0x1F)`) not |
 | `0x005CEA30` | `Et000d` action 0x1E | partial | motion `9051`; waits for its end while Raiden (kind 8) holds LT, else on at once; then 15 frames (`0x005CBEF0`), then action 0x37 (`+0x87C` = 1) (`boss::EtCam`). Its camera placement not |
-| `0x00546E40` | camera call wrapper | not started | `0x00E36AC0` on the game camera; not ported |
+| `0x00546E40` | camera call wrapper | documented | `0x00E36AC0` on the game camera; not ported |
 | `0x00546F50` | stops the `+0xDD0` effect slot | partial | fade 10; RAY's effects end with its actions here |
 | `0x00547010` | handle set | translated | Rust reference |
-| `0x005470E0` | hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` | not started | not ported |
-| `0x00547120` | position hook keeping `+0x1D50` / `+0x1D60` | not started | the tail points) in step (not ported |
+| `0x005470E0` | hit hook: the record, flag `0x1000000` while `+0x7D8 +0x810` | documented | not ported |
+| `0x00547120` | position hook keeping `+0x1D50` / `+0x1D60` | documented | the tail points) in step (not ported |
 | `0x00547170` | position hook | partial | as `0x00547120` |
 | `0x005471F0` | move hook | partial | as `0x00547120` |
 | `0x00547240` | empty vtable slot | translated | returns 0 |
-| `0x00547350` | damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 | not started | not ported |
+| `0x00547350` | damage kinds 0x12..0x14 taken only while `0x00AC82F0` is 0 | documented | not ported |
 | `0x00547380` | vtable slot | translated | returns −1 |
 | `0x00547390` | handle reset / set | translated | Rust reference |
 | `0x00547550` | the roof's 13-entry cycle | translated | `+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2` |
-| `0x00547760` | action 10: unit `0x51`, then action 0 with `+0x20E8` = z | not started | not ported |
-| `0x00547800` | action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end | not started | not ported |
-| `0x00547930` | a point in `NEWTOWER`'s | not started | `0xF0015`) frame (the tower; not ported |
-| `0x00547990` | a point in `NEWTOWER`'s bone 1 frame | not started | the tower; not ported |
-| `0x00547BD0` | sends RAY's distance to Raiden | not started | `0x00B74960`; not ported |
+| `0x00547760` | action 10: unit `0x51`, then action 0 with `+0x20E8` = z | documented | not ported |
+| `0x00547800` | action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end | documented | not ported |
+| `0x00547930` | a point in `NEWTOWER`'s | documented | `0xF0015`) frame (the tower; not ported |
+| `0x00547990` | a point in `NEWTOWER`'s bone 1 frame | documented | the tower; not ported |
+| `0x00547BD0` | sends RAY's distance to Raiden | documented | `0x00B74960`; not ported |
 | `0x00547EF0` | action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 | partial | 0xF in `Ray::run_pods` |
-| `0x00547F50` | the lock-on point: bone 6 − 1 m | not started | ≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported |
-| `0x005483F0` | starts stream 2 | not started | `+0x2268` = 2, `+0x2278` = 3) (not ported |
-| `0x00548420` | `NEWTOWER` | not started | `0xF0018`) tilt camera from Raiden's height (not ported |
-| `0x00548500` | clears the three head-pool slots and their effects | not started | not ported |
-| `0x00548550` | any head-pool slot both set and hit | not started | not ported |
-| `0x005486C0` | the `+0x2100` effect timer: ends the `+0xDD0` slot | not started | not ported |
+| `0x00547F50` | the lock-on point: bone 6 − 1 m | documented | ≥ a floor), per action (6 / 7 / 0xC: + 1 m; 8 / 9: bone 0x13; the tower) (not ported |
+| `0x005483F0` | starts stream 2 | documented | `+0x2268` = 2, `+0x2278` = 3) (not ported |
+| `0x00548420` | `NEWTOWER` | documented | `0xF0018`) tilt camera from Raiden's height (not ported |
+| `0x00548500` | clears the three head-pool slots and their effects | documented | not ported |
+| `0x00548550` | any head-pool slot both set and hit | documented | not ported |
+| `0x005486C0` | the `+0x2100` effect timer: ends the `+0xDD0` slot | documented | not ported |
 | `0x00548790` | action 0x16's think: none | translated | gets Raiden |
 | `0x005487B0` | target-lost callback | partial | vtable `+0x388` |
 | `0x00549240` | empty vtable slot | translated |  |
@@ -546,40 +546,40 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x0054A1F0` | bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` | partial | the pod bullets, `boss::mod` |
 | `0x0054A310` | action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out | partial | not |
 | `0x0054A4F0` | action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` | partial | `R2_WAIT` plays its unit; the z step not |
-| `0x0054A8E0` | action 0x10 | not started | tower): unit `0x3F` on `NEWTOWER` (not ported |
-| `0x0054A9A0` | action 0x11 | not started | tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported |
-| `0x0054ADC0` | the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` | not started | not ported |
-| `0x0054AE90` | head-pool slot state 0 | not started | not ported |
-| `0x0054AF10` | head-pool slot state 2: 15 frames | not started | not ported |
-| `0x0054B090` | action 0xC: the head hit | not started | not ported |
-| `0x0054C680` | action 0x15: unit `0x47`, an effect at its frames | not started | not ported |
-| `0x0054C820` | hit relay to the parts | not started | `core_se_impact_kick` for flag `0x20000000`) (not ported |
-| `0x0054C910` | arms a head-pool slot at a point | not started | not ported |
+| `0x0054A8E0` | action 0x10 | documented | tower): unit `0x3F` on `NEWTOWER` (not ported |
+| `0x0054A9A0` | action 0x11 | documented | tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported |
+| `0x0054ADC0` | the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` | documented | not ported |
+| `0x0054AE90` | head-pool slot state 0 | documented | not ported |
+| `0x0054AF10` | head-pool slot state 2: 15 frames | documented | not ported |
+| `0x0054B090` | action 0xC: the head hit | documented | not ported |
+| `0x0054C680` | action 0x15: unit `0x47`, an effect at its frames | documented | not ported |
+| `0x0054C820` | hit relay to the parts | documented | `core_se_impact_kick` for flag `0x20000000`) (not ported |
+| `0x0054C910` | arms a head-pool slot at a point | documented | not ported |
 | `0x0054D190` | `Em020a` startup: hit points, hit bodies | partial | `Ray::new` roof body); the parts' collisions, cameras and objects not |
 | `0x0054FF60` | action 1, the move | partial | `ray::execute2` `R2_MOVE` |
-| `0x005502E0` | action 3 | not started | not ported; not in the think's cycle |
+| `0x005502E0` | action 3 | documented | not ported; not in the think's cycle |
 | `0x005509C0` | action 4, the missiles | partial | `ray::execute2` `R2_MISSILES` |
 | `0x00551070` | action 0xB: unit `0x2F`, phase event 2 at its start and end | partial | `R2_STAGGER`; the effects not |
-| `0x005511C0` | actions 0x12 / 0x13 | not started | tower; not ported |
-| `0x005515F0` | action 0x14 | not started | tower; not ported |
-| `0x00551900` | the layer unit `0x58` by `+0xE88` / flag 0x35, the `+0x1630` meshes | not started | not ported |
-| `0x00551B80` | event camera call | not started | `0x20200`) (not ported |
-| `0x00551BF0` | event camera call at a point | not started | `0x20200`) (not ported |
+| `0x005511C0` | actions 0x12 / 0x13 | documented | tower; not ported |
+| `0x005515F0` | action 0x14 | documented | tower; not ported |
+| `0x00551900` | the layer unit `0x58` by `+0xE88` / flag 0x35, the `+0x1630` meshes | documented | not ported |
+| `0x00551B80` | event camera call | documented | `0x20200`) (not ported |
+| `0x00551BF0` | event camera call at a point | documented | `0x20200`) (not ported |
 | `0x00551D10` | stream 1 | partial | `+0x2268` = 1): the shoulder missiles (`R2_STREAM`, not started by the think |
-| `0x00552BE0` | stream 2 | not started | `+0x2268` = 2) along `NEWTOWER` (not ported |
-| `0x005549F0` | head-pool slot state 1 | not started | not ported |
-| `0x00554D40` | action 0x19: the head down | not started | `head_down` / `in_head_down`) (not ported |
+| `0x00552BE0` | stream 2 | documented | `+0x2268` = 2) along `NEWTOWER` (not ported |
+| `0x005549F0` | head-pool slot state 1 | documented | not ported |
+| `0x00554D40` | action 0x19: the head down | documented | `head_down` / `in_head_down`) (not ported |
 | `0x005552E0` | action 5, the laser | partial | `ray::execute2` `R2_LASER` |
-| `0x00557E00` | `em0200_ray` effect / object set-up for the head | not started | not ported |
-| `0x00558280` | removes every object of a type | not started | the arm QTE's `0x20208`; not ported |
-| `0x00558300` | action 0x19's think | not started | not ported |
-| `0x00558760` | head-pool helper | not started | not ported |
-| `0x00558D10` | the three head-pool slots' update by state | not started | not ported |
+| `0x00557E00` | `em0200_ray` effect / object set-up for the head | documented | not ported |
+| `0x00558280` | removes every object of a type | documented | the arm QTE's `0x20208`; not ported |
+| `0x00558300` | action 0x19's think | documented | not ported |
+| `0x00558760` | head-pool helper | documented | not ported |
+| `0x00558D10` | the three head-pool slots' update by state | documented | not ported |
 | `0x005599B0` | `Em020a` update: think by action | partial | 0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2` |
 | `0x0055B4F0` | empty vtable slot | translated |  |
 | `0x0055B500` | empty vtable slot | translated |  |
 | `0x0055B520` | empty vtable slot | translated |  |
-| `0x0054A690` | the tower think (actions 0x10..0x13) | not started | by Raiden's height (`+0xA84 +0x44`): ≤ 178 the `NEWTOWER` (`0xF0018`) tilts, ≤ 151 action 0x12, ≤ 90 action 0x14 and the stream off |
+| `0x0054A690` | the tower think (actions 0x10..0x13) | documented | by Raiden's height (`+0xA84 +0x44`): ≤ 178 the `NEWTOWER` (`0xF0018`) tilts, ≤ 151 action 0x12, ≤ 90 action 0x14 and the stream off |
 | `0x00551D10`, `0x00552BE0` | the stream (modes 1 / 2 of `+0x2268`) | not started | shoulder missiles `0x3B002` kind 9 (BulletId `0x57`, damage 100) at 1.3 / 1.1 / 0.9 / 0.5 / 1.1 / 0.9 m a frame along the `NEWTOWER` paths; set by actions 0x12 / 0x13 (`0x005511C0`) — the port's `R2_STREAM` is the old inferred stand-in, no longer started |
 | `0x0054AAD0` | arm-cut restore (`btl_ray02_3_start`) | not started | the left arm off without the QTE (`qtelh` on, `kata_L` / `left_arm` / `missilepod_L` off), `+0x4A0` = 2, action 0x13 |
 | `0x00D59E90` | `pa15` script of `btl_ray02_3_start` | not started | sets up the end after the tower |
@@ -723,15 +723,15 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00AAFF30` | `Ba0012` ctor | documented | `TOWER`: nothing of it moves in R-00 (constant motions, one mesh) |
 | `0x00AB8D90` | `Ba0012` destructor | documented | — |
 | `0x00AAFF90` | `Ba0012` type | documented | — |
-| `0x00402820` | `Ba0012` startup | not started | 400 hit points `+0xB30` / `+0xB34` |
-| `0x00403910` | `Ba0012` teardown | not started | — |
-| `0x00403C70` | `Ba0012` hits | not started | `0x00403A90` + the `HASHIRA1..4` links |
-| `0x00403A90` | `Ba0012` hit records | not started | RAY01's blows (kinds ≠ 0 / 1 / 2 / `0x1B0` / `0x147`) → action 1, hit points down; at 0 the `_BF` → `_AF` mesh swap (absent in R-00's model) |
-| `0x00404180` | `Ba0012` update | not started | action 2 while RAY01's action 0x2B with `+0x1FF4` (never set in R-00's code); actions 0..3 |
-| `0x00403440` | `Ba0012` action 0 | not started | `0000`, `0x00402AA0` |
-| `0x00403E30` | `Ba0012` action 1 | not started | `0003`, EST 1, then action 0 |
-| `0x00403F10` | `Ba0012` action 2 | not started | `0003`, the mesh swap, `0x00403560` |
-| `0x00403490` | `Ba0012` action 3 | not started | `0001`, then hidden |
+| `0x00402820` | `Ba0012` startup | documented | 400 hit points `+0xB30` / `+0xB34` |
+| `0x00403910` | `Ba0012` teardown | documented | — |
+| `0x00403C70` | `Ba0012` hits | documented | `0x00403A90` + the `HASHIRA1..4` links |
+| `0x00403A90` | `Ba0012` hit records | documented | RAY01's blows (kinds ≠ 0 / 1 / 2 / `0x1B0` / `0x147`) → action 1, hit points down; at 0 the `_BF` → `_AF` mesh swap (absent in R-00's model) |
+| `0x00404180` | `Ba0012` update | documented | action 2 while RAY01's action 0x2B with `+0x1FF4` (never set in R-00's code); actions 0..3 |
+| `0x00403440` | `Ba0012` action 0 | documented | `0000`, `0x00402AA0` |
+| `0x00403E30` | `Ba0012` action 1 | documented | `0003`, EST 1, then action 0 |
+| `0x00403F10` | `Ba0012` action 2 | documented | `0003`, the mesh swap, `0x00403560` |
+| `0x00403490` | `Ba0012` action 3 | documented | `0001`, then hidden |
 | `0x00AB1310` | `Ba0105` ctor | translated | stays a static instance: nothing in R-00 sends its event |
 | `0x00AB97C0` | `Ba0105` destructor | translated | — |
 | `0x00AB1330` | `Ba0105` type | translated | — |
@@ -746,11 +746,11 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 |---|---|---|---|
 | `0x00BB9F50` | slash cut set-up | partial | the plane matrix (`player::blade::plane_frame`); `DAT_01D61850`.. globals, the 0.0011 camera terms not |
 | `0x00B93000` | cut request to the blade | translated | `0x005EE330` on Raiden's blade |
-| `0x005EE330` | blade: arm the cutter | translated | matrix `+0x880` turned 90° about the normal, mode, `+0x984` (`CutCommand::in_cutter`) |
+| `0x005EE330` | blade: arm the cutter | translated | matrix `+0x880` turned 90° about the normal, mode, `+0x984` (`CutCommand::cutter`) |
 | `0x005EDD30` | `Pl001c` startup | partial | state; the angle table `+0x8F0`.. not used |
-| `0x005EFB40` | `Pl001c` update | partial | actions 0..9; only action 1 (`0000`) as the disc |
-| `0x005EE4D0` | `Pl001c` action 1 | partial | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter`) |
-| `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, 3.0, 30°, mode); the disc test only |
+| `0x005EFB40` | `Pl001c` update | partial | actions 0..9; only action 1 (`0000`) as the request |
+| `0x005EE4D0` | `Pl001c` action 1 | partial | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter_boxes`) |
+| `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, reach `+0x980`, 30°, mode, force); the sweep's touch test not, every box in reach |
 | `0x005EFA10` | `Pl001c` hit callback | documented | signals 0x13 / 0x14 (first hit, datsu target) |
 | `0x00A1CD90` | `ModelCutCtrl` job stages | partial | the staged pipeline; `mgrr-cut` slices at once |
 | `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
@@ -758,10 +758,25 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00977DD0` | `MeshCut_createCutMeshData` | replaced | `mgrr_cut` |
 | `0x00A1C910` | `ModelCutCtrl_createCutObjects` | partial | `blade::apply_cuts` spawns the halves; signals, the `0xD024F` phase event not |
 | `0x00A1BAF0` | `CutModel` / `CutParts` creation | partial | object `0x42000` per piece (`pieces::spawn_piece`) |
-| `0x00A1C790` | cut faces → effects / parents | documented | per piece `0x00A1C5B0`, parent links |
-| `0x00A1C5B0` | `ModelCutCtrl_callCutFaceEffect` | documented | an `EffectAttr` call per cut face; call id per face not traced |
+| `0x00A1C790` | cut faces → effects / parents | partial | per piece `0x00A1C5B0` (`blade::cut_face_effects`); parent links not |
+| `0x00A1C5B0` | `ModelCutCtrl_callCutFaceEffect` | partial | call 0 per cut face and piece at its point along its normal; the face's attribute `+0x64` / value `+0x60` not traced |
+| `0x00D8B880` / `0x00A1C430` / `0x00974900` | cutter, cut request, box state | translated | `CutCommand::cutter`, `in_cutter_boxes` (any box cut) |
+| `0x00973B50` / `0x00973A70` / `0x00973720` / `0x00973570` / `0x00D91DC0` / `0x00D91D90` | box vs cutter | translated | `mgrr_cut::cutter` (`box_state`, `face_in_reach`, `Obb::from_box`, `crosses`, `touches`) |
+| `0x00A0F9D0` / `0x00A0F740` / `0x00A1A1F0` / `0x00974AA0` | WMB cut data, boxes | translated | `mgrr_cut::wmb::CutData` (tables 7 / 8 of the `+0x6C` section) |
+| `0x00A13390` / `0x004FBD80` | model radius | translated | `mgrr_cut::wmb::model_radius` |
+| `0x009FD240` | cut control creation | partial | `objects::load_cuttables` (cut data, radius ≥ 0.1); the `+0xCC` gate and `+0x4A0` bit 3 not |
+| `0x00AA94C0` | stage object init, `_param.bxm` | partial | `objects::ObjParam`; `CutZanMode` used, the Zandatsu target marker / carry / keyframed not |
+| `0x00A8F780` | receive cut (`CutZanMode`) | translated | sword swings (unforced, *inferred*) skip `CutZanMode` objects |
+| `0x0092B680` / `0x0092BCD0` / `0x0092AEB0` | `DRInfo` damage / update / commands | partial | `objects::DamageWork` + `blade::object_damage`; entry flags, `ColList` bodies, `CommandList`, `RECONST` / `HITDYNA` not; no R-00 hit source wired |
+| `0x009287C0` / `0x00928830` | level hit points / `EffKt` | translated | `DamageLevel::hp` (500 default), `eff_kt` |
+| `0x009408B0` | debris: Blade Mode end | translated | `debris::DebrisManager::blade_end` |
+| `0x00941A90` / `0x00942E00` / `0x0093E4F0` | debris: add handle, slot set-up | partial | `DebrisManager::add` (wait, `addFrame`); the language / Gekko id remaps and the centre at add not |
+| `0x00943400` / `0x00941F50` / `0x009423C0` / `0x0093EB30` / `0x0093ED00` / `0x0093F4B0` / `0x009422F0` / `0x00941E50` | debris: slot frame | partial | `DebrisManager::update`; the VR branch `0x0093FBB0` and the `+0x78` keep-life case not |
+| `0x00944030` / `0x00943B10` / `0x00943DC0` / `0x00943E80` / `0x00944300` | `DebrisExplodeParameter` | translated | `debris::DebrisParams` (`DEBRIS_CLASSES`) |
+| `0x005D84F0` | debris set life | translated | `Piece::set_life` |
+| `0x005D9490` / `0x0093EFC0` | debris explode | partial | removed with a burst (core 131 + spark SE, *inferred* for the hit-effect request 0x400) |
 | `0x005DF3A0` | `BehaviorDebrisBase` startup | partial | timers, the `_DEB0` alpha, the body (`0x00923FF0`); explosion / discreate slots not |
-| `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade, collisions off, removal (`blade::step_pieces`); the fade not drawn |
+| `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade (drawn: blended copies, alpha in `prefogcolor_enhance.w`), collisions off, removal (`blade::step_pieces`) |
 | `0x005D9DB0` | debris life | translated | 10 s (`DEBRIS_LIFE`; setting *inferred* 0) |
 | `0x005E1870` | debris activation push | partial | `pieces::cut_push`; the phantom contact test not |
 | `0x005D95E0` | mean cut-face normal | partial | the plane normal of the cut (one face) |
@@ -791,7 +806,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00B3EE20` | `0xA001A` leg cut | translated | `0x364` / `0x48F`; the reaction-time test `0x00B3B110` not |
 | `0x00B3F0B0` | `0xA001B` / `0xA001C` arm cut | translated | `0x379` (mirrored for `0xA001C`) |
 | `0x00B2F830` / `0x00B2FAA0` / `0x00B2FB40` | `0xA001D` / `0xA001E` / `0xA001F` | translated | `0x4E9`, `0x4EC` / `0x4EB`, `0x4EE` |
-| `0x00B35B80` | soldier cut entry | partial | gate = the cutter disc; record flags not read |
+| `0x00B35B80` | soldier cut entry | partial | gate = the cutter's reach on the capsule bounds; record flags not read |
 | `0x00AC8CD0` / `0x00A9F890` / `0x00A1B020` | cut permission | partial | one cut per command; controller state / block not modelled |
 | `0x00AC8710` | kill registration | partial | `GameWork::kill` once per enemy; class / kind counters not |
 | `0x00C1B650` / `0x00C1B6E0` / `0x00C1B7F0` | game work hit / part / kill | translated | `crate::gamework` |
@@ -1317,7 +1332,7 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
-| `0x00A3AB10` | final composite | not started | |
+| `0x00A3AB10` | final composite | replaced | |
 | `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets; kido passes) | not started | |
 | `0x00EB0A90` | glare blur / accumulate step | not started | |
 | `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | not started | |
@@ -2122,7 +2137,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005D8490` | documented | debris +0xC8: body `+0x7B4` → `0x0091ACF0` (activate) |
 | `0x005D84B0` | documented | debris +0x20 (hide): base `0x00A92550`, then vfunc +0xC8(0) |
 | `0x005D84D0` | documented | debris +0x1C (show): base `0x00A92520`, then vfunc +0xC8(1) |
-| `0x005D84F0` | documented | debris set life: `+0x88C` / `+0x894` set if 0, `+0x89C` = 1 (override), life `+0x924` = arg, `+0x928` = 0 (callers: debris spawners `0x0093E740`, `0x009408B0`..) |
+| `0x005D84F0` | translated | debris set life: `+0x88C` / `+0x894` set if 0, `+0x89C` = 1 (override), life `+0x924` = arg, `+0x928` = 0 (callers: debris spawners `0x0093E740`, `0x009408B0`..) |
 | `0x005D8530` | documented | as `0x005D84F0` plus `+0x938` = 1 (the clock then runs at 1 per frame, not the world rate) |
 | `0x005D85A0` | documented | body mass (`0x00916DE0`), 0 without a body |
 | `0x005D85C0` | documented | set the model matrix (`0x009F8AE0`) and the body's transform (`0x0091C760`) |
@@ -2138,7 +2153,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x005D9340` | replaced | `DebrisPhantomListener` +4: empty (Havok listener) |
 | `0x005D93C0` | replaced | `DebrisPhantomListener` destructor (`hkpPhantomOverlapListener`, Havok) |
 | `0x005D93F0` | documented | spot-clear test (caller `0x005DF3A0`): query at the body (or `+0x40`) position, layer 0x400, up (0,1,0) through `0x009EC6B0`; true when nothing is found |
-| `0x005D9490` | documented | explode: `+0x8FC` = 1; the explosion at the body (or `+0x40`) position, layer 0x400 (`0x009EC4B0`); hide (vfunc +0x20); shadow off (`+0x364` bit 22), `*(+0x370)` = 1 |
+| `0x005D9490` | partial | explode: `+0x8FC` = 1; the explosion at the body (or `+0x40`) position, layer 0x400 (`0x009EC4B0`); hide (vfunc +0x20); shadow off (`+0x364` bit 22), `*(+0x370)` = 1 |
 | `0x005D97E0` | documented | debris +0x1BC copy from the cut source: base `0x00A964F0`; source id 0x20140 → scale 1.1, 0x20150 → 1.2, 0x20160 → 1.1, 0x20170 → 1.3, else 1 (vfunc +0x90); except ids 0x2022F / 0x30370 / 0x20112 / 0x20220, meshes named as `DAT_0163D9A8` get flag bit 0; copies the collision flags `+0x840` / `+0x844`; model matrix from the source |
 | `0x005D9950` | documented | debris +0x48 add to world: when the body is pending (`+0x898`): free heap under 1 MiB → warn, `+0x944` = 1, life 0.4 s (world rate < 1) or 1 s (`0x005D8530`), body freed; else added to the world `DAT_01885D20` (`0x00912890`), `+0x880` = 1 |
 | `0x005D9A30` | documented | debris +0x30 draw params to the model work `+0x588`: `+0x8E4` → work `+0x90` / `+0x94` (alpha), colours `+0x694`..`+0x6B0` → `+0xC4`..`+0xE0`, work refcount +1 |
@@ -2387,7 +2402,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A8F710` | documented | `Behavior` +0xDC: proxy flags (vfunc +0xEC) or'ed with the body's (`0x00916970`) |
 | `0x00A8F760` | documented | `Behavior` +0xEC: returns 0 |
 | `0x00A8F770` | documented | `Behavior` +0x1B4: empty |
-| `0x00A8F780` | documented | `Behavior` +0x1D0 receive cut: unless `+0x8AC` (no cut) without the record's force flag `+0xEC`, the cut request `0x00A8E5D0` |
+| `0x00A8F780` | translated | `Behavior` +0x1D0 receive cut: unless `+0x8AC` (no cut) without the record's force flag `+0xEC`, the cut request `0x00A8E5D0` |
 | `0x00A8F7C0` | documented | `Behavior` +0x114: vfunc +0x118 |
 | `0x00A8F7E0` | documented | `Behavior` +0x304: proxy move (vfunc +0xE0) |
 | `0x00A8F810` | documented | `Behavior` +0x300: proxy set velocity (vfunc +0xE4) |
@@ -2663,7 +2678,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AA91C0` | documented | create the motion slots (16) and load the animation map `+0x75C` (`0x008D7570` by id) |
 | `0x00AA9280` | documented | play a mapped motion with its own blend |
 | `0x00AA92C0` | documented | start an effect by id on the object (`0x004039A0`, `0x00A963E0`; ~100 callers) |
-| `0x00AA94C0` | documented | `BehaviorBgBase` +0x40 stage object init: base init; keyframed flag from `InstallationFixed`; collision `_col.hkx` (also ids 0x71000..0x71005); `_DRInfo.bxm` → the DRInfo work `+0x884` (`0x0092B4E0`) and an effect work `+0x888`; `_param.bxm`: `Carry` (carriable, hit lists), `CutZanMode` (`+0x8AC`: cut only by forced requests), `NeedlessApplyRigidBody`, `InstallationKeyframed` (bodies keyframed with their mass), `RideCheckActivate`, `AutoSePlay` (`<name>_se_setobj_play` loop), `ZanTargetDisp` with `ZanTargetRad` (10), `ZanTargetEnableRange` (3.0), `ZanTargetHomingRange` (1.0) → a Zandatsu target marker and its lock-on entry, `EnemyNoBreak`; per-id tweaks (0xE0056, 0xE0047 mass 50, 0xD0700 hides `Monitor_On`, flag 0x800000 for a list of ids, 0xD0300 no shadow); `_sco.bxm` scouting data; `0x009880B0` for stage id ranges |
+| `0x00AA94C0` | partial | `BehaviorBgBase` +0x40 stage object init: base init; keyframed flag from `InstallationFixed`; collision `_col.hkx` (also ids 0x71000..0x71005); `_DRInfo.bxm` → the DRInfo work `+0x884` (`0x0092B4E0`) and an effect work `+0x888`; `_param.bxm`: `Carry` (carriable, hit lists), `CutZanMode` (`+0x8AC`: cut only by forced requests), `NeedlessApplyRigidBody`, `InstallationKeyframed` (bodies keyframed with their mass), `RideCheckActivate`, `AutoSePlay` (`<name>_se_setobj_play` loop), `ZanTargetDisp` with `ZanTargetRad` (10), `ZanTargetEnableRange` (3.0), `ZanTargetHomingRange` (1.0) → a Zandatsu target marker and its lock-on entry, `EnemyNoBreak`; per-id tweaks (0xE0056, 0xE0047 mass 50, 0xD0700 hides `Monitor_On`, flag 0x800000 for a list of ids, 0xD0300 no shadow); `_sco.bxm` scouting data; `0x009880B0` for stage id ranges |
 | `0x00AA9D00` | documented | `BehaviorWeapon` +0x4C update: hit-stop timers, the drop fade (`0x00AA52C0`) or vfunc +0x64 for id 100 |
 | `0x00AABB70` | documented | `Em0010` +0x140: 4.8 when `0x00B34D30` / `0x00B34D50`, else 4.0 |
 | `0x00AABBA0` | documented | `Em0010` +0x144: 4.92 or 4.1 (same tests) |
@@ -3077,21 +3092,21 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00971CB0` | documented | box corner k: centre + Σ axis_i × half-extent_i × sign table `DAT_01651B88` (8 × 3 signs) |
 | `0x00971ED0` | documented | part bind: bone `+0x38` (−1 → none) → its matrix block `+0x34` and the bone's world matrix (`0x00A06EC0`) into `+0x10`; for a skinned part (`+0x24`) state 2 and a 0x24-byte bone record (bone 0xFFF default) |
 | `0x00972E10` | documented | free a cut mesh's buffers and its 0x70-byte part entries |
-| `0x00973570` | documented | world OBB of a mesh box: centre / axes through the bone matrix, axis lengths × the box's half extents (`+0x30..+0x38`), axes normalised ((0,1,0) fallback) |
-| `0x00973720` | documented | closest point on a box face (corner + two edges, clamped to the edge lengths) to a point; 0 for a degenerate face |
-| `0x00973A70` | documented | cutter reach on a box: the 8 corners (`0x00971CB0`), then for each of the 6 faces (index table `DAT_01887C14`) the face point nearest the cutter's centre (`+0x80`), taken into the cutter's frame (`+0x40`) — inside when within the radius `+0xD0` |
-| `0x00973B50` | documented | box vs cutter: the box's OBB against the cut plane (`0x00D91DC0`, `+0xB0`) and the cutter's sphere (centre `+0x80`, radius `+0xD0`, `0x00D91D90`), then the face test `0x00973A70` → 2 (cut), 1 (the plane crosses it but the cutter misses), 0 |
+| `0x00973570` | translated | world OBB of a mesh box: centre / axes through the bone matrix, axis lengths × the box's half extents (`+0x30..+0x38`), axes normalised ((0,1,0) fallback) |
+| `0x00973720` | translated | closest point on a box face (corner + two edges, clamped to the edge lengths) to a point; 0 for a degenerate face |
+| `0x00973A70` | translated | cutter reach on a box: the 8 corners (`0x00971CB0`), then for each of the 6 faces (index table `DAT_01887C14`) the face point nearest the cutter's centre (`+0x80`), taken into the cutter's frame (`+0x40`) — inside when within the radius `+0xD0` |
+| `0x00973B50` | translated | box vs cutter: the box's OBB against the cut plane (`0x00D91DC0`, `+0xB0`) and the cutter's sphere (centre `+0x80`, radius `+0xD0`, `0x00D91D90`), then the face test `0x00973A70` → 2 (cut), 1 (the plane crosses it but the cutter misses), 0 |
 | `0x00973C00` | documented | same tests as `0x00973B50`, returns 1 when cut |
 | `0x00973FF0` | documented | free a cut mesh part (vertex / flag / index buffers, bone record, sub-meshes) |
 | `0x009740F0` | documented | bind a WMB batch to a cut part: vertex group `+0x20`, vertices from `+0x28`, indices from `+0x30`, counts `+0x2C` / `+0x34`; checks every index is within the batch ("index out of range" `DAT_01651BEC`); skinned → buffers (`0x009712C0`) |
 | `0x009745B0` | documented | free a cut result (vertex / index buffers, the two pieces' work) |
 | `0x00974720` | documented | cut box record clear (bone 0xFFF, id −1) |
 | `0x009748A0` | documented | box test (`0x00973C00`) against the box's bone (`+0x38`, −1 = the model) |
-| `0x00974900` | documented | box cut state (caller `0x00A1C430`): no cutter → state 3; else `0x00973B50` into `+0x20` / `+0x24` with the box's bone; true when state 2 |
+| `0x00974900` | translated | box cut state (caller `0x00A1C430`): no cutter → state 3; else `0x00973B50` into `+0x20` / `+0x24` with the box's bone; true when state 2 |
 | `0x009749C0` | documented | box test when the cutter is set (caller `0x00A1A480`) |
 | `0x009749E0` | documented | free a box record's work |
 | `0x00974A40` | documented | reset a cut box (record freed) |
-| `0x00974AA0` | documented | init a cut box from the `CutInfo` box (index, vertex / index ranges by `+0x3C`, bone) |
+| `0x00974AA0` | translated | init a cut box from the `CutInfo` box (index, vertex / index ranges by `+0x3C`, bone) |
 | `0x00974AE0` | documented | reset a cut box and its owner |
 | `0x009793A0` | documented | `MeshCut` piece record clear |
 | `0x00979550` | documented | `MeshCut` loop record clear |
@@ -3106,7 +3121,7 @@ Havok internals `replaced` (the port uses Rapier).
 | Address | Status | What it does |
 |---|---|---|
 | `0x00A1A050` | documented | `ModelCutCtrl` cut work free: job `+0x10` (`0x00D8B330`), the piece handles `+0xB0`, cut mesh parts `+0x40`, pieces `+0x30` (`0x009809A0`), cap work `+0x28` (`0x009817E0`), boxes `+0x38`, buffers; ids −1 |
-| `0x00A1A1F0` | documented | `ModelCutCtrl` boxes: one cut box per `CutInfo` cluster member (`0x00974AA0`: 0x60-byte boxes, the cluster's bone) |
+| `0x00A1A1F0` | translated | `ModelCutCtrl` boxes: one cut box per `CutInfo` cluster member (`0x00974AA0`: 0x60-byte boxes, the cluster's bone) |
 | `0x00A1A330` | documented | `ModelCutCtrl` cut groups (0x14-byte records → 0x1C-byte work, `0x00981860`) |
 | `0x00A1A400` | documented | `ModelCutCtrl` per-mesh work (n × 4) |
 | `0x00A1A480` | documented | "would the cutter reach any box" test: cutter from the plane / centre / radius (`0x00D8B880`), each box `0x009749C0` (caller `0x00A9F890`) |
@@ -3120,9 +3135,9 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A1BF60` | documented | copy the bone matrices (with the inverse bind offsets) into the cut work and each bone set's palette |
 | `0x00A1C110` | documented | cut work skeleton: bone matrices (n × 0x40), per bone set palettes, the root (bone `+0x38` of the WMB or the model) matrix `+0x50` / `+0x90` |
 | `0x00A1C2F0` | documented | prepare the cut: skeleton (`0x00A1C110`), bind each box's part (`0x00971ED0`), the batch parts (0x80 each, `0x009740F0`) ("prepare failed" warnings) |
-| `0x00A1C430` | documented | `ModelCutCtrl` cut request (caller `0x00D8C550`): unless already cutting, the plane / cutter test on the model (`0x00A1B020`); groups → state 3; each box's cut state (`0x00974900`); any box cut → queue the cut job (`0x00D8CBF0`) and prepare it, signal 0x12; else clear, and for an enemy (class 0x2xxxx except 0x20180) with the "count" flag a miss is reported (`0x00C1B9A0` vfunc +0x34), owner vfunc +0x1C8 |
-| `0x00A1C5B0` | documented | `ModelCutCtrl_callCutFaceEffect`: for each cut face of a piece (`+0xC0`, 0x70-byte faces): its bone (−1 → the cut root) and bone id, the face point and normal (face `+0` / `+0x10`), two words from face `+0x60` / `+0x64`, flag 0x100 → the effect call `0x009F26B0` ("normal vec is zero" warning) |
-| `0x00A1C790` | documented | after a cut: per piece pair: the new piece's model matched to its source (`0x009F8A10`), cut-face effects (`0x00A1C5B0`), then the pieces' vfunc +0x1BC (one) or +0x1C0 (two, with the other) |
+| `0x00A1C430` | translated | `ModelCutCtrl` cut request (caller `0x00D8C550`): unless already cutting, the plane / cutter test on the model (`0x00A1B020`); groups → state 3; each box's cut state (`0x00974900`); any box cut → queue the cut job (`0x00D8CBF0`) and prepare it, signal 0x12; else clear, and for an enemy (class 0x2xxxx except 0x20180) with the "count" flag a miss is reported (`0x00C1B9A0` vfunc +0x34), owner vfunc +0x1C8 |
+| `0x00A1C5B0` | partial | `ModelCutCtrl_callCutFaceEffect`: for each cut face of a piece (`+0xC0`, 0x70-byte faces): its bone (−1 → the cut root) and bone id, the face point and normal (face `+0` / `+0x10`), two words from face `+0x60` / `+0x64`, flag 0x100 → the effect call `0x009F26B0` ("normal vec is zero" warning) |
+| `0x00A1C790` | partial | after a cut: per piece pair: the new piece's model matched to its source (`0x009F8A10`), cut-face effects (`0x00A1C5B0`), then the pieces' vfunc +0x1BC (one) or +0x1C0 (two, with the other) |
 | `0x00A1D230` | documented | thunk of `0x00A1BDD0` |
 
 ### Debris manager (12 owner slots of 0xB0 bytes, `DebrisHandleList` nodes of 0x28), `DebrisExplodeParameter`
@@ -3141,7 +3156,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x0093E370` | documented | the object's slot flag `+0xBC` (by `+0x51C`), 1 without an object |
 | `0x0093E3A0` | documented | the owner's slot `+0xA4` word |
 | `0x0093E3F0` | documented | mark the owner's slot `+0xB8` = 1 |
-| `0x0093E4F0` | documented | slot setup for an owner id: language variants of the id's last digit; Gekko 0x20080 / 0x20081 → 0x20030 under `0x00D466F0`; 0x30370..2 → 0x20220; 0xD6036 → 0xD0226 under `0x00D467A0`; then that id's `DebrisExplodeParameter` (`DAT_01B36A50`): `+0x24` waitFrame, `+0x28` addFrame, `+0x2C` / `+0x30` slowZangeki / waitZangeki, `+0x60` searchRange, `+0x34` selfExplode, `+0x38` weightThreshold, `+0x3C` / `+0x40` selfExplodeInterval / AddInterval |
+| `0x0093E4F0` | partial | slot setup for an owner id: language variants of the id's last digit; Gekko 0x20080 / 0x20081 → 0x20030 under `0x00D466F0`; 0x30370..2 → 0x20220; 0xD6036 → 0xD0226 under `0x00D467A0`; then that id's `DebrisExplodeParameter` (`DAT_01B36A50`): `+0x24` waitFrame, `+0x28` addFrame, `+0x2C` / `+0x30` slowZangeki / waitZangeki, `+0x60` searchRange, `+0x34` selfExplode, `+0x38` weightThreshold, `+0x3C` / `+0x40` selfExplodeInterval / AddInterval |
 | `0x0093E740` | documented | slot flush: each handle not yet done: non cut-model → mark `+0x1C`; cut models → deleted when not debris (`0x01B35300`) or `+0x928`, else deleted now (`+0x78` = 0) or given a 5 s life |
 | `0x0093F1B0` | documented | every cut-model debris of the slot gets the life (`0x005D84F0`, or `0x005D8530` when the flag is set) |
 | `0x0093F7A0` | documented | every debris of the slot: set transform (`0x005D85C0`) |
@@ -3149,15 +3164,15 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00940450` | documented | flush the owner's slot (`+0xA4` = 1, `0x0093E740`); ~70 callers (every class's death / cut) |
 | `0x00940590` | documented | all slots: cut-model debris get the life (`0x005D84F0` / `0x005D8530`) (callers: Zangeki execute `0x00BD2570`, `0x004858F0`) |
 | `0x009406A0` | documented | all slots: cut-model debris vfunc +0xC8(arg) (activate) (caller `0x00BD2570`) |
-| `0x009408B0` | documented | Blade Mode end (caller `0x00BD2570`): every debris of every slot: without `selfExplode` or the Zangeki flag → explode now; else by mass: ≤ `weightThreshold` → life 5 s and queued (`+0x14`), heavier → queued to explode (`+0x18`); each gets an order number and a delay rand × `selfExplodeAddInterval` + `selfExplodeInterval` |
+| `0x009408B0` | translated | Blade Mode end (caller `0x00BD2570`): every debris of every slot: a slot without parameters (`+0xC`, no `DebrisExplodeParameter` for its class) or without `selfExplode` → explode now; else by mass: ≤ `weightThreshold` → life 5 s and queued (`+0x14`), heavier → queued to explode (`+0x18`); each gets an order number and a delay rand × `selfExplodeAddInterval` + `selfExplodeInterval` |
 | `0x00940A60` | documented | all slots: `+0xA0` and each debris `+0x928` = arg |
 | `0x00940B10` | documented | all slots: explode every debris (`0x005D9490`) of slots not held (`+0x24` held → clear the handle's done flag) (callers: Zangeki execute `0x00BD2570`, `0x00535800`, ..) |
 | `0x00940C10` | documented | Blade Mode exit: every slot: debris transforms from the player's `+0x20` frame (`0x0093F7A0`) and a 2 s life (`0x0093F1B0`) |
 | `0x00941450` | documented | the owner's slot: set every debris's transform (`0x005D85C0`) (callers in `0x00870F80`..) |
 | `0x00941570` | documented | the owner's slot: each object of class `0x01BE9C78` gets `+0xBFC` = arg (callers: the gut `0x00C5F540`, `0x00AE11F0`) |
 | `0x00941600` | documented | the owner's slot: each object of class `0x01BE9C78` gets `+0xC00` = arg (caller `0x00C5ABE0`) |
-| `0x00941A90` | documented | `DebrisHandleList::addHandle`: the first handle sets the slot up from the object (`+0x83C` owner id, class `+0x4BC`, `0x0093E4F0` parameters, timers, the room, the centre (`0x005D9B40` for debris, else `+0x40`)); later ones add `addFrame` to the wait up to `waitFrame`, and a new class resets it; the handle (with its room and the cut-request flag) is appended (vfunc +8, "no blank, failure" when full); then `+0x80` = 30 frames and every debris's age `+0x884` reset unless faded / overridden; `+8` = 300 under `0x00D466F0` |
-| `0x00942E00` | documented | add a debris handle to the manager (~14 callers, the cut code `0x00ACEB90`, `0x00A964F0`, ..): its owner id `+0x83C` picks the slot with that id not closed (`+0xA4`), else the first empty slot; marks the slot's id in the 12-entry list |
+| `0x00941A90` | partial | `DebrisHandleList::addHandle`: the first handle sets the slot up from the object (`+0x83C` owner id, class `+0x4BC`, `0x0093E4F0` parameters, timers, the room, the centre (`0x005D9B40` for debris, else `+0x40`)); later ones add `addFrame` to the wait up to `waitFrame`, and a new class resets it; the handle (with its room and the cut-request flag) is appended (vfunc +8, "no blank, failure" when full); then `+0x80` = 30 frames and every debris's age `+0x884` reset unless faded / overridden; `+8` = 300 under `0x00D466F0` |
+| `0x00942E00` | partial | add a debris handle to the manager (~14 callers, the cut code `0x00ACEB90`, `0x00A964F0`, ..): its owner id `+0x83C` picks the slot with that id not closed (`+0xA4`), else the first empty slot; marks the slot's id in the 12-entry list |
 | `0x009432A0` | documented | collect the handles of the owner's slot into an array (caller `0x00AE11F0`) |
 | `0x00ACEB90` | documented | `BehaviorEmBase` +0x334: room, the owner id `+0x51C` → `+0x83C`, the debris handle registered (`0x00942E00`), the parent enemy's `+0xBFC` / `+0xC00` / `+0xC04` (debris kinds); `+0xC04` → `0x0093E3F0` |
 
@@ -3165,8 +3180,8 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009287C0` | documented | DRInfo level hit points: default 500, then `Lv<n>` / `DAT_0164D470` (the hp node) read as a float into the entry `+0` |
-| `0x00928830` | documented | DRInfo `Lv<n>` / `EffKt`: the level's effect value (float, 0 when absent) |
+| `0x009287C0` | translated | DRInfo level hit points: default 500, then `Lv<n>` / `DAT_0164D470` (the hp node) read as a float into the entry `+0` |
+| `0x00928830` | translated | DRInfo `Lv<n>` / `EffKt`: the level's effect value (float, 0 when absent) |
 | `0x009288B0` | documented | DRInfo `Lv<n>` / `Command` string into a buffer; 1 when found |
 | `0x00928930` | documented | upper-case a string in place |
 | `0x00928A20` | documented | allocate the level entries: count × 0xA0 bytes, 32-aligned (warns when out of memory); `+8` capacity, `+0x10` = 1 |
@@ -3188,14 +3203,14 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x0092A7D0` | documented | `CommandList`: for the entry whose index byte (`DAT_0164A424`) matches: `ColList` bodies rebuilt (`0x008F2630` when `+0x48`), `MeshList` meshes collected, `Command` words run through `0x00929290` |
 | `0x0092AC10` | documented | `CommandList` fade: meshes of the matching entry lose alpha by the rate `+0x18` (min 0) |
 | `0x0092AE50` | documented | free every entry (`0x0092A5D0`), count 0 |
-| `0x0092AEB0` | documented | DRInfo command word for the whole object: `RECONST` (rebuild the level's bodies), `DAT_0164D564` (4 chars → all levels off; 6 → hex seconds × 60 into `+0x10`, flag bit 30), `DELAL` + hex seconds → fade over that time (rate 1 / frames, flag bit 30, shadows off), `DAT_0164D530` + 2 hex → `+4` frames, all bodies motion 4, bit 31; `DAT_0164D52C` + n → `CommandList` n; `RTIME` + hex → `+0x14` = rand(0, n), bit 28; `DAT_0164D51C` + hex → `+0x14` = n × 60, bit 28; `CUTOFF` → the owner's shadow off; `BULLET` → bit 25; `DAT_0164D508` → bit 23; `DAT_0164D504` → bit 24 |
+| `0x0092AEB0` | partial | DRInfo command word for the whole object: `RECONST` (rebuild the level's bodies), `DAT_0164D564` (4 chars → all levels off; 6 → hex seconds × 60 into `+0x10`, flag bit 30), `DELAL` + hex seconds → fade over that time (rate 1 / frames, flag bit 30, shadows off), `DAT_0164D530` + 2 hex → `+4` frames, all bodies motion 4, bit 31; `DAT_0164D52C` + n → `CommandList` n; `RTIME` + hex → `+0x14` = rand(0, n), bit 28; `DAT_0164D51C` + hex → `+0x14` = n × 60, bit 28; `CUTOFF` → the owner's shadow off; `BULLET` → bit 25; `DAT_0164D508` → bit 23; `DAT_0164D504` → bit 24 |
 | `0x0092B2C0` | documented | resize the entry array (init new 0xA0 entries, free removed ones; warns past the capacity) |
 | `0x0092B350` | documented | run level n's `Command` words (`0x0092AEB0`) when the owner has the world flag `+0x48` |
 | `0x0092B420` | documented | DRInfo work constructor (BXM reader `+0x24`, handle, counters) |
 | `0x0092B460` | documented | DRInfo work destructor (entries freed, the `cXmlBinary` reader released) |
 | `0x0092B4E0` | documented | DRInfo load (callers `0x00AA94C0`, `0x0040F570`, `0x00412AE0`): reads `DamageRigidList` (at most 0x1400 / 0xA0 = 32 entries, "ScrDamageList ListNumOver!!"), per entry its index, hit points, `ColList`, `MeshList`, level 0's commands; every entry starts at level 0; `+0x4C` = 1 when any |
-| `0x0092B680` | documented | DRInfo damage (callers `0x00AA14B0`, `0x00412320`, `0x0040EBA0`): for each live entry not locked (`+0xC` bits 31 / 28, the object's bit 30): reads each current-level body's hit (`0x00915860`: attack id, flags, damage); a hit opens a 20-frame lock (bit 29, counts down by the world rate); damage 99999 when the entry has flag 8 and the hit flag 0x400000, or flag 2; id 0x146 without those does nothing; flag 1 ignores all but ids 0x56 / 0x57; flag 4 only id 0x18E; damage carries over levels: each level's hit points absorb it, at 0 the owner's vfunc +0x2F4(level), the level effect / sound, `EffKt` max into `+8`, the next level's commands and body transforms, then the next level (if it has bodies or meshes) or the entry ends (level 0xFF); returns 1 when hit |
-| `0x0092BCD0` | documented | DRInfo update (callers `0x00AA14B0`, `0x0040EBA0`, `0x00412320`): effect timer `+8` counts down by the world rate; with bit 31 the `+4` timer hides the object at 0 and deletes it once both ran out; per entry: bit 30 timer `+0x10` → all levels off; bit 28 timer `+0x14` → the next level as a hit would (effect, sound, commands, bodies, level or end); object bit 30 → the `+0x10` fade (`0x009295C0`) then delete; `CommandList` fades (`0x0092AC10`) until done |
+| `0x0092B680` | partial | DRInfo damage (callers `0x00AA14B0`, `0x00412320`, `0x0040EBA0`): for each live entry not locked (`+0xC` bits 31 / 28, the object's bit 30): reads each current-level body's hit (`0x00915860`: attack id, flags, damage); a hit opens a 20-frame lock (bit 29, counts down by the world rate); damage 99999 when the entry has flag 8 and the hit flag 0x400000, or flag 2; id 0x146 without those does nothing; flag 1 ignores all but ids 0x56 / 0x57; flag 4 only id 0x18E; damage carries over levels: each level's hit points absorb it, at 0 the owner's vfunc +0x2F4(level), the level effect / sound, `EffKt` max into `+8`, the next level's commands and body transforms, then the next level (if it has bodies or meshes) or the entry ends (level 0xFF); returns 1 when hit |
+| `0x0092BCD0` | partial | DRInfo update (callers `0x00AA14B0`, `0x0040EBA0`, `0x00412320`): effect timer `+8` counts down by the world rate; with bit 31 the `+4` timer hides the object at 0 and deletes it once both ran out; per entry: bit 30 timer `+0x10` → all levels off; bit 28 timer `+0x14` → the next level as a hit would (effect, sound, commands, bodies, level or end); object bit 30 → the `+0x10` fade (`0x009295C0`) then delete; `CommandList` fades (`0x0092AC10`) until done |
 
 ### `DatsuSetTable` (the Zandatsu reward colour table, `datsuSetTable.bxm`)
 
@@ -3307,7 +3322,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00A12B20` | documented | read the model's `param` BXM: `DistRate0`..`2` (`+0x180`..`+0x188`), `LostDistRate` (`+0x18C`), `ShadowLOD` (`+0x473`), `HemisphereNo` (`+0x43C`), `ShadowCast` (`0x00A0BA60`), `CamAlpha` (flag 0x100000), `CamAlphaRate` (default 0.3, `+0x460`), `InstallationFixed` (flag 0x2000000), `UseCullAABB` (flag 4), `EventLight` (`+0x444`), `AnisotropicType` 0 / 1 / 2 → 1 / 2 / 4 |
 | `0x00A13040` | documented | model draw update: lights (`0x00A2DEE0` / `0x00A2DC20`), draw constants (LOD-off distance default 1000), shadow light slot, light-buffer (`0x00FAC700` / `7D0`), each batch's time (`0x00A08810`, double speed with `DAT_01BEA064` bit 14 + `DAT_01BEA060` bit 30) and texture swap 0xC, per-mesh timers +0.1 (or +0.01) a frame |
 | `0x00A13340` | documented | set every batch's alpha (1, or 0 when hidden) (~12 callers) |
-| `0x00A13390` | documented | model radius: the largest axis length of its matrix (min `DAT_01651B14`) × the WMB radius `+0x30`; −1 without a WMB (callers incl. the debris score `0x005D8650`) |
+| `0x00A13390` | translated | model radius: the largest axis length of its matrix (min `DAT_01651B14`) × the WMB radius `+0x30`; −1 without a WMB (callers incl. the debris score `0x005D8650`) |
 | `0x00A134E0` | documented | model visibility pass: bounds (`0x00A10CF0`), LOD (`0x00A10920`), frustum (`0x00A10A00`), shadow cascades unless flags; flag 0x40000 when hidden by the object's own flags |
 | `0x00A135C0` | documented | camera-occlusion fade pass: copies a parent's alpha, or runs `0x00A11250` when `CamAlpha` (rate from the camera `+0x74`, or 2.0) |
 | `0x00A13F90` | documented | draw permission by object id class: 0x1xxxx / 0x2xxxx / 0x5xxxx by `DAT_01BEA09C` bits 30 / 29 / 27; 0x300xx by option 11, 0x30100.. by option 2; 0xDxxxx bit 19; 0xFxxxx option 13; others options 5 / 3 (`0x009CEF70`) |
@@ -5335,7 +5350,7 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009FD240` | documented | create the object's cut control `+0x370` (`ModelCutCtrl`, `0x00A1AD60` / `0x00A1BEF0`) when its model has cut data (`+0xD8`) and a cut-face size ≥ 0.1; cuttable unless `+0x4A0` bit 3; words 1 / 2 = 1 (~80 callers) |
+| `0x009FD240` | partial | create the object's cut control `+0x370` (`ModelCutCtrl`, `0x00A1AD60` / `0x00A1BEF0`) when its model has cut data (`+0xD8`) and a cut-face size ≥ 0.1; cuttable unless `+0x4A0` bit 3; words 1 / 2 = 1 (~80 callers) |
 
 ### Other functions in these ranges
 
