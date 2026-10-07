@@ -4627,89 +4627,89 @@
 0x00B59030	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B59310	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B59580	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B598D0	not started	
-0x00B59C00	not started	
-0x00B59E40	not started	
-0x00B5A0B0	not started	
-0x00B5A320	not started	
-0x00B5A510	not started	
-0x00B5A7E0	not started	
-0x00B5ADB0	not started	
-0x00B5B1E0	not started	
-0x00B5B5E0	not started	
-0x00B5B9E0	not started	
-0x00B5BD50	not started	
-0x00B5C110	not started	
-0x00B5C530	not started	
-0x00B5C720	not started	
-0x00B5C800	not started	
-0x00B5C900	not started	
-0x00B5CA00	not started	
-0x00B5CA10	not started	
-0x00B5CCC0	not started	
+0x00B598D0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B59C00	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B59E40	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5A0B0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5A320	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5A510	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5A7E0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5ADB0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5B1E0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5B5E0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5B9E0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5BD50	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5C110	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5C530	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5C720	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5C800	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5C900	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5CA00	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5CA10	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5CCC0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5D0A0	partial	blade think by action (0xE, 0x10..0x14)
 0x00B5D5A0	translated	turn around 0x16: root x1.5, <=4 deg, then attack / run / run-to
 0x00B5D750	partial	step 0x19: root x1.5, flag 0 attack, flag 15 end, run after; step chain +0x1084 speed 1.4, grenade line not
 0x00B5D990	partial	rifle think dispatch by action
 0x00B5DD90	partial	RPG think dispatch by action
-0x00B5E120	not started	
-0x00B5E570	not started	
-0x00B5E9C0	not started	
-0x00B5EDF0	not started	
+0x00B5E120	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5E570	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5E9C0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B5EDF0	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
 0x00B5F130	partial	think dispatch by weapon (blade only)
-0x00B5F290	not started	
-0x00B60310	not started	
-0x00B60AB0	not started	
-0x00B60B10	not started	
+0x00B5F290	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B60310	documented	Em0010 (soldiers): weapon-style thinks and the frame (0x00B598D0..0x00B60310)
+0x00B60AB0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60B10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B60B70	documented	Small functions: Em0030
-0x00B60B80	not started	
-0x00B60BC0	not started	
-0x00B60CC0	not started	
-0x00B60DE0	not started	
-0x00B60F60	not started	
-0x00B60F90	not started	
-0x00B61090	not started	
-0x00B61190	not started	
-0x00B61230	not started	
-0x00B613E0	not started	
-0x00B614C0	not started	
-0x00B615A0	not started	
-0x00B61730	not started	
-0x00B61760	not started	
-0x00B617C0	not started	
+0x00B60B80	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60BC0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60CC0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60DE0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60F60	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B60F90	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61090	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61190	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61230	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B613E0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B614C0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B615A0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61730	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61760	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B617C0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61810	replaced	trivial constant (engine glue: the port has no vtable slot for it)
-0x00B61880	not started	
-0x00B61920	not started	
-0x00B619D0	not started	
-0x00B61A30	not started	
-0x00B61C30	not started	
-0x00B61CF0	not started	
-0x00B61DA0	not started	
-0x00B61F50	not started	
-0x00B62010	not started	
-0x00B62140	not started	
-0x00B621D0	not started	
-0x00B62330	not started	
-0x00B624E0	not started	
-0x00B62610	not started	
-0x00B62680	not started	
-0x00B626B0	not started	
-0x00B62770	not started	
-0x00B62870	not started	
-0x00B628B0	not started	
-0x00B62900	not started	
-0x00B629F0	not started	
-0x00B62A10	not started	
-0x00B62A40	not started	
-0x00B62AD0	not started	
-0x00B62B20	not started	
-0x00B62B50	not started	
-0x00B62B70	not started	
-0x00B62BA0	not started	
-0x00B62C40	not started	
-0x00B62C50	not started	
-0x00B62C70	not started	
-0x00B62CB0	not started	
+0x00B61880	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61920	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B619D0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61A30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61C30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61CF0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61DA0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61F50	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62010	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62140	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B621D0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62330	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B624E0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62610	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62680	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B626B0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62770	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62870	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B628B0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62900	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B629F0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62A10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62A40	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62AD0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62B20	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62B50	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62B70	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62BA0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62C40	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62C50	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62C70	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62CB0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62D20	documented	Small functions: Em0030
 0x00B62D30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62D40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -4725,187 +4725,187 @@
 0x00B62DE0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62DF0	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B62E00	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00B62E10	not started	
-0x00B62E20	not started	
-0x00B62EB0	not started	
-0x00B63170	not started	
-0x00B632F0	not started	
-0x00B63370	not started	
-0x00B63440	not started	
-0x00B634D0	not started	
+0x00B62E10	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62E20	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B62EB0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B63170	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B632F0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B63370	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63440	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B634D0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B63500	translated	
-0x00B63890	not started	
-0x00B63A60	not started	
-0x00B63C30	not started	
-0x00B63E00	not started	
-0x00B64060	not started	
-0x00B643B0	not started	
-0x00B64580	not started	
-0x00B64880	not started	
-0x00B64930	not started	
-0x00B64990	not started	
-0x00B64A00	not started	
-0x00B64B30	not started	
-0x00B64C10	not started	
-0x00B64D60	not started	
-0x00B66A90	not started	
-0x00B66B20	not started	
-0x00B66D00	not started	
-0x00B66D30	not started	
-0x00B66D60	not started	
-0x00B671A0	not started	
-0x00B673F0	not started	
-0x00B67430	not started	
-0x00B67570	not started	
-0x00B675F0	not started	
+0x00B63890	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63A60	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63C30	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B63E00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64060	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B643B0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64580	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64880	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64930	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64990	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64A00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64B30	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64C10	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B64D60	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66A90	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66B20	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66D00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66D30	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B66D60	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B671A0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B673F0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67430	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67570	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B675F0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67710	partial	items (enemy drops)
 0x00B67800	translated	items (enemy drops)
-0x00B67880	not started	
-0x00B67940	not started	
-0x00B679A0	not started	
-0x00B67A90	not started	
-0x00B67D50	not started	
-0x00B67FC0	not started	
-0x00B68060	not started	
-0x00B68090	not started	
-0x00B68250	not started	
-0x00B682C0	not started	
-0x00B683D0	not started	
-0x00B684E0	not started	
-0x00B68620	not started	
-0x00B688A0	not started	
-0x00B69220	not started	
-0x00B69290	not started	
-0x00B69340	not started	
-0x00B693B0	not started	
-0x00B698E0	not started	
-0x00B69A70	not started	
-0x00B69B40	not started	
-0x00B69DC0	not started	
-0x00B69DF0	not started	
-0x00B69F50	not started	
-0x00B6A200	not started	
-0x00B6A270	not started	
-0x00B6A310	not started	
-0x00B6A370	not started	
-0x00B6A460	not started	
-0x00B6A530	not started	
-0x00B6A560	not started	
-0x00B6A780	not started	
-0x00B6A7B0	not started	
-0x00B6A8D0	not started	
-0x00B6A9A0	not started	
-0x00B6ADF0	not started	
-0x00B6AE90	not started	
-0x00B6AFB0	not started	
-0x00B6B170	not started	
-0x00B6B350	not started	
-0x00B6B4B0	not started	
-0x00B6B790	not started	
-0x00B6B850	not started	
-0x00B6BB00	not started	
-0x00B6BB80	not started	
-0x00B6BC60	not started	
-0x00B6BE30	not started	
-0x00B6C7B0	not started	
-0x00B6C990	not started	
-0x00B6CA40	not started	
-0x00B6CB80	not started	
-0x00B6CC30	not started	
-0x00B6CCE0	not started	
-0x00B6CDB0	not started	
-0x00B6CE60	not started	
-0x00B6CFB0	not started	
-0x00B6D2B0	not started	
-0x00B6D4C0	not started	
-0x00B6D590	not started	
-0x00B6D610	not started	
-0x00B6D690	not started	
-0x00B6D6D0	not started	
-0x00B6D800	not started	
-0x00B6D930	not started	
-0x00B6DA70	not started	
-0x00B6DC90	not started	
-0x00B6DE30	not started	
-0x00B6DE50	not started	
-0x00B6DFE0	not started	
-0x00B6E2F0	not started	
-0x00B6E640	not started	
-0x00B6EC10	not started	
-0x00B6EF70	not started	
-0x00B6F2B0	not started	
-0x00B6F5F0	not started	
-0x00B6F6A0	not started	
-0x00B6F890	not started	
-0x00B6F9B0	not started	
-0x00B6FC90	not started	
-0x00B6FDE0	not started	
-0x00B70070	not started	
-0x00B70150	not started	
-0x00B70880	not started	
-0x00B70D90	not started	
-0x00B70DD0	not started	
-0x00B70EA0	not started	
-0x00B712A0	not started	
-0x00B71740	not started	
-0x00B72120	not started	
-0x00B722B0	not started	
-0x00B73040	not started	
-0x00B736C0	not started	
-0x00B737E0	not started	
-0x00B73910	not started	
-0x00B73B40	not started	
-0x00B73E60	not started	
-0x00B741F0	not started	
-0x00B74960	not started	
-0x00B76A90	not started	
-0x00B76AB0	not started	
-0x00B78F70	not started	
-0x00B79000	not started	
-0x00B79090	not started	
-0x00B79180	not started	
-0x00B794F0	not started	
-0x00B79650	not started	
-0x00B798A0	not started	
+0x00B67880	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67940	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B679A0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67A90	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67D50	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B67FC0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B68060	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B68090	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B68250	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B682C0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B683D0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B684E0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B68620	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B688A0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69220	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69290	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69340	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B693B0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B698E0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69A70	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69B40	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69DC0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69DF0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B69F50	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A200	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A270	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A310	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A370	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A460	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A530	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A560	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A780	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A7B0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A8D0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6A9A0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6ADF0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6AE90	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6AFB0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B170	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B350	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B4B0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B790	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B850	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6BB00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6BB80	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6BC60	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6BE30	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6C7B0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6C990	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6CA40	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6CB80	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6CC30	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6CCE0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6CDB0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6CE60	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6CFB0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D2B0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D4C0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D590	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D610	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D690	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D6D0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D800	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6D930	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6DA70	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6DC90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6DE30	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6DE50	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6DFE0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6E2F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6E640	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6EC10	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6EF70	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F2B0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F5F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F6A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F890	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6F9B0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6FC90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B6FDE0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70070	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70150	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70880	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70D90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70DD0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B70EA0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B712A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B71740	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B72120	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B722B0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B73040	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B736C0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B737E0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B73910	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B73B40	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B73E60	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B741F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B74960	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B76A90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B76AB0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B78F70	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B79000	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B79090	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B79180	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B794F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B79650	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B798A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79B20	documented	Small functions: StateMachineContext
-0x00B79B40	not started	
+0x00B79B40	middleware	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79D80	documented	Small functions: GetMoneySlotPl0010
 0x00B79D90	documented	Small functions: GetMoneySlotPl0010
-0x00B79DA0	not started	
+0x00B79DA0	middleware	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79DF0	documented	Small functions: SlashStartSlotPl0010
 0x00B79E00	documented	Small functions: SlashStartSlotPl0010
 0x00B79E20	translated	
-0x00B79F30	not started	
+0x00B79F30	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A080	documented	Small functions: shared default virtuals
-0x00B7A090	not started	
+0x00B7A090	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A1F0	translated	
-0x00B7A260	not started	
-0x00B7A490	not started	
+0x00B7A260	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A490	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7A500	translated	raiden: LT entry test (15 frames in a QTE area; +0x3860 not)
-0x00B7A600	not started	
-0x00B7A710	not started	
-0x00B7A760	not started	
-0x00B7A7C0	not started	
-0x00B7A840	not started	
-0x00B7A8A0	not started	
-0x00B7A920	not started	
-0x00B7A9E0	not started	
-0x00B7AA00	not started	
-0x00B7AA80	not started	
+0x00B7A600	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A710	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A760	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A7C0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A840	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A8A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A920	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7A9E0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7AA00	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7AA80	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7AB30	translated	holds the slow's timer
 0x00B7AB80	translated	
-0x00B7AC20	not started	
-0x00B7AD00	not started	
-0x00B7AD20	not started	
+0x00B7AC20	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7AD00	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7AD20	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7AD80	documented	Small functions: shared default virtuals
-0x00B7AD90	not started	
+0x00B7AD90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
-0x00B7B200	not started	
-0x00B7B230	not started	
-0x00B7B270	not started	
-0x00B7B310	not started	
-0x00B7B380	not started	
-0x00B7B440	not started	
+0x00B7B200	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B230	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B270	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B310	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B380	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7C060	not started	
 0x00B7C530	not started	
 0x00B7C550	not started	
