@@ -1886,6 +1886,16 @@ impl Controller {
             b.aim_yaw = self.yaw;
         }
         self.play_id(blade::anim::READY, 3.0);
+        // `ZangekiReady` enter (`0x00BB8000`): off the ground the context's
+        // `+0x188` = 1 and the vertical velocity `+0x894` = 0.
+        if !self.body.grounded {
+            if let Some(b) = self.blade.as_mut() {
+                b.air = true;
+            }
+            self.air.vel.y = 0.0;
+            self.air.step = 3;
+            self.air.rising = false;
+        }
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
         out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
         debug!("blade mode: {:?}", self.blade.as_ref().map(|b| b.mode));
@@ -1940,7 +1950,9 @@ impl Controller {
             b.stroke_cuts = 0;
             b.cut_count = 0;
         }
-        self.play_id(blade::anim::IDLE, 5.0);
+        // In the air the stance is `0x13E` (`0x00BD6370`).
+        let air = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
+        self.play_id(if air { blade::anim::AIR_IDLE } else { blade::anim::IDLE }, 5.0);
     }
 
     /// Blade Mode before the motion step (`ZangekiStatePl0010` `0x00BD2570`
@@ -1999,6 +2011,8 @@ impl Controller {
             Hold,
             Move,
             Forbid,
+            /// `ZangekiLanding` (0x3F).
+            Landing,
             Cut((Vec2, Vec2)),
             /// The stance's button cut along the held angle (`0x00BBAD20`).
             CutHeld,
@@ -2010,9 +2024,9 @@ impl Controller {
         let mut move_pose: Option<(Vec<f32>, Vec<f32>, f32)> = None;
         // `0x00BD6CA0`: Idle (25) / Hold (50) enter the move with L3 held,
         // the aim stick's |x + y| above 100 and no lock-on target.
-        // DEVIATION: its other test (`0x00BBB570` or the context's `+0x188`)
-        // is not traced and taken as passing.
-        let move_ok = pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN;
+        // Its other test: standing (`0x00BBB570`) or not entered in the air
+        // (the context's `+0x188`).
+        let move_ok = pad.held(crate::input::pad::L3) && !self.combat.locked && (pad.left.x + pad.left.y).abs() > blade::moving::STICK_MIN && (b.landed || !b.air);
         let mut ask = |p: u32, r: Req| {
             if req.is_none_or(|(q, _)| p >= q) {
                 req = Some((p, r));
@@ -2024,7 +2038,22 @@ impl Controller {
         if b.forbid && matches!(b.phase, Phase::Idle | Phase::Hold | Phase::Slash { .. }) {
             ask(100, Req::Forbid);
         }
+        // `0x00BBB430` (Ready / Idle / Hold / Cut / Tate / Yoko, priority
+        // 100): entered in the air and touched down, with no cut running
+        // (`+0x2F4..+0x304`; *inferred*: a slash whose cut has been made) →
+        // the landing.
+        let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
+        if b.air && b.landed && !cutting && !matches!(b.phase, Phase::Landing | Phase::Forbid | Phase::Move) {
+            ask(100, Req::Landing);
+        }
         match b.phase {
+            Phase::Landing => {
+                // `0x00BB6D20`: at the motion's end the stance (0x3D,
+                // priority 0x19).
+                if finished {
+                    ask(0x19, Req::Idle);
+                }
+            }
             Phase::Ready => {
                 // `0x00BE4D00`: cuts from frame 12 (with a slow, the ready
                 // slow's end; without, `+0x40` = 12 or `Flag0` bit 1).
@@ -2252,6 +2281,17 @@ impl Controller {
                 if !self.player.is(&idle) {
                     self.play_id(blade::anim::IDLE, 5.0);
                 }
+            }
+            Some(Req::Landing) => {
+                // `0x00BB6C40`: `0x13F` over a frame, the velocity cleared;
+                // the exit (`0x00BB6DA0`) clears `+0x188`.
+                if let Some(b) = self.blade.as_mut() {
+                    b.phase = Phase::Landing;
+                    b.air = false;
+                    b.landed = false;
+                }
+                self.air.vel = Vec3::ZERO;
+                self.play_id_fade(blade::anim::AIR_LANDING, 1.0);
             }
             Some(Req::Cut(line)) => self.start_slash_line(SlashKind::Cut, line),
             Some(Req::CutHeld) => {
@@ -2715,6 +2755,11 @@ impl Controller {
                     }
                 }
             }
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } if pad.held(action::BLADE_MODE) => {
+                // The jump / fall inputs (`0x00BBF3B0` / `0x00BC02D0`): Blade
+                // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
+                self.enter(Act::Blade, pad, cam_yaw);
+            }
             Act::Jump { ninja: false } => {
                 // `0x00BBF670`: the take-off ends → the air unit `0x5F` and
                 // the rise; then every frame the rise and the steering.
@@ -3003,6 +3048,28 @@ impl Controller {
                 self.body.pos += delta;
                 self.body.pos = physics::depenetrate(world, self.body.pos);
                 self.body.vel_y = 0.0;
+            }
+            Act::Blade if self.blade.as_ref().is_some_and(|b| b.air) => {
+                // Aerial Blade Mode: `Pl0000`'s integrator at Raiden's time
+                // rate (`+0x910`), the proxy, the landing test (`0x00BBB500`).
+                let rate = self.slow.player_rate();
+                let v = &mut self.air.vel;
+                if v.y > 0.0 {
+                    v.y = (v.y - AIR_FALL * rate).max(0.0);
+                } else {
+                    v.y = (v.y - AIR_FALL * rate) * AIR_DAMP.powf(rate);
+                }
+                self.body.grounded = false;
+                self.body.vel_y = self.air.vel.y / dt;
+                let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z) * rate;
+                let r = physics::move_body(world, &mut self.body, mv, dt * rate, gravity);
+                let landed = self.air.vel.y <= 0.0 && (r.landed || self.body.grounded);
+                if let Some(b) = self.blade.as_mut() {
+                    b.landed = landed;
+                }
+                if landed {
+                    self.air.vel = Vec3::new(0.0, -0.01, 0.0);
+                }
             }
             Act::Jump { ninja: false } | Act::Fall { ninja: false } => {
                 // The integrator `0x00B7ADE0` (rising: −0.01 a frame, the

@@ -133,10 +133,11 @@ blade (as in the game).
 
 **Walk and run** *(exe)*: outside the ninja run Raiden's ground movement is
 `Pl0000` actions, not the state machine: the state machine (`StateMachineFactoryPl0010`)
-is the *free-run* mode, entered from any action's input handler while the ninja-run
-button is held (`0x00B89E20` → `0x00B7E090`: action `0x45`, machine state `0x44`;
-`0x00B7A500`: held, or held 15 frames while a QTE area `+0xF4C` / `+0xF58` is up) and
-left by `0x00B89F80` / `0x00B8A140`. Its Walk / Run states (`0x00BB2550`, `0x00BB0D60`)
+runs the free-run mode (action `0x47`, entered by `0x00B8A510` when `Pl0000` vtable
+`+0x3EC` = `0x00B8A4C0` allows it: machine states Global `0xF` + Body 8; RT) and Blade
+Mode (action `0x45`, state `0x44` Zangeki, entered by `0x00B7E090` when `0x00B89E20`
+sees LT held — `0x00B7A500`: held, or held 15 frames while a QTE area `+0xF4C` / `+0xF58`
+is up — and left by `0x00B89F80` / `0x00B8A140`). Its Walk / Run states (`0x00BB2550`, `0x00BB0D60`)
 always play the drawn units. The actions: idle (`0x00C0EB60`) starts a walk past 300
 (90000) and a run past 900 (810000; phase flags 7 / `0x1B` keep it a walk, `0x21` blocks
 both); the walk (`0x00C0ED60`) goes on past 250 (62500) and becomes a run past 900;
