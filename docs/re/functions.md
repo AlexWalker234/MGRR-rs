@@ -2045,4 +2045,50 @@ The common tail ("the usual cancels") is: the attack chooser `0x00C070A0`, the j
 | `0x00C0F880` | input `0x14` | as `0x61` (phase 1 + button 1 + light → phase 2); usual cancels |
 | `0x00C0FAA0` | input `0x17` | parry; jump; chooser; pushed → run / walk (`0x00416D50(7 / 0x1B)` limits run) |
 | `0x00C0FBA0` | input `0xC6` | after phase 0: chooser, jump, else parry |
+
+### `0x00C0FC40`–`0x00C1CB90`: last inputs, pick-up meshes, lock-on part helpers, target manager, lists, a segment–capsule test
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00C0FC40`, `0x00C0FCF0` | inputs `0xC7` (199) / `0xC8` (200) | after phase 0: chooser, jump; then (199 with button 0) parry |
+| `0x00C10120` | inputs `0x63`..`0x65` | Blade Mode; parry; by the manager's mode `+0x68`: 0 → the strong-tree input `0x00C08CA0`, 1 / 3 / 4 → chooser with flags `0x00C09F10`, 2 → strong-hold inputs `0x00C0CC20`, 5 → `0x00C09F10` with `+0x1400` else as 0; nothing taken → jump, chooser, free run, walk / run |
+| `0x00C10320` | input `0x97` | forced event; parry; Blade Mode; strong-hold inputs; jump (1 / 0x11 / 0x1C); usual cancels |
+| `0x00C11AC0`, `0x00C11BE0`, `0x00C11FD0` | carried pick-up mesh states (`0x00B954D0`, …) | three mesh name sets `DAT_016A2D1C` / `2D18` / `2D14` of the object: stowed (hide 1C, show 18, hide 14), held (hide 1C, show 18 and 14), placed (show 1C, hide 18 and 14) with its effect `+0x880` reset (effect 5 when placed, `+0x930`) |
+| `0x00C12530`, `0x00C157A0` | `TargetManager` destructors | |
+| `0x00C12690` | camera-ish object reset (`0x00A52F10`) | `vtable +8`, three `0x00DA8390`, `0x00DB1DB0`, `+0x16F8` = −1, `+0x16F4` = −1 |
+| `0x00C12740` | sub-block n of an object (+0x960 / +0xCC0 / +0x1020 / +0x1380) | |
+| `0x00C13030` | read "soFlag", "soLinkId", "soModeNo", "soActionNo", "soParentPartsNo", "soDir" (+ one more) from a layout record | |
+| `0x00C13980`, `0x00C139A0`, `0x00C139F0`, `0x00C13A30`, `0x00C13A70`, `0x00C13A90`, `0x00C13AB0`, `0x00C13AF0`, `0x00C13B10` | id-in-table tests (tables at `0x018A9784`..`0x018A9A68`) | used by `0x00A008C0`, `0x00A17C30`, `0x009F9A00`, `0x009F9370` |
+| `0x00C14F90` | lock-on part reset | handle, part −1, flags 0 |
+| `0x00C15090` | lock-on part on screen | its world point projected (`0x00D9FA80`) in front of the camera and inside the centre half of the screen |
+| `0x00C152B0` | part flag bit 4 | |
+| `0x00C15320` | `cQteArea` reset | radius 0.5, angle π, kind −1 |
+| `0x00C15370` | lock-on part world point | owner's bone (or root) transform of the offset `+0x20`; without an owner the stored point |
+| `0x00C15420` | lock-on part set | owner, bone, offset, radius, flags, kind (`+0x58`) |
+| `0x00C15520`, `0x00C15530` | area kind < 0x1000 / in 0x1000..0x100B | |
+| `0x00C15760`, `0x00C15770`, `0x00C157C0`, `0x00C157F0`, `0x00C15800` | `TargetManagerImplement` slots 0 / 1 / 16 / 18 / 19 | clear; free the global `DAT_01BEA108`; set the current target (`+4` = 1); get `+4`; handle check |
+| `0x00C15850`, `0x00C158C0` | "may act" tests (enemy code) | none of `DAT_01BEA060` `0x400` / `0x40000000` / `0x8000000` / `0x20000000` and the object's `+0x44` / `+0x48` timer ≤ 0 |
+| `0x00C15BB0` | record (kind 3, vector, two values) | |
+| `0x00C16430` | first free slot of 32 (`+0x68`) | |
+| `0x00C17700`, `0x00C17720` | game-mode tests on `DAT_01BE9F9C` | not 0 / 1; the second also with flags `0x1000` / bit 7 of `DAT_01BEA060`, `DAT_01BEA084 & 0x1000`, mode 9 with `DAT_01BEA124` in 3..7, `DAT_01BEA17C` = 0 |
+| `0x00C19640` | count over the 32 entity lists | |
+| `0x00C19C00`, `0x00C19CC0`, `0x00C1A300`, `0x00C1A4B0`, `0x00C1A530` | entity list n accessors (n < 32, 0x7170 each) | |
+| `0x00C1AE60` | best record ≥ a level containing a point | 0x1C-byte records with 0x60 / 0x80-byte shapes (`0x00D900C0`) |
+| `0x00C1BD80` | low nibble set | |
+| `0x00C1C780` | lock-on part copy | |
+| `0x00C1C880` | the enemy list `+0x11C` | |
+| `0x00C1C890` | lock-on part equality | owner, kind, bone (kinds 2 / 4 ignore it), offsets |
+| `0x00C1CB90` | segment vs. capsule (`0x00C44940`, `0x0085F9D0`) | moving point p→q against the segment a–b of radius r: returns hit and the parameter t |
+
+### `0x00C1CEE0`–`0x00C1E240`: small shared helpers
+
+| Address | What | Notes |
+|---|---|---|
+| `0x00C1CEE0` | set `+0xE8` | used by `0x008782B0`, `0x00AC2180`, `0x00C02660`, … |
+| `0x00C1CFD0` | handle valid or unset | −1 → true, else `0x00A00CA0(handle, 0)` |
+| `0x00C1D1C0` | clear a listener by id and mark the list dirty | walks the chain at `+0x5C` for the entry whose `+4` is the id, zeroes it, atomically sets `+0x58` = 1 |
+| `0x00C1D6C0`, `0x00C1D6D0`, `0x00C1D710` | tests on `DAT_01BE9F94` | ≠ −1; in 3..6; in 1..7 |
+| `0x00C1D9B0` | record copy (0x3C bytes, base part by `0x00A7C960`) | |
+| `0x00C1DD20` | compact → full shape record | kind `+6`: 0 radius only, 1 / 4 radius and height, 2 a box half-size (three values) |
+| `0x00C1E240` | layer mask allowed | empty mask, or `DAT_01BEA060 & 0x10`, or no overlap of the four mask words with `DAT_01D64178`..`0x01D64184` |
 <!-- raiden-pass:end -->

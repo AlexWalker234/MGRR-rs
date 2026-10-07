@@ -5664,7 +5664,7 @@
 0x00BA8B00	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA8C40	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00BA8CD0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA8CD0	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BA8E20	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8EF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8FF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5696,7 +5696,7 @@
 0x00BAAA40	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAAAD0	partial	raiden: GlobalStatePl0010 enter (mirror pairs, gravity x5)
 0x00BAAF90	partial	raiden: GlobalStatePl0010 exit (EST 8 stop, layers, gravity x0.75)
-0x00BAB090	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BAB090	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BAB230	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB310	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BAB440	partial	raiden: IdleStatePl0010 enter (unit 5 / 4 by +0xB74; the 0x44 case not)
@@ -5948,14 +5948,14 @@
 0x00BC93E0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC94A0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC95C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BC9690	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC9690	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BC97C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9860	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
 0x00BCA190	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BCA480	documented	Raiden: parkour post-executes (functions.md raiden pass)
-0x00BCA620	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BCA620	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BCA750	partial	raiden: IdleStatePl0010 execute (no sheathe; stop layers)
 0x00BCAA10	partial	Landing [14]: parkour / dash / idle requests
 0x00BCAC70	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
@@ -6050,7 +6050,7 @@
 0x00BDC370	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC910	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDC9E0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDCC40	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDCEA0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDD2F0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
@@ -6059,7 +6059,7 @@
 0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE9A0	translated	
-0x00BDEB40	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDEB40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDEE30	translated	
 0x00BDF1A0	partial	raiden: LandingStatePl0010 execute
 0x00BDF390	translated	raiden: LongCliffOverJump enter / execute / [14] / exit
@@ -6259,68 +6259,68 @@
 0x00C0F880	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0FAA0	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0FBA0	documented	Raiden: action inputs (functions.md raiden pass)
-0x00C0FC40	not started	
-0x00C0FCF0	not started	
+0x00C0FC40	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C0FCF0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C0FD90	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0FE40	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0FEF0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0FFA0	partial	
-0x00C10120	not started	
-0x00C10320	not started	
+0x00C10120	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C10320	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C104B0	partial	
-0x00C11AC0	not started	
-0x00C11BE0	not started	
-0x00C11FD0	not started	
-0x00C12530	not started	
-0x00C12690	not started	
-0x00C12740	not started	
-0x00C13030	not started	
+0x00C11AC0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C11BE0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C11FD0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C12530	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C12690	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C12740	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13030	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C13920	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C13980	not started	
-0x00C139A0	not started	
-0x00C139F0	not started	
-0x00C13A30	not started	
-0x00C13A70	not started	
-0x00C13A90	not started	
-0x00C13AB0	not started	
-0x00C13AF0	not started	
-0x00C13B10	not started	
+0x00C13980	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C139A0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C139F0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13A30	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13A70	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13A90	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13AB0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13AF0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C13B10	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C14BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C14F90	not started	
+0x00C14F90	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15010	translated	part world point = bone matrix x offset
-0x00C15090	not started	
+0x00C15090	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C151F0	translated	lock-on part fill (enemy/lockon.rs PartDef)
 0x00C15270	translated	part flag 2 + +0x3A/+0x3C (RAY01 arms)
-0x00C152B0	not started	
-0x00C15320	not started	
-0x00C15370	not started	
-0x00C15420	not started	
-0x00C15520	not started	
-0x00C15530	not started	
-0x00C15760	not started	
-0x00C15770	not started	
-0x00C157A0	not started	
-0x00C157C0	not started	
-0x00C157F0	not started	
-0x00C15800	not started	
-0x00C15850	not started	
-0x00C158C0	not started	
-0x00C15BB0	not started	
-0x00C16430	not started	
-0x00C17700	not started	
-0x00C17720	not started	
+0x00C152B0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15320	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15370	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15420	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15520	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15530	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15760	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15770	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C157A0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C157C0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C157F0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15800	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15850	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C158C0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15BB0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C16430	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C17700	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C17720	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C193E0	translated	trigger: EnemyClearByNumber
-0x00C19640	not started	
+0x00C19640	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C196A0	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C19C00	not started	
-0x00C19CC0	not started	
+0x00C19C00	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C19CC0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C19E40	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A020	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1A1C0	documented	Raiden: empty slot callback
-0x00C1A300	not started	
-0x00C1A4B0	not started	
-0x00C1A530	not started	
-0x00C1AE60	not started	
+0x00C1A300	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1A4B0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1A530	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1AE60	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1B070	translated	Game work: chain counters
 0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
 0x00C1B650	translated	Game work: chain counters
@@ -6329,23 +6329,23 @@
 0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
 0x00C1BD10	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C1BD80	not started	
+0x00C1BD80	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C650	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C1C780	not started	
-0x00C1C880	not started	
-0x00C1C890	not started	
-0x00C1CB90	not started	
-0x00C1CEE0	not started	
+0x00C1C780	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1C880	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1C890	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1CB90	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1CEE0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CF50	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C1CFD0	not started	
-0x00C1D1C0	not started	
-0x00C1D6C0	not started	
-0x00C1D6D0	not started	
-0x00C1D710	not started	
-0x00C1D9B0	not started	
-0x00C1DD20	not started	
+0x00C1CFD0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D1C0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D9B0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1DD20	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1E230	documented	Raiden: empty slot callback
-0x00C1E240	not started	
+0x00C1E240	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C20180	not started	
 0x00C20560	not started	
 0x00C206D0	not started	
