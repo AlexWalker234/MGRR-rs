@@ -246,6 +246,7 @@ fn run_triggers(
     mut world: Option<ResMut<crate::collision::CollisionWorld>>,
     cutscenes: Option<Res<crate::cutscene::Cutscenes>>,
     cam: Query<(&Camera, &GlobalTransform), With<crate::camera::GameCamera>>,
+    mut results: ResMut<crate::results::BattleResults>,
 ) {
     let radio = &mut *radio;
     // Corps as the conditions see them: members of requested (running)
@@ -285,6 +286,7 @@ fn run_triggers(
             flags: &flags,
             generic: &generic,
             areas: &areas,
+            results_showing: results.showing,
             on_screen: &|id| {
                 let p = radio.positions.iter().find(|p| p.0 == id)?.1;
                 let (c, t) = cam.iter().next()?;
@@ -330,11 +332,18 @@ fn run_triggers(
             }
             Out::ResultRec(name) => {
                 info!("radio {:.2}s: result record {name:?}", now);
+                results.requests.push(match &name {
+                    Some(n) => crate::results::ResultRequest::Start(n.clone()),
+                    None => crate::results::ResultRequest::End,
+                });
                 if let Some(t) = radio.triggers.as_mut() {
                     t.result_rec = name;
                 }
             }
-            Out::ResultSetDisp => info!("radio {:.2}s: result display (results screen not ported)", now),
+            Out::ResultSetDisp(delay, kind) => {
+                info!("radio {:.2}s: result display", now);
+                results.requests.push(crate::results::ResultRequest::Display(delay, kind));
+            }
             Out::EnemyClear(c) => {
                 // `0x00CA0B50` resets the corps record: its members are no
                 // longer counted (`EnemyNotSetByNumber` holds again).

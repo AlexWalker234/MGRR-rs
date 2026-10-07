@@ -34,6 +34,7 @@ pub mod player;
 pub mod playtest;
 pub mod radio;
 pub mod render;
+pub mod results;
 pub mod save;
 pub mod screen;
 pub mod stage;
@@ -111,7 +112,7 @@ pub fn run() -> Result<()> {
             title::TitlePlugin,
             ingame::InGamePlugin,
         ))
-        .add_plugins((boss::BossPlugin, radio::RadioPlugin, screen::ScreenPlugin, movie::MoviePlugin, cutscene::CutscenePlugin, save::SavePlugin))
+        .add_plugins((results::ResultsPlugin, boss::BossPlugin, radio::RadioPlugin, screen::ScreenPlugin, movie::MoviePlugin, cutscene::CutscenePlugin, save::SavePlugin))
         .add_systems(OnEnter(AppState::Boot), boot);
     if capture {
         app.add_plugins(capture::CapturePlugin);

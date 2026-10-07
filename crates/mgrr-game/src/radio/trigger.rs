@@ -70,6 +70,8 @@ pub struct World<'a> {
     /// reads) on the game camera's screen: in front and inside the viewport
     /// (`0x00C7A320`).
     pub on_screen: &'a dyn Fn(u32) -> Option<bool>,
+    /// The battle results display is up (`DAT_01DC1308`).
+    pub results_showing: bool,
 }
 
 /// What a fired trigger asks for.
@@ -93,8 +95,8 @@ pub enum Out {
     GameFlagOn(u32),
     /// `cActResultRecStart` (Some(name)) / `ResultRecEnd` (None).
     ResultRec(Option<String>),
-    /// `cActResultSetDisp` (0x4E).
-    ResultSetDisp,
+    /// `cActResultSetDisp` (0x4E): (delay seconds, kind).
+    ResultSetDisp(f32, u32),
     /// `cActForceBattleFlag` (0x64): 1 forces the battle status, 0 lifts it.
     ForceBattle(u32),
     /// `cActEmMsgDirectByNumber` (0x8E): a message to a corps' enemies
@@ -230,15 +232,15 @@ impl CondRt {
                     cond::IN_CAMERA => (w.on_screen)(p(0)) == Some(true),
                     cond::OUT_CAMERA => (w.on_screen)(p(0)) == Some(false),
                     cond::RESULT_END => {
-                        // `0x00C7CE20`: the first check stores the results
-                        // display flag (`DAT_01DC1308` bit 0) and fails; then
-                        // it holds while the display is off. DEVIATION: the
-                        // results screen is not ported, so it is always off.
+                        // `0x00C7CE20`: while the stored flag is 0 it stores
+                        // the results display flag (`DAT_01DC1308`) and
+                        // fails; once the display was seen up, it holds when
+                        // the display is off again.
                         if *counter == 0 {
-                            *counter = 1;
+                            *counter = u32::from(w.results_showing);
                             false
                         } else {
-                            true
+                            !w.results_showing
                         }
                     }
                     cond::CODEC_SEQ_END => w.codec_ended.contains(&label_hash(&mgrr_formats::trg::param_str(params))),
@@ -487,7 +489,7 @@ fn action(a: &Action, out: &mut Vec<Out>, warned: &mut HashSet<u32>) {
         act::GAME_FLAG_ON => out.push(Out::GameFlagOn(a.param(0))),
         act::RESULT_REC_START => out.push(Out::ResultRec(Some(a.text()))),
         act::RESULT_REC_END => out.push(Out::ResultRec(None)),
-        act::RESULT_SET_DISP => out.push(Out::ResultSetDisp),
+        act::RESULT_SET_DISP => out.push(Out::ResultSetDisp(f32::from_bits(a.param(1)), a.param(0))),
         act::TELEPORT_INDEX => out.push(Out::Teleport(a.param(0))),
         act::BATTLE_AREA_ON | act::BATTLE_AREA_OFF => out.push(Out::BattleArea { area: a.param(0), on: a.kind == act::BATTLE_AREA_ON }),
         act::SCR_COLLISION_ON | act::SCR_COLLISION_OFF => out.push(Out::ScrCollision {
@@ -564,7 +566,7 @@ mod tests {
             if tick == 400 {
                 corps.insert(0, CorpsState { members: 3, alive: 2, hp0: 1 });
             }
-            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas, on_screen: &|_| None };
+            let w = World { player: None, corps: &corps, difficulty: 1, battle: false, codec_ended: &ended, codec_playing: false, events_ended: &[], flags: &flags, generic: &generic, areas: &areas, on_screen: &|_| None, results_showing: false };
             for o in p.tick(&w) {
                 if let Out::Subphase(s) = &o {
                     p.set_subphase(s);

@@ -147,6 +147,8 @@ fn try_load(world: &mut World) -> Result<()> {
             }
         });
     }
+    // Battle results: the common room's `battleresult.bxm`.
+    crate::results::load(world, &vfs, &stage_desc);
     // Radio: the phase's triggers, codec sequences and voice bank.
     if let Err(e) = crate::radio::load(world, &vfs, &stage_desc, &cli) {
         warn!("no radio: {e:#}");

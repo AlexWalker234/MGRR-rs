@@ -6262,6 +6262,7 @@
 0x00C1A4B0	not started	
 0x00C1A530	not started	
 0x00C1AE60	not started	
+0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
 0x00C1B9A0	partial	
 0x00C1BD10	not started	
 0x00C1BD80	not started	
@@ -6323,6 +6324,9 @@
 0x00C29A50	partial	
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	not started	
+0x00C2B5F0	translated	results: battle record scoring (results::score)
+0x00C2C6E0	translated	results: record start (ResultRecStart)
+0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
 0x00C2DDC0	not started	
 0x00C2DE00	not started	
 0x00C2DE50	not started	
@@ -6518,6 +6522,9 @@
 0x00C77040	not started	
 0x00C770C0	not started	
 0x00C771B0	not started	
+0x00C7CE20	translated	trigger: ResultEnd condition
+0x00C807E0	translated	results: ResultRecStart
+0x00C80840	translated	results: ResultRecEnd
 0x00C81B30	not started	
 0x00C81C60	not started	
 0x00C81DD0	not started	
@@ -6528,6 +6535,7 @@
 0x00C826D0	not started	
 0x00C82950	not started	
 0x00C82AD0	not started	
+0x00C97190	partial	results: ResultSetDisp (the delay task not ported)
 0x00C9DA40	not started	
 0x00C9DA60	not started	
 0x00C9DA70	not started	
@@ -6615,6 +6623,7 @@
 0x00CD2A30	not started	
 0x00CD4530	not started	
 0x00CD4630	not started	
+0x00CD7CB0	translated	results: battleresult.bxm reader (results::parse_table)
 0x00CDE410	not started	
 0x00CDED00	translated	
 0x00CDEEC0	not started	
@@ -6648,6 +6657,7 @@
 0x00D20C90	not started	
 0x00D20CF0	not started	
 0x00D23540	not started	
+0x00D334C0	partial	results: display driver (360 frames, B skip; the panel not drawn yet)
 0x00D450C0	not started	
 0x00D45A70	not started	
 0x00D46690	not started	
