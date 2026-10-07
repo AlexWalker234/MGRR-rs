@@ -4268,6 +4268,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008D7FD0` | documented | animation map: entry word `+0x2C` |
 | `0x008D8010` | documented | animation map: entry word `+0x30` |
 | `0x008D8050` | documented | animation map: entry word `+0x34` |
+| `0x009FD040` | documented | does the motion player have a motion for the object's first bone set (`0x00E29F00`) |
 | `0x00DE21A0` | documented | Euler triple interpolation for motion blending: handles the gimbal case near ±90° pitch (within 0.5°), picks the shorter of the two equivalent triples, slerps in order 5, back to the triple nearest the source |
 | `0x00DE2760` | documented | additive Euler blend: a × b in quaternions, slerped by t, back to a triple near a |
 | `0x00DE2850` | documented | subtractive Euler blend: a × b⁻¹ slerped by t |
@@ -4574,6 +4575,8 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x008F92A0` | documented | body attributes from the hkx `hkAttr` block: `MainAttrValue` → word 0xB, `FlagValue` → word 0xC, `VersusFilter` → word 4 (with word 2 bit 0x40), `EmMovePass` = 0 → word 0xC bit 0x80 |
 | `0x008F95B0` | documented | set attribute word 0xC |
 | `0x008F9610` | documented | set / clear bits of attribute word 0xC (~13 callers) |
+| `0x009FDB60` | documented | create the collision bodies of a mesh group from the model's hit shapes (box / capsule records at `+0xB0`, kinds 0 always, 2 without cut data, 3 with), layer 0xB, on its bone |
+| `0x009FDD80` | documented | create the model's collision bodies for all mesh groups |
 
 ### Game system (game work, phase / room flow, managers, process table)
 
@@ -4641,6 +4644,17 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009825F0` | replaced | file system start-up: 10 / 0x80 / 0x2800 / 0x80 limits, mount CPKs ("Unused Cpk Mode!!" without) |
 | `0x00982690` | replaced | file system shutdown (thunk) |
 | `0x009826A0` | replaced | file system per-frame step (thunk) |
+| `0x009FE180` | documented | object file path: `<prefix>\<prefix><id %04x><lang><ext>` (`pl\pl0010.dat`), the `_us` language suffix for listed ids (and 0x1E012 / 0x1FFF2 / 0x1E013 / 0x1FFF3) unless `DAT_01BEA064` bit 15, DLC prefixes |
+| `0x009FE410` | documented | the language-variant file record of an object (table `DAT_0189EAB8`, 0x40 entries) |
+| `0x009FE620` | documented | the second linked file record of an object |
+| `0x009FE6B0` | documented | object resource present (always-loaded ids `DAT_0189E7B8`, or the resource manager `0x00E9E8F0`) |
+| `0x009FE710` | documented | release an object's resources (main, linked, language) |
+| `0x009FE7D0` | documented | release an object's resources (second form) |
+| `0x00A00A60` | documented | request an object's resources (main, linked list from the creation table, language, second) (~35 callers) |
+| `0x00A00BD0` | documented | wait / finish an object's resource load |
+| `0x00A00CA0` | documented | object resources loaded |
+| `0x00A00F80` | documented | object resources ready (second test) |
+| `0x00A01170` | documented | load an object's resources synchronously (warning when it fails) (~13 callers) |
 | `0x00DE3550` | documented | pair: second word |
 | `0x00DE3570` | documented | DAT archive table: set slot n |
 | `0x00DE3580` | documented | DAT archive table: slot n |
@@ -4922,6 +4936,65 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009F9A00` | documented | object memory group by id (player kinds 1..3 / 8, enemies 8 / 10, weapons 7 / 8 / 10, items 7 / 9, 0xA0000 effects 9 / 11 / 12) |
 | `0x009F9C10` | documented | object factory init |
 | `0x009F9C30` | documented | object factory shutdown |
+| `0x009F9D10` | documented | object id alias table (`DAT_0189E8A0` pairs) for enemy / 0xF0000 ids |
+| `0x009F9D60` | documented | object heap by memory group (`0x009F9A00`), main or sub heap, plus a "shared" flag |
+| `0x009F9ED0` | documented | object creation table entry by id and variant (records of 0xC8 bytes from `DAT_01890208`) |
+| `0x009F9F80` | documented | packed flag table: read a 1-bit flag by key |
+| `0x009FA070` | documented | packed flag table: read a 2-bit value by key |
+| `0x009FAB30` | documented | `cObj` +4: class info `DAT_01B7B380` |
+| `0x009FAB40` | documented | `cObj` +0x2C: empty |
+| `0x009FAB50` | documented | `cObj` +0x30: empty |
+| `0x009FAB60` | documented | `cObj` +0x34: empty |
+| `0x009FABA0` | documented | `cObj` +0x1C show: `+0x4C0` bit 0 |
+| `0x009FABB0` | documented | `cObj` +0x20 hide |
+| `0x009FAC50` | documented | cloth parameters default: 0.7 / 0.9 stiffness pair, 0.1, gravity −0.01, 1.5 |
+| `0x009FAD80` | documented | cloth work init (`+0xBC8` = 2, counts cleared) |
+| `0x009FADB0` | documented | cloth: push a particle out of the collision spheres (radius + particle radius × scale `+0xB14`, by a rate) |
+| `0x009FAFB0` | documented | cloth: push a point out of the spheres (returns the offset) |
+| `0x009FB210` | documented | cloth: push a triangle out of the spheres along its normal (closest point `0x00D90BF0`) |
+| `0x009FB580` | documented | cloth wind source applied to a particle (directional, or a sphere falloff) |
+| `0x009FB780` | documented | cloth: two wind sources applied to a particle (scale `+0xB88`) |
+| `0x009FB990` | documented | cloth reset to the bones: particle positions from their bone offsets × the model scale (bone `+0xB98` length) |
+| `0x009FBB20` | documented | cloth wind sources set-up from data (count `+0x930`, owner `+0xB00`) |
+| `0x009FBC50` | documented | cloth collision capsules from bone pairs (each frame; off when the owner hides) |
+| `0x009FBDD0` | documented | cloth wind source step: pulse sine, rotating direction (swing / random by mode), interval timer |
+| `0x009FC170` | documented | cloth debug draw of the wind sources (all or one) |
+| `0x009FC5E0` | documented | cloth collision list free |
+| `0x009FC640` | documented | read the cloth parameters from BXM: `m_Num`, `m_LimitSpringRate`, `m_SpdRate`, `m_Stretchy`, `m_BundleNum` / `m_BundleNum2`, `m_Thick`, `m_GravityVec`, `m_GravityPartsNo`, `m_FirstBundleRate`, `m_WindVec`, `m_WindPartsNo`, `m_WindOffset`, `m_WindSin`, `m_HitAdjustRate`, `m_OriginalRate`, `m_ParentGravity`, `m_FixAxis`, `m_bNoStretchy`, `m_bWorldWindEnable`, `m_bAtCenter`, `m_bLateAddMode`, `m_ExpandMax` (defaults `0x009FAC50`) |
+| `0x009FC970` | documented | read a cloth node record: bone ids (0xFFF default), `noDown`, `noSide`, `noPoly`, `noFix`, `rotLimit` (π default), `offset`, `m_OriginalRate` |
+| `0x009FCB40` | documented | cloth collision file: `CLOTH_AT_NUM` |
+| `0x009FCBD0` | documented | cloth collision file: `CLOTH_AT_NUM` records from `CLOTH_AT_WK_LIST` (`0x009F82E0`) |
+| `0x009FCD20` | documented | cloth wind file: `CLOTH_WIND_NUM` |
+| `0x009FCDB0` | documented | read a cloth wind record: `WindType`, `PartsNo`, `Offset`, `Offset2`, `Radius`, `Power`, `Timer`, `SwingRate`, `SwingSpd`, `DelayMax`, `RotMax`, `RotSpd`, `RotType` (radius 0.1 default) |
+| `0x009FD1E0` | documented | `cObj` destructor (deleting form) |
+| `0x009FD350` | documented | `cObj` model create (`0x00A17C30`): shared model unless listed (`DAT_0189EDB8`), shadow / LOD defaults by id class (background / item classes), cull AABB, special cases (0x11011, ids of `DAT_01890128`, 0xD5500 flag 0x400), 0x60000 weapon flags |
+| `0x009FD5E0` | documented | `cObj` model create from a resource |
+| `0x009FD630` | documented | copy the class / owner ids and the model from a source object |
+| `0x009FD6A0` | documented | drop the attached-to object `+0x518` when it is dying |
+| `0x009FD6C0` | documented | `cObj` +0xC: stop and release the effect controller `+0x4DC` (~300 classes) |
+| `0x009FDDE0` | documented | request the object's deletion (process end, or hide and vfunc +0xC once) (~320 callers) |
+| `0x009FDE20` | documented | object is drawable (not dying, shown, flags clear, has meshes) |
+| `0x009FDE60` | documented | parse an object name (`em0010`, `DLC_..`) into its id (prefix tables, 4 hex digits) (~20 callers) |
+| `0x009FEB00` | documented | apply a packed object parameter block to an object: kinds 1 (`+0x4EC`), 2, 0x40 / 0x42 bytes, 0x43 mesh brightness (× 0.01), 0x80 4-bit LOD value `+0x338`, flags 0xC0 / 0xC1 (shadow / cast), 0xC2 hide |
+| `0x009FEDD0` | documented | packed flag 0xC3 of an object block |
+| `0x009FF550` | documented | cloth: every wind source applied to a particle |
+| `0x009FF5B0` | documented | cloth: wind sources step (enabled bitset `+0xBA8`) |
+| `0x009FF660` | documented | cloth: the world wind source step |
+| `0x009FF680` | documented | cloth: the two local wind sources step (sine pulse, random direction) |
+| `0x009FF9B0` | documented | cloth: free the node and collision arrays |
+| `0x009FFA00` | documented | cloth: allocate n nodes (0x100 bytes) |
+| `0x009FFA70` | documented | cloth: allocate n collision records (0x40 bytes) |
+| `0x009FFAE0` | documented | cloth file: `CLOTH_HEADER` → parameters (`0x009FC640`) |
+| `0x009FFB90` | documented | cloth file: `CLOTH_WK_LIST` → nodes (`0x009FC970`) |
+| `0x009FFCA0` | documented | cloth file: `CLOTH_WIND_WK_LIST` → wind sources (`0x009FCDB0`) |
+| `0x009FFDF0` | documented | cloth: the world wind from the global wind work (`DAT_01BE8EA0` modes 1..3) into a source: power 0.4 × /z/, 5..8 s cycles, 10° swing, 0.35..0.7 rad |
+| `0x00A005F0` | documented | `cObj` set the ids / owner / room (warning when already set) |
+| `0x00A006C0` | documented | `cObj` release its resources, model and process |
+| `0x00A00730` | documented | `cObj` +8 create (~300 classes): its object record, the model from the DAT (`dummy.wmb` / `.wtb` / `.wta` / `.wtp` fallbacks), `_param.bxm`, `CutInfo.bxm`; id 0x700000 has none |
+| `0x00A0076F` | documented | `cObj` create, model part (members, `_param.bxm`, `CutInfo.bxm`) |
+| `0x00A008C0` | documented | `cObj` create from a source object (player / enemy kinds share the source's model) |
+| `0x00A01300` | documented | cloth: free the collision records |
+| `0x00A01350` | documented | cloth simulation step (caller `BehaviorAppBase` +0x54 `0x00A9D3E0`): owner checks; reset after teleports; per substep: Verlet-style particle move with damping (`m_SpdRate`), gravity (`m_GravityVec`, parent gravity), wind sources (world / local / data), spring and bundle constraints (`m_LimitSpringRate`, `m_Stretchy`, `m_ExpandMax`, `m_OriginalRate` back toward the rest pose), collision spheres / capsules / triangles (`m_Thick`, `m_HitAdjustRate`), rotation limits and fixed axes per node (`noDown` / `noSide` / `noFix` / `rotLimit`); bones written back from the particles; `et0502_fall` special case |
 
 ### UI / HUD side
 
@@ -4942,6 +5015,12 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009891B0` | documented | empty UI frame virtual (+0x18) |
 | `0x0098E6D0` | documented | empty menu-parts virtual (+8) |
 | `0x0098E6E0` | documented | empty menu-parts virtual (+0x14) |
+
+### `ModelCutCtrl` / `CutModel` / `CutParts`
+
+| Address | Status | What it does |
+|---|---|---|
+| `0x009FD240` | documented | create the object's cut control `+0x370` (`ModelCutCtrl`, `0x00A1AD60` / `0x00A1BEF0`) when its model has cut data (`+0xD8`) and a cut-face size ≥ 0.1; cuttable unless `+0x4A0` bit 3; words 1 / 2 = 1 (~80 callers) |
 
 ### Other functions in these ranges
 
