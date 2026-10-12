@@ -1051,3 +1051,4 @@ controller `0x00A83330` for §1.
   exe's Simpson length uses 12 samples over 11 steps (a remainder compared with 7 always adds
   one), so a straight segment measures 32/33 of its length. Left for the next helper: the
   soldiers' cover / side walks, search / level-drop stack and hearing (`enemy/em0010/`).
+- 2026-10-12 (camera): wall steering `0x00DCC900` + view slide `0x00DCA7C0` and the lock-on pull-back `+0x120` (`0x00DBFE60`, gated on grounded and `vel_y <= 0`, `PlayerStatus.vel_y` added) ported in `camera_steer.rs`, hooked from `follow_cam.rs` / `lockon_cam.rs`. Not built: work `+0x155` off switch, `0x00DB57D0` halving, readers of steering offset `[1]` / weight `[2]`; the slide's final-view write and the view yaw (offset ignored) are inferred.

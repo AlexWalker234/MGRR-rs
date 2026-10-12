@@ -276,6 +276,8 @@ pub struct PlayerStatus {
     pub motion_no: u32,
     pub drawn: bool,
     pub grounded: bool,
+    /// Vertical velocity (`+0x894`, + up): the lock-on camera's pull-back reads it.
+    pub vel_y: f32,
     /// Blade Mode energy bar 0..1 and full extra fuel cells (HUD).
     pub energy: f32,
     pub cells: u32,
@@ -306,6 +308,7 @@ impl Default for PlayerStatus {
             motion_no: 0,
             drawn: false,
             grounded: true,
+            vel_y: 0.0,
             energy: 0.0,
             cells: 0,
             blade: None,
@@ -432,6 +435,7 @@ pub fn player_tick(
         motion_no: motion_number(c.player.name()),
         drawn: c.drawn,
         grounded: c.body.grounded,
+        vel_y: c.body.vel_y,
         energy,
         cells,
         blade: c.blade.as_ref().map(|b| b.angle),

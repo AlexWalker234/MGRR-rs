@@ -872,6 +872,13 @@ pub struct FollowCam {
     pub vel_rate: f32,
     /// Weight of the running yaw / pitch follow (`+0x8E4`).
     pub run_weight: f32,
+    /// Wall steering (`0x00DCC900`, `crate::camera_steer`): its state, Raiden's
+    /// last position (`+0x900`), the steered flag (`+0x924`) and the slide's
+    /// distance (`+0x4A4`).
+    pub wall: crate::camera_steer::WallSteer,
+    prev_pos: Option<Vec3>,
+    steered: bool,
+    slide_dist: f32,
     /// "Camera handled while standing" (`+0x8EC`) and its release timer
     /// (`+0x8E8`).
     pub manual: bool,
@@ -904,6 +911,8 @@ pub struct FollowCam {
     pub lock: Option<(Vec3, LockOnParams)>,
     /// `Camera::StateLockOn` (`crate::lockon_cam`) while locked on.
     pub lock_cam: Option<crate::lockon_cam::LockOnCam>,
+    /// Raiden's (grounded, vertical velocity) for the lock-on pull-back.
+    pub subject_ground: (bool, f32),
     lock_w: f32,
     lock_dist: f32,
     /// The Zandatsu close-up blend and Raiden's frame when it started.
@@ -1165,6 +1174,10 @@ impl FollowCam {
             ctrl_timer: 0.0,
             vel_rate: 0.1,
             run_weight: 0.1,
+            wall: Default::default(),
+            prev_pos: None,
+            steered: false,
+            slide_dist: -1.0,
             manual: false,
             manual_timer: 30.0,
             sens_v_option: 5,
@@ -1183,6 +1196,7 @@ impl FollowCam {
             slot_state: [SlotState::default(); 3],
             slot_req: [SlotRequest::default(); 3],
             lock_cam: None,
+            subject_ground: (true, 0.0),
             lock_w: 0.0,
             lock_dist: 0.0,
             zan_w: 0.0,
@@ -1356,7 +1370,9 @@ impl FollowCam {
     }
 
     /// `0x00DD0E40`: the automatic pitch and yaw.
-    fn auto_follow(&mut self, player_yaw: f32, moving: bool, stick: Vec2) {
+    fn auto_follow(&mut self, player_pos: Vec3, player_yaw: f32, moving: bool, pad: &PadState, world: Option<&CollisionWorld>) {
+        let stick = pad.left;
+        self.steered = false;
         self.set_auto_pitch(0.0);
         self.set_auto_yaw(0.0);
         let w = &self.work;
@@ -1377,13 +1393,26 @@ impl FollowCam {
             let v = wrap(self.ang_y_follow(player_yaw));
             self.set_auto_yaw(v);
         } else if !self.manual && moving {
-            // DEVIATION: the wall steering of `0x00DCC900` is not translated.
+            // `0x00DCC900` first: when it steers, its value is the yaw velocity
+            // and the normal follow is skipped. DEVIATION: the `0x00DB57D0`
+            // halving and the work `+0x155` off switch are not translated.
+            let prev = self.prev_pos.unwrap_or(player_pos);
+            let steer = world.and_then(|wd| {
+                self.wall.step(wd, player_pos, prev, self.cam_eye, self.target, self.offset, self.yaw, player_yaw, pad.held(crate::input::action::NINJA_RUN))
+            });
             let d = player_yaw - self.yaw;
-            if (stick.x + stick.y).abs() > 0.1 {
+            if let Some(v) = steer {
+                self.steered = true;
+                self.auto_yaw = if self.in_yaw == 0.0 { v } else { 0.0 };
+            } else if (stick.x + stick.y).abs() > 0.1 {
                 self.run_weight = (self.run_weight + 0.05).min(self.vel_rate);
                 let v = self.run_weight * 0.2 * wrap(d);
                 self.set_auto_yaw(v);
             }
+        }
+        // `0x00DD1F30`: the steering state decays on frames without steering.
+        if !self.steered {
+            self.wall.decay();
         }
     }
 
@@ -1533,7 +1562,7 @@ impl FollowCam {
         let w = &self.work;
         let fov_target = if w.target.value_flag & G_FOV != 0 { w.target.params.fovy } else { 0.872_665 };
         self.fov += (fov_target - self.fov) * w.ease[E_FOV].step();
-        self.auto_follow(player_yaw, moving, pad.left);
+        self.auto_follow(player_pos, player_yaw, moving, pad, world);
         // Target point follow (0x00DB3540).
         let want = player_pos + Vec3::Y * PIVOT_HEIGHT;
         if want.distance(self.target) >= FOLLOW_DEADZONE {
@@ -1578,6 +1607,7 @@ impl FollowCam {
         self.initialised = true;
         self.pitch = -self.ax;
         self.compose_view(player_pos, world);
+        self.prev_pos = Some(player_pos);
     }
 
     /// `Camera::StateLockOn` (`crate::lockon_cam`): entered from the
@@ -1596,6 +1626,7 @@ impl FollowCam {
         let cam = self.lock_cam.get_or_insert_with(|| crate::lockon_cam::LockOnCam::enter(self.eye, self.target_point, self.fov, player, &t, ang_x_max));
         let moving = pad.left.length_squared() > MOVE_LIMIT * MOVE_LIMIT;
         let flip = pad.pressed(crate::input::action::CAMERA_RESET);
+        cam.subject_ground = self.subject_ground;
         let pose = cam.step(player, &t, self.eye, self.yaw, moving, flip, world);
         // The normal state takes over from these angles (`+0x360` / `+0x364`).
         self.ax = pose.ax;
@@ -1659,6 +1690,17 @@ impl FollowCam {
         let ow = offset_world(eye, target, off);
         self.eye = eye + ow;
         self.target_point = target + ow;
+        // `0x00DD03E0` / `0x00DCA7C0`: the view slide while steered.
+        let last = if self.collide { self.slide_dist } else { -1.0 };
+        if self.collide && self.steered {
+            if let Some(world) = world {
+                self.slide_dist = (target - eye).length();
+                if let Some((e, yaw)) = crate::camera_steer::view_slide(world, player_pos, self.eye, self.target_point, last) {
+                    self.eye = e;
+                    self.yaw = yaw;
+                }
+            }
+        }
     }
 }
 

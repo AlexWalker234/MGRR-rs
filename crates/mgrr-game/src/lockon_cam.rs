@@ -452,6 +452,8 @@ struct Work {
 /// `Camera::StateLockOn`.
 #[derive(Debug, Clone)]
 pub struct LockOnCam {
+    /// Raiden's (grounded, vertical velocity): the pull-back's gate.
+    pub subject_ground: (bool, f32),
     /// `+0x6E0..`: the blend toward the chosen pose (10 frames, s 0.5, a 1).
     blend: Ease,
     work: Work,
@@ -489,6 +491,7 @@ impl LockOnCam {
     pub fn enter(eye: Vec3, target: Vec3, fovy: f32, player: Body, t: &Target, ang_x_max_deg: f32) -> LockOnCam {
         let frame = Frame { eye, target, up: Vec3::Y, fovy };
         let mut cam = LockOnCam {
+            subject_ground: (true, 0.0),
             blend: Ease { dur: 10.0, elapsed: 0.0, s: 0.5, a: 1.0 },
             work: Work { prev_p: player.pos, prev_t: t.pos, id: t.id, ..default() },
             main: Self::view(frame, t),
@@ -797,6 +800,14 @@ impl LockOnCam {
         (top - f.eye).dot(dir).abs() * (over / SCREEN_H) * 2.0 * HALF_FOV.tan()
     }
 
+    /// `0x00DBFE60` on the view: the target's top (pos.y + 2 ext.y) against
+    /// 5 %..10 % of the screen height.
+    fn pull_back_delta(f: &Frame, b: Body) -> f32 {
+        let dir = (f.target - f.eye).normalize_or(Vec3::Z);
+        let top = b.pos + Vec3::Y * (b.ext.y + b.ext.y);
+        crate::camera_steer::pull_back(f.project(top).y, (top - f.eye).dot(dir).abs(), SCREEN_H)
+    }
+
     /// `0x00DC3B10`: the distance.
     fn step_dist(&self, v: &mut View) {
         let p2 = *self.p(2);
@@ -813,9 +824,8 @@ impl LockOnCam {
             v.dist = fit + base + v.pull + v.line_pull;
             v.place_eye();
         }
-        // DEVIATION: the pull-back `+0x120` (Raiden grounded with vertical
-        // velocity <= 0, `0x00DBFE60`; docs/re/camera_raiden.md §4) is not
-        // ported yet; the port keeps it at 0.
+        // `+0x120`: Raiden's (grounded, vertical velocity) gate the growth.
+        v.pull = crate::camera_steer::pull_back_update(v.pull, self.subject_ground.0, self.subject_ground.1, || Self::pull_back_delta(&v.frame, w.t), p2.dist_max - p2.dist_min);
         let p11 = self.p(11);
         let s = v.frame.project(w.t.pos);
         v.line_pull = if SCREEN_H * p11.pull_back_line_y <= s.y { 0.0 } else { p11.pull_back_dist_offset };
