@@ -339,10 +339,11 @@ impl Ray {
                 }
             }
             action::R2_STREAM => {
-                // `0x00551D10`: a missile every 5 frames from the shoulder
-                // tubes along a path Raiden can run up (speeds 1.3 / 1.1 /
-                // 0.9 / 0.5 by tube). DEVIATION: the paths climb the
-                // `NEWTOWER` in the exe; ours arc from RAY toward Raiden.
+                // Ours (unreached): a stand-in for the stream. The exe's
+                // modes `+0x2268` 1 / 2 are `stream.rs` (run after the
+                // action switch); speeds by tube from `0x00551D10`.
+                // DEVIATION: the paths climb the `NEWTOWER` in the exe;
+                // ours arc from RAY toward Raiden.
                 match self.step {
                     0 => {
                         self.play(0x2B, 0.267, 1.0);
@@ -355,7 +356,7 @@ impl Ray {
                         if self.timer2 < 0.0 {
                             let i = self.count3 as usize % 6;
                             if let Some((from, dir)) = self.tube(SHOULDER_TUBES[i]) {
-                                let speed = [1.3, 1.1, 0.9, 0.5, 1.1, 0.9][i];
+                                let speed = super::stream::MODE1_SPEED[i];
                                 self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x1C, speed, kind: MissileKind::Stream, range: 800.0, damage: None });
                             }
                             self.count3 += 1;
@@ -377,5 +378,10 @@ impl Ray {
             action::R2_FINAL | action::CUT | action::EVENT => {}
             _ => self.set_wait(),
         }
+        // `0x00559860` after the action: the stream by `+0x2268`.
+        let mut stream = self.roof_stream;
+        let shots = stream.tick(dt, self.difficulty, t.pos, self.newtower, |n| self.bone_world(0x800 + n as i16));
+        self.roof_stream = stream;
+        self.stream_shots.extend(shots);
     }
 }

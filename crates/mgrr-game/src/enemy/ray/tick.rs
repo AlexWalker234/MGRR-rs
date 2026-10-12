@@ -23,6 +23,7 @@ impl Ray {
             }
         }
         self.missiles.clear();
+        self.stream_shots.clear();
         self.pods.clear();
         self.slow = None;
         // `0x00AEAFE0`: the fight clock (+0x30C8) and its hint flag.
