@@ -4001,7 +4001,7 @@
 0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
 0x00AE45B0	documented	Blade engine: DatsuSetTable
 0x00AE4660	documented	Blade engine: DatsuSetTable
-0x00AE4860	replaced	Blade engine: Object base
+0x00AE4860	partial	RAY hands: Em0200RightHand body chains
 0x00AE4B80	documented	Blade engine: Object base
 0x00AE4E30	documented	Blade engine: DatsuSetTable
 0x00AE4E70	partial	
@@ -4067,12 +4067,13 @@
 0x00AECA00	translated	RAY arm missiles 0x1A think
 0x00AECA80	translated	RAY tail think
 0x00AECB60	not R-00	RAY action 0x24 (no requester found)
-0x00AECF90	documented	RAY hands: Em0200RightHand body chains
+0x00AECF90	partial	RAY hands: Em0200RightHand body chains
 0x00AECFE0	translated	RAY posture weight
 0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; effect stops partly)
 0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset)
 0x00AED900	partial	RAY 40 m probe behind (collision layer 0x19 approximated)
 0x00AEDAA0	translated	
+0x00AEDDA0	partial	RAY hands: Em0200RightHand body chains
 0x00AEF4C0	partial	RayArmorDebris collision filter pairing
 0x00AEF570	partial	RayArmorDebris kick impulse (pieces dropped, impulse not)
 0x00AEF850	translated	RayArmorDebris type getter
@@ -4119,8 +4120,8 @@
 0x00AFF410	partial	RAY debris removal by object id (boss part_done)
 0x00AFFF60	translated	cFixedList insert (container helper, no port needed)
 0x00AFFFF0	partial	RAY per-action think (ray.rs think; part outcome part_done; damage on cut not)
-0x00B00100	documented	RAY hands: Em0200RightHand body chains
-0x00B00540	documented	RAY hands: Em0200RightHand body chains
+0x00B00100	partial	RAY hands: Em0200RightHand body chains
+0x00B00540	partial	RAY hands: Em0200RightHand body chains
 0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
 0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
 0x00B01870	partial	RAY update (look-at ported; +0x4A0 / +0x1F80 not)

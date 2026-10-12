@@ -40,6 +40,7 @@ pub mod lookat;
 pub mod missile;
 pub mod props;
 pub mod battery;
+pub mod hand_break;
 
 use crate::audio::{GameAudio, SoundQueue};
 use crate::collision::CollisionWorld;
@@ -193,6 +194,8 @@ pub struct Qte {
     /// The partner motion Raiden follows last.
     pub follow: String,
     pub presses: u32,
+    /// The run up the arm's press windows (`RUNSLASH`).
+    pub slash: hand_break::RunSlash,
     /// The left-arm QTE's Blade Mode window (Raiden's `0xF8`, `0x00548800`).
     pub arm: ArmWindow,
 }
@@ -1274,6 +1277,7 @@ pub fn boss_tick(
                                 debug!("no partner motion {partner}");
                             }
                             match n4 {
+                                "9067" => q.slash = hand_break::RunSlash::default(),
                                 // The arm cut in slow motion (`TimeManager_setGroupScale(0, 0.0421)`).
                                 "90c6" => ctl.slow.start(11.0 / 0.0421, 0.0421, 0.0421, false, 1.0),
                                 "90c7" => {
@@ -1284,16 +1288,24 @@ pub fn boss_tick(
                             info!("RAY QTE: {name} at tick {}", clock.tick);
                         }
                     }
-                    // The run up the arm (`RUNSLASH`, 8 X windows): each press a slash.
+                    // The run up the arm (`RUNSLASH`, 8 X windows, `0x00AEDDA0`
+                    // steps 0xE / 0xF): a press inside a window sets its bit; the
+                    // slash sound plays as the frame passes its marks. The bits
+                    // go to the right hand (`props::RayPropCmds`).
                     if name.ends_with("9067") {
                         b.prompt = Some(MASH_X);
-                        if pad.pressed(ia::LIGHT_ATTACK) {
+                        let pressed = pad.pressed(ia::LIGHT_ATTACK);
+                        let slashes = q.slash.tick(ctl.player.frame(), pressed, dt);
+                        if pressed {
                             q.presses += 1;
+                        }
+                        for _ in 0..slashes {
                             queue.post("em0200_se_dmg_arm_slash", object, now);
                             if let (Some(fx), Some(p)) = (fx.as_mut(), r.bone_pos(0x017)) {
                                 fx.spawn(mgrr_fx::CORE_PACK, 52, Mat4::from_translation(p));
                             }
                         }
+                        prop_cmds.1 = q.slash.bits;
                     }
                     if r.action == ra::ARMLESS {
                         info!("RAY QTE done at tick {} ({} presses): the arm is off", clock.tick, q.presses);

@@ -146,7 +146,7 @@ impl Bell {
         let full = format!("ba0017_{name}");
         if let Some(motion) = self.lib.motion(&full) {
             let seq = self.lib.seq(&full);
-            self.player.play(Track { name: full, motion, seq, frame: 0.0, looping: false, loops: 0, root_scale: Vec3::ONE, mirror: false }, 0.0);
+        self.player.play(Track { name: full, motion, seq, frame: 0.0, looping: false, loops: 0, root_scale: Vec3::ONE, mirror: false }, 0.0);
         }
     }
 
@@ -331,12 +331,20 @@ pub struct RayProp {
     /// The RAY it rides.
     pub owner: Option<Entity>,
     pub live: bool,
+    /// The right hand's break (`super::hand_break`).
+    hand: Option<(super::hand_break::HandAssets, super::hand_break::HandBreak)>,
+    /// The motion playing.
+    motion: String,
+    /// Mesh-name stems hidden by the break.
+    hidden: Vec<String>,
 }
 
 /// Commands for the companion objects: (object id, motion / `""` delete /
 /// `"+mesh"` show, the RAY entity), from `Ray::props_out`.
 #[derive(Resource, Default)]
-pub struct RayPropCmds(pub Vec<(u32, &'static str, Entity)>);
+pub struct RayPropCmds(pub Vec<(u32, &'static str, Entity)>, pub u8);
+// The second field: the slash bits Raiden's `RUNSLASH` windows hand to the
+// right hand (`+0xA60`, `0x00AECF90`).
 
 /// (object id, DAT, motion prefix, meshes hidden at startup).
 const RAY_PROPS: [(u32, &str, &str, &[&str]); 3] = [(0x20201, "em/em0201.dat", "em0201", &["m017_01"]), (0x20205, "em/em0205.dat", "em0205", &[]), (0x2020B, "em/em020b.dat", "Em0200", &[])];
@@ -378,7 +386,12 @@ pub fn spawn_ray_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs,
         let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
         crate::render::spawn_model_draws(commands, root, &model, Some(&skin), true);
         let meshes = model.draws.iter().map(|d| (model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default(), d.visible)).collect();
-        commands.entity(root).insert((animator, RayProp { id, prefix, lib, player: MotionPlayer::default(), meshes, shown: Vec::new(), startup_hidden: hidden, owner: None, live: false }));
+        let hand = (id == 0x20201).then(|| {
+            let pack = fx.lib.add_dat(vfs, path).ok().flatten();
+            let col = mgrr_formats::dat::Dat::parse(&files.dat).ok().and_then(|d| d.get("em0201_col.hkx"));
+            (super::hand_break::HandAssets::load(col, pack), super::hand_break::HandBreak::default())
+        });
+        commands.entity(root).insert((animator, RayProp { id, prefix, lib, player: MotionPlayer::default(), meshes, shown: Vec::new(), startup_hidden: hidden, owner: None, live: false, hand, motion: String::new(), hidden: Vec::new() }));
         info!("RAY prop {name} ({id:#x}) loaded");
     }
 }
@@ -391,12 +404,13 @@ impl RayProp {
             return false;
         };
         let seq = self.lib.seq(&full);
+        self.motion = full.clone();
         self.player.play(Track { name: full, motion, seq, frame: 0.0, looping: false, loops: 0, root_scale: Vec3::ONE, mirror: false }, 0.0);
         true
     }
 
     fn mesh_visible(&self, name: &str) -> bool {
-        !self.startup_hidden.contains(&name) || self.shown.iter().any(|s| s == name)
+        (!self.startup_hidden.contains(&name) || self.shown.iter().any(|s| s == name)) && !self.hidden.iter().any(|h| name.contains(h.as_str()))
     }
 }
 
@@ -406,10 +420,13 @@ impl RayProp {
 pub fn ray_prop_tick(
     mut cmds: ResMut<RayPropCmds>,
     time: Res<crate::blade::TimeScale>,
+    mut physics: Option<ResMut<crate::blade::physics::PiecePhysics>>,
+    mut fx: Option<ResMut<crate::fx::Effects>>,
     owners: Query<(&Transform, &crate::enemy::brain::Brain), (With<crate::enemy::Enemy>, Without<RayProp>)>,
     mut props: Query<(&mut RayProp, &mut Animator, &mut Transform, &mut Visibility, &Children), Without<crate::enemy::Enemy>>,
     mut draws: Query<&mut Visibility, (Without<RayProp>, Without<crate::enemy::Enemy>)>,
 ) {
+    let slash_bits = cmds.1;
     for (id, m, owner) in std::mem::take(&mut cmds.0) {
         let Some((mut p, _, _, mut vis, children)) = props.iter_mut().find(|q| q.0.id == id) else { continue };
         if m.is_empty() {
@@ -420,8 +437,12 @@ pub fn ray_prop_tick(
         if let Some(mesh) = m.strip_prefix('+') {
             p.shown.push(mesh.to_string());
         } else {
-            if !p.live {
+            if !p.live || m == "0000" {
                 p.shown.clear();
+                p.hidden.clear();
+                if let Some((_, hb)) = p.hand.as_mut() {
+                    hb.reset(physics.as_deref_mut());
+                }
             }
             if p.play(m) {
                 p.live = true;
@@ -436,7 +457,7 @@ pub fn ray_prop_tick(
             }
         }
     }
-    for (mut p, mut anim, mut tf, _, _) in &mut props {
+    for (mut p, mut anim, mut tf, _, children) in &mut props {
         if !p.live {
             continue;
         }
@@ -453,5 +474,29 @@ pub fn ray_prop_tick(
         let a = &mut *anim;
         p.player.pose(&a.skeleton, &mut a.pose);
         a.set_pose();
+        // The right hand: RAY's `0x108` frame 3 breaks it into bodies
+        // (`0x00B00540`); its update (`0x00B00100`) drives and deletes them.
+        if p.id == 0x20201 {
+            let (frame, breaking) = (p.player.frame(), p.motion.ends_with("90c7"));
+            let (owner_y, root) = (p.owner.and_then(|o| owners.get(o).ok()).map_or(0.0, |(t, _)| t.translation.y), tf.to_matrix());
+            let Some(physics) = physics.as_deref_mut() else { continue };
+            let p = &mut *p;
+            let Some((assets, hb)) = p.hand.as_mut() else { continue };
+            if breaking && frame >= 3.0 && !hb.broken {
+                let sk = &a.skeleton;
+                let world = &a.world;
+                hb.start(slash_bits, assets, |id| sk.index_of(id).and_then(|i| world.get(i).map(|w| (i, root * *w))), physics);
+            }
+            let hide = hb.update(physics, owner_y, root, &mut a.world, fx.as_deref_mut(), assets.pack);
+            if !hide.is_empty() {
+                p.hidden.extend(hide);
+                for (i, c) in children.iter().enumerate() {
+                    let Some((name, own)) = p.meshes.get(i) else { continue };
+                    if let Ok(mut v) = draws.get_mut(c) {
+                        *v = if *own && p.mesh_visible(name) { Visibility::Inherited } else { Visibility::Hidden };
+                    }
+                }
+            }
+        }
     }
 }

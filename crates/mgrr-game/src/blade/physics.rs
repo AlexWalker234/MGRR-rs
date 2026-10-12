@@ -178,6 +178,42 @@ impl PiecePhysics {
         }
     }
 
+    /// RAY's broken hand (`0x00AE4860` / `0x00915E60`): a convex hull of
+    /// `points` (body space) of `mass` kg, counted like a spine so the world
+    /// keeps stepping; removed with [`remove_spine`](Self::remove_spine).
+    /// Original: 0x00AE4860
+    pub fn add_hand_body(&mut self, points: &[Vec3], pose: (Vec3, Quat), linvel: Vec3, mass: f32) -> RigidBodyHandle {
+        let h = self.add_piece(points, pose, linvel, Vec3::ZERO, false);
+        if let Some(b) = self.world.bodies.get_mut(h) {
+            let m = b.mass();
+            if m > 0.0 {
+                b.set_additional_mass(mass - m, true);
+            }
+        }
+        self.extra += 1;
+        h
+    }
+
+    /// The first world contact point of a body against the fixed stage
+    /// (`hkpAllCdPointCollector`, `0x0090EC70`), if touching.
+    pub fn world_contact(&self, h: RigidBodyHandle) -> Option<Vec3> {
+        let b = self.world.bodies.get(h)?;
+        for &c in b.colliders() {
+            for pair in self.world.narrow_phase.contact_pairs_with(c) {
+                let other = if pair.collider1 == c { pair.collider2 } else { pair.collider1 };
+                let fixed = self.world.colliders.get(other).and_then(|o| o.parent()).and_then(|p| self.world.bodies.get(p)).is_some_and(|b| b.is_fixed());
+                if !fixed {
+                    continue;
+                }
+                let Some(col) = self.world.colliders.get(pair.collider1) else { continue };
+                if let Some(p) = pair.manifolds().iter().find_map(|m| m.points.first()) {
+                    return Some(col.position().transform_point(p.local_p1));
+                }
+            }
+        }
+        None
+    }
+
     /// Dynamic bodies other than cut pieces (spines) are in the world.
     pub fn has_extra(&self) -> bool {
         self.extra > 0
