@@ -667,13 +667,13 @@
 0x00547760	partial	RAY roof body: settle action 0xA; y stored at spawn only (lane.rs), unit 0x51 not ported
 0x00547800	documented	RAY's roof body (`Em020a`): small functions
 0x00547930	documented	RAY's roof body (`Em020a`): small functions
-0x00547990	documented	RAY's roof body (`Em020a`): small functions
+0x00547990	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
 0x00547BD0	documented	RAY's roof body (`Em020a`): small functions
 0x00547CB0	partial	
 0x00547EB0	partial	
 0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
 0x00547F50	documented	RAY's roof body (`Em020a`): small functions
-0x005483F0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005483F0	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
 0x00548420	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00548500	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00548550	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
@@ -717,8 +717,8 @@
 0x00551B80	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00551BF0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00551C80	partial	
-0x00551D10	partial	stream 1 (`+0x2268` = 1): the shoulder missiles (`R2_STREAM`, not started by the think)
-0x00552BE0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551D10	partial	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`; kind-9 flight not built)
+0x00552BE0	partial	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`; kind-9 flight not built)
 0x005549F0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00554D40	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005552B0	replaced	Rust std collections / allocators
@@ -3974,7 +3974,7 @@
 0x00ADD200	documented	Blade engine: Object base
 0x00ADD6D0	documented	Blade engine: Object base
 0x00ADD8D0	documented	Blade engine: Object base
-0x00ADD9D0	documented	Blade engine: Object base
+0x00ADD9D0	translated	bullet path: cubic Bézier per segment (`enemy/ray/stream.rs`)
 0x00ADDD40	documented	Blade engine: Object base
 0x00ADE250	documented	Blade engine: Object base
 0x00ADE4B0	documented	Blade engine: Object base

@@ -54,6 +54,7 @@ mod phase2;
 mod lane;
 mod guns;
 mod damage;
+pub mod stream;
 
 /// The world proxy: `CharacterControl_create(r, 2r + 1)` with `+0x1FB4` =
 /// 18 m (`0x00AF6E90`; 13 with `SetType` 1).
@@ -332,6 +333,11 @@ pub struct Ray {
     pub stream_moved: bool,
     /// The roof's lane height `+0x20E8` (a y; `lane.rs`).
     pub lane_y: f32,
+    /// The roof stream `+0x2268..+0x2278` (`stream.rs`), `NEWTOWER`'s
+    /// bone 1 matrix (`None`: the tower is not placed) and this tick's shots.
+    pub roof_stream: stream::Stream,
+    pub newtower: Option<Mat4>,
+    pub stream_shots: Vec<stream::StreamShot>,
     pub age: u32,
     /// Phase flags set this tick (`FlagManager::set` `0x00C81B30` on
     /// `0x018ABF30`): the RAY battle's radio hints (`pa15.trg`,

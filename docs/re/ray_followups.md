@@ -109,14 +109,35 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
 
 * **Mode 1 `0x00551D10`**: speeds by pod 1.3 / 1.1 / 0.9 / 0.5 / 0.4 / 0.3 m a frame (the
   older note's "1.1 / 0.9" for pods 4 / 5 was wrong); next shot after 5 frames, 30 after
-  pod 2, 0 after pods 3 / 4, 60 after pod 5. P1 x = 0; P2..P4 =
-  (±1.8 or 0, 64 / 84, 1.7 or 1.5), (±1 / 0, 182, 0.7 / 0.5), (±1 / 0, 183, −0.7 / −0.5)
-  (pods 0 / 3 +, 2 −, 1 / 4 centre; 0–2 the 1.7 set, 3–4 the 1.5 set; pod 5's points sit in
-  registers Ghidra lost).
-* **Mode 2 `0x00552BE0`** (started by `0x005483F0`: `+0x2268` = 2, `+0x2278` = 3): speed 1.0,
-  every 15 frames; pod 0: P1 x 3, then (3.8, 44, 6.8), (3, 72, 5.8), (2, 183, 5.8); pod 1:
-  P1 x 0, (5, 63, 1.8), (5, 90, 0.8), (1, 183, 0.8); pod 2: P1 x −3, then by
-  `0x00AC4780` (difficulty) … — the rest of this 7600-byte function is not yet read.
+  pod 2, 0 after pods 3 / 4, 60 after pod 5 (set whether or not the bullet was made).
+  P1 = pod matrix·(0, 0, 10). P2..P4 by pod: 0 (1.8, 64, 1.7), (1, 182, 0.7), (1, 183, −0.7);
+  1 (0, 84, 1.7), (0, 182, 0.7), (0, 183, −0.7); 2 and 5 (read from the listing: the same
+  constants) (−1.8, 64, 1.5), (−1, 182, 0.5), (−1, 183, −0.5); 3 (1.8, 64, 1.5), (1, 182, 0.5),
+  (1, 183, −0.5); 4 (0, 84, 1.5), (0, 182, 0.5), (0, 183, −0.5). (The older note had pod 2 in
+  the 1.7 set: it is the 1.5 set.)
+* **Mode 2 `0x00552BE0`** (started by `0x005483F0`: `+0x2268` = 2, `+0x226C` / `+0x2270` /
+  `+0x2274` = 0, `+0x2278` = 3): speed 1.0, every 15 frames, pod `+0x2270`; z = 4.2 on Easy
+  (`0x00AC4780` = 0) else 0.8 for pods 2 / 5. P1 ahead (x, 0, 10) for pods 0–2, (x, 0, 8) for
+  3–5, x = 3 / 0 / −3. Pod 0 (3.8, 44, 6.8), (3, 72, 5.8), (2, 183, 5.8); 1 (5, 63, 1.8),
+  (5, 90, 0.8), (1, 183, 0.8); 2 (−2.8, 44, z + 1), (2.8, 74, z), (−2, 183, z); 3 (5.8, 44, 4.8),
+  (−5, 72, 3.8), (2, 183, 3.8); 4 (0, 44, 3.8), (0, 72, 2.8), (−1, 183, 2.8); 5 (−2, 44, z + 1),
+  (−5, 72, z), (2, 183, z), its path fitted only above Normal (difficulty > 1; else the bullet
+  has none). Then `+0x2270` advances (0..5).
+  **Second timer** (difficulty > 0): `+0x2274` counts down; below 0 → 8, a shot from pod
+  `+0x2270` (already advanced) along path `+0x2278` (then 0..5): P1 as above by path index;
+  0 (0.8, 44, 6.8), (r − 4.5, 72, 5.8), (r′ − 4, 183, 5.8), r / r′ = `0x00DDE2D0(5, 0)` (LCG,
+  1..5); 1 z = 6.3 on Normal else 0.8: (−5.7, 63, z + 1), (−5.7, 90, z), (−5.7, 183, z); 2 z = 8.3
+  on Normal else 0.8: (−4.8, 44, z + 1), (−4.8, 74, z), (−4.8, 183, z); 3 (−4.8, 44, 4.8),
+  (−4.8, 72, −6.2), (−4.8, 183, −6.2); 4 (2, 44, 3.8), (2, 72, −7.2), (−3, 183, −7.2); 5 (read
+  from the listing) (−4.5, 44, 2.8), (−4.5, 72, −1.2), (−4.5, 183, −1.2).
+* **Dispatch**: `0x00559860` runs mode 1 / 2 after the action switch, every frame.
+* **`0x00547990`**: `NEWTOWER` (`0xF0015`) bone 1 matrix·point; unchanged when the object
+  is missing.
+* **Ported (2026-10-12)** in `enemy/ray/stream.rs` (`Ray::roof_stream`, run from
+  `execute2`; shots in `Ray::stream_shots`). Not built: the kind-9 bullet's flight along the
+  curve (`0x00A5E090` / its use not read; `bezier_point`'s even split is *inferred*), the
+  `NEWTOWER` frame (`Ray::newtower` stays `None`) and the callers that set the modes (the
+  tower, §6), so the stream is not reached in play yet.
 * **`0x00ADD9D0`** (point list → curve `+0x8D8` via `0x00A5E090`): output P0, then per
   segment i: c2 = P(i+1) + L·normalize(P(i+1) − P(i+2)) (last segment:
   normalize(P(i) − P(i+1))), c1 = P(i) + L·normalize(c2 − P(i)), then c2, P(i+1): one cubic
