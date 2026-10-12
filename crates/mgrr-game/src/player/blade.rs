@@ -430,8 +430,11 @@ pub struct Blade {
     pub aim_yaw: f32,
     /// The aim pitch `+0x374` of the state context (radians, ±84°): set
     /// by the Blade Mode aim stick (`0x00BD5F40` → `0x00B8BB40`), not
-    /// ported (stays 0).
+    /// (`aim`).
     pub pitch: f32,
+    /// The spine lean's controllers (`0x00A83330`, `super::spine_aim`);
+    /// dropped with the state (released by `0x00BD2F70`).
+    pub spine: super::spine_aim::SpineAim,
     /// `ZangekiMove`: the move node's frame, the direction latch
     /// (`+0x5C` / `+0x60`, degrees) and the step to apply this frame.
     pub move_frame: f32,
@@ -542,6 +545,7 @@ impl Blade {
             next: None,
             aim_yaw: 0.0,
             pitch: 0.0,
+            spine: Default::default(),
             move_frame: 0.0,
             move_latch: None,
             move_delta: Vec3::ZERO,

@@ -24,6 +24,7 @@ pub mod freerun;
 pub mod fx;
 pub mod motion;
 pub mod physics;
+pub mod spine_aim;
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};
@@ -416,6 +417,7 @@ pub fn player_tick(
     }
     let a = &mut *a;
     c.player.pose(&a.skeleton, &mut a.pose);
+    c.lean_pose(&a.skeleton, &mut a.pose);
     a.set_pose();
     *t = Transform::from_translation(c.body.pos).with_rotation(c.body_rotation());
     let now = clock.seconds();

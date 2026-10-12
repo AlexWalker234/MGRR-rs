@@ -3040,8 +3040,8 @@
 0x00A816F0	documented	Blade engine: Object base
 0x00A81B80	documented	Blade engine: Object base
 0x00A82090	documented	Blade engine: Object base
-0x00A82610	documented	Blade engine: Behaviour utilities
-0x00A82640	documented	Blade engine: Behaviour utilities
+0x00A82610	translated	Blade engine: Behaviour utilities
+0x00A82640	translated	Blade engine: Behaviour utilities
 0x00A826C0	documented	Blade engine: Behaviour utilities
 0x00A826E0	documented	Blade engine: Behaviour utilities
 0x00A82790	translated	RAY: look-at
@@ -3064,11 +3064,11 @@
 0x00A82E80	translated	caution state 3 or 4
 0x00A82F60	replaced	Rust std collections / allocators
 0x00A82F70	replaced	Rust std collections / allocators
-0x00A831E0	documented	Blade engine: Behaviour utilities
+0x00A831E0	translated	Blade engine: Behaviour utilities
 0x00A83270	documented	Blade engine: Behaviour utilities
-0x00A832D0	documented	Blade engine: Behaviour utilities
-0x00A83330	documented	Blade engine: Behaviour utilities
-0x00A83990	documented	Blade engine: Behaviour utilities
+0x00A832D0	translated	Blade engine: Behaviour utilities
+0x00A83330	translated	Blade engine: Behaviour utilities
+0x00A83990	translated	Blade engine: Behaviour utilities
 0x00A83FD0	documented	Blade engine: Behaviour utilities
 0x00A84000	documented	Blade engine: Behaviour utilities
 0x00A84140	documented	Blade engine: Behaviour utilities
