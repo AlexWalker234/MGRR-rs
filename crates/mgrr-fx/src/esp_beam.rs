@@ -287,8 +287,8 @@ mod tests {
         b.len = 40.0;
         let p = b.positions(Vec3::new(0.0, 10.0, 0.0), 1.7, 1.0);
         assert_eq!(p.len(), 4);
-        assert!((p[0] - p[1]).length() - 3.4 < 1e-4);
-        assert!(p[2].z.abs() < 1e-4 && (p[2] - p[3]).length() - 2.0 < 1e-4);
+        assert!(((p[0] - p[1]).length() - 3.4).abs() < 1e-4);
+        assert!(p[2].z.abs() < 1e-4 && ((p[2] - p[3]).length() - 2.0).abs() < 1e-4);
         let uv = b.uvs(0);
         assert_eq!(uv.len(), 4);
         assert!((uv[0].y - 0.5).abs() < 1e-5 && (uv[2].y - 1.0).abs() < 1e-5);

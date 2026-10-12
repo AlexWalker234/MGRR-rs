@@ -623,6 +623,15 @@ pub fn update_hud(
             }
         }
         if let (Some(c), true) = (ui.combat.as_mut(), status.active) {
+            // Keep the last active device through idle QTE/cinematic frames.
+            // A connected but idle controller must not replace PC prompts.
+            if !input.raw.keys.is_empty() || input.raw.mouse != Vec2::ZERO {
+                c.keyboard = true;
+            } else if input.raw.buttons != 0
+                || input.raw.stick.is_some_and(|v| v != Vec2::ZERO)
+                || input.raw.cam_stick.is_some_and(|v| v != Vec2::ZERO) {
+                c.keyboard = false;
+            }
             let zandatsu = status.state == "Zandatsu";
             let (lock, prompt) = combat.as_ref().map_or((None, false), |k| (k.lock_view.map(|v| v.0), k.zandatsu_ready.is_some()));
             // A boss event's button comes first, else the Zandatsu's B.

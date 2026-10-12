@@ -422,6 +422,56 @@ pub fn part_meshes(region: u32) -> (Option<u32>, &'static [&'static str], &'stat
     }
 }
 
+/// Successful part-cut damage: startup `0x00AF6E90` reads float parameters
+/// through `0x00AC8570`; `0x00AFFFF0` applies the saved value via +0x30C.
+fn part_cut_damage(params: &BattleParams, region: u32, difficulty: u32) -> i32 {
+    let id = match region {
+        0x12 => 0x2E,
+        0x15 => 0x30,
+        0x16..=0x19 => 0x2F,
+        0x13 | 0x14 => 0x31,
+        _ => return 0,
+    };
+    params.float_for_difficulty(id, difficulty).unwrap_or(0.0) as i32
+}
+
+/// `0x00AEDAA0`: advance through armor and weapon windows, then stop.
+fn available_part(kind: u32, b: u16) -> Option<u32> {
+        match kind {
+            0xC | 0x12 | 0x13 => {
+                if b & 1 == 0 {
+                    Some(0xC)
+                } else if b & 4 == 0 {
+                    Some(0x13)
+                } else if b & 2 == 0 {
+                    Some(0x12)
+                } else {
+                    None
+                }
+            }
+            0x10 | 0x11 => {
+                if b & 0x40 == 0 {
+                    Some(0x10)
+                } else if b & 0x80 == 0 {
+                    Some(0x11)
+                } else {
+                    None
+                }
+            }
+            0xE | 0xF => {
+                if b & 0x10 == 0 {
+                    Some(0xE)
+                } else if b & 0x20 == 0 {
+                    Some(0xF)
+                } else {
+                    None
+                }
+            }
+            0xD => (b & 8 == 0).then_some(0xD),
+            _ => None,
+        }
+}
+
 /// `0x00AE9BD0` etc.: the part-QTE window's delay and length (frames).
 pub const QTE_DELAY: f32 = 10.0;
 pub const QTE_FRAMES: f32 = 60.0;
@@ -3900,7 +3950,19 @@ impl Ray {
             return sounds;
         }
         self.caution = Caution::Battle;
-        let damage = if self.weak { 0 } else { damage };
+        // 00AFCA49..00AFCA87 scales the hit by the contacted armor body:
+        // body=2A, core=2B, both armored legs=2C (00AF70A0..B8). Exposed leg bodies
+        // (ids 9/10) use 1.0. The previous port skipped these x87 multiplies.
+        let p = part.to_ascii_lowercase();
+        let left = p.contains("lreg") || p.contains("lfoot");
+        let right = p.contains("rreg") || p.contains("rfoot");
+        let param = if left && self.cut_parts & 0x10 == 0 { Some(0x2C) }
+            else if right && self.cut_parts & 0x40 == 0 { Some(0x2C) }
+            else if p.contains("core") { Some(0x2B) }
+            else if !left && !right && p.contains("body") { Some(0x2A) }
+            else { None };
+        let scale = param.and_then(|id| self.params.float_for_difficulty(id, self.difficulty)).unwrap_or(1.0);
+        let damage = if self.weak { 0 } else { (damage as f32 * scale) as i32 };
         self.hp = (self.hp - damage).max(if self.kind == RayBody::Ray01 { 0 } else { 1 });
         if self.kind == RayBody::Ray02 && self.hp < RUN_HP {
             self.start_run();
@@ -3918,10 +3980,9 @@ impl Ray {
         // Part by the hit body's name (`_lreg` → left leg, `_rreg` → right,
         // the rest the body; *inferred* mapping of the exe's part ids 1 / 8
         // body, 3 / 10 left, 2 / 9 right).
-        let p = part.to_ascii_lowercase();
-        let idx = if p.starts_with("r") && (p.contains("reg") || p.contains("foot")) || p.starts_with("crfoot") {
+        let idx = if right {
             2
-        } else if p.starts_with("l") && (p.contains("reg") || p.contains("foot")) || p.starts_with("clfoot") {
+        } else if left {
             1
         } else {
             0
@@ -4027,6 +4088,16 @@ impl Ray {
 
     /// Dev (`--boss-start part[-head|-r]`): opens a part-QTE window now.
     pub fn force_part_qte(&mut self, kind: u32) {
+        // The area exists only during the matching hit reaction. Opening
+        // its timer while still idle makes this capture entry unreachable.
+        if kind == 0xF { self.cut_parts |= 0x10; }
+        if kind == 0x11 { self.cut_parts |= 0x40; }
+        self.request(match kind {
+            0xC => action::STAGGER,
+            0x10 | 0x11 => action::LEG_R,
+            0xD => action::TAIL_HIT,
+            _ => action::LEG_L,
+        }, 0);
         self.open_qte(kind, true, true);
     }
 
@@ -4042,40 +4113,7 @@ impl Ray {
         if self.qte_delay >= 0.0 || self.qte_time <= 0.0 {
             return None;
         }
-        let b = self.cut_parts;
-        match kind {
-            0xC | 0x12 | 0x13 => {
-                if b & 1 == 0 {
-                    Some(0xC)
-                } else if b & 4 == 0 {
-                    Some(0x13)
-                } else if b & 2 == 0 {
-                    Some(0x12)
-                } else {
-                    None
-                }
-            }
-            0x10 | 0x11 => {
-                if b & 0x40 == 0 {
-                    Some(0x10)
-                } else if b & 0x80 == 0 {
-                    Some(0x11)
-                } else {
-                    None
-                }
-            }
-            0xE | 0xF => {
-                if b & 0x10 == 0 {
-                    Some(0xE)
-                } else if b & 0x20 == 0 {
-                    Some(0xF)
-                } else {
-                    None
-                }
-            }
-            0xD => (b & 8 == 0).then_some(0xD),
-            _ => None,
-        }
+        available_part(kind, self.cut_parts)
     }
 
     /// RAY's cut callback (vtable `+0x150`, `0x00AE8F30`): Raiden started
@@ -4144,6 +4182,15 @@ impl Ray {
                 0x19 => (0x80, None, None),
                 _ => (0, None, None),
             };
+            if self.cut_parts & bit == 0 {
+                // `0x00A8EE30(damage, 0)`, followed by the completion
+                // handler's <2 HP clamp and weakened flag.
+                self.hp = (self.hp - part_cut_damage(&self.params, region, self.difficulty)).max(1);
+                if self.hp == 1 {
+                    self.weak = true;
+                    self.set_flag(flag::WEAK);
+                }
+            }
             self.cut_parts |= bit;
             if let Some(p) = bone.and_then(|b| self.bone_pos(b)) {
                 self.effects_out.push((0x36, p));
@@ -4178,6 +4225,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn completed_part_sequences_stop_prompting() {
+        for (kind, armor, weapon, first_bit, all_bits) in [(0xE, 0xE, 0xF, 0x10, 0x30), (0x10, 0x10, 0x11, 0x40, 0xC0)] {
+            assert_eq!(available_part(kind, 0), Some(armor));
+            assert_eq!(available_part(kind, first_bit), Some(weapon));
+            assert_eq!(available_part(kind, all_bits), None);
+            assert_eq!(available_part(weapon, all_bits), None);
+        }
+        assert_eq!(available_part(0xC, 0), Some(0xC));
+        assert_eq!(available_part(0xC, 1), Some(0x13));
+        assert_eq!(available_part(0xC, 5), Some(0x12));
+        assert_eq!(available_part(0xC, 7), None);
+        assert_eq!(available_part(0xD, 8), None);
+    }
+
+    #[test]
+    fn part_damage_uses_original_float_parameters() {
+        use mgrr_formats::battle_param::BattleParam;
+        let params = BattleParams { records: (0x2E..=0x31).map(|id| BattleParam {
+            id, ints: [999; 6], floats: [id as f32 + 0.75, 0.0, 0.0, 0.0],
+            unknown: 0, by_difficulty: [10.0, 20.0, 30.0, 40.0], tail: [0; 3],
+        }).collect() };
+        for (region, expected) in [(0x12, 0x2E), (0x13, 0x31), (0x14, 0x31), (0x15, 0x30), (0x16, 0x2F), (0x17, 0x2F), (0x18, 0x2F), (0x19, 0x2F)] {
+            assert_eq!(part_cut_damage(&params, region, 1), expected);
+            assert_eq!(part_cut_damage(&params, region, 2), 20);
+        }
+        assert_eq!(part_cut_damage(&params, 0x10, 1), 0);
+    }
+
+    #[test]
     fn difficulty_values() {
         assert_eq!(by_difficulty(1, 60.0, 30.0, 6.0), 60.0);
         assert_eq!(by_difficulty(2, 60.0, 30.0, 6.0), 30.0);
@@ -4193,9 +4269,18 @@ mod tests {
         let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
         let body = super::super::assets::EnemyBody::load(&vfs, RAY01).unwrap();
         assert_eq!(body.wmb.bones.len(), 145);
+        eprintln!("RAY hit bodies: {:?}", body.hit_bodies.iter().map(|b| &b.part).collect::<Vec<_>>());
         assert!(body.hit_bodies.iter().any(|h| h.part == "rfoot" && h.capsule.is_some()), "{:?}", body.hit_bodies.iter().map(|h| &h.part).collect::<Vec<_>>());
         let class = super::super::assets::RayClass::load(&vfs, RAY01).unwrap();
         assert_eq!(super::super::assets::param_hp(&class.params, 0x22, 1), 3000);
+        for id in 0x2A..=0x2D {
+            eprintln!("RAY armor scale {id:#x}: {:?}", class.params.float_for_difficulty(id, 1));
+        }
+        for region in [0x12, 0x13, 0x15, 0x16] {
+            let damage = part_cut_damage(&class.params, region, 1);
+            assert!(damage > 0, "part {region:#x} has no completion damage");
+            eprintln!("RAY part {region:#x} completion damage: {damage}");
+        }
         let mut lib = class.motion_lib(mgrr_anim::Skeleton::from_wmb(&body.wmb)).unwrap();
         assert_eq!(lib.map.get(0x10E).map(|u| u.motion.as_str()), Some("Pl0010_9060"));
         assert!(lib.motion("Pl0010_9060").is_some());

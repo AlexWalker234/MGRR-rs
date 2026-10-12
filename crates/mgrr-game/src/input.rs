@@ -966,6 +966,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pc_execution_is_a_press_not_a_hold_repeat() {
+        let raw = RawInput { keys: BTreeSet::from([Key::X]), ..Default::default() };
+        let pressed = pad_from_raw(&raw, 0, &BTreeSet::from([Key::X]));
+        assert_ne!(pressed.extra_pressed & PadState::EXTRA_EXECUTION, 0);
+        let held = pad_from_raw(&raw, pressed.held, &BTreeSet::new());
+        assert_eq!(held.extra_pressed & PadState::EXTRA_EXECUTION, 0);
+        assert_ne!(held.extra_held & PadState::EXTRA_EXECUTION, 0);
+    }
+
+    #[test]
     fn script_parses_and_plays() {
         let s = InputScript::parse(
             "# demo\n0.5-1.0 W Ctrl\n0.75 Space\n1.0-1.1 mouse 10 -2\n2.0-3.0 stick 0 -700 # comment\n3.0 pad:x\n",

@@ -536,6 +536,21 @@ pub fn spawn_enemies(
         commands.insert_resource(ExtraBanks(vec!["em/em0200.dat".into(), "em/eme020_us.dat".into()]));
         // The missiles' models (`0x3B002` → `wpb002`, `0x3B003` → `wpb003`).
         let mut ray_assets = crate::boss::RayAssets::default();
+        for path in ["em/em0200.dat", "em/em020a.dat"] {
+            if let Ok(files) = mgrr_vfs::object::ObjectFiles::load(vfs, path) {
+                let Ok(dat) = mgrr_formats::dat::Dat::parse(&files.dat) else { continue };
+                for entry in &dat.entries {
+                    if entry.name.to_ascii_lowercase().starts_with("pl0010_") && entry.name.ends_with(".mot") {
+                        if let Some(camera) = dat.bytes(entry)
+                            .and_then(|bytes| mgrr_formats::mot::Mot::parse(bytes).ok())
+                            .and_then(|m| crate::event_camera::CamCurves::from_mot(&m)) {
+                            ray_assets.cameras.insert(entry.name.trim_end_matches(".mot").to_ascii_lowercase(), camera);
+                        }
+                    }
+                }
+            }
+        }
+        info!("RAY paired cameras: {}", ray_assets.cameras.len());
         for (slot, dat, name) in [(0, "wp/wpb002.dat", "wpb002"), (1, "wp/wpb003.dat", "wpb003")] {
             let loaded = mgrr_vfs::object::ObjectFiles::load(vfs, dat).map_err(|e| anyhow::anyhow!("{e:#}")).and_then(|f| {
                 let (wmb, tex) = f.model()?;
@@ -588,6 +603,29 @@ pub fn spawn_enemies(
             match loaded {
                 Ok(a) => ray_assets.debris.push(a),
                 Err(e) => warn!("RAY armour debris {dat}: {e:#}"),
+            }
+        }
+        // Native startup attaches wp0200 at 111/110 and wp0201 at 112/113.
+        // These are the follow-up weapon-QTE targets, not armor debris.
+        for (region, name, bone) in [(0x13, "wp0200", 0x111), (0x14, "wp0200", 0x110), (0x17, "wp0201", 0x112), (0x19, "wp0201", 0x113)] {
+            let dat = format!("wp/{name}.dat");
+            let loaded = mgrr_vfs::object::ObjectFiles::load(vfs, &dat).map_err(|e| anyhow::anyhow!("{e:#}")).and_then(|f| {
+                let (wmb, tex) = f.model()?;
+                let mut sets: Vec<&TextureSet> = vec![&tex];
+                sets.extend(ray_tex.as_ref());
+                sets.extend(shared_set.as_ref());
+                let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), name, &wmb, &sets, false);
+                let source = cut::CutSource::new(&wmb, &model, format!("{name}_part_{region:x}"));
+                let skeleton = mgrr_anim::Skeleton::from_wmb(&wmb);
+                let mut world = Vec::new();
+                skeleton.world_matrices(&skeleton.bind_pose(), &mut world);
+                let mesh = source.bake(&world, |_| true);
+                anyhow::ensure!(mesh.bounds().is_some(), "empty weapon cut mesh");
+                Ok(crate::boss::RayWeaponAsset { region, bone, model: source.cut_model(mesh) })
+            });
+            match loaded {
+                Ok(a) => ray_assets.weapons.push(a),
+                Err(e) => warn!("RAY weapon {dat}: {e:#}"),
             }
         }
         commands.insert_resource(ray_assets);

@@ -341,6 +341,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn attack_power_uses_attack_key_and_difficulty_not_record_id() {
+        use mgrr_formats::battle_param::BattleParam;
+        let p = BattleParams { records: vec![
+            BattleParam { id: 4, unknown: 99, ints: [60, 0, 0, 0, 250, 0], floats: [0.0; 4], by_difficulty: [0.0; 4], tail: [0; 3] },
+            BattleParam { id: 7, unknown: 4, ints: [40, 0, 0, 0, 0, 0], floats: [0.0; 4], by_difficulty: [20.0, 60.0, 120.0, 400.0], tail: [0; 3] },
+        ] };
+        for (difficulty, damage) in [20, 40, 60, 120, 400].into_iter().enumerate() {
+            assert_eq!(param_attack(&p, 4, difficulty as u32), Some(damage));
+        }
+        // Ordinary parameters still use the record id. A missing attack
+        // key uses the first record, including its nonpositive overrides.
+        assert_eq!(param_hp(&p, 4, 1), 250);
+        assert_eq!(param_attack(&p, 123, 2), Some(60));
+        assert_eq!(param_attack(&BattleParams::default(), 4, 1), None);
+    }
+
+    #[test]
     #[ignore]
     fn soldier_assets() {
         let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");

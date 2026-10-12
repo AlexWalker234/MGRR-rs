@@ -68,6 +68,8 @@ pub struct Combat {
     pub player_attacking: bool,
     /// Raiden's attack windows that already hit (window key, enemy).
     hits: Vec<(String, u32, Entity)>,
+    /// Last frame/loop of both animation layers, to distinguish repeated swings.
+    attack_tracks: Vec<(String, f32, u32)>,
     /// Counters for logs.
     pub stats: CombatStats,
     /// A spine in Zandatsu reach while in Blade Mode (the prompt).
@@ -79,6 +81,16 @@ pub struct Combat {
     pub lock_target: Option<LockTarget>,
     /// Living enemies within 12 m of Raiden (the camera's distance).
     pub enemies_near: u32,
+}
+
+impl Combat {
+    fn retain_attack_hits(&mut self, tracks: &[(String, f32, u32)]) {
+        self.hits.retain(|(name, _, _)| tracks.iter().any(|(n, frame, loops)| {
+            n == name && self.attack_tracks.iter().any(|(old, previous, lap)|
+                old == n && frame >= previous && loops == lap)
+        }));
+        self.attack_tracks = tracks.to_vec();
+    }
 }
 
 /// The locked enemy as the lock-on camera reads it.
@@ -425,6 +437,9 @@ pub fn resolve(
         let s = t.seconds();
         active.extend(t.seq.attacks.iter().filter(|a| a.no > 0 && s >= a.start && s <= a.end).map(|a| (*a, t.name.clone())));
     }
+    let tracks: Vec<_> = ctl.player.cur.iter().chain(ctl.player.overlay.iter())
+        .map(|t| (t.name.clone(), t.frame, t.loops)).collect();
+    combat.retain_attack_hits(&tracks);
     let params: Option<Arc<mgrr_formats::battle_param::BattleParams>> = pparams.map(|p| p.0.clone());
     let mut hits_given = Vec::new();
     for (a, motion) in &active {
@@ -530,9 +545,6 @@ pub fn resolve(
             info!("{:?} #{} killed at tick {} (hits {})", enemy.class, enemy.index, clock.tick, combat.stats.hits_given);
         }
     }
-    // Forget windows that ended.
-    let cur_name = ctl.player.cur.as_ref().map(|t| t.name.clone()).unwrap_or_default();
-    combat.hits.retain(|(m, _, _)| *m == cur_name);
 
     // --- Enemies' attacks → Raiden; the "attack coming" cue ---
     let mut incoming = Vec::new();
@@ -1408,5 +1420,28 @@ mod tests {
         let v = volume(&n, Mat4::IDENTITY);
         assert!(v.contains(Vec3::new(0.0, 1.0, 2.0)));
         assert!(!v.contains(Vec3::new(0.0, 1.0, 3.0)));
+    }
+}
+
+#[cfg(test)]
+mod attack_history_tests {
+    use super::*;
+
+    #[test]
+    fn ninja_overlay_hits_once_until_a_new_swing() {
+        let mut combat = Combat::default();
+        let enemy = Entity::from_bits(1);
+        let tracks = |frame| vec![("run".into(), frame, 0), ("slash".into(), frame, 0)];
+        combat.retain_attack_hits(&tracks(5.0));
+        combat.hits.push(("slash".into(), 100, enemy));
+        for frame in 6..20 {
+            combat.retain_attack_hits(&tracks(frame as f32));
+            assert_eq!(combat.hits.len(), 1, "overlay must stay deduplicated");
+        }
+        combat.retain_attack_hits(&tracks(1.0));
+        assert!(combat.hits.is_empty(), "restarted slash can hit again");
+        combat.hits.push(("slash".into(), 100, enemy));
+        combat.retain_attack_hits(&[("run".into(), 2.0, 0)]);
+        assert!(combat.hits.is_empty(), "finished overlay is forgotten");
     }
 }

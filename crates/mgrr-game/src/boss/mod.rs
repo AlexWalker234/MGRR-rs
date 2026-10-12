@@ -39,6 +39,7 @@
 pub mod lookat;
 pub mod missile;
 pub mod props;
+pub mod battery;
 
 use crate::audio::{GameAudio, SoundQueue};
 use crate::collision::CollisionWorld;
@@ -72,6 +73,7 @@ pub const MASH_TIMEOUT: f32 = 12.0;
 /// The missile models (`wpb002` shoulder, `wpb003` arm).
 #[derive(Resource, Default, Clone)]
 pub struct RayAssets {
+    pub cameras: std::collections::HashMap<String, crate::event_camera::CamCurves>,
     pub missile: Option<crate::render::model::GameModel>,
     pub arm_missile: Option<crate::render::model::GameModel>,
     /// The shoulder missile's collision (`wpb002_col.hkx`, one convex body)
@@ -79,6 +81,15 @@ pub struct RayAssets {
     pub missile_bounds: Option<(Vec3, Vec3)>,
     /// The armour debris objects (`RayArmorDebris`) by object id.
     pub debris: Vec<RayDebrisAsset>,
+    pub weapons: Vec<RayWeaponAsset>,
+}
+
+/// RAY's separately attached cRayBattery objects (`0x00AF6E90`).
+#[derive(Clone)]
+pub struct RayWeaponAsset {
+    pub region: u32,
+    pub bone: i16,
+    pub model: std::sync::Arc<crate::blade::objects::CutModel>,
 }
 
 /// An armour debris object (`em0209` head, `em0202` tail, `em0207` left
@@ -379,7 +390,7 @@ impl Plugin for BossPlugin {
             .init_resource::<props::RayPropCmds>()
             .add_systems(
                 FixedUpdate,
-                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), props::ray_prop_tick.after(boss_tick))
+                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -611,25 +622,40 @@ pub fn boss_tick(
                     }
                 }
             }
-            Some("qte") => {
-                // RAY weak, its blade slam parried: the QTE right away.
+            Some(k @ ("qte" | "slam")) => {
+                // "slam" exercises the real QTE area/input entry; "qte"
+                // skips straight to the parried event for sequence captures.
                 if let Some(e) = b.ray01 {
                     if let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) {
                         if let Some(r) = br.ray_mut() {
                             r.weak = true;
                             r.hp = 1;
                             r.request(ra::BLADE_SLAM, 0);
-                            r.parried(0x10);
+                            if k == "qte" { r.parried(0x10); }
                         }
                     }
                 }
             }
-            Some(k @ ("part" | "part-head" | "part-r")) => {
+            Some(k @ ("missile-cut" | "missile-ninja")) => {
+                // Dev fixture: one planted missile in reach, independent of
+                // RAY's attack selection, for slash/drop integration captures.
+                let distance = if k == "missile-ninja" { 8.0 } else { 1.5 };
+                let at = ctl.body.pos + Vec3::new(ctl.yaw.sin(), 0.0, ctl.yaw.cos()) * distance;
+                let req = ray::MissileReq { from: at, dir: -Vec3::Y, target: at, param: 0x14,
+                    speed: 1.0, kind: MissileKind::Shoulder, range: 100.0, damage: None };
+                let e = missile::spawn(&mut commands, assets.as_deref(), &req, 50);
+                let mut m = Missile::new(&req, 50);
+                m.stick(at);
+                commands.entity(e).insert((m.transform(), m));
+            }
+            Some(k @ ("part" | "part-head" | "part-r" | "part-weapon-l" | "part-weapon-r")) => {
                 // Dev: a part-QTE window open from the start (left leg, head,
                 // right leg).
                 let kind = match k {
                     "part-head" => 0xC,
                     "part-r" => 0x10,
+                    "part-weapon-l" => 0xF,
+                    "part-weapon-r" => 0x11,
                     _ => 0xE,
                 };
                 if let Some(e) = b.ray01 {
@@ -640,7 +666,7 @@ pub fn boss_tick(
                     }
                 }
             }
-            Some(other) => warn!("--boss-start {other}: expected qte / roof / run / arm / final / part / part-head / part-r"),
+            Some(other) => warn!("--boss-start {other}: expected qte / slam / roof / run / arm / final / part / part-head / part-r / part-weapon-l / part-weapon-r / missile-cut / missile-ninja"),
             None => {}
         }
     }
@@ -954,7 +980,10 @@ pub fn boss_tick(
                 if !pad.held(ia::STRONG_ATTACK) {
                     b.by_y = 0;
                 }
-                if b.by_b > 0 && b.by_y > 0 {
+                // PC's dedicated execution key is already gathered separately
+                // from the virtual pad; accept it for the same execution QTE.
+                if (b.by_b > 0 && b.by_y > 0)
+                    || pad.extra_pressed & crate::input::PadState::EXTRA_EXECUTION != 0 {
                     b.by_b = 0;
                     b.by_y = 0;
                     b.by_window = 12;
@@ -969,10 +998,13 @@ pub fn boss_tick(
                         let free = !ctl.act.scripted() && !matches!(ctl.act, Act::Damage | Act::Zandatsu);
                         if let (Some(c), true) = (r.blade_area, free) {
                             let d = ctl.body.pos - c;
-                            if Vec2::new(d.x, d.z).length() <= 14.0 && d.y.abs() <= 2.5 && b.by_window > 0 {
-                                b.by_window = 0;
-                                r.start_qte1();
-                                info!("RAY blade slam QTE area (B + Y) at tick {}", clock.tick);
+                            if Vec2::new(d.x, d.z).length() <= 14.0 && d.y.abs() <= 2.5 {
+                                b.prompt = Some(0x2 | 0x8); // B + Y, using the existing QTE button masks.
+                                if b.by_window > 0 {
+                                    b.by_window = 0;
+                                    r.start_qte1();
+                                    info!("RAY blade slam QTE area (execution) at tick {}", clock.tick);
+                                }
                             }
                         }
                         // The part QTEs (`0x00BF75D0`): RAY's area (type 4,
@@ -1018,6 +1050,32 @@ pub fn boss_tick(
                     _ => warn!("RAY armour debris {object:#x}: no asset / piece world"),
                 }
             }
+            // The weapon follow-up targets are separate wp0200/wp0201 objects,
+            // not RayArmorDebris. Until their full cRayBattery animation is
+            // ported, use their authored bind geometry as a fixed cut target.
+            if p.step == 0 && p.debris.is_none() {
+                if let (Some(ph), Some(asset)) = (physics.as_deref_mut(), assets.as_ref().and_then(|a| a.weapons.iter().find(|w| w.region == p.event))) {
+                    if let Some(m) = r.bone_world(asset.bone) {
+                        let mut mesh = asset.model.mesh.clone();
+                        for v in &mut mesh.vertices {
+                            v.position = m.transform_point3(v.position);
+                            v.normal = m.transform_vector3(v.normal).normalize_or_zero();
+                            v.tangent = m.transform_vector3(v.tangent.truncate()).normalize_or_zero().extend(v.tangent.w);
+                        }
+                        if let Some((lo, hi)) = mesh.bounds() {
+                            let centre = (lo + hi) * 0.5;
+                            for v in &mut mesh.vertices { v.position -= centre; }
+                            let cap = crate::blade::pieces::piece_cap(&asset.model, &mesh);
+                            if crate::blade::pieces::spawn_piece(&mut commands, &mut meshes, ph, &asset.model, mesh, cap,
+                                (centre, Quat::IDENTITY), (Vec3::ZERO, Vec3::ZERO), true, 1).is_some() {
+                                p.debris = Some(asset.model.id.clone());
+                                p.debris_bone = Some((asset.bone, m));
+                                info!("RAY weapon target {} at tick {}", asset.model.id, clock.tick);
+                            }
+                        }
+                    }
+                }
+            }
             // The armour still on the leg follows it.
             if let (Some((bone, last)), Some(name), Some(ph)) = (p.debris_bone, &p.debris, physics.as_deref_mut()) {
                 if let Some(now_m) = r.bone_world(bone) {
@@ -1033,8 +1091,16 @@ pub fn boss_tick(
             }
             let mut inward = None;
             if let Some(s) = r.bone_pos(p.bone) {
-                let out = (s - r.body.pos).with_y(0.0).normalize_or_zero();
-                p.stand = s + out * PART_STAND_OUT;
+                // The battery's attachment locator is inside its housing.
+                // DEVIATION: until the authored OnParts stand transform is
+                // ported, place Raiden outside its actual hull, facing its
+                // centre, instead of inside it at a fixed locator offset.
+                let weapon_bounds = assets.as_ref().and_then(|a| a.weapons.iter().find(|w| w.region == p.event))
+                    .and_then(|w| Some(crate::blade::objects::world_bounds(w.model.mesh.bounds()?, r.bone_world(w.bone)?)));
+                let target = weapon_bounds.map_or(s, |(lo, hi)| (lo + hi) * 0.5);
+                let out = (target - r.body.pos).with_y(0.0).normalize_or_zero();
+                let distance = weapon_bounds.map_or(PART_STAND_OUT, |(lo, hi)| ((hi - lo) * 0.5).dot(out.abs()) + 1.0);
+                p.stand = target + out * distance;
                 if out != Vec3::ZERO {
                     inward = Some((-out.x).atan2(-out.z));
                 }
@@ -1120,8 +1186,9 @@ pub fn boss_tick(
                     place = Some(p.from);
                     if ctl.player.finished() {
                         ctl.end_scripted(Vec3::ZERO, world);
+                        let hp_before = r.hp;
                         r.part_done(p.cut);
-                        info!("RAY part QTE {:#x} done (cut {}) at tick {}", p.event, p.cut, clock.tick);
+                        info!("RAY part QTE {:#x} done (cut {}, HP {} -> {}) at tick {}", p.event, p.cut, hp_before, r.hp, clock.tick);
                         done = true;
                     }
                 }
@@ -1443,7 +1510,11 @@ pub fn boss_tick(
             // DEVIATION (inferred framing): the exe plays `Et000d`'s part
             // camera (`90E0` + part type) on the target's root, which was
             // not resolved; behind Raiden, away from RAY's chest.
-            if let Some(f) = focus(b.ray01) {
+            if b.part.step == 3 {
+                // Until Et000d's camera is ported, use the same aim camera
+                // as the cutting plane and guide during the playable cut.
+                event_cam.clear();
+            } else if let Some(f) = focus(b.ray01) {
                 event_cam.frame(hips, f, 9.0, 3.0, 35.0, 55.0);
             }
         }
@@ -1470,6 +1541,19 @@ pub fn boss_tick(
             }
         }
         _ => event_cam.clear(),
+    }
+    // The paired player MOTs carry the authored eye/target/FOV tracks.
+    // Sample the same animation frame as Raiden, including mash pauses and
+    // Blade Mode slow motion, in his placement frame.
+    if matches!(b.stage, Stage::Qte1 | Stage::ArmQte | Stage::Final) {
+        if let (Some(a), Some(track)) = (assets.as_deref(), ctl.player.cur.as_ref()) {
+            if let Some(camera) = a.cameras.get(&track.name.to_ascii_lowercase()) {
+                let (eye, target, fov) = camera.at(track.frame);
+                let root = ptf.to_matrix();
+                event_cam.view = Some((root.transform_point3(eye), root.transform_point3(target),
+                    fov.unwrap_or(crate::event_camera::DEFAULT_FOV)));
+            }
+        }
     }
 }
 
@@ -1705,7 +1789,7 @@ pub fn fly_missiles(
     mut missiles: Query<(Entity, &mut Missile, &mut Transform), Without<Player>>,
     (mut queue, audio): (ResMut<SoundQueue>, Option<Res<GameAudio>>),
     (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>),
-    assets: Option<Res<RayAssets>>,
+    (assets, item_assets, mut item_drops): (Option<Res<RayAssets>>, Option<Res<crate::enemy::item::ItemAssets>>, ResMut<crate::enemy::item::ItemDrops>),
     recent_cuts: Res<crate::blade::RecentCuts>,
     mut commands: Commands,
 ) {
@@ -1769,6 +1853,21 @@ pub fn fly_missiles(
                     a.lock().set_position(obj, m.pos);
                 }
                 queue.post("core_se_btl_cut_obj", obj, now);
+                // Requested gameplay restoration: a sliced planted missile
+                // yields one mechanical repair unit. Its missile-specific
+                // native drop probability has not yet been recovered.
+                if let Some(items) = item_assets.as_deref() {
+                    if let Some(item) = items.list.by_alias(crate::enemy::item::VISCERA_MECA) {
+                        let pos = crate::enemy::item::drop_position(world, m.pos);
+                        let drop_object = crate::enemy::item::next_object(&mut item_drops);
+                        if crate::enemy::item::spawn_viscera(&mut commands, items, &mut item_drops, fx.as_deref_mut(), item, pos,
+                            Quat::IDENTITY, Some(None), drop_object).is_some() {
+                            if let Some(a) = audio.as_ref() { a.lock().set_position(drop_object, pos); }
+                            queue.post("core_se_sys_item_drop", drop_object, now);
+                            info!("RAY missile repair unit at {pos:.1?}, tick {}", clock.tick);
+                        }
+                    }
+                }
                 info!("RAY missile cut at {:.1?} (fuse {:.0}) at tick {}", m.pos, m.stuck.unwrap_or(0.0), clock.tick);
                 commands.entity(e).despawn();
                 continue;

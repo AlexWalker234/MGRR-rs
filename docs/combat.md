@@ -350,3 +350,14 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 | Soldier cut regions | `CutInfo` clusters name each vertex's boxes; the main piece stays a skinned cut model | vertices belong to the boxes their bind position lies in; the soldier hides whole limb segments and the far half (with those segments whole) flies off; a graze (`0x1E`) separates nothing; the motion-flag kinds (`FlagsTrack` bits 5 / 6), `+0xE94`, armour (`+0xDD4` `0x200000`) and the `0xA0020` / `0x60007` reactions not used | the cut model's skinned drawing is not ported |
 | Gekko leg cuts | `0x00B688A0` cut kinds | joints on the far side of the plane | not traced |
 | UI masks | `cUIDrawMask` stencil | mask children not drawn, nothing clipped | stencil pass not done |
+
+### PC QTE controls (2026-10-11)
+The combat prompt now defaults to keyboard/mouse binding text. RAY uses left mouse
+or right mouse for repeated attacks, Shift held for Blade Mode, and X for the
+blade-slam execution entry (F + right mouse still works). Zandatsu uses F.
+The X execution input was gathered but previously never consumed by RAY's area
+entry. Controller input retains the original HUD artwork; an idle connected pad
+alone does not select controller prompts. This text presentation is a deliberate
+temporary replacement while the native huda530 node mapping remains unported.
+The --boss-start slam fixture leaves the real slam/area entry active; qte still
+starts directly after the parry for cinematic sequence testing.
