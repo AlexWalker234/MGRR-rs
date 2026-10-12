@@ -374,7 +374,7 @@ reload motions `0x3B` / `0x117`; the RPG reloads as soon as it is empty.
 | Address | Function | Status | Notes |
 |---|---|---|---|
 | `0x00B5D990` / `0x00B5DD90` | think dispatch | partial | |
-| `0x00B57760` / `0x00B57F20` | wait thinks | partial | patrol, lost weapon, blade / weapon switch not |
+| `0x00B57760` / `0x00B57F20` | wait thinks | partial | all exe branches except patrol, lost weapon, camera link, comrade RPG, blade / weapon switch (no cover in the exe; side walks done) |
 | `0x00B51D50` / `0x00B47100` | walk thinks | partial / translated | |
 | `0x00B57C10` / `0x00B583C0` | run thinks | partial | navigation links not |
 | `0x00B46D20` | burst | partial | target `+0x1FC` (8-frame rate), layer motion `0x325` not |

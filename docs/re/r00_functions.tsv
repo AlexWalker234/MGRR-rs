@@ -4520,7 +4520,7 @@
 0x00B46C90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46D20	partial	rifle burst states +0xFC0 (burst); target +0x1FC (8-frame rate) and the 0x325 layer motion not
 0x00B47060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B47100	translated	RPG walk think: fire, +0x1970, rooms
+0x00B47100	translated	RPG walk think: fire, side-walk timer +0x1970, room end; weapon switch not R-00
 0x00B472A0	not R-00	RPG turn think: weapon switch only
 0x00B472D0	translated	RPG turns 0x30006..8 (0x12D..0x12F)
 0x00B473F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4595,7 +4595,7 @@
 0x00B51460	translated	
 0x00B51680	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51870	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B51D50	partial	rifle walk think: burst, run, +0x1970, rooms; blade switch not
+0x00B51D50	translated	rifle walk think (side / back walks): burst, run, side-walk timer +0x1970, room end; blade switch 0x2000A / weapon switch are not R-00 (no soldier carries two weapons)
 0x00B51FC0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52090	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52180	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
@@ -4628,9 +4628,9 @@
 0x00B572D0	partial	back step 0x1C (0x256); step chain root 1.2 not
 0x00B573E0	translated	back step 0x1D (0x257)
 0x00B574D0	partial	slash 0x10001: follow-ups + 1-in-4 jump slash; comrade slot 0xA0021 not
-0x00B57760	partial	rifle wait think (think_gun): burst, walks by room, turns, run; patrol / lost weapon / blade switch 0x2000A / weapon switch not
+0x00B57760	partial	rifle wait think: burst, side walks by room, turns, run all match the exe (no cover in the exe); patrol +0xB08 / lost weapon 0x23 / group event camera link / 0x1000C comrade RPG / blade+weapon switch not (no R-00 counterpart or no data)
 0x00B57C10	partial	rifle run think: blocked -> side walk, in sight within 6 m -> SetWait; nav links not
-0x00B57F20	partial	RPG wait think (think_gun): fire, walks, turns, run; SetFlag 0x40000 / patrol not
+0x00B57F20	partial	RPG wait think: fire, side walks, turns, run match the exe; patrol / camera link / SetFlag 0x40000 / weapon switch not
 0x00B583C0	partial	RPG run think: blocked -> side walk, within 6 m -> SetWait; nav links not
 0x00B585E0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B58670	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
