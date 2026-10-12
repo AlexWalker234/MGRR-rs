@@ -1028,3 +1028,4 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
   4 m, laser / steps / salvo / arm shots ease back), the stream modes and `0x00ADD9D0`'s
   control points, and the tower (`0x0054A690`, actions 0x12..0x14, `0x0054AAD0`,
   `0x00D60590`, `0x00D59E90`, `0xF9`). Nothing ported yet.
+- 2026-10-12: RAY right hand breaks into bodies (boss/hand_break.rs): RUNSLASH press windows -> slash bits -> bone groups of 20 kg hull bodies, hidden with effects 0x18/0x19 near the ground; not built: RUNSLASH node blend, GameWork+0x34, layer 0xB/filter 0x80, bone toggles; not playtested in a full fight.
