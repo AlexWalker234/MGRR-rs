@@ -133,9 +133,9 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
 * **`0x00547990`**: `NEWTOWER` (`0xF0015`) bone 1 matrix·point; unchanged when the object
   is missing.
 * **Ported (2026-10-12)** in `enemy/ray/stream.rs` (`Ray::roof_stream`, run from
-  `execute2`; shots in `Ray::stream_shots`). Not built: the `NEWTOWER` frame
-  (`Ray::newtower` stays `None`) and the callers that set the modes (the tower, §6);
-  `MGRR_RAY_STREAM=1|2` starts a mode for tests.
+  `execute2`; shots in `Ray::stream_shots`). Callers wired (2026-10-12, §6d): the restore
+  starts mode 1, action 0x13 step 4 mode 2, the 90 m think stops it; `Ray::newtower` is set
+  from `boss/newtower.rs`. The `MGRR_RAY_STREAM` test hook is removed.
 * **Kind 9 flight `0x00AD8570`** (read 2026-10-12, `boss/stream_missile.rs`): the bullet owns the
   curve of `0x00ADD9D0` (`+0x874`; `+0x8D8` = the input point count, 5). Progress `+0x8D4` =
   segment + Bézier parameter, advanced each frame by dt · speed (`+0x2E4`) · scale metres of
@@ -241,3 +241,15 @@ appears with `NEWTOWER`, the nudge is in world axes, the pose starts when `NEWTO
 Not built: the exe's Havok keyframing before the appearance, the `_damage` parts' hit data, the
 event camera (the follow camera sees the tower from behind Raiden).
 Test: `examples/pa15_ray_tower.input` (W held down the tower).
+
+## 6d. Stream callers and the `NEWTOWER` frame: wired (2026-10-12)
+
+Re-read `0x0054AAD0` (its tail writes `+0x20EC` bit 0, `+0x226C` = 0, `+0x2268` = 1,
+`+0x2270` = 0, then action 0x13), `0x005483F0` (`+0x2268` = 2, `+0x226C` / `+0x2270` /
+`+0x2274` = 0, `+0x2278` = 3) and `0x00547990`. `0x005511C0` calls `0x005483F0` in its
+step 4 only and writes `+0x2268` nowhere else: the two `StreamMode(0)` requests we had in
+steps 0 / 2 were not the exe's and are removed. `tower_restore` / `tower_stomp` / the 90 m
+think now drive `Ray::roof_stream` directly. `newtower::tick` hands the Tower object's
+bone 1 world matrix (placed matrix x bone 1) to `TowerFlow::newtower`, `tower::step` copies it
+to `Ray::newtower`. *Inferred*: the exe's bone index 1 is our skeleton bone 1; the
+placed-matrix composition. The shots are consumed from `Ray::stream_shots` in `boss/mod.rs`.

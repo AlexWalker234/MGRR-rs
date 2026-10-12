@@ -68,6 +68,9 @@ pub struct TowerFlow {
     pub visible: bool,
     /// RAY asked for the event camera (mode 4) this many times.
     pub camera_events: u32,
+    /// `NEWTOWER`'s bone 1 matrix while the object is shown (set by
+    /// `newtower::tick`, handed to `Ray::newtower` each tick).
+    pub newtower: Option<Mat4>,
     /// RAY's stream mode request (`+0x2268`).
     pub stream_mode: u32,
 }
@@ -99,6 +102,8 @@ pub(super) fn begin(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transfor
 pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform, r: &mut Ray, world: &CollisionWorld, queue: &mut SoundQueue, now: f32) -> bool {
     let w = &mut b.tower;
     w.t += 1.0;
+    // `0x00547990`: the stream's tower frame.
+    r.newtower = w.newtower;
     for c in std::mem::take(&mut r.tower.cmds) {
         match c {
             TowerCmd::TiltStart => w.tilt_started = true,

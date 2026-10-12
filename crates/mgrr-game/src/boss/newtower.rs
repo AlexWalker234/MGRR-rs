@@ -172,6 +172,15 @@ fn body_bone(name: &str) -> usize {
     name.rsplit('_').next().and_then(|d| d.parse::<usize>().ok()).filter(|&d| d < 2 && name.contains("_000_")).unwrap_or(0)
 }
 
+/// The matrix RAY's stream paths use for `NEWTOWER`: bone 1's world matrix
+/// (`0x00547990` reads `0x00A12210(1)` of `0xF0015`). *Inferred*: the exe's
+/// index 1 is the model's second bone, as for the collision bodies; `None`
+/// when the model has fewer bones.
+/// Original: 0x00547990
+pub fn bone1_matrix(base: Mat4, world: &[Mat4]) -> Option<Mat4> {
+    world.get(1).map(|b| base * *b)
+}
+
 /// Fixed step (after `boss_tick`): shows / poses the tower objects.
 #[allow(clippy::too_many_arguments)]
 pub fn tick(
@@ -185,6 +194,7 @@ pub fn tick(
     mut other: Query<&mut Visibility, Without<NewTowerObj>>,
 ) {
     let flow = &mut battle.tower;
+    flow.newtower = None;
     let scrub = flow.scrub_new.take();
     let (appear, after, tilt_started) = (flow.visible, flow.after, flow.tilt_started);
     let now = clock.seconds();
@@ -242,6 +252,9 @@ pub fn tick(
         // The meshes are unskinned (no bone sets, no vertex bones): they follow bone 0
         // (*inferred*: `ba0018`'s tilt moves a model that has only that bone).
         *tf = Transform::from_matrix(o.base * a.world[0]);
+        if o.kind == Kind::Tower {
+            battle.tower.newtower = bone1_matrix(o.base, &a.world);
+        }
         // Mesh states by name (`0x00D60590`, `0x0054A690`, `0x00549250`).
         o.gareki_hidden |= rubble;
         let state = (after, o.gareki_hidden);
@@ -281,5 +294,19 @@ pub fn tick(
                 fx.spawn_attached(pack, es.eff_no, root * local, crate::fx::attach_of(root, a), None, local, Some(owner));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bone1_matrix_is_placed_bone_one() {
+        let base = Mat4::from_translation(Vec3::new(10.0, 0.0, 0.0));
+        let world = [Mat4::IDENTITY, Mat4::from_translation(Vec3::new(0.0, 5.0, 0.0))];
+        let m = bone1_matrix(base, &world).unwrap();
+        assert!((m.transform_point3(Vec3::ZERO) - Vec3::new(10.0, 5.0, 0.0)).length() < 1e-5);
+        assert!(bone1_matrix(base, &world[..1]).is_none());
     }
 }

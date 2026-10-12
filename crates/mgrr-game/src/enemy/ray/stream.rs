@@ -8,11 +8,11 @@
 //! `NEWTOWER`'s bone 1 frame (`0x00547990`), fitted into cubic Bézier
 //! segments by `0x00ADD9D0` with tangent length 1.
 //!
-//! Not built: the kind-9 bullet's flight along the curve (`0x00A5E090`'s
-//! curve and the bullet's use of it are not read), so the shots go to
-//! `Ray::stream_shots` for the tower port; `NEWTOWER` itself is not placed
-//! (`Ray::newtower` stays `None`, and `0x00547990` then leaves a point as
-//! given, as the exe does when the object is missing).
+//! Callers (2026-10-12): the restore `0x0054AAD0` starts mode 1, stream 2
+//! `0x005483F0` mode 2 (action 0x13's step 4), `0x0054A690` stops it at
+//! 90 m (`enemy/ray/tower.rs`). `Ray::newtower` is `NEWTOWER`'s bone 1
+//! matrix from `boss/newtower.rs`; without the object a point stays as given,
+//! as in the exe. Shots go to `Ray::stream_shots`.
 
 use bevy::prelude::*;
 
@@ -273,6 +273,27 @@ mod tests {
         assert!((p[5] - Vec3::new(0.0, 9.0, 10.0)).length() < 1e-5);
         assert_eq!(bezier_point(&p, 0.0), Vec3::ZERO);
         assert!((bezier_point(&p, 1.0) - pts[2]).length() < 1e-3);
+    }
+
+    #[test]
+    fn callers_set_the_exes_state() {
+        // `0x0054AAD0`'s stream part, `0x005483F0`, and the stop of `0x0054A690`.
+        let mut s = Stream { timer: 9.0, pod: 4, timer2: 3.0, pod2: 1, ..Stream::default() };
+        s.start1();
+        assert_eq!((s.mode, s.timer, s.pod), (1, 0.0, 0));
+        s.timer = 7.0;
+        s.pod = 2;
+        s.start2();
+        assert_eq!((s.mode, s.timer, s.pod, s.timer2, s.pod2), (2, 0.0, 0, 0.0, 3));
+        s.stop();
+        assert_eq!((s.mode, s.pod), (0, 0));
+    }
+
+    #[test]
+    fn tower_frame_moves_path_points() {
+        let m = Mat4::from_translation(Vec3::new(100.0, 0.0, 0.0));
+        assert_eq!(tower_point(Some(m), Vec3::new(1.0, 2.0, 3.0)), Vec3::new(101.0, 2.0, 3.0));
+        assert_eq!(tower_point(None, Vec3::ONE), Vec3::ONE);
     }
 
     #[test]
