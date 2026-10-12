@@ -7,7 +7,7 @@ per day, per model, per session / agent, per tool, and the biggest tool results.
 Read-only; the transcript format is Claude Code's internal one, so unknown lines are
 skipped. Token counts are the API's; "tool result tokens" are chars / 4 (estimate).
 
-  python tools/usage/report.py                 # last 24 h, projects matching "mgrr"
+  python tools/usage/report.py                 # last 24 h, projects matching "mgrr" or "metal-gear-rising"
   python tools/usage/report.py --days 7 --match "" --top 25 --out usage.md
 """
 import argparse, glob, json, os, sys
@@ -54,7 +54,7 @@ def k(n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--days', type=float, default=1)
-    ap.add_argument('--match', default='mgrr', help='substring of the project dir (case-insensitive)')
+    ap.add_argument('--match', default='mgrr|metal-gear-rising', help='substrings of the project dir, |-separated (case-insensitive)')
     ap.add_argument('--root', default=os.path.expanduser('~/.claude/projects'))
     ap.add_argument('--top', type=int, default=15)
     ap.add_argument('--out')
@@ -63,7 +63,7 @@ def main():
 
     files = []
     for p in glob.glob(os.path.join(a.root, '*')):
-        if a.match.lower() not in os.path.basename(p).lower():
+        if a.match and not any(m in os.path.basename(p).lower() for m in a.match.lower().split('|')):
             continue
         files += [(f, None) for f in glob.glob(os.path.join(p, '*.jsonl'))]
         files += [(f, 'sub') for f in glob.glob(os.path.join(p, '*', 'subagents', '*.jsonl'))]
