@@ -278,8 +278,31 @@ counts frames) and its think `0x00425760` (motion end → `0x200006`; `+0x924` �
 ≤ 0 → `0x200007`) are in `em0020/finish_grab.rs`; the request in `0x00434F00` (hit points
 below `+0x12B8`, not Zandatsu-able, a cutting record: `+0x94`, or `+0x8C` 0x40000000, or
 `+0x92` bit 0; kinds 0x5F / 0x94 never, 0x7E..0x81 always; Raiden told `0x21` → his `0xF5`).
-Still unreachable in R-00: `0x0041EC40` sets `+0x12B8` = 0 and hit points 3000 there. Not
-ported: Raiden's `0xF5`, the X-mash prompt / presses, `0x200006` / `0x200007`. The walkway
+Still unreachable in R-00: `0x0041EC40` sets `+0x12B8` = 0 and hit points 3000 there.
+**Finish grab, rest (2026-10-12, ported, unit-tested only).** The think `0x00425760` in full
+(step 2 with Raiden): every frame it asks the X-mash prompt (`0x00CBC8F0(0x1000)`); Raiden's
+`+0xCFC` bit 0x40 (*inferred*: this frame's light-attack press) shows EST `0x88` at his bone
+(not drawn), adds 10 to `+0x920` and sets the hold `+0x1394`; then the motion's end →
+`0x200006`, `+0x924` ≥ 2000 or `+0x920` ≤ 0 → `0x200007` (`Struggle`, `finish_grab.rs`).
+Every handler of the four (`0x00425630`, `0x0041A2D0`, `0x00432D20`, `0x00433120`) ends by
+placing Raiden: locator bone `0x0F00` of Sam's motion (`0x00A8CE90`; e.g. `a680`: (0.17, 0,
+1.11), yaw −π, kept by `mgrr_anim::Motion::sample_locator`) → Sam's place + the bone turned by
+Sam's yaw, yaw = Sam's + the bone's (`Sam::finish_placement`). Outcomes (`finish_outcome.rs`,
+one step machine): `0x200006` (`0x00432D20`: flag 56 each frame hurts Sam by 0x32 through
+`0x0042C560` = round(0x32 × parameter 0x63), at least 1, held at 1 hit point) and `0x200007`
+(`0x00433120`: flag 56 hurts Raiden by attack parameter `0x2F`) play units `0x115` → `0x116`
+(`0x110` → `0x111`), `0x11A` (sword re-linked to his root; past frame 109 to bone `0x701`),
+`0x11B`, then the sword music `0x0041B200` and the battle wait `0x20000`. Raiden's `0xF5`
+(`0x0041A530`, message `0x21`, table entry → stub `0x00C0534C`; `player/controller/
+sam_struggle.rs`): units `0x1A4` → `0x1A5` (`Pl0010_a680` / `a681`; in step 3 his motion time
+is Sam's); its pre-think `0x0041A4D0` takes step 3 to 4 when Sam's action is `0x200006`
+(`0x1AC` → `0x1AD` → `0x1B1` → `0x1B2`, `a690` / `a691` / `a69e` / `a69f`) and to 0xC for
+`0x200007` (`0x1A7` → `0x1A8` → `0x1B1` → `0x1B2`, `a698` / `a699`); at the end the ground
+back (`vtable +0x388(0)`). Wiring: `enemy/sam_finish.rs` (prompt through
+`Combat::struggle_prompt`). Not built: the sword re-links, the damaged-body part flag, the
+sword music, `+0x1370`, Raiden's camera / HUD / weapon calls and the global bit 1
+(`0x004168F0`), the layer flags of his motion calls, the effect; the death at the end of
+a lost struggle is *inferred* (the usual get-up). The walkway
 leap `0x00431D40` is in `em0020/walkway.rs` (units `0xD` → `0xE` → `0xF` with the arc
 `0x00422440` (3.0 / 0.5) to (0, 7, −38.6) yaw 0 before the finish, else the origin; each
 frame the point `+0x894` metres past `t` (`0x00A581B0`, its result discarded) and

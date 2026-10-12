@@ -635,7 +635,7 @@ pub fn update_hud(
             let zandatsu = status.state == "Zandatsu";
             let (lock, prompt) = combat.as_ref().map_or((None, false), |k| (k.lock_view.map(|v| v.0), k.zandatsu_ready.is_some()));
             // A boss event's button comes first, else the Zandatsu's B.
-            let request = battle.as_ref().and_then(|b| b.prompt).or((prompt && !zandatsu).then_some(combat::ZANDATSU_MASK));
+            let request = battle.as_ref().and_then(|b| b.prompt).or(combat.as_ref().and_then(|k| k.struggle_prompt)).or((prompt && !zandatsu).then_some(combat::ZANDATSU_MASK));
             c.update(&ui.lib, 1.0 / GameClock::HZ, status.zan_disp, zandatsu, lock, request);
         }
         if let (Some(b), Some(g)) = (ui.boss.as_mut(), gauge.as_ref()) {

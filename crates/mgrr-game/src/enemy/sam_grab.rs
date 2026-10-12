@@ -89,11 +89,7 @@ pub fn sam_grabs(
             }
             let crossed = t.seq.flags.iter().any(|w| w.flag1 & (1 << 24) != 0 && w.end >= g.prev_t && w.start <= now_t && now_t >= g.prev_t);
             if crossed && g.prev_t >= 0.0 {
-                // `0x00AC8520`: by the `+0x2C` key, by difficulty.
-                let damage = super::assets::param_attack(&s.params, g.damage_param, s.difficulty).unwrap_or(100).max(1);
-                ctl.hp = (ctl.hp - damage).max(if ctl.undying { 1 } else { 0 });
-                ctl.life = ctl.hp as f32 / crate::player::controller::MAX_HP as f32;
-                queue.post("core_se_dmg_slash", crate::player::PLAYER_OBJECT, clock.seconds());
+                let damage = hurt_raiden(&mut ctl, &mut queue, &clock, s, g.damage_param);
                 info!("Sam's grab {:#x}: {damage} damage (life {:.2})", g.action, ctl.life);
             }
             // Just after the window: the next search starts past it.
@@ -101,4 +97,15 @@ pub fn sam_grabs(
         }
         s.grab = Some(g);
     }
+}
+
+/// Sam's hit on Raiden (his vtable +0x30C): the damage of the battle
+/// parameter `key` (`0x00AC8520`: by the `+0x2C` key, by difficulty), taken
+/// off his life, the slash sound. Returns the damage.
+pub fn hurt_raiden(ctl: &mut Controller, queue: &mut crate::audio::SoundQueue, clock: &crate::game::GameClock, sam: &super::em0020::Sam, key: u32) -> i32 {
+    let damage = super::assets::param_attack(&sam.params, key, sam.difficulty).unwrap_or(100).max(1);
+    ctl.hp = (ctl.hp - damage).max(if ctl.undying { 1 } else { 0 });
+    ctl.life = ctl.hp as f32 / crate::player::controller::MAX_HP as f32;
+    queue.post("core_se_dmg_slash", crate::player::PLAYER_OBJECT, clock.seconds());
+    damage
 }

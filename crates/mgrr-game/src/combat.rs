@@ -81,6 +81,9 @@ pub struct Combat {
     pub lock_target: Option<LockTarget>,
     /// Living enemies within 12 m of Raiden (the camera's distance).
     pub enemies_near: u32,
+    /// The button prompt Sam's struggle asks for this tick (X mash,
+    /// `0x00CBC8F0(0x1000)`; `enemy::sam_finish`).
+    pub struggle_prompt: Option<u32>,
 }
 
 impl Combat {
@@ -267,6 +270,7 @@ impl Plugin for CombatPlugin {
                 resolve.in_set(GameSet::Objects).after(crate::enemy::enemy_tick).before(crate::blade::apply_cuts).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, crate::enemy::sam_grab::sam_grabs.in_set(GameSet::Objects).after(resolve).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, crate::enemy::sam_finish::sam_finish_grab.in_set(GameSet::Objects).after(resolve).after(crate::enemy::sam_grab::sam_grabs).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, spine_pose.in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut c: ResMut<Combat>| *c = Combat::default());
     }
