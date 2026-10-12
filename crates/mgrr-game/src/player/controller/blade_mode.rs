@@ -175,6 +175,10 @@ impl Controller {
             b.aim(pad.left);
         }
         let aim_yaw = b.aim_yaw;
+        // `0x00BD2570` (gate `0x00BBC8F0`: 1 outside the event Blade Mode):
+        // the spine controllers follow the aim pitch.
+        let lean_dt = self.slow.player_rate();
+        b.spine.update(b.pitch, lean_dt);
         self.yaw = aim_yaw;
         let Some(b) = self.blade.as_mut() else { return };
         // The pending request: (priority, what).
@@ -520,6 +524,17 @@ impl Controller {
                 b.arm_slow(&self.blade_params, &mut self.slow, 0.3);
             }
             _ => {}
+        }
+    }
+}
+
+impl Controller {
+    /// `0x00A83330` x3: the Blade Mode spine lean on this frame's pose.
+    ///
+    /// Original: 0x00A83330 (aim controller), 0x00BD2570 (feed).
+    pub fn lean_pose(&self, skeleton: &mgrr_anim::Skeleton, pose: &mut mgrr_anim::Pose) {
+        if let Some(b) = self.blade.as_ref() {
+            b.spine.apply(skeleton, pose);
         }
     }
 }

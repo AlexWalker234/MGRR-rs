@@ -26,10 +26,17 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   −1)` and `0x00A832D0((0,0,0), yaw max 0, pitch max +10° `DAT_0163D0EC`, yaw min 0,
   pitch min −10° `DAT_0163D0F8`)`: pitch only, ±10°. Released (`0x00A83990`) by the
   Zangeki exit `0x00BD2F70` and `0x00BCD390` / `0x00BCD870`.
-* Effect: the spine leans with the aim pitch (target point 2.6 m along `d`). The
-  port's aim pitch stays 0 (`0x00BD5F40` note), so the visible change would be the
-  return-to-rest only. Porting needs the 0xE0 aim controller `0x00A83330` (a different
-  controller from RAY's `0x00A84780`, `boss/lookat.rs`).
+* `0x00A83330(point, 1)` (decoded 2026-10-12): the point is taken into the model's
+  frame at the bone's position, yaw = atan2(x, z), pitch = -atan2(y, sqrt(x^2+z^2)),
+  clamped (`+0xC0/+0xC8` pitch, `+0xC4/+0xCC` yaw = 0 here), each eased by
+  `0x00DDE210(cur, want, dt * 0.1 (+0xD0), cap 30 deg (+0xD4))`; with the flag 1 both
+  are halved and Rx/Ry/Rz hang on the bone (override `+0xA4`). The point lies along the
+  aim from every bone, so the wanted pitch is the half aim pitch (+/-10 deg) and each
+  bone leans a quarter of the aim pitch at most 5 deg. Ported in `player/spine_aim.rs`
+  (`Blade.spine`, fed in `blade_pre`, applied by `Controller::lean_pose`); the lean is
+  released with the Blade state. Inferred: rotation in the bone's own frame (the exe's
+  is the model's), `dt` = the player's slow rate, gate `0x00BBC8F0` always on (the
+  event Blade Mode's `+0xE8` unread). The aim pitch is ported (`Blade::aim`).
 
 ## 2. Camera override slots, state blend, sway — the writers
 
