@@ -1,0 +1,916 @@
+# §10. Progress log (append newest at the bottom)  (moved out of CLAUDE.md)
+
+- **2026-10-03** — Project created. Tools installed (Rust gnullvm, LLVM-MinGW, Git,
+  JDK 21, Ghidra 12.1.4, GhidraMCP, pyghidra-mcp, ffmpeg, gh). Ghidra headless analysis
+  of the exe. `mgrr-formats`: @UTF, CPK, CRILAYLA, DAT. `mgrr-vfs` mounts all 12
+  `GameData` CPKs (8,390 files). `mgrr-tool` CLI.
+- **2026-10-03** — Subsystem 1 (Models) done. `mgrr-formats`: `wmb` (WMB4: vertex
+  groups/layouts, batches, batch-data groups, meshes, bones + id translate table,
+  bone sets, materials, texture refs, `validate()`), `wta` (WTA/WTP/WTB →
+  `TextureSet`), `dds` (header + BC1/2/3 CPU decode). All 1,241 WMB4 files and all
+  4,915 textures in the install parse. pl0100: 15 meshes, 16,786 verts, 25,229 tris,
+  95 bones, 15 materials, 45 textures. `mgrr-tool model` / `export-obj`. Docs:
+  `docs/formats/wmb4.md`, `docs/formats/wta-wtp.md`. Next: Rendering.
+- **2026-10-03** — Subsystem 2 (Rendering) done. `mgrr-render` (wgpu 30, Vulkan/DX12):
+  WMB4 upload (expanded 60-byte vertices, u16 indices, base-vertex draws), BC1-5 textures
+  uploaded as-is with mips (CPU decode fallback), per-material bind groups, depth, 4x MSAA,
+  opaque/cutout/blend pipelines, WGSL albedo + tangent-space normal map + key/fill/ambient.
+  `mgrr-viewer` window + `--screenshot` / `--record` (ffmpeg). `shader.dat` decoded:
+  all 318 material shader names map to `modelshader*.pso`; CTAB names give flag letters
+  and material params = constants from c40 (`docs/re/shaders.md`). Group 0 / damage-mesh
+  visibility rules. Captures: `progress/2026-10-03_01_models-rendering.{png,mp4}`,
+  `_extra.png` (wp1000 RPG). Next: Animation.
+- **2026-10-03** — Subsystem 3 (Animation) done. `mgrr-formats::mot`: all 13,914 MOTs
+  in the install parse (versions 2011-04-12 / 2011-11-09 / 2012-04-05, encodings
+  0–8, pghalf, record-relative offsets; one retail curve has a −inf base). MOT bone
+  ids = WMB global ids via the translate table (all pl0010 records resolve on
+  pl0100). New crate `mgrr-anim`: Skeleton (translation-only bind, `T·R·S`, euler
+  X→Y→Z — idle ankles move < 5 mm vs 15 mm for the reverse order), Motion sampling
+  at 60 fps with Hermite curves, AnimPlayer cross-fades, skinning matrices.
+  `mgrr-render`: bone indices/weights in the vertex, palette storage buffer per
+  WMB bone set, `first_instance` = palette base, vertex-shader LBS. Viewer
+  `--anim/--anim-dat/--anim-seconds/--fade/--anim-time/--orbit/--root-motion`;
+  `mgrr-tool bones` / `mot`. Docs: `docs/formats/mot.md`, `docs/anim.md`.
+  Captures: `progress/2026-10-03_02_animation.{png,mp4}` (idle → ninja run).
+  Gaps: `0x5xx` twist bones undriven, no IK/physics/motion events. Next: Stages.
+- **2026-10-03** — Subsystem 4 (Stages) done. `mgrr-formats`: `bxm` (BE binary XML,
+  19,975/19,975 incl. `.gad`), `scr` (244/244, 2,570/2,570 WMB4), `ly2` (143/143,
+  3,870 instances, 20-bit packed angles). Stage assembly worked out: common room
+  `r<c>00` + phase `_sub.bxm` RoomNo/PlayerPos. New crate `mgrr-stage` (resolve,
+  load pieces/objects/texture banks, GAD Work-0 lighting + fog, `GpuStage`).
+  `mgrr-render`: instances with per-object transforms (bind group 3, packed
+  `first_instance`), frustum culling, reversed-Z, fog, `TextureLibrary`, stage
+  cutouts with alpha-to-coverage. Viewer `--stage` (fly camera, scripted
+  `--camera-path`), tool `bxm`/`room`/`extract-all`. R-00 `pa10`: 47 pieces + 45
+  objects, 318k tris, albedo 386/386. Captures `progress/2026-10-03_03_stages.{png,mp4}`.
+  Gaps: no sea/water (effect?), no light maps/shadows/collision, `.gad` Work
+  selection, SCR params/LOD. Docs: `docs/stages.md`, `docs/formats/{bxm,scr,ly2}.md`.
+  Next: Particles.
+- **2026-10-03** — Subsystem 5 (Particles / effects) done. `mgrr-formats`: `eff`
+  (packs, 890/890, 263/263 texture files, 389/389 models) and `est` (9,096/9,096
+  tables, 65,404 records, typed PART/MOVE/EMIF/TEX/FWK views). RE: block table
+  `0x018D7AB8`, type factory `0x00ECB5E0`, `espEmt10` emitter/particle functions,
+  `cEspStrip2p` (`docs/fx.md`). New crate `mgrr-fx` (EffectLibrary, 60 Hz PART-0
+  simulation, two-point strip trail). `mgrr-render`: `fx` pass (instanced sprites,
+  ribbons, additive/alpha, soft depth fade in a second pass), `Water` pipeline for
+  `wtr` materials. R-00 sea = `ra00.eff` model 0100 (animated waves). Viewer:
+  `--effect`, stage ambient effects, `--fx`, Raiden's sword (pl0102 on bone 0x700)
+  with the blade trail from AttackTrack windows, `--anim name:seconds`. Tool:
+  `member-stats`, `extract-members`, `eff`, `eff-textures`. Captures
+  `progress/2026-10-03_04_particles.{png,mp4}`. Gaps: blend modes guessed, only type 0
+  + strips, effect placement/triggering not modelled. Next: Sounds.
+- **2026-10-03** — Subsystem 6 (Sounds) done. `mgrr-formats`: `bnk` (Wwise v72/v70:
+  BKHD/DIDX/DATA/HIRC/STID; sounds, actions, events, random/sequence, switch, layer,
+  actor-mixer, attenuation typed; 449/449 banks, every object consumed exactly), `wem`
+  (RIFF, codec detection, `vorb` header), `wai` (event → max radius), `sfs`
+  (SeFootstep/SeCollision); `Cpk` reads ITOC-only archives; `Vfs::read_any` (loose
+  GameData files) and `open_loose_cpk` (sound/stream*.cpk). New crate `mgrr-audio`:
+  PCM / Wwise IMA ADPCM / Wwise Vorbis decoding (ww2ogg-style packet rebuild + lewton,
+  codebook library located in the user's exe: 598 books) — 17,129/17,129 wems decode
+  (9,618 in banks, 7,511 streamed; all non-prefetch lengths match the headers); FNV-1
+  names from the Debug/sound cue lists + Wwise_IDs.h; `SoundEngine` (event actions with
+  delays, Play/Stop/SetSwitch/SetState, random/shuffle/sequence/continuous/switch/layer
+  containers, randomised volume/pitch/LPF, loops, max instances, WAI culling, 3D
+  attenuation curves + equal-power panning from the camera, 48 kHz mixer + limiter,
+  800 samples per 60 Hz tick), cpal output. Viewer: `--sound` audition, stage mode posts
+  SeTrack events from the motions' `_seq.bxm` (footsteps, swings, cloth, voice) and an
+  explosion per `--fx`; `--record` renders audio offline in lockstep and muxes AAC.
+  Tool: `cpk`, `bnk`, `bnk-find`, `sound-wav`. Captures
+  `progress/2026-10-03_05_sounds.{png,mp4}` (audio mean −24.2 dB, max −2.2 dB). Gaps:
+  no bus hierarchy/RTPCs/effects, effect↔sound link and surface materials not from
+  game data, Wwise runtime not mapped in Ghidra. Next: Music.
+- **2026-10-03** — Subsystem 7 (Music) done. `mgrr-formats::bnk`: custom states
+  (type 1), music segments (meter, stingers, markers), tracks (sources incl. prefetch
+  file ids, clips with play-at/trims, sub-tracks, clip automation), music switches and
+  random/sequence playlists with v72 transition rules (single src/dst ids, always-present
+  transition-segment block), `STMG` (state-group transition times, game-parameter
+  defaults); 449/449 banks still exact (820 segments, 1,105 tracks, 103 switches, 299
+  playlists, 702 states, 1,637 rules) and a consistency test (all references resolve, all
+  142 streamed music files in `stream*.cpk`). `mgrr-audio::music`: music instances with a
+  navigation cursor, beat/bar/grid/cue/exit-synced switch transitions (most specific rule,
+  fades, pre-entry/post-exit, transition segments, jump-to), looping playlists scheduled
+  on exit cues, state-driven layers ramped over STMG times, clip timeline mixing from
+  streamed media; SetGameParameter actions; 450/450 BGM music events start, 448 audible.
+  `mgrr-audio::bgm`: the game's BGM director from Ghidra (`bgm_init` at boot,
+  `bgm_pstart_p%03x_%s` at phase start `0x00D5E1A0`, stealth/battle status machine
+  `0x009C9570`/`0x009CA910` posting `bgm_p%03x_statusSB_*`). R-00 plays
+  `bgm_pstart_pa10_start` (Stage_Prologue: Intro → Main, Low/High/PercLoop layers on
+  `bgm_High_Low` / `bgm_Zangeki`). Viewer: `--music`, `--music-state(-at)`, `--enemy-at`,
+  stage BGM; tool `music`, `sound-wav --pre/--at`. Captures
+  `progress/2026-10-03_06_music.{png,mp4}` (enemy in combat at 8 s → High layer; music-only
+  null test identical before 8 s, +4.5 dB / +9.8 dB above 3 kHz after; mix mean −21.4 dB,
+  max −2.9 dB). Gaps: no stingers, bus states (`bgm_Filter`, volume-down) inaudible, no
+  RTPCs, enemies scripted. Next: UI.
+- **2026-10-03** — Subsystem 8 (UI) done.
+  - **Parsers** (`mgrr-formats`):
+    - `uid`: UI layouts. 8,295/8,295 parse (236,247 nodes, 185,539 curves). Exact
+      draw-data sizes per type. Includes the old 0x1C header of `test0100.uid`.
+    - `uvd`: atlases. 613/613 (42,389 entries). 77,969 of 79,619 atlas references
+      resolve.
+    - `mcd`: messages and glyphs. 2,021/2,021 (448,928 messages, 11.98 M glyph codes,
+      all mapped). Event ids are `crc32(lowercase label) & 0x7FFFFFFF`. English
+      decodes.
+    - `usm`: chunk walk and stream extraction. 54/54 movies (MPEG-1, plus an alpha
+      stream for the logo).
+  - **RE** (`docs/ui.md`):
+    - package name table `0x018B3A30`, node parser `0x00D0CAB0`;
+    - curve / state / primitive / text functions, blend and texture modes
+      (`uibaseshader.pso` c223);
+    - the gauge, subtitle and title classes;
+    - `cTitleMenu`'s cursor logic (`0x009B50A0`).
+  - **`mgrr-render::ui`**: quad batches in 1280x720 space, alpha / additive /
+    subtract / premultiplied / opaque blending, RGBA / luma-alpha / alpha-only
+    texture modes, drawn into a non-sRGB view (`capture_views`).
+  - **New crate `mgrr-ui`**:
+    - packages, MessCommon and ckmsg banks;
+    - layout instances with per-node clocks, states, curves and locator sub-layouts;
+    - a quad builder for images, 3/9-grids, gradients, messages and strings with
+      the game's fonts and outlines;
+    - `TitleScreen` (logo USM via ffmpeg, PRESS ANY KEY with its press animation,
+      menu with the game's focus states, title BGM `bgm_pstart_pf09` + SFX);
+    - `PlayerHud` (`hud_black0022`: life, energy, fuel cells, FC/FULL, damage
+      shake);
+    - `Subtitles` (`core0006` + `ckmsg_<phase>`).
+  - **Viewer**: `--title`, `--ui`, `--hud`, `--hud-at`, `--subtitle-at`, and a
+    title → stage recording prelude.
+  - **Tool**: `wtb`, `uid`, `mcd`, `usm`.
+  - **Captures** `progress/2026-10-03_07_ui{.png,_title.png,.mp4}`. The mp4 is 15 s,
+    with title BGM then stage audio; mean −20.9 dB, max −3.3 dB.
+  - **Gaps**:
+    - glitch strips and the other extensions not drawn;
+    - no title 3D background (rf04 sword model);
+    - HUD numbers hidden;
+    - values and cues scripted;
+    - the R-00 prologue really shows `hud_white0022`;
+    - logo decode depends on ffmpeg.
+  - Next: Movies.
+- **2026-10-04** — Scope widened by the owner: full game port on Bevy (all stages,
+  enemies, bosses, ninja run, Blade Mode, cutscenes) and the game's own shaders
+  translated. §7 queue re-planned: Bevy port → shaders → player → Blade Mode → enemies →
+  bosses → all stages → movies/cutscenes → front-end/saves. Next: Bevy port.
+- **2026-10-04** — Subsystem 9 (Bevy port) done. New crate `mgrr-game` (binary `mgrr`)
+  on **Bevy 0.20.0-rc.2** (same wgpu 30 / glam 0.33 as our crates; workspace glam
+  0.30 → 0.33). `docs/game.md`.
+  - **App**: states Boot → Title → Loading → InGame; game logic in a 60 Hz
+    `FixedUpdate` with ordered `GameSet`s mirroring the original frame (main loop
+    `0x00A52510`: pad `0x00A1E8A0`, UI list `0x00D20CF0`, object fibers `0x00DD8DA0`,
+    ray casts `0x00907360`, view constants `0x00FC1520`, sound manager `0x00E5DA00`);
+    one plugin per subsystem; keyboard + gamepad menus; orbit / fly camera.
+  - **Rendering through Bevy**: `D3dMaterial` (D3D9-shaped: ps/vs `c0..c255`,
+    `s0..s15`, fragment/vertex shader handles in the pipeline key, cull/alpha state;
+    `register_runtime_shader` for subsystem 10); WMB4 draws → Bevy meshes (CCW
+    rewound), DDS → `Image`s (BC + mips, CPU fallback), WESL ports of the viewer's
+    model / water / vertex shaders, skinning with joint entities (mgrr-anim pose,
+    object joint for unweighted vertices); stage pieces/objects/banks/GAD lighting/fog,
+    sea; `Core3d` passes for the sky gradient, effects (sprites, ribbons, soft fade)
+    and the UI (gamma-space blending on an `Rgba8Unorm` copy of the frame).
+  - **Audio**: mgrr-audio engine as a resource ticked in the `Sound` set (cpal device
+    interactive, offline 800 samples/tick in captures), listener = camera, a fresh
+    engine per state.
+  - **Captures**: `--screenshot` / `--record` headless and deterministic (no winit,
+    one tick per update, synchronous pipelines + warm-up gate, image target, tagged GPU
+    readback → ffmpeg, lockstep soundtrack muxed as AAC); viewer-compatible flags.
+  - **Shared crates**: `mgrr-render::model::{material_shading, build_draws}`,
+    `camera::{look_at, perspective_infinite_reverse}`; `mgrr-ui::UiTextureSink`
+    (renderer-agnostic texture upload), title `decide` + logo frame accessors.
+  - **Parity**: the pa10 HUD frame is 59.0 dB PSNR from the viewer's; the title
+    screenshot and the recorded title frames (until the confirm) are identical; the
+    stage soundtrack is sample-identical. Fixed on the way: Bevy's
+    skinned-normal maths (own vertex stage), white effect mask, asset changes ordered
+    before `AssetEventSystems`, absolute motion-script evaluation, chained sound
+    windows, the viewer's f32 title step, listener from eye/target (table in
+    `docs/game.md`).
+  - **Captures** `progress/2026-10-04_08_bevy.{png,mp4}`: the mp4 is 15 s (title, key
+    press at 6 s, CONTINUE confirmed at 7.4 s with its animation and sound, pa10 with
+    HUD, subtitles, BGM, SFX, sword trail); mean −20.9 dB, max −3.9 dB.
+  - **Gaps**: approximation shaders (next: subsystem 10), blocking loads, scripted
+    Raiden, logo movie still via ffmpeg.
+  - Next: Shaders.
+- **2026-10-04** — Subsystem 10 (Shaders) done. `docs/shaders.md`, `docs/re/shaders.md`.
+  - **New crate `mgrr-d3d9`** (pure Rust): D3D9 vs/ps bytecode parser (all SM3 opcodes,
+    `dcl` semantics, `def*`, relative addressing, predicates, modifiers), `CTAB` reader,
+    `fxc`-style disassembler (`mgrr-tool shader <name> [--wgsl]`) and a WGSL translator with
+    D3D9 semantics (rcp/rsq of 0 → FLT_MAX, |x| in rsq/log/pow, nrm/sincos/cmp/lrp/dp2add,
+    mova rounding, out-of-range relative reads = 0, texkill, texldp/b/l/d, vPos/vFace,
+    half-pixel offset, optional alpha test). **1,835 / 1,835** `.pso`/`.vso` of the three
+    DATs translate to WGSL that naga validates; 754 / 755 `shadersetting` vs+ps pairs link
+    and validate (1 names a missing member).
+  - **RE**: `0x00A3B200` graphics startup (`shadersetting.bxm` → shader table
+    `0x00FB2B80`, `ShaderSign.dat` → `0x00FB73D0` feature bits), device wrapper and the
+    VS/PS constant shadow arrays (`0x01F134D0` / `0x01F126D0`, setters `0x00F995E0`,
+    `0x00F99620`, transposed matrices `0x00F9E7B0`), view constants `0x00FBA300` (c0..c15,
+    right-handed look-at `0x00DE01A0`), the per-draw constant block `0x00FC9CE0` /
+    `0x00FB0190` / `0x00FC85F0` (c40 material, c61 lights, c76 offsets, VS fog/points/
+    hemisphere), bone palette `0x00F91FC0`, vertex declarations `0x00F905E0..`, sRGB states
+    (gamma-space rendering), GAD light manager `0x00A40E10` (polar/azimuth light angles,
+    premultiplied colours), GAD property tables, the filter / fog parser `0x00A476E0`.
+  - **Game** (`render/d3d.rs`, `render/filter.rs`): every model material (Raiden, sword,
+    map pieces, objects) is drawn by its translated vs+ps pair: constants by CTAB name
+    (matrices / bone palette / view-space light direction from Bevy's view, mesh and skin
+    bindings per draw; GAD lighting, ambient, fog and engine switches on the CPU), WMB
+    slots bound by sampler name (baked light maps = slot 7), shared textures and cube maps
+    from `core.dtt` `pre_texture.wtb`, the game's vertex encodings (UBYTE4N tangents /
+    colours, raw weights), gamma-space output; the GAD colour grading (`filter00.pso`:
+    tone curve LUT, desaturation, colour, add gradient) as a post pass. `--standin-shaders`
+    keeps the old WESL for A/B, `--no-filter`.
+  - **Captures** `progress/2026-10-04_09_shaders.{png,mp4}` (same camera as `_08_bevy`; 15 s
+    with an explosion), `_09_shaders_compare.png` (stand-in | translated).
+  - **Gaps**: shadow maps, glare / exposure / DOF / SSAO, `ShaderSign.dat` render states,
+    per-object light/fog selection, the sea and effects / UI shaders (own WGSL), room point
+    lights. Next: Player.
+- **2026-10-04** — Subsystem 10b (Prologue look + HUD fix), after owner feedback: the
+  HUD looked bad and R-00 Raiden must have the MGS4-style standard body, not the Custom
+  Body.
+  - **RE** (`docs/re/player.md`): costume table `0x018A9828` (body, hair, helmet, sheath,
+    face per costume), phase → player category `0x00C13DE0` (`0xAxx` → 1, the prologue),
+    category → costume `0x00C23E90` (1 → 14), blade `0x009C7E10` (prologue: index 9 =
+    `pl0102`), parts setup `0x00BBD320` + bone links `0x00A8C5F0`, wig hair textures
+    (`0x018A9980`, `pl10f7`), prologue flag hiding `saya_arm`. Gauges: white
+    `cEnergyGaugeWhiteRaiden` (`0x00D3C4E0` / `0x00D3C7D0` / `0x00D24020` life slide,
+    lost-life segment, `0x00D14440` numbers) and black `cDryCellGauge2` (`0x00D13D50`
+    numbers, `0x00D2CFE0` FC state); `cUIEx0003/0501` strips (data, LCG, offsets),
+    UI draw modes `0x00CCBA80` (0 `uibaseshader`, 5 `uicustomobjshader`, 7
+    `uicustomobjlightshader`), grid scale `0x00FCF010`; text effect field = blend,
+    message paragraph variant at +0x24.
+  - **Code**: `mgrr_stage::costume` (tables, `Loadout::for_phase`, parts + links, hair
+    swaps), `mgrr_anim::attach` (`AttachedPart`), game `player.rs` and viewer stage mode
+    spawn body + parts + blade per phase (`--costume N`). `mgrr-ui`: `hud.rs` two styles
+    (white prologue / black), numbers, FC / BP rows, `strip.rs`, `UidNode::extension_data`,
+    node position overrides, text effect blends; `mgrr-render::ui` programs + grid (viewer);
+    game UI pass draws with the three translated UI pixel shaders (`ui/render.rs`),
+    `--hud-style`.
+  - **Captures** `progress/2026-10-04_10_prologue.png` (standard-body Raiden, white gauge
+    after a hit), `_10_prologue.mp4` (15 s title → pa10, life 100 → 78 → 52 → 92 %),
+    `_10_hud_compare.png` (old vs new gauge, black gauge, notes on the reference footage).
+  - **Gaps**: gauge boot-up blinks, item row / BP gain / pickups, damage costume
+    variants, strip jitter timing not compared frame by frame, the white panel a little
+    lighter than footage over a bright sky. Next: Player.
+- **2026-10-04** — Subsystem 11 (Player) done: Raiden is playable on R-00 (`docs/player.md`).
+  - **HKX** (`mgrr-formats::hkx`, `docs/formats/hkx.md`): Havok 2010.2 binary tagfiles
+    reverse-engineered from the files (varint / string table / metadata / bit-field
+    structs / column-wise struct arrays) and 32-bit packfiles (fixups; no reflection in
+    the install, members at fixed offsets); rigid bodies, hulls rebuilt from plane
+    equations, boxes / capsules / lists / MOPP children, compressed meshes
+    (quantised chunks, strips, transforms, big triangles). 1,237/1,238 files parse.
+  - **Collision** (`mgrr-game::collision`): rooms (world space) + placed objects' `_col`
+    (× LY2 transform) → triangle BVH; rays, swept spheres, sphere contacts. R-00: 5,082
+    triangles, 68 bodies, 0.08 s.
+  - **RE** (60 Ghidra renames, `docs/player.md` tables): player state machine factory
+    `0x00B91CC0` (all state ids), Idle / Walk / Run / Dash (ninja run) / Jump / FreeFall /
+    Landing / TwoStageJump enter-execute functions, animation map lookup / play / cancel
+    window, `pl0010_constant.bxm` reader `0x00BC9930` (+0x40D4 block), turn function
+    `0x00A984B0` (threshold, 15° rate ramp, rate / max per state), CharacterControl capsule
+    1.8 / 0.35 and gravity × 5 × 0.75 (`0x00C02660`), pad update / XInput / keyboard merge /
+    default key config / action masks / 10-tick press buffers, `FlagsTrack` reader,
+    `CameraFactor_readData`, `Camera::StateNormal` (pivot follow 1.4 m at ViewFollowH/V,
+    look-at height smoothing 0.2 / 1.7 m).
+  - **Code**: `input.rs` (pad block, PC bindings, XInput layout, `--input-script`,
+    `--record-input`), `player/` (`controller.rs` states + transitions + vaults + attack
+    chains, `motion.rs` animation map / seq tracks / constants / root motion / speed
+    tracks, `physics.rs` capsule collide-and-slide), `follow_cam.rs` (CameraFactor entry
+    selection, easing, exe follow, mouse / stick, wall probe), HUD life from
+    `PlayerStatus`, SFX at the player, sword trail from the blade's AttackTrack window,
+    sheathed blade on the sheath bone, `F1` fly camera; `mgrr-anim` `Motion::sample_root`.
+    Examples `player_sim` (headless route planning) and `collision_map`.
+  - **Captures** `progress/2026-10-04_11_player.mp4` (20 s from
+    `crates/mgrr-game/examples/pa10_player.input`: run, camera turn, ninja run with a low
+    vault over the white car and a middle vault onto the blue one, run along it, camera
+    orbit, running jump, 5-hit light chain, 2 strong attacks, run + jump with the blade
+    drawn; HUD, BGM, SFX) and `_11_player.png` (2x2 sheet: two vaults, jump, attack).
+  - **Gaps** (§7 row 11b): combo table (chains inferred), Turn / QuickTurn, high parkour,
+    the camera's angle / distance code and other states, proxy parameters, jump speed /
+    world gravity inferred, `EffectTrack` / `VibTrack`. Next: Blade Mode.
+- **2026-10-04** — Subsystem 12 (Blade Mode) done: objects are cut in Blade Mode and by
+  sword swings, and the pieces fall (`docs/blademode.md`).
+  - **RE** (52 Ghidra renames): the `Zangeki*StatePl0010` states (ids 0x30–0x46; Zangeki
+    enter / execute / exit `0x00BF1210` / `0x00BD2570` / `0x00BD2F70`, Ready, Idle, Yoko,
+    Tate, Cut), the player slow (`0x00B85350` start, `0x00BC27A0` update, `0x00B7AA80`
+    end, time groups `0x00E03A70`), entry slow modes from `0x0085C0E0` (prologue → none),
+    Blade Mode slow `0x00BBC0E0` (180 frames, `0xFB` / `0xFC` rates 0.8 / 0.4), ready slow
+    (`0xFD` 0.3, frames 2–12), drain `0x00BF24F0` (`0xDC` 3.85 / frame), fuel cells
+    (`0x00BE8060`, last-first `0x00BC3000`, 400 / 280), angle lists (`+0x318` / `+0x31C`),
+    screen line `0x00B92AF0`, 30° slash sectors `0x00BD3AF0` (maps 0xF2–0x107), cut at
+    slash frame 5 / next from 11, SlashAim camera, `DRInfo` levels (`0x0092AEB0`), the
+    engine's MeshCut / ModelCutCtrl functions, `css` cut-surface materials (596).
+  - **Code**: new crate `mgrr-cut` (closed capped slicing, re-cuttable, css atlas UVs);
+    `mgrr-formats::battle_param`; game `player/blade.rs` (`Act::Blade`: enter / exit on the
+    held binding, ready slow, button / stick cuts, energy + HUD, SFX + `bgm_Zangeki_*`,
+    aim camera), `blade/` (`BladePlugin`: DRInfo cuttables, slicing, piece meshes with the
+    object's own translated materials, Rapier pieces on the HKX collision, cut objects'
+    collision disabled, break / hit sounds, blue tone, cut line, sword-swing cuts, the
+    `ZandatsuTarget` / `TickOut::zandatsu` hook); `CollisionWorld` per-instance disable;
+    `--blade-rules`, `--fuel-cells`; tool `materials`, `model --params`.
+  - **Captures** `progress/2026-10-04_12_blademode.mp4` (20 s, `pa10_blade.input`: palm
+    trunk cut with button and stick cuts, run to the car, six Blade Mode cuts, light
+    attacks through the pieces; white gauge, BGM Blade Mode layer, SFX; mean −20.8 dB,
+    max −1.2 dB),
+    `_12_blademode.png` (2x2), `_12_blademode_hud_black.mp4` (7 s, labelled: the energy
+    drain on the later-chapter HUD).
+  - **Gaps** (§7 row 12b): Zandatsu / enemy cutting, Move / Hold / Chance / HugeCut states,
+    Ripper Mode, the disc effect + ZanDisp, world / effect slow, exact cut planes,
+    `param.bxm` flags, cut-face effects, `.sop`. Next: Enemies.
+- **2026-10-04** — Subsystem 13 (Enemies) done for R-00's opening soldiers: three `em0142`
+  blade soldiers spot Raiden, fight him and are parried, cut in Blade Mode and
+  Zandatsu'd (`docs/enemies.md`, `docs/combat.md`).
+  - **RE** (35 Ghidra renames): `Em0010_startup` `0x00B53390` (capsule 1.9 / 0.5, hit points
+    from battle params 0x37 / 0x38, weapons by `SetType`, attack interval 0xB1, start
+    routines), `Em0010_requestAction` / `updateMain` / `setWait`, the action handlers (walk,
+    notice, waits, run, strafe, turns, steps, five slashes, light / heavy / parried
+    reactions, knock-down, death + vanish), `Em0010_thinkBlade` `0x00B54DB0`,
+    `Em0010_canAttack`, notice / found callbacks, `Em0010_onHit`, the enemy manager's shared
+    attack cooldown, `Pl0000_tryParry` `0x00B8CD60`, `Pl0000_enemyHitCheck`,
+    `Pl0000_createDatsuTarget`, `ZangekiDatsuPl0010_enter`; `EnemySet` / `SetInfo` readers;
+    `AttackTrack` records (`0x00E42550`).
+  - **Code**: `enemy/` (`set.rs` EnemySet + EnemyRequest, `assets.rs` class / body / hit
+    bodies / weapon, `em0010.rs` the soldier, `cut.rs` CPU-skinned bake + spine, `mod.rs`
+    EnemyPlugin), `combat.rs` (attack volumes both ways, damage from battle params,
+    stagger, parry / perfect parry, auto-target / lock-on, cuts through soldiers, spine,
+    Zandatsu), controller acts Guard / Parry / Damage / Zandatsu (500 hit points, HUD life,
+    30 invincible frames, Zandatsu crush refills life + energy), `AttackSeq` in the seq
+    reader, `MotionLib::add_dat`, `physics::CapsuleShape`, BGM director fed by
+    `EnemyPresence`, `--enemies`, `MGRR_ENEMY_LOG`, example `enemy_dump`.
+  - **Blade Mode slow in R-00**: kept off. The exe gives the prologue none (12's
+    `0x0085C0E0`); the perfect-parry (0.1 / 45 frames) and Zandatsu (0.01 / 180 frames)
+    slows run. Footage was not compared.
+  - **Captures** `progress/2026-10-04_13_enemies.mp4` (25 s, `pa10_enemies.input`: noticed
+    at 0.5 s, battle BGM at 1.2 s, perfect parry, Blade Mode cut through the stunned
+    soldier with the spine exposed, Zandatsu with the crush at 10 s, light chains, one hit
+    taken (life 92 %), a second perfect parry, both remaining soldiers killed; white gauge,
+    BGM, SFX + voices; mean −15.8 dB, max −0.1 dB), `_13_enemies.png` (3x2 frames).
+  - **Gaps** (§7 row 13b): rifle / RPG soldiers, Gekko and pa10's later corps, caution
+    manager, the exe's cut permission / `CutInfo` / limbs, Zandatsu prompt + camera +
+    effects, lock-on camera, perfect-parry window, hit effects. Next: Bosses.
+- **2026-10-04** — **Enemies part 2 (subsystem 13b) ✅** (`docs/enemies.md`, `docs/combat.md`).
+  - **Gekko** (`em0030`, class in `em003f.dat`): the exe's action table (`Em0030` startup
+    `0x00B722B0`, request `0x00B66B20`, dispatcher `0x00B73E60`, think `0x00B73040` /
+    `0x00B73910`, kicks / stomp / stuck stomp / combo / jump slam, stagger, heavy hits,
+    parried, death + core explosion), leg cuts (`0x00B688A0` states 7..0xF → falls
+    `35x0`, legless lie / crawl / attack), Zandatsu through the core.
+  - **Gun soldiers**: rifle (`wp0040`: think `0x00B57760`, burst `0x00B46D20`, reload) and
+    RPG (`wp1003`: "RPG FIRE" `0x00B477B0`, rocket `0x00B38500`), guns on the back
+    (bone `0x520`) / in the hand, `hand_mac` / `hand_gun` rule; `gun.rs` projectiles with
+    tracers, `SeBullet` sounds, muzzle flashes, deflection in a ninja run / with the sword,
+    rocket explosions (core 333) with blast damage.
+  - **Cuts**: soldiers' limbs (arms drop the weapon, head kills, legs floor them; battle
+    parameter `0x7A`), Gekko legs, `_DEC` caps; hit effects (core 50 / 52 / 53 / 55 / 93),
+    hit-stop 2 / 4 frames (inferred), motions' `EffectTrack` events, debris bursts.
+  - **Camera / HUD**: `CameraFactorEnemy.bxm` lock-on view, `hud0523` lock-on marker,
+    `hud0001` 斬 / `hud0060` 奪 (`cEffectZanDisp` / `cEffectDatsuDisp`, inits `0x00D23640` /
+    `0x00D23540`), `hud0530` button prompt (`cQTEButton`: `0x00D151F0` states, `0x00D01B60`
+    mask → nodes) showing B with a spine in reach, Zandatsu close-up camera (inferred);
+    UI mask nodes skipped.
+  - **Also**: `--spawn`, `--difficulty`, `--waves`; battle parameters per difficulty;
+    group alert within a corps; case-insensitive DAT members; `MGRR_UID_SAMPLES`;
+    25 Ghidra renames (`Em0030_*`, `Em0010_rifleBurst` / `rpgFire` / `fireRocket` /
+    `cutEvaluate`, `cQTEButton*`, `UiLayout_loadUid`, `*DispBase_init`,
+    `CameraFactorEnemy_readLockOn`, `Pl0000_requestHintButton`).
+  - **Captures** `progress/2026-10-05_13b_enemies.mp4` (30 s, `pa10_13b.input`, white HUD,
+    BGM / SFX: Gekko leg cut 1.7 s, body cut + B prompt 4.3 s, Zandatsu 4.9 s, ninja run with
+    two rounds deflected 12.8 s, lock-on chain on the rifle soldier, rocket explosion
+    13.9 s, rifle soldier cut 15.6 s, second rocket, RPG soldier's leg off 20.1 s),
+    `_13b_enemies.png` (4x4 frames).
+  - **Gaps** (§7 row 13c): caution manager, gun cover tactics, bullet objects, the exe's
+    cut permission / `CutInfo`, the Zandatsu's own prompt request + camera, enemy EST PART
+    types, lock-on update details, `em0140` / `em0220`, triggers. Next: Bosses (RAY, Sam).
+- **2026-10-05** — **Bosses part 1: Metal Gear RAY (subsystem 14) ✅** (`docs/bosses.md`).
+  - **RAY** (`enemy/ray.rs`): `Em0200`'s action table from the exe. The think tables are
+    `0x00AF91B0` / `0x00AFFFF0`, with near / mid / far patterns and difficulty limits.
+    - Moves and attacks: walk, hops, leap, charge, roar, stomps (foot by distance),
+      shoulder missiles, barrage, arm slam / stuck, blade slam with the 60 f world slow,
+      head laser, laser 2 sweep, arm missiles, tail, jump / body press, reactions.
+    - Hit points, part pools (`0x26` / `0x27` / `0x28`) and the weak state (`+0x2F90`).
+    - Hit kinds (vtable 76) and capsule hit bodies by part.
+  - **QTE** (`0x00B00770` + `boss/`): the weak blade slam parried → paired motions.
+    - Raiden plays `Pl0010_*` from RAY's DAT on locator `0xF00`.
+    - X / Y mash weight (+2 a press, −0.1 a frame), throw, lift, the `RUNSLASH` run up
+      the arm, the arm cut in 0.0421 slow motion, teleports, the arm's meshes hidden, the
+      `qterh` cap shown.
+  - **Roof** (`Em020a`): attack cycle (laser, missiles, move), the missile stream, the
+    missile run (`boss/missile.rs`: hop targets within 12 m / ±60°, hop curve and
+    progress from the exe), the last paired event with mash, the free cut in Blade
+    Mode, RAY cut in half.
+  - **HUD / music**: the `hud0022` boss gauge "MG RAY <MOD.>". BGM events on object 0:
+    the vocal layer at both QTEs (`bgm_MG_Ray_QTE_enter`, `ray02_2` / `_3_start`), the
+    Zangeki SP enter / exit, Disappeared.
+  - **Also**:
+    - Stage union ids (`pa15:btl_ray01+btl_ray02_1_start`) and `subphase_starts`.
+    - `CollisionWorld::invisible_wall` / `raycast_except`.
+    - Scripted player acts (`Act::Event` / `MissileRun`).
+    - `--boss-hp`, `--boss-start`, `--fx-known-gaps` (`fx::KNOWN_GAPS`: the `pl000f`
+      206 / 333 lens flares are skipped).
+    - 56 Ghidra renames (`Em0200_*`, `Em020a_*`, `Pl0000_*MissileHop*`,
+      `cEnemyEnergyGauge_readBoss`).
+  - **Captures** `progress/2026-10-05_14_ray.mp4` (45 s, 11 cuts of
+    `pa15_ray_fight.input` and `pa15_ray_roof.input`): entrance, leg slashes, RAY
+    leaping away, the blade slam's slow, perfect parry, struggle, lift, run up the arm,
+    arm cut, landing; roof missiles, missile run, last QTE, free cut, halves, fade. Gauge,
+    BGM with the vocal layer, SFX; mean −14.7 dB, max 0 dB. Also `_14_ray.png` (6x3
+    frames).
+  - **Gaps** (§7 row 14b): the left-arm QTE and the `em0201` arm, the `NEWTOWER` stream
+    paths, roof cycle entries 6 / 7 / 9, the scripted end, posture blending, the proxy,
+    the laser bullets, event cameras / cutscenes, the lens flares. Next: Sam.
+- **2026-10-05** — **Feedback fix pass (14f) ✅** (owner items 1–5; `docs/combat.md`,
+  `docs/player.md`, `docs/enemies.md`, `docs/blademode.md`, `docs/fx.md`).
+  - **Weak points + Zandatsu rule**: `ui/weakpoint.rs` runs `hud0025` parts as the exe's
+    `cWeakPointDispParts` (`0x00CF3100`: 10 / 11 m, lit → state 2 +
+    `core_se_btl_zangeki_mark`, cut → 1 + 3, size formula), Blade Mode only. A soldier is
+    Zandatsu-able only in the stun reactions `0xA0005` / 6 / 8 (`+0x68C`; 10 s lying,
+    no death at 0 HP), entered from the perfect parry (mapping inferred). Datsu target:
+    bone 2 or 3 at random, size 10 cm (`0x00B34E20`); the gut needs the plane within
+    0.1 m (`0x00C51ED0`) and starts at the bone's world pose, scale 1 (`0x00C5F540`),
+    plays `0001` at 2× → `0002` (`0x00AE4160`), rides the cut half (`0x00AE11F0`), drops
+    when Blade Mode ends; glow tinted blue; held in the left hand, crushed at 3.0 s.
+    Gekko target bone 7 / `et0520`; RAY's body marked during the free cut. The old
+    "stunned or ≤ 40 % HP" and 0.35 m chest rules are gone.
+  - **Gekkos**: `0x00CA6270` keeps a group when `Difficulty & (1 << difficulty)`; pa10's
+    are Very Hard / Revengeance only; `prologGekkoAppearEvent` is only in the unused pa40
+    prototype. Default Normal; `--spawn` dev-only; `very_hard` accepted.
+  - **Ninja run**: `DashStatePl0010` enter / execute (`0x00BC9C70` / `0x00BDD4E0`): moving
+    entry into the loop (5-frame blend), start motion + EST 9 from a standstill, gear 2 → 3
+    after 100 frames (gear-up + EST 9 / 8), 10-frame release grace, lean blend node with
+    ±60 side units (`0x00BA9ED0`), foot-phase choice of loops / gear-up / stops
+    (`0x00BA9E10`), gear-3 slide stops with EST `0x20` / `0x21`. Mirrored map units now
+    play mirrored (`Skeleton::mirror_map`, `BoneTransform::mirrored`, `Pose::mirror_from`).
+  - **Footstep effects** (`player/fx.rs`): EST 10 at each ninja-run / landing / vault
+    contact, 10 / 11 on the knees with RT, landings 15 / 7, gear-up, slides; type-104
+    `PART`s call `EffectAttr.bxm` (core 110 / 115 / 118 dust); motion `EffectTrack`s
+    moved here from `combat.rs`. The run's own EST 12 is empty (no run dust in the game).
+  - **Blade Mode look** (with energy vs without): the screen tone and the slow's sounds
+    follow the slow (`Pl0000_updateSlow` `0x00BC27A0`), so Blade Mode with energy is
+    slowed and toned, without energy (empty bar, or the prologue, which has no energy
+    system) real time and untoned; no per-costume layout exists. The 斬 kanji is a chance
+    slow's (`Pl0000_slowZanDispOn`; Blade Mode's own slow passes 0): it no longer shows
+    for plain Blade Mode (`Slow::zan_disp`, `start_chance`).
+  - **Custom Body sheath**: `pl1013` drew flat white because `TextureCache` cached the
+    helmet `pl1014`'s miss of the sheath's atlas `595199f5`; misses are no longer cached
+    and the parts share one texture pool.
+  - **Captures** `progress/2026-10-05_14f_fixes.mp4` (27 s: ninja run with sparks, the
+    jump landing, slide dust and the lean; prologue parry → marker → free-angle cut
+    through the target → spine → Zandatsu in hand → crush; the same in the Custom Body),
+    `_14f_fixes.png` (3x3: Blade Mode without energy (prologue) and with energy (Custom
+    Body) with the soldier marker, RAY's marker, marker / spine zooms, spine in hand,
+    kick-off, gear-up, slide dust). Scripts
+    `pa10_14f_run.input`, `pa10_14f_fight.input`.
+  - **Gaps**: the marker list's feeding, the stun's flag producer, the gut's cloth, hand
+    attach and `naizou_syo` pickup, the QuickTurn, ground attributes; `pa10_13b.input`
+    needs re-timing (a weakened soldier is no longer cut whole). Next: Sam (14c).
+- **2026-10-05** — **Radio dialogue (14r)**, worktree `radio-dialogue` (`docs/radio.md`).
+  - **Formats**: `rad.rs` (`Codec_<phase>.rad`, versions 0 / 1), `trg.rs` (`.trg` / `.tgs`,
+    versions 15–17, condition / action class tables from the factories), `bnk::Bus`
+    (`Init.bnk` buses: volume, max duck, duck list). Every file of the game parses
+    (`cargo test -p mgrr-formats --test radio -- --include-ignored`).
+  - **Codec manager** (`0x01B36100`, `radio/codec.rs`): one sequence at a time, FIFO of 16
+    without duplicates; talk = voice event + subtitle (MCD event of the line id) + face
+    motion, ≥ 1000 ms and until the voice ends; waits `s.ms`; window steps open / close the
+    `hud0016` face window; ended list for `CodecSeqEnd`.
+  - **Triggers** (`radio/trigger.rs`, `area.rs`): sub-phase windows, delays, Sequence /
+    And / Or / Disordered with NOT, Once / Time / Area (three prim kinds) / corps / flags /
+    CodecSeqEnd / IsAnyCodec / difficulty; actions CodecStart / End / EndAll, FlagOn /
+    Off, GenericFlag, Subphase. RAY's actions set the hint flags (`enemy::ray::flag`);
+    the boss flow's beats map to sub-phases.
+  - **Sound**: `mgrr-audio::bus` — routing by `OverrideBusId`, bus volumes, auto-ducking
+    (VOICE_RADIO: BGM −6 floored at −3, SE −6); playing ids. Voices from `plffff.bnk`.
+  - **UI**: subtitles by line event; `mgrr_ui::radio::RadioWindow` (the exe's blink / open /
+    hold / close sequence, name plate, face SE); ext 500 nodes draw a texture; Boris's
+    `ui0201` head rendered by a second camera (layer 1) into it with `RadioModelParam`.
+  - **R-00**: pa10's 11 voice sequences (9 with triggers that hold in the port), pa15's 20
+    (11 reachable in the RAY fight), pa70's 2; pa50's 3 wait for Sam.
+  - **Captures** `progress/2026-10-05_radio.mp4` (37 s: pa10_000 "Take out those
+    hostiles!", HINT_ATK, HINT_ITEM, the limo call with Boris's face, WALL2, RAY's entrance
+    call, "Now, Raiden! Bring it down!", "Stop that blade!", "Split it wide open!"; music
+    ducked under each line) and `_radio.png` (3x3 frames).
+  - **Gaps** (§7 row 14r-b): codec call menu, subtitle paging, face shader / blinks,
+    untraced starters, mission-flow actions.
+- **2026-10-05** — **Effects accuracy (§7 14fx) ✅** (`docs/fx.md`, `docs/formats/est.md`;
+  branch `fx-accuracy`). Owner: RAY had many wrong effects; R-00's smoke and fire must stay.
+  - **Record hierarchy** (`mgrr-fx/src/sim.rs` rewritten): effect instances start only
+    their group's records (PART+0x14, sub-id +0xC) after each record's start delay
+    (EMIF+8, `0x00F12490`); spawners `esp01` / `esp02` start groups, core or own-pack
+    effects; `esp18` flares start screen-space children at their projected source or
+    the sun; `esp105` global flags gate spawners (`0x009D4800`). The old sim played
+    every record of an EST at once — RAY's parry showed all four colour variants of
+    core 006 as giant red / white swirls.
+  - **Objects**: billboards, trail particles, GPU multi bursts (formula of
+    `espshadermultimoveparticle*.vso`), lights (glow on surfaces), ambient volumes
+    (`esp07` box around the camera), flipbook die / loop / hold, random flips, camera
+    near / far / pitch fades, bone / root / world / screen / camera attachment; world
+    time scale. `mgrr-tool eff-kinds` counts the types: 22 / 50 simulated, 71 % of
+    records (`esp104` = hit proxies, not drawn).
+  - **Drawing** (`fx/render.rs`, `fx.wgsl`): gamma-space pass before the filter with
+    the blend table `0x016DFCF0` per record (alpha, additive, subtract, multiply, max,
+    screen, pre-multiplied …), mask modes, soft particles, manual depth test, flare
+    occlusion; textures raw UNORM.
+  - **Room effects** (`mgrr_fx::stage`): `EffectArea` + `Sst` BXMs → the `.sst` tables
+    playing while the camera is inside (R-00: fires, smoke columns, embers, sparks,
+    sun flares, haze), with the phase scripts' area switches (`0x00D81E90`: R-00's
+    thick plaza dust only before the waterway, none in RAY's fight).
+  - **Characters**: `EffectTrack` effects attach to bones (`PartsNo`, `ControlType`)
+    and are released when the motion changes or restarts (RAY's QTE glows stacked into
+    a yellow wash); RAY's missiles fly with their own trail / smoke and explode with
+    `wpb002` / `wpb003` blasts; the RPG no longer uses the laser sight as smoke.
+  - `KNOWN_GAPS` emptied (the `pl000f` 206 / 333 flares draw).
+  - **Captures** `progress/2026-10-05_fx_accuracy.png` (6 before | after pairs: R-00
+    street smoke / fires / dust, RAY leg hits, the arena's burning building, missiles,
+    QTE sparks, QTE landing) and `.mp4` (31.5 s, 1920×540 side by side: R-00 street,
+    RAY entrance, arena fires / missiles, QTE; base commit `1e25891` vs this branch).
+  - **Gaps** (§7 14fx-b): effect models, debris, distortion, screen post effect, camera
+    shake, sound ids, unidentified types.
+- **2026-10-05** — **Screen and HUD effects (§7 14s) ✅** (`docs/screen.md`; branch `screen-hud`).
+  Owner: effects on the screen in reaction to play, RAY's gauge like the R-00 footage, Blade Mode
+  look, instant Zandatsu refill, full-gauge electricity, the combat manual.
+  - **RAY's gauge**: `Em0200_preUpdate` feeds `cEnemyEnergyGaugePrologue` (`hud_white0023`, bottom
+    right: "MG RAY <MOD.>", percentage, bar) in the prologue; 5-frame blink-in + state 5
+    (`0x00D2E0D0`), white life slide in hit points, 60-frame lost part (`0x00D237C0`).
+  - **Blade Mode / slow screens**: core EST 0 / 2 on Zangeki enter (`0x00BD9220`), EST 0 / 1 on a
+    slow (`0x00BC27A0`): hexagon frame, vignette, starburst, esp09 blur; the blue tone follows Blade
+    Mode or a slow (footage).
+  - **Camera shake**: `esp20` → `cCameraShakeOld` (`0x00DB1FC0` / `0x00DA3B30` / `0x00DA3CA0`) and the
+    axis shake (`0x00DA39C0`); explosions, RAY's stomps and hits shake from their EST data.
+  - **Zoom blur**: `esp09` with `espshaderscreenblur.pso` translated at boot (`screen/blur.rs`).
+  - **Low-life redout**: `cDamageDisp(Prologue)` `hud0005` / `hud0018` below 30 % / 10 % life, its
+    state machine (`0x00CEB800`), `core_se_btl_redout_in/out`, `bgm_Redout_Enter/Exit`; UI channel
+    noise (`0x00CAB9F0`) for its glitch blocks.
+  - **Gauges**: white boot-up timing (`0x00D3C7D0`), black batteries shown instantly with the
+    colour / lost / full sounds and the full flash (node 93 + cell outlines, `0x00D2CFE0`).
+  - **Combat manual**: `hud0004` from `TutorialSet.tsd` + the ckmsg bank, `TutorialStart` routed from
+    the phase triggers, set 0x10 in R-00's Blade Mode, rows lit by their inputs; `0x8003` button
+    icons from the `core` atlas (`0x00CF8890` tables).
+  - **Tools**: `mgrr-tool uid` prints layer / noise / extension data, `MGRR_EFF_MOVE=1 mgrr-tool eff`
+    prints MOVE and FWK / FVWK / sine blocks.
+  - **Captures** `progress/2026-10-05_screen_hud.mp4` (30 s: R-00 fight with the manual, parry slow
+    screen + blur, Blade Mode screen, Zandatsu; RAY with the prologue gauge and shakes; the redout;
+    the black HUD's refill) and `_screen_hud.png` (3x2 incl. our RAY gauge over the owner's reference).
+  - **Gaps**: white-gauge colours vs footage (render-list order / `cUIEx0501` grid opacity),
+    `cBodyLine`, esp09 `g_Blur`, sine field meanings, `cDepressionScreenDisp`, checkpoint / ALERT /
+    radar / combo-log HUDs, extensions 2 / 502 / 1000 / 1010.
+- **2026-10-05** — **Front-end, saves and HUD follow-ups (§7 17 part 1)**, branch `frontend`,
+  decompile-first (`docs/ui.md`, `docs/screen.md`, `docs/game.md`, `docs/re/functions.md`).
+  - **Title menu**: `cTitleMenu` (`0x009B50A0`, lists `0x009A6590` / `0x009A6BA0` / `0x009A6EE0`)
+    in `mgrr_ui::title::TitleMenu`: save-driven levels (CONTINUE / STORY / VR / OPTIONS / EXIT …,
+    NEW GAME, the difficulties with VERY HARD / REVENGEANCE unlocks), the exe's cursor / decide /
+    cancel states, the questions through `cMessWindow` (`core0002`, `CORE_SYS_MES_xx`): Exit game,
+    New Game reset, Easy Assist, Play Tutorial; NEW GAME starts `pa10` / `btl_01_start` with the
+    difficulty, CONTINUE the checkpoint.
+  - **Pause / game over**: `cPauseMenu` (`pause0002`) and `cGameOverNormalMenu` (`gameover0000`)
+    with their sounds and questions; the world stops (`ui::menus::Paused`, game tick frozen,
+    frames counted); RESTART / RETRY reload the checkpoint.
+  - **Saves**: `save.rs` — the port's own file under `%APPDATA%\MGRR-rs`, checkpoints at the
+    phase start and `isRestartPoint` sub-phases (`0x00D4F310` / `0x00D5E5E0`), the CHECKPOINT HUD
+    (`cCheckPointDispParts`, `core0011`); `StageDesc::restart_points`.
+  - **HUD**: the UI text renderer decompiled (`cMsgPrimWork` `0x00CCCCD0`, `fontshader`): two
+    glyph passes with a font-channel selector — the white gauge's text is cream as in footage;
+    the white gauge's boot-up body lines (`hud0009` / `hud0008`); the black gauge's electricity
+    (core EST 355 while charged, `0x00D426F0`; anchorless screen-space EST records now place in
+    pixels, y down).
+  - **Tools**: `--menu-at [title/]s:action`, `--title-menu`; `mgrr-tool uid` prints text passes.
+  - **No owner captures** (owner's direction: decompile first, videos when asked); internal
+    checks in `re/fe/cap`.
+  - **Gaps**: §7 17 follow-ups (options and the other front-end screens, combat log / results /
+    ALERT HUDs, `cUIEx1000`, render-list order, manual box opacity).
+- 2026-10-05 — **Subsystem 16: movies** (+ 16b in-engine cutscenes, partial).
+  - **`mgrr-movie`**: pure-Rust MPEG-1 decoder (Sofdec's 11-bit intra DC from the
+    `IDCPREC` user data, MPEG-2 DC size codes 9–11), ADX decoder (5.1 + mono voice),
+    `MovieStream` (frames + PCM queues), stereo mix, alpha merge. All 54 USMs decode
+    (218,139 frames, audio exact); 65–81 dB PSNR against ffmpeg. The title logo no
+    longer needs ffmpeg.
+  - **Player** (`movie.rs`): the exe's scene event table / request / task (30-frame
+    fades, `bgm_ev%04x_start`, skip), `AppState::Movie` with letterbox, audio as a PCM
+    stream in `mgrr-audio`, pause / skip, event subtitles (`ui/ev%04x_us.dat`: MCD +
+    `_seq.bxm` 60 Hz frames). NEW GAME → ev0000 → pa10; triggers `SceneMovie` /
+    `MoviePlay` / `RoomEvent` from `.trg` (R-00: ray01 → train_start ev0020 →
+    btl_sam_movie ev0030 → ev0040).
+  - **Events** (`cutscene.rs`, `event_camera.rs`, `mgrr_formats::evn`): every `.evn`
+    parses (53 scene + 259 phase / room); the exe's event camera translated 1:1
+    (active key, InterType / InterTarget, weight + acceleration, fixed / motion keys,
+    Fovy radians); Move / Effect / Se / Bgm / Control partial; R-00's pa10 gate,
+    `btl_ray_ev` (cf01), waterway, roof intro and RAY's end (Raiden falling between the
+    halves, glowing cut faces, embers) replace the fade stubs. Function map with status
+    in `docs/re/functions.md` (33 / 50 translated).
+  - **Captures** `progress/2026-10-05_16_movies.png` / `.mp4` (title → ev0000 with
+    subtitles → skip → pa10).
+- 2026-10-05 — **Subsystem 16b: in-engine events, executor pass** (decompile-first).
+  - **RE**: the event work's per-frame update `0x00E80A30` and every executor it calls:
+    fire test `0x00E76BA0` (range + `LaunchSkipAct` 2 / 3), Move `0x00E80030`
+    (`0x00E76120` place sources, `0x00E7FBC0` / `0x00E7EBE0` motion naming by `Flag`,
+    speed / release, hide `0x00E70980`, collision `0x009333B0`), interpolation
+    `0x00E7CDD0`, Effect `0x00E7C490`, Graphic `0x00E7C560` (→ the lighting manager's
+    GAD blend `0x00A28C40`) and fade `0x00E7CAF0`, Se `0x00E79F70`, Bgm, Control
+    `0x00E80720` / custom `0x009325B0` (radio by name), Vib `0x00E710F0`, the camera's
+    `CommonFlag` path, arcs `0x00E74C40` / `0x00E74E40` / `0x00E6F970` / `0x00E6FBE0`,
+    jiggle `0x00E701F0` / `0x00E699D0` / `0x00E81F40` (tables `0x018D02A0`), and
+    `cEventPauseMenu` `0x009A5930`; record layouts with offsets in `docs/formats/evn.md`.
+  - **Code** (`cutscene.rs`, `event_camera.rs`): the frame in the exe's order; pause menu
+    + skip; Raiden's face motions on the `pl0106` part; event GAD filter blend; screen
+    fade (`UiState::event_fade`); pad rumble; roll on the game camera (`CutsceneCamera::up`);
+    RAY's end camera now in Raiden's frame (it was at the world origin).
+  - **Coverage** `docs/re/functions.md`: 33 / 50 → 46 / 71 rows translated (20 partial,
+    5 not started). Verified headless with `MGRR_CUT_LOG` and internal captures (the
+    waterway's jiggle / roll, cf01's face, RAY's end; `em0200` 149's `esp08` light does
+    not change RAY's-end frames — the bright column is its flame-pillar records).
+- **2026-10-05 — Effects runtime part 2** (branch `fx-1to1`, 14fx-b): translated effect
+  models 11 / 12 (`esp_model.rs`: texture / UV animation, fresnel / distortion curves,
+  ModelShaderJack, `Vfx*` shader key, world matrix modes) handed to the renderer as
+  `ModelDraw`; shells 60; bouncing debris 32 (`esp_debris.rs`, ray callback); strips
+  5 / 34 (`esp_strip.rs`); tiles 13 (`esp_tile.rs`); trails 3 / 24 (`esp_trail.rs`);
+  global value 114; per-particle projection 19; `esp25` sounds posted with the exe's id
+  formula; `fade_owner` (owner stops `0x00EDBE30`) for game objects. Coverage
+  `docs/re/functions.md`: 152 / 426 translated, 67 partial.
+- **2026-10-05 — Effects runtime part 3** (branch `fx-1to1-c`): the effect controller's
+  stops (`Effects::stop_id` `0x00EAA5B0`, `stop_all` `0x00EAA6E0`; the model's
+  motion-bound list `+0x7A0` traced in `0x00AA36F0`) and Raiden's state stops (Idle /
+  Run enter → EST 8, Blade Mode exit → EST 0x5F); the 10 s cleanup of endless objects
+  removed (a debug report remains); strips 6 (bone chain, `0x00EEDD30` bands) and 21
+  (camera-facing trail); trails 27 (jitter), 29 / 50 (bone chains), 31 (rope), 33
+  (bone-space history). Coverage `docs/re/functions.md`: 176 / 433 translated, 56
+  partial; types 38 / 53. Not yet: 36, 44 (local screen blur), 47 (model parts), 26 /
+  100 / 114 readers, the enemies' member-controller stops.
+- 2026-10-05 — **Gameplay logic 1:1 pass** (branch `logic-1to1`, 11b / 13c, decompile-first).
+  - **Camera** (`follow_cam.rs`): `cCameraGame` / `Camera::StateNormal` translated — the
+    factor work and its ease curve (`0x00DC25C0`, `0x00DBAFD0`, `0x00DB51C0`,
+    `0x00DA58C0`), the corrected `ValueFlag` groups, stick / mouse response
+    (`0x00DB9880`), automatic pitch / yaw (`0x00DD0E40`), distance (`0x00DBD4B0`),
+    angle smoothing and limits (`0x00DC4950`), eye height smoothing (`0x00DB36C0`), pivot
+    offset (`0x00DB9090`) and the wall test (`0x00DCAD20`). Not yet: `StateLockOn`, wall
+    steering, blends.
+  - **Raiden** (`player/combo.rs`, `controller.rs`): the light string is the exe's random
+    35-node graph with link units, the strong attack its X / Y state tree, rush and
+    specials; parry from the fresh-stick buffer and target cone, the stance's bit-11 window,
+    the perfect parry by difficulty (Flag1 bits 12–14), the parry hit stop; Raiden's
+    blows have no hit stop (only Flag0 bits 14–16 windows); run at stick 900; air
+    velocity from `Pl0000_jumpVelocity`.
+  - **Enemies** (`enemy/caution.rs`): `cEnemyCautionStateManager`'s update (suspicion
+    after 20 frames of sight, meter, reflex cone to battle, levels 1–4 with the exe's
+    table).
+  - Coverage in `docs/re/functions.md` (camera 65 %, Raiden 48 %, caution 43 %
+    translated). RAY's follow-ups (14b) were not reached in this pass.
+- 2026-10-05 — Rendering 1:1, part 1 (branch `render-1to1`):
+  - **Light manager** (`mgrr_stage::light`, `render::lights`): graphic areas, the
+    Work blend, object categories / fog indices from the object id, scale columns from
+    `ShaderSign.dat` (`mgrr_formats::shadersign`), ranked room and effect (type 8)
+    point lights, the fog table × `hdr_range`, the filter00 registers; all per-draw
+    light / fog registers read one storage buffer.
+  - **Shadow maps** (`render::shadow`): the cascade fit `0x00A45A50`, caster / Z-map
+    twins of every material (`D3dShaders::shadow_pair`) on extra cameras, the
+    translated `ModelShaderNewShadowReceiver` with the exe's stencil / MIN blend into
+    the screen-space mask read through `Shadow_Tex_sampler`.
+  - **Effect models** (`render::fx_models`): `Effects::models` drawn with the `Vfx*`
+    settings; the fx-pass stand-in is off.
+  - Coverage 32 / 54 rendering rows translated (59 %); the glare / `kido` / DOF chain
+    is located (`0x00EBBFD0`, `0x00EBDF20`, `0x00EB0A90`, `0x00EAE060`), not ported.
+
+- 2026-10-05 — **Gameplay logic 1:1 pass, part 2** (branch `logic-1to1-b`, 11b / 13c / 14b).
+  - **Jump** (`controller.rs` `JumpWork`): `JumpStatePl0010` translated — no take-off
+    speed: the air motion's root translation lifts Raiden, the proxy's gravity is
+    compensated for the first 10 frames of air, landing from `GroundTest` (0.36 m) once
+    descending, FreeFall below the start height. The inferred 13.2 m/s is gone.
+  - **Damage** (`player/damage.rs`): `0x00C04430` — reaction levels from the hit level
+    (the attack's `AttackTrack` `Power`; the battle parameter's 4th int is `HitStopTime`,
+    named by `0x00D75D00`), light-hit / flinch counters, the 300-frame weight window and the
+    stagger, air knock-downs, knock-backs / knock-downs with get-ups, death, low-life hit
+    stop. The soldiers' Power-0 slashes no longer stagger Raiden (the exe's rule).
+  - **Attacks**: the directional attack `0x61`, the stick command detector `0x00B84E50`,
+    the skill-gated dash / reverse / hold attacks (locked on a new save); **QuickTurn**
+    from the ninja run's flick test (the inferred ground-rate reversal is gone).
+  - **Zandatsu**: 10 m reach with the B prompt, the short Zandatsu (`8571..8573` / `8585`)
+    for a spine ≤ 1.8 m up, else the `8550` jump (`0x00BE6620`).
+  - **Enemies**: the caution manager's group messages to the corps (notice / battle)
+    replace the inferred 30 m alert. Located, not translated: drop-back stack, noise,
+    sight sharing, bullet objects (`0x00AE8970`, `0x00AD3BE0`).
+  - **Camera**: `CameraFactorEnemy` lock-on records read in full with the group fallback;
+    `StateLockOn`'s update structure mapped (its screen-space helpers not translated).
+  - **RAY**: roof cycle entries 6 / 7 (side steps, `0x00555980`); 8 / 9 located.
+  - Coverage (`docs/re/functions.md`): camera 23 / 34, Raiden 25 / 41, caution / guns
+    9 / 23, Zandatsu / cut 0 / 4 (3 partial), RAY roof 2 / 5.
+
+- 2026-10-05 — **Gameplay logic 1:1 pass, part 3** (branch `logic-1to1-c`, 11b / 13c / 14b).
+  - **Blade Mode plane** (`player/blade.rs`): `0x00BD43F0` translated — root + 1.35 m up,
+    roll = the screen line's angle + π, the aim pitch `+0x374` (±84°), Raiden's rotation;
+    it is the cut's plane *effect* (kind 5, ×2), the port cuts with that plane (the
+    sword's cutter was not located; the camera-plane inference is gone).
+  - **Bullets** (`enemy/gun.rs`): the bullet description and pool read out; rifle round
+    0.8 m a frame, drag 0.998, range 100, damage 3, spread ±1.5° / ±3.5° off screen; rocket
+    1.2 m a frame with the 0.96 decay + boost, homing (min(0.1 × angle, 3°)), range 300,
+    exploding at its end; RAY's pod bullets (`0x00ADAA00`). The inferred 90 / 30 m/s
+    are gone. DEVIATION: aimed at Raiden (the gun's aim layers are not blended).
+  - **RAY roof** (`enemy/ray.rs`): actions 8 (`0x00556010` pod salvos) and 9
+    (`0x00557130` arm shots) translated with the gun bone's pitch and phase flag 0x33;
+    our stream action moved off id 0x108.
+  - **Enemies** (`enemy/caution.rs`): sight sharing (`0x00A88C40`), the search-point
+    stack (translated, not fed), the `SetInfo` views over rows 1 / 2 only when their
+    distance is above 0 (`0x00B2EC00`).
+  - **Raiden**: reaction rules for levels 7..9 (`0xD1` / `0xD4`) and the knock-flying
+    behaviours' data (not driven: no attack sets those hit flags); the short Zandatsu's
+    `Datsu_Blend` node as a real 3-way blend.
+  - **Camera** (`follow_cam.rs`): override slots, the state blend and the hand-held sway
+    translated as functions (not driven); `StateLockOn`'s frame read, not translated.
+  - Not reached: the lock-on update, wall steering `0x00DCC900`, the noise test, RAY's
+    18 m proxy filter, the left-arm QTE / `em0201`, the `NEWTOWER` paths.
+  - Coverage (`docs/re/functions.md`): camera 23 → 26 / 34, Raiden 25 / 41 → 25 / 42
+    (15 partial), caution / guns / bullets 9 / 23 → 15 / 31 (13 partial), Zandatsu / cut
+    0 / 4 → 2 / 7, RAY roof 2 / 5 → 3 / 6 (0 not started).
+
+- 2026-10-06 — **RAY roof run + left-arm QTE** (branch `ray-roof-run`, 14b; second PC
+  `AlexDesktop`, decompile-first with a headless Ghidra query script).
+  - **RE**: the roof body's hit handler `0x0054F6A0` (hit points < 11 → 10, action 0xE,
+    RAY to (310, 17.45, 212.5), phase event 2), its message handler `0x00547250`, the
+    run's salvos `0x0054B430` / `0x0054BC30` (lane table rebuilt from x87 stores),
+    bullet kind 4 `0x00AD97E0` (RAY's arm missiles: launch, homing, the landed-on
+    stop), `pa15`'s sub-phase scripts (`0x00D66830`: `btl_ray02_2_start` → `0x00D59630`,
+    which starts the left-arm QTE at z 182.5 via `0x00B8FBA0`), the QTE's RAY side
+    `0x00558D60` and Raiden's side (`Pl0000` `0xF8` `0x00548800`, Raiden's action
+    table at `0x00C054D4`), Raiden's ride `0x00BA5950`.
+  - **Code**: `Ray::start_run` / `run_pods` / `run_loop` / `arm_qte`, `missile.rs` kind 4
+    for every arm missile (RAY01's too: the inferred 50 m climb is gone),
+    `Stage::ArmQte` in `boss_tick`; `--boss-start run|arm`; example
+    `pa15_ray_run.input`. The inferred half-hit-point stream trigger is gone.
+  - **Coverage** `docs/re/functions.md`: roof 3 / 6 → 4 / 20 translated, 11 partial,
+    5 not started. Verified headless (9 hops → QTE `9050`..`9083` → the end) and by a
+    capture. Gotcha: the exe never registers QTE area id 5; message 0xE comes from
+    the phase script, so search `pa15.cpp` scripts before calling content unused.
+- 2026-10-06 — **Soldier gun aim** (branch `enemy-aim`, 13c; second PC).
+  - **RE**: the aim `+0x1590` (`0x00B295A0` / `0x00B297B0`: pitch bone 5 → target × 4/π,
+    ±1, eased 0.1) and the waits / walk as 1-D blend nodes (`0x00B2AB60` "ASS WAIT",
+    `0x00B2AC70` "ASS WALK", `0x00B2AFC0` "RPG WAIT": `FUN_00A9F4C0` + three
+    `FUN_00A9F600` children whose 4th argument is the position −1 / 0 / +1,
+    `FUN_00A947E0` the parameter). The rifle wait's centre is `2402`, not `2405` (that
+    is the −1 child).
+  - **Code**: `Soldier::update_aim` / `play_aim` (as `motion::Lean`); rounds and
+    rockets leave along the gun's bone-0 +Z instead of at Raiden's chest. Debug log
+    `RUST_LOG=mgrr_game::enemy=debug` prints each shot's angle off Raiden (1–5° in
+    the 13b scenario).
+- 2026-10-06 — **Fix: NEW GAME had no enemies and no way out of the plaza** (branch
+  `fix-new-game-enemies`). NEW GAME starts `pa10:btl_01_start`, whose sub-phase has no
+  `EnemyRequest`: the soldiers come from the triggers' `EnemyByNumber` (0xE), which the
+  runner skipped, and the plaza's barrier (`ra03_bar_ATARI_COL`) was always solid. Now
+  every corps a phase's `.trg` requests is placed at load and held hidden (wave
+  `HELD_WAVE`) until its `EnemyByNumber` (`enemy::CorpsRequests`); `BattleAreaOn` /
+  `BattleAreaOff` (0x92 / 0x93) switch the `_bar_` bodies (held off at load). Checked
+  headless: btl_01 → corps 0 → killed → btl_01_end → road_start, barrier off, corps 1.
+  DEVIATION: the area → barrier link is not traced (every `_bar_` body follows any area).
+- 2026-10-06 — **Jetstream Sam, part 1** (branch `sam`, 14c; second PC). `Em0020`
+  (`enemy/em0020.rs`) from the exe: the R-00 rules (3000 hit points held every frame,
+  the clock and its marks from battle parameters `0x57` / `0x58`, distance bands), the
+  idle / taunt / battle wait / turn thinks, the attack picker `0x004334E0` and its
+  R-00 branches, slashes, rush, combo, thrust, lunge, run-in and dash, the damage
+  records (flinch → guard stance → counters, knockback, parried recoil), the finish
+  (phase flag 7 → room event `cf00`). `pa50.cpp`'s sub-phase script and steps
+  (`radio::pa50_script`): fight 2 at half life ending in flag 0xE (ev0040), the duel
+  flag 0x10 with Raiden at 1 hit point. Also: `mgrr-tool trg`; pa50's empty `ra43.dtt`
+  loads. Coverage `docs/re/functions.md`: 17 / 34 translated, 15 partial, 2 not
+  started. Gotcha: `DAT_01BEA090` bit 0x10 is Sam's duel, set by `pa50.cpp`; phase
+  flag 0xE comes from a phase step with no xrefs (`0x00D47AA0`), found by searching
+  the call sites of `0x00C81E40` with `PUSH 0xe`.
+- 2026-10-06 — **Effect renderer faults** (branch `fx-faults`, second PC; `docs/fx.md` "Fault
+  fixes"). The giant mirrored wedges on slashes and the parry slow's full-screen warps were
+  shimmer quads drawn at full alpha: without a mask texture the mask slot is the colour
+  texture (`0x00F26B40`), not white. The white glow on Sam / the floor after his finish was
+  the `esp08` glow sprite (the exe draws nothing for lights, `0x00F00AD0`) of pl000f 368,
+  which also never ended (released effects now stop their owner-ended objects). The long
+  white sheet beside pa50's train was R-00's sea, drawn always: water models now show only
+  while a room effect draws them (`011.sst` sea, `004.sst` waterway). Checked on pa10 / pa50
+  captures and against the owner's retail copy (hit arc + zoom blur).
+- 2026-10-06 — **Sam, part 2** (branch `sam-2`, 14c; second PC; `docs/bosses.md`). His dodges
+  from the exe (`0x0041D7E0` under attack, `0x0041BE30` choice with the four probes of
+  `0x0041D320`, the side `+0x1104`, dodges `0x80000`..`0x80002`, cornered `0x80005`, the
+  dodge slash `0x3000F`). After his finish a lethal blow knocks Raiden back instead
+  (`0x0041EE70` arms `+0x10B8`, the hit hook `0x004213B0` forces `0xC9` and sets `+0x121C`),
+  which ends fight 2 (`0x0041DBB0`, both branches now). The duel: `TeleportIndex`
+  (`pa50_pos.bxm`) puts Raiden in front of Sam; `pa50`'s step 4 (`0x00D51AB0`) ends it
+  after Sam's knock-back with ev0042 (phase `0xF07` not ported: then the title). ev0040
+  now returns to the stage at `btl_sam_2_end`. Gotcha: Sam's `AttackTrack` `Power` is 0
+  everywhere; his knock-backs come from the hit hook, not the hit level.
+- 2026-10-06 — **Sam's grabs** (branch `sam-3`, 14c). His hit hook (`0x004213B0`) turns the
+  thrust / lunge / counter into the grabs `0x30015` / `0x30017` / `0x3002A`; Raiden's side
+  (`0xF0` / `0xF1` / `0xF7`) plays `em0020.dat`'s `Pl0010_92b0` / `92c0` / `a648`+`a649`
+  placed by their root on Sam, takes parameter `0x18` / `0x35` damage on Sam's flag-56
+  windows (one-frame windows: search the time range crossed, not the current frame), then
+  gets up or dies (`enemy::sam_grab`). `MGRR_SAM_PICK=<hex action>` forces Sam's picks.
+- 2026-10-06 — **Playtests** (`docs/playtest.md`, `tools/playtest/`, `--playtest`). Every build is
+  played by 20 headless scenarios + 3 windowed frame-rate runs before release. First run's fixes:
+  the enemies' hit records (class attack builders, vtable +0x130: level 5 default, 7 / 10 and the
+  `+0x8C` / `+0x90` flag words per `No`; `enemy/hits.rs`) replace `Power` as the hit level, so
+  enemy blows flinch / knock Raiden back as in the exe; per-difficulty damage for every class;
+  RAY's laser hits once per shot; no hits on a dead Raiden; floorless enemies keep their height;
+  32-bit cube maps (effect model reflections) and 16-bit DDS formats load; Gekko `other` = self.
+  Frame rate: shadow-caster / Z-map twins are frustum-culled (RAY's fight 41 → 21 ms a frame).
+  Profiling: `--exit-after N`, `MGRR_RENDER_DIAG=1`, `--features bevy/trace_chrome` + `RUST_LOG=info`.
+- 2026-10-06 — **Sam: wall leap and duel repel** (14c). `0x30021` is a wall leap, not a throw
+  (`0x00429D20`: to the walkway's side, up, a dive at Raiden; `0x00AC80A0`'s first argument is the
+  **root-motion scale**, not the playback rate); picked in `0x0041BE30` by a chance with the
+  camera's `+0x1E4` (`DAT_01BEB8C0` = the camera). In the duel's first 700 frames Sam's blows
+  repel Raiden (`0xF3`, `0x0041B990`) without damage; Sam waiting after that is the exe's.
+- 2026-10-06 — **Lock-on camera** (`lockon_cam.rs`, 11b). `Camera::StateLockOn` translated from
+  `0x00DD1CF0` and its ~40 helpers: three views (main / mirror / escape) of the Raiden → enemy
+  line, screen-space framing (`0x00DBF6E0`), turn-in / direction window / look rows / distance /
+  height under two eases, wall flips by sphere casts, the 0.08 spherical blend. Gotcha: the
+  view struct is `+0x10` flags + a projection frame (viewport, proj, view, eye `+0xA0` …); its
+  `this` is `view + 0x10` for the screen helpers, `view` for the steps.
+- 2026-10-06 — **Enemy item drops** (branch `r00-enemies`). `enemy/item.rs` from the exe: the
+  class drop `0x00ACF6E0` (once per set slot, gut taken, `ItemAlias`, rate tables
+  `<class>_ItemRate.bxm` + keys `0x00B347F0` / `0x00B67800`, roll `0x00950700`, ground check
+  `0x009568F0`), `itemlist.bxm` / `ItemGenericParam.bxm` / `ItemCureParam.bxm` with the exe's
+  defaults (`0x0094EAF0`), the viscera item `It0500` / `It0510` (splash, fall, landing, glow,
+  pick-up volume 1.5 × 2 m, life + energy gain, blink / vanish). R-00's blade soldiers carry
+  `ItemAlias` FallViscera (the radio's "self-repair units"); `SetInfo` now reads `ItemAlias`,
+  `Free0`, `DropItem*`, `VisceraTableNo`. Gotcha: `0x0094DF20` looks items up by `Id`, the
+  possessions / `ItemAlias` by the `Alias` hash; rate-table items other than viscera
+  (InfoChips etc.) are rolled and logged, not spawned yet.
+- 2026-10-06 — **Em0010 blade fight 1:1 + deflect effect** (branch `r00-enemies`). The blade
+  thinks by action (`0x00B54DB0`, strafes `0x00B55850` / `0x00B55C60` / `0x00B56070`, run
+  `0x00B56420`, run-to `0x00B567C0`) run before the action; sight = the caution manager's
+  suspicion bit, kept at level 4; the four move-area probes (`0x00B37D40`) and the wall check
+  gate strafes; turns / steps / slashes / `SetWait` / the waits from their handlers (the jump
+  slash scales its root motion, not its speed; the run has no 3 m stop). Deflected rifle
+  rounds use the exe's hit effect: `EffectAttr` call 1286 (the bullet's `AttrCallId`)
+  attribute 230 → core 66 (`0x00AA07C0`), not core 52's full-screen flare. Gotcha: thinks
+  test step 0 (= the action's first frame), so they run before the action handler.
+- 2026-10-06 — **RAY: the left-arm QTE's Blade Mode, the roof's props, Em020a triage** (branch
+  `r00-ray`). Raiden's `0xF8` window (`Pl0010_9050` flag 0x20, battle parameter `0x104`: a
+  140-frame 0.01 slow with 斬, LT in (1, 90)) → `0x00B89C20` → action 0x46 → kind `+0x40C8` = 8 →
+  `ZangekiEventQte` (0x34, event `0x24`: `ZangekiIdle`, LT does not end it; `Et000d`'s `9051` / 15
+  frames / action 0x37 `+0x87C` do) → back to `0xF8` step 4 and RAY's step 4 (`Blade::event`,
+  `Controller::start_event_blade`, `boss::arm_window`). The bell tower `Ba0017` (`boss::props`):
+  skinned from `ba0017.dat`, felled by `btl_ray02_2_start`'s script at z 117.5 (`0001`, pieces pulled
+  toward Raiden), put back at 102.5 / the QTE. `TOWER` (`Ba0012`) and `Ba0105` read: nothing of
+  them moves in R-00. The 70 untracked `Em020a` functions triaged. Gotchas: `+0x40C8` is Raiden's
+  kind, written by many states (8 = event QTE); `0x0051FFD1` belongs to `Em01a0` (not R-00);
+  `+0x3F04` / `+0x3F10` are the run camera's look point, not hop targets nor a radio bar.
+- 2026-10-07 — **Blade Mode cutter and debris physics** (branch `r00-ray`, 12b). The cutter is an
+  object, `Pl001c`: `0x00BB9F50` builds the plane matrix (the frame the plane effect uses) and hands
+  it to the blade (`0x005EE330`); `Pl001c` stands there and sweeps its `AttackTrack` shape 3 (10 ×
+  0.5 × 0.3, half a turn about the normal), sending the cut to what it touches (`0x005EFBF0`). Port:
+  `CutCommand::in_cutter` (10 m disc in the plane) for Blade Mode cuts. Debris
+  (`BehaviorDebrisBase`): friction 0.5, restitution 0, angular damping 0.05, mass ≥ 0.05, the push
+  −m·(n.x, 0.2 n.y, n.z) from the mean cut-face normal (`0x005E1870`), life 10 s with the last 2 s
+  fading and collisions off at alpha 0.8 (`0x005DDA00`), at most 400. Gotchas: `0x00BD43F0` is only
+  the plane *effect*; the cut runs as a staged job (`0x00A1CD90`) and creates object `0x42000` per
+  piece; `hkpRigidBodyCinfo` friction is at +0xA0 and restitution at +0xA8 (`0x0118F7B0`).
+- 2026-10-07 — **Enemy cutting from `CutInfo` + the combat log** (branch `r00-enemies`). Soldiers
+  are cut as the exe judges them (`enemy::cutinfo`): `CutInfo.bxm` boxes, per-half box states
+  (`0x00976700`), `Em0010_cutEvaluate` `0x00B392C0`, the main piece `0x00ACF1D0`, the kind's
+  reaction `0x00B4C530` (death kinds slice the body into debris; legs `0xA001A`, arms
+  `0xA001B` / `C`, feet `0xA001E`, belt `0xA001F` keep the soldier with its lost limb segments
+  hidden). Any Blade Mode cut whose cutter disc reaches a soldier cuts it, healthy or not (the
+  20-damage "healthy torso" deviation is gone). Enemy debris gets the exe's push (`cut_push`).
+  The game work's chain (`crate::gamework`: hits `+0x34`, parts `+0x38`, kills `+0x44`, 6 s timer
+  `0x00C2C2D0`) feeds `cChainCombo` (`mgrr_ui::chain`, `hud0039` "COMBAT LOG": PARTS / KILLS
+  counting up). Gotchas: `ClsInfo`'s `VertexNum Index` is the box's *slot* in `BoxList`
+  (0..39), the box checks (`0x0043F830`) take the box *index*; `hud0039`'s HITS row (id 1) is
+  hidden at setup and never shown; a hidden UI node hides its children (`0x00CF6B20` skips
+  nodes deeper than a hidden one); the parts' code positions (`+0x360` / `+0x364`) are
+  offsets from the file's.
+- 2026-10-07 — **Blade Mode from the docs, part 1** (branch `r00-ray`, 12b). The cutter's reach
+  (`mgrr_cut::cutter`): the request's sphere (3 m, 5 m in some states) per cut box with the exe's three
+  tests (`0x00973B50`), replacing the 10 m disc; stage objects' cut boxes from the WMB4 cut section
+  (`+0x6C`, `mgrr_cut::wmb::CutData`); cuttable = the cut-control rule (`0x009FD240`: cut data, radius
+  ≥ 0.1), so `ba0053`, `bm00b0`, `bm00c3` (no `DRInfo`) are cuttable too; `_param.bxm` flags
+  (`ObjParam`, `CutZanMode` honoured); the `DRInfo` damage work (`DamageWork`, fed by `ObjectHits`);
+  the debris manager (`blade::debris`: Blade Mode's end explodes R-00 soldiers' pieces at once — `Em0010`
+  has no `DebrisExplodeParameter`; queues / delays for the 22 classes that have one); cut-face effects
+  (`EffectAttr` call 0 per face); the debris fade drawn through `prefogcolor_enhance.w`. Gotchas: an
+  object's cuttability comes from its WMB cut section, not its `DRInfo`; `prefogcolor_enhance` (c77)
+  `.w` is the model shaders' output alpha; `debrisExplodeParameter`'s unit k belongs to class k of the
+  list at `0x018865B8` (unit 0 is the Gekko's, not a default).
+- 2026-10-07 — **RAY's end and hands from the exe** (branch `r00-ray`, 14b). The end is scripted
+  (`0x0054C9B0` / Raiden's `0xFB` `0x005495E0`): after `90a2` RAY plays `0x8B` `90a4` and hides, the
+  split body `Em020b` (`em020b.dat`) shows and plays `0x8F` `90ac`, phase event 4 at frame 490 — the
+  Blade Mode free cut is gone. RAY's hands as objects (`boss::props::RayProp`): `Em0200RightHand`
+  (`em0201`: `0000` → `90c5` / `90c6` / `90c7` in QTE1, `m017_01` shown when the arm comes off) and
+  `Em020aLeftHand` (`em0205`: `9050`..`9054`, the left arm hidden from the QTE's start, deleted on
+  `9054` frame 142). Roof: the side steps slide only in their start unit, by the exe's `_CIpow` rates
+  (0.2 / 0.3, read from `0x0163E060` / `0x0163DE18`) to the lane − 3 m; the salvo stops on Raiden's
+  stagger (`vtable +0x354` = action `0xD0`). Read, not ported: the tower (`0x0054A690`: needs Raiden
+  on a tilted face), the stream's paths, the laser bullet object (`0x00AD09E0` / `0x00ACAF30`), the
+  hand's body chains. Gotchas: animation map ids are decimal in the BXM (`0x8B` = 139 = `90a4`);
+  `_CIpow` takes ST1 ^ ST0, the doubles `0x3FC99999A0000000` etc. are the bases (0.2).
+- 2026-10-07 — **R-00 enemies from the docs** (branch `r00-enemies`). Raiden's hit records
+  (`raiden_hits.rs`, looked up by attack number with `BattleParams::by_key`; the old lookup by
+  record id read the wrong rows) reach the enemies through `Brain::raiden_hit`. `Em0010_onHit`
+  ported as `Soldier::on_hit`: the guard stance and its block / counter (`0x110001..3`,
+  `0x10003`), the guard rolls and chance by difficulty rank `+0x1B60`, instant kills, and the
+  reactions `0xA000B` / `0xA0015` / `0xA000C` / `0xA000F` / `0xA0014` / `0xA0017` / `0xA0018` /
+  `0xA0012` → `0xA0009` / `0xA0019` / get-ups `0xA0010` / `0xA0011`. The invented "stagger
+  gauge → heavy hit" is gone (`+0x174C` is never read). The guns' shot motions play on layer
+  2 (`0x325` / `0x327`). Battle areas follow their own `_BA%03d` bodies through the battle
+  region manager (`0x00401DE0` / `0x00401EB0` / `0x00401980`). Gotchas: `0x00AC8170` is
+  "the attacker is Raiden" (`+0x4C0` bit 0x10, set by his init), not a facing test;
+  `0x00AC4780` returns the difficulty; Em0010's `0x10003` shares the jump slash's handler
+  with unit `+0x19A2`; looping units end the exe's waits when they wrap (`loop_done`).
+- 2026-10-07 — **Enemies, part 2** (branch `r00-enemies`). The Hard strafe / wait flip
+  (~1,250 requests a minute) came from `+0xDD4` bit 22 being taken as always set: it is
+  `0x00B3FF10`'s "target point straight ahead", cleared when the target is out of sight
+  and the navigation has not arrived (or in sight beyond 20 m); the thinks' turns, lost-target
+  strafes and the run-to depend on it (`Soldier::direct`; Hard fuzz run now ~110 requests).
+  Hit stops on a hit / block, 2 / 5 / 8 invincible frames, the block push and the dying
+  soldier's hold + vanish (`0x00B345B0`) from the exe; the Gekko's hit handler `0x00B6BE30`
+  with Raiden's records (`Gekko::on_hit`: leg counter → `0x60000`, damage stun meter, heavy
+  hit only for kind 0x56 at level 10, `0x60003`). Gotcha: `BehaviorAppBase` vt +0x220 is
+  the invincibility timer `+0x8D8`, not a gravity factor (the docs' "gravity 5" was wrong).
+- 2026-10-07 — **Enemies, part 3** (branch `r00-enemies`). `pa10_enemies.input` re-timed (perfect
+  parries at ticks 223 / 474; the prologue gives no spine, so its Zandatsu is only attempted).
+  Gekko: armour breaks by part (`0x00B67A90`), the hit part from the touched hit body (inferred
+  bone chains), `0x60002` / `0x60006` / `0x70007` / `0x80003`. Sam: Raiden's records through
+  `0x00434F00` (`Sam::on_hit`), hit stop, invincibility from his handlers' vt +0x220 calls. Sam's
+  "gravity" rows are velocity decay (`+0x894` −= 9.8 / (dt × 60) × n), not vt +0x220.
+  Unresolved: the launch's `+0xA20` / `+0xA24` (written by the reactions, no reader found in the
+  engine or enemy code).
