@@ -1028,3 +1028,13 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
   4 m, laser / steps / salvo / arm shots ease back), the stream modes and `0x00ADD9D0`'s
   control points, and the tower (`0x0054A690`, actions 0x12..0x14, `0x0054AAD0`,
   `0x00D60590`, `0x00D59E90`, `0xF9`). Nothing ported yet.
+- 2026-10-12 — **Sam: finish grab, struggle, walkway leap** (branch `r00-enemies`). Ported
+  `0x00425630` (`0x200004`), `0x0041A2D0` (`0x200005`), the struggle think `0x00425760`
+  (transitions only) and `0x00434F00`'s finish-grab request into `enemy/em0020/finish_grab.rs`;
+  the walkway leap `0x00431D40` into `enemy/em0020/walkway.rs`; the engine Bezier path
+  (`0x00A56C00`, `0x00A572F0`, `0x00A57720`, `0x00A57A00`, `0x00A5E090`, `0x00A581B0`) and
+  Sam's arc `0x00422440` into `enemy/bezier_path.rs`. Neither action can start in R-00 (the
+  exe sets `+0x12B8` = 0 with 3000 hit points; no requester of `0x10007` exists). Gotcha: the
+  exe's Simpson length uses 12 samples over 11 steps (a remainder compared with 7 always adds
+  one), so a straight segment measures 32/33 of its length. Left for the next helper: the
+  soldiers' cover / side walks, search / level-drop stack and hearing (`enemy/em0010/`).
