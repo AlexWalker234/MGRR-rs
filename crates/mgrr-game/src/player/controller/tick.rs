@@ -1,0 +1,1651 @@
+use super::*;
+
+impl Controller {
+    /// `0x00BB8D00(25)`: the ninja run with the stick and button, else Idle.
+    pub(super) fn dash_or_idle(&mut self, pad: &PadState, cam_yaw: f32) {
+        let next = if self.moving(pad) && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
+        self.enter(next, pad, cam_yaw);
+    }
+
+    /// `DiveRollStatePl0010_enter` (`0x00BAA3F0`): `0x30`, the proxy's
+    /// collision off (`+0x764` `+0x104` = 1), the turn parameters saved.
+    pub(super) fn start_dive_roll(&mut self) {
+        self.set(Act::DiveRoll);
+        self.surf = SurfaceWork { unit: DIVE_ROLL_UNITS[0], decay: 1.0, ..Default::default() };
+        self.vault.collide = false;
+        self.play_id(DIVE_ROLL_UNITS[0], 2.0);
+    }
+
+    /// `SlidingStatePl0010_enter` (`0x00BB17C0`): `0x2C`, the turn
+    /// parameters saved (the collision stays on).
+    pub(super) fn start_sliding(&mut self) {
+        self.set(Act::Sliding);
+        self.surf = SurfaceWork { unit: SLIDING_UNITS[0], decay: 1.0, ..Default::default() };
+        self.vault.collide = true;
+        self.play_id(SLIDING_UNITS[0], 2.0);
+    }
+
+    /// One 60 Hz tick.
+    pub fn tick(&mut self, pad: &PadState, cam_yaw: f32, world: &CollisionWorld) -> TickOut {
+        let dt = 1.0 / FRAMES_PER_SECOND;
+        self.tick += 1;
+        self.act_time += dt;
+        self.cam_yaw = cam_yaw;
+        if self.invincible > 0.0 {
+            self.invincible -= 1.0;
+        }
+        // The damage handler's per-frame window (`+0x2848`).
+        self.damage.tick();
+        let mut out = TickOut::default();
+        // Input buffers (`0x00A9A4C0`).
+        self.light_buffer = self.light_buffer.saturating_sub(1);
+        self.strong_buffer = self.strong_buffer.saturating_sub(1);
+        self.jump_buffer = self.jump_buffer.saturating_sub(1);
+        self.parry_buffer = self.parry_buffer.saturating_sub(1);
+        // `0x00B7A500`: Blade Mode is wanted while LT is held; inside a QTE
+        // area only once LT has been held for 15 frames (the area's own LT
+        // press goes first). Not read: the `+0x3860` block.
+        let lt = pad.held(action::BLADE_MODE);
+        if std::mem::take(&mut self.qte_area) {
+            self.lt_frames = if lt { self.lt_frames + 1 } else { 0 };
+            self.blade_wanted = self.lt_frames > 14;
+        } else {
+            self.lt_frames = 0;
+            self.blade_wanted = lt;
+        }
+        if self.moving(pad) {
+            self.stick_frames += 1;
+        } else {
+            self.stick_frames = 0;
+        }
+        // `+0xD30` and the stick commands (`0x00B84E50`).
+        if let Some(d) = Self::stick_dir(pad, cam_yaw) {
+            self.last_stick_yaw = Some(d.x.atan2(d.z));
+        }
+        self.stick_cmd.update(pad.stick_len2(), pad.left.x.atan2(-pad.left.y), self.last_stick_yaw.unwrap_or(self.yaw));
+        self.light_held = if pad.held(action::LIGHT_ATTACK) { self.light_held + 1.0 } else { 0.0 };
+        if pad.pressed(action::LIGHT_ATTACK) {
+            self.light_buffer = BUFFER_TICKS;
+            if (1..15).contains(&self.stick_frames) {
+                if let Some(d) = Self::stick_dir(pad, cam_yaw) {
+                    self.parry_buffer = BUFFER_TICKS;
+                    self.parry_dir = d.x.atan2(d.z);
+                }
+            }
+        }
+        if pad.pressed(action::STRONG_ATTACK) {
+            self.strong_buffer = BUFFER_TICKS;
+        }
+        if pad.pressed(action::JUMP) {
+            self.jump_buffer = BUFFER_TICKS;
+        }
+        // Hit-stop: the pose holds (inputs keep buffering).
+        if self.hit_stop > 0.0 {
+            self.hit_stop -= 1.0;
+            return out;
+        }
+        // Authored hit stops (`0x00ABB5E8`): `Flag0` bits 14 / 15 / 16 hold
+        // every time group at 0.01 / 0.05 / 0.1 (2 frames, renewed while
+        // the window lasts). Raiden's ordinary slashes carry none.
+        let (f0_now, _) = self.player.flags();
+        for (bit, rate) in [(0x4000u32, 0.01f32), (0x8000, 0.05), (0x10000, 0.1)] {
+            if f0_now & bit != 0 {
+                self.slow.hit_stop(2.0, rate);
+            }
+        }
+        // `Pl0010::GroundTest` (`0x00B95720`): a hit within 0.5 m below
+        // the feet keeps its point; without one the signed distance to the
+        // last point (negative below it) — the landing reads it.
+        match physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH) {
+            Some(d) => self.last_ground = self.body.pos - Vec3::Y * d,
+            None => {
+                let v = self.body.pos - self.last_ground;
+                self.ground_drop = if v.y < 0.0 { -v.length() } else { v.length() };
+            }
+        }
+        // `0x00B95B30` (`Pl0000` +0x54): the free-run analysis
+        // (DEVIATION: every frame, not only in free-run mode — only the
+        // free-run states read it).
+        self.analysis = freerun::Query { world, k: &self.lib.constants, pos: self.body.pos, fwd: Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos()) }.analyze();
+        // `0x00BC4200`: the deflect timer `+0x2BFC` runs down every frame.
+        if self.deflect_hit > 0.0 {
+            self.deflect_hit -= dt * FRAMES_PER_SECOND;
+        }
+        let k = self.lib.constants.clone();
+        let moving = self.moving(pad);
+        let dir = Self::stick_dir(pad, cam_yaw).filter(|_| moving);
+        let target_yaw = dir.map(|d| d.x.atan2(d.z));
+        // States the jump requests (`StateMachineContext_requestState`):
+        // they take over after this frame's movement.
+        let mut jump_request: Option<Act> = None;
+
+        // --- State logic (before the motion step) ---
+        match self.act {
+            Act::Idle => {
+                // `IdleStatePl0010` (`0x00BCA750` / `0x00BAB570`): the exe
+                // never sheathes here by itself (no timer); a sheathe the
+                // ninja run started ends when its motion has played.
+                if self.dash_sheathing && self.player.overlay.is_none() {
+                    self.finish_sheathe();
+                }
+                // The free-run Idle's turn request (`0x00BB8DD0`, priority
+                // 75 over the ninja run's 25): with the stick and RT and the
+                // stick 45° or more off the facing, `TurnStatePl0010` (0x29:
+                // `0x00BB1EB0` / `0x00BCCAD0`) snaps the facing to the stick
+                // for a frame (no motion); the run starts the frame after.
+                let turn = match (self.ground_choice(pad), target_yaw) {
+                    (Some(Act::NinjaRun), Some(t)) if self.idle_turned != Some(self.tick) => wrap_angle(t - self.yaw).abs() >= std::f32::consts::FRAC_PI_4,
+                    _ => false,
+                };
+                if turn {
+                    self.yaw = target_yaw.unwrap_or(self.yaw);
+                    self.idle_turned = Some(self.tick + 1);
+                } else if let Some(next) = self.ground_choice(pad) {
+                    self.enter(next, pad, cam_yaw);
+                }
+            }
+            Act::Walk | Act::Run => {
+                // The walk / run input handlers (`0x00C0ED60` / `0x00C0EEF0`):
+                // jumps, attacks, the ninja run and Blade Mode take over at
+                // once; a walk goes on past 250 and turns into a run past
+                // 900; a run goes on past 850, else both stop.
+                let len2 = pad.stick_len2();
+                match self.ground_choice(pad) {
+                    Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
+                    _ => {
+                        if self.act == Act::Walk && self.run_allowed() && len2 > RUN_THRESHOLD * RUN_THRESHOLD {
+                            self.enter(Act::Run, pad, cam_yaw);
+                        } else if len2 <= if self.act == Act::Walk { WALK_KEEP2 } else { RUN_KEEP2 } {
+                            self.enter(Act::Stop, pad, cam_yaw);
+                        }
+                    }
+                }
+                // Start motion → loop (steps 1 → 2: under 2 frames left).
+                if matches!(self.act, Act::Walk | Act::Run) && self.player.cur.as_ref().is_some_and(|t| !t.looping && t.last_frame() - t.frame < 2.0) {
+                    let id = match (self.act, self.drawn) {
+                        (Act::Walk, false) => anim::WALK_LOOP,
+                        (Act::Walk, true) => anim::WALK_LOOP_DRAWN,
+                        (_, false) => anim::RUN_LOOP,
+                        (_, true) => anim::RUN_LOOP_DRAWN,
+                    };
+                    self.play_id_fade(id, MOVE_LOOP_BLEND);
+                }
+                if let Some(t) = target_yaw {
+                    self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
+                }
+            }
+            Act::Stop => {
+                // The stop (step 4..5): jumps / attacks / the ninja run take
+                // over; past 900 the run starts again; at its end the action
+                // ends (back to idle, `vtable +0x388`).
+                match self.ground_choice(pad) {
+                    Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
+                    _ if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD => self.enter(Act::Run, pad, cam_yaw),
+                    _ if self.player.finished() => self.enter(Act::Idle, pad, cam_yaw),
+                    _ => {}
+                }
+            }
+            Act::Land if !self.air.action_land => {
+                // `LandingStatePl0010` (`0x00BDF1A0` / `0x00BCAA10`): with the
+                // stick and the ninja-run button the run starts at once out
+                // of `0x67` / `0x65` (not `0x64` / `0x6E`: at their end);
+                // `0x64` without them goes to idle at once. Without the
+                // button (Raiden is back in the actions: the landing action's
+                // input `0x00C0F180`) attacks / jumps / Blade Mode take over
+                // any time, movement at the move-cancel window or the unit's
+                // cancel frame.
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                let ended = self.player.finished() || self.land_unit.is_none();
+                // `0x00BCAA10`: the run and a parkour may start at once out of
+                // every unit but `0x64` / `0x66` / `0x68` / `0x69` / `0x6E`
+                // (at their end); a parkour out of those at the unit's
+                // cancel frame too.
+                let quick = !matches!(self.land_unit, Some(0x64) | Some(0x66) | Some(0x68) | Some(0x69) | Some(0x6E));
+                let (f0, _) = self.player.flags();
+                let move_ok = f0 & flag0::MOVE_CANCEL != 0 || self.cancel_frame_reached();
+                let parkour = (quick || ended || self.cancel_frame_reached()).then(|| self.parkour_kind(pad)).flatten();
+                if let Some(kind) = parkour {
+                    self.start_over_jump(kind);
+                } else if run_held && (quick || ended) {
+                    self.enter(Act::NinjaRun, pad, cam_yaw);
+                } else if self.land_unit == Some(anim::NINJA_LAND) && !run_held {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if let Some(next) = self.ground_choice(pad).filter(|n| *n != Act::NinjaRun && (!matches!(n, Act::Walk | Act::Run) || move_ok)) {
+                    self.enter(next, pad, cam_yaw);
+                } else if ended {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+            Act::NinjaStop => {
+                let (f0, _) = self.player.flags();
+                let unit_cancel = self.cancel_frame_reached();
+                if (f0 & flag0::MOVE_CANCEL != 0 || unit_cancel || self.act_time > 0.25) && self.ground_choice(pad).is_some() {
+                    let next = self.ground_choice(pad).unwrap();
+                    self.enter(next, pad, cam_yaw);
+                } else if self.player.finished() && !(self.act == Act::NinjaStop && self.prologue && self.drawn && self.player.overlay.is_some()) {
+                    // (`0x00BAB570`: in the prologue the stop's end waits
+                    // for the sheathe on layer 3 to end, or the blade in.)
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+            Act::NinjaRun => {
+                let held = moving && pad.held(action::NINJA_RUN);
+                // `DashStatePl0010_execute` (`0x00BDD4E0`): a release starts
+                // the 10-frame timer `+0x38`; the run stops only when it runs
+                // out with the input still released.
+                let mut leave = false;
+                if held {
+                    self.dash_release = 0.0;
+                } else {
+                    if self.dash_release <= 0.0 {
+                        self.dash_release = DASH_RELEASE_SECONDS;
+                    }
+                    self.dash_release -= dt;
+                    leave = self.dash_release <= 0.0;
+                }
+                // The post-slash timer `+0x90` (`0x00BDD4E0`): counting down
+                // (frozen while the deflect state `+0x1078` is 5: not in the
+                // port), at 0 the blade sheathes (`0x00BA9BF0` with 0). The
+                // deflect's end `+0x2C00` sheathes at once too (no deflect
+                // stance in the port).
+                let mut sheathe_now = false;
+                // The deflect machine (`0x00B7D1B0`), only while a loop of
+                // either gear plays (`0x3B` / `0x3C` / `0x40` / `0x41`).
+                let frames = dt * FRAMES_PER_SECOND;
+                let in_loop = self.dash_loop && !self.player.name().ends_with("_6010") && !self.player.name().ends_with("_6018");
+                if self.deflecting {
+                    // The hip layer follows the run's frame.
+                    let f = self.player.frame() + frames;
+                    if let Some(a) = self.player.aux.iter_mut().find(|a| a.layer == 2) {
+                        a.track.frame = f.min(a.track.last_frame());
+                    }
+                    self.deflect_timer -= frames;
+                    if self.deflect_now {
+                        self.deflect_timer = DEFLECT_FRAMES;
+                    }
+                    if self.deflect_timer < 0.0 || !in_loop {
+                        self.deflecting = false;
+                        self.player.fade_aux(1, 4.0);
+                        self.player.fade_aux(2, 4.0);
+                        sheathe_now = true;
+                    }
+                } else if in_loop && self.deflect_hit > 0.0 {
+                    // State 4 → 5: the pose (blend 2 frames, flags
+                    // `0x40200`), the hips (blend 8 frames, the run's frame
+                    // + 1), the prologue's sheath back on the hip.
+                    // DEVIATION: the exe swaps `0x4A5` / `0x4A6` (two
+                    // near-equal constant hip poses) on layer 2 every frame
+                    // through `+0x10A0`; `0x4A5` is held. Its event
+                    // `vtable +0x3E0(0x2B)` and the rumble on a renewal
+                    // (`0x00DDA360`) are not ported.
+                    self.deflecting = true;
+                    self.deflect_timer = DEFLECT_FRAMES;
+                    if let Some(t) = self.unit_track(0x49F) {
+                        self.player.play_aux(1, t, 2.0);
+                    }
+                    let f = self.player.frame() + frames;
+                    if let Some(mut h) = self.unit_track(0x4A5) {
+                        h.frame = f.min(h.last_frame());
+                        self.player.play_aux(2, h, 8.0);
+                    }
+                    self.sheath_in_hand = false;
+                }
+                self.deflect_now = false;
+                // (The post-slash timer is frozen while the pose plays.)
+                if self.dash_sheathe_timer > 0.0 && !self.deflecting {
+                    self.dash_sheathe_timer -= dt;
+                    if self.dash_sheathe_timer <= 0.0 {
+                        self.dash_sheathe_timer = -1.0;
+                        sheathe_now = true;
+                    }
+                }
+                if sheathe_now {
+                    if self.drawn && !self.dash_sheathing {
+                        self.start_dash_sheathe(false);
+                    }
+                } else {
+                    // X slashes without leaving the run (the X bit of
+                    // `+0xCFC`, not during the start motion `0x36` / `0x37`):
+                    // `0x29A` / `0x29B` on layer 4 (blend 4 frames), `0x146`
+                    // on layer 3 and the gear's hip layer on 5
+                    // (`0x00BA9A40`), alternating: the other one while one
+                    // plays. The blade is drawn (`+0xB74` = 0), a sheathe
+                    // stops (`+0x78` = 0), the prologue's sheath goes back
+                    // on the hip, the timer is off.
+                    // A slash playing takes the next one only in its `Flag0`
+                    // bit-1 window (`FUN_00A8C760(1)`; `3F60` from 0.25 s,
+                    // `3F61` from 0.18 s), which caps how fast presses
+                    // slash; until then the press waits in its buffer.
+                    let slash_ready = self.player.overlay.as_ref().is_none_or(|t| !(t.name.ends_with("_3f60") || t.name.ends_with("_3f61")) || t.seq.flags_at(t.seconds()).0 & flag0::COMBO != 0);
+                    let pressed = self.light_buffer > 0 && slash_ready && !self.player.name().ends_with("_6000");
+                    // A slash ended without a new press: the blade stays
+                    // drawn, the timer starts (2 s) and layers 4 / 5 fade
+                    // over 5 frames.
+                    if self.dash_slashing && self.player.overlay.is_none() && !pressed {
+                        self.dash_slashing = false;
+                        self.dash_sheathe_timer = DASH_SHEATHE_DELAY;
+                        self.player.fade_aux(5, 5.0);
+                    }
+                    if pressed {
+                        self.light_buffer = 0;
+                        let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
+                        if let Some(t) = self.unit_track(id) {
+                            // `0x00BDD4E0` also restarts layer 3 for a buffered
+                        // combo accepted during either slash's Flag0 window.
+                        let fresh = !self.dash_slashing || self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
+                            self.player.play_overlay(t, 4.0);
+                            self.player.overlay_layer = 4;
+                            if fresh {
+                                if let Some(h) = self.unit_track(anim::DASH_HELPER) {
+                                    self.player.play_aux(3, h, 0.0);
+                                }
+                            }
+                            self.play_dash_hips();
+                            self.drawn = true;
+                            self.dash_sheathing = false;
+                            self.dash_slashing = true;
+                            self.sheath_in_hand = false;
+                            self.dash_sheathe_timer = -1.0;
+                        }
+                    }
+                    // A sheathe on layer 3 that has played (`0x482` /
+                    // `0x483` ended): the blade is in.
+                    if self.dash_sheathing && self.player.overlay.is_none() {
+                        self.finish_sheathe();
+                    }
+                }
+                if self.jump_buffer > 0 {
+                    self.enter(Act::Jump { ninja: true }, pad, cam_yaw);
+                } else if self.strong_buffer > 0 {
+                    self.enter(Act::Attack { chain: Chain::Strong, step: 0 }, pad, cam_yaw);
+                } else if leave {
+                    let next = if moving { Act::Run } else { Act::NinjaStop };
+                    self.enter(next, pad, cam_yaw);
+                } else {
+                    // Gear-up: `+0x44` counts the held run while the loop
+                    // plays; at 100 frames the gear goes to 3 through
+                    // `0x3D` / `0x3E` (EST 9 and 8 with it), `+0x48` waits 1 s.
+                    if self.dash_loop && held {
+                        if self.gear_wait <= 0.0 {
+                            if self.gear < 3 {
+                                self.gear_time += dt;
+                                if self.gear_time >= GEAR_UP_SECONDS {
+                                    self.gear = 3;
+                                    self.gear_time = 0.0;
+                                    self.gear_wait = GEAR_UP_WAIT;
+                                    self.dash_loop = false;
+                                    let id = self.by_foot_phase(anim::NINJA_GEAR_UP);
+                                    self.play_id(id, 0.0);
+                                    self.fx.push(FxEvent { est: 9, at: FxAt::Root });
+                                    self.fx.push(FxEvent { est: 8, at: FxAt::Root });
+                                }
+                            }
+                        } else {
+                            self.gear_wait = (self.gear_wait - dt).max(0.0);
+                        }
+                    }
+                    // `FUN_00BAA0F0`: the start motion or the gear-up ended →
+                    // the gear's loop.
+                    if !self.dash_loop && self.player.finished() {
+                        self.play_dash_loop(5.0);
+                    }
+                    // The lean (`+0x58`): the remaining turn angle (`+0x9F0`,
+                    // degrees) less `kThresholdAngleOfRotation` outside it,
+                    // clamped to ±60, eased 0.2 a frame into the blend node.
+                    let remaining = target_yaw.map_or(0.0, |t| wrap_angle(t - self.yaw).to_degrees());
+                    let thr = k.threshold_angle_of_rotation;
+                    let mut a = remaining;
+                    if a >= thr {
+                        a -= thr;
+                    } else if a <= -thr {
+                        a += thr;
+                    }
+                    let a = a.clamp(-super::super::motion::LEAN_RANGE, super::super::motion::LEAN_RANGE);
+                    self.lean += (a - self.lean) * LEAN_EASE;
+                    let lean = self.lean * LEAN_SIGN;
+                    if let Some(l) = self.player.lean.as_mut() {
+                        l.param = lean;
+                    }
+                    if let Some(t) = target_yaw {
+                        // `DashStatePl0010_execute` (`0x00BDD4E0`): during the
+                        // start motions (map 0x36 / 0x37) rate 0.3, max π, no
+                        // threshold; then constant +0x168 / +0x16C° /
+                        // threshold +0x154°.
+                        let starting = self.lib.map.get(anim::NINJA_START).is_some_and(|u| self.player.is(&u.motion));
+                        let (rate, max, thr) = if starting {
+                            (0.3, std::f32::consts::PI, 0.0)
+                        } else {
+                            (k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians())
+                        };
+                        // Reversals by a stick flick are the QuickTurn below;
+                        // a slow swing turns at the run's rate.
+                        self.yaw = turn_toward(self.yaw, t, rate, max, thr);
+                    }
+                    // `0x00BDE458`: no slash (`0x29A` / `0x29B`) playing →
+                    // the parkour request (`0x00BB8AE0`, priority 100).
+                    if let Some(kind) = self.parkour_kind(pad).filter(|_| !self.dash_slashing) {
+                        self.start_over_jump(kind);
+                    } else if self.quick_turn_wanted(pad, dt) {
+                        self.enter(Act::QuickTurn, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::QuickTurn => {
+                // `0x00BCC570`: at the unit's end `Pl0010_requestDashOrIdle`.
+                if self.player.finished() {
+                    let next = if moving && pad.held(action::NINJA_RUN) { Act::NinjaRun } else { Act::Idle };
+                    self.enter(next, pad, cam_yaw);
+                }
+            }
+            Act::HighJump { anyway } => {
+                // `0x00BDEB40` / `0x00BDCC40` and `0x00BCA620` /
+                // `0x00BC9690`.
+                let dt = dt;
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                if !self.high.air && self.player.finished() {
+                    // The take-off's end: the air unit (flag 0x80).
+                    self.high.air = true;
+                    self.play_id(HIGH_JUMP_UNITS[1], 2.0);
+                    self.root_off = true;
+                }
+                let air = self.high.air;
+                if air {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                    }
+                    self.high.t += dt;
+                }
+                let speed_rate = k.freerun("kSpeedRateOfHighObstacle", 1.5) * self.high.scale;
+                // A gap jump in range stops the high jump's hold (the high
+                // jump only past 0.1 s).
+                if (anyway || self.high.t > 0.1) && (self.analysis.short_cliff.in_range || self.analysis.long_cliff.in_range) {
+                    self.high.cliff_near = true;
+                }
+                // At the air unit's frame 8 the wall request (`0x00BD3620`,
+                // 100).
+                let mut leave = false;
+                if air && !self.high.wall_checked && self.player.frame() >= 8.0 {
+                    self.high.wall_checked = true;
+                    leave = self.wall_request(pad, world);
+                }
+                if !anyway && !leave {
+                    if !air || self.high.t <= 1.0 {
+                        self.high.let_go = !moving || self.high.cliff_near;
+                    }
+                    if self.high.let_go && self.high.step.y < 0.0 {
+                        // `0x00BB91F0`: the collision back; FreeFall without
+                        // ground within 0.36 m, else Landing.
+                        self.vault.collide = true;
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        }
+                        leave = true;
+                    }
+                }
+                if !leave && air {
+                    // The flight: (cos a, sin a) · speed · t · rate, the
+                    // gravity's drop `+0x4C` += g · dt² · rate² a frame.
+                    let t = self.high.t;
+                    let x = self.high.angle.cos() * self.high.speed * t * speed_rate;
+                    let y = self.high.angle.sin() * self.high.speed * t * speed_rate;
+                    self.high.drop -= physics::FREERUN_GRAVITY * dt * dt * speed_rate * speed_rate;
+                    self.high.step = Vec3::new(0.0, (y - self.high.y) + self.high.drop, x - self.high.x);
+                    self.high.x = x;
+                    self.high.y = y;
+                    if t > if anyway { 1.0 / 3.0 } else { 1.0 } {
+                        self.high.may_land = true;
+                    }
+                }
+                if !leave {
+                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                    if self.high.may_land && (ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded) && self.high.step.y <= 0.0 {
+                        self.vault.collide = true;
+                        self.enter(Act::Land, pad, cam_yaw);
+                    } else if air && self.player.finished() {
+                        // `0x00BB90C0`.
+                        self.vault.collide = true;
+                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
+                }
+            }
+            Act::Cliff { long } => {
+                // The executes (`0x00BDF390` / `0x00BE0C60`): the parkour
+                // turn; the short cliff stops turning in `Flag0` bit 28 and
+                // notes a released stick / button (`0x00BB9020`).
+                let (f0, _) = self.player.flags();
+                let turning = long || f0 & (1 << 28) == 0;
+                if let (true, Some(t)) = (turning, target_yaw) {
+                    self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                }
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                if !long {
+                    self.cliff.released = !run_held;
+                }
+                if long {
+                    // `0x00BCAC70`: the first unit's end → the second (rate,
+                    // root scale, collision off); its end → FreeFall /
+                    // Landing (`0x00BB90C0`).
+                    if !self.cliff.second && self.player.finished() {
+                        self.cliff.second = true;
+                        let s = self.cliff.scale;
+                        let unit = self.cliff.second_unit;
+                        self.cliff.rate = if 1.0 / s < 1.0 { 1.0 } else { 1.0 / s };
+                        self.play_vault_unit(unit, Vec3::new(s, 1.0, s), 0.0);
+                        self.vault.collide = false;
+                    } else if self.cliff.second && self.player.finished() {
+                        // (The proxy resolves its penetration when it is
+                        // back: `depenetrate` stands in.)
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
+                } else if self.player.finished() {
+                    // `0x00BCC5F0` at the unit's end: another hop while the
+                    // second-hop record holds and the stick and button do;
+                    // else the collision back, FreeFall without ground in
+                    // reach, the ninja run / Idle (50) and a parkour (100).
+                    let rec = self.analysis.second_cliff;
+                    if rec.valid && !self.cliff.released {
+                        let fade = 2.0;
+                        self.play_cliff_hop(rec, false, fade);
+                    } else {
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        let free_fall = ground.is_none_or(|d| d >= k.need_height_free_fall);
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if let Some(kind) = self.parkour_kind(pad) {
+                            self.start_over_jump(kind);
+                        } else if run_held {
+                            self.enter(Act::NinjaRun, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Idle, pad, cam_yaw);
+                        }
+                    }
+                }
+            }
+            Act::DiveRoll => {
+                // `DiveRollStatePl0010` execute (`0x00BDE500`): when `0x30`
+                // passes frame 6, the dive-roll turn (`kTurnRateForDiveRoll`,
+                // `kTurnMaxAngleForDiveRoll` taken as radians, unconverted
+                // like the exe) and the stick yaw, once. (Before it the
+                // saved parameters and the stale yaw: no turn here,
+                // *inferred*. The foot effects are not ported.)
+                if self.surf.unit == DIVE_ROLL_UNITS[0] && !self.surf.turned && self.player.frame() >= 6.0 {
+                    self.surf.turned = true;
+                    if target_yaw.is_some() {
+                        self.surf.target = target_yaw;
+                    }
+                }
+                if let (true, Some(t)) = (self.surf.turned, self.surf.target) {
+                    self.yaw = turn_toward(self.yaw, t, k.freerun("kTurnRateForDiveRoll", 0.1), k.freerun("kTurnMaxAngleForDiveRoll", 0.05), 0.0);
+                }
+                // The post (`0x00BCA190`).
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                let near = self.body.grounded || ground.is_some_and(|d| d < k.need_height_free_fall);
+                let mut step_done = false;
+                let mut next: Option<Act> = None;
+                if self.surf.unit == DIVE_ROLL_UNITS[0] && self.player.finished() {
+                    // The roll's end: the collision back; on (or near) the
+                    // ground the landing, else the fall with the velocity
+                    // of the moment (`+0x560`; here the roll's last
+                    // displacement / dt, *inferred*).
+                    self.vault.collide = true;
+                    self.body.pos = physics::depenetrate(world, self.body.pos);
+                    if near {
+                        self.surf.unit = DIVE_ROLL_UNITS[2];
+                    } else {
+                        self.surf.vel = self.surf.last_vel;
+                        self.air_vel = Vec3::new(self.surf.vel.x, 0.0, self.surf.vel.z);
+                        self.surf.unit = DIVE_ROLL_UNITS[1];
+                    }
+                    let u = self.surf.unit;
+                    self.play_id(u, 2.0);
+                    step_done = true;
+                }
+                if self.surf.unit == DIVE_ROLL_UNITS[2] && self.player.finished() {
+                    // Dash / idle (25); FreeFall (100) without ground near.
+                    next = Some(if near { Act::Idle } else { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } });
+                    step_done = true;
+                }
+                if step_done {
+                    if let Some(kind) = self.parkour_after(pad, freerun::kind::DIVE_ROLL) {
+                        if !matches!(next, Some(Act::Fall { .. })) {
+                            self.start_over_jump(kind);
+                            next = None;
+                        }
+                    }
+                }
+                match next {
+                    Some(Act::Idle) => self.dash_or_idle(pad, cam_yaw),
+                    Some(a) => self.enter(a, pad, cam_yaw),
+                    None => {}
+                }
+                if self.act == Act::DiveRoll && self.surf.unit == DIVE_ROLL_UNITS[1] {
+                    // In the air: the stored horizontal speed along the
+                    // facing (`0x00B8AD30`), decaying by
+                    // `kDeclineRateForFreeFall` a frame; near the ground the
+                    // landing.
+                    if near {
+                        self.surf.unit = DIVE_ROLL_UNITS[2];
+                        self.play_id(DIVE_ROLL_UNITS[2], 2.0);
+                        self.air_vel = Vec3::ZERO;
+                    } else {
+                        self.surf.decay *= k.decline_rate_for_free_fall;
+                        let speed = Vec2::new(self.surf.vel.x, self.surf.vel.z).length();
+                        let fwd = Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos());
+                        self.air_vel = fwd * speed * self.surf.decay;
+                    }
+                }
+            }
+            Act::MiddleCatLeap => {
+                // Execute (`0x00BDF590`): `0xAD`'s end → `0xAE` scaled by
+                // (distance, height, distance); `0xAE`'s end → the last unit;
+                // outside `0xAE` the wall request (100).
+                self.air_vel = Vec3::ZERO;
+                let ended = self.player.finished();
+                let mut done = false;
+                if self.leap.unit == MIDDLE_CAT_LEAP_UNITS[0] && ended {
+                    self.leap.unit = MIDDLE_CAT_LEAP_UNITS[1];
+                    let s = Vec3::new(self.leap.dist, self.leap.height, self.leap.dist);
+                    self.play_vault_unit(MIDDLE_CAT_LEAP_UNITS[1], s, 0.0);
+                } else if self.leap.unit == MIDDLE_CAT_LEAP_UNITS[1] && ended {
+                    self.leap.last = true;
+                    self.leap.unit = self.leap.next;
+                    let u = self.leap.unit;
+                    self.play_vault_unit(u, Vec3::ONE, 0.0);
+                }
+                if self.leap.unit != MIDDLE_CAT_LEAP_UNITS[1] && self.wall_request(pad, world) {
+                    done = true;
+                }
+                // Post (`0x00BCAEE0`, slot 6 `0x00BCB030`): the last unit's end:
+                // off the ground the end check, on it a parkour (100) then
+                // the ninja run / Idle (100, later: it wins); in its cancel
+                // window the parkour turn, a parkour (100) and the ninja run
+                // only (100, later).
+                if !done && self.leap.last {
+                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                    let on = ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded;
+                    if self.player.finished() || self.leap.ended {
+                        self.leap.ended = true;
+                        if on {
+                            self.dash_or_idle(pad, cam_yaw);
+                        } else if let Some(a) = self.parkour_end_check(world) {
+                            let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                            self.enter(a, pad, cam_yaw);
+                        }
+                    } else if self.cancel_frame_reached() {
+                        if let Some(t) = target_yaw {
+                            self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                        }
+                        if moving && pad.held(action::NINJA_RUN) {
+                            self.enter(Act::NinjaRun, pad, cam_yaw);
+                        } else if let Some(kind) = self.parkour_kind(pad) {
+                            self.start_over_jump(kind);
+                        }
+                    }
+                }
+            }
+            Act::UnevenCliff => {
+                // Execute (`0x00BE0E30`).
+                self.air_vel = Vec3::ZERO;
+                let ended = self.player.finished();
+                let frame = self.player.frame();
+                let mut next: Option<Act> = None;
+                if self.leap.unit == UNEVEN_CLIFF_UNITS[0] && ended {
+                    // The run-up's end: the jump at the rate, scaled, the
+                    // collision off.
+                    self.leap.unit = UNEVEN_CLIFF_UNITS[1];
+                    self.vault.collide = false;
+                    let s = self.leap.scale;
+                    self.play_vault_unit(UNEVEN_CLIFF_UNITS[1], s, 0.0);
+                } else if self.leap.unit == UNEVEN_CLIFF_UNITS[1] && ended {
+                    // The jump's end: the landing, or `0xA2` running on.
+                    if self.leap.run_on {
+                        self.leap.next = UNEVEN_CLIFF_UNITS[4];
+                    }
+                    self.leap.unit = self.leap.next;
+                    let u = self.leap.unit;
+                    self.play_vault_unit(u, Vec3::ONE, 0.0);
+                } else if self.leap.unit == self.leap.next && ended {
+                    next = self.parkour_end_check(world);
+                }
+                let unit = self.leap.unit;
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                if unit == UNEVEN_CLIFF_UNITS[2] && frame >= 20.0 && next.is_none() && (ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded) {
+                    // From `0xA0`'s frame 20: Landing (50; slot 6 `0x00BB23E0` the same).
+                    if !self.vault.collide {
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                    }
+                    next = Some(Act::Land);
+                }
+                if unit == UNEVEN_CLIFF_UNITS[2] && frame <= 5.0 && self.leap.thickness > 0.35 {
+                    // A parkour ahead in `0xA0`'s first 5 frames: run on from here.
+                    if let Some(kind) = self.parkour_kind(pad) {
+                        if kind != 0xC {
+                            self.leap.at = frame;
+                            self.leap.run_on = true;
+                            self.leap.found = true;
+                        }
+                    }
+                }
+                if matches!(unit, 0xA0 | 0xA1) {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                    }
+                    if self.leap.run_on && next.is_none() {
+                        self.leap.unit = UNEVEN_CLIFF_UNITS[4];
+                        self.leap.next = UNEVEN_CLIFF_UNITS[4];
+                        let at = self.leap.at;
+                        self.play_vault_unit(UNEVEN_CLIFF_UNITS[4], Vec3::ONE, at);
+                    }
+                }
+                let unit = self.leap.unit;
+                let frame = self.player.frame();
+                let early = matches!(unit, 0x9E | 0x9F) || (matches!(unit, 0xA0 | 0xA1) && frame <= 5.0);
+                if early {
+                    // `+0x38`: the stick released, or a parkour ahead.
+                    self.leap.run_on = !moving || self.leap.found;
+                }
+                if next.is_none() && (!matches!(unit, 0x9E | 0x9F) || frame <= 5.0) && self.wall_request(pad, world) {
+                    // The wall state took over.
+                } else if let Some(a) = next {
+                    let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                    self.enter(a, pad, cam_yaw);
+                }
+            }
+            Act::CatLeap => {
+                // Execute (`0x00BDD2F0`): the wall request (100) every frame;
+                // in the air unit the turn (ninja-run rate / angle, the
+                // rotation threshold), the flight (cos, sin)(50°) · 17 · t in
+                // Raiden's frame under the proxy's gravity; may land once
+                // descending after 1/30 s. (Its FreeFall below the start
+                // height is tied to `0x5E`'s end, a jump unit, so never here.)
+                if self.wall_request(pad, world) {
+                    // The wall state took over.
+                } else {
+                    self.air_vel = Vec3::ZERO;
+                    if self.leap.air {
+                        if let Some(t) = target_yaw {
+                            self.yaw = turn_toward(self.yaw, t, k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians());
+                        }
+                        let t = self.leap.t;
+                        let x = self.leap.angle.cos() * self.leap.speed * t;
+                        let y = self.leap.angle.sin() * self.leap.speed * t;
+                        self.leap.step = Vec3::new(0.0, y - self.leap.y, x - self.leap.x);
+                        self.leap.x = x;
+                        self.leap.y = y;
+                        if t > 1.0 / 30.0 && self.body.vel_y < 0.0 {
+                            self.leap.may_land = true;
+                        }
+                        self.leap.t += dt;
+                    }
+                    // Post (`0x00BA97C0`): `0xCA` → `0xCB` → the air unit `0xCC`
+                    // (root flag 0x80); may land: the stick yaw, ground within
+                    // 0.36 m or grounded → Landing (100).
+                    let ended = self.player.finished();
+                    if self.leap.unit == CAT_LEAP_UNITS[0] && ended {
+                        self.leap.unit = CAT_LEAP_UNITS[1];
+                        self.play_vault_unit(CAT_LEAP_UNITS[1], Vec3::ONE, 0.0);
+                    } else if self.leap.unit == CAT_LEAP_UNITS[1] && ended && !self.leap.air {
+                        self.leap.air = true;
+                        self.leap.unit = CAT_LEAP_UNITS[2];
+                        self.play_vault_unit(CAT_LEAP_UNITS[2], Vec3::ONE, 0.0);
+                        self.root_off = true;
+                    }
+                    if self.leap.may_land {
+                        let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                        if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
+                }
+            }
+            Act::WallPop => {
+                // Execute (`0x00BE1450`): velocities 0, the stick yaw (the
+                // turn with the parameters in force is not ported). Post
+                // (`0x00BCD000`): the unit's end → the end check; past
+                // frame 35 ground within 0.36 m or grounded → Landing (100,
+                // after it).
+                self.air_vel = Vec3::ZERO;
+                let mut next = None;
+                if self.player.finished() {
+                    next = self.parkour_end_check(world);
+                }
+                if self.player.frame() >= 35.0 {
+                    let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                    if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                        if !self.vault.collide {
+                            self.vault.collide = true;
+                            self.body.pos = physics::depenetrate(world, self.body.pos);
+                        }
+                        next = Some(Act::Land);
+                    }
+                }
+                if let Some(a) = next {
+                    let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                    self.enter(a, pad, cam_yaw);
+                }
+            }
+            Act::WallGrab { over } => {
+                // Execute (`0x00BE1300` / `0x00BE11B0`): velocities 0; a gap
+                // jump in range marks `+0x3C`; during the first unit and
+                // `0xC6`'s frames 0..21 `+0x34` = stick released or `+0x3C`.
+                self.air_vel = Vec3::ZERO;
+                if self.analysis.short_cliff.in_range || self.analysis.long_cliff.in_range {
+                    self.wall.gap = true;
+                }
+                let first = if over { WALL_GRAB_UNITS[0] } else { WALL_GRAB_UNITS[1] };
+                let frame = self.player.frame();
+                if self.wall.unit == first || (self.wall.unit == WALL_GRAB_UNITS[2] && frame <= 21.0) {
+                    self.wall.let_go = !moving || self.wall.gap;
+                }
+                // Post (`0x00BCCEE0` / `0x00BCCDC0`): the first unit's end →
+                // `0xC6` when not let go and `+0x38` (never set: `0xC7` in
+                // practice), else `0xC7`.
+                let ended = self.player.finished();
+                if self.wall.unit == first && ended {
+                    self.wall.unit = WALL_GRAB_UNITS[3];
+                    self.play_id(WALL_GRAB_UNITS[3], 0.0);
+                } else if matches!(self.wall.unit, 0xC6 | 0xC7) && ended {
+                    // The execute's wall request (100), then the post's end
+                    // check (100, later: it wins when it asks).
+                    let wall = self.wall_candidate(pad, world);
+                    if let Some(kind) = wall {
+                        self.wall_pre_move(kind, world);
+                    }
+                    match self.parkour_end_check(world) {
+                        Some(a) => {
+                            let a = if let Act::Fall { .. } = a { Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) } } else { a };
+                            self.enter(a, pad, cam_yaw);
+                        }
+                        None => {
+                            if let Some(kind) = wall {
+                                self.start_wall(kind);
+                            }
+                        }
+                    }
+                }
+            }
+            Act::Sliding => {
+                // `SlidingStatePl0010` execute (`0x00BB1870`): the stick yaw
+                // every frame, the turn at `kTurnRateForSliding` /
+                // `kTurnMaxAngleForSliding` degrees.
+                if target_yaw.is_some() {
+                    self.surf.target = target_yaw;
+                }
+                if let Some(t) = self.surf.target {
+                    self.yaw = turn_toward(self.yaw, t, k.freerun("kTurnRateForSliding", 0.1), k.freerun("kTurnMaxAngleForSliding", 0.04).to_radians(), 0.0);
+                }
+                // The post (`0x00BCC900`).
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                let near = self.body.grounded || ground.is_some_and(|d| d < k.need_height_free_fall);
+                let mut left = false;
+                if self.surf.unit == SLIDING_UNITS[0] && self.player.finished() {
+                    self.surf.unit = SLIDING_UNITS[1];
+                    self.play_id(SLIDING_UNITS[1], 2.0);
+                    self.surf.sliding = true;
+                }
+                if matches!(self.surf.unit, 0x2E | 0x2F) && self.player.finished() {
+                    if near {
+                        self.dash_or_idle(pad, cam_yaw);
+                    } else {
+                        self.enter(Act::Fall { ninja: moving && pad.held(action::NINJA_RUN) }, pad, cam_yaw);
+                    }
+                    left = true;
+                }
+                if !left && self.surf.sliding && self.analysis.slide_room {
+                    // Out from under: the end, `0x2F` airborne (`0x00B7E4F0`),
+                    // else `0x2E` (a request of the unit already playing
+                    // does not restart it, *inferred*), and a parkour ahead
+                    // (100).
+                    let end = if near { SLIDING_UNITS[2] } else { SLIDING_UNITS[3] };
+                    if self.surf.unit != end {
+                        self.surf.unit = end;
+                        self.play_id(end, 2.0);
+                    }
+                    if let Some(kind) = self.parkour_after(pad, freerun::kind::SLIDING) {
+                        self.start_over_jump(kind);
+                    }
+                }
+            }
+            Act::Vault => {
+                // Both execute: the turn toward the stick at
+                // `kParkourInterpolateTurnRate` / `MaxAngle` (`+0x4180` /
+                // `+0x417C`, no threshold; `0x00B8AF00` only with the stick
+                // past `kLowerLimitOfWalk`).
+                if let Some(t) = target_yaw {
+                    self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
+                }
+                let frame = self.player.cur.as_ref().map_or(0.0, |t| t.frame);
+                let run_held = moving && pad.held(action::NINJA_RUN);
+                let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
+                let free_fall = !self.body.grounded && ground.is_none_or(|d| d >= k.need_height_free_fall);
+                // `0x00BDF6E0`: the wall request (100) every frame with no
+                // request pending (and at `0xAB` frame 20).
+                let walled = self.vault.middle && self.wall_request(pad, world);
+                if walled {
+                    // The wall state took over.
+                } else if !self.vault.middle {
+                    // `0x00BDF470`: the proxy collides again from frame 10;
+                    // `0x00BCADE0` at the unit's end: FreeFall (100) without
+                    // ground within `kNeedHeightFreeFall`, else the ninja run
+                    // or Idle (`0x00BB8D00`, 50).
+                    if frame >= 10.0 && !self.vault.collide {
+                        // (The proxy resolves its penetration when it is
+                        // back: `depenetrate` stands in.)
+                        self.vault.collide = true;
+                        self.body.pos = physics::depenetrate(world, self.body.pos);
+                    }
+                    if self.player.finished() {
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if run_held {
+                            self.enter(Act::NinjaRun, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Idle, pad, cam_yaw);
+                        }
+                    }
+                } else {
+                    // `0x00BDF6E0`.
+                    let v = self.vault;
+                    if v.unit == anim::MIDDLE_JUMP_OFF && self.player.finished() {
+                        self.vault.unit = anim::MIDDLE_JUMP_OVER;
+                        self.play_vault_unit(anim::MIDDLE_JUMP_OVER, Vec3::new(1.0, v.height_scale, 1.0), 0.0);
+                    } else if v.unit == anim::MIDDLE_JUMP_OVER && self.player.finished() {
+                        self.vault.last = true;
+                        let next = if v.run_on { anim::MIDDLE_JUMP_RUN } else { v.next_unit() };
+                        self.vault.unit = next;
+                        self.play_vault_unit(next, Vec3::ONE, 0.0);
+                    }
+                    let v = self.vault;
+                    let down = v.last && v.unit == anim::MIDDLE_JUMP_DOWN;
+                    if down && frame <= 5.0 && v.thickness > 0.35 {
+                        // A parkour ahead within its first 5 frames: run on
+                        // at this frame (`0x00B8B610` ≠ 0 / `0xC`).
+                        if self.moving(pad) && pad.held(action::NINJA_RUN) && !matches!(self.analysis.kind(), freerun::kind::NONE) {
+                            self.vault.switch_frame = frame;
+                            self.vault.run_on = true;
+                            self.vault.found = true;
+                        }
+                    }
+                    if v.last && matches!(v.unit, anim::MIDDLE_JUMP_DOWN | anim::MIDDLE_JUMP_ONTO) && self.vault.run_on {
+                        self.vault.unit = anim::MIDDLE_JUMP_RUN;
+                        let at = self.vault.switch_frame;
+                        self.play_vault_unit(anim::MIDDLE_JUMP_RUN, Vec3::ONE, at);
+                    }
+                    let early = !v.last || frame <= 5.0;
+                    if early && self.vault.unit != anim::MIDDLE_JUMP_RUN {
+                        self.vault.run_on = self.moving(pad) || self.vault.found;
+                    }
+                    // `0x00BCB0F0` / `0x00BACA50`: the last unit's end →
+                    // FreeFall as above, else Landing when the ground is
+                    // within 0.36 m or the proxy stands.
+                    if self.vault.last && self.player.finished() {
+                        self.vault.ended = true;
+                        self.vault.collide = true;
+                        if free_fall {
+                            self.enter(Act::Fall { ninja: run_held }, pad, cam_yaw);
+                        } else if ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
+                            self.enter(Act::Land, pad, cam_yaw);
+                        }
+                    }
+                }
+            }
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } if self.blade_wanted => {
+                // The jump / fall inputs (`0x00BBF3B0` / `0x00BC02D0`): Blade
+                // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
+                self.enter(Act::Blade, pad, cam_yaw);
+            }
+            // The aerial attacks (`0x00B86B00(1, 1, 1)`): from the jump past
+            // step 2 when not rising and more than 7 frames in the air
+            // (`+0x940` / `+0x928`), from the fall any time.
+            Act::Jump { ninja: false } | Act::Fall { ninja: false }
+                if (self.act == (Act::Fall { ninja: false }) || (!self.no_air_attacks && self.air.step >= 3 && !self.air.rising && self.air.air_time > 7.0))
+                    && self.air_attack_choice(pad, true, false, true).is_some() =>
+            {
+                if let Some(a) = self.air_attack_choice(pad, true, false, true) {
+                    self.start_air_attack(a, false, pad, cam_yaw);
+                }
+            }
+            Act::AirAttack { action: a } => {
+                // The behaviours `0x00B99330` / `0x00B99680` and their inputs
+                // `0x00B8D240` / `0x00B8D2F0`.
+                let r = self.slow.player_rate();
+                let (f0, _) = self.player.flags();
+                let frame = self.player.cur.as_ref().map_or(0.0, |t| t.frame);
+                if a == 0x5B {
+                    let dxz = AIR_LIGHT_DAMP_XZ.powf(r as f64) as f32;
+                    let dy = AIR_LIGHT_DAMP_Y.powf(r as f64) as f32;
+                    self.air.vel.x *= dxz;
+                    self.air.vel.z *= dxz;
+                    self.air.vel.y *= dy;
+                    if f0 & FLAG0_AIR_SINK != 0 {
+                        self.air.vel.y -= AIR_ATTACK_SINK * r;
+                    }
+                    self.air.lift_step = self.air_attack.lift * r;
+                    self.air_attack.lift = self.air_attack.lift * dy - AIR_LIGHT_LIFT_FALL * r;
+                } else {
+                    if frame < AIR_STRONG_HOLD_FRAMES {
+                        self.air.vel.y += AIR_STRONG_HOLD * r;
+                    }
+                    if f0 & FLAG0_AIR_SINK != 0 {
+                        self.air.vel.y -= AIR_ATTACK_SINK;
+                    }
+                }
+                // The turn: homing `0x00B8CED0(4, 0.8, 0.08, 0.08)` for the
+                // light, `(4, 1.5, 0.1, 0.3)` for the strong.
+                let h = if a == 0x5B { (4.0, 0.8, 0.08, 0.08) } else { (4.0, 1.5, 0.1, 0.3) };
+                if a != 0x5D {
+                    self.air_attack_turn(pad, target_yaw, h);
+                }
+                // `0x00B8D2F0`: a blow of the strong landed (`+0x27C0`) →
+                // vertical velocity 0.3.
+                if a == 0x5C && self.attack_hit {
+                    self.air.vel.y = 0.3;
+                }
+                if a == 0x5D {
+                    // `0x00B99960`: the dive. Rising (steps 0 / 1) and its
+                    // loop (3): horizontal × 0.97, vertical × 0.994; outside
+                    // `Flag0` bit 18 the homing's vertical part − 0.1 r;
+                    // inside it vertical − 0.005 and the homing
+                    // `(4, 1.5, 0.1, 0.3)`; the start's end → the loop
+                    // `2421`; the loop's landing → `2422`, its end → idle.
+                    let st = self.air_attack.step;
+                    if st <= 3 {
+                        self.air.vel.x *= 0.97;
+                        self.air.vel.z *= 0.97;
+                        self.air.vel.y *= 0.994;
+                        if f0 & FLAG0_AIR_SINK == 0 || st == 3 {
+                            self.homing.y -= 0.1 * r;
+                        } else {
+                            self.air.vel.y -= 0.005;
+                            self.air_attack_turn(pad, target_yaw, (4.0, 1.5, 0.1, 0.3));
+                        }
+                    }
+                    if st <= 1 && self.player.finished() {
+                        self.air_attack.step = 3;
+                        self.play_id_fade(AIR_DIVE_UNITS[1], 2.0);
+                    } else if st == 5 && self.player.finished() {
+                        self.enter(Act::Idle, pad, cam_yaw);
+                    }
+                    if st == 5 {
+                        // The landing's input (`0x00C09520`): ground moves
+                        // at its move-cancel window.
+                        let (f0b, _) = self.player.flags();
+                        if let Some(next) = self.ground_choice(pad).filter(|n| !matches!(n, Act::Walk | Act::Run) || f0b & flag0::MOVE_CANCEL != 0) {
+                            self.enter(next, pad, cam_yaw);
+                        }
+                    }
+                }
+                if self.blade_wanted {
+                    self.enter(Act::Blade, pad, cam_yaw);
+                } else if a != 0x5D && f0 & flag0::COMBO != 0 {
+                    // In the combo window `0x00B86B00(1, 0, 1)` (the light
+                    // goes on) / `(1, 1, 1)` (the strong).
+                    let again = a == 0x5B;
+                    if let Some(next) = self.air_attack_choice(pad, true, again, true) {
+                        self.start_air_attack(next, again, pad, cam_yaw);
+                    }
+                }
+                if matches!(self.act, Act::AirAttack { action: 0x5B | 0x5C }) && self.player.finished() {
+                    // The unit's end: the fall `0xB`.
+                    self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+                }
+            }
+            Act::Jump { ninja: false } => {
+                // `0x00BBF670`: the take-off ends → the air unit `0x5F` and
+                // the rise; then every frame the rise and the steering.
+                if self.air.step == 1 && self.player.finished() {
+                    self.play_id_fade(anim::JUMP_AIR, 2.0);
+                    self.air.vel = Vec3::new(0.0, JUMP_RISE, 0.0);
+                    if let Some(d) = dir {
+                        self.air.vel += d * AIR_SPEED;
+                    }
+                    self.air.rise_left = JUMP_RISE_FRAMES;
+                    self.air.rising = true;
+                    self.air.step = 3;
+                    self.drawn = false;
+                    self.body.grounded = false;
+                }
+                if self.air.step >= 3 {
+                    self.air.air_time += 1.0;
+                    // The rise: the button released with fewer than 3 frames
+                    // left, or the frames used up, ends it.
+                    if !pad.held(action::JUMP) && self.air.rise_left < JUMP_RISE_MIN_LEFT {
+                        self.air.rising = false;
+                    }
+                    if self.air.rise_left <= 0.0 {
+                        self.air.rising = false;
+                    } else {
+                        self.air.rise_left -= 1.0;
+                        if self.air.rising && self.air.rise_left < 0.0 {
+                            self.air.rising = false;
+                            self.air.vel.y += (self.air.rise_left + 1.0) * JUMP_RISE;
+                        }
+                    }
+                    if self.air.rising {
+                        self.air.vel.y += JUMP_RISE;
+                    }
+                }
+                self.action_air_steer(dir, target_yaw);
+            }
+            Act::Fall { ninja: false } => {
+                self.action_air_steer(dir, target_yaw);
+                if self.air.vel.y <= AIR_MAX_DESCENT {
+                    self.air.vel.y = AIR_MAX_DESCENT;
+                }
+            }
+            Act::Land => {
+                // `0x00BC0630` step 1 / input `0x00C0F180`: jumps, attacks
+                // and Blade Mode any time; past the move-cancel window the
+                // stick walks (≤ 900) or runs; the run landing `0x66` runs on
+                // at its end (`+0x9A4`: the run without its start), stops
+                // when the stick drops to 250; else idle at the end. Turning
+                // toward the stick outside `Flag0` bit 11.
+                let (f0, _) = self.player.flags();
+                let len2 = pad.stick_len2();
+                if f0 & (1 << 11) == 0 {
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
+                    }
+                }
+                match self.ground_choice(pad) {
+                    Some(next) if !matches!(next, Act::Walk | Act::Run) => self.enter(next, pad, cam_yaw),
+                    Some(next) if f0 & flag0::MOVE_CANCEL != 0 => self.enter(next, pad, cam_yaw),
+                    _ if self.air.land_run && len2 <= WALK_KEEP2 => self.enter(Act::Idle, pad, cam_yaw),
+                    _ if self.player.finished() => {
+                        if self.air.land_run && len2 > WALK_KEEP2 {
+                            self.enter(Act::Run, pad, cam_yaw);
+                        } else {
+                            self.enter(Act::Idle, pad, cam_yaw);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Act::Jump { ninja } => {
+                // `JumpStatePl0010_execute` (`0x00BDEE30`).
+                self.jump.prev_y = self.body.pos.y;
+                if self.jump.phase >= 2 {
+                    self.jump.t += dt;
+                    self.steer_air(dir, pad, ninja, &k, target_yaw);
+                    if !self.jump.air_started {
+                        // First air frame: the proxy's velocity is cleared
+                        // (`0x008E0BE0`), the window set.
+                        self.jump.air_started = true;
+                        self.body.vel_y = 0.0;
+                        self.jump.comp = 0.0;
+                        self.jump.window = (JUMP_WINDOW_FROM - self.jump.t).clamp(0.0, JUMP_WINDOW_MAX);
+                        if !self.jump.descending {
+                            self.jump.rising = true;
+                        }
+                    }
+                    self.jump.window -= dt;
+                    if self.jump.window >= 0.0 && !self.jump.descending {
+                        // `-(dt · g · dt)` along Raiden's up (`0x00A8BAC0`);
+                        // the proxy's gravity `+0xF4` is negative.
+                        let g = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
+                        self.jump.comp += g * dt * dt;
+                    }
+                } else {
+                    // The turn constants are set every frame (`+0x168` /
+                    // `+0x16C`°, no threshold), the take-off included.
+                    if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), 0.0);
+                    }
+                }
+                if self.jump.descending {
+                    jump_request = self.jump_landing(world, false);
+                }
+            }
+            Act::Fall { ninja } => {
+                if let Some(id) = self.fall_pending {
+                    if self.player.finished() {
+                        self.fall_pending = None;
+                        self.play_id_fade(id, FALL_BLEND);
+                    }
+                }
+                self.steer_air(dir, pad, ninja, &k, target_yaw);
+            }
+            Act::Attack { chain, .. } => {
+                let (f0, _) = self.player.flags();
+                let (w1, w25) = (f0 & flag0::COMBO != 0, f0 & FLAG_SPECIAL != 0);
+                let (x, y) = (self.light_buffer > 0, self.strong_buffer > 0);
+                // Homing in the bit-5 window (the behaviours' state 1): toward
+                // the target (`0x00B7B270(0.3, .., 8°)`), else the stick
+                // (`vtable +0x308(0.3, 0.1°, 16°)`).
+                if f0 & FLAG_HOMING != 0 && chain == Chain::Duel {
+                    // `0x00B9BFD0` step 1: toward the target (`0x00B7B270(0.05,
+                    // 0.01°, 2°)`), else the stick past 300 (`vtable +0x308(0.05,
+                    // 0.1°, 2°)`).
+                    if let Some(t) = self.target_yaw(f32::MAX) {
+                        self.yaw = turn_toward(self.yaw, t, 0.05, 0.034_906_585, 0.000_174_532_92);
+                    } else if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, 0.05, 0.034_906_585, 0.001_745_329_2);
+                    }
+                } else if f0 & FLAG_HOMING != 0 && chain == Chain::Directional {
+                    // `0x00B9A3D0`: `vtable +0x308(0.3, 0.01°, 10°, offset)`
+                    // toward the target with the side's offset.
+                    if let Some(t) = self.target_yaw(f32::MAX) {
+                        let goal = wrap_angle(t + super::super::combo::DIRECTIONAL_OFFSET[self.dir_side]);
+                        self.yaw = turn_toward(self.yaw, goal, 0.3, 0.174_533, 0.000_174_533);
+                    }
+                } else if f0 & FLAG_HOMING != 0 {
+                    if let Some(t) = self.target_yaw(6.0) {
+                        self.yaw = turn_toward(self.yaw, t, 0.3, 0.139_626, 0.0);
+                    } else if let Some(t) = target_yaw {
+                        self.yaw = turn_toward(self.yaw, t, 0.3, 0.279_253, 0.001_745_33);
+                    }
+                }
+                let parry = self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad);
+                let next = if parry || (self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0) {
+                    None
+                } else {
+                    self.attack_transition(chain, w1, w25, x, y)
+                };
+                if chain == Chain::Rush {
+                    self.rush_tick(pad);
+                }
+                if self.blade_wanted && self.body.grounded && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
+                    self.enter(Act::Blade, pad, cam_yaw);
+                } else if self.light_buffer > 0 && f0 & (flag0::COMBO | flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 && self.parry_wanted(pad) {
+                    // Parry out of an attack (`0x00B8CD60` from the attack steps).
+                    self.enter(Act::Guard, pad, cam_yaw);
+                } else if let Some(n) = next {
+                    self.enter(n, pad, cam_yaw);
+                } else if chain == Chain::Link && self.player.finished() {
+                    // `0x00B97F00` end: the pending node through `0x4F`
+                    // (blend `DAT_0163B71C`, 4 frames).
+                    if let Some(n) = self.combo_pending.take() {
+                        self.combo_node = Some(n);
+                        self.begin_attack(Chain::Light, super::super::combo::NODES[n].map, 4.0, pad, cam_yaw);
+                    } else {
+                        self.enter(Act::Idle, pad, cam_yaw);
+                    }
+                } else if chain == Chain::Rush && self.rush.0 < 2 {
+                    // The rush runs its own phases (`rush_tick`).
+                } else if self.jump_buffer > 0 && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
+                    self.enter(Act::Jump { ninja: false }, pad, cam_yaw);
+                } else if f0 & flag0::MOVE_CANCEL != 0 && moving {
+                    let next = self.ground_choice(pad).unwrap_or(Act::Idle);
+                    self.enter(next, pad, cam_yaw);
+                } else if self.player.finished() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+            Act::Blade => {
+                if self.blade.is_some() {
+                    self.blade_pre(pad, cam_yaw, &mut out);
+                }
+            }
+            Act::Guard => {
+                self.guard_frames += 1.0;
+                let (f0, _) = self.player.flags();
+                if self.player.finished() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if self.guard_frames > GUARD_FRAMES * 0.5 && f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 {
+                    if let Some(next) = self.ground_choice(pad) {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Damage => {
+                let (f0, _) = self.player.flags();
+                // `0x00B94140` (inputs `0xC9` / `0xCA`): lying (step 1) in the
+                // motion's `Flag0` bit-0 window, a run-button (`+0xE48`) or
+                // jump (`+0xE18`) press gets up at once (`0xCC`).
+                if matches!(self.damage_action, 0xC9 | 0xCA) && self.damage_phase == 1 && f0 & flag0::MOVE_CANCEL != 0 && pad.pressed(action::NINJA_RUN | action::JUMP) {
+                    self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
+                }
+                if self.reaction_tick() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if matches!(self.damage_action, 0xC5 | 0xC6 | 0xCD | 0xCE)
+                    && (f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 || self.cancel_frame_reached())
+                {
+                    // The units' own cancel windows (motion data).
+                    if let Some(next) = self.ground_choice(pad) {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Parry { .. } => {
+                let (f0, _) = self.player.flags();
+                // The parry behaviour (`0x00B96FA0`): in its bit-11 window
+                // the slow `Pl0000_startSlow(45, 1, 0.1)`.
+                if matches!(self.act, Act::Parry { .. }) && f0 & GUARD_WINDOW_FLAG0 != 0 {
+                    self.slow.start(45.0, 1.0, 0.1, false, 0.1);
+                }
+                if self.player.finished() {
+                    self.enter(Act::Idle, pad, cam_yaw);
+                } else if (f0 & (flag0::MOVE_CANCEL | flag0::ACTION_CANCEL) != 0 || self.cancel_frame_reached()) && self.act_time > 0.2 {
+                    if let Some(next) = self.ground_choice(pad) {
+                        self.enter(next, pad, cam_yaw);
+                    }
+                }
+            }
+            Act::Zandatsu => {
+                // The crush (`core_se_btl_datsu_crush` of `8550` at 3.0 s):
+                // hit points and energy back to full.
+                // The short one crushes at its `Flag0` bit-11 window
+                // (`0x00BF0530`); the jump at `8550`'s crush SE (3.0 s).
+                let crush = if self.zandatsu_short { self.player.flags().0 & (1 << 11) != 0 } else { self.player.seconds() >= 3.0 };
+                if !self.zandatsu_done && crush {
+                    self.zandatsu_done = true;
+                    out.zandatsu_crush = true;
+                    self.hp = MAX_HP;
+                    self.life = 1.0;
+                    self.energy.refill();
+                    out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
+                }
+                if self.player.finished() {
+                    if self.slow.end() {
+                        out.sounds.push((0.0, "core_se_btl_slow_out".into()));
+                    }
+                    out.sounds.push((0.0, "core_se_btl_char_datsu_out".into()));
+                    out.sounds.push((0.0, "bgm_Datsu_Exit".into()));
+                    self.enter(Act::Idle, pad, cam_yaw);
+                }
+            }
+            Act::Event | Act::MissileRun => {}
+            Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
+        }
+        if self.act == Act::Blade && self.blade.is_none() {
+            self.enter_blade(cam_yaw, &mut out);
+        }
+
+        // --- Motion step: root motion, sounds ---
+        // Raiden's motions run at the player's rate during a slow.
+        let rate = match self.act {
+            Act::Blade => self.slow.player_rate(),
+            Act::Event | Act::MissileRun => self.slow.player_rate() * self.event_rate,
+            // The cliff units' playback rate (`0x00A96030`).
+            Act::Cliff { .. } => self.cliff.rate,
+            // `0x00A96030` on the uneven cliff's jump.
+            Act::UnevenCliff if self.leap.unit == UNEVEN_CLIFF_UNITS[1] => self.leap.rate,
+            _ => 1.0,
+        };
+        let frame_before = self.player.frame();
+        // *Inferred*: the parkour units' root motion is scaled to land on
+        // the analysed spot, so a cross-fade must not eat into it: their
+        // root follows the incoming unit alone.
+        self.player.blend_root = !matches!(self.act, Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap);
+        let root: RootDelta = self.player.step(rate, &mut out.sounds);
+        if self.act == Act::Blade {
+            self.blade_post(frame_before, &mut out);
+        }
+        self.foot_effects(pad, frame_before);
+        if let Act::Jump { ninja } = self.act {
+            self.jump_post_motion(ninja, pad, &k);
+        }
+        out.sword_active = self.player.sword_active();
+        self.yaw = wrap_angle(self.yaw + root.yaw);
+        let rot = Quat::from_rotation_y(self.yaw);
+        let mut delta = rot * root.translation;
+        if self.root_off {
+            delta = Vec3::ZERO;
+        }
+        if self.act == Act::Blade {
+            if let Some(b) = self.blade.as_mut() {
+                delta += std::mem::take(&mut b.move_delta);
+            }
+        }
+
+        // --- Physics ---
+        let gravity = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
+        let before = self.body.pos;
+        match self.act {
+            // Placed by the boss module (the partner's locator / the missile).
+            Act::Event | Act::MissileRun => {}
+            // Moved by its own step (`tower_run`).
+            Act::TowerRun => {}
+            Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
+                // The knock-flying velocity (m a frame) through the proxy
+                // with its gravity (*inferred*: the exe's integration of
+                // `+0x890` for these actions was not traced; `0xD3` sets its
+                // own fall, so no gravity there).
+                if self.damage_action == 0xD3 {
+                    self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, 0.0);
+                } else {
+                    if self.knock_vel.y != 0.0 {
+                        self.body.vel_y = self.knock_vel.y * FRAMES_PER_SECOND;
+                        self.knock_vel.y = 0.0;
+                    }
+                    physics::move_body(world, &mut self.body, Vec3::new(self.knock_vel.x, 0.0, self.knock_vel.z), dt, gravity);
+                }
+            }
+            // Held on a boss part by the boss module (`ZangekiOnParts`'s
+            // free cut): no physics.
+            _ if self.pinned => {
+                self.body.vel_y = 0.0;
+                self.body.grounded = true;
+            }
+            Act::HighJump { .. } if !self.vault.collide => {
+                // The take-off's root motion and the flight (`vtable +0x70`)
+                // through the proxy with its gravity off (`+0x104` = 1: no
+                // `g·dt²`, still colliding, `0x008E9360`).
+                let step = std::mem::take(&mut self.high.step);
+                physics::move_free(world, &mut self.body, delta + rot * step);
+                self.body.vel_y = step.y / dt;
+                self.body.grounded = false;
+                self.high.step = step;
+            }
+            Act::CatLeap => {
+                // The proxy with the flight's displacement and its gravity.
+                let step = std::mem::take(&mut self.leap.step);
+                if step.y > 0.0 {
+                    self.body.grounded = false;
+                }
+                physics::move_body(world, &mut self.body, delta + rot * step, dt, gravity);
+            }
+            Act::Vault | Act::Cliff { .. } | Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff if !self.vault.collide => {
+                // The motion carries the body over the obstacle through the
+                // proxy with its gravity off (`+0x764` `+0x104` = 1, which the
+                // update `0x008E9360` reads as "no gravity"; it still
+                // collides).
+                physics::move_free(world, &mut self.body, delta);
+                if self.act == Act::DiveRoll {
+                    self.surf.last_vel = delta / dt;
+                }
+            }
+            Act::DiveRoll if self.surf.unit == DIVE_ROLL_UNITS[1] => {
+                // The fall: the proxy with the state's horizontal velocity.
+                delta.y = 0.0;
+                let r = physics::move_body(world, &mut self.body, delta + self.air_vel * dt, dt, gravity);
+                if r.wall != Vec3::ZERO {
+                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
+                }
+            }
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff => {
+                // The proxy again: the root motion (its lift included) and
+                // the proxy's gravity (*inferred*: how the exe's proxy
+                // integrates a root motion's vertical part was not traced).
+                physics::move_body(world, &mut self.body, delta, dt, gravity);
+            }
+            Act::Blade if self.blade.as_ref().is_some_and(|b| b.air) => {
+                // Aerial Blade Mode: `Pl0000`'s integrator at Raiden's time
+                // rate (`+0x910`), the proxy, the landing test (`0x00BBB500`).
+                let rate = self.slow.player_rate();
+                let v = &mut self.air.vel;
+                if v.y > 0.0 {
+                    v.y = (v.y - AIR_FALL * rate).max(0.0);
+                } else {
+                    v.y = (v.y - AIR_FALL * rate) * AIR_DAMP.powf(rate);
+                }
+                self.body.grounded = false;
+                self.body.vel_y = self.air.vel.y / dt;
+                let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z) * rate;
+                let r = physics::move_body(world, &mut self.body, mv, dt * rate, gravity);
+                let landed = self.air.vel.y <= 0.0 && (r.landed || self.body.grounded);
+                if let Some(b) = self.blade.as_mut() {
+                    b.landed = landed;
+                }
+                if landed {
+                    self.air.vel = Vec3::new(0.0, -0.01, 0.0);
+                }
+            }
+            Act::Jump { ninja: false } | Act::Fall { ninja: false } | Act::AirAttack { .. } => {
+                // The aerial attacks add the light's lift to the position
+                // (`+0x54`) first.
+                self.body.pos.y += std::mem::take(&mut self.air.lift_step);
+                // `0x00ABB300`: the homing displacement, then × 0.7^r.
+                let hr = self.slow.player_rate();
+                delta += self.homing * hr;
+                self.homing *= 0.7f32.powf(hr);
+                // The integrator `0x00B7ADE0` (rising: −0.01 a frame, the
+                // apex at 0; falling: −0.01 then × 0.999) and the proxy:
+                // its velocity is the work's, plus its own gravity this
+                // frame (`0x008E9360`), plus the motion's root displacement.
+                let v = &mut self.air.vel;
+                if v.y > 0.0 {
+                    v.y -= AIR_FALL;
+                    if v.y < 0.0 {
+                        v.y = 0.0;
+                    }
+                } else {
+                    v.y = (v.y - AIR_FALL) * AIR_DAMP;
+                }
+                if self.air.step <= 1 && self.act == (Act::Jump { ninja: false }) {
+                    // The take-off stands.
+                    self.air.vel.y = 0.0;
+                    delta.y = 0.0;
+                    let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z);
+                    physics::move_body(world, &mut self.body, mv, dt, gravity);
+                } else {
+                    if self.air.vel.y > 0.0 {
+                        self.body.grounded = false;
+                    }
+                    self.body.vel_y = self.air.vel.y / dt;
+                    let mv = delta + Vec3::new(self.air.vel.x, 0.0, self.air.vel.z);
+                    let r = physics::move_body(world, &mut self.body, mv, dt, gravity);
+                    if r.wall != Vec3::ZERO {
+                        let w = r.wall;
+                        self.air.vel -= w * self.air.vel.dot(w).min(0.0);
+                    }
+                    // The landing test (`0x00B86EA0`, the inputs `0x00BBF3B0`
+                    // past step 2 when not rising / `0x00BC02D0`).
+                    let can = if self.act == (Act::Jump { ninja: false }) { self.air.step > 2 && !self.air.rising } else { true };
+                    let dive = self.act == (Act::AirAttack { action: 0x5D });
+                    if dive && self.air_attack.step == 3 && (r.landed || self.body.grounded) {
+                        // `0x00C09520` step 3: the landing test → `2422`.
+                        self.air.vel = Vec3::ZERO;
+                        self.homing = Vec3::ZERO;
+                        self.air_attack.step = 5;
+                        self.play_id_fade(AIR_DIVE_UNITS[2], 2.0);
+                    } else if !dive && can && self.air.vel.y <= 0.0 && (r.landed || self.body.grounded) {
+                        self.air.land_speed = self.air.vel.y;
+                        self.air.vel = Vec3::new(0.0, -0.01, 0.0);
+                        jump_request = Some(Act::Land);
+                    }
+                }
+                if self.body.grounded {
+                    self.air.vel.x *= GROUND_FRICTION;
+                    self.air.vel.z *= GROUND_FRICTION;
+                }
+            }
+            Act::Jump { .. } if self.jump.phase <= 1 => {
+                // The take-off stands on the ground.
+                delta.y = 0.0;
+                physics::move_body(world, &mut self.body, delta, dt, gravity);
+            }
+            Act::Jump { .. } => {
+                // The air motion's root translation (its rise) plus the
+                // state's displacement (`Pl0000` vtable +0x70 → the motion
+                // root accumulator, `0x00A7CEC0`): the horizontal jump
+                // velocity and the gravity compensation.
+                if self.jump.rising {
+                    delta.y += self.jump.comp;
+                }
+                let air = Vec3::new(delta.x, delta.y, delta.z) + self.air_vel * dt;
+                // The proxy leaves its support as soon as it is displaced
+                // upward (our snap would hold it to the ground).
+                if air.y > 0.0 {
+                    self.body.grounded = false;
+                }
+                let r = physics::move_body(world, &mut self.body, air, dt, gravity);
+                if std::env::var_os("MGRR_JUMP_LOG").is_some() {
+                    eprintln!("jump phase {} frame {:.1} root_y {:.4} comp {:.4} vel_y {:.3} y {:.3} desc {} grounded {}", self.jump.phase, self.player.frame(), delta.y, self.jump.comp, self.body.vel_y, self.body.pos.y, self.jump.descending, self.body.grounded);
+                }
+                if r.wall != Vec3::ZERO {
+                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
+                }
+                // The ground check (`0x00BABBC0`).
+                if self.jump.prev_y - self.body.pos.y > 0.001 {
+                    self.jump.descending = true;
+                }
+                if self.jump.motion_ended {
+                    if let Some(next) = self.jump_landing(world, true) {
+                        jump_request = Some(next);
+                    }
+                }
+            }
+            Act::Fall { .. } => {
+                delta.y = 0.0;
+                let air = Vec3::new(delta.x, 0.0, delta.z) + self.air_vel * dt;
+                let r = physics::move_body(world, &mut self.body, air, dt, gravity);
+                if r.wall != Vec3::ZERO {
+                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
+                }
+                if r.landed || self.body.grounded {
+                    self.enter(Act::Land, pad, cam_yaw);
+                }
+            }
+            _ => {
+                delta.y = 0.0;
+                physics::move_body(world, &mut self.body, delta, dt, gravity);
+                if self.body.grounded {
+                    self.air.off_ground = 0.0;
+                } else {
+                    self.air.off_ground += 1.0;
+                }
+                if !self.body.grounded && self.act != Act::Damage {
+                    if self.act.freerun() {
+                        // The free-run states (`0x00BCC... ground checks`):
+                        // FreeFall when the ground is far enough.
+                        let near = physics::ground_distance(world, self.body.pos, k.need_height_free_fall).is_some();
+                        if !near {
+                            self.enter(Act::Fall { ninja: true }, pad, cam_yaw);
+                        }
+                    } else if self.air.off_ground > OFF_GROUND_FALL_FRAMES {
+                        // The actions' input handlers: the fall action `0xB`
+                        // after 20 frames off the ground.
+                        self.air.vel.y = self.body.vel_y * dt;
+                        self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
+                    }
+                }
+            }
+        }
+        if let (Some(next), Act::Jump { .. } | Act::Fall { ninja: false } | Act::AirAttack { .. }) = (jump_request, self.act) {
+            self.enter(next, pad, cam_yaw);
+        }
+        let moved = self.body.pos - before;
+        self.ground_vel = Vec3::new(moved.x, 0.0, moved.z) / dt;
+        // `Pl0000_updateSlow` (`0x00BC27A0`), after the states (which re-arm
+        // the slow before it runs out).
+        match self.slow.tick(1.0) {
+            Some(true) => out.sounds.push((1.0, "core_se_btl_slow_in".into())),
+            Some(false) => out.sounds.push((1.0, "core_se_btl_slow_out".into())),
+            None => {}
+        }
+        out.fx = std::mem::take(&mut self.fx);
+        out.fx_stops = std::mem::take(&mut self.fx_stops);
+        out
+    }
+}

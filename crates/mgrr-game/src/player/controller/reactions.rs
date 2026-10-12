@@ -1,0 +1,416 @@
+use super::*;
+
+impl Controller {
+    /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
+    /// parried in the stance's window, else damage and a hit reaction.
+    /// `from` = the attacker's position, `damage` in hit points.
+    pub fn on_enemy_hit(&mut self, from: Vec3, damage: i32, spec: impl Into<super::super::damage::HitSpec>) -> (HitResult, Vec<(f32, String)>) {
+        let spec = spec.into();
+        let level = spec.level;
+        let mut sounds = Vec::new();
+        // Dead (`0xDA` playing): nothing more lands (*inferred*).
+        if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 || self.hp <= 0 {
+            return (HitResult::Ignored, sounds);
+        }
+        let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
+        let yaw_to = to.x.atan2(to.z);
+        let (f0, f1) = self.player.flags();
+        if self.act == Act::Guard && self.guard_frames <= GUARD_FRAMES && f0 & GUARD_WINDOW_FLAG0 != 0 {
+            let perfect = f1 & perfect_parry_flag1(self.difficulty) != 0;
+            self.set(Act::Parry { perfect });
+            self.yaw = yaw_to;
+            self.drawn = true;
+            self.invincible = HIT_INVINCIBLE;
+            // The parry's hit stop (`0x00B7AB80(15, 0.1)` in the hit check).
+            self.slow.hit_stop(15.0, 0.1);
+            if perfect {
+                self.play_id(anim::PARRY_COUNTER, 2.0);
+            } else {
+                self.parry_side += 1;
+                self.play_id(anim::PARRY[self.parry_side % 2], 2.0);
+            }
+            sounds.push((0.0, "core_se_grd_sword".into()));
+            return (if perfect { HitResult::PerfectParry } else { HitResult::Parried }, sounds);
+        }
+        // The damage handler (`0x00C04430`, `player::damage`): hit points
+        // (`vtable +0x30C`), then the reaction from the hit level.
+        use super::super::damage::{self as dmg, HitIn};
+        let forced = std::mem::take(&mut self.forced_knockback);
+        self.hp = (self.hp - damage).max(if forced { 1 } else { 0 });
+        if self.undying && self.hp == 0 {
+            self.hp = 1;
+            self.lethal_hit = true;
+        }
+        self.life = self.hp as f32 / MAX_HP as f32;
+        sounds.push((0.0, "core_se_dmg_slash".into()));
+        // `+0x30`: the attack's direction, from the attacker to Raiden.
+        let dir = wrap_angle(yaw_to + std::f32::consts::PI);
+        let armor = f0 & (1 << 8) != 0;
+        let airborne = self.act.airborne() || (self.act == Act::Damage && matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3 | 0xD5 | 0xD6));
+        let mut r = self.damage.react(HitIn { level, dir, damage, f8c: spec.f8c, f90: spec.f90 }, armor, airborne, &mut self.rng);
+        if forced {
+            // `0x004213B0` → `FUN_00BF54E0(0xC9)`: the knock-back.
+            r.action = Some(0xC9);
+        }
+        debug!("Raiden hit: level {level}, damage {damage}, reaction {:?}", r.action);
+        self.rumble = r.rumble;
+        if self.hp <= 0 {
+            // Out of life: the hit stop (45 frames at 0.1) and death `0xDA`.
+            self.slow.hit_stop(dmg::LOW_LIFE_STOP.0, dmg::LOW_LIFE_STOP.1);
+            self.leave_blade(&mut sounds);
+            self.start_reaction(0xDA, dir);
+            return (HitResult::Damaged, sounds);
+        }
+        // Under 30 % the first time (`0x00B7CC20`, latch `+0x3924`): the
+        // same hit stop.
+        if self.hp * 10 < MAX_HP * 3 {
+            if !self.damage.low_life {
+                self.damage.low_life = true;
+                self.slow.hit_stop(dmg::LOW_LIFE_STOP.0, dmg::LOW_LIFE_STOP.1);
+            }
+        } else {
+            self.damage.low_life = false;
+        }
+        if let Some(action) = r.action {
+            self.leave_blade(&mut sounds);
+            self.start_reaction(action, dir);
+        }
+        (HitResult::Damaged, sounds)
+    }
+
+    /// A hit reaction ends Blade Mode (*inferred*: the exe's Zangeki states
+    /// leave on the action change).
+    pub(super) fn leave_blade(&mut self, sounds: &mut Vec<(f32, String)>) {
+        if self.act == Act::Blade {
+            self.slow.end();
+            self.blade = None;
+            sounds.push((0.0, "core_se_btl_zangeki_out".into()));
+            sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+        }
+    }
+
+    /// Starts reaction action `action` (behaviours `0x00BF33A0`..): its first
+    /// unit, the invincibility it sets, the yaw toward the attacker for the
+    /// knock-backs.
+    pub(super) fn start_reaction(&mut self, action: u32, dir: f32) {
+        use super::super::damage as dmg;
+        // `+0xB74`: the sheathed variants of the side units.
+        let sheathed = !self.drawn;
+        self.set(Act::Damage);
+        self.damage_action = action;
+        self.damage_phase = 0;
+        let rel = dmg::relative(dir, self.yaw);
+        let face = |c: &mut Self| c.yaw = wrap_angle(dir + std::f32::consts::PI);
+        match action {
+            0xC5 | 0xC6 => {
+                let base = if action == 0xC5 { 0x414 } else { 0x41E };
+                self.play_id_fade(dmg::side_unit(base, rel, sheathed), 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xC9 | 0xCA => {
+                face(self);
+                self.damage_pick = self.rng.range(0, 1) as usize;
+                self.play_id_fade(dmg::KNOCK_BACK[self.damage_pick][0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xCB => {
+                face(self);
+                self.damage_pick = 0;
+                self.play_id_fade(dmg::KNOCK_DOWN[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xD0 => {
+                self.damage.weight = 0;
+                self.damage.weight_timer = 0;
+                self.play_id_fade(dmg::STAGGER[0], 0.0);
+                self.invincible = 15.0;
+            }
+            0xD5 => {
+                face(self);
+                self.play_id_fade(dmg::AIR_DOWN[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+            }
+            0xD1 => {
+                // `0x00BF4070`: `0x448`, invincible 10, turned to the attack
+                // + π, velocity (0, 0.432, 0) a frame (0.54 after a launch,
+                // `+0x3BC0`: not tracked here), up vector +Y.
+                face(self);
+                self.play_id_fade(dmg::KNOCK_FLY[0], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_FLY_UP[0], 0.0);
+                self.set_up(Vec3::Y);
+                self.body.grounded = false;
+            }
+            0xD3 => {
+                // `0x00BF4480`: `0x44B`, invincible 10, velocity (0, −0.3, 0),
+                // then −0.05 more a frame.
+                self.play_id_fade(dmg::KNOCK_FLY[2], 0.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.knock_vel = Vec3::new(0.0, dmg::KNOCK_DOWN_FALL.0, 0.0);
+                self.body.grounded = false;
+            }
+            0xD4 => {
+                // `0x00BF4570`: `0x44C` (blend 1/6 s), invincible 2.
+                self.play_id_fade(dmg::KNOCK_FLY[3], 10.0);
+                self.invincible = 2.0;
+            }
+            0xD7 => {
+                // `0x00BF4A00`: `0x44F` (blend 1/30 s), invincible 10, up +Y.
+                self.play_id_fade(dmg::AIR_DOWN_LAND, 2.0);
+                self.invincible = dmg::REACTION_INVINCIBLE;
+                self.set_up(Vec3::Y);
+            }
+            0xCC => {
+                // `0x00BC1640`: the quick get-up `0x434` (`0x435` sheathed,
+                // blend 0.1 s), invincible 15, up +Y; its end → the action.
+                let unit = if sheathed { dmg::QUICK_GET_UP[1] } else { dmg::QUICK_GET_UP[0] };
+                self.play_id_fade(unit, 6.0);
+                self.invincible = 15.0;
+                self.set_up(Vec3::Y);
+            }
+            _ => {
+                // 0xDA: death.
+                self.damage_action = 0xDA;
+                self.play_id_fade(dmg::DEATH, 2.0);
+            }
+        }
+    }
+
+    /// The duel's repel `0xF3` (`0x0041B990`): Sam's blow within the
+    /// duel's first 700 frames (`0x004213B0`) does no damage; Raiden turns
+    /// to Sam's yaw + π and plays unit `0x19F`, then idles (`+0x388`).
+    pub fn duel_repel(&mut self, sam_yaw: f32) {
+        self.set(Act::Damage);
+        self.damage_action = 0xF3;
+        self.damage_phase = 0;
+        self.yaw = wrap_angle(sam_yaw + std::f32::consts::PI);
+        self.play_id_fade(0x19F, 0.0);
+        self.invincible = super::super::damage::REACTION_INVINCIBLE;
+    }
+
+    /// Whether an enemy's grab can take Raiden now (the same states the
+    /// hit test ignores).
+    pub fn can_be_grabbed(&self) -> bool {
+        !(matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0)
+    }
+
+    /// The end of a grab by an enemy (Sam's `0x00419ED0` / `0x0041A0D0` /
+    /// `0x0041C230`): the get-up `0xCD` / `0xCE` with life left, else the
+    /// death (the exe's `0xDB`; the port's death reaction).
+    pub fn end_grab(&mut self, get_up: u32) {
+        use super::super::damage as dmg;
+        self.event_rate = 1.0;
+        if self.hp <= 0 {
+            self.start_reaction(0xDA, self.yaw);
+            return;
+        }
+        self.set(Act::Damage);
+        self.damage_action = get_up;
+        self.damage_phase = 0;
+        let sheathed = usize::from(!self.drawn);
+        self.play_id_fade(dmg::GET_UP[(get_up - 0xCD) as usize & 1][sheathed], 2.0);
+        self.invincible = dmg::REACTION_INVINCIBLE;
+    }
+
+    /// The reaction behaviours' steps: the next unit when one ends, the
+    /// get-ups, back to the normal action (`vtable +0x388(0)`) at the end.
+    /// Returns true when the reaction is over.
+    pub(super) fn reaction_tick(&mut self) -> bool {
+        use super::super::damage as dmg;
+        let sheathed = usize::from(!self.drawn);
+        let done = self.player.finished();
+        match self.damage_action {
+            0xC5 | 0xC6 | 0xCD | 0xCE | 0xF3 => done,
+            0xC9..=0xCB => {
+                if !done {
+                    return false;
+                }
+                let pick = self.damage_pick;
+                match self.damage_phase {
+                    0 => {
+                        let unit = if self.damage_action == 0xCB { dmg::KNOCK_DOWN[1] } else { dmg::KNOCK_BACK[pick][1] };
+                        self.play_id_fade(unit, 2.0);
+                        self.damage_phase = 1;
+                    }
+                    _ => {
+                        // Get-up `0xCD` (even pick) / `0xCE` (odd), blend 1/30 s.
+                        let up = if self.damage_action == 0xCB { 0 } else { pick & 1 };
+                        self.damage_action = 0xCD + up as u32;
+                        self.damage_phase = 0;
+                        self.play_id_fade(dmg::GET_UP[up][sheathed], 2.0);
+                        self.invincible = dmg::REACTION_INVINCIBLE;
+                    }
+                }
+                false
+            }
+            0xD0 => {
+                match self.damage_phase {
+                    0 if done => {
+                        // `0x444`, blend 0.1333 s, held 300 frames.
+                        self.play_id_fade(dmg::STAGGER[1], 8.0);
+                        self.damage_hold = dmg::STAGGER_HOLD;
+                        self.damage_phase = 1;
+                    }
+                    1 => {
+                        self.damage_hold -= 1.0;
+                        if self.damage_hold < 0.0 {
+                            self.play_id_fade(dmg::STAGGER[2 + sheathed], 8.0);
+                            self.damage_phase = 2;
+                        }
+                    }
+                    2 => return done,
+                    _ => {}
+                }
+                false
+            }
+            0xD5 => {
+                // `0x00BF46D0`: `0x44D`'s end (its first wrap) → `0xD6`; its
+                // input `0x00B94400`: the landing (the step `vtable +0x320`)
+                // → the quick get-up `0xCC`.
+                if self.body.grounded {
+                    self.damage.landed();
+                    self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
+                } else if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
+                    self.damage_action = 0xD6;
+                    self.play_id_fade(dmg::AIR_DOWN[1], 10.0);
+                    self.invincible = dmg::REACTION_INVINCIBLE;
+                }
+                false
+            }
+            0xD6 => {
+                // `0x00BF4950` (`0x44E`); its input `0x00B94460`: the landing
+                // → `0xD7`.
+                if self.body.grounded {
+                    self.damage.landed();
+                    self.start_reaction(0xD7, self.yaw + std::f32::consts::PI);
+                }
+                false
+            }
+            0xD7 => {
+                // `0x00BF4A00`: `0x44F` to its end (first wrap) → the get-up `0xCD`.
+                if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
+                    let sheathed = usize::from(!self.drawn);
+                    self.damage_action = 0xCD;
+                    self.damage_phase = 0;
+                    self.play_id_fade(dmg::GET_UP[0][sheathed], 2.0);
+                    self.invincible = dmg::REACTION_INVINCIBLE;
+                }
+                false
+            }
+            0xCC => done,
+            0xD1 => {
+                // `0x448`'s end → `0xD2` (`0x00BF4280`): the fall `0x449`
+                // (blend 1/6 s); the frame's push `+0x2800` (not tracked:
+                // zero) would be added to the velocity.
+                if done {
+                    self.damage_action = 0xD2;
+                    self.play_id_fade(dmg::KNOCK_FLY[1], 10.0);
+                }
+                false
+            }
+            0xD2 | 0xD3 => {
+                // `0xD3` lowers its velocity by 0.05 a frame. Their inputs
+                // (`0x00B94320` / `0x00B94380`) end them on landing (the
+                // step `vtable +0x320`): `0xD2` → the quick get-up `0xCC`,
+                // `0xD3` → `0xD4`.
+                if self.damage_action == 0xD3 {
+                    self.knock_vel.y += dmg::KNOCK_DOWN_FALL.1;
+                }
+                if self.body.grounded {
+                    self.knock_vel = Vec3::ZERO;
+                    self.damage.landed();
+                    let next = if self.damage_action == 0xD3 { 0xD4 } else { 0xCC };
+                    self.start_reaction(next, self.yaw + std::f32::consts::PI);
+                }
+                false
+            }
+            0xD4 => {
+                // `0x44C` to its end (a looping unit: its first wrap, as the
+                // exe's motion-end test `0x00A92F90`), 15 frames, then the
+                // get-up `0xCD`.
+                let wrapped = self.player.cur.as_ref().is_some_and(|t| t.loops > 0);
+                match self.damage_phase {
+                    0 if done || wrapped => {
+                        self.damage_phase = 1;
+                        self.damage_hold = dmg::KNOCK_LAND_WAIT;
+                    }
+                    1 => {
+                        self.damage_hold -= 1.0;
+                        if self.damage_hold < 0.0 {
+                            let sheathed = usize::from(!self.drawn);
+                            self.damage_action = 0xCD;
+                            self.damage_phase = 0;
+                            self.play_id_fade(dmg::GET_UP[0][sheathed], 2.0);
+                            self.invincible = dmg::REACTION_INVINCIBLE;
+                        }
+                    }
+                    _ => {}
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    /// Zandatsu (`ZangekiDatsu*`, enter `0x00BCD390`): from Blade Mode, the
+    /// grab-and-crush motion; the world nearly stops (`Pl0000_startSlow(180,
+    /// 1, 0.01)`); life and energy refill at the crush.
+    pub(super) fn enter_zandatsu(&mut self, at: Vec3, out: &mut TickOut) {
+        if self.slow.end() {
+            out.sounds.push((0.0, "core_se_btl_slow_out".into()));
+        }
+        self.blade = None;
+        self.set(Act::Zandatsu);
+        self.zandatsu_done = false;
+        let d = Vec3::new(at.x - self.body.pos.x, 0.0, at.z - self.body.pos.z);
+        if d.length() > 0.05 {
+            self.yaw = d.x.atan2(d.z);
+        }
+        // `0x00BE6620`: on the ground with the spine at most 1.8 m above
+        // the feet (`DAT_0163D2C8`) the short Zandatsu (state 0x33), else the
+        // jump (0x32, `8550`).
+        let h = at.y - self.body.pos.y;
+        if self.body.grounded && h <= ZANDATSU_SHORT_HEIGHT {
+            // `0x00BB2F50`: the "Datsu_Blend" node over `0x509` / `0x508`
+            // / `0x507` by the height (0 below 0.6 m, ×1.25 up to 1.6 m,
+            // else 2), or above 1.6 m in three of five the `0x525` grab.
+            let p = if h < 0.6 {
+                0.0
+            } else if h <= 1.6 {
+                h * 1.25
+            } else {
+                2.0
+            };
+            let r = self.rng.range(0, 0x7FFF) as f32 / 32767.0;
+            self.zandatsu_short = true;
+            if p <= 1.6 || r <= 0.4 {
+                // The node's children sit at 0 (`0x509`), 1 (`0x508`) and 2
+                // (`0x507`), the parameter `p` (`0x00A947E0`): played as the
+                // 1-D node around `0x508` with the others at ∓60.
+                self.play_id_fade(0x508, 10.0);
+                if let (Some(left), Some(right)) = (self.unit_track(0x509), self.unit_track(0x507)) {
+                    self.player.lean = Some(super::super::motion::Lean { left, right, param: (p - 1.0) * super::super::motion::LEAN_RANGE });
+                }
+            } else {
+                self.play_id_fade(0x525, 10.0);
+            }
+        } else {
+            self.zandatsu_short = false;
+            self.play_id(anim::ZANDATSU, 2.0);
+        }
+        self.slow.start(180.0, 1.0, 0.01, false, 0.1);
+        out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));
+        out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
+    }
+
+    /// A round deflected in the ninja run (`0x00BC4200`): `+0x2BFC` = 30,
+    /// `+0x2BB4` = 1; the run draws the blade (`0x00C104B0`: `+0xB74` = 0
+    /// while the deflect window is open in the Dash state).
+    pub fn ninja_deflect(&mut self) {
+        self.deflect_hit = DEFLECT_FRAMES;
+        self.deflect_now = true;
+        if self.act == Act::NinjaRun {
+            self.drawn = true;
+        }
+    }
+}

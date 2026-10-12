@@ -1010,3 +1010,9 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
   pulse, PRESS / HOLD text) — QTE prompts draw the native `hud0530` layout again (`5d2e077`).
   Kept: the part-cut camera uses the Blade Mode aim camera while `Et000d`'s own camera is
   unported (marked DEVIATION in `boss/mod.rs`).
+- 2026-10-12 — **Big files split into modules** (main, pure move, no behaviour change):
+  `player/controller/` (base, reactions, attacks, enter, scripted, blade_mode, air, parkour,
+  tower, tick, jump, tests), `enemy/ray/` (base, tick, attacks, think, execute, moves, qte,
+  phase2, guns, damage), `enemy/em0010/` (base, tick, execute, think, guns, cuts, damage,
+  reactions), `mgrr-fx/src/sim/` (base, step, children, draw). Moved methods are
+  `pub(super)`; 103 + 20 lib tests pass.

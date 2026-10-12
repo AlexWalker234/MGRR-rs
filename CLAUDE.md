@@ -131,9 +131,11 @@ Usage limits are the project's bottleneck. Every agent:
   `docs/re/` notes and the progress log.
 - Helper agents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass `model: "opus"`
   only for hard decompiling (x87 maths, unclear control flow, state machines).
-- Read files by range (`offset`/`limit`, `grep -n` first). Several source files are
-  over 100 KB (`player/controller.rs`, `enemy/ray.rs`, `enemy/em0010.rs`,
-  `mgrr-fx/src/sim.rs`): never read one whole. New code goes into small modules.
+- Read files by range (`offset`/`limit`, `grep -n` first). `player/controller.rs`,
+  `enemy/ray.rs`, `enemy/em0010.rs` and `mgrr-fx/src/sim.rs` are split into module
+  directories (`controller/tick.rs`, `ray/execute.rs`, ...: `impl` blocks by topic,
+  2026-10-12); files over ~60 KB (`controller/tick.rs`, `boss/mod.rs`, `fx/esp.rs`,
+  `follow_cam.rs`, `combat.rs`): never read one whole. New code goes into small modules.
 - Keep command output short: `check.sh`, `| tail`, `--quiet`; batch Ghidra queries
   into one `q.sh` call.
 - Usage audit: `python tools/usage/report.py --days 1` (see `tools/usage/README.md`).
