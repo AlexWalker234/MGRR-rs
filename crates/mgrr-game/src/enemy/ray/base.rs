@@ -87,6 +87,7 @@ impl Ray {
             stream_moved: false,
             lane_y: info.trans.y,
             roof_stream: stream::Stream::default(),
+            roof: roof_pool::RoofWork::default(),
             newtower: None,
             stream_shots: Vec::new(),
             age: 0,

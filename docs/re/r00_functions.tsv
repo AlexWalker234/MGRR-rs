@@ -655,31 +655,31 @@
 0x00546E40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x00546F50	partial	stops the `+0xDD0` effect slot (fade 10; RAY's effects end with its actions here)
 0x00547010	translated	handle set (Rust reference)
-0x005470E0	documented	RAY's roof body (`Em020a`): small functions
-0x00547120	documented	RAY's roof body (`Em020a`): small functions
+0x005470E0	replaced	RAY's roof body (`Em020a`): small functions
+0x00547120	translated	RAY's roof body (`Em020a`): small functions
 0x00547170	partial	position hook (as `0x00547120`)
 0x005471F0	partial	move hook (as `0x00547120`)
 0x00547240	translated	empty vtable slot (returns 0)
 0x00547250	partial	
-0x00547350	documented	RAY's roof body (`Em020a`): small functions
+0x00547350	translated	RAY's roof body (`Em020a`): small functions
 0x00547380	translated	vtable slot (returns −1)
 0x00547390	translated	handle reset / set (Rust reference)
 0x005473C0	translated	
 0x00547550	translated	the roof's 13-entry cycle (`+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2`)
 0x00547760	partial	RAY roof body: settle action 0xA; y stored at spawn only (lane.rs), unit 0x51 not ported
-0x00547800	documented	RAY's roof body (`Em020a`): small functions
+0x00547800	translated	RAY's roof body (`Em020a`): small functions
 0x00547930	translated	RAY's roof body (`Em020a`): small functions
 0x00547990	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
-0x00547BD0	documented	RAY's roof body (`Em020a`): small functions
+0x00547BD0	replaced	RAY's roof body (`Em020a`): small functions
 0x00547CB0	partial	
 0x00547EB0	partial	
 0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
-0x00547F50	documented	RAY's roof body (`Em020a`): small functions
+0x00547F50	partial	RAY's roof body (`Em020a`): small functions
 0x005483F0	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
 0x00548420	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00548500	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00548550	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x005486C0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00548500	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00548550	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005486C0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00548790	translated	action 0x16's think: none (gets Raiden)
 0x005487B0	partial	target-lost callback (vtable `+0x388`)
 0x00549240	translated	empty vtable slot
@@ -693,46 +693,46 @@
 0x0054A310	partial	action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out (not)
 0x0054A4F0	translated	RAY roof lane height: action 2 drops y = +0x20E8 - 4 (enemy/ray/lane.rs)
 0x0054A690	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054A8E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054A9A0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054A8E0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054A9A0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AAD0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054ADC0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054AE90	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054AF10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054ADC0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054AE90	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054AF10	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AF90	partial	
-0x0054B090	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054B090	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054B430	translated	
 0x0054BC30	partial	
-0x0054C680	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054C820	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054C910	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054C680	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054C820	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054C910	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054C9B0	partial	RAY roof (Em020a): the end, RAY's side
 0x0054D190	partial	`Em020a` startup: hit points, hit bodies (`Ray::new` roof body); the parts' collisions, cameras and objects not
 0x0054F6A0	partial	
 0x0054FF60	partial	action 1, the move (`ray::execute2` `R2_MOVE`)
-0x005502E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005502E0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005509C0	partial	action 4, the missiles (`ray::execute2` `R2_MISSILES`)
 0x00551070	partial	action 0xB: unit `0x2F`, phase event 2 at its start and end (`R2_STAGGER`; the effects not)
 0x005511C0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005515F0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00551900	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00551B80	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00551BF0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551900	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551B80	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551BF0	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00551C80	partial	
 0x00551D10	partial	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`; kind-9 flight not built)
 0x00552BE0	partial	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`; kind-9 flight not built)
-0x005549F0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00554D40	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005549F0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00554D40	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005552B0	replaced	Rust std collections / allocators
 0x005552E0	partial	action 5, the laser (`ray::execute2` `R2_LASER`)
 0x00555980	partial	RAY roof (Em020a): side steps
 0x00556010	partial	RAY roof (Em020a): pod salvo
 0x00557130	translated	
-0x00557E00	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558280	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558300	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558760	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558D10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00557E00	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558280	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558300	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558760	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558D10	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558D60	partial	RAY roof (Em020a): left-arm QTE, RAY's side
 0x00559860	translated	
 0x005599B0	partial	`Em020a` update: think by action (0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2`)
@@ -2927,12 +2927,12 @@
 0x00A572F0	translated	Engine helpers
 0x00A57720	translated	Engine helpers
 0x00A57A00	translated	Engine helpers
-0x00A581B0	documented	RAY
+0x00A581B0	translated	RAY
 0x00A585A0	documented	RAY
 0x00A5C570	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DC60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DCC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A5E090	documented	RAY
+0x00A5E090	translated	RAY
 0x00A603A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A60400	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A69130	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3980,7 +3980,7 @@
 0x00ADD200	documented	Blade engine: Object base
 0x00ADD6D0	documented	Blade engine: Object base
 0x00ADD8D0	documented	Blade engine: Object base
-0x00ADD9D0	documented	RAY
+0x00ADD9D0	translated	RAY
 0x00ADDD40	documented	Blade engine: Object base
 0x00ADE250	documented	Blade engine: Object base
 0x00ADE4B0	documented	Blade engine: Object base

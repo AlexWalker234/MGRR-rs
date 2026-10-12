@@ -58,6 +58,8 @@ mod lane;
 pub mod tower;
 mod guns;
 mod damage;
+pub mod roof_pool;
+mod roof_acts;
 pub mod stream;
 
 /// The world proxy: `CharacterControl_create(r, 2r + 1)` with `+0x1FB4` =
@@ -126,7 +128,20 @@ pub mod action {
     /// `Em020a` (the roof): ours, offset by 0x100 (`0x00559860`).
     pub const R2_WAIT: u32 = 0x100;
     pub const R2_MOVE: u32 = 0x101;
+    /// Action 3 (`0x005502E0`, not in the cycle).
+    pub const R2_MISSILES3: u32 = 0x103;
     pub const R2_MISSILES: u32 = 0x104;
+    /// Action 0xC (`0x0054B090`): the head hit.
+    pub const R2_HEAD_HIT: u32 = 0x10C;
+    /// Action 0xD (`0x00547800`): stop the stream.
+    pub const R2_STREAM_STOP: u32 = 0x10D;
+    /// Actions 0x10 / 0x11 (`0x0054A8E0` / `0x0054A9A0`): placed on the tower.
+    pub const R2_PLACE_A: u32 = 0x110;
+    pub const R2_PLACE_B: u32 = 0x111;
+    /// Action 0x15 (`0x0054C680`).
+    pub const R2_ACT15: u32 = 0x115;
+    /// Action 0x19 (`0x00554D40`): head down.
+    pub const R2_HEAD_DOWN: u32 = 0x119;
     pub const R2_LASER: u32 = 0x105;
     /// Actions 6 / 7 (`0x00555980`): the side steps.
     pub const R2_STEP: u32 = 0x106;
@@ -347,6 +362,8 @@ pub struct Ray {
     /// The roof stream `+0x2268..+0x2278` (`stream.rs`), `NEWTOWER`'s
     /// bone 1 matrix (`None`: the tower is not placed) and this tick's shots.
     pub roof_stream: stream::Stream,
+    /// The roof body's head pool, timers and commands (`roof_pool.rs`).
+    pub roof: roof_pool::RoofWork,
     pub newtower: Option<Mat4>,
     pub stream_shots: Vec<stream::StreamShot>,
     pub age: u32,
