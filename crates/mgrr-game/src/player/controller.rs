@@ -54,6 +54,7 @@ mod blade_mode;
 mod air;
 mod parkour;
 mod tower;
+pub mod sam_struggle;
 mod tick;
 mod jump;
 

@@ -216,7 +216,8 @@
 0x0041A0C0	documented	Small functions: free functions
 0x0041A2B0	documented	Small functions: free functions
 0x0041A2D0	translated	Sam (`Em0020`)
-0x0041A4D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041A4D0	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041A530	partial	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041AB80	documented	Small functions: free functions
 0x0041B200	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041B240	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -402,7 +403,7 @@
 0x0042C360	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C400	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C4B0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
-0x0042C560	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x0042C560	partial	Sam (`Em0020`)
 0x0042C740	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042C800	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x0042CA40	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
@@ -495,8 +496,8 @@
 0x004329F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432AB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432BD0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00432D20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00433120	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00432D20	partial	Sam (`Em0020`)
+0x00433120	partial	Sam (`Em0020`)
 0x004334E0	translated	
 0x00433C90	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00433DE0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
@@ -3206,7 +3207,7 @@
 0x00A8CE60	documented	Blade engine: Object base
 0x00A8CE70	documented	Blade engine: Object base
 0x00A8CE80	documented	Blade engine: Object base
-0x00A8CE90	documented	Blade engine: Object base
+0x00A8CE90	translated	Blade engine: Object base
 0x00A8CF00	documented	Blade engine: Object base
 0x00A8CF20	documented	Blade engine: Object base
 0x00A8CF30	documented	Blade engine: Behaviour utilities

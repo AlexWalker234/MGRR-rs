@@ -5,6 +5,9 @@ use crate::skeleton::Skeleton;
 use glam::{Quat, Vec3};
 use mgrr_formats::mot::{track, Curve, Mot, ROOT_MOTION_BONE};
 
+/// The locator bone `0x0F00` a paired motion places its partner by.
+pub const LOCATOR_BONE: i16 = 0x0F00;
+
 /// MGR:R logic and motion frame rate.
 pub const FRAMES_PER_SECOND: f32 = 60.0;
 
@@ -23,6 +26,10 @@ pub struct Motion {
     pub frame_count: u16,
     pub flags: u16,
     channels: Vec<Channel>,
+    /// The channels of locator bone `0x0F00` (`0x00A8CE90`, read by the
+    /// paired events to place the partner), kept whether or not the
+    /// skeleton has the bone.
+    locator: Vec<Channel>,
     /// Records whose bone id is not in the skeleton (ignored).
     pub unresolved: usize,
     /// Records on tracks other than translation / rotation / scale
@@ -155,11 +162,15 @@ fn slerp_euler(a: Vec3, b: Vec3, t: f32) -> Quat {
 impl Motion {
     pub fn bind(mot: &Mot, skeleton: &Skeleton) -> Motion {
         let mut channels = Vec::new();
+        let mut locator = Vec::new();
         let (mut unresolved, mut ignored_tracks) = (0, 0);
         for r in &mot.records {
             if !matches!(r.track, 0..=5 | 7..=9) {
                 ignored_tracks += 1;
                 continue;
+            }
+            if r.bone == LOCATOR_BONE {
+                locator.push(Channel { bone: None, track: r.track, curve: r.curve.clone() });
             }
             let bone = if r.bone == ROOT_MOTION_BONE {
                 None
@@ -174,7 +185,7 @@ impl Motion {
             };
             channels.push(Channel { bone, track: r.track, curve: r.curve.clone() });
         }
-        Motion { name: mot.name.clone(), frame_count: mot.frame_count, flags: mot.flags, channels, unresolved, ignored_tracks }
+        Motion { name: mot.name.clone(), frame_count: mot.frame_count, flags: mot.flags, channels, locator, unresolved, ignored_tracks }
     }
 
     /// Length of one loop in frames. The last frame of a looping motion
@@ -263,6 +274,26 @@ impl Motion {
             }
         }
         (t, r)
+    }
+
+    /// Locator bone `0x0F00` at `frame` (`0x00A8CE90`): its translation and
+    /// euler rotation as stored, `None` when the motion has no such bone
+    /// (the exe then gives zeros).
+    pub fn sample_locator(&self, frame: f32) -> Option<(Vec3, Vec3)> {
+        if self.locator.is_empty() {
+            return None;
+        }
+        let (mut t, mut r) = (Vec3::ZERO, Vec3::ZERO);
+        for c in &self.locator {
+            let v = c.curve.sample(frame);
+            let v = if v.is_finite() { v } else { 0.0 };
+            match c.track {
+                track::TRANSLATE_X..=track::TRANSLATE_Z => t[c.track as usize] = v,
+                track::ROTATE_X..=track::ROTATE_Z => r[(c.track - track::ROTATE_X) as usize] = v,
+                _ => {}
+            }
+        }
+        Some((t, r))
     }
 
     /// Whether the motion has root-motion channels.
@@ -368,7 +399,7 @@ mod tests {
         let mut s = Skeleton::default();
         s.bones.push(crate::SkeletonBone { id: 0, parent: None, bind_local: Vec3::Y, bind_world: Vec3::Y });
         let still = Channel { bone: Some(0), track: track::ROTATE_Y, curve: Curve::Frames(vec![0.0; 11]) };
-        let m0 = Motion { name: "a".into(), frame_count: 11, flags: 0, channels: vec![still], unresolved: 0, ignored_tracks: 0 };
+        let m0 = Motion { name: "a".into(), frame_count: 11, flags: 0, channels: vec![still], locator: vec![], unresolved: 0, ignored_tracks: 0 };
         let m1 = Motion { name: "b".into(), channels: vec![Channel { bone: Some(0), track: track::ROTATE_Y, curve: Curve::Constant(1.0) }], ..m0.clone() };
         let mut p = AnimPlayer::new(vec![m0, m1]);
         p.play(0, true, 0.0);
@@ -397,7 +428,7 @@ mod tests {
         let h = std::f32::consts::FRAC_PI_2;
         let x = Channel { bone: Some(0), track: track::ROTATE_X, curve: Curve::Frames(vec![0.0, h]) };
         let z = Channel { bone: Some(0), track: track::ROTATE_Z, curve: Curve::Frames(vec![0.0, h]) };
-        let m = Motion { name: "r".into(), frame_count: 2, flags: 0, channels: vec![x, z], unresolved: 0, ignored_tracks: 0 };
+        let m = Motion { name: "r".into(), frame_count: 2, flags: 0, channels: vec![x, z], locator: vec![], unresolved: 0, ignored_tracks: 0 };
         let mut pose = Pose::default();
         let end = euler_to_quat(Vec3::new(h, 0.0, h));
         m.sample(&s, 0.5, &mut pose);

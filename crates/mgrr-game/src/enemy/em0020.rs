@@ -54,6 +54,7 @@
 //! | `0x3002A` | `0x00430500` | grab out of the counter `0x30029`: `0x146` `a648` → `0x147` `a649` → guard stance (Raiden `0xF7`) |
 
 mod finish_grab;
+mod finish_outcome;
 mod walkway;
 
 use super::em0010::{Caution, Rng, TickIn, TickOut};
@@ -133,6 +134,10 @@ pub mod action {
     /// The finish grab (`0x00425630`) and its struggle (`0x0041A2D0`).
     pub const FINISH_GRAB: u32 = 0x200004;
     pub const STRUGGLE: u32 = 0x200005;
+    /// The struggle's outcomes (`0x00432D20` / `0x00433120`): Raiden's
+    /// press ran the motion out / Sam's hold won.
+    pub const RAIDEN_WINS: u32 = 0x200006;
+    pub const SAM_WINS: u32 = 0x200007;
 }
 
 /// `0x0041D320`'s probe length `+0x11B4` (`0x0163B568`), height above the
@@ -261,9 +266,19 @@ pub struct Sam {
     pub path_t: f32,
     /// The struggle (`0x200005`): `+0x920` the frame, `+0x924` the
     /// frames spent, `+0x1394` the hold.
-    pub struggle_frame: f32,
-    pub struggle_time: f32,
-    pub struggle_hold: bool,
+    pub struggle: finish_grab::Struggle,
+    /// Raiden pressed X this frame (his `+0xCFC` bit 0x40; set by
+    /// `enemy::sam_finish`, taken by the struggle's think).
+    pub press: bool,
+    /// The button prompt the struggle's think asked for this frame
+    /// (`0x00CBC8F0`), taken by `enemy::sam_finish`.
+    pub prompt: Option<u32>,
+    /// `0x00425760`: a press's hit effect (EST `0x88` at Raiden's bone)
+    /// was due this frame (not drawn: the bone's place is not carried).
+    pub press_effect: bool,
+    /// Raiden's hit from the finish (`0x00433120`, parameter `0x2F`),
+    /// taken by `enemy::sam_finish`.
+    pub raiden_damage: Option<u32>,
 }
 
 /// One of Sam's grabs (his hit hook `0x004213B0` on the thrust, lunge and
@@ -377,9 +392,11 @@ impl Sam {
             vel_up: 0.0,
             path: None,
             path_t: 0.0,
-            struggle_frame: 0.0,
-            struggle_time: 0.0,
-            struggle_hold: false,
+            struggle: finish_grab::Struggle::default(),
+            press: false,
+            prompt: None,
+            press_effect: false,
+            raiden_damage: None,
         };
         s.action = action::IDLE;
         s
@@ -1578,6 +1595,8 @@ impl Sam {
             action::WALKWAY_LEAP => self.walkway_leap(input),
             action::FINISH_GRAB => self.finish_grab(),
             action::STRUGGLE => self.struggle(input),
+            action::RAIDEN_WINS => self.finish_outcome(true),
+            action::SAM_WINS => self.finish_outcome(false),
             _ => self.set_wait(),
         }
     }
