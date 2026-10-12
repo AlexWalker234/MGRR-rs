@@ -64,7 +64,7 @@ impl Ray {
         Some(pos + Quat::from_rotation_y(yaw) * local)
     }
 
-    fn tower_place(&mut self) {
+    pub(super) fn tower_place(&mut self) {
         if let Some(p) = self.tower_point(TOWER_PLACE) {
             self.body.pos = p;
         }

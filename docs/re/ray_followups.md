@@ -293,3 +293,30 @@ think now drive `Ray::roof_stream` directly. `newtower::tick` hands the Tower ob
 bone 1 world matrix (placed matrix x bone 1) to `TowerFlow::newtower`, `tower::step` copies it
 to `Ray::newtower`. *Inferred*: the exe's bone index 1 is our skeleton bone 1; the
 placed-matrix composition. The shots are consumed from `Ray::stream_shots` in `boss/mod.rs`.
+
+## 9. The roof's small state machines (ported 2026-10-12, `ray/roof_pool.rs`, `ray/roof_acts.rs`)
+
+* **Head pool** (`+0x2290`, 3 slots of 0xE0 bytes; bones `0xE00` / `0xE10` / `0xE11`): `arm`
+  (`0x0054C910`) takes the first slot without bit 0, places its bone, flags 1, state 1, speed
+  in `+0x14`. State 1 (`0x005549F0`) flies the bone toward Raiden + (0, 1.3, 0) by `speed ×
+  RAY's time` a frame and, when that step passes the point, lands on it and goes to state 2
+  (a 16-bit write: sub-step 0). State 2 (`0x0054AF10`) holds bit 1 for 15 frames, then state 1.
+  State 0 (`0x0054AE90`) clears the link flag and the effect once. `0x00548550` is true while a
+  slot has bits 0 and 1. The roof's missile action (`0x005509C0`, ours `R2_MISSILES`) arms the
+  first slot at (309.17, 21, 103.27) speed 0.2 and fires its shoulder missile (every 30 frames)
+  **only while a slot is on Raiden** and his `vtable +0x1FC` is false; step 4 resets the pool.
+* The decompiler's `a < b != (a == b)` is `a <= b`, `a < b == (a == b)` is `a > b` (x87 flags):
+  the tail `if (0 <= timer) timer -= dt` of the roof actions decrements through 0.
+* Eases `0x00A981B0(k = base^dt, 0.01, 0.5 dt)`: head hit `0x0054B090` base 0.06 (doubles
+  `0x01640C88` ≈ 0.06; z 119.5 = 116.5 + 3 held, then base 0.2 `0x0163E060` for z → 116.5);
+  head down `0x00554D40` x → 309.5 base 0.2.
+* **Not found / not ported**: `0x00546F50` / `0x00A8D280` (action 3's step 0), `FUN_00A8D580`
+  (`0x005470E0`), the operand of the final transform in `0x00547F50` (run mode), the layer
+  fades and flags of `0x00554D40`, the gate on the head object in `0x00558300` (*inferred*:
+  `head_done`), `vt+0x30C` (*inferred* as subtracting hit points), the tangent function
+  `0x00A585A0` (x87 operands unclear; ours takes the motion direction), the hit relay
+  `0x0054AF90` (selects hit kinds 0xC / 0x12 / 0x13 by `+0xDC4` bits and spawns a 200 / 100
+  object; its caller `0x0054F6A0` is partial). `0x00558760` (Havok shockwave colliders),
+  `0x00547BD0` (pod target distance bookkeeping, `0x00B74960`), `0x005470E0`, `0x00558280`,
+  `0x0054C820`, `0x00551B80` / `0x00551BF0` have no separate effect here (`replaced`: the
+  boss module's commands `RoofCmd`, `damage.rs`, props).
