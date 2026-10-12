@@ -52,6 +52,7 @@ mod moves;
 mod qte;
 mod phase2;
 mod lane;
+pub mod tower;
 mod guns;
 mod damage;
 
@@ -144,6 +145,11 @@ pub mod action {
     /// `btl_ray02_2_start` script (`0x00D59630` → `0x00B8FBA0`).
     pub const R2_ARM_QTE: u32 = 0x116;
     pub const R2_FINAL: u32 = 0x117;
+    /// Actions 0x12 / 0x13 (`0x005511C0`) and 0x14 (`0x005515F0`) of the
+    /// tower (`ray/tower.rs`).
+    pub const R2_TOWER_A: u32 = 0x112;
+    pub const R2_TOWER_B: u32 = 0x113;
+    pub const R2_TOWER_END: u32 = 0x114;
     /// Ours: cut in half by Raiden's free cut (the pieces took over).
     pub const CUT: u32 = 0xFFFF_0001;
     /// Ours: driven by an in-engine event (`crate::cutscene`).
@@ -325,6 +331,8 @@ pub struct Ray {
     pub partner_weight: f32,
     /// Hidden meshes (prefix match): the arms after the QTE cuts.
     pub hidden: Vec<&'static str>,
+    /// The tower fight (`ray/tower.rs`).
+    pub tower: tower::TowerWork,
     /// The roof: attack cycle cursor (`+0x20B0`), the stream is on.
     pub cycle: usize,
     pub stream: bool,

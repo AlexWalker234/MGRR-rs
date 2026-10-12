@@ -172,3 +172,19 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
 * What `+0xA00` of the hand holds (owner RAY is *inferred*).
 * Pod 5's mode-1 path points (registers lost by Ghidra) and the remainder of mode 2.
 * The x / z ease base of action 0x14 (`0x00FDC1F0` argument).
+
+## 6b. Tower: ported (2026-10-12)
+
+Ported in `enemy/ray/tower.rs` (RAY: restore `0x0054AAD0`, think `0x0054A690`, ramp
+`0x00548420`, actions 0x12 / 0x13 `0x005511C0`, 0x14 `0x005515F0`; requests to the boss
+through `TowerCmd`) and `boss/tower.rs` (`Stage::Tower`: fall, the `btl_ray02_2_end` /
+`_3_start` flow, the run, the 55 m end -> `Stage::Final`). Read again from the exe:
+action 0x14's ease is `pos += (goal - pos) * pow(2.0, time scale)` (argument order from the
+x87 pushes, *inferred*: a factor of 2 per frame, so x / z flip about the goal; kept as read).
+Not built: the `NEWTOWER` objects (no `_before` / `_after` swap, tilt motion or "gareki" hide
+drawn; the scrub value is kept in `TowerFlow`), Raiden's `0xF9` paired motion (`0x83` /
+`0x84`, names not found: the run starts at once), the event camera and stream 2 (recorded
+only), the effect fades, the laser's own bullet (the head beam stands in), the event-flag
+writes, the wait for body `0x2020B` (2 s + 120 frames used), the Havok bodies of the restore,
+the 4.5 degree turn step of action 0x14. The face ray falls back to the upright tower's
+normal after 120 tries (our static collision lacks the lean).
