@@ -73,8 +73,7 @@ same as `motion::Lean`. The difference is timing: `NodeBlend` takes its length f
 (frame × child length / node length, `0x00E2E8D0` / `0x00E2E950`); `Lean` gives the side
 tracks the centre's absolute frame. RAY's nodes: posture `00xx` (first, position 0) /
 `02xx` (1); "RHUMITUKE" `0x00AFDCF0`: `0x55` (0, first), `0x52` (1), `0x58` (2), blend 0.5
-then 1/12, parameter `+0x924` (1.0 at start). To port: fraction sync in `Lean`, and for the
-triple the node's clock is `0x55`, not the centre `0x52`.
+then 1/12, parameter `+0x924` (1.0 at start). Ported 2026-10-12: fraction sync in `motion::Lean`, stomp clock = 0x55.
 
 ## 3. Head IK
 
@@ -83,7 +82,7 @@ on bone `0x17` (`+0x1060`, flag 0x10; pitch +30° / −5°, step 0.1°, ≤ 3°;
 the slams `0x00AF2480` / `0x00AF2B30` store three words in it (`0x00A828A0`), but no code
 updates it (`0x00A84780` is called only for `+0x12D0` / `+0x13A0` / `+0x1470` /
 `+0xDF0` / `+0xEC0` / `+0xF90`, `0x00B01870`); `+0x1060` is only released each frame.
-The module doc's "Head IK approximated" line in `enemy/ray.rs` is stale.
+(Module doc fixed 2026-10-12.)
 
 ## 4. The roof's lane height `+0x20E8`
 

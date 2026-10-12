@@ -192,7 +192,7 @@ impl Controller {
         if let (Some(l), Some(r)) = (side(self, leans[0]), side(self, leans[1])) {
             // A mirrored node leans the other way with each side motion.
             let (left, right) = if mirror { (r, l) } else { (l, r) };
-            self.player.lean = Some(super::super::motion::Lean { left, right, param: self.lean * LEAN_SIGN });
+            self.player.lean = Some(super::super::motion::Lean::new(left, right, self.lean * LEAN_SIGN));
         }
         self.dash_loop = true;
     }
