@@ -3124,6 +3124,7 @@
 0x00A89390	replaced	Blade engine: Physics wrappers
 0x00A89440	translated	raiden: engine ray cast (closest / all hits, BehaviorUtility::checkRay)
 0x00A89480	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A89560	partial	enemy search
 0x00A89F40	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A89FA0	replaced	Rust std collections / allocators
 0x00A8A0A0	translated	raiden: obstacle thickness (Havok casts)
@@ -4450,11 +4451,11 @@
 0x00B3FB60	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3FBA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3FC40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B3FF10	partial	target point +0x16C0 = the target (bit 22 taken as set); search / nav branches not
+0x00B3FF10	partial	enemy search
 0x00B403F0	partial	enemies
 0x00B40880	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B409E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B40AF0	translated	
+0x00B40AF0	partial	enemy search
 0x00B40DD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B410E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41380	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -6447,6 +6448,7 @@
 0x00C44940	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C450D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C45FD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C46EF0	translated	enemy search
 0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -7018,6 +7020,7 @@
 0x00D91800	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D91D90	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00D91DC0	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
+0x00D92360	translated	enemy search
 0x00D93A30	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93A90	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D93B70	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)

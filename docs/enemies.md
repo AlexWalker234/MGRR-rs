@@ -201,11 +201,24 @@ the member's flag `+0xDD8` 0x200000) stands in either of its cones (feet to 1.7 
 of sight); one sharing a frame. **The search-point stack** (`+0x10`, `0x00A82D70` /
 `0x00A87BA0` / `0x00A88620`): (level, frames) entries, the timer runs down and pops;
 the search's end (`0x00B40AF0`) pushes (4, 600) + (2, 600) or (3, 600) + (2, 600) —
-translated (`caution::SearchStack`) but not fed, and the reader of the entries' level
-(the drop back itself) was not located, so levels still do not drop back. The
-`SetInfo` views go over the table rows of levels 1 and 2 when their distance is above
-0 (`0x00B2EC00`). Not translated: the noise test (`0x00C46EF0`: noise sources'
-sweeps within 10 m; the sources' writers not traced).
+translated (`caution::SearchStack`) but not fed. The entries are search kinds 2..5, not
+caution levels: the run to the point (`0x00B3FF10`, `enemy/search.rs`) aims at the stack
+top's point (2 / 5: the last known point `+0x5C0`, or the target's own position for kind 3)
+and on arrival (within 0.5 m, 2.5 m for kind 3, or facing it within 90° under 1 m) pops;
+the new top 3 runs the step `+0x34C`, 4 sets caution row 4 (`0x00A88B50(4, 0)`, a set, not a
+drop), runs `+0x34C` and plays unit 0x23. **No drop of the caution level is in these
+functions** (searched: pop `0x00A87BA0`, push `0x00A82D70`, tick `0x00A88620`, the
+per-level steps `0x00A87800..0x00A878F0` only call the soldier's `+0x2B4..+0x2C0`), so levels
+still do not drop back. The `SetInfo` views go over the table rows of levels 1 and 2 when
+their distance is above 0 (`0x00B2EC00`). **Hearing** (`0x00C46EF0`, `search::noise_count`):
+each noise source other than the listener's own (entry `+0x10` pos, `+0x20` velocity,
+`+0x30` radius) counts when its one-frame sweep (*inferred* factor 1.0, the argument was
+dropped by the decompiler) meets a sphere of radius entry + 10 m round the soldier
+(`0x00D92360`; a source with no motion never counts). Any count raises the level by one
+(`0x00A87FF0`) both when unsuspicious and when suspicious, after the reflex-battle check
+(`CautionManager::noise`, fed false: the noise sources' writers were not traced). The
+search end (`0x00B40AF0`, phase 3) closes with action 0x13 / 0x20005; the pushes and units
+are in `search::push_end` / `end_units`; its runtime (look units, timers) is unbuilt.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
 hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
