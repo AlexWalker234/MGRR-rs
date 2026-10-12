@@ -129,8 +129,14 @@ Usage limits are the project's bottleneck. Every agent:
 - Context is capped at 400K tokens (`.claude/settings.json`: auto-compact at 400K).
   Start a fresh session per batch instead of growing one; hand off through the TSV,
   `docs/re/` notes and the progress log.
-- Helper agents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass `model: "opus"`
-  only for hard decompiling (x87 maths, unclear control flow, state machines).
+- Helper agents: **always pass `model` explicitly** (`sonnet`; `opus` only for hard
+  decompiling: x87 maths, unclear control flow, state machines). The
+  `CLAUDE_CODE_SUBAGENT_MODEL` default did not apply on 2026-10-12 (helpers ran Opus).
+- **One function group per helper** (e.g. RAY's tower, not RAY's whole list): the helper
+  ports it, commits, reports and ends while its context is small; the next group gets a
+  fresh helper. Every call re-sends the whole context, so long helpers cost the most.
+- Ghidra dumps go to files (`re/` or `/c/Users/Alex/...`); read them with `grep -n` /
+  `sed -n` ranges after `gd.py`, never `cat` a whole dump into the context.
 - Read files by range (`offset`/`limit`, `grep -n` first). `player/controller.rs`,
   `enemy/ray.rs`, `enemy/em0010.rs` and `mgrr-fx/src/sim.rs` are split into module
   directories (`controller/tick.rs`, `ray/execute.rs`, ...: `impl` blocks by topic,

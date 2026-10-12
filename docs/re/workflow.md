@@ -19,6 +19,9 @@ project copies: `GHP=/c/Users/Alex/MGRR-ghidra-<topic> qp.sh ...`.
 | `b:addr:n` | words as hex + float (the exe on disk is encrypted: read data here) |
 | `s:` `g:lo:hi:regex` `y:` `V:` `R:` `C:` `r:` | strings, instruction search, symbols, vftables, reachability, catalogue, rename |
 
+Write every dump to a file and read it by range (`grep -n ADDR`, `sed -n a,bp`) after
+`gd.py -o`; never print a whole dump (owner, 2026-10-12: token budget).
+
 Python can't open msys `/tmp` paths: write outputs under `/c/Users/...` or `re/`.
 
 ## Post-processing (in `tools/re/`)
