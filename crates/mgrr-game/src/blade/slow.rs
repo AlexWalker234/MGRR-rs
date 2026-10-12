@@ -42,11 +42,16 @@ pub struct Slow {
     /// it runs, every time group plays at the rate (`Pl0000_updateSlow`).
     pub hit_frames: f32,
     pub hit_rate: f32,
+    /// A time-group scale set by a script (`TimeManager_setGroupScale(0, ..)`,
+    /// RAY's arm cut `90C6`), not by `Pl0000_startSlow`: the world rate drops
+    /// for `timer` frames but the player's slow screen, tone and sounds
+    /// (`Pl0000_updateSlow`) do not start.
+    pub scripted: bool,
 }
 
 impl Default for Slow {
     fn default() -> Self {
-        Slow { timer: 0.0, target_world: 1.0, target_player: 1.0, world: 1.0, player: 1.0, ease: 0.1, flag: false, active: false, sound_on: false, zan_disp: false, hit_frames: 0.0, hit_rate: 1.0 }
+        Slow { timer: 0.0, target_world: 1.0, target_player: 1.0, world: 1.0, player: 1.0, ease: 0.1, flag: false, active: false, sound_on: false, zan_disp: false, hit_frames: 0.0, hit_rate: 1.0, scripted: false }
     }
 }
 
@@ -71,6 +76,14 @@ impl Slow {
             self.target_player = player;
             self.target_world = world;
         }
+    }
+
+    /// A script's group-0 scale for `frames` frames (`TimeManager_setGroupScale`):
+    /// the same world rate as a slow, flagged so that none of the player's slow
+    /// effects follow (see [`Slow::scripted`]).
+    pub fn start_scripted(&mut self, frames: f32, rate: f32) {
+        self.start(frames, rate, rate, false, 1.0);
+        self.scripted = true;
     }
 
     /// `0x00B85350` with its 斬 argument: a chance slow; the display comes on
@@ -118,7 +131,14 @@ impl Slow {
         if self.hit_frames > 0.0 {
             active = true;
         }
+        if !active {
+            self.scripted = false;
+        }
         let mut sound = None;
+        if self.scripted {
+            self.active = active;
+            return None;
+        }
         if active && !self.active && !self.sound_on {
             self.sound_on = true;
             sound = Some(true);
@@ -191,5 +211,23 @@ mod tests {
         assert_eq!(s.timer, 180.0);
         assert_eq!(s.target_world, 0.4);
         assert!(!s.end());
+    }
+}
+
+#[cfg(test)]
+mod scripted_tests {
+    use super::*;
+
+    #[test]
+    fn scripted_scale_slows_the_world_without_the_players_slow_effects() {
+        let mut s = Slow::default();
+        s.start_scripted(10.0, 0.0421);
+        // No slow-in sound; the world still runs at the scale.
+        assert_eq!(s.tick(1.0), None);
+        assert!(s.scripted && s.world_rate() < 0.99);
+        for _ in 0..12 {
+            assert_eq!(s.tick(1.0), None);
+        }
+        assert!(!s.scripted && s.world_rate() == 1.0);
     }
 }

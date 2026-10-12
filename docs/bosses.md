@@ -325,6 +325,11 @@ functions) found the armour mechanic Alex reported:
 | `90C7` (teleported to (98.04, 10.2, −25.3)) | landing | — |
 | `90C8` → `0x36` armless | — | — |
 
+**The `90C6` slow** is a script's time-group scale, not the player's slow: the player's
+slow (`Pl0000_startSlow`, `Pl0000_updateSlow` `0x00BC27A0`) is what starts the slow screen,
+the blue tone and the slow sounds, and none of those run here (`Slow::start_scripted`).
+Before 2026-10-12 the final slice drew Blade Mode's blue tone and starburst (owner: remove).
+
 **After the cut.**
 
 * The meshes `right_arm`, `kata_R`, `sword_R` and `wp_ar` are hidden. The stump cap

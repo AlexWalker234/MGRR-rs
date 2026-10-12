@@ -1309,7 +1309,7 @@ pub fn boss_tick(
                                     }
                                 }
                                 // The arm cut in slow motion (`TimeManager_setGroupScale(0, 0.0421)`).
-                                "90c6" => ctl.slow.start(11.0 / 0.0421, 0.0421, 0.0421, false, 1.0),
+                                "90c6" => ctl.slow.start_scripted(11.0 / 0.0421, 0.0421),
                                 "90c7" => {
                                     ctl.slow.end();
                                 }
