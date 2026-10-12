@@ -16,7 +16,9 @@
 pub mod assets;
 pub mod bezier_path;
 pub mod brain;
+pub mod alert;
 pub mod caution;
+pub mod noise;
 pub mod search;
 pub mod cut;
 pub mod cutinfo;

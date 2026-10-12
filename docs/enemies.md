@@ -216,9 +216,21 @@ each noise source other than the listener's own (entry `+0x10` pos, `+0x20` velo
 dropped by the decompiler) meets a sphere of radius entry + 10 m round the soldier
 (`0x00D92360`; a source with no motion never counts). Any count raises the level by one
 (`0x00A87FF0`) both when unsuspicious and when suspicious, after the reflex-battle check
-(`CautionManager::noise`, fed false: the noise sources' writers were not traced). The
+(`CautionManager::noise`, fed false: **no code calls the noise adders** `0x00C601E0` / `0x00C60180` (no xrefs; list `0x01D61B20`, `enemy/noise.rs`), so no step, run, attack, blast or cut posts noise in the exe; no byte-level scan for function pointers was done). The
 search end (`0x00B40AF0`, phase 3) closes with action 0x13 / 0x20005; the pushes and units
 are in `search::push_end` / `end_units`; its runtime (look units, timers) is unbuilt.
+
+**Alert director** (2026-10-12; `enemy/alert.rs`, `0x00C49270`; found after the search functions
+showed no drop). The global `cEnemyCautionManager` (`0x01D64250`, update called from `0x00A54490`)
+is what lowers the soldiers: states 1 and 3 count a meter (99.99) down at `1 / divisor + 0.01`
+per frame (divisor by distance band of the nearest soldier and stage 0..2); at zero state 3
+returns to 1 and sends every soldier the entry `0x00A885D0`, state 1 raises its request flag; a
+set request (with the hold bit `DAT_01BEA060 & 0x2000000` clear) sends `0x00A88600` and goes idle.
+State 2 waits for a quiet period, then state 3 (`0x00A88530`). Built as a state machine with the
+player / soldier queries as inputs. Not ported: the soldier-side effect of the entries
+(`0x00A87EA0`), the helper queries. **Open**: the parameters are loaded by `0x00C20290` only for
+the DLC players (pl1400 / pl1500); for Raiden no loader was found, so zeros would flush within a
+frame, which looks wrong; therefore the director is not wired into the live loop.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
 hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
