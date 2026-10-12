@@ -140,9 +140,10 @@ inputs.
   the render list (`0x00F9AEA0`: key = layer (`0x3E` subtract with sort 0,
   `0x67` / `0x69` / `0x61`) · group · pass, then the draw context's `+0x70`
   sort value) is still drawn in node order. The combat manual's boxes
-  (`combo_03` 3-grids with the 0501 scanline grid) stay more transparent
-  than in footage and its dark text reads bolder (the outline pass at 0.6):
-  open.
+  (`combo_03` 3-grids) were too transparent because we drew them with the 0501 scanline
+  grid; the exe's 3-grid draw (`0x00CFB8E0`) always uses `uibaseshader` and the 0501
+  dispatcher (`0x00D29DF0`) only handles images and text, so grids are now drawn plain
+  (opaque as in footage). Its dark text reading bolder (the outline pass at 0.6): open.
 * The esp09 `g_Blur` values, the sine-animation field meanings, the
   hit-stop / Zandatsu white flashes beyond the effects' own records, the
   `cDepressionScreenDisp` (`core0009`, "ERROR") trigger, the ALERT / radar /
