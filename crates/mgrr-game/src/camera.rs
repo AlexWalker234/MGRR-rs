@@ -254,6 +254,8 @@ pub(crate) fn scripted_camera(
     mut cams: Query<(&mut Transform, &mut Projection), With<GameCamera>>,
     (combat, event_cam, cutscene): (Option<Res<crate::combat::Combat>>, Option<Res<crate::boss::EventCamera>>, Option<Res<crate::cutscene::CutsceneCamera>>),
     cam_block: Option<ResMut<crate::radio::CameraBlock>>,
+    battle: Option<Res<crate::boss::BossBattle>>,
+    mut tower: Local<crate::tower_cam::TowerCam>,
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -294,17 +296,37 @@ pub(crate) fn scripted_camera(
                 f.slot_req[2].flags |= 2;
                 f.slot_req[2].pitch = p;
             }
-            let locked = f.tick_lock(player, target, &pad, world.as_deref());
-            if locked.is_none() {
-                f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
-            }
-            let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
-            let view = locked.unwrap_or_else(|| f.aim_view(aim));
+            // `cCameraGame` mode 4 on RAY's tower (`crate::tower_cam`): the
+            // input `0x00DB9880(1)`, then `0x00DC1AB0` instead of the states.
+            let feed = battle.as_ref().map(|b| b.tower.cam).filter(|c| c.mode == crate::tower_cam::MODE_TOWER);
+            let mut view_up = Vec3::Y;
+            let view = if let Some(feed) = feed {
+                if !tower.active {
+                    crate::tower_cam::request(f, &mut tower);
+                }
+                if feed.run_starts != tower.run_seen {
+                    tower.run_seen = feed.run_starts;
+                    crate::tower_cam::run_start(f, &mut tower, &feed.subject);
+                }
+                f.input(&pad, status.yaw);
+                let (eye, target, up, fov) = crate::tower_cam::tick(f, &mut tower, &feed.subject, 1.0);
+                view_up = up;
+                (eye, target, fov)
+            } else {
+                tower.active = false;
+                tower.run_seen = 0;
+                let locked = f.tick_lock(player, target, &pad, world.as_deref());
+                if locked.is_none() {
+                    f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
+                }
+                let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
+                locked.unwrap_or_else(|| f.aim_view(aim))
+            };
             let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
             let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
             // In-engine cutscenes (`crate::cutscene`) override everything.
             let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
-            let up = cutscene.as_ref().map_or(Vec3::Y, |c| c.up(eye, target));
+            let up = cutscene.as_ref().map_or(view_up, |c| c.up(eye, target));
             *t = Transform::from_translation(eye).looking_at(target, up);
             yaw_out.0 = f.yaw;
             if let Projection::Perspective(p) = &mut *proj {

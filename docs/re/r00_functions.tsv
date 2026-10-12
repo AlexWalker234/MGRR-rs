@@ -655,35 +655,35 @@
 0x00546E40	documented	Engine helpers and small object functions (0x00445xxx..0x0051Cxxx)
 0x00546F50	partial	stops the `+0xDD0` effect slot (fade 10; RAY's effects end with its actions here)
 0x00547010	translated	handle set (Rust reference)
-0x005470E0	documented	RAY's roof body (`Em020a`): small functions
-0x00547120	documented	RAY's roof body (`Em020a`): small functions
+0x005470E0	replaced	RAY's roof body (`Em020a`): small functions
+0x00547120	translated	RAY's roof body (`Em020a`): small functions
 0x00547170	partial	position hook (as `0x00547120`)
 0x005471F0	partial	move hook (as `0x00547120`)
 0x00547240	translated	empty vtable slot (returns 0)
 0x00547250	partial	
-0x00547350	documented	RAY's roof body (`Em020a`): small functions
+0x00547350	translated	RAY's roof body (`Em020a`): small functions
 0x00547380	translated	vtable slot (returns −1)
 0x00547390	translated	handle reset / set (Rust reference)
 0x005473C0	translated	
 0x00547550	translated	the roof's 13-entry cycle (`+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2`)
 0x00547760	partial	RAY roof body: settle action 0xA; y stored at spawn only (lane.rs), unit 0x51 not ported
-0x00547800	documented	RAY's roof body (`Em020a`): small functions
+0x00547800	translated	RAY's roof body (`Em020a`): small functions
 0x00547930	translated	RAY's roof body (`Em020a`): small functions
 0x00547990	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
-0x00547BD0	documented	RAY's roof body (`Em020a`): small functions
+0x00547BD0	replaced	RAY's roof body (`Em020a`): small functions
 0x00547CB0	partial	
 0x00547EB0	partial	
 0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
-0x00547F50	documented	RAY's roof body (`Em020a`): small functions
+0x00547F50	partial	RAY's roof body (`Em020a`): small functions
 0x005483F0	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
 0x00548420	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00548500	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00548550	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x005486C0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00548500	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00548550	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005486C0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00548790	translated	action 0x16's think: none (gets Raiden)
 0x005487B0	partial	target-lost callback (vtable `+0x388`)
 0x00549240	translated	empty vtable slot
-0x00549250	documented	Raiden action 0xF9 (RAY's paired 9084, NEWTOWER meshes, then 0x3A)
+0x00549250	partial	Raiden action 0xF9 (RAY's paired 9084, NEWTOWER meshes, then 0x3A)
 0x005495B0	translated	actions 0x17 / 0x18's think: none (gets Raiden)
 0x005495D0	translated	empty vtable slot
 0x00549F60	translated	type cast (`0x01BE9CE0`)
@@ -693,46 +693,46 @@
 0x0054A310	partial	action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out (not)
 0x0054A4F0	translated	RAY roof lane height: action 2 drops y = +0x20E8 - 4 (enemy/ray/lane.rs)
 0x0054A690	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054A8E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054A9A0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054A8E0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054A9A0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AAD0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054ADC0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054AE90	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054AF10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054ADC0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054AE90	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054AF10	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AF90	partial	
-0x0054B090	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054B090	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054B430	translated	
 0x0054BC30	partial	
-0x0054C680	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054C820	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x0054C910	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054C680	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054C820	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054C910	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054C9B0	partial	RAY roof (Em020a): the end, RAY's side
 0x0054D190	partial	`Em020a` startup: hit points, hit bodies (`Ray::new` roof body); the parts' collisions, cameras and objects not
 0x0054F6A0	partial	
 0x0054FF60	partial	action 1, the move (`ray::execute2` `R2_MOVE`)
-0x005502E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005502E0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005509C0	partial	action 4, the missiles (`ray::execute2` `R2_MISSILES`)
 0x00551070	partial	action 0xB: unit `0x2F`, phase event 2 at its start and end (`R2_STAGGER`; the effects not)
 0x005511C0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005515F0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00551900	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00551B80	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00551BF0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551900	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551B80	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00551BF0	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00551C80	partial	
 0x00551D10	partial	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`; kind-9 flight not built)
 0x00552BE0	partial	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`; kind-9 flight not built)
-0x005549F0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00554D40	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x005549F0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00554D40	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005552B0	replaced	Rust std collections / allocators
 0x005552E0	partial	action 5, the laser (`ray::execute2` `R2_LASER`)
 0x00555980	partial	RAY roof (Em020a): side steps
 0x00556010	partial	RAY roof (Em020a): pod salvo
 0x00557130	translated	
-0x00557E00	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558280	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558300	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558760	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
-0x00558D10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00557E00	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558280	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558300	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558760	replaced	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00558D10	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00558D60	partial	RAY roof (Em020a): left-arm QTE, RAY's side
 0x00559860	translated	
 0x005599B0	partial	`Em020a` update: think by action (0 → `0x005473C0`, 2 → `0x00547550`, 0x10..0x13 → `0x0054A690`, 0x19 → `0x00558300`), the dispatcher, the layer unit, the head pool (`ray::think2` / `execute2`)
@@ -1406,6 +1406,7 @@
 0x008FD7E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD890	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FD8F0	translated	Engine: collision layers (hkpGroupFilter table)
 0x008FDE10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FDE20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FDE70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1720,13 +1721,13 @@
 0x0091AC60	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091ACF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091ADF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x0091AFB0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AFB0	documented	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091B370	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091B870	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C130	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C3E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C550	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x0091C6C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C6C0	translated	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C760	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091CDA0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091D010	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -2382,6 +2383,7 @@
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D4750	documented	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
+0x009D5B00	documented	Engine: light proxy enable test
 0x009D5EA0	documented	Engine: Effect controller / effect start-stop
 0x009D5F00	documented	Engine: Effect controller / effect start-stop
 0x009D5F80	documented	Engine: Effect controller / effect start-stop
@@ -2925,12 +2927,12 @@
 0x00A572F0	translated	Engine helpers
 0x00A57720	translated	Engine helpers
 0x00A57A00	translated	Engine helpers
-0x00A581B0	documented	RAY
+0x00A581B0	translated	RAY
 0x00A585A0	documented	RAY
 0x00A5C570	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DC60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DCC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A5E090	documented	RAY
+0x00A5E090	translated	RAY
 0x00A603A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A60400	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A69130	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3276,7 +3278,7 @@
 0x00A8F420	documented	Blade engine: Object base
 0x00A8F590	documented	Blade engine: Object base
 0x00A8F620	documented	Blade engine: Object base
-0x00A8F690	documented	Blade engine: Object base
+0x00A8F690	partial	Blade engine: Object base
 0x00A8F710	documented	Blade engine: Object base
 0x00A8F760	documented	Blade engine: Object base
 0x00A8F770	documented	Blade engine: Object base
@@ -3531,7 +3533,7 @@
 0x00AA12A0	documented	Blade engine: Object base
 0x00AA12D0	documented	Blade engine: Object base
 0x00AA14B0	documented	Blade engine: Object base
-0x00AA15C0	documented	Blade engine: Object base
+0x00AA15C0	partial	Blade engine: Object base
 0x00AA1660	documented	Blade engine: Object base
 0x00AA16C0	documented	Blade engine: Object base
 0x00AA16F0	documented	Blade engine: Object base
@@ -3781,6 +3783,8 @@
 0x00AC70B0	documented	Blade engine: Behaviour utilities
 0x00AC7100	documented	Blade engine: Behaviour utilities
 0x00AC7150	documented	Blade engine: Object base
+0x00AC7700	documented	Blade engine: Object base
+0x00AC7740	documented	Blade engine: Object base
 0x00AC7C10	documented	Blade engine: Object base
 0x00AC7E90	documented	Blade engine: Object base
 0x00AC8050	documented	Blade engine: Object base
@@ -3848,14 +3852,14 @@
 0x00ACB110	documented	Blade engine: Object base
 0x00ACB190	documented	Blade engine: Object base
 0x00ACB220	documented	Blade engine: Object base
-0x00ACB320	translated	
+0x00ACB320	partial	RAY
 0x00ACB360	documented	Blade engine: Object base
 0x00ACB3A0	documented	Blade engine: Object base
 0x00ACB5C0	documented	Blade engine: Object base
 0x00ACB750	documented	Blade engine: Object base
 0x00ACB780	documented	Blade engine: Object base
 0x00ACB910	documented	Blade engine: Object base
-0x00ACBBE0	documented	Blade engine: Object base
+0x00ACBBE0	partial	RAY
 0x00ACBC40	documented	Blade engine: Object base
 0x00ACBD90	documented	Blade engine: Object base
 0x00ACBE80	documented	Blade engine: Object base
@@ -3978,7 +3982,7 @@
 0x00ADD200	documented	Blade engine: Object base
 0x00ADD6D0	documented	Blade engine: Object base
 0x00ADD8D0	documented	Blade engine: Object base
-0x00ADD9D0	documented	RAY
+0x00ADD9D0	translated	RAY
 0x00ADDD40	documented	Blade engine: Object base
 0x00ADE250	documented	Blade engine: Object base
 0x00ADE4B0	documented	Blade engine: Object base
@@ -5002,6 +5006,7 @@
 0x00B7FCB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FE80	translated	Engine: Camera states
 0x00B804F0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80560	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80580	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -7067,6 +7072,8 @@
 0x00DA45A0	documented	Engine: Camera states
 0x00DA46A0	documented	Engine: Camera states
 0x00DA47A0	documented	Engine: Camera states
+0x00DA4C00	documented	Engine: Camera states
+0x00DA4E50	documented	Engine: Camera states
 0x00DA4F60	documented	Engine: Event work
 0x00DA4FE0	documented	Engine: Event work
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
@@ -7113,12 +7120,15 @@
 0x00DC0F70	documented	Engine: Camera states
 0x00DC0FF0	documented	Engine: Camera states
 0x00DC1270	documented	Engine: Camera states
-0x00DC1300	partial	
+0x00DC1300	partial	Engine: Camera states
+0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
 0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
 0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
+0x00DD1C90	documented	Engine: Camera states
+0x00DD2250	documented	Engine: Camera states
 0x00DD2930	replaced	Engine: Other functions in these ranges
 0x00DD2960	replaced	Engine: Other functions in these ranges
 0x00DD2970	replaced	port renderer / engine (wgpu, Bevy)
@@ -11295,6 +11305,8 @@
 0x011320A0	replaced	middleware (Havok / CRI / Wwise)
 0x011320B0	replaced	middleware (Havok / CRI / Wwise)
 0x011320F0	replaced	middleware (Havok / CRI / Wwise)
+0x01132310	documented	Engine: Havok group filter
+0x01132380	documented	Engine: Havok group filter
 0x01134E40	replaced	middleware (Havok / CRI / Wwise)
 0x011352A0	replaced	middleware (Havok / CRI / Wwise)
 0x01135300	replaced	middleware (Havok / CRI / Wwise)

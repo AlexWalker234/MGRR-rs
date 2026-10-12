@@ -203,9 +203,13 @@ impl Ray {
                         self.play(0x2A, 0.267, 1.0);
                         self.timer2 = 10.0;
                         self.count3 = 0;
+                        // The head pool's first marker (`0x0054C910`) at
+                        // (309.17, 21, 103.27), speed 0.2.
+                        self.roof.pool.arm(Vec3::new(309.17, 21.0, 103.27), 0.2);
                         self.step = 1;
                     }
                     1 => {
+                        self.body.pos.x += (310.0 - self.body.pos.x) * 0.4;
                         self.timer2 -= dt;
                         if self.finished() || self.timer2 < 0.0 {
                             self.step = 2;
@@ -219,8 +223,15 @@ impl Ray {
                     }
                     3 => {
                         self.timer -= dt;
-                        self.timer2 -= dt;
-                        if self.timer2 < 0.0 {
+                        // `0x005509C0` step 3: counts and fires only while
+                        // Raiden's `vtable +0x1FC` is false, and a marker
+                        // head is on him (`0x00548550`); else `+0x940` = 1.
+                        if self.roof.target_flag_1fc {
+                            self.roof.target_invuln = true;
+                        } else {
+                            self.timer2 -= dt;
+                        }
+                        if self.timer2 < 0.0 && self.roof.pool.any_armed_hit() {
                             if let Some((from, dir)) = self.tube(SHOULDER_TUBES[self.count3 as usize % 6]) {
                                 self.missiles.push(MissileReq { from, dir, target: t.pos, param: 0x19, speed: 1.0, kind: MissileKind::Shoulder, range: 800.0, damage: None });
                             }
@@ -233,6 +244,7 @@ impl Ray {
                     }
                     4 => {
                         self.play(0x2C, 0.0, 1.0);
+                        self.roof.pool.reset();
                         self.step = 5;
                     }
                     5 if self.finished() => {
@@ -373,6 +385,12 @@ impl Ray {
                 }
                 self.turn(0.05, 1.0 * DEG, 0.5 * DEG);
             }
+            action::R2_MISSILES3 => self.missiles3(input),
+            action::R2_HEAD_HIT => self.head_hit_act(input),
+            action::R2_STREAM_STOP => self.stream_stop_act(),
+            action::R2_PLACE_A | action::R2_PLACE_B => self.tower_place_act(dt),
+            action::R2_ACT15 => self.act15(),
+            action::R2_HEAD_DOWN => self.head_down_act(input),
             action::R2_SALVO => self.salvo(input),
             action::R2_ARM_SHOTS => self.arm_shots(input),
             action::R2_STAGGER => self.reaction(0x2F, input),
@@ -384,16 +402,10 @@ impl Ray {
             action::R2_FINAL | action::CUT | action::EVENT => {}
             _ => self.set_wait(),
         }
+        // `0x005599B0` after the action: effect timer, head pool, layer.
+        self.roof_post(input);
         // `0x00559860` after the action: the stream by `+0x2268`.
         let mut stream = self.roof_stream;
-        // Test hook until the tower's callers (`0x0054AAD0` / `0x005483F0`) exist.
-        if stream.mode == 0 {
-            match std::env::var("MGRR_RAY_STREAM").as_deref() {
-                Ok("1") => stream.start1(),
-                Ok("2") => stream.start2(),
-                _ => {}
-            }
-        }
         let shots = stream.tick(dt, self.difficulty, t.pos, self.newtower, |n| self.bone_world(0x800 + n as i16));
         self.roof_stream = stream;
         self.stream_shots.extend(shots);

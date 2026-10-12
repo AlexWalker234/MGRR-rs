@@ -22,7 +22,7 @@ pub enum TowerCmd {
     TiltStart,
     /// The tilt ramp (`0x00548420`): the motion player's scrub, seconds.
     TiltScrub(f32),
-    /// The event camera, mode 4 (`0x00E00FB0`) from RAY.
+    /// `0x00E00FB0(id, 4)`: RAY's effect 4 (`em0200` EST 4, bone 276; not a camera).
     EventCamera,
     /// The stream mode (`+0x2268`): 0 off, 1 the arm-cut restore, 2 the
     /// `NEWTOWER` paths (`0x005483F0`; not ported, the stream's business).
@@ -64,7 +64,7 @@ impl Ray {
         Some(pos + Quat::from_rotation_y(yaw) * local)
     }
 
-    fn tower_place(&mut self) {
+    pub(super) fn tower_place(&mut self) {
         if let Some(p) = self.tower_point(TOWER_PLACE) {
             self.body.pos = p;
         }
@@ -85,6 +85,8 @@ impl Ray {
             }
         }
         self.tower.cmds.push(TowerCmd::StreamMode(1));
+        // The restore's own stream part: `+0x226C` = 0, `+0x2268` = 1, `+0x2270` = 0.
+        self.roof_stream.start1();
         self.request(action::R2_TOWER_B, 0);
     }
 
@@ -107,6 +109,7 @@ impl Ray {
             self.tower.passed_90 = true;
             self.request(action::R2_TOWER_END, 0);
             self.tower.cmds.push(TowerCmd::StreamMode(0));
+            self.roof_stream.stop();
         }
     }
 
@@ -153,13 +156,11 @@ impl Ray {
                 self.play(0x41, 1.0 / 15.0, s1);
                 self.timer = 60.0;
                 self.beam = None;
-                self.tower.cmds.push(TowerCmd::StreamMode(0));
                 self.step = 1;
             }
             2 => {
                 self.play(0x43, 1.0 / 15.0, s1);
                 self.tower.cmds.push(TowerCmd::EventCamera);
-                self.tower.cmds.push(TowerCmd::StreamMode(0));
                 self.step = 3;
             }
             4 => {
@@ -167,6 +168,8 @@ impl Ray {
                 self.timer = 60.0;
                 self.beam = Some(Beam { param: 0x1D, aim: None });
                 self.tower.cmds.push(TowerCmd::StreamMode(2));
+                // `0x005483F0` (read 2026-10-12): mode 2, timers and pod 0, path 3.
+                self.roof_stream.start2();
                 self.step = 5;
             }
             6 => {

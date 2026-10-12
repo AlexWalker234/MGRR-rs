@@ -70,6 +70,9 @@ pub struct Missile {
     pub stuck_fx: u8,
     /// Stream (`0x00AD8570`): the curve it flies, `None` for the old straight stand-in.
     pub path: Option<Box<super::stream_missile::StreamPath>>,
+    /// Stream: the stage hit of last frame's sweep (`0x00ACB320`), taken
+    /// at the start of the next step like the exe's hit queue.
+    pub stage_hit: Option<Vec3>,
 }
 
 /// Kind 6 (`0x00AE5AD0` state 4): the fuse of a stuck missile
@@ -94,6 +97,10 @@ pub const ARM_RIDDEN_FRAMES: f32 = 190.0;
 
 /// Explosion radius (*inferred*).
 pub const BLAST: f32 = 4.0;
+/// Raiden's contact distance for a missile (*inferred* stand-in for the
+/// attack capsule, length 1.0 / radius 0.1, `0x00ACBBE0`). A path missile
+/// (kind 9) has no blast in the exe: it only hurts within this.
+pub const CONTACT: f32 = 1.6;
 /// Raiden's reach for a hop (`0x00BEC070`: 12 m, ±60°).
 pub const HOP_RANGE: f32 = 12.0;
 
@@ -112,7 +119,7 @@ impl Missile {
         };
         let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
         let life = req.range / req.speed.max(0.01);
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0, path: None }
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0, path: None, stage_hit: None }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).
@@ -175,14 +182,21 @@ impl Missile {
                 }
             }
             MissileKind::Stream if self.path.is_some() => {
-                // `0x00AD8570`: along the curve at speed x scale; the frames
-                // used up (range / speed) end it. No stage raycast (the
-                // bullet's capsule hits are not read).
+                // `0x00AD8570`: a hit queued by the last frame's stage sweep
+                // (vtable `+0x308`, `0x00ADD6D0` moves the bullet onto the
+                // hit point) ends it; else along the curve at speed x
+                // scale, the frames used up (range / speed) end it, and
+                // the move is swept against the stage (`0x00ACB320`).
+                if let Some(h) = self.stage_hit.take() {
+                    self.pos = h;
+                    return true;
+                }
                 let mut path = self.path.take().unwrap();
                 let at = super::stream_missile::step(&mut path, self.speed, dt, raiden, self.pos);
                 if dt > 1e-4 && at != self.pos {
                     self.vel = (at - self.pos) * 60.0 / dt;
                 }
+                self.stage_hit = super::stream_missile::stage_sweep(world, self.pos, at);
                 self.pos = at;
                 self.path = Some(path);
                 self.life -= dt;

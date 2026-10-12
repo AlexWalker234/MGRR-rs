@@ -27,10 +27,20 @@
 //! The meshes have no skinning data, so they are drawn with bone 0's matrix
 //! (*inferred*: the tilt of `ba0018`, one bone, moves its mesh that way).
 //!
+//! * Havok bodies (§6e): `Ba0015`'s startup (`0x00404370`) ends with its own
+//!   disappear (vtable `+0x20`), which turns the physics off (vtable `+0xC8` =
+//!   `0x00A8F690(0)`: proxy, rigid-body collision `+0x7B0` slot `+0xDC`, body
+//!   `+0x7B4`); the appear (`0x00A99170`) turns it on, calls the collision's
+//!   slot `+0x88` and places every body from its bone once
+//!   (`RigidBodyCollision::applyTransformFromObject`, `0x008F3CB0`). While
+//!   shown, the post-update (`0x00AA15C0`, with `+0x8A4` set) keyframes them
+//!   each frame. So `NEWTOWER`'s collision is out of the world until it
+//!   appears; `ba0018`'s bodies are treated the same (*inferred*).
+//!
 //! DEVIATIONS (*inferred*): the (0.5, 0, 3.5) move is applied in the world
 //! frame; `ba0018` appears together with `NEWTOWER`; `ba0015_0000` is posed from
-//! the moment `NEWTOWER` appears (the exe's Havok keyframing before that was
-//! not read); before it the placed collision stays as loaded.
+//! the moment `NEWTOWER` appears; the bodies follow every frame while shown
+//! (the writer of `+0x8A4` was not traced).
 
 use crate::anim::Animator;
 use crate::audio::SoundQueue;
@@ -84,6 +94,8 @@ pub struct NewTowerObj {
     /// Keyframed collision bodies and the bone each follows.
     bodies: Vec<(Movable, usize)>,
     last_pose: Vec<Mat4>,
+    /// The bodies' physics state last applied (`0x00A8F690`).
+    bodies_on: Option<bool>,
     pack: Option<mgrr_fx::PackId>,
 }
 
@@ -145,6 +157,7 @@ pub fn spawn(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &S
                 applied: None,
                 bodies: Vec::new(),
                 last_pose: Vec::new(),
+                bodies_on: None,
                 pack,
             },
         ));
@@ -172,6 +185,15 @@ fn body_bone(name: &str) -> usize {
     name.rsplit('_').next().and_then(|d| d.parse::<usize>().ok()).filter(|&d| d < 2 && name.contains("_000_")).unwrap_or(0)
 }
 
+/// The matrix RAY's stream paths use for `NEWTOWER`: bone 1's world matrix
+/// (`0x00547990` reads `0x00A12210(1)` of `0xF0015`). *Inferred*: the exe's
+/// index 1 is the model's second bone, as for the collision bodies; `None`
+/// when the model has fewer bones.
+/// Original: 0x00547990
+pub fn bone1_matrix(base: Mat4, world: &[Mat4]) -> Option<Mat4> {
+    world.get(1).map(|b| base * *b)
+}
+
 /// Fixed step (after `boss_tick`): shows / poses the tower objects.
 #[allow(clippy::too_many_arguments)]
 pub fn tick(
@@ -185,14 +207,26 @@ pub fn tick(
     mut other: Query<&mut Visibility, Without<NewTowerObj>>,
 ) {
     let flow = &mut battle.tower;
+    flow.newtower = None;
     let scrub = flow.scrub_new.take();
     let (appear, after, tilt_started) = (flow.visible, flow.after, flow.tilt_started);
     let now = clock.seconds();
     // `ba0018`'s rubble flag, read first (`0x0054A690`: while its flag 10 is on).
+    let mut cam_bone0: Option<Mat4> = None;
     let rubble = objs.iter().any(|(_, o, ..)| o.kind == Kind::Tilt && o.shown && o.player.flags().0 & GAREKI_FLAG != 0);
     for (e, mut o, mut anim, mut tf, mut vis, children) in &mut objs {
         let o = &mut *o;
         let id = if o.kind == Kind::Tower { "ba0015" } else { "ba0018" };
+        // `0x00A8F690`: the physics off while hidden (startup `0x00404370`
+        // and the disappear), on from the appear (`0x00A99170`).
+        if o.bodies_on != Some(appear) {
+            if let Some(w) = world.as_deref_mut() {
+                let n = w.set_bodies(|b| b.source == id, appear);
+                o.bodies_on = Some(appear);
+                o.last_pose.clear();
+                debug!("tower object {id}: {n} bodies {}", if appear { "on" } else { "off" });
+            }
+        }
         if !appear {
             if o.shown {
                 // Back to the start (a restart of the battle).
@@ -242,6 +276,12 @@ pub fn tick(
         // The meshes are unskinned (no bone sets, no vertex bones): they follow bone 0
         // (*inferred*: `ba0018`'s tilt moves a model that has only that bone).
         *tf = Transform::from_matrix(o.base * a.world[0]);
+        // `ba0018`'s bone 0 for the tower camera (`crate::tower_cam`).
+        if o.kind == Kind::Tower {
+            battle.tower.newtower = bone1_matrix(o.base, &a.world);
+        } else {
+            cam_bone0 = Some(o.base * a.world[0]);
+        }
         // Mesh states by name (`0x00D60590`, `0x0054A690`, `0x00549250`).
         o.gareki_hidden |= rubble;
         let state = (after, o.gareki_hidden);
@@ -281,5 +321,20 @@ pub fn tick(
                 fx.spawn_attached(pack, es.eff_no, root * local, crate::fx::attach_of(root, a), None, local, Some(owner));
             }
         }
+    }
+    battle.tower.cam.subject.tilt_bone0 = cam_bone0;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bone1_matrix_is_placed_bone_one() {
+        let base = Mat4::from_translation(Vec3::new(10.0, 0.0, 0.0));
+        let world = [Mat4::IDENTITY, Mat4::from_translation(Vec3::new(0.0, 5.0, 0.0))];
+        let m = bone1_matrix(base, &world).unwrap();
+        assert!((m.transform_point3(Vec3::ZERO) - Vec3::new(10.0, 5.0, 0.0)).length() < 1e-5);
+        assert!(bone1_matrix(base, &world[..1]).is_none());
     }
 }
