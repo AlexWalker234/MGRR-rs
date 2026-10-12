@@ -51,3 +51,11 @@ Owner direction: decompile first, implement later. A function that is fully read
 described in `docs/re/*.md` (behaviour, constants, callers, data layout) but not yet
 ported gets `tsv.py set documented "<area>" ADDR..`. It sits between `not started` and
 `partial`; porting turns it into `partial` / `translated`.
+
+## Running the game in tests (2026-10-12)
+
+A helper's ad-hoc `taskkill /IM mgrr.exe` closed other agents' games during parallel runs.
+Run test instances with `tools/run_game.sh SECONDS ARGS..` (muted, stops only its own PID
+after SECONDS) or with `--seconds N` headless captures; never close the game by image name
+(`taskkill /IM`, `Stop-Process -Name`, `pkill mgrr`). The repo's own code and scripts never
+did (checked 2026-10-12: only `playtest.sh`, which waits for each run to exit).
