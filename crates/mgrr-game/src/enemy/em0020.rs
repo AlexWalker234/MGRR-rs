@@ -53,6 +53,9 @@
 //! | `0x30015` / `0x30017` | `0x00425270` / `0x004253F0` | grabs out of the thrust / lunge: `0x65` `92b0` / `0x68` `92c0` → wait (Raiden `0xF0` / `0xF1`) |
 //! | `0x3002A` | `0x00430500` | grab out of the counter `0x30029`: `0x146` `a648` → `0x147` `a649` → guard stance (Raiden `0xF7`) |
 
+mod finish_grab;
+mod walkway;
+
 use super::em0010::{Caution, Rng, TickIn, TickOut};
 use crate::player::controller::turn_toward;
 use crate::player::motion::{AttackSeq, MotionLib, MotionPlayer, Track};
@@ -125,6 +128,11 @@ pub mod action {
     pub const COUNTER_THROW: u32 = 0x30019;
     /// The guard break (`0x40000`); a dodge out of it is `0x80000`.
     pub const GUARD_BROKEN: u32 = 0x40000;
+    /// The leap to the walkway (`0x00431D40`; no requester found).
+    pub const WALKWAY_LEAP: u32 = 0x10007;
+    /// The finish grab (`0x00425630`) and its struggle (`0x0041A2D0`).
+    pub const FINISH_GRAB: u32 = 0x200004;
+    pub const STRUGGLE: u32 = 0x200005;
 }
 
 /// `0x0041D320`'s probe length `+0x11B4` (`0x0163B568`), height above the
@@ -241,6 +249,21 @@ pub struct Sam {
     pub knocked: bool,
     /// A grab under way (`crate::enemy::sam_grab` drives Raiden's side).
     pub grab: Option<Grab>,
+    /// `+0x12B8`: below these hit points a cutting blow starts the finish
+    /// grab (`0x0041EC40`: 0 in R-00).
+    pub hp_floor: i32,
+    /// `+0x68C` (vt +0x1D4 / +0x1D8): Zandatsu-able.
+    pub zandatsu: bool,
+    /// `+0x894`: the arc's distance per frame (the walkway leap).
+    pub vel_up: f32,
+    /// The Bezier path `+0x1420` and its parameter `+0x924`.
+    pub path: Option<super::bezier_path::BezierPath>,
+    pub path_t: f32,
+    /// The struggle (`0x200005`): `+0x920` the frame, `+0x924` the
+    /// frames spent, `+0x1394` the hold.
+    pub struggle_frame: f32,
+    pub struggle_time: f32,
+    pub struggle_hold: bool,
 }
 
 /// One of Sam's grabs (his hit hook `0x004213B0` on the thrust, lunge and
@@ -349,6 +372,14 @@ impl Sam {
             lethal_armed: false,
             knocked: false,
             grab: None,
+            hp_floor: 0,
+            zandatsu: false,
+            vel_up: 0.0,
+            path: None,
+            path_t: 0.0,
+            struggle_frame: 0.0,
+            struggle_time: 0.0,
+            struggle_hold: false,
         };
         s.action = action::IDLE;
         s
@@ -516,7 +547,7 @@ impl Sam {
             p.x = p.x.clamp(-bound, bound);
             p.y = p.y.max(floor);
             self.body.vel_y = 0.0;
-        } else if self.dash.is_none() {
+        } else if self.dash.is_none() && !self.walkway_drives() {
             physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + extra.x, 0.0, delta.z + extra.z), dt / 60.0, GRAVITY);
         }
         out
@@ -739,6 +770,7 @@ impl Sam {
                 }
             }
             action::DODGE_R | action::DODGE_L => self.think_dodge(input),
+            action::STRUGGLE => self.think_struggle(input),
             action::DODGE => {
                 // `0x0042DB90`: in the cancel window (flag 4) the second
                 // dodge in a row, or one far from Raiden, ends in the wait.
@@ -1543,6 +1575,9 @@ impl Sam {
                 }
                 self.turn(0.1, 1.745e-4, 5.0 * DEG);
             }
+            action::WALKWAY_LEAP => self.walkway_leap(input),
+            action::FINISH_GRAB => self.finish_grab(),
+            action::STRUGGLE => self.struggle(input),
             _ => self.set_wait(),
         }
     }
@@ -1634,6 +1669,7 @@ impl Sam {
         let word = match o {
             super::em0010::HitOutcome::Ignored => None,
             _ if self.grab.as_ref().is_some_and(|g| g.action == action::COUNTER_THROW && !g.started) => None,
+            _ if self.action == action::FINISH_GRAB && self.step == 0 => None,
             _ => Some(1),
         };
         super::em0010::HitReply { outcome: o, word }
@@ -1648,6 +1684,11 @@ impl Sam {
             self.hit_stop = f32::from(hit.stop);
         }
         self.invuln = 2.0;
+        if self.finish_grab_due(hit) {
+            // Raiden is told `0x21`; `+0xDC0` = 1.
+            self.request(action::FINISH_GRAB);
+            return HitOutcome::Blocked;
+        }
         let in_reaction = self.action & 0xFFFF_0000 == 0x40000;
         if self.difficulty > 0 && self.action != action::COUNTER_C && !in_reaction && matches!(hit.kind, 0x4A..=0x4D) && self.grab.is_none() {
             self.grab = Some(Grab::counter_throw());

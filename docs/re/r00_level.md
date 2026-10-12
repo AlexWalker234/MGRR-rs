@@ -443,7 +443,7 @@ Action ids are Sam's (`exec` = the execute dispatcher `0x00439190`, `think` = `0
 | `0x00418EF0` | Raiden: Sam QTE follow (first QTE) | 636 |  | Raiden's side of Sam's QTE: with Sam found, his step chain advances by Sam's result `+0x10C0` / `+0x1110` at each motion end (2 → 3, 4 → 5 / 9 / 0xB, 6 → 0x15 / 9 / 0xD, 8 → 9 / 0xF, 10 → 0x11 / 0x13, 0x16 → 0x17 / 0xB, 0x18 → 7 / 0xD); steps 0xC / 0xE / 0x10 end with vt+0x388, the camera reset `0x00DC1270` and vt+0x30C(100); 0x12 / 0x14 end; Sam lost → vt+0x388 | documented |
 | `0x00419560` | Raiden: Sam QTE follow (second QTE) | 763 |  | the same pattern for the longer QTE: steps 2..0x2D advance at motion ends while Sam's `+0x13E0` / `+0x10C0` hold; step 0x10 branches by Sam's action (`0x70014` → 0x11, `0x7001B` → 0x1E, `0x7001F` → 0x26); without global flag 6 the QTE ends (vt+0x388); a step change clears Sam's `+0x13C4` | documented |
 | `0x00419E00` | Sam: pending camera shake | 51 |  | when `+0x13AC` is set, a shake (`0x00A8C9B0(0, 6, 20.0, 1.0)`) and the flag cleared | documented |
-| `0x0041A2D0` | Sam exec 0x200005: paired event | 471 |  | unit `0x10E` (non-looping); after 100 frames step 2: an optional hold `+0x1394` until frame `+0x920`, then the motion is played backwards from `+0x920` one frame a frame; Raiden (`+0xA84`) is placed by the paired transform: yaw + the motion's, position = Sam + rotated offset | documented |
+| `0x0041A2D0` | Sam exec 0x200005: paired event | 471 |  | unit `0x10E` (non-looping); after 100 frames step 2: an optional hold `+0x1394` until frame `+0x920`, then the motion is played backwards from `+0x920` one frame a frame; Raiden (`+0xA84`) is placed by the paired transform: yaw + the motion's, position = Sam + rotated offset | translated |
 | `0x0041A4D0` | Sam: paired event step hook | 93 |  | in step 3 of `0x200006` → step 4; of `0x200007` → step 0xC | documented |
 | `0x0041B200` | Sam: sword lost / picked-up music | 62 |  | first call posts `bgm_Samuel_Stage6_Sword_Lost`, the second `..._Sword_Pickedup` (`+0x14B8` counts) | documented |
 | `0x0041B240` | Sam: finish music | 94 |  | `+0x14BA`: 0 → `bgm_Samuel_Stage6_Finish_etaer1` (→ 2), 1 → `..._Finish_failed` (→ 0), 2 → `..._Finish_succeeded` (→ 3) | documented |
@@ -470,7 +470,7 @@ Action ids are Sam's (`exec` = the execute dispatcher `0x00439190`, `think` = `0
 | `0x00420AA0` | hit list free | 43 |  | frees the list's buffer (when owned) and clears count / capacity | documented |
 | `0x00420AD0` | vec3 list push | 72 |  | appends a 12-byte vector when there is room and returns its slot (else the first slot) | documented |
 | `0x00420B20` | contact point collector reset | 17 | CharacterControlPointCollectorEm0111[8] CharacterControlPointCollector[8] … | `+0x14` = 0, `+4` = the "no hit" distance `DAT_0163D07C` (vt+8 of the `CharacterControlPointCollector` family) | middleware |
-| `0x00422440` | three-point arc path | 1287 |  | builds a 3-segment curve from a start to an end point (`0x0041C8E0` list of 8): the middle control point rises by a third of the distance clamped to [min, max] (higher when the end is more than 5 m below), the tangents a sixth of the span, then hands the points to the curve builder `0x00A5E090` (the leap / dash spline) | documented |
+| `0x00422440` | three-point arc path | 1287 |  | builds a 3-segment curve from a start to an end point (`0x0041C8E0` list of 8): the middle control point rises by a third of the distance clamped to [min, max] (higher when the end is more than 5 m below), the tangents a sixth of the span, then hands the points to the curve builder `0x00A5E090` (the leap / dash spline) | translated |
 
 ### Sam (`Em0020`): set-up, thinks and the QTE
 
@@ -547,14 +547,14 @@ Action ids are Sam's (`exec` = the execute dispatcher `0x00439190`, `think` = `0
 | `0x00424F50` | Sam exec 0x200001: event sequence 2 | 639 |  | stays on object `0xD00A8`'s position / rotation (until step 9); units `0x102`..`0x106` by direct id; during `0x103` / `0x105` `+0x1204` is 0 (no collision); → idle `0x10000`, `+0x13EC` = 1 | documented |
 | `0x00425200` | Sam: QTE abort | 104 |  | sets `+0x13E4` / `+0x13E0` / `+0x10BC`, clears `+0x10C0`, the battle wait, releases the QTE camera (shake 6, 20.0) | documented |
 | `0x004254E0` | Sam exec 0x200003: sword lost | 322 |  | unit `0x10B`; sword music (`0x0041B200`); faces Raiden; the sword `+0xF88` is re-linked to bone `0xFFE` of his model (slot 0x12); scabbard state 0xE; at the end the guard stance `0x10008` and the link removed | documented |
-| `0x00425630` | Sam exec 0x200004 | 301 |  | unit `0x10D`, then `0x200005`; Raiden placed by the paired transform as in `0x200005` | documented |
+| `0x00425630` | Sam exec 0x200004 | 301 |  | unit `0x10D`, then `0x200005`; Raiden placed by the paired transform as in `0x200005` | translated |
 
 ### Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 Outside R-00 (`DAT_018B9174 - 0xA00 ≥ 0x100`) Sam has a beatable fight with hit-point thresholds (`+0x12B4` / `+0x12B8`, parameters 0x44 / 0x47), damaged-body meshes and guard breaks (`0x1000xx`); those branches are documented with the R-00 ones they share code with.
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
-| `0x00425760` | Sam think 0x200005: struggle | 647 |  | in step 2 with Raiden: the X mash prompt (`0x00CBC8F0(0x1000)`); each press (Raiden `+0xCFC` bit 0x40) spawns a hit effect at Raiden's attachment `+0x1190` bone 0 + 0.5 m (EST 0x88 on Sam), `+0x920` += 10 frames and `+0x1394` set; at the motion end → `0x200006`; past 2000 frames of struggle (`+0x924`) or with `+0x920` ≤ 0 → `0x200007` | documented |
+| `0x00425760` | Sam think 0x200005: struggle | 647 |  | in step 2 with Raiden: the X mash prompt (`0x00CBC8F0(0x1000)`); each press (Raiden `+0xCFC` bit 0x40) spawns a hit effect at Raiden's attachment `+0x1190` bone 0 + 0.5 m (EST 0x88 on Sam), `+0x920` += 10 frames and `+0x1394` set; at the motion end → `0x200006`; past 2000 frames of struggle (`+0x924`) or with `+0x920` ≤ 0 → `0x200007` | partial |
 | `0x004259F0` | Sam exec 0x200008: the finish | 1158 |  | unit `0x11D` (finish music `0x0041B240`, datsu target `0x0041D980`, scabbard state 0x10) → unit `0xD1` with the datsu target armed (10.0) and flags 6 / 1 cleared on Raiden; counts frames Raiden holds the Zandatsu (`0x00A8E520`, `+0x95C`); at the end the target is disarmed, global flags `0x42000000` cleared, battle wait and the failed-finish music; step 5 (Raiden in action 0xF6 not slowed): flags `0x42000000` set, unit `0x120`, vt+0x344(0xB, 1, 1) (death), units `0x121`..`0x123`, the event voice stopped | documented |
 | `0x00425EB0` | Sam vt+0x128: build his attack collisions | 2166 | Em0020[128] | for each attack record of the current motion (`0x00A96130` count, `AttackTrack` entries): its bone's matrix (or his root), the record's offset / rotation (Z / Y / X, mirrored for mirrored units), shape by kind (`+3`: 7..12 copy the full matrix), the collision object from vt+0x130 gets part `+0x80` / `+0x82`, the hit normal angle, the matrix; shape 3 records feed every collision of the list with the attack id, power (vt+0x270), group `+0x760` + level | documented |
 | `0x004268F0` | Sam: pick a far attack (outside R-00) | 224 |  | first time: `0x30024` (+1 below the `+0x12B8` threshold); then by a 0..10 draw: dash `0x3001A` (or the rush `0x30025` variant), rush `0x30007`, `0x3000A` when not far, `0x30025` at random below the threshold; `+0x13A8` = 1 | documented |
@@ -653,7 +653,7 @@ Outside R-00 (`DAT_018B9174 - 0xA00 ≥ 0x100`) Sam has a beatable fight with hi
 | `0x00431A80` | Sam vt+0x188: grab test | 96 | Em0020[188] | with a target and his grab test (vt+0x17C) → the QTE `0x70000` | documented |
 | `0x00431AE0` | Sam vt+0x1A4: attack result | 450 | Em0020[1a4] | R-00 → `0x00422E80`; outside: parried / deflected results (bits 2 / 4 / 8) lead to the recoil `0x40013`, the counter's break `0x4000D`, or a dodge (`0x0041F670`) at low health; counts `+0x1230`; then the Zandatsu check `0x0042C740` | documented |
 | `0x00431CB0` | Sam exec 0x1000C | 138 |  | unit `0x1E` → hop back `0x80003` via the chooser | documented |
-| `0x00431D40` | Sam exec 0x10007: leap to the walkway | 889 |  | units 0xD → 0xE → 0xF, then the arc (3.0 / 0.5) to (0, 7, −38.6) in R-00's first fight (yaw 0), along it at 1/15 of the path a frame, landing `0x10` → battle wait; gravity 9.8 / (rate × 60) × 3 while airborne | documented |
+| `0x00431D40` | Sam exec 0x10007: leap to the walkway | 889 |  | units 0xD → 0xE → 0xF, then the arc (3.0 / 0.5) to (0, 7, −38.6) in R-00's first fight (yaw 0), along it at 1/15 of the path a frame, landing `0x10` → battle wait; gravity 9.8 / (rate × 60) × 3 while airborne | translated |
 | `0x004320F0` | Sam: footstep effects | 574 |  | on foot contacts (`+0x598` / `+0x594` or motion flags 0x11 / 0x12): bone 0x12 / 0x16 projected to the ground with the ray `em0020_foot` (1 m up, 5 m down), an attribute effect call (helper 0xC) there | documented |
 | `0x00432330` | Sam: battle wait extras | 335 |  | once (`+0x1234`) Raiden's vt+0x354 → `0x10006`; after `+0x1414` frames near, not in an attack, not after the finish, not in the duel and under attack from behind (`0x004180D0`) → wall run `0x30020`; dodges end in idle (`+0x1220`); near → the dodge test `0x00431910` | documented |
 | `0x00432570` | Sam think 0x7000D | 292 |  | QTE window (flag 0x30, camera on 0x33): success → `0x7000E` (`+0x13E0`, `+0x1110`), failure / time out → QTE abort `0x00425200` | documented |
@@ -3122,16 +3122,16 @@ The process frame: startup `0x00A52F10` (paths, GameData mount, the job threads 
 | `0x00A56440` | path segment array: allocate (0x20) |  |  |  | middleware |
 | `0x00A564D0` | path segment array: resize |  |  |  | middleware |
 | `0x00A56BB0` | 12-word copy (Bezier control points) |  |  |  | middleware |
-| `0x00A56C00` | cubic Bezier: point at t |  |  | B(t) = (1−t)³P0 + 3t(1−t)²P1 + 3t²(1−t)P2 + t³P3 | documented |
-| `0x00A572F0` | cubic Bezier: derivative at t |  |  |  | documented |
-| `0x00A57720` | cubic Bezier: arc length |  |  | Simpson's rule over an even number of steps | documented |
-| `0x00A57A00` | cubic Bezier: parameter at a distance |  |  | marching chords from t0 | documented |
-| `0x00A581B0` | Bezier path: point at a distance |  |  | through the segments by length, in the parent bone's frame | documented |
+| `0x00A56C00` | cubic Bezier: point at t |  |  | B(t) = (1−t)³P0 + 3t(1−t)²P1 + 3t²(1−t)P2 + t³P3 | translated |
+| `0x00A572F0` | cubic Bezier: derivative at t |  |  |  | translated |
+| `0x00A57720` | cubic Bezier: arc length |  |  | Simpson's rule over an even number of steps | translated |
+| `0x00A57A00` | cubic Bezier: parameter at a distance |  |  | marching chords from t0 | translated |
+| `0x00A581B0` | Bezier path: point at a distance |  |  | through the segments by length, in the parent bone's frame | translated |
 | `0x00A585A0` | Bezier path: tangent at a distance |  |  |  | documented |
 | `0x00A5C570` | event light queue: add / replace |  |  | 5 slots; forwarded in events | documented |
 | `0x00A5DC60` | Bezier path: free |  |  |  | documented |
 | `0x00A5DCC0` | Bezier path: read from BXM |  |  | points (3 per segment + 1), segment bounds and lengths, `PARENTINFO` (`ParentId`, `PartsNo`, `HashNo`) | documented |
-| `0x00A5E090` | Bezier path: copy from a point list |  |  |  | documented |
+| `0x00A5E090` | Bezier path: copy from a point list |  |  |  | translated |
 | `0x00A603A0` | Bezier path constructor |  |  |  | documented |
 | `0x00A60400` | Bezier path destructor |  |  |  | documented |
 | `0x00A69130` | serialise a float by name |  |  |  | middleware |
