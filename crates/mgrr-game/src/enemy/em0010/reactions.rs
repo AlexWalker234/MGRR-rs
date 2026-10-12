@@ -400,17 +400,20 @@ impl Soldier {
         }
     }
 
+    /// Original: 0x00B3F320 (Em0010 action 0xB0000)
+    ///
     /// `0xB0000` (`0x00B3F320`): the death motion by variant (`0x1B0..0x1B2`
-    /// `41a0..41a2`), "spark death" at once, then after the motion and up to
-    /// 1 s more, 180 frames until the body vanishes with
-    /// `em0010_se_dmg_vanish` / `spark_explosion` (`0x00B346D0`).
+    /// `41a0..41a2`, 232..342 frames), then up to 60 random frames after it
+    /// ends the body vanishes (step 2 calls `0x00B346D0` and starts the 180-frame
+    /// wait before the removal `0x009FDDE0`, which the port skips: the vanish hides
+    /// the body, `0x00B2AA90`). The spark death and the dying timer (240..360
+    /// frames from the kill, `0x00B345B0`) start at the blow
+    /// (`Soldier::kill`); whichever runs out first vanishes the body.
     pub(super) fn death(&mut self, out: &mut TickOut) {
         match self.step {
             0 => {
                 let speed = self.rng.float(0.9, 1.2);
                 self.play(0x1B0 + self.death_kind.clamp(0, 2) as u32, 1.0 / 60.0, speed);
-                out.sounds.push((0.0, "em0010_se_dmg_spark_death".into()));
-                out.effects.push(2);
                 self.timer = self.rng.float(0.0, 60.0);
                 self.step = 1;
             }
@@ -423,19 +426,8 @@ impl Soldier {
                 }
             }
             2 => {
-                self.timer = 180.0;
-                self.step = 3;
-            }
-            3 => {
-                self.timer -= 1.0;
-                if self.timer <= 0.0 {
-                    out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
-                    out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
-                    out.effects.push(3);
-                    // `0x00B346D0` → vtable `+0x364(0x20010)`.
-                    out.drop_item = true;
-                    self.step = 4;
-                }
+                // `0x00B346D0` (the dying timer may have run it already).
+                self.vanish_now(out);
             }
             _ => {}
         }

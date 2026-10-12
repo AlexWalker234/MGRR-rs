@@ -23,14 +23,7 @@ impl Soldier {
         if let Some(v) = self.vanish.as_mut() {
             *v -= dt;
             if *v <= 0.0 && self.action != action::CUT {
-                self.vanish = None;
-                out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
-                out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
-                out.effects.push(3);
-                out.drop_item = true;
-                out.remove = true;
-                self.request(action::DEATH);
-                self.step = 4;
+                self.vanish_now(&mut out);
             }
         }
         if self.attack_cooldown > 0.0 {
@@ -86,6 +79,25 @@ impl Soldier {
             }
         }
         out
+    }
+
+    /// Original: 0x00B346D0 (Em0010_vanish)
+    ///
+    /// `0x00B346D0` (from `0x00B3F940` when the dying timer runs out, or the
+    /// death's step 2): the vanish sounds and effect 3, the item drop, the body
+    /// gone (`0x00B2AA90` hides it; the exe deletes it 180 frames later). Once.
+    pub(super) fn vanish_now(&mut self, out: &mut TickOut) {
+        if self.action == action::DEATH && self.step >= 4 {
+            return;
+        }
+        self.vanish = None;
+        out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
+        out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
+        out.effects.push(3);
+        out.drop_item = true;
+        out.remove = true;
+        self.request(action::DEATH);
+        self.step = 4;
     }
 
     /// Sight → caution state and the callbacks (`0x00B48ED0` notice,
