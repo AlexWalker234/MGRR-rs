@@ -14,6 +14,7 @@
 //! projectiles; `waves` wakes the next wave when one is cleared.
 
 pub mod assets;
+pub mod bezier_path;
 pub mod brain;
 pub mod caution;
 pub mod cut;

@@ -1030,3 +1030,24 @@ run button, `0x00DB57D0`); the wall steering `0x00DCC900` / view slide `0x00DCA7
 the lock-on pull-back `+0x120` condition (Raiden grounded, vertical velocity ≤ 0) and
 its step `0x00DBFE60` (tan 50°). Left to port: §2b, §3, §4 of that file; the aim
 controller `0x00A83330` for §1.
+- 2026-10-12 (r00-ray, docs only; stopped early for the token budget): RAY follow-ups read and
+  written up in `docs/re/ray_followups.md` — the right hand's break (`0x00B00540`: Raiden's
+  eight `RUNSLASH` windows in `0x00AEDDA0` set the bits that split bones `0x17`/`0x900..0x907`
+  into rigid bodies of 20 kg at −3·g m/s; `0x00AE4860` is one compound body per group, not a
+  constraint chain; `0x00B00100` hides a group and plays effect 0x18 / 0x19 when it lands),
+  the 1-D blend node (weights linear = `Lean`; children synced by fraction of the first
+  child's length — the remaining difference), head IK (bone `0x17`'s controller is never
+  updated: nothing left), the lane height `+0x20E8` (a y, not z: action 2 / the move drop
+  4 m, laser / steps / salvo / arm shots ease back), the stream modes and `0x00ADD9D0`'s
+  control points, and the tower (`0x0054A690`, actions 0x12..0x14, `0x0054AAD0`,
+  `0x00D60590`, `0x00D59E90`, `0xF9`). Nothing ported yet.
+- 2026-10-12 — **Sam: finish grab, struggle, walkway leap** (branch `r00-enemies`). Ported
+  `0x00425630` (`0x200004`), `0x0041A2D0` (`0x200005`), the struggle think `0x00425760`
+  (transitions only) and `0x00434F00`'s finish-grab request into `enemy/em0020/finish_grab.rs`;
+  the walkway leap `0x00431D40` into `enemy/em0020/walkway.rs`; the engine Bezier path
+  (`0x00A56C00`, `0x00A572F0`, `0x00A57720`, `0x00A57A00`, `0x00A5E090`, `0x00A581B0`) and
+  Sam's arc `0x00422440` into `enemy/bezier_path.rs`. Neither action can start in R-00 (the
+  exe sets `+0x12B8` = 0 with 3000 hit points; no requester of `0x10007` exists). Gotcha: the
+  exe's Simpson length uses 12 samples over 11 steps (a remainder compared with 7 always adds
+  one), so a straight segment measures 32/33 of its length. Left for the next helper: the
+  soldiers' cover / side walks, search / level-drop stack and hearing (`enemy/em0010/`).

@@ -258,6 +258,31 @@ battle wait). Not reachable in R-00: the finish grab `0x200004` (hit points unde
 which R-00 sets to 0), the counter `0x10000F` (needs `+0x1370` and the `0x80008` dodges),
 the walkway leap `0x10007` (no requester found in the exe's code or data).
 
+**Finish grab, struggle, walkway leap (2026-10-12, ported).** `0x00425630` (`0x200004`: unit
+`0x10D`, no blend → `0x200005`), `0x0041A2D0` (`0x200005`: unit `0x10E`; past frame 99 the
+struggle at frame 100 `+0x920`, unless held (`+0x1394`) one frame back each frame, `+0x924`
+counts frames) and its think `0x00425760` (motion end → `0x200006`; `+0x924` ≥ 2000 or `+0x920`
+≤ 0 → `0x200007`) are in `em0020/finish_grab.rs`; the request in `0x00434F00` (hit points
+below `+0x12B8`, not Zandatsu-able, a cutting record: `+0x94`, or `+0x8C` 0x40000000, or
+`+0x92` bit 0; kinds 0x5F / 0x94 never, 0x7E..0x81 always; Raiden told `0x21` → his `0xF5`).
+Still unreachable in R-00: `0x0041EC40` sets `+0x12B8` = 0 and hit points 3000 there. Not
+ported: Raiden's `0xF5`, the X-mash prompt / presses, `0x200006` / `0x200007`. The walkway
+leap `0x00431D40` is in `em0020/walkway.rs` (units `0xD` → `0xE` → `0xF` with the arc
+`0x00422440` (3.0 / 0.5) to (0, 7, −38.6) yaw 0 before the finish, else the origin; each
+frame the point `+0x894` metres past `t` (`0x00A581B0`, its result discarded) and
+`t += rate / 15`; airborne `+0x894` −= 9.8 / (rate × 60) × 3 with its sign flipped when
+negative, so it alternates between that value and 0; landing `0x10` → `0x20000`). Still no
+requester of `0x10007` in the exe. The engine's Bezier path is `enemy/bezier_path.rs`:
+`0x00A56C00` cubic, `0x00A572F0` derivative, `0x00A57720` segment length (Simpson over
+`n = trunc(|span / 0.1| + 1) + 1` samples at `i × step`; the parity check after `_ftol2`
+compares a remainder with 7, so it always adds one: 12 samples over 11 steps for a full
+segment, 32/33 of a straight segment's length), `0x00A57A00` (parameter at a length: chords
+of `(1 − u0) / (n − 1)`, linear inside the chord that reaches it, −1 past the end),
+`0x00A5E090` (segments of three points, lengths with step 0.1), `0x00A581B0` (point past a
+distance across segments). `0x00422440`'s 5 m halving test sits on the branch where the end is
+higher, so it never applies; the sixth-of-the-distance tangents use the overwritten
+`param_4` slot (distance / 6), not `k`.
+
 **Attack power is looked up by the `+0x2C` key** (`0x00AC8520` → `BattleParameterImplement`
 slot +8 `0x00D75420`, `assets::param_attack`): the `AttackTrack` `No` (soldier attack 4 = 40
 on Normal, not record 4's 60), Sam's grab damage (`0x35` = 60). Plain parameters

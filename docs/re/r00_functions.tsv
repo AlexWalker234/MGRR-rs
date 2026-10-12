@@ -215,7 +215,7 @@
 0x00419EC0	documented	Small functions: free functions
 0x0041A0C0	documented	Small functions: free functions
 0x0041A2B0	documented	Small functions: free functions
-0x0041A2D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
+0x0041A2D0	translated	Sam (`Em0020`)
 0x0041A4D0	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
 0x0041AB80	documented	Small functions: free functions
 0x0041B200	documented	Sam (`Em0020`): helpers and actions in 0x0041xxxx
@@ -306,7 +306,7 @@
 0x00422050	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x004222A0	partial	Sam (`Em0020`): set-up, thinks and the QTE
 0x00422410	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00422440	documented	Engine helpers (0x0041Cxxx)
+0x00422440	translated	Sam (`Em0020`)
 0x00422950	translated	
 0x004229C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x00422DB9	documented	Sam (`Em0020`): set-up, thinks and the QTE
@@ -351,8 +351,8 @@
 0x00425270	translated	
 0x004253F0	translated	
 0x004254E0	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00425630	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00425760	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
+0x00425630	translated	Sam (`Em0020`)
+0x00425760	partial	Sam (`Em0020`)
 0x004259F0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00425EB0	documented	Sam (`Em0020`): events, attacks, reactions (0x00425xxx..0x0042Fxxx)
 0x00426760	translated	
@@ -485,7 +485,7 @@
 0x00431A80	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431AE0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431CB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00431D40	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431D40	translated	Sam (`Em0020`)
 0x004320F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432330	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00432480	partial	
@@ -693,6 +693,7 @@
 0x0054A690	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054A8E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054A9A0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054AAD0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054ADC0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AE90	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AF10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
@@ -2918,16 +2919,16 @@
 0x00A56440	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A564D0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A56BB0	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A56C00	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A572F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A57720	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A57A00	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A581B0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A56C00	translated	Engine helpers
+0x00A572F0	translated	Engine helpers
+0x00A57720	translated	Engine helpers
+0x00A57A00	translated	Engine helpers
+0x00A581B0	translated	Engine helpers
 0x00A585A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5C570	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DC60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DCC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A5E090	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A5E090	translated	Engine helpers
 0x00A603A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A60400	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A69130	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -4065,6 +4066,7 @@
 0x00AECA00	translated	RAY arm missiles 0x1A think
 0x00AECA80	translated	RAY tail think
 0x00AECB60	not R-00	RAY action 0x24 (no requester found)
+0x00AECF90	documented	RAY hands: Em0200RightHand body chains
 0x00AECFE0	translated	RAY posture weight
 0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; effect stops partly)
 0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset)
@@ -4116,6 +4118,7 @@
 0x00AFF410	partial	RAY debris removal by object id (boss part_done)
 0x00AFFF60	translated	cFixedList insert (container helper, no port needed)
 0x00AFFFF0	partial	RAY per-action think (ray.rs think; part outcome part_done; damage on cut not)
+0x00B00100	documented	RAY hands: Em0200RightHand body chains
 0x00B00540	documented	RAY hands: Em0200RightHand body chains
 0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
 0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
@@ -6801,6 +6804,7 @@
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
+0x00D60590	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions
