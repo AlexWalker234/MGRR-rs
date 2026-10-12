@@ -125,7 +125,10 @@ impl Ray {
     /// missiles, 6, 1, 7, 9, 1, 4). The run is started by a hit
     /// (`start_run`), not by the think.
     pub(super) fn think2(&mut self, input: &TickIn) {
-        let _ = input;
+        if matches!(self.action, action::R2_TOWER_A | action::R2_TOWER_B) {
+            self.tower_think(input);
+            return;
+        }
         if self.action != action::R2_WAIT || self.step == 0 || self.timer > 0.0 {
             return;
         }
@@ -158,6 +161,7 @@ impl Ray {
         let dt = input.time;
         let _ = out;
         self.lane_ease(dt);
+        self.tower_tick(input);
         match self.action {
             action::R2_WAIT => {
                 if self.step == 0 {
@@ -375,6 +379,8 @@ impl Ray {
             action::R2_RUN => self.run_pods(input),
             action::R2_RUN_LOOP => self.run_loop(input),
             action::R2_ARM_QTE => self.arm_qte(),
+            action::R2_TOWER_A | action::R2_TOWER_B => self.tower_stomp(),
+            action::R2_TOWER_END => self.tower_end_act(dt),
             action::R2_FINAL | action::CUT | action::EVENT => {}
             _ => self.set_wait(),
         }

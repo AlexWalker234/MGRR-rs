@@ -81,6 +81,7 @@ impl Ray {
             partner_step: 0,
             partner_weight: 0.0,
             hidden: Vec::new(),
+            tower: Default::default(),
             cycle: 0,
             stream: false,
             stream_moved: false,

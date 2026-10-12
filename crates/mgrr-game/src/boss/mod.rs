@@ -12,7 +12,7 @@
 //!   (`btl_ray02_1_start`, RAY's second body `em020a`): missiles and lasers;
 //!   below 11 hit points the run (`Ray::start_run`): Raiden hops across the
 //!   left-arm pods' missiles (`missile.rs`) to z 182.5 → the left-arm QTE
-//!   (`9050`..`9083`, `Stage::ArmQte`) → (the tower skipped) the last QTE
+//!   (`9050`..`9083`, `Stage::ArmQte`) → the tower (`tower.rs`) → the last QTE
 //!   (`90A0`..`90A2`) → the free cut in Blade Mode: RAY cut in half
 //!   (`mgrr-cut`) → the outro.
 //! * **Paired events**: Raiden plays the partner's `Pl0010_*` motions from
@@ -41,6 +41,7 @@ pub mod missile;
 pub mod props;
 pub mod battery;
 pub mod hand_break;
+pub mod tower;
 
 use crate::audio::{GameAudio, SoundQueue};
 use crate::collision::CollisionWorld;
@@ -175,6 +176,8 @@ pub enum Stage {
     ToRoof,
     Roof,
     ArmQte,
+    /// The tower after the left-arm QTE (`tower.rs`).
+    Tower,
     Final,
     /// RAY's scripted end (`90a4` / the halves' `90ac`).
     End,
@@ -334,6 +337,8 @@ pub struct BossBattle {
     /// Full-screen black 0..1 (the stubbed cutscenes).
     pub fade: f32,
     pub run: Run,
+    /// The tower (`tower.rs`).
+    pub tower: tower::TowerFlow,
     /// The stream's missiles (entity, position) and RAY's chest (the last
     /// hop's goal), from `fly_missiles`.
     run_candidates: Vec<(Entity, Vec3)>,
@@ -940,7 +945,7 @@ pub fn boss_tick(
     // --- The gauge ---
     let shown_ray = match b.stage {
         Stage::Fight1 | Stage::Qte1 => b.ray01,
-        Stage::Roof | Stage::ArmQte | Stage::Final | Stage::End => b.ray02,
+        Stage::Roof | Stage::ArmQte | Stage::Tower | Stage::Final | Stage::End => b.ray02,
         _ => None,
     };
     *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().map(|r| (r.hp, r.max_hp, r.weak))) {
@@ -1354,7 +1359,7 @@ pub fn boss_tick(
                 info!("RAY: the missile run at tick {} (RAY at {:.1?})", clock.tick, r.body.pos);
             }
             match r.event.take() {
-                Some(RayEvent::Final) => start_final(b, &mut ctl, r, &mut queue, now),
+                Some(RayEvent::Final) => start_final(b, &mut ctl, r, &mut queue, now, true),
                 _ if std::mem::take(&mut b.run_reached) => start_arm_qte(b, &mut ctl, r, &mut queue, now, &clock),
                 _ => {}
             }
@@ -1383,14 +1388,19 @@ pub fn boss_tick(
                 }
             }
             if r.event.take() == Some(RayEvent::ArmCut) {
-                // DEVIATION: the exe goes on with phase event 3 (Raiden's
-                // fall `pl0010_908a`, the tower `NEWTOWER`, RAY's actions
-                // 0x10..0x14 and the `btl_ray02_2_end` / `_3_start` scripts);
-                // not ported yet: straight to the end.
+                // Phase event 3: the tower (`tower.rs`).
                 info!("RAY left arm off at tick {}", clock.tick);
-                start_final(b, &mut ctl, r, &mut queue, now);
+                tower::begin(b, &mut ctl, &mut ptf, r, world, &vfs, &mut queue, now);
             } else {
                 place_on_partner(&mut ctl, &mut ptf, r, q, 1.0);
+            }
+        }
+        Stage::Tower => {
+            let Some(e) = b.ray02 else { return };
+            let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) else { return };
+            let Some(r) = br.ray_mut() else { return };
+            if tower::step(b, &mut ctl, &mut ptf, r, world, &mut queue, now) {
+                start_final(b, &mut ctl, r, &mut queue, now, false);
             }
         }
         Stage::Final => {
@@ -1642,7 +1652,7 @@ fn start_arm_qte(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &
 
 /// Raiden reached RAY on the roof: the last paired event (`Em020a`
 /// `0x0054C9B0` / Raiden `0x005495E0`), the vocal's last part.
-fn start_final(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mut SoundQueue, now: f32) {
+fn start_final(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mut SoundQueue, now: f32, music: bool) {
     for (_, s) in ctl.start_scripted(Act::Event) {
         queue.post(s, PLAYER_OBJECT, now);
     }
@@ -1652,8 +1662,10 @@ fn start_final(b: &mut BossBattle, ctl: &mut Controller, r: &mut Ray, queue: &mu
     b.stage = Stage::Final;
     b.time = 0.0;
     b.run = Run::default();
-    // `btl_ray02_3_start`: vocal on, QTE2.
-    queue.post("bgm_pstart_pa15_btl_ray02_3_start", 0, now);
+    // `btl_ray02_3_start`: vocal on, QTE2 (after the tower it already ran).
+    if music {
+        queue.post("bgm_pstart_pa15_btl_ray02_3_start", 0, now);
+    }
     info!("RAY: the end begins (Raiden at {:.2?})", ctl.body.pos);
 }
 
