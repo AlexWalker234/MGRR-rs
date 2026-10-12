@@ -27,7 +27,7 @@
 //! The meshes have no skinning data, so they are drawn with bone 0's matrix
 //! (*inferred*: the tilt of `ba0018`, one bone, moves its mesh that way).
 //!
-//! * Havok bodies (§6d): `Ba0015`'s startup (`0x00404370`) ends with its own
+//! * Havok bodies (§6e): `Ba0015`'s startup (`0x00404370`) ends with its own
 //!   disappear (vtable `+0x20`), which turns the physics off (vtable `+0xC8` =
 //!   `0x00A8F690(0)`: proxy, rigid-body collision `+0x7B0` slot `+0xDC`, body
 //!   `+0x7B4`); the appear (`0x00A99170`) turns it on, calls the collision's
@@ -185,6 +185,15 @@ fn body_bone(name: &str) -> usize {
     name.rsplit('_').next().and_then(|d| d.parse::<usize>().ok()).filter(|&d| d < 2 && name.contains("_000_")).unwrap_or(0)
 }
 
+/// The matrix RAY's stream paths use for `NEWTOWER`: bone 1's world matrix
+/// (`0x00547990` reads `0x00A12210(1)` of `0xF0015`). *Inferred*: the exe's
+/// index 1 is the model's second bone, as for the collision bodies; `None`
+/// when the model has fewer bones.
+/// Original: 0x00547990
+pub fn bone1_matrix(base: Mat4, world: &[Mat4]) -> Option<Mat4> {
+    world.get(1).map(|b| base * *b)
+}
+
 /// Fixed step (after `boss_tick`): shows / poses the tower objects.
 #[allow(clippy::too_many_arguments)]
 pub fn tick(
@@ -198,11 +207,12 @@ pub fn tick(
     mut other: Query<&mut Visibility, Without<NewTowerObj>>,
 ) {
     let flow = &mut battle.tower;
+    flow.newtower = None;
     let scrub = flow.scrub_new.take();
     let (appear, after, tilt_started) = (flow.visible, flow.after, flow.tilt_started);
     let now = clock.seconds();
     // `ba0018`'s rubble flag, read first (`0x0054A690`: while its flag 10 is on).
-    let mut cam_bones: (Option<Mat4>, Option<Mat4>) = (None, None);
+    let mut cam_bone0: Option<Mat4> = None;
     let rubble = objs.iter().any(|(_, o, ..)| o.kind == Kind::Tilt && o.shown && o.player.flags().0 & GAREKI_FLAG != 0);
     for (e, mut o, mut anim, mut tf, mut vis, children) in &mut objs {
         let o = &mut *o;
@@ -266,10 +276,11 @@ pub fn tick(
         // The meshes are unskinned (no bone sets, no vertex bones): they follow bone 0
         // (*inferred*: `ba0018`'s tilt moves a model that has only that bone).
         *tf = Transform::from_matrix(o.base * a.world[0]);
-        // The tower camera's bones (`crate::tower_cam`): `NEWTOWER` 1, `ba0018` 0.
-        match o.kind {
-            Kind::Tower => cam_bones.0 = a.world.get(1).map(|m| o.base * *m),
-            _ => cam_bones.1 = Some(o.base * a.world[0]),
+        // `ba0018`'s bone 0 for the tower camera (`crate::tower_cam`).
+        if o.kind == Kind::Tower {
+            battle.tower.newtower = bone1_matrix(o.base, &a.world);
+        } else {
+            cam_bone0 = Some(o.base * a.world[0]);
         }
         // Mesh states by name (`0x00D60590`, `0x0054A690`, `0x00549250`).
         o.gareki_hidden |= rubble;
@@ -311,6 +322,19 @@ pub fn tick(
             }
         }
     }
-    let sub = &mut battle.tower.cam.subject;
-    (sub.tower_bone1, sub.tilt_bone0) = cam_bones;
+    battle.tower.cam.subject.tilt_bone0 = cam_bone0;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bone1_matrix_is_placed_bone_one() {
+        let base = Mat4::from_translation(Vec3::new(10.0, 0.0, 0.0));
+        let world = [Mat4::IDENTITY, Mat4::from_translation(Vec3::new(0.0, 5.0, 0.0))];
+        let m = bone1_matrix(base, &world).unwrap();
+        assert!((m.transform_point3(Vec3::ZERO) - Vec3::new(10.0, 5.0, 0.0)).length() < 1e-5);
+        assert!(bone1_matrix(base, &world[..1]).is_none());
+    }
 }

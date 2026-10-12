@@ -1,4 +1,4 @@
-//! RAY's tower camera (`docs/re/ray_followups.md` §6d): `cCameraGame` mode 4.
+//! RAY's tower camera (`docs/re/ray_followups.md` §6e): `cCameraGame` mode 4.
 //!
 //! `cCameraGame +0x8B4` picks a camera mode (`0x00DD2250` → `0x00DD1C90`:
 //! 1 `0x00DCDD10`, 2 `0x00DC1990`, 3 `0x00DC7D60`, 4 the input `0x00DB9880(1)`

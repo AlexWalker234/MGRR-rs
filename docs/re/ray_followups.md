@@ -58,6 +58,34 @@ y (`+0x44`) + 1.5: the meshes whose name contains the group's `m0xx` / `m9xx` ar
 the list cleared, effect 0x18 of the hand's pack at the point (`0x004039A0`,
 `0x00A8C930`), plus effect 0x19 when it was the only live group, and the body deleted.
 
+**Leftovers, read and ported 2026-10-12** (`boss/hand_break.rs`, `collision_layers.rs`):
+
+- `RUNSLASH` (step 0xE, `0x00A9F4C0` + two `0x00A9F650`): children unit `0x115` =
+  `Pl0010_9067` (position 0, the first child, so the node length) and `0x11E` =
+  `Pl0010_9069` (position 1; names from `em0200_animationMap`); the parameter
+  `0x00A947E0` = `+0x920`. Port: `Controller::script_blend` / `script_blend_param`
+  (`motion::Lean` with the centre first). The weight is **not** a fixed 0.3 step: every frame
+  `w += (target − w)·0.3`, target 1 while the frame (an integer, `0x00A959F0`) is `<= +0x924`,
+  else 0.
+- `GameWork +0x34(0)` per press in a window = `GameWork::hit(0)` (`gamework.rs`); wired in
+  `boss_tick`.
+- `DAT_01BEA060` bit 0x4000000 is cleared each frame of step 0xF and set while a slash runs
+  (also by `0x004D0180`, `0x00B65480`); its reader `0x009D5B00` is the light proxies' enable
+  test (a proxy with `+0x40` bit 0x40000000 is off when the bit is set, bit 0x80000000 when it
+  is clear). Kept as `RunSlash::light_flag`; no light proxies are applied.
+- Layer 0xB: the world's filter is a `hkpGroupFilter` (`GroupFilterImplement`, built by
+  `0x008FD8F0`): 32 mask rows, layer 0 collides with all, the other pairs only as listed (78
+  pairs, `collision_layers::PAIRS`). Layer 0xB meets 1 (stage), 2..14 except 0, 17, 19, 25, 29
+  and 30 (not 15, 16, 18, 20, 21, 23, 27, 28). Applied to the hand bodies as Rapier groups.
+- Filter 0x80 (`0x0091AFB0`): sets the collision-attribute flag word 0 bit 0 (dirty) and ORs
+  0x80 into word 2 on every body of the list. **Consumer of bit 0x80 not found** (word 2 bit 0
+  = placed from the bone, bit 0x40 = versus filter are known); not applied.
+- Bone toggles `0x00A8C4B0` / `0x00A8C500` (`0x008F2440` → `0x008F2390`): for the cut object's
+  body whose id equals the group's first bone, mode 0 sets bit 4 of the bone entry's `+0xA2`
+  (and takes a Havok write lock, `0x0119F5B0(1)`), mode 1 clears it (`0x0119F5B0(4)`); one
+  before, one after building the body, so *inferred*: a guard with no lasting effect. Not
+  ported.
+
 Port plan: `PiecePhysics` bodies (one convex hull per group from the `_col.hkx` hulls,
 DEVIATION: a single hull instead of Havok's compound), the hand's bones in each group
 driven by its body, the contact test against the stage collision.
@@ -133,9 +161,9 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
 * **`0x00547990`**: `NEWTOWER` (`0xF0015`) bone 1 matrix·point; unchanged when the object
   is missing.
 * **Ported (2026-10-12)** in `enemy/ray/stream.rs` (`Ray::roof_stream`, run from
-  `execute2`; shots in `Ray::stream_shots`). Not built: the `NEWTOWER` frame
-  (`Ray::newtower` stays `None`) and the callers that set the modes (the tower, §6);
-  `MGRR_RAY_STREAM=1|2` starts a mode for tests.
+  `execute2`; shots in `Ray::stream_shots`). Callers wired (2026-10-12, §6d): the restore
+  starts mode 1, action 0x13 step 4 mode 2, the 90 m think stops it; `Ray::newtower` is set
+  from `boss/newtower.rs`. The `MGRR_RAY_STREAM` test hook is removed.
 * **Kind 9 flight `0x00AD8570`** (read 2026-10-12, `boss/stream_missile.rs`): the bullet owns the
   curve of `0x00ADD9D0` (`+0x874`; `+0x8D8` = the input point count, 5). Progress `+0x8D4` =
   segment + Bézier parameter, advanced each frame by dt · speed (`+0x2E4`) · scale metres of
@@ -146,8 +174,20 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
   3 steps ahead (`0x00A585A0`, rate 0.1 / 1.5° a frame, 0.3 / 5° on the last
   segment), roll 4° · rand(0.8, 1). Ends (state 3) on a hit (vtable `+0x308`) or when the
   frames `+0x2FC` (range / speed) run out: sound `em0200_se_atk_missile_exp`, explosion, done.
-  Ported with the stand-in's blast radius (4 m, *inferred*) and its 1.6 m contact test; the
-  capsule's stage hits (`0x00ACBBE0`) are not read, so path missiles ignore the stage.
+  Ported with the stand-in's 1.6 m contact test.
+* **Stage hits and blast** (read 2026-10-12): state 0 calls `0x00ACBBE0` (bullet attack data
+  `0x00D73BD0` + a `CollisionCapsule` group 0xC, length 1.0, radius 0.1, via `0x00ACB020`,
+  stored at `+0x870`). The flight's last act each frame is `0x00ACB320` (-> `0x0090FA30`,
+  tag "Bullet", flags 5): a stage sweep, radius 0.1, from the previous position along the
+  frame's move. Its hit lands in the bullet's hit list (`+0x684`); vtable `+0x308`
+  (`0x00ADD6D0`, skips hit kinds 0 / 1 / 2 / 0x147 / 0x1B0) moves the bullet to the hit point and
+  state 3 follows next frame. State 3 only plays the effect, the sound and fades out
+  (`0x00ACC2F0`, 180 frames): **no blast radius or explosion damage exists in the exe's flight**;
+  Raiden is hurt by the capsule's contact (attack data, BattleParameter 0x1C) alone. Ported in
+  `stream_missile::stage_sweep` + `Missile::stage_hit`; path missiles now damage only within
+  the contact distance (1.6 m, *inferred* for the capsule shape; the hit-kind filter of
+  the stage sweep is also *inferred* as stage minus invisible walls). Not found: the exact
+  hit-kind meaning of the skipped types, Raiden's hurtbox shape.
 * **`0x00ADD9D0`** (point list → curve `+0x8D8` via `0x00A5E090`): output P0, then per
   segment i: c2 = P(i+1) + L·normalize(P(i+1) − P(i+2)) (last segment:
   normalize(P(i) − P(i+1))), c1 = P(i) + L·normalize(c2 − P(i)), then c2, P(i+1): one cubic
@@ -167,12 +207,12 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
   — a motion scrub, not sound; at or below 120 it stops.
 * **Actions 0x12 / 0x13 `0x005511C0`**: placed each frame at `NEWTOWER` (0, 0, 20.22)
   (`0x00547930`); speed 2.5 / 0.45 (0x13: 1 / 1). Steps: `0x41` (blend 1/15), end →
-  `0x43` with RAY's effect 4 (`0x00E00FB0`, see §6d; first read as an event camera) → `0x44` (`0x4C` for 0x13, blend 1/30):
+  `0x43` with RAY's effect 4 (`0x00E00FB0`, see §6e; first read as an event camera) → `0x44` (`0x4C` for 0x13, blend 1/30):
   a laser (`0x00AD09E0` kind 6, description word 0x56, parameter 0x1D, BulletId from
   `0x009F8B40`, effect controller fade 60) and the stream 2 (`0x005483F0`) → `0x45`, laser
   off → `SetWait` (vtable `+0x34C`).
 * **Action 0x14 `0x005515F0`**: `0x47` (blend 2/15, speed 1.1), yaw step 4.5°, placed at
-  (0, 0, 20.22); frame 190 effect 4 (§6d); 227 the laser (parameter 0x1D); from 170
+  (0, 0, 20.22); frame 190 effect 4 (§6e); 227 the laser (parameter 0x1D); from 170
   x / z ease toward `NEWTOWER` (0, 0, 15.02) by `pow` (`0x00FDC1F0`, base not read); 460
   laser off; end → `SetWait`.
 * **`0x0054AAD0`** (the arm-cut restore): action 0x10, `+0x4A0` = 2, five Havok bodies
@@ -242,7 +282,19 @@ Not built: the exe's Havok keyframing before the appearance, the `_damage` parts
 event camera (the follow camera sees the tower from behind Raiden).
 Test: `examples/pa15_ray_tower.input` (W held down the tower).
 
-## 6d. Tower camera and the tower's Havok bodies (read 2026-10-12)
+## 6d. Stream callers and the `NEWTOWER` frame: wired (2026-10-12)
+
+Re-read `0x0054AAD0` (its tail writes `+0x20EC` bit 0, `+0x226C` = 0, `+0x2268` = 1,
+`+0x2270` = 0, then action 0x13), `0x005483F0` (`+0x2268` = 2, `+0x226C` / `+0x2270` /
+`+0x2274` = 0, `+0x2278` = 3) and `0x00547990`. `0x005511C0` calls `0x005483F0` in its
+step 4 only and writes `+0x2268` nowhere else: the two `StreamMode(0)` requests we had in
+steps 0 / 2 were not the exe's and are removed. `tower_restore` / `tower_stomp` / the 90 m
+think now drive `Ray::roof_stream` directly. `newtower::tick` hands the Tower object's
+bone 1 world matrix (placed matrix x bone 1) to `TowerFlow::newtower`, `tower::step` copies it
+to `Ray::newtower`. *Inferred*: the exe's bone index 1 is our skeleton bone 1; the
+placed-matrix composition. The shots are consumed from `Ray::stream_shots` in `boss/mod.rs`.
+
+## 6e. Tower camera and the tower's Havok bodies (read 2026-10-12)
 
 **Not an event camera.** The "event camera (mode 4)" of actions 0x12 / 0x13 (step 2) and 0x14
 (frame 190) is an effect: `0x00E01CA0` clears a request, `0x00DFFB30` puts RAY's effect

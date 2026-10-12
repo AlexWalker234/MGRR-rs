@@ -579,7 +579,7 @@ pub fn boss_tick(
     (mut fx, packs, assets): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Option<Res<RayAssets>>),
     (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
     mut commands: Commands,
-    (mut physics, pieces, mut prop_cmds): (Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<(Entity, &crate::blade::pieces::Piece)>, ResMut<props::RayPropCmds>),
+    (mut physics, pieces, mut prop_cmds, mut game_work): (Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<(Entity, &crate::blade::pieces::Piece)>, ResMut<props::RayPropCmds>, ResMut<crate::gamework::GameWork>),
 ) {
     let Ok((mut ctl, mut ptf, panim)) = player.single_mut() else { return };
     let empty = CollisionWorld::default();
@@ -1297,7 +1297,13 @@ pub fn boss_tick(
                                 debug!("no partner motion {partner}");
                             }
                             match n4 {
-                                "9067" => q.slash = hand_break::RunSlash::default(),
+                                "9067" => {
+                                    q.slash = hand_break::RunSlash::default();
+                                    // The `RUNSLASH` node (`0x00AEDDA0` step 0xE).
+                                    if !ctl.script_blend(hand_break::RUNSLASH_MOTIONS[1]) {
+                                        debug!("no motion {}", hand_break::RUNSLASH_MOTIONS[1]);
+                                    }
+                                }
                                 // The arm cut in slow motion (`TimeManager_setGroupScale(0, 0.0421)`).
                                 "90c6" => ctl.slow.start(11.0 / 0.0421, 0.0421, 0.0421, false, 1.0),
                                 "90c7" => {
@@ -1315,11 +1321,15 @@ pub fn boss_tick(
                     if name.ends_with("9067") {
                         b.prompt = Some(MASH_X);
                         let pressed = pad.pressed(ia::LIGHT_ATTACK);
-                        let slashes = q.slash.tick(ctl.player.frame(), pressed, dt);
+                        let slash = q.slash.tick(ctl.player.frame(), pressed, dt);
+                        ctl.script_blend_param(q.slash.weight);
                         if pressed {
                             q.presses += 1;
                         }
-                        for _ in 0..slashes {
+                        if slash.hit {
+                            game_work.hit(0);
+                        }
+                        for _ in 0..slash.sounds {
                             queue.post("em0200_se_dmg_arm_slash", object, now);
                             if let (Some(fx), Some(p)) = (fx.as_mut(), r.bone_pos(0x017)) {
                                 fx.spawn(mgrr_fx::CORE_PACK, 52, Mat4::from_translation(p));
@@ -1854,7 +1864,7 @@ pub fn fly_missiles(
         m.ridden = ridden;
         let mut boom = m.step(dt, raiden, world);
         // Raiden in the blast's way (not the one he runs on).
-        let near = m.pos.distance(raiden + Vec3::Y * 0.9) < 1.6;
+        let near = m.pos.distance(raiden + Vec3::Y * 0.9) < missile::CONTACT;
         if near && !ridden && !ctl.act.scripted() && (m.kind != MissileKind::Stream || m.path.is_some()) && m.stuck.is_none() {
             boom = true;
         }
@@ -1954,7 +1964,8 @@ pub fn fly_missiles(
                 a.lock().set_position(obj, at);
             }
             queue.post("em0200_se_atk_missile_exp", obj, now);
-            if at.distance(raiden + Vec3::Y * 0.9) < missile::BLAST && !ctl.act.scripted() {
+            let blast = if m.kind == MissileKind::Stream && m.path.is_some() { missile::CONTACT } else { missile::BLAST };
+            if at.distance(raiden + Vec3::Y * 0.9) < blast && !ctl.act.scripted() {
                 let (res, sounds) = ctl.on_enemy_hit(at, m.damage, crate::player::damage::PROJECTILE_HEAVY);
                 for (_, s) in sounds {
                     queue.post(s, PLAYER_OBJECT, now);

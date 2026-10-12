@@ -1406,6 +1406,7 @@
 0x008FD7E0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD840	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FD890	replaced	Physics glue 2: Havok bodies ↔ model parts, physics systems, the ray-cast manager (0x008F5990..0x00907560)
+0x008FD8F0	translated	Engine: collision layers (hkpGroupFilter table)
 0x008FDE10	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FDE20	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008FDE70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1720,13 +1721,13 @@
 0x0091AC60	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091ACF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091ADF0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x0091AFB0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091AFB0	documented	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091B370	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091B870	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C130	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C3E0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C550	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
-0x0091C6C0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x0091C6C0	translated	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091C760	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091CDA0	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x0091D010	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -2382,6 +2383,7 @@
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D4750	documented	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
+0x009D5B00	documented	Engine: light proxy enable test
 0x009D5EA0	documented	Engine: Effect controller / effect start-stop
 0x009D5F00	documented	Engine: Effect controller / effect start-stop
 0x009D5F80	documented	Engine: Effect controller / effect start-stop
@@ -3848,14 +3850,14 @@
 0x00ACB110	documented	Blade engine: Object base
 0x00ACB190	documented	Blade engine: Object base
 0x00ACB220	documented	Blade engine: Object base
-0x00ACB320	translated	
+0x00ACB320	partial	RAY
 0x00ACB360	documented	Blade engine: Object base
 0x00ACB3A0	documented	Blade engine: Object base
 0x00ACB5C0	documented	Blade engine: Object base
 0x00ACB750	documented	Blade engine: Object base
 0x00ACB780	documented	Blade engine: Object base
 0x00ACB910	documented	Blade engine: Object base
-0x00ACBBE0	documented	Blade engine: Object base
+0x00ACBBE0	partial	RAY
 0x00ACBC40	documented	Blade engine: Object base
 0x00ACBD90	documented	Blade engine: Object base
 0x00ACBE80	documented	Blade engine: Object base
@@ -11292,6 +11294,8 @@
 0x011320A0	replaced	middleware (Havok / CRI / Wwise)
 0x011320B0	replaced	middleware (Havok / CRI / Wwise)
 0x011320F0	replaced	middleware (Havok / CRI / Wwise)
+0x01132310	documented	Engine: Havok group filter
+0x01132380	documented	Engine: Havok group filter
 0x01134E40	replaced	middleware (Havok / CRI / Wwise)
 0x011352A0	replaced	middleware (Havok / CRI / Wwise)
 0x01135300	replaced	middleware (Havok / CRI / Wwise)

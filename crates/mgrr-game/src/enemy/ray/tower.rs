@@ -85,6 +85,8 @@ impl Ray {
             }
         }
         self.tower.cmds.push(TowerCmd::StreamMode(1));
+        // The restore's own stream part: `+0x226C` = 0, `+0x2268` = 1, `+0x2270` = 0.
+        self.roof_stream.start1();
         self.request(action::R2_TOWER_B, 0);
     }
 
@@ -107,6 +109,7 @@ impl Ray {
             self.tower.passed_90 = true;
             self.request(action::R2_TOWER_END, 0);
             self.tower.cmds.push(TowerCmd::StreamMode(0));
+            self.roof_stream.stop();
         }
     }
 
@@ -153,13 +156,11 @@ impl Ray {
                 self.play(0x41, 1.0 / 15.0, s1);
                 self.timer = 60.0;
                 self.beam = None;
-                self.tower.cmds.push(TowerCmd::StreamMode(0));
                 self.step = 1;
             }
             2 => {
                 self.play(0x43, 1.0 / 15.0, s1);
                 self.tower.cmds.push(TowerCmd::EventCamera);
-                self.tower.cmds.push(TowerCmd::StreamMode(0));
                 self.step = 3;
             }
             4 => {
@@ -167,6 +168,8 @@ impl Ray {
                 self.timer = 60.0;
                 self.beam = Some(Beam { param: 0x1D, aim: None });
                 self.tower.cmds.push(TowerCmd::StreamMode(2));
+                // `0x005483F0` (read 2026-10-12): mode 2, timers and pod 0, path 3.
+                self.roof_stream.start2();
                 self.step = 5;
             }
             6 => {
