@@ -523,7 +523,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00547380` | vtable slot | translated | returns −1 |
 | `0x00547390` | handle reset / set | translated | Rust reference |
 | `0x00547550` | the roof's 13-entry cycle | translated | `+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2` |
-| `0x00547760` | action 10: unit `0x51`, then action 0 with `+0x20E8` = z | documented | not ported |
+| `0x00547760` | action 10: unit `0x51`, then action 0 with `+0x20E8` = y (`docs/re/ray_followups.md` §4) | documented | not ported |
 | `0x00547800` | action 0xD: unit `0x35`, effects off, `+0x58D` = 1, then the action end | documented | not ported |
 | `0x00547930` | a point in `NEWTOWER`'s | documented | `0xF0015`) frame (the tower; not ported |
 | `0x00547990` | a point in `NEWTOWER`'s bone 1 frame | documented | the tower; not ported |
@@ -545,7 +545,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x0054A0A0` | pre-update: the boss gauge feed | partial | `boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0` |
 | `0x0054A1F0` | bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` | partial | the pod bullets, `boss::mod` |
 | `0x0054A310` | action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out | partial | not |
-| `0x0054A4F0` | action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` | partial | `R2_WAIT` plays its unit; the z step not |
+| `0x0054A4F0` | action 2: unit 8, y = `+0x20E8` − 4 | partial | `R2_WAIT` plays its unit; the z step not |
 | `0x0054A8E0` | action 0x10 | documented | tower): unit `0x3F` on `NEWTOWER` (not ported |
 | `0x0054A9A0` | action 0x11 | documented | tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported |
 | `0x0054ADC0` | the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` | documented | not ported |
@@ -2984,7 +2984,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00ADFC30` | documented | bullet kind 0x24 update: × 0.5 / × 0.1 while the player is busy; step 1 speed + 0.015·dt (max 0.4), roll 8°·dt, "Bullet" ray (radius 0.15); step 3 end |
 | `0x00ADFEE0` | documented | bullet kind 0x3C setup: capsule 0.8 / 0.3 and an effect-attr volume, effect 0, marker 400, model scale 1.5 turned 90° about z (the world scale kept in `+0x70..+0x78`, `+0x78` inverted) |
 | `0x00AE0150` | documented | bullet kind 0x3C update: step 1 fly 10 frames scaled by `+0x78`, speed decayed, roll 30°·dt, at the end the attack radius 0.2; step 2 fly on until its life ends, trail, spot effect 2 m (0.6, 3.0); step 3 hit record; step 4 fade out |
-| `0x00AE4860` | replaced | build a jointed body chain for the bone list n (Havok constraint chain into `+0xA0C` slot, bodies per bone with parent links, layer 0xB, filter 0x80) (caller `0x00B00540`) |
+| `0x00AE4860` | replaced | one rigid body for bone list n (the bones' `+0x7B0` shapes as parts with parent links, `0x00923500` / `0x00923FF0`) into slot `+0xA0C`, layer 0xB, filter 0x80 (caller `0x00B00540`; `docs/re/ray_followups.md` §1) |
 | `0x00AE4B80` | documented | bullet kinds 0x2F / 0x30 setup (caller `0x00AE78B0`): effect-attr volume (1.1, 0.5), effects 4 and 6, marker 400, phantoms 1.0 m (layer 0xE) and 1.5 m (layer 0x1D), a keyframed body from the model, one mesh set shown |
 
 ### Behaviour utilities (`BehaviorUtility`, signals, slots)

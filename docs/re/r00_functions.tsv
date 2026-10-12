@@ -693,6 +693,7 @@
 0x0054A690	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054A8E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054A9A0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x0054AAD0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054ADC0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AE90	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054AF10	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
@@ -4065,6 +4066,7 @@
 0x00AECA00	translated	RAY arm missiles 0x1A think
 0x00AECA80	translated	RAY tail think
 0x00AECB60	not R-00	RAY action 0x24 (no requester found)
+0x00AECF90	documented	RAY hands: Em0200RightHand body chains
 0x00AECFE0	translated	RAY posture weight
 0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; effect stops partly)
 0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset)
@@ -4116,6 +4118,7 @@
 0x00AFF410	partial	RAY debris removal by object id (boss part_done)
 0x00AFFF60	translated	cFixedList insert (container helper, no port needed)
 0x00AFFFF0	partial	RAY per-action think (ray.rs think; part outcome part_done; damage on cut not)
+0x00B00100	documented	RAY hands: Em0200RightHand body chains
 0x00B00540	documented	RAY hands: Em0200RightHand body chains
 0x00B00770	partial	RAY QTE with Raiden (enemy/ray.rs qte, boss)
 0x00B016A0	partial	RAY action dispatcher (unrequested 0xD/0xE/0xF/0x1E/0x24/0x25/0x2D)
@@ -6799,6 +6802,7 @@
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
+0x00D60590	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions

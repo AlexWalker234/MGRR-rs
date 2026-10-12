@@ -1,0 +1,115 @@
+use super::*;
+
+impl Controller {
+    /// Hands Raiden to a scripted event (`Act::Event` / `Act::MissileRun`):
+    /// Blade Mode and slows end, the blade is drawn.
+    pub fn start_scripted(&mut self, act: Act) -> Vec<(f32, String)> {
+        let mut sounds = Vec::new();
+        if self.blade.take().is_some() {
+            sounds.push((0.0, "core_se_btl_zangeki_out".into()));
+        }
+        if self.slow.end() {
+            sounds.push((0.0, "core_se_btl_slow_out".into()));
+        }
+        self.light_buffer = 0;
+        self.strong_buffer = 0;
+        self.jump_buffer = 0;
+        self.hit_stop = 0.0;
+        self.event_rate = 1.0;
+        self.drawn = act == Act::Event;
+        self.set(act);
+        sounds
+    }
+
+    /// Plays a motion by name during a scripted act (the partner's paired
+    /// motions, e.g. `Pl0010_9060` from RAY's DAT added to the library).
+    pub fn script_motion(&mut self, name: &str, fade: f32, looping: bool) -> bool {
+        self.play_motion(name, looping, fade, 0.0, Vec3::ONE)
+    }
+
+    /// Plays an animation map unit of Raiden's map during a scripted act.
+    pub fn script_id(&mut self, id: u32, fade: f32) -> bool {
+        self.play_id(id, fade)
+    }
+
+    /// Back to the player: on the ground (idle) or falling (`vel` horizontal
+    /// m/s, `vel_y` up).
+    pub fn end_scripted(&mut self, vel: Vec3, world: &CollisionWorld) {
+        self.event_rate = 1.0;
+        self.body.vel_y = vel.y;
+        self.air_vel = Vec3::new(vel.x, 0.0, vel.z);
+        self.fall_from = self.body.pos.y;
+        let near = physics::ground_distance(world, self.body.pos, 0.3).is_some() && vel.y <= 0.0;
+        self.body.grounded = near;
+        self.act_time = 0.0;
+        if near {
+            self.act = Act::Idle;
+            self.play_id(if self.drawn { anim::IDLE_DRAWN } else { anim::IDLE }, 5.0);
+        } else {
+            self.act = Act::Fall { ninja: true };
+            self.play_id(anim::NINJA_FALL, 5.0);
+        }
+    }
+
+    /// Blade Mode on a boss part (`ZangekiOnParts` phase 6): the ordinary
+    /// Blade Mode entry, Raiden keeping his facing.
+    pub fn start_part_blade(&mut self) -> Vec<(f32, String)> {
+        let mut out = TickOut::default();
+        let yaw = self.yaw;
+        self.enter_blade(yaw, &mut out);
+        self.yaw = yaw;
+        if let Some(b) = self.blade.as_mut() {
+            b.aim_yaw = yaw;
+        }
+        out.sounds
+    }
+
+    /// An event action's Blade Mode press (`0x00548800` for RAY's left arm):
+    /// `0x00B7DBE0` resets the slow (timer 5, every rate 1, the 斬 display
+    /// off; the chance flag stays), `0x00B89C20` keeps the return action and
+    /// sets action 0x46, whose handler (`0x00B896F0`) sets the kind
+    /// `+0x40C8` = 8 and asks for `Zangeki`; the entry (`0x00BF1210`) picks
+    /// `ZangekiEventQte` (0x34), whose enter (`0x00BCDBC0`, event `0x24`)
+    /// starts the Blade Mode slow (`0x00BBC0E0`, ease 0.3) and asks for the
+    /// stance: `0x00B93090` reads the context's `+0xDC`, which event `0x24`
+    /// sets, so `ZangekiIdle` (0x3D), not the ready motion and its slows.
+    /// Raiden keeps his facing.
+    /// DEVIATION: the event's aim (`0x00BCF3E0`: around `Et000d`'s camera,
+    /// ±30°) is the normal aim here.
+    pub fn start_event_blade(&mut self, event: u32) -> Vec<(f32, String)> {
+        self.slow.timer = blade::event_qte::WINDOW_KEEP;
+        self.slow.target_world = 1.0;
+        self.slow.target_player = 1.0;
+        self.slow.world = 1.0;
+        self.slow.player = 1.0;
+        self.slow.zan_disp = false;
+        let mut out = TickOut::default();
+        let yaw = self.yaw;
+        self.enter_blade(yaw, &mut out);
+        self.yaw = yaw;
+        if let Some(b) = self.blade.as_mut() {
+            b.aim_yaw = yaw;
+            b.event = Some(event);
+            b.arm_slow(&self.blade_params, &mut self.slow, blade::event_qte::ENTER_EASE);
+        }
+        self.blade_idle();
+        out.sounds
+    }
+
+    /// The event QTE's end (`0x00BFDBD0` once its target `Et000d` sets
+    /// `+0x87C`): the slow stops (`0x00B7AA80`, then `0x00B85350(0, 1, 1)`),
+    /// Blade Mode is left (`0x00D82510(0xB, 100)`; exit `0x00BCE980`: kind
+    /// `+0x40C8` = 0) and `0x00B95140` puts Raiden back in the return action
+    /// — the caller's scripted event.
+    pub fn end_event_blade(&mut self) -> Vec<(f32, String)> {
+        let mut sounds = Vec::new();
+        if self.blade.is_some() {
+            self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
+            self.player.angle_pose = None;
+            self.player.rings.clear();
+            sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+        }
+        sounds.extend(self.start_scripted(Act::Event));
+        sounds
+    }
+}

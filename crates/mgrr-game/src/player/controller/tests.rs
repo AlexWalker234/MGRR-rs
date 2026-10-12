@@ -1,0 +1,377 @@
+use super::*;
+
+/// The ninja run's paired units: the gear loops are mirror pairs, the
+/// gear-up and the stops a motion per leading foot (what `by_foot_phase`
+/// picks by), the lean side units the same stride leaning both ways.
+/// Ninja-running at a 2.5 m gap to a long slab: the long cliff, landing
+/// on the far slab.
+#[test]
+#[ignore]
+fn ninja_run_jumps_a_gap() {
+    gap_run((12.5, 40.0), Some(true));
+}
+
+/// A 2 m gap to a 1 m beam: the short cliff.
+#[test]
+#[ignore]
+fn ninja_run_hops_to_a_beam() {
+    gap_run((12.0, 13.0), Some(false));
+}
+
+/// Boxes as convex bodies (faces out), one body each.
+fn box_world(boxes: &[(Vec3, Vec3)]) -> CollisionWorld {
+    use crate::collision::Tri;
+    let mut w = CollisionWorld::default();
+    for (body, &(lo, hi)) in boxes.iter().enumerate() {
+        let c = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+        let v = [c(lo.x, lo.y, lo.z), c(hi.x, lo.y, lo.z), c(hi.x, hi.y, lo.z), c(lo.x, hi.y, lo.z), c(lo.x, lo.y, hi.z), c(hi.x, lo.y, hi.z), c(hi.x, hi.y, hi.z), c(lo.x, hi.y, hi.z)];
+        for f in [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]] {
+            for (a, b, cc) in [(f[0], f[1], f[2]), (f[0], f[2], f[3])] {
+                let mut n = (v[b] - v[a]).cross(v[cc] - v[a]).normalize();
+                if n.dot((v[a] + v[b] + v[cc]) / 3.0 - (lo + hi) * 0.5) < 0.0 {
+                    n = -n;
+                }
+                w.tris.push(Tri { a: v[a], b: v[b], c: v[cc], n, body: body as u32, solid: true });
+            }
+        }
+        w.bodies.push(crate::collision::BodyInfo { name: format!("b{body}"), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+    }
+    w.build();
+    w
+}
+
+/// Ninja-running at a wall `h` high and 1 m thick: the high / anyway-high
+/// jump, ending on its top or past it, above the floor.
+fn wall_run(h: f32, want_anyway: bool) {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0)), (Vec3::new(-10.0, 0.0, 5.0), Vec3::new(10.0, h, 6.0))]);
+    let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -10.0), 0.0);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let mut jumped = false;
+    let mut top = f32::MIN;
+    for _ in 0..240 {
+        c.tick(&pad, 0.0, &w);
+        jumped |= c.act == (Act::HighJump { anyway: want_anyway });
+        top = top.max(c.body.pos.y);
+    }
+    assert!(jumped, "no high jump: {:?} at {:?}", c.act, c.body.pos);
+    assert!(top > h - 0.5 && c.body.pos.y > -0.1, "top {top} end {:?} {:?}", c.act, c.body.pos);
+}
+
+/// Ninja-running at a 0.5 m thick slab at z 5 between heights `y`
+/// flagged `bit`: the dive roll / the slide, after which Raiden is on
+/// the floor in another state (`past`: beyond the slab), never inside it.
+fn surface_run(bit: u32, y: (f32, f32), want: Act, past: bool) {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let mut w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 200.0)), (Vec3::new(-10.0, y.0, 5.0), Vec3::new(10.0, y.1, 5.5))]);
+    w.bodies[1].attr_flags = bit;
+    let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -5.0), 0.0);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let (mut entered, mut after) = (false, false);
+    for _ in 0..300 {
+        c.tick(&pad, 0.0, &w);
+        entered |= c.act == want;
+        after |= entered && c.act != want && (!past || c.body.pos.z > 6.0) && c.body.pos.y > -0.1;
+        let p = c.body.pos;
+        let inside = p.z > 5.0 - 0.3 && p.z < 5.5 + 0.3 && p.y < y.1 - 0.1 && p.y + 1.8 > y.0 + 0.1;
+        assert!(!inside, "inside the slab: {:?} at {p:?}", c.act);
+    }
+    assert!(entered, "no {want:?}: {:?} at {:?}", c.act, c.body.pos);
+    assert!(after, "{:?} at {:?}", c.act, c.body.pos);
+}
+
+/// Ninja-running from `start` (z) through `boxes`: `want` happens and
+/// Raiden ends past `z` at least `y` up in another state.
+fn leap_run(boxes: &[(Vec3, Vec3)], start: f32, want: Act, (z, y): (f32, f32)) {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(boxes);
+    let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, start), 0.0);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let (mut entered, mut after, mut seen) = (false, false, Vec::new());
+    for _ in 0..300 {
+        c.tick(&pad, 0.0, &w);
+        if seen.last() != Some(&c.act.name()) {
+            seen.push(c.act.name());
+        }
+        entered |= c.act == want;
+        after |= entered && c.act != want && c.body.pos.z > z && c.body.pos.y > y;
+    }
+    assert!(entered && after, "{want:?}: {seen:?} end {:?}", c.body.pos);
+}
+
+/// A 1.5 m block 1.2 m ahead: the middle cat leap onto it.
+#[test]
+#[ignore]
+fn ninja_run_middle_cat_leap() {
+    let floor = (Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0));
+    leap_run(&[floor, (Vec3::new(-10.0, 0.0, 1.2), Vec3::new(10.0, 1.5, 6.0))], 0.0, Act::MiddleCatLeap, (1.3, 1.3));
+}
+
+/// A 2 m gap to a slab 1 m higher: the uneven cliff.
+#[test]
+#[ignore]
+fn ninja_run_uneven_cliff() {
+    leap_run(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0)), (Vec3::new(-10.0, -5.0, 12.0), Vec3::new(10.0, 1.0, 40.0))], -10.0, Act::UnevenCliff, (12.0, 0.9));
+}
+
+/// A 4 m gap to a ledge 2.5 m higher: the cat leap.
+#[test]
+#[ignore]
+fn ninja_run_cat_leap() {
+    leap_run(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0)), (Vec3::new(-10.0, -5.0, 14.0), Vec3::new(10.0, 2.5, 40.0))], -10.0, Act::CatLeap, (14.0, -10.0));
+}
+
+/// The tower run on a face leaning 15° (normal n): Raiden stays on the
+/// face (within 2 cm), keeps n as his up vector and covers ground at
+/// about 0.1575 m a frame with the stick forward.
+#[test]
+#[ignore]
+fn tower_run_on_a_leaning_face() {
+    use crate::collision::Tri;
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let n = Vec3::new(0.0, 15f32.to_radians().sin(), -15f32.to_radians().cos());
+    let (a, b) = (Vec3::X, n.cross(Vec3::X).normalize());
+    let corner = |i: f32, j: f32| a * i * 100.0 + b * j * 300.0;
+    let mut w = CollisionWorld::default();
+    for (p, q, r) in [(corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0)), (corner(-1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0))] {
+        w.tris.push(Tri { a: p, b: q, c: r, n, body: 0, solid: false });
+    }
+    w.bodies.push(crate::collision::BodyInfo { name: "face".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+    w.build();
+    let start = b * 50.0;
+    let mut c = Controller::new(lib, start, 0.0);
+    let up = Controller::tower_face_up(&w, start + n * 0.5).unwrap_or(n);
+    c.start_tower_run(start, 0.0, up);
+    let pad = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..120 {
+        c.tick(&pad, 0.0, &w);
+        assert_eq!(c.act, Act::TowerRun);
+        assert!(c.body.pos.dot(n).abs() < 0.02, "off the face: {:?}", c.body.pos);
+    }
+    assert!(c.up.abs_diff_eq(n, 1e-3), "{:?}", c.up);
+    let moved = (c.body.pos - start).length();
+    assert!(moved > 15.0 && moved < 40.0, "moved {moved}");
+}
+
+/// Sam's duel: X is `0x7B` (`a0e4` in the prologue) and the stick
+/// walks, never runs.
+#[test]
+#[ignore]
+fn duel_attack() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0))]);
+    let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+    c.duel = true;
+    c.prologue = true;
+    c.tick(&PadState::default(), 0.0, &w);
+    let x = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
+    c.tick(&x, 0.0, &w);
+    assert_eq!(c.act, Act::Attack { chain: Chain::Duel, step: 0x467 });
+    assert!(c.player.is("pl0010_a0e4"));
+    for _ in 0..200 {
+        c.tick(&PadState::default(), 0.0, &w);
+    }
+    let run = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..30 {
+        c.tick(&run, 0.0, &w);
+        assert_ne!(c.act, Act::Run);
+    }
+    assert_eq!(c.act, Act::Walk);
+}
+
+/// A jump hit by the Gekko's attack 8 (`+0x90` bit 24): `0xD3` drives
+/// Raiden down, the landing goes on to `0xD4`, the get-up and Idle.
+#[test]
+#[ignore]
+fn knocked_down_from_the_air() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0))]);
+    let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+    let jump = PadState { held: action::JUMP, pressed: action::JUMP, ..Default::default() };
+    c.tick(&jump, 0.0, &w);
+    for _ in 0..20 {
+        c.tick(&PadState::default(), 0.0, &w);
+    }
+    assert!(c.act.airborne() && c.body.pos.y > 0.3, "{:?} {:?}", c.act, c.body.pos);
+    let spec = super::super::damage::HitSpec { level: 7, f8c: 0, f90: 0x100_0000 };
+    c.on_enemy_hit(Vec3::new(0.0, 0.0, 3.0), 10, spec);
+    assert_eq!((c.act, c.damage_action), (Act::Damage, 0xD3));
+    let mut seen = Vec::new();
+    for _ in 0..400 {
+        c.tick(&PadState::default(), 0.0, &w);
+        if seen.last() != Some(&c.damage_action) {
+            seen.push(c.damage_action);
+        }
+        if c.act == Act::Idle {
+            break;
+        }
+    }
+    assert_eq!(c.act, Act::Idle, "{seen:x?}");
+    assert!(seen.contains(&0xD4) && seen.contains(&0xCD), "{seen:x?}");
+}
+
+#[test]
+#[ignore]
+fn ninja_run_dive_roll() {
+    // The proxy keeps colliding in the roll (only its gravity is off,
+    // `0x008E9360`): Raiden rolls up to the slab, not through it.
+    surface_run(freerun::attr::DIVE_ROLL, (1.0, 3.0), Act::DiveRoll, false);
+}
+
+#[test]
+#[ignore]
+fn ninja_run_slide() {
+    surface_run(freerun::attr::SLIDING, (0.05, 0.25), Act::Sliding, true);
+}
+
+/// Falling with the stick and button by a wall whose top is 0.95 m above
+/// the feet and 0.8 m ahead: the grab from over (`0x00B8B920`), pulled to
+/// the absorb point, `0xC4` → `0xC7`, then the end check lands Raiden
+/// on the wall's top.
+#[test]
+#[ignore]
+fn wall_grab_from_over() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0)), (Vec3::new(-10.0, 0.0, 5.0), Vec3::new(10.0, 3.95, 8.0))]);
+    let mut c = Controller::new(lib, Vec3::new(0.0, 3.0, 4.2), 0.0);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    c.body.vel_y = -1.0;
+    c.body.grounded = false;
+    c.analysis = freerun::Query { world: &w, k: &c.lib.constants, pos: c.body.pos, fwd: Vec3::Z }.analyze();
+    assert_eq!(c.wall_candidate(&pad, &w), Some(WallKind::Over), "{:?}", c.analysis.wall);
+    assert!(c.wall_request(&pad, &w));
+    assert_eq!(c.act, Act::WallGrab { over: true });
+    let mut seen_c7 = false;
+    for _ in 0..240 {
+        c.tick(&pad, 0.0, &w);
+        seen_c7 |= c.wall.unit == WALL_GRAB_UNITS[3];
+        if !matches!(c.act, Act::WallGrab { .. }) {
+            break;
+        }
+    }
+    assert!(seen_c7 && !matches!(c.act, Act::WallGrab { .. }), "{:?} at {:?}", c.act, c.body.pos);
+    assert!(c.body.pos.y > 3.5 && c.body.pos.z > 5.0, "{:?} at {:?}", c.act, c.body.pos);
+}
+
+#[test]
+#[ignore]
+fn ninja_run_high_jump() {
+    wall_run(3.0, false);
+}
+
+/// The exe's wall request at `0xB5` frame 8 (`0x00BDCC40`) finds
+/// Raiden still rising about 1.8 m from the wall (the grabs need it
+/// within 1 m, the pop falling): a 5 m wall is not climbed — the anyway
+/// jump peaks at 3 m + the radius. Kept to show the run; not an exe
+/// expectation.
+#[test]
+#[ignore = "the exe makes no wall state here (see above)"]
+fn ninja_run_anyway_high_jump() {
+    wall_run(5.0, true);
+}
+
+fn gap_run(far: (f32, f32), want_long: Option<bool>) {
+    use crate::collision::Tri;
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let mut w = CollisionWorld::default();
+    let mut slab = |lo: Vec3, hi: Vec3, body: u32| {
+        let c = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+        let v = [c(lo.x, lo.y, lo.z), c(hi.x, lo.y, lo.z), c(hi.x, hi.y, lo.z), c(lo.x, hi.y, lo.z), c(lo.x, lo.y, hi.z), c(hi.x, lo.y, hi.z), c(hi.x, hi.y, hi.z), c(lo.x, hi.y, hi.z)];
+        for f in [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]] {
+            for (a, b, cc) in [(f[0], f[1], f[2]), (f[0], f[2], f[3])] {
+                let mut n = (v[b] - v[a]).cross(v[cc] - v[a]).normalize();
+                if n.dot((v[a] + v[b] + v[cc]) / 3.0 - (lo + hi) * 0.5) < 0.0 {
+                    n = -n;
+                }
+                w.tris.push(Tri { a: v[a], b: v[b], c: v[cc], n, body, solid: true });
+            }
+        }
+    };
+    slab(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 10.0), 0);
+    slab(Vec3::new(-10.0, -5.0, far.0), Vec3::new(10.0, 0.0, far.1), 1);
+    w.bodies.push(crate::collision::BodyInfo { name: "a".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+    w.bodies.push(crate::collision::BodyInfo { name: "b".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+    w.build();
+    let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -10.0), 0.0);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let mut cliff = false;
+    let mut landed = false;
+    for _ in 0..200 {
+        c.tick(&pad, 0.0, &w);
+        cliff |= matches!(c.act, Act::Cliff { long } if want_long.is_none_or(|w| w == long));
+        landed |= !matches!(c.act, Act::Cliff { .. } | Act::Fall { .. } | Act::Jump { .. }) && c.body.pos.z > far.0 && c.body.pos.y > -0.05;
+    }
+    assert!(cliff, "no gap jump: {:?} at {:?}", c.act, c.body.pos);
+    assert!(landed, "fell: {:?} at {:?}", c.act, c.body.pos);
+}
+
+#[test]
+#[ignore]
+fn ninja_run_unit_pairs() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let mut lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let mut probe = |id: u32| -> (bool, f32, f32) {
+        let u = lib.map.get(id).cloned().unwrap();
+        let m = lib.motion(&u.motion).unwrap();
+        let seq = lib.seq(&u.motion);
+        let mut p = MotionPlayer::default();
+        p.play(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror }, 0.0);
+        let lead = foot_lead(&lib.skeleton, &mut p);
+        let mut pose = mgrr_anim::Pose::default();
+        p.pose(&lib.skeleton, &mut pose);
+        let mut w = Vec::new();
+        lib.skeleton.world_matrices(&pose, &mut w);
+        (u.mirror, lead, w[lib.skeleton.index_of(0x005).unwrap()].w_axis.x)
+    };
+    for pair in [anim::NINJA_GEAR_MIN, anim::NINJA_GEAR_MAX] {
+        let (a, b) = (probe(pair[0]), probe(pair[1]));
+        assert_ne!(a.0, b.0, "{pair:?}: one of the pair is mirrored");
+        assert!((a.1 + b.1).abs() < 0.02 && a.1.abs() > 0.02, "{pair:?}: foot leads {} / {}", a.1, b.1);
+    }
+    for pair in [anim::NINJA_GEAR_UP, anim::NINJA_STOP_MAX, anim::NINJA_STOP_MIN] {
+        let (a, b) = (probe(pair[0]), probe(pair[1]));
+        assert!(a.1 * b.1 < 0.0, "{pair:?}: foot leads {} / {}", a.1, b.1);
+    }
+    for pair in [anim::NINJA_LEAN_MIN, anim::NINJA_LEAN_MAX] {
+        let (l, r) = (probe(pair[0]), probe(pair[1]));
+        assert!((l.1 - r.1).abs() < 0.01 && l.2 * r.2 < 0.0, "{pair:?}: {l:?} / {r:?}");
+    }
+}
+
+#[test]
+fn turning() {
+    // 0.3 of the remaining angle, at most 30° a tick.
+    let y = turn_toward(0.0, 1.0, 0.3, TURN_MAX, 0.0);
+    assert!((y - 0.3).abs() < 1e-6);
+    let y = turn_toward(0.0, 3.0, 0.3, TURN_MAX, 0.0);
+    assert!((y - TURN_MAX).abs() < 1e-6);
+    // Within the threshold nothing happens; wrap-around takes the short way.
+    assert_eq!(turn_toward(0.0, 0.1, 0.5, 1.0, 0.12), 0.0);
+    // Past the threshold the rate ramps in: 0.08 rad past → 0.306 of it.
+    let y = turn_toward(0.0, 0.2, 0.5, 1.0, 0.12);
+    assert!((y - 0.2 * 0.5 * 0.08 * TURN_RAMP).abs() < 1e-5, "{y}");
+    // Rate 1 with max π snaps.
+    assert!((turn_toward(0.0, 2.5, 1.0, std::f32::consts::PI, 0.0) - 2.5).abs() < 1e-6);
+    // 3.0 → -3.0 is 0.28 rad through ±π, reached in one step.
+    let y = turn_toward(3.0, -3.0, 1.0, 1.0, 0.0);
+    assert!((y + 3.0).abs() < 1e-5, "{y}");
+    let y = turn_toward(3.0, -3.0, 0.5, 1.0, 0.0);
+    assert!(y > 3.0, "{y}");
+}

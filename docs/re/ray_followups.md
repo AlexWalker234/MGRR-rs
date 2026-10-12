@@ -1,0 +1,175 @@
+# RAY follow-ups: hand break, blend nodes, head IK, lane y, stream, tower (read 2026-10-12)
+
+Decompiled on branch `r00-ray`; nothing below is ported yet unless it says so.
+Behaviour only (no decompiler text). *Inferred* marks a reading not proven by the code.
+
+## 1. `Em0200RightHand` breaks into bodies
+
+**Raiden's slashes decide the pieces.** Raiden's QTE handler `0x00AEDDA0` (his side of RAY's
+QTE 1), steps 0xE / 0xF: the blend node `"RUNSLASH"` (unit `0x115` at 0, `0x11E` at 1),
+`+0x920` / `+0x924` / `+0x940` cleared, QTE prompt `0x00CBC8F0(0x1000)`. Eight press windows
+(motion frames, `0x00A94E10`: frame in (lo, hi]); a press in window *i* (`+0xCFC & +0xE20`
+pressed, or `+0x2568` set) sets bit *i* of `+0x940` and `+0x924` = its slash end frame:
+
+| bit | window | slash until |
+|---|---|---|
+| 0x01 | 0–13 | 22 |
+| 0x02 | 17–25 | 34 |
+| 0x04 | 25–36 | 41 |
+| 0x08 | 38–43 | 50 |
+| 0x10 | 47–55 | 61 |
+| 0x20 | 58–63 | 69 |
+| 0x40 | 66–72 | 79 |
+| 0x80 | 76–82 | 90 |
+
+While the frame is before `+0x924` the node weight `+0x920` eases 0.3 a frame toward 1 (else
+toward 0) and `DAT_01BEA060` bit 0x4000000 is set; `em0200_se_dmg_arm_slash` (bone `0x700`)
+plays when the frame passes 13, 24, 35, 43, 56, 61, 71, 81 (`0x00A952E0`) inside a slash.
+Each press also calls `GameWork +0x34(0)`. Step 0x10 (unit `0x116`) hands `+0x940` to the
+hand: `0x00AECF90` writes it to `RAY+0x1C94` (the hand) `+0xA60`.
+*Port today* (`boss/mod.rs`, "the run up the arm"): one slash per X press on `9067`, no
+windows, no bits — to be replaced by the table above.
+
+**`0x00B00540`** (from QTE 1 `0x00B00770` on `0x108` frame 3). Bone list
+`[0x17, 0x900, …, 0x907]`; mesh-name table `0x018A7968` (16-byte entries): `"m017"`,
+`"m900"`…`"m907"`. Walk k = 0..7: bone k joins the current group (its index pushed into the
+group's `cFixedList` at `+0xA64 + g·0x1C`, `0x00AFFF60`); if bit 7 of `+0xA60` is set the
+group closes; `+0xA60 <<= 1`. Bone 8 (`0x907`) then closes the last group. So the first
+slash tested is bit 7 (the last window), and *n* set bits give *n* + 1 groups (all eight:
+nine single-bone pieces, none: one piece of nine bones). Each closed group g:
+`0x00AE4860(g, bones, n)` builds one rigid body into `+0xA0C + g·4`; mass 20
+(`0x00915E60` → `0x00913410`, *inferred* setMass); linear velocity (0, −3·g, 0) m/s
+(`0x0091A620` → `0x00918990`: skipped for a fixed body or a zero vector; *inferred*
+setLinearVelocity, world space).
+
+**`0x00AE4860`** (was described as a constraint chain; it is not): needs the cut/collision
+object `+0x7B0`; clears `+0xA4C` bit 0; allocates a 0x3080-byte body; for each bone asks
+`+0x7B0` vtable `+0x28(bone)` for its shape (`em0201_col.hkx` has one convex body per bone:
+`em0201_COL._017`, `._900`…`._907`) and adds it as a part with the previous bone as parent
+(`0x0091D1D0`); one part → `0x00923500` (a part of shape type 10 → a 0x20 shape with radius
+0.5 instead), several → `0x00923FF0` (the debris body); failure deletes it. Then layer 0xB
+(`0x0091C6C0`), filter 0x80 (`0x0091AFB0`), bone toggles `0x00A8C4B0` / `0x00A8C500`.
+
+**`0x00B00100`** (the hand's update, "Ray RoghtHand"): `+0xA04` / `+0xA08` = the process of
+the handle at `+0xA00` (*inferred* the owner RAY). Counts the live groups (body and list
+non-empty). For each group with a body: the body's contact points against the world
+(`0x0090EC70`, `hkpAllCdPointCollector`); if the first point's y is below `+0xA08`'s
+y (`+0x44`) + 1.5: the meshes whose name contains the group's `m0xx` / `m9xx` are hidden,
+the list cleared, effect 0x18 of the hand's pack at the point (`0x004039A0`,
+`0x00A8C930`), plus effect 0x19 when it was the only live group, and the body deleted.
+
+Port plan: `PiecePhysics` bodies (one convex hull per group from the `_col.hkx` hulls,
+DEVIATION: a single hull instead of Havok's compound), the hand's bones in each group
+driven by its body, the contact test against the stage collision.
+
+## 2. Posture / stomp blend node
+
+The engine's 1-D blend (`0x00A9F4C0` → `0x00E36390`, children by `0x00A9F600` /
+`0x00A9F650` → `0x00E33A10`, positions as floats): weight of a child =
+(1 − |Δx|)(1 − |Δy|)(1 − |Δz|) within 1 on every axis (`0x00E26690`), normalised by the sum
+(`0x00E2F020`). With children at 0 / 1 / 2 that is linear between the two neighbours — the
+same as `motion::Lean`. The difference is timing: `NodeBlend` takes its length from its
+**first** child (`0x00E2EAF0`) and steps / seeks every child to the same fraction
+(frame × child length / node length, `0x00E2E8D0` / `0x00E2E950`); `Lean` gives the side
+tracks the centre's absolute frame. RAY's nodes: posture `00xx` (first, position 0) /
+`02xx` (1); "RHUMITUKE" `0x00AFDCF0`: `0x55` (0, first), `0x52` (1), `0x58` (2), blend 0.5
+then 1/12, parameter `+0x924` (1.0 at start). To port: fraction sync in `Lean`, and for the
+triple the node's clock is `0x55`, not the centre `0x52`.
+
+## 3. Head IK
+
+Nothing left to port. Besides bones 1–6 (`boss::lookat`), `0x00AF6E90` sets up a controller
+on bone `0x17` (`+0x1060`, flag 0x10; pitch +30° / −5°, step 0.1°, ≤ 3°; yaw ±10°, ≤ 3°) and
+the slams `0x00AF2480` / `0x00AF2B30` store three words in it (`0x00A828A0`), but no code
+updates it (`0x00A84780` is called only for `+0x12D0` / `+0x13A0` / `+0x1470` /
+`+0xDF0` / `+0xEC0` / `+0xF90`, `0x00B01870`); `+0x1060` is only released each frame.
+The module doc's "Head IK approximated" line in `enemy/ray.rs` is stale.
+
+## 4. The roof's lane height `+0x20E8`
+
+`+0x20E8` is a **y** (RAY's `+0x54`; earlier notes said z):
+* stored = y by the settle `0x00547760` (action 0xA, then action 0), the move `0x0054FF60`
+  at its start, the run `0x0054B430`;
+* action 2 `0x0054A4F0`: y = `+0x20E8` − 4 at once (unit 8);
+* the move: after frame 100 (`0x00A950A0`) y → `+0x20E8` − 4 by `0x00A981B0` with
+  k = 0.3^dt, eps 0.1, at most 0.3·dt m;
+* the laser `0x005552E0`, side steps `0x00555980`, salvo `0x00556010`, arm shots
+  `0x00557130`: each frame y → `+0x20E8` by k = 0.2^dt (`0x0163E060`), eps 0.01, at most
+  0.3·dt (`0x0163BAF8`).
+The port's ground follow (`ray/tick.rs::move_ground`) owns y; porting this means taking y
+off the ground follow for `Em020a`.
+
+## 5. The stream (`+0x2268`), bullet paths
+
+Both modes count `+0x226C` down by dt and fire from shoulder pod `0x800 + +0x2270`
+(`+0x2270` cycles 0..5): bullet kind 9, `0x3B002`, BulletId `0x57`, battle parameter 0x1C
+(damage, level, power via `+0x754` vtable `+0xC` / `+0x14` / `+0x1C`), aimed at Raiden's
+matrix position, range 800, path = five points through `0x00ADD9D0` (length 1.0):
+P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s frame
+(`0x00547990`).
+
+* **Mode 1 `0x00551D10`**: speeds by pod 1.3 / 1.1 / 0.9 / 0.5 / 0.4 / 0.3 m a frame (the
+  older note's "1.1 / 0.9" for pods 4 / 5 was wrong); next shot after 5 frames, 30 after
+  pod 2, 0 after pods 3 / 4, 60 after pod 5. P1 x = 0; P2..P4 =
+  (±1.8 or 0, 64 / 84, 1.7 or 1.5), (±1 / 0, 182, 0.7 / 0.5), (±1 / 0, 183, −0.7 / −0.5)
+  (pods 0 / 3 +, 2 −, 1 / 4 centre; 0–2 the 1.7 set, 3–4 the 1.5 set; pod 5's points sit in
+  registers Ghidra lost).
+* **Mode 2 `0x00552BE0`** (started by `0x005483F0`: `+0x2268` = 2, `+0x2278` = 3): speed 1.0,
+  every 15 frames; pod 0: P1 x 3, then (3.8, 44, 6.8), (3, 72, 5.8), (2, 183, 5.8); pod 1:
+  P1 x 0, (5, 63, 1.8), (5, 90, 0.8), (1, 183, 0.8); pod 2: P1 x −3, then by
+  `0x00AC4780` (difficulty) … — the rest of this 7600-byte function is not yet read.
+* **`0x00ADD9D0`** (point list → curve `+0x8D8` via `0x00A5E090`): output P0, then per
+  segment i: c2 = P(i+1) + L·normalize(P(i+1) − P(i+2)) (last segment:
+  normalize(P(i) − P(i+1))), c1 = P(i) + L·normalize(c2 − P(i)), then c2, P(i+1): one cubic
+  Bézier per segment (a degenerate direction becomes (0, 1, 0) with a warning).
+
+## 6. The tower
+
+* **Think `0x0054A690`** (actions 0x10..0x13): once (`+0x20EC` bit 8) when Raiden's y
+  (`+0xA84 +0x44`) ≤ 178: `NEWTOWER` `0xF0018` clears `+0x90` bits 1 / 2 of its motion
+  owner, plays `DAT_0163B604` (flags `0x8000000`, end −1), `+0x364` bit 1 off, its position
+  x + 0.5, z + 3.5; RAY `+0x2280` = 0, `+0x227C` = 1 (the sound ramp `0x00548420`). While
+  `0xF0018`'s motion flag 10 is on, `0xF0015`'s meshes containing `"gareki"` are hidden.
+  ≤ 151 (bit 2): action 0x12. ≤ 90 (bit 4): action 0x14 and `+0x226C` / `+0x2268` /
+  `+0x2270` = 0 (stream off).
+* **`0x00548420`**: while `+0x227C`, with Raiden above 120 m: `+0x2280` eases 0.1 a frame
+  toward 181 − 1.2·(y − 120), sent ×1/60 to `0x00E36910(0, v)` on a motion player (*inferred* `0xF0018`'s)
+  — a motion scrub, not sound; at or below 120 it stops.
+* **Actions 0x12 / 0x13 `0x005511C0`**: placed each frame at `NEWTOWER` (0, 0, 20.22)
+  (`0x00547930`); speed 2.5 / 0.45 (0x13: 1 / 1). Steps: `0x41` (blend 1/15), end →
+  `0x43` with an event camera (mode 4, `0x00E00FB0`) → `0x44` (`0x4C` for 0x13, blend 1/30):
+  a laser (`0x00AD09E0` kind 6, description word 0x56, parameter 0x1D, BulletId from
+  `0x009F8B40`, effect controller fade 60) and the stream 2 (`0x005483F0`) → `0x45`, laser
+  off → `SetWait` (vtable `+0x34C`).
+* **Action 0x14 `0x005515F0`**: `0x47` (blend 2/15, speed 1.1), yaw step 4.5°, placed at
+  (0, 0, 20.22); frame 190 event camera (mode 4); 227 the laser (parameter 0x1D); from 170
+  x / z ease toward `NEWTOWER` (0, 0, 15.02) by `pow` (`0x00FDC1F0`, base not read); 460
+  laser off; end → `SetWait`.
+* **`0x0054AAD0`** (the arm-cut restore): action 0x10, `+0x4A0` = 2, five Havok bodies
+  `+0x2010..+0x2020` removed; once (`+0x1DA8`): parts 6 / 0xE off (`0x00A938C0`), `qtelh`
+  shown, `kata_L` / `left_arm` / `missilepod_L` hidden, vtable `+0x358(0x18)`; `+0x20EC`
+  bit 0, `+0x226C` = 0, `+0x2268` = 1, `+0x2270` = 0; action 0x13.
+* **`btl_ray02_2_end` `0x00D60590`**: event flags (`DAT_01BEA094` |= 0x200000, `…090` |=
+  0x80C000, `…060` |= 0x100000), `TOWER` vtable `+0x20`, `NEWTOWER` `+0x1C`, wait 2 s; then
+  each frame: when `0x2020B` exists and the player's frame 40 passes, `NEWTOWER` `_before`
+  hidden / `_after` shown; after 120 frames with `0x2020B` loaded → `btl_ray02_3_start`.
+* **`btl_ray02_3_start` `0x00D59E90`**: the same flags; `TOWER` `+0x20`, `NEWTOWER`
+  `+0x1C`, bell `0xF0017` `+0x20` (twice around a 2 s wait); waits for `0x2020B`; Raiden at
+  (259.23, 191.64, 270.53) yaw 135°, `0x00B7FC20` (action `0xF9`), `0x00DC1300(4)`; the
+  ray (1 m above to 5 m below, mask "Player") repeated each frame until it hits; the face
+  into `+0x3EC0` / `+0x3ED0`, `0x00B893E0(face, 1)`. RAY at `NEWTOWER` matrix·(0, 0, 20.22)
+  + its position (default (322.87, 17.5, 243.55)), yaw −45° (vtable `+0x6C` / `+0x88`),
+  `0x0054AAD0`. Each frame `TOWER` `+0x20` until Raiden's y < 55; then `NEWTOWER`
+  `0x00A935D0`, `0x00B8FCE0` (message 0x11), `0x00A33520(1, 0xA00, 5)`, wait for phase
+  event 4 (`0x00C81C60`).
+* **Raiden's `0xF9` `0x00549250`**: step 0 paired `0x83` on RAY (blend −1), `0x84` with
+  `+0xB9C` = 4 when RAY is there; `0x00B7D090(0)`; `NEWTOWER` `_before` off / `_after` on;
+  `+0x3B98` = 0. Step 1: at the motion's end `0x00DC1270`, camera limits
+  (10°, 20°, 80°: `DAT_01BEA9EC..F4`), action `0x3A` (the run, ported in
+  `player::controller::tower`), `+0x3B98` = 1. Step 2 replays `0x83`.
+
+## Not found / open
+
+* What `+0xA00` of the hand holds (owner RAY is *inferred*).
+* Pod 5's mode-1 path points (registers lost by Ghidra) and the remainder of mode 2.
+* The x / z ease base of action 0x14 (`0x00FDC1F0` argument).

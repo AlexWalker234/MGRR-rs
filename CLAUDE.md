@@ -129,11 +129,19 @@ Usage limits are the project's bottleneck. Every agent:
 - Context is capped at 400K tokens (`.claude/settings.json`: auto-compact at 400K).
   Start a fresh session per batch instead of growing one; hand off through the TSV,
   `docs/re/` notes and the progress log.
-- Helper agents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass `model: "opus"`
-  only for hard decompiling (x87 maths, unclear control flow, state machines).
-- Read files by range (`offset`/`limit`, `grep -n` first). Several source files are
-  over 100 KB (`player/controller.rs`, `enemy/ray.rs`, `enemy/em0010.rs`,
-  `mgrr-fx/src/sim.rs`): never read one whole. New code goes into small modules.
+- Helper agents: **always pass `model` explicitly** (`sonnet`; `opus` only for hard
+  decompiling: x87 maths, unclear control flow, state machines). The
+  `CLAUDE_CODE_SUBAGENT_MODEL` default did not apply on 2026-10-12 (helpers ran Opus).
+- **One function group per helper** (e.g. RAY's tower, not RAY's whole list): the helper
+  ports it, commits, reports and ends while its context is small; the next group gets a
+  fresh helper. Every call re-sends the whole context, so long helpers cost the most.
+- Ghidra dumps go to files (`re/` or `/c/Users/Alex/...`); read them with `grep -n` /
+  `sed -n` ranges after `gd.py`, never `cat` a whole dump into the context.
+- Read files by range (`offset`/`limit`, `grep -n` first). `player/controller.rs`,
+  `enemy/ray.rs`, `enemy/em0010.rs` and `mgrr-fx/src/sim.rs` are split into module
+  directories (`controller/tick.rs`, `ray/execute.rs`, ...: `impl` blocks by topic,
+  2026-10-12); files over ~60 KB (`controller/tick.rs`, `boss/mod.rs`, `fx/esp.rs`,
+  `follow_cam.rs`, `combat.rs`): never read one whole. New code goes into small modules.
 - Keep command output short: `check.sh`, `| tail`, `--quiet`; batch Ghidra queries
   into one `q.sh` call.
 - Usage audit: `python tools/usage/report.py --days 1` (see `tools/usage/README.md`).

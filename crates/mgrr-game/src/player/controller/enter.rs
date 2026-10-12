@@ -1,0 +1,418 @@
+use super::*;
+
+impl Controller {
+    /// Enters `act` and starts its motion.
+    pub(super) fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
+        let prev = self.act;
+        // `+0x507C` = 0 in Landing's enter (`0x00BABD30`) and the free-run
+        // state's (`0x00BAAAD0`).
+        if act == Act::Land || (act.freerun() && !prev.freerun()) {
+            self.wall_popped = false;
+        }
+        // `0x00BAC460`: leaving the long cliff flips its unit pair.
+        if prev == (Act::Cliff { long: true }) {
+            self.cliff.long_pair = !self.cliff.long_pair;
+        }
+        if matches!(act, Act::Idle | Act::Walk | Act::Run | Act::Land | Act::Jump { ninja: false }) {
+            self.reset_air_attacks();
+        }
+        // *Inferred*: a new action clears the hit flag `+0x27C0` (cleared by
+        // `0x00AA2060` / `0x00BF2740`, not traced).
+        self.attack_hit = false;
+        if !matches!(act, Act::Attack { .. }) {
+            // DEVIATION (inferred): a string ends when Raiden leaves the
+            // attacks (the exe clears `+0x2644` / `+0x263C` in the attack
+            // chooser `0x00C070A0`; the idle reset was not traced).
+            self.combo_node = None;
+            self.strong_state = -1;
+            self.strong_x_link = false;
+            self.strong_x_first = false;
+        }
+        if !matches!(act, Act::NinjaRun | Act::NinjaStop) && !(act == Act::Idle && self.dash_sheathing) {
+            // The ninja run's layers belong to its state: its exit
+            // (`0x00BAA250`) stops layers 2..5, and a sheathe still playing
+            // ends at once (`+0x78` → `+0xB74` = 1). Into Idle the sheathe
+            // goes on: Idle ends it when it has played (`0x00BAB570`).
+            if self.dash_sheathing {
+                self.finish_sheathe();
+            }
+            self.player.overlay = None;
+            self.player.fade_all_aux(0.0);
+            self.dash_slashing = false;
+            self.sheath_in_hand = false;
+            self.deflecting = false;
+        }
+        if act != Act::Blade && self.blade.take().is_some() {
+            // Left Blade Mode without its exit (a fall): stop the slow.
+            self.slow.end();
+        }
+        self.set(act);
+        match act {
+            Act::Idle => {
+                // `IdleStatePl0010_enter` (`0x00BAB440`): context `+0x40` = 2;
+                // the gear-up's EST 8 stops (`0x00A8C9B0(0, 8, 0.2, 0)`).
+                self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0 });
+                self.gear = 2;
+                self.moving_ctx = false;
+                // Out of a ninja-run stop Idle plays unit 5 `0200` whatever
+                // the blade (`0x00BAB570`: `FUN_00AA9280(5)` when the stops
+                // `8`..`11` end); else 5 drawn / 4 sheathed (`0x00BAB440`).
+                let id = if self.drawn || prev == Act::NinjaStop { anim::IDLE_DRAWN } else { anim::IDLE };
+                self.play_id(id, 5.0);
+            }
+            Act::Walk => {
+                // `Pl0000` action 2 (`0x00BBEF10` step 0): the start, `0x1C`
+                // drawn / `0x1D` sheathed, over 10 frames.
+                self.moving_ctx = false;
+                let id = if self.drawn { anim::WALK_START_DRAWN } else { anim::WALK_START };
+                self.play_id_fade(id, MOVE_START_BLEND);
+            }
+            Act::Run => {
+                // `RunStatePl0010_enter` (`0x00BB0D60`): context `+0x40` = 2;
+                // the gear-up's EST 8 stops (`0x00A8C9B0(0, 8, 0.5, 0)`).
+                self.fx_stops.push(FxStop { est: 8, fade: 0.5, delay: 0.0 });
+                self.gear = 2;
+                self.moving_ctx = true;
+                let id = match prev {
+                    Act::NinjaRun | Act::NinjaStop | Act::Land | Act::Vault => {
+                        if self.drawn {
+                            anim::RUN_LOOP_DRAWN
+                        } else {
+                            anim::RUN_LOOP
+                        }
+                    }
+                    _ => {
+                        // `Pl0000` action 3 (`0x00BD9660` step 0): `0x11`
+                        // drawn / `0x12` sheathed over 10 frames.
+                        let id = if self.drawn { anim::RUN_START_DRAWN } else { anim::RUN_START };
+                        self.play_id_fade(id, MOVE_START_BLEND);
+                        return;
+                    }
+                };
+                self.play_id(id, 5.0);
+            }
+            Act::Stop => {
+                // Step 4 of the walk / run actions: the stop by the blade and
+                // the foot phase (`0x00B8AFD0`; *inferred* reading: the pair
+                // member whose first pose has the same foot ahead).
+                let (pair, fade) = match (prev, self.drawn) {
+                    (Act::Walk, false) => (anim::WALK_STOPS, MOVE_START_BLEND),
+                    (Act::Walk, true) => (anim::WALK_STOPS_DRAWN, MOVE_START_BLEND),
+                    (_, false) => (anim::RUN_STOPS, 5.0),
+                    (_, true) => (anim::RUN_STOPS_DRAWN, 5.0),
+                };
+                let id = self.by_foot_phase(pair);
+                self.play_id_fade(id, fade);
+            }
+            Act::NinjaRun => {
+                // `DashStatePl0010_enter` (`0x00BC9C70`): the blade sheathes;
+                // out of a landing / vault (the map units it lists) or moving
+                // (context `+0x34`) the gear's loop starts at once with a
+                // 5-frame blend (`FUN_00BA9ED0(.., 5)`), from a standstill
+                // the start motion `0x36` with EST 9 (the kick-off: sparks and
+                // the ground dust call `0x7101`).
+                // Drawn, the sheathe (`0x00BA9BF0` with 1); the blade goes
+                // in when it ends. `DashStatePl0010` slot 8 (`0x00B90D00`)
+                // clears the post-slash timer `+0x90`.
+                self.dash_sheathe_timer = -1.0;
+                self.dash_slashing = false;
+                if self.drawn && !self.dash_sheathing {
+                    self.start_dash_sheathe(true);
+                }
+                self.dash_release = 0.0;
+                self.gear_time = 0.0;
+                self.gear_wait = 0.0;
+                self.lean = 0.0;
+                let landing = matches!(prev, Act::Land | Act::Vault);
+                if landing || self.moving_ctx || matches!(prev, Act::Jump { .. } | Act::Fall { .. } | Act::NinjaStop) {
+                    self.play_dash_loop(5.0);
+                } else {
+                    self.dash_loop = false;
+                    self.play_id(anim::NINJA_START, 3.0);
+                    self.fx.push(FxEvent { est: 9, at: FxAt::Root });
+                }
+            }
+            Act::NinjaStop => {
+                // The run's exit to Idle (`0x00BAA250`): layers 5..2 stop,
+                // the prologue's sheath goes back on the hip, and drawn, the
+                // sheathe starts (`0x00BA9BF0` with 0) and runs on in Idle.
+                if !self.dash_sheathing {
+                    self.player.overlay = None;
+                    self.player.fade_all_aux(0.0);
+                    self.sheath_in_hand = false;
+                    self.dash_slashing = false;
+                    if self.drawn {
+                        self.start_dash_sheathe(false);
+                    }
+                }
+                // Idle after a ninja run (`0x00BAB310`): `GearMax` slides to a
+                // stop (`6014` / `6015` with the dust EST `0x20` / `0x21`),
+                // `GearMin` stops short (`603C` / `603D`), on the foot phase.
+                if self.gear >= 3 {
+                    let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
+                    self.play_id(id, 0.0);
+                    self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root });
+                } else {
+                    let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
+                    self.play_id(id, 0.0);
+                }
+                self.gear = 2;
+            }
+            Act::Jump { ninja: false } => {
+                // `Pl0000` action 4 (`0x00BBF670` step 0): the take-off
+                // `0x5C` over 2 frames; the blade goes into the sheath
+                // (`+0xB74` = 1), layers 2..8 fade, the prologue's sheath
+                // back on the hip.
+                self.moving_ctx = true;
+                self.jump_buffer = 0;
+                self.drawn = false;
+                self.sheath_in_hand = false;
+                self.player.overlay = None;
+                self.player.fade_all_aux(1.0);
+                self.air = ActionAir { step: 1, vel: Vec3::new(0.0, self.air.vel.y.min(0.0), 0.0), rising: true, off_ground: self.air.off_ground, ..Default::default() };
+                self.play_id_fade(anim::JUMP, 2.0);
+                self.air_vel = Vec3::ZERO;
+                self.fall_from = self.body.pos.y;
+            }
+            Act::Jump { ninja } => {
+                self.moving_ctx = true;
+                self.jump_buffer = 0;
+                // Init `0x00BAB8B0`: the start height, everything cleared;
+                // enter `0x00BAB960`: the take-off `0x5C`, or `0x5B` with
+                // the stick past `kLowerLimitOfWalk` and the ninja run held,
+                // phase 1. The take-off has no vertical root motion: Raiden
+                // stays on the ground until the air motion (`0031`) lifts
+                // him by its root translation.
+                self.jump = JumpWork { phase: 1, start_y: self.body.pos.y, prev_y: self.body.pos.y, ..Default::default() };
+                self.play_id(if ninja { anim::NINJA_JUMP } else { anim::JUMP }, 2.0);
+                self.air_vel = Vec3::ZERO;
+                self.fall_from = self.body.pos.y;
+            }
+            Act::AirAttack { action: 0x5B } => {
+                // `0x00B99330` step 0: the string's next unit (the string
+                // ends after the fifth), 0.1 s blend, vertical velocity 0.03,
+                // lift 0.06, flag bit 1, the air time −1.
+                let i = self.air_attack.light_next.min(4);
+                if self.air_attack.light_next > 4 {
+                    self.air_attack.light_next = 0;
+                    self.air_attack.light_done = true;
+                }
+                if i == 4 {
+                    self.air_attack.light_done = true;
+                }
+                self.air_attack.light_next = i + 1;
+                self.play_id_fade(AIR_LIGHT_UNITS[i as usize], 6.0);
+                self.air.vel.y = AIR_LIGHT_RISE;
+                self.air_attack.lift = AIR_LIGHT_LIFT;
+                self.air_attack.flags |= 2;
+                self.air.air_time = -1.0;
+                self.drawn = true;
+            }
+            Act::AirAttack { action: 0x5D } => {
+                // `0x00B99960` step 0: facing the target, `2420` (10
+                // frames), vertical velocity 0.2, the homing's vertical part
+                // 0, the light string's index + 1 (0 past 5), flag bit 3.
+                if let Some(t) = self.combat.target {
+                    let d = t - self.body.pos;
+                    self.yaw = d.x.atan2(d.z);
+                }
+                self.play_id_fade(AIR_DIVE_UNITS[0], 10.0);
+                self.air.vel.y = 0.2;
+                self.homing.y = 0.0;
+                self.air_attack.light_next += 1;
+                if self.air_attack.light_next > 5 {
+                    self.air_attack.light_next = 0;
+                }
+                self.air_attack.flags |= 8;
+                self.air_attack.step = 1;
+                self.drawn = true;
+            }
+            Act::AirAttack { .. } => {
+                // `0x00B99680` step 0: `2410` (0.1 s), vertical velocity
+                // 0.15, flag bit 2.
+                self.play_id_fade(AIR_STRONG_UNIT, 6.0);
+                self.air.vel.y = AIR_STRONG_RISE;
+                self.air_attack.flags |= 4;
+                self.drawn = true;
+            }
+            Act::Fall { ninja: false } => {
+                // `Pl0000` action `0xB` (`0x00BC03D0` step 0): `0x75` `0032`
+                // over 12 frames (`DAT_0163B7D4` 0.2 s).
+                if !prev.airborne() {
+                    self.fall_from = self.body.pos.y;
+                }
+                self.air.step = 1;
+                self.air.rising = false;
+                self.play_id_fade(anim::FALL, 12.0);
+            }
+            Act::Fall { ninja } => {
+                // `FreeFallStatePl0010_enter` sets context `+0x34`.
+                self.moving_ctx = true;
+                if !prev.airborne() {
+                    self.air_vel = self.ground_vel;
+                    self.fall_from = self.body.pos.y;
+                }
+                let _ = ninja;
+                // `FreeFallStatePl0010_enter` (`0x00BAA6C0`): `0x75` `0032`,
+                // with the stick and the ninja-run button `0x73` `6022`,
+                // blended over 7 frames (`DAT_016A2400` 0.1167 s); a motion
+                // whose `cancelToFreeFall` is 0 plays on and the fall's unit
+                // follows when it ends (`0x00BAA8A0`, also at once out of a
+                // ninja-run blend node).
+                let id = if self.moving(pad) && pad.held(action::NINJA_RUN) { anim::NINJA_FALL } else { anim::FALL };
+                let cur = self.player.name().to_string();
+                let keep = self.lib.map.units.values().any(|u| u.motion == cur && !u.cancel_to_free_fall) && self.player.lean.is_none();
+                if keep {
+                    self.fall_pending = Some(id);
+                } else {
+                    self.fall_pending = None;
+                    self.play_id_fade(id, FALL_BLEND);
+                }
+            }
+            Act::Land if matches!(prev, Act::Jump { ninja: false } | Act::Fall { ninja: false } | Act::AirAttack { .. }) => {
+                // `Pl0000` action `0xC` (`0x00BC0630` step 0): the unit by
+                // the landing speed / the stick / the blade, EST 15, the
+                // velocity cleared.
+                let speed = self.air.land_speed;
+                let mut id = 0x67;
+                self.air.land_run = false;
+                if speed <= LAND_LONG_SPEED {
+                    id = 0x6D;
+                }
+                if pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD {
+                    id = 0x66;
+                    self.air.land_run = true;
+                }
+                if speed <= LAND_HARD_SPEED {
+                    id = 0x6F;
+                }
+                if self.drawn {
+                    id = match id {
+                        0x67 => 0x77,
+                        0x6D => 0x78,
+                        0x66 => 0x79,
+                        _ => 0x7A,
+                    };
+                }
+                self.air.action_land = true;
+                self.air.vel = Vec3::ZERO;
+                self.play_id_fade(id, 3.0);
+                self.land_unit = Some(id);
+                self.fx.push(FxEvent { est: 15, at: FxAt::Root });
+            }
+            Act::Land => {
+                self.air.action_land = false;
+                // `LandingStatePl0010_enter` (`0x00BABD30`): `0x67` `0033`;
+                // stick and ninja-run button → `0x64` `6023`, else out of the
+                // ninja air units (`0x73` / `0x5E`) `0x65` `0034`; a drop of
+                // more than 1.5 m below the last ground → `0x6E` `6024`; out
+                // of the parkour units: LowOverJump `0xA6`, `0x33` / `0x34`,
+                // `0xA0` / `0xA1`, MiddleOverJump's `0xAB` / `0xAC` → `0x64`,
+                // `0xC7` / `0x74` → `0x70`, `0xB0` → `0x6A`, `0xA2` → `0x6C`.
+                // The hard landing with a wall within 3.5 m ahead (record 12)
+                // → `0x6F` `0035`, without the stick → `0x65`. A unit whose
+                // `cancelToLanding` is 0 keeps playing; `0x64` without the
+                // stick and the button, or with the ledge edge within the
+                // radius → `0x6D`; the ledge edge within 3.5 m also gives
+                // `0x6F`; out of the long cliff `0x69`. Not ported: the other
+                // previous states' cases (`0x2F` / `0x10` → `0x64`, `0xD` →
+                // `0x6E`: their states are not), the context flag `+0x30` →
+                // `0x6B`.
+                let run_held = self.moving(pad) && pad.held(action::NINJA_RUN);
+                let cur = self.player.name().to_string();
+                let unit_of = |c: &Self, ids: &[u32]| ids.iter().any(|&u| c.lib.map.get(u).is_some_and(|m| m.motion == cur));
+                let mut id = anim::LAND;
+                if run_held {
+                    id = anim::NINJA_LAND;
+                } else if unit_of(self, &[0x73, 0x5E]) {
+                    id = anim::LAND_HIGH;
+                }
+                // Out of the long cliff (state 0x14) `0x69`.
+                if prev == (Act::Cliff { long: true }) {
+                    id = 0x69;
+                }
+                if self.ground_drop < HARD_LANDING_DROP {
+                    id = anim::LAND_HARD;
+                }
+                if prev == Act::Vault {
+                    // (The map's motions are shared by several units: the
+                    // over jump's own unit decides.)
+                    id = match self.vault.unit {
+                        anim::LOW_OVER_JUMP | anim::MIDDLE_JUMP_DOWN | anim::MIDDLE_JUMP_ONTO => anim::NINJA_LAND,
+                        anim::MIDDLE_JUMP_RUN => 0x6A,
+                        _ => id,
+                    };
+                } else if unit_of(self, &[0x33, 0x34, 0xA0, 0xA1]) {
+                    id = anim::NINJA_LAND;
+                } else if unit_of(self, &[0xC7, 0x74]) {
+                    id = 0x70;
+                } else if unit_of(self, &[0xA2]) {
+                    id = 0x6C;
+                }
+                if id == anim::LAND_HARD {
+                    let w = &self.analysis.wall;
+                    if w.valid && w.dist <= 3.5 {
+                        id = 0x6F;
+                    }
+                    // The ledge edge within 3.5 m too (`+0x4254` / `+0x4250`).
+                    if self.analysis.edge.is_some_and(|d| d <= 3.5) {
+                        id = 0x6F;
+                    }
+                    if !self.moving(pad) {
+                        id = anim::LAND_HIGH;
+                    }
+                }
+                let keep = self.lib.map.units.values().any(|u| u.motion == cur && !u.cancel_to_landing);
+                if !keep {
+                    if id == anim::NINJA_LAND && (!run_held || self.analysis.edge.is_some_and(|d| d <= freerun::RADIUS)) {
+                        id = 0x6D;
+                    }
+                    self.play_id(id, 2.0);
+                    // At the ledge edge (within the radius): the landing
+                    // does not move Raiden on.
+                    if self.analysis.edge.is_some_and(|d| d <= freerun::RADIUS) {
+                        self.root_off = true;
+                    }
+                }
+                // The landing's dust by its unit (`FUN_00AA92C0`): `0x67` →
+                // 15, `0x6F` → 5, `0x6D` / `0x6B` → 6, `0x6E` → 8 (9 with the
+                // stick and the button), the others 7.
+                if !keep {
+                    let est = match id {
+                        anim::LAND => 15,
+                        0x6F => 5,
+                        0x6D | 0x6B => 6,
+                        anim::LAND_HARD => if run_held { 9 } else { 8 },
+                        _ => 7,
+                    };
+                    self.fx.push(FxEvent { est, at: FxAt::Root });
+                }
+                self.land_unit = if keep { None } else { Some(id) };
+            }
+            Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap => {}
+            Act::Attack { chain, step } => {
+                let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
+                self.begin_attack(chain, unit, fade, pad, cam_yaw);
+            }
+            Act::Guard => {
+                self.drawn = true;
+                self.light_buffer = 0;
+                self.strong_buffer = 0;
+                self.guard_frames = 0.0;
+                self.parry_buffer = 0;
+                // The stance (`0x00B96BD0` state 0): with the stick pushed, a
+                // snap to the parry direction (`vtable +0x308(1, 0.1°, π)`).
+                if self.moving(pad) {
+                    self.yaw = self.parry_dir;
+                }
+                self.play_id_fade(anim::GUARD, 0.0);
+            }
+            Act::QuickTurn => {
+                // `0x00BB0C10`: `0x48` by the foot phase, else `0x49`.
+                let id = self.by_foot_phase(QUICK_TURN_UNITS);
+                self.play_id(id, 3.0);
+            }
+            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun | Act::TowerRun => {}
+        }
+    }
+}

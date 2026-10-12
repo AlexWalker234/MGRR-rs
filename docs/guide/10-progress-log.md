@@ -1010,3 +1010,21 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
   pulse, PRESS / HOLD text) — QTE prompts draw the native `hud0530` layout again (`5d2e077`).
   Kept: the part-cut camera uses the Blade Mode aim camera while `Et000d`'s own camera is
   unported (marked DEVIATION in `boss/mod.rs`).
+- 2026-10-12 — **Big files split into modules** (main, pure move, no behaviour change):
+  `player/controller/` (base, reactions, attacks, enter, scripted, blade_mode, air, parkour,
+  tower, tick, jump, tests), `enemy/ray/` (base, tick, attacks, think, execute, moves, qte,
+  phase2, guns, damage), `enemy/em0010/` (base, tick, execute, think, guns, cuts, damage,
+  reactions), `mgrr-fx/src/sim/` (base, step, children, draw). Moved methods are
+  `pub(super)`; 103 + 20 lib tests pass.
+
+- 2026-10-12 (r00-ray, docs only; stopped early for the token budget): RAY follow-ups read and
+  written up in `docs/re/ray_followups.md` — the right hand's break (`0x00B00540`: Raiden's
+  eight `RUNSLASH` windows in `0x00AEDDA0` set the bits that split bones `0x17`/`0x900..0x907`
+  into rigid bodies of 20 kg at −3·g m/s; `0x00AE4860` is one compound body per group, not a
+  constraint chain; `0x00B00100` hides a group and plays effect 0x18 / 0x19 when it lands),
+  the 1-D blend node (weights linear = `Lean`; children synced by fraction of the first
+  child's length — the remaining difference), head IK (bone `0x17`'s controller is never
+  updated: nothing left), the lane height `+0x20E8` (a y, not z: action 2 / the move drop
+  4 m, laser / steps / salvo / arm shots ease back), the stream modes and `0x00ADD9D0`'s
+  control points, and the tower (`0x0054A690`, actions 0x12..0x14, `0x0054AAD0`,
+  `0x00D60590`, `0x00D59E90`, `0xF9`). Nothing ported yet.
