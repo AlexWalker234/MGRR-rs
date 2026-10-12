@@ -30,6 +30,7 @@
 0x00403E30	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403F10	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00404180	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
+0x00404370	partial	Ba0015 (NEWTOWER)
 0x00404610	translated	RAY's roof props: Ba0017 teardown
 0x00404670	translated	RAY's roof props: Ba0017 fall request
 0x00404680	translated	RAY's roof props: bone pull
@@ -3455,8 +3456,8 @@
 0x00A98F50	documented	Blade engine: Object base
 0x00A99040	documented	Blade engine: Object base
 0x00A990D0	documented	Blade engine: Object base
-0x00A99170	documented	Blade engine: Object base
-0x00A99210	documented	Blade engine: Object base
+0x00A99170	translated	Blade engine: Object base
+0x00A99210	translated	Blade engine: Object base
 0x00A99270	documented	Blade engine: Object base
 0x00A99280	documented	Blade engine: Object base
 0x00A993C0	documented	Blade engine: Object base

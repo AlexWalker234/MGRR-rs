@@ -73,6 +73,12 @@ pub struct Hit {
     pub tri: u32,
 }
 
+/// Triangles of keyframed bodies in their rest pose (`CollisionWorld::movable`).
+#[derive(Debug, Clone, Default)]
+pub struct Movable {
+    tris: Vec<(u32, Tri)>,
+}
+
 /// The stage's collision geometry.
 #[derive(Resource, Default)]
 pub struct CollisionWorld {
@@ -468,6 +474,46 @@ impl CollisionWorld {
             }
         }
         n
+    }
+
+    /// The triangles of the bodies `pick` accepts, as they stand now (their
+    /// rest pose), for [`CollisionWorld::move_bodies`]. Call after `build`.
+    pub fn movable(&self, pick: impl Fn(&BodyInfo) -> bool) -> Movable {
+        let tris = (0..self.tris.len()).filter(|&i| self.bodies.get(self.tris[i].body as usize).is_some_and(&pick)).map(|i| (i as u32, self.tris[i])).collect();
+        Movable { tris }
+    }
+
+    /// Poses movable bodies: each one's rest triangles by its matrix (a
+    /// keyframed body following its bone), then the hierarchy's boxes are
+    /// refitted. The triangle order and the tree stay as built.
+    pub fn move_bodies(&mut self, moves: &[(&Movable, Mat4)]) {
+        for (m, xf) in moves {
+            for (i, rest) in &m.tris {
+                let t = &mut self.tris[*i as usize];
+                t.a = xf.transform_point3(rest.a);
+                t.b = xf.transform_point3(rest.b);
+                t.c = xf.transform_point3(rest.c);
+                t.n = xf.transform_vector3(rest.n).normalize_or_zero();
+            }
+        }
+        // Children have higher indices than their parent (left = n + 1, right = `index`).
+        for n in (0..self.nodes.len()).rev() {
+            let node = self.nodes[n];
+            let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+            if node.count > 0 {
+                for t in &self.tris[node.index as usize..(node.index + node.count) as usize] {
+                    lo = lo.min(t.a).min(t.b).min(t.c);
+                    hi = hi.max(t.a).max(t.b).max(t.c);
+                }
+            } else {
+                for c in [n + 1, node.index as usize] {
+                    lo = lo.min(self.nodes[c].min);
+                    hi = hi.max(self.nodes[c].max);
+                }
+            }
+            self.nodes[n].min = lo;
+            self.nodes[n].max = hi;
+        }
     }
 
     /// Whether body `body` is switched off.

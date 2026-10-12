@@ -91,18 +91,19 @@ pub struct PropBanks(pub Vec<String>);
 /// tower instance replaces its static draw with a skinned one.
 pub fn spawn_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>, fx: &mut crate::fx::Effects) -> Vec<String> {
     spawn_ray_props(commands, up, vfs, stage, inv_bind, fx);
+    let mut tower_banks = super::newtower::spawn(commands, up, vfs, stage, inv_bind, fx);
     let bells: Vec<_> = stage.object_instances.iter().filter(|i| i.id.eq_ignore_ascii_case("ba0017")).cloned().collect();
     if bells.is_empty() {
-        return Vec::new();
+        return tower_banks;
     }
     let files = match ObjectFiles::load(vfs, "ba/ba0017.dat") {
         Ok(f) => f,
         Err(e) => {
             warn!("bell tower: {e:#}");
-            return Vec::new();
+            return tower_banks;
         }
     };
-    let Ok((wmb, tex)) = files.model() else { return Vec::new() };
+    let Ok((wmb, tex)) = files.model() else { return tower_banks };
     let shared = up.shared_bytes();
     let shared_set = shared.as_deref().and_then(|b| mgrr_formats::wta::TextureSet::from_wtb(b).ok());
     let mut sets = vec![&tex];
@@ -138,7 +139,8 @@ pub fn spawn_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, sta
         commands.entity(root).insert((animator, Bell { action: 0, step: 0, lib, player: MotionPlayer::default(), pulled, fell: false, was_running: false, pack }));
         info!("bell tower at {:.1?}", inst.transform.w_axis.truncate());
     }
-    vec!["ba/ba0017.dat".to_string()]
+    tower_banks.push("ba/ba0017.dat".to_string());
+    tower_banks
 }
 
 impl Bell {
