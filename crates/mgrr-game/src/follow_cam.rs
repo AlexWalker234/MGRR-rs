@@ -913,7 +913,7 @@ pub struct FollowCam {
     pub lock_cam: Option<crate::lockon_cam::LockOnCam>,
     /// Raiden's (grounded, vertical velocity) for the lock-on pull-back.
     pub subject_ground: (bool, f32),
-    /// Raiden `+0x265C` (`0x00DB57D0`, meaning unknown; set by the walk action).
+    /// Raiden `+0x265C` (`0x00DB57D0`; set by the walk action `0x00BBEF10`, cleared per frame).
     pub walk_flag: bool,
     lock_w: f32,
     lock_dist: f32,

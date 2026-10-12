@@ -287,6 +287,7 @@ pub(crate) fn scripted_camera(
             let player = crate::lockon_cam::Body { pos: status.position, ext: Vec3::new(0.35, 0.9, 0.35) };
             f.lock = None;
             f.subject_ground = (status.grounded, status.vel_y);
+            f.walk_flag = status.walk_flag;
             // `0x00C775F0`: the triggers' camera angle → slot 2's pitch
             // (`0x00DA9760`).
             if let Some(p) = cam_block.and_then(|mut b| b.frame()) {

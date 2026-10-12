@@ -31,6 +31,8 @@ impl Controller {
         self.tick += 1;
         self.act_time += dt;
         self.cam_yaw = cam_yaw;
+        // `0x00B93700` clears `+0x265C` every frame; the walk action sets it again.
+        self.walk_flag = false;
         if self.invincible > 0.0 {
             self.invincible -= 1.0;
         }
@@ -145,6 +147,8 @@ impl Controller {
                 }
             }
             Act::Walk | Act::Run => {
+                // `0x00BBEF10` (and its `0x00BA6960` branch): `+0x265C` = 1 on entry.
+                self.walk_flag |= self.act == Act::Walk;
                 // The walk / run input handlers (`0x00C0ED60` / `0x00C0EEF0`):
                 // jumps, attacks, the ninja run and Blade Mode take over at
                 // once; a walk goes on past 250 and turns into a run past

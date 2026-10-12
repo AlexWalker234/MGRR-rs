@@ -81,6 +81,7 @@ impl Controller {
             dash_release: 0.0,
             lean: 0.0,
             moving_ctx: false,
+            walk_flag: false,
             fx: Vec::new(),
             fx_stops: Vec::new(),
             combo_node: None,

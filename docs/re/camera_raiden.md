@@ -74,7 +74,7 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   `0x008E2740`); `0x008E2740` = proxy flag `+0x16C & 8` and state `+0x10` == 2
   (grounded). `0x00B7E3F0` = run button held (`+0xE48 & +0xCF8`). `0x00DB57D0` =
   Raiden `+0x265C` (set by `0x00BA6960` / walk `0x00BBEF10`, cleared each frame by
-  `0x00B93700`; meaning not traced).
+  `0x00B93700`; the walk action ran this frame; see 2c).
 * Moving, not handled (`0x00DB56A0`, `+0x8EC` = 0): goal 7°, weight `+0x8E4`; when
   the final view's target y (`+0x474`) is more than 3 m above Raiden: `g` = −pitch of
   (`+0x4C0` − `+0x4B0`) by `0x00DDE510`; if `g` > 7° the goal is `g`, weight 1.
@@ -150,3 +150,22 @@ It never decays otherwise (only the clamp).
 (edge − y) / H × |(top − eye)·dir| × 2 × tan(`DAT_01640330` = 50°, a double).
 Positive while the top is too high on screen, negative below 10 %. (Also called by
 `0x00DC92A0`.)
+
+## 2c. Raiden `+0x265C` (walk flag), traced 2026-10-12
+
+* `0x00BBEF10` (`Pl0000` action 2, walk) writes `+0x265C` = 1 on entry every frame it
+  runs (also `0x00BA6960`, its sheathed-sub-action branch for state 5, which sets it
+  itself). Nothing else in the walk sets it. (The `+0x3B68` = 1 write at the very top
+  of `0x00BBEF10` is a different field.)
+* `0x00B93700` (per-frame Raiden pre-update) zeroes `+0x2658`..`+0x2668` including it
+  (and resets `+0x8A8` = 0.01, ticks down `+0x2384` / `+0x238C`).
+* `0x00DB57D0` returns it unless `DAT_01BEA094 & 0x20000` and the player-object
+  checks hold, where it returns "`0x00A8CAB0` == 1" instead (not ported; unknown).
+* Net: flag = "the walk action executed this frame". Ported as `Controller::walk_flag`
+  (cleared at tick start, set in the Walk arm) → `PlayerStatus::walk_flag` →
+  `FollowCam::walk_flag`. Order camera vs clear within the frame is *inferred*
+  (camera reads the value left by this frame's walk).
+* The rest of `0x00BBEF10` (steps 0..5: start 0x1C/0x1D, loop, stops 0x20-0x23 by foot
+  phase, QTE/alt animations 0x462.. via `FUN_00416d50` flags, turn limits via vtable
+  `+0x308` 0.3 / 0.05 depending on `DAT_01BEA090 & 0x10`) is the existing Rust walk; the
+  alt-animation flags (`FUN_00416d50(0/0x1B)`) are not modelled.

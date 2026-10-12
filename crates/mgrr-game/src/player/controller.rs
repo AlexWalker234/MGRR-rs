@@ -644,6 +644,10 @@ pub struct Controller {
     /// `context +0x34`: Raiden came into the ninja run moving (the loop
     /// starts at once) rather than from a standstill (the start motion).
     moving_ctx: bool,
+    /// Raiden `+0x265C` (`0x00BBEF10` / `0x00BA6960` set it on entry; `0x00B93700`
+    /// clears it every frame): the walk action ran this frame. Read by `0x00DB57D0`.
+    /// Original: 0x00B93700
+    pub walk_flag: bool,
     /// Effects of this tick (moved into `TickOut::fx`).
     fx: Vec<FxEvent>,
     /// Effect stops of this tick (moved into `TickOut::fx_stops`).
