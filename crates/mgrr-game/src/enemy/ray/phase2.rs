@@ -386,6 +386,14 @@ impl Ray {
         }
         // `0x00559860` after the action: the stream by `+0x2268`.
         let mut stream = self.roof_stream;
+        // Test hook until the tower's callers (`0x0054AAD0` / `0x005483F0`) exist.
+        if stream.mode == 0 {
+            match std::env::var("MGRR_RAY_STREAM").as_deref() {
+                Ok("1") => stream.start1(),
+                Ok("2") => stream.start2(),
+                _ => {}
+            }
+        }
         let shots = stream.tick(dt, self.difficulty, t.pos, self.newtower, |n| self.bone_world(0x800 + n as i16));
         self.roof_stream = stream;
         self.stream_shots.extend(shots);

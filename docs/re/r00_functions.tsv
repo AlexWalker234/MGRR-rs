@@ -2923,12 +2923,12 @@
 0x00A572F0	translated	Engine helpers
 0x00A57720	translated	Engine helpers
 0x00A57A00	translated	Engine helpers
-0x00A581B0	translated	Engine helpers
-0x00A585A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A581B0	documented	RAY
+0x00A585A0	documented	RAY
 0x00A5C570	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DC60	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A5DCC0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
-0x00A5E090	translated	Engine helpers
+0x00A5E090	documented	RAY
 0x00A603A0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A60400	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A69130	middleware	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3951,7 +3951,7 @@
 0x00AD80D0	documented	Blade engine: Object base
 0x00AD8150	partial	
 0x00AD8440	partial	
-0x00AD8570	partial	
+0x00AD8570	partial	RAY
 0x00AD9760	documented	Blade engine: Object base
 0x00AD97E0	partial	
 0x00ADA800	partial	
@@ -3974,7 +3974,7 @@
 0x00ADD200	documented	Blade engine: Object base
 0x00ADD6D0	documented	Blade engine: Object base
 0x00ADD8D0	documented	Blade engine: Object base
-0x00ADD9D0	translated	bullet path: cubic Bézier per segment (`enemy/ray/stream.rs`)
+0x00ADD9D0	documented	RAY
 0x00ADDD40	documented	Blade engine: Object base
 0x00ADE250	documented	Blade engine: Object base
 0x00ADE4B0	documented	Blade engine: Object base

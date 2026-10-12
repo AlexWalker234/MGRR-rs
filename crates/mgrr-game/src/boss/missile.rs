@@ -68,6 +68,8 @@ pub struct Missile {
     pub stuck: Option<f32>,
     /// Stuck: its landing / warning effects were started.
     pub stuck_fx: u8,
+    /// Stream (`0x00AD8570`): the curve it flies, `None` for the old straight stand-in.
+    pub path: Option<Box<super::stream_missile::StreamPath>>,
 }
 
 /// Kind 6 (`0x00AE5AD0` state 4): the fuse of a stuck missile
@@ -110,7 +112,7 @@ impl Missile {
         };
         let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
         let life = req.range / req.speed.max(0.01);
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0 }
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0, path: None }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).
@@ -172,6 +174,20 @@ impl Missile {
                     return true;
                 }
             }
+            MissileKind::Stream if self.path.is_some() => {
+                // `0x00AD8570`: along the curve at speed x scale; the frames
+                // used up (range / speed) end it. No stage raycast (the
+                // bullet's capsule hits are not read).
+                let mut path = self.path.take().unwrap();
+                let at = super::stream_missile::step(&mut path, self.speed, dt, raiden, self.pos);
+                if dt > 1e-4 && at != self.pos {
+                    self.vel = (at - self.pos) * 60.0 / dt;
+                }
+                self.pos = at;
+                self.path = Some(path);
+                self.life -= dt;
+                return self.life < 0.0;
+            }
             MissileKind::Stream => {
                 self.pos += self.vel * dt / 60.0;
                 if self.age > 480.0 {
@@ -202,7 +218,10 @@ impl Missile {
     }
 
     pub fn transform(&self) -> Transform {
-        let dir = self.vel.normalize_or_zero();
+        let dir = match &self.path {
+            Some(p) => p.facing,
+            None => self.vel.normalize_or_zero(),
+        };
         let rot = if dir == Vec3::ZERO { Quat::IDENTITY } else { Quat::from_rotation_arc(Vec3::Z, dir) };
         Transform::from_translation(self.pos).with_rotation(rot)
     }
@@ -210,10 +229,14 @@ impl Missile {
 
 /// Spawns a missile with its model.
 pub fn spawn(commands: &mut Commands, assets: Option<&RayAssets>, req: &MissileReq, damage: i32) -> Entity {
-    let m = Missile::new(req, damage);
+    spawn_with(commands, assets, Missile::new(req, damage), req.kind == MissileKind::Arm)
+}
+
+/// Spawns a built missile with its model (`arm`: the arm missile's model).
+pub fn spawn_with(commands: &mut Commands, assets: Option<&RayAssets>, m: Missile, arm: bool) -> Entity {
     let tf = m.transform();
     let e = commands.spawn((m, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new("RAY missile"))).id();
-    let model = assets.and_then(|a| if req.kind == MissileKind::Arm { a.arm_missile.as_ref() } else { a.missile.as_ref() });
+    let model = assets.and_then(|a| if arm { a.arm_missile.as_ref() } else { a.missile.as_ref() });
     if let Some(model) = model {
         crate::render::spawn_model_draws(commands, e, model, None, true);
     }

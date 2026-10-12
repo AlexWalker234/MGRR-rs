@@ -38,6 +38,7 @@
 
 pub mod lookat;
 pub mod missile;
+pub mod stream_missile;
 pub mod props;
 pub mod battery;
 pub mod hand_break;
@@ -709,6 +710,19 @@ pub fn boss_tick(
                 a.lock().set_position(object, req.from);
             }
             queue.post("em0200_se_atk_missile_fire", object, now);
+        }
+        // The roof stream (`0x00551D10` / `0x00552BE0`): kind 9 along its curve.
+        for shot in std::mem::take(&mut r.stream_shots) {
+            let damage = crate::enemy::assets::param_damage(&r.params, ray::stream::PARAM, r.difficulty).unwrap_or(ray::DEFAULT_DAMAGE).max(1);
+            if let Some(from) = shot.path.as_ref().and_then(|p| p.first().copied()) {
+                if stream_missile::spawn_shot(&mut commands, assets.as_deref(), &shot, damage).is_some() {
+                    b.stats.missiles += 1;
+                    if let Some(a) = audio.as_ref() {
+                        a.lock().set_position(object, from);
+                    }
+                    queue.post("em0200_se_atk_missile_fire", object, now);
+                }
+            }
         }
         // The roof's pod bullets (`0x00556010` / `0x00557130`, damage param
         // `0x18`).
@@ -1848,7 +1862,7 @@ pub fn fly_missiles(
         let mut boom = m.step(dt, raiden, world);
         // Raiden in the blast's way (not the one he runs on).
         let near = m.pos.distance(raiden + Vec3::Y * 0.9) < 1.6;
-        if near && !ridden && !ctl.act.scripted() && m.kind != MissileKind::Stream && m.stuck.is_none() {
+        if near && !ridden && !ctl.act.scripted() && (m.kind != MissileKind::Stream || m.path.is_some()) && m.stuck.is_none() {
             boom = true;
         }
         // A stuck missile is cuttable (`0x00AE5AD0` state 4 arms its cut

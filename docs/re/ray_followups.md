@@ -133,10 +133,21 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
 * **`0x00547990`**: `NEWTOWER` (`0xF0015`) bone 1 matrix·point; unchanged when the object
   is missing.
 * **Ported (2026-10-12)** in `enemy/ray/stream.rs` (`Ray::roof_stream`, run from
-  `execute2`; shots in `Ray::stream_shots`). Not built: the kind-9 bullet's flight along the
-  curve (`0x00A5E090` / its use not read; `bezier_point`'s even split is *inferred*), the
-  `NEWTOWER` frame (`Ray::newtower` stays `None`) and the callers that set the modes (the
-  tower, §6), so the stream is not reached in play yet.
+  `execute2`; shots in `Ray::stream_shots`). Not built: the `NEWTOWER` frame
+  (`Ray::newtower` stays `None`) and the callers that set the modes (the tower, §6);
+  `MGRR_RAY_STREAM=1|2` starts a mode for tests.
+* **Kind 9 flight `0x00AD8570`** (read 2026-10-12, `boss/stream_missile.rs`): the bullet owns the
+  curve of `0x00ADD9D0` (`+0x874`; `+0x8D8` = the input point count, 5). Progress `+0x8D4` =
+  segment + Bézier parameter, advanced each frame by dt · speed (`+0x2E4`) · scale metres of
+  arc length (`0x00A581B0`: per-segment length table at stride 0x20, parameter solved to
+  0.1 m; past the last segment the end point and progress = segment count, so the
+  `+0x8D8` end test never fires). Scale 1; past progress 2.0 with the target's local z (along
+  the missile's axis): 20..30 → 0.4, −3..20 → 0.2. Facing turns toward the tangent
+  3 steps ahead (`0x00A585A0`, rate 0.1 / 1.5° a frame, 0.3 / 5° on the last
+  segment), roll 4° · rand(0.8, 1). Ends (state 3) on a hit (vtable `+0x308`) or when the
+  frames `+0x2FC` (range / speed) run out: sound `em0200_se_atk_missile_exp`, explosion, done.
+  Ported with the stand-in's blast radius (4 m, *inferred*) and its 1.6 m contact test; the
+  capsule's stage hits (`0x00ACBBE0`) are not read, so path missiles ignore the stage.
 * **`0x00ADD9D0`** (point list → curve `+0x8D8` via `0x00A5E090`): output P0, then per
   segment i: c2 = P(i+1) + L·normalize(P(i+1) − P(i+2)) (last segment:
   normalize(P(i) − P(i+1))), c1 = P(i) + L·normalize(c2 − P(i)), then c2, P(i+1): one cubic
