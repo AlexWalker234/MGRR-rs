@@ -705,9 +705,17 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **Not implemented.**
   * The severed arm object `em0201`.
   * Raiden's face motions (`Pl0106`).
-* **Flow.** The flow is a director in `boss_tick`, not the phase's trigger scripts.
-  Cutscenes (`btl_ray_ev`, the roof intro, the ending) are stubbed as a fade with the
-  event camera.
+* **Flow.** The fight's beats are a director in `boss_tick`. Between the phases the
+  phase's own trigger list runs (`pa15.trg`, *exe data*): the arm cut → `btl_ray_ev`
+  (#30: codec `pa15_018`, event `0xCF01`, result record end) → `btl_ray01_end` (#35,
+  after the result screen) → `city_start` → `city` → `city_2` → `city_end` →
+  `waterway_start` (event `0x2000`) → `waterway` → `waterway_end` → `btl_ray02_1_start`
+  (#500..#503: event `0x100`, `ForceBattleFlag`, corps 5). That city / waterway run is the
+  segue between the two bodies: Raiden plays on from where the event leaves him
+  (`Stage::Walk`), the director only waits for a `btl_ray02*` sub-phase and then sets
+  the roof up (`to_roof`). Before 2026-10-12 the director jumped to the roof straight
+  after `0xCF01`. `--boss-start roof..` and `--no-movies` still jump. Cutscenes of the
+  fight itself (the ending) are stubbed as a fade with the event camera.
 * **Event cameras.** The exe's event cameras were not traced. Ours frames Raiden's
   hips against RAY's chest with per-beat distances.
 * **The end.** As the exe (`90a4` / `Em020b`'s `90ac`, "The end"); the halves are
