@@ -1004,3 +1004,9 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
 - PC prompts use original atlas PC keycaps/mouse and reticle sprites instead of plain text boxes. PC bindings preserved. Layout/pulse remains reconstructed rather than a full huda530 state port.
 - Evidence kept ignored under re/codex-scales.txt, codex-qte-guns.txt, codex-battery-link-bone.txt, ray-bullet-sounds.txt and ray-bullet-fx.txt. Initial integration: 104 unit tests pass, original RAY asset test passes, phase-one QTE completes at31.5s, screenshot re/ray-arm.png shows slicing at23s. Final forced-fire capture pending below.
 - Still unfinished: full tower/fall transition after left-arm QTE, complete gun enable schedules, weapon-QTE cut geometry and wider Blade Mode fidelity. Do not describe these as finished.
+- 2026-10-12 — **Codex's work committed and trimmed** (main). Codex's uncommitted RAY part-QTE /
+  battery / sword-cut work is committed (`613c790`); removed as not from the exe (owner rule):
+  the planted missile's repair-unit drop and the hand-built PC QTE prompt (keycap placement,
+  pulse, PRESS / HOLD text) — QTE prompts draw the native `hud0530` layout again (`5d2e077`).
+  Kept: the part-cut camera uses the Blade Mode aim camera while `Et000d`'s own camera is
+  unported (marked DEVIATION in `boss/mod.rs`).
