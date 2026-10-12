@@ -3108,14 +3108,16 @@
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
 0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
-0x00A87EA0	partial	
+0x00A87EA0	documented	Enemy alert director
 0x00A88080	translated	
 0x00A88180	translated	
 0x00A881B0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A88250	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A883F0	translated	
-0x00A884F0	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A885D0	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A884F0	documented	Enemy alert director
+0x00A88530	documented	Enemy alert director
+0x00A885D0	documented	Enemy alert director
+0x00A88600	documented	Enemy alert director
 0x00A88880	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A889E0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A88B50	translated	
@@ -6428,9 +6430,15 @@
 0x00C2E2D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C311F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C31470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3CA80	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3CCB0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3CDF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C3C970	documented	Enemy alert director
+0x00C3CA80	documented	Enemy alert director
+0x00C3CC30	documented	Enemy alert director
+0x00C3CCB0	ported	Enemy alert director
+0x00C3CDA0	ported	Enemy alert director
+0x00C3CDF0	ported	Enemy alert director
+0x00C3CF00	documented	Enemy alert director
+0x00C3CFE0	documented	Enemy alert director
+0x00C3D150	documented	Enemy alert director
 0x00C3D2A0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D300	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D750	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6452,6 +6460,7 @@
 0x00C450D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C45FD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C46EF0	translated	enemy search
+0x00C49270	ported	Enemy alert director
 0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6525,12 +6534,14 @@
 0x00C5B080	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BBB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BC40	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C5BE80	ported	Enemy noise list
 0x00C5DEF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E220	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E350	partial	enemies
 0x00C5E700	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FB10	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C601E0	ported	Enemy noise list
 0x00C60300	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62510	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
