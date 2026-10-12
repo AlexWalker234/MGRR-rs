@@ -137,6 +137,10 @@ pub struct Cli {
     /// last QTE and the free cut).
     #[arg(long)]
     pub boss_start: Option<String>,
+    /// RAY: play the tower after the left-arm QTE (work in progress: the
+    /// NEWTOWER objects are not ported yet); default goes to the end.
+    #[arg(long)]
+    pub ray_tower: bool,
     /// No audio at all.
     #[arg(long)]
     pub no_sound: bool,

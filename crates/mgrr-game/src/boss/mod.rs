@@ -1390,7 +1390,15 @@ pub fn boss_tick(
             if r.event.take() == Some(RayEvent::ArmCut) {
                 // Phase event 3: the tower (`tower.rs`).
                 info!("RAY left arm off at tick {}", clock.tick);
-                tower::begin(b, &mut ctl, &mut ptf, r, world, &vfs, &mut queue, now);
+                if cli.ray_tower {
+                    tower::begin(b, &mut ctl, &mut ptf, r, world, &vfs, &mut queue, now);
+                } else {
+                    // DEVIATION: the NEWTOWER objects (ba0015 / ba0018: mesh,
+                    // tilt motion, the face Raiden runs on) are not ported, so
+                    // the tower flow leaves Raiden running in place; by default
+                    // go straight to the end until they are (`--ray-tower`).
+                    start_final(b, &mut ctl, r, &mut queue, now, true);
+                }
             } else {
                 place_on_partner(&mut ctl, &mut ptf, r, q, 1.0);
             }
