@@ -169,3 +169,23 @@ Positive while the top is too high on screen, negative below 10 %. (Also called 
   phase, QTE/alt animations 0x462.. via `FUN_00416d50` flags, turn limits via vtable
   `+0x308` 0.3 / 0.05 depending on `DAT_01BEA090 & 0x10`) is the existing Rust walk; the
   alt-animation flags (`FUN_00416d50(0/0x1B)`) are not modelled.
+
+## Engine camera states: port status (2026-10-12)
+
+Ported in `camera_core.rs` (vector helpers, look-at, view record, anchors, wall frame),
+`camera_hw.rs` (view part, projection, frustum planes / tests, project / unproject,
+per-frame matrices) and `camera_state.rs` (override slot / timer, snap behind, reset,
+mode dispatch). Layout: the view part sits at `cCameraGame +0xB0`, the projection at
+`+0x00` (matrix `+0x10`), the frustum at `+0x2D0`. Constants read from the exe: the
+perspective is D3DX right-handed (`q = far / (near - far)`, `[3][2] = q * near`, offsets x -2);
+the plane set-up swaps the up's y / z when |up . dir| > 0.99 (the globals are zero in the file
+image; 0.99 is the double at `0x01641008`); the ortho flip factor is -1.0.
+Inferred: default up (0, 1, 0); `0x00DE6B20` flip factor; roll's atan2 argument order
+(`0x00DE5380`, `0x00DA9820`); `0x00DA8EA0` eye offset (0, 0, -distance); `0x00DDF0F0` / `0x00DE2070` reconstructed.
+Not resolved (x87 operand aliasing): `0x00DB8650` (sphere framing distance) and its caller
+`0x00DC0F70`; they stay `documented`.
+`replaced` (field accessors / handle bookkeeping the rewrite holds directly): `0x00DA0880`,
+`0x00DA3980`, `0x00DA3990`, `0x00DA39A0` (address of a member), `0x00DA10C0` (mode getter),
+`0x00DA8E40` (subject position: `FollowCam` has the player), `0x00DB5480` / `0x00DB8150` (set
+subject handle), `0x00DB1DB0` (manager release), `0x00DC0F20` (subject / angle fields reset),
+`0x00DB84E0` / `0x00DB8520` (fetch the lock-on part, then `anchor_point`).
