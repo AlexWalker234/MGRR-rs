@@ -22,7 +22,7 @@ pub enum TowerCmd {
     TiltStart,
     /// The tilt ramp (`0x00548420`): the motion player's scrub, seconds.
     TiltScrub(f32),
-    /// The event camera, mode 4 (`0x00E00FB0`) from RAY.
+    /// `0x00E00FB0(id, 4)`: RAY's effect 4 (`em0200` EST 4, bone 276; not a camera).
     EventCamera,
     /// The stream mode (`+0x2268`): 0 off, 1 the arm-cut restore, 2 the
     /// `NEWTOWER` paths (`0x005483F0`; not ported, the stream's business).

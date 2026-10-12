@@ -1432,7 +1432,7 @@ impl FollowCam {
     }
 
     /// `0x00DB9880`: right stick / mouse → input velocities; the R3 reset.
-    fn input(&mut self, pad: &PadState, player_yaw: f32) {
+    pub(crate) fn input(&mut self, pad: &PadState, player_yaw: f32) {
         self.reset_pitch = 0.0;
         self.reset_yaw = 0.0;
         self.in_pitch = 0.0;

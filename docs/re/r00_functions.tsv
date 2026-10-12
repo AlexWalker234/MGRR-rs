@@ -683,7 +683,7 @@
 0x00548790	translated	action 0x16's think: none (gets Raiden)
 0x005487B0	partial	target-lost callback (vtable `+0x388`)
 0x00549240	translated	empty vtable slot
-0x00549250	documented	Raiden action 0xF9 (RAY's paired 9084, NEWTOWER meshes, then 0x3A)
+0x00549250	partial	Raiden action 0xF9 (RAY's paired 9084, NEWTOWER meshes, then 0x3A)
 0x005495B0	translated	actions 0x17 / 0x18's think: none (gets Raiden)
 0x005495D0	translated	empty vtable slot
 0x00549F60	translated	type cast (`0x01BE9CE0`)
@@ -3274,7 +3274,7 @@
 0x00A8F420	documented	Blade engine: Object base
 0x00A8F590	documented	Blade engine: Object base
 0x00A8F620	documented	Blade engine: Object base
-0x00A8F690	documented	Blade engine: Object base
+0x00A8F690	partial	Blade engine: Object base
 0x00A8F710	documented	Blade engine: Object base
 0x00A8F760	documented	Blade engine: Object base
 0x00A8F770	documented	Blade engine: Object base
@@ -3529,7 +3529,7 @@
 0x00AA12A0	documented	Blade engine: Object base
 0x00AA12D0	documented	Blade engine: Object base
 0x00AA14B0	documented	Blade engine: Object base
-0x00AA15C0	documented	Blade engine: Object base
+0x00AA15C0	partial	Blade engine: Object base
 0x00AA1660	documented	Blade engine: Object base
 0x00AA16C0	documented	Blade engine: Object base
 0x00AA16F0	documented	Blade engine: Object base
@@ -3779,6 +3779,8 @@
 0x00AC70B0	documented	Blade engine: Behaviour utilities
 0x00AC7100	documented	Blade engine: Behaviour utilities
 0x00AC7150	documented	Blade engine: Object base
+0x00AC7700	documented	Blade engine: Object base
+0x00AC7740	documented	Blade engine: Object base
 0x00AC7C10	documented	Blade engine: Object base
 0x00AC7E90	documented	Blade engine: Object base
 0x00AC8050	documented	Blade engine: Object base
@@ -5000,6 +5002,7 @@
 0x00B7FCB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FD70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FE80	translated	Engine: Camera states
 0x00B804F0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80560	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80580	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -7056,6 +7059,8 @@
 0x00DA45A0	documented	Engine: Camera states
 0x00DA46A0	documented	Engine: Camera states
 0x00DA47A0	documented	Engine: Camera states
+0x00DA4C00	documented	Engine: Camera states
+0x00DA4E50	documented	Engine: Camera states
 0x00DA4F60	documented	Engine: Event work
 0x00DA4FE0	documented	Engine: Event work
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
@@ -7102,12 +7107,15 @@
 0x00DC0F70	documented	Engine: Camera states
 0x00DC0FF0	documented	Engine: Camera states
 0x00DC1270	documented	Engine: Camera states
-0x00DC1300	partial	
+0x00DC1300	partial	Engine: Camera states
+0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
 0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
 0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
+0x00DD1C90	documented	Engine: Camera states
+0x00DD2250	documented	Engine: Camera states
 0x00DD2930	replaced	Engine: Other functions in these ranges
 0x00DD2960	replaced	Engine: Other functions in these ranges
 0x00DD2970	replaced	port renderer / engine (wgpu, Bevy)

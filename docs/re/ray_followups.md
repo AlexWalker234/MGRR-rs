@@ -167,12 +167,12 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
   — a motion scrub, not sound; at or below 120 it stops.
 * **Actions 0x12 / 0x13 `0x005511C0`**: placed each frame at `NEWTOWER` (0, 0, 20.22)
   (`0x00547930`); speed 2.5 / 0.45 (0x13: 1 / 1). Steps: `0x41` (blend 1/15), end →
-  `0x43` with an event camera (mode 4, `0x00E00FB0`) → `0x44` (`0x4C` for 0x13, blend 1/30):
+  `0x43` with RAY's effect 4 (`0x00E00FB0`, see §6d; first read as an event camera) → `0x44` (`0x4C` for 0x13, blend 1/30):
   a laser (`0x00AD09E0` kind 6, description word 0x56, parameter 0x1D, BulletId from
   `0x009F8B40`, effect controller fade 60) and the stream 2 (`0x005483F0`) → `0x45`, laser
   off → `SetWait` (vtable `+0x34C`).
 * **Action 0x14 `0x005515F0`**: `0x47` (blend 2/15, speed 1.1), yaw step 4.5°, placed at
-  (0, 0, 20.22); frame 190 event camera (mode 4); 227 the laser (parameter 0x1D); from 170
+  (0, 0, 20.22); frame 190 effect 4 (§6d); 227 the laser (parameter 0x1D); from 170
   x / z ease toward `NEWTOWER` (0, 0, 15.02) by `pow` (`0x00FDC1F0`, base not read); 460
   laser off; end → `SetWait`.
 * **`0x0054AAD0`** (the arm-cut restore): action 0x10, `+0x4A0` = 2, five Havok bodies
@@ -241,3 +241,64 @@ appears with `NEWTOWER`, the nudge is in world axes, the pose starts when `NEWTO
 Not built: the exe's Havok keyframing before the appearance, the `_damage` parts' hit data, the
 event camera (the follow camera sees the tower from behind Raiden).
 Test: `examples/pa15_ray_tower.input` (W held down the tower).
+
+## 6d. Tower camera and the tower's Havok bodies (read 2026-10-12)
+
+**Not an event camera.** The "event camera (mode 4)" of actions 0x12 / 0x13 (step 2) and 0x14
+(frame 190) is an effect: `0x00E01CA0` clears a request, `0x00DFFB30` puts RAY's effect
+controller `+0x1640` into it (`+0x94`), `0x00E021C0` adds RAY as the owner (its process
+`+0x4F0`, part 0xFF), `0x00E00260` maps RAY's pack id `+0x4B0` through the alias table, and
+`0x00E00FB0(pack, 4, request)` starts effect 4 with a unit scale. `em0200.dat`'s EST 4: 5 parts
+on bone 276 (a kind 44 part, particle emitters with delays 40–45), the laser's charge. Not drawn
+yet (`TowerCmd::EventCamera` only counts it).
+
+**The camera is `cCameraGame` mode 4** (`crate::tower_cam`). `+0x8B4` is the mode
+(`0x00DA10C0` reads it; `0x00DD2250` → `0x00DD1C90`: 1 input + `0x00DCDD10`, 2 `0x00DC1990`,
+3 `0x00DC7D60`, 4 input `0x00DB9880(1)` + `0x00DC1AB0`; `0x00DA4C00` tests 5, `0x00DA4E50` ≠ 0).
+* `0x00DC1300(mode)`: `+0x8B4` = mode; kind 1 running → warning, else kind 0 with `+0x8C0` = 10,
+  `+0x8C4` = 5; `+0x790` / `+0x794` = 0; the blend ease `+0x880..+0x88C` = (0, 0, 1.4, 0).
+  `btl_ray02_3_start` calls it with 4 after placing Raiden; Raiden's `0x00BED7D0` (not R-00)
+  does the same with the start values below, `0x00DC1270(−1, 0)` and `0x00DA9480(20)`.
+* `0x00549250` (`0xF9`) step 0: `0x00DB3E80` on `cCameraGame +0x580` (`+0x54` = 1, ease `+0xB0` =
+  (0, 0, 1.4, 1); meaning not traced, not ported); step 1's end: `0x00DC1270(0, 0)` (snap behind)
+  and `+0x81C` / `+0x820` / `+0x824` (`DAT_01BEA9EC..F4`) = 10°, 20°, 80°.
+* **`0x00B7FE80`** (Raiden, the goals pitch / yaw / fov): 10°, 20°, 80°; y ≤ 110 → yaw 5°.
+  Frame `F` = Euler(0, `+0x94`, 0) order 5 × `+0xB0`, row 3 = position; its inverse. 120 ≤ y ≤ 155
+  with `0xF0018`: point = its bone 0's position + (−10, 0, 10)·F; y ≤ 90 with `0x2020B`: its bone
+  6 · (0, 0, 5) + (0, −8, 0)·F (offset 0 during action `0x39`); either point into F's frame,
+  `0x00DDE510` from the origin, pitch × −1. y ≤ 90 also sets `+0x3EE4` when the fov goal is 65°
+  (never: it is 80°). Action `0x39`: pitch −10° when `+0x894` > 0, +20° when ≤ 0.
+* **`0x00DC1AB0`** (mode 4; the subject is the camera's `+0x370` handle): `F` as above without
+  the position; a ray from 1.5 m above Raiden to 22.5 m below (result unused); the goals from
+  `0x00B7FE80`, `+0x81C..+0x824` += (goal − v)·pow(0.06, dt) (`0x01640C88`, dt = `DAT_01BE942C`);
+  pitch goal = wrap(`+0x81C` + Raiden `+0x90`), yaw goal = wrap(`DAT_01DC5584` + `+0x820`)
+  (`DAT_01DC5584`: 0 on disk, no writer found); `+0x4A8` = `+0x824` (fov); the roll: Raiden in
+  `NEWTOWER` bone 1's inverse, x · 5° · 0.8 − 15°, clamped −30°..3°. Turns `+0x788` / `+0x78C` =
+  wrap(goal − `+0x790` / `+0x794`) · pow(0.2, dt) (0 within 1e-5); `+0x790` += input + reset +
+  turn (`+0x780`, `+0x778`, `+0x788`), pitch `+0x360` = wrap of it; the same for yaw. Target goal =
+  Raiden + up + (−0.8)·normalize(up × forward) + 0·forward (up / forward = F's rows 1 / 2;
+  fallback (0, 1, 0)), `+0x4C0` eased by pow(0.96, dt); distance `+0x4F4` = 1.5; eye goal =
+  target + (0, 0, −1.5)·Euler(`+0x360`, `+0x364`, `+0x368`) order 5·F, `+0x4B0` eased by pow(0.94,
+  dt); up `+0x4E0` = (0, 1, 0)·F turned about target − eye by the roll (`0x00DDCFE0`). The view
+  blend `+0x884` += 1 (clamped to the duration `+0x880`), ease `0x00DB51C0`; below 1: the
+  view lerped from the record `+0x830` (moved by the target's motion; `0x00DBEDF0`), else set
+  directly (`0x00DB8CB0`: eye, target, up, fov `+0x4F8`, distance). Zero duration from
+  `0x00DC1300`: set directly.
+* Ported: `tower_cam::{goals, roll, request, run_start, tick}`; `boss/tower.rs` asks for mode 4
+  at `btl_ray02_3_start`, counts the run start, ends it at 55 m (*inferred*: the writer that
+  ends mode 4, `0x00DC0CE0` writes `+0x8B4`, not traced); `camera.rs` runs it instead of the
+  follow / lock-on states. *Inferred*: the snap's turn clear includes `+0x790` / `+0x794`;
+  roll sign as D3DX; `+0x368` = 0; Raiden's `+0x90` = 0; the port's tower RAY stands for `0x2020B`.
+
+**Havok bodies.** `Ba0015`'s startup `0x00404370` ends with its own disappear (vtable `+0x20` =
+`0x00A99210`: `+0x4C0` bit 0 off, vtable `+0xC8` = `0x00A8F690(0)`: proxy `+0x764`
+(`0x008E6C60`), rigid-body collision `+0x7B0` slot `+0xDC` and body `+0x7B4` (`0x0091ACF0`), each
+twice, physics off). Appear `0x00A99170`: bit 0 on, `0x00A8F690(1)`, then with `+0x7B0` its slot
+`+0x88` and `0x008F3CB0` (applyTransformFromObject: each body from its bone). Update `+0x4C`
+`0x00AC7700` = `0x00A99040` + `0x00AA36F0`; post-update `+0x50` `0x00AC7740` (`+0xB24` once:
+releases `+0xB20`, sets the process flag `+0x4F0`→`+0x54`) + `0x00A93170` + `0x00AA15C0`, which
+keyframes the bodies each frame while shown and `+0x8A4` (else, with `+0x8A8`, the keyframed
+proxy `0x008F5990`). Ported in `boss/newtower.rs`: bodies off until the appearance, placed from the
+pose when it appears, then following every frame (`+0x8A4`'s writer not traced). `ba0018` (no
+class) treated alike (*inferred*). `+0x88` of the collision class: not read.
+

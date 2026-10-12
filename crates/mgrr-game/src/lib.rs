@@ -24,6 +24,7 @@ pub mod cutscene;
 pub mod enemy;
 pub mod event_camera;
 pub mod camera_steer;
+pub mod tower_cam;
 pub mod follow_cam;
 pub mod fx;
 pub mod game;

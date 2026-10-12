@@ -6,10 +6,12 @@
 //!
 //! The `NEWTOWER` objects (`ba0015` `0xF0015`, the tilting `ba0018`
 //! `0xF0018`) are `newtower.rs`, driven by [`TowerFlow`]. Not built: Raiden's paired motion of action `0xF9`
-//! (`0x83` / `0x84`; its motion names were not found); the event camera and
+//! (`0x83` / `0x84`; its motion names were not found); RAY's effect 4 and
 //! stream 2 (`TowerCmd::EventCamera` / `StreamMode`, only recorded); the
 //! script's event-flag writes (`DAT_01BEA094` etc.) and the wait for the
-//! third RAY body `0x2020B`.
+//! third RAY body `0x2020B`. The camera: `btl_ray02_3_start` asks for
+//! `cCameraGame` mode 4 and `0xF9` starts its goals (`crate::tower_cam`,
+//! fed through [`TowerFlow::cam`]).
 
 use super::*;
 use crate::enemy::ray::tower::TowerCmd;
@@ -66,8 +68,12 @@ pub struct TowerFlow {
     pub scrub_new: Option<f32>,
     /// `NEWTOWER` appeared (`newtower.rs`).
     pub visible: bool,
-    /// RAY asked for the event camera (mode 4) this many times.
+    /// RAY started its effect 4 (`0x00E00FB0(id, 4)`: `em0200` EST 4, the
+    /// laser's charge at bone 276; first read as an event camera) this many times.
     pub camera_events: u32,
+    /// The camera's mode request and Raiden / the objects it reads
+    /// (`crate::tower_cam`; the objects' bones from `newtower.rs`).
+    pub cam: crate::tower_cam::Feed,
     /// RAY's stream mode request (`+0x2268`).
     pub stream_mode: u32,
 }
@@ -99,6 +105,10 @@ pub(super) fn begin(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transfor
 pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform, r: &mut Ray, world: &CollisionWorld, queue: &mut SoundQueue, now: f32) -> bool {
     let w = &mut b.tower;
     w.t += 1.0;
+    let sub = &mut w.cam.subject;
+    (sub.pos, sub.yaw, sub.up) = (ctl.body.pos, ctl.yaw, ctl.up);
+    // The RAY at the tower stands for body `0x2020B` (*inferred*).
+    sub.ray_bone6 = r.bone_world(crate::tower_cam::RAY_BONE);
     for c in std::mem::take(&mut r.tower.cmds) {
         match c {
             TowerCmd::TiltStart => w.tilt_started = true,
@@ -112,6 +122,15 @@ pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform
     }
     match w.phase {
         Phase::Fall => {
+            // DEVIATION: the face under Raiden looked up one tick after the
+            // fall starts: `NEWTOWER`'s bodies come on with its appearance
+            // (`0x00A99170`, `newtower.rs`), which the exe does at `0xF8`'s step
+            // 0x13 before this script; here the objects tick after the flow.
+            if w.t == 1.0 {
+                if let Some(u) = Controller::tower_face_up(world, START_POS) {
+                    ctl.set_up(u);
+                }
+            }
             // `0x00D60590`: after 2 s (and the third body loaded, not
             // modelled) the meshes swap at the player's frame 40, and 120
             // frames later `btl_ray02_3_start` runs.
@@ -119,6 +138,8 @@ pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform
                 w.after = true;
             }
             if w.t >= END_WAIT + END_FRAMES {
+                // `0x00D59E90`: `0x00DC1300(4)` after placing Raiden.
+                w.cam.mode = crate::tower_cam::MODE_TOWER;
                 w.phase = Phase::Face;
                 w.t = 0.0;
                 w.tries = 0;
@@ -133,6 +154,8 @@ pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform
             });
             if let Some(up) = up {
                 w.after = true;
+                // `0xF9`'s end (its motion is not played): the snap and goals.
+                w.cam.run_starts += 1;
                 for (_, s) in ctl.start_tower_run(START_POS, START_YAW, up) {
                     queue.post(s, PLAYER_OBJECT, now);
                 }
@@ -150,6 +173,9 @@ pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform
         }
         Phase::Run => {
             if ctl.body.pos.y < END_HEIGHT {
+                // The next event takes the camera (*inferred*: the writer that
+                // ends mode 4 was not traced).
+                w.cam.mode = 0;
                 ctl.end_tower();
                 r.tower.active = false;
                 r.beam = None;
