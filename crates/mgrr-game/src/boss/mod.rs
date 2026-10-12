@@ -1789,7 +1789,7 @@ pub fn fly_missiles(
     mut missiles: Query<(Entity, &mut Missile, &mut Transform), Without<Player>>,
     (mut queue, audio): (ResMut<SoundQueue>, Option<Res<GameAudio>>),
     (mut fx, packs): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>),
-    (assets, item_assets, mut item_drops): (Option<Res<RayAssets>>, Option<Res<crate::enemy::item::ItemAssets>>, ResMut<crate::enemy::item::ItemDrops>),
+    (assets, _item_assets, _item_drops): (Option<Res<RayAssets>>, Option<Res<crate::enemy::item::ItemAssets>>, ResMut<crate::enemy::item::ItemDrops>),
     recent_cuts: Res<crate::blade::RecentCuts>,
     mut commands: Commands,
 ) {
@@ -1853,21 +1853,6 @@ pub fn fly_missiles(
                     a.lock().set_position(obj, m.pos);
                 }
                 queue.post("core_se_btl_cut_obj", obj, now);
-                // Requested gameplay restoration: a sliced planted missile
-                // yields one mechanical repair unit. Its missile-specific
-                // native drop probability has not yet been recovered.
-                if let Some(items) = item_assets.as_deref() {
-                    if let Some(item) = items.list.by_alias(crate::enemy::item::VISCERA_MECA) {
-                        let pos = crate::enemy::item::drop_position(world, m.pos);
-                        let drop_object = crate::enemy::item::next_object(&mut item_drops);
-                        if crate::enemy::item::spawn_viscera(&mut commands, items, &mut item_drops, fx.as_deref_mut(), item, pos,
-                            Quat::IDENTITY, Some(None), drop_object).is_some() {
-                            if let Some(a) = audio.as_ref() { a.lock().set_position(drop_object, pos); }
-                            queue.post("core_se_sys_item_drop", drop_object, now);
-                            info!("RAY missile repair unit at {pos:.1?}, tick {}", clock.tick);
-                        }
-                    }
-                }
                 info!("RAY missile cut at {:.1?} (fuse {:.0}) at tick {}", m.pos, m.stuck.unwrap_or(0.0), clock.tick);
                 commands.entity(e).despawn();
                 continue;

@@ -26,7 +26,7 @@
 //! and QTE reticle textures with a reconstructed pulse/placement.
 
 use bevy::prelude::*;
-use mgrr_render::ui::{UiDrawList, UiBlend, UiTexMode};
+use mgrr_render::ui::UiDrawList;
 use mgrr_ui::{LayoutInstance, UiLibrary};
 
 pub const ZAN: u32 = 0x0001;
@@ -94,39 +94,6 @@ pub fn qte_nodes(mask: u32) -> (Vec<u32>, Option<u32>) {
         show.push(11);
     }
     (show, ring)
-}
-
-/// Translate the original prompt mask to the same PC bindings that feed the
-/// virtual pad. Never display controller letters as keyboard keys.
-fn pc_prompt(mask: u32) -> String {
-    use crate::input::Key;
-    // The dedicated PC execution action (X) is the B + Y chord.
-    if mask == 0xA { return format!("PRESS {}", Key::X.name()); }
-    let mut labels = Vec::new();
-    for (press, mash, hold, key) in [
-        (0x1, 0x400, 0, Key::Space),
-        (0x2, 0x800, 0, Key::F),
-        (0x4, 0x1000, 0, Key::Lmb),
-        (0x8, 0x2000, 0, Key::Rmb),
-        (0x10, 0, 0x40_0000, Key::C),
-        (0x20, 0, 0x80_0000, Key::Shift),
-        (0x40, 0, 0x100_0000, Key::E),
-        (0x80, 0, 0x200_0000, Key::Ctrl),
-        (0x200, 0x8000, 0, Key::Mmb),
-    ] {
-        if mask & (press | mash | hold) != 0 {
-            let verb = if mask & hold != 0 { "HOLD" }
-                else if mask & mash != 0 { "REPEATEDLY PRESS" } else { "PRESS" };
-            let name = match key {
-                Key::Lmb => "LEFT MOUSE",
-                Key::Rmb => "RIGHT MOUSE",
-                Key::Mmb => "MIDDLE MOUSE",
-                _ => key.name(),
-            };
-            labels.push(format!("{verb} {name}"));
-        }
-    }
-    labels.join(" + ")
 }
 
 /// A kanji flash: state 0 resets it, 1 zooms it in (0.167..10 s), 2 sends it
@@ -314,59 +281,7 @@ impl CombatHud {
             misses += mgrr_ui::draw::draw_layout(lib, &self.datsu.layout, list);
         }
         if self.qte_step != 0 {
-            if self.keyboard && !pc_prompt(self.qte_mask).is_empty() {
-                // Original PC atlas keycaps/mouse glyphs and QTE reticle art.
-                // Their authored huda531/huda532 layout uses these same layers.
-                let name = if self.qte_mask == 0xA { "act_btn_057_pc" }
-                    else if self.qte_mask & 0x1004 != 0 { "act_btn_a01_pc" }
-                    else if self.qte_mask & 0x2008 != 0 { "act_btn_a02_pc" }
-                    else if self.qte_mask & 0x802 != 0 { "act_btn_046_pc" }
-                    else if self.qte_mask & 0x80_0020 != 0 { "act_btn_055_pc" }
-                    else if self.qte_mask & 0x401 != 0 { "act_btn_069_pc" }
-                    else if self.qte_mask & 0x200_0080 != 0 { "act_btn_066_pc" }
-                    else if self.qte_mask & 0x40_0010 != 0 { "act_btn_058_pc" }
-                    else { "act_btn_031_pc" };
-                let alpha = match self.qte_step {
-                    1 => (self.qte_timer / 0.15).clamp(0.0, 1.0),
-                    4 => (1.0 - self.qte_timer / 0.3).clamp(0.0, 1.0),
-                    _ => 1.0,
-                };
-                let pulse = 1.0 + 0.05 * (self.pulse_time * 10.0).sin();
-                let mut atlas = |name: &str, centre: [f32; 2], size: Option<[f32; 2]>, color: [f32; 4], blend| {
-                    let id = mgrr_formats::mcd::label_hash(name);
-                    if let Some(e) = lib.uv_entry("hud", id) {
-                        if let Some(texture) = lib.texture(e.texture) {
-                            let [w, h] = size.unwrap_or([e.rect[2] * 1.25, e.rect[3] * 1.25]);
-                            list.rect(texture, blend, UiTexMode::Rgba,
-                                [centre[0] - w * 0.5, centre[1] - h * 0.5, w, h], e.uv(),
-                                [color[0], color[1], color[2], color[3] * alpha]);
-                        }
-                    }
-                };
-                atlas("hud_sight_10", [640.0, 468.0], Some([156.0 * pulse, 156.0 * pulse]),
-                    [0.58, 0.73, 0.76, 0.7], UiBlend::Additive);
-                atlas("lockon_04", [640.0, 468.0], Some([112.0, 112.0]),
-                    [0.83, 0.53, 0.22, 0.8], UiBlend::Additive);
-                if name.contains("a0") {
-                    atlas("core_pad_pc", [640.0, 468.0], None, [0.55, 0.65, 0.7, 0.9], UiBlend::Alpha);
-                }
-                atlas(name, [640.0, 471.0], None, [0.0, 0.0, 0.0, 1.0], UiBlend::Alpha);
-                atlas(name, [640.0, 468.0], None, [1.0, 0.75, 0.38, 1.0], UiBlend::Alpha);
-                let label = if self.qte_mask & 0x3C00 != 0 { "REPEATEDLY" }
-                    else if self.qte_mask & 0x3C0_0000 != 0 { "HOLD" } else { "PRESS" };
-                let block = mgrr_ui::text::layout_string(&lib.common, 8, label,
-                    &mgrr_ui::text::TextStyle { spacing: -2.0, align: [1, 1], ..Default::default() });
-                for glyph in &block.glyphs {
-                    if let Some(texture) = lib.texture(glyph.texture) {
-                        let [x, y, w, h] = glyph.rect;
-                        list.rect(texture, UiBlend::Alpha, UiTexMode::AlphaOnly,
-                            [640.0 + x * 0.55, 570.0 + y * 0.55, w * 0.55, h * 0.55],
-                            glyph.uv, [1.0, 0.8, 0.5, alpha]);
-                    } else { misses += 1; }
-                }
-            } else {
-                misses += mgrr_ui::draw::draw_layout(lib, &self.qte, list);
-            }
+            misses += mgrr_ui::draw::draw_layout(lib, &self.qte, list);
         }
         misses
     }
@@ -375,16 +290,6 @@ impl CombatHud {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn pc_qte_prompts_match_bindings() {
-        assert_eq!(pc_prompt(crate::boss::MASH_X), "REPEATEDLY PRESS LEFT MOUSE");
-        assert_eq!(pc_prompt(crate::boss::MASH_Y), "REPEATEDLY PRESS RIGHT MOUSE");
-        assert_eq!(pc_prompt(crate::boss::HOLD_LT), "HOLD Shift");
-        assert_eq!(pc_prompt(ZANDATSU_MASK), "PRESS F");
-        assert_eq!(pc_prompt(0xA), "PRESS X");
-        assert_eq!(pc_prompt(0), "");
-    }
 
     /// "LT HOLD" (`0x800000`): the four shoulder slots with the second lit
     /// and labelled, the face diamond idle, the ring on state 0x12.
