@@ -184,10 +184,22 @@ impl PiecePhysics {
     /// Original: 0x00AE4860
     pub fn add_hand_body(&mut self, points: &[Vec3], pose: (Vec3, Quat), linvel: Vec3, mass: f32) -> RigidBodyHandle {
         let h = self.add_piece(points, pose, linvel, Vec3::ZERO, false);
+        let mut cs: Vec<ColliderHandle> = Vec::new();
         if let Some(b) = self.world.bodies.get_mut(h) {
             let m = b.mass();
             if m > 0.0 {
                 b.set_additional_mass(mass - m, true);
+            }
+            cs = b.colliders().to_vec();
+        }
+        // Layer 0xB (`0x0091C6C0`): the filter's pair table
+        // (`collision_layers`). Bodies of the other worlds keep Rapier's
+        // default groups (all layers).
+        let layer = crate::boss::hand_break::LAYER;
+        let groups = InteractionGroups::new(Group::from_bits_truncate(1 << layer), Group::from_bits_truncate(crate::collision_layers::mask(layer)), InteractionTestMode::And);
+        for c in cs {
+            if let Some(c) = self.world.colliders.get_mut(c) {
+                c.set_collision_groups(groups);
             }
         }
         self.extra += 1;

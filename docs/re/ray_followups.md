@@ -58,6 +58,34 @@ y (`+0x44`) + 1.5: the meshes whose name contains the group's `m0xx` / `m9xx` ar
 the list cleared, effect 0x18 of the hand's pack at the point (`0x004039A0`,
 `0x00A8C930`), plus effect 0x19 when it was the only live group, and the body deleted.
 
+**Leftovers, read and ported 2026-10-12** (`boss/hand_break.rs`, `collision_layers.rs`):
+
+- `RUNSLASH` (step 0xE, `0x00A9F4C0` + two `0x00A9F650`): children unit `0x115` =
+  `Pl0010_9067` (position 0, the first child, so the node length) and `0x11E` =
+  `Pl0010_9069` (position 1; names from `em0200_animationMap`); the parameter
+  `0x00A947E0` = `+0x920`. Port: `Controller::script_blend` / `script_blend_param`
+  (`motion::Lean` with the centre first). The weight is **not** a fixed 0.3 step: every frame
+  `w += (target − w)·0.3`, target 1 while the frame (an integer, `0x00A959F0`) is `<= +0x924`,
+  else 0.
+- `GameWork +0x34(0)` per press in a window = `GameWork::hit(0)` (`gamework.rs`); wired in
+  `boss_tick`.
+- `DAT_01BEA060` bit 0x4000000 is cleared each frame of step 0xF and set while a slash runs
+  (also by `0x004D0180`, `0x00B65480`); its reader `0x009D5B00` is the light proxies' enable
+  test (a proxy with `+0x40` bit 0x40000000 is off when the bit is set, bit 0x80000000 when it
+  is clear). Kept as `RunSlash::light_flag`; no light proxies are applied.
+- Layer 0xB: the world's filter is a `hkpGroupFilter` (`GroupFilterImplement`, built by
+  `0x008FD8F0`): 32 mask rows, layer 0 collides with all, the other pairs only as listed (78
+  pairs, `collision_layers::PAIRS`). Layer 0xB meets 1 (stage), 2..14 except 0, 17, 19, 25, 29
+  and 30 (not 15, 16, 18, 20, 21, 23, 27, 28). Applied to the hand bodies as Rapier groups.
+- Filter 0x80 (`0x0091AFB0`): sets the collision-attribute flag word 0 bit 0 (dirty) and ORs
+  0x80 into word 2 on every body of the list. **Consumer of bit 0x80 not found** (word 2 bit 0
+  = placed from the bone, bit 0x40 = versus filter are known); not applied.
+- Bone toggles `0x00A8C4B0` / `0x00A8C500` (`0x008F2440` → `0x008F2390`): for the cut object's
+  body whose id equals the group's first bone, mode 0 sets bit 4 of the bone entry's `+0xA2`
+  (and takes a Havok write lock, `0x0119F5B0(1)`), mode 1 clears it (`0x0119F5B0(4)`); one
+  before, one after building the body, so *inferred*: a guard with no lasting effect. Not
+  ported.
+
 Port plan: `PiecePhysics` bodies (one convex hull per group from the `_col.hkx` hulls,
 DEVIATION: a single hull instead of Havok's compound), the hand's bones in each group
 driven by its body, the contact test against the stage collision.

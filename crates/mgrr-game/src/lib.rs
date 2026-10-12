@@ -19,6 +19,7 @@ pub mod camera;
 pub mod capture;
 pub mod cli;
 pub mod collision;
+pub mod collision_layers;
 pub mod combat;
 pub mod cutscene;
 pub mod enemy;

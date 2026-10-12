@@ -27,6 +27,27 @@ impl Controller {
         self.play_motion(name, looping, fade, 0.0, Vec3::ONE)
     }
 
+    /// A 1-D blend node around the motion now playing (`0x00A9F4C0` +
+    /// `0x00A9F650`: RAY's `RUNSLASH` node, children at positions 0 and 1):
+    /// the playing motion is the first child (position 0), `other` sits at
+    /// position 1; [`script_blend_param`](Self::script_blend_param) sets the
+    /// node parameter. Returns false when the motion is missing.
+    /// Original: 0x00A9F4C0
+    pub fn script_blend(&mut self, other: &str) -> bool {
+        let Some(right) = self.track(other, false, 0.0, Vec3::ONE, false) else { return false };
+        // The parameter stays in 0..1, so the left child is never weighed.
+        self.player.lean = Some(super::super::motion::Lean::new(right.clone(), right, 0.0));
+        true
+    }
+
+    /// The node parameter (`0x00A947E0`): 0 = the first child, 1 = `other`.
+    /// Original: 0x00A947E0
+    pub fn script_blend_param(&mut self, param: f32) {
+        if let Some(l) = self.player.lean.as_mut() {
+            l.param = param.clamp(0.0, 1.0) * super::super::motion::LEAN_RANGE;
+        }
+    }
+
     /// Plays an animation map unit of Raiden's map during a scripted act.
     pub fn script_id(&mut self, id: u32, fade: f32) -> bool {
         self.play_id(id, fade)
