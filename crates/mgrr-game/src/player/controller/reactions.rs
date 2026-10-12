@@ -389,7 +389,7 @@ impl Controller {
                 // 1-D node around `0x508` with the others at ∓60.
                 self.play_id_fade(0x508, 10.0);
                 if let (Some(left), Some(right)) = (self.unit_track(0x509), self.unit_track(0x507)) {
-                    self.player.lean = Some(super::super::motion::Lean { left, right, param: (p - 1.0) * super::super::motion::LEAN_RANGE });
+                    self.player.lean = Some(super::super::motion::Lean::new(left, right, (p - 1.0) * super::super::motion::LEAN_RANGE));
                 }
             } else {
                 self.play_id_fade(0x525, 10.0);

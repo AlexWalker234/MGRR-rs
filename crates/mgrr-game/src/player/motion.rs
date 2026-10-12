@@ -520,6 +520,33 @@ pub struct Lean {
     pub left: Track,
     pub right: Track,
     pub param: f32,
+    /// Which child is the node's first one: it gives the node its length
+    /// (`0x00E2EAF0`). Every child is kept at the same fraction of its own
+    /// length (`0x00E2E8D0` / `0x00E2E950`).
+    pub first: LeanFirst,
+}
+
+/// The node's first child (`Lean::first`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LeanFirst {
+    /// The motion in the middle (`MotionPlayer::cur`); inferred for the
+    /// Raiden / Em0010 leans.
+    #[default]
+    Centre,
+    /// The `left` track (RAY's stomp node: unit 0x55 at position 0).
+    Left,
+}
+
+impl Lean {
+    /// Original: 0x00E2EAF0 (node length from the first child), 0x00E2E8D0.
+    pub fn new(left: Track, right: Track, param: f32) -> Self {
+        Self { left, right, param, first: LeanFirst::Centre }
+    }
+
+    pub fn with_first(mut self, first: LeanFirst) -> Self {
+        self.first = first;
+        self
+    }
 }
 
 /// Blend-node positions of the side motions (`(int)` of the Dash state's
@@ -832,19 +859,27 @@ impl MotionPlayer {
         }
         if let Some(t) = &mut self.cur {
             let rate = t.seq.speed_at(t.seconds());
+            // The node runs on its first child's clock: the centre motion
+            // advances by the node's frames scaled to its own length, and
+            // every other child sits at the same fraction of its length.
+            let scale = match &self.lean {
+                Some(l) if l.first == LeanFirst::Left => t.last_frame().max(1.0) / l.left.last_frame().max(1.0),
+                _ => 1.0,
+            };
             let (f0, loops) = (t.frame, t.loops);
-            delta = advance_track(t, frames * rate, Some(sounds), Some((&mut self.effects_fired, &mut self.steps_fired)));
-            // The blend node's side motions run in step with the centre one.
+            delta = advance_track(t, frames * rate * scale, Some(sounds), Some((&mut self.effects_fired, &mut self.steps_fired)));
             if let Some(lean) = &mut self.lean {
                 let w = (lean.param / LEAN_RANGE).clamp(-1.0, 1.0);
+                let frac = t.frame / t.last_frame().max(1.0);
                 for side in [&mut lean.left, &mut lean.right] {
-                    side.frame = f0;
+                    side.frame = f0 / t.last_frame().max(1.0) * side.last_frame();
                     side.loops = loops;
                 }
                 let side = if w < 0.0 { &mut lean.left } else { &mut lean.right };
-                let d = advance_track(side, frames * rate, None, None);
-                lean.left.frame = t.frame;
-                lean.right.frame = t.frame;
+                let sl = side.last_frame().max(1.0);
+                let d = advance_track(side, frames * rate * sl / t.last_frame().max(1.0) * scale, None, None);
+                lean.left.frame = frac * lean.left.last_frame();
+                lean.right.frame = frac * lean.right.last_frame();
                 delta = blend_delta(delta, d, w.abs());
             }
         }

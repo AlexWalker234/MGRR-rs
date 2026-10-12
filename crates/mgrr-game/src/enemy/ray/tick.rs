@@ -292,13 +292,14 @@ impl Ray {
     /// The stomps' 3-child node ("RHUMITUKE" / "LHUMITUKE",
     /// `0x00AFDCF0` / `0x00AFE400`): children at positions 0 (near), 1 (mid),
     /// 2 (far), parameter `+0x924` in 0..2. On `motion::Lean`: the mid motion
-    /// at the centre, near at −60, far at +60.
+    /// at the centre, near at −60, far at +60. The node's first child (its
+    /// clock, `0x00E2EAF0`) is the near one (`0x55`), not the centre.
     pub(super) fn play_triple(&mut self, near: u32, mid: u32, far: u32, blend: f32) {
         if !self.play(mid, blend, 1.0) {
             return;
         }
         if let (Some(l), Some(r)) = (self.track_of(near), self.track_of(far)) {
-            self.motion.lean = Some(Lean { left: l, right: r, param: (self.blend_w - 1.0) * LEAN_RANGE });
+            self.motion.lean = Some(Lean::new(l, r, (self.blend_w - 1.0) * LEAN_RANGE).with_first(LeanFirst::Left));
         }
     }
 

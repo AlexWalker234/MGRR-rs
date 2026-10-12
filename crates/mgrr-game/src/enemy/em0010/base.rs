@@ -304,7 +304,7 @@ impl Soldier {
             Some(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror })
         };
         if let (Some(left), Some(right)) = (side(self, minus), side(self, plus)) {
-            self.motion.lean = Some(Lean { left, right, param: self.aim * LEAN_RANGE });
+            self.motion.lean = Some(Lean::new(left, right, self.aim * LEAN_RANGE));
         }
     }
 

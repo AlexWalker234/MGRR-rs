@@ -262,7 +262,7 @@ impl Ray {
         }
         if let Some(n) = self.track_of(near) {
             let left = self.motion.cur.clone().expect("just played");
-            self.motion.lean = Some(Lean { left, right: n, param: self.posture * LEAN_RANGE });
+            self.motion.lean = Some(Lean::new(left, n, self.posture * LEAN_RANGE));
         }
     }
 

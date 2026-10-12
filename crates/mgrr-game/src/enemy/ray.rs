@@ -29,14 +29,17 @@
 //! | 0x26..0x2A | `0x00AF6180`.. | reactions `4010`, `4020`, `4430` / `4440`, `4420` |
 //! | 0x2F | `0x00B00770` | the QTE with Raiden (`9060`..`90C8`) |
 //!
-//! DEVIATION: the exe blends two posture layers (`00xx` / `02xx`, weight
-//! `+0x1D10` by distance) and three stomp distance layers ("RHUMITUKE"); we
-//! play the motion of the nearest weight. Head IK, the beam bullets' own
-//! drawing and the leap curve (`0x00AFB2B0`) are approximated (inferred).
+//! The posture pair (`00xx` / `02xx`, weight `+0x1D10`) and the stomps' three
+//! distance layers ("RHUMITUKE") are `motion::Lean` blend nodes: linear
+//! weights between neighbours, every child at the same fraction of its own
+//! length, the node's length from its first child (stomps: unit 0x55).
+//! Head IK is nothing to port (the controller on bone 0x17 is never
+//! updated). DEVIATION: the beam bullets' own drawing and the leap curve
+//! (`0x00AFB2B0`) are approximated (inferred).
 
 use super::em0010::{Caution, Rng, TargetInfo, TickIn, TickOut};
 use crate::player::controller::turn_toward;
-use crate::player::motion::{AttackSeq, Lean, MotionLib, MotionPlayer, Track, LEAN_RANGE};
+use crate::player::motion::{AttackSeq, Lean, LeanFirst, MotionLib, MotionPlayer, Track, LEAN_RANGE};
 use crate::player::physics::{self, Body, CapsuleShape};
 use bevy::prelude::*;
 use mgrr_anim::Pose;
