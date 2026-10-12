@@ -19,8 +19,18 @@
 //!   the curve's end it simply stays there (progress clamps to the segment
 //!   count; the `+0x8D8` end test compares with the *point* count, never met).
 //!
-//! Not built: the stage collision of the bullet's capsule (`0x00ACBBE0`) and
-//! the roll (4 degrees a frame about its axis, cosmetic).
+//! The bullet's stage hits (read 2026-10-12): setup `0x00ACBBE0` (state 0)
+//! makes its attack data (`0x00D73BD0`) and a `CollisionCapsule` (group 0xC,
+//! length 1.0, radius 0.1, `0x00ACB020`) for Raiden; at the end of every
+//! flight frame `0x00ACB320` queues a stage sweep, radius 0.1, from the
+//! last position along the frame's move (`stage_sweep`). Its result joins the
+//! bullet's hit list that vtable `+0x308` (`0x00ADD6D0`) reads at the start
+//! of the next frame: a hit moves the bullet onto the hit point and ends it
+//! (state 3). The exe has no blast radius in this flight: the explosion is
+//! only the effect, the sound and a 180-frame fade (`0x00ACC2F0`); Raiden is
+//! hurt by the capsule's contact alone (`missile::CONTACT`, *inferred* shape).
+//!
+//! Not built: the roll (4 degrees a frame about its axis, cosmetic).
 
 use bevy::prelude::*;
 
@@ -146,6 +156,21 @@ pub fn speed_scale(progress: f32, ahead: f32) -> f32 {
     1.0
 }
 
+/// Original: 0x00ACB320 — the stage sweep of a path missile's move, a sphere
+/// of `SWEEP_RADIUS` (the capsule radius, `0x00ACBBE0`); the contact point.
+/// *Inferred*: the exe's filter (the bullet's collision handle, flags 5) is
+/// taken as the stage minus the player-only invisible walls.
+pub fn stage_sweep(world: &crate::collision::CollisionWorld, from: Vec3, to: Vec3) -> Option<Vec3> {
+    let d = to - from;
+    if d.length_squared() < 1e-10 {
+        return None;
+    }
+    world.sweep_sphere_except(from, SWEEP_RADIUS, d, crate::collision::CollisionWorld::invisible_wall).map(|h| h.point)
+}
+
+/// Original: 0x00ACBBE0 — the bullet capsule's radius (length 1.0).
+pub const SWEEP_RADIUS: f32 = 0.1;
+
 /// One step of `dt` frames of a path missile: the new position.
 pub fn step(path: &mut StreamPath, speed: f32, dt: f32, target: Vec3, pos: Vec3) -> Vec3 {
     let ahead = (target - pos).dot(path.facing);
@@ -184,6 +209,23 @@ mod tests {
         assert!(p.finished());
         assert!(p.point().distance(pts[4]) < 1e-3);
         assert!(n > 40);
+    }
+
+    #[test]
+    fn sweep_hits_the_stage_wall() {
+        use crate::collision::{BodyInfo, CollisionWorld, Tri};
+        let mut w = CollisionWorld::default();
+        let a = Vec3::new(3.0, 0.0, -10.0);
+        let (b, c, d) = (Vec3::new(3.0, 5.0, -10.0), Vec3::new(3.0, 5.0, 10.0), Vec3::new(3.0, 0.0, 10.0));
+        let n = (b - a).cross(c - a).normalize();
+        w.tris.push(Tri { a, b, c, n, body: 0, solid: false });
+        w.tris.push(Tri { a, b: c, c: d, n, body: 0, solid: false });
+        w.bodies.push(BodyInfo { name: "wall".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+        w.build();
+        let p = stage_sweep(&w, Vec3::new(2.0, 1.0, 0.0), Vec3::new(4.0, 1.0, 0.0)).expect("hit");
+        assert!((p.x - 3.0).abs() < 1e-3, "{p:?}");
+        assert!(stage_sweep(&w, Vec3::new(0.0, 1.0, 0.0), Vec3::new(1.0, 1.0, 0.0)).is_none());
+        assert!(stage_sweep(&w, Vec3::ONE, Vec3::ONE).is_none());
     }
 
     #[test]

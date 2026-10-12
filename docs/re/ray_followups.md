@@ -146,8 +146,20 @@ P0 the launch point, P1 the pod + pod matrix·(x, 0, 10), P2..P4 in `NEWTOWER`'s
   3 steps ahead (`0x00A585A0`, rate 0.1 / 1.5° a frame, 0.3 / 5° on the last
   segment), roll 4° · rand(0.8, 1). Ends (state 3) on a hit (vtable `+0x308`) or when the
   frames `+0x2FC` (range / speed) run out: sound `em0200_se_atk_missile_exp`, explosion, done.
-  Ported with the stand-in's blast radius (4 m, *inferred*) and its 1.6 m contact test; the
-  capsule's stage hits (`0x00ACBBE0`) are not read, so path missiles ignore the stage.
+  Ported with the stand-in's 1.6 m contact test.
+* **Stage hits and blast** (read 2026-10-12): state 0 calls `0x00ACBBE0` (bullet attack data
+  `0x00D73BD0` + a `CollisionCapsule` group 0xC, length 1.0, radius 0.1, via `0x00ACB020`,
+  stored at `+0x870`). The flight's last act each frame is `0x00ACB320` (-> `0x0090FA30`,
+  tag "Bullet", flags 5): a stage sweep, radius 0.1, from the previous position along the
+  frame's move. Its hit lands in the bullet's hit list (`+0x684`); vtable `+0x308`
+  (`0x00ADD6D0`, skips hit kinds 0 / 1 / 2 / 0x147 / 0x1B0) moves the bullet to the hit point and
+  state 3 follows next frame. State 3 only plays the effect, the sound and fades out
+  (`0x00ACC2F0`, 180 frames): **no blast radius or explosion damage exists in the exe's flight**;
+  Raiden is hurt by the capsule's contact (attack data, BattleParameter 0x1C) alone. Ported in
+  `stream_missile::stage_sweep` + `Missile::stage_hit`; path missiles now damage only within
+  the contact distance (1.6 m, *inferred* for the capsule shape; the hit-kind filter of
+  the stage sweep is also *inferred* as stage minus invisible walls). Not found: the exact
+  hit-kind meaning of the skipped types, Raiden's hurtbox shape.
 * **`0x00ADD9D0`** (point list → curve `+0x8D8` via `0x00A5E090`): output P0, then per
   segment i: c2 = P(i+1) + L·normalize(P(i+1) − P(i+2)) (last segment:
   normalize(P(i) − P(i+1))), c1 = P(i) + L·normalize(c2 − P(i)), then c2, P(i+1): one cubic

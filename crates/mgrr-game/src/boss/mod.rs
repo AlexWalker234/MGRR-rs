@@ -1854,7 +1854,7 @@ pub fn fly_missiles(
         m.ridden = ridden;
         let mut boom = m.step(dt, raiden, world);
         // Raiden in the blast's way (not the one he runs on).
-        let near = m.pos.distance(raiden + Vec3::Y * 0.9) < 1.6;
+        let near = m.pos.distance(raiden + Vec3::Y * 0.9) < missile::CONTACT;
         if near && !ridden && !ctl.act.scripted() && (m.kind != MissileKind::Stream || m.path.is_some()) && m.stuck.is_none() {
             boom = true;
         }
@@ -1954,7 +1954,8 @@ pub fn fly_missiles(
                 a.lock().set_position(obj, at);
             }
             queue.post("em0200_se_atk_missile_exp", obj, now);
-            if at.distance(raiden + Vec3::Y * 0.9) < missile::BLAST && !ctl.act.scripted() {
+            let blast = if m.kind == MissileKind::Stream && m.path.is_some() { missile::CONTACT } else { missile::BLAST };
+            if at.distance(raiden + Vec3::Y * 0.9) < blast && !ctl.act.scripted() {
                 let (res, sounds) = ctl.on_enemy_hit(at, m.damage, crate::player::damage::PROJECTILE_HEAVY);
                 for (_, s) in sounds {
                     queue.post(s, PLAYER_OBJECT, now);

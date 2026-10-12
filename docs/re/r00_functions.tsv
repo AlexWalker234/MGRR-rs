@@ -3846,14 +3846,14 @@
 0x00ACB110	documented	Blade engine: Object base
 0x00ACB190	documented	Blade engine: Object base
 0x00ACB220	documented	Blade engine: Object base
-0x00ACB320	translated	
+0x00ACB320	partial	RAY
 0x00ACB360	documented	Blade engine: Object base
 0x00ACB3A0	documented	Blade engine: Object base
 0x00ACB5C0	documented	Blade engine: Object base
 0x00ACB750	documented	Blade engine: Object base
 0x00ACB780	documented	Blade engine: Object base
 0x00ACB910	documented	Blade engine: Object base
-0x00ACBBE0	documented	Blade engine: Object base
+0x00ACBBE0	partial	RAY
 0x00ACBC40	documented	Blade engine: Object base
 0x00ACBD90	documented	Blade engine: Object base
 0x00ACBE80	documented	Blade engine: Object base
