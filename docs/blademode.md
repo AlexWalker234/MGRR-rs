@@ -156,7 +156,7 @@ Inside it:
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
 * Not yet: Intercept, EventQte's other events, the
-  slots' other events, the effect objects on the blade plane (`0x00BBC8F0`).
+  slots' other events, the spine aim along the cut pitch (`0x00BBC8F0`; not effect objects, see `docs/re/camera_raiden.md` §1).
 
 Blade Mode can be entered from idle / walk / run on the ground and from an attack's
 cancel window.

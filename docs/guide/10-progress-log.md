@@ -1016,3 +1016,17 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
   phase2, guns, damage), `enemy/em0010/` (base, tick, execute, think, guns, cuts, damage,
   reactions), `mgrr-fx/src/sim/` (base, step, children, draw). Moved methods are
   `pub(super)`; 103 + 20 lib tests pass.
+
+### 2026-10-12 — Raiden camera / Blade Mode batch (branch `r00-raiden`, docs only)
+
+Decompiled and documented (`docs/re/camera_raiden.md`, status `documented`), nothing
+ported (stopped early for the token budget): `0x00BBC8F0` is the gate of the Zangeki
+**spine aim** (three 0xE0 aim controllers on bones 1..3, ±10° pitch toward 2.6 m along
+the half-aim-pitch direction), not blade-plane effects; the writers of the camera
+override slots (trigger block `0x00C775F0` / `0x00C783E0`), state blend (`0x00DA8810`
+callers) and sway (`cActCamFlag` "HANDSHAKE", `0x00C7FA10`) — R-00's triggers use none
+beyond `CameraAngle`; the missing cases of `0x00DD0E40` (high target, airborne,
+run button, `0x00DB57D0`); the wall steering `0x00DCC900` / view slide `0x00DCA7C0`;
+the lock-on pull-back `+0x120` condition (Raiden grounded, vertical velocity ≤ 0) and
+its step `0x00DBFE60` (tan 50°). Left to port: §2b, §3, §4 of that file; the aim
+controller `0x00A83330` for §1.

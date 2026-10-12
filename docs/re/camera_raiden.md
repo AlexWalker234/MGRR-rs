@@ -1,0 +1,145 @@
+# Raiden camera / Blade Mode batch (2026-10-12)
+
+Decompiled and described from the exe; **not ported yet** (status `documented`).
+Offsets: `cCameraGame` is the global `0x01BEA1D0`; its state record `+0x4B0` eye /
+`+0x4C0` target / `+0x4D0` pivot offset; the final view `+0x460` eye / `+0x470`
+target / `+0x480` offset; `+0x360` / `+0x364` pitch / yaw (exe sign: + pitch = above,
+looking down). "Work" = the factor work (`+0x6E8`): `+0x24..+0x2C` the current pivot
+offset, `+0xFC` / `+0x80` value flags, `+0x108` control flags, `+0x155` a kind byte.
+
+## 1. Blade Mode spine aim (`0x00BBC8F0`) — not effect objects
+
+The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
+
+* `0x00BBC8F0` (gate): with Raiden's `+0x40C8` = 8 (the event Blade Mode) returns the
+  context's `+0xE8`, else 1.
+* Its only caller, the `Zangeki` execute `0x00BD2570`, then: Raiden's world matrix
+  (`0x00A12210(-1)`) → Euler angles (pitch via `0x00DDBAA0`), the rotation rebuilt
+  (order 5, `0x00DDC1D0`) and multiplied by `RotX(context +0x374 × 0.5)` (half the
+  aim pitch, ±84° limit `0x00B8BB40`), the angles taken again and (0, 0, 1) turned by
+  them = the aim direction `d`. Three aim controllers (`0x00A82640` reset each, then
+  `0x00A83330(point, 1)`) at **Raiden `+0x2EE0` / `+0x2FC0` / `+0x30A0`** (0xE0 each)
+  turn bones **1, 2, 3** (ids in the Zangeki state `+0x50..+0x58`) toward
+  `bone position + d × 2.6` (`DAT_01646BE0`). Afterwards (ungated) state `+0x4C` =
+  context `+0x374`.
+* Set up by the Zangeki enter `0x00BF1210`: per bone `0x00A82610(model +0x4F0, id,
+  −1)` and `0x00A832D0((0,0,0), yaw max 0, pitch max +10° `DAT_0163D0EC`, yaw min 0,
+  pitch min −10° `DAT_0163D0F8`)`: pitch only, ±10°. Released (`0x00A83990`) by the
+  Zangeki exit `0x00BD2F70` and `0x00BCD390` / `0x00BCD870`.
+* Effect: the spine leans with the aim pitch (target point 2.6 m along `d`). The
+  port's aim pitch stays 0 (`0x00BD5F40` note), so the visible change would be the
+  return-to-rest only. Porting needs the 0xE0 aim controller `0x00A83330` (a different
+  controller from RAY's `0x00A84780`, `boss/lookat.rs`).
+
+## 2. Camera override slots, state blend, sway — the writers
+
+* **Slots** (`0x00DA9630` weight, `0x00DA9660` point, `0x00DA9760` pitch,
+  `0x00DA9790` distance): ~45 callers outside Raiden (objects at `0x004B58D0`,
+  `0x00519540`, `0x0055A940`, `0x005642D0`/`0x00564480`/`0x00563D60`/`0x00563860`,
+  `0x00829040..0x00829C60`, `0x004D51D0`, `0x004D64E0`, `0x006E9F90`, `0x00820790`,
+  `0x00842C80`, `0x0084B9E0`, `0x00D5ABD0`, …: not R-00 objects as far as traced).
+  The trigger manager's block `+0x650` (`0x00C775F0`, run from `0x00C9BFC0`): flag 1
+  pitch (`+0x654`, frames `+0x658`), flag 2 distance (`+0x67C`, frames `+0x684`),
+  flag 4 pitch `+0x670` + point `+0x660` at rate `+0x674` (frames `+0x678`), all slot
+  2. Flag 4 is set by `0x00C783E0` from `0x00C887A0` (a named point × `DAT_0163B73C`;
+  sets `DAT_01BEA070 |= 0x20000`). Trigger acts `CameraDistance` (0x1F),
+  `CameraFocus` (0x23) and their Off acts — **R-00's phases (pa10..pa17) use only
+  `CameraAngle` / `CameraAngleOff`** (pa15), already driven. Nothing more to drive
+  for R-00.
+* **State blend** `+0x37C` / `+0x380`: `0x00DA8810(frames)` (blend from the current
+  view, `0x00DA01F0` copies it). Raiden callers: QTE end `0x00B96B30` (30 frames),
+  `ZangekiDatsuJump` exit `0x00BB2E30` (0), `ZangekiOnParts` `0x00BFFF20` (×8), the
+  event states `0x00BF8BD0..0x00BFED00`, `0x00BFD870`, `0x00BFDBD0` (RAY's left-arm),
+  `0x00BC14E0`, `0x00BCED60`, `0x00BB53D0`; the camera itself `0x00DC1410`,
+  `0x00DCDD10`, `0x00DCF2A0`, the timed turn (`+0x7C4`, `0x00DC4950` / `0x00DD0510`).
+  `0x00DB8AD0` steps it (linear, or `0x00DA6B30(t, 1.4)` when `+0x8C8` = 2). The
+  frame counts per caller are not all read yet.
+* **Sway** (`0x00DBE1B0`, object `cCameraGame +0x530` = `0x01BEA700`): switched only
+  by the trigger act `cActCamFlag` (0x56, vtable `0x016AF9A0`, exec `0x00C7FA10`):
+  name "HANDSHAKE" with value ≠ 0 starts it (`0x00DA5780`: `+0` = 1, amplitude
+  `+0x30` = 5° `DAT_0163CF60`) unless running, value 0 stops it (`0x00DA5790`);
+  "ANIMOFF" → `0x00DA5000(value == 0)`. R-00 has no `CamFlag` act: undriven is
+  correct for R-00.
+
+## 2b. `0x00DD0E40` (automatic pitch / yaw) — the untranslated cases
+
+* `Pl0000 vtable +0x340` = `0x00B7C730` = **airborne** (`+0x764` proxy and not
+  `0x008E2740`); `0x008E2740` = proxy flag `+0x16C & 8` and state `+0x10` == 2
+  (grounded). `0x00B7E3F0` = run button held (`+0xE48 & +0xCF8`). `0x00DB57D0` =
+  Raiden `+0x265C` (set by `0x00BA6960` / walk `0x00BBEF10`, cleared each frame by
+  `0x00B93700`; meaning not traced).
+* Moving, not handled (`0x00DB56A0`, `+0x8EC` = 0): goal 7°, weight `+0x8E4`; when
+  the final view's target y (`+0x474`) is more than 3 m above Raiden: `g` = −pitch of
+  (`+0x4C0` − `+0x4B0`) by `0x00DDE510`; if `g` > 7° the goal is `g`, weight 1.
+  Velocity = wrap(goal − `+0x360`) × weight; on the ground scaled by
+  (120 − `+0x7C0`)/120 × 0.02 (0 when |v| ≤ 0.001); **airborne unscaled**. Then
+  `+0x788` clamped to `+0x7B0..+0x7A0`.
+* Else, airborne with the run button held and the target > 3 m above: the same goal
+  / weight, unscaled.
+* Yaw: `0x00DB34C0` (phase `0x470`, flag `DAT_01641F14`, subject id `0x20120`; not
+  R-00): yaw velocity = wrap(Raiden yaw − camera yaw) whole. Else with the `AngY`
+  group as ported; else moving: **`0x00DCC900` first** (below): when it steers,
+  `+0x78C` = its value, `+0x924` = 1 and the normal follow is skipped; otherwise the
+  ported 0.2 × weight follow, **halved when `0x00DB57D0`**.
+
+## 3. Wall steering while running
+
+### `0x00DCC900` (thiscall on `StateNormal +4`: `[0]` ramp, `[1]` offset x, `[2]` weight; result flag at `+0x10`)
+
+Off when work `+0x155` = 4. `StateNormal` update `0x00DD1F30` decays the ramp by 0.1
+(≥ 0) and the weight ×0.98 on frames without steering. Steps:
+
+1. `C` = Raiden's position + his up axis × 1.4; `C'` = `C` + 20 × (dx, 0, dz), d =
+   Raiden's position `+0x50` − previous position `+0x900` (20 frames ahead).
+2. The state record copied with the work's pivot offset (`+0x24..+0x2C`, w 1);
+   `o` = the offset in world (`0x00DB9090`); `E` = eye + o, `T` = target + o.
+3. Sphere cast (`0x00DC9770`) `C'` → `E`, radius 0.3. No hit → 0.
+4. Hit centre `H`, normal `n` flattened (y 0) and normalised (fallback (0,1,0));
+   `P` = `H` − n × 0.3 (contact). `A` = `C'` projected on the plane (`H`, n),
+   `B` = `E` projected (`0x00DA6920`). `s²` = |C'−E|² − |C'−A|²; `s²` ≤ 0 → 0.
+5. `w` = clamp(1 − (dist(P, segment C'→E) − 0.15) × 6.6666665, 0, 1) (`0x00DE19D0`),
+   0 distance when a 0.01 m cast `C'` → `E` hits. Speed `k` = min(|d.xz|, 0.1) × 10.
+   Ramp `[0]` += 0.1 (≤ 1). `m` = k × w × ramp.
+6. `B'` = `A` + normalize(`B` − `A`) × √s² (B = A → 0). Side axis of the record
+   (`0x00DC1920`: cross((0,1,0), horizontal forward)); `q` = (B' − E)·side. If
+   offset.x × q > 0: q clamped to |offset.x|, weight `[2]` += (1 − `[2]`) × 0.1,
+   offset.x −= 0.1 q, `T` −= side × 0.1 q, `[1]` = offset.x.
+7. A view record from (`B'`, `T`, offset) (`0x00DB8F60`), its angles (`0x00DA9820`):
+   yaw `y'`. `δ` = wrap(y' − camera yaw); `v1` = clamp(δ, ±4° × m)
+   (`DAT_0163D308` = 0.0698); `r` = m² × (0.9, or 0.2 with the run button);
+   `v` = clamp((1 − r) v1 + r δ, ±6°). Output `v`, but 0 when
+   wrap(Raiden yaw − camera yaw) × v ≤ 0 (only turns toward his facing). Returns 1.
+
+Also called by `0x00DD0510` (another state's update, ECX = its `+0x28` block,
+skipped while an override slot's `+0x294` rate runs or input / R3 is active).
+
+### `0x00DCA7C0` (the view slide, `0x00DD03E0` first step after the blend, and `0x00DCEDE0`)
+
+Runs when `+0x920` (wall test on) and `+0x924` (steered this frame) and work `+0x155`
+≠ 4:
+1. Raiden's matrix: chest (0, 1.4, 0), waist (0, 0.5, 0), head (0, 1.8, 0); a 0.15
+   cast waist → head that hits lowers the chest by (hit − head).
+2. `E` / `T` = final eye / target + offset world; `+0x4A4` = |T − E| (pre-offset).
+   `d` = `+0x928` when > 0 (the last frame's distance, `0x00DD03E0` stores
+   `+0x4A4` there when `+0x920`, else −1), else `+0x4A4`.
+3. `Q` = chest + normalize(E − chest) × d; cast chest → `Q`, 0.3. Hit with a
+   normalisable normal: chest and `E` projected on the plane, `r²` = |chest − E|² −
+   |chest − chest'|² (> 0), `Q'` = chest' + normalize(E' − chest') × r, cast from the
+   hit centre to `Q'` (0.3) clipping it; eye = clipped × 0.1 + `E` × 0.9.
+4. The final record `+0x460` rebuilt from (eye, `T`, offset `+0x480`) (`0x00DB8F60`)
+   and the yaw `+0x364` set from its angles (`0x00DA9820`). Returns 1.
+
+## 4. Lock-on pull-back `+0x120` (`0x00DC3B10`)
+
+The condition is on **Raiden** (the camera's subject `+0x378`), not the target:
+vertical velocity `+0x894` ≤ 0, a proxy `+0x764`, grounded (`0x008E2740`). Then
+`+0x120` += `0x00DBFE60(target pos, ext, 0.05, 0.1)`, clamped to
+[0, `LockOnDistMax` (`+0x28`) − `LockOnDistMin` (`+0x24`)] of the group-2 record.
+It never decays otherwise (only the clamp).
+
+`0x00DBFE60` (view `this`: eye `+0xA0`, target `+0xB0`): the target's top (pos.y +
+2 × ext.y) projected (`0x00DB6E20`), screen height H (`0x00F98AA0`); inside
+0.05 H..0.1 H → 0; else edge = 0.05 H (above) or 0.1 H (below) and the result
+(edge − y) / H × |(top − eye)·dir| × 2 × tan(`DAT_01640330` = 50°, a double).
+Positive while the top is too high on screen, negative below 10 %. (Also called by
+`0x00DC92A0`.)

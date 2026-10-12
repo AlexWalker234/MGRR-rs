@@ -762,12 +762,13 @@ the escape view, which searches twelve directions round the line for a free
 chosen pose spherically about the up axis at an eased 0..0.08 a frame
 (`0x00DC6F70`, 10 frames), fov 50°. R3 (*inferred*: pad bit `0x8000` of
 `DAT_01B7B914`) flips to the mirror. Deviations: the pull-back `+0x120`
-(`0x008E2740` on the target's sub-object, not traced) stays 0; the escape view's
+(grows while Raiden is grounded with vertical velocity ≤ 0, `docs/re/camera_raiden.md` §4) stays 0; the escape view's
 height fit `0x00DBFFB0` is inferred; the screen is 1280×720 for the ratios;
 bodies' extents `+0x160` come from the capsules.
 
-Not translated: the wall steering while running (`0x00DCC900`), camera blends
-and override slots. `F1` toggles a free fly
+Not translated: the wall steering while running (`0x00DCC900` / `0x00DCA7C0`,
+documented in `docs/re/camera_raiden.md`); camera blends and sway are not driven
+(their writers: same file §2; R-00 triggers use none of them). `F1` toggles a free fly
 camera (dev; Raiden ignores the keyboard meanwhile).
 
 ## Game hooks

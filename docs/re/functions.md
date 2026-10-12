@@ -140,7 +140,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00DB51C0` | ease value | translated | `Ease::value` (`_CIpow` cases included) |
 | `0x00DA58C0` | S curve | translated | `s_curve` |
 | `0x00DD1F30` | `CameraStateNormal_update` | translated | `FollowCam::tick` order |
-| `0x00DD0E40` | automatic pitch / yaw | partial | `auto_follow`; the high-target pitch case and `0x00DCC900` not |
+| `0x00DD0E40` | automatic pitch / yaw | partial | `auto_follow`; the high-target pitch case, the airborne / run-button cases, the `0x00DB57D0` halving and `0x00DCC900` documented in `docs/re/camera_raiden.md`, not ported |
 | `0x00DB1AB0`, `0x00DBB350` | AngX follow | translated | types 0 / 3 / 4 (1 / 2 are lock-on types) |
 | `0x00DBB3D0`, `0x00DC2D90` | AngY follow | translated | types 0 / 3 / 4 |
 | `0x00DB3540` | `Camera_followPivot` | translated | target point 1.4 m, `ViewFollowH/V` |
@@ -157,7 +157,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00DCAD20` | wall test | translated | `wall_test` |
 | `0x00DC9770` | camera sphere cast (Havok, layer "CameraGame") | partial | our BVH sweep; Havok's object filter `0x00DBEA90` approximated by skipping `musen` walls |
 | `0x00DAF390`, `0x00DA2980` | `CameraFactorEnemy_readLockOn` (0x68-byte record) + group fallback | translated | `LockOnParams` (26 fields: `ValueFlag`, `ControlFlag`, `BoundRateY`, escape overlap, battle offsets, height, distances, AngX, turn-in, direction window, upper / lower look, prediction, pull-back); `ValueFlag` bit `31 − k` takes group k from the entry, else the default record (`LockOnTable::for_object`) |
-| `0x00DCC900`, `0x00DCA7C0` | wall steering while running | not started | |
+| `0x00DCC900`, `0x00DCA7C0` | wall steering while running | documented | `docs/re/camera_raiden.md` §3 (yaw steer 20 frames ahead, view slide 10 % toward the wall tangent) |
 | `0x00DBE570`, `0x00DA5CD0` | camera override slots | translated | `follow_cam::apply_overrides`: 3 slots × 0x40 (pitch goal / rate, a point the yaw turns halfway to, distance goal / rate), step limits `0x018BC3FC` (30°, 30°, 2°); not driven: their writers were not located |
 | `0x00DB8AD0`, `0x00DA0060`, `0x00DA6B30` | state blend | translated | `state_blend_weight` / `state_blend_curve` (linear, or the S curve at 1.4 in mode 2, `+0x8C8`); not driven (the port has no state change besides the aim / lock-on overlays) |
 | `0x00DBE1B0` | hand-held sway | translated | `follow_cam::Sway`: new goals every 18 frames (rand × `+0x30`, 0.25° under `0x00DB5740`), angles × 0.95 + goal × 0.05, the target turned about the eye; not driven (its switch is set by no state the port runs) |
@@ -1724,7 +1724,7 @@ The class `DAT_01B35260` is the Blade Mode camera (`0x005CA1A0` / `0x005CA1F0` /
 | `0x00BBC5F0`, `0x00BBC680` | special-cut tests | 1 / 2 when `+0x40C8` is 8 or 0x12 or the work state `+0x330` is 3..5 |
 | `0x00BBC710`, `0x00BBC780` | `+0x40C8` is 8 or 0x12 | |
 | `0x00BBC7F0` | Zangeki state enter hook | `DAT_01DC08BC` = 0 unless the request is 0x32 / 0x33 (Datsu) |
-| `0x00BBC8F0` | with `+0x40C8` = 8 the work's `+0xE8`, else 1 | |
+| `0x00BBC8F0` | with `+0x40C8` = 8 the work's `+0xE8`, else 1 | gates the Zangeki spine aim (bones 1..3 via aim controllers `+0x2EE0`.., ±10° pitch toward 2.6 m along the half-aim-pitch direction), `docs/re/camera_raiden.md` §1 |
 | `0x00BBC960` | level Raiden | rotation = (0, yaw, 0) |
 | `0x00BBCC50` | call `vtable +8` up to n times while it succeeds | |
 | `0x00BBCD20` | erase from a 0x20-byte array | |

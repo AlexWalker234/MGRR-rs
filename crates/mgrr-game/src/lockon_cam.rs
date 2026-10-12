@@ -813,9 +813,9 @@ impl LockOnCam {
             v.dist = fit + base + v.pull + v.line_pull;
             v.place_eye();
         }
-        // DEVIATION (*inferred*): the pull-back `+0x120` grows only while
-        // the target's `+0x894` / `+0x764` state holds (`0x008E2740`, not
-        // traced); the port keeps it at 0.
+        // DEVIATION: the pull-back `+0x120` (Raiden grounded with vertical
+        // velocity <= 0, `0x00DBFE60`; docs/re/camera_raiden.md §4) is not
+        // ported yet; the port keeps it at 0.
         let p11 = self.p(11);
         let s = v.frame.project(w.t.pos);
         v.line_pull = if SCREEN_H * p11.pull_back_line_y <= s.y { 0.0 } else { p11.pull_back_dist_offset };
