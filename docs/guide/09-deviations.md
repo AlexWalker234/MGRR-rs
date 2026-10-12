@@ -47,3 +47,6 @@
 | Saves | the game's save block in `Documents` (several records, autosave icon) | the port's own text file `%APPDATA%\MGRR-rs\save\slot0.sav` (clears, checkpoint, difficulty, assist, story, costume / blade / wig, BP, play time); no VR / collection / codec records | never touch the user's real saves |
 | Game over | `0x00C29A50` from the player's death states | life 0 → `bgm_Mission_Failed_Enter1`, the menu after 2.5 s (*inferred*: no death motion yet) | player death states not ported |
 | UI text | `cMsgPrimWork` + `fontshader` (kinds 3–5: overlay / dodge / screen font shaders) | the two passes with the base font shader maths; kinds 3–5 drawn as alpha | not traced |
+- **PC QTE prompts** (`ui/combat.rs`, owner request 2026-10-12): Codex's mouse / keyboard QTE
+  prompts (original atlas keycaps and mouse glyphs, press / hold / repeat wording, pulse) are
+  restored as a deliberate project feature; they are not in the exe.
