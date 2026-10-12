@@ -219,3 +219,25 @@ only), the effect fades, the laser's own bullet (the head beam stands in), the e
 writes, the wait for body `0x2020B` (2 s + 120 frames used), the Havok bodies of the restore,
 the 4.5 degree turn step of action 0x14. The face ray falls back to the upright tower's
 normal after 120 tries (our static collision lacks the lean).
+
+## 6c. NEWTOWER objects: ported (2026-10-12)
+
+`boss/newtower.rs` (see its header for the addresses). Read from the exe: `Ba0015` (vtable
+`0x01683D7C`, ctor `0x00AAFFD0`) overrides slots `+0x40..+0x50` only (startup `0x00404370`:
+damage data on the collision parts named `_damage`); `ba0018` has no class. Vtable `+0x1C` /
+`+0x20` of the base object (`0x00A99170` / `0x00A99210`) are appear / disappear: `NEWTOWER` is
+hidden by Raiden's `0xF8` (steps 0 / 0xC), `TOWER` goes and `NEWTOWER` appears in
+`btl_ray02_2_end` (and Raiden's `0xF8` step 0x13 with `_before` shown / `_after` hidden); the
+swap at frame 40 and `0xF9` are as section 6. `0x00548420`'s sink `0x00E36910` is
+`Animation::Motion::Unit::setCurrentTimeSlide` (error text), so the tilt scrub is a motion time
+(frame = the ramp value); `0x0054A690` plays `0001` (`DAT_0163B604`) on `0xF0018`, nudges it by
+(0.5, 0, 3.5) and hides `gareki` meshes while its motion flag 10 is on.
+Findings from the data: both models have no skinning (meshes follow bone 0: *inferred* from
+`ba0018`'s one-bone tilt); `ba0015_0000` leans bone 0 by 15 degrees and the collision bodies
+(`ba0015_COL._000_0` / `_1` / `_damage_06`) move with the bones (`CollisionWorld::move_bodies`),
+which gives the script's ray a face (normal (0.68, 0.29, -0.68): the upper side of the leaning
+tower) and Raiden runs it to 55 m. Inferred: body to bone by the name's last `_N`, `ba0018`
+appears with `NEWTOWER`, the nudge is in world axes, the pose starts when `NEWTOWER` appears.
+Not built: the exe's Havok keyframing before the appearance, the `_damage` parts' hit data, the
+event camera (the follow camera sees the tower from behind Raiden).
+Test: `examples/pa15_ray_tower.input` (W held down the tower).

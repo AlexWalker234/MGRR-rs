@@ -4,10 +4,8 @@
 //! (`Controller::start_tower_fall` / `start_tower_run`) and RAY's side
 //! (`enemy/ray/tower.rs`, which asks for things through `TowerCmd`).
 //!
-//! Not built: the `NEWTOWER` objects (`ba0015` `0xF0015`, the tilting
-//! `ba0018` `0xF0018`), so no mesh swap (`_before` / `_after`), no tilt
-//! motion and no "gareki" hiding are drawn (the values are kept in
-//! [`TowerFlow`] for them); Raiden's paired motion of action `0xF9`
+//! The `NEWTOWER` objects (`ba0015` `0xF0015`, the tilting `ba0018`
+//! `0xF0018`) are `newtower.rs`, driven by [`TowerFlow`]. Not built: Raiden's paired motion of action `0xF9`
 //! (`0x83` / `0x84`; its motion names were not found); the event camera and
 //! stream 2 (`TowerCmd::EventCamera` / `StreamMode`, only recorded); the
 //! script's event-flag writes (`DAT_01BEA094` etc.) and the wait for the
@@ -64,6 +62,10 @@ pub struct TowerFlow {
     /// (seconds) of the ramp `0x00548420`.
     pub tilt_started: bool,
     pub scrub: f32,
+    /// A scrub value (seconds) the objects have not taken yet.
+    pub scrub_new: Option<f32>,
+    /// `NEWTOWER` appeared (`newtower.rs`).
+    pub visible: bool,
     /// RAY asked for the event camera (mode 4) this many times.
     pub camera_events: u32,
     /// RAY's stream mode request (`+0x2268`).
@@ -84,7 +86,7 @@ pub(super) fn begin(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transfor
         queue.post(s, PLAYER_OBJECT, now);
     }
     ptf.translation = ctl.body.pos;
-    b.tower = TowerFlow::default();
+    b.tower = TowerFlow { visible: true, ..TowerFlow::default() };
     b.stage = Stage::Tower;
     b.time = 0.0;
     b.run = Run::default();
@@ -100,7 +102,10 @@ pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform
     for c in std::mem::take(&mut r.tower.cmds) {
         match c {
             TowerCmd::TiltStart => w.tilt_started = true,
-            TowerCmd::TiltScrub(v) => w.scrub = v,
+            TowerCmd::TiltScrub(v) => {
+                w.scrub = v;
+                w.scrub_new = Some(v);
+            }
             TowerCmd::EventCamera => w.camera_events += 1,
             TowerCmd::StreamMode(m) => w.stream_mode = m,
         }

@@ -42,6 +42,7 @@ pub mod stream_missile;
 pub mod props;
 pub mod battery;
 pub mod hand_break;
+pub mod newtower;
 pub mod tower;
 
 use crate::audio::{GameAudio, SoundQueue};
@@ -399,7 +400,7 @@ impl Plugin for BossPlugin {
             .init_resource::<props::RayPropCmds>()
             .add_systems(
                 FixedUpdate,
-                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick))
+                (boss_tick.after(crate::enemy::enemy_tick).before(crate::combat::resolve), fly_missiles.after(boss_tick).before(crate::combat::resolve), props::bell_tick.after(boss_tick), newtower::tick.after(boss_tick), props::ray_prop_tick.after(boss_tick), battery::tick.after(boss_tick))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
@@ -1404,15 +1405,7 @@ pub fn boss_tick(
             if r.event.take() == Some(RayEvent::ArmCut) {
                 // Phase event 3: the tower (`tower.rs`).
                 info!("RAY left arm off at tick {}", clock.tick);
-                if cli.ray_tower {
-                    tower::begin(b, &mut ctl, &mut ptf, r, world, &vfs, &mut queue, now);
-                } else {
-                    // DEVIATION: the NEWTOWER objects (ba0015 / ba0018: mesh,
-                    // tilt motion, the face Raiden runs on) are not ported, so
-                    // the tower flow leaves Raiden running in place; by default
-                    // go straight to the end until they are (`--ray-tower`).
-                    start_final(b, &mut ctl, r, &mut queue, now, true);
-                }
+                tower::begin(b, &mut ctl, &mut ptf, r, world, &vfs, &mut queue, now);
             } else {
                 place_on_partner(&mut ctl, &mut ptf, r, q, 1.0);
             }
