@@ -17,6 +17,7 @@ pub mod assets;
 pub mod bezier_path;
 pub mod brain;
 pub mod caution;
+pub mod search;
 pub mod cut;
 pub mod cutinfo;
 pub mod em0010;

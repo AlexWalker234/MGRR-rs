@@ -155,6 +155,10 @@ pub struct CautionManager {
     /// `+0x100`.
     pub meter: f32,
     pub search: SearchStack,
+    /// A noise source swept through the 10 m hearing sphere this frame
+    /// (`0x00C46EF0`, see `search::noise_count`); the caller sets it. Nothing
+    /// writes the noise sources yet, so it stays false.
+    pub noise: bool,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -191,7 +195,7 @@ impl CautionManager {
                 row[8] = d;
             }
         }
-        CautionManager { rows: table.map(CautionRow::install), level: 1, suspicious: false, seen_frames: 0.0, meter: 0.0, search: SearchStack::default() }
+        CautionManager { rows: table.map(CautionRow::install), level: 1, suspicious: false, seen_frames: 0.0, meter: 0.0, search: SearchStack::default(), noise: false }
     }
 
     fn row(&self) -> &CautionRow {
@@ -295,8 +299,15 @@ impl CautionManager {
             if r.b > 0.0 && r.b < self.meter {
                 return self.up();
             }
+            if self.noise {
+                return self.up();
+            }
         } else {
             self.meter = 0.0;
+            // The unsuspicious tail of `0x00A89560`: a noise raises the level.
+            if self.noise {
+                return self.up();
+            }
         }
         None
     }

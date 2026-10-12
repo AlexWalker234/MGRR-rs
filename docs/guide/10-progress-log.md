@@ -1038,3 +1038,4 @@ analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsin
   exe's Simpson length uses 12 samples over 11 steps (a remainder compared with 7 always adds
   one), so a straight segment measures 32/33 of its length. Left for the next helper: the
   soldiers' cover / side walks, search / level-drop stack and hearing (`enemy/em0010/`).
+- 2026-10-12: soldiers' hearing (`0x00C46EF0` / `0x00D92360`, `enemy/search.rs`) wired into the caution update (fed false), search-run arrival and end pushes ported; no level drop exists in the search functions (see docs/enemies.md).
