@@ -664,7 +664,7 @@
 0x00547390	translated	handle reset / set (Rust reference)
 0x005473C0	translated	
 0x00547550	translated	the roof's 13-entry cycle (`+0x20B0`; 5, 6, 8, 7, 9, 1, 4, 6, 1, 7, 9, 1, 4) when `+0xE84` < 0 (`ray::think2`)
-0x00547760	documented	RAY's roof body (`Em020a`): small functions
+0x00547760	partial	RAY roof body: settle action 0xA; y stored at spawn only (lane.rs), unit 0x51 not ported
 0x00547800	documented	RAY's roof body (`Em020a`): small functions
 0x00547930	documented	RAY's roof body (`Em020a`): small functions
 0x00547990	documented	RAY's roof body (`Em020a`): small functions
@@ -689,7 +689,7 @@
 0x0054A0A0	partial	pre-update: the boss gauge feed (`boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0`
 0x0054A1F0	partial	bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` (the pod bullets, `boss::mod`)
 0x0054A310	partial	action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out (not)
-0x0054A4F0	partial	action 2: unit 8, z = `+0x20E8` − `0x0163C0FC` (`R2_WAIT` plays its unit; the z step not)
+0x0054A4F0	translated	RAY roof lane height: action 2 drops y = +0x20E8 - 4 (enemy/ray/lane.rs)
 0x0054A690	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054A8E0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054A9A0	documented	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)

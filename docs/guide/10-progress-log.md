@@ -1052,3 +1052,4 @@ controller `0x00A83330` for §1.
   one), so a straight segment measures 32/33 of its length. Left for the next helper: the
   soldiers' cover / side walks, search / level-drop stack and hearing (`enemy/em0010/`).
 - 2026-10-12: soldiers' hearing (`0x00C46EF0` / `0x00D92360`, `enemy/search.rs`) wired into the caution update (fed false), search-run arrival and end pushes ported; no level drop exists in the search functions (see docs/enemies.md).
+- 2026-10-12: RAY roof lane height `+0x20E8` ported (`enemy/ray/lane.rs`): action 2 drops 4 m, the move eases down after frame 100, laser / side steps / salvo / arm shots ease y back; `move_ground` no longer follows the ground for `Em020a` (settle `0x00547760` and the head-hit interrupt not ported).

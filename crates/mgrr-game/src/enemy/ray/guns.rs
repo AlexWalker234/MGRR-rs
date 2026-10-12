@@ -50,7 +50,7 @@ impl Ray {
                 }
                 // `0x00A981B0` eases: x to 318 (0.15^dt, ≤ 0.5 m), z to
                 // 116.5 (0.3^dt, ≤ 1.5 m); y to `+0x20E8` (the lane height)
-                // left to the ground follow.
+                // is `lane.rs`.
                 self.body.pos.x = approach(self.body.pos.x, 318.0, 0.15f32.powf(dt), 0.01, 0.5 * dt);
                 self.body.pos.z = approach(self.body.pos.z, ROOF_LANE_Z, 0.3f32.powf(dt), 0.01, 1.5 * dt);
                 if t.present {

@@ -545,7 +545,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x0054A0A0` | pre-update: the boss gauge feed | partial | `boss::BossGauge`), timers `+0xE80` / `+0xE84` / `+0x2030` / `+0x2088` / `+0x20C0`, `0x00547BD0` |
 | `0x0054A1F0` | bullet description for parameters 0x15 / 0x16 → kinds `0xBC` / `0xBB` | partial | the pod bullets, `boss::mod` |
 | `0x0054A310` | action 0: unit 8, yaw π, effects off; the soldiers' `+0xD90` once `+0x2088` ran out | partial | not |
-| `0x0054A4F0` | action 2: unit 8, y = `+0x20E8` − 4 | partial | `R2_WAIT` plays its unit; the z step not |
+| `0x0054A4F0` | action 2: unit 8, y = `+0x20E8` − 4 | translated | `ray/lane.rs` `lane_drop` |
 | `0x0054A8E0` | action 0x10 | documented | tower): unit `0x3F` on `NEWTOWER` (not ported |
 | `0x0054A9A0` | action 0x11 | documented | tower): unit 8 on `NEWTOWER`, 60 frames, then the action end (not ported |
 | `0x0054ADC0` | the head-pool slots' bones `0xE00` / `0xE10` / `0xE11` | documented | not ported |

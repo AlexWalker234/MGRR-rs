@@ -254,7 +254,8 @@ impl Ray {
     /// (`CAPSULE`) only meets the arena's bounds (its collision filter was
     /// not traced; against all of our stage geometry it jams): here RAY
     /// follows the ground under its root (eased 0.5 m a frame) and stops at
-    /// walls 12 m up (buildings; it steps over cars and trees).
+    /// walls 12 m up (buildings; it steps over cars and trees). The roof
+    /// body (`Em020a`) keeps its own y: the lane height (`lane.rs`).
     pub(super) fn move_ground(&mut self, world: &crate::collision::CollisionWorld, delta: Vec3) {
         let mut to = self.body.pos + delta;
         let skip = crate::collision::CollisionWorld::invisible_wall;
@@ -263,6 +264,12 @@ impl Ray {
             if world.raycast_except(self.body.pos + Vec3::Y * 12.0, d, delta.length() + 10.0, skip).is_some_and(|h| h.normal.y.abs() < 0.5) {
                 to = self.body.pos;
             }
+        }
+        // The roof body's y is its lane height (`lane.rs`), not the ground.
+        if self.kind == RayBody::Ray02 {
+            self.body.vel_y = 0.0;
+            self.body.pos = Vec3::new(to.x, self.body.pos.y, to.z);
+            return;
         }
         if let Some(h) = world.raycast_except(to + Vec3::Y * 6.0, Vec3::NEG_Y, 40.0, skip).filter(|h| h.normal.y > 0.7) {
             to.y = self.body.pos.y + (h.point.y - self.body.pos.y).clamp(-0.5, 0.5);

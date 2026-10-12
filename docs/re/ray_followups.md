@@ -96,8 +96,7 @@ The module doc's "Head IK approximated" line in `enemy/ray.rs` is stale.
 * the laser `0x005552E0`, side steps `0x00555980`, salvo `0x00556010`, arm shots
   `0x00557130`: each frame y → `+0x20E8` by k = 0.2^dt (`0x0163E060`), eps 0.01, at most
   0.3·dt (`0x0163BAF8`).
-The port's ground follow (`ray/tick.rs::move_ground`) owns y; porting this means taking y
-off the ground follow for `Em020a`.
+Ported 2026-10-12 in `enemy/ray/lane.rs`: `move_ground` leaves y alone for `Em020a`, the actions above ease it.
 
 ## 5. The stream (`+0x2268`), bullet paths
 

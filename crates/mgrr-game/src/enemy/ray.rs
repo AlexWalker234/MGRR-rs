@@ -51,6 +51,7 @@ mod execute;
 mod moves;
 mod qte;
 mod phase2;
+mod lane;
 mod guns;
 mod damage;
 
@@ -329,6 +330,8 @@ pub struct Ray {
     pub stream: bool,
     /// Backed off to the far lane for the stream.
     pub stream_moved: bool,
+    /// The roof's lane height `+0x20E8` (a y; `lane.rs`).
+    pub lane_y: f32,
     pub age: u32,
     /// Phase flags set this tick (`FlagManager::set` `0x00C81B30` on
     /// `0x018ABF30`): the RAY battle's radio hints (`pa15.trg`,

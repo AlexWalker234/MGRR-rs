@@ -84,6 +84,7 @@ impl Ray {
             cycle: 0,
             stream: false,
             stream_moved: false,
+            lane_y: info.trans.y,
             age: 0,
             flags: Vec::new(),
             fight_time: 0.0,

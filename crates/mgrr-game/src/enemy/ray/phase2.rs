@@ -18,6 +18,7 @@ impl Ray {
     pub(super) fn run_pods(&mut self, input: &TickIn) {
         let dt = input.time;
         if self.step == 0 {
+            self.lane_y = self.body.pos.y;
             self.play(0x52, 0.0, 1.0);
             self.timer2 = 0.0;
             self.count = 0;
@@ -156,9 +157,11 @@ impl Ray {
         let t = input.target;
         let dt = input.time;
         let _ = out;
+        self.lane_ease(dt);
         match self.action {
             action::R2_WAIT => {
                 if self.step == 0 {
+                    self.lane_drop();
                     self.play(0x08, 0.267, 1.0);
                     self.step = 1;
                     self.beam = None;
@@ -170,9 +173,10 @@ impl Ray {
             }
             action::R2_MOVE => {
                 // `0x0054FF60`: `6080`, x to the middle lane (310), z back to
-                // 132.5; then the wait. DEVIATION: its 4 m descent after frame
-                // 100 is left out (our ground follow keeps RAY on the ground).
+                // 132.5; then the wait. Its start stores y as the lane height
+                // (`+0x20E8`) and `lane.rs` eases RAY 4 m down after frame 100.
                 if self.step == 0 {
+                    self.lane_y = self.body.pos.y;
                     self.play(0x27, 0.267, 1.0);
                     self.step = 1;
                 }
@@ -288,8 +292,7 @@ impl Ray {
                 // by 0.2^dt, at most 0.5 m (with the stream flag `+0x20E4`:
                 // 0.3^dt, at most 1.5 m for 7 / 0.8 m for 6). The end unit
                 // sets z to the lane (116.5) when it ends and eases it 0.2 a
-                // frame. Not ported: the y ease to `+0x20E8` (0.2^dt, 0.3 m a
-                // frame; the ground follow holds y) and the head-hit
+                // frame. The y ease to `+0x20E8` is `lane.rs`. Not ported: the head-hit
                 // interrupt (`+0x20FC` → action 0xC).
                 let mid = self.action == action::R2_STEP_MID;
                 let units = if mid { [0x10, 0x11, 0x12] } else { [0x0D, 0x0E, 0x0F] };
