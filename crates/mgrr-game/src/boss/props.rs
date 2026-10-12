@@ -90,7 +90,7 @@ pub struct PropBanks(pub Vec<String>);
 /// Spawns the props of the loaded stage that R-00 animates: each bell
 /// tower instance replaces its static draw with a skinned one.
 pub fn spawn_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>, fx: &mut crate::fx::Effects) -> Vec<String> {
-    spawn_ray_props(commands, up, vfs, stage, inv_bind);
+    spawn_ray_props(commands, up, vfs, stage, inv_bind, fx);
     let bells: Vec<_> = stage.object_instances.iter().filter(|i| i.id.eq_ignore_ascii_case("ba0017")).cloned().collect();
     if bells.is_empty() {
         return Vec::new();
@@ -310,8 +310,8 @@ pub fn bell_tick(
 //   step 8 hides RAY (`+0x58D`) and shows it (vtable `+0x1C`); it runs the
 //   same end as action 0x18 and plays `0x8F` = `90ac` there.
 //
-// DEVIATION (*inferred*): the attached object's root is RAY's root each
-// frame (`0x00ACF8B0`'s flag not traced further); its own root motion is
+// Hands attach at bone 0x16 (00AFFE60 / 00AEA400); the halves use RAY's
+// root. DEVIATION: the companion object's own root motion is
 // not applied; its motions run at the world rate.
 
 /// A companion object of RAY.
@@ -342,10 +342,11 @@ pub struct RayPropCmds(pub Vec<(u32, &'static str, Entity)>);
 const RAY_PROPS: [(u32, &str, &str, &[&str]); 3] = [(0x20201, "em/em0201.dat", "em0201", &["m017_01"]), (0x20205, "em/em0205.dat", "em0205", &[]), (0x2020B, "em/em020b.dat", "Em0200", &[])];
 
 /// Spawns RAY's companion objects (hidden) when the phase is RAY's (`pa15`).
-pub fn spawn_ray_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>) {
+pub fn spawn_ray_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &StageInfo, inv_bind: &mut Assets<SkinnedMeshInverseBindposes>, fx: &mut crate::fx::Effects) {
     if !stage.desc.phase.as_deref().is_some_and(|p| p.eq_ignore_ascii_case("pa15")) {
         return;
     }
+    super::battery::spawn(commands, up, vfs, stage, inv_bind, fx);
     // The hands have no textures of their own: RAY's.
     let ray_tex: Vec<ObjectFiles> = ["em/em0200.dat", "em/em020a.dat"].iter().filter_map(|p| ObjectFiles::load(vfs, p).ok()).collect();
     for (id, path, prefix, hidden) in RAY_PROPS {
@@ -405,7 +406,7 @@ impl RayProp {
 pub fn ray_prop_tick(
     mut cmds: ResMut<RayPropCmds>,
     time: Res<crate::blade::TimeScale>,
-    owners: Query<&Transform, (With<crate::enemy::Enemy>, Without<RayProp>)>,
+    owners: Query<(&Transform, &crate::enemy::brain::Brain), (With<crate::enemy::Enemy>, Without<RayProp>)>,
     mut props: Query<(&mut RayProp, &mut Animator, &mut Transform, &mut Visibility, &Children), Without<crate::enemy::Enemy>>,
     mut draws: Query<&mut Visibility, (Without<RayProp>, Without<crate::enemy::Enemy>)>,
 ) {
@@ -439,8 +440,13 @@ pub fn ray_prop_tick(
         if !p.live {
             continue;
         }
-        if let Some(t) = p.owner.and_then(|o| owners.get(o).ok()) {
-            *tf = *t;
+        if let Some((t, brain)) = p.owner.and_then(|o| owners.get(o).ok()) {
+            // Native right/left hand startup (00AFFE60 / 00AEA400)
+            // sets attachment bone +A50 to 0x16. Their MOTs animate only
+            // the detached blade/pod joints, not the parent forearm.
+            *tf = if matches!(p.id, 0x20201 | 0x20205) {
+                Transform::from_matrix(brain.ray().and_then(|r| r.bone_world(0x16)).unwrap_or(t.to_matrix()))
+            } else { *t };
         }
         let mut sounds = Vec::new();
         p.player.step(time.world, &mut sounds);

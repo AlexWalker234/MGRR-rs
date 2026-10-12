@@ -275,6 +275,20 @@ pub struct Ray {
     pub marks: Vec<Vec3>,
     /// Bone matrices (model space) of the last pose.
     pub world: Vec<Mat4>,
+    /// The look-at controllers (`docs/bosses.md` "Head look-at"): `Em0200`
+    /// bones 1 / 2 / 3 (`+0x12D0` / `+0x13A0` / `+0x1470`, yaw) and 4 / 5 /
+    /// 6 (`+0xDF0` / `+0xEC0` / `+0xF90`); `Em020a` bone 6 (`+0x1040`).
+    pub look: Vec<crate::boss::lookat::LookAt>,
+    /// The rotations are on the bones this frame (`0x00A84780` ran, not
+    /// only `0x00A84720`).
+    pub look_on: bool,
+    /// `+0x1564`: frames the saved point (`+0x1570`, laser 2's aim) is
+    /// looked at instead of Raiden.
+    look_hold: f32,
+    /// `+0x2034` (Raiden ahead, both feet at least 8 m from him) and
+    /// `+0x2038` (and close under the head: the controllers hold).
+    look_front: bool,
+    look_freeze: bool,
     pose: Pose,
     /// Frames of the current motion before / after the last step.
     pub last_step: (f32, f32),
@@ -406,6 +420,56 @@ pub fn part_meshes(region: u32) -> (Option<u32>, &'static [&'static str], &'stat
         0x18 => (Some(0x20206), &["R_reg"], &["in_R_reg"]),
         _ => (None, &[], &[]),
     }
+}
+
+/// Successful part-cut damage: startup `0x00AF6E90` reads float parameters
+/// through `0x00AC8570`; `0x00AFFFF0` applies the saved value via +0x30C.
+fn part_cut_damage(params: &BattleParams, region: u32, difficulty: u32) -> i32 {
+    let id = match region {
+        0x12 => 0x2E,
+        0x15 => 0x30,
+        0x16..=0x19 => 0x2F,
+        0x13 | 0x14 => 0x31,
+        _ => return 0,
+    };
+    params.float_for_difficulty(id, difficulty).unwrap_or(0.0) as i32
+}
+
+/// `0x00AEDAA0`: advance through armor and weapon windows, then stop.
+fn available_part(kind: u32, b: u16) -> Option<u32> {
+        match kind {
+            0xC | 0x12 | 0x13 => {
+                if b & 1 == 0 {
+                    Some(0xC)
+                } else if b & 4 == 0 {
+                    Some(0x13)
+                } else if b & 2 == 0 {
+                    Some(0x12)
+                } else {
+                    None
+                }
+            }
+            0x10 | 0x11 => {
+                if b & 0x40 == 0 {
+                    Some(0x10)
+                } else if b & 0x80 == 0 {
+                    Some(0x11)
+                } else {
+                    None
+                }
+            }
+            0xE | 0xF => {
+                if b & 0x10 == 0 {
+                    Some(0xE)
+                } else if b & 0x20 == 0 {
+                    Some(0xF)
+                } else {
+                    None
+                }
+            }
+            0xD => (b & 8 == 0).then_some(0xD),
+            _ => None,
+        }
 }
 
 /// `0x00AE9BD0` etc.: the part-QTE window's delay and length (frames).
@@ -585,6 +649,11 @@ impl Ray {
         let hp = if info.hp > 0 { info.hp } else { super::assets::param_hp(&params, hp_id, difficulty).max(1) };
         let pools_max = [pool(&params, 0x28, difficulty), pool(&params, 0x26, difficulty), pool(&params, 0x27, difficulty)];
         let mut r = Ray {
+            look: look_controllers(kind),
+            look_on: false,
+            look_hold: 0.0,
+            look_front: false,
+            look_freeze: false,
             lib,
             motion: MotionPlayer::default(),
             body: Body::new(info.trans),
@@ -905,6 +974,15 @@ impl Ray {
         self.bone(id).map(|m| self.root().transform_point3(m.w_axis.truncate()))
     }
 
+    /// The bones' world frames for attached effects (`fx::attach_of`).
+    pub fn attach(&self) -> std::sync::Arc<mgrr_fx::sim::Attach> {
+        let root = self.root();
+        let mut bones: Vec<(i16, Mat4)> = self.lib.skeleton.bones.iter().zip(&self.world).map(|(b, w)| (b.id, root * *w)).collect();
+        bones.sort_by_key(|b| b.0);
+        bones.dedup_by_key(|b| b.0);
+        std::sync::Arc::new(mgrr_fx::sim::Attach { root, bones })
+    }
+
     /// A bone's world matrix.
     pub fn bone_world(&self, id: i16) -> Option<Mat4> {
         self.bone(id).map(|m| self.root() * m)
@@ -917,6 +995,14 @@ impl Ray {
         if self.gun_pitch != 0.0 {
             if let Some(b) = self.lib.skeleton.index_of(GUN_BONE).and_then(|i| pose.bones.get_mut(i)) {
                 b.rotation *= Quat::from_rotation_x(self.gun_pitch);
+            }
+        }
+        // `0x00A15310`: the look-at rotations in the bones' own frames.
+        if self.look_on {
+            for c in &self.look {
+                if let Some(b) = self.lib.skeleton.index_of(c.bone).and_then(|i| pose.bones.get_mut(i)) {
+                    b.rotation *= c.rotation();
+                }
             }
         }
         self.lib.skeleton.world_matrices(&pose, &mut self.world);
@@ -1063,8 +1149,135 @@ impl Ray {
             }
         }
         out.effects_stop.append(&mut self.fx_stop);
+        self.look_update(&t, dt);
         self.pose_now();
         out
+    }
+
+    /// The requests the actions make this frame (`+0x1544`..`+0x1560`, bit
+    /// k = `+0x1544 + 4k`), from their state: charge `0x00AEBF20`
+    /// (`+0x154C`, `+0x1550`), arm / blade slams `0x00AF2480` /
+    /// `0x00AF2B30` (`+0x1550`), tail hit `0x00AF6180` and armless
+    /// `0x00AF6980` (`+0x154C`..`+0x1554`), head laser `0x00AF95F0` (steps
+    /// 2 / 3 `+0x1544`; step 5 frames 0-237 `+0x1544`, 90-237 `+0x155C`,
+    /// 268-453 `+0x1548`, 358-453 `+0x1558`), jump `0x00AF52A0` (steps
+    /// 1..4, frames 55-80: `+0x1558`, `+0x155C`).
+    fn look_requests(&self) -> u8 {
+        const YAW_ON: u8 = 1;
+        const PITCH_ON: u8 = 2;
+        const HEAD_OFF: u8 = 4;
+        const SPINE_OFF: u8 = 8;
+        const HOLD_PITCH: u8 = 0x20;
+        const HOLD_YAW: u8 = 0x40;
+        let f = self.frame();
+        let within = |a: f32, b: f32| (a..=b).contains(&f);
+        match self.action {
+            action::CHARGE => HEAD_OFF | SPINE_OFF,
+            action::ARM_SLAM | action::BLADE_SLAM => SPINE_OFF,
+            action::TAIL_HIT | action::ARMLESS => HEAD_OFF | SPINE_OFF | 0x10,
+            action::LASER => match self.step {
+                2 | 3 => YAW_ON,
+                5 => {
+                    let mut r = 0;
+                    if within(0.0, 237.0) {
+                        r |= YAW_ON;
+                    }
+                    if within(90.0, 237.0) {
+                        r |= HOLD_YAW;
+                    }
+                    if within(268.0, 453.0) {
+                        r |= PITCH_ON;
+                    }
+                    if within(358.0, 453.0) {
+                        r |= HOLD_PITCH;
+                    }
+                    r
+                }
+                _ => 0,
+            },
+            action::JUMP if (1..=4).contains(&self.step) && within(55.0, 80.0) => HOLD_PITCH | HOLD_YAW,
+            _ => 0,
+        }
+    }
+
+    /// The look-at part of `0x00B01870` (`Em0200`) / `0x005599B0`
+    /// (`Em020a`): Raiden's position (object `+0x40`) as the point, the
+    /// controllers released first (`0x00A84720`), then driven
+    /// (`0x00A84780`). DEVIATION (*inferred*): `+0x4A0` (1 turns them off)
+    /// is taken as 0 outside the scripted events, `DAT_01BEA060`'s event
+    /// bits as clear, `+0x1F80` and the `+0xA84` carrier test as off.
+    fn look_update(&mut self, t: &TargetInfo, dt: f32) {
+        self.look_on = false;
+        if !t.present || self.scripted() || self.world.is_empty() {
+            return;
+        }
+        let to_model = self.root().inverse();
+        let base = !self.flag(0x13);
+        if self.kind == RayBody::Ray02 {
+            let target = to_model.transform_point3(t.pos);
+            let mut look = std::mem::take(&mut self.look);
+            for c in &mut look {
+                if let Some(m) = self.bone(c.bone) {
+                    c.update(&m, target, [base; 2], [false; 2]);
+                }
+            }
+            self.look = look;
+            self.look_on = true;
+            return;
+        }
+        // `0x00B01870`: off in the part QTEs' cuts (0x32, 0x39, 0x3A).
+        if matches!(self.action, action::PART_HEAD | 0x39 | 0x3A) {
+            return;
+        }
+        let mut req = self.look_requests();
+        if self.action != action::LASER2 {
+            if let Some(head) = self.bone_world(6) {
+                // Raiden in a frame at bone 6 turned by its facing only.
+                let fwd = head.transform_vector3(Vec3::Z);
+                let frame = Mat4::from_rotation_translation(Quat::from_rotation_y(fwd.x.atan2(fwd.z)), head.w_axis.truncate());
+                let l = frame.inverse().transform_point3(t.pos);
+                let foot = |id: i16| self.bone_pos(id).map_or(f32::INFINITY, |p| Vec2::new(p.x - t.pos.x, p.z - t.pos.z).length());
+                let (fl, fr) = (foot(LEFT_FOOT), foot(RIGHT_FOOT));
+                if !self.look_front {
+                    self.look_front = l.z > 0.0 && fl >= 8.0 && fr >= 8.0;
+                } else if l.z < -2.0 || fl < 7.0 || fr < 7.0 {
+                    self.look_front = false;
+                }
+                if !self.look_freeze {
+                    self.look_freeze = self.look_front && l.x < 4.0 && l.x > -4.0 && l.z <= 5.0;
+                } else if !self.look_front || l.x > 5.0 || l.x < -5.0 || l.z > 6.0 {
+                    self.look_freeze = false;
+                }
+            }
+        }
+        if !self.look_front {
+            req |= 4 | 8;
+        }
+        let (mut raw, mut low) = (t.pos, t.pos.with_y(t.pos.y.min(self.body.pos.y)));
+        if self.look_hold > 0.0 {
+            raw = self.aim;
+            low = self.aim;
+            self.look_hold -= dt;
+        }
+        let r = |b: u8| req & b != 0;
+        let spine_yaw = base && !r(8);
+        let head_pitch = (base || r(2)) && !r(4);
+        let head_yaw = !r(4) && (r(1) || base);
+        let hold_pitch = r(0x20) || self.look_freeze;
+        let hold_yaw = r(0x40) || self.look_freeze;
+        let spine_hold = r(0x80) || self.look_freeze;
+        let (raw, low) = (to_model.transform_point3(raw), to_model.transform_point3(low));
+        let mut look = std::mem::take(&mut self.look);
+        for c in &mut look {
+            let Some(m) = self.bone(c.bone) else { continue };
+            if c.model_axis {
+                c.update(&m, raw, [false, spine_yaw], [spine_hold; 2]);
+            } else {
+                c.update(&m, low, [head_pitch, head_yaw], [hold_pitch, hold_yaw]);
+            }
+        }
+        self.look = look;
+        self.look_on = true;
     }
 
     /// Root motion over the ground. DEVIATION: the exe's 18 m proxy
@@ -2603,6 +2816,7 @@ impl Ray {
                 self.count3 = 2;
                 self.laser2_used = true;
                 self.step = 1;
+                self.laser2_limits(true);
             }
             1 => {
                 if self.finished() {
@@ -2665,12 +2879,34 @@ impl Ray {
                 if self.finished() {
                     self.set_wait();
                     self.arm_cooldown(60.0);
+                    self.laser2_limits(false);
                 }
             }
             _ => {}
         }
+        // `0x00AF3100`: the saved point (`+0x1570`, the aim) is looked at
+        // in steps 3, 5, 9 (2 frames on) and 7 (10).
+        match self.step {
+            3 | 5 | 9 => self.look_hold = 2.0,
+            7 => self.look_hold = 10.0,
+            _ => {}
+        }
         if matches!(self.step, 1 | 5) && t.present && t.hdist2 > 400.0 {
             self.turn(0.1, 0.01 * DEG, 3.0 * DEG);
+        }
+    }
+
+    /// `0x00AF3100` steps 0 / 0xB: the head controllers' limits for the
+    /// laser 2 (pitch 9 / 25 / 25 degrees down, yaw 6 / 25 / 25 either way,
+    /// 1 degree a frame) and back (`0x00AF6E90`'s, half a degree a frame).
+    fn laser2_limits(&mut self, wide: bool) {
+        let (p, y, step): ([f32; 3], [f32; 3], f32) = if wide {
+            ([0.157_079_64, 0.436_332_32, 0.436_332_32], [0.104_719_76, 0.436_332_32, 0.436_332_32], 0.017_453_292)
+        } else {
+            ([0.104_719_76, 0.174_532_92, 0.174_532_92], [0.104_719_76, 0.174_532_92, 0.174_532_92], 0.008_726_646)
+        };
+        for (k, c) in self.look.iter_mut().filter(|c| !c.model_axis).enumerate().take(3) {
+            c.set_limits([p[k], -0.174_532_92, 0.1, 0.000_174_532_92, step], [y[k], -y[k], 0.1, 0.000_174_532_92, step]);
         }
     }
 
@@ -3714,7 +3950,19 @@ impl Ray {
             return sounds;
         }
         self.caution = Caution::Battle;
-        let damage = if self.weak { 0 } else { damage };
+        // 00AFCA49..00AFCA87 scales the hit by the contacted armor body:
+        // body=2A, core=2B, both armored legs=2C (00AF70A0..B8). Exposed leg bodies
+        // (ids 9/10) use 1.0. The previous port skipped these x87 multiplies.
+        let p = part.to_ascii_lowercase();
+        let left = p.contains("lreg") || p.contains("lfoot");
+        let right = p.contains("rreg") || p.contains("rfoot");
+        let param = if left && self.cut_parts & 0x10 == 0 { Some(0x2C) }
+            else if right && self.cut_parts & 0x40 == 0 { Some(0x2C) }
+            else if p.contains("core") { Some(0x2B) }
+            else if !left && !right && p.contains("body") { Some(0x2A) }
+            else { None };
+        let scale = param.and_then(|id| self.params.float_for_difficulty(id, self.difficulty)).unwrap_or(1.0);
+        let damage = if self.weak { 0 } else { (damage as f32 * scale) as i32 };
         self.hp = (self.hp - damage).max(if self.kind == RayBody::Ray01 { 0 } else { 1 });
         if self.kind == RayBody::Ray02 && self.hp < RUN_HP {
             self.start_run();
@@ -3732,10 +3980,9 @@ impl Ray {
         // Part by the hit body's name (`_lreg` → left leg, `_rreg` → right,
         // the rest the body; *inferred* mapping of the exe's part ids 1 / 8
         // body, 3 / 10 left, 2 / 9 right).
-        let p = part.to_ascii_lowercase();
-        let idx = if p.starts_with("r") && (p.contains("reg") || p.contains("foot")) || p.starts_with("crfoot") {
+        let idx = if right {
             2
-        } else if p.starts_with("l") && (p.contains("reg") || p.contains("foot")) || p.starts_with("clfoot") {
+        } else if left {
             1
         } else {
             0
@@ -3841,6 +4088,16 @@ impl Ray {
 
     /// Dev (`--boss-start part[-head|-r]`): opens a part-QTE window now.
     pub fn force_part_qte(&mut self, kind: u32) {
+        // The area exists only during the matching hit reaction. Opening
+        // its timer while still idle makes this capture entry unreachable.
+        if kind == 0xF { self.cut_parts |= 0x10; }
+        if kind == 0x11 { self.cut_parts |= 0x40; }
+        self.request(match kind {
+            0xC => action::STAGGER,
+            0x10 | 0x11 => action::LEG_R,
+            0xD => action::TAIL_HIT,
+            _ => action::LEG_L,
+        }, 0);
         self.open_qte(kind, true, true);
     }
 
@@ -3856,40 +4113,7 @@ impl Ray {
         if self.qte_delay >= 0.0 || self.qte_time <= 0.0 {
             return None;
         }
-        let b = self.cut_parts;
-        match kind {
-            0xC | 0x12 | 0x13 => {
-                if b & 1 == 0 {
-                    Some(0xC)
-                } else if b & 4 == 0 {
-                    Some(0x13)
-                } else if b & 2 == 0 {
-                    Some(0x12)
-                } else {
-                    None
-                }
-            }
-            0x10 | 0x11 => {
-                if b & 0x40 == 0 {
-                    Some(0x10)
-                } else if b & 0x80 == 0 {
-                    Some(0x11)
-                } else {
-                    None
-                }
-            }
-            0xE | 0xF => {
-                if b & 0x10 == 0 {
-                    Some(0xE)
-                } else if b & 0x20 == 0 {
-                    Some(0xF)
-                } else {
-                    None
-                }
-            }
-            0xD => (b & 8 == 0).then_some(0xD),
-            _ => None,
-        }
+        available_part(kind, self.cut_parts)
     }
 
     /// RAY's cut callback (vtable `+0x150`, `0x00AE8F30`): Raiden started
@@ -3958,6 +4182,15 @@ impl Ray {
                 0x19 => (0x80, None, None),
                 _ => (0, None, None),
             };
+            if self.cut_parts & bit == 0 {
+                // `0x00A8EE30(damage, 0)`, followed by the completion
+                // handler's <2 HP clamp and weakened flag.
+                self.hp = (self.hp - part_cut_damage(&self.params, region, self.difficulty)).max(1);
+                if self.hp == 1 {
+                    self.weak = true;
+                    self.set_flag(flag::WEAK);
+                }
+            }
             self.cut_parts |= bit;
             if let Some(p) = bone.and_then(|b| self.bone_pos(b)) {
                 self.effects_out.push((0x36, p));
@@ -3992,6 +4225,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn completed_part_sequences_stop_prompting() {
+        for (kind, armor, weapon, first_bit, all_bits) in [(0xE, 0xE, 0xF, 0x10, 0x30), (0x10, 0x10, 0x11, 0x40, 0xC0)] {
+            assert_eq!(available_part(kind, 0), Some(armor));
+            assert_eq!(available_part(kind, first_bit), Some(weapon));
+            assert_eq!(available_part(kind, all_bits), None);
+            assert_eq!(available_part(weapon, all_bits), None);
+        }
+        assert_eq!(available_part(0xC, 0), Some(0xC));
+        assert_eq!(available_part(0xC, 1), Some(0x13));
+        assert_eq!(available_part(0xC, 5), Some(0x12));
+        assert_eq!(available_part(0xC, 7), None);
+        assert_eq!(available_part(0xD, 8), None);
+    }
+
+    #[test]
+    fn part_damage_uses_original_float_parameters() {
+        use mgrr_formats::battle_param::BattleParam;
+        let params = BattleParams { records: (0x2E..=0x31).map(|id| BattleParam {
+            id, ints: [999; 6], floats: [id as f32 + 0.75, 0.0, 0.0, 0.0],
+            unknown: 0, by_difficulty: [10.0, 20.0, 30.0, 40.0], tail: [0; 3],
+        }).collect() };
+        for (region, expected) in [(0x12, 0x2E), (0x13, 0x31), (0x14, 0x31), (0x15, 0x30), (0x16, 0x2F), (0x17, 0x2F), (0x18, 0x2F), (0x19, 0x2F)] {
+            assert_eq!(part_cut_damage(&params, region, 1), expected);
+            assert_eq!(part_cut_damage(&params, region, 2), 20);
+        }
+        assert_eq!(part_cut_damage(&params, 0x10, 1), 0);
+    }
+
+    #[test]
     fn difficulty_values() {
         assert_eq!(by_difficulty(1, 60.0, 30.0, 6.0), 60.0);
         assert_eq!(by_difficulty(2, 60.0, 30.0, 6.0), 30.0);
@@ -4007,9 +4269,18 @@ mod tests {
         let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
         let body = super::super::assets::EnemyBody::load(&vfs, RAY01).unwrap();
         assert_eq!(body.wmb.bones.len(), 145);
+        eprintln!("RAY hit bodies: {:?}", body.hit_bodies.iter().map(|b| &b.part).collect::<Vec<_>>());
         assert!(body.hit_bodies.iter().any(|h| h.part == "rfoot" && h.capsule.is_some()), "{:?}", body.hit_bodies.iter().map(|h| &h.part).collect::<Vec<_>>());
         let class = super::super::assets::RayClass::load(&vfs, RAY01).unwrap();
         assert_eq!(super::super::assets::param_hp(&class.params, 0x22, 1), 3000);
+        for id in 0x2A..=0x2D {
+            eprintln!("RAY armor scale {id:#x}: {:?}", class.params.float_for_difficulty(id, 1));
+        }
+        for region in [0x12, 0x13, 0x15, 0x16] {
+            let damage = part_cut_damage(&class.params, region, 1);
+            assert!(damage > 0, "part {region:#x} has no completion damage");
+            eprintln!("RAY part {region:#x} completion damage: {damage}");
+        }
         let mut lib = class.motion_lib(mgrr_anim::Skeleton::from_wmb(&body.wmb)).unwrap();
         assert_eq!(lib.map.get(0x10E).map(|u| u.motion.as_str()), Some("Pl0010_9060"));
         assert!(lib.motion("Pl0010_9060").is_some());
@@ -4025,5 +4296,36 @@ mod tests {
         let mut lib2 = two.motion_lib(mgrr_anim::Skeleton::from_wmb(&body2.wmb)).unwrap();
         let u = lib2.map.get(0x2A).unwrap().motion.clone();
         assert!(lib2.motion(&u).is_some(), "{u}");
+    }
+}
+
+/// The look-at controllers' set-up: `Em0200`'s `0x00AF6E90` (bones 4 / 5 /
+/// 6 with flag 2, 1 / 2 / 3 with flag 0x20; the bone `0x17` controller
+/// `+0x1060` with its axis mode 0x10 is driven only by the arm slams and is
+/// left out) and `Em020a`'s `0x0054D190` (bone 6). Arguments of
+/// `0x00A82840` / `0x00A82870`: max, min, rate, cap, step.
+fn look_controllers(kind: RayBody) -> Vec<crate::boss::lookat::LookAt> {
+    use crate::boss::lookat::LookAt;
+    const D10: f32 = 0.174_532_92;
+    const D6: f32 = 0.104_719_76;
+    const CAP: f32 = 0.000_174_532_92;
+    const STEP: f32 = 0.008_726_646;
+    match kind {
+        RayBody::Ray02 => vec![LookAt::new(6, Some([D10, -D10, 0.06, CAP, 0.004_363_323]), Some([0.261_799_4, -0.261_799_4, 0.06, CAP, 0.004_363_323]))],
+        RayBody::Ray01 => {
+            let spine = |bone: i16, lim: f32| {
+                let mut c = LookAt::new(bone, None, Some([lim, -lim, 0.1, CAP, STEP]));
+                c.model_axis = true;
+                c
+            };
+            vec![
+                spine(1, 0.087_266_46),
+                spine(2, D10),
+                spine(3, 0.349_065_84),
+                LookAt::new(4, Some([D6, -D10, 0.1, CAP, STEP]), Some([D6, -D6, 0.1, CAP, STEP])),
+                LookAt::new(5, Some([D10, -D10, 0.1, CAP, STEP]), Some([D10, -D10, 0.1, CAP, STEP])),
+                LookAt::new(6, Some([D10, -D10, 0.1, CAP, STEP]), Some([D10, -D10, 0.1, CAP, STEP])),
+            ]
+        }
     }
 }

@@ -197,6 +197,8 @@ pub struct Gekko {
     pub armour: [bool; 3],
     /// Own-pack effects to start on the next tick (vt +0x358).
     pending_fx: Vec<u32>,
+    /// The last blow's result word.
+    word: u32,
     /// `+0x940`: the stun's `0x113` count.
     loops_done: u32,
     /// `+0xE6C` bits 0x1000 / 0x100 / 0x80 / 0x40: the alternating flinch
@@ -270,6 +272,7 @@ impl Gekko {
             leg_counter_max: 0,
             armour: [false; 3],
             pending_fx: Vec::new(),
+            word: 0,
             loops_done: 0,
             alt: 0,
             invuln: 0.0,
@@ -1154,7 +1157,17 @@ impl Gekko {
     /// the stuns' hit-stop words (4 / 0x78).
     /// `part` = the record's hit part `+0x128` (0 body, 1 right leg, 2 left
     /// leg; `hit_part`).
-    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, part: usize) -> super::em0010::HitOutcome {
+    ///
+    /// The result word: 1; the cut flag (`+0x8C` 0x10000) makes it 0x41
+    /// once any armour is broken (`+0xE6C` 0x380000) and Raiden's energy is
+    /// usable; `+0x8C` 0x8000 (with armour broken) or kind 0x92 turn 0x40
+    /// into 0x20; the lift `0x60003` adds 0x20000; death adds 0x80.
+    pub fn on_hit(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, part: usize, energy: bool) -> super::em0010::HitReply {
+        let o = self.on_hit_inner(hit, dir, part, energy);
+        super::em0010::HitReply { outcome: o, word: if o == super::em0010::HitOutcome::Ignored { None } else { Some(self.word) } }
+    }
+
+    fn on_hit_inner(&mut self, hit: &crate::raiden_hits::RaidenHit, dir: f32, part: usize, energy: bool) -> super::em0010::HitOutcome {
         use super::em0010::HitOutcome;
         if !self.alive() || self.invuln > 0.0 || self.action & 0xFFFF_0000 == 0xC0000 || matches!(hit.kind, 0 | 1 | 2 | 0x1B0 | 0x147) || hit.f8c & 0x10 != 0 {
             return HitOutcome::Ignored;
@@ -1165,6 +1178,14 @@ impl Gekko {
         self.invuln = 2.0;
         self.caution = Caution::Battle;
         self.hit_dir = wrap(dir + std::f32::consts::PI - self.yaw);
+        let broken = self.armour.iter().any(|&b| b);
+        self.word = 1;
+        if hit.f8c & 0x1_0000 != 0 && energy && broken {
+            self.word = 0x41;
+        }
+        if hit.f8c & 0x8000 != 0 && broken {
+            self.word = (self.word & !0x40) | 0x20;
+        }
         let mut damage = hit.damage;
         let staggered = self.action == action::STAGGER;
         if hit.f8c & 2 != 0 {
@@ -1176,6 +1197,7 @@ impl Gekko {
         if matches!(self.action, action::LEG_FLINCH | action::HIT_HEAVY) {
             if matches!(hit.kind, 0x4B | 0x4C) {
                 self.request(action::LIFTED, 0);
+                self.word |= 0x2_0000;
             }
         } else {
             if !self.legless() {
@@ -1239,6 +1261,7 @@ impl Gekko {
             }
         }
         if hit.kind == 0x92 {
+            self.word = (self.word & !0x40) | 0x20;
             self.break_armour(0, true);
             self.break_armour(1, true);
             self.break_armour(2, true);
@@ -1260,6 +1283,7 @@ impl Gekko {
             self.hp = 0;
             let a = if self.legless() { action::LEGLESS_DEATH } else { action::DEATH };
             self.request(a, 0);
+            self.word |= 0x80;
             return HitOutcome::Killed;
         }
         HitOutcome::Hit

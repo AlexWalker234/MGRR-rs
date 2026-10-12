@@ -587,6 +587,9 @@ fn cut_guide(status: Res<PlayerStatus>, mut q: Query<(&mut Transform, &mut Visib
 fn sword_cuts(
     status: Res<PlayerStatus>,
     swords: Query<&Sword>,
+    controllers: Query<&crate::player::controller::Controller>,
+    missiles: Query<&crate::boss::missile::Missile>,
+    ray_assets: Option<Res<crate::boss::RayAssets>>,
     fx: Option<Res<crate::fx::Effects>>,
     cuttables: Option<Res<Cuttables>>,
     mut queue: ResMut<CutQueue>,
@@ -597,14 +600,18 @@ fn sword_cuts(
     mut done: Local<bool>,
 ) {
     let Some(s) = swords.iter().next() else { return };
-    let active = status.state == "Attack" && fx.as_ref().is_some_and(|f| f.sword_trail == Some(true));
-    let prev = last.replace((s.base, s.tip, status.motion_no));
+    let overlay = controllers.iter().next().and_then(|c| c.player.overlay_name());
+    let ninja_slash = status.state == "NinjaRun" && overlay.is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
+    let active = (status.state == "Attack" || ninja_slash) && fx.as_ref().is_some_and(|f| f.sword_trail == Some(true));
+    // Ninja slashes alternate upper-body tracks while the run track stays the same.
+    let motion = if ninja_slash { if overlay.unwrap().ends_with("_3f60") { 0x3f60 } else { 0x3f61 } } else { status.motion_no };
+    let prev = last.replace((s.base, s.tip, motion));
     if !active {
         *done = false;
         return;
     }
-    let Some((b0, t0, motion)) = prev else { return };
-    if motion != status.motion_no {
+    let Some((b0, t0, previous_motion)) = prev else { return };
+    if previous_motion != motion {
         *done = false;
     }
     // One cut per swing: the first tick the blade reaches something.
@@ -630,9 +637,56 @@ fn sword_cuts(
     let piece = physics.is_some_and(|ph| {
         pieces.iter().any(|p| ph.pose(p.body).is_some_and(|(t, r)| cmd.reaches(world_bounds(p.bounds, Mat4::from_rotation_translation(r, t)))))
     });
-    if objects || piece {
+    let missile = ray_assets.as_ref().and_then(|a| a.missile_bounds).is_some_and(|bounds| {
+        missiles.iter().any(|m| m.stuck.is_some() && !m.exploded && cmd.reaches(world_bounds(bounds, m.transform().to_matrix())))
+    });
+    if objects || piece || missile {
         *done = true;
         queue.0.push(cmd);
         sword_queue.0.push(cmd);
+    }
+}
+
+#[cfg(test)]
+mod sword_cut_tests {
+    use super::*;
+
+    #[test]
+    fn isolated_stuck_missile_receives_sword_cut_once_per_swing() {
+        use crate::boss::{missile::Missile, RayAssets};
+        use crate::enemy::ray::{MissileKind, MissileReq};
+        let mut app = App::new();
+        let mut fx = crate::fx::Effects::new(mgrr_fx::EffectLibrary::default());
+        fx.sword_trail = Some(true);
+        app.insert_resource(fx)
+            .insert_resource(PlayerStatus { state: "Attack", motion_no: 0x2100, ..default() })
+            .insert_resource(RayAssets { missile_bounds: Some((Vec3::splat(-0.5), Vec3::splat(0.5))), ..default() })
+            .init_resource::<CutQueue>()
+            .init_resource::<SwordCuts>()
+            .add_systems(Update, sword_cuts);
+        let mut missile = Missile::new(&MissileReq {
+            from: Vec3::Z, dir: Vec3::Y, target: Vec3::Z,
+            param: 0, speed: 1.0, kind: MissileKind::Shoulder, range: 100.0, damage: None,
+        }, 1);
+        missile.stuck = Some(300.0);
+        let missile_entity = app.world_mut().spawn(missile).id();
+        let sword = app.world_mut().spawn(Sword { base: Vec3::ZERO, tip: Vec3::Z }).id();
+        app.update();
+        app.world_mut().get_mut::<Sword>(sword).unwrap().tip += Vec3::X * 0.1;
+        app.update();
+        assert_eq!(app.world().resource::<CutQueue>().0.len(), 1, "no scenery or pieces exist");
+        assert_eq!(app.world().resource::<SwordCuts>().0.len(), 1);
+        app.world_mut().get_mut::<Sword>(sword).unwrap().tip += Vec3::X * 0.1;
+        app.update();
+        assert_eq!(app.world().resource::<CutQueue>().0.len(), 1, "same swing must not recut");
+        app.world_mut().resource_mut::<PlayerStatus>().motion_no += 1;
+        app.world_mut().get_mut::<Missile>(missile_entity).unwrap().stuck = None;
+        app.world_mut().get_mut::<Sword>(sword).unwrap().tip += Vec3::X * 0.1;
+        app.update();
+        assert_eq!(app.world().resource::<CutQueue>().0.len(), 1, "flying missile must not enable cuts");
+        app.world_mut().get_mut::<Missile>(missile_entity).unwrap().stuck = Some(300.0);
+        app.world_mut().get_mut::<Sword>(sword).unwrap().tip += Vec3::X * 0.1;
+        app.update();
+        assert_eq!(app.world().resource::<CutQueue>().0.len(), 2, "a miss must not consume the next swing");
     }
 }

@@ -249,7 +249,26 @@ Sam (`0x00434F00` with Raiden's records, `Sam::on_hit`): skipped while invincibl
 motion flag 9; the record's hit stop and 2 invincible frames; the knock-back `0x4000E` only
 for `+0x90` 0x2000000; `+0x90` 0x8000 / kinds 0x55 / 0x57 are counted and end there. His
 handlers' invincibility (vt +0x220): the step `0x1000A` (10 on its first frame, then 2),
-the grabs and the wall leap (2 a frame), the dash (10 on its first frame).
+the grabs (2 a frame), the wall leap (2 a frame until its landing unit `0x79`), the dash (10
+when its units `0xD` and `0xE` start). His counter throw `0x30019` (`0x004222A0`): above Easy,
+outside `0x30029` and his `0x4000x` reactions, Raiden's kinds 0x4A..0x4D make him throw
+Raiden (Raiden's `0xED` `0x00417E00`: `Pl0010_92e0` from `em0020.dat` on Sam by its root,
+then the get-up `0xCD`; Sam's `em0020_92e0`, attack `0x2A`'s damage on flag 56, then the
+battle wait). Not reachable in R-00: the finish grab `0x200004` (hit points under `+0x12B8`,
+which R-00 sets to 0), the counter `0x10000F` (needs `+0x1370` and the `0x80008` dodges),
+the walkway leap `0x10007` (no requester found in the exe's code or data).
+
+**Attack power is looked up by the `+0x2C` key** (`0x00AC8520` → `BattleParameterImplement`
+slot +8 `0x00D75420`, `assets::param_attack`): the `AttackTrack` `No` (soldier attack 4 = 40
+on Normal, not record 4's 60), Sam's grab damage (`0x35` = 60). Plain parameters
+(`0x00AC8660`, hit points, timers) are looked up by the record's id.
+
+**The result word** each handler relays back to Raiden (vt +0x198 → his hit callback
+`0x00BDA310` → `+0x27D0`): `Brain::raiden_hit` returns `HitReply { outcome, word }`;
+`word` is `None` when nothing is relayed. Soldiers: 1, |0x40 with the cut flag and usable
+energy, 0x40 → 0x20 for `+0x8C` 0x8000 / kind 0x92, 2 for a rolled guard, |0x20000 (0x20040)
+for the lift, |0x80 at death. Gekko: 1, 0x41 with the cut flag once armour is broken,
+|0x20000 for the lift, |0x80 at death. Sam: 1 (none for the counter throw).
 
 **Thinks and `+0xDD4` bit 22** (`0x00B3FF10`, every frame): set unless the target is
 out of sight and the navigation has not arrived at its point, or in sight beyond 20 m.

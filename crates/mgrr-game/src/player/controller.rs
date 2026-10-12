@@ -2523,6 +2523,9 @@ impl Controller {
         let yaw = self.yaw;
         self.enter_blade(yaw, &mut out);
         self.yaw = yaw;
+        if let Some(b) = self.blade.as_mut() {
+            b.aim_yaw = yaw;
+        }
         out.sounds
     }
 
@@ -3908,7 +3911,9 @@ impl Controller {
                         self.light_buffer = 0;
                         let id = if self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60")) { anim::DASH_SLASH[1] } else { anim::DASH_SLASH[0] };
                         if let Some(t) = self.unit_track(id) {
-                            let fresh = !self.dash_slashing;
+                            // `0x00BDD4E0` also restarts layer 3 for a buffered
+                        // combo accepted during either slash's Flag0 window.
+                        let fresh = !self.dash_slashing || self.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
                             self.player.play_overlay(t, 4.0);
                             self.player.overlay_layer = 4;
                             if fresh {

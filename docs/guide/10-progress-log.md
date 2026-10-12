@@ -914,3 +914,93 @@
   "gravity" rows are velocity decay (`+0x894` −= 9.8 / (dt × 60) × n), not vt +0x220.
   Unresolved: the launch's `+0xA20` / `+0xA24` (written by the reactions, no reader found in the
   engine or enemy code).
+- 2026-10-07 — **Enemies, part 4** (branch `r00-enemies`). The enemies' attack power is read by
+  the battle parameter's `+0x2C` key (`0x00AC8520` → `0x00D75420`), not the record id: soldier
+  attack 4 deals 40 on Normal (was 60), Sam's counter grab 60 (was a 100 fallback). The victim's
+  result word for Raiden's `+0x27D0` comes back from `Brain::raiden_hit` (`HitReply`). Sam: the
+  counter throw `0x30019` with Raiden's `0xED`, the dash / wall-leap invincibility steps mapped.
+  Gotcha: enemy `battleParameter` tables hold two kinds of records — attacks keyed at `+0x2C`
+  and plain parameters by id; `BattleParams::get` is only right for the second kind.
+
+### 2026-10-08 — Codex: RAY part QTE and sword cuts
+
+Merged r00-enemies and r00-ray into main locally; new fixes remain uncommitted.
+- Sword cutting now includes isolated planted missiles, and NinjaRun slash overlays
+  3f60/3f61 supply swing identity independently of the base run. Regression test covers
+  once per swing, airborne exclusion, and retry after miss without scenery/pieces.
+- Original 00BDD4E0 restarts layer-3 helper 146 on active buffered slash combos; fixed.
+- Part Blade Mode restores aim_yaw as well as yaw. During cutting the aim camera owns
+  the view (DEVIATION: authored Et000d camera still unported). Forced part captures also
+  enter the reaction required by qte_area. Blade-slam area now displays B+Y prompt.
+- Successful part cuts now deal original completion damage. 00AF6E90 loads offsets
+  1FD8/1FDC/1FE0/1FE4 from float parameter IDs 2E/30/2F/31 through 00AC8570,
+  difficulty via 00AC4790. 00AFFFF0 uses head=2E, tail=30, leg and leg weapon=2F,
+  arm weapon=31; vt+30C (00A8EE30) subtracts damage, then completion clamps HP<2 to 1
+  and sets weak flag14. Previously Rust only changed meshes/flags, never HP.
+  Actual Normal data: head/leg/arm weapon 850, tail 1000. Do not use HP integer column.
+- Tests: 100 game +20 fx pass, 27 game tests ignored. Explicit ray_assets passes against
+  installed data and verifies positive part damage. Attack-key test and beam assertion
+  absolute-error fixes are included. git diff --check passes.
+- progress/2026-10-08_codex-part-after.mp4 visually checked: camera now faces armor while
+  cutting, cut=true, returns at tick1036. That recording predates damage implementation.
+
+Unfinished: weapon regions 13/14/17/19 have no cuttable target; completion only checks
+sliced armor debris, so follow-up windows repeat. Missile repair drops unimplemented.
+00AE5AD0 arms +7B0 cut object via +108(1), +114(+B9C), removes missile when +8 is true.
+Generic bullet callback 00ACCB40 dispatches 00AC5D00 using +1120, default -1 in startup;
+writer/cut-specific reward remains unknown. Do not assume alias23A6F56D is the reward.
+Et000d 005CF880 actions25..34 end on motion end OR LT release OR optional timer, then
+005CBEF0 delay and action37 sets +87C. Rust still ends on Blade Mode exit. 00BD1D40
+constants30/50 are CAMERA ANGLE LIMITS, not cut radii. Attack selection not retuned.
+Natural blade-slam entry, full phase-one QTE completion and broader Blade polish remain.
+Read-only Ghidra evidence: ignored re/codex-qte*.txt. Use relative output paths for
+analyzeHeadless (absolute paths containing Steam's parentheses break .bat parsing).
+- Final release rebuild passed. The damage capture
+  progress/2026-10-08_codex-part-damage.mp4 logged region16 cut=true,
+  HP 3000 -> 2150 at tick1036, then returned to combat. This validates the
+  850 damage through the actual armor-cut/part-completion path.
+
+### Playable WIP package follow-up (2026-10-11)
+- Follow-up weapon regions now spawn cuttable original wp0200/wp0201 bind geometry;
+  left weapon capture confirmed cut=true and HP3000->2150. Full cRayBattery AI and
+  animated gun behavior remain unfinished. Latest approach position moves outside
+  the weapon bounds; compiled but not visually rechecked.
+- Planted missile cut now drops one mechanical repair unit; capture verified drop
+  and pickup. This implements user-requested behavior; native reward probability
+  remains unresolved. Ninja-run missile fixture added but not captured yet.
+- Part availability regression covers armor/weapon completion bits. Latest release
+  builds successfully; game tests 101 passed, 27 ignored.
+- Packaged target/publish/MGRR-rs-2026-10-11-ray-wip.zip with Play.cmd,
+  Play-RAY.cmd and README. Binary includes current uncommitted changes.
+  GitHub posting blocked: gh CLI has no authenticated account.
+
+### PC QTE input and verification (2026-10-11)
+- Default QTE prompts now show actual PC bindings and press/hold/repeat wording.
+  Controller activity selects the existing pad art. Text is a temporary PC
+  presentation until native huda530 layout mapping is ported.
+- RAY's blade-slam area now consumes the existing X execution-key press; the
+  F+RMB/controller chord still works. --boss-start slam exercises this entry.
+- 103 game tests passed (27 ignored); final release rebuilt successfully.
+- progress/2026-10-11_pc-slam.mp4: scripted keyboard X enters the real slam area
+  at tick104, starts QTE at105. PC prompt screenshot visually checked.
+- progress/2026-10-11_pc-qte.mp4: mouse-input phase-one sequence completed at
+  tick1825 (75 presses), arm removed, returned to Idle/roof at31.5seconds.
+  This sequence capture preceded the X shortcut; the dedicated slam capture
+  verifies the shortcut in the updated binary.
+- progress/2026-10-11_pc-ninja.mp4: Ctrl+W and LMB (no Blade Mode) sliced planted
+  missile at tick56 and spawned a repair unit. State remained NinjaRun.
+- Still unfinished: full weapon AI/animation, authored QTE camera/placement,
+  original missile reward probability, and broader Blade Mode polish.
+
+
+### 2026-10-11 RAY guns, slash deduplication and authored QTE camera
+
+- `combat.rs`: hit-history pruning now keeps both base and overlay tracks and clears only when a track ends, rewinds, or changes loop. Previously every ninja-overlay hit was forgotten each tick. Regression test covers sustained overlay, restart and removal.
+- `enemy/ray.rs`: native 00AFCA49..87 scales damage by body category. Startup 00AF7082..B8 loads 2A body, 2B core, and **2C for both armored legs** (not 2D). Normal leg scale .8; exposed parts use 1. Name-to-category mapping remains inferred from hit-body names and armor flags.
+- `boss/battery.rs`: original wp0200/wp0201 models and animations attached to native bones 111/110/112/113. Native wait/open/fire/close, 60-round magazines, 10-frame refill, 6..8-frame normal cadence. Sound from core SeBullet IDs17/18: em0200_se_atk_armgun_fire; muzzle EST wp0200:1 / wp0201:0 from EffectBullet. Parent action enable schedules, projectile spread/sweep, roof-run behavior remain approximate; this is not a full cRayBattery port.
+- 00B00770 steps 16..21 force the right arm battery and refill it: 00B01004 uses owner+1C80, initialized at 00AF7ED0 and attached to bone111 at 00AF7F11. Connected this to Qte1 and target Raiden's animated hips instead of stationary cutscene placement root.
+- `boss/props.rs`: right/left detachable arm attachment at native parent bone16 (startup 00AFFE60/00AEA400), preserving prop motion.
+- `boss/mod.rs`, RayAssets: sample original Pl0010 partner MOT camera eye/target/FOV tracks from em0200/em020a in the player's placement frame. Recorded phase-one sequence now shows arm slicing; fallback camera remains where MOT has no camera.
+- PC prompts use original atlas PC keycaps/mouse and reticle sprites instead of plain text boxes. PC bindings preserved. Layout/pulse remains reconstructed rather than a full huda530 state port.
+- Evidence kept ignored under re/codex-scales.txt, codex-qte-guns.txt, codex-battery-link-bone.txt, ray-bullet-sounds.txt and ray-bullet-fx.txt. Initial integration: 104 unit tests pass, original RAY asset test passes, phase-one QTE completes at31.5s, screenshot re/ray-arm.png shows slicing at23s. Final forced-fire capture pending below.
+- Still unfinished: full tower/fall transition after left-arm QTE, complete gun enable schedules, weapon-QTE cut geometry and wider Blade Mode fidelity. Do not describe these as finished.

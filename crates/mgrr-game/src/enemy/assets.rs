@@ -216,6 +216,24 @@ pub fn param_hp(p: &BattleParams, id: u32, difficulty: u32) -> i32 {
     }
 }
 
+/// An attack's power as the enemy code reads it (`0x00AC8520` →
+/// `BattleParameterImplement` slot +8 `0x00D75420`): the record whose
+/// `+0x2C` word is `key` (the `AttackTrack` `No`, or the id the caller
+/// passes), the first record when none matches; `ints[0]` on Normal, else
+/// the difficulty's float when above 0 (`0x00AC4820`). The plain parameter
+/// getters (`0x00AC8660`, `param_hp`) look records up by their id instead.
+pub fn param_attack(p: &BattleParams, key: u32, difficulty: u32) -> Option<i32> {
+    let r = p.by_key(key)?;
+    let v = match difficulty {
+        1 => return Some(r.ints[0]),
+        0 => r.by_difficulty[0],
+        2 => r.by_difficulty[1],
+        3 => r.by_difficulty[2],
+        _ => r.by_difficulty[3],
+    };
+    Some(if v > 0.0 { v.round() as i32 } else { r.ints[0] })
+}
+
 /// An attack's damage on a difficulty (`ints[0]` on Normal, the
 /// per-difficulty floats otherwise — the soldier's slash 40: 20 / 60 / 120 /
 /// 400).
@@ -321,6 +339,23 @@ pub fn param_float(p: &BattleParams, id: u32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attack_power_uses_attack_key_and_difficulty_not_record_id() {
+        use mgrr_formats::battle_param::BattleParam;
+        let p = BattleParams { records: vec![
+            BattleParam { id: 4, unknown: 99, ints: [60, 0, 0, 0, 250, 0], floats: [0.0; 4], by_difficulty: [0.0; 4], tail: [0; 3] },
+            BattleParam { id: 7, unknown: 4, ints: [40, 0, 0, 0, 0, 0], floats: [0.0; 4], by_difficulty: [20.0, 60.0, 120.0, 400.0], tail: [0; 3] },
+        ] };
+        for (difficulty, damage) in [20, 40, 60, 120, 400].into_iter().enumerate() {
+            assert_eq!(param_attack(&p, 4, difficulty as u32), Some(damage));
+        }
+        // Ordinary parameters still use the record id. A missing attack
+        // key uses the first record, including its nonpositive overrides.
+        assert_eq!(param_hp(&p, 4, 1), 250);
+        assert_eq!(param_attack(&p, 123, 2), Some(60));
+        assert_eq!(param_attack(&BattleParams::default(), 4, 1), None);
+    }
 
     #[test]
     #[ignore]
