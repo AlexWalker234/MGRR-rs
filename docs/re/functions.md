@@ -140,7 +140,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00DB51C0` | ease value | translated | `Ease::value` (`_CIpow` cases included) |
 | `0x00DA58C0` | S curve | translated | `s_curve` |
 | `0x00DD1F30` | `CameraStateNormal_update` | translated | `FollowCam::tick` order |
-| `0x00DD0E40` | automatic pitch / yaw | partial | `auto_follow`; the high-target pitch case, the airborne / run-button cases, the `0x00DB57D0` halving and `0x00DCC900` documented in `docs/re/camera_raiden.md`, not ported |
+| `0x00DD0E40` | automatic pitch / yaw | partial | `auto_follow` + `camera_steer::{pitch_goal, airborne_run_case, walk_flag_yaw}`: high-target pitch, airborne run case, `0x00DB57D0` halving, `0x00DCC900` ported; not built: event yaw `0x00DB34C0` (not R-00), the caller that sets `FollowCam::walk_flag` (+0x265C), work `+0x155` |
 | `0x00DB1AB0`, `0x00DBB350` | AngX follow | translated | types 0 / 3 / 4 (1 / 2 are lock-on types) |
 | `0x00DBB3D0`, `0x00DC2D90` | AngY follow | translated | types 0 / 3 / 4 |
 | `0x00DB3540` | `Camera_followPivot` | translated | target point 1.4 m, `ViewFollowH/V` |

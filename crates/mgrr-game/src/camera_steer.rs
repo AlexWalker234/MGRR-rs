@@ -192,3 +192,37 @@ mod tests {
         assert!((w.weight - 0.98).abs() < 1e-6);
     }
 }
+
+/// Distance above Raiden beyond which the view target steers the pitch.
+const TARGET_ABOVE: f32 = 3.0;
+const RUN_GOAL: f32 = 7.0 * std::f32::consts::PI / 180.0;
+
+/// Original: 0x00DD0E40 (the pitch goal, moving or running airborne).
+/// `target_y` is the final view's target y (`+0x474`), `eye` / `target` the
+/// state record's (`+0x4B0` / `+0x4C0`). Returns (goal, weight). When the
+/// target is more than 3 m above Raiden and `g` (the pitch of eye - target,
+/// the sign of `0x00DDE510` read as the doc's "-pitch of target - eye")
+/// exceeds 7 degrees, the goal is `g` with weight 1.
+pub fn pitch_goal(player_y: f32, target_y: f32, eye: Vec3, target: Vec3, run_weight: f32) -> (f32, f32) {
+    if target_y - player_y > TARGET_ABOVE {
+        let d = eye - target;
+        let g = d.y.atan2(d.x.hypot(d.z));
+        if g > RUN_GOAL {
+            return (g, 1.0);
+        }
+    }
+    (RUN_GOAL, run_weight)
+}
+
+/// Original: 0x00DD0E40. The extra run-button case: airborne, run held and
+/// the target above Raiden: the same goal and weight, unscaled.
+pub fn airborne_run_case(airborne: bool, run_held: bool, player_y: f32, target_y: f32) -> bool {
+    airborne && run_held && target_y - player_y > TARGET_ABOVE
+}
+
+/// Original: 0x00DB57D0 (Raiden `+0x265C`, set by the walk action `0x00BBEF10`
+/// and cleared every frame by `0x00B93700`; its meaning is unknown): halves
+/// the ported yaw follow.
+pub fn walk_flag_yaw(v: f32, flag: bool) -> f32 {
+    if flag { v * 0.5 } else { v }
+}

@@ -913,6 +913,8 @@ pub struct FollowCam {
     pub lock_cam: Option<crate::lockon_cam::LockOnCam>,
     /// Raiden's (grounded, vertical velocity) for the lock-on pull-back.
     pub subject_ground: (bool, f32),
+    /// Raiden `+0x265C` (`0x00DB57D0`, meaning unknown; set by the walk action).
+    pub walk_flag: bool,
     lock_w: f32,
     lock_dist: f32,
     /// The Zandatsu close-up blend and Raiden's frame when it started.
@@ -1169,6 +1171,7 @@ impl FollowCam {
             auto_yaw: 0.0,
             vel_pitch: 0.0,
             vel_yaw: 0.0,
+            walk_flag: false,
             resetting: false,
             reset_frames: 0.0,
             ctrl_timer: 0.0,
@@ -1380,22 +1383,34 @@ impl FollowCam {
         if angx_entry {
             let v = self.ang_x_follow();
             self.set_auto_pitch(v);
-        } else if !self.manual && moving {
-            // Back to 7° while running, scaled down after camera input.
-            // DEVIATION: the case of a target more than 3 m above Raiden
-            // (pitch toward the target line) is not translated.
-            let d = wrap(RUN_PITCH - self.ax) * self.run_weight;
-            let v = if d.abs() <= 0.001 { 0.0 } else { (CONTROL_FRAMES - self.ctrl_timer) / CONTROL_FRAMES * 0.02 * d };
-            self.set_auto_pitch(v);
-            self.auto_pitch = self.auto_pitch.clamp(self.work.lim.0, self.work.lim.1);
+        } else {
+            let airborne = !self.subject_ground.0;
+            let run_held = pad.held(crate::input::action::NINJA_RUN);
+            let (py, ty) = (player_pos.y, self.target.y);
+            // `0x00DD0E40`: the airborne run-button case needs no stick input.
+            let air_run = crate::camera_steer::airborne_run_case(airborne, run_held, py, ty);
+            if (!self.manual && moving) || air_run {
+                // Toward 7° (or the view line when the target is more than 3 m
+                // above Raiden), scaled down after camera input on the ground.
+                let (goal, weight) = crate::camera_steer::pitch_goal(py, ty, self.cam_eye, self.target, self.run_weight);
+                let d = wrap(goal - self.ax) * weight;
+                let v = if airborne {
+                    d
+                } else if d.abs() <= 0.001 {
+                    0.0
+                } else {
+                    (CONTROL_FRAMES - self.ctrl_timer) / CONTROL_FRAMES * 0.02 * d
+                };
+                self.set_auto_pitch(v);
+                self.auto_pitch = self.auto_pitch.clamp(self.work.lim.0, self.work.lim.1);
+            }
         }
         if self.work.target.value_flag & G_ANGY != 0 {
             let v = wrap(self.ang_y_follow(player_yaw));
             self.set_auto_yaw(v);
         } else if !self.manual && moving {
             // `0x00DCC900` first: when it steers, its value is the yaw velocity
-            // and the normal follow is skipped. DEVIATION: the `0x00DB57D0`
-            // halving and the work `+0x155` off switch are not translated.
+            // and the normal follow is skipped. DEVIATION: the work `+0x155` off switch are not translated.
             let prev = self.prev_pos.unwrap_or(player_pos);
             let steer = world.and_then(|wd| {
                 self.wall.step(wd, player_pos, prev, self.cam_eye, self.target, self.offset, self.yaw, player_yaw, pad.held(crate::input::action::NINJA_RUN))
@@ -1406,7 +1421,7 @@ impl FollowCam {
                 self.auto_yaw = if self.in_yaw == 0.0 { v } else { 0.0 };
             } else if (stick.x + stick.y).abs() > 0.1 {
                 self.run_weight = (self.run_weight + 0.05).min(self.vel_rate);
-                let v = self.run_weight * 0.2 * wrap(d);
+                let v = crate::camera_steer::walk_flag_yaw(self.run_weight * 0.2 * wrap(d), self.walk_flag);
                 self.set_auto_yaw(v);
             }
         }

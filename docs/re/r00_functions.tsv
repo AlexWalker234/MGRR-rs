@@ -7082,7 +7082,7 @@
 0x00DB34C0	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00DB3E80	partial	
 0x00DB5480	documented	Engine: Camera states
-0x00DB57D0	documented	Raiden camera (docs/re/camera_raiden.md)
+0x00DB57D0	translated	Raiden camera (docs/re/camera_raiden.md)
 0x00DB5C70	documented	Engine: Camera states
 0x00DB5FE0	documented	Engine: Camera states
 0x00DB61D0	documented	Engine: Camera states
@@ -7105,6 +7105,7 @@
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
 0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
+0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
 0x00DD2930	replaced	Engine: Other functions in these ranges
 0x00DD2960	replaced	Engine: Other functions in these ranges
 0x00DD2970	replaced	port renderer / engine (wgpu, Bevy)
