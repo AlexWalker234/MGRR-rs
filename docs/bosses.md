@@ -330,6 +330,18 @@ slow (`Pl0000_startSlow`, `Pl0000_updateSlow` `0x00BC27A0`) is what starts the s
 the blue tone and the slow sounds, and none of those run here (`Slow::start_scripted`).
 Before 2026-10-12 the final slice drew Blade Mode's blue tone and starburst (owner: remove).
 
+**Open: Raiden vanishes while he slashes (owner: "he doesn't actually slice").** Measured
+2026-10-12 (headless, `--boss-start qte` + `pa15_ray_qte.input`): when a press window
+opens, the `RUNSLASH` weight goes to 1 and Raiden's hips drop from 45-60 m (9067's height)
+to the ground (11 m) while the event camera stays up on the arm, so he leaves the frame
+and the arm is seen intact. Cause in the rewrite: `Pl0010_9069` (flags 0, 195 records)
+has no root record (`0xFFFF`) and no translation tracks for bone 0 (only rotations),
+while `Pl0010_9067` (flags 2, 310 records) carries the run and the height; our blend
+(`motion::Pose` side sample, `blend_from`) fills 9069's missing channels from the bind
+pose. The exe's rule for channels a blend child lacks was not traced, so nothing was
+changed (never ship a guess): trace the node evaluator behind `0x00E2E8D0` /
+`0x00E2EAF0` (what a child without a channel contributes) and its sampler.
+
 **After the cut.**
 
 * The meshes `right_arm`, `kata_R`, `sword_R` and `wp_ar` are hidden. The stump cap
