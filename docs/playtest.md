@@ -122,3 +122,16 @@ Measured on a busy PC (other agents building), windowed 1600x900, release:
   creation, `prepare_view_upscaling_pipelines`, first mesh / texture upload,
   `allocate_and_free_meshes`), which `playtest.rs` now logs (`slow frame: N ms`, over 150 ms).
 
+
+### 2026-10-12 (perf pass 3, `r00-perf`: shared materials)
+
+* Identical model materials (and their shadow / Z-map twins) are one asset now
+  (`render::material::add_deduplicated`; `MGRR_NO_MATERIAL_DEDUP=1` = old behaviour), so draws
+  batch and Bevy builds far fewer batch sets / per-view preprocess bind groups. Distinct
+  materials: RAY 2 497 -> 919, pa10 1 377 -> 521 (`MGRR_RENDER_DIAG=1` logs them).
+* Chrome trace, same build, same input script, 1280x720 windowed, render schedule per frame
+  (before -> after): RAY 23.8 -> 15.0 ms (`write_binned_instance_buffers` 6.1 -> 2.7,
+  `prepare_preprocess_bind_groups` 4.9 -> 2.2, `render_system` 9.4 -> 6.9); pa10 17.7 -> 11.0 ms
+  (3.8 -> 1.6, 3.0 -> 1.3, 7.6 -> 5.3). Frames in the run: RAY 2 275 -> 3 633 / 30 s.
+* Captures (pa15 RAY 8 s, pa10 6 s, pa50 Sam 6 s, 1280x720, headless) are pixel-identical
+  before / after (`PIL.ImageChops`, bbox None).
