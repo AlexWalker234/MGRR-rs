@@ -774,9 +774,10 @@
 0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
-0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
+0x005CBB20	translated	Et000d: action by Raiden's motion name (7500 -> 4, 6062 -> 9; et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
+0x005CC060	translated	Et000d: action 9 (6062; et000d.rs)
 0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005D75A0	documented	Blade engine: Blade effect helpers
 0x005D7710	documented	Blade engine: Blade effect helpers
@@ -5050,7 +5051,7 @@
 0x00B7DA00	translated	Raiden: deflect window, glow, hit effects
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DF20	translated	Raiden: free-run strong Zangeki jump start (Et000d action 4; zangeki_jump.rs / et000d.rs)
+0x00B7DF20	translated	Raiden: Et000d placement (Zangeki jump 7500 / vault 6062 with slow reset; zangeki_jump.rs / zangeki_vault.rs)
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5917,7 +5918,7 @@
 0x00BB3700	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB37C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB38D0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB39D0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
+0x00BB39D0	translated	Raiden: event QTE 9 (vault Zangeki; zangeki_vault.rs)
 0x00BB3A90	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB3B50	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3CA0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
@@ -6111,7 +6112,7 @@
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
 0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCF3E0	documented	event 0x24 aim (x87; not ported)
+0x00BCF3E0	partial	event aim/placement: ported with stick offsets 0 (zangeki_vault.rs); offsets' stick source not traced
 0x00BCFB70	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
@@ -6283,7 +6284,7 @@
 0x00BF9460	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9730	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9C40	partial	ZangekiEventQte event-8 execute (zangeki_jump.rs; drift, Zandatsu placement, camera not)
-0x00BFA4F0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
+0x00BFA4F0	translated	Raiden: event QTE 9 (vault Zangeki; zangeki_vault.rs)
 0x00BFA7C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAAC0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAE40	documented	Zangeki event-QTE executes (functions.md raiden pass)
@@ -6320,7 +6321,7 @@
 0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A ported; light 0x5B, skills, QTE areas, Zandatsu grab not here)
+0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A, 0xAB event 9 ported; light 0x5B, skills, QTE areas, Zandatsu grab, em0140 chance slow (unreachable: 6062 has no Flag1 bits) not here)
 0x00C07EE0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C08080	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C082C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)

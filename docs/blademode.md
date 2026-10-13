@@ -191,7 +191,9 @@ Inside it:
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
 * R-00's event QTEs (checked 2026-10-12): 8 (the free-run Zangeki jump on `Et000d`,
-  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm). Still
+  `zangeki_jump.rs`), 9 (the vault's Zangeki on `Et000d` `6062`, `zangeki_vault.rs`, see
+  `docs/player.md` "Event QTEs 9 and 0x16"; its aim `0x00BCF3E0` is ported without the stick
+  offsets), 0x16 (not R-00), 0x24 (RAY's left arm). Still
   missing of 0x24's execute `0x00BFDBD0`: the per-frame aim `0x00BCF3E0(1, 1, 30, 30)`
   (stick-driven yaw / pitch `+0x64` / `+0x60` by `0x00DA7570` / `0x00DA7500` × 2e-5, each
   clamped to ±30° — 30 means the context's `+0x108` / `+0x104` —, then Raiden placed

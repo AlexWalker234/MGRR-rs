@@ -238,7 +238,9 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         // `ZangekiNormal` (`0x00BF1190` → `0x00BD5F40`): the aim, and
         // Raiden facing it (`0x00BD2570`).
-        if !pad.held(crate::input::pad::L3) {
+        // Event 9's execute places and turns Raiden itself every frame
+        // (`0x00BCF3E0`, `zangeki_vault.rs`).
+        if !pad.held(crate::input::pad::L3) && b.event != Some(super::zangeki_vault::EVENT) {
             b.aim(pad.left);
         }
         let aim_yaw = b.aim_yaw;

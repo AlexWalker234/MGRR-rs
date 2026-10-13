@@ -56,6 +56,7 @@ mod parkour;
 mod tower;
 mod freestrong;
 mod zangeki_jump;
+mod zangeki_vault;
 pub mod cut_deflect;
 pub mod ar_mode;
 pub use zangeki_jump::ZangekiJump;
@@ -565,6 +566,10 @@ pub struct Controller {
     zangeki_jump_due: bool,
     /// `et000d_7500.mot` (`et/et000d.dat`), loaded from the install.
     pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
+    /// The vault's Zangeki (event QTE 9) asked for in `0xAB` this tick.
+    zangeki_vault_due: bool,
+    /// `et000d_6062.mot` (event 9), loaded from the install.
+    pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
     /// Horizontal velocity in the air (m/s).
@@ -617,6 +622,9 @@ pub struct Controller {
     pub up: Vec3,
     /// The body's roll about its forward axis (`+0x98`, the tower run's lean).
     pub roll: f32,
+    /// The body's pitch (`+0x90`): set only by event QTE 9's placement
+    /// (`0x00BCF3E0`, `controller::zangeki_vault`).
+    pub pitch: f32,
     /// The knock-flying reactions' velocity (`+0x890..+0x898`, m a frame).
     knock_vel: Vec3,
     /// Sam's duel (`DAT_01BEA090` bit 0x10, set by `pa50`'s script): the

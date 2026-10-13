@@ -1010,6 +1010,11 @@ impl Controller {
                     }
                     let v = self.vault;
                     let down = v.last && v.unit == anim::MIDDLE_JUMP_DOWN;
+                    // The free-run input `0x00C07A90` in `0xAB`: event QTE 9
+                    // (`zangeki_vault.rs`).
+                    if down && self.zangeki_vault_allowed(pad) {
+                        self.zangeki_vault_due = true;
+                    }
                     if down && frame <= 5.0 && v.thickness > 0.35 {
                         // A parkour ahead within its first 5 frames: run on
                         // at this frame (`0x00B8B610` ≠ 0 / `0xC`).
@@ -1406,6 +1411,10 @@ impl Controller {
         // The Zangeki jump asked for by `0x7A`'s input this tick.
         if std::mem::take(&mut self.zangeki_jump_due) {
             self.start_zangeki_jump(&mut out);
+        }
+        // The vault's Zangeki (event 9) asked for in `0xAB` this tick.
+        if std::mem::take(&mut self.zangeki_vault_due) {
+            self.start_zangeki_vault(&mut out);
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
