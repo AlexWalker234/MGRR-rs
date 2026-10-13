@@ -73,3 +73,26 @@ Seen, not fixed yet:
   exe scales the damage by Raiden's vtable +0x3B4 (`0x00B7F4E0`: rows of 5 floats at
   `+0x1C9C` by `DAT_01BEA024` and by `DAT_01BEA010 & 3`, `0x00B94640`) before applying
   it; where those rows are filled was not found, so the port applies none.
+
+### 2026-10-12 (perf pass, `r00-perf`)
+
+Measured on a busy PC (other agents building), windowed 1600x900, release:
+
+* `perf_pa10` (fuzz 11): frame p50 19.0 ms (17.6 ms in an earlier quieter run), p99 59 ms
+  (29 ms), 4.6 % of frames over 33 ms; tick p50 0.25 ms, p99 1.8 ms; main thread p50 2.6 ms.
+* `perf_ray`: frame p50 30.9 ms (~32 fps), p99 42.6 ms; tick p50 1.4 ms.
+* Chrome trace of RAY (`CARGO_TARGET_DIR=target-trace cargo build --release -p mgrr-game
+  --features bevy/trace_chrome`, `RUST_LOG=info`; 2 GB per 40 s, so aggregate it with a
+  streaming script): 36 ms a frame, all in the render world (Render schedule 35.4 ms):
+  `render_system` 14.4 ms (of it `submit_pending_command_buffers` 8.9 ms, the GPU wait),
+  `write_binned_instance_buffers<Opaque3d>` 9.2 ms, `prepare_preprocess_bind_groups` 7.7 ms.
+  Game systems are small (`step_effects` 0.5, `player_tick` 0.15, `enemy_tick` 0.14,
+  `prepare_fx` 1.0 ms). `MGRR_RENDER_DIAG=1` now also logs the Mesh3d counts: RAY has 4 000
+  meshes, 1 200 seen by a view, 935 of them `NoFrustumCulling` (skinned draws and their
+  shadow / Z-map twins, drawn by all five views); pa10 3 400 / 800 / 1 449.
+* pa10 hitches: the one 739 ms stall is `menus_tick` the first time a menu opens (death
+  screen); fixed ticks stay below 1 ms of game code, the 12-27 ms frames are render-world
+  spikes. `--exit-after` counts the game clock, so a run that ends in the death screen
+  never exits (kill it by PID).
+* Not optimised yet: skinned draws could be culled by a per-draw bounding box instead of
+  `NoFrustumCulling`, which would cut the instance writing (output must stay identical).
