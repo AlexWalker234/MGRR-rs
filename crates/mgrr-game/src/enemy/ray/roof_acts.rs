@@ -335,45 +335,56 @@ impl Ray {
     }
 
     /// Think 0x19 (`0x00558300`): once Raiden's `+0x3E18` / `+0x3E1C` are set
-    /// and the head object has finished (`head_done`: *inferred* from the
-    /// listing's gate on the object's `+0xA80` / `+0x4C8`), the cut region's
-    /// part is shown (`head_down` for 0x12 with an event camera `0x36` at
-    /// bone 6 and `cut_parts` bit 0; `wp_ar` 0x13, `wp_al` 0x14, `wp_rr`
-    /// 0x19, `wp_rl` 0x17), damage `+0x20D8` (0x12) or `+0x20DC` is taken
-    /// (*inferred*: vt+0x30C subtracts hit points; kept at least 1), the head
-    /// object removed and action 0xD follows in 3..4 s.
+    /// the head object (`0x2020C`) is looked up: the cut counts as done
+    /// (`head_done`) when the object is gone or its `+0xA80` is not 0 (read
+    /// 2026-10-12; the `+0x4C8` bit 1 test does not change the path). Done:
+    /// the cut region's part is shown (0x12: the event camera `0x36` at bone 6,
+    /// `cut_parts` bit 0 and the meshes named "st" (substring), the head stays
+    /// as `0x00554D40` left it; `wp_ar` 0x13, `wp_al` 0x14,
+    /// `wp_rr` 0x19, `wp_rl` 0x17), damage `+0x20D8` (0x12) or `+0x20DC` is
+    /// taken (*inferred*: vt+0x30C subtracts hit points; kept at least 1).
+    /// Not done: region 0x12 only swaps the meshes back (`head_down` shown,
+    /// `in_head_down` hidden). Both end with the head object removed
+    /// (`0x00558280`), action 0xD and a wait of 3..4 s. Not ported: the "st"
+    /// meshes of region 0x12 and the wiring (Raiden's `+0x3E18` / `+0x3E1C` and the
+    /// head object's `+0xA80` have no counterpart yet).
     /// Original: 0x00558300
     pub fn head_down_think(&mut self, raiden: (i32, i32), head_done: bool, bone6: Vec3) {
-        if self.step == 0 || raiden == (0, 0) || !head_done {
+        if self.step == 0 || raiden == (0, 0) {
             return;
         }
-        let dmg = match self.cut_region {
-            0x12 => {
+        if !head_done {
+            if self.cut_region == 0x12 {
                 self.mesh_hide("head_down", false);
                 self.mesh_in("in_head_down", false);
-                self.roof.cmds.push(RoofCmd::Camera { id: 0x36, mode: 0, at: Some(bone6) });
-                self.cut_parts |= 1;
-                self.roof.global_bits |= 4;
-                self.roof.damage[0]
             }
-            r => {
-                let (mesh, bit) = match r {
-                    0x13 => ("wp_ar", 0),
-                    0x14 => ("wp_al", 0x40),
-                    0x19 => ("wp_rr", 0),
-                    0x17 => ("wp_rl", 0),
-                    _ => ("", 0),
-                };
-                if !mesh.is_empty() {
-                    self.mesh_hide(mesh, false);
+        } else {
+            let dmg = match self.cut_region {
+                0x12 => {
+                    self.roof.cmds.push(RoofCmd::Camera { id: 0x36, mode: 0, at: Some(bone6) });
+                    self.cut_parts |= 1;
+                    self.roof.global_bits |= 4;
+                    self.roof.damage[0]
                 }
-                self.roof.global_bits |= bit;
-                self.roof.damage[1]
+                r => {
+                    let (mesh, bit) = match r {
+                        0x13 => ("wp_ar", 0),
+                        0x14 => ("wp_al", 0x40),
+                        0x19 => ("wp_rr", 0),
+                        0x17 => ("wp_rl", 0),
+                        _ => ("", 0),
+                    };
+                    if !mesh.is_empty() {
+                        self.mesh_hide(mesh, false);
+                    }
+                    self.roof.global_bits |= bit;
+                    self.roof.damage[1]
+                }
+            };
+            self.hp -= dmg;
+            if self.hp < 2 {
+                self.hp = 1;
             }
-        };
-        self.hp -= dmg;
-        if self.hp < 2 {
-            self.hp = 1;
         }
         self.roof.cmds.push(RoofCmd::RemoveObjects(0x2020C));
         self.request(action::R2_STREAM_STOP, 0);
