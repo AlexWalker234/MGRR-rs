@@ -1911,6 +1911,7 @@
 0x00932F40	documented	Blade engine: Other functions in these ranges
 0x009330F0	documented	Blade engine: Other functions in these ranges
 0x009335E0	documented	Blade engine: Other functions in these ranges
+0x00935B70	translated	Collision: room colLink loader
 0x009360C0	documented	Blade engine: Game control flags
 0x00936750	documented	Blade engine: Game control flags
 0x009367E0	documented	Blade engine: Game control flags
@@ -6580,7 +6581,7 @@
 0x00C2DFF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E2D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E6A0	partial	HUD radar map
-0x00C2EAF0	documented	HUD radar / ALERT (cRadarMap)
+0x00C2EAF0	partial	HUD radar / ALERT (cRadarMap)
 0x00C2ECA0	documented	HUD radar map
 0x00C2EFA0	documented	HUD radar map
 0x00C2FD40	partial	HUD radar map
@@ -6998,8 +6999,10 @@
 0x00CF6AF0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF6B20	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF72D0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CF9000	partial	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF9770	documented	Enemy target reticle (ui/enemy_target.rs)
 0x00CF9A40	documented	Small functions: cCustomObjWorkBase
+0x00CFB4D0	translated	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CFD090	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CFD440	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CFD4B0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
@@ -8865,6 +8868,7 @@
 0x00F195B0	partial	Effects: esp28 beam
 0x00F23880	translated	Effects: esp28 beam
 0x00F2A550	partial	Effects: esp28 beam
+0x00F2F020	translated	Effects: esp07 ambient
 0x00F352F0	translated	Effects: esp28 beam
 0x00F3B960	documented	Engine: effect system (functions.md engine pass)
 0x00F400D0	replaced	port renderer / engine (wgpu, Bevy)
@@ -8881,7 +8885,7 @@
 0x00F42F70	documented	Engine: effect system (functions.md engine pass)
 0x00F430B0	translated	Engine: effect system (functions.md engine pass)
 0x00F44C80	documented	Engine: effect system (functions.md engine pass)
-0x00F45840	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F45840	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F498F0	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F49A20	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F49AB0	documented	Engine: effect resource manager (functions.md engine pass)

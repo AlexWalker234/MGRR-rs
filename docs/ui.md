@@ -388,7 +388,14 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   COMBO, KILLS, NO DAMAGE, rank), the ALERT / CAUTION counter
   (`hud0544` on `hud0512`, see below), the enemy log `cEnemyLog` (`hud0026`), the results
   screens `cResultDisp` (`ui_result`).
-* **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
+* **Masks** (`cUIDrawMask`, vtable `0x016B7884`, draw `0x00CFB4D0`; 2026-10-13, r00-fix): a mask with mode byte 0 != 0
+  is a scissor rect (stored at `0x01DC2CF0..CFC`): x, y from the node matrix translation, w = `+0x18` x |row 0|,
+  h = `+0x1C` x |row 1|, alignment `+0x10` / `+0x14` (1 = centre, 2 = right / bottom). The layout walk `0x00CF9000`
+  gives the nodes after the mask, down to the first node shallower than it, state `0xB`, which `0x00CCBA80` /
+  `0x00CCCCD0` turn into the scissor (`0x00F98510`); `mgrr-ui` `draw.rs` `MaskWalk` and the batches' `scissor`.
+  Fixes the radar's map / grid lines drawn over the whole screen. Stencil masks (states 2/4/7/9 write, 5/10 test)
+  are *not ported*: their writing children are skipped (`09-deviations.md`).
+* **Hit areas** (`cUIDrawHit`) are not used. There is
   no input handling beyond the title window.
 
 ## Not found / open (2026-10-12, UI helper)
@@ -446,7 +453,13 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   soldier is in battle; once the last one is out of sight the countdown ends in one frame, but while a soldier is still at level 4
   the alarm query sends the director back to mode 2 (a soldier that refuses the drop, `0x00B321D0`, stays at 4), so ALERT stays until
   it is lowered; then a CAUTION "00.00" flash and the end.
-  *Inferred / not found*: the gameplay gate `0x00C2EAF0` (taken as player active + HUD up + no movie), boot state 1's wait
+  The gameplay gate `0x00C2EAF0` (2026-10-13, r00-fix, `ui::radar_phase_off`): needs Raiden (`DAT_01DC1490`), no event
+  flags (`DAT_01BEA060 & 0x2000000` / `0x08000000` / `0x00800000`, `DAT_01BEA094 & 0x08000000`, `DAT_01BEA090` bit 6), no
+  results screen (`DAT_01DC1308 == 0`, `DAT_01BE9F94 - 1 > 6`; the port uses `BattleResults::showing`) and, in phase `0xA15`
+  (pa15), a sub-phase other than `btl_ray02_2_start` / `btl_ray02_2` / `btl_ray02_2_end` / `btl_ray02_3_start` / `btl_ray02_3`
+  / `btl_ray02_3_end` (`0x00D45A70`). So the radar is hidden in RAY's second half and on the results, but shown in
+  `btl_ray01` as in the exe. The UI-manager fields `+0xD48..D54` are set only by other phases and the BP display.
+  *Inferred / not found*: the event-flag bits (taken as player active + HUD up + no movie), boot state 1's wait
   (3 frames), `0x00D466F0`'s `this` (taken false), `DAT_01BEA060 & 0x2000000` (false), the action-id branches
   (0x20040..0x21010, states R-00 soldiers do not enter), director parameters of Raiden (a loader other than `0x00C20290`
   was searched for: no writer of the static director at `0x01D64250 + 0x24..0x60` exists, only `0x00C20290`), the

@@ -287,6 +287,8 @@ struct PreparedUiBatch {
     pipeline: CachedRenderPipelineId,
     group: BindGroup,
     range: std::ops::Range<u32>,
+    /// Scissor in target pixels (x, y, w, h).
+    scissor: Option<[u32; 4]>,
 }
 
 /// The UI draws of one view and its canvas.
@@ -349,7 +351,7 @@ fn prepare_ui(
         let tex_layout = cache.get_bind_group_layout(&pipeline.tex_layout);
         let mut groups: Vec<(AssetId<Image>, BindGroup)> = Vec::new();
         let mut batches = Vec::with_capacity(frame.batches.len());
-        for (tex, blend, program, range) in &frame.batches {
+        for (tex, blend, program, range, scissor) in &frame.batches {
             let group = match groups.iter().find(|(k, _)| k == tex) {
                 Some((_, g)) => g.clone(),
                 None => {
@@ -360,7 +362,8 @@ fn prepare_ui(
                 }
             };
             let id = pipelines.specialize(&cache, &pipeline, (*blend, *program));
-            batches.push(PreparedUiBatch { pipeline: id, group, range: range.clone() });
+            let scissor = scissor.map(|r| MgrrUiPass::scissor_pixels(r, [w, h]));
+            batches.push(PreparedUiBatch { pipeline: id, group, range: range.clone(), scissor });
         }
         let (canvas, canvas_view) = match draws.as_deref() {
             Some(d) if d.size == (w, h) => (d.canvas.clone(), d.canvas_view.clone()),
@@ -408,8 +411,15 @@ fn ui_pass(view: ViewQuery<(&ViewTarget, &UiDraws)>, cache: Res<PipelineCache>, 
         });
         pass.set_bind_group(0, &draws.frame_group, &[]);
         pass.set_vertex_buffer(0, (*draws.vertices).slice(..));
+        let (w, h) = draws.size;
         for b in &draws.batches {
             let Some(p) = cache.get_render_pipeline(b.pipeline) else { continue };
+            // Render state `0xB` (`0x00CCBA80`): the mask's scissor rectangle.
+            let [x, y, sw, sh] = b.scissor.unwrap_or([0, 0, w, h]);
+            if sw == 0 || sh == 0 {
+                continue;
+            }
+            pass.set_scissor_rect(x, y, sw, sh);
             pass.set_pipeline(p);
             pass.set_bind_group(1, &b.group, &[]);
             pass.draw(b.range.clone(), 0..1);

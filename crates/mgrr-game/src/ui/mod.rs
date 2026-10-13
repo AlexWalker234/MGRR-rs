@@ -657,8 +657,9 @@ fn update_chain(mut ui: ResMut<UiState>, work: Option<Res<crate::gamework::GameW
 #[derive(Resource, Clone, Default)]
 pub struct UiFrame {
     pub vertices: Vec<mgrr_render::ui::UiVertex>,
-    /// (texture, blend, program, vertex range).
-    pub batches: Vec<(AssetId<Image>, UiBlend, UiProgram, std::ops::Range<u32>)>,
+    /// (texture, blend, program, vertex range, layout-space scissor of a
+    /// `cUIDrawMask`, render state `0xB`).
+    pub batches: Vec<(AssetId<Image>, UiBlend, UiProgram, std::ops::Range<u32>, Option<[f32; 4]>)>,
     /// White (the screen-space mask s14).
     pub white: AssetId<Image>,
     /// `grid_tex_01.wtb` (s15 of `uicustomobjshader`).
@@ -705,7 +706,7 @@ pub fn update_hud(
     (pickup_marks, radar_marks, radio): (Option<Res<pickup::PickupMarks>>, Option<Res<radar_icons::RadarMarks>>, Option<Res<crate::radio::Radio>>),
     alert: Option<ResMut<crate::enemy::alert::AlertState>>,
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
-    (input, lock_parts): (Res<crate::input::PlayerInput>, Option<Res<crate::enemy::lockon::LockOnParts>>),
+    (input, lock_parts, results): (Res<crate::input::PlayerInput>, Option<Res<crate::enemy::lockon::LockOnParts>>, Option<Res<crate::results::BattleResults>>),
 ) {
     if let Some(mut ui) = ui {
         let ui = &mut *ui;
@@ -750,8 +751,13 @@ pub fn update_hud(
         // The radar and its counter: the director's calls of this tick.
         {
             let calls = alert.map(|mut a| std::mem::take(&mut a.calls)).unwrap_or_default();
-            // Inferred gate (`0x00C2EAF0`): Raiden under control with the HUD up.
-            let shown = status.active && ui.hud.is_some() && ui.hud_alpha > 0.0 && ui.movie.is_none();
+            // The gameplay gate `0x00C2EAF0`: Raiden under control with the HUD up
+            // (*inferred* for the event / UI-manager flags it reads), the battle
+            // results not on screen (`DAT_01DC1308 == 0`), and in phase `0xA15` not
+            // in RAY's second half (`radar_phase_off`).
+            let ray_off = radio.as_ref().and_then(|r| r.triggers.as_ref()).is_some_and(|t| radar_phase_off(&t.phase, t.subphase()));
+            let results_up = results.as_ref().is_some_and(|r| r.showing);
+            let shown = status.active && ui.hud.is_some() && ui.hud_alpha > 0.0 && ui.movie.is_none() && !ray_off && !results_up;
             if let Some(m) = &ui.radar_map {
                 // `0x00C46690`: the map yaw is the base yaw, or while the rotate flag
                 // `+0xC0` holds (`DAT_01B77E44 == 0`, its image value) the game camera's heading.
@@ -830,6 +836,18 @@ fn upload_logo_frame(ui: Option<ResMut<UiState>>, mut images: ResMut<Assets<Imag
     }
 }
 
+/// `0x00C2EAF0`'s phase rule: in phase `0xA15` (`0x00932720`) the gate
+/// fails while the sub-phase (`0x00D45A70`) is one of RAY's second half:
+/// `btl_ray02_2_start`, `btl_ray02_2`, `btl_ray02_2_end`,
+/// `btl_ray02_3_start`, `btl_ray02_3`, `btl_ray02_3_end`. Every other
+/// phase / sub-phase passes it (the first half `btl_ray01` included).
+///
+/// Original: 0x00C2EAF0
+pub fn radar_phase_off(phase: &str, subphase: &str) -> bool {
+    const RAY: [&str; 6] = ["btl_ray02_2_start", "btl_ray02_2", "btl_ray02_2_end", "btl_ray02_3_start", "btl_ray02_3", "btl_ray02_3_end"];
+    phase == "pa15" && RAY.contains(&subphase)
+}
+
 fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: Local<UiDrawList>) {
     frame.vertices.clear();
     frame.batches.clear();
@@ -838,7 +856,7 @@ fn build_frame(ui: Option<Res<UiState>>, mut frame: ResMut<UiFrame>, mut list: L
     frame.vertices.extend_from_slice(&list.vertices);
     for b in &list.batches {
         let img = ui.images.images.get(b.texture.0 as usize).unwrap_or(&ui.images.images[0]);
-        frame.batches.push((img.id(), b.blend, b.program, b.range.clone()));
+        frame.batches.push((img.id(), b.blend, b.program, b.range.clone(), b.scissor));
     }
     frame.white = ui.images.images[0].id();
     frame.grid = ui.lib.texture(mgrr_ui::package::GRID_TEXTURE).and_then(|t| ui.images.images.get(t.0 as usize)).map(|h| h.id());

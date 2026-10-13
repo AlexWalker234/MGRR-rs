@@ -712,6 +712,48 @@ fn sphere_triangle_toi(c: Vec3, r: f32, delta: Vec3, t: &Tri) -> Option<(f32, Ve
     best.filter(|b| b.2.dot(delta) < -eps)
 }
 
+/// The collision files a room loads (`ScrRoomWork` `0x00935B70`, from the
+/// room load `0x00C149A0` → `0x00936100`): the first member whose name holds
+/// `_colLink.bxm` (`0x00DE4550`); for each of its root's first 16 children
+/// (`<Group>`), the first child's value (`<Unique>`, `0x00E06930` →
+/// `atoi`) is n, and the room loads the n-th member whose name holds
+/// `_col.hkx` (`0x00DE4130`). Files no group names are never loaded (R-00:
+/// `ra1a_2_col.hkx`, a 42 m block filling the way into the city after
+/// RAY's first half, and `ra1b_2_col.hkx`); a room without the link file
+/// loads none.
+///
+/// Original: 0x00935B70
+pub fn linked_collision<'d>(dat: &'d Dat) -> Vec<&'d mgrr_formats::dat::DatEntry> {
+    let Some(link) = dat.entries.iter().find(|e| e.name.contains("_colLink.bxm")).and_then(|e| dat.bytes(e)) else { return Vec::new() };
+    let Ok(bxm) = mgrr_formats::bxm::Bxm::parse(link) else { return Vec::new() };
+    let cols: Vec<&mgrr_formats::dat::DatEntry> = dat.entries.iter().filter(|e| e.name.contains("_col.hkx")).collect();
+    let mut out: Vec<&mgrr_formats::dat::DatEntry> = Vec::new();
+    for group in bxm.root.children.iter().take(16) {
+        let Some(u) = group.children.first() else { continue };
+        if let Some(e) = usize::try_from(atoi(u.text())).ok().and_then(|n| cols.get(n)) {
+            out.push(e);
+        }
+    }
+    out
+}
+
+/// C `atoi`: leading blanks, a sign, then digits (0 without digits).
+fn atoi(s: &str) -> i64 {
+    let t = s.trim_start();
+    let (neg, rest) = match t.as_bytes().first() {
+        Some(b'-') => (true, &t[1..]),
+        Some(b'+') => (false, &t[1..]),
+        _ => (false, t),
+    };
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let v: i64 = digits.parse().unwrap_or(0);
+    if neg {
+        -v
+    } else {
+        v
+    }
+}
+
 /// Loads the collision of the stage's rooms and placed objects.
 pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects: &[(String, Mat4)]) -> CollisionWorld {
     let mut world = CollisionWorld::default();
@@ -720,7 +762,7 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         let path = format!("{}/{room}.dat", desc.stage_dir);
         let Ok(bytes) = vfs.read(&path) else { continue };
         let Ok(dat) = Dat::parse(&bytes) else { continue };
-        for e in dat.entries.iter().filter(|e| e.name.ends_with("_col.hkx")) {
+        for e in linked_collision(&dat) {
             match world.add_hkx(dat.bytes(e).unwrap_or(&[]), Mat4::IDENTITY, &format!("{path}/{}", e.name), None) {
                 Ok(n) => debug!("collision {path}/{}: {n} triangles", e.name),
                 Err(err) => warn!("collision {path}/{}: {err:#}", e.name),
