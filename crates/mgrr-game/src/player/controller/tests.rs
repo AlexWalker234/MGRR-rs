@@ -459,3 +459,75 @@ fn run_button_before_jump_enters_the_run() {
     assert_ne!(c.act, Act::Jump);
     assert_eq!(c.jump_buffer, 0);
 }
+
+/// A strong press in the ninja run (run button held, stick pushed) is action
+/// `0x7A`: unit `0x4B` (`0x00B9D430`), not the ordinary strong chain; without
+/// the run button it is the chain's `0x51`. The motion ends in Idle / the run.
+#[test]
+#[ignore]
+fn ninja_run_strong_is_action_7a() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, -20.0), 0.0);
+    let run = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..120 {
+        c.tick(&run, 0.0, &w);
+    }
+    assert_eq!(c.act, Act::NinjaRun);
+    let strong = PadState { held: action::NINJA_RUN | action::STRONG_ATTACK, pressed: action::STRONG_ATTACK, ..run };
+    c.tick(&strong, 0.0, &w);
+    assert_eq!(c.act, Act::FreeStrong { second: false });
+    let unit = c.lib.map.get(0x4B).unwrap().motion.clone();
+    assert!(c.player.is(&unit), "{:?} vs {unit}", c.player.name());
+    assert!(!c.drawn && c.strong_buffer == 0);
+    let mut ticks = 1;
+    let mut seen = Vec::new();
+    while matches!(c.act, Act::FreeStrong { .. }) && ticks < 400 {
+        let (f0, _) = c.player.flags();
+        let atk = c.player.cur.as_ref().map_or(0, |t| t.seq.attacks.iter().filter(|a| a.no > 0).count());
+        if seen.last().is_none_or(|s: &(u32, usize)| s.0 != f0) {
+            seen.push((f0, atk));
+        }
+        c.tick(&run, 0.0, &w);
+        ticks += 1;
+    }
+    println!("0x7A: {ticks} ticks, flag0 windows {seen:x?}, ended in {:?}", c.act);
+    assert!(ticks < 400 && matches!(c.act, Act::NinjaRun | Act::Idle | Act::Walk | Act::Run), "{:?}", c.act);
+    // Without the run button: the ordinary chain.
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, -20.0), 0.0);
+    let idle = PadState::default();
+    for _ in 0..30 {
+        c.tick(&idle, 0.0, &w);
+    }
+    let strong = PadState { held: action::STRONG_ATTACK, pressed: action::STRONG_ATTACK, ..idle };
+    c.tick(&strong, 0.0, &w);
+    assert!(matches!(c.act, Act::Attack { chain: Chain::Strong, .. }), "{:?}", c.act);
+}
+
+/// After a landed blow of `0x7A`, a light or strong press in the motion's
+/// flag-11 window starts `0x79` (unit `0x2A9`, blade drawn; `0x00C0B9F0`).
+#[test]
+#[ignore]
+fn free_strong_follows_up_after_a_hit() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, -20.0), 0.0);
+    let run = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..120 {
+        c.tick(&run, 0.0, &w);
+    }
+    let strong = PadState { held: action::NINJA_RUN | action::STRONG_ATTACK, pressed: action::STRONG_ATTACK, ..run };
+    c.tick(&strong, 0.0, &w);
+    assert_eq!(c.act, Act::FreeStrong { second: false });
+    let mut second = false;
+    for _ in 0..120 {
+        if c.player.flags().0 & (1 << 11) != 0 {
+            c.attack_hit = true;
+            c.tick(&strong, 0.0, &w);
+            second = c.act == (Act::FreeStrong { second: true });
+            break;
+        }
+        c.tick(&run, 0.0, &w);
+    }
+    assert!(second, "{:?}", c.act);
+    let unit = c.lib.map.get(0x2A9).unwrap().motion.clone();
+    assert!(c.player.is(&unit) && c.drawn);
+}

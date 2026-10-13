@@ -74,6 +74,26 @@ impl Controller {
         if self.jump_buffer > 0 && (in_free_run || !(self.moving(pad) && pad.held(action::NINJA_RUN))) {
             return Some(Act::Jump);
         }
+        // The free-run input's strong press (`0x00C07A90`) comes before the
+        // chooser.
+        if in_free_run && self.free_strong_wanted(pad) {
+            return Some(Act::FreeStrong { second: false });
+        }
+        if let Some(a) = self.attack_choice(pad) {
+            return Some(a);
+        }
+        if self.moving(pad) {
+            if pad.held(action::NINJA_RUN) {
+                return Some(Act::NinjaRun);
+            }
+            return Some(if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
+        }
+        None
+    }
+
+    /// The attack part of the chooser `0x00C070A0` (Sam's duel, the skill
+    /// attacks, light, strong), from the buffered presses.
+    pub(super) fn attack_choice(&self, pad: &PadState) -> Option<Act> {
         if self.duel && (self.light_buffer > 0 || self.strong_buffer > 0) {
             // `0x00C070A0` under `DAT_01BEA090 & 0x10`: a strong or light
             // press is `0x7B` (the parry is tested before the chooser).
@@ -93,12 +113,6 @@ impl Controller {
         }
         if self.strong_buffer > 0 {
             return Some(Act::Attack { chain: Chain::Strong, step: 0 });
-        }
-        if self.moving(pad) {
-            if pad.held(action::NINJA_RUN) {
-                return Some(Act::NinjaRun);
-            }
-            return Some(if self.run_allowed() && pad.stick_len2() > RUN_THRESHOLD * RUN_THRESHOLD { Act::Run } else { Act::Walk });
         }
         None
     }

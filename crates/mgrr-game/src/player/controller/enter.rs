@@ -405,6 +405,7 @@ impl Controller {
                 let (chain, unit, fade) = self.resolve_attack(chain, step as u32);
                 self.begin_attack(chain, unit, fade, pad, cam_yaw);
             }
+            Act::FreeStrong { second } => self.begin_free_strong(second),
             Act::Guard => {
                 self.drawn = true;
                 self.light_buffer = 0;

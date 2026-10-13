@@ -54,6 +54,7 @@ mod blade_mode;
 mod air;
 mod parkour;
 mod tower;
+mod freestrong;
 pub mod sam_struggle;
 mod tick;
 mod jump;
@@ -355,6 +356,10 @@ pub enum Act {
     Stop,
     NinjaRun,
     NinjaStop,
+    /// The free-run strong attack: `Pl0000` action `0x7A` (`second` false,
+    /// unit `0x4B`) and its follow-up `0x79` (`second`, unit `0x2A9`);
+    /// `controller/freestrong.rs`.
+    FreeStrong { second: bool },
     Jump,
     Fall { ninja: bool },
     Land,
@@ -425,6 +430,7 @@ impl Act {
             Act::Stop => "Stop",
             Act::NinjaRun => "NinjaRun",
             Act::NinjaStop => "NinjaStop",
+            Act::FreeStrong { .. } => "FreeStrong",
             Act::Jump => "Jump",
             Act::Fall { .. } => "Fall",
             Act::Land => "Land",

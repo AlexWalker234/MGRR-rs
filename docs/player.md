@@ -306,6 +306,22 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   `0x4E` `3F62` at it, `0x4F` `3F66` during the gear-up; from the base motion's
   frame + 1). Ours plays the slash as `MotionPlayer::overlay` (faded out over its
   last 6 frames, *inferred*) and the others as `MotionPlayer::aux` layers.
+* **Free-run strong `0x7A`** (`Act::FreeStrong`, `controller/freestrong.rs`; execute
+  `0x00B9D430`, input `0x00C0B9F0`): the free-run input `0x00C07A90` enters it on a strong
+  press with the run button held and the stick pushed (`+0x40CC`), after the jump press, before
+  the light slash; the press is consumed. Without the run button the strong is the ordinary
+  chain (`0x51`). Phase 0: unit `0x4B` (`7500`, blend 4 frames), attack target, snap to it,
+  attack reset (leaves the free run), `+0xB74` = 1 (blade sheathed). In the `Flag0` bit-5 window it
+  turns toward the target in front of the stick (0.3, 0.01 deg, 16 deg) or the stick past 300
+  (0.3, 0.1 deg, 16 deg). Hits come from the unit's `AttackTrack`s like every attack. Input:
+  parry (flag 31 clear); after a landed blow (`+0x27D0` bit 0) a light or strong press in
+  flag 11 -> `0x79` (unit `0x2A9`, blade drawn, same turn / cancels, its input `0x00C0B820` tests
+  Blade Mode first); Blade Mode (gate: flag 23, flag 1 or hit stop) outside flag 11; the chooser
+  in flag 1; jump in flag 28; run button pressed + stick in flag 17 -> free run; at flag 0 the
+  chooser / free run / walk / run; the motion's end -> idle chooser (back to the run when held).
+  Radar zoom: `ui` leads on `FreeStrong` too. Not ported: the Zangeki jump of flag 11 + Blade
+  Mode (`0x00B7DF20(0x2AA)`, `0x00B89C20(0x79, ..)`), game mode 5 (`0x00B80980`), vtable
+  `+0x314` / `+0xEE8` / `+0x11A4` / `+0xB78` side writes, sound bits `0x00B94790`.
 * **Sheathe** — the exe's whole rule (Alex's report, settled from the exe): the
   blade is sheathed **only** by the ninja run (and by phase starts / scripted
   actions: the phase-start setter `0x00B94810` from `0x00D5E1A0`, the message

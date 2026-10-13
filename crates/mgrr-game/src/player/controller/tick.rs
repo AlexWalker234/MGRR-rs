@@ -360,6 +360,10 @@ impl Controller {
                 }
                 if self.jump_buffer > 0 {
                     self.enter(Act::Jump, pad, cam_yaw);
+                } else if self.free_strong_wanted(pad) {
+                    // `0x00C07A90`: a strong press with the run button held
+                    // and the stick pushed is action `0x7A`.
+                    self.enter(Act::FreeStrong { second: false }, pad, cam_yaw);
                 } else if self.strong_buffer > 0 {
                     self.enter(Act::Attack { chain: Chain::Strong, step: 0 }, pad, cam_yaw);
                 } else if leave {
@@ -1198,6 +1202,7 @@ impl Controller {
                 }
                 self.steer_air(dir, pad, ninja, &k, target_yaw);
             }
+            Act::FreeStrong { second } => self.free_strong_tick(second, pad, cam_yaw, target_yaw),
             Act::Attack { chain, .. } => {
                 let (f0, _) = self.player.flags();
                 let (w1, w25) = (f0 & flag0::COMBO != 0, f0 & FLAG_SPECIAL != 0);
