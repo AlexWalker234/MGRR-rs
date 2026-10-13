@@ -292,7 +292,8 @@ pub fn gain(e: &mut Energy, p: &EnergyParams, amount: f32, in_blade_mode: bool) 
 /// result word has bit 0 and none of `0xC0202`, while Raiden's `vtable +0x348`
 /// (`0x00B7CDB0`, `vitals::can_take_damage`),
 /// the record's `+0x8C` without `0x10100000`, and the victim's `vtable
-/// +0x23C` (`Em0010`: `0x004ED8F0`, 1) → `0x00BDA230(5)`: × `vtable +0x3A8`
+/// +0x23C` (`0x004ED8F0`, 1: inherited by `Em0010` / `Em0020` / `Em0030` /
+/// `Em0200` / `Em020a`; the handle at the record's `+0x120`) → `0x00BDA230(5)`: × `vtable +0x3A8`
 /// (`0x00B8DCC0`) for records with `+0x8C` bit 3, else × `vtable +0x3AC`
 /// (`0x00B8DD50`) (mode 5's unscaled branch is not in the port).
 /// Original: 0x00BDA230 (Pl0000_hitEnergy)

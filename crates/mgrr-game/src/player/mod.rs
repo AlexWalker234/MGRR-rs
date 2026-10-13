@@ -26,6 +26,7 @@ pub mod energy;
 pub mod et000d;
 pub mod freerun;
 pub mod fx;
+pub mod glow;
 pub mod motion;
 pub mod physics;
 pub mod spine_aim;

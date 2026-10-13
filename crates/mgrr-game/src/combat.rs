@@ -508,21 +508,33 @@ pub fn resolve(
             d.x.atan2(d.z)
         };
         if let Some(r) = brain.ray_mut() {
-            // RAY: by the part hit (`0x00AFC7E0`).
+            // RAY: by the part hit (`0x00AFC7E0`; the roof's `Em020a`:
+            // `0x0054F6A0`). A blow past its gates is relayed to Raiden with
+            // the result word 1 (`vtable +0x198` = `0x00A8CDE0` → Raiden's
+            // `+0x1A4` = `0x00BDA310`), so it gives energy like the others.
+            let relayed = r.relays_hit();
             for s in r.take_hit(damage, &part) {
                 queue.post(s, enemy.object, now);
+            }
+            if relayed {
+                let in_blade = ctl.blade.is_some();
+                let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
+                if let Some(x) = crate::player::energy::hit_energy(1, hit.f8c, raiden_ok, true, &ctl.energy_params) {
+                    let p = ctl.energy_params;
+                    crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);
+                }
             }
         } else {
             // `0x00BDA310`'s `+0x27D0`: the victim's result word.
             let energy = ctl.energy.prologue || ctl.energy.total() > 0.0;
             let reply = brain.raiden_hit(&hit, dir, heavy, bone, energy);
             // `0x00BDA310`'s energy (`player::energy::hit_energy`): the
-            // victim's `vtable +0x23C` is traced for `Em0010` only (1,
-            // `0x004ED8F0`); the other classes give none here (*not traced*).
+            // victim's `vtable +0x23C` is `0x004ED8F0` (1) for every R-00
+            // class (`Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`).
             if let Some(word) = reply.word {
                 let in_blade = ctl.blade.is_some();
                 let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
-                let victim_ok = enemy.class == Class::Soldier;
+                let victim_ok = true;
                 if let Some(x) = crate::player::energy::hit_energy(word, hit.f8c, raiden_ok, victim_ok, &ctl.energy_params) {
                     let p = ctl.energy_params;
                     crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);

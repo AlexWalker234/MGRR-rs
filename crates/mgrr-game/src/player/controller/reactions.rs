@@ -1,5 +1,10 @@
 use super::*;
 
+/// `0x00BC34F0`: effect `0x82` at Raiden (`0x004039A0(0x82)` →
+/// `0x00A8C930`), the hit he takes.
+/// Original: 0x00BC34F0 (Pl0000_hitEffect)
+pub const HIT_EFFECT: u32 = 0x82;
+
 impl Controller {
     /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
     /// parried in the stance's window, else damage and a hit reaction.
@@ -37,6 +42,12 @@ impl Controller {
             }
             sounds.push((0.0, "core_se_grd_sword".into()));
             return (if perfect { HitResult::PerfectParry } else { HitResult::Parried }, sounds);
+        }
+        // `0x00C04430` after relaying the hit (`vtable +0x198`, word 1):
+        // effect `0x82` at Raiden (`0x00BC34F0`) unless the record's `+0x8C`
+        // has `0x10000000` (`0x400000` ends the handler there: not ported).
+        if spec.f8c & (0x40_0000 | 0x1000_0000) == 0 {
+            self.fx.push(FxEvent { est: HIT_EFFECT, at: FxAt::Root });
         }
         // The damage handler (`0x00C04430`, `player::damage`): hit points
         // (`vtable +0x30C`), then the reaction from the hit level.
@@ -407,6 +418,14 @@ impl Controller {
         self.slow.start(180.0, 1.0, 0.01, false, 0.1);
         out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
+    }
+
+    /// Effect `id` at Raiden (`Pl0000` slot 247 `0x00BC33F0`; slot 248
+    /// `0x00BC3470` adds a colour, `0x00DFFB20`, not carried by `FxEvent`):
+    /// registered on his model (`+0x4F0`) and the handle's, kind `0x10010`.
+    /// Original: 0x00BC33F0, 0x00BC3470 (effect at Raiden)
+    pub fn effect_at_raiden(&mut self, id: u32) {
+        self.fx.push(FxEvent { est: id, at: FxAt::Root });
     }
 
     /// A round deflected in the ninja run (`0x00BC4200`): `+0x2BFC` = 30,

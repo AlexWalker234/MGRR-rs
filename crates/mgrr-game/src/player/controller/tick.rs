@@ -113,6 +113,12 @@ impl Controller {
         if self.deflect_hit > 0.0 {
             self.deflect_hit -= dt * FRAMES_PER_SECOND;
         }
+        // `0x00BC44D0` (slot 245, the same pre-update): the slash's deflect
+        // window.
+        self.cut_deflect_tick(dt * FRAMES_PER_SECOND);
+        // `0x00BE8330` (`+0x910` frames): the regen delay / clock and the
+        // gauge state (`player::energy`; the state has no consumer yet).
+        let _ = self.energy_clock.tick(&mut self.energy, &self.energy_params, dt * FRAMES_PER_SECOND);
         // `0x00ABB300`: the jump's forced-rise timer `+0x2C5C` runs down
         // while it is >= 0.
         if self.jump_force >= 0.0 {
