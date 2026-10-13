@@ -523,6 +523,48 @@ impl CollisionWorld {
         }
     }
 
+    /// The load-time switches of one room collision file (its bodies from
+    /// `first` on): the first body whose name holds `bar_` and every body
+    /// holding `_BA` / `_ba` followed by a digit go to filter layer 31 (no
+    /// collision; `0x00916370`). The battle-area barriers come back with a
+    /// trigger's `BattleAreaOn` (0x92) through the script call `0x009357C0`.
+    /// Returns how many were switched off.
+    ///
+    /// Original: 0x00935480
+    pub fn room_col_toggles(&mut self, first: usize) -> usize {
+        self.disabled.resize(self.bodies.len(), false);
+        let mut n = self.toggle_by_name(first, false, "bar_", true, false);
+        n += self.toggle_by_name(first, false, "_BA", false, true);
+        n += self.toggle_by_name(first, false, "_ba", false, true);
+        n
+    }
+
+    /// Switches the bodies from `first` on whose name holds `pattern` (with a
+    /// digit right after it when `digit`) on or off, in body order, stopping
+    /// after the first match when `first_only`; how many matched.
+    ///
+    /// Original: 0x008ED540 (matchers `0x00916410` strstr, `0x00912B70`
+    /// strstr + following digit; off `0x00916370`, on `0x0091A8B0`)
+    pub fn toggle_by_name(&mut self, first: usize, enable: bool, pattern: &str, first_only: bool, digit: bool) -> usize {
+        let mut n = 0;
+        for i in first..self.bodies.len() {
+            let name = self.bodies[i].name.as_str();
+            // 0x00912B70 checks the character after strstr's first hit only.
+            let hit = match name.find(pattern) {
+                Some(at) => !digit || name.as_bytes().get(at + pattern.len()).is_some_and(u8::is_ascii_digit),
+                None => false,
+            };
+            if hit {
+                self.disabled[i] = !enable;
+                n += 1;
+                if first_only {
+                    break;
+                }
+            }
+        }
+        n
+    }
+
     /// Whether body `body` is switched off.
     pub fn body_disabled(&self, body: u32) -> bool {
         self.disabled.get(body as usize).copied().unwrap_or(false)
@@ -770,9 +812,15 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         let Ok(bytes) = vfs.read(&path) else { continue };
         let Ok(dat) = Dat::parse(&bytes) else { continue };
         for e in linked_collision(&dat) {
+            let first = world.bodies.len();
             match world.add_hkx(dat.bytes(e).unwrap_or(&[]), Mat4::IDENTITY, &format!("{path}/{}", e.name), None) {
                 Ok(n) => debug!("collision {path}/{}: {n} triangles", e.name),
                 Err(err) => warn!("collision {path}/{}: {err:#}", e.name),
+            }
+            let off = world.room_col_toggles(first);
+            if off > 0 {
+                let names: Vec<&str> = (first..world.bodies.len()).filter(|&i| world.disabled[i]).map(|i| world.bodies[i].name.as_str()).collect();
+                info!("collision {path}/{}: {off} bodies switched off at load: {names:?}", e.name);
             }
         }
     }
@@ -795,12 +843,6 @@ pub fn load_stage_collision(vfs: &GameVfs, desc: &mgrr_stage::StageDesc, objects
         }
     }
     world.build();
-    // The battle areas' barriers stand only while a trigger's
-    // `BattleAreaOn` (0x92) holds them (`BattleAreaOff` 0x93 drops them).
-    let bars = world.set_bodies(CollisionWorld::barrier, false);
-    if bars > 0 {
-        info!("collision: {bars} battle-area barrier bodies held off until BattleAreaOn");
-    }
     info!(
         "collision: {} triangles from {} bodies ({} placed objects) in {:.2} s",
         world.tris.len(),

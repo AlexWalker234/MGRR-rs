@@ -1255,7 +1255,7 @@
 0x008ED3B0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED460	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED474	documented	Engine: Physics wrappers
-0x008ED540	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x008ED540	translated	Stage collision: room col load toggles
 0x008ED640	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008ED654	documented	Engine: Physics wrappers
 0x008ED750	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -1616,7 +1616,7 @@
 0x00912930	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x009129A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00912B40	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
-0x00912B70	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
+0x00912B70	translated	Stage collision: room col load toggles
 0x00912BF0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00912C40	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00912D80	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
@@ -1670,7 +1670,7 @@
 0x00916360	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x00916370	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
 0x009163A0	replaced	Physics glue 3: the Havok ray-cast manager's works and the rigid body wrapper (0x00907640..0x009163A0)
-0x00916410	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
+0x00916410	translated	Stage collision: room col load toggles
 0x00916440	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00916460	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00916480	replaced	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -1911,6 +1911,8 @@
 0x00932F40	documented	Blade engine: Other functions in these ranges
 0x009330F0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x009335E0	documented	Blade engine: Other functions in these ranges
+0x00935480	translated	Stage collision: room col load toggles
+0x009357C0	documented	Stage collision: room col load toggles
 0x00935B70	translated	Collision: room colLink loader
 0x009360C0	documented	Blade engine: Game control flags
 0x00936750	documented	Blade engine: Game control flags
