@@ -16,10 +16,14 @@
 //! drawn and in the sheath (`pl0103` bone `0x700`) otherwise. See
 //! `docs/player.md`.
 
+pub mod arc_path;
 pub mod blade;
 pub mod combo;
 pub mod controller;
 pub mod damage;
+pub mod effect_zones;
+pub mod energy;
+pub mod et000d;
 pub mod freerun;
 pub mod fx;
 pub mod motion;
@@ -119,6 +123,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             .and_then(|d| d.get("pl0010_battleParameter.bin").map(|b| b.to_vec()))
             .and_then(|b| mgrr_formats::battle_param::BattleParams::parse(&b).ok());
         let params = table.as_ref().map(|t| blade::BladeParams::from_table(t, 1)).unwrap_or_default();
+        let energy_params = table.as_ref().map(|t| energy::EnergyParams::from_table(t, cli.difficulty_index())).unwrap_or_default();
         if let Some(t) = table {
             commands.insert_resource(PlayerParams(std::sync::Arc::new(t)));
         }
@@ -131,8 +136,11 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             _ => loadout.category == 1,
         };
         c.blade_params = params;
+        // `Et000d`'s Zangeki-jump motion (the free-run strong's event 8).
+        c.et000d_jump = et000d::EtMotion::load(vfs, et000d::JUMP_MOTION).map(std::sync::Arc::new);
         c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
+        c.energy_params = energy_params;
         // `DAT_01BEA090` bit 31 (player category 1) for the motions.
         c.prologue = loadout.category == 1;
         info!("blade mode: {} rules, params {params:?}", if prologue { "prologue" } else { "fuel cell" });

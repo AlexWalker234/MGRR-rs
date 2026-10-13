@@ -300,11 +300,10 @@ pub struct Hop {
     pub speed: f32,
 }
 
-/// The hop's curve (`0x00BC6E00`): the middle raised `min(d / 3, 2)` m.
+/// The hop's curve (`0x00BC6E00`, `player::arc_path`): the apex
+/// `min(d / 3, 2)` m over the higher end.
 pub fn hop_point(from: Vec3, to: Vec3, p: f32) -> Vec3 {
-    let d = from.distance(to);
-    let mid = (from + to) * 0.5 + Vec3::Y * (d / 3.0).min(2.0);
-    from * (1.0 - p) * (1.0 - p) + mid * 2.0 * p * (1.0 - p) + to * p * p
+    crate::player::arc_path::arc_point(&crate::player::arc_path::arc_points(from, to), p)
 }
 
 /// The hop's speed factor `clamp(1 − (d − 5)·0.02, 0.7, 1.1)` (`k` *inferred*).
@@ -341,8 +340,8 @@ mod tests {
         let b = Vec3::new(9.0, 0.0, 0.0);
         assert!(hop_point(a, b, 0.0).distance(a) < 1e-5);
         assert!(hop_point(a, b, 1.0).distance(b) < 1e-5);
-        // The middle is raised half the control height (2 m → 1 m).
-        assert!((hop_point(a, b, 0.5).y - 1.0).abs() < 1e-5);
+        // The apex: 2 m over the ends.
+        assert!((hop_point(a, b, 0.5).y - 2.0).abs() < 1e-5);
         assert_eq!(hop_speed(5.0), 1.0);
         assert_eq!(hop_speed(40.0), 0.7);
     }
