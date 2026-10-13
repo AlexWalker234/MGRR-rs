@@ -995,11 +995,11 @@ fn spawn_enemy(
             Transform::IDENTITY,
             if visible { Visibility::Inherited } else { Visibility::Hidden },
             ChildOf(root),
-            bevy::camera::visibility::NoFrustumCulling,
         ));
         if d.skinned {
             e.insert(skin.clone());
         }
+        crate::render::cull_draw(&mut e, d, Some(&skin));
         draws.push((e.id(), name, d.visible));
     }
     // Linked part models (Sam: hair, scabbard, blade, face, mask), as the
@@ -1021,9 +1021,9 @@ fn spawn_enemy(
         let pjoints: Vec<Entity> = (0..=pwmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
         if skinned {
             let pskin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(pwmb))), joints: pjoints.clone() };
-            crate::render::spawn_model_draws(commands, holder, &pmodel, Some(&pskin), true);
+            crate::render::spawn_model_draws(commands, holder, &pmodel, Some(&pskin));
         } else {
-            crate::render::spawn_model_draws(commands, holder, &pmodel, None, true);
+            crate::render::spawn_model_draws(commands, holder, &pmodel, None);
         }
         part_states.0.push(crate::player::PartState { name: pname.clone(), part, joints: pjoints, holder, world: Vec::new(), sheath_root: None });
     }
@@ -1049,7 +1049,7 @@ fn spawn_enemy(
                 Name::new(format!("{} of #{index}", w.name)),
             ))
             .id();
-        crate::render::spawn_model_draws(commands, e, &wmodel, None, true);
+        crate::render::spawn_model_draws(commands, e, &wmodel, None);
         let fixed = matches!(brain, Brain::Gekko(_));
         mounts.push(Mount {
             entity: e,

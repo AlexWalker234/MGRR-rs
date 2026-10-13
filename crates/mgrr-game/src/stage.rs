@@ -210,7 +210,7 @@ pub fn spawn_stage(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, id:
         let e = commands
             .spawn((Transform::from_matrix(inst.transform), Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(model.name.clone())))
             .id();
-        spawn_model_draws(commands, e, model, None, false);
+        spawn_model_draws(commands, e, model, None);
         let sm = &stage.models[inst.model];
         if sm.kind == mgrr_stage::ModelKind::Object {
             object_instances.push(ObjectInstance { id: sm.name.clone(), transform: inst.transform, entity: e });
@@ -293,7 +293,7 @@ pub fn spawn_water(commands: &mut Commands, up: &mut Uploads, effects: &EffectLi
             info!("water model {name}: {} triangles", gm.triangles());
             water.extend(gm.materials.iter().cloned());
             let e = commands.spawn((Transform::IDENTITY, Visibility::Hidden, StageEntity, DespawnOnExit(AppState::InGame), Name::new(name))).id();
-            spawn_model_draws(commands, e, &gm, None, false);
+            spawn_model_draws(commands, e, &gm, None);
             entities.push((pack_index, m.id as u16, e));
         }
     }

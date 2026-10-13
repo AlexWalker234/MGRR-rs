@@ -96,3 +96,29 @@ Measured on a busy PC (other agents building), windowed 1600x900, release:
   never exits (kill it by PID).
 * Not optimised yet: skinned draws could be culled by a per-draw bounding box instead of
   `NoFrustumCulling`, which would cut the instance writing (output must stay identical).
+
+### 2026-10-12 (perf pass 2, `r00-perf`: skinned culling)
+
+* Skinned draws are frustum-culled now. Each skinned batch mesh carries Bevy's per-joint
+  bounds (`generate_skinned_mesh_bounds`: the box of the bind-pose vertices weighted to
+  each joint), the draw gets `DynamicSkinnedMeshBounds` (box of the posed joints, refreshed
+  every frame, `sync_joints` ordered before `CalculateBounds`) plus a margin of 10 % + 0.25 m
+  (`render::enlarge_skin_bounds`). The blanket `NoFrustumCulling` of characters, bosses,
+  weapons and parts is gone (`render::cull_draw`); only a skinned draw without joint bounds
+  keeps it. RAY's fight: `NoFrustumCulling` 935 -> 3; 718 skin-bounds draws, ~260 seen by
+  a view in an idle moment. Headless captures (pa15 RAY at 8 s, pa10 at 6 s, pa50 Sam at
+  6 s, 1280x720) are pixel-identical before / after (`PIL.ImageChops`, bbox None).
+* Method: the Chrome trace of the 17:00 build vs this one, same input script
+  (`re/playtest/before/perf_ray.input`, 28 s, `tools/playtest/trace_top.py` aggregates the
+  2-3 GB file in a stream): render world per frame 27.5 -> 26.1 ms; `write_binned_instance_buffers`
+  7.07 -> 6.55 ms; `prepare_preprocess_bind_groups` 5.88 -> 5.35 ms; `render_system` 10.4 ->
+  10.3 ms (GPU wait, `submit_pending_command_buffers` 6.7 -> 6.6). Windowed playtest (same
+  script, other agents building): frame p50 19.4 -> 19.6 ms, so within noise. The cost left is
+  the per-item work for the colour draws and the cascade / Z-map twins (about 3 000 items a
+  frame: every shadow view's frustum covers the arena); merging twins is not done.
+* The 739 ms `menus_tick` stall of the first menu could not be reproduced: `PauseMenu::open`
+  / `GameOverMenu::open` take 0.0 ms and a trace around a pause shows no span over 33 ms.
+  The only long frames of a run are the first ones of a stage (about 500 + 225 ms: surface
+  creation, `prepare_view_upscaling_pipelines`, first mesh / texture upload,
+  `allocate_and_free_meshes`), which `playtest.rs` now logs (`slow frame: N ms`, over 150 ms).
+

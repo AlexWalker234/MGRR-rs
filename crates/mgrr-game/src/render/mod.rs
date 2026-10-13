@@ -102,7 +102,13 @@ impl Plugin for GameRenderPlugin {
         app.insert_resource(status.clone())
             .init_resource::<SceneBackground>()
             .add_plugins(ExtractResourcePlugin::<SceneBackground>::default())
-            .add_systems(Startup, init_texture_cache);
+            .add_systems(Startup, init_texture_cache)
+            .add_systems(
+                PostUpdate,
+                enlarge_skin_bounds
+                    .after(bevy::camera::visibility::VisibilitySystems::CalculateBounds)
+                    .before(bevy::camera::visibility::VisibilitySystems::CheckVisibility),
+            );
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else { return };
         render_app
             .insert_resource(status)
@@ -224,15 +230,42 @@ pub fn packed_layout(step: VertexStepMode, formats: impl IntoIterator<Item = Ver
     VertexBufferLayout::from_vertex_formats(step, formats)
 }
 
+/// Frustum culling of one model draw. A skinned draw is culled by the box of
+/// its posed joints (Bevy's `DynamicSkinnedMeshBounds`, from the per-joint
+/// bounds of its bind-pose vertices, refreshed every frame and enlarged by
+/// [`SKIN_BOUNDS_MARGIN`]); a skinned draw without joint bounds is never
+/// culled. Unskinned draws use their mesh's box under the entity's transform.
+/// DEVIATION (performance only): the D3D9 game has no culling of this kind.
+pub fn cull_draw(e: &mut EntityCommands, d: &model::ModelDraw, skin: Option<&bevy::mesh::skinning::SkinnedMesh>) {
+    if d.skinned && skin.is_some() {
+        if d.skin_bounds {
+            e.insert(bevy::camera::visibility::DynamicSkinnedMeshBounds);
+        } else {
+            e.insert(bevy::camera::visibility::NoFrustumCulling);
+        }
+    }
+}
+
+/// Metres added to each side of a skinned draw's joint box, plus a tenth of
+/// its size (animation reaches vertex shaders could add on top of the joints).
+const SKIN_BOUNDS_MARGIN: f32 = 0.25;
+
+/// Enlarges the boxes `DynamicSkinnedMeshBounds` just refreshed.
+fn enlarge_skin_bounds(mut boxes: Query<&mut bevy::camera::primitives::Aabb, (With<bevy::camera::visibility::DynamicSkinnedMeshBounds>, Changed<bevy::camera::primitives::Aabb>)>) {
+    for mut a in &mut boxes {
+        let pad = a.half_extents * 0.1 + bevy::math::Vec3A::splat(SKIN_BOUNDS_MARGIN);
+        a.half_extents += pad;
+    }
+}
+
 /// Draws a material for every model draw of `model` under `parent`.
 pub fn spawn_model_draws(
     commands: &mut Commands,
     parent: Entity,
     model: &model::GameModel,
     skin: Option<&bevy::mesh::skinning::SkinnedMesh>,
-    no_culling: bool,
 ) {
-    spawn_model_draws_on(commands, parent, model, skin, no_culling, bevy::camera::visibility::RenderLayers::default());
+    spawn_model_draws_on(commands, parent, model, skin, bevy::camera::visibility::RenderLayers::default());
 }
 
 /// `spawn_model_draws` on render layers `layers` (the radio face camera
@@ -242,7 +275,6 @@ pub fn spawn_model_draws_on(
     parent: Entity,
     model: &model::GameModel,
     skin: Option<&bevy::mesh::skinning::SkinnedMesh>,
-    no_culling: bool,
     layers: bevy::camera::visibility::RenderLayers,
 ) {
     let default_layers = layers == bevy::camera::visibility::RenderLayers::default();
@@ -260,9 +292,7 @@ pub fn spawn_model_draws_on(
         if let (true, Some(s)) = (d.skinned, skin) {
             e.insert(s.clone());
         }
-        if no_culling || d.skinned {
-            e.insert(bevy::camera::visibility::NoFrustumCulling);
-        }
+        cull_draw(&mut e, d, skin);
         if !default_layers {
             e.insert(layers.clone());
             continue;
@@ -284,9 +314,7 @@ pub fn spawn_model_draws_on(
             // Culled by the shadow / Z-map cameras like the draw by the game
             // camera (each twin times each view was most of the render
             // world's time on the larger stages: RAY's fight at 25 fps).
-            if no_culling || d.skinned {
-                t.insert(bevy::camera::visibility::NoFrustumCulling);
-            }
+            cull_draw(&mut t, d, skin);
             if let (true, Some(s)) = (d.skinned, skin) {
                 t.insert(s.clone());
             }

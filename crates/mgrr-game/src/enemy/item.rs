@@ -830,7 +830,7 @@ pub fn spawn_viscera(commands: &mut Commands, assets: &ItemAssets, drops: &mut I
     v.rot = rot;
     let tf = Transform::from_translation(pos).with_rotation(rot);
     let e = commands.spawn((v, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new(item.disp_name.clone()))).id();
-    crate::render::spawn_model_draws(commands, e, &m.model, None, true);
+    crate::render::spawn_model_draws(commands, e, &m.model, None);
     if let (Some(fx), Some(pack)) = (fx, m.pack) {
         fx.spawn_owned(pack, 5, Mat4::from_translation(pos), Some(crate::fx::owner_of(e)));
     }

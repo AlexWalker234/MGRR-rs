@@ -128,7 +128,7 @@ pub fn run() -> Result<()> {
     // `MGRR_RENDER_DIAG=1`: per-pass CPU / GPU times in the log (profiling).
     if std::env::var_os("MGRR_RENDER_DIAG").is_some() {
         app.add_plugins((bevy::render::diagnostic::RenderDiagnosticsPlugin, bevy::diagnostic::LogDiagnosticsPlugin::default()));
-        app.add_systems(Update, |meshes: Query<(&InheritedVisibility, &ViewVisibility, Has<bevy::camera::visibility::NoFrustumCulling>), With<Mesh3d>>, time: Res<Time>, mut next: Local<f32>| {
+        app.add_systems(Update, |meshes: Query<(&InheritedVisibility, &ViewVisibility, Has<bevy::camera::visibility::NoFrustumCulling>, Has<bevy::camera::visibility::DynamicSkinnedMeshBounds>), With<Mesh3d>>, time: Res<Time>, mut next: Local<f32>| {
             *next -= time.delta_secs();
             if *next <= 0.0 {
                 *next = 5.0;
@@ -136,7 +136,9 @@ pub fn run() -> Result<()> {
                 let inherited = meshes.iter().filter(|m| m.0.get()).count();
                 let seen = meshes.iter().filter(|m| m.1.get()).count();
                 let nocull = meshes.iter().filter(|m| m.2).count();
-                log::info!("render diag: {total} Mesh3d, {inherited} inherited-visible, {seen} seen by a view, {nocull} NoFrustumCulling");
+                let dynamic = meshes.iter().filter(|m| m.3).count();
+                let dynamic_seen = meshes.iter().filter(|m| m.3 && m.1.get()).count();
+                log::info!("render diag: {total} Mesh3d, {inherited} inherited-visible, {seen} seen by a view, {nocull} NoFrustumCulling, {dynamic} skin-bounds draws ({dynamic_seen} seen)");
             }
         });
     }

@@ -268,7 +268,7 @@ pub struct AnimPlugin;
 impl Plugin for AnimPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(FixedUpdate, animate.in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
-            .add_systems(PostUpdate, sync_joints.after(TransformSystems::Propagate));
+            .add_systems(PostUpdate, sync_joints.after(TransformSystems::Propagate).before(bevy::camera::visibility::VisibilitySystems::CalculateBounds));
     }
 }
 

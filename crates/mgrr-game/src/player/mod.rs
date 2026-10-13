@@ -164,7 +164,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         animator.set_pose();
     }
     let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
-    spawn_model_draws(commands, root, &model, Some(&skin), true);
+    spawn_model_draws(commands, root, &model, Some(&skin));
 
     // Parts. Their textures form one pool: a part may use another's (the
     // Custom Body's helmet `pl1014` draws with the sheath `pl1013`'s atlas).
@@ -210,9 +210,9 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             (0..=pwmb.bones.len()).map(|_| commands.spawn((GlobalTransform::default(), StageEntity, DespawnOnExit(AppState::InGame))).id()).collect();
         if skinned {
             let pskin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(pwmb))), joints: pjoints.clone() };
-            spawn_model_draws(commands, holder, &pmodel, Some(&pskin), true);
+            spawn_model_draws(commands, holder, &pmodel, Some(&pskin));
         } else {
-            spawn_model_draws(commands, holder, &pmodel, None, true);
+            spawn_model_draws(commands, holder, &pmodel, None);
         }
         let sheath_root = (p.kind == costume::PartKind::Sheath).then(|| p.links.iter().find(|l| l.child == 0).map(|l| l.parent)).flatten();
         parts.0.push(PartState { name, part, joints: pjoints, holder, world: Vec::new(), sheath_root });
@@ -233,7 +233,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         let sword = commands
             .spawn((Sword { base: Vec3::ZERO, tip: Vec3::ZERO }, Transform::IDENTITY, Visibility::Visible, StageEntity, DespawnOnExit(AppState::InGame), Name::new(format!("sword {name}"))))
             .id();
-        spawn_model_draws(commands, sword, &model, None, true);
+        spawn_model_draws(commands, sword, &model, None);
     }
     Ok(root)
 }

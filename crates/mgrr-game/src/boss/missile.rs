@@ -275,7 +275,7 @@ pub fn spawn_with(commands: &mut Commands, assets: Option<&RayAssets>, m: Missil
     let e = commands.spawn((m, tf, Visibility::Visible, crate::stage::StageEntity, DespawnOnExit(AppState::InGame), Name::new("RAY missile"))).id();
     let model = assets.and_then(|a| if arm { a.arm_missile.as_ref() } else { a.missile.as_ref() });
     if let Some(model) = model {
-        crate::render::spawn_model_draws(commands, e, model, None, true);
+        crate::render::spawn_model_draws(commands, e, model, None);
     }
     e
 }

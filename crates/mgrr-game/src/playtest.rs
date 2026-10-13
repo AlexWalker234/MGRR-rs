@@ -97,6 +97,9 @@ fn frame_time(mut pt: ResMut<Playtest>, state: Res<State<AppState>>) {
     if let Some(prev) = pt.last_frame {
         if *state.get() == AppState::InGame {
             let ms = (now - prev).as_secs_f32() * 1000.0;
+            if ms > 150.0 {
+                log::info!("slow frame: {ms:.0} ms");
+            }
             pt.frame_ms.push(ms);
         }
     }

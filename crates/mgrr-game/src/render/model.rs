@@ -57,6 +57,9 @@ pub struct ModelDraw {
     pub mesh: Handle<Mesh>,
     pub material: usize,
     pub skinned: bool,
+    /// The mesh carries per-joint bounds (`SkinnedMeshBounds`), so its
+    /// skinned draw can be frustum-culled by its posed joints.
+    pub skin_bounds: bool,
     pub visible: bool,
     pub mesh_index: usize,
     pub batch_group: usize,
@@ -195,6 +198,9 @@ pub fn batch_mesh(wmb: &Wmb, d: &mgrr_render::model::Draw, skin: bool, d3d: bool
         }
         mesh.insert_attribute(Mesh::ATTRIBUTE_JOINT_INDEX, VertexAttributeValues::Uint16x4(joints));
         mesh.insert_attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT, weights);
+        // Per-joint bounds of the bind-pose vertices: the posed joints give
+        // the draw's bounding box each frame (`render::cull_draw`).
+        let _ = mesh.generate_skinned_mesh_bounds();
     }
     // Clockwise -> counter-clockwise.
     let mut indices: Vec<u16> = Vec::with_capacity(idx.len());
@@ -404,10 +410,12 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
     let d3d = up.d3d.is_some();
     for d in build_draws(wmb) {
         let Some(mesh) = batch_mesh(wmb, &d, skin, d3d) else { continue };
+        let skin_bounds = mesh.skinned_mesh_bounds().is_some();
         model.draws.push(ModelDraw {
             mesh: up.meshes.add(mesh),
             material: d.material,
             skinned: skin && d.bone_set.is_some(),
+            skin_bounds,
             visible: d.visible,
             mesh_index: d.mesh,
             batch_group: d.batch_group,

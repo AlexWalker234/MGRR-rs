@@ -1274,11 +1274,11 @@ fn spawn_gut(commands: &mut Commands, g: &crate::enemy::GutModel, start: Mat4, f
             Transform::IDENTITY,
             if d.visible { Visibility::Inherited } else { Visibility::Hidden },
             ChildOf(root),
-            bevy::camera::visibility::NoFrustumCulling,
         ));
         if d.skinned {
             e.insert(skin.clone());
         }
+        crate::render::cull_draw(&mut e, d, Some(&skin));
     }
     let center = start.transform_point3(gut_center(&animator));
     let object = if g.model.name.contains("0520") { 0x40520 } else { 0x40501 };

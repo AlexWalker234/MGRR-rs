@@ -134,7 +134,7 @@ pub fn spawn_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, sta
         let mut animator = Animator::controlled(skeleton.clone());
         animator.joints = joints.clone();
         let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
-        crate::render::spawn_model_draws(commands, root, &model, Some(&skin), true);
+        crate::render::spawn_model_draws(commands, root, &model, Some(&skin));
         let pulled = BELL_PULLED.iter().filter_map(|&id| skeleton.index_of(id)).map(|i| (i, None)).collect();
         commands.entity(root).insert((animator, Bell { action: 0, step: 0, lib, player: MotionPlayer::default(), pulled, fell: false, was_running: false, pack }));
         info!("bell tower at {:.1?}", inst.transform.w_axis.truncate());
@@ -386,7 +386,7 @@ pub fn spawn_ray_props(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs,
         let mut animator = Animator::controlled(skeleton);
         animator.joints = joints.clone();
         let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
-        crate::render::spawn_model_draws(commands, root, &model, Some(&skin), true);
+        crate::render::spawn_model_draws(commands, root, &model, Some(&skin));
         let meshes = model.draws.iter().map(|d| (model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default(), d.visible)).collect();
         let hand = (id == 0x20201).then(|| {
             let pack = fx.lib.add_dat(vfs, path).ok().flatten();

@@ -241,7 +241,7 @@ fn spawn_faces(
         let mut animator = Animator::controlled(Skeleton::from_wmb(&wmb));
         animator.joints = joints.clone();
         let skin = SkinnedMesh { inverse_bindposes: inv.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
-        crate::render::spawn_model_draws_on(&mut commands, root, &model, Some(&skin), true, RenderLayers::layer(LAYER));
+        crate::render::spawn_model_draws_on(&mut commands, root, &model, Some(&skin), RenderLayers::layer(LAYER));
         commands.entity(root).insert(animator);
         info!("radio face {c} ({pname}): {path}, {} draws", model.draws.len());
         models.push(FaceModel { character: c, name: obj.to_string(), root, lib, player: MotionPlayer::default(), motion: 0, param });

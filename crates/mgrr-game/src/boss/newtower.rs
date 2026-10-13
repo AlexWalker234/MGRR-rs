@@ -139,7 +139,7 @@ pub fn spawn(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &S
         let mut animator = Animator::controlled(skeleton);
         animator.joints = joints.clone();
         let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
-        crate::render::spawn_model_draws(commands, root, &model, Some(&skin), true);
+        crate::render::spawn_model_draws(commands, root, &model, Some(&skin));
         let meshes = model.draws.iter().map(|d| (model.mesh_names.get(d.mesh_index).cloned().unwrap_or_default(), d.visible)).collect();
         commands.entity(root).insert((
             animator,

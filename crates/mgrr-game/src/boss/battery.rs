@@ -73,7 +73,7 @@ pub fn spawn(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, stage: &S
                 let mut anim = Animator::controlled(skeleton);
                 anim.joints = joints.clone();
                 let skin = SkinnedMesh { inverse_bindposes: inv_bind.add(SkinnedMeshInverseBindposes::from(inverse_bindposes(&wmb))), joints };
-                crate::render::spawn_model_draws(commands, root, &model, Some(&skin), true);
+                crate::render::spawn_model_draws(commands, root, &model, Some(&skin));
                 let mut battery = Battery { pack, roof, bone, cut_bit, region, prefix: name,
                     variant: if side == 1 { 9 } else { 0 }, lib, player: MotionPlayer::default(),
                     state: 0, wait: 0.0, shot: 0.0, reload: 10.0, ammo: 60, barrel: 0, yaw: 0.0, pitch: 0.0 };
