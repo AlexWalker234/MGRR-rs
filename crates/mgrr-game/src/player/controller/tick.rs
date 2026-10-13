@@ -359,7 +359,7 @@ impl Controller {
                     }
                 }
                 if self.jump_buffer > 0 {
-                    self.enter(Act::Jump { ninja: true }, pad, cam_yaw);
+                    self.enter(Act::Jump, pad, cam_yaw);
                 } else if self.strong_buffer > 0 {
                     self.enter(Act::Attack { chain: Chain::Strong, step: 0 }, pad, cam_yaw);
                 } else if leave {
@@ -731,7 +731,7 @@ impl Controller {
                 }
                 let unit = self.leap.unit;
                 let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-                if unit == UNEVEN_CLIFF_UNITS[2] && frame >= 20.0 && next.is_none() && (ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded) {
+                if unit == UNEVEN_CLIFF_UNITS[2] && frame >= 20.0 && next.is_none() && super::super::vitals::on_ground(self.body.grounded, ground) {
                     // From `0xA0`'s frame 20: Landing (50; slot 6 `0x00BB23E0` the same).
                     if !self.vault.collide {
                         self.vault.collide = true;
@@ -899,7 +899,7 @@ impl Controller {
                 }
                 // The post (`0x00BCC900`).
                 let ground = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-                let near = self.body.grounded || ground.is_some_and(|d| d < k.need_height_free_fall);
+                let near = !super::super::vitals::airborne(self.body.grounded, ground, k.need_height_free_fall);
                 let mut left = false;
                 if self.surf.unit == SLIDING_UNITS[0] && self.player.finished() {
                     self.surf.unit = SLIDING_UNITS[1];
@@ -1012,7 +1012,7 @@ impl Controller {
                     }
                 }
             }
-            Act::Jump { ninja: false } | Act::Fall { ninja: false } if self.blade_wanted => {
+            Act::Jump | Act::Fall { ninja: false } if self.blade_wanted => {
                 // The jump / fall inputs (`0x00BBF3B0` / `0x00BC02D0`): Blade
                 // Mode (`0x00B89E20` → `0x00B7E090`) in the air too.
                 self.enter(Act::Blade, pad, cam_yaw);
@@ -1020,7 +1020,7 @@ impl Controller {
             // The aerial attacks (`0x00B86B00(1, 1, 1)`): from the jump past
             // step 2 when not rising and more than 7 frames in the air
             // (`+0x940` / `+0x928`), from the fall any time.
-            Act::Jump { ninja: false } | Act::Fall { ninja: false }
+            Act::Jump | Act::Fall { ninja: false }
                 if (self.act == (Act::Fall { ninja: false }) || (!self.no_air_attacks && self.air.step >= 3 && !self.air.rising && self.air.air_time > 7.0))
                     && self.air_attack_choice(pad, true, false, true).is_some() =>
             {
@@ -1113,11 +1113,11 @@ impl Controller {
                     self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
                 }
             }
-            Act::Jump { ninja: false } => {
+            Act::Jump => {
                 // `0x00BBF670`: the take-off ends → the air unit `0x5F` and
                 // the rise; then every frame the rise and the steering.
                 if self.air.step == 1 && self.player.finished() {
-                    self.play_id_fade(anim::JUMP_AIR, 2.0);
+                    self.play_id_fade(if self.air.run { anim::RUN_JUMP_AIR } else { anim::JUMP_AIR }, 2.0);
                     self.air.vel = Vec3::new(0.0, JUMP_RISE, 0.0);
                     if let Some(d) = dir {
                         self.air.vel += d * AIR_SPEED;
@@ -1148,10 +1148,15 @@ impl Controller {
                         self.air.vel.y += JUMP_RISE;
                     }
                 }
-                self.action_air_steer(dir, target_yaw);
+                self.action_air_steer(dir, target_yaw, pad.held(action::NINJA_RUN));
+                // Step 3 (`0x00BBF670`): the air unit played out → the fall
+                // `0xB` (`0xD` out of action 5); a landing this frame wins.
+                if self.air.step >= 3 && self.player.finished() {
+                    jump_request = Some(Act::Fall { ninja: false });
+                }
             }
             Act::Fall { ninja: false } => {
-                self.action_air_steer(dir, target_yaw);
+                self.action_air_steer(dir, target_yaw, false);
                 if self.air.vel.y <= AIR_MAX_DESCENT {
                     self.air.vel.y = AIR_MAX_DESCENT;
                 }
@@ -1182,41 +1187,6 @@ impl Controller {
                         }
                     }
                     _ => {}
-                }
-            }
-            Act::Jump { ninja } => {
-                // `JumpStatePl0010_execute` (`0x00BDEE30`).
-                self.jump.prev_y = self.body.pos.y;
-                if self.jump.phase >= 2 {
-                    self.jump.t += dt;
-                    self.steer_air(dir, pad, ninja, &k, target_yaw);
-                    if !self.jump.air_started {
-                        // First air frame: the proxy's velocity is cleared
-                        // (`0x008E0BE0`), the window set.
-                        self.jump.air_started = true;
-                        self.body.vel_y = 0.0;
-                        self.jump.comp = 0.0;
-                        self.jump.window = (JUMP_WINDOW_FROM - self.jump.t).clamp(0.0, JUMP_WINDOW_MAX);
-                        if !self.jump.descending {
-                            self.jump.rising = true;
-                        }
-                    }
-                    self.jump.window -= dt;
-                    if self.jump.window >= 0.0 && !self.jump.descending {
-                        // `-(dt · g · dt)` along Raiden's up (`0x00A8BAC0`);
-                        // the proxy's gravity `+0xF4` is negative.
-                        let g = if self.act.freerun() { physics::FREERUN_GRAVITY } else { physics::GRAVITY };
-                        self.jump.comp += g * dt * dt;
-                    }
-                } else {
-                    // The turn constants are set every frame (`+0x168` /
-                    // `+0x16C`°, no threshold), the take-off included.
-                    if let Some(t) = target_yaw {
-                        self.yaw = turn_toward(self.yaw, t, k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), 0.0);
-                    }
-                }
-                if self.jump.descending {
-                    jump_request = self.jump_landing(world, false);
                 }
             }
             Act::Fall { ninja } => {
@@ -1286,7 +1256,7 @@ impl Controller {
                 } else if chain == Chain::Rush && self.rush.0 < 2 {
                     // The rush runs its own phases (`rush_tick`).
                 } else if self.jump_buffer > 0 && f0 & (flag0::ACTION_CANCEL | flag0::MOVE_CANCEL) != 0 {
-                    self.enter(Act::Jump { ninja: false }, pad, cam_yaw);
+                    self.enter(Act::Jump, pad, cam_yaw);
                 } else if f0 & flag0::MOVE_CANCEL != 0 && moving {
                     let next = self.ground_choice(pad).unwrap_or(Act::Idle);
                     self.enter(next, pad, cam_yaw);
@@ -1395,9 +1365,6 @@ impl Controller {
             self.blade_post(frame_before, &mut out);
         }
         self.foot_effects(pad, frame_before);
-        if let Act::Jump { ninja } = self.act {
-            self.jump_post_motion(ninja, pad, &k);
-        }
         out.sword_active = self.player.sword_active();
         self.yaw = wrap_angle(self.yaw + root.yaw);
         let rot = Quat::from_rotation_y(self.yaw);
@@ -1505,7 +1472,7 @@ impl Controller {
                     self.air.vel = Vec3::new(0.0, -0.01, 0.0);
                 }
             }
-            Act::Jump { ninja: false } | Act::Fall { ninja: false } | Act::AirAttack { .. } => {
+            Act::Jump | Act::Fall { ninja: false } | Act::AirAttack { .. } => {
                 // The aerial attacks add the light's lift to the position
                 // (`+0x54`) first.
                 self.body.pos.y += std::mem::take(&mut self.air.lift_step);
@@ -1526,7 +1493,7 @@ impl Controller {
                 } else {
                     v.y = (v.y - AIR_FALL) * AIR_DAMP;
                 }
-                if self.air.step <= 1 && self.act == (Act::Jump { ninja: false }) {
+                if self.air.step <= 1 && self.act == (Act::Jump) {
                     // The take-off stands.
                     self.air.vel.y = 0.0;
                     delta.y = 0.0;
@@ -1545,7 +1512,7 @@ impl Controller {
                     }
                     // The landing test (`0x00B86EA0`, the inputs `0x00BBF3B0`
                     // past step 2 when not rising / `0x00BC02D0`).
-                    let can = if self.act == (Act::Jump { ninja: false }) { self.air.step > 2 && !self.air.rising } else { true };
+                    let can = if self.act == (Act::Jump) { self.air.step > 2 && !self.air.rising } else { true };
                     let dive = self.act == (Act::AirAttack { action: 0x5D });
                     if dive && self.air_attack.step == 3 && (r.landed || self.body.grounded) {
                         // `0x00C09520` step 3: the landing test → `2422`.
@@ -1562,42 +1529,6 @@ impl Controller {
                 if self.body.grounded {
                     self.air.vel.x *= GROUND_FRICTION;
                     self.air.vel.z *= GROUND_FRICTION;
-                }
-            }
-            Act::Jump { .. } if self.jump.phase <= 1 => {
-                // The take-off stands on the ground.
-                delta.y = 0.0;
-                physics::move_body(world, &mut self.body, delta, dt, gravity);
-            }
-            Act::Jump { .. } => {
-                // The air motion's root translation (its rise) plus the
-                // state's displacement (`Pl0000` vtable +0x70 → the motion
-                // root accumulator, `0x00A7CEC0`): the horizontal jump
-                // velocity and the gravity compensation.
-                if self.jump.rising {
-                    delta.y += self.jump.comp;
-                }
-                let air = Vec3::new(delta.x, delta.y, delta.z) + self.air_vel * dt;
-                // The proxy leaves its support as soon as it is displaced
-                // upward (our snap would hold it to the ground).
-                if air.y > 0.0 {
-                    self.body.grounded = false;
-                }
-                let r = physics::move_body(world, &mut self.body, air, dt, gravity);
-                if std::env::var_os("MGRR_JUMP_LOG").is_some() {
-                    eprintln!("jump phase {} frame {:.1} root_y {:.4} comp {:.4} vel_y {:.3} y {:.3} desc {} grounded {}", self.jump.phase, self.player.frame(), delta.y, self.jump.comp, self.body.vel_y, self.body.pos.y, self.jump.descending, self.body.grounded);
-                }
-                if r.wall != Vec3::ZERO {
-                    self.air_vel -= r.wall * self.air_vel.dot(r.wall).min(0.0);
-                }
-                // The ground check (`0x00BABBC0`).
-                if self.jump.prev_y - self.body.pos.y > 0.001 {
-                    self.jump.descending = true;
-                }
-                if self.jump.motion_ended {
-                    if let Some(next) = self.jump_landing(world, true) {
-                        jump_request = Some(next);
-                    }
                 }
             }
             Act::Fall { .. } => {
@@ -1636,7 +1567,7 @@ impl Controller {
                 }
             }
         }
-        if let (Some(next), Act::Jump { .. } | Act::Fall { ninja: false } | Act::AirAttack { .. }) = (jump_request, self.act) {
+        if let (Some(next), Act::Jump | Act::Fall { ninja: false } | Act::AirAttack { .. }) = (jump_request, self.act) {
             self.enter(next, pad, cam_yaw);
         }
         let moved = self.body.pos - before;
