@@ -16,6 +16,6 @@ pub mod pose;
 pub mod skeleton;
 
 pub use attach::{AttachedPart, BoneLink};
-pub use motion::{AnimPlayer, Motion, FRAMES_PER_SECOND};
+pub use motion::{channel_bits, AnimPlayer, Motion, FRAMES_PER_SECOND};
 pub use pose::{euler_to_quat, BoneTransform, Pose};
 pub use skeleton::{Skeleton, SkeletonBone};
