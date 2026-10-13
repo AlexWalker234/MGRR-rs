@@ -40,7 +40,16 @@
 //! `0x0163DBC0` 64, `0x0163D38C` 225, angles 45° / 100° / 120° / 135°).
 
 use super::assets::{param_float, param_int};
-use super::em0010::{Caution, Rng, TargetInfo, TickIn, TickOut};
+use super::em0010::{Caution, CtlFx, Rng, TargetInfo, TickIn, TickOut};
+
+/// The Gekko's member effect controllers stopped by its explosion
+/// (`0x00B67710`): `+0x11C0`, `+0x1270` (the death spark EST 1), `+0x1320`,
+/// `+0x1740` (the armour breaks' `0x193..0x195`).
+const GEKKO_CTL: [u32; 4] = [0x11C0, 0x1270, 0x1320, 0x1740];
+/// The armour breaks' controllers (`0x00B67A90`): `+0x1690` (400 /
+/// `0x191`), `+0x15E0` (`0x192`), `+0x1740` (`0x193..0x195`; the body's
+/// break stops it first, fade 1).
+const ARMOUR_CTL: [u32; 3] = [0x1690, 0x15E0, 0x1740];
 use crate::player::motion::{AttackSeq, MotionLib, MotionPlayer, Track};
 use crate::player::physics::{self, Body, CapsuleShape};
 use crate::player::controller::turn_toward;
@@ -219,8 +228,10 @@ pub struct Gekko {
     /// body / right leg / left leg broken (its `_EFD01` / `_EFD03` /
     /// `_EFD02` overlay meshes shown, `0x00B67A90`).
     pub armour: [bool; 3],
-    /// Own-pack effects to start on the next tick (vt +0x358).
-    pending_fx: Vec<u32>,
+    /// Own-pack effects to start on the next tick (vt +0x358) and
+    /// member-controller stops (offset, fade).
+    pending_fx: Vec<CtlFx>,
+    pending_stops: Vec<(u32, f32)>,
     /// The last blow's result word.
     word: u32,
     /// `+0x940`: the stun's `0x113` count.
@@ -352,6 +363,7 @@ impl Gekko {
             leg_counter_max: 0,
             armour: [false; 3],
             pending_fx: Vec::new(),
+            pending_stops: Vec::new(),
             word: 0,
             loops_done: 0,
             alt: 0,
@@ -466,24 +478,25 @@ impl Gekko {
         match part {
             0 => {
                 if fx {
-                    self.pending_fx.push(400);
+                    self.pending_fx.push(CtlFx::new(400, ARMOUR_CTL[0]));
                 }
-                self.pending_fx.push(0x193);
+                self.pending_stops.push((ARMOUR_CTL[2], 1.0));
+                self.pending_fx.push(CtlFx::new(0x193, ARMOUR_CTL[2]));
             }
             1 => {
                 if fx {
-                    self.pending_fx.push(0x191);
+                    self.pending_fx.push(CtlFx::new(0x191, ARMOUR_CTL[0]));
                 }
                 if !self.armour[0] && !self.armour[2] {
-                    self.pending_fx.push(0x194);
+                    self.pending_fx.push(CtlFx::new(0x194, ARMOUR_CTL[2]));
                 }
             }
             _ => {
                 if fx {
-                    self.pending_fx.push(0x192);
+                    self.pending_fx.push(CtlFx::new(0x192, ARMOUR_CTL[1]));
                 }
                 if !self.armour[0] && !self.armour[1] {
-                    self.pending_fx.push(0x195);
+                    self.pending_fx.push(CtlFx::new(0x195, ARMOUR_CTL[2]));
                 }
             }
         }
@@ -554,7 +567,8 @@ impl Gekko {
         if self.hit_stop > 0.0 {
             self.hit_stop -= dt / 0.01;
         }
-        out.effects.extend(self.pending_fx.drain(..));
+        out.ctl_stops.append(&mut self.pending_stops);
+        out.ctl_fx.append(&mut self.pending_fx);
         if self.invuln > 0.0 {
             self.invuln -= dt;
         }
@@ -1407,13 +1421,23 @@ impl Gekko {
                 self.play(id, 1.0 / 6.0, 1.0);
                 out.sounds.push((0.0, "em0030_se_dmg_spark_death".into()));
                 out.sounds.push((0.0, "em0030_vo_death".into()));
-                out.effects.push(1);
+                // `0x00B6CFB0` stops `+0x11C0` (fade 1) first; both deaths
+                // (`0x00B6DA70` too) start EST 1 on `+0x1270`.
+                if self.action != action::LEGLESS_DEATH {
+                    out.ctl_stops.push((GEKKO_CTL[0], 1.0));
+                }
+                out.ctl_fx.push(CtlFx::new(1, GEKKO_CTL[1]));
                 self.legs_damaged = true;
                 self.step = 1;
             }
             1 if self.finished() || self.action == action::EXPLODE => {
                 out.sounds.push((0.0, "em0030_se_dmg_exp_death".into()));
-                out.effects.push(2);
+                // `0x00B67710`: its four member controllers stopped (fade
+                // 1), then EST 2 on no controller.
+                for c in GEKKO_CTL {
+                    out.ctl_stops.push((c, 1.0));
+                }
+                out.ctl_fx.push(CtlFx::new(2, 0));
                 out.explode = true;
                 // `0x00B67710` → vtable `+0x364(0x20030)`.
                 out.drop_item = true;
@@ -1532,7 +1556,8 @@ impl Gekko {
         let mut damage = hit.damage;
         let staggered = self.action == action::STAGGER;
         if hit.f8c & 2 != 0 {
-            self.pending_fx.push(399);
+            // `0x00B6BE30`: `+0x358(0x18F, 0)`, on no controller.
+            self.pending_fx.push(CtlFx::new(399, 0));
             self.break_armour(0, false);
             self.break_armour(1, false);
             self.break_armour(2, false);

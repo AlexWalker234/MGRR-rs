@@ -1,5 +1,10 @@
 use super::*;
 
+/// The gun's effect at the start of a burst / RPG fire (`0x00B46C90(1,
+/// +0xFD0)`: EST 1 of the weapon's pack on the weapon, the request id
+/// tagged 1 by `0x004039A0`, controller `+0xFD0` by `0x00DFFB20`).
+const GUN_FX: CtlFx = CtlFx { id: 1, ctl: ctl::GUN, weapon: true };
+
 impl Soldier {
     /// `+0x196C` (`0x00B34080`, the update's line-of-fire cast toward the
     /// target): another enemy in the way. DEVIATION (*inferred*): the cast's
@@ -24,6 +29,7 @@ impl Soldier {
         let ok = self.visible() && self.fire_delay <= 0.0 && !self.no_jump() && !self.line_blocked;
         if !ok {
             self.fire_state = 0;
+            self.ctl_stops.push((ctl::GUN, 10.0));
         }
         ok
     }
@@ -144,6 +150,8 @@ impl Soldier {
         match self.fire_state {
             0 => {
                 self.fire_timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
+                // `0x00B46C90(1, +0xFD0)`: the gun's EST 1 until the shot.
+                out.ctl_fx.push(GUN_FX);
                 self.fire_state = 1;
             }
             2 | 3 => {
@@ -151,6 +159,7 @@ impl Soldier {
                 shared = false;
                 self.fire_timer -= dt;
                 if self.fire_timer <= 0.0 && self.ammo > 0 {
+                    out.ctl_stops.push((ctl::GUN, 10.0));
                     self.shot_layer(gun::RIFLE_SHOT);
                     out.shots.push(ShotKind::Rifle);
                     self.ammo -= 1;
@@ -162,6 +171,7 @@ impl Soldier {
         if shared {
             self.fire_timer -= dt;
             if self.fire_timer <= 0.0 && self.ammo > 0 {
+                out.ctl_stops.push((ctl::GUN, 10.0));
                 self.shot_layer(gun::RIFLE_SHOT);
                 out.shots.push(ShotKind::Rifle);
                 self.ammo -= 1;
@@ -194,6 +204,7 @@ impl Soldier {
                 self.timer2 = self.rng.int(1, 3) as f32 * 60.0;
                 self.timer = param_float(&self.params, 0x8E) + self.rng.float(0.0, param_float(&self.params, 0x8F));
                 out.sounds.push((0.0, "em0010_vo_line_caution_rpg".into()));
+                out.ctl_fx.push(GUN_FX);
                 self.step = 1;
                 self.rpg_fire_step(input, out);
             }
@@ -234,6 +245,7 @@ impl Soldier {
     pub(super) fn rpg_fire_step(&mut self, input: &TickIn, out: &mut TickOut) {
         self.timer -= input.time;
         if self.timer <= 0.0 && input.target.present {
+            out.ctl_stops.push((ctl::GUN, 10.0));
             self.shot_layer(gun::RPG_SHOT);
             out.shots.push(ShotKind::Rocket);
             self.ammo -= 1;

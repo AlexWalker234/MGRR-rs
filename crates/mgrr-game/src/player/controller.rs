@@ -63,6 +63,7 @@ pub mod sam_struggle;
 mod tick;
 mod jump;
 mod datsu_exit;
+mod datsu_jump;
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -159,7 +160,9 @@ pub mod anim {
     pub const DAMAGE_LIGHT: [u32; 8] = [0x414, 0x415, 0x416, 0x417, 0x418, 0x419, 0x41A, 0x41B];
     /// Medium hit reactions `4010..4018`.
     pub const DAMAGE_MEDIUM: [u32; 8] = [0x41E, 0x41F, 0x420, 0x421, 0x422, 0x423, 0x424, 0x425];
-    /// Zandatsu: grab and crush the spine (`8550`, map 0x115; `ZangekiDatsu*`).
+    /// `8550` (map 0x115): no R-00 Zandatsu plays it (the jump plays
+    /// `0x521`..`0x523`, `controller/datsu_jump.rs`; the short `0x507`..`0x509`
+    /// / `0x525`).
     pub const ZANDATSU: u32 = 0x115;
 }
 
@@ -675,6 +678,8 @@ pub struct Controller {
     zandatsu_done: bool,
     /// The short Zandatsu (state 0x33) rather than the jump (0x32).
     zandatsu_short: bool,
+    /// The jump Zandatsu's phases (`0x00BEF4C0`).
+    datsu_jump: datsu_jump::DatsuJump,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,

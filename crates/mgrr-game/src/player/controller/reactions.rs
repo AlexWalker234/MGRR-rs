@@ -413,7 +413,7 @@ impl Controller {
         }
         // `0x00BE6620`: on the ground with the spine at most 1.8 m above
         // the feet (`DAT_0163D2C8`) the short Zandatsu (state 0x33), else the
-        // jump (0x32, `8550`).
+        // jump (0x32, `controller/datsu_jump.rs`).
         let h = at.y - self.body.pos.y;
         if self.body.grounded && h <= ZANDATSU_SHORT_HEIGHT {
             // `0x00BB2F50`: the "Datsu_Blend" node over `0x509` / `0x508`
@@ -440,8 +440,9 @@ impl Controller {
                 self.play_id_fade(0x525, 10.0);
             }
         } else {
+            // `0x00BEF020` / `0x00BEF4C0`: `8580` → `8581` → `8582`.
             self.zandatsu_short = false;
-            self.play_id(anim::ZANDATSU, 2.0);
+            self.start_datsu_jump(at);
         }
         self.slow.start(180.0, 1.0, 0.01, false, 0.1);
         out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));

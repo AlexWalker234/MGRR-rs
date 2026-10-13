@@ -16,10 +16,11 @@
 //! live target whose screen box holds the view centre; the box comes from
 //! the target's `+0x330`, not traced for `Et000d`), the Zandatsu branch's
 //! placement (bone 5's x / z, Raiden's height, radius 1.9: there is no bone
-//! pose in the controller; Zandatsu itself leaves the jump), the Blade Mode
-//! camera's time values on `Et000d` (`0x005CA330`: 0.65 at the enter, 2 at the
-//! set-up, 1 at the end) and its look (DEVIATION: the ordinary Blade Mode
-//! aim camera), `+0x10A8` = `0x2AA` (its reader not found), the proxy layers
+//! pose in the controller; Zandatsu itself leaves the jump), Raiden's Blade
+//! Mode effect object `Et0006` (his `+0x4BC`, not `Et000d`): its placement
+//! every frame (`0x00BD7600` → `0x00BBB050`) and its effects' size scale
+//! (`0x005CA330`: 2 at the set-up, 0.65 at the enter, 1 at the end; not a
+//! camera value), its EST pack not found (`docs/blademode.md`), `+0x10A8` = `0x2AA` (its reader not found), the proxy layers
 //! (`0x20` / `0x1F` / 6), `0x00A92F90(0, 1)` → `0x00546E40`, the camera reset
 //! `0x00DA0D70`, the prompt `0x00C5BBB0(0x2000)`.
 
