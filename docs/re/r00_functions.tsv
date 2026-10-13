@@ -517,7 +517,7 @@
 0x00434D20	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00434F00	partial	
 0x00435470	partial	
-0x004357E0	partial	
+0x004357E0	partial	Em0020 Sam startup (lock part latch ported: em0020.rs Sam::lock_part)
 0x00435C70	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00435CB0	partial	
 0x00435DC0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
@@ -6959,6 +6959,7 @@
 0x00CD3050	translated	Enemy target reticle (ui/enemy_target.rs)
 0x00CD4530	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CD4630	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CD53E0	not R-00	cLockOnMarkerDisp request (callers are no R-00 class; docs/combat.md)
 0x00CD5A40	documented	HUD attention (cAttentionDisp / hud0045)
 0x00CD5EF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6000	documented	HUD radar / ALERT (cRadarMap)
@@ -6991,6 +6992,7 @@
 0x00CEAD40	partial	Combat log: cChainCombo / hud0039
 0x00CECDA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CECDD0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CEF720	not R-00	cLockOnMarkerDisp part update (enemy-locks-on-Raiden warning; only caller 0x00CD53E0 has no R-00 class)
 0x00CF0FC0	documented	HUD radar / ALERT (cRadarMap)
 0x00CF0FF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CF1020	documented	HUD radar / ALERT (cRadarMap)
