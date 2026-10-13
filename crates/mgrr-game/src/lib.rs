@@ -194,6 +194,12 @@ fn boot(world: &mut World) {
                         }
                         Err(e) => warn!("filter03.pso not translated: {e:#}"),
                     }
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| render::glare::build_glare_shaders(&s, &mut shaders)) {
+                        Ok(g) => {
+                            world.insert_resource(g);
+                        }
+                        Err(e) => warn!("glare shaders not translated: {e:#}"),
+                    }
                     match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| screen::blur::build_blur_shader(&s, &mut shaders)) {
                         Ok(h) => {
                             world.insert_resource(screen::blur::BlurShader(h));

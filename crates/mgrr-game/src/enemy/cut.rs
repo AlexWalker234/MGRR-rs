@@ -99,6 +99,8 @@ impl CutSource {
                     uv0: Vec2::from(v.uv),
                     uv1: Vec2::from(v.uv2),
                     color: Vec4::new(v.color[0] as f32, v.color[1] as f32, v.color[2] as f32, v.color[3] as f32) / 255.0,
+                    bones: v.bone_indices,
+                    weights: v.bone_weights.map(|w| (w * 255.0).round() as u8),
                 }
             }));
             let n = verts.len() as u32;

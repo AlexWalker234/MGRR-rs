@@ -172,6 +172,9 @@ pub struct Cli {
     /// No colour-grading post pass (the GAD filter, filter00.pso).
     #[arg(long)]
     pub no_filter: bool,
+    /// No glare (bloom, `render::glare`).
+    #[arg(long)]
+    pub no_glare: bool,
     /// HUD values over time `seconds:life=..,energy=..,cells=..,bp=..,state=..`
     /// (without any, the viewer's demo script runs).
     #[arg(long)]

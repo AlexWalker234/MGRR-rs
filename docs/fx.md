@@ -182,7 +182,10 @@ code (`0x00ACD0D0`, `0x00601670`, …: mode 1 and four floats from the character
 `+0xC10..+0xC1C`). The controller flags `+0x68` (cleared by `0x009D4780` /
 `0x00EA9EB0`): bit 8 multiplies those classes' colour by `+0x30..+0x3C`, bit 4
 adds a direction `+0x50..+0x58`, bit 7 makes the vec4s `+0xB0` / `+0xC0` valid;
-who sets bits 4 / 8 was not found.
+who sets bits 4 / 8 was not found. Flag 0x10 with `+0x5C..+0x64` is a per-axis **size
+scale**: `0x00EFB5E0` and the drawn size `0x00EFBD40` multiply each object's size by it
+(unless object flag 0x4000000 / 0x40000000); its only setter found is `Et0006`'s
+`0x005CA330` (Raiden's Blade Mode effect object, `docs/re/functions.md`); not ported.
 
 Starting (`0x00F41B10`): nothing while manager flag 2 (or 8) is set or for pack
 0xFFE; the EST is resolved by `0x00F4B6D0` (number / 1000: 0 `.est`, 1 `.sst`;

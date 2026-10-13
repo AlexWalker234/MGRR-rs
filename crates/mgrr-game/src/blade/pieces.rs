@@ -216,14 +216,15 @@ impl CutCommand {
 /// Slices `mesh` (body space, pose `pose`) by a world plane; the halves
 /// with their poses.
 pub fn cut_mesh(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plane) -> Option<(CutMesh, CutMesh)> {
-    cut_mesh_faces(mesh, cap, pose, plane).map(|(a, b, _)| (a, b))
+    cut_mesh_faces(mesh, cap, pose, plane, None).map(|(a, b, _)| (a, b))
 }
 
 /// [`cut_mesh`] with the cut faces in the world (`mgrr_cut::CutFace`).
-pub fn cut_mesh_faces(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plane) -> Option<(CutMesh, CutMesh, Vec<mgrr_cut::CutFace>)> {
+/// `frame`: the cutter's frame in the world ([`CutCommand::frame`]).
+pub fn cut_mesh_faces(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane: &Plane, frame: Option<&mgrr_cut::cap::Frame>) -> Option<(CutMesh, CutMesh, Vec<mgrr_cut::CutFace>)> {
     let m = Mat4::from_rotation_translation(pose.1, pose.0);
     let local = plane.to_local(m);
-    let opts = SliceOptions { front: FrontFace::Cw, cap: Some(cap.clone()), ..Default::default() };
+    let opts = SliceOptions { front: FrontFace::Cw, cap: Some(cap.clone()), frame: frame.map(|f| f.to_local(m)) };
     let r = slice(mesh, &local, &opts);
     if !r.is_cut() {
         return None;
@@ -277,6 +278,18 @@ impl CutCommand {
     /// translation, normal its Y row, radius the reach.
     pub fn cutter(&self) -> mgrr_cut::cutter::Cutter {
         mgrr_cut::cutter::Cutter::new(self.origin, self.plane.normal, self.reach)
+    }
+
+    /// The cutter's frame (`0x00D8B880` keeps its matrix; `0x0097DF20` brings
+    /// the split points into it): origin, X and Z rows. The command's plane
+    /// uses the line angle + π (`player::blade::cutter_frame`), which turns X
+    /// and the normal around, so the exe's X is −`swing` and its Z is
+    /// `swing` × normal. Exact for Blade Mode's cuts; for the sword swing's
+    /// command (`blade::sword_cuts`, not the exe's frame) *inferred*.
+    pub fn frame(&self) -> mgrr_cut::cap::Frame {
+        let n = self.plane.normal;
+        let x = (self.swing - n * self.swing.dot(n)).normalize_or_zero();
+        mgrr_cut::cap::Frame { origin: self.origin, x: -x, z: x.cross(n) }
     }
 
     /// The cutter cuts one of `boxes` (`0x00A1C430`: any box in state 2).

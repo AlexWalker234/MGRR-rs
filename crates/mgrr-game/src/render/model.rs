@@ -225,6 +225,9 @@ fn upload_material_d3d(up: &mut ModelUpload, wmb: &Wmb, index: usize, sets: &[&T
     let mut mat = D3dMaterial { vertex: Some(t.shader.clone()), fragment: t.shader.clone(), vertex_inputs: t.vertex_inputs | 1, ..default() };
     fill_constants(&mut mat, t, &m.parameters, scene, light);
     mat.state = render_state(&m.shader_name, t);
+    if mat.state.alpha == AlphaMode::Opaque {
+        super::d3d::opaque_enhance_alpha(&mut mat, t);
+    }
     let slot_tex = |slot: u32| m.textures.iter().find(|x| x.slot == slot).and_then(|x| wmb.textures.get(x.texture as usize)).map(|r| r.id);
     if slot_tex(0).is_some() {
         resolved.1 += 1;
