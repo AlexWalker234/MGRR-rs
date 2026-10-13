@@ -536,7 +536,7 @@ fn step_explosions(
 /// Mode: the prologue's Blade Mode has no slow (`0x0085C0E0` → 0) and keeps
 /// the stage's colours, the Custom Body's slows the world to 0.4 and tones
 /// the screen; parry and Zandatsu slows tone it too. DEVIATION (*inferred*):
-/// the effect itself is not identified, the tone is `filter00` pushed toward
+/// the effect itself is not identified, the tone is the final pass (c184 / c186) pushed toward
 /// a desaturated blue (`render::filter`).
 fn screen_tone(status: Res<PlayerStatus>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
     // Footage of the prologue (owner reference, R-00 Blade Mode without
@@ -548,6 +548,11 @@ fn screen_tone(status: Res<PlayerStatus>, mut filter: ResMut<crate::render::filt
     let v = if target > filter.blade { (filter.blade + step).min(1.0) } else { (filter.blade - step).max(0.0) };
     if v != filter.blade {
         filter.blade = v;
+    }
+    // The final pass without its noise in Blade Mode (`0x00A20B10`).
+    let plain = status.blade.is_some();
+    if filter.plain != plain {
+        filter.plain = plain;
     }
 }
 

@@ -2377,7 +2377,7 @@
 0x009C4B00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C4B40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C4BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C5300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5300	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x009C5530	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C5600	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C56D0	documented	Engine: Game system
@@ -2845,7 +2845,7 @@
 0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A20B10	partial	
+0x00A20B10	partial	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21250	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -8686,18 +8686,19 @@
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF660	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAF700	documented	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EAF7D0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0210	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0240	partial	
 0x00EB0300	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0450	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0A90	translated	render glare
-0x00EB1010	translated	
+0x00EB1010	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EB1C20	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB1EB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB1FB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
-0x00EB22A0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
-0x00EB2340	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB22A0	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
+0x00EB2340	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EB2470	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00EB2490	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB3850	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
@@ -8718,7 +8719,7 @@
 0x00EB6E20	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EB7310	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EB76A0	documented	Engine: filter / screen fades (functions.md engine pass)
-0x00EB84F0	translated	
+0x00EB84F0	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EB9070	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EBA270	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EBA2B0	documented	render DOF draw (unreachable on PC)

@@ -38,6 +38,8 @@ pub enum DdsFormat {
     Rgba8,
     /// 32-bit B,G,R,X (no alpha)
     Bgrx8,
+    /// 24-bit B,G,R (D3DFMT_R8G8B8; `pre_texture.wtb`'s noise texture)
+    Bgr8,
     /// 8-bit luminance
     L8,
     /// 8-bit alpha
@@ -66,6 +68,7 @@ impl DdsFormat {
     pub fn pixel_bytes(self) -> Option<usize> {
         match self {
             DdsFormat::Bgra8 | DdsFormat::Rgba8 | DdsFormat::Bgrx8 => Some(4),
+            DdsFormat::Bgr8 => Some(3),
             DdsFormat::L8 | DdsFormat::A8 => Some(1),
             DdsFormat::Argb4 | DdsFormat::Argb1555 | DdsFormat::Rgb565 => Some(2),
             _ => None,
@@ -150,6 +153,8 @@ impl<'a> Dds<'a> {
                 (0x0000_00FF, _) => DdsFormat::Rgba8,
                 _ => DdsFormat::Other(pf_flags, bits),
             }
+        } else if pf_flags & DDPF_RGB != 0 && bits == 24 && rmask == 0x00FF_0000 {
+            DdsFormat::Bgr8
         } else if pf_flags & DDPF_RGB != 0 && bits == 16 {
             match rmask {
                 0x0F00 => DdsFormat::Argb4,
@@ -225,6 +230,11 @@ impl<'a> Dds<'a> {
                             o.copy_from_slice(&[s[2], s[1], s[0], a]);
                         }
                     }
+                }
+            }
+            DdsFormat::Bgr8 => {
+                for (o, s) in out.as_chunks_mut::<4>().0.iter_mut().zip(src.as_chunks::<3>().0) {
+                    o.copy_from_slice(&[s[2], s[1], s[0], 255]);
                 }
             }
             DdsFormat::L8 | DdsFormat::A8 => {

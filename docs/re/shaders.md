@@ -187,7 +187,7 @@ vertical gradient), `filter05` bright pass, `filter06`/`filter07` horizontal / v
 * `ShaderSign.dat` record bits → blend / alpha-test / cull / depth states, and the
   decal (`*2x`) behaviour.
 * Which `FogParam` an object uses; the apply-category of each object type.
-* Glare pass order / sizes / constants, `kido` exposure, the screen-space shadow
+* `kido` exposure, the screen-space shadow
   pipeline (`ModelShaderShadowCaster*`, `ModelShaderNewShadowReceiver*`).
 * `wtr` shaders: depth-faded water fog (`g_WtrFogColor`, `g_Z_sampler`); the visible
   sea surface comes from the effect water shaders.
@@ -197,15 +197,59 @@ vertical gradient), `filter05` bright pass, `filter06`/`filter07` horizontal / v
 **Pass order in the frame** (`0x00A3AEC0`): slot 7 the scene passes (`0x00A3A960`,
 `0x00A2E730` per-frame constants, the luminance pass `0x00A2F510`, `0x00A205B0`);
 slot 0x5E `0x00A20AE0`; slot 0x62 the final composite `0x00A3AB10` → `0x00A20B10` →
-`0x00EB84F0`. The final pass is **`FilterShaderGather(Noise)`** (`0x01EDCEA8` /
-`0x01EDCE10`), not `filter00`: the same colour maths (LUT s2, c184 g_MulColor, c185
-g_AddColor, c186 g_Saido) plus `+ glare(s1) · g_BloomColor` (c187 = (1/hdr_range ×3, 1),
-`0x00EB1010`) and × g_Brightness (c188, 1), and the noise variant's wobble (c189 / c190).
-`0x00A20B10` checks `DAT_018D1F70` (set to 1 by the glare).
+`0x00EB84F0`. The final pass is **`FilterShaderGather(Noise)`**, not `filter00` (ported
+2026-10-13, `render::filter`; see "Final pass" below).
 
 `0x00A2E730` (per frame) also sets c194 `g_TargetUvParam` = (0.5 / w, 0.5 / h, 0, 0) of
 the scene colour target and c193 = (near, far − near, 1 / proj[0][0], 1 / proj[1][1])
 for both stages.
+
+### Final pass `0x00A20B10` → `0x00EB84F0` (ported: `render::filter`)
+
+Objects: `0x01EDCE10` = `cFilterShaderGather` (static ctor `0x015F1BF0`), `0x01EDCEA8` =
+`cFilterShaderGatherNoise` (`0x015F1F10` → `0x00EC22A0`); set up in `Graphic::Startup`
+`0x00A30E20` from `shader2.dat` by `0x00EB6C40` (handles `+0x28` g_WorldViewProjMatrix,
+`+0x34` g_Brightness, `+0x58` g_MulColor, `+0x64` g_AddColor, `+0x70` g_Saido, `+0x7C`
+g_BloomColor, `+0x40` / `+0x4C` g_Sampler[0..1] (filter 2, 3 with anisotropy; clamp),
+`+0x88` ColorTableTexture[0] (word `0x1333101`: point, clamp)) and `0x00EB6E20` (`+0x94`
+NoiseTexture, filter 2 / 3, wrap).
+
+`0x00A3AB10` (slot 0x62): colour (1, 1, 1, 1) × the brightness option (`0x009C5300`:
+`DAT_01B6EFC0` × 0.2, default 5 from `0x009C7A20` → 1); with `DAT_01B83D18` the pass
+gets 1 and the brightness goes into a later copy (`0x00EB76A0`). `0x00A20B10(frame
+target, colour)`:
+* without `DAT_018D1F70` (written 1 only by the glare `0x00EBDF20`, reset by
+  `0x00A2F610`): a plain copy (`0x00EB76A0`), no grading;
+* else: unless `DAT_01BEA080 & 0x100000`, the noise offset `0x01BE6710` = (np.x, np.y,
+  z + np.z · sin t, w + np.w · sin t), z and w wrapped into −1..1 by steps of 1, with np =
+  `m_noiseParam` (`0x01B83D40`) and t = `DAT_01F6C938` (`0x00A28830`: the event time in
+  event mode 3, else `DAT_01F6C8E0` = `DAT_01BE85F0`, which `0x00A4B610` adds a speed
+  handle's value (`0x01BE9454`, `0x00E049B0`) to each frame); `0x00EB22A0` writes c189 =
+  that offset, c190 = `m_noiseCol` (`0x01B83D50`); `0x00EB2340` binds entry 12 of the
+  `pre_texture` pack (`0x01EDD5D0`, `0x00EAF700`; none below 12 entries); the object is
+  the noise one unless the player (`0x01BEA100` `vtable +0x28(−1)`, `0x00A7C8A0`) is in
+  Blade Mode (`vtable +0x32C`), then the plain one.
+* `0x00EB84F0(object, frame, G 0x01BE08E0, colour)`: (with `DAT_01EDAB78`) c188 =
+  colour, the full-screen matrix (`0x00EADF00`), s0 = the frame, s1 = G, `0x00EB1010` on
+  the filter block when `DAT_018D1A20` (c184 = (+0x30.rgb, 2 · hdr · +0x3C), c186 = (+0x60,
+  +0x64, +0x68, +0x70), c185 = (+0x50.rgb, 1 / +0x5C), s2 = the LUT `0x01BE0680 + 0x4C ·
+  block[+0x20]`, c187 = (1/hdr ×3, 1)), one quad.
+
+Shader maths (both): LUT per channel, saturation by c186, × c184 + c185 · sat(1 − v ·
+c185.w), alpha 0, + G · c187, × c188. Noise: × (1 + c190.w · (noise(uv · c189.xy +
+c189.zw) · c190 − 1)). `m_noiseParam` / `m_noiseCol` are `<Light>` properties (`0x00A2B640`,
+offsets `+0x10` / `+0x20` of the light block; `0x00A36590` copies a whole Work's block
+to `0x01B83D30`). R-00 Works: (7, 9.3, 7, 10) / (1, 1, 1, 0.14); Works 40 / 100: strength
+0. The noise texture is `pre_texture.wtb` entry 12 (`125dfc87`, 128 × 128 R8G8B8, red /
+yellow / black streaks).
+
+Port: `filter_pass` draws it after the glare pass (which copies the frame itself);
+`FilterFrame::plain` from `PlayerStatus::blade`, `noise` from `lights::step_noise`
+(game frames, world rate). *Inferred*: the Work the light block copies during a blend
+(the target from blend value 1), the speed handle's group (the world rate). Not ported:
+the pause bit, the `DAT_01B83D18` brightness-in-a-later-copy route (same result), the
+no-glare plain copy (the port's filter-off path draws nothing). Blade Mode's blue tone
+(a deviation of ours) now shifts c184 / c186 of this pass.
 
 ### Glare `0x00EBDF20` (`cFilter::vftable[1]`; ported: `render::glare`)
 

@@ -139,6 +139,13 @@ pub struct GadWork {
     pub room_lights: Vec<RoomLight>,
     /// `m_ShadowDirIdx`: the light whose direction casts the shadows.
     pub shadow_dir: usize,
+    /// `m_noiseParam` (light block `+0x10`, live copy `0x01B83D40`): the
+    /// final pass's noise UV scale (x, y) and the per-frame drift of its
+    /// offset (z, w), `0x00A20B10`.
+    pub noise_param: Vec4,
+    /// `m_noiseCol` (`+0x20`, `0x01B83D50`): `g_NoiseColor` (c190) of
+    /// `FilterShaderGatherNoise`; w = the noise strength.
+    pub noise_col: Vec4,
     pub fog: Vec<FogParam>,
     pub filter: Option<FilterParams>,
     /// `<Dof>`: the depth-of-field keyframe block (`0x00A476E0`).
@@ -474,6 +481,8 @@ impl GadWork {
             shadow_move: single("m_ShadowMove").first().copied().unwrap_or(0.0) as u32,
             room_lights,
             shadow_dir: single("m_ShadowDirIdx").first().copied().unwrap_or(0.0) as usize,
+            noise_param: v4(&single("m_noiseParam"), Vec4::ZERO),
+            noise_col: v4(&single("m_noiseCol"), Vec4::ZERO),
             fog,
             dof: work.child("Dof").map(|d| DofBlock::parse(d, (room, no as i32))),
             filter,
