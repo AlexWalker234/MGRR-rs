@@ -134,6 +134,15 @@ optional alpha test and a colour transform on `oC0`.
   filtered into a canvas and copied back (8-bit gamma maths as on the game's back
   buffer). `--no-filter` turns it off.
 
+* **Glare** (`render/glare.rs`, `0x00EBDF20`): `filter05` bright pass of the frame
+  into a 320×176 target, `filter02` / `filter01` blurs into 320×176, 80×48 and 48×32,
+  `filter08` composite, all translated from the install; the result is added to the
+  filtered frame × 1 / hdr_range (the `FilterShaderGather` term; DEVIATION: a pass of
+  ours after `filter00`, see the module). `--no-glare` turns it off;
+  `MGRR_GLARE_DEBUG=1` shows the glare target, `=2` the frame's alpha. The bright pass
+  reads the frame's alpha as the glare mask, so opaque materials now get the exe's
+  enhance w = 0 (`0x00FB0190`, `d3d::opaque_enhance_alpha`; cutouts keep 1).
+
 `--standin-shaders` keeps the previous approximation WESL (`render/shaders/*.wesl`) for
 A/B comparisons; `MGRR_MATERIALS=1` logs each material's pair, slots and state.
 
@@ -148,11 +157,13 @@ A/B comparisons; `MGRR_MATERIALS=1` logs each material's pair, slots and state.
   rebuilt per frame from the Work and the adapted luminance; a cutscene filter fading
   in (two curves blended by `cutscene::blend_filter`) keeps its blended LUT.
 * DOF: the GAD `<Dof>` keyframe block, its blend and keyframe choice are ported
-  (`render/dof.rs`, `0x00EB0240`, `0x00EB0300`, `0x00EAB260..0x00EAB5E0`, `0x00EB0210`);
-  the DOF draw (`hexagonalblur*`) is not, so nothing reads the result.
+  (`render/dof.rs`, `0x00EB0240`, `0x00EB0300`, `0x00EAB260..0x00EAB5E0`, `0x00EB0210`).
+  The draw (`0x00EBA2B0`, `HexagonalBlur1/2/3`) and its CoC variant `0x00EBB5E0` are
+  documented (`docs/re/shaders.md`) but **nothing in the PC exe calls them** (no xref,
+  vtable or pointer), so the retail game shows no DOF; not ported on purpose.
 * The filter Work lerp is the exe's (`FilterParams::lerp`, `0x00EAC200`: points rounded
   to bytes, then the curve).
-* Glare / bloom (`filter01..07`), the DOF draw, SSAO/HDAO, light
+* SSAO/HDAO, light
   volumes, the G-buffer / deferred paths (`gbuffer*`, `DeferredDirLight`), velocity /
   motion blur, outlines.
 * The sea (effect water shaders in `shadereff.dat`) and effects (`espshader*`)

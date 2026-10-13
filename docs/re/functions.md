@@ -56,7 +56,7 @@ motion camera key: the parent tilt in the roll is not applied).
 | `0x00E7CDD0`, `0x00E795B0`, `0x00E797A0` | `PosInterAct` 1 linear (+ wrapped yaw), 2 spline (tension 0.5, `0x0163B5E4`) with the key's acceleration | translated | `cutscene::pos_interpolation` |
 | `0x00E7FE20` (+ `0x00E69960`) | event camera update: key with `CommonFlag` bit 0 = game camera; jiggle clock | translated | `cutscene_tick`, `event_camera::Jiggle::advance` |
 | `0x00E7E900`, `0x00E7C490`, `0x00E79020`, `0x00E70450`, `0x00E69D70` | Effect executor: `EffAct` 1 start in slot `EffCode` / 2 end (`VanishTime`), `SstAct` 1 / 2 / 3, `MotSeqAct` | partial | `cutscene::exec_effect`; resource kinds 0 / 3, `RateAct`, `CombineAct`, `MotSeqAct` not applied |
-| `0x00E7C560`, `0x00A28A20` (→ `0x00A45590`, `0x00A28C40`) | Graphic rate ease → lighting blend stage → event GAD | partial | `cutscene::graphic` + `blend_filter` (the screen filter); material lights / fog not blended |
+| `0x00E7C560`, `0x00A28A20` (→ `0x00A45590`, `0x00A28C40`) | Graphic rate ease → lighting blend stage → event GAD | partial | `cutscene::graphic` + `blend_filter` (the screen filter); material lights / fog not blended. `0x00A28C40` itself lerps 13 floats of the light block `0x0189F6F0` (not the filter Work, `docs/re/shaders.md`) |
 | `0x00E7C7D0` | Graphic focus → `0x009324E0` (empty in retail) | translated | no-op |
 | `0x00E7E9C0`, `0x00E7CAF0` | Graphic screen fade (`SetAct`, `FadeFlag`, `FadeTime`, colours) | translated | `Playing.fade` → `UiState::event_fade` |
 | `0x00E7CD10`, `0x00E704C0`, `0x00E79230`, `0x00E705E0`, `0x00E792C0` | ModelControl Types 0–3 | not started | logged; no R-00 event uses it |
@@ -1347,9 +1347,11 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
 | `0x00A3AB10` | final composite | replaced | |
-| `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets); `0x00EBBFD0` ends with the `FilterScrShot` / `4` / `2` draws (`0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` set their samplers and `g_add_alpha`, `g_color_saido`, `g_tone_st`, `g_tone_ed`; shaders loaded by `0x00FD0740` / `0x00FD0B00` / `0x00FD0830`), not exposure | not started | |
-| `0x00EB0A90` | glare blur / accumulate step | not started | |
-| `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | not started | |
+| `0x00EBDF20` | glare (`cFilter::vftable[1]`): Filter05 of the frame → G 320×176, blur steps P / Q / R, Filter08 composite (`docs/re/shaders.md` "Glare") | translated | `render::glare::chain` |
+| `0x00EBBFD0` | `FilterScrShot*` glare sibling: no caller, no vtable | not reached | |
+| `0x00EBA2B0`, `0x00EBB5E0` | DOF draw (HexagonalBlur1/2/3) and CoC variant: no caller, no vtable, no pointer in the image | documented (not reached) | |
+| `0x00EB0A90` | glare step: optional Filter05 of the source, copy, Filter02, copy, Filter01 (glare tint), copy | translated | `render::glare::blur` |
+| `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | translated | |
 | `0x00A476E0` | GAD `<Filter>` reader (`kido_*`, `glare*`) | partial | colour, saido, add colour, tone curve, `hdr_range`, `glareRange` used; `kido_*` read, unused |
 
 ### Effect models

@@ -2811,8 +2811,8 @@
 0x00A289A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28B40	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28B50	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A28BD0	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A28C40	partial	
+0x00A28BD0	documented	event light block blend (not the filter)
+0x00A28C40	documented	event light block blend (not the filter)
 0x00A28D40	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A28F00	middleware	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A29350	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -8615,6 +8615,8 @@
 0x00EACE00	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EACEB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EADF00	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAE060	translated	render glare
+0x00EAE450	translated	render glare
 0x00EAE710	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF160	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
@@ -8625,6 +8627,7 @@
 0x00EB0240	partial	
 0x00EB0300	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0450	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EB0A90	translated	render glare
 0x00EB1010	translated	
 0x00EB1C20	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB1EB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
@@ -8654,10 +8657,14 @@
 0x00EB84F0	translated	
 0x00EB9070	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EBA270	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EBA2B0	documented	render DOF draw (unreachable on PC)
+0x00EBB5E0	documented	render DOF draw (unreachable on PC)
 0x00EBBF70	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
+0x00EBBFD0	documented	glare ScrShot sibling (unreachable)
 0x00EBDA80	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EBDB30	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EBDCC0	documented	Engine: filter / screen fades (functions.md engine pass)
+0x00EBDF20	translated	render glare
 0x00EBF550	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EBF700	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EBF960	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
@@ -9131,6 +9138,10 @@
 0x00FBA040	documented	Engine: render constants / camera sets (functions.md engine pass)
 0x00FBA2F0	documented	Engine: render constants / camera sets (functions.md engine pass)
 0x00FBA300	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FBEC80	documented	render DOF draw (unreachable on PC)
+0x00FBFB50	documented	render DOF draw (unreachable on PC)
+0x00FBFD10	documented	render DOF draw (unreachable on PC)
+0x00FBFE40	documented	render DOF draw (unreachable on PC)
 0x00FBFFB0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FC0B20	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FC0F40	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
