@@ -321,7 +321,7 @@ impl Stage {
             let dat = Dat::parse(&r.dat)?;
             let room = room_id(&r.name);
             for e in dat.entries.iter().filter(|e| e.name.ends_with(".gad")) {
-                match gad::GadWork::parse_all(dat.bytes(e).unwrap_or(&[])) {
+                match gad::GadWork::parse_all_in(dat.bytes(e).unwrap_or(&[]), room as i32) {
                     Ok(ws) => stage.works.extend(ws.into_iter().map(|work| light::WorkEntry { room, work })),
                     Err(err) => log::warn!("{}: {err}", e.name),
                 }

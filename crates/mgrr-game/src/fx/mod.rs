@@ -408,7 +408,12 @@ impl Effects {
         }
     }
 
-    /// Removes the effects of `owner` at once (the owner is gone).
+    /// Removes the effects of `owner` at once (the owner is gone): the
+    /// effect controller's kill-all (`0x00EAA8C0`: every live object gets
+    /// its kill slot; with 0, objects with `+0x38` flag 0x400000 stay
+    /// unless the controller kind is 6 — not modelled) as its destructor
+    /// does (`0x00EAA9B0`: kill all, then detach).
+    /// Original: 0x00EAA8C0
     pub fn kill_owner(&mut self, owner: u64) {
         self.live.retain(|l| l.owner != Some(owner));
     }
@@ -423,6 +428,16 @@ impl Effects {
         }
     }
 
+    /// The effect controller's detach (`0x00EAA840`): every object's links
+    /// to the controller are cleared and the list emptied; the objects
+    /// play on unowned.
+    /// Original: 0x00EAA840
+    pub fn detach_owner(&mut self, owner: u64) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.owner = None;
+        }
+    }
+
     /// Stops the effects of `owner` (they end once their objects fade).
     pub fn stop_owner(&mut self, owner: u64) {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
@@ -431,16 +446,50 @@ impl Effects {
         }
     }
 
-    /// The exe's owner stop (`0x00F430B0`: every live object of the owner —
-    /// `None` = all, owner id 0x80000000 — is stopped by `0x00EDBE30`:
-    /// after `delay` frames it fades out over `fade` frames; objects whose
-    /// movement block has 0x8000 stay unless `all`). Game objects call it
-    /// through the model API `0x00A8C9B0` / `0x00A8C9F0` (per effect
-    /// controller) and the script wrappers `0x00DFFCD0..` (by owner, or all
-    /// at a phase change); it is what ends objects without lifetime or fade.
-    pub fn fade_owner(&mut self, owner: Option<u64>, delay: f32, fade: f32, all: bool) {
-        for l in self.live.iter_mut().filter(|l| owner.is_none() || l.owner == owner || l.track.is_some_and(|t| Some(t.0) == owner)) {
+    /// The effect manager's stop (`0x00F430B0`): every live object of the
+    /// whole manager — not of one owner — whose EST id (object `+0x78`)
+    /// is `id` (`None` = 0x80000000, every id) and whose pack (`+0x74`) is
+    /// `pack` (`None` = 0, any) is stopped by `0x00EDBE30`: after `delay`
+    /// frames it fades out over `fade` frames (0 becomes 0.01); objects
+    /// whose movement block has 0x8000 stay unless `all`. Callers: the
+    /// script wrappers `script_stop` / `script_stop_fade` and the model's
+    /// `0x00A8C9F0` for a record with pack −1.
+    ///
+    /// Original: 0x00F430B0
+    pub fn stop_global(&mut self, delay: f32, fade: f32, id: Option<u32>, pack: Option<PackId>, all: bool) {
+        for l in self.live.iter_mut().filter(|l| id.is_none_or(|i| l.fx.id == i) && pack.is_none_or(|p| l.fx.pack == p)) {
             l.fx.fade_out(delay, fade, all);
+        }
+    }
+
+    /// Script stop of EST `id` everywhere after `delay` frames, gone at
+    /// once (fade 0 → 0.01; any pack, movement flag 0x8000 kept). The
+    /// manager pointer comes from `0x009CF0E0` (a getter).
+    ///
+    /// Original: 0x00DFFCD0
+    pub fn script_stop(&mut self, delay: f32, id: u32) {
+        self.stop_global(delay, 0.0, Some(id), None, false);
+    }
+
+    /// Script stop of EST `id` everywhere with a fade (`fade`, `delay`
+    /// frames; any pack, movement flag 0x8000 kept).
+    ///
+    /// Original: 0x00DFFD60
+    pub fn script_stop_fade(&mut self, fade: f32, delay: f32, id: u32) {
+        self.stop_global(delay, fade, Some(id), None, false);
+    }
+
+    /// The model's stop by record (`0x00A8C9F0`, also the motion-bound
+    /// list's end `0x00AA36F0`): a record whose pack is −1 stops its EST id
+    /// in the whole manager (`script_stop_fade`), else on the model's own
+    /// controller (`stop_id`). `rec_pack_none` = the record's word 0 is −1.
+    ///
+    /// Original: 0x00A8C9F0
+    pub fn stop_record(&mut self, owner: u64, rec_pack_none: bool, id: u32, fade: f32, delay: f32) {
+        if rec_pack_none {
+            self.script_stop_fade(fade, delay, id);
+        } else {
+            self.stop_id(owner, id, fade, delay);
         }
     }
 
@@ -460,9 +509,44 @@ impl Effects {
     /// (`0x00EAA6E0`, the model's `0x00A8CA80`; the enemies' own
     /// controllers call it directly): objects whose movement block has
     /// 0x8000 are left.
+    ///
+    /// Original: 0x00EAA6E0
     pub fn stop_all(&mut self, owner: u64, fade: f32, delay: f32) {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.fx.stop_objects(delay, fade, false);
+        }
+    }
+
+    /// The controller's stop of every object it started, movement flag
+    /// 0x8000 included.
+    ///
+    /// Original: 0x00EAA750
+    pub fn stop_every(&mut self, owner: u64, fade: f32, delay: f32) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.stop_objects(delay, fade, true);
+        }
+    }
+
+    /// `cEspControler` virtual `+8`: `every` → `stop_every`, else
+    /// `stop_all` (same `fade`, `delay`).
+    ///
+    /// Original: 0x009D4750
+    pub fn controller_stop(&mut self, owner: u64, fade: f32, delay: f32, every: bool) {
+        if every {
+            self.stop_every(owner, fade, delay);
+        } else {
+            self.stop_all(owner, fade, delay);
+        }
+    }
+
+    /// A bullet controller's end of its effects: every live object of
+    /// `owner` except PART type 0x65 and movement flag 0x8000 fades over
+    /// `fade` frames with no delay (`0x00EDBE30(0, fade)`; no 0 → 0.01).
+    ///
+    /// Original: 0x009E85D0
+    pub fn end_owner(&mut self, owner: u64, fade: f32) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
+            l.fx.stop_objects_except(0.0, fade, false, Some(0x65));
         }
     }
 

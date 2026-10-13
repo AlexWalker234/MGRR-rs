@@ -232,6 +232,13 @@ pub struct Sam {
     /// sub-phase script `0x00D51790`), and its clock `+0x123C`.
     pub duel: bool,
     pub duel_time: f32,
+    /// Latched at Sam's first active tick (his startup `0x004357E0`): the
+    /// lock-on part (root, reach 100, radius 1, priority 0) and `+0x6EC` = 1
+    /// are registered only when `DAT_01BEA090` bit 0x10 is clear then. The
+    /// duel's Sam (corps 2, placed by `pa50.trg` #195 after `btl_sam_2_end`
+    /// set the flag) therefore has no part and cannot be locked on to *(exe)*;
+    /// a Sam started before the flag keeps his part.
+    pub lock_part: Option<bool>,
     /// `+0x1220`: the duel's taunt has come.
     pub duel_taunt: bool,
     /// `+0x108C`: how many times in a row the same action was asked for
@@ -379,6 +386,7 @@ impl Sam {
             flags: Vec::new(),
             duel: false,
             duel_time: 0.0,
+            lock_part: None,
             duel_taunt: false,
             repeat: 0,
             dodges_left: 0,
@@ -506,6 +514,8 @@ impl Sam {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        // Original: 0x004357E0 (Em0020 startup): the lock-on registration.
+        self.lock_part.get_or_insert(!self.duel);
         if self.hit_stop > 0.0 {
             self.hit_stop -= dt / 0.01;
         }

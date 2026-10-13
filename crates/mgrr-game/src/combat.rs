@@ -1067,7 +1067,7 @@ pub fn resolve(
     // within that size (the gut test `0x00C51ED0`; the marker's own lit
     // source is *inferred*).
     if ctl.act == Act::Blade {
-        let plane = ctl.blade.as_ref().map(|b| crate::player::blade::cut_command(ctl.body.pos, ctl.yaw, b.angle, b.swap, b.pitch).plane);
+        let plane = ctl.blade.as_ref().map(|b| crate::player::blade::cut_command(ctl.body.pos, ctl.yaw, b.angle, false, b.pitch).plane);
         let armed = free_cut.as_ref().is_some_and(|f| f.armed);
         for (_, enemy, brain, anim, tf) in &enemies {
             if !enemy.active || !brain.alive() {

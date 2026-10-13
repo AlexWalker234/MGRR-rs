@@ -61,6 +61,12 @@ mod damage;
 pub mod roof_pool;
 mod roof_acts;
 pub mod stream;
+mod parts;
+mod util;
+#[cfg(test)]
+mod tests;
+pub use parts::*;
+pub use util::*;
 
 /// The world proxy: `CharacterControl_create(r, 2r + 1)` with `+0x1FB4` =
 /// 18 m (`0x00AF6E90`; 13 with `SetType` 1).
@@ -458,68 +464,6 @@ pub struct Ray {
     pub fx_stop: Vec<(u32, f32)>,
 }
 
-/// The armour debris object of a cut region (`0x00AFB7A0`) and the meshes
-/// it hides (`L_reg`) and shows (`in_L_reg`).
-pub fn part_meshes(region: u32) -> (Option<u32>, &'static [&'static str], &'static [&'static str]) {
-    match region {
-        0x12 => (Some(0x20209), &["head_top"], &["in_head_top"]),
-        0x15 => (Some(0x20202), &["back_tail", "front_tail"], &[]),
-        0x16 => (Some(0x20207), &["L_reg"], &["in_L_reg"]),
-        0x18 => (Some(0x20206), &["R_reg"], &["in_R_reg"]),
-        _ => (None, &[], &[]),
-    }
-}
-
-/// Successful part-cut damage: startup `0x00AF6E90` reads float parameters
-/// through `0x00AC8570`; `0x00AFFFF0` applies the saved value via +0x30C.
-fn part_cut_damage(params: &BattleParams, region: u32, difficulty: u32) -> i32 {
-    let id = match region {
-        0x12 => 0x2E,
-        0x15 => 0x30,
-        0x16..=0x19 => 0x2F,
-        0x13 | 0x14 => 0x31,
-        _ => return 0,
-    };
-    params.float_for_difficulty(id, difficulty).unwrap_or(0.0) as i32
-}
-
-/// `0x00AEDAA0`: advance through armor and weapon windows, then stop.
-fn available_part(kind: u32, b: u16) -> Option<u32> {
-        match kind {
-            0xC | 0x12 | 0x13 => {
-                if b & 1 == 0 {
-                    Some(0xC)
-                } else if b & 4 == 0 {
-                    Some(0x13)
-                } else if b & 2 == 0 {
-                    Some(0x12)
-                } else {
-                    None
-                }
-            }
-            0x10 | 0x11 => {
-                if b & 0x40 == 0 {
-                    Some(0x10)
-                } else if b & 0x80 == 0 {
-                    Some(0x11)
-                } else {
-                    None
-                }
-            }
-            0xE | 0xF => {
-                if b & 0x10 == 0 {
-                    Some(0xE)
-                } else if b & 0x20 == 0 {
-                    Some(0xF)
-                } else {
-                    None
-                }
-            }
-            0xD => (b & 8 == 0).then_some(0xD),
-            _ => None,
-        }
-}
-
 /// `0x00AE9BD0` etc.: the part-QTE window's delay and length (frames).
 pub const QTE_DELAY: f32 = 10.0;
 pub const QTE_FRAMES: f32 = 60.0;
@@ -545,39 +489,6 @@ pub mod flag {
     pub const ARM_RUN: u32 = 0x32;
     /// The arm missiles (HEMP): "use Blade Mode on those missiles".
     pub const ARM_MISSILES: u32 = 0x3B;
-}
-
-/// The hit kind of an `AttackTrack` `No` (vtable 76, `0x00AEBA00`); `No` 0
-/// (the warning areas) maps to itself.
-pub fn hit_kind(no: u32) -> Option<u32> {
-    Some(match no {
-        0 => 0,
-        4 => 0xAF,
-        6 => 0xB0,
-        8 => 0xB1,
-        10 => 0xB2,
-        0xC | 0x16 => 0xB3,
-        0xE => 0xB4,
-        0x10 => 0xB5,
-        0x12 => 0xB7,
-        0x14 => 0xB8,
-        0x18 => 0x147,
-        _ => return None,
-    })
-}
-
-/// Damage of a RAY attack without its own battle parameter record (`No`
-/// 0xE / 0x10 / 0x12): the records' common 80 (*inferred*).
-pub const DEFAULT_DAMAGE: i32 = 80;
-
-fn wrap(a: f32) -> f32 {
-    let mut a = a % std::f32::consts::TAU;
-    if a > std::f32::consts::PI {
-        a -= std::f32::consts::TAU;
-    } else if a < -std::f32::consts::PI {
-        a += std::f32::consts::TAU;
-    }
-    a
 }
 
 const DEG: f32 = std::f32::consts::PI / 180.0;
@@ -608,186 +519,5 @@ pub const RUN_MISSILE_DAMAGE: i32 = 50;
 pub const RUN_LANE_Y: [f32; 30] = [18.0, 18.0, 18.0, 20.0, 20.0, 20.0, 23.0, 23.0, 23.0, 25.0, 25.0, 25.0, 28.0, 28.0, 28.0, 25.0, 25.0, 25.0, 23.0, 23.0, 23.0, 20.0, 20.0, 20.0, 18.0, 18.0, 18.0, 16.0, 16.0, 16.0];
 pub const RUN_LANE_X: [f32; 3] = [328.0, 323.0, 332.0];
 
-/// Point `i` of the run's lane (`0x0054B430`; `up` = the loop's + 5 m).
-pub fn run_point(i: usize, up: bool) -> Vec3 {
-    Vec3::new(RUN_LANE_X[i % 3] - 18.5, RUN_LANE_Y[i % 30] + if up { 5.0 } else { 0.0 }, 115.0 - 17.5)
-}
-
-/// `0x00A981B0`: `cur` moves by (target − cur) × `k`, at most `max`; a
-/// step under `eps` lands on the target.
-pub fn approach(cur: f32, target: f32, k: f32, eps: f32, max: f32) -> f32 {
-    let d = (target - cur) * k;
-    if d * d > max * max {
-        return cur + max.copysign(d);
-    }
-    if d * d < eps * eps {
-        return target;
-    }
-    cur + d
-}
-
-/// A per-difficulty value of the exe's pattern `x; if d == 2 → y; if d > 2 → z`.
-fn by_difficulty(d: u32, normal: f32, hard: f32, very_hard: f32) -> f32 {
-    if d > 2 {
-        very_hard
-    } else if d == 2 {
-        hard
-    } else {
-        normal
-    }
-}
-
-/// A part pool from its battle parameter (float column on Normal, the
-/// per-difficulty floats otherwise: `0x26` = 170 / 120 / 230 / 400 / 400).
-fn pool(p: &BattleParams, id: u32, difficulty: u32) -> i32 {
-    let Some(r) = p.get(id) else { return 1 };
-    let v = match difficulty {
-        1 => r.floats[0],
-        0 => r.by_difficulty[0],
-        2 => r.by_difficulty[1],
-        3 => r.by_difficulty[2],
-        _ => r.by_difficulty[3],
-    };
-    (if v > 0.0 { v } else { r.floats[0] }).round().max(1.0) as i32
-}
-
-/// The leap's path (`0x00AFB2B0`): seven control points of two cubic
-/// Bezier segments from `from` to `to`. The apex is the middle raised to
-/// `from`'s height + 30 m (35 beyond 60 m); either side of it the points a
-/// sixth of the leap away; the second and sixth points a sixth of the
-/// leap's length from the ends toward their neighbours.
-pub fn leap_curve(from: Vec3, to: Vec3) -> [Vec3; 7] {
-    let d = to - from;
-    let len = d.length();
-    let h = if len > 60.0 { 35.0 } else { 30.0 };
-    let apex = Vec3::new((from.x + to.x) * 0.5, from.y + h, (from.z + to.z) * 0.5);
-    let a = apex - d / 6.0;
-    let b = apex + d / 6.0;
-    let p1 = from + (a - from).normalize_or(Vec3::Y) * (len / 6.0);
-    let p5 = to + (b - to).normalize_or(Vec3::Y) * (len / 6.0);
-    [from, p1, a, apex, b, p5, to]
-}
-
-/// The leap path at parameter `t` in 0..2 (`0x00A581B0` with no distance:
-/// segment `floor(t)` at `t - floor(t)`, a cubic Bezier `0x00A56C00`).
-pub fn bezier2(c: &[Vec3; 7], t: f32) -> Vec3 {
-    let t = t.clamp(0.0, 2.0);
-    let i = (t.floor() as usize).min(1);
-    let u = t - i as f32;
-    let (p0, p1, p2, p3) = (c[i * 3], c[i * 3 + 1], c[i * 3 + 2], c[i * 3 + 3]);
-    let v = 1.0 - u;
-    p0 * (v * v * v) + p1 * (3.0 * u * v * v) + p2 * (3.0 * u * u * v) + p3 * (u * u * u)
-}
-
 impl Ray {
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn completed_part_sequences_stop_prompting() {
-        for (kind, armor, weapon, first_bit, all_bits) in [(0xE, 0xE, 0xF, 0x10, 0x30), (0x10, 0x10, 0x11, 0x40, 0xC0)] {
-            assert_eq!(available_part(kind, 0), Some(armor));
-            assert_eq!(available_part(kind, first_bit), Some(weapon));
-            assert_eq!(available_part(kind, all_bits), None);
-            assert_eq!(available_part(weapon, all_bits), None);
-        }
-        assert_eq!(available_part(0xC, 0), Some(0xC));
-        assert_eq!(available_part(0xC, 1), Some(0x13));
-        assert_eq!(available_part(0xC, 5), Some(0x12));
-        assert_eq!(available_part(0xC, 7), None);
-        assert_eq!(available_part(0xD, 8), None);
-    }
-
-    #[test]
-    fn part_damage_uses_original_float_parameters() {
-        use mgrr_formats::battle_param::BattleParam;
-        let params = BattleParams { records: (0x2E..=0x31).map(|id| BattleParam {
-            id, ints: [999; 6], floats: [id as f32 + 0.75, 0.0, 0.0, 0.0],
-            unknown: 0, by_difficulty: [10.0, 20.0, 30.0, 40.0], tail: [0; 3],
-        }).collect() };
-        for (region, expected) in [(0x12, 0x2E), (0x13, 0x31), (0x14, 0x31), (0x15, 0x30), (0x16, 0x2F), (0x17, 0x2F), (0x18, 0x2F), (0x19, 0x2F)] {
-            assert_eq!(part_cut_damage(&params, region, 1), expected);
-            assert_eq!(part_cut_damage(&params, region, 2), 20);
-        }
-        assert_eq!(part_cut_damage(&params, 0x10, 1), 0);
-    }
-
-    #[test]
-    fn difficulty_values() {
-        assert_eq!(by_difficulty(1, 60.0, 30.0, 6.0), 60.0);
-        assert_eq!(by_difficulty(2, 60.0, 30.0, 6.0), 30.0);
-        assert_eq!(by_difficulty(4, 60.0, 30.0, 6.0), 6.0);
-    }
-
-    /// RAY's data: the body (145 bones, capsule hit bodies with their part
-    /// names), the map's partner units (`0x10E` → `Pl0010_9060`), the
-    /// battle parameters (3000 hit points on Normal), the turns' directions.
-    #[test]
-    #[ignore]
-    fn ray_assets() {
-        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
-        let body = super::super::assets::EnemyBody::load(&vfs, RAY01).unwrap();
-        assert_eq!(body.wmb.bones.len(), 145);
-        eprintln!("RAY hit bodies: {:?}", body.hit_bodies.iter().map(|b| &b.part).collect::<Vec<_>>());
-        assert!(body.hit_bodies.iter().any(|h| h.part == "rfoot" && h.capsule.is_some()), "{:?}", body.hit_bodies.iter().map(|h| &h.part).collect::<Vec<_>>());
-        let class = super::super::assets::RayClass::load(&vfs, RAY01).unwrap();
-        assert_eq!(super::super::assets::param_hp(&class.params, 0x22, 1), 3000);
-        for id in 0x2A..=0x2D {
-            eprintln!("RAY armor scale {id:#x}: {:?}", class.params.float_for_difficulty(id, 1));
-        }
-        for region in [0x12, 0x13, 0x15, 0x16] {
-            let damage = part_cut_damage(&class.params, region, 1);
-            assert!(damage > 0, "part {region:#x} has no completion damage");
-            eprintln!("RAY part {region:#x} completion damage: {damage}");
-        }
-        let mut lib = class.motion_lib(mgrr_anim::Skeleton::from_wmb(&body.wmb)).unwrap();
-        assert_eq!(lib.map.get(0x10E).map(|u| u.motion.as_str()), Some("Pl0010_9060"));
-        assert!(lib.motion("Pl0010_9060").is_some());
-        // 0051 turns right (negative yaw), 0059 left.
-        for (name, sign) in [("em0200_0051", -1.0), ("em0200_0059", 1.0)] {
-            let m = lib.motion(name).unwrap();
-            let (_, e0) = m.sample_root(0.0);
-            let (_, e1) = m.sample_root(m.loop_frames());
-            assert!((e1.y - e0.y) * sign > 1.0, "{name}: {}", e1.y - e0.y);
-        }
-        let two = super::super::assets::RayClass::load(&vfs, RAY02).unwrap();
-        let body2 = super::super::assets::EnemyBody::load(&vfs, RAY02).unwrap();
-        let mut lib2 = two.motion_lib(mgrr_anim::Skeleton::from_wmb(&body2.wmb)).unwrap();
-        let u = lib2.map.get(0x2A).unwrap().motion.clone();
-        assert!(lib2.motion(&u).is_some(), "{u}");
-    }
-}
-
-/// The look-at controllers' set-up: `Em0200`'s `0x00AF6E90` (bones 4 / 5 /
-/// 6 with flag 2, 1 / 2 / 3 with flag 0x20; the bone `0x17` controller
-/// `+0x1060` with its axis mode 0x10 is driven only by the arm slams and is
-/// left out) and `Em020a`'s `0x0054D190` (bone 6). Arguments of
-/// `0x00A82840` / `0x00A82870`: max, min, rate, cap, step.
-fn look_controllers(kind: RayBody) -> Vec<crate::boss::lookat::LookAt> {
-    use crate::boss::lookat::LookAt;
-    const D10: f32 = 0.174_532_92;
-    const D6: f32 = 0.104_719_76;
-    const CAP: f32 = 0.000_174_532_92;
-    const STEP: f32 = 0.008_726_646;
-    match kind {
-        RayBody::Ray02 => vec![LookAt::new(6, Some([D10, -D10, 0.06, CAP, 0.004_363_323]), Some([0.261_799_4, -0.261_799_4, 0.06, CAP, 0.004_363_323]))],
-        RayBody::Ray01 => {
-            let spine = |bone: i16, lim: f32| {
-                let mut c = LookAt::new(bone, None, Some([lim, -lim, 0.1, CAP, STEP]));
-                c.model_axis = true;
-                c
-            };
-            vec![
-                spine(1, 0.087_266_46),
-                spine(2, D10),
-                spine(3, 0.349_065_84),
-                LookAt::new(4, Some([D6, -D10, 0.1, CAP, STEP]), Some([D6, -D6, 0.1, CAP, STEP])),
-                LookAt::new(5, Some([D10, -D10, 0.1, CAP, STEP]), Some([D10, -D10, 0.1, CAP, STEP])),
-                LookAt::new(6, Some([D10, -D10, 0.1, CAP, STEP]), Some([D10, -D10, 0.1, CAP, STEP])),
-            ]
-        }
-    }
 }
