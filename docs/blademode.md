@@ -528,14 +528,33 @@ cut_faces, caps_dropped }`:
    caps can leave T-junctions, so the pieces are not always closed.
 6. **Cap groups** (`0x00A1B2B0`, `0x00980A70`, `0x00981860`, `0x00981360`,
    `0x009814C0`): the cut data's clusters (table 3, `0x00A0ED40`, 0x3C-byte records:
-   centre / half extents, cap mesh `+0x18`, WMB batch `+0x1C`, bone set `+0x20`, vertex
-   start / count `+0x2C` / `+0x30`, index start / count `+0x34` / `+0x38`, relative to
-   the batch) are cut one by one; each cap mesh (table 4: id, cut group `+4`, view set
-   `+8`, cluster lists) caps each of its lists as one group: the clusters' segments
-   together, the 16-loop limit per group, the cap mesh's view set; a cap mesh whose set
-   is out of range keeps no views and its groups get no caps (the R-00 car's windows).
-   A cluster is cut only while its cap mesh's cut group is in state 2 (*not ported*:
-   the whole model is cut).
+   centre / half extents, cap mesh `+0x18`, WMB batch `+0x1C`, bone set `+0x20`,
+   material `+0x22` (the batch's, as in the WMB batch data), a byte `+0x24`, an array
+   offset `+0x28`, vertex start / count `+0x2C` / `+0x30`, index start / count `+0x34`
+   / `+0x38`, relative to the batch) are cut one by one; each cap mesh (table 4: WMB
+   mesh index `+0`, cut group `+4`, view set `+8`, cluster lists) caps each of its lists
+   as one group: the clusters' segments together, the 16-loop limit per group, the cap
+   mesh's view set; a cap mesh whose set is out of range keeps no views and its groups
+   get no caps (the R-00 car's windows).
+   **Cut groups** (table 0, header `+0x00` / `+0x04`, 8-byte records: name offset, two
+   `u16` no cut function reads; `0x00A0E8D0`): the cut control keeps per group an enable
+   flag (1 at load, `0x00A1AF00`; switched by name by `0x00A1BD80`, called from entity
+   code) and a state per cut. Each cut box (WMB box `+0x3C` = its group, `0x00974AA0`)
+   points at both. `0x00A1C430` sets every group to 3; `0x00974900` gives a box of a
+   disabled group state 3, a box whose bone is not found −1, else its test state 0 / 1
+   / 2 (after the cut, `0x00971ED0` / `0x00973EE0` / `0x00973C90`, the fold of its parts'
+   states); `0x00971FC0` (start of `0x00A1B2B0`) turns a group to 2 for any box state
+   other than 3 and −1. With no group in state 2 the render cut is abandoned
+   (`0x00A1B2B0`); otherwise each cap mesh's cut (`0x00981360`) and each cluster's record
+   (`0x00980A70`) take the state of the cap mesh's group and only state 2 gets cut work
+   (`0x009814C0`, the job dispatchers `0x00A1A890` / `0x00A1A840`). Ported
+   (`CutData::group_states`, `cap_groups_with`, `CapGroups::cluster_uncut` / `none_cut`):
+   flags all 1, bones taken as found; not ported: a box whose parts all end in state 3
+   (every vertex within 1e-5, `0x00970120`). An uncut cluster is kept whole
+   (`0x00980C50`'s other branch); the piece it goes to is set by the piece build
+   (`0x00976060`), *not traced*: the port puts it on the side holding most of its
+   vertices (*inferred*). R-00's props have one group `CG_DEFAULT` holding every box, so
+   every cluster is cut.
 7. **Cap look** (`0x0097F830`, `0x0097C5A0`, `0x0097CAD0`, `0x0097C8E0`): the cap's normal
    is Σ e2×e1; the cut-surface view with the largest |n_view·n| is picked (within 0.017:
    the plane nearest the cap's bounds centre); UV = ((q·U)·su, (q·V)·sv) with q the
@@ -551,18 +570,50 @@ cut_faces, caps_dropped }`:
    `0x00972BF0` reversed when the winding flag is set and ear-clipped, `0x00970E30`
    Σ |det| / 6, `0x00971120` into the two pieces' collision meshes, (c, b, a) on the
    first): the cut parts' (collision) caps, `mgrr_cut::cap::box_cap`. Not used by the
-   game: its pieces' collision is a convex hull.
+   game: its pieces' collision is a convex hull. The segments: a box owns a run of the
+   0x80 cut parts (WMB box `+0x50` first part, `+0x54` count; runtime box data
+   `+0x40` / `+0x44`). Part job 0 (`0x00971360` → `0x00970600`) takes the part's vertex
+   sides (`0x00970120`) and, when cut, its split records (`0x009702E0`, two per split
+   triangle, counted at part `+0x5C`); `0x00973C90` (stage 1) sums its parts' counts and
+   gives each part a slice of two shared 16-byte point buffers, in part order (part
+   `+0x54` / `+0x58`); part job 1 (`0x00971440` → `0x009707E0`) lerps the split points
+   into them (the second set transformed by the cutter matrix, with bounds); `0x00974640`
+   hands the box's buffer to the link step, which reads segment i as points 2i, 2i + 1
+   (`0x009722C0`).
 9. Cut faces (`0x00977C00`): one per cap, at the centre of its bounds, normal ×−1 on the
    below side.
 
 Meshes without cluster tags (enemies, test meshes) are one group without the limit,
-drawn with the first cap mesh's views or the box atlas (*inferred*). Cap triangles carry
-their group's first cluster so a re-cut cap joins its group (*inferred*).
+drawn with the first cap mesh's views or the box atlas (*inferred*).
+
+**Re-cut caps.** The exe gives the piece model new cut data (`0x00977DD0`): per cut
+cluster record and side, `0x0097E150` → `0x0097BD80` turns each cap group of that side
+into a new cluster of the piece that copies the source cluster's cap mesh (through the
+piece's mesh map), bone set, material `+0x2A` and bytes `+0x2C` / `+0x2D`, with the
+cap's own vertex / index ranges and array (`+0x30` from the cap, `0x00975870`); an
+uncut cluster is copied whole (`0x009796D0` → `0x009768F0` / `0x00975960`). So a cap
+is re-cut as a cluster of its source cluster's cap mesh. The port keeps the original
+cut data on the pieces and tags cap triangles with their group's first cluster, which
+gives the same cap mesh, cut group and view set; how the piece's cap-mesh lists take
+the new cluster (`0x00975790`, `0x00976060`) is *not traced*, so the group it joins is
+*inferred*.
+
+**Cluster fields.** `+0x22` is the batch's material (equal to the WMB batch data's on
+the R-00 props): the piece's batch records take it (`0x00975960` / `0x009768F0`, record
+`+8`) and `0x0097BAF0` / `0x0097E810` add it to the piece mesh's material list
+(`0x00A19D10`). `+0x24` goes to the piece batch record's byte `+0xD` (runtime `+0x2D`;
+`+0x2C` is 0); the cut does not read it. `+0x28` is a `u32` array (0 on the props)
+copied to the piece's clusters (`0x00975870`) whose entries > 0 mark a flag per index
+(`0x0097BAF0`); what it counts is *not traced*. The cap mesh `+0`: the WMB mesh index
+(the batch data's mesh); `0x00A06F70` returns the model's 0x50-byte mesh record (model
+data `+0x64` / `+0x68`), kept at the cap-mesh cut `+4` (no reader found); out of range
+fails the cut control's set-up (`0x00981860` → `0x00A1A330`).
 
 Tests: cube halves (volumes), re-cuts, planes through vertices, an annulus with its hole,
-the exe split, view pick / UV, the 16-loop limit, skin merge, cap groups, the per-box
-cap, and (ignored, needs the install) the R-00 car `bm0080` (75 clusters; 19 groups cut,
-1 without views, 23 loops, 349 cap triangles) and the palm's `DRInfo`.
+the exe split, view pick / UV, the 16-loop limit, skin merge, cap groups, the cut-group
+gate, the per-box cap, and (ignored, needs the install) the R-00 car `bm0080` (75 clusters; 19 groups cut,
+1 without views, 23 loops, 349 cap triangles), the props' cut groups and the palm's
+`DRInfo`.
 
 ## Pieces and physics
 
@@ -810,7 +861,7 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Item | Exe | Here |
 |---|---|---|
 | Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
-| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping; every cluster is cut; piece limit 96, min size 8 cm *(inferred)* |
+| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping and the cut-group gate (enable flags all 1, bones found; an uncut cluster's piece *inferred*: the side with most of its vertices); piece limit 96, min size 8 cm *(inferred)* |
 | Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
 | Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the same per group; untagged meshes: the first cap mesh's views, box atlas *(inferred)* when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
