@@ -129,6 +129,31 @@ pub fn clamp_to_box(p: [f32; 2]) -> [f32; 2] {
     [ANCHOR[0] + dx / m, ANCHOR[1] + dy / m]
 }
 
+/// The enemy markers' slots this frame (`0x00C46690` → `0x00CD61A0` → the slot takes
+/// `0x00CBDF80` / `0x00CBE1A0` / `0x00CBE3E0`): (part, slot, clamped point, mark), in
+/// the object list's order. A slot take is keyed by the object (the pointer): it takes the
+/// first free slot after the last slot already holding that object, so an object is never
+/// listed twice, while two objects at the same place each take a slot (no position test,
+/// no distance cull: only the part's slot count, 5 for L and 10 for M / S, drops markers).
+/// Two soldiers a metre apart are about 2 px apart on the radar at the running zoom (1.8), so
+/// their markers (the same layout) are drawn on top of each other.
+pub fn enemy_slots<'a>(marks: &'a [RadarMark], screen: impl Fn(Vec3) -> Option<[f32; 2]>) -> Vec<(Part, usize, [f32; 2], &'a RadarMark)> {
+    let mut used = [0usize; 3];
+    let mut out = Vec::new();
+    for m in marks.iter().filter(|m| !m.skipped()) {
+        let part = Part::of(m.id);
+        let k = part as usize;
+        if used[k] >= part.layout().1 {
+            continue;
+        }
+        // Y zeroed before the matrix (`uStack_5c = 0`).
+        let Some(p) = screen(Vec3::new(m.pos.x, 0.0, m.pos.z)) else { continue };
+        out.push((part, used[k], clamp_to_box(p), m));
+        used[k] += 1;
+    }
+    out
+}
+
 /// The S part's layout state for the object's `+0x814` (`0x00CF1050`).
 pub fn s_state(level: i32) -> u32 {
     match level {
@@ -184,17 +209,9 @@ impl RadarIcons {
                 slot.layout.transform = Mat4::from_translation(Vec3::new(at[0], at[1], 0.0));
             }
         }
-        for m in marks.iter().filter(|m| !m.skipped()) {
-            let part = Part::of(m.id);
+        for (part, i, at, m) in enemy_slots(marks, |p| pr.screen(p)) {
             let k = part as usize;
-            if used[k] >= self.parts[k].len() {
-                continue;
-            }
-            // Y zeroed before the matrix (`uStack_5c = 0`).
-            let Some(p) = pr.screen(Vec3::new(m.pos.x, 0.0, m.pos.z)) else { continue };
-            let slot = &mut self.parts[k][used[k]];
-            used[k] += 1;
-            let at = clamp_to_box(p);
+            let slot = &mut self.parts[k][i];
             slot.at = Some(at);
             slot.layout.transform = Mat4::from_translation(Vec3::new(at[0], at[1], 0.0));
             if part == Part::S && m.level != slot.prev {
@@ -259,6 +276,21 @@ mod tests {
         assert!((p[0] - (c[0] + 90.0)).abs() < 1e-3 && (p[1] - (c[1] + 45.0)).abs() < 1e-3);
         let p = clamp_to_box([c[0] - 30.0, c[1] - 300.0]);
         assert!((p[1] - (c[1] - 90.0)).abs() < 1e-3 && (p[0] - (c[0] - 9.0)).abs() < 1e-3);
+    }
+
+    #[test]
+    fn neighbours_each_get_a_slot() {
+        let pr = Projector::new(Vec3::ZERO, 0.0, 1.8);
+        let m = |x: f32| RadarMark { id: 0x20010, pos: Vec3::new(x, 0.0, 5.0), level: -1, set_type: 0, action: 0 };
+        let two = [m(0.0), m(1.0)];
+        let s = enemy_slots(&two, |p| pr.screen(p));
+        assert_eq!(s.iter().map(|e| (e.0, e.1)).collect::<Vec<_>>(), vec![(Part::S, 0), (Part::S, 1)]);
+        let d = ((s[0].2[0] - s[1].2[0]).powi(2) + (s[0].2[1] - s[1].2[1]).powi(2)).sqrt();
+        assert!(d > 0.5 && d < 4.0, "{d}");
+        let same = [m(2.0), m(2.0)];
+        assert_eq!(enemy_slots(&same, |p| pr.screen(p)).len(), 2);
+        let many: Vec<_> = (0..12).map(|i| m(i as f32)).collect();
+        assert_eq!(enemy_slots(&many, |p| pr.screen(p)).len(), 10);
     }
 
     #[test]

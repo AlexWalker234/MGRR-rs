@@ -535,10 +535,11 @@ pub struct Lean {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LeanFirst {
     /// The motion in the middle (`MotionPlayer::cur`); inferred for the
-    /// Raiden / Em0010 leans.
+    /// Em0010 leans.
     #[default]
     Centre,
-    /// The `left` track (RAY's stomp node: unit 0x55 at position 0).
+    /// The `left` track (RAY's stomp node: unit 0x55 at position 0; Raiden's
+    /// tower brake: `0x4AF` at -1, added first in `0x00BA48C0`).
     Left,
 }
 

@@ -408,7 +408,12 @@ impl Effects {
         }
     }
 
-    /// Removes the effects of `owner` at once (the owner is gone).
+    /// Removes the effects of `owner` at once (the owner is gone): the
+    /// effect controller's kill-all (`0x00EAA8C0`: every live object gets
+    /// its kill slot; with 0, objects with `+0x38` flag 0x400000 stay
+    /// unless the controller kind is 6 — not modelled) as its destructor
+    /// does (`0x00EAA9B0`: kill all, then detach).
+    /// Original: 0x00EAA8C0
     pub fn kill_owner(&mut self, owner: u64) {
         self.live.retain(|l| l.owner != Some(owner));
     }
@@ -419,6 +424,16 @@ impl Effects {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.fx.stop();
             l.fx.release();
+            l.owner = None;
+        }
+    }
+
+    /// The effect controller's detach (`0x00EAA840`): every object's links
+    /// to the controller are cleared and the list emptied; the objects
+    /// play on unowned.
+    /// Original: 0x00EAA840
+    pub fn detach_owner(&mut self, owner: u64) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.owner = None;
         }
     }

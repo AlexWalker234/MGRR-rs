@@ -1340,7 +1340,8 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
 | `0x00EB50C0` | fog table, filter00 block (`hdr_range`, pitch) | translated | `FilterGpu::registers`, `write_buffer` |
-| `0x00EB0240`, `0x00EB5C50`, `0x00EB5760` | fog / filter Work blend | partial | linear (shape inferred) |
+| `0x00EB5C50`, `0x00EB5760` | filter / fog Work blend (start: weight, timer 0, the area's frames; step: timer +1 per frame, w = timer / frames, then `0x00EAC200`) | partial | `FilterParams::lerp` (Work lerp), `lights::drive_filter`; the timer's first-frame order not checked |
+| `0x00EB0240` | DOF block change of the area Work (not fog): see `0x00EAB260` | translated | `render::dof::DofState::area` |
 | `0x00EB1010` | filter00 upload | translated | `filter::prepare_filter` |
 | `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
@@ -2050,7 +2051,10 @@ The common tail ("the usual cancels") is: the attack chooser `0x00C070A0`, the j
 | `0x00C0A340` | inputs `0x69`..`0x6C` (skill attacks) | phases ≤ 5; parry; without button `0x2B` as `0x68`; with it: `vtable +0x1D4(1)`, Blade Mode, button 1 → `0x00B86B00(1,0,1,1)`; usual cancels |
 | `0x00C0A740` | input `0x6D` | parry, Blade Mode; button 1 with a strong press → `0x74` (yaw kept `+0x25FC`, buffers cleared); chooser; jump (button 0 or 0x11); usual cancels |
 | `0x00C0A9A0` | input `0x6E` | parry; forced event → `vtable +0x388(0)`; before phase 4 Blade Mode and chooser; usual cancels |
-| `0x00C0B9F0` | input `0x7A` (free-run strong) | after phase 0: parry; forced event; with `+0x27D0` bit 0, button `0xB` and an attack press → `0x79`; Blade Mode wanted: without button `0xB` → Blade Mode, with it (energy, not `0x00BDA140`, not `0x00416D50(0)`) → `0x00B7DF20(0x2AA, motion name)` and the Zangeki jump `0x00B89C20(0x79, 0, 8, model, 0, 30, 30)`; usual cancels |
+| `0x00C0B9F0` | input `0x7A` (free-run strong) | after phase 0: parry; forced event; with `+0x27D0` bit 0, `Flag0` bit 11 and an attack press → `0x79`; Blade Mode wanted (`0x00B89F30`): outside flag 11 → Blade Mode, inside it (not `0x00BC32B0`, i.e. more than one cell holding energy or cell 0 empty / full; not `0x00BDA140`; not `0x00416D50(0)`) (energy, not `0x00BDA140`, not `0x00416D50(0)`) → `0x00B7DF20(0x2AA, motion name)` and the Zangeki jump `0x00B89C20(0x79, 0, 8, model, 0, 30, 30)`; usual cancels |
+| `0x00B7DF20` | the free-run strong's Zangeki jump start (`Et000d`) | `+0x10A8` = the unit (`0x2AA`); `Et000d` (`0x4000D`) found / made; unless Raiden's motion is `7500` (`DAT_0164351C`) the slow reset (timer 5, rates 1, 斬 off, `+0x3458` = 0); `Et000d` takes Raiden's position and yaw (`vtable +0x7C`) and `0x005CBB20(motion name)`. Then `0x00B89C20(0x79, 0, 8, ..)` → action 0x46 → `ZangekiEventQte` event 8 (enter `0x00BCDBC0` case 8: slow ease 0.3, `0x00A92F90(0, 1)`, unit `0x2AB` from frame 6 with flag 0x10, the Blade Mode camera `0x005CA330`; set-up `0x00BCF000`; execute `0x00BF9C40`). Not ported (see `docs/player.md`, free-run strong) |
+| `0x005CBB20` | `Et000d`: action by Raiden's motion name | copies 4 chars of the name to `+0x898`; `7500` → action 4, others (`DAT_01643514`, `DAT_0163E1D8`, `DAT_0163E1D0`, `DAT_0163CFB0`, ..) → 9, 5, 6, .. |
+| `0x005CCB80` | `Et000d` action 4 | step 0: plays its motion named `+0x898`, flag 8 into `+0x894`, a proxy (`0x008EC660(1.2, 0.5, 20, 20, 0x78, 6)`, its `+0xF4` halved, layer 0x40); step 1: its frame rate follows the world (`0x00A96030`); while Raiden is not in kind 8 or holds Blade Mode (`+0xCF8 & +0xE50`), unless `DAT_01BEA090` bit 15: its motion runs, and while the energy (`0x00BDA020`) is at least 10 and the motion has not ended it stays (`0x005CC6B0(-1)`); otherwise step 2: `0x005CBEF0` = 15 frames, then action 0x37 (`+0x87C` = 1, the end of event 8) |
 | `0x00C0BE20`, `0x00C0C050` | inputs `0x7D` / `0x7E` (custom-weapon stance) | `+0x26D8` / `+0xB94` = 1; forced event; parry; Blade Mode; chooser; held `+0xE3C` (not `0x00416D50(8)`): `0x7D` pushed → `0x7E` / `0x7E` released below 250 → `0x7D`; usual cancels; phase 1 with `+0xE40` → `0x7F`; released → `0x81` |
 | `0x00C0C8F0` | input `0x87` | forced event, parry, Blade Mode, button 0 → chooser / free run, walk / run |
 | `0x00C0CA50` | input `0x8E` | forced event; parry; Blade Mode; chooser; jump (button 0x11 / 0x1C); usual cancels |
@@ -3795,15 +3799,15 @@ two reference counts, `+0x48` frames idle, `+0x4C` state, `+0x50` wait frames, `
 | `0x00EAB070`, `0x00EAF7D0` | empty / returns its argument | |
 | `0x00EAB260`, `0x00EB0300` | DOF block blend start: three sets of 10 floats (`+0x30`, `+0x58`, `+0x80`) step toward the targets (`+0x160..`) over `+0x284` frames (10, or 1 with time 0); `0x00EB0300` copies the new source sets (`src+0xC/+0x34/+0x5C`) and the 0x21-word block to `+0x154`, the rate `+0x298` | defaults `0x00A1EBC0` |
 | `0x00EAB330` | DOF blend step: rate `+0x298` > 0 → add step × rate × 10; else linear steps until the frame count `+0x284` runs out (−1 per frame), then snap to the targets and copy the 0x21-word block into `+0x1D8` and `+0xD0` | |
-| `0x00EAB5E0` | DOF set choice by the value `0x00E773A0(DAT_01BE5540)` (inferred: the camera's focus distance): set 0 when above `+0x50` (and `+0x50` ≠ `+0x54`), set 1 when above `+0x78`; lerp of that set's five values from its near to its far end (t clamped to 1) into `+0x25C..+0x26C`; none → copy set 0 | |
+| `0x00EAB5E0` | DOF keyframe choice by the value `0x00E773A0(DAT_01BE5540)` (inferred: the event frame; `+0x50`/`+0x54` are set 0's StartFrame/EndFrame): set 0 when above `+0x50` (and `+0x50` ≠ `+0x54`), set 1 when above `+0x78`; lerp toward the next set; lerp of that set's five values from its near to its far end (t clamped to 1) into `+0x25C..+0x26C`; none → copy set 0 | |
 | `0x00EB0210` | per frame with the event graphic mode (`0x00E6B900` = 3): DOF step and choice | |
 | `0x00EB0450` | clear `+0x2AC` | |
 | `0x00EAC200` | filter Work lerp `a + (b − a) t`: the byte pairs (count `+0x10`, warning when the counts differ), floats `+0x30..+0x7C` and `+0x90..+0x9C`, 16 records of 0x80 bytes from `+0xA0` (10 floats each), `+0x8A0..+0x8C0` | used by `0x00EB5760` |
 | `0x00EAC880` | tone-curve texture: 256 values clamped to 0..1 → grey RGBA8 (×255, alpha 255), written into the other of two textures (`+0x20` flips) | |
-| `0x00EACE00` | eye adaptation: `+0x4438 += (target − it) × +0x2E78`, clamped to [`+0x2E6C`, `+0x2E70`] | |
+| `0x00EACE00` | eye adaptation: `+0x4438 += (target − it) × +0x2E78` (`kido_spd`), clamped to [`+0x2E6C`, `+0x2E70`] (`kido_min` / `kido_max`); `0x00EB50C0` adds `−(lum − kido_base) × saido_range × kido_range` to `g_Saido` | `render::exposure` |
 | `0x00EACEB0` | reset 16 colour multipliers `+0x480..` to 1 (under the lock `+0x590`) | |
 | `0x00EADF00` | screen-quad matrices: scale by the target / screen size, flip y, half-texel offset when asked | D3DX |
-| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): read the 1-pixel luminance target (`0x00F97440`), luma = 0.1145 B + 0.5866 G + (R weight, an f64 not decoded) × `DAT_018D5DF4`, feed the eye adaptation; `DAT_01EDD5F0` = 1 | |
+| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): read the 1-pixel luminance target (`0x00F97440`), luma = (0.114478 B + 0.298912 R + 0.586611 G) × `DAT_018D5DF4` (no store to it found: runtime, via a pointer), feed the eye adaptation; `DAT_01EDD5F0` = 1 | |
 | `0x00EAF160` | clip a polygon (vec4 vertices) against a plane `n·p + d > 0` (Sutherland–Hodgman); warning when it grows past n + 1 | |
 | `0x00EAF5E0`, `0x00EAF630`, `0x00EAF660` | graphics device: create (`0x00FA6050` with width, height, mode) + the device wrapper; per frame `0x00F9D030`; release | replaced (wgpu) |
 | `0x00EB1C20` | the first shape (0x60-byte entries, `0x00D900C0`) containing a point among 8 area lists | filter / fog areas (`0x00EB5760`, `0x00A381F0`) |

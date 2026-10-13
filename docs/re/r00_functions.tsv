@@ -773,6 +773,7 @@
 0x005CA2A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005CA330	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005CBB20	documented	Other objects in 0x0057xxxx..0x005Cxxxx
+0x005CCB80	documented	Et000d: action 4 (Zangeki jump camera; functions.md)
 0x005D75A0	documented	Blade engine: Blade effect helpers
 0x005D7710	documented	Blade engine: Blade effect helpers
 0x005D8170	documented	Blade engine: Debris objects
@@ -4968,7 +4969,7 @@
 0x00B7DA00	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DF20	documented	Raiden: free-run strong Zangeki jump start (Et000d action 4, event 8; functions.md)
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5621,7 +5622,7 @@
 0x00B92BE0	partial	raiden: forced Blade Mode exit request
 0x00B92C60	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92CC0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B92D70	documented	Blade Mode
+0x00B92D70	translated	Blade Mode
 0x00B92E00	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92EA0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92F30	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -5683,7 +5684,7 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
+0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; lean blend positions from 0x00E33A10; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5824,7 +5825,7 @@
 0x00BB2930	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB29C0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
-0x00BB2B40	partial	Blade Mode
+0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2F50	partial	
@@ -5887,13 +5888,13 @@
 0x00BB6DA0	translated	raiden: ZangekiLanding exit
 0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
-0x00BB7550	partial	Blade Mode
+0x00BB7550	translated	Blade Mode
 0x00BB75F0	partial	
 0x00BB8000	partial	raiden: ZangekiReady enter (air flag part)
-0x00BB8110	partial	Blade Mode
-0x00BB85C0	partial	Blade Mode
+0x00BB8110	translated	Blade Mode
+0x00BB85C0	translated	Blade Mode
 0x00BB8640	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB8850	partial	Blade Mode
+0x00BB8850	translated	Blade Mode
 0x00BB88D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8AE0	partial	parkour request (all ported kinds; 3, 7, 0xC states not)
 0x00BB8D00	translated	request dash / idle
@@ -5920,7 +5921,7 @@
 0x00BBBC20	translated	Blade Mode
 0x00BBBEF0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC000	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC0E0	partial	Blade Mode
+0x00BBC0E0	translated	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
 0x00BBC310	translated	raiden: Blade Mode slow timer hold
 0x00BBC390	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
@@ -6034,7 +6035,7 @@
 0x00BCFF40	partial	RAY armour and part QTEs
 0x00BD0590	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD1D40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BD2460	partial	Blade Mode
+0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Blade Mode
 0x00BD2F70	partial	Blade Mode
 0x00BD3340	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
@@ -6121,7 +6122,7 @@
 0x00BE1500	partial	Blade Mode
 0x00BE18E0	partial	Blade Mode
 0x00BE2090	partial	event set-up
-0x00BE2410	partial	Blade Mode
+0x00BE2410	translated	Blade Mode
 0x00BE2560	partial	Blade Mode
 0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE34F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
@@ -6129,7 +6130,7 @@
 0x00BE3990	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3BE0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BE3E60	partial	Blade Mode
+0x00BE3E60	translated	Blade Mode
 0x00BE3F10	partial	Blade Mode
 0x00BE4030	partial	Blade Mode: ZangekiMove execute (blade-plane matrix not ported)
 0x00BE4C10	partial	Blade Mode
@@ -6265,7 +6266,7 @@
 0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B820	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
-0x00C0B9F0	partial	Raiden: free-run strong 0x7A input (Zangeki jump variant, mode 5 not ported)
+0x00C0B9F0	partial	Raiden: free-run strong 0x7A input (Zangeki jump = event-8 QTE traced, docs/player.md; not ported: Et000d action 4)
 0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0BE20	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0C050	documented	Raiden: action inputs (functions.md raiden pass)
@@ -6912,6 +6913,7 @@
 0x00D4F0B0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F120	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
+0x00D51790	documented	Sam / pa50 phase script
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D60590	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
@@ -8549,40 +8551,40 @@
 0x00EA77B0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EA9E60	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EA9EB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EA9EC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EA9F00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9EC0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EA9F00	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EA9FC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA060	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA260	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA5B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA6E0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA750	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA060	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA260	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA5B0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA6E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA750	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA7B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA840	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA8C0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA9B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA840	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA8C0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA9B0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAAB00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAABC0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAAC50	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAAD60	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAB070	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAB260	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAB330	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAB5E0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAC200	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAC880	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EACE00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB070	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB260	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB330	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAB5E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAC200	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAC880	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EACE00	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EACEB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EADF00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAE710	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EADF00	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAE710	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF160	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF660	replaced	Rust std / wgpu (functions.md engine pass)
-0x00EAF7D0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EB0210	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAF7D0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EB0210	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0240	partial	
-0x00EB0300	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EB0300	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0450	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB1010	translated	
 0x00EB1C20	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
