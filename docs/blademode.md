@@ -132,10 +132,27 @@ Inside it:
   2: `0xEF`; 3: `0x5F` on the camera manager's object) and follows the placement; ten frames
   without a refresh stop it. `0x005CA330` scales its effects' size (2 at the Zangeki jump's
   set-up `0x00BCF000`, 0.65 at its enter `0x00BCDBC0`, 1 at its end `0x00BF9C40` and at
-  Intercept's exit), not a camera time. Not ported: the EST pack is not found (`et0006`
-  has no `.eff`; `core` 240 / 249 are matching twins, 241 six models: untested lead), and
-  the placement maths of `0x005CA350` is not translated. Details: `docs/re/functions.md`
-  (`0x00BB4C70` section).
+  Intercept's exit), not a camera time. **Ported** (2026-10-13, `player::et0006`,
+  wired in `player_tick` / `player::fx::et0006_ops`): the pack is **core** — `0x005CA350`
+  starts modes 0..2 through `0x00A8C930` with pack argument 0, which the manager names
+  `CORE` (`0x00F4A7A0`; `0x00E00260` maps `0x7C0000` to 0), so the ESTs are core 240 /
+  249 / 241 / 239; mode 3 is EST `0x5F` of the player's own pack on the player. The
+  effects are parented to `Et0006` (request `0x004039A0` + `0x00E020F0(+0x4F0)`, no
+  offset, scale `+0x8DC` = 1). Placement (step 2): P = the frame's position + (1.35 +
+  `+0x8E4`) × the player's up (no player object: x / z + the offset, y = the offset's y);
+  Q1 = rotation about the frame's x by pitch `+0x8C0` + `+0x8F0`; the look point P + 3 ×
+  Q1·z; the up Q1·y rolled about the look direction by `+0x8C8`; the pose is the look-at
+  `0x00DB6410` (z = look, x = up × z, y = z × x), also copied to `DAT_01D618E0`
+  (`DAT_01D61920` = 10). The refresh `0x00BBB050` gives the frame = Raiden's world
+  matrix, pitch = the aim pitch `+0x374`, roll = wrap(rad(`+0x3F8` + 90)), on, countdown
+  10, mode 1 without a slow mode. Modes: init 1; the Zangeki enter `0x00BE5120` (first
+  entry, slow mode) 0; `0x005CA1A0(2)` (the slashes' calls) is refused. Stop: countdown
+  0 or off → step 3 → `0x00EAA6E0(1, 0)` the next update (the same update in phase
+  0xD00, `0x00D467A0`). Not ported: the stroke `ZangekiCut` branch (`DAT_01D618D4` with
+  `+0x568`: P moved along the up by −(`DAT_01D618B4` + `DAT_01D618B8`), values of the
+  slash set-up `0x00BB9F50`, not traced), the `0xF9` choice by the costume word
+  `DAT_01BEA024` (not modelled; R-00's phase 0xA00 gives `0xF0`), the effects' time scale
+  (world rate taken). Details: `docs/re/functions.md` (`0x00BB4C70` section).
 * Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
   woken by `0x00C5BC40(obj, 1)`) find nothing in R-00: no `ba0086` / `ba0087` / `ba0089`
   is placed in any `sta` room (checked with `mgrr-tool room` over ra00..ra45), so it is
@@ -397,9 +414,14 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   `0xF2..0x107`; in the air `0xFC..0x107` → `0x126..0x131`) plays at weight
   distance / 900 (at most 1) and the set at the rest; an angle in no window plays the set
   alone. The ground flag is the caller's (`0x00BE5C40`: context `+0xE4`, `0x00BBC850`,
-  `0x00BBB570`, `+0x188`); Rust uses the held pose's air test. DEVIATION: the set's root
-  motion is not mixed in (the sector motion's or the heaviest unit's is used); event kind
-  0x13's half speed and `0x00E25500(1/30)` are not ported.
+  `0x00BBB570`, `+0x188`): ground with `+0xE4` (only events 6 / 12 / 18 / 29 set it in
+  `0x00BCDBC0`), else unless `0x00BBC850` (kind `+0x40C8` 9 / 0xC / 0xD / 0xF, handle
+  `+0x404`, not standing, or `+0xE0`, which of R-00's events only 0x16 sets); the
+  `+0x188` test is moot. The `+0x404` handle is taken as the Zangeki jump's `Et000d`
+  (*inferred*). Root motion (2026-10-13, `motion::slash_root`): the blend nodes'
+  `0x00E2ED00` / `0x00E2EB40` average their children's root results by weight
+  (normalised by the sum), so the slash's root is (w_sector·d_sector + Σ wᵢ·dᵢ) / Σ w;
+  event kind 0x13's half speed and `0x00E25500(1/30)` are not ported.
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
   frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
   in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).
@@ -435,11 +457,11 @@ camera.
   is toned; the parry and Zandatsu slows tone the screen in both. No per-costume Blade
   Mode layout or effect exists (the Blade Mode enter effect, EST 0 or 2 by
   `FUN_00BD9220`, depends on the slow mode; the prologue UI variants are only item /
-  radar / enemy target / weapon info). The tone itself *(inferred)*: the GAD filter
-  pass (`filter00`, colour 0.66 / 0.84 / 1.0 and saturation −0.5 eased over 20 frames,
-  `PlayerStatus.slowed`), and a thin glowing line along the cut through the aim point
+  radar / enemy target / weapon info). The port's own blue `filter00` tone
+  (*inferred*) was removed 2026-10-13 (owner report; no exe source): the look is the
+  core 000 / 002 effect only. A thin glowing line along the cut through the aim point
   stands in for the exe's blade-plane disc effect. So Blade Mode **with energy** (fuel-cell
-  rules, energy left: `0x0085C0E0` → 1) is slowed, toned and plays the slow's sounds;
+  rules, energy left: `0x0085C0E0` → 1) is slowed and plays the slow's sounds;
   **without energy** (an empty bar, or the prologue, which has no energy system) it runs
   in real time with the stage's colours. Neither shows the 斬 kanji (`hud0001`): only a
   chance slow does (`docs/combat.md` "Battle HUD").
@@ -550,14 +572,33 @@ cut_faces, caps_dropped }`:
    caps can leave T-junctions, so the pieces are not always closed.
 6. **Cap groups** (`0x00A1B2B0`, `0x00980A70`, `0x00981860`, `0x00981360`,
    `0x009814C0`): the cut data's clusters (table 3, `0x00A0ED40`, 0x3C-byte records:
-   centre / half extents, cap mesh `+0x18`, WMB batch `+0x1C`, bone set `+0x20`, vertex
-   start / count `+0x2C` / `+0x30`, index start / count `+0x34` / `+0x38`, relative to
-   the batch) are cut one by one; each cap mesh (table 4: id, cut group `+4`, view set
-   `+8`, cluster lists) caps each of its lists as one group: the clusters' segments
-   together, the 16-loop limit per group, the cap mesh's view set; a cap mesh whose set
-   is out of range keeps no views and its groups get no caps (the R-00 car's windows).
-   A cluster is cut only while its cap mesh's cut group is in state 2 (*not ported*:
-   the whole model is cut).
+   centre / half extents, cap mesh `+0x18`, WMB batch `+0x1C`, bone set `+0x20`,
+   material `+0x22` (the batch's, as in the WMB batch data), a byte `+0x24`, an array
+   offset `+0x28`, vertex start / count `+0x2C` / `+0x30`, index start / count `+0x34`
+   / `+0x38`, relative to the batch) are cut one by one; each cap mesh (table 4: WMB
+   mesh index `+0`, cut group `+4`, view set `+8`, cluster lists) caps each of its lists
+   as one group: the clusters' segments together, the 16-loop limit per group, the cap
+   mesh's view set; a cap mesh whose set is out of range keeps no views and its groups
+   get no caps (the R-00 car's windows).
+   **Cut groups** (table 0, header `+0x00` / `+0x04`, 8-byte records: name offset, two
+   `u16` no cut function reads; `0x00A0E8D0`): the cut control keeps per group an enable
+   flag (1 at load, `0x00A1AF00`; switched by name by `0x00A1BD80`, called from entity
+   code) and a state per cut. Each cut box (WMB box `+0x3C` = its group, `0x00974AA0`)
+   points at both. `0x00A1C430` sets every group to 3; `0x00974900` gives a box of a
+   disabled group state 3, a box whose bone is not found −1, else its test state 0 / 1
+   / 2 (after the cut, `0x00971ED0` / `0x00973EE0` / `0x00973C90`, the fold of its parts'
+   states); `0x00971FC0` (start of `0x00A1B2B0`) turns a group to 2 for any box state
+   other than 3 and −1. With no group in state 2 the render cut is abandoned
+   (`0x00A1B2B0`); otherwise each cap mesh's cut (`0x00981360`) and each cluster's record
+   (`0x00980A70`) take the state of the cap mesh's group and only state 2 gets cut work
+   (`0x009814C0`, the job dispatchers `0x00A1A890` / `0x00A1A840`). Ported
+   (`CutData::group_states`, `cap_groups_with`, `CapGroups::cluster_uncut` / `none_cut`):
+   flags all 1, bones taken as found; not ported: a box whose parts all end in state 3
+   (every vertex within 1e-5, `0x00970120`). An uncut cluster is kept whole
+   (`0x00980C50`'s other branch); the piece it goes to is set by the piece build
+   (`0x00976060`), *not traced*: the port puts it on the side holding most of its
+   vertices (*inferred*). R-00's props have one group `CG_DEFAULT` holding every box, so
+   every cluster is cut.
 7. **Cap look** (`0x0097F830`, `0x0097C5A0`, `0x0097CAD0`, `0x0097C8E0`): the cap's normal
    is Σ e2×e1; the cut-surface view with the largest |n_view·n| is picked (within 0.017:
    the plane nearest the cap's bounds centre); UV = ((q·U)·su, (q·V)·sv) with q the
@@ -573,18 +614,50 @@ cut_faces, caps_dropped }`:
    `0x00972BF0` reversed when the winding flag is set and ear-clipped, `0x00970E30`
    Σ |det| / 6, `0x00971120` into the two pieces' collision meshes, (c, b, a) on the
    first): the cut parts' (collision) caps, `mgrr_cut::cap::box_cap`. Not used by the
-   game: its pieces' collision is a convex hull.
+   game: its pieces' collision is a convex hull. The segments: a box owns a run of the
+   0x80 cut parts (WMB box `+0x50` first part, `+0x54` count; runtime box data
+   `+0x40` / `+0x44`). Part job 0 (`0x00971360` → `0x00970600`) takes the part's vertex
+   sides (`0x00970120`) and, when cut, its split records (`0x009702E0`, two per split
+   triangle, counted at part `+0x5C`); `0x00973C90` (stage 1) sums its parts' counts and
+   gives each part a slice of two shared 16-byte point buffers, in part order (part
+   `+0x54` / `+0x58`); part job 1 (`0x00971440` → `0x009707E0`) lerps the split points
+   into them (the second set transformed by the cutter matrix, with bounds); `0x00974640`
+   hands the box's buffer to the link step, which reads segment i as points 2i, 2i + 1
+   (`0x009722C0`).
 9. Cut faces (`0x00977C00`): one per cap, at the centre of its bounds, normal ×−1 on the
    below side.
 
 Meshes without cluster tags (enemies, test meshes) are one group without the limit,
-drawn with the first cap mesh's views or the box atlas (*inferred*). Cap triangles carry
-their group's first cluster so a re-cut cap joins its group (*inferred*).
+drawn with the first cap mesh's views or the box atlas (*inferred*).
+
+**Re-cut caps.** The exe gives the piece model new cut data (`0x00977DD0`): per cut
+cluster record and side, `0x0097E150` → `0x0097BD80` turns each cap group of that side
+into a new cluster of the piece that copies the source cluster's cap mesh (through the
+piece's mesh map), bone set, material `+0x2A` and bytes `+0x2C` / `+0x2D`, with the
+cap's own vertex / index ranges and array (`+0x30` from the cap, `0x00975870`); an
+uncut cluster is copied whole (`0x009796D0` → `0x009768F0` / `0x00975960`). So a cap
+is re-cut as a cluster of its source cluster's cap mesh. The port keeps the original
+cut data on the pieces and tags cap triangles with their group's first cluster, which
+gives the same cap mesh, cut group and view set; how the piece's cap-mesh lists take
+the new cluster (`0x00975790`, `0x00976060`) is *not traced*, so the group it joins is
+*inferred*.
+
+**Cluster fields.** `+0x22` is the batch's material (equal to the WMB batch data's on
+the R-00 props): the piece's batch records take it (`0x00975960` / `0x009768F0`, record
+`+8`) and `0x0097BAF0` / `0x0097E810` add it to the piece mesh's material list
+(`0x00A19D10`). `+0x24` goes to the piece batch record's byte `+0xD` (runtime `+0x2D`;
+`+0x2C` is 0); the cut does not read it. `+0x28` is a `u32` array (0 on the props)
+copied to the piece's clusters (`0x00975870`) whose entries > 0 mark a flag per index
+(`0x0097BAF0`); what it counts is *not traced*. The cap mesh `+0`: the WMB mesh index
+(the batch data's mesh); `0x00A06F70` returns the model's 0x50-byte mesh record (model
+data `+0x64` / `+0x68`), kept at the cap-mesh cut `+4` (no reader found); out of range
+fails the cut control's set-up (`0x00981860` → `0x00A1A330`).
 
 Tests: cube halves (volumes), re-cuts, planes through vertices, an annulus with its hole,
-the exe split, view pick / UV, the 16-loop limit, skin merge, cap groups, the per-box
-cap, and (ignored, needs the install) the R-00 car `bm0080` (75 clusters; 19 groups cut,
-1 without views, 23 loops, 349 cap triangles) and the palm's `DRInfo`.
+the exe split, view pick / UV, the 16-loop limit, skin merge, cap groups, the cut-group
+gate, the per-box cap, and (ignored, needs the install) the R-00 car `bm0080` (75 clusters; 19 groups cut,
+1 without views, 23 loops, 349 cap triangles), the props' cut groups and the palm's
+`DRInfo`.
 
 ## Pieces and physics
 
@@ -832,12 +905,12 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Item | Exe | Here |
 |---|---|---|
 | Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
-| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping; every cluster is cut; piece limit 96, min size 8 cm *(inferred)* |
+| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping and the cut-group gate (enable flags all 1, bones found; an uncut cluster's piece *inferred*: the side with most of its vertices); piece limit 96, min size 8 cm *(inferred)* |
 | Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
 | Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the same per group; untagged meshes: the first cap mesh's views, box atlas *(inferred)* when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
 | Cutter reach | the request's sphere (3 / 5 m) per cut box, after the `Pl001c` sweep touched the body | the sphere per cut box for every box (the sweep's touch test not reproduced) |
-| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |
+| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`; no extra tone since 2026-10-13), glowing cut line *(inferred)* |
 | Time scale | per-group scales for every object, effect and sound | Raiden's motion and the piece world only |
 | Free cut | `ZangekiCut` stick handling not traced | flick ≥ 600 cuts along the flick, re-armed under 200 *(inferred)* |
 | Hit sound | collision surface material (`SeCollision*.bin`) | by the object's break sound *(inferred)* |

@@ -134,6 +134,34 @@ pub struct CutBox {
     /// `0x00973570`).
     pub axes: [Vec3; 3],
     pub half: Vec3,
+    /// `+0x3C`: its cut group ([`CutData::cut_groups`]; kept at the
+    /// runtime box `+0x3C`, `0x00A0F740`; `0x00974AA0` points the cut box at
+    /// that group's enable flag and state).
+    pub cut_group: u32,
+}
+
+/// A cut group of the cut data (table 0, header `+0x00` / `+0x04`, 8-byte
+/// records read by `0x00A0E8D0`: name offset, two `u16`). The cut control
+/// (`0x00A1AF00`) keeps per group an enable flag (1 at load; `0x00A1BD80`
+/// sets it by name, called from entity code) and, per cut, a state
+/// (`0x00A1C430` sets 3, `0x00971FC0` folds its boxes' states in).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CutGroup {
+    pub name: String,
+    /// `+4` / `+6`: copied by `0x00A1AF00`, read by no cut function found
+    /// (*not traced*).
+    pub unknown: [u16; 2],
+}
+
+/// A cut group's state for one cut (`0x00A1C430`, `0x00971FC0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupState {
+    /// 3: no box of the group took part (`0x00974900` gives a box of a
+    /// disabled group state 3; a box whose bone is not found is −1 and
+    /// skipped).
+    Untouched,
+    /// 2: its clusters are cut (`0x00980A70`, `0x00981360`).
+    Cut,
 }
 
 /// A WMB4's cut data: the section at header `+0x6C` (`0x00A0F9D0`, which
@@ -147,6 +175,8 @@ pub struct CutBox {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CutData {
     pub boxes: Vec<CutBox>,
+    /// The cut groups (table 0, [`CutGroup`]).
+    pub cut_groups: Vec<CutGroup>,
     /// The cut-surface view sets (table 2, header `+0x10` / `+0x14`, kept
     /// at model data `+0x78` / `+0x7C` by `0x00A0EC70`): (offset, count)
     /// pairs of 0x40-byte [`CssView`] records. The render cut (`0x00981360`)
@@ -185,12 +215,26 @@ pub struct Cluster {
     pub bone_set: u16,
     /// `+0x2C` / `+0x30`: vertex range; `+0x34` / `+0x38`: index range,
     /// both relative to the batch's (`0x00980A70` checks every index lies in
-    /// the vertex range). `+0x22` (`u16`), `+0x24` (`u8`) and the offset at
-    /// `+0x28` are copied but not read by the cut (*not traced*).
+    /// the vertex range).
     pub vertex_start: u32,
     pub vertex_count: u32,
     pub index_start: u32,
     pub index_count: u32,
+    /// `+0x22` (`u16`, runtime `+0x2A`): the batch's material. The piece
+    /// model's batch records take it as their material (`0x00975960` /
+    /// `0x009768F0`, batch record `+8`, the WMB batch data's material) and
+    /// `0x0097BAF0` / `0x0097E810` add it to the piece mesh's material list
+    /// (`0x00A19D10`). A cluster's caps keep it (`0x0097BD80`).
+    pub material: u16,
+    /// `+0x24` (`u8`, runtime `+0x2D`; runtime `+0x2C` is 0): copied to the
+    /// piece batch record's byte `+0xD` (the WMB batch data's last `u32`),
+    /// not read by the cut.
+    pub batch_flag: u8,
+    /// `+0x28`: offset of a `u32` array (0 = none; runtime `+0x30`). The
+    /// piece build copies it to the piece clusters (`0x00975870`, length =
+    /// the builder's `+0x60` count) and marks entry i > 0 in a flag array
+    /// (`0x0097BAF0`); what the entries count is *not traced*.
+    pub array_offset: u32,
 }
 
 /// A cap mesh of the cut data (`0x00A0F210`): its view set (`u16` at
@@ -249,6 +293,12 @@ impl CssView {
     }
 }
 
+fn cstr_at(b: &[u8], o: usize) -> Option<String> {
+    let s = b.get(o..)?;
+    let n = s.iter().position(|&c| c == 0)?;
+    Some(String::from_utf8_lossy(&s[..n]).into_owned())
+}
+
 fn u32_at(b: &[u8], o: usize) -> Option<u32> {
     b.get(o..o + 4).map(|s| u32::from_le_bytes(s.try_into().unwrap()))
 }
@@ -274,6 +324,13 @@ pub struct CapGroups {
     pub cluster_group: Vec<Option<u32>>,
     pub groups: Vec<CapGroup>,
     pub view_sets: Vec<Vec<CssView>>,
+    /// Per cluster: not cut, because its cap mesh's cut group is not in
+    /// state 2 (`0x00980A70` gives its record the group's state and makes
+    /// no cut work; empty = every cluster is cut).
+    pub cluster_uncut: Vec<bool>,
+    /// No cut group is in state 2: the render cut is abandoned and the
+    /// object stays whole (`0x00A1B2B0`).
+    pub none_cut: bool,
 }
 
 /// One cap group: the clusters of one list of a [`CapMesh`].
@@ -291,6 +348,11 @@ impl CapGroups {
         self.cluster_group.get(cluster as usize).copied().flatten()
     }
 
+    /// Whether `cluster` is cut ([`CapGroups::cluster_uncut`]).
+    pub fn is_cut(&self, cluster: u32) -> bool {
+        !self.cluster_uncut.get(cluster as usize).copied().unwrap_or(false)
+    }
+
     /// The views of group `g` (`None`: the group gets no caps).
     pub fn views(&self, g: u32) -> Option<&[CssView]> {
         let set = self.groups.get(g as usize)?.view_set?;
@@ -303,7 +365,47 @@ impl CutData {
     ///
     /// Original: 0x009814C0 (render cut groups), 0x00981860 (view set)
     pub fn cap_groups(&self) -> CapGroups {
-        let mut out = CapGroups { cluster_group: vec![None; self.clusters.len()], view_sets: self.view_sets.clone(), ..CapGroups::default() };
+        self.cap_groups_with(&self.group_states(|_| true, |_| true))
+    }
+
+    /// The cut groups' states for one cut: a group is in state 2 when it is
+    /// enabled and one of its boxes takes part, whatever that box's own
+    /// state (`0x00A1C430` starts every group at 3; `0x00974900` gives a box
+    /// of a disabled group state 3 and a box whose bone is not found −1;
+    /// otherwise the box is missed / crossed / cut, 0 / 1 / 2, or after the
+    /// cut its parts' fold, and `0x00971FC0` turns the group to 2 for any
+    /// box state other than 3 and −1). `enabled`: the group's flag (1 at
+    /// load; the by-name switch `0x00A1BD80` is entity code, not ported);
+    /// `bone_found`: the box's bone resolves (−1 = the model, always).
+    /// Not ported: a box whose parts all come out in state 3 (every vertex
+    /// within 1e-5 of the plane, `0x00970120`) leaves its group at 3.
+    ///
+    /// Original: 0x00A1C430, 0x00974900, 0x00971FC0
+    pub fn group_states(&self, enabled: impl Fn(usize) -> bool, bone_found: impl Fn(i16) -> bool) -> Vec<GroupState> {
+        let mut out = vec![GroupState::Untouched; self.cut_groups.len()];
+        for b in &self.boxes {
+            let g = b.cut_group as usize;
+            if g < out.len() && enabled(g) && (b.bone == -1 || bone_found(b.bone)) {
+                out[g] = GroupState::Cut;
+            }
+        }
+        out
+    }
+
+    /// [`CutData::cap_groups`] for given cut group states
+    /// ([`CutData::group_states`]): a cluster is cut only while the cut
+    /// group of its cap mesh (cluster `+0x18`, cap mesh `+4`) is in state 2.
+    ///
+    /// Original: 0x00A1B2B0, 0x00981360, 0x00980A70
+    pub fn cap_groups_with(&self, states: &[GroupState]) -> CapGroups {
+        let state = |c: &Cluster| self.cap_meshes.get(c.cap_mesh as usize).and_then(|m| states.get(m.cut_group as usize)).copied();
+        let mut out = CapGroups {
+            cluster_group: vec![None; self.clusters.len()],
+            view_sets: self.view_sets.clone(),
+            cluster_uncut: self.clusters.iter().map(|c| state(c) != Some(GroupState::Cut)).collect(),
+            none_cut: !states.contains(&GroupState::Cut),
+            ..CapGroups::default()
+        };
         for (mi, m) in self.cap_meshes.iter().enumerate() {
             let view_set = ((m.view_set as usize) < self.view_sets.len()).then_some(m.view_set as u32);
             for g in &m.groups {
@@ -340,6 +442,12 @@ impl CutData {
         let (box_off, box_n) = (u32_at(wmb, sec + 0x38)? as usize, u32_at(wmb, sec + 0x3C)? as usize);
         let (grp_off, grp_n) = (u32_at(wmb, sec + 0x40)? as usize, u32_at(wmb, sec + 0x44)? as usize);
         let mut out = CutData::default();
+        let (cg_off, cg_n) = (u32_at(wmb, sec)? as usize, u32_at(wmb, sec + 4)? as usize);
+        for k in 0..cg_n {
+            let r = cg_off + k * 8;
+            let name = cstr_at(wmb, u32_at(wmb, r)? as usize).unwrap_or_default();
+            out.cut_groups.push(CutGroup { name, unknown: [b2(wmb, r + 4)?, b2(wmb, r + 6)?] });
+        }
         let (set_off, set_n) = (u32_at(wmb, sec + 0x10)? as usize, u32_at(wmb, sec + 0x14)? as usize);
         for k in 0..set_n {
             let (o, n) = (u32_at(wmb, set_off + k * 8)? as usize, u32_at(wmb, set_off + k * 8 + 4)? as usize);
@@ -369,6 +477,9 @@ impl CutData {
                 vertex_count: u32_at(wmb, r + 0x30)?,
                 index_start: u32_at(wmb, r + 0x34)?,
                 index_count: u32_at(wmb, r + 0x38)?,
+                material: b2(wmb, r + 0x22)?,
+                batch_flag: *wmb.get(r + 0x24)?,
+                array_offset: u32_at(wmb, r + 0x28)?,
             });
         }
         for g in 0..grp_n {
@@ -386,6 +497,7 @@ impl CutData {
                     centre: vec3_at(wmb, o)?,
                     axes: [vec3_at(wmb, o + 0x0C)?, vec3_at(wmb, o + 0x18)?, vec3_at(wmb, o + 0x24)?],
                     half: vec3_at(wmb, o + 0x30)?,
+                    cut_group: u32_at(wmb, o + 0x3C)?,
                 });
             }
         }
@@ -410,6 +522,30 @@ pub const MIN_CUT_RADIUS: f32 = 0.1;
 #[cfg(test)]
 mod cut_data_tests {
     use super::*;
+
+    /// The props' cut groups: one `CG_DEFAULT` holding every box, so every
+    /// cluster is cut; a cluster's `+0x22` is its batch's material and its
+    /// cap mesh the batch's WMB mesh (the WMB batch data).
+    #[test]
+    #[ignore]
+    fn cut_groups_of_r00_objects() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        for id in ["bm0080", "bm00bb", "bm0010", "bm0020", "bm0030"] {
+            let bytes = vfs.read(&format!("bm/{id}.dat")).unwrap();
+            let d = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+            let w = d.get(&format!("{id}.wmb")).unwrap();
+            let c = CutData::parse(w).unwrap();
+            assert_eq!(c.cut_groups.iter().map(|g| g.name.as_str()).collect::<Vec<_>>(), ["CG_DEFAULT"]);
+            assert!(c.boxes.iter().all(|b| b.cut_group == 0) && c.cap_meshes.iter().all(|m| m.cut_group == 0));
+            let g = c.cap_groups();
+            assert!(!g.none_cut && (0..c.clusters.len() as u32).all(|k| g.is_cut(k)));
+            let wm = mgrr_formats::wmb::Wmb::parse(w).unwrap();
+            for k in &c.clusters {
+                let bd = wm.batch_data[0].iter().find(|x| x.batch == k.batch).unwrap();
+                assert_eq!((bd.material, bd.mesh), (k.material, c.cap_meshes[k.cap_mesh as usize].id));
+            }
+        }
+    }
 
     #[test]
     #[ignore]

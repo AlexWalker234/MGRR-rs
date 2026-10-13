@@ -8,7 +8,6 @@ data or footage.
 |---|---|---|
 | Blade Mode screen | Zangeki enter `0x00BD9220`: core EST 000 (with the slow) / 002 (without) *(exe)* | `screen::screen_effects` |
 | Slow screen | `Pl0000_updateSlow` `0x00BC27A0`: core EST 000 (timed slow) / 001 (untimed) at a slow's start outside Blade Mode *(exe)* | `screen::screen_effects` |
-| Blue tone | Blade Mode or a slow (`filter00` pushed to a desaturated blue) *(inferred, footage)* | `blade::screen_tone` |
 | Camera shake | every live `esp20` object, every frame *(exe)* | `screen::CameraShake` |
 | Zoom blur | every live `esp09` object *(exe shader)* | `screen::blur` |
 | Low-life redout | life < 30 % / < 10 % *(exe)* | `mgrr_ui::damage` |
@@ -43,9 +42,18 @@ aspect); a size *velocity* counts pixels (*inferred*: 20 a frame); type 13
 repeats its texture at one texel per pixel with the mask spanning the quad
 (*inferred* from the hexagon size in footage).
 
-The **tone** is not part of these effects: footage of R-00 (the prologue, no
-energy rules) shows the whole picture blue in Blade Mode, so the existing
-`filter00` tone follows Blade Mode or a slow (*inferred*).
+No other tone: the `filter00` blue tone the port drew in Blade Mode and slows
+was *inferred* (no exe source) and was removed on the owner's report
+(2026-10-13). The Blade Mode state's enter (`0x00BF1210`, vtable `0x016A2030`)
+calls `0x00BD9220` unconditionally, so the core 000 / 002 records (record 1,
+the shimmer burst, included) play on **every** Blade Mode entry in the exe,
+not only after a parry; the parry's slow starts the same EST 0 through
+`Pl0000_updateSlow`. Its strength is the exe's: `0x00F45E40` sets `g_Rate` =
+`TEX+0x28` (1.2) × (−0.1, 0.1) with the −0.5 bias (record `+0x38` 0x100
+clear), and `espshadershimmer.pso` offsets the frame lookup by
+(map.xy − 0.5) × `g_Rate.xy` with the map's alpha × colour alpha (the burst's
+colour alpha runs 4.8 → 6 → 0.4 over 30 frames while it grows 3.6 size units
+a frame).
 
 ## Camera shake *(exe)*
 

@@ -1241,7 +1241,15 @@ pub fn resolve(
             grab = Some((e, sp.position));
         }
     }
-    combat.zandatsu_ready = grab.filter(|_| ctl.act == Act::Blade).map(|g| g.1);
+    // The chain Zandatsu's gut (`0x00BD5D10` at 5 m, `controller/datsu_chain.rs`).
+    let chain = spines
+        .iter()
+        .filter(|(_, sp)| !sp.grabbed && sp.state <= 1)
+        .map(|(_, sp)| sp.position)
+        .find(|p| p.distance(ppos) <= crate::player::controller::CHAIN_RADIUS && (p.y >= ppos.y || (p.y - ppos.y).abs() <= crate::player::controller::CHAIN_BELOW));
+    // The B prompt: in Blade Mode, and in the chain window (`0x00BE6620`
+    // without the press: `+0x358` = 1, hint kind 2).
+    combat.zandatsu_ready = grab.filter(|_| ctl.act == Act::Blade || ctl.chain_window()).map(|g| g.1);
     if events.zandatsu_crush {
         if let Some((e, _)) = grab {
             // Crushed: its drips / glows stop (the red eye and the flash are
@@ -1256,7 +1264,7 @@ pub fn resolve(
     }
 
     // Next tick's input for Raiden.
-    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1) };
+    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1), chain };
 }
 
 /// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)
@@ -1495,9 +1503,10 @@ fn gut_center(a: &Animator) -> Vec3 {
 /// at 2× then the held one; riding on their cut half through the appear
 /// state (120 frames) and while Raiden stays in Blade Mode, else dropped as
 /// a rigid body that tumbles and bounces (`0x00AE1C40` state 2) and rests;
-/// in the Zandatsu the grabbed one is held in Raiden's right hand (bone
-/// `0x009`, `SPINE_HAND_BONE`; its centre in the palm: *inferred*, the exe's
-/// hand attach was not traced). While it exists it plays its own effect
+/// in the Zandatsu the grabbed one is held from the grab frame on
+/// (`0x00AE4660`: jump `8581` frame 52, short frame 36) on Raiden's bone
+/// `0x700` (`SPINE_HAND_BONE`; its centre on the bone: *inferred*, the
+/// attach offset was not traced). While it exists it plays its own effect
 /// (`0x00AE2430`: EST 0 of `et0501` for the blue kind: the neon-blue glows on
 /// its bones, the blue fluid dripping from it, refracting droplets).
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
@@ -1515,7 +1524,9 @@ fn spine_pose(
     let dt = 1.0 / crate::game::GameClock::HZ;
     let rate = time.world;
     let (act, hand) = match player.single() {
-        Ok((ctl, anim, tf)) => (Some(ctl.act), (ctl.act == Act::Zandatsu).then(|| anim.bone_world(crate::player::controller::SPINE_HAND_BONE).map(|b| tf.to_matrix() * b)).flatten()),
+        // Attached to the hand only from the state's grab frame on
+        // (`0x00AE4660`: `Controller::gut_in_hand`).
+        Ok((ctl, anim, tf)) => (Some(ctl.act), (ctl.act == Act::Zandatsu && ctl.gut_in_hand()).then(|| anim.bone_world(crate::player::controller::SPINE_HAND_BONE).map(|b| tf.to_matrix() * b)).flatten()),
         Err(_) => (None, None),
     };
     let datsu_able = matches!(act, Some(Act::Blade | Act::Zandatsu));

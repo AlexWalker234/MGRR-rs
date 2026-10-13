@@ -55,6 +55,7 @@ impl EffectInstance {
             }
         }
         let scale = self.scale;
+        let size_scale = self.size_scale;
         let inst_alpha = self.alpha;
         let records = self.records.clone();
         let frames: Vec<Mat4> = self.emitters.iter().map(|e| self.frame_of(&records[e.record])).collect();
@@ -111,6 +112,7 @@ impl EffectInstance {
                 }
                 // `0x00F12A40` (the shared object step).
                 let ctx = StepCtx { time_scale: dt, bone: if p.esp.attached { bone } else { None } };
+                p.esp.ctl_size = size_scale;
                 if let Some(ov) = &p.overlay {
                     p.esp.col.w = ov.alpha;
                 }
@@ -279,6 +281,7 @@ impl EffectInstance {
                         inst_scale: scale,
                     };
                     let mut o = Esp::init(&blocks, &s);
+                    o.ctl_size = size_scale;
                     e.emt.adopt(&mut o, &blocks.mv, em.rot_add);
                     let multi = if class == KindClass::MultiGpu {
                         match Multi::init(&mut o, &blocks, &r.raw) {

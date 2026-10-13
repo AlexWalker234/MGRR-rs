@@ -80,6 +80,7 @@ fn instance(records: Vec<RecordDef>) -> EffectInstance {
         transform: Mat4::IDENTITY,
         frame: 0,
         scale: 1.0,
+        size_scale: None,
         group: Part::TOP_GROUP,
         variant: VARIANT_DEFAULT,
         sub_id: 0xFF,
