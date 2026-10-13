@@ -457,11 +457,11 @@ camera.
   is toned; the parry and Zandatsu slows tone the screen in both. No per-costume Blade
   Mode layout or effect exists (the Blade Mode enter effect, EST 0 or 2 by
   `FUN_00BD9220`, depends on the slow mode; the prologue UI variants are only item /
-  radar / enemy target / weapon info). The tone itself *(inferred)*: the GAD filter
-  pass (`filter00`, colour 0.66 / 0.84 / 1.0 and saturation −0.5 eased over 20 frames,
-  `PlayerStatus.slowed`), and a thin glowing line along the cut through the aim point
+  radar / enemy target / weapon info). The port's own blue `filter00` tone
+  (*inferred*) was removed 2026-10-13 (owner report; no exe source): the look is the
+  core 000 / 002 effect only. A thin glowing line along the cut through the aim point
   stands in for the exe's blade-plane disc effect. So Blade Mode **with energy** (fuel-cell
-  rules, energy left: `0x0085C0E0` → 1) is slowed, toned and plays the slow's sounds;
+  rules, energy left: `0x0085C0E0` → 1) is slowed and plays the slow's sounds;
   **without energy** (an empty bar, or the prologue, which has no energy system) it runs
   in real time with the stage's colours. Neither shows the 斬 kanji (`hud0001`): only a
   chance slow does (`docs/combat.md` "Battle HUD").
@@ -910,7 +910,7 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the same per group; untagged meshes: the first cap mesh's views, box atlas *(inferred)* when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
 | Cutter reach | the request's sphere (3 / 5 m) per cut box, after the `Pl001c` sweep touched the body | the sphere per cut box for every box (the sweep's touch test not reproduced) |
-| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |
+| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`; no extra tone since 2026-10-13), glowing cut line *(inferred)* |
 | Time scale | per-group scales for every object, effect and sound | Raiden's motion and the piece world only |
 | Free cut | `ZangekiCut` stick handling not traced | flick ≥ 600 cuts along the flick, re-armed under 200 *(inferred)* |
 | Hit sound | collision surface material (`SeCollision*.bin`) | by the object's break sound *(inferred)* |
