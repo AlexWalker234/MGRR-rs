@@ -1689,6 +1689,15 @@ Parkour states keep the free-run turn parameters in `+0x417C` (max angle, rad) /
 
 ### `0x00BB0730`–`0x00BB4850`: Overcome exits, slips, TwoStageJump, Uneven, wall grabs, Zangeki exits, event-QTE set-ups
 
+Reachability (2026-10-12, every `0x00D82510` call in `0x00900000..0x00D00000` read, and every literal / `+0x24` store of
+the ids in the exe): no code requests OvercomeMissile (0x20) except its own post, OvercomeTrainToTrain (0x21), QuickDash
+(0x22), SlipFall (0x27) or SlipLanding (0x28); TwoStageJump (0x2A) only comes from parkour kind 7 (`0x00BB8AE0`), which the
+analyzer never fills. Event-QTE types raised by Raiden's own code or RAY (the only R-00 callers of `0x00B89C20` / `0x00B89D30`): 8 (`0x00C0B9F0`), 9 (`0x00C07A90`), 0x16 (`0x00BC78E5`, action
+0x44) and 0x24 (`0x00548800`, RAY's arm); the set-ups below for types 1, 5..7, 0xB..0xE, 0x10, 0x11, 0x13, 0x17, 0x18 belong
+to other chapters' callers (types 0xB / 0xC: Raiden's actions 0xFE / 0xFF `0x00B31780` / `0x00B31B10`, from the messages
+0x26 / 0x27; 0xD..0xF `0x00B66xxx`; 0x10 / 0x11 `0x00467xxx`; 0x13 `0x005656B0`; 0x17..0x19 `0x004A5A60`..; 0x12 Sam
+`0x0041AB90` via `0x00B89D30`): TSV `not R-00`.
+
 | Address | What | Notes |
 |---|---|---|
 | `0x00BB0730` | OvercomeMissile exit | collision back, turn params restored, `0x00A93820` unless the next request is 0x20 |
@@ -1704,8 +1713,8 @@ Parkour states keep the free-run turn parameters in `+0x417C` (max angle, rad) /
 | `0x00BB2720`, `0x00BB2870` | WallEdgeGrab From Below / Over enter | `+0x38` = 0, unit `0xC5` / `0xC4` (`60E1` / `60E0`), collision off, `+0x4170` = 1 |
 | `0x00BB29C0` | WallPop enter | `0xC0` (`60D0`), `0xC1` (`60D1`) when the wall is higher than 2 m; collision off; `+0x507C` = 1 (one wall pop per air time); `+0x4170` = 1; the free-run button held → layer `0x22` off |
 | `0x00BB2BC0` | ZangekiCut exit | the time scales back (`0x00E35DE0`, 0.05) from `+0x34` / `+0x38`; parked hit stop restored (`+0x7C`); work `+0x2F8` / `+0x3E4` = 0; the four slot listeners (`+0x1F4` / `+0x1F8` / `+0x1FC` / `+0x200`, events 0x13 / 0x14 / 0x1D / 0x12) unregistered (`0x00D8A1D0`) and freed; the cut-plane globals `DAT_01D61850..DAT_01D6192C` reset (`_DAT_01D61928` = 10) |
-| `0x00BB2E30` | ZangekiDatsuJump exit | `+0x3C` = −1, `DAT_01DC08BC` / `DAT_01DC08D4` = 0, work `+0x2F4` = 0, `DAT_01BEA060 &= ~0x2000400`, `0x00DA8810(0)`, shake off; the held enemy re-parented (`0x0093BDD0`) and its effect `0x6F` off; `0x00DA0D70` |
-| `0x00BB3420` | ZangekiDatsuShort exit | time scale back (10), as above, `DAT_01BEA060 &= ~0x400`, proxy layer 6, proxy on, collision back, work `+0x188` = 0, proxy teleported to Raiden, `vtable +0x314`, velocities (0, 0, 0, 1), work `+0x3EC` = 0 |
+| `0x00BB2E30` | ZangekiDatsuJump exit | `+0x3C` = −1, `DAT_01DC08BC` / `DAT_01DC08D4` = 0, work `+0x2F4` = 0, `DAT_01BEA060 &= ~0x2000400`, `0x00DA8810(0)`, shake off; when the state's gut handle (`+0x54`) is set and the gut still held (its `+0x988`): the reward by its colour (`0x0093BDD0`) and the gut released (`0x00ACE4A0`) — the crush clears the handle (`0x00A7C950`), so only a Zandatsu left before its crush pays here; `0x00DA0D70` (R3 camera reset). Ported: `controller/datsu_exit.rs` (reward, camera reset) |
+| `0x00BB3420` | ZangekiDatsuShort exit | time scale back (10), as above, `DAT_01BEA060 &= ~0x400`, proxy layer 6, proxy on, collision back, work `+0x188` = 0, proxy teleported to Raiden, `vtable +0x314`, velocities (0, 0, 0, 1), work `+0x3EC` = 0; the `+0x34` handle is the state's motion (`0x00A94CE0` ends it in `0x00BF0530`); the gut reward / release as the jump's exit (handle `+0x4C`). Ported: the reward (`controller/datsu_exit.rs`) |
 | `0x00BB35C0`, `0x00BB3640`, `0x00BB37C0`, `0x00BB38D0`, `0x00BB3B50`, `0x00BB3CA0`, `0x00BB3E30`, `0x00BB3F80`, `0x00BB40F0`, `0x00BB4240`, `0x00BB4470`, `0x00BB4700`, `0x00BB4850`, `0x00BB3700`, `0x00BB39D0`, `0x00BB3A90`, `0x00BB43B0`, `0x00BB5240`, `0x00BB55E0`, `0x00BB4560`, `0x00BB4630`, `0x00BB49C0`, `0x00BB4BA0` | per-event set-ups of the event QTE (all called from `0x00BE2090`) | each takes the event's target handle into `+0x30`, velocities 0, proxy layer `0x1F` (or 4), then places Raiden through the target's `vtable +0x7C` (log `DAT_016A2428` / `2470` / `24B8` / `2500` / `2548` when missing) and plays Raiden's event unit (`0x00AA4520`): `0x348`, `0x338` (target kind `0x20170` → `0x005CA330(1.5)`), `0x194`, `0x126`, `0x128`, `0x85`, `0x7C`; camera pitch `0x00B8BB40` (0 or −20°), shakes 10 / 30; work `+0x5D4` = 1; `0x00BB3640` keeps `+0x91C`, bone `0x720`, `_DAT_01BEA9A0` = 1; `0x00BB37C0` stores Raiden's position in work `+0x360`; `0x00BB38D0` the target's id `+0x1DC`; the `0x00BB3700` group only turns the effect off, keeps the handle, zeroes the velocity, proxy layer `0x1F`; the `0x00BB4560` group also keeps the yaw in `+0x1B4` |
 
 ### `0x00BB4C70`–`0x00BBB050`: event-QTE set-ups (cont.), Zangeki exits, parkour helpers, the Blade Mode slash blend

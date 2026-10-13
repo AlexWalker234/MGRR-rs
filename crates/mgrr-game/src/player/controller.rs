@@ -59,6 +59,7 @@ mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod jump;
+mod datsu_exit;
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -497,6 +498,9 @@ pub struct TickOut {
     /// A Blade Mode slash cut this tick: its screen line (`blade::screen_line`),
     /// for the slash effect (`player::fx`, `0x00BD5700`).
     pub blade_slash: Option<(Vec2, Vec2)>,
+    /// The camera's R3 reset (`0x00DA0D70`) asked this tick (the jump
+    /// Zandatsu's exit `0x00BB2E30`).
+    pub camera_reset: bool,
 }
 
 /// Raiden's controller state.

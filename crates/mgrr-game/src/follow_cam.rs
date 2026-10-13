@@ -1663,6 +1663,13 @@ impl FollowCam {
         }
     }
 
+    /// Original: 0x00DA0D70 (R3 reset start), asked by game code (the jump
+    /// Zandatsu's exit `0x00BB2E30`) instead of the pad.
+    pub fn request_reset(&mut self) {
+        self.resetting = true;
+        self.reset_frames = 0.0;
+    }
+
     /// One 60 Hz tick: the factor work, the normal state, the view.
     pub fn tick(&mut self, player_pos: Vec3, player_yaw: f32, motion_no: u32, phase: u32, pad: &PadState, world: Option<&CollisionWorld>) {
         let ctx = SelectCtx { obj: OBJ_RAIDEN, motion: motion_no, phase, subs: &self.subs, situations: self.situations, area_on: &|_| false };
