@@ -808,7 +808,7 @@
 0x005D92F0	documented	Blade engine: Debris objects
 0x005D9340	replaced	Blade engine: Debris objects
 0x005D93C0	replaced	Blade engine: Debris objects
-0x005D93F0	documented	Blade engine: Debris objects
+0x005D93F0	ported	Blade engine: Debris objects
 0x005D9490	ported	Blade Mode cutter / debris: explosion request (call 0x400)
 0x005D95E0	ported	Blade Mode cutter / debris: mean cut-face normal
 0x005D97E0	documented	Blade engine: Debris objects
