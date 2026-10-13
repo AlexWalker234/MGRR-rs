@@ -477,15 +477,24 @@ cut_faces, caps_dropped }`:
 
 1. **Sides** (`0x00970120` / `0x0097A740`): d = n·p − D; d > 0 is above, d ≤ 0 below;
    only |d| > 1e-5 decides whether a triangle is cut.
-2. **Split** (`0x009702E0` / `0x0097A8D0`, `0x0096F200` / `0x0096F360`): per crossing
-   edge t = (D − n·Pa)/(n·(Pb − Pa)), 0 when the denominator is under 1e-5, clamped to
-   [0, 1]; the corners are walked, the split point goes to both side polygons, a
-   3-gon stays one triangle and a 4-gon becomes (0,1,2),(0,2,3). Attributes are lerped
-   (`0x0097DD90`: packed normal / tangent renormalised, UVs, colour). No sliver filter.
+2. **Split** (`0x009702E0` / `0x0097A8D0`, `0x0096F200` / `0x0096F360`, `0x0097DF20`):
+   every split triangle makes its own points (records of corner a, corner b, t; the
+   two triangles of an edge do not share one): t = (D − n·Pa)/(n·(Pb − Pa)) for the
+   walked edge a → b, 0 when the denominator is under 1e-5, clamped to [0, 1]; the
+   corners are walked, the split point goes to both side polygons, a 3-gon stays one
+   triangle and a 4-gon becomes (0,1,2),(0,2,3). Attributes are lerped (`0x0097DD90`:
+   packed normal / tangent renormalised, UVs, colour rounded per byte); the skin
+   (element 0x30, `0x0097AED0`): a's weights × (1 − t), b's × t merged by bone, the
+   four largest (none under 1/255) normalised and written smallest first, each byte
+   truncated from w × 255, the largest taking the rest of 255. No sliver filter.
 3. **Cap loops** (`0x0097EAA0`, `0x0097E930`, `0x0097EC70`): segments of length² ≤
    1e-10 are dropped; each end links to the nearest free end of a later segment (no
    distance limit; a failed link = no caps); at most 16 loops per cap group, loops of
-   ≤ 2 points dropped, repeated points skipped.
+   ≤ 2 points dropped, repeated points skipped. The points are in the cutter's frame
+   (`0x0097DF20` transforms them by the cutter's `+0x40`, the inverse of the plane
+   matrix `0x00D8B880` keeps): x = the matrix's X row, z its Z row
+   (`CutCommand::frame`; R-00's command uses the line angle + π, so the exe's X is
+   −swing).
 4. **Holes** (`0x0097C180`, `0x0097C4A0` / `0x0097C2F0`, `0x00D8D890`): per loop the
    plane-frame bounds, the winding flag and the half extent; two loops whose bounds
    overlap pair as outer (larger half) + hole when every hole point passes the odd
@@ -497,24 +506,43 @@ cut_faces, caps_dropped }`:
    margin), ears with a ≤ 1e-10 edge are removed without a triangle, degenerate corners
    (|area| < 1e-5) are removed after a full turn, and the third turn ends it. The exe's
    caps can leave T-junctions, so the pieces are not always closed.
-6. **Cap look** (`0x0097F830`, `0x0097C5A0`, `0x0097CAD0`, `0x0097C8E0`): the cap's normal
+6. **Cap groups** (`0x00A1B2B0`, `0x00980A70`, `0x00981860`, `0x00981360`,
+   `0x009814C0`): the cut data's clusters (table 3, `0x00A0ED40`, 0x3C-byte records:
+   centre / half extents, cap mesh `+0x18`, WMB batch `+0x1C`, bone set `+0x20`, vertex
+   start / count `+0x2C` / `+0x30`, index start / count `+0x34` / `+0x38`, relative to
+   the batch) are cut one by one; each cap mesh (table 4: id, cut group `+4`, view set
+   `+8`, cluster lists) caps each of its lists as one group: the clusters' segments
+   together, the 16-loop limit per group, the cap mesh's view set; a cap mesh whose set
+   is out of range keeps no views and its groups get no caps (the R-00 car's windows).
+   A cluster is cut only while its cap mesh's cut group is in state 2 (*not ported*:
+   the whole model is cut).
+7. **Cap look** (`0x0097F830`, `0x0097C5A0`, `0x0097CAD0`, `0x0097C8E0`): the cap's normal
    is Σ e2×e1; the cut-surface view with the largest |n_view·n| is picked (within 0.017:
    the plane nearest the cap's bounds centre); UV = ((q·U)·su, (q·V)·sv) with q the
    point projected on the view plane minus its origin; the cap tangent is U with w =
    sign((n×U)·V); the material is the view's (0xFF = the model's `css`). The views are
    WMB cut-data table 2 (`0x00A0EC70`, 0x40-byte records) chosen through table 4's cap
    meshes (`0x00A0F210`); without views the atlas box projection stays (*inferred*).
-7. Cut faces (`0x00977C00`): one per cap, at the centre of its bounds, normal ×−1 on the
+   Cap vertices (`0x0097CB90` → `0x0097A000`): the view UV in both UV sets (elements
+   0x100 and 0x200), colour 0xFFFFFFFF, the split point's skin, the side's normal.
+8. **Per-box caps** (job kind 2 of `0x00A1AB40`, `0x00A1AA20`: `0x00974790` /
+   `0x009722C0` / `0x00972150` link, `0x009732F0` / `0x009723C0` one loop from the first
+   segment, `0x00970C80` bounds and winding, `0x00973370` ≥ 3 points, `0x009734F0` /
+   `0x00972BF0` reversed when the winding flag is set and ear-clipped, `0x00970E30`
+   Σ |det| / 6, `0x00971120` into the two pieces' collision meshes, (c, b, a) on the
+   first): the cut parts' (collision) caps, `mgrr_cut::cap::box_cap`. Not used by the
+   game: its pieces' collision is a convex hull.
+9. Cut faces (`0x00977C00`): one per cap, at the centre of its bounds, normal ×−1 on the
    below side.
 
-DEVIATION (`slice`): one cap group for the whole mesh and no 16-loop limit there — the
-exe caps per cluster group (WMB cut-data table 3, not parsed), so its limit applies per
-group (the car `bm0080` has 21 loops in total); the first cap mesh's view set is used for
-every cap.
+Meshes without cluster tags (enemies, test meshes) are one group without the limit,
+drawn with the first cap mesh's views or the box atlas (*inferred*). Cap triangles carry
+their group's first cluster so a re-cut cap joins its group (*inferred*).
 
 Tests: cube halves (volumes), re-cuts, planes through vertices, an annulus with its hole,
-the exe split, view pick / UV, the 16-loop limit, and (ignored, needs the install) the
-R-00 car `bm0080` (21 loops, 358 cap triangles, 7 views) and the palm's `DRInfo`.
+the exe split, view pick / UV, the 16-loop limit, skin merge, cap groups, the per-box
+cap, and (ignored, needs the install) the R-00 car `bm0080` (75 clusters; 19 groups cut,
+1 without views, 23 loops, 349 cap triangles) and the palm's `DRInfo`.
 
 ## Pieces and physics
 
@@ -762,9 +790,9 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Item | Exe | Here |
 |---|---|---|
 | Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
-| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each) | `mgrr-cut` follows the exe's split / loops / ear clipping; one cap group per mesh, no loop limit; piece limit 96, min size 8 cm *(inferred)* |
+| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping; every cluster is cut; piece limit 96, min size 8 cm *(inferred)* |
 | Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
-| Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the views of the first cap mesh for every cap; box atlas *(inferred)* only when the cut data has no views |
+| Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the same per group; untagged meshes: the first cap mesh's views, box atlas *(inferred)* when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
 | Cutter reach | the request's sphere (3 / 5 m) per cut box, after the `Pl001c` sweep touched the body | the sphere per cut box for every box (the sweep's touch test not reproduced) |
 | Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |
