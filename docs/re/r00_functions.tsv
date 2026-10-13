@@ -708,7 +708,7 @@
 0x0054C910	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x0054C9B0	partial	RAY roof (Em020a): the end, RAY's side
 0x0054D190	partial	`Em020a` startup: hit points, hit bodies (`Ray::new` roof body); the parts' collisions, cameras and objects not
-0x0054F6A0	partial	
+0x0054F6A0	partial	RAY roof hit handler: +0x2260 slash record (Ray::slash_record_hit)
 0x0054FF60	partial	action 1, the move (`ray::execute2` `R2_MOVE`)
 0x005502E0	translated	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
 0x005509C0	partial	action 4, the missiles (`ray::execute2` `R2_MISSILES`)
@@ -2987,7 +2987,7 @@
 0x00A6B3C0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B420	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B430	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B450	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B450	translated	Collision: capsule shape segment ±len/2 (combat::volume)
 0x00A6B620	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B690	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B740	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -3448,7 +3448,7 @@
 0x00A96070	documented	Blade engine: Object base
 0x00A96090	documented	Blade engine: Object base
 0x00A96130	documented	Blade engine: Object base
-0x00A96170	documented	Blade engine: Object base
+0x00A96170	translated	Model: mirror partner from pair list (attack_collision::mirror_partner)
 0x00A96270	documented	Blade engine: Object base
 0x00A962D0	documented	Blade engine: Object base
 0x00A96360	documented	Blade engine: Object base
@@ -3548,7 +3548,7 @@
 0x00A9F760	documented	Blade engine: Object base
 0x00A9F7D0	documented	Blade engine: Object base
 0x00A9F890	partial	Enemy cutting: cut permission
-0x00A9F960	translated	
+0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	documented	Blade engine: Object base
 0x00AA09C0	documented	Blade engine: Object base
@@ -5909,7 +5909,7 @@
 0x00BB68B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6960	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB6A70	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB6B30	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB6B30	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BB6C40	translated	raiden: ZangekiLanding init
 0x00BB6D20	translated	raiden: ZangekiLanding update
 0x00BB6DA0	translated	raiden: ZangekiLanding exit
@@ -5946,7 +5946,7 @@
 0x00BBB570	translated	raiden: standing test
 0x00BBB5E0	translated	Blade Mode
 0x00BBBC20	translated	Blade Mode
-0x00BBBEF0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBBEF0	not R-00	Zandatsu slow from the slash states (prologue flag)
 0x00BBC000	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC0E0	translated	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
@@ -5969,7 +5969,7 @@
 0x00BBD320	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBDC50	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBDEC0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
-0x00BBE290	partial	Raiden: attack collisions (player::attack_collision; slash-record feed not)
+0x00BBE290	translated	Raiden: attack collisions + slash-record feed (player::attack_collision, combat)
 0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input 4 / 5 (aerial attacks not)
@@ -6055,8 +6055,8 @@
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
 0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCF3E0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCFB70	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCF3E0	documented	event 0x24 aim (x87; not ported)
+0x00BCFB70	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
 0x00BCFF40	partial	RAY armour and part QTEs
@@ -6252,9 +6252,9 @@
 0x00BFF080	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF3B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
-0x00BFF980	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF980	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BFFF20	partial	RAY armour and part QTEs
-0x00C02660	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00C02660	partial	Raiden init: DefenseCol sets 0/1/3 (attack_collision::DEFENSE); rest documented
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
@@ -7026,7 +7026,7 @@
 0x00D78680	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D786C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78790	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D787D0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D787D0	documented	Collision: box detection (half = stored size / 2)
 0x00D788E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78B10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78D00	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)

@@ -161,6 +161,20 @@ Inside it:
   slow off and `0xB` at priority 100). LT does not end it (`0x00BD2570` skips its exit
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
+* R-00's event QTEs (checked 2026-10-12): 8 (the free-run Zangeki jump on `Et000d`,
+  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm). Still
+  missing of 0x24's execute `0x00BFDBD0`: the per-frame aim `0x00BCF3E0(1, 1, 30, 30)`
+  (stick-driven yaw / pitch `+0x64` / `+0x60` by `0x00DA7570` / `0x00DA7500` × 2e-5, each
+  clamped to ±30° — 30 means the context's `+0x108` / `+0x104` —, then Raiden placed
+  around the target's bone 0 at 1.5 m and turned to it through `vtable +0x6C` / `+0x88`;
+  x87-heavy, needs the tracer), `0x00E36AC0(0, 0)`, `vtable +0x220(2.0)`, the cut check
+  `0x00BE6620(…, 100)`, the chance camera `0x00BBB050` while `+0x2F4` is 0, the
+  `+0x38C` / `+0x390` handles' `0x005EDC60(5.0)`; and on the end the camera
+  (`0x008E6D00`, `0x008E5C50(6)`, `0x008E0B70(1)`), `0x00DA8810(0)`, `0x00DB3E80`,
+  `Et000d +0x8D0` = 0, `0x00DA0D70`. Its set-up `0x00BB4A90`: the camera mode `0x1F`
+  (`0x008E5C50`) and, in the prologue with `0x009C4BF0` < 3, the prompt globals
+  `DAT_01D61384` = 0x10. **Intercept** (0x3E) is unreachable in R-00 (no flag-0x10
+  lock-on parts).
 * Not yet: Intercept, EventQte's other events, the
   slots' other events, the spine aim along the cut pitch (`0x00BBC8F0`; not effect objects, see `docs/re/camera_raiden.md` §1).
 
@@ -301,8 +315,9 @@ Each slash enter (`ZangekiTate` `0x00BE5280`, `ZangekiYoko` `0x00BE5C40`, `Zange
 window (`+0x2C08`, Raiden's hit-volume set 3 on) while it is above 0 and closes it below 0,
 and answers every attack record set 3 gathers (kinds other than 0, 1, 2, `0x1B0`, `0x147`)
 with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle rounds
-(`enemy::gun`) are deflected while it is open. Not ported: set 3's volumes, the melee
-attackers' answers to `0x2000`.
+(`enemy::gun`) are deflected while it is open when they touch set 3: Raiden's
+"MISSILE_" defence capsule on bone 0, 1.9 m long, radius 0.9 (`0x00C02660`,
+`attack_collision::MISSILE_DEFENSE`). Not ported: the melee attackers' answers to `0x2000`.
 
 ## Cuts *(exe)*
 
@@ -329,8 +344,15 @@ attackers' answers to `0x2000`.
   instead of its gate, so Yoko has no 5-frame hit wait (kept). Ready's slot 5
   (`0x00BB8110`) asks Idle at 25 at its motion's end; without a slow, `Flag0` bit 0 lets
   the hold in before frame 12.
-* Not ported (not reached in R-00 or not traced): the Zandatsu branch of the slashes
-  (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), the `Et000d` lock target's
+* The Zandatsu branch of the slashes (`0x00BE6000` / `0x00BE5640` / `0x00BE18E0`): with
+  Raiden's kind `+0x40C8` 2 / 0xE / 8, `DAT_01BEA090 & 0x80000800` clear and a datsu
+  target made (`+0x3E4`, `DatsuTargetCreateSlot`) or a Kogekko ball (`+0x3E8`), at slash
+  frame 12 the datsu-in (`0x0085C270`: `DAT_01DC08BC` = 1, `core_se_btl_char_datsu_in`,
+  `+0x3E4` = 0, context `+0x2F4` = 1) and the Zandatsu slow (`0x00BBBEF0`: 60 frames at
+  0.01, 50 / 0.025 with its flag, ease 0.3, `+0x5CC`). Not reached in R-00 (checked
+  2026-10-12): bit 31 is the prologue flag, and the datsu registration `0x00C5ABE0` refuses
+  every target in the prologue anyway; no Kogekko. Not ported.
+* Not ported (not reached in R-00 or not traced): the `Et000d` lock target's
   `0x005CA1A0(2)` / `+0x8D0`, the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
   `+0x300` input-idle flag, `+0x40BC`, `+0x500`.
 * `0x00B8C400` (Ready / Idle / Hold executes, once per Blade Mode entry: `+0xBFC` is set
