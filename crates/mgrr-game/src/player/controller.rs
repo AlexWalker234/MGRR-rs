@@ -57,13 +57,17 @@ mod tower;
 mod freestrong;
 mod zangeki_jump;
 pub mod cut_deflect;
+pub mod ar_mode;
 pub use zangeki_jump::ZangekiJump;
 mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod jump;
 mod datsu_exit;
+mod event_arm;
 mod datsu_jump;
+mod datsu_chain;
+pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -194,12 +198,13 @@ pub const HIT_INVINCIBLE: f32 = 30.0;
 pub const PARRY_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
 /// Blade Mode turns Raiden to an auto-target this near (m, *inferred*).
 pub const BLADE_TARGET_RANGE: f32 = 4.0;
-/// The hand that takes the spine in the Zandatsu: bone `0x009`, his right
-/// (sword) hand. The Zandatsu motion's own effect (`pl000f` EST 155, started
-/// by `pl0010_8550`'s `EffectTrack`) puts the spine's blue glow (frames
-/// 145..220) and the crush flash (frame 180 = the crush SE at 3.0 s) on bone
-/// 9; bone `0x00D` (the left hand, used before) is empty-handed there.
-pub const SPINE_HAND_BONE: i16 = 0x009;
+/// The bone the gut is attached to in the Zandatsu (`0x00AE4660`:
+/// `0x00A8C5F0(0x6F, Raiden's model, gut, 0x700)`; `0x730` when
+/// `DAT_018B9174 & 0xF00` is `0xC00`, not R-00's): the right hand's helper,
+/// the sword's bone. The Zandatsu motion's own effect (`pl000f` EST 155) puts
+/// the glow and the crush flash on bone 9, the hand itself. Placing the gut's
+/// centre on it is *inferred* (the attach offset `+0x97C` is not traced).
+pub const SPINE_HAND_BONE: i16 = 0x700;
 
 /// Ninja run gear-up (`DashStatePl0010_execute`): `+0x44` counts the held
 /// ninja run up to `_DAT_01645160` = 100 frames (1.667 s), then the gear goes
@@ -223,6 +228,9 @@ pub enum FxAt {
     /// A foot's ground contact (0 left `0x016`, 1 right `0x012`; the exe's
     /// `+0x5B0` / `+0x5C0` contact points).
     Contact(u8),
+    /// A world point (an effect the exe starts on another object, e.g. the
+    /// gut's `0x00AE24F0`), Raiden's rotation.
+    Point(Vec3),
 }
 
 /// An effect Raiden's states start this tick (`FUN_004039A0` +
@@ -231,6 +239,11 @@ pub enum FxAt {
 pub struct FxEvent {
     pub est: u32,
     pub at: FxAt,
+    /// The `cEspControler` of Raiden's the start registers in (its offset:
+    /// `0x3730`, `0xC40`, `0x39F0`, ...): `Pl0000` slot 248 `0x00BC3470`
+    /// puts it in the request's `+0x94` (`0x00DFFB20`). `None`: his model's
+    /// own controller (`OWNER_PLAYER_STATE`).
+    pub ctl: Option<u16>,
 }
 
 /// A stop of an effect Raiden's states started (`FUN_00A8C9B0(0, est,
@@ -240,6 +253,9 @@ pub struct FxStop {
     pub est: u32,
     pub fade: f32,
     pub delay: f32,
+    /// `Some(offset)`: the stop of everything that controller started
+    /// (`0x00EAA6E0(fade, delay)` on Raiden's `+offset`; `est` unused).
+    pub ctl: Option<u16>,
 }
 
 /// How far the right foot (`0x012`) is ahead of the left (`0x016`) in the
@@ -269,6 +285,9 @@ pub struct CombatIn {
     pub incoming: Vec<Vec3>,
     /// An exposed spine in reach (Zandatsu).
     pub zandatsu: Option<Vec3>,
+    /// A gut for the chain Zandatsu (`0x00BD5D10` with radius 5 m: waiting,
+    /// within 5 m, not more than 3 m below Raiden unless above him).
+    pub chain: Option<Vec3>,
 }
 
 /// World direction of a stick (camera-relative, up = away from the camera),
@@ -556,6 +575,8 @@ pub struct Controller {
     zangeki_jump_due: bool,
     /// `et000d_7500.mot` (`et/et000d.dat`), loaded from the install.
     pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
+    /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
+    pub et0006: super::et0006::Et0006,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -680,6 +701,16 @@ pub struct Controller {
     zandatsu_short: bool,
     /// The jump Zandatsu's phases (`0x00BEF4C0`).
     datsu_jump: datsu_jump::DatsuJump,
+    /// The chain Zandatsu: count `+0x370` and the window work
+    /// (`controller/datsu_chain.rs`).
+    pub(crate) datsu_chain: u32,
+    chain: datsu_chain::Chain,
+    /// The slow timer the Datsu states hold (`0x00BBC2A0` → `+0x524`,
+    /// `0x00BBC310` each frame).
+    datsu_slow_hold: f32,
+    /// Camera calls for the camera (`0x00DA8810` / `0x00DB3E80`), taken
+    /// into `PlayerStatus` each tick.
+    pub cam_req: crate::camera_blend::CamRequest,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
@@ -712,6 +743,26 @@ pub struct Controller {
     fx: Vec<FxEvent>,
     /// Effect stops of this tick (moved into `TickOut::fx_stops`).
     fx_stops: Vec<FxStop>,
+    /// RAY's left-arm event QTE's aim (event `0x24`, `0x00BCF3E0`): set by
+    /// `start_event_blade`, cleared by `end_event_blade`.
+    pub event_aim: Option<super::event_aim::EventAim>,
+    /// The R3 camera reset (`0x00DA0D70`) asked outside the tick (the event
+    /// QTE's end), handed to the next `TickOut::camera_reset`.
+    camera_reset_due: bool,
+    /// AR Mode is on (`DAT_01BEA090` bit 0x40; the game work's toggle,
+    /// `ar_mode::ArToggle`, sets it before the tick).
+    pub ar_on: bool,
+    /// `+0x2BD0`: the free-run deflect window (3 frames, renewed in
+    /// action `0x47`; `0x00BC4200`).
+    free_run_window: f32,
+    /// `+0x53E8`: the AR Mode press of this frame (`ar_mode`).
+    ar_press: bool,
+    /// `+0x53EC`: the last action input allowed AR Mode (`vtable +0x3F0`).
+    ar_allowed: bool,
+    /// `+0x39E8..`: the glow sphere (`player::glow`).
+    glow: crate::player::glow::Glow,
+    /// `+0xCF0`: the duel arm is shown (`0x00C064C0`).
+    duel_arm: bool,
     /// The light string's current node (`+0x2644`) and the node a link
     /// leads to (`+0x2648`).
     combo_node: Option<usize>,

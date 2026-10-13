@@ -52,20 +52,87 @@ evade). `PartsNo` is the bone the volume follows: 1792 is Raiden's blade helper
 `+6` `PartsNo`, `+0xC` `Offset`, `+0x18` `Rot`, `+0x24` `Size`).
 
 * Frame: `bone · T(Offset) · Rz · Ry · Rx` (each rotation only when non-zero; X turns
-  first), `PartsNo` −1 = Raiden's own frame. A mirrored motion (the motion node's seq
-  flag 0x40, `0x00E3A1E0`; the port takes the animation map's `mirror`, *inferred*)
-  uses the partner bone (`0x00A96170`) and negates `Offset.x` and `Rot.y`.
+  first), `PartsNo` −1 = Raiden's own frame, a bone the lookup `0x00A12210` misses keeps
+  Raiden's frame. A mirrored motion (the layer-0 motion node's flag word `+0x64` bit 0x40,
+  `0x00E3A1E0` → `0x00E36640`; the port takes the animation map's `mirror`: the map entry's
+  `mirror` is parsed by `0x008DA100` into `+0x34`, but the code turning it into bit 0x40
+  was not found, *inferred*) uses the partner bone from the model's pair list
+  (`0x00A96170`: Raiden's list is `MIRROR_PAIRS`, set by `0x00A95E20`; ids off the list
+  keep their own bone — the port used the geometric `Skeleton::mirror_map` before
+  2026-10-12) and negates `Offset.x` and `Rot.y`.
 * The hit's direction (record `+0x20`) by `Dir` (jump table `0x00BBEB58`): 0 +Z, 1 −Z,
   2 +X, 3 −X (2 / 3 swapped when mirrored), 4 +Y, 5 −Y, 6 none, all in Raiden's frame;
   7 +X, 8 +Y, 9 +Z, 10 −X, 11 −Y, 12 −Z in the entry's frame; others +Z. Its yaw
-  `atan2(x, z)` is the record's `+0x30`, the attack direction the victim reacts to
-  (the port used the direction from Raiden to the enemy before).
-* The exe forms a segment ±`Size.y` along the entry's local Y centred on `Offset`;
-  the collision itself is made by `vtable +0x130` (`0x00BE6E90`) from the entry, so
-  the volume's shape above stays *inferred*.
-* `Shape` 3 entries also feed the open slash records (`+0x378`: the entry's frame at
-  `+0xA0`, `+0xE0` / `+0xE4`, the cut mode `vtable +0x270`, `+0xF0` = `+0x760` +
-  min(`No`, 4)); not ported (the port's sword cuts are `blade::cut_gate`'s).
+  `atan2(x, z)` is the record's `+0x30`, the attack direction the victim reacts to.
+* **The collision** (`0x00A9F960`, every character's builder; slot 74 runs it first):
+  the record from `vtable +0x130` (Raiden `0x00BE6E90`), then by `No`: 0 the "attack
+  coming" area (`0x00C63390`, no collision), 1 record type `0x147` / damage 999999 (no
+  Raiden entry), 2 / 3 nothing; `Shape` 3 nothing. Shapes: 0 `CollisionSphere` radius
+  `Size.x`; 1 `CollisionCapsule` radius `Size.x`, length 2 · `Size.y` (× owner `+0x784`)
+  centred on `Offset` along the rotated local Y (`ShapeCapsule` `0x00A6B450`); 2
+  `CollisionBox` 2 · `Size` (halved by `0x00D787D0`: half extents `Size`); 4
+  `CollisionCylinder` radius `Size.x`, height 2 · `Size.y`. A collision whose record has
+  the same `+0x80` / `+0x82` is refreshed instead. Port: `combat::volume`,
+  `attack_collision::makes_collision`; Raiden's blade capsules now reach 0.9 / 1.5 / 2.9 m
+  (before: 0.5 / 0.8 / 1.5 m, *inferred*), his `No` 80 sweeps are 4 m spheres, RAY's
+  `No` 18 a cylinder. The owner's `+0x784` scale (shape 1 only, when ≠ 1): length and the
+  entry's offset (the vector to `0x00D77C90`, collision `+0x400`) × scale, radius not
+  (`combat::volume_scaled`); it is 1.0 from `0x00A91E90` and its setter `0x00A8E720` is
+  called only by `0x005EDC60` / `0x005EDCB0`, so 1 for Raiden. The frame-to-frame sweep
+  (`detectionForPenetration`, when collision `+0x38C` is 1): capsule `0x00D78380` adds a
+  capsule from its first end's last place `+0x560` to now `+0x540` (only if that end and
+  the centre `+0x3C0` moved); sphere `0x00D786C0` centre `+0x3D0` → `+0x3E0` (kept by
+  `0x00D7D970`) at its radius; box `0x00D787D0` the same at 0.1 (`Volume::sweep`; cylinder
+  `0x00D788E0` not read). `+0x38C` is zeroed by every collision's init `0x00D7C050` and set
+  only by projectile hit volumes (`0x00ACB020` and the bullet kinds' setups, `0x00A99280`):
+  `0x00A9F960` never sets it, so `AttackTrack` volumes (Raiden's, the enemies') do not
+  sweep. The writer of `+0x560` was not found.
+* **Slash-record feed** (`Shape` 3, `0x00BBE290`): outside Blade Mode (`vtable +0x32C`),
+  and with the manager mode `+0x58` 4 / 8 only for record type 1 or `+0x3B9C`, every open
+  attack record gets `+0x94` = 1, the entry's world frame `+0xA0`, `Size.x` / `Size.y`
+  `+0xE0` / `+0xE4`, the cut mode `+0x392C` `+0xE8`, `+0xF0` = `+0x760` + min(`No`, 4)
+  (`attack_collision::slash_feed`). Readers in R-00: RAY's roof hit handler `0x0054F6A0`
+  (`+0x2260`, the head-down cameras: `Ray::slash_record_hit`); the soldiers' and the
+  Gekko's cut entries only cut such a record in Blade Mode or with the sever flags, so a
+  normal slash stays a blow. `+0x392C` / `+0x760` not ported.
+* **Defence capsules** (`DefenseCol`, Raiden's init `0x00C02660`, on bone 0, no offset,
+  axis bone 0's Y): set 1 "SignsAnd…" 1.1 m / r 0.7 (off; `+0x2C0C`), set 3 "MISSILE_…"
+  1.9 m / r 0.9 (off; the slash deflect window's, `+0x2C08`), set 0 "Body…" 1.3 m / r 0.3
+  (on). Groups (`0x00D7DEA0` first argument) `0x10` / 3 / 1. `attack_collision::DEFENSE`;
+  the rifle rounds test set 3 while the window is open. Set 1 is the free-run deflect's:
+  `0x00BC4200` switches it on while `vtable +0x330` holds (`0x00A93910` / `0x00A938C0`,
+  also `0x00B7E310`) and reads its records with `0x00ABAEC0(.., 1)`. **The body (set 0) is
+  Raiden's hurtbox**: the damage handler `0x00C04430` collects the set-0 records
+  (`0x00AC2080(0)` → `0x00A936D0` over the `DefenseCol` list `+0x7A8`);
+  `attack_collision::body_hurtbox` (on bone 0; the character capsule only before he has a
+  pose), used for enemy attack volumes (`combat`) and shots (`enemy::gun`). Gekko wire and
+  RAY's laser shot still test the character capsule.
+* **Collision manager** (`0x00D7DC80`, vtable `0x016C1354`): attack collisions sit in list
+  `+8` (added by `vtable +8`: `0x00A9F960`, `0x00A8C370` into the owner's `+0x7A4`), defence
+  collisions in list `+0x10` (`vtable +0xC`, `0x00A93A00` "DefenseCol" into `+0x7A8`). Per
+  pair: the attack's query (`vtable +0x10`, `detectionForPenetration`, plus the sweep) and the
+  `+0x384` gate (`attack_collision::pair_gate`), then the player-side owner test, the group
+  mask (`DAT_01DC52E0`), different owners (`+0x370`), the shape test (`vtable +0xC`
+  `0x00D7AD60`): the defence collision gets a record of the attack (`0x00D79F30`: its
+  `+0x354` / `+0x358` kind words, key `+0x374`, owner `+0x3F0`, the contact) and the attack
+  one of the defence (`0x00D79B40`), and the owner pair goes on the attack's list `+0x438`
+  (`0x00D79900`). `+0x384` bit 0 (either side; `0x00A9F960` sets it for records with `+0x90`
+  `0x4000000`): no "already hit this owner" stop, record word `+0xC` 0 (its reader not
+  found); bit 1 (defence side): stops only when this collision already holds the attack, and
+  the owner list does not stop it. Sets 1 / 3 have both: they see an attack every frame even
+  after it struck the body.
+* **Shots touched by an attack** (`0x00ADD6D0`, vtable `+0x308` of the `BehaviorBulletBase`
+  family, the 7 vtables that also have `+0x1A4` = `0x00AD1CE0`): clears and refills its list
+  from its set-0 `DefenseCol`s (`0x00AC2080(0)`); nothing while `+0xF24` is 0 or the player is
+  in a Blade Mode slow mode (`0x00B8C050`); else the first record of a kind other than
+  0 / 1 / 2 / `0x1B0` / `0x147` (second argument: also without `+0x8C` `0x40000000` and with
+  `+0x94` 0) → (first argument) warp to the record's `+0x100`, its `+0x198(attacker, record,
+  1)` (the word to its `+0x19C` and the attacker's `+0x1A4`), `0x00C76F00`, `vtable +0x318`.
+  The rocket (`0x00AD7100`) asks with (1, 0) every frame and ends on a hit (`0x00ACC0A0`).
+  `attack_collision::touched_by_attack`. Not wired: the rocket's setup `0x00ACB5C0` makes only
+  its hit capsule (`0x00ACB020`: length 0.3, r 0.05, sweeping, an attack collision) and no
+  `DefenseCol`, and the pool rounds are no objects, so no R-00 shot is touched this way
+  (`0x00ADFEE0`'s kind has a 0.8 / 0.3 set-0 one).
 * `0x00BBDC50` (from the damage handler `0x00C04430` while invincible or in a `Flag0`
   bit-6 motion, `DAT_01BEA094` bit 0x20 clear): a hit record with `+0x8C` bit 2 kills
   Raiden anyway (life 0, death `0xDA`; with the tower's `+0x3EE0`, action `0x3C`, not
@@ -77,7 +144,7 @@ are forgotten when the motion changes. A soldier's windows are cleared with each
 
 **Hit bodies**: a soldier's `em0142_col.hkx` has one convex hull per bone
 (`em0142_COL._<bone>`). We keep its bounds in the bone's frame and test it posed by the
-skeleton. Raiden is his character capsule (1.8 / 0.35 m).
+skeleton. Raiden is his body `DefenseCol` (set 0, 1.3 m / r 0.3 on bone 0).
 
 ## Damage *(exe data)*
 

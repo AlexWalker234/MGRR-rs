@@ -122,7 +122,7 @@ impl Plugin for BladePlugin {
                 (apply_cuts, object_damage, step_pieces, debris::debris_tick, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, sword_cuts.in_set(GameSet::Motion).after(crate::player::attach_sword).run_if(in_state(AppState::InGame)))
-            .add_systems(FixedUpdate, (screen_tone, cut_guide).in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (cut_guide, final_pass_variant).in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut commands: Commands, mut q: ResMut<CutQueue>, mut ts: ResMut<TimeScale>, mut dm: ResMut<debris::DebrisManager>| {
                 commands.remove_resource::<Cuttables>();
                 *dm = debris::DebrisManager::default();
@@ -136,9 +136,6 @@ impl Plugin for BladePlugin {
 /// The cut line shown in Blade Mode.
 #[derive(Component)]
 pub struct CutGuide;
-
-/// Frames of the screen tone's fade (inferred).
-pub const TONE_FRAMES: f32 = 20.0;
 
 /// The stage's cuttable objects and the piece world.
 #[allow(clippy::too_many_arguments)]
@@ -530,26 +527,15 @@ fn step_explosions(
     }
 }
 
-/// Fixed step: the slow's screen tone fades in / out. The exe starts its
-/// screen effect with the player's slow (`Pl0000_updateSlow` `0x00BC27A0`
-/// spawns it when a slow begins, with `core_se_btl_slow_in`), not with Blade
-/// Mode: the prologue's Blade Mode has no slow (`0x0085C0E0` → 0) and keeps
-/// the stage's colours, the Custom Body's slows the world to 0.4 and tones
-/// the screen; parry and Zandatsu slows tone it too. DEVIATION (*inferred*):
-/// the effect itself is not identified, the tone is the final pass (c184 / c186) pushed toward
-/// a desaturated blue (`render::filter`).
-fn screen_tone(status: Res<PlayerStatus>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
-    // Footage of the prologue (owner reference, R-00 Blade Mode without
-    // energy rules) shows the whole picture toned blue in Blade Mode too:
-    // the tone follows Blade Mode or a slow (*inferred*; the exe's overlay
-    // part is core 000 / 002, `crate::screen`).
-    let target = if status.slowed || status.blade.is_some() { 1.0 } else { 0.0 };
-    let step = 1.0 / TONE_FRAMES;
-    let v = if target > filter.blade { (filter.blade + step).min(1.0) } else { (filter.blade - step).max(0.0) };
-    if v != filter.blade {
-        filter.blade = v;
-    }
-    // The final pass without its noise in Blade Mode (`0x00A20B10`).
+// No screen tone of its own: Blade Mode's look in the exe is the core
+// effect 000 / 002 its state's enter starts (`0x00BF1210` → `0x00BD9220`,
+// `crate::screen`), the starburst, vignette and hexagon frame. The blue
+// `filter00` tone that stood here was *inferred* (no exe source) and was
+// removed on the owner's report (2026-10-13): it tinted every Blade Mode.
+
+/// Fixed step: the final pass runs without its noise while Raiden is in
+/// Blade Mode (`0x00A20B10`: the player's `vtable +0x32C`).
+fn final_pass_variant(status: Res<PlayerStatus>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
     let plain = status.blade.is_some();
     if filter.plain != plain {
         filter.plain = plain;

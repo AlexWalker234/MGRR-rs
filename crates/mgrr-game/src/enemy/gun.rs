@@ -36,7 +36,7 @@
 //!   its range it explodes (vtable `+0x318`).
 //!
 //! *Inferred*: the rifle sweep's radius (the `"balkan"` attack's size was
-//! not traced; 0.05 m round Raiden's capsule), the rocket's blast radius
+//! not traced; 0.05 m round Raiden's body capsule, set 0 on bone 0), the rocket's blast radius
 //! (3 m), the tracer drawing (a streak of the sword trail's texture; the
 //! core EST 26 is a PART type the effect simulation does not cover).
 //! Shots fly along the gun's barrel (bone 0 +Z), which the soldier's aim
@@ -46,7 +46,7 @@
 use super::em0010::ShotKind;
 use crate::audio::SoundQueue;
 use crate::game::{AppState, GameClock};
-use crate::player::controller::{Act, Controller, HitResult};
+use crate::player::controller::{Controller, HitResult};
 use crate::player::Player;
 use bevy::prelude::*;
 
@@ -195,10 +195,22 @@ pub struct GunStats {
     pub explosions: u32,
 }
 
-/// Raiden deflects it (the codec: in a Ninja Run; the sword in Blade Mode,
-/// the parry stance or a swing — *inferred* beyond the ninja run).
-pub fn deflects(act: Act) -> bool {
-    matches!(act, Act::NinjaRun | Act::Blade | Act::Guard | Act::Parry { .. } | Act::Attack { .. })
+/// Raiden deflects the round: his hit records of the frame are answered
+/// to the attacker as deflected by the free-run deflect (`0x00BC4200`,
+/// set-1 volumes while in action `0x47` and 3 frames after, word 2) or the
+/// Blade Mode slash's window (`0x00BC44D0`, set-3 volumes, word `0x2000`);
+/// the pool round (`BehaviorBalkan +0x1A4` `0x00AD1CE0`) then warps to the
+/// hit point and is cut. A round met by one of his attack volumes is
+/// deflected from the round's side (`+0x308` `0x00ADD6D0`,
+/// `attack_collision::touched_by_attack`) only through the round's own
+/// set-0 `DefenseCol`s: the rocket's setup `0x00ACB5C0` makes only its
+/// hit capsule (`0x00ACB020`, an attack collision) and the pool rounds
+/// are no objects, so neither R-00 shot is touched that way (the kind
+/// using `0x00ADFEE0` has one). Guard / parry go through
+/// the damage handler (`Controller::on_enemy_hit`).
+/// Original: 0x00BC4200, 0x00BC44D0 (the deflect decision)
+pub fn deflects(c: &Controller) -> bool {
+    c.free_run_deflect_open() || c.cut_deflect_open()
 }
 
 /// Fixed step (after the battle): moves projectiles at the world time
@@ -210,7 +222,7 @@ pub fn fly(
     time: Res<crate::blade::TimeScale>,
     world: Option<Res<crate::collision::CollisionWorld>>,
     mut shots: Query<(Entity, &mut Projectile)>,
-    mut player: Query<&mut Controller, With<Player>>,
+    mut player: Query<(&mut Controller, Option<&crate::anim::Animator>, &Transform), With<Player>>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
     packs: Option<Res<super::EnemyPacks>>,
     mut queue: ResMut<SoundQueue>,
@@ -222,7 +234,13 @@ pub fn fly(
     let world = world.as_deref().unwrap_or(&empty);
     let k = time.world;
     let now = clock.seconds();
-    let mut ctl = player.single_mut().ok();
+    let (mut ctl, bone0) = match player.single_mut() {
+        Ok((c, anim, tf)) => {
+            let b0 = anim.and_then(|a| a.bone_world(0)).map(|b| tf.to_matrix() * b);
+            (Some(c), b0)
+        }
+        Err(_) => (None, None),
+    };
     if let Some(fx) = fx.as_mut() {
         fx.tracers.clear();
     }
@@ -235,12 +253,26 @@ pub fn fly(
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(p.object, b);
         }
-        // Raiden's capsule.
+        // Raiden's volumes.
         let mut hit_player = None;
-        if let Some(c) = ctl.as_deref() {
-            let base = c.body.pos;
-            let r = crate::player::physics::RADIUS;
-            let (q0, q1) = (base + Vec3::Y * r, base + Vec3::Y * (crate::player::physics::HEIGHT - r));
+        // The slash deflect window (`0x00BC44D0`): set 3, the "MISSILE_"
+        // capsule on bone 0 (`attack_collision::MISSILE_DEFENSE`, 1.9 m, r
+        // 0.9), gathers the round while open; without a posed bone 0 the
+        // character capsule stands in (`attack_collision::body_hurtbox`).
+        let mut window_hit = false;
+        if let (Some(c), Some(b0), ShotKind::Rifle) = (ctl.as_deref(), bone0, p.kind) {
+            if c.cut_deflect_open() {
+                let (q0, q1, r) = crate::player::attack_collision::MISSILE_DEFENSE.capsule(b0);
+                let rad = r + 0.05;
+                if crate::combat::segment_distance2(a, b, q0, q1) <= rad * rad {
+                    window_hit = true;
+                    hit_player = Some(closest_on_segment(a, b, (q0 + q1) * 0.5));
+                }
+            }
+        }
+        if let (Some(c), false) = (ctl.as_deref(), window_hit) {
+            // His hurtbox: the body `DefenseCol` (set 0) on bone 0.
+            let (q0, q1, r) = crate::player::attack_collision::body_hurtbox(bone0, c.body.pos);
             let rad = r + match p.kind {
                 ShotKind::Rocket => ROCKET_SWEEP,
                 ShotKind::Pod => POD_SWEEP,
@@ -274,7 +306,7 @@ pub fn fly(
                 let c = ctl.as_deref_mut().expect("player hit without a player");
                 // The Blade Mode slash's window (`0x00BC44D0`): the round
                 // is answered with `0x2000` (deflected).
-                if (deflects(c.act) || c.cut_deflect_open()) && p.kind == ShotKind::Rifle {
+                if (c.free_run_deflect_open() || window_hit || (bone0.is_none() && c.cut_deflect_open())) && p.kind == ShotKind::Rifle {
                     // Deflected by the blade: sparks and the guard sound.
                     stats.deflected += 1;
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);

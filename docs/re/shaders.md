@@ -248,8 +248,7 @@ Port: `filter_pass` draws it after the glare pass (which copies the frame itself
 (game frames, world rate). *Inferred*: the Work the light block copies during a blend
 (the target from blend value 1), the speed handle's group (the world rate). Not ported:
 the pause bit, the `DAT_01B83D18` brightness-in-a-later-copy route (same result), the
-no-glare plain copy (the port's filter-off path draws nothing). Blade Mode's blue tone
-(a deviation of ours) now shifts c184 / c186 of this pass.
+no-glare plain copy (the port's filter-off path draws nothing).
 
 ### Glare `0x00EBDF20` (`cFilter::vftable[1]`; ported: `render::glare`)
 

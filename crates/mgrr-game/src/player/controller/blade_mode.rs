@@ -15,6 +15,11 @@ impl Controller {
         self.set(Act::Blade);
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
         info!("Blade Mode entered: {:?} (slow {:.0} frames left)", self.blade.as_ref().map(|b| b.mode), self.slow.timer);
+        // `Zangeki` root enter (`0x00BE5120`, first entry): with a slow mode
+        // (`+0x528`) `Et0006` takes mode 0 (core EST `0xF0`).
+        if self.blade.as_ref().is_some_and(|b| b.mode != blade::SlowMode::Off) {
+            self.et0006.set_mode(0);
+        }
         // `ZangekiChance` enter (`0x00BCD270`): the Blade Mode slow at once
         // (ease 0.1), its timer kept as the one to hold (`0x00BBC2A0`).
         if let Some(b) = self.blade.as_mut() {
@@ -75,7 +80,7 @@ impl Controller {
     /// (`0x00A8C9B0(0, 0x5F, 10, 0)`).
     /// Original: 0x00BD2F70 (Zangeki exit)
     pub(super) fn exit_blade(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
-        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
+        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
@@ -85,7 +90,8 @@ impl Controller {
         // velocity cleared, else idle.
         let resume_fall = self.blade.as_ref().is_some_and(|b| b.air) && !self.body.grounded;
         self.blade = None;
-        self.player.angle_pose = None;
+        // Left from `ZangekiHold`: its exit's fade (`0x00BB5E40`).
+        self.player.fade_angle_pose(blade::HOLD_EXIT_FADE);
         self.player.rings.clear();
         self.player.slash = None;
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
@@ -114,10 +120,18 @@ impl Controller {
         b.buf_light = false;
         b.buf_strong = false;
         b.angle = (blade::line_angle(line.0, line.1).to_degrees() - 90.0).rem_euclid(360.0);
-        // `0x00BD3AF0`'s ground flag (`local_28` of the slash enters): the
-        // air set off the ground, as the held pose's test (`0x00BD6860`).
-        let air = b.air && !b.landed;
-        let air = air || self.zangeki_jump.is_some() || !self.body.grounded;
+        // `0x00BD3AF0`'s ground flag (`local_28` of the slash enters, e.g.
+        // `0x00BE5C40`): ground with the context's `+0xE4` (set only by the
+        // event enters of events 6 / 12 / 18 / 29 in `0x00BCDBC0`, none in
+        // R-00), else unless `0x00BBC850`: Raiden's kind `+0x40C8` 9 / 0xC /
+        // 0xD / 0xF, a live handle `+0x404`, not standing (`0x00BBB570`,
+        // `vtable +0x320(1/60)`) or the context's `+0xE0` (of R-00's events
+        // only 0x16 sets it). The `+0x188` test after it is moot (standing
+        // holds there).
+        // *inferred*: the `+0x404` handle is taken as the Zangeki jump's
+        // target `Et000d` (its writer was not traced).
+        let e0 = b.event == Some(0x16);
+        let air = e0 || self.zangeki_jump.is_some() || !self.body.grounded;
         // `+0x2C04` = 10: the deflect window (`cut_deflect`).
         self.arm_cut_deflect();
         let m = blade::slash_motion(line.0, line.1, !air);
@@ -131,7 +145,7 @@ impl Controller {
             }
         }
         if !tracks.is_empty() {
-            self.player.slash = Some(crate::player::motion::SlashBlend { tracks, weights });
+            self.player.slash = Some(crate::player::motion::SlashBlend { tracks, weights, lead_weight: m.sector.map(|_| m.sector_weight) });
         }
     }
 
@@ -224,7 +238,13 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         // `ZangekiNormal` (`0x00BF1190` → `0x00BD5F40`): the aim, and
         // Raiden facing it (`0x00BD2570`).
-        if !pad.held(crate::input::pad::L3) {
+        // RAY's left-arm event (`0x00BFDBD0`): not `ZangekiNormal`; the aim
+        // pitch 0 (`0x00B8BB40(0)`) and its own aim / placement
+        // (`0x00BCF3E0`, `event_arm`).
+        let event_arm = b.event.is_some() && self.event_aim.is_some();
+        if event_arm {
+            b.pitch = 0.0;
+        } else if !pad.held(crate::input::pad::L3) {
             b.aim(pad.left);
         }
         let aim_yaw = b.aim_yaw;
@@ -232,7 +252,20 @@ impl Controller {
         // the spine controllers follow the aim pitch.
         let lean_dt = self.slow.player_rate();
         b.spine.update(b.pitch, lean_dt);
-        self.yaw = aim_yaw;
+        let (pitch, angle, slow_mode) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off);
+        if event_arm {
+            self.event_arm_frame(pad.left);
+        } else {
+            self.yaw = aim_yaw;
+        }
+        // `0x00BBB050` (`ZangekiNormal` `0x00BF1190` / `ZangekiChance`
+        // `0x00BF89B0` / the event executes via `0x00BD7600`, unless context
+        // `+0x2F4`): `Et0006` follows Raiden this frame.
+        // DEVIATION (not traced): during a stroke `ZangekiCut` (`+0x568` with
+        // `DAT_01D618D4`) the exe offsets it by the slash set-up's
+        // `DAT_01D618B4` / `B8` (`0x00BB9F50`); the plain placement is used.
+        let root = Mat4::from_rotation_translation(self.body_rotation(), self.body.pos);
+        self.et0006.refresh(root, pitch, angle, slow_mode, None);
         let Some(b) = self.blade.as_mut() else { return };
         // The pending request: (priority, what).
         #[derive(Clone, Copy)]
@@ -534,12 +567,14 @@ impl Controller {
                 let air = !self.body.grounded || self.blade.as_ref().is_some_and(|b| b.air && !b.landed);
                 let (near_id, far_id) = if air { (blade::anim::AIR_HOLD_NEAR, blade::anim::AIR_HOLD_FAR) } else { (blade::anim::HOLD_NEAR, blade::anim::HOLD_FAR) };
                 let want = self.lib.map.get(near_id).map(|u| u.motion.clone()).unwrap_or_default();
-                if self.player.angle_pose.as_ref().is_some_and(|p| p.near.name != want) {
+                // A pose still easing out of the last Hold is replaced: the
+                // Hold's enter (`0x00BE2410`) starts its slots again.
+                if self.player.angle_pose.as_ref().is_some_and(|p| p.near.name != want || p.fade.is_some()) {
                     self.player.angle_pose = None;
                 }
                 if self.player.angle_pose.is_none() {
                     if let (Some(near), Some(far)) = (self.unit_track(near_id), self.unit_track(far_id)) {
-                        self.player.angle_pose = Some(crate::player::motion::AnglePose { near, far, angle, amount });
+                        self.player.angle_pose = Some(crate::player::motion::AnglePose { near, far, angle, amount, fade: None });
                     }
                 }
                 if let Some(h) = self.player.angle_pose.as_mut() {
@@ -547,7 +582,8 @@ impl Controller {
                     h.amount = amount;
                 }
             }
-            None => self.player.angle_pose = None,
+            // `ZangekiHold`'s exit (`0x00BB5E40`): its slots fade out over 10.
+            None => self.player.fade_angle_pose(blade::HOLD_EXIT_FADE),
         }
         // `0x00BD2460` (Ready's exit): left before the ready slow's end, the
         // Blade Mode slow starts there (180 frames, ease 0.1).

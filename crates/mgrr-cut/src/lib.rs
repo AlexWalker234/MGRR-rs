@@ -439,6 +439,10 @@ pub struct SliceResult {
     /// The piece on the normal side (`distance ≥ 0`).
     pub above: Option<CutMesh>,
     pub below: Option<CutMesh>,
+    /// The uncut clusters (their cut group in state 3), whole, one mesh per
+    /// piece model ([`wmb::CapGroups::uncut_models`]): the exe's piece of
+    /// side 3, its own model apart from the above / below pieces.
+    pub whole: Vec<CutMesh>,
     /// Loops kept (outer loops and holes, [`cap::build`], all groups).
     pub loops: usize,
     /// Why every cap of a group was dropped ([`cap::Caps::dropped`]; the
@@ -532,8 +536,13 @@ pub const PLANE_EPS: f32 = 1e-5;
 /// * A vertex is on the normal side ("above", side 0) when its distance is
 ///   > 0; on the plane or below it is side 1. The plane cuts only when some
 ///   vertex is farther than [`PLANE_EPS`] on each side; otherwise the whole
-///   mesh is one piece (above when nothing is below; also, *inferred*, when
-///   every vertex is within the epsilon: the exe's state 3 is not traced).
+///   mesh is one piece (above when nothing is below, also when every vertex
+///   is within the epsilon). With cut data the exe decides that case on the
+///   cut parts: a box whose parts all lie within the epsilon ends in state
+///   3 and leaves its group at 3 ([`wmb::CutData::box_state`]), so with no
+///   other group in state 2 the object stays whole (`none_cut`); without
+///   cut data the mesh-level rule is *inferred*. Clusters whose group is
+///   not in state 2 stay whole in [`SliceResult::whole`].
 /// * Every split triangle makes its own split points (a record of the two
 ///   corners and t per crossing edge, `0x0097DF20`; the two triangles of an
 ///   edge do not share one): for the edge from corner a to the next corner
@@ -555,14 +564,27 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
     let dist: Vec<f32> = src.iter().map(|v| plane.distance(v.position)).collect();
     let above: Vec<bool> = dist.iter().map(|&d| d > 0.0).collect();
     let mut result = SliceResult::default();
-    let (pos, neg) = dist.iter().filter(|d| d.abs() > PLANE_EPS).fold((0, 0), |(p, n), &d| if d <= 0.0 { (p, n + 1) } else { (p + 1, n) });
-    if neg == 0 {
+    let groups = opts.cap.as_ref().and_then(|c| c.groups.as_deref());
+    if groups.is_some_and(|g| g.none_cut) {
+        // 0x00A1B2B0: no cut group in state 2, the render cut is abandoned.
         result.above = Some(mesh.clone());
         return result;
     }
-    if pos == 0 {
-        result.below = Some(mesh.clone());
-        return result;
+    // Clusters left uncut (their cut group is not in state 2) stay whole in
+    // a piece of side 3 (0x00974F40, 0x00976060), their own model
+    // (`CapGroups::uncut_models`).
+    let uncut_model: Vec<Option<u32>> = groups.filter(|g| g.cluster_uncut.contains(&true)).map(|g| g.uncut_models()).unwrap_or_default();
+    let mut whole: Vec<Side> = Vec::new();
+    let (pos, neg) = dist.iter().filter(|d| d.abs() > PLANE_EPS).fold((0, 0), |(p, n), &d| if d <= 0.0 { (p, n + 1) } else { (p + 1, n) });
+    if uncut_model.is_empty() {
+        if neg == 0 {
+            result.above = Some(mesh.clone());
+            return result;
+        }
+        if pos == 0 {
+            result.below = Some(mesh.clone());
+            return result;
+        }
     }
 
     let mut hi = Side::new(src.len(), &mesh.surfaces);
@@ -585,6 +607,15 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
         for (ti, t) in s.indices.as_chunks::<3>().0.iter().enumerate() {
             let cluster = s.cluster(ti);
             let side = |i: u32| above[i as usize];
+            if let Some(m) = cluster.and_then(|c| uncut_model.get(c as usize).copied().flatten()) {
+                while whole.len() <= m as usize {
+                    whole.push(Side::new(src.len(), &mesh.surfaces));
+                }
+                let piece = &mut whole[m as usize];
+                let tri = t.map(|i| piece.source(src, i));
+                piece.mesh.surfaces[si].push(tri, cluster);
+                continue;
+            }
             if side(t[0]) == side(t[1]) && side(t[1]) == side(t[2]) {
                 let piece = if side(t[0]) { &mut hi } else { &mut lo };
                 let tri = t.map(|i| piece.source(src, i));
@@ -661,7 +692,15 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
                         result.groups_without_views += 1;
                         continue;
                     };
-                    (CapUv::Views(views.to_vec()), Some(cap::MAX_LOOPS), group.clusters.first().map(|&c| c as u32))
+                    // Each cap becomes a new cluster of the piece's cap mesh
+                    // (0x0097A2B0: the view's material, the cap mesh's bone
+                    // set, no source cluster) appended to the same list
+                    // after the list's clusters (0x00976640, 0x00975AE0).
+                    // The port keeps the original cut data: the caps are
+                    // tagged with a cluster of this list, which re-cuts
+                    // them in the same cap group.
+                    let tag = group.clusters.iter().map(|&c| c as u32).find(|&c| g.group_of(c) == Some(gi));
+                    (CapUv::Views(views.to_vec()), Some(cap::MAX_LOOPS), tag)
                 }
                 _ => (style.uv.clone(), None, None),
             };
@@ -683,9 +722,10 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
         }
     }
 
-    for side in [&mut hi, &mut lo] {
+    for side in [&mut hi, &mut lo].into_iter().chain(whole.iter_mut()) {
         side.mesh.surfaces.retain(|s| !s.indices.is_empty());
     }
+    result.whole = whole.into_iter().map(|s| s.mesh).filter(|m| !m.is_empty()).collect();
     result.above = Some(hi.mesh).filter(|m| !m.is_empty());
     result.below = Some(lo.mesh).filter(|m| !m.is_empty());
     result
@@ -1060,6 +1100,7 @@ mod tests {
             cluster_group: vec![Some(0)],
             groups: vec![wmb::CapGroup { cap_mesh: 0, clusters: vec![0], view_set: set }],
             view_sets: vec![vec![view]],
+            ..Default::default()
         };
         let opts = |set| SliceOptions { cap: Some(CapStyle { material: Some(7), uv: CapUv::Boundary, groups: Some(std::sync::Arc::new(groups(set))) }), ..Default::default() };
         let plane = Plane::from_point_normal(Vec3::ZERO, Vec3::Y);
@@ -1076,6 +1117,105 @@ mod tests {
         // Untagged triangles are in no group: no caps.
         let r = slice(&cube(1.0), &plane, &opts(Some(0)));
         assert_eq!((r.cap_groups, r.cap_triangles), (0, 0));
+    }
+
+    /// 0x00A1B2B0 / 0x00980A70: a cluster whose cut group is not in state 2
+    /// is not cut; with no group in state 2 nothing is.
+    #[test]
+    fn cut_group_gating() {
+        let mut m = cube(1.0);
+        let n = m.surfaces[0].indices.len() / 3;
+        m.surfaces[0].clusters = vec![0; n];
+        let plane = Plane::from_point_normal(Vec3::new(0.0, 0.2, 0.0), Vec3::Y);
+        let opts = |g: wmb::CapGroups| SliceOptions { cap: Some(CapStyle { material: Some(7), uv: CapUv::Boundary, groups: Some(std::sync::Arc::new(g)) }), ..Default::default() };
+        let data = wmb::CutData {
+            cut_groups: vec![wmb::CutGroup::default(), wmb::CutGroup::default()],
+            cap_meshes: vec![wmb::CapMesh { id: 0, cut_group: 1, bone_set: 0xFFFF, view_set: 0, groups: vec![vec![0]] }],
+            clusters: vec![wmb::Cluster { centre: Vec3::ZERO, half: Vec3::ONE, cap_mesh: 0, batch: 0, bone_set: 0xFFFF, vertex_start: 0, vertex_count: 8, index_start: 0, index_count: 36, material: 0, batch_flag: 1, array_offset: 0 }],
+            boxes: vec![wmb::CutBox { bone: -1, centre: Vec3::ZERO, axes: [Vec3::X, Vec3::Y, Vec3::Z], half: Vec3::ONE, cut_group: 1, first_part: 0, part_count: 0 }],
+            ..Default::default()
+        };
+        // Group 1 has a box: state 2, the cluster is cut.
+        let st = data.group_states(|_| true, |_| true);
+        assert_eq!(st, vec![wmb::GroupState::Untouched, wmb::GroupState::Cut]);
+        assert!(slice(&m, &plane, &opts(data.cap_groups_with(&st))).is_cut());
+        // Group 1 disabled: no group in state 2, the object stays whole.
+        let st = data.group_states(|g| g != 1, |_| true);
+        let g = data.cap_groups_with(&st);
+        assert!(g.none_cut && !g.is_cut(0));
+        let r = slice(&m, &plane, &opts(g));
+        assert!(!r.is_cut() && r.above.unwrap().triangle_count() == n);
+        // The box on group 0, the cap mesh on group 1: the cluster stays
+        // whole in its own piece of side 3 (0x00974F40, 0x00976060).
+        let mut d2 = data.clone();
+        d2.boxes[0].cut_group = 0;
+        let g = d2.cap_groups();
+        assert!(!g.none_cut && !g.is_cut(0));
+        assert_eq!(g.uncut_models(), vec![Some(0)]);
+        let r = slice(&m, &plane, &opts(g));
+        assert!(r.above.is_none() && r.below.is_none());
+        assert_eq!(r.whole.len(), 1);
+        assert_eq!(r.whole[0].triangle_count(), n);
+    }
+
+    /// 0x00970120 / 0x00973C90 / 0x00971FC0: a box whose parts all lie
+    /// within 1e-5 of the plane ends in state 3 and leaves its group at 3.
+    #[test]
+    fn all_on_plane_box_keeps_its_group() {
+        use cutter::BoxState;
+        use wmb::{part_state, CutPart, GroupState, PartState};
+        let flat = vec![Vec3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 5e-6, 0.0), Vec3::new(0.0, -5e-6, 1.0)];
+        let tall = vec![Vec3::new(0.0, -1.0, 0.0), Vec3::new(0.0, 1.0, 0.0)];
+        let plane = Plane::from_point_normal(Vec3::ZERO, Vec3::Y);
+        assert_eq!(part_state(&flat, &plane), PartState::OnPlane);
+        assert_eq!(part_state(&tall, &plane), PartState::Cut);
+        assert_eq!(part_state(&tall[1..], &plane), PartState::Above);
+        assert_eq!(part_state(&[Vec3::new(0.0, 2e-6, 0.0), Vec3::new(0.0, -3.0, 0.0)], &plane), PartState::Below);
+        let part = |p: Vec<Vec3>| CutPart { positions: Some(p), ..Default::default() };
+        let bx = |first, count| wmb::CutBox { bone: -1, centre: Vec3::ZERO, axes: [Vec3::X, Vec3::Y, Vec3::Z], half: Vec3::ONE, cut_group: 0, first_part: first, part_count: count };
+        let data = wmb::CutData {
+            cut_groups: vec![wmb::CutGroup::default()],
+            boxes: vec![bx(0, 2), bx(2, 1)],
+            parts: vec![part(flat.clone()), part(flat.clone()), part(tall.clone())],
+            ..Default::default()
+        };
+        // Box 0: both parts on the plane, 3 (also when crossed out of the
+        // cutter's reach, 0x00971ED0); box 1 cut, 2; a missed box 0.
+        assert_eq!(data.box_state(0, BoxState::Cut, &plane), 3);
+        assert_eq!(data.box_state(0, BoxState::Crossed, &plane), 3);
+        assert_eq!(data.box_state(1, BoxState::Cut, &plane), 2);
+        assert_eq!(data.box_state(1, BoxState::Missed, &plane), 0);
+        // One on-plane part and one above: above (the 3 is skipped).
+        let d2 = wmb::CutData { parts: vec![part(flat.clone()), part(tall[1..].to_vec())], ..data.clone() };
+        assert_eq!(d2.box_state(0, BoxState::Cut, &plane), 0);
+        // Missing vertex data: −1.
+        let d3 = wmb::CutData { parts: vec![CutPart::default(), part(flat)], ..data.clone() };
+        assert_eq!(d3.box_state(0, BoxState::Cut, &plane), -1);
+        // The group: 3 while each box is 3 or −1, else 2.
+        assert_eq!(data.fold_groups(&[3, -1]), vec![GroupState::Untouched]);
+        assert_eq!(data.fold_groups(&[3, 2]), vec![GroupState::Cut]);
+        assert_eq!(data.fold_groups(&[0, -1]), vec![GroupState::Cut]);
+        assert!(data.cap_groups_with(&data.fold_groups(&[3, 3])).none_cut);
+    }
+
+    /// 0x00976410 / 0x00975270 / 0x009751A0: an uncut group's piece joins
+    /// its parent's piece of the same side (3) when their bounds touch.
+    #[test]
+    fn uncut_pieces_join_a_touching_parent() {
+        let cl = |cap_mesh, centre: Vec3| wmb::Cluster { centre, half: Vec3::splat(0.5), cap_mesh, batch: 0, bone_set: 0xFFFF, vertex_start: 0, vertex_count: 0, index_start: 0, index_count: 0, material: 0, batch_flag: 0, array_offset: 0 };
+        let cm = |g: u16, c: u16| wmb::CapMesh { id: 0, cut_group: g, bone_set: 0xFFFF, view_set: 0, groups: vec![vec![c]] };
+        let grp = |parent: u16| wmb::CutGroup { name: String::new(), link: [parent, 0xFFFF] };
+        // Groups: 0 cut; 1 (parent 2) and 2 uncut and touching; 3 (parent
+        // 2) uncut, apart; 4 (parent 0) uncut: never joins a cut group.
+        let data = wmb::CutData {
+            cut_groups: vec![grp(0xFFFF), grp(2), grp(0xFFFF), grp(2), grp(0)],
+            cap_meshes: (0..5).map(|g| cm(g, g)).collect(),
+            clusters: vec![cl(0, Vec3::ZERO), cl(1, Vec3::X), cl(2, Vec3::X * 2.0), cl(3, Vec3::X * 9.0), cl(4, Vec3::ZERO)],
+            ..Default::default()
+        };
+        let st = [wmb::GroupState::Cut, wmb::GroupState::Untouched, wmb::GroupState::Untouched, wmb::GroupState::Untouched, wmb::GroupState::Untouched];
+        let g = data.cap_groups_with(&st);
+        assert_eq!(g.uncut_models(), vec![None, Some(0), Some(0), Some(1), Some(2)]);
     }
 
     /// The per-box cap (0x00A1AA20): one loop (the first segment's), wound

@@ -308,11 +308,16 @@ pub struct EnemyMessages(pub Vec<(u8, usize, i32, i32)>);
 /// Fixed step: `EnemyClearByNumber` deletes a corps' members (`0x00CA0B50`:
 /// each member object flagged deleted `0x00A805F0`, its task and model
 /// released), then `EnemyByNumber` wakes the held members of its corps.
-fn corps_requests(mut commands: Commands, mut req: ResMut<CorpsRequests>, mut q: Query<(Entity, &mut Enemy, &mut Visibility)>, mut vis: Query<&mut Visibility, Without<Enemy>>) {
+fn corps_requests(mut commands: Commands, mut req: ResMut<CorpsRequests>, mut q: Query<(Entity, &mut Enemy, &mut Visibility)>, mut vis: Query<&mut Visibility, Without<Enemy>>, mut fx: Option<ResMut<crate::fx::Effects>>) {
     for c in std::mem::take(&mut req.1) {
         let mut n = 0;
         for (e, mut en, _) in &mut q {
             if en.info.corps == c {
+                // Released with the object: its effect controllers die
+                // (`0x00EAA9B0`).
+                if let Some(fx) = fx.as_mut() {
+                    fx.destroy_character(crate::fx::owner_of(e));
+                }
                 commands.entity(e).despawn();
                 for m in &en.weapons {
                     commands.entity(m.entity).despawn();
@@ -1420,7 +1425,13 @@ pub fn enemy_tick(
                             _ => false,
                         }
                     } else if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
-                        fx.spawn_attached(pack, c.id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, key)
+                        match c.bone {
+                            Some((bone, off)) => {
+                                let at = attach.bone(bone).unwrap_or(root);
+                                fx.spawn_attached(pack, c.id, at, attach.clone(), Some(bone), Mat4::from_translation(off), key)
+                            }
+                            None => fx.spawn_attached(pack, c.id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, key),
+                        }
                     } else {
                         false
                     };
@@ -1490,6 +1501,11 @@ pub fn enemy_tick(
         }
         if out.remove {
             stats.killed += 1;
+            // The object's destructor: its effect controllers die
+            // (`0x00EAA9B0` on each).
+            if let Some(fx) = fx.as_mut() {
+                fx.destroy_character(crate::fx::owner_of(e));
+            }
             commands.entity(e).despawn();
             for m in &enemy.weapons {
                 commands.entity(m.entity).despawn();

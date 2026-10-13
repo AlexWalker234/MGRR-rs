@@ -117,10 +117,10 @@ impl Controller {
     /// starts the Blade Mode slow (`0x00BBC0E0`, ease 0.3) and asks for the
     /// stance: `0x00B93090` reads the context's `+0xDC`, which event `0x24`
     /// sets, so `ZangekiIdle` (0x3D), not the ready motion and its slows.
-    /// Raiden keeps his facing.
-    /// DEVIATION: the event's aim (`0x00BCF3E0`: around `Et000d`'s camera,
-    /// ±30°) is the normal aim here.
+    /// Raiden keeps his facing; `Et000d` is placed at him (`0x00B7DBE0`)
+    /// and the event's aim swings him around it (`event_arm`).
     pub fn start_event_blade(&mut self, event: u32) -> Vec<(f32, String)> {
+        self.event_arm_start(event);
         self.slow.timer = blade::event_qte::WINDOW_KEEP;
         self.slow.target_world = 1.0;
         self.slow.target_player = 1.0;
@@ -144,11 +144,15 @@ impl Controller {
     /// `+0x87C`): the slow stops (`0x00B7AA80`, then `0x00B85350(0, 1, 1)`),
     /// Blade Mode is left (`0x00D82510(0xB, 100)`; exit `0x00BCE980`: kind
     /// `+0x40C8` = 0) and `0x00B95140` puts Raiden back in the return action
-    /// — the caller's scripted event.
+    /// — the caller's scripted event. Raiden takes `Et000d`'s rotation at his
+    /// own position and the R3 camera reset is asked (`event_arm`).
     pub fn end_event_blade(&mut self) -> Vec<(f32, String)> {
         let mut sounds = Vec::new();
+        self.event_arm_end();
+        // `0x00DA8810(0)`, `0x00DB3E80(0, 1)` (`crate::camera_blend`).
+        self.cam_req.both(0.0, true);
         if self.blade.is_some() {
-            self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
+            self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
             self.player.angle_pose = None;
             self.player.rings.clear();
             sounds.extend(self.bgm_exit());

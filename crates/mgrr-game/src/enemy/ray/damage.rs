@@ -17,6 +17,20 @@ impl Ray {
         !(!self.alive() || self.scripted() || self.run || self.set_type == 2)
     }
 
+    /// The roof body's hit handler `0x0054F6A0`, before its gates: of the
+    /// records gathered this frame (sets 0 / 1 / 6 / 8 / 0xE), the strongest
+    /// so far sets `+0x2260` when it carries a cut plane (`+0x94`: Raiden's
+    /// slash-record feed `0x00BBE290`, or the Blade Mode cutter); the head-down
+    /// action reads it (`roof.camera_ready`). The exe clears it at the
+    /// handler's start each frame; the port clears it at the action's start
+    /// (its only reader).
+    /// Original: 0x0054F6A0 (the `+0x2260` part)
+    pub fn slash_record_hit(&mut self, plane: bool) {
+        if self.kind == RayBody::Ray02 && plane {
+            self.roof.camera_ready = true;
+        }
+    }
+
     pub fn take_hit(&mut self, damage: i32, part: &str) -> Vec<String> {
         let mut sounds = Vec::new();
         if !self.relays_hit() {

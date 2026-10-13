@@ -242,6 +242,9 @@ pub struct EffectInstance {
     pub frame: u32,
     /// Scale applied to particle sizes and spawn offsets (sequence `Scale`).
     pub scale: f32,
+    /// The owner controller's per-axis size scale (`Esp::ctl_size`), set by
+    /// the owner every step.
+    pub size_scale: Option<Vec3>,
     /// Group of records this instance starts (0xFF = top level).
     pub group: u8,
     /// Colour-set bits (`VARIANT_DEFAULT`).
@@ -253,6 +256,9 @@ pub struct EffectInstance {
     /// The global effect flags (`0x01B78874`) of this step, set by the
     /// owner: bits of the live type-105 objects (`Effects::flags`).
     pub flags: u32,
+    /// AR Mode is on (`DAT_01BEA090` bit 0x40), set by the owner: the
+    /// objects' enable test (`esp::ar_hides`).
+    pub ar: bool,
     /// The owner ends this instance (room `.sst` tables, ended by their
     /// area): not reported by the endless-object diagnostic; inherited by
     /// children.

@@ -34,8 +34,9 @@
 //!   The part QTEs' Blade Mode posts `bgm_Zangeki_SP_Ray1_Enter` / `_Exit`
 //!   (`0x00BCFF40`: target `0x20200`; `0x2020A` would post `_Ray2_`).
 //! * Lasers (`0xBA` bullets): a beam from the head bone `0x00A` to the aim
-//!   point / along the head (DEVIATION: drawn as glowing cylinders), damage
-//!   on contact; missiles: `missile.rs`; RAY's legs push Raiden away.
+//!   point / along the head, drawn by the bullet's EST 5 (`esp28` beams) on
+//!   the bullet's effect controller `+0x1130` (`LASER_CTL`), damage on
+//!   contact; missiles: `missile.rs`; RAY's legs push Raiden away.
 
 pub mod lookat;
 pub mod missile;
@@ -378,8 +379,6 @@ impl BossBattle {
 /// One RAY's beam.
 struct BeamState {
     owner: Entity,
-    outer: Entity,
-    core: Entity,
     on: bool,
     hit_cd: f32,
     fx_cd: f32,
@@ -391,8 +390,13 @@ struct BeamState {
     head_line: Option<Vec3>,
 }
 
-#[derive(Component)]
-pub struct BeamDraw;
+/// The laser bullet's effect controller (bullet `+0x1130`; RAY holds the
+/// bullet at `+0x1540`, one at a time): the bullet's shot EST starts on it
+/// (`0x00ACFE20` / `0x00AC59F0`: request controller = bullet `+0x1130`) and
+/// `0x00AD0A90` stops it (virtual `+8` = `0x009D4750(30, 0, 0)` → stop all
+/// but movement flag 0x8000, fade 30). Owner key
+/// `controller_of(RAY, LASER_CTL)`.
+pub const LASER_CTL: u32 = 0x1540;
 
 /// em0200's laser EST (BulletId 20's `ShotEstId`).
 const LASER_EST: u32 = 5;
@@ -586,10 +590,9 @@ pub fn boss_tick(
     world: Option<Res<CollisionWorld>>,
     mut player: Query<(&mut Controller, &mut Transform, &crate::anim::Animator), With<Player>>,
     mut enemies: Query<(Entity, &mut Enemy, &mut Brain, &mut Transform, &mut Visibility), Without<Player>>,
-    mut beam_draws: Query<(&mut Transform, &mut Visibility), (With<BeamDraw>, Without<Player>, Without<Enemy>)>,
     (mut queue, audio, mut cutscenes): (ResMut<SoundQueue>, Option<Res<GameAudio>>, Option<ResMut<crate::cutscene::Cutscenes>>),
     (mut fx, packs, assets): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Option<Res<RayAssets>>),
-    (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
+    mut meshes: ResMut<Assets<Mesh>>,
     mut commands: Commands,
     (mut physics, pieces, mut prop_cmds, mut game_work): (Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<(Entity, &crate::blade::pieces::Piece)>, ResMut<props::RayPropCmds>, ResMut<crate::gamework::GameWork>),
 ) {
@@ -754,25 +757,7 @@ pub fn boss_tick(
         let idx = match b.beams.iter().position(|s| s.owner == e) {
             Some(i) => i,
             None => {
-                let mesh = meshes.add(Cylinder::new(1.0, 1.0));
-                let mut spawn_draw = |color: Color| {
-                    commands
-                        .spawn((
-                            BeamDraw,
-                            Mesh3d(mesh.clone()),
-                            MeshMaterial3d(materials.add(StandardMaterial { base_color: color, unlit: true, alpha_mode: AlphaMode::Add, cull_mode: None, double_sided: true, ..default() })),
-                            Transform::IDENTITY,
-                            Visibility::Hidden,
-                            bevy::camera::visibility::NoFrustumCulling,
-                            crate::stage::StageEntity,
-                            DespawnOnExit(AppState::InGame),
-                            Name::new("RAY laser"),
-                        ))
-                        .id()
-                };
-                let outer = spawn_draw(Color::srgba(1.0, 0.18, 0.06, 0.55));
-                let core = spawn_draw(Color::srgba(1.0, 0.85, 0.7, 0.9));
-                b.beams.push(BeamState { owner: e, outer, core, on: false, hit_cd: 0.0, fx_cd: 0.0, shot: None, head_line: None });
+                b.beams.push(BeamState { owner: e, on: false, hit_cd: 0.0, fx_cd: 0.0, shot: None, head_line: None });
                 b.beams.len() - 1
             }
         };
@@ -807,7 +792,7 @@ pub fn boss_tick(
                 let end = hit.map_or(origin + dir * 250.0, |h| h.point);
                 if clock.tick.is_multiple_of(20) && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
                     let body = hit.and_then(|h| world.tris.get(h.tri as usize)).and_then(|t| world.bodies.get(t.body as usize)).map_or("", |b| b.name.as_str());
-                    let drawn = fx.as_ref().and_then(|f| f.beam_of(crate::fx::owner_of(e), LASER_EST));
+                    let drawn = fx.as_ref().and_then(|f| f.beam_of(crate::fx::controller::controller_of(e, LASER_CTL), LASER_EST));
                     info!("t {now:.2} RAY beam {param:#x} from {origin:.1?} to {end:.1?} (aim {aim:.1?}) hit {body}; drawn {drawn:.1?}; look {:?}", r.look.iter().map(|c| (c.bone, c.pitch, c.yaw)).collect::<Vec<_>>());
                 }
                 if !bs.on {
@@ -827,11 +812,12 @@ pub fn boss_tick(
                     // The bullet's look: `EffectBullet.bxm` BulletId 20's
                     // `ShotEstId` = em0200 EST 5 (zoom blur, local blur, two
                     // glows and the two `esp28` beams on bone `0x114`, 2.56 m
-                    // ahead of the head), carried by the bullet object until
-                    // `0x00AD0A90` stops it (effect controller fade 30).
+                    // ahead of the head), started on the bullet's controller
+                    // `+0x1130` (`0x00ACFE20`) until `0x00AD0A90` stops it.
+                    // DEVIATION: the bullet object is not modelled; the
+                    // effect follows RAY's bones.
                     if let (Some(fx), Some(&pack)) = (fx.as_mut(), packs.as_ref().and_then(|p| p.by_object.get(&ray::RAY01))) {
-                        let owner = crate::fx::owner_of(e);
-                        fx.stop_id(owner, LASER_EST, 30.0, 0.0);
+                        let owner = crate::fx::controller::controller_of(e, LASER_CTL);
                         let root = Mat4::from_rotation_translation(Quat::from_rotation_y(r.yaw), r.body.pos);
                         fx.spawn_attached(pack, LASER_EST, root, r.attach(), None, Mat4::IDENTITY, Some(owner));
                     }
@@ -871,7 +857,7 @@ pub fn boss_tick(
                 // bullet's `EffectAttr` call (`vtable +0x318` → `0x00C76DB0`:
                 // `AttrCallId` 1283 of BulletId 20) on the surface hit.
                 if let Some(fx) = fx.as_mut() {
-                    let drawn = fx.beam_of(crate::fx::owner_of(e), LASER_EST);
+                    let drawn = fx.beam_of(crate::fx::controller::controller_of(e, LASER_CTL), LASER_EST);
                     let surf = drawn.and_then(|(a0, b0)| {
                         let d = b0 - a0;
                         let len = d.length();
@@ -899,11 +885,6 @@ pub fn boss_tick(
                         }
                     }
                 }
-                for ent in [bs.outer, bs.core] {
-                    if let Ok((_, mut v)) = beam_draws.get_mut(ent) {
-                        *v = Visibility::Hidden;
-                    }
-                }
                 true
             }
             None => false,
@@ -911,14 +892,10 @@ pub fn boss_tick(
         if !shown {
             if bs.on {
                 queue.post("em0200_se_atk_laser_fire_end", object, now);
-                // `0x00AD0A90`: the bullet's effects fade over 30 frames.
+                // `0x00AD0A90`: the bullet controller's virtual `+8`
+                // (`0x009D4750(30, 0, 0)`): its effects fade over 30 frames.
                 if let Some(fx) = fx.as_mut() {
-                    fx.stop_id(crate::fx::owner_of(e), LASER_EST, 30.0, 0.0);
-                }
-            }
-            for ent in [bs.outer, bs.core] {
-                if let Ok((_, mut v)) = beam_draws.get_mut(ent) {
-                    *v = Visibility::Hidden;
+                    fx.controller_stop(crate::fx::controller::controller_of(e, LASER_CTL), 30.0, 0.0, false);
                 }
             }
         }
@@ -970,12 +947,23 @@ pub fn boss_tick(
     }
 
     // --- The gauge ---
+    // The boss's pre-update feeds the gauge each frame only while it has hit
+    // points left: `Em0200` (`0x00AEAFE0`) while `+0x870 > 0` and
+    // `+0x4A0 != 2`, `Em020a` (`0x0054A0A0`) while `+0x870 > 0` and
+    // `+0x4A0 == 0`; the gauge (`0x00D2E1B0` / `0x00D2DFE0`) hides on the
+    // first frame without a feed. `Em020a`'s `+0x4A0` is 1 from the run on
+    // (`0x00547EB0`, hit points below 11) and 2 after the arm-cut restore
+    // (`0x0054AAD0`); only the phase scripts (`0x00547E70` / `0x00547E90`)
+    // put it back to 0. So the defeated RAY (the run, the arm QTE, the
+    // tower, the finale) has no gauge. `Em0200`'s `+0x4A0` is not tracked
+    // (its only R-00 write found is 3, `0x00B0FA80`).
     let shown_ray = match b.stage {
         Stage::Fight1 | Stage::Qte1 => b.ray01,
-        Stage::Roof | Stage::ArmQte | Stage::Tower | Stage::Final | Stage::End => b.ray02,
+        Stage::Roof => b.ray02,
         _ => None,
     };
-    *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().map(|r| (r.hp, r.max_hp, r.weak))) {
+    let feeds = |r: &Ray| r.hp > 0 && !(r.kind == RayBody::Ray02 && r.run);
+    *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().filter(|r| feeds(r)).map(|r| (r.hp, r.max_hp, r.weak))) {
         Some((hp, max, weak)) => BossGauge { visible: true, ratio: if weak { 0.0 } else { hp as f32 / max.max(1) as f32 }, max_hp: max.max(1) as f32, name_event: NAME_EVENT },
         None => BossGauge { visible: false, ..*gauge },
     };

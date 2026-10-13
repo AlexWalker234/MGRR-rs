@@ -16,6 +16,7 @@ pub mod audio;
 pub mod blade;
 pub mod boss;
 pub mod camera;
+pub mod camera_blend;
 pub mod capture;
 pub mod cli;
 pub mod collision;

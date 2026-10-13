@@ -62,15 +62,15 @@ impl Controller {
         let parkour = matches!(self.act, Act::DiveRoll | Act::WallPop | Act::WallGrab { .. } | Act::UnevenCliff | Act::CatLeap) || (self.act == Act::MiddleCatLeap && held);
         if parkour || matches!(self.act, Act::NinjaRun | Act::Land | Act::Vault) {
             for foot in std::mem::take(&mut self.player.steps_fired) {
-                self.fx.push(FxEvent { est: 10, at: FxAt::Contact(foot) });
+                self.fx.push(FxEvent { est: 10, at: FxAt::Contact(foot), ctl: None });
                 if held {
-                    self.fx.push(FxEvent { est: if foot == 0 { 10 } else { 11 }, at: FxAt::Root });
+                    self.fx.push(FxEvent { est: if foot == 0 { 10 } else { 11 }, at: FxAt::Root, ctl: None });
                 }
             }
         }
         let start = [anim::NINJA_START, anim::NINJA_START_MIRROR].iter().any(|&id| self.lib.map.get(id).is_some_and(|u| self.player.is(&u.motion)));
         if self.act == Act::NinjaRun && start && frame_before < 16.0 && self.player.frame() >= 16.0 {
-            self.fx.push(FxEvent { est: 10, at: FxAt::Contact(if self.player.mirrored() { 1 } else { 0 }) });
+            self.fx.push(FxEvent { est: 10, at: FxAt::Contact(if self.player.mirrored() { 1 } else { 0 }), ctl: None });
         }
     }
 

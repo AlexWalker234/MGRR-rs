@@ -84,6 +84,9 @@ impl Ray {
             if self.step == 0 && !self.scripted() {
                 self.hit_target = false;
             }
+            if self.step == 0 && clears_effects_at_start(self.action) {
+                self.ctl_stops_out.push((ctl::STOMP, 10.0));
+            }
             if t.present && !self.scripted() {
                 self.think(input, &mut out);
             }
@@ -94,6 +97,8 @@ impl Ray {
             }
             self.execute2(input, &mut out);
         }
+        out.ctl_stops.append(&mut self.ctl_stops_out);
+        out.ctl_fx.append(&mut self.ctl_fx_out);
         self.hit_now = [false; 3];
         let mut sounds = Vec::new();
         let f0 = self.frame();
