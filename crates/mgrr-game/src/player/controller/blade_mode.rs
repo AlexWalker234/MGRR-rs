@@ -124,6 +124,19 @@ impl Controller {
     /// `ZangekiIdle` enter (`0x00BE3E60`): the stance loop `8009`, the cut
     /// counters `+0x564` / `+0x570` cleared.
     pub(super) fn blade_idle(&mut self) {
+        // The Zangeki jump's event (kind 8 with `Et000d` the target,
+        // `0x00BD6370` → `0x00BBC850`): the air stance `0x13E`, blend 0
+        // (0.2 s from Hold, 12 frames).
+        if self.zangeki_jump.is_some() {
+            let from_hold = self.blade.as_ref().is_some_and(|b| b.phase == Phase::Hold);
+            if let Some(b) = self.blade.as_mut() {
+                b.phase = Phase::Idle;
+                b.stroke_cuts = 0;
+                b.cut_count = 0;
+            }
+            self.play_id_fade(blade::anim::AIR_IDLE, if from_hold { 12.0 } else { 0.0 });
+            return;
+        }
         if let Some(b) = self.blade.as_mut() {
             b.phase = Phase::Idle;
             b.stroke_cuts = 0;

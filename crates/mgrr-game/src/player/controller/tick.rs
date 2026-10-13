@@ -1298,7 +1298,10 @@ impl Controller {
                 }
             }
             Act::Blade => {
-                if self.blade.is_some() {
+                // The free-run strong's Zangeki jump (`Et000d`, event 8)
+                // before the Blade Mode states.
+                let ended = self.zangeki_jump.is_some() && self.zangeki_jump_tick(pad, cam_yaw, &mut out);
+                if !ended && self.blade.is_some() {
                     self.blade_pre(pad, cam_yaw, &mut out);
                 }
             }
@@ -1374,6 +1377,10 @@ impl Controller {
             Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
             Act::TowerBrake => self.tower_brake(pad, world, dt * FRAMES_PER_SECOND),
             Act::TowerJump => self.tower_jump(pad, world, dt * FRAMES_PER_SECOND),
+        }
+        // The Zangeki jump asked for by `0x7A`'s input this tick.
+        if std::mem::take(&mut self.zangeki_jump_due) {
+            self.start_zangeki_jump(&mut out);
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
