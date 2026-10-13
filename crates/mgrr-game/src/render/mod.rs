@@ -46,6 +46,15 @@ const BACKGROUND_SHADER: Handle<Shader> = bevy::asset::uuid_handle!("5f6c2a1e-6b
 
 /// Inserts a built-in shader under a fixed handle (no async asset load, so
 /// pipelines can be created on the first frames).
+/// DEVIATION: owner request (2026-10-13) - the stage distance fog hid too
+/// much of most areas, so every fog path (fog table, `fogNear` / `fogFar`,
+/// the approximation shader) gets the exe's own "no fog" entry (near = far
+/// = 1e6) unless `MGRR_EXE_FOG=1` restores the GAD values.
+pub fn exe_fog() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("MGRR_EXE_FOG").is_ok_and(|v| v == "1"))
+}
+
 pub fn insert_shader(app: &mut App, handle: &Handle<Shader>, shader: Shader) {
     let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
     shaders.insert(handle.id(), shader).expect("insert built-in shader");

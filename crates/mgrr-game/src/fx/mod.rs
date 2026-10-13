@@ -358,6 +358,12 @@ impl Effects {
         if std::env::var("MGRR_FX_SKIP_SST").is_ok_and(|v| v.split(',').any(|s| s.trim().parse() == Ok(id))) {
             return false;
         }
+        // DEVIATION: owner request (2026-10-13) - R-00's room mist effects
+        // (ra00 021.sst / 024.sst) hide most of the area; `MGRR_EXE_FOG=1`
+        // restores them along with the stage distance fog.
+        if !crate::render::exe_fog() && matches!(id, 21 | 24) {
+            return false;
+        }
         self.seed = self.seed.wrapping_add(0x9E37);
         if !self.start_open(pack) {
             return false;

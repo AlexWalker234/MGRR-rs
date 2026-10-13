@@ -1,7 +1,7 @@
 {
-  "autoCompactWindow": 400000,
+  "autoCompactWindow": 150000,
   "env": {
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "150000",
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
   }
 }
