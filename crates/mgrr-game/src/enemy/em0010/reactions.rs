@@ -106,15 +106,16 @@ impl Soldier {
     /// 8 invincible frames, `0x1A8` until it lands → `0xA0009` (`0x00B3DC20`:
     /// `0x1A9`, the attack timer, get up). Blown away `0xA0019`
     /// (`0x00B3E740`): `0x4CB` turned from the hit → `0x4CC` while in the
-    /// air → `0x4CD`, the attack timer, get up. Not ported: `+0xA20` /
-    /// `+0xA24` (parameter `0x52`), the effect `0x3D`, vt+0x1D4 / +0x314 /
-    /// +0x318.
+    /// air → `0x4CD`, the attack timer, get up. The launch hangs at the top
+    /// (`hang.rs`, parameter `0x52`). Not ported: the effect `0x3D`, vt+0x1D4 /
+    /// +0x314 / +0x318.
     pub(super) fn launched(&mut self) {
         let on_ground = self.body.grounded;
         match (self.action, self.step) {
             (action::LAUNCHED, 0) => {
                 self.play(0x1A7, 0.0, 1.0);
                 self.body.vel_y = param_float(&self.params, 0x53) * 60.0;
+                self.hang.arm(param_float(&self.params, 0x52));
                 self.body.grounded = false;
                 self.invuln = 8.0;
                 self.guards = 0;

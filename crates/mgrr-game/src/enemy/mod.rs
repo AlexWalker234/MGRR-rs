@@ -95,6 +95,9 @@ pub struct Enemy {
     pub gut_taken: bool,
     /// Counted as a kill by the game work (`0x00AC8710` registers once).
     pub kill_counted: bool,
+    /// Its blended material copies once its mesh alpha drops
+    /// (`Brain::mesh_alpha`, `render::fade`).
+    pub fade: crate::render::fade::MeshFade,
 }
 
 /// A weapon held by an enemy.
@@ -367,7 +370,7 @@ impl Plugin for EnemyPlugin {
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
-            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility, fade_enemies).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(
                 OnExit(AppState::InGame),
                 |mut s: ResMut<EnemyStats>, mut p: ResMut<EnemyPresence>, mut c: ResMut<AttackCooldown>, mut w: ResMut<Waves>, mut g: ResMut<gun::GunStats>| {
@@ -1079,6 +1082,7 @@ fn spawn_enemy(
             vis_state: vec![true; n],
             gut_taken: false,
             kill_counted: false,
+            fade: Default::default(),
         },
         brain,
         animator,
@@ -1163,7 +1167,8 @@ pub fn enemy_tick(
         for cmd in commands {
             for (_, en, mut b, ..) in &mut q {
                 if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
-                    s.director_command(cmd);
+                    // The global event bit (`DAT_01BEA060 & 0x2000000`) has no source here: clear.
+                    s.director_command(cmd, false);
                 }
             }
         }
@@ -1435,6 +1440,9 @@ pub fn enemy_tick(
         }
         // The kill registration (vtable, `0x00AC8710`): the game work's
         // `+0x44` once per enemy.
+        if out.retreat {
+            work.retreat();
+        }
         if !brain.alive() && !enemy.kill_counted {
             enemy.kill_counted = true;
             work.kill();
@@ -1530,6 +1538,27 @@ fn pose_weapons(enemies: Query<(&Enemy, &Brain, &Animator, &Transform)>, mut wea
             let Some(b) = anim.bone_world(bone) else { continue };
             *wt = Transform::from_matrix(t.to_matrix() * b * pose);
         }
+    }
+}
+
+/// Fixed step: the enemies' mesh alpha on screen (`Brain::mesh_alpha`),
+/// also on their weapons.
+fn fade_enemies(
+    mut enemies: Query<(&mut Enemy, &Brain)>,
+    children: Query<&Children>,
+    mut draws: Query<&mut MeshMaterial3d<crate::render::material::D3dMaterial>>,
+    mut materials: ResMut<Assets<crate::render::material::D3dMaterial>>,
+) {
+    for (mut enemy, brain) in &mut enemies {
+        let alpha = brain.mesh_alpha();
+        if alpha >= 1.0 && !enemy.fade.active() {
+            continue;
+        }
+        let mut entities: Vec<Entity> = enemy.draws.iter().map(|d| d.0).collect();
+        for m in &enemy.weapons {
+            entities.extend(children.get(m.entity).into_iter().flatten().copied());
+        }
+        enemy.fade.apply(entities, alpha, &mut draws, &mut materials);
     }
 }
 

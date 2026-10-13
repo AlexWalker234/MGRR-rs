@@ -76,6 +76,7 @@ impl Soldier {
             fire_timer: 0.0,
             severed: Vec::new(),
             cut_kind: 0,
+            cut_sub: 0,
             boxes: None,
             difficulty,
             // The exe draws from the game's generator; a stream of its own
@@ -112,8 +113,19 @@ impl Soldier {
             word: 0,
             direct: true,
             limb: Default::default(),
+            sheathed: false,
+            set_type: info.set_type,
+            post: info.trans,
+            post_yaw: info.rotation,
+            walk_to: info.trans,
+            area_point: None,
+            blade_cue: None,
+            mark: 0,
+            mark_frames: 0.0,
             notice_time: 0.0,
             alpha: 1.0,
+            hang: Default::default(),
+            retreat_pending: false,
             stun_hits: 0,
             stun_window: 0.0,
             stun_effect: 200,
@@ -343,6 +355,13 @@ impl Soldier {
         }
     }
 
+    /// The factor on this frame's gravity from the launches' hang time at
+    /// the top (`hang.rs`, `0x00AC41B0`).
+    pub(super) fn hang_scale(&mut self, dt: f32) -> f32 {
+        let next = self.body.vel_y - GRAVITY * dt / 60.0;
+        self.hang.step(self.body.vel_y, next, dt)
+    }
+
     /// `FlagsTrack` bit test of the current motion (`0x00A8C760`).
     pub fn flag(&self, bit: u32) -> bool {
         let (f0, f1) = self.motion.flags();
@@ -384,6 +403,14 @@ impl Soldier {
             _ => {}
         }
         self.request(action::WAIT_NO_WEAPON);
+        // `+0xFA4`: sheathed, the plain wait stays. *Inferred*: in battle
+        // the plain wait's think draws (the weapon switch `0x00B3AD10`).
+        if self.sheathed {
+            if self.caution == Caution::Battle {
+                self.request(action::DRAW);
+            }
+            return;
+        }
         match self.weapons[0] {
             1 | 5 | 6 | 7 => self.request(action::COMBAT_WAIT),
             2 => self.request(action::RIFLE_WAIT),

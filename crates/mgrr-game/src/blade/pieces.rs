@@ -69,7 +69,7 @@ pub struct Piece {
     pub life: f32,
     /// Its own copies of the materials while it fades (alpha in
     /// `prefogcolor_enhance.w`, [`PREFOG_ENHANCE`]).
-    pub fading: Vec<Handle<crate::render::material::D3dMaterial>>,
+    pub fading: crate::render::fade::MeshFade,
 }
 
 impl Piece {
@@ -93,7 +93,7 @@ impl Piece {
 /// multiplier there, alpha in w, and the shaders output `oC0.w = c77.w`
 /// (`siv*`, `css*`); a mesh with alpha below 1 draws blended. The debris's
 /// fade (`0x005DDA00`) lowers that alpha.
-pub const PREFOG_ENHANCE: usize = 77;
+pub const PREFOG_ENHANCE: usize = crate::render::fade::PREFOG_ENHANCE;
 
 /// Bevy mesh of one surface of a cut mesh (WMB clockwise winding rewound
 /// counter-clockwise as `render::model::batch_mesh`; the attributes of the
@@ -174,7 +174,7 @@ pub fn spawn_piece(
         let Some(m) = surface_mesh(&mesh, si) else { continue };
         commands.spawn((Mesh3d(meshes.add(m)), MeshMaterial3d(material.clone()), Transform::IDENTITY, Visibility::Inherited, ChildOf(e)));
     }
-    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: DEBRIS_LIFE, fading: Vec::new() });
+    commands.entity(e).insert(Piece { body, mesh: Arc::new(mesh), model: model.clone(), cap, bounds, generation, fixed, age: 0.0, ghost: false, life: DEBRIS_LIFE, fading: Default::default() });
     Some(e)
 }
 

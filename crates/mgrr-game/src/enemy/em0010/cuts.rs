@@ -1,6 +1,86 @@
 use super::*;
 
+/// What `0x00B3B110` does for a Zandatsu cut (kind `0x10`) of piece kind
+/// `sub`, given the motion's `FlagsTrack` bits 5 and 6.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(not(test), allow(dead_code))]
+pub struct DatsuFollow {
+    /// The function returned true (the reaction is taken).
+    pub handled: bool,
+    /// `+0x4E4` = 1.
+    pub dying: bool,
+    /// The legless mode starts (`+0x1744` = 1) and `SetWait` (vtable
+    /// `+0x34C`) runs.
+    pub legless: bool,
+    /// The action requested (`0x00B39F00`); the last request wins.
+    pub request: Option<u32>,
+}
+
+/// Original: 0x00B3B110 (the Zandatsu cut's follow-up, pure decision)
+///
+/// By the piece kind under kind `0x10`: the body kinds (1, 2, 3, 0xA..0xD,
+/// 0x13..0x1A) kill and vanish the soldier (`0xB0002`, then the kill record
+/// `0x00B354B0(1, 1)`, not modelled); the legs (4, 5, 8, 9) turn it legless
+/// at flag 5 and ask `0xA001D` at flag 6; the arms and the others (6, 7,
+/// 0x11, 0x12, 0x1B, 0x1E) get up (`0xA0010` at flag 5, `0xA0011` at flag
+/// 6); 0xE turns it legless; 0xF asks `0xA001D`. The exe also sets
+/// `+0xDA8` / `+0xDB0` to -1 on the leg and 0xE branches (not modelled).
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn datsu_follow(sub: u32, flag5: bool, flag6: bool) -> DatsuFollow {
+    let done = DatsuFollow { handled: true, ..Default::default() };
+    match sub {
+        1 | 2 | 3 | 0xA | 0xB | 0xC | 0xD | 0x13..=0x1A => DatsuFollow { dying: true, request: Some(action::CUT), ..done },
+        4 | 5 | 8 | 9 => DatsuFollow {
+            handled: flag5 || flag6,
+            legless: flag5,
+            request: flag6.then_some(action::LEGLESS_CUT),
+            ..Default::default()
+        },
+        6 | 7 | 0x11 | 0x12 | 0x1B | 0x1E => DatsuFollow {
+            handled: flag5 || flag6,
+            request: if flag6 {
+                Some(action::GET_UP)
+            } else if flag5 {
+                Some(action::GET_UP_HOLD)
+            } else {
+                None
+            },
+            ..Default::default()
+        },
+        0xE => DatsuFollow { legless: true, ..done },
+        0xF => DatsuFollow { request: Some(action::LEGLESS_CUT), ..done },
+        _ => DatsuFollow::default(),
+    }
+}
+
 impl Soldier {
+    /// Original: 0x00B3B110
+    ///
+    /// The reactions' Zandatsu test (called from the ends of the reaction
+    /// steps in the exe): with the last cut kind `0x10`, the piece kind
+    /// (`cut_sub`) decides (`datsu_follow`). True: the caller stops. Inert
+    /// in the port so far: `combat` applies the piece kind of a Zandatsu cut
+    /// at once (`cut_reaction_for`, `cut_whole`) and never leaves
+    /// `cut_kind` = 0x10, so no reaction step calls this yet.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn datsu_followup(&mut self) -> bool {
+        if self.cut_kind != 0x10 {
+            return false;
+        }
+        let f = datsu_follow(self.cut_sub, self.flag(5), self.flag(6));
+        if f.dying {
+            self.dying = true;
+        }
+        if f.legless {
+            self.limb.mode = 1;
+            self.set_wait();
+        }
+        if let Some(a) = f.request {
+            self.request(a);
+        }
+        f.handled
+    }
+
     /// A limb cut off (ours): an arm → a heavy hit, then on without it (the
     /// weapon arm drops the weapon); a leg → thrown down to stay down.
     /// The cut reactions (`action::LEG_CUT` ..): the kind's motion (blend 2
@@ -191,5 +271,32 @@ impl Soldier {
             // Faced at once (rate 1, up to 180°).
             self.turn(1.0, 0.1f32.to_radians(), std::f32::consts::PI);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn datsu_followups_by_piece_kind() {
+        // Body kinds kill and vanish at once.
+        let f = datsu_follow(2, false, false);
+        assert!(f.handled && f.dying && f.request == Some(action::CUT));
+        assert!(datsu_follow(0x19, false, false).dying && !datsu_follow(0x1B, true, true).dying);
+        // Legs: legless at flag 5, 0xA001D at flag 6, nothing without flags.
+        assert_eq!(datsu_follow(4, false, false), DatsuFollow::default());
+        let f = datsu_follow(8, true, false);
+        assert!(f.handled && f.legless && f.request.is_none());
+        let f = datsu_follow(9, false, true);
+        assert!(f.handled && !f.legless && f.request == Some(action::LEGLESS_CUT));
+        // Arms: flag 5 holds, flag 6 gets up (the later request wins).
+        assert_eq!(datsu_follow(6, true, false).request, Some(action::GET_UP_HOLD));
+        assert_eq!(datsu_follow(0x1E, true, true).request, Some(action::GET_UP));
+        assert!(!datsu_follow(7, false, false).handled);
+        // 0xE and 0xF ignore the flags; unknown kinds do nothing.
+        assert!(datsu_follow(0xE, false, false).legless);
+        assert_eq!(datsu_follow(0xF, false, false).request, Some(action::LEGLESS_CUT));
+        assert!(!datsu_follow(0x10, true, true).handled && !datsu_follow(0, true, true).handled);
     }
 }

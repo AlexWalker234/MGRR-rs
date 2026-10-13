@@ -213,8 +213,23 @@ stick past 900 (then the run without its start), `0x6F` `0035` at ≤ −0.9, th
 variants `0x77`..`0x7A`; blend 3; EST 15; its input (`0x00C0F180`) walks / runs at the
 move-cancel window. Walking off a ledge, the input handlers start the fall action `0xB`
 (`0x00BC03D0`: `0x75` `0032` over 12 frames, descent clamped at 1 m a frame) after 20
-frames off the ground. Not ported: the long-fall re-jump (`+0x2C5C`), the apex hang
-`+0x3BC8`, actions 5 / `0xD` / `0xE`.
+frames off the ground. Not ported: the long-fall re-jump (`+0x2C5C`).
+
+Out of the ninja run (free-run input `0x00C07A90`, not while `+0x4170` marks a parkour move)
+the jump press goes through `0x00B94500(1, 0, 1)` (action 4, count `+0x261C` += 1), the run is
+left (`0x00B8A620`), `+0x4198` = 0.25 (a timer only counted down in `0x00C064C0`; no reader
+found) and the input changes 4 to **5**: the same handlers with the take-off `0xCF` `6025`
+(for `0x5C`), air `0x7D` `6021` (`0x5F`), the steering goal 0.24 instead of 0.12 while the run
+button is held (the start speed stays 0.12; nothing is carried over from the run speed), fall
+`0xD` (`0x7E` `6022`) and landing `0xE` (`0x00C104B0`: 4 / 5 share `0x00BBF3B0`, `0xB` / `0xD`
+`0x00BC02D0`, `0xC` / `0xE` `0x00C0F180`; the run landings `0x66` / `0x79` become `0x64`
+`6023`, and the landing input re-enters the run with the button held). Outside the free run the
+jump input tests the free-run entry first (run button held, stick pushed, `0x00B8A4C0`): the run
+starts and the press is gone. The air unit's end hands over to the fall. `ActionAir::run` is the
+5 / `0xD` / `0xE` flag. No R-00 input starts `JumpStatePl0010` from the run (the port's
+`Act::Jump { ninja: true }` is gone); `0x0086EFB0` (0x100008 / 0x100009) is the DLC bodies' code
+(`Pl1400` / `Pl1500` state machines), not Raiden's. Not ported: the apex hang `+0x3BC8`, the
+step-0 flags of 5 (`+0x26D4`, `+0x13F8`).
 
 **Aerial attacks** *(exe, `Act::AirAttack`)*: the jump's input past step 2 when not rising
 and more than 7 frames in the air, and the fall's input any time, ask `0x00B86B00(1, 1, 1)`

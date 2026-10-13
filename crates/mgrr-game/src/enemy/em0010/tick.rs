@@ -32,6 +32,7 @@ impl Soldier {
                 self.vanish_now(&mut out);
             }
         }
+        self.tick_blade_cue(dt);
         if self.attack_cooldown > 0.0 {
             self.attack_cooldown -= dt;
         }
@@ -78,8 +79,10 @@ impl Soldier {
         if self.action != action::CUT {
             let push = self.push * dt;
             self.push *= 0.7f32.powf(dt);
-            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, GRAVITY);
+            let gravity = GRAVITY * self.hang_scale(dt);
+            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, gravity);
         }
+        out.retreat = std::mem::take(&mut self.retreat_pending);
         // Dead and gone, or cut (its halves are pieces now).
         if (self.action == action::DEATH && self.step >= 4) || self.action == action::CUT {
             out.remove = true;
@@ -175,8 +178,14 @@ impl Soldier {
         self.caution = Caution::Battle;
         self.caution_mgr.set_level(4);
         if self.action & 0xFFFF_0000 != 0xA0000 {
-            self.set_wait();
+            // `+0xFA4` set (sheathed): the draw `0x1F`, else `SetWait`.
+            if self.sheathed {
+                self.request(action::DRAW);
+            } else {
+                self.set_wait();
+            }
         }
+        self.note_area_point();
         out.sounds.push((0.0, "em0010_vo_line_found_1st".into()));
         // The level-4 entry (`0x00A87550` with its send flag) tells the
         // corps (message 2, `0x00A85670` + `0x00A85780`).
