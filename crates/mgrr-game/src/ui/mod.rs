@@ -12,6 +12,7 @@ pub mod combat;
 pub mod menus;
 pub mod pickup;
 pub mod radar;
+pub mod radar_icons;
 pub mod radar_map;
 pub mod weakpoint;
 pub mod render;
@@ -176,6 +177,9 @@ pub struct UiState {
     /// The radar's map mesh and its inputs (`radar_map.rs`): Raiden's position, the map yaw.
     pub radar_map: Option<radar_map::RadarMap>,
     pub radar_view: (Vec3, f32),
+    /// The enemy markers on the radar (`radar_icons.rs`) and the map zoom `+0xAC`.
+    pub radar_icons: Option<radar_icons::RadarIcons>,
+    pub radar_zoom: radar_map::ZoomState,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
     /// The screen fade of an in-engine event's Graphic command (RGBA,
@@ -239,6 +243,8 @@ impl UiState {
             radar: None,
             radar_map: None,
             radar_view: (Vec3::ZERO, 0.0),
+            radar_icons: None,
+            radar_zoom: radar_map::ZoomState::default(),
             event_black: 0.0,
             event_fade: [0.0; 4],
             radio: None,
@@ -409,6 +415,8 @@ impl UiState {
             None
         };
         self.radar_map = None;
+        self.radar_zoom = radar_map::ZoomState::default();
+        self.radar_icons = if cli.play_mode() { radar_icons::RadarIcons::new(&self.lib).map_err(|e| warn!("radar icons: {e:#}")).ok() } else { None };
         if let (Some(ph), true) = (phase.and_then(mgrr_stage::costume::phase_number), cli.play_mode()) {
             if let Some(mut m) = radar_map::RadarMap::load(vfs, ph) {
                 if let Some(bytes) = m.dds.take() {
@@ -467,6 +475,7 @@ impl UiState {
         self.pickup = None;
         self.radar = None;
         self.radar_map = None;
+        self.radar_icons = None;
         self.radio = None;
         self.damage = None;
         self.sounds.clear();
@@ -541,7 +550,12 @@ impl UiState {
         }
         if let (Some(m), Some(w)) = (&self.radar_map, &self.radar) {
             if w.shown && w.radar_on {
-                m.draw(list, self.radar_view.0, self.radar_view.1, radar_map::ZOOM);
+                m.draw(list, self.radar_view.0, self.radar_view.1, self.radar_zoom.zoom);
+            }
+        }
+        if let (Some(i), Some(w)) = (&self.radar_icons, &self.radar) {
+            if w.shown && w.radar_on && self.radar_map.is_some() {
+                misses += i.draw(&self.lib, list);
             }
         }
         if let Some(w) = &self.radar {
@@ -667,7 +681,7 @@ pub fn update_hud(
     combat: Option<Res<crate::combat::Combat>>,
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
     (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
-    pickup_marks: Option<Res<pickup::PickupMarks>>,
+    (pickup_marks, radar_marks): (Option<Res<pickup::PickupMarks>>, Option<Res<radar_icons::RadarMarks>>),
     alert: Option<ResMut<crate::enemy::alert::AlertState>>,
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     input: Res<crate::input::PlayerInput>,
@@ -714,6 +728,16 @@ pub fn update_hud(
                     radar_map::camera_yaw(f.x, f.z)
                 });
                 ui.radar_view = (status.position, yaw);
+                // `0x00C46690`: the zoom `+0xAC` follows Raiden's run state (`ZoomState`): free run
+                // (action `0x47` = `NinjaRun`) leads; jump / fall / air attack only sustain it.
+                let lead = status.state == "NinjaRun";
+                let sustain = matches!(status.state, "Jump" | "Fall" | "AirAttack");
+                ui.radar_zoom.step(status.active, lead, sustain);
+                let pr = radar_map::Projector::new(status.position, yaw, ui.radar_zoom.zoom);
+                if let Some(icons) = ui.radar_icons.as_mut() {
+                    let marks = radar_marks.as_ref().map_or(&[][..], |m| &m.0[..]);
+                    icons.update(&ui.lib, 1.0 / GameClock::HZ, marks, &pr);
+                }
             }
             if let Some(r) = ui.radar.as_mut() {
                 r.update(&ui.lib, 1.0 / GameClock::HZ, shown, &calls, &mut ui.sounds);

@@ -526,3 +526,21 @@ exe's `+0x470` / `+0x488` of the item object, *inferred* as on screen) at its pr
 The pick-up itself (touch → `0x005EC410`) has no hit-point condition in the exe (checked
 `0x005EC410`, `0x00950420`, `0x0094D560`, `0x00BE8310`, `0x00B877B0`: gain is unconditional,
 capped by the gauge); inventory items (`0x009544C0`) only check the possession count.
+* **Radar enemy markers and zoom (2026-10-12, sixth pass)**: `ui/radar_icons.rs`, `ui/radar_map.rs` `ZoomState`.
+  Markers: `0x00C46690` walks the object list (`+0x4C0` bit 0); enemies (`+0x4B0` & 0xF0000 = 0x20000, life `+0x870`)
+  put their world position (y 0) through the map matrix and radar camera and register with `0x00CD61A0` by id: `0x20200` /
+  `0x2020A` (RAY) the L part (`hud0517`, 5 slots), `0x20030` (Gekko) / `0x20080` the M part (`hud0516`, 10), the rest (soldiers)
+  the S part (`hud0511`, 10); next free slot, more are dropped (`0x00CBDF80` / `0x00CBE1A0` / `0x00CBE3E0`). The parts
+  (`cCustomObjCtrlManager`, factory kinds 0x3A / 0x3B / 0x3C, update `0x00CD6A70` / `0x00CD6C30` / `0x00CF1050`) clamp the point to the
+  180 x 180 box round (1094, 144) (`0x00CBE040`: offset / max(|dx|, |dy|) / 90, so outside enemies sit on the box edge) and
+  draw their layout there. Colours / size are the layouts' (S red dot + pulse ring, M dark red, L pink-red); **alert level does
+  not recolour them**: the S part plays layout state 2 / 0 / 1 for `+0x814` (soldier level `+0x3C`) 1 / 4 / other when it changes,
+  but the three states of `hud0511` have the same window. **Zoom**: not alert-driven. `0x00C46690` counts frames in which
+  Raiden is in free run (vtable `+0x330`, action `0x47`) or action `0x7A` (`+0x334`); after 30 the flag `+0xA8` zooms 2.0 down to 1.0
+  by 0.1 a frame; jump / fall (`+0x2664`) and aerial `0x5E` step < 4 (`+0x350`) only keep it while it ran last frame (latch
+  `+0xBC`); released: 30 more frames, then back up by 0.1 to 1.8 only. The start value (ctor `0x00C54210`) is 2.0 and it stays
+  2.0 until the first run (the old "1.8 at rest" was wrong). Wired: `RadarMarks` (filled in `enemy_tick`), `ZoomState` from
+  `PlayerStatus.state` (`NinjaRun` leads, `Jump` / `Fall` / `AirAttack` sustain: *inferred*). *Inferred / not found*: `+0xA50` /
+  `+0x870` tests (taken active and alive), the armoured-id skip (`+0x4A0` = 8, action `0xC0000`), `DAT_01DC0EC8`, draw order
+  (markers over the map, under the layout), action `0x7A` (free-run strong: no such act in the port), the Free / Dest parts
+  (`0x00CD6210` / `0x00CD6250`, objectives).
