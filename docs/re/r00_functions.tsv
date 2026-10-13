@@ -767,11 +767,13 @@
 0x005AFE50	documented	Small functions: free functions
 0x005B0220	documented	Small functions: free functions
 0x005B04D0	documented	Small functions: free functions
-0x005CA1A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA1F0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA220	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA2A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA330	documented	Other objects in 0x0057xxxx..0x005Cxxxx
+0x005CA030	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA1A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA1F0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA2A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA330	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA350	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
@@ -5935,7 +5937,7 @@
 0x00BB94D0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB9840	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB98C0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB9B10	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB9B10	translated	Blade Mode: slash blend set (blade::slash_motion)
 0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
