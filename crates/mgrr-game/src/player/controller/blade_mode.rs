@@ -131,9 +131,16 @@ impl Controller {
         // *inferred*: the `+0x404` handle is taken as the Zangeki jump's
         // target `Et000d` (its writer was not traced).
         let e0 = b.event == Some(0x16);
-        let air = e0 || self.zangeki_jump.is_some() || !self.body.grounded;
+        // `ZangekiOnParts` keeps Raiden's kind `+0x40C8` at 0xF (its enter
+        // `0x00BB75F0` and phase executes in `0x00BFFF20`), one of
+        // `0x00BBC850`'s kinds: the part's Blade Mode slashes use the air set.
+        let air = e0 || b.on_parts || self.zangeki_jump.is_some() || !self.body.grounded;
         // `+0x2C04` = 10: the deflect window (`cut_deflect`).
         self.arm_cut_deflect();
+        // The set-up `0x00BB9F50` (called by every slash enter after the
+        // motion) leaves the clipped line's middle / 900 in
+        // `DAT_01D618B4` / `B8` for `Et0006`'s refresh.
+        self.et0006.slash_offset = blade::setup_offset(line.0, line.1);
         let m = blade::slash_motion(line.0, line.1, !air);
         self.play_id(m.lead(), 2.0);
         let mut tracks = Vec::new();
@@ -254,7 +261,7 @@ impl Controller {
         // the spine controllers follow the aim pitch.
         let lean_dt = self.slow.player_rate();
         b.spine.update(b.pitch, lean_dt);
-        let (pitch, angle, slow_mode) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off);
+        let (pitch, angle, slow_mode, last_stroke) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off, b.last_stroke);
         if event_arm {
             self.event_arm_frame(pad.left);
         } else if vault {
@@ -264,12 +271,12 @@ impl Controller {
         }
         // `0x00BBB050` (`ZangekiNormal` `0x00BF1190` / `ZangekiChance`
         // `0x00BF89B0` / the event executes via `0x00BD7600`, unless context
-        // `+0x2F4`): `Et0006` follows Raiden this frame.
-        // DEVIATION (not traced): during a stroke `ZangekiCut` (`+0x568` with
-        // `DAT_01D618D4`) the exe offsets it by the slash set-up's
-        // `DAT_01D618B4` / `B8` (`0x00BB9F50`); the plain placement is used.
+        // `+0x2F4`): `Et0006` follows Raiden this frame. After a stroke
+        // (context `+0x568`) its offset is the last slash set-up's
+        // `DAT_01D618B4` / `B8` (`0x00BB9F50`, `blade::setup_offset`).
         let root = Mat4::from_rotation_translation(self.body_rotation(), self.body.pos);
-        self.et0006.refresh(root, pitch, angle, slow_mode, None);
+        let stroke = last_stroke.then_some(self.et0006.slash_offset);
+        self.et0006.refresh(root, pitch, angle, slow_mode, stroke);
         let Some(b) = self.blade.as_mut() else { return };
         // The pending request: (priority, what).
         #[derive(Clone, Copy)]

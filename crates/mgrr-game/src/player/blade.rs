@@ -478,6 +478,9 @@ pub struct Blade {
     /// An event QTE (Raiden's kind `+0x40C8` = 8, `event_qte`): its event
     /// `+0x3DF0`. Blade Mode then ends when the event ends it, not on LT.
     pub event: Option<u32>,
+    /// Blade Mode on a boss part (`ZangekiOnParts`, `start_part_blade`):
+    /// Raiden's kind `+0x40C8` = 0xF (`0x00BB75F0`, `0x00BFFF20`).
+    pub on_parts: bool,
 }
 
 /// `ZangekiMove` (`0x00BB6E70` enter, `0x00BE4030` execute).
@@ -587,6 +590,7 @@ impl Blade {
             move_delta: Vec3::ZERO,
             forbid: false,
             event: None,
+            on_parts: false,
             air: false,
             landed: false,
         }
@@ -999,8 +1003,15 @@ pub fn slash_blend_param(deg: f32) -> f32 {
 /// screen picks the variant; in the air `0xFC..0x107` become `0x126..0x131`)
 /// plays at weight distance / 900 (at most 1) and the set at the rest. An
 /// angle outside every window plays the set alone, its parameter the
-/// unwrapped angle. Not ported: event kind 0x13's half speed, `0x00A95FB0(0)`,
-/// `0x00E25500(1/30)`.
+/// unwrapped angle. Raiden's kind `+0x40C8` = 0x13 halves both nodes' speed
+/// (`0x00A96030(…, 0.5)`), but 0x13 (a RAY QTE area's kind, `0x00B7E090`)
+/// does not last to a slash on the traced paths: Zangeki's enter
+/// (`0x00BF1210`) gives it the child OnParts (with a handle) or Normal, whose
+/// enters set the kind to 0xF (`0x00BB75F0`) / 1 (`0x00BB7550`), so it is
+/// not ported. `0x00E25500(1/30)` fades out Raiden's `Animation::HandIk`
+/// post-control (`+0x3BF0`; faded in by `ZangekiMove`'s enter `0x00BB6E70`,
+/// out at once by the Zangeki exit `0x00BD2F70`), which the port does not
+/// have. Not ported: `0x00A95FB0(0)`.
 pub fn slash_motion(p0: Vec2, p1: Vec2, ground: bool) -> SlashMotion {
     let (a, b) = clipped_line_r(p0, p1, SLASH_CLIP);
     let mid = (a + b) * 0.5;
@@ -1176,6 +1187,20 @@ pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 
     Mat4::from_rotation_translation(rot, origin)
 }
 
+/// Original: 0x00BB9F50 (the slash set-up, its `DAT_01D618B4` / `B8` part)
+///
+/// The values every slash enter (Yoko / Tate / Cut) leaves in
+/// `DAT_01D618B4` / `DAT_01D618B8`: the middle of the clipped screen line
+/// (the ends pushed 100× out, clipped to the 10000 circle, as in
+/// [`plane_frame`]) times 1/900 (`DAT_01649564`), x then y. Written
+/// unconditionally, whether or not the line passes near the centre; `Et0006`'s
+/// refresh reads them after a stroke (`0x00BBB050`, context `+0x568`).
+pub fn setup_offset(p0: Vec2, p1: Vec2) -> (f32, f32) {
+    let (a, b) = clipped_line(p0, p1);
+    let mid = (a + b) * 0.5;
+    (mid.x * CENTRE_SHIFT, mid.y * CENTRE_SHIFT)
+}
+
 /// The cutter's cut matrix during a slash, rebuilt every frame of the
 /// slash states (Yoko `0x00BE6000`, Tate `0x00BE5640`, Cut `0x00BE18E0`
 /// call it last) and sent to the cutter `Pl001c` (`0x005EE3D0`: its
@@ -1234,6 +1259,13 @@ mod tests {
     use super::*;
 
     /// The retail rows Blade Mode reads (`0x101` hold snap, `0xFB`..`0xFE`).
+    #[test]
+    fn setup_offset_is_the_clipped_middle_over_900() {
+        // A level line 300 below the centre: its clipped middle stays (0, 300).
+        let (x, y) = setup_offset(Vec2::new(-100.0, 300.0), Vec2::new(100.0, 300.0));
+        assert!(x.abs() < 1e-3 && (y - 300.0 / 900.0).abs() < 1e-3, "{x} {y}");
+    }
+
     #[test]
     #[ignore]
     fn retail_blade_rows() {
