@@ -524,6 +524,11 @@ pub struct Lean {
     /// (`0x00E2EAF0`). Every child is kept at the same fraction of its own
     /// length (`0x00E2E8D0` / `0x00E2E950`).
     pub first: LeanFirst,
+    /// The children were played with the node flag 0x80000 (`0x00E3C4C0`):
+    /// a child gives a bone's translation / rotation / scale only when it
+    /// has the channel's first component (0 / 3 / 7); without it, a child
+    /// gives all three whenever it has any record on the bone.
+    pub per_channel: bool,
 }
 
 /// The node's first child (`Lean::first`).
@@ -540,12 +545,69 @@ pub enum LeanFirst {
 impl Lean {
     /// Original: 0x00E2EAF0 (node length from the first child), 0x00E2E8D0.
     pub fn new(left: Track, right: Track, param: f32) -> Self {
-        Self { left, right, param, first: LeanFirst::Centre }
+        Self { left, right, param, first: LeanFirst::Centre, per_channel: false }
+    }
+
+    /// Children played with flag 0x80000 (RAY's `RUNSLASH`: `0x00AEDDA0`
+    /// plays both with 0x8080000); see [`Lean::per_channel`].
+    pub fn with_per_channel(mut self) -> Self {
+        self.per_channel = true;
+        self
     }
 
     pub fn with_first(mut self, first: LeanFirst) -> Self {
         self.first = first;
         self
+    }
+}
+
+/// [`Motion::channel_bits`] of a track as it is sampled (a mirrored track's
+/// bones take their partners' bits, as `Pose::mirror_from`).
+fn channel_bits_of(t: &Track, bones: usize, map: &[Option<usize>]) -> Vec<u8> {
+    let bits = t.motion.channel_bits(bones);
+    if !t.mirror {
+        return bits;
+    }
+    (0..bones).map(|i| bits[map.get(i).copied().flatten().unwrap_or(i)]).collect()
+}
+
+/// The 1-D blend node's two weighed children merged bone by bone
+/// (`0x00E3C4C0`, the per-bone sampler of a layer's leaves): for every
+/// bone and channel (translation, rotation, scale) each child with a
+/// weight and the channel (`per_channel`: its first component, else any
+/// record on the bone) adds its sample to a weighted running average
+/// (`lerp(acc, sample, weight / weights so far)`; rotations slerped,
+/// `0x00DE21A0`); a channel no child gives is left as it was (`prev`, the
+/// node's last pose; *inferred*: the bone record persists between frames,
+/// the centre's sample is used when there is none). `centre` weighs
+/// `1 - w`, `side` `w`; the root motion is blended as before.
+/// Original: 0x00E3C4C0
+#[allow(clippy::too_many_arguments)]
+fn blend_children(out: &mut Pose, centre: &Pose, cb: &[u8], side: &Pose, sb: &[u8], w: f32, per_channel: bool, prev: Option<&Pose>) {
+    use mgrr_anim::channel_bits as cbit;
+    let w = w.clamp(0.0, 1.0);
+    let wc = 1.0 - w;
+    let has = |bits: u8, ch: u8| if per_channel { bits & ch != 0 } else { bits & cbit::ANY != 0 };
+    out.root_motion = centre.root_motion.blend(&side.root_motion, w);
+    for i in 0..out.bones.len().min(side.bones.len()) {
+        let (c, s) = (centre.bones[i], side.bones[i]);
+        let keep = prev.map_or(c, |p| p.bones[i]);
+        let (cbits, sbits) = (cb.get(i).copied().unwrap_or(0), sb.get(i).copied().unwrap_or(0));
+        // Which children give the channel, and the side's share of them.
+        let pick = |ch: u8| -> Option<f32> {
+            let a = wc > 0.0 && has(cbits, ch);
+            let b = w > 0.0 && has(sbits, ch);
+            match (a, b) {
+                (true, true) => Some(w / (wc + w)),
+                (true, false) => Some(0.0),
+                (false, true) => Some(1.0),
+                (false, false) => None,
+            }
+        };
+        let o = &mut out.bones[i];
+        o.translation = pick(cbit::TRANSLATE).map_or(keep.translation, |k| c.translation.lerp(s.translation, k));
+        o.rotation = pick(cbit::ROTATE).map_or(keep.rotation, |k| c.blend(&s, k).rotation);
+        o.scale = pick(cbit::SCALE).map_or(keep.scale, |k| c.scale.lerp(s.scale, k));
     }
 }
 
@@ -648,6 +710,9 @@ pub struct MotionPlayer {
     fade: Option<(Track, f32, f32)>,
     scratch: Pose,
     side: Pose,
+    /// The pose the blend node gave last: a bone channel no weighed child
+    /// gives keeps it (`0x00E3C4C0` leaves the bone record unwritten).
+    lean_prev: Pose,
     /// `EffectTrack` entries the last `step` crossed.
     pub effects_fired: Vec<EffectSeq>,
     /// Feet (0 left, 1 right) whose footstep events the last `step` crossed.
@@ -928,7 +993,17 @@ impl MotionPlayer {
                 let t = if w < 0.0 { &lean.left } else { &lean.right };
                 Self::sample(&self.mirror_map, &mut scratch, t, skeleton, &mut side);
                 let centre = out.clone();
-                out.blend_from(&centre, &side, w.abs());
+                let bones = skeleton.len();
+                let mut cb = channel_bits_of(cur, bones, &self.mirror_map);
+                if let Some(base) = self.base.as_ref().filter(|_| cur.motion.is_partial()) {
+                    for (c, b) in cb.iter_mut().zip(channel_bits_of(base, bones, &self.mirror_map)) {
+                        *c |= b;
+                    }
+                }
+                let sb = channel_bits_of(t, bones, &self.mirror_map);
+                let prev = (self.lean_prev.bones.len() == bones).then_some(&self.lean_prev);
+                blend_children(out, &centre, &cb, &side, &sb, w.abs(), lean.per_channel, prev);
+                self.lean_prev = out.clone();
                 self.side = side;
             }
         }
@@ -1132,5 +1207,28 @@ mod tests {
         assert_eq!(s.speed_at(0.1), 1.2);
         assert_eq!(s.speed_at(0.5), 1.0);
         assert!(s.sword_at(0.3) && !s.sword_at(0.5));
+    }
+
+    #[test]
+    fn blend_children_missing_channels() {
+        use mgrr_anim::{channel_bits as cb, BoneTransform};
+        let bt = |y: f32| BoneTransform { translation: Vec3::new(0.0, y, 0.0), ..Default::default() };
+        let centre = Pose { bones: vec![bt(50.0), bt(1.0)], ..Default::default() };
+        let side = Pose { bones: vec![bt(1.0), bt(3.0)], ..Default::default() };
+        // Bone 0: the side child has rotations only; bone 1: both translate.
+        let c_bits = [cb::ANY | cb::TRANSLATE | cb::ROTATE, cb::ANY | cb::TRANSLATE];
+        let s_bits = [cb::ANY | cb::ROTATE, cb::ANY | cb::TRANSLATE];
+        let mut out = centre.clone();
+        blend_children(&mut out, &centre, &c_bits, &side, &s_bits, 0.9, true, None);
+        assert_eq!(out.bones[0].translation.y, 50.0);
+        assert!((out.bones[1].translation.y - 2.8).abs() < 1e-5);
+        // Without flag 0x80000 any record on the bone gives every channel.
+        blend_children(&mut out, &centre, &c_bits, &side, &s_bits, 0.5, false, None);
+        assert!((out.bones[0].translation.y - 25.5).abs() < 1e-4);
+        // Only the side child weighed and it lacks the channel: the last pose stays.
+        let prev = Pose { bones: vec![bt(40.0), bt(0.0)], ..Default::default() };
+        blend_children(&mut out, &centre, &c_bits, &side, &s_bits, 1.0, true, Some(&prev));
+        assert_eq!(out.bones[0].translation.y, 40.0);
+        assert_eq!(out.bones[1].translation.y, 3.0);
     }
 }

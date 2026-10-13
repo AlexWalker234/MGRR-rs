@@ -23,14 +23,7 @@ impl Soldier {
         if let Some(v) = self.vanish.as_mut() {
             *v -= dt;
             if *v <= 0.0 && self.action != action::CUT {
-                self.vanish = None;
-                out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
-                out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
-                out.effects.push(3);
-                out.drop_item = true;
-                out.remove = true;
-                self.request(action::DEATH);
-                self.step = 4;
+                self.vanish_now(&mut out);
             }
         }
         if self.attack_cooldown > 0.0 {
@@ -51,10 +44,15 @@ impl Soldier {
         // The blade's thinks (`0x00B5F130` → `0x00B5D0A0`, by the action)
         // run before the action (they test step 0 = the action's first
         // frame).
-        if self.alive() && self.weapons[0] == 1 {
+        // The limbless modes have their own thinks (`limbless.rs`).
+        let limbless = self.limb.mode != 0;
+        if self.alive() && limbless {
+            self.think_limbless(input);
+        }
+        if self.alive() && !limbless && self.weapons[0] == 1 {
             self.think(input, &mut out);
         }
-        if self.alive() && self.gun().is_some() {
+        if self.alive() && !limbless && self.gun().is_some() {
             self.line_blocked = self.line_of_fire_blocked(input);
             self.think_gun(input, &mut out);
         }
@@ -86,6 +84,25 @@ impl Soldier {
             }
         }
         out
+    }
+
+    /// Original: 0x00B346D0 (Em0010_vanish)
+    ///
+    /// `0x00B346D0` (from `0x00B3F940` when the dying timer runs out, or the
+    /// death's step 2): the vanish sounds and effect 3, the item drop, the body
+    /// gone (`0x00B2AA90` hides it; the exe deletes it 180 frames later). Once.
+    pub(super) fn vanish_now(&mut self, out: &mut TickOut) {
+        if self.action == action::DEATH && self.step >= 4 {
+            return;
+        }
+        self.vanish = None;
+        out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
+        out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
+        out.effects.push(3);
+        out.drop_item = true;
+        out.remove = true;
+        self.request(action::DEATH);
+        self.step = 4;
     }
 
     /// Sight → caution state and the callbacks (`0x00B48ED0` notice,

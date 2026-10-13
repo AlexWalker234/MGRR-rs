@@ -344,6 +344,13 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B346D0` | Em0010 vanish | partial | `TickOut::drop_item` at the vanish |
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
+| `0x0094D560` | viscera pick-up marker request (item vtable +0x28) | translated | `item::viscera_tick` pushes a `ui::pickup::Mark` while not touched (`0x005E9460`); same for `0x0094D750` / `0x009500F0` (other kinds, not spawned) |
+| `0x00CBB410` | item target cursor: register (object, count -1, message, flags 0xF00) | translated | `PickupHud::update` slot assignment (20 slots, existing key keeps its slot, else the first free) |
+| `0x00D30ED0` | item target cursor: slot pass | translated | `PickupHud::update`: within 20 m of the camera (inferred position) a part is fed; counter 0..3 while drawn (inferred: on screen) |
+| `0x00D30E40` | item target cursor part (factory 0x27) | translated | `ui::pickup::Part` |
+| `0x00D01450` | item target cursor part update | translated | `Part::update` / `PickupHud::place`: scale `1.2 - min(d*0.05, 1)*0.3` moved 0.1 a frame, layout states 0 / 1, drawn at counter 3 |
+| `0x00D25090` | item target cursor layout | translated | `hud0002` of `hud` (VR / prologue `hud_white` 3 not used) |
+| `0x00CE4C50` | cursor part wrapper update | translated | state 0 → init, 1 / 2 → update (`Part::update`) |
 
 ### Em0010's hit reactions (part)
 
@@ -4426,7 +4433,7 @@ motion onto a bone by a weight (lerp / slerp), or writes it directly when the bo
 | `0x00E3B310` | post-control: copy a fraction (parameter, slerp from identity) of the input bone's rotation to the output bone | |
 | `0x00E3B3F0`, `0x00E3BAB0` | post-control: two-axis aim / swing constraints (axes from parameters or explicit vectors, limits in degrees, weight), result written as the output bone's rotation | |
 | `0x00E3C3B0` | run the sequence's post-control nodes by type hash (`0x5B25272E`, `0x00A94FEE`, `0x39156520`, `0x55B15E68`, `0x62E1D6B0`, `0x723769E0`; unknown → warning with the object id) | |
-| `0x00E3C4C0`, `0x00E3C7F0`, `0x00E3CCD0` | sample one bone over a node's motion list by blend mode (normalised weighted average: translation / scale lerp, rotation slerp by running weight); the second one blends onto the bone by the fade progress (direct write for flag 0x1000 bones); the third onto the bone by the summed weight (≤ 1). Motion flag 0x80000 reads components separately (tracks 0 / 3 / 7) | returns which channels were written (1 / 2 / 4) |
+| `0x00E3C4C0`, `0x00E3C7F0`, `0x00E3CCD0` | sample one bone over a node's motion list by blend mode (normalised weighted average: translation / scale lerp, rotation slerp by running weight); the second one blends onto the bone by the fade progress (direct write for flag 0x1000 bones); the third onto the bone by the summed weight (≤ 1). Motion flag 0x80000 reads components separately (tracks 0 / 3 / 7) | returns which channels were written (1 / 2 / 4) **Channel rule** (2026-10-12): a leaf (weight = `+0x78` × `+0x44`, 0 skipped; bone filter `0x00E25AA0`) adds to a bone only when its motion has a record on the bone (`0x00E23900`); with its node's flag 0x80000 (`+0x64`) the test is per channel: translation only with a component-0 record, rotation with component 3, scale with 7 (`0x00E23960`, exact component). Missing translation components default to the bone's bind position (`0x00A06DE0` / `0x00A06E70`). A channel no leaf gives is not written (the bone record keeps its value). `0x00E3CCD0` (the second list `+0x18`) lerps the bone toward its average by the summed weight (≤ 1). Ported in `motion::blend_children` (`Lean`). |
 | `0x00E3D0A0`, `0x00E3D170`, `0x00E3D1F0` | bone sampler table entries (`DAT_018CFBB0`): write every bone directly; blend every bone by 1 − fade; write with translation retargeted by the skeleton size ratio (`0x00E23310`) | |
 | `0x00E3E620` | motion owner per frame (when enabled and bound): dt = the frame step (`0x00E22E70`), step the motion tree, the extension `+0x2A8`, the control nodes; clear the dirty bit | from the model update (`0x00AA36F0`, `0x00AC3FF0`) and effect models |
 | `0x00E3E690` | play a motion in a slot: optionally take over the slot's effect binding (flag 0x800), stop the old node, create a `NodePlay` (name, flags), start it (fade, start frame, speed), attach to the root and the slot; returns the handle or −1 | the common "play motion" call |

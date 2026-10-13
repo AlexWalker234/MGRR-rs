@@ -448,7 +448,7 @@ pub fn player_tick(
         cam_yaw: cam.0,
         target: c.combat.target,
         locked: c.combat.locked,
-        slowed: c.slow.world_rate() < 0.99,
+        slowed: c.slow.world_rate() < 0.99 && !c.slow.scripted,
         zan_disp: c.slow.zan_disp,
         body_yaw: c.yaw + a.bone_world(0x000).map_or(0.0, |m| {
             let z = m.z_axis;

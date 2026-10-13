@@ -301,7 +301,11 @@ impl Soldier {
             action::GET_UP | action::GET_UP_HOLD => self.get_up(input),
             action::DEATH => self.death(out),
             action::CUT => {}
-            _ => self.set_wait(),
+            _ => {
+                if !self.execute_limbless(input, out) {
+                    self.set_wait();
+                }
+            }
         }
     }
 }

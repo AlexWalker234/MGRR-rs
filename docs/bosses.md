@@ -282,6 +282,13 @@ functions) found the armour mechanic Alex reported:
   and that Blade Mode cuts, the outcome (`part_done`: scar mesh, effect `0x36`, cut
   bits) and the armour put back when nothing was cut. `--boss-start part` /
   `part-head` / `part-r` (dev) open a window at once.
+  *Blade Mode entry* (exe, 2026-10-12): phase 4's landing motion starts the slow itself at its
+  flag `0x20` (`Flag1` bit 0): 250 frames, strong rates (`+0x4068` / `+0x406C`), ease 0.1,
+  held by `0x00BBC2A0` / `0x00BBC310`; phase 6 requests `ZangekiIdle` (0x3D) at once (no
+  ready motion, no ready slow ramp: that was the dead pause) and the music is
+  `bgm_Zangeki_SP_Ray1_Enter` (`0x00BCFF40`, kind `+0x4C4` = 2; target `0x2020A` = 3, `_Ray2_`);
+  every Blade Mode exit posts the kind's event (`0x00B92D70`: `_SP_Ray1_Exit`).
+  Port: `Controller::start_part_slow`, `start_part_blade`, `bgm_kind`.
   DEVIATIONS (*inferred*): Raiden stands 3.5 m out from the part's bone, facing it,
   and jumps / falls on a 3 m arc (the target root the exe uses was not resolved for
   RAY's debris); the free cut ends when Blade Mode is released (the debris's `+0x87C`
@@ -324,6 +331,24 @@ functions) found the armour mechanic Alex reported:
 | `90C6` the cut | same | slow motion: `TimeManager_setGroupScale(0, 0.0421)` for 11 frames |
 | `90C7` (teleported to (98.04, 10.2, −25.3)) | landing | — |
 | `90C8` → `0x36` armless | — | — |
+
+**The `90C6` slow** is a script's time-group scale, not the player's slow: the player's
+slow (`Pl0000_startSlow`, `Pl0000_updateSlow` `0x00BC27A0`) is what starts the slow screen,
+the blue tone and the slow sounds, and none of those run here (`Slow::start_scripted`).
+Before 2026-10-12 the final slice drew Blade Mode's blue tone and starburst (owner: remove).
+
+**Raiden on the arm while he slashes (fixed 2026-10-12; owner: "he doesn't actually slice").**
+Before the fix, when a press window opened the `RUNSLASH` weight went to 1 and Raiden's hips
+dropped from 45-60 m (9067's height) to the ground while the event camera stayed on the arm.
+`Pl0010_9069` has rotation records on bone 0 but no translation; the rewrite's blend took the
+missing translation from the bind pose. The exe (`0x00AEDDA0` step 0xE) plays both children
+with flags `0x8080000`, and the per-bone sampler `0x00E3C4C0` honours node flag 0x80000: a
+child gives a bone's translation / rotation / scale only when it has that channel's first
+component (0 / 3 / 7), the weights renormalised over the children that give it; a channel
+no child gives is not written. Without the flag a child gives all three when it has any record
+on the bone (RAY's stomp node: flags `0x8000000`; Raiden's leans `0x00BA9ED0`: 0). So the hips
+follow `9067` through the windows. Port: `motion::blend_children`, `Lean::per_channel`
+(`docs/re/functions.md`, `0x00E3C4C0`).
 
 **After the cut.**
 
@@ -705,9 +730,17 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **Not implemented.**
   * The severed arm object `em0201`.
   * Raiden's face motions (`Pl0106`).
-* **Flow.** The flow is a director in `boss_tick`, not the phase's trigger scripts.
-  Cutscenes (`btl_ray_ev`, the roof intro, the ending) are stubbed as a fade with the
-  event camera.
+* **Flow.** The fight's beats are a director in `boss_tick`. Between the phases the
+  phase's own trigger list runs (`pa15.trg`, *exe data*): the arm cut → `btl_ray_ev`
+  (#30: codec `pa15_018`, event `0xCF01`, result record end) → `btl_ray01_end` (#35,
+  after the result screen) → `city_start` → `city` → `city_2` → `city_end` →
+  `waterway_start` (event `0x2000`) → `waterway` → `waterway_end` → `btl_ray02_1_start`
+  (#500..#503: event `0x100`, `ForceBattleFlag`, corps 5). That city / waterway run is the
+  segue between the two bodies: Raiden plays on from where the event leaves him
+  (`Stage::Walk`), the director only waits for a `btl_ray02*` sub-phase and then sets
+  the roof up (`to_roof`). Before 2026-10-12 the director jumped to the roof straight
+  after `0xCF01`. `--boss-start roof..` and `--no-movies` still jump. Cutscenes of the
+  fight itself (the ending) are stubbed as a fade with the event camera.
 * **Event cameras.** The exe's event cameras were not traced. Ours frames Raiden's
   hips against RAY's chest with per-beat distances.
 * **The end.** As the exe (`90a4` / `Em020b`'s `90ac`, "The end"); the halves are

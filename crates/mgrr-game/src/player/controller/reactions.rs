@@ -91,7 +91,7 @@ impl Controller {
             self.slow.end();
             self.blade = None;
             sounds.push((0.0, "core_se_btl_zangeki_out".into()));
-            sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+            sounds.extend(self.bgm_exit());
         }
     }
 

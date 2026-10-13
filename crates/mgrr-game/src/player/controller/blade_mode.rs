@@ -45,8 +45,29 @@ impl Controller {
             self.air.rising = false;
         }
         out.sounds.push((0.0, "core_se_btl_zangeki_in".into()));
+        // `ZangekiChance` init (`0x00BCD120`): the previous exit BGM, then the
+        // enter BGM of kind 0.
+        out.sounds.extend(self.bgm_exit());
+        self.bgm_kind = 0;
         out.sounds.push((0.0, "bgm_Zangeki_Enter".into()));
         debug!("blade mode: {:?}", self.blade.as_ref().map(|b| b.mode));
+    }
+
+    /// The exit BGM by the kind played (`0x00B92D70`): 0 `bgm_Zangeki_Exit`,
+    /// 1 `_SP_Exit`, 2 `_SP_Ray1_Exit`, 3 `_SP_Ray2_Exit`, 4 `bgm_Datsu_Exit`;
+    /// then the kind is 5 (none).
+    /// Original: 0x00B92D70 (Zangeki exit BGM by `+0x4C4`)
+    pub(super) fn bgm_exit(&mut self) -> Option<(f32, String)> {
+        let name = match self.bgm_kind {
+            0 => "bgm_Zangeki_Exit",
+            1 => "bgm_Zangeki_SP_Exit",
+            2 => "bgm_Zangeki_SP_Ray1_Exit",
+            3 => "bgm_Zangeki_SP_Ray2_Exit",
+            4 => "bgm_Datsu_Exit",
+            _ => return None,
+        };
+        self.bgm_kind = 5;
+        Some((0.0, name.into()))
     }
 
     /// Leaves Blade Mode (`0x00BD2F70`): the slow stops at once; the slash
@@ -66,7 +87,7 @@ impl Controller {
         self.player.angle_pose = None;
         self.player.rings.clear();
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
-        out.sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+        out.sounds.extend(self.bgm_exit());
         if resume_fall {
             self.air.vel = Vec3::ZERO;
             self.enter(Act::Fall { ninja: false }, pad, cam_yaw);
