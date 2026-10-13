@@ -1,5 +1,8 @@
 use super::*;
 
+/// RAY's eye-effect controller (`0x00AFA5D0`).
+const EYE_CTL: u32 = 0x16F0;
+
 impl Ray {
     /// One 60 Hz tick.
     pub fn tick(&mut self, input: &TickIn) -> TickOut {
@@ -14,12 +17,14 @@ impl Ray {
         // `Flag1` bit 0x35, which stops it (30 frames) and shows the `eye`
         // meshes. (Not for `SetType` 2.)
         if self.kind == RayBody::Ray01 && self.set_type != 2 {
+            // The effect goes on RAY's controller `+0x16F0` (`0x00DFFB30`)
+            // and the stop is that controller's `0x00EAA6E0(30, 0)`.
             if !self.eye_fx && !self.flag(0x35) {
                 self.eye_fx = true;
-                out.effects.push(2);
+                out.ctl_fx.push(crate::enemy::em0010::CtlFx::new(2, EYE_CTL));
             } else if self.eye_fx && self.flag(0x35) {
                 self.eye_fx = false;
-                out.effects_stop.push((2, 30.0));
+                out.ctl_stops.push((EYE_CTL, 30.0));
             }
         }
         self.missiles.clear();

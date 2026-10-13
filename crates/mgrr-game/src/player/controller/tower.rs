@@ -9,6 +9,13 @@ impl Controller {
         self.up = up.try_normalize().unwrap_or(Vec3::Y);
     }
 
+    /// The rotation `+0x90..+0x98` set to (0, yaw, 0): the lean (the
+    /// port's `roll`, `+0x98`) cleared, the yaw kept (the port has no
+    /// separate `+0x90` pitch). Original: 0x00BBC960 (Pl0010_levelRotation)
+    pub fn level_rotation(&mut self) {
+        self.roll = 0.0;
+    }
+
     /// Raiden's world rotation: the up frame, the yaw, the lean
     /// (`+0xB0` × the rotation `+0x90..+0x98`).
     pub fn body_rotation(&self) -> Quat {

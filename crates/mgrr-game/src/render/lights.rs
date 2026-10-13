@@ -201,7 +201,7 @@ impl Plugin for LightsPlugin {
         )
         .add_systems(
             PostUpdate,
-            (tag_objects, write_buffer, drive_filter)
+            (tag_objects, write_buffer, drive_filter, super::exposure::drive_exposure)
                 .chain()
                 .after(bevy::transform::TransformSystems::Propagate)
                 .before(bevy::asset::AssetEventSystems)
@@ -284,8 +284,15 @@ fn drive_filter(
     let (Some(a), Some(b)) = (from.filter.as_ref(), to.filter.as_ref()) else { return };
     // The Work itself is lerped (`0x00EAC200`: control points rounded to
     // bytes), then the curve and registers are built from it (`0x00EB50C0`).
-    let want = super::filter::FilterGpu::from_gad(&mgrr_stage::gad::FilterParams::lerp(a, b, t));
-    if filter.params.as_ref() != Some(&want) {
+    // The tone curve and the exposure term are rebuilt from the Work every
+    // frame (`render::exposure::drive_exposure`).
+    let work = mgrr_stage::gad::FilterParams::lerp(a, b, t);
+    if filter.params.as_ref().and_then(|p| p.work.as_ref()) != Some(&work) {
+        let keep = filter.params.as_ref().map(|p| (p.lut, p.saido_term));
+        let mut want = super::filter::FilterGpu::from_gad(&work);
+        if let Some((lut, term)) = keep {
+            (want.lut, want.saido_term) = (lut, term);
+        }
         filter.params = Some(want);
     }
 }

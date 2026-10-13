@@ -1412,6 +1412,9 @@ fn event_filter(ev: &Event) -> Option<crate::render::filter::FilterGpu> {
 fn blend_filter(stage: Option<&crate::render::filter::FilterGpu>, event: &crate::render::filter::FilterGpu, rate: f32) -> crate::render::filter::FilterGpu {
     let Some(s) = stage else { return event.clone() };
     let mut out = s.clone();
+    // A blend of two curves: kept as blended, not rebuilt or adapted
+    // (`render::exposure::drive_exposure`).
+    out.work = None;
     for (o, e) in out.constants.iter_mut().zip(&event.constants) {
         *o += (*e - *o) * rate;
     }

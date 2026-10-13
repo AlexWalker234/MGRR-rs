@@ -109,8 +109,8 @@ Inside it:
   (`0x00BBC2A0` → `+0x524`); every frame the timer is put back to it while it runs
   (`0x00BBC310`), so the slow lasts as long as Blade Mode. Blade Mode is left, forced
   (`0x00B92BE0` at 100), when the energy is gone (`0x00BDA020` = 0, not in the prologue) or the
-  timer is out. The exit clears the timer and Raiden's kind. Not ported: the camera on a
-  lock-on target (`0x00BBB050`), the marks on nearby `0xF0086` / `0xF0087` / `0xF0089`
+  timer is out. The exit clears the timer and Raiden's kind. Not ported: the `Et0006`
+  effect placement (`0x00BBB050`, below), the marks on nearby `0xF0086` / `0xF0087` / `0xF0089`
   objects (`0x00BBC000`), the aim's −65° limit against `0x2070A`.
 * **ZangekiNormal** (`0x00BB7550` / `0x00BF1190` / `0x00BCFEC0`): the aim only — no slow, no
   drain (`0x00BF24F0` is not called), no forced exit; Blade Mode lasts while LT is held.
@@ -121,9 +121,21 @@ Inside it:
 * `DAT_01BEA094` bit `0x800` (the Strong mode without the slow, `0x00BBC0E0`; Zangeki's exit
   `0x00BD2F70`): only tested, no writer found in the exe's code (Ripper-Mode related), so
   taken as clear.
-* Chance's camera (`0x00BBB050`) frames a target of class `0x01B35260`, which is `Et000d`
-  (the event-QTE target, also read by event `0x24`'s `0x00BFDBD0`): in R-00 it exists only
-  during RAY's event QTEs (child 0x34, not Chance), so this camera is not reached.
+* **`Et0006`** (corrected 2026-10-12; earlier notes called it Chance's camera and took its
+  class `0x01B35260` for `Et000d`, whose class `0x01B352A0` is a sibling, not a subclass):
+  Raiden's Blade Mode effect object (`"zangekiEffect…"`, object `0x40006`, made by
+  `0x00BF1BA0`, held in Raiden's `+0x4BC`). Every frame of Chance (`0x00BF89B0`) and of the
+  event executes (`0x00BD7600`, e.g. the Zangeki jump's `0x00BF9C40`) `0x00BBB050` gives it
+  the camera's frame, an offset 1.35 m up and the cut angle + 90° / aim pitch, and keeps it
+  on for 10 frames; its update (`0x005CA350`) then starts one EST by its mode (0: `0xF0`, or
+  `0xF9` in some phases; 1: `0xF1` — the mode `0x00BBB050` sets unless the normal slow;
+  2: `0xEF`; 3: `0x5F` on the camera manager's object) and follows the placement; ten frames
+  without a refresh stop it. `0x005CA330` scales its effects' size (2 at the Zangeki jump's
+  set-up `0x00BCF000`, 0.65 at its enter `0x00BCDBC0`, 1 at its end `0x00BF9C40` and at
+  Intercept's exit), not a camera time. Not ported: the EST pack is not found (`et0006`
+  has no `.eff`; `core` 240 / 249 are matching twins, 241 six models: untested lead), and
+  the placement maths of `0x005CA350` is not translated. Details: `docs/re/functions.md`
+  (`0x00BB4C70` section).
 * Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
   woken by `0x00C5BC40(obj, 1)`) find nothing in R-00: no `ba0086` / `ba0087` / `ba0089`
   is placed in any `sta` room (checked with `mgrr-tool room` over ra00..ra45), so it is
@@ -140,7 +152,7 @@ Inside it:
   Blade Mode target), bone `+0x04` and offset `+0x20` (`0x00C15010`), radius `+0x10`);
   `0x00C58E90` keeps the parts within radius + range that are on screen or within the
   yaw cone, nearest first. The Intercept state (`0x00BFF980`) pitches the aim at the
-  first one (`0x00B8BB40`), keeps its position (`+0x580`) and sets the target's time
+  first one (`0x00B8BB40`), keeps its position (`+0x580`) and sets `Et0006`'s effect
   scale by its distance (`0x005CA330`). The lists' feeding is not ported (the port has
   no lock-on parts yet), so neither is Intercept.
 * Not R-00: **HugeCut / HugeHold** (Ripper Mode).
@@ -214,15 +226,15 @@ The player owns one slow (`Pl0000 + 0x341C..0x3458`, `blade/slow.rs`):
 
 **How the groups reach objects** *(exe, traced 2026-10-12)*: `TimeManager` (`DAT_01DD9160`)
 refreshes its four channels each frame (`0x00E087F0`): channel `n`'s result is
-`scale[n]` � the previous channel's running product � a spare factor, so the products are
-cumulative: channel 0 = world rate `w`, channel 1 = `w � (p/w)` = the player's `p`, channel 2 =
-`p � (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
-object (`0x00E03BD0`) = its factors � its channel's result, and each model / effect owner
+`scale[n]` × the previous channel's running product × a spare factor, so the products are
+cumulative: channel 0 = world rate `w`, channel 1 = `w · (p/w)` = the player's `p`, channel 2 =
+`p · (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
+object (`0x00E03BD0`) = its factors × its channel's result, and each model / effect owner
 holds one through a time group id (`0x00A4B150` binds the global handles: `DAT_01BE939C` and
 `DAT_01BE9458` channel 0, `DAT_01BE9448` channel 1, `DAT_01BE944C` channel 2,
 `DAT_01BE9450` / `DAT_01BE9454` channel 3; enemies and `BehaviorEmBase` use 2, bullets and
 `BehaviorAppBase` 3, Raiden 1). So the world rate for everything but Raiden and `p` for his own
-objects � what `TimeScale { world, player }` carries. Readers of the channel-0 result
+objects — what `TimeScale { world, player }` carries. Readers of the channel-0 result
 (`0x00E03A90(0)`, ~45 callers: item drops, timers `0x005E2FE0` / `0x0085A0C0`, draw
 updates) all take `w`. The camera: `0x00DAAEB0` / `0x00DC52A0` do ease two fields by `pow(0.1, w)` (`0x00FDC1F0` with the double 0.1 at `0x0163E130`), but **both are dead code** (traced 2026-10-12: no call, jump or pointer to either anywhere in the image), so the live
 camera has no speed-dependent smoothing and the port's frame-based `follow_cam` matches it
@@ -275,11 +287,16 @@ world do not slow yet.
 * Energy from hits: Raiden's hit callback `0x00BDA310` → `0x00BDA230(5)` when the result
   word has bit 0 and none of `0xC0202`, the record's `+0x8C` has no `0x10100000`, Raiden
   allows it (`0x00B7CDB0`: not in Blade Mode, no slow, not Ripper Mode) and the victim's
-  `vtable +0x23C` returns 1 (`Em0010`: `0x004ED8F0`; other classes not traced); ×
+  (the handle at the record's `+0x120`) `vtable +0x23C` returns 1 (`0x004ED8F0`, inherited
+  by every R-00 class: `Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`). RAY's take-hit
+  (`0x00AFC7E0`; the roof's `0x0054F6A0`) relays each blow past its gates with the word 1
+  (`vtable +0x198` = `0x00A8CDE0` → `+0x1A4`), so RAY gives energy like the soldiers; ×
   `0x00B8DCC0` / `0x00B8DD50` (1 without upgrades), then `0x00BDA1B0`: × `0xDB` (2.8 on
   Normal) × `0x18E` (2.2) while cell 0 is not full, not in Blade Mode → 30.8 a blow on the
   main bar, 14 into the cells.
 * Empty → the slow ends and Blade Mode stays real-time.
+* The regen / gauge state tick `0x00BE8330` runs every frame (`+0x910` frames,
+  `controller/tick.rs`); the gauge state has no consumer in the port.
 * The **prologue** has its own single gauge (`+0x3830` / `+0x3834` = 500) that
   Blade Mode doesn't drain, and its HUD (`cEnergyGaugeWhiteRaiden`, `docs/ui.md`) has no
   energy meter.
@@ -288,6 +305,16 @@ world do not slow yet.
 R-00) and `--fuel-cells N` choose the rules; the HUD style is separate (`--hud-style`).
 The capture uses `cells` on pa10 so the slow can be seen: **the real prologue has no
 Blade Mode slow** (except during chance slows).
+
+## Slash deflect window *(exe)*
+
+Each slash enter (`ZangekiTate` `0x00BE5280`, `ZangekiYoko` `0x00BE5C40`, `ZangekiCut`
+`0x00BE1500`) sets `+0x2C04` = 10 frames; `0x00BC44D0` (slot 245, pre-update) opens the
+window (`+0x2C08`, Raiden's hit-volume set 3 on) while it is above 0 and closes it below 0,
+and answers every attack record set 3 gathers (kinds other than 0, 1, 2, `0x1B0`, `0x147`)
+with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle rounds
+(`enemy::gun`) are deflected while it is open. Not ported: set 3's volumes, the melee
+attackers' answers to `0x2000`.
 
 ## Cuts *(exe)*
 
@@ -315,14 +342,42 @@ Blade Mode slow** (except during chance slows).
   (`0x00BB8110`) asks Idle at 25 at its motion's end; without a slow, `Flag0` bit 0 lets
   the hold in before frame 12.
 * Not ported (not reached in R-00 or not traced): the Zandatsu branch of the slashes
-  (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), the `Et000d` lock target's
-  `0x005CA1A0(2)` / `+0x8D0`, the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
-  `+0x300` input-idle flag, `+0x40BC`, `0x00B8C400` (after a slash: within 5 m of three
-  objects, notice 0xB), the plane effect `0x00BD5700` with `+0x520`, `+0x500`.
-* `Zangeki_playSlashMotion` `0x00BD3AF0`: the slash motion from the line's direction in
-  30° sectors and which half of the screen its middle is on → map ids `0xF2..0x107`
-  (`81xx` motions); between sectors the exe blends two motions (`0x00BB9B10`, here the
-  nearest).
+  (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), `Et0006`'s mode / on flag
+  (`0x005CA1A0(2)`, `+0x8D0`), the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
+  `+0x300` input-idle flag, `+0x40BC`, `+0x500`.
+* `0x00B8C400` (Ready / Idle / Hold executes, once per Blade Mode entry: `+0xBFC` is set
+  by the entry `0x00B7E090`): for each of the classes `0xD0800` / `0xD0801` / `0xD0802`
+  (`sd0800`..`sd0802`), the nearest one within 5 m whose direction from Raiden has a dot
+  ≥ 0.3 with his forward sends the enemy manager (`0x00C209F0`) `vtable +0x14(0xB)`. No
+  `sd` object is placed in any R-00 room (`mgrr-tool room` over ra00..ra45) and the ids
+  appear nowhere else in the code: not reached in R-00, not ported.
+* The plane effect `0x00BD5700` (effect `0x5F` with bit 1, `0x60` with bit 2: Raiden's
+  root + 1.35 m up + 3 m ahead, turned by the line angle + π about Z, the camera angles
+  `DAT_01BEA3B0..B8` and π about Y) is called by the slashes only when the context's
+  `+0x520` is set; its only writer with a non-zero value is the forced Blade Mode set-up
+  `0x00BDA7A0`, whose caller `0x00BE8F00` has no reference in the exe (Zangeki's exit
+  clears it and stops effect `0x5F`). Not reached in R-00, not ported.
+* The cutter's matrix (`0x00BBC390`, every frame of Yoko / Tate / Cut): see "The cutter
+  and the debris" below; the cut is made in this frame (`blade::cutter_frame`): no shift
+  by the line's middle (the set-up's and the plane effect's frame has it).
+* `0x00BBC7F0` (exit hook of Chance / Normal / EventQte / OnParts): clears the Zandatsu
+  flag `DAT_01DC08BC` (set by `0x0085C270` with the prompt) unless the next state is
+  Datsu 0x32 / 0x33; its one reader is the UI (`0x00D2DD30`, not traced). The port's 奪
+  display follows the Zandatsu act (`ui::combat`).
+* `0x00BBC960` (the Datsu states' exits `0x00BCD390` / `0x00BCD870`): Raiden's rotation
+  set to (0, yaw, 0) (`Controller::level_rotation` at the Zandatsu's end).
+* `Zangeki_playSlashMotion` `0x00BD3AF0` (ported, `blade::slash_motion`): the line's
+  ends are pushed 100× out and clipped to a 1000 circle; the angle is `acos` of the half
+  line against +x (negative running up the screen) + 90°. The blend set `0x00BB9B10`
+  ("GroundSlash" / "AirSlash", ten units on a ring blend node) is set up at that angle.
+  With the clipped middle within 100 of the centre the set plays alone at weight 0.99;
+  else the sector motion (±30° windows, the screen half picks the variant, map ids
+  `0xF2..0x107`; in the air `0xFC..0x107` → `0x126..0x131`) plays at weight
+  distance / 900 (at most 1) and the set at the rest; an angle in no window plays the set
+  alone. The ground flag is the caller's (`0x00BE5C40`: context `+0xE4`, `0x00BBC850`,
+  `0x00BBB570`, `+0x188`); Rust uses the held pose's air test. DEVIATION: the set's root
+  motion is not mixed in (the sector motion's or the heaviest unit's is used); event kind
+  0x13's half speed and `0x00E25500(1/30)` are not ported.
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
   frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
   in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).
@@ -426,33 +481,60 @@ camera.
 * **`.sop`** (on enemies, e.g. `em0010.sop`): not decoded — likely enemies' cut
   parts / Zandatsu data (subsystem 13).
 
-The engine's own cutter *(exe, not reproduced)*: `MeshCut_createCutMeshData`
-`0x00977DD0`, `MeshCut_cutModel` `0x00978340`, `ModelCutCtrl_execute` `0x00A1A540`,
-`ModelCutCtrl_createCutObjects` `0x00A1BAF0` (cut parts handed to Havok),
-`ModelCutCtrl_callCutFaceEffect` `0x00A1C5B0`; a 30 MB `CUT WORK` heap
-(`Mem_createWorkHeaps` `0x00A1E6F0`); `DebrisExplodeParameter_read` `0x00943B10`.
+The engine's own cutter *(exe; core ported 2026-10-12 into `mgrr-cut`)*:
+`MeshCut_createCutMeshData` `0x00977DD0`, `MeshCut_cutModel` `0x00978340`,
+`ModelCutCtrl_execute` `0x00A1A540`, `ModelCutCtrl_createCutObjects` `0x00A1BAF0` (cut
+parts handed to Havok), `ModelCutCtrl_callCutFaceEffect` `0x00A1C5B0`; a 30 MB `CUT WORK`
+heap (`Mem_createWorkHeaps` `0x00A1E6F0`); `DebrisExplodeParameter_read` `0x00943B10`.
+The cut job (`0x00A1CD90`) runs 22 stages over jobs of four kinds (`0x00A1AB40`): cut
+parts (0x80-byte records, collision), cut clusters (0x98-byte records, render), per-box
+caps and the render cap meshes.
 
-## Slicing (`mgrr-cut`)
+## Slicing (`mgrr-cut`, follows the exe's MeshCut)
 
-`slice(mesh, plane, opts) -> SliceResult { above, below, loops, open_chains,
-cap_triangles }`:
+`slice(mesh, plane, opts) -> SliceResult { above, below, loops, cap_triangles,
+cut_faces, caps_dropped }`:
 
-1. classify vertices by signed distance (on the plane = above), split crossing
-   triangles (one lone vertex → 1 + 2 triangles), interpolating every attribute
-   (position, normal, tangent, both UVs, colour);
-2. collect the cut segments, weld them (spatial hash, 1e-4), cancel opposite pairs,
-   chain closed loops, join / close open chains within 5 cm;
-3. project to the plane, sort by area, nest holes (point-in-polygon), triangulate with
-   earcut, re-insert the collinear points earcut drops (no T-junctions, so the pieces
-   stay closed and can be cut again);
-4. caps on both halves facing ±normal, winding per `FrontFace` (WMB = clockwise),
-   material = the model's `css` material with UVs from the atlas view the plane faces
-   (`CapUv::BoxAtlas`, `CSS_ATLAS_VIEWS`, *inferred*), else the boundary's own
-   material/UV; vertex colour white.
+1. **Sides** (`0x00970120` / `0x0097A740`): d = n·p − D; d > 0 is above, d ≤ 0 below;
+   only |d| > 1e-5 decides whether a triangle is cut.
+2. **Split** (`0x009702E0` / `0x0097A8D0`, `0x0096F200` / `0x0096F360`): per crossing
+   edge t = (D − n·Pa)/(n·(Pb − Pa)), 0 when the denominator is under 1e-5, clamped to
+   [0, 1]; the corners are walked, the split point goes to both side polygons, a
+   3-gon stays one triangle and a 4-gon becomes (0,1,2),(0,2,3). Attributes are lerped
+   (`0x0097DD90`: packed normal / tangent renormalised, UVs, colour). No sliver filter.
+3. **Cap loops** (`0x0097EAA0`, `0x0097E930`, `0x0097EC70`): segments of length² ≤
+   1e-10 are dropped; each end links to the nearest free end of a later segment (no
+   distance limit; a failed link = no caps); at most 16 loops per cap group, loops of
+   ≤ 2 points dropped, repeated points skipped.
+4. **Holes** (`0x0097C180`, `0x0097C4A0` / `0x0097C2F0`, `0x00D8D890`): per loop the
+   plane-frame bounds, the winding flag and the half extent; two loops whose bounds
+   overlap pair as outer (larger half) + hole when every hole point passes the odd
+   crossing test against a segment to 2·outer max; one hole per outer loop.
+5. **Ring + ear clipping** (`0x00979E80`, `0x0097EDC0`, `0x0097F600` = `0x00972A10`,
+   `0x0097F0B0`, `0x0097F2A0`, `0x0097F3E0`, `0x0097F590`): a hole is bridged at the
+   closest point pair (duplicated bridge points); clipping starts at the node farthest
+   from 2·max, an ear needs negative area and no other point inside (1e-5 barycentric
+   margin), ears with a ≤ 1e-10 edge are removed without a triangle, degenerate corners
+   (|area| < 1e-5) are removed after a full turn, and the third turn ends it. The exe's
+   caps can leave T-junctions, so the pieces are not always closed.
+6. **Cap look** (`0x0097F830`, `0x0097C5A0`, `0x0097CAD0`, `0x0097C8E0`): the cap's normal
+   is Σ e2×e1; the cut-surface view with the largest |n_view·n| is picked (within 0.017:
+   the plane nearest the cap's bounds centre); UV = ((q·U)·su, (q·V)·sv) with q the
+   point projected on the view plane minus its origin; the cap tangent is U with w =
+   sign((n×U)·V); the material is the view's (0xFF = the model's `css`). The views are
+   WMB cut-data table 2 (`0x00A0EC70`, 0x40-byte records) chosen through table 4's cap
+   meshes (`0x00A0F210`); without views the atlas box projection stays (*inferred*).
+7. Cut faces (`0x00977C00`): one per cap, at the centre of its bounds, normal ×−1 on the
+   below side.
 
-Tests: cube halves closed with volumes summing up, re-cuts, planes through vertices,
-an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 car
-`bm0080` (3,622 triangles → 22 loops, 344 cap triangles) and the palm's `DRInfo`.
+DEVIATION (`slice`): one cap group for the whole mesh and no 16-loop limit there — the
+exe caps per cluster group (WMB cut-data table 3, not parsed), so its limit applies per
+group (the car `bm0080` has 21 loops in total); the first cap mesh's view set is used for
+every cap.
+
+Tests: cube halves (volumes), re-cuts, planes through vertices, an annulus with its hole,
+the exe split, view pick / UV, the 16-loop limit, and (ignored, needs the install) the
+R-00 car `bm0080` (21 loops, 358 cap triangles, 7 views) and the palm's `DRInfo`.
 
 ## Pieces and physics
 
@@ -473,7 +555,15 @@ an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 c
   the cut's plane matrix (Raiden's frame, pitch `+0x3B0` + `+0x374` about X, the line's
   angle about Z, `+0x3A4` + 1.35 m up — the frame `0x00BD43F0`'s effect also uses), keeps
   it in `DAT_01D61860`, and hands it to the blade (`0x00B93000` → `0x005EE330`: matrix at
-  `+0x880` turned 90° about the normal, `+0x8C4` the cut mode, `+0x984` = 1). `Pl001c`
+  `+0x880` turned 90° about the normal, the line angle at `+0x8D8`, `+0x8C4` the cut mode,
+  `+0x984` = 1). Every frame after, the slash's execute rebuilds the matrix
+  (`0x00BBC390` → `0x005EE3D0`): Raiden's current root, pitch `+0x374` + `+0x3B0`, the
+  stored angle `+0x8D8` about Z, origin 1.35 + `+0x3A4` m up, **without** the set-up's
+  shift by the line's middle / 900; the cutter is the blade at `+0x38C` unless its
+  `0x00A8CBE0(0)` is set and `+0x390`'s is not. `+0x3A4` / `+0x3B0` are 1.0 / −5° only
+  in event set-up `0x1D` (`0x00BB4D80`), else 0. The cut request reads `+0x880` at the
+  sweep's touch, so the port cuts in this frame (`blade::cutter_frame`; the exe's roll
+  is the angle, the port's angle + π: same plane, normal reversed, kept). `Pl001c`
   (actions `0x005EFB40`; action 1 `0x005EE4D0`) stands at that matrix and plays `0000`:
   its bone `0xFFE` turns half a turn about the normal in 20 frames, and the motion's
   `AttackTrack` shape 3 (No 52, `Size` 10 × 0.5 × 0.3 at (0, 0, 0.5), 0.067–0.267 s)
@@ -692,9 +782,9 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Item | Exe | Here |
 |---|---|---|
 | Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
-| Mesh cutter | `MeshCut_*` on a 30 MB work heap | `mgrr-cut` (own algorithm); piece limit 96, min size 8 cm *(inferred)* |
+| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each) | `mgrr-cut` follows the exe's split / loops / ear clipping; one cap group per mesh, no loop limit; piece limit 96, min size 8 cm *(inferred)* |
 | Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
-| Cut face UVs | css atlas mapping not traced | box projection onto the atlas view the plane faces *(inferred)* |
+| Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the views of the first cap mesh for every cap; box atlas *(inferred)* only when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
 | Cutter reach | the request's sphere (3 / 5 m) per cut box, after the `Pl001c` sweep touched the body | the sphere per cut box for every box (the sweep's touch test not reproduced) |
 | Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |

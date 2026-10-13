@@ -919,45 +919,131 @@ pub fn screen_line(angle: f32, swap: bool) -> (Vec2, Vec2) {
     }
 }
 
-/// `0x00BD3AF0`: the slash motion for a screen line from `p0` to `p1`
-/// (sector of its direction, ±30°; map ids, `81xx`).
-pub fn slash_map_id(p0: Vec2, p1: Vec2) -> u32 {
-    let mid = (p0 + p1) * 0.5;
-    let d = p1 - mid;
+/// `0x00BD3AF0` clips the line to this circle (`0x00B83EE0`, `DAT_0163D158`).
+const SLASH_CLIP: f32 = 1000.0;
+/// `0x00BD3AF0`: a line whose (clipped) middle is nearer the screen centre
+/// than this plays the blend set alone (`DAT_0163B764`).
+const SLASH_CENTRE: f32 = 100.0;
+/// `0x00BD3AF0`: the sector motion's weight is the middle's distance / 900
+/// (`DAT_01649564`), at most 1; the blend set has the rest.
+const SLASH_MIX: f32 = 1.0 / 900.0;
+/// `0x00BD3AF0`: the blend set's weight when it plays alone (`DAT_01640850`).
+const SLASH_ALONE: f32 = 0.99;
+
+/// `0x00BB9B10`: the slash blend sets (`0x00A9F560`, ring blend nodes
+/// `0x00E36450`; children `0x00A9F600` at (0, angle°, 0)): "GroundSlash"
+/// and "AirSlash", (angle, map id).
+pub const GROUND_SLASH: [(f32, u32); 10] = [
+    (1.0, 0xFA), (0.0, 0xF2), (45.0, 0xF7), (90.0, 0xF4), (135.0, 0xF5),
+    (180.0, 0xF9), (-179.0, 0xF1), (-135.0, 0xF8), (-90.0, 0xF3), (-45.0, 0xF6),
+];
+pub const AIR_SLASH: [(f32, u32); 10] = [
+    (1.0, 0x124), (0.0, 0x11C), (45.0, 0x121), (90.0, 0x11E), (135.0, 0x11F),
+    (180.0, 0x123), (-179.0, 0x11B), (-135.0, 0x122), (-90.0, 0x11D), (-45.0, 0x120),
+];
+
+/// What `0x00BD3AF0` plays for a slash: a sector motion (or none) and the
+/// blend set's units with their weights (already times the set's own weight).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlashMotion {
+    /// The sector motion (`0x00AA4080` on the second slot), weight
+    /// `sector_weight`.
+    pub sector: Option<u32>,
+    pub sector_weight: f32,
+    /// The blend set's units (map ids) and weights (`ring_blend_weights` at
+    /// the set's parameter, times the set's slot weight).
+    pub units: Vec<(u32, f32)>,
+}
+
+impl SlashMotion {
+    /// The unit that leads the slash's timing: the sector motion, else the
+    /// heaviest unit (*inferred*: the states' frame tests read one slot).
+    pub fn lead(&self) -> u32 {
+        if let Some(id) = self.sector {
+            return id;
+        }
+        self.units.iter().copied().fold((0xF2, -1.0), |a, u| if u.1 > a.1 { u } else { a }).0
+    }
+}
+
+/// `0x00BB9B10`: the blend set's parameter for `deg` = the line's angle
+/// + 90° (wrapped to ±180): nudged off 0..1 to 1 and, near the seam,
+/// to −179 / −179.9 / 180.
+pub fn slash_blend_param(deg: f32) -> f32 {
+    if (0.0..=1.0).contains(&deg) {
+        1.0
+    } else if deg >= 180.0 || deg <= -179.0 {
+        -179.0
+    } else if deg < -160.0 {
+        -179.9
+    } else if deg > 160.0 {
+        180.0
+    } else {
+        deg
+    }
+}
+
+/// Original: 0x00BD3AF0 (Zangeki_playSlashMotion), 0x00BB9B10 (slash blend)
+///
+/// The slash motion for a screen line from `p0` to `p1`. The ends are
+/// pushed 100× out and clipped to a 1000 circle; the angle is `acos` of the
+/// half's direction against +x (negative when it runs up the screen), + 90°.
+/// The blend set ("GroundSlash", or "AirSlash" when not `ground`) is always
+/// set up at that angle. With the clipped middle nearer the centre than 100
+/// it plays alone at weight 0.99; else the sector motion of the angle
+/// (±30° windows round 0 / 180 / ±90 / 45 / −135 / −45 / 135, the half of the
+/// screen picks the variant; in the air `0xFC..0x107` become `0x126..0x131`)
+/// plays at weight distance / 900 (at most 1) and the set at the rest. An
+/// angle outside every window plays the set alone, its parameter the
+/// unwrapped angle. Not ported: event kind 0x13's half speed, `0x00A95FB0(0)`,
+/// `0x00E25500(1/30)`.
+pub fn slash_motion(p0: Vec2, p1: Vec2, ground: bool) -> SlashMotion {
+    let (a, b) = clipped_line_r(p0, p1, SLASH_CLIP);
+    let mid = (a + b) * 0.5;
+    let d = b - mid;
     let len = d.length().max(1e-6);
     let mut ang = (d.x / len).clamp(-1.0, 1.0).acos();
-    if p1.y < p0.y {
+    if b.y < a.y {
         ang = -ang;
     }
-    let mut deg = (ang + std::f32::consts::FRAC_PI_2).to_degrees();
+    let raw = (ang + std::f32::consts::FRAC_PI_2).to_degrees();
+    let mut deg = raw;
     if deg > 180.0 {
         deg -= 360.0;
     }
-    let near = |a: f32| (deg - a).abs() < 30.0;
-    if deg.abs() < 30.0 {
-        return if mid.x >= 0.0 { 0xF2 } else { 0x106 };
+    let set: &[(f32, u32); 10] = if ground { &GROUND_SLASH } else { &AIR_SLASH };
+    let children: Vec<(f32, f32, f32)> = set.iter().map(|u| (0.0, u.0, 0.0)).collect();
+    let units = |param: f32, w: f32| -> Vec<(u32, f32)> {
+        let ws = crate::player::motion::ring_blend_weights(&children, 0.0, param, 0.0);
+        set.iter().zip(ws).map(|(u, x)| (u.1, x * w)).collect()
+    };
+    let dist = mid.length();
+    if dist < SLASH_CENTRE {
+        return SlashMotion { sector: None, sector_weight: 0.0, units: units(slash_blend_param(deg), SLASH_ALONE) };
     }
-    if near(180.0) {
-        return if mid.x >= 0.0 { 0xF9 } else { 0x107 };
-    }
-    if near(90.0) {
-        return if mid.y >= 0.0 { 0x105 } else { 0x103 };
-    }
-    if near(-90.0) {
-        return if mid.y >= 0.0 { 0x104 } else { 0x102 };
-    }
-    if near(45.0) {
-        return if mid.y <= 0.0 { 0x100 } else { 0xFF };
-    }
-    if near(-135.0) {
-        return if mid.y <= 0.0 { 0x101 } else { 0xFE };
-    }
-    if near(-45.0) {
-        return if mid.x <= 0.0 { 0xF6 } else { 0xFD };
-    }
-    // 135° (and anything the windows above leave out: the exe blends two
-    // motions there, `0x00BB9B10`; DEVIATION: the nearest sector).
-    0xF5
+    let near = |at: f32| (deg - at).abs() < 30.0;
+    let id = if deg.abs() < 30.0 {
+        if mid.x >= 0.0 { 0xF2 } else { 0x106 }
+    } else if near(180.0) {
+        if mid.x >= 0.0 { 0xF9 } else { 0x107 }
+    } else if near(90.0) {
+        if mid.y >= 0.0 { 0x105 } else { 0x103 }
+    } else if near(-90.0) {
+        if mid.y >= 0.0 { 0x104 } else { 0x102 }
+    } else if near(45.0) {
+        if mid.y <= 0.0 { 0x100 } else { 0xFF }
+    } else if near(-135.0) {
+        if mid.y <= 0.0 { 0x101 } else { 0xFE }
+    } else if near(-45.0) {
+        if mid.x <= 0.0 { 0xF6 } else { 0xFD }
+    } else if near(135.0) {
+        0xF5
+    } else {
+        return SlashMotion { sector: None, sector_weight: 0.0, units: units(raw, SLASH_ALONE) };
+    };
+    let id = if ground || !(0xFC..=0x107).contains(&id) { id } else { id - 0xFC + 0x126 };
+    let w = (dist * SLASH_MIX).min(1.0);
+    SlashMotion { sector: Some(id), sector_weight: w, units: units(slash_blend_param(deg), 1.0 - w) }
 }
 
 /// The Blade Mode camera's eye and target for Raiden at `pos` facing `yaw`.
@@ -1014,6 +1100,13 @@ fn ray_near(o: Vec2, d: Vec2, c: Vec2, r: f32) -> bool {
 
 /// `0x00BD43F0` (the line part): the clipped ends of a screen line.
 fn clipped_line(p0: Vec2, p1: Vec2) -> (Vec2, Vec2) {
+    clipped_line_r(p0, p1, LINE_CLIP)
+}
+
+/// The ends pushed 100× out from the middle, then clipped to a circle of
+/// radius `r` round the screen's origin (`0x00B83EE0`; `0x00BD43F0` 10000,
+/// `0x00BD3AF0` 1000).
+fn clipped_line_r(p0: Vec2, p1: Vec2, r: f32) -> (Vec2, Vec2) {
     let mid = (p0 + p1) * 0.5;
     let far0 = p0 + (p0 - mid) * 100.0;
     let far1 = p1 + (p1 - mid) * 100.0;
@@ -1025,8 +1118,8 @@ fn clipped_line(p0: Vec2, p1: Vec2) -> (Vec2, Vec2) {
             Vec2::Y
         }
     };
-    let a = ray_circle(far0, toward(far0), Vec2::ZERO, LINE_CLIP).unwrap_or(p0);
-    let b = ray_circle(far1, toward(far1), Vec2::ZERO, LINE_CLIP).unwrap_or(p1);
+    let a = ray_circle(far0, toward(far0), Vec2::ZERO, r).unwrap_or(p0);
+    let b = ray_circle(far1, toward(far1), Vec2::ZERO, r).unwrap_or(p1);
     (a, b)
 }
 
@@ -1079,9 +1172,33 @@ pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 
     Mat4::from_rotation_translation(rot, origin)
 }
 
+/// The cutter's cut matrix during a slash, rebuilt every frame of the
+/// slash states (Yoko `0x00BE6000`, Tate `0x00BE5640`, Cut `0x00BE18E0`
+/// call it last) and sent to the cutter `Pl001c` (`0x005EE3D0`: its
+/// `+0x880`, read by the cut request its sweep writes): Raiden's root
+/// frame turned about X by the aim pitch `+0x374` plus `+0x3B0` and about Z
+/// by the angle the slash's set-up (`0x00BB9F50`) stored on the cutter
+/// (`+0x8D8`), its origin 1.35 m + `+0x3A4` up Raiden's up axis.
+/// `+0x3A4` / `+0x3B0` are non-zero only in the event QTE set-up `0x1D`
+/// (`0x00BB4D80`: 1.0 and −5°), not R-00's, so they are left out. Unlike
+/// the set-up's and the plane effect's frame ([`plane_frame`]) there is no
+/// shift by the line's middle, and the first execute overwrites the
+/// set-up's matrix, so the cut is made in this frame.
+/// The exe's roll is the line angle itself (`0x00BB9F50`); `roll` here is
+/// the line angle + π as in [`plane_frame`]: the same plane with the normal
+/// reversed, kept so the pieces' push sides stay as before.
+/// Original: 0x00BBC390 (Zangeki_updateCutterMatrix)
+pub fn cutter_frame(pos: Vec3, yaw: f32, roll: f32, pitch: f32) -> Mat4 {
+    let raiden = Quat::from_rotation_y(yaw);
+    let origin = pos + raiden * Vec3::Y * PLANE_HEIGHT;
+    let pitch = pitch.clamp(-PITCH_LIMIT, PITCH_LIMIT);
+    let rot = raiden * Quat::from_rotation_x(pitch) * Quat::from_rotation_z(roll);
+    Mat4::from_rotation_translation(rot, origin)
+}
+
 /// The world cut of `angle` for Raiden at `pos` / `yaw` with the aim
-/// `pitch`: the plane of `0x00BD43F0` (the cut's plane effect, request
-/// kind 5 at ×2) with Zangeki enter's request radius
+/// `pitch`: the cutter's frame ([`cutter_frame`], the line's angle as in
+/// `0x00BD43F0`) with Zangeki enter's request radius
 /// (`CUTTER_REACH`, `0x00BF1210`).
 pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> CutCommand {
     let (p0, p1) = screen_line(angle, swap);
@@ -1094,7 +1211,8 @@ pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> C
 /// event QTE `0x00BFDBD0`; `ZangekiIntercept` `0x00BCFC90` 5 m, then 0.9 ×
 /// the distance to `0x20020`, not ported).
 pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32, reach: f32) -> CutCommand {
-    let m = plane_frame(pos, yaw, p0, p1, pitch);
+    let (a, b) = clipped_line(p0, p1);
+    let m = cutter_frame(pos, yaw, line_angle(a, b) + std::f32::consts::PI, pitch);
     let origin = m.w_axis.truncate();
     let normal = m.y_axis.truncate().normalize();
     let swing = m.x_axis.truncate().normalize();
@@ -1128,16 +1246,44 @@ mod tests {
 
     #[test]
     fn slash_sectors() {
-        // Horizontal cuts: the angle list's ±90° give left / right swings.
-        let (a, b) = screen_line(90.0, false);
-        assert!((a.y).abs() < 1e-3 && (b.y).abs() < 1e-3);
-        let id = slash_map_id(a, b);
-        assert!((0xF2..=0x107).contains(&id), "{id:#x}");
-        // A vertical cut (0°) is in the 0 / 180 sectors.
+        // A cut through the screen centre (the button cuts): the blend set
+        // alone at 0.99; a vertical cut (±90°, + 90° = ±180) is the −179 / 180 unit.
         let (a, b) = screen_line(0.0, false);
-        assert!(matches!(slash_map_id(a, b), 0xF2 | 0x106 | 0xF9 | 0x107), "{:#x}", slash_map_id(a, b));
+        let m = slash_motion(a, b, true);
+        assert_eq!(m.sector, None);
+        let total: f32 = m.units.iter().map(|u| u.1).sum();
+        assert!((total - 0.99).abs() < 1e-4, "{total}");
+        assert!(matches!(m.lead(), 0xF1 | 0xF9), "{:#x}", m.lead());
+        // Between two units (Yoko's 67.5°): two units share the weight.
+        let (a, b) = screen_line(67.5, false);
+        let m = slash_motion(a, b, true);
+        assert_eq!(m.units.iter().filter(|u| u.1 > 1e-4).count(), 2, "{:?}", m.units);
+        // Off centre: the sector motion at distance / 900, the set the rest.
+        let off = Vec2::new(0.0, 450.0);
+        let m = slash_motion(Vec2::new(-1000.0, 0.0) + off, Vec2::new(1000.0, 0.0) + off, true);
+        assert!(m.sector.is_some());
+        assert!((m.sector_weight - 0.5).abs() < 1e-3, "{}", m.sector_weight);
+        let total: f32 = m.units.iter().map(|u| u.1).sum();
+        assert!((total - 0.5).abs() < 1e-3, "{total}");
         // Swapping the direction picks the opposite sector.
-        assert_ne!(slash_map_id(a, b), slash_map_id(b, a));
+        let r = slash_motion(Vec2::new(1000.0, 0.0) + off, Vec2::new(-1000.0, 0.0) + off, true);
+        assert_ne!(m.sector, r.sector);
+        // In the air the half-screen variants move to `0x126..`.
+        let side = Vec2::new(450.0, 0.0);
+        let air = slash_motion(Vec2::new(0.0, -1000.0) + side, Vec2::new(0.0, 1000.0) + side, false);
+        let gr = slash_motion(Vec2::new(0.0, -1000.0) + side, Vec2::new(0.0, 1000.0) + side, true);
+        let (a, g) = (air.sector.unwrap(), gr.sector.unwrap());
+        if (0xFC..=0x107).contains(&g) {
+            assert_eq!(a, g - 0xFC + 0x126);
+        } else {
+            assert_eq!(a, g);
+        }
+        // The parameter's nudges (`0x00BB9B10`).
+        assert_eq!(slash_blend_param(0.5), 1.0);
+        assert_eq!(slash_blend_param(170.0), 180.0);
+        assert_eq!(slash_blend_param(-170.0), -179.9);
+        assert_eq!(slash_blend_param(-179.5), -179.0);
+        assert_eq!(slash_blend_param(30.0), 30.0);
     }
 
     #[test]
@@ -1216,6 +1362,21 @@ mod tests {
         // And is clamped to ±84°.
         let q = cut_command(pos, 0.0, 90.0, false, 3.0);
         assert!((q.plane.normal.y.abs() - PITCH_LIMIT.cos()).abs() < 1e-4);
+    }
+
+    #[test]
+    fn cutter_frame_has_no_centre_shift() {
+        let pos = Vec3::new(1.0, 0.0, 2.0);
+        // A line passing near the screen centre but not through it: the
+        // effect's frame moves by its middle / 900, the cutter's does not.
+        let line = (Vec2::new(-1000.0, 150.0), Vec2::new(1000.0, 150.0));
+        let effect = plane_frame(pos, 0.4, line.0, line.1, 0.2);
+        let cut = cut_command_line(pos, 0.4, line, 0.2, 3.0);
+        let raised = pos + Vec3::Y * PLANE_HEIGHT;
+        assert!((cut.origin - raised).length() < 1e-4, "{:?}", cut.origin);
+        assert!((effect.w_axis.truncate() - raised).length() > 0.1);
+        // Same orientation as the effect's frame.
+        assert!(cut.plane.normal.dot(effect.y_axis.truncate()) > 0.9999);
     }
 
     #[test]

@@ -56,6 +56,7 @@ mod parkour;
 mod tower;
 mod freestrong;
 mod zangeki_jump;
+pub mod cut_deflect;
 pub use zangeki_jump::ZangekiJump;
 mod tower_air;
 pub mod sam_struggle;
@@ -538,6 +539,10 @@ pub struct Controller {
     /// `+0x1078` = 5 (the block pose plays) and its timer `+0x107C`.
     deflecting: bool,
     deflect_timer: f32,
+    /// `+0x2C04`: frames left of the Blade Mode slash's deflect window;
+    /// `+0x2C08`: the window open (`cut_deflect`).
+    cut_deflect: f32,
+    cut_deflect_on: bool,
     light_buffer: u32,
     strong_buffer: u32,
     jump_buffer: u32,

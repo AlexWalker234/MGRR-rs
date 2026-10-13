@@ -87,6 +87,7 @@ impl Controller {
         self.blade = None;
         self.player.angle_pose = None;
         self.player.rings.clear();
+        self.player.slash = None;
         out.sounds.push((0.0, "core_se_btl_zangeki_out".into()));
         out.sounds.extend(self.bgm_exit());
         if resume_fall {
@@ -113,8 +114,25 @@ impl Controller {
         b.buf_light = false;
         b.buf_strong = false;
         b.angle = (blade::line_angle(line.0, line.1).to_degrees() - 90.0).rem_euclid(360.0);
-        let id = blade::slash_map_id(line.0, line.1);
-        self.play_id(id, 2.0);
+        // `0x00BD3AF0`'s ground flag (`local_28` of the slash enters): the
+        // air set off the ground, as the held pose's test (`0x00BD6860`).
+        let air = b.air && !b.landed;
+        let air = air || self.zangeki_jump.is_some() || !self.body.grounded;
+        // `+0x2C04` = 10: the deflect window (`cut_deflect`).
+        self.arm_cut_deflect();
+        let m = blade::slash_motion(line.0, line.1, !air);
+        self.play_id(m.lead(), 2.0);
+        let mut tracks = Vec::new();
+        let mut weights = Vec::new();
+        for &(id, w) in &m.units {
+            if let Some(t) = self.unit_track(id) {
+                tracks.push(t);
+                weights.push(w);
+            }
+        }
+        if !tracks.is_empty() {
+            self.player.slash = Some(crate::player::motion::SlashBlend { tracks, weights });
+        }
     }
 
     /// `ZangekiIdle` enter (`0x00BE3E60`): the stance loop `8009`, the cut

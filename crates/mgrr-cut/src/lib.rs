@@ -9,17 +9,21 @@
 //! material, never used by a mesh: `modelshadercss00/01`), whose texture is
 //! an atlas of three orthographic cross-sections of the object.
 //!
-//! This crate is the geometric part, written from scratch (the exe's cluster
-//! code is not ported 1:1, see the docs):
+//! This crate is the geometric part, following the exe's `MeshCut`
+//! (docs/blademode.md "Slicing"; its job staging, work heaps, 16-bit
+//! sub-batches and threads are not reproduced):
 //!
 //! * [`slice`] splits a triangle mesh by a [`Plane`] into the part above
 //!   (normal side) and below, interpolating every vertex attribute on the
-//!   cut edges;
-//! * the cut edges are chained into loops on the plane, nested loops become
-//!   holes, and each region is triangulated (Mapbox earcut) into a cap that
-//!   closes both pieces, facing away from each piece;
-//! * cap UVs come from the `css` atlas ([`CapUv::BoxAtlas`]) or keep the
-//!   surface's own coordinates ([`CapUv::Boundary`]);
+//!   cut edges (`0x00970120`, `0x009702E0`, `0x0096F200`);
+//! * the cut segments are linked into loops, a loop inside another becomes
+//!   its hole, and each outer loop is ear-clipped into a cap that closes
+//!   both pieces, facing away from each piece ([`cap`], `0x0097EAA0` ..
+//!   `0x0097F600`);
+//! * cap UVs come from the model's cut-surface views ([`CapUv::Views`],
+//!   `0x0097C5A0` / `0x0097CAD0`), the inferred `css` box atlas
+//!   ([`CapUv::BoxAtlas`]) or the surface's own coordinates
+//!   ([`CapUv::Boundary`]);
 //! * pieces are again [`CutMesh`]es in the same (object) space, so they can be
 //!   cut again any number of times.
 //!
@@ -242,6 +246,9 @@ pub enum CapUv {
     BoxAtlas { min: Vec3, max: Vec3, views: [AtlasView; 3] },
     /// Keep the UVs of the cut edges (models without a cut-surface material).
     Boundary,
+    /// The model's cut-surface views (WMB cut data table 2,
+    /// [`wmb::CutData::view_sets`]): each cap picks one ([`pick_view`]).
+    Views(Vec<wmb::CssView>),
 }
 
 impl CapUv {
@@ -250,6 +257,7 @@ impl CapUv {
     pub fn uv(&self, p: Vec3, normal: Vec3, boundary: Vec2) -> Vec2 {
         match self {
             CapUv::Boundary => boundary,
+            CapUv::Views(views) => pick_view(views, p, Some(normal)).map_or(boundary, |v| v.uv(p)),
             CapUv::BoxAtlas { min, max, views } => {
                 let a = normal.abs();
                 let axis = if a.x >= a.y && a.x >= a.z { 0 } else if a.y >= a.z { 1 } else { 2 };
@@ -284,16 +292,11 @@ pub struct SliceOptions {
     pub front: FrontFace,
     /// Cut faces (none = open pieces).
     pub cap: Option<CapStyle>,
-    /// Distance under which cut points are the same point (metres).
-    pub weld: f32,
-    /// Open chains whose ends are closer than this fraction of their extent
-    /// are closed (meshes that are not watertight).
-    pub close_gap: f32,
 }
 
 impl Default for SliceOptions {
     fn default() -> Self {
-        SliceOptions { front: FrontFace::Cw, cap: Some(CapStyle { material: None, uv: CapUv::Boundary }), weld: 1e-4, close_gap: 0.05 }
+        SliceOptions { front: FrontFace::Cw, cap: Some(CapStyle { material: None, uv: CapUv::Boundary }) }
     }
 }
 
@@ -303,21 +306,22 @@ pub struct SliceResult {
     /// The piece on the normal side (`distance ≥ 0`).
     pub above: Option<CutMesh>,
     pub below: Option<CutMesh>,
-    /// Closed loops capped / open chains left open.
+    /// Loops kept (outer loops and holes, [`cap::build`]).
     pub loops: usize,
-    pub open_chains: usize,
+    /// Why every cap was dropped ([`cap::Caps::dropped`]).
+    pub caps_dropped: Option<&'static str>,
     pub cap_triangles: usize,
-    /// The cut faces: one per connected region of the cap, as the exe's
+    /// The cut faces: one per cap, as the exe's
     /// cut-face records (`0x00A1C5B0` reads a point and a normal per face,
     /// face `+0x00` / `+0x10`). The above piece's face looks along
     /// −normal, the below piece's along +normal.
     pub faces: Vec<CutFace>,
 }
 
-/// One cut face (a connected region of the cap) in the mesh's space.
+/// One cut face (a cap) in the mesh's space.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CutFace {
-    /// Area-weighted centroid.
+    /// The centre of the cap's bounds in the plane frame (`0x00977C00`).
     pub point: Vec3,
     pub area: f32,
 }
@@ -376,18 +380,40 @@ enum V {
     Split(u32),
 }
 
-/// Splits `mesh` by `plane` into closed pieces (see the crate docs).
+/// `DAT_01646D90`: distance within which a vertex does not decide whether
+/// the plane cuts (`0x00970120`), and the edge-crossing denominator floor
+/// (`0x009702E0`).
+pub const PLANE_EPS: f32 = 1e-5;
+
+/// Splits `mesh` by `plane` into pieces with caps (see the crate docs).
+///
+/// Original: 0x00970120 (MeshCut vertex sides), 0x009702E0 / 0x0097A8D0
+/// (edge crossings), 0x0096F200 / 0x0096F360 (triangle split).
+///
+/// * A vertex is on the normal side ("above", side 0) when its distance is
+///   > 0; on the plane or below it is side 1. The plane cuts only when some
+///   vertex is farther than [`PLANE_EPS`] on each side; otherwise the whole
+///   mesh is one piece (above when nothing is below; also, *inferred*, when
+///   every vertex is within the epsilon: the exe's state 3 is not traced).
+/// * A crossing edge (a, b) gets the point at t = −d_a / (d_b − d_a), t = 0
+///   when |d_b − d_a| < 1e-5, clamped to 0..1, every attribute interpolated
+///   ([`Vertex::lerp`]). DEVIATION: the exe makes one point per triangle
+///   edge; here the two triangles of an edge share it (from the lower index).
+/// * Each split triangle is walked corner by corner: a corner joins the
+///   current side's polygon, a crossing edge adds its point to both and
+///   switches sides; a 3-gon is one triangle, a 4-gon two (0, 1, 2) /
+///   (0, 2, 3). Degenerate triangles are kept as in the exe.
 pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult {
     let src = &mesh.vertices;
     let dist: Vec<f32> = src.iter().map(|v| plane.distance(v.position)).collect();
-    let above: Vec<bool> = dist.iter().map(|&d| d >= 0.0).collect();
+    let above: Vec<bool> = dist.iter().map(|&d| d > 0.0).collect();
     let mut result = SliceResult::default();
-    let used = |pred: bool| mesh.surfaces.iter().flat_map(|s| s.indices.iter()).any(|&i| above[i as usize] == pred);
-    if !used(false) {
+    let (pos, neg) = dist.iter().filter(|d| d.abs() > PLANE_EPS).fold((0, 0), |(p, n), &d| if d <= 0.0 { (p, n + 1) } else { (p + 1, n) });
+    if neg == 0 {
         result.above = Some(mesh.clone());
         return result;
     }
-    if !used(true) {
+    if pos == 0 {
         result.below = Some(mesh.clone());
         return result;
     }
@@ -396,18 +422,17 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
     let mut lo = Side::new(src.len(), &mesh.surfaces);
     let mut splits: Vec<Vertex> = Vec::new();
     let mut edge_split: HashMap<(u32, u32), u32> = HashMap::new();
-    // Cut edges as they run along the above piece's boundary.
+    // The cut segment of every split triangle.
     let mut segments: Vec<(u32, u32)> = Vec::new();
     let mut cut_per_surface = vec![0usize; mesh.surfaces.len()];
 
-    // The split vertex of edge (a, b), interpolated from the lower index so
-    // both triangles sharing the edge get the same point.
     fn split_edge(edge_split: &mut HashMap<(u32, u32), u32>, splits: &mut Vec<Vertex>, src: &[Vertex], dist: &[f32], a: u32, b: u32) -> u32 {
         let key = (a.min(b), a.max(b));
         *edge_split.entry(key).or_insert_with(|| {
             let (p, q) = key;
             let (dp, dq) = (dist[p as usize], dist[q as usize]);
-            let t = if (dp - dq).abs() > 1e-20 { (dp / (dp - dq)).clamp(0.0, 1.0) } else { 0.5 };
+            let den = dq - dp;
+            let t = if den.abs() < PLANE_EPS { 0.0 } else { (-dp / den).clamp(0.0, 1.0) };
             splits.push(src[p as usize].lerp(&src[q as usize], t));
             splits.len() as u32 - 1
         })
@@ -415,43 +440,48 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
 
     for (si, s) in mesh.surfaces.iter().enumerate() {
         for t in s.indices.as_chunks::<3>().0 {
-            let (a, b, c) = (t[0], t[1], t[2]);
-            let (sa, sb, sc) = (above[a as usize], above[b as usize], above[c as usize]);
-            if sa == sb && sb == sc {
-                let side = if sa { &mut hi } else { &mut lo };
-                let tri = [side.source(src, a), side.source(src, b), side.source(src, c)];
-                side.mesh.surfaces[si].indices.extend_from_slice(&tri);
+            let side = |i: u32| above[i as usize];
+            if side(t[0]) == side(t[1]) && side(t[1]) == side(t[2]) {
+                let piece = if side(t[0]) { &mut hi } else { &mut lo };
+                let tri = t.map(|i| piece.source(src, i));
+                piece.mesh.surfaces[si].indices.extend_from_slice(&tri);
                 continue;
             }
             cut_per_surface[si] += 1;
-            // Rotate so the lone vertex comes first (winding kept).
-            let (l, p, q) = if sa != sb && sa != sc {
-                (a, b, c)
-            } else if sb != sa && sb != sc {
-                (b, c, a)
-            } else {
-                (c, a, b)
-            };
-            let lone_above = above[l as usize];
-            let x = split_edge(&mut edge_split, &mut splits, src, &dist, l, p);
-            let y = split_edge(&mut edge_split, &mut splits, src, &dist, l, q);
-            let (lone, other) = if lone_above { (&mut hi, &mut lo) } else { (&mut lo, &mut hi) };
-            let emit = |side: &mut Side, vs: [V; 3]| {
-                let idx = vs.map(|v| match v {
-                    V::Src(i) => side.source(src, i),
-                    V::Split(k) => side.split_vertex(&splits, k),
-                });
-                let pos = idx.map(|i| side.mesh.vertices[i as usize].position);
-                // Slivers from vertices on the plane add nothing.
-                if (pos[1] - pos[0]).cross(pos[2] - pos[0]).length_squared() > 1e-16 {
-                    side.mesh.surfaces[si].indices.extend_from_slice(&idx);
+            // 0x0096F200: polygon per side (index 0 = above).
+            let mut poly: [Vec<V>; 2] = [Vec::new(), Vec::new()];
+            let mut cur = usize::from(!side(t[0]));
+            let mut seg: Vec<u32> = Vec::new();
+            for k in 0..3 {
+                let (a, b) = (t[k], t[(k + 1) % 3]);
+                poly[cur].push(V::Src(a));
+                if side(a) != side(b) {
+                    let x = split_edge(&mut edge_split, &mut splits, src, &dist, a, b);
+                    seg.push(x);
+                    poly[cur].push(V::Split(x));
+                    cur ^= 1;
+                    poly[cur].push(V::Split(x));
                 }
-            };
-            emit(lone, [V::Src(l), V::Split(x), V::Split(y)]);
-            emit(other, [V::Split(x), V::Src(p), V::Src(q)]);
-            emit(other, [V::Split(x), V::Src(q), V::Split(y)]);
-            // Above piece boundary: (L, X, Y) has X → Y; (X, Q, Y) has Y → X.
-            segments.push(if lone_above { (x, y) } else { (y, x) });
+            }
+            if let [x, y] = seg[..] {
+                segments.push((x, y));
+            }
+            // 0x0096F360: 3 → one triangle, 4 → (0, 1, 2), (0, 2, 3).
+            for (k, piece) in [&mut hi, &mut lo].into_iter().enumerate() {
+                let idx: Vec<u32> = poly[k]
+                    .iter()
+                    .map(|v| match *v {
+                        V::Src(i) => piece.source(src, i),
+                        V::Split(x) => piece.split_vertex(&splits, x),
+                    })
+                    .collect();
+                let out = &mut piece.mesh.surfaces[si].indices;
+                match idx.len() {
+                    3 => out.extend_from_slice(&idx),
+                    4 => out.extend_from_slice(&[idx[0], idx[1], idx[2], idx[0], idx[2], idx[3]]),
+                    _ => {}
+                }
+            }
         }
     }
 
@@ -461,13 +491,22 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
             mesh.surfaces.get(best).map_or(0, |s| s.material)
         });
         let positions: Vec<Vec3> = splits.iter().map(|v| v.position).collect();
-        let caps = cap::build(&positions, &segments, plane, opts.weld, opts.close_gap);
+        // DEVIATION: the exe caps each cap group (lists of the cut data's
+        // clusters, `0x009814C0`) on its own, with the 16-loop limit per
+        // group; the clusters (table 3) are not mapped to triangles here,
+        // so the whole cut is one group without the limit.
+        let caps = cap::build(&positions, &segments, plane, None);
         result.loops = caps.loops;
-        result.open_chains = caps.open_chains;
-        result.cap_triangles = caps.triangles.len();
-        result.faces = cap_faces(&positions, &caps.triangles);
-        add_cap(&mut hi.mesh, &caps.triangles, &splits, plane, -plane.normal, material, &style.uv, opts.front);
-        add_cap(&mut lo.mesh, &caps.triangles, &splits, plane, plane.normal, material, &style.uv, opts.front);
+        result.caps_dropped = caps.dropped;
+        result.cap_triangles = caps.triangle_count();
+        for c in &caps.caps {
+            let look = CapLook::new(&c.triangles, &positions, material, &style.uv);
+            if let Some(face) = cut_face(&positions, c, plane) {
+                result.faces.push(face);
+            }
+            add_cap(&mut hi.mesh, &c.triangles, &splits, plane, -plane.normal, &look, &style.uv, opts.front);
+            add_cap(&mut lo.mesh, &c.triangles, &splits, plane, plane.normal, &look, &style.uv, opts.front);
+        }
     }
 
     for side in [&mut hi, &mut lo] {
@@ -478,53 +517,103 @@ pub fn slice(mesh: &CutMesh, plane: &Plane, opts: &SliceOptions) -> SliceResult 
     result
 }
 
-/// Connected regions of the cap triangles (sharing a split vertex) with
-/// their area-weighted centroids.
-fn cap_faces(positions: &[Vec3], tris: &[[u32; 3]]) -> Vec<CutFace> {
-    let mut parent: HashMap<u32, u32> = HashMap::new();
-    fn find(parent: &mut HashMap<u32, u32>, x: u32) -> u32 {
-        let p = *parent.entry(x).or_insert(x);
-        if p == x {
-            return x;
-        }
-        let r = find(parent, p);
-        parent.insert(x, r);
-        r
+/// A cap's cut face: the centre of its loop's bounds in the plane frame
+/// (`0x00977C00`), its area.
+fn cut_face(positions: &[Vec3], c: &cap::Cap, plane: &Plane) -> Option<CutFace> {
+    let area: f32 = c
+        .triangles
+        .iter()
+        .map(|t| {
+            let [a, b, d] = t.map(|i| positions[i as usize]);
+            (b - a).cross(d - a).length() * 0.5
+        })
+        .sum();
+    if area <= 0.0 {
+        return None;
     }
-    for t in tris {
-        let a = find(&mut parent, t[0]);
-        for &v in &t[1..] {
-            let b = find(&mut parent, v);
-            if a != b {
-                parent.insert(b, a);
-            }
-        }
+    let (x, z) = cap::frame(plane);
+    let m = (c.min + c.max) * 0.5;
+    Some(CutFace { point: plane.normal * plane.d + x * m.x + z * m.y, area })
+}
+
+/// The material and view of one cap.
+struct CapLook {
+    material: u32,
+    view: Option<wmb::CssView>,
+}
+
+impl CapLook {
+    /// `0x0097FBB0`: with [`CapUv::Views`], the cap's normal (`0x0097F830`)
+    /// and the centre of its bounds pick the view (`0x0097C5A0`), whose
+    /// material draws it (0xFF: the style's).
+    fn new(tris: &[[u32; 3]], positions: &[Vec3], material: u32, uv: &CapUv) -> CapLook {
+        let CapUv::Views(views) = uv else { return CapLook { material, view: None } };
+        let normal = cap_normal(tris, positions);
+        let pts = tris.iter().flatten().map(|&i| positions[i as usize]);
+        let (lo, hi) = pts.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| (lo.min(p), hi.max(p)));
+        let view = pick_view(views, (lo + hi) * 0.5, normal);
+        let material = match view {
+            Some(v) if v.material != 0xFF => v.material as u32,
+            _ => material,
+        };
+        CapLook { material, view }
     }
-    let mut regions: Vec<(u32, Vec3, f32)> = Vec::new();
+}
+
+/// `0x0097F830`: Σ e₂ × e₁ over the cap triangles (edges from the first
+/// corner, normalised; both longer than the point epsilon and not
+/// parallel), normalised; `None` when the sum is under 1e-8.
+fn cap_normal(tris: &[[u32; 3]], positions: &[Vec3]) -> Option<Vec3> {
+    let mut sum = Vec3::ZERO;
+    let mut any = false;
     for t in tris {
-        let root = find(&mut parent, t[0]);
         let [a, b, c] = t.map(|i| positions[i as usize]);
-        let area = (b - a).cross(c - a).length() * 0.5;
-        let centre = (a + b + c) / 3.0;
-        match regions.iter_mut().find(|r| r.0 == root) {
-            Some(r) => {
-                r.1 += centre * area;
-                r.2 += area;
+        let (e1, e2) = (b - a, c - a);
+        if e1.length_squared() > cap::POINT_EPS2 && e2.length_squared() > cap::POINT_EPS2 {
+            let (e1, e2) = (e1.normalize(), e2.normalize());
+            if e2.dot(e1).abs() < 1.0 {
+                sum += e2.cross(e1);
+                any = true;
             }
-            None => regions.push((root, centre * area, area)),
         }
     }
-    regions.into_iter().filter(|r| r.2 > 0.0).map(|(_, p, a)| CutFace { point: p / a, area: a }).collect()
+    (any && sum.length_squared() > 1e-8).then(|| sum.normalize())
+}
+
+/// `0x0097C5A0`: the view whose plane is most parallel to the cap
+/// (largest |n_view · n|); within 0.017 of that, the one whose plane is
+/// closest to `centre`. Without a cap normal the closest plane
+/// (*inferred*: Ghidra shows that branch reading an unset normal).
+pub fn pick_view(views: &[wmb::CssView], centre: Vec3, normal: Option<Vec3>) -> Option<wmb::CssView> {
+    let mut best: Option<wmb::CssView> = None;
+    let (mut best_dot, mut best_dist) = (f32::MIN, f32::MIN);
+    for v in views {
+        let dot = normal.map_or(0.0, |n| v.normal.dot(n).abs());
+        if normal.is_some() && dot < best_dot {
+            continue;
+        }
+        let dist = (v.normal.dot(centre) - v.d).abs();
+        if (best_dot - dot).abs() < 0.017 && best_dist < dist {
+            continue;
+        }
+        (best_dot, best_dist, best) = (dot, dist, Some(*v));
+    }
+    best
 }
 
 /// Appends cap triangles (split vertex ids) facing `facing` to `mesh`.
+///
+/// With a view (`0x0097CB90`): UVs from the view (`0x0097CAD0`), the
+/// tangent its U axis with w = sign((n × U) · V) (`0x0097C8E0`).
 #[allow(clippy::too_many_arguments)]
-fn add_cap(mesh: &mut CutMesh, tris: &[[u32; 3]], splits: &[Vertex], plane: &Plane, facing: Vec3, material: u32, uv: &CapUv, front: FrontFace) {
+fn add_cap(mesh: &mut CutMesh, tris: &[[u32; 3]], splits: &[Vertex], plane: &Plane, facing: Vec3, look: &CapLook, uv: &CapUv, front: FrontFace) {
     if tris.is_empty() {
         return;
     }
-    let (u_axis, _) = plane.basis();
-    let tangent = u_axis.extend(1.0);
+    let tangent = match look.view {
+        Some(v) => v.u_axis.extend(if facing.cross(v.u_axis).dot(v.v_axis) < 0.0 { -1.0 } else { 1.0 }),
+        None => plane.basis().0.extend(1.0),
+    };
     let mut local: HashMap<u32, u32> = HashMap::new();
     let mut indices = Vec::with_capacity(tris.len() * 3);
     for t in tris {
@@ -532,16 +621,13 @@ fn add_cap(mesh: &mut CutMesh, tris: &[[u32; 3]], splits: &[Vertex], plane: &Pla
         for (k, &s) in t.iter().enumerate() {
             idx[k] = *local.entry(s).or_insert_with(|| {
                 let b = &splits[s as usize];
-                // The light-map UV of the cut edge carries on inwards; the
-                // vertex colour (baked shading of the outer surface) does not.
-                mesh.vertices.push(Vertex {
-                    position: b.position,
-                    normal: facing,
-                    tangent,
-                    uv0: uv.uv(b.position, plane.normal, b.uv0),
-                    uv1: b.uv1,
-                    color: Vec4::ONE,
-                });
+                let uv0 = match look.view {
+                    Some(v) => v.uv(b.position),
+                    None => uv.uv(b.position, plane.normal, b.uv0),
+                };
+                // The light-map UV of the cut edge carries on inwards and the
+                // vertex colour is white (*inferred*: not traced).
+                mesh.vertices.push(Vertex { position: b.position, normal: facing, tangent, uv0, uv1: b.uv1, color: Vec4::ONE });
                 mesh.vertices.len() as u32 - 1
             });
         }
@@ -556,7 +642,7 @@ fn add_cap(mesh: &mut CutMesh, tris: &[[u32; 3]], splits: &[Vertex], plane: &Pla
         }
         indices.extend_from_slice(&idx);
     }
-    mesh.surface_mut(material).indices.extend(indices);
+    mesh.surface_mut(look.material).indices.extend(indices);
 }
 
 #[cfg(test)]
@@ -632,7 +718,6 @@ mod tests {
         let r = slice(&c, &plane, &opts);
         assert!(r.is_cut());
         assert_eq!(r.loops, 1);
-        assert_eq!(r.open_chains, 0);
         // One cut face on the plane.
         assert_eq!(r.faces.len(), 1);
         assert!(plane.distance(r.faces[0].point).abs() < 1e-4 && r.faces[0].area > 4.0);
@@ -671,8 +756,8 @@ mod tests {
         // Exactly through four vertices (diagonal plane).
         let r = slice(&c, &Plane::from_point_normal(Vec3::ZERO, Vec3::new(1.0, 1.0, 0.0)), &opts);
         let (a, b) = (r.above.unwrap(), r.below.unwrap());
-        assert!(closed(&a) && closed(&b), "loops {} open {}", r.loops, r.open_chains);
-        assert!((a.volume(FrontFace::Cw) - 4.0).abs() < 1e-3);
+        assert_eq!(r.loops, 1);
+        assert!((a.volume(FrontFace::Cw) - 4.0).abs() < 1e-3 && (b.volume(FrontFace::Cw) - 4.0).abs() < 1e-3);
         // A plane that misses keeps the mesh on one side.
         let r = slice(&c, &Plane::from_point_normal(Vec3::new(0.0, 5.0, 0.0), Vec3::Y), &opts);
         assert!(r.above.is_none() && r.below.is_some() && !r.is_cut());
@@ -698,9 +783,10 @@ mod tests {
         assert_eq!(r.loops, 2);
         let (a, b) = (r.above.unwrap(), r.below.unwrap());
         println!("cap tris {} vol {} {}", r.cap_triangles, a.volume(FrontFace::Cw), b.volume(FrontFace::Cw));
-        assert!(closed(&a) && closed(&b));
-        // (4³ - 2³) / 2 each.
+        // The exe's ear clipping leaves T-junctions where the hole's bridge
+        // drops collinear points, so check the volumes: (4³ - 2³) / 2 each.
         assert!((a.volume(FrontFace::Cw) - 28.0).abs() < 1e-3, "{}", a.volume(FrontFace::Cw));
+        assert!((b.volume(FrontFace::Cw) - 28.0).abs() < 1e-3, "{}", b.volume(FrontFace::Cw));
     }
 
     #[test]
@@ -717,6 +803,38 @@ mod tests {
         // A cut across X uses view 0 with v flipped.
         let t = uv.uv(Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.9, 0.1, 0.0), Vec2::ZERO);
         assert_eq!(t, Vec2::new(0.5, 0.0));
+    }
+
+    /// 0x0096F200: a triangle whose last corner is alone splits its quad
+    /// (a, b, X, Y) as (a, b, X), (a, X, Y); on-plane corners are below.
+    #[test]
+    fn exe_triangle_split() {
+        let v = |x: f32, y: f32| Vertex { position: Vec3::new(x, y, 0.0), ..Default::default() };
+        let mesh = CutMesh { vertices: vec![v(0.0, 1.0), v(1.0, 1.0), v(0.5, -1.0), v(2.0, 0.0)], surfaces: vec![Surface { material: 0, indices: vec![0, 1, 2] }] };
+        let opts = SliceOptions { cap: None, ..Default::default() };
+        let r = slice(&mesh, &Plane::from_point_normal(Vec3::ZERO, Vec3::Y), &opts);
+        let a = r.above.unwrap();
+        let p: Vec<Vec3> = a.surfaces[0].indices.iter().map(|&i| a.vertices[i as usize].position).collect();
+        let (x, y) = (Vec3::new(0.75, 0.0, 0.0), Vec3::new(0.25, 0.0, 0.0));
+        let near = |a: Vec3, b: Vec3| a.distance(b) < 1e-5;
+        assert!(near(p[0], Vec3::new(0.0, 1.0, 0.0)) && near(p[1], Vec3::new(1.0, 1.0, 0.0)) && near(p[2], x));
+        assert!(near(p[3], Vec3::new(0.0, 1.0, 0.0)) && near(p[4], x) && near(p[5], y));
+        // Vertex 3 (on the plane) is unused; a triangle touching the plane
+        // at a corner is not cut.
+        let mesh = CutMesh { vertices: vec![v(0.0, 1.0), v(1.0, 1.0), v(2.0, 0.0)], surfaces: vec![Surface { material: 0, indices: vec![0, 1, 2] }] };
+        let r = slice(&mesh, &Plane::from_point_normal(Vec3::ZERO, Vec3::Y), &opts);
+        assert!(!r.is_cut() && r.above.is_some());
+    }
+
+    #[test]
+    fn view_pick_and_uv() {
+        let view = |n: Vec3, d: f32| wmb::CssView { normal: n, d, origin: Vec3::ZERO, u_axis: Vec3::X, v_axis: Vec3::Z, u_scale: 0.5, v_scale: 0.25, material: 5 };
+        let views = [view(Vec3::Z, 0.0), view(Vec3::Y, 3.0), view(Vec3::Y, 1.0)];
+        // Most parallel to the cap; of the equal ones the closest plane.
+        let v = pick_view(&views, Vec3::new(0.0, 1.2, 0.0), Some(Vec3::NEG_Y)).unwrap();
+        assert_eq!(v.d, 1.0);
+        // UV: projected onto the plane, along the axes times the scales.
+        assert_eq!(v.uv(Vec3::new(2.0, 7.0, 4.0)), Vec2::new(1.0, 1.0));
     }
 
     #[test]

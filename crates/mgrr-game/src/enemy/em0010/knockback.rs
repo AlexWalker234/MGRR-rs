@@ -182,10 +182,13 @@ pub fn get_up_choice(dying: bool, leg89: &mut bool, mode: u8) -> GetUp {
 
 impl Soldier {
     /// `0x00B30B70` (release the held item): the burst state and the guard
-    /// count reset, as the legless hit does.
-    fn release_item(&mut self) {
+    /// count reset, as the legless hit does; the gun's effect (`+0xFD0`,
+    /// fade 10) and the stun effect (`+0x15D0`, fade 1) stopped.
+    pub(super) fn release_item(&mut self) {
         self.fire_state = 0;
         self.guards = 0;
+        self.ctl_stops.push((ctl::GUN, 10.0));
+        self.ctl_stops.push((ctl::STUN, 1.0));
     }
 
     /// `0x00B3B400` at the end of a reaction: hold when dying, else the
@@ -353,7 +356,7 @@ impl Soldier {
                         let (id, m) = if first { limbless::leg_unit(self.leg_kind(), 0x1C3, 0x1C4, 0x1C4, true) } else { (0x1C2, false) };
                         self.play_flags(id, 5.0 / 60.0, 1.0, m);
                         self.timer = 300.0;
-                        out.effects.push(self.stun_effect);
+                        out.ctl_fx.push(CtlFx::new(self.stun_effect, ctl::STUN));
                         self.step += 1;
                     }
                     1 | 7 => {}
@@ -364,9 +367,8 @@ impl Soldier {
                     let before = self.timer;
                     self.timer -= dt;
                     if before - dt < 0.0 {
-                        // 0x00EAA6E0(1.0, 0): the soldier's effects stop
-                        // (*inferred*: the stun effect, 1 frame fade).
-                        out.effects_stop.push((self.stun_effect, 1.0));
+                        // 0x00EAA6E0(1.0, 0) on the stun controller.
+                        out.ctl_stops.push((ctl::STUN, 1.0));
                         if self.step == 1 {
                             self.set_wait();
                         } else {
@@ -381,7 +383,7 @@ impl Soldier {
                 self.invuln = 10.0;
                 if self.step == 0 {
                     self.timer = 150.0;
-                    out.effects.push(0x1CC);
+                    out.ctl_fx.push(CtlFx::new(0x1CC, 0));
                     self.step = 1;
                 }
                 if self.step == 1 {

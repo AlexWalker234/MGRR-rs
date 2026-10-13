@@ -360,8 +360,8 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   (`0x00A8CA50(0xE, 1, 0)`). Test `free_strong_zangeki_jump_trigger_to_end`. Not ported: the
   1 % drift toward an on-screen target (box from the target's `+0x330`, not traced for
   `Et000d`), the Zandatsu branch's placement (bone 5 x / z: no bone pose in the controller),
-  `Et000d`'s Blade Mode camera (`0x005CA330` 0.65 / 2 / 1; DEVIATION: the ordinary aim
-  camera), `+0x10A8` (reader not found), proxy layers, `0x00DA0D70`, the prompt. Also not
+  `Et0006`'s Blade Mode effect (Raiden's `+0x4BC`, not `Et000d`: `0x005CA330` 0.65 / 2 / 1 is
+  its effects' size scale, `0x00BBB050` its placement; see `docs/blademode.md`), `+0x10A8` (reader not found), proxy layers, `0x00DA0D70`, the prompt. Also not
   ported: game mode 5 (`0x00B80980`, the entry gate, not part of the jump), vtable `+0x314`
   (called first every frame of the execute) / `+0xEE8` / `+0x11A4` / `+0xB78` side writes,
   sound bits `0x00B94790`.

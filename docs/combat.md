@@ -44,6 +44,34 @@ evade). `PartsNo` is the bone the volume follows: 1792 is Raiden's blade helper
 * shapes 0 / 2 are boxes at `Offset` with half extents `Size`, rotated by `Rot` (ZYX).
   A soldier's `2101` notice box is 0–3 m up and 0–2.6 m ahead.
 
+### Raiden's attack frames *(exe, `0x00BBE290`, 2026-10-12)*
+
+`Pl0000` slot 74 builds Raiden's attack collisions each frame
+(`player::attack_collision`, used by `combat::resolve`). The runtime entry is the
+`0x00E42550` record from `No` on (`+0` `No`, `+2` `Shape`, `+3` `Dir`, `+4` `Power`,
+`+6` `PartsNo`, `+0xC` `Offset`, `+0x18` `Rot`, `+0x24` `Size`).
+
+* Frame: `bone · T(Offset) · Rz · Ry · Rx` (each rotation only when non-zero; X turns
+  first), `PartsNo` −1 = Raiden's own frame. A mirrored motion (the motion node's seq
+  flag 0x40, `0x00E3A1E0`; the port takes the animation map's `mirror`, *inferred*)
+  uses the partner bone (`0x00A96170`) and negates `Offset.x` and `Rot.y`.
+* The hit's direction (record `+0x20`) by `Dir` (jump table `0x00BBEB58`): 0 +Z, 1 −Z,
+  2 +X, 3 −X (2 / 3 swapped when mirrored), 4 +Y, 5 −Y, 6 none, all in Raiden's frame;
+  7 +X, 8 +Y, 9 +Z, 10 −X, 11 −Y, 12 −Z in the entry's frame; others +Z. Its yaw
+  `atan2(x, z)` is the record's `+0x30`, the attack direction the victim reacts to
+  (the port used the direction from Raiden to the enemy before).
+* The exe forms a segment ±`Size.y` along the entry's local Y centred on `Offset`;
+  the collision itself is made by `vtable +0x130` (`0x00BE6E90`) from the entry, so
+  the volume's shape above stays *inferred*.
+* `Shape` 3 entries also feed the open slash records (`+0x378`: the entry's frame at
+  `+0xA0`, `+0xE0` / `+0xE4`, the cut mode `vtable +0x270`, `+0xF0` = `+0x760` +
+  min(`No`, 4)); not ported (the port's sword cuts are `blade::cut_gate`'s).
+* `0x00BBDC50` (from the damage handler `0x00C04430` while invincible or in a `Flag0`
+  bit-6 motion, `DAT_01BEA094` bit 0x20 clear): a hit record with `+0x8C` bit 2 kills
+  Raiden anyway (life 0, death `0xDA`; with the tower's `+0x3EE0`, action `0x3C`, not
+  identified, not ported). `Controller::instant_death`; no R-00 attack known to the
+  port sets the bit.
+
 Each window hits a target once. Raiden's windows are keyed by motion and start time, and
 are forgotten when the motion changes. A soldier's windows are cleared with each new motion.
 

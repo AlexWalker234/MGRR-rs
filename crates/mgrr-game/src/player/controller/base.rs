@@ -25,6 +25,8 @@ impl Controller {
             deflect_now: false,
             deflecting: false,
             deflect_timer: 0.0,
+            cut_deflect: 0.0,
+            cut_deflect_on: false,
             light_buffer: 0,
             strong_buffer: 0,
             jump_buffer: 0,

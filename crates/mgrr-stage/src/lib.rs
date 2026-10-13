@@ -20,6 +20,7 @@ pub mod gad;
 pub mod light;
 pub mod lighting;
 pub mod shadow;
+pub mod tone;
 
 use anyhow::{anyhow, bail, Context, Result};
 use glam::{Mat4, Quat, Vec3};
