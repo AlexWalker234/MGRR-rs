@@ -542,6 +542,17 @@ capped by the gauge); inventory items (`0x009544C0`) only check the possession c
   2.0 until the first run (the old "1.8 at rest" was wrong). Wired: `RadarMarks` (filled in `enemy_tick`), `ZoomState` from
   `PlayerStatus.state` (`NinjaRun` leads, `Jump` / `Fall` / `AirAttack` sustain: *inferred*). *Inferred / not found*:
   `+0xA50` / `+0x870` tests (taken active and alive), draw order (markers over the map, under the layout).
+* **Radar markers of neighbours (2026-10-13)**: checked against `0x00C46690` / `0x00CBE3E0` after a capture showed a
+  soldier next to another without a marker. The exe has no position or duplicate-position test and no distance cull:
+  every listed enemy (`+0x4C0` bit 0, `+0xA50` != 0, life `+0x870` != 0, not the armoured skip) is projected and offered
+  to its part; the slot take is keyed by the object pointer (first free slot after the last slot already holding that
+  object, so one object never takes two slots) and only the slot count (L 5, M / S 10) drops markers. The projection
+  `0x00D9FA80` → `0x00DE5B60` never fails (a depth outside 0..1 gives the point (0, 0)). At the radar's zoom (2.0 / 1.8)
+  one metre is about 2 px, so two soldiers a few metres apart draw the same `hud0511` dot on top of each other: what
+  the capture showed is the game's behaviour, not a rewrite bug. The rewrite's assignment is now `enemy_slots` (tested:
+  neighbours and same-position enemies each take a slot, 12 soldiers fill 10). Not ported: `0x00CD61A0` picks the part by
+  `+0x4B4`, not `+0x4B0` (the rewrite uses the object id; same for the R-00 classes, *inferred*); the far-plane
+  (0, 0) point; the per-slot level copy `+0x118` is refreshed for empty slots too.
 * **Radar leftovers (2026-10-12, seventh pass)**: `ui/radar_icons.rs`, `radio/objective.rs`.
   **Objectives**: `Trigger::cActObjectivePosSet` (`0x00C80390`, already ported as the `0x75` action) marks a record of the
   table `0x01D60B70` (64 x 0x20 bytes: `ePos` x y z w, `eId`, `eRoom`, type `+0x18`, flags `+0x1C` bit 0 = shown), loaded from

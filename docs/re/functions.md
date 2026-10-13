@@ -1340,7 +1340,8 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | Address | Name | Status | Rust / notes |
 |---|---|---|---|
 | `0x00EB50C0` | fog table, filter00 block (`hdr_range`, pitch) | translated | `FilterGpu::registers`, `write_buffer` |
-| `0x00EB0240`, `0x00EB5C50`, `0x00EB5760` | fog / filter Work blend | partial | linear (shape inferred) |
+| `0x00EB5C50`, `0x00EB5760` | filter / fog Work blend (start: weight, timer 0, the area's frames; step: timer +1 per frame, w = timer / frames, then `0x00EAC200`) | partial | `FilterParams::lerp` (Work lerp), `lights::drive_filter`; the timer's first-frame order not checked |
+| `0x00EB0240` | DOF block change of the area Work (not fog): see `0x00EAB260` | translated | `render::dof::DofState::area` |
 | `0x00EB1010` | filter00 upload | translated | `filter::prepare_filter` |
 | `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
@@ -3798,15 +3799,15 @@ two reference counts, `+0x48` frames idle, `+0x4C` state, `+0x50` wait frames, `
 | `0x00EAB070`, `0x00EAF7D0` | empty / returns its argument | |
 | `0x00EAB260`, `0x00EB0300` | DOF block blend start: three sets of 10 floats (`+0x30`, `+0x58`, `+0x80`) step toward the targets (`+0x160..`) over `+0x284` frames (10, or 1 with time 0); `0x00EB0300` copies the new source sets (`src+0xC/+0x34/+0x5C`) and the 0x21-word block to `+0x154`, the rate `+0x298` | defaults `0x00A1EBC0` |
 | `0x00EAB330` | DOF blend step: rate `+0x298` > 0 → add step × rate × 10; else linear steps until the frame count `+0x284` runs out (−1 per frame), then snap to the targets and copy the 0x21-word block into `+0x1D8` and `+0xD0` | |
-| `0x00EAB5E0` | DOF set choice by the value `0x00E773A0(DAT_01BE5540)` (inferred: the camera's focus distance): set 0 when above `+0x50` (and `+0x50` ≠ `+0x54`), set 1 when above `+0x78`; lerp of that set's five values from its near to its far end (t clamped to 1) into `+0x25C..+0x26C`; none → copy set 0 | |
+| `0x00EAB5E0` | DOF keyframe choice by the value `0x00E773A0(DAT_01BE5540)` (inferred: the event frame; `+0x50`/`+0x54` are set 0's StartFrame/EndFrame): set 0 when above `+0x50` (and `+0x50` ≠ `+0x54`), set 1 when above `+0x78`; lerp toward the next set; lerp of that set's five values from its near to its far end (t clamped to 1) into `+0x25C..+0x26C`; none → copy set 0 | |
 | `0x00EB0210` | per frame with the event graphic mode (`0x00E6B900` = 3): DOF step and choice | |
 | `0x00EB0450` | clear `+0x2AC` | |
 | `0x00EAC200` | filter Work lerp `a + (b − a) t`: the byte pairs (count `+0x10`, warning when the counts differ), floats `+0x30..+0x7C` and `+0x90..+0x9C`, 16 records of 0x80 bytes from `+0xA0` (10 floats each), `+0x8A0..+0x8C0` | used by `0x00EB5760` |
 | `0x00EAC880` | tone-curve texture: 256 values clamped to 0..1 → grey RGBA8 (×255, alpha 255), written into the other of two textures (`+0x20` flips) | |
-| `0x00EACE00` | eye adaptation: `+0x4438 += (target − it) × +0x2E78`, clamped to [`+0x2E6C`, `+0x2E70`] | |
+| `0x00EACE00` | eye adaptation: `+0x4438 += (target − it) × +0x2E78` (`kido_spd`), clamped to [`+0x2E6C`, `+0x2E70`] (`kido_min` / `kido_max`); `0x00EB50C0` adds `−(lum − kido_base) × saido_range × kido_range` to `g_Saido` | `render::exposure` |
 | `0x00EACEB0` | reset 16 colour multipliers `+0x480..` to 1 (under the lock `+0x590`) | |
 | `0x00EADF00` | screen-quad matrices: scale by the target / screen size, flip y, half-texel offset when asked | D3DX |
-| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): read the 1-pixel luminance target (`0x00F97440`), luma = 0.1145 B + 0.5866 G + (R weight, an f64 not decoded) × `DAT_018D5DF4`, feed the eye adaptation; `DAT_01EDD5F0` = 1 | |
+| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): read the 1-pixel luminance target (`0x00F97440`), luma = (0.114478 B + 0.298912 R + 0.586611 G) × `DAT_018D5DF4` (no store to it found: runtime, via a pointer), feed the eye adaptation; `DAT_01EDD5F0` = 1 | |
 | `0x00EAF160` | clip a polygon (vec4 vertices) against a plane `n·p + d > 0` (Sutherland–Hodgman); warning when it grows past n + 1 | |
 | `0x00EAF5E0`, `0x00EAF630`, `0x00EAF660` | graphics device: create (`0x00FA6050` with width, height, mode) + the device wrapper; per frame `0x00F9D030`; release | replaced (wgpu) |
 | `0x00EB1C20` | the first shape (0x60-byte entries, `0x00D900C0`) containing a point among 8 area lists | filter / fog areas (`0x00EB5760`, `0x00A381F0`) |

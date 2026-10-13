@@ -409,11 +409,10 @@ impl Effects {
     }
 
     /// Removes the effects of `owner` at once (the owner is gone): the
-    /// controller's kill all (`0x00EAA8C0` with 1: each object gets bit
-    /// 31, its kill slot 3 and bit 27). With 0 the exe keeps objects with
-    /// `+0x38` flag 0x400000 unless the controller kind `+0x24` is 6: not
-    /// modelled (no caller with 0 is wired).
-    ///
+    /// effect controller's kill-all (`0x00EAA8C0`: every live object gets
+    /// its kill slot; with 0, objects with `+0x38` flag 0x400000 stay
+    /// unless the controller kind is 6 — not modelled) as its destructor
+    /// does (`0x00EAA9B0`: kill all, then detach).
     /// Original: 0x00EAA8C0
     pub fn kill_owner(&mut self, owner: u64) {
         self.live.retain(|l| l.owner != Some(owner));
@@ -425,6 +424,16 @@ impl Effects {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.fx.stop();
             l.fx.release();
+            l.owner = None;
+        }
+    }
+
+    /// The effect controller's detach (`0x00EAA840`): every object's links
+    /// to the controller are cleared and the list emptied; the objects
+    /// play on unowned.
+    /// Original: 0x00EAA840
+    pub fn detach_owner(&mut self, owner: u64) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.owner = None;
         }
     }
@@ -538,19 +547,6 @@ impl Effects {
     pub fn end_owner(&mut self, owner: u64, fade: f32) {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.fx.stop_objects_except(0.0, fade, false, Some(0x65));
-        }
-    }
-
-    /// The controller dies (`0x00EAA840`, from its dtor `0x00EAA9B0`): its
-    /// objects are detached (`+0x84` = 0, `+0x3B8` = 0, list links
-    /// cleared), not stopped: they play on with no owner, so no owner stop
-    /// reaches them any more. What `+0x3B8` drives is not traced; the
-    /// attachment (`Live::fx.attach`) is kept as it was.
-    ///
-    /// Original: 0x00EAA840
-    pub fn detach_owner(&mut self, owner: u64) {
-        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
-            l.owner = None;
         }
     }
 
