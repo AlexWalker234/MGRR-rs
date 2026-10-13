@@ -96,6 +96,18 @@ impl Brain {
         }
     }
 
+    /// The object's mesh alpha (`0x00AC8F80`; 1 = opaque): the soldier's
+    /// give-up fade (`0x00B2F940`), the Gekko's after its explosion
+    /// (`0x00B6CFB0` step 3: 1 / 90 a frame, *inferred* from our 90-frame
+    /// `fade` counter).
+    pub fn mesh_alpha(&self) -> f32 {
+        match self {
+            Brain::Soldier(s) => s.alpha,
+            Brain::Gekko(g) if g.exploded => (g.fade / 90.0).clamp(0.0, 1.0),
+            _ => 1.0,
+        }
+    }
+
     pub fn soldier(&self) -> Option<&Soldier> {
         match self {
             Brain::Soldier(s) => Some(s),

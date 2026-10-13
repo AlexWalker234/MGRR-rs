@@ -96,7 +96,6 @@ impl Controller {
             stick_frames: 0,
             parry_buffer: 0,
             parry_dir: 0.0,
-            jump: JumpWork::default(),
             damage: super::super::damage::DamageWork::default(),
             damage_action: 0,
             damage_phase: 0,

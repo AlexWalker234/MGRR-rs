@@ -187,18 +187,8 @@ fn extra_8c(no: u32) -> u32 {
 /// `prologue` = `DAT_01BEA090` bit 31.
 pub fn raiden_hit(p: &BattleParams, no: u32, difficulty: u32, prologue: bool) -> RaidenHit {
     let Some(r) = p.by_key(no) else { return RaidenHit { kind: kind_of(no), level: 5, f8c: f8c::NORMAL, f90: 0x800, ..Default::default() } };
-    // `0x00B7ED30`: int 0 unless the difficulty's float is above 0.
-    let by_diff = match difficulty {
-        0 => Some(r.by_difficulty[0]),
-        2 => Some(r.by_difficulty[1]),
-        3 => Some(r.by_difficulty[2]),
-        4 => Some(r.by_difficulty[3]),
-        _ => None,
-    };
-    let mut damage = match by_diff {
-        Some(v) if v.round() as i32 > 0 => v.round() as i32,
-        _ => r.ints[0],
-    };
+    // `0x00B7ED30`: int 0 unless the difficulty's column (as an int) is above 0.
+    let mut damage = p.int_for_difficulty(no, difficulty);
     if prologue {
         let k = p.float_for_difficulty(0x19D, difficulty).unwrap_or(1.0);
         damage = (damage as f32 * k).round() as i32;

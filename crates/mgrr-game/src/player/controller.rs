@@ -103,8 +103,12 @@ pub mod anim {
     pub const NINJA_STOP_MIN: [u32; 2] = [10, 11];
     pub const JUMP: u32 = 92;
     pub const JUMP_AIR: u32 = 95;
-    pub const NINJA_JUMP: u32 = 91;
-    pub const NINJA_JUMP_AIR: u32 = 94;
+    /// The ninja-run variants of the action jump (action 5 / `0xD`,
+    /// `0x00BBF670` / `0x00BC03D0`): the take-off `0xCF` `6025`, the air
+    /// `0x7D` `6021`, the fall `0x7E` `6022`.
+    pub const RUN_JUMP: u32 = 0xCF;
+    pub const RUN_JUMP_AIR: u32 = 0x7D;
+    pub const RUN_FALL: u32 = 0x7E;
     pub const FALL: u32 = 117;
     pub const NINJA_FALL: u32 = 115;
     pub const LAND: u32 = 103;
@@ -349,7 +353,7 @@ pub enum Act {
     Stop,
     NinjaRun,
     NinjaStop,
-    Jump { ninja: bool },
+    Jump,
     Fall { ninja: bool },
     Land,
     Vault,
@@ -419,7 +423,7 @@ impl Act {
             Act::Stop => "Stop",
             Act::NinjaRun => "NinjaRun",
             Act::NinjaStop => "NinjaStop",
-            Act::Jump { .. } => "Jump",
+            Act::Jump => "Jump",
             Act::Fall { .. } => "Fall",
             Act::Land => "Land",
             Act::Vault => "Vault",
@@ -447,12 +451,12 @@ impl Act {
     }
 
     fn airborne(&self) -> bool {
-        matches!(self, Act::Jump { .. } | Act::Fall { .. } | Act::AirAttack { .. })
+        matches!(self, Act::Jump | Act::Fall { .. } | Act::AirAttack { .. })
     }
 
     /// The free-run state machine is active (its gravity, `0x00BAAAD0`).
     fn freerun(&self) -> bool {
-        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap | Act::Jump { ninja: true } | Act::Fall { ninja: true })
+        matches!(self, Act::NinjaRun | Act::QuickTurn | Act::Vault | Act::Cliff { .. } | Act::HighJump { .. } | Act::DiveRoll | Act::Sliding | Act::WallPop | Act::WallGrab { .. } | Act::MiddleCatLeap | Act::UnevenCliff | Act::CatLeap | Act::Fall { ninja: true })
     }
 }
 
@@ -679,8 +683,6 @@ pub struct Controller {
     stick_frames: u32,
     parry_buffer: u32,
     parry_dir: f32,
-    /// The jump state's work (`JumpStatePl0010`, 0xA0 bytes).
-    jump: JumpWork,
     /// The damage handler's counters (`super::damage`).
     pub damage: super::damage::DamageWork,
     /// The hit-reaction action playing (`0xC5`..`0xDA`) and its phase
@@ -721,40 +723,6 @@ pub const QUICK_TURN_DOT: f32 = -0.5;
 /// foot phase.
 pub const QUICK_TURN_UNITS: [u32; 2] = [0x48, 0x49];
 
-/// `JumpStatePl0010`'s fields (init `0x00BAB8B0`, enter `0x00BAB960`,
-/// execute `0x00BDEE30`, post-motion `0x00BABA60`, ground check
-/// `0x00BABBC0`).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct JumpWork {
-    /// `+0x90`: 1 take-off (`0x5C` / `0x5B`), 2 air (`0x5F` / `0x5E`), 3
-    /// past the air motion's frame 15.
-    pub phase: u8,
-    /// `+0x3C`: seconds in the air phase.
-    t: f32,
-    /// `+0x30`: the height the jump started from.
-    start_y: f32,
-    /// `+0x80`: the height at this frame's execute.
-    prev_y: f32,
-    /// `+0x84`: Raiden has started to come down (> 1 mm below `+0x80`).
-    pub descending: bool,
-    /// `+0x94`: the air phase's first frame has run.
-    air_started: bool,
-    /// `+0x60`: seconds left of the gravity compensation.
-    window: f32,
-    /// `+0x64`: the compensation is added (Raiden was rising when the air
-    /// phase began).
-    rising: bool,
-    /// `+0x54`: the compensation, metres per frame upward (the sum of
-    /// `-g·dt²` while the window lasts; the proxy's gravity is negative).
-    comp: f32,
-    /// `+0x38`: the air motion ended (the ground check may land).
-    motion_ended: bool,
-}
-
-/// `DAT_016A28D0`: 22 frames; the compensation window is this less the air
-/// time, at most `DAT_0163D214` = 10 frames (`0x00BDEE30`).
-pub const JUMP_WINDOW_FROM: f32 = 22.0 / 60.0;
-pub const JUMP_WINDOW_MAX: f32 = 10.0 / 60.0;
 /// The short Zandatsu takes a spine at most this far above the feet
 /// (`0x00BE6620`, `DAT_0163D2C8`).
 pub const ZANDATSU_SHORT_HEIGHT: f32 = 1.8;
@@ -1061,6 +1029,11 @@ pub struct ActionAir {
     pub action_land: bool,
     /// Frames the proxy has been off the ground (`+0x764 +0x124`).
     pub off_ground: f32,
+    /// The ninja-run variant of the jump chain: action 5 (the jump out of
+    /// the free run, `0x00C07A90`), and the fall `0xD` / landing `0xE` it
+    /// leads to. The handlers are the same code as 4 / `0xB` / `0xC`
+    /// (`0x00BBF670`, `0x00BC03D0`, `0x00BC0630`), tested on `+0x618`.
+    pub run: bool,
 }
 
 /// `0x00B7ADE0`: the per-frame fall `+0x8A8` (`DAT_0163CCE0` 0.01 m a
@@ -1075,6 +1048,9 @@ pub const JUMP_RISE: f32 = 0.03;
 pub const JUMP_RISE_FRAMES: f32 = 7.0;
 pub const JUMP_RISE_MIN_LEFT: f32 = 3.0;
 pub const AIR_SPEED: f32 = 0.12;
+/// Action 5 with the run button held (`0x00BBF670`): the steering's goal
+/// speed, twice the plain jump's.
+pub const RUN_JUMP_AIR_SPEED: f32 = 0.24;
 pub const AIR_EASE: f32 = 0.9;
 pub const AIR_EASE_REST: f32 = 0.93;
 pub const GROUND_FRICTION: f32 = 0.7;

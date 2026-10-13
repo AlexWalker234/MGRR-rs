@@ -96,6 +96,9 @@ pub struct Enemy {
     pub gut_taken: bool,
     /// Counted as a kill by the game work (`0x00AC8710` registers once).
     pub kill_counted: bool,
+    /// Its blended material copies once its mesh alpha drops
+    /// (`Brain::mesh_alpha`, `render::fade`).
+    pub fade: crate::render::fade::MeshFade,
 }
 
 /// A weapon held by an enemy.
@@ -355,6 +358,7 @@ impl Plugin for EnemyPlugin {
             .init_resource::<EnemyPresence>()
             .init_resource::<AttackCooldown>()
             .init_resource::<alert::AlertState>()
+            .init_resource::<crate::ui::radar_icons::RadarMarks>()
             .init_resource::<EnemyPacks>()
             .init_resource::<Waves>()
             .init_resource::<CorpsRequests>()
@@ -368,7 +372,7 @@ impl Plugin for EnemyPlugin {
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
-            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility, fade_enemies).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(
                 OnExit(AppState::InGame),
                 |mut s: ResMut<EnemyStats>, mut p: ResMut<EnemyPresence>, mut c: ResMut<AttackCooldown>, mut w: ResMut<Waves>, mut g: ResMut<gun::GunStats>| {
@@ -1087,6 +1091,7 @@ fn spawn_enemy(
             vis_state: vec![true; n],
             gut_taken: false,
             kill_counted: false,
+            fade: Default::default(),
         },
         brain,
         animator,
@@ -1141,7 +1146,7 @@ pub fn enemy_tick(
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     (mut gun_stats, mut item_drops, mut em_msgs): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>, ResMut<EnemyMessages>),
-    mut alert_state: ResMut<alert::AlertState>,
+    (mut alert_state, mut radar_marks): (ResMut<alert::AlertState>, ResMut<crate::ui::radar_icons::RadarMarks>),
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
@@ -1166,7 +1171,32 @@ pub fn enemy_tick(
                 _ => None,
             })
             .collect();
-        alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+        let commands = alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+        // The director's entries go to every soldier in the list (`0x00A87EA0`).
+        for cmd in commands {
+            for (_, en, mut b, ..) in &mut q {
+                if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
+                    // The global event bit (`DAT_01BEA060 & 0x2000000`) has no source here: clear.
+                    s.director_command(cmd, false);
+                }
+            }
+        }
+        // The radar's markers (`0x00C46690` walks the object list): every active, living enemy
+        // with its object id `+0x4B0` and caution level `+0x814` (soldiers).
+        radar_marks.0.clear();
+        let mut marks: Vec<(Entity, crate::ui::radar_icons::RadarMark)> = q
+            .iter()
+            .filter(|(_, en, b, ..)| en.active && b.alive())
+            .map(|(e, en, b, ..)| {
+                let (level, action) = match b {
+                    Brain::Soldier(s) => (s.caution_mgr.level as i32, s.action),
+                    _ => (-1, 0),
+                };
+                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level, set_type: en.info.set_type, action })
+            })
+            .collect();
+        marks.sort_by_key(|(e, _)| e.to_bits());
+        radar_marks.0.extend(marks.into_iter().map(|(_, m)| m));
     }
     let camera_yaw = game_cam.iter().next().map_or(0.0, |g| {
         let f = g.forward();
@@ -1245,7 +1275,7 @@ pub fn enemy_tick(
             }
         }
         let others: Vec<Vec3> = everyone.iter().filter(|o| o.0 != e).map(|o| o.1).collect();
-        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others };
+        let input = em0010::TickIn { target, other_attacking, global_cooldown: cooldown.0, world, time: dt * brain.time_scale(), comrades: &comrades, target_life: status.life, camera_yaw, others: &others, blade_mode: status.blade.is_some(), on_screen: cams.iter().next().is_some_and(|(g, proj)| on_screen(g, proj, pos)) };
         // The corps' messages (`0x00B403F0`: 1 notice, 2 battle).
         if brain.alive() && enemy.info.corps != usize::MAX {
             for &(_, msg, at) in inbox.iter().filter(|m| m.0 == enemy.info.corps) {
@@ -1419,6 +1449,9 @@ pub fn enemy_tick(
         }
         // The kill registration (vtable, `0x00AC8710`): the game work's
         // `+0x44` once per enemy.
+        if out.retreat {
+            work.retreat();
+        }
         if !brain.alive() && !enemy.kill_counted {
             enemy.kill_counted = true;
             work.kill();
@@ -1514,6 +1547,27 @@ fn pose_weapons(enemies: Query<(&Enemy, &Brain, &Animator, &Transform)>, mut wea
             let Some(b) = anim.bone_world(bone) else { continue };
             *wt = Transform::from_matrix(t.to_matrix() * b * pose);
         }
+    }
+}
+
+/// Fixed step: the enemies' mesh alpha on screen (`Brain::mesh_alpha`),
+/// also on their weapons.
+fn fade_enemies(
+    mut enemies: Query<(&mut Enemy, &Brain)>,
+    children: Query<&Children>,
+    mut draws: Query<&mut MeshMaterial3d<crate::render::material::D3dMaterial>>,
+    mut materials: ResMut<Assets<crate::render::material::D3dMaterial>>,
+) {
+    for (mut enemy, brain) in &mut enemies {
+        let alpha = brain.mesh_alpha();
+        if alpha >= 1.0 && !enemy.fade.active() {
+            continue;
+        }
+        let mut entities: Vec<Entity> = enemy.draws.iter().map(|d| d.0).collect();
+        for m in &enemy.weapons {
+            entities.extend(children.get(m.entity).into_iter().flatten().copied());
+        }
+        enemy.fade.apply(entities, alpha, &mut draws, &mut materials);
     }
 }
 

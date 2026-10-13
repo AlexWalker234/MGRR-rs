@@ -11,7 +11,7 @@
 //! UI point (1094, 144) of the radar camera (eye (0,0,10), target the origin,
 //! up +Y, `Hw::CameraProj` defaults of `0x00DA8390`: vertical FOV 0.87266463,
 //! near 0.1, far 10000, aspect = screen), moved 0.0001 farther along the
-//! normalised point. Scale 0.00015 x zoom (1.8 normally, 1.0 alerted).
+//! normalised point. Scale 0.00015 x zoom (`ZoomState`: 2.0 at the start, 1.0 while Raiden runs).
 //!
 //! *Inferred*: that the radar camera (cCameraGame + 0x1020, constructed by
 //! `0x00C12690`) keeps the `0x00DA8390` defaults (no other writer of its FOV /
@@ -29,8 +29,13 @@ use mgrr_render::ui::{UiBlend, UiDrawList, UiQuad, UiTexMode, UiTexture};
 pub const ANCHOR: [f32; 2] = [1094.0, 144.0];
 /// `Mask` (id 3): 180 x 180.
 const MASK_HALF: f32 = 90.0;
-/// `+0xAC` at rest (the alerted zoom 1.0 is not driven yet).
-pub const ZOOM: f32 = 1.8;
+/// `+0xAC` as the manager's ctor `0x00C54210` sets it, and while the player object exists but the
+/// run state never came (`0x00C46690` only ever raises it up to 1.8, so 2.0 holds).
+pub const ZOOM_START: f32 = 2.0;
+/// `+0xAC` after a run state ends: it rises by 0.1 a frame to this.
+pub const ZOOM_REST: f32 = 1.8;
+/// `+0xAC` floor while the run state holds (`+0xA8`).
+pub const ZOOM_RUN: f32 = 1.0;
 const SCALE: f32 = 0.000_15;
 const FOV_Y: f32 = 0.872_664_63;
 const NEAR: f32 = 0.1;
@@ -100,29 +105,7 @@ impl RadarMap {
     /// +0x40 / +0x48), `yaw` the map's yaw (`+0xB8`, or the game camera's heading while
     /// the rotate flag `+0xC0` holds), `zoom` `+0xAC`. Returns the triangles drawn.
     pub fn draw(&self, list: &mut UiDrawList, player: Vec3, yaw: f32, zoom: f32) -> usize {
-        let s = SCALE * zoom;
-        let (c, sn) = (yaw.cos(), yaw.sin());
-        // v * RotY(yaw) * BaseRot * Scale: BaseRot maps (x, y, z) to (z, x, y).
-        let lin = |v: Vec3| -> Vec3 {
-            let x1 = v.x * c + v.z * sn;
-            let z1 = -v.x * sn + v.z * c;
-            Vec3::new(z1, x1, v.y) * s
-        };
-        // The UI point's near-plane point of the radar camera (`0x00D9FAB0`).
-        let aspect = UI_W / UI_H;
-        let th = (FOV_Y * 0.5).tan();
-        let nx = 2.0 * ANCHOR[0] / UI_W - 1.0;
-        let ny = 1.0 - 2.0 * ANCHOR[1] / UI_H;
-        let p = Vec3::new(nx * NEAR * aspect * th, ny * NEAR * th, EYE_Z - NEAR);
-        let t = lin(Vec3::new(-player.x, 0.0, -player.z)) + p + p.normalize() * -0.000_1;
-        let cot = 1.0 / th;
-        let project = |i: u32| -> [f32; 2] {
-            let v = lin(Vec3::from(self.verts[i as usize])) + t;
-            let zc = EYE_Z - v.z; // distance in front of the eye
-            let ndc_x = v.x * cot / aspect / zc;
-            let ndc_y = v.y * cot / zc;
-            [(ndc_x + 1.0) * 0.5 * UI_W, (1.0 - ndc_y) * 0.5 * UI_H]
-        };
+        let pr = Projector::new(player, yaw, zoom);
         let mut order: Vec<usize> = (0..self.tris.len()).collect();
         let height = |k: usize| self.tris[k].iter().map(|&i| self.verts[i as usize][1]).fold(f32::MAX, f32::min);
         order.sort_by(|&a, &b| height(a).total_cmp(&height(b)));
@@ -133,7 +116,7 @@ impl RadarMap {
             let poly: Vec<[f32; 8]> = tri
                 .iter()
                 .map(|&i| {
-                    let (p, c, uv) = (project(i), self.colors[i as usize], self.uvs[i as usize]);
+                    let (p, c, uv) = (pr.screen(Vec3::from(self.verts[i as usize])).unwrap_or([0.0; 2]), self.colors[i as usize], self.uvs[i as usize]);
                     [p[0], p[1], c[0], c[1], c[2], c[3], uv[0], uv[1]]
                 })
                 .collect();
@@ -152,6 +135,106 @@ impl RadarMap {
 
 const UI_W: f32 = 1280.0;
 const UI_H: f32 = 720.0;
+
+/// `0x00C2FD40` matrix plus the radar camera's projection (`0x00D9FA80`): world point to the
+/// 1280x720 UI space. Shared by the map vertices and the enemy markers (`radar_icons.rs`).
+pub struct Projector {
+    yaw_cs: (f32, f32),
+    s: f32,
+    t: Vec3,
+    cot: f32,
+    aspect: f32,
+}
+
+impl Projector {
+    pub fn new(player: Vec3, yaw: f32, zoom: f32) -> Projector {
+        let mut pr = Projector { yaw_cs: (yaw.cos(), yaw.sin()), s: SCALE * zoom, t: Vec3::ZERO, cot: 0.0, aspect: UI_W / UI_H };
+        let th = (FOV_Y * 0.5).tan();
+        // The UI point's near-plane point of the radar camera (`0x00D9FAB0`).
+        let nx = 2.0 * ANCHOR[0] / UI_W - 1.0;
+        let ny = 1.0 - 2.0 * ANCHOR[1] / UI_H;
+        let p = Vec3::new(nx * NEAR * pr.aspect * th, ny * NEAR * th, EYE_Z - NEAR);
+        pr.t = pr.lin(Vec3::new(-player.x, 0.0, -player.z)) + p + p.normalize() * -0.000_1;
+        pr.cot = 1.0 / th;
+        pr
+    }
+
+    /// v * RotY(yaw) * BaseRot * Scale: BaseRot maps (x, y, z) to (z, x, y).
+    fn lin(&self, v: Vec3) -> Vec3 {
+        let (c, sn) = self.yaw_cs;
+        let x1 = v.x * c + v.z * sn;
+        let z1 = -v.x * sn + v.z * c;
+        Vec3::new(z1, x1, v.y) * self.s
+    }
+
+    /// The UI point of a world position; `None` behind the camera.
+    pub fn screen(&self, world: Vec3) -> Option<[f32; 2]> {
+        let v = self.lin(world) + self.t;
+        let zc = EYE_Z - v.z; // distance in front of the eye
+        if zc <= 0.0 {
+            return None;
+        }
+        let ndc_x = v.x * self.cot / self.aspect / zc;
+        let ndc_y = v.y * self.cot / zc;
+        Some([(ndc_x + 1.0) * 0.5 * UI_W, (1.0 - ndc_y) * 0.5 * UI_H])
+    }
+}
+
+/// Original: 0x00C46690 (zoom part). The manager's zoom `+0xAC` with its run counter `+0xA4`, flag `+0xA8` and the
+/// "triggered last frame" latch `+0xBC` (`0x00C46690`).
+///
+/// The trigger is about Raiden (`DAT_01DC14C8`, `Pl0000`), not the alert level: his vtable
+/// `+0x330` (action `0x47`, free run), `+0x334` (action `0x7A`) and `+0x364` (a stub, 0), or,
+/// when the latch is set, `+0x2664` (set by the jump `4` / fall `0xB` executes) and `+0x350`
+/// (action `0x5E` with step < 4).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ZoomState {
+    pub zoom: f32,
+    counter: i32,
+    run: bool,
+    latch: bool,
+}
+
+impl Default for ZoomState {
+    fn default() -> Self {
+        ZoomState { zoom: ZOOM_START, counter: 0, run: false, latch: false }
+    }
+}
+
+impl ZoomState {
+    /// One frame. `lead`: `+0x330 || +0x334 || +0x364`; `sustain`: `+0x2664 || +0x350`.
+    pub fn step(&mut self, player: bool, lead: bool, sustain: bool) {
+        if !player {
+            self.zoom = ZOOM_START;
+            return;
+        }
+        if lead || (sustain && self.latch) {
+            self.counter += 1;
+            if self.counter > 30 {
+                self.run = true;
+            }
+            self.latch = true;
+        } else if !self.latch {
+            if self.counter > 29 {
+                self.counter = 30;
+            }
+            self.counter -= 1;
+            if self.counter < 0 {
+                self.run = false;
+                self.counter = 0;
+            }
+        } else {
+            self.latch = false;
+        }
+        if self.run {
+            if self.zoom > ZOOM_RUN {
+                self.zoom = (self.zoom - 0.1).max(ZOOM_RUN);
+            }
+        } else if self.zoom < ZOOM_REST {
+            self.zoom = (self.zoom + 0.1).min(ZOOM_REST);
+        }
+    }
+}
 
 /// Sutherland-Hodgman clip of a polygon (x, y, rgba, uv) against `[x0, y0, x1, y1]`.
 fn clip_rect(mut poly: Vec<[f32; 8]>, r: [f32; 4]) -> Vec<[f32; 8]> {
@@ -195,6 +278,37 @@ fn clip_rect(mut poly: Vec<[f32; 8]>, r: [f32; 4]) -> Vec<[f32; 8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zoom_follows_the_run_state() {
+        let mut z = ZoomState::default();
+        assert_eq!(z.zoom, 2.0);
+        // At rest the zoom stays 2.0 (it only ever rises to 1.8).
+        for _ in 0..10 {
+            z.step(true, false, false);
+        }
+        assert_eq!(z.zoom, 2.0);
+        // 30 frames of running change nothing yet; the 31st sets the flag.
+        for _ in 0..30 {
+            z.step(true, true, false);
+        }
+        assert_eq!(z.zoom, 2.0);
+        z.step(true, true, false);
+        assert!((z.zoom - 1.9).abs() < 1e-6);
+        for _ in 0..20 {
+            z.step(true, true, false);
+        }
+        assert_eq!(z.zoom, 1.0);
+        // Released: the first frame only clears the latch, then 31 frames of counting down.
+        for _ in 0..40 {
+            z.step(true, false, false);
+        }
+        assert!(z.zoom > 1.0 && z.zoom <= 1.8);
+        for _ in 0..20 {
+            z.step(true, false, false);
+        }
+        assert_eq!(z.zoom, 1.8);
+    }
 
     #[test]
     #[ignore]

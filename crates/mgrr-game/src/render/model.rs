@@ -14,7 +14,7 @@
 //! (index = bone count) whose matrix is the object's transform.
 
 use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, MaterialLight, Pass, SceneConstants, Translated};
-use super::material::{approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
+use super::material::{add_deduplicated, approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
 use super::texture::TextureCache;
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
@@ -393,7 +393,7 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
             Some(t) => upload_shadow_materials(up, wmb, i, sets, t, &mat),
             None => [None, None],
         };
-        model.shadow_materials.push(twins.map(|m| m.map(|m| up.materials.add(m))));
+        model.shadow_materials.push(twins.map(|m| m.map(|m| add_deduplicated(up.materials, m))));
         if verbose {
             info!(
                 "{name} material {i}: {} {} slots {:x?} state {:?} params {:?}",
@@ -404,7 +404,7 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
                 info.parameters
             );
         }
-        model.materials.push(up.materials.add(mat));
+        model.materials.push(add_deduplicated(up.materials, mat));
         model.material_info.push(info);
     }
     let d3d = up.d3d.is_some();
@@ -412,7 +412,7 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
         let Some(mesh) = batch_mesh(wmb, &d, skin, d3d) else { continue };
         let skin_bounds = mesh.skinned_mesh_bounds().is_some();
         model.draws.push(ModelDraw {
-            mesh: up.meshes.add(mesh),
+            mesh: add_mesh_deduplicated(up.meshes, mesh),
             material: d.material,
             skinned: skin && d.bone_set.is_some(),
             skin_bounds,
@@ -424,6 +424,57 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
         });
     }
     model
+}
+
+static MESH_DEDUP: std::sync::Mutex<Option<std::collections::HashMap<u64, Vec<AssetId<Mesh>>>>> = std::sync::Mutex::new(None);
+
+/// All attribute data of a mesh, attribute after attribute.
+fn mesh_bytes(m: &Mesh) -> Vec<u8> {
+    let mut v = Vec::new();
+    for (k, vals) in m.attributes() {
+        v.extend_from_slice(&k.name.as_bytes());
+        v.extend_from_slice(vals.get_bytes());
+    }
+    v
+}
+
+fn mesh_bytes_eq(a: &Mesh, b: &Mesh) -> bool {
+    a.count_vertices() == b.count_vertices()
+        && a.attributes().map(|(k, _)| k.id).eq(b.attributes().map(|(k, _)| k.id))
+        && mesh_bytes(a) == mesh_bytes(b)
+        && a.indices().map(|i| i.iter().collect::<Vec<_>>()) == b.indices().map(|i| i.iter().collect::<Vec<_>>())
+        && a.skinned_mesh_bounds().is_some() == b.skinned_mesh_bounds().is_some()
+}
+
+/// `meshes.add(mesh)`, or the live asset with identical vertex / index data.
+///
+/// DEVIATION (performance only): the game uploads every batch's vertex buffer
+/// once per model instance; twins here share one asset so they batch into one
+/// instanced draw (far fewer batch sets and preprocess bind groups per view).
+/// The image is the same. `MGRR_NO_MESH_DEDUP=1` = one asset per mesh again.
+pub fn add_mesh_deduplicated(meshes: &mut Assets<Mesh>, mesh: Mesh) -> Handle<Mesh> {
+    use std::hash::{Hash, Hasher};
+    if std::env::var_os("MGRR_NO_MESH_DEDUP").is_some() {
+        return meshes.add(mesh);
+    }
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    mesh_bytes(&mesh).hash(&mut h);
+    if let Some(i) = mesh.indices() {
+        i.len().hash(&mut h);
+        i.iter().for_each(|x| x.hash(&mut h));
+    }
+    mesh.skinned_mesh_bounds().is_some().hash(&mut h);
+    let key = h.finish();
+    let mut guard = MESH_DEDUP.lock().unwrap_or_else(|e| e.into_inner());
+    let bucket = guard.get_or_insert_with(Default::default).entry(key).or_default();
+    bucket.retain(|id| meshes.contains(*id));
+    let same = bucket.iter().copied().find(|id| meshes.get(*id).is_some_and(|m| mesh_bytes_eq(m, &mesh)));
+    if let Some(h) = same.and_then(|id| meshes.get_strong_handle(id)) {
+        return h;
+    }
+    let h = meshes.add(mesh);
+    bucket.push(h.id());
+    h
 }
 
 /// Inverse bind matrices for a skinned model: translate(-bind_world) per bone

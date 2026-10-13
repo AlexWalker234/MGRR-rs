@@ -69,7 +69,7 @@ impl Controller {
         }
         // Under 30 % the first time (`0x00B7CC20`, latch `+0x3924`): the
         // same hit stop.
-        if self.hp * 10 < MAX_HP * 3 {
+        if (super::super::vitals::Life { current: self.hp, base_max: MAX_HP, per_item: 0, items: None, prologue: true }).below_third() {
             if !self.damage.low_life {
                 self.damage.low_life = true;
                 self.slow.hit_stop(dmg::LOW_LIFE_STOP.0, dmg::LOW_LIFE_STOP.1);

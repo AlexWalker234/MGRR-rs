@@ -128,7 +128,7 @@ pub fn run() -> Result<()> {
     // `MGRR_RENDER_DIAG=1`: per-pass CPU / GPU times in the log (profiling).
     if std::env::var_os("MGRR_RENDER_DIAG").is_some() {
         app.add_plugins((bevy::render::diagnostic::RenderDiagnosticsPlugin, bevy::diagnostic::LogDiagnosticsPlugin::default()));
-        app.add_systems(Update, |meshes: Query<(&InheritedVisibility, &ViewVisibility, Has<bevy::camera::visibility::NoFrustumCulling>, Has<bevy::camera::visibility::DynamicSkinnedMeshBounds>), With<Mesh3d>>, time: Res<Time>, mut next: Local<f32>| {
+        app.add_systems(Update, |meshes: Query<(&InheritedVisibility, &ViewVisibility, Has<bevy::camera::visibility::NoFrustumCulling>, Has<bevy::camera::visibility::DynamicSkinnedMeshBounds>), With<Mesh3d>>, pairs: Query<(&Mesh3d, &MeshMaterial3d<render::material::D3dMaterial>, &ViewVisibility)>, assets: Res<Assets<render::material::D3dMaterial>>, time: Res<Time>, mut next: Local<f32>| {
             *next -= time.delta_secs();
             if *next <= 0.0 {
                 *next = 5.0;
@@ -138,6 +138,11 @@ pub fn run() -> Result<()> {
                 let nocull = meshes.iter().filter(|m| m.2).count();
                 let dynamic = meshes.iter().filter(|m| m.3).count();
                 let dynamic_seen = meshes.iter().filter(|m| m.3 && m.1.get()).count();
+                let mats: std::collections::HashSet<_> = pairs.iter().map(|p| p.1 .0.id()).collect();
+                let mesh_ids: std::collections::HashSet<_> = pairs.iter().map(|p| p.0 .0.id()).collect();
+                let twins: std::collections::HashSet<_> = pairs.iter().map(|p| (p.0 .0.id(), p.1 .0.id())).collect();
+                let seen_mats: std::collections::HashSet<_> = pairs.iter().filter(|p| p.2.get()).map(|p| p.1 .0.id()).collect();
+                log::info!("render diag: {} D3dMaterial draws, {} distinct materials ({} seen), {} distinct mesh+material, {} distinct meshes, {} material assets", pairs.iter().count(), mats.len(), seen_mats.len(), twins.len(), mesh_ids.len(), assets.len());
                 log::info!("render diag: {total} Mesh3d, {inherited} inherited-visible, {seen} seen by a view, {nocull} NoFrustumCulling, {dynamic} skin-bounds draws ({dynamic_seen} seen)");
             }
         });

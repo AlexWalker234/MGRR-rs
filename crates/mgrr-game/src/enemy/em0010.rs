@@ -67,6 +67,10 @@ mod cuts;
 mod damage;
 mod reactions;
 mod limbless;
+mod knockback;
+mod hang;
+mod director;
+mod post;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
@@ -215,6 +219,20 @@ pub mod action {
     pub const LEGLESS_DEATH: u32 = 0x60008;
     pub const LEGLESS_TURN_NEG: u32 = 0x60009;
     pub const LEGLESS_TURN_POS: u32 = 0x6000A;
+    /// The legless knock-backs (`knockback.rs`): knock-down `0x00B49AA0`,
+    /// launch `0x00B49D70`, dead launch `0x00B49F30`, `0x00B4A050`,
+    /// `0x00B4A160`, landing `0x00B4A1B0`, recovery `0x00B32700`, stun
+    /// `0x00B4A2E0`.
+    pub const LEGLESS_KNOCK: u32 = 0x6000B;
+    pub const LEGLESS_LAUNCH: u32 = 0x6000C;
+    pub const LEGLESS_DEAD_LAUNCH: u32 = 0x6000D;
+    pub const LEGLESS_DEAD_AIR: u32 = 0x6000E;
+    pub const LEGLESS_DEAD_FALL: u32 = 0x6000F;
+    pub const LEGLESS_LANDING: u32 = 0x60010;
+    pub const LEGLESS_RECOVER: u32 = 0x60011;
+    pub const LEGLESS_STUN: u32 = 0x60012;
+    /// The give-up fade-out (`0x00B2F940`).
+    pub const GIVE_UP: u32 = 0xB000A;
     /// Armless (`+0x1744` = 2): wait `0x00B4A6A0`, crawl `0x00B388D0`, blade
     /// `0x00B2C280`, rifle aim `0x00B4A920`, rifle wait `0x00B2C370`, step
     /// back `0x00B2C460`, fire `0x00B4AC10`, unarmed strike `0x00B2C550`.
@@ -226,6 +244,23 @@ pub mod action {
     pub const ARMLESS_BACK: u32 = 0x50005;
     pub const ARMLESS_FIRE: u32 = 0x50006;
     pub const ARMLESS_STRIKE: u32 = 0x50007;
+    /// The calm-down returns the drop callbacks request (`0x00B490E0` /
+    /// `0x00B491F0`; `em0010/post.rs`): draw the weapon `0x00B452E0` (`0x23`
+    /// is the gun soldiers' variant), sheathe `0x00B45640`, hold after losing
+    /// the target `0x00B45960`, walk toward the last point `0x00B45B20`, walk
+    /// back to the post `0x00B41CB0`, give up and fade out `0x00B2F940`, the
+    /// area-linked hold `0x00B4CE20` and its walk `0x00B4CF00`.
+    pub const DRAW: u32 = 0x1F;
+    pub const DRAW_GUN: u32 = 0x23;
+    pub const SHEATHE: u32 = 0x20;
+    pub const HOLD_LOST: u32 = 0x21;
+    pub const HUNT: u32 = 0x22;
+    pub const WALK_POST: u32 = 7;
+    /// Follow a path (`0x00B2FEC0`; the director's gate refuses it): no
+    /// R-00 soldier of the port enters it.
+    pub const FOLLOW_PATH: u32 = 0x100005;
+    pub const AREA_HOLD: u32 = 0xC0007;
+    pub const AREA_WALK: u32 = 0xC0008;
     /// Ours: cut apart in Blade Mode (the exe hands the body to its cut
     /// objects; the soldier is gone).
     pub const CUT: u32 = 0xFFFF_0001;
@@ -396,11 +431,18 @@ pub struct TickIn<'a> {
     pub camera_yaw: f32,
     /// The other live enemies' feet (the line-of-fire check).
     pub others: &'a [Vec3],
+    /// Raiden is busy (`0x00AC82F0`; *inferred*: in Blade Mode).
+    pub blade_mode: bool,
+    /// The soldier's root is on screen (`0x00B2E440`, `enemy::on_screen`).
+    pub on_screen: bool,
 }
 
 /// What a tick produced.
 #[derive(Default)]
 pub struct TickOut {
+    /// A soldier gave up this tick: the game work's counter `+0x84` is
+    /// bumped (vtable `+0x4C` `0x00C1B780` through `0x00AC48E0`).
+    pub retreat: bool,
     /// (offset into the tick 0..1, event).
     pub sounds: Vec<(f32, String)>,
     /// Seconds for the shared attack cooldown (`0x00C27260`), if armed.
@@ -510,6 +552,9 @@ pub struct Soldier {
     pub severed: Vec<&'static str>,
     /// `+0xDC8`: the last cut kind (`enemy::cutinfo`).
     pub cut_kind: u32,
+    /// `+0xDCC`: the kind under a Zandatsu kind `0x10` (`PieceEval::sub`);
+    /// read by `datsu_followup` (`0x00B3B110`).
+    pub cut_sub: u32,
     /// `+0xDC8`.. the soldier's box states after its cuts (`None` until
     /// the first cut).
     pub boxes: Option<crate::enemy::cutinfo::BoxStates>,
@@ -584,6 +629,49 @@ pub struct Soldier {
     line_blocked: bool,
     /// The limbless mode (`limbless.rs`).
     pub limb: limbless::LimbState,
+    /// `+0xFA4`: the weapon is sheathed (1 after the sheathe action
+    /// `0x00B45640`, 0 from the start and after the draw `0x00B452E0`);
+    /// `SetWait` then stays in the plain wait and the level-4 entry
+    /// (`0x00B48F90`) draws.
+    pub sheathed: bool,
+    /// `SetType` (`+0x4A0`); 8 is `+0x19B8` (never cut into body pieces).
+    pub set_type: i32,
+    /// The post: `+0x1750` (the set position, `Em0010_startup`) and the
+    /// heading it turns to there (*inferred* the set rotation: the
+    /// writer of `+0x1774` was not found).
+    pub post: Vec3,
+    pub post_yaw: f32,
+    /// `+0x16C0`: the point the walks head for.
+    pub walk_to: Vec3,
+    /// The area link's point (`0x00A8D790` after `0x00A8D710(+0x40)` at the
+    /// level-4 entry of `SetFlag` 0x8000 soldiers; *inferred*: where the
+    /// soldier stood when it found the target).
+    area_point: Option<Vec3>,
+    /// `+0xF68` / `+0xF6C` / `+0xF70` (`0x00B46290`): frames to the blade
+    /// cue and whether it draws (true) or sheathes (false) the blade.
+    blade_cue: Option<(f32, bool)>,
+    /// `+0x824` / `+0x828` (the enemy-state mark the HUD reads,
+    /// `0x00CD4720`): -1 consumed, 0 none; the drop to level 1 clears it.
+    pub mark: i16,
+    pub mark_frames: f32,
+    /// `+0xBD0`: the notice timer of the give-up test (`0x00B34F30`).
+    notice_time: f32,
+    /// The mesh alpha (`0x00AC8F80`), faded by `0xB000A`; drawn through
+    /// `Brain::mesh_alpha` (`render::fade`).
+    pub alpha: f32,
+    /// The launches' hang time at the top (`hang.rs`).
+    hang: hang::Hang,
+    /// The give-up was asked this tick (`0x00AC48E0` precedes `0xB000A`).
+    retreat_pending: bool,
+    /// `+0x15C4` / `+0x15C8` / `+0x15CC`: the stun hit count, its 180-frame
+    /// window and the stun effect (200 / 201).
+    stun_hits: i32,
+    stun_window: f32,
+    stun_effect: u32,
+    /// `+0x13A4`: the dead launch falls at -0.3 (cleared by the intake).
+    dead_launch: bool,
+    /// Raiden is busy (`0x00AC82F0`, *inferred*: in Blade Mode), from the tick.
+    busy: bool,
 }
 
 /// The step a dying soldier's reaction holds at (`+0x61C` + 1 in the exe).
