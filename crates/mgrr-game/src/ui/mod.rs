@@ -539,7 +539,15 @@ fn update_chain(mut ui: ResMut<UiState>, work: Option<Res<crate::gamework::GameW
     let ui = &mut *ui;
     let Some(w) = work else { return };
     let Some(c) = ui.chain.as_mut() else { return };
-    if let Err(e) = c.update(&ui.lib, w.chain(), [w.hits, w.parts, w.kills]) {
+    // Dev: `MGRR_CHAIN_TEST=hits,parts,kills` shows the combat log with those counts.
+    let (running, counts) = match std::env::var("MGRR_CHAIN_TEST").ok().and_then(|t| {
+        let v: Vec<i32> = t.split(',').filter_map(|x| x.parse().ok()).collect();
+        (v.len() == 3).then(|| [v[0], v[1], v[2]])
+    }) {
+        Some(c) => (true, c),
+        None => (w.chain(), [w.hits, w.parts, w.kills]),
+    };
+    if let Err(e) = c.update(&ui.lib, running, counts) {
         warn!("combat log: {e:#}");
         ui.chain = None;
     }

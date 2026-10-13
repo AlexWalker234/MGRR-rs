@@ -243,7 +243,16 @@ impl<'a> Builder<'a> {
 
     /// 3-grid (caps left/right) or 9-grid (caps on all sides): caps keep
     /// their texel size under the node's scale, the middle stretches.
-    fn grid(&mut self, package: &str, node: &UidNode, e: &NodeEval, g: &UidGrid, nine: bool, strip: Option<&StripState>) {
+    ///
+    /// Original: 0x00CFB8E0 (3-grid draw). It always builds its primitive
+    /// with draw mode 0 (`uibaseshader`) and never reads the node's
+    /// extension: the 0501 dispatcher `0x00D29DF0` only handles images
+    /// (`0x00CE8F90`) and text (`0x00D20740`, `0x00CE93D0`, `0x00CE97D0`).
+    /// So a grid under `cUIEx0501` is drawn whole, without the scanline
+    /// grid shader or the strip rows (the panels read opaque).
+    /// (The 9-grid draw is taken to match: inferred, same dispatcher.)
+    fn grid(&mut self, package: &str, node: &UidNode, e: &NodeEval, g: &UidGrid, nine: bool, _strip: Option<&StripState>) {
+        let strip: Option<&StripState> = None;
         let Some(en) = self.lib.uv_entry(package, g.uv) else {
             self.misses += 1;
             return;

@@ -176,6 +176,10 @@ pub enum Stage {
     PartQte,
     Qte1,
     ToRoof,
+    /// Between the phases: `btl_ray01_end` .. `waterway_end`, run by the
+    /// phase's triggers (`pa15.trg` #35 on); RAY's director waits for the
+    /// roof's sub-phase.
+    Walk,
     Roof,
     ArmQte,
     /// The tower after the left-arm QTE (`tower.rs`).
@@ -570,7 +574,7 @@ fn mash(qte: &mut Qte, pressed: bool, dt: f32) {
 pub fn boss_tick(
     mut battle: ResMut<BossBattle>,
     (mut gauge, mut event_cam): (ResMut<BossGauge>, ResMut<EventCamera>),
-    (clock, cli, vfs, stage, input, time): (Res<GameClock>, Res<crate::cli::Cli>, Res<GameVfs>, Option<Res<crate::stage::StageInfo>>, Res<crate::input::PlayerInput>, Res<crate::blade::TimeScale>),
+    (clock, cli, vfs, stage, input, time, radio): (Res<GameClock>, Res<crate::cli::Cli>, Res<GameVfs>, Option<Res<crate::stage::StageInfo>>, Res<crate::input::PlayerInput>, Res<crate::blade::TimeScale>, Res<crate::radio::Radio>),
     world: Option<Res<CollisionWorld>>,
     mut player: Query<(&mut Controller, &mut Transform, &crate::anim::Animator), With<Player>>,
     mut enemies: Query<(Entity, &mut Enemy, &mut Brain, &mut Transform, &mut Visibility), Without<Player>>,
@@ -1305,7 +1309,7 @@ pub fn boss_tick(
                                     }
                                 }
                                 // The arm cut in slow motion (`TimeManager_setGroupScale(0, 0.0421)`).
-                                "90c6" => ctl.slow.start(11.0 / 0.0421, 0.0421, 0.0421, false, 1.0),
+                                "90c6" => ctl.slow.start_scripted(11.0 / 0.0421, 0.0421),
                                 "90c7" => {
                                     ctl.slow.end();
                                 }
@@ -1359,9 +1363,22 @@ pub fn boss_tick(
             let cs = cutscenes.as_deref_mut().unwrap();
             b.fade = 0.0;
             if cs.has_finished(0xCF01) || (b.time > 30.0 && !cs.busy()) {
+                // The trigger list goes on by itself: `btl_ray01_end`
+                // (#35, once the result screen ended), the city, the
+                // waterway; Raiden plays on from where the event left him.
+                info!("RAY: the first body is down; the phase goes on through the city");
+                b.stage = Stage::Walk;
+                b.time = 0.0;
+            }
+        }
+        Stage::Walk => {
+            // `btl_ray02_1_start` (`pa15.trg` #500, reached from
+            // `waterway_end`): the roof's rooms, RAY's second body on its
+            // lane. The trigger's own RoomEvent 0x100 (#502) plays the
+            // entrance.
+            if radio.triggers.as_ref().is_some_and(|t| t.subphase().starts_with("btl_ray02")) {
                 let start = stage.as_ref().and_then(|s| s.desc.subphase_starts.iter().find(|(n, _)| n == ROOF_SUBPHASE).map(|(_, p)| *p));
                 to_roof(b, &mut ctl, &mut ptf, &mut enemies, start, world, &mut queue, now);
-                cs.request(0x100);
             }
         }
         Stage::ToRoof => {
