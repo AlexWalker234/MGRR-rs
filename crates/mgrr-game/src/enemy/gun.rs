@@ -210,7 +210,7 @@ pub fn fly(
     time: Res<crate::blade::TimeScale>,
     world: Option<Res<crate::collision::CollisionWorld>>,
     mut shots: Query<(Entity, &mut Projectile)>,
-    mut player: Query<&mut Controller, With<Player>>,
+    mut player: Query<(&mut Controller, Option<&crate::anim::Animator>, &Transform), With<Player>>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
     packs: Option<Res<super::EnemyPacks>>,
     mut queue: ResMut<SoundQueue>,
@@ -222,7 +222,13 @@ pub fn fly(
     let world = world.as_deref().unwrap_or(&empty);
     let k = time.world;
     let now = clock.seconds();
-    let mut ctl = player.single_mut().ok();
+    let (mut ctl, bone0) = match player.single_mut() {
+        Ok((c, anim, tf)) => {
+            let b0 = anim.and_then(|a| a.bone_world(0)).map(|b| tf.to_matrix() * b);
+            (Some(c), b0)
+        }
+        Err(_) => (None, None),
+    };
     if let Some(fx) = fx.as_mut() {
         fx.tracers.clear();
     }
@@ -237,7 +243,22 @@ pub fn fly(
         }
         // Raiden's capsule.
         let mut hit_player = None;
-        if let Some(c) = ctl.as_deref() {
+        // The slash deflect window (`0x00BC44D0`): set 3, the "MISSILE_"
+        // capsule on bone 0 (`attack_collision::MISSILE_DEFENSE`, 1.9 m, r
+        // 0.9), gathers the round while open; without a posed bone 0 the
+        // body capsule stands in.
+        let mut window_hit = false;
+        if let (Some(c), Some(b0), ShotKind::Rifle) = (ctl.as_deref(), bone0, p.kind) {
+            if c.cut_deflect_open() {
+                let (q0, q1, r) = crate::player::attack_collision::MISSILE_DEFENSE.capsule(b0);
+                let rad = r + 0.05;
+                if crate::combat::segment_distance2(a, b, q0, q1) <= rad * rad {
+                    window_hit = true;
+                    hit_player = Some(closest_on_segment(a, b, (q0 + q1) * 0.5));
+                }
+            }
+        }
+        if let (Some(c), false) = (ctl.as_deref(), window_hit) {
             let base = c.body.pos;
             let r = crate::player::physics::RADIUS;
             let (q0, q1) = (base + Vec3::Y * r, base + Vec3::Y * (crate::player::physics::HEIGHT - r));
@@ -274,7 +295,7 @@ pub fn fly(
                 let c = ctl.as_deref_mut().expect("player hit without a player");
                 // The Blade Mode slash's window (`0x00BC44D0`): the round
                 // is answered with `0x2000` (deflected).
-                if (deflects(c.act) || c.cut_deflect_open()) && p.kind == ShotKind::Rifle {
+                if (deflects(c.act) || window_hit || (bone0.is_none() && c.cut_deflect_open())) && p.kind == ShotKind::Rifle {
                     // Deflected by the blade: sparks and the guard sound.
                     stats.deflected += 1;
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);
