@@ -2380,8 +2380,8 @@
 0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D2B00	documented	Engine: Math and containers
-0x009D2F00	documented	Engine: Math and containers
-0x009D3240	documented	Engine: Math and containers
+0x009D2F00	translated	Engine: Math and containers
+0x009D3240	translated	Engine: Math and containers
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D4750	documented	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
@@ -2826,6 +2826,7 @@
 0x00A2DEE0	translated	
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2F510	translated	Engine: filter exposure luminance pass (filter03 into the 8x8 ring)
 0x00A30560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30620	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -7901,6 +7902,7 @@
 0x00E086A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E08740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E087F0	documented	Raiden
+0x00E13A40	translated	Engine: Math and containers
 0x00E14350	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E144A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E14500	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
@@ -8569,11 +8571,11 @@
 0x00EAB330	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAB5E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAC200	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAC880	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAC880	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EACE00	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EACEB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EADF00	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAE710	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAE710	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF160	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
@@ -8597,7 +8599,7 @@
 0x00EB4040	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB4300	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB4340	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
-0x00EB4790	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB4790	translated	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB50C0	translated	
 0x00EB5760	partial	
 0x00EB5C50	partial	
@@ -9134,6 +9136,9 @@
 0x00FC8290	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FC85A0	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCCB80	documented	Engine: camera constant tables (functions.md engine pass)
+0x00FCDF50	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCDFC0	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCE0E0	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
 0x00FCEC10	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCEC30	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCEC50	replaced	port renderer (wgpu) (functions.md engine pass)

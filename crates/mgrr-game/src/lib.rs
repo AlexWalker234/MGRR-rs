@@ -188,6 +188,12 @@ fn boot(world: &mut World) {
                         }
                         Err(e) => warn!("filter00.pso not translated: {e:#}"),
                     }
+                    match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| render::filter::build_luma_shader(&s, &mut shaders)) {
+                        Ok(h) => {
+                            world.insert_resource(render::filter::LumaShader(h));
+                        }
+                        Err(e) => warn!("filter03.pso not translated: {e:#}"),
+                    }
                     match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| screen::blur::build_blur_shader(&s, &mut shaders)) {
                         Ok(h) => {
                             world.insert_resource(screen::blur::BlurShader(h));

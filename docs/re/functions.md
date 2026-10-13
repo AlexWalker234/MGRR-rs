@@ -1347,7 +1347,7 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
 | `0x00A3AB10` | final composite | replaced | |
-| `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets; kido passes) | not started | |
+| `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets); `0x00EBBFD0` ends with the `FilterScrShot` / `4` / `2` draws (`0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` set their samplers and `g_add_alpha`, `g_color_saido`, `g_tone_st`, `g_tone_ed`; shaders loaded by `0x00FD0740` / `0x00FD0B00` / `0x00FD0830`), not exposure | not started | |
 | `0x00EB0A90` | glare blur / accumulate step | not started | |
 | `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | not started | |
 | `0x00A476E0` | GAD `<Filter>` reader (`kido_*`, `glare*`) | partial | colour, saido, add colour, tone curve, `hdr_range`, `glareRange` used; `kido_*` read, unused |
@@ -3803,11 +3803,12 @@ two reference counts, `+0x48` frames idle, `+0x4C` state, `+0x50` wait frames, `
 | `0x00EB0210` | per frame with the event graphic mode (`0x00E6B900` = 3): DOF step and choice | |
 | `0x00EB0450` | clear `+0x2AC` | |
 | `0x00EAC200` | filter Work lerp `a + (b − a) t`: the byte pairs (count `+0x10`, warning when the counts differ), floats `+0x30..+0x7C` and `+0x90..+0x9C`, 16 records of 0x80 bytes from `+0xA0` (10 floats each), `+0x8A0..+0x8C0` | used by `0x00EB5760` |
-| `0x00EAC880` | tone-curve texture: 256 values clamped to 0..1 → grey RGBA8 (×255, alpha 255), written into the other of two textures (`+0x20` flips) | |
+| `0x00EAC880` | tone-curve texture (this = `*(mgr+0x60)`, arg the `float[256]`): each value clamped to 0..1, round(v × 255.0) into B, G, R, alpha 255, written into the other of two textures (`+0x20` flips) | `ToneCurve::lut` |
 | `0x00EACE00` | eye adaptation: `+0x4438 += (target − it) × +0x2E78` (`kido_spd`), clamped to [`+0x2E6C`, `+0x2E70`] (`kido_min` / `kido_max`); `0x00EB50C0` adds `−(lum − kido_base) × saido_range × kido_range` to `g_Saido` | `render::exposure` |
 | `0x00EACEB0` | reset 16 colour multipliers `+0x480..` to 1 (under the lock `+0x590`) | |
 | `0x00EADF00` | screen-quad matrices: scale by the target / screen size, flip y, half-texel offset when asked | D3DX |
-| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): read the 1-pixel luminance target (`0x00F97440`), luma = (0.114478 B + 0.298912 R + 0.586611 G) × `DAT_018D5DF4` (no store to it found: runtime, via a pointer), feed the eye adaptation; `DAT_01EDD5F0` = 1 | |
+| `0x00EAE710` | per frame (with `DAT_01EDAB78` and not `DAT_01BEA080 & 0x2000`): lock the previous luminance ring slot (`0x01BE0718 + 0x4C·((DAT_01EDAB9C − 1) mod 4)`, 8 × 8, `0x00F97440`), luma = (0.114478 B + 0.298912 R + 0.586611 G) × `DAT_018D5DF4` (= filter manager `0x018D19C0 + 0x4434` = 1 / hdr_range, set in `0x00EB50C0`; no absolute store exists), feed the eye adaptation `0x00EACE00`; `DAT_01EDD5F0` = 1 | `render::exposure::drive_exposure` |
+| `0x00A2F510` | luminance pass (frame slot list `0x00A3AEC0`; not a Ghidra function): ring index `DAT_01EDAB9C` + 1 (wraps after 3); target `0x01BE0630` (8 × 1, `0x00FA66D0`); `0x00EAE060` mode 2 (`Filter03`: 64 taps over u, v ∈ 0.3..0.7, × 1/64) of the scene colour `DAT_01B83C0C` as a 1 × 1 quad at (0, 0); `0x00FA18E0` copies the target into ring slot `0x01BE0718 + 0x4C·k` (8 × 8, made in `0x00A21920`) | `render::filter::luma_pass` |
 | `0x00EAF160` | clip a polygon (vec4 vertices) against a plane `n·p + d > 0` (Sutherland–Hodgman); warning when it grows past n + 1 | |
 | `0x00EAF5E0`, `0x00EAF630`, `0x00EAF660` | graphics device: create (`0x00FA6050` with width, height, mode) + the device wrapper; per frame `0x00F9D030`; release | replaced (wgpu) |
 | `0x00EB1C20` | the first shape (0x60-byte entries, `0x00D900C0`) containing a point among 8 area lists | filter / fog areas (`0x00EB5760`, `0x00A381F0`) |
@@ -3825,7 +3826,7 @@ two reference counts, `+0x48` frames idle, `+0x4C` state, `+0x50` wait frames, `
 | `0x00EB3F70`, `0x00EB3FE0` | GAD set lookup: of 6 loaded sets (stride 0x388, id first) the one with this id whose slot n exists → handle set × 0x100 + n (warnings on −1 / missing) / the slot's 7-word record | `0x00A381F0`, `0x00EB9FC0` |
 | `0x00EB4040` | screen fades (list `+0x7C..+0x80`): colour lerp from the start RGBA bytes (`+0xC..+0xF`) to the end (`+0x10..+0x13`) by frame / (frames − 1), or 1 − `+0x1C` with flag 2; a full-screen quad (draw type 5) with that ARGB and the entry's blend (`+0x20` / `+0x24`, `0x009327A0`); alpha 0 draws nothing | |
 | `0x00EB4300`, `0x00EB4340` | fade by id running (frames left or flag 1) / done (not found or no frames left) | ~40 callers (events, menus) |
-| `0x00EB4790` | tone curve: the filter Work's control points (byte pairs, count `+0x10`) shifted by the exposure term `(lum − +0x8A4) × +0x8A8` (off with `DAT_01BEA080 & 0x2000`), end points (261, 256) or, in the `+0x8A0` = 0.5 mode, (143, 143) and (261, 266); two 18-point splines (`StaticSpline<float,18>`, `0x009D2F00`) sampled into 256 values 0..1 with a slope factor `1 − term × 0.005` (≥ 0.98) | from `0x00EB50C0` |
+| `0x00EB4790` | tone curve (this = the frame Work `mgr+0x25C0`, out = `float[256]` at `mgr+0x7C`, arg = lum `DAT_018D5DF8` = `mgr+0x4438`): off = (lum − kido_base `+0x8A4`) × kido_range `+0x8A8`, gain s = 1 − off × 0.005 (`DAT_018D5F00`; ≥ 0.98 unless hdr_range `+0x8A0` = 0.5); knots X = (−5 or −2.5, pnt x + off, 261 or 143, 261), Y = (0, pnt y, 256 or 143, 266); two `StaticSpline<float,18>` walked in 42 steps of n/48, each step a linear ramp of Y/256 × s (clamped 0..1) over the integer X range (negative X → entry 0; > 255 skipped); a tail store of 1.0 at the last index (never reached with the 261 knot) | `mgrr_stage::tone::ToneCurve::build` |
 | `0x00EB5CF0` | filter Work blend start: weight `+0x442C`, both Works prepared (`0x00EC3380`), timer `+0x4424` = 0 over `+0x4428` = 10 frames | |
 | `0x00EB69B0`, `0x00EB6BA0` | copy-texture shader set-ups (`FilterShaderCopyTex.pso/.vso`; `g_WorldViewProjMatrix`, `g_MatrialColor`, `g_Sampler[0]`), sampler state linear / clamp bits | replaced (wgpu) |
 | `0x00EB6A70` | sampler filter choice (point / linear) for the copy shader | replaced |
@@ -5134,8 +5135,8 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009853F0` | documented | lock-free stack pop (64-bit tagged head) |
 | `0x009855F0` | documented | lock-free stack pop (second copy) |
 | `0x009D2B00` | documented | `Spline<float>` destructor |
-| `0x009D2F00` | documented | `Spline<float>` natural cubic spline build (≥ 3 points; tridiagonal solve with the table `DAT_01DD8F60`) |
-| `0x009D3240` | documented | `Spline<float>` evaluate at t (segment clamp, cubic) |
+| `0x009D2F00` | translated | `StaticSpline<float,18>` build (vtable `0x016D4584` slot 1; 3..=18 knots, else a log and no build): natural cubic over the knot index, c = 3(y[i−1] − 2y[i] + y[i+1]) solved with the (1, 4, 1) factors `DAT_01DD8F60` (`0x00E13A40`: t[0] = 0, t[i] = 1 / (4 − t[i−1])), d = Δc / 3, b = Δy − c − d (`mgrr_stage::tone::Spline`) |
+| `0x009D3240` | translated | `StaticSpline<float,18>` evaluate (slot 2): segment clamp(floor(t), 0, n − 1), ((d u + c) u + b) u + y (`Spline::eval`) |
 | `0x009DF6D0` | documented | atomic increment of a 64-bit counter (low word) |
 | `0x009DF740` | documented | atomic decrement while positive |
 | `0x009E7B70` | documented | pointer array push (or the first entry when full) |

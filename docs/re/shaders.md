@@ -187,7 +187,6 @@ vertical gradient), `filter05` bright pass, `filter06`/`filter07` horizontal / v
 * `ShaderSign.dat` record bits → blend / alpha-test / cull / depth states, and the
   decal (`*2x`) behaviour.
 * Which `FogParam` an object uses; the apply-category of each object type.
-* The tone-curve construction from `pnt` (the rewrite uses a monotone cubic).
 * Glare pass order / sizes / constants, `kido` exposure, the screen-space shadow
   pipeline (`ModelShaderShadowCaster*`, `ModelShaderNewShadowReceiver*`).
 * `wtr` shaders: depth-faded water fog (`g_WtrFogColor`, `g_Z_sampler`); the visible
@@ -239,4 +238,9 @@ This was read from `0x00EBBFD0`; `0x00EBDF20` is its sibling.
 4. Extract the bright parts: c185 = `glareColor` × alpha, clamped below to 0.1 (`0x00EB0A90`).
 5. Blur: 80×48 (`0x01BE0A20`), then twice at 48×32 (`0x01BE0A70`). Each blur's c185 comes from the table at `0x016D45EC..`.
 6. Composite: up to four full-screen `0x01EDCB50` draws with the alphas at `0x01EDDA1C..0x01EDDA58`.
-7. Exposure passes: `0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` (the `kido_*` adaptation).
+7. Then the `FilterScrShot` / `FilterScrShot4` / `FilterScrShot2` draws (`0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` set their constants). These are the screenshot filter, **not** exposure.
+
+**Auto exposure** (ported, `render::exposure`, `render::filter::luma_pass`): `0x00A2F510` draws `Filter03` (64-tap average of the
+frame centre) into one texel and copies it into a ring of four 8 × 8 textures; `0x00EAE710` reads the previous one,
+luma × (1 / hdr_range) (`DAT_018D5DF4` = filter manager `0x018D19C0 + 0x4434`), and adapts `+0x4438` (`DAT_018D5DF8`);
+`0x00EB50C0` builds the tone curve (`0x00EB4790`) and the `g_Saido` term from it.
