@@ -87,7 +87,7 @@ enum Cmd {
     /// u u32 hex, f f32) at byte `offset` of block slot `slot` (0 PART, 1
     /// MOVE, 2 EMIF, 3 TEX, 7 FVWK, 8 FWK, 15 MJSG ...) over the records of
     /// PART type `kind` in `paths` (`all`, `core`, comma separated DATs),
-    /// with example `pack:est:record`s.
+    /// with example `pack:est:record`s; kind -1000 = every type.
     EstSurvey {
         kind: i16,
         slot: usize,
@@ -1137,7 +1137,7 @@ fn main() -> Result<()> {
                 for e in &pack.ests {
                     let Ok(t) = mgrr_formats::est::Est::parse(e.data) else { continue };
                     for (i, r) in t.records.iter().enumerate() {
-                        if r.part().is_none_or(|p| p.kind != kind) {
+                        if r.part().is_none_or(|p| kind != -1000 && p.kind != kind) {
                             continue;
                         }
                         let Some(b) = r.block(slot) else {

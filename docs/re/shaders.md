@@ -192,53 +192,91 @@ vertical gradient), `filter05` bright pass, `filter06`/`filter07` horizontal / v
 * `wtr` shaders: depth-faded water fog (`g_WtrFogColor`, `g_Z_sampler`); the visible
   sea surface comes from the effect water shaders.
 
-## Post chain (located, not ported)
+## Post chain (2026-10-12: glare ported, DOF draw found unreachable)
 
-This was read from `0x00EBBFD0`; `0x00EBDF20` is its sibling.
+**Pass order in the frame** (`0x00A3AEC0`): slot 7 the scene passes (`0x00A3A960`,
+`0x00A2E730` per-frame constants, the luminance pass `0x00A2F510`, `0x00A205B0`);
+slot 0x5E `0x00A20AE0`; slot 0x62 the final composite `0x00A3AB10` → `0x00A20B10` →
+`0x00EB84F0`. The final pass is **`FilterShaderGather(Noise)`** (`0x01EDCEA8` /
+`0x01EDCE10`), not `filter00`: the same colour maths (LUT s2, c184 g_MulColor, c185
+g_AddColor, c186 g_Saido) plus `+ glare(s1) · g_BloomColor` (c187 = (1/hdr_range ×3, 1),
+`0x00EB1010`) and × g_Brightness (c188, 1), and the noise variant's wobble (c189 / c190).
+`0x00A20B10` checks `DAT_018D1F70` (set to 1 by the glare).
 
-**Read 2026-10-06 (not ported yet; decompiles in `re/glare_*.txt`, `re/gather_decomp.txt`):**
+`0x00A2E730` (per frame) also sets c194 `g_TargetUvParam` = (0.5 / w, 0.5 / h, 0, 0) of
+the scene colour target and c193 = (near, far − near, 1 / proj[0][0], 1 / proj[1][1])
+for both stages.
 
-* The game's glare is `0x00EBDF20` (vtable `0x016D44B8` [1]); `0x00EBBFD0` is a
-  sibling class's (the `FilterScrShot*` shaders). Render targets (`0x00A21920`):
-  `0x01BE08E0` 320×176 (the glare result), `0x01BE0930` / `0x01BE0980` 320×176,
-  `0x01BE09D0` 160×80, `0x01BE0A20` 80×48, `0x01BE0A70` 48×32, `0x01BE0AC0` 32×16.
-* `0x00FA17A0(rt, x, y, w, h)` copies the **current render target** into `rt`
-  (`GetRenderTarget` + `StretchRect`, `0x00FA0F00`); drawing never leaves `0x01BE08E0`.
-* `0x00EAE060(src, colour, x, y, w, h, mode, …, blend)` draws `src`'s texture through
-  mode 0 `Filter01`, 1 `Filter02`, 2 `Filter03`, 3 `Filter05`, 4 `Filter06`, 5 `Filter07`;
-  blend 0 none, 1 (SRCALPHA, INVSRCALPHA), 2 (SRCALPHA, ONE). `0x00EAE450` = `Filter05`
-  from the frame.
-* Order: target `0x01BE08E0`; c186 = 1, c187 = (1, 1, 1, 1 − alpha), c185 = texel offsets
-  (`0x016D45EC..`: 0.0015625 / 0.0028409 = ½ texel of 320×176, …); `Filter05` of the frame
-  with g_MatrialColor = (work `+0x3C` × 2·hdr, `+0x74`, `+0x78` × 2·hdr, `+0x7C`); then
-  `0x00EB0A90` ×4: (no source) copy → P, `Filter02` P, copy, `Filter01` P, copy; (P → 80×48
-  Q, mode 0) `Filter05` of P with c186 = 1 / (glareColor × alpha) ≤ 10, then the blur pair
-  into Q; (P → 48×32 R, mode 1) `Filter05` only; (P → R, mode 2) `Filter05` added, then the
-  blur pair into R. Composite (`Filter08`, g_plusAlpha c185): P × (1, 1, 1, 0.4) opaque,
-  then Q and R added with (0.4, 0.4, 0.4, 1). Sets `DAT_018D1F70` = 1.
-* The final pass (`0x00A20B10` → `0x00EB84F0`) is then **`FilterShaderGatherNoise`**
-  (`0x01EDCEA8`; `FilterShaderGather` `0x01EDCE10` when Raiden's vtable +0x32C holds), not
-  `filter00`: s0 the frame, s1 the glare `0x01BE08E0`, s2 the tone LUT, s3 a noise
-  texture; c184 g_MulColor = work `+0x30` rgb, c185 g_AddColor = (`+0x50` rgb, 1 / `+0x5C`),
-  c186 g_Saido = (`+0x60..`, `+0x70`), c187 g_BloomColor = (`DAT_018D5DF4` ×3, 1) (`0x00EB1010`),
-  c188 g_Brightness = (1, 1, 1, 1) from `0x00A3AB10`, c189 g_NoiseOffset / c190
-  g_NoiseColor (`0x00EB22A0`: the wobble `0x01B83D40..` and `0x01B83D50`).
+### Glare `0x00EBDF20` (`cFilter::vftable[1]`; ported: `render::glare`)
 
-**Pass order in the frame** (`0x00A3AEC0`):
+`this` = the filter block `*(cFilter + 0x60)` that `0x00EB50C0` fills from the Work at
+`cFilter + 0x25C0` (Work layout: `+0x10` pointNum, `+0x30` saido, `+0x40` color, `+0x50`
+bgColor, `+0x60` glareColor, `+0x70` addColor, `+0x8A0` hdr_range, `+0x8A4..` kido_base,
+kido_range, kido_min, kido_max, saido_range, kido_spd, `+0x8BC` glareRange, `+0x8C0`
+glareRangeAlphaMul, `+0x8C4` / `+0x8C8` not in the GAD, defaults 0 / 1 from `0x00A2A8A0`).
+Block: `+0x30` colour.rgb / hdr, `+0x3C` colour.w, `+0x40` glareColor, `+0x50`
+addColor-based, `+0x60` saido + exposure term, `+0x70..+0x7C` = Work `+0x8BC..+0x8C8`.
+`cFilter + 0x4430` = hdr_range, `+0x4434` = 1 / hdr_range.
 
-* Slot 7: the scene passes.
-* Slot 0x5E: `0x00A20AE0`.
-* Slot 0x62: the final composite `0x00A3AB10`. It calls `0x00A20B10`, then `0x00EB84F0`, which draws `filter00` with the colour-shift wobble at `0x01B83D40..`.
+Targets (`0x00A21920`): G `0x01BE08E0` 320×176, P `0x01BE0930` 320×176 (`+ 0x50 ·
+DAT_018D5E58`; that index is 0 and never written), Q `0x01BE0A20` 80×48, R `0x01BE0A70`
+48×32. `0x00EAE060(src, colour, x, y, w, h, mode, g_pow ×4, blend)`: modes 0 Filter01,
+1 Filter02, 2 Filter03, 3 Filter05, 4 Filter06, 5 Filter07; blend 0 none, 1 (SRCALPHA,
+INVSRCALPHA), 2 (SRCALPHA, ONE). It draws into the region (x, y, w, h) of the current
+target (G). `0x00FA17A0(dst, 0, 0, w, h)` copies that region of G into `dst`.
 
-**Glare chain in `0x00EBBFD0`, step by step:**
+1. Target G. c186 = 1, c187 = (1, 1, 1, 1 − glareColor.a) (unused by Filter05), c185 =
+   (0.0015625, 0.0028409, 0.0015625, 0.0015625). `0x00EAE450`: Filter05 of the frame
+   into all of G with c184 = (colour.w · 2h, glareRangeAlphaMul, Work`+0x8C4` · 2h,
+   Work`+0x8C8`), h = hdr_range.
+2. `DAT_01EDDAC4` ≠ 0 would first add the previous P at (1, 1, 1, 0.9): it is 0 and only
+   read.
+3. `0x00EB0A90(this, src, dst, w, h, mode)` four times: (none → P, 320×176), (P → Q,
+   80×48, mode 0, c185 = (0.00625, 0.0104167, 0.0015625, −0.0028409)), (P → R, 48×32,
+   mode 1, c185 = (…, 0, 0.0028409)), (P → R, mode 2, c185 = (…, 0.0015625, 0)). With a
+   source: Filter05 of it with colour (0, 1, 0, 1) (`0x01EDD5F4`), blend none (modes 0 / 1)
+   or add (mode 2); mode 1 returns there. Then: copy → dst, Filter02(dst) with colour
+   (1, 1, 1, 2) (`0x01EDD604`), copy, Filter01(dst) with c185 = glareColor.rgb · a (each
+   below 0.1 → 0.1), c186 = (1, 1, 1, 0), copy.
+4. Composite into G with Filter08 (`0x01EDCB50`, c185.w = output alpha): P × (1, 1, 1),
+   alpha 0.4, blend none; Q and R × (0.4, 0.4, 0.4), alpha 1, added (SRCALPHA, ONE).
+5. Back buffer target, `DAT_018D1F70` = 1; with `DAT_018D1F74` and the event graphic mode
+   (3) two more draws (`0x00EB9070`, `0x00EB8190`; not traced).
 
-1. Inputs: Work `+0x40..+0x4C` (`glareColor` × alpha) and `+0x3C` / `+0x74`. The `kido` terms come from `0x018D5DF0` (`hdr_range` × 2).
-2. Set up the `0x00FCE010` / `0x00FCE080` blocks (not traced).
-3. Draw the frame into the 320×176 target `0x01BE0930 + 0x50·k` with `0x00EAE060` (Filter01 / 02 / 03 / 05 / 06 / 07 by mode, blend none / alpha / add).
-4. Extract the bright parts: c185 = `glareColor` × alpha, clamped below to 0.1 (`0x00EB0A90`).
-5. Blur: 80×48 (`0x01BE0A20`), then twice at 48×32 (`0x01BE0A70`). Each blur's c185 comes from the table at `0x016D45EC..`.
-6. Composite: up to four full-screen `0x01EDCB50` draws with the alphas at `0x01EDDA1C..0x01EDDA58`.
-7. Then the `FilterScrShot` / `FilterScrShot4` / `FilterScrShot2` draws (`0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` set their constants). These are the screenshot filter, **not** exposure.
+`0x00EBBFD0` (the `FilterScrShot*` sibling) has no caller and no vtable.
+
+### DOF draw `0x00EBA2B0` (documented; **not reached** in the PC exe)
+
+No call, jump, vtable entry or pointer anywhere in the image references `0x00EBA2B0`
+(byte search, xrefs, instruction text; the catalogue lists no owning vtable); the same
+holds for its CoC variant `0x00EBB5E0`. They are the only readers of the DOF result
+(`0x01EDC66C..` = `DofState::out`, filter manager `0x01EDC410 + 0x25C`), so the GAD
+`<Dof>` blocks have no visible effect on PC. What the code would do:
+
+* Shaders: `HexagonalBlur1/2/3.pso` with `ModelShaderBlur.vso` (objects `0x01F8C568`,
+  `0x01F8C5D0`, `0x01F8C620`, init `0x00FBFB50` / `0x00FBFD10` / `0x00FBFE40`),
+  `ModelShaderBlurPass5` (`0x01F8BDB8`, `0x00FBEC80`) for the CoC.
+* Source `+0x280` of the target set `DAT_01B83C24` = a copy of the scene, or with the
+  event time > 2 and `DAT_01B83D3C & 0x400` a 50 % blend with the previous frame.
+* CoC: BlurPass5 of the depth (`DAT_01B83C2C`) with c184 = (out[3], out[2], out[0],
+  out[1]) into `DAT_01B83BC4`; with `DAT_018D5F08` (1 in the image) the CoC is blurred by
+  Filter06 / Filter07 (c185 / c186 = 1).
+* Bokeh: c184 = out[4] (g_BokeRate); HexagonalBlur1 (s0 source, s1 CoC) → MRT (`+0x140`,
+  `+0x190`); HexagonalBlur2 of `+0x140` → MRT (`+0x1E0`, `+0x230`); HexagonalBlur2 of
+  `+0x190` → `+0x140`; HexagonalBlur3 (average of the three) onto the frame with
+  (SRCALPHA, INVSRCALPHA) (alpha = 2 · CoC). Each blur: 32 taps along a direction
+  (vertical, (−0.9, 0.436) ×2 mirrored) of `g_TargetUvParam` × CoC, taps with CoC 0
+  skipped. With one target set, `+0x140` is the CoC target itself (read and written by
+  HexagonalBlur1).
+
+### `0x00A28C40` (event lighting blend)
+
+Called once from `0x00A45590` with `this` = `0x0189F6F0` (a `cObject`, read by
+`0x00A3A4C0`, `0x00A42A80`, `0x00FC00F0`): copies the stage block (`0x00A28BD0`, 0x44
+bytes) and lerps its 13 floats `+0x10..+0x40` toward the event block's by the graphic
+rate; `+0x44` from the event, `+0x9C` = 0. It does **not** blend the filter Work (that is
+`0x00EB5C50` / `0x00EB5760` → `0x00EAC200`); the glare inputs blend with the rest of the
+filter in `cutscene::blend_filter`.
 
 **Auto exposure** (ported, `render::exposure`, `render::filter::luma_pass`): `0x00A2F510` draws `Filter03` (64-tap average of the
 frame centre) into one texel and copies it into a ring of four 8 × 8 textures; `0x00EAE710` reads the previous one,

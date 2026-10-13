@@ -285,14 +285,18 @@ pub fn player_fx(
     // The states' stops by id (`0x00A8C9B0` → `0x00EAA5B0`), before this
     // tick's starts (the state enters stop, then start).
     for s in &events.fx_stops {
-        fx.stop_id(crate::fx::OWNER_PLAYER_STATE, s.est, s.fade, s.delay);
+        match s.ctl {
+            // `0x00EAA6E0` on one of Raiden's controllers.
+            Some(c) => fx.stop_all(crate::fx::owner_player_ctl(c), s.fade, s.delay),
+            None => fx.stop_id(crate::fx::OWNER_PLAYER_STATE, s.est, s.fade, s.delay),
+        }
     }
-    let mut starts: Vec<(u32, Mat4)> = Vec::new();
+    let mut starts: Vec<(u32, Mat4, Option<u16>)> = Vec::new();
     for ev in &events.fx {
-        starts.push((ev.est, event_frame(ev, root, &bone_at, world.as_deref())));
+        starts.push((ev.est, event_frame(ev, root, &bone_at, world.as_deref()), ev.ctl));
     }
-    for (est, m) in starts {
-        start(&mut pfx, &mut fx, pack, est, m);
+    for (est, m, ctl) in starts {
+        start(&mut pfx, &mut fx, pack, est, m, ctl);
     }
     et0006_ops(&mut pfx, &mut fx, &events.et0006);
     // The Blade Mode slash (`0x00BD5700`, from the Zangeki cut states): EST
@@ -379,8 +383,9 @@ fn event_frame(ev: &FxEvent, root: Mat4, bone_at: &dyn Fn(i16) -> Option<Mat4>, 
 
 /// Starts EST `est` of Raiden's pack at `m` (its attribute-call records,
 /// type 104, run in the effect runtime: `Effects::run_attr_call`).
-fn start(pfx: &mut PlayerFx, fx: &mut Effects, pack: PackId, est: u32, m: Mat4) {
-    if fx.spawn_owned(pack, est, m, Some(crate::fx::OWNER_PLAYER_STATE)) {
+fn start(pfx: &mut PlayerFx, fx: &mut Effects, pack: PackId, est: u32, m: Mat4, ctl: Option<u16>) {
+    let owner = ctl.map_or(crate::fx::OWNER_PLAYER_STATE, crate::fx::owner_player_ctl);
+    if fx.spawn_owned(pack, est, m, Some(owner)) {
         pfx.started += 1;
     }
 }

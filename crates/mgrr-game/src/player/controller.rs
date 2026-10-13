@@ -57,12 +57,14 @@ mod tower;
 mod freestrong;
 mod zangeki_jump;
 pub mod cut_deflect;
+pub mod ar_mode;
 pub use zangeki_jump::ZangekiJump;
 mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod jump;
 mod datsu_exit;
+mod datsu_jump;
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -159,7 +161,9 @@ pub mod anim {
     pub const DAMAGE_LIGHT: [u32; 8] = [0x414, 0x415, 0x416, 0x417, 0x418, 0x419, 0x41A, 0x41B];
     /// Medium hit reactions `4010..4018`.
     pub const DAMAGE_MEDIUM: [u32; 8] = [0x41E, 0x41F, 0x420, 0x421, 0x422, 0x423, 0x424, 0x425];
-    /// Zandatsu: grab and crush the spine (`8550`, map 0x115; `ZangekiDatsu*`).
+    /// `8550` (map 0x115): no R-00 Zandatsu plays it (the jump plays
+    /// `0x521`..`0x523`, `controller/datsu_jump.rs`; the short `0x507`..`0x509`
+    /// / `0x525`).
     pub const ZANDATSU: u32 = 0x115;
 }
 
@@ -228,6 +232,11 @@ pub enum FxAt {
 pub struct FxEvent {
     pub est: u32,
     pub at: FxAt,
+    /// The `cEspControler` of Raiden's the start registers in (its offset:
+    /// `0x3730`, `0xC40`, `0x39F0`, ...): `Pl0000` slot 248 `0x00BC3470`
+    /// puts it in the request's `+0x94` (`0x00DFFB20`). `None`: his model's
+    /// own controller (`OWNER_PLAYER_STATE`).
+    pub ctl: Option<u16>,
 }
 
 /// A stop of an effect Raiden's states started (`FUN_00A8C9B0(0, est,
@@ -237,6 +246,9 @@ pub struct FxStop {
     pub est: u32,
     pub fade: f32,
     pub delay: f32,
+    /// `Some(offset)`: the stop of everything that controller started
+    /// (`0x00EAA6E0(fade, delay)` on Raiden's `+offset`; `est` unused).
+    pub ctl: Option<u16>,
 }
 
 /// How far the right foot (`0x012`) is ahead of the left (`0x016`) in the
@@ -677,6 +689,8 @@ pub struct Controller {
     zandatsu_done: bool,
     /// The short Zandatsu (state 0x33) rather than the jump (0x32).
     zandatsu_short: bool,
+    /// The jump Zandatsu's phases (`0x00BEF4C0`).
+    datsu_jump: datsu_jump::DatsuJump,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
@@ -709,6 +723,20 @@ pub struct Controller {
     fx: Vec<FxEvent>,
     /// Effect stops of this tick (moved into `TickOut::fx_stops`).
     fx_stops: Vec<FxStop>,
+    /// AR Mode is on (`DAT_01BEA090` bit 0x40; the game work's toggle,
+    /// `ar_mode::ArToggle`, sets it before the tick).
+    pub ar_on: bool,
+    /// `+0x2BD0`: the free-run deflect window (3 frames, renewed in
+    /// action `0x47`; `0x00BC4200`).
+    free_run_window: f32,
+    /// `+0x53E8`: the AR Mode press of this frame (`ar_mode`).
+    ar_press: bool,
+    /// `+0x53EC`: the last action input allowed AR Mode (`vtable +0x3F0`).
+    ar_allowed: bool,
+    /// `+0x39E8..`: the glow sphere (`player::glow`).
+    glow: crate::player::glow::Glow,
+    /// `+0xCF0`: the duel arm is shown (`0x00C064C0`).
+    duel_arm: bool,
     /// The light string's current node (`+0x2644`) and the node a link
     /// leads to (`+0x2648`).
     combo_node: Option<usize>,

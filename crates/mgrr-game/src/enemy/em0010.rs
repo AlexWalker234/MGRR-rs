@@ -456,11 +456,19 @@ pub struct CtlFx {
     pub ctl: u32,
     /// Started on the weapon's model (`0x00B46C90`: its pack, its matrix).
     pub weapon: bool,
+    /// The request's bone (`0x00DFFBC0`, request `+0xF0`) and offset
+    /// (`0x00DFFBD0`, `+0xE0`); `None` = the chest stand-in.
+    pub bone: Option<(i16, Vec3)>,
 }
 
 impl CtlFx {
     pub fn new(id: u32, ctl: u32) -> Self {
-        CtlFx { id, ctl, weapon: false }
+        CtlFx { id, ctl, weapon: false, bone: None }
+    }
+
+    /// On bone `bone` at `offset` in its space.
+    pub fn on_bone(id: u32, ctl: u32, bone: i16, offset: Vec3) -> Self {
+        CtlFx { id, ctl, weapon: false, bone: Some((bone, offset)) }
     }
 }
 

@@ -682,8 +682,8 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
                 "fognear" => set(regs, c, Vec4::splat(fog_near)),
                 "fogfar" => set(regs, c, Vec4::splat(fog_far)),
                 // Colour multiplier before the fog; w = output alpha (the
-                // engine writes 0 for opaque draws, `0x00FB0190`; cutouts
-                // need it as coverage, so 1).
+                // engine writes 0 for opaque draws, `0x00FB0190`, applied by
+                // `opaque_enhance_alpha`; cutouts need it as coverage, so 1).
                 "prefogcolor_enhance" | "finalcolor_enhance" => set(regs, c, Vec4::ONE),
                 "g_All_Offset" | "g_All_OffsetSp" | "g_uvOffset" => set(regs, c, Vec4::ZERO),
                 // shadow = saturate(mask.z + g_ShadowUse): 0 under the light
@@ -703,6 +703,25 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
                 }
                 "g_SkyHemisphereColor" | "g_GroundHemisphereColor" => set(regs, c, Vec4::ZERO),
                 _ => {}
+            }
+        }
+    }
+}
+
+/// `0x00FB0190`: the enhance colour's w (the shader's output-alpha term)
+/// becomes 0 for an ordinary opaque draw when it is exactly 1, so opaque
+/// geometry leaves no glare mask in the frame's alpha (read by the glare's
+/// bright pass, `render::glare`). DEVIATION (*inferred*): the exe's
+/// conditions (draw flags `+0x10` / `+0x2C` / `+0x54`, block `+0x36C` bit
+/// 0x2000, `DAT_01BE1F40`) are not traced; here: every material drawn
+/// opaque (not a cutout, not blended).
+pub fn opaque_enhance_alpha(mat: &mut D3dMaterial, t: &Translated) {
+    for c in t.ps_ctab.constants.iter().filter(|c| c.set == RegisterSet::Float4) {
+        if matches!(c.name.as_str(), "prefogcolor_enhance" | "finalcolor_enhance") {
+            if let Some(r) = mat.ps.get_mut(c.register as usize) {
+                if r.w == 1.0 {
+                    r.w = 0.0;
+                }
             }
         }
     }

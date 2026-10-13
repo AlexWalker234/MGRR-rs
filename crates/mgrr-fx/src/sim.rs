@@ -256,6 +256,9 @@ pub struct EffectInstance {
     /// The global effect flags (`0x01B78874`) of this step, set by the
     /// owner: bits of the live type-105 objects (`Effects::flags`).
     pub flags: u32,
+    /// AR Mode is on (`DAT_01BEA090` bit 0x40), set by the owner: the
+    /// objects' enable test (`esp::ar_hides`).
+    pub ar: bool,
     /// The owner ends this instance (room `.sst` tables, ended by their
     /// area): not reported by the endless-object diagnostic; inherited by
     /// children.

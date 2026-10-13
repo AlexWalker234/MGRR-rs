@@ -172,8 +172,8 @@ impl Controller {
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
-        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
-        self.fx_stops.push(FxStop { est: END_FX_STOP, fade: 1.0, delay: 0.0 });
+        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
+        self.fx_stops.push(FxStop { est: END_FX_STOP, fade: 1.0, delay: 0.0, ctl: None });
         // `0x00BF9C40`'s end: `Et0006`'s effect size back to 1.
         self.et0006.set_size_scale(1.0);
         self.blade = None;

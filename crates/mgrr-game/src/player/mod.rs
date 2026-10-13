@@ -405,8 +405,15 @@ pub fn player_tick(
     mut time_scale: ResMut<crate::blade::TimeScale>,
     mut events: ResMut<PlayerEvents>,
     mut entered: ResMut<crate::blade::CutEntered>,
+    mut ar: Local<controller::ar_mode::ArToggle>,
 ) {
     let Ok((e, mut c, mut a, mut t)) = q.single_mut() else { return };
+    // The game work's AR toggle (`0x00C2C1B0`, from its frame `0x00C2C580`)
+    // on the last tick's press; *inferred* order: before Raiden's update.
+    if let Some(on) = ar.tick(c.prologue, false, c.ar_press()) {
+        c.ar_changed(on);
+    }
+    c.ar_on = ar.on;
     if std::mem::take(&mut entered.0) {
         c.blade_cut_entered();
     }
@@ -455,6 +462,8 @@ pub fn player_tick(
     }
     if let Some(mut fx) = fx {
         fx.sword_trail = Some(out.sword_active);
+        // `DAT_01BEA090` bit 0x40 for the effects' enable test.
+        fx.ar_mode = ar.on;
     }
     let (energy, cells) = c.energy.hud();
     *status = PlayerStatus {

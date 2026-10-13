@@ -14,10 +14,16 @@
 //!    closest pair of points, `0x0097EDC0`) is ear-clipped in the plane
 //!    (`0x0097F600`).
 //!
-//! The rings are in the cut plane's frame (`x`, `z`; the plane is `y = 0`);
-//! the frame's in-plane axes are *inferred* (the exe uses the cutter's
-//! matrix, here the plane's [`Plane::basis`]), only the start points depend
-//! on them.
+//! The rings are in the cutter's frame ([`Frame`]: the split points are
+//! brought into it by the inverse of the cutter's matrix, `0x0097DF20`
+//! with the cutter's `+0x40` = the inverse of its plane matrix, kept by
+//! `0x00D8B880`): `x` = the matrix's X row, `z` its Z row, the plane is
+//! `y = 0`. Without a cutter matrix ([`Frame::of_plane`]) the axes are the
+//! plane's [`Plane::basis`] (*inferred*); only the start points depend on
+//! them.
+//!
+//! [`box_cap`] is the per-box path of the cut job (`0x00A1AA20`): the
+//! collision parts' caps, one loop per box and no holes.
 
 use crate::Plane;
 use glam::{Vec2, Vec3};
@@ -57,15 +63,46 @@ impl Caps {
     }
 }
 
-/// The plane frame of `0x0097DF20`: `x`, `z` in the plane (`y` = the
-/// normal, `z × x = y`).
-pub fn frame(plane: &Plane) -> (Vec3, Vec3) {
-    let (u, _) = plane.basis();
-    (u, u.cross(plane.normal))
+/// The cut frame of `0x0097DF20`: the cutter matrix's origin and its X / Z
+/// rows (in the mesh's space). A point's frame coordinates are
+/// ((p − origin) · x, (p − origin) · z).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Frame {
+    pub origin: Vec3,
+    pub x: Vec3,
+    pub z: Vec3,
 }
 
-pub fn to_frame(fr: (Vec3, Vec3), p: Vec3) -> Vec2 {
-    Vec2::new(p.dot(fr.0), p.dot(fr.1))
+impl Frame {
+    /// The frame of a cutter matrix `m` (rows X, Y = the plane normal, Z,
+    /// origin `w`) as `0x00D8B880` keeps it.
+    pub fn from_matrix(m: glam::Mat4) -> Frame {
+        Frame { origin: m.w_axis.truncate(), x: m.x_axis.truncate().normalize_or_zero(), z: m.z_axis.truncate().normalize_or_zero() }
+    }
+
+    /// The same frame in the space `m` maps *from* (`m` = mesh → world).
+    pub fn to_local(&self, m: glam::Mat4) -> Frame {
+        let inv = m.inverse();
+        Frame { origin: inv.transform_point3(self.origin), x: inv.transform_vector3(self.x).normalize_or_zero(), z: inv.transform_vector3(self.z).normalize_or_zero() }
+    }
+
+    /// No cutter matrix: origin 0, x = the plane's basis `u`, z = x ×
+    /// normal (*inferred*).
+    pub fn of_plane(plane: &Plane) -> Frame {
+        let (u, _) = plane.basis();
+        Frame { origin: Vec3::ZERO, x: u, z: u.cross(plane.normal) }
+    }
+
+    pub fn to_frame(&self, p: Vec3) -> Vec2 {
+        let q = p - self.origin;
+        Vec2::new(q.dot(self.x), q.dot(self.z))
+    }
+
+    /// The point of frame coordinates `m`, put on `plane`.
+    pub fn point(&self, m: Vec2, plane: &Plane) -> Vec3 {
+        let p = self.origin + self.x * m.x + self.z * m.y;
+        p - plane.normal * plane.distance(p)
+    }
 }
 
 struct Loop {
@@ -85,53 +122,20 @@ struct Loop {
 /// Builds the caps of a cut: `positions` of the split vertices, `segments`
 /// = the cut edge of every split triangle. `max_loops`: the exe's limit of
 /// [`MAX_LOOPS`] per cap group (`None` when the segments are not one group).
-pub fn build(positions: &[Vec3], segments: &[(u32, u32)], plane: &Plane, max_loops: Option<usize>) -> Caps {
+pub fn build(positions: &[Vec3], segments: &[(u32, u32)], fr: &Frame, max_loops: Option<usize>) -> Caps {
     let mut caps = Caps::default();
-    let fr = frame(plane);
-    let p2 = |i: u32| to_frame(fr, positions[i as usize]);
+    let p2 = |i: u32| fr.to_frame(positions[i as usize]);
     let p3 = |i: u32| positions[i as usize];
 
-    // 0x0097EAA0: segments longer than the point epsilon.
-    let segs: Vec<[u32; 2]> = segments.iter().filter(|&&(a, b)| p3(a).distance_squared(p3(b)) > POINT_EPS2).map(|&(a, b)| [a, b]).collect();
-    let n = segs.len();
-    if n == 0 {
-        return caps;
-    }
-    // Links: (segment, end) for each end.
-    let mut link = vec![[None::<(usize, usize)>; 2]; n];
-    if n != 1 {
-        for i in 0..n - 1 {
-            for k in 0..2 {
-                if link[i][k].is_some() {
-                    continue;
-                }
-                // 0x0097E930: the nearest free end of a later segment not
-                // already linked to this one (ties: the later end).
-                let p = p3(segs[i][k]);
-                let mut best: Option<(usize, usize)> = None;
-                let mut best_d = f32::MAX;
-                for (j, lj) in link.iter().enumerate().skip(i + 1) {
-                    if lj.iter().any(|l| l.is_some_and(|l| l.0 == i)) {
-                        continue;
-                    }
-                    for (e, l) in lj.iter().enumerate() {
-                        let d = p.distance_squared(p3(segs[j][e]));
-                        if l.is_none() && d <= best_d {
-                            best = Some((j, e));
-                            best_d = d;
-                        }
-                    }
-                }
-                // No free end left: the exe drops every loop of the cut.
-                let Some((j, e)) = best else {
-                    caps.dropped = Some("a segment end has no free end to link to");
-                    return caps;
-                };
-                link[i][k] = Some((j, e));
-                link[j][e] = Some((i, k));
-            }
+    let (segs, link) = match link_segments(positions, segments) {
+        Ok(Some(l)) => l,
+        Ok(None) => return caps,
+        Err(why) => {
+            caps.dropped = Some(why);
+            return caps;
         }
-    }
+    };
+    let n = segs.len();
 
     // 0x0097EC70: walk the links into loops.
     let mut visited = vec![false; n];
@@ -142,24 +146,7 @@ pub fn build(positions: &[Vec3], segments: &[(u32, u32)], plane: &Plane, max_loo
         if max_loops.is_some_and(|m| loops.len() >= m) {
             return Caps { dropped: Some("more than 16 loops"), ..Caps::default() };
         }
-        let mut ids: Vec<u32> = Vec::new();
-        let (mut s, mut e) = (start, 0usize);
-        loop {
-            let id = segs[s][e];
-            if ids.last().is_none_or(|&l| p3(l).distance_squared(p3(id)) > 0.0) {
-                ids.push(id);
-            }
-            left -= 1;
-            visited[s] = true;
-            if left == 0 {
-                break;
-            }
-            // Out through the other end.
-            match link[s][1 - e] {
-                Some((ns, ne)) if !visited[ns] => (s, e) = (ns, ne),
-                _ => break,
-            }
-        }
+        let ids = walk_loop(&segs, &link, &mut visited, &mut left, start, &p3);
         if ids.len() > 2 {
             // 0x0097C180: bounds, orientation, half size.
             let pts: Vec<Vec2> = ids.iter().map(|&i| p2(i)).collect();
@@ -222,6 +209,143 @@ pub fn build(positions: &[Vec3], segments: &[(u32, u32)], plane: &Plane, max_loo
         loops[i].hole = true;
     }
     caps
+}
+
+/// Segments (split vertex id pairs) and their end links.
+type Links = (Vec<[u32; 2]>, Vec<[Option<(usize, usize)>; 2]>);
+
+/// `0x0097EAA0` / `0x0097E930` (render) and `0x009722C0` / `0x00972150`
+/// (per box): the segments longer than the point epsilon (length² >
+/// 1e-10), each end of segment i linked to the nearest free end of a later
+/// segment not already linked to i (ties: the later end, no distance
+/// limit). `Ok(None)`: no segment; `Err`: an end found nothing to link to
+/// (the exe then makes no loop at all).
+fn link_segments(positions: &[Vec3], segments: &[(u32, u32)]) -> Result<Option<Links>, &'static str> {
+    let p3 = |i: u32| positions[i as usize];
+    let segs: Vec<[u32; 2]> = segments.iter().filter(|&&(a, b)| p3(a).distance_squared(p3(b)) > POINT_EPS2).map(|&(a, b)| [a, b]).collect();
+    let n = segs.len();
+    if n == 0 {
+        return Ok(None);
+    }
+    let mut link = vec![[None::<(usize, usize)>; 2]; n];
+    for i in 0..n - 1 {
+        for k in 0..2 {
+            if link[i][k].is_some() {
+                continue;
+            }
+            let p = p3(segs[i][k]);
+            let mut best: Option<(usize, usize)> = None;
+            let mut best_d = f32::MAX;
+            for (j, lj) in link.iter().enumerate().skip(i + 1) {
+                if lj.iter().any(|l| l.is_some_and(|l| l.0 == i)) {
+                    continue;
+                }
+                for (e, l) in lj.iter().enumerate() {
+                    let d = p.distance_squared(p3(segs[j][e]));
+                    if l.is_none() && d <= best_d {
+                        best = Some((j, e));
+                        best_d = d;
+                    }
+                }
+            }
+            let Some((j, e)) = best else { return Err("a segment end has no free end to link to") };
+            link[i][k] = Some((j, e));
+            link[j][e] = Some((i, k));
+        }
+    }
+    Ok(Some((segs, link)))
+}
+
+/// `0x0097EC70` / `0x009723C0`: one loop from segment `start` (entering at
+/// end 0, leaving through the other end), a point equal to the previous
+/// one skipped; ends when every segment is used or the next one is.
+fn walk_loop(segs: &[[u32; 2]], link: &[[Option<(usize, usize)>; 2]], visited: &mut [bool], left: &mut usize, start: usize, p3: &dyn Fn(u32) -> Vec3) -> Vec<u32> {
+    let mut ids: Vec<u32> = Vec::new();
+    let (mut s, mut e) = (start, 0usize);
+    loop {
+        let id = segs[s][e];
+        if ids.last().is_none_or(|&l| p3(l).distance_squared(p3(id)) > 0.0) {
+            ids.push(id);
+        }
+        *left -= 1;
+        visited[s] = true;
+        if *left == 0 {
+            break;
+        }
+        match link[s][1 - e] {
+            Some((ns, ne)) if !visited[ns] => (s, e) = (ns, ne),
+            _ => break,
+        }
+    }
+    ids
+}
+
+/// The cap of one cut box's collision part (the per-box job `0x00A1AA20`,
+/// job kind 2 of `0x00A1AB40`; the render caps are [`build`]):
+///
+/// * stage 0 links the part's segments (`0x00974790` → `0x009722C0` /
+///   `0x00972150`: the render path's rules);
+/// * stage 1 walks one loop, from the first segment (`0x009732F0` →
+///   `0x009723C0`); the other loops are not capped;
+/// * stage 2 takes its bounds and winding (`0x00970C80`: Σ prev.x · p.z −
+///   prev.z · p.x in the cut frame, > 0 sets the flag);
+/// * stage 3 needs three points (`0x00973370`) and ear-clips the loop
+///   (`0x009734F0` → `0x00972BF0`: copied backwards when the flag is set,
+///   `0x0096F6F0` ring, `0x00972A10` clipping);
+/// * stage 4 sums |det(a, b, c)| / 6 over the triangles (`0x00970E30` /
+///   `0x00A05D20`) with their bounds;
+/// * stage 5 (`0x00971BB0` → `0x00971120`) adds the triangles to the two
+///   pieces' collision meshes: (c, b, a) on the first, as clipped on the
+///   second.
+///
+/// Clipping starts from the point farthest from twice the loop's maximum
+/// (*inferred* from the render path, whose `0x0097F0B0` caller passes it).
+/// `None`: the exe makes no cap.
+///
+/// Original: 0x00A1AA20 (per-box cap job: 0x009722C0, 0x00972150, 0x009723C0, 0x00970C80, 0x00973370, 0x009734F0, 0x00972BF0)
+pub fn box_cap(positions: &[Vec3], segments: &[(u32, u32)], fr: &Frame) -> Option<BoxCap> {
+    let p2 = |i: u32| fr.to_frame(positions[i as usize]);
+    let p3 = |i: u32| positions[i as usize];
+    let (segs, link) = link_segments(positions, segments).ok()??;
+    let mut visited = vec![false; segs.len()];
+    let mut left = segs.len();
+    let ids = walk_loop(&segs, &link, &mut visited, &mut left, 0, &p3);
+    if ids.len() < 3 {
+        return None;
+    }
+    let (mut min, mut max) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
+    let mut sum = 0.0;
+    let mut prev = p2(*ids.last().unwrap());
+    for &i in &ids {
+        let p = p2(i);
+        sum += prev.x * p.y - prev.y * p.x;
+        min = min.min(p);
+        max = max.max(p);
+        prev = p;
+    }
+    let ring: Vec<u32> = if sum > 0.0 { ids.iter().rev().copied().collect() } else { ids };
+    let triangles = ear_clip(&ring, (max * 2.0, &p2, &p3));
+    let volume = triangles
+        .iter()
+        .map(|t| {
+            let [a, b, c] = t.map(p3);
+            a.dot(b.cross(c)).abs() / 6.0
+        })
+        .sum();
+    Some(BoxCap { triangles, min, max, volume })
+}
+
+/// [`box_cap`]'s result.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BoxCap {
+    /// As clipped (the second piece's winding; the first piece gets each
+    /// triangle reversed).
+    pub triangles: Vec<[u32; 3]>,
+    /// The loop's bounds in the cut frame.
+    pub min: Vec2,
+    pub max: Vec2,
+    /// Σ |det| / 6 of the triangles (`0x00970E30`).
+    pub volume: f32,
 }
 
 /// `0x00979E80`: the loop from `start`, backwards when `reverse`.
@@ -406,7 +530,7 @@ mod tests {
             .map(|&(x, z)| Vec3::new(x, 0.0, z))
             .collect();
         let segs = vec![(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4)];
-        let caps = build(&pts, &segs, &Plane::from_point_normal(Vec3::ZERO, Vec3::Y), Some(MAX_LOOPS));
+        let caps = build(&pts, &segs, &Frame::of_plane(&Plane::from_point_normal(Vec3::ZERO, Vec3::Y)), Some(MAX_LOOPS));
         assert_eq!(caps.loops, 2);
         assert_eq!(caps.caps.len(), 1);
         assert!(caps.caps[0].hole);
@@ -428,7 +552,7 @@ mod tests {
             pts.push(Vec3::new(b.0, 0.0, b.1));
             segs.push(if k % 2 == 0 { (i + 1, i) } else { (i, i + 1) });
         }
-        let caps = build(&pts, &segs, &Plane::from_point_normal(Vec3::ZERO, Vec3::Y), Some(MAX_LOOPS));
+        let caps = build(&pts, &segs, &Frame::of_plane(&Plane::from_point_normal(Vec3::ZERO, Vec3::Y)), Some(MAX_LOOPS));
         assert_eq!((caps.loops, caps.caps.len()), (1, 1));
         let a = area(&pts, &caps.caps[0].triangles);
         assert!((a - 3.0).abs() < 1e-3, "{a}");
@@ -437,7 +561,7 @@ mod tests {
     #[test]
     fn short_segments_make_no_cap() {
         let pts = vec![Vec3::ZERO, Vec3::X * 1e-6];
-        let caps = build(&pts, &[(0, 1)], &Plane::from_point_normal(Vec3::ZERO, Vec3::Y), Some(MAX_LOOPS));
+        let caps = build(&pts, &[(0, 1)], &Frame::of_plane(&Plane::from_point_normal(Vec3::ZERO, Vec3::Y)), Some(MAX_LOOPS));
         assert_eq!((caps.loops, caps.triangle_count()), (0, 0));
     }
 
@@ -452,8 +576,8 @@ mod tests {
             segs.extend([(i, i + 1), (i + 1, i + 2), (i + 2, i)]);
         }
         let plane = Plane::from_point_normal(Vec3::ZERO, Vec3::Y);
-        assert_eq!(build(&pts, &segs, &plane, Some(MAX_LOOPS)).caps.len(), 0);
-        assert_eq!(build(&pts, &segs, &plane, None).caps.len(), 17);
-        assert_eq!(build(&pts[..48], &segs[..48], &plane, Some(MAX_LOOPS)).caps.len(), 16);
+        assert_eq!(build(&pts, &segs, &Frame::of_plane(&plane), Some(MAX_LOOPS)).caps.len(), 0);
+        assert_eq!(build(&pts, &segs, &Frame::of_plane(&plane), None).caps.len(), 17);
+        assert_eq!(build(&pts[..48], &segs[..48], &Frame::of_plane(&plane), Some(MAX_LOOPS)).caps.len(), 16);
     }
 }

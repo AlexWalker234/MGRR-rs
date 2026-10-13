@@ -80,7 +80,7 @@ impl Controller {
     /// (`0x00A8C9B0(0, 0x5F, 10, 0)`).
     /// Original: 0x00BD2F70 (Zangeki exit)
     pub(super) fn exit_blade(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) {
-        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
+        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }

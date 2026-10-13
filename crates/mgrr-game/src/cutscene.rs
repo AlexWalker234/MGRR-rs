@@ -1418,6 +1418,7 @@ fn blend_filter(stage: Option<&crate::render::filter::FilterGpu>, event: &crate:
     for (o, e) in out.constants.iter_mut().zip(&event.constants) {
         *o += (*e - *o) * rate;
     }
+    out.glare = out.glare.lerp(&event.glare, rate);
     for (o, e) in out.lut.iter_mut().zip(&event.lut) {
         *o = (*o as f32 + (*e as f32 - *o as f32) * rate).round().clamp(0.0, 255.0) as u8;
     }
