@@ -148,9 +148,12 @@ Inside it:
   10, mode 1 without a slow mode. Modes: init 1; the Zangeki enter `0x00BE5120` (first
   entry, slow mode) 0; `0x005CA1A0(2)` (the slashes' calls) is refused. Stop: countdown
   0 or off → step 3 → `0x00EAA6E0(1, 0)` the next update (the same update in phase
-  0xD00, `0x00D467A0`). Not ported: the stroke `ZangekiCut` branch (`DAT_01D618D4` with
-  `+0x568`: P moved along the up by −(`DAT_01D618B4` + `DAT_01D618B8`), values of the
-  slash set-up `0x00BB9F50`, not traced), the `0xF9` choice by the costume word
+  0xD00, `0x00D467A0`). After a stroke (context `+0x568`) the refresh's offset is
+  (`DAT_01D618B4`, `DAT_01D618B8`, 0): every slash set-up `0x00BB9F50` (the enters of Yoko /
+  Tate / Cut) writes the clipped line's middle x / y × 1/900 there, and `ZangekiCut`'s exit
+  leaves them; while `ZangekiCut` runs (`DAT_01D618D4`) with `+0x568`, P moves along the
+  up by 1.35 + `+0x8E4` − y − x (both of `0x005CA350`'s vectors are the player's up)
+  (2026-10-13, `blade::setup_offset`, `Et0006::slash_offset`). Not ported: the `0xF9` choice by the costume word
   `DAT_01BEA024` (not modelled; R-00's phase 0xA00 gives `0xF0`), the effects' time scale
   (world rate taken). Details: `docs/re/functions.md` (`0x00BB4C70` section).
 * Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
@@ -433,7 +436,16 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   (*inferred*). Root motion (2026-10-13, `motion::slash_root`): the blend nodes'
   `0x00E2ED00` / `0x00E2EB40` average their children's root results by weight
   (normalised by the sum), so the slash's root is (w_sector·d_sector + Σ wᵢ·dᵢ) / Σ w;
-  event kind 0x13's half speed and `0x00E25500(1/30)` are not ported.
+  Kind `+0x40C8` = 0x13 halves the slash nodes' speed (`0x00A96030(…, 0.5)`), but 0x13
+  (a RAY QTE area's kind, given by `0x00B7E090`) does not last to a slash on the traced
+  paths: Zangeki's enter `0x00BF1210` gives it OnParts (with a handle) or Normal, whose
+  enters set the kind to 0xF (`0x00BB75F0`) / 1 (`0x00BB7550`); not ported.
+  `0x00E25500(1/30)` fades out Raiden's `Animation::HandIk` post-control (`+0x3BF0`,
+  ctor `0x00E2CD70`; faded in at once by `ZangekiMove`'s enter `0x00BB6E70`, out at once by
+  the Zangeki exit `0x00BD2F70`); the port has no hand IK, so nothing to fade. The ground
+  flag now takes OnParts' kind 0xF (`0x00BBC850`): a boss part's slashes use the air set
+  (`Blade::on_parts`, 2026-10-13); `0x00BBC850`'s other users (the idle / ready units) do
+  not yet.
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
   frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
   in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).

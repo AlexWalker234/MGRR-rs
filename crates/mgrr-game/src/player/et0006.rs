@@ -77,6 +77,11 @@ pub struct Et0006 {
     pub add: Vec4,
     /// The pose of the last follow step (`vtable +0x7C`).
     pub pose: Option<Mat4>,
+    /// `DAT_01D618B4` / `DAT_01D618B8`: the last slash set-up's clipped
+    /// line middle / 900 (`0x00BB9F50`, [`crate::player::blade::setup_offset`]).
+    /// Not cleared by `ZangekiCut`'s exit (`0x00BB2BC0` resets the block
+    /// round them); read by the refresh after a stroke (`stroke`).
+    pub slash_offset: (f32, f32),
     /// Ops of this frame, drained by `update`'s caller.
     pending: Vec<Et0006Op>,
 }
@@ -97,6 +102,7 @@ impl Default for Et0006 {
             extra: Vec4::ZERO,
             add: Vec4::ZERO,
             pose: None,
+            slash_offset: (0.0, 0.0),
             pending: Vec::new(),
         }
     }
