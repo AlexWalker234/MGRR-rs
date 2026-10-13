@@ -105,9 +105,12 @@ impl Controller {
                 return;
             }
             // Blade Mode wanted (`0x00B89F30`): outside flag 11 it starts;
-            // inside it the exe starts the Zangeki jump (`0x00B7DF20(0x2AA)`,
-            // `0x00B89C20(0x79, ..)`, energy gated: not ported) and nothing
-            // else runs this tick.
+            // inside it the exe starts the Zangeki jump (`0x00B7DF20(0x2AA)`:
+            // `Et000d` action 4 for `7500`; `0x00B89C20(0x79, 0, 8, ..)`:
+            // event-8 Blade Mode, unit `0x2AB`; gated by `0x00BC32B0`,
+            // `0x00BDA140`, `0x00416D50(0)`). Not ported: its end comes from
+            // `Et000d`'s action-4 motion (`0x005CCB80`), which is not
+            // (docs/player.md). Nothing else runs this tick.
             if blade {
                 if !flag(bit::PARRY_WINDOW) {
                     self.enter(Act::Blade, pad, cam_yaw);

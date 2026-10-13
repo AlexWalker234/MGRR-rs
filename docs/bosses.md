@@ -524,9 +524,13 @@ tower (ninja run, right side, then left after the pillar).
   (0.29 below y 65) along the up vector with the fall 0.008 rising / 0.005
   falling, the forward speed x 0.94 kept, sideways 0.08 x the stick; the
   landing test (descending and supported) returns to `0x38` at sub-state 2.
-  DEVIATION (*inferred*): the proxy's support test is a ray along the up vector;
-  the lean blend's child positions -1 / 0 / +1 are guessed from `0x00A9F600`'s
-  arguments; the camera values and fields `0x38` sets (`0x00A93610`, `+0x13FC`,
+  The lean blend (node "WAIT", `0x00A9F4C0`): `0x00A9F600` → `0x00A94640` →
+  `0x00E3FEA0` → `0x00E3E820` adds each child with an integer position that
+  `0x00E33A10` stores as a float vector, here (0, 0, -1) `0x4AF`, (0, 0, 0)
+  `0x4AE`, (0, 0, +1) `0x4B0`, in that order (so `0x4AF`, the first child,
+  gives the node its length); `0x00A947E0` → `0x00E36510` sets the node's
+  parameter to (0, 0, lean). DEVIATION (*inferred*): the proxy's support test
+  is a ray along the up vector; the camera values and fields `0x38` sets (`0x00A93610`, `+0x13FC`,
   `+0x3EA8..+0x3EB0`) are not ported. `0x3B` (`0x00BA5730`, the same on flat
   ground with `0x4B9`, ends in `0x38` at sub-state 2) and `0x3C` (`0x00BEBA20`,
   back to up (0, 1, 0) relative to `NEWTOWER`) belong to the same family and are
@@ -831,6 +835,15 @@ In the duel (flag 0x10) Sam taunts (`0x10001`) until his clock `+0x123C` passes 
 frames (`0x004377C0`), then strikes from the taunt when Raiden is within √1.5 m
 (`0x00436300` → `0x00426760`: the taunt slash `0x30022` before 700, else slashes or the
 spin); he never flinches (`0x0041BB80`).
+
+**Lock-on in the duel *(exe)*.** Sam's startup `0x004357E0` registers his one lock-on part (`0x00C151F0` /
+`0x00C57830`: the root, reach 100, radius 1, priority 0; also `+0x970`, `+0x6C4..+0x6E8` and `+0x6EC` = 1, the
+owner flag the lock-on queries require) only when `DAT_01BEA090` bit 0x10 is clear. `pa50`'s script sets the bit at
+`btl_sam_2_end` / `btl_sam_3` (`0x00D51790`) and `pa50.trg` #195 places the duel's Sam (corps 2) in `btl_sam_3`, after
+it, so the duel's Sam has no part and cannot be locked on to or switched to; no other code in Sam's range registers one
+(all `0x00C57830` callers checked) and nothing clears bit 0x10 in R-00. A Sam started before the flag keeps his part:
+`Sam::lock_part` latches the flag at his first active tick (2026-10-13; before, the rewrite dropped the part of any
+Sam as soon as the flag was set).
 
 ### Dodges *(exe)*
 
