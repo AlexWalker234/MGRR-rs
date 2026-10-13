@@ -679,6 +679,11 @@ kinds 0xC / 3 / 7) never come up in the exe: the analyzer `0x00D89720` fills
 none of them. Record 3's writer `0x00D863E0` has no caller and no pointer in the
 exe (dead code); records 7 and 11 are only read (`0x00B8B610`, `0x00D87330`).
 Their states are not ported.
+OvercomeMissile (0x20, except from its own post), OvercomeTrainToTrain (0x21), QuickDash (0x22),
+SlipFall (0x27) and SlipLanding (0x28) are never requested anywhere in the exe (every `0x00D82510`
+call read), so they are not R-00's either. **Zandatsu exits** *(exe)*: the short / jump states'
+exits (`0x00BB3420` / `0x00BB2E30`) reward a gut still held (a Zandatsu left before its crush) and
+the jump's starts the R3 camera reset (`controller/datsu_exit.rs`, `FollowCam::request_reset`).
 **The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
 **gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
 not its collision: the root motion / flight still goes through the colliding

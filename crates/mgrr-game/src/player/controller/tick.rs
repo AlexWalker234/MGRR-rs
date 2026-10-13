@@ -1371,6 +1371,7 @@ impl Controller {
                     out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
                 }
                 if self.player.finished() {
+                    self.zandatsu_exit(&mut out);
                     if self.slow.end() {
                         out.sounds.push((0.0, "core_se_btl_slow_out".into()));
                     }
