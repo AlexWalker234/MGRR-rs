@@ -565,6 +565,8 @@ pub struct Controller {
     zangeki_jump_due: bool,
     /// `et000d_7500.mot` (`et/et000d.dat`), loaded from the install.
     pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
+    /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
+    pub et0006: super::et0006::Et0006,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).

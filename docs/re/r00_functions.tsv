@@ -767,13 +767,13 @@
 0x005AFE50	documented	Small functions: free functions
 0x005B0220	documented	Small functions: free functions
 0x005B04D0	documented	Small functions: free functions
-0x005CA030	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA1A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA030	translated	Et0006 zangekiEffect (player::et0006)
+0x005CA1A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA1F0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA2A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA330	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA350	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
+0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
+0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
 0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
@@ -2242,15 +2242,20 @@
 0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
 0x00970120	translated	Blade Mode cutter / debris
 0x009702E0	translated	Blade Mode cutter / debris
+0x00970600	documented	Blade Mode mesh cutting (mgrr-cut)
+0x009707E0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00970C80	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00970E30	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009710A0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971120	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971230	documented	Blade engine: MeshCut_* mesh cutting
 0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971360	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00971440	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971BB0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
 0x00971ED0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971FC0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00972150	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009722C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009723C0	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2264,9 +2269,12 @@
 0x00973A70	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973B50	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973C00	documented	Blade engine: MeshCut_* mesh cutting
+0x00973C90	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00973EE0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00973FF0	documented	Blade engine: MeshCut_* mesh cutting
 0x009740F0	documented	Blade engine: MeshCut_* mesh cutting
 0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974640	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00974720	documented	Blade engine: MeshCut_* mesh cutting
 0x00974790	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00974860	documented	Blade Mode mesh cutting (mgrr-cut)
@@ -2277,18 +2285,25 @@
 0x00974A40	documented	Blade engine: MeshCut_* mesh cutting
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
+0x00975870	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00975960	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00976700	partial	Enemy cutting: pieces → main piece
+0x009768F0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00977DD0	partial	Blade Mode cutter / debris
 0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
+0x009796D0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00979970	documented	Blade engine: MeshCut_* mesh cutting
+0x00979C70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00979E80	translated	Blade Mode cutter / debris
 0x0097A000	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097A740	translated	Blade Mode cutter / debris
 0x0097A8D0	translated	Blade Mode cutter / debris
 0x0097AED0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097B450	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097BAF0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097BD80	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097C180	translated	Blade Mode cutter / debris
 0x0097C2F0	translated	Blade Mode cutter / debris
 0x0097C4A0	translated	Blade Mode cutter / debris
@@ -2299,6 +2314,8 @@
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
 0x0097DD90	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097DF20	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097E150	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097E810	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E930	translated	Blade Mode cutter / debris
 0x0097EAA0	translated	Blade Mode cutter / debris
 0x0097EC70	translated	Blade Mode cutter / debris
@@ -2312,10 +2329,11 @@
 0x00980110	documented	Engine: Mesh cut work
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
-0x00980A70	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00980A70	partial	Blade Mode mesh cutting (mgrr-cut)
+0x00980C50	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00980DA0	documented	Engine: Mesh cut work
 0x00980EC0	documented	Engine: Mesh cut work
-0x00981360	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00981360	partial	Blade Mode mesh cutting (mgrr-cut)
 0x009814C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009817E0	documented	Engine: Mesh cut work
 0x00981860	documented	Blade Mode mesh cutting (mgrr-cut)
@@ -2600,7 +2618,7 @@
 0x00A06E70	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A06EC0	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A06F30	documented	Engine: chain physics / cParts (functions.md a0 pass)
-0x00A06F70	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A06F70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A071E0	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A07310	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A07410	documented	Engine: chain physics / cParts (functions.md a0 pass)
@@ -2677,7 +2695,7 @@
 0x00A0E4F0	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E690	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E710	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0E8D0	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0E8D0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A0E960	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0EC70	translated	Blade Mode cutter / debris
 0x00A0ED40	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2787,6 +2805,7 @@
 0x00A19A90	documented	Blade engine: Model drawing helpers
 0x00A19BE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00A19C00	documented	Blade engine: MeshCut_* mesh cutting
+0x00A19D10	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A1F0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A1A330	documented	Blade Mode mesh cutting (mgrr-cut)
@@ -2798,12 +2817,13 @@
 0x00A1ABE0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AC70	documented	Blade engine: MeshCut_* mesh cutting
 0x00A1AD60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
-0x00A1AF00	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1AF00	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A1B020	partial	Enemy cutting: cut permission
 0x00A1B0B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1B1F0	documented	Blade Mode mesh cutting (mgrr-cut)
-0x00A1B2B0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1B2B0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
+0x00A1BD20	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BD80	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BDD0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BEF0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
@@ -5925,7 +5945,7 @@
 0x00BB55E0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB56A0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5830	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB5E40	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5E40	partial	Raiden/Zangeki: Hold exit (fade_angle_pose)
 0x00BB5FA0	translated	Blade Mode
 0x00BB60B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB60C3	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
@@ -5974,7 +5994,7 @@
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
-0x00BBB050	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BBB050	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
 0x00BBB3A0	translated	raiden: Zangeki landing test
 0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
 0x00BBB500	translated	raiden: Zangeki air landing test
@@ -8028,7 +8048,7 @@
 0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22F10	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22F60	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22FD0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22FD0	translated	Engine: motion runtime (slash_root / angle pose fade)
 0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E230E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23310	documented	Engine: speed channels / motion tracks (functions.md motion pass)
@@ -8175,8 +8195,8 @@
 0x00E2EA70	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2EAF0	translated	Engine: motion blend node fraction sync (motion::Lean)
 0x00E2EB10	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2EB40	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2ED00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2EB40	translated	Engine: motion runtime (slash_root / angle pose fade)
+0x00E2ED00	translated	Engine: motion runtime (slash_root / angle pose fade)
 0x00E2F000	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2F020	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2F130	documented	Engine: motion runtime (functions.md motion pass)
@@ -8779,6 +8799,7 @@
 0x00ED8B40	translated	Effects: esp28 beam
 0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
 0x00EF1C70	translated	Effects: esp28 beam
+0x00EFBD40	translated	Engine: effect drawn size (ctl size scale)
 0x00EFFA20	partial	Effects: esp28 beam
 0x00F0DD70	translated	Effects: esp07 ambient volume
 0x00F12B50	partial	Effects: esp28 beam
