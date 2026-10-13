@@ -46,7 +46,7 @@
 use super::em0010::ShotKind;
 use crate::audio::SoundQueue;
 use crate::game::{AppState, GameClock};
-use crate::player::controller::{Act, Controller, HitResult};
+use crate::player::controller::{Controller, HitResult};
 use crate::player::Player;
 use bevy::prelude::*;
 
@@ -195,10 +195,18 @@ pub struct GunStats {
     pub explosions: u32,
 }
 
-/// Raiden deflects it (the codec: in a Ninja Run; the sword in Blade Mode,
-/// the parry stance or a swing — *inferred* beyond the ninja run).
-pub fn deflects(act: Act) -> bool {
-    matches!(act, Act::NinjaRun | Act::Blade | Act::Guard | Act::Parry { .. } | Act::Attack { .. })
+/// Raiden deflects the round: his hit records of the frame are answered
+/// to the attacker as deflected by the free-run deflect (`0x00BC4200`,
+/// set-1 volumes while in action `0x47` and 3 frames after, word 2) or the
+/// Blade Mode slash's window (`0x00BC44D0`, set-3 volumes, word `0x2000`);
+/// the pool round (`BehaviorBalkan +0x1A4` `0x00AD1CE0`) then warps to the
+/// hit point and is cut. A round met by one of his attack volumes is
+/// deflected from the round's side (`+0x308` `0x00ADD6D0`): not ported (the
+/// port has no attack volumes against rounds). Guard / parry go through
+/// the damage handler (`Controller::on_enemy_hit`).
+/// Original: 0x00BC4200, 0x00BC44D0 (the deflect decision)
+pub fn deflects(c: &Controller) -> bool {
+    c.free_run_deflect_open() || c.cut_deflect_open()
 }
 
 /// Fixed step (after the battle): moves projectiles at the world time
@@ -295,7 +303,7 @@ pub fn fly(
                 let c = ctl.as_deref_mut().expect("player hit without a player");
                 // The Blade Mode slash's window (`0x00BC44D0`): the round
                 // is answered with `0x2000` (deflected).
-                if (deflects(c.act) || window_hit || (bone0.is_none() && c.cut_deflect_open())) && p.kind == ShotKind::Rifle {
+                if (c.free_run_deflect_open() || window_hit || (bone0.is_none() && c.cut_deflect_open())) && p.kind == ShotKind::Rifle {
                     // Deflected by the blade: sparks and the guard sound.
                     stats.deflected += 1;
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);

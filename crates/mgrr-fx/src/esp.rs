@@ -289,6 +289,20 @@ pub struct StepCtx {
     pub bone: Option<Mat4>,
 }
 
+/// The AR Mode pair of the object enable test: with AR Mode on
+/// (`DAT_01BEA090` bit 0x40, `0x00416D50(0x19)`) objects whose `+0x40`
+/// has `0x100000` fail, with it off those with `0x200000`. The group
+/// update `0x00EF6600` and the manager's `0x00F415D4` skip a failing
+/// object's update; the draws (`0x00F22BB0`) take `+0x20` instead of
+/// `+0x1C`. Not ported: the test's other conditions (`+0x30` / `+0x34` /
+/// `+0x38` / `+0x3C` / `+0x40` bits against the event, pause, effect
+/// flag `DAT_01B78874` sign, `0x009D4800`, Raiden's `0x00B953A0` / `+0xB74`
+/// and the `0x40000` model test).
+/// Original: 0x009D5B00 (the AR bits)
+pub fn ar_hides(f40: u32, ar: bool) -> bool {
+    f40 & if ar { 0x10_0000 } else { 0x20_0000 } != 0
+}
+
 /// The camera for drawing (`+0x1E74` of the manager: a rotation whose rows
 /// are the camera axes, and the eye at `+0x40`).
 #[derive(Debug, Clone, Copy)]
@@ -313,8 +327,12 @@ pub struct Esp {
     pub f38: u32,
     /// `+0x3C` = `PART+8` flags.
     pub f3c: u32,
-    /// `+0x40` = `PART+0x20`.
+    /// `+0x40` = `PART+0x20` (`0x200000` only in AR Mode, `0x100000`
+    /// not in AR Mode: `ar_hides`).
     pub f40: u32,
+    /// The enable test (`0x009D5B00`) failed this step: not updated, not
+    /// drawn.
+    pub cond_hidden: bool,
     /// `+0x4C` the PART type.
     pub kind: i16,
     /// `+0x4E` the bone followed (−2 free, −3 screen).
@@ -406,6 +424,7 @@ impl Default for Esp {
             f38: 0,
             f3c: 0,
             f40: 0,
+            cond_hidden: false,
             kind: 0,
             bone: -2,
             attached: false,
@@ -2388,6 +2407,14 @@ impl Emitter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ar_bits() {
+        // em0012 EST 380 (`0x200000`): only in AR Mode; ra00 EST 8 (`0x100000`): not in it.
+        assert!(ar_hides(0x20_0000, false) && !ar_hides(0x20_0000, true));
+        assert!(ar_hides(0x10_0000, true) && !ar_hides(0x10_0000, false));
+        assert!(!ar_hides(0, true) && !ar_hides(0x80_0000, false));
+    }
 
     /// `0x00EDBE30` + `0x00EDB270`: delay 2, fade 4 (frames of 1).
     #[test]

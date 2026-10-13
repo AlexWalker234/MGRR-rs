@@ -61,7 +61,7 @@ impl Controller {
             Act::Idle => {
                 // `IdleStatePl0010_enter` (`0x00BAB440`): context `+0x40` = 2;
                 // the gear-up's EST 8 stops (`0x00A8C9B0(0, 8, 0.2, 0)`).
-                self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0 });
+                self.fx_stops.push(FxStop { est: 8, fade: 0.2, delay: 0.0, ctl: None });
                 self.gear = 2;
                 self.moving_ctx = false;
                 // Out of a ninja-run stop Idle plays unit 5 `0200` whatever
@@ -80,7 +80,7 @@ impl Controller {
             Act::Run => {
                 // `RunStatePl0010_enter` (`0x00BB0D60`): context `+0x40` = 2;
                 // the gear-up's EST 8 stops (`0x00A8C9B0(0, 8, 0.5, 0)`).
-                self.fx_stops.push(FxStop { est: 8, fade: 0.5, delay: 0.0 });
+                self.fx_stops.push(FxStop { est: 8, fade: 0.5, delay: 0.0, ctl: None });
                 self.gear = 2;
                 self.moving_ctx = true;
                 let id = match prev {
@@ -139,7 +139,7 @@ impl Controller {
                 } else {
                     self.dash_loop = false;
                     self.play_id(anim::NINJA_START, 3.0);
-                    self.fx.push(FxEvent { est: 9, at: FxAt::Root });
+                    self.fx.push(FxEvent { est: 9, at: FxAt::Root, ctl: None });
                 }
             }
             Act::NinjaStop => {
@@ -161,7 +161,7 @@ impl Controller {
                 if self.gear >= 3 {
                     let id = self.by_foot_phase(anim::NINJA_STOP_MAX);
                     self.play_id(id, 0.0);
-                    self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root });
+                    self.fx.push(FxEvent { est: if id == anim::NINJA_STOP_MAX[0] { 0x20 } else { 0x21 }, at: FxAt::Root, ctl: None });
                 } else {
                     let id = self.by_foot_phase(anim::NINJA_STOP_MIN);
                     self.play_id(id, 0.0);
@@ -311,7 +311,7 @@ impl Controller {
                 self.air.vel = Vec3::ZERO;
                 self.play_id_fade(id, 3.0);
                 self.land_unit = Some(id);
-                self.fx.push(FxEvent { est: 15, at: FxAt::Root });
+                self.fx.push(FxEvent { est: 15, at: FxAt::Root, ctl: None });
             }
             Act::Land => {
                 self.air.run = false;
@@ -399,7 +399,7 @@ impl Controller {
                         anim::LAND_HARD => if run_held { 9 } else { 8 },
                         _ => 7,
                     };
-                    self.fx.push(FxEvent { est, at: FxAt::Root });
+                    self.fx.push(FxEvent { est, at: FxAt::Root, ctl: None });
                 }
                 self.land_unit = if keep { None } else { Some(id) };
             }

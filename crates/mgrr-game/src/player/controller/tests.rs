@@ -173,7 +173,9 @@ fn duel_attack() {
     let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
     c.duel = true;
     c.prologue = true;
-    c.tick(&PadState::default(), 0.0, &w);
+    // `0x00C064C0`: the duel arm's effect `0x1BD` in the controller `+0xC40`.
+    let first = c.tick(&PadState::default(), 0.0, &w);
+    assert!(c.duel_arm() && first.fx.iter().any(|e| e.est == 0x1BD && e.ctl == Some(0xC40)));
     let x = PadState { held: action::LIGHT_ATTACK, pressed: action::LIGHT_ATTACK, ..Default::default() };
     c.tick(&x, 0.0, &w);
     assert_eq!(c.act, Act::Attack { chain: Chain::Duel, step: 0x467 });

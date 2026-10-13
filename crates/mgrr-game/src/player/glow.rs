@@ -3,20 +3,23 @@
 //! slots `+0x1E8` `0x00B7D9E0` / `+0x1EC` `0x00B7DA00`) and the "inside"
 //! test the other objects make (`0x00B89380`).
 //!
-//! The start / stop callers found: the game work's AR toggle
-//! (`0x00C2C1B0`, from `0x00C2C580`: `DAT_01BEA090` bit `0x40` flips on
-//! the player's `+0x53E8` press unless the event / menu gates hold, and
-//! the change calls the player's `+0x1E8` on / `+0x1EC` off) and the
-//! Zangeki exit `0x00BD2F70` (`+0x1EC`). Every behaviour's `0x00A8E350`
-//! (phase `+0x6B0`) calls its own `+0x1E8` once the player's sphere
-//! (`0x00B89380`) holds its position while the player is in Blade Mode
-//! (`vtable +0x32C`) or its `0x00A8E2B0` holds, and `+0x1EC` when it
-//! resets.
+//! The start / stop callers: the game work's AR toggle (`0x00C2C1B0`,
+//! ported in `controller::ar_mode`: never on in R-00, the prologue skips
+//! it) and the Zangeki exit `0x00BD2F70` (`+0x1EC`). The start sets phase
+//! 2; the stop phase 0 and stops the fader `+0x39F0` (a `cEspControler`,
+//! built by `0x00EAA060`) over 30 frames, ending effect 7, which phases 2
+//! / 6 start in it (`0x00DFFB20` binds the request to the controller: it
+//! is not a colour). Phase 0 calls the controller's `vtable +0xC` (not
+//! traced) and moves to 1.
 //!
-//! Not ported: the AR toggle and its gates (no AR Mode in the port), the
-//! fader at `+0x39F0` (its `vtable +0xC` on start, `+8(30, 0, 0)` on stop;
-//! the same object is effect 7's colour), the writer of phase 6 (not
-//! found), and the objects' `0x00A8E350` reactions.
+//! Not found: a writer of phase 6 (no store of 6 to `+0x39E8`: the only
+//! writers are the start / stop and this machine), so the Blade Mode
+//! sphere (6 / 7 and the shader values `+0x3A4C..`) is unreachable. The
+//! behaviours' reaction `0x00A8E350` (phase `+0x6B0`; calls their own
+//! `+0x1E8` once the sphere `0x00B89380` holds them while Raiden is in
+//! Blade Mode or his `+0x39E0` is set) has no caller and no table entry
+//! (no word `0x00A8E350` in the image), and `+0x39E0` is only ever cleared:
+//! R-00 objects do nothing when the sphere reaches them.
 
 use bevy::math::Vec3;
 
