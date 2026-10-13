@@ -681,7 +681,7 @@ pub fn update_hud(
     combat: Option<Res<crate::combat::Combat>>,
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
     (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
-    (pickup_marks, radar_marks): (Option<Res<pickup::PickupMarks>>, Option<Res<radar_icons::RadarMarks>>),
+    (pickup_marks, radar_marks, radio): (Option<Res<pickup::PickupMarks>>, Option<Res<radar_icons::RadarMarks>>, Option<Res<crate::radio::Radio>>),
     alert: Option<ResMut<crate::enemy::alert::AlertState>>,
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     input: Res<crate::input::PlayerInput>,
@@ -736,7 +736,9 @@ pub fn update_hud(
                 let pr = radar_map::Projector::new(status.position, yaw, ui.radar_zoom.zoom);
                 if let Some(icons) = ui.radar_icons.as_mut() {
                     let marks = radar_marks.as_ref().map_or(&[][..], |m| &m.0[..]);
-                    icons.update(&ui.lib, 1.0 / GameClock::HZ, marks, &pr);
+                    // `0x00C2D880`: the phase's shown objectives, while Raiden exists.
+                    let objectives = radio.as_ref().and_then(|r| r.triggers.as_ref()).filter(|_| status.active).map(|t| t.objectives.points()).unwrap_or_default();
+                    icons.update(&ui.lib, 1.0 / GameClock::HZ, marks, &objectives, &pr);
                 }
             }
             if let Some(r) = ui.radar.as_mut() {

@@ -1174,11 +1174,11 @@ pub fn enemy_tick(
             .iter()
             .filter(|(_, en, b, ..)| en.active && b.alive())
             .map(|(e, en, b, ..)| {
-                let level = match b {
-                    Brain::Soldier(s) => s.caution_mgr.level as i32,
-                    _ => -1,
+                let (level, action) = match b {
+                    Brain::Soldier(s) => (s.caution_mgr.level as i32, s.action),
+                    _ => (-1, 0),
                 };
-                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level })
+                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level, set_type: en.info.set_type, action })
             })
             .collect();
         marks.sort_by_key(|(e, _)| e.to_bits());
