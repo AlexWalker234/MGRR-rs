@@ -4888,7 +4888,7 @@
 0x00B79000	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79090	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79180	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B794F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B794F0	translated	Raiden target handles (player/targeting.rs)
 0x00B79650	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B798A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79B20	documented	Small functions: StateMachineContext
@@ -4924,11 +4924,12 @@
 0x00B7AD80	documented	Small functions: shared default virtuals
 0x00B7AD90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
+0x00B7B180	translated	Raiden target handles (player/targeting.rs)
 0x00B7B200	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B230	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B270	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7B310	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7B380	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B310	translated	Raiden target handles (player/targeting.rs)
+0x00B7B380	partial	Raiden target handles (player/targeting.rs)
 0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7C060	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -4989,7 +4990,7 @@
 0x00B7E820	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E950	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
-0x00B7EBA0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EBA0	partial	Raiden target handles (player/targeting.rs)
 0x00B7EC70	documented	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5380,11 +5381,11 @@
 0x00B85190	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B852E0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B85350	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B856E0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85AE0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85BE0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85D20	translated	
-0x00B86010	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
+0x00B856E0	partial	Raiden target handles (player/targeting.rs)
+0x00B85AE0	translated	Raiden target handles (player/targeting.rs)
+0x00B85BE0	translated	Raiden target handles (player/targeting.rs)
+0x00B85D20	partial	Raiden target handles (player/targeting.rs)
+0x00B86010	translated	Raiden target handles (player/targeting.rs)
 0x00B86410	translated	raiden: target in front of the stick (±60°)
 0x00B865A0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B866C0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
@@ -5631,7 +5632,7 @@
 0x00B93330	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93680	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93700	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93790	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93790	partial	Raiden target handles (player/targeting.rs)
 0x00B94140	partial	Raiden: inputs 0xC9 / 0xCA (the early get-up 0xCC; the wall 0xCF not)
 0x00B94200	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94280	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -6502,16 +6503,16 @@
 0x00C4D100	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
 0x00C4D210	not R-00	
-0x00C4D2F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D2F0	translated	Raiden target handles (player/targeting.rs)
 0x00C4D470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D5F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D770	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D900	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4D9A0	translated	
 0x00C4DBF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4DF80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4DF80	partial	Raiden target handles (player/targeting.rs)
 0x00C4E230	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4E710	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E710	translated	Raiden target handles (player/targeting.rs)
 0x00C4E880	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4E8F0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4EC80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)

@@ -17,9 +17,10 @@
 //! * **Parry** (`0x00B8CD60`, `0x00B96FA0`): light attack with the stick
 //!   within 60° of an enemy whose attack is coming → the stance (90-frame
 //!   window); a hit inside it is parried, early in it perfectly.
-//! * **Auto-target / lock-on**: the nearest enemy within the camera's
-//!   `SearchRange` (15 m, `CameraFactorGeneral` `<Battle>`), towards the stick
-//!   when it is pushed; holding lock-on (LB / C) keeps it.
+//! * **Auto-target / lock-on**: `player::targeting` (the exe's handles to the
+//!   enemies' lock-on parts, `0x00B85D20`): the attack target is the best part
+//!   of a 46° / 10 m search along the stick or his facing; a press of the
+//!   lock-on button (RB / E) toggles the lock, which takes the attack target.
 
 use crate::anim::Animator;
 use crate::blade::pieces::CutCommand;
@@ -32,8 +33,6 @@ use crate::player::{Player, PlayerStatus};
 use bevy::prelude::*;
 use std::sync::Arc;
 
-/// `CameraFactorGeneral.bxm` `<Battle SearchRange>`.
-pub const SEARCH_RANGE: f32 = 15.0;
 /// Reach of a Zandatsu grab: the targets within 10 m (`0x00BE6620`,
 /// distance² ≤ `DAT_0163B764` = 100); in reach and without the press the
 /// prompt is requested (`+0xBB8` = 2, hint kind 2 = B).
@@ -64,6 +63,8 @@ pub struct Combat {
     /// The current auto-target / lock-on enemy.
     pub target: Option<Entity>,
     pub locked: bool,
+    /// The lock-on toggle and the target handles (`player::targeting`).
+    pub targeting: crate::player::targeting::Targeting,
     /// Raiden is swinging (an attack act).
     pub player_attacking: bool,
     /// Raiden's attack windows that already hit (window key, enemy).
@@ -419,7 +420,7 @@ pub fn resolve(
     mut vis: Query<&mut Visibility>,
     spines: Query<(Entity, &cut::Spine)>,
     (mut queue, audio): (ResMut<crate::audio::SoundQueue>, Option<Res<crate::audio::GameAudio>>),
-    (mut stats, mut work): (ResMut<crate::enemy::EnemyStats>, ResMut<crate::gamework::GameWork>),
+    (mut stats, mut work, lock_parts): (ResMut<crate::enemy::EnemyStats>, ResMut<crate::gamework::GameWork>, Res<crate::enemy::lockon::LockOnParts>),
     mut commands: Commands,
     (events, pparams, spine_model, packs, pfx): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>, Option<Res<crate::player::fx::PlayerFx>>),
     (mut fx, mut free_cut, mut weak): (Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::boss::FreeCut>>, ResMut<crate::ui::weakpoint::WeakPoints>),
@@ -693,8 +694,7 @@ pub fn resolve(
         }
     }
 
-    // --- Target: lock-on keeps it, else the nearest in range (towards the stick) ---
-    let locking = input.pad.held(crate::input::action::LOCK_ON);
+    // --- Targets: the lock-on toggle, the lock and attack target handles (`player::targeting`) ---
     // RAY is targeted at the leg nearest Raiden (its root is between its
     // feet, out of the blade's reach; *inferred*).
     let ray_point = |en: &Enemy, b: &Brain, anim: &Animator, tf: &Transform| -> Vec3 {
@@ -726,34 +726,49 @@ pub fn resolve(
     // The player's `+0x11A0` (`0x00B85D20` → `0x00C4D9A0(pos, 12.0)`):
     // living enemies within 12 m, read by the camera's distance.
     combat.enemies_near = alive.iter().filter(|a| a.1.distance(status.position) <= 12.0).count() as u32;
-    let keep = combat.locked && locking && combat.target.is_some_and(|t| alive.iter().any(|a| a.0 == t));
-    if !keep {
-        let stick = input.pad.left;
-        let cam = crate::player::controller::stick_world_dir(stick, status.cam_yaw);
+    let (lock_row, target) = {
+        use crate::player::targeting as tg;
+        let toggled = tg::toggle(combat.targeting.lock_on, input.pad.pressed(crate::input::action::LOCK_ON), false);
+        let stick_yaw = crate::player::controller::stick_world_dir(input.pad.left, status.cam_yaw).map_or(0.0, |d| d.x.atan2(d.z));
+        let usable = |p: &crate::enemy::lockon::LockOnPart| p.usable() && alive.iter().any(|a| a.0 == p.owner);
+        let open = |_: Vec3, _: Vec3| true;
+        let ctx = tg::Ctx {
+            parts: &lock_parts,
+            pos: ppos,
+            yaw: ctl.yaw,
+            stick_len2: input.pad.stick_len2(),
+            stick_yaw,
+            cam_yaw: status.cam_yaw,
+            // *Inferred*: `vtable +0x1D8` = Raiden is in an attack.
+            wide: combat.player_attacking,
+            dt: 1.0,
+            freeze_attack: false,
+            usable: &usable,
+            clear: &open,
+        };
         let was_locked = combat.locked;
-        combat.target = alive
-            .iter()
-            .filter(|a| a.1.distance(ppos) <= SEARCH_RANGE)
-            .min_by(|a, b| {
-                let score = |p: &Vec3| {
-                    let d = *p - ppos;
-                    let ang = cam.map_or(0.0, |c| 1.0 - Vec3::new(d.x, 0.0, d.z).normalize_or_zero().dot(c));
-                    d.length() * (1.0 + ang * 2.0)
-                };
-                score(&a.1).total_cmp(&score(&b.1))
-            })
-            .map(|a| a.0);
-        combat.locked = locking && combat.target.is_some();
+        combat.targeting.lock_on = toggled.0;
+        combat.targeting.update(&ctx, toggled.1, false, None);
+        // The attack target is chosen as an attack starts (`0x00B86010`).
+        if input.pad.pressed(crate::input::action::LIGHT_ATTACK | crate::input::action::STRONG_ATTACK) {
+            combat.targeting.choose_attack_target(&ctx, true);
+        }
+        let lock_entity = ctx.part(combat.targeting.lock.key).map(|p| p.owner);
+        combat.locked = combat.targeting.lock_on && lock_entity.is_some();
         if combat.locked && !was_locked {
             queue.post("core_se_btl_lockon", crate::player::PLAYER_OBJECT, now);
         }
-    }
-    let target = combat.target.and_then(|t| alive.iter().find(|a| a.0 == t));
+        // What the attacks aim at (`0x00B7B180`); the lock target without one.
+        combat.target = combat.targeting.attack_aim(&ctx).map(|p| p.owner).or(lock_entity);
+        let lock_row = lock_entity.filter(|_| combat.locked).and_then(|t| alive.iter().find(|a| a.0 == t));
+        (lock_row, combat.target.and_then(|t| alive.iter().find(|a| a.0 == t)))
+    };
     let target_pos = target.map(|a| a.1);
+    let lock_pos = lock_row.map(|a| a.1);
     // The lock-on camera and marker follow the enemy's middle (*inferred*:
-    // 60 % of its capsule height).
-    combat.lock_view = target.filter(|_| combat.locked).map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
-    combat.lock_target = target.filter(|_| combat.locked).map(|a| LockTarget { pos: a.1, id: a.2, radius: a.4, height: a.3, yaw: a.5, entity: a.0.to_bits() });
+    // the marker's own part offset was not traced).
+    combat.lock_view = lock_row.map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
+    combat.lock_target = lock_row.map(|a| LockTarget { pos: a.1, id: a.2, radius: a.4, height: a.3, yaw: a.5, entity: a.0.to_bits() });
 
     // --- Blade Mode cuts through enemies ---
     let cuts_before = combat.stats.cuts;
@@ -1062,7 +1077,7 @@ pub fn resolve(
     }
 
     // Next tick's input for Raiden.
-    ctl.combat = crate::player::controller::CombatIn { target: target_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1) };
+    ctl.combat = crate::player::controller::CombatIn { target: target_pos, lock: lock_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1) };
 }
 
 /// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)
