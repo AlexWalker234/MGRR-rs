@@ -400,6 +400,10 @@ pub const LASER_CTL: u32 = 0x1540;
 
 /// em0200's laser EST (BulletId 20's `ShotEstId`).
 const LASER_EST: u32 = 5;
+/// The laser bullet's hit capsule radius (`0x00AD3C90`: `DAT_0163B728`,
+/// 0.75 only for BulletId `0x73`).
+/// Original: 0x00AD3C90
+pub const LASER_SHOT_RADIUS: f32 = 0.1;
 /// `em0200` EST 4: the laser's charge, started by the tower's actions (`0x005511C0`, `0x005515F0`).
 const CHARGE_EST: u32 = 4;
 /// BulletId 20's `AttrCallId`.
@@ -824,8 +828,14 @@ pub fn boss_tick(
                     info!("RAY laser shot {param:#x} from {origin:.1?} along {dir:.2?} (Raiden at {:.1?}) at tick {}", ctl.body.pos, clock.tick);
                     queue.post("em0200_se_atk_laser_fire_start", object, now);
                 }
-                // Raiden in the bullet's sweep.
-                let feet = ctl.body.pos;
+                // Raiden in the bullet's sweep: the kind-0 bullet's hit
+                // capsule (`0x00AD3C90` → `0x00ACB020`, radius 0.1 for a
+                // BulletId other than `0x73`, group `0xB`) is an attack
+                // collision; group `0xB` meets Raiden's body `DefenseCol`
+                // (group 1, set 0; pair table `0x00D791E0`). Its length (1.5 ×
+                // the description's `+0x160`) was not traced: the swept
+                // segment stands for it.
+                let hurt = crate::player::attack_collision::body_hurtbox(panim.bone_world(0).map(|m| ptf.to_matrix() * m), ctl.body.pos);
                 let mut struck = false;
                 if let Some((pos, vel, life)) = bs.shot.as_mut() {
                     let prev = *pos;
@@ -833,8 +843,8 @@ pub fn boss_tick(
                     *life -= dt;
                     // It stops at the ground the beam ends on.
                     let spent = *life <= 0.0 || (prev - origin).length_squared() > (end - origin).length_squared();
-                    let r = crate::player::physics::RADIUS + 0.15;
-                    struck = crate::combat::segment_distance2(prev, *pos, feet + Vec3::Y * crate::player::physics::RADIUS, feet + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS)) < r * r;
+                    let r = hurt.2 + LASER_SHOT_RADIUS;
+                    struck = crate::combat::segment_distance2(prev, *pos, hurt.0, hurt.1) <= r * r;
                     if spent || struck {
                         bs.shot = None;
                     }
