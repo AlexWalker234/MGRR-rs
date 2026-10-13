@@ -139,9 +139,10 @@ pub fn run() -> Result<()> {
                 let dynamic = meshes.iter().filter(|m| m.3).count();
                 let dynamic_seen = meshes.iter().filter(|m| m.3 && m.1.get()).count();
                 let mats: std::collections::HashSet<_> = pairs.iter().map(|p| p.1 .0.id()).collect();
+                let mesh_ids: std::collections::HashSet<_> = pairs.iter().map(|p| p.0 .0.id()).collect();
                 let twins: std::collections::HashSet<_> = pairs.iter().map(|p| (p.0 .0.id(), p.1 .0.id())).collect();
                 let seen_mats: std::collections::HashSet<_> = pairs.iter().filter(|p| p.2.get()).map(|p| p.1 .0.id()).collect();
-                log::info!("render diag: {} D3dMaterial draws, {} distinct materials ({} seen), {} distinct mesh+material, {} material assets", pairs.iter().count(), mats.len(), seen_mats.len(), twins.len(), assets.len());
+                log::info!("render diag: {} D3dMaterial draws, {} distinct materials ({} seen), {} distinct mesh+material, {} distinct meshes, {} material assets", pairs.iter().count(), mats.len(), seen_mats.len(), twins.len(), mesh_ids.len(), assets.len());
                 log::info!("render diag: {total} Mesh3d, {inherited} inherited-visible, {seen} seen by a view, {nocull} NoFrustumCulling, {dynamic} skin-bounds draws ({dynamic_seen} seen)");
             }
         });

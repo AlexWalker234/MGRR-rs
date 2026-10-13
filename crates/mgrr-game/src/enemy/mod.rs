@@ -28,6 +28,7 @@ pub mod em0030;
 pub mod gun;
 pub mod ray;
 pub mod sam_finish;
+pub mod gekko_wire;
 pub mod sam_grab;
 pub mod hits;
 pub mod item;
@@ -95,6 +96,9 @@ pub struct Enemy {
     pub gut_taken: bool,
     /// Counted as a kill by the game work (`0x00AC8710` registers once).
     pub kill_counted: bool,
+    /// Its blended material copies once its mesh alpha drops
+    /// (`Brain::mesh_alpha`, `render::fade`).
+    pub fade: crate::render::fade::MeshFade,
 }
 
 /// A weapon held by an enemy.
@@ -361,13 +365,14 @@ impl Plugin for EnemyPlugin {
             .init_resource::<EnemyMessages>()
             .init_resource::<lockon::LockOnParts>()
             .init_resource::<gun::GunStats>()
+            .init_resource::<gekko_wire::EffectZones>()
             .add_systems(
                 FixedUpdate,
                 (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly), lockon::update_parts.after(enemy_tick).before(crate::combat::resolve))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
-            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (pose_weapons, mesh_visibility, fade_enemies).in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(
                 OnExit(AppState::InGame),
                 |mut s: ResMut<EnemyStats>, mut p: ResMut<EnemyPresence>, mut c: ResMut<AttackCooldown>, mut w: ResMut<Waves>, mut g: ResMut<gun::GunStats>| {
@@ -777,6 +782,13 @@ pub fn spawn_enemies(
         }
         n += 1;
     }
+    // The Gekko's wire model (`wp030b`, `Em0030Wire`).
+    if let Some(c) = &gekko_class {
+        match gekko_wire::load_asset(up, stage, vfs, c, shared_set.as_ref(), inv_bind) {
+            Ok(a) => commands.insert_resource(a),
+            Err(e) => warn!("Gekko wire: {e:#}"),
+        }
+    }
     commands.insert_resource(EnemyStats { spawned: n, alive: n, ..default() });
     commands.insert_resource(Waves { current: 0, count: waves });
     Ok(n)
@@ -1079,6 +1091,7 @@ fn spawn_enemy(
             vis_state: vec![true; n],
             gut_taken: false,
             kill_counted: false,
+            fade: Default::default(),
         },
         brain,
         animator,
@@ -1163,7 +1176,8 @@ pub fn enemy_tick(
         for cmd in commands {
             for (_, en, mut b, ..) in &mut q {
                 if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
-                    s.director_command(cmd);
+                    // The global event bit (`DAT_01BEA060 & 0x2000000`) has no source here: clear.
+                    s.director_command(cmd, false);
                 }
             }
         }
@@ -1174,11 +1188,11 @@ pub fn enemy_tick(
             .iter()
             .filter(|(_, en, b, ..)| en.active && b.alive())
             .map(|(e, en, b, ..)| {
-                let level = match b {
-                    Brain::Soldier(s) => s.caution_mgr.level as i32,
-                    _ => -1,
+                let (level, action) = match b {
+                    Brain::Soldier(s) => (s.caution_mgr.level as i32, s.action),
+                    _ => (-1, 0),
                 };
-                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level })
+                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level, set_type: en.info.set_type, action })
             })
             .collect();
         marks.sort_by_key(|(e, _)| e.to_bits());
@@ -1435,6 +1449,9 @@ pub fn enemy_tick(
         }
         // The kill registration (vtable, `0x00AC8710`): the game work's
         // `+0x44` once per enemy.
+        if out.retreat {
+            work.retreat();
+        }
         if !brain.alive() && !enemy.kill_counted {
             enemy.kill_counted = true;
             work.kill();
@@ -1530,6 +1547,27 @@ fn pose_weapons(enemies: Query<(&Enemy, &Brain, &Animator, &Transform)>, mut wea
             let Some(b) = anim.bone_world(bone) else { continue };
             *wt = Transform::from_matrix(t.to_matrix() * b * pose);
         }
+    }
+}
+
+/// Fixed step: the enemies' mesh alpha on screen (`Brain::mesh_alpha`),
+/// also on their weapons.
+fn fade_enemies(
+    mut enemies: Query<(&mut Enemy, &Brain)>,
+    children: Query<&Children>,
+    mut draws: Query<&mut MeshMaterial3d<crate::render::material::D3dMaterial>>,
+    mut materials: ResMut<Assets<crate::render::material::D3dMaterial>>,
+) {
+    for (mut enemy, brain) in &mut enemies {
+        let alpha = brain.mesh_alpha();
+        if alpha >= 1.0 && !enemy.fade.active() {
+            continue;
+        }
+        let mut entities: Vec<Entity> = enemy.draws.iter().map(|d| d.0).collect();
+        for m in &enemy.weapons {
+            entities.extend(children.get(m.entity).into_iter().flatten().copied());
+        }
+        enemy.fade.apply(entities, alpha, &mut draws, &mut materials);
     }
 }
 

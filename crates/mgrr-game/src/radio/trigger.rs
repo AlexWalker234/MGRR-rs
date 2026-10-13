@@ -334,9 +334,9 @@ pub struct PhaseTriggers {
     triggers: Vec<TriggerRt>,
     pub areas: Areas,
     pub generic: HashSet<u32>,
-    /// `ObjectivePosSet`: objective id → (shown, value) (`0x00C1C0D0` /
-    /// `0x00C1BFF0`). DEVIATION: the objective marker HUD is not ported.
-    pub objectives: std::collections::HashMap<u32, (bool, u32)>,
+    /// `ObjectivePosSet` (`0x00C80390`): the phase's objective records (`objective.rs`), drawn on
+    /// the radar (`ui/radar_icons.rs`).
+    pub objectives: super::objective::ObjectiveTable,
     /// `SetUIAnimStartNone` (`0x00CAD360`, UI manager `+0xD60`).
     pub ui_anim_start_none: u32,
     /// The phase manager's "entered by a phase start" bit (`PhaseJump`).

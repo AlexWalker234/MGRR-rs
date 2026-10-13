@@ -119,7 +119,7 @@ impl Controller {
     /// Action 5 with the run button held (`+0x392` against `+0x33E`) aims at
     /// 0.24 instead (`0x00BBF670`; the fall `0xD` keeps 0.12).
     pub(super) fn action_air_steer(&mut self, dir: Option<Vec3>, target_yaw: Option<f32>, run_held: bool) {
-        let lock = if self.combat.locked { self.combat.target.map(|t| {
+        let lock = if self.combat.locked { self.combat.lock.map(|t| {
             let d = t - self.body.pos;
             d.x.atan2(d.z)
         }) } else { None };

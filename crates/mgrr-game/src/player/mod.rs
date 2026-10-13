@@ -25,6 +25,7 @@ pub mod fx;
 pub mod motion;
 pub mod physics;
 pub mod spine_aim;
+pub mod targeting;
 pub mod vitals;
 
 use crate::anim::{AnimClock, Animator};

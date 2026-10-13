@@ -16,6 +16,7 @@
 pub mod area;
 pub mod codec;
 pub mod face;
+pub mod objective;
 pub mod trigger;
 
 use crate::audio::{GameAudio, SoundQueue};
@@ -149,7 +150,15 @@ pub fn load(world: &mut World, vfs: &GameVfs, desc: &mgrr_stage::StageDesc, cli:
             }
             let start = desc.subphase.clone().unwrap_or_else(|| "start".into());
             info!("radio: {} triggers, {} areas, {} sequences in {phase} (sub-phase {start})", trg.triggers.len(), areas.prims.len(), rad.as_ref().map_or(0, |r| r.records.len()));
-            Some(PhaseTriggers::new(&phase, trg, desc.subphases.clone(), areas, &start))
+            let mut t = PhaseTriggers::new(&phase, trg, desc.subphases.clone(), areas, &start);
+            // `<phase>_ObjectivePos.bxm` (`0x00C2D9B0` at the stage start): the radar's objectives.
+            if let Some(b) = dat.get(&format!("{phase}_ObjectivePos.bxm")) {
+                match objective::ObjectiveTable::parse(b) {
+                    Ok(o) => t.objectives = o,
+                    Err(e) => warn!("{phase}_ObjectivePos.bxm: {e:#}"),
+                }
+            }
+            Some(t)
         }
         None => None,
     };
@@ -350,7 +359,9 @@ fn run_triggers(
             Out::Objective(id, on, value) => {
                 info!("radio {:.2}s: objective {id} {} ({value})", now, if on { "shown" } else { "hidden" });
                 if let Some(t) = radio.triggers.as_mut() {
-                    t.objectives.insert(id, (on, value));
+                    if !t.objectives.apply(id, on, value) {
+                        warn!("objective {id}: not in the table (0x00C80390)");
+                    }
                 }
             }
             Out::UiAnimStartNone(v) => {

@@ -234,6 +234,8 @@ impl Soldier {
         let visible = self.visible();
         let gave = notice_gives_up(&mut self.notice_time, input.time, input.blade_mode, input.on_screen, visible, input.target.dist2, limit, range);
         if gave {
+            // `0x00AC48E0` first: the game work's counter.
+            self.retreat_pending = true;
             self.request(action::GIVE_UP);
         }
         gave
@@ -253,7 +255,7 @@ impl Soldier {
                 match self.step {
                     0 => {
                         self.play_flags(up, self.busy_blend(), 1.0, mirror);
-                        self.launch(0x48);
+                        self.launch(0x48, 0x47);
                         self.release_item();
                         self.invuln = 8.0;
                         self.step = 1;
@@ -288,7 +290,7 @@ impl Soldier {
                         self.play_flags(0x4A8, self.busy_blend(), 1.0, self.leg_kind() == 8);
                     }
                     self.step = 1;
-                    self.launch(0x4C);
+                    self.launch(0x4C, 0x4B);
                     if self.dead_launch {
                         self.body.vel_y = -0.3 * 60.0;
                     }
@@ -399,8 +401,9 @@ impl Soldier {
 
     /// The legless launches' start: up at parameter `up` (m a frame in the
     /// exe, x 60 here), off the ground.
-    fn launch(&mut self, up: u32) {
+    fn launch(&mut self, up: u32, hang: u32) {
         self.body.vel_y = param_float(&self.params, up) * 60.0;
+        self.hang.arm(param_float(&self.params, hang));
         self.body.grounded = false;
     }
 

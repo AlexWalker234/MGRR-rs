@@ -236,11 +236,32 @@ functions store only the state `+0x2C / +0x30`), and it is called only from `0x0
 = infinity, quiet time 0, stage time 0, edges 0: when the last soldier in battle loses sight (20
 frames unseen), state 2 -> 3 sends `0x00A88530` (level 4 -> 3), next frame 3 -> 1 sends `0x00A885D0`
 (-> 2), next frame 1 -> 0 sends `0x00A88600` (-> 1): everyone calm in three frames, unless a soldier
-refuses (`0x00B321D0` via `0x00A87A80`: search entry level 2 on top, guard bits, the turning slash;
-the command is sent once and missed). Applied by `Soldier::director_command` (`em0010/director.rs`):
-level, meter, `Caution::Normal`; the return actions the callbacks request (`0x20` / `0x21` / 7) are
-not ported. The soldier's search stack entries are read by this gate (the earlier "reader not
-located"). Not checked: the retail process's memory.
+refuses (`0x00B321D0` via `0x00A87A80`, below; the command is sent once and missed). Applied by `Soldier::director_command` (`em0010/director.rs`), 2026-10-12 second pass:
+**gate `0x00B321D0`** (`may_change`): refuses a dying soldier unless its hold kind `+0xDC8` is `0x1E`
+(*inferred* from `+0xA48` / `+0xCC` being set while it exists), a guard bit (motion flag 5 or 6, set per
+frame by `0x00B5F290`) unless `+0x1740` = 1, the actions `0x100005` (follow a path, not a slash: the
+earlier note was wrong) and `0xB000A`, vanishing `+0x1B24`, motion flag `0x1E`, `SetType` 8
+(`+0x19B8`), a search entry of level 2 on top; with the global event bit `0x2000000` only `SetFlag`
+0x8000 soldiers outside `0xB0008` / `0xA0020` (the port has no source for that bit: clear). Not
+modelled because nothing sets them: `+0xDD4` 0x4000 (drop-in actions), 0x800, `+0xDD8` 0x200000.
+**Callbacks** by the level dropped to (owner vtable `+0x2AC` / `+0x2A8` / `+0x2A4`): 3 only the calm
+flags; 2 (`0x00B491F0`) legless -> `0xB000A`, `SetFlag` 0x8000 -> `0xC0007`, else `0x21`; 1
+(`0x00B490E0`) legless -> `0xB000A`, outside action 8: weapon drawn (`+0xFA4` = 0) -> sheathe `0x20`,
+else walk `7` to the post. The level-1 drop also clears the head mark (`+0x824` = 0, `+0x828` = 120;
+the HUD reads it in `0x00CD4720`, not ported, and the raise-side writers `0x00A87430` / `0x00A87550`
+are not either). Actions ported in `em0010/post.rs`: draw `0x1F` / `0x23`, `0x20` (blade cue 100
+frames), `0x21` (-> `0x22` toward the target's position), `0x22`, `7` (post = set position, heading =
+set rotation *inferred*), `0xB000A` (`knockback.rs`; the callbacks count the retreat first, `0x00AC48E0`), `0xC0007` -> `0xC0008`
+(to the point the soldier stood at when it found the target, *inferred*). `+0xFA4` = sheathed:
+`SetWait` stays in the plain wait, `found` (`0x00B48F90`) draws with `0x1F`. Not ported: shield /
+armoured / kind-6 units, navigation (straight line), the route walk `0xC0005`, the request queue of
+`0x00B39F00` (a request during a reload waits). **`0x00A884F0` /
+`0x00A88BE0` are not live**: `0x00C3CCB0` sends `0x00A884F0(0)` to the soldiers only with its argument
+set, and all its callers (the director's own update, `0x00A87550`, other classes) pass 0;
+`0x00A88BE0` is sent only by `0x00C3CDF0` with arguments (1, 1), whose sole caller `0x00A87430` passes
+(0, 1); the first-blood radio `0x00B32100` (vtable `+0x2B4` / `+0x2B8`, from the per-level steps
+`0x00A87800` / `0x00A87850` in `0x00A89560`) sends `0x00A884F0(1)` for itself only with `+0xD44` bit
+0x800000, which no instruction in the image sets, so it is not wired. Not checked: the retail process's memory.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
 hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
@@ -299,9 +320,28 @@ waiting / crawling thinks of both limbless modes start with the give-up test `0x
 (timer `+0xBD0` counts while off screen or unseen, limit parameter `0x9F` x 60 frames; also
 beyond parameter `0xA0` metres; not while Raiden is busy) → `0xB000A` (`0x00B2F940`: 10
 invincible frames, effect `0x1CC`, mesh alpha -0.01 a frame for 150 frames, then removed).
-Not ported: the launches' hang time at the top (`+0xA20` / `+0xA24`), the fade's alpha
-drawing (`Soldier::alpha`), `0x00B3B110`'s cut-kind 0x10 reactions, the HUD call before the
-give-up. Busy (`0x00AC82F0`) is *inferred* to be Raiden in Blade Mode; scripted-event
+Mesh alpha (`render/fade.rs`): the exe keeps one alpha per mesh record (`+0x1C` of each 0x70-byte
+mesh; set for all by `0x00AC8FD0`, read from the first by `0x00AC8F80`, set with the linked
+objects' by `0x00B2EDC0`); `0x00FB0190` copies it to the pixel constant c77 `.w`
+(`prefogcolor_enhance`), the shaders output it and a draw below 1 is blended. We give the
+fading object blended copies of its draws' materials (weapons too) and write c77 `.w`
+(`Brain::mesh_alpha`; shared with the debris fade `0x005DDA00`). Users: the give-up
+(`0xB000A`, also `0x00B50E00`'s timer when `+0x1B24` is set), the Gekko's death step 3
+(`0x00B6CFB0`, 1/90 a frame; the Rust mapping from its `fade` counter is *inferred*), the late
+death `0xB0004` (`0x00B3F9E0`, 1/90 a frame then drop `0x20010` and remove; `0xB0004` has no
+requester in the port). Shadow casters of a fading soldier keep full alpha. Hang time
+(`em0010/hang.rs`): the launches arm `+0xA20` / `+0xA24` (parameter `0x47` for `0x6000C`,
+`0x4B` for `0x6000D` / `0x6000E`, `0x52` for `0xA0012`); `0x00AC41B0` starts the counter `+0xA28`
+when the rise ends and, while it is >= 0, the fall's gravity factor is 0.05 instead of 1.1
+(damping 0.99 ^ dt either way; rising 0.9). We only apply the 0.05 / 1.1 ratio to our
+gravity (DEVIATION: the exe's own 0.01 m / frame^2 step is not what our bodies integrate).
+The HUD call `0x00AC48E0` is the game work's slot `+0x4C` (`0x00C1B780`, interlocked
+increment of `+0x84`, summed into `DAT_01B76168` by `0x00C2C390`, no reader found): bumped
+once when the give-up is asked (`GameWork::retreat`; its meaning is *inferred*). `0x00B3B110`
+(`cuts.rs::datsu_follow`): only with the last cut kind 0x10, by the piece kind `+0xDCC`: body
+kinds kill + `0xB0002`, legs legless at motion flag 5 / `0xA001D` at flag 6, arms get up
+`0xA0010` / `0xA0011`, 0xE legless, 0xF `0xA001D`; ported and tested but not called, as
+`combat` applies a Zandatsu cut's piece kind at once. Busy (`0x00AC82F0`) is *inferred* to be Raiden in Blade Mode; scripted-event
 global bits count as clear. The armoured variants (`+0x4B0` 0x20170: `0x576` / `0x577`,
 `0x1001A`, handler `0x00B4F530`) are not R-00's soldiers (family `0x20010 / 0x20140 /
 0x20142 / 0x20144`), so they stay unported. *Inferred*: a looping unit ends after one
@@ -532,3 +572,11 @@ Raiden twice a second.
 | Spine | `et0501` animated (`et0501_0000..0002`), follows the cut | bind pose, scaled 0.5, at the chest bone, then in Raiden's left hand | motions not hooked up |
 | Effects | `em0010.eff` / `em0030.eff` by `EffectTrack` and the class's own events | the motions' `EffectTrack` (EffDataType 0) and the death effects 2 / 3 spawned; most of these ESTs use PART types the simulation skips; core 50 / 52 / 55 / 93 for hits and cuts | effect ids per hit not traced |
 | Waves | triggers / phase scripts start the corps | `--waves`: next corps when the previous is down | subsystem 15 |
+
+### Gekko wire in the world *(exe; `enemy/gekko_wire.rs`)*
+
+* The AI throws `0x5000A` from the wait (`0x00B73B40`: 6..10 m, level, 1 in 5 of `rng(0,0x32)`); `0x00B6BC60` creates the wire (`wp/wp030b.dat`, motions `wp030b_<name>`, skinned like the other models) and `0x00B70D90` drives it; the zone request `0x00B68090` is made every frame against `EffectZones`.
+* The throw's window `No` 22 (bone 19) against Raiden's capsule starts the grab (`0x00B68250`, kind `0x32`, `0xA0002`); Raiden runs action `0xE4` (`0x00B659E0`): placed by the Gekko's root, units `0x185/0x187/0x188/0x189`, mash prompt `0x4000` ("REPEATEDLY PRESS ANY BUTTON" on PC), hurt per flag 11, release `0xCD` / `0xDB` (`0x00B6E640`). A looping unit counts as finished once it wraps (`0x00A94CE0`).
+* Checked in R-00 (`--spawn em0030@0,8@180`): throw, catch, tug (3 hits), release, Gekko kick follow-up.
+* *Inferred*: the wire sits at the Gekko's transform (no extra root offset); frames synced to the Gekko's; `+0xA98` is |dy|; the wire is dropped if a hit leaves the throw; the `+0x2600` mash source is not modelled (only the pad press count).
+* Not ported / not found: camera calls (`0x00DC1270`, `0x00B80920`), weapon call `0x008E3C10`, hit kind `0x33` and record `0x17` target, wire window `No` 23 (knock-back; target unknown), zone producers (smoke bullets, `0x0052FF40`), `0x50007` rush, queued attack at the turn end (param bit `0x40000`).

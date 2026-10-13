@@ -3099,7 +3099,7 @@
 0x00A87430	translated	
 0x00A87500	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87550	translated	
-0x00A87680	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87680	partial	Blade engine: Enemy caution / lock-on helpers
 0x00A87700	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87760	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A877B0	partial	
@@ -3731,7 +3731,7 @@
 0x00AC4140	documented	Blade engine: Object base
 0x00AC4160	documented	Blade engine: Object base
 0x00AC4190	documented	Blade engine: Object base
-0x00AC41B0	documented	Blade engine: Object base
+0x00AC41B0	partial	Blade engine: Object base
 0x00AC4490	documented	Blade engine: Object base
 0x00AC45B0	documented	Blade engine: Object base
 0x00AC46D0	documented	Blade engine: Object base
@@ -3740,7 +3740,7 @@
 0x00AC4780	documented	Blade engine: Object base
 0x00AC4790	documented	Blade engine: Object base
 0x00AC4820	documented	Blade engine: Object base
-0x00AC48E0	documented	Blade engine: Object base
+0x00AC48E0	translated	Blade engine: Object base
 0x00AC48F0	documented	Blade engine: Object base
 0x00AC4B50	documented	Blade engine: Object base
 0x00AC4B90	documented	Blade engine: Object base
@@ -3827,8 +3827,8 @@
 0x00AC8DD0	documented	Blade engine: Object base
 0x00AC8E10	documented	Blade engine: Object base
 0x00AC8EB0	documented	Blade engine: Object base
-0x00AC8F80	documented	Blade engine: Model drawing helpers
-0x00AC8FD0	documented	Blade engine: Model drawing helpers
+0x00AC8F80	translated	Blade engine: Model drawing helpers
+0x00AC8FD0	translated	Blade engine: Model drawing helpers
 0x00AC9210	documented	Blade engine: Model drawing helpers
 0x00AC9300	documented	Blade engine: Model drawing helpers
 0x00AC9420	documented	Blade engine: Model drawing helpers
@@ -4188,7 +4188,7 @@
 0x00B2BA90	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BAE0	documented	Small functions: free functions
 0x00B2BB10	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00B2BB20	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B2BB20	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BB30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -4265,7 +4265,7 @@
 0x00B2ED32	translated	
 0x00B2ED90	partial	
 0x00B2EDB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2EDC0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EDC0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EFD0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F010	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F060	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4279,7 +4279,7 @@
 0x00B2F6E0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F770	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
-0x00B2F940	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F940	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FA30	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
@@ -4408,7 +4408,7 @@
 0x00B3ABA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3AD10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3AF80	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B110	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B110	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B2B0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B400	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B440	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4477,7 +4477,7 @@
 0x00B41930	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41B10	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41BB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41CB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41CB0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41EF0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41F40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4507,17 +4507,17 @@
 0x00B44D10	partial	slash 0x10008 (0x1F8); frame effect 0x00B37F40 not
 0x00B44E80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B44FA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B452E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45640	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B452E0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45640	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B458C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45960	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45960	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45AA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45B20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45B20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45FD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46240	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B46290	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46290	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B462E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46340	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B463F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4544,8 +4544,8 @@
 0x00B48420	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B48ED0	partial	
 0x00B48F90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B490E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B491F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B490E0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B491F0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49270	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49420	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49500	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
@@ -4589,8 +4589,8 @@
 0x00B4C8D0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4CCB0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4CCE0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B4CE20	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B4CF00	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CE20	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CF00	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D020	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D140	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D360	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
@@ -4706,7 +4706,7 @@
 0x00B619D0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61A30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61C30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B61CF0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61CF0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B61DA0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61F50	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62010	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
@@ -4728,7 +4728,7 @@
 0x00B62B20	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62B50	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62B70	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62BA0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B62BA0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
 0x00B62C40	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62C50	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62C70	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
@@ -4771,7 +4771,8 @@
 0x00B64B30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64C10	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64D60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B66A90	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B659E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
+0x00B66A90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B66B20	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D00	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D30	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4790,12 +4791,12 @@
 0x00B67D50	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67FC0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B68060	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B68090	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B68250	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B68090	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
+0x00B68250	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B682C0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
 0x00B683D0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B684E0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B68620	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B684E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
+0x00B68620	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B688A0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69220	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69290	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4823,12 +4824,12 @@
 0x00B6AFB0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B170	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B350	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6B4B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B4B0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
 0x00B6B790	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B850	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB80	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6BC60	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B6BE30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6C7B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6C990	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4853,7 +4854,7 @@
 0x00B6DE50	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
 0x00B6DFE0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6E2F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6E640	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B6E640	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B6EC10	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6EF70	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6F2B0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -4866,7 +4867,7 @@
 0x00B70070	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70150	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70880	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B70D90	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B70D90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B70DD0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70EA0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B712A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -4887,7 +4888,7 @@
 0x00B79000	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79090	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79180	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B794F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B794F0	translated	Raiden target handles (player/targeting.rs)
 0x00B79650	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B798A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79B20	documented	Small functions: StateMachineContext
@@ -4923,11 +4924,12 @@
 0x00B7AD80	documented	Small functions: shared default virtuals
 0x00B7AD90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
+0x00B7B180	translated	Raiden target handles (player/targeting.rs)
 0x00B7B200	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B230	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B270	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7B310	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7B380	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B310	translated	Raiden target handles (player/targeting.rs)
+0x00B7B380	partial	Raiden target handles (player/targeting.rs)
 0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7C060	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -4988,7 +4990,7 @@
 0x00B7E820	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E950	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
-0x00B7EBA0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EBA0	partial	Raiden target handles (player/targeting.rs)
 0x00B7EC70	documented	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5380,11 +5382,11 @@
 0x00B85190	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B852E0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B85350	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B856E0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85AE0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85BE0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85D20	translated	
-0x00B86010	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
+0x00B856E0	partial	Raiden target handles (player/targeting.rs)
+0x00B85AE0	translated	Raiden target handles (player/targeting.rs)
+0x00B85BE0	translated	Raiden target handles (player/targeting.rs)
+0x00B85D20	partial	Raiden target handles (player/targeting.rs)
+0x00B86010	translated	Raiden target handles (player/targeting.rs)
 0x00B86410	translated	raiden: target in front of the stick (±60°)
 0x00B865A0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B866C0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
@@ -5631,7 +5633,7 @@
 0x00B93330	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93680	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93700	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93790	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93790	partial	Raiden target handles (player/targeting.rs)
 0x00B94140	partial	Raiden: inputs 0xC9 / 0xCA (the early get-up 0xCC; the wall 0xCF not)
 0x00B94200	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94280	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -6364,11 +6366,16 @@
 0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
 0x00C1B650	translated	Game work: chain counters
 0x00C1B6E0	translated	Game work: chain counters
+0x00C1B780	translated	Game work manager
 0x00C1B7F0	translated	Game work: chain counters
 0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
 0x00C1BD10	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1BD80	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1BFF0	translated	HUD radar / ALERT (cRadarMap)
+0x00C1C060	documented	HUD radar / ALERT (cRadarMap)
+0x00C1C0D0	translated	HUD radar / ALERT (cRadarMap)
+0x00C1C170	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1C780	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C880	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6380,6 +6387,8 @@
 0x00C1CFF0	partial	HUD radar map
 0x00C1D090	documented	HUD radar map
 0x00C1D1C0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D240	translated	HUD radar / ALERT (cRadarMap)
+0x00C1D2F0	translated	HUD radar / ALERT (cRadarMap)
 0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
@@ -6437,6 +6446,8 @@
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
 0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
+0x00C2D880	translated	HUD radar / ALERT (cRadarMap)
+0x00C2D9B0	translated	HUD radar / ALERT (cRadarMap)
 0x00C2DDC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE00	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6495,16 +6506,16 @@
 0x00C4D100	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
 0x00C4D210	not R-00	
-0x00C4D2F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D2F0	translated	Raiden target handles (player/targeting.rs)
 0x00C4D470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D5F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D770	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D900	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4D9A0	translated	
 0x00C4DBF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4DF80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4DF80	partial	Raiden target handles (player/targeting.rs)
 0x00C4E230	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4E710	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E710	translated	Raiden target handles (player/targeting.rs)
 0x00C4E880	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4E8F0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4EC80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6666,7 +6677,8 @@
 0x00C7F690	translated	trigger: PathWayEnd (no-op)
 0x00C7FA10	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00C7FF20	translated	trigger: ForceBattleFlag
-0x00C80390	partial	trigger: ObjectivePosSet (marker HUD not ported)
+0x00C80390	translated	trigger: ObjectivePosSet (radar objective markers)
+0x00C804E0	documented	HUD radar / ALERT (cRadarMap)
 0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
@@ -6754,6 +6766,8 @@
 0x00CBDA30	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDAD0	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDBD0	documented	HUD radar / ALERT (cRadarMap)
+0x00CBDC80	translated	HUD radar / ALERT (cRadarMap)
+0x00CBDE20	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDF80	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE040	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE1A0	translated	HUD radar / ALERT (cRadarMap)
@@ -6795,9 +6809,11 @@
 0x00CD5EF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6000	documented	HUD radar / ALERT (cRadarMap)
 0x00CD61A0	translated	HUD radar / ALERT (cRadarMap)
-0x00CD6210	documented	HUD radar / ALERT (cRadarMap)
-0x00CD6250	documented	HUD radar / ALERT (cRadarMap)
+0x00CD6210	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6250	translated	HUD radar / ALERT (cRadarMap)
 0x00CD6290	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6710	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6920	translated	HUD radar / ALERT (cRadarMap)
 0x00CD69F0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6A70	translated	HUD radar / ALERT (cRadarMap)
 0x00CD6B70	documented	HUD radar / ALERT (cRadarMap)
@@ -9042,6 +9058,7 @@
 0x00FAC700	documented	Engine: render constants / camera sets (functions.md engine pass)
 0x00FAC7D0	translated	
 0x00FAD610	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FB0190	partial	Model draw constants
 0x00FB10A0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB10E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB2080	documented	Engine: render constants / camera sets (functions.md engine pass)

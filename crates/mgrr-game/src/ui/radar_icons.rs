@@ -27,12 +27,28 @@
 //!   same window, so the marker looks the same at every alert level; only the restart of
 //!   the pulse differs.
 //!
+//! * The objectives: `0x00C46690` also takes the lists the radar manager received this frame
+//!   (`0x00C1D240` / `0x00C1D2F0` from `0x00C2D880`, `radio/objective.rs`), puts each point (x, 0, z)
+//!   through the map matrix and radar camera and registers it by slot (`0x00CD6210` / `0x00CD6250`);
+//!   ten slots each. The parts (`cRadarMapDestIconParts` `0x00CD6710`, `cRadarMapFreeIconParts`
+//!   `0x00CD6920`, factory kinds 0x38 / 0x39) clamp to the same 180 x 180 box
+//!   (`0x00CBDC80` / `0x00CBDE20`, the same constants) and draw `hud0513` (Dest) / `hud0514` (Free)
+//!   at layout state 0; they never change state. Mind the names: the *first* list (record
+//!   type not 1, which is every R-00 record) feeds the "Dest" part and type 1 the "Free" part.
+//! * `DAT_01DC0EC8` hides every part's markers (all five update functions test it). Its only writer
+//!   of 1 is the trigger action `JammingDispStart` (`0x00C804E0`; cleared by `cJammingDisp`
+//!   `0x00CD5220` / `0x00D31200`); no R-00 phase (`pa10`..`pa90`) has that action, so it stays 0.
+//!   `RadarIcons::jamming` carries it.
+//! * The armoured skip: an enemy of id `0x20140` / `0x20142` / `0x20144` / `0x20160` whose `+0x4A0`
+//!   (`SetType`) is 8 and whose action `+0x618` is `0xC0000` gets no marker. R-00's soldiers are
+//!   `0x20140` / `0x20142`, but their `SetType` in `pa10` / `pa15` is 0, 1, 4 or 7 and the exe never
+//!   stores a literal 8 into `+0x4A0` (searched the whole image), so it cannot trigger in R-00;
+//!   ported as `RadarMark::skipped` all the same.
+//!
 //! *Inferred / not read*: the `+0xA50` and `+0x870` tests (taken as: the enemy is active
-//! and alive); the armoured ids `0x20140` / `0x20142` / `0x20144` / `0x20160` skip when
-//! `+0x4A0` is 8 and the action is `0xC0000` (not modelled); `DAT_01DC0EC8` (hides every
-//! marker, taken 0); the draw order against the radar layout (markers over the map, under
-//! the layout's frame); the Free / Dest icon parts (`0x00CD6210` / `0x00CD6250`,
-//! objectives) are not drawn.
+//! and alive); the draw order against the radar layout (markers over the map, under the layout's
+//! frame) and between the parts (creation order: enemy L, M, S, then Free, Dest, *inferred*);
+//! the `0x00C2D880` gate `PlayerManager +0x28(0)` is taken as "Raiden exists".
 
 use bevy::math::{Mat4, Vec3};
 use bevy::prelude::Resource;
@@ -40,6 +56,7 @@ use mgrr_render::ui::UiDrawList;
 use mgrr_ui::{LayoutInstance, UiLibrary};
 
 use super::radar_map::{Projector, ANCHOR};
+use crate::radio::objective::Points;
 
 /// One enemy as the radar sees it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,6 +66,17 @@ pub struct RadarMark {
     pub pos: Vec3,
     /// `+0x814`: the caution level (soldiers), else -1.
     pub level: i32,
+    /// `+0x4A0` (`SetType`).
+    pub set_type: i32,
+    /// `+0x618`: the current action.
+    pub action: u32,
+}
+
+impl RadarMark {
+    /// `0x00C46690`: the armoured ids in their `0xC0000` action with `+0x4A0` = 8 get no marker.
+    pub fn skipped(&self) -> bool {
+        matches!(self.id, 0x20140 | 0x20142 | 0x20144 | 0x20160) && self.set_type == 8 && self.action == 0xC0000
+    }
 }
 
 /// The enemies alive this tick (filled by `enemy_tick`).
@@ -63,6 +91,10 @@ pub enum Part {
     L,
     M,
     S,
+    /// `cRadarMapDestIconParts` (kind 0x38): the objectives of type not 1.
+    Dest,
+    /// `cRadarMapFreeIconParts` (kind 0x39): the objectives of type 1.
+    Free,
 }
 
 impl Part {
@@ -81,6 +113,8 @@ impl Part {
             Part::L => (0x517, 5),
             Part::M => (0x516, 10),
             Part::S => (0x511, 10),
+            Part::Dest => (0x513, 10),
+            Part::Free => (0x514, 10),
         }
     }
 }
@@ -112,7 +146,9 @@ struct Slot {
 }
 
 pub struct RadarIcons {
-    parts: [Vec<Slot>; 3],
+    parts: [Vec<Slot>; 5],
+    /// `DAT_01DC0EC8`: hides every marker (0 in R-00, see the module docs).
+    pub jamming: bool,
 }
 
 impl RadarIcons {
@@ -127,16 +163,28 @@ impl RadarIcons {
                 })
                 .collect()
         };
-        Ok(RadarIcons { parts: [make(Part::L)?, make(Part::M)?, make(Part::S)?] })
+        Ok(RadarIcons { parts: [make(Part::L)?, make(Part::M)?, make(Part::S)?, make(Part::Dest)?, make(Part::Free)?], jamming: false })
     }
 
     /// One frame: register the marks (`0x00C46690`), clamp and place (the parts' updates).
-    pub fn update(&mut self, lib: &UiLibrary, dt: f32, marks: &[RadarMark], pr: &Projector) {
-        let mut used = [0usize; 3];
+    pub fn update(&mut self, lib: &UiLibrary, dt: f32, marks: &[RadarMark], objectives: &Points, pr: &Projector) {
+        let mut used = [0usize; 5];
         for s in self.parts.iter_mut().flatten() {
             s.at = None;
         }
-        for m in marks {
+        // The objective lists (`0x00C46690`): x and z with y zero, through the matrix and camera.
+        for (part, list) in [(Part::Dest, &objectives.0), (Part::Free, &objectives.1)] {
+            let k = part as usize;
+            for p in list.iter().take(self.parts[k].len()) {
+                let Some(p) = pr.screen(Vec3::new(p[0], 0.0, p[1])) else { continue };
+                let slot = &mut self.parts[k][used[k]];
+                used[k] += 1;
+                let at = clamp_to_box(p);
+                slot.at = Some(at);
+                slot.layout.transform = Mat4::from_translation(Vec3::new(at[0], at[1], 0.0));
+            }
+        }
+        for m in marks.iter().filter(|m| !m.skipped()) {
             let part = Part::of(m.id);
             let k = part as usize;
             if used[k] >= self.parts[k].len() {
@@ -156,6 +204,11 @@ impl RadarIcons {
                 for s in self.parts[k].iter_mut() {
                     s.layout.play_state(lib, st);
                 }
+            }
+        }
+        if self.jamming {
+            for s in self.parts.iter_mut().flatten() {
+                s.at = None;
             }
         }
         for s in self.parts.iter_mut().flatten() {
@@ -186,6 +239,16 @@ mod tests {
         assert_eq!(Part::of(0x20080), Part::M);
         assert_eq!(Part::of(0x20010), Part::S);
         assert_eq!(Part::of(0x20142), Part::S);
+    }
+
+    #[test]
+    fn armoured_skip() {
+        let m = |id, set_type, action| RadarMark { id, pos: Vec3::ZERO, level: -1, set_type, action };
+        assert!(m(0x20142, 8, 0xC0000).skipped());
+        assert!(m(0x20160, 8, 0xC0000).skipped());
+        assert!(!m(0x20142, 7, 0xC0000).skipped());
+        assert!(!m(0x20142, 8, 0x80000).skipped());
+        assert!(!m(0x20010, 8, 0xC0000).skipped());
     }
 
     #[test]

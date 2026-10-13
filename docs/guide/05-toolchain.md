@@ -102,7 +102,7 @@ cargo run --release -p mgrr-game --example collision_map -- pa10 re/shots/colmap
   # EnemyRequest corps (pa10 start: three blade soldiers); --enemies 0,3 | none; --waves (corps
   # one after the other); --spawn "em0142:1@-6,30@180" (object[:SetType]@right,ahead[@yaw°] from
   # the start: 1 rifle, 2 RPG; em0030 = Gekko); --difficulty easy|normal|hard|very_hard|revengeance;
-  # LMB with the stick toward a coming attack = parry, hold C (pad LB) = lock-on (camera + marker),
+  # LMB with the stick toward a coming attack = parry, press E (pad RB) = toggle lock-on (camera + marker; C / LB = sub-weapon),
   # F in Blade Mode with a spine in reach = Zandatsu (B prompt); env MGRR_ENEMY_LOG=1 (enemies +
   # Raiden 2x/s); RUST_LOG=info,mgrr_game::enemy::gun=debug logs deflected rounds
   # Metal Gear RAY (docs/bosses.md): --stage pa15:btl_ray01+btl_ray02_1_start+btl_ray02_2 (a "+"-joined

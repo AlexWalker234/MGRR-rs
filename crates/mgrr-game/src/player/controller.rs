@@ -252,7 +252,9 @@ pub fn foot_lead(skeleton: &mgrr_anim::Skeleton, player: &mut MotionPlayer) -> f
 pub struct CombatIn {
     /// The auto-target / lock-on target (an enemy's feet).
     pub target: Option<Vec3>,
-    /// Lock-on held on a target.
+    /// The locked target's feet (lock-on on and a part locked).
+    pub lock: Option<Vec3>,
+    /// Lock-on on a target.
     pub locked: bool,
     /// Enemies whose attack is coming at Raiden (their `AttackTrack No 0`
     /// area holds him).
