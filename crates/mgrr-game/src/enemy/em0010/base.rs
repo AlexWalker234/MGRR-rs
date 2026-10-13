@@ -113,6 +113,15 @@ impl Soldier {
             word: 0,
             direct: true,
             limb: Default::default(),
+            sheathed: false,
+            set_type: info.set_type,
+            post: info.trans,
+            post_yaw: info.rotation,
+            walk_to: info.trans,
+            area_point: None,
+            blade_cue: None,
+            mark: 0,
+            mark_frames: 0.0,
             notice_time: 0.0,
             alpha: 1.0,
             hang: Default::default(),
@@ -394,6 +403,14 @@ impl Soldier {
             _ => {}
         }
         self.request(action::WAIT_NO_WEAPON);
+        // `+0xFA4`: sheathed, the plain wait stays. *Inferred*: in battle
+        // the plain wait's think draws (the weapon switch `0x00B3AD10`).
+        if self.sheathed {
+            if self.caution == Caution::Battle {
+                self.request(action::DRAW);
+            }
+            return;
+        }
         match self.weapons[0] {
             1 | 5 | 6 | 7 => self.request(action::COMBAT_WAIT),
             2 => self.request(action::RIFLE_WAIT),

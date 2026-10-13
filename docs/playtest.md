@@ -135,3 +135,19 @@ Measured on a busy PC (other agents building), windowed 1600x900, release:
   (3.8 -> 1.6, 3.0 -> 1.3, 7.6 -> 5.3). Frames in the run: RAY 2 275 -> 3 633 / 30 s.
 * Captures (pa15 RAY 8 s, pa10 6 s, pa50 Sam 6 s, 1280x720, headless) are pixel-identical
   before / after (`PIL.ImageChops`, bbox None).
+
+### 2026-10-12 (perf pass 4, `r00-perf`: shared meshes)
+
+* Identical batch meshes (same vertex / index data) are one asset now
+  (`render::model::add_mesh_deduplicated`; `MGRR_NO_MESH_DEDUP=1` = old behaviour).
+  Distinct meshes (`MGRR_RENDER_DIAG=1`): RAY 1 279 -> 1 182, pa10 1 455 -> 699; distinct
+  mesh+material pairs: RAY 3 542 -> 3 313, pa10 2 606 -> 1 824 (RAY's draws are mostly
+  genuinely different geometry; the rest are shadow / Z-map twins that already shared a mesh).
+* Chrome traces (same script, 1280x720 windowed, busy PC): render schedule RAY 18.1 (off) vs
+  19.4 ms (on), pa10 15.4 vs 14.9 ms, i.e. within run-to-run noise; whole-frame `update` RAY
+  19.5 / 21.3, pa10 16.5 / 16.0 ms. Not a measurable win; RAY is GPU-wait bound now
+  (`render_system` 8.8 ms of which `submit_pending_command_buffers` 5.1, `camera_driver` 3.2),
+  then `write_binned_instance_buffers` 3.8, `prepare_preprocess_bind_groups` 3.0 (per view and
+  phase, not per mesh), main app 8 ms (FixedUpdate 2.5, PostUpdate 2.8).
+* Captures (pa15 RAY 8 s, pa10 6 s, pa50 Sam 6 s, 1280x720, headless) are pixel-identical with
+  and without the mesh dedup (`PIL.ImageChops`, bbox None).

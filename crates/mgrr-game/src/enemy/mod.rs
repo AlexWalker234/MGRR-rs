@@ -1167,7 +1167,8 @@ pub fn enemy_tick(
         for cmd in commands {
             for (_, en, mut b, ..) in &mut q {
                 if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
-                    s.director_command(cmd);
+                    // The global event bit (`DAT_01BEA060 & 0x2000000`) has no source here: clear.
+                    s.director_command(cmd, false);
                 }
             }
         }
@@ -1178,11 +1179,11 @@ pub fn enemy_tick(
             .iter()
             .filter(|(_, en, b, ..)| en.active && b.alive())
             .map(|(e, en, b, ..)| {
-                let level = match b {
-                    Brain::Soldier(s) => s.caution_mgr.level as i32,
-                    _ => -1,
+                let (level, action) = match b {
+                    Brain::Soldier(s) => (s.caution_mgr.level as i32, s.action),
+                    _ => (-1, 0),
                 };
-                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level })
+                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level, set_type: en.info.set_type, action })
             })
             .collect();
         marks.sort_by_key(|(e, _)| e.to_bits());

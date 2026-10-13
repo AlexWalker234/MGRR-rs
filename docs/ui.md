@@ -540,6 +540,73 @@ capped by the gauge); inventory items (`0x009544C0`) only check the possession c
   by 0.1 a frame; jump / fall (`+0x2664`) and aerial `0x5E` step < 4 (`+0x350`) only keep it while it ran last frame (latch
   `+0xBC`); released: 30 more frames, then back up by 0.1 to 1.8 only. The start value (ctor `0x00C54210`) is 2.0 and it stays
   2.0 until the first run (the old "1.8 at rest" was wrong). Wired: `RadarMarks` (filled in `enemy_tick`), `ZoomState` from
+  `PlayerStatus.state` (`NinjaRun` leads, `Jump` / `Fall` / `AirAttack` sustain: *inferred*). *Inferred / not found*:
+  `+0xA50` / `+0x870` tests (taken active and alive), draw order (markers over the map, under the layout).
+* **Radar leftovers (2026-10-12, seventh pass)**: `ui/radar_icons.rs`, `radio/objective.rs`.
+  **Objectives**: `Trigger::cActObjectivePosSet` (`0x00C80390`, already ported as the `0x75` action) marks a record of the
+  table `0x01D60B70` (64 x 0x20 bytes: `ePos` x y z w, `eId`, `eRoom`, type `+0x18`, flags `+0x1C` bit 0 = shown), loaded from
+  `<phase>_ObjectivePos.bxm` at the stage start (`0x00C2D9B0` -> `0x00C1C170`, root `ObjectiveList`); it sets "shown" when its second
+  argument is 1 and writes the third as the type (`0x00C1C0D0` / `0x00C1BFF0`; an unknown id fails and leaves the type). Each
+  frame `0x00C2D880` (from the main update `0x00A54490`, while `PlayerManager +0x28(0)` returns Raiden) hands the shown records in
+  table order to the radar manager: type 1 to the second list (`0x00C1D2F0`, up to 10), every other type to the first (`0x00C1D240`).
+  `0x00C46690` puts (x, 0, z) through the map matrix and radar camera and registers them (`0x00CD6210` first list, `0x00CD6250` second):
+  the **first list is the "Dest" part** (`cRadarMapDestIconParts` `0x00CD6710`, kind 0x38, `hud0513`: yellow ring, pulse and dot)
+  and the **second the "Free" part** (`0x00CD6920`, kind 0x39, `hud0514`: green). Both clamp to the 180 x 180 box like the enemy
+  parts (`0x00CBDC80` / `0x00CBDE20`, same constants), 10 slots, layout state 0, never changed. R-00 data: `pa10` has the action once
+  (trigger 43, after codec `pa10_009`: objective 0 at (111.9, 10.1, -2.0)), `pa15` twice (157 after `pa15_003`: objective 1 at
+  (237.8, 11, -6.1); 302 at `waterway_start` hides it again); all type arguments are 0, so only the Dest part is ever fed.
+  `DAT_01DC0EC8` is the "jamming display" flag: set only by `cActJammingDispStart` (`0x00C804E0`), cleared by `cJammingDisp`
+  (`0x00CD5220`, `0x00D31200`), hides every part's markers; no R-00 phase has that action, so it is 0 (`RadarIcons::jamming`).
+  **Armoured skip**: ids `0x20140` / `0x20142` / `0x20144` / `0x20160` with `+0x4A0` = 8 and `+0x618` = `0xC0000` get no marker
+  (`RadarMark::skipped`); R-00's soldiers are `0x20140` / `0x20142` but their `SetType` is 0 / 1 / 4 / 7 and no code writes a literal
+  8 to `+0x4A0`, so it cannot hit in R-00. **Action `0x7A`** (`Pl0000 +0x334`, `0x00B7E200`): the free-run strong attack. The
+  free-run input `0x00C07A90` enters it (`0x00A8CAF0(0x7A)`, the only caller in the image) on a strong press when `+0x40CC` is set
+  and `0x00B80980` is 0; its execute (`0x00B9D430`, table `0x00C054D4`) plays unit `0x4B` and leaves with `vtable +0x388(0)`.
+  **No counterpart in the port** (a strong press in `Act::NinjaRun` enters the ordinary strong chain, exe action `0x51`, with unit
+  `0x188`), so the zoom does not see it and none is invented; the zoom's "lead" stays `NinjaRun` only. Not ported: the `0x00CB7850` /
+  `0x00CB8E60` companions of the radar registration (another manager, not the radar).
+`hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`), not the counter.
+
+## Combat results (`hud0040`)
+
+The battle record and its scoring are in `crates/mgrr-game/src/results.rs` (exe map in
+the module docs: `0x00C2C6E0` start, `0x00C1B430` per frame, `0x00C2C7D0` end,
+`0x00C2B5F0` scoring against the common room's `battleresult.bxm`). `ResultSetDisp`
+raises the display flag `DAT_01DC1308` for 360 frames (`0x00D334C0`); the panel is
+`cResultDispParts` (`mgrr_ui::results`: init `0x00CF11C0`, update `0x00D32E60`, rows
+`0x00D15CF0`, values `0x00CD7670`, bonuses `0x00CBE9D0`, numbers `0x00CA84A0` with the
+narrow `#` for a leading 1). In the prologue (phases 0xA00..0xAFF) every bonus and
+BATTLE POINTS show 0; the rank still comes from the bonuses. Not ported: the text
+reveal effects, the frame lines from Raiden, the panel following Raiden (it sits at
+the exe's fixed (660, 80) plus the record's `POS_X` / `POS_Y`). Dev:
+`MGRR_RESULT_TEST=PA15_RAY01:173.25` shows the panel at the stage start.
+
+## Pick-up marker (`ui/pickup.rs`, `hud0002`) *(exe)*
+
+`cItemTargetCursor` (`0x00D30ED0` slot pass, `0x00CBB410` registration, parts `0x00D30E40`
+factory 0x27, update `0x00D01450`): every item still lying (viscera: `0x0094D560`) registers
+each frame; within 20 m of the camera it gets a `hud0002` part (ring `combo_01` 57x56 with two
+`sign_14` brackets; name and count nodes hidden: count -1, name only with `DAT_01BEA090` bit 6,
+setter not found). Scale `1.2 - min(distance * 0.05, 1) * 0.3`, moved 0.1 a frame; layout
+state 0 appears, state 1 leaves; drawn only once the item has been drawn for 3 frames (the
+exe's `+0x470` / `+0x488` of the item object, *inferred* as on screen) at its projected root.
+The pick-up itself (touch → `0x005EC410`) has no hit-point condition in the exe (checked
+`0x005EC410`, `0x00950420`, `0x0094D560`, `0x00BE8310`, `0x00B877B0`: gain is unconditional,
+capped by the gauge); inventory items (`0x009544C0`) only check the possession count.
+* **Radar enemy markers and zoom (2026-10-12, sixth pass)**: `ui/radar_icons.rs`, `ui/radar_map.rs` `ZoomState`.
+  Markers: `0x00C46690` walks the object list (`+0x4C0` bit 0); enemies (`+0x4B0` & 0xF0000 = 0x20000, life `+0x870`)
+  put their world position (y 0) through the map matrix and radar camera and register with `0x00CD61A0` by id: `0x20200` /
+  `0x2020A` (RAY) the L part (`hud0517`, 5 slots), `0x20030` (Gekko) / `0x20080` the M part (`hud0516`, 10), the rest (soldiers)
+  the S part (`hud0511`, 10); next free slot, more are dropped (`0x00CBDF80` / `0x00CBE1A0` / `0x00CBE3E0`). The parts
+  (`cCustomObjCtrlManager`, factory kinds 0x3A / 0x3B / 0x3C, update `0x00CD6A70` / `0x00CD6C30` / `0x00CF1050`) clamp the point to the
+  180 x 180 box round (1094, 144) (`0x00CBE040`: offset / max(|dx|, |dy|) / 90, so outside enemies sit on the box edge) and
+  draw their layout there. Colours / size are the layouts' (S red dot + pulse ring, M dark red, L pink-red); **alert level does
+  not recolour them**: the S part plays layout state 2 / 0 / 1 for `+0x814` (soldier level `+0x3C`) 1 / 4 / other when it changes,
+  but the three states of `hud0511` have the same window. **Zoom**: not alert-driven. `0x00C46690` counts frames in which
+  Raiden is in free run (vtable `+0x330`, action `0x47`) or action `0x7A` (`+0x334`); after 30 the flag `+0xA8` zooms 2.0 down to 1.0
+  by 0.1 a frame; jump / fall (`+0x2664`) and aerial `0x5E` step < 4 (`+0x350`) only keep it while it ran last frame (latch
+  `+0xBC`); released: 30 more frames, then back up by 0.1 to 1.8 only. The start value (ctor `0x00C54210`) is 2.0 and it stays
+  2.0 until the first run (the old "1.8 at rest" was wrong). Wired: `RadarMarks` (filled in `enemy_tick`), `ZoomState` from
   `PlayerStatus.state` (`NinjaRun` leads, `Jump` / `Fall` / `AirAttack` sustain: *inferred*). *Inferred / not found*: `+0xA50` /
   `+0x870` tests (taken active and alive), the armoured-id skip (`+0x4A0` = 8, action `0xC0000`), `DAT_01DC0EC8`, draw order
   (markers over the map, under the layout), action `0x7A` (free-run strong: no such act in the port), the Free / Dest parts

@@ -3099,7 +3099,7 @@
 0x00A87430	translated	
 0x00A87500	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87550	translated	
-0x00A87680	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87680	partial	Blade engine: Enemy caution / lock-on helpers
 0x00A87700	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87760	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A877B0	partial	
@@ -4188,7 +4188,7 @@
 0x00B2BA90	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BAE0	documented	Small functions: free functions
 0x00B2BB10	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00B2BB20	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B2BB20	partial	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
 0x00B2BB30	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB40	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB50	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
@@ -4477,7 +4477,7 @@
 0x00B41930	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41B10	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41BB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41CB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41CB0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41EF0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41F40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B42060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4507,17 +4507,17 @@
 0x00B44D10	partial	slash 0x10008 (0x1F8); frame effect 0x00B37F40 not
 0x00B44E80	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B44FA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B452E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45640	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B452E0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45640	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B458C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45960	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45960	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45AA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45B20	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45B20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45FD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46240	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B46290	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46290	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B462E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46340	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B463F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4544,8 +4544,8 @@
 0x00B48420	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B48ED0	partial	
 0x00B48F90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B490E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B491F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B490E0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B491F0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49270	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49420	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49500	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
@@ -4589,8 +4589,8 @@
 0x00B4C8D0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4CCB0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4CCE0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B4CE20	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B4CF00	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CE20	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B4CF00	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D020	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D140	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B4D360	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
@@ -6368,6 +6368,10 @@
 0x00C1B9A0	partial	
 0x00C1BD10	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1BD80	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1BFF0	translated	HUD radar / ALERT (cRadarMap)
+0x00C1C060	documented	HUD radar / ALERT (cRadarMap)
+0x00C1C0D0	translated	HUD radar / ALERT (cRadarMap)
+0x00C1C170	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1C780	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C880	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6379,6 +6383,8 @@
 0x00C1CFF0	partial	HUD radar map
 0x00C1D090	documented	HUD radar map
 0x00C1D1C0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D240	translated	HUD radar / ALERT (cRadarMap)
+0x00C1D2F0	translated	HUD radar / ALERT (cRadarMap)
 0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
@@ -6436,6 +6442,8 @@
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
 0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
+0x00C2D880	translated	HUD radar / ALERT (cRadarMap)
+0x00C2D9B0	translated	HUD radar / ALERT (cRadarMap)
 0x00C2DDC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE00	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6665,7 +6673,8 @@
 0x00C7F690	translated	trigger: PathWayEnd (no-op)
 0x00C7FA10	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00C7FF20	translated	trigger: ForceBattleFlag
-0x00C80390	partial	trigger: ObjectivePosSet (marker HUD not ported)
+0x00C80390	translated	trigger: ObjectivePosSet (radar objective markers)
+0x00C804E0	documented	HUD radar / ALERT (cRadarMap)
 0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
@@ -6753,6 +6762,8 @@
 0x00CBDA30	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDAD0	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDBD0	documented	HUD radar / ALERT (cRadarMap)
+0x00CBDC80	translated	HUD radar / ALERT (cRadarMap)
+0x00CBDE20	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDF80	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE040	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE1A0	translated	HUD radar / ALERT (cRadarMap)
@@ -6794,9 +6805,11 @@
 0x00CD5EF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6000	documented	HUD radar / ALERT (cRadarMap)
 0x00CD61A0	translated	HUD radar / ALERT (cRadarMap)
-0x00CD6210	documented	HUD radar / ALERT (cRadarMap)
-0x00CD6250	documented	HUD radar / ALERT (cRadarMap)
+0x00CD6210	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6250	translated	HUD radar / ALERT (cRadarMap)
 0x00CD6290	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6710	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6920	translated	HUD radar / ALERT (cRadarMap)
 0x00CD69F0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6A70	translated	HUD radar / ALERT (cRadarMap)
 0x00CD6B70	documented	HUD radar / ALERT (cRadarMap)
