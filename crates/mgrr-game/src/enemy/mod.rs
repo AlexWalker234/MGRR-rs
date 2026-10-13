@@ -1162,7 +1162,8 @@ pub fn enemy_tick(
         for cmd in commands {
             for (_, en, mut b, ..) in &mut q {
                 if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
-                    s.director_command(cmd);
+                    // The global event bit (`DAT_01BEA060 & 0x2000000`) has no source here: clear.
+                    s.director_command(cmd, false);
                 }
             }
         }

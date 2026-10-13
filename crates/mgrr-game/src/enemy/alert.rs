@@ -549,6 +549,26 @@ mod tests {
         assert!(st.calls.contains(&HudCall::End) && st.director.mode == 0);
     }
 
+    /// `0x00A884F0` / `0x00A88BE0` are not live: every caller of the director's
+    /// state changes passes the "tell the soldiers" argument 0 (`0x00C3CCB0` from
+    /// the director's own update and from `0x00A87550`; `0x00C3CDF0(0, 1)` from
+    /// `0x00A87430`), and the first-blood radio `0x00B32100` needs `+0xD44` bit
+    /// 0x800000, which nothing in the image sets.
+    #[test]
+    fn the_live_wiring_never_sends_battle_or_caution_entries() {
+        use bevy::prelude::Entity;
+        let mut st = AlertState::default();
+        let e = Entity::from_raw_u32(3).unwrap();
+        let view = |level, suspicious| SoldierView { level, suspicious, pos: [0.0, 0.0, 5.0] };
+        let mut sent = Vec::new();
+        let script = [(1, false), (2, true), (4, true), (4, false), (3, false), (2, false), (4, true), (1, false), (1, false), (1, false)];
+        for (level, sus) in script {
+            sent.extend(st.tick(&[(e, view(level, sus))], Some([0.0; 3])));
+        }
+        assert!(!sent.is_empty());
+        assert!(!sent.contains(&Command::A884F0) && !sent.contains(&Command::A88BE0));
+    }
+
     #[test]
     fn raiden_params_are_zero_and_other_ids_load_nothing() {
         assert_eq!(Params::raiden(), Params::default());

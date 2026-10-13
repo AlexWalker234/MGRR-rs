@@ -236,11 +236,32 @@ functions store only the state `+0x2C / +0x30`), and it is called only from `0x0
 = infinity, quiet time 0, stage time 0, edges 0: when the last soldier in battle loses sight (20
 frames unseen), state 2 -> 3 sends `0x00A88530` (level 4 -> 3), next frame 3 -> 1 sends `0x00A885D0`
 (-> 2), next frame 1 -> 0 sends `0x00A88600` (-> 1): everyone calm in three frames, unless a soldier
-refuses (`0x00B321D0` via `0x00A87A80`: search entry level 2 on top, guard bits, the turning slash;
-the command is sent once and missed). Applied by `Soldier::director_command` (`em0010/director.rs`):
-level, meter, `Caution::Normal`; the return actions the callbacks request (`0x20` / `0x21` / 7) are
-not ported. The soldier's search stack entries are read by this gate (the earlier "reader not
-located"). Not checked: the retail process's memory.
+refuses (`0x00B321D0` via `0x00A87A80`, below; the command is sent once and missed). Applied by `Soldier::director_command` (`em0010/director.rs`), 2026-10-12 second pass:
+**gate `0x00B321D0`** (`may_change`): refuses a dying soldier unless its hold kind `+0xDC8` is `0x1E`
+(*inferred* from `+0xA48` / `+0xCC` being set while it exists), a guard bit (motion flag 5 or 6, set per
+frame by `0x00B5F290`) unless `+0x1740` = 1, the actions `0x100005` (follow a path, not a slash: the
+earlier note was wrong) and `0xB000A`, vanishing `+0x1B24`, motion flag `0x1E`, `SetType` 8
+(`+0x19B8`), a search entry of level 2 on top; with the global event bit `0x2000000` only `SetFlag`
+0x8000 soldiers outside `0xB0008` / `0xA0020` (the port has no source for that bit: clear). Not
+modelled because nothing sets them: `+0xDD4` 0x4000 (drop-in actions), 0x800, `+0xDD8` 0x200000.
+**Callbacks** by the level dropped to (owner vtable `+0x2AC` / `+0x2A8` / `+0x2A4`): 3 only the calm
+flags; 2 (`0x00B491F0`) legless -> `0xB000A`, `SetFlag` 0x8000 -> `0xC0007`, else `0x21`; 1
+(`0x00B490E0`) legless -> `0xB000A`, outside action 8: weapon drawn (`+0xFA4` = 0) -> sheathe `0x20`,
+else walk `7` to the post. The level-1 drop also clears the head mark (`+0x824` = 0, `+0x828` = 120;
+the HUD reads it in `0x00CD4720`, not ported, and the raise-side writers `0x00A87430` / `0x00A87550`
+are not either). Actions ported in `em0010/post.rs`: draw `0x1F` / `0x23`, `0x20` (blade cue 100
+frames), `0x21` (-> `0x22` toward the target's position), `0x22`, `7` (post = set position, heading =
+set rotation *inferred*), `0xB000A` (150 frames, then removed, no fade), `0xC0007` -> `0xC0008`
+(to the point the soldier stood at when it found the target, *inferred*). `+0xFA4` = sheathed:
+`SetWait` stays in the plain wait, `found` (`0x00B48F90`) draws with `0x1F`. Not ported: shield /
+armoured / kind-6 units, navigation (straight line), the route walk `0xC0005`, the request queue of
+`0x00B39F00` (a request during a reload waits), `0x00AC48E0` of the give-up. **`0x00A884F0` /
+`0x00A88BE0` are not live**: `0x00C3CCB0` sends `0x00A884F0(0)` to the soldiers only with its argument
+set, and all its callers (the director's own update, `0x00A87550`, other classes) pass 0;
+`0x00A88BE0` is sent only by `0x00C3CDF0` with arguments (1, 1), whose sole caller `0x00A87430` passes
+(0, 1); the first-blood radio `0x00B32100` (vtable `+0x2B4` / `+0x2B8`, from the per-level steps
+`0x00A87800` / `0x00A87850` in `0x00A89560`) sends `0x00A884F0(1)` for itself only with `+0xD44` bit
+0x800000, which no instruction in the image sets, so it is not wired. Not checked: the retail process's memory.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
 hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
