@@ -524,9 +524,13 @@ tower (ninja run, right side, then left after the pillar).
   (0.29 below y 65) along the up vector with the fall 0.008 rising / 0.005
   falling, the forward speed x 0.94 kept, sideways 0.08 x the stick; the
   landing test (descending and supported) returns to `0x38` at sub-state 2.
-  DEVIATION (*inferred*): the proxy's support test is a ray along the up vector;
-  the lean blend's child positions -1 / 0 / +1 are guessed from `0x00A9F600`'s
-  arguments; the camera values and fields `0x38` sets (`0x00A93610`, `+0x13FC`,
+  The lean blend (node "WAIT", `0x00A9F4C0`): `0x00A9F600` → `0x00A94640` →
+  `0x00E3FEA0` → `0x00E3E820` adds each child with an integer position that
+  `0x00E33A10` stores as a float vector, here (0, 0, -1) `0x4AF`, (0, 0, 0)
+  `0x4AE`, (0, 0, +1) `0x4B0`, in that order (so `0x4AF`, the first child,
+  gives the node its length); `0x00A947E0` → `0x00E36510` sets the node's
+  parameter to (0, 0, lean). DEVIATION (*inferred*): the proxy's support test
+  is a ray along the up vector; the camera values and fields `0x38` sets (`0x00A93610`, `+0x13FC`,
   `+0x3EA8..+0x3EB0`) are not ported. `0x3B` (`0x00BA5730`, the same on flat
   ground with `0x4B9`, ends in `0x38` at sub-state 2) and `0x3C` (`0x00BEBA20`,
   back to up (0, 1, 0) relative to `NEWTOWER`) belong to the same family and are

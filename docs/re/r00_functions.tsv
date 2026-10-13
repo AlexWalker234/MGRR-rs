@@ -773,6 +773,7 @@
 0x005CA2A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005CA330	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005CBB20	documented	Other objects in 0x0057xxxx..0x005Cxxxx
+0x005CCB80	documented	Et000d: action 4 (Zangeki jump camera; functions.md)
 0x005D75A0	documented	Blade engine: Blade effect helpers
 0x005D7710	documented	Blade engine: Blade effect helpers
 0x005D8170	documented	Blade engine: Debris objects
@@ -4968,7 +4969,7 @@
 0x00B7DA00	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7DF20	documented	Raiden: free-run strong Zangeki jump start (Et000d action 4, event 8; functions.md)
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5683,7 +5684,7 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
+0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; lean blend positions from 0x00E33A10; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -6265,7 +6266,7 @@
 0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B820	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
-0x00C0B9F0	partial	Raiden: free-run strong 0x7A input (Zangeki jump variant, mode 5 not ported)
+0x00C0B9F0	partial	Raiden: free-run strong 0x7A input (Zangeki jump = event-8 QTE traced, docs/player.md; not ported: Et000d action 4)
 0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0BE20	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0C050	documented	Raiden: action inputs (functions.md raiden pass)
