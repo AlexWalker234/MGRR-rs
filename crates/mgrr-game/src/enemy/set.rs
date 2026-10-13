@@ -254,4 +254,25 @@ mod tests {
         }
         assert!(seen.contains(&("pa10", 10, 3)) && seen.contains(&("pa10", 21, 4)), "{seen:?}");
     }
+
+    /// Which start routines (`SetRtn`, `+0x4AC`) R-00's phases use on Normal.
+    #[test]
+    #[ignore]
+    fn r00_start_routines() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let mut seen = std::collections::BTreeMap::new();
+        for phase in ["pa10", "pa15", "pa50", "pa70"] {
+            let bytes = vfs.read(&format!("pha/{phase}.dat")).unwrap();
+            let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+            let set = EnemySet::parse(dat.get(&format!("{phase}_EnemySet.bxm")).unwrap()).unwrap();
+            for corps in 0..set.corps.len() {
+                for s in set.members(corps, NORMAL) {
+                    if (0x20010..=0x20015).contains(&s.id) || (0x20140..=0x20145).contains(&s.id) {
+                        *seen.entry((phase, s.id, s.set_rtn, s.set_type)).or_insert(0) += 1;
+                    }
+                }
+            }
+        }
+        eprintln!("{seen:?}");
+    }
 }

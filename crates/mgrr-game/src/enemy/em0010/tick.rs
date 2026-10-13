@@ -43,7 +43,7 @@ impl Soldier {
         if self.fire_delay > 0.0 {
             self.fire_delay -= dt;
         }
-        if self.alive() {
+        if self.alive() && !self.drop_lock {
             self.perceive(input, &mut out);
             self.probe(input.world, dt);
             self.update_direct(&input.target);
@@ -79,8 +79,17 @@ impl Soldier {
         if self.action != action::CUT {
             let push = self.push * dt;
             self.push *= 0.7f32.powf(dt);
-            let gravity = GRAVITY * self.hang_scale(dt);
-            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, gravity);
+            if self.no_ground {
+                // Ground contact off (`vt+0x314`): the animation's height
+                // moves the body, no gravity.
+                physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, 0.0);
+                self.body.pos.y += delta.y;
+                self.body.vel_y = 0.0;
+                self.body.grounded = false;
+            } else {
+                let gravity = GRAVITY * self.hang_scale(dt);
+                physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, gravity);
+            }
         }
         out.retreat = std::mem::take(&mut self.retreat_pending);
         // Dead and gone, or cut (its halves are pieces now).

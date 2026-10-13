@@ -119,9 +119,18 @@ the phase scripts, which are not read yet.
   `SetType` 0).
 * **Attack interval** `+0x18E4`: battle parameter `0xB1` (float), +2 s with
   `SetFlag 0x40`.
-* **Start routine** `SetRtn` 6: the blade is drawn (`Em0010_drawBlade` `0x00B3A190`,
-  machete on the right hand, bone `0x009`) and the soldier walks (`0x100003`). Other
-  routines: the stance (blade) or the no-weapon wait.
+* **Start routine** (`SetRtn`, tail of `Em0010_startup`; `enemy/em0010/entry.rs`): the soldier
+  starts sheathed (`+0xFA4`). R-00 uses 0 (stands sheathed, draws on finding the target), 3
+  (`pa15` `em0140`: jump down `0x100002`, units `0x2D6` / `0x2D7` / `0x2D8`, blade drawn, ends in
+  the run `0x13`), 6 (the opening: blade drawn `0x00B3A190`, the walk `0x100003`: it turns to
+  the target from the first frame, its think `0x00B410E0` attacks within 5 m in sight, steps
+  away when hit, strafes after 60 frames out of sight and `SetWait` under 4 m), 7 (the pa10
+  walkway: drop from above `0x100004`, units `0x4BD` -> `0x4BE` until landed -> `0x4BF`, lands
+  with the blade on the back and draws on finding the target) and 11 (rifle in hand, wait).
+  The drops set `+0xDD4` 0x4000 (no caution change meanwhile: the soldier cannot notice
+  mid-air), the post becomes the landing spot, the ground contact (`vt+0x314` / `0x318`) is on
+  only while motion flag 12 is up in `0x4BD` (animation height drives the body otherwise).
+  Not ported: routines 1, 4, 5, 8, 10, the patrol an `InitialRtn` 4 ends the drops in.
 * Body meshes: `hand_mac` (the hands gripping the machete) is shown only when the blade
   is drawn, and `hand_gun` only when it is not. `hand_mac2`, `saya_Double`, `rifle_ATT`
   and the `*_DEC` cut decals stay hidden.

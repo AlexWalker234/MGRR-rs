@@ -33,6 +33,8 @@ pub struct GateIn {
     pub event_hold: bool,
     /// `+0xDD8` bit 0x80000 (`SetFlag` 0x8000).
     pub flagged: bool,
+    /// `+0xDD4` bit 0x4000: a drop action runs (`entry.rs`).
+    pub drop_lock: bool,
 }
 
 /// `0x00B321D0` (vtable `+0x2D4`, the last gate of `0x00A87A80`): may the
@@ -44,12 +46,15 @@ pub struct GateIn {
 /// with the newest search entry at level 2. With the global event bit set only
 /// `SetFlag` 0x8000 soldiers outside `0xB0008` / `0xA0020` pass.
 ///
-/// *Not modelled* (nothing sets them here): `+0xDD4` 0x4000 (the drop-in
-/// actions `0x100000..0x100004`), 0x800 and `+0xDD8` 0x200000 (no writer in
+/// `+0xDD4` 0x4000 is set by the drop actions (`entry.rs`: `drop_lock`).
+/// *Not modelled* (nothing sets them here): 0x800 and `+0xDD8` 0x200000 (no writer in
 /// the image); `+0xA50` is taken set (the body exists).
 /// Original: 0x00B321D0
 pub fn may_change(g: &GateIn) -> bool {
     if g.dying && g.cut_kind != 0x1E {
+        return false;
+    }
+    if g.drop_lock {
         return false;
     }
     if g.guard_motion && g.guards != 1 {
@@ -139,6 +144,7 @@ impl Soldier {
             no_body: self.set_type == 8,
             event_hold,
             flagged: self.set_flag & 0x8000 != 0,
+            drop_lock: self.drop_lock,
         }
     }
 
