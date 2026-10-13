@@ -846,7 +846,7 @@ pub fn resolve(
                         }
                         combat.stats.limbs += lost.len() as u32;
                         stats.limbs += lost.len();
-                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, at, now, Class::Soldier);
+                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, at, now, Class::Soldier, &enemy.info.object_name());
                         info!("soldier #{} kind {kind:#x} lost {lost:?} at tick {}", enemy.index, clock.tick);
                     }
                     Class::Gekko => {
@@ -913,7 +913,7 @@ pub fn resolve(
                             g.cut_leg(cut_r, cut_l, upper);
                         }
                         let knee = bone_points(anim, root, &[if cut_r { 0x055 } else { 0x035 }]).first().copied().unwrap_or(pos + Vec3::Y);
-                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, knee, now, Class::Gekko);
+                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, knee, now, Class::Gekko, &enemy.info.object_name());
                         combat.stats.limbs += 1;
                         stats.limbs += 1;
                         work.part();
@@ -1010,8 +1010,13 @@ pub fn resolve(
     ctl.combat = crate::player::controller::CombatIn { target: target_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1) };
 }
 
-/// The cut section's fluid and sparks (core ESTs 93 / 50, *inferred*) and
-/// the section sounds (`core_se_section_blood` / `_spark`).
+/// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)
+///
+/// The cut section's effect and sounds (`core_se_section_blood` / `_spark`).
+/// The effect is what the exe requests per cut face (`blade::cut_face_effects`):
+/// `EffectAttr.bxm` call 0 for the object (soldiers core 15, Gekko core 19), one
+/// on each piece's face (two here; the face points are not kept for enemy cuts).
+/// The earlier core 93 + 52 / 50 + 55 were guesses and are gone.
 fn section_effects(
     fx: Option<&mut crate::fx::Effects>,
     queue: &mut crate::audio::SoundQueue,
@@ -1020,6 +1025,7 @@ fn section_effects(
     at: Vec3,
     now: f32,
     class: Class,
+    object_name: &str,
 ) {
     if let Some(a) = audio {
         a.lock().set_position(object, at);
@@ -1041,9 +1047,11 @@ fn section_effects(
         }
     }
     if let Some(fx) = fx {
-        let ids: &[u32] = if class == Class::Soldier { &[93, 52] } else { &[50, 55] };
-        for &id in ids {
-            fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
+        let est = fx.attrs.clone().and_then(|a| a.object(0, object_name).filter(|(d, _)| *d == "core").map(|(_, e)| e));
+        if let Some(est) = est {
+            for _ in 0..2 {
+                fx.spawn(mgrr_fx::CORE_PACK, est, Mat4::from_translation(at));
+            }
         }
     }
 }
@@ -1189,7 +1197,7 @@ fn cut_whole(
         Class::Soldier | Class::Sam => "em0010_se_dmg_spark_death",
     };
     queue.post(se, enemy.object, now);
-    section_effects(fx, queue, audio, enemy.object, chest, now, class);
+    section_effects(fx, queue, audio, enemy.object, chest, now, class, &enemy.info.object_name());
 }
 
 /// Spawns a gut object at `start` (world position and rotation, scale 1):
