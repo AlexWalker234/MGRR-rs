@@ -16,6 +16,8 @@ impl Ray {
         let right = self.action == action::STOMP_R;
         if (3..=5).contains(&self.step) && self.parried_flag {
             self.request(if right { action::LEG_L } else { action::LEG_R }, 0);
+            // `0x00AFDD3B` / `0x00AFE44B`: the stomp effect's controller.
+            self.ctl_stops_out.push((ctl::STOMP, 10.0));
             self.body_breaks = 0;
             self.parry_window(if right { 0x10 } else { 0xE });
             return;
@@ -31,12 +33,11 @@ impl Ray {
             0 => {
                 self.blend_w = 1.0;
                 self.play_triple(near, mid, far, 0.5);
-                // `0x00AFB740`: the pack's effect `0xCE` on the locator
-                // `0xF00`. DEVIATION: started at the locator's position, not
-                // attached to it.
-                if let Some(p) = self.bone_pos(PARTNER_BONE) {
-                    self.effects_out.push((0xCE, p));
-                }
+                // `0x00AFB740`: after `+0x3010`'s stop (fade 10), RAY's EST
+                // `0xCE` on the locator `0xF00`, controller `+0x3010`
+                // (`0x00DFFB20`), motion-bound (`0x00A8C930`, no handle).
+                self.ctl_stops_out.push((ctl::STOMP, 10.0));
+                self.ctl_fx_out.push(super::super::em0010::CtlFx::on_bone(0xCE, ctl::STOMP, PARTNER_BONE, Vec3::ZERO));
                 self.count = if self.rng.int(0, 3) == 1 { 2 } else { 1 };
                 self.hit_target = false;
                 self.beam = None;
@@ -52,6 +53,8 @@ impl Ray {
             }
             3 => self.stomp_down(foot_d, stop),
             4 => {
+                // `0x00AFE108`: the stomp effect stops (fade 10).
+                self.ctl_stops_out.push((ctl::STOMP, 10.0));
                 self.play_triple(near + 2, mid + 2, far + 2, 0.0833);
                 self.step = 5;
                 self.stomp_end();

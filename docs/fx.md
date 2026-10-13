@@ -245,12 +245,35 @@ controller is its own owner key (`controller::controller_of(entity, offset)`);
 | Gekko | `+0x1270` | death EST 1 (`0x00B6CFB0` / `0x00B6DA70`; stops `+0x11C0` first) | explosion |
 | Gekko | `+0x1690` / `+0x15E0` / `+0x1740` | armour breaks 400 / 0x191, 0x192, 0x193..0x195 (`0x00B67A90`) | explosion `0x00B67710` stops `0x11C0` / `0x1270` / `0x1320` / `0x1740` (1), then EST 2 unlinked |
 | RAY | `+0x16F0` | eye effect 2 | `0x00AFA5D0` (30) |
+| RAY | `+0x3010` | stomp EST `0xCE` on locator `0xF00` (`0x00AFB740`, motion-bound `0x00A8C930`) | stomp start / step 4 / parried (10); `0x00AED150` / `0x00AED090` at the start of most actions (10) |
+| RAY | `+0x1BC0` | EST 3 on the cut part's bone (`0x00AFB7A0`: `0x110`..`0x113`; roof `0x00554D40`: `0x110` / `0x111`) | QTE starts `0x00B00770` / `0x00558D60` (1) |
+| RAY's laser bullet | bullet `+0x1130` (key `controller_of(RAY, 0x1540)`) | the bullet's shot EST (`0x00ACFE20` / `0x00AC59F0`: BulletId 20 → em0200 EST 5) | `0x00AD0A90`: virtual `+8` (30, 0, 0) = stop all but 0x8000 |
 
-Not wired: RAY `+0x3010` / `+0x1BC0` (starts not traced), the laser stop
-`0x00AD0A90` (controller `+0x1130`, virtual `+8` with 30), the bullet end
-`0x009E85D0(0x65, 1.0)` at the bullets' contact (`0x00ACD0D0`, `0x00AD0B70`, …:
-the rewrite draws RAY's beam apart from the damage bullet), and the controllers'
-destructors at despawn (`controller_destroy` exists, not called).
+RAY's laser (bullet state `0x37`, `0x00AD09E0` → `0x00ACAF30`; its update
+`0x00AD1950` → `0x00ACC6E0`) is drawn only by its EST 5 (the `esp28` beams; the
+old cylinder stand-in is gone) on the bullet's controller; `0x00ACC6E0` reads the
+beam ends from that controller (`0x00EA9EC0` / `0x00EA9F00`: `+0xB0` / `+0xC0`,
+valid with flag `+0x68` 0x80). `0x009E85D0(0x65, 1.0)` is **not** on the laser's
+path: it ends the effects of the straight bullets at contact (states 0 / 8 / 0x1D /
+0x1E / 0x3E `0x00AD0B70`, 0xC `0x00AD1AD0`, 0x1C `0x00AD15E0`, 0x3D `0x00ACD0D0`;
+also `0x00601670`, `0x00601810`, `0x00ACD7E0`), whose shot ESTs the rewrite does
+not start (its rounds are tracers), so `end_owner` has no caller yet.
+The bullet's own model controller `+0xDB0` (`0x00ACC2F0`: stop 1.0 + detach) and
+the bullet's 30-frame fade are not modelled (no bullet object).
+
+Destruction (`Effects::destroy_character`, `0x00EAA9B0` per controller: the
+classes' destructors `0x00AABCC0` soldier, `0x00AAE1E0` / `0x00AAE660` RAY,
+`0x00AB5900` / `0x00ABA4A0` Gekko, the model's `0x00A8C7B0`) runs when an enemy
+is removed (`TickOut::remove`) and at `EnemyClearByNumber`. Note: `0x009D4730` is
+`cEspControler`'s virtual `+4` (kill 0 + detach), not its destructor; the
+destructor `0x00EAA9B0` does the same on a live controller (`+0x9C` =
+0xABCDABCD, `+0x90` set).
+
+Not wired: RAY `+0x1590` (stopped with 60 by `0x00AED150` / `0x00AED090` and the
+head laser; its start not traced), the part hold's EST 3 trigger (`+0x21B0`, set in
+`0x00AFC7E0` from a hit record's `+0x94`, meaning not traced) and the roof's
+`+0x2260` setter, `+0x1B10` / `+0xDD0` stops (10), the dispatcher's inline cases
+calling `0x00AED150`.
 * `sprites()` / `ribbons()` / `lights()` / `take_sounds()` produce the draw lists.
 
 ## Rendering (`crates/mgrr-game/src/fx/render.rs`, `fx.wgsl`)

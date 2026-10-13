@@ -3941,7 +3941,7 @@
 0x00AD0020	documented	Blade engine: Object base
 0x00AD00B0	partial	
 0x00AD09E0	partial	Blade engine: Object base
-0x00AD0A90	partial	Blade engine: Object base
+0x00AD0A90	translated	Blade engine: Object base
 0x00AD0B70	documented	Blade engine: Object base
 0x00AD0F70	documented	Blade engine: Object base
 0x00AD15E0	documented	Blade engine: Object base
@@ -4108,8 +4108,8 @@
 0x00AECB60	not R-00	RAY action 0x24 (no requester found)
 0x00AECF90	translated	RAY hands: Em0200RightHand body chains (filter bit 0x80's consumer and the bone toggles not found: no lasting effect, see docs/re/ray_followups.md section 1)
 0x00AECFE0	translated	RAY posture weight
-0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; effect stops partly)
-0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset)
+0x00AED090	partial	RAY glow / bullet stop at action start (hit-target reset; +0x3010 stop; +0x1590 not)
+0x00AED150	partial	RAY glow / bullet stop at action start (hit-target reset; +0x3010 stop; +0x1590 not)
 0x00AED900	partial	RAY 40 m probe behind (collision layer 0x19 approximated)
 0x00AEDAA0	translated	
 0x00AEDDA0	translated	RAY hands: Em0200RightHand body chains (filter bit 0x80's consumer and the bone toggles not found: no lasting effect, see docs/re/ray_followups.md section 1)
@@ -4148,8 +4148,8 @@
 0x00AFAF90	translated	RAY effect at a position (TickOut.effects_at)
 0x00AFB020	partial	RAY leap route search (RAY's set has no route)
 0x00AFB2B0	translated	RAY leap Bezier path
-0x00AFB740	partial	RAY stomp effect 0xCE at the locator (not attached)
-0x00AFB7A0	partial	
+0x00AFB740	translated	RAY stomp effect 0xCE on +0x3010 at locator 0xF00
+0x00AFB7A0	partial	RAY part hold (EST 3 on +0x1BC0 documented; trigger +0x21B0 not traced)
 0x00AFC7E0	partial	RAY take hit (flinch layer 0xD1, _lreg layer change not)
 0x00AFCFB0	partial	Em0200 late update: foot IK, beam attachment matrices (beams drawn by boss.rs)
 0x00AFD4E0	translated	RAY leap
@@ -8631,7 +8631,7 @@
 0x00EAA7B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA840	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA8C0	translated	Engine: Effect controller / effect start-stop
-0x00EAA9B0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA9B0	translated	Engine: effect controller destructor (Effects::destroy_character)
 0x00EAAB00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAABC0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAAC50	replaced	Rust std / wgpu (functions.md engine pass)
