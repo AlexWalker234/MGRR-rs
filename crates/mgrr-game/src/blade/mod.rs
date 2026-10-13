@@ -28,7 +28,7 @@ use crate::stage::StageInfo;
 use bevy::prelude::*;
 use objects::{world_bounds, Cuttables};
 use physics::PiecePhysics;
-use pieces::{anchors, cut_mesh_faces, face_push, piece_cap, spawn_piece, CutCommand, CutFaces, Piece, MAX_PIECES, MIN_PIECE_SIZE};
+use pieces::{anchors, cut_mesh_faces, face_push, piece_cap, spawn_piece, CutCommand, CutFaces, Piece, MAX_PIECES, MIN_PIECE_RADIUS};
 use std::collections::HashSet;
 
 /// Cuts requested this tick (player Blade Mode / sword swings).
@@ -293,7 +293,7 @@ pub fn apply_cuts(
             let Some(pose) = physics.pose(p.body) else { continue };
             let m = Mat4::from_rotation_translation(pose.1, pose.0);
             let wb = world_bounds(p.bounds, m);
-            if p.ghost || (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !reaches(wb, &[mgrr_cut::cutter::Obb::from_aabb(p.bounds, m)]) {
+            if p.ghost || (wb.1 - wb.0).max_element() * 0.5 < MIN_PIECE_RADIUS || !reaches(wb, &[mgrr_cut::cutter::Obb::from_aabb(p.bounds, m)]) {
                 continue;
             }
             let Some((above, below, faces)) = cut_mesh_faces(&p.mesh, &p.cap, pose, &cmd.plane, Some(&cmd.frame())) else { continue };

@@ -784,7 +784,8 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x009773C0` / `0x009772A0` / `0x00976060` / `0x00974F40` / `0x00980430` / `0x0097BAF0` / `0x0097E810` / `0x0097CDD0` / `0x009764D0` / `0x00976410` / `0x00976320` / `0x00975270` / `0x009751A0` / `0x009753E0` / `0x00975200` | piece build: pieces per cap mesh and side, slots per cut group and side, models by parent links | partial | `CapGroups::uncut_models`, `SliceResult::whole` (uncut clusters: own side-3 model); cut groups' per-slot models not ported (`docs/blademode.md` Slicing 10) |
 | `0x00976640` / `0x0097A2B0` / `0x00976C70` / `0x00975AE0` / `0x00975790` | re-cut data: cap clusters (piece's cap mesh, view material, cap mesh `+6` bone set), new cap-mesh lists (chain clusters then caps), batch arrays | documented | caps tagged with a cluster of their own list (`mgrr_cut::slice`) |
 | `0x00A13390` / `0x004FBD80` | model radius | translated | `mgrr_cut::wmb::model_radius` |
-| `0x009FD240` | cut control creation | partial | `objects::load_cuttables` (cut data, radius ≥ 0.1); the `+0xCC` gate and `+0x4A0` bit 3 not |
+| `0x009FD240` | cut control creation | partial | `objects::load_cuttables` (cut data; stage models have cut depth `+0xCC` = 0, so no radius test); pieces under radius 0.1 are not re-cut (`pieces::MIN_PIECE_RADIUS`); `+0x4A0` bit 3 (clears `+0x364` 0x400000) not |
+| `0x00A0FDC0` / `0x00A1B750` | piece model data setup (from `0x00A1CD90`) | documented | copies `+0x90..+0xC4` from the parent; `+0xC8` parent, `+0xCC` parent depth + 1, `+0xD0` a global cut serial, `+0xD8` = parent `+0x90` > 0 |
 | `0x00AA94C0` | stage object init, `_param.bxm` | partial | `objects::ObjParam`; `CutZanMode` used, the Zandatsu target marker / carry / keyframed not |
 | `0x00A8F780` | receive cut (`CutZanMode`) | translated | sword swings (unforced, *inferred*) skip `CutZanMode` objects |
 | `0x0092B680` / `0x0092BCD0` / `0x0092AEB0` | `DRInfo` damage / update / commands | partial | `objects::DamageWork` + `blade::object_damage`; entry flags, `ColList` bodies, `CommandList`, `RECONST` / `HITDYNA` not; no R-00 hit source wired |
@@ -5395,7 +5396,7 @@ Havok internals `replaced` (the port uses Rapier).
 
 | Address | Status | What it does |
 |---|---|---|
-| `0x009FD240` | partial | create the object's cut control `+0x370` (`ModelCutCtrl`, `0x00A1AD60` / `0x00A1BEF0`) when its model has cut data (`+0xD8`) and a cut-face size ≥ 0.1; cuttable unless `+0x4A0` bit 3; words 1 / 2 = 1 (~80 callers) |
+| `0x009FD240` | partial | create the object's cut control `+0x370` (`ModelCutCtrl`, `0x00A1AD60` / `0x00A1BEF0`) when its model has cut data (`+0xD8`); radius ≥ 0.1 tested only at cut depth `+0xCC` > 0 (pieces); cuttable unless `+0x4A0` bit 3; words 1 / 2 = 1 (~80 callers) |
 
 ### Other functions in these ranges
 

@@ -770,9 +770,10 @@ pub fn model_radius(wmb: &[u8], scale: Vec3) -> Option<f32> {
     Some(e.max_element() * scale.abs().max_element())
 }
 
-/// `0x009FD240`: the object gets a cut control when its model has cut data
-/// and a radius of at least 0.1 (the exe tests the radius only while the
-/// model data's `+0xCC` count is positive, *not traced*: here always).
+/// `0x009FD240`: a cut piece gets no cut control (cannot be cut again) when
+/// its radius is under 0.1. The test applies only while the model data's
+/// `+0xCC` cut depth is positive: stage models start at 0 (`0x00A0F9D0`),
+/// pieces get the parent's depth + 1 (`0x00A0FDC0` via `0x00A1B750`).
 pub const MIN_CUT_RADIUS: f32 = 0.1;
 
 #[cfg(test)]

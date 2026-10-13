@@ -19,9 +19,11 @@ use std::sync::Arc;
 /// also refuses a debris body when its heap has less than 0x100000 bytes
 /// (`0x005D9950`) or 786432 (`0x00923FF0`), not modelled.
 pub const MAX_PIECES: usize = 400;
-/// Pieces smaller than this (largest extent, metres) are not cut again
-/// (*inferred*: the exe's `MeshCut` limits were not traced).
-pub const MIN_PIECE_SIZE: f32 = 0.08;
+/// Pieces whose radius is under this are not cut again (`0x009FD240`, cut
+/// depth ≥ 1; see `mgrr_cut::wmb::MIN_CUT_RADIUS`). The radius here is the
+/// largest half extent of the piece's bounds (*inferred*: where the exe
+/// takes a piece's radius from was not traced).
+pub const MIN_PIECE_RADIUS: f32 = mgrr_cut::wmb::MIN_CUT_RADIUS;
 /// Speed the two halves of a cut are pushed apart along the plane normal
 /// (m/s, inferred; enemies' cut pieces, `crate::combat`).
 pub const SEPARATION_SPEED: f32 = 0.9;

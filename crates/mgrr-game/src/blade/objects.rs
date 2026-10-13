@@ -14,8 +14,8 @@
 //! * `<id>_param.bxm` (`0x00A12B20`, `0x00AA94C0`): [`ObjParam`];
 //! * the WMB's cut data (`mgrr_cut::wmb::CutData`): an object is cuttable
 //!   when it has a cut control (`0x009FD240`, called first by every stage
-//!   object's init `0x00AA94C0`): cut data and a model radius of at least
-//!   0.1 — with or without a `DRInfo`. Its cut boxes decide whether a cut
+//!   object's init `0x00AA94C0`): cut data, with or without a `DRInfo` (the
+//!   0.1 radius test applies only to cut pieces). Its cut boxes decide whether a cut
 //!   request reaches it (`mgrr_cut::cutter`).
 //!
 //! Inferred (not traced): which piece stays anchored (tall objects keep the
@@ -242,7 +242,7 @@ pub fn world_bounds(local: (Vec3, Vec3), m: Mat4) -> (Vec3, Vec3) {
 }
 
 /// Builds the cut models of the stage's objects that get a cut control
-/// (`0x009FD240`: WMB cut data, model radius ≥ 0.1) and hides their later
+/// (`0x009FD240`: WMB cut data; stage models have cut depth 0, so no radius test) and hides their later
 /// damage levels' meshes on the stage.
 pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(Entity, usize)>) -> Cuttables {
     let mut models: HashMap<String, Option<(Arc<CutModel>, f32)>> = HashMap::new();
@@ -292,11 +292,7 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                 Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, css_views: cut.cap_views(), cap_groups: (!cut.clusters.is_empty()).then(|| Arc::new(cut.cap_groups())), boxes: cut.boxes, bone_positions }), radius))
             })
             .clone();
-        let Some((model, radius)) = model else { continue };
-        let (scale, _, _) = inst.transform.to_scale_rotation_translation();
-        if radius * scale.abs().max_element() < mgrr_cut::wmb::MIN_CUT_RADIUS {
-            continue;
-        }
+        let Some((model, _radius)) = model else { continue };
         // Hide the destroyed variants drawn on the stage.
         if let Some(om) = stage.object_models.get(&inst.id) {
             let later: Vec<&str> = model.damage.later_meshes().collect();
