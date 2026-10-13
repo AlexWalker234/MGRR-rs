@@ -122,7 +122,7 @@ impl Plugin for BladePlugin {
                 (apply_cuts, object_damage, step_pieces, debris::debris_tick, step_explosions).chain().in_set(GameSet::Objects).after(crate::player::player_tick).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, sword_cuts.in_set(GameSet::Motion).after(crate::player::attach_sword).run_if(in_state(AppState::InGame)))
-            .add_systems(FixedUpdate, cut_guide.in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (cut_guide, final_pass_variant).in_set(GameSet::Camera).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut commands: Commands, mut q: ResMut<CutQueue>, mut ts: ResMut<TimeScale>, mut dm: ResMut<debris::DebrisManager>| {
                 commands.remove_resource::<Cuttables>();
                 *dm = debris::DebrisManager::default();
@@ -532,6 +532,15 @@ fn step_explosions(
 // `crate::screen`), the starburst, vignette and hexagon frame. The blue
 // `filter00` tone that stood here was *inferred* (no exe source) and was
 // removed on the owner's report (2026-10-13): it tinted every Blade Mode.
+
+/// Fixed step: the final pass runs without its noise while Raiden is in
+/// Blade Mode (`0x00A20B10`: the player's `vtable +0x32C`).
+fn final_pass_variant(status: Res<PlayerStatus>, mut filter: ResMut<crate::render::filter::FilterFrame>) {
+    let plain = status.blade.is_some();
+    if filter.plain != plain {
+        filter.plain = plain;
+    }
+}
 
 /// Fixed step: the cut line through the aim point at the blade's angle,
 /// facing the aim camera.

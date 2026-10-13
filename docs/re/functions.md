@@ -777,6 +777,9 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00D8B880` / `0x00A1C430` / `0x00974900` | cutter, cut request, box state | translated | `CutCommand::cutter`, `in_cutter_boxes` (any box cut) |
 | `0x00973B50` / `0x00973A70` / `0x00973720` / `0x00973570` / `0x00D91DC0` / `0x00D91D90` | box vs cutter | translated | `mgrr_cut::cutter` (`box_state`, `face_in_reach`, `Obb::from_box`, `crosses`, `touches`) |
 | `0x00A0F9D0` / `0x00A0F740` / `0x00A1A1F0` / `0x00974AA0` | WMB cut data, boxes | translated | `mgrr_cut::wmb::CutData` (tables 7 / 8 of the `+0x6C` section) |
+| `0x00970120` / `0x00971360` / `0x00970600` / `0x00971ED0` / `0x00973EE0` / `0x00973C90` / `0x00971FC0` / `0x00A0F440` / `0x00A0F390` / `0x009740F0` | cut parts, part / box / group states after the cut | translated | `mgrr_cut::wmb::{CutPart, part_state, CutData::box_state, fold_groups}` (all-on-plane box → 3, group stays 3) |
+| `0x009773C0` / `0x009772A0` / `0x00976060` / `0x00974F40` / `0x00980430` / `0x0097BAF0` / `0x0097E810` / `0x0097CDD0` / `0x009764D0` / `0x00976410` / `0x00976320` / `0x00975270` / `0x009751A0` / `0x009753E0` / `0x00975200` | piece build: pieces per cap mesh and side, slots per cut group and side, models by parent links | partial | `CapGroups::uncut_models`, `SliceResult::whole` (uncut clusters: own side-3 model); cut groups' per-slot models not ported (`docs/blademode.md` Slicing 10) |
+| `0x00976640` / `0x0097A2B0` / `0x00976C70` / `0x00975AE0` / `0x00975790` | re-cut data: cap clusters (piece's cap mesh, view material, cap mesh `+6` bone set), new cap-mesh lists (chain clusters then caps), batch arrays | documented | caps tagged with a cluster of their own list (`mgrr_cut::slice`) |
 | `0x00A13390` / `0x004FBD80` | model radius | translated | `mgrr_cut::wmb::model_radius` |
 | `0x009FD240` | cut control creation | partial | `objects::load_cuttables` (cut data, radius ≥ 0.1); the `+0xCC` gate and `+0x4A0` bit 3 not |
 | `0x00AA94C0` | stage object init, `_param.bxm` | partial | `objects::ObjParam`; `CutZanMode` used, the Zandatsu target marker / carry / keyframed not |
@@ -1343,9 +1346,9 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00EB50C0` | fog table, filter00 block (`hdr_range`, pitch) | translated | `FilterGpu::registers`, `write_buffer` |
 | `0x00EB5C50`, `0x00EB5760` | filter / fog Work blend (start: weight, timer 0, the area's frames; step: timer +1 per frame, w = timer / frames, then `0x00EAC200`) | partial | `FilterParams::lerp` (Work lerp), `lights::drive_filter`; the timer's first-frame order not checked |
 | `0x00EB0240` | DOF block change of the area Work (not fog): see `0x00EAB260` | translated | `render::dof::DofState::area` |
-| `0x00EB1010` | filter00 upload | translated | `filter::prepare_filter` |
-| `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
-| `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
+| `0x00EB1010` | final-pass upload (`FilterShaderGather` c184 g_MulColor, c185 g_AddColor, c186 g_Saido, c187 g_BloomColor, LUT s2) | translated | `FilterGpu::registers`, `filter::prepare_filter` |
+| `0x00EB84F0` | final pass draw: `FilterShaderGather(Noise)` with s0 the frame, s1 glare G `0x01BE08E0`, c188 g_Brightness | translated | `filter::filter_pass` |
+| `0x00A20B10` | final pass driver: with the glare drawn (`DAT_018D1F70`) the noise offset step, c189 / c190, the noise texture, the variant (plain in Blade Mode); else a plain copy (`0x00EB76A0`) | partial | `filter::step_noise_offset`, `lights::step_noise`; the pause bit `DAT_01BEA080 & 0x100000` and the speed handle of `t` not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
 | `0x00A3AB10` | final composite | replaced | |
 | `0x00EBDF20` | glare (`cFilter::vftable[1]`): Filter05 of the frame → G 320×176, blur steps P / Q / R, Filter08 composite (`docs/re/shaders.md` "Glare") | translated | `render::glare::chain` |

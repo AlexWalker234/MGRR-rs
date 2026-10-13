@@ -49,7 +49,7 @@ pub const DATSU_JUMP_UNITS: [u32; 3] = [0x521, 0x522, 0x523];
 /// frame at phase 1's start.
 const START_OFFSET: Vec3 = Vec3::new(-0.192, 2.913, 2.073);
 /// The locator kept on the gut in phase 1.
-const LOCATOR_BONE: i16 = 0xF00;
+pub(super) const LOCATOR_BONE: i16 = 0xF00;
 /// `0x00A94E10(.., 0, 52)` / `0x00A952E0(.., 52)`.
 const GRAB_FRAME: f32 = 52.0;
 /// The landing ray: from bone 0 + 1 m down to bone 0 − 10 m.
@@ -108,7 +108,7 @@ impl Controller {
     }
 
     /// A bone's position in Raiden's model frame (current pose).
-    fn model_bone(&mut self, id: i16) -> Option<Vec3> {
+    pub(super) fn model_bone(&mut self, id: i16) -> Option<Vec3> {
         let i = self.lib.skeleton.index_of(id)?;
         let mut pose = mgrr_anim::Pose::default();
         self.player.pose(&self.lib.skeleton, &mut pose);

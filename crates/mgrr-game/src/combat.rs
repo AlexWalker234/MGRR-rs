@@ -141,13 +141,31 @@ pub enum Volume {
 /// others make no collision in the exe (`attack_collision::makes_collision`);
 /// they are kept as the box here for the "attack coming" areas (`No` 0,
 /// whose test `0x00C63390` is not this builder's).
-/// The owner's `+0x784` scale (1 for every R-00 class traced) is not applied.
+/// The owner's `+0x784` scale is [`volume_scaled`]'s (1 here).
 /// Original: 0x00A9F960 (the shape part)
 pub fn volume(a: &AttackSeq, frame: Mat4) -> Volume {
-    let m = frame * crate::player::attack_collision::entry_local(a, false);
+    volume_scaled(a, frame, 1.0)
+}
+
+/// [`volume`] with the owner's `+0x784` scale: when it is not 1 a capsule's
+/// length (2 · `Size.y`) and the entry's offset (the vector handed to
+/// `0x00D77C90`, collision `+0x400`) are multiplied by it; the radius and
+/// the other shapes are not. `+0x784` is 1.0 from the `Behavior` init
+/// `0x00A91E90` (copied by `0x00A36590` / `0x00A3E950`); its setter
+/// `0x00A8E720` is called only by `0x005EDC60` / `0x005EDCB0`, so Raiden's
+/// is 1.
+/// Original: 0x00A9F960 (shape 1, `0x00AA05BA`..`0x00AA0619`)
+pub fn volume_scaled(a: &AttackSeq, frame: Mat4, scale: f32) -> Volume {
+    let mut e = *a;
+    let mut half = a.size.y;
+    if a.shape == 1 && scale != 1.0 {
+        e.offset *= scale;
+        half *= scale;
+    }
+    let m = frame * crate::player::attack_collision::entry_local(&e, false);
     match a.shape {
         0 => Volume::Sphere { c: m.w_axis.truncate(), r: a.size.x },
-        1 => Volume::Capsule { a: m.transform_point3(Vec3::new(0.0, -a.size.y, 0.0)), b: m.transform_point3(Vec3::new(0.0, a.size.y, 0.0)), r: a.size.x },
+        1 => Volume::Capsule { a: m.transform_point3(Vec3::new(0.0, -half, 0.0)), b: m.transform_point3(Vec3::new(0.0, half, 0.0)), r: a.size.x },
         4 => Volume::Cylinder { m, r: a.size.x, h: a.size.y },
         _ => Volume::Box { m, half: a.size.abs().max(Vec3::splat(0.01)) },
     }
@@ -214,6 +232,34 @@ fn segment_box_distance2(a: Vec3, b: Vec3, min: Vec3, max: Vec3) -> f32 {
 }
 
 impl Volume {
+    /// The frame-to-frame sweep a collision adds to its query when its
+    /// `+0x38C` is 1 (`detectionForPenetration`): a capsule from its last
+    /// frame's place to this one's, of the shape's radius. Capsule
+    /// (`0x00D78380`): from the first end's last place (`+0x560`) to its
+    /// place now (`+0x540`), only when that end moved and the centre moved
+    /// (`+0x3C0`); sphere (`0x00D786C0`): centre to centre (`+0x3D0` →
+    /// `+0x3E0`, kept by `0x00D7D970`); box (`0x00D787D0`): centre to
+    /// centre, radius 0.1. The cylinder's (`0x00D788E0`) was not read.
+    /// `+0x38C` is zeroed by every collision's init (`0x00D7C050`) and set
+    /// by the projectiles' hit volumes (`0x00ACB020` and the bullet kinds'
+    /// setups, `0x00A99280`), never by `0x00A9F960`: Raiden's and the
+    /// enemies' `AttackTrack` volumes do not sweep.
+    /// Original: 0x00D78380, 0x00D786C0, 0x00D787D0
+    pub fn sweep(&self, last: &Volume) -> Option<(Vec3, Vec3, f32)> {
+        match (*self, *last) {
+            (Volume::Capsule { a, b, r }, Volume::Capsule { a: la, b: lb, .. }) => {
+                let moved = (a + b) * 0.5 - (la + lb) * 0.5;
+                (a != la && moved != Vec3::ZERO).then_some((la, a, r))
+            }
+            (Volume::Sphere { c, r }, Volume::Sphere { c: lc, .. }) => (c != lc).then_some((lc, c, r)),
+            (Volume::Box { m, .. }, Volume::Box { m: lm, .. }) => {
+                let (c, lc) = (m.w_axis.truncate(), lm.w_axis.truncate());
+                (c != lc).then_some((lc, c, 0.1))
+            }
+            _ => None,
+        }
+    }
+
     /// Does it touch the capsule `a-b` of radius `r`?
     pub fn hits_capsule(&self, a: Vec3, b: Vec3, r: f32) -> bool {
         match *self {
@@ -481,6 +527,10 @@ pub fn resolve(
     let _ = &packs;
     let ppos = ctl.body.pos;
     let pcap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
+    // Raiden's hurtbox for enemy attack volumes: the body `DefenseCol`
+    // (set 0, 1.3 m / r 0.3 on bone 0; `attack_collision::body_hurtbox`).
+    // The character capsule `pcap` stays for the "attack coming" areas.
+    let pbody = crate::player::attack_collision::body_hurtbox(panim.bone_world(0).map(|b| proot * b), ppos);
     combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::FreeStrong { .. } | Act::AirAttack { .. } | Act::Parry { perfect: true }) || ctl.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
     let mut rng_seed = clock.tick as u32;
 
@@ -681,7 +731,7 @@ pub fn resolve(
             if enemy.class == Class::Ray && !incoming.contains(&bpos) && vol.hits_capsule(pcap.0, pcap.1, pcap.2 + 6.0) {
                 incoming.push(bpos);
             }
-            if vol.hits_capsule(pcap.0, pcap.1, pcap.2) {
+            if vol.hits_capsule(pbody.0, pbody.1, pbody.2) {
                 brain.hit_done().push(key);
                 // The class's hit record (`crate::enemy::hits`); `None`:
                 // Raiden's handler ignores it.
@@ -1608,11 +1658,10 @@ fn spine_pose(
             } else if let Some(&pack) = packs.as_ref().and_then(|p| p.by_object.get(&s.object)) {
                 // Kind blue → EST 0 (`0x00AE2430`; R-00's soldiers are blue).
                 s.fx_on = fx.spawn_attached(pack, 0, t.to_matrix(), attach, None, Mat4::IDENTITY, Some(owner));
-                // The flash where it comes out: Raiden's `pl000f` EST 174
-                // (`0x00AE24F0` for the gut kind 0; 175 for kind 3).
-                if let Some(&pl) = packs.as_ref().and_then(|p| p.by_object.get(&0x10010)) {
-                    fx.spawn(pl, 174, Mat4::from_translation(s.position));
-                }
+                // No flash here: EST 174 (`0x00AE24F0`) is started only by
+                // the Zandatsu states' `Flag0` bit 22 (`0x00BF0530`,
+                // `0x00BEF4C0`; `controller/datsu_chain.rs`) and by four
+                // non-R-00 classes, never when the gut appears.
             }
         }
     }
@@ -1621,6 +1670,22 @@ fn spine_pose(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn owner_scale_and_sweep() {
+        let a = AttackSeq { start: 0.0, end: 1.0, no: 4, shape: 1, dir: 0, power: 1, parts: -1, offset: Vec3::new(0.0, 1.0, 0.0), rot: Vec3::ZERO, size: Vec3::new(0.2, 0.5, 0.0) };
+        let Volume::Capsule { a: p, b: q, r } = volume_scaled(&a, Mat4::IDENTITY, 2.0) else { panic!() };
+        assert!((p.y - 1.0).abs() < 1e-5 && (q.y - 3.0).abs() < 1e-5 && r == 0.2);
+        let Volume::Capsule { a: p, b: q, .. } = volume(&a, Mat4::IDENTITY) else { panic!() };
+        assert!((p.y - 0.5).abs() < 1e-5 && (q.y - 1.5).abs() < 1e-5);
+        let now = volume(&a, Mat4::from_translation(Vec3::X));
+        let last = volume(&a, Mat4::IDENTITY);
+        let (s0, s1, sr) = now.sweep(&last).unwrap();
+        assert!((s0 - Vec3::new(0.0, 0.5, 0.0)).length() < 1e-5 && (s1 - Vec3::new(1.0, 0.5, 0.0)).length() < 1e-5 && sr == 0.2);
+        assert!(last.sweep(&last).is_none());
+        let bx = Volume::Box { m: Mat4::from_translation(Vec3::Z), half: Vec3::ONE };
+        assert_eq!(bx.sweep(&Volume::Box { m: Mat4::IDENTITY, half: Vec3::ONE }), Some((Vec3::ZERO, Vec3::Z, 0.1)));
+    }
 
     #[test]
     fn segment_distances() {

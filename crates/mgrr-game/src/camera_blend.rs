@@ -9,7 +9,11 @@
 //!   state's own view (`+0x4B0`, `0x00DA0060`: eye, target, up, the rest of
 //!   the 0x40-byte block, distance, fov) by elapsed / frames — straight, or
 //!   eased by `0x00DA6B30(t, 1.4)` when the camera kind `+0x8C8` is 2. Past
-//!   it the state's view is taken whole. `frames` 0 is a cut.
+//!   it the state's view is taken whole. `frames` 0 is a cut. **Kind 2 is
+//!   never set**: `+0x8C8` is written only by the timed override request
+//!   `0x00DC1270(t, kind)` (all ~87 calls pass 0, three RAY-script calls
+//!   1), its step `0x00DC1410` and the resets (0), `0x00DC4700` (3); so
+//!   the eased branch is dead and the straight blend is the game's.
 //! * **Direct-view entry blend** (the one-frame view slot at `+0x580`, 0xC0
 //!   bytes: `+0` set, `+0x10` eye, `+0x20` target, `+0x30` up, `+0x44` roll,
 //!   `+0x50` its own pose, `+0x54` "blend given", `+0x60` start view,
@@ -24,12 +28,18 @@
 //!   `+0x60` to the direct view by the ease's value (`0x00DB51C0`;
 //!   `0x00DBECB0`: eye / target lerped, up slerped, fov lerped).
 //!
-//!   The writer of the slot (`+0x580` = 1 with its eye / target) was **not
-//!   found** (no code stores to `+0x580`..`+0x5C4` other than the clears in
-//!   `0x00DC0C90` / `0x00DC0F20`, searched by absolute and camera-relative
-//!   addresses), so the port never starts a direct view: the requests are
-//!   stored ([`DirectBlend::request`]) and the entry / step are ported for
-//!   when one does.
+//!   The slot's writer is `0x00DA4F60` (`this` = `0x01BEA750`: `+0` = 1,
+//!   eye, target, up, `+0x40` roll, `+0x44` fov, `+0x48` / `+0x4C`, the
+//!   own-pose byte `+0x50` = 0), called only by the event camera
+//!   (`0x009323A0`, from `0x00E7E050` / `0x00E80660` / `0x00E74860` /
+//!   `0x00E75120` / `0x00E80270` / `0x00E802D0` / `0x00E80590`; it also
+//!   asks `0x00DB3E80(0, 0)` every frame, so event cameras enter as a cut)
+//!   and by the motion runtime's camera tracks (`0x00E3F050` →
+//!   `0x00E3A2C0` → `0x009330F0`, no blend request of its own: the given
+//!   or the default entry). The port's cut-scene camera
+//!   (`crate::cutscene::CutsceneCamera`, weight 1) is the first; nothing in
+//!   the port plays a motion camera track, so the requests here are stored
+//!   ([`DirectBlend::request`]) and the entry / step wait for one.
 
 use crate::follow_cam::{state_blend_weight, Ease};
 use bevy::math::Vec3;
@@ -135,6 +145,10 @@ impl DirectBlend {
     }
 }
 
+/// `0x00B96B30`'s state blend (frames): the QTE end, run by the return to
+/// neutral `0x00BE86F0` that every reaction behaviour but `0xCC` calls first.
+pub const NEUTRAL_BLEND: f32 = 30.0;
+
 /// The camera requests Raiden's code made since the camera last ran.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct CamRequest {
@@ -155,8 +169,8 @@ impl CamRequest {
 impl crate::follow_cam::FollowCam {
     /// Raiden's camera calls since the last frame (both copy the last final
     /// view, `+0x460`), then the state blend's step over `view` (the camera's
-    /// end step `0x00DD03E0`; the port's camera kind `+0x8C8` stays 0, the
-    /// straight blend: the timed override `0x00DC1270` is not driven).
+    /// end step `0x00DD03E0`; the straight blend: the camera kind `+0x8C8`
+    /// is never 2 in the exe, see the module notes).
     /// Original: 0x00DD03E0 (state blend part)
     pub fn apply_blends(&mut self, req: CamRequest, view: View) -> View {
         let cur = self.last_view.unwrap_or(view);

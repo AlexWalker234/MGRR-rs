@@ -1645,6 +1645,10 @@ impl Controller {
                 }
             }
         }
+        // The short Zandatsu's walk onto the gut (`controller/datsu_short.rs`).
+        if self.act == Act::Zandatsu && self.zandatsu_short {
+            self.datsu_short_walk(world);
+        }
         if let (Some(next), Act::Jump | Act::Fall { ninja: false } | Act::AirAttack { .. }) = (jump_request, self.act) {
             self.enter(next, pad, cam_yaw);
             if let (Some(force), Act::Jump) = (rejump, self.act) {

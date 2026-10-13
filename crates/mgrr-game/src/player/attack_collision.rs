@@ -36,7 +36,8 @@
 //! * `Shape` 3 entries feed the slash records ([`slash_feed`]).
 //!
 //! Raiden's defence collisions (`DefenseCol`, [`DEFENSE`]) are made once by
-//! his init `0x00C02660`.
+//! his init `0x00C02660`; the body (set 0) is his hurtbox ([`body_hurtbox`]);
+//! the collision manager's pair rules are [`pair_gate`].
 
 use crate::player::motion::AttackSeq;
 use bevy::prelude::*;
@@ -152,6 +153,44 @@ pub struct DefenseCol {
     pub radius: f32,
     /// On after the init.
     pub on: bool,
+    /// The collision's `+0x384` bits ([`PAIR_EVERY_FRAME`],
+    /// [`PAIR_PER_COLLISION`]).
+    pub flags: u32,
+}
+
+/// `+0x384` bit 0 (on either collision of a pair; `0x00A9F960` sets it on
+/// an attack collision whose record has `+0x90` bit `0x4000000`): the
+/// collision manager's pass `0x00D7DC80` skips the "this attack already
+/// hit this owner" test (`0x00D77EF0` on the attack collision's records,
+/// keyed by the defence collision's owner key `+0x374`), so the pair is
+/// recorded every frame it touches; and the record's word `+0xC` is 0
+/// instead of 1 (`0x00D79B40` / `0x00D79CD0` / `0x00D79F30`; what reads
+/// that word was not found).
+pub const PAIR_EVERY_FRAME: u32 = 1;
+/// `+0x384` bit 1, read on the defence collision only: after an earlier
+/// hit on the same owner the pair still goes on unless this very
+/// collision already holds a live record of the attack (`0x00D77F50`:
+/// same `+0x354` / `+0x358` or the attack's key), and the attack
+/// collision's hit-owner list (`+0x438`, `0x00D77BF0`) does not stop it.
+pub const PAIR_PER_COLLISION: u32 = 2;
+
+/// The manager's pair gate (`0x00D7DC80`) between an attack collision
+/// (list `+8`, added by `0x00A9F960` / `0x00A8C370`) and a defence
+/// collision (list `+0x10`, `DefenseCol`, `0x00A93A00`), before the
+/// group-mask test, the different-owner test and the shape test:
+/// `attack_hit_owner` = the attack collision already holds a live record
+/// against the defence collision's owner key; `defence_holds_attack` =
+/// the defence collision holds a live record of this attack collision;
+/// `attack_listed_owner` = the owner pair is on the attack collision's
+/// hit-owner list. The pair is tested (and recorded on a touch) when true.
+/// Original: 0x00D7DC80 (the `+0x384` tests)
+pub fn pair_gate(attack_flags: u32, defence_flags: u32, attack_hit_owner: bool, defence_holds_attack: bool, attack_listed_owner: bool) -> bool {
+    let every = (attack_flags | defence_flags) & PAIR_EVERY_FRAME != 0;
+    let per_col = defence_flags & PAIR_PER_COLLISION != 0;
+    if !every && attack_hit_owner && (!per_col || defence_holds_attack) {
+        return false;
+    }
+    !attack_listed_owner || per_col
 }
 
 /// Raiden's three defence capsules in the init's order: set 1
@@ -159,16 +198,91 @@ pub struct DefenseCol {
 /// (`DAT_016401F8` 1.9, `DAT_0163D224` 0.9; `+0x2C08` = 0, off: the slash
 /// deflect window's volume, `controller::cut_deflect`) and set 0, the body
 /// (`DAT_0163CFAC` 1.3, `DAT_0163BAF8` 0.3, on). Sets 1 and 3 also get
-/// `+0x384` |= 3.
+/// `+0x384` |= 3 ([`PAIR_EVERY_FRAME`] | [`PAIR_PER_COLLISION`]): an enemy
+/// attack that already struck the body is still recorded on them, every
+/// frame it touches. Collision groups (`0x00D7DEA0`'s first argument):
+/// set 1 `0x10`, set 3 3, the body 1. Users: set 1 is switched on / off
+/// by the free-run deflect `0x00BC4200` (while `vtable +0x330` holds;
+/// also by `0x00B7E310`) and read through `0x00ABAEC0(.., 1)`; set 3 by
+/// the slash window `0x00BC44D0`; set 0 is collected by the damage
+/// handler `0x00C04430` (`0x00AC2080(0)`): Raiden's hurtbox
+/// ([`body_hurtbox`]).
 /// Original: 0x00C02660 (the DefenseCol part)
 pub const DEFENSE: [DefenseCol; 3] = [
-    DefenseCol { set: 1, name: "SignsAnd", length: 1.1, radius: 0.7, on: false },
-    DefenseCol { set: 3, name: "MISSILE_", length: 1.9, radius: 0.9, on: false },
-    DefenseCol { set: 0, name: "Body", length: 1.3, radius: 0.3, on: true },
+    DefenseCol { set: 1, name: "SignsAnd", length: 1.1, radius: 0.7, on: false, flags: PAIR_EVERY_FRAME | PAIR_PER_COLLISION },
+    DefenseCol { set: 3, name: "MISSILE_", length: 1.9, radius: 0.9, on: false, flags: PAIR_EVERY_FRAME | PAIR_PER_COLLISION },
+    DefenseCol { set: 0, name: "Body", length: 1.3, radius: 0.3, on: true, flags: 0 },
 ];
 
+/// The free-run deflect's volume (set 1).
+pub const FREE_RUN_DEFENSE: DefenseCol = DEFENSE[0];
 /// The slash deflect window's volume (set 3).
 pub const MISSILE_DEFENSE: DefenseCol = DEFENSE[1];
+/// The body (set 0): the volume enemy attacks hit Raiden through.
+pub const BODY_DEFENSE: DefenseCol = DEFENSE[2];
+
+/// Raiden's hurtbox: the body capsule (set 0) on bone 0's world matrix.
+/// Enemy attack collisions are paired only with `DefenseCol`s (the
+/// manager's list `+0x10`), and the damage handler `0x00C04430` takes the
+/// set-0 records (`0x00AC2080(0)` → `0x00A936D0` over `+0x7A8`).
+/// Without a posed bone 0 (no animator yet) the character capsule stands
+/// in (port fallback).
+/// Original: 0x00C02660, 0x00C04430 (set 0 as the hit volume)
+pub fn body_hurtbox(bone0: Option<Mat4>, feet: Vec3) -> (Vec3, Vec3, f32) {
+    match bone0 {
+        Some(m) => BODY_DEFENSE.capsule(m),
+        None => {
+            let r = crate::player::physics::RADIUS;
+            (feet + Vec3::Y * r, feet + Vec3::Y * (crate::player::physics::HEIGHT - r), r)
+        }
+    }
+}
+
+/// Hit-record kinds the deflect readers take (`0x00ADD6D0`, `0x00BC4200`;
+/// the enemies' damage intakes skip the same set): not 0, 1, 2, `0x1B0`,
+/// `0x147`.
+pub fn deflect_kind(kind: u32) -> bool {
+    !matches!(kind, 0 | 1 | 2 | 0x1B0 | 0x147)
+}
+
+/// One hit record as `0x00ADD6D0` reads it (0x150 bytes): `+0` kind,
+/// `+0x8C` flags, `+0x94`, `+0x100` the contact point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TouchRecord {
+    pub kind: u32,
+    pub flags: u32,
+    pub w94: u32,
+    pub point: Vec3,
+}
+
+/// A projectile touched by an attack (`BehaviorBulletBase` family vtable
+/// `+0x308`): the record taken, the point it warps to (with `warp`:
+/// position `+0x50` and `+0x40`), and the word its `+0x198` passes on
+/// (1): to its own `+0x19C` and to the attacker's `+0x1A4` (`0x00A8CDE0`,
+/// the attacker callback); then a cleared hit record (`0x00C76F00`) and
+/// its `vtable +0x318` (its end / blast). The rocket's update
+/// `0x00AD7100` asks with (`warp` 1, `strict` 0) and ends at once on a
+/// hit (`0x00ACC0A0`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Touched {
+    pub index: usize,
+    pub warp: Option<Vec3>,
+    pub word: u32,
+}
+
+/// `0x00ADD6D0`: over the records of the projectile's set-0 defence
+/// collisions (`0x00AC2080(0)`), unless its `+0xF24` is 0 (`armed`) or
+/// the player is in a Blade Mode slow mode (`0x00C13920` → `0x00B8C050`,
+/// `player_busy`): the first record of a [`deflect_kind`] (with `strict`:
+/// also `+0x8C` without `0x40000000` and `+0x94` 0).
+/// Original: 0x00ADD6D0
+pub fn touched_by_attack(records: &[TouchRecord], armed: bool, player_busy: bool, warp: bool, strict: bool) -> Option<Touched> {
+    if !armed || player_busy {
+        return None;
+    }
+    let index = records.iter().position(|r| deflect_kind(r.kind) && (!strict || (r.flags & 0x4000_0000 == 0 && r.w94 == 0)))?;
+    Some(Touched { index, warp: warp.then_some(records[index].point), word: 1 })
+}
 
 impl DefenseCol {
     /// The capsule in world space from bone 0's world matrix.
@@ -229,6 +343,43 @@ mod tests {
         assert_eq!(MISSILE_DEFENSE.set, 3);
         assert!((a - Vec3::new(0.0, 0.05, 0.0)).length() < 1e-5 && (b - Vec3::new(0.0, 1.95, 0.0)).length() < 1e-5);
         assert_eq!(r, 0.9);
+    }
+
+    #[test]
+    fn body_is_the_hurtbox() {
+        let (a, b, r) = body_hurtbox(Some(Mat4::from_translation(Vec3::new(0.0, 1.0, 0.0))), Vec3::ZERO);
+        assert!((a.y - 0.35).abs() < 1e-5 && (b.y - 1.65).abs() < 1e-5 && r == 0.3);
+        let (a, _, r) = body_hurtbox(None, Vec3::ZERO);
+        assert_eq!((a.y, r), (crate::player::physics::RADIUS, crate::player::physics::RADIUS));
+        assert_eq!(FREE_RUN_DEFENSE.set, 1);
+        assert_eq!(BODY_DEFENSE.flags, 0);
+    }
+
+    #[test]
+    fn pair_gate_bits() {
+        // A plain pair: once per owner.
+        assert!(pair_gate(0, 0, false, false, false));
+        assert!(!pair_gate(0, 0, true, false, false));
+        assert!(!pair_gate(0, 0, false, false, true));
+        // Sets 1 / 3 (bits 0 and 1): still recorded after the body hit.
+        assert!(pair_gate(0, 3, true, true, true));
+        // Bit 1 alone: per collision.
+        assert!(pair_gate(0, 2, true, false, true));
+        assert!(!pair_gate(0, 2, true, true, false));
+        // Bit 0 on the attack: every frame, the owner list still applies.
+        assert!(pair_gate(1, 0, true, true, false));
+        assert!(!pair_gate(1, 0, true, true, true));
+    }
+
+    #[test]
+    fn touch_filter() {
+        let rec = |kind, flags| TouchRecord { kind, flags, w94: 0, point: Vec3::X };
+        let recs = [rec(0x147, 0), rec(0x10, 0x4000_0000), rec(0x11, 0)];
+        assert_eq!(touched_by_attack(&recs, true, false, true, false), Some(Touched { index: 1, warp: Some(Vec3::X), word: 1 }));
+        assert_eq!(touched_by_attack(&recs, true, false, false, true).map(|t| t.index), Some(2));
+        assert!(touched_by_attack(&recs, true, true, true, false).is_none());
+        assert!(touched_by_attack(&recs, false, false, true, false).is_none());
+        assert!(touched_by_attack(&recs[..1], true, false, true, false).is_none());
     }
 
     fn entry(dir: u8) -> AttackSeq {

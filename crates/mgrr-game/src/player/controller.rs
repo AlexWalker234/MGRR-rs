@@ -67,6 +67,7 @@ mod datsu_exit;
 mod event_arm;
 mod datsu_jump;
 mod datsu_chain;
+mod datsu_short;
 pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 
 /// Animation map ids used by the controller.
@@ -701,6 +702,8 @@ pub struct Controller {
     zandatsu_short: bool,
     /// The jump Zandatsu's phases (`0x00BEF4C0`).
     datsu_jump: datsu_jump::DatsuJump,
+    /// The short Zandatsu's walk onto the gut (`0x00BB2F50` / `0x00BF0530`).
+    datsu_short: datsu_short::DatsuShort,
     /// The chain Zandatsu: count `+0x370` and the window work
     /// (`controller/datsu_chain.rs`).
     pub(crate) datsu_chain: u32,
