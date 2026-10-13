@@ -134,6 +134,8 @@ impl Controller {
             light_held: 0.0,
             dir_side: 0,
             dir_alt: 0,
+            dir_pair: 0,
+            dir_follow: false,
             last_stick_yaw: None,
             qt_prev: Vec2::ZERO,
             qt_latched: None,

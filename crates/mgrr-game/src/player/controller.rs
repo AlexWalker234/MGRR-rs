@@ -55,6 +55,7 @@ mod air;
 mod parkour;
 mod tower;
 mod freestrong;
+mod action_inputs;
 mod zangeki_jump;
 mod zangeki_vault;
 pub mod avoid_vault;
@@ -820,6 +821,12 @@ pub struct Controller {
     /// The directional attack's side (`+0xBF8`) and alternation (`+0xBF4`).
     dir_side: usize,
     dir_alt: usize,
+    /// `+0x940`: the pair the directional attack took (`+0xBF4 & 1` when it
+    /// started); its follow-up plays the pair's second unit.
+    dir_pair: usize,
+    /// The directional attack's phase is 2 or later: the follow-up
+    /// (`0x00B9A3D0` phase 2 / 3, asked for by the input `0x00C09930`).
+    dir_follow: bool,
     /// `+0xD30`: the stick's last world yaw.
     last_stick_yaw: Option<f32>,
     /// The ninja run's flick test (`0x00BDD4E0` `+0x70` last stick, `+0x80`

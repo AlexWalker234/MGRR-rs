@@ -538,6 +538,47 @@ handlers) and the behaviour table (`0x00C05000` → `0x00C054D4`):
 * Move cancel: `Flag0` bit 0 with the stick past 300 (walk) / 900 (run,
   `0x00C0EB60`: stick² > 810000).
 
+### Action inputs *(exe, `controller/action_inputs.rs`)*
+
+Each action has an input handler (the dispatcher `0x00C104B0`) that runs before its
+execute. The attack chooser `0x00C070A0` takes a flag block from the caller; in these
+handlers its entries 4 / 6 are set, so it takes a press only in the `Flag0` bit-1 window
+(bit 24 with `+0x39E0` too: not modelled), except in the move-cancel tail. The common tail
+is `0x00B94500(flag 28, flag 17, flag 28)` (jump in the bit-28 window, the free run again
+on a run press with the stick pushed in the bit-17 window), then in the bit-0 window the
+chooser, the free run, walk / run. Blade Mode in these handlers is `0x00B89F30`: `Flag0`
+bit 23 or 1, or the chance slow, with the Blade Mode input.
+* **`0x61`** (`0x00C09930`): parry; Blade Mode; in phase 1 (the first unit) with bit 1 and
+  a light press (`+0xCFC & +0xE20` or the buffer `+0x2568`) phase 2: the execute
+  `0x00B9A3D0` plays the pair's second unit (`+0x940`: the pair the first one took;
+  `0x25A` / `0x25C` / `0x25E` / `0x262` / `0x264`, blend 1/15 s), snaps toward the target
+  at the side's offset (`0x00B7B270(1, 0.01°, π, offset)`), the attack reset, and from then
+  (phase 3) homes in the bit-5 window toward the target with offset 0 (`0x00B7B270(0.3,
+  0.01°, 10°, 0)`). With bit 25 and a light press: the special `0x6C`, or with more than
+  15 frames of light hold (`+0xE84`) the hold attack `0x53` (no skill test). Else the
+  chooser and the tail.
+* **`0x69`..`0x6C`** (`0x00C0A340`): no input past phase 5 (the hold follow-up `0x27A` /
+  `0x27B` of `0x00B9B1D0`: not ported); parry; with `Flag1` bit 11 (flag `0x2B`, in
+  `3500` = unit `0x294`): `vtable +0x1D4(1)` (not ported), Blade Mode, in bit 1 the aerial
+  attacks `0x00B86B00(1, 0, 1, 1)`; else Blade Mode, the chooser; the tail.
+* **`0x6E`** (`0x00C0A9A0`): parry; a forced event (`vtable +0x34C`) leaves (not modelled);
+  below phase 4 Blade Mode and the chooser; the tail.
+* **`0xC6`** (`0x00C0FBA0`, the heavy reaction): from phase 1 the chooser (bit 1), else in
+  the bit-0 window `0x00B94500(1, 1, 1)` (free run, jump), else the parry. No walk / run
+  and no Blade Mode: it ends with its motion.
+* Not in the port (their actions are not): `0x62` (`0x00C09BC0`, entered by the light
+  opener choice `0x00BF4E00`, not ported), `0x68` (`0x00C0A140`; entered by the QTE-area
+  mapper `0x00BF75D0` and other classes, not traced), `0x6D` (`0x00C0A740`; only
+  `0x006AD880` enters it, outside Raiden's code), the sub-weapon stances `0x7D` / `0x7E`
+  (`0x00C0BE20` / `0x00C0C050`: "GREKAMAE" / "GUNKAMAE"), `0x87` / `0x8E` (`0x00C0C8F0` /
+  `0x00C0CA50`: entered by the held-stance inputs `0x00B8E000`.. / `0x00B7F640`..), the
+  custom-weapon actions `0x97`..`0xB4` (`0x00C09F10`, `0x00C0CC20`, `0x00C0CF10`..
+  `0x00C0E940`: their executes play the weapon object's motions, `0x00B7D0C0() + 0x494`;
+  the port has weapon kind 0 only), and `0xF`..`0x17` (`0x00C0F0D0`..`0x00C0FAA0`: units
+  `2512` / `2513`, `2520`..`2522`, `2530`, `2540`, `6801`, `0a00`; only `0x14` is set by
+  Raiden's code with a constant (by `0xF` / `0x10`'s input `0x00C0F330`), so who enters
+  the others was not found).
+
 ## Parry *(exe)*
 
 `Pl0000_updatePadInput` (`0x00A9A4C0`) arms the parry buffer (10 frames) when
