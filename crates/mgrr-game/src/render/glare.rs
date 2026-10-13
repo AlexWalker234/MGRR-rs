@@ -1,7 +1,8 @@
 //! The game's glare (bloom): `0x00EBDF20` (`cFilter::vftable[1]`), drawn
-//! from the frame before the final filter pass, then added by the final
-//! pass (`FilterShaderGather`: `+ glare · g_BloomColor`). Every pixel
-//! shader is the install's (`filter01/02/05/08.pso`, translated at boot).
+//! from the frame before the final pass, which adds it
+//! (`render::filter`, `FilterShaderGather`: `+ glare · g_BloomColor`).
+//! Every pixel shader is the install's (`filter01/02/05/08.pso`, translated
+//! at boot).
 //!
 //! Targets (`0x00A21920`): G `0x01BE08E0` 320×176 (every draw goes here,
 //! the result), P `0x01BE0930` 320×176, Q `0x01BE0A20` 80×48, R
@@ -9,15 +10,10 @@
 //! `0x00FA17A0` copies that region into the step's own target. See
 //! `docs/re/shaders.md` "Glare" for the order and constants.
 //!
-//! DEVIATION: the exe adds the glare inside `FilterShaderGather` together
-//! with the colour filter; here the colour filter (`render::filter`,
-//! `filter00.pso`) stays as it is and a pass of ours adds
-//! `glare.rgb · (1 / hdr_range)` to its result (the same sum, clamped to
-//! 8 bits once). The samplers are linear / clamp (*inferred* from the
-//! shader objects' sampler words: filter 2 or 3, address 3).
+//! The samplers are linear / clamp (*inferred* from the shader objects'
+//! sampler words: filter 2 or 3, address 3).
 
 use super::d3d::D3dShaders;
-use super::filter::FilterDraw;
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
 use bevy::prelude::*;
 use bevy::render::extract_resource::{ExtractResource, ExtractResourcePlugin};
@@ -183,8 +179,6 @@ pub struct GlareShaders {
     pub f02: Handle<Shader>,
     pub f05: Handle<Shader>,
     pub f08: Handle<Shader>,
-    /// Ours: frame + glare · bloom.
-    pub add: Handle<Shader>,
 }
 
 impl ExtractResource<RenderApp> for GlareShaders {
@@ -248,30 +242,13 @@ fn translate_ps(lib: &D3dShaders, shaders: &mut Assets<Shader>, name: &str) -> a
     Ok(shaders.add(Shader::from_wgsl(src, format!("embedded://mgrr_runtime/glare_{}.wgsl", name.trim_end_matches(".pso")))))
 }
 
-/// The final add (part of `FilterShaderGather`: `mad r0, glare, c187, r0`):
-/// t0 the filtered frame, t1 G, c187 g_BloomColor.
-const ADD: &str = "
-struct Varyings { @builtin(position) position: vec4<f32>, @location(0) texcoord0: vec4<f32> };
-@fragment
-fn fragment(v: Varyings) -> @location(0) vec4<f32> {
-    let f = textureSample(glare_t0, glare_s0, v.texcoord0.xy);
-    let g = textureSample(glare_t1, glare_s1, v.texcoord0.xy);
-    // Debug (MGRR_GLARE_DEBUG): 1 = G only, 2 = t0's alpha.
-    if (glare_c[188].x == 1.0) { return vec4<f32>(g.rgb, 1.0); }
-    if (glare_c[188].x == 2.0) { return vec4<f32>(f.aaa, 1.0); }
-    return vec4<f32>(f.rgb + g.rgb * glare_c[187].rgb, f.a);
-}
-";
-
 /// Translates `filter01/02/05/08.pso`.
 pub fn build_glare_shaders(lib: &D3dShaders, shaders: &mut Assets<Shader>) -> anyhow::Result<GlareShaders> {
-    let add = format!("{PRELUDE}{ADD}{VERTEX}");
     Ok(GlareShaders {
         f01: translate_ps(lib, shaders, "filter01.pso")?,
         f02: translate_ps(lib, shaders, "filter02.pso")?,
         f05: translate_ps(lib, shaders, "filter05.pso")?,
         f08: translate_ps(lib, shaders, "filter08.pso")?,
-        add: shaders.add(Shader::from_wgsl(add, "embedded://mgrr_runtime/glare_add.wgsl")),
     })
 }
 
@@ -286,7 +263,7 @@ impl Plugin for GlarePlugin {
         render_app
             .add_systems(RenderStartup, init_glare)
             .add_systems(Render, prepare_glare.in_set(RenderSystems::PrepareBindGroups))
-            .add_systems(Core3d, glare_pass.in_set(Core3dSystems::PostProcess).after(super::filter::filter_pass));
+            .add_systems(Core3d, glare_pass.in_set(Core3dSystems::PostProcess).after(crate::screen::blur::blur_pass).before(super::filter::filter_pass));
     }
 }
 
@@ -300,12 +277,11 @@ fn glare_from_filter(filter: Res<super::filter::FilterFrame>, cli: Option<Res<cr
 }
 
 #[derive(Resource)]
-struct GlarePipeline {
+pub(crate) struct GlarePipeline {
     layout: BindGroupLayoutDescriptor,
     sampler: Sampler,
-    /// (shader handle, [blend none, add]) per `Sh`, and the final add.
+    /// (shader handle, [blend none, add]) per `Sh`.
     ids: Vec<(Handle<Shader>, [CachedRenderPipelineId; 2])>,
-    add: Option<(Handle<Shader>, CachedRenderPipelineId)>,
 }
 
 fn init_glare(mut commands: Commands, device: Res<RenderDevice>) {
@@ -330,17 +306,17 @@ fn init_glare(mut commands: Commands, device: Res<RenderDevice>) {
         min_filter: FilterMode::Linear,
         ..default()
     });
-    commands.insert_resource(GlarePipeline { layout, sampler, ids: Vec::new(), add: None });
+    commands.insert_resource(GlarePipeline { layout, sampler, ids: Vec::new() });
 }
 
-struct GpuOp {
+pub(crate) struct GpuOp {
     pipeline: CachedRenderPipelineId,
     group: BindGroup,
     w: u32,
     h: u32,
 }
 
-enum Step {
+pub(crate) enum Step {
     Draw(GpuOp),
     Copy(Tex, u32, u32),
 }
@@ -354,11 +330,16 @@ pub(crate) struct GlareDraw {
     p: Texture,
     q: Texture,
     r: Texture,
+    /// The frame before the final pass (bytes = gamma values).
     frame: Texture,
-    canvas: Texture,
-    canvas_view: TextureView,
     steps: Vec<Step>,
-    add: Option<(CachedRenderPipelineId, BindGroup)>,
+}
+
+impl GlareDraw {
+    /// G, the glare the final pass adds (`render::filter`, s1).
+    pub(crate) fn result(&self) -> &TextureView {
+        &self.g_view
+    }
 }
 
 fn tex(device: &RenderDevice, label: &'static str, (w, h): (u32, u32), usage: TextureUsages) -> Texture {
@@ -375,18 +356,18 @@ fn tex(device: &RenderDevice, label: &'static str, (w, h): (u32, u32), usage: Te
 }
 
 #[allow(clippy::too_many_arguments)]
-fn prepare_glare(
+pub(crate) fn prepare_glare(
     mut commands: Commands,
     frame: Res<GlareFrame>,
     shaders: Option<Res<GlareShaders>>,
     pipeline: Option<ResMut<GlarePipeline>>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
-    views: Query<(Entity, &ExtractedView, Option<&FilterDraw>, Option<&GlareDraw>), With<crate::camera::GameCameraView>>,
+    views: Query<(Entity, &ExtractedView, Option<&GlareDraw>), With<crate::camera::GameCameraView>>,
 ) {
     let (Some(shaders), Some(mut pipeline)) = (shaders, pipeline) else { return };
     let Some(params) = frame.0 else {
-        for (e, _, _, d) in &views {
+        for (e, _, d) in &views {
             if d.is_some() {
                 commands.entity(e).remove::<GlareDraw>();
             }
@@ -414,32 +395,22 @@ fn prepare_glare(
         let ids = handles.iter().map(|h| ((*h).clone(), [mk("mgrr glare", h, None, &pipeline.layout), mk("mgrr glare add", h, Some(BlendState { color: add, alpha: add }), &pipeline.layout)])).collect();
         pipeline.ids = ids;
     }
-    let add_id = match &pipeline.add {
-        Some((h, id)) if *h == shaders.add => *id,
-        _ => {
-            let id = mk("mgrr glare final", &shaders.add, None, &pipeline.layout);
-            pipeline.add = Some((shaders.add.clone(), id));
-            id
-        }
-    };
     let layout = cache.get_bind_group_layout(&pipeline.layout);
     let ops = chain(&params);
-    for (entity, view, filter, old) in &views {
-        let Some(filter) = filter else { continue };
+    for (entity, view, old) in &views {
         let (w, h) = (view.viewport.z.max(1), view.viewport.w.max(1));
         let small = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
-        let (g, p, q, r, fr, canvas) = match old {
-            Some(d) if d.size == (w, h) => (d.g.clone(), d.p.clone(), d.q.clone(), d.r.clone(), d.frame.clone(), d.canvas.clone()),
+        let (g, p, q, r, fr) = match old {
+            Some(d) if d.size == (w, h) => (d.g.clone(), d.p.clone(), d.q.clone(), d.r.clone(), d.frame.clone()),
             _ => (
                 tex(&device, "mgrr glare G", (320, 176), TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC),
                 tex(&device, "mgrr glare P", size(Tex::P), small),
                 tex(&device, "mgrr glare Q", size(Tex::Q), small),
                 tex(&device, "mgrr glare R", size(Tex::R), small),
                 tex(&device, "mgrr glare frame", (w, h), small),
-                tex(&device, "mgrr glare canvas", (w, h), TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC),
             ),
         };
-        let scene_view = filter.scene().create_view(&TextureViewDescriptor::default());
+        let scene_view = fr.create_view(&TextureViewDescriptor::default());
         let views_of = [&p, &q, &r].map(|t| t.create_view(&TextureViewDescriptor::default()));
         let g_view = g.create_view(&TextureViewDescriptor::default());
         let mut steps = Vec::with_capacity(ops.len());
@@ -462,32 +433,24 @@ fn prepare_glare(
                 }
             }
         }
-        let mut c = [Vec4::ZERO; 256];
-        c[187] = params.bloom();
-        let debug = std::env::var("MGRR_GLARE_DEBUG").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
-        c[188].x = debug;
-        let ubuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr glare final"), contents: bytemuck::cast_slice(&c), usage: BufferUsages::UNIFORM });
-        let frame_view = fr.create_view(&TextureViewDescriptor::default());
-        let first = if debug == 2.0 { &scene_view } else { &frame_view };
-        let group = device.create_bind_group("mgrr glare final", &layout, &BindGroupEntries::sequential((ubuf.as_entire_binding(), first, &pipeline.sampler, &g_view, &pipeline.sampler)));
-        let canvas_view = canvas.create_view(&TextureViewDescriptor::default());
-        commands.entity(entity).insert(GlareDraw { size: (w, h), g, g_view, p, q, r, frame: fr, canvas, canvas_view, steps, add: Some((add_id, group)) });
+        commands.entity(entity).insert(GlareDraw { size: (w, h), g, g_view, p, q, r, frame: fr, steps });
     }
 }
 
 pub(crate) fn glare_pass(view: ViewQuery<(&ViewTarget, &GlareDraw)>, cache: Res<PipelineCache>, mut ctx: RenderContext) {
     let (target, draw) = view.into_inner();
-    let Some((add_id, add_group)) = &draw.add else { return };
     // Every pipeline ready, or the frame goes out without glare.
     let ready = draw.steps.iter().all(|s| match s {
         Step::Draw(op) => cache.get_render_pipeline(op.pipeline).is_some(),
         Step::Copy(..) => true,
     });
-    let Some(add) = cache.get_render_pipeline(*add_id) else { return };
     if !ready {
         return;
     }
     let encoder = ctx.command_encoder();
+    // The frame as it stands (no ping-pong flip: this pass writes only G).
+    let size = Extent3d { width: draw.size.0, height: draw.size.1, depth_or_array_layers: 1 };
+    encoder.copy_texture_to_texture(target.main_texture().as_image_copy(), draw.frame.as_image_copy(), size);
     for step in &draw.steps {
         match step {
             Step::Draw(op) => {
@@ -520,29 +483,6 @@ pub(crate) fn glare_pass(view: ViewQuery<(&ViewTarget, &GlareDraw)>, cache: Res<
             }
         }
     }
-    // The final add, on the bytes of the filtered frame (gamma values).
-    let size = Extent3d { width: draw.size.0, height: draw.size.1, depth_or_array_layers: 1 };
-    let post = target.post_process_write();
-    encoder.copy_texture_to_texture(post.source_texture.as_image_copy(), draw.frame.as_image_copy(), size);
-    {
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("mgrr glare final"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                view: &draw.canvas_view,
-                depth_slice: None,
-                resolve_target: None,
-                ops: Operations { load: LoadOp::Clear(Default::default()), store: StoreOp::Store },
-            })],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
-        pass.set_pipeline(add);
-        pass.set_bind_group(0, add_group, &[]);
-        pass.draw(0..3, 0..1);
-    }
-    encoder.copy_texture_to_texture(draw.canvas.as_image_copy(), post.destination_texture.as_image_copy(), size);
 }
 
 #[cfg(test)]

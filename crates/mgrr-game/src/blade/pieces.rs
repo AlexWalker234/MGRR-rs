@@ -231,6 +231,13 @@ pub fn cut_mesh_faces(mesh: &CutMesh, cap: &CapStyle, pose: (Vec3, Quat), plane:
     }
     let faces = r.faces.iter().map(|f| mgrr_cut::CutFace { point: m.transform_point3(f.point), area: f.area }).collect();
     let (mut a, mut b) = (r.above?, r.below?);
+    // DEVIATION: the exe makes the uncut clusters (cut group in state 3)
+    // their own piece model (`mgrr_cut::wmb::CapGroups::uncut_models`);
+    // the port spawns two pieces, so they ride on the above one. No R-00
+    // cut model has more than one cut group, so none has uncut clusters.
+    for w in &r.whole {
+        a.append(w);
+    }
     a.compact();
     b.compact();
     Some((a, b, faces))

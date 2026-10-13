@@ -123,6 +123,12 @@ impl Controller {
         self.set(Act::Damage);
         self.damage_action = action;
         self.damage_phase = 0;
+        // Every reaction behaviour but the quick get-up `0xCC` (`0x00BC1640`)
+        // calls the return to neutral `0x00BE86F0` on its first frame, which
+        // calls `0x00B96B30`: the camera's state blend over 30 frames.
+        if action != 0xCC {
+            self.neutral_camera();
+        }
         let rel = dmg::relative(dir, self.yaw);
         let face = |c: &mut Self| c.yaw = wrap_angle(dir + std::f32::consts::PI);
         match action {
@@ -198,6 +204,15 @@ impl Controller {
                 self.play_id_fade(dmg::DEATH, 2.0);
             }
         }
+    }
+
+    /// The camera part of `0x00B96B30` (the QTE end, run by every return to
+    /// neutral `0x00BE86F0`): `0x00DA8810(30)`. The rest of it (`+0x654` =
+    /// −1, `+0x380C` / `+0x3814` = 0, `DAT_01BEA060 &= ~0x2000000`,
+    /// `0x00B90990` and the cue `core_se_btl_qte_out`) is *not ported*.
+    /// Original: 0x00B96B30 (camera blend), 0x00BE86F0 (its call)
+    pub(super) fn neutral_camera(&mut self) {
+        self.cam_req.state_blend = Some(crate::camera_blend::NEUTRAL_BLEND);
     }
 
     /// The damage handler's invincible branch (`0x00C04430`: invincible
@@ -317,6 +332,7 @@ impl Controller {
                     self.start_reaction(0xCC, self.yaw + std::f32::consts::PI);
                 } else if self.player.cur.as_ref().is_some_and(|t| t.loops > 0 || t.finished()) {
                     self.damage_action = 0xD6;
+                    self.neutral_camera();
                     self.play_id_fade(dmg::AIR_DOWN[1], 10.0);
                     self.invincible = dmg::REACTION_INVINCIBLE;
                 }
@@ -349,6 +365,7 @@ impl Controller {
                 // zero) would be added to the velocity.
                 if done {
                     self.damage_action = 0xD2;
+                    self.neutral_camera();
                     self.play_id_fade(dmg::KNOCK_FLY[1], 10.0);
                 }
                 false
@@ -433,6 +450,7 @@ impl Controller {
             };
             let r = self.rng.range(0, 0x7FFF) as f32 / 32767.0;
             self.zandatsu_short = true;
+            self.start_datsu_short(at);
             // `0x00BB2F50`: blend 1/6 s (1/3 s on a chain Zandatsu), the
             // camera 20 frames (40), the direct view's start taken now.
             let fade = if chained { 20.0 } else { 10.0 };

@@ -686,6 +686,7 @@ exits (`0x00BB3420` / `0x00BB2E30`) reward a gut still held (a Zandatsu left bef
 the jump's starts the R3 camera reset (`controller/datsu_exit.rs`, `FollowCam::request_reset`); the
 short exit zeroes the velocity `+0x890`; the rest (camera blend / shake, `DAT_01BEA060` bits,
 the 斬 display globals, Blade Mode work fields, proxy layers) is mapped in that file's header.
+**The short Zandatsu's walk** *(exe, `controller/datsu_short.rs`)*: the enter `0x00BB2F50` keeps Raiden's position on the floor a 10 m ray finds below him (`+0x60`, "zangekiDatsuJumpSafeCheck") and the frames `+0x3C` = 0, `+0x40` = 40 (`+0x44` = 70: reader not traced); in those frames of its unit the execute `0x00BF0530` moves the root `k` = whole frame / 40 of the way to the place where the locator `0xF00` sits on the gut (x / z; y the kept floor) and turns the yaw `k` of the way toward the gut (no wrap). The gut point is the lock target's bone `+0x980` (`0x00A12210`), taken as the gut's position (the bone id `BehaviorDatsu` sets at its init `0x00ACDF10` was not resolved). **The gut's flash**: EST `0xAE` / `0xAF` (`0x00AE24F0`) is started only by the Zandatsu states' `Flag0` bit 22 and by four non-R-00 classes (`0x0089D880`, `0x0089F120`, `0x008CF660`, `0x008D3810`); the gut's appearance starts only its kind's EST (`0x00AE2430`), so `combat.rs` no longer spawns 174 there.
 **The jump Zandatsu** *(exe, `controller/datsu_jump.rs`)*: `0x00BEF4C0` plays `0x521` `8580`
 (take-off) → `0x522` `8581` (the leap: Raiden put at gut − R·(−0.192, 2.913, 2.073), then in
 frames (0, 52] his locator `0xF00` kept on the gut; the grab at frame 52, proxy off) →
@@ -693,16 +694,35 @@ frames (0, 52] his locator `0xF00` kept on the gut; the grab at frame 52, proxy 
 frame 40; its end leaves). It replaced `8550` with the crush at 3.0 s. Not built: the chain
 Zandatsu (`Flag1` bit 0, `0x00BD5D10` / `0x00BE6620`, `+0x370`), the gut's bit-22 motion
 (`0x00AE24F0`), the camera blends, the water check, the QTE branch (`+0xDC`).
-**Event QTEs 9 and 0x16** *(exe)*: type 9 is raised by the free-run input `0x00C07A90` during
-MiddleOverJump's down unit `0xAB` (`6062`) in its `Flag0` bit-23 window with the Blade Mode
-button and the Zangeki-jump gates: `0x00B7DF20(0x52A, "6062")` (`Et000d` at Raiden, slow reset)
-and `0x00B89C20(0, 0, 9, Et000d, 0, 30, 30)`; enter `0x00BCDBC0` case 9 = chance slow
-`0x00B85350(180, +0x4068, +0x406C, 1, 0, 0.1)`, timer kept, `+0xDC` = 1 (ZangekiIdle); set-up
-`0x00BB39D0` (Et000d the target, proxy `0x008E0B70(0)` / `0x008E3C10`, layer `0x1F`); execute
-`0x00BFA4F0` (as event 8's while `Et000d` runs: aim `0x00BCF3E0(1, 1, 30, 30)`, energy drain
-`0x00BF24F0(1)`, `0x00C5BBB0(2)`; on `+0x87C`: pitch / roll cleared, slow stop, proxy on, layer 6,
-gravity `0x008E0B70(1)`, state `0xB`, R3 reset). **Not ported** (it needs `Et000d` with `6062`,
-in `et000d.rs` / `zangeki_jump.rs`). Type 0x16 is raised only by Raiden's action `0x43`
+**Event QTEs 9 and 0x16** *(exe)*: **event 9, the vault's Zangeki** (`controller/zangeki_vault.rs`,
+ported 2026-10-13). Trigger: the free-run input `0x00C07A90` while the MiddleOverJump down unit
+`0xAB` (`6062`) plays (MiddleOverJump `0x17` and AvoidMiddleOverJump `6`, the vault over an enemy,
+both play it), Blade Mode held in its `Flag0` bit-23 window (frames 2..17), the Zangeki-jump energy /
+prologue gates, and **a slow already running** (`0x00416DB0`: `+0x341C` > 0). The same branch would
+start a chance slow over an avoided `em0140` (context `+0x90`, object id `0x20140`, message 0x24
+accepted) at `Flag1` bit 0, but `pl0010_6062` has no `Flag1` bits, so in R-00 the slow must come from
+elsewhere. Then `0x00B7DF20(0x52A, "6062")`: `Et000d` at Raiden (his yaw), action 9 (`0x005CBB20`),
+and, the motion not being `7500`, the slow reset (timer 5, rates 1, 斬 off); `0x00B89C20(0, 0, 9,
+.., 0, 30, 30)` → action 0x46 → `ZangekiEventQte`. Enter `0x00BCDBC0` case 9: the chance slow
+`0x00B85350(180, +0x4068, +0x406C, 1, 0, 0.1)` (strong rates, chance flag, no 斬), its timer kept
+(`0x00BBC2A0` / `0x00BBC310`), `+0xDC` = 1 → `ZangekiIdle` (the air stance `0x13E`); no unit, no
+Blade Mode slow, no `Et0006` size, no BGM. Set-up `0x00BB39D0`: `Et000d` the target (`+0x30`,
+context `+0x534`), the proxy's gravity off, layer `0x1F`. `Et000d` action 9 (`0x005CC060`): its
+`6062` (31 frames; root still; bone 0 (0, 0, 0) → (0, −0.285, 1.056), turning about X from 130°
+to 180°) runs at rate 1 (no `0x00A96030`, no energy test) while LT is held, then 15 frames, then
+action 0x37 (`+0x87C`). Execute `0x00BFA4F0` each frame: the slow timer held, the placement
+`0x00BCF3E0(1, 1, 30, 30)` (`player::event_aim`, as RAY's arm event) around `Et000d`'s bone 0
+(`0x00A12210(0)`): the aim stick swings Raiden 1.5 m around the point 1.5 m up the bone (±30°
+each); at rest he is on the bone in its frame, so he rides the flip upside down; `vtable +0x220(2)`;
+aim pitch `+0x374` = 0, energy drain, `Et0006` placement (`0x00BBB050`), prompt 2. End on `+0x87C`: rotation (0, y, 0) with y what the
+Euler split (`asin(−x.z)`) left (the yaw, or π − yaw past ±90°), slow stop, proxy gravity on,
+layer 6, `0xB` at 100 (the fall), R3 reset `0x00DA0D70`. Not ported: `0x00E36AC0`, context `+0x378`, the prompt, proxy
+layers, `+0x10A8`; AvoidMiddleOverJump (enter `0x00BA9180`, execute
+`0x00BDD120`: `0xA8` → `0xAA` at scale (1, 2, 1) with the enemy told 0x24 (`Em0010` → `0xA000E`)
+→ `0xAB`; post `0x00BC97C0` / `0x00BB90C0`, slot 6 `0x00BA9290`, exit `0x00BA9340`) and the ninja
+run's search that requests it (`0x00BDD4E0` during units `0x36` / `0x37`: `0x00C272E0`, the
+nearest soldier-family enemy at distance² 0.2..3 within ±30° of Raiden's forward, accepting 0x24).
+Test `vault_zangeki_event9`. Type 0x16 is raised only by Raiden's action `0x43`
 (`0x00BC7740`, `d120` `0x14D` → `d125` `0x14E`, the held object told `0x80004` / `0x80005`; in
 `Flag1` bit 0 the chance slow, then LT → `0x00B89C20(0x44, 0, 0x16, ..)`), the end of the
 `0x40`..`0x43` object chain (`d1xx` units, kind `0x20120` = `em0120`); no R-00 code requests

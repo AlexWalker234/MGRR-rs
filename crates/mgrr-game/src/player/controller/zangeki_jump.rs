@@ -37,17 +37,24 @@ const END_LIFT: f32 = 0.1;
 /// `0x00A8CA50(0xE, 1, 0)`: EST `0xE` faded out over 1 frame.
 const END_FX_STOP: u32 = 0xE;
 
-/// The jump's state: `Et000d` and the event's kept values.
+/// The jump's state: `Et000d` and the event's kept values. Also event 9's
+/// (`zangeki_vault.rs`), with `Et000d` in action 9.
 #[derive(Debug, Clone)]
 pub struct ZangekiJump {
+    /// The event: 8 (this module) or 9 (`zangeki_vault`).
+    pub event: u32,
     pub et: Et000d,
-    motion: std::sync::Arc<EtMotion>,
+    pub(super) motion: std::sync::Arc<EtMotion>,
     /// `+0x1F0`: `Et000d`'s position, taken every frame without Zandatsu.
     pub keep_pos: Vec3,
     /// `+0x1C0`: Raiden's rotation at the set-up.
     pub keep_yaw: f32,
     /// `ZangekiIdle`'s enter is still due (the frame after the event's enter).
-    stance_due: bool,
+    pub(super) stance_due: bool,
+    /// Event 9: the slow's timer kept by the enter (`0x00BBC2A0`, `+0x524`).
+    pub(super) held_slow: f32,
+    /// Event 9: the event state's aim angles (`0x00BCF3E0`).
+    pub(super) aim: crate::player::event_aim::EventAim,
 }
 
 impl Controller {
@@ -114,17 +121,19 @@ impl Controller {
         // frame; nothing moves him.
         self.pinned = true;
         info!("Zangeki jump: Et000d at {:?}", et.pos);
-        self.zangeki_jump = Some(ZangekiJump { keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true });
+        let aim = crate::player::event_aim::EventAim::new(et.pos, yaw);
+        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: 0.0, aim });
         true
     }
 
-    /// Original: 0x005CCB80, 0x00BF9C40
+    /// Original: 0x005CCB80, 0x00BF9C40, 0x005CC060, 0x00BFA4F0
     ///
-    /// One frame of the jump while Raiden is in its Blade Mode (`Et000d`
-    /// first, then the event's execute). Returns true when the event ended
-    /// (Raiden falls).
+    /// One frame of the jump (event 8) or the vault's Zangeki (event 9)
+    /// while Raiden is in its Blade Mode (`Et000d` first, then the event's
+    /// execute). Returns true when the event ended (Raiden falls).
     pub(super) fn zangeki_jump_tick(&mut self, pad: &PadState, cam_yaw: f32, out: &mut TickOut) -> bool {
-        let in_event = self.act == Act::Blade && self.blade.as_ref().is_some_and(|b| b.event == Some(EVENT));
+        let Some(ev) = self.zangeki_jump.as_ref().map(|j| j.event) else { return false };
+        let in_event = self.act == Act::Blade && self.blade.as_ref().is_some_and(|b| b.event == Some(ev));
         let lt = pad.held(action::BLADE_MODE);
         let energy = self.energy.total();
         let rate = self.slow.world_rate();
@@ -134,14 +143,28 @@ impl Controller {
             // longer runs.
             self.zangeki_jump = None;
             self.pinned = false;
+            if ev == super::zangeki_vault::EVENT {
+                // *inferred*: the event's placement turned him; its own end
+                // levels him (the other exits were not traced).
+                self.level_rotation();
+                self.set_up(Vec3::Y);
+            }
             return false;
         }
         let stance = std::mem::take(&mut j.stance_due);
         let motion = j.motion.clone();
-        j.et.action4_tick(&motion, rate, in_event, lt, energy);
+        if ev == EVENT {
+            j.et.action4_tick(&motion, rate, in_event, lt, energy);
+        } else {
+            j.et.action9_tick(&motion, in_event, lt);
+        }
         if !j.et.end {
-            // `+0x1F0` = `Et000d`'s position (the frames without Zandatsu).
-            j.keep_pos = j.et.pos;
+            if ev == EVENT {
+                // `+0x1F0` = `Et000d`'s position (the frames without Zandatsu).
+                j.keep_pos = j.et.pos;
+            } else {
+                self.zangeki_vault_frame();
+            }
             if stance {
                 // `ZangekiIdle`'s enter (`0x00BE3E60` → `0x00BD6370`): in kind
                 // 8 with a target (`0x00BBC850`) the air stance `0x13E`,
@@ -150,7 +173,11 @@ impl Controller {
             }
             return false;
         }
-        self.end_zangeki_jump(pad, cam_yaw, out);
+        if ev == EVENT {
+            self.end_zangeki_jump(pad, cam_yaw, out);
+        } else {
+            self.end_zangeki_vault(pad, cam_yaw, out);
+        }
         true
     }
 

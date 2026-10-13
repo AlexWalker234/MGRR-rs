@@ -159,6 +159,14 @@ pub fn dds_cube_image(dds: &Dds, srgb: bool, bc: bool, sampler: ImageSampler) ->
 }
 
 fn cpu_image(dds: &Dds, srgb: bool, size: Extent3d, sampler: ImageSampler) -> Option<Image> {
+    // 24-bit textures (`pre_texture.wtb`'s spec-power LUTs `0da7bff1` /
+    // `50e2db38`, ...) stay unloaded as before `Bgr8` decoding existed: with
+    // them the pa10 hair turns pink (2026-10-13), which needs the material
+    // group to check the LUT use first. Only the final pass's noise texture
+    // decodes them (`render::filter::NoiseTexture`).
+    if dds.format == DdsFormat::Bgr8 {
+        return None;
+    }
     let rgba = dds.decode_rgba8()?;
     let format = if srgb { TextureFormat::Rgba8UnormSrgb } else { TextureFormat::Rgba8Unorm };
     let mut image = Image::new(size, TextureDimension::D2, rgba, format, RenderAssetUsages::RENDER_WORLD);

@@ -148,9 +148,12 @@ Inside it:
   10, mode 1 without a slow mode. Modes: init 1; the Zangeki enter `0x00BE5120` (first
   entry, slow mode) 0; `0x005CA1A0(2)` (the slashes' calls) is refused. Stop: countdown
   0 or off → step 3 → `0x00EAA6E0(1, 0)` the next update (the same update in phase
-  0xD00, `0x00D467A0`). Not ported: the stroke `ZangekiCut` branch (`DAT_01D618D4` with
-  `+0x568`: P moved along the up by −(`DAT_01D618B4` + `DAT_01D618B8`), values of the
-  slash set-up `0x00BB9F50`, not traced), the `0xF9` choice by the costume word
+  0xD00, `0x00D467A0`). After a stroke (context `+0x568`) the refresh's offset is
+  (`DAT_01D618B4`, `DAT_01D618B8`, 0): every slash set-up `0x00BB9F50` (the enters of Yoko /
+  Tate / Cut) writes the clipped line's middle x / y × 1/900 there, and `ZangekiCut`'s exit
+  leaves them; while `ZangekiCut` runs (`DAT_01D618D4`) with `+0x568`, P moves along the
+  up by 1.35 + `+0x8E4` − y − x (both of `0x005CA350`'s vectors are the player's up)
+  (2026-10-13, `blade::setup_offset`, `Et0006::slash_offset`). Not ported: the `0xF9` choice by the costume word
   `DAT_01BEA024` (not modelled; R-00's phase 0xA00 gives `0xF0`), the effects' time scale
   (world rate taken). Details: `docs/re/functions.md` (`0x00BB4C70` section).
 * Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
@@ -191,7 +194,9 @@ Inside it:
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
 * R-00's event QTEs (checked 2026-10-12): 8 (the free-run Zangeki jump on `Et000d`,
-  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm).
+  `zangeki_jump.rs`), 9 (the vault's Zangeki on `Et000d` `6062`, `zangeki_vault.rs`, see
+  `docs/player.md` "Event QTEs 9 and 0x16"; the same aim on `Et000d`'s moving bone 0), 0x16
+  (not R-00), 0x24 (RAY's left arm).
   0x24's execute `0x00BFDBD0` per frame (2026-10-13, `controller/event_arm.rs`): the aim
   `0x00BCF3E0(1, 1, 30, 30)` (`player::event_aim`, x87 traced): `+0x60` / `+0x64` −= the
   aim stick's x / y × 2e-5 (× the camera sensitivity factors `0x00DA7570` / `0x00DA7500`,
@@ -431,7 +436,16 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   (*inferred*). Root motion (2026-10-13, `motion::slash_root`): the blend nodes'
   `0x00E2ED00` / `0x00E2EB40` average their children's root results by weight
   (normalised by the sum), so the slash's root is (w_sector·d_sector + Σ wᵢ·dᵢ) / Σ w;
-  event kind 0x13's half speed and `0x00E25500(1/30)` are not ported.
+  Kind `+0x40C8` = 0x13 halves the slash nodes' speed (`0x00A96030(…, 0.5)`), but 0x13
+  (a RAY QTE area's kind, given by `0x00B7E090`) does not last to a slash on the traced
+  paths: Zangeki's enter `0x00BF1210` gives it OnParts (with a handle) or Normal, whose
+  enters set the kind to 0xF (`0x00BB75F0`) / 1 (`0x00BB7550`); not ported.
+  `0x00E25500(1/30)` fades out Raiden's `Animation::HandIk` post-control (`+0x3BF0`,
+  ctor `0x00E2CD70`; faded in at once by `ZangekiMove`'s enter `0x00BB6E70`, out at once by
+  the Zangeki exit `0x00BD2F70`); the port has no hand IK, so nothing to fade. The ground
+  flag now takes OnParts' kind 0xF (`0x00BBC850`): a boss part's slashes use the air set
+  (`Blade::on_parts`, 2026-10-13); `0x00BBC850`'s other users (the idle / ready units) do
+  not yet.
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
   frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
   in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).
@@ -602,13 +616,27 @@ cut_faces, caps_dropped }`:
    (`0x00A1B2B0`); otherwise each cap mesh's cut (`0x00981360`) and each cluster's record
    (`0x00980A70`) take the state of the cap mesh's group and only state 2 gets cut work
    (`0x009814C0`, the job dispatchers `0x00A1A890` / `0x00A1A840`). Ported
-   (`CutData::group_states`, `cap_groups_with`, `CapGroups::cluster_uncut` / `none_cut`):
-   flags all 1, bones taken as found; not ported: a box whose parts all end in state 3
-   (every vertex within 1e-5, `0x00970120`). An uncut cluster is kept whole
-   (`0x00980C50`'s other branch); the piece it goes to is set by the piece build
-   (`0x00976060`), *not traced*: the port puts it on the side holding most of its
-   vertices (*inferred*). R-00's props have one group `CG_DEFAULT` holding every box, so
-   every cluster is cut.
+   (`CutData::group_states`, `box_state`, `fold_groups`, `cap_groups_with`,
+   `CapGroups::cluster_uncut` / `none_cut`): flags all 1, bones taken as found.
+   **Box states after the cut** (`0x00971ED0`, `0x00973EE0`, `0x00973C90`): the box test
+   also flags whether the plane crosses the box (box `+0x24`, before the reach and face
+   tests); every crossed box gets state 2 and its parts' work, then the fold of its parts'
+   states: from 3, parts in 3 skipped, the first other state taken, a different one → 2,
+   a part without vertex data → −1. A part's state (`0x00971360` → `0x00970600` →
+   `0x00970120`, `wmb::part_state`) is 0 / 1 / 2 by its vertices farther than 1e-5 above /
+   below, 3 when none is. So a box whose parts all lie within 1e-5 of the plane ends in 3
+   and its group stays 3 (`0x00971FC0`); with no other group in 2 the render cut is
+   abandoned. The parts (`wmb::CutPart`): section `+0x30` / `+0x34`, 0x30-byte records
+   (centre, half, part buffer = its box `+0x18`, `+0x1C`, vertex start / count `+0x20` /
+   `+0x24`, index start / count `+0x28` / `+0x2C`, `0x00A0F440`); the part buffers:
+   section `+0x28` / `+0x2C`, 16-byte records (vertex data offset, index data offset, two
+   counts, `0x00A0F390`), 16-byte positions; a box's run is WMB box `+0x50` / `+0x54`
+   (`0x009740F0`). On the R-00 props each box has one part. The game does not yet run
+   the per-cut fold (its cutter gate stays `in_cutter_boxes`).
+   **Uncut clusters** (`0x00980C50`'s other branch, kept whole): the piece build (step
+   10) puts each in its cap mesh's piece of side 3, its own model: `SliceResult::whole`
+   (`CapGroups::uncut_models`). R-00's props have one group `CG_DEFAULT` holding every
+   box, so every cluster is cut.
 7. **Cap look** (`0x0097F830`, `0x0097C5A0`, `0x0097CAD0`, `0x0097C8E0`): the cap's normal
    is Σ e2×e1; the cut-surface view with the largest |n_view·n| is picked (within 0.017:
    the plane nearest the cap's bounds centre); UV = ((q·U)·su, (q·V)·sv) with q the
@@ -636,29 +664,61 @@ cut_faces, caps_dropped }`:
    (`0x009722C0`).
 9. Cut faces (`0x00977C00`): one per cap, at the centre of its bounds, normal ×−1 on the
    below side.
+10. **Piece build** (`0x00A1A540` → `0x00974F40`, `0x009773C0`, `0x009764D0`): each
+   cluster record gets two 0x20-byte entries (cut control `+0x28`, `0x00974F40`): state 2
+   → sides 0 and 1, state 0 / 1 / 3 → one entry of that side, else none. Per cap mesh
+   (`0x009773C0`, by its state): 0 / 1 / 3 → one piece of that side, 2 → pieces of
+   sides 0 and 1 (`0x009772A0`: piece `+0x34` cap mesh, `+0x38` side, `+0x40` cut flag,
+   bounds max `+0` / min `+0x10` = the union of its clusters'). The piece takes per
+   cap-mesh list a 0x18-byte header (`0x00976060`); each listed cluster's entry of the
+   piece's side is pushed to the front of the header's chain (so the chain runs in
+   reverse list order) by `0x00980430`: a cut record's side sub-meshes (`0x0097E810`,
+   count += the side's 0xB0 records) or the whole uncut cluster (`0x0097BAF0`, count
+   += 1); both add the cluster's material to the piece and flag the joints whose
+   `+0x28` array entry is > 0 in the slot. Then the list's caps (`0x0097D4A0` →
+   `0x0097CDD0`): the header keeps the list's cap array, and each cap with a view
+   (`+0x8C` ≠ −1) adds the view's material and one cluster. Pieces gather in slots per
+   cut group and side (side 3 in the side-0 slot, `0x00974E50`); every slot with pieces
+   is a model (`0x009764D0` / `0x009753E0`, slot order), joined with a slot of the
+   group's parent (`CutGroup::link[0]`, `0x00976410` → `0x00976320` / `0x00975270`):
+   with both groups enabled, the parent's slot of the same side whose pieces' bounds
+   overlap (`0x009751A0`, `0x00D8D820`, inclusive); with one disabled, by the sides'
+   split and the joint `link[1]` flagged in the parent's slots (`0x00975200`, not
+   ported). So with flags 1 a side-3 slot never joins a cut group's pieces. Ported for
+   the uncut clusters (`uncut_models`); the cut groups' models are not: the port joins
+   every group's side 0 into `above` and side 1 into `below` (one group in R-00). A
+   cluster in no cap-mesh list is in no piece in the exe; the port keeps it (*inferred*).
 
 Meshes without cluster tags (enemies, test meshes) are one group without the limit,
 drawn with the first cap mesh's views or the box atlas (*inferred*).
 
-**Re-cut caps.** The exe gives the piece model new cut data (`0x00977DD0`): per cut
-cluster record and side, `0x0097E150` → `0x0097BD80` turns each cap group of that side
-into a new cluster of the piece that copies the source cluster's cap mesh (through the
-piece's mesh map), bone set, material `+0x2A` and bytes `+0x2C` / `+0x2D`, with the
-cap's own vertex / index ranges and array (`+0x30` from the cap, `0x00975870`); an
-uncut cluster is copied whole (`0x009796D0` → `0x009768F0` / `0x00975960`). So a cap
-is re-cut as a cluster of its source cluster's cap mesh. The port keeps the original
-cut data on the pieces and tags cap triangles with their group's first cluster, which
-gives the same cap mesh, cut group and view set; how the piece's cap-mesh lists take
-the new cluster (`0x00975790`, `0x00976060`) is *not traced*, so the group it joins is
-*inferred*.
+**Re-cut caps.** The exe gives each piece model new cut data (`0x00977DD0`, the entries
+whose model `+0xC` matches, in cluster order): per cut cluster record and side,
+`0x0097E150` → `0x0097BD80` turns each 0xB0 sub-mesh of that side (the cluster's part
+on that side, not a cap) into a new cluster copying the record's own cluster (bone set,
+material `+0x2A`, bytes `+0x2C` / `+0x2D`, the array via `0x00975790`) with the
+sub-mesh's vertex / index ranges; an uncut cluster is copied whole (`0x009796D0` →
+`0x009768F0` / `0x00975960`). The caps (`0x00976640` → `0x0097A2B0`, per list header,
+per cap with a view) become new clusters copying no source cluster: the piece's cap mesh
+and side, the view's material (`+0x3C`), the cap mesh's `+6` as bone set, the cap's
+vertex / index counts, no array. Each new cap-mesh list (`0x00976C70` → `0x00975AE0`)
+holds the chain's clusters (reverse list order) and then the list's caps, so a cap is
+re-cut in the same cap group as the clusters it closes. The port keeps the original cut
+data and tags cap triangles with a cluster of their own list (the first whose group is
+that list), so they re-cut in that cap group with its cap mesh, cut group and view set.
+`0x00975790` (inside `0x009768F0`) only sets the new batch record's array: none → a
+zeroed one of the model's joint count, flag `+0x1A` clear → shared, else copied; then
+it adds the entries to the model's per-joint totals.
 
 **Cluster fields.** `+0x22` is the batch's material (equal to the WMB batch data's on
 the R-00 props): the piece's batch records take it (`0x00975960` / `0x009768F0`, record
 `+8`) and `0x0097BAF0` / `0x0097E810` add it to the piece mesh's material list
 (`0x00A19D10`). `+0x24` goes to the piece batch record's byte `+0xD` (runtime `+0x2D`;
 `+0x2C` is 0); the cut does not read it. `+0x28` is a `u32` array (0 on the props)
-copied to the piece's clusters (`0x00975870`) whose entries > 0 mark a flag per index
-(`0x0097BAF0`); what it counts is *not traced*. The cap mesh `+0`: the WMB mesh index
+copied to the piece's clusters (`0x00975870` / `0x00975790`) whose entries > 0 flag
+that joint in the piece's slot (`0x0097BAF0` / `0x0097E810`); a disabled child group's
+pieces join the parent piece holding its joint `link[1]` (`0x00975200`). What a joint
+is in the model is *not traced*. The cap mesh `+0`: the WMB mesh index
 (the batch data's mesh); `0x00A06F70` returns the model's 0x50-byte mesh record (model
 data `+0x64` / `+0x68`), kept at the cap-mesh cut `+4` (no reader found); out of range
 fails the cut control's set-up (`0x00981860` → `0x00A1A330`).
@@ -915,7 +975,7 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Item | Exe | Here |
 |---|---|---|
 | Physics | Havok 2010.2 `hkpWorld`, cut parts from `ModelCutCtrl` | Rapier 0.36, convex hulls, HKX triangles as trimeshes |
-| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping and the cut-group gate (enable flags all 1, bones found; an uncut cluster's piece *inferred*: the side with most of its vertices); piece limit 96, min size 8 cm *(inferred)* |
+| Mesh cutter | `MeshCut_*` on a 30 MB work heap, caps per cluster group (16 loops each), clusters cut only while their cut group is in state 2 | `mgrr-cut` follows the exe's split / loops / groups / ear clipping and the cut-group gate (enable flags all 1, bones found), the parts' fold and the uncut clusters' own model (`SliceResult::whole`, ridden on the above piece in the game); every group's sides merge into two pieces (the exe: a model per linked slot); the game does not run the per-cut box fold; piece limit 96, min size 8 cm *(inferred)* |
 | Cut plane | `0x00BD43F0` at the slash's cut frame (and on `+0x3E0`): the screen line pushed out and clipped to a 10000 circle, its angle `acos` against +x (negative running up), origin Raiden's root + 1.35 m along his up axis, rotation roll (angle + π) · pitch `+0x374` (±84°, `0x00B8BB40`) · Raiden's, sent as the plane *effect* (kind 5) scaled 2.0 (`0x00DFFB90`); the cutter that slices was not located | `blade::plane_frame`: the same plane (the frame's XZ plane) is the cut plane; the aim pitch stays 0 (its stick `0x00BD5F40` not ported); reach 4.5 m *(inferred)* |
 | Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the same per group; untagged meshes: the first cap mesh's views, box atlas *(inferred)* when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |

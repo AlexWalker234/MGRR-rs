@@ -560,9 +560,12 @@ pub fn resolve(
     // --- Raiden's attacks → enemies ---
     let mut active: Vec<(AttackSeq, String, bool)> = Vec::new();
     // The motion and its upper-body layer (the ninja run's slashes).
-    // *Inferred*: the exe's mirror test (`0x00BBE290`: the layer-0 motion
-    // node's flag word `+0x64` bit 0x40) taken as the animation map's
-    // `mirror` (the writer of that bit was not found).
+    // The exe's mirror test (`0x00BBE290`: the layer-0 motion node's flag
+    // word `+0x64` bit 0x40, `0x00E3A1E0`) is the animation map's `mirror`:
+    // the map-id plays (`0x00AA3F60`, `0x00AA41C0`, `0x00AA42D0`,
+    // `0x00AA43E0`) add play flag 0x40 when the entry's `+0x34` is set
+    // (`0x008D8050`) and the node keeps the play flags at `+0x64`
+    // (`0x00E339B0`).
     let mut slash = None;
     for t in ctl.player.cur.iter().chain(ctl.player.overlay.iter()) {
         let s = t.seconds();
@@ -1679,11 +1682,10 @@ fn spine_pose(
             } else if let Some(&pack) = packs.as_ref().and_then(|p| p.by_object.get(&s.object)) {
                 // Kind blue → EST 0 (`0x00AE2430`; R-00's soldiers are blue).
                 s.fx_on = fx.spawn_attached(pack, 0, t.to_matrix(), attach, None, Mat4::IDENTITY, Some(owner));
-                // The flash where it comes out: Raiden's `pl000f` EST 174
-                // (`0x00AE24F0` for the gut kind 0; 175 for kind 3).
-                if let Some(&pl) = packs.as_ref().and_then(|p| p.by_object.get(&0x10010)) {
-                    fx.spawn(pl, 174, Mat4::from_translation(s.position));
-                }
+                // No flash here: EST 174 (`0x00AE24F0`) is started only by
+                // the Zandatsu states' `Flag0` bit 22 (`0x00BF0530`,
+                // `0x00BEF4C0`; `controller/datsu_chain.rs`) and by four
+                // non-R-00 classes, never when the gut appears.
             }
         }
     }

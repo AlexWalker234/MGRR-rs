@@ -773,10 +773,11 @@
 0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
-0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
-0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
+0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke branch ported; costume 0xF9 / time scale not)
+0x005CBB20	translated	Et000d: action by Raiden's motion name (7500 -> 4, 6062 -> 9; et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
+0x005CC060	translated	Et000d: action 9 (6062; et000d.rs)
 0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005D75A0	documented	Blade engine: Blade effect helpers
 0x005D7710	documented	Blade engine: Blade effect helpers
@@ -1118,7 +1119,7 @@
 0x008D7F90	documented	Engine: Motion player / animation
 0x008D7FD0	documented	Engine: Motion player / animation
 0x008D8010	documented	Engine: Motion player / animation
-0x008D8050	documented	Engine: Motion player / animation
+0x008D8050	documented	Engine: Motion player / animation (map mirror -> play flag 0x40)
 0x008D87E0	documented	Engine: Math and containers
 0x008D90B0	documented	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
@@ -1890,6 +1891,7 @@
 0x009315F0	documented	Blade engine: Other functions in these ranges
 0x009316E0	documented	Blade engine: Other functions in these ranges
 0x009317C0	documented	Blade engine: Other functions in these ranges
+0x009323A0	documented	Engine: Camera direct-view slot writers (camera_raiden.md §2)
 0x00932660	documented	Blade engine: Other functions in these ranges
 0x009326B0	documented	Blade engine: Other functions in these ranges
 0x00932710	documented	Blade engine: Other functions in these ranges
@@ -2243,7 +2245,7 @@
 0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
 0x00970120	translated	Blade Mode cutter / debris
 0x009702E0	translated	Blade Mode cutter / debris
-0x00970600	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00970600	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009707E0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00970C80	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00970E30	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2251,11 +2253,11 @@
 0x00971120	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971230	documented	Blade engine: MeshCut_* mesh cutting
 0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
-0x00971360	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00971360	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971440	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971BB0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
-0x00971ED0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971ED0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971FC0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00972150	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009722C0	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2270,10 +2272,10 @@
 0x00973A70	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973B50	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973C00	documented	Blade engine: MeshCut_* mesh cutting
-0x00973C90	documented	Blade Mode mesh cutting (mgrr-cut)
-0x00973EE0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00973C90	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00973EE0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00973FF0	documented	Blade engine: MeshCut_* mesh cutting
-0x009740F0	documented	Blade engine: MeshCut_* mesh cutting
+0x009740F0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
 0x00974640	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00974720	documented	Blade engine: MeshCut_* mesh cutting
@@ -2286,10 +2288,29 @@
 0x00974A40	documented	Blade engine: MeshCut_* mesh cutting
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974E50	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00974F40	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00975080	documented	Blade Mode mesh cutting (mgrr-cut)
+0x009751A0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00975200	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00975270	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009753E0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00975790	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00975870	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00975960	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00975AE0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976060	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00976320	partial	Blade Mode mesh cutting (mgrr-cut)
+0x00976410	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009764D0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00976640	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00976700	partial	Enemy cutting: pieces → main piece
 0x009768F0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976B00	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976BE0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976C70	documented	Blade Mode mesh cutting (mgrr-cut)
+0x009772A0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009773C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00977DD0	partial	Blade Mode cutter / debris
 0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
@@ -2299,11 +2320,12 @@
 0x00979C70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00979E80	translated	Blade Mode cutter / debris
 0x0097A000	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097A2B0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097A740	translated	Blade Mode cutter / debris
 0x0097A8D0	translated	Blade Mode cutter / debris
 0x0097AED0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097B450	documented	Blade Mode mesh cutting (mgrr-cut)
-0x0097BAF0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097BAF0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097BD80	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097C180	translated	Blade Mode cutter / debris
 0x0097C2F0	translated	Blade Mode cutter / debris
@@ -2312,9 +2334,11 @@
 0x0097C8E0	translated	Blade Mode cutter / debris
 0x0097CAD0	translated	Blade Mode cutter / debris
 0x0097CB90	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097CDD0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
 0x0097DD90	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097DF20	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097E0F0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E150	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E810	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E930	translated	Blade Mode cutter / debris
@@ -2328,6 +2352,7 @@
 0x0097F600	translated	Blade Mode cutter / debris
 0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	documented	Engine: Mesh cut work
+0x00980430	documented	Blade Mode mesh cutting (mgrr-cut)
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
 0x00980A70	partial	Blade Mode mesh cutting (mgrr-cut)
@@ -2396,7 +2421,7 @@
 0x009C4B00	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C4B40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C4BF0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009C5300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009C5300	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x009C5530	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C5600	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009C56D0	documented	Engine: Game system
@@ -2701,8 +2726,8 @@
 0x00A0EC70	translated	Blade Mode cutter / debris
 0x00A0ED40	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A0F210	translated	Blade Mode cutter / debris
-0x00A0F390	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0F440	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0F390	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
+0x00A0F440	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0F740	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0F9D0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0FD00	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
@@ -2866,7 +2891,7 @@
 0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
-0x00A20B10	partial	
+0x00A20B10	partial	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21250	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -3604,7 +3629,7 @@
 0x00A9F760	documented	Blade engine: Object base
 0x00A9F7D0	documented	Blade engine: Object base
 0x00A9F890	partial	Enemy cutting: cut permission
-0x00A9F960	partial	Collision: attack-collision builder, shapes + owner +0x784 scale (combat::volume_scaled); never sets the +0x38C sweep; No 0 path not
+0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	documented	Blade engine: Object base
 0x00AA09C0	documented	Blade engine: Object base
@@ -5051,7 +5076,7 @@
 0x00B7DA00	translated	Raiden: deflect window, glow, hit effects
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DF20	translated	Raiden: free-run strong Zangeki jump start (Et000d action 4; zangeki_jump.rs / et000d.rs)
+0x00B7DF20	translated	Raiden: Et000d placement (Zangeki jump 7500 / vault 6062 with slow reset; zangeki_jump.rs / zangeki_vault.rs)
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5541,6 +5566,7 @@
 0x00B8BB10	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8BB40	translated	Blade Mode
 0x00B8BBB0	translated	Blade Mode
+0x00B8BC70	translated	Blade Mode: context +0x568 getter (Blade::last_stroke)
 0x00B8BCD0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8BD70	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8BE20	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5751,7 +5777,7 @@
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95E80	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B96B30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B96B30	partial	Raiden: QTE end camera blend (camera_blend.rs / reactions.rs)
 0x00B97230	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
@@ -5911,14 +5937,14 @@
 0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	documented	Raiden/Zangeki: ZangekiCut exit (Blade Mode helpers: time scales, hit stop, slot listeners, cut-plane globals)
 0x00BB2E30	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
-0x00BB2F50	partial	Raiden: Zandatsu
+0x00BB2F50	partial	
 0x00BB3420	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
 0x00BB35C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3640	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3700	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB37C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB38D0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB39D0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
+0x00BB39D0	translated	Raiden: event QTE 9 (vault Zangeki; zangeki_vault.rs)
 0x00BB3A90	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB3B50	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3CA0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
@@ -5991,11 +6017,11 @@
 0x00BB9840	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB98C0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB9B10	translated	Blade Mode: slash blend set (blade::slash_motion)
-0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up
+0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up (plane frame, B4/B8 setup_offset)
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
-0x00BBB050	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
+0x00BBB050	partial	Et0006 zangekiEffect (player::et0006; stroke branch ported; costume 0xF9 / time scale not)
 0x00BBB3A0	translated	raiden: Zangeki landing test
 0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
 0x00BBB500	translated	raiden: Zangeki air landing test
@@ -6104,15 +6130,15 @@
 0x00BCD120	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
-0x00BCD390	partial	Raiden: Zandatsu
-0x00BCD870	partial	Raiden: Zandatsu
+0x00BCD390	partial	
+0x00BCD870	partial	
 0x00BCDBC0	partial	`ZangekiEventQte` enter
 0x00BCE980	partial	`ZangekiEventQte` exit
 0x00BCED60	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
 0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCF3E0	translated	event `0x24` aim / placement (`player::event_aim`)
+0x00BCF3E0	translated	event aim / placement (player::event_aim; event 0x24 and event 9 on Et000d 6062's bone 0)
 0x00BCFB70	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
@@ -6225,7 +6251,7 @@
 0x00BE5C40	partial	Blade Mode
 0x00BE6000	partial	Blade Mode
 0x00BE6600	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE6620	partial	Raiden: Zandatsu
+0x00BE6620	partial	
 0x00BE6C90	replaced	Rust std collections / allocators
 0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6249,7 +6275,7 @@
 0x00BEE8D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEF020	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BEF4C0	partial	Raiden: jump Zandatsu (datsu_jump.rs)
-0x00BF0530	partial	Raiden: Zandatsu
+0x00BF0530	partial	
 0x00BF0C10	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
 0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
@@ -6284,7 +6310,7 @@
 0x00BF9460	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9730	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9C40	partial	ZangekiEventQte event-8 execute (zangeki_jump.rs; drift, Zandatsu placement, camera not)
-0x00BFA4F0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
+0x00BFA4F0	translated	Raiden: event QTE 9 (vault Zangeki; zangeki_vault.rs)
 0x00BFA7C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAAC0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAE40	documented	Zangeki event-QTE executes (functions.md raiden pass)
@@ -6300,7 +6326,7 @@
 0x00BFD0E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFD4B0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFD870	documented	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFDBD0	partial	event `0x24` execute (`controller/event_arm.rs`)
+0x00BFDBD0	partial	event `0x24` execute
 0x00BFDF60	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFE2D0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFE5E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
@@ -6311,7 +6337,7 @@
 0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF980	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BFFF20	partial	RAY armour and part QTEs
-0x00C02660	partial	Raiden init: DefenseCol sets 0/1/3 with +0x384 flags; set 0 = hurtbox (attack_collision::DEFENSE, body_hurtbox); rest documented
+0x00C02660	partial	Raiden init: DefenseCol sets 0/1/3 (attack_collision::DEFENSE); rest documented
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
@@ -6321,7 +6347,7 @@
 0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A ported; light 0x5B, skills, QTE areas, Zandatsu grab not here)
+0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A, 0xAB event 9 ported; light 0x5B, skills, QTE areas, Zandatsu grab, em0140 chance slow (unreachable: 6062 has no Flag1 bits) not here)
 0x00C07EE0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C08080	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C082C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
@@ -7240,6 +7266,7 @@
 0x00D8D620	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D6C0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D820	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00D8D890	translated	Blade Mode cutter / debris
 0x00D8D9F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DAE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -7306,6 +7333,7 @@
 0x00DA4E50	translated	Engine: Camera states
 0x00DA4F60	documented	Engine: Event work
 0x00DA4FE0	documented	Engine: Event work
+0x00DA4FF0	documented	Engine: Camera direct-view slot writers (camera_raiden.md §2)
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
 0x00DA5BD0	translated	camera: any slot active
 0x00DA5CD0	translated	camera: slots apply distance
@@ -8173,6 +8201,7 @@
 0x00E2C500	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2C540	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2C5D0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CD70	documented	Engine: Animation::HandIk ctor
 0x00E2CDB0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2CE30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2CF80	documented	Engine: motion runtime (functions.md motion pass)
@@ -8725,18 +8754,19 @@
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF660	replaced	Rust std / wgpu (functions.md engine pass)
+0x00EAF700	documented	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EAF7D0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0210	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0240	partial	
 0x00EB0300	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0450	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB0A90	translated	render glare
-0x00EB1010	translated	
+0x00EB1010	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EB1C20	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EB1EB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB1FB0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
-0x00EB22A0	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
-0x00EB2340	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB22A0	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
+0x00EB2340	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EB2470	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00EB2490	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB3850	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
@@ -8757,7 +8787,7 @@
 0x00EB6E20	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EB7310	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00EB76A0	documented	Engine: filter / screen fades (functions.md engine pass)
-0x00EB84F0	translated	
+0x00EB84F0	translated	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00EB9070	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EBA270	documented	Engine: filter / screen fades (functions.md engine pass)
 0x00EBA2B0	documented	render DOF draw (unreachable on PC)

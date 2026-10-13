@@ -194,7 +194,8 @@ impl Plugin for LightsPlugin {
         app.init_resource::<super::dof::DofState>();
         app.add_systems(
             FixedUpdate,
-            step_lights
+            (step_lights, step_noise)
+                .chain()
                 .in_set(crate::game::GameSet::Camera)
                 .run_if(resource_exists::<StageLights>)
                 .run_if(crate::game::sim_open),
@@ -258,6 +259,21 @@ fn step_lights(
             l.manager.add_effect_light(PoolLight::effect(e.position, [e.radius, 0.0], e.color * hdr, 0, 0x1F, 0, [1.0; 6]));
         }
     }
+}
+
+/// The final pass's noise registers, once a game frame (`0x00A20B10`).
+/// The light block `0x01B83D30` is a whole copy of one Work (`0x00A36590`
+/// from `0x00A45590`: the target once the blend value reaches 1, *inferred*
+/// direction). `DAT_01F6C938` sums a speed handle (`0x01BE9454`,
+/// `0x00A4B610`) once a frame; here the world rate (*inferred*: the
+/// handle's group not traced).
+fn step_noise(lights: Res<StageLights>, time: Option<Res<crate::blade::TimeScale>>, mut filter: ResMut<super::filter::FilterFrame>) {
+    let Some((from, to, t)) = lights.fog_works() else { return };
+    let w = if t >= 1.0 { to } else { from };
+    let f = &mut *filter;
+    f.noise_t += time.map_or(1.0, |t| t.world);
+    f.noise[0] = super::filter::step_noise_offset(f.noise_t, w.noise_param, f.noise[0]);
+    f.noise[1] = w.noise_col;
 }
 
 /// The filter manager follows the light areas (`0x00A45590` →
