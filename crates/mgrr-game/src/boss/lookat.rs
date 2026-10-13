@@ -54,7 +54,7 @@ pub struct LookAt {
 }
 
 /// `0x00DDBA30`: into (−π, π].
-fn wrap(mut a: f32) -> f32 {
+pub(crate) fn wrap(mut a: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
     while a < -PI {
         a += TAU;

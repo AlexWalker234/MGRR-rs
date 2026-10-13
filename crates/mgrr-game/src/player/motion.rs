@@ -632,6 +632,19 @@ pub struct AnglePose {
     pub far: Track,
     pub angle: f32,
     pub amount: f32,
+    /// The Hold's exit fade (`0x00BB5E40`: its slots stopped with fade 10
+    /// through `0x00E35DE0`): (elapsed, length) in frames. The slot's fader
+    /// (`0x00E230E0` state 5, stepped by `0x00E22FD0`) takes the weight
+    /// linearly from its value to 0 over the length, counted in the motion
+    /// step's frames like the cross-fades.
+    pub fade: Option<(f32, f32)>,
+}
+
+impl AnglePose {
+    /// The fader's weight (1 until the exit's fade starts).
+    pub fn weight(&self) -> f32 {
+        self.fade.map_or(1.0, |(e, d)| if d > 0.0 { (1.0 - e / d).clamp(0.0, 1.0) } else { 0.0 })
+    }
 }
 
 /// `Animation::Motion::NodeRingBlend` (`0x00E2F750`): the weight of each
@@ -712,12 +725,45 @@ pub struct RingPose {
 /// units play from the start with `cur` (the sector motion, or the set's
 /// heaviest unit) and their weighted pose is laid over `cur` by the weights'
 /// sum. A new `play` drops it (the slashes' exits `0x00BB8640` / `0x00BB88D0`
-/// stop both slots with fade 0.05). DEVIATION: the root motion stays
-/// `cur`'s (the exe's blend node averages its children's roots).
+/// stop both slots with fade 0.05). The root motion is the weighted mean of
+/// the slots' (`slash_root`).
 #[derive(Clone)]
 pub struct SlashBlend {
     pub tracks: Vec<Track>,
     pub weights: Vec<f32>,
+    /// The sector motion's slot weight when `cur` is the sector motion
+    /// (`None`: `cur` is one of the set's units and adds no weight).
+    pub lead_weight: Option<f32>,
+}
+
+/// Original: 0x00E2ED00, 0x00E2EB40 (blend node root motion)
+///
+/// A blend node's root motion: each child's root result times its weight,
+/// summed and divided by the weights' sum (nothing when the sum is not
+/// above `DAT_0164AFB0`). The slash's two slots (the sector motion and the
+/// set's ring node, whose own result is its units' mean) are mixed the
+/// same way: `(w_lead·d_lead + Σ wᵢ·dᵢ) / (w_lead + Σ wᵢ)`.
+pub fn slash_root(lead: RootDelta, lead_weight: Option<f32>, units: &[(RootDelta, f32)]) -> RootDelta {
+    let mut sum = 0.0;
+    let mut t = Vec3::ZERO;
+    let mut yaw = 0.0;
+    let mut add = |d: RootDelta, w: f32| {
+        if w > 0.0 {
+            t += d.translation * w;
+            yaw += d.yaw * w;
+            sum += w;
+        }
+    };
+    if let Some(w) = lead_weight {
+        add(lead, w);
+    }
+    for &(d, w) in units {
+        add(d, w);
+    }
+    if sum <= 1e-6 {
+        return lead;
+    }
+    RootDelta { translation: t / sum, yaw: yaw / sum }
 }
 
 /// Plays motions with cross-fades and reports root motion, sounds and
@@ -794,6 +840,18 @@ impl AuxLayer {
 }
 
 impl MotionPlayer {
+    /// Original: 0x00BB5E40 (ZangekiHold exit)
+    ///
+    /// The held-blade pose eases out over `frames` (`AnglePose::fade`);
+    /// a fade already running goes on.
+    pub fn fade_angle_pose(&mut self, frames: f32) {
+        if frames <= 0.0 {
+            self.angle_pose = None;
+        } else if let Some(h) = self.angle_pose.as_mut() {
+            h.fade.get_or_insert((0.0, frames));
+        }
+    }
+
     /// Starts an upper-body layer motion (replacing any running one),
     /// blended in over `blend_frames` (the blend argument of
     /// `FUN_00AA4080`; 0 = the inferred 2-frame ramp).
@@ -913,6 +971,7 @@ impl MotionPlayer {
         self.effects_fired.clear();
         self.steps_fired.clear();
         let mut fade_delta = None;
+        let mut cur_from = 0.0;
         if let Some(b) = &mut self.base {
             advance_track(b, frames, None, None);
         }
@@ -932,6 +991,12 @@ impl MotionPlayer {
             }
         }
         self.aux.retain(|a| a.fade.is_none_or(|(e, d)| e < d));
+        if let Some((e, d)) = self.angle_pose.as_mut().and_then(|h| h.fade.as_mut()) {
+            *e += frames;
+            if *e >= *d {
+                self.angle_pose = None;
+            }
+        }
         if let Some((t, elapsed, dur)) = &mut self.fade {
             let d = advance_track(t, frames, None, None);
             *elapsed += frames;
@@ -953,6 +1018,7 @@ impl MotionPlayer {
                 _ => 1.0,
             };
             let (f0, loops) = (t.frame, t.loops);
+            cur_from = f0;
             delta = advance_track(t, frames * rate * scale, Some(sounds), Some((&mut self.effects_fired, &mut self.steps_fired)));
             if let Some(lean) = &mut self.lean {
                 let w = (lean.param / LEAN_RANGE).clamp(-1.0, 1.0);
@@ -968,6 +1034,24 @@ impl MotionPlayer {
                 lean.right.frame = frac * lean.right.last_frame();
                 delta = blend_delta(delta, d, w.abs());
             }
+        }
+        // The slash set's units sit at `cur`'s frame: their root motion over
+        // the same frames joins `cur`'s.
+        if let (Some(s), Some(t)) = (&self.slash, &self.cur) {
+            let (from, to) = (cur_from, t.frame);
+            let units: Vec<(RootDelta, f32)> = s
+                .tracks
+                .iter()
+                .zip(&s.weights)
+                .map(|(u, &w)| {
+                    let mut u = u.clone();
+                    u.looping = false;
+                    u.frame = from.min(u.last_frame());
+                    let n = (to.min(u.last_frame()) - u.frame).max(0.0);
+                    (advance_track(&mut u, n, None, None), w)
+                })
+                .collect();
+            delta = slash_root(delta, s.lead_weight, &units);
         }
         if let (true, Some((d, w))) = (self.blend_root, fade_delta) {
             delta = blend_delta(d, delta, w);
@@ -1088,6 +1172,7 @@ impl MotionPlayer {
             }
         }
         if let Some(h) = &self.angle_pose {
+            let without = out.clone();
             let frame = h.angle.clamp(0.0, h.near.last_frame());
             let mut near = Pose::default();
             h.near.motion.sample(skeleton, frame, &mut near);
@@ -1102,6 +1187,11 @@ impl MotionPlayer {
                 let mut far = Pose::default();
                 h.far.motion.sample(skeleton, frame.min(h.far.last_frame()), &mut far);
                 out.blend_from(&near, &far, (2.0 * a - 1.0).min(1.0));
+            }
+            let w = h.weight();
+            if w < 1.0 {
+                let with = out.clone();
+                out.blend_from(&without, &with, w);
             }
         }
         if let Some((prev, elapsed, dur)) = &self.fade {
@@ -1280,5 +1370,23 @@ mod tests {
         blend_children(&mut out, &centre, &c_bits, &side, &s_bits, 1.0, true, Some(&prev));
         assert_eq!(out.bones[0].translation.y, 40.0);
         assert_eq!(out.bones[1].translation.y, 3.0);
+    }
+}
+
+#[cfg(test)]
+mod slash_root_tests {
+    use super::*;
+
+    #[test]
+    fn weighted_mean_of_slots() {
+        let d = |x: f32| RootDelta { translation: Vec3::new(x, 0.0, 0.0), yaw: x };
+        // Sector at 0.25, the set's units at 0.5 / 0.25.
+        let r = slash_root(d(4.0), Some(0.25), &[(d(0.0), 0.5), (d(8.0), 0.25)]);
+        assert!((r.translation.x - 3.0).abs() < 1e-6 && (r.yaw - 3.0).abs() < 1e-6);
+        // No sector: the units' mean alone (normalised).
+        let r = slash_root(d(4.0), None, &[(d(2.0), 0.3), (d(6.0), 0.3)]);
+        assert!((r.translation.x - 4.0).abs() < 1e-6);
+        // Weightless: the lead's.
+        assert_eq!(slash_root(d(1.0), None, &[]), d(1.0));
     }
 }
