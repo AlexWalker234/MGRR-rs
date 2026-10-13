@@ -34,10 +34,19 @@
 //!   min(0.1 × angle, 3°) a frame (`0x00ACC460` → `0x00DE2BC0`); the hit
 //!   sweep is a sphere of 0.15 m (`0x00ACB320`, `"Bullet"`); at the end of
 //!   its range it explodes (vtable `+0x318`).
+//! * The rocket's and the pods' hit volume on Raiden: a `CollisionCapsule`
+//!   attack collision (group `0xC`, `0x00D7DEA0`) set by `0x00ACB020(size,
+//!   radius)`: length 1.5 × size, an axis along −Z (`+0x580` = −90° about
+//!   X), centred 0.5 × size behind the shot, sweeping (`+0x38C`); the rocket
+//!   (`0x00ACB5C0`) size 0.2 / radius 0.05, the pods (`0x00ACBE80`) 2.0 /
+//!   0.3. Group `0xC` meets Raiden's body (group 1, set 0) and set 3 (the
+//!   pair table `0x00D791E0`). The "Bullet" sweeps (0.15 / 0.5 m) are the
+//!   stage ray casts.
+//! * The rocket's blast is `impact_wave` (2 m for 0.5 s, `0x00ACB220`);
+//!   the pods make none (`0x00ACBE80` fills no blast block).
 //!
 //! *Inferred*: the rifle sweep's radius (the `"balkan"` attack's size was
-//! not traced; 0.05 m round Raiden's body capsule, set 0 on bone 0), the rocket's blast radius
-//! (3 m), the tracer drawing (a streak of the sword trail's texture; the
+//! not traced; 0.05 m round Raiden's body capsule, set 0 on bone 0), the tracer drawing (a streak of the sword trail's texture; the
 //! core EST 26 is a PART type the effect simulation does not cover).
 //! Shots fly along the gun's barrel (bone 0 +Z), which the soldier's aim
 //! node (`em0010::Soldier::update_aim`, `+0x1590`) points at Raiden; the
@@ -91,8 +100,20 @@ pub const POD_HOMING_RATE: f32 = 0.06;
 pub const POD_SWEEP: f32 = 0.5;
 /// Their range (`0x00416E30` / `0x0043FE30` with 200).
 pub const POD_RANGE: f32 = 200.0;
-/// Rocket blast radius (m, *inferred*).
-pub const BLAST_RADIUS: f32 = 3.0;
+/// The hit capsules (`0x00ACB020(size, radius)`): (size, radius) of the
+/// rocket (`0x00ACB5C0`) and the pods (`0x00ACBE80`).
+/// Original: 0x00ACB5C0, 0x00ACBE80
+pub const ROCKET_HIT: (f32, f32) = (0.2, 0.05);
+pub const POD_HIT: (f32, f32) = (2.0, 0.3);
+
+/// The hit capsule's ends at a shot's place `p` flying along `fwd`: the
+/// first end (`+0x540`, local +Y turned to −Z) at `-(0.5 + 0.75) × size`
+/// and the second (`+0x550`) at `(0.75 - 0.5) × size` along `fwd`.
+/// Original: 0x00ACB020, 0x00A6B450 (ShapeCapsule update)
+pub fn hit_capsule_ends(p: Vec3, fwd: Vec3, size: f32) -> (Vec3, Vec3) {
+    let (centre, half) = (-0.5 * size, 0.75 * size);
+    (p + fwd * (centre - half), p + fwd * (centre + half))
+}
 /// The rocket's battle parameter (`0x00B38500` reads `0x7D`).
 pub const ROCKET_PARAM: u32 = 0x7D;
 
@@ -205,8 +226,9 @@ pub struct GunStats {
 /// `attack_collision::touched_by_attack`) only through the round's own
 /// set-0 `DefenseCol`s: the rocket's setup `0x00ACB5C0` makes only its
 /// hit capsule (`0x00ACB020`, an attack collision) and the pool rounds
-/// are no objects, so neither R-00 shot is touched that way (the kind
-/// using `0x00ADFEE0` has one). Guard / parry go through
+/// are no objects, so neither soldier shot is touched that way (the kind
+/// using `0x00ADFEE0` has one, and RAY's pods do: `0x00ACBE80` adds a
+/// set-0 capsule, group 2, length 2.0, r 0.5; not ported). Guard / parry go through
 /// the damage handler (`Controller::on_enemy_hit`).
 /// Original: 0x00BC4200, 0x00BC44D0 (the deflect decision)
 pub fn deflects(c: &Controller) -> bool {
@@ -228,7 +250,6 @@ pub fn fly(
     mut queue: ResMut<SoundQueue>,
     audio: Option<Res<crate::audio::GameAudio>>,
     mut stats: ResMut<GunStats>,
-    mut enemies: Query<&mut super::brain::Brain>,
 ) {
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
@@ -248,6 +269,7 @@ pub fn fly(
     let homing = ctl.as_deref().map(|c| c.body.pos + Vec3::Y * 0.8);
     for (e, mut p) in &mut shots {
         let a = p.pos;
+        let fa = p.fwd;
         let b = p.step(k, homing);
         p.pos = a;
         if let Some(a) = audio.as_ref() {
@@ -273,12 +295,19 @@ pub fn fly(
         if let (Some(c), false) = (ctl.as_deref(), window_hit) {
             // His hurtbox: the body `DefenseCol` (set 0) on bone 0.
             let (q0, q1, r) = crate::player::attack_collision::body_hurtbox(bone0, c.body.pos);
-            let rad = r + match p.kind {
-                ShotKind::Rocket => ROCKET_SWEEP,
-                ShotKind::Pod => POD_SWEEP,
-                ShotKind::Rifle => 0.05,
+            let touched = match p.kind {
+                ShotKind::Rifle => crate::combat::segment_distance2(a, b, q0, q1) <= (r + 0.05) * (r + 0.05),
+                // The hit capsule now and its sweep (`0x00D78380`): from the
+                // second end's last place (`+0x560`) to the first end now.
+                ShotKind::Rocket | ShotKind::Pod => {
+                    let (size, cr) = if p.kind == ShotKind::Rocket { ROCKET_HIT } else { POD_HIT };
+                    let (n0, n1) = hit_capsule_ends(b, p.fwd, size);
+                    let l1 = hit_capsule_ends(a, fa, size).1;
+                    let rad = (r + cr) * (r + cr);
+                    crate::combat::segment_distance2(n0, n1, q0, q1) <= rad || crate::combat::segment_distance2(l1, n0, q0, q1) <= rad
+                }
             };
-            if crate::combat::segment_distance2(a, b, q0, q1) <= rad * rad {
+            if touched {
                 let to = (q0 + q1) * 0.5;
                 hit_player = Some(closest_on_segment(a, b, to));
             }
@@ -315,6 +344,10 @@ pub fn fly(
                     post(&mut queue, audio.as_deref(), "core_se_grd_bullet", at, p.object, now);
                 } else if p.kind != ShotKind::Rifle {
                     explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), at, p.object, now, &mut stats);
+                    // The rocket explodes where it is (`0x00AD76D0` → state 3).
+                    if p.kind == ShotKind::Rocket {
+                        super::impact_wave::spawn_rocket_wave(&mut commands, b, p.damage);
+                    }
                     let (res, sounds) = c.on_enemy_hit(p.from, p.damage, crate::player::damage::PROJECTILE_HEAVY);
                     for (_, s) in sounds {
                         queue.post(s, crate::player::PLAYER_OBJECT, now);
@@ -337,19 +370,10 @@ pub fn fly(
             Some((at, false)) => {
                 if p.kind != ShotKind::Rifle {
                     explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), at, p.object, now, &mut stats);
-                    // The blast reaches Raiden (and soldiers nearby).
-                    if let Some(c) = ctl.as_deref_mut() {
-                        if c.body.pos.distance(at) < BLAST_RADIUS {
-                            let (_, sounds) = c.on_enemy_hit(p.from, p.damage / 2, crate::player::damage::PROJECTILE_HEAVY);
-                            for (_, s) in sounds {
-                                queue.post(s, crate::player::PLAYER_OBJECT, now);
-                            }
-                        }
-                    }
-                    for mut br in &mut enemies {
-                        if br.alive() && br.body().pos.distance(at) < BLAST_RADIUS {
-                            br.take_hit(p.damage / 4, 10, 0.0, true);
-                        }
+                    // The blast (`impact_wave`) at the sweep's hit point
+                    // (`0x00AD1E00`); the pods have none.
+                    if p.kind == ShotKind::Rocket {
+                        super::impact_wave::spawn_rocket_wave(&mut commands, at, p.damage);
                     }
                 } else {
                     wall_fx(fx.as_deref_mut(), at, dir, wall_attr);
@@ -364,6 +388,9 @@ pub fn fly(
                     // rocket explodes (`0x00AD7100` state 3).
                     if p.kind != ShotKind::Rifle {
                         explode(&mut commands, fx.as_deref_mut(), &mut queue, audio.as_deref(), b, p.object, now, &mut stats);
+                        if p.kind == ShotKind::Rocket {
+                            super::impact_wave::spawn_rocket_wave(&mut commands, b, p.damage);
+                        }
                     }
                     commands.entity(e).despawn();
                     continue;

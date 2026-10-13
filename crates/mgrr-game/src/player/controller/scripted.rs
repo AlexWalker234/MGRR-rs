@@ -89,6 +89,7 @@ impl Controller {
         self.yaw = yaw;
         if let Some(b) = self.blade.as_mut() {
             b.aim_yaw = yaw;
+            b.on_parts = true;
         }
         self.blade_idle();
         // The part's music replaces the plain Blade Mode enter.

@@ -445,9 +445,9 @@ impl Controller {
                         // start motions (map 0x36 / 0x37) rate 0.3, max π, no
                         // threshold; then constant +0x168 / +0x16C° /
                         // threshold +0x154°.
-                        let starting = self.lib.map.get(anim::NINJA_START).is_some_and(|u| self.player.is(&u.motion));
+                        let starting = self.ninja_starting();
                         let (rate, max, thr) = if starting {
-                            (0.3, std::f32::consts::PI, 0.0)
+                            avoid_vault::START_TURN
                         } else {
                             (k.ninja_run_turn_rate, k.ninja_run_turn_max_angle.to_radians(), k.threshold_angle_of_rotation.to_radians())
                         };
@@ -457,10 +457,16 @@ impl Controller {
                     }
                     // `0x00BDE458`: no slash (`0x29A` / `0x29B`) playing →
                     // the parkour request (`0x00BB8AE0`, priority 100).
+                    // Before it, with no quick turn requested and the start
+                    // unit `0x36` / `0x37` playing, the vault search
+                    // (`avoid_vault.rs`): AvoidMiddleOverJump (6, 100); the
+                    // parkour request (100, later) replaces it.
                     if let Some(kind) = self.parkour_kind(pad).filter(|_| !self.dash_slashing) {
                         self.start_over_jump(kind);
                     } else if self.quick_turn_wanted(pad, dt) {
                         self.enter(Act::QuickTurn, pad, cam_yaw);
+                    } else if let Some(t) = self.ninja_starting().then(|| avoid_vault::request(&self.combat.vault_targets, self.body.pos, self.yaw)).flatten() {
+                        self.start_avoid_vault(t.index);
                     }
                 }
             }
@@ -964,7 +970,10 @@ impl Controller {
                 // `kParkourInterpolateTurnRate` / `MaxAngle` (`+0x4180` /
                 // `+0x417C`, no threshold; `0x00B8AF00` only with the stick
                 // past `kLowerLimitOfWalk`).
-                if let Some(t) = target_yaw {
+                // AvoidMiddleOverJump (`0x00BDD120`) turns only in `0xAB` /
+                // `0xAC`.
+                let turns = !self.vault.avoid || matches!(self.vault.unit, anim::MIDDLE_JUMP_DOWN | anim::MIDDLE_JUMP_ONTO);
+                if let Some(t) = target_yaw.filter(|_| turns) {
                     self.yaw = turn_toward(self.yaw, t, k.parkour_turn_rate, k.parkour_turn_max_angle.to_radians(), 0.0);
                 }
                 let frame = self.player.cur.as_ref().map_or(0.0, |t| t.frame);
@@ -973,8 +982,11 @@ impl Controller {
                 let free_fall = !self.body.grounded && ground.is_none_or(|d| d >= k.need_height_free_fall);
                 // `0x00BDF6E0`: the wall request (100) every frame with no
                 // request pending (and at `0xAB` frame 20).
-                let walled = self.vault.middle && self.wall_request(pad, world);
-                if walled {
+                let walled = self.vault.middle && !self.vault.avoid && self.wall_request(pad, world);
+                if self.vault.avoid {
+                    let land_near = ground.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded;
+                    self.avoid_vault_tick(pad, cam_yaw, free_fall, land_near, run_held);
+                } else if walled {
                     // The wall state took over.
                 } else if !self.vault.middle {
                     // `0x00BDF470`: the proxy collides again from frame 10;
@@ -1010,6 +1022,11 @@ impl Controller {
                     }
                     let v = self.vault;
                     let down = v.last && v.unit == anim::MIDDLE_JUMP_DOWN;
+                    // The free-run input `0x00C07A90` in `0xAB`: event QTE 9
+                    // (`zangeki_vault.rs`).
+                    if down && self.zangeki_vault_allowed(pad) {
+                        self.zangeki_vault_due = true;
+                    }
                     if down && frame <= 5.0 && v.thickness > 0.35 {
                         // A parkour ahead within its first 5 frames: run on
                         // at this frame (`0x00B8B610` ≠ 0 / `0xC`).
@@ -1415,6 +1432,10 @@ impl Controller {
         // The Zangeki jump asked for by `0x7A`'s input this tick.
         if std::mem::take(&mut self.zangeki_jump_due) {
             self.start_zangeki_jump(&mut out);
+        }
+        // The vault's Zangeki (event 9) asked for in `0xAB` this tick.
+        if std::mem::take(&mut self.zangeki_vault_due) {
+            self.start_zangeki_vault(&mut out);
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
