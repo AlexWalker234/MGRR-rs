@@ -138,19 +138,97 @@ pub struct CutBox {
     /// runtime box `+0x3C`, `0x00A0F740`; `0x00974AA0` points the cut box at
     /// that group's enable flag and state).
     pub cut_group: u32,
+    /// `+0x50` / `+0x54` (runtime `+0x40` / `+0x44`, `0x00A0F740`): its run
+    /// of [`CutData::parts`], whose states decide a cut box's state after
+    /// the cut (`0x00973EE0` / `0x00973C90`).
+    pub first_part: u32,
+    pub part_count: u32,
+}
+
+/// A cut part (table at section `+0x30` / `+0x34`, 0x30-byte records read
+/// by `0x00A0F440`: centre, half extents, then six `u32`s): a run of one
+/// part buffer's vertices (section `+0x28` / `+0x2C`, 16-byte records read
+/// by `0x00A0F390`: vertex data offset, index data offset, two counts),
+/// 16-byte positions (`0x009740F0`: buffer vertices + start × 0x10, `u16`
+/// indices + start × 2, every index checked against the vertex range). Its
+/// vertex sides (`0x00971360` → `0x00970600` → `0x00970120`) give its
+/// state for a cut ([`part_state`]).
+///
+/// Original: 0x00A0F440 (cut parts), 0x00A0F390 (part buffers), 0x009740F0
+/// (runtime part)
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CutPart {
+    pub centre: Vec3,
+    pub half: Vec3,
+    /// `+0x18`: its part buffer and its cut box (`0x009740F0` takes the
+    /// part's first state from that box's).
+    pub buffer: u32,
+    /// `+0x1C`: not read by the cut functions traced.
+    pub unknown: u32,
+    /// `+0x20` / `+0x24`: vertex start / count; `+0x28` / `+0x2C`: index
+    /// start / count.
+    pub vertex_start: u32,
+    pub vertex_count: u32,
+    pub index_start: u32,
+    pub index_count: u32,
+    /// The vertices (x, y, z of each 16-byte position; `None`: the buffer
+    /// is out of the file, the exe's part job fails and the part's state
+    /// is −1, `0x00971360`).
+    pub positions: Option<Vec<Vec3>>,
+}
+
+/// A cut part's state for a plane (`0x00970120`, kept at part `+0x20`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PartState {
+    /// 0: some vertex farther than [`crate::PLANE_EPS`] above, none below.
+    Above = 0,
+    /// 1: some below, none above.
+    Below = 1,
+    /// 2: vertices farther than the epsilon on both sides.
+    Cut = 2,
+    /// 3: every vertex within the epsilon of the plane (or none).
+    OnPlane = 3,
+}
+
+/// The state of a cut part for `plane` (in the part's space): d = n·p − D;
+/// only |d| > [`crate::PLANE_EPS`] counts, d ≤ 0 below.
+///
+/// Original: 0x00970120 (MeshCut vertex sides)
+pub fn part_state(positions: &[Vec3], plane: &crate::Plane) -> PartState {
+    let (mut above, mut below) = (0, 0);
+    for &p in positions {
+        let d = plane.distance(p);
+        if d.abs() > crate::PLANE_EPS {
+            if d <= 0.0 {
+                below += 1;
+            } else {
+                above += 1;
+            }
+        }
+    }
+    match (above > 0, below > 0) {
+        (false, false) => PartState::OnPlane,
+        (_, false) => PartState::Above,
+        (false, _) => PartState::Below,
+        _ => PartState::Cut,
+    }
 }
 
 /// A cut group of the cut data (table 0, header `+0x00` / `+0x04`, 8-byte
 /// records read by `0x00A0E8D0`: name offset, two `u16`). The cut control
-/// (`0x00A1AF00`) keeps per group an enable flag (1 at load; `0x00A1BD80`
-/// sets it by name, called from entity code) and, per cut, a state
-/// (`0x00A1C430` sets 3, `0x00971FC0` folds its boxes' states in).
+/// (`0x00A1AF00`) keeps per group a 12-byte link record (enable flag, 1 at
+/// load, `0x00A1BD80` sets it by name, called from entity code; the name;
+/// the two `u16`s) and, per cut, a state (`0x00A1C430` sets 3,
+/// `0x00971FC0` folds its boxes' states in).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CutGroup {
     pub name: String,
-    /// `+4` / `+6`: copied by `0x00A1AF00`, read by no cut function found
-    /// (*not traced*).
-    pub unknown: [u16; 2],
+    /// `+4`: the parent cut group (0xFFFF = none) whose pieces this group's
+    /// pieces may join (`0x00976320` / `0x00975270`, [`CapGroups::uncut_models`]);
+    /// `+6`: a joint index (0xFFFF = none): which of the parent's pieces
+    /// holds that joint's flag (`0x00975200`; the flags come from the
+    /// clusters' `+0x28` arrays, `0x0097BAF0` / `0x0097E810`).
+    pub link: [u16; 2],
 }
 
 /// A cut group's state for one cut (`0x00A1C430`, `0x00971FC0`).
@@ -158,7 +236,8 @@ pub struct CutGroup {
 pub enum GroupState {
     /// 3: no box of the group took part (`0x00974900` gives a box of a
     /// disabled group state 3; a box whose bone is not found is −1 and
-    /// skipped).
+    /// skipped), or each box ended in 3 (every part within 1e-5 of the
+    /// plane, [`CutData::box_state`]).
     Untouched,
     /// 2: its clusters are cut (`0x00980A70`, `0x00981360`).
     Cut,
@@ -190,6 +269,8 @@ pub struct CutData {
     /// The clusters (table 3, header `+0x18` / `+0x1C`, 0x3C-byte records
     /// read by `0x00A0ED40` into 0x50-byte ones at model data `+0x90`).
     pub clusters: Vec<Cluster>,
+    /// The cut parts ([`CutPart`]; model data `+0x98` / `+0x9C`).
+    pub parts: Vec<CutPart>,
 }
 
 /// Original: 0x00A0ED40 (cut data clusters)
@@ -249,6 +330,10 @@ pub struct CapMesh {
     /// `+4`: the cut group (the cut data's `+0x74` groups, `0x00A1AF00`)
     /// whose state the render cut takes (`0x00981360`: 2 = cut).
     pub cut_group: u16,
+    /// `+6`: the bone set its cap clusters take (`0x0097A2B0` writes it as
+    /// the new cluster's bone set; copied to the piece's cap mesh,
+    /// `0x00976BE0`).
+    pub bone_set: u16,
     pub view_set: u16,
     pub groups: Vec<Vec<u16>>,
 }
@@ -331,6 +416,13 @@ pub struct CapGroups {
     /// No cut group is in state 2: the render cut is abandoned and the
     /// object stays whole (`0x00A1B2B0`).
     pub none_cut: bool,
+    /// Per cluster its cap mesh, per cap mesh its cut group, per cluster
+    /// its bounds (min, max), per cut group its parent
+    /// ([`CutGroup::link`]): what [`CapGroups::uncut_models`] reads.
+    pub cluster_cap_mesh: Vec<u32>,
+    pub cap_mesh_cut_group: Vec<u32>,
+    pub cluster_bounds: Vec<(Vec3, Vec3)>,
+    pub group_parent: Vec<Option<u32>>,
 }
 
 /// One cap group: the clusters of one list of a [`CapMesh`].
@@ -353,6 +445,81 @@ impl CapGroups {
         !self.cluster_uncut.get(cluster as usize).copied().unwrap_or(false)
     }
 
+    /// The piece model each uncut cluster goes to (`None`: cut). The piece
+    /// build (`0x009773C0` → `0x009772A0` → `0x00976060`) makes one piece
+    /// per cap mesh and side: a cap mesh in state 2 two (sides 0 and 1),
+    /// in state 3 one of side 3 holding its uncut clusters whole (their
+    /// cluster entry has side 3, `0x00974F40`; `0x00980430` →
+    /// `0x0097BAF0`). The pieces gather per cut group and side in slots
+    /// (side 3 in the group's side-0 slot); each slot with pieces becomes
+    /// a model (`0x009764D0`, numbered in slot order), joined with a slot of
+    /// its group's parent (`0x00976410` → `0x00976320` / `0x00975270`).
+    /// With both groups enabled (the port: every flag 1) a slot joins the
+    /// parent's slot of the same side whose pieces' bounds (the union of
+    /// their clusters' bounds) overlap one of its own (`0x009751A0`,
+    /// `0x00D8D820`, inclusive); so a side-3 slot never joins a cut
+    /// group's pieces (sides 0 / 1): the uncut clusters of a group make
+    /// their own model, shared with a parent group in state 3 that touches.
+    /// Models are numbered from 0 among the uncut ones, by group.
+    ///
+    /// Not ported: the links when a group is disabled (`0x00975270` then
+    /// picks the parent's piece holding the group's joint flag,
+    /// `0x00975200`). A cluster in no cap-mesh list is in no piece in the
+    /// exe (`0x00976060` walks the lists); here it stays with its group's
+    /// model (*inferred*).
+    ///
+    /// Original: 0x009773C0, 0x009772A0, 0x00976060, 0x00974F40,
+    /// 0x009764D0, 0x00976410, 0x00976320, 0x00975270, 0x009751A0,
+    /// 0x009753E0
+    pub fn uncut_models(&self) -> Vec<Option<u32>> {
+        let ng = self.group_parent.len();
+        let group_of_cluster = |c: usize| self.cluster_cap_mesh.get(c).and_then(|&m| self.cap_mesh_cut_group.get(m as usize)).map(|&g| g as usize).filter(|&g| g < ng);
+        // Piece bounds per cap mesh (its uncut clusters), per group.
+        let mut mesh_bounds: std::collections::BTreeMap<u32, (Vec3, Vec3)> = std::collections::BTreeMap::new();
+        for c in 0..self.cluster_uncut.len() {
+            if !self.cluster_uncut[c] || group_of_cluster(c).is_none() {
+                continue;
+            }
+            let b = self.cluster_bounds.get(c).copied().unwrap_or((Vec3::ZERO, Vec3::ZERO));
+            mesh_bounds.entry(self.cluster_cap_mesh[c]).and_modify(|e| *e = (e.0.min(b.0), e.1.max(b.1))).or_insert(b);
+        }
+        let mut pieces: Vec<Vec<(Vec3, Vec3)>> = vec![Vec::new(); ng];
+        for (m, b) in mesh_bounds {
+            pieces[self.cap_mesh_cut_group[m as usize] as usize].push(b);
+        }
+        // 0x00D8D820: inclusive overlap.
+        let overlap = |a: (Vec3, Vec3), b: (Vec3, Vec3)| b.0.cmple(a.1).all() && a.0.cmple(b.1).all();
+        let mut root: Vec<usize> = (0..ng).collect();
+        fn find(r: &mut [usize], mut i: usize) -> usize {
+            while r[i] != i {
+                r[i] = r[r[i]];
+                i = r[i];
+            }
+            i
+        }
+        for g in 0..ng {
+            let Some(p) = self.group_parent[g].map(|p| p as usize).filter(|&p| p < ng) else { continue };
+            if pieces[g].iter().any(|&a| pieces[p].iter().any(|&b| overlap(a, b))) {
+                let (a, b) = (find(&mut root, g), find(&mut root, p));
+                root[a.max(b)] = a.min(b);
+            }
+        }
+        let mut model = vec![None; ng];
+        let mut next = 0;
+        for g in 0..ng {
+            if pieces[g].is_empty() {
+                continue;
+            }
+            let r = find(&mut root, g);
+            if model[r].is_none() {
+                model[r] = Some(next);
+                next += 1;
+            }
+            model[g] = model[r];
+        }
+        (0..self.cluster_uncut.len()).map(|c| if self.cluster_uncut[c] { group_of_cluster(c).and_then(|g| model[g]) } else { None }).collect()
+    }
+
     /// The views of group `g` (`None`: the group gets no caps).
     pub fn views(&self, g: u32) -> Option<&[CssView]> {
         let set = self.groups.get(g as usize)?.view_set?;
@@ -368,28 +535,90 @@ impl CutData {
         self.cap_groups_with(&self.group_states(|_| true, |_| true))
     }
 
-    /// The cut groups' states for one cut: a group is in state 2 when it is
-    /// enabled and one of its boxes takes part, whatever that box's own
-    /// state (`0x00A1C430` starts every group at 3; `0x00974900` gives a box
-    /// of a disabled group state 3 and a box whose bone is not found −1;
-    /// otherwise the box is missed / crossed / cut, 0 / 1 / 2, or after the
-    /// cut its parts' fold, and `0x00971FC0` turns the group to 2 for any
-    /// box state other than 3 and −1). `enabled`: the group's flag (1 at
-    /// load; the by-name switch `0x00A1BD80` is entity code, not ported);
-    /// `bone_found`: the box's bone resolves (−1 = the model, always).
-    /// Not ported: a box whose parts all come out in state 3 (every vertex
-    /// within 1e-5 of the plane, `0x00970120`) leaves its group at 3.
+    /// The cut groups' states for one cut, every box taken as missed
+    /// (state 0, whatever the cutter): a group is in state 2 when it is
+    /// enabled and one of its boxes' bone is found ([`CutData::fold_groups`]).
+    /// `enabled`: the group's flag (1 at load; the by-name switch
+    /// `0x00A1BD80` is entity code, not ported); `bone_found`: the box's
+    /// bone resolves (−1 = the model, always). The cut's own box states:
+    /// [`CutData::box_state`].
     ///
     /// Original: 0x00A1C430, 0x00974900, 0x00971FC0
     pub fn group_states(&self, enabled: impl Fn(usize) -> bool, bone_found: impl Fn(i16) -> bool) -> Vec<GroupState> {
-        let mut out = vec![GroupState::Untouched; self.cut_groups.len()];
-        for b in &self.boxes {
-            let g = b.cut_group as usize;
-            if g < out.len() && enabled(g) && (b.bone == -1 || bone_found(b.bone)) {
-                out[g] = GroupState::Cut;
+        let states: Vec<i32> = self
+            .boxes
+            .iter()
+            .map(|b| {
+                if !enabled(b.cut_group as usize) {
+                    3
+                } else if b.bone == -1 || bone_found(b.bone) {
+                    0
+                } else {
+                    -1
+                }
+            })
+            .collect();
+        self.fold_groups(&states)
+    }
+
+    /// Box `b`'s state after the cut (a box of a disabled group is 3 and
+    /// one whose bone is not found −1, `0x00974900`: the caller's part).
+    /// The cutter's test (`0x00973B50`) also flags whether the plane
+    /// crosses the box (box `+0x24`, set before the reach and face tests);
+    /// the cut's set-up (`0x00971ED0`) gives every crossed box state 2 and
+    /// its parts' work, and the box then takes the fold of its parts'
+    /// states ([`part_state`] for `plane` in the parts' space): from 3, a
+    /// part in state 3 is skipped, the first other state is taken and a
+    /// different one makes 2; a part without vertex data makes −1. A box
+    /// whose parts all lie within 1e-5 of the plane ends in state 3. (The
+    /// exe also gives every part the box's state when the fold is not 2.)
+    /// A box the plane misses keeps the test's state, 0 or 1 by a flag of
+    /// the plane test (`0x00D91DC0`, *not traced*): 0 here.
+    ///
+    /// Original: 0x00973EE0, 0x00973C90, 0x00971ED0, 0x00971360, 0x00970600
+    pub fn box_state(&self, b: usize, test: crate::cutter::BoxState, plane: &crate::Plane) -> i32 {
+        if test == crate::cutter::BoxState::Missed {
+            return 0;
+        }
+        let Some(bx) = self.boxes.get(b) else { return -1 };
+        let mut state = 3;
+        for k in bx.first_part..bx.first_part.saturating_add(bx.part_count) {
+            let Some(pos) = self.parts.get(k as usize).and_then(|p| p.positions.as_deref()) else { return -1 };
+            let s = part_state(pos, plane) as i32;
+            if s == 3 {
+                continue;
+            }
+            if state == 3 {
+                state = s;
+            } else if state != s {
+                state = 2;
             }
         }
-        out
+        state
+    }
+
+    /// The cut groups' states from the boxes' states (one per box, in box
+    /// order, [`CutData::box_state`]): every group starts at 3
+    /// (`0x00A1C430`); a box in state −1 is skipped, otherwise a group whose
+    /// state differs from the box's turns 2. So a group stays at 3 only
+    /// while each of its boxes is 3 (disabled, or every part on the plane)
+    /// or −1.
+    ///
+    /// Original: 0x00A1C430, 0x00971FC0
+    pub fn fold_groups(&self, box_states: &[i32]) -> Vec<GroupState> {
+        let mut out = vec![3; self.cut_groups.len()];
+        for (b, &s) in self.boxes.iter().zip(box_states) {
+            let Some(g) = out.get_mut(b.cut_group as usize) else { continue };
+            if s == -1 {
+                continue;
+            }
+            if *g == -1 {
+                *g = s;
+            } else if *g != s {
+                *g = 2;
+            }
+        }
+        out.into_iter().map(|g| if g == 2 { GroupState::Cut } else { GroupState::Untouched }).collect()
     }
 
     /// [`CutData::cap_groups`] for given cut group states
@@ -404,6 +633,10 @@ impl CutData {
             view_sets: self.view_sets.clone(),
             cluster_uncut: self.clusters.iter().map(|c| state(c) != Some(GroupState::Cut)).collect(),
             none_cut: !states.contains(&GroupState::Cut),
+            cluster_cap_mesh: self.clusters.iter().map(|c| c.cap_mesh).collect(),
+            cap_mesh_cut_group: self.cap_meshes.iter().map(|m| m.cut_group as u32).collect(),
+            cluster_bounds: self.clusters.iter().map(|c| (c.centre - c.half, c.centre + c.half)).collect(),
+            group_parent: self.cut_groups.iter().map(|g| (g.link[0] != 0xFFFF).then_some(g.link[0] as u32)).collect(),
             ..CapGroups::default()
         };
         for (mi, m) in self.cap_meshes.iter().enumerate() {
@@ -446,7 +679,7 @@ impl CutData {
         for k in 0..cg_n {
             let r = cg_off + k * 8;
             let name = cstr_at(wmb, u32_at(wmb, r)? as usize).unwrap_or_default();
-            out.cut_groups.push(CutGroup { name, unknown: [b2(wmb, r + 4)?, b2(wmb, r + 6)?] });
+            out.cut_groups.push(CutGroup { name, link: [b2(wmb, r + 4)?, b2(wmb, r + 6)?] });
         }
         let (set_off, set_n) = (u32_at(wmb, sec + 0x10)? as usize, u32_at(wmb, sec + 0x14)? as usize);
         for k in 0..set_n {
@@ -462,7 +695,7 @@ impl CutData {
                 let (lo, ln) = (u32_at(wmb, go + g * 8)? as usize, u32_at(wmb, go + g * 8 + 4)? as usize);
                 groups.push((0..ln).filter_map(|i| b2(wmb, lo + i * 2)).collect());
             }
-            out.cap_meshes.push(CapMesh { id: u32_at(wmb, r)?, cut_group: b2(wmb, r + 4)?, view_set: b2(wmb, r + 8)?, groups });
+            out.cap_meshes.push(CapMesh { id: u32_at(wmb, r)?, cut_group: b2(wmb, r + 4)?, bone_set: b2(wmb, r + 6)?, view_set: b2(wmb, r + 8)?, groups });
         }
         let (cl_off, cl_n) = (u32_at(wmb, sec + 0x18)? as usize, u32_at(wmb, sec + 0x1C)? as usize);
         for k in 0..cl_n {
@@ -498,8 +731,31 @@ impl CutData {
                     axes: [vec3_at(wmb, o + 0x0C)?, vec3_at(wmb, o + 0x18)?, vec3_at(wmb, o + 0x24)?],
                     half: vec3_at(wmb, o + 0x30)?,
                     cut_group: u32_at(wmb, o + 0x3C)?,
+                    first_part: u32_at(wmb, o + 0x50)?,
+                    part_count: u32_at(wmb, o + 0x54)?,
                 });
             }
+        }
+        let (buf_off, buf_n) = (u32_at(wmb, sec + 0x28)? as usize, u32_at(wmb, sec + 0x2C)? as usize);
+        let (part_off, part_n) = (u32_at(wmb, sec + 0x30)? as usize, u32_at(wmb, sec + 0x34)? as usize);
+        for k in 0..part_n {
+            let r = part_off + k * 0x30;
+            let mut p = CutPart {
+                centre: vec3_at(wmb, r)?,
+                half: vec3_at(wmb, r + 0x0C)?,
+                buffer: u32_at(wmb, r + 0x18)?,
+                unknown: u32_at(wmb, r + 0x1C)?,
+                vertex_start: u32_at(wmb, r + 0x20)?,
+                vertex_count: u32_at(wmb, r + 0x24)?,
+                index_start: u32_at(wmb, r + 0x28)?,
+                index_count: u32_at(wmb, r + 0x2C)?,
+                positions: None,
+            };
+            if (p.buffer as usize) < buf_n {
+                let vo = u32_at(wmb, buf_off + p.buffer as usize * 16)? as usize + p.vertex_start as usize * 16;
+                p.positions = (0..p.vertex_count as usize).map(|i| vec3_at(wmb, vo + i * 16)).collect();
+            }
+            out.parts.push(p);
         }
         Some(out)
     }
@@ -564,6 +820,20 @@ mod cut_data_tests {
         // The palm bm00bb: three boxes; the gate ba0012 has no cut data.
         assert_eq!(CutData::parse(&dat("bm/bm00bb.dat", "bm00bb.wmb")).unwrap().boxes.len(), 3);
         assert!(CutData::parse(&dat("ba/ba0012.dat", "ba0012.wmb")).is_none());
+        // The cut parts (0x00A0F440 / 0x00A0F390): each box's run in range,
+        // every part's vertices inside its bounds.
+        for id in ["bm0080", "bm00bb", "bm0010", "bm0020", "bm0030"] {
+            let c = CutData::parse(&dat(&format!("bm/{id}.dat"), &format!("{id}.wmb"))).unwrap();
+            println!("{id}: {} parts, boxes {:?}", c.parts.len(), c.boxes.iter().map(|b| (b.first_part, b.part_count)).collect::<Vec<_>>());
+            for b in &c.boxes {
+                assert!(b.part_count > 0 && (b.first_part + b.part_count) as usize <= c.parts.len());
+            }
+            for p in &c.parts {
+                let pos = p.positions.as_ref().unwrap();
+                assert_eq!(pos.len(), p.vertex_count as usize);
+                assert!(pos.iter().all(|v| (*v - p.centre).abs().cmple(p.half + Vec3::splat(1e-3)).all()), "{id} {p:?}");
+            }
+        }
         for id in ["bm0080", "bm00bb"] {
             let c = CutData::parse(&dat(&format!("bm/{id}.dat"), &format!("{id}.wmb"))).unwrap();
             println!("{id}: {} view sets, cap meshes {:?}", c.view_sets.len(), c.cap_meshes);
