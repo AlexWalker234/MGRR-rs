@@ -142,6 +142,13 @@ impl CollisionWorld {
             if lower.contains("deadfloor") || lower.contains("_dam") {
                 continue;
             }
+            // DEVIATION: owner report "also there is another invisible wall when the
+            // chase sequence starts". ra1a's `_hvk_conmesh_off` blocks the pa15 chase
+            // street at x≈149; the exe has no "conmesh" string, so how retail disables
+            // it was not found. Skipped until that is decompiled.
+            if lower.ends_with("conmesh_off") {
+                continue;
+            }
             let body = self.bodies.len() as u32;
             let (material, flags) = name_codes(&b.name);
             let (main_attr, attr_flags) = attrs.get(&b.name).copied().unwrap_or((0, 0));
