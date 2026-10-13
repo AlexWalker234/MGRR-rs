@@ -36,7 +36,7 @@
 //!   its range it explodes (vtable `+0x318`).
 //!
 //! *Inferred*: the rifle sweep's radius (the `"balkan"` attack's size was
-//! not traced; 0.05 m round Raiden's capsule), the rocket's blast radius
+//! not traced; 0.05 m round Raiden's body capsule, set 0 on bone 0), the rocket's blast radius
 //! (3 m), the tracer drawing (a streak of the sword trail's texture; the
 //! core EST 26 is a PART type the effect simulation does not cover).
 //! Shots fly along the gun's barrel (bone 0 +Z), which the soldier's aim
@@ -201,8 +201,12 @@ pub struct GunStats {
 /// Blade Mode slash's window (`0x00BC44D0`, set-3 volumes, word `0x2000`);
 /// the pool round (`BehaviorBalkan +0x1A4` `0x00AD1CE0`) then warps to the
 /// hit point and is cut. A round met by one of his attack volumes is
-/// deflected from the round's side (`+0x308` `0x00ADD6D0`): not ported (the
-/// port has no attack volumes against rounds). Guard / parry go through
+/// deflected from the round's side (`+0x308` `0x00ADD6D0`,
+/// `attack_collision::touched_by_attack`) only through the round's own
+/// set-0 `DefenseCol`s: the rocket's setup `0x00ACB5C0` makes only its
+/// hit capsule (`0x00ACB020`, an attack collision) and the pool rounds
+/// are no objects, so neither R-00 shot is touched that way (the kind
+/// using `0x00ADFEE0` has one). Guard / parry go through
 /// the damage handler (`Controller::on_enemy_hit`).
 /// Original: 0x00BC4200, 0x00BC44D0 (the deflect decision)
 pub fn deflects(c: &Controller) -> bool {
@@ -249,12 +253,12 @@ pub fn fly(
         if let Some(a) = audio.as_ref() {
             a.lock().set_position(p.object, b);
         }
-        // Raiden's capsule.
+        // Raiden's volumes.
         let mut hit_player = None;
         // The slash deflect window (`0x00BC44D0`): set 3, the "MISSILE_"
         // capsule on bone 0 (`attack_collision::MISSILE_DEFENSE`, 1.9 m, r
         // 0.9), gathers the round while open; without a posed bone 0 the
-        // body capsule stands in.
+        // character capsule stands in (`attack_collision::body_hurtbox`).
         let mut window_hit = false;
         if let (Some(c), Some(b0), ShotKind::Rifle) = (ctl.as_deref(), bone0, p.kind) {
             if c.cut_deflect_open() {
@@ -267,9 +271,8 @@ pub fn fly(
             }
         }
         if let (Some(c), false) = (ctl.as_deref(), window_hit) {
-            let base = c.body.pos;
-            let r = crate::player::physics::RADIUS;
-            let (q0, q1) = (base + Vec3::Y * r, base + Vec3::Y * (crate::player::physics::HEIGHT - r));
+            // His hurtbox: the body `DefenseCol` (set 0) on bone 0.
+            let (q0, q1, r) = crate::player::attack_collision::body_hurtbox(bone0, c.body.pos);
             let rad = r + match p.kind {
                 ShotKind::Rocket => ROCKET_SWEEP,
                 ShotKind::Pod => POD_SWEEP,

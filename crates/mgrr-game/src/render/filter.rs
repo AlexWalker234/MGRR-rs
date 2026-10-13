@@ -56,23 +56,15 @@ pub struct LumaFeed(pub Arc<Mutex<Option<[u8; 4]>>>);
 #[derive(Resource, Clone)]
 pub struct FilterFrame {
     pub params: Option<FilterGpu>,
-    /// Blade Mode's blue screen tone, 0..1 (`blade::screen_tone`).
-    pub blade: f32,
     /// `1 − dir.y²` of the camera while it looks down, else 1 (`0x00EB50C0`).
     pub pitch: f32,
 }
 
 impl Default for FilterFrame {
     fn default() -> Self {
-        FilterFrame { params: None, blade: 0.0, pitch: 1.0 }
+        FilterFrame { params: None, pitch: 1.0 }
     }
 }
-
-/// Blade Mode screen tone. DEVIATION (inferred): the game's slow-motion
-/// screen effect (`0x004039A0` from `0x00BC27A0`, an effect object) is not
-/// identified; the stage filter is pushed towards a desaturated blue.
-pub const BLADE_TONE_COLOR: Vec4 = Vec4::new(0.66, 0.84, 1.0, 1.0);
-pub const BLADE_TONE_SAIDO: f32 = -0.5;
 
 #[derive(Clone, PartialEq)]
 pub struct FilterGpu {
@@ -362,10 +354,9 @@ fn prepare_filter(
         }
     };
     let mut constants = [Vec4::ZERO; 256];
-    let k = frame.blade.clamp(0.0, 1.0);
     let [c184, c185, c186] = params.registers(frame.pitch);
-    constants[184] = c184 * Vec4::ONE.lerp(BLADE_TONE_COLOR, k);
-    constants[185] = c185 + (Vec4::new(BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, BLADE_TONE_SAIDO, c185.w) - c185) * k;
+    constants[184] = c184;
+    constants[185] = c185;
     constants[186] = c186;
     let ubuf = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("mgrr filter"), contents: bytemuck::cast_slice(&constants), usage: BufferUsages::UNIFORM });
     for (entity, view, old) in &views {

@@ -334,6 +334,8 @@ pub(crate) fn scripted_camera(
             };
             let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
             let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
+            // `0x00DD03E0`: the state blend (`0x00DA8810`) last.
+            let view = f.apply_blends(status.camera_req, view);
             // In-engine cutscenes (`crate::cutscene`) override everything.
             let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
             let up = cutscene.as_ref().map_or(view_up, |c| c.up(eye, target));

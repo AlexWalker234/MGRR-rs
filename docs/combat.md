@@ -75,8 +75,18 @@ evade). `PartsNo` is the bone the volume follows: 1792 is Raiden's blade helper
   the same `+0x80` / `+0x82` is refreshed instead. Port: `combat::volume`,
   `attack_collision::makes_collision`; Raiden's blade capsules now reach 0.9 / 1.5 / 2.9 m
   (before: 0.5 / 0.8 / 1.5 m, *inferred*), his `No` 80 sweeps are 4 m spheres, RAY's
-  `No` 18 a cylinder. Not ported: the frame-to-frame sweep of the capsule / sphere
-  (`detectionForPenetration` with the previous position, `+0x38C`), the `+0x784` scale.
+  `No` 18 a cylinder. The owner's `+0x784` scale (shape 1 only, when ≠ 1): length and the
+  entry's offset (the vector to `0x00D77C90`, collision `+0x400`) × scale, radius not
+  (`combat::volume_scaled`); it is 1.0 from `0x00A91E90` and its setter `0x00A8E720` is
+  called only by `0x005EDC60` / `0x005EDCB0`, so 1 for Raiden. The frame-to-frame sweep
+  (`detectionForPenetration`, when collision `+0x38C` is 1): capsule `0x00D78380` adds a
+  capsule from its first end's last place `+0x560` to now `+0x540` (only if that end and
+  the centre `+0x3C0` moved); sphere `0x00D786C0` centre `+0x3D0` → `+0x3E0` (kept by
+  `0x00D7D970`) at its radius; box `0x00D787D0` the same at 0.1 (`Volume::sweep`; cylinder
+  `0x00D788E0` not read). `+0x38C` is zeroed by every collision's init `0x00D7C050` and set
+  only by projectile hit volumes (`0x00ACB020` and the bullet kinds' setups, `0x00A99280`):
+  `0x00A9F960` never sets it, so `AttackTrack` volumes (Raiden's, the enemies') do not
+  sweep. The writer of `+0x560` was not found.
 * **Slash-record feed** (`Shape` 3, `0x00BBE290`): outside Blade Mode (`vtable +0x32C`),
   and with the manager mode `+0x58` 4 / 8 only for record type 1 or `+0x3B9C`, every open
   attack record gets `+0x94` = 1, the entry's world frame `+0xA0`, `Size.x` / `Size.y`
@@ -88,9 +98,41 @@ evade). `PartsNo` is the bone the volume follows: 1792 is Raiden's blade helper
 * **Defence capsules** (`DefenseCol`, Raiden's init `0x00C02660`, on bone 0, no offset,
   axis bone 0's Y): set 1 "SignsAnd…" 1.1 m / r 0.7 (off; `+0x2C0C`), set 3 "MISSILE_…"
   1.9 m / r 0.9 (off; the slash deflect window's, `+0x2C08`), set 0 "Body…" 1.3 m / r 0.3
-  (on). `attack_collision::DEFENSE`; the rifle rounds test set 3 while the window is open.
-  Not ported: the body (set 0) as Raiden's hurtbox (the port keeps the 1.8 / 0.35 m
-  character capsule), set 1's user.
+  (on). Groups (`0x00D7DEA0` first argument) `0x10` / 3 / 1. `attack_collision::DEFENSE`;
+  the rifle rounds test set 3 while the window is open. Set 1 is the free-run deflect's:
+  `0x00BC4200` switches it on while `vtable +0x330` holds (`0x00A93910` / `0x00A938C0`,
+  also `0x00B7E310`) and reads its records with `0x00ABAEC0(.., 1)`. **The body (set 0) is
+  Raiden's hurtbox**: the damage handler `0x00C04430` collects the set-0 records
+  (`0x00AC2080(0)` → `0x00A936D0` over the `DefenseCol` list `+0x7A8`);
+  `attack_collision::body_hurtbox` (on bone 0; the character capsule only before he has a
+  pose), used for enemy attack volumes (`combat`) and shots (`enemy::gun`). Gekko wire and
+  RAY's laser shot still test the character capsule.
+* **Collision manager** (`0x00D7DC80`, vtable `0x016C1354`): attack collisions sit in list
+  `+8` (added by `vtable +8`: `0x00A9F960`, `0x00A8C370` into the owner's `+0x7A4`), defence
+  collisions in list `+0x10` (`vtable +0xC`, `0x00A93A00` "DefenseCol" into `+0x7A8`). Per
+  pair: the attack's query (`vtable +0x10`, `detectionForPenetration`, plus the sweep) and the
+  `+0x384` gate (`attack_collision::pair_gate`), then the player-side owner test, the group
+  mask (`DAT_01DC52E0`), different owners (`+0x370`), the shape test (`vtable +0xC`
+  `0x00D7AD60`): the defence collision gets a record of the attack (`0x00D79F30`: its
+  `+0x354` / `+0x358` kind words, key `+0x374`, owner `+0x3F0`, the contact) and the attack
+  one of the defence (`0x00D79B40`), and the owner pair goes on the attack's list `+0x438`
+  (`0x00D79900`). `+0x384` bit 0 (either side; `0x00A9F960` sets it for records with `+0x90`
+  `0x4000000`): no "already hit this owner" stop, record word `+0xC` 0 (its reader not
+  found); bit 1 (defence side): stops only when this collision already holds the attack, and
+  the owner list does not stop it. Sets 1 / 3 have both: they see an attack every frame even
+  after it struck the body.
+* **Shots touched by an attack** (`0x00ADD6D0`, vtable `+0x308` of the `BehaviorBulletBase`
+  family, the 7 vtables that also have `+0x1A4` = `0x00AD1CE0`): clears and refills its list
+  from its set-0 `DefenseCol`s (`0x00AC2080(0)`); nothing while `+0xF24` is 0 or the player is
+  in a Blade Mode slow mode (`0x00B8C050`); else the first record of a kind other than
+  0 / 1 / 2 / `0x1B0` / `0x147` (second argument: also without `+0x8C` `0x40000000` and with
+  `+0x94` 0) → (first argument) warp to the record's `+0x100`, its `+0x198(attacker, record,
+  1)` (the word to its `+0x19C` and the attacker's `+0x1A4`), `0x00C76F00`, `vtable +0x318`.
+  The rocket (`0x00AD7100`) asks with (1, 0) every frame and ends on a hit (`0x00ACC0A0`).
+  `attack_collision::touched_by_attack`. Not wired: the rocket's setup `0x00ACB5C0` makes only
+  its hit capsule (`0x00ACB020`: length 0.3, r 0.05, sweeping, an attack collision) and no
+  `DefenseCol`, and the pool rounds are no objects, so no R-00 shot is touched this way
+  (`0x00ADFEE0`'s kind has a 0.8 / 0.3 set-0 one).
 * `0x00BBDC50` (from the damage handler `0x00C04430` while invincible or in a `Flag0`
   bit-6 motion, `DAT_01BEA094` bit 0x20 clear): a hit record with `+0x8C` bit 2 kills
   Raiden anyway (life 0, death `0xDA`; with the tower's `+0x3EE0`, action `0x3C`, not
@@ -102,7 +144,7 @@ are forgotten when the motion changes. A soldier's windows are cleared with each
 
 **Hit bodies**: a soldier's `em0142_col.hkx` has one convex hull per bone
 (`em0142_COL._<bone>`). We keep its bounds in the bone's frame and test it posed by the
-skeleton. Raiden is his character capsule (1.8 / 0.35 m).
+skeleton. Raiden is his body `DefenseCol` (set 0, 1.3 m / r 0.3 on bone 0).
 
 ## Damage *(exe data)*
 

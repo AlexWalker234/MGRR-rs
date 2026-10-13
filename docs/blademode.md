@@ -132,10 +132,27 @@ Inside it:
   2: `0xEF`; 3: `0x5F` on the camera manager's object) and follows the placement; ten frames
   without a refresh stop it. `0x005CA330` scales its effects' size (2 at the Zangeki jump's
   set-up `0x00BCF000`, 0.65 at its enter `0x00BCDBC0`, 1 at its end `0x00BF9C40` and at
-  Intercept's exit), not a camera time. Not ported: the EST pack is not found (`et0006`
-  has no `.eff`; `core` 240 / 249 are matching twins, 241 six models: untested lead), and
-  the placement maths of `0x005CA350` is not translated. Details: `docs/re/functions.md`
-  (`0x00BB4C70` section).
+  Intercept's exit), not a camera time. **Ported** (2026-10-13, `player::et0006`,
+  wired in `player_tick` / `player::fx::et0006_ops`): the pack is **core** — `0x005CA350`
+  starts modes 0..2 through `0x00A8C930` with pack argument 0, which the manager names
+  `CORE` (`0x00F4A7A0`; `0x00E00260` maps `0x7C0000` to 0), so the ESTs are core 240 /
+  249 / 241 / 239; mode 3 is EST `0x5F` of the player's own pack on the player. The
+  effects are parented to `Et0006` (request `0x004039A0` + `0x00E020F0(+0x4F0)`, no
+  offset, scale `+0x8DC` = 1). Placement (step 2): P = the frame's position + (1.35 +
+  `+0x8E4`) × the player's up (no player object: x / z + the offset, y = the offset's y);
+  Q1 = rotation about the frame's x by pitch `+0x8C0` + `+0x8F0`; the look point P + 3 ×
+  Q1·z; the up Q1·y rolled about the look direction by `+0x8C8`; the pose is the look-at
+  `0x00DB6410` (z = look, x = up × z, y = z × x), also copied to `DAT_01D618E0`
+  (`DAT_01D61920` = 10). The refresh `0x00BBB050` gives the frame = Raiden's world
+  matrix, pitch = the aim pitch `+0x374`, roll = wrap(rad(`+0x3F8` + 90)), on, countdown
+  10, mode 1 without a slow mode. Modes: init 1; the Zangeki enter `0x00BE5120` (first
+  entry, slow mode) 0; `0x005CA1A0(2)` (the slashes' calls) is refused. Stop: countdown
+  0 or off → step 3 → `0x00EAA6E0(1, 0)` the next update (the same update in phase
+  0xD00, `0x00D467A0`). Not ported: the stroke `ZangekiCut` branch (`DAT_01D618D4` with
+  `+0x568`: P moved along the up by −(`DAT_01D618B4` + `DAT_01D618B8`), values of the
+  slash set-up `0x00BB9F50`, not traced), the `0xF9` choice by the costume word
+  `DAT_01BEA024` (not modelled; R-00's phase 0xA00 gives `0xF0`), the effects' time scale
+  (world rate taken). Details: `docs/re/functions.md` (`0x00BB4C70` section).
 * Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
   woken by `0x00C5BC40(obj, 1)`) find nothing in R-00: no `ba0086` / `ba0087` / `ba0089`
   is placed in any `sta` room (checked with `mgrr-tool room` over ra00..ra45), so it is
@@ -174,18 +191,28 @@ Inside it:
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
 * R-00's event QTEs (checked 2026-10-12): 8 (the free-run Zangeki jump on `Et000d`,
-  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm). Still
-  missing of 0x24's execute `0x00BFDBD0`: the per-frame aim `0x00BCF3E0(1, 1, 30, 30)`
-  (stick-driven yaw / pitch `+0x64` / `+0x60` by `0x00DA7570` / `0x00DA7500` × 2e-5, each
-  clamped to ±30° — 30 means the context's `+0x108` / `+0x104` —, then Raiden placed
-  around the target's bone 0 at 1.5 m and turned to it through `vtable +0x6C` / `+0x88`;
-  x87-heavy, needs the tracer), `0x00E36AC0(0, 0)`, `vtable +0x220(2.0)`, the cut check
-  `0x00BE6620(…, 100)`, the chance camera `0x00BBB050` while `+0x2F4` is 0, the
-  `+0x38C` / `+0x390` handles' `0x005EDC60(5.0)`; and on the end the camera
-  (`0x008E6D00`, `0x008E5C50(6)`, `0x008E0B70(1)`), `0x00DA8810(0)`, `0x00DB3E80`,
-  `Et000d +0x8D0` = 0, `0x00DA0D70`. Its set-up `0x00BB4A90`: the camera mode `0x1F`
-  (`0x008E5C50`) and, in the prologue with `0x009C4BF0` < 3, the prompt globals
-  `DAT_01D61384` = 0x10. **Intercept** (0x3E) is unreachable in R-00 (no flag-0x10
+  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm).
+  0x24's execute `0x00BFDBD0` per frame (2026-10-13, `controller/event_arm.rs`): the aim
+  `0x00BCF3E0(1, 1, 30, 30)` (`player::event_aim`, x87 traced): `+0x60` / `+0x64` −= the
+  aim stick's x / y × 2e-5 (× the camera sensitivity factors `0x00DA7570` / `0x00DA7500`,
+  1 at 5), `+0x64` within ± the context's `+0x108`, `+0x60` within ± `+0x104` (30° each,
+  from `0x00B89C20`), 0 → 1e-4; then **Raiden** is placed from the target's bone 0 —
+  `Et000d`, put at Raiden's position and yaw by `0x00B7DBE0`, its `9051` keeps bone 0 at
+  its origin: he swings by `+0x64` about the bone's side axis on a 1.5 m radius around a
+  point 1.5 m above the start, his up toward that point, his facing the bone's forward
+  turned by `+0x60` about his up (`vtable +0x6C` / `+0x88`). Also `vtable +0x220(2.0)`
+  (2 frames of invincibility), the aim pitch 0 (`0x00B8BB40(0)`); the drain, the
+  Zandatsu check `0x00BE6620(…, 100)` and the 5 m reach (`0x005EDC60(5.0)` on `+0x38C` /
+  `+0x390`) were already Blade Mode's. On the end Raiden takes `Et000d`'s rotation (0,
+  yaw, 0) at his position (`vtable +0x7C`), the camera blend 0 / shake off
+  (`0x00DA8810(0)`, `0x00DB3E80`), `Et0006 +0x8D0` = 0 and the R3 reset (`0x00DA0D70`);
+  `Et0006` follows him every frame (`0x00BBB050`, Blade Mode's). The
+  "camera" calls of the end and the set-up are the **character proxy's**: on
+  (`0x008E6D00`), layer 6 (`0x008E5C50(6)`), `+0x1C0` = 1 (`0x008E0B70(1)`); the set-up
+  `0x00BB4A90` clears it (`0x008E3C10`), sub-layer 0x1F, `+0x1C0` = 0 — the port's
+  `pinned`. Not ported: `0x00E36AC0(0, 0)`, `_DAT_01BEA9A0`, the context's `+0x378`
+  / `+0x500` / `+0x32C`, and the set-up's prologue prompt globals (`0x009C4BF0` < 3:
+  `DAT_01D61384` = 0x10). **Intercept** (0x3E) is unreachable in R-00 (no flag-0x10
   lock-on parts).
 * Not yet: Intercept, EventQte's other events, the
   slots' other events, the spine aim along the cut pitch (`0x00BBC8F0`; not effect objects, see `docs/re/camera_raiden.md` §1).
@@ -397,9 +424,14 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   `0xF2..0x107`; in the air `0xFC..0x107` → `0x126..0x131`) plays at weight
   distance / 900 (at most 1) and the set at the rest; an angle in no window plays the set
   alone. The ground flag is the caller's (`0x00BE5C40`: context `+0xE4`, `0x00BBC850`,
-  `0x00BBB570`, `+0x188`); Rust uses the held pose's air test. DEVIATION: the set's root
-  motion is not mixed in (the sector motion's or the heaviest unit's is used); event kind
-  0x13's half speed and `0x00E25500(1/30)` are not ported.
+  `0x00BBB570`, `+0x188`): ground with `+0xE4` (only events 6 / 12 / 18 / 29 set it in
+  `0x00BCDBC0`), else unless `0x00BBC850` (kind `+0x40C8` 9 / 0xC / 0xD / 0xF, handle
+  `+0x404`, not standing, or `+0xE0`, which of R-00's events only 0x16 sets); the
+  `+0x188` test is moot. The `+0x404` handle is taken as the Zangeki jump's `Et000d`
+  (*inferred*). Root motion (2026-10-13, `motion::slash_root`): the blend nodes'
+  `0x00E2ED00` / `0x00E2EB40` average their children's root results by weight
+  (normalised by the sum), so the slash's root is (w_sector·d_sector + Σ wᵢ·dᵢ) / Σ w;
+  event kind 0x13's half speed and `0x00E25500(1/30)` are not ported.
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
   frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
   in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).
@@ -435,11 +467,11 @@ camera.
   is toned; the parry and Zandatsu slows tone the screen in both. No per-costume Blade
   Mode layout or effect exists (the Blade Mode enter effect, EST 0 or 2 by
   `FUN_00BD9220`, depends on the slow mode; the prologue UI variants are only item /
-  radar / enemy target / weapon info). The tone itself *(inferred)*: the GAD filter
-  pass (`filter00`, colour 0.66 / 0.84 / 1.0 and saturation −0.5 eased over 20 frames,
-  `PlayerStatus.slowed`), and a thin glowing line along the cut through the aim point
+  radar / enemy target / weapon info). The port's own blue `filter00` tone
+  (*inferred*) was removed 2026-10-13 (owner report; no exe source): the look is the
+  core 000 / 002 effect only. A thin glowing line along the cut through the aim point
   stands in for the exe's blade-plane disc effect. So Blade Mode **with energy** (fuel-cell
-  rules, energy left: `0x0085C0E0` → 1) is slowed, toned and plays the slow's sounds;
+  rules, energy left: `0x0085C0E0` → 1) is slowed and plays the slow's sounds;
   **without energy** (an empty bar, or the prologue, which has no energy system) it runs
   in real time with the stage's colours. Neither shows the 斬 kanji (`hud0001`): only a
   chance slow does (`docs/combat.md` "Battle HUD").
@@ -934,7 +966,7 @@ cargo run --release -p mgrr-game --example player_sim -- crates/mgrr-game/exampl
 | Cut face UVs | cut-surface views per cap mesh (`0x0097C5A0` / `0x0097CAD0`) | the same per group; untagged meshes: the first cap mesh's views, box atlas *(inferred)* when the cut data has no views |
 | Separation / anchoring | the push `0x005E1870`; anchoring not traced | objects: the exe's push; enemies' pieces 0.9 m/s + 0.6 m/s swing; tall objects keep their base *(inferred)* |
 | Cutter reach | the request's sphere (3 / 5 m) per cut box, after the `Pl001c` sweep touched the body | the sphere per cut box for every box (the sweep's touch test not reproduced) |
-| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`), blue tone through `filter00` in Blade Mode and slows (footage), glowing cut line *(inferred)* |
+| Screen effect | core EST 000 / 002 on Zangeki enter (`0x00BD9220`), blade-plane disc (`et0006` dummy, `zangekiEffectDiskDummy`) not traced | core 000 / 002 drawn (`docs/screen.md`; no extra tone since 2026-10-13), glowing cut line *(inferred)* |
 | Time scale | per-group scales for every object, effect and sound | Raiden's motion and the piece world only |
 | Free cut | `ZangekiCut` stick handling not traced | flick ≥ 600 cuts along the flick, re-armed under 200 *(inferred)* |
 | Hit sound | collision surface material (`SeCollision*.bin`) | by the object's break sound *(inferred)* |
