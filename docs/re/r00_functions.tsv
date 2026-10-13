@@ -7718,9 +7718,9 @@
 0x00E03940	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E03960	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E03970	documented	Engine: effect requests / speed channels (functions.md motion pass)
-0x00E03A70	documented	Engine: effect requests / speed channels (functions.md motion pass)
-0x00E03A90	documented	Engine: effect requests / speed channels (functions.md motion pass)
-0x00E03BD0	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E03A70	documented	Raiden
+0x00E03A90	documented	Raiden
+0x00E03BD0	documented	Raiden
 0x00E03D00	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E03D10	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E03D20	documented	Engine: effect requests / speed channels (functions.md motion pass)
@@ -7818,6 +7818,7 @@
 0x00E08640	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E086A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E08740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E087F0	documented	Raiden
 0x00E14350	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E144A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E14500	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)

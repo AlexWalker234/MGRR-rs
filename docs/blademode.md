@@ -206,6 +206,23 @@ The player owns one slow (`Pl0000 + 0x341C..0x3458`, `blade/slow.rs`):
   timer out the rates snap back to 1 (ease 0.1).
 * `Pl0000_endSlow` `0x00B7AA80` stops it at once (Blade Mode exit).
 
+**How the groups reach objects** *(exe, traced 2026-10-12)*: `TimeManager` (`DAT_01DD9160`)
+refreshes its four channels each frame (`0x00E087F0`): channel `n`'s result is
+`scale[n]` × the previous channel's running product × a spare factor, so the products are
+cumulative: channel 0 = world rate `w`, channel 1 = `w · (p/w)` = the player's `p`, channel 2 =
+`p · (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
+object (`0x00E03BD0`) = its factors × its channel's result, and each model / effect owner
+holds one through a time group id (`0x00A4B150` binds the global handles: `DAT_01BE939C` and
+`DAT_01BE9458` channel 0, `DAT_01BE9448` channel 1, `DAT_01BE944C` channel 2,
+`DAT_01BE9450` / `DAT_01BE9454` channel 3; enemies and `BehaviorEmBase` use 2, bullets and
+`BehaviorAppBase` 3, Raiden 1). So the world rate for everything but Raiden and `p` for his own
+objects — what `TimeScale { world, player }` carries. Readers of the channel-0 result
+(`0x00E03A90(0)`, ~45 callers: item drops, timers `0x005E2FE0` / `0x0085A0C0`, draw
+updates) all take `w`. **Not carried over yet**: the camera's smoothing reads the default
+handle's speed through a power (`0x00DAAEB0`, `0x00DC52A0`, `0x00FDC1F0` with the double 0.1
+at `0x0163E130`; angular pitch / yaw velocity easing) — the port's `follow_cam` ignores the
+slow; those two camera states are not translated.
+
 Blade Mode's use of it:
 
 1. **Entry** (`0x00BF1210`) picks the mode from the running slow and
