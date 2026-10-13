@@ -267,7 +267,8 @@ impl D3dMaterial {
     /// Writes the stage lighting / fog into the approximation registers.
     pub fn set_lighting(&mut self, l: &Lighting) {
         let v4 = |v: Vec3, w: f32| Vec4::new(v.x, v.y, v.z, w);
-        let fog_on = super::exe_fog() && l.fog_far > l.fog_near && l.fog_max > 0.0;
+        let fog_on = l.fog_far > l.fog_near && l.fog_max > 0.0;
+        let (fog_near, fog_far) = super::fog_range(l.fog_near, l.fog_far);
         self.ps[approx::KEY_DIR] = v4(l.key_dir, 0.0);
         self.ps[approx::KEY_COLOR] = v4(l.key_color, 0.0);
         self.ps[approx::FILL_DIR] = v4(l.fill_dir, 0.0);
@@ -275,7 +276,7 @@ impl D3dMaterial {
         self.ps[approx::AMBIENT_SKY] = v4(l.ambient_sky, 0.0);
         self.ps[approx::AMBIENT_GROUND] = v4(l.ambient_ground, 0.0);
         self.ps[approx::FOG_COLOR] = v4(l.fog_color, if fog_on { 1.0 } else { 0.0 });
-        self.ps[approx::FOG_PARAMS] = Vec4::new(l.fog_near, l.fog_far.max(l.fog_near + 1e-3), l.fog_max, 0.0);
+        self.ps[approx::FOG_PARAMS] = Vec4::new(fog_near, fog_far.max(fog_near + 1e-3), l.fog_max, 0.0);
         self.ps[approx::BG_TOP] = v4(l.bg_top, 0.0);
         self.ps[approx::BG_BOTTOM] = v4(l.bg_bottom, 0.0);
     }

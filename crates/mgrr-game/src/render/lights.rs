@@ -370,11 +370,12 @@ fn write_buffer(
         let fb = to.filter.as_ref().map_or(fa, |f| f.hdr_range);
         hdr = lerp(fa, fb);
         for k in 0..16u32 {
-            let (col, near, far) = if k < 14 && super::exe_fog() {
+            let (col, near, far) = if k < 14 {
                 let get = |w: &GadWork| w.fog.get(k as usize).map_or((Vec4::ZERO, 1.0e6, 1.0e6), |f| (f.color, f.near, f.far));
                 let (ca, na, xa) = get(from);
                 let (cb, nb, xb) = get(to);
-                (ca.lerp(cb, t), lerp(na, nb), lerp(xa, xb))
+                let (n, x) = super::fog_range(lerp(na, nb), lerp(xa, xb));
+                (ca.lerp(cb, t), n, x)
             } else {
                 (Vec4::ONE, 1.0e6, 1.0e6)
             };

@@ -47,12 +47,24 @@ const BACKGROUND_SHADER: Handle<Shader> = bevy::asset::uuid_handle!("5f6c2a1e-6b
 /// Inserts a built-in shader under a fixed handle (no async asset load, so
 /// pipelines can be created on the first frames).
 /// DEVIATION: owner request (2026-10-13) - the stage distance fog hid too
-/// much of most areas, so every fog path (fog table, `fogNear` / `fogFar`,
-/// the approximation shader) gets the exe's own "no fog" entry (near = far
-/// = 1e6) unless `MGRR_EXE_FOG=1` restores the GAD values.
+/// much of most areas, so unless `MGRR_EXE_FOG=1` restores the GAD values
+/// every fog path (fog table, `fogNear` / `fogFar`, the approximation shader)
+/// only keeps the background part of the fog: see [`fog_range`].
 pub fn exe_fog() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("MGRR_EXE_FOG").is_ok_and(|v| v == "1"))
+}
+
+/// DEVIATION: owner request (2026-10-13, "keep background fog") - a GAD fog
+/// ramp `near..far` starts at 60% of `far` and no closer than 30 m, so the
+/// distant haze stays and the play area is clear. Unused entries (the exe's
+/// near = far = 1e6) pass through.
+pub fn fog_range(near: f32, far: f32) -> (f32, f32) {
+    if exe_fog() || far <= near {
+        return (near, far);
+    }
+    let n = near.max(far * 0.6).max(30.0);
+    (n, far.max(n + 10.0))
 }
 
 pub fn insert_shader(app: &mut App, handle: &Handle<Shader>, shader: Shader) {

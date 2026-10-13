@@ -1001,7 +1001,9 @@ its unit the one with its index (`0x00943E80` → `0x00944300`). **R-00's soldie
   Without parameters (`0x0093ED00`): outside Blade Mode the pieces are deleted after 60
   frames (the exe also wants the enemy's own handle in the slot, *inferred* present).
 * The explosion (`0x005D9490`) is an attribute request, call 0x400 (above), then the class's notice
-  `0x00C206D0` vfunc +8, hidden; the sound `em0010_se_dmg_spark_explosion` for every class and the Rapier
+  `0x00C206D0` vfunc +8, hidden; neither posts a sound, and the call-0x400 effects (core EST 129,
+  em0100 EST 11, bm0301 EST 1) carry no esp25 sound part, so a piece explodes silently (the old
+  per-piece `em0010_se_dmg_spark_explosion` stacked one sound per piece in one frame). The Rapier
   masses (density 400) are *inferred*. A piece of a
   piece keeps its owner. The cut stage objects' own explosions (`CutModel::explosion`,
   `blade::Explosions`) stay *inferred* (unit 0's timing).

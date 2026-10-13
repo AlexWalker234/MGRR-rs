@@ -46,7 +46,7 @@
 use super::pieces::Piece;
 use super::physics::PiecePhysics;
 use super::TimeScale;
-use crate::game::{GameClock, GameVfs};
+use crate::game::GameVfs;
 use crate::player::PlayerStatus;
 use bevy::prelude::*;
 use mgrr_formats::bxm::Bxm;
@@ -65,10 +65,8 @@ pub const SLOTS: usize = 12;
 pub const LIGHT_LIFE: f32 = 5.0;
 /// Frames before a slot without parameters deletes its pieces (`0x0093ED00`).
 pub const NO_PARAM_FRAMES: f32 = 60.0;
-/// The burst drawn for an explosion (DEVIATION, see the module docs).
 /// The call id of a piece's explosion request (`0x005D9490`: `+0x2C`).
 pub const EXPLOSION_CALL: u32 = 0x400;
-pub const EXPLOSION_SE: &str = "em0010_se_dmg_spark_explosion";
 
 /// One `DebrisExplodeParameter` unit.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -350,9 +348,6 @@ pub fn debris_tick(
     time: Res<TimeScale>,
     mut physics: Option<ResMut<PiecePhysics>>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
-    mut sounds: ResMut<crate::audio::SoundQueue>,
-    audio: Option<Res<crate::audio::GameAudio>>,
-    clock: Res<GameClock>,
     mut was_blade: Local<bool>,
 ) {
     for (e, h) in &added {
@@ -383,10 +378,6 @@ pub fn debris_tick(
                     if let (Some(fx), Ok(h)) = (fx.as_mut(), handles.get(e)) {
                         fx.attr_effect(EXPLOSION_CALL, None, &h.class, Mat4::from_translation(centre));
                     }
-                    if let Some(a) = audio.as_ref() {
-                        a.lock().set_position(super::BREAK_OBJECT, centre);
-                    }
-                    sounds.post(EXPLOSION_SE, super::BREAK_OBJECT, clock.seconds());
                 }
                 if let Some(ph) = physics.as_mut() {
                     ph.remove_piece(p.body);

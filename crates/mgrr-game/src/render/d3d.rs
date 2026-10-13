@@ -660,7 +660,10 @@ pub fn fill_constants(mat: &mut D3dMaterial, t: &Translated, params: &[f32], sce
         ambient = lms.extend(ambient.w);
         mat.ps[40] = (Vec3::ONE - lms).extend(mat.ps[40].w);
     }
-    let (fog_color, fog_near, fog_far) = fog0.filter(|_| super::exe_fog()).map_or((Vec3::splat(0.5), 1.0e6, 1.0e6 + 1.0), |f| (f.color.truncate(), f.near, f.far));
+    let (fog_color, fog_near, fog_far) = fog0.map_or((Vec3::splat(0.5), 1.0e6, 1.0e6 + 1.0), |f| {
+        let (n, x) = super::fog_range(f.near, f.far);
+        (f.color.truncate(), n, x)
+    });
     // fogParam: fog factor = saturate((z_view + y) * x), 1 at near, 0 at far
     // (view space looks down -z: z_view = -distance).
     let fog_param = Vec4::new(1.0 / (fog_far - fog_near).max(1e-3), fog_far, 0.0, 0.0);
