@@ -1,5 +1,8 @@
 use super::*;
 
+/// The hit record's instant-death flag (`+0x8C` bit 2, `0x00BBDC50`).
+pub const INSTANT_DEATH_F8C: u32 = 4;
+
 impl Controller {
     /// An enemy attack reached Raiden (`Pl0000` hit check `0x00BE9840`):
     /// parried in the stance's window, else damage and a hit reaction.
@@ -10,6 +13,11 @@ impl Controller {
         let mut sounds = Vec::new();
         // Dead (`0xDA` playing): nothing more lands (*inferred*).
         if matches!(self.act, Act::Zandatsu | Act::Parry { .. }) || self.act.scripted() || self.invincible > 0.0 || self.hp <= 0 {
+            if self.instant_death(spec.f8c) {
+                self.leave_blade(&mut sounds);
+                self.start_reaction(0xDA, self.yaw);
+                return (HitResult::Damaged, sounds);
+            }
             return (HitResult::Ignored, sounds);
         }
         let to = Vec3::new(from.x - self.body.pos.x, 0.0, from.z - self.body.pos.z);
@@ -180,6 +188,27 @@ impl Controller {
                 self.play_id_fade(dmg::DEATH, 2.0);
             }
         }
+    }
+
+    /// The damage handler's invincible branch (`0x00C04430`: invincible
+    /// `0x00A8EF10` or the motion's `Flag0` bit 6, and `DAT_01BEA094` bit
+    /// 0x20 clear) checks the frame's hit records for the instant-death flag
+    /// (`+0x8C` bit 2): unless already dead (`+0x4E4`) life goes to 0 and
+    /// the death `0xDA` starts. With `+0x3EE0` (set by the tower's action
+    /// `0xF9` `0x00B7FC20`, cleared by action `0x3D`'s enter) the exe plays
+    /// action `0x3C` instead: not identified, so the tower acts take no
+    /// instant death here (*not ported*). No R-00 enemy attack known to the
+    /// port sets the flag (`enemy::hits` writes `+0x8C` = 0).
+    /// Original: 0x00BBDC50 (Pl0010_instantDeathHits)
+    pub(super) fn instant_death(&mut self, f8c: u32) -> bool {
+        let invincible = self.invincible > 0.0 || self.player.flags().0 & (1 << 6) != 0;
+        let tower = matches!(self.act, Act::TowerRun | Act::TowerBrake | Act::TowerJump);
+        if f8c & INSTANT_DEATH_F8C == 0 || !invincible || self.hp <= 0 || tower {
+            return false;
+        }
+        self.hp = 0;
+        self.life = 0.0;
+        true
     }
 
     /// The duel's repel `0xF3` (`0x0041B990`): Sam's blow within the

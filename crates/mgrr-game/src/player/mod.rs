@@ -16,6 +16,7 @@
 //! drawn and in the sheath (`pl0103` bone `0x700`) otherwise. See
 //! `docs/player.md`.
 
+pub mod attack_collision;
 pub mod blade;
 pub mod combo;
 pub mod controller;

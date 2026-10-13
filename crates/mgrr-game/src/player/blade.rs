@@ -1079,9 +1079,33 @@ pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 
     Mat4::from_rotation_translation(rot, origin)
 }
 
+/// The cutter's cut matrix during a slash, rebuilt every frame of the
+/// slash states (Yoko `0x00BE6000`, Tate `0x00BE5640`, Cut `0x00BE18E0`
+/// call it last) and sent to the cutter `Pl001c` (`0x005EE3D0`: its
+/// `+0x880`, read by the cut request its sweep writes): Raiden's root
+/// frame turned about X by the aim pitch `+0x374` plus `+0x3B0` and about Z
+/// by the angle the slash's set-up (`0x00BB9F50`) stored on the cutter
+/// (`+0x8D8`), its origin 1.35 m + `+0x3A4` up Raiden's up axis.
+/// `+0x3A4` / `+0x3B0` are non-zero only in the event QTE set-up `0x1D`
+/// (`0x00BB4D80`: 1.0 and −5°), not R-00's, so they are left out. Unlike
+/// the set-up's and the plane effect's frame ([`plane_frame`]) there is no
+/// shift by the line's middle, and the first execute overwrites the
+/// set-up's matrix, so the cut is made in this frame.
+/// The exe's roll is the line angle itself (`0x00BB9F50`); `roll` here is
+/// the line angle + π as in [`plane_frame`]: the same plane with the normal
+/// reversed, kept so the pieces' push sides stay as before.
+/// Original: 0x00BBC390 (Zangeki_updateCutterMatrix)
+pub fn cutter_frame(pos: Vec3, yaw: f32, roll: f32, pitch: f32) -> Mat4 {
+    let raiden = Quat::from_rotation_y(yaw);
+    let origin = pos + raiden * Vec3::Y * PLANE_HEIGHT;
+    let pitch = pitch.clamp(-PITCH_LIMIT, PITCH_LIMIT);
+    let rot = raiden * Quat::from_rotation_x(pitch) * Quat::from_rotation_z(roll);
+    Mat4::from_rotation_translation(rot, origin)
+}
+
 /// The world cut of `angle` for Raiden at `pos` / `yaw` with the aim
-/// `pitch`: the plane of `0x00BD43F0` (the cut's plane effect, request
-/// kind 5 at ×2) with Zangeki enter's request radius
+/// `pitch`: the cutter's frame ([`cutter_frame`], the line's angle as in
+/// `0x00BD43F0`) with Zangeki enter's request radius
 /// (`CUTTER_REACH`, `0x00BF1210`).
 pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> CutCommand {
     let (p0, p1) = screen_line(angle, swap);
@@ -1094,7 +1118,8 @@ pub fn cut_command(pos: Vec3, yaw: f32, angle: f32, swap: bool, pitch: f32) -> C
 /// event QTE `0x00BFDBD0`; `ZangekiIntercept` `0x00BCFC90` 5 m, then 0.9 ×
 /// the distance to `0x20020`, not ported).
 pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32, reach: f32) -> CutCommand {
-    let m = plane_frame(pos, yaw, p0, p1, pitch);
+    let (a, b) = clipped_line(p0, p1);
+    let m = cutter_frame(pos, yaw, line_angle(a, b) + std::f32::consts::PI, pitch);
     let origin = m.w_axis.truncate();
     let normal = m.y_axis.truncate().normalize();
     let swing = m.x_axis.truncate().normalize();
@@ -1216,6 +1241,21 @@ mod tests {
         // And is clamped to ±84°.
         let q = cut_command(pos, 0.0, 90.0, false, 3.0);
         assert!((q.plane.normal.y.abs() - PITCH_LIMIT.cos()).abs() < 1e-4);
+    }
+
+    #[test]
+    fn cutter_frame_has_no_centre_shift() {
+        let pos = Vec3::new(1.0, 0.0, 2.0);
+        // A line passing near the screen centre but not through it: the
+        // effect's frame moves by its middle / 900, the cutter's does not.
+        let line = (Vec2::new(-1000.0, 150.0), Vec2::new(1000.0, 150.0));
+        let effect = plane_frame(pos, 0.4, line.0, line.1, 0.2);
+        let cut = cut_command_line(pos, 0.4, line, 0.2, 3.0);
+        let raised = pos + Vec3::Y * PLANE_HEIGHT;
+        assert!((cut.origin - raised).length() < 1e-4, "{:?}", cut.origin);
+        assert!((effect.w_axis.truncate() - raised).length() > 0.1);
+        // Same orientation as the effect's frame.
+        assert!(cut.plane.normal.dot(effect.y_axis.truncate()) > 0.9999);
     }
 
     #[test]

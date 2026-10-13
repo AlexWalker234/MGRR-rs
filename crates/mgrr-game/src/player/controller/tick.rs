@@ -1367,6 +1367,9 @@ impl Controller {
                     }
                     out.sounds.push((0.0, "core_se_btl_char_datsu_out".into()));
                     out.sounds.push((0.0, "bgm_Datsu_Exit".into()));
+                    // The Datsu states' exits (`0x00BCD390` / `0x00BCD870`)
+                    // level Raiden: rotation (0, yaw, 0) (`0x00BBC960`).
+                    self.level_rotation();
                     self.enter(Act::Idle, pad, cam_yaw);
                 }
             }

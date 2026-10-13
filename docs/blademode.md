@@ -214,15 +214,15 @@ The player owns one slow (`Pl0000 + 0x341C..0x3458`, `blade/slow.rs`):
 
 **How the groups reach objects** *(exe, traced 2026-10-12)*: `TimeManager` (`DAT_01DD9160`)
 refreshes its four channels each frame (`0x00E087F0`): channel `n`'s result is
-`scale[n]` � the previous channel's running product � a spare factor, so the products are
-cumulative: channel 0 = world rate `w`, channel 1 = `w � (p/w)` = the player's `p`, channel 2 =
-`p � (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
-object (`0x00E03BD0`) = its factors � its channel's result, and each model / effect owner
+`scale[n]` × the previous channel's running product × a spare factor, so the products are
+cumulative: channel 0 = world rate `w`, channel 1 = `w · (p/w)` = the player's `p`, channel 2 =
+`p · (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
+object (`0x00E03BD0`) = its factors × its channel's result, and each model / effect owner
 holds one through a time group id (`0x00A4B150` binds the global handles: `DAT_01BE939C` and
 `DAT_01BE9458` channel 0, `DAT_01BE9448` channel 1, `DAT_01BE944C` channel 2,
 `DAT_01BE9450` / `DAT_01BE9454` channel 3; enemies and `BehaviorEmBase` use 2, bullets and
 `BehaviorAppBase` 3, Raiden 1). So the world rate for everything but Raiden and `p` for his own
-objects � what `TimeScale { world, player }` carries. Readers of the channel-0 result
+objects — what `TimeScale { world, player }` carries. Readers of the channel-0 result
 (`0x00E03A90(0)`, ~45 callers: item drops, timers `0x005E2FE0` / `0x0085A0C0`, draw
 updates) all take `w`. The camera: `0x00DAAEB0` / `0x00DC52A0` do ease two fields by `pow(0.1, w)` (`0x00FDC1F0` with the double 0.1 at `0x0163E130`), but **both are dead code** (traced 2026-10-12: no call, jump or pointer to either anywhere in the image), so the live
 camera has no speed-dependent smoothing and the port's frame-based `follow_cam` matches it
@@ -303,8 +303,28 @@ Blade Mode slow** (except during chance slows).
 * Not ported (not reached in R-00 or not traced): the Zandatsu branch of the slashes
   (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), the `Et000d` lock target's
   `0x005CA1A0(2)` / `+0x8D0`, the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
-  `+0x300` input-idle flag, `+0x40BC`, `0x00B8C400` (after a slash: within 5 m of three
-  objects, notice 0xB), the plane effect `0x00BD5700` with `+0x520`, `+0x500`.
+  `+0x300` input-idle flag, `+0x40BC`, `+0x500`.
+* `0x00B8C400` (Ready / Idle / Hold executes, once per Blade Mode entry: `+0xBFC` is set
+  by the entry `0x00B7E090`): for each of the classes `0xD0800` / `0xD0801` / `0xD0802`
+  (`sd0800`..`sd0802`), the nearest one within 5 m whose direction from Raiden has a dot
+  ≥ 0.3 with his forward sends the enemy manager (`0x00C209F0`) `vtable +0x14(0xB)`. No
+  `sd` object is placed in any R-00 room (`mgrr-tool room` over ra00..ra45) and the ids
+  appear nowhere else in the code: not reached in R-00, not ported.
+* The plane effect `0x00BD5700` (effect `0x5F` with bit 1, `0x60` with bit 2: Raiden's
+  root + 1.35 m up + 3 m ahead, turned by the line angle + π about Z, the camera angles
+  `DAT_01BEA3B0..B8` and π about Y) is called by the slashes only when the context's
+  `+0x520` is set; its only writer with a non-zero value is the forced Blade Mode set-up
+  `0x00BDA7A0`, whose caller `0x00BE8F00` has no reference in the exe (Zangeki's exit
+  clears it and stops effect `0x5F`). Not reached in R-00, not ported.
+* The cutter's matrix (`0x00BBC390`, every frame of Yoko / Tate / Cut): see "The cutter
+  and the debris" below; the cut is made in this frame (`blade::cutter_frame`): no shift
+  by the line's middle (the set-up's and the plane effect's frame has it).
+* `0x00BBC7F0` (exit hook of Chance / Normal / EventQte / OnParts): clears the Zandatsu
+  flag `DAT_01DC08BC` (set by `0x0085C270` with the prompt) unless the next state is
+  Datsu 0x32 / 0x33; its one reader is the UI (`0x00D2DD30`, not traced). The port's 奪
+  display follows the Zandatsu act (`ui::combat`).
+* `0x00BBC960` (the Datsu states' exits `0x00BCD390` / `0x00BCD870`): Raiden's rotation
+  set to (0, yaw, 0) (`Controller::level_rotation` at the Zandatsu's end).
 * `Zangeki_playSlashMotion` `0x00BD3AF0`: the slash motion from the line's direction in
   30° sectors and which half of the screen its middle is on → map ids `0xF2..0x107`
   (`81xx` motions); between sectors the exe blends two motions (`0x00BB9B10`, here the
@@ -459,7 +479,15 @@ an annulus with its hole, atlas UVs, and (ignored, needs the install) the R-00 c
   the cut's plane matrix (Raiden's frame, pitch `+0x3B0` + `+0x374` about X, the line's
   angle about Z, `+0x3A4` + 1.35 m up — the frame `0x00BD43F0`'s effect also uses), keeps
   it in `DAT_01D61860`, and hands it to the blade (`0x00B93000` → `0x005EE330`: matrix at
-  `+0x880` turned 90° about the normal, `+0x8C4` the cut mode, `+0x984` = 1). `Pl001c`
+  `+0x880` turned 90° about the normal, the line angle at `+0x8D8`, `+0x8C4` the cut mode,
+  `+0x984` = 1). Every frame after, the slash's execute rebuilds the matrix
+  (`0x00BBC390` → `0x005EE3D0`): Raiden's current root, pitch `+0x374` + `+0x3B0`, the
+  stored angle `+0x8D8` about Z, origin 1.35 + `+0x3A4` m up, **without** the set-up's
+  shift by the line's middle / 900; the cutter is the blade at `+0x38C` unless its
+  `0x00A8CBE0(0)` is set and `+0x390`'s is not. `+0x3A4` / `+0x3B0` are 1.0 / −5° only
+  in event set-up `0x1D` (`0x00BB4D80`), else 0. The cut request reads `+0x880` at the
+  sweep's touch, so the port cuts in this frame (`blade::cutter_frame`; the exe's roll
+  is the angle, the port's angle + π: same plane, normal reversed, kept). `Pl001c`
   (actions `0x005EFB40`; action 1 `0x005EE4D0`) stands at that matrix and plays `0000`:
   its bone `0xFFE` turns half a turn about the normal in 20 frames, and the motion's
   `AttackTrack` shape 3 (No 52, `Size` 10 × 0.5 × 0.3 at (0, 0, 0.5), 0.067–0.267 s)

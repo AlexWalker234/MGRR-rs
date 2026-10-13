@@ -251,6 +251,26 @@ impl Volume {
     }
 }
 
+/// An `AttackTrack` entry as a mirrored motion plays it (`0x00BBE290`):
+/// `PartsNo` → its partner bone (the port's `Skeleton::mirror_map` for the
+/// exe's mirror table `0x00A96170`), `Offset.x` and `Rot.y` negated.
+fn mirrored_entry(a: &AttackSeq, mirror: bool, anim: &Animator) -> AttackSeq {
+    let mut m = *a;
+    if !mirror {
+        return m;
+    }
+    m.offset.x = -m.offset.x;
+    m.rot.y = -m.rot.y;
+    if let Some(i) = (m.parts >= 0).then(|| anim.skeleton.index_of(m.parts as i16)).flatten() {
+        if let Some(Some(j)) = anim.skeleton.mirror_map().get(i).copied() {
+            if let Some(b) = anim.skeleton.bones.get(j) {
+                m.parts = i32::from(b.id);
+            }
+        }
+    }
+    m
+}
+
 /// The frame an attack entry follows on a character.
 fn attack_frame(parts: i32, root: Mat4, anim: &Animator) -> Option<Mat4> {
     match parts {
@@ -440,20 +460,31 @@ pub fn resolve(
     let mut rng_seed = clock.tick as u32;
 
     // --- Raiden's attacks → enemies ---
-    let mut active: Vec<(AttackSeq, String)> = Vec::new();
+    let mut active: Vec<(AttackSeq, String, bool)> = Vec::new();
     // The motion and its upper-body layer (the ninja run's slashes).
+    // *Inferred*: the exe's mirror test (`0x00BBE290`: the motion node's
+    // seq flag 0x40) taken as the animation map's `mirror`.
     for t in ctl.player.cur.iter().chain(ctl.player.overlay.iter()) {
         let s = t.seconds();
-        active.extend(t.seq.attacks.iter().filter(|a| a.no > 0 && s >= a.start && s <= a.end).map(|a| (*a, t.name.clone())));
+        active.extend(t.seq.attacks.iter().filter(|a| a.no > 0 && s >= a.start && s <= a.end).map(|a| (*a, t.name.clone(), t.mirror)));
     }
     let tracks: Vec<_> = ctl.player.cur.iter().chain(ctl.player.overlay.iter())
         .map(|t| (t.name.clone(), t.frame, t.loops)).collect();
     combat.retain_attack_hits(&tracks);
     let params: Option<Arc<mgrr_formats::battle_param::BattleParams>> = pparams.map(|p| p.0.clone());
     let mut hits_given = Vec::new();
-    for (a, motion) in &active {
+    for (a, motion, mirror) in &active {
+        // `0x00BBE290`: a mirrored motion's entry follows the partner bone
+        // (`0x00A96170`) with `Offset.x` / `Rot.y` negated.
+        let a = &mirrored_entry(a, *mirror, panim);
         let Some(frame) = attack_frame(a.parts, proot, panim) else { continue };
         let vol = volume(a, frame);
+        // The record's attack direction `+0x30` (`0x00BBE290`, by `Dir`).
+        let hit_yaw = {
+            use crate::player::attack_collision as ac;
+            let entry = frame * ac::entry_local(a, false);
+            ac::yaw(ac::direction(a.dir, proot, entry, *mirror))
+        };
         let key = (motion.clone(), (a.start * 600.0) as u32);
         for (e, enemy, brain, anim, tf) in &enemies {
             if !enemy.active || !brain.alive() || brain.ray().is_some_and(|r| r.scripted()) || combat.hits.iter().any(|(m, s, x)| *x == e && *m == key.0 && *s == key.1) {
@@ -478,13 +509,13 @@ pub fn resolve(
             if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
-                hits_given.push((e, a.no, a.power, at, hb.part.clone(), hb.bone));
+                hits_given.push((e, a.no, a.power, at, hb.part.clone(), hb.bone, hit_yaw));
                 // Raiden's hit callback (`0x00BDA310`): `+0x27C0` = 1.
                 ctl.attack_hit = true;
             }
         }
     }
-    for (e, no, power, at, part, bone) in hits_given {
+    for (e, no, power, at, part, bone, hit_yaw) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         // Raiden's hit record (`0x00BE6E90`, `crate::raiden_hits`): his
         // battle parameter looked up by the attack number, the damage by
@@ -503,10 +534,7 @@ pub fn resolve(
         );
         let damage = hit.damage.max(1);
         let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. } | Act::FreeStrong { .. }) || matches!(ctl.act, Act::Parry { perfect: true });
-        let dir = {
-            let d = brain.body().pos - ppos;
-            d.x.atan2(d.z)
-        };
+        let dir = hit_yaw;
         if let Some(r) = brain.ray_mut() {
             // RAY: by the part hit (`0x00AFC7E0`).
             for s in r.take_hit(damage, &part) {
