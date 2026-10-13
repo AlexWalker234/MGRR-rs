@@ -256,6 +256,7 @@ pub(crate) fn scripted_camera(
     cam_block: Option<ResMut<crate::radio::CameraBlock>>,
     battle: Option<Res<crate::boss::BossBattle>>,
     mut tower: Local<crate::tower_cam::TowerCam>,
+    radio: Option<Res<crate::radio::Radio>>,
 ) {
     let (Some(mut control), Some(stage), Ok((mut t, mut proj))) = (control, stage, cams.single_mut()) else { return };
     match &mut *control {
@@ -265,6 +266,12 @@ pub(crate) fn scripted_camera(
                 return;
             }
             let phase = stage.desc.phase.as_deref().and_then(mgrr_stage::costume::phase_number).unwrap_or(0);
+            // The entry selection's sub-phase table (`0x00D45980`): the running sub-phase is the
+            // trigger system's, else the one the stage started in.
+            let running = radio.as_ref().and_then(|r| r.triggers.as_ref()).map(|t| t.subphase().to_string()).or_else(|| stage.desc.subphase.clone()).unwrap_or_default();
+            if f.subs.current != running {
+                f.subs = crate::phase_order::SubPhaseTable::new(&stage.desc.subphases, &running);
+            }
             // Blade Mode: the right stick / mouse aim the cuts, the view
             // stays behind Raiden (the aim camera).
             let mut pad = input.pad;

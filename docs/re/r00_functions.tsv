@@ -6896,19 +6896,22 @@
 0x00D3E950	translated	HUD radar / ALERT (cRadarMap)
 0x00D43400	partial	HUD radar / ALERT (cRadarMap)
 0x00D450C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D45A70	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D45910	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D45980	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D45A70	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D46690	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D466F0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D46710	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D46780	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D467A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D4EF90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D4F0B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D4F120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D466F0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D46710	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D46780	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D467A0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D4EF90	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D4F0B0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D4F120	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D60590	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00D66830	partial	pa15 sub-phase entry script: effect areas 20 / 8 only (fx/mod.rs pa15_entry_areas)
 0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions
@@ -7148,6 +7151,12 @@
 0x00DA0F50	translated	Engine: Camera states
 0x00DA0F90	translated	Engine: Camera states
 0x00DA10C0	replaced	Engine: Camera states
+0x00DA2880	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
+0x00DA32D0	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DA3330	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DA3390	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DA3440	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
+0x00DA34C0	translated	Camera factor selection (follow_cam.rs select_ctx)
 0x00DA3940	translated	Engine: Camera states
 0x00DA3980	replaced	Engine: Camera states
 0x00DA3990	replaced	Engine: Camera states
@@ -7182,6 +7191,9 @@
 0x00DA97E0	documented	Engine: Raiden-side helpers
 0x00DA9820	partial	Engine: Camera states
 0x00DAAEB0	documented	camera (unreferenced: dead code)
+0x00DAEB80	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
+0x00DAF120	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DB0900	partial	Camera factor selection: condition loader (follow_cam.rs parse; child-node form only)
 0x00DB1DB0	replaced	Engine: Camera states
 0x00DB34C0	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00DB3E80	partial	

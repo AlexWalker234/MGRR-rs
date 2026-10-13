@@ -133,7 +133,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00DB0EE0` | `CameraFactor_readData` | translated | entry layout `+0x10..+0x78` (`CamFactor`) |
 | `0x00DA3530` | factor defaults | translated | `CamParams::default` |
 | `0x00DAE980` | target entry by `ValueFlag` | translated | `CamFactors::target`; groups 31 fov, 30 dist, 29 pivot, 28 AngX, 27 AngY, 26 follow, 25 AngX delay |
-| `0x00DAEB80` | entry selection | partial | `CamFactors::select`: `Flag` bit 31, motion / phase ranges; object ids, areas, situations, sub-phases not evaluated |
+| `0x00DAEB80` | entry selection | partial | `CamFactors::select_ctx`: `Flag` bit 31, `IncMotion` object + number (`0x00DA32D0`), `ExcMotion` (`0x00DA3330`), `IncPhase` with sub-phase bounds (`0x00DA3390`, `phase_order::SubPhaseTable`), `IncArea` slot 0 only (`0x00DA3440`), `IncSituation` bits of `+0x8B8` (`0x00DA34C0`); the area predicate (area manager `vtable +0x24`) and the situation writers are not traced, so such entries never apply. In the retail table no entry with an area / situation / sub-phase condition covers R-00's phases 0xA10..0xA17 |
 | `0x00DB17F0` | factor work init | translated | `FactorWork::new` (collapse 60 f, limits from `<Common>`, first update resets) |
 | `0x00DC25C0` | factor work update | translated | `FactorWork::update`: ease / delay clocks, AngX control delay, limit ease |
 | `0x00DBAFD0` | current values | translated | `FactorWork::compute` |
