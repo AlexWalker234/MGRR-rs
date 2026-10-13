@@ -11,7 +11,7 @@
 //!   sets flag 2 with `+0x3A` / `+0x3C`. The part's point is the bone's world
 //!   matrix applied to the offset (`0x00C15010`; bone −1 = the root);
 //! * the classes register in their startups: `Em0010` (`0x00B53390`), `Em0030`
-//!   (`0x00B722B0`), `Em0020` (`0x004357E0`, not in Sam's duel), `Em0200`
+//!   (`0x00B722B0`), `Em0020` (`0x004357E0`, not for the duel's Sam, see `Sam::lock_part`), `Em0200`
 //!   (`0x00AF6E90`) and `Em020a` (`0x0054D190`) — `REGISTRATIONS`;
 //! * `0x00C4D1A0(owner, v)` / `0x00C4D210(owner, sub, v)` switch `+0x34`
 //!   (the soldier's death `0x00B32620` and vanish `0x00B346D0` pass 0); a
@@ -99,7 +99,8 @@ pub fn registrations(brain: &Brain) -> Vec<PartDef> {
     match brain {
         Brain::Soldier(_) => SOLDIER.to_vec(),
         Brain::Gekko(_) => GEKKO.to_vec(),
-        Brain::Sam(s) if !s.duel => SAM.to_vec(),
+        // Registered at the startup unless the duel flag was set then.
+        Brain::Sam(s) if s.lock_part.unwrap_or(!s.duel) => SAM.to_vec(),
         Brain::Sam(_) => Vec::new(),
         Brain::Ray(r) => match r.kind {
             super::ray::RayBody::Ray01 => RAY01.to_vec(),

@@ -6909,6 +6909,7 @@
 0x00D4F0B0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F120	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
+0x00D51790	documented	Sam / pa50 phase script
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D60590	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)

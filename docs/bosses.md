@@ -832,6 +832,15 @@ frames (`0x004377C0`), then strikes from the taunt when Raiden is within √1.5 
 (`0x00436300` → `0x00426760`: the taunt slash `0x30022` before 700, else slashes or the
 spin); he never flinches (`0x0041BB80`).
 
+**Lock-on in the duel *(exe)*.** Sam's startup `0x004357E0` registers his one lock-on part (`0x00C151F0` /
+`0x00C57830`: the root, reach 100, radius 1, priority 0; also `+0x970`, `+0x6C4..+0x6E8` and `+0x6EC` = 1, the
+owner flag the lock-on queries require) only when `DAT_01BEA090` bit 0x10 is clear. `pa50`'s script sets the bit at
+`btl_sam_2_end` / `btl_sam_3` (`0x00D51790`) and `pa50.trg` #195 places the duel's Sam (corps 2) in `btl_sam_3`, after
+it, so the duel's Sam has no part and cannot be locked on to or switched to; no other code in Sam's range registers one
+(all `0x00C57830` callers checked) and nothing clears bit 0x10 in R-00. A Sam started before the flag keeps his part:
+`Sam::lock_part` latches the flag at his first active tick (2026-10-13; before, the rewrite dropped the part of any
+Sam as soon as the flag was set).
+
 ### Dodges *(exe)*
 
 In the battle wait (`0x00437160`), near (band 0) with Raiden swinging at him from in
