@@ -1,6 +1,20 @@
 use super::*;
 
 impl Soldier {
+    /// Original: 0x00B3B5C0 (Em0010 killed), 0x00B345B0 (dying timer), 0x00B3BAF0 (timer count)
+    ///
+    /// The killing blow (`0x00B3B5C0`): the death spark and the dying timer
+    /// (`0x00B345B0` with time -1: 240 + a random 0..120 frames, counted by
+    /// `0x00B3BAF0`, then `0xB0002` vanishes the body), and the death action.
+    pub(super) fn kill(&mut self) {
+        self.death_kind = self.rng.int(0, 2);
+        if self.vanish.is_none() {
+            self.die_fx = true;
+            self.vanish = Some(240.0 + self.rng.float(0.0, 120.0));
+        }
+        self.request(action::DEATH);
+    }
+
     /// Damage: `Em0010_onHit` (`0x00B4DDD0`, the parts R-00 needs): hit
     /// points, the reaction action by the hit's strength, death at 0.
     /// `dir` = yaw the attack travels along (attacker → soldier).
@@ -21,8 +35,7 @@ impl Soldier {
         }
         if self.hp <= 0 {
             self.hp = 0;
-            self.death_kind = self.rng.int(0, 2);
-            self.request(action::DEATH);
+            self.kill();
             return;
         }
         if self.legless() {
@@ -151,8 +164,7 @@ impl Soldier {
             self.dying = true;
             self.word |= 0x80;
             if !datsu {
-                self.death_kind = self.rng.int(0, 2);
-                self.request(action::DEATH);
+                self.kill();
                 return HitOutcome::Killed;
             }
             // Open to the Zandatsu: `0x00B345B0` — the death spark, and the
