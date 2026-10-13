@@ -143,10 +143,9 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         b.ticks += 1;
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
-        // times the equipment factor `0x00BC4C20` (1 without upgrades).
-        if !self.energy.prologue {
-            self.energy.consume(self.blade_params.drain);
-        }
+        // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
+        // Normal; `player::energy`).
+        self.energy_clock.blade_drain(&mut self.energy, &self.energy_params);
         let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
         // `ZangekiChance` (`0x00BF89B0`): left, forced, whatever runs, when
         // the energy is gone (not in the prologue: `0x00BDA020` = 0) or the

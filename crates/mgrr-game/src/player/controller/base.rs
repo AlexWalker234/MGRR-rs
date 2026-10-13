@@ -8,6 +8,8 @@ impl Controller {
             slow: Slow::default(),
             energy: Energy::new(false, &blade_params, 0),
             blade_params,
+            energy_params: Default::default(),
+            energy_clock: Default::default(),
             lib,
             player: MotionPlayer::default(),
             act: Act::Idle,

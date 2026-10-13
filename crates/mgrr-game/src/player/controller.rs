@@ -635,6 +635,9 @@ pub struct Controller {
     pub slow: Slow,
     pub energy: Energy,
     pub blade_params: BladeParams,
+    /// The energy rules around the cells (`player::energy`).
+    pub energy_params: super::energy::EnergyParams,
+    pub energy_clock: super::energy::EnergyClock,
     /// Hit points (`+0x870`) of `MAX_HP`.
     pub hp: i32,
     /// A phase script keeps Raiden alive (`pa50`'s second Sam fight): a

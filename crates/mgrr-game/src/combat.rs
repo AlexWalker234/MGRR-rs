@@ -516,6 +516,18 @@ pub fn resolve(
             // `0x00BDA310`'s `+0x27D0`: the victim's result word.
             let energy = ctl.energy.prologue || ctl.energy.total() > 0.0;
             let reply = brain.raiden_hit(&hit, dir, heavy, bone, energy);
+            // `0x00BDA310`'s energy (`player::energy::hit_energy`): the
+            // victim's `vtable +0x23C` is traced for `Em0010` only (1,
+            // `0x004ED8F0`); the other classes give none here (*not traced*).
+            if let Some(word) = reply.word {
+                let in_blade = ctl.blade.is_some();
+                let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
+                let victim_ok = enemy.class == Class::Soldier;
+                if let Some(x) = crate::player::energy::hit_energy(word, hit.f8c, raiden_ok, victim_ok, &ctl.energy_params) {
+                    let p = ctl.energy_params;
+                    crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);
+                }
+            }
             // The Raiden side (+0x27D0, the specials' hold 0x27A / 0x27B)
             // reads `reply.word`; not stored here.
             trace!("{:?} #{} attack {no:#x} kind {:#x}: {:?}, result word {:x?}", enemy.class, enemy.index, hit.kind, reply.outcome, reply.word);
