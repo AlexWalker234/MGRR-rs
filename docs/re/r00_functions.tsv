@@ -83,20 +83,20 @@
 0x0040D9F0	documented	Small functions: shared default virtuals
 0x0040DA00	documented	Small functions: shared default virtuals
 0x0040DA10	documented	Small functions: shared default virtuals
-0x0040DA20	documented	Shared object base (BehaviorAppBase family): small accessors
-0x0040DA30	documented	Small functions: shared default virtuals
+0x0040DA20	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
+0x0040DA30	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
 0x0040DA40	documented	Small functions: shared default virtuals
 0x0040DA50	documented	Small functions: shared default virtuals
 0x0040DA60	documented	Small functions: shared default virtuals
 0x0040DA70	documented	Small functions: shared default virtuals
 0x0040DA80	documented	Small functions: shared default virtuals
-0x0040DA90	documented	Shared object base (BehaviorAppBase family): small accessors
-0x0040DAA0	documented	Small functions: shared default virtuals
+0x0040DA90	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
+0x0040DAA0	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
 0x0040DAB0	documented	Shared object base (BehaviorAppBase family): small accessors
 0x0040DAC0	documented	Small functions: shared default virtuals
 0x0040DAD0	documented	Small functions: shared default virtuals
 0x0040DAE0	documented	Small functions: shared default virtuals
-0x0040DAF0	documented	Small functions: shared default virtuals
+0x0040DAF0	translated	Entity base vtable defaults (+0x1D4 / +0x1D8 / +0x1F0 / +0x1F4 / +0x210)
 0x0040DB00	documented	Small functions: shared default virtuals
 0x0040DB10	documented	Small functions: shared default virtuals
 0x0040DB20	documented	Small functions: shared default virtuals
@@ -4929,7 +4929,7 @@
 0x00B7B230	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B270	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B310	translated	Raiden target handles (player/targeting.rs)
-0x00B7B380	partial	Raiden target handles (player/targeting.rs)
+0x00B7B380	translated	Raiden target handles (player/targeting.rs)
 0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7C060	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -4990,7 +4990,7 @@
 0x00B7E820	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E950	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
-0x00B7EBA0	partial	Raiden target handles (player/targeting.rs)
+0x00B7EBA0	translated	Raiden target handles (player/targeting.rs)
 0x00B7EC70	documented	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -6326,10 +6326,11 @@
 0x00C14BB0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C14F90	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15010	translated	part world point = bone matrix x offset
-0x00C15090	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C15090	partial	Raiden target handles (player/targeting.rs)
 0x00C151F0	translated	lock-on part fill (enemy/lockon.rs PartDef)
 0x00C15270	translated	part flag 2 + +0x3A/+0x3C (RAY01 arms)
 0x00C152B0	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C152E0	translated	Raiden target switch (player/targeting.rs, input.rs flick bits)
 0x00C15320	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15370	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C15420	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6478,7 +6479,7 @@
 0x00C3FA00	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3FB50	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C40800	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C414C0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C414C0	partial	Raiden target handles (player/targeting.rs)
 0x00C420C0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C42A90	translated	Game work: chain counters
 0x00C42AA0	translated	Game work: chain counters
@@ -6499,7 +6500,7 @@
 0x00C4B500	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B550	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B740	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C4C4E0	middleware	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4C4E0	translated	Raiden target switch (player/targeting.rs, input.rs flick bits)
 0x00C4D100	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
 0x00C4D210	not R-00	
@@ -6545,7 +6546,7 @@
 0x00C56A80	middleware	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C57120	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C57830	translated	lock-on part registration (LockOnParts, flags|1)
-0x00C57F00	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C57F00	translated	Raiden target switch (player/targeting.rs, input.rs flick bits)
 0x00C58490	partial	best part in a direction (LockOnParts::best); +0x64 and FUN_00c4e8f0 fallback not
 0x00C58840	translated	parts with flag 4 around (LockOnParts::around)
 0x00C58B60	translated	parts with flag 8 around (LockOnParts::around)
@@ -7182,6 +7183,7 @@
 0x00DB3E80	partial	
 0x00DB5480	replaced	Engine: Camera states
 0x00DB57D0	translated	Raiden camera (docs/re/camera_raiden.md)
+0x00DB5A00	partial	Lock-on camera aim point (camera.rs: Gekko 1 m behind; id 0x20080 part point not)
 0x00DB5C70	translated	Engine: Camera states
 0x00DB5FE0	translated	Engine: Camera states
 0x00DB61D0	translated	Engine: Camera states

@@ -23,19 +23,36 @@
 //! forced `+0x54` and attack `+0x58` are set), and the lock-on upkeep
 //! `0x00B856E0`. `Combat` (`combat.rs`) runs it once per tick.
 //!
+//! The target switch (`0x00C57F00`, `neighbour_part`): with the lock-on on, a
+//! flick of the right stick or a key / mouse flick (pad bits `0x100000` /
+//! `0x200000`, `input::pad::RS_LEFT` / `RS_RIGHT`) takes, among the parts on
+//! screen within reach + 15 m, the one left / right of the locked part when
+//! they are sorted by screen x (`0x00C152E0`: ascending x, the quicksort
+//! `0x00C4C4E0`).
+//!
+//! `+0x1370` is a copy of the part Raiden's attacks aim at: `0x00B86010`
+//! clears it (`0x00C14F90`) and sets it to the lock / forced / attack target;
+//! `0x00B7B380` and `0x00B7EBA0` set it to the forced target; `0x00B7B180`
+//! returns it first (`grab` here, kept as a key and read live).
+//!
+//! `vtable +0x210` (`body_of`) returns null for every R-00 class (only
+//! `Em01a0` overrides it), so the owner-body fallbacks of `0x00B7B380` /
+//! `0x00B7EBA0` find nothing there; they are ported with the closure.
+//! `vtable +0x1D8` is the flag `+0x68C` that `0x00C104B0` clears before the
+//! current action's input handler and that the handlers of the aerial attacks
+//! (`0x5B` / `0x5C`, `0x00B8D240` / `0x00B8D2F0`), the specials `0x6B` /
+//! `0x6C` (`0x00B9B1D0`), `0x69`..`0x6C` (`0x00C0A340`), `0x5E`, `0x60`,
+//! `0x9A`..`0xB4` and the knock-flying `0xD1`..`0xD6` set with
+//! `vtable +0x1D4(1)`; ground combos do not: `wide_action`.
+//!
 //! DEVIATIONS / *inferred*:
 //!
-//! * `Pl0000` vtable `+0x1D8` (the "wide" flag that opens the searches to
-//!   180°) is the base class's field `+0x68C` that Raiden's attack inputs set
-//!   with `vtable +0x1D4(1)`; here: Raiden is in an attack (`wide`).
 //! * the line of sight of the searches (`vtable +0x280`) and the cast of
 //!   `0x00C4D9A0` are the caller's closure (open in the game);
 //! * `+0x910` (the frame step) is 1.0 per tick; `+0x11A4` (the freeze of the
 //!   attack target's timer) is a flag the caller passes (none sets it yet);
-//! * not ported: the target switch of `0x00B856E0` (a flick of the right
-//!   stick, `0x00C57F00`: its sort `0x00C152E0` is undecoded), the lock-on
-//!   manager's soft targets for Blade Mode, the second fallback of
-//!   `0x00B7B380`.
+//! * a part's `+0x64` (a per-frame field the lists require) is taken as set;
+//! * not ported: the lock-on manager's soft targets for Blade Mode.
 
 use crate::enemy::lockon::{flag, LockOnPart, LockOnParts};
 use bevy::prelude::*;
@@ -61,6 +78,9 @@ pub const ATTACK_TIMER: f32 = 30.0;
 pub const FORCED_TIMER: f32 = 480.0;
 /// The lock drops this far (m) beyond the part's reach (`0x00B856E0`: 15 + 5).
 pub const LOCK_SLACK: f32 = 20.0;
+/// How far beyond a part's reach the target switch looks (`0x00B856E0` passes
+/// 15.0 to `0x00C57F00`).
+pub const SWITCH_RANGE: f32 = 15.0;
 
 /// A part as the handles hold it: its owner and its registration (the bone
 /// and sub id; the exe keeps the manager's record address).
@@ -88,6 +108,13 @@ pub struct Handle {
 impl Handle {
     pub fn set(&mut self, key: PartKey, timer: f32, keep: bool) {
         *self = Self { key: Some(key), timer, keep };
+    }
+
+    /// Sets the part and the timer only; the keep flag stays (the exe writes
+    /// `+0x12A8` / `+0x12AC` and `+0x1290` / `+0x1294` without touching it).
+    pub fn set_part(&mut self, key: PartKey, timer: f32) {
+        self.key = Some(key);
+        self.timer = timer;
     }
 
     pub fn clear(&mut self) {
@@ -130,8 +157,10 @@ pub struct Ctx<'a> {
     pub stick_yaw: f32,
     /// The camera's yaw (`+0xD34`).
     pub cam_yaw: f32,
-    /// `vtable +0x1D8` (see the module doc).
+    /// `vtable +0x1D8` (see the module doc, `wide_action`).
     pub wide: bool,
+    /// This tick's flick bits (`+0xCFC & 0x100000 / 0x200000`).
+    pub flick: Flick,
     /// `+0x910`.
     pub dt: f32,
     /// `+0x11A4`: the attack target's timer stands still.
@@ -140,6 +169,45 @@ pub struct Ctx<'a> {
     pub usable: &'a dyn Fn(&LockOnPart) -> bool,
     /// The searches' line of sight (`vtable +0x280`).
     pub clear: &'a dyn Fn(Vec3, Vec3) -> bool,
+    /// `0x00D9FA80` + `0x00C15090`: the screen x of a point that is on screen
+    /// (inside the viewport, depth above 1), else none.
+    pub screen_x: &'a dyn Fn(Vec3) -> Option<f32>,
+    /// An enemy's position (`+0x40..+0x48`).
+    pub owner_pos: &'a dyn Fn(Entity) -> Option<Vec3>,
+    /// `vtable +0x210` of the owner (`0x00B7B380`, `0x00B7EBA0`): the other
+    /// object whose parts count; none for the R-00 classes.
+    pub body_of: &'a dyn Fn(Entity) -> Option<Entity>,
+}
+
+/// The right-stick flick of this tick (pad bits `0x100000` / `0x200000`;
+/// both set: `0x100000` wins, as in `0x00B856E0`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Flick {
+    #[default]
+    None,
+    Left,
+    Right,
+}
+
+impl Flick {
+    pub fn of(pressed: u32) -> Self {
+        if pressed & crate::input::pad::RS_LEFT != 0 {
+            Flick::Left
+        } else if pressed & crate::input::pad::RS_RIGHT != 0 {
+            Flick::Right
+        } else {
+            Flick::None
+        }
+    }
+}
+
+/// Whether the current action's input handler sets `+0x68C` (`vtable +0x1D4(1)`)
+/// -- the actions of Raiden that open the searches to 180°: the aerial
+/// attacks `0x5B` / `0x5C`, `0x5D`, `0x5E`, `0x60`, `0x6B` / `0x6C` (and `0x69`..`0x6C`
+/// with their button), `0x9A`, `0x9B`, `0x9D`, `0x9E`, `0x9F`, `0xA1`..`0xA3`,
+/// `0xAD`, `0xB1`, `0xB3`, `0xB4`, `0xBD`..`0xC0` and `0xD1`..`0xD6`.
+pub fn wide_action(action: u32) -> bool {
+    matches!(action, 0x5B | 0x5C | 0x5D | 0x5E | 0x60 | 0x69..=0x6C | 0x9A | 0x9B | 0x9D | 0x9E | 0x9F | 0xA1..=0xA3 | 0xAD | 0xB1 | 0xB3 | 0xB4 | 0xBD..=0xC0 | 0xD1..=0xD6)
 }
 
 impl<'a> Ctx<'a> {
@@ -223,7 +291,7 @@ pub struct Targeting {
     pub forced: Handle,
     /// `+0x1290`.
     pub attack: Handle,
-    /// `+0x1370`.
+    /// `+0x1370`: the aim copy (see the module doc).
     pub grab: Option<PartKey>,
     pub marks: Marks,
 }
@@ -249,64 +317,87 @@ impl Targeting {
     }
 
     /// Original: 0x00B7B380 (pick-up search) -- the nearest part of `owner`
-    /// to `at` becomes the forced target for 480 frames. With
-    /// `needs_priority` a part of priority below 1 does not count.
+    /// to `at` becomes the forced target for 480 frames (and the aim copy
+    /// `+0x1370`). With `needs_priority` a part of priority below 1 does not
+    /// count. When the owner has none, its `vtable +0x210` object's part is
+    /// tried the same way (`0x008A07C0`).
     pub fn force_target(&mut self, ctx: &Ctx, owner: Entity, at: Vec3, needs_priority: bool) -> bool {
-        match nearest_part_of(ctx.parts, owner, at, &ctx.usable) {
-            Some(p) if !(p.def.priority < 1 && needs_priority) && p.def.flags & flag::ACTIVE != 0 && p.enabled => {
-                self.forced.set(PartKey::of(p), FORCED_TIMER, false);
+        let good = |p: &LockOnPart| !(p.def.priority < 1 && needs_priority) && p.def.flags & flag::ACTIVE != 0 && p.enabled;
+        let found = nearest_part_of(ctx.parts, owner, at, &ctx.usable)
+            .filter(|p| good(p))
+            .or_else(|| (ctx.body_of)(owner).and_then(|b| nearest_part_of(ctx.parts, b, at, &ctx.usable)).filter(|p| good(p)));
+        match found {
+            Some(p) => {
+                self.forced.set_part(PartKey::of(p), FORCED_TIMER);
+                self.grab = Some(PartKey::of(p));
                 true
             }
-            _ => false,
+            None => false,
         }
     }
 
     /// Original: 0x00B7EBA0 (pick-up search 2) -- as `force_target` around
-    /// Raiden's own position; whatever the result, the keep flag of the lock
-    /// is set, the lock target becomes the forced one and lock-on turns on.
+    /// Raiden's own position (no priority gate); whatever the result, the
+    /// keep flag of the lock is set, the lock target becomes the forced one
+    /// and lock-on turns on.
     pub fn lock_onto(&mut self, ctx: &Ctx, owner: Entity) {
-        if let Some(p) = nearest_part_of(ctx.parts, owner, ctx.pos, &ctx.usable) {
-            if p.def.flags & flag::ACTIVE != 0 && p.enabled {
-                self.forced.set(PartKey::of(p), FORCED_TIMER, false);
-            }
+        let good = |p: &LockOnPart| p.def.flags & flag::ACTIVE != 0 && p.enabled;
+        let found = nearest_part_of(ctx.parts, owner, ctx.pos, &ctx.usable)
+            .filter(|p| good(p))
+            .or_else(|| (ctx.body_of)(owner).and_then(|b| nearest_part_of(ctx.parts, b, ctx.pos, &ctx.usable)).filter(|p| good(p)));
+        if let Some(p) = found {
+            self.forced.set_part(PartKey::of(p), FORCED_TIMER);
+            self.grab = Some(PartKey::of(p));
         }
         self.lock = Handle { key: self.forced.key, timer: self.lock.timer, keep: true };
         self.lock_on = true;
     }
 
-    /// Original: 0x00B86010 (attack target), called as an attack starts --
-    /// with the lock target (when `use_lock`) or the forced one set, the
-    /// attack target stays unless the pushed stick is more than 60° off it;
-    /// then, like with no such target, the parts along the stick / facing are
-    /// searched (10 m, 46°, 180° when wide) and the best becomes the attack
-    /// target for 30 frames.
+    /// Original: 0x00B86010 (attack target), called as an attack action
+    /// starts. The aim copy is cleared first. With the lock target (when
+    /// `use_lock`) or else the forced one valid, it becomes the aim copy; it
+    /// stays unless the stick is pushed and the part's point is more than 60°
+    /// off it, then the parts along the stick (10 m, 46°, 180° when wide) are
+    /// searched and the best becomes the attack target (30 frames) and the
+    /// aim copy. With neither, the attack target is kept if the stick is
+    /// idle or within 60° of its owner's position (else searched again), and
+    /// becomes the aim copy.
     pub fn choose_attack_target(&mut self, ctx: &Ctx, use_lock: bool) {
+        self.grab = None;
         let anchor = if use_lock { ctx.part(self.lock.key) } else { None }.or_else(|| ctx.part(self.forced.key));
-        let off_stick = |p: &LockOnPart| {
-            let d = p.pos - ctx.pos;
-            wrap(d.x.atan2(d.z) - ctx.stick_yaw).abs() > STICK_AWAY && ctx.pushed()
+        let off_stick = |at: Vec3| {
+            let d = at - ctx.pos;
+            ctx.pushed() && wrap(d.x.atan2(d.z) - ctx.stick_yaw).abs() > STICK_AWAY
         };
-        let search = match anchor {
-            Some(p) => off_stick(p),
-            None => match ctx.part(self.attack.key) {
-                Some(p) => off_stick(p),
-                None => true,
-            },
+        let angle = if ctx.wide { CONE_WIDE } else { CONE };
+        if let Some(a) = anchor {
+            self.grab = Some(PartKey::of(a));
+            if off_stick(a.pos) {
+                if let Some(found) = ctx.best(ctx.aim_yaw(), angle, 10.0) {
+                    self.attack.set_part(PartKey::of(found), ATTACK_TIMER);
+                    self.grab = Some(PartKey::of(found));
+                }
+            }
+            return;
+        }
+        let search = match ctx.part(self.attack.key) {
+            Some(a) => (ctx.owner_pos)(a.owner).is_none_or(off_stick),
+            None => true,
         };
         if search {
-            let angle = if ctx.wide { CONE_WIDE } else { CONE };
             if let Some(found) = ctx.best(ctx.aim_yaw(), angle, 10.0) {
-                self.attack.set(PartKey::of(found), ATTACK_TIMER, false);
+                self.attack.set_part(PartKey::of(found), ATTACK_TIMER);
             }
+        }
+        if let Some(a) = ctx.part(self.attack.key) {
+            self.grab = Some(PartKey::of(a));
         }
     }
 
     /// Original: 0x00B85D20 (the upkeep, once per frame) -- see the module
     /// doc. `lock_pressed` is this frame's press of the lock button,
-    /// `blocked` is `DAT_01BEA094 & 0x400`, `neighbour` the target switch
-    /// (`0x00C57F00`: the part left / right of the lock target on screen,
-    /// asked after a right-stick flick), none when not ported.
-    pub fn update(&mut self, ctx: &Ctx, lock_pressed: bool, blocked: bool, neighbour: Option<PartKey>) {
+    /// `blocked` is `DAT_01BEA094 & 0x400`.
+    pub fn update(&mut self, ctx: &Ctx, lock_pressed: bool, blocked: bool) {
         let usable = |h: &Handle| h.key.is_some_and(|_| ctx.part(h.key).is_some());
         let u = usable(&self.attack);
         self.attack.tick(ctx.dt, u, ctx.freeze_attack);
@@ -320,21 +411,24 @@ impl Targeting {
         let found = ctx.search(0).or_else(|| ctx.best(ctx.cam_yaw, FALLBACK_CONE, FALLBACK_RANGE));
         let cur = ctx.part(self.attack.key);
         match (cur, found) {
-            (Some(c), Some(f)) if PartKey::of(c) == PartKey::of(f) => self.attack.set(PartKey::of(f), ATTACK_TIMER, false),
-            (None, Some(f)) => self.attack.set(PartKey::of(f), ATTACK_TIMER, false),
+            (Some(c), Some(f)) if PartKey::of(c) == PartKey::of(f) => self.attack.set_part(PartKey::of(f), ATTACK_TIMER),
+            (None, Some(f)) => self.attack.set_part(PartKey::of(f), ATTACK_TIMER),
             _ => {}
         }
 
-        self.lock_upkeep(ctx, lock_pressed, blocked, neighbour);
+        self.lock_upkeep(ctx, lock_pressed, blocked);
 
         self.marks = Marks { lock: self.lock.key, forced: self.forced.key, attack: self.attack.key };
     }
 
     /// Original: 0x00B856E0 (lock-on target upkeep).
-    fn lock_upkeep(&mut self, ctx: &Ctx, pressed: bool, blocked: bool, neighbour: Option<PartKey>) {
-        if self.lock_on && ctx.part(self.lock.key).is_some() && !blocked {
-            if let Some(n) = neighbour {
-                self.lock.set(n, self.lock.timer, true);
+    fn lock_upkeep(&mut self, ctx: &Ctx, pressed: bool, blocked: bool) {
+        if self.lock_on && !blocked && ctx.flick != Flick::None {
+            if let Some(cur) = ctx.part(self.lock.key) {
+                // Left (`0x100000`) takes the part before it, right the next.
+                if let Some(n) = neighbour_part(ctx, PartKey::of(cur), ctx.flick == Flick::Left) {
+                    self.lock.set(PartKey::of(n), self.lock.timer, true);
+                }
             }
         }
         self.lock_flag = false;
@@ -363,6 +457,31 @@ impl Targeting {
     }
 }
 
+/// Original: 0x00C57F00 (the target switch) -- the parts that are active,
+/// enabled, on screen (`ctx.screen_x`), usable and not special, within their
+/// reach + 15 m of Raiden, sorted by screen x (`0x00C152E0`, ascending);
+/// `current` (matched by owner and bone, the last match counting) gives
+/// the one before it (`previous`) or after it. None when `current` is not in
+/// the list (off screen / out of range) or it is at the end.
+pub fn neighbour_part<'a>(ctx: &Ctx<'a>, current: PartKey, previous: bool) -> Option<&'a LockOnPart> {
+    let mut list: Vec<(f32, &'a LockOnPart)> = ctx
+        .parts
+        .parts
+        .iter()
+        .filter(|p| p.def.flags & flag::ACTIVE != 0 && p.enabled && p.def.flags & flag::SPECIAL == 0 && (ctx.usable)(p))
+        .filter(|p| p.pos.distance_squared(ctx.pos) <= (p.def.reach + SWITCH_RANGE).powi(2))
+        .filter_map(|p| (ctx.screen_x)(p.pos).map(|x| (x, p)))
+        .collect();
+    list.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut found = None;
+    for (i, (_, p)) in list.iter().enumerate() {
+        if p.owner == current.owner && p.def.bone == current.bone {
+            found = if previous { i.checked_sub(1) } else if i + 1 < list.len() { Some(i + 1) } else { None };
+        }
+    }
+    found.map(|i| list[i].1)
+}
+
 /// Original: 0x00C4E710 -- the part of `owner` nearest to `at` within 500 m
 /// (the registered ones that are usable and not special).
 pub fn nearest_part_of<'a>(parts: &'a LockOnParts, owner: Entity, at: Vec3, usable: &dyn Fn(&LockOnPart) -> bool) -> Option<&'a LockOnPart> {
@@ -378,16 +497,18 @@ pub fn nearest_part_of<'a>(parts: &'a LockOnParts, owner: Entity, at: Vec3, usab
 
 /// Original: 0x00C4DF80 (the nearest part within `radius` for the light
 /// attack opener) -- from Raiden's position + 0.8 m, the usable non-special
-/// parts of other owners within `radius` whose cast ("Xcombo", layer 6) is
-/// not blocked by something other than Raiden. `preferred(owner)` is the
-/// owner's `vtable +0x1F4` (meaning not decoded): the nearest preferred part
-/// wins, else the nearest part.
+/// parts of other owners within `radius` whose cast ("Xcombo", layer 6) from
+/// there is not stopped by something other than the part's own owner
+/// (`blocked(from, to, owner)`). The owner's `vtable +0x1F4` (`+0x6B4`,
+/// set by the soldier's update, `preferred(owner)`) picks the nearest
+/// preferred part first, else the nearest part. The owner entity's `+0x4E4`
+/// must be 0 (taken as 0 here).
 pub fn nearest_in_radius<'a>(
     parts: &'a LockOnParts,
     from: Vec3,
     radius: f32,
     usable: &dyn Fn(&LockOnPart) -> bool,
-    blocked: &dyn Fn(Vec3, Vec3) -> bool,
+    blocked: &dyn Fn(Vec3, Vec3, Entity) -> bool,
     preferred: &dyn Fn(Entity) -> bool,
 ) -> Option<&'a LockOnPart> {
     let origin = from + Vec3::Y * 0.8;
@@ -398,7 +519,7 @@ pub fn nearest_in_radius<'a>(
             continue;
         }
         let d = p.pos.distance_squared(origin);
-        if d >= radius * radius || blocked(origin, p.pos) {
+        if d >= radius * radius || blocked(origin, p.pos, p.owner) {
             continue;
         }
         if preferred(p.owner) && best_pref.is_none_or(|b| d < b.1) {
@@ -436,7 +557,17 @@ mod tests {
     }
 
     fn ctx<'a>(p: &'a LockOnParts, usable: &'a dyn Fn(&LockOnPart) -> bool, clear: &'a dyn Fn(Vec3, Vec3) -> bool) -> Ctx<'a> {
-        Ctx { parts: p, pos: Vec3::ZERO, yaw: 0.0, stick_len2: 0.0, stick_yaw: 0.0, cam_yaw: 0.0, wide: false, dt: 1.0, freeze_attack: false, usable, clear }
+        // The screen x of a point in front of the camera (looking along +z).
+        fn sx(p: Vec3) -> Option<f32> {
+            (p.z > 1.0).then(|| p.x / p.z)
+        }
+        fn at(_: Entity) -> Option<Vec3> {
+            None
+        }
+        fn no_body(_: Entity) -> Option<Entity> {
+            None
+        }
+        Ctx { parts: p, pos: Vec3::ZERO, yaw: 0.0, stick_len2: 0.0, stick_yaw: 0.0, cam_yaw: 0.0, wide: false, flick: Flick::None, dt: 1.0, freeze_attack: false, usable, clear, screen_x: &sx, owner_pos: &at, body_of: &no_body }
     }
 
     #[test]
@@ -493,24 +624,24 @@ mod tests {
         let (u, c) = (|_: &LockOnPart| true, |_: Vec3, _: Vec3| true);
         let x = ctx(&ps, &u, &c);
         let mut t = Targeting::default();
-        t.update(&x, false, false, None);
+        t.update(&x, false, false);
         assert_eq!(t.attack.key.map(|k| k.owner), Some(ent(1))); // the higher priority
         assert_eq!(t.attack.timer, ATTACK_TIMER);
         // Press the lock button: lock-on goes on and takes the attack target.
         let (on, pressed) = toggle(t.lock_on, true, false);
         t.lock_on = on;
-        t.update(&x, pressed, false, None);
+        t.update(&x, pressed, false);
         assert!(t.lock_on && t.lock_flag);
         assert_eq!(t.lock.key, t.attack.key);
         assert!(t.lock.keep);
         assert_eq!(t.marks.lock, t.attack.key);
         // Released: it stays while the part is in reach + 20 m.
-        t.update(&x, false, false, None);
+        t.update(&x, false, false);
         assert!(t.lock_on);
         // Far away: drops.
         let far = parts(vec![part(1, Vec3::new(0.0, 0.0, 40.0), 2)]);
         let xf = ctx(&far, &u, &c);
-        t.update(&xf, false, false, None);
+        t.update(&xf, false, false);
         assert!(!t.lock_on);
         assert_eq!(t.lock.key, None);
     }
@@ -522,7 +653,7 @@ mod tests {
         let x = ctx(&ps, &u, &c);
         let mut t = Targeting::default();
         t.lock_on = true;
-        t.update(&x, true, false, None);
+        t.update(&x, true, false);
         assert!(!t.lock_on);
     }
 
@@ -536,7 +667,7 @@ mod tests {
         assert_eq!(t.forced.timer, FORCED_TIMER);
         assert_eq!(t.attack_aim(&x).map(|p| p.owner), Some(ent(2)));
         t.lock_on = true;
-        t.update(&x, true, false, None);
+        t.update(&x, true, false);
         assert_eq!(t.lock.key.map(|k| k.owner), Some(ent(2)));
         assert_eq!(t.forced.key, None);
         // The priority gate: owner 3's part has priority 0.
@@ -553,7 +684,7 @@ mod tests {
         let (u, c) = (|_: &LockOnPart| true, |_: Vec3, _: Vec3| true);
         let mut x = ctx(&ps, &u, &c);
         let mut t = Targeting::default();
-        t.update(&x, false, false, None);
+        t.update(&x, false, false);
         let first = t.attack.key.map(|k| k.owner);
         assert_eq!(first, Some(ent(1)));
         // The stick points 90° to the right: the attack target switches.
@@ -572,12 +703,115 @@ mod tests {
         let u = |_: &LockOnPart| true;
         let n = nearest_part_of(&ps, ent(1), Vec3::ZERO, &u).unwrap();
         assert_eq!(n.pos.z, 1.0);
-        let free = |_: Vec3, _: Vec3| false;
+        let free = |_: Vec3, _: Vec3, _: Entity| false;
         let r = nearest_in_radius(&ps, Vec3::ZERO, 2.0, &u, &free, &|_| false).unwrap();
         assert_eq!(r.owner, ent(2));
         let pref = nearest_in_radius(&ps, Vec3::ZERO, 2.0, &u, &free, &|e| e == ent(1)).unwrap();
         assert_eq!(pref.owner, ent(1));
-        let all_blocked = |_: Vec3, _: Vec3| true;
+        let all_blocked = |_: Vec3, _: Vec3, _: Entity| true;
         assert!(nearest_in_radius(&ps, Vec3::ZERO, 20.0, &u, &all_blocked, &|_| false).is_none());
+    }
+
+    #[test]
+    fn the_switch_goes_left_and_right_along_the_screen() {
+        // Three soldiers at screen x -0.5, 0.0, 0.5 (z = 4), the middle one locked.
+        let ps = parts(vec![part(3, Vec3::new(2.0, 0.0, 4.0), 1), part(1, Vec3::new(-2.0, 0.0, 4.0), 1), part(2, Vec3::new(0.0, 0.0, 4.0), 1)]);
+        let (u, c) = (|_: &LockOnPart| true, |_: Vec3, _: Vec3| true);
+        let mut x = ctx(&ps, &u, &c);
+        let mut t = Targeting::default();
+        t.update(&x, false, false);
+        t.lock_on = true;
+        t.lock.set(PartKey::of(&ps.parts[2]), 0.0, true);
+        // Left of the middle one is owner 1; right is owner 3.
+        x.flick = Flick::Left;
+        t.update(&x, false, false);
+        assert_eq!(t.lock.key.map(|k| k.owner), Some(ent(1)));
+        assert!(t.lock.keep);
+        // Nothing further left.
+        t.update(&x, false, false);
+        assert_eq!(t.lock.key.map(|k| k.owner), Some(ent(1)));
+        x.flick = Flick::Right;
+        t.update(&x, false, false);
+        assert_eq!(t.lock.key.map(|k| k.owner), Some(ent(2)));
+        t.update(&x, false, false);
+        assert_eq!(t.lock.key.map(|k| k.owner), Some(ent(3)));
+        // Blocked by DAT_01BEA094 & 0x400, or the lock-on off: no switch.
+        x.flick = Flick::Left;
+        t.update(&x, false, true);
+        assert_eq!(t.lock.key.map(|k| k.owner), Some(ent(3)));
+    }
+
+    #[test]
+    fn the_switch_skips_parts_off_screen_or_out_of_range() {
+        // The middle part is behind the camera, the far one beyond reach + 15 m.
+        let ps = parts(vec![part(1, Vec3::new(-2.0, 0.0, 4.0), 1), part(2, Vec3::new(0.0, 0.0, -4.0), 1), part(3, Vec3::new(1.0, 0.0, 30.0), 1), part(4, Vec3::new(2.0, 0.0, 4.0), 1)]);
+        let (u, c) = (|_: &LockOnPart| true, |_: Vec3, _: Vec3| true);
+        let x = ctx(&ps, &u, &c);
+        let cur = PartKey::of(&ps.parts[0]);
+        assert_eq!(neighbour_part(&x, cur, false).map(|p| p.owner), Some(ent(4)));
+        assert_eq!(neighbour_part(&x, cur, true).map(|p| p.owner), None);
+        // The current part off screen: nothing.
+        assert!(neighbour_part(&x, PartKey::of(&ps.parts[1]), false).is_none());
+    }
+
+    #[test]
+    fn the_flick_bits_come_from_the_pad_word() {
+        assert_eq!(Flick::of(crate::input::pad::RS_LEFT), Flick::Left);
+        assert_eq!(Flick::of(crate::input::pad::RS_RIGHT), Flick::Right);
+        assert_eq!(Flick::of(crate::input::pad::RS_LEFT | crate::input::pad::RS_RIGHT), Flick::Left);
+        assert_eq!(Flick::of(crate::input::pad::LS_LEFT), Flick::None);
+    }
+
+    #[test]
+    fn the_aim_copy_follows_the_attack_start() {
+        let ps = parts(vec![part(1, Vec3::new(0.0, 0.0, 3.0), 1), part(2, Vec3::new(3.0, 0.0, 0.0), 1)]);
+        let (u, c) = (|_: &LockOnPart| true, |_: Vec3, _: Vec3| true);
+        let mut x = ctx(&ps, &u, &c);
+        let mut t = Targeting::default();
+        t.update(&x, false, false);
+        // No lock, no forced, stick idle: the attack target is the aim.
+        t.choose_attack_target(&x, true);
+        assert_eq!(t.grab.map(|k| k.owner), Some(ent(1)));
+        // Locked on owner 2: it is the aim, the attack target stays.
+        t.lock.set(PartKey::of(&ps.parts[1]), 0.0, true);
+        t.choose_attack_target(&x, true);
+        assert_eq!(t.grab.map(|k| k.owner), Some(ent(2)));
+        assert_eq!(t.attack.key.map(|k| k.owner), Some(ent(1)));
+        // The stick pushed toward owner 1 (90° off the lock): searched again.
+        x.stick_len2 = 1_000_000.0;
+        x.stick_yaw = 0.0;
+        t.choose_attack_target(&x, true);
+        assert_eq!(t.grab.map(|k| k.owner), Some(ent(1)));
+        // Without the lock argument the lock is not the anchor.
+        let mut t2 = Targeting::default();
+        t2.lock.set(PartKey::of(&ps.parts[1]), 0.0, true);
+        x.stick_len2 = 0.0;
+        t2.choose_attack_target(&x, false);
+        assert_eq!(t2.grab.map(|k| k.owner), Some(ent(1)));
+    }
+
+    #[test]
+    fn the_owner_body_is_tried_when_the_owner_has_no_part() {
+        let ps = parts(vec![part(5, Vec3::new(0.0, 0.0, 2.0), 1)]);
+        let (u, c) = (|_: &LockOnPart| true, |_: Vec3, _: Vec3| true);
+        let mut x = ctx(&ps, &u, &c);
+        let mut t = Targeting::default();
+        // R-00: `vtable +0x210` is null, nothing found; lock-on still turns on.
+        assert!(!t.force_target(&x, ent(9), Vec3::ZERO, false));
+        t.lock_onto(&x, ent(9));
+        assert!(t.lock_on && t.lock.keep && t.lock.key.is_none());
+        let body = |e: Entity| (e == ent(9)).then(|| ent(5));
+        x.body_of = &body;
+        assert!(t.force_target(&x, ent(9), Vec3::ZERO, false));
+        assert_eq!(t.forced.key.map(|k| k.owner), Some(ent(5)));
+        assert_eq!(t.grab, t.forced.key);
+        t.lock_onto(&x, ent(9));
+        assert_eq!(t.lock.key, t.forced.key);
+    }
+
+    #[test]
+    fn wide_actions_are_the_ones_that_set_the_flag() {
+        assert!(wide_action(0x5B) && wide_action(0x6B) && wide_action(0xD1));
+        assert!(!wide_action(0x61) && !wide_action(0x4F));
     }
 }

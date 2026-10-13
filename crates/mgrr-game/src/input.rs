@@ -72,6 +72,14 @@ pub mod pad {
     pub const LS_RIGHT: u32 = 0x20000;
     pub const LS_UP: u32 = 0x40000;
     pub const LS_DOWN: u32 = 0x80000;
+    /// Right stick past the digital threshold (`0x00DDAAC0`; the keyboard and
+    /// mouse path `0x00A1D9E0` sets the same group, see `pad_from_raw`):
+    /// left / right are the flick bits `0x00B856E0` reads as `+0xCFC`
+    /// `0x100000` / `0x200000` to switch the lock-on target.
+    pub const RS_LEFT: u32 = 0x10_0000;
+    pub const RS_RIGHT: u32 = 0x20_0000;
+    pub const RS_UP: u32 = 0x40_0000;
+    pub const RS_DOWN: u32 = 0x80_0000;
 }
 
 /// Raiden's action masks on the pad block (`0x00B79E20`, control type 0).
@@ -278,6 +286,9 @@ pub struct PadState {
     pub extra_pressed: u32,
     /// The input came from a mouse (camera speed differs from a stick).
     pub mouse_camera: bool,
+    /// The mouse's stick value of this tick (x, y in pad units): the exe
+    /// keeps it (`DAT_01B7B868` / `+0x6C`) to compare the next tick's against.
+    pub mouse_stick: Vec2,
 }
 
 impl PadState {
@@ -297,9 +308,27 @@ impl PadState {
     }
 }
 
+/// `pad_from_raw` without the previous tick's mouse value (tests, tools).
+pub fn pad_from_raw(raw: &RawInput, prev_held: u32, pressed_keys: &BTreeSet<Key>) -> PadState {
+    pad_from_raw_prev(raw, prev_held, Vec2::ZERO, pressed_keys)
+}
+
 /// Converts a tick's devices into the pad block (`0x00A1D9E0` for the
 /// keyboard and mouse; `0x00DDAAC0` for the pad sticks).
-pub fn pad_from_raw(raw: &RawInput, prev_held: u32, pressed_keys: &BTreeSet<Key>) -> PadState {
+///
+/// The right-stick digital bits (`pad::RS_*`, the flicks):
+///
+/// * the pad stick (`0x00DDAAC0`): past ±600 per axis, as the left stick's;
+/// * the keyboard (`0x00A1D9E0`, normal mode): W / S / A / D set the *right*
+///   group (`RS_UP` / `RS_DOWN` / `RS_LEFT` / `RS_RIGHT`) while their value
+///   goes into the left stick, as the exe's masks do in the mode where the
+///   mouse is not the aim (the aim mode, `DAT_01B77E30` 1 / 3 with the aim
+///   key, uses the other group and is not modelled);
+/// * the mouse: while the window has the focus, an axis whose magnitude is
+///   larger than the previous tick's sets its bit by the sign (x >= 0 right;
+///   y >= 0 `RS_UP`, y < 0 `RS_DOWN`: the exe's y is the other way round),
+///   so a flick raises the bit on the frames its speed grows.
+pub fn pad_from_raw_prev(raw: &RawInput, prev_held: u32, prev_mouse: Vec2, pressed_keys: &BTreeSet<Key>) -> PadState {
     let mut held = raw.buttons;
     let mut extra_held = 0;
     let mut extra_pressed = 0;
@@ -330,6 +359,35 @@ pub fn pad_from_raw(raw: &RawInput, prev_held: u32, pressed_keys: &BTreeSet<Key>
     let mouse = raw.mouse * MOUSE_TO_STICK;
     let pad_right = raw.cam_stick.unwrap_or(Vec2::ZERO);
     let right = if mouse.length_squared() > pad_right.length_squared() { mouse } else { pad_right };
+    // The right stick's digital bits.
+    if pad_right.x <= -STICK_DIGITAL {
+        held |= pad::RS_LEFT;
+    }
+    if pad_right.x >= STICK_DIGITAL {
+        held |= pad::RS_RIGHT;
+    }
+    if pad_right.y <= -STICK_DIGITAL {
+        held |= pad::RS_UP;
+    }
+    if pad_right.y >= STICK_DIGITAL {
+        held |= pad::RS_DOWN;
+    }
+    if kb.x < 0.0 {
+        held |= pad::RS_LEFT;
+    } else if kb.x > 0.0 {
+        held |= pad::RS_RIGHT;
+    }
+    if kb.y < 0.0 {
+        held |= pad::RS_UP;
+    } else if kb.y > 0.0 {
+        held |= pad::RS_DOWN;
+    }
+    if mouse.x.abs() > prev_mouse.x.abs() {
+        held |= if mouse.x >= 0.0 { pad::RS_RIGHT } else { pad::RS_LEFT };
+    }
+    if mouse.y.abs() > prev_mouse.y.abs() {
+        held |= if mouse.y >= 0.0 { pad::RS_UP } else { pad::RS_DOWN };
+    }
     // Digital stick directions.
     if left.x <= -STICK_DIGITAL {
         held |= pad::LS_LEFT;
@@ -348,7 +406,7 @@ pub fn pad_from_raw(raw: &RawInput, prev_held: u32, pressed_keys: &BTreeSet<Key>
     for k in pressed_keys {
         pressed |= k.pad_bit();
     }
-    PadState { held, pressed, released: prev_held & !held, left, right, extra_held, extra_pressed, mouse_camera: mouse.length_squared() > 0.0 }
+    PadState { held, pressed, released: prev_held & !held, left, right, extra_held, extra_pressed, mouse_camera: mouse.length_squared() > 0.0, mouse_stick: mouse }
 }
 
 fn extra_bit(k: Key) -> u32 {
@@ -954,8 +1012,8 @@ fn hand_over(
         }
         (raw, pressed_keys)
     };
-    let prev = player.pad.held;
-    player.pad = pad_from_raw(&raw, prev, &pressed_keys);
+    let (prev, prev_mouse) = (player.pad.held, player.pad.mouse_stick);
+    player.pad = pad_from_raw_prev(&raw, prev, prev_mouse, &pressed_keys);
     if let Some(r) = player.recorder.as_mut() {
         r.push(tick, &raw);
     }
@@ -1012,6 +1070,33 @@ mod tests {
         // Mouse: 100 stick units per pixel.
         raw.mouse = Vec2::new(3.0, 0.0);
         assert_eq!(pad_from_raw(&raw, 0, &BTreeSet::new()).right.x, 300.0);
+    }
+
+    #[test]
+    fn right_stick_flicks_set_the_target_switch_bits() {
+        // The pad's right stick past 600: held bits, one press on the edge.
+        let mut raw = RawInput::default();
+        raw.cam_stick = Some(Vec2::new(-800.0, 0.0));
+        let a = pad_from_raw(&raw, 0, &BTreeSet::new());
+        assert!(a.pressed(pad::RS_LEFT) && !a.pressed(pad::RS_RIGHT));
+        let b = pad_from_raw(&raw, a.held, &BTreeSet::new());
+        assert!(b.held(pad::RS_LEFT) && !b.pressed(pad::RS_LEFT));
+        raw.cam_stick = Some(Vec2::new(500.0, 0.0));
+        assert_eq!(pad_from_raw(&raw, 0, &BTreeSet::new()).held & (pad::RS_LEFT | pad::RS_RIGHT), 0);
+        // The mouse: the bit rises when the speed on the axis grows.
+        let mut raw = RawInput::default();
+        raw.mouse = Vec2::new(3.0, 0.0);
+        let m1 = pad_from_raw_prev(&raw, 0, Vec2::ZERO, &BTreeSet::new());
+        assert!(m1.pressed(pad::RS_RIGHT));
+        assert_eq!(m1.mouse_stick, Vec2::new(300.0, 0.0));
+        let m2 = pad_from_raw_prev(&raw, m1.held, m1.mouse_stick, &BTreeSet::new());
+        assert!(!m2.held(pad::RS_RIGHT)); // same speed: no bit
+        raw.mouse = Vec2::new(-5.0, 0.0);
+        assert!(pad_from_raw_prev(&raw, m2.held, m2.mouse_stick, &BTreeSet::new()).pressed(pad::RS_LEFT));
+        // Keyboard A / D (the exe's masks put them in the right group).
+        let mut raw = RawInput::default();
+        raw.keys.insert(Key::D);
+        assert!(pad_from_raw(&raw, 0, &BTreeSet::new()).pressed(pad::RS_RIGHT));
     }
 
     #[test]

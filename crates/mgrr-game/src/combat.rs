@@ -67,6 +67,9 @@ pub struct Combat {
     pub targeting: crate::player::targeting::Targeting,
     /// Raiden is swinging (an attack act).
     pub player_attacking: bool,
+    /// Raiden's act at the last tick: an attack action that starts calls
+    /// `0x00B86010` (`Targeting::choose_attack_target`).
+    last_act: Option<Act>,
     /// Raiden's attack windows that already hit (window key, enemy).
     hits: Vec<(String, u32, Entity)>,
     /// Last frame/loop of both animation layers, to distinguish repeated swings.
@@ -423,7 +426,7 @@ pub fn resolve(
     (mut stats, mut work, lock_parts): (ResMut<crate::enemy::EnemyStats>, ResMut<crate::gamework::GameWork>, Res<crate::enemy::lockon::LockOnParts>),
     mut commands: Commands,
     (events, pparams, spine_model, packs, pfx): (Res<crate::player::PlayerEvents>, Option<Res<crate::player::PlayerParams>>, Option<Res<crate::enemy::SpineModel>>, Option<Res<crate::enemy::EnemyPacks>>, Option<Res<crate::player::fx::PlayerFx>>),
-    (mut fx, mut free_cut, mut weak): (Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::boss::FreeCut>>, ResMut<crate::ui::weakpoint::WeakPoints>),
+    (mut fx, mut free_cut, mut weak, cams): (Option<ResMut<crate::fx::Effects>>, Option<ResMut<crate::boss::FreeCut>>, ResMut<crate::ui::weakpoint::WeakPoints>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
 ) {
     weak.0.clear();
     let Ok((mut ctl, panim, ptf)) = player.single_mut() else { return };
@@ -732,6 +735,25 @@ pub fn resolve(
         let stick_yaw = crate::player::controller::stick_world_dir(input.pad.left, status.cam_yaw).map_or(0.0, |d| d.x.atan2(d.z));
         let usable = |p: &crate::enemy::lockon::LockOnPart| p.usable() && alive.iter().any(|a| a.0 == p.owner);
         let open = |_: Vec3, _: Vec3| true;
+        // `0x00D9FA80` + `0x00C15090`: the screen x of a point on screen.
+        let screen_x = |p: Vec3| -> Option<f32> {
+            let (g, proj) = cams.iter().next()?;
+            if !crate::enemy::on_screen(g, proj, p) {
+                return None;
+            }
+            let v = g.to_matrix().inverse().transform_point3(p);
+            Some(v.x / -v.z)
+        };
+        // An enemy's `+0x40..+0x48` (the root).
+        let owner_pos = |e: Entity| enemies.get(e).ok().map(|(_, _, b, _, _)| b.body().pos);
+        // `vtable +0x210`: null for the R-00 classes.
+        let body_of = |_: Entity| None;
+        // `vtable +0x1D8`: the action's input handler set `+0x68C`.
+        let wide = match ctl.act {
+            Act::AirAttack { action } => tg::wide_action(action),
+            Act::Attack { chain: crate::player::controller::Chain::Special, .. } => tg::wide_action(0x6B),
+            _ => false,
+        };
         let ctx = tg::Ctx {
             parts: &lock_parts,
             pos: ppos,
@@ -739,20 +761,26 @@ pub fn resolve(
             stick_len2: input.pad.stick_len2(),
             stick_yaw,
             cam_yaw: status.cam_yaw,
-            // *Inferred*: `vtable +0x1D8` = Raiden is in an attack.
-            wide: combat.player_attacking,
+            wide,
+            flick: tg::Flick::of(input.pad.pressed),
             dt: 1.0,
             freeze_attack: false,
             usable: &usable,
             clear: &open,
+            screen_x: &screen_x,
+            owner_pos: &owner_pos,
+            body_of: &body_of,
         };
         let was_locked = combat.locked;
         combat.targeting.lock_on = toggled.0;
-        combat.targeting.update(&ctx, toggled.1, false, None);
-        // The attack target is chosen as an attack starts (`0x00B86010`).
-        if input.pad.pressed(crate::input::action::LIGHT_ATTACK | crate::input::action::STRONG_ATTACK) {
+        combat.targeting.update(&ctx, toggled.1, false);
+        // The attack target is chosen as an attack action starts (`0x00B86010`
+        // from each attack action's start).
+        let attack_act = matches!(ctl.act, Act::Attack { .. } | Act::AirAttack { .. });
+        if attack_act && combat.last_act != Some(ctl.act) {
             combat.targeting.choose_attack_target(&ctx, true);
         }
+        combat.last_act = Some(ctl.act);
         let lock_entity = ctx.part(combat.targeting.lock.key).map(|p| p.owner);
         combat.locked = combat.targeting.lock_on && lock_entity.is_some();
         if combat.locked && !was_locked {
@@ -765,10 +793,17 @@ pub fn resolve(
     };
     let target_pos = target.map(|a| a.1);
     let lock_pos = lock_row.map(|a| a.1);
-    // The lock-on camera and marker follow the enemy's middle (*inferred*:
-    // the marker's own part offset was not traced).
+    // The lock-on camera aims at the enemy object's position (`0x00DB5A00`:
+    // `+0x40..+0x48`, a Gekko 1 m behind it -- `camera.rs`), not at the lock
+    // part (only id `0x20080` takes the part's point). RAY's `alive` row is
+    // its leg point (*inferred*, for the attacks), so its root is taken here.
+    // The marker (`hud0523`, `cLockOnMarkerDisp`) stays on the enemy's middle
+    // (*inferred*: its update's position source was not found).
     combat.lock_view = lock_row.map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
-    combat.lock_target = lock_row.map(|a| LockTarget { pos: a.1, id: a.2, radius: a.4, height: a.3, yaw: a.5, entity: a.0.to_bits() });
+    combat.lock_target = lock_row.map(|a| {
+        let root = enemies.get(a.0).map_or(a.1, |(_, _, b, _, _)| b.body().pos);
+        LockTarget { pos: root, id: a.2, radius: a.4, height: a.3, yaw: a.5, entity: a.0.to_bits() }
+    });
 
     // --- Blade Mode cuts through enemies ---
     let cuts_before = combat.stats.cuts;
