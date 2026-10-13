@@ -4278,7 +4278,7 @@
 0x00B2F6E0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F770	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
-0x00B2F940	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F940	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FA30	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
@@ -4310,7 +4310,7 @@
 0x00B32420	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32520	translated	Em0010: legless / mode-2 / partnered actions
 0x00B32620	translated	Em0010: legless / mode-2 / partnered actions
-0x00B32700	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32700	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B327D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32950	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32BB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4348,7 +4348,7 @@
 0x00B34D70	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B34DA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B34E20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B34F30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34F30	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B34FD0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B35070	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B353C0	translated	Enemy cutting: Em0010 cut evaluation
@@ -4552,13 +4552,13 @@
 0x00B49740	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49850	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49890	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49AA0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49D70	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49F30	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A050	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A160	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A1B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A2E0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49AA0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49D70	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49F30	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A050	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A160	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A1B0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A2E0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A4B0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A6A0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A7A0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)

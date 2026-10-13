@@ -272,10 +272,30 @@ kinds 8 / 9), ended within 10 deg; light hit `0x60007` (`0x36F` / `0x370`), deat
 (`0x37B`), crawl `0x50001` (`0x37D`), blade `0x50002` (`0x37F`), aim `0x50003` (`0x381`), rifle
 wait / fire `0x50004` / `0x50006` ("HAIZURI ASS" blends over `0x386` / `0x382` / `0x385`), step
 back `0x50005` (900), unarmed strike `0x50007` (`0x389`, within 2 m when no weapon is usable;
-the cut kind 7 side mirrors the units and, as `+0x1748` bit 1, disables the weapon). Not
-ported: the give-up test `0x00B34F30` (→ `0xB000A`), the armoured variants, the legless
-knock-backs `0x6000B..0x60012`. *Inferred*: a looping unit ends after one round; the mirror
-bit is the left arm. Note: the exe's lying turns have no re-request, a soldier cut facing away
+the cut kind 7 side mirrors the units and, as `+0x1748` bit 1, disables the weapon).
+
+Legless knock-backs, give-up (2026-10-12, `em0010/knockback.rs`): the hit
+handler's legless block (`0x00B4DDD0`) asks for `0x6000B` (knock-down `+0x90` 0x2000000;
+`0x00B49AA0`: faces Raiden, `0x4D3` → `0x4C4` until landed → `0x4C5`, leg kinds 8 / 9
+`0x4CF` / `0x4D0` / `0x4D1`; Zandatsu-able through the fall), `0x6000C` (`+0x90` 0x800000;
+`0x00B49D70`: `0x4A7` up at parameter `0x48`, 8 invincible frames, `0x4A8` → landing),
+`0x6000E` (`+0x90` 0x1000000; `0x00B4A050`), `0x6000D` (Zandatsu-able; `0x1E3` / `0x1E4`,
+speed parameter `0x4C`, -0.3 after a thrown blow) → `0x6000F` (`0x00B4A160`) → `0x60010`
+(`0x4A9`, then the attack timer and `0x00B3B400`: a dying soldier holds, else `0xA001D`,
+`0xA0011` only if not legless); the stun `0x60012` (`+0x8C` 0x20000 or 5 hits of kind
+`0x54` within 180 frames; `0x1C3` / `0x1C4` + effect 200 / 201 for 300 frames → wait; from
+step 6 `0x1C2` → get up); `0x60011` (`0x4AB`, `0x00B32700`) has no requester found. The four
+waiting / crawling thinks of both limbless modes start with the give-up test `0x00B34F30`
+(timer `+0xBD0` counts while off screen or unseen, limit parameter `0x9F` x 60 frames; also
+beyond parameter `0xA0` metres; not while Raiden is busy) → `0xB000A` (`0x00B2F940`: 10
+invincible frames, effect `0x1CC`, mesh alpha -0.01 a frame for 150 frames, then removed).
+Not ported: the launches' hang time at the top (`+0xA20` / `+0xA24`), the fade's alpha
+drawing (`Soldier::alpha`), `0x00B3B110`'s cut-kind 0x10 reactions, the HUD call before the
+give-up. Busy (`0x00AC82F0`) is *inferred* to be Raiden in Blade Mode; scripted-event
+global bits count as clear. The armoured variants (`+0x4B0` 0x20170: `0x576` / `0x577`,
+`0x1001A`, handler `0x00B4F530`) are not R-00's soldiers (family `0x20010 / 0x20140 /
+0x20142 / 0x20144`), so they stay unported. *Inferred*: a looping unit ends after one
+round; the mirror bit is the left arm. Note: the exe's lying turns have no re-request, a soldier cut facing away
 (more than 90 deg off) stays in `0x60009` after the animation (as in the exe's thinks).
 
 The Gekko's blows (`0x00B6BE30`, `Gekko::on_hit`): hit stop and invincibility as the
