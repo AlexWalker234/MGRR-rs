@@ -238,7 +238,13 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         // `ZangekiNormal` (`0x00BF1190` → `0x00BD5F40`): the aim, and
         // Raiden facing it (`0x00BD2570`).
-        if !pad.held(crate::input::pad::L3) {
+        // RAY's left-arm event (`0x00BFDBD0`): not `ZangekiNormal`; the aim
+        // pitch 0 (`0x00B8BB40(0)`) and its own aim / placement
+        // (`0x00BCF3E0`, `event_arm`).
+        let event_arm = b.event.is_some() && self.event_aim.is_some();
+        if event_arm {
+            b.pitch = 0.0;
+        } else if !pad.held(crate::input::pad::L3) {
             b.aim(pad.left);
         }
         let aim_yaw = b.aim_yaw;
@@ -246,14 +252,18 @@ impl Controller {
         // the spine controllers follow the aim pitch.
         let lean_dt = self.slow.player_rate();
         b.spine.update(b.pitch, lean_dt);
-        self.yaw = aim_yaw;
+        let (pitch, angle, slow_mode) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off);
+        if event_arm {
+            self.event_arm_frame(pad.left);
+        } else {
+            self.yaw = aim_yaw;
+        }
         // `0x00BBB050` (`ZangekiNormal` `0x00BF1190` / `ZangekiChance`
         // `0x00BF89B0` / the event executes via `0x00BD7600`, unless context
         // `+0x2F4`): `Et0006` follows Raiden this frame.
         // DEVIATION (not traced): during a stroke `ZangekiCut` (`+0x568` with
         // `DAT_01D618D4`) the exe offsets it by the slash set-up's
         // `DAT_01D618B4` / `B8` (`0x00BB9F50`); the plain placement is used.
-        let (pitch, angle, slow_mode) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off);
         let root = Mat4::from_rotation_translation(self.body_rotation(), self.body.pos);
         self.et0006.refresh(root, pitch, angle, slow_mode, None);
         let Some(b) = self.blade.as_mut() else { return };

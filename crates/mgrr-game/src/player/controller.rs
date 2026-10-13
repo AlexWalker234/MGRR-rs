@@ -64,6 +64,7 @@ pub mod sam_struggle;
 mod tick;
 mod jump;
 mod datsu_exit;
+mod event_arm;
 mod datsu_jump;
 mod datsu_chain;
 mod datsu_short;
@@ -745,6 +746,12 @@ pub struct Controller {
     fx: Vec<FxEvent>,
     /// Effect stops of this tick (moved into `TickOut::fx_stops`).
     fx_stops: Vec<FxStop>,
+    /// RAY's left-arm event QTE's aim (event `0x24`, `0x00BCF3E0`): set by
+    /// `start_event_blade`, cleared by `end_event_blade`.
+    pub event_aim: Option<super::event_aim::EventAim>,
+    /// The R3 camera reset (`0x00DA0D70`) asked outside the tick (the event
+    /// QTE's end), handed to the next `TickOut::camera_reset`.
+    camera_reset_due: bool,
     /// AR Mode is on (`DAT_01BEA090` bit 0x40; the game work's toggle,
     /// `ar_mode::ArToggle`, sets it before the tick).
     pub ar_on: bool,

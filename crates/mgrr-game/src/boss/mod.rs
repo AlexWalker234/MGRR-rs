@@ -968,12 +968,23 @@ pub fn boss_tick(
     }
 
     // --- The gauge ---
+    // The boss's pre-update feeds the gauge each frame only while it has hit
+    // points left: `Em0200` (`0x00AEAFE0`) while `+0x870 > 0` and
+    // `+0x4A0 != 2`, `Em020a` (`0x0054A0A0`) while `+0x870 > 0` and
+    // `+0x4A0 == 0`; the gauge (`0x00D2E1B0` / `0x00D2DFE0`) hides on the
+    // first frame without a feed. `Em020a`'s `+0x4A0` is 1 from the run on
+    // (`0x00547EB0`, hit points below 11) and 2 after the arm-cut restore
+    // (`0x0054AAD0`); only the phase scripts (`0x00547E70` / `0x00547E90`)
+    // put it back to 0. So the defeated RAY (the run, the arm QTE, the
+    // tower, the finale) has no gauge. `Em0200`'s `+0x4A0` is not tracked
+    // (its only R-00 write found is 3, `0x00B0FA80`).
     let shown_ray = match b.stage {
         Stage::Fight1 | Stage::Qte1 => b.ray01,
-        Stage::Roof | Stage::ArmQte | Stage::Tower | Stage::Final | Stage::End => b.ray02,
+        Stage::Roof => b.ray02,
         _ => None,
     };
-    *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().map(|r| (r.hp, r.max_hp, r.weak))) {
+    let feeds = |r: &Ray| r.hp > 0 && !(r.kind == RayBody::Ray02 && r.run);
+    *gauge = match shown_ray.and_then(|e| enemies.get(e).ok()).and_then(|(_, _, br, ..)| br.ray().filter(|r| feeds(r)).map(|r| (r.hp, r.max_hp, r.weak))) {
         Some((hp, max, weak)) => BossGauge { visible: true, ratio: if weak { 0.0 } else { hp as f32 / max.max(1) as f32 }, max_hp: max.max(1) as f32, name_event: NAME_EVENT },
         None => BossGauge { visible: false, ..*gauge },
     };

@@ -1669,6 +1669,7 @@ impl Controller {
         self.ar_allow();
         out.fx = std::mem::take(&mut self.fx);
         out.fx_stops = std::mem::take(&mut self.fx_stops);
+        out.camera_reset |= std::mem::take(&mut self.camera_reset_due);
         out
     }
 }

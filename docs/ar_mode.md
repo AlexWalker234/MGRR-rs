@@ -78,4 +78,6 @@ answers with 2 (set-1 volumes, window `+0x2BD0` = 3 frames renewed while in acti
 `0x00431AE0` → `0x00422E80` in phases `0xA00..0xAFF`: returns (only bits 2 / 4 / 8 act);
 `Em0030` `0x00B6B850`, `Em0200` `0x00AE9670`, `Em020a` `0x00547CB0`: only the low bits;
 nothing. The pool round `0x00AD1CE0`: deflected (warp, full cut request). Rounds met by
-Raiden's attack volumes are deflected from the round's side (`0x00ADD6D0`, not ported).
+Raiden's attack volumes are deflected from the round's side (`0x00ADD6D0`,
+`attack_collision::touched_by_attack`) only through the shot's own set-0 `DefenseCol`; the
+R-00 rocket and pool rounds have none, so it is not wired (`docs/combat.md`).

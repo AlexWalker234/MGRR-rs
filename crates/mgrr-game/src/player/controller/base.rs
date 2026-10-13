@@ -101,6 +101,8 @@ impl Controller {
             walk_flag: false,
             fx: Vec::new(),
             fx_stops: Vec::new(),
+            event_aim: None,
+            camera_reset_due: false,
             ar_on: false,
             free_run_window: -1.0,
             ar_press: false,
