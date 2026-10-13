@@ -338,21 +338,30 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   Blade Mode first); Blade Mode (gate: flag 23, flag 1 or hit stop) outside flag 11; the chooser
   in flag 1; jump in flag 28; run button pressed + stick in flag 17 -> free run; at flag 0 the
   chooser / free run / walk / run; the motion's end -> idle chooser (back to the run when held).
-  Radar zoom: `ui` leads on `FreeStrong` too. **Zangeki jump** *(exe, traced, not
-  ported)*: Blade Mode wanted (`0x00B89F30`) inside flag 11, with not `0x00BC32B0` (more than
-  one cell holding energy, or cell 0 empty / full), not `0x00BDA140`, not `0x00416D50(0)`:
-  `0x00B7DF20(0x2AA, motion name)` puts `Et000d` at Raiden (position, yaw) and gives it
-  action 4 for the motion `7500` (`0x005CBB20`), then `0x00B89C20(0x79, 0, 8, .., 30, 30)`
-  → action 0x46 → `ZangekiEventQte` with **event 8**: the enter (`0x00BCDBC0`) starts the
-  Blade Mode slow (ease 0.3) and plays unit `0x2AB` (from frame 6, flag 0x10); the set-up
-  `0x00BCF000` takes `Et000d` as the target (Blade Mode camera time 2), proxy layers 0x20 / 0x1F,
-  `bgm_Zangeki_Enter`, keeps Raiden's position; the
-  execute `0x00BF9C40` holds Raiden on the proxy, drifts him 1 % toward an on-screen target,
-  a cut places him at bone 5's height (radius 1.9); `Et000d` action 4 (`0x005CCB80`) runs its
-  `7500` motion while Raiden holds Blade Mode with at least 10 energy, then 15 frames, then
-  `+0x87C` ends the event: Raiden 0.1 m above the kept position, `Fall` (`0xB`, 100). Not
-  ported because `Et000d`'s action-4 motion (its length decides the end), its camera and
-  the event-8 placement are not; the event Blade Mode has no end without them. Also not
+  Radar zoom: `ui` leads on `FreeStrong` too. **Zangeki jump** (`controller/zangeki_jump.rs`, `player/et000d.rs`): Blade Mode
+  wanted (`0x00B89F30`) inside flag 11, with not `0x00BC32B0` (at most one cell holding energy
+  and cell 0 partly filled), not `0x00BDA140` (energy <= `PTR_0163B564` = 0), not
+  `0x00416D50(0)` (the prologue; bits 31 also turns the first two off): `0x00B7DF20(0x2AA,
+  motion name)` puts `Et000d` (`et/et000d.dat`, loaded at spawn) at Raiden (position, yaw;
+  no slow reset since the motion is `7500`) and gives it action 4 (`0x005CBB20`), then
+  `0x00B89C20(0x79, 0, 8, Et000d, 0, 30, 30)` -> action 0x46 -> `ZangekiEventQte` **event 8**:
+  the enter (`0x00BCDBC0` case 8) starts the Blade Mode slow (180 frames, ease 0.3, timer kept)
+  and plays unit `0x2AB` (`7503`, 9 frames) from frame 6; `+0xDC` / `+0xE0` -> `ZangekiIdle`,
+  whose stance in kind 8 with a target is the air stance `0x13E` (`8a02`, blend 0;
+  `0x00BD6370` / `0x00BBC850`; ours one frame later). Set-up `0x00BCF000`: `Et000d` the target,
+  `+0x3E60` / `+0x1C0` = Raiden's position / rotation, the BGM. Raiden is held where he is
+  (the proxy put on him every frame). `Et000d` action 4 (`0x005CCB80`): its `7500` (301 frames;
+  root +Z 0 -> 6 m, linear) runs at the world rate while Raiden holds LT (or is out of the
+  event) with energy >= 10 and the motion not ended, moving it along its yaw; then 15 frames
+  (`0x005CBEF0`; 16 counts, the motion still running), then action 0x37 (`+0x87C`). The execute
+  `0x00BF9C40` keeps `+0x1F0` = `Et000d`'s position every frame without Zandatsu; on `+0x87C`
+  Raiden faces `+0x1C0`, stands at `+0x1F0` with the proxy 0.1 m up, the slow stops
+  (`0x00B7AA80`), Blade Mode is left with the fall (`0x00D82510(0xB, 100)`), EST `0xE` stops
+  (`0x00A8CA50(0xE, 1, 0)`). Test `free_strong_zangeki_jump_trigger_to_end`. Not ported: the
+  1 % drift toward an on-screen target (box from the target's `+0x330`, not traced for
+  `Et000d`), the Zandatsu branch's placement (bone 5 x / z: no bone pose in the controller),
+  `Et000d`'s Blade Mode camera (`0x005CA330` 0.65 / 2 / 1; DEVIATION: the ordinary aim
+  camera), `+0x10A8` (reader not found), proxy layers, `0x00DA0D70`, the prompt. Also not
   ported: game mode 5 (`0x00B80980`, the entry gate, not part of the jump), vtable `+0x314`
   (called first every frame of the execute) / `+0xEE8` / `+0x11A4` / `+0xB78` side writes,
   sound bits `0x00B94790`.
@@ -670,6 +679,11 @@ kinds 0xC / 3 / 7) never come up in the exe: the analyzer `0x00D89720` fills
 none of them. Record 3's writer `0x00D863E0` has no caller and no pointer in the
 exe (dead code); records 7 and 11 are only read (`0x00B8B610`, `0x00D87330`).
 Their states are not ported.
+OvercomeMissile (0x20, except from its own post), OvercomeTrainToTrain (0x21), QuickDash (0x22),
+SlipFall (0x27) and SlipLanding (0x28) are never requested anywhere in the exe (every `0x00D82510`
+call read), so they are not R-00's either. **Zandatsu exits** *(exe)*: the short / jump states'
+exits (`0x00BB3420` / `0x00BB2E30`) reward a gut still held (a Zandatsu left before its crush) and
+the jump's starts the R3 camera reset (`controller/datsu_exit.rs`, `FollowCam::request_reset`).
 **The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
 **gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
 not its collision: the root motion / flight still goes through the colliding

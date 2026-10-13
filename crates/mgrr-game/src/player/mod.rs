@@ -16,11 +16,15 @@
 //! drawn and in the sheath (`pl0103` bone `0x700`) otherwise. See
 //! `docs/player.md`.
 
+pub mod arc_path;
 pub mod attack_collision;
 pub mod blade;
 pub mod combo;
 pub mod controller;
 pub mod damage;
+pub mod effect_zones;
+pub mod energy;
+pub mod et000d;
 pub mod freerun;
 pub mod fx;
 pub mod motion;
@@ -120,6 +124,7 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             .and_then(|d| d.get("pl0010_battleParameter.bin").map(|b| b.to_vec()))
             .and_then(|b| mgrr_formats::battle_param::BattleParams::parse(&b).ok());
         let params = table.as_ref().map(|t| blade::BladeParams::from_table(t, 1)).unwrap_or_default();
+        let energy_params = table.as_ref().map(|t| energy::EnergyParams::from_table(t, cli.difficulty_index())).unwrap_or_default();
         if let Some(t) = table {
             commands.insert_resource(PlayerParams(std::sync::Arc::new(t)));
         }
@@ -132,8 +137,11 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             _ => loadout.category == 1,
         };
         c.blade_params = params;
+        // `Et000d`'s Zangeki-jump motion (the free-run strong's event 8).
+        c.et000d_jump = et000d::EtMotion::load(vfs, et000d::JUMP_MOTION).map(std::sync::Arc::new);
         c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
+        c.energy_params = energy_params;
         // `DAT_01BEA090` bit 31 (player category 1) for the motions.
         c.prologue = loadout.category == 1;
         info!("blade mode: {} rules, params {params:?}", if prologue { "prologue" } else { "fuel cell" });
@@ -298,6 +306,8 @@ pub struct PlayerStatus {
     pub slowed: bool,
     /// The 斬 display is on (`Slow::zan_disp`).
     pub zan_disp: bool,
+    /// The camera's R3 reset (`0x00DA0D70`) asked this tick by Raiden's code.
+    pub camera_reset: bool,
     /// Where his hips face (`yaw` + the hips bone's own turn): motions like
     /// the Zandatsu turn the body without root rotation.
     pub body_yaw: f32,
@@ -324,6 +334,7 @@ impl Default for PlayerStatus {
             locked: false,
             slowed: false,
             zan_disp: false,
+            camera_reset: false,
             body_yaw: 0.0,
         }
     }
@@ -453,6 +464,7 @@ pub fn player_tick(
         locked: c.combat.locked,
         slowed: c.slow.world_rate() < 0.99 && !c.slow.scripted,
         zan_disp: c.slow.zan_disp,
+        camera_reset: out.camera_reset,
         body_yaw: c.yaw + a.bone_world(0x000).map_or(0.0, |m| {
             let z = m.z_axis;
             z.x.atan2(z.z)

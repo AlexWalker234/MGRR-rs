@@ -544,6 +544,18 @@ pub fn resolve(
             // `0x00BDA310`'s `+0x27D0`: the victim's result word.
             let energy = ctl.energy.prologue || ctl.energy.total() > 0.0;
             let reply = brain.raiden_hit(&hit, dir, heavy, bone, energy);
+            // `0x00BDA310`'s energy (`player::energy::hit_energy`): the
+            // victim's `vtable +0x23C` is traced for `Em0010` only (1,
+            // `0x004ED8F0`); the other classes give none here (*not traced*).
+            if let Some(word) = reply.word {
+                let in_blade = ctl.blade.is_some();
+                let raiden_ok = crate::player::vitals::can_take_damage(i32::from(in_blade), ctl.slow.timer, 0);
+                let victim_ok = enemy.class == Class::Soldier;
+                if let Some(x) = crate::player::energy::hit_energy(word, hit.f8c, raiden_ok, victim_ok, &ctl.energy_params) {
+                    let p = ctl.energy_params;
+                    crate::player::energy::gain(&mut ctl.energy, &p, x, in_blade);
+                }
+            }
             // The Raiden side (+0x27D0, the specials' hold 0x27A / 0x27B)
             // reads `reply.word`; not stored here.
             trace!("{:?} #{} attack {no:#x} kind {:#x}: {:?}, result word {:x?}", enemy.class, enemy.index, hit.kind, reply.outcome, reply.word);
@@ -825,8 +837,8 @@ pub fn resolve(
     // `+0x40..+0x48`, a Gekko 1 m behind it -- `camera.rs`), not at the lock
     // part (only id `0x20080` takes the part's point). RAY's `alive` row is
     // its leg point (*inferred*, for the attacks), so its root is taken here.
-    // The marker (`hud0523`, `cLockOnMarkerDisp`) stays on the enemy's middle
-    // (*inferred*: its update's position source was not found).
+    // The reticle is `ui::enemy_target` (`cEnemyTarget`, on the lock part's
+    // point); `hud0523` is the "enemy locking onto Raiden" warning (unused).
     combat.lock_view = lock_row.map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
     combat.lock_target = lock_row.map(|a| {
         let root = enemies.get(a.0).map_or(a.1, |(_, _, b, _, _)| b.body().pos);

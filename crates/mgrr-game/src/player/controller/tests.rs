@@ -678,3 +678,95 @@ fn instant_death_hits_land_through_invincibility() {
     assert_eq!(c.hp, 0);
     assert_eq!(c.damage_action, 0xDA);
 }
+
+/// The free-run strong's Zangeki jump, trigger to end (`0x00C0B9F0` ->
+/// `0x00B7DF20` / `0x00B89C20` -> event 8 `0x00BCDBC0` / `0x00BF9C40`, with
+/// `Et000d` action 4 `0x005CCB80`): LT in `0x7A`'s flag-11 window enters the
+/// event's Blade Mode (`7503` from frame 6, then the air stance `0x13E`),
+/// Raiden held in place while `Et000d` runs its `7500` forward at the world
+/// rate; LT let go -> 15 frames (16 counts) -> action 0x37 -> Raiden 0.1 m
+/// above `Et000d`'s last position, facing as at the start, falling.
+#[test]
+#[ignore]
+fn free_strong_zangeki_jump_trigger_to_end() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, -20.0), 0.0);
+    c.et000d_jump = crate::player::et000d::EtMotion::load(&vfs, crate::player::et000d::JUMP_MOTION).map(std::sync::Arc::new);
+    assert!(c.et000d_jump.is_some());
+    let run = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..120 {
+        c.tick(&run, 0.0, &w);
+    }
+    let strong = PadState { held: action::NINJA_RUN | action::STRONG_ATTACK, pressed: action::STRONG_ATTACK, ..run };
+    c.tick(&strong, 0.0, &w);
+    assert_eq!(c.act, Act::FreeStrong { second: false });
+    // LT (no run button) in the flag-11 window with the blade gate open.
+    let lt = PadState { held: action::BLADE_MODE, pressed: action::BLADE_MODE, ..Default::default() };
+    let mut started = false;
+    for _ in 0..120 {
+        let (f0, _) = c.player.flags();
+        if f0 & (1 << 11) != 0 && f0 & ((1 << 23) | (1 << 1)) != 0 && c.body.grounded {
+            c.tick(&lt, 0.0, &w);
+            started = c.zangeki_jump.is_some();
+            break;
+        }
+        c.tick(&run, 0.0, &w);
+    }
+    assert!(started, "no jump: {:?} flags {:x?}", c.act, c.player.flags());
+    assert_eq!(c.act, Act::Blade);
+    assert_eq!(c.blade.as_ref().and_then(|b| b.event), Some(zangeki_jump::EVENT));
+    let u7503 = c.lib.map.get(zangeki_jump::UNIT).unwrap().motion.clone();
+    assert!(c.player.is(&u7503), "{:?}", c.player.name());
+    let start = c.zangeki_jump.as_ref().unwrap().et.pos;
+    let yaw0 = c.zangeki_jump.as_ref().unwrap().keep_yaw;
+    let held = PadState { held: action::BLADE_MODE, ..Default::default() };
+    c.tick(&held, 0.0, &w);
+    let air = c.lib.map.get(blade::anim::AIR_IDLE).unwrap().motion.clone();
+    assert!(c.player.is(&air), "{:?}", c.player.name());
+    for _ in 0..40 {
+        c.tick(&held, 0.0, &w);
+        assert_eq!(c.act, Act::Blade);
+        assert!((c.body.pos - start).length() < 1e-3, "Raiden moved: {:?}", c.body.pos);
+    }
+    let j = c.zangeki_jump.as_ref().unwrap();
+    assert_eq!(j.et.step, 1);
+    assert!(j.et.frame > 0.0 && j.et.pos.z > start.z, "Et000d did not run: {:?}", j.et);
+    // LT let go: step 2 at once, 16 counts, step 3 ends the event.
+    let none = PadState::default();
+    let mut ticks = 0;
+    while c.zangeki_jump.is_some() && ticks < 40 {
+        c.tick(&none, 0.0, &w);
+        ticks += 1;
+    }
+    assert_eq!(ticks, 18, "end after {ticks} frames");
+    assert_eq!(c.act, Act::Fall { ninja: false });
+    assert!(c.blade.is_none() && !c.pinned);
+    assert!((c.yaw - yaw0).abs() < 1e-5);
+    println!("Zangeki jump: {start:?} -> {:?}", c.body.pos);
+    // Along `Et000d`'s yaw (Raiden's at the start), nothing sideways.
+    let d = c.body.pos - start;
+    let fwd = Vec3::new(yaw0.sin(), 0.0, yaw0.cos());
+    assert!(d.dot(fwd) > 0.01 && (d - fwd * d.dot(fwd)).with_y(0.0).length() < 1e-3, "{d:?}");
+    assert!(c.body.pos.y > start.y + 0.05 && c.body.pos.y < start.y + 0.11, "{:?}", c.body.pos);
+}
+
+/// `0x00BC32B0` / `0x00BDA140` / `0x00416D50(0)`: the jump's energy gates.
+#[test]
+#[ignore]
+fn zangeki_jump_gates() {
+    let p = BladeParams::default();
+    let mut c = Controller::new(jump_lib(), Vec3::ZERO, 0.0);
+    c.energy = Energy::new(false, &p, 0);
+    assert!(c.zangeki_jump_allowed(), "one full cell");
+    c.energy.cells[0].0 = 100.0;
+    assert!(!c.zangeki_jump_allowed(), "one partly filled cell");
+    c.energy = Energy::new(false, &p, 1);
+    c.energy.cells[0].0 = 100.0;
+    assert!(c.zangeki_jump_allowed(), "two cells hold energy");
+    c.energy.cells[0].0 = 0.0;
+    c.energy.cells[1].0 = 0.0;
+    assert!(!c.zangeki_jump_allowed(), "empty");
+    c.energy = Energy::new(true, &p, 0);
+    assert!(!c.zangeki_jump_allowed(), "prologue");
+}
