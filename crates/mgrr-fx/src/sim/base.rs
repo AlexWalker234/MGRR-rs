@@ -34,6 +34,7 @@ impl EffectInstance {
             sub_id: 0xFF,
             alpha: 1.0,
             flags: 0,
+            ar: false,
             persistent: false,
             screen: None,
             view_proj: None,

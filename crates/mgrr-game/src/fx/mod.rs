@@ -44,6 +44,14 @@ pub const OWNER_PLAYER: u64 = 0x504C_5900_0000_0000;
 /// so `update_attach` does not re-attach them.
 pub const OWNER_PLAYER_STATE: u64 = OWNER_PLAYER | 1;
 
+/// The owner of the effects one of Raiden's `cEspControler`s (at byte
+/// `offset` of `Pl0000`, built by `0x00EAA060`: `+0xA00`, `+0xC40`,
+/// `+0x3470`, `+0x3730`, `+0x3870`, `+0x3930`, `+0x39F0`, `+0x3AB0`, ...)
+/// started: the slot-248 starts (`0x00BC3470`) and that controller's stops.
+pub fn owner_player_ctl(offset: u16) -> u64 {
+    OWNER_PLAYER | 0x1_0000 | offset as u64
+}
+
 /// An effect that (re)starts at a time (`--fx`).
 #[derive(Debug, Clone)]
 pub struct Scheduled {
@@ -103,6 +111,9 @@ pub struct FxStats {
 /// The effect world: library, live effects, the sword trail.
 #[derive(Resource)]
 pub struct Effects {
+    /// AR Mode (`DAT_01BEA090` bit 0x40, `player::ar`): the objects'
+    /// enable test `mgrr_fx::esp::ar_hides`.
+    pub ar_mode: bool,
     /// Streaks of this tick (rebuilt by their owners each tick).
     pub tracers: Vec<Tracer>,
     /// Beams of this tick (RAY's laser; rebuilt by `boss` each tick).
@@ -177,6 +188,7 @@ pub const KNOWN_GAPS: &[(&str, u32)] = &[];
 impl Effects {
     pub fn new(lib: EffectLibrary) -> Self {
         Effects {
+            ar_mode: false,
             tracers: Vec::new(),
             beams: Vec::new(),
             lib,
@@ -621,6 +633,7 @@ impl Effects {
         };
         for l in &mut self.live {
             l.fx.flags = flags;
+            l.fx.ar = self.ar_mode;
             l.fx.step_with(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref(), Some(&ray));
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);

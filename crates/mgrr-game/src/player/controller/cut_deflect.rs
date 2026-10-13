@@ -15,13 +15,24 @@
 //! `DAT_01BEA060 & 0x2000000` (the event lock).
 //!
 //! In the port the rifle rounds (`enemy::gun`) read the window; the set-3
-//! volumes' shapes (Raiden's hit data) and the melee attackers' answers to
-//! `0x2000` are not ported.
+//! volumes' shapes (Raiden's hit data) are not ported.
+//!
+//! The answer goes through Raiden's `+0x198` (`0x00A8CDE0`) to the
+//! attacker's `+0x1A4` (and its owner's). For the R-00 melee classes it
+//! changes nothing: `Em0010` `0x00B45DC0` only clears its `+0xDD4` bit
+//! `0x8000` (and `0x2000` for ids `0x20150` / `0x20152`); every reaction
+//! there, in `Em0030` `0x00B6B850`, `Em0200` `0x00AE9670` and `Em020a`
+//! `0x00547CB0` tests the word's low bits 1 / 2 / 4 / 8 only; `Em0020`
+//! (`0x00431AE0`, in R-00's phases `0xA00..0xAFF` `0x00422E80`) returns
+//! without bits 2 / 4 / 8. The pool round (`0x00AD1CE0`) is deflected by
+//! it (`enemy::gun`).
 
 use super::*;
 
 /// `DAT_0163B618`: the window's length, frames.
 pub const CUT_DEFLECT_FRAMES: f32 = 10.0;
+/// `0x00BC4200`: the free-run deflect window, frames.
+pub const FREE_RUN_WINDOW: f32 = 3.0;
 
 impl Controller {
     /// The slash enters' `+0x2C04` = 10.
@@ -34,6 +45,26 @@ impl Controller {
     /// Original: 0x00BC44D0 (Pl0000_cutDeflectWindow)
     pub(super) fn cut_deflect_tick(&mut self, frames: f32) {
         (self.cut_deflect, self.cut_deflect_on) = cut_deflect_step(self.cut_deflect, self.cut_deflect_on, frames);
+    }
+
+    /// `0x00BC4200`'s window `+0x2BD0`: counted down by the frame step
+    /// while above 0, then 3 while Raiden is in the free-run mode (action
+    /// `0x47`, `vtable +0x330` `0x00B7E1F0`; the port's `Act::NinjaRun`).
+    /// Not with `DAT_01BEA060 & 0x2000000` (the event lock: not modelled).
+    /// Original: 0x00BC4200 (the window part)
+    pub(super) fn free_run_window_tick(&mut self, frames: f32) {
+        if self.free_run_window > 0.0 {
+            self.free_run_window -= frames;
+        }
+        if self.act == Act::NinjaRun {
+            self.free_run_window = FREE_RUN_WINDOW;
+        }
+    }
+
+    /// The free-run deflect takes the hit records (`+0x2BD0` > 0): the
+    /// attacker is answered with the word 2 (`vtable +0x198`).
+    pub fn free_run_deflect_open(&self) -> bool {
+        self.free_run_window > 0.0
     }
 
     /// The window is open (`+0x2C08`): attacks touching Raiden are

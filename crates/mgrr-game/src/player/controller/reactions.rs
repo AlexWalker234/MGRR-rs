@@ -54,7 +54,7 @@ impl Controller {
         // effect `0x82` at Raiden (`0x00BC34F0`) unless the record's `+0x8C`
         // has `0x10000000` (`0x400000` ends the handler there: not ported).
         if spec.f8c & (0x40_0000 | 0x1000_0000) == 0 {
-            self.fx.push(FxEvent { est: HIT_EFFECT, at: FxAt::Root });
+            self.fx.push(FxEvent { est: HIT_EFFECT, at: FxAt::Root, ctl: None });
         }
         // The damage handler (`0x00C04430`, `player::damage`): hit points
         // (`vtable +0x30C`), then the reaction from the hit level.
@@ -448,12 +448,26 @@ impl Controller {
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
     }
 
-    /// Effect `id` at Raiden (`Pl0000` slot 247 `0x00BC33F0`; slot 248
-    /// `0x00BC3470` adds a colour, `0x00DFFB20`, not carried by `FxEvent`):
-    /// registered on his model (`+0x4F0`) and the handle's, kind `0x10010`.
-    /// Original: 0x00BC33F0, 0x00BC3470 (effect at Raiden)
+    /// Effect `id` at Raiden (`Pl0000` slot 247 `0x00BC33F0`): registered
+    /// on his model (`+0x4F0`) and the handle's, kind `0x10010`.
+    /// Original: 0x00BC33F0 (effect at Raiden)
     pub fn effect_at_raiden(&mut self, id: u32) {
-        self.fx.push(FxEvent { est: id, at: FxAt::Root });
+        self.fx.push(FxEvent { est: id, at: FxAt::Root, ctl: None });
+    }
+
+    /// Slot 248 `0x00BC3470`: the same start registered in Raiden's
+    /// `cEspControler` at `+ctl` (`0x00DFFB20` → request `+0x94`; the
+    /// callers pass a controller of his or 0, never a colour), so that
+    /// controller's stop (`0x00EAA6E0`) ends it.
+    /// Original: 0x00BC3470 (effect at Raiden, bound)
+    pub fn effect_at_raiden_ctl(&mut self, id: u32, ctl: u16) {
+        self.fx.push(FxEvent { est: id, at: FxAt::Root, ctl: (ctl != 0).then_some(ctl) });
+    }
+
+    /// `0x00EAA6E0(fade, 0)` on Raiden's controller `+ctl`.
+    /// Original: 0x00EAA6E0 (on a Pl0000 controller)
+    pub fn stop_ctl(&mut self, ctl: u16, fade: f32) {
+        self.fx_stops.push(FxStop { est: 0, fade, delay: 0.0, ctl: Some(ctl) });
     }
 
     /// A round deflected in the ninja run (`0x00BC4200`): `+0x2BFC` = 30,

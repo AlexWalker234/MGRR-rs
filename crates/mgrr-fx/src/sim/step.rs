@@ -78,7 +78,7 @@ impl EffectInstance {
         // The screen blurs (`esp09`) draw with the game's shader through
         // the effect draws (`esp_screen`); none go to the separate pass.
         let blurs: Vec<ScreenBlur> = Vec::new();
-        let (eye, fwd, flags) = (self.eye, self.fwd, self.flags);
+        let (eye, fwd, flags, ar) = (self.eye, self.fwd, self.flags, self.ar);
         // tan(fov / 2) of the camera (`0x00FE0AC0`): 1 / the projection's y scale.
         let fov_tan = self.view_proj.map_or(0.466, |vp| {
             let k = Vec3::new(vp.x_axis.y, vp.y_axis.y, vp.z_axis.y).length();
@@ -104,6 +104,11 @@ impl EffectInstance {
             let class = class_of(r.part.kind);
             let blocks = Blocks::object(&r.raw);
             for p in &mut e.particles {
+                // The enable test (`0x009D5B00`, AR bits): no update, no draw.
+                p.esp.cond_hidden = esp::ar_hides(p.esp.f40, ar);
+                if p.esp.cond_hidden {
+                    continue;
+                }
                 // `0x00F12A40` (the shared object step).
                 let ctx = StepCtx { time_scale: dt, bone: if p.esp.attached { bone } else { None } };
                 if let Some(ov) = &p.overlay {
@@ -456,6 +461,7 @@ impl EffectInstance {
         }
         for c in &mut self.children {
             c.flags = self.flags;
+            c.ar = self.ar;
             c.step_with(lib, dt, view, ray);
         }
         self.children.retain(|c| !c.finished());

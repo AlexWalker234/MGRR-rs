@@ -312,7 +312,7 @@
 0x00422950	translated	
 0x004229C0	documented	Sam (`Em0020`): set-up, thinks and the QTE
 0x00422DB9	documented	Sam (`Em0020`): set-up, thinks and the QTE
-0x00422E80	partial	
+0x00422E80	documented	Sam +0x1A4 attack result (R-00: 0x00422E80, 0x2000 no reaction)
 0x00422F50	partial	
 0x00423110	translated	
 0x004231F0	documented	Sam (`Em0020`): set-up, thinks and the QTE
@@ -485,7 +485,7 @@
 0x00431910	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431A50	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431A80	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
-0x00431AE0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
+0x00431AE0	documented	Sam +0x1A4 attack result (R-00: 0x00422E80, 0x2000 no reaction)
 0x00431CB0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
 0x00431D40	translated	Sam (`Em0020`)
 0x004320F0	documented	Sam (`Em0020`): counters, dodges, reactions, update (0x0042F1C0..0x00439C10)
@@ -671,7 +671,7 @@
 0x00547930	translated	RAY's roof body (`Em020a`): small functions
 0x00547990	translated	RAY's roof body (`Em020a`): the stream (`enemy/ray/stream.rs`)
 0x00547BD0	replaced	RAY's roof body (`Em020a`): small functions
-0x00547CB0	partial	
+0x00547CB0	partial	Em020a +0x1A4 attack result (0x2000: no reaction)
 0x00547EB0	partial	
 0x00547EF0	partial	action-end callback: action 0, 2 with `+0x20E0`, 0xF with `+0x4A0` 1, 0x10 with 2 (0xF in `Ray::run_pods`)
 0x00547F50	partial	RAY's roof body (`Em020a`): small functions
@@ -2387,7 +2387,7 @@
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
-0x009D5B00	documented	Engine: light proxy enable test
+0x009D5B00	partial	Engine: effect object enable test (AR bits ported: esp::ar_hides)
 0x009D5EA0	documented	Engine: Effect controller / effect start-stop
 0x009D5F00	documented	Engine: Effect controller / effect start-stop
 0x009D5F80	documented	Engine: Effect controller / effect start-stop
@@ -3242,6 +3242,7 @@
 0x00A8DB10	documented	Blade engine: Behaviour utilities
 0x00A8DE10	documented	Blade engine: Object base
 0x00A8E2B0	documented	Blade engine: Object base
+0x00A8E350	documented	Behavior: glow-sphere reaction (no caller, dead)
 0x00A8E4D0	documented	Blade engine: Object base
 0x00A8E520	documented	Blade engine: Object base
 0x00A8E5D0	documented	Blade engine: Object base
@@ -3720,7 +3721,7 @@
 0x00AC0D20	documented	Blade engine: Object base
 0x00AC0D60	documented	Blade engine: Object base
 0x00AC0D70	documented	Blade engine: Object base
-0x00AC0D80	documented	Blade engine: Object base
+0x00AC0D80	translated	Raiden: vtable +0x3F0 AR allowed (ar_mode)
 0x00AC13C0	replaced	Blade engine: Object base
 0x00AC1EE0	documented	Blade engine: Object base
 0x00AC1F70	documented	Blade engine: Object base
@@ -4518,7 +4519,7 @@
 0x00B45AA0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45B20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
-0x00B45DC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45DC0	documented	Em0010 +0x1A4 attack result (0x2000: no reaction)
 0x00B45FD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46240	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46290	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4830,7 +4831,7 @@
 0x00B6B350	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B4B0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
 0x00B6B790	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6B850	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B850	partial	Em0030 (Gekko): hit handling +0x1A4 (0x2000: no reaction)
 0x00B6BB00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB80	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
@@ -4960,7 +4961,7 @@
 0x00B7D050	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D1B0	partial	raiden: deflect machine (+0x1078)
+0x00B7D1B0	partial	raiden: deflect machine (+0x1078), effect 0x2B in +0x3730
 0x00B7D560	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D5B0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7D710	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5638,7 +5639,7 @@
 0x00B93330	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93680	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93700	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93790	partial	Raiden target handles (player/targeting.rs)
+0x00B93790	partial	Raiden pad update: target handles (player/targeting.rs), AR press (ar_mode)
 0x00B94140	partial	Raiden: inputs 0xC9 / 0xCA (the early get-up 0xCC; the wall 0xCF not)
 0x00B94200	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94280	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -5969,7 +5970,7 @@
 0x00BC32B0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3370	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC33F0	translated	Raiden: deflect window, glow, hit effects
-0x00BC3470	partial	Raiden: deflect window, glow, hit effects
+0x00BC3470	translated	Raiden: slot 248 effect bound to a controller (effect_at_raiden_ctl)
 0x00BC34F0	translated	Raiden: deflect window, glow, hit effects
 0x00BC3690	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC39F0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -5977,7 +5978,7 @@
 0x00BC3C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3DC0	translated	Raiden: deflect window, glow, hit effects
 0x00BC3FA0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
+0x00BC4200	partial	raiden: ninja-run deflect (window +0x2BD0 ported; hit filter, attacker callback not)
 0x00BC44D0	translated	Raiden: deflect window, glow, hit effects
 0x00BC4610	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6450,7 +6451,7 @@
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2B5F0	translated	results: battle record scoring (results::score)
-0x00C2C1B0	documented	Game work: AR toggle
+0x00C2C1B0	translated	Game work: AR toggle (controller::ar_mode)
 0x00C2C2D0	translated	Game work: chain counters
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
