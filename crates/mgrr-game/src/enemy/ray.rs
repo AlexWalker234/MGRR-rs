@@ -525,6 +525,11 @@ pub mod flag {
     pub const ARM_RUN: u32 = 0x32;
     /// The arm missiles (HEMP): "use Blade Mode on those missiles".
     pub const ARM_MISSILES: u32 = 0x3B;
+    /// The tail cut off (`0x00AFFFF0`, cut region `0x15`). `pa15.trg` #32 /
+    /// #33 read it at `btl_ray_ev`: without it the wreck's invisible wall
+    /// with the tail (`ra04` `musen_10`) goes on, with it the one without
+    /// (`musen_20`). Cleared by the phase's start (`0x00D66830`).
+    pub const TAIL_CUT: u32 = 0x56;
 }
 
 const DEG: f32 = std::f32::consts::PI / 180.0;

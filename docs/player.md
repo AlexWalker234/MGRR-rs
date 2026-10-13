@@ -813,7 +813,12 @@ gravity when airborne, depenetration. `CharacterControl_isOnGround`
 
 ## Collision world
 
-`collision.rs` loads every `<room>_<n>_col.hkx` of the stage's rooms (world
+`collision.rs` loads the `<room>_<n>_col.hkx` files that the room's
+`<room>_colLink.bxm` links (`0x00935B70`: for each of the root's first 16
+`<Group>`s, the first child's `<Unique>` value n through `atoi` picks the n-th
+member containing `_col.hkx`; a room without a link file loads none, and
+unlinked files such as `ra1a_2` / `ra1b_2` are never loaded; `ra1a_2` was the
+invisible wall at the city door after RAY phase 1) (world
 space) and every placed object's `<id>_col.hkx` (× its LY2 transform), turns
 hulls / boxes / capsules / meshes into one triangle list with a BVH, and
 answers ray casts, swept spheres (face / edge / vertex time of impact,

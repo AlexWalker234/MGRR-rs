@@ -10,7 +10,7 @@ is an `.hkx` member of a DAT:
 
 | Where | Name | Content |
 |---|---|---|
-| `sta/<room>.dat` | `<room>_<n>_col.hkx` | the room's static collision, **world space** (R-00: `ra00_0/1`, `ra01_0`, `ra03_0/1`) |
+| `sta/<room>.dat` | `<room>_<n>_col.hkx` | the room's static collision, **world space** (R-00: `ra00_0/1`, `ra01_0`, `ra03_0/1`); only those linked by `<room>_colLink.bxm` load (`0x00935B70`) |
 | `bm/ba/bh/<id>.dat` | `<id>_col.hkx` | a placed object's collision, **object space** (× its LY2 transform) |
 | `pl/pl0010.dat` | `pl0010_col.hkx` | Raiden's 15 body hulls (packfile; hit volumes, not the movement capsule) |
 | `em/…`, `wp/…` | `<id>_col.hkx` | enemies / weapons |
