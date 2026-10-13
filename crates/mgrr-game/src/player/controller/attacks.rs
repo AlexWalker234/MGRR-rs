@@ -65,8 +65,14 @@ impl Controller {
         if self.blade_wanted && self.body.grounded {
             return Some(Act::Blade);
         }
-        if self.jump_buffer > 0 {
-            return Some(Act::Jump { ninja: self.moving(pad) && pad.held(action::NINJA_RUN) });
+        // The jump input `0x00B94500(1, 1, 1)` tests the free-run entry first:
+        // outside the free run, the run button held with the stick pushed
+        // (`0x00B8A4C0`) enters it and the press is gone; in the free run
+        // (`0x00C07A90`, `(1, 0, 1)`) the press is the jump (action 4, then
+        // 5: `Controller::enter`).
+        let in_free_run = matches!(self.act, Act::NinjaRun | Act::NinjaStop);
+        if self.jump_buffer > 0 && (in_free_run || !(self.moving(pad) && pad.held(action::NINJA_RUN))) {
+            return Some(Act::Jump);
         }
         if self.duel && (self.light_buffer > 0 || self.strong_buffer > 0) {
             // `0x00C070A0` under `DAT_01BEA090 & 0x10`: a strong or light

@@ -51,3 +51,5 @@
   prompts (original atlas keycaps and mouse glyphs, press / hold / repeat wording, pulse) are
   restored as a deliberate project feature; they are not in the exe.
 - RAY's tower fall: the face under Raiden is looked up one tick after the fall starts (`boss/tower.rs`): NEWTOWER's Havok bodies come on with its appearance (`0x00A99170`), which the port's object tick runs after the flow.
+- 2026-10-12 (r00-perf): model materials with identical content (constants, textures, shaders, state) share one Bevy asset (`render::material::add_deduplicated`, used by `upload_model` for the draw and its shadow / Z-map twins), so Bevy batches their draws and builds fewer batch sets; the D3D9 game sets each draw's states one by one. Same image (captures pixel-identical). `MGRR_NO_MATERIAL_DEDUP=1` turns it off.
+- Identical WMB batch meshes share one Bevy mesh asset (`render::model::add_mesh_deduplicated`; performance only, image identical; `MGRR_NO_MESH_DEDUP=1` restores one asset per batch).

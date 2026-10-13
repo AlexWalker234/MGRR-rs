@@ -300,9 +300,16 @@ impl Soldier {
             action::LAUNCHED | action::LANDING | action::BLOWN => self.launched(),
             action::GET_UP | action::GET_UP_HOLD => self.get_up(input),
             action::DEATH => self.death(out),
+            action::DRAW | action::DRAW_GUN => self.exec_draw(),
+            action::SHEATHE => self.exec_sheathe(),
+            action::HOLD_LOST => self.exec_hold_lost(&t),
+            action::HUNT => self.exec_hunt(),
+            action::WALK_POST => self.exec_walk_post(),
+            action::AREA_HOLD => self.exec_area_hold(),
+            action::AREA_WALK => self.exec_area_walk(),
             action::CUT => {}
             _ => {
-                if !self.execute_limbless(input, out) {
+                if !self.execute_limbless(input, out) && !self.execute_knockback(input, out) {
                     self.set_wait();
                 }
             }

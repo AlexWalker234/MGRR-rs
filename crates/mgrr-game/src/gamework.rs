@@ -48,6 +48,13 @@ pub struct GameWork {
     pub timer: f32,
     /// `+0x88`: kills this frame.
     pub kills_frame: i32,
+    /// `+0x84`: soldiers that gave up this frame (*inferred* meaning: its
+    /// bump, vtable `+0x4C` `0x00C1B780` = an interlocked increment through
+    /// `0x00AC48E0`, comes right before the give-up `0xB000A`).
+    pub retreats_frame: i32,
+    /// The battle record's total (`DAT_01B76168`, added by `0x00C2C390`,
+    /// capped at 999999); no reader found in the exe.
+    pub retreats: i32,
 }
 
 impl GameWork {
@@ -70,6 +77,11 @@ impl GameWork {
     pub fn kill(&mut self) {
         self.kills_frame += 1;
         self.poke = true;
+    }
+
+    /// `+0x4C`: a soldier gave up (`0x00AC48E0`).
+    pub fn retreat(&mut self) {
+        self.retreats_frame += 1;
     }
 
     /// `+0x80`: the chain runs.
@@ -97,7 +109,9 @@ impl GameWork {
                 self.parts = 0;
             }
         }
+        self.retreats = (self.retreats + self.retreats_frame).min(999_999);
         self.kills_frame = 0;
+        self.retreats_frame = 0;
     }
 }
 
@@ -113,6 +127,17 @@ pub fn update_game_work(mut work: ResMut<GameWork>, paused: Option<Res<crate::ui
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retreats_add_up_per_frame() {
+        let mut w = GameWork::default();
+        w.retreat();
+        w.retreat();
+        w.update(1.0 / 60.0);
+        assert_eq!((w.retreats, w.retreats_frame), (2, 0));
+        w.update(1.0 / 60.0);
+        assert_eq!(w.retreats, 2);
+    }
 
     #[test]
     fn chain_runs_six_seconds() {

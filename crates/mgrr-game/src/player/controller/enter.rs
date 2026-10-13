@@ -4,16 +4,26 @@ impl Controller {
     /// Enters `act` and starts its motion.
     pub(super) fn enter(&mut self, act: Act, pad: &PadState, cam_yaw: f32) {
         let prev = self.act;
+        // The ninja-run variant only lives through jump 5, fall `0xD` and
+        // landing `0xE`.
+        if !matches!(act, Act::Jump | Act::Fall { ninja: false } | Act::Land) {
+            self.air.run = false;
+        }
         // `+0x507C` = 0 in Landing's enter (`0x00BABD30`) and the free-run
         // state's (`0x00BAAAD0`).
         if act == Act::Land || (act.freerun() && !prev.freerun()) {
             self.wall_popped = false;
         }
+        // The free-run entry of the jump input (`0x00B94500`) clears the
+        // press; a buffered press does not jump out of the run's first frame.
+        if act == Act::NinjaRun && !prev.freerun() {
+            self.jump_buffer = 0;
+        }
         // `0x00BAC460`: leaving the long cliff flips its unit pair.
         if prev == (Act::Cliff { long: true }) {
             self.cliff.long_pair = !self.cliff.long_pair;
         }
-        if matches!(act, Act::Idle | Act::Walk | Act::Run | Act::Land | Act::Jump { ninja: false }) {
+        if matches!(act, Act::Idle | Act::Walk | Act::Run | Act::Land | Act::Jump) {
             self.reset_air_attacks();
         }
         // *Inferred*: a new action clears the hit flag `+0x27C0` (cleared by
@@ -124,7 +134,7 @@ impl Controller {
                 self.gear_wait = 0.0;
                 self.lean = 0.0;
                 let landing = matches!(prev, Act::Land | Act::Vault);
-                if landing || self.moving_ctx || matches!(prev, Act::Jump { .. } | Act::Fall { .. } | Act::NinjaStop) {
+                if landing || self.moving_ctx || matches!(prev, Act::Jump | Act::Fall { .. } | Act::NinjaStop) {
                     self.play_dash_loop(5.0);
                 } else {
                     self.dash_loop = false;
@@ -158,33 +168,23 @@ impl Controller {
                 }
                 self.gear = 2;
             }
-            Act::Jump { ninja: false } => {
+            Act::Jump => {
                 // `Pl0000` action 4 (`0x00BBF670` step 0): the take-off
                 // `0x5C` over 2 frames; the blade goes into the sheath
                 // (`+0xB74` = 1), layers 2..8 fade, the prologue's sheath
-                // back on the hip.
+                // back on the hip. Out of the free run (`0x00C07A90`: the
+                // jump input requests 4, the input then changes it to 5)
+                // it is action 5, the same handler with the take-off
+                // `0xCF` (`6025`).
+                let run = matches!(prev, Act::NinjaRun | Act::NinjaStop);
                 self.moving_ctx = true;
                 self.jump_buffer = 0;
                 self.drawn = false;
                 self.sheath_in_hand = false;
                 self.player.overlay = None;
                 self.player.fade_all_aux(1.0);
-                self.air = ActionAir { step: 1, vel: Vec3::new(0.0, self.air.vel.y.min(0.0), 0.0), rising: true, off_ground: self.air.off_ground, ..Default::default() };
-                self.play_id_fade(anim::JUMP, 2.0);
-                self.air_vel = Vec3::ZERO;
-                self.fall_from = self.body.pos.y;
-            }
-            Act::Jump { ninja } => {
-                self.moving_ctx = true;
-                self.jump_buffer = 0;
-                // Init `0x00BAB8B0`: the start height, everything cleared;
-                // enter `0x00BAB960`: the take-off `0x5C`, or `0x5B` with
-                // the stick past `kLowerLimitOfWalk` and the ninja run held,
-                // phase 1. The take-off has no vertical root motion: Raiden
-                // stays on the ground until the air motion (`0031`) lifts
-                // him by its root translation.
-                self.jump = JumpWork { phase: 1, start_y: self.body.pos.y, prev_y: self.body.pos.y, ..Default::default() };
-                self.play_id(if ninja { anim::NINJA_JUMP } else { anim::JUMP }, 2.0);
+                self.air = ActionAir { step: 1, vel: Vec3::new(0.0, self.air.vel.y.min(0.0), 0.0), rising: true, off_ground: self.air.off_ground, run, ..Default::default() };
+                self.play_id_fade(if run { anim::RUN_JUMP } else { anim::JUMP }, 2.0);
                 self.air_vel = Vec3::ZERO;
                 self.fall_from = self.body.pos.y;
             }
@@ -241,9 +241,12 @@ impl Controller {
                 if !prev.airborne() {
                     self.fall_from = self.body.pos.y;
                 }
+                // Out of action 5 it is `0xD` (`0x7E`, otherwise the same);
+                // from any other state (a ledge, an air attack) plain `0xB`.
+                self.air.run = self.air.run && prev == Act::Jump;
                 self.air.step = 1;
                 self.air.rising = false;
-                self.play_id_fade(anim::FALL, 12.0);
+                self.play_id_fade(if self.air.run { anim::RUN_FALL } else { anim::FALL }, 12.0);
             }
             Act::Fall { ninja } => {
                 // `FreeFallStatePl0010_enter` sets context `+0x34`.
@@ -269,7 +272,7 @@ impl Controller {
                     self.play_id_fade(id, FALL_BLEND);
                 }
             }
-            Act::Land if matches!(prev, Act::Jump { ninja: false } | Act::Fall { ninja: false } | Act::AirAttack { .. }) => {
+            Act::Land if matches!(prev, Act::Jump | Act::Fall { ninja: false } | Act::AirAttack { .. }) => {
                 // `Pl0000` action `0xC` (`0x00BC0630` step 0): the unit by
                 // the landing speed / the stick / the blade, EST 15, the
                 // velocity cleared.
@@ -294,6 +297,13 @@ impl Controller {
                         _ => 0x7A,
                     };
                 }
+                // Out of action 5 / `0xD` it is `0xE`: the run landings
+                // (`0x66`, the drawn `0x79`) become `0x64` `6023`; the run
+                // flag `+0x944` stays set for the run on.
+                if self.air.run && matches!(id, 0x66 | 0x79) {
+                    id = anim::NINJA_LAND;
+                }
+                self.air.run = false;
                 self.air.action_land = true;
                 self.air.vel = Vec3::ZERO;
                 self.play_id_fade(id, 3.0);
@@ -301,6 +311,7 @@ impl Controller {
                 self.fx.push(FxEvent { est: 15, at: FxAt::Root });
             }
             Act::Land => {
+                self.air.run = false;
                 self.air.action_land = false;
                 // `LandingStatePl0010_enter` (`0x00BABD30`): `0x67` `0033`;
                 // stick and ninja-run button → `0x64` `6023`, else out of the

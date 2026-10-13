@@ -2205,7 +2205,7 @@ Many of these are small members of Raiden's state classes (`Pl0010` states, owne
 | `0x00869630` | Blade Mode end: post the BGM exit |  |  | by kind `+0x4C4`: `bgm_Zangeki_Exit`, `_SP_Exit`, `_SP_Ray1_Exit`, `_SP_Ray2_Exit`, `bgm_Datsu_Exit`; kind := 5 | documented |
 | `0x008696C0` | add 240 to `+0x524` |  |  |  | documented |
 | `0x0086E930` | Raiden: ninja-run gear-up effects |  |  | stage 2 once: effects `0xBA` / `0xB9` (fade 1/15) | documented |
-| `0x0086EFB0` | Raiden: ninja run / jump request |  |  | in the run with the run binding → 0x100008 (`0x10000A/B/9` kept as continuations); the jump press (max 2) → 0x100003 / 0x100009 | documented |
+| `0x0086EFB0` | DLC body (`Pl1400` / `Pl1500`): run / jump request |  |  | not Raiden's: 0x100008 / 0x100009 / 0x100003 belong to the DLC state machines (the 0x0085..0x008A vtables are `*Pl1400` / `*Pl1500`); R-00's ninja-run jump is `0x00C07A90` -> action 4 -> 5 | not R-00 |
 | `0x0086F370` | Raiden: idle / move action chooser |  |  | the jump / run choosers, then by the stick: walk 0x100001 or run 0x100002 (above 900² unless walking is forced: flags 0x1000000 / 0x10 / ≤ 900²), dodge 0x100017 / 0x100019, double jump 0x100004, 0x10000C; else 0x100007 | documented |
 | `0x008714A0` | thrown object: create its physics body |  |  | at the holder's bone, Havok filter layer << 16 plus 3, flags 0x20 / 0x40 | documented |
 | `0x00871630` | thrown object: update |  |  | follows the bone until released, then its speed × the decay and the body moved | documented |

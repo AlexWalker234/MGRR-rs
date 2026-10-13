@@ -373,21 +373,8 @@ fn step_pieces(
         // of the piece's own blended copies of its materials.
         let alpha = p.alpha();
         if alpha < 1.0 {
-            if p.fading.is_empty() {
-                for c in children.get(e).into_iter().flatten() {
-                    let Ok(mut d) = draws.get_mut(*c) else { continue };
-                    let Some(mut m) = materials.get(&d.0).cloned() else { continue };
-                    m.state.alpha = AlphaMode::Blend;
-                    let h = materials.add(m);
-                    d.0 = h.clone();
-                    p.fading.push(h);
-                }
-            }
-            for h in &p.fading {
-                if let Some(mut m) = materials.get_mut(h) {
-                    m.ps[pieces::PREFOG_ENHANCE].w = alpha;
-                }
-            }
+            let draw_entities: Vec<Entity> = children.get(e).into_iter().flatten().copied().collect();
+            p.fading.apply(draw_entities, alpha, &mut draws, &mut materials);
         }
         *t = Transform::from_translation(pos).with_rotation(rot);
     }
