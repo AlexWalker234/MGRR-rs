@@ -89,6 +89,32 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   `+0x78C` = its value, `+0x924` = 1 and the normal follow is skipped; otherwise the
   ported 0.2 × weight follow, **halved when `0x00DB57D0`**.
 
+## 2d. World-speed smoothing `0x00DAAEB0` / `0x00DC52A0`: dead code (traced 2026-10-12)
+
+Two near-identical ~3.7 KB camera updates (`__fastcall`, camera in ECX; the subject from
+`0x00A81330` / `0x00A7C8A0`; ground casts `0x0090B490` 1.5 m above to 2.5 / 22.5 m below;
+target `+0x4C0` eased x / z 0.96, y 0.14). Their speed part (x87 listing, `_CIpow` takes
+base = ST1, exponent = ST0, so every call is `pow(base, w)`, `w` = the default handle
+`DAT_01BE939C` speed `0x00E049B0` = channel 0, the world rate):
+
+* subject `+0x2664` = 0: `+0x7DC` and `+0x7E0` decay, `v -= v * pow(0.2, w)` (double
+  `0x0163E060`);
+* else subject height above ground (`+0x764`->`+0xD0`->`+4` + `+0x894`) <= 0: the same decay
+  with base `1 - k` (`k` = (subject y - cast y) * 0.5 against `0x0163D224`; min / max side not
+  resolved);
+* else `+0x7E0 += (+0x7DC * 10 deg - +0x7E0) * pow(0.1, w)` (double `0x0163E130`), and with a
+  cast hit `+0x7DC += (hit y - subject y - +0x7DC) * pow(0.1, w)`; `+0x7DC` is then added to
+  the target's y.
+
+**Neither function is reached**: no xref, no `CALL` / `JMP` rel32 to either in the
+executable blocks, and no dword equal to either address in any initialized block (raw scans
+`FindCall.java` / `FindPtr.java` in the ray2 Ghidra copy; the same scan finds
+`CameraStateNormal_update`'s vtable slot). Not ported (the port would add behaviour the
+shipped game never runs); the live camera's only world-speed read is `0x00DA9260`, the
+override slot's countdown (`+0x8DC -= w`; the slot stays on while the owner's `+0x341C`
+ChanceSlow time > 0; owners via `0x00DA0F50`: Raiden `0x00BC0FE0`, `0x00BE86F0`, ... --
+not traced further).
+
 ## 3. Wall steering while running
 
 ### `0x00DCC900` (thiscall on `StateNormal +4`: `[0]` ramp, `[1]` offset x, `[2]` weight; result flag at `+0x10`)

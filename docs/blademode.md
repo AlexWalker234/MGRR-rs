@@ -218,10 +218,10 @@ holds one through a time group id (`0x00A4B150` binds the global handles: `DAT_0
 `BehaviorAppBase` 3, Raiden 1). So the world rate for everything but Raiden and `p` for his own
 objects — what `TimeScale { world, player }` carries. Readers of the channel-0 result
 (`0x00E03A90(0)`, ~45 callers: item drops, timers `0x005E2FE0` / `0x0085A0C0`, draw
-updates) all take `w`. **Not carried over yet**: the camera's smoothing reads the default
-handle's speed through a power (`0x00DAAEB0`, `0x00DC52A0`, `0x00FDC1F0` with the double 0.1
-at `0x0163E130`; angular pitch / yaw velocity easing) — the port's `follow_cam` ignores the
-slow; those two camera states are not translated.
+updates) all take `w`. The camera: `0x00DAAEB0` / `0x00DC52A0` do ease two fields by `pow(0.1, w)` (`0x00FDC1F0` with the double 0.1 at `0x0163E130`), but **both are dead code** (traced 2026-10-12: no call, jump or pointer to either anywhere in the image), so the live
+camera has no speed-dependent smoothing and the port's frame-based `follow_cam` matches it
+(`docs/re/camera_raiden.md` 2d). The only live camera read of `w` is the override-slot
+countdown `0x00DA9260`.
 
 Blade Mode's use of it:
 
