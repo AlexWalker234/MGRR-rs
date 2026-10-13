@@ -810,7 +810,7 @@
 0x005D93C0	replaced	Blade engine: Debris objects
 0x005D93F0	documented	Blade engine: Debris objects
 0x005D9490	partial	Blade Mode cutter / debris: explosion request (call 0x400)
-0x005D95E0	partial	Blade Mode cutter / debris: mean cut-face normal
+0x005D95E0	ported	Blade Mode cutter / debris: mean cut-face normal
 0x005D97E0	documented	Blade engine: Debris objects
 0x005D9950	documented	Blade engine: Debris objects
 0x005D9A30	documented	Blade engine: Debris objects
@@ -2314,7 +2314,7 @@
 0x00976C70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x009772A0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009773C0	translated	Blade Mode mesh cutting (mgrr-cut)
-0x00977DD0	partial	Blade Mode cutter / debris
+0x00977DD0	replaced	Blade Mode cutter / debris
 0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting

@@ -342,3 +342,70 @@ pub fn anchors(mesh: &CutMesh, m: Mat4, base: Vec3, tall: bool) -> bool {
 pub fn piece_cap(model: &CutModel, baked: &CutMesh) -> CapStyle {
     cap_style(model, baked.bounds().unwrap_or((Vec3::ZERO, Vec3::ONE)))
 }
+
+/// The cut faces a Blade Mode piece carries, as planes in its mesh's local
+/// frame with the outward (away from the piece) normal.
+#[derive(Component, Clone, Default)]
+pub struct CutFaces(pub Vec<Plane>);
+
+/// How far (m) a vertex may lie off an old cut plane and still count as
+/// part of that face after a re-cut (*inferred*: the exe keeps its cut-face
+/// list per mesh part, the port finds the faces from the vertices).
+const FACE_EPS: f32 = 1e-3;
+
+impl CutFaces {
+    /// The faces of one half of a re-cut: the parent's faces the half still
+    /// has (three or more vertices on the plane) plus the new face, whose
+    /// outward normal is `outward` (the local cut plane, negated for the
+    /// above half).
+    pub fn for_half(&self, half: &CutMesh, new_face: Plane) -> CutFaces {
+        let pts = half.used_positions();
+        let mut faces: Vec<Plane> = self.0.iter().filter(|f| pts.iter().filter(|p| f.distance(**p).abs() < FACE_EPS).count() >= 3).copied().collect();
+        faces.push(new_face);
+        CutFaces(faces)
+    }
+
+    /// The above / below faces of a fresh cut by `local` (the cut plane in
+    /// the mesh's frame).
+    pub fn fresh(local: &Plane) -> [Plane; 2] {
+        [Plane { normal: -local.normal, d: -local.d }, *local]
+    }
+}
+
+/// Original: 0x005D95E0 (cut-face normal of a piece): the normalised mean of
+/// the piece's non-zero cut-face normals, (0, 1, 0) when it has none;
+/// `0x005E1870` pushes the piece the other way (y scaled by `CUT_PUSH_Y`).
+/// `rot` turns the local normals into world space.
+pub fn face_push(faces: &CutFaces, rot: Quat) -> Vec3 {
+    let sum: Vec3 = faces.0.iter().map(|f| rot * f.normal).filter(|n| *n != Vec3::ZERO).sum();
+    let n = sum.try_normalize().unwrap_or(Vec3::Y);
+    Vec3::new(-n.x, -CUT_PUSH_Y * n.y, -n.z)
+}
+
+#[cfg(test)]
+mod face_tests {
+    use super::*;
+
+    #[test]
+    fn one_face_matches_the_plane_push() {
+        let local = Plane { normal: Vec3::new(0.6, 0.8, 0.0), d: 0.5 };
+        let [above, below] = CutFaces::fresh(&local);
+        let up = face_push(&CutFaces(vec![above]), Quat::IDENTITY);
+        let down = face_push(&CutFaces(vec![below]), Quat::IDENTITY);
+        assert!((up - Vec3::new(0.6, CUT_PUSH_Y * 0.8, 0.0)).length() < 1e-5);
+        assert!((up + down).length() < 1e-5);
+    }
+
+    #[test]
+    fn no_faces_pushes_down() {
+        assert_eq!(face_push(&CutFaces::default(), Quat::IDENTITY), Vec3::new(0.0, -CUT_PUSH_Y, 0.0));
+    }
+
+    #[test]
+    fn two_faces_average() {
+        let faces = CutFaces(vec![Plane { normal: Vec3::X, d: 0.0 }, Plane { normal: Vec3::Z, d: 0.0 }]);
+        let v = face_push(&faces, Quat::IDENTITY);
+        let h = std::f32::consts::FRAC_1_SQRT_2;
+        assert!((v - Vec3::new(-h, 0.0, -h)).length() < 1e-5);
+    }
+}

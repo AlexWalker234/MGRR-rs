@@ -793,13 +793,13 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x005D84F0` | debris set life | translated | `Piece::set_life` |
 | `0x005D9490` / `0x0093EFC0` | debris explode | partial | explosion: an attribute request through `0x009EC4B0` (call id 0x400 at `+0x2C`, owner, position, up (0,1,0)); EffectAttr call 1024 picks the effect per class; no sound posted. Not: the stage remap of the id (`0x00A4A2D0` table) |
 | `0x005DF3A0` | `BehaviorDebrisBase` startup | partial | timers, the `_DEB0` alpha, the body (`0x00923FF0`); explosion / discreate slots not |
-| `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade (drawn: blended copies, alpha in `prefogcolor_enhance.w`), collisions off, removal (`blade::step_pieces`) |
+| `0x005DDA00` | `BehaviorDebrisBase` update | partial | timer `+0x958` → `0x005DC340`; timers `+0x948`/`+0x94C`; `DAT_01B372F8` set: delete all; `+0x928` set: return early. Life: `+0x920` → `DAT_0163d2f8`; ids from `0x009F9400` → `DAT_0163b75c`; `0x005D9DB0` ids 0x20030 / 0x20180 / 0x20190 → `DAT_0163c7b4`, 0x2022F → `DAT_0163b618`; `+0x89C` overrides with `+0x924`. Fade alpha = 1 − (age − (life − `DAT_0163b740`)) × `DAT_0163b5e4`; collisions off at alpha ≤ `DAT_0163bad8` (`0x0091ADF0`); alpha written to the child meshes. Explode branch (`+0x890`): `0x005D9490` at `+0x900`, deleted at `+0x900` + `DAT_0163d370`; `+0x894` deletes; `_DEB0` fade `+0x8E0` −= `DAT_0163dba4`. Ported: default life, fade, collisions off, removal (`blade::step_pieces`). Not ported: per-id lives, the override, explode branch, `_DEB0` fade, timers, delete-all, child alpha |
 | `0x005D9DB0` | debris life | translated | 10 s (`DEBRIS_LIFE`; setting *inferred* 0) |
 | `0x005E1870` | debris activation push | ported | `pieces::cut_push` + `gate_push` (the hull vs the fixed stage); the id-listed contact nudges (`0x009F9460` family) are for ids not cut here |
-| `0x005D95E0` | mean cut-face normal | partial | the plane normal of the cut (one face) |
+| `0x005D95E0` | mean cut-face normal | ported | normalised mean of the piece's non-zero cut-face normals, (0, 1, 0) with none; the push goes the other way (`blade::pieces::face_push`, `CutFaces`). The exe keeps the face list per mesh part; the port keeps local planes and drops an old face from a half with under 3 vertices on it (*inferred*) |
 | `0x00923FF0` | debris body build | partial | friction / restitution / damping / min mass (`blade::physics`); the parts' masses not |
 | `0x005E04A0` | `BehaviorDebrisObject` startup | partial | per-id cases not R-00 |
-| `0x005DDE10` | `BehaviorDebrisObject` update | partial | → `0x005DDA00` |
+| `0x005DDE10` | `BehaviorDebrisObject` update | partial | → `0x005DDA00`; ids 0x20010 / 0x20140 / 0x20030 with `+0x880` set → `0x005DCDE0`; id 0x30330 with `+0x890` and `+0x7B4` set, age ≥ `DAT_0163d214` and `0x00916970()` == 0: explode timer `+0x900` = age + rand × `DAT_0163b728`. Port: the base update only |
 | `0x00918D40` | apply linear impulse | replaced | Rapier `apply_impulse` (`PiecePhysics::apply_impulse`) |
 | `0x0118F7B0` | `hkpRigidBodyCinfo` defaults | replaced | Havok; values in `blade::physics` |
 
