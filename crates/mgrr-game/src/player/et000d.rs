@@ -1,6 +1,7 @@
 //! `Et000d` (object id `0x4000D`, `et/et000d.dat`): the helper object an
-//! event Blade Mode takes as its target (the Blade Mode camera's class
-//! `DAT_01B35260` checks it). Raiden's events give it an action by his
+//! event Blade Mode takes as its target (its class info `0x01B352A0`; the
+//! `DAT_01B35260` checks of the Zangeki code are for `Et0006`, Raiden's Blade
+//! Mode effect object, a sibling class). Raiden's events give it an action by his
 //! motion name (`0x005CBB20`); this module holds action 4, the free-run
 //! strong's Zangeki jump (Raiden's `7500`). RAY's left-arm event uses action
 //! 0x1E (`boss::EtCam`).

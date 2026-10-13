@@ -24,7 +24,7 @@
 0x00403440	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403490	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403910	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
-0x004039A0	documented	Engine helpers (0x0040xxxx)
+0x004039A0	translated	Engine: Effect controller / effect start-stop
 0x00403A90	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403C70	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403E30	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
@@ -767,11 +767,13 @@
 0x005AFE50	documented	Small functions: free functions
 0x005B0220	documented	Small functions: free functions
 0x005B04D0	documented	Small functions: free functions
-0x005CA1A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA1F0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA220	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA2A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CA330	documented	Other objects in 0x0057xxxx..0x005Cxxxx
+0x005CA030	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA1A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA1F0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA2A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA330	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA350	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
@@ -1120,6 +1122,7 @@
 0x008D90B0	documented	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
 0x008D9490	documented	Engine: Math and containers
+0x008DCE10	documented	Engine: Effect controller / effect start-stop
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2233,12 +2236,29 @@
 0x0095F380	documented	Blade engine: Other functions in these ranges
 0x0095FA90	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095FC60	not R-00	class not created in R-00 (other chapters / DLC)
+0x0096F200	translated	Blade Mode cutter / debris
+0x0096F360	translated	Blade Mode cutter / debris
+0x0096F6F0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
+0x00970120	translated	Blade Mode cutter / debris
+0x009702E0	translated	Blade Mode cutter / debris
+0x00970C80	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00970E30	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009710A0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00971120	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971230	documented	Blade engine: MeshCut_* mesh cutting
 0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971BB0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
 0x00971ED0	documented	Blade engine: MeshCut_* mesh cutting
+0x00972150	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009722C0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009723C0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00972BF0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00972E10	documented	Blade engine: MeshCut_* mesh cutting
+0x009732F0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00973370	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009734F0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00973570	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973720	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973A70	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
@@ -2248,6 +2268,8 @@
 0x009740F0	documented	Blade engine: MeshCut_* mesh cutting
 0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
 0x00974720	documented	Blade engine: MeshCut_* mesh cutting
+0x00974790	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00974860	documented	Blade Mode mesh cutting (mgrr-cut)
 0x009748A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00974900	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
 0x009749C0	documented	Blade engine: MeshCut_* mesh cutting
@@ -2256,19 +2278,47 @@
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00976700	partial	Enemy cutting: pieces → main piece
-0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
-0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
+0x00977DD0	partial	Blade Mode cutter / debris
+0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
 0x00979970	documented	Blade engine: MeshCut_* mesh cutting
+0x00979E80	translated	Blade Mode cutter / debris
+0x0097A000	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097A740	translated	Blade Mode cutter / debris
+0x0097A8D0	translated	Blade Mode cutter / debris
+0x0097AED0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097B450	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097C180	translated	Blade Mode cutter / debris
+0x0097C2F0	translated	Blade Mode cutter / debris
+0x0097C4A0	translated	Blade Mode cutter / debris
+0x0097C5A0	translated	Blade Mode cutter / debris
+0x0097C8E0	translated	Blade Mode cutter / debris
+0x0097CAD0	translated	Blade Mode cutter / debris
+0x0097CB90	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
+0x0097DD90	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097DF20	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097E930	translated	Blade Mode cutter / debris
+0x0097EAA0	translated	Blade Mode cutter / debris
+0x0097EC70	translated	Blade Mode cutter / debris
+0x0097EDC0	translated	Blade Mode cutter / debris
+0x0097F0B0	translated	Blade Mode cutter / debris
+0x0097F2A0	translated	Blade Mode cutter / debris
+0x0097F3E0	translated	Blade Mode cutter / debris
+0x0097F590	translated	Blade Mode cutter / debris
+0x0097F600	translated	Blade Mode cutter / debris
+0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	documented	Engine: Mesh cut work
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
+0x00980A70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00980DA0	documented	Engine: Mesh cut work
 0x00980EC0	documented	Engine: Mesh cut work
+0x00981360	documented	Blade Mode mesh cutting (mgrr-cut)
+0x009814C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009817E0	documented	Engine: Mesh cut work
-0x00981860	documented	Engine: Mesh cut work
+0x00981860	documented	Blade Mode mesh cutting (mgrr-cut)
 0x009818F0	documented	Engine: Mesh cut work
 0x00981CB0	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
 0x00981D10	middleware	Physics glue 4: rigid body lists, model work releases, Steam (0x00916410..0x009820D0)
@@ -2384,7 +2434,7 @@
 0x009D2B00	documented	Engine: Math and containers
 0x009D2F00	translated	Engine: Math and containers
 0x009D3240	translated	Engine: Math and containers
-0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D4730	translated	Engine: Effect controller / effect start-stop
 0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
 0x009D5B00	partial	Engine: effect object enable test (AR bits ported: esp::ar_hides)
@@ -2536,10 +2586,13 @@
 0x00A04500	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A04670	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A047A0	replaced	port renderer / Rust std (functions.md a0 pass)
+0x00A04840	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A048E0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A04A40	replaced	port renderer / Rust std (functions.md a0 pass)
 0x00A04E50	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A04E70	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A04F60	documented	Engine: chain physics / cParts (functions.md a0 pass)
+0x00A05D20	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A06470	documented	Engine: chain physics / cParts (functions.md a0 pass)
 0x00A06520	replaced	port renderer / Rust std (functions.md a0 pass)
 0x00A06CD0	documented	Engine: chain physics / cParts (functions.md a0 pass)
@@ -2626,9 +2679,9 @@
 0x00A0E710	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E8D0	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E960	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0EC70	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0ED40	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0F210	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0EC70	translated	Blade Mode cutter / debris
+0x00A0ED40	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00A0F210	translated	Blade Mode cutter / debris
 0x00A0F390	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0F440	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0F740	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
@@ -2736,16 +2789,20 @@
 0x00A19C00	documented	Blade engine: MeshCut_* mesh cutting
 0x00A1A050	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A1F0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
-0x00A1A330	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1A330	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A1A400	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A480	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1A540	replaced	Blade Mode cutter / debris: ModelCutCtrl_execute
+0x00A1AA20	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1AB40	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A1ABE0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AC70	documented	Blade engine: MeshCut_* mesh cutting
 0x00A1AD60	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1AF00	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1B020	partial	Enemy cutting: cut permission
 0x00A1B0B0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
+0x00A1B1F0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00A1B2B0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00A1BAF0	partial	Blade Mode cutter / debris: CutModel / CutParts creation
 0x00A1BD80	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1BDD0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
@@ -4342,7 +4399,7 @@
 0x00B342F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34510	translated	probe result: free = no hit
 0x00B345B0	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B346D0	partial	items (enemy drops)
+0x00B346D0	translated	Em0010
 0x00B347F0	translated	items (enemy drops)
 0x00B34920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34A80	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4399,7 +4456,7 @@
 0x00B39250	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
-0x00B39F00	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B39F00	translated	Em0010
 0x00B3A190	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B3A290	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3A3A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4533,7 +4590,7 @@
 0x00B46890	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B469A0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46AB0	partial	rifle reload 0x2000E: 0x3B, fire delay 0x92/0x93 (0x97/0x98 ninja run), magazine 0x9B/0x9C; 0x00B380E0 not
-0x00B46C90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46C90	translated	Em0010
 0x00B46D20	partial	rifle burst states +0xFC0 (burst); target +0x1FC (8-frame rate) and the 0x325 layer motion not
 0x00B47060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B47100	translated	RPG walk think: fire, side-walk timer +0x1970, room end; weapon switch not R-00
@@ -5840,7 +5897,7 @@
 0x00BB3700	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB37C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB38D0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB39D0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB39D0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
 0x00BB3A90	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB3B50	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3CA0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
@@ -5862,7 +5919,7 @@
 0x00BB4F80	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB50E0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5240	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB5300	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5300	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BB53D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5510	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB55E0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
@@ -5912,7 +5969,7 @@
 0x00BB94D0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB9840	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB98C0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB9B10	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB9B10	translated	Blade Mode: slash blend set (blade::slash_motion)
 0x00BB9F50	partial	Blade Mode cutter / debris: slash cut set-up
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
@@ -5983,6 +6040,7 @@
 0x00BC4610	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC6E00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC7740	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BC89D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8A30	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8C50	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6168,8 +6226,8 @@
 0x00BEC5A0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE830	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE8D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BEF020	partial	
-0x00BEF4C0	partial	
+0x00BEF020	partial	Raiden: jump Zandatsu (datsu_jump.rs)
+0x00BEF4C0	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BF0530	partial	
 0x00BF0C10	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
@@ -6205,7 +6263,7 @@
 0x00BF9460	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9730	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9C40	partial	ZangekiEventQte event-8 execute (zangeki_jump.rs; drift, Zandatsu placement, camera not)
-0x00BFA4F0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFA4F0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
 0x00BFA7C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAAC0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAE40	documented	Zangeki event-QTE executes (functions.md raiden pass)
@@ -6227,7 +6285,7 @@
 0x00BFE5E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFE970	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFED00	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
-0x00BFF080	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF080	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BFF3B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF980	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
@@ -7142,13 +7200,14 @@
 0x00D8B460	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8B4A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8B4E0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D8B880	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
+0x00D8B880	translated	Blade Mode cutter (mgrr-cut)
 0x00D8BC00	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8C550	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8CBF0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D620	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D6C0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D890	translated	Blade Mode cutter / debris
 0x00D8D9F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DAE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DB20	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -7799,7 +7858,7 @@
 0x00E00260	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E002F0	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00900	documented	Engine: effect requests / speed channels (functions.md motion pass)
-0x00E00990	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00990	translated	Engine: Effect controller / effect start-stop
 0x00E00B40	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00B80	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00C50	documented	Engine: effect requests / speed channels (functions.md motion pass)
@@ -8596,12 +8655,17 @@
 0x00EA9FC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA060	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA260	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA4B0	translated	Engine: Effect controller / effect start-stop
+0x00EAA500	translated	Engine: Effect controller / effect start-stop
+0x00EAA550	translated	Engine: Effect controller / effect start-stop
 0x00EAA5B0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA610	translated	Engine: Effect controller / effect start-stop
+0x00EAA670	translated	Engine: Effect controller / effect start-stop
 0x00EAA6E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA750	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA7B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA840	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA8C0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA8C0	translated	Engine: Effect controller / effect start-stop
 0x00EAA9B0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAAB00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAABC0	replaced	Rust std / wgpu (functions.md engine pass)
@@ -8701,7 +8765,7 @@
 0x00EC77E0	documented	Engine: effect system (functions.md engine pass)
 0x00EC78F0	documented	Engine: effect system (functions.md engine pass)
 0x00EC7A30	documented	Engine: effect system (functions.md engine pass)
-0x00EC7DB0	documented	Engine: effect system (functions.md engine pass)
+0x00EC7DB0	documented	Engine: Effect controller / effect start-stop
 0x00EC8050	documented	Engine: effect system (functions.md engine pass)
 0x00EC9740	documented	Engine: effect system (functions.md engine pass)
 0x00ED4CA0	documented	Engine: effect system (functions.md engine pass)
@@ -8723,8 +8787,10 @@
 0x00F40F20	documented	Engine: effect system (functions.md engine pass)
 0x00F40F60	documented	Engine: effect system (functions.md engine pass)
 0x00F416F0	documented	Engine: effect system (functions.md engine pass)
-0x00F41B10	partial	Engine: effect system (functions.md engine pass)
+0x00F41B10	translated	Engine: Effect controller / effect start-stop
 0x00F422C0	documented	Engine: effect system (functions.md engine pass)
+0x00F42450	translated	Engine: Effect controller / effect start-stop
+0x00F42520	translated	Engine: Effect controller / effect start-stop
 0x00F42F70	documented	Engine: effect system (functions.md engine pass)
 0x00F430B0	translated	Engine: effect system (functions.md engine pass)
 0x00F44C80	documented	Engine: effect system (functions.md engine pass)

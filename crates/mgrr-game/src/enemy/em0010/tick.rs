@@ -23,7 +23,7 @@ impl Soldier {
         if self.die_fx {
             self.die_fx = false;
             out.sounds.push((0.0, "em0010_se_dmg_spark_death".into()));
-            out.effects.push(2);
+            out.ctl_fx.push(CtlFx::new(2, ctl::DEATH));
         }
         // `0x00B346D0`: the vanish when the dying timer runs out.
         if let Some(v) = self.vanish.as_mut() {
@@ -106,6 +106,7 @@ impl Soldier {
                 out.drop_item = true;
             }
         }
+        out.ctl_stops.append(&mut self.ctl_stops);
         out
     }
 
@@ -119,11 +120,16 @@ impl Soldier {
             return;
         }
         self.vanish = None;
+        // The death effects end first (`+0x1170` fade 9, `+0x10C0` fade 10);
+        // the vanish EST 3 goes on no controller; then `+0xE90` (fade 1).
+        out.ctl_stops.push((ctl::DEATH2, 9.0));
+        out.ctl_stops.push((ctl::DEATH, 10.0));
         out.sounds.push((0.0, "em0010_se_dmg_vanish".into()));
         out.sounds.push((0.0, "em0010_se_dmg_spark_explosion".into()));
-        out.effects.push(3);
+        out.ctl_fx.push(CtlFx::new(3, 0));
         out.drop_item = true;
         out.remove = true;
+        out.ctl_stops.push((ctl::HIT, 1.0));
         self.request(action::DEATH);
         self.step = 4;
     }
