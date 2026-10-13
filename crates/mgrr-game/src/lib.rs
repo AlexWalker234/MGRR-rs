@@ -176,6 +176,12 @@ fn boot(world: &mut World) {
         world.insert_resource(ui);
         match stage::SharedTextures::load(&vfs) {
             Ok(s) => {
+                match render::filter::NoiseTexture::from_wtb(&s.0) {
+                    Ok(n) => {
+                        world.insert_resource(n);
+                    }
+                    Err(e) => warn!("noise texture: {e:#}"),
+                }
                 world.insert_resource(s);
             }
             Err(e) => warn!("shared textures: {e:#}"),
@@ -185,9 +191,9 @@ fn boot(world: &mut World) {
                 Ok(s) => {
                     match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| render::filter::build_filter_shader(&s, &mut shaders)) {
                         Ok(h) => {
-                            world.insert_resource(render::filter::FilterShader(h));
+                            world.insert_resource(h);
                         }
-                        Err(e) => warn!("filter00.pso not translated: {e:#}"),
+                        Err(e) => warn!("FilterShaderGather(Noise).pso not translated: {e:#}"),
                     }
                     match world.resource_scope(|_, mut shaders: Mut<Assets<bevy::shader::Shader>>| render::filter::build_luma_shader(&s, &mut shaders)) {
                         Ok(h) => {

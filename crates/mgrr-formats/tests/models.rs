@@ -231,3 +231,18 @@ fn all_textures_parse() {
     assert!(failures.is_empty());
 }
 
+
+/// `pre_texture.wtb` entry 12: the final pass's `NoiseTexture` (R8G8B8).
+#[test]
+#[ignore = "needs the retail game install"]
+fn pre_texture_noise_is_bgr8() {
+    let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found");
+    let dtt = vfs.read("core.dtt").unwrap();
+    let dat = mgrr_formats::dat::Dat::parse(&dtt).unwrap();
+    let set = mgrr_formats::wta::TextureSet::from_wtb(dat.get("pre_texture.wtb").unwrap()).unwrap();
+    let t = &set.textures[12];
+    assert_eq!(t.id, 0x125dfc87);
+    let d = t.parse_dds().unwrap();
+    assert_eq!((d.width, d.height, d.format), (128, 128, DdsFormat::Bgr8));
+    assert_eq!(d.decode_rgba8().unwrap().len(), 128 * 128 * 4);
+}

@@ -1346,9 +1346,9 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00EB50C0` | fog table, filter00 block (`hdr_range`, pitch) | translated | `FilterGpu::registers`, `write_buffer` |
 | `0x00EB5C50`, `0x00EB5760` | filter / fog Work blend (start: weight, timer 0, the area's frames; step: timer +1 per frame, w = timer / frames, then `0x00EAC200`) | partial | `FilterParams::lerp` (Work lerp), `lights::drive_filter`; the timer's first-frame order not checked |
 | `0x00EB0240` | DOF block change of the area Work (not fog): see `0x00EAB260` | translated | `render::dof::DofState::area` |
-| `0x00EB1010` | filter00 upload | translated | `filter::prepare_filter` |
-| `0x00EB84F0` | filter00 draw | translated | `filter::filter_pass` |
-| `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
+| `0x00EB1010` | final-pass upload (`FilterShaderGather` c184 g_MulColor, c185 g_AddColor, c186 g_Saido, c187 g_BloomColor, LUT s2) | translated | `FilterGpu::registers`, `filter::prepare_filter` |
+| `0x00EB84F0` | final pass draw: `FilterShaderGather(Noise)` with s0 the frame, s1 glare G `0x01BE08E0`, c188 g_Brightness | translated | `filter::filter_pass` |
+| `0x00A20B10` | final pass driver: with the glare drawn (`DAT_018D1F70`) the noise offset step, c189 / c190, the noise texture, the variant (plain in Blade Mode); else a plain copy (`0x00EB76A0`) | partial | `filter::step_noise_offset`, `lights::step_noise`; the pause bit `DAT_01BEA080 & 0x100000` and the speed handle of `t` not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
 | `0x00A3AB10` | final composite | replaced | |
 | `0x00EBDF20` | glare (`cFilter::vftable[1]`): Filter05 of the frame → G 320×176, blur steps P / Q / R, Filter08 composite (`docs/re/shaders.md` "Glare") | translated | `render::glare::chain` |

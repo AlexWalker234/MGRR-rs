@@ -50,3 +50,14 @@ fn r00_areas_pick_works_and_blend() {
     let slots = light::select_lights(&f, &light::LightObject { category: 3, group: -1, center: inside, radius: 5.0 });
     println!("slots {slots:?}");
 }
+
+/// `m_noiseParam` / `m_noiseCol` (the final pass's noise, `0x00A20B10`).
+#[test]
+#[ignore = "needs the retail game install"]
+fn r00_noise_params() {
+    let m = r00();
+    for w in &m.works {
+        println!("work {}: noiseParam {:?} noiseCol {:?}", w.work.no, w.work.noise_param, w.work.noise_col);
+    }
+    assert!(m.works.iter().all(|w| w.work.noise_col.w.is_finite()));
+}
