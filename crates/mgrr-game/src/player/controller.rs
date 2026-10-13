@@ -65,6 +65,8 @@ mod tick;
 mod jump;
 mod datsu_exit;
 mod datsu_jump;
+mod datsu_chain;
+pub use datsu_chain::{CHAIN_BELOW, CHAIN_RADIUS};
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -195,12 +197,13 @@ pub const HIT_INVINCIBLE: f32 = 30.0;
 pub const PARRY_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
 /// Blade Mode turns Raiden to an auto-target this near (m, *inferred*).
 pub const BLADE_TARGET_RANGE: f32 = 4.0;
-/// The hand that takes the spine in the Zandatsu: bone `0x009`, his right
-/// (sword) hand. The Zandatsu motion's own effect (`pl000f` EST 155, started
-/// by `pl0010_8550`'s `EffectTrack`) puts the spine's blue glow (frames
-/// 145..220) and the crush flash (frame 180 = the crush SE at 3.0 s) on bone
-/// 9; bone `0x00D` (the left hand, used before) is empty-handed there.
-pub const SPINE_HAND_BONE: i16 = 0x009;
+/// The bone the gut is attached to in the Zandatsu (`0x00AE4660`:
+/// `0x00A8C5F0(0x6F, Raiden's model, gut, 0x700)`; `0x730` when
+/// `DAT_018B9174 & 0xF00` is `0xC00`, not R-00's): the right hand's helper,
+/// the sword's bone. The Zandatsu motion's own effect (`pl000f` EST 155) puts
+/// the glow and the crush flash on bone 9, the hand itself. Placing the gut's
+/// centre on it is *inferred* (the attach offset `+0x97C` is not traced).
+pub const SPINE_HAND_BONE: i16 = 0x700;
 
 /// Ninja run gear-up (`DashStatePl0010_execute`): `+0x44` counts the held
 /// ninja run up to `_DAT_01645160` = 100 frames (1.667 s), then the gear goes
@@ -224,6 +227,9 @@ pub enum FxAt {
     /// A foot's ground contact (0 left `0x016`, 1 right `0x012`; the exe's
     /// `+0x5B0` / `+0x5C0` contact points).
     Contact(u8),
+    /// A world point (an effect the exe starts on another object, e.g. the
+    /// gut's `0x00AE24F0`), Raiden's rotation.
+    Point(Vec3),
 }
 
 /// An effect Raiden's states start this tick (`FUN_004039A0` +
@@ -278,6 +284,9 @@ pub struct CombatIn {
     pub incoming: Vec<Vec3>,
     /// An exposed spine in reach (Zandatsu).
     pub zandatsu: Option<Vec3>,
+    /// A gut for the chain Zandatsu (`0x00BD5D10` with radius 5 m: waiting,
+    /// within 5 m, not more than 3 m below Raiden unless above him).
+    pub chain: Option<Vec3>,
 }
 
 /// World direction of a stick (camera-relative, up = away from the camera),
@@ -689,6 +698,16 @@ pub struct Controller {
     zandatsu_short: bool,
     /// The jump Zandatsu's phases (`0x00BEF4C0`).
     datsu_jump: datsu_jump::DatsuJump,
+    /// The chain Zandatsu: count `+0x370` and the window work
+    /// (`controller/datsu_chain.rs`).
+    pub(crate) datsu_chain: u32,
+    chain: datsu_chain::Chain,
+    /// The slow timer the Datsu states hold (`0x00BBC2A0` → `+0x524`,
+    /// `0x00BBC310` each frame).
+    datsu_slow_hold: f32,
+    /// Camera calls for the camera (`0x00DA8810` / `0x00DB3E80`), taken
+    /// into `PlayerStatus` each tick.
+    pub cam_req: crate::camera_blend::CamRequest,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,

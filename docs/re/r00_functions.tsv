@@ -4062,7 +4062,7 @@
 0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
 0x00AE1C40	partial	enemies
 0x00AE2430	partial	BehaviorDatsu glow EST 0 by kind (enemy/cut.rs)
-0x00AE24F0	partial	BehaviorDatsu motion ids by kind (enemy/cut.rs)
+0x00AE24F0	translated	BehaviorDatsu effect by kind (datsu_chain.rs)
 0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
 0x00AE2BC0	partial	
 0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
@@ -4073,7 +4073,7 @@
 0x00AE4390	documented	Blade engine: DatsuSetTable
 0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
 0x00AE45B0	documented	Blade engine: DatsuSetTable
-0x00AE4660	documented	Blade engine: DatsuSetTable
+0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
 0x00AE4B80	documented	Blade engine: Object base
 0x00AE4E30	documented	Blade engine: DatsuSetTable
@@ -5890,7 +5890,7 @@
 0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	documented	Raiden/Zangeki: ZangekiCut exit (Blade Mode helpers: time scales, hit stop, slot listeners, cut-plane globals)
 0x00BB2E30	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
-0x00BB2F50	partial	
+0x00BB2F50	partial	Raiden: Zandatsu
 0x00BB3420	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
 0x00BB35C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3640	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
@@ -6083,8 +6083,8 @@
 0x00BCD120	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCD270	translated	raiden: ZangekiChance enter (Blade Mode slow at once, held timer)
 0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
-0x00BCD390	partial	
-0x00BCD870	partial	
+0x00BCD390	partial	Raiden: Zandatsu
+0x00BCD870	partial	Raiden: Zandatsu
 0x00BCDBC0	partial	`ZangekiEventQte` enter
 0x00BCE980	partial	`ZangekiEventQte` exit
 0x00BCED60	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
@@ -6111,7 +6111,7 @@
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
 0x00BD5700	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
-0x00BD5D10	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD5D10	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
 0x00BD6370	partial	raiden: stance unit (air 0x13E)
@@ -6204,7 +6204,7 @@
 0x00BE5C40	partial	Blade Mode
 0x00BE6000	partial	Blade Mode
 0x00BE6600	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
-0x00BE6620	partial	
+0x00BE6620	partial	Raiden: Zandatsu
 0x00BE6C90	replaced	Rust std collections / allocators
 0x00BE6CC0	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
 0x00BE6D80	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6228,7 +6228,7 @@
 0x00BEE8D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEF020	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BEF4C0	partial	Raiden: jump Zandatsu (datsu_jump.rs)
-0x00BF0530	partial	
+0x00BF0530	partial	Raiden: Zandatsu
 0x00BF0C10	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
 0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
@@ -7246,6 +7246,7 @@
 0x00D9C6C0	partial	items (enemy drops)
 0x00D9FA80	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D9FAB0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00DA0060	translated	Engine: Camera states
 0x00DA01F0	translated	Engine: Camera states
 0x00DA0640	translated	Engine: Camera states
 0x00DA0730	translated	Engine: Camera states
@@ -7281,7 +7282,7 @@
 0x00DA7570	translated	
 0x00DA8390	translated	Engine: Camera states
 0x00DA8480	translated	Engine: Camera states
-0x00DA8810	partial	
+0x00DA8810	translated	Engine: Camera states
 0x00DA8900	translated	Engine: Camera states
 0x00DA8E40	replaced	Engine: Camera states
 0x00DA8EA0	partial	Engine: Camera states
@@ -7300,7 +7301,9 @@
 0x00DB0900	partial	Camera factor selection: condition loader (follow_cam.rs parse; child-node form only)
 0x00DB1DB0	replaced	Engine: Camera states
 0x00DB34C0	documented	Raiden camera (docs/re/camera_raiden.md)
-0x00DB3E80	partial	
+0x00DB3E80	translated	Engine: Camera states
+0x00DB3ED0	translated	Engine: Camera states
+0x00DB3F20	translated	Engine: Camera states
 0x00DB5480	replaced	Engine: Camera states
 0x00DB57D0	translated	Raiden camera (docs/re/camera_raiden.md)
 0x00DB5A00	partial	Lock-on camera aim point (camera.rs: Gekko 1 m behind; id 0x20080 part point not)
@@ -7313,6 +7316,7 @@
 0x00DB8520	replaced	Engine: Camera states
 0x00DB85A0	translated	Engine: Camera states
 0x00DB8650	documented	Engine: Camera states
+0x00DB8AD0	translated	Engine: Camera states
 0x00DB8F60	translated	Engine: Camera states
 0x00DB9090	translated	
 0x00DBE570	translated	camera: slots apply angles
@@ -7324,6 +7328,7 @@
 0x00DC1300	partial	Engine: Camera states
 0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
+0x00DC4FC0	translated	Engine: Camera states
 0x00DC52A0	documented	camera (unreferenced: dead code)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)

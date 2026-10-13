@@ -147,6 +147,8 @@ impl Controller {
     /// — the caller's scripted event.
     pub fn end_event_blade(&mut self) -> Vec<(f32, String)> {
         let mut sounds = Vec::new();
+        // `0x00DA8810(0)`, `0x00DB3E80(0, 1)` (`crate::camera_blend`).
+        self.cam_req.both(0.0, true);
         if self.blade.is_some() {
             self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
             self.player.angle_pose = None;

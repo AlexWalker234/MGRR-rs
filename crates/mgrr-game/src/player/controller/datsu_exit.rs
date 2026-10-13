@@ -25,7 +25,7 @@
 //!   global for them (the tunnelling guard `0x00B84BF0` that reads 0x400 is
 //!   not built).
 //! * Jump: `0x00DA8810(0)` (camera state blend 0) and `0x00DB3E80(0, 0)`
-//!   (shake off): the port's camera has neither (not built), only the R3
+//!   (the direct view's entry blend 0; `crate::camera_blend`), then the R3
 //!   reset `0x00DA0D70` (`camera_reset`).
 //! * Short: the proxy's layer 6 (`0x008E5C50`), on again (`0x008E6D00`),
 //!   gravity back (`0x008E4580(pos, 1)` teleports the proxy to Raiden),
@@ -54,6 +54,7 @@ impl Controller {
             self.knock_vel = Vec3::ZERO;
             self.body.vel_y = 0.0;
         } else {
+            self.cam_req.both(0.0, false);
             out.camera_reset = true;
         }
         self.datsu_jump = Default::default();
@@ -86,44 +87,6 @@ mod tests {
             c.hp = 1;
             c.zandatsu_exit(&mut out);
             assert!(!out.zandatsu_crush && c.hp == 1);
-        }
-    }
-}
-#[cfg(test)]
-mod probe_tmp {
-    use super::*;
-    #[test]
-    #[ignore]
-    fn probe_flags() {
-        let vfs = mgrr_vfs::Vfs::open_default().unwrap();
-        let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
-        let mut lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
-        for n in ["pl0010_8550", "pl0010_8580", "pl0010_8581", "pl0010_8582", "pl0010_2171", "pl0010_2182"] {
-            let s = lib.seq(n);
-            println!("{n}: {:?}", s.flags);
-            println!("  fx {:?}", s.effects.iter().map(|e| (e.start, e.eff_no)).collect::<Vec<_>>());
-        }
-        let sk = lib.skeleton.clone();
-        println!("root ids {:?} f00 {:?}", sk.bones.iter().filter(|b| b.parent.is_none()).map(|b| b.id).collect::<Vec<_>>(), sk.index_of(0xF00).map(|i| (sk.bones[i].parent.map(|p| sk.bones[p].id), sk.bones[i].bind_world)));
-        for name in ["pl0010_8581", "pl0010_8582"] {
-            let m = lib.motion(name).unwrap();
-            let mut p = crate::player::motion::MotionPlayer::default();
-            p.play(crate::player::motion::Track { name: name.into(), motion: m, seq: lib.seq(name), frame: 0.0, looping: false, loops: 0, root_scale: Vec3::ONE, mirror: false }, 0.0);
-            let mut snd = Vec::new();
-            let mut tot = Vec3::ZERO;
-            for f in 0..160 {
-                if f % 10 == 0 || f == 52 {
-                    let mut pose = mgrr_anim::Pose::default();
-                    p.pose(&sk, &mut pose);
-                    let mut w = Vec::new();
-                    sk.world_matrices(&pose, &mut w);
-                    let at = |id: i16| sk.index_of(id).map(|i| w[i].w_axis.truncate());
-                    println!("{name} f{f}: rootacc {tot:.2?} f00 {:.2?} b0 {:.2?} b9 {:.2?}", at(0xF00), at(0), at(9));
-                }
-                let r = p.step(1.0, &mut snd);
-                tot += r.translation;
-                if p.finished() { break; }
-            }
         }
     }
 }
