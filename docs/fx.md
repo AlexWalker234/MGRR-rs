@@ -158,10 +158,36 @@ linked in its list `+0x98` and carry the request's EST id (`+0x78`, request
 |---|---|---|
 | `0x00EAA5B0` (model `0x00A8C9B0` / `0x00A8CA50`) | stop by id: `0x00EDBE30(delay, fade)` on every live object | `Effects::stop_id` |
 | `0x00EAA6E0` (model `0x00A8CA80`; enemies' member controllers, e.g. RAY `+0x3010` / `+0x1BC0`, soldiers `+0x1170`, Gekko `+0x13D0`) | stop all but movement flag 0x8000 | `Effects::stop_all` |
-| `0x00EAA750` / `0x00EAA610` / `0x00EAA670` | stop all / by pack / by pack and id | — |
-| `0x00EAA4B0` / `0x00EAA500` / `0x00EAA550` / `0x00EAA8C0` | kill by id / pack / both / all | `kill_owner` |
-| `0x00EAA840` | the controller dies: its objects are **detached** (`+0x84` = 0), not stopped | — |
-| `0x00F430B0` (scripts `0x00DFFCD0` / `0x00DFFD60`) | the manager's stop by owner / id (owner 0x80000000 = all) | `Effects::fade_owner` |
+| `0x00EAA750` | stop every object (movement flag 0x8000 too) | `Effects::stop_every` |
+| `0x009D4750` (`cEspControler` virtual `+8`) | flag ≠ 0 → `0x00EAA750`, else `0x00EAA6E0` | `Effects::controller_stop` |
+| `0x009E85D0` (bullet controllers) | every live object but PART type 0x65 and movement flag 0x8000: `0x00EDBE30(0, fade)` | `Effects::end_owner` (`EffectInstance::stop_objects_except`) |
+| `0x00EAA610` / `0x00EAA670` | stop by pack / by pack and id | — |
+| `0x00EAA4B0` / `0x00EAA500` / `0x00EAA550` | kill by id / pack / both | — |
+| `0x00EAA8C0` | kill all (arg 1; with 0 objects with `+0x38` 0x400000 stay unless controller kind 6) | `kill_owner` (arg 1 only) |
+| `0x00EAA840` | the controller dies: its objects are **detached** (`+0x84` = 0, `+0x3B8` = 0), not stopped | `Effects::detach_owner` |
+| `0x00F430B0` | the **manager's** stop (not per owner): every live object whose EST id `+0x78` matches (0x80000000 = every id) and pack `+0x74` matches (0 = any); fade 0 → 0.01; movement flag 0x8000 kept unless the last arg | `Effects::stop_global` |
+| `0x00DFFCD0` (delay, id) / `0x00DFFD60` (fade, delay, id) | script stops: `0x00F430B0` with any pack, flag 0x8000 kept; `0x00DFFCD0` passes fade 0 (→ 0.01); the manager pointer comes from the getter `0x009CF0E0` | `Effects::script_stop` / `script_stop_fade` |
+| `0x00A8C9F0` (model) | stop by record: pack word −1 → `0x00DFFD60` (whole manager), else `0x00EAA5B0` on the model's controller | `Effects::stop_record` |
+
+Controller parameters (not ported, no consumer in the rewrite): `0x00EAA7B0`
+stores five values (`+0x10` a mode, `+0x14..+0x20` floats) and copies them into
+every live object (`0x00ED4CA0`: object flag 0x40000, `+0x384` mode, `+0x388..+0x394`).
+Two per-vertex model classes (`0x00F107C0`, `0x00F28780`; class not identified)
+read them: mode 2 caps a vertex count at `(int)+0x388`. Callers are character
+code (`0x00ACD0D0`, `0x00601670`, …: mode 1 and four floats from the character's
+`+0xC10..+0xC1C`). The controller flags `+0x68` (cleared by `0x009D4780` /
+`0x00EA9EB0`): bit 8 multiplies those classes' colour by `+0x30..+0x3C`, bit 4
+adds a direction `+0x50..+0x58`, bit 7 makes the vec4s `+0xB0` / `+0xC0` valid;
+who sets bits 4 / 8 was not found.
+
+Starting (`0x00F41B10`): nothing while manager flag 2 (or 8) is set or for pack
+0xFFE; the EST is resolved by `0x00F4B6D0` (number / 1000: 0 `.est`, 1 `.sst`;
+`EffectPack::effect`, no `.est` → `.sst` fallback any more); a 0 seed becomes a
+random 16-bit one; the request record (`0x00EC7DB0`, setters `0x00DFFAD0` `+0x84`,
+`0x00DFFB20` / `0x00DFFB30` `+0x94`, `0x00DFFBA0` `+0xA4`, `0x00DFFBC0` bone `+0xF0`,
+`0x00DFFBD0` offset `+0xE0`) has no Rust struct: `spawn_owned` / `spawn_attached`
+take the bone and offset directly; the `+0x94` colour and `+0xA4` value are not
+carried. The manager flags 2 / 8 and pack 0xFFE are not modelled.
 
 The model also keeps a motion-bound list (`+0x7A0`, entries of 0x1C bytes):
 a start whose request carries an animation-map handle (`+0x144` ≠ −1) is

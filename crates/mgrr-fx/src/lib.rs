@@ -257,9 +257,17 @@ impl EffectPack {
         Ok(pack)
     }
 
-    /// The `.est` (not `.sst`) with this id, else the `.sst`.
+    /// Effect number `id` as the exe resolves a start (`0x00F4B6D0`,
+    /// `0x00EC7680`): `id / 1000` picks the extension (0 `.est`, 1 `.sst`),
+    /// `id % 1000` the three-digit file number; anything else is missing
+    /// (the exe warns and starts nothing). No `.est` → `.sst` fallback.
     pub fn effect(&self, id: u32) -> Option<&EffectDef> {
-        self.effects.iter().find(|e| e.id == id && !e.sst).or_else(|| self.effects.iter().find(|e| e.id == id))
+        let (sst, n) = match id / 1000 {
+            0 => (false, id),
+            1 => (true, id - 1000),
+            _ => return None,
+        };
+        self.effects.iter().find(|e| e.id == n && e.sst == sst)
     }
 }
 
@@ -385,5 +393,22 @@ impl EffectLibrary {
     pub fn texture(&self, pack: PackId, id: u16) -> Option<(PackId, &TexFile)> {
         let find = |p: PackId| self.packs.get(p)?.textures.iter().find(|(i, _)| *i == id as u32).map(|(_, t)| (p, t));
         find(pack).or_else(|| find(CORE_PACK))
+    }
+}
+
+#[cfg(test)]
+mod lookup_tests {
+    use super::*;
+
+    /// `0x00F4B6D0`: 0..999 is the `.est`, 1000..1999 the `.sst`, no fallback.
+    #[test]
+    fn est_sst_by_number() {
+        let def = |id, sst| EffectDef { id, sst, records: Arc::new(Vec::new()) };
+        let pack = EffectPack { effects: vec![def(5, false), def(5, true), def(7, true)], ..Default::default() };
+        assert!(!pack.effect(5).unwrap().sst);
+        assert!(pack.effect(1005).unwrap().sst);
+        assert!(pack.effect(7).is_none());
+        assert!(pack.effect(1007).is_some());
+        assert!(pack.effect(2005).is_none());
     }
 }
