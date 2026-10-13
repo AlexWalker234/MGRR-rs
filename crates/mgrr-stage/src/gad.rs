@@ -141,7 +141,104 @@ pub struct GadWork {
     pub shadow_dir: usize,
     pub fog: Vec<FogParam>,
     pub filter: Option<FilterParams>,
+    /// `<Dof>`: the depth-of-field keyframe block (`0x00A476E0`).
+    pub dof: Option<DofBlock>,
     pub shadow: Option<ShadowParam>,
+}
+
+/// One `<DofParam>` (10 floats in the exe's block, `0x00A476E0`): `[0]`
+/// FocusOffset, `[1]` EffectiveFocus, `[2]` OpenRate, `[3]` ShadingRate,
+/// `[4]` EffectiveFocus2, `[5]` OpenRate2, `[6]` ShadingRate2, `[7]` not
+/// read (0), `[8]` StartFrame, `[9]` EndFrame (both read for event GADs
+/// only).
+pub type DofSet = [f32; 10];
+
+/// A `.gad`'s `<Dof>` block (0x84 bytes: room / Work no / "DOF" + three
+/// sets). Defaults `0x00A1EBC0`: room and no −1, every set
+/// (0, 0.1, 20, 100, 0, ..).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DofBlock {
+    /// The Work's identity (room, no): a DOF change starts only when it
+    /// differs (`0x00EB0240`).
+    pub id: (i32, i32),
+    pub sets: [DofSet; 3],
+}
+
+impl Default for DofBlock {
+    /// Original: 0x00A1EBC0
+    fn default() -> Self {
+        let set = [0.0, 0.1, 20.0, 100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        DofBlock { id: (-1, -1), sets: [set; 3] }
+    }
+}
+
+impl DofBlock {
+    fn parse(node: &Node, id: (i32, i32)) -> DofBlock {
+        let mut b = DofBlock { id, ..Default::default() };
+        const KEYS: [(&str, usize); 9] = [
+            ("FocusOffset", 0),
+            ("EffectiveFocus", 1),
+            ("OpenRate", 2),
+            ("ShadingRate", 3),
+            ("EffectiveFocus2", 4),
+            ("OpenRate2", 5),
+            ("ShadingRate2", 6),
+            ("StartFrame", 8),
+            ("EndFrame", 9),
+        ];
+        for (set, p) in b.sets.iter_mut().zip(node.children_named("DofParam")) {
+            for (k, i) in KEYS {
+                if let Some(t) = p.child_text(k).and_then(|t| t.trim().parse::<f32>().ok()) {
+                    set[i] = t;
+                }
+            }
+        }
+        b
+    }
+}
+
+impl FilterParams {
+    /// The filter manager's Work lerp `a (1 − t) + b t` (`0x00EAC200`):
+    /// the tone-curve control points are bytes in the Work, so each is
+    /// rounded (x87 `FISTP`, ties to even); the colours and the nine
+    /// `hdr_range..glareRangeAlphaMul` floats are lerped as floats. A
+    /// point-count mismatch only warns in the exe (it walks `a`'s count
+    /// and reads `b`'s bytes past its count: zero here). `flags` are not
+    /// part of the lerp (taken from `a`).
+    /// Original: 0x00EAC200
+    pub fn lerp(a: &FilterParams, b: &FilterParams, t: f32) -> FilterParams {
+        let u = 1.0 - t;
+        let byte = |x: f32, y: f32| (y * t + x * u).round_ties_even().clamp(0.0, 255.0);
+        let points = a
+            .points
+            .iter()
+            .enumerate()
+            .map(|(i, &(x, y))| {
+                let (bx, by) = b.points.get(i).copied().unwrap_or((0.0, 0.0));
+                (byte(x, bx), byte(y, by))
+            })
+            .collect();
+        let f = |x: f32, y: f32| y * t + x * u;
+        let v = |x: Vec4, y: Vec4| y * t + x * u;
+        FilterParams {
+            flags: a.flags,
+            points,
+            saido: v(a.saido, b.saido),
+            color: v(a.color, b.color),
+            bg_color: v(a.bg_color, b.bg_color),
+            glare_color: v(a.glare_color, b.glare_color),
+            add_color: v(a.add_color, b.add_color),
+            hdr_range: f(a.hdr_range, b.hdr_range),
+            kido_base: f(a.kido_base, b.kido_base),
+            kido_range: f(a.kido_range, b.kido_range),
+            kido_min: f(a.kido_min, b.kido_min),
+            kido_max: f(a.kido_max, b.kido_max),
+            saido_range: f(a.saido_range, b.saido_range),
+            kido_spd: f(a.kido_spd, b.kido_spd),
+            glare_range: f(a.glare_range, b.glare_range),
+            glare_range_alpha_mul: f(a.glare_range_alpha_mul, b.glare_range_alpha_mul),
+        }
+    }
 }
 
 /// `<Shadow>` (`cShadowParam`, property table `0x00A33930`: `+0x0C`
@@ -275,6 +372,17 @@ impl GadWork {
     }
 
     fn from_node(work: &Node) -> Result<GadWork> {
+        Self::from_node_in(work, -1)
+    }
+
+    /// Every `<Work>` of a room's `.gad`, the DOF blocks tagged with `room`
+    /// (the reader's `param_2`).
+    pub fn parse_all_in(data: &[u8], room: i32) -> Result<Vec<GadWork>> {
+        let bxm = Bxm::parse(data)?;
+        bxm.root.children_named("Work").map(|w| GadWork::from_node_in(w, room)).collect()
+    }
+
+    fn from_node_in(work: &Node, room: i32) -> Result<GadWork> {
         let no = work.child_text("No").and_then(|t| t.trim().parse().ok()).unwrap_or(0);
         let light = work.child("light").ok_or_else(|| anyhow!("gad: no <light>"))?;
         let int = |name: &str| -> Vec<u32> { values(light, name).iter().map(|v| v.first().copied().unwrap_or(0.0) as u32).collect() };
@@ -367,6 +475,7 @@ impl GadWork {
             room_lights,
             shadow_dir: single("m_ShadowDirIdx").first().copied().unwrap_or(0.0) as usize,
             fog,
+            dof: work.child("Dof").map(|d| DofBlock::parse(d, (room, no as i32))),
             filter,
             shadow: work.child("Shadow").map(ShadowParam::parse),
         })
@@ -424,6 +533,36 @@ pub fn tone_curve(points: &[(f32, f32)]) -> [u8; 256] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filter_work_lerp_rounds_points() {
+        let f = |p: Vec<(f32, f32)>, k: f32| FilterParams {
+            flags: [0; 4],
+            points: p,
+            saido: Vec4::splat(k),
+            color: Vec4::ONE,
+            bg_color: Vec4::ZERO,
+            glare_color: Vec4::ZERO,
+            add_color: Vec4::ZERO,
+            hdr_range: k,
+            kido_base: 0.0,
+            kido_range: 0.0,
+            kido_min: 0.0,
+            kido_max: 0.0,
+            saido_range: 0.0,
+            kido_spd: 0.0,
+            glare_range: 0.0,
+            glare_range_alpha_mul: 0.0,
+        };
+        let a = f(vec![(64.0, 60.0), (191.0, 200.0)], 0.0);
+        let b = f(vec![(64.0, 61.0), (192.0, 210.0)], 1.0);
+        let m = FilterParams::lerp(&a, &b, 0.5);
+        // 60.5 → 60, 191.5 → 192 (ties to even), 205.
+        assert_eq!(m.points, vec![(64.0, 60.0), (192.0, 205.0)]);
+        assert_eq!(m.hdr_range, 0.5);
+        assert_eq!(m.saido, Vec4::splat(0.5));
+        assert_eq!(DofBlock::default().sets[2][3], 100.0);
+    }
 
     #[test]
     fn light_direction() {

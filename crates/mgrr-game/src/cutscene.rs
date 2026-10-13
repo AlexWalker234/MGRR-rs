@@ -257,6 +257,8 @@ pub struct Playing {
     /// `<Filter>`), blended by `graphic_rate` (`0x00A28C40`: stage +
     /// (event − stage) × rate).
     filters: Option<(Option<crate::render::filter::FilterGpu>, crate::render::filter::FilterGpu)>,
+    /// The event GAD's `<Dof>` block (`0x00A45590` event branch).
+    dof: Option<mgrr_stage::gad::DofBlock>,
     vib: Option<Vib>,
     menu: Option<PauseMenu>,
     /// The menu chose skip; the next update jumps to the end.
@@ -434,6 +436,7 @@ pub fn cutscene_tick(
     (ui, packs): (Option<ResMut<crate::ui::UiState>>, Option<Res<crate::enemy::EnemyPacks>>),
     (mut vis, mut rumble, pads, player_entity): (Query<&mut Visibility>, MessageWriter<GamepadRumbleRequest>, Query<Entity, With<Gamepad>>, Query<Entity, With<Player>>),
     mut filter: Option<ResMut<crate::render::filter::FilterFrame>>,
+    mut dof: Option<ResMut<crate::render::dof::DofState>>,
 ) {
     let cs = &mut *cs;
     let now_s = clock.seconds();
@@ -506,6 +509,7 @@ pub fn cutscene_tick(
                             graphic_rate: 1.0,
                             fade: None,
                             filters: event_filter(&ev).map(|f| (filter.as_ref().and_then(|s| s.params.clone()), f)),
+                            dof: event_dof(&ev),
                             vib: None,
                             menu: None,
                             skip_requested: false,
@@ -644,6 +648,15 @@ pub fn cutscene_tick(
         // A rate of 0 is stored as 0.001 (`0x00A28A20`, `0x0163DAFC`).
         let rate = if p.graphic_rate == 0.0 { 0.001 } else { p.graphic_rate };
         f.params = Some(blend_filter(stage_f.as_ref(), event_f, rate));
+    }
+    // Event DOF (`0x00A45590` event branch → `0x00EB0300` with the
+    // graphic rate, then `0x00EB0210` in the event graphic mode).
+    // DEVIATION (inferred): the event graphic mode is taken as "an event
+    // plays", and the keyframe value `0x00E773A0(&DAT_01BE5540)` as the
+    // event frame.
+    if let (Some(b), Some(d)) = (p.dof.as_ref(), dof.as_mut()) {
+        d.start(Some(&b.sets), Some(b), p.graphic_rate);
+        d.frame(true, p.frame as f32);
     }
     if let Some(ui) = ui.as_mut() {
         ui.event_fade = p.fade.unwrap_or([0.0; 4]);
@@ -1382,6 +1395,12 @@ fn graphic(p: &mut Playing, ev: &Event, now: f32) {
 }
 
 /// The `<Filter>` of the event's own graphic setting (`ev%04x_00.gad`).
+fn event_dof(ev: &Event) -> Option<mgrr_stage::gad::DofBlock> {
+    let (_, bytes) = ev.extra.iter().find(|(n, _)| n.to_ascii_lowercase().ends_with("_00.gad"))?;
+    let works = mgrr_stage::gad::GadWork::parse_all(bytes).ok()?;
+    works.iter().find_map(|w| w.dof)
+}
+
 fn event_filter(ev: &Event) -> Option<crate::render::filter::FilterGpu> {
     let (_, bytes) = ev.extra.iter().find(|(n, _)| n.to_ascii_lowercase().ends_with("_00.gad"))?;
     let works = mgrr_stage::gad::GadWork::parse_all(bytes).ok()?;

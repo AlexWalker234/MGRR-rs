@@ -23,6 +23,7 @@ pub mod controller;
 pub mod damage;
 pub mod effect_zones;
 pub mod energy;
+pub mod et000d;
 pub mod freerun;
 pub mod fx;
 pub mod motion;
@@ -135,6 +136,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
             _ => loadout.category == 1,
         };
         c.blade_params = params;
+        // `Et000d`'s Zangeki-jump motion (the free-run strong's event 8).
+        c.et000d_jump = et000d::EtMotion::load(vfs, et000d::JUMP_MOTION).map(std::sync::Arc::new);
         c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
         c.energy_params = energy_params;
