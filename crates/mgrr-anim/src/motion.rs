@@ -11,6 +11,18 @@ pub const LOCATOR_BONE: i16 = 0x0F00;
 /// MGR:R logic and motion frame rate.
 pub const FRAMES_PER_SECOND: f32 = 60.0;
 
+/// Bits of [`Motion::channel_bits`].
+pub mod channel_bits {
+    /// Some record on the bone (`0x00E23900`).
+    pub const ANY: u8 = 1;
+    /// A translation record on component 0 (`0x00E23960(.., 0)`).
+    pub const TRANSLATE: u8 = 2;
+    /// A rotation record on component 3 (`0x00E23960(.., 3)`).
+    pub const ROTATE: u8 = 4;
+    /// A scale record on component 7 (`0x00E23960(.., 7)`).
+    pub const SCALE: u8 = 8;
+}
+
 #[derive(Debug, Clone)]
 struct Channel {
     /// Local bone index, `None` = root motion.
@@ -223,6 +235,27 @@ impl Motion {
         out.bones.clear();
         out.bones.extend(ch.iter().map(to_bt));
         out.root_motion = to_bt(&root);
+    }
+
+    /// Which channels the motion carries on each of the skeleton's `bones`
+    /// (`channel_bits::*`): any record for the bone, a translation record
+    /// on component 0, a rotation record on component 3, a scale record on
+    /// component 7: the tests a blend child's bone sample is gated by
+    /// (`0x00E23900` / `0x00E23960`, used by `0x00E3C4C0`).
+    /// Original: 0x00E23900, 0x00E23960
+    pub fn channel_bits(&self, bones: usize) -> Vec<u8> {
+        let mut out = vec![0u8; bones];
+        for c in &self.channels {
+            let Some(b) = c.bone.filter(|&b| b < bones) else { continue };
+            out[b] |= channel_bits::ANY
+                | match c.track {
+                    track::TRANSLATE_X => channel_bits::TRANSLATE,
+                    track::ROTATE_X => channel_bits::ROTATE,
+                    track::SCALE_X => channel_bits::SCALE,
+                    _ => 0,
+                };
+        }
+        out
     }
 
     /// Whether the motion has a channel on local bone `bone`.
