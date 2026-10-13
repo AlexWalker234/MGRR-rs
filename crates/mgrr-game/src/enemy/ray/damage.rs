@@ -10,9 +10,16 @@ impl Ray {
     /// right), the foot's blast `0x36` and `em0200_se_dmg_exp_foot`, its
     /// effect `0x35` / `0x34` the first time, and the leg's window. The
     /// requests are unconditional.
+    /// Whether a blow gets past `take_hit`'s gates: the exe then relays it
+    /// to the attacker (`vtable +0x198` = `0x00A8CDE0`) with the result word
+    /// 1 (`0x00AFC7E0` and `Em020a`'s `0x0054F6A0` alike).
+    pub fn relays_hit(&self) -> bool {
+        !(!self.alive() || self.scripted() || self.run || self.set_type == 2)
+    }
+
     pub fn take_hit(&mut self, damage: i32, part: &str) -> Vec<String> {
         let mut sounds = Vec::new();
-        if !self.alive() || self.scripted() || self.run || self.set_type == 2 {
+        if !self.relays_hit() {
             return sounds;
         }
         self.caution = Caution::Battle;

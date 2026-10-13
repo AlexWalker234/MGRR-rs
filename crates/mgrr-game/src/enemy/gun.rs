@@ -272,7 +272,9 @@ pub fn fly(
         match end {
             Some((at, true)) => {
                 let c = ctl.as_deref_mut().expect("player hit without a player");
-                if deflects(c.act) && p.kind == ShotKind::Rifle {
+                // The Blade Mode slash's window (`0x00BC44D0`): the round
+                // is answered with `0x2000` (deflected).
+                if (deflects(c.act) || c.cut_deflect_open()) && p.kind == ShotKind::Rifle {
                     // Deflected by the blade: sparks and the guard sound.
                     stats.deflected += 1;
                     debug!("round deflected at tick {} ({} so far)", clock.tick, stats.deflected);

@@ -4967,8 +4967,8 @@
 0x00B7D790	documented	Small functions: free functions
 0x00B7D840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D8B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D9E0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DA00	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D9E0	translated	Raiden: deflect window, glow, hit effects
+0x00B7DA00	translated	Raiden: deflect window, glow, hit effects
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DF20	translated	Raiden: free-run strong Zangeki jump start (Et000d action 4; zangeki_jump.rs / et000d.rs)
@@ -5429,6 +5429,7 @@
 0x00B88C90	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88D30	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88E20	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
+0x00B89380	translated	Raiden: deflect window, glow, hit effects
 0x00B893E0	translated	Raiden: tower run (player/controller.rs)
 0x00B89630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B896B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5966,17 +5967,17 @@
 0x00BC3230	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC32B0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3370	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC33F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3470	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC34F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC33F0	translated	Raiden: deflect window, glow, hit effects
+0x00BC3470	partial	Raiden: deflect window, glow, hit effects
+0x00BC34F0	translated	Raiden: deflect window, glow, hit effects
 0x00BC3690	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC39F0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3B00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3DC0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3DC0	translated	Raiden: deflect window, glow, hit effects
 0x00BC3FA0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
-0x00BC44D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC44D0	translated	Raiden: deflect window, glow, hit effects
 0x00BC4610	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC6E00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6448,6 +6449,7 @@
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2B5F0	translated	results: battle record scoring (results::score)
+0x00C2C1B0	documented	Game work: AR toggle
 0x00C2C2D0	translated	Game work: chain counters
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)

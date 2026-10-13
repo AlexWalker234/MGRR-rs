@@ -275,11 +275,16 @@ world do not slow yet.
 * Energy from hits: Raiden's hit callback `0x00BDA310` → `0x00BDA230(5)` when the result
   word has bit 0 and none of `0xC0202`, the record's `+0x8C` has no `0x10100000`, Raiden
   allows it (`0x00B7CDB0`: not in Blade Mode, no slow, not Ripper Mode) and the victim's
-  `vtable +0x23C` returns 1 (`Em0010`: `0x004ED8F0`; other classes not traced); ×
+  (the handle at the record's `+0x120`) `vtable +0x23C` returns 1 (`0x004ED8F0`, inherited
+  by every R-00 class: `Em0010`, `Em0020`, `Em0030`, `Em0200`, `Em020a`). RAY's take-hit
+  (`0x00AFC7E0`; the roof's `0x0054F6A0`) relays each blow past its gates with the word 1
+  (`vtable +0x198` = `0x00A8CDE0` → `+0x1A4`), so RAY gives energy like the soldiers; ×
   `0x00B8DCC0` / `0x00B8DD50` (1 without upgrades), then `0x00BDA1B0`: × `0xDB` (2.8 on
   Normal) × `0x18E` (2.2) while cell 0 is not full, not in Blade Mode → 30.8 a blow on the
   main bar, 14 into the cells.
 * Empty → the slow ends and Blade Mode stays real-time.
+* The regen / gauge state tick `0x00BE8330` runs every frame (`+0x910` frames,
+  `controller/tick.rs`); the gauge state has no consumer in the port.
 * The **prologue** has its own single gauge (`+0x3830` / `+0x3834` = 500) that
   Blade Mode doesn't drain, and its HUD (`cEnergyGaugeWhiteRaiden`, `docs/ui.md`) has no
   energy meter.
@@ -288,6 +293,16 @@ world do not slow yet.
 R-00) and `--fuel-cells N` choose the rules; the HUD style is separate (`--hud-style`).
 The capture uses `cells` on pa10 so the slow can be seen: **the real prologue has no
 Blade Mode slow** (except during chance slows).
+
+## Slash deflect window *(exe)*
+
+Each slash enter (`ZangekiTate` `0x00BE5280`, `ZangekiYoko` `0x00BE5C40`, `ZangekiCut`
+`0x00BE1500`) sets `+0x2C04` = 10 frames; `0x00BC44D0` (slot 245, pre-update) opens the
+window (`+0x2C08`, Raiden's hit-volume set 3 on) while it is above 0 and closes it below 0,
+and answers every attack record set 3 gathers (kinds other than 0, 1, 2, `0x1B0`, `0x147`)
+with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle rounds
+(`enemy::gun`) are deflected while it is open. Not ported: set 3's volumes, the melee
+attackers' answers to `0x2000`.
 
 ## Cuts *(exe)*
 

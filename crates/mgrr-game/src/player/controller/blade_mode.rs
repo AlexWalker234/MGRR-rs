@@ -113,6 +113,8 @@ impl Controller {
         b.buf_light = false;
         b.buf_strong = false;
         b.angle = (blade::line_angle(line.0, line.1).to_degrees() - 90.0).rem_euclid(360.0);
+        // `+0x2C04` = 10: the deflect window (`cut_deflect`).
+        self.arm_cut_deflect();
         let id = blade::slash_map_id(line.0, line.1);
         self.play_id(id, 2.0);
     }
