@@ -1229,14 +1229,15 @@ fn ambient_box(r: &RecordDef) -> (f32, f32) {
     (rr, rr + rr * s[2] as f32 / 100.0)
 }
 
-/// `esp07` (`0x00F0DD70`): the box centre (FWK[0] m ahead of the camera,
-/// horizontally, + FVWK[0..2]) and the alpha of a particle at `p` (relative
-/// to the centre): full within (1 − FWK[3] / 100) · R, gone at R.
+/// `esp07` (`0x00F0DD70`): the box centre = camera position (`0x00E9FE70`) +
+/// FWK[0] m along the full look direction (target − eye, `0x00E9FEB0`: yaw
+/// `atan2(dx, dz)`, pitch `atan2(dy, horizontal)`, both applied, so the
+/// pitch counts) + FVWK[0..2], recomputed from the current camera every update.
 fn ambient_centre(r: &RecordDef, eye: Vec3, fwd: Vec3) -> Vec3 {
     let s = r.free_work.map_or([0i16; 16], |f| f.shorts);
-    let flat = Vec3::new(fwd.x, 0.0, fwd.z).normalize_or(Vec3::Z);
+    let look = fwd.normalize_or(Vec3::Z);
     let off = r.free_vec.map_or(Vec3::ZERO, |v| Vec3::new(v[0], v[1], v[2]));
-    eye + flat * s[0] as f32 + off
+    eye + look * s[0] as f32 + off
 }
 
 fn ambient_alpha(r: &RecordDef, p: Vec3) -> f32 {

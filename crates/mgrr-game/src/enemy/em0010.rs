@@ -67,6 +67,7 @@ mod cuts;
 mod damage;
 mod reactions;
 mod limbless;
+mod director;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).

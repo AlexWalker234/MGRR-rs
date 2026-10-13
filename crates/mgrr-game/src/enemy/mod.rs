@@ -1158,7 +1158,15 @@ pub fn enemy_tick(
                 _ => None,
             })
             .collect();
-        alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+        let commands = alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+        // The director's entries go to every soldier in the list (`0x00A87EA0`).
+        for cmd in commands {
+            for (_, en, mut b, ..) in &mut q {
+                if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
+                    s.director_command(cmd);
+                }
+            }
+        }
         // The radar's markers (`0x00C46690` walks the object list): every active, living enemy
         // with its object id `+0x4B0` and caution level `+0x814` (soldiers).
         radar_marks.0.clear();
