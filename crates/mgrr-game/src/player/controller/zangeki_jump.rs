@@ -53,6 +53,8 @@ pub struct ZangekiJump {
     pub(super) stance_due: bool,
     /// Event 9: the slow's timer kept by the enter (`0x00BBC2A0`, `+0x524`).
     pub(super) held_slow: f32,
+    /// Event 9: the event state's aim angles (`0x00BCF3E0`).
+    pub(super) aim: crate::player::event_aim::EventAim,
 }
 
 impl Controller {
@@ -119,7 +121,8 @@ impl Controller {
         // frame; nothing moves him.
         self.pinned = true;
         info!("Zangeki jump: Et000d at {:?}", et.pos);
-        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: 0.0 });
+        let aim = crate::player::event_aim::EventAim::new(et.pos, yaw);
+        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: 0.0, aim });
         true
     }
 
@@ -144,6 +147,7 @@ impl Controller {
                 // *inferred*: the event's placement turned him; its own end
                 // levels him (the other exits were not traced).
                 self.level_rotation();
+                self.set_up(Vec3::Y);
             }
             return false;
         }

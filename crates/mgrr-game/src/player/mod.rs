@@ -26,6 +26,7 @@ pub mod effect_zones;
 pub mod energy;
 pub mod et0006;
 pub mod et000d;
+pub mod event_aim;
 pub mod freerun;
 pub mod fx;
 pub mod glow;
@@ -312,6 +313,9 @@ pub struct PlayerStatus {
     pub zan_disp: bool,
     /// The camera's R3 reset (`0x00DA0D70`) asked this tick by Raiden's code.
     pub camera_reset: bool,
+    /// The camera's state / direct-view blends asked by Raiden's code
+    /// (`0x00DA8810` / `0x00DB3E80`, `crate::camera_blend`).
+    pub camera_req: crate::camera_blend::CamRequest,
     /// Where his hips face (`yaw` + the hips bone's own turn): motions like
     /// the Zandatsu turn the body without root rotation.
     pub body_yaw: f32,
@@ -339,6 +343,7 @@ impl Default for PlayerStatus {
             slowed: false,
             zan_disp: false,
             camera_reset: false,
+            camera_req: Default::default(),
             body_yaw: 0.0,
         }
     }
@@ -488,6 +493,7 @@ pub fn player_tick(
         slowed: c.slow.world_rate() < 0.99 && !c.slow.scripted,
         zan_disp: c.slow.zan_disp,
         camera_reset: out.camera_reset,
+        camera_req: std::mem::take(&mut c.cam_req),
         body_yaw: c.yaw + a.bone_world(0x000).map_or(0.0, |m| {
             let z = m.z_axis;
             z.x.atan2(z.z)

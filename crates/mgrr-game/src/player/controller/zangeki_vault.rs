@@ -20,13 +20,11 @@
 //! so that slow never starts in R-00, and event 9 needs a slow started by
 //! something else.
 //!
-//! Not ported: the stick offsets of the placement (`0x00BCF3E0`'s state
-//! `+0x60` / `+0x64`, from `0x00BBCB90` × `0x00DA7570` / `0x00DA7500` ×
-//! 2e-5 and clamped to the context's `+0x104` / `+0x108` degrees: none of
-//! these was traced), so Raiden sits on `Et000d`'s bone 0 in its frame (the
-//! placement with both offsets 0); context `+0x378` = 0, `vtable +0x220(2)`,
-//! `0x00E36AC0(0, 0)`, `_DAT_01BEA9A0`, the prompt `0x00C5BBB0(2)`, the
-//! proxy's `0x008E3C10` / `0x008E6D00` and layers (`0x1F`, 6),
+//! The placement is `0x00BCF3E0` (`player::event_aim`, RAY's arm event's)
+//! on `Et000d`'s moving bone 0.
+//!
+//! Not ported: context `+0x378` = 0, `0x00E36AC0(0, 0)`, `_DAT_01BEA9A0`,
+//! the prompt `0x00C5BBB0(2)`, the proxy's layers (`0x1F`, 6),
 //! `+0x10A8` = `0x52A` (its reader not found). AvoidMiddleOverJump itself
 //! (`0x00BA9180` / `0x00BDD120` / `0x00BC97C0` / `0x00BA9290` /
 //! `0x00BA9340`, the ninja run's enemy search `0x00C272E0` and the soldier's
@@ -34,6 +32,7 @@
 
 use super::*;
 use crate::player::et000d::Et000d;
+use crate::player::event_aim::EventAim;
 
 /// The event (`+0x3DF0`).
 pub const EVENT: u32 = 9;
@@ -44,6 +43,9 @@ const RESET_TIMER: f32 = 5.0;
 /// The enter's chance slow (`0x00B85350(180, +0x4068, +0x406C, 1, 0, 0.1)`).
 const SLOW_FRAMES: f32 = 180.0;
 const SLOW_EASE: f32 = 0.1;
+/// `0x00B89C20(.., 30, 30, 0)`: the context's `+0x104` / `+0x108`, the aim's
+/// limits in degrees.
+const AIM_LIMITS: (f32, f32) = (30.0, 30.0);
 
 impl Controller {
     /// Original: 0x00C07A90 (the `0xAB` branch), 0x00416DB0
@@ -101,33 +103,52 @@ impl Controller {
         self.body.vel_y = 0.0;
         self.air.vel = Vec3::ZERO;
         info!("vault Zangeki: Et000d at {:?}", et.pos);
-        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: held });
+        // The enter zeroes the state's angles `+0x60` / `+0x64`.
+        let aim = EventAim::new(et.pos, yaw);
+        self.zangeki_jump = Some(ZangekiJump { event: EVENT, keep_pos: et.pos, keep_yaw: yaw, et, motion, stance_due: true, held_slow: held, aim });
         true
     }
 
-    /// Original: 0x00BFA4F0 (while `Et000d` runs), 0x00BBC310, 0x00BCF3E0, 0x00B8BB40
+    /// Original: 0x00BFA4F0 (while `Et000d` runs), 0x00BBC310
     ///
-    /// One frame of the execute: the slow's timer held at its start value
-    /// (`0x00BBC310`, while one runs); the placement `0x00BCF3E0(1, 1, 30,
-    /// 30)`: Raiden at `Et000d`'s bone 0 (`0x00A12210(0)`) and turned to its
-    /// frame (the look-at `0x00DB6410` from the bone along its +Z with its
-    /// +Y up, both offsets 0: the frame itself; `vtable +0x6C` / `+0x88`);
-    /// the aim pitch `+0x374` = 0 (`0x00B8BB40(0)`). The energy drain
-    /// `0x00BF24F0` is Blade Mode's (`blade_pre`).
+    /// The execute's first part each frame: the slow's timer held at its
+    /// start value (`0x00BBC310`, while one runs). The energy drain
+    /// `0x00BF24F0` and `Et0006`'s placement `0x00BBB050` are Blade Mode's
+    /// (`blade_pre`), which also runs [`Self::zangeki_vault_aim`].
     pub(super) fn zangeki_vault_frame(&mut self) {
         let Some(j) = self.zangeki_jump.as_ref() else { return };
         if self.slow.timer > 0.0 {
             self.slow.timer = j.held_slow;
         }
-        let (pos, rot) = j.et.bone0_world(&j.motion);
+    }
+
+    /// Original: 0x00BFA4F0 (aim), 0x00BCF3E0, 0x00B8BB40
+    ///
+    /// `0x00BCF3E0(1, 1, 30, 30)` as for RAY's arm (`player::event_aim`:
+    /// the aim stick turns `+0x60` / `+0x64`, held within 30° each), but
+    /// around `Et000d`'s bone 0 (`0x00A12210(0)`), which `6062` moves and
+    /// turns: Raiden swings 1.5 m around the point 1.5 m up the bone, his up
+    /// toward it, facing the bone's forward turned by `+0x60`; at rest he is
+    /// on the bone in its frame, upside down by the motion's end. Also
+    /// `vtable +0x220(2.0)` (2 frames of invincibility); the aim pitch
+    /// `+0x374` = 0 (`0x00B8BB40(0)`) is `blade_pre`'s.
+    /// DEVIATION: the exe writes the look-at frame as Euler angles
+    /// (`+0x90..+0x98`); the port carries it as the up vector and the yaw
+    /// about it (as `event_arm_frame`).
+    pub(super) fn zangeki_vault_aim(&mut self, stick: Vec2) {
+        let Some(j) = self.zangeki_jump.as_mut() else { return };
+        j.aim.steer(stick, AIM_LIMITS);
+        let (bone, frame) = j.et.bone0_world(&j.motion);
+        let (pos, up, dir) = j.aim.place_on(bone, frame);
         self.body.pos = pos;
-        let (yaw, roll, pitch) = rot.to_euler(EulerRot::YZX);
-        self.yaw = yaw;
-        self.roll = roll;
-        self.pitch = pitch;
+        self.body.vel_y = 0.0;
+        self.set_up(up);
+        let f = Quat::from_rotation_arc(Vec3::Y, self.up).inverse() * dir;
+        self.yaw = f.x.atan2(f.z);
+        self.roll = 0.0;
+        self.invincible = 2.0;
         if let Some(b) = self.blade.as_mut() {
-            b.aim_yaw = yaw;
-            b.pitch = 0.0;
+            b.aim_yaw = self.yaw;
         }
     }
 
@@ -149,6 +170,7 @@ impl Controller {
         let x = self.body_rotation() * Vec3::X;
         self.yaw = (-x.z).clamp(-1.0, 1.0).asin();
         self.level_rotation();
+        self.set_up(Vec3::Y);
         self.body.vel_y = 0.0;
         self.body.grounded = false;
         if self.slow.end() {
@@ -160,6 +182,7 @@ impl Controller {
         self.player.rings.clear();
         out.sounds.extend(self.bgm_exit());
         out.camera_reset = true;
+        // `Et0006 +0x8D0` is not cleared here (event 0x24's end does).
         self.air.vel = Vec3::ZERO;
         info!("vault Zangeki ends at {:?}", self.body.pos);
         self.enter(Act::Fall { ninja: false }, pad, cam_yaw);

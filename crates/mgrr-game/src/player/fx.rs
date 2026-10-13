@@ -365,6 +365,10 @@ fn et0006_ops(pfx: &mut PlayerFx, fx: &mut Effects, ops: &[super::et0006::Et0006
 fn event_frame(ev: &FxEvent, root: Mat4, bone_at: &dyn Fn(i16) -> Option<Mat4>, world: Option<&crate::collision::CollisionWorld>) -> Mat4 {
     match ev.at {
         FxAt::Root => root,
+        FxAt::Point(p) => {
+            let (_, rot, _) = root.to_scale_rotation_translation();
+            Mat4::from_rotation_translation(rot, p)
+        }
         FxAt::Contact(foot) => {
             // The foot on the ground: the lower one (the retail `6001`
             // loop flags both of its footsteps as foot 1).

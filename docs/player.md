@@ -710,15 +710,13 @@ context `+0x534`), the proxy's gravity off, layer `0x1F`. `Et000d` action 9 (`0x
 `6062` (31 frames; root still; bone 0 (0, 0, 0) → (0, −0.285, 1.056), turning about X from 130°
 to 180°) runs at rate 1 (no `0x00A96030`, no energy test) while LT is held, then 15 frames, then
 action 0x37 (`+0x87C`). Execute `0x00BFA4F0` each frame: the slow timer held, the placement
-`0x00BCF3E0(1, 1, 30, 30)`: Raiden on `Et000d`'s bone 0 (`0x00A12210(0)`), turned to the look-at
-frame (`0x00DB6410`) from 1.5 m about the point 1.5 m up the bone, offset by the stick angles (state
-`+0x60` / `+0x64`, ±the context's `+0x104` / `+0x108`°); with both offsets 0 that is the bone's own
-position and frame (so Raiden rides the flip upside down); aim pitch `+0x374` = 0, energy drain,
-`Et0006` placement (`0x00BBB050`), prompt 2. End on `+0x87C`: rotation (0, y, 0) with y what the
+`0x00BCF3E0(1, 1, 30, 30)` (`player::event_aim`, as RAY's arm event) around `Et000d`'s bone 0
+(`0x00A12210(0)`): the aim stick swings Raiden 1.5 m around the point 1.5 m up the bone (±30°
+each); at rest he is on the bone in its frame, so he rides the flip upside down; `vtable +0x220(2)`;
+aim pitch `+0x374` = 0, energy drain, `Et0006` placement (`0x00BBB050`), prompt 2. End on `+0x87C`: rotation (0, y, 0) with y what the
 Euler split (`asin(−x.z)`) left (the yaw, or π − yaw past ±90°), slow stop, proxy gravity on,
-layer 6, `0xB` at 100 (the fall), R3 reset `0x00DA0D70`. Not ported: the stick offsets (`0x00BBCB90`,
-`0x00DA7570` / `0x00DA7500`, the context's limits), `vtable +0x220(2)`, `0x00E36AC0`, context
-`+0x378`, the prompt, proxy layers, `+0x10A8`; AvoidMiddleOverJump (enter `0x00BA9180`, execute
+layer 6, `0xB` at 100 (the fall), R3 reset `0x00DA0D70`. Not ported: `0x00E36AC0`, context `+0x378`, the prompt, proxy
+layers, `+0x10A8`; AvoidMiddleOverJump (enter `0x00BA9180`, execute
 `0x00BDD120`: `0xA8` → `0xAA` at scale (1, 2, 1) with the enemy told 0x24 (`Em0010` → `0xA000E`)
 → `0xAB`; post `0x00BC97C0` / `0x00BB90C0`, slot 6 `0x00BA9290`, exit `0x00BA9340`) and the ninja
 run's search that requests it (`0x00BDD4E0` during units `0x36` / `0x37`: `0x00C272E0`, the

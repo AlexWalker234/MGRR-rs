@@ -1,12 +1,20 @@
 //! The jump Zandatsu: `ZangekiDatsuJumpStatePl0010` enter `0x00BEF020`,
 //! execute `0x00BEF4C0` (phases `+0x30`, sub-steps `+0x34`).
 //!
-//! * Enter: Raiden faces the gut (`atan2` from his root to the gut); the
-//!   "DatsuJump::SafeCheck" cast may move the gut out of a wall (not built:
-//!   the gut is the combat module's).
+//! * Init `0x00BCD390`: Raiden's position kept (`+0xB0`, the landing's
+//!   fallback height), `0x00DB3E80(80, 0)`.
+//! * Enter: Raiden faces the gut (`atan2` from his root to the gut); a ray
+//!   from the gut 10 m down ("zangekiDatsuJumpSafeCheck", into `+0xC0`,
+//!   *reader not traced*); the "DatsuJump::SafeCheck" all-hits cast from
+//!   1.5 m above Raiden (`0x00A926E0`: his up axis; its `+0xE0` offset taken
+//!   as 0) to the gut: the first hit on a body whose `FlagValue` has bit 2
+//!   and not bit 1 (`0x008F8CF0`) moves the gut there, its height kept
+//!   (`0x00AC7060`). The port moves its copy of the gut's place (Raiden is
+//!   placed from it); the combat module's gut is not moved.
 //! * Phase 0 (`0x521` `8580`, 25 frames): played in place (blend 0, 1/6 s on
-//!   a chain Zandatsu; camera blend `0x00DA8810(0 / 10)`, shake
-//!   `0x00DB3E80`). Its end -> phase 1.
+//!   a chain Zandatsu; camera state blend `0x00DA8810(0 / 10)` and the
+//!   direct view's `0x00DB3E80(0 / 10, 0)`, `crate::camera_blend`). Its end
+//!   -> phase 1 (both camera calls with 0).
 //! * Phase 1 (`0x522` `8581`, 137 frames): on its first frame Raiden is put
 //!   at gut − R·(−0.192, 2.913, 2.073) (the locator `0xF00`'s place at the
 //!   unit's frame 0: the gut ends up on it); the "zangekiDatsuStartSafeCheck"
@@ -19,15 +27,15 @@
 //! * Phase 2 (`0x523` `8582`, 159 frames): on its first frame the
 //!   "zangekiDatsuJumpSafeCheck" ray from 1 m above bone 0 to 10 m below
 //!   it; a hit puts Raiden's feet at the hit's height (no hit: the state's
-//!   `+0xB4`, whose source was not found: ours keeps the height); the QTE
+//!   `+0xB4`, his height at the init `0x00BCD390`; camera calls with 0); the QTE
 //!   safety casts `0x00B89A20` / `0x00B89850`; gravity back on
 //!   (`0x008E0AF0(1)` when the proxy exists), `vtable +0x314`. Then each
-//!   frame: `Flag0` bit 22 (`8582` frame 39) the gut's own motion by its kind
-//!   (`0x00AE24F0`: `0xAE` / `0xAF`; not built), `Flag0` bit 11 (frame 40)
-//!   **the crush** (reward `0x0093BDD0`, gut released `0x00ACE4A0`, handle
-//!   cleared, slow stop `0x00B7AA80`, proxy layer 6 / on, `+0x10F4` = 1), the
-//!   chain window `Flag1` bit 0 (frames 70..80: another gut within 5 m →
-//!   `0x00BE6620`, not built). The unit's end -> state `0xB` (100).
+//!   frame: `Flag0` bit 22 (`8582` frame 39) the gut's effect by its kind
+//!   (`0x00AE24F0`), `Flag0` bit 11 (frame 40) **the crush** (reward
+//!   `0x0093BDD0`, gut released `0x00ACE4A0`, handle cleared, slow stop
+//!   `0x00B7AA80`, proxy layer 6 / on, `+0x10F4` = 1), the chain window
+//!   `Flag1` bit 0 (`controller/datsu_chain.rs`). The unit's end -> state
+//!   `0xB` (100), the chain count `+0x370` = 0.
 //!
 //! The "zangekiDatsuJumpOnWaterCheck" (`_DAT_01BEA860`) and the QTE branch
 //! (`+0xDC`: "Pl0000::qteSafeCheck" / "jumpDatsuFloorCheck") are not built.
@@ -59,13 +67,44 @@ pub struct DatsuJump {
     pub gut: Vec3,
     /// Taken at frame 52: the proxy off until phase 2.
     pub grabbed: bool,
+    /// `+0xB4`: Raiden's height at the init.
+    pub start_y: f32,
+    /// The enter's "DatsuJump::SafeCheck" has run.
+    pub checked: bool,
 }
+
+/// The "DatsuJump::SafeCheck" start: this far above Raiden.
+const SAFE_UP: f32 = 1.5;
+/// `0x008F8CF0` masks: a wall (`FlagValue` bit 2) that is not bit 1.
+const SAFE_WALL: u32 = 2;
+const SAFE_SKIP: u32 = 1;
 
 impl Controller {
     /// Original: 0x00BEF020 (ZangekiDatsuJump enter), 0x00BEF4C0 (phase 0)
     pub(super) fn start_datsu_jump(&mut self, gut: Vec3) {
-        self.datsu_jump = DatsuJump { phase: 0, gut, grabbed: false };
-        self.play_id_fade(DATSU_JUMP_UNITS[0], 0.0);
+        self.datsu_jump = DatsuJump { phase: 0, gut, grabbed: false, start_y: self.body.pos.y, checked: false };
+        // A chain Zandatsu (`+0x370` > 0): blend 1/6 s, camera 10 frames.
+        let chained = self.datsu_chain > 0;
+        self.play_id_fade(DATSU_JUMP_UNITS[0], if chained { 10.0 } else { 0.0 });
+        self.cam_req.both(if chained { 10.0 } else { 0.0 }, false);
+    }
+
+    /// Original: 0x00BEF020 ("DatsuJump::SafeCheck")
+    fn datsu_jump_safe_check(&mut self, world: &CollisionWorld) {
+        let from = self.body.pos + Vec3::Y * SAFE_UP;
+        let gut = self.datsu_jump.gut;
+        let d = gut - from;
+        let len = d.length();
+        if len < 1e-4 {
+            return;
+        }
+        for h in world.raycast_havok_all(from, d / len, len) {
+            let f = world.body_of(h.tri).map_or(0, |b| b.attr_flags);
+            if f & SAFE_SKIP == 0 && f & SAFE_WALL != 0 {
+                self.datsu_jump.gut = Vec3::new(h.point.x, gut.y, h.point.z);
+                break;
+            }
+        }
     }
 
     /// A bone's position in Raiden's model frame (current pose).
@@ -103,6 +142,7 @@ impl Controller {
             0 => {
                 self.play_id_fade(DATSU_JUMP_UNITS[1], 0.0);
                 self.datsu_jump.phase = 1;
+                self.cam_req.both(0.0, false);
                 let rot = Quat::from_rotation_y(self.yaw);
                 let gut = self.datsu_jump.gut;
                 self.body.pos = Self::datsu_safe(world, gut, gut - rot * START_OFFSET);
@@ -113,13 +153,12 @@ impl Controller {
                 self.play_id_fade(DATSU_JUMP_UNITS[2], 0.0);
                 self.datsu_jump.phase = 2;
                 self.datsu_jump.grabbed = false;
+                self.cam_req.both(0.0, false);
                 // "zangekiDatsuJumpSafeCheck" from bone 0 (`0x00A12210(0)`).
                 let rot = Quat::from_rotation_y(self.yaw);
                 let b0 = self.model_bone(0).map_or(self.body.pos, |b| self.body.pos + rot * b);
                 let from = b0 + Vec3::Y * LAND_UP;
-                if let Some(h) = world.raycast(from, Vec3::NEG_Y, LAND_UP + LAND_DOWN) {
-                    self.body.pos.y = h.point.y;
-                }
+                self.body.pos.y = world.raycast(from, Vec3::NEG_Y, LAND_UP + LAND_DOWN).map_or(self.datsu_jump.start_y, |h| h.point.y);
                 self.body.vel_y = 0.0;
                 false
             }
@@ -130,6 +169,10 @@ impl Controller {
     /// Raiden's movement in the jump Zandatsu (in place of the default
     /// physics: no fall check, the proxy off between the grab and phase 2).
     pub(super) fn datsu_jump_move(&mut self, mut delta: Vec3, world: &CollisionWorld, dt: f32, gravity: f32) {
+        if !self.datsu_jump.checked {
+            self.datsu_jump.checked = true;
+            self.datsu_jump_safe_check(world);
+        }
         let rot = Quat::from_rotation_y(self.yaw);
         match self.datsu_jump.phase {
             1 => {

@@ -210,7 +210,8 @@ while i < len(lines) and lines[i][0] < end:
         args = [mem.get(esp + 4 * k, '?') for k in range(4)]
         print(f'      CALL {ops[0]} args(esp..)={args} ecx={regs.get("ECX")} st0={S(0)}')
         if ops[0] in ('0x00fdc4e0', '0x00ddba30', '0x00fddce0', '0x00ddbaa0'):
-            st[0] = f'{ops[0][-6:]}({S(0)})' if st else f'{ops[0][-6:]}()'
+            if st and ops[0] == '0x00fdc4e0':
+                st[0] = f'{ops[0][-6:]}({S(0)})'
             if ops[0] in ('0x00ddba30', '0x00ddbaa0', '0x00fddce0'):
                 push(f'{ops[0][-6:]}({args[0]})')
         elif ops[0] in ('0x00a958c0', '0x00e049b0'):

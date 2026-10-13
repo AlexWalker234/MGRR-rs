@@ -809,20 +809,23 @@ fn vault_zangeki_event9() {
     let (pl, wo) = c.blade_params.rates[1];
     assert_eq!((c.slow.timer + 1.0, c.slow.target_player, c.slow.target_world, c.slow.flag, c.slow.zan_disp), (180.0, pl, wo, true, false));
     let mut ticks = 0;
-    let mut pitch_max: f32 = 0.0;
+    let mut min_up: f32 = 1.0;
     while c.zangeki_jump.is_some() && ticks < 80 {
         c.tick(&lt, 0.0, &w);
         ticks += 1;
         if let Some(j) = c.zangeki_jump.as_ref() {
-            let (p, _) = j.et.bone0_world(&j.motion);
-            assert!((c.body.pos - p).length() < 1e-4, "{:?} vs {p:?}", c.body.pos);
-            assert!((c.yaw - yaw0).abs() < 1e-4 && c.slow.timer == 179.0);
-            pitch_max = pitch_max.max(c.pitch.abs());
+            // No stick: the angles stay at 1e-4, Raiden on the bone in
+            // its frame.
+            let (p, rot) = j.et.bone0_world(&j.motion);
+            assert!((c.body.pos - p).length() < 1e-3, "{:?} vs {p:?}", c.body.pos);
+            assert!((c.up - rot * Vec3::Y).length() < 1e-3 && (c.body_rotation() * Vec3::Z - rot * Vec3::Z).length() < 1e-3);
+            assert!(c.slow.timer == 179.0);
+            min_up = min_up.min(c.up.y);
         }
     }
     assert_eq!(ticks, 47);
-    assert!(pitch_max > 3.1, "{pitch_max}");
+    assert!(min_up < -0.99, "{min_up}");
     assert_eq!(c.act, Act::Fall { ninja: false });
-    assert!(c.blade.is_none() && !c.pinned && c.pitch == 0.0 && c.roll == 0.0 && c.slow.timer <= 0.0);
+    assert!(c.blade.is_none() && !c.pinned && c.up == Vec3::Y && c.roll == 0.0 && c.slow.timer <= 0.0);
     assert!((c.yaw - (std::f32::consts::PI - yaw0)).abs() < 1e-4, "{}", c.yaw);
 }

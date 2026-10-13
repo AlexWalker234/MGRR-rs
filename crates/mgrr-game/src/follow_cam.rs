@@ -1036,6 +1036,12 @@ pub struct FollowCam {
     event: (Vec3, Vec3, f32),
     /// Enemies within 12 m of the player, set by the caller.
     pub enemies_near: u32,
+    /// The state blend `+0x37C` (`0x00DA8810`, `crate::camera_blend`).
+    pub state_blend: crate::camera_blend::StateBlend,
+    /// The direct-view slot's entry blend (`+0x580`, `0x00DB3E80`).
+    pub direct_blend: crate::camera_blend::DirectBlend,
+    /// The last final view (`+0x460`), the blends' start.
+    pub last_view: Option<crate::camera_blend::View>,
 }
 
 /// The Zandatsu close-up (*inferred*: the exe's camera for
@@ -1320,6 +1326,9 @@ impl FollowCam {
             event_w: 0.0,
             event: (Vec3::ZERO, Vec3::Z, 0.8),
             enemies_near: 0,
+            state_blend: Default::default(),
+            direct_blend: Default::default(),
+            last_view: None,
         }
     }
 

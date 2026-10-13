@@ -1388,9 +1388,18 @@ impl Controller {
                     self.life = 1.0;
                     self.energy.refill();
                     out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
+                    self.datsu_crush_slow(&mut out);
                 }
-                let ended = if self.zandatsu_short { self.player.finished() } else { self.datsu_jump_tick(world) };
+                // Bit 22, the chain window, the slow hold (`controller/datsu_chain.rs`).
+                let chained = self.datsu_states_tick(pad, &mut out).inspect(|&at| {
+                    // `0x00BE6620` → state 0x32 / 0x33: this one's exit, the next's enter.
+                    self.zandatsu_exit(&mut out);
+                    self.enter_zandatsu(at, &mut out);
+                });
+                let ended = chained.is_none() && if self.zandatsu_short { self.player.finished() } else { self.datsu_jump_tick(world) };
                 if ended {
+                    // Ended on its own: the chain count `+0x370` = 0.
+                    self.datsu_chain = 0;
                     self.zandatsu_exit(&mut out);
                     if self.slow.end() {
                         out.sounds.push((0.0, "core_se_btl_slow_out".into()));
@@ -1665,6 +1674,7 @@ impl Controller {
         self.ar_allow();
         out.fx = std::mem::take(&mut self.fx);
         out.fx_stops = std::mem::take(&mut self.fx_stops);
+        out.camera_reset |= std::mem::take(&mut self.camera_reset_due);
         out
     }
 }

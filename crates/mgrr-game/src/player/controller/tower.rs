@@ -10,17 +10,16 @@ impl Controller {
     }
 
     /// The rotation `+0x90..+0x98` set to (0, yaw, 0): the lean (the
-    /// port's `roll`, `+0x98`) and the pitch (`+0x90`) cleared, the yaw
-    /// kept. Original: 0x00BBC960 (Pl0010_levelRotation)
+    /// port's `roll`, `+0x98`) cleared, the yaw kept (the port has no
+    /// separate `+0x90` pitch). Original: 0x00BBC960 (Pl0010_levelRotation)
     pub fn level_rotation(&mut self) {
         self.roll = 0.0;
-        self.pitch = 0.0;
     }
 
-    /// Raiden's world rotation: the up frame, the yaw, the lean, the pitch
+    /// Raiden's world rotation: the up frame, the yaw, the lean
     /// (`+0xB0` × the rotation `+0x90..+0x98`).
     pub fn body_rotation(&self) -> Quat {
-        Quat::from_rotation_arc(Vec3::Y, self.up) * Quat::from_rotation_y(self.yaw) * Quat::from_rotation_z(self.roll) * Quat::from_rotation_x(self.pitch)
+        Quat::from_rotation_arc(Vec3::Y, self.up) * Quat::from_rotation_y(self.yaw) * Quat::from_rotation_z(self.roll)
     }
 
     /// The face under `pos` the pa15 scripts look for before the fall and

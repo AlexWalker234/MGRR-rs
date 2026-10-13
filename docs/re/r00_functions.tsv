@@ -2243,7 +2243,7 @@
 0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
 0x00970120	translated	Blade Mode cutter / debris
 0x009702E0	translated	Blade Mode cutter / debris
-0x00970600	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00970600	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009707E0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00970C80	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00970E30	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2251,11 +2251,11 @@
 0x00971120	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971230	documented	Blade engine: MeshCut_* mesh cutting
 0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
-0x00971360	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00971360	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971440	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971BB0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
-0x00971ED0	documented	Blade engine: MeshCut_* mesh cutting
+0x00971ED0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00971FC0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00972150	translated	Blade Mode mesh cutting (mgrr-cut)
 0x009722C0	translated	Blade Mode mesh cutting (mgrr-cut)
@@ -2270,10 +2270,10 @@
 0x00973A70	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973B50	translated	Blade Mode cutter / debris: cutter reach box test (mgrr_cut::cutter)
 0x00973C00	documented	Blade engine: MeshCut_* mesh cutting
-0x00973C90	documented	Blade Mode mesh cutting (mgrr-cut)
-0x00973EE0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00973C90	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00973EE0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00973FF0	documented	Blade engine: MeshCut_* mesh cutting
-0x009740F0	documented	Blade engine: MeshCut_* mesh cutting
+0x009740F0	partial	Blade Mode mesh cutting (mgrr-cut)
 0x009745B0	documented	Blade engine: MeshCut_* mesh cutting
 0x00974640	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00974720	documented	Blade engine: MeshCut_* mesh cutting
@@ -2286,10 +2286,29 @@
 0x00974A40	documented	Blade engine: MeshCut_* mesh cutting
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
+0x00974E50	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00974F40	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00975080	documented	Blade Mode mesh cutting (mgrr-cut)
+0x009751A0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00975200	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00975270	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009753E0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00975790	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00975870	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00975960	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00975AE0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976060	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00976320	partial	Blade Mode mesh cutting (mgrr-cut)
+0x00976410	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009764D0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x00976640	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00976700	partial	Enemy cutting: pieces → main piece
 0x009768F0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976B00	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976BE0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x00976C70	documented	Blade Mode mesh cutting (mgrr-cut)
+0x009772A0	translated	Blade Mode mesh cutting (mgrr-cut)
+0x009773C0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00977DD0	partial	Blade Mode cutter / debris
 0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
@@ -2299,11 +2318,12 @@
 0x00979C70	documented	Blade Mode mesh cutting (mgrr-cut)
 0x00979E80	translated	Blade Mode cutter / debris
 0x0097A000	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097A2B0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097A740	translated	Blade Mode cutter / debris
 0x0097A8D0	translated	Blade Mode cutter / debris
 0x0097AED0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097B450	documented	Blade Mode mesh cutting (mgrr-cut)
-0x0097BAF0	documented	Blade Mode mesh cutting (mgrr-cut)
+0x0097BAF0	translated	Blade Mode mesh cutting (mgrr-cut)
 0x0097BD80	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097C180	translated	Blade Mode cutter / debris
 0x0097C2F0	translated	Blade Mode cutter / debris
@@ -2312,9 +2332,11 @@
 0x0097C8E0	translated	Blade Mode cutter / debris
 0x0097CAD0	translated	Blade Mode cutter / debris
 0x0097CB90	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097CDD0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
 0x0097DD90	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097DF20	translated	Blade Mode mesh cutting (mgrr-cut)
+0x0097E0F0	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E150	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E810	documented	Blade Mode mesh cutting (mgrr-cut)
 0x0097E930	translated	Blade Mode cutter / debris
@@ -2328,6 +2350,7 @@
 0x0097F600	translated	Blade Mode cutter / debris
 0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	documented	Engine: Mesh cut work
+0x00980430	documented	Blade Mode mesh cutting (mgrr-cut)
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
 0x00980A70	partial	Blade Mode mesh cutting (mgrr-cut)
@@ -2701,8 +2724,8 @@
 0x00A0EC70	translated	Blade Mode cutter / debris
 0x00A0ED40	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00A0F210	translated	Blade Mode cutter / debris
-0x00A0F390	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0F440	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0F390	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
+0x00A0F440	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0F740	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0F9D0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00A0FD00	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
@@ -4066,7 +4089,7 @@
 0x00ADD050	documented	Blade engine: Object base
 0x00ADD0A0	documented	Blade engine: Object base
 0x00ADD200	documented	Blade engine: Object base
-0x00ADD6D0	documented	Blade engine: Object base
+0x00ADD6D0	partial	Bullet +0x308 touched by an attack: attack_collision::touched_by_attack (no R-00 shot has a set-0 DefenseCol)
 0x00ADD8D0	documented	Blade engine: Object base
 0x00ADD9D0	translated	RAY
 0x00ADDD40	documented	Blade engine: Object base
@@ -4083,7 +4106,7 @@
 0x00AE11F0	partial	BehaviorDatsu ride on the cut piece (enemy/cut.rs spine; cloth not)
 0x00AE1C40	partial	enemies
 0x00AE2430	partial	BehaviorDatsu glow EST 0 by kind (enemy/cut.rs)
-0x00AE24F0	partial	BehaviorDatsu motion ids by kind (enemy/cut.rs)
+0x00AE24F0	translated	BehaviorDatsu effect by kind (datsu_chain.rs)
 0x00AE2910	partial	BehaviorBulletBase hit-record dispatch by kind (enemy/gun.rs, boss/missile.rs per kind)
 0x00AE2BC0	partial	
 0x00AE2C30	partial	bullet kind 0x17/0x18 setup with its own _col.hkx (not created by R-00's RAY)
@@ -4094,7 +4117,7 @@
 0x00AE4390	documented	Blade engine: DatsuSetTable
 0x00AE4460	partial	BehaviorDatsu glow colour by kind (enemy/cut.rs)
 0x00AE45B0	documented	Blade engine: DatsuSetTable
-0x00AE4660	documented	Blade engine: DatsuSetTable
+0x00AE4660	partial	Blade engine: DatsuSetTable (gut attach, datsu_chain.rs)
 0x00AE4860	replaced	RAY hands: Em0200RightHand body chains (Havok compound body -> one Rapier hull per group, DEVIATION in boss/hand_break.rs)
 0x00AE4B80	documented	Blade engine: Object base
 0x00AE4E30	documented	Blade engine: DatsuSetTable
@@ -6112,7 +6135,7 @@
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
 0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCF3E0	partial	event aim/placement: ported with stick offsets 0 (zangeki_vault.rs); offsets' stick source not traced
+0x00BCF3E0	translated	event aim / placement (player::event_aim; event 0x24 and event 9 on Et000d 6062's bone 0)
 0x00BCFB70	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
@@ -6132,7 +6155,7 @@
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
 0x00BD5700	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
-0x00BD5D10	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
+0x00BD5D10	partial	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
 0x00BD6370	partial	raiden: stance unit (air 0x13E)
@@ -7070,20 +7093,23 @@
 0x00D778B0	replaced	Rust std collections / allocators
 0x00D77900	replaced	Rust std collections / allocators
 0x00D77910	replaced	Rust std collections / allocators
+0x00D77BF0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
 0x00D77C50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77C90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77CC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77D20	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77E40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77EC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77EF0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
+0x00D77F50	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
 0x00D77FD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78380	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78380	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D78490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78680	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D786C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D786C0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D78790	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D787D0	documented	Collision: box detection (half = stored size / 2)
+0x00D787D0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D788E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78B10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78D00	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7094,6 +7120,8 @@
 0x00D79000	replaced	Rust std collections / allocators
 0x00D790A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D79810	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D79B40	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
+0x00D79CD0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
 0x00D79F30	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A140	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7137,6 +7165,7 @@
 0x00D7D610	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D950	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7DC80	partial	Collision manager pair pass: +0x384 gate (attack_collision::pair_gate)
 0x00D7DEA0	partial	
 0x00D7DEF0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7228,6 +7257,7 @@
 0x00D8D620	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D6C0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D820	translated	Blade Mode mesh cutting (mgrr-cut)
 0x00D8D890	translated	Blade Mode cutter / debris
 0x00D8D9F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DAE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -7267,6 +7297,7 @@
 0x00D9C6C0	partial	items (enemy drops)
 0x00D9FA80	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D9FAB0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
+0x00DA0060	translated	Engine: Camera states
 0x00DA01F0	translated	Engine: Camera states
 0x00DA0640	translated	Engine: Camera states
 0x00DA0730	translated	Engine: Camera states
@@ -7302,7 +7333,7 @@
 0x00DA7570	translated	
 0x00DA8390	translated	Engine: Camera states
 0x00DA8480	translated	Engine: Camera states
-0x00DA8810	partial	
+0x00DA8810	translated	Engine: Camera states
 0x00DA8900	translated	Engine: Camera states
 0x00DA8E40	replaced	Engine: Camera states
 0x00DA8EA0	partial	Engine: Camera states
@@ -7321,7 +7352,9 @@
 0x00DB0900	partial	Camera factor selection: condition loader (follow_cam.rs parse; child-node form only)
 0x00DB1DB0	replaced	Engine: Camera states
 0x00DB34C0	documented	Raiden camera (docs/re/camera_raiden.md)
-0x00DB3E80	partial	
+0x00DB3E80	translated	Engine: Camera states
+0x00DB3ED0	translated	Engine: Camera states
+0x00DB3F20	translated	Engine: Camera states
 0x00DB5480	replaced	Engine: Camera states
 0x00DB57D0	translated	Raiden camera (docs/re/camera_raiden.md)
 0x00DB5A00	partial	Lock-on camera aim point (camera.rs: Gekko 1 m behind; id 0x20080 part point not)
@@ -7334,6 +7367,7 @@
 0x00DB8520	replaced	Engine: Camera states
 0x00DB85A0	translated	Engine: Camera states
 0x00DB8650	documented	Engine: Camera states
+0x00DB8AD0	translated	Engine: Camera states
 0x00DB8F60	translated	Engine: Camera states
 0x00DB9090	translated	
 0x00DBE570	translated	camera: slots apply angles
@@ -7345,6 +7379,7 @@
 0x00DC1300	partial	Engine: Camera states
 0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
+0x00DC4FC0	translated	Engine: Camera states
 0x00DC52A0	documented	camera (unreferenced: dead code)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)

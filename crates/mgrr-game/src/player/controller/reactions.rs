@@ -407,6 +407,11 @@ impl Controller {
         self.blade = None;
         self.set(Act::Zandatsu);
         self.zandatsu_done = false;
+        self.chain = Default::default();
+        // Both inits (`0x00BCD870` / `0x00BCD390`): `0x00DB3E80(80, 0)`;
+        // the states' first frames below replace it.
+        self.cam_req.direct_blend = Some((80.0, false));
+        let chained = self.datsu_chain > 0;
         let d = Vec3::new(at.x - self.body.pos.x, 0.0, at.z - self.body.pos.z);
         if d.length() > 0.05 {
             self.yaw = d.x.atan2(d.z);
@@ -428,16 +433,20 @@ impl Controller {
             };
             let r = self.rng.range(0, 0x7FFF) as f32 / 32767.0;
             self.zandatsu_short = true;
+            // `0x00BB2F50`: blend 1/6 s (1/3 s on a chain Zandatsu), the
+            // camera 20 frames (40), the direct view's start taken now.
+            let fade = if chained { 20.0 } else { 10.0 };
+            self.cam_req.both(if chained { 40.0 } else { 20.0 }, true);
             if p <= 1.6 || r <= 0.4 {
                 // The node's children sit at 0 (`0x509`), 1 (`0x508`) and 2
                 // (`0x507`), the parameter `p` (`0x00A947E0`): played as the
                 // 1-D node around `0x508` with the others at ∓60.
-                self.play_id_fade(0x508, 10.0);
+                self.play_id_fade(0x508, fade);
                 if let (Some(left), Some(right)) = (self.unit_track(0x509), self.unit_track(0x507)) {
                     self.player.lean = Some(super::super::motion::Lean::new(left, right, (p - 1.0) * super::super::motion::LEAN_RANGE));
                 }
             } else {
-                self.play_id_fade(0x525, 10.0);
+                self.play_id_fade(0x525, fade);
             }
         } else {
             // `0x00BEF020` / `0x00BEF4C0`: `8580` → `8581` → `8582`.
@@ -445,6 +454,7 @@ impl Controller {
             self.start_datsu_jump(at);
         }
         self.slow.start(180.0, 1.0, 0.01, false, 0.1);
+        self.datsu_hold_slow();
         out.sounds.push((0.0, "core_se_btl_char_datsu_in".into()));
         out.sounds.push((0.0, "bgm_Datsu_Enter".into()));
     }
