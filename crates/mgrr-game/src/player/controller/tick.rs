@@ -1357,11 +1357,12 @@ impl Controller {
                 }
             }
             Act::Zandatsu => {
-                // The crush (`core_se_btl_datsu_crush` of `8550` at 3.0 s):
-                // hit points and energy back to full.
-                // The short one crushes at its `Flag0` bit-11 window
-                // (`0x00BF0530`); the jump at `8550`'s crush SE (3.0 s).
-                let crush = if self.zandatsu_short { self.player.flags().0 & (1 << 11) != 0 } else { self.player.seconds() >= 3.0 };
+                // The crush: hit points and energy back to full. Both
+                // states crush in their unit's `Flag0` bit-11 window
+                // (`0x00A8C760(0xB)`): the short one's (`0x00BF0530`), the
+                // jump's in phase 2 (`8582` frame 40, `0x00BEF4C0`).
+                let bit11 = self.player.flags().0 & datsu_jump::DATSU_CRUSH_FLAG0 != 0;
+                let crush = bit11 && (self.zandatsu_short || self.datsu_jump.phase == 2);
                 if !self.zandatsu_done && crush {
                     self.zandatsu_done = true;
                     out.zandatsu_crush = true;
@@ -1370,7 +1371,8 @@ impl Controller {
                     self.energy.refill();
                     out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
                 }
-                if self.player.finished() {
+                let ended = if self.zandatsu_short { self.player.finished() } else { self.datsu_jump_tick(world) };
+                if ended {
                     self.zandatsu_exit(&mut out);
                     if self.slow.end() {
                         out.sounds.push((0.0, "core_se_btl_slow_out".into()));
@@ -1438,6 +1440,8 @@ impl Controller {
             Act::Event | Act::MissileRun => {}
             // Moved by its own step (`tower_run`).
             Act::TowerRun | Act::TowerBrake | Act::TowerJump => {}
+            // The jump Zandatsu places Raiden itself (`datsu_jump.rs`).
+            Act::Zandatsu if !self.zandatsu_short => self.datsu_jump_move(delta, world, dt, gravity),
             Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
                 // The knock-flying velocity (m a frame) through the proxy
                 // with its gravity (*inferred*: the exe's integration of

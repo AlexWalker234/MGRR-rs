@@ -482,9 +482,7 @@ impl Soldier {
                         }
                         _ => ([0x36F, 0x370][pick], false),
                     };
-                    // 0x00B30B70: the burst and the guard count reset.
-                    self.fire_state = 0;
-                    self.guards = 0;
+                    self.release_item();
                     self.first(id, m);
                 }
                 if self.loop_done() {
@@ -496,7 +494,7 @@ impl Soldier {
                 // goes with the dying timer of `kill`.
                 let (id, m) = self.leg(0x372, 0x4A1, 0x4A1, true);
                 if self.first(id, m) {
-                    out.effects.push(0xE4);
+                    out.ctl_fx.push(CtlFx::new(0xE4, ctl::DEATH));
                 }
             }
             _ => return false,
