@@ -206,6 +206,23 @@ The player owns one slow (`Pl0000 + 0x341C..0x3458`, `blade/slow.rs`):
   timer out the rates snap back to 1 (ease 0.1).
 * `Pl0000_endSlow` `0x00B7AA80` stops it at once (Blade Mode exit).
 
+**How the groups reach objects** *(exe, traced 2026-10-12)*: `TimeManager` (`DAT_01DD9160`)
+refreshes its four channels each frame (`0x00E087F0`): channel `n`'s result is
+`scale[n]` × the previous channel's running product × a spare factor, so the products are
+cumulative: channel 0 = world rate `w`, channel 1 = `w · (p/w)` = the player's `p`, channel 2 =
+`p · (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
+object (`0x00E03BD0`) = its factors × its channel's result, and each model / effect owner
+holds one through a time group id (`0x00A4B150` binds the global handles: `DAT_01BE939C` and
+`DAT_01BE9458` channel 0, `DAT_01BE9448` channel 1, `DAT_01BE944C` channel 2,
+`DAT_01BE9450` / `DAT_01BE9454` channel 3; enemies and `BehaviorEmBase` use 2, bullets and
+`BehaviorAppBase` 3, Raiden 1). So the world rate for everything but Raiden and `p` for his own
+objects — what `TimeScale { world, player }` carries. Readers of the channel-0 result
+(`0x00E03A90(0)`, ~45 callers: item drops, timers `0x005E2FE0` / `0x0085A0C0`, draw
+updates) all take `w`. The camera: `0x00DAAEB0` / `0x00DC52A0` do ease two fields by `pow(0.1, w)` (`0x00FDC1F0` with the double 0.1 at `0x0163E130`), but **both are dead code** (traced 2026-10-12: no call, jump or pointer to either anywhere in the image), so the live
+camera has no speed-dependent smoothing and the port's frame-based `follow_cam` matches it
+(`docs/re/camera_raiden.md` 2d). The only live camera read of `w` is the override-slot
+countdown `0x00DA9260`.
+
 Blade Mode's use of it:
 
 1. **Entry** (`0x00BF1210`) picks the mode from the running slow and
@@ -483,8 +500,8 @@ their capsule bounds as one box (`crate::combat`). The radius is the command's `
   `0x00A1AB40`): `ModelCutCtrl_execute` `0x00A1A540` â†’ `MeshCut_cutModel` `0x00978340`,
   then `0x00A1C910` creates one `CutModel` object (`0x42000`, `0x00A1BAF0`) per piece and
   calls the cut-face effects (`0x00A1C790` â†’ `ModelCutCtrl_callCutFaceEffect`
-  `0x00A1C5B0`: one `EffectAttr` call per cut face at its point along its normal; the
-  call id per face not traced, not ported).
+  `0x00A1C5B0`: one attribute request per cut face at its point along its normal, **call
+  id 0x100** (see "The cut faces' effects" below)).
 * **Debris** (`BehaviorDebrisBase` `0x0164393C` / `BehaviorDebrisObject` `0x01643F5C`):
   * body (`0x00923FF0` over the `hkpRigidBodyCinfo` defaults `0x0118F7B0`): a convex hull
     (radius 0.01) per part, mass = the parts' masses, at least 0.05, inertia from the
@@ -508,13 +525,32 @@ their capsule bounds as one box (`crate::combat`). The radius is the command's `
   with the alpha in `prefogcolor_enhance.w` (c77): `0x00FB0190` writes the mesh colour
   Ã— multiplier there (w forced to 0 only for opaque draws at alpha 1) and the model
   shaders output `oC0.w = c77.w` (`siv*`, `css*`).
-* **The cut faces' effects** (`0x00A1C790` â†’ `0x00A1C5B0`): each piece's cut faces
-  (0x70-byte records: point `+0`, normal `+0x10`, a value `+0x60`, an attribute byte
-  `+0x64`, bone `+0x68`) go to the hit-effect request `0x009F26B0` with the record reset
-  by `0x009DBCF0` (`EffectAttr` call 0), flag 0x100 and the object's id. Port:
-  `blade::cut_face_effects`, one per cut face (`mgrr_cut::CutFace`, a connected region
-  of the cap) and piece, `AttrTable::object(0, id)`. DEVIATION (*inferred*): the face's
-  attribute and value are not traced (the object's entry is used), +Y along the normal.
+* **The cut faces' effects** (`0x00A1C790` -> `0x00A1C5B0`; traced 2026-10-12): each piece's cut
+  faces (0x70-byte records: point `+0`, normal `+0x10`, a value `+0x60`, an attribute byte
+  `+0x64`, bone `+0x68`) go to the attribute request `0x009F26B0` with the record reset by
+  `0x009DBCF0` and then **the call id (`+0x2C`) set to `0x100`**, the object's id and the face's
+  attribute / value. (The earlier reading "call 0" was the reset's default: call 0, the blade-on-body
+  spray core 15 with `FrameCallBan` 8, is not what a cut face asks for.) `EffectAttr.bxm` call 256:
+  `AttrAll` `_Em` is kind 2 (no effect, `Radius` 0.4), so `EM0142`, the Gekko and RAY make
+  nothing; `EM0010` / `EM0310` core 70 (`Radius` 0.09), `EM0070` / `EM0071` core 75, `WP0200` / `WP0201`
+  core 72, `_All` (placed objects) core 71; `AttrList` attributes 19 / 12 / 3 nothing, 11 core 70 / 75,
+  13 core 72 / 73. The request is refused when the entry's `Radius` is above the face value
+  (`+0x40`) (`0x009F26B0`). Port: `blade::cut_face_effects`, `AttrTable::entry` (`attr` None =
+  `AttrAll`), one request per cut face (`mgrr_cut::CutFace`) and piece. DEVIATION (*inferred*): the face's
+  attribute and value are not traced (the entry's `Radius` test passes), +Y along the normal.
+  *Before* the fix the port spawned core 15 (call 0) for each of ~20 faces x 2 pieces per cut: about
+  250 live `core 099` + 220 `core 015` instances for 1.6 s.
+* **`FrameCallBan`** (`EffectAttr.bxm` calls 0 / 32768: 8, 10: 120, 6400: 3, 29185 / 33281: 20, 29186 /
+  33282: 10): `0x009DC650` reads it into the call's entry (`+0x14`), its timer (`+0x18`) starts at 0;
+  every effect update (`0x009F2540` -> `0x009D1CA0`) adds the time manager's frame delta
+  (`DAT_01DD9160 +0x7C`: the real elapsed frames, **not** the slow) to each timer with a ban; a request
+  (`0x009E5FD0`, before it looks for the effect) is refused while the timer is below the ban, else resets
+  it. Port: `fx::call_ban::CallBan`, `Effects::attr_call_allowed` / `attr_effect`; the hit spray (call 0)
+  uses it. The frame delta is taken as 1 per fixed step (*inferred*: the writers of `+0x7C` in
+  `0x00E03970` not read).
+* **The debris explosion** (`0x005D9490`) is an attribute request with **call id 0x400** (not call 0;
+  not core 131): call 1024 gives `EM0010` its own pack's EST 7, `EM0030` / `EM0070` / `EM0060` / `EM0220`
+  core 129, `_All` (e.g. `EM0142`) nothing. Port: `debris::EXPLOSION_CALL`, `Effects::attr_effect`.
 * Port only *(inferred)*: a tall object (height > 1.5 Ã— width) keeps the half holding
   its base fixed (a palm stump stays, the crown falls); pieces under 8 cm are not cut
   again; fading pieces are not cut.
@@ -575,9 +611,9 @@ its unit the one with its index (`0x00943E80` â†’ `0x00944300`). **R-00's soldie
   `searchRange` from the slot's centre (`0x009422F0`) join the queue (`0x0093EB30`).
   Without parameters (`0x0093ED00`): outside Blade Mode the pieces are deleted after 60
   frames (the exe also wants the enemy's own handle in the slot, *inferred* present).
-* DEVIATION (*inferred*): the explosion (`0x005D9490`: a hit-effect request kind 0x400
-  on the piece, the class's notice `0x00C206D0` vfunc +8, hidden) is drawn as core 131
-  with `em0010_se_dmg_spark_explosion`; masses from Rapier (density 400). A piece of a
+* The explosion (`0x005D9490`) is an attribute request, call 0x400 (above), then the class's notice
+  `0x00C206D0` vfunc +8, hidden; the sound `em0010_se_dmg_spark_explosion` for every class and the Rapier
+  masses (density 400) are *inferred*. A piece of a
   piece keeps its owner. The cut stage objects' own explosions (`CutModel::explosion`,
   `blade::Explosions`) stay *inferred* (unit 0's timing).
 

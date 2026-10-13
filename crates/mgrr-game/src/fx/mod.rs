@@ -10,6 +10,7 @@
 //! of the common room) play while the player is inside their effect areas
 //! (`mgrr_fx::stage`).
 
+pub mod call_ban;
 pub mod esp_render;
 pub mod render;
 
@@ -163,6 +164,8 @@ pub struct Effects {
     /// `EffectAttr.bxm` (attribute calls of type-104 records), set by
     /// `player::fx`.
     pub attrs: Option<Arc<crate::player::fx::AttrTable>>,
+    /// `FrameCallBan` timers of the attribute calls.
+    pub call_ban: call_ban::CallBan,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -183,6 +186,7 @@ impl Effects {
             attack_windows: Vec::new(),
             sword_trail: None,
             frame: 0,
+            call_ban: Default::default(),
             seed: 1,
             last_blade: None,
             last_owner: None,
@@ -573,6 +577,29 @@ impl Effects {
             trail.step(b, tip, active);
         }
         self.frame += 1;
+        // `0x009F2540` -> `0x009D1CA0`: the call timers run on real frames.
+        self.call_ban.advance(1.0);
+    }
+
+    /// A complete attribute request (`0x009EC4B0` / `0x009F26B0`): the ban,
+    /// then the call's entry for `object` (`attr` None = `AttrAll`), spawned
+    /// at `transform` from the pack the entry names. False when nothing
+    /// started.
+    pub fn attr_effect(&mut self, call: u32, attr: Option<u32>, object: &str, transform: Mat4) -> bool {
+        let Some(attrs) = self.attrs.clone() else { return false };
+        let Some(e) = attrs.entry(call, attr, object) else { return false };
+        if e.data.is_empty() || !self.attr_call_allowed(call) {
+            return false;
+        }
+        let Some(p) = (if e.data == "core" { Some(mgrr_fx::CORE_PACK) } else { self.lib.packs.iter().position(|p| p.name.contains(&e.data)) }) else { return false };
+        self.spawn(p, e.est, transform)
+    }
+
+    /// An attribute-call request of `call` (`0x009E5FD0`): false when its
+    /// `FrameCallBan` refuses it.
+    pub fn attr_call_allowed(&mut self, call: u32) -> bool {
+        let ban = self.attrs.as_ref().and_then(|a| a.bans.get(&call).copied()).unwrap_or(0.0);
+        self.call_ban.request(call, ban)
     }
 
     pub fn particle_count(&self) -> usize {

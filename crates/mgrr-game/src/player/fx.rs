@@ -67,20 +67,30 @@ pub struct AttrEffect {
     /// `HitObjName` of `EffectAttrHit_ObjId` entries (object ids such as
     /// `EM0142`, any case).
     pub object: String,
+    /// `Radius`: the request's value (`+0x40`) must reach it (`0x009F26B0`);
+    /// 0 = no limit.
+    pub radius: f32,
 }
 
 /// `EffectAttr.bxm`: call id → per-attribute effects.
 #[derive(Debug, Clone, Default)]
 pub struct AttrTable {
     pub calls: HashMap<u32, Vec<AttrEffect>>,
+    /// `FrameCallBan` of the calls that have one (`0x009DC650`): frames
+    /// between two accepted requests (`0x009E5FD0`, `fx::call_ban`).
+    pub bans: HashMap<u32, f32>,
 }
 
 impl AttrTable {
     pub fn parse(bytes: &[u8]) -> Result<AttrTable> {
         let bxm = Bxm::parse(bytes)?;
         let mut calls = HashMap::new();
+        let mut bans = HashMap::new();
         for work in bxm.root.children_named("EffectAttrCallWork") {
             let Some(id) = work.attr("CallId").and_then(|v| v.trim().parse::<u32>().ok()) else { continue };
+            if let Some(ban) = work.attr("FrameCallBan").and_then(|v| v.trim().parse::<f32>().ok()).filter(|b| *b != 0.0) {
+                bans.insert(id, ban);
+            }
             let mut list = Vec::new();
             // `AttrAll`: the default for every attribute; `AttrList`: per
             // attribute.
@@ -97,6 +107,7 @@ impl AttrTable {
                                 est: d.attr("EstId").and_then(|v| v.trim().parse().ok()).unwrap_or(0),
                                 kind: d.attr("BehaviorKind").and_then(|v| v.trim().parse().ok()).unwrap_or(2),
                                 object: d.attr("HitObjName").unwrap_or_default().to_ascii_lowercase(),
+                                radius: d.attr("Radius").and_then(|v| v.trim().parse().ok()).unwrap_or(0.0),
                             });
                         }
                     }
@@ -104,7 +115,7 @@ impl AttrTable {
             }
             calls.insert(id, list);
         }
-        Ok(AttrTable { calls })
+        Ok(AttrTable { calls, bans })
     }
 
     /// The effect a call makes on the ground of attribute `attr` (`_All`,
@@ -153,6 +164,25 @@ impl AttrTable {
         };
         let e = pick(ATTR_ALL).or_else(|| pick(0))?;
         (e.kind == 0 && !e.data.is_empty()).then_some((e.data.as_str(), e.est))
+    }
+
+    /// Call `call`'s entry for a request on `object` (`0x009E5FD0`): the
+    /// attribute's own block when `attr` names one of `AttrList` (its
+    /// object entry, else the `_Em` one for `em*`, else `_All`), else
+    /// `AttrAll`'s (`0x009E5E80`, same order). An entry of kind 2 is "no
+    /// effect" and gives `None`.
+    pub fn entry(&self, call: u32, attr: Option<u32>, object: &str) -> Option<&AttrEffect> {
+        let list = self.calls.get(&call)?;
+        let object = object.to_ascii_lowercase();
+        let pick = |a: u32| {
+            let in_attr = || list.iter().filter(move |e| e.attr == a);
+            in_attr()
+                .find(|e| e.category == "EffectAttrHit_ObjId" && e.object == object)
+                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_Em" && object.starts_with("em")))
+                .or_else(|| in_attr().find(|e| e.category == "EffectAttrHit_All"))
+        };
+        let e = attr.and_then(|a| pick(a)).or_else(|| pick(ATTR_ALL)).or_else(|| pick(0))?;
+        (e.kind != 2).then_some(e)
     }
 }
 

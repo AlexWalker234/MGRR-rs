@@ -469,27 +469,34 @@ fn object_damage(
     }
 }
 
-/// `0x00A1C790` → `ModelCutCtrl_callCutFaceEffect` `0x00A1C5B0`: each piece's
-/// cut faces get a hit-effect request (`0x009F26B0`: the record reset by
-/// `0x009DBCF0`, so `EffectAttr` call 0, flag 0x100, the face's point and
-/// normal, the object's id). Both pieces have the face, looking opposite
-/// ways. DEVIATION (*inferred*): the face's attribute (`+0x64`) and value
-/// (`+0x60`, tested against the entry's minimum) are not traced; the call
-/// is looked up by the object only (`AttrTable::object`), core effects only,
-/// oriented with +Y along the face normal.
+/// Original: 0x00A1C790, 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0
+///
+/// Each piece's cut faces get an attribute request (`0x009F26B0`) with the
+/// record reset by `0x009DBCF0` but its **call id set to `0x100`** (not 0),
+/// the face's point and normal, the face's attribute (`+0x64`) and value
+/// (`+0x60`) and the object's id. `EffectAttr.bxm` call 256 answers: for the
+/// soldiers `EM0142` / the Gekko / RAY the `_Em` entry (kind 2, no effect),
+/// for `EM0010` core 70, for placed objects `_All` core 71. Both pieces have
+/// the face, looking opposite ways.
+/// DEVIATION (*inferred*): the face's attribute and value are not traced
+/// (`AttrAll` is used and the entry's `Radius` test passes), +Y along the
+/// face normal.
 fn cut_face_effects(fx: Option<&mut crate::fx::Effects>, object: &str, faces: &[mgrr_cut::CutFace], normal: Vec3) {
     let Some(fx) = fx else { return };
     let Some(attrs) = fx.attrs.clone() else { return };
-    let Some((data, est)) = attrs.object(0, object) else { return };
-    if data != "core" {
+    let Some(entry) = attrs.entry(CUT_FACE_CALL, None, object) else { return };
+    if entry.data != "core" || !fx.attr_call_allowed(CUT_FACE_CALL) {
         return;
     }
     for f in faces {
         for n in [-normal, normal] {
-            fx.spawn(mgrr_fx::CORE_PACK, est, Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Y, n), f.point));
+            fx.spawn(mgrr_fx::CORE_PACK, entry.est, Mat4::from_rotation_translation(Quat::from_rotation_arc(Vec3::Y, n), f.point));
         }
     }
 }
+
+/// The call id of a cut face's effect request (`0x00A1C5B0`: request `+0x2C`).
+pub const CUT_FACE_CALL: u32 = 0x100;
 
 /// Fixed step: destroyed objects' explosions after the debris wait (paused in
 /// Blade Mode, at the world rate): the object's own EST + its explosion sound;
