@@ -25,6 +25,7 @@ pub mod damage;
 pub mod effect_zones;
 pub mod energy;
 pub mod et000d;
+pub mod event_aim;
 pub mod freerun;
 pub mod fx;
 pub mod glow;

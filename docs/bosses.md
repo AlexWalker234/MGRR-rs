@@ -736,10 +736,9 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **The left-arm QTE.** The exe swaps the arm for the separate object
   `Em020aLeftHand` (`em0205`, its own `9050`..`907f` motions, let go on `9054`
   frame 142). Here RAY's own arm meshes play until frame 8 of `9054`, then vanish.
-  In the window's Blade Mode, `Et000d`'s camera is not placed and its motion is
-  timed at the world rate (*inferred*: its time group not traced); the event's aim
-  (`0x00BCF3E0`, ±30° around that camera) is the normal Blade Mode aim; Raiden is
-  held where `9050` left him. RAY's step 4 is set by Raiden's step 4 only (RAY's
+  In the window's Blade Mode, `Et000d`'s motion is timed at the world rate
+  (*inferred*: its time group not traced); the event's aim (`0x00BCF3E0`) swings
+  Raiden ±30° around a point 1.5 m above where `9050` left him (`player::event_aim`). RAY's step 4 is set by Raiden's step 4 only (RAY's
   own `9051` is skipped when both reach the end of `9050` together).
 * **The run camera.** `btl_ray02_2_start`'s script sets Raiden's `+0x3F10` /
   `+0x3F04` every frame (`0x004F9DC0`): a look point for the run camera

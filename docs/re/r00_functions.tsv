@@ -6091,7 +6091,7 @@
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
 0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCF3E0	documented	event 0x24 aim (x87; not ported)
+0x00BCF3E0	translated	event `0x24` aim / placement (`player::event_aim`)
 0x00BCFB70	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
@@ -6279,7 +6279,7 @@
 0x00BFD0E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFD4B0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFD870	documented	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BFDBD0	partial	event `0x24` execute
+0x00BFDBD0	partial	event `0x24` execute (`controller/event_arm.rs`)
 0x00BFDF60	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFE2D0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFE5E0	documented	Zangeki event-QTE executes (functions.md raiden pass)

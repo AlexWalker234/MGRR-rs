@@ -174,18 +174,28 @@ Inside it:
   for kind 8). `Blade::event`, `Controller::start_event_blade` / `end_event_blade`;
   the window that starts it is in `docs/bosses.md` (the left-arm QTE).
 * R-00's event QTEs (checked 2026-10-12): 8 (the free-run Zangeki jump on `Et000d`,
-  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm). Still
-  missing of 0x24's execute `0x00BFDBD0`: the per-frame aim `0x00BCF3E0(1, 1, 30, 30)`
-  (stick-driven yaw / pitch `+0x64` / `+0x60` by `0x00DA7570` / `0x00DA7500` × 2e-5, each
-  clamped to ±30° — 30 means the context's `+0x108` / `+0x104` —, then Raiden placed
-  around the target's bone 0 at 1.5 m and turned to it through `vtable +0x6C` / `+0x88`;
-  x87-heavy, needs the tracer), `0x00E36AC0(0, 0)`, `vtable +0x220(2.0)`, the cut check
-  `0x00BE6620(…, 100)`, the chance camera `0x00BBB050` while `+0x2F4` is 0, the
-  `+0x38C` / `+0x390` handles' `0x005EDC60(5.0)`; and on the end the camera
-  (`0x008E6D00`, `0x008E5C50(6)`, `0x008E0B70(1)`), `0x00DA8810(0)`, `0x00DB3E80`,
-  `Et000d +0x8D0` = 0, `0x00DA0D70`. Its set-up `0x00BB4A90`: the camera mode `0x1F`
-  (`0x008E5C50`) and, in the prologue with `0x009C4BF0` < 3, the prompt globals
-  `DAT_01D61384` = 0x10. **Intercept** (0x3E) is unreachable in R-00 (no flag-0x10
+  `zangeki_jump.rs`), 9 and 0x16 (the Zandatsu context), 0x24 (RAY's left arm).
+  0x24's execute `0x00BFDBD0` per frame (2026-10-13, `controller/event_arm.rs`): the aim
+  `0x00BCF3E0(1, 1, 30, 30)` (`player::event_aim`, x87 traced): `+0x60` / `+0x64` −= the
+  aim stick's x / y × 2e-5 (× the camera sensitivity factors `0x00DA7570` / `0x00DA7500`,
+  1 at 5), `+0x64` within ± the context's `+0x108`, `+0x60` within ± `+0x104` (30° each,
+  from `0x00B89C20`), 0 → 1e-4; then **Raiden** is placed from the target's bone 0 —
+  `Et000d`, put at Raiden's position and yaw by `0x00B7DBE0`, its `9051` keeps bone 0 at
+  its origin: he swings by `+0x64` about the bone's side axis on a 1.5 m radius around a
+  point 1.5 m above the start, his up toward that point, his facing the bone's forward
+  turned by `+0x60` about his up (`vtable +0x6C` / `+0x88`). Also `vtable +0x220(2.0)`
+  (2 frames of invincibility), the aim pitch 0 (`0x00B8BB40(0)`); the drain, the
+  Zandatsu check `0x00BE6620(…, 100)` and the 5 m reach (`0x005EDC60(5.0)` on `+0x38C` /
+  `+0x390`) were already Blade Mode's. On the end Raiden takes `Et000d`'s rotation (0,
+  yaw, 0) at his position (`vtable +0x7C`) and the R3 reset runs (`0x00DA0D70`). The
+  "camera" calls of the end and the set-up are the **character proxy's**: on
+  (`0x008E6D00`), layer 6 (`0x008E5C50(6)`), `+0x1C0` = 1 (`0x008E0B70(1)`); the set-up
+  `0x00BB4A90` clears it (`0x008E3C10`), sub-layer 0x1F, `+0x1C0` = 0 — the port's
+  `pinned`. Not ported: `0x00E36AC0(0, 0)`, `Et0006`'s placement `0x00BBB050` (no
+  `Et0006`) and its `+0x8D0` = 0, the camera blend `0x00DA8810(0)` and shake off
+  `0x00DB3E80` (the port's camera has neither), `_DAT_01BEA9A0`, the context's `+0x378`
+  / `+0x500` / `+0x32C`, and the set-up's prologue prompt globals (`0x009C4BF0` < 3:
+  `DAT_01D61384` = 0x10). **Intercept** (0x3E) is unreachable in R-00 (no flag-0x10
   lock-on parts).
 * Not yet: Intercept, EventQte's other events, the
   slots' other events, the spine aim along the cut pitch (`0x00BBC8F0`; not effect objects, see `docs/re/camera_raiden.md` §1).
