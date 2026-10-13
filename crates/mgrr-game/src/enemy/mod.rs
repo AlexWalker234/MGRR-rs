@@ -357,6 +357,7 @@ impl Plugin for EnemyPlugin {
             .init_resource::<EnemyPresence>()
             .init_resource::<AttackCooldown>()
             .init_resource::<alert::AlertState>()
+            .init_resource::<crate::ui::radar_icons::RadarMarks>()
             .init_resource::<EnemyPacks>()
             .init_resource::<Waves>()
             .init_resource::<CorpsRequests>()
@@ -1136,7 +1137,7 @@ pub fn enemy_tick(
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     (mut gun_stats, mut item_drops, mut em_msgs): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>, ResMut<EnemyMessages>),
-    mut alert_state: ResMut<alert::AlertState>,
+    (mut alert_state, mut radar_marks): (ResMut<alert::AlertState>, ResMut<crate::ui::radar_icons::RadarMarks>),
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
@@ -1170,6 +1171,22 @@ pub fn enemy_tick(
                 }
             }
         }
+        // The radar's markers (`0x00C46690` walks the object list): every active, living enemy
+        // with its object id `+0x4B0` and caution level `+0x814` (soldiers).
+        radar_marks.0.clear();
+        let mut marks: Vec<(Entity, crate::ui::radar_icons::RadarMark)> = q
+            .iter()
+            .filter(|(_, en, b, ..)| en.active && b.alive())
+            .map(|(e, en, b, ..)| {
+                let level = match b {
+                    Brain::Soldier(s) => s.caution_mgr.level as i32,
+                    _ => -1,
+                };
+                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level })
+            })
+            .collect();
+        marks.sort_by_key(|(e, _)| e.to_bits());
+        radar_marks.0.extend(marks.into_iter().map(|(_, m)| m));
     }
     let camera_yaw = game_cam.iter().next().map_or(0.0, |g| {
         let f = g.forward();

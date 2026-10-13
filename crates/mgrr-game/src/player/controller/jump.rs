@@ -112,54 +112,13 @@ impl Controller {
         fwd * pad.left.length() * k.max_velocity_of_jump * 0.001 * 1.5 * FRAMES_PER_SECOND
     }
 
-    /// `0x00BABA60` (the jump's post-motion slot): the take-off's end hands
-    /// the jump velocity to the proxy (its y = 0) and plays the air motion
-    /// (`0x5F`, or `0x5E` with the stick past the walk limit and the ninja
-    /// run held), phase 2; the air motion's end allows the landing
-    /// (`+0x38`), its frame 15 is phase 3.
-    pub(super) fn jump_post_motion(&mut self, ninja: bool, pad: &PadState, k: &super::super::motion::Constants) {
-        let take_off = if ninja { anim::NINJA_JUMP } else { anim::JUMP };
-        let playing = |c: &Self, id: u32| c.lib.map.get(id).is_some_and(|u| c.player.is(&u.motion));
-        if self.jump.phase == 1 && playing(self, take_off) && self.player.finished() {
-            self.air_vel = self.jump_velocity(pad, k);
-            self.body.vel_y = 0.0;
-            self.body.grounded = false;
-            let ninja_now = self.moving(pad) && pad.held(action::NINJA_RUN);
-            self.play_id(if ninja_now { anim::NINJA_JUMP_AIR } else { anim::JUMP_AIR }, 2.0);
-            self.jump.phase = 2;
-        }
-        if playing(self, anim::JUMP_AIR) || playing(self, anim::NINJA_JUMP_AIR) {
-            if self.player.finished() {
-                self.jump.motion_ended = true;
-            }
-            if self.jump.phase == 2 && self.player.frame() >= 15.0 {
-                self.jump.phase = 3;
-            }
-        }
-    }
-
-    /// The jump's landing tests (`0x00BDEE30` while descending, `0x00BABBC0`
-    /// once the air motion ended): Landing (`0x13`) when `GroundTest` found
-    /// ground within 0.36 m or the proxy stands; FreeFall (`0xE`) below the
-    /// start height. Both are requested at priority 100; the landing is kept
-    /// when both are (inferred: the context's tie rule was not traced).
-    pub(super) fn jump_landing(&self, world: &CollisionWorld, _post: bool) -> Option<Act> {
-        let probe = physics::ground_distance(world, self.body.pos, GROUND_TEST_DEPTH);
-        if probe.is_some_and(|d| d <= JUMP_LAND_PROBE) || self.body.grounded {
-            return Some(Act::Land);
-        }
-        if self.body.pos.y < self.jump.start_y {
-            let ninja = matches!(self.act, Act::Jump { ninja: true });
-            return Some(Act::Fall { ninja });
-        }
-        None
-    }
-
     /// The actions' air steering (`0x00BBF670` / `0x00BC03D0` tails): the
     /// turn toward the locked target (`0x00B87C60`, 0.3 / 0.3° / 30°) or
     /// the stick (0.3 / 0.1° / 30°), and the horizontal velocity eased
     /// toward 0.12 m a frame along the stick (0.9), or toward rest (0.93).
-    pub(super) fn action_air_steer(&mut self, dir: Option<Vec3>, target_yaw: Option<f32>) {
+    /// Action 5 with the run button held (`+0x392` against `+0x33E`) aims at
+    /// 0.24 instead (`0x00BBF670`; the fall `0xD` keeps 0.12).
+    pub(super) fn action_air_steer(&mut self, dir: Option<Vec3>, target_yaw: Option<f32>, run_held: bool) {
         let lock = if self.combat.locked { self.combat.target.map(|t| {
             let d = t - self.body.pos;
             d.x.atan2(d.z)
@@ -170,7 +129,7 @@ impl Controller {
             self.yaw = turn_toward(self.yaw, t, TURN_RATE, TURN_MAX, MOVE_TURN_THRESHOLD);
         }
         let (goal, k) = match dir {
-            Some(d) => (d * AIR_SPEED, AIR_EASE),
+            Some(d) => (d * if self.act == Act::Jump && self.air.run && run_held { RUN_JUMP_AIR_SPEED } else { AIR_SPEED }, AIR_EASE),
             None => (Vec3::ZERO, AIR_EASE_REST),
         };
         self.air.vel.x = self.air.vel.x * k + goal.x * (1.0 - k);
@@ -189,8 +148,6 @@ impl Controller {
             self.air_vel = fwd * speed;
         } else if dir.is_some() {
             self.air_vel = self.jump_velocity(pad, k);
-        } else if matches!(self.act, Act::Jump { .. }) {
-            self.air_vel *= 0.8;
         } else {
             self.air_vel = Vec3::ZERO;
         }

@@ -315,7 +315,7 @@ fn gap_run(far: (f32, f32), want_long: Option<bool>) {
     for _ in 0..200 {
         c.tick(&pad, 0.0, &w);
         cliff |= matches!(c.act, Act::Cliff { long } if want_long.is_none_or(|w| w == long));
-        landed |= !matches!(c.act, Act::Cliff { .. } | Act::Fall { .. } | Act::Jump { .. }) && c.body.pos.z > far.0 && c.body.pos.y > -0.05;
+        landed |= !matches!(c.act, Act::Cliff { .. } | Act::Fall { .. } | Act::Jump) && c.body.pos.z > far.0 && c.body.pos.y > -0.05;
     }
     assert!(cliff, "no gap jump: {:?} at {:?}", c.act, c.body.pos);
     assert!(landed, "fell: {:?} at {:?}", c.act, c.body.pos);
@@ -374,4 +374,88 @@ fn turning() {
     assert!((y + 3.0).abs() < 1e-5, "{y}");
     let y = turn_toward(3.0, -3.0, 0.5, 1.0, 0.0);
     assert!(y > 3.0, "{y}");
+}
+
+fn jump_lib() -> MotionLib {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap()
+}
+
+/// The jump out of the ninja run is the action jump 5 (`0x00C07A90` →
+/// `0x00B94500` → 4, then 5): take-off `0xCF` (`6025`), air `0x7D`
+/// (`6021`), the steering goal 0.24 m a frame while the run button is
+/// held, the run landing `0x64` (`6023`) -- not `JumpStatePl0010`.
+#[test]
+#[ignore]
+fn ninja_run_jump_is_action_5() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 0.0, -20.0), 0.0);
+    let run = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..120 {
+        c.tick(&run, 0.0, &w);
+    }
+    assert_eq!(c.act, Act::NinjaRun);
+    let jump = PadState { held: action::NINJA_RUN | action::JUMP, pressed: action::JUMP, ..run };
+    c.tick(&jump, 0.0, &w);
+    assert_eq!(c.act, Act::Jump);
+    assert!(c.air.run && c.player.is("pl0010_6025"), "{:?}", c.player.name());
+    let (mut air_unit, mut top, mut fast, mut fell, mut landed_unit) = (false, 0.0f32, 0.0f32, false, String::new());
+    for _ in 0..90 {
+        let before = c.body.pos;
+        c.tick(&run, 0.0, &w);
+        air_unit |= c.player.is("pl0010_6021");
+        top = top.max(c.body.pos.y);
+        if c.act == Act::Jump {
+            fast = fast.max((c.body.pos - before).xz().length());
+        }
+        fell |= matches!(c.act, Act::Fall { ninja: false });
+        if c.act == Act::Land && landed_unit.is_empty() {
+            landed_unit = c.player.name().to_string();
+        }
+    }
+    assert!(air_unit && top > 1.0, "air {air_unit} top {top}");
+    // 0.12 m a frame at the start, eased toward 0.24.
+    assert!(fast > 0.15, "peak speed {fast}");
+    assert_eq!(landed_unit, "pl0010_6023", "landing {landed_unit} (fall seen {fell})");
+}
+
+/// Out of the idle the jump stays action 4: take-off `0x5C` (`0030`), the
+/// steering goal 0.12.
+#[test]
+#[ignore]
+fn plain_jump_is_action_4() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::ZERO, 0.0);
+    for _ in 0..30 {
+        c.tick(&PadState::default(), 0.0, &w);
+    }
+    let jump = PadState { held: action::JUMP, pressed: action::JUMP, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    c.tick(&jump, 0.0, &w);
+    assert_eq!(c.act, Act::Jump);
+    assert!(!c.air.run && c.player.is("pl0010_0030"), "{:?}", c.player.name());
+    let hold = PadState { held: action::JUMP, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let mut peak = 0.0f32;
+    for _ in 0..60 {
+        let before = c.body.pos;
+        c.tick(&hold, 0.0, &w);
+        peak = peak.max((c.body.pos - before).xz().length());
+    }
+    assert!(peak < 0.15, "peak speed {peak}");
+}
+
+/// Run held with the stick pushed from the idle: the jump input's free-run
+/// entry (`0x00B94500`) wins and the press is dropped.
+#[test]
+#[ignore]
+fn run_button_before_jump_enters_the_run() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let mut c = Controller::new(jump_lib(), Vec3::ZERO, 0.0);
+    for _ in 0..30 {
+        c.tick(&PadState::default(), 0.0, &w);
+    }
+    let both = PadState { held: action::NINJA_RUN | action::JUMP, pressed: action::JUMP, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    c.tick(&both, 0.0, &w);
+    assert_ne!(c.act, Act::Jump);
+    assert_eq!(c.jump_buffer, 0);
 }
