@@ -38,6 +38,7 @@ impl Controller {
             zangeki_vault_due: false,
             et000d_vault: None,
             et0006: Default::default(),
+            hand_ik: Default::default(),
             air_vel: Vec3::ZERO,
             ground_vel: Vec3::ZERO,
             fall_from: pos.y,

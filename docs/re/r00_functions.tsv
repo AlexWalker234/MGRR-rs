@@ -7550,8 +7550,8 @@
 0x00DE0190	documented	Engine: Math and containers
 0x00DE01A0	translated	
 0x00DE05B0	documented	Engine: Math and containers
-0x00DE1080	documented	Engine: Math and containers
-0x00DE13B0	documented	Engine: Math and containers
+0x00DE1080	translated	Engine: Math (rotation arc; player::hand_ik::arc)
+0x00DE13B0	translated	Engine: Math (rotation arc; player::hand_ik::arc)
 0x00DE13C0	documented	Engine: Math and containers
 0x00DE19D0	documented	Engine: Math and containers
 0x00DE1CE0	documented	Engine: Math and containers
@@ -8086,10 +8086,10 @@
 0x00E22E40	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22F10	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22F60	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22FD0	translated	Engine: motion runtime (slash_root / angle pose fade)
+0x00E22F60	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
+0x00E22FD0	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E230E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E230E0	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
 0x00E23310	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E233C0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23490	documented	Engine: speed channels / motion tracks (functions.md motion pass)
@@ -8118,9 +8118,12 @@
 0x00E24E20	documented	Engine: motion nodes (functions.md motion pass)
 0x00E24FF0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E250E0	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25400	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25450	documented	Engine: motion nodes (functions.md motion pass)
-0x00E25500	documented	Engine: motion nodes (functions.md motion pass)
+0x00E25400	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E25450	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
+0x00E25500	translated	Engine: weight faders (motion slots, angle pose fade, player::hand_ik)
+0x00E25520	translated	Engine: Animation::HandIk (player::hand_ik)
+0x00E25720	documented	Engine: Animation::HandIk (player::hand_ik)
+0x00E257C0	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E257F0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E258F0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E259B0	documented	Engine: motion nodes (functions.md motion pass)
@@ -8194,8 +8197,9 @@
 0x00E2C500	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2C540	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2C5D0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2CD70	documented	Engine: Animation::HandIk ctor
+0x00E2CD70	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E2CDB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2CDC0	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E2CE30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2CF80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2CFE0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8262,6 +8266,7 @@
 0x00E30480	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30490	documented	Engine: motion runtime (functions.md motion pass)
 0x00E304B0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30580	documented	Engine: Animation::HandIk (player::hand_ik)
 0x00E307A0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E308C0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30950	documented	Engine: motion runtime (functions.md motion pass)
@@ -8269,6 +8274,7 @@
 0x00E30C80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30D90	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30DE0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E32520	translated	Engine: Animation::HandIk (player::hand_ik)
 0x00E33270	documented	Engine: motion runtime (functions.md motion pass)
 0x00E332B0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E33350	documented	Engine: motion runtime (functions.md motion pass)

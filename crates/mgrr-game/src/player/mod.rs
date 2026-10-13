@@ -30,6 +30,7 @@ pub mod event_aim;
 pub mod freerun;
 pub mod fx;
 pub mod glow;
+pub mod hand_ik;
 pub mod motion;
 pub mod physics;
 pub mod spine_aim;
@@ -463,6 +464,7 @@ pub fn player_tick(
     let a = &mut *a;
     c.player.pose(&a.skeleton, &mut a.pose);
     c.lean_pose(&a.skeleton, &mut a.pose);
+    c.hand_ik_pose(&a.skeleton, &mut a.pose);
     a.set_pose();
     *t = Transform::from_translation(c.body.pos).with_rotation(c.body_rotation());
     let now = clock.seconds();

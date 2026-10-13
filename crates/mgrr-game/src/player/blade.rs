@@ -467,6 +467,8 @@ pub struct Blade {
     /// The spine lean's controllers (`0x00A83330`, `super::spine_aim`);
     /// dropped with the state (released by `0x00BD2F70`).
     pub spine: super::spine_aim::SpineAim,
+    /// `ZangekiHold`'s hand-IK fade-in countdown (`+0x84` / `+0x88`).
+    pub hold_fade: super::hand_ik::HoldFade,
     /// `ZangekiMove`: the move node's frame, the direction latch
     /// (`+0x5C` / `+0x60`, degrees) and the step to apply this frame.
     pub move_frame: f32,
@@ -585,6 +587,7 @@ impl Blade {
             aim_yaw: 0.0,
             pitch: 0.0,
             spine: Default::default(),
+            hold_fade: Default::default(),
             move_frame: 0.0,
             move_latch: None,
             move_delta: Vec3::ZERO,

@@ -422,6 +422,9 @@ impl Controller {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
         self.blade = None;
+        // The Datsu inits (`0x00BCD390` / `0x00BCD870`): the left-hand IK
+        // out at once (`0x00E25500(0)`).
+        self.hand_ik.fader.fade_out(0.0);
         self.set(Act::Zandatsu);
         self.zandatsu_done = false;
         self.chain = Default::default();

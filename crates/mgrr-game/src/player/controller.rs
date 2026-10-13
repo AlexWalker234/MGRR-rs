@@ -583,6 +583,8 @@ pub struct Controller {
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
+    /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).
+    pub hand_ik: super::hand_ik::HandIk,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
