@@ -16,7 +16,9 @@
 pub mod assets;
 pub mod bezier_path;
 pub mod brain;
+pub mod alert;
 pub mod caution;
+pub mod noise;
 pub mod search;
 pub mod cut;
 pub mod cutinfo;
@@ -559,7 +561,23 @@ pub fn spawn_enemies(
                 let (wmb, tex) = f.model()?;
                 let mut sets: Vec<&TextureSet> = vec![&tex];
                 sets.extend(shared_set.as_ref());
-                Ok(upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), name, &wmb, &sets, false))
+                let model = upload_model(&mut up.upload(&stage.lighting, Some(&stage.scene), Category::Player), name, &wmb, &sets, false);
+                if slot == 0 {
+                    // The stuck missile's cut piece (`boss::missile::plant_piece`).
+                    let source = cut::CutSource::new(&wmb, &model, "wpb002".into());
+                    let skeleton = mgrr_anim::Skeleton::from_wmb(&wmb);
+                    let mut world = Vec::new();
+                    skeleton.world_matrices(&skeleton.bind_pose(), &mut world);
+                    let mut mesh = source.bake(&world, |_| true);
+                    if let Some((lo, hi)) = mesh.bounds() {
+                        let c = (lo + hi) * 0.5;
+                        for v in &mut mesh.vertices {
+                            v.position -= c;
+                        }
+                        ray_assets.missile_cut = Some((source.cut_model(mesh), c));
+                    }
+                }
+                Ok(model)
             });
             match loaded {
                 Ok(m) if slot == 0 => ray_assets.missile = Some(m),

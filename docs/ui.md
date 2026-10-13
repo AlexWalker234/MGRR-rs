@@ -385,11 +385,56 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   `cChainComboParts` (`hud0039`, init `0x00D2A6E0`, update `0x00D2AC60`:
   "COMBAT LOG", hits / kills, with its own body lines to the target), the
   battle results `hud0040` ("COMBAT RESULTS": TIME, BP, ZANDATSU, LONGEST
-  COMBO, KILLS, NO DAMAGE, rank), the ALERT / CAUTION / EVASION counter
-  (`hud0051` / `hud0054`), the enemy log `cEnemyLog` (`hud0026`), the results
+  COMBO, KILLS, NO DAMAGE, rank), the ALERT / CAUTION counter
+  (`hud0544` on `hud0512`, see below), the enemy log `cEnemyLog` (`hud0026`), the results
   screens `cResultDisp` (`ui_result`).
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
   no input handling beyond the title window.
+
+## Not found / open (2026-10-12, UI helper)
+
+* Panel transparency (combat manual, combat log, battle results): cause was 3-/9-grid
+  nodes with ext 501 drawn through `uicustomobjshader` (scanline grid alpha 0.74 / 0.09).
+  `0x00CFB8E0` builds 3-grids with draw mode 0 only, so `draw.rs` ignores the strip for grids.
+  Dev: `MGRR_CHAIN_TEST=hits,parts,kills` forces the combat log. The big HITS counter did
+  not show in the capture (not investigated).
+* Combat log HITS counter (fixed 2026-10-12): `0x00D2A6E0` does not hide id 1 (the hits row, slot
+  `+0x90`), only ids 3/4/5/11/21/31/44/46/47/14/16/18/93/98; a hidden node hides its subtree
+  (`0x00CF9000` skips deeper nodes), so hiding id 1 hid the big counter. `chain.rs` no longer hides it.
+* Radar and ALERT counter (2026-10-12, second pass; ALERT logic ported in `ui/alert.rs`, not drawn yet).
+  `cRadarMapManager` (`DAT_01BEA190`, ctor `0x00C54210`, update `0x00C46690` from `0x00CF68C0`) owns the
+  `cRadarMap` ctrl at `+0xA0` (`0x00D32290`, ctor `0x00CD5EF0`, kind `0x37`, global `DAT_01DC1500`; vftable
+  `0x016B8230`: setup `0x00D3E590`, update `0x00D43400`). Layout `hud0512` (origin (1094,144)); node slots use
+  the id table `+0x86 + 2*id` (the earlier "160/194/195" were misread): ids 2, 4, 5, 7, 12, **80**, 97, 98.
+  **The ALERT counter is `hud0544`**, the child layout on `hud0512` node id 80 (`+0xA8`; root (968,56):
+  label messages ids 2 / 3 (`HUD_PIECE_12` "ALERT" / `HUD_PIECE_13` "CAUTION", messhud), 3-grid boxes ids 1 / 21,
+  digit strings ids 11/12 (integer, slots `+0x128`/`+0x12C`) and 13/14 (hundredths, `+0x130`/`+0x134`)).
+  Setup: `DAT_01DC2D70 == 0` hides id 97 (the radar root) and id 98 and the icons; ids 5 hidden / 7 shown; state 0.
+  Id 80 shows while `+0x48` (radar shown, `0x00CBDBD0`) and not (boot state `+0x3C` < 6 with `+0x58`).
+  **Feeding** (all from the alert director `0x00C49270` through `DAT_01BEA190+0xA0`): mode 2 and 4 call
+  `0x00CBD9A0` (alert) every frame, mode 5 and `0x00C3CDF0(.., alt=1)` call `0x00CBD9F0` (caution), mode 2 -> 3
+  calls `0x00CBDA10` (alert + countdown), modes 1/3 call `0x00CBDAD0(rate, meter)` (`+0x144` = rate x 60,
+  `+0x140` = meter x 60: 99.99 x 60 = 5999.4), the flush to mode 0 calls `0x00CBD9C0(0)` (end). The director
+  enters mode 2 from the soldier's level-4 entry `0x00A87550` (`0x00C3CCB0`) and mode 1 from the level-2 entry
+  `0x00A87430` (`0x00C3CDF0(0,1)`), both only when `0x00C20560` (mode 2 or 4) is false. Display machine
+  `0x00D3E950` (+ `0x00D02CD0` alert, `0x00D02F20` caution, `0x00CBDA30` end) and digits `0x00CD6290`
+  (seconds = max(value/60, 0) truncated "%02d"; hundredths = trunc(frac x 100), ones digit re-rolled
+  `0x00DDE2A0(0,9)` when the value is non-zero and the ones digit equals last frame's; at >= 5999.4 "99" ".99")
+  are in `ui/alert.rs`. `0x00CE4DD0(n)` = `hud0512` state n finished; `0x00CDEEC0(n)` = play state n on every
+  node the state lists; `0x00CDEF90(n,1)` the same with a flag (*not read*); `0x00CCDF90(node,1,3)` = message
+  type-on reset (not colour). Red ALERT colour: not found (the `hud0544` curves are orange).
+  **Director parameters**: `0x00C20290` is called only from `0x00AC2180` (the DLC player base, players
+  0x11400 / 0x11500); the ctor `0x00C609A0` zeroes them, so for Raiden they stay 0 (rate = 1/0 + 0.01: any
+  countdown ends in one frame). **Radar map**: not a texture file; `0x00C46690` builds a top-down view
+  (`0x00C2FD40`, yaw from the camera `DAT_01BEA630..648`) and copies the matrix into the object of
+  `0x00A7C800` (vfuncs `+0x1C` on / `+0x20` off): a render of the scene into the radar (render-to-texture,
+  *not ported*). The player's screen position minus (1094,144) goes to `+0x70`; `+0x84` = zoom `+0xAC`
+  (2.0 -> 1.0 by 0.1 while `+0xA8`, else back to 1.8). Shown when `0x00C2EAF0` (gameplay gate) returns 1;
+  the boot sequence `0x00D322E0` (states 0..11, "core_se_sys_map_on", parts kinds 4 / 5) or `DAT_01DC2D60`.
+  Open: drawing `hud0544` / `hud0512` in `ui/mod.rs`, the director wiring (inputs `0x00C3CA80`, `0x00C3CC30`,
+  `0x00C3CF00`, `0x00C3CFE0`, `0x00C3D150` read; they use caution levels `0x00A82D50`, `0x00A82EC0(4)`,
+  `0x00A82E60`, `0x00A82E80` and action ids `+0x4B0`), the radar render, icons (`0x00D32910`).
+  `hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`), not the counter.
 
 ## Combat results (`hud0040`)
 
@@ -404,3 +449,16 @@ BATTLE POINTS show 0; the rank still comes from the bonuses. Not ported: the tex
 reveal effects, the frame lines from Raiden, the panel following Raiden (it sits at
 the exe's fixed (660, 80) plus the record's `POS_X` / `POS_Y`). Dev:
 `MGRR_RESULT_TEST=PA15_RAY01:173.25` shows the panel at the stage start.
+
+## Pick-up marker (`ui/pickup.rs`, `hud0002`) *(exe)*
+
+`cItemTargetCursor` (`0x00D30ED0` slot pass, `0x00CBB410` registration, parts `0x00D30E40`
+factory 0x27, update `0x00D01450`): every item still lying (viscera: `0x0094D560`) registers
+each frame; within 20 m of the camera it gets a `hud0002` part (ring `combo_01` 57x56 with two
+`sign_14` brackets; name and count nodes hidden: count -1, name only with `DAT_01BEA090` bit 6,
+setter not found). Scale `1.2 - min(distance * 0.05, 1) * 0.3`, moved 0.1 a frame; layout
+state 0 appears, state 1 leaves; drawn only once the item has been drawn for 3 frames (the
+exe's `+0x470` / `+0x488` of the item object, *inferred* as on screen) at its projected root.
+The pick-up itself (touch → `0x005EC410`) has no hit-point condition in the exe (checked
+`0x005EC410`, `0x00950420`, `0x0094D560`, `0x00BE8310`, `0x00B877B0`: gain is unconditional,
+capped by the gauge); inventory items (`0x009544C0`) only check the possession count.

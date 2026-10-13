@@ -145,7 +145,7 @@ no-weapon wait `0xB`. The full table of ids, handlers and motions is in
 | `0x10000`, `0x10001`, `0x10002`, `0x10004`, `0x10005` | slash `2100`, slash `2101`, jump-in slash `2102` (speed √d²·0.25, clamped 0.2–1.2), three-hit combo `2110`, turning slash `2105` |
 | `0xA0000`, `0xA0001`, `0xA0002`, `0xA0004` | light hit (by side, random of two or three), heavy hit (157-frame `5114` etc.), knocked back by a parry (`5010`), knocked down + get up |
 | `0xA0005`, `0xA0006`, `0xA0008` | the stun (`0x00B3D760`): down `0x1A7` (`5143`) and lying `0x1A8` (`5144`) for param `0x47` × 60 frames (10 s); hit while lying: `0x1E3` / `0x1E4` at random then lying again. Zandatsu-able (`+0x68C`), cannot die (`Em0010_onHit`); entered on hit flag `0x800000`, here from Raiden's perfect parry *(inferred)* |
-| `0xB0000` | death `41a0..41a2`, `em0010_se_dmg_spark_death`, then after up to 1 s and 180 frames `em0010_se_dmg_vanish` / `spark_explosion` and removal (`Em0010_vanish` `0x00B346D0`) |
+| `0xB0000` | death `41a0..41a2` (232..342 frames), `em0010_se_dmg_spark_death` at the blow; the body vanishes (`Em0010_vanish` `0x00B346D0`: `em0010_se_dmg_vanish` / `spark_explosion`, effect 3, item drop, hidden by `0x00B2AA90`) when the first of two clocks runs out: the death's step 2 (motion end + 0..60 frames) or the dying timer `+0x15BC` set by the killing blow (`0x00B3B5C0` → `0x00B345B0`: 240 + 0..120 frames, counted by `0x00B3BAF0`, then `0xB0002`). So 4..6 s after the kill at the latest; the exe deletes the hidden body 180 frames later (the port removes it at once) |
 
 **Combat brain** `Em0010_thinkBlade` (`0x00B54DB0`), run in the combat wait. If the
 soldier may attack (`Em0010_canAttack` `0x00B52800`: its own cooldown `+0x1088` is over,
@@ -216,9 +216,21 @@ each noise source other than the listener's own (entry `+0x10` pos, `+0x20` velo
 dropped by the decompiler) meets a sphere of radius entry + 10 m round the soldier
 (`0x00D92360`; a source with no motion never counts). Any count raises the level by one
 (`0x00A87FF0`) both when unsuspicious and when suspicious, after the reflex-battle check
-(`CautionManager::noise`, fed false: the noise sources' writers were not traced). The
+(`CautionManager::noise`, fed false: **no code calls the noise adders** `0x00C601E0` / `0x00C60180` (no xrefs; list `0x01D61B20`, `enemy/noise.rs`), so no step, run, attack, blast or cut posts noise in the exe; no byte-level scan for function pointers was done). The
 search end (`0x00B40AF0`, phase 3) closes with action 0x13 / 0x20005; the pushes and units
 are in `search::push_end` / `end_units`; its runtime (look units, timers) is unbuilt.
+
+**Alert director** (2026-10-12; `enemy/alert.rs`, `0x00C49270`; found after the search functions
+showed no drop). The global `cEnemyCautionManager` (`0x01D64250`, update called from `0x00A54490`)
+is what lowers the soldiers: states 1 and 3 count a meter (99.99) down at `1 / divisor + 0.01`
+per frame (divisor by distance band of the nearest soldier and stage 0..2); at zero state 3
+returns to 1 and sends every soldier the entry `0x00A885D0`, state 1 raises its request flag; a
+set request (with the hold bit `DAT_01BEA060 & 0x2000000` clear) sends `0x00A88600` and goes idle.
+State 2 waits for a quiet period, then state 3 (`0x00A88530`). Built as a state machine with the
+player / soldier queries as inputs. Not ported: the soldier-side effect of the entries
+(`0x00A87EA0`), the helper queries. **Open**: the parameters are loaded by `0x00C20290` only for
+the DLC players (pl1400 / pl1500); for Raiden no loader was found, so zeros would flush within a
+frame, which looks wrong; therefore the director is not wired into the live loop.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
 hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
@@ -245,6 +257,26 @@ Raiden's blows gives the soldier the record's hit stop (`+0x10` frames at rate 0
 (0, 0, −0.2) m a frame decays by 0.7 a frame (`+0x15A0`, `0x00B60310`). A Zandatsu-able
 soldier at 0 hit points gets the death spark and a vanish 240..360 frames later
 (`0x00B345B0` / `0x00B346D0`); its reactions hold their last step until then.
+
+**Limbless soldiers (2026-10-12, ported: `em0010/limbless.rs`).** `Em0010_setWait` goes to
+the legless actions when `+0x1744` is 1 (cut kinds 4 / 5 / 8 / 9 / 0xF, `0x00B4C530`; kind 0xE
+a second time is the light hit `0x60007`) and to the armless ones when it is 2 (kinds 6 / 7);
+`0x00B5F130` then runs only `0x00B51FC0` / `0x00B52090` as thinks. Legless: wait `0x60000`
+(`0x366`; 60-frame hold), crawl `0x60001` (`0x367`, beyond 2 m once the hold is over), blade
+`0x60002` (`0x368`, within 3 m / 45 deg, cooldown 30), aim `0x60003` (`0x36A`) → rifle wait
+`0x60004` (`0x36B`) → fire `0x60006` (50 frames, 15 rounds 6 frames apart, arm layer `0x36C`;
+within 10 m / 30 deg, 45 deg for kinds 8 / 9) or step back `0x60005` (`0x36D`) beyond 11 m /
+31 deg; lying turns `0x60009` / `0x6000A` (`0x374` / `0x375`) beyond +-30 deg (50 deg for
+kinds 8 / 9), ended within 10 deg; light hit `0x60007` (`0x36F` / `0x370`), death `0x60008`
+(`0x372`, effect `0xE4`). Leg kinds 8 / 9 use the `0x49x` units. Armless: wait `0x50000`
+(`0x37B`), crawl `0x50001` (`0x37D`), blade `0x50002` (`0x37F`), aim `0x50003` (`0x381`), rifle
+wait / fire `0x50004` / `0x50006` ("HAIZURI ASS" blends over `0x386` / `0x382` / `0x385`), step
+back `0x50005` (900), unarmed strike `0x50007` (`0x389`, within 2 m when no weapon is usable;
+the cut kind 7 side mirrors the units and, as `+0x1748` bit 1, disables the weapon). Not
+ported: the give-up test `0x00B34F30` (→ `0xB000A`), the armoured variants, the legless
+knock-backs `0x6000B..0x60012`. *Inferred*: a looping unit ends after one round; the mirror
+bit is the left arm. Note: the exe's lying turns have no re-request, a soldier cut facing away
+(more than 90 deg off) stays in `0x60009` after the animation (as in the exe's thinks).
 
 The Gekko's blows (`0x00B6BE30`, `Gekko::on_hit`): hit stop and invincibility as the
 soldier's, the flinch layer `0x9A` / `0x9B`, the leg counter (parameter `0x15`, by damage)

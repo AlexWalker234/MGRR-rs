@@ -591,6 +591,10 @@ pub struct Controller {
     /// A QTE area holds Raiden (`+0xF4C` / `+0xF58`): set by the boss
     /// module every frame it does, read and cleared by the next tick.
     pub qte_area: bool,
+    /// The Blade Mode BGM kind (the context's `+0x4C4`): 0 `bgm_Zangeki_*`,
+    /// 1 `_SP_`, 2 `_SP_Ray1_`, 3 `_SP_Ray2_`, 4 `bgm_Datsu_*`, 5 none. Exit
+    /// posts the event of the kind it holds (`0x00B92D70`).
+    pub bgm_kind: u8,
     /// `+0xF5C`: frames LT has been held inside a QTE area.
     lt_frames: u32,
     /// `0x00B7A500` this frame: Blade Mode wanted.

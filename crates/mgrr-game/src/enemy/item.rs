@@ -747,6 +747,7 @@ pub struct ItemPlugin;
 impl Plugin for ItemPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ItemDrops>()
+            .init_resource::<crate::ui::pickup::PickupMarks>()
             .add_systems(
                 FixedUpdate,
                 (drop_items.after(super::enemy_tick), viscera_tick.after(drop_items).after(crate::player::player_tick))
@@ -855,9 +856,11 @@ pub fn viscera_tick(
     mut items: Query<(Entity, &mut Viscera, &mut Transform, &mut Visibility), Without<Player>>,
     mut player: Query<&mut Controller, With<Player>>,
     mut drops: ResMut<ItemDrops>,
+    mut marks: ResMut<crate::ui::pickup::PickupMarks>,
     mut fx: Option<ResMut<crate::fx::Effects>>,
     (mut queue, audio): (ResMut<SoundQueue>, Option<Res<GameAudio>>),
 ) {
+    marks.0.clear();
     let Some(assets) = assets else { return };
     let empty = CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
@@ -875,6 +878,12 @@ pub fn viscera_tick(
             continue;
         }
         v.step(world, &assets.object, dt);
+        // `0x0094D560` (vtable `+0x28` of the item manager's update
+        // `0x009508B0`): an item not yet touched (`0x005E9460`) registers its
+        // pick-up marker (`ui::pickup`) while Raiden can pick things up.
+        if !v.touched && ctl.is_some() {
+            marks.0.push(crate::ui::pickup::Mark { key: e.to_bits(), world: v.pos });
+        }
         tf.translation = v.pos;
         tf.rotation = v.rot;
         if let Some(a) = audio.as_ref() {

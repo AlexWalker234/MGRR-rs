@@ -22,8 +22,13 @@ pub enum TowerCmd {
     TiltStart,
     /// The tilt ramp (`0x00548420`): the motion player's scrub, seconds.
     TiltScrub(f32),
-    /// `0x00E00FB0(id, 4)`: RAY's effect 4 (`em0200` EST 4, bone 276; not a camera).
-    EventCamera,
+    /// `0x00E00FB0(id, 4)`: RAY's effect 4 (`em0200` EST 4, bone 276; first
+    /// read as an event camera): the laser's charge, started on RAY's own
+    /// effect controller `+0x1640` (owner RAY, part 0xFF).
+    ChargeStart,
+    /// The controller's stop (`vtable +8`, fade 60 frames) of what it started:
+    /// action 0x12 / 0x13 steps 0 and 4, action 0x14 frame 227.
+    ChargeStop(f32),
     /// The stream mode (`+0x2268`): 0 off, 1 the arm-cut restore, 2 the
     /// `NEWTOWER` paths (`0x005483F0`; not ported, the stream's business).
     StreamMode(u32),
@@ -156,17 +161,19 @@ impl Ray {
                 self.play(0x41, 1.0 / 15.0, s1);
                 self.timer = 60.0;
                 self.beam = None;
+                self.tower.cmds.push(TowerCmd::ChargeStop(60.0));
                 self.step = 1;
             }
             2 => {
                 self.play(0x43, 1.0 / 15.0, s1);
-                self.tower.cmds.push(TowerCmd::EventCamera);
+                self.tower.cmds.push(TowerCmd::ChargeStart);
                 self.step = 3;
             }
             4 => {
                 self.play(if b { 0x4C } else { 0x44 }, 1.0 / 30.0, s2);
                 self.timer = 60.0;
                 self.beam = Some(Beam { param: 0x1D, aim: None });
+                self.tower.cmds.push(TowerCmd::ChargeStop(60.0));
                 self.tower.cmds.push(TowerCmd::StreamMode(2));
                 // `0x005483F0` (read 2026-10-12): mode 2, timers and pod 0, path 3.
                 self.roof_stream.start2();
@@ -205,9 +212,10 @@ impl Ray {
             self.tower_place();
         }
         if self.crossed(190.0) {
-            self.tower.cmds.push(TowerCmd::EventCamera);
+            self.tower.cmds.push(TowerCmd::ChargeStart);
         }
         if self.crossed(227.0) {
+            self.tower.cmds.push(TowerCmd::ChargeStop(60.0));
             self.beam = Some(Beam { param: 0x1D, aim: None });
         }
         if self.crossed(170.0) {

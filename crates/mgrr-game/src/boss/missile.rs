@@ -73,6 +73,10 @@ pub struct Missile {
     /// Stream: the stage hit of last frame's sweep (`0x00ACB320`), taken
     /// at the start of the next step like the exe's hit queue.
     pub stage_hit: Option<Vec3>,
+    /// Stuck: the cuttable piece standing in for the model (`plant_piece`),
+    /// and whether it was seen alive (it is gone once a cut took it).
+    pub piece: Option<Entity>,
+    pub piece_seen: bool,
 }
 
 /// Kind 6 (`0x00AE5AD0` state 4): the fuse of a stuck missile
@@ -119,7 +123,7 @@ impl Missile {
         };
         let ctrl = (req.from + req.target) * 0.5 + Vec3::Y * 25.0 + req.dir.with_y(0.0).normalize_or_zero() * 10.0;
         let life = req.range / req.speed.max(0.01);
-        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0, path: None, stage_hit: None }
+        Missile { kind: req.kind, pos: req.from, vel, from: req.from, target: req.target, ctrl, t: 0.0, frames, phase: 0, speed: req.speed, life, age: 0.0, damage, exploded: false, ridden: false, fx_started: false, stuck: None, stuck_fx: 0, path: None, stage_hit: None, piece: None, piece_seen: false }
     }
 
     /// One step of `dt` frames; true when it reached its end (explodes).
@@ -239,6 +243,25 @@ impl Missile {
         let rot = if dir == Vec3::ZERO { Quat::IDENTITY } else { Quat::from_rotation_arc(Vec3::Z, dir) };
         Transform::from_translation(self.pos).with_rotation(rot)
     }
+}
+
+/// A stuck shoulder missile as a cuttable piece: its model baked at its
+/// pose, fixed in place. *Inferred* from the exe's behaviour (`0x00AE5AD0`
+/// state 4 arms the missile's cut object `+0x7B0`, which cuts the model like
+/// any cuttable object's); the model is drawn by the piece until a cut.
+/// Original: 0x00AE5AD0 (BehaviorBulletBase kind 6, state 4)
+pub fn plant_piece(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    physics: &mut crate::blade::physics::PiecePhysics,
+    asset: &(std::sync::Arc<crate::blade::objects::CutModel>, Vec3),
+    m: &Missile,
+) -> Option<Entity> {
+    let tf = m.transform();
+    let (model, centre) = asset;
+    let pose = (tf.transform_point(*centre), tf.rotation);
+    let cap = crate::blade::pieces::piece_cap(model, &model.mesh);
+    crate::blade::pieces::spawn_piece(commands, meshes, physics, model, model.mesh.clone(), cap, pose, (Vec3::ZERO, Vec3::ZERO), true, 1)
 }
 
 /// Spawns a missile with its model.

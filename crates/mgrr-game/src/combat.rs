@@ -755,6 +755,26 @@ pub fn resolve(
     // --- Blade Mode cuts through enemies ---
     let cuts_before = combat.stats.cuts;
     let mut entered = false;
+    // The cutter's record: Raiden's record for its `AttackTrack` No 0x34
+    // (`Pl001c` vtable +0x130 `0x005EE420` → `0x00BE6E90`). The victims'
+    // cut entries (`crate::blade::cut_gate`) sever only in Blade Mode with a
+    // slow (soldiers) or with armour off and a slow running (Gekko); else
+    // the record lands as an ordinary blow.
+    let cutter_hit = params.as_ref().map_or(
+        crate::raiden_hits::RaidenHit {
+            kind: crate::raiden_hits::kind_of(crate::blade::cut_gate::CUTTER_ATTACK_NO),
+            damage: 8,
+            level: 5,
+            f8c: crate::raiden_hits::f8c::NORMAL,
+            f90: 0x800,
+            ..Default::default()
+        },
+        |p| crate::raiden_hits::raiden_hit(p, crate::blade::cut_gate::CUTTER_ATTACK_NO, u32::from(ctl.difficulty), ctl.energy.prologue),
+    );
+    let blade_slow = ctl.blade.as_ref().is_some_and(|b| b.mode != crate::player::blade::SlowMode::Off);
+    let slow_running = ctl.slow.timer > 0.0;
+    let blow_energy = ctl.energy.prologue || ctl.energy.total() > 0.0;
+    let cut_request = |reaches: bool| crate::blade::cut_gate::CutRequest { f8c: cutter_hit.f8c, f90: cutter_hit.f90, plane: true, reaches };
     if let Some(physics) = physics.as_mut() {
         for (ci, cmd) in cuts.0.iter().enumerate() {
             if !matches!(ctl.act, Act::Blade) && status.blade.is_none() {
@@ -808,7 +828,18 @@ pub fn resolve(
                             d.x.atan2(d.z)
                         };
                         let Some(info) = enemy.body.cut_info.clone() else { continue };
-                        let Some(cut) = soldier_cut(&enemy, &brain, anim, root, cmd, &info) else { continue };
+                        let cut = soldier_cut(&enemy, &brain, anim, root, cmd, &info);
+                        // The cut entry (`0x00B35B80`): refused → the
+                        // ordinary blow (`0x00B53330` → `0x00B4DDD0`).
+                        let gate = crate::blade::cut_gate::soldier(&cut_request(cut.is_some()), crate::blade::cut_gate::SOLDIER_CUT_MODE, blade_slow, crate::blade::cut_gate::SOLDIER_FORCED_CUT);
+                        if gate == crate::blade::cut_gate::CutGate::Blow {
+                            let reply = brain.raiden_hit(&cutter_hit, dir, false, crate::enemy::CHEST_BONE, blow_energy);
+                            queue.post("core_se_slash_body", enemy.object, now);
+                            combat.stats.hits_given += 1;
+                            info!("soldier #{} Blade Mode cut refused: blow {:?} (tick {})", enemy.index, reply.outcome, clock.tick);
+                            continue;
+                        }
+                        let Some(cut) = cut else { continue };
                         // The cut job's game-work calls (`0x00A1C910`): a
                         // piece each, the slash's hit on an enemy.
                         work.part();
@@ -846,7 +877,7 @@ pub fn resolve(
                         }
                         combat.stats.limbs += lost.len() as u32;
                         stats.limbs += lost.len();
-                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, at, now, Class::Soldier);
+                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, at, now, Class::Soldier, &enemy.info.object_name());
                         info!("soldier #{} kind {kind:#x} lost {lost:?} at tick {}", enemy.index, clock.tick);
                     }
                     Class::Gekko => {
@@ -864,6 +895,27 @@ pub fn resolve(
                         let (r_low, r_up) = leg(anim, 0x052, 0x056);
                         let (l_low, l_up) = leg(anim, 0x032, 0x036);
                         let body_hit = cmd.plane.distance(base).abs() < 0.8;
+                        // The cut entry (`0x00B6C7B0`): refused → the
+                        // ordinary blow (`0x00B6BE30`).
+                        let armour_off = brain.gekko().is_some_and(|g| g.armour.iter().any(|&b| b));
+                        let gate = crate::blade::cut_gate::gekko(&cut_request(body_hit || r_low || l_low), armour_off, slow_running);
+                        if gate == crate::blade::cut_gate::CutGate::Blow {
+                            if !(body_hit || r_low || l_low) {
+                                continue;
+                            }
+                            let dir = {
+                                let d = pos - ppos;
+                                d.x.atan2(d.z)
+                            };
+                            // The record's hit part (*inferred*, as
+                            // `em0030::hit_part`): the leg the plane crossed.
+                            let bone = if r_low { 0x056 } else if l_low { 0x036 } else { 0x000 };
+                            let reply = brain.raiden_hit(&cutter_hit, dir, false, bone, blow_energy);
+                            queue.post("core_se_hit_metal_solid", enemy.object, now);
+                            combat.stats.hits_given += 1;
+                            info!("Gekko #{} Blade Mode cut refused: blow {:?} (tick {})", enemy.index, reply.outcome, clock.tick);
+                            continue;
+                        }
                         if body_hit && !(r_low || l_low) {
                             if brain.cut_ready() {
                                 let mark = target_mark(gut.is_some());
@@ -913,7 +965,7 @@ pub fn resolve(
                             g.cut_leg(cut_r, cut_l, upper);
                         }
                         let knee = bone_points(anim, root, &[if cut_r { 0x055 } else { 0x035 }]).first().copied().unwrap_or(pos + Vec3::Y);
-                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, knee, now, Class::Gekko);
+                        section_effects(fx.as_deref_mut(), &mut queue, audio.as_deref(), enemy.object, knee, now, Class::Gekko, &enemy.info.object_name());
                         combat.stats.limbs += 1;
                         stats.limbs += 1;
                         work.part();
@@ -1010,8 +1062,13 @@ pub fn resolve(
     ctl.combat = crate::player::controller::CombatIn { target: target_pos, locked: combat.locked, incoming, zandatsu: grab.map(|g| g.1) };
 }
 
-/// The cut section's fluid and sparks (core ESTs 93 / 50, *inferred*) and
-/// the section sounds (`core_se_section_blood` / `_spark`).
+/// Original: 0x00A1C5B0 (ModelCutCtrl_callCutFaceEffect), 0x009F26B0 (hit-effect request)
+///
+/// The cut section's effect and sounds (`core_se_section_blood` / `_spark`).
+/// The effect is what the exe requests per cut face (`blade::cut_face_effects`):
+/// `EffectAttr.bxm` call 0 for the object (soldiers core 15, Gekko core 19), one
+/// on each piece's face (two here; the face points are not kept for enemy cuts).
+/// The earlier core 93 + 52 / 50 + 55 were guesses and are gone.
 fn section_effects(
     fx: Option<&mut crate::fx::Effects>,
     queue: &mut crate::audio::SoundQueue,
@@ -1020,6 +1077,7 @@ fn section_effects(
     at: Vec3,
     now: f32,
     class: Class,
+    object_name: &str,
 ) {
     if let Some(a) = audio {
         a.lock().set_position(object, at);
@@ -1041,9 +1099,11 @@ fn section_effects(
         }
     }
     if let Some(fx) = fx {
-        let ids: &[u32] = if class == Class::Soldier { &[93, 52] } else { &[50, 55] };
-        for &id in ids {
-            fx.spawn(mgrr_fx::CORE_PACK, id, Mat4::from_translation(at));
+        let est = fx.attrs.clone().and_then(|a| a.object(0, object_name).filter(|(d, _)| *d == "core").map(|(_, e)| e));
+        if let Some(est) = est {
+            for _ in 0..2 {
+                fx.spawn(mgrr_fx::CORE_PACK, est, Mat4::from_translation(at));
+            }
         }
     }
 }
@@ -1189,7 +1249,7 @@ fn cut_whole(
         Class::Soldier | Class::Sam => "em0010_se_dmg_spark_death",
     };
     queue.post(se, enemy.object, now);
-    section_effects(fx, queue, audio, enemy.object, chest, now, class);
+    section_effects(fx, queue, audio, enemy.object, chest, now, class, &enemy.info.object_name());
 }
 
 /// Spawns a gut object at `start` (world position and rotation, scale 1):

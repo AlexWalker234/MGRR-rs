@@ -373,7 +373,7 @@ impl Brain {
     pub fn cut_ready(&self) -> bool {
         match self {
             Brain::Soldier(s) => s.datsu_able(),
-            Brain::Gekko(g) => g.alive() && (g.legless() || g.stunned > 0.0 || g.action == em0030::action::LAND),
+            Brain::Gekko(g) => g.cut_ready(),
             // RAY is cut only by the scripted free cut (`crate::boss`).
             Brain::Ray(_) | Brain::Sam(_) => false,
         }

@@ -13,7 +13,7 @@
 //! screen (screen size × 1/1280 × 1000, × 1/720 × 280).
 //!
 //! **Parts setup** (`0x00D2A6E0`): the node table by id (`+0x86 + 2·id`);
-//! hidden: ids 1 (the hits row), 3 (kills), 4 (Zandatsus), 5 (bonus), 11 /
+//! hidden: ids 3 (kills), 4 (Zandatsus), 5 (bonus), 11 /
 //! 21 / 31, 44 / 46 / 47 (the labels), 14 / 16 / 18 (the icons), 93 (the
 //! panel) and 98; three intro effect parts (`0x00D29960` kinds 4, 5, 5);
 //! state 0 plays.
@@ -29,7 +29,9 @@
 //! * hits (`0x00D13210`): once state 0 has played, ids 11 / 21 / 31 show;
 //!   the number (`0x00CA84A0`) types on a character every 3 frames; id 11's
 //!   box is scaled to the text, the label row (12 / 22 / 32) moved right by
-//!   its width. Its row (id 1) stays hidden: nothing shows it.
+//!   its width. The hits row (id 1, slot `+0x90`) is not in the setup's hidden
+//!   slots (id 1 and 2 stay shown): hiding it hid the whole big counter
+//!   (a hidden node hides its subtree, `0x00CF9000`), fixed 2026-10-12.
 //! * parts (`0x00D13620`): from the first part, row 2 and label 44 show
 //!   (44 types on); the number in 23 / 33, box 13 scaled to it (`(2 · cap +
 //!   text width) / box width`), label 44 at box width × scale + 11.
@@ -61,7 +63,7 @@ pub const ORIGIN: [f32; 2] = [1000.0, 280.0];
 pub const CLOSE_FRAMES: i32 = 0xF0;
 
 /// `0x00D2A6E0`'s hidden ids.
-const HIDDEN: [u32; 15] = [1, 3, 4, 5, 11, 21, 31, 44, 46, 47, 14, 16, 18, 93, 98];
+const HIDDEN: [u32; 14] = [3, 4, 5, 11, 21, 31, 44, 46, 47, 14, 16, 18, 93, 98];
 
 /// One number row: (row, label, box, strings, label message).
 struct Row {

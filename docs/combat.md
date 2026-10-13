@@ -116,8 +116,10 @@ own attacks.
 Raiden's blade on a soldier: `core_se_slash_body`, sparks and fluid (core EST 52 + 93);
 on the Gekko `core_se_hit_metal_solid`, core 50 + 52. An enemy's hit on Raiden: core 93
 and the attack's SE (`em0010_se_machete_hit`, `em0030_se_kick`). Clashing blades in a
-parry: core 52, a perfect one core 53. A cut section: core 93 + 52 with
-`core_se_hit_cyborg` / `core_se_section_blood` (soldiers), core 50 + 55 with
+parry: core 52, a perfect one core 53. A cut section: the object's `EffectAttr.bxm` call-0 effect, one on each
+piece's face as the exe's cut-face request (`0x00A1C5B0`: soldiers core 15, Gekko core 19; the
+earlier core 93 + 52 / 50 + 55 were guesses, removed 2026-10-12), with
+`core_se_hit_cyborg` / `core_se_section_blood` (soldiers) and
 `core_se_section_spark` / `em0030_se_dmg_blood` (Gekko); debris bursts after its
 `debrisExplodeParameter` wait with core 55 *(effect ids inferred: the exe's per-hit
 choice was not traced)*. **Hit stop** *(exe)*: none on Raiden's landed blows. The exe's

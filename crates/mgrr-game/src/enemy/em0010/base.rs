@@ -111,6 +111,7 @@ impl Soldier {
             die_fx: false,
             word: 0,
             direct: true,
+            limb: Default::default(),
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
@@ -173,7 +174,7 @@ impl Soldier {
     }
 
     pub fn alive(&self) -> bool {
-        self.action != action::DEATH && self.action != action::CUT
+        !matches!(self.action, action::DEATH | action::LEGLESS_DEATH | action::CUT)
     }
 
     pub fn attacking(&self) -> bool {
@@ -294,14 +295,20 @@ impl Soldier {
     /// Plays `centre` as a blend node with `minus` / `plus` at −1 / +1
     /// (`FUN_00A9F4C0` + `FUN_00A9F600`), weighted by the aim.
     pub(super) fn play_aim(&mut self, centre: u32, minus: u32, plus: u32, blend: f32, speed: f32) {
-        if !self.play(centre, blend, speed) {
+        self.play_aim_mirrored(centre, minus, plus, blend, speed, false);
+    }
+
+    /// `play_aim` with the play flag `0x40` on the three units (the
+    /// armless blends, `+0x1748` bit 1).
+    pub(super) fn play_aim_mirrored(&mut self, centre: u32, minus: u32, plus: u32, blend: f32, speed: f32, mirrored: bool) {
+        if !self.play_flags(centre, blend, speed, mirrored) {
             return;
         }
         let side = |s: &mut Self, id: u32| -> Option<Track> {
             let u = s.lib.map.get(id).cloned()?;
             let m = s.lib.motion(&u.motion)?;
             let seq = s.lib.seq(&u.motion);
-            Some(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror })
+            Some(Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: u.looping, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror != mirrored })
         };
         if let (Some(left), Some(right)) = (side(self, minus), side(self, plus)) {
             self.motion.lean = Some(Lean::new(left, right, self.aim * LEAN_RANGE));
@@ -362,13 +369,13 @@ impl Soldier {
     /// modes `+0x1744` 1 / 2 (`0x60000` / `0x50000`) and the `+0xDDC`
     /// 0x8000 branch (`0x70000`) are not R-00's.
     pub(super) fn set_wait(&mut self) {
-        // A soldier without legs stays down (ours: the severed-leg state).
-        if self.legless() {
-            self.request(action::LIMB_CUT);
-            self.step = 3;
-            return;
-        }
         self.wait_left = 30.0;
+        // `+0x1744`: the legless / armless waits (`limbless.rs`).
+        match self.limb.mode {
+            1 => return self.request(action::LEGLESS_WAIT),
+            2 => return self.request(action::ARMLESS_WAIT),
+            _ => {}
+        }
         self.request(action::WAIT_NO_WEAPON);
         match self.weapons[0] {
             1 | 5 | 6 | 7 => self.request(action::COMBAT_WAIT),
