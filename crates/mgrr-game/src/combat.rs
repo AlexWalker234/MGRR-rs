@@ -755,6 +755,26 @@ pub fn resolve(
     // --- Blade Mode cuts through enemies ---
     let cuts_before = combat.stats.cuts;
     let mut entered = false;
+    // The cutter's record: Raiden's record for its `AttackTrack` No 0x34
+    // (`Pl001c` vtable +0x130 `0x005EE420` → `0x00BE6E90`). The victims'
+    // cut entries (`crate::blade::cut_gate`) sever only in Blade Mode with a
+    // slow (soldiers) or with armour off and a slow running (Gekko); else
+    // the record lands as an ordinary blow.
+    let cutter_hit = params.as_ref().map_or(
+        crate::raiden_hits::RaidenHit {
+            kind: crate::raiden_hits::kind_of(crate::blade::cut_gate::CUTTER_ATTACK_NO),
+            damage: 8,
+            level: 5,
+            f8c: crate::raiden_hits::f8c::NORMAL,
+            f90: 0x800,
+            ..Default::default()
+        },
+        |p| crate::raiden_hits::raiden_hit(p, crate::blade::cut_gate::CUTTER_ATTACK_NO, u32::from(ctl.difficulty), ctl.energy.prologue),
+    );
+    let blade_slow = ctl.blade.as_ref().is_some_and(|b| b.mode != crate::player::blade::SlowMode::Off);
+    let slow_running = ctl.slow.timer > 0.0;
+    let blow_energy = ctl.energy.prologue || ctl.energy.total() > 0.0;
+    let cut_request = |reaches: bool| crate::blade::cut_gate::CutRequest { f8c: cutter_hit.f8c, f90: cutter_hit.f90, plane: true, reaches };
     if let Some(physics) = physics.as_mut() {
         for (ci, cmd) in cuts.0.iter().enumerate() {
             if !matches!(ctl.act, Act::Blade) && status.blade.is_none() {
@@ -808,7 +828,18 @@ pub fn resolve(
                             d.x.atan2(d.z)
                         };
                         let Some(info) = enemy.body.cut_info.clone() else { continue };
-                        let Some(cut) = soldier_cut(&enemy, &brain, anim, root, cmd, &info) else { continue };
+                        let cut = soldier_cut(&enemy, &brain, anim, root, cmd, &info);
+                        // The cut entry (`0x00B35B80`): refused → the
+                        // ordinary blow (`0x00B53330` → `0x00B4DDD0`).
+                        let gate = crate::blade::cut_gate::soldier(&cut_request(cut.is_some()), crate::blade::cut_gate::SOLDIER_CUT_MODE, blade_slow, crate::blade::cut_gate::SOLDIER_FORCED_CUT);
+                        if gate == crate::blade::cut_gate::CutGate::Blow {
+                            let reply = brain.raiden_hit(&cutter_hit, dir, false, crate::enemy::CHEST_BONE, blow_energy);
+                            queue.post("core_se_slash_body", enemy.object, now);
+                            combat.stats.hits_given += 1;
+                            info!("soldier #{} Blade Mode cut refused: blow {:?} (tick {})", enemy.index, reply.outcome, clock.tick);
+                            continue;
+                        }
+                        let Some(cut) = cut else { continue };
                         // The cut job's game-work calls (`0x00A1C910`): a
                         // piece each, the slash's hit on an enemy.
                         work.part();
@@ -864,6 +895,27 @@ pub fn resolve(
                         let (r_low, r_up) = leg(anim, 0x052, 0x056);
                         let (l_low, l_up) = leg(anim, 0x032, 0x036);
                         let body_hit = cmd.plane.distance(base).abs() < 0.8;
+                        // The cut entry (`0x00B6C7B0`): refused → the
+                        // ordinary blow (`0x00B6BE30`).
+                        let armour_off = brain.gekko().is_some_and(|g| g.armour.iter().any(|&b| b));
+                        let gate = crate::blade::cut_gate::gekko(&cut_request(body_hit || r_low || l_low), armour_off, slow_running);
+                        if gate == crate::blade::cut_gate::CutGate::Blow {
+                            if !(body_hit || r_low || l_low) {
+                                continue;
+                            }
+                            let dir = {
+                                let d = pos - ppos;
+                                d.x.atan2(d.z)
+                            };
+                            // The record's hit part (*inferred*, as
+                            // `em0030::hit_part`): the leg the plane crossed.
+                            let bone = if r_low { 0x056 } else if l_low { 0x036 } else { 0x000 };
+                            let reply = brain.raiden_hit(&cutter_hit, dir, false, bone, blow_energy);
+                            queue.post("core_se_hit_metal_solid", enemy.object, now);
+                            combat.stats.hits_given += 1;
+                            info!("Gekko #{} Blade Mode cut refused: blow {:?} (tick {})", enemy.index, reply.outcome, clock.tick);
+                            continue;
+                        }
                         if body_hit && !(r_low || l_low) {
                             if brain.cut_ready() {
                                 let mark = target_mark(gut.is_some());

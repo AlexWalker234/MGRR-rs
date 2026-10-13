@@ -14,6 +14,7 @@ impl Controller {
     pub(super) fn enter_blade(&mut self, cam_yaw: f32, out: &mut TickOut) {
         self.set(Act::Blade);
         self.blade = Some(Blade::enter(&self.slow, &self.energy));
+        info!("Blade Mode entered: {:?} (slow {:.0} frames left)", self.blade.as_ref().map(|b| b.mode), self.slow.timer);
         // `ZangekiChance` enter (`0x00BCD270`): the Blade Mode slow at once
         // (ease 0.1), its timer kept as the one to hold (`0x00BBC2A0`).
         if let Some(b) = self.blade.as_mut() {
