@@ -6373,6 +6373,7 @@
 0x00C1CEE0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CF50	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1CFD0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D090	documented	HUD radar map
 0x00C1D1C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
@@ -6435,18 +6436,22 @@
 0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DFF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E2D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C2E6A0	documented	HUD radar map
 0x00C2EAF0	documented	HUD radar / ALERT (cRadarMap)
+0x00C2ECA0	documented	HUD radar map
+0x00C2EFA0	documented	HUD radar map
+0x00C2FD40	documented	HUD radar map
 0x00C311F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C31470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C3C970	documented	HUD radar / ALERT (cRadarMap)
-0x00C3CA80	documented	HUD radar / ALERT (cRadarMap)
-0x00C3CC30	documented	HUD radar / ALERT (cRadarMap)
+0x00C3C970	partial	HUD radar / ALERT (cRadarMap)
+0x00C3CA80	partial	HUD radar / ALERT (cRadarMap)
+0x00C3CC30	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CCB0	ported	Enemy alert director
 0x00C3CDA0	ported	Enemy alert director
 0x00C3CDF0	ported	Enemy alert director
-0x00C3CF00	documented	HUD radar / ALERT (cRadarMap)
-0x00C3CFE0	documented	HUD radar / ALERT (cRadarMap)
-0x00C3D150	documented	HUD radar / ALERT (cRadarMap)
+0x00C3CF00	partial	HUD radar / ALERT (cRadarMap)
+0x00C3CFE0	partial	HUD radar / ALERT (cRadarMap)
+0x00C3D150	partial	HUD radar / ALERT (cRadarMap)
 0x00C3D2A0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D300	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3D750	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6467,6 +6472,7 @@
 0x00C44940	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C450D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C45FD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C46540	documented	HUD radar map
 0x00C46690	documented	HUD radar / ALERT (cRadarMap)
 0x00C46EF0	translated	enemy search
 0x00C49270	ported	Enemy alert director
@@ -6836,14 +6842,14 @@
 0x00D30ED0	translated	UI / HUD: item target cursor (0x00D30ED0..0x00D25090)
 0x00D31D80	documented	HUD attention (cAttentionDisp / hud0045)
 0x00D32290	documented	HUD radar / ALERT (cRadarMap)
-0x00D322E0	documented	HUD radar / ALERT (cRadarMap)
+0x00D322E0	partial	HUD radar / ALERT (cRadarMap)
 0x00D32910	documented	HUD radar / ALERT (cRadarMap)
 0x00D32E00	translated	results: panel creation
 0x00D32E60	partial	results: cResultDispParts update (frame lines, follow not ported)
 0x00D334C0	partial	results: display driver (follow position not ported)
-0x00D3E590	documented	HUD radar / ALERT (cRadarMap)
-0x00D3E950	partial	HUD radar / ALERT (cRadarMap)
-0x00D43400	documented	HUD radar / ALERT (cRadarMap)
+0x00D3E590	translated	HUD radar / ALERT (cRadarMap)
+0x00D3E950	translated	HUD radar / ALERT (cRadarMap)
+0x00D43400	partial	HUD radar / ALERT (cRadarMap)
 0x00D450C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D45A70	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D46690	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)

@@ -353,6 +353,7 @@ impl Plugin for EnemyPlugin {
         app.init_resource::<EnemyStats>()
             .init_resource::<EnemyPresence>()
             .init_resource::<AttackCooldown>()
+            .init_resource::<alert::AlertState>()
             .init_resource::<EnemyPacks>()
             .init_resource::<Waves>()
             .init_resource::<CorpsRequests>()
@@ -1131,12 +1132,33 @@ pub fn enemy_tick(
     (mut fx, packs, cams): (Option<ResMut<crate::fx::Effects>>, Option<Res<EnemyPacks>>, Query<(&GlobalTransform, &Projection), With<Camera3d>>),
     game_cam: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     (mut gun_stats, mut item_drops, mut em_msgs): (ResMut<gun::GunStats>, ResMut<item::ItemDrops>, ResMut<EnemyMessages>),
+    mut alert_state: ResMut<alert::AlertState>,
     mut commands: Commands,
     mut group_msgs: Local<Vec<(usize, u8, Vec3)>>,
 ) {
     let empty = crate::collision::CollisionWorld::default();
     let world = world.as_deref().unwrap_or(&empty);
     let dt = time.world;
+    // The alert director (`0x00C49270`, from `0x00A54490`) over last tick's
+    // soldier levels: it feeds the radar's ALERT / CAUTION counter.
+    {
+        let soldiers: Vec<(Entity, alert::SoldierView)> = q
+            .iter()
+            .filter(|(_, en, ..)| en.active)
+            .filter_map(|(e, _, b, ..)| match b {
+                Brain::Soldier(s) => Some((
+                    e,
+                    alert::SoldierView {
+                        level: if s.alive() { s.caution_mgr.level } else { 0 },
+                        suspicious: s.caution_mgr.suspicious,
+                        pos: b.body().pos.to_array(),
+                    },
+                )),
+                _ => None,
+            })
+            .collect();
+        alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+    }
     let camera_yaw = game_cam.iter().next().map_or(0.0, |g| {
         let f = g.forward();
         f.x.atan2(f.z)
