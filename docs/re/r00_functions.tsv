@@ -2235,7 +2235,11 @@
 0x0095F380	documented	Blade engine: Other functions in these ranges
 0x0095FA90	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095FC60	not R-00	class not created in R-00 (other chapters / DLC)
+0x0096F200	translated	Blade Mode cutter / debris
+0x0096F360	translated	Blade Mode cutter / debris
 0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
+0x00970120	translated	Blade Mode cutter / debris
+0x009702E0	translated	Blade Mode cutter / debris
 0x00971230	documented	Blade engine: MeshCut_* mesh cutting
 0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
@@ -2258,12 +2262,31 @@
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00976700	partial	Enemy cutting: pieces → main piece
-0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
-0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
+0x00977DD0	partial	Blade Mode cutter / debris
+0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
 0x00979970	documented	Blade engine: MeshCut_* mesh cutting
+0x00979E80	translated	Blade Mode cutter / debris
+0x0097A740	translated	Blade Mode cutter / debris
+0x0097A8D0	translated	Blade Mode cutter / debris
+0x0097C180	translated	Blade Mode cutter / debris
+0x0097C2F0	translated	Blade Mode cutter / debris
+0x0097C4A0	translated	Blade Mode cutter / debris
+0x0097C5A0	translated	Blade Mode cutter / debris
+0x0097C8E0	translated	Blade Mode cutter / debris
+0x0097CAD0	translated	Blade Mode cutter / debris
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
+0x0097E930	translated	Blade Mode cutter / debris
+0x0097EAA0	translated	Blade Mode cutter / debris
+0x0097EC70	translated	Blade Mode cutter / debris
+0x0097EDC0	translated	Blade Mode cutter / debris
+0x0097F0B0	translated	Blade Mode cutter / debris
+0x0097F2A0	translated	Blade Mode cutter / debris
+0x0097F3E0	translated	Blade Mode cutter / debris
+0x0097F590	translated	Blade Mode cutter / debris
+0x0097F600	translated	Blade Mode cutter / debris
+0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	documented	Engine: Mesh cut work
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
@@ -2384,8 +2407,8 @@
 0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D2B00	documented	Engine: Math and containers
-0x009D2F00	documented	Engine: Math and containers
-0x009D3240	documented	Engine: Math and containers
+0x009D2F00	translated	Engine: Math and containers
+0x009D3240	translated	Engine: Math and containers
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
@@ -2628,9 +2651,9 @@
 0x00A0E710	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E8D0	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E960	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0EC70	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0EC70	translated	Blade Mode cutter / debris
 0x00A0ED40	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0F210	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0F210	translated	Blade Mode cutter / debris
 0x00A0F390	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0F440	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0F740	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
@@ -2830,6 +2853,7 @@
 0x00A2DEE0	translated	
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2F510	translated	Engine: filter exposure luminance pass (filter03 into the 8x8 ring)
 0x00A30560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30620	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -4969,8 +4993,8 @@
 0x00B7D790	documented	Small functions: free functions
 0x00B7D840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D8B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D9E0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DA00	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D9E0	translated	Raiden: deflect window, glow, hit effects
+0x00B7DA00	translated	Raiden: deflect window, glow, hit effects
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DF20	translated	Raiden: free-run strong Zangeki jump start (Et000d action 4; zangeki_jump.rs / et000d.rs)
@@ -5001,7 +5025,7 @@
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EDD0	translated	Raiden vitals / air helpers (player/vitals.rs; formats battle_param)
 0x00B7EE70	translated	Raiden vitals / air helpers (player/vitals.rs)
-0x00B7EF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EF20	partial	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F4E0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7F530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F550	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5411,7 +5435,7 @@
 0x00B876D0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B877B0	translated	items (enemy drops)
 0x00B87840	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
-0x00B878B0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
+0x00B878B0	translated	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B87910	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B87970	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B87BD0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
@@ -5431,6 +5455,7 @@
 0x00B88C90	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88D30	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B88E20	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
+0x00B89380	translated	Raiden: deflect window, glow, hit effects
 0x00B893E0	translated	Raiden: tower run (player/controller.rs)
 0x00B89630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B896B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5471,7 +5496,7 @@
 0x00B8C220	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C2B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C350	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8C400	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8C400	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
 0x00B8C600	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C660	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5488,8 +5513,8 @@
 0x00B8DAA0	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DBB0	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DC40	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DCC0	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
-0x00B8DD50	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
+0x00B8DCC0	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
+0x00B8DD50	partial	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DDD0	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DE40	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
 0x00B8DE70	documented	Raiden: codec walk / message filter / multipliers / stance inputs (functions.md raiden pass)
@@ -5787,11 +5812,11 @@
 0x00BB0340	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BB03A0	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
 0x00BB0460	documented	Raiden: narrow scaffold / Overcome states (functions.md raiden pass)
-0x00BB0730	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB07F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB0940	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB0A00	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB0AD0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB0730	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB07F0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB0940	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB0A00	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB0AD0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB0B80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB0C10	translated	
 0x00BB0CE0	translated	
@@ -5806,17 +5831,17 @@
 0x00BB17C0	translated	Raiden: dive roll / slide (player/controller.rs)
 0x00BB1870	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BB1900	translated	Raiden: dive roll / slide (player/controller.rs)
-0x00BB19A0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB1B00	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB1BE0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB1C90	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB1D40	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB19A0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB1B00	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB1BE0	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB1C90	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB1D40	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB1E20	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BB1EB0	translated	raiden: TurnStatePl0010 enter
 0x00BB1F30	translated	raiden: TurnStatePl0010 execute
 0x00BB1FB0	translated	raiden: TurnStatePl0010 exit
-0x00BB2030	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB2140	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB2030	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
+0x00BB2140	not R-00	Raiden: state never requested (OvercomeMissile / TrainToTrain / QuickDash / Slip* / TwoStageJump; functions.md 0x00BB0730 reachability)
 0x00BB21F0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
 0x00BB23E0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs; on_ground via vitals)
 0x00BB24A0	translated	Raiden: cat leaps / uneven cliff (player/controller.rs)
@@ -5830,29 +5855,29 @@
 0x00BB29C0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB2B40	translated	Blade Mode
-0x00BB2BC0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB2E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB2BC0	documented	Raiden/Zangeki: ZangekiCut exit (Blade Mode helpers: time scales, hit stop, slot listeners, cut-plane globals)
+0x00BB2E30	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
 0x00BB2F50	partial	
-0x00BB3420	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB35C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB3640	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3420	partial	Raiden: Zandatsu exits (controller/datsu_exit.rs: reward + R3 reset; proxy / flags / camera presets not)
+0x00BB35C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB3640	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3700	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB37C0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB38D0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB37C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB38D0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB39D0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB3A90	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB3B50	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB3CA0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB3E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB3F80	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB40F0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB4240	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB3B50	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB3CA0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB3E30	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB3F80	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB40F0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB4240	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB43B0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB4470	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB4470	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB4560	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB4630	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB4700	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
-0x00BB4850	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
+0x00BB4700	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
+0x00BB4850	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB49C0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB4A90	partial	event `0x24` set-up
 0x00BB4BA0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
@@ -5928,25 +5953,25 @@
 0x00BBC0E0	translated	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
 0x00BBC310	translated	raiden: Blade Mode slow timer hold
-0x00BBC390	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC390	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBC5F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC680	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC710	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC780	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC7F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC7F0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
 0x00BBC850	partial	raiden: air / special stance test
 0x00BBC8F0	documented	Raiden camera (docs/re/camera_raiden.md)
-0x00BBC960	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC960	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBC9F0	translated	Blade Mode
 0x00BBCB90	translated	Blade Mode
 0x00BBCC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBCD20	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBCE40	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBCEE0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBD320	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBDC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBDEC0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBE290	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBD320	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
+0x00BBDC50	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
+0x00BBDEC0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
+0x00BBE290	partial	Raiden: attack collisions (player::attack_collision; slash-record feed not)
 0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input 4 / 5 (aerial attacks not)
@@ -5960,28 +5985,28 @@
 0x00BC1D10	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC27A0	partial	
 0x00BC2BD0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC2E10	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC2F00	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3000	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3100	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC2E10	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC2F00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3000	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3100	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC31D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3230	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC32B0	translated	Raiden: Zangeki-jump energy gate (zangeki_jump_allowed)
-0x00BC3370	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC33F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3470	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC34F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3690	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC39F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3B00	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3C20	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC3DC0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3230	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC32B0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3370	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC33F0	translated	Raiden: deflect window, glow, hit effects
+0x00BC3470	partial	Raiden: deflect window, glow, hit effects
+0x00BC34F0	translated	Raiden: deflect window, glow, hit effects
+0x00BC3690	partial	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC39F0	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3B00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC3DC0	translated	Raiden: deflect window, glow, hit effects
 0x00BC3FA0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4200	partial	raiden: ninja-run deflect (hit filter, attacker callback not)
-0x00BC44D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC44D0	translated	Raiden: deflect window, glow, hit effects
 0x00BC4610	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC4C20	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC6E00	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC4C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC6E00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC89D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8A30	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8C50	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6026,7 +6051,7 @@
 0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
 0x00BCD390	partial	
 0x00BCD870	partial	
-0x00BCDBC0	partial	ZangekiEventQte enter (events 0x24, 8)
+0x00BCDBC0	partial	`ZangekiEventQte` enter
 0x00BCE980	partial	`ZangekiEventQte` exit
 0x00BCED60	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
@@ -6051,7 +6076,7 @@
 0x00BD39D0	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
-0x00BD5700	partial	
+0x00BD5700	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
 0x00BD5D10	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
@@ -6076,9 +6101,9 @@
 0x00BDA020	translated	raiden: Blade Mode energy state / total
 0x00BDA060	translated	items (enemy drops)
 0x00BDA140	translated	raiden: Blade Mode energy state / total
-0x00BDA170	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDA1B0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDA230	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA170	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA1B0	translated	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDA230	partial	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA2B0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA2D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDA310	partial	raiden: hit callback (+0x27C0 from combat; the rest not)
@@ -6153,7 +6178,7 @@
 0x00BE7F50	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8060	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8310	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
-0x00BE8330	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
+0x00BE8330	partial	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE86F0	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8AA0	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
 0x00BE8E60	documented	Raiden: items, life / energy, resets, weapon fades, parry targets, missile run (functions.md raiden pass)
@@ -6174,7 +6199,7 @@
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
 0x00BF1210	partial	raiden: Zangeki enter (slow mode, child Chance / Normal / EventQte; Intercept / OnParts not)
 0x00BF1BA0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BF24F0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
+0x00BF24F0	translated	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF25D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF2630	replaced	Rust std collections / allocators
 0x00BF2660	replaced	Rust std collections / allocators
@@ -6450,6 +6475,7 @@
 0x00C2A5B0	translated	items (enemy drops)
 0x00C2AF30	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2B5F0	translated	results: battle record scoring (results::score)
+0x00C2C1B0	documented	Game work: AR toggle
 0x00C2C2D0	translated	Game work: chain counters
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
@@ -6515,11 +6541,11 @@
 0x00C4D100	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
 0x00C4D210	not R-00	
-0x00C4D2F0	translated	Enemy target reticle (ui/enemy_target.rs)
+0x00C4D2F0	translated	Raiden target handles (player/targeting.rs)
 0x00C4D350	documented	Enemy target reticle (ui/enemy_target.rs)
 0x00C4D3B0	documented	Enemy target reticle (ui/enemy_target.rs)
 0x00C4D410	documented	Enemy target reticle (ui/enemy_target.rs)
-0x00C4D470	documented	Enemy target reticle (ui/enemy_target.rs)
+0x00C4D470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D5F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D770	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D900	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -7147,6 +7173,7 @@
 0x00D8D620	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D6C0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D890	translated	Blade Mode cutter / debris
 0x00D8D9F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DAE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DB20	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
@@ -7941,6 +7968,7 @@
 0x00E086A0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E08740	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E087F0	documented	Raiden
+0x00E13A40	translated	Engine: Math and containers
 0x00E14350	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E144A0	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
 0x00E14500	replaced	Rust std / mgrr-formats BXM (functions.md motion pass)
@@ -8609,11 +8637,11 @@
 0x00EAB330	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAB5E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAC200	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAC880	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAC880	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EACE00	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EACEB0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EADF00	replaced	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAE710	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAE710	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF160	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAF5E0	replaced	Rust std / wgpu (functions.md engine pass)
 0x00EAF630	replaced	Rust std / wgpu (functions.md engine pass)
@@ -8637,7 +8665,7 @@
 0x00EB4040	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB4300	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB4340	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
-0x00EB4790	documented	Engine: filter / tone curve / screen fades (functions.md engine pass)
+0x00EB4790	translated	Engine: filter / tone curve / screen fades (functions.md engine pass)
 0x00EB50C0	translated	
 0x00EB5760	partial	
 0x00EB5C50	partial	
@@ -9174,6 +9202,9 @@
 0x00FC8290	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FC85A0	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCCB80	documented	Engine: camera constant tables (functions.md engine pass)
+0x00FCDF50	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCDFC0	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
+0x00FCE0E0	documented	Engine: FilterScrShot / ScrShot2 / ScrShot4 constant setters (screenshot filter chain, not exposure)
 0x00FCEC10	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCEC30	replaced	port renderer (wgpu) (functions.md engine pass)
 0x00FCEC50	replaced	port renderer (wgpu) (functions.md engine pass)

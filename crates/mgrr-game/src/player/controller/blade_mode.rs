@@ -116,7 +116,10 @@ impl Controller {
         b.angle = (blade::line_angle(line.0, line.1).to_degrees() - 90.0).rem_euclid(360.0);
         // `0x00BD3AF0`'s ground flag (`local_28` of the slash enters): the
         // air set off the ground, as the held pose's test (`0x00BD6860`).
-        let air = self.zangeki_jump.is_some() || !self.body.grounded || (b.air && !b.landed);
+        let air = b.air && !b.landed;
+        let air = air || self.zangeki_jump.is_some() || !self.body.grounded;
+        // `+0x2C04` = 10: the deflect window (`cut_deflect`).
+        self.arm_cut_deflect();
         let m = blade::slash_motion(line.0, line.1, !air);
         self.play_id(m.lead(), 2.0);
         let mut tracks = Vec::new();
@@ -172,10 +175,9 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         b.ticks += 1;
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
-        // times the equipment factor `0x00BC4C20` (1 without upgrades).
-        if !self.energy.prologue {
-            self.energy.consume(self.blade_params.drain);
-        }
+        // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
+        // Normal; `player::energy`).
+        self.energy_clock.blade_drain(&mut self.energy, &self.energy_params);
         let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
         // `ZangekiChance` (`0x00BF89B0`): left, forced, whatever runs, when
         // the energy is gone (not in the prologue: `0x00BDA020` = 0) or the

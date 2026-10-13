@@ -659,6 +659,26 @@ fn long_fall_rejumps() {
     assert!(rose, "the forced jump did not rise: {:?}", c.air);
 }
 
+/// `0x00BBDC50`: while invincible only a hit with the instant-death flag
+/// (`+0x8C` bit 2) lands, and it kills.
+#[test]
+#[ignore]
+fn instant_death_hits_land_through_invincibility() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let mut c = Controller::new(lib, Vec3::ZERO, 0.0);
+    c.invincible = 30.0;
+    let spec = |f8c| crate::player::damage::HitSpec { level: 1, f8c, f90: 0 };
+    let (r, _) = c.on_enemy_hit(Vec3::Z, 10, spec(0));
+    assert_eq!(r, HitResult::Ignored);
+    assert!(c.hp > 0);
+    let (r, _) = c.on_enemy_hit(Vec3::Z, 10, spec(super::reactions::INSTANT_DEATH_F8C));
+    assert_eq!(r, HitResult::Damaged);
+    assert_eq!(c.hp, 0);
+    assert_eq!(c.damage_action, 0xDA);
+}
+
 /// The free-run strong's Zangeki jump, trigger to end (`0x00C0B9F0` ->
 /// `0x00B7DF20` / `0x00B89C20` -> event 8 `0x00BCDBC0` / `0x00BF9C40`, with
 /// `Et000d` action 4 `0x005CCB80`): LT in `0x7A`'s flag-11 window enters the

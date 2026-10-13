@@ -94,6 +94,9 @@ pub struct CutModel {
     pub param: ObjParam,
     /// The cut control's boxes (`mgrr_cut::wmb::CutData`), object space.
     pub boxes: Vec<mgrr_cut::wmb::CutBox>,
+    /// The cut data's cut-surface views for the caps
+    /// (`mgrr_cut::wmb::CutData::cap_views`; empty: the inferred box atlas).
+    pub css_views: Vec<mgrr_cut::wmb::CssView>,
     /// Bone bind positions (model space) for boxes on a bone.
     pub bone_positions: Vec<Vec3>,
 }
@@ -282,7 +285,7 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                     damage.levels.iter().map(|l| (l.command.as_str(), l.hp)).collect::<Vec<_>>()
                 );
                 let bone_positions = wmb.bones.iter().map(|b| Vec3::from(b.world_position)).collect();
-                Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, boxes: cut.boxes, bone_positions }), radius))
+                Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, css_views: cut.cap_views(), boxes: cut.boxes, bone_positions }), radius))
             })
             .clone();
         let Some((model, radius)) = model else { continue };
@@ -478,6 +481,8 @@ impl DamageWork {
 /// Cap style of a model in a space whose bounds are `bounds`.
 pub fn cap_style(model: &CutModel, bounds: (Vec3, Vec3)) -> CapStyle {
     match model.css {
+        // The exe's views (0x0097C5A0 / 0x0097CAD0) when the cut data has them.
+        Some(m) if !model.css_views.is_empty() => CapStyle { material: Some(m as u32), uv: mgrr_cut::CapUv::Views(model.css_views.clone()) },
         Some(m) => CapStyle {
             material: Some(m as u32),
             uv: mgrr_cut::CapUv::BoxAtlas { min: bounds.0, max: bounds.1, views: mgrr_cut::wmb::CSS_ATLAS_VIEWS },

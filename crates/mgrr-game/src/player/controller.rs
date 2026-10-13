@@ -56,11 +56,13 @@ mod parkour;
 mod tower;
 mod freestrong;
 mod zangeki_jump;
+pub mod cut_deflect;
 pub use zangeki_jump::ZangekiJump;
 mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod jump;
+mod datsu_exit;
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -499,6 +501,9 @@ pub struct TickOut {
     /// A Blade Mode slash cut this tick: its screen line (`blade::screen_line`),
     /// for the slash effect (`player::fx`, `0x00BD5700`).
     pub blade_slash: Option<(Vec2, Vec2)>,
+    /// The camera's R3 reset (`0x00DA0D70`) asked this tick (the jump
+    /// Zandatsu's exit `0x00BB2E30`).
+    pub camera_reset: bool,
 }
 
 /// Raiden's controller state.
@@ -531,6 +536,10 @@ pub struct Controller {
     /// `+0x1078` = 5 (the block pose plays) and its timer `+0x107C`.
     deflecting: bool,
     deflect_timer: f32,
+    /// `+0x2C04`: frames left of the Blade Mode slash's deflect window;
+    /// `+0x2C08`: the window open (`cut_deflect`).
+    cut_deflect: f32,
+    cut_deflect_on: bool,
     light_buffer: u32,
     strong_buffer: u32,
     jump_buffer: u32,
@@ -643,6 +652,9 @@ pub struct Controller {
     pub slow: Slow,
     pub energy: Energy,
     pub blade_params: BladeParams,
+    /// The energy rules around the cells (`player::energy`).
+    pub energy_params: super::energy::EnergyParams,
+    pub energy_clock: super::energy::EnergyClock,
     /// Hit points (`+0x870`) of `MAX_HP`.
     pub hp: i32,
     /// A phase script keeps Raiden alive (`pa50`'s second Sam fight): a
