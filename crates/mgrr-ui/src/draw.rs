@@ -20,18 +20,101 @@ use mgrr_formats::mcd::{Mcd, McdMessage};
 use mgrr_formats::uid::{UidDraw, UidGrid, UidImage, UidMessage, UidNode, UidText, UidTextEffect};
 use mgrr_render::ui::{UiBlend, UiDrawList, UiProgram, UiQuad, UiTexMode, UiTexture, UI_HEIGHT, UI_WIDTH};
 
-/// Whether node `i` hangs under a `cUIDrawMask` node.
-fn under_mask(uid: &mgrr_formats::uid::Uid, i: usize) -> bool {
+/// Depth of node `i` in its layout's tree (0 = a root node).
+fn depth(uid: &mgrr_formats::uid::Uid, i: usize) -> usize {
     let mut p = uid.nodes[i].parent;
-    let mut guard = 0;
-    while p >= 0 && (p as usize) < uid.nodes.len() && guard < 64 {
-        if matches!(uid.nodes[p as usize].draw, UidDraw::Mask { .. }) {
-            return true;
-        }
+    let mut d = 0;
+    while p >= 0 && (p as usize) < uid.nodes.len() && d < 64 {
         p = uid.nodes[p as usize].parent;
-        guard += 1;
+        d += 1;
     }
-    false
+    d
+}
+
+/// The mask state of the layout walk `0x00CF9000`: once a `cUIDrawMask`
+/// node is reached, every later node down to the next one shallower than
+/// the mask is drawn with a mask render state: with mask mode byte 0 set
+/// (`+0x04`) state `0xB`, the scissor rectangle the mask stored
+/// (`0x00CFB4D0` → `0x01DC2CF0`, applied by `0x00CCBA80`); otherwise the
+/// mask's children write a stencil (states 2/4/7/9) and its later
+/// siblings test it (5/10).
+struct MaskWalk {
+    /// Depth of the active mask, its scissor rectangle (`None`: stencil).
+    active: Option<(usize, Option<[f32; 4]>)>,
+}
+
+/// What the walk does with a node.
+enum MaskState {
+    /// Drawn normally.
+    Free,
+    /// Drawn clipped to the rectangle (state `0xB`).
+    Scissor([f32; 4]),
+    /// A stencil-writing child of a stencil mask: not drawn as colour.
+    StencilWrite,
+    /// A node after a stencil mask (stencil test).
+    StencilTest,
+}
+
+impl MaskWalk {
+    /// The state of node `i` (`0x00CF9000`'s `local_154`), before the node
+    /// itself is looked at as a new mask.
+    fn state(&mut self, uid: &mgrr_formats::uid::Uid, i: usize) -> MaskState {
+        let d = depth(uid, i);
+        let Some((md, rect)) = self.active else { return MaskState::Free };
+        if d < md {
+            self.active = None;
+            return MaskState::Free;
+        }
+        match rect {
+            Some(r) => MaskState::Scissor(r),
+            None if d > md && self.writing(uid, i, md) => MaskState::StencilWrite,
+            None => MaskState::StencilTest,
+        }
+    }
+
+    /// Whether `i` descends from the mask node itself (rather than from a
+    /// later sibling of it).
+    fn writing(&self, uid: &mgrr_formats::uid::Uid, i: usize, md: usize) -> bool {
+        let mut p = uid.nodes[i].parent;
+        while p >= 0 && (p as usize) < uid.nodes.len() {
+            let n = &uid.nodes[p as usize];
+            if depth(uid, p as usize) == md {
+                return matches!(n.draw, UidDraw::Mask { .. });
+            }
+            p = n.parent;
+        }
+        false
+    }
+
+    /// Records node `node` as the active mask when it is one and no mask is
+    /// active (`local_154 == 0`). The rectangle: the node's position, the
+    /// mask size (`+0x18`, `+0x1C`) times the lengths of the world matrix's
+    /// x / y rows, moved by the alignment (`+0x10`, `+0x14`: 1 centre, 2
+    /// right / bottom).
+    fn record(&mut self, uid: &mgrr_formats::uid::Uid, i: usize, node: &UidNode, e: &NodeEval, free: bool) {
+        let UidDraw::Mask { mode, values } = &node.draw else { return };
+        if !free {
+            return;
+        }
+        let rect = (mode[0] != 0).then(|| {
+            let w = f32::from_bits(values[2]) * e.world.x_axis.truncate().length();
+            let h = f32::from_bits(values[3]) * e.world.y_axis.truncate().length();
+            let mut x = e.world.w_axis.x;
+            let mut y = e.world.w_axis.y;
+            match values[0] {
+                1 => x -= w * 0.5,
+                2 => x -= w,
+                _ => {}
+            }
+            match values[1] {
+                1 => y -= h * 0.5,
+                2 => y -= h,
+                _ => {}
+            }
+            [x, y, w, h]
+        });
+        self.active = Some((depth(uid, i), rect));
+    }
 }
 
 /// Per-vertex colours for gradient `mode` (`0x00CAF060`): 1 top c1 →
@@ -100,7 +183,21 @@ impl<'a> Builder<'a> {
     pub fn layout_under(&mut self, inst: &LayoutInstance, root: &Root) {
         let evals = inst.evaluate_under(self.lib, root);
         let uid = inst.uid(self.lib);
+        // A sub-layout inherits the clip of the node it hangs from.
+        let inherited = self.list.scissor;
+        let mut masks = MaskWalk { active: None };
         for (i, (node, e)) in uid.nodes.iter().zip(&evals).enumerate() {
+            let state = match inherited {
+                Some(r) => MaskState::Scissor(r),
+                None => masks.state(uid, i),
+            };
+            if e.visible {
+                masks.record(uid, i, node, e, matches!(state, MaskState::Free) && inherited.is_none());
+            }
+            self.list.set_scissor(match state {
+                MaskState::Scissor(r) => Some(r),
+                _ => None,
+            });
             if let Some(child) = inst.children.get(&i) {
                 self.layout_under(child, &Root { world: e.world, color: e.color, visible: e.visible });
                 continue;
@@ -108,9 +205,11 @@ impl<'a> Builder<'a> {
             if !e.visible || e.color[3] <= 1e-3 && e.color2[3] <= 1e-3 {
                 continue;
             }
-            // `cUIDrawMask` children shape a stencil mask, they are not
-            // drawn (DEVIATION: the masking itself is not done).
-            if under_mask(uid, i) {
+            // Stencil masks: the mask's children write the stencil and are
+            // not drawn as colour. DEVIATION: the stencil itself (states
+            // 2/4/7/9 write, 5/10 test, `0x00CCBA80`) is not reproduced, the
+            // later siblings are drawn unclipped.
+            if matches!(state, MaskState::StencilWrite) {
                 continue;
             }
             let o = &inst.overrides[i];
@@ -141,6 +240,7 @@ impl<'a> Builder<'a> {
                 _ => {}
             }
         }
+        self.list.set_scissor(inherited);
     }
 
     /// Emits a node-space quad: whole, or (strip nodes) cut into rows that

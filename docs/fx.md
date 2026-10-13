@@ -376,6 +376,14 @@ MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
 MGRR_FX_SKIP_SST=24    # do not start these room .sst ids; MGRR_FX_ONLY=24:1,24:2 runs only those records of EST/SST 24
 ```
 
+## RAY fight haze fix (2026-10-13, r00-fix)
+
+Two causes of the washed-out beige image: (1) `esp07` objects were spawned on the emitter point; `0x00F2F020`
+scatters each one to a random point of the box (`mgrr-fx` `helpers.rs` `ambient_scatter`), so the 10-17 m sprites
+no longer stack into a wall. (2) The effect colour table `0x018D7130` (entry `(flags >> 5) & 1`, stepped each
+frame by `0x00F45840` with the previous frame's `hdr_range` in entry 0) was missing; `fx/mod.rs` `ColorTable`
+now scales every sprite / multi draw (the multi draw types are *inferred* to use it the same way).
+
 ## R-00 haze audit (2026-10-12, owner: "too much smoke at the start")
 
 Captured `--stage pa10` at 2 / 4 / 5 / 8 s: the street is clear until the plaza's area 10

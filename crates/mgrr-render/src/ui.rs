@@ -133,6 +133,10 @@ pub struct UiBatch {
     pub program: UiProgram,
     /// Vertex range (6 vertices per quad).
     pub range: Range<u32>,
+    /// Scissor rectangle in layout space (x, y, w, h): render state `0xB`
+    /// of `0x00CCBA80`, which sets `0x00F98510` to the rectangle a
+    /// `cUIDrawMask` stored in `0x01DC2CF0` (`0x00CFB4D0`).
+    pub scissor: Option<[f32; 4]>,
 }
 
 /// One frame's quads, in submission order.
@@ -140,6 +144,8 @@ pub struct UiBatch {
 pub struct UiDrawList {
     pub vertices: Vec<UiVertex>,
     pub batches: Vec<UiBatch>,
+    /// Scissor applied to the quads pushed from now on (`set_scissor`).
+    pub scissor: Option<[f32; 4]>,
 }
 
 /// A quad: corners in order top-left, top-right, bottom-left, bottom-right
@@ -155,6 +161,13 @@ impl UiDrawList {
     pub fn clear(&mut self) {
         self.vertices.clear();
         self.batches.clear();
+        self.scissor = None;
+    }
+
+    /// Clips the quads pushed from now on to `rect` (layout space x, y, w,
+    /// h), or stops clipping (`None`).
+    pub fn set_scissor(&mut self, rect: Option<[f32; 4]>) {
+        self.scissor = rect;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -180,8 +193,8 @@ impl UiDrawList {
         }
         let end = self.vertices.len() as u32;
         match self.batches.last_mut() {
-            Some(b) if b.texture == texture && b.blend == blend && b.program == program && b.range.end == start => b.range.end = end,
-            _ => self.batches.push(UiBatch { texture, blend, program, range: start..end }),
+            Some(b) if b.texture == texture && b.blend == blend && b.program == program && b.scissor == self.scissor && b.range.end == start => b.range.end = end,
+            _ => self.batches.push(UiBatch { texture, blend, program, range: start..end, scissor: self.scissor }),
         }
     }
 
@@ -223,6 +236,8 @@ pub struct UiPass {
     textures: Vec<UiTex>,
     vertices: wgpu::Buffer,
     capacity: u64,
+    /// Target size of the last `prepare` (scissor rectangles).
+    size: [u32; 2],
     /// Colour format the pass renders to (the target's non-sRGB variant).
     pub format: wgpu::TextureFormat,
 }
@@ -390,6 +405,7 @@ impl UiPass {
             textures: vec![UiTex { texture: None, view: white, group, size: [1, 1] }],
             vertices,
             capacity,
+            size: [1, 1],
             format,
         }
     }
@@ -471,6 +487,21 @@ impl UiPass {
         [2.0 * s / w, -2.0 * s / h, 2.0 * ox / w - 1.0, 1.0 - 2.0 * oy / h]
     }
 
+    /// A layout-space rectangle (x, y, w, h) in target pixels, clamped to
+    /// the target (`0x00F98510` takes the rounded rectangle).
+    pub fn scissor_pixels(rect: [f32; 4], size: [u32; 2]) -> [u32; 4] {
+        let t = Self::viewport_transform(size[0], size[1]);
+        let (sw, sh) = (size[0] as f32, size[1] as f32);
+        let px = |x: f32, y: f32| (((x * t[0] + t[2]) + 1.0) * 0.5 * sw, (1.0 - (y * t[1] + t[3])) * 0.5 * sh);
+        let (x0, y0) = px(rect[0], rect[1]);
+        let (x1, y1) = px(rect[0] + rect[2], rect[1] + rect[3]);
+        let x0 = x0.round().clamp(0.0, sw) as u32;
+        let y0 = y0.round().clamp(0.0, sh) as u32;
+        let x1 = x1.round().clamp(0.0, sw) as u32;
+        let y1 = y1.round().clamp(0.0, sh) as u32;
+        [x0, y0, x1.saturating_sub(x0), y1.saturating_sub(y0)]
+    }
+
     /// The frame uniform: the transform, then the target size.
     pub fn frame_uniform(width: u32, height: u32) -> [f32; 8] {
         let t = Self::viewport_transform(width, height);
@@ -480,6 +511,7 @@ impl UiPass {
     /// Uploads the transform and the list's vertices.
     pub fn prepare(&mut self, r: &Renderer, list: &UiDrawList, width: u32, height: u32) {
         r.queue.write_buffer(&self.uniform, 0, bytemuck::cast_slice(&Self::frame_uniform(width, height)));
+        self.size = [width.max(1), height.max(1)];
         let bytes: &[u8] = bytemuck::cast_slice(&list.vertices);
         if bytes.len() as u64 > self.capacity {
             self.capacity = (bytes.len() as u64).next_power_of_two();
@@ -503,11 +535,30 @@ impl UiPass {
         pass.set_bind_group(0, &self.frame_group, &[]);
         pass.set_bind_group(2, &self.grid_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
+        let mut clipped = false;
         for b in &list.batches {
             let group = &self.textures.get(b.texture.0 as usize).unwrap_or(&self.textures[0]).group;
+            match b.scissor {
+                Some(rect) => {
+                    let [x, y, w, h] = Self::scissor_pixels(rect, self.size);
+                    if w == 0 || h == 0 {
+                        continue;
+                    }
+                    pass.set_scissor_rect(x, y, w, h);
+                    clipped = true;
+                }
+                None if clipped => {
+                    pass.set_scissor_rect(0, 0, self.size[0], self.size[1]);
+                    clipped = false;
+                }
+                None => {}
+            }
             pass.set_pipeline(&self.pipelines[&(b.blend, b.program)]);
             pass.set_bind_group(1, group, &[]);
             pass.draw(b.range.clone(), 0..1);
+        }
+        if clipped {
+            pass.set_scissor_rect(0, 0, self.size[0], self.size[1]);
         }
     }
 

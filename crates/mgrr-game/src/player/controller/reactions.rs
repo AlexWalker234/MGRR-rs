@@ -206,13 +206,18 @@ impl Controller {
         }
     }
 
-    /// The camera part of `0x00B96B30` (the QTE end, run by every return to
-    /// neutral `0x00BE86F0`): `0x00DA8810(30)`. The rest of it (`+0x654` =
-    /// −1, `+0x380C` / `+0x3814` = 0, `DAT_01BEA060 &= ~0x2000000`,
-    /// `0x00B90990` and the cue `core_se_btl_qte_out`) is *not ported*.
-    /// Original: 0x00B96B30 (camera blend), 0x00BE86F0 (its call)
+    /// `0x00B96B30` (the QTE end, run by every return to neutral
+    /// `0x00BE86F0`): the camera's state blend `0x00DA8810(30)` and the cue
+    /// `core_se_btl_qte_out` on Raiden (`0x00E5E0C0(.., -1, 0)`, posted at
+    /// the tick's end). The rest has nothing to act on in the port: four
+    /// handle releases (`0x00A7C950`), `+0x654` = −1, `+0x380C` / `+0x3814`
+    /// = 0 (fields not identified), `DAT_01BEA060 &= ~0x2000000` (set only
+    /// by action `0x60`, not ported) and `0x00B90990` (the attach request
+    /// `+0x111C`, not modelled).
+    /// Original: 0x00B96B30 (QTE end), 0x00BE86F0 (its call)
     pub(super) fn neutral_camera(&mut self) {
         self.cam_req.state_blend = Some(crate::camera_blend::NEUTRAL_BLEND);
+        self.qte_out_cue = true;
     }
 
     /// The damage handler's invincible branch (`0x00C04430`: invincible
@@ -422,6 +427,9 @@ impl Controller {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
         self.blade = None;
+        // The Datsu inits (`0x00BCD390` / `0x00BCD870`): the left-hand IK
+        // out at once (`0x00E25500(0)`).
+        self.hand_ik.fader.fade_out(0.0);
         self.set(Act::Zandatsu);
         self.zandatsu_done = false;
         self.chain = Default::default();

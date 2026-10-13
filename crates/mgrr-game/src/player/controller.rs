@@ -591,6 +591,8 @@ pub struct Controller {
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
     pub et0006: super::et0006::Et0006,
+    /// The left-hand IK post-control (`+0x3BF0`, `player::hand_ik`).
+    pub hand_ik: super::hand_ik::HandIk,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -727,6 +729,11 @@ pub struct Controller {
     /// Camera calls for the camera (`0x00DA8810` / `0x00DB3E80`), taken
     /// into `PlayerStatus` each tick.
     pub cam_req: crate::camera_blend::CamRequest,
+    /// The model's camera-track control (`+0x338`, `crate::motion_cam`):
+    /// the states switch it on every frame they want the motion's camera.
+    pub motion_cam: crate::motion_cam::MotionCam,
+    /// The QTE end's cue `core_se_btl_qte_out` is due (`0x00B96B30`).
+    pub qte_out_cue: bool,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,
