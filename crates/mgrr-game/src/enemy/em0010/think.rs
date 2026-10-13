@@ -44,8 +44,9 @@ impl Soldier {
     ///
     /// Not modelled (no R-00 counterpart in the port): grenades
     /// (`0x00B34DA0` → `0x19`), navigation links (`0x00B2EA70` /
-    /// `0x00B2E920` / `0x00B2E9B0` → `0x12000x`, `0x00AC4D60` → `0x26` /
-    /// `0x27`), the comrade slots (`0x00B52C90` → `0x10008`, `0x00B529E0`
+    /// `0x00B2E920` → `0x120000` / `0x120004`, `0x00AC4D60` → `0x26` /
+    /// `0x27`: no R-00 data sets them, `ledge.rs`; the ledge `0x00B2E9B0`
+    /// → `0x120001` is ported there), the comrade slots (`0x00B52C90` → `0x10008`, `0x00B529E0`
     /// → `0xA0021`, `0x00B52B60` → `0x1000C`), the weapon switch
     /// `0x00B3AD10` and the `+0xDDA` bit 0 mode; `+0xDD4` bit 22 is
     /// `direct` (`0x00B3FF10`).
@@ -64,8 +65,13 @@ impl Soldier {
                     self.request(action::GUARD);
                 }
             }
+            action::START_ATTACK => self.think_start_attack(&input.target),
             action::RUN_TO => {
-                // `0x00B567C0`: blocked → a side strafe.
+                // `0x00B567C0`: the ledge jump (`ledge.rs`), then blocked →
+                // a side strafe.
+                if self.step != 0 && self.run_ledge() {
+                    return;
+                }
                 if self.step != 0 && self.blocked {
                     self.blocked = false;
                     let a = if self.rng.int(0, 1) != 0 { action::STRAFE[0] } else { action::STRAFE[1] };
@@ -257,6 +263,10 @@ impl Soldier {
             return;
         }
         if self.step != 0 {
+            // `0x00B56420`: the ledge jump comes before the attacks.
+            if self.run_ledge() {
+                return;
+            }
             if t.present && self.can_attack(input) {
                 let odd = self.rng.int(0, 100) & 1 != 0;
                 let a = if t.dist2 < 25.0 && odd {

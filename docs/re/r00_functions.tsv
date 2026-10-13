@@ -4257,7 +4257,7 @@
 0x00B2E880	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E8F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2E9B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2E9B0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EA70	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EB10	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B2EB60	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4332,7 +4332,7 @@
 0x00B335D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B33820	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B33940	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B33C90	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B33C90	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B33DE0	partial	Em0010WallCheck (1 m forward r 0.1, inferred vectors); object kinds +0x1950.. not
 0x00B34080	partial	line-of-fire cast hitting an enemy (+0x196C); cast shape inferred
 0x00B342F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4476,8 +4476,8 @@
 0x00B416D0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B418E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41930	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41B10	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41BB0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41B10	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B41BB0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41CB0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41EF0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B41F40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4497,7 +4497,7 @@
 0x00B433F0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B43490	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B43640	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B43870	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B43870	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B43D70	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B441E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B44350	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4512,7 +4512,7 @@
 0x00B45640	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B458C0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45960	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B45AA0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B45AA0	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45B20	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B45C60	partial	SetWait: +0x1824 = 30, 0xB then the weapon's wait; modes +0x1744 / 0x70000 not R-00
 0x00B45DC0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -6501,6 +6501,7 @@
 0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49970	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C49A40	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4ADD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B000	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4B500	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6651,6 +6652,8 @@
 0x00C730C0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73380	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C73E90	documented	Small functions: free functions
+0x00C74490	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C75F70	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C76330	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C76390	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
 0x00C763F0	documented	Game work: path finding, sound tables, phase flags, set slots (0x00C6AB70..0x00CAE0A0)
