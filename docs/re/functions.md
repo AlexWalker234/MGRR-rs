@@ -791,7 +791,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00943400` / `0x00941F50` / `0x009423C0` / `0x0093EB30` / `0x0093ED00` / `0x0093F4B0` / `0x009422F0` / `0x00941E50` | debris: slot frame | partial | `DebrisManager::update`; the VR branch `0x0093FBB0` and the `+0x78` keep-life case not |
 | `0x00944030` / `0x00943B10` / `0x00943DC0` / `0x00943E80` / `0x00944300` | `DebrisExplodeParameter` | translated | `debris::DebrisParams` (`DEBRIS_CLASSES`) |
 | `0x005D84F0` | debris set life | translated | `Piece::set_life` |
-| `0x005D9490` / `0x0093EFC0` | debris explode | partial | removed with a burst (core 131 + spark SE, *inferred* for the hit-effect request 0x400) |
+| `0x005D9490` / `0x0093EFC0` | debris explode | partial | explosion: an attribute request through `0x009EC4B0` (call id 0x400 at `+0x2C`, owner, position, up (0,1,0)); EffectAttr call 1024 picks the effect per class; no sound posted. Not: the stage remap of the id (`0x00A4A2D0` table) |
 | `0x005DF3A0` | `BehaviorDebrisBase` startup | partial | timers, the `_DEB0` alpha, the body (`0x00923FF0`); explosion / discreate slots not |
 | `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade (drawn: blended copies, alpha in `prefogcolor_enhance.w`), collisions off, removal (`blade::step_pieces`) |
 | `0x005D9DB0` | debris life | translated | 10 s (`DEBRIS_LIFE`; setting *inferred* 0) |

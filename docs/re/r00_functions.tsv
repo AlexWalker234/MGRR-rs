@@ -5558,7 +5558,7 @@
 0x00B89C20	translated	event QTE request
 0x00B89E20	partial	raiden: Blade Mode request (LT) from the actions
 0x00B89F30	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B89F80	ported	Blade Mode
+0x00B89F80	translated	Blade Mode
 0x00B8A040	partial	raiden: Blade Mode exit → resume action (+0x3EC: the fall 0xB in the air)
 0x00B8A140	partial	raiden: leave Blade Mode
 0x00B8A1D0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -6256,7 +6256,7 @@
 0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E60	translated	Blade Mode
 0x00BE3F10	partial	Blade Mode
-0x00BE4030	ported	Blade Mode
+0x00BE4030	translated	Blade Mode
 0x00BE4C10	partial	Blade Mode
 0x00BE4D00	partial	Blade Mode
 0x00BE5120	documented	Raiden: parkour executes, Zangeki enter, attack records (functions.md raiden pass)
@@ -6593,9 +6593,9 @@
 0x00C3C970	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CA80	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CC30	partial	HUD radar / ALERT (cRadarMap)
-0x00C3CCB0	ported	Enemy alert director
-0x00C3CDA0	ported	Enemy alert director
-0x00C3CDF0	ported	Enemy alert director
+0x00C3CCB0	translated	Enemy alert director
+0x00C3CDA0	translated	Enemy alert director
+0x00C3CDF0	translated	Enemy alert director
 0x00C3CF00	partial	HUD radar / ALERT (cRadarMap)
 0x00C3CFE0	partial	HUD radar / ALERT (cRadarMap)
 0x00C3D150	partial	HUD radar / ALERT (cRadarMap)
@@ -6623,7 +6623,7 @@
 0x00C46690	partial	HUD radar / ALERT (cRadarMap)
 0x00C46EF0	translated	enemy search
 0x00C46FF0	translated	Attack-coming areas (player::warning)
-0x00C49270	ported	Enemy alert director
+0x00C49270	translated	Enemy alert director
 0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49880	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6703,14 +6703,14 @@
 0x00C5B080	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BBB0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5BC40	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C5BE80	ported	Enemy noise list
+0x00C5BE80	translated	Enemy noise list
 0x00C5DEF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E220	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5E350	partial	enemies
 0x00C5E700	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FB10	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C601E0	ported	Enemy noise list
+0x00C601E0	translated	Enemy noise list
 0x00C60300	translated	Attack-coming areas (player::warning)
 0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62510	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
