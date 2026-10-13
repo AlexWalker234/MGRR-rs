@@ -77,8 +77,8 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
     + direct (same, snap), one frame earlier than the exe (the port ends the run at the
     landing's end). Phase 0xB (`0x3C1` → 7 `0x75` → 8; 10 frames) is never set by this
     function and not reached by the port's flow. Its timed overrides `0x00DC1270`
-    (60 / 15 / 0 / 25 or 5; `+0x770` = the same; `+0x7D0` 1 / 0) are not driven (the
-    step `0x00DC1410` is not ported).
+    (60 / 15 / 0 / 25 or 5; `+0x770` = 0 in phase 8 and = t in 0xC; `+0x7D0` 1 / 0) are
+    driven (see **Timed override**); its motions' camera tracks too (phases 1, 4, 8, 9).
   * QTE end `0x00B96B30` (30): its callers are the return to neutral `0x00BE86F0`
     (unconditional), the pick-up input `0x00C07EE0` (action input `0x33`), `0x00BC1D70`
     and enemy objects (`Em0010`'s weapon pick-up `0x00B2B5F0`, the QTE event objects
@@ -89,9 +89,10 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
     `0x00BE9BE0` (`0x3D8`), `0x00BEBA20` / `0x00BEBD30` / `0x00BEC450` / `0x00BEE6E0`
     (`0x439`), `0x00BEEEF0` (`0x455`), the forced actions `0x00BF54E0` and instant death
     `0x00BF26F0`. Ported as `Controller::neutral_camera` from `start_reaction` and the
-    `0xD2` / `0xD6` transitions. Not ported of `0x00B96B30`: `+0x654` = −1, `+0x380C` /
-    `+0x3814` = 0, `DAT_01BEA060 &= ~0x2000000`, `0x00B90990`, the cue
-    `core_se_btl_qte_out`. The pick-up / `Em0010` / QTE-object callers have no port.
+    `0xD2` / `0xD6` transitions, with the cue `core_se_btl_qte_out` (2026-10-13). Nothing
+    to act on in the port: four handle releases `0x00A7C950`, `+0x654` = −1, `+0x380C` /
+    `+0x3814` = 0 (not identified), `DAT_01BEA060 &= ~0x2000000` (only action `0x60` sets
+    it), `0x00B90990` (attach request `+0x111C`). The pick-up / `Em0010` / QTE-object callers have no port.
   * Event states `0x00BF8BD0` (type 3), `0x00BF9730` (7), `0x00BFA7C0` (0xA),
     `0x00BFB920` (0xF), `0x00BFCA80` (0x14), `0x00BFCE20` (0x15), `0x00BFD870` (0x19),
     `0x00BFDF60` (0x1A), `0x00BFE5E0` (0x1E), `0x00BFE970` (0x1F), `0x00BFED00` (0x20)
@@ -134,14 +135,63 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   `0x00DB3E80(0, 0)` and `+0x690` = 1: event cameras enter as a cut) from
   `0x00E7E050`, `0x00E80660`, `0x00E74860`, `0x00E75120`, `0x00E80270`, `0x00E802D0`,
   `0x00E80590`; and `0x009330F0` (fov < 0 → `+0x94`) from `0x00E3A2C0`, the motion
-  runtime's camera-track output (`0x00E3F050`; control `+0x98`: `+0x9C` bit 0 on,
-  bit 1 held, bit 2 → `0x009317C0` → `0x00DA4FE0`: own-pose byte `+0x50` = 1; `+0xA0`
-  1 = one-shot). Other slot calls: `0x00DA4FF0` (`+0` = 0; Raiden `0x00B953F0`,
-  `0x004BC6E0`), `0x00DA5000` (`0x00C7FAEC`). Who switches a motion's camera tracks on
-  (`+0x9C` bit 0) was **not found** (no store in `0x00E20000..0x00E50000` but the
-  clear `0x00E35080`). Port: the event camera is `crate::cutscene::CutsceneCamera`
-  (weight 1 = the cut); no motion camera track plays, so `DirectBlend` keeps the
-  requests and is never entered.
+  runtime's camera-track output (see **Motion camera tracks** below). Other slot calls: `0x00DA4FF0` (`+0` = 0; Raiden `0x00B953F0`,
+  `0x004BC6E0`), `0x00DA5000` (`0x00C7FAEC`). `+0x48` = the owner model, `+0x4C` = its bone (−1 = root): with an owner the direct
+  mode moves eye / target / up into the world by that bone's matrix (`0x00DBDFF0`).
+* **Motion camera tracks** (2026-10-13; `crate::motion_cam`):
+  * Control `cModel +0x338` (`this` of `0x00E3A2C0`; the model update `0x00E3F050`
+    passes the motion player `+0x98`): `+0x338` the owner (`0x00E3F940`), `+0x33C`
+    bit 0 on / bit 1 held / bit 2 own pose (`0x009317C0` → `0x00DA4FE0`), `+0x340`
+    the mode: 1 keeps the bits until a sample fails, **0 clears them after every
+    update**. Switched on by `0x00E22F10(0)` (`+0x33C` = 1, or 3 with a non-zero arg)
+    after the debug check `0x00E26E90`; mode 1 only from the event loader `0x00E7EBE0`
+    (Move command `Flag` bit 5, with `0x00DB3E80(0, 0)`) and the object set-up
+    `0x00935E60` (record flag `0x20`; `0x10` → 4). Raiden's states call it on his model
+    (`0x00A92F90`) **every frame**: `ZangekiOnParts` `0x00BFFF20` phases 1, 4, 8, 9
+    (`+0x34` stays 1 after the first frame), the jump Zandatsu `0x00BEF4C0` phases 1
+    (`8580`) and 3 (`8582`), the short Zandatsu `0x00BF0530` (top of every frame),
+    event `0x24` `0x00BFDBD0` (target and state `+0x30` ≠ 0; **not wired**, `+0x30` not
+    identified); `0x00B7D760` (vtable data) clears `+0x340` / `+0x33C`. About 150 other
+    sites (`0x00404B90`..`0x00C83F10`) are other objects'.
+  * Data (`0x00E30A10`): mot header flags bit 1; camera `i` = pseudo-bones
+    `0x7000 + 2i` (tracks 0..2 eye, 3..5 rotation → up = R·(0, 1, 0) with order 5,
+    14 roll, 15 fov, default −1) and `0x7001 + 2i` (0..2 target), model space; the roll
+    is wrapped and interpolated by its wrapped difference (`0x00E29AB0`); a mirrored
+    layer negates x (`0x00E239D0`, double `DAT_016C4358` = −1). The layer's camera
+    index (byte `+0x98`) is only ever 0 (`0x00E36F60`, `0x00E42CB0`), though files hold
+    cameras 0..4 (`90F8` animates camera 1). Layers with a camera and weight `+0x44` ≠ 0
+    are folded by a running weighted average (`0x00E342F0`; `0x00E34620` / `0x00E34A80`
+    the other layer lists, additive). The install: 1587 camera motions, 67 in
+    `pl0010` (part QTE `90F0`..`90FD`, jump Zandatsu `8580`..`8582`, `8550`..`8573`, ...).
+  * Output `0x009330F0` → `0x00DA4F60(eye, target, up, roll, fov, owner, −1)`; the
+    direct mode `0x00DCD850` (from `0x00DD1A30`, which skips the state and the end step
+    when it returns 1): first frame (`+0x570` = 0) the entry blend (`0x00DB3F20`), the
+    view `0x00DB8CB0` (state view = slot, `+0x37C` / `+0x380` = 0, fov `+0x94`), the
+    owner transform `0x00DBDFF0`, the entry step `0x00DC4FC0`, and when no override runs
+    (`+0x8C0` = −1, kind 0) a 16-frame one (half 8) for the way back, pitch `+0x360` =
+    10°. The frame the slot is empty `0x00DD1A30` resets the ups, re-enters the state
+    (`+0x6E4 +0x68` = 1) and `+0x570` = 0.
+  * Ported: `motion_cam::{CamTrack, MotionCam, blend_layers, CamSample::to_world}`,
+    `MotionLib::camera`, the states' calls (`controller/tick.rs` Zandatsu,
+    `boss` part QTE steps 0..2 / 4 / 6), `PlayerStatus::motion_cam` and the direct mode
+    in `FollowCam::apply_blends` (the camera's own fov for fov < 0). Not ported: the up
+    vector and roll (the port's camera has no up), the layer blend over cross-fades (the
+    current track only), the pitch `+0x360` = 10° on return, event `0x24`'s call. The
+    boss tick may run after Raiden's, so its calls can reach the camera one tick late.
+* **Timed override** `0x00DC1270(t, kind)` / step `0x00DC1410` (2026-10-13;
+  `camera_state::OverrideTimer::{request, step, arm_after_direct}`): the step runs
+  from `Camera::StateNormal`'s update `0x00DC7BC0` (skipped for state kinds 5, 12..14).
+  Kind 0: t = 0 → cut (`+0x37C` / `+0x380` = 0, start copied), t = −1; while half > 0:
+  half −= dt and `0x00DA8810(t)` every frame; then (t ≤ −1 idle) t −= dt: above the end
+  frames `+0x770` (`DAT_01BEA940`; 2.5 at the resets `DAT_0163D2A0`) `0x00DA8810(t)`,
+  half = t / 2 (t = 0 → snap `0x00DC0FF0`), else the end: t = −1 and
+  `0x00DA8810(+0x770)`. The player moving (`0x00DB5440` && `0x00DB56A0`: subject and
+  `0x00B95E30`) zeroes the half. Kind 1: blend (t − half) / 2 with half += dt until
+  t < half, then a cut and kind 0; kinds 2 / 3 (never asked) blend over t once and end
+  the same way. `ZangekiOnParts` asks: phase 6 60, phase 9 15, phase 8 0 with `+0x770`
+  = 0 (every frame), phase 0xC 25 / 5 with `+0x770` the same (`CamRequest::timed` /
+  `timed_end`). Not ported: the snap behind on t = 0 (`0x00DC0FF0`; the follow
+  camera's angles are not mapped onto `camera_state::snap_behind`).
 * **Sway** (`0x00DBE1B0`, object `cCameraGame +0x530` = `0x01BEA700`): switched only
   by the trigger act `cActCamFlag` (0x56, vtable `0x016AF9A0`, exec `0x00C7FA10`):
   name "HANDSHAKE" with value ≠ 0 starts it (`0x00DA5780`: `+0` = 1, amplitude

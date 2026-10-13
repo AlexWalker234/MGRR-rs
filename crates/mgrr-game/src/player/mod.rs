@@ -318,6 +318,9 @@ pub struct PlayerStatus {
     /// The camera's state / direct-view blends asked by Raiden's code
     /// (`0x00DA8810` / `0x00DB3E80`, `crate::camera_blend`).
     pub camera_req: crate::camera_blend::CamRequest,
+    /// The motion's camera track this tick (`crate::motion_cam`; eye,
+    /// target, fov < 0 = keep the camera's): the camera's direct view.
+    pub motion_cam: Option<crate::camera_blend::View>,
     /// Where his hips face (`yaw` + the hips bone's own turn): motions like
     /// the Zandatsu turn the body without root rotation.
     pub body_yaw: f32,
@@ -346,6 +349,7 @@ impl Default for PlayerStatus {
             zan_disp: false,
             camera_reset: false,
             camera_req: Default::default(),
+            motion_cam: None,
             body_yaw: 0.0,
         }
     }
@@ -478,6 +482,17 @@ pub fn player_tick(
         fx.ar_mode = ar.on;
     }
     let (energy, cells) = c.energy.hud();
+    // The model update's camera step (`0x00E3F050` → `0x00E3A2C0`, after
+    // the motion step): the current motion's camera when a state switched
+    // it on, in the world by Raiden's root (`0x00DBDFF0`).
+    let cam_root = Mat4::from_rotation_translation(c.body_rotation(), c.body.pos);
+    let cam_at = c.player.cur.as_ref().map(|t| (t.name.clone(), t.frame, t.mirror));
+    let sample = if c.motion_cam.bits & 1 != 0 {
+        cam_at.and_then(|(name, frame, mirror)| c.lib.camera(&name).map(|t| t.sample(frame, mirror)))
+    } else {
+        None
+    };
+    let motion_cam = c.motion_cam.update(|| sample).map(|s| s.to_world(cam_root, -1.0));
     *status = PlayerStatus {
         active: true,
         life: c.life,
@@ -499,6 +514,7 @@ pub fn player_tick(
         zan_disp: c.slow.zan_disp,
         camera_reset: out.camera_reset,
         camera_req: std::mem::take(&mut c.cam_req),
+        motion_cam,
         body_yaw: c.yaw + a.bone_world(0x000).map_or(0.0, |m| {
             let z = m.z_axis;
             z.x.atan2(z.z)

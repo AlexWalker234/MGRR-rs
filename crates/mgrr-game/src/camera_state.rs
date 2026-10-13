@@ -103,7 +103,110 @@ impl OverrideTimer {
             RequestOutcome::Stored
         }
     }
+
+    /// Kind 0's reset (time −1, half −0.5 then 0); kind 1 keeps running
+    /// (only the engine's warning).
+    fn finish(&mut self) {
+        if self.kind != 1 {
+            self.kind = 0;
+            self.time = -1.0;
+        }
+        self.half = 0.0;
+    }
+
+    /// Original: 0x00DC1410 (from `Camera::StateNormal`'s update
+    /// `0x00DC7BC0`; skipped while the state object's kind is 5 or 12..14):
+    /// one frame of `dt` of the timed override. `moving` is
+    /// `0x00DB5440 && 0x00DB56A0` (the camera has its subject and the
+    /// player moves, `0x00B95E30`): it drops the hold. `end` is the end
+    /// frames `+0x770` (2.5 at the resets). Returns the state blend to
+    /// start this frame (`0x00DA8810(frames)` from the current view).
+    ///
+    /// Kind 0: time 0 cuts the state blend (`+0x37C` / `+0x380` = 0, the
+    /// start copied) and ends. Otherwise, while the half time is above 0 it
+    /// counts down and the blend restarts every frame over the whole time
+    /// (the view keeps easing toward the state's); then the time counts
+    /// down: above `end` the blend restarts over it and the half is set to
+    /// half of it again (a time of 0 there snaps behind, `0x00DC0FF0`; not
+    /// reached from above), at or below `end` the override ends with a
+    /// blend over `end`. Time ≤ −1 is idle. Kind 1 (RAY's scripts
+    /// `0x00D50DC0` / `0x00D50E90` / `0x00D554D0`) counts the half up to the
+    /// time, blending over (time − half) / 2 each frame, then ends with a
+    /// cut. Kinds 2 / 3 (no call passes them) blend over the time on their
+    /// first frame only, count up the same way and end with a cut.
+    pub fn step(&mut self, dt: f32, moving: bool, end: f32) -> Option<f32> {
+        let t = self.time;
+        if t == 0.0 {
+            self.finish();
+            return Some(0.0);
+        }
+        match self.kind {
+            1 => {
+                if self.time < self.half {
+                    // Kind 1's end: time −1, kind 0, a cut; the half is
+                    // zeroed and then counts this frame (`0x00DC14FA`).
+                    self.kind = 0;
+                    self.time = -1.0;
+                    self.half = dt;
+                    return Some(0.0);
+                }
+                let f = (self.time - self.half) * 0.5;
+                self.half += dt;
+                Some(f)
+            }
+            2 | 3 => {
+                if self.time < self.half {
+                    self.kind = 0;
+                    self.time = -1.0;
+                    self.half = 0.0;
+                    return Some(0.0);
+                }
+                let first = self.half == 0.0;
+                self.half += dt;
+                first.then_some(self.time)
+            }
+            _ => {
+                if moving {
+                    self.half = 0.0;
+                }
+                if self.half > 0.0 {
+                    self.half -= dt;
+                    return Some(t);
+                }
+                if t <= -1.0 {
+                    return None;
+                }
+                let t = t - dt;
+                if t > end {
+                    self.kind = 0;
+                    self.time = t;
+                    self.half = 0.5 * t;
+                    // `t == 0` here would also snap behind (`0x00DC0FF0`).
+                    Some(t)
+                } else {
+                    self.finish();
+                    Some(end)
+                }
+            }
+        }
+    }
+
+    /// Original: 0x00DCD850 (its end): each frame of the direct view arms a
+    /// 16-frame override (half 8) when none runs (time −1, kind 0), so the
+    /// camera eases back from the direct view.
+    pub fn arm_after_direct(&mut self) {
+        if self.time == -1.0 && self.kind != 1 {
+            self.kind = 0;
+            self.time = DIRECT_RETURN;
+            self.half = DIRECT_RETURN * 0.5;
+        }
+    }
 }
+
+/// `0x00DCD850`'s return override (frames).
+pub const DIRECT_RETURN: f32 = 16.0;
+/// The end frames `+0x770` at the resets (`DAT_0163D2A0`).
+pub const OVERRIDE_END_DEFAULT: f32 = 2.5;
 
 /// The result of placing the camera behind its subject.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -267,5 +370,56 @@ mod tests {
         assert_eq!(mode_step(4), Some(ModeStep::InputThenMode4));
         assert!(mode_is_5(0x370, 0) && mode_is_5(0, 5) && !mode_is_5(0, 4));
         assert!(mode_active(2) && !mode_active(0));
+    }
+
+    #[test]
+    fn timed_override_holds_then_ends() {
+        // `ZangekiOnParts` phase 0xC: 25 with the end frames 25.
+        let mut t = OverrideTimer { time: -1.0, ..Default::default() };
+        assert_eq!(t.step(1.0, false, 25.0), None);
+        t.request(25.0, 0);
+        // 12.5 frames of hold (half 12.5 → ≤ 0), each a blend over 25.
+        let mut holds = 0;
+        while t.half > 0.0 {
+            assert_eq!(t.step(1.0, false, 25.0), Some(25.0));
+            holds += 1;
+        }
+        assert_eq!(holds, 13);
+        // Then 24 ≤ 25: the end, a blend over the end frames.
+        assert_eq!(t.step(1.0, false, 25.0), Some(25.0));
+        assert_eq!((t.time, t.kind, t.half), (-1.0, 0, 0.0));
+        assert_eq!(t.step(1.0, false, 25.0), None);
+        // Above the end frames the time steps down and the half restarts.
+        t.request(10.0, 0);
+        t.half = 0.0;
+        assert_eq!(t.step(1.0, false, 2.5), Some(9.0));
+        assert_eq!((t.time, t.half), (9.0, 4.5));
+        // Moving drops the hold.
+        assert_eq!(t.step(1.0, true, 2.5), Some(8.0));
+        // Time 0: a cut, then idle.
+        t.request(0.0, 0);
+        assert_eq!(t.step(1.0, false, 2.5), Some(0.0));
+        assert_eq!(t.time, -1.0);
+        // The direct view arms the 16-frame return only when idle.
+        t.arm_after_direct();
+        assert_eq!((t.time, t.half), (DIRECT_RETURN, 8.0));
+        t.time = 5.0;
+        t.arm_after_direct();
+        assert_eq!(t.time, 5.0);
+    }
+
+    #[test]
+    fn timed_override_kind1() {
+        let mut t = OverrideTimer { time: -1.0, ..Default::default() };
+        t.request(4.0, 1);
+        assert_eq!(t.step(1.0, false, 2.5), Some(2.0));
+        assert_eq!(t.step(1.0, false, 2.5), Some(1.5));
+        // Kind 0 requests only warn while kind 1 runs.
+        assert_eq!(t.request(30.0, 0), RequestOutcome::Warned);
+        for _ in 0..3 {
+            t.step(1.0, false, 2.5);
+        }
+        assert_eq!(t.step(1.0, false, 2.5), Some(0.0));
+        assert_eq!((t.time, t.kind, t.half), (-1.0, 0, 1.0));
     }
 }

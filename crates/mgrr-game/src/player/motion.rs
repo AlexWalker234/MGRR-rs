@@ -389,6 +389,8 @@ pub struct MotionLib {
     extra: HashMap<String, Vec<u8>>,
     motions: HashMap<String, Option<Arc<Motion>>>,
     seqs: HashMap<String, Arc<SeqData>>,
+    /// Camera 0 of each motion that has one (`crate::motion_cam`).
+    cams: HashMap<String, Option<Arc<crate::motion_cam::CamTrack>>>,
 }
 
 impl MotionLib {
@@ -422,7 +424,7 @@ impl MotionLib {
             None => Constants::default(),
         };
         info!("{prefix}: animation map {} units, {} members", map.units.len(), members.len());
-        Ok(MotionLib { skeleton, map, constants, bytes: Arc::new(dat_bytes), members, extra: HashMap::new(), motions: HashMap::new(), seqs: HashMap::new() })
+        Ok(MotionLib { skeleton, map, constants, bytes: Arc::new(dat_bytes), members, extra: HashMap::new(), motions: HashMap::new(), seqs: HashMap::new(), cams: HashMap::new() })
     }
 
     /// Adds the members of another DAT (an enemy's extra motion pack, e.g.
@@ -464,6 +466,21 @@ impl MotionLib {
         }
         self.motions.insert(name.to_string(), m.clone());
         m
+    }
+
+    /// Camera 0 of motion `name` (`0x00E30A10`), cached; `None` when the
+    /// motion has no camera.
+    pub fn camera(&mut self, name: &str) -> Option<Arc<crate::motion_cam::CamTrack>> {
+        if let Some(c) = self.cams.get(name) {
+            return c.clone();
+        }
+        let c = self
+            .member(&format!("{name}.mot"))
+            .and_then(|b| Mot::parse(b).ok())
+            .and_then(|m| crate::motion_cam::CamTrack::from_mot(&m, 0))
+            .map(Arc::new);
+        self.cams.insert(name.to_string(), c.clone());
+        c
     }
 
     pub fn seq(&mut self, name: &str) -> Arc<SeqData> {

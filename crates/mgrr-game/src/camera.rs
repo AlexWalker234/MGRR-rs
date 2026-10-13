@@ -307,6 +307,7 @@ pub(crate) fn scripted_camera(
             // input `0x00DB9880(1)`, then `0x00DC1AB0` instead of the states.
             let feed = battle.as_ref().map(|b| b.tower.cam).filter(|c| c.mode == crate::tower_cam::MODE_TOWER);
             let mut view_up = Vec3::Y;
+            let mut normal = false;
             let view = if let Some(feed) = feed {
                 if !tower.active {
                     crate::tower_cam::request(f, &mut tower);
@@ -328,14 +329,19 @@ pub(crate) fn scripted_camera(
                 let locked = f.tick_lock(player, target, &pad, world.as_deref());
                 if locked.is_none() {
                     f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());
+                    normal = true;
                 }
                 let aim = status.blade.map(|_| crate::player::blade::aim_view(status.position, status.yaw));
                 locked.unwrap_or_else(|| f.aim_view(aim))
             };
-            let view = f.zandatsu_view((status.state == "Zandatsu").then_some((status.position, status.yaw)), view);
+            // The *inferred* Zandatsu close-up only where no motion camera
+            // track plays (the exe's Zandatsu states use the motion's).
+            let zan = status.state == "Zandatsu" && status.motion_cam.is_none();
+            let view = f.zandatsu_view(zan.then_some((status.position, status.yaw)), view);
             let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
-            // `0x00DD03E0`: the state blend (`0x00DA8810`) last.
-            let view = f.apply_blends(status.camera_req, view);
+            // The direct view (the motion camera track) or the state's with
+            // the timed override and the state blend (`0x00DA8810`) last.
+            let view = f.apply_blends(status.camera_req, view, status.motion_cam, normal);
             // In-engine cutscenes (`crate::cutscene`) override everything.
             let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
             let up = cutscene.as_ref().map_or(view_up, |c| c.up(eye, target));
