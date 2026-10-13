@@ -226,7 +226,13 @@ impl Controller {
         }
         // An event QTE (kind `+0x40C8` = 8, child 0x34, not `ZangekiChance`)
         // is ended by its event (`end_event_blade`), not by letting go of LT.
-        if !pad.held(action::BLADE_MODE) && !cutting && b.event.is_none() {
+        // The leave check `0x00B89F80` (input 0x45, `0x00B95270`) ends in
+        // `!0x00B7A500` (`blade_wanted`). Not ported, none reachable in R-00's
+        // free play: its forced leaves (global `0x01BEA090` bit 0x8000,
+        // `+0x3BCC`, the `+0x7D0` context's flag), its holds (kind `+0x40C8`
+        // = 4, global bit 0x20000000, `0x00606DE0` without `0x00B83E50`) and
+        // the `+0x3860` leave.
+        if !self.blade_wanted && !cutting && b.event.is_none() {
             self.exit_blade(pad, cam_yaw, out);
             return;
         }
@@ -447,6 +453,8 @@ impl Controller {
                 if light || strong {
                     ask(50, Req::CutHeld(b.held_line()));
                 }
+                // The state's tail: the guide plane for this frame.
+                b.guide_plane = Some((blade::move_plane(root, b.pitch, b.angle), blade::PLANE_LIFE));
             }
             Phase::Slash { kind, .. } => {
                 // `0x00BE6000` (Yoko) / `0x00BE5640` (Tate) / `0x00BE18E0` (Cut).

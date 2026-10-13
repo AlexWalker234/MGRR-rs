@@ -418,6 +418,13 @@ with `0x2000` (deflected). Port: `player::controller::cut_deflect`; the rifle ro
   flag `DAT_01DC08BC` (set by `0x0085C270` with the prompt) unless the next state is
   Datsu 0x32 / 0x33; its one reader is the UI (`0x00D2DD30`, not traced). The port's 奪
   display follows the Zandatsu act (`ui::combat`).
+* `0x00BE4030` (`ZangekiMove`'s tail): writes the guide plane `DAT_01D618E0` (Raiden's
+  rotation × aim pitch × roll angle + 90°, raised by the plane height) with life
+  `DAT_01D61920` = 10 (`blade::move_plane`). The cut-object handler `0x008C3C70` cuts
+  from it while the life is above 0, else from the camera.
+* `0x00B89F80` (leave check, input 0x45): forced leaves and holds that R-00's free play
+  never reaches, then `!0x00B7A500` (Blade Mode no longer wanted); the port leaves on
+  `blade_wanted` going false.
 * `0x00BBC960` (the Datsu states' exits `0x00BCD390` / `0x00BCD870`): Raiden's rotation
   set to (0, yaw, 0) (`Controller::level_rotation` at the Zandatsu's end).
 * `Zangeki_playSlashMotion` `0x00BD3AF0` (ported, `blade::slash_motion`): the line's

@@ -474,6 +474,9 @@ pub struct Blade {
     pub move_frame: f32,
     pub move_latch: Option<f32>,
     pub move_delta: Vec3,
+    /// `DAT_01D618E0` / `DAT_01D61920`: the guide plane `ZangekiMove`
+    /// published ([`move_plane`]) and its remaining life.
+    pub guide_plane: Option<(Mat4, f32)>,
     /// The context's forbid request `+0x56C` (cleared at Zangeki enter,
     /// `0x00BF1210`; set by `ZangekiOnParts` at its end, `0x00BFFF20`).
     pub forbid: bool,
@@ -591,6 +594,7 @@ impl Blade {
             move_frame: 0.0,
             move_latch: None,
             move_delta: Vec3::ZERO,
+            guide_plane: None,
             forbid: false,
             event: None,
             on_parts: false,
@@ -1189,6 +1193,29 @@ pub fn plane_frame(pos: Vec3, yaw: f32, p0: Vec2, p1: Vec2, pitch: f32) -> Mat4 
     let rot = raiden * Quat::from_rotation_x(pitch) * Quat::from_rotation_z(roll + std::f32::consts::PI);
     Mat4::from_rotation_translation(rot, origin)
 }
+
+/// Original: 0x00BE4030 (`ZangekiMove`'s plane, the tail of the state)
+///
+/// The guide plane `ZangekiMove` publishes every frame in `DAT_01D618E0`
+/// with a 10-frame life in `DAT_01D61920` (`PLANE_LIFE`): Raiden's root
+/// frame (`0x00A12210(-1)`, decomposed into Euler angles and rebuilt), turned
+/// about X by the aim pitch `+0x374` and about Z by `wrap((angle + 90°))`
+/// (`+0x3F8`, `0x00DDBA30`), its origin 1.35 m (`PLANE_HEIGHT`) up his up
+/// axis. The same frame `Et0006`'s refresh builds (`0x00BBB050`).
+pub fn move_plane(root: Mat4, aim_pitch: f32, angle_deg: f32) -> Mat4 {
+    let (_, rot, pos) = root.to_scale_rotation_translation();
+    let up = rot * Vec3::Y;
+    let roll = crate::boss::lookat::wrap((angle_deg + 90.0).to_radians());
+    let r = rot * Quat::from_rotation_x(aim_pitch) * Quat::from_rotation_z(roll);
+    Mat4::from_rotation_translation(r, pos + up * PLANE_HEIGHT)
+}
+
+/// `DAT_01D61920`: the frames a published guide plane stays valid (`0x00BE4030`
+/// and the other writers set 10, `DAT_0163B618`).
+/// `DAT_01D61920`. Readers: the cut-object handler `0x008C3C70` takes its
+/// cut origin from the plane while this is above 0, else from the camera
+/// (`0x00A12210(0)`); `0x00C450D0` reads the plane's normal.
+pub const PLANE_LIFE: f32 = 10.0;
 
 /// Original: 0x00BB9F50 (the slash set-up, its `DAT_01D618B4` / `B8` part)
 ///
