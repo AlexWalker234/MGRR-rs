@@ -895,7 +895,7 @@
 0x005ED850	translated	items (enemy drops)
 0x005ED9F0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005EDC60	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EDD30	partial	Blade Mode cutter / debris: Pl001c startup
+0x005EDD30	ported	Blade Mode cutter / debris: Pl001c startup
 0x005EE210	documented	Blade engine: Cutter Pl001c and the blade object
 0x005EE240	documented	Blade engine: Cutter Pl001c and the blade object
 0x005EE270	documented	Blade engine: Cutter Pl001c and the blade object
@@ -904,10 +904,10 @@
 0x005EE300	documented	Blade engine: Cutter Pl001c and the blade object
 0x005EE330	translated	Blade Mode cutter / debris: blade: arm the cutter
 0x005EE3D0	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EE4D0	partial	Blade Mode cutter / debris: Pl001c action 1
+0x005EE4D0	ported	Blade Mode cutter / debris: Pl001c action 1
 0x005EFA10	documented	Blade engine: Cutter Pl001c and the blade object
-0x005EFB40	partial	Blade Mode cutter / debris: Pl001c update
-0x005EFBF0	partial	Blade Mode cutter / debris: Pl001c attack volumes
+0x005EFB40	ported	Blade Mode cutter / debris: Pl001c update
+0x005EFBF0	ported	Blade Mode cutter / debris: Pl001c attack volumes
 0x005F1330	documented	Blade engine: Object base
 0x005F4370	documented	Blade engine: Object base
 0x005F4730	documented	Blade engine: Object base

@@ -761,11 +761,14 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x00BB9F50` | slash cut set-up | partial | the plane matrix (`player::blade::plane_frame`); `DAT_01D618B4` / `DAT_01D618B8` = the clipped line's middle x / y × 1/900 (`DAT_01649564`), written every call (`player::blade::setup_offset`, kept on `Et0006::slash_offset`; read by `0x00BBB050` after a stroke); the rest of the `DAT_01D61850`.. block (on flag, the plane matrix copy `+0x10`, `+0x18C` → `..A0`, mode `..A8`) not |
 | `0x00B93000` | cut request to the blade | translated | `0x005EE330` on Raiden's blade |
 | `0x005EE330` | blade: arm the cutter | translated | matrix `+0x880` turned 90° about the normal, mode, `+0x984` (`CutCommand::cutter`) |
-| `0x005EDD30` | `Pl001c` startup | partial | state; the angle table `+0x8F0`.. not used |
-| `0x005EFB40` | `Pl001c` update | partial | actions 0..9; only action 1 (`0000`) as the request |
-| `0x005EE4D0` | `Pl001c` action 1 | partial | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter_boxes`) |
-| `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, reach `+0x980`, 30°, mode, force); the request sits on the attack collisions built by `0x00A9F960` (`+0x7A4`, shape byte 0/1/2/4 → `0x00D7DF90` / `0x00D7DEA0` / `0x00D7DF40` / `0x00D7DEF0`), the overlap with bodies is the collision world's (`0x00D7xxxx`) and is not ported: every box in reach |
+| `0x005EDD30` | `Pl001c` startup | ported | flag `+0x4C0 \|= 0x10`, `+0x640 = 1`; matrix `+0x880` identity, `+0x8C0..+0x8CC` 0, action 0; table `+0x8F0..+0x964` from globals / 1.0 (read only by actions 2..9, not reached in R-00); `+0x97C = 1`, `+0x984 = 0`, `+0x8DC = 0`, reach `+0x980 = DAT_0164544c` |
+| `0x005EFB40` | `Pl001c` update | ported | `0x00A8B7F0`, switch on action `+0x618` (0..9), vtable `+0x64`. R-00 reaches 0 and 1 only: the arm calls (`0x005EE330`) come from Raiden (`0x00BB9F50` → `0x00B93000`); the other callers (`0x008698C0` via `0x00874F80`, `0x008AABC0` via `0x008B6240`) and actions 2..9 are outside R-00's reachable set |
+| `0x005EE4D0` | `Pl001c` action 1 | ported | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter_boxes`) |
+| `0x005EFBF0` | `Pl001c` attack volumes | ported | shape 3 hits → the cut request (`+0x94`, matrix, reach `+0x980`, 30°, mode, force); the request sits on the attack collisions built by `0x00A9F960` (`+0x7A4`, shape byte 0/1/2/4 → `0x00D7DF90` / `0x00D7DEA0` / `0x00D7DF40` / `0x00D7DEF0`), the overlap with bodies is the collision world's (`0x00D7xxxx`) and is not ported: every box in reach |
 | `0x005EFA10` | `Pl001c` hit callback | documented | signals 0x13 / 0x14 (first hit, datsu target) |
+| `0x005EDB20` | `Pl001c` action 0 | documented | while substate `+0x61C` = 0: matrix `+0x880` identity, `+0x8C0..+0x8CC` 0, substate 1 (idle) |
+| `0x005EEA90` / `0x005EECC0` / `0x005EEFB0` / `0x005EF290` | `Pl001c` actions 2..5 | not in R-00 | substate 0 counts `+0x8DC` down by `DAT_0163b5e0`; substate 1 takes Euler angles of `+0x880`, places via vtable `+0x7C`, plays motion 5 / 4 / 7 / 8 (`0x00AA4080`, blend `DAT_0163b73c`); substate 2 ends on motion end or `+0x8D0` and returns to action 0 |
+| `0x005EE7B0` / `0x005EDF80` / `0x005EF570` / `0x005EE0F0` | `Pl001c` actions 6..9 | not in R-00 | 6 same pattern as 2..5; 7 copies the owner's camera matrix (`0x00C13920`) into `+0x10` and offsets it by `DAT_0163d824`; 8 / 9 not read |
 | `0x00A1CD90` | `ModelCutCtrl` job stages | partial | the staged pipeline; `mgrr-cut` slices at once |
 | `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
 | `0x00978340` | `MeshCut_cutModel` | replaced | `mgrr_cut::slice` |
