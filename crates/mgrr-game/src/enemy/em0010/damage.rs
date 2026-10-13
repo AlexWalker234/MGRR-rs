@@ -12,7 +12,8 @@ impl Soldier {
             self.die_fx = true;
             self.vanish = Some(240.0 + self.rng.float(0.0, 120.0));
         }
-        self.request(action::DEATH);
+        // `0x00B3B5C0` / `0x00B4DDD0`: legless (`+0x1744` = 1) → `0x60008`.
+        self.request(if self.limb.mode == 1 { action::LEGLESS_DEATH } else { action::DEATH });
     }
 
     /// Damage: `Em0010_onHit` (`0x00B4DDD0`, the parts R-00 needs): hit
@@ -38,7 +39,12 @@ impl Soldier {
             self.kill();
             return;
         }
-        if self.legless() {
+        if self.limb.mode == 1 {
+            // `0x00B4DDD0`: a light hit in the legless mode is `0x60007`
+            // (its heavier reactions `0x6000B..` are not ported).
+            if !launch && !heavy {
+                self.request(action::LEGLESS_HIT);
+            }
             return;
         }
         if launch {
@@ -181,8 +187,12 @@ impl Soldier {
         if hit.level > 4 {
             self.stagger -= i32::from(hit.level);
         }
-        if self.legless() {
-            // The legless reactions (`0x6000x`) are not ported.
+        if self.limb.mode == 1 {
+            // Legless: the light hit is `0x60007` (`0x00B4DDD0`); the
+            // knock-backs `0x6000B` / `0x6000C`.. are not ported.
+            if !self.flag(0x10) && light {
+                self.request(action::LEGLESS_HIT);
+            }
             return HitOutcome::Hit;
         }
         if !self.flag(0x10) && light {

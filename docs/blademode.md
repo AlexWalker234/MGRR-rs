@@ -206,6 +206,23 @@ The player owns one slow (`Pl0000 + 0x341C..0x3458`, `blade/slow.rs`):
   timer out the rates snap back to 1 (ease 0.1).
 * `Pl0000_endSlow` `0x00B7AA80` stops it at once (Blade Mode exit).
 
+**How the groups reach objects** *(exe, traced 2026-10-12)*: `TimeManager` (`DAT_01DD9160`)
+refreshes its four channels each frame (`0x00E087F0`): channel `n`'s result is
+`scale[n]` × the previous channel's running product × a spare factor, so the products are
+cumulative: channel 0 = world rate `w`, channel 1 = `w · (p/w)` = the player's `p`, channel 2 =
+`p · (w/p)` = `w` again, channel 3 (the default and the global speed) = `w`. Every speed
+object (`0x00E03BD0`) = its factors × its channel's result, and each model / effect owner
+holds one through a time group id (`0x00A4B150` binds the global handles: `DAT_01BE939C` and
+`DAT_01BE9458` channel 0, `DAT_01BE9448` channel 1, `DAT_01BE944C` channel 2,
+`DAT_01BE9450` / `DAT_01BE9454` channel 3; enemies and `BehaviorEmBase` use 2, bullets and
+`BehaviorAppBase` 3, Raiden 1). So the world rate for everything but Raiden and `p` for his own
+objects — what `TimeScale { world, player }` carries. Readers of the channel-0 result
+(`0x00E03A90(0)`, ~45 callers: item drops, timers `0x005E2FE0` / `0x0085A0C0`, draw
+updates) all take `w`. **Not carried over yet**: the camera's smoothing reads the default
+handle's speed through a power (`0x00DAAEB0`, `0x00DC52A0`, `0x00FDC1F0` with the double 0.1
+at `0x0163E130`; angular pitch / yaw velocity easing) — the port's `follow_cam` ignores the
+slow; those two camera states are not translated.
+
 Blade Mode's use of it:
 
 1. **Entry** (`0x00BF1210`) picks the mode from the running slow and
@@ -518,6 +535,33 @@ their capsule bounds as one box (`crate::combat`). The radius is the command's `
 * Port only *(inferred)*: a tall object (height > 1.5 Ã— width) keeps the half holding
   its base fixed (a palm stump stays, the crown falls); pieces under 8 cm are not cut
   again; fading pieces are not cut.
+
+### Cut or blow *(exe, traced 2026-10-12; `blade::cut_gate`)*
+
+The cutter's record is Raiden's attack record for its `AttackTrack` No 0x34 (`Pl001c`
+vtable +0x130 `0x005EE420` forwards to `0x00BE6E90`) plus the cut request. The victim's
+intake offers it to its cut entry; a refused request is an ordinary blow with that
+record (the same damage handler as sword hits).
+
+* **Soldiers** (`0x00B35B80`): sever when Raiden is in Blade Mode with a slow mode
+  (context `+0x528`: normal with energy, strong in Ripper Mode or during a running slow
+  such as the perfect parry's 45 frames, chance) or the record has `+0x8C` 0x600 /
+  `+0x90` 0x40000 / 0x20000, and the plane reaches the body. The soldier's cut control
+  is never freely cuttable (`+0x370 +0xC` = 1 from the init `0x00B53390`) and its forced
+  fallback (`+0x810`) is never set. In R-00 (prologue: energy state 0, no Ripper Mode,
+  the cutter's No 0x34 carries none of the flags) a Blade Mode cut severs a soldier only
+  when Blade Mode was entered during a running slow, i.e. after a perfect parry;
+  otherwise it is a blow (`0x00B53330` â†’ `Em0010_onHit`). Once severed, the cut kind
+  decides death or limb loss (`em0010::cuts`).
+* **Gekko** (`0x00B6C7B0`): sever only with a piece of armour off (`+0xE6C` 0x380000)
+  and a running slow (`0x00A8E520`: `+0x341C` > 0) or the sever flags; else a blow
+  (`0x00B6BE30`).
+* Flag writers (`0x00BE6E90`): `+0x8C` 0x200 on every record in Ripper Mode, 0x400 for
+  attack numbers 0x8E / 0xB2 / 0xB6 / 0xBA / 0xBE / 0xE6; `+0x90` 0x40000 / 0x20000 for
+  weapon mode 6 strong blows; 0x20000 with `DAT_01BEA010 % 4` = 3 in Blade Mode with a
+  slow. `0x0086BC60` (another builder) adds 0x40000 with item 9.
+* Port: the blow's hit part on the Gekko is the leg the plane crossed (*inferred*,
+  like `em0030::hit_part`); the cutter's sweep is still the reach proxy.
 
 ### The debris manager *(exe; `blade::debris`)*
 

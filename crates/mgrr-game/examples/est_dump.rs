@@ -15,6 +15,7 @@ fn main() -> anyhow::Result<()> {
         println!("EST {id}: {} records", e.records.len());
         for (i, r) in e.records.iter().enumerate() {
             println!("  {i}: kind {} life {} bone {} flags {:#x} model {:?} frames {}", r.part.kind, r.part.lifetime, r.part.bone, r.part.flags, r.model, r.frames);
+            println!("     blend {} shader {} variant {} rate {} flags2 {:#x} sub {}", r.texture.blend, r.texture.shader, r.texture.shimmer, r.texture.rate, r.part.flags2, r.part.sub_id);
         }
     }
     Ok(())

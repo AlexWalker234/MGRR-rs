@@ -7,7 +7,7 @@
 //! The `NEWTOWER` objects (`ba0015` `0xF0015`, the tilting `ba0018`
 //! `0xF0018`) are `newtower.rs`, driven by [`TowerFlow`]. Not built: Raiden's paired motion of action `0xF9`
 //! (`0x83` / `0x84`; its motion names were not found); RAY's effect 4 and
-//! stream 2 (`TowerCmd::EventCamera` / `StreamMode`, only recorded); the
+//! stream 2 (`TowerCmd::StreamMode`, only recorded); the
 //! script's event-flag writes (`DAT_01BEA094` etc.) and the wait for the
 //! third RAY body `0x2020B`. The camera: `btl_ray02_3_start` asks for
 //! `cCameraGame` mode 4 and `0xF9` starts its goals (`crate::tower_cam`,
@@ -70,7 +70,10 @@ pub struct TowerFlow {
     pub visible: bool,
     /// RAY started its effect 4 (`0x00E00FB0(id, 4)`: `em0200` EST 4, the
     /// laser's charge at bone 276; first read as an event camera) this many times.
-    pub camera_events: u32,
+    pub charge_starts: u32,
+    /// The charge effect requests not yet taken by the boss system (`true`
+    /// start, `false` stop) with the stop's fade.
+    pub charge_fx: Vec<(bool, f32)>,
     /// The camera's mode request and Raiden / the objects it reads
     /// (`crate::tower_cam`; the objects' bones from `newtower.rs`).
     pub cam: crate::tower_cam::Feed,
@@ -122,7 +125,11 @@ pub(super) fn step(b: &mut BossBattle, ctl: &mut Controller, ptf: &mut Transform
                 w.scrub = v;
                 w.scrub_new = Some(v);
             }
-            TowerCmd::EventCamera => w.camera_events += 1,
+            TowerCmd::ChargeStart => {
+                w.charge_starts += 1;
+                w.charge_fx.push((true, 0.0));
+            }
+            TowerCmd::ChargeStop(f) => w.charge_fx.push((false, f)),
             TowerCmd::StreamMode(m) => w.stream_mode = m,
         }
     }

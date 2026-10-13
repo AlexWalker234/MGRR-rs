@@ -14,6 +14,7 @@
 //! Cuts through enemies, the exposed spine and the Zandatsu are
 //! `crate::combat` / `crate::enemy::cut` (subsystem 13).
 
+pub mod cut_gate;
 pub mod debris;
 pub mod objects;
 pub mod physics;

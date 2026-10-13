@@ -44,10 +44,15 @@ impl Soldier {
         // The blade's thinks (`0x00B5F130` → `0x00B5D0A0`, by the action)
         // run before the action (they test step 0 = the action's first
         // frame).
-        if self.alive() && self.weapons[0] == 1 {
+        // The limbless modes have their own thinks (`limbless.rs`).
+        let limbless = self.limb.mode != 0;
+        if self.alive() && limbless {
+            self.think_limbless(input);
+        }
+        if self.alive() && !limbless && self.weapons[0] == 1 {
             self.think(input, &mut out);
         }
-        if self.alive() && self.gun().is_some() {
+        if self.alive() && !limbless && self.gun().is_some() {
             self.line_blocked = self.line_of_fire_blocked(input);
             self.think_gun(input, &mut out);
         }

@@ -47,7 +47,10 @@ use crate::player::controller::turn_toward;
 use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
 
+pub mod grab;
+pub mod requests;
 pub mod rules;
+pub mod wire;
 
 /// `CharacterControl_create(this, 4.0, 1.0, 20, ..)` in `0x00B722B0`.
 pub const CAPSULE: CapsuleShape = CapsuleShape { height: 4.0, radius: 1.0 };
@@ -61,6 +64,12 @@ pub mod action {
     pub const LAND: u32 = 0x10003;
     pub const LAND_RECOVER: u32 = 0x10004;
     pub const PARRIED: u32 = 0x30002;
+    /// `0x00B63370`: the held motion (frozen, then released).
+    pub const HELD: u32 = 0x30000;
+    /// `0x00B61230`: the zone reaction (`0x00B68090`).
+    pub const ZONE: u32 = 0x40007;
+    /// `0x00B6BC60`: the wire throw.
+    pub const WIRE_THROW: u32 = 0x5000A;
     /// The notice (`0x00B6ADF0`): `0x2B`, 90 frames, then the combat wait.
     pub const NOTICE: u32 = 0x20000;
     pub const WAIT: u32 = 0x40000;
@@ -225,6 +234,19 @@ pub struct Gekko {
     kick_chain: bool,
     /// `SetFlag` 0x80: this Gekko may not jump (`0x00B68060`).
     no_jump: bool,
+    /// `+0xE68` bit 0x100: the Gekko has been inside a zone sphere.
+    pub zone_seen: bool,
+    /// What the wire throw asks of the world (the wire is not an entity yet).
+    pub wire_events: Vec<WireEvent>,
+}
+
+/// The wire throw's calls on the world.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WireEvent {
+    /// `0x00B68250` at the Gekko's link, then its action 1 (hold).
+    Create,
+    /// `0x00B66A90(2)`.
+    Drop,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -298,6 +320,8 @@ impl Gekko {
             prev_frame: -1.0,
             kick_chain: false,
             no_jump: info.set_flag & 0x80 != 0,
+            zone_seen: false,
+            wire_events: Vec::new(),
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
@@ -341,6 +365,28 @@ impl Gekko {
         } else {
             self.request(action::IDLE, 0);
         }
+    }
+
+    /// Original: 0x00B68090 (Em0030: turn request)
+    /// The zone reaction: `inside` is the sphere test with
+    /// `requests::zone_margin(self.zone_seen)`; `blocked` is `+0x4E4`.
+    /// Returns whether an action was requested.
+    pub fn zone_request(&mut self, inside: bool, blocked: bool, bit16: bool) -> bool {
+        let (seen, req) = requests::zone_request(blocked, self.zone_seen, inside, self.action, bit16);
+        self.zone_seen = seen;
+        match req {
+            Some(r) => {
+                self.request(r.action, r.param);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Original: 0x00B66A90 / 0x00B68250 (the wire's drain): the wire calls
+    /// the throw queued since the last call.
+    pub fn take_wire_events(&mut self) -> Vec<WireEvent> {
+        std::mem::take(&mut self.wire_events)
     }
 
     /// The time rate: 0.01 during a hit stop.
@@ -751,6 +797,55 @@ impl Gekko {
                     self.set_wait();
                 }
                 if self.flag(0) {
+                    self.turn(0.03, 0.1 * DEG, 5.0 * DEG);
+                }
+            }
+            action::ZONE => {
+                // `0x00B61230`.
+                let s = requests::zone_step(self.step, self.finished(), self.zone_seen);
+                if let Some((id, blend)) = s.play {
+                    self.play(id, blend, 1.0);
+                }
+                if s.hit_stop.is_some() {
+                    // `+0x828` = 0x78; *inferred*: it is the same counter the
+                    // blow stop uses (`hit_stop`).
+                    self.hit_stop = 120.0;
+                }
+                self.step = s.next_step;
+                if s.set_wait {
+                    self.set_wait();
+                }
+            }
+            action::HELD => {
+                // `0x00B63370`.
+                let s = requests::hold_step(self.step, self.finished());
+                if let Some(r) = s.rate {
+                    self.speed = r;
+                }
+                if s.tick_timer {
+                    self.timer2 -= dt;
+                }
+                self.step = s.next_step;
+                if s.set_wait {
+                    self.set_wait();
+                    self.attack_cooldown = self.attack_interval * 60.0;
+                }
+            }
+            action::WIRE_THROW => {
+                // `0x00B6BC60`.
+                let s = requests::throw_step(self.step, self.finished());
+                if s.create_wire && self.face.is_some() {
+                    self.wire_events.push(WireEvent::Create);
+                }
+                if let Some(id) = s.play {
+                    self.play(id, 1.0 / 12.0, 1.0);
+                }
+                self.step = s.next_step;
+                if s.drop_and_wait {
+                    self.wire_events.push(WireEvent::Drop);
+                    self.set_wait();
+                }
+                if self.flag(0) && self.face.is_some() {
                     self.turn(0.03, 0.1 * DEG, 5.0 * DEG);
                 }
             }
