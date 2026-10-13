@@ -11,6 +11,7 @@ pub mod boss;
 pub mod combat;
 pub mod menus;
 pub mod pickup;
+pub mod radar;
 pub mod weakpoint;
 pub mod render;
 
@@ -169,6 +170,8 @@ pub struct UiState {
     pub weak: Option<weakpoint::WeakPointHud>,
     /// The pick-up markers over items on the ground (`hud0002`).
     pub pickup: Option<pickup::PickupHud>,
+    /// The radar with the ALERT / CAUTION counter (`hud0512` / `hud0544`).
+    pub radar: Option<radar::RadarHud>,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
     /// The screen fade of an in-engine event's Graphic command (RGBA,
@@ -229,6 +232,7 @@ impl UiState {
             boss: None,
             weak: None,
             pickup: None,
+            radar: None,
             event_black: 0.0,
             event_fade: [0.0; 4],
             radio: None,
@@ -387,6 +391,17 @@ impl UiState {
         } else {
             None
         };
+        self.radar = if cli.play_mode() {
+            match radar::RadarHud::new(&self.lib) {
+                Ok(w) => Some(w),
+                Err(e) => {
+                    warn!("radar: {e:#}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         self.radio = match mgrr_ui::radio::RadioWindow::new(&self.lib) {
             Ok(w) => Some(w),
             Err(e) => {
@@ -430,6 +445,7 @@ impl UiState {
         self.boss = None;
         self.weak = None;
         self.pickup = None;
+        self.radar = None;
         self.radio = None;
         self.damage = None;
         self.sounds.clear();
@@ -500,6 +516,9 @@ impl UiState {
             misses += w.draw(&self.lib, list);
         }
         if let Some(w) = &self.pickup {
+            misses += w.draw(&self.lib, list);
+        }
+        if let Some(w) = &self.radar {
             misses += w.draw(&self.lib, list);
         }
         if let Some(d) = &self.damage {
@@ -623,6 +642,7 @@ pub fn update_hud(
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
     (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
     pickup_marks: Option<Res<pickup::PickupMarks>>,
+    alert: Option<ResMut<crate::enemy::alert::AlertState>>,
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     input: Res<crate::input::PlayerInput>,
 ) {
@@ -654,6 +674,15 @@ pub fn update_hud(
         if let (Some(w), Some(marks)) = (ui.pickup.as_mut(), pickup_marks.as_ref()) {
             let eye = cams.iter().next().map_or(status.position, |g| g.translation());
             w.update(&ui.lib, 1.0 / GameClock::HZ, &marks.0, eye);
+        }
+        // The radar and its counter: the director's calls of this tick.
+        {
+            let calls = alert.map(|mut a| std::mem::take(&mut a.calls)).unwrap_or_default();
+            // Inferred gate (`0x00C2EAF0`): Raiden under control with the HUD up.
+            let shown = status.active && ui.hud.is_some() && ui.hud_alpha > 0.0 && ui.movie.is_none();
+            if let Some(r) = ui.radar.as_mut() {
+                r.update(&ui.lib, 1.0 / GameClock::HZ, shown, &calls, &mut ui.sounds);
+            }
         }
         if let (Some(c), true) = (ui.combat.as_mut(), status.active) {
             // Keep the last active device through idle QTE/cinematic frames.

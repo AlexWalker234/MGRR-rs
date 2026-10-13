@@ -11,13 +11,66 @@
 //! not ported). The parameters are loaded by `0x00C20290` from the battle
 //! parameter table, which only the DLC players (pl1400 / pl1500) call; no
 //! loader was found for Raiden, so [`Params::default`] is zero (*not
-//! verified*). With zero parameters the director flushes within a frame, so
-//! it is deliberately not wired into the live soldier loop.
+//! verified*). With zero parameters (rate = 1 / 0 + 0.01 = infinity) every
+//! countdown ends in its first frame. The director is wired into the soldier
+//! loop (`enemy_tick`) for the HUD only: its per-soldier [`Command`]s are not
+//! applied (their effect, `0x00A87EA0`, is not ported), so the soldiers keep
+//! their own caution timers; what it does drive is the ALERT / CAUTION
+//! counter ([`HudCall`], `crate::ui::alert`).
 
 /// Meter value a countdown starts from (`DAT_016A3AE8`).
 pub const METER_START: f32 = 99.99;
 /// Added to every countdown rate (`DAT_0163CCE0`).
 pub const RATE_BIAS: f32 = 0.01;
+
+/// The director and the calls waiting for the radar's counter (a resource;
+/// `enemy_tick` runs it, `crate::ui::update_hud` drains the calls).
+#[derive(bevy::prelude::Resource)]
+pub struct AlertState {
+    pub director: Director,
+    pub calls: Vec<HudCall>,
+    /// Each soldier's level last tick (the rises are the entries).
+    pub levels: std::collections::HashMap<bevy::prelude::Entity, u8>,
+}
+
+impl Default for AlertState {
+    fn default() -> Self {
+        Self { director: Director::new(Params::default()), calls: Vec::new(), levels: Default::default() }
+    }
+}
+
+impl AlertState {
+    /// One tick: the soldiers' level rises (`0x00A87430` / `0x00A87550`),
+    /// then the director's update (`0x00C49270`). `soldiers` is (entity, view).
+    pub fn tick(&mut self, soldiers: &[(bevy::prelude::Entity, SoldierView)], player: Option<[f32; 3]>) {
+        let mut notice = false;
+        let mut alert = false;
+        let mut now = std::collections::HashMap::new();
+        for (e, v) in soldiers {
+            let before = self.levels.get(e).copied().unwrap_or(1);
+            if v.level > before {
+                if v.level >= 4 {
+                    alert = true;
+                } else if v.level == 2 {
+                    notice = true;
+                }
+            }
+            now.insert(*e, v.level.max(1));
+        }
+        self.levels = now;
+        let views: Vec<SoldierView> = soldiers.iter().map(|s| s.1).collect();
+        if notice {
+            self.director.soldier_notice();
+        }
+        if alert {
+            self.director.soldier_alert();
+        }
+        let input = queries(&views, player, self.director.alerted(), 1.0 / 60.0, false);
+        // The commands (`A884F0` ..) are not applied to the soldiers.
+        let _ = self.director.update(&input);
+        self.calls.append(&mut self.director.hud);
+    }
+}
 
 /// The director's parameters (`+0x24..+0x60` of the object).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -51,6 +104,69 @@ pub enum Command {
     A88600,
 }
 
+/// What the director asks of the radar's counter (`DAT_01BEA190 + 0xA0`,
+/// `cRadarMap`, `crate::ui::alert`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum HudCall {
+    /// `0x00CBD9A0`: alert (modes 2 and 4, every frame).
+    Alert,
+    /// `0x00CBD9F0`: caution (mode 5, and the level-2 entry).
+    Caution,
+    /// `0x00CBDA10`: alert, then count down (mode 2 to 3).
+    Countdown,
+    /// `0x00CBD9C0(0)`: end.
+    End,
+    /// `0x00CBDAD0(rate, meter)`: seconds-based rate and meter (modes 1, 3).
+    Rate(f32, f32),
+}
+
+/// One soldier as the director's queries see it (`cEnemyCautionStateManager`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SoldierView {
+    /// `+0x3C`: caution level 1..4; 0 for a dead soldier (`0x00A85390`
+    /// clears it).
+    pub level: u8,
+    /// `+0x134` bit 25: the target is (still) in sight.
+    pub suspicious: bool,
+    pub pos: [f32; 3],
+}
+
+/// The director's soldier queries (`0x00C3C970`, `0x00C3CA80`, `0x00C3CC30`,
+/// `0x00C3CF00`, `0x00C3CFE0`, `0x00C3D150`) over the soldier list.
+///
+/// *Inferred / not ported*: the action-id branches (`+0x4B0` = 0x20040,
+/// 0x20060, 0x20080, 0x20081, 0x20190, 0x20220, 0x21010: states the R-00
+/// soldiers do not enter), the `DAT_01BEA094 & 0x20000` bit, and the
+/// `+0x137` bit 0 lock (`0x00A82AC0`, clear unless a trigger sets it), so
+/// `0x00A82EC0(4)` is false. `request_dist` (`+0x3C`) is 0 for Raiden, so
+/// `0x00C3D150` is false.
+pub fn queries(soldiers: &[SoldierView], player: Option<[f32; 3]>, director_active: bool, dt: f32, hold: bool) -> Inputs {
+    let nearest = match player {
+        None => -1.0,
+        Some(p) => {
+            let mut best = f32::MAX;
+            for s in soldiers.iter().filter(|s| s.level != 0) {
+                let d = (0..3).map(|i| (s.pos[i] - p[i]) * (s.pos[i] - p[i])).sum::<f32>();
+                best = best.min(d);
+            }
+            best.sqrt()
+        }
+    };
+    let live = || soldiers.iter().filter(|s| s.level != 0);
+    Inputs {
+        dt,
+        nearest,
+        has_soldiers: !soldiers.is_empty(),
+        any_battle: soldiers.iter().any(|s| s.level == 4 && s.suspicious),
+        calm: soldiers.iter().all(|s| s.level == 1),
+        can_drop: true,
+        alarm: !director_active && live().any(|s| s.level == 4),
+        d150: false,
+        d466f0: false,
+        hold,
+    }
+}
+
 /// What the director asks of the world each frame.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Inputs {
@@ -78,7 +194,7 @@ pub struct Inputs {
 
 /// Director state (the object's `+4` is `mode`).
 /// Original: 0x00C49270
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Director {
     /// `+4`: 0 idle, 1 and 3 countdown, 2 wait, 4 and 5 hold.
     pub mode: i32,
@@ -93,11 +209,13 @@ pub struct Director {
     /// `+0x30`.
     pub stage_clock: f32,
     pub params: Params,
+    /// The counter calls of this frame (drained by the caller).
+    pub hud: Vec<HudCall>,
 }
 
 impl Director {
     pub fn new(params: Params) -> Self {
-        Self { mode: 0, meter: 0.0, request: false, wait: 0.0, stage: 0, stage_clock: 0.0, params }
+        Self { mode: 0, meter: 0.0, request: false, wait: 0.0, stage: 0, stage_clock: 0.0, params, hud: Vec::new() }
     }
 
     /// `0x00C3CCB0`: enter state 2.
@@ -110,6 +228,27 @@ impl Director {
         }
         self.stage = 0;
         self.request = false;
+    }
+
+    /// `0x00C20560`: mode 2 or 4.
+    pub fn alerted(&self) -> bool {
+        self.mode == 2 || self.mode == 4
+    }
+
+    /// A soldier rises to level 4 (`0x00A87550`): enter state 2 unless alerted.
+    pub fn soldier_alert(&mut self) {
+        if !self.alerted() {
+            let mut none = Vec::new();
+            self.enter_wait(&mut none, false);
+        }
+    }
+
+    /// A soldier rises to level 2 (`0x00A87430`): `0x00C3CDF0(0, 1)`.
+    pub fn soldier_notice(&mut self) {
+        if !self.alerted() {
+            let mut none = Vec::new();
+            self.enter_one(&mut none, false, true);
+        }
     }
 
     /// `0x00C3CDA0`: enter state 3.
@@ -127,6 +266,9 @@ impl Director {
     pub fn enter_one(&mut self, out: &mut Vec<Command>, to_soldiers: bool, alt: bool) {
         self.meter = METER_START;
         self.mode = 1;
+        if alt {
+            self.hud.push(HudCall::Caution);
+        }
         if to_soldiers {
             out.push(if alt { Command::A88BE0 } else { Command::A885D0 });
         }
@@ -162,7 +304,9 @@ impl Director {
                         self.stage += 1;
                     }
                 }
-                self.meter -= self.rate(i.nearest);
+                let rate = self.rate(i.nearest);
+                self.hud.push(HudCall::Rate(rate, self.meter));
+                self.meter -= rate;
                 if self.meter <= 0.0 {
                     if self.mode == 3 {
                         self.meter = METER_START;
@@ -181,10 +325,12 @@ impl Director {
                 }
             }
             2 => {
+                self.hud.push(HudCall::Alert);
                 if !i.any_battle {
                     self.wait += i.dt;
                     if self.params.wait_time <= self.wait && i.can_drop {
                         self.enter_three(&mut out, true);
+                        self.hud.push(HudCall::Countdown);
                     } else {
                         self.request = false;
                     }
@@ -194,7 +340,10 @@ impl Director {
                 }
                 self.stage_clock = 0.0;
             }
-            4 | 5 => self.request = false,
+            4 | 5 => {
+                self.hud.push(if self.mode == 4 { HudCall::Alert } else { HudCall::Caution });
+                self.request = false;
+            }
             _ => {
                 self.stage = 0;
                 self.stage_clock = 0.0;
@@ -216,6 +365,7 @@ impl Director {
         if !i.hold && self.request {
             self.mode = 0;
             out.push(Command::A88600);
+            self.hud.push(HudCall::End);
             self.request = false;
         }
         out
@@ -299,5 +449,32 @@ mod tests {
         assert!((d.rate(10.0) - 0.21).abs() < 1e-6);
         d.stage = 1;
         assert!((d.rate(20.0) - 0.035).abs() < 1e-6);
+    }
+
+    #[test]
+    fn soldier_alert_feeds_the_counter_then_ends() {
+        use bevy::prelude::Entity;
+        let mut st = AlertState::default();
+        let view = |level, suspicious| SoldierView { level, suspicious, pos: [0.0, 0.0, 5.0] };
+        let e = Entity::from_raw_u32(7).unwrap();
+        st.tick(&[(e, view(1, false))], Some([0.0; 3]));
+        assert!(st.calls.is_empty());
+        // Level 4 in sight: mode 2, the alert call every frame.
+        st.tick(&[(e, view(4, true))], Some([0.0; 3]));
+        assert_eq!(st.director.mode, 2);
+        assert!(st.calls.contains(&HudCall::Alert));
+        st.calls.clear();
+        // Out of sight: the quiet clock (0 s) passes at once, countdown, flush.
+        st.tick(&[(e, view(4, false))], Some([0.0; 3]));
+        assert!(st.calls.contains(&HudCall::Countdown));
+        // The soldiers are not dropped by the director (not ported), so a
+        // soldier still at level 4 sends it back to the wait (`0x00C3CFE0`).
+        st.tick(&[(e, view(4, false))], Some([0.0; 3]));
+        assert_eq!(st.director.mode, 2);
+        // Once no soldier is above level 1 the countdown flushes.
+        for _ in 0..4 {
+            st.tick(&[(e, view(1, false))], Some([0.0; 3]));
+        }
+        assert!(st.calls.contains(&HudCall::End) && st.director.mode == 0);
     }
 }
