@@ -5837,7 +5837,7 @@
 0x00BB3700	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB37C0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB38D0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
-0x00BB39D0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
+0x00BB39D0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
 0x00BB3A90	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB3B50	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
 0x00BB3CA0	not R-00	Raiden: event-QTE set-up for an event type R-00 never raises (R-00: 8 / 9 / 0x16 / 0x24)
@@ -5859,7 +5859,7 @@
 0x00BB4F80	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB50E0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5240	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
-0x00BB5300	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5300	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BB53D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5510	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB55E0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
@@ -5980,6 +5980,7 @@
 0x00BC4610	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC4C20	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC6E00	translated	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC7740	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BC89D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8A30	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC8C50	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6165,8 +6166,8 @@
 0x00BEC5A0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE830	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BEE8D0	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
-0x00BEF020	partial	
-0x00BEF4C0	partial	
+0x00BEF020	partial	Raiden: jump Zandatsu (datsu_jump.rs)
+0x00BEF4C0	partial	Raiden: jump Zandatsu (datsu_jump.rs)
 0x00BF0530	partial	
 0x00BF0C10	documented	Raiden/Zangeki: thrown weapon, QTE start, context set-up, pre / post updates (functions.md raiden pass)
 0x00BF1190	partial	raiden: ZangekiNormal execute (aim; no slow / drain / forced exit)
@@ -6202,7 +6203,7 @@
 0x00BF9460	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9730	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9C40	partial	ZangekiEventQte event-8 execute (zangeki_jump.rs; drift, Zandatsu placement, camera not)
-0x00BFA4F0	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BFA4F0	documented	Raiden: event-QTE 9 (MiddleOverJump Zangeki jump) set-up/execute; not ported
 0x00BFA7C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAAC0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAE40	documented	Zangeki event-QTE executes (functions.md raiden pass)
@@ -6224,7 +6225,7 @@
 0x00BFE5E0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFE970	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFED00	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
-0x00BFF080	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
+0x00BFF080	not R-00	Raiden: action 0x43 / event-QTE 0x16 (em0120 object chain)
 0x00BFF3B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF980	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)

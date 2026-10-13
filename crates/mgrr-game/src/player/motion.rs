@@ -280,9 +280,13 @@ impl SeqData {
         Ok(s)
     }
 
-    /// `Flag0` / `Flag1` bits of the windows containing `t` (seconds).
+    /// `Flag0` / `Flag1` bits of the windows containing `t` (seconds). The
+    /// windows are whole frames stored as seconds: a 1e-4 s tolerance keeps
+    /// a one-frame window (e.g. `8582`'s crush, 40 / 60 s against 0.666667)
+    /// from being missed by rounding.
     pub fn flags_at(&self, t: f32) -> (u32, u32) {
-        self.flags.iter().filter(|w| t >= w.start && t <= w.end).fold((0, 0), |a, w| (a.0 | w.flag0, a.1 | w.flag1))
+        const EPS: f32 = 1e-4;
+        self.flags.iter().filter(|w| t >= w.start - EPS && t <= w.end + EPS).fold((0, 0), |a, w| (a.0 | w.flag0, a.1 | w.flag1))
     }
 
     /// Playback rate at `t`.

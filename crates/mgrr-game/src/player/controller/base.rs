@@ -78,6 +78,7 @@ impl Controller {
             invincible: 0.0,
             zandatsu_done: false,
             zandatsu_short: false,
+            datsu_jump: Default::default(),
             parry_side: 0,
             cam_yaw: 0.0,
             hit_stop: 0.0,
