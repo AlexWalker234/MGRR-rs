@@ -286,8 +286,11 @@ pub fn cut_push(cmd: &CutCommand) -> [Vec3; 2] {
 /// is the command's [`CutCommand::reach`]: 3 m from Blade Mode's Zangeki
 /// enter (`0x00BF1210`, `DAT_0164544C`), 5 m in the states that set it
 /// (`0x00BF90C0`, `0x00BF9C40`, `0x00BFDF60`, `0x00BFE2D0`, `0x00BFDBD0`;
-/// `player::blade` sets it). DEVIATION (*inferred*): the sweep's own
-/// touch test is not reproduced, every box in reach gets the request.
+/// `player::blade` sets it). DEVIATION: in the exe the request rides on
+/// Raiden's attack collisions (shape-3 volumes of `0x005EFBF0`, built by
+/// `0x00A9F960` into the `+0x7A4` list), and which bodies get it is the
+/// collision world's overlap test (`0x00D7xxxx`, not ported); here every
+/// box in reach gets the request.
 pub const CUTTER_REACH: f32 = 3.0;
 /// The reach of the states that set 5.0 (`0x005EDC60` callers above).
 pub const CUTTER_REACH_WIDE: f32 = 5.0;

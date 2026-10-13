@@ -764,7 +764,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x005EDD30` | `Pl001c` startup | partial | state; the angle table `+0x8F0`.. not used |
 | `0x005EFB40` | `Pl001c` update | partial | actions 0..9; only action 1 (`0000`) as the request |
 | `0x005EE4D0` | `Pl001c` action 1 | partial | placed at the matrix, `0000` at the world / player rate ratio (`in_cutter_boxes`) |
-| `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, reach `+0x980`, 30°, mode, force); the sweep's touch test not, every box in reach |
+| `0x005EFBF0` | `Pl001c` attack volumes | partial | shape 3 hits → the cut request (`+0x94`, matrix, reach `+0x980`, 30°, mode, force); the request sits on the attack collisions built by `0x00A9F960` (`+0x7A4`, shape byte 0/1/2/4 → `0x00D7DF90` / `0x00D7DEA0` / `0x00D7DF40` / `0x00D7DEF0`), the overlap with bodies is the collision world's (`0x00D7xxxx`) and is not ported: every box in reach |
 | `0x005EFA10` | `Pl001c` hit callback | documented | signals 0x13 / 0x14 (first hit, datsu target) |
 | `0x00A1CD90` | `ModelCutCtrl` job stages | partial | the staged pipeline; `mgrr-cut` slices at once |
 | `0x00A1A540` | `ModelCutCtrl_execute` | replaced | `mgrr_cut::slice` |
