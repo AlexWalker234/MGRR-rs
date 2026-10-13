@@ -611,3 +611,31 @@ capped by the gauge); inventory items (`0x009544C0`) only check the possession c
   `+0x870` tests (taken active and alive), the armoured-id skip (`+0x4A0` = 8, action `0xC0000`), `DAT_01DC0EC8`, draw order
   (markers over the map, under the layout), action `0x7A` (free-run strong: `Act::FreeStrong`, leads the zoom), the Free / Dest parts
   (`0x00CD6210` / `0x00CD6250`, objectives).
+
+## Enemy target reticle (`ui/enemy_target.rs`, `hud0021`) *(exe)*
+
+Raiden's lock-on reticle is **`cEnemyTarget`** (vtable `0x016B7580`, ctor `0x00CB80B0`, made by
+`0x00D3BDB0`'s owner `0x00D3BD70`; slot pass `0x00D433E0` → `0x00D3BDB0`), not `hud0523`.
+* **Flags**: Raiden's upkeep `0x00B85D20` clears the lock parts' `+0x4C..+0x58` (`0x00C4D2F0`) and
+  sets `+0x50` on the lock target `+0x129C`, `+0x54` on the forced target `+0x12A8`, `+0x58` on the
+  attack target `+0x1290` (`0x00C4D350` / `0x00C4D3B0` / `0x00C4D410` set them by id, no callers).
+* **Requests**: `cGameUIManager` update `0x00CF68C0` copies the active parts of `0x01BEB908`
+  (`0x00C4E820`) into its `+0x20` list and calls `0x00CD3050` per part: enabled, owner shown
+  (`+0x4C0` bit 0), kind `+0x4C` < 2 and one flag → a slot of 15 (`DAT_01DC03B8`, same owner + bone,
+  else first free); lock raises `DAT_01DC08FC`, forced `DAT_01DC0900`. Kind 2 parts go to a second
+  list of 30 (`DAT_01DC0340`, factory 0x17 parts, `0x00D3C080`; no R-00 kind-2 part).
+* **Slot pass** `0x00D3BDB0`: unrequested slots drop their part (slot 0 keeps it); `0x00D2E320` makes
+  a `cEnemyTargetParts` (factory 0x16 = `cEnemyTargetBase`, init `0x00D23B30`: `hud0021`, package
+  `hud_white` when `DAT_01BEA090` bit 31 = prologue); fed with the part's point `0x00C15010` and state
+  lock 2 > forced 3 > attack 1 (`0x00CD2FD0`..`0x00CD2FF0`), plus a gauge `+0x44 / +0x48` (writer not found).
+* **Part** (`0x00CB7FE0`, `0x00CB7F00`, update `0x00CFF320`): projected point, scale
+  `((1 − (clamp(d,5,30) − 5)/25) + 1)/2` from Raiden's distance, root tilt X `−(y−h/2)/(h/2)` and Y
+  `1.5·(x−w/2)/(w/2)` rad; id 61 (ticks + red arcs) only in state 2, id 71 hidden, id 1 (gauge ring,
+  arc id 2 = fraction × 3π/2) only with a gauge, id 3 message `HUD_PIECE_10` (state 2) / `HUD_PIECE_09`;
+  to 1: hold state 0 + play 1; to 2 / 3: play 0; else hold 0. Drawn while fed and projected.
+* **`hud0523`** (`cLockOnMarkerDisp`, init `0x00D252E0`, part `0x00D31520` kind 0x2B, update
+  `0x00CEF720`): Raiden's bone 1, requested only by `0x00CD53E0` (no R-00 caller): the "enemy locking
+  onto Raiden" warning. Unused in R-00.
+* `cEnemyTargetDisp` (`0x00CB89A0`, kind 0x1F, `hud0044`, `0x00CD3E00` requests) and the other
+  `0x00CF68C0` loop callees (`0x00CD35E0`, `0x00CD3BF0`, `0x00CD37C0`, `0x00CD3A70`, `0x00CD4720`) are
+  other per-enemy displays, not traced.

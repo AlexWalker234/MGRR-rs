@@ -228,6 +228,20 @@ impl LayoutInstance {
         true
     }
 
+    /// Puts the nodes state `index` lists at the state's **start** pose and
+    /// holds them there (`0x00CDEEC0(n)` then `0x00CDF240(n, 1)`: the nodes'
+    /// "finished" flag `+0x3ED`, which the clock `0x00CCDAE0` sets at a
+    /// state's end, so they no longer advance -- *inferred*).
+    pub fn hold_state_start(&mut self, lib: &UiLibrary, index: u32) -> bool {
+        let Some(s) = self.uid(lib).state(index).cloned() else { return false };
+        for id in s.nodes.iter().map(|&id| id as u32) {
+            if let Some(i) = self.node(lib, id) {
+                self.clocks[i] = NodeClock { time: s.start, window: Some((s.start, s.start, false)) };
+            }
+        }
+        true
+    }
+
     /// Whether every node state `index` lists has played it to the end
     /// (`0x00CDF400`; a looping or missing state counts as done).
     pub fn state_done(&self, lib: &UiLibrary, index: u32) -> bool {
