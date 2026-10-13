@@ -5004,11 +5004,12 @@
 0x00B7F840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F940	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F9E0	documented	Raiden: +0x26D4 reader (manager mode 2 only); set by 0x00BE9130, cleared at action starts; not ported
 0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
-0x00B7FCB0	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7FD30	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7FD70	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
+0x00B7FCB0	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
+0x00B7FD30	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
+0x00B7FD70	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
 0x00B7FE80	translated	Engine: Camera states
 0x00B804F0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80560	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5659,7 +5660,7 @@
 0x00B95270	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95330	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B953A0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B954D0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B954D0	documented	Raiden: object-update effect machine for part 0x720; +0x13F8 first-frame latch (set by action 5 step 0); visual only, not ported
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5678,6 +5679,8 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
+0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA5E90	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5938,10 +5941,10 @@
 0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input 4 / 5 (aerial attacks not)
-0x00BBF670	translated	raiden: action jump 4 / 5 (long-fall re-jump +0x2C5C not)
+0x00BBF670	translated	raiden: action jump 4 / 5 (forced rise +0x2C5C ported; +0x13F8 / +0x26D4 step-0 flags documented, no port)
 0x00BC0180	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC02D0	partial	raiden: fall input 0xB / 0xD (aerial attacks not)
-0x00BC03D0	translated	raiden: fall action 0xB / 0xD (long-fall re-jump not)
+0x00BC03D0	translated	raiden: fall action 0xB / 0xD (long-fall re-jump +0x2C5C ported)
 0x00BC0630	translated	raiden: landing action 0xC / 0xE
 0x00BC15F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC1640	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
@@ -6240,7 +6243,7 @@
 0x00C08CA0	translated	
 0x00C09080	partial	
 0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
+0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
 0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09930	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C09BC0	documented	Raiden: action inputs (functions.md raiden pass)

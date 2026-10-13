@@ -177,6 +177,9 @@ impl Controller {
                 // it is action 5, the same handler with the take-off
                 // `0xCF` (`6025`).
                 let run = matches!(prev, Act::NinjaRun | Act::NinjaStop);
+                // The jump input (`0x00B94500`) sets `+0x2C5C` = -1: the
+                // normal rise (the long-fall re-jump overrides it after).
+                self.jump_force = -1.0;
                 self.moving_ctx = true;
                 self.jump_buffer = 0;
                 self.drawn = false;
@@ -423,7 +426,7 @@ impl Controller {
                 let id = self.by_foot_phase(QUICK_TURN_UNITS);
                 self.play_id(id, 3.0);
             }
-            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun | Act::TowerRun => {}
+            Act::Blade | Act::Parry { .. } | Act::Damage | Act::Zandatsu | Act::Event | Act::MissileRun | Act::TowerRun | Act::TowerBrake | Act::TowerJump => {}
         }
     }
 }

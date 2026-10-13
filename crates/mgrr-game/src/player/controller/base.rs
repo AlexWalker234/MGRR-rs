@@ -45,6 +45,8 @@ impl Controller {
             wall: WallWork::default(),
             leap: LeapWork::default(),
             tower: TowerWork::default(),
+            jump_force: -1.0,
+            proxy_air: 0.0,
             up: Vec3::Y,
             roll: 0.0,
             knock_vel: Vec3::ZERO,

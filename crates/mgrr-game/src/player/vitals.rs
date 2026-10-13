@@ -118,45 +118,52 @@ pub fn on_ground(grounded: bool, ground_dist: Option<f32>) -> bool {
     ground_dist.map_or(false, |d| d <= STAND_HEIGHT) || grounded
 }
 
-/// The vertical speed (`+0xD0C`), never below -1000.
-fn fall_speed(vy: f32) -> f32 {
-    vy.max(-1000.0)
+/// The left stick's y (`+0xD0C`; the pad update `0x00B93790` copies the
+/// sticks to `+0xD08` / `+0xD0C`), never below -1000. The tower actions
+/// read it, not a vertical speed (`+0x894`): pulled back is positive.
+fn stick_y(y: f32) -> f32 {
+    y.max(-1000.0)
 }
 
 /// An action request: the action number and its sub-state (second argument
 /// of `0x00A8CAF0`).
 pub type ActionRequest = (u32, u32);
 
-/// Original: 0x00B7FCB0 (Raiden: air dash input) -- only after step 2
-/// (`step` = `+0x61C`): the jump button (`held & mask`, `+0xCFC` / `+0xE18`)
-/// starts action `0x39`; below 300 and with `+0x92C` above 8, `0x3A`.
-pub fn air_dash_input(step: i32, held: u32, mask: u32, vy: f32, speed_92c: f32) -> Option<ActionRequest> {
+/// Original: 0x00B7FCB0 (input of action `0x38`, the tower brake) -- only
+/// after step 2 (`step` = `+0x61C`): the jump button (pressed `+0xCFC` &
+/// mask `+0xE18`) starts action `0x39` (the tower jump); with the stick's y
+/// (`+0xD0C`) below 300 and more than 8 frames in the loop (`+0x92C`), `0x3A`
+/// (the tower run).
+pub fn air_dash_input(step: i32, pressed: u32, mask: u32, stick: f32, loop_frames: f32) -> Option<ActionRequest> {
     if step <= 2 {
         return None;
     }
-    if held & mask != 0 {
+    if pressed & mask != 0 {
         return Some((0x39, 0));
     }
-    if fall_speed(vy) < 300.0 && speed_92c > 8.0 {
+    if stick_y(stick) < 300.0 && loop_frames > 8.0 {
         return Some((0x3A, 0));
     }
     None
 }
 
-/// Original: 0x00B7FD70 (Raiden: fall choice) -- with the button action
-/// `0x39`; without it, above 400 action `0x38` (sub-state 4).
-pub fn fall_choice(held: u32, mask: u32, vy: f32) -> Option<ActionRequest> {
-    if held & mask != 0 {
+/// Original: 0x00B7FD70 (input of action `0x3A`, the tower run) -- with the
+/// jump button action `0x39`; without it, the stick's y above 400 (pulled
+/// back) action `0x38` at sub-state 4 (the brake's stop unit).
+pub fn fall_choice(pressed: u32, mask: u32, stick: f32) -> Option<ActionRequest> {
+    if pressed & mask != 0 {
         Some((0x39, 0))
-    } else if fall_speed(vy) > 400.0 {
+    } else if stick_y(stick) > 400.0 {
         Some((0x38, 4))
     } else {
         None
     }
 }
 
-/// Original: 0x00B7FD30 (Raiden: land into 0x38) -- `ground_test` is
-/// vt+0x320 at 1/30 s; on landing `+0x8A0` = 1 and action `0x38` (2).
+/// Original: 0x00B7FD30 (input of action `0x39`, the tower jump) --
+/// `ground_test` is vt+0x320 at 1/30 s (the landing test `0x00B86EA0`:
+/// descending and the proxy standing or its sweep hitting); on landing
+/// `+0x8A0` = 1 and action `0x38` at sub-state 2.
 pub fn land_into_38(ground_test: bool) -> Option<ActionRequest> {
     ground_test.then_some((0x38, 2))
 }
@@ -267,6 +274,7 @@ mod tests {
         assert_eq!(air_dash_input(3, 0, 1, 299.0, 9.0), Some((0x3A, 0)));
         assert_eq!(air_dash_input(3, 0, 1, 300.0, 9.0), None);
         assert_eq!(air_dash_input(3, 0, 1, -5000.0, 8.0), None);
+        assert_eq!(air_dash_input(3, 0, 1, -5000.0, 8.5), Some((0x3A, 0)));
         assert_eq!(fall_choice(1, 1, 0.0), Some((0x39, 0)));
         assert_eq!(fall_choice(0, 1, 401.0), Some((0x38, 4)));
         assert_eq!(fall_choice(0, 1, 400.0), None);

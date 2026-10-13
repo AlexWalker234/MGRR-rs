@@ -273,15 +273,36 @@ fn ninja_run_high_jump() {
     wall_run(3.0, false);
 }
 
-/// The exe's wall request at `0xB5` frame 8 (`0x00BDCC40`) finds
-/// Raiden still rising about 1.8 m from the wall (the grabs need it
-/// within 1 m, the pop falling): a 5 m wall is not climbed — the anyway
-/// jump peaks at 3 m + the radius. Kept to show the run; not an exe
-/// expectation.
+/// A 5 m wall is more than the anyway-high jump can climb: the exe launches
+/// it for 3 m (+ the radius) at 3 m ahead (`0x00BA8CD0`; the wall's own
+/// height only enters for the `_hvk_4m` bodies of phase 0x710), and its wall
+/// request at `0xB5` frame 8 (`0x00BDCC40`) finds Raiden rising several
+/// metres from the top (the grabs need the top 0.9..1.1 m above the feet,
+/// within 1 m). So Raiden hops at the face again and again, never above
+/// 3 m + the radius, never onto the top and never into the wall (the old
+/// expectation, that he ends on a 5 m top, contradicted the exe).
 #[test]
-#[ignore = "the exe makes no wall state here (see above)"]
+#[ignore]
 fn ninja_run_anyway_high_jump() {
-    wall_run(5.0, true);
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 40.0)), (Vec3::new(-10.0, 0.0, 5.0), Vec3::new(10.0, 5.0, 6.0))]);
+    let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, -10.0), 0.0);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let (mut entries, mut top, mut front) = (0, f32::MIN, f32::MIN);
+    let mut was = false;
+    for _ in 0..400 {
+        c.tick(&pad, 0.0, &w);
+        let now = c.act == (Act::HighJump { anyway: true });
+        entries += (now && !was) as u32;
+        was = now;
+        top = top.max(c.body.pos.y);
+        front = front.max(c.body.pos.z);
+    }
+    assert!(entries >= 2, "{entries} anyway jumps, now {:?} at {:?}", c.act, c.body.pos);
+    assert!(top > 2.5 && top < 3.0 + freerun::RADIUS + 0.1, "top {top}");
+    assert!(front < 5.0, "into the wall: z {front}");
 }
 
 fn gap_run(far: (f32, f32), want_long: Option<bool>) {
@@ -458,4 +479,110 @@ fn run_button_before_jump_enters_the_run() {
     c.tick(&both, 0.0, &w);
     assert_ne!(c.act, Act::Jump);
     assert_eq!(c.jump_buffer, 0);
+}
+
+/// A face leaning 15 degrees (normal `n`) and Raiden on it at the tower run's
+/// start; `b` runs along the face.
+fn tower_setup() -> (Controller, CollisionWorld, Vec3, Vec3) {
+    use crate::collision::Tri;
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let n = Vec3::new(0.0, 15f32.to_radians().sin(), -15f32.to_radians().cos());
+    let (a, b) = (Vec3::X, n.cross(Vec3::X).normalize());
+    let corner = |i: f32, j: f32| a * i * 100.0 + b * j * 300.0;
+    let mut w = CollisionWorld::default();
+    for (p, q, r) in [(corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0)), (corner(-1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0))] {
+        w.tris.push(Tri { a: p, b: q, c: r, n, body: 0, solid: false });
+    }
+    w.bodies.push(crate::collision::BodyInfo { name: "face".into(), material: None, flags: None, main_attr: 0, attr_flags: 0, source: String::new(), instance: None });
+    w.build();
+    let start = b * 50.0;
+    let mut c = Controller::new(lib, start, 0.0);
+    let up = Controller::tower_face_up(&w, start + n * 0.5).unwrap_or(n);
+    c.start_tower_run(start, 0.0, up);
+    (c, w, n, b)
+}
+
+/// The tower family (`0x3A` -> `0x38` -> `0x39` -> `0x38` -> `0x3A`): the stick
+/// pulled back past 400 brakes (`0x00B7FD70`), the brake returns to the run
+/// after more than eight frames of its loop with the stick under 300
+/// (`0x00B7FCB0`); the jump button jumps off the face (`0x39`), rising
+/// along the face's normal and landing back in the brake (`0x00B7FD30`).
+#[test]
+#[ignore]
+fn tower_run_brake_and_jump() {
+    let (mut c, w, n, _) = tower_setup();
+    let fwd = PadState { left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    let back = PadState { left: Vec2::new(0.0, 1000.0), ..Default::default() };
+    let jump = PadState { pressed: action::JUMP, held: action::JUMP, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for _ in 0..30 {
+        c.tick(&fwd, 0.0, &w);
+    }
+    assert_eq!(c.act, Act::TowerRun);
+    // Pulled back: the brake, through its stop (sub-state 4) into the loop.
+    c.tick(&back, 0.0, &w);
+    assert_eq!(c.act, Act::TowerBrake);
+    assert_eq!(c.tower.step, 4);
+    let mut seen_loop = false;
+    for _ in 0..120 {
+        c.tick(&back, 0.0, &w);
+        seen_loop |= c.tower.step == 3;
+        assert!(c.body.pos.dot(n).abs() < 0.05, "off the face: {:?}", c.body.pos);
+    }
+    assert!(seen_loop && c.act == Act::TowerBrake, "{:?} step {}", c.act, c.tower.step);
+    // The stick forward again: the run, after more than eight loop frames.
+    for _ in 0..40 {
+        c.tick(&fwd, 0.0, &w);
+        if c.act == Act::TowerRun {
+            break;
+        }
+    }
+    assert_eq!(c.act, Act::TowerRun);
+    // The jump button: off the face, then down again into the brake.
+    c.tick(&jump, 0.0, &w);
+    assert_eq!(c.act, Act::TowerJump);
+    let mut high = 0.0f32;
+    let mut back_in_brake = false;
+    for _ in 0..400 {
+        c.tick(&fwd, 0.0, &w);
+        high = high.max(c.body.pos.dot(n));
+        if c.act == Act::TowerBrake {
+            back_in_brake = true;
+            break;
+        }
+    }
+    assert!(high > 1.5, "the jump rose {high} m");
+    assert!(back_in_brake, "{:?} at {:?}", c.act, c.body.pos);
+    assert_eq!(c.tower.step, 2);
+    assert!(c.body.pos.dot(n).abs() < 0.1, "landed off the face: {:?}", c.body.pos);
+}
+
+/// The long-fall re-jump (`0x00BC03D0`): after more than 120 frames
+/// without support the fall asks for the jump with `+0x2C5C` = 7, and the
+/// jump rises 0.03 a frame in its air steps whatever the button does
+/// (`0x00BBF670`).
+#[test]
+#[ignore]
+fn long_fall_rejumps() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let (wmb, _) = mgrr_vfs::object::ObjectFiles::load(&vfs, "pl/pl0100.dat").unwrap().model().unwrap();
+    let lib = MotionLib::load(vfs.read("pl/pl0010.dat").unwrap(), "pl0010", mgrr_anim::Skeleton::from_wmb(&wmb)).unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -3005.0, -30.0), Vec3::new(10.0, -3000.0, 40.0))]);
+    let mut c = Controller::new(lib, Vec3::new(0.0, 0.0, 0.0), 0.0);
+    let pad = PadState::default();
+    let (mut forced_at, mut rose) = (None, false);
+    for i in 0..600 {
+        c.tick(&pad, 0.0, &w);
+        if forced_at.is_none() && c.act == Act::Jump && c.jump_force >= 0.0 {
+            forced_at = Some(i);
+        }
+        if forced_at.is_some() && c.air.vel.y > 0.1 {
+            rose = true;
+            break;
+        }
+    }
+    let at = forced_at.expect("no re-jump");
+    assert!(at > 120, "re-jump after only {at} frames");
+    assert!(rose, "the forced jump did not rise: {:?}", c.air);
 }

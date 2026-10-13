@@ -113,6 +113,11 @@ impl Controller {
         if self.deflect_hit > 0.0 {
             self.deflect_hit -= dt * FRAMES_PER_SECOND;
         }
+        // `0x00ABB300`: the jump's forced-rise timer `+0x2C5C` runs down
+        // while it is >= 0.
+        if self.jump_force >= 0.0 {
+            self.jump_force -= dt * FRAMES_PER_SECOND;
+        }
         let k = self.lib.constants.clone();
         let moving = self.moving(pad);
         let dir = Self::stick_dir(pad, cam_yaw).filter(|_| moving);
@@ -120,6 +125,8 @@ impl Controller {
         // States the jump requests (`StateMachineContext_requestState`):
         // they take over after this frame's movement.
         let mut jump_request: Option<Act> = None;
+        // The long-fall re-jump's `+0x2C5C` value, set once the jump starts.
+        let mut rejump: Option<f32> = None;
 
         // --- State logic (before the motion step) ---
         match self.act {
@@ -1072,6 +1079,13 @@ impl Controller {
                     // `(4, 1.5, 0.1, 0.3)`; the start's end → the loop
                     // `2421`; the loop's landing → `2422`, its end → idle.
                     let st = self.air_attack.step;
+                    // The input `0x00C09520`: in the loop (step 3) with the
+                    // proxy more than 60 frames without support, the jump
+                    // (action 4) with `+0x2C5C` = 20.
+                    if st == 3 && self.proxy_air > LONG_FALL_DIVE_FRAMES {
+                        jump_request = Some(Act::Jump);
+                        rejump = Some(LONG_FALL_DIVE_FORCE);
+                    }
                     if st <= 3 {
                         self.air.vel.x *= 0.97;
                         self.air.vel.z *= 0.97;
@@ -1130,6 +1144,12 @@ impl Controller {
                 }
                 if self.air.step >= 3 {
                     self.air.air_time += 1.0;
+                    if self.jump_force >= 0.0 {
+                        // `+0x2C5C` >= 0 (`0x00BBF670`): the rise 0.03 a
+                        // frame whatever the button does, `+0x940` clear.
+                        self.air.rising = false;
+                        self.air.vel.y += JUMP_RISE;
+                    } else {
                     // The rise: the button released with fewer than 3 frames
                     // left, or the frames used up, ends it.
                     if !pad.held(action::JUMP) && self.air.rise_left < JUMP_RISE_MIN_LEFT {
@@ -1147,6 +1167,7 @@ impl Controller {
                     if self.air.rising {
                         self.air.vel.y += JUMP_RISE;
                     }
+                    }
                 }
                 self.action_air_steer(dir, target_yaw, pad.held(action::NINJA_RUN));
                 // Step 3 (`0x00BBF670`): the air unit played out → the fall
@@ -1156,6 +1177,13 @@ impl Controller {
                 }
             }
             Act::Fall { ninja: false } => {
+                // `0x00BC03D0` steps 0 / 1: more than 120 frames without
+                // support -> the jump (action 4) with `+0x2C5C` = 7 (a forced
+                // rise).
+                if self.proxy_air > LONG_FALL_FRAMES {
+                    jump_request = Some(Act::Jump);
+                    rejump = Some(LONG_FALL_FORCE);
+                }
                 self.action_air_steer(dir, target_yaw, false);
                 if self.air.vel.y <= AIR_MAX_DESCENT {
                     self.air.vel.y = AIR_MAX_DESCENT;
@@ -1339,6 +1367,8 @@ impl Controller {
             }
             Act::Event | Act::MissileRun => {}
             Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
+            Act::TowerBrake => self.tower_brake(pad, world, dt * FRAMES_PER_SECOND),
+            Act::TowerJump => self.tower_jump(pad, world, dt * FRAMES_PER_SECOND),
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);
@@ -1385,7 +1415,7 @@ impl Controller {
             // Placed by the boss module (the partner's locator / the missile).
             Act::Event | Act::MissileRun => {}
             // Moved by its own step (`tower_run`).
-            Act::TowerRun => {}
+            Act::TowerRun | Act::TowerBrake | Act::TowerJump => {}
             Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
                 // The knock-flying velocity (m a frame) through the proxy
                 // with its gravity (*inferred*: the exe's integration of
@@ -1569,7 +1599,11 @@ impl Controller {
         }
         if let (Some(next), Act::Jump | Act::Fall { ninja: false } | Act::AirAttack { .. }) = (jump_request, self.act) {
             self.enter(next, pad, cam_yaw);
+            if let (Some(force), Act::Jump) = (rejump, self.act) {
+                self.jump_force = force;
+            }
         }
+        self.proxy_air = if self.body.grounded { 0.0 } else { self.proxy_air + dt * FRAMES_PER_SECOND };
         let moved = self.body.pos - before;
         self.ground_vel = Vec3::new(moved.x, 0.0, moved.z) / dt;
         // `Pl0000_updateSlow` (`0x00BC27A0`), after the states (which re-arm

@@ -1,3 +1,4 @@
+use super::super::vitals;
 use super::*;
 
 impl Controller {
@@ -79,7 +80,8 @@ impl Controller {
         match self.tower.step {
             0 => {
                 self.play_id(TOWER_RUN_UNITS[0], 2.0);
-                self.tower.lean = 0.3;
+                // `+0x8A8` (the integrator's fall) = 0.3.
+                self.tower.gravity = 0.3;
                 self.tower.step = 1;
             }
             2 => {
@@ -124,6 +126,11 @@ impl Controller {
             }
         }
         self.root_off = true;
+        // The input `0x00B7FD70`: the jump button -> `0x39`, the stick
+        // pulled back past 400 -> `0x38` (sub-state 4).
+        if let Some(req) = vitals::fall_choice(pad.pressed, action::JUMP, pad.left.y) {
+            self.tower_request(req);
+        }
     }
 
     /// The proxy on the tower: its capsule stands along the up vector (the

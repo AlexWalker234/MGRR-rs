@@ -54,6 +54,7 @@ mod blade_mode;
 mod air;
 mod parkour;
 mod tower;
+mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod jump;
@@ -407,6 +408,12 @@ pub enum Act {
     /// `Pl0000` action `0x3A` (`0x00BA5250`): the run down RAY's leaning
     /// tower, in the up frame of its face (`crate::boss` drives the tower).
     TowerRun,
+    /// `Pl0000` action `0x38` (`0x00BA48C0`): the tower brake, a slowed run
+    /// in the up frame with the lean blend; entered with the stick pulled
+    /// back in the run (sub-state 4) or on landing from the jump (2).
+    TowerBrake,
+    /// `Pl0000` action `0x39` (`0x00BA4EC0`): the jump off the tower face.
+    TowerJump,
 }
 
 impl Act {
@@ -438,6 +445,8 @@ impl Act {
             Act::UnevenCliff => "UnevenCliff",
             Act::CatLeap => "CatLeap",
             Act::TowerRun => "TowerRun",
+            Act::TowerBrake => "TowerBrake",
+            Act::TowerJump => "TowerJump",
             Act::Attack { .. } => "Attack",
             Act::Event => "Event",
             Act::MissileRun => "MissileRun",
@@ -553,8 +562,17 @@ pub struct Controller {
     wall: WallWork,
     /// The cat leaps' / uneven cliff's work.
     leap: LeapWork,
-    /// The tower run's work (action `0x3A`).
+    /// The tower actions' work (`0x38` / `0x39` / `0x3A`).
     tower: TowerWork,
+    /// `+0x2C5C`: the forced-rise timer of the jump (action 4 / 5). The
+    /// jump input sets -1 (the normal, button-held rise); the long-fall
+    /// re-jump sets 7 (the fall) or 20 (the dive); while it is >= 0 the
+    /// jump rises 0.03 a frame in its air steps whatever the button does.
+    /// Counts down a frame at a time while >= 0 (`0x00ABB300`).
+    pub jump_force: f32,
+    /// `+0x764 -> +0x120`: the frames the character proxy has gone without
+    /// support (reset by any contact). *Inferred* from `Body::grounded`.
+    proxy_air: f32,
     /// Raiden's up vector (`0x00B893E0`: the frame `+0xB0` and the proxy's
     /// up); +Y except on RAY's tower.
     pub up: Vec3,
@@ -906,7 +924,22 @@ pub struct TowerWork {
     pub side: f32,
     pub lean: f32,
     pub face: Vec3,
+    /// `+0x894`: the vertical speed along the up vector (m a frame) the
+    /// integrator `0x00B7ADE0` moves (actions `0x38` / `0x39`).
+    pub vy: f32,
+    /// `+0x8A8`: the integrator's fall per frame.
+    pub gravity: f32,
+    /// `+0x92C`: frames spent in the brake's loop.
+    pub timer: f32,
+    /// `+0x8A0`: the landing test hit this frame.
+    pub landed: bool,
 }
+
+/// Action `0x38`'s units: `0x4AE` (centre of the lean blend), `0x4AF` / `0x4B0`
+/// (its two sides, at -1 / +1) and the stop `0x4B1`.
+pub const TOWER_BRAKE_UNITS: [u32; 4] = [0x4AE, 0x4AF, 0x4B0, 0x4B1];
+/// Action `0x39`'s units: the take-off `0x4B6`, the air loop `0x4B7`.
+pub const TOWER_JUMP_UNITS: [u32; 2] = [0x4B6, 0x4B7];
 
 /// Action `0x3A`'s units: `0x4B2` (`60c8`) at the start, then `0x4B4`
 /// (`6011`, the ninja-run loop).
@@ -1058,6 +1091,15 @@ pub const GROUND_FRICTION: f32 = 0.7;
 /// ground (`0x14 < +0x764 +0x124`, `0x00C0EB60`); the fall clamps the
 /// descent at 1 m a frame (`DAT_0163B73C`).
 pub const OFF_GROUND_FALL_FRAMES: f32 = 20.0;
+/// The long-fall re-jump: the fall `0xB` / `0xD` (`0x00BC03D0`) asks for the
+/// jump after more than 120 frames without support (`+0x764 -> +0x120`),
+/// with `+0x2C5C` = 7 (`DAT_0163D370`); the dive `0x5D` (`0x00C09520`) after
+/// 60, with 20 (`DAT_0163CCD8`). The same test sits in the inputs of the
+/// not-ported actions `0x9B`, `0xAD`, `0xAE`, `0xB3` (60 / 120 frames, 20).
+pub const LONG_FALL_FRAMES: f32 = 120.0;
+pub const LONG_FALL_FORCE: f32 = 7.0;
+pub const LONG_FALL_DIVE_FRAMES: f32 = 60.0;
+pub const LONG_FALL_DIVE_FORCE: f32 = 20.0;
 pub const AIR_MAX_DESCENT: f32 = -1.0;
 /// Landing units of the action `0xC` (`0x00BC0630`): `0x67` `0033`,
 /// `0x6D` `0034` at ≤ −0.32 m a frame (`DAT_01649674`), `0x66` `0036`
