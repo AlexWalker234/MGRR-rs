@@ -2383,7 +2383,7 @@
 0x009D2F00	documented	Engine: Math and containers
 0x009D3240	documented	Engine: Math and containers
 0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
-0x009D4750	documented	Engine: Effect controller / effect start-stop
+0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
 0x009D5B00	documented	Engine: light proxy enable test
 0x009D5EA0	documented	Engine: Effect controller / effect start-stop
@@ -2401,7 +2401,7 @@
 0x009E5E80	documented	Engine: Hit / attack volumes and collision queries
 0x009E5FD0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009E7B70	documented	Engine: Math and containers
-0x009E85D0	documented	Engine: Effect controller / effect start-stop
+0x009E85D0	translated	Engine: Effect controller / effect start-stop
 0x009EC4B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009EC6B0	documented	Engine: Hit / attack volumes and collision queries
 0x009F26B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
@@ -3195,7 +3195,7 @@
 0x00A8C8B0	documented	Blade engine: Object base
 0x00A8C930	documented	Blade engine: Object base
 0x00A8C9B0	documented	Blade engine: Object base
-0x00A8C9F0	documented	Blade engine: Object base
+0x00A8C9F0	translated	Blade engine: Object base
 0x00A8CA50	documented	Blade engine: Object base
 0x00A8CAB0	documented	Blade engine: Object base
 0x00A8CAC0	documented	Blade engine: Object base
@@ -7750,8 +7750,8 @@
 0x00DFFBA0	documented	Engine: Effect controller / effect start-stop
 0x00DFFBC0	documented	Engine: Effect controller / effect start-stop
 0x00DFFBD0	documented	Engine: Effect controller / effect start-stop
-0x00DFFCD0	documented	Engine: Effect controller / effect start-stop
-0x00DFFD60	documented	Engine: Effect controller / effect start-stop
+0x00DFFCD0	translated	Engine: Effect controller / effect start-stop
+0x00DFFD60	translated	Engine: Effect controller / effect start-stop
 0x00E001B0	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00260	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E002F0	documented	Engine: effect requests / speed channels (functions.md motion pass)
@@ -8552,12 +8552,12 @@
 0x00EA9FC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA060	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA260	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA5B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA6E0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA750	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA5B0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA6E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA750	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA7B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA840	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA8C0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA840	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA8C0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA9B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAAB00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAABC0	replaced	Rust std / wgpu (functions.md engine pass)
@@ -8653,7 +8653,7 @@
 0x00EC75E0	documented	Engine: effect system (functions.md engine pass)
 0x00EC7600	documented	Engine: effect system (functions.md engine pass)
 0x00EC7630	documented	Engine: effect system (functions.md engine pass)
-0x00EC7680	documented	Engine: effect system (functions.md engine pass)
+0x00EC7680	partial	Engine: effect system (functions.md engine pass)
 0x00EC77E0	documented	Engine: effect system (functions.md engine pass)
 0x00EC78F0	documented	Engine: effect system (functions.md engine pass)
 0x00EC7A30	documented	Engine: effect system (functions.md engine pass)
@@ -8679,10 +8679,10 @@
 0x00F40F20	documented	Engine: effect system (functions.md engine pass)
 0x00F40F60	documented	Engine: effect system (functions.md engine pass)
 0x00F416F0	documented	Engine: effect system (functions.md engine pass)
-0x00F41B10	documented	Engine: effect system (functions.md engine pass)
+0x00F41B10	partial	Engine: effect system (functions.md engine pass)
 0x00F422C0	documented	Engine: effect system (functions.md engine pass)
 0x00F42F70	documented	Engine: effect system (functions.md engine pass)
-0x00F430B0	documented	Engine: effect system (functions.md engine pass)
+0x00F430B0	translated	Engine: effect system (functions.md engine pass)
 0x00F44C80	documented	Engine: effect system (functions.md engine pass)
 0x00F45840	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F498F0	documented	Engine: effect resource manager (functions.md engine pass)
@@ -8704,7 +8704,7 @@
 0x00F4B160	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F4B330	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F4B4E0	documented	Engine: effect resource manager (functions.md engine pass)
-0x00F4B6D0	documented	Engine: effect resource manager (functions.md engine pass)
+0x00F4B6D0	translated	Engine: effect resource manager (functions.md engine pass)
 0x00F4B820	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F4B860	documented	Engine: effect resource manager (functions.md engine pass)
 0x00F4B8F0	documented	Engine: effect resource manager (functions.md engine pass)

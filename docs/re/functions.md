@@ -1089,7 +1089,7 @@ emitted time, +0x53C objects emitted, +0x550..+0x558 class parameters.
 | `0x00F43B00` / `0x00F42180` | object creation | P | pools not modelled |
 | `0x00EF79A0` | instance age / lifetime / stop countdown | T | same as `0x00EDB270` |
 | `0x00EDBE30` | stop (delay, fade; `MOVE` bytes 0x152 / 0x153 override) | T | `Esp::stop`; `+0x6C` 0x20 guard taken from the caller |
-| `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | owner stops (manager list, by owner / id; `0x009E8560` all but type 101) | P | `EffectInstance::fade_out` / `stop_objects`, `Effects::fade_owner` / `stop_id`; `0x009E8560` not; callers: `docs/fx.md` "Owner stops" (no 10 s cleanup any more) |
+| `0x00F430B0` / `0x00EAA5B0` / `0x009E8560` | stops (`0x00F430B0`: the whole manager by EST id / pack, not by owner; `0x00EAA5B0` controller by id; `0x009E8560` all but type 101) | P | `EffectInstance::fade_out` / `stop_objects`, `Effects::stop_global` / `stop_id`; `0x009E8560` not; callers: `docs/fx.md` "Owner stops" (no 10 s cleanup any more) |
 | `0x00F0AE40` | start frame choice (`+0x440` / `+0x480`) | – | |
 | `0x00F0ACF0` → `0x00EF7AA0` | instance init: lifetime `+0x120` = max over records of `EMIF` u16 +8, + 2, + the caller's extra (`+0x4D8`) | – | objects outlive their instance (no kill on its death, `0x00EF79A0` only ends the instance); an object without lifetime / fade (core 131 record 6, a screen flash) ends only by an owner stop: its controller (`+0x84`) lists it (`0x00EAA260` → `+0x98`) and `0x00EAA5B0` / `0x00F430B0` fade it (`0x00EDBE30`); game objects call these (`0x00A8C9B0` / `0x00A8C9F0` from ~100 character-code sites, script wrappers `0x00DFFCD0..` with owner 0x80000000 = all at phase changes). `sim.rs` keeps its 10 s cleanup until those owners call `Effects::fade_owner` |
 
@@ -1208,7 +1208,7 @@ Others:
 | `0x00F34080` / `0x00F17700` / `0x00F342B0` | type 19 (projected: bone-anchored mode 1, world mode 0) | T / T / P | occlusion query not run; behind the camera hidden |
 | `0x00F34D30` / `0x00F18B70` | type 25: event id = `(s0 · 10000 + s1) · 10000 + s2`, posted at the object (`0x00E5E130`), s3 = 1 follows (`0x00E58E40`) | T / P | owner-visibility gate (byte 0x10) not applied |
 | `0x009D94E0` / `0x009D95D0` / `0x009CF120` | type 114: global value request by priority | T | `0x009F3EC0` stores it in `0x01BE5568`; its reader is not found |
-| `0x00F430B0` / `0x00EAA5B0` | owner stops (all / by owner / by controller list `+0x84` → `+0x98`) | T / T | `Effects::fade_owner` / `stop_id`; Raiden's call sites (`0x00A8C9B0` from `IdleStatePl0010_enter`, `RunStatePl0010_enter`, `ZangekiStatePl0010_exit`) wired |
+| `0x00F430B0` / `0x00EAA5B0` | stops (manager by EST id / pack / by controller list `+0x84` → `+0x98`) | T / T | `Effects::stop_global` / `stop_id`; Raiden's call sites (`0x00A8C9B0` from `IdleStatePl0010_enter`, `RunStatePl0010_enter`, `ZangekiStatePl0010_exit`) wired |
 | `0x00EAA6E0` | stop all of a controller but movement flag 0x8000 (the model's `0x00A8CA80`, the enemies' member controllers) | T | `Effects::stop_all`; the enemies' calls not wired |
 | `0x00AA36F0` → `0x00A8C9F0` | the model's motion-bound list `+0x7A0`: starts with an animation-map handle (`+0x144`) stop at fade 0 when the motion ends | P | `release_motion` stands in; which starts carry the handle not traced |
 
@@ -4648,28 +4648,28 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009CE380` | documented | empty |
 | `0x009CE390` | documented | empty |
 | `0x009CE4A0` | documented | copy the current light area's colours (three 0x18-byte sets) into the effect light work |
-| `0x009CF0E0` | documented | empty (effect-attr hook) |
+| `0x009CF0E0` | documented | the effect manager getter (its result is the `this` of `0x00F430B0` in `0x00DFFCD0` / `0x00DFFD60`; the earlier "empty" note was wrong) |
 | `0x009CF0F0` | documented | effect system per-frame hook (`0x00F40EA0` when active) |
 | `0x009CF300` | documented | `EspControllerBullet` destructor body |
 | `0x009D18A0` | documented | effect controller `+0x44` = value (~12 callers) |
 | `0x009D18F0` | documented | effect controller flag bit set / clear (bitset `+0x30`) |
 | `0x009D4730` | documented | `cEspControler` +4: stop all and release |
-| `0x009D4750` | documented | `cEspControler` +8: fade or stop |
+| `0x009D4750` | translated | `cEspControler` +8: flag → stop every (`0x00EAA750`) else stop all but 0x8000 (`0x00EAA6E0`); `Effects::controller_stop` |
 | `0x009D4780` | documented | `cEspControler` +0xC: `+0x68` = 0 |
 | `0x009D5EA0` | documented | effect pools per-frame step (6 lists × slots) |
 | `0x009D5F00` | documented | effect system frame start: flag 0x40000 / 0x200 of `DAT_01BEA084`, light areas |
 | `0x009D5F80` | documented | effect system frame end |
 | `0x009D6140` | documented | `EspControllerBullet` destructor |
 | `0x009E02A0` | documented | effect debug hook when `DAT_01B7A738` bit 0 |
-| `0x009E85D0` | documented | end an object's effects (~7 callers incl. the bullet ends): every live, non-persistent (not 0xC0000000, not kind 0x65, no flag 0x8000) effect of the controller faded (`0x00EDBE30`) |
+| `0x009E85D0` | translated | end an object's effects (~7 callers incl. the bullet ends): every live object of the controller except PART type 0x65 and movement flag 0x8000 faded (`0x00EDBE30(0, fade)`); `Effects::end_owner` |
 | `0x00DFFAD0` | documented | effect request record: `+0x84` = value |
 | `0x00DFFB20` | documented | effect request record: colour / tint `+0x94` (~160 callers) |
 | `0x00DFFB30` | documented | effect request record: `+0x94` (second copy; ~70 callers) |
 | `0x00DFFBA0` | documented | effect request record: `+0xA4` |
 | `0x00DFFBC0` | documented | effect request record: bone id `+0xF0` |
 | `0x00DFFBD0` | documented | effect request record: offset `+0xE0` |
-| `0x00DFFCD0` | documented | effect-attr call by id on an object (`0x009CF0E0`) and its sound side (`0x00F430B0`) |
-| `0x00DFFD60` | documented | effect-attr call with an attribute (as `0x00DFFCD0`) |
+| `0x00DFFCD0` | translated | script stop (delay, EST id): `0x00F430B0` on the manager (getter `0x009CF0E0`), fade 0 → 0.01, any pack; `Effects::script_stop` |
+| `0x00DFFD60` | translated | script stop (fade, delay, EST id): `0x00F430B0`, any pack; `Effects::script_stop_fade` |
 
 ### Sound helpers (SE posting, sound work)
 
