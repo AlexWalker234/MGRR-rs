@@ -32,11 +32,13 @@ impl Controller {
     /// the playing motion is the first child (position 0), `other` sits at
     /// position 1; [`script_blend_param`](Self::script_blend_param) sets the
     /// node parameter. Returns false when the motion is missing.
-    /// Original: 0x00A9F4C0
+    /// Original: 0x00A9F4C0, 0x00AEDDA0 (step 0xE: child flags 0x8080000)
     pub fn script_blend(&mut self, other: &str) -> bool {
         let Some(right) = self.track(other, false, 0.0, Vec3::ONE, false) else { return false };
         // The parameter stays in 0..1, so the left child is never weighed.
-        self.player.lean = Some(super::super::motion::Lean::new(right.clone(), right, 0.0));
+        // Both children are played with flags 0x8080000 (`0x00AEDDA0`), so
+        // `Pl0010_9069` (no hips translation) leaves the hips to `9067`.
+        self.player.lean = Some(super::super::motion::Lean::new(right.clone(), right, 0.0).with_per_channel());
         true
     }
 
