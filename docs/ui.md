@@ -454,6 +454,36 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   boot effect parts (kinds 4/5), the map zoom `+0xAC` and the radar **map render** `0x00C46690` / `0x00C2FD40` (the square
   shows only the layout's overlays and frame), the icons `0x00D32910` and enemy markers. Original soldier queries:
   `0x00C3C970` (nearest), `0x00C3CA80`, `0x00C3CC30`, `0x00C3CF00`, `0x00C3CFE0`, `0x00C3D150`.
+* **Radar map render, read (2026-10-12, fourth pass; not ported)**. The map is **not a scene render**: it is a flat
+  mesh drawn through a dedicated perspective camera. Phase id `DAT_018b9174` P: `0x00C2E6A0` (map load, when P changes;
+  0x138 -> 0x140, 0x520 -> 0x510; P & 0xff0 == 0 means no map) takes resource id `(P | 0xA000) << 4`, i.e. the file
+  `ui/ui<P hex>0.dat` (`ui/uia100.dat` for R-00 phase 0xA10: **one mesh `uia100_0000`, 129 verts / 73 tris, material
+  `cnm20_SxvXX`, vertex format Position/Uv/Normal/Tangent/Color, flat in the XZ plane**: a background quad at y = -1 over
+  the whole world extent (x -701..1079, z -684..677) and the roads / blocks at y = -0.1). Other maps have per-area/floor
+  meshes `ui%03x0_%02d%02d` (area, floor; `0x00C2ECA0` / `0x00C2EFA0` show the floor whose height range, from
+  `radarmapinfo.bxm` in `core/coreui.dat` (phases 0x91, 0x128, 0x140, 0x210, 0x220, 0x410, 0x430, 0x458: rects with height
+  bands), contains the player; Raiden's phase 0xA10 has none). `0x00C46540` creates the object (type `0xAF000`, name
+  "RaderMap", `RadarMapObj`) at manager `+4`; its hidden/shown state is vfunc `+0x20` / `+0x1C` of `+4`'s `+0x3C`.
+  Map scale `+0xB0` = 0.00015 (0.0004 for phase 0xA70); drawn scale `+0xB4` = `+0xB0` x zoom `+0xAC`. Base yaw `+0xB8`
+  by phase: 0xA10 / 0xA15 / 0x710 / 0x510 = +pi/2, 0x220 / 0x2D0 / 0x310.. = -pi/2, 0xD30..0xD60 = pi, most others 0.
+  `0x00C46690` each frame (map shown): yaw = `+0xB8`, or while `+0xC0` (= `DAT_01B77E44 == 0`, rotate with the camera) the
+  game camera's heading `-(atan2(cam.x - target.x, cam.z - target.z) - pi/2)`; matrix `0x00C2FD40` (D3D row vectors):
+  M = Scale(s) x BaseRot x RotY(yaw) read right to left as `v * RotY(yaw) * BaseRot * Scale`, BaseRot = RotZ(pi/2) x RotY(pi/2)
+  (world X -> view up, world Z -> view right, world Y -> toward the camera: the map is seen from above), translation
+  = (player pos x -1, 0, z -1) transformed by the rotation/scale part + the unprojection (`0x00D9FAB0`) of the screen point
+  (1094, 144) x (screen width / 1920, height / 1080) through the radar camera (`DAT_01BEB1F0`, a `Hw::CameraProj`: aspect
+  w / h, eye (0,0,10), target origin, up (0,1,0)) - this unprojected point's unit direction x -0.0001 is added too (the map
+  sits just in front of the near plane) - plus a constant (pi/2, 0, pi/2) that the tracer showed as an initial vector
+  (*unclear if it is really added*). The matrix is copied into the map object's matrix (+0x10, 64 bytes) and committed
+  (`0x00A17A40`). The camera's FOV / near / far come from `Hw::CameraProj`'s ctor (*not read*). Icons (`0x00CD61A0`
+  enemies, `0x00CD6210`, `0x00CD6250`) are placed by M x position, then projected through the same camera
+  (`0x00D9FA80`) and the origin (1094, 144) x screen scale subtracted (the player icon is placed without M: its
+  position `+0x90..` is already in camera space). The layout ids of the map pieces are in `core/core.dat`
+  `uiRadarMap.bxm`: PlayerSymbol 0xA1000, Ground 0xA1001, Camera 0xA1002, Objective 0xA1004, ObjectivePeriphery
+  0xA1005, Frame 0xA1006, Mask 0xA1008, EnemyPeriphery 0xA1012, EnemyFrustum 0xA1013, symbols (obj 0x20010 -> 0xA1010,
+  0x20200 -> 0xA1011). Still to read before porting: the camera's projection parameters, the render state of the
+  map object (material `cnm20_SxvXX` shader, vertex colours, the `Mask` clip), the 0xA10xxx layouts (Ground / Mask /
+  icons, `cRadarMapBase` ctrl) and the enemy icon colours (`cRadarMapEnemy{L,M,S}IconParts`).
 `hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`), not the counter.
 
 ## Combat results (`hud0040`)
