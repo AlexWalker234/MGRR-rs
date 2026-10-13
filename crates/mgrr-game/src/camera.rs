@@ -341,7 +341,7 @@ pub(crate) fn scripted_camera(
             let view = f.event_view(event_cam.as_ref().and_then(|c| c.view), view);
             // The direct view (the motion camera track) or the state's with
             // the timed override and the state blend (`0x00DA8810`) last.
-            let view = f.apply_blends(status.camera_req, view, status.motion_cam, normal);
+            let view = f.apply_blends(status.camera_req, view, status.motion_cam, normal, (status.position, status.yaw));
             // In-engine cutscenes (`crate::cutscene`) override everything.
             let (eye, target, fov) = cutscene.as_ref().map_or(view, |c| c.apply(view));
             let up = cutscene.as_ref().map_or(view_up, |c| c.up(eye, target));

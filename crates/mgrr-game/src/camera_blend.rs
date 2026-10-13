@@ -187,8 +187,8 @@ impl crate::follow_cam::FollowCam {
     /// blend) and the entry blend steps (`0x00DC4FC0`); a 16-frame override
     /// is armed for the way back. The frame it is gone, `+0x570` = 0 and the
     /// state is re-entered (its up vectors reset; the port has none).
-    /// Original: 0x00DD03E0 (state blend part), 0x00DCD850, 0x00DD1A30
-    pub fn apply_blends(&mut self, req: CamRequest, view: View, direct: Option<View>, normal: bool) -> View {
+    /// Original: 0x00DD03E0 (state blend part), 0x00DCD850, 0x00DD1A30, 0x00DC0FF0 (call)
+    pub fn apply_blends(&mut self, req: CamRequest, view: View, direct: Option<View>, normal: bool, subject: (Vec3, f32)) -> View {
         let cur = self.last_view.unwrap_or(view);
         if let Some(f) = req.state_blend {
             self.state_blend.start(f, cur);
@@ -197,10 +197,31 @@ impl crate::follow_cam::FollowCam {
             self.direct_blend.request(f, snap.then_some(cur));
         }
         if let Some(t) = req.timed {
-            // NOT PORTED: t = 0 also snaps behind the subject (`0x00DC0FF0`,
-            // `crate::camera_state::snap_behind`): the follow camera's angles
-            // are not mapped onto it.
-            let _ = self.timer.request(t, 0);
+            // t = 0 also snaps behind the subject (`0x00DC0FF0`) on the
+            // state camera; the eye goes through the follow camera's own
+            // offset (the exe's frame `+0x390` is the world here).
+            if self.timer.request(t, 0) == crate::camera_state::RequestOutcome::StoredAndSnap && normal {
+                let (pos, yaw) = subject;
+                let p = crate::camera_state::snap_behind(
+                    self.ax, self.yaw, [pos.x, pos.y, pos.z, 1.0], yaw,
+                    Some(self.enemies_near), false, &crate::camera_core::IDENTITY, |_, _| {},
+                );
+                self.ax = p.pitch;
+                self.pitch = -p.pitch;
+                self.yaw = p.yaw;
+                self.dist = p.dist;
+                self.target = Vec3::new(p.pivot[0], p.pivot[1], p.pivot[2]);
+                self.cam_eye = self.target + crate::follow_cam::eye_offset(self.ax, self.yaw, p.dist);
+                self.in_pitch = 0.0;
+                self.in_yaw = 0.0;
+                self.reset_pitch = 0.0;
+                self.reset_yaw = 0.0;
+                self.auto_pitch = 0.0;
+                self.auto_yaw = 0.0;
+                self.vel_pitch = 0.0;
+                self.vel_yaw = 0.0;
+                self.resetting = false;
+            }
         }
         if let Some(e) = req.timed_end {
             self.timer_end = e;
