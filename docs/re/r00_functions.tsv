@@ -4706,7 +4706,7 @@
 0x00B619D0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61A30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61C30	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B61CF0	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
+0x00B61CF0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B61DA0	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B61F50	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62010	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
@@ -4728,7 +4728,7 @@
 0x00B62B20	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62B50	partial	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62B70	translated	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
-0x00B62BA0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B62BA0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
 0x00B62C40	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62C50	documented	Em0030 (Gekko): vtable slots and actions (0x00B60AB0..0x00B632F0)
 0x00B62C70	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
@@ -4771,7 +4771,8 @@
 0x00B64B30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64C10	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B64D60	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B66A90	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B659E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
+0x00B66A90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B66B20	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D00	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B66D30	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4790,12 +4791,12 @@
 0x00B67D50	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B67FC0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B68060	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B68090	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B68250	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B68090	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
+0x00B68250	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B682C0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
 0x00B683D0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B684E0	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
-0x00B68620	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B684E0	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
+0x00B68620	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B688A0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69220	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B69290	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4823,12 +4824,12 @@
 0x00B6AFB0	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B170	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B350	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6B4B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
+0x00B6B4B0	partial	Em0030 (Gekko): wire in the world; camera/weapon calls and zone producers not ported
 0x00B6B790	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6B850	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB00	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6BB80	translated	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
-0x00B6BC60	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B6BC60	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B6BE30	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6C7B0	partial	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
 0x00B6C990	documented	Em0030 (Gekko): actions, request, hit handling (0x00B63370..0x00B6CCE0)
@@ -4853,7 +4854,7 @@
 0x00B6DE50	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
 0x00B6DFE0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6E2F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B6E640	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B6E640	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B6EC10	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6EF70	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B6F2B0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -4866,7 +4867,7 @@
 0x00B70070	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70150	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70880	partial	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B70D90	partial	Em0030 (Gekko): wire, grab chain, zone request (pure rules + Gekko exec; world not wired)
+0x00B70D90	translated	Em0030 (Gekko): wire entity, tug of war, Raiden's 0xE4 side (enemy/gekko_wire.rs)
 0x00B70DD0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B70EA0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B712A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
@@ -4887,7 +4888,7 @@
 0x00B79000	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79090	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79180	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B794F0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B794F0	translated	Raiden target handles (player/targeting.rs)
 0x00B79650	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B798A0	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B79B20	documented	Small functions: StateMachineContext
@@ -4923,11 +4924,12 @@
 0x00B7AD80	documented	Small functions: shared default virtuals
 0x00B7AD90	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7ADE0	partial	raiden: Pl0000 velocity integrator (apex hang not)
+0x00B7B180	translated	Raiden target handles (player/targeting.rs)
 0x00B7B200	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B230	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B270	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7B310	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
-0x00B7B380	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
+0x00B7B310	translated	Raiden target handles (player/targeting.rs)
+0x00B7B380	partial	Raiden target handles (player/targeting.rs)
 0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7C060	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -4988,7 +4990,7 @@
 0x00B7E820	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E950	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E9B0	translated	
-0x00B7EBA0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7EBA0	partial	Raiden target handles (player/targeting.rs)
 0x00B7EC70	documented	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
 0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5004,11 +5006,12 @@
 0x00B7F840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F940	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F9E0	documented	Raiden: +0x26D4 reader (manager mode 2 only); set by 0x00BE9130, cleared at action starts; not ported
 0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
-0x00B7FCB0	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7FD30	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7FD70	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
+0x00B7FCB0	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
+0x00B7FD30	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
+0x00B7FD70	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
 0x00B7FE80	translated	Engine: Camera states
 0x00B804F0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80560	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5379,11 +5382,11 @@
 0x00B85190	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B852E0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B85350	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B856E0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85AE0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85BE0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
-0x00B85D20	translated	
-0x00B86010	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
+0x00B856E0	partial	Raiden target handles (player/targeting.rs)
+0x00B85AE0	translated	Raiden target handles (player/targeting.rs)
+0x00B85BE0	translated	Raiden target handles (player/targeting.rs)
+0x00B85D20	partial	Raiden target handles (player/targeting.rs)
+0x00B86010	translated	Raiden target handles (player/targeting.rs)
 0x00B86410	translated	raiden: target in front of the stick (±60°)
 0x00B865A0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
 0x00B866C0	documented	Raiden: skill gates / Pl0000 virtuals / bone pins (functions.md raiden pass)
@@ -5630,7 +5633,7 @@
 0x00B93330	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93680	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B93700	partial	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B93790	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B93790	partial	Raiden target handles (player/targeting.rs)
 0x00B94140	partial	Raiden: inputs 0xC9 / 0xCA (the early get-up 0xCC; the wall 0xCF not)
 0x00B94200	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B94280	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -5659,7 +5662,7 @@
 0x00B95270	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95330	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B953A0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B954D0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B954D0	documented	Raiden: object-update effect machine for part 0x720; +0x13F8 first-frame latch (set by action 5 step 0); visual only, not ported
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5678,6 +5681,8 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
+0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA5E90	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5938,10 +5943,10 @@
 0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input 4 / 5 (aerial attacks not)
-0x00BBF670	translated	raiden: action jump 4 / 5 (long-fall re-jump +0x2C5C not)
+0x00BBF670	translated	raiden: action jump 4 / 5 (forced rise +0x2C5C ported; +0x13F8 / +0x26D4 step-0 flags documented, no port)
 0x00BC0180	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC02D0	partial	raiden: fall input 0xB / 0xD (aerial attacks not)
-0x00BC03D0	translated	raiden: fall action 0xB / 0xD (long-fall re-jump not)
+0x00BC03D0	translated	raiden: fall action 0xB / 0xD (long-fall re-jump +0x2C5C ported)
 0x00BC0630	translated	raiden: landing action 0xC / 0xE
 0x00BC15F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC1640	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
@@ -6240,7 +6245,7 @@
 0x00C08CA0	translated	
 0x00C09080	partial	
 0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
+0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
 0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09930	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C09BC0	documented	Raiden: action inputs (functions.md raiden pass)
@@ -6367,6 +6372,10 @@
 0x00C1B9A0	partial	
 0x00C1BD10	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1BD80	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
+0x00C1BFF0	translated	HUD radar / ALERT (cRadarMap)
+0x00C1C060	documented	HUD radar / ALERT (cRadarMap)
+0x00C1C0D0	translated	HUD radar / ALERT (cRadarMap)
+0x00C1C170	translated	HUD radar / ALERT (cRadarMap)
 0x00C1C650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1C780	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
 0x00C1C880	documented	Raiden / shared helpers: inputs, pick-up meshes, lock-on parts, target manager (functions.md raiden pass)
@@ -6378,6 +6387,8 @@
 0x00C1CFF0	partial	HUD radar map
 0x00C1D090	documented	HUD radar map
 0x00C1D1C0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1D240	translated	HUD radar / ALERT (cRadarMap)
+0x00C1D2F0	translated	HUD radar / ALERT (cRadarMap)
 0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
@@ -6435,6 +6446,8 @@
 0x00C2C580	partial	Game work: frame update
 0x00C2C6E0	translated	results: record start (ResultRecStart)
 0x00C2C7D0	partial	results: record end (scored; the save records table not kept)
+0x00C2D880	translated	HUD radar / ALERT (cRadarMap)
+0x00C2D9B0	translated	HUD radar / ALERT (cRadarMap)
 0x00C2DDC0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE00	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6493,16 +6506,16 @@
 0x00C4D100	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D1A0	partial	part enable by owner (enabled = alive)
 0x00C4D210	not R-00	
-0x00C4D2F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C4D2F0	translated	Raiden target handles (player/targeting.rs)
 0x00C4D470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D5F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D770	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C4D900	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4D9A0	translated	
 0x00C4DBF0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4DF80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4DF80	partial	Raiden target handles (player/targeting.rs)
 0x00C4E230	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C4E710	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C4E710	translated	Raiden target handles (player/targeting.rs)
 0x00C4E880	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4E8F0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C4EC80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
@@ -6664,7 +6677,8 @@
 0x00C7F690	translated	trigger: PathWayEnd (no-op)
 0x00C7FA10	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00C7FF20	translated	trigger: ForceBattleFlag
-0x00C80390	partial	trigger: ObjectivePosSet (marker HUD not ported)
+0x00C80390	translated	trigger: ObjectivePosSet (radar objective markers)
+0x00C804E0	documented	HUD radar / ALERT (cRadarMap)
 0x00C806C0	partial	trigger: SetUIAnimStartNone
 0x00C807E0	translated	results: ResultRecStart
 0x00C80840	translated	results: ResultRecEnd
@@ -6752,6 +6766,8 @@
 0x00CBDA30	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDAD0	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDBD0	documented	HUD radar / ALERT (cRadarMap)
+0x00CBDC80	translated	HUD radar / ALERT (cRadarMap)
+0x00CBDE20	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDF80	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE040	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE1A0	translated	HUD radar / ALERT (cRadarMap)
@@ -6793,9 +6809,11 @@
 0x00CD5EF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6000	documented	HUD radar / ALERT (cRadarMap)
 0x00CD61A0	translated	HUD radar / ALERT (cRadarMap)
-0x00CD6210	documented	HUD radar / ALERT (cRadarMap)
-0x00CD6250	documented	HUD radar / ALERT (cRadarMap)
+0x00CD6210	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6250	translated	HUD radar / ALERT (cRadarMap)
 0x00CD6290	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6710	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6920	translated	HUD radar / ALERT (cRadarMap)
 0x00CD69F0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6A70	translated	HUD radar / ALERT (cRadarMap)
 0x00CD6B70	documented	HUD radar / ALERT (cRadarMap)

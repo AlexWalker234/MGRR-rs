@@ -1449,6 +1449,10 @@ Raiden (`Pl0000`/`Pl0010`) offsets: `+0x94` yaw, `+0x4F0` model, `+0x910` frame 
 | `0x00B85BE0` | the same search, no result | mode 1 5 m, mode 2 10 m, 46°; 180° with `+0x1D8` |
 | `0x00B86010` | attack target `+0x1290` (from the attacks) | lock target `+0x129C` first, then the forced `+0x12A8`, else the current one unless > 60° off a pushed stick → re-search 10 m / 46° (180° with `+0x1D8`) and keep it 30 frames (`+0x1294`) |
 
+### Raiden's target handles (`player/targeting.rs`, 2026-10-12)
+
+`Pl0000` keeps handles `{part, timer, keep}` to the enemies' lock-on parts: lock `+0x129C`, forced `+0x12A8` (480 frames, set by grabs / events), attack `+0x1290` (30 frames), grab `+0x1370`. `0x00B794F0` ticks one (cleared when its part is unusable, the timer −`+0x910` unless keep). `0x00B85D20` per frame: the timers; the attack target = `0x00B85BE0(0)` (46° / 10 m, 180° when `vt+0x1D8`) else the 45° / 12 m cone around the camera yaw, kept if equal to the current one or taken when none; then `0x00B856E0`. The lock-on is a **toggle**: a press of the `+0xE08` button (RB; key config entry 12 = E) flips `+0xE0C` (`0x00B93790`); the press takes the forced target, else the attack target; without a press it holds while the part is within reach + 20 m. `0x00B86010` (as an attack starts) re-searches along the pushed stick when the lock / forced / attack target is more than 60° off it. `0x00B7B180` = what attacks aim at: grab, forced, attack target. The lock button is `+0xE08` (0x2000 = RB) and sub-weapon `+0xE3C` (LB) in pad layout 0 (`0x00B79E20`); the Rust input had them swapped. Not ported: the right-stick target switch (`0x00C57F00`, comparator `0x00C152E0` undecoded), the lock-on manager's soft targets for Blade Mode, `vt+0x1F4` (the preferred test of `0x00C4DF80`).
+
 ### `0x00B865A0`–`0x00B88E20`: skill gates, Pl0000 virtuals, hit points, bone offsets
 
 `0x00C13920` returns the global at `0x01BEA100` (the player manager; `vtable +0xAC(bit)` = a skill / item owned, `+0x68` / `+0x6C` / `+0x58` return mode / costume / type indices used below).

@@ -73,6 +73,10 @@ pub mod action {
     /// The notice (`0x00B6ADF0`): `0x2B`, 90 frames, then the combat wait.
     pub const NOTICE: u32 = 0x20000;
     pub const WAIT: u32 = 0x40000;
+    /// `0x00B6E640`: the wire tug of war (Raiden caught by the wire).
+    pub const WIRE_TUG: u32 = 0xA0002;
+    /// `0x00B61CF0`: the recovery after Raiden broke free (unit `0xB3`).
+    pub const RECOVER: u32 = 0x70005;
     /// `0x00B63A60` as the stuck-ready wait's kick (`SetWait` variant
     /// `0x00B66D30`); same handler as `KICK_NEXT`.
     pub const KICK_WAIT: u32 = 0x40008;
@@ -238,6 +242,42 @@ pub struct Gekko {
     pub zone_seen: bool,
     /// What the wire throw asks of the world (the wire is not an entity yet).
     pub wire_events: Vec<WireEvent>,
+    /// The tug of war's state (`0x00B6E640`, steps `+0x61C`, counts
+    /// `[0x250..0x257]`) while Raiden is caught.
+    pub tug: Option<grab::Tug>,
+    /// What the world tells the tug (Raiden's side), set before each tick.
+    pub tug_world: TugWorld,
+    /// What the tug asks of the world (`gekko_wire`), drained by it.
+    pub grab_events: Vec<GrabEvent>,
+    /// `+0xDF4`: the previous request's parameter (`0x00B66B20` copies
+    /// `+0xDC8` into it).
+    prev_param: u32,
+    pub difficulty: u32,
+}
+
+/// What the world gives the tug of war each frame (Raiden's half).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TugWorld {
+    pub raiden_present: bool,
+    pub wire_present: bool,
+    /// `0x00B7A7C0`: the presses this frame.
+    pub presses: u32,
+    pub raiden_dead: bool,
+}
+
+/// The tug of war's calls on Raiden and the wire (`grab::Cmd`s that are the
+/// world's).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GrabEvent {
+    /// `0x00A8CB60(n)` on Raiden and on the wire.
+    SetSteps(u32),
+    /// `0x00CBC8F0(0x4000, 1)`: the mash prompt.
+    PromptY,
+    /// Raiden's `vtable +0x30C` with this damage.
+    HurtRaiden(i32),
+    /// The end of the tug: Raiden is released (`vtable +0x15C(0x32)`, camera,
+    /// `+0x388(0)` or his get-up / death action).
+    Finish(grab::Finish),
 }
 
 /// The wire throw's calls on the world.
@@ -322,6 +362,11 @@ impl Gekko {
             no_jump: info.set_flag & 0x80 != 0,
             zone_seen: false,
             wire_events: Vec::new(),
+            tug: None,
+            tug_world: TugWorld::default(),
+            grab_events: Vec::new(),
+            prev_param: 0,
+            difficulty,
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
@@ -350,6 +395,7 @@ impl Gekko {
         }
         self.action = a;
         self.step = 0;
+        self.prev_param = self.param;
         self.param = param;
         (a & 0xFFFF_0000 == 0x50000).then_some(self.attack_interval)
     }
@@ -469,8 +515,9 @@ impl Gekko {
         true
     }
 
+    /// `0x00A94CE0`: the motion ended, or a looping one wrapped.
     fn finished(&self) -> bool {
-        self.motion.finished()
+        self.motion.finished() || self.motion.cur.as_ref().is_some_and(|t| t.loops > 0)
     }
 
     pub fn flag(&self, bit: u32) -> bool {
@@ -723,6 +770,13 @@ impl Gekko {
                 self.arm(action::STOMP, 0, out);
             }
         }
+        // Original: 0x00B73040: the wire throw, 6..10 m away at about the
+        // same height (`+0xA98`, *inferred* to be |dy| as `+0xAA0` is of
+        // `+0xA9C`), one chance in five.
+        if self.can_jump() && t.dist2 > 36.0 && t.dist2 < 100.0 && t.dy.abs() < 1.0 && self.rng.int(0, 0x32) % 5 == 0 {
+            self.arm(action::WIRE_THROW, 0, out);
+            return;
+        }
         if t.dist2 < 100.0 && self.rng.int(0, 2) == 1 && t.abs_rel_yaw < 100.0 * DEG {
             if self.rng.int(0, 100) & 1 == 0 {
                 self.arm(action::COMBO, 0, out);
@@ -794,7 +848,7 @@ impl Gekko {
                     self.play(id, 1.0 / 6.0, 1.0);
                     self.step = 1;
                 } else if self.finished() {
-                    self.set_wait();
+                    self.turn_end(input, out);
                 }
                 if self.flag(0) {
                     self.turn(0.03, 0.1 * DEG, 5.0 * DEG);
@@ -1058,8 +1112,112 @@ impl Gekko {
                     self.request(action::LEGLESS, 0);
                 }
             }
+            action::WIRE_TUG => self.wire_tug(out),
+            action::RECOVER => {
+                // `0x00B61CF0`: unit `0xB3`, then the wait; the kill flag
+                // (`+0xE68` 0x1000000) goes.
+                if self.step == 0 {
+                    self.play(0xB3, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.set_wait();
+                }
+            }
             action::CUT => {}
             _ => self.set_wait(),
+        }
+    }
+
+    /// Original: 0x00B6B4B0 (the end of the turn `0x40003`). A turn behind
+    /// (parameter 2, not the queued one `0x40000`) after another such turn
+    /// or at another height turns again (inside 6 m, 1 in 6); right after
+    /// one at the same height it picks by a roll: 1 / 3 the wire throw
+    /// (inside 10 m, when it may jump), 0 / 2 the rush `0x50007` (not
+    /// ported: no rush action here, so it only waits); then the wait. The
+    /// queued branch (parameter bit `0x40000`, `0x00B73040`'s stuck-ready
+    /// wait) is not ported: nothing here sets that bit.
+    fn turn_end(&mut self, input: &TickIn, out: &mut TickOut) {
+        let t = input.target;
+        if self.param & 0xFFFF == 2 && self.param & 0x40000 == 0 {
+            if self.prev_param != 2 || t.dy.abs() >= 1.0 {
+                if t.dist2 < 36.0 && self.rng.int(0, 5) == 2 {
+                    self.request(action::TURN, 2);
+                    return;
+                }
+            } else if matches!(self.rng.int(0, 5), 1 | 3) && self.can_jump() && t.dist2 < 100.0 {
+                self.arm(action::WIRE_THROW, 0, out);
+                return;
+            }
+        }
+        self.set_wait();
+    }
+
+    /// Original: 0x00B6DE50 (Em0030 vt+0x150, hit kind `0x32` from the
+    /// wire). Starts the tug of war: the Gekko is invincible 10 frames and
+    /// takes `0xA0002`. Returns false when it cannot take the kind.
+    pub fn start_wire_grab(&mut self) -> bool {
+        let Some(g) = grab::start_grab(0x32, true) else { return false };
+        if !self.can_take_hit_kind(0x32, false) {
+            return false;
+        }
+        self.invuln = g.invuln;
+        self.tug = None;
+        self.request(g.action, 0);
+        true
+    }
+
+    /// The parameters of the tug of war (`0x00AC8660` / `0x00AC84D0` by
+    /// difficulty): the count `0x1E` (a hit-point style parameter), the
+    /// hits `0x1F` / `0x20` / `0x21` and the Gekko's `0x22`.
+    fn tug_params(&self) -> grab::TugParams {
+        use super::assets::{param_damage, param_hp};
+        let d = |k| param_damage(&self.params, k, self.difficulty).unwrap_or(0);
+        grab::TugParams { count: param_hp(&self.params, 0x1E, self.difficulty), hits: [d(0x1F), d(0x20), d(0x21)], win_damage: d(0x22) }
+    }
+
+    /// Original: 0x00B6E640 (exec `0xA0002`): `grab::Tug` run against the
+    /// world's half (`tug_world`); the calls that are the world's go to
+    /// `grab_events`.
+    fn wire_tug(&mut self, out: &mut TickOut) {
+        let p = self.tug_params();
+        let i = grab::TugIn {
+            raiden_present: self.tug_world.raiden_present,
+            wire_present: self.tug_world.wire_present,
+            motion_finished: self.finished(),
+            flag11: self.flag(11),
+            presses: self.tug_world.presses,
+            raiden_dead: self.tug_world.raiden_dead,
+            gekko_dead: self.hp < 1,
+        };
+        let mut tug = self.tug.take().unwrap_or_else(|| grab::Tug::new(&p));
+        let cmds = tug.step(&p, &i);
+        self.tug = Some(tug);
+        for c in cmds {
+            match c {
+                grab::Cmd::ArmAttackCooldown => out.arm_cooldown = Some(self.attack_interval),
+                grab::Cmd::Play(u) => {
+                    self.play(u, 0.0, 1.0);
+                }
+                grab::Cmd::RootMotion | grab::Cmd::HitEffect | grab::Cmd::RaidenBrokeFree => {}
+                grab::Cmd::PromptY => self.grab_events.push(GrabEvent::PromptY),
+                grab::Cmd::SetSteps(n) => self.grab_events.push(GrabEvent::SetSteps(n)),
+                grab::Cmd::Invuln(f) => self.invuln = f,
+                grab::Cmd::HurtGekko(d) => self.hp = (self.hp - d).max(0),
+                grab::Cmd::HurtRaiden(d) => self.grab_events.push(GrabEvent::HurtRaiden(d)),
+                grab::Cmd::Finish(f) => {
+                    // `0x00B66A90(2)`: the wire is dropped, then the outcome.
+                    self.wire_events.push(WireEvent::Drop);
+                    self.grab_events.push(GrabEvent::Finish(f));
+                    self.tug = None;
+                    match f {
+                        grab::Finish::RaidenWon { gekko_action, .. } => {
+                            self.request(gekko_action, 0);
+                        }
+                        _ => self.set_wait(),
+                    }
+                    break;
+                }
+            }
         }
     }
 

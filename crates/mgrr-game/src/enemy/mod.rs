@@ -28,6 +28,7 @@ pub mod em0030;
 pub mod gun;
 pub mod ray;
 pub mod sam_finish;
+pub mod gekko_wire;
 pub mod sam_grab;
 pub mod hits;
 pub mod item;
@@ -364,6 +365,7 @@ impl Plugin for EnemyPlugin {
             .init_resource::<EnemyMessages>()
             .init_resource::<lockon::LockOnParts>()
             .init_resource::<gun::GunStats>()
+            .init_resource::<gekko_wire::EffectZones>()
             .add_systems(
                 FixedUpdate,
                 (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly), lockon::update_parts.after(enemy_tick).before(crate::combat::resolve))
@@ -780,6 +782,13 @@ pub fn spawn_enemies(
         }
         n += 1;
     }
+    // The Gekko's wire model (`wp030b`, `Em0030Wire`).
+    if let Some(c) = &gekko_class {
+        match gekko_wire::load_asset(up, stage, vfs, c, shared_set.as_ref(), inv_bind) {
+            Ok(a) => commands.insert_resource(a),
+            Err(e) => warn!("Gekko wire: {e:#}"),
+        }
+    }
     commands.insert_resource(EnemyStats { spawned: n, alive: n, ..default() });
     commands.insert_resource(Waves { current: 0, count: waves });
     Ok(n)
@@ -1179,11 +1188,11 @@ pub fn enemy_tick(
             .iter()
             .filter(|(_, en, b, ..)| en.active && b.alive())
             .map(|(e, en, b, ..)| {
-                let level = match b {
-                    Brain::Soldier(s) => s.caution_mgr.level as i32,
-                    _ => -1,
+                let (level, action) = match b {
+                    Brain::Soldier(s) => (s.caution_mgr.level as i32, s.action),
+                    _ => (-1, 0),
                 };
-                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level })
+                (e, crate::ui::radar_icons::RadarMark { id: en.info.id, pos: b.body().pos, level, set_type: en.info.set_type, action })
             })
             .collect();
         marks.sort_by_key(|(e, _)| e.to_bits());

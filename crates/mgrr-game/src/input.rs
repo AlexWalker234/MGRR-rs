@@ -89,10 +89,11 @@ pub mod action {
     pub const BLADE_MODE: u32 = pad::LT;
     /// `+0xE48` Ninja Run (hold).
     pub const NINJA_RUN: u32 = pad::RT;
-    /// `+0xE08` sub-weapon.
-    pub const SUB_WEAPON: u32 = pad::RB;
-    /// `+0xE3C` lock-on.
-    pub const LOCK_ON: u32 = pad::LB;
+    /// `+0xE3C` sub-weapon (the custom-weapon stance, held; key config entry 13).
+    pub const SUB_WEAPON: u32 = pad::LB;
+    /// `+0xE08` lock-on (a press toggles `+0xE0C`, `0x00B93790`; key config
+    /// entry 12; the pad layouts 2 / 3 swap LB and RB, `0x00B79E20`).
+    pub const LOCK_ON: u32 = pad::RB;
     /// `+0xE58` use item.
     pub const ITEM: u32 = pad::DPAD_DOWN;
     pub const CAMERA_RESET: u32 = pad::R3;
@@ -206,8 +207,8 @@ impl Key {
             Key::Shift => action::BLADE_MODE,
             Key::Ctrl => action::NINJA_RUN,
             Key::F => action::INTERACT,
-            Key::E => action::SUB_WEAPON,
-            Key::C => action::LOCK_ON,
+            Key::E => action::LOCK_ON,
+            Key::C => action::SUB_WEAPON,
             Key::Q => action::ITEM,
             Key::D1 => pad::DPAD_UP,
             Key::D2 => pad::DPAD_LEFT,

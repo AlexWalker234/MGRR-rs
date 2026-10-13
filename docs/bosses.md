@@ -512,9 +512,26 @@ tower (ninja run, right side, then left after the pillar).
   5 % of the angle, at most 1° a frame); the move `0x00B7CF60`: up frame × yaw ×
   (0, 0, d): forward 0.1575 m a frame (stick y past ±200 slows / speeds it),
   sideways by the stick's x, and in the loop a lean (roll `+0x98`) easing toward
-  −0.436 × the stick's x. Actions `0x3B` (`0x00BA5730`, the same on flat ground
-  with `0x4B9`) and `0x3C` (`0x00BEBA20`, back to up (0, 1, 0) relative to
-  `NEWTOWER`) belong to the same family.
+  −0.436 × the stick's x. Inputs of the run (`0x00B7FD70`): the jump button starts `0x39`, the stick's
+  y (`+0xD0C`, pulled back) past 400 starts `0x38` at sub-state 4. **`0x38`**
+  (`0x00BA48C0`, `Act::TowerBrake`; input `0x00B7FCB0`): stop unit `0x4B1`
+  (sub-state 4, step 5) then the loop (step 3: `0x4AE` with the lean blend
+  `0x4AF` / `0x4B0` by the stick's x, forward 0.1575 slowed by the stick back,
+  sideways 0.13 x the stick); from step 3 the jump button gives `0x39`, the
+  stick under 300 with more than 8 loop frames `0x3A`. **`0x39`**
+  (`0x00BA4EC0`, `Act::TowerJump`; input `0x00B7FD30`): `0x4B6` then `0x4B7`,
+  15 invincible frames, up snapped to the start face, vertical speed 0.26
+  (0.29 below y 65) along the up vector with the fall 0.008 rising / 0.005
+  falling, the forward speed x 0.94 kept, sideways 0.08 x the stick; the
+  landing test (descending and supported) returns to `0x38` at sub-state 2.
+  DEVIATION (*inferred*): the proxy's support test is a ray along the up vector;
+  the lean blend's child positions -1 / 0 / +1 are guessed from `0x00A9F600`'s
+  arguments; the camera values and fields `0x38` sets (`0x00A93610`, `+0x13FC`,
+  `+0x3EA8..+0x3EB0`) are not ported. `0x3B` (`0x00BA5730`, the same on flat
+  ground with `0x4B9`, ends in `0x38` at sub-state 2) and `0x3C` (`0x00BEBA20`,
+  back to up (0, 1, 0) relative to `NEWTOWER`) belong to the same family and are
+  not ported; nothing in R-00 was traced that starts `0x38` / `0x39` besides the
+  run's inputs.
 * **Hook for `crate::boss`** (Raiden's side only; the tower objects, RAY,
   the camera and the 55 m end stay with the boss module):
   `Controller::tower_face_up(world, pos)` (the scripts' ray),
