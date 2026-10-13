@@ -484,6 +484,20 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   0x20200 -> 0xA1011). Still to read before porting: the camera's projection parameters, the render state of the
   map object (material `cnm20_SxvXX` shader, vertex colours, the `Mask` clip), the 0xA10xxx layouts (Ground / Mask /
   icons, `cRadarMapBase` ctrl) and the enemy icon colours (`cRadarMapEnemy{L,M,S}IconParts`).
+* **Radar map drawn (2026-10-12, fifth pass)**: `ui/radar_map.rs`. The radar camera `DAT_01BEB1F0` is the sub-camera
+  `cCameraGame + 0x1020` (3 sub-cameras built by `0x00C12690` with the defaults of `0x00DA8390`: vertical FOV 0.87266463,
+  near 0.1, far 10000, aspect 16:9); no other writer of its FOV / near / far exists, so those defaults hold (`0x00C1CFF0`
+  per frame sets aspect = screen w / h, eye (0,0,10), target the origin, up +Y). The projection is D3DX RH
+  (`0x00DDCCC0`: y scale cot(fov/2), x scale / aspect). `0x00C2FD40`'s point from (1094,144) is the near-plane point
+  (depth 0), moved 0.0001 farther; the constant (pi/2,0,pi/2) is a dead initial value (the transform output overwrites it,
+  *inferred*). Vertex colours of `uia100_0000`: background (0.055,0.153,0.173,0.8) y -1, roads (0.384,0.510,0.549,0.6)
+  y -0.1, blocks (0.498,0.620,0.631,1.0) y 0; its material's pixel shader (`modelshadercnm20_sxvxx.pso`) is texture x
+  vertex colour x `ambient_rate` x `prefogcolor_enhance` (alpha-test above 0.01, near-grey forced to grey); texture =
+  `core.dtt` `pre_texture.wtb` id 1482990159 (flag 0x63, a 160-byte DDS). Rotation follows the game camera
+  (`DAT_01B77E44` is 0 in the image). Drawn on the CPU into the 1280x720 UI pass under the layout, clipped to the 180 x 180
+  `Mask` (id 3) around the anchor. *Inferred*: mask centred on the anchor; painter order by height. Not found / not
+  ported: enemy icon colours and markers, the alerted zoom 1.0 (flag `+0xA8` of the manager unclear), `ambient_rate`'s
+  value, orientation checked only by reasoning (forward = up).
 `hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`), not the counter.
 
 ## Combat results (`hud0040`)
