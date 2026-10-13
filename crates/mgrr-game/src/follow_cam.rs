@@ -247,18 +247,73 @@ impl Default for CamParams {
     }
 }
 
+/// An `IncMotion` / `ExcMotion` row: the object (`ObjId`) and a motion number range.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MotionRange {
+    pub obj: u32,
+    pub min: u32,
+    pub max: u32,
+}
+
+/// An `IncPhase` row (`0x00DAF120`): phase numbers and, at the boundary phases, sub-phase
+/// name hashes (0 = unbounded at that end).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhaseRange {
+    pub min: i16,
+    pub max: i16,
+    pub sub_min: u32,
+    pub sub_max: u32,
+}
+
+/// What the entry selection (`0x00DAEB80`) looks at.
+#[derive(Clone)]
+pub struct SelectCtx<'a> {
+    /// The playing motion's object (`0x00DA2880`: the part of its name before `_`; 0x10010
+    /// without one) and number.
+    pub obj: u32,
+    pub motion: u32,
+    pub phase: u32,
+    /// The running phase's sub-phases and the running one (`0x00D45980` / `0x00D45910`).
+    pub subs: &'a crate::phase_order::SubPhaseTable,
+    /// The camera's situation bits (`+0x8B8`, MSB first). *Inferred*: nothing in the port sets
+    /// them (their writers are not traced), so entries asking for one never apply.
+    pub situations: [u32; 8],
+    /// Whether an area is on (`0x00DA3440`: the area manager's `vtable +0x24` with kinds 1 / 2;
+    /// not traced). *Inferred*: none is, so entries asking for an area never apply.
+    pub area_on: &'a dyn Fn(u16) -> bool,
+}
+
+/// The object id of Raiden's motions (`pl0010`).
+pub const OBJ_RAIDEN: u32 = 0x10010;
+
+/// `0x00DA2880`: splits a motion name `<object>_<hex number>` (the object by `resolve`,
+/// `0x009FDE60`); a name without `_` is the number alone on object 0x10010.
+pub fn parse_motion_name(name: &str, resolve: impl Fn(&str) -> u32) -> (u32, u32) {
+    let hex = |t: &str| u32::from_str_radix(t.trim_start_matches("0x"), 16).unwrap_or(0);
+    match name.split_once('_') {
+        Some((obj, num)) => (resolve(obj), hex(num)),
+        None => (OBJ_RAIDEN, hex(name)),
+    }
+}
+
 /// One `<Data>` entry.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CamFactor {
     pub name: String,
     /// `Flag` bit 31: the entry takes part in the selection (`0x00DAEB80`).
     pub enabled: bool,
-    pub inc_motion: Vec<(u32, u32)>,
-    pub exc_motion: Vec<(u32, u32)>,
-    /// Requires an area / situation / sub-phase this game state cannot
-    /// evaluate yet.
-    pub needs_context: bool,
-    pub phases: Vec<(u32, u32)>,
+    /// `IncMotion` rows (`0x00DA32D0`): the enabled ones; none = holds always.
+    pub inc_motion: Vec<MotionRange>,
+    /// `ExcMotion` rows (`0x00DA3330`).
+    pub exc_motion: Vec<MotionRange>,
+    /// `IncPhase` rows (`0x00DA3390`): the enabled ones; none = holds always.
+    pub phases: Vec<PhaseRange>,
+    /// `IncAreaFlag` / the first `AreaId` (`0x00DA3440` looks at slot 0 only).
+    pub area_flag: u32,
+    pub area_id: u16,
+    /// `IncSituationFlag` and the four situation bit numbers (`0x00DA34C0`).
+    pub situation_flag: u32,
+    pub situation_bits: [u8; 4],
     pub value_flag: u32,
     pub ease_flag: u32,
     pub delay_flag: u32,
@@ -490,6 +545,36 @@ fn attr_u(n: &Node, k: &str) -> u32 {
     n.attr(k).and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(0) as u32
 }
 
+/// `0x00DA3390` for one row: the phase is inside `min..=max`; at the row's boundary phase the
+/// running sub-phase must not precede / follow the named bound (an unnamed bound, 0, is open;
+/// a name the table lacks is index −1).
+fn phase_row_holds(r: &PhaseRange, c: &SelectCtx) -> bool {
+    let phase = c.phase as i64;
+    let cur = c.subs.index_of_exact();
+    if (r.min as i64) > phase || (r.min as i64 == phase && r.sub_min != 0 && c.subs.index_of_hash(r.sub_min) > cur) {
+        return false;
+    }
+    (r.max as i64) >= phase && !((r.max as i64) == phase && r.sub_max != 0 && cur > c.subs.index_of_hash(r.sub_max))
+}
+
+fn motion_rows(n: Option<&Node>, mask: u32) -> Vec<MotionRange> {
+    let Some(n) = n else { return Vec::new() };
+    n.children_named("Data")
+        .enumerate()
+        .filter(|(i, _)| mask >> i & 1 != 0)
+        .map(|(_, d)| MotionRange { obj: attr_u(d, "ObjId"), min: attr_u(d, "MotNoMin"), max: attr_u(d, "MotNoMax") })
+        .collect()
+}
+
+fn phase_rows(n: Option<&Node>, mask: u32) -> Vec<PhaseRange> {
+    let Some(n) = n else { return Vec::new() };
+    n.children_named("Data")
+        .enumerate()
+        .filter(|(i, _)| mask >> i & 1 != 0)
+        .map(|(_, d)| PhaseRange { min: attr_u(d, "PhaseMin") as i16, max: attr_u(d, "PhaseMax") as i16, sub_min: attr_u(d, "SubPhaseMin"), sub_max: attr_u(d, "SubPhaseMax") })
+        .collect()
+}
+
 fn ranges(n: Option<&Node>, mask: u32, lo: &str, hi: &str) -> Vec<(u32, u32)> {
     let Some(n) = n else { return Vec::new() };
     n.children_named("Data").enumerate().filter(|(i, _)| mask >> i & 1 != 0).map(|(_, d)| (attr_u(d, lo), attr_u(d, hi))).collect()
@@ -529,17 +614,19 @@ impl CamFactors {
                 ang_x_type: attr_u(d, "AngXType") as u8,
                 ang_y_type: attr_u(d, "AngYType") as u8,
             };
-            // Sub-phase conditions (`SubPhaseMin` crc) are not evaluated:
-            // such entries never apply here.
-            let sub_phase = d.child("IncPhase").is_some_and(|p| p.children_named("Data").enumerate().any(|(i, r)| attr_u(d, "IncPhaseFlag") >> i & 1 != 0 && attr_u(r, "SubPhaseMin") != 0));
-            let needs_context = attr_u(d, "IncAreaFlag") != 0 || attr_u(d, "IncSituationFlag") != 0 || sub_phase;
             entries.push(CamFactor {
                 name: d.attr("Name").unwrap_or_default().to_string(),
                 enabled: d.attr("Flag").is_none() || attr_u(d, "Flag") & 0x8000_0000 != 0,
-                inc_motion: ranges(d.child("IncMotion"), attr_u(d, "IncMotionFlag"), "MotNoMin", "MotNoMax"),
-                exc_motion: ranges(d.child("ExcMotion"), attr_u(d, "ExcMotionFlag"), "MotNoMin", "MotNoMax"),
-                needs_context,
-                phases: ranges(d.child("IncPhase"), attr_u(d, "IncPhaseFlag"), "PhaseMin", "PhaseMax"),
+                inc_motion: motion_rows(d.child("IncMotion"), attr_u(d, "IncMotionFlag")),
+                exc_motion: motion_rows(d.child("ExcMotion"), attr_u(d, "ExcMotionFlag")),
+                phases: phase_rows(d.child("IncPhase"), attr_u(d, "IncPhaseFlag")),
+                area_flag: attr_u(d, "IncAreaFlag"),
+                area_id: d.child("IncArea").and_then(|a| a.children_named("Data").next()).map_or(0, |r| attr_u(r, "AreaId") as u16),
+                situation_flag: attr_u(d, "IncSituationFlag"),
+                situation_bits: {
+                    let v: Vec<u8> = d.attr("IncSituation").map(|v| v.split_whitespace().filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
+                    std::array::from_fn(|i| v.get(i).copied().unwrap_or(0))
+                },
                 value_flag: attr_u(d, "ValueFlag"),
                 ease_flag: attr_u(d, "EaseFlag"),
                 delay_flag: attr_u(d, "DelayFlag"),
@@ -572,23 +659,42 @@ impl CamFactors {
         Ok(f)
     }
 
-    /// Index of the entry for motion `motion_no` in phase `phase`
-    /// (`0x00DAEB80`): the first enabled entry whose conditions hold; a
-    /// condition list with no rows holds always. Object ids of `IncMotion`
-    /// rows are not compared.
-    pub fn select(&self, motion_no: u32, phase: u32) -> Option<usize> {
+    /// Index of the entry for the playing motion (`0x00DAEB80`): the first entry with `Flag`
+    /// bit 31 whose conditions all hold. The exe's order: `IncMotion` (`0x00DA32D0`: object and
+    /// number inside a row), not `ExcMotion` (`0x00DA3330`), `IncPhase` (`0x00DA3390`), `IncArea`
+    /// (`0x00DA3440`), `IncSituation` (`0x00DA34C0`); a list with no enabled row holds always
+    /// (its flag is 0). The exe returns −1 first when no player object exists.
+    pub fn select_ctx(&self, c: &SelectCtx) -> Option<usize> {
+        let in_row = |r: &MotionRange| r.obj == c.obj && (r.min..=r.max).contains(&c.motion);
         self.entries.iter().position(|e| {
-            if !e.enabled || e.needs_context {
+            if !e.enabled {
                 return false;
             }
-            if !e.phases.is_empty() && !e.phases.iter().any(|&(a, b)| (a..=b).contains(&phase)) {
+            if !e.inc_motion.is_empty() && !e.inc_motion.iter().any(in_row) {
                 return false;
             }
-            if !e.inc_motion.is_empty() && !e.inc_motion.iter().any(|&(a, b)| (a..=b).contains(&motion_no)) {
+            if e.exc_motion.iter().any(in_row) {
                 return false;
             }
-            !e.exc_motion.iter().any(|&(a, b)| (a..=b).contains(&motion_no))
+            if !e.phases.is_empty() && !e.phases.iter().any(|r| phase_row_holds(r, c)) {
+                return false;
+            }
+            if e.area_flag != 0 && !(e.area_flag & 1 != 0 && (c.area_on)(e.area_id)) {
+                return false;
+            }
+            e.situation_flag == 0
+                || (0..4).any(|i| {
+                    let b = e.situation_bits[i] as usize;
+                    e.situation_flag >> i & 1 != 0 && c.situations[b >> 5] & (0x8000_0000 >> (b & 31)) != 0
+                })
         })
+    }
+
+    /// [`select_ctx`](Self::select_ctx) for Raiden's motion `motion_no` with no sub-phase table,
+    /// area or situation (tests, tools).
+    pub fn select(&self, motion_no: u32, phase: u32) -> Option<usize> {
+        let subs = crate::phase_order::SubPhaseTable::default();
+        self.select_ctx(&SelectCtx { obj: OBJ_RAIDEN, motion: motion_no, phase, subs: &subs, situations: [0; 8], area_on: &|_| false })
     }
 
     /// The target block of entry `i` (`0x00DAE980`): the built-in defaults,
@@ -833,6 +939,11 @@ pub struct CamPlayer {
 #[derive(Debug, Clone)]
 pub struct FollowCam {
     pub factors: CamFactors,
+    /// The running phase's sub-phases and the running one, for the entry selection
+    /// (`crate::phase_order`); the caller keeps `subs.current` up to date.
+    pub subs: crate::phase_order::SubPhaseTable,
+    /// The situation bits (`+0x8B8`); nothing sets them yet.
+    pub situations: [u32; 8],
     pub work: FactorWork,
     /// The selected entry (for logs).
     pub entry: Option<usize>,
@@ -1152,6 +1263,8 @@ impl FollowCam {
         FollowCam {
             work,
             factors,
+            subs: Default::default(),
+            situations: [0; 8],
             entry: None,
             cur: base,
             ax: RUN_PITCH,
@@ -1552,7 +1665,8 @@ impl FollowCam {
 
     /// One 60 Hz tick: the factor work, the normal state, the view.
     pub fn tick(&mut self, player_pos: Vec3, player_yaw: f32, motion_no: u32, phase: u32, pad: &PadState, world: Option<&CollisionWorld>) {
-        let entry = self.factors.select(motion_no, phase);
+        let ctx = SelectCtx { obj: OBJ_RAIDEN, motion: motion_no, phase, subs: &self.subs, situations: self.situations, area_on: &|_| false };
+        let entry = self.factors.select_ctx(&ctx);
         self.work.update(&self.factors, entry);
         // `0x00DC7BC0`: the slots after the factor work.
         tick_slots(&mut self.slot_req, &mut self.slots, &mut self.slot_state);
@@ -1854,14 +1968,21 @@ mod tests {
         assert!(t != Vec3::new(0.0, 0.0, 4.0));
     }
 
+    fn mr(min: u32, max: u32) -> MotionRange {
+        MotionRange { obj: OBJ_RAIDEN, min, max }
+    }
+
     fn table() -> CamFactors {
         let base = CamFactor {
             name: String::new(),
             enabled: true,
             inc_motion: vec![],
             exc_motion: vec![],
-            needs_context: false,
             phases: vec![],
+            area_flag: 0,
+            area_id: 0,
+            situation_flag: 0,
+            situation_bits: [0; 4],
             value_flag: 0,
             ease_flag: 0,
             delay_flag: 0,
@@ -1874,14 +1995,14 @@ mod tests {
         };
         let mut idle = base.clone();
         idle.name = "Taiki".into();
-        idle.inc_motion = vec![(0, 0), (0x12, 0x13)];
+        idle.inc_motion = vec![mr(0, 0), mr(0x12, 0x13)];
         idle.value_flag = G_DIST;
         idle.params.dist = 2.6;
         idle.params.ang_x = 0.5;
         let mut dash = base.clone();
         dash.name = "Dash".into();
-        dash.inc_motion = vec![(0x20, 0x21)];
-        dash.exc_motion = vec![(0x21, 0x21)];
+        dash.inc_motion = vec![mr(0x20, 0x21)];
+        dash.exc_motion = vec![mr(0x21, 0x21)];
         CamFactors { entries: vec![idle, dash], common: CamCommon::default(), lock_on: LockOnTable::default() }
     }
 
@@ -1912,6 +2033,70 @@ mod tests {
         assert_eq!(p.dist, 2.6);
         // AngX group (bit 28) not set: the built-in default.
         assert_eq!(p.ang_x, CamParams::default().ang_x);
+    }
+
+    fn ctx<'a>(subs: &'a crate::phase_order::SubPhaseTable, obj: u32, motion: u32, phase: u32, sit: [u32; 8], area: &'a dyn Fn(u16) -> bool) -> SelectCtx<'a> {
+        SelectCtx { obj, motion, phase, subs, situations: sit, area_on: area }
+    }
+
+    /// The retail table: in R-00's phases (0xA10..0xA17) Raiden's idle motion
+    /// picks the plain `Taiki` entry (none of the area / situation / sub-phase entries covers them).
+    #[test]
+    #[ignore]
+    fn retail_selection_in_r00() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("MGR:R install not found (set MGRR_GAME_DIR)");
+        let f = CamFactors::load(&vfs).unwrap();
+        let subs = crate::phase_order::SubPhaseTable::default();
+        for phase in 0xA10..=0xA17 {
+            for (motion, name) in [(0, "Taiki")] {
+                let c = SelectCtx { obj: OBJ_RAIDEN, motion, phase, subs: &subs, situations: [0; 8], area_on: &|_| false };
+                let i = f.select_ctx(&c).unwrap_or_else(|| panic!("no entry for motion {motion} in {phase:#x}"));
+                assert!(f.entries[i].name.starts_with(name), "{phase:#x} motion {motion}: {}", f.entries[i].name);
+            }
+        }
+    }
+
+    /// `0x00DAEB80`'s conditions: object of the motion, phase and sub-phase bounds, situations.
+    #[test]
+    fn selection_conditions() {
+        use crate::phase_order::SubPhaseTable;
+        let names: Vec<String> = ["start", "mid", "late"].iter().map(|s| s.to_string()).collect();
+        let subs = SubPhaseTable::new(&names, "mid");
+        let h = |n: &str| mgrr_formats::mcd::label_hash(n);
+        let none = |_: u16| false;
+        let mut t = table();
+        // Another object's motion 0 does not match an IncMotion row of Raiden's.
+        assert_eq!(t.select_ctx(&ctx(&subs, 0x20040, 0, 0xA10, [0; 8], &none)), None);
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0; 8], &none)), Some(0));
+        // A phase row bounded by sub-phases at its first phase.
+        t.entries[0].phases = vec![PhaseRange { min: 0xA10, max: 0xA10, sub_min: h("mid"), sub_max: h("mid") }];
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0; 8], &none)), Some(0));
+        let late = SubPhaseTable::new(&names, "late");
+        assert_eq!(t.select_ctx(&ctx(&late, OBJ_RAIDEN, 0, 0xA10, [0; 8], &none)), None, "after SubPhaseMax");
+        let start = SubPhaseTable::new(&names, "start");
+        assert_eq!(t.select_ctx(&ctx(&start, OBJ_RAIDEN, 0, 0xA10, [0; 8], &none)), None, "before SubPhaseMin");
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA11, [0; 8], &none)), None, "other phase");
+        // Situation bit 5: word 0, MSB first.
+        t.entries[0].phases.clear();
+        t.entries[0].situation_flag = 1;
+        t.entries[0].situation_bits = [5, 0, 0, 0];
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0; 8], &none)), None);
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0x8000_0000 >> 5, 0, 0, 0, 0, 0, 0, 0], &none)), Some(0));
+        // Areas: only slot 0 is looked at.
+        t.entries[0].situation_flag = 0;
+        t.entries[0].area_flag = 1;
+        t.entries[0].area_id = 110;
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0; 8], &none)), None);
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0; 8], &|a| a == 110)), Some(0));
+        t.entries[0].area_flag = 2;
+        assert_eq!(t.select_ctx(&ctx(&subs, OBJ_RAIDEN, 0, 0xA10, [0; 8], &|_| true)), None);
+    }
+
+    #[test]
+    fn motion_names() {
+        let id = |o: &str| if o == "em0040" { 0x20040 } else { 0 };
+        assert_eq!(parse_motion_name("em0040_1a2", id), (0x20040, 0x1A2));
+        assert_eq!(parse_motion_name("3c", id), (OBJ_RAIDEN, 0x3C));
     }
 
     /// The ease curve (`0x00DB51C0` / `0x00DA58C0`) runs 0 → 1, and the S

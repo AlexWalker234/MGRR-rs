@@ -697,22 +697,48 @@ pub fn owner_of(e: Entity) -> u64 {
 /// Effect areas the phase scripts switch (`0x00D81E90(room, area, on)`).
 /// R-00 (`ra00` = room 0xA00) has two areas with the same volume over the
 /// plaza: 10 (`.sst` 24, light dust) and 20 (`.sst` 21, thick dust + sun
-/// flares). `pa15.cpp` (`0x00D66830`) turns 20 on only while the sub-phase
-/// lies between `start` and `waterway_start` in the phase's order — off
-/// for RAY's battle, which follows the waterway — and `0x00D514F0` turns 10
-/// and 8 off. DEVIATION / inferred: the sub-phase order is approximated by
-/// name (`waterway*` / `btl_ray*` = after `waterway_start`); other phases
-/// keep 20 off; the keyboard switch of area 10 (`0x00A70E20`, Enter on /
-/// Tab off, not a story flag) and area 8 from `btl_ray02_2_start` on are not modelled.
-fn forced_areas(common: &str, phase: Option<&str>, subphase: Option<&str>) -> Vec<(u32, bool)> {
+/// flares). `pa15.cpp`'s sub-phase entry (`0x00D66830`) sets 20 on while the
+/// running sub-phase lies from `start` to `waterway_start` inclusive in the phase's
+/// order (`phase_order`) — off for RAY's battle, which follows the waterway —
+/// and turns 8 on when `btl_ray02_2_start` is entered; `0x00D514F0` turns 10 and 8 off at
+/// the phase's start. Other phases keep 20 off. Not modelled: the keyboard switch of
+/// area 10 (`0x00A70E20`, Enter on / Tab off, not a story flag).
+fn forced_areas(common: &str, phase: Option<&str>, subs: &crate::phase_order::SubPhaseTable) -> Vec<(u32, bool)> {
     match (common, phase) {
         ("ra00", Some("pa15")) => {
-            let sub = subphase.unwrap_or("start");
-            let before_waterway = !(sub.starts_with("waterway") || sub.starts_with("btl_ray"));
-            vec![(10, false), (8, false), (20, before_waterway)]
+            let mut v = vec![(10, false), (8, false)];
+            v.extend(pa15_entry_areas(subs));
+            v
         }
         ("ra00", _) => vec![(20, false)],
         _ => Vec::new(),
+    }
+}
+
+/// `0x00D66830`'s effect-area switches on entering `subs.current`: area 20 by the sub-phase
+/// order (`start` <= running <= `waterway_start`; a table without `waterway_start` leaves it
+/// on, as the exe, which logs the missing name) and area 8 on at `btl_ray02_2_start`.
+fn pa15_entry_areas(subs: &crate::phase_order::SubPhaseTable) -> Vec<(u32, bool)> {
+    let after_start = subs.index_of_name("start") <= subs.index_of_name(&subs.current);
+    let area20 = if subs.index_of_name("waterway_start") < 0 { true } else { after_start && !subs.target_before_current("waterway_start", false) };
+    let mut v = vec![(20, area20)];
+    if subs.current_is("btl_ray02_2_start") {
+        v.push((8, true));
+    }
+    v
+}
+
+/// Re-runs `pa15`'s effect-area switches when the running sub-phase changes.
+fn pa15_room_areas(radio: Option<Res<crate::radio::Radio>>, mut fx: ResMut<Effects>, mut last: Local<String>) {
+    let Some(t) = radio.as_ref().and_then(|r| r.triggers.as_ref()).filter(|t| t.phase == "pa15") else { return };
+    let Some(room) = fx.room.as_mut() else { return };
+    if *last == t.subphase() {
+        return;
+    }
+    *last = t.subphase().to_string();
+    for (area, on) in pa15_entry_areas(&crate::phase_order::SubPhaseTable::new(&t.subphases, t.subphase())) {
+        room.effects.forced.retain(|(a, _)| *a != area);
+        room.effects.forced.push((area, on));
     }
 }
 
@@ -733,7 +759,7 @@ pub fn load_stage_effects(fx: &mut Effects, vfs: &GameVfs, stage: &mgrr_stage::S
         if let (Ok(bytes), Some(&pack)) = (vfs.read(&path), room_packs.first()) {
             if let Ok(dat) = mgrr_formats::dat::Dat::parse(&bytes) {
                 let mut effects = RoomEffects::parse(dat.get(&format!("{common}_EffectArea.bxm")), dat.get(&format!("{common}Sst.bxm")));
-                effects.forced = forced_areas(common, stage.phase.as_deref(), stage.subphase.as_deref());
+                effects.forced = forced_areas(common, stage.phase.as_deref(), &crate::phase_order::SubPhaseTable::new(&stage.subphases, stage.subphase.as_deref().unwrap_or("start")));
                 info!("room effects {common}: {} areas, {} area → sst entries, forced {:?}", effects.areas.len(), effects.sst.len(), effects.forced);
                 if !cli.no_stage_fx {
                     fx.room = Some(RoomFx { pack, effects, playing: Vec::new() });
@@ -816,7 +842,7 @@ impl Plugin for FxPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FxFrame>()
             .add_plugins(render::FxRenderPlugin)
-            .add_systems(FixedUpdate, step_effects.in_set(GameSet::Effects).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, (pa15_room_areas, step_effects).chain().in_set(GameSet::Effects).run_if(in_state(AppState::InGame)))
             .add_systems(
                 PostUpdate,
                 build_frame
@@ -1093,3 +1119,34 @@ fn build_frame(
     }
 }
 
+
+#[cfg(test)]
+mod area_tests {
+    use super::*;
+    use crate::phase_order::SubPhaseTable;
+
+    /// pa15's sub-phase order (`pa15_sub.bxm`, the entries up to the third RAY part).
+    const PA15: [&str; 16] = [
+        "start", "btl_ray01_movie", "btl_ray01", "btl_ray_ev", "btl_ray01_end", "city_start", "city", "city_2", "city_end", "waterway_start", "waterway_start_readpark", "waterway", "waterway_end", "btl_ray02_1_start",
+        "btl_ray02_2_start", "end",
+    ];
+
+    fn area20(cur: &str) -> bool {
+        let names: Vec<String> = PA15.iter().map(|s| s.to_string()).collect();
+        pa15_entry_areas(&SubPhaseTable::new(&names, cur)).iter().find(|a| a.0 == 20).unwrap().1
+    }
+
+    /// Area 20 is on from `start` through `waterway_start` inclusive (`0x00D66830`).
+    #[test]
+    fn pa15_area_20_by_order() {
+        for on in ["start", "btl_ray01", "city_2", "city_end", "waterway_start"] {
+            assert!(area20(on), "{on}");
+        }
+        for off in ["waterway_start_readpark", "waterway", "btl_ray02_1_start", "end"] {
+            assert!(!area20(off), "{off}");
+        }
+        let names: Vec<String> = PA15.iter().map(|s| s.to_string()).collect();
+        let a = pa15_entry_areas(&SubPhaseTable::new(&names, "btl_ray02_2_start"));
+        assert!(a.contains(&(8, true)) && a.contains(&(20, false)));
+    }
+}

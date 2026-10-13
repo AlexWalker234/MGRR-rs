@@ -37,6 +37,7 @@ pub mod ingame;
 pub mod input;
 pub mod lockon_cam;
 pub mod movie;
+pub mod phase_order;
 pub mod player;
 pub mod playtest;
 pub mod radio;

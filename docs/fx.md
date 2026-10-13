@@ -210,9 +210,11 @@ Phase scripts force areas on or off (`0x00D81E90(room, area, on)`, released by
 `0x00D81F30`; a forced area skips the volume test). R-00 has two areas with the
 same plaza volume: 10 (`.sst` 24, light dust) and 20 (`.sst` 21, thick dust and
 sun flares). `pa15.cpp` (`0x00D66830`) keeps 20 on only between the sub-phases
-`start` and `waterway_start` (RAY's battle comes after the waterway, so its air is
-clear) and `0x00D514F0` turns 10 and 8 off. `fx::forced_areas` reproduces this
-(sub-phase order approximated by name; other phases keep 20 off — *inferred*). R-00's fires, smoke columns, embers,
+`start` and `waterway_start` inclusive, by the phase's sub-phase order (`0x00D4F0B0`,
+`phase_order::SubPhaseTable`; RAY's battle comes after the waterway, so its air is
+clear), turns 8 on at `btl_ray02_2_start`, and `0x00D514F0` turns 10 and 8 off.
+`fx::forced_areas` / `pa15_entry_areas` reproduce this at load and on every sub-phase
+change (`pa15_room_areas`); other phases keep 20 off (*inferred*). R-00's fires, smoke columns, embers,
 sparks, steam and sun flares come from SSTs 3, 8, 10–12 and 21–24 (their spawners
 start groups of the same table and core effects). Looping top-level room ESTs are
 also started at load.
