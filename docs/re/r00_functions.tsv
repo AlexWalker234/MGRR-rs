@@ -2233,7 +2233,11 @@
 0x0095F380	documented	Blade engine: Other functions in these ranges
 0x0095FA90	not R-00	class not created in R-00 (other chapters / DLC)
 0x0095FC60	not R-00	class not created in R-00 (other chapters / DLC)
+0x0096F200	translated	Blade Mode cutter / debris
+0x0096F360	translated	Blade Mode cutter / debris
 0x0096FD00	documented	Blade engine: MeshCut_* mesh cutting
+0x00970120	translated	Blade Mode cutter / debris
+0x009702E0	translated	Blade Mode cutter / debris
 0x00971230	documented	Blade engine: MeshCut_* mesh cutting
 0x009712C0	documented	Blade engine: MeshCut_* mesh cutting
 0x00971CB0	documented	Blade engine: MeshCut_* mesh cutting
@@ -2256,12 +2260,31 @@
 0x00974AA0	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
 0x00974AE0	documented	Blade engine: MeshCut_* mesh cutting
 0x00976700	partial	Enemy cutting: pieces → main piece
-0x00977DD0	replaced	Blade Mode cutter / debris: MeshCut_createCutMeshData
-0x00978340	replaced	Blade Mode cutter / debris: MeshCut_cutModel
+0x00977DD0	partial	Blade Mode cutter / debris
+0x00978340	partial	Blade Mode cutter / debris
 0x009793A0	documented	Blade engine: MeshCut_* mesh cutting
 0x00979550	documented	Blade engine: MeshCut_* mesh cutting
 0x00979970	documented	Blade engine: MeshCut_* mesh cutting
+0x00979E80	translated	Blade Mode cutter / debris
+0x0097A740	translated	Blade Mode cutter / debris
+0x0097A8D0	translated	Blade Mode cutter / debris
+0x0097C180	translated	Blade Mode cutter / debris
+0x0097C2F0	translated	Blade Mode cutter / debris
+0x0097C4A0	translated	Blade Mode cutter / debris
+0x0097C5A0	translated	Blade Mode cutter / debris
+0x0097C8E0	translated	Blade Mode cutter / debris
+0x0097CAD0	translated	Blade Mode cutter / debris
 0x0097CFE0	documented	Blade engine: MeshCut_* mesh cutting
+0x0097E930	translated	Blade Mode cutter / debris
+0x0097EAA0	translated	Blade Mode cutter / debris
+0x0097EC70	translated	Blade Mode cutter / debris
+0x0097EDC0	translated	Blade Mode cutter / debris
+0x0097F0B0	translated	Blade Mode cutter / debris
+0x0097F2A0	translated	Blade Mode cutter / debris
+0x0097F3E0	translated	Blade Mode cutter / debris
+0x0097F590	translated	Blade Mode cutter / debris
+0x0097F600	translated	Blade Mode cutter / debris
+0x0097F830	translated	Blade Mode cutter / debris
 0x00980110	documented	Engine: Mesh cut work
 0x009804B0	documented	Engine: Mesh cut work
 0x009809A0	documented	Engine: Mesh cut work
@@ -2626,9 +2649,9 @@
 0x00A0E710	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E8D0	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0E960	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0EC70	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0EC70	translated	Blade Mode cutter / debris
 0x00A0ED40	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
-0x00A0F210	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
+0x00A0F210	translated	Blade Mode cutter / debris
 0x00A0F390	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0F440	replaced	mgrr-formats WMB4 reader (functions.md a0 pass)
 0x00A0F740	translated	Blade Mode cutter / debris: WMB cut data (mgrr_cut::wmb::CutData)
@@ -7148,6 +7171,7 @@
 0x00D8D620	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D6C0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8D720	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D8D890	translated	Blade Mode cutter / debris
 0x00D8D9F0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DAE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D8DB20	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
