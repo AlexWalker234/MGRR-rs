@@ -14,7 +14,7 @@
 //! (index = bone count) whose matrix is the object's transform.
 
 use super::d3d::{fill_constants, render_state, slot_for_sampler, Category, D3dShaders, MaterialLight, Pass, SceneConstants, Translated};
-use super::material::{approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
+use super::material::{add_deduplicated, approx, d3d_attr, CullMode, D3dMaterial, RenderState, MODEL_SHADER, MODEL_VERTEX_SHADER, WATER_SHADER};
 use super::texture::TextureCache;
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
@@ -393,7 +393,7 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
             Some(t) => upload_shadow_materials(up, wmb, i, sets, t, &mat),
             None => [None, None],
         };
-        model.shadow_materials.push(twins.map(|m| m.map(|m| up.materials.add(m))));
+        model.shadow_materials.push(twins.map(|m| m.map(|m| add_deduplicated(up.materials, m))));
         if verbose {
             info!(
                 "{name} material {i}: {} {} slots {:x?} state {:?} params {:?}",
@@ -404,7 +404,7 @@ pub fn upload_model(up: &mut ModelUpload, name: &str, wmb: &Wmb, sets: &[&Textur
                 info.parameters
             );
         }
-        model.materials.push(up.materials.add(mat));
+        model.materials.push(add_deduplicated(up.materials, mat));
         model.material_info.push(info);
     }
     let d3d = up.d3d.is_some();

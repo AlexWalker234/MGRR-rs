@@ -133,7 +133,7 @@ impl Soldier {
             guard_motion: self.flag(5) || self.flag(6),
             guards: self.guards,
             action: self.action,
-            vanishing: self.vanishing,
+            vanishing: self.action == action::GIVE_UP, // `+0x1B24` is set by the give-up's start `0x00B2F010`
             search_top: self.caution_mgr.search.top(),
             flag_1e: self.flag(0x1E),
             no_body: self.set_type == 8,
@@ -175,7 +175,11 @@ impl Soldier {
         let d = DropIn { legless: self.limb.mode == 1, action: self.action, sheathed: self.sheathed, flagged: self.set_flag & 0x8000 != 0 };
         match drop_return(target, &d) {
             Return::Nothing => {}
-            Return::GiveUp => self.request(action::GIVE_UP),
+            Return::GiveUp => {
+                // `0x00AC48E0` (the game work's retreat counter) first.
+                self.retreat_pending = true;
+                self.request(action::GIVE_UP);
+            }
             Return::Hold => self.request(action::HOLD_LOST),
             Return::AreaHold => self.request(action::AREA_HOLD),
             Return::Sheathe => self.request(action::SHEATHE),

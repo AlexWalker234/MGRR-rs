@@ -6,6 +6,12 @@ impl Soldier {
         let mut out = TickOut::default();
         let dt = input.time;
         self.age += 1;
+        self.busy = input.blade_mode;
+        // `0x00B50E00`: the stun hit window (`knockback.rs`).
+        let mut stun = knockback::StunCount { hits: self.stun_hits, window: self.stun_window, effect: self.stun_effect };
+        stun.tick(dt);
+        self.stun_hits = stun.hits;
+        self.stun_window = stun.window;
         // Real frames (the time scale only slows the soldier).
         let frame = dt / self.time_scale();
         if self.hit_stop > 0.0 {
@@ -73,8 +79,10 @@ impl Soldier {
         if self.action != action::CUT {
             let push = self.push * dt;
             self.push *= 0.7f32.powf(dt);
-            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, GRAVITY);
+            let gravity = GRAVITY * self.hang_scale(dt);
+            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, gravity);
         }
+        out.retreat = std::mem::take(&mut self.retreat_pending);
         // Dead and gone, or cut (its halves are pieces now).
         if (self.action == action::DEATH && self.step >= 4) || self.action == action::CUT {
             out.remove = true;

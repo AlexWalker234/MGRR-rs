@@ -305,12 +305,11 @@ impl Soldier {
             action::HOLD_LOST => self.exec_hold_lost(&t),
             action::HUNT => self.exec_hunt(),
             action::WALK_POST => self.exec_walk_post(),
-            action::GIVE_UP => self.exec_give_up(dt, out),
             action::AREA_HOLD => self.exec_area_hold(),
             action::AREA_WALK => self.exec_area_walk(),
             action::CUT => {}
             _ => {
-                if !self.execute_limbless(input, out) {
+                if !self.execute_limbless(input, out) && !self.execute_knockback(input, out) {
                     self.set_wait();
                 }
             }

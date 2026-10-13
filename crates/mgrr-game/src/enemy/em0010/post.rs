@@ -9,8 +9,8 @@
 //! the draw, `+0x19D0` (parameter `0x71`), the thinks `0x00B41BB0` /
 //! `0x00B45AA0` (aim tests `0x120000..`, the camera link), navigation (the
 //! path's end flag `+0x1718`: the straight line is walked), the route walk
-//! `0xC0005` an area-linked soldier ends in (it stops and waits), the fade of
-//! the give-up (no alpha on soldiers here) and its effect `0x1CC`.
+//! `0xC0005` an area-linked soldier ends in (it stops and waits). The give-up
+//! `0xB000A` is `knockback.rs`'s.
 
 use super::*;
 
@@ -19,8 +19,6 @@ const SHEATHE_CUE: f32 = 100.0;
 /// Frames of the blade cue of the draw (`+0xF6C` = 26 for `0x23`, else 49).
 const DRAW_CUE: f32 = 49.0;
 const DRAW_CUE_GUN: f32 = 26.0;
-/// Frames of the give-up's fade (`+0xF40`).
-const FADE_FRAMES: f32 = 150.0;
 
 /// One frame of the blade cue: the cue left (if any) and whether it fired
 /// (true = the blade goes to the hand, false = to the back).
@@ -192,24 +190,6 @@ impl Soldier {
             }
         }
         self.yaw = turn_toward(self.yaw, self.post_yaw, 0.1, 15f32.to_radians(), 0.01f32.to_radians());
-    }
-
-    /// `Em0010 exec 0xB000A` (`0x00B2F940`): give up. Invulnerable (10 frames,
-    /// renewed every frame), vanishing (`+0x1B24`); after 150 frames the object
-    /// is removed (`0x009FDDE0`; no item drop). The alpha fade and effect
-    /// `0x1CC` are not ported.
-    /// Original: 0x00B2F940
-    pub(super) fn exec_give_up(&mut self, dt: f32, out: &mut TickOut) {
-        self.invuln = 10.0;
-        if self.step == 0 {
-            self.fade = FADE_FRAMES;
-            self.vanishing = true;
-            self.step = 1;
-        }
-        self.fade -= dt;
-        if self.fade < 0.0 {
-            out.remove = true;
-        }
     }
 
     /// `Em0010 exec 0xC0007` (`0x00B4CE20`): the area-linked hold. Unit `0x509`;
