@@ -2999,6 +2999,7 @@
 0x00A6CBC0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6D060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6DD90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A70E20	documented	Effects: area 10 key switch (Enter/Tab)
 0x00A7C740	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C7E0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C7F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -3106,22 +3107,22 @@
 0x00A87990	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A879E0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87A30	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A87A80	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87A80	partial	Blade engine: Enemy caution / lock-on helpers
 0x00A87B80	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87BA0	translated	
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
 0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
-0x00A87EA0	documented	Enemy alert director
+0x00A87EA0	partial	Enemy alert director
 0x00A88080	translated	
 0x00A88180	translated	
 0x00A881B0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A88250	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A883F0	translated	
 0x00A884F0	documented	Enemy alert director
-0x00A88530	documented	Enemy alert director
-0x00A885D0	documented	Enemy alert director
-0x00A88600	documented	Enemy alert director
+0x00A88530	partial	Enemy alert director
+0x00A885D0	partial	Enemy alert director
+0x00A88600	partial	Enemy alert director
 0x00A88880	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A889E0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A88B50	translated	
@@ -4278,7 +4279,7 @@
 0x00B2F6E0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F770	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
-0x00B2F940	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F940	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FA30	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
@@ -4304,13 +4305,13 @@
 0x00B316D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B320B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32100	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B321D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B321D0	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B322B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B323F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32420	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32520	translated	Em0010: legless / mode-2 / partnered actions
 0x00B32620	translated	Em0010: legless / mode-2 / partnered actions
-0x00B32700	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32700	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B327D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32950	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32BB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4348,7 +4349,7 @@
 0x00B34D70	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B34DA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B34E20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B34F30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B34F30	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B34FD0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B35070	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B353C0	translated	Enemy cutting: Em0010 cut evaluation
@@ -4552,13 +4553,13 @@
 0x00B49740	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49850	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49890	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49AA0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49D70	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49F30	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A050	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A160	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A1B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A2E0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49AA0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49D70	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49F30	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A050	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A160	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A1B0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A2E0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A4B0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A6A0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A7A0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
@@ -4929,33 +4930,33 @@
 0x00B7B380	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7B440	documented	Em0030 (Gekko): deaths, grabs, startup, thinks; Raiden helpers (0x00B6CDB0..0x00B7B440)
 0x00B7C060	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C550	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C530	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7C550	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7C570	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C5B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C730	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C750	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C780	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C7B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C830	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C830	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7C8A0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C900	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7C970	documented	Small functions: free functions
-0x00B7C980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7C9C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7CA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7CB80	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7CC20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7C980	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7C9C0	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7CA60	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
+0x00B7CB80	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7CC20	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7CDA0	translated	raiden: Blade Mode energy state / total
-0x00B7CDB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7CE20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7CDB0	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7CE20	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7CF60	translated	Raiden: tower run (player/controller.rs)
 0x00B7D050	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D0C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D1B0	partial	raiden: deflect machine (+0x1078)
 0x00B7D560	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7D5B0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7D5B0	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7D710	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D760	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7D790	documented	Small functions: free functions
@@ -4968,12 +4969,12 @@
 0x00B7DF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E1F0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E200	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E410	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7E200	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7E410	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7E4C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7E4F0	translated	Raiden: dive roll / slide (player/controller.rs)
-0x00B7E530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7E4F0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
+0x00B7E530	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7E570	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E5C0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E5D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -4990,11 +4991,11 @@
 0x00B7EBA0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7EC70	documented	Small functions: shared default virtuals
 0x00B7EC80	documented	Small functions: free functions
-0x00B7ED30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7EDD0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7EE70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7ED30	translated	Raiden vitals / air helpers (player/vitals.rs)
+0x00B7EDD0	translated	Raiden vitals / air helpers (player/vitals.rs; formats battle_param)
+0x00B7EE70	translated	Raiden vitals / air helpers (player/vitals.rs)
 0x00B7EF20	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7F4E0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F4E0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7F530	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F550	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F610	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
@@ -5005,9 +5006,9 @@
 0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
-0x00B7FCB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7FD30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7FD70	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7FCB0	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
+0x00B7FD30	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
+0x00B7FD70	partial	Raiden vitals / air helpers (player/vitals.rs; pure fns, not wired to the controller)
 0x00B7FE80	translated	Engine: Camera states
 0x00B804F0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80560	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -6384,6 +6385,7 @@
 0x00C1E230	documented	Raiden: empty slot callback
 0x00C1E240	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C20180	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C20290	translated	Enemy alert director
 0x00C20560	documented	HUD radar / ALERT (cRadarMap)
 0x00C206D0	documented	Small functions: free functions
 0x00C209F0	documented	Small functions: free functions
@@ -6749,6 +6751,12 @@
 0x00CBDA30	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDAD0	translated	HUD radar / ALERT (cRadarMap)
 0x00CBDBD0	documented	HUD radar / ALERT (cRadarMap)
+0x00CBDF80	translated	HUD radar / ALERT (cRadarMap)
+0x00CBE040	translated	HUD radar / ALERT (cRadarMap)
+0x00CBE1A0	translated	HUD radar / ALERT (cRadarMap)
+0x00CBE280	translated	HUD radar / ALERT (cRadarMap)
+0x00CBE3E0	translated	HUD radar / ALERT (cRadarMap)
+0x00CBE4C0	translated	HUD radar / ALERT (cRadarMap)
 0x00CBE9D0	translated	results: panel bonuses / rank / prologue rule
 0x00CC1250	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CC5800	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
@@ -6783,7 +6791,15 @@
 0x00CD5A40	documented	HUD attention (cAttentionDisp / hud0045)
 0x00CD5EF0	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6000	documented	HUD radar / ALERT (cRadarMap)
+0x00CD61A0	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6210	documented	HUD radar / ALERT (cRadarMap)
+0x00CD6250	documented	HUD radar / ALERT (cRadarMap)
 0x00CD6290	translated	HUD radar / ALERT (cRadarMap)
+0x00CD69F0	documented	HUD radar / ALERT (cRadarMap)
+0x00CD6A70	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6B70	documented	HUD radar / ALERT (cRadarMap)
+0x00CD6C30	translated	HUD radar / ALERT (cRadarMap)
+0x00CD6D30	documented	HUD radar / ALERT (cRadarMap)
 0x00CD7670	translated	results: row values
 0x00CD7CB0	translated	results: battleresult.bxm reader (results::parse_table)
 0x00CDE410	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
@@ -6795,12 +6811,16 @@
 0x00CE3760	documented	HUD attention (cAttentionDisp / hud0045)
 0x00CE4290	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CE4C10	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
-0x00CE4C50	translated	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CE4C50	documented	HUD radar / ALERT (cRadarMap)
 0x00CEAA00	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CEAA60	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CEAD40	partial	Combat log: cChainCombo / hud0039
 0x00CECDA0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CECDD0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
+0x00CF0FC0	documented	HUD radar / ALERT (cRadarMap)
+0x00CF0FF0	documented	HUD radar / ALERT (cRadarMap)
+0x00CF1020	documented	HUD radar / ALERT (cRadarMap)
+0x00CF1050	translated	HUD radar / ALERT (cRadarMap)
 0x00CF11C0	translated	results: cResultDispParts init (node ids)
 0x00CF5A90	middleware	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
 0x00CF6AF0	documented	UI / HUD: prim work, cUICtrl, UI hit areas, HUD layout (0x00CAE180..0x00D20C90)
@@ -6835,6 +6855,9 @@
 0x00D25090	translated	UI / HUD: item target cursor (0x00D30ED0..0x00D25090)
 0x00D254F0	documented	HUD attention (cAttentionDisp / hud0045)
 0x00D258F0	documented	HUD radar / ALERT (cRadarMap)
+0x00D25A50	documented	HUD radar / ALERT (cRadarMap)
+0x00D25AD0	documented	HUD radar / ALERT (cRadarMap)
+0x00D25B50	documented	HUD radar / ALERT (cRadarMap)
 0x00D2A690	translated	Combat log: cChainCombo / hud0039
 0x00D2A6E0	partial	Combat log: cChainCombo / hud0039
 0x00D2AC60	partial	Combat log: cChainCombo / hud0039
@@ -7256,7 +7279,7 @@
 0x00DD8B70	replaced	Engine: Other functions in these ranges
 0x00DD8DA0	documented	Engine: Game system
 0x00DD93A0	documented	Engine: Other functions in these ranges
-0x00DD9400	documented	Engine: Other functions in these ranges
+0x00DD9400	documented	Effects: area 10 key switch (Enter/Tab)
 0x00DD9670	replaced	Engine: Other functions in these ranges
 0x00DD9710	replaced	Engine: Other functions in these ranges
 0x00DD9800	documented	Engine: Other functions in these ranges
@@ -7272,7 +7295,7 @@
 0x00DDA410	documented	Engine: Other functions in these ranges
 0x00DDA450	documented	Engine: Other functions in these ranges
 0x00DDA460	documented	Engine: Other functions in these ranges
-0x00DDA500	documented	Engine: Other functions in these ranges
+0x00DDA500	documented	Effects: area 10 key switch (Enter/Tab)
 0x00DDA660	replaced	Engine: Other functions in these ranges
 0x00DDA710	documented	Engine: Other functions in these ranges
 0x00DDA850	replaced	Engine: Other functions in these ranges
@@ -7282,7 +7305,7 @@
 0x00DDAFC0	documented	Engine: Other functions in these ranges
 0x00DDAFE0	documented	Engine: Other functions in these ranges
 0x00DDAFF0	documented	Engine: Other functions in these ranges
-0x00DDB010	documented	Engine: Other functions in these ranges
+0x00DDB010	documented	Effects: area 10 key switch (Enter/Tab)
 0x00DDB020	documented	Engine: Other functions in these ranges
 0x00DDB140	replaced	Engine: Other functions in these ranges
 0x00DDB230	replaced	Engine: Other functions in these ranges
@@ -8606,6 +8629,7 @@
 0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
 0x00EF1C70	translated	Effects: esp28 beam
 0x00EFFA20	partial	Effects: esp28 beam
+0x00F0DD70	translated	Effects: esp07 ambient volume
 0x00F12B50	partial	Effects: esp28 beam
 0x00F195B0	partial	Effects: esp28 beam
 0x00F23880	translated	Effects: esp28 beam

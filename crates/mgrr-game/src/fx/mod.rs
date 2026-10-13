@@ -702,8 +702,8 @@ pub fn owner_of(e: Entity) -> u64 {
 /// for RAY's battle, which follows the waterway — and `0x00D514F0` turns 10
 /// and 8 off. DEVIATION / inferred: the sub-phase order is approximated by
 /// name (`waterway*` / `btl_ray*` = after `waterway_start`); other phases
-/// keep 20 off; the flag-driven switch of area 10 (`0x00A70E20`, story
-/// flags 9 / 10) and area 8 from `btl_ray02_2_start` on are not modelled.
+/// keep 20 off; the keyboard switch of area 10 (`0x00A70E20`, Enter on /
+/// Tab off, not a story flag) and area 8 from `btl_ray02_2_start` on are not modelled.
 fn forced_areas(common: &str, phase: Option<&str>, subphase: Option<&str>) -> Vec<(u32, bool)> {
     match (common, phase) {
         ("ra00", Some("pa15")) => {

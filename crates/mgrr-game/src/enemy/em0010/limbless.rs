@@ -8,12 +8,13 @@
 //! The end of a unit is `loop_done` (`0x00A94CE0` on layer 0; for the units the
 //! map marks looping, one round: *inferred*).
 //!
-//! Not ported: the give-up test `0x00B34F30` (-> `0xB000A`; it needs the
-//! notice timers `+0x1B1C` / `+0x1B20`), the armoured variants (`+0x4B0`
-//! 0x20170: `0x576` / `0x577`, `0x1001A`), the event-camera shake of a
-//! shot (`0x00EAA6E0`), the legless knock-backs and launches `0x6000B..`
-//! `0x60012`, and the bit `+0xDD4` 0x40000000 (the weapon arm is lost; ours:
-//! no weapon, `weapons[0]` = 0 after `cut_reaction_for`).
+//! The give-up test `0x00B34F30` (-> `0xB000A`) and the legless knock-backs
+//! `0x6000B..0x60012` are in `knockback.rs`.
+//!
+//! Not ported: the armoured variants (`+0x4B0` 0x20170: `0x576` / `0x577`,
+//! `0x1001A`; not R-00's family), the event-camera shake of a shot
+//! (`0x00EAA6E0`), and the bit `+0xDD4` 0x40000000 (the weapon arm is lost;
+//! ours: no weapon, `weapons[0]` = 0 after `cut_reaction_for`).
 use super::*;
 
 const DEG: f32 = std::f32::consts::PI / 180.0;
@@ -259,6 +260,14 @@ impl Soldier {
         }
         let s = self.sense(&t);
         let started = self.step != 0;
+        // The four waiting / crawling thinks test the give-up first
+        // (`0x00B34F30`); the later choices are not made then.
+        if started
+            && matches!(self.action, action::LEGLESS_WAIT | action::LEGLESS_CRAWL | action::ARMLESS_WAIT | action::ARMLESS_CRAWL)
+            && self.limbless_gives_up(input)
+        {
+            return;
+        }
         let choice = match self.action {
             action::LEGLESS_WAIT if started => legless_wait_choice(&s),
             action::LEGLESS_CRAWL if started => legless_crawl_choice(&s),
