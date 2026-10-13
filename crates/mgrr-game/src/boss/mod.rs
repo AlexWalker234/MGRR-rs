@@ -390,6 +390,8 @@ pub struct BeamDraw;
 
 /// em0200's laser EST (BulletId 20's `ShotEstId`).
 const LASER_EST: u32 = 5;
+/// `em0200` EST 4: the laser's charge, started by the tower's actions (`0x005511C0`, `0x005515F0`).
+const CHARGE_EST: u32 = 4;
 /// BulletId 20's `AttrCallId`.
 const LASER_ATTR_CALL: u32 = 1283;
 
@@ -1441,7 +1443,25 @@ pub fn boss_tick(
             let Some(e) = b.ray02 else { return };
             let Ok((_, _, mut br, _, _)) = enemies.get_mut(e) else { return };
             let Some(r) = br.ray_mut() else { return };
-            if tower::step(b, &mut ctl, &mut ptf, r, world, &mut queue, now) {
+            let done = tower::step(b, &mut ctl, &mut ptf, r, world, &mut queue, now);
+            // The laser's charge (`0x00E00FB0(id, 4)`, `em0200` EST 4 on
+            // bone 276) on RAY's effect controller `+0x1640`, stopped with
+            // fade 60 (`vtable +8`); *inferred*: it follows RAY's bones like
+            // the laser's own effect.
+            let charge = std::mem::take(&mut b.tower.charge_fx);
+            if let Some(fx) = fx.as_mut() {
+                let owner = crate::fx::owner_of(e);
+                for (start, fade) in charge {
+                    info!("RAY charge effect {} at tick {}", if start { "start" } else { "stop" }, clock.tick);
+                    if !start {
+                        fx.stop_id(owner, CHARGE_EST, fade, 0.0);
+                    } else if let Some(&pack) = packs.as_ref().and_then(|p| p.by_object.get(&ray::RAY01)) {
+                        let root = Mat4::from_rotation_translation(Quat::from_rotation_y(r.yaw), r.body.pos);
+                        fx.spawn_attached(pack, CHARGE_EST, root, r.attach(), None, Mat4::IDENTITY, Some(owner));
+                    }
+                }
+            }
+            if done {
                 start_final(b, &mut ctl, r, &mut queue, now, false);
             }
         }
