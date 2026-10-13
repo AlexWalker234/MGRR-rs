@@ -39,9 +39,8 @@
 //! `EffectAttr.bxm` call 1024 gives `EM0010` its own pack's EST 7, the Gekko
 //! and the other listed classes core 129, and an unlisted object (`EM0142`)
 //! the `_All` entry of kind 2: no effect. Then the class's notice
-//! (`0x00C206D0` vfunc +8). DEVIATION (*inferred*): the sound is
-//! `em0010_se_dmg_spark_explosion` for every class; the piece masses come
-//! from Rapier (density 400, *inferred*).
+//! (`0x00C206D0` vfunc +8). Neither posts a sound, so none is played here.
+//! DEVIATION (*inferred*): the piece masses come from Rapier (density 400).
 
 use super::pieces::Piece;
 use super::physics::PiecePhysics;
