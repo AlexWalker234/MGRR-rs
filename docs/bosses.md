@@ -337,17 +337,18 @@ slow (`Pl0000_startSlow`, `Pl0000_updateSlow` `0x00BC27A0`) is what starts the s
 the blue tone and the slow sounds, and none of those run here (`Slow::start_scripted`).
 Before 2026-10-12 the final slice drew Blade Mode's blue tone and starburst (owner: remove).
 
-**Open: Raiden vanishes while he slashes (owner: "he doesn't actually slice").** Measured
-2026-10-12 (headless, `--boss-start qte` + `pa15_ray_qte.input`): when a press window
-opens, the `RUNSLASH` weight goes to 1 and Raiden's hips drop from 45-60 m (9067's height)
-to the ground (11 m) while the event camera stays up on the arm, so he leaves the frame
-and the arm is seen intact. Cause in the rewrite: `Pl0010_9069` (flags 0, 195 records)
-has no root record (`0xFFFF`) and no translation tracks for bone 0 (only rotations),
-while `Pl0010_9067` (flags 2, 310 records) carries the run and the height; our blend
-(`motion::Pose` side sample, `blend_from`) fills 9069's missing channels from the bind
-pose. The exe's rule for channels a blend child lacks was not traced, so nothing was
-changed (never ship a guess): trace the node evaluator behind `0x00E2E8D0` /
-`0x00E2EAF0` (what a child without a channel contributes) and its sampler.
+**Raiden on the arm while he slashes (fixed 2026-10-12; owner: "he doesn't actually slice").**
+Before the fix, when a press window opened the `RUNSLASH` weight went to 1 and Raiden's hips
+dropped from 45-60 m (9067's height) to the ground while the event camera stayed on the arm.
+`Pl0010_9069` has rotation records on bone 0 but no translation; the rewrite's blend took the
+missing translation from the bind pose. The exe (`0x00AEDDA0` step 0xE) plays both children
+with flags `0x8080000`, and the per-bone sampler `0x00E3C4C0` honours node flag 0x80000: a
+child gives a bone's translation / rotation / scale only when it has that channel's first
+component (0 / 3 / 7), the weights renormalised over the children that give it; a channel
+no child gives is not written. Without the flag a child gives all three when it has any record
+on the bone (RAY's stomp node: flags `0x8000000`; Raiden's leans `0x00BA9ED0`: 0). So the hips
+follow `9067` through the windows. Port: `motion::blend_children`, `Lean::per_channel`
+(`docs/re/functions.md`, `0x00E3C4C0`).
 
 **After the cut.**
 

@@ -31,7 +31,7 @@
 //! | `0xA0001` | `0x00B3CC60` | heavy hit `0x19F..0x1A2` |
 //! | `0xA0002` | `0x00B3CE80` | knocked back (parried) |
 //! | `0xA0004` | `0x00B3D300` | knocked down `0x4C3..0x4C5` / `0x4C7..0x4C9` |
-//! | `0xB0000` | `0x00B3F320` | death `0x1B0..0x1B2`, sparks, vanish after 180 frames |
+//! | `0xB0000` | `0x00B3F320` | death `0x1B0..0x1B2`, vanish after the motion + 0..60 frames or when the 240..360-frame dying timer (from the kill) runs out |
 //! | `0x110001` | `0x00B29E20` | guard stance `+0x199A` (`0x481`) for 60..90 frames, then `SetWait` |
 //! | `0x110002` | `0x00B42D20` | blocked a blow: `+0x199C` (`0x481`) 60 frames, then `0x110001` |
 //! | `0x110003` | `0x00B42E90` | guard counter: `+0x199E` (`0x483`) facing the target; flag 10 → `0x10003` |

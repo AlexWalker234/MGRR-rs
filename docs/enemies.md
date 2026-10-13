@@ -145,7 +145,7 @@ no-weapon wait `0xB`. The full table of ids, handlers and motions is in
 | `0x10000`, `0x10001`, `0x10002`, `0x10004`, `0x10005` | slash `2100`, slash `2101`, jump-in slash `2102` (speed √d²·0.25, clamped 0.2–1.2), three-hit combo `2110`, turning slash `2105` |
 | `0xA0000`, `0xA0001`, `0xA0002`, `0xA0004` | light hit (by side, random of two or three), heavy hit (157-frame `5114` etc.), knocked back by a parry (`5010`), knocked down + get up |
 | `0xA0005`, `0xA0006`, `0xA0008` | the stun (`0x00B3D760`): down `0x1A7` (`5143`) and lying `0x1A8` (`5144`) for param `0x47` × 60 frames (10 s); hit while lying: `0x1E3` / `0x1E4` at random then lying again. Zandatsu-able (`+0x68C`), cannot die (`Em0010_onHit`); entered on hit flag `0x800000`, here from Raiden's perfect parry *(inferred)* |
-| `0xB0000` | death `41a0..41a2`, `em0010_se_dmg_spark_death`, then after up to 1 s and 180 frames `em0010_se_dmg_vanish` / `spark_explosion` and removal (`Em0010_vanish` `0x00B346D0`) |
+| `0xB0000` | death `41a0..41a2` (232..342 frames), `em0010_se_dmg_spark_death` at the blow; the body vanishes (`Em0010_vanish` `0x00B346D0`: `em0010_se_dmg_vanish` / `spark_explosion`, effect 3, item drop, hidden by `0x00B2AA90`) when the first of two clocks runs out: the death's step 2 (motion end + 0..60 frames) or the dying timer `+0x15BC` set by the killing blow (`0x00B3B5C0` → `0x00B345B0`: 240 + 0..120 frames, counted by `0x00B3BAF0`, then `0xB0002`). So 4..6 s after the kill at the latest; the exe deletes the hidden body 180 frames later (the port removes it at once) |
 
 **Combat brain** `Em0010_thinkBlade` (`0x00B54DB0`), run in the combat wait. If the
 soldier may attack (`Em0010_canAttack` `0x00B52800`: its own cooldown `+0x1088` is over,
