@@ -312,6 +312,77 @@ holds for its CoC variant `0x00EBB5E0`. They are the only readers of the DOF res
   skipped. With one target set, `+0x140` is the CoC target itself (read and written by
   HexagonalBlur1).
 
+### Motion blur / velocity passes (documented 2026-10-13; **no visible output** on PC)
+
+**Pass lists.** `0x00A475D0` (per frame) registers the always-on lists (`0x018A0940..`, 7
+entries, e.g. `0x00A3AEC0`) and, when `0x01B83C38 + 0x70` (the 3D scene is drawn), the 16
+lists at `0x018A0900..` (`0x00A3AF70`, `0x00A30940`, `0x00A3B010`, `0x00A44C60`, `0x00A30AB0`,
+`0x00A472F0`, `0x00A21350`, `0x00A214E0`, **`0x00A30B00`**, `0x00A435A0`, `0x00A21550`,
+`0x00A43610`, `0x00A21670`, `0x00A216B0`, `0x00A215E0`, `0x00A30BA0`). The slot `0x00A205B0`
+in `0x00A3AEC0` is an empty function.
+
+**Switches** (`0x00A30620`, from `0x00A307E0`): `+0x80` = `+0x70` && (`DAT_01BEA080 &
+0x200000` clear || `DAT_01BEA084 & 0x40000000`); `+0x7C` = `DAT_01BEA084 & 0x40000000`.
+`0x00A28830` (per frame) always sets `0x200000`, so both follow bit `0x40000000`: the
+**Motion Blur option** `DAT_01B6EFB8` (0 = on, the default from `0x009C7A20`; `0x00996FD0` /
+`0x009C5330` apply it: 0 → set, 1 → clear), forced off (1) when the device has no ps_3_0
+(`0x00F989F0` / `0x00F99160` = `DAT_01F20698`, set by `0x00F9B2B0` from the caps'
+PixelShaderVersion ≥ 3.0); `0x00A48940` sets it from the caps at start-up, `0x009A96F0`
+clears it. **On a ps_3_0 PC with the default option the velocity list runs.**
+
+**The velocity list `0x00A30B00`** (`+0x80`):
+* slot 0x47 phase 0 `0x00A20440`: save the render state into `0x01B83CE8` and reset four states (`0x00F9D720` / `7A0` / `8F0` 0, `0x00F9D6E0` 3; their meaning not traced);
+* slot 0x48 (`+0x7C` only) `0x00A2EB50`: c189 (`0xBD`) = last frame's matrix
+  (`0x01BE7350`), which then takes this frame's (`DAT_01F6C7A4`, 16 floats); target
+  `DAT_01B83C28 + 0xA0` (the third target of the `0x01BE1BA0` set) cleared to
+  `0x00808000` (zero velocity = 0.5, 0.5) with depth 1. Objects then draw into it with the
+  `ModelShaderVelocityMap*` pairs (`0x00A22620`: objects `0x01F8BE4C` Map, `0x01F8BE74` Scr,
+  `0x01F8BE9C` Scr_I, `0x01F8BEC8` Nki, `0x01F8BF08` ScrNki, `0x01F8BF48` ScrNki_I; VS
+  `g_OldViewProjection` c36, `g_BlurParam` c184; PS: oC0.xy = (old − new screen position) ·
+  c184.xy + 0.5);
+* slot 0x49 phase 0 `0x00A2EBE0`: target `DAT_01B83C28 + 0xA0` again;
+* slot 0x49 phase 2 `0x00A2EC40`: `ModelShaderDirectionVelocityMap` (`0x01F8BF90`; s0 =
+  that velocity map) into target 0 of the `DAT_01B83C24` set: velocity + `g_VecRate.xy`
+  (c184, the vector `DAT_01F6C8F0..` when `DAT_01BE8E54` (the player, *inferred*), rotated by −yaw
+  `DAT_01F6C930` and −pitch `DAT_01F6C92C`) plus a radial term (uv − 0.5) · c184.z masked
+  between `g_maskStart` (c185) and `g_maskEnd` (c186). Then three quads: DownSampling
+  (`0x01F68744`, 4 taps) of it into `+0xA0`; BlurPass2 (`0x01F6ACC4`, 8 taps along the
+  velocity × 0.016) `+0xA0` → `+0xF0`; BlurPass2 `+0xF0` → `+0x50` (c184 / c185 = 0.5 texel,
+  1.5 texels at ¼ size for the last);
+* slot 0x4A phase 2 `0x00A2F0C0`: restore the state.
+
+**Nothing visible reads the result.** The colour blur `ModelShaderBlur.pso` (object
+`0x01F8BB78`, init `0x00FBDA70`; s13 velocity, s14 colour, 32 taps along (v − 0.5) ·
+0.004..0.124, average) is never drawn: its only reference outside start-up / release is
+`0x00A208E0` (list `0x00A44C60`), which binds `DAT_01B83C18`'s target to its sampler and
+draws nothing. `0x00A2F820` (two DownSampling copies, `+0x50` → `+0xF0`) has no caller;
+BlurPass3 / BlurPass4 (`0x01F8BD08` / `0x01F8BD48`) are only built. The other readers of the
+`DAT_01B83C24` set are the unreachable DOF draw (`0x00EBA2B0`, `0x00EBB5E0`) and the effect
+texture table: `0x009CE4A0` copies its target 0 into `DAT_01EDDB74 + 0x1C`, i.e. effect
+texture id **0xFD** (`0x00F20660`: ids 0xFC..0x11F = `DAT_01EDDB74 + (id − 0xFC) · 0x1C`;
+0xFC = depth `DAT_01B83C2C`, 0xFE = `DAT_01B83C10`, 0xFF = `DAT_01B83BCC[n]`). No record of
+`core/coreeff.dat` or `sta/ra00.dat` uses texture 0xFC..0xFF (`mgrr-tool eff`), so in R-00
+the velocity passes cost GPU time and change no pixel. **Not ported.** The radial blurs seen
+in R-00 are effect objects (`EspShaderScreenBlur` / `EspShaderBlurMask`, `esp09`, ported in
+`mgrr_fx::esp_screen`).
+
+**SSAO / HDAO / outlines (for a later group).**
+* SSAO: `FilterShaderSSAO` / `SSAO2` / `SSAOGradation` / `SSAOGauss` objects `0x01F8BBE8`,
+  `0x01F8BC38`, `0x01F6A044`, `0x01F6A684` (+ `0x01F69A04`, `0x00FBDD00`) are built in
+  `0x00A3B200` and never referenced again: **unreachable**. `m_ssaoBlurParam` is only parsed
+  (`0x00A2B640`, `0x00A2C410`).
+* HDAO: draw `0x00A205F0` (object `0x01F8BCC8`, init `0x00FBE2C0`; s0/s1 = `DAT_01B83C28 +
+  0x50` and the depth `DAT_01B83C2C`), registered at slot 0x42 phase 2 by `0x00A21450` only
+  when `DAT_01BE5550` ≠ 0 and `0x00FB18D0` passes. `DAT_01BE5550` has no writer in the image
+  (BSS, 0): **unreachable**. (The `0x00A2EC40` direction quad is drawn when it or bit `0x40000000` is set.)
+* `0x00A2F0D0` (list `0x00A435A0`; `DAT_01BEA084 & 0x80000`): copies `DAT_01B83C28` with
+  `0x00EB76A0`, and only in phase `0x340` draws `0x01F8E6AC` (`0x00FD0D20` filter) with
+  the depth: not R-00.
+* Outlines: `EspShaderOutlineExtraction` / `...Mask` (objects `0x01B7AFC8` / `0x01B7B048`,
+  init `0x009E65C0` / `0x009E66B0`), drawn by `0x009E0440` / `0x009E05A0`, which are only
+  entries of the effect-shader table at `0x016E3478..` (`+8`, `+0x10`): effect-driven;
+  which effect records select them was not traced.
+
 ### `0x00A28C40` (event lighting blend)
 
 Called once from `0x00A45590` with `this` = `0x0189F6F0` (a `cObject`, read by
