@@ -3603,7 +3603,7 @@
 0x00A9F760	documented	Blade engine: Object base
 0x00A9F7D0	documented	Blade engine: Object base
 0x00A9F890	partial	Enemy cutting: cut permission
-0x00A9F960	partial	Collision: attack-collision builder, shapes (combat::volume; sweep/scale/No 0 path not)
+0x00A9F960	partial	Collision: attack-collision builder, shapes + owner +0x784 scale (combat::volume_scaled); never sets the +0x38C sweep; No 0 path not
 0x00AA07C0	translated	hit effect: attribute 230 / 231 by hit flags, call = record +0x84, at record +0x100 (gun.rs deflect_fx)
 0x00AA0920	documented	Blade engine: Object base
 0x00AA09C0	documented	Blade engine: Object base
@@ -4065,7 +4065,7 @@
 0x00ADD050	documented	Blade engine: Object base
 0x00ADD0A0	documented	Blade engine: Object base
 0x00ADD200	documented	Blade engine: Object base
-0x00ADD6D0	documented	Blade engine: Object base
+0x00ADD6D0	partial	Bullet +0x308 touched by an attack: attack_collision::touched_by_attack (no R-00 shot has a set-0 DefenseCol)
 0x00ADD8D0	documented	Blade engine: Object base
 0x00ADD9D0	translated	RAY
 0x00ADDD40	documented	Blade engine: Object base
@@ -6310,7 +6310,7 @@
 0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF980	not R-00	Zangeki Intercept (no flag-0x10 lock-on parts in R-00)
 0x00BFFF20	partial	RAY armour and part QTEs
-0x00C02660	partial	Raiden init: DefenseCol sets 0/1/3 (attack_collision::DEFENSE); rest documented
+0x00C02660	partial	Raiden init: DefenseCol sets 0/1/3 with +0x384 flags; set 0 = hurtbox (attack_collision::DEFENSE, body_hurtbox); rest documented
 0x00C04430	translated	
 0x00C05000	partial	
 0x00C059E0	translated	
@@ -7069,20 +7069,23 @@
 0x00D778B0	replaced	Rust std collections / allocators
 0x00D77900	replaced	Rust std collections / allocators
 0x00D77910	replaced	Rust std collections / allocators
+0x00D77BF0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
 0x00D77C50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77C90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77CC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77D20	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77E40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77EC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77EF0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
+0x00D77F50	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
 0x00D77FD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78380	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78380	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D78490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78680	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D786C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D786C0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D78790	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D787D0	documented	Collision: box detection (half = stored size / 2)
+0x00D787D0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D788E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78B10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78D00	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7093,6 +7096,8 @@
 0x00D79000	replaced	Rust std collections / allocators
 0x00D790A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D79810	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D79B40	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
+0x00D79CD0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
 0x00D79F30	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A140	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
@@ -7136,6 +7141,7 @@
 0x00D7D610	middleware	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7D950	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7DC80	partial	Collision manager pair pass: +0x384 gate (attack_collision::pair_gate)
 0x00D7DEA0	partial	
 0x00D7DEF0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
