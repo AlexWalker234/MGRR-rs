@@ -6371,6 +6371,7 @@
 0x00C1CEE0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1CF50	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C1CFD0	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1CFF0	partial	HUD radar map
 0x00C1D090	documented	HUD radar map
 0x00C1D1C0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D6C0	documented	Raiden / shared helpers (functions.md raiden pass)
@@ -6434,11 +6435,11 @@
 0x00C2DE50	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2DFF0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C2E2D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C2E6A0	documented	HUD radar map
+0x00C2E6A0	partial	HUD radar map
 0x00C2EAF0	documented	HUD radar / ALERT (cRadarMap)
 0x00C2ECA0	documented	HUD radar map
 0x00C2EFA0	documented	HUD radar map
-0x00C2FD40	documented	HUD radar map
+0x00C2FD40	partial	HUD radar map
 0x00C311F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C31470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3C970	partial	HUD radar / ALERT (cRadarMap)
@@ -6471,7 +6472,7 @@
 0x00C450D0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C45FD0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C46540	documented	HUD radar map
-0x00C46690	documented	HUD radar / ALERT (cRadarMap)
+0x00C46690	partial	HUD radar / ALERT (cRadarMap)
 0x00C46EF0	translated	enemy search
 0x00C49270	ported	Enemy alert director
 0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)

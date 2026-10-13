@@ -12,6 +12,7 @@ pub mod combat;
 pub mod menus;
 pub mod pickup;
 pub mod radar;
+pub mod radar_map;
 pub mod weakpoint;
 pub mod render;
 
@@ -172,6 +173,9 @@ pub struct UiState {
     pub pickup: Option<pickup::PickupHud>,
     /// The radar with the ALERT / CAUTION counter (`hud0512` / `hud0544`).
     pub radar: Option<radar::RadarHud>,
+    /// The radar's map mesh and its inputs (`radar_map.rs`): Raiden's position, the map yaw.
+    pub radar_map: Option<radar_map::RadarMap>,
+    pub radar_view: (Vec3, f32),
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
     /// The screen fade of an in-engine event's Graphic command (RGBA,
@@ -233,6 +237,8 @@ impl UiState {
             weak: None,
             pickup: None,
             radar: None,
+            radar_map: None,
+            radar_view: (Vec3::ZERO, 0.0),
             event_black: 0.0,
             event_fade: [0.0; 4],
             radio: None,
@@ -402,6 +408,20 @@ impl UiState {
         } else {
             None
         };
+        self.radar_map = None;
+        if let (Some(ph), true) = (phase.and_then(mgrr_stage::costume::phase_number), cli.play_mode()) {
+            if let Some(mut m) = radar_map::RadarMap::load(vfs, ph) {
+                if let Some(bytes) = m.dds.take() {
+                    if let Ok(dds) = Dds::parse(&bytes) {
+                        let mut sink = BevyUiSink { images, table: &mut self.images, bc: self.bc };
+                        if let Some(t) = sink.add_dds(&dds) {
+                            m.texture = t;
+                        }
+                    }
+                }
+                self.radar_map = Some(m);
+            }
+        }
         self.radio = match mgrr_ui::radio::RadioWindow::new(&self.lib) {
             Ok(w) => Some(w),
             Err(e) => {
@@ -446,6 +466,7 @@ impl UiState {
         self.weak = None;
         self.pickup = None;
         self.radar = None;
+        self.radar_map = None;
         self.radio = None;
         self.damage = None;
         self.sounds.clear();
@@ -517,6 +538,11 @@ impl UiState {
         }
         if let Some(w) = &self.pickup {
             misses += w.draw(&self.lib, list);
+        }
+        if let (Some(m), Some(w)) = (&self.radar_map, &self.radar) {
+            if w.shown && w.radar_on {
+                m.draw(list, self.radar_view.0, self.radar_view.1, radar_map::ZOOM);
+            }
         }
         if let Some(w) = &self.radar {
             misses += w.draw(&self.lib, list);
@@ -680,6 +706,15 @@ pub fn update_hud(
             let calls = alert.map(|mut a| std::mem::take(&mut a.calls)).unwrap_or_default();
             // Inferred gate (`0x00C2EAF0`): Raiden under control with the HUD up.
             let shown = status.active && ui.hud.is_some() && ui.hud_alpha > 0.0 && ui.movie.is_none();
+            if let Some(m) = &ui.radar_map {
+                // `0x00C46690`: the map yaw is the base yaw, or while the rotate flag
+                // `+0xC0` holds (`DAT_01B77E44 == 0`, its image value) the game camera's heading.
+                let yaw = cams.iter().next().map_or(m.base_yaw, |g| {
+                    let f = g.forward();
+                    radar_map::camera_yaw(f.x, f.z)
+                });
+                ui.radar_view = (status.position, yaw);
+            }
             if let Some(r) = ui.radar.as_mut() {
                 r.update(&ui.lib, 1.0 / GameClock::HZ, shown, &calls, &mut ui.sounds);
             }
