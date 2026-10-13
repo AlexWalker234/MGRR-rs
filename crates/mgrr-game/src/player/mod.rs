@@ -17,6 +17,7 @@
 //! `docs/player.md`.
 
 pub mod arc_path;
+pub mod attack_collision;
 pub mod blade;
 pub mod combo;
 pub mod controller;

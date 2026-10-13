@@ -5471,7 +5471,7 @@
 0x00B8C220	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C2B0	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C350	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
-0x00B8C400	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
+0x00B8C400	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
 0x00B8C600	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C630	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
 0x00B8C660	documented	Raiden: up vector / QTE casts / Blade Mode work / wall-grab tests (functions.md raiden pass)
@@ -5928,25 +5928,25 @@
 0x00BBC0E0	translated	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
 0x00BBC310	translated	raiden: Blade Mode slow timer hold
-0x00BBC390	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC390	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBC5F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC680	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC710	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC780	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC7F0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC7F0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
 0x00BBC850	partial	raiden: air / special stance test
 0x00BBC8F0	documented	Raiden camera (docs/re/camera_raiden.md)
-0x00BBC960	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBC960	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
 0x00BBC9F0	translated	Blade Mode
 0x00BBCB90	translated	Blade Mode
 0x00BBCC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBCD20	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBCE40	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBCEE0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBD320	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBDC50	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBDEC0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBE290	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
+0x00BBD320	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
+0x00BBDC50	translated	Raiden/Zangeki: cutter matrix, level rotation, model set-up, instant-death hits (blade group 2)
+0x00BBDEC0	documented	Raiden/Zangeki: Zandatsu flag exit hook / Pl0000 post-update (blade group 2)
+0x00BBE290	partial	Raiden: attack collisions (player::attack_collision; slash-record feed not)
 0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input 4 / 5 (aerial attacks not)
@@ -6051,7 +6051,7 @@
 0x00BD39D0	partial	parkour foot effects (player/controller.rs foot_effects: the feet pair; +0x59C / +0x5A0 not)
 0x00BD3AF0	translated	Blade Mode
 0x00BD43F0	translated	Blade Mode
-0x00BD5700	partial	
+0x00BD5700	not R-00	Raiden/Zangeki: sd0800 notice / plane effect (+0x520 never set in R-00)
 0x00BD5D10	documented	Raiden/Zangeki: wall requests, foot effects, Blade Mode targets / huge cuts / aim (functions.md raiden pass)
 0x00BD5F40	translated	Blade Mode
 0x00BD61B0	translated	Blade Mode
