@@ -113,6 +113,14 @@ pub const HOLD_STICK: f32 = 200.0;
 /// `0x00BE6000` / `0x00BE18E0`: frames the next cut waits after a cut
 /// entered a target (`DAT_01D61AC4` from the `EntryCutTarget` slot → `+0x8C`).
 pub const HIT_WAIT: f32 = 5.0;
+/// `0x00BE1500` (`+0x44`): from this frame of `ZangekiCut` the off-centre
+/// cut stick holds the blade (`0x00BE18E0`).
+pub const CUT_HOLD_FRAME: f32 = 35.0;
+/// `0x00BE6000` / `0x00BE5640` / `0x00BE18E0`: the slash frame at which a
+/// hit slash re-arms a deep slow, for this many times its time left
+/// (`0x01649784`).
+pub const REARM_FRAME: f32 = 60.0;
+pub const REARM_SCALE: f32 = 5.000_000_5;
 /// `0x00BE1500`: the free cut's stroke window (motion frames).
 pub const CUT_STROKE_WINDOW: (f32, f32) = (5.0, 30.0);
 /// Slash motion frame of the cut (`ZangekiYoko` `+0x70` = 5, the
@@ -143,6 +151,9 @@ pub enum SlowMode {
     Chance,
 }
 
+/// The retail `0x101` f0 (read by `retail_blade_rows`).
+const HOLD_SNAP_DEFAULT: f32 = 2.0;
+
 /// Blade Mode parameters from `pl0010_battleParameter.bin`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BladeParams {
@@ -163,6 +174,10 @@ pub struct BladeParams {
     /// parameters `0x198` reach scale `+0x26C4`, `0x199` vertical scale
     /// `+0x26C8`, `0x19A` highest `+0x26D0`, `0x19B` lowest `+0x26CC`).
     pub homing: [f32; 4],
+    /// `ZangekiHold` (`0x00BE2560`): the held angle `+0x3F8` jumps to the
+    /// cut stick's angle when they differ by more than this (degrees;
+    /// battle parameter `0x101` f0 → `+0x40B4`, `0x00C02660`).
+    pub hold_snap: f32,
 }
 
 /// An event action's Blade Mode window (`pl0010_battleParameter.bin`
@@ -214,7 +229,7 @@ pub mod event_qte {
 impl Default for BladeParams {
     /// The retail values (Normal difficulty).
     fn default() -> Self {
-        BladeParams { rates: [(0.8, 0.4), (0.8, 0.04), (0.8, 0.04)], ready_rate: 0.3, ready_from: 2.0, ready_to: 12.0, drain: 3.85, cell_first: 400.0, cell_other: 280.0, event_window: EventWindow::default(), homing: [0.5, 1.0, 2.0, -0.5] }
+        BladeParams { rates: [(0.8, 0.4), (0.8, 0.04), (0.8, 0.04)], ready_rate: 0.3, ready_from: 2.0, ready_to: 12.0, drain: 3.85, cell_first: 400.0, cell_other: 280.0, event_window: EventWindow::default(), homing: [0.5, 1.0, 2.0, -0.5], hold_snap: HOLD_SNAP_DEFAULT }
     }
 }
 
@@ -235,6 +250,7 @@ impl BladeParams {
             drain: t.float_for_difficulty(0xDC, difficulty).unwrap_or(d.drain),
             cell_first: f(0xF0, 0, d.cell_first),
             cell_other: f(0xEF, 0, d.cell_other),
+            hold_snap: f(0x101, 0, d.hold_snap),
             homing: [f(0x198, 0, d.homing[0]), f(0x199, 0, d.homing[1]), f(0x19A, 0, d.homing[2]), f(0x19B, 0, d.homing[3])],
             event_window: EventWindow {
                 rate: f(0x104, 0, d.event_window.rate),
@@ -395,17 +411,27 @@ pub struct Blade {
     pub mode: SlowMode,
     /// `ZangekiChance` / `ZangekiNormal`.
     pub child: Child,
-    /// Next entries of the angle lists (`+0x308` / `+0x30C`).
+    /// Next entries of the angle lists (`+0x308` / `+0x310`).
     pub yoko: usize,
     pub tate: usize,
-    /// Alternating screen-line direction (`+0x310` bit 0).
-    pub swap: bool,
+    /// The last free cut was a stroke (`+0x568`, set by `ZangekiCut`'s
+    /// stroke chain `0x00BE18E0`, cleared by a flick or the button cut
+    /// `0x00BBAD20`): the next `ZangekiCut` samples the stick all along.
+    pub last_stroke: bool,
+    /// The current slash hit something (`SlashFirstHitSlot` → `+0x3E0`,
+    /// kept in Yoko `+0x88` / Tate `+0x80` / Cut `+0x1DC`): at slash frame
+    /// 60 a running deep slow is re-armed (`0x00BE6000`).
+    pub first_hit: bool,
+    /// The slash's buffered presses (Yoko / Tate `+0x4C` light, `+0x48`
+    /// strong), kept until the chain gate opens.
+    pub buf_light: bool,
+    pub buf_strong: bool,
     /// The held blade angle (`+0x3F8`, degrees, 0..360; the button cut out
     /// of the stance runs along it): 90 at entry, each cut's line after it,
     /// eased toward the cut stick while it is held (`ZangekiHold`).
     pub angle: f32,
     /// The ready motion's long slow is due (`+0x88`).
-    ready_slow_due: bool,
+    pub ready_slow_due: bool,
     /// Ticks in Blade Mode.
     pub ticks: u32,
     /// The cut stick's last samples (`+0x170`, oldest first).
@@ -419,6 +445,8 @@ pub struct Blade {
     pub hold: f32,
     hold_target: f32,
     hold_rate: f32,
+    /// `ZangekiHold`'s stick of the previous frame (`+0x60` / `+0x68`).
+    hold_stick: Vec2,
     /// The current slash's post-hit wait (`+0x8C`, frames) and whether it
     /// is over (`+0x90`).
     pub hit_wait: f32,
@@ -530,7 +558,10 @@ impl Blade {
             child,
             yoko: 0,
             tate: 0,
-            swap: false,
+            last_stroke: false,
+            first_hit: false,
+            buf_light: false,
+            buf_strong: false,
             angle: 90.0,
             ready_slow_due: false,
             ticks: 0,
@@ -540,6 +571,7 @@ impl Blade {
             hold: 0.0,
             hold_target: 0.0,
             hold_rate: 0.0,
+            hold_stick: Vec2::ZERO,
             hit_wait: 0.0,
             hit_gate: true,
             next: None,
@@ -580,35 +612,74 @@ impl Blade {
         None
     }
 
-    /// `ZangekiHold` (`0x00BE2560` with `0x00BB5FA0`): the held angle eases
-    /// toward the cut stick's direction while it is pushed. Returns false
-    /// once the stick is back and the hold has faded (→ Idle).
-    pub fn hold_tick(&mut self, s: Vec2) -> bool {
-        let s = cut_stick(s);
+    /// Original: 0x00BB5FA0 (the hold amount): the stick's length `m`
+    /// (/1000) gives the target `+0x7C` = clamp((m + 1) / 2, 0.5, 1) (0 under
+    /// 0.1), the rate `+0x80` = target² (0.4 when 0), and the amount `+0x78`
+    /// eases toward the target by rate².
+    fn hold_amount(&mut self, s: Vec2) {
         let m = (s * 0.001).length();
-        if m >= 0.1 {
-            self.hold_target = ((m + 1.0) * 0.5).clamp(0.5, 1.0);
-        } else {
-            self.hold_target = 0.0;
-        }
+        self.hold_target = if m >= 0.1 { ((m + 1.0) * 0.5).clamp(0.5, 1.0) } else { 0.0 };
         self.hold_rate = self.hold_target * self.hold_target;
         if self.hold_rate == 0.0 {
             self.hold_rate = 0.4;
         }
         self.hold += (self.hold_target - self.hold) * self.hold_rate * self.hold_rate;
-        if self.hold_target == 0.0 && self.hold < 0.01 {
-            return false;
+    }
+
+    /// Original: 0x00BE2410 (ZangekiHold enter): the amount / target / rate
+    /// cleared, the stick of this frame kept (`+0x60` / `+0x68`).
+    pub fn hold_enter(&mut self, s: Vec2) {
+        self.hold = 0.0;
+        self.hold_target = 0.0;
+        self.hold_rate = 0.0;
+        self.hold_stick = cut_stick(s);
+    }
+
+    /// Original: 0x00BE2560 (ZangekiHold execute, the angle part).
+    /// Returns the pose's angle, or None once the stick is back and the
+    /// amount has faded (→ Idle at 25).
+    ///
+    /// Outside an event QTE (`+0xF0` = 0): the pose takes the angle of the
+    /// **previous** frame's stick (`+0x60` / `+0x68`; the held angle
+    /// `+0x3F8` while the target is 0); with fewer than two stroke cuts
+    /// (`+0x3F4`) the held angle jumps to it when they differ by more than
+    /// `snap` degrees (`+0x40B4`); no easing. An amount above 0.1 clears the
+    /// stroke / cut counters (`+0x564` / `+0x570`, `+0x3F4` = 1).
+    ///
+    /// In an event QTE (`+0xF0` set; *inferred* for event `0x24`: its set-up
+    /// in `0x00BCDBC0` was not traced) the held angle eases toward the
+    /// stick's angle by rate² (the event's own centred-stick angles of that
+    /// branch are not ported).
+    pub fn hold_tick(&mut self, s: Vec2, snap: f32) -> Option<f32> {
+        let s = cut_stick(s);
+        self.hold_amount(s);
+        let prev = self.hold_stick;
+        self.hold_stick = s;
+        let pose = if self.event.is_none() {
+            if self.hold_target == 0.0 && self.hold < 0.01 {
+                return None;
+            }
+            let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(prev) };
+            if self.stroke_cuts < 2 {
+                let d = angle_diff(want, self.angle);
+                if d.abs() > snap {
+                    self.angle = (self.angle + d).rem_euclid(360.0);
+                }
+            }
+            want
+        } else {
+            let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(s) };
+            if self.hold_target != 0.0 || self.hold >= 0.01 {
+                let d = angle_diff(want, self.angle);
+                self.angle = (self.angle + self.hold_rate * d * self.hold_rate).rem_euclid(360.0);
+            }
+            want
+        };
+        if self.hold > 0.1 {
+            self.stroke_cuts = 0;
+            self.cut_count = 0;
         }
-        let want = if self.hold_target == 0.0 { self.angle } else { hold_angle(s) };
-        let mut d = want - self.angle;
-        if d > 180.0 {
-            d = want - (self.angle + 360.0);
-        }
-        if d < -180.0 {
-            d = want - (self.angle - 360.0);
-        }
-        self.angle = (self.angle + self.hold_rate * d * self.hold_rate).rem_euclid(360.0);
-        true
+        Some(pose)
     }
 
     /// The ready motion's slows at its frames (`0x00BE4D00`); `frame_before`
@@ -630,15 +701,25 @@ impl Blade {
         }
     }
 
-    /// `0x00BBC0E0`: the Blade Mode slow, 180 frames.
+    /// `0x00BBC0E0`: the Blade Mode slow, 180 frames (not with no slow mode).
     pub fn arm_slow(&self, params: &BladeParams, slow: &mut Slow, ease: f32) {
         if self.mode == SlowMode::Off {
             return;
         }
+        self.slow_for(params, slow, ease, 180.0);
+    }
+
+    /// Original: 0x00BBC0E0 (Zangeki_startBladeModeSlow): the timer set to
+    /// 1 so the start always replaces the running slow, then `frames` at
+    /// the rates of the context's mode (`+0x52C` chance `+0x4070`, `+0x530`
+    /// strong `+0x4068`, else normal `+0x4060`; strong's 1 / 1 with
+    /// `DAT_01BEA094` bit 0x800 is not ported: no writer of that bit), the
+    /// running slow's chance flag kept.
+    pub fn slow_for(&self, params: &BladeParams, slow: &mut Slow, ease: f32, frames: f32) {
         slow.timer = 1.0;
         let (player, world) = params.rates(self.mode);
         let flag = slow.flag;
-        slow.start(180.0, player, world, flag, ease);
+        slow.start(frames, player, world, flag, ease);
     }
 
     /// `0x00BD5F40`: the aim stick (the left stick; the right one when the
@@ -654,18 +735,42 @@ impl Blade {
         self.pitch = p.clamp(lo, hi).clamp(-PITCH_LIMIT, PITCH_LIMIT);
     }
 
-    /// `0x00BBAF90`: the next horizontal cut's angle (`+0x318`).
-    pub fn next_yoko(&mut self) -> f32 {
+    /// Original: 0x00BE5C40 (ZangekiYoko enter, the line part): the next
+    /// horizontal angle (`+0x318`, index `+0x308`) and its screen line. The
+    /// index starts over (0) unless this Yoko follows a Yoko directly
+    /// (`+0x30C`: 1 from Yoko's exit `0x00BB88D0`, counted down by Zangeki's
+    /// execute `0x00BD2570` the next frame) or once past 100. The line's
+    /// direction (`0x00B92AF0`) alternates with bit 0 of the **vertical**
+    /// list's index `+0x310` (an exe quirk: consecutive Yoko cuts keep one
+    /// direction).
+    pub fn next_yoko(&mut self, chained: bool) -> (f32, (Vec2, Vec2)) {
+        if !chained || self.yoko > 100 {
+            self.yoko = 0;
+        }
         let a = YOKO_ANGLES[self.yoko % YOKO_ANGLES.len()];
         self.yoko += 1;
-        a
+        (a, screen_line(a, self.tate % 2 == 0))
     }
 
-    /// `0x00BBAED0`: the next vertical cut's angle (`+0x31C`).
-    pub fn next_tate(&mut self) -> f32 {
+    /// Original: 0x00BE5280 (ZangekiTate enter, the line part): the next
+    /// vertical angle (`+0x31C`, index `+0x310`; reset as Yoko's with
+    /// `+0x314` from Tate's exit `0x00BB8640`) and its line `0x00B92A30`:
+    /// (0, 1000) → (0, −1000) rotated by the angle, always in that order.
+    /// Original: 0x00B92A30
+    pub fn next_tate(&mut self, chained: bool) -> (f32, (Vec2, Vec2)) {
+        if !chained || self.tate > 100 {
+            self.tate = 0;
+        }
         let a = TATE_ANGLES[self.tate % TATE_ANGLES.len()];
         self.tate += 1;
-        a
+        (a, screen_line(a, true))
+    }
+
+    /// Original: 0x00BBAD20 (the stance's button cut): the line (0, −1000)
+    /// → (0, 1000) rotated by the held angle `+0x3F8`, no alternation;
+    /// `+0x568` (the last cut was a stroke) cleared. Requested at 50.
+    pub fn held_line(&self) -> (Vec2, Vec2) {
+        screen_line(self.angle, false)
     }
 }
 
@@ -688,6 +793,18 @@ fn wrap_angle(a: f32) -> f32 {
         a += t;
     }
     a
+}
+
+/// `want − have` in degrees, brought into (−180, 180] by one turn.
+fn angle_diff(want: f32, have: f32) -> f32 {
+    let mut d = want - have;
+    if d > 180.0 {
+        d = want - (have + 360.0);
+    }
+    if d < -180.0 {
+        d = want - (have - 360.0);
+    }
+    d
 }
 
 /// `0x00BBC9F0`: the cut stick along its direction with its length
@@ -994,6 +1111,21 @@ pub fn cut_command_line(pos: Vec3, yaw: f32, (p0, p1): (Vec2, Vec2), pitch: f32,
 mod tests {
     use super::*;
 
+    /// The retail rows Blade Mode reads (`0x101` hold snap, `0xFB`..`0xFE`).
+    #[test]
+    #[ignore]
+    fn retail_blade_rows() {
+        let vfs = mgrr_vfs::Vfs::open_default().expect("install");
+        let bytes = vfs.read("pl/pl0010.dat").unwrap();
+        let dat = mgrr_formats::dat::Dat::parse(&bytes).unwrap();
+        let t = mgrr_formats::battle_param::BattleParams::parse(dat.get("pl0010_battleParameter.bin").unwrap()).unwrap();
+        for id in [0x101u32, 0xFB, 0xFC, 0xFD, 0xFE] {
+            println!("{id:#x}: {:?}", (0..4).map(|c| t.float(id, c)).collect::<Vec<_>>());
+        }
+        let p = BladeParams::from_table(&t, 1);
+        assert_eq!(p.hold_snap, t.float(0x101, 0).unwrap());
+    }
+
     #[test]
     fn slash_sectors() {
         // Horizontal cuts: the angle list's ±90° give left / right swings.
@@ -1015,6 +1147,42 @@ mod tests {
         assert!((hold_angle(Vec2::new(0.0, 1000.0)) - 180.0).abs() < 1e-3);
         assert!(hold_angle(Vec2::new(0.0, -1000.0)).abs() < 1e-3);
         assert!((hold_angle(Vec2::new(1000.0, 0.0)) - 90.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn button_lists_and_lines() {
+        let p = BladeParams::default();
+        let mut b = Blade::enter(&Slow::default(), &Energy::new(true, &p, 0));
+        // Yoko chained keeps the list and one direction (Tate index even).
+        let (a0, l0) = b.next_yoko(false);
+        let (a1, l1) = b.next_yoko(true);
+        assert_eq!((a0, a1), (YOKO_ANGLES[0], YOKO_ANGLES[1]));
+        assert_eq!(l0, screen_line(a0, true));
+        assert_eq!(l1, screen_line(a1, true));
+        // Not chained: from the start again.
+        assert_eq!(b.next_yoko(false).0, YOKO_ANGLES[0]);
+        // One Tate makes the Tate index odd: Yoko's line turns round.
+        b.next_tate(false);
+        assert_eq!(b.next_yoko(false).1, screen_line(YOKO_ANGLES[0], false));
+    }
+
+    #[test]
+    fn hold_snaps_outside_events() {
+        let p = BladeParams::default();
+        let mut b = Blade::enter(&Slow::default(), &Energy::new(true, &p, 0));
+        b.angle = 90.0;
+        let s = Vec2::new(0.0, -1000.0);
+        b.hold_enter(s);
+        // The pose uses the previous frame's stick; the held angle jumps.
+        let pose = b.hold_tick(s, p.hold_snap).unwrap();
+        assert_eq!(pose, hold_angle(cut_stick(s)));
+        assert!((b.angle - pose.rem_euclid(360.0)).abs() < 1e-3);
+        // Back to centre: the amount fades, then None (-> Idle).
+        let mut n = 0;
+        while b.hold_tick(Vec2::ZERO, p.hold_snap).is_some() {
+            n += 1;
+            assert!(n < 200);
+        }
     }
 
     #[test]
