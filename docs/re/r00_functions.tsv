@@ -5615,7 +5615,7 @@
 0x00B92BE0	partial	raiden: forced Blade Mode exit request
 0x00B92C60	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92CC0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B92D70	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
+0x00B92D70	documented	Blade Mode
 0x00B92E00	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92EA0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92F30	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -6021,7 +6021,7 @@
 0x00BCFB70	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFC90	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFEC0	translated	raiden: ZangekiNormal exit
-0x00BCFF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCFF40	partial	RAY armour and part QTEs
 0x00BD0590	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD1D40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD2460	partial	Blade Mode
@@ -6215,7 +6215,7 @@
 0x00BFF3B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF6B0	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00BFF980	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
-0x00BFFF20	partial	
+0x00BFFF20	partial	RAY armour and part QTEs
 0x00C02660	documented	Raiden/Zangeki: event-QTE executes, Intercept execute, Raiden init (functions.md raiden pass)
 0x00C04430	translated	
 0x00C05000	partial	

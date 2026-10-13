@@ -30,8 +30,9 @@
 //!   on, QTE1) / `_QTE_succeeded` / `_Vo_Off` / `_QTE_exit` (Outro),
 //!   `bgm_psub_pa15_btl_ray01_end`, `bgm_MG_Ray_Appeared_02` (the roof),
 //!   `bgm_pstart_pa15_btl_ray02_2_start` (vocal on, QTE1: the stream),
-//!   `_3_start` (vocal, QTE2: the end), `bgm_Zangeki_SP_Ray2_Enter` /
-//!   `_Exit` (the free cut), `bgm_MG_Ray_Disappeared` (Outro).
+//!   `_3_start` (vocal, QTE2: the end), `bgm_MG_Ray_Disappeared` (Outro).
+//!   The part QTEs' Blade Mode posts `bgm_Zangeki_SP_Ray1_Enter` / `_Exit`
+//!   (`0x00BCFF40`: target `0x20200`; `0x2020A` would post `_Ray2_`).
 //! * Lasers (`0xBA` bullets): a beam from the head bone `0x00A` to the aim
 //!   point / along the head (DEVIATION: drawn as glowing cylinders), damage
 //!   on contact; missiles: `missile.rs`; RAY's legs push Raiden away.
@@ -83,6 +84,9 @@ pub struct RayAssets {
     /// The shoulder missile's collision (`wpb002_col.hkx`, one convex body)
     /// bounds in its own frame: what a cut has to reach.
     pub missile_bounds: Option<(Vec3, Vec3)>,
+    /// The shoulder missile cut as a piece source: its model baked at the
+    /// bind pose, centred, and the centre (model space).
+    pub missile_cut: Option<(std::sync::Arc<crate::blade::objects::CutModel>, Vec3)>,
     /// The armour debris objects (`RayArmorDebris`) by object id.
     pub debris: Vec<RayDebrisAsset>,
     pub weapons: Vec<RayWeaponAsset>,
@@ -258,6 +262,8 @@ pub struct PartRun {
     /// The debris's bone (world) when last placed: the armour rides RAY's
     /// bone until kicked off (`0x00ACA990` copies RAY's bones into it).
     pub debris_bone: Option<(i16, Mat4)>,
+    /// The landing's slow was started (motion flag 0x20, `0x00BFFF20`).
+    pub slowed: bool,
 }
 
 /// How far out from the part's bone Raiden stands (m, away from RAY's
@@ -1156,6 +1162,13 @@ pub fn boss_tick(
                 }
                 2 => {
                     place = Some(p.stand);
+                    // Phase 4: the landing's flag 0x20 (`Flag1` bit 0) starts
+                    // the Blade Mode slow while Raiden still lands.
+                    if !p.slowed && ctl.player.flags().1 & 1 != 0 {
+                        p.slowed = true;
+                        ctl.start_part_slow();
+                        info!("RAY part QTE: the slow starts at tick {}", clock.tick);
+                    }
                     if ctl.player.finished() {
                         // Phase 6: Blade Mode on the part.
                         ctl.yaw = face;
@@ -1858,6 +1871,7 @@ pub fn fly_missiles(
     (assets, _item_assets, _item_drops): (Option<Res<RayAssets>>, Option<Res<crate::enemy::item::ItemAssets>>, ResMut<crate::enemy::item::ItemDrops>),
     recent_cuts: Res<crate::blade::RecentCuts>,
     mut commands: Commands,
+    (mut meshes, mut physics, piece_alive): (ResMut<Assets<Mesh>>, Option<ResMut<crate::blade::physics::PiecePhysics>>, Query<&crate::blade::pieces::Piece>),
 ) {
     let Ok(mut ctl) = player.single_mut() else { return };
     let empty = CollisionWorld::default();
@@ -1889,7 +1903,25 @@ pub fn fly_missiles(
         // object `+0x7B0`; once that reports a cut, `0x008F5990` removes
         // the missile: no blast). A cut of this or the last tick
         // (`blade::RecentCuts`) through its hull (`wpb002_col.hkx`) cuts it.
-        if m.stuck.is_some() && !boom {
+        // Its model stands as a cuttable piece (`missile::plant_piece`); the
+        // cut object's cut is the piece's: it is gone once a cut took it.
+        let cut_asset = assets.as_ref().and_then(|a| a.missile_cut.as_ref());
+        if m.stuck.is_some() && m.piece.is_none() && !boom {
+            if let (Some(asset), Some(ph)) = (cut_asset, physics.as_deref_mut()) {
+                m.piece = missile::plant_piece(&mut commands, &mut meshes, ph, asset, &m);
+                if m.piece.is_some() {
+                    commands.entity(e).insert(Visibility::Hidden);
+                }
+            }
+        }
+        let mut piece_cut = false;
+        if let Some(pe) = m.piece {
+            match piece_alive.get(pe) {
+                Ok(_) => m.piece_seen = true,
+                Err(_) => piece_cut = m.piece_seen,
+            }
+        }
+        if m.stuck.is_some() && !boom && m.piece.is_none() || piece_cut {
             let hull = assets.as_ref().and_then(|a| a.missile_bounds).map(|(lo, hi)| {
                 let tf = m.transform().to_matrix();
                 let (mut a, mut b) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
@@ -1901,7 +1933,7 @@ pub fn fly_missiles(
                 }
                 (a, b)
             });
-            let cut = hull.is_some_and(|h| clock.tick.saturating_sub(recent_cuts.tick) <= 1 && recent_cuts.cuts.iter().any(|c| c.reaches(h)));
+            let cut = piece_cut || hull.is_some_and(|h| clock.tick.saturating_sub(recent_cuts.tick) <= 1 && recent_cuts.cuts.iter().any(|c| c.reaches(h)));
             if clock.tick.saturating_sub(recent_cuts.tick) <= 1 && !recent_cuts.cuts.is_empty() && std::env::var_os("MGRR_ENEMY_LOG").is_some() {
                 for c in &recent_cuts.cuts {
                     info!("cut from {:.1?} reach {:.1} vs stuck missile hull {hull:.1?}: {}", c.origin, c.reach, hull.is_some_and(|h| c.reaches(h)));
@@ -1967,6 +1999,12 @@ pub fn fly_missiles(
         }
         if boom {
             m.exploded = true;
+            if let Some(pe) = m.piece.take() {
+                if let (Ok(p), Some(ph)) = (piece_alive.get(pe), physics.as_deref_mut()) {
+                    ph.remove_piece(p.body);
+                }
+                commands.entity(pe).despawn();
+            }
             let at = m.pos;
             if let Some(fx) = fx.as_mut() {
                 fx.kill_owner(owner);

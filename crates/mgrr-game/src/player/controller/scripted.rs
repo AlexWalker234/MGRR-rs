@@ -74,6 +74,12 @@ impl Controller {
 
     /// Blade Mode on a boss part (`ZangekiOnParts` phase 6): the ordinary
     /// Blade Mode entry, Raiden keeping his facing.
+    ///
+    /// The exe's phase 6 asks for `ZangekiIdle` (0x3D) at once, not the
+    /// ready motion and its slow ramp (`0x00BFFF20`), and the music is the
+    /// RAY part's (`0x00BCFF40`: target `0x20200` → kind 2,
+    /// `bgm_Zangeki_SP_Ray1_Enter`; the exit posts `_SP_Ray1_Exit`).
+    /// Original: 0x00BFFF20 (ZangekiOnParts execute, phase 6), 0x00BCFF40
     pub fn start_part_blade(&mut self) -> Vec<(f32, String)> {
         let mut out = TickOut::default();
         let yaw = self.yaw;
@@ -82,7 +88,22 @@ impl Controller {
         if let Some(b) = self.blade.as_mut() {
             b.aim_yaw = yaw;
         }
+        self.blade_idle();
+        // The part's music replaces the plain Blade Mode enter.
+        out.sounds.retain(|(_, s)| s != "bgm_Zangeki_Enter");
+        self.bgm_kind = 2;
+        out.sounds.push((0.0, "bgm_Zangeki_SP_Ray1_Enter".into()));
         out.sounds
+    }
+
+    /// The landing's slow (`0x00BFFF20` phase 4, at the motion's flag 0x20 =
+    /// `Flag1` bit 0): 250 frames at the strong rates (`+0x4068` / `+0x406C`),
+    /// ease 0.1, no 斬 display; Blade Mode then keeps its timer
+    /// (`0x00BBC2A0` / `0x00BBC310`).
+    /// Original: 0x00BFFF20 (phase 4), 0x00B85350
+    pub fn start_part_slow(&mut self) {
+        let (player, world) = self.blade_params.rates[1];
+        self.slow.start(250.0, player, world, false, 0.1);
     }
 
     /// An event action's Blade Mode press (`0x00548800` for RAY's left arm):
@@ -128,7 +149,7 @@ impl Controller {
             self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
             self.player.angle_pose = None;
             self.player.rings.clear();
-            sounds.push((0.0, "bgm_Zangeki_Exit".into()));
+            sounds.extend(self.bgm_exit());
         }
         sounds.extend(self.start_scripted(Act::Event));
         sounds

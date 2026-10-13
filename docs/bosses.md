@@ -282,6 +282,13 @@ functions) found the armour mechanic Alex reported:
   and that Blade Mode cuts, the outcome (`part_done`: scar mesh, effect `0x36`, cut
   bits) and the armour put back when nothing was cut. `--boss-start part` /
   `part-head` / `part-r` (dev) open a window at once.
+  *Blade Mode entry* (exe, 2026-10-12): phase 4's landing motion starts the slow itself at its
+  flag `0x20` (`Flag1` bit 0): 250 frames, strong rates (`+0x4068` / `+0x406C`), ease 0.1,
+  held by `0x00BBC2A0` / `0x00BBC310`; phase 6 requests `ZangekiIdle` (0x3D) at once (no
+  ready motion, no ready slow ramp: that was the dead pause) and the music is
+  `bgm_Zangeki_SP_Ray1_Enter` (`0x00BCFF40`, kind `+0x4C4` = 2; target `0x2020A` = 3, `_Ray2_`);
+  every Blade Mode exit posts the kind's event (`0x00B92D70`: `_SP_Ray1_Exit`).
+  Port: `Controller::start_part_slow`, `start_part_blade`, `bgm_kind`.
   DEVIATIONS (*inferred*): Raiden stands 3.5 m out from the part's bone, facing it,
   and jumps / falls on a 3 m arc (the target root the exe uses was not resolved for
   RAY's debris); the free cut ends when Blade Mode is released (the debris's `+0x87C`
