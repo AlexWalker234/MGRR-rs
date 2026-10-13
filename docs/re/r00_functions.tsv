@@ -772,8 +772,10 @@
 0x005CA220	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005CA2A0	documented	Other objects in 0x0057xxxx..0x005Cxxxx
 0x005CA330	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CBB20	documented	Other objects in 0x0057xxxx..0x005Cxxxx
-0x005CCB80	documented	Et000d: action 4 (Zangeki jump camera; functions.md)
+0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
+0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
+0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
+0x005CCB80	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
 0x005D75A0	documented	Blade engine: Blade effect helpers
 0x005D7710	documented	Blade engine: Blade effect helpers
 0x005D8170	documented	Blade engine: Debris objects
@@ -4969,7 +4971,7 @@
 0x00B7DA00	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DA60	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7DAB0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
-0x00B7DF20	documented	Raiden: free-run strong Zangeki jump start (Et000d action 4, event 8; functions.md)
+0x00B7DF20	translated	Raiden: free-run strong Zangeki jump start (Et000d action 4; zangeki_jump.rs / et000d.rs)
 0x00B7E090	partial	raiden: enter Blade Mode (action 0x45, state 0x44)
 0x00B7E1D0	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7E1F0	translated	Raiden vitals / air helpers (player/vitals.rs)
@@ -5962,7 +5964,7 @@
 0x00BC3100	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC31D0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3230	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
-0x00BC32B0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
+0x00BC32B0	translated	Raiden: Zangeki-jump energy gate (zangeki_jump_allowed)
 0x00BC3370	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC33F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC3470	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
@@ -6022,11 +6024,11 @@
 0x00BCD2C0	partial	raiden: ZangekiChance exit (+0x341C / +0x40C8 cleared)
 0x00BCD390	partial	
 0x00BCD870	partial	
-0x00BCDBC0	partial	`ZangekiEventQte` enter
+0x00BCDBC0	partial	ZangekiEventQte enter (events 0x24, 8)
 0x00BCE980	partial	`ZangekiEventQte` exit
 0x00BCED60	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCEF40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BCF000	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
+0x00BCF000	partial	ZangekiEventQte event-8 set-up (zangeki_jump.rs; camera / layers not)
 0x00BCF2B0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCF3E0	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BCFB70	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
@@ -6199,7 +6201,7 @@
 0x00BF90C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9460	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BF9730	documented	Zangeki event-QTE executes (functions.md raiden pass)
-0x00BF9C40	documented	Zangeki event-QTE executes (functions.md raiden pass)
+0x00BF9C40	partial	ZangekiEventQte event-8 execute (zangeki_jump.rs; drift, Zandatsu placement, camera not)
 0x00BFA4F0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFA7C0	documented	Zangeki event-QTE executes (functions.md raiden pass)
 0x00BFAAC0	documented	Zangeki event-QTE executes (functions.md raiden pass)
@@ -6266,7 +6268,7 @@
 0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B820	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
-0x00C0B9F0	partial	Raiden: free-run strong 0x7A input (Zangeki jump = event-8 QTE traced, docs/player.md; not ported: Et000d action 4)
+0x00C0B9F0	translated	Raiden: free-run strong 0x7A input incl. the Zangeki jump (controller/freestrong.rs, zangeki_jump.rs)
 0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0BE20	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0C050	documented	Raiden: action inputs (functions.md raiden pass)
