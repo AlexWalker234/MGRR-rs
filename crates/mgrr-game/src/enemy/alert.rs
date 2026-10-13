@@ -6,17 +6,38 @@
 //! clear) it sends `0x00A88600` and goes idle.
 //!
 //! Only the director's own arithmetic is built. Its queries of the player and
-//! the soldiers are taken as [`Inputs`], and the per-soldier drop entries are
-//! returned as [`Command`]s (their effect on a soldier, via `0x00A87EA0`, is
-//! not ported). The parameters are loaded by `0x00C20290` from the battle
-//! parameter table, which only the DLC players (pl1400 / pl1500) call; no
-//! loader was found for Raiden, so [`Params::default`] is zero (*not
-//! verified*). With zero parameters (rate = 1 / 0 + 0.01 = infinity) every
-//! countdown ends in its first frame. The director is wired into the soldier
-//! loop (`enemy_tick`) for the HUD only: its per-soldier [`Command`]s are not
-//! applied (their effect, `0x00A87EA0`, is not ported), so the soldiers keep
-//! their own caution timers; what it does drive is the ALERT / CAUTION
-//! counter ([`HudCall`], `crate::ui::alert`).
+//! the soldiers are taken as [`Inputs`]; the per-soldier entries it calls over
+//! its list are returned as [`Command`]s and applied by the soldier
+//! (`Soldier::director_command`, via `0x00A87EA0`).
+//!
+//! **Parameters (checked end to end, 2026-10-12).** The object is static
+//! (`0x01D64250`, zero at load). Its parameters (`+0x24`, `+0x28`,
+//! `+0x34..+0x3C`, `+0x40..+0x60`) are written by `0x00C20290` only (the
+//! constructor `0x00C609A0` zeroes them; no absolute reference to those
+//! addresses exists, and the class's own functions `0x00C3C000..0x00C3D200`
+//! and `0x00C49270` store only the state fields `+0x2C` / `+0x30`).
+//! `0x00C20290` is called from `0x00AC2180`, the init of `PlBaseDLC`
+//! (`0x0169E654`; bases of `Pl1400` / `Pl1500`) and acts only for the player ids
+//! 0x11400 and 0x11500. Raiden is `Pl0000` (`0x0169C8EC`), which does not go
+//! through it, so for Raiden every parameter stays 0 ([`Params::raiden`]).
+//! *Not checked*: the values in a running retail process.
+//!
+//! **What zero parameters do** (all from `0x00C49270`): the countdown rate is
+//! `1 / div + 0.01` with `div = 0`, i.e. infinity (the FPU masks the
+//! division), so a countdown (modes 1 and 3) ends in its first frame and the
+//! stage clock (`+0x24` = 0) steps the stage every frame up to 2; the near
+//! and far band edges are 0, so the far row is always used; the request
+//! distance `+0x3C` = 0 never raises the request by distance; the quiet time
+//! `+0x28` = 0 lets state 2 move to 3 the first frame no soldier is in
+//! battle (and `0x00C3CF00` allows). Sequence once the last soldier in
+//! battle loses sight: state 2 -> 3 sending every soldier `0x00A88530`
+//! (level 4 -> 3); next frame state 3 ends: meter back to 99.99, state 1,
+//! every soldier `0x00A885D0` (3 / 4 -> 2); the frame after, state 1 ends,
+//! the request goes up and `0x00A88600` (any level -> 1) is sent and the
+//! state is 0 ("CAUTION" flash and end on the counter). Three frames, not a
+//! timed countdown. A soldier that refuses the change (`0x00B321D0`) misses
+//! that command (they are sent once); one left at level 4 sends the director
+//! back to state 2 (`0x00C3CFE0`) while it is in state 1 or 3.
 
 /// Meter value a countdown starts from (`DAT_016A3AE8`).
 pub const METER_START: f32 = 99.99;
@@ -35,14 +56,14 @@ pub struct AlertState {
 
 impl Default for AlertState {
     fn default() -> Self {
-        Self { director: Director::new(Params::default()), calls: Vec::new(), levels: Default::default() }
+        Self { director: Director::new(Params::raiden()), calls: Vec::new(), levels: Default::default() }
     }
 }
 
 impl AlertState {
     /// One tick: the soldiers' level rises (`0x00A87430` / `0x00A87550`),
     /// then the director's update (`0x00C49270`). `soldiers` is (entity, view).
-    pub fn tick(&mut self, soldiers: &[(bevy::prelude::Entity, SoldierView)], player: Option<[f32; 3]>) {
+    pub fn tick(&mut self, soldiers: &[(bevy::prelude::Entity, SoldierView)], player: Option<[f32; 3]>) -> Vec<Command> {
         let mut notice = false;
         let mut alert = false;
         let mut now = std::collections::HashMap::new();
@@ -66,9 +87,9 @@ impl AlertState {
             self.director.soldier_alert();
         }
         let input = queries(&views, player, self.director.alerted(), 1.0 / 60.0, false);
-        // The commands (`A884F0` ..) are not applied to the soldiers.
-        let _ = self.director.update(&input);
+        let commands = self.director.update(&input);
         self.calls.append(&mut self.director.hud);
+        commands
     }
 }
 
@@ -89,6 +110,34 @@ pub struct Params {
     pub div: [f32; 9],
 }
 
+impl Params {
+    /// Raiden: the loader never runs for him, the static object stays zero.
+    pub fn raiden() -> Params {
+        Params::default()
+    }
+
+    /// `0x00C20290` for the DLC players: reads the battle-parameter table
+    /// through `get(kind, id)` (the object's vtable `+0x34` / `+0x3C` / `+0x44`
+    /// for `kind` 0 / 1 / 2). `None` for any other player id (nothing is
+    /// written, so the object keeps what it had).
+    /// Original: 0x00C20290
+    pub fn from_table(player_id: u32, get: impl Fn(u8, u32) -> f32) -> Option<Params> {
+        // (edges id, stage id, wait id, divisor ids: near / mid / far)
+        let (edges, stage, wait, rows) = match player_id {
+            0x11400 => (0x81, 0x80, 0x82, [0x7d, 0x7e, 0x7f]),
+            0x11500 => (0x5c, 0x5b, 0x5d, [0x58, 0x59, 0x5a]),
+            _ => return None,
+        };
+        let mut div = [0.0; 9];
+        for (band, id) in rows.into_iter().enumerate() {
+            for k in 0..3u8 {
+                div[band * 3 + k as usize] = get(k, id);
+            }
+        }
+        Some(Params { stage_time: get(0, stage), wait_time: get(0, wait), near: get(0, edges), far: get(1, edges), request_dist: get(2, edges), div })
+    }
+}
+
 /// The per-soldier entries the director calls over its list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
@@ -102,6 +151,28 @@ pub enum Command {
     A88BE0,
     /// `0x00A88600(0)`.
     A88600,
+}
+
+impl Command {
+    /// The level a soldier goes to (`0x00A87EA0(target)` behind the entry),
+    /// or `None` when the entry does nothing at this level: `0x00A88530`
+    /// takes level 4 to 3 only, `0x00A885D0` levels 3 and 4 to 2,
+    /// `0x00A88600` every level but 1 to 1. (`0x00A884F0` / `0x00A88BE0` are
+    /// not sent by the live wiring: battle for `0x00A884F0`; `0x00A88BE0`
+    /// is 3 for level 1 and `0x00A885D0` for 3 / 4, only with the caution
+    /// flash's `alt`.) Level 0 (dead) never changes.
+    pub fn drop_target(self, level: u8) -> Option<u8> {
+        match (self, level) {
+            (_, 0) => None,
+            (Command::A88530, 4) => Some(3),
+            (Command::A885D0, 3 | 4) => Some(2),
+            (Command::A88600, 2..=4) => Some(1),
+            (Command::A88BE0, 1) => Some(3),
+            (Command::A88BE0, 3 | 4) => Some(2),
+            (Command::A884F0, 1..=3) => Some(4),
+            _ => None,
+        }
+    }
 }
 
 /// What the director asks of the radar's counter (`DAT_01BEA190 + 0xA0`,
@@ -467,8 +538,8 @@ mod tests {
         // Out of sight: the quiet clock (0 s) passes at once, countdown, flush.
         st.tick(&[(e, view(4, false))], Some([0.0; 3]));
         assert!(st.calls.contains(&HudCall::Countdown));
-        // The soldiers are not dropped by the director (not ported), so a
-        // soldier still at level 4 sends it back to the wait (`0x00C3CFE0`).
+        // (Commands not applied here.) A soldier still at level 4 sends the
+        // director back to the wait (`0x00C3CFE0`).
         st.tick(&[(e, view(4, false))], Some([0.0; 3]));
         assert_eq!(st.director.mode, 2);
         // Once no soldier is above level 1 the countdown flushes.
@@ -476,5 +547,65 @@ mod tests {
             st.tick(&[(e, view(1, false))], Some([0.0; 3]));
         }
         assert!(st.calls.contains(&HudCall::End) && st.director.mode == 0);
+    }
+
+    #[test]
+    fn raiden_params_are_zero_and_other_ids_load_nothing() {
+        assert_eq!(Params::raiden(), Params::default());
+        assert_eq!(Params::from_table(0x10000, |_, _| 1.0), None);
+        // 0x11400: edges id 0x81, stage 0x80, wait 0x82, rows 0x7d..0x7f.
+        let p = Params::from_table(0x11400, |k, id| id as f32 * 10.0 + k as f32).unwrap();
+        assert_eq!((p.near, p.far, p.request_dist), (1290.0, 1291.0, 1292.0));
+        assert_eq!((p.stage_time, p.wait_time), (1280.0, 1300.0));
+        assert_eq!((p.div[0], p.div[2], p.div[3], p.div[8]), (1250.0, 1252.0, 1260.0, 1272.0));
+        let q = Params::from_table(0x11500, |_, id| id as f32).unwrap();
+        assert_eq!((q.near, q.stage_time, q.wait_time, q.div[0], q.div[4], q.div[8]), (92.0, 91.0, 93.0, 88.0, 89.0, 90.0));
+    }
+
+    #[test]
+    fn drop_targets() {
+        use Command::*;
+        assert_eq!(A88530.drop_target(4), Some(3));
+        assert_eq!(A88530.drop_target(3), None);
+        assert_eq!(A885D0.drop_target(4), Some(2));
+        assert_eq!(A885D0.drop_target(3), Some(2));
+        assert_eq!(A885D0.drop_target(2), None);
+        assert_eq!(A88600.drop_target(2), Some(1));
+        assert_eq!(A88600.drop_target(1), None);
+        assert_eq!(A88600.drop_target(0), None);
+    }
+
+    /// Raiden's zero parameters end to end: the last soldier in battle loses
+    /// sight, and three frames later every soldier is at level 1 and the
+    /// director is idle.
+    #[test]
+    fn zero_params_drop_all_soldiers_in_three_frames() {
+        use bevy::prelude::Entity;
+        let mut st = AlertState::default();
+        let e = Entity::from_raw_u32(3).unwrap();
+        let mut level = 1u8;
+        let frame = |st: &mut AlertState, level: &mut u8, suspicious: bool| {
+            let view = SoldierView { level: *level, suspicious, pos: [0.0, 0.0, 8.0] };
+            for c in st.tick(&[(e, view)], Some([0.0; 3])) {
+                if let Some(t) = c.drop_target(*level) {
+                    *level = t;
+                }
+            }
+        };
+        frame(&mut st, &mut level, false);
+        level = 4;
+        frame(&mut st, &mut level, true);
+        assert_eq!((st.director.mode, level), (2, 4));
+        // Out of sight: 2 -> 3 and the level-4 soldier goes to 3.
+        frame(&mut st, &mut level, false);
+        assert_eq!((st.director.mode, level), (3, 3));
+        // 3 ends at once: meter reset, mode 1, soldiers to 2.
+        frame(&mut st, &mut level, false);
+        assert_eq!((st.director.mode, level), (1, 2));
+        assert_eq!(st.director.meter, METER_START);
+        // 1 ends at once: idle, everyone to 1, the counter ends.
+        frame(&mut st, &mut level, false);
+        assert_eq!((st.director.mode, level), (0, 1));
+        assert!(st.calls.contains(&HudCall::End));
     }
 }

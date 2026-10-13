@@ -228,9 +228,19 @@ returns to 1 and sends every soldier the entry `0x00A885D0`, state 1 raises its 
 set request (with the hold bit `DAT_01BEA060 & 0x2000000` clear) sends `0x00A88600` and goes idle.
 State 2 waits for a quiet period, then state 3 (`0x00A88530`). Built as a state machine with the
 player / soldier queries as inputs. Not ported: the soldier-side effect of the entries
-(`0x00A87EA0`), the helper queries. **Open**: the parameters are loaded by `0x00C20290` only for
-the DLC players (pl1400 / pl1500); for Raiden no loader was found, so zeros would flush within a
-frame, which looks wrong; therefore the director is not wired into the live loop.
+(`0x00A87EA0`), the helper queries. **Parameters of Raiden, settled (2026-10-12)**: zero. The
+object is static and zero at load; `0x00C20290` is the only writer of `+0x24 / +0x28 / +0x34..+0x60`
+(the ctor `0x00C609A0` zeroes them, no absolute reference to those addresses, the class's own
+functions store only the state `+0x2C / +0x30`), and it is called only from `0x00AC2180`, the init of
+`PlBaseDLC` (`Pl1400` / `Pl1500`; ids 0x11400 / 0x11500). Raiden is `Pl0000`. So rate = `1 / 0 + 0.01`
+= infinity, quiet time 0, stage time 0, edges 0: when the last soldier in battle loses sight (20
+frames unseen), state 2 -> 3 sends `0x00A88530` (level 4 -> 3), next frame 3 -> 1 sends `0x00A885D0`
+(-> 2), next frame 1 -> 0 sends `0x00A88600` (-> 1): everyone calm in three frames, unless a soldier
+refuses (`0x00B321D0` via `0x00A87A80`: search entry level 2 on top, guard bits, the turning slash;
+the command is sent once and missed). Applied by `Soldier::director_command` (`em0010/director.rs`):
+level, meter, `Caution::Normal`; the return actions the callbacks request (`0x20` / `0x21` / 7) are
+not ported. The soldier's search stack entries are read by this gate (the earlier "reader not
+located"). Not checked: the retail process's memory.
 
 **Hits** (`Em0010_onHit` `0x00B4DDD0`, `Soldier::on_hit`): Raiden's blows arrive as his
 hit records (`crate::raiden_hits`: kind, damage by difficulty, level, the `+0x8C` / `+0x90`
