@@ -14,6 +14,8 @@
 //! |---|---|---|
 //! | `0x10000` | `0x00B60BC0` | idle `0x05` `0000` (before battle) |
 //! | `0x10003` / `0x10004` | `0x00B6A370` / `0x00B6A460` | landing `0x8F` `2303` until grounded, recovery `0x8E` `2302` |
+//! | `0x20000` | `0x00B6ADF0` | notice `0x2B` 90 frames, then `0x40000` (raised by `0x00B698E0`) |
+//! | `0x40008` / `0x50001` | `0x00B63A60` | second kick `0x63` → `0x64`; the chain think `0x00B6BB80` of `0x50000` |
 //! | `0x40000` | `0x00B736C0` | combat wait `0x2E` `1000`, 1–2 s; think `0x00B73040` |
 //! | `0x40002` | `0x00B6B170` | walk `0x36` `1200` → loop `0x37` `1205` → stop `0x38` / `0x39`; think `0x00B73910` |
 //! | `0x40003` | `0x00B6B4B0` | turn `0x3C` `1400` (behind) / `0x3F` `1410` / `0x42` `1420` (sides) |
@@ -45,6 +47,8 @@ use crate::player::controller::turn_toward;
 use bevy::prelude::*;
 use mgrr_formats::battle_param::BattleParams;
 
+pub mod rules;
+
 /// `CharacterControl_create(this, 4.0, 1.0, 20, ..)` in `0x00B722B0`.
 pub const CAPSULE: CapsuleShape = CapsuleShape { height: 4.0, radius: 1.0 };
 /// The world gravity × 5 of the character proxy (`0x008EBCD0`; no extra
@@ -57,7 +61,14 @@ pub mod action {
     pub const LAND: u32 = 0x10003;
     pub const LAND_RECOVER: u32 = 0x10004;
     pub const PARRIED: u32 = 0x30002;
+    /// The notice (`0x00B6ADF0`): `0x2B`, 90 frames, then the combat wait.
+    pub const NOTICE: u32 = 0x20000;
     pub const WAIT: u32 = 0x40000;
+    /// `0x00B63A60` as the stuck-ready wait's kick (`SetWait` variant
+    /// `0x00B66D30`); same handler as `KICK_NEXT`.
+    pub const KICK_WAIT: u32 = 0x40008;
+    /// The second front kick of the chain (`0x00B63A60`: `0x63` → `0x64`).
+    pub const KICK_NEXT: u32 = 0x50001;
     pub const WALK: u32 = 0x40002;
     pub const TURN: u32 = 0x40003;
     pub const KICK: u32 = 0x50000;
@@ -207,6 +218,13 @@ pub struct Gekko {
     /// `+0x8D8`: invincible frames; the hit stop (rate 0.01) in frames.
     invuln: f32,
     pub hit_stop: f32,
+    /// The motion frame before the last step (the crossing test
+    /// `0x00A952E0`), -1 after a `play`.
+    prev_frame: f32,
+    /// `+0xE6C` 0x2000: the kick chain alternates (`0x00B6BB80`).
+    kick_chain: bool,
+    /// `SetFlag` 0x80: this Gekko may not jump (`0x00B68060`).
+    no_jump: bool,
 }
 
 fn wrap(a: f32) -> f32 {
@@ -277,6 +295,9 @@ impl Gekko {
             alt: 0,
             invuln: 0.0,
             hit_stop: 0.0,
+            prev_frame: -1.0,
+            kick_chain: false,
+            no_jump: info.set_flag & 0x80 != 0,
         };
         g.leg_counter_max = super::assets::param_hp(&g.params, 0x15, difficulty);
         g.leg_counter = g.leg_counter_max;
@@ -296,6 +317,7 @@ impl Gekko {
         self.cut_state != 0
     }
 
+    /// Original: 0x00B66B20 (Em0030_requestAction)
     /// `FUN_00B66B20`: the new action at step 0; attack requests arm the
     /// shared attack cooldown with the interval.
     pub fn request(&mut self, a: u32, param: u32) -> Option<f32> {
@@ -308,6 +330,7 @@ impl Gekko {
         (a & 0xFFFF_0000 == 0x50000).then_some(self.attack_interval)
     }
 
+    /// Original: 0x00B66D00 (vtable +0x34C)
     /// `SetWait` (`0x00B66D00`): the combat wait once in battle, else idle;
     /// legless it goes back to lying.
     fn set_wait(&mut self) {
@@ -338,6 +361,7 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B67A90 (leg armour broken)
     /// `0x00B67A90(part, 1, fx)`: break part 0 (body), 1 (right leg) or 2
     /// (left leg): its overlay meshes and, with `fx`, its effect (400 /
     /// 0x191 / 0x192); a leg also starts 0x194 / 0x195 while the other
@@ -373,6 +397,7 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B64990 (damage a leg)
     /// `0x00B64990`'s flinch: `unit` on motion layer 1 (blend 2 frames).
     fn flinch_layer(&mut self, id: u32) {
         let Some(u) = self.lib.map.get(id).cloned() else { return };
@@ -394,6 +419,7 @@ impl Gekko {
         self.motion.play(track, blend * 60.0);
         self.speed = speed;
         self.hit_done.clear();
+        self.prev_frame = -1.0;
         true
     }
 
@@ -465,6 +491,7 @@ impl Gekko {
         }
         self.think(input, &mut out);
         self.execute(input, &mut out);
+        self.prev_frame = self.motion.cur.as_ref().map_or(-1.0, |t| t.frame);
         let mut sounds = Vec::new();
         let root = self.motion.step(self.speed * dt, &mut sounds);
         out.sounds.extend(sounds);
@@ -495,6 +522,7 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B698E0 (vtable +0x2A0)
     pub fn found(&mut self, out: &mut TickOut) {
         if self.caution == Caution::Battle || !self.alive() {
             return;
@@ -503,8 +531,10 @@ impl Gekko {
         // The Gekko's cry (its voice events `em0030_vo_*`; the motions' SE
         // tracks carry the others: `vo_shout` on `2020` / `2300`, ...).
         out.sounds.push((0.0, "em0030_vo_found".into()));
+        // `0x00B698E0` (vtable +0x2A0): the notice, `0x20000`, then the
+        // combat wait (*inferred*: only raised out of the quiet state).
         if self.action == action::IDLE {
-            self.request(action::WAIT, 0);
+            self.request(action::NOTICE, 0);
         }
     }
 
@@ -517,6 +547,9 @@ impl Gekko {
         match self.action {
             action::WAIT => self.think_wait(input, out),
             action::WALK => self.think_walk(input, out),
+            action::KICK => self.think_kick(input, out),
+            // `0x00B60F60`: the corps cooldown, 5 s.
+            action::KICK_WAIT => out.arm_cooldown = Some(5.0),
             action::LEGLESS => {
                 // `0x00B6D590`: crawl round when the target is far.
                 if !matches!(self.cut_state, 0xD..=0xF) && t.dist2 > 25.0 {
@@ -550,6 +583,49 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B68060. The space probe `+0x17FC` is the rewrite's
+    /// line-of-sight stand-in `rush_ok` (*inferred*); Raiden's state 1 is
+    /// not modelled.
+    fn can_jump(&self) -> bool {
+        rules::can_jump(if self.no_jump { 0x80 } else { 0 }, false, !self.rush_ok)
+    }
+
+    /// Open to the Zandatsu (vtable +0x1D8 = `+0x68C`): legless, stunned or
+    /// stuck after the jump slam (*inferred*, as `Brain::cut_ready`).
+    pub fn cut_ready(&self) -> bool {
+        self.alive() && (self.legless() || self.stunned > 0.0 || self.action == action::LAND)
+    }
+
+    /// Original: 0x00B64D60 (vtable +0x14C).
+    pub fn can_take_hit_kind(&self, kind: u32, raiden_state1: bool) -> bool {
+        rules::can_take_hit_kind(kind, self.hp, self.action == action::CUT, raiden_state1, self.cut_ready())
+    }
+
+    /// Original: 0x00B66D30 (vtable +0x350): the `SetWait` variant, the
+    /// kick wait `0x40008` once in battle, else the idle wait `0x1000A`
+    /// (same handler as `0x10000`, so the idle action here).
+    pub fn set_wait_alt(&mut self) {
+        if self.caution == Caution::Battle {
+            self.request(action::KICK_WAIT, 0);
+        } else {
+            self.request(action::IDLE, 0);
+        }
+    }
+
+    /// Original: 0x00B6BB80, the think of `0x50000` (see `rules::kick_chain`).
+    /// The exe's step > 2 is this port's step 2 (the second motion);
+    /// `+0xE68` 0x2000 (set by the parry kind `0xBE`) is not modelled.
+    fn think_kick(&mut self, input: &TickIn, out: &mut TickOut) {
+        let Some(frame) = self.motion.cur.as_ref().map(|t| t.frame) else { return };
+        if self.step < 2 || input.target.dist2 >= 64.0 || !rules::crossed(self.prev_frame, frame, 45.0) {
+            return;
+        }
+        let roll = self.rng.int(0, 50) as u32;
+        let (next, bit) = rules::kick_chain(self.kick_chain, roll, rules::may_stomp(false, !self.rush_ok));
+        self.kick_chain = bit;
+        self.arm(next, 0, out);
+    }
+
     fn may_attack(&self, input: &TickIn) -> bool {
         self.attack_cooldown <= 0.0 && input.global_cooldown <= 0.0
     }
@@ -574,7 +650,7 @@ impl Gekko {
             }
             let r = self.rng.int(0, 100) as u32;
             if r & 3 == 0 {
-                if self.rush_ok {
+                if self.can_jump() {
                     self.arm(action::JUMP_SLAM, 0, out);
                 }
             } else if self.rng.int(0, 100) as u32 & 3 == 0 {
@@ -592,7 +668,7 @@ impl Gekko {
         if t.dist2 < 36.0 {
             let r = self.rng.int(0, 100) as u32;
             if r & 3 == 0 {
-                if self.rush_ok {
+                if self.can_jump() {
                     self.arm(action::JUMP_SLAM, 0, out);
                 }
             } else if self.rng.int(0, 100) as u32 & 3 == 0 {
@@ -611,7 +687,7 @@ impl Gekko {
             }
             return;
         }
-        if t.dist2 >= 225.0 && self.rng.int(0, 100) % 6 < 2 && self.rush_ok {
+        if t.dist2 >= 225.0 && self.rng.int(0, 100) % 6 < 2 && self.can_jump() {
             self.arm(action::JUMP_SLAM, 0, out);
         }
         // Far: walk up (`[0x17F4]` free space assumed).
@@ -679,6 +755,16 @@ impl Gekko {
                 }
             }
             action::KICK => self.two_part(0x5A, 0x5B, 0.03),
+            action::KICK_NEXT | action::KICK_WAIT => self.two_part(0x63, 0x64, 0.07),
+            action::NOTICE => {
+                // `0x00B6ADF0`.
+                if self.step == 0 {
+                    self.play(0x2B, 1.0 / 6.0, 1.0);
+                    self.step = 1;
+                } else if self.finished() {
+                    self.request(action::WAIT, 0);
+                }
+            }
             action::KICK_FORWARD => self.two_part(0x76, 0x77, 0.1),
             action::STOMP => self.two_part(0x67, 0x68, 0.1),
             action::KICK_BACK => self.two_part(0x6F, 0x70, 0.03),
@@ -899,6 +985,7 @@ impl Gekko {
         self.turn(0.2, 0.01 * DEG, 4.0 * DEG);
     }
 
+    /// Original: 0x00B63890 / 0x00B63A60 / 0x00B63C30 / 0x00B63E00 / 0x00B643B0
     /// The two-motion attacks (`0x00B63890`, `0x00B63C30`, `0x00B63E00`,
     /// `0x00B643B0`): turn into the target while flag 0 is up, then the
     /// wait with the own cooldown (`+0x18F0` = interval × 60).
@@ -923,6 +1010,7 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B64060 (exec 0x50004)
     /// `0x00B64060`: the stomp that sticks: `2020`, `2027`, the stuck loop
     /// `2028` (three loops), pulling out `2029`.
     fn stomp_stuck(&mut self) {
@@ -956,6 +1044,7 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B64580 (exec 0x50009)
     /// `0x00B64580`: `2120`, `2122`, then (1 in 5, or the target beyond 5 m)
     /// `2123`, else `2124` and `2126`.
     fn combo(&mut self, input: &TickIn) {
@@ -1086,6 +1175,7 @@ impl Gekko {
         }
     }
 
+    /// Original: 0x00B6BE30 (hit handler)
     /// A hit (`0x00B6BE30`, the parts R-00 needs): hit points, the leg
     /// damage look under param `0x16`, the stagger counter (param `0x25`
     /// within param `0x26` frames → `0x60004`), heavy hits by side
@@ -1311,6 +1401,7 @@ impl Gekko {
     /// 7..0xF: one lower 7 / 8, one upper 9 / 10, both lower 0xB, both upper
     /// 0xD, mixed 0xF) and the fall (`0x00B693B0`: `0x90000` the first time,
     /// a legless hit after).
+    /// Original: 0x00B693B0 (become a cut piece)
     pub fn cut_leg(&mut self, right: bool, left: bool, upper: bool) {
         if !self.alive() || !(right || left) {
             return;
