@@ -52,6 +52,7 @@ impl Soldier {
     pub(super) fn think(&mut self, input: &TickIn, out: &mut TickOut) {
         match self.action {
             action::COMBAT_WAIT => self.think_blade(input, out),
+            action::START_WALK => self.think_walk(input, out),
             a if a == action::STRAFE[0] => self.think_strafe(input, out, ROOM_NX),
             a if a == action::STRAFE[1] => self.think_strafe(input, out, ROOM_PX),
             a if a == action::STRAFE[2] => self.think_back(input, out),

@@ -436,7 +436,7 @@ pub fn resolve(
     let _ = &packs;
     let ppos = ctl.body.pos;
     let pcap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
-    combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::AirAttack { .. } | Act::Parry { perfect: true }) || ctl.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
+    combat.player_attacking = matches!(ctl.act, Act::Attack { .. } | Act::FreeStrong { .. } | Act::AirAttack { .. } | Act::Parry { perfect: true }) || ctl.player.overlay_name().is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
     let mut rng_seed = clock.tick as u32;
 
     // --- Raiden's attacks → enemies ---
@@ -502,7 +502,7 @@ pub fn resolve(
             |p| crate::raiden_hits::raiden_hit(p, no, u32::from(ctl.difficulty), ctl.energy.prologue),
         );
         let damage = hit.damage.max(1);
-        let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. }) || matches!(ctl.act, Act::Parry { perfect: true });
+        let heavy = matches!(ctl.act, Act::Attack { chain: crate::player::controller::Chain::Strong, .. } | Act::FreeStrong { .. }) || matches!(ctl.act, Act::Parry { perfect: true });
         let dir = {
             let d = brain.body().pos - ppos;
             d.x.atan2(d.z)

@@ -729,8 +729,8 @@ pub fn update_hud(
                 });
                 ui.radar_view = (status.position, yaw);
                 // `0x00C46690`: the zoom `+0xAC` follows Raiden's run state (`ZoomState`): free run
-                // (action `0x47` = `NinjaRun`) leads; jump / fall / air attack only sustain it.
-                let lead = status.state == "NinjaRun";
+                // (action `0x47` = `NinjaRun`) and `0x7A` (`FreeStrong`) lead; jump / fall / air attack only sustain it.
+                let lead = matches!(status.state, "NinjaRun" | "FreeStrong");
                 let sustain = matches!(status.state, "Jump" | "Fall" | "AirAttack");
                 ui.radar_zoom.step(status.active, lead, sustain);
                 let pr = radar_map::Projector::new(status.position, yaw, ui.radar_zoom.zoom);

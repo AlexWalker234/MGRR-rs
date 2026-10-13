@@ -118,6 +118,9 @@ impl Soldier {
             post: info.trans,
             post_yaw: info.rotation,
             walk_to: info.trans,
+            drop_lock: false,
+            no_ground: false,
+            was_airborne: false,
             area_point: None,
             blade_cue: None,
             mark: 0,
@@ -135,17 +138,8 @@ impl Soldier {
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);
         s.guard_every = super::super::assets::param_hp(&s.params, 0x69, difficulty) + s.rng.int(0, super::super::assets::param_hp(&s.params, 0x6A, difficulty));
-        // `SetRtn` 6: blade drawn (`0x00B3A190`), the walk; others stand.
-        match info.set_rtn {
-            6 => {
-                s.drawn = true;
-                s.request(action::START_WALK);
-            }
-            _ => {
-                s.drawn = s.weapons[0] == 1;
-                s.set_wait();
-            }
-        }
+        // The start routine (`entry.rs`).
+        s.start_routine();
         s
     }
 
@@ -173,6 +167,9 @@ impl Soldier {
         self.prev_action = self.action;
         self.action = a;
         self.step = 0;
+        // `0x00B39F00` clears `+0xDD4` and sets the ground contact on.
+        self.drop_lock = false;
+        self.no_ground = false;
     }
 
     /// The soldier's time rate: 0.01 during a hit stop (`0x00A97EF0`).

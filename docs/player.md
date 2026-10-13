@@ -213,7 +213,17 @@ stick past 900 (then the run without its start), `0x6F` `0035` at ≤ −0.9, th
 variants `0x77`..`0x7A`; blend 3; EST 15; its input (`0x00C0F180`) walks / runs at the
 move-cancel window. Walking off a ledge, the input handlers start the fall action `0xB`
 (`0x00BC03D0`: `0x75` `0032` over 12 frames, descent clamped at 1 m a frame) after 20
-frames off the ground. Not ported: the long-fall re-jump (`+0x2C5C`).
+frames off the ground. The long-fall re-jump: a fall `0xB` / `0xD` (`0x00BC03D0`, steps 0 / 1)
+with the proxy more than 120 frames without support (`+0x764 -> +0x120`; the port counts
+`Body::grounded` ticks, inferred) asks for the jump (action 4) and sets `+0x2C5C` = 7; the dive's
+loop (`0x00C09520`, step 3) does it after 60 frames with 20. `+0x2C5C` is the jump's forced-rise
+timer: the jump input `0x00B94500` sets -1, the object update (`0x00ABB300`) counts it down while
+it is >= 0, and `0x00BBF670` in its air steps (2 / 3), with it >= 0, clears the rising flag
+(`+0x940`) and adds the rise `+0x920` (0.03) to the vertical speed every frame whatever the
+button does (so the re-jump climbs 7 / 20 frames at +0.02 net a frame; `Controller::jump_force`,
+`LONG_FALL_*`). The same test sits in the inputs of actions `0x9B`, `0xAD`, `0xAE`, `0xB3`
+(60 / 120 frames, 20; not ported). Two dispatcher paths reset `+0x2C5C` to 0 (`0x00B8FB40`,
+`0x00B8FDA0`: the tower hand-over and the event lock-down); not ported.
 
 Out of the ninja run (free-run input `0x00C07A90`, not while `+0x4170` marks a parkour move)
 the jump press goes through `0x00B94500(1, 0, 1)` (action 4, count `+0x261C` += 1), the run is
@@ -229,7 +239,16 @@ starts and the press is gone. The air unit's end hands over to the fall. `Action
 5 / `0xD` / `0xE` flag. No R-00 input starts `JumpStatePl0010` from the run (the port's
 `Act::Jump { ninja: true }` is gone); `0x0086EFB0` (0x100008 / 0x100009) is the DLC bodies' code
 (`Pl1400` / `Pl1500` state machines), not Raiden's. Not ported: the apex hang `+0x3BC8`, the
-step-0 flags of 5 (`+0x26D4`, `+0x13F8`).
+step-0 flags of 5: action 5's step 0 sets `+0x26D4` = 0 and `+0x13F8` = 1 (action 4: neither).
+`+0x13F8` is the first-frame latch of `0x00B954D0` (the object update's effect machine for the
+part `0x720`: the movement-direction effects `0x700..0x703` by its +-0.09 m step, `+0x13F4`):
+the jump / fall headers clear it every frame while the sheath flag `+0xB74` is set, the update
+sets it and skips, so only action 5's first frame (flag 1) runs the machine; a visual effect of
+a model the port does not have, so nothing to port. `+0x26D4` is read by `0x00B7F9E0` (true with
+it set, the player manager's `vtable +0x68` = 2 and `DAT_01BEA090` bit 0x10 clear; asked by the
+ground starts `0x00BBEB90`, `0x00BBEF10`, `0x00BD9660` and the landing `0x00BC0630`) and set by
+`0x00BE9130` when the action-set bit 0x13 holds; the manager mode 2 is not R-00's Raiden as far
+as traced (*not verified*), so no effect is ported.
 
 **Aerial attacks** *(exe, `Act::AirAttack`)*: the jump's input past step 2 when not rising
 and more than 7 frames in the air, and the fall's input any time, ask `0x00B86B00(1, 1, 1)`
@@ -273,7 +292,7 @@ and more than 7 frames in the air, and the fall's input any time, ask `0x00B86B0
 * The jump's aerial attacks are off while `DAT_01BEA090` bit `0x800000` is set
   (`0x00416D50(8)`): the scripted-control functions `0x009378B0`..`0x00937A30` set it with bit
   `0x8000` (no Blade Mode out of the attacks). `Controller::no_air_attacks`, not driven yet.
-* Not ported: `0x5E` (skill `0x2000`), the dive's long-fall re-jump (`+0x2C5C`).
+* Not ported: `0x5E` (skill `0x2000`). The dive's loop re-jumps after 60 proxy air frames (see the jump).
 * The sub-weapon actions `0x8F`..`0x92` (`0x00B9F3C0`..`0x00B9F850`) play motions from the
   object at `+0xFFC` ("Pl0010_SUBWEP2", `0x00B949B0`): the loadout (`0x009C7E10` /
   `0x00C23E90`) gives category 1 (R-00) sub-weapon index 0 in both slots, and the slot loader
@@ -306,6 +325,22 @@ rate 1 with max π snaps. Walk / run: 0.3, 30°, no threshold. Ninja run
   `0x4E` `3F62` at it, `0x4F` `3F66` during the gear-up; from the base motion's
   frame + 1). Ours plays the slash as `MotionPlayer::overlay` (faded out over its
   last 6 frames, *inferred*) and the others as `MotionPlayer::aux` layers.
+* **Free-run strong `0x7A`** (`Act::FreeStrong`, `controller/freestrong.rs`; execute
+  `0x00B9D430`, input `0x00C0B9F0`): the free-run input `0x00C07A90` enters it on a strong
+  press with the run button held and the stick pushed (`+0x40CC`), after the jump press, before
+  the light slash; the press is consumed. Without the run button the strong is the ordinary
+  chain (`0x51`). Phase 0: unit `0x4B` (`7500`, blend 4 frames), attack target, snap to it,
+  attack reset (leaves the free run), `+0xB74` = 1 (blade sheathed). In the `Flag0` bit-5 window it
+  turns toward the target in front of the stick (0.3, 0.01 deg, 16 deg) or the stick past 300
+  (0.3, 0.1 deg, 16 deg). Hits come from the unit's `AttackTrack`s like every attack. Input:
+  parry (flag 31 clear); after a landed blow (`+0x27D0` bit 0) a light or strong press in
+  flag 11 -> `0x79` (unit `0x2A9`, blade drawn, same turn / cancels, its input `0x00C0B820` tests
+  Blade Mode first); Blade Mode (gate: flag 23, flag 1 or hit stop) outside flag 11; the chooser
+  in flag 1; jump in flag 28; run button pressed + stick in flag 17 -> free run; at flag 0 the
+  chooser / free run / walk / run; the motion's end -> idle chooser (back to the run when held).
+  Radar zoom: `ui` leads on `FreeStrong` too. Not ported: the Zangeki jump of flag 11 + Blade
+  Mode (`0x00B7DF20(0x2AA)`, `0x00B89C20(0x79, ..)`), game mode 5 (`0x00B80980`), vtable
+  `+0x314` / `+0xEE8` / `+0x11A4` / `+0xB78` side writes, sound bits `0x00B94790`.
 * **Sheathe** — the exe's whole rule (Alex's report, settled from the exe): the
   blade is sheathed **only** by the ninja run (and by phase starts / scripted
   actions: the phase-start setter `0x00B94810` from `0x00D5E1A0`, the message
@@ -626,7 +661,11 @@ not its collision: the root motion / flight still goes through the colliding
 proxy (`physics::move_free`: the whole displacement swept at once, sliding,
 *inferred* like the walk solver). Before this the port moved Raiden kinematically
 and the anyway-high jump flew into a 5 m wall; now it stops at the face, falls
-and lands. After the flag clears, the proxy with gravity (root lift + gravity,
+and lands. A 5 m wall is not climbed: the anyway-high jump
+(`0x00BA8CD0`) launches for 3 m + the radius at 3 m ahead (the record's height only counts for
+the `_hvk_4m` bodies of phase 0x710, `0x00D87330`), so Raiden hops at the face again and again
+(`ninja_run_anyway_high_jump` asserts that; its earlier expectation, ending on a 5 m top, had no
+basis in the exe). After the flag clears, the proxy with gravity (root lift + gravity,
 inferred).
 
 ## Motions *(exe data)*

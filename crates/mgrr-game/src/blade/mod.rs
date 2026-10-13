@@ -597,7 +597,7 @@ fn sword_cuts(
     let Some(s) = swords.iter().next() else { return };
     let overlay = controllers.iter().next().and_then(|c| c.player.overlay_name());
     let ninja_slash = status.state == "NinjaRun" && overlay.is_some_and(|n| n.ends_with("_3f60") || n.ends_with("_3f61"));
-    let active = (status.state == "Attack" || ninja_slash) && fx.as_ref().is_some_and(|f| f.sword_trail == Some(true));
+    let active = (status.state == "Attack" || status.state == "FreeStrong" || ninja_slash) && fx.as_ref().is_some_and(|f| f.sword_trail == Some(true));
     // Ninja slashes alternate upper-body tracks while the run track stays the same.
     let motion = if ninja_slash { if overlay.unwrap().ends_with("_3f60") { 0x3f60 } else { 0x3f61 } } else { status.motion_no };
     let prev = last.replace((s.base, s.tip, motion));

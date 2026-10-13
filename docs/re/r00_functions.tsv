@@ -4145,7 +4145,7 @@
 0x00B29310	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B29320	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B29330	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00B29370	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B29370	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B29440	translated	enemies
 0x00B295A0	translated	
 0x00B29670	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
@@ -4258,7 +4258,7 @@
 0x00B2E920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E9B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EA70	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2EB10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EB10	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B2EB60	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EC00	translated	
 0x00B2ED20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4394,8 +4394,8 @@
 0x00B39250	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
-0x00B39F00	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3A190	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B39F00	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B3A190	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B3A290	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3A3A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3A480	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4466,11 +4466,11 @@
 0x00B3FF10	partial	enemy search
 0x00B403F0	partial	enemies
 0x00B40880	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B409E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B409E0	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B40AF0	partial	enemy search
-0x00B40DD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B410E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41380	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B40DD0	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B410E0	translated	Em0010 (soldiers): start routines, drops and the walk
+0x00B41380	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B41630	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B416D0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B418E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4622,7 +4622,7 @@
 0x00B52E40	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B530A0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B53330	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B53390	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B53390	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
 0x00B55410	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not
@@ -5006,11 +5006,12 @@
 0x00B7F840	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F940	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7F980	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+0x00B7F9E0	documented	Raiden: +0x26D4 reader (manager mode 2 only); set by 0x00BE9130, cleared at action starts; not ported
 0x00B7FA30	documented	Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
 0x00B7FC20	documented	Raiden: send to action 0xF9 (tower start)
-0x00B7FCB0	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7FD30	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
-0x00B7FD70	partial	Raiden vitals helpers (vitals.rs; pure fn; its caller is the skill-0x2000 branch of 0x00C07A90 / actions 0x38..0x3A, not the jump)
+0x00B7FCB0	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
+0x00B7FD30	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
+0x00B7FD70	translated	Raiden: tower inputs 0x3A->0x38/0x39, 0x38->0x39/0x3A, 0x39->0x38 (vitals.rs; controller/tower_air.rs)
 0x00B7FE80	translated	Engine: Camera states
 0x00B804F0	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
 0x00B80560	documented	Raiden: weapons / state inits / targeting / hit stop (functions.md raiden pass)
@@ -5661,7 +5662,7 @@
 0x00B95270	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95330	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B953A0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B954D0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B954D0	documented	Raiden: object-update effect machine for part 0x720; +0x13F8 first-frame latch (set by action 5 step 0); visual only, not ported
 0x00B95720	translated	raiden: Pl0010::GroundTest (last hit, signed drop)
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5673,6 +5674,8 @@
 0x00B99960	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
 0x00B99D60	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B9BFD0	partial	Raiden: duel attack 0x7B (player/controller.rs Chain::Duel)
+0x00B9D240	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
+0x00B9D430	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
 0x00B9D610	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B9F3C0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B9F5B0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
@@ -5680,6 +5683,8 @@
 0x00B9F850	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1840	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA1AF0	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00BA48C0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
+0x00BA4EC0	partial	Raiden: tower brake 0x38 / tower jump 0x39 (controller/tower_air.rs; camera values and +0x13FC/+0x3EA8.. not ported)
 0x00BA5250	partial	Raiden: tower run action 0x3A (player/controller.rs tower_run)
 0x00BA5D30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00BA5E90	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
@@ -5940,10 +5945,10 @@
 0x00BBED70	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BBEF10	translated	raiden: walk action 2
 0x00BBF3B0	partial	raiden: jump input 4 / 5 (aerial attacks not)
-0x00BBF670	translated	raiden: action jump 4 / 5 (long-fall re-jump +0x2C5C not)
+0x00BBF670	translated	raiden: action jump 4 / 5 (forced rise +0x2C5C ported; +0x13F8 / +0x26D4 step-0 flags documented, no port)
 0x00BC0180	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC02D0	partial	raiden: fall input 0xB / 0xD (aerial attacks not)
-0x00BC03D0	translated	raiden: fall action 0xB / 0xD (long-fall re-jump not)
+0x00BC03D0	translated	raiden: fall action 0xB / 0xD (long-fall re-jump +0x2C5C ported)
 0x00BC0630	translated	raiden: landing action 0xC / 0xE
 0x00BC15F0	documented	Raiden: inputs, Blade Mode energy, effect zones, multipliers (functions.md raiden pass)
 0x00BC1640	translated	Raiden: knock-down / air reactions and get-ups (player/controller.rs)
@@ -6231,7 +6236,7 @@
 0x00C064C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C070A0	partial	
 0x00C07980	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C07A90	partial	Raiden: free-run input (jump press -> action 4 then 5 ported; skills, QTE areas, Zandatsu grab not here)
+0x00C07A90	partial	Raiden: free-run input (jump 4/5, strong 0x7A ported; light 0x5B, skills, QTE areas, Zandatsu grab not here)
 0x00C07EE0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C08080	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C082C0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
@@ -6242,7 +6247,7 @@
 0x00C08CA0	translated	
 0x00C09080	partial	
 0x00C09270	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
-0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump not)
+0x00C09520	partial	raiden: aerial dive 0x5D (2420..2422; long-fall re-jump ported)
 0x00C096E0	documented	Raiden: QTE areas, main update, action inputs (functions.md raiden pass)
 0x00C09930	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C09BC0	documented	Raiden: action inputs (functions.md raiden pass)
@@ -6259,8 +6264,8 @@
 0x00C0B2B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B480	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0B650	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B820	documented	Raiden: repeated small functions (functions.md raiden pass)
-0x00C0B9F0	documented	Raiden: action inputs (functions.md raiden pass)
+0x00C0B820	translated	Raiden: free-run strong 0x7A / 0x79 (player/controller/freestrong.rs)
+0x00C0B9F0	partial	Raiden: free-run strong 0x7A input (Zangeki jump variant, mode 5 not ported)
 0x00C0BC80	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00C0BE20	documented	Raiden: action inputs (functions.md raiden pass)
 0x00C0C050	documented	Raiden: action inputs (functions.md raiden pass)
@@ -6892,19 +6897,22 @@
 0x00D3E950	translated	HUD radar / ALERT (cRadarMap)
 0x00D43400	partial	HUD radar / ALERT (cRadarMap)
 0x00D450C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D45A70	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D45910	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D45980	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D45A70	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D46690	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D466F0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D46710	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D46780	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D467A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D4EF90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D4F0B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D4F120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D466F0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D46710	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D46780	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D467A0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D4EF90	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D4F0B0	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
+0x00D4F120	translated	Phase sub-phase order and phase-id groups (phase_order.rs)
 0x00D4F160	translated	phase manager: entered-by-phase-start bit
 0x00D59630	partial	RAY's roof props: btl_ray02_2_start script
 0x00D59E90	partial	pa15 btl_ray02_3_start script: Raiden's side (Controller::start_tower_run / tower_face_up); the rest for crate::boss
 0x00D60590	partial	RAY's roof body (`Em020a`): the tower, the head pool, the stream (0x00548xxx..0x00558xxx)
+0x00D66830	partial	pa15 sub-phase entry script: effect areas 20 / 8 only (fx/mod.rs pa15_entry_areas)
 0x00D72650	documented	Small functions: CollisionUserData
 0x00D72670	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D72970	documented	Small functions: free functions
@@ -7144,6 +7152,12 @@
 0x00DA0F50	translated	Engine: Camera states
 0x00DA0F90	translated	Engine: Camera states
 0x00DA10C0	replaced	Engine: Camera states
+0x00DA2880	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
+0x00DA32D0	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DA3330	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DA3390	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DA3440	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
+0x00DA34C0	translated	Camera factor selection (follow_cam.rs select_ctx)
 0x00DA3940	translated	Engine: Camera states
 0x00DA3980	replaced	Engine: Camera states
 0x00DA3990	replaced	Engine: Camera states
@@ -7178,6 +7192,9 @@
 0x00DA97E0	documented	Engine: Raiden-side helpers
 0x00DA9820	partial	Engine: Camera states
 0x00DAAEB0	documented	camera (unreferenced: dead code)
+0x00DAEB80	partial	Camera factor selection (follow_cam.rs select_ctx; area predicate, situation writers, 0x009FDE60 not traced)
+0x00DAF120	translated	Camera factor selection (follow_cam.rs select_ctx)
+0x00DB0900	partial	Camera factor selection: condition loader (follow_cam.rs parse; child-node form only)
 0x00DB1DB0	replaced	Engine: Camera states
 0x00DB34C0	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00DB3E80	partial	

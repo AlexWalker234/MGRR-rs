@@ -609,5 +609,5 @@ capped by the gauge); inventory items (`0x009544C0`) only check the possession c
   2.0 until the first run (the old "1.8 at rest" was wrong). Wired: `RadarMarks` (filled in `enemy_tick`), `ZoomState` from
   `PlayerStatus.state` (`NinjaRun` leads, `Jump` / `Fall` / `AirAttack` sustain: *inferred*). *Inferred / not found*: `+0xA50` /
   `+0x870` tests (taken active and alive), the armoured-id skip (`+0x4A0` = 8, action `0xC0000`), `DAT_01DC0EC8`, draw order
-  (markers over the map, under the layout), action `0x7A` (free-run strong: no such act in the port), the Free / Dest parts
+  (markers over the map, under the layout), action `0x7A` (free-run strong: `Act::FreeStrong`, leads the zoom), the Free / Dest parts
   (`0x00CD6210` / `0x00CD6250`, objectives).
