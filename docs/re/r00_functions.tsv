@@ -836,7 +836,7 @@
 0x005E04A0	partial	Blade Mode cutter / debris: BehaviorDebrisObject startup
 0x005E1730	documented	Blade engine: Debris objects
 0x005E1820	replaced	Blade engine: Debris objects
-0x005E1870	partial	Blade Mode cutter / debris: debris activation push
+0x005E1870	ported	Blade Mode cutter / debris: debris activation push
 0x005E2C20	documented	Blade engine: Debris objects
 0x005E2C70	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x005E2DD0	documented	Blade engine: Debris objects

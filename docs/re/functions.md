@@ -795,7 +795,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 | `0x005DF3A0` | `BehaviorDebrisBase` startup | partial | timers, the `_DEB0` alpha, the body (`0x00923FF0`); explosion / discreate slots not |
 | `0x005DDA00` | `BehaviorDebrisBase` update | partial | life, fade (drawn: blended copies, alpha in `prefogcolor_enhance.w`), collisions off, removal (`blade::step_pieces`) |
 | `0x005D9DB0` | debris life | translated | 10 s (`DEBRIS_LIFE`; setting *inferred* 0) |
-| `0x005E1870` | debris activation push | partial | `pieces::cut_push`; the phantom contact test not |
+| `0x005E1870` | debris activation push | ported | `pieces::cut_push` + `gate_push` (the hull vs the fixed stage); the id-listed contact nudges (`0x009F9460` family) are for ids not cut here |
 | `0x005D95E0` | mean cut-face normal | partial | the plane normal of the cut (one face) |
 | `0x00923FF0` | debris body build | partial | friction / restitution / damping / min mass (`blade::physics`); the parts' masses not |
 | `0x005E04A0` | `BehaviorDebrisObject` startup | partial | per-id cases not R-00 |

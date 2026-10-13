@@ -502,7 +502,7 @@ fn spawn_soldier_debris(
     if piece.vertices.is_empty() {
         return;
     }
-    let push = crate::blade::pieces::cut_push(cmd)[far];
+    let push = crate::blade::pieces::gate_push(physics, &piece, (pos, rot), crate::blade::pieces::cut_push(cmd)[far]);
     if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, piece, cap, (pos, rot), (push, Vec3::ZERO), false, 1) {
         commands.entity(p).insert(crate::blade::debris::DebrisHandle { owner: enemy.index as u64, class: model.id.clone() });
     }
@@ -1389,6 +1389,8 @@ fn spawn_cut_part(
         }
         None => (mesh, vel[if body_side { 1 } else { 0 }]),
     };
+    let push = crate::blade::pieces::gate_push(physics, &half.0, (pos, rot), half.1 .0);
+    let half = (half.0, (push, half.1 .1));
     if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half.0, cap, (pos, rot), half.1, false, 1) {
         commands.entity(p).insert(crate::blade::debris::DebrisHandle { owner: enemy.index as u64, class: model.id.clone() });
     }
@@ -1446,7 +1448,10 @@ fn cut_whole(
         [(push[0], Vec3::ZERO), (push[1], Vec3::ZERO)]
     };
     let mut halves = [None, None];
-    for (k, (half, v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
+    for (k, (half, mut v)) in [(above, vel[0]), (below, vel[1])].into_iter().enumerate() {
+        if enemy.class != Class::Ray {
+            v.0 = crate::blade::pieces::gate_push(physics, &half, (pos, rot), v.0);
+        }
         if let Some(p) = crate::blade::pieces::spawn_piece(commands, meshes, physics, &model, half, cap.clone(), (pos, rot), v, false, 1) {
             halves[k] = Some(p);
             // RAY's halves stay (they fall apart, `90AC`); the others burst.

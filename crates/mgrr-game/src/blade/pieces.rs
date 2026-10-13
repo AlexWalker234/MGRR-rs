@@ -32,8 +32,8 @@ pub const SWING_SPEED: f32 = 0.6;
 /// of −mass × (n.x, 0.2 n.y, n.z), `n` = the mean of its cut faces' normals
 /// (`0x005D95E0`, outward from the piece; (0, 1, 0) without faces) — the
 /// piece moves 1 m/s away from the cut sideways, 0.2 m/s along y. Skipped
-/// for objects `0x20141` and while its placement phantom touches something
-/// (DEVIATION: the phantom test is not ported).
+/// for objects `0x20141` and while its placement phantom touches the stage
+/// (`gate_push`).
 pub const CUT_PUSH_Y: f32 = 0.2;
 
 /// Seconds a debris lives (`0x005D9DB0`: 10, 15 or 30 by `DAT_01B6EFD4`;
@@ -252,6 +252,18 @@ pub fn separation(cmd: &CutCommand, parent: (Vec3, Vec3)) -> [(Vec3, Vec3); 2] {
     // A little spin about the cut line so the halves tip apart (inferred).
     let axis = n.cross(cmd.swing).normalize_or_zero() * 0.8;
     [(parent.0 + push + swing, parent.1 + axis), (parent.0 - push + swing * 0.5, parent.1 - axis * 0.5)]
+}
+
+/// `0x005E1870`'s contact gate: a piece whose hull at `pose` already
+/// touches the fixed stage gets no push (the exe's contact branch nudges
+/// only listed ids, `0x009F9460` / `0x009F94A0` / `0x009F9480`, none of
+/// them cut here).
+pub fn gate_push(physics: &PiecePhysics, mesh: &CutMesh, pose: (Vec3, Quat), push: Vec3) -> Vec3 {
+    if push != Vec3::ZERO && physics.hull_touches_world(&mesh.used_positions(), pose) {
+        Vec3::ZERO
+    } else {
+        push
+    }
 }
 
 /// `0x005E1870`'s push for the two halves (above / below `cmd.plane`) as
