@@ -127,21 +127,38 @@ pub struct CombatStats {
 pub enum Volume {
     Capsule { a: Vec3, b: Vec3, r: f32 },
     Box { m: Mat4, half: Vec3 },
+    Sphere { c: Vec3, r: f32 },
+    /// Axis along `m`'s local Y, ±`h` around its origin, radius `r`.
+    Cylinder { m: Mat4, r: f32, h: f32 },
 }
 
-/// `AttackSeq` → world volume under `frame` (the bone or character matrix).
-/// Shape 1: capsule from `Offset + Rot·(0, Size.y, 0)` to `Offset`, radius
-/// `Size.x`; others: box at `Offset`, half extents `Size`, rotated by `Rot`
-/// (*inferred* from the data, see `AttackSeq`).
+/// `AttackSeq` → world volume under `frame` (the bone or character matrix),
+/// as the shared builder `0x00A9F960` makes it (`player::attack_collision`):
+/// the entry's frame `frame · T(Offset) · Rz·Ry·Rx`; shape 0 a sphere of
+/// radius `Size.x`; 1 a capsule of radius `Size.x` over ±`Size.y` along the
+/// local Y (`0x00A6B450`); 2 a box of half extents `Size` (`0x00D787D0`);
+/// 4 a cylinder of radius `Size.x`, half height `Size.y`. Shape 3 and
+/// others make no collision in the exe (`attack_collision::makes_collision`);
+/// they are kept as the box here for the "attack coming" areas (`No` 0,
+/// whose test `0x00C63390` is not this builder's).
+/// The owner's `+0x784` scale (1 for every R-00 class traced) is not applied.
+/// Original: 0x00A9F960 (the shape part)
 pub fn volume(a: &AttackSeq, frame: Mat4) -> Volume {
-    let rot = Quat::from_euler(EulerRot::ZYX, a.rot.z, a.rot.y, a.rot.x);
-    if a.shape == 1 {
-        let p1 = a.offset;
-        let p0 = a.offset + rot * Vec3::new(0.0, a.size.y, 0.0);
-        Volume::Capsule { a: frame.transform_point3(p0), b: frame.transform_point3(p1), r: a.size.x }
-    } else {
-        Volume::Box { m: frame * Mat4::from_rotation_translation(rot, a.offset), half: a.size.abs().max(Vec3::splat(0.01)) }
+    let m = frame * crate::player::attack_collision::entry_local(a, false);
+    match a.shape {
+        0 => Volume::Sphere { c: m.w_axis.truncate(), r: a.size.x },
+        1 => Volume::Capsule { a: m.transform_point3(Vec3::new(0.0, -a.size.y, 0.0)), b: m.transform_point3(Vec3::new(0.0, a.size.y, 0.0)), r: a.size.x },
+        4 => Volume::Cylinder { m, r: a.size.x, h: a.size.y },
+        _ => Volume::Box { m, half: a.size.abs().max(Vec3::splat(0.01)) },
     }
+}
+
+/// Distance² from a point to a solid cylinder (axis local Y of `m`).
+fn point_cylinder_distance2(m: Mat4, r: f32, h: f32, p: Vec3) -> f32 {
+    let l = m.inverse().transform_point3(p);
+    let radial = (Vec2::new(l.x, l.z).length() - r).max(0.0);
+    let axial = (l.y.abs() - h).max(0.0);
+    radial * radial + axial * axial
 }
 
 /// Closest points between segments `p0-p1` and `q0-q1`: distance².
@@ -206,6 +223,9 @@ impl Volume {
                 let (la, lb) = (inv.transform_point3(a), inv.transform_point3(b));
                 segment_box_distance2(la, lb, -half, half) <= r * r
             }
+            Volume::Sphere { c, r: vr } => segment_distance2(c, c, a, b) <= (r + vr) * (r + vr),
+            // Sampled along the capsule's segment, like the box test.
+            Volume::Cylinder { m, r: vr, h } => (0..=12).any(|i| point_cylinder_distance2(m, vr, h, a.lerp(b, i as f32 / 12.0)) <= r * r),
         }
     }
 
@@ -228,6 +248,17 @@ impl Volume {
                 let (a, b) = (m.transform_point3(-axis), m.transform_point3(axis));
                 segment_box_distance2(inv.transform_point3(a), inv.transform_point3(b), min, max) <= r * r
             }
+            Volume::Sphere { c, r } => {
+                let l = inv.transform_point3(c);
+                segment_box_distance2(l, l, min, max) <= r * r
+            }
+            // Sampled: points along the cylinder's axis, the box point
+            // nearest each tested against the cylinder.
+            Volume::Cylinder { m, r, h } => (0..=12).any(|i| {
+                let p = m.transform_point3(Vec3::new(0.0, -h + 2.0 * h * i as f32 / 12.0, 0.0));
+                let near = frame.transform_point3(inv.transform_point3(p).clamp(min, max));
+                point_cylinder_distance2(m, r, h, near) <= 1e-6
+            }),
         }
     }
 
@@ -239,6 +270,8 @@ impl Volume {
                 let l = m.inverse().transform_point3(p);
                 l.abs().cmple(half).all()
             }
+            Volume::Sphere { c, r } => c.distance_squared(p) <= r * r,
+            Volume::Cylinder { m, r, h } => point_cylinder_distance2(m, r, h, p) <= 0.0,
         }
     }
 
@@ -246,28 +279,24 @@ impl Volume {
     pub fn centre(&self) -> Vec3 {
         match *self {
             Volume::Capsule { a, b, .. } => (a + b) * 0.5,
-            Volume::Box { m, .. } => m.w_axis.truncate(),
+            Volume::Box { m, .. } | Volume::Cylinder { m, .. } => m.w_axis.truncate(),
+            Volume::Sphere { c, .. } => c,
         }
     }
 }
 
-/// An `AttackTrack` entry as a mirrored motion plays it (`0x00BBE290`):
-/// `PartsNo` → its partner bone (the port's `Skeleton::mirror_map` for the
-/// exe's mirror table `0x00A96170`), `Offset.x` and `Rot.y` negated.
-fn mirrored_entry(a: &AttackSeq, mirror: bool, anim: &Animator) -> AttackSeq {
+/// An `AttackTrack` entry as a mirrored motion plays it (`0x00BBE290` /
+/// `0x00A9F960`): `PartsNo` → its partner in the model's pair list
+/// (`attack_collision::mirror_partner`, `0x00A96170`; ids off the list keep
+/// their bone), `Offset.x` and `Rot.y` negated.
+fn mirrored_entry(a: &AttackSeq, mirror: bool, pairs: &[(i16, i16)]) -> AttackSeq {
     let mut m = *a;
     if !mirror {
         return m;
     }
     m.offset.x = -m.offset.x;
     m.rot.y = -m.rot.y;
-    if let Some(i) = (m.parts >= 0).then(|| anim.skeleton.index_of(m.parts as i16)).flatten() {
-        if let Some(Some(j)) = anim.skeleton.mirror_map().get(i).copied() {
-            if let Some(b) = anim.skeleton.bones.get(j) {
-                m.parts = i32::from(b.id);
-            }
-        }
-    }
+    m.parts = i32::from(crate::player::attack_collision::mirror_partner(pairs, m.parts as i16));
     m
 }
 
@@ -415,11 +444,7 @@ fn spawn_soldier_debris(
 
 /// Appends `b`'s vertices and surfaces to `a`.
 fn append_mesh(a: &mut mgrr_cut::CutMesh, b: &mgrr_cut::CutMesh) {
-    let base = a.vertices.len() as u32;
-    a.vertices.extend_from_slice(&b.vertices);
-    for s in &b.surfaces {
-        a.surface_mut(s.material).indices.extend(s.indices.iter().map(|i| base + i));
-    }
+    a.append(b);
 }
 
 /// Which side of the plane a point is on.
@@ -462,11 +487,26 @@ pub fn resolve(
     // --- Raiden's attacks → enemies ---
     let mut active: Vec<(AttackSeq, String, bool)> = Vec::new();
     // The motion and its upper-body layer (the ninja run's slashes).
-    // *Inferred*: the exe's mirror test (`0x00BBE290`: the motion node's
-    // seq flag 0x40) taken as the animation map's `mirror`.
+    // *Inferred*: the exe's mirror test (`0x00BBE290`: the layer-0 motion
+    // node's flag word `+0x64` bit 0x40) taken as the animation map's
+    // `mirror` (the writer of that bit was not found).
+    let mut slash = None;
     for t in ctl.player.cur.iter().chain(ctl.player.overlay.iter()) {
         let s = t.seconds();
-        active.extend(t.seq.attacks.iter().filter(|a| a.no > 0 && s >= a.start && s <= a.end).map(|a| (*a, t.name.clone(), t.mirror)));
+        for a in t.seq.attacks.iter().filter(|a| s >= a.start && s <= a.end) {
+            if a.shape == 3 {
+                // `0x00BBE290`: the slash-record feed (outside Blade Mode;
+                // the manager modes 4 / 8 are not R-00's). A bone the lookup
+                // misses (`PartsNo` 4094) keeps Raiden's frame.
+                let m = mirrored_entry(a, t.mirror, ctl.player.mirror_pairs);
+                let frame = attack_frame(m.parts, proot, panim).unwrap_or(proot);
+                let world = frame * crate::player::attack_collision::entry_local(&m, false);
+                slash = crate::player::attack_collision::slash_feed(&m, world, ctl.blade.is_some(), true).or(slash);
+            }
+            if crate::player::attack_collision::makes_collision(a) {
+                active.push((*a, t.name.clone(), t.mirror));
+            }
+        }
     }
     let tracks: Vec<_> = ctl.player.cur.iter().chain(ctl.player.overlay.iter())
         .map(|t| (t.name.clone(), t.frame, t.loops)).collect();
@@ -476,7 +516,7 @@ pub fn resolve(
     for (a, motion, mirror) in &active {
         // `0x00BBE290`: a mirrored motion's entry follows the partner bone
         // (`0x00A96170`) with `Offset.x` / `Rot.y` negated.
-        let a = &mirrored_entry(a, *mirror, panim);
+        let a = &mirrored_entry(a, *mirror, ctl.player.mirror_pairs);
         let Some(frame) = attack_frame(a.parts, proot, panim) else { continue };
         let vol = volume(a, frame);
         // The record's attack direction `+0x30` (`0x00BBE290`, by `Dir`).
@@ -500,7 +540,7 @@ pub fn resolve(
                         let (p, q) = (m.transform_point3(ca), m.transform_point3(cb));
                         match vol {
                             Volume::Capsule { a, b, r: vr } => segment_distance2(a, b, p, q) <= (r + vr) * (r + vr),
-                            Volume::Box { .. } => vol.hits_capsule(p, q, r),
+                            _ => vol.hits_capsule(p, q, r),
                         }
                     }
                     None => vol.hits_box(root * b, hb.min, hb.max),
@@ -509,13 +549,13 @@ pub fn resolve(
             if let Some(hb) = touched {
                 combat.hits.push((key.0.clone(), key.1, e));
                 let at = anim.bone_world(hb.bone).map(|b| (root * b).transform_point3((hb.min + hb.max) * 0.5)).unwrap_or(vol.centre());
-                hits_given.push((e, a.no, a.power, at, hb.part.clone(), hb.bone, hit_yaw));
+                hits_given.push((e, a.no, a.power, at, hb.part.clone(), hb.bone, hit_yaw, slash.is_some()));
                 // Raiden's hit callback (`0x00BDA310`): `+0x27C0` = 1.
                 ctl.attack_hit = true;
             }
         }
     }
-    for (e, no, power, at, part, bone, hit_yaw) in hits_given {
+    for (e, no, power, at, part, bone, hit_yaw, slash) in hits_given {
         let Ok((_, enemy, mut brain, _, _)) = enemies.get_mut(e) else { continue };
         // Raiden's hit record (`0x00BE6E90`, `crate::raiden_hits`): his
         // battle parameter looked up by the attack number, the damage by
@@ -541,6 +581,8 @@ pub fn resolve(
             // the result word 1 (`vtable +0x198` = `0x00A8CDE0` → Raiden's
             // `+0x1A4` = `0x00BDA310`), so it gives energy like the others.
             let relayed = r.relays_hit();
+            // The record's cut plane (`+0x94`, the slash-record feed).
+            r.slash_record_hit(slash);
             for s in r.take_hit(damage, &part) {
                 queue.post(s, enemy.object, now);
             }
@@ -1574,15 +1616,16 @@ mod tests {
         assert!((d - 1.0).abs() < 1e-6);
     }
 
-    /// Raiden's blade capsules (`pl0010_2100`): from 0.1 m to 0.5 / 0.8 /
-    /// 1.5 m along the blade (+Z of bone 0x700), radius 0.5.
+    /// Raiden's blade capsules (`pl0010_2100`, `0x00A9F960`: ±`Size.y`
+    /// around `Offset`): from 0.1 m to 0.9 / 1.5 / 2.9 m along the blade (+Z
+    /// of bone 0x700), radius 0.5.
     #[test]
     fn blade_capsule() {
         let a = AttackSeq { start: 0.0, end: 1.0, no: 4, shape: 1, dir: 0, power: 0, parts: 1792, offset: Vec3::new(0.0, 0.0, 0.8), rot: Vec3::new(-std::f32::consts::FRAC_PI_2, 0.0, 0.0), size: Vec3::new(0.5, 0.7, 0.0) };
         match volume(&a, Mat4::IDENTITY) {
             Volume::Capsule { a, b, r } => {
-                assert!((a - Vec3::new(0.0, 0.0, 0.1)).length() < 1e-5, "{a}");
-                assert!((b - Vec3::new(0.0, 0.0, 0.8)).length() < 1e-5);
+                assert!((a - Vec3::new(0.0, 0.0, 1.5)).length() < 1e-5, "{a}");
+                assert!((b - Vec3::new(0.0, 0.0, 0.1)).length() < 1e-5, "{b}");
                 assert_eq!(r, 0.5);
             }
             _ => panic!(),
@@ -1592,6 +1635,17 @@ mod tests {
         let v = volume(&n, Mat4::IDENTITY);
         assert!(v.contains(Vec3::new(0.0, 1.0, 2.0)));
         assert!(!v.contains(Vec3::new(0.0, 1.0, 3.0)));
+        // Shape 0: a sphere of radius `Size.x` (Raiden's `No` 80 sweeps).
+        let s0 = AttackSeq { shape: 0, size: Vec3::new(4.0, 0.5, 1.5), offset: Vec3::new(0.0, 0.3, 0.0), rot: Vec3::ZERO, ..n };
+        let v = volume(&s0, Mat4::IDENTITY);
+        assert!(v.contains(Vec3::new(3.9, 0.3, 0.0)) && !v.contains(Vec3::new(0.0, 0.3, 4.1)));
+        // Shape 4: a cylinder, radius `Size.x`, half height `Size.y`.
+        let c = AttackSeq { shape: 4, size: Vec3::new(5.0, 4.6, 1.0), offset: Vec3::ZERO, rot: Vec3::ZERO, ..n };
+        let v = volume(&c, Mat4::IDENTITY);
+        assert!(v.contains(Vec3::new(4.9, 4.5, 0.0)) && !v.contains(Vec3::new(4.9, 4.7, 0.0)) && !v.contains(Vec3::new(3.6, 0.0, 3.6)));
+        assert!(v.hits_capsule(Vec3::new(5.2, -1.0, 0.0), Vec3::new(5.2, 1.0, 0.0), 0.3));
+        assert!(v.hits_box(Mat4::from_translation(Vec3::new(5.5, 0.0, 0.0)), Vec3::splat(-0.6), Vec3::splat(0.6)));
+        assert!(!v.hits_box(Mat4::from_translation(Vec3::new(6.0, 0.0, 0.0)), Vec3::splat(-0.6), Vec3::splat(0.6)));
     }
 }
 

@@ -294,9 +294,12 @@ impl Ray {
     /// `Em020A Head` object (`0x2020C`) is created, the `head_down` meshes
     /// hidden and `in_head_down` shown; the hit object ends; region `0x14`
     /// asks the arm's action 5; x eases to 309.5 (0.2^dt); once `+0x2260`
-    /// (`roof.camera_ready`) is set the event camera `0x111` (region 0x13)
-    /// / `0x110` (0x14) runs once on Raiden. Not ported: the layer fades
-    /// (3 / 2 / 5), `vt+0x318`, the flags `+0x1D70` / `+0x1600` / `+0x1604`.
+    /// (`roof.camera_ready`) is set, RAY's EST 3 starts once (cut bit 4 /
+    /// 2) on bone `0x111` (region 0x13) / `0x110` (0x14), 1 m up its y,
+    /// on controller `+0x1BC0`, motion-bound (`0x00A8C8B0`, handle `+0x4B0`).
+    /// Not ported: the layer fades (3 / 2 / 5), `vt+0x318`, the flags
+    /// `+0x1D70` / `+0x1600` / `+0x1604`, `+0xDD0`'s stop (fade 10), the
+    /// call `0x00A8E5D0(+0x2110)` after the start.
     /// Original: 0x00554D40
     pub(super) fn head_down_act(&mut self, input: &TickIn) {
         let dt = input.time;
@@ -322,13 +325,13 @@ impl Ray {
         self.body.pos.x = Self::roof_ease(self.body.pos.x, HEAD_DOWN_X, 0.2, dt);
         self.timer += dt;
         if self.roof.camera_ready {
-            let (id, bit) = match self.cut_region {
+            let (bone, bit) = match self.cut_region {
                 0x13 => (0x111, 4u16),
                 0x14 => (0x110, 2u16),
                 _ => return,
             };
             if self.cut_parts & bit == 0 {
-                self.roof.cmds.push(RoofCmd::Camera { id, mode: 3, at: None });
+                self.ctl_fx_out.push(super::super::em0010::CtlFx::on_bone(3, ctl::PART, bone, Vec3::Y));
             }
             self.cut_parts |= bit;
         }

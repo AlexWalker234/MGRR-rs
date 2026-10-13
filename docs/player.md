@@ -683,7 +683,31 @@ OvercomeMissile (0x20, except from its own post), OvercomeTrainToTrain (0x21), Q
 SlipFall (0x27) and SlipLanding (0x28) are never requested anywhere in the exe (every `0x00D82510`
 call read), so they are not R-00's either. **Zandatsu exits** *(exe)*: the short / jump states'
 exits (`0x00BB3420` / `0x00BB2E30`) reward a gut still held (a Zandatsu left before its crush) and
-the jump's starts the R3 camera reset (`controller/datsu_exit.rs`, `FollowCam::request_reset`).
+the jump's starts the R3 camera reset (`controller/datsu_exit.rs`, `FollowCam::request_reset`); the
+short exit zeroes the velocity `+0x890`; the rest (camera blend / shake, `DAT_01BEA060` bits,
+the 斬 display globals, Blade Mode work fields, proxy layers) is mapped in that file's header.
+**The jump Zandatsu** *(exe, `controller/datsu_jump.rs`)*: `0x00BEF4C0` plays `0x521` `8580`
+(take-off) → `0x522` `8581` (the leap: Raiden put at gut − R·(−0.192, 2.913, 2.073), then in
+frames (0, 52] his locator `0xF00` kept on the gut; the grab at frame 52, proxy off) →
+`0x523` `8582` (dropped onto the floor under bone 0, ray +1 / −10 m; **crush at `Flag0` bit 11**,
+frame 40; its end leaves). It replaced `8550` with the crush at 3.0 s. Not built: the chain
+Zandatsu (`Flag1` bit 0, `0x00BD5D10` / `0x00BE6620`, `+0x370`), the gut's bit-22 motion
+(`0x00AE24F0`), the camera blends, the water check, the QTE branch (`+0xDC`).
+**Event QTEs 9 and 0x16** *(exe)*: type 9 is raised by the free-run input `0x00C07A90` during
+MiddleOverJump's down unit `0xAB` (`6062`) in its `Flag0` bit-23 window with the Blade Mode
+button and the Zangeki-jump gates: `0x00B7DF20(0x52A, "6062")` (`Et000d` at Raiden, slow reset)
+and `0x00B89C20(0, 0, 9, Et000d, 0, 30, 30)`; enter `0x00BCDBC0` case 9 = chance slow
+`0x00B85350(180, +0x4068, +0x406C, 1, 0, 0.1)`, timer kept, `+0xDC` = 1 (ZangekiIdle); set-up
+`0x00BB39D0` (Et000d the target, proxy `0x008E0B70(0)` / `0x008E3C10`, layer `0x1F`); execute
+`0x00BFA4F0` (as event 8's while `Et000d` runs: aim `0x00BCF3E0(1, 1, 30, 30)`, energy drain
+`0x00BF24F0(1)`, `0x00C5BBB0(2)`; on `+0x87C`: pitch / roll cleared, slow stop, proxy on, layer 6,
+gravity `0x008E0B70(1)`, state `0xB`, R3 reset). **Not ported** (it needs `Et000d` with `6062`,
+in `et000d.rs` / `zangeki_jump.rs`). Type 0x16 is raised only by Raiden's action `0x43`
+(`0x00BC7740`, `d120` `0x14D` → `d125` `0x14E`, the held object told `0x80004` / `0x80005`; in
+`Flag1` bit 0 the chance slow, then LT → `0x00B89C20(0x44, 0, 0x16, ..)`), the end of the
+`0x40`..`0x43` object chain (`d1xx` units, kind `0x20120` = `em0120`); no R-00 code requests
+Raiden's action `0x40` (only `0x41` itself), so type 0x16 (set-up `0x00BB5300`: as type 9's plus
+`+0x64` = 20°; execute `0x00BFF080`) is **not R-00**.
 **The parkour proxy** *(exe)*: the states' "`+0x764` `+0x104` = 1" is the proxy's
 **gravity** switch (`0x008E0AF0`; the update `0x008E9360` adds no g·dt² then),
 not its collision: the root motion / flight still goes through the colliding

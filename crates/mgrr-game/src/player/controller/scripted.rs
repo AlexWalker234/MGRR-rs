@@ -148,7 +148,7 @@ impl Controller {
     pub fn end_event_blade(&mut self) -> Vec<(f32, String)> {
         let mut sounds = Vec::new();
         if self.blade.is_some() {
-            self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
+            self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
             self.player.angle_pose = None;
             self.player.rings.clear();
             sounds.extend(self.bgm_exit());

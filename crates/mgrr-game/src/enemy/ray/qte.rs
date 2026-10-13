@@ -68,6 +68,8 @@ impl Ray {
             0 => {
                 self.beam = None;
                 self.path = None;
+                // `0x00B009AB`: the cut parts' effects (`+0x1BC0`) stop.
+                self.ctl_stops_out.push((ctl::PART, 1.0));
                 self.play(0xFC, 0.0, 1.0);
                 self.step = 1;
             }

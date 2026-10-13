@@ -246,7 +246,7 @@ pub fn apply_cuts(
             baked.transform(Mat4::from_scale(scale));
             let cap = piece_cap(&inst.model, &baked);
             let pose = (pos, rot);
-            let Some((above, below, faces)) = cut_mesh_faces(&baked, &cap, pose, &cmd.plane) else { continue };
+            let Some((above, below, faces)) = cut_mesh_faces(&baked, &cap, pose, &cmd.plane, Some(&cmd.frame())) else { continue };
             inst.cut = true;
             cut_face_effects(fx.as_deref_mut(), &inst.model.id, &faces, cmd.plane.normal);
             stats.objects_cut += 1;
@@ -294,7 +294,7 @@ pub fn apply_cuts(
             if p.ghost || (wb.1 - wb.0).max_element() < MIN_PIECE_SIZE || !reaches(wb, &[mgrr_cut::cutter::Obb::from_aabb(p.bounds, m)]) {
                 continue;
             }
-            let Some((above, below, faces)) = cut_mesh_faces(&p.mesh, &p.cap, pose, &cmd.plane) else { continue };
+            let Some((above, below, faces)) = cut_mesh_faces(&p.mesh, &p.cap, pose, &cmd.plane, Some(&cmd.frame())) else { continue };
             cut_face_effects(fx.as_deref_mut(), &p.model.id, &faces, cmd.plane.normal);
             debug!("cut a {} piece (generation {}) at tick {}", p.model.id, p.generation, clock.tick);
             entered.0 = true;

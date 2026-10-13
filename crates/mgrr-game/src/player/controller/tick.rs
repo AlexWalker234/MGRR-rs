@@ -39,6 +39,8 @@ impl Controller {
         // The damage handler's per-frame window (`+0x2848`).
         self.damage.tick();
         let mut out = TickOut::default();
+        // The pad update's AR part (`0x00B93790`).
+        self.ar_pad(pad, self.ar_on);
         // Input buffers (`0x00A9A4C0`).
         self.light_buffer = self.light_buffer.saturating_sub(1);
         self.strong_buffer = self.strong_buffer.saturating_sub(1);
@@ -113,9 +115,14 @@ impl Controller {
         if self.deflect_hit > 0.0 {
             self.deflect_hit -= dt * FRAMES_PER_SECOND;
         }
+        self.free_run_window_tick(dt * FRAMES_PER_SECOND);
         // `0x00BC44D0` (slot 245, the same pre-update): the slash's deflect
         // window.
         self.cut_deflect_tick(dt * FRAMES_PER_SECOND);
+        // `0x00BC3DC0` (the same pre-update): the glow sphere.
+        self.glow_tick(dt * FRAMES_PER_SECOND);
+        // `0x00C064C0`'s duel arm.
+        self.duel_arm_tick();
         // `0x00BE8330` (`+0x910` frames): the regen delay / clock and the
         // gauge state (`player::energy`; the state has no consumer yet).
         let _ = self.energy_clock.tick(&mut self.energy, &self.energy_params, dt * FRAMES_PER_SECOND);
@@ -281,6 +288,10 @@ impl Controller {
                         self.deflect_timer = DEFLECT_FRAMES;
                     }
                     if self.deflect_timer < 0.0 || !in_loop {
+                        // Back in phase 0, whose entry stops the controller
+                        // `+0x3730` over 10 frames (`DAT_0163B618`).
+                        // DEVIATION: on the ending frame, not the next one.
+                        self.stop_ctl(ar_mode::DEFLECT_CTL, 10.0);
                         self.deflecting = false;
                         self.player.fade_aux(1, 4.0);
                         self.player.fade_aux(2, 4.0);
@@ -292,9 +303,11 @@ impl Controller {
                     // + 1), the prologue's sheath back on the hip.
                     // DEVIATION: the exe swaps `0x4A5` / `0x4A6` (two
                     // near-equal constant hip poses) on layer 2 every frame
-                    // through `+0x10A0`; `0x4A5` is held. Its event
-                    // `vtable +0x3E0(0x2B)` and the rumble on a renewal
-                    // (`0x00DDA360`) are not ported.
+                    // through `+0x10A0`; `0x4A5` is held. The rumble on a
+                    // renewal (`0x00DDA360`) is not ported.
+                    // Phase 1 → 4: effect `0x2B` in the controller
+                    // `+0x3730` (`vtable +0x3E0(0x2B, +0x3730)`).
+                    self.effect_at_raiden_ctl(0x2B, ar_mode::DEFLECT_CTL);
                     self.deflecting = true;
                     self.deflect_timer = DEFLECT_FRAMES;
                     if let Some(t) = self.unit_track(0x49F) {
@@ -397,8 +410,8 @@ impl Controller {
                                     self.dash_loop = false;
                                     let id = self.by_foot_phase(anim::NINJA_GEAR_UP);
                                     self.play_id(id, 0.0);
-                                    self.fx.push(FxEvent { est: 9, at: FxAt::Root });
-                                    self.fx.push(FxEvent { est: 8, at: FxAt::Root });
+                                    self.fx.push(FxEvent { est: 9, at: FxAt::Root, ctl: None });
+                                    self.fx.push(FxEvent { est: 8, at: FxAt::Root, ctl: None });
                                 }
                             }
                         } else {
@@ -1357,11 +1370,12 @@ impl Controller {
                 }
             }
             Act::Zandatsu => {
-                // The crush (`core_se_btl_datsu_crush` of `8550` at 3.0 s):
-                // hit points and energy back to full.
-                // The short one crushes at its `Flag0` bit-11 window
-                // (`0x00BF0530`); the jump at `8550`'s crush SE (3.0 s).
-                let crush = if self.zandatsu_short { self.player.flags().0 & (1 << 11) != 0 } else { self.player.seconds() >= 3.0 };
+                // The crush: hit points and energy back to full. Both
+                // states crush in their unit's `Flag0` bit-11 window
+                // (`0x00A8C760(0xB)`): the short one's (`0x00BF0530`), the
+                // jump's in phase 2 (`8582` frame 40, `0x00BEF4C0`).
+                let bit11 = self.player.flags().0 & datsu_jump::DATSU_CRUSH_FLAG0 != 0;
+                let crush = bit11 && (self.zandatsu_short || self.datsu_jump.phase == 2);
                 if !self.zandatsu_done && crush {
                     self.zandatsu_done = true;
                     out.zandatsu_crush = true;
@@ -1370,7 +1384,8 @@ impl Controller {
                     self.energy.refill();
                     out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
                 }
-                if self.player.finished() {
+                let ended = if self.zandatsu_short { self.player.finished() } else { self.datsu_jump_tick(world) };
+                if ended {
                     self.zandatsu_exit(&mut out);
                     if self.slow.end() {
                         out.sounds.push((0.0, "core_se_btl_slow_out".into()));
@@ -1438,6 +1453,8 @@ impl Controller {
             Act::Event | Act::MissileRun => {}
             // Moved by its own step (`tower_run`).
             Act::TowerRun | Act::TowerBrake | Act::TowerJump => {}
+            // The jump Zandatsu places Raiden itself (`datsu_jump.rs`).
+            Act::Zandatsu if !self.zandatsu_short => self.datsu_jump_move(delta, world, dt, gravity),
             Act::Damage if matches!(self.damage_action, 0xD1 | 0xD2 | 0xD3) => {
                 // The knock-flying velocity (m a frame) through the proxy
                 // with its gravity (*inferred*: the exe's integration of
@@ -1635,6 +1652,8 @@ impl Controller {
             Some(false) => out.sounds.push((1.0, "core_se_btl_slow_out".into())),
             None => {}
         }
+        // The action input's `vtable +0x3F0` (AR allowed next frame).
+        self.ar_allow();
         out.fx = std::mem::take(&mut self.fx);
         out.fx_stops = std::mem::take(&mut self.fx_stops);
         out

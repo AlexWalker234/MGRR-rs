@@ -18,8 +18,8 @@
 //!   (`LumaFeed`), adapted (`render::exposure`, `0x00EAE710` / `0x00EACE00`)
 //!   and fed to the tone curve and `g_Saido` (`drive_exposure`).
 //!
-//! DEVIATION: the original's glare (bloom, `filter01..07`) and DOF draw are
-//! not reproduced yet (`docs/shaders.md`).
+//! The glare (bloom) is `render::glare`, added after this pass. The DOF
+//! draw is not reached in the PC exe (`docs/re/shaders.md`).
 
 use super::d3d::D3dShaders;
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
@@ -82,6 +82,8 @@ pub struct FilterGpu {
     pub hdr_range: f32,
     /// `glareRange` (`g_Saido.w`: the glare mask in the output alpha).
     pub glare_range: f32,
+    /// The glare chain's inputs (`render::glare`).
+    pub glare: super::glare::GlareParams,
 }
 
 impl FilterGpu {
@@ -98,6 +100,7 @@ impl FilterGpu {
             lut: curve.lut(),
             hdr_range: f.hdr_range,
             glare_range: f.glare_range,
+            glare: super::glare::GlareParams::from_work(f),
         }
     }
 
@@ -289,6 +292,13 @@ pub(crate) struct FilterDraw {
     lut_bytes: [u8; 256],
     /// `filter03` pipeline and its 1 x 1 target.
     luma: Option<(CachedRenderPipelineId, Texture, TextureView)>,
+}
+
+impl FilterDraw {
+    /// The frame as it was before the filter (bytes = gamma values).
+    pub(crate) fn scene(&self) -> &Texture {
+        &self.scene
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
