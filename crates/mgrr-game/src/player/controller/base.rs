@@ -59,6 +59,7 @@ impl Controller {
             life: 1.0,
             tick: 0,
             qte_area: false,
+            bgm_kind: 5,
             lt_frames: 0,
             blade_wanted: false,
             hp: MAX_HP,
