@@ -113,6 +113,8 @@ impl Controller {
         b.buf_light = false;
         b.buf_strong = false;
         b.angle = (blade::line_angle(line.0, line.1).to_degrees() - 90.0).rem_euclid(360.0);
+        // `+0x2C04` = 10: the deflect window (`cut_deflect`).
+        self.arm_cut_deflect();
         let id = blade::slash_map_id(line.0, line.1);
         self.play_id(id, 2.0);
     }
@@ -121,6 +123,19 @@ impl Controller {
     /// counters `+0x564` / `+0x570` cleared.
     /// Original: 0x00BE3E60 (ZangekiIdle enter)
     pub(super) fn blade_idle(&mut self) {
+        // The Zangeki jump's event (kind 8 with `Et000d` the target,
+        // `0x00BD6370` → `0x00BBC850`): the air stance `0x13E`, blend 0
+        // (0.2 s from Hold, 12 frames).
+        if self.zangeki_jump.is_some() {
+            let from_hold = self.blade.as_ref().is_some_and(|b| b.phase == Phase::Hold);
+            if let Some(b) = self.blade.as_mut() {
+                b.phase = Phase::Idle;
+                b.stroke_cuts = 0;
+                b.cut_count = 0;
+            }
+            self.play_id_fade(blade::anim::AIR_IDLE, if from_hold { 12.0 } else { 0.0 });
+            return;
+        }
         if let Some(b) = self.blade.as_mut() {
             b.phase = Phase::Idle;
             b.stroke_cuts = 0;
@@ -144,10 +159,9 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         b.ticks += 1;
         // `0x00BF24F0`: the energy drains every frame (not in the prologue),
-        // times the equipment factor `0x00BC4C20` (1 without upgrades).
-        if !self.energy.prologue {
-            self.energy.consume(self.blade_params.drain);
-        }
+        // `+0x338C` × `0x00BC4C20` (0.24 while cell 0 is not full on
+        // Normal; `player::energy`).
+        self.energy_clock.blade_drain(&mut self.energy, &self.energy_params);
         let cutting = matches!(b.phase, Phase::Slash { cut_done: false, .. });
         // `ZangekiChance` (`0x00BF89B0`): left, forced, whatever runs, when
         // the energy is gone (not in the prologue: `0x00BDA020` = 0) or the

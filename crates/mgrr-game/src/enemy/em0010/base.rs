@@ -121,6 +121,12 @@ impl Soldier {
             walk_to: info.trans,
             drop_lock: false,
             no_ground: false,
+            floor: true,
+            floor_point: None,
+            wall_hit: false,
+            ledge_point: Vec3::ZERO,
+            queued: None,
+            air_move: Vec3::ZERO,
             was_airborne: false,
             area_point: None,
             blade_cue: None,
@@ -175,6 +181,10 @@ impl Soldier {
         // (`+0xFD0`, fade 10).
         self.fire_state = 0;
         self.ctl_stops.push((ctl::GUN, 10.0));
+        // The ledge jump's drift ends with its landing (`0x00B43870` step 3);
+        // *inferred*: cleared on any new action so an interrupted jump does
+        // not keep drifting.
+        self.air_move = Vec3::ZERO;
     }
 
     /// The soldier's time rate: 0.01 during a hit stop (`0x00A97EF0`).
@@ -279,7 +289,9 @@ impl Soldier {
         // DEVIATION: the wall check's cast is read as a 1 m forward sphere
         // of 0.1 m from bone 0 (its vectors were not fully decoded); the
         // `+0xDD4` bit 2 gate is not modelled.
-        if !free(Vec3::Z, 0.1) && self.alive() {
+        self.wall_hit = !free(Vec3::Z, 0.1);
+        self.floor_check(world);
+        if self.wall_hit && self.alive() {
             self.wall_frames += dt;
             if self.wall_frames >= 30.0 {
                 self.blocked = true;

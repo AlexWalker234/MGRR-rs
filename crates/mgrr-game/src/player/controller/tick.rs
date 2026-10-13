@@ -113,6 +113,12 @@ impl Controller {
         if self.deflect_hit > 0.0 {
             self.deflect_hit -= dt * FRAMES_PER_SECOND;
         }
+        // `0x00BC44D0` (slot 245, the same pre-update): the slash's deflect
+        // window.
+        self.cut_deflect_tick(dt * FRAMES_PER_SECOND);
+        // `0x00BE8330` (`+0x910` frames): the regen delay / clock and the
+        // gauge state (`player::energy`; the state has no consumer yet).
+        let _ = self.energy_clock.tick(&mut self.energy, &self.energy_params, dt * FRAMES_PER_SECOND);
         // `0x00ABB300`: the jump's forced-rise timer `+0x2C5C` runs down
         // while it is >= 0.
         if self.jump_force >= 0.0 {
@@ -1298,7 +1304,10 @@ impl Controller {
                 }
             }
             Act::Blade => {
-                if self.blade.is_some() {
+                // The free-run strong's Zangeki jump (`Et000d`, event 8)
+                // before the Blade Mode states.
+                let ended = self.zangeki_jump.is_some() && self.zangeki_jump_tick(pad, cam_yaw, &mut out);
+                if !ended && self.blade.is_some() {
                     self.blade_pre(pad, cam_yaw, &mut out);
                 }
             }
@@ -1362,11 +1371,15 @@ impl Controller {
                     out.sounds.push((0.0, "core_se_btl_char_zandatsu".into()));
                 }
                 if self.player.finished() {
+                    self.zandatsu_exit(&mut out);
                     if self.slow.end() {
                         out.sounds.push((0.0, "core_se_btl_slow_out".into()));
                     }
                     out.sounds.push((0.0, "core_se_btl_char_datsu_out".into()));
                     out.sounds.push((0.0, "bgm_Datsu_Exit".into()));
+                    // The Datsu states' exits (`0x00BCD390` / `0x00BCD870`)
+                    // level Raiden: rotation (0, yaw, 0) (`0x00BBC960`).
+                    self.level_rotation();
                     self.enter(Act::Idle, pad, cam_yaw);
                 }
             }
@@ -1374,6 +1387,10 @@ impl Controller {
             Act::TowerRun => self.tower_run(pad, world, dt * FRAMES_PER_SECOND),
             Act::TowerBrake => self.tower_brake(pad, world, dt * FRAMES_PER_SECOND),
             Act::TowerJump => self.tower_jump(pad, world, dt * FRAMES_PER_SECOND),
+        }
+        // The Zangeki jump asked for by `0x7A`'s input this tick.
+        if std::mem::take(&mut self.zangeki_jump_due) {
+            self.start_zangeki_jump(&mut out);
         }
         if self.act == Act::Blade && self.blade.is_none() {
             self.enter_blade(cam_yaw, &mut out);

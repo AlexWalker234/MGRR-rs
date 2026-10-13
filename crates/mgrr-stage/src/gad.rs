@@ -482,54 +482,6 @@ impl GadWork {
     }
 }
 
-/// The 256-entry tone curve of a filter: monotone cubic through (0, 0), the
-/// control points and (255, 255), clamped to 0..255. DEVIATION: the
-/// original's curve construction is not traced yet (`docs/shaders.md`).
-pub fn tone_curve(points: &[(f32, f32)]) -> [u8; 256] {
-    let mut p: Vec<(f32, f32)> = vec![(0.0, 0.0)];
-    for &(x, y) in points {
-        if x > p.last().unwrap().0 && x < 255.0 {
-            p.push((x, y));
-        }
-    }
-    p.push((255.0, 255.0));
-    let n = p.len();
-    // Fritsch–Carlson tangents.
-    let d: Vec<f32> = (0..n - 1).map(|i| (p[i + 1].1 - p[i].1) / (p[i + 1].0 - p[i].0)).collect();
-    let mut m = vec![0.0f32; n];
-    m[0] = d[0];
-    m[n - 1] = d[n - 2];
-    for i in 1..n - 1 {
-        m[i] = if d[i - 1] * d[i] <= 0.0 { 0.0 } else { (d[i - 1] + d[i]) * 0.5 };
-    }
-    for i in 0..n - 1 {
-        if d[i] == 0.0 {
-            m[i] = 0.0;
-            m[i + 1] = 0.0;
-            continue;
-        }
-        let a = m[i] / d[i];
-        let b = m[i + 1] / d[i];
-        let s = a * a + b * b;
-        if s > 9.0 {
-            let t = 3.0 / s.sqrt();
-            m[i] = t * a * d[i];
-            m[i + 1] = t * b * d[i];
-        }
-    }
-    let mut out = [0u8; 256];
-    for (x, o) in out.iter_mut().enumerate() {
-        let xf = x as f32;
-        let i = (0..n - 1).find(|&i| xf <= p[i + 1].0).unwrap_or(n - 2);
-        let h = p[i + 1].0 - p[i].0;
-        let t = (xf - p[i].0) / h;
-        let (t2, t3) = (t * t, t * t * t);
-        let y = (2.0 * t3 - 3.0 * t2 + 1.0) * p[i].1 + (t3 - 2.0 * t2 + t) * h * m[i] + (-2.0 * t3 + 3.0 * t2) * p[i + 1].1 + (t3 - t2) * h * m[i + 1];
-        *o = y.round().clamp(0.0, 255.0) as u8;
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -579,18 +531,5 @@ mod tests {
         assert!(l.direction().distance(Vec3::X) < 1e-5);
         let up = DirLight { angles: [0.0, 0.0], ..l.clone() };
         assert!(up.direction().y > 0.9999);
-    }
-
-    #[test]
-    fn curve_is_monotone_and_hits_points() {
-        let c = tone_curve(&[(33.0, 21.0), (110.0, 132.0), (215.0, 255.0)]);
-        assert_eq!(c[0], 0);
-        assert_eq!(c[33], 21);
-        assert_eq!(c[110], 132);
-        assert_eq!(c[215], 255);
-        assert_eq!(c[255], 255);
-        assert!(c.windows(2).all(|w| w[0] <= w[1]));
-        let id = tone_curve(&[]);
-        assert!(id.iter().enumerate().all(|(i, &v)| v as usize == i));
     }
 }

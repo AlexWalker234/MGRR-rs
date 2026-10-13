@@ -322,6 +322,9 @@ pub(crate) fn scripted_camera(
             } else {
                 tower.active = false;
                 tower.run_seen = 0;
+                if status.camera_reset {
+                    f.request_reset();
+                }
                 let locked = f.tick_lock(player, target, &pad, world.as_deref());
                 if locked.is_none() {
                     f.tick(status.position, status.yaw, status.motion_no, phase, &pad, world.as_deref());

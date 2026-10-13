@@ -11,6 +11,7 @@ impl Soldier {
             action::START_WALK => self.exec_start_walk(t.present),
             action::DROP_IN => self.exec_drop_in(),
             action::JUMP_DOWN => self.exec_jump_down(dt),
+            action::LEDGE_JUMP => self.exec_ledge_jump(dt),
             action::DROP_ABOVE => self.exec_drop_above(dt),
             action::WAIT_NO_WEAPON => self.wait_no_weapon(dt),
             action::NOTICE => self.notice(&t, out),

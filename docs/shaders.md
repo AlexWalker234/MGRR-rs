@@ -140,15 +140,19 @@ A/B comparisons; `MGRR_MATERIALS=1` logs each material's pair, slots and state.
 ## Not reproduced yet (see CLAUDE.md §9)
 
 * Shadow blur, the spot / point shadow path, `ShadowCast_Tex_sampler` (white).
-* Auto exposure: the adaptation / saturation term is ported (`render/exposure.rs`,
-  `0x00EACE00`, `0x00EAE710`, `0x00EB50C0`) but has no feed: the 1-pixel luminance
-  target (kido passes) and the scale `DAT_018D5DF4` are not found, so the term stays 0.
+* Auto exposure is ported (`render/exposure.rs`, `render/filter.rs` `luma_pass`):
+  `filter03.pso` translated, the texel read back asynchronously (one or two frames
+  late; the exe reads the previous frame's) and adaptation once per rendered frame
+  with a new texel (the exe: per 60 Hz frame); the source sampler is point-filtered
+  (*inferred*). The tone curve is the exe's (`mgrr_stage::tone`, `0x00EB4790`),
+  rebuilt per frame from the Work and the adapted luminance; a cutscene filter fading
+  in (two curves blended by `cutscene::blend_filter`) keeps its blended LUT.
 * DOF: the GAD `<Dof>` keyframe block, its blend and keyframe choice are ported
   (`render/dof.rs`, `0x00EB0240`, `0x00EB0300`, `0x00EAB260..0x00EAB5E0`, `0x00EB0210`);
   the DOF draw (`hexagonalblur*`) is not, so nothing reads the result.
 * The filter Work lerp is the exe's (`FilterParams::lerp`, `0x00EAC200`: points rounded
-  to bytes, then the curve); the curve construction itself (`0x00EB4790`) is not.
-* Glare / bloom (`filter01..07`), the kido passes, the DOF draw, SSAO/HDAO, light
+  to bytes, then the curve).
+* Glare / bloom (`filter01..07`), the DOF draw, SSAO/HDAO, light
   volumes, the G-buffer / deferred paths (`gbuffer*`, `DeferredDirLight`), velocity /
   motion blur, outlines.
 * The sea (effect water shaders in `shadereff.dat`) and effects (`espshader*`)

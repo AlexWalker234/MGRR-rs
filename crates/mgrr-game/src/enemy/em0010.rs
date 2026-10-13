@@ -72,6 +72,7 @@ mod hang;
 mod director;
 mod post;
 mod entry;
+mod ledge;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
@@ -166,6 +167,9 @@ pub mod action {
     pub const DROP_IN: u32 = 0x100000;
     pub const JUMP_DOWN: u32 = 0x100002;
     pub const DROP_ABOVE: u32 = 0x100004;
+    /// The ledge jump (`0x00B43870`, `ledge.rs`): requested by the walks'
+    /// and runs' thinks when the floor check finds no floor ahead.
+    pub const LEDGE_JUMP: u32 = 0x120001;
     /// `MSG_START_ATTACK`'s run (`0x00B29440`): the run motion of the
     /// variation (`+0x198A` by `+0xAB4` mod 3; `0x4D` / `0x121` for the
     /// rifle / RPG), speed 0.8..1.2, blend 8 frames, a 3..6 s timer,
@@ -697,6 +701,21 @@ pub struct Soldier {
     /// `+0x884` = 0 (ground contact off, `vt+0x314`): the animation's height
     /// moves the body and gravity does not (`tick`).
     pub no_ground: bool,
+    /// The floor check (`0x00B33C90`, `"Em0010FloorCheck"`, `ledge.rs`):
+    /// `+0x1928` = floor found within 1 m below the point ahead, `+0x1930`
+    /// the point the cast hit.
+    floor: bool,
+    floor_point: Option<Vec3>,
+    /// `+0x194C`: the wall check hit on this frame (`0x00B33DE0`).
+    wall_hit: bool,
+    /// `+0x1A40`: the ledge jump's point (the floor check's hit).
+    ledge_point: Vec3,
+    /// `+0x1ADC`: the action requested at the ledge jump's end (`None` =
+    /// `SetWait`).
+    queued: Option<u32>,
+    /// `+0x890` / `+0x898`: the ledge jump's forward drift in the air (m a
+    /// frame).
+    air_move: Vec3,
     /// The body has left the ground since the landing wait began.
     pub was_airborne: bool,
     /// `+0x16C0`: the point the walks head for.

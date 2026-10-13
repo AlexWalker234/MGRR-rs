@@ -9,6 +9,7 @@
 pub mod alert;
 pub mod boss;
 pub mod combat;
+pub mod enemy_target;
 pub mod menus;
 pub mod pickup;
 pub mod radar;
@@ -162,10 +163,13 @@ pub struct UiState {
     pub player_driven: bool,
     /// Full-screen black over everything (fades), 0..1.
     pub black: f32,
-    /// The battle HUD (kanji, lock-on marker, button prompt) in play mode.
+    /// The battle HUD (kanji, button prompt) in play mode.
     pub combat: Option<combat::CombatHud>,
-    /// The lock-on marker's point is in front of the camera.
-    pub marker_on_screen: bool,
+    /// Raiden's target reticles (`cEnemyTarget`, `hud0021`) in play mode.
+    pub enemy_target: Option<enemy_target::EnemyTargetHud>,
+    /// Last frame's camera (clip from world, viewport size) for the fixed
+    /// step's projections.
+    pub cam_clip: Option<(Mat4, Vec2)>,
     /// The boss gauge (`hud0022`) in play mode.
     pub boss: Option<boss::BossHud>,
     /// Blade Mode's weak-point markers (`hud0025`) in play mode.
@@ -236,7 +240,8 @@ impl UiState {
             player_driven: false,
             black: 0.0,
             combat: None,
-            marker_on_screen: false,
+            enemy_target: None,
+            cam_clip: None,
             boss: None,
             weak: None,
             pickup: None,
@@ -442,6 +447,18 @@ impl UiState {
         self.tutorial_set = None;
         self.tutorial_trigger = None;
         self.prologue_phase = matches!(phase, Some("pa10" | "pa15"));
+        // `0x00D23B30`: `hud_white0021` in the prologue (`DAT_01BEA090` bit 31).
+        self.enemy_target = if cli.play_mode() {
+            match enemy_target::EnemyTargetHud::new(&self.lib, self.prologue_phase) {
+                Ok(w) => Some(w),
+                Err(e) => {
+                    warn!("target reticles: {e:#}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         if let (Some(p), true) = (phase, cli.play_mode()) {
             let sets = load_tutorial_sets(vfs);
             if !sets.is_empty() && self.lib.banks.contains_key(&format!("ckmsg_{p}")) {
@@ -470,6 +487,7 @@ impl UiState {
         self.hud = None;
         self.subs = None;
         self.combat = None;
+        self.enemy_target = None;
         self.boss = None;
         self.weak = None;
         self.pickup = None;
@@ -567,8 +585,11 @@ impl UiState {
         if let Some(t) = &self.tutorial {
             misses += t.draw(&self.lib, list);
         }
+        if let Some(t) = &self.enemy_target {
+            misses += t.draw(&self.lib, list);
+        }
         if let Some(c) = &self.combat {
-            misses += c.draw(&self.lib, list, self.marker_on_screen);
+            misses += c.draw(&self.lib, list);
         }
         if let Some(h) = &self.hud {
             misses += h.draw(&self.lib, list);
@@ -684,7 +705,7 @@ pub fn update_hud(
     (pickup_marks, radar_marks, radio): (Option<Res<pickup::PickupMarks>>, Option<Res<radar_icons::RadarMarks>>, Option<Res<crate::radio::Radio>>),
     alert: Option<ResMut<crate::enemy::alert::AlertState>>,
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
-    input: Res<crate::input::PlayerInput>,
+    (input, lock_parts): (Res<crate::input::PlayerInput>, Option<Res<crate::enemy::lockon::LockOnParts>>),
 ) {
     if let Some(mut ui) = ui {
         let ui = &mut *ui;
@@ -710,6 +731,17 @@ pub fn update_hud(
             for se in w.update(&ui.lib, 1.0 / GameClock::HZ, &points.0, eye) {
                 queue.post(se, crate::player::PLAYER_OBJECT, clock.seconds());
             }
+        }
+        // Raiden's target reticles: the parts' marker flags (`0x00B85D20`)
+        // through `0x00CD3050` / `0x00D3BDB0`, projected with last frame's camera.
+        if let Some(t) = ui.enemy_target.as_mut() {
+            let reqs = match (combat.as_ref(), lock_parts.as_ref(), status.active) {
+                (Some(k), Some(lp), true) => enemy_target_requests(&k.targeting.marks, lp),
+                _ => Vec::new(),
+            };
+            let clip = ui.cam_clip;
+            let project = move |p: Vec3| -> Option<Vec2> { project_clip(clip?, p) };
+            t.update(&ui.lib, 1.0 / GameClock::HZ, &reqs, status.position, &project);
         }
         if let (Some(w), Some(marks)) = (ui.pickup.as_mut(), pickup_marks.as_ref()) {
             let eye = cams.iter().next().map_or(status.position, |g| g.translation());
@@ -756,10 +788,10 @@ pub fn update_hud(
                 c.keyboard = false;
             }
             let zandatsu = status.state == "Zandatsu";
-            let (lock, prompt) = combat.as_ref().map_or((None, false), |k| (k.lock_view.map(|v| v.0), k.zandatsu_ready.is_some()));
+            let prompt = combat.as_ref().is_some_and(|k| k.zandatsu_ready.is_some());
             // A boss event's button comes first, else the Zandatsu's B.
             let request = battle.as_ref().and_then(|b| b.prompt).or(combat.as_ref().and_then(|k| k.struggle_prompt)).or((prompt && !zandatsu).then_some(combat::ZANDATSU_MASK));
-            c.update(&ui.lib, 1.0 / GameClock::HZ, status.zan_disp, zandatsu, lock, request);
+            c.update(&ui.lib, 1.0 / GameClock::HZ, status.zan_disp, zandatsu, request);
         }
         if let (Some(b), Some(g)) = (ui.boss.as_mut(), gauge.as_ref()) {
             b.update(&ui.lib, 1.0 / GameClock::HZ, g);
@@ -854,14 +886,50 @@ fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransf
             Some(cam.world_to_viewport(gt, p).ok()? * scale)
         });
     }
-    let Some(c) = ui.combat.as_mut() else { return };
-    let Some(p) = c.lock_world else {
-        ui.marker_on_screen = false;
+    // Target reticles: this frame's camera; kept for the next fixed step.
+    let Ok((cam, gt)) = cams.single() else {
+        ui.cam_clip = None;
         return;
     };
-    let Ok((cam, gt)) = cams.single() else { return };
     let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
-    let at = cam.world_to_viewport(gt, p).ok().map(|v| v / size * Vec2::new(1280.0, 720.0));
-    ui.marker_on_screen = at.is_some();
-    c.place_marker(at);
+    let clip = cam.clip_from_view() * gt.to_matrix().inverse();
+    ui.cam_clip = Some((clip, size));
+    if let Some(t) = ui.enemy_target.as_mut() {
+        t.place(|p| project_clip((clip, size), p));
+    }
+}
+
+/// A world point in the 1280×720 layout space through a camera's clip
+/// matrix (`0x00D9FA80`'s role); `None` behind the camera.
+fn project_clip((clip, _size): (Mat4, Vec2), p: Vec3) -> Option<Vec2> {
+    let c = clip * p.extend(1.0);
+    if c.w <= 0.05 {
+        return None;
+    }
+    let ndc = c.truncate() / c.w;
+    Some(Vec2::new((ndc.x + 1.0) * 0.5 * 1280.0, (1.0 - ndc.y) * 0.5 * 720.0))
+}
+
+/// The parts with marker flags (`0x00C4E820` copies the active parts in the
+/// manager's order; `0x00CD3050` takes the enabled ones of live owners).
+fn enemy_target_requests(marks: &crate::player::targeting::Marks, parts: &crate::enemy::lockon::LockOnParts) -> Vec<enemy_target::Request> {
+    use crate::player::targeting::PartKey;
+    parts
+        .parts
+        .iter()
+        .filter(|p| p.enabled && p.alive)
+        .filter_map(|p| {
+            let k = Some(PartKey::of(p));
+            let (lock, forced, attack) = (marks.lock == k, marks.forced == k, marks.attack == k);
+            (lock || forced || attack).then(|| enemy_target::Request {
+                owner: p.owner.to_bits(),
+                bone: p.def.bone,
+                world: p.pos,
+                lock,
+                forced,
+                attack,
+                gauge: None,
+            })
+        })
+        .collect()
 }

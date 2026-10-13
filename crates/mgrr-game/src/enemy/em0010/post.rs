@@ -6,11 +6,11 @@
 //!
 //! Not ported: the shield / armoured / kind-6 variants of the units (`+0x4B0`
 //! 0x20150 / 0x20152 / 0x20170, weapon kind 6), the weapon swap by range of
-//! the draw, `+0x19D0` (parameter `0x71`), the thinks `0x00B41BB0` /
-//! `0x00B45AA0` (aim tests `0x120000..`, the camera link), navigation (the
+//! the draw, `+0x19D0` (parameter `0x71`), navigation (the
 //! path's end flag `+0x1718`: the straight line is walked), the route walk
 //! `0xC0005` an area-linked soldier ends in (it stops and waits). The give-up
-//! `0xB000A` is `knockback.rs`'s.
+//! `0xB000A` is `knockback.rs`'s. The walks' thinks `0x00B41BB0` /
+//! `0x00B45AA0` (the ledge jump) are `ledge.rs`'s.
 
 use super::*;
 

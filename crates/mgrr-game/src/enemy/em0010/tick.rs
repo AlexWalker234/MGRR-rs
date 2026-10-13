@@ -56,6 +56,11 @@ impl Soldier {
         if self.alive() && limbless {
             self.think_limbless(input);
         }
+        // The walks' thinks `0x00B41BB0` / `0x00B45AA0` sit in every weapon's
+        // think table (`ledge.rs`).
+        if self.alive() && !limbless && matches!(self.action, action::WALK_POST | action::HUNT) {
+            self.think_walk_ledge();
+        }
         if self.alive() && !limbless && self.weapons[0] == 1 {
             self.think(input, &mut out);
         }
@@ -77,7 +82,7 @@ impl Soldier {
         self.yaw = wrap(self.yaw + root.yaw);
         let delta = Quat::from_rotation_y(self.yaw) * root.translation;
         if self.action != action::CUT {
-            let push = self.push * dt;
+            let push = self.push * dt + self.air_move * dt;
             self.push *= 0.7f32.powf(dt);
             if self.no_ground {
                 // Ground contact off (`vt+0x314`): the animation's height
