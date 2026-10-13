@@ -703,6 +703,19 @@ pub struct RingPose {
     pub frame: f32,
 }
 
+/// Blade Mode's slash blend set over `cur` (`0x00BD3AF0` / `0x00BB9B10`:
+/// the "GroundSlash" / "AirSlash" ring blend node on its own slot): its
+/// units play from the start with `cur` (the sector motion, or the set's
+/// heaviest unit) and their weighted pose is laid over `cur` by the weights'
+/// sum. A new `play` drops it (the slashes' exits `0x00BB8640` / `0x00BB88D0`
+/// stop both slots with fade 0.05). DEVIATION: the root motion stays
+/// `cur`'s (the exe's blend node averages its children's roots).
+#[derive(Clone)]
+pub struct SlashBlend {
+    pub tracks: Vec<Track>,
+    pub weights: Vec<f32>,
+}
+
 /// Plays motions with cross-fades and reports root motion, sounds and
 /// windows per step.
 #[derive(Default)]
@@ -724,6 +737,8 @@ pub struct MotionPlayer {
     pub angle_pose: Option<AnglePose>,
     /// Blade Mode's move ring blends over `cur`, in order.
     pub rings: Vec<RingPose>,
+    /// Blade Mode's slash blend set over `cur`; a new `play` drops it.
+    pub slash: Option<SlashBlend>,
     /// Blend the root motion through cross-fades too (Raiden).
     pub blend_root: bool,
     /// `Skeleton::mirror_map` of the skeleton posed last.
@@ -833,6 +848,7 @@ impl MotionPlayer {
         };
         self.cur = Some(track);
         self.lean = None;
+        self.slash = None;
     }
 
     /// Mirrored for the current track (sides swap in a mirrored blend node).
@@ -1035,6 +1051,35 @@ impl MotionPlayer {
                 if let Some(a) = acc {
                     let stance = out.clone();
                     out.blend_from(&stance, &a, total.min(1.0));
+                }
+            }
+        }
+        if let Some(s) = &self.slash {
+            let total: f32 = s.weights.iter().sum();
+            if total > 1e-5 {
+                let mut acc: Option<Pose> = None;
+                let mut sum = 0.0;
+                for (t, &w) in s.tracks.iter().zip(&s.weights) {
+                    if w <= 1e-5 {
+                        continue;
+                    }
+                    let mut t = t.clone();
+                    t.frame = cur.frame.min(t.last_frame());
+                    let mut p = Pose::default();
+                    Self::sample(&self.mirror_map, &mut scratch, &t, skeleton, &mut p);
+                    sum += w;
+                    acc = Some(match acc {
+                        None => p,
+                        Some(a) => {
+                            let mut b = Pose::default();
+                            b.blend_from(&a, &p, w / sum);
+                            b
+                        }
+                    });
+                }
+                if let Some(a) = acc {
+                    let below = out.clone();
+                    out.blend_from(&below, &a, total.min(1.0));
                 }
             }
         }

@@ -109,8 +109,8 @@ Inside it:
   (`0x00BBC2A0` → `+0x524`); every frame the timer is put back to it while it runs
   (`0x00BBC310`), so the slow lasts as long as Blade Mode. Blade Mode is left, forced
   (`0x00B92BE0` at 100), when the energy is gone (`0x00BDA020` = 0, not in the prologue) or the
-  timer is out. The exit clears the timer and Raiden's kind. Not ported: the camera on a
-  lock-on target (`0x00BBB050`), the marks on nearby `0xF0086` / `0xF0087` / `0xF0089`
+  timer is out. The exit clears the timer and Raiden's kind. Not ported: the `Et0006`
+  effect placement (`0x00BBB050`, below), the marks on nearby `0xF0086` / `0xF0087` / `0xF0089`
   objects (`0x00BBC000`), the aim's −65° limit against `0x2070A`.
 * **ZangekiNormal** (`0x00BB7550` / `0x00BF1190` / `0x00BCFEC0`): the aim only — no slow, no
   drain (`0x00BF24F0` is not called), no forced exit; Blade Mode lasts while LT is held.
@@ -121,9 +121,21 @@ Inside it:
 * `DAT_01BEA094` bit `0x800` (the Strong mode without the slow, `0x00BBC0E0`; Zangeki's exit
   `0x00BD2F70`): only tested, no writer found in the exe's code (Ripper-Mode related), so
   taken as clear.
-* Chance's camera (`0x00BBB050`) frames a target of class `0x01B35260`, which is `Et000d`
-  (the event-QTE target, also read by event `0x24`'s `0x00BFDBD0`): in R-00 it exists only
-  during RAY's event QTEs (child 0x34, not Chance), so this camera is not reached.
+* **`Et0006`** (corrected 2026-10-12; earlier notes called it Chance's camera and took its
+  class `0x01B35260` for `Et000d`, whose class `0x01B352A0` is a sibling, not a subclass):
+  Raiden's Blade Mode effect object (`"zangekiEffect…"`, object `0x40006`, made by
+  `0x00BF1BA0`, held in Raiden's `+0x4BC`). Every frame of Chance (`0x00BF89B0`) and of the
+  event executes (`0x00BD7600`, e.g. the Zangeki jump's `0x00BF9C40`) `0x00BBB050` gives it
+  the camera's frame, an offset 1.35 m up and the cut angle + 90° / aim pitch, and keeps it
+  on for 10 frames; its update (`0x005CA350`) then starts one EST by its mode (0: `0xF0`, or
+  `0xF9` in some phases; 1: `0xF1` — the mode `0x00BBB050` sets unless the normal slow;
+  2: `0xEF`; 3: `0x5F` on the camera manager's object) and follows the placement; ten frames
+  without a refresh stop it. `0x005CA330` scales its effects' size (2 at the Zangeki jump's
+  set-up `0x00BCF000`, 0.65 at its enter `0x00BCDBC0`, 1 at its end `0x00BF9C40` and at
+  Intercept's exit), not a camera time. Not ported: the EST pack is not found (`et0006`
+  has no `.eff`; `core` 240 / 249 are matching twins, 241 six models: untested lead), and
+  the placement maths of `0x005CA350` is not translated. Details: `docs/re/functions.md`
+  (`0x00BB4C70` section).
 * Chance's marks (`0x00BBC000`: objects `0xF0086` / `0xF0087` / `0xF0089` within `+0x574`
   woken by `0x00C5BC40(obj, 1)`) find nothing in R-00: no `ba0086` / `ba0087` / `ba0089`
   is placed in any `sta` room (checked with `mgrr-tool room` over ra00..ra45), so it is
@@ -140,7 +152,7 @@ Inside it:
   Blade Mode target), bone `+0x04` and offset `+0x20` (`0x00C15010`), radius `+0x10`);
   `0x00C58E90` keeps the parts within radius + range that are on screen or within the
   yaw cone, nearest first. The Intercept state (`0x00BFF980`) pitches the aim at the
-  first one (`0x00B8BB40`), keeps its position (`+0x580`) and sets the target's time
+  first one (`0x00B8BB40`), keeps its position (`+0x580`) and sets `Et0006`'s effect
   scale by its distance (`0x005CA330`). The lists' feeding is not ported (the port has
   no lock-on parts yet), so neither is Intercept.
 * Not R-00: **HugeCut / HugeHold** (Ripper Mode).
@@ -301,14 +313,22 @@ Blade Mode slow** (except during chance slows).
   (`0x00BB8110`) asks Idle at 25 at its motion's end; without a slow, `Flag0` bit 0 lets
   the hold in before frame 12.
 * Not ported (not reached in R-00 or not traced): the Zandatsu branch of the slashes
-  (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), the `Et000d` lock target's
-  `0x005CA1A0(2)` / `+0x8D0`, the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
+  (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), `Et0006`'s mode / on flag
+  (`0x005CA1A0`, `+0x8D0`), the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
   `+0x300` input-idle flag, `+0x40BC`, `0x00B8C400` (after a slash: within 5 m of three
   objects, notice 0xB), the plane effect `0x00BD5700` with `+0x520`, `+0x500`.
-* `Zangeki_playSlashMotion` `0x00BD3AF0`: the slash motion from the line's direction in
-  30° sectors and which half of the screen its middle is on → map ids `0xF2..0x107`
-  (`81xx` motions); between sectors the exe blends two motions (`0x00BB9B10`, here the
-  nearest).
+* `Zangeki_playSlashMotion` `0x00BD3AF0` (ported, `blade::slash_motion`): the line's
+  ends are pushed 100× out and clipped to a 1000 circle; the angle is `acos` of the half
+  line against +x (negative running up the screen) + 90°. The blend set `0x00BB9B10`
+  ("GroundSlash" / "AirSlash", ten units on a ring blend node) is set up at that angle.
+  With the clipped middle within 100 of the centre the set plays alone at weight 0.99;
+  else the sector motion (±30° windows, the screen half picks the variant, map ids
+  `0xF2..0x107`; in the air `0xFC..0x107` → `0x126..0x131`) plays at weight
+  distance / 900 (at most 1) and the set at the rest; an angle in no window plays the set
+  alone. The ground flag is the caller's (`0x00BE5C40`: context `+0xE4`, `0x00BBC850`,
+  `0x00BBB570`, `+0x188`); Rust uses the held pose's air test. DEVIATION: the set's root
+  motion is not mixed in (the sector motion's or the heaviest unit's is used); event kind
+  0x13's half speed and `0x00E25500(1/30)` are not ported.
 * Timing: the cut happens at slash frame 5 (`+0x70`), the next cut may start from
   frame 11 (`+0x38`) and 5 frames after a cut that entered a target (`+0x8C`); presses
   in between are kept (`+0x48` / `+0x4C`, `ZangekiCut` `+0x54`).

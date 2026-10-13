@@ -828,11 +828,11 @@ Actions as `docs/re/functions.md` "RAY on the roof" lists them (`0x00559860` dis
 | `0x005912B0` | an object's hit intake (class `0x01B34EB0` / `0x01B35140`) | 671 |  | picks the highest-priority damaging hit of the frame (kind ≠ 0x147); kind 0x143 sends the attacker message 0x6C (step 3); else damage of `+0x1980` (0x140 by default), the game work's +0x2C, step 8 / 9 (random) or 0xB at 0 hit points, vt+0x198 and message 0x6D to the attacker | documented |
 | `0x005AD690` | entity getter `+0x12E4` | 36 |  | of the resolved object | documented |
 | `0x005AD6C0` | entity getter `+0x12E8` | 36 |  | of the resolved object | documented |
-| `0x005CA1A0` | event object: set mode | 67 |  | unless 2 or unchanged: effects stopped, `+0x8D8` = mode, action 1 | documented |
-| `0x005CA1F0` | event object: set vec4 `+0x8E0` | 42 |  |  | documented |
-| `0x005CA220` | event object: set vec4 `+0x8F0` | 42 |  |  | documented |
-| `0x005CA2A0` | event object: set frame | 107 |  | matrix `+0x870` and two vec4 `+0x8B0` / `+0x8C0` | documented |
-| `0x005CA330` | event object: set three timers | 32 |  | `+0x95C` = `+0x960` = `+0x964` = value, flag `+0x968` bit 0x10 | documented |
+| `0x005CA1A0` | `Et0006` (Raiden's Blade Mode effect object): set mode | 67 |  | unless 2 or unchanged: effects stopped, `+0x8D8` = mode, action 1 | documented |
+| `0x005CA1F0` | `Et0006`: set vec4 `+0x8E0` | 42 |  |  | documented |
+| `0x005CA220` | `Et0006`: set vec4 `+0x8F0` | 42 |  |  | documented |
+| `0x005CA2A0` | `Et0006`: set frame | 107 |  | matrix `+0x870` and two vec4 `+0x8B0` / `+0x8C0` | documented |
+| `0x005CA330` | `Et0006`: its effects' size scale | 32 |  | `+0x95C` = `+0x960` = `+0x964` = value, flag `+0x968` bit 0x10: the effect controller `+0x900`'s scale, multiplied into each object's size by `0x00EFB5E0` / `0x00EFBD40` (see `functions.md` `0x00BB4C70` section) | documented |
 | `0x005CBB20` | event object: action by name | 964 |  | stores a 4-character code (`+0x898..+0x89B`) and requests the action whose name matches (a table of names → actions 4, 9, 5, 6, 0x10, 0x12, 0x13, 0x14, …) | documented |
 
 ### Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
