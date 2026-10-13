@@ -227,7 +227,10 @@ fn collect_flags(mut radio: ResMut<Radio>, mut flags: ResMut<PhaseFlags>, mut br
         let sub = match battle.stage {
             // The cutscene after the arm cut (`btl_ray_ev`: "Horosho!").
             Stage::ToRoof => Some("btl_ray_ev"),
-            Stage::Roof => Some("btl_ray02_1"),
+            // Reached through the trigger list when the city ran
+            // (`btl_ray02_1_start` → `btl_ray02_0` → `btl_ray02_1`); only a
+            // jump (`--boss-start`, `--no-movies`) asks for it.
+            Stage::Roof if !radio.triggers.as_ref().is_some_and(|t| t.subphase().starts_with("btl_ray02")) => Some("btl_ray02_1"),
             _ => None,
         };
         radio.boss_stage = battle.stage;

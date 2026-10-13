@@ -391,6 +391,21 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
   no input handling beyond the title window.
 
+## Not found / open (2026-10-12, UI helper)
+
+* Panel transparency (combat manual, combat log, battle results): cause was 3-/9-grid
+  nodes with ext 501 drawn through `uicustomobjshader` (scanline grid alpha 0.74 / 0.09).
+  `0x00CFB8E0` builds 3-grids with draw mode 0 only, so `draw.rs` ignores the strip for grids.
+  Dev: `MGRR_CHAIN_TEST=hits,parts,kills` forces the combat log. The big HITS counter did
+  not show in the capture (not investigated).
+* ALERT counter and radar, located but not ported: `cRadarMap` parts (vftable `0x016B8230`,
+  setup `0x00D3E590`: icon layouts `hud0038`..`hud003C` ids via `0x00D29960`; its update
+  `0x00D43400` uses `.%02d` / `%02d` / `.99` / `99` = the ALERT 99.99 counter), `cRadarMapBase`
+  `0x00D0BC00`, icons `cRadarMap{Dest,Free,EnemyL,EnemyM,EnemyS}Icon*`, `cAttentionDisp`
+  (`0x00CD5A40`, parts `0x00CEFB50`, base `0x00D0F040`), `cHeadMarkAlert` `0x00CE3760`.
+  Radar map layout is probably `hud0016` (ext 500 160x160 model texture). Alert source:
+  `enemy/alert.rs` (`0x00C49270`).
+
 ## Combat results (`hud0040`)
 
 The battle record and its scoring are in `crates/mgrr-game/src/results.rs` (exe map in

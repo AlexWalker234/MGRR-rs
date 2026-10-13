@@ -325,6 +325,23 @@ functions) found the armour mechanic Alex reported:
 | `90C7` (teleported to (98.04, 10.2, −25.3)) | landing | — |
 | `90C8` → `0x36` armless | — | — |
 
+**The `90C6` slow** is a script's time-group scale, not the player's slow: the player's
+slow (`Pl0000_startSlow`, `Pl0000_updateSlow` `0x00BC27A0`) is what starts the slow screen,
+the blue tone and the slow sounds, and none of those run here (`Slow::start_scripted`).
+Before 2026-10-12 the final slice drew Blade Mode's blue tone and starburst (owner: remove).
+
+**Open: Raiden vanishes while he slashes (owner: "he doesn't actually slice").** Measured
+2026-10-12 (headless, `--boss-start qte` + `pa15_ray_qte.input`): when a press window
+opens, the `RUNSLASH` weight goes to 1 and Raiden's hips drop from 45-60 m (9067's height)
+to the ground (11 m) while the event camera stays up on the arm, so he leaves the frame
+and the arm is seen intact. Cause in the rewrite: `Pl0010_9069` (flags 0, 195 records)
+has no root record (`0xFFFF`) and no translation tracks for bone 0 (only rotations),
+while `Pl0010_9067` (flags 2, 310 records) carries the run and the height; our blend
+(`motion::Pose` side sample, `blend_from`) fills 9069's missing channels from the bind
+pose. The exe's rule for channels a blend child lacks was not traced, so nothing was
+changed (never ship a guess): trace the node evaluator behind `0x00E2E8D0` /
+`0x00E2EAF0` (what a child without a channel contributes) and its sampler.
+
 **After the cut.**
 
 * The meshes `right_arm`, `kata_R`, `sword_R` and `wp_ar` are hidden. The stump cap
@@ -705,9 +722,17 @@ Captures (`progress/2026-10-05_14_ray.*`) use the input scripts
 * **Not implemented.**
   * The severed arm object `em0201`.
   * Raiden's face motions (`Pl0106`).
-* **Flow.** The flow is a director in `boss_tick`, not the phase's trigger scripts.
-  Cutscenes (`btl_ray_ev`, the roof intro, the ending) are stubbed as a fade with the
-  event camera.
+* **Flow.** The fight's beats are a director in `boss_tick`. Between the phases the
+  phase's own trigger list runs (`pa15.trg`, *exe data*): the arm cut → `btl_ray_ev`
+  (#30: codec `pa15_018`, event `0xCF01`, result record end) → `btl_ray01_end` (#35,
+  after the result screen) → `city_start` → `city` → `city_2` → `city_end` →
+  `waterway_start` (event `0x2000`) → `waterway` → `waterway_end` → `btl_ray02_1_start`
+  (#500..#503: event `0x100`, `ForceBattleFlag`, corps 5). That city / waterway run is the
+  segue between the two bodies: Raiden plays on from where the event leaves him
+  (`Stage::Walk`), the director only waits for a `btl_ray02*` sub-phase and then sets
+  the roof up (`to_roof`). Before 2026-10-12 the director jumped to the roof straight
+  after `0xCF01`. `--boss-start roof..` and `--no-movies` still jump. Cutscenes of the
+  fight itself (the ending) are stubbed as a fade with the event camera.
 * **Event cameras.** The exe's event cameras were not traced. Ours frames Raiden's
   hips against RAY's chest with per-beat distances.
 * **The end.** As the exe (`90a4` / `Em020b`'s `90ac`, "The end"); the halves are

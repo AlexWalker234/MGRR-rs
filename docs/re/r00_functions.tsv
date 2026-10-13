@@ -4358,7 +4358,7 @@
 0x00B356F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B358D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B359E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B35B80	partial	Enemy cutting: cut permission
+0x00B35B80	documented	raiden
 0x00B36020	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36870	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36970	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4411,10 +4411,10 @@
 0x00B3B440	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B490	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B4E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B5C0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B5C0	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B6F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B8F0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3BAF0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3BAF0	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3BB60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3BC30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3BD20	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4453,7 +4453,7 @@
 0x00B3ED70	partial	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3EE20	translated	Enemy cutting: Em0010 cut reactions
 0x00B3F0B0	translated	Enemy cutting: Em0010 cut reactions
-0x00B3F320	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B3F320	translated	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3F750	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3F940	partial	items (enemy drops)
 0x00B3F9E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -7060,40 +7060,40 @@
 0x00D9C6C0	partial	items (enemy drops)
 0x00D9FA80	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
 0x00D9FAB0	documented	Geometry helpers for the area shapes (0x00D909F0..0x00D9FAB0)
-0x00DA01F0	documented	Engine: Camera states
-0x00DA0640	documented	Engine: Camera states
-0x00DA0730	documented	Engine: Camera states
-0x00DA0880	documented	Engine: Camera states
+0x00DA01F0	translated	Engine: Camera states
+0x00DA0640	translated	Engine: Camera states
+0x00DA0730	translated	Engine: Camera states
+0x00DA0880	replaced	Engine: Camera states
 0x00DA0D70	translated	
-0x00DA0F40	documented	Engine: Camera states
-0x00DA0F50	documented	Engine: Camera states
-0x00DA0F90	documented	Engine: Camera states
-0x00DA10C0	documented	Engine: Camera states
-0x00DA3940	documented	Engine: Camera states
-0x00DA3980	documented	Engine: Camera states
-0x00DA3990	documented	Engine: Camera states
-0x00DA39A0	documented	Engine: Camera states
-0x00DA45A0	documented	Engine: Camera states
-0x00DA46A0	documented	Engine: Camera states
-0x00DA47A0	documented	Engine: Camera states
-0x00DA4C00	documented	Engine: Camera states
-0x00DA4E50	documented	Engine: Camera states
+0x00DA0F40	translated	Engine: Camera states
+0x00DA0F50	translated	Engine: Camera states
+0x00DA0F90	translated	Engine: Camera states
+0x00DA10C0	replaced	Engine: Camera states
+0x00DA3940	translated	Engine: Camera states
+0x00DA3980	replaced	Engine: Camera states
+0x00DA3990	replaced	Engine: Camera states
+0x00DA39A0	replaced	Engine: Camera states
+0x00DA45A0	translated	Engine: Camera states
+0x00DA46A0	translated	Engine: Camera states
+0x00DA47A0	translated	Engine: Camera states
+0x00DA4C00	translated	Engine: Camera states
+0x00DA4E50	translated	Engine: Camera states
 0x00DA4F60	documented	Engine: Event work
 0x00DA4FE0	documented	Engine: Event work
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
 0x00DA5BD0	translated	camera: any slot active
 0x00DA5CD0	translated	camera: slots apply distance
 0x00DA6920	documented	Raiden camera (docs/re/camera_raiden.md)
-0x00DA6EF0	documented	Engine: Camera states
+0x00DA6EF0	translated	Engine: Camera states
 0x00DA7500	translated	
 0x00DA7570	translated	
-0x00DA8390	documented	Engine: Camera states
-0x00DA8480	documented	Engine: Camera states
+0x00DA8390	translated	Engine: Camera states
+0x00DA8480	translated	Engine: Camera states
 0x00DA8810	partial	
-0x00DA8900	documented	Engine: Camera states
-0x00DA8E40	documented	Engine: Camera states
-0x00DA8EA0	documented	Engine: Camera states
-0x00DA9230	documented	Engine: Camera states
+0x00DA8900	translated	Engine: Camera states
+0x00DA8E40	replaced	Engine: Camera states
+0x00DA8EA0	partial	Engine: Camera states
+0x00DA9230	translated	Engine: Camera states
 0x00DA9610	documented	Engine: Raiden-side helpers
 0x00DA9630	translated	camera: slot flags2 request
 0x00DA9660	partial	camera: slot point request (angle gate not used)
@@ -7101,29 +7101,29 @@
 0x00DA9790	translated	camera: slot distance request
 0x00DA97C0	documented	Engine: Raiden-side helpers
 0x00DA97E0	documented	Engine: Raiden-side helpers
-0x00DA9820	documented	Engine: Camera states
-0x00DB1DB0	documented	Engine: Camera states
+0x00DA9820	partial	Engine: Camera states
+0x00DB1DB0	replaced	Engine: Camera states
 0x00DB34C0	documented	Raiden camera (docs/re/camera_raiden.md)
 0x00DB3E80	partial	
-0x00DB5480	documented	Engine: Camera states
+0x00DB5480	replaced	Engine: Camera states
 0x00DB57D0	translated	Raiden camera (docs/re/camera_raiden.md)
-0x00DB5C70	documented	Engine: Camera states
-0x00DB5FE0	documented	Engine: Camera states
-0x00DB61D0	documented	Engine: Camera states
-0x00DB6410	documented	Engine: Camera states
-0x00DB8150	documented	Engine: Camera states
-0x00DB84E0	documented	Engine: Camera states
-0x00DB8520	documented	Engine: Camera states
-0x00DB85A0	documented	Engine: Camera states
+0x00DB5C70	translated	Engine: Camera states
+0x00DB5FE0	translated	Engine: Camera states
+0x00DB61D0	translated	Engine: Camera states
+0x00DB6410	translated	Engine: Camera states
+0x00DB8150	replaced	Engine: Camera states
+0x00DB84E0	replaced	Engine: Camera states
+0x00DB8520	replaced	Engine: Camera states
+0x00DB85A0	translated	Engine: Camera states
 0x00DB8650	documented	Engine: Camera states
-0x00DB8F60	documented	Engine: Camera states
+0x00DB8F60	translated	Engine: Camera states
 0x00DB9090	translated	
 0x00DBE570	translated	camera: slots apply angles
 0x00DBFE60	translated	Raiden camera (camera_steer.rs)
-0x00DC0F20	documented	Engine: Camera states
+0x00DC0F20	replaced	Engine: Camera states
 0x00DC0F70	documented	Engine: Camera states
-0x00DC0FF0	documented	Engine: Camera states
-0x00DC1270	documented	Engine: Camera states
+0x00DC0FF0	partial	Engine: Camera states
+0x00DC1270	translated	Engine: Camera states
 0x00DC1300	partial	Engine: Camera states
 0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
@@ -7131,8 +7131,8 @@
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
 0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
 0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
-0x00DD1C90	documented	Engine: Camera states
-0x00DD2250	documented	Engine: Camera states
+0x00DD1C90	translated	Engine: Camera states
+0x00DD2250	translated	Engine: Camera states
 0x00DD2930	replaced	Engine: Other functions in these ranges
 0x00DD2960	replaced	Engine: Other functions in these ranges
 0x00DD2970	replaced	port renderer / engine (wgpu, Bevy)
@@ -7341,28 +7341,28 @@
 0x00DE4850	documented	Engine: Loaders and resources
 0x00DE48A0	documented	Engine: Loaders and resources
 0x00DE4C10	documented	Engine: Loaders and resources
-0x00DE4DC0	documented	Engine: Camera states
-0x00DE4EC0	documented	Engine: Camera states
-0x00DE5170	documented	Engine: Camera states
-0x00DE5180	documented	Engine: Camera states
-0x00DE5380	documented	Engine: Camera states
-0x00DE54E0	documented	Engine: Camera states
-0x00DE5560	documented	Engine: Camera states
-0x00DE5650	documented	Engine: Camera states
-0x00DE5710	documented	Engine: Camera states
-0x00DE57B0	documented	Engine: Camera states
-0x00DE58E0	documented	Engine: Camera states
-0x00DE59F0	documented	Engine: Camera states
-0x00DE5AA0	documented	Engine: Camera states
-0x00DE5B30	documented	Engine: Camera states
-0x00DE5B60	documented	Engine: Camera states
-0x00DE5D10	documented	Engine: Camera states
-0x00DE5F20	documented	Engine: Camera states
-0x00DE5FC0	documented	Engine: Camera states
-0x00DE6060	documented	Engine: Camera states
-0x00DE6410	documented	Engine: Camera states
-0x00DE6460	documented	Engine: Camera states
-0x00DE6B20	documented	Engine: Camera states
+0x00DE4DC0	partial	Engine: Camera states
+0x00DE4EC0	translated	Engine: Camera states
+0x00DE5170	translated	Engine: Camera states
+0x00DE5180	translated	Engine: Camera states
+0x00DE5380	translated	Engine: Camera states
+0x00DE54E0	translated	Engine: Camera states
+0x00DE5560	translated	Engine: Camera states
+0x00DE5650	translated	Engine: Camera states
+0x00DE5710	translated	Engine: Camera states
+0x00DE57B0	translated	Engine: Camera states
+0x00DE58E0	translated	Engine: Camera states
+0x00DE59F0	translated	Engine: Camera states
+0x00DE5AA0	translated	Engine: Camera states
+0x00DE5B30	translated	Engine: Camera states
+0x00DE5B60	partial	Engine: Camera states
+0x00DE5D10	translated	Engine: Camera states
+0x00DE5F20	translated	Engine: Camera states
+0x00DE5FC0	translated	Engine: Camera states
+0x00DE6060	translated	Engine: Camera states
+0x00DE6410	translated	Engine: Camera states
+0x00DE6460	partial	Engine: Camera states
+0x00DE6B20	partial	Engine: Camera states
 0x00DE7C30	replaced	Engine: Loaders and resources
 0x00DE7E50	replaced	Engine: Loaders and resources
 0x00DE8100	replaced	Engine: Loaders and resources
