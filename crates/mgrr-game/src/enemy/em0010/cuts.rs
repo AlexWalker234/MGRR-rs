@@ -60,6 +60,9 @@ impl Soldier {
         }
         let previous = self.cut_kind;
         self.cut_kind = kind;
+        if kind != 0xE {
+            self.set_limb_mode(kind);
+        }
         let a = match kind {
             // The same leg kind again: no new reaction.
             4 | 5 | 8 | 9 if previous == kind => return,
@@ -67,8 +70,15 @@ impl Soldier {
             6 => action::ARM_CUT,
             7 => action::ARM_CUT_MIRRORED,
             0xE => {
-                // Legless already: `SetWait` (else `0x60007`, not ported).
-                self.set_wait();
+                // `0x00B4C530`: the same kind again, or legless already (and
+                // not by kind 8 / 9) → `0x60007`; else the legless mode
+                // starts (`+0x1744` = 1) with `SetWait`.
+                if previous == kind || (self.limb.mode == 1 && !self.limb.leg89) {
+                    self.request(action::LEGLESS_HIT);
+                } else {
+                    self.limb.mode = 1;
+                    self.set_wait();
+                }
                 return;
             }
             0xF => action::LEGLESS_CUT,

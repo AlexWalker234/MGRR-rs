@@ -258,6 +258,26 @@ Raiden's blows gives the soldier the record's hit stop (`+0x10` frames at rate 0
 soldier at 0 hit points gets the death spark and a vanish 240..360 frames later
 (`0x00B345B0` / `0x00B346D0`); its reactions hold their last step until then.
 
+**Limbless soldiers (2026-10-12, ported: `em0010/limbless.rs`).** `Em0010_setWait` goes to
+the legless actions when `+0x1744` is 1 (cut kinds 4 / 5 / 8 / 9 / 0xF, `0x00B4C530`; kind 0xE
+a second time is the light hit `0x60007`) and to the armless ones when it is 2 (kinds 6 / 7);
+`0x00B5F130` then runs only `0x00B51FC0` / `0x00B52090` as thinks. Legless: wait `0x60000`
+(`0x366`; 60-frame hold), crawl `0x60001` (`0x367`, beyond 2 m once the hold is over), blade
+`0x60002` (`0x368`, within 3 m / 45 deg, cooldown 30), aim `0x60003` (`0x36A`) → rifle wait
+`0x60004` (`0x36B`) → fire `0x60006` (50 frames, 15 rounds 6 frames apart, arm layer `0x36C`;
+within 10 m / 30 deg, 45 deg for kinds 8 / 9) or step back `0x60005` (`0x36D`) beyond 11 m /
+31 deg; lying turns `0x60009` / `0x6000A` (`0x374` / `0x375`) beyond +-30 deg (50 deg for
+kinds 8 / 9), ended within 10 deg; light hit `0x60007` (`0x36F` / `0x370`), death `0x60008`
+(`0x372`, effect `0xE4`). Leg kinds 8 / 9 use the `0x49x` units. Armless: wait `0x50000`
+(`0x37B`), crawl `0x50001` (`0x37D`), blade `0x50002` (`0x37F`), aim `0x50003` (`0x381`), rifle
+wait / fire `0x50004` / `0x50006` ("HAIZURI ASS" blends over `0x386` / `0x382` / `0x385`), step
+back `0x50005` (900), unarmed strike `0x50007` (`0x389`, within 2 m when no weapon is usable;
+the cut kind 7 side mirrors the units and, as `+0x1748` bit 1, disables the weapon). Not
+ported: the give-up test `0x00B34F30` (→ `0xB000A`), the armoured variants, the legless
+knock-backs `0x6000B..0x60012`. *Inferred*: a looping unit ends after one round; the mirror
+bit is the left arm. Note: the exe's lying turns have no re-request, a soldier cut facing away
+(more than 90 deg off) stays in `0x60009` after the animation (as in the exe's thinks).
+
 The Gekko's blows (`0x00B6BE30`, `Gekko::on_hit`): hit stop and invincibility as the
 soldier's, the flinch layer `0x9A` / `0x9B`, the leg counter (parameter `0x15`, by damage)
 → leg flinch `0x60000`, the stun meter by damage (parameter `0x25` within `0x26` frames)

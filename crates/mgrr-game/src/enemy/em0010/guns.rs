@@ -215,13 +215,18 @@ impl Soldier {
     /// (`0x00AA4080(unit, 2, 0, 1, 0x8000010, ..)`). *Inferred*: the
     /// layer ends with its motion (`tick`; the flag 0x10 was not decoded).
     pub(super) fn shot_layer(&mut self, id: u32) {
+        self.shot_layer_mirrored(id, false);
+    }
+
+    /// `shot_layer` with the play flag `0x40` (the armless shots).
+    pub(super) fn shot_layer_mirrored(&mut self, id: u32, mirrored: bool) {
         let Some(u) = self.lib.map.get(id).cloned() else {
             warn!("Em0010 animation map id {id:#x} missing");
             return;
         };
         let Some(m) = self.lib.motion(&u.motion) else { return };
         let seq = self.lib.seq(&u.motion);
-        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: false, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror };
+        let track = Track { name: u.motion.clone(), motion: m, seq, frame: u.start_frame.unwrap_or(0.0), looping: false, loops: 0, root_scale: Vec3::ONE, mirror: u.mirror != mirrored };
         self.motion.fade_aux(2, 0.0);
         self.motion.play_aux(2, track, 0.0);
     }

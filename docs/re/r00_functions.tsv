@@ -4194,17 +4194,17 @@
 0x00B2BB80	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BB90	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
 0x00B2BCA0	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
-0x00B2BCF0	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2BDE0	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2BF00	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2BFA0	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C070	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C180	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C280	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C370	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C460	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C4F0	documented	Em0010: legless / mode-2 / partnered actions
-0x00B2C550	documented	Em0010: legless / mode-2 / partnered actions
+0x00B2BCF0	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2BDE0	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2BF00	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2BFA0	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C070	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C180	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C280	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C370	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C460	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C4F0	translated	Em0010: legless / mode-2 / partnered actions
+0x00B2C550	translated	Em0010: legless / mode-2 / partnered actions
 0x00B2C600	documented	Em0010: legless / mode-2 / partnered actions
 0x00B2C6B0	documented	Em0010: legless / mode-2 / partnered actions
 0x00B2C720	documented	Em0010: legless / mode-2 / partnered actions
@@ -4306,8 +4306,8 @@
 0x00B322B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B323F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32420	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B32520	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B32620	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B32520	translated	Em0010: legless / mode-2 / partnered actions
+0x00B32620	translated	Em0010: legless / mode-2 / partnered actions
 0x00B32700	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B327D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32950	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4378,7 +4378,7 @@
 0x00B38500	partial	
 0x00B388B0	documented	Small functions: Em0010
 0x00B388C0	documented	Small functions: Em0010
-0x00B388D0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B388D0	translated	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B389A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B38A80	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B38B30	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4543,13 +4543,13 @@
 0x00B48F90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B490E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B491F0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49270	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49420	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49500	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49690	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49740	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49850	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B49890	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49270	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49420	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49500	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49690	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49740	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49850	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B49890	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49AA0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49D70	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B49F30	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
@@ -4557,12 +4557,12 @@
 0x00B4A160	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A1B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4A2E0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A4B0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A6A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A7A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4A920	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4AA00	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
-0x00B4AC10	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A4B0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A6A0	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A7A0	partial	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4A920	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AA00	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
+0x00B4AC10	translated	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4AE90	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4AF80	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
 0x00B4B0A0	documented	Em0010 (soldiers): legless / armless modes, partner, shield (0x00B491F0..0x00B4C8D0)
@@ -4604,8 +4604,8 @@
 0x00B51680	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51870	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B51D50	translated	rifle walk think (side / back walks): burst, run, side-walk timer +0x1970, room end; blade switch 0x2000A / weapon switch are not R-00 (no soldier carries two weapons)
-0x00B51FC0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B52090	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B51FC0	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B52090	partial	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52180	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B52220	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B522F0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
