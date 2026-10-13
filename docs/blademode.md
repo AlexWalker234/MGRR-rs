@@ -60,9 +60,15 @@ Inside it:
   (`0x00BBBC20`: from beyond 750, back within 50 of the centre for three samples within
   5 samples; the line runs from there to the start's opposite).
 * **Hold** (`ZangekiHold` 0x36, `0x00BE2560` / `0x00BB5FA0`): the cut stick beyond 200
-  (`0x00BD6DD0`); the held angle `+0x3F8` (degrees 0..360) eases toward
-  `|180 − atan2(x, y − 1)|` at the rate `r²` (`r` = the stick amount's square, 0.4 when
-  0); the pose (`0x00BD6860`) is `8032` (`0x527`) at frame = angle over the stance up to
+  (`0x00BD6DD0`); the amount `+0x78` eases toward its target (`0x00BB5FA0`: target
+  clamp((m + 1)/2, 0.5, 1), 0 under 0.1; rate target², 0.4 when 0; step rate²). Outside an
+  event QTE (`+0xF0` = 0, pass of 2026-10-12) the pose takes the angle
+  `|180 − atan2(x, y − 1)|` of the **previous** frame's stick (`+0x60` / `+0x68`), and the
+  held angle `+0x3F8` (degrees 0..360) is not eased: with fewer than two stroke cuts
+  (`+0x3F4`) it jumps to the pose's angle when they differ by more than battle parameter
+  `0x101` f0 (`+0x40B4`, 2°); an amount above 0.1 clears the stroke / cut counters
+  (`+0x564` / `+0x570`). Only the event-QTE branch eases `+0x3F8` by rate² (taken for
+  event `0x24`, *inferred*); the pose (`0x00BD6860`) is `8032` (`0x527`) at frame = angle over the stance up to
   half the stick, then blended toward `8030` (`0xEF`, also frame = angle) by
   `2·amount − 1`. Each cut sets `+0x3F8` to its line's angle − 90°.
 * **Rate of cuts**: a slash's next action waits for frame 11 (`+0x38`) and, when the cut
@@ -235,8 +241,14 @@ Blade Mode's use of it:
    `Zangeki_startBladeModeSlow` `0x00BBC0E0`: 180 frames, ease 0.1, rates
    `0xFB` (player) / `0xFC` (world) of the mode's column: normal 0.8 / 0.4, strong and
    chance 0.8 / 0.04.
-3. **Every cut** re-arms the 180-frame slow (ease 0.3, `0x00BE6000`), so holding Blade
-   Mode and cutting keeps the world at 0.4.
+3. **Cuts do not re-arm it** (corrected 2026-10-12): the slashes' execute (`0x00BE6000`
+   / `0x00BE5640` / `0x00BE18E0`) re-arm a slow only at slash frame 60, once, after the
+   slash hit something (`SlashFirstHitSlot` → `+0x3E0`), when a slow runs with a world
+   target below 0.1 (strong / chance): `0x00BBC0E0` for 5 × its time left, ease 0.3. The
+   other re-arms (180 frames once `0x00BBBEF0`'s Zandatsu slow `+0x5CC` ran out) follow the
+   Zandatsu branch (kinds 2 / 0xE / 8 with `DAT_01BEA090 & 0x80000800` clear: never in the
+   prologue). `ZangekiChance` holds the timer anyway (`0x00BBC310`). Ready's exit
+   (`0x00BD2460`) starts the 180-frame slow (ease 0.1) when it is left before frame 12.
 
 Here `TimeScale { world, player }` carries the rates: Raiden's motion steps at the
 player rate, the piece world at the world rate. Effects, enemies and the rest of the
@@ -251,8 +263,22 @@ world do not slow yet.
   `Pl0000_energyEmpty` `0x00BDA140`.
 * Drain (`Zangeki_drainEnergy` `0x00BF24F0`, called from the Zangeki states' execute):
   `0xDC` per frame — 3.85 on Normal (2.8875 / 4.235 / 5.775 / 6.93 on the other
-  difficulties, `Pl0000_battleParamFloat` `0x00B7EDD0`) × the equipment factor
-  `0x00BC4C20` (1 without upgrades). Not in the prologue, not in Ripper Mode.
+  difficulties, `Pl0000_battleParamFloat` `0x00B7EDD0`) × the drain factor
+  `0x00BC4C20` (`Pl0000` slot 236): the weapon upgrade's column f3 (record `0x10E` + upgrade
+  for the HF blade: 1 / 0.9 / 0.8 / 0.7 / 0.5 / 0.3), × `0x18D` (`+0x3410`, 0.24 on Normal,
+  0.14 / 0.34 / 0.44 / 0.54) **while cell 0 is not full**, × the costume record (`0x179`..)
+  and the mode record (`0x188`..), all read by `0x00B7EF20` (5-float records, columns ×
+  `0x00B7EE70`). So the extra cells drain at 3.85 a frame and the last bar at 0.924.
+  Not in the prologue, not in Ripper Mode. `0x00BC3000` also restarts the regen delay
+  `+0x383C` = `0xE0` and sets `+0x3838` = 600; the regen (`0x00BE8330`, every second
+  `0xE1` while cell 0 is not full) adds 0 with the retail data. Port: `player::energy`.
+* Energy from hits: Raiden's hit callback `0x00BDA310` → `0x00BDA230(5)` when the result
+  word has bit 0 and none of `0xC0202`, the record's `+0x8C` has no `0x10100000`, Raiden
+  allows it (`0x00B7CDB0`: not in Blade Mode, no slow, not Ripper Mode) and the victim's
+  `vtable +0x23C` returns 1 (`Em0010`: `0x004ED8F0`; other classes not traced); ×
+  `0x00B8DCC0` / `0x00B8DD50` (1 without upgrades), then `0x00BDA1B0`: × `0xDB` (2.8 on
+  Normal) × `0x18E` (2.2) while cell 0 is not full, not in Blade Mode → 30.8 a blow on the
+  main bar, 14 into the cells.
 * Empty → the slow ends and Blade Mode stays real-time.
 * The **prologue** has its own single gauge (`+0x3830` / `+0x3834` = 500) that
   Blade Mode doesn't drain, and its HUD (`cEnergyGaugeWhiteRaiden`, `docs/ui.md`) has no
@@ -269,8 +295,30 @@ Blade Mode slow** (except during chance slows).
   horizontal (Yoko) 90, −67.5, 67.5, −90, 81, −112.5, 78.75, −85.5, 119.25, −101.25,
   51.75, −108, 103.5, −96.75°; vertical (Tate) 158, 5.4, −153.4, −9, 154.55, −13.5,
   −141.9, 14.2, 153.4, −4.5, −153.4, 1°.
-* `Zangeki_angleToScreenLine` `0x00B92AF0`: the cut's screen line = (±1000, 0) rotated
-  by angle + 90°, the direction alternating per cut (`+0x310` bit 0).
+* The indices (`+0x308` Yoko, `+0x310` Tate) start over unless the cut follows the same
+  kind directly (`+0x30C` / `+0x314` = 1 from the slash's exit `0x00BB88D0` / `0x00BB8640`,
+  counted down by `0x00BD2570` the next frame) or past 100.
+* `Zangeki_angleToScreenLine` `0x00B92AF0` (Yoko): the line (±1000, 0) rotated by angle +
+  90°, its direction from bit 0 of the **Tate** index `+0x310` (an exe quirk: Yoko cuts in
+  a row keep one direction). Tate's `0x00B92A30`: (0, 1000) → (0, −1000) rotated by the
+  angle, always. The stance's button cut `0x00BBAD20`: (0, −1000) → (0, 1000) rotated by
+  `+0x3F8`.
+* Chains *(exe, 2026-10-12)*: Yoko / Tate keep presses (`+0x4C` / `+0x48`) until the gate
+  (frame 11 and the hit wait) opens, then ask Yoko and Tate at 80 (Tate, asked last, wins)
+  and a free cut at 50; their motion's end asks Idle at 25 (slot 5 `0x00BB8850` /
+  `0x00BB85C0`). `ZangekiCut` decides once inside its window (frames 5..30, or all along
+  after a stroke `+0x568`): stroke, flick, strong, light; at the gate stroke / flick at 60,
+  buttons at 80, else this frame's free cut / presses at 50; the hold from frame 35 (or
+  `Flag0` bit 0 with fewer than two strokes) with the stick off centre at all; its end
+  asks Idle at **100** (`0x00BB2B40`). Yoko's `EntryCutTarget` code clears its frame-45 flag
+  instead of its gate, so Yoko has no 5-frame hit wait (kept). Ready's slot 5
+  (`0x00BB8110`) asks Idle at 25 at its motion's end; without a slow, `Flag0` bit 0 lets
+  the hold in before frame 12.
+* Not ported (not reached in R-00 or not traced): the Zandatsu branch of the slashes
+  (`+0x3E4` / `+0x3E8`, `0x0085C270`, `0x00BBBEF0`), the `Et000d` lock target's
+  `0x005CA1A0(2)` / `+0x8D0`, the per-hit call `vtable +0x214` (`+0x408C..+0x4098`), the
+  `+0x300` input-idle flag, `+0x40BC`, `0x00B8C400` (after a slash: within 5 m of three
+  objects, notice 0xB), the plane effect `0x00BD5700` with `+0x520`, `+0x500`.
 * `Zangeki_playSlashMotion` `0x00BD3AF0`: the slash motion from the line's direction in
   30° sectors and which half of the screen its middle is on → map ids `0xF2..0x107`
   (`81xx` motions); between sectors the exe blends two motions (`0x00BB9B10`, here the

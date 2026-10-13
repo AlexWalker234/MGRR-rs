@@ -142,8 +142,13 @@ angle 15°–65°; the unnamed defaults 3.5–4.5 m, 10°, 20°–60°): without
 view turns until the Raiden → enemy line is inside the `LockOnDirY` window, tilts to
 `LockOnAngXBase` and pulls back between `LockOnDistMin..Max` with the distance
 *(the state's update was not traced: rates and the distance curve are inferred)*.
-**Marker**: `hud0523` (`cLockOnMarkerDisp`, init `0x00D252E0`) on the enemy's middle,
-state 5 (reset) + 2 (blink-in, three closing triangles), held, state 1 (fade) on release.
+**Reticle** (`ui/enemy_target.rs`, `docs/ui.md` "Enemy target reticle"): `cEnemyTarget`, layout
+`hud0021` (`hud_white0021` in the prologue), on the lock part's point; Raiden's upkeep
+`0x00B85D20` flags the lock (`+0x50`), forced (`+0x54`) and attack (`+0x58`) target parts and
+`cGameUIManager` (`0x00CF68C0` → `0x00CD3050` → `0x00D3BDB0`) shows reticle states 2 / 3 / 1.
+**`hud0523` is not the lock-on marker**: `cLockOnMarkerDisp` (init `0x00D252E0`, part update
+`0x00CEF720`) sits at Raiden's bone 1 (`cGameUIManager` slot `+0x64`) and is requested only by
+`0x00CD53E0`, whose callers are no R-00 class: it is an "enemy locking onto Raiden" warning.
 
 ## Battle HUD
 
@@ -345,7 +350,7 @@ plays in the Custom Body (`--costume 0 --blade-rules cells --hud-style black`).
 | Zandatsu prompt | `cQTEButton` requested by game code | B (`0x2`) while a spine is within 10 m (`0x00BE6620`: hint kind 2), pad glyphs also for the keyboard | the hint switch `0x00BC8C50` ? `cQTEButton` path not followed |
 | Zandatsu camera | the Zangeki / Datsu camera states | eased close-up of Raiden's left side, 40° | not traced |
 | Lock-on | `Camera::StateLockOn` update | `CameraFactorEnemy` window / elevation / distance eased at 0.08 a frame; `LockOnHeightBase`, predictive rate and the look-up / look-down limits unused | update not traced |
-| Lock-on marker | `cLockOnMarkerDisp` update | states 5 + 2, hold, 1; node 11 at 1× (file 3×) | update not traced |
+| Lock-on reticle | `cEnemyTarget` (`0x00D3BDB0`, `0x00CFF320`) | traced (`ui/enemy_target.rs`) | UI tilt drawn orthographic; gauge arc not drawn |
 | Raiden reactions | `0x00C04430`: level from the hit's level byte (`<4` flinch, 4–5 `0xC5`, 6–7 `0xC6`, 8–10 `0xC9` / `0xCB`), 10 flinches → `0xC5`, 6 `0xC5` → `0xC6` | by direction, light / medium by hit level ≥ 14 | located, not translated |
 | Hit effects | per-hit effect choice (`em0010.eff`, `em0030.eff`, `core`) | core 50 / 52 / 53 / 55 / 93 as above | effect ids per hit not traced |
 | Hit-stop | parry 15 f at 0.1; `Flag0` bits 14–16 windows | the same (exe) | — |
