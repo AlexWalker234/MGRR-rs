@@ -271,6 +271,7 @@ impl Plugin for CombatPlugin {
                 resolve.in_set(GameSet::Objects).after(crate::enemy::enemy_tick).before(crate::blade::apply_cuts).run_if(in_state(AppState::InGame)),
             )
             .add_systems(FixedUpdate, crate::enemy::sam_grab::sam_grabs.in_set(GameSet::Objects).after(resolve).run_if(in_state(AppState::InGame)))
+            .add_systems(FixedUpdate, crate::enemy::gekko_wire::gekko_wire.in_set(GameSet::Objects).after(resolve).after(crate::enemy::sam_finish::sam_finish_grab).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, crate::enemy::sam_finish::sam_finish_grab.in_set(GameSet::Objects).after(resolve).after(crate::enemy::sam_grab::sam_grabs).run_if(in_state(AppState::InGame)))
             .add_systems(FixedUpdate, spine_pose.in_set(GameSet::Motion).run_if(in_state(AppState::InGame)))
             .add_systems(OnExit(AppState::InGame), |mut c: ResMut<Combat>| *c = Combat::default());

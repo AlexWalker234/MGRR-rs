@@ -8,15 +8,10 @@ impl Soldier {
         }
         let dt = input.time;
         match self.action {
-            action::START_WALK => {
-                if self.step == 0 {
-                    self.play(table::WALK, 0.3, 1.0);
-                    self.step = 1;
-                }
-                if t.present && self.caution == Caution::Battle {
-                    self.turn(1.0, 0.1f32.to_radians(), 5f32.to_radians());
-                }
-            }
+            action::START_WALK => self.exec_start_walk(t.present),
+            action::DROP_IN => self.exec_drop_in(),
+            action::JUMP_DOWN => self.exec_jump_down(dt),
+            action::DROP_ABOVE => self.exec_drop_above(dt),
             action::WAIT_NO_WEAPON => self.wait_no_weapon(dt),
             action::NOTICE => self.notice(&t, out),
             action::COMBAT_WAIT => {

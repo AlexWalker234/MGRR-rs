@@ -105,6 +105,9 @@ fn pc_prompt(mask: u32) -> String {
     use crate::input::Key;
     // The dedicated PC execution action (X) is the B + Y chord.
     if mask == 0xA { return format!("PRESS {}", Key::X.name()); }
+    // The Gekko's wire tug (`0x00CBC8F0(0x4000)`): the mash counts any press
+    // (`0x00B7A7C0`), so the prompt names no single key.
+    if mask == 0x4000 { return "REPEATEDLY PRESS ANY BUTTON".into(); }
     let mut labels = Vec::new();
     for (press, mash, hold, key) in [
         (0x1, 0x400, 0, Key::Space),

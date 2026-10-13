@@ -119,9 +119,18 @@ the phase scripts, which are not read yet.
   `SetType` 0).
 * **Attack interval** `+0x18E4`: battle parameter `0xB1` (float), +2 s with
   `SetFlag 0x40`.
-* **Start routine** `SetRtn` 6: the blade is drawn (`Em0010_drawBlade` `0x00B3A190`,
-  machete on the right hand, bone `0x009`) and the soldier walks (`0x100003`). Other
-  routines: the stance (blade) or the no-weapon wait.
+* **Start routine** (`SetRtn`, tail of `Em0010_startup`; `enemy/em0010/entry.rs`): the soldier
+  starts sheathed (`+0xFA4`). R-00 uses 0 (stands sheathed, draws on finding the target), 3
+  (`pa15` `em0140`: jump down `0x100002`, units `0x2D6` / `0x2D7` / `0x2D8`, blade drawn, ends in
+  the run `0x13`), 6 (the opening: blade drawn `0x00B3A190`, the walk `0x100003`: it turns to
+  the target from the first frame, its think `0x00B410E0` attacks within 5 m in sight, steps
+  away when hit, strafes after 60 frames out of sight and `SetWait` under 4 m), 7 (the pa10
+  walkway: drop from above `0x100004`, units `0x4BD` -> `0x4BE` until landed -> `0x4BF`, lands
+  with the blade on the back and draws on finding the target) and 11 (rifle in hand, wait).
+  The drops set `+0xDD4` 0x4000 (no caution change meanwhile: the soldier cannot notice
+  mid-air), the post becomes the landing spot, the ground contact (`vt+0x314` / `0x318`) is on
+  only while motion flag 12 is up in `0x4BD` (animation height drives the body otherwise).
+  Not ported: routines 1, 4, 5, 8, 10, the patrol an `InitialRtn` 4 ends the drops in.
 * Body meshes: `hand_mac` (the hands gripping the machete) is shown only when the blade
   is drawn, and `hand_gun` only when it is not. `hand_mac2`, `saya_Double`, `rifle_ATT`
   and the `*_DEC` cut decals stay hidden.
@@ -572,3 +581,11 @@ Raiden twice a second.
 | Spine | `et0501` animated (`et0501_0000..0002`), follows the cut | bind pose, scaled 0.5, at the chest bone, then in Raiden's left hand | motions not hooked up |
 | Effects | `em0010.eff` / `em0030.eff` by `EffectTrack` and the class's own events | the motions' `EffectTrack` (EffDataType 0) and the death effects 2 / 3 spawned; most of these ESTs use PART types the simulation skips; core 50 / 52 / 55 / 93 for hits and cuts | effect ids per hit not traced |
 | Waves | triggers / phase scripts start the corps | `--waves`: next corps when the previous is down | subsystem 15 |
+
+### Gekko wire in the world *(exe; `enemy/gekko_wire.rs`)*
+
+* The AI throws `0x5000A` from the wait (`0x00B73B40`: 6..10 m, level, 1 in 5 of `rng(0,0x32)`); `0x00B6BC60` creates the wire (`wp/wp030b.dat`, motions `wp030b_<name>`, skinned like the other models) and `0x00B70D90` drives it; the zone request `0x00B68090` is made every frame against `EffectZones`.
+* The throw's window `No` 22 (bone 19) against Raiden's capsule starts the grab (`0x00B68250`, kind `0x32`, `0xA0002`); Raiden runs action `0xE4` (`0x00B659E0`): placed by the Gekko's root, units `0x185/0x187/0x188/0x189`, mash prompt `0x4000` ("REPEATEDLY PRESS ANY BUTTON" on PC), hurt per flag 11, release `0xCD` / `0xDB` (`0x00B6E640`). A looping unit counts as finished once it wraps (`0x00A94CE0`).
+* Checked in R-00 (`--spawn em0030@0,8@180`): throw, catch, tug (3 hits), release, Gekko kick follow-up.
+* *Inferred*: the wire sits at the Gekko's transform (no extra root offset); frames synced to the Gekko's; `+0xA98` is |dy|; the wire is dropped if a hit leaves the throw; the `+0x2600` mash source is not modelled (only the pad press count).
+* Not ported / not found: camera calls (`0x00DC1270`, `0x00B80920`), weapon call `0x008E3C10`, hit kind `0x33` and record `0x17` target, wire window `No` 23 (knock-back; target unknown), zone producers (smoke bullets, `0x0052FF40`), `0x50007` rush, queued attack at the turn end (param bit `0x40000`).
