@@ -398,13 +398,31 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   `0x00CFB8E0` builds 3-grids with draw mode 0 only, so `draw.rs` ignores the strip for grids.
   Dev: `MGRR_CHAIN_TEST=hits,parts,kills` forces the combat log. The big HITS counter did
   not show in the capture (not investigated).
-* ALERT counter and radar, located but not ported: `cRadarMap` parts (vftable `0x016B8230`,
-  setup `0x00D3E590`: icon layouts `hud0038`..`hud003C` ids via `0x00D29960`; its update
-  `0x00D43400` uses `.%02d` / `%02d` / `.99` / `99` = the ALERT 99.99 counter), `cRadarMapBase`
-  `0x00D0BC00`, icons `cRadarMap{Dest,Free,EnemyL,EnemyM,EnemyS}Icon*`, `cAttentionDisp`
-  (`0x00CD5A40`, parts `0x00CEFB50`, base `0x00D0F040`), `cHeadMarkAlert` `0x00CE3760`.
-  Radar map layout is probably `hud0016` (ext 500 160x160 model texture). Alert source:
-  `enemy/alert.rs` (`0x00C49270`).
+* Combat log HITS counter (fixed 2026-10-12): `0x00D2A6E0` does not hide id 1 (the hits row, slot
+  `+0x90`), only ids 3/4/5/11/21/31/44/46/47/14/16/18/93/98; a hidden node hides its subtree
+  (`0x00CF9000` skips deeper nodes), so hiding id 1 hid the big counter. `chain.rs` no longer hides it.
+* Radar and ALERT counter, read but **not ported** (what is known; `cRadarMap` family, owner report
+  2026-10-12). `cRadarMapManager` (`0x00C54210`, game side, 0x80 icon works) creates the `cRadarMap` ctrl
+  `0x00D32290` (ctor `0x00CD5EF0`, dtor `0x00CD6000`, kind `0x37`); its base `cRadarMapBase` loads layout
+  **`hud0512`** (package `hud`, `0x00D258F0` -> `0x00D1FB20(2, 0x512)`; a `DAT_01BEA090` bit-31 mode
+  loads package 4 layout 1 instead). `hud0512` (35 nodes, origin (1094,144)): mask id 3 (180 x 180), map
+  carrier id 7 (child of id 6; image `map_02` 605 x 605), compass ring id 4, player arrow id 12, red
+  alert frame id 20 and orange caution frame id 30 (states 1-4 / 6-9 play them), frame images
+  `frame_01` 194 x 194. Setup `0x00D3E590`: slots ids 2, 4, 5, 7, 12 (160 / 194 / 195 are absent from every
+  `hud` layout, so the alert-counter child layout `+0xA8` comes from elsewhere: not found), five icon
+  parts (kinds `0x38`..`0x3C`: Dest, Free, EnemyL / M / S, layouts `hud0038`..`hud003C`). Update
+  `0x00D43400`: with `+0x80` set (rotating map) node 4 rotates by `+0x60`, node 7 is offset by the
+  rotated player position x `+0x84` x 121 and counter-rotated, node 12 turns with the camera yaw;
+  otherwise the map is fixed and node 12 rotates by yaw - 90 degrees; scale `+0x84` on node 7. Display
+  state machine `0x00D3E950` (`+0x148` 0..7, timer `+0x140` in frames, rate `+0x144`; `5999.4` =
+  inactive value, `6000.0` reload; sets `core_se_sys_map_alert_off`, "HUD_PIECE_13" messages).
+  ALERT digits `0x00CD6290(value)`: under `5999.4` two string pairs get "%02d" (integer part) and
+  ".%02d" (hundredths, one digit randomly re-rolled when the value moved and the ones digit
+  changed); at or over it "99" and ".99" = the "99.99" of the retail capture. Not found: the loader of
+  the counter's layout, the map texture's source, how `cRadarMapManager` is fed enemies / alert time
+  (the director `enemy/alert.rs`, `0x00C49270`, still has no Raiden parameter loader here).
+  `hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`: `sign_05` + messages), not the
+  counter. Statuses: `documented` rows "HUD radar / ALERT" in the TSV.
 
 ## Combat results (`hud0040`)
 
