@@ -300,16 +300,19 @@ Second pass (2026-10-12, `r00-perf`), checked against the exe:
   `0x00200000` (`select_draw_type`); record 0's PART+8 is `0x00401400`, so the exe draws the
   haze hard-edged. The port's soft-edge DEVIATION (alpha x depth fade over half the sprite size)
   only lowers alpha, so the exe's haze is, if anything, slightly denser at geometry. Kept as is.
-* Difference not shipped (rotation order unverified): the centre is built from the camera's yaw
-  (`atan2(dx, dz)`) and, when non-zero, its pitch (`atan2(dy, horizontal)`, an X rotation), so
-  FWK[0] (6 m here) runs along the full look direction; the port uses the horizontal direction.
-  Only matters while the camera is pitched (a few metres of vertical shift of the box).
-* Area-10 switch `0x00A70E20`: flag bit 10 of the set at `0x01B7B7C0 + 0x18` (tested by
-  `0x00DD9400`) turns effect area 10 on, bit 9 turns it off (`0x00D81E90(area, 10, 1 / 0)`); neither
-  set keeps the area's own state. Setters not found: Ghidra has the class's byte-argument
-  accessors (`0x00DD93D0`, `0x00DD9430`, ...) undefined as code and a raw-byte search of the image
-  for OR / AND stores with displacement 0x18 finds none, so the writers go through a pointer.
-  Nothing was reduced: the exe's numbers match.
+* Box centre (third pass, `r00-ray2`, x87 listing of `0x00F0DD70`): eye = camera `+0x1B0`
+  (`0x00E9FE70`), target = `+0x1C0` (`0x00E9FEB0`; the global camera `0x01BEB8C0`), read every
+  update. Yaw `atan2(dx, dz)` and pitch `-atan2(dy, horizontal)` become `RotY * RotX` (skipped
+  when 0) and `(0, 0, FWK[0])` is rotated by it, so centre = eye + FWK[0] * the full unit look
+  direction + FVWK[0..2] (+0x460..). The port now does that (it used the horizontal direction).
+* Area-10 switch `0x00A70E20` (setters found): `0x01B7B7C0` is the **keyboard** state object
+  (`0x00DDB010` fills it from the key array `0x01DD06F8` through the table `0x018CD838`;
+  `0x00DDA500` derives the edge sets; `+0x18` = pressed this frame). Bit index = ASCII-like code:
+  bit 10 is Enter (DIK `0x1C`), bit 9 is Tab (`0x0F`). So a key press, not a story flag:
+  Enter turns area 10 on, Tab off (`0x00D81E90(area, 10, 1 / 0)`); nothing in R-00's start sets
+  them, which is why no byte search found a writer. Nothing to port for the start; the
+  haze stays (area 10 starts `024.sst` when the player enters its plaza, ~2.8 s). No retail
+  reference image of the plaza was available to compare the amount.
 
 ## Deviations / gaps
 
@@ -339,7 +342,7 @@ Second pass (2026-10-12, `r00-perf`), checked against the exe:
   flag in the data; hard intersections drew lines across the screen).
 * Draw layers (bones -4..-13) drawn around the camera in the main pass (their own
   render slots / camera sets not reproduced). Effect-area switches: only R-00's
-  known ones (`fx::forced_areas`); story-flag switches (`0x00A70E20`) are not.
+  known ones (`fx::forced_areas`); the keyboard Enter / Tab switch of area 10 (`0x00A70E20`) is not.
 * The multi-burst shader constants of 40 / 42 / 43 / 46 / 48 come from MOVE,
   not the untraced CPU setup.
 * Type 114's value (`0x01BE5568`) is only ever written in `.text` (`0x009F3F27`,

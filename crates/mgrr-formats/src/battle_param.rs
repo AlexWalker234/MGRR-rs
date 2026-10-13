@@ -100,6 +100,42 @@ impl BattleParams {
         };
         Some(if v > 0.0 { v } else { r.floats[0] })
     }
+
+    /// Column of the per-difficulty overrides for `difficulty` (the switch of
+    /// `0x00B7ED30` / `0x00B7EDD0` / `0x00B7EE70`: 0, 2, 3, 4 map to the four
+    /// columns, difficulty 1 and anything else has none).
+    pub fn difficulty_column(difficulty: u32) -> Option<usize> {
+        match difficulty {
+            0 => Some(0),
+            2 => Some(1),
+            3 => Some(2),
+            4 => Some(3),
+            _ => None,
+        }
+    }
+
+    /// The int a damage table reads (`0x00B7ED30`, record found by the
+    /// attack number `key`): the record's int 0, replaced by the difficulty
+    /// column truncated to an int (`__ftol`) when that is above 0. Zero
+    /// when the record is missing (the exe returns 0 without a table).
+    pub fn int_for_difficulty(&self, key: u32, difficulty: u32) -> i32 {
+        let Some(r) = self.by_key(key) else { return 0 };
+        match Self::difficulty_column(difficulty).map(|c| r.by_difficulty[c] as i32) {
+            Some(v) if v > 0 => v,
+            _ => r.ints[0],
+        }
+    }
+
+    /// The scale a record gives at `difficulty` (`0x00B7EE70`): the
+    /// difficulty column when it is above 0, else 1 (difficulty 1 is always
+    /// 1). Zero when the record is missing.
+    pub fn scale_for_difficulty(&self, id: u32, difficulty: u32) -> f32 {
+        let Some(r) = self.get(id) else { return 0.0 };
+        match Self::difficulty_column(difficulty).map(|c| r.by_difficulty[c]) {
+            Some(v) if v > 0.0 => v,
+            _ => 1.0,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -122,5 +158,17 @@ mod tests {
         assert_eq!(p.float_for_difficulty(0xDC, 0), Some(2.8875));
         assert_eq!(p.float_for_difficulty(0xFB, 0), Some(0.8));
         assert!(BattleParams::parse(&d[..50]).is_err());
+        // `0x00B7ED30` / `0x00B7EE70`: the column when above 0, else int 0 / 1.
+        let mut q = p.clone();
+        q.records[1].by_difficulty = [0.0, 7.9, 0.0, 0.0];
+        q.records[1].ints[0] = 5;
+        q.records[1].unknown = 9;
+        assert_eq!(q.int_for_difficulty(9, 2), 7);
+        assert_eq!(q.int_for_difficulty(9, 3), 5);
+        assert_eq!(q.int_for_difficulty(9, 1), 5);
+        assert_eq!(q.scale_for_difficulty(0xDC, 2), 7.9);
+        assert_eq!(q.scale_for_difficulty(0xDC, 1), 1.0);
+        assert_eq!(q.scale_for_difficulty(0xDC, 0), 1.0);
+        assert_eq!(q.scale_for_difficulty(0x999, 0), 0.0);
     }
 }
