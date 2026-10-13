@@ -803,7 +803,7 @@
 0x005D9340	replaced	Blade engine: Debris objects
 0x005D93C0	replaced	Blade engine: Debris objects
 0x005D93F0	documented	Blade engine: Debris objects
-0x005D9490	partial	Blade Mode cutter / debris: debris explode (debris_tick)
+0x005D9490	partial	Blade Mode cutter / debris: explosion request (call 0x400)
 0x005D95E0	partial	Blade Mode cutter / debris: mean cut-face normal
 0x005D97E0	documented	Blade engine: Debris objects
 0x005D9950	documented	Blade engine: Debris objects
@@ -2375,6 +2375,7 @@
 0x009CF300	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D18A0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D18F0	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D1CA0	translated	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009D1E40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D1F40	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
 0x009D2B00	documented	Engine: Math and containers
@@ -2397,11 +2398,12 @@
 0x009E02A0	documented	Engine: Effect controller / effect start-stop
 0x009E5D90	partial	attr effect matrix: hit frame + position, scale 1 (enemy/gun.rs hit_matrix; record frame inferred)
 0x009E5E80	documented	Engine: Hit / attack volumes and collision queries
-0x009E5FD0	partial	EffectAttr lookup: AttrList attr → category / _All, else AttrAll (player/fx.rs AttrTable::hit); repeat limit not
+0x009E5FD0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009E7B70	documented	Engine: Math and containers
 0x009E85D0	documented	Engine: Effect controller / effect start-stop
-0x009EC4B0	partial	hit effect request → attr table → spawn (gun.rs deflect_fx); stage remap, limits not
+0x009EC4B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009EC6B0	documented	Engine: Hit / attack volumes and collision queries
+0x009F26B0	partial	Effects: EffectAttr requests (FrameCallBan, call entry)
 0x009F79C0	documented	Engine: Object base
 0x009F7A90	documented	Engine: Object base
 0x009F7B80	documented	Engine: Object base
@@ -2749,8 +2751,8 @@
 0x00A1C110	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C2F0	documented	Blade engine: ModelCutCtrl / CutModel / CutParts
 0x00A1C430	translated	Blade Mode cutter / debris: cutter / cut request (CutCommand::cutter, in_cutter_boxes)
-0x00A1C5B0	partial	Blade Mode cutter / debris: cut-face effects (cut_face_effects)
-0x00A1C790	partial	Blade Mode cutter / debris: cut-face effects (cut_face_effects)
+0x00A1C5B0	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
+0x00A1C790	translated	Blade Mode cutter / debris: cut-face effects (call 0x100, EffectAttr)
 0x00A1C910	partial	Blade Mode cutter / debris: ModelCutCtrl_createCutObjects
 0x00A1CD90	partial	Blade Mode cutter / debris: ModelCutCtrl job stages
 0x00A1D230	documented	Blade engine: ModelCutCtrl / CutModel / CutParts

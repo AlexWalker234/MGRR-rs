@@ -34,11 +34,14 @@
 //! list (`0x00943E80`) — R-00's soldiers (`Em0010`) are not in it, so their
 //! pieces explode when Blade Mode ends.
 //!
-//! DEVIATION (*inferred*): the explosion is the hit-effect request kind
-//! 0x400 on the piece (`0x009EC4B0`, call 0 of `EffectAttr` on the class)
-//! plus the class's notice (`0x00C206D0` vfunc +8); drawn here as core 131
-//! with `em0010_se_dmg_spark_explosion` (the soldier's vanish burst). The
-//! piece masses come from Rapier (density 400, *inferred*).
+//! The explosion (`0x005D9490`) is an attribute request on the piece's
+//! object with **call id `0x400`** (request `+0x2C`, through `0x009EC4B0`):
+//! `EffectAttr.bxm` call 1024 gives `EM0010` its own pack's EST 7, the Gekko
+//! and the other listed classes core 129, and an unlisted object (`EM0142`)
+//! the `_All` entry of kind 2: no effect. Then the class's notice
+//! (`0x00C206D0` vfunc +8). DEVIATION (*inferred*): the sound is
+//! `em0010_se_dmg_spark_explosion` for every class; the piece masses come
+//! from Rapier (density 400, *inferred*).
 
 use super::pieces::Piece;
 use super::physics::PiecePhysics;
@@ -63,7 +66,8 @@ pub const LIGHT_LIFE: f32 = 5.0;
 /// Frames before a slot without parameters deletes its pieces (`0x0093ED00`).
 pub const NO_PARAM_FRAMES: f32 = 60.0;
 /// The burst drawn for an explosion (DEVIATION, see the module docs).
-pub const EXPLOSION_EST: u32 = 131;
+/// The call id of a piece's explosion request (`0x005D9490`: `+0x2C`).
+pub const EXPLOSION_CALL: u32 = 0x400;
 pub const EXPLOSION_SE: &str = "em0010_se_dmg_spark_explosion";
 
 /// One `DebrisExplodeParameter` unit.
@@ -341,6 +345,7 @@ pub fn debris_tick(
     params: Option<Res<DebrisParams>>,
     added: Query<(Entity, &DebrisHandle), Added<DebrisHandle>>,
     mut pieces: Query<(&mut Piece, &Transform)>,
+    handles: Query<&DebrisHandle>,
     status: Res<PlayerStatus>,
     time: Res<TimeScale>,
     mut physics: Option<ResMut<PiecePhysics>>,
@@ -375,8 +380,8 @@ pub fn debris_tick(
                 let Ok((p, t)) = pieces.get(e) else { continue };
                 if matches!(a, DebrisAction::Explode(_)) {
                     let centre = t.to_matrix().transform_point3((p.bounds.0 + p.bounds.1) * 0.5);
-                    if let Some(fx) = fx.as_mut() {
-                        fx.spawn(mgrr_fx::CORE_PACK, EXPLOSION_EST, Mat4::from_translation(centre));
+                    if let (Some(fx), Ok(h)) = (fx.as_mut(), handles.get(e)) {
+                        fx.attr_effect(EXPLOSION_CALL, None, &h.class, Mat4::from_translation(centre));
                     }
                     if let Some(a) = audio.as_ref() {
                         a.lock().set_position(super::BREAK_OBJECT, centre);

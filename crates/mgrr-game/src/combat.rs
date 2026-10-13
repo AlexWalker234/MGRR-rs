@@ -534,7 +534,9 @@ pub fn resolve(
             Class::Soldier | Class::Sam => "core_se_slash_body",
             Class::Gekko | Class::Ray => "core_se_hit_metal_solid",
         };
-        let effects: Vec<u32> = attr.into_iter().collect();
+        // `FrameCallBan` 8 of call 0 (`0x009E5FD0`): one spray per 8 frames.
+        let allowed = fx.as_mut().is_none_or(|f| f.attr_call_allowed(0));
+        let effects: Vec<u32> = attr.into_iter().filter(|_| allowed).collect();
         queue.post(se, enemy.object, now);
         if let Some(fx) = fx.as_mut() {
             for &id in &effects {
@@ -1066,9 +1068,12 @@ pub fn resolve(
 ///
 /// The cut section's effect and sounds (`core_se_section_blood` / `_spark`).
 /// The effect is what the exe requests per cut face (`blade::cut_face_effects`):
-/// `EffectAttr.bxm` call 0 for the object (soldiers core 15, Gekko core 19), one
-/// on each piece's face (two here; the face points are not kept for enemy cuts).
-/// The earlier core 93 + 52 / 50 + 55 were guesses and are gone.
+/// `EffectAttr.bxm` call 256 (`CUT_FACE_CALL`) for the object — `EM0010`
+/// core 70, the other soldiers, the Gekko and RAY nothing (`_Em`, kind 2) —
+/// one on each piece's face (two here; the face points are not kept for
+/// enemy cuts). The earlier call 0 (core 15 / 19: the blade-on-body hit's
+/// spray, up to ~100 of them per cut) and the older core 93 + 52 / 50 + 55
+/// were wrong.
 fn section_effects(
     fx: Option<&mut crate::fx::Effects>,
     queue: &mut crate::audio::SoundQueue,
@@ -1099,7 +1104,7 @@ fn section_effects(
         }
     }
     if let Some(fx) = fx {
-        let est = fx.attrs.clone().and_then(|a| a.object(0, object_name).filter(|(d, _)| *d == "core").map(|(_, e)| e));
+        let est = fx.attrs.clone().and_then(|a| a.entry(crate::blade::CUT_FACE_CALL, None, object_name).filter(|e| e.data == "core").map(|e| e.est));
         if let Some(est) = est {
             for _ in 0..2 {
                 fx.spawn(mgrr_fx::CORE_PACK, est, Mat4::from_translation(at));
