@@ -1542,35 +1542,36 @@ The battle thinks come in sets per weapon style, each selected by its own think 
 | `0x00B7B440` | Raiden: damage meshes | 3023 |  | in costume 14 hides `_dam1` / `_dam2` and shows `_dam0` on the body and its parts (hiding `eye_blow`); other costumes by life | documented |
 
 ### Raiden (`Pl0000`) helpers in 0x00B7C060..0x00B7FD70
+Ported in `player/vitals.rs` (life figures, damage gates, air / ground choices) and `mgrr-formats` `battle_param.rs` (difficulty int / scale); the air choices are pure functions not yet called by the controller (its jump states are not keyed by the exe's action numbers).
 The player functions at the end of the enemies' range: small state helpers, the battle-parameter tables, costume mesh switches. Costumes are `DAT_01BEA024` (14 = the prologue's standard body), the difficulty `DAT_01BEA010 & 3`.
 
 | Address | Name | Bytes | Owner (vtable slot) | What it does | Status |
 |---|---|---|---|---|---|
 | `0x00B7C060` | Raiden: costume 13 armour meshes | 1160 |  | in costume 13 only: shows `saya_arm`, `armor_no`, `back_guard`, hides `armor_dam`, `blood_R` / `blood_W`; argument 1 swaps the blood meshes, 2 shows the damaged armour | documented |
-| `0x00B7C530` | Raiden: player flag 0x800 | 29 |  | the player manager (`0x00C13920`) vt+0xAC | documented |
-| `0x00B7C550` | Raiden: player flag 0x200 | 29 |  |  | documented |
-| `0x00B7C570` | Raiden: player flag 0x400 | 29 |  |  | documented |
+| `0x00B7C530` | Raiden: player flag 0x800 | 29 |  | the player manager (`0x00C13920`) vt+0xAC | translated |
+| `0x00B7C550` | Raiden: player flag 0x200 | 29 |  |  | translated |
+| `0x00B7C570` | Raiden: player flag 0x400 | 29 |  |  | translated |
 | `0x00B7C5B0` | Raiden: use an item point | 367 |  | on the pad press (or `+0x25A8`) when an item point is in reach (`0x009452B0`): consumes it, action `0x2A`, placed at the point's bone `0xF01` frame (vt+0x7C) | documented |
 | `0x00B7C730` | Pl0000 vt+0x340: grounded | 24 | Pl0000[340] Pl1400[340] … | its proxy reports ground (`0x008E2740` false) | documented |
 | `0x00B7C750` | Pl0000 vt+0x230: lock target | 43 | Pl0000[230] Pl1400[230] … | unless locked out (vt+0x1FC) or in an event: `+0xB80` | documented |
 | `0x00B7C780` | Pl0000 vt+0x234: second target | 43 | Pl0000[234] Pl1400[234] … | `+0xB84` | documented |
 | `0x00B7C7B0` | Raiden: use a sub-weapon item | 121 |  | item 1 (`0x23A6F56D`, not with the phase test) or 2 (`0x0D92BB0F`): the item's use (vt+0x34); on use effect `199` | documented |
-| `0x00B7C830` | Pl0000 vt+0x368: in the cut actions | 36 | Pl0000[368] | actions 0x8A..0x93 except 0x8E | documented |
+| `0x00B7C830` | Pl0000 vt+0x368: in the cut actions | 36 | Pl0000[368] | actions 0x8A..0x93 except 0x8E | translated |
 | `0x00B7C8A0` | Raiden: lose the blade | 88 |  | effects stopped, `+0xAB0` = 1, effect `0xC9` unless `DAT_01BEA064` 0x1000, `+0xB70` = 0 | documented |
 | `0x00B7C900` | Raiden: blade state 2 | 54 |  | effects stopped, `+0xAB0` = 2, `+0xB70` = 0 | documented |
-| `0x00B7C980` | Raiden: maximum life | 64 |  | `+0x874` + life-up items × `+0x1E40` (none in the prologue, flag `0x01BEA090` bit 31) | documented |
-| `0x00B7C9C0` | Raiden: set life | 150 |  | `+0x870` = value, clamped to the maximum | documented |
-| `0x00B7CA60` | Raiden: refill life | 87 |  | the player manager's refill, `+0x870` = maximum | documented |
-| `0x00B7CB80` | Raiden: life below 10 % | 145 |  |  | documented |
-| `0x00B7CC20` | Raiden: life below 30 % | 145 |  |  | documented |
-| `0x00B7CDB0` | Pl0000 vt+0x348: can take damage | 51 | Pl0000[348] Pl1400[348] … | not mode 1, `+0x341C` ≤ 0, `+0x3184` ≠ 1 | documented |
-| `0x00B7CE20` | Pl0000 vt+0x38C: kill | 50 | Pl0000[38c] PlBaseDLC[38c] | damage 30000, action `0xDA`, hit points 0 | documented |
+| `0x00B7C980` | Raiden: maximum life | 64 |  | `+0x874` + life-up items × `+0x1E40` (none in the prologue, flag `0x01BEA090` bit 31) | translated |
+| `0x00B7C9C0` | Raiden: set life | 150 |  | `+0x870` = value, clamped to the maximum | translated |
+| `0x00B7CA60` | Raiden: refill life | 87 |  | the player manager's refill, `+0x870` = maximum | partial |
+| `0x00B7CB80` | Raiden: life below 10 % | 145 |  |  | translated |
+| `0x00B7CC20` | Raiden: life below 30 % | 145 |  |  | translated |
+| `0x00B7CDB0` | Pl0000 vt+0x348: can take damage | 51 | Pl0000[348] Pl1400[348] … | not mode 1, `+0x341C` ≤ 0, `+0x3184` ≠ 1 | translated |
+| `0x00B7CE20` | Pl0000 vt+0x38C: kill | 50 | Pl0000[38c] PlBaseDLC[38c] | damage 30000, action `0xDA`, hit points 0 | translated |
 | `0x00B7CF60` | Raiden: move by a rotated offset | 238 |  | adds a local offset turned by a yaw to the position | documented |
 | `0x00B7D050` | handle resolve (discarded) | 11 |  |  | documented |
 | `0x00B7D0B0` | handle resolve (discarded) | 11 |  |  | documented |
 | `0x00B7D0C0` | linked object | 25 |  |  | documented |
 | `0x00B7D560` | Pl0000 vt+0x394 | 73 | Pl0000[394] Pl1500[394] … | outside mode 0: `+0x1078` = 0, layers 1 / 2 faded in 1/60, `+0x2BB4` = 0 | documented |
-| `0x00B7D5B0` | Pl0000 vt+0x398: can be interrupted | 63 | Pl0000[398] Pl1400[398] … | false while motion flags 0x3B, 0x3C, 0x40 and 0x41 are all set | documented |
+| `0x00B7D5B0` | Pl0000 vt+0x398: can be interrupted | 63 | Pl0000[398] Pl1400[398] … | false while motion flags 0x3B, 0x3C, 0x40 and 0x41 are all set | translated |
 | `0x00B7D710` | Pl0000 vt+0x10C: weapon object | 67 | Pl0000[10c] Pl1400[10c] … | for ids `0x11014` / `0x10106` / `0x11017` / `0x11013` its weapon handle | documented |
 | `0x00B7D760` | Pl0000 vt+0x3F4 | 37 | Pl0000[3f4] Pl1400[3f4] … | clears his sound object's `+0x340` / `+0x33C` | documented |
 | `0x00B7D840` | Pl0000 vt+0x108: start routine | 90 | Pl0000[108] Pl1400[108] … | proxy off; 1 → vt+0x388(0), `+0xB74` = 0; 2 → `+0xB74` = 1; 3 → vt+0x388(0) | documented |
@@ -1581,12 +1582,12 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00B7DAB0` | Raiden: store a point (2) | 70 |  | `+0x3E24` = 1 and the vec4 at `+0x3E30` | documented |
 | `0x00B7DF20` | Raiden: start an event object | 275 |  | the `Et000d` object (`0x4000D`); unless the name is `DAT_0164351C`: slow ended (`+0x341C` = 5, rates 1), `DAT_01DC08D4` = 0; action 0 placed at Raiden with his yaw, its action by name (`0x005CBB20`) | documented |
 | `0x00B7E1D0` | Raiden: ground test (1/60) | 21 |  | vt+0x320 | documented |
-| `0x00B7E1F0` | Pl0000 vt+0x330: in action 0x47 | 16 | Pl0000[330] |  | documented |
-| `0x00B7E200` | Pl0000 vt+0x334: in action 0x7A | 16 | Pl0000[334] Pl1400[334] … |  | documented |
-| `0x00B7E410` | Raiden: jump pressed | 35 |  | `+0x41E0` or a fresh press of `+0xE24`, else `+0x5084` | documented |
+| `0x00B7E1F0` | Pl0000 vt+0x330: in action 0x47 | 16 | Pl0000[330] |  | translated |
+| `0x00B7E200` | Pl0000 vt+0x334: in action 0x7A | 16 | Pl0000[334] Pl1400[334] … |  | translated |
+| `0x00B7E410` | Raiden: jump pressed | 35 |  | `+0x41E0` or a fresh press of `+0xE24`, else `+0x5084` | partial |
 | `0x00B7E4C0` | Raiden: room effect flag 0x20 | 27 |  | with a room `+0x7CC` (`0x00D82980`) | documented |
-| `0x00B7E4F0` | Raiden: airborne | 63 |  | not grounded and no ground within `kNeedHeightFreeFall` (no record `+0x41E0`, or `+0x41E4` ≥ the constant `+0x160`) | documented |
-| `0x00B7E530` | Raiden: on the ground | 52 |  | rising below 0.36 m or grounded | documented |
+| `0x00B7E4F0` | Raiden: airborne | 63 |  | not grounded and no ground within `kNeedHeightFreeFall` (no record `+0x41E0`, or `+0x41E4` ≥ the constant `+0x160`) | partial |
+| `0x00B7E530` | Raiden: on the ground | 52 |  | rising below 0.36 m or grounded | partial |
 | `0x00B7E570` | Raiden: room effect flag 0x43 | 21 |  |  | documented |
 | `0x00B7E5C0` | Pl0000 vt+0x34C | 12 | Pl0000[34c] PlBaseDLC[34c] | flag `0x01BEA090` bit 30 | documented |
 | `0x00B7E5D0` | Raiden: action 0x21 when vt+0x34C | 43 |  |  | documented |
@@ -1600,11 +1601,11 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00B7E820` | Raiden: drop held objects | 46 |  |  | documented |
 | `0x00B7E950` | Raiden: ground test with flag 0 | 58 |  | `+0xB78`, vt+0x320 | documented |
 | `0x00B7EBA0` | Raiden: pick-up search (2) | 191 |  | as `0x00B7B380`, then the pick-up flags `+0x12A4` / `+0x129C` / `+0xE0C` | documented |
-| `0x00B7ED30` | Raiden: battle parameter int by difficulty | 134 |  | `+0x754` int (slot 2) or the difficulty column (slots 0x60 / 0x68 / 0x70 / 0x78) when positive | documented |
-| `0x00B7EDD0` | Raiden: battle parameter float by difficulty | 138 |  | slots 0x34 / 0x5C.. | documented |
-| `0x00B7EE70` | Raiden: battle parameter scale by difficulty | 141 |  | the difficulty's column, 1 when 0 | documented |
+| `0x00B7ED30` | Raiden: battle parameter int by difficulty | 134 |  | `+0x754` int (slot 2) or the difficulty column (slots 0x60 / 0x68 / 0x70 / 0x78) when positive | translated |
+| `0x00B7EDD0` | Raiden: battle parameter float by difficulty | 138 |  | slots 0x34 / 0x5C.. | translated |
+| `0x00B7EE70` | Raiden: battle parameter scale by difficulty | 141 |  | the difficulty's column, 1 when 0 | translated |
 | `0x00B7EF20` | Raiden: damage tables | 1449 |  | reads his attack table from battle parameters 0x10E.. (12 groups × 6, ints / floats × difficulty), 0x11B..0x141, 0x161..0x174, 0x179..0x186, 0x188..0x18A into `+0x142C..+0x1E00` | documented |
-| `0x00B7F4E0` | Pl0000 vt+0x3B4: damage scale | 78 | Pl0000[3b4] | (motion flag 0x3B: `+0x27A0`, else 1) × the costume column × the difficulty column | documented |
+| `0x00B7F4E0` | Pl0000 vt+0x3B4: damage scale | 78 | Pl0000[3b4] | (motion flag 0x3B: `+0x27A0`, else 1) × the costume column × the difficulty column | partial |
 | `0x00B7F530` | Raiden: player flags read | 22 |  | `0x00C3DAC0` into `+0x53F0` | documented |
 | `0x00B7F550` | Raiden: player flag bit | 39 |  | bit n of the `+0x53F0` words | documented |
 | `0x00B7F610` | Raiden: player manager vt+0x6C | 14 |  |  | documented |
@@ -1614,9 +1615,9 @@ The player functions at the end of the enemies' range: small state helpers, the 
 | `0x00B7F940` | Raiden: wig unlocked | 59 |  | difficulty 1, or the wig item's vt+0x44 | documented |
 | `0x00B7F980` | Raiden: unlock the wig | 53 |  |  | documented |
 | `0x00B7FA30` | Raiden: costume 6 poncho | 478 |  | in costume 6 only: the cloth bones' settings and the `poncyo` mesh by the wig | documented |
-| `0x00B7FCB0` | Raiden: air dash input | 115 |  | after step 2: jump pressed → action `0x39`; below 300 and falling faster than 8 → `0x3A` | documented |
-| `0x00B7FD30` | Raiden: land into 0x38 | 54 |  | on landing (1/30): `+0x8A0` = 1, action `0x38` (2) | documented |
-| `0x00B7FD70` | Raiden: fall choice | 84 |  | without jump: above 400 → `0x38` (4); else `0x39` | documented |
+| `0x00B7FCB0` | Raiden: air dash input | 115 |  | after step 2: jump pressed → action `0x39`; below 300 and falling faster than 8 → `0x3A` | partial |
+| `0x00B7FD30` | Raiden: land into 0x38 | 54 |  | on landing (1/30): `+0x8A0` = 1, action `0x38` (2) | partial |
+| `0x00B7FD70` | Raiden: fall choice | 84 |  | with the jump button `0x39`; without it, above 400 downward speed `0x38` (4), else nothing | partial |
 
 ### Game work: managers and helpers (0x00C20180..0x00C4D770)
 `DAT_01BEA100` is the player manager (vt+0x28(0) = Raiden's handle), `DAT_01BE8E54` Raiden's object, `DAT_01BEA108` the `TargetManagerImplement`. The enemy manager (`0x00C209F0` / the `+0x3C` list) keeps the shared timers: `0x00C27260` the soldiers' attack cooldown `+0x44`, `0x00C272A0` the Gekkos' `+0x48`.
