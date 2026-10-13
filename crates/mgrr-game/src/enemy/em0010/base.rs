@@ -76,6 +76,7 @@ impl Soldier {
             fire_timer: 0.0,
             severed: Vec::new(),
             cut_kind: 0,
+            cut_sub: 0,
             boxes: None,
             difficulty,
             // The exe draws from the game's generator; a stream of its own
@@ -114,6 +115,8 @@ impl Soldier {
             limb: Default::default(),
             notice_time: 0.0,
             alpha: 1.0,
+            hang: Default::default(),
+            retreat_pending: false,
             stun_hits: 0,
             stun_window: 0.0,
             stun_effect: 200,
@@ -341,6 +344,13 @@ impl Soldier {
         if let Some(lean) = self.motion.lean.as_mut() {
             lean.param = self.aim * LEAN_RANGE;
         }
+    }
+
+    /// The factor on this frame's gravity from the launches' hang time at
+    /// the top (`hang.rs`, `0x00AC41B0`).
+    pub(super) fn hang_scale(&mut self, dt: f32) -> f32 {
+        let next = self.body.vel_y - GRAVITY * dt / 60.0;
+        self.hang.step(self.body.vel_y, next, dt)
     }
 
     /// `FlagsTrack` bit test of the current motion (`0x00A8C760`).

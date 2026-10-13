@@ -3731,7 +3731,7 @@
 0x00AC4140	documented	Blade engine: Object base
 0x00AC4160	documented	Blade engine: Object base
 0x00AC4190	documented	Blade engine: Object base
-0x00AC41B0	documented	Blade engine: Object base
+0x00AC41B0	partial	Blade engine: Object base
 0x00AC4490	documented	Blade engine: Object base
 0x00AC45B0	documented	Blade engine: Object base
 0x00AC46D0	documented	Blade engine: Object base
@@ -3740,7 +3740,7 @@
 0x00AC4780	documented	Blade engine: Object base
 0x00AC4790	documented	Blade engine: Object base
 0x00AC4820	documented	Blade engine: Object base
-0x00AC48E0	documented	Blade engine: Object base
+0x00AC48E0	translated	Blade engine: Object base
 0x00AC48F0	documented	Blade engine: Object base
 0x00AC4B50	documented	Blade engine: Object base
 0x00AC4B90	documented	Blade engine: Object base
@@ -3827,8 +3827,8 @@
 0x00AC8DD0	documented	Blade engine: Object base
 0x00AC8E10	documented	Blade engine: Object base
 0x00AC8EB0	documented	Blade engine: Object base
-0x00AC8F80	documented	Blade engine: Model drawing helpers
-0x00AC8FD0	documented	Blade engine: Model drawing helpers
+0x00AC8F80	translated	Blade engine: Model drawing helpers
+0x00AC8FD0	translated	Blade engine: Model drawing helpers
 0x00AC9210	documented	Blade engine: Model drawing helpers
 0x00AC9300	documented	Blade engine: Model drawing helpers
 0x00AC9420	documented	Blade engine: Model drawing helpers
@@ -4265,7 +4265,7 @@
 0x00B2ED32	translated	
 0x00B2ED90	partial	
 0x00B2EDB0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2EDC0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EDC0	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EFD0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F010	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F060	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4279,7 +4279,7 @@
 0x00B2F6E0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F770	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2F830	translated	Enemy cutting: Em0010 cut reactions
-0x00B2F940	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2F940	translated	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FA30	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FAA0	translated	Enemy cutting: Em0010 cut reactions
 0x00B2FB40	translated	Enemy cutting: Em0010 cut reactions
@@ -4408,7 +4408,7 @@
 0x00B3ABA0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3AD10	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3AF80	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3B110	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B3B110	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B2B0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B400	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3B440	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -6361,6 +6361,7 @@
 0x00C1B430	partial	results: per-frame record (time, damage; BP / seize / combo / kills not fed)
 0x00C1B650	translated	Game work: chain counters
 0x00C1B6E0	translated	Game work: chain counters
+0x00C1B780	translated	Game work manager
 0x00C1B7F0	translated	Game work: chain counters
 0x00C1B8C0	translated	Game work: chain counters
 0x00C1B9A0	partial	
@@ -9018,6 +9019,7 @@
 0x00FAC700	documented	Engine: render constants / camera sets (functions.md engine pass)
 0x00FAC7D0	translated	
 0x00FAD610	documented	Engine: render constants / camera sets (functions.md engine pass)
+0x00FB0190	partial	Model draw constants
 0x00FB10A0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB10E0	replaced	port renderer (wgpu) / Rust std (functions.md engine pass)
 0x00FB2080	documented	Engine: render constants / camera sets (functions.md engine pass)

@@ -78,8 +78,10 @@ impl Soldier {
         if self.action != action::CUT {
             let push = self.push * dt;
             self.push *= 0.7f32.powf(dt);
-            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, GRAVITY);
+            let gravity = GRAVITY * self.hang_scale(dt);
+            physics::move_shape(input.world, &CAPSULE, &mut self.body, Vec3::new(delta.x + push.x, 0.0, delta.z + push.z), dt / 60.0, gravity);
         }
+        out.retreat = std::mem::take(&mut self.retreat_pending);
         // Dead and gone, or cut (its halves are pieces now).
         if (self.action == action::DEATH && self.step >= 4) || self.action == action::CUT {
             out.remove = true;

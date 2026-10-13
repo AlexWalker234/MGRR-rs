@@ -299,9 +299,28 @@ waiting / crawling thinks of both limbless modes start with the give-up test `0x
 (timer `+0xBD0` counts while off screen or unseen, limit parameter `0x9F` x 60 frames; also
 beyond parameter `0xA0` metres; not while Raiden is busy) → `0xB000A` (`0x00B2F940`: 10
 invincible frames, effect `0x1CC`, mesh alpha -0.01 a frame for 150 frames, then removed).
-Not ported: the launches' hang time at the top (`+0xA20` / `+0xA24`), the fade's alpha
-drawing (`Soldier::alpha`), `0x00B3B110`'s cut-kind 0x10 reactions, the HUD call before the
-give-up. Busy (`0x00AC82F0`) is *inferred* to be Raiden in Blade Mode; scripted-event
+Mesh alpha (`render/fade.rs`): the exe keeps one alpha per mesh record (`+0x1C` of each 0x70-byte
+mesh; set for all by `0x00AC8FD0`, read from the first by `0x00AC8F80`, set with the linked
+objects' by `0x00B2EDC0`); `0x00FB0190` copies it to the pixel constant c77 `.w`
+(`prefogcolor_enhance`), the shaders output it and a draw below 1 is blended. We give the
+fading object blended copies of its draws' materials (weapons too) and write c77 `.w`
+(`Brain::mesh_alpha`; shared with the debris fade `0x005DDA00`). Users: the give-up
+(`0xB000A`, also `0x00B50E00`'s timer when `+0x1B24` is set), the Gekko's death step 3
+(`0x00B6CFB0`, 1/90 a frame; the Rust mapping from its `fade` counter is *inferred*), the late
+death `0xB0004` (`0x00B3F9E0`, 1/90 a frame then drop `0x20010` and remove; `0xB0004` has no
+requester in the port). Shadow casters of a fading soldier keep full alpha. Hang time
+(`em0010/hang.rs`): the launches arm `+0xA20` / `+0xA24` (parameter `0x47` for `0x6000C`,
+`0x4B` for `0x6000D` / `0x6000E`, `0x52` for `0xA0012`); `0x00AC41B0` starts the counter `+0xA28`
+when the rise ends and, while it is >= 0, the fall's gravity factor is 0.05 instead of 1.1
+(damping 0.99 ^ dt either way; rising 0.9). We only apply the 0.05 / 1.1 ratio to our
+gravity (DEVIATION: the exe's own 0.01 m / frame^2 step is not what our bodies integrate).
+The HUD call `0x00AC48E0` is the game work's slot `+0x4C` (`0x00C1B780`, interlocked
+increment of `+0x84`, summed into `DAT_01B76168` by `0x00C2C390`, no reader found): bumped
+once when the give-up is asked (`GameWork::retreat`; its meaning is *inferred*). `0x00B3B110`
+(`cuts.rs::datsu_follow`): only with the last cut kind 0x10, by the piece kind `+0xDCC`: body
+kinds kill + `0xB0002`, legs legless at motion flag 5 / `0xA001D` at flag 6, arms get up
+`0xA0010` / `0xA0011`, 0xE legless, 0xF `0xA001D`; ported and tested but not called, as
+`combat` applies a Zandatsu cut's piece kind at once. Busy (`0x00AC82F0`) is *inferred* to be Raiden in Blade Mode; scripted-event
 global bits count as clear. The armoured variants (`+0x4B0` 0x20170: `0x576` / `0x577`,
 `0x1001A`, handler `0x00B4F530`) are not R-00's soldiers (family `0x20010 / 0x20140 /
 0x20142 / 0x20144`), so they stay unported. *Inferred*: a looping unit ends after one

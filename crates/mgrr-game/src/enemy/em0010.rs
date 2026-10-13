@@ -68,6 +68,7 @@ mod damage;
 mod reactions;
 mod limbless;
 mod knockback;
+mod hang;
 mod director;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
@@ -421,6 +422,9 @@ pub struct TickIn<'a> {
 /// What a tick produced.
 #[derive(Default)]
 pub struct TickOut {
+    /// A soldier gave up this tick: the game work's counter `+0x84` is
+    /// bumped (vtable `+0x4C` `0x00C1B780` through `0x00AC48E0`).
+    pub retreat: bool,
     /// (offset into the tick 0..1, event).
     pub sounds: Vec<(f32, String)>,
     /// Seconds for the shared attack cooldown (`0x00C27260`), if armed.
@@ -530,6 +534,9 @@ pub struct Soldier {
     pub severed: Vec<&'static str>,
     /// `+0xDC8`: the last cut kind (`enemy::cutinfo`).
     pub cut_kind: u32,
+    /// `+0xDCC`: the kind under a Zandatsu kind `0x10` (`PieceEval::sub`);
+    /// read by `datsu_followup` (`0x00B3B110`).
+    pub cut_sub: u32,
     /// `+0xDC8`.. the soldier's box states after its cuts (`None` until
     /// the first cut).
     pub boxes: Option<crate::enemy::cutinfo::BoxStates>,
@@ -606,8 +613,13 @@ pub struct Soldier {
     pub limb: limbless::LimbState,
     /// `+0xBD0`: the notice timer of the give-up test (`0x00B34F30`).
     notice_time: f32,
-    /// The mesh alpha (`0x00AC8F80`), faded by `0xB000A`; not drawn yet.
+    /// The mesh alpha (`0x00AC8F80`), faded by `0xB000A`; drawn through
+    /// `Brain::mesh_alpha` (`render::fade`).
     pub alpha: f32,
+    /// The launches' hang time at the top (`hang.rs`).
+    hang: hang::Hang,
+    /// The give-up was asked this tick (`0x00AC48E0` precedes `0xB000A`).
+    retreat_pending: bool,
     /// `+0x15C4` / `+0x15C8` / `+0x15CC`: the stun hit count, its 180-frame
     /// window and the stun effect (200 / 201).
     stun_hits: i32,
