@@ -35,6 +35,7 @@ pub mod physics;
 pub mod spine_aim;
 pub mod targeting;
 pub mod vitals;
+pub mod warning;
 
 use crate::anim::{AnimClock, Animator};
 use crate::game::{AppState, GameClock, GameSet, GameVfs};
@@ -142,6 +143,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         c.blade_params = params;
         // `Et000d`'s Zangeki-jump motion (the free-run strong's event 8).
         c.et000d_jump = et000d::EtMotion::load(vfs, et000d::JUMP_MOTION).map(std::sync::Arc::new);
+        // Its vault motion (event 9, Raiden's MiddleOverJump `0xAB`).
+        c.et000d_vault = et000d::EtMotion::load(vfs, et000d::VAULT_MOTION).map(std::sync::Arc::new);
         c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
         c.energy_params = energy_params;
@@ -450,10 +453,12 @@ pub fn player_tick(
     // object is Raiden (his world matrix); R-00's phase is 0xA00 and the
     // costume word `DAT_01BEA024` is not modelled (the default costume), so
     // mode 0 is `0xF0`.
-    // DEVIATION (not traced): the stroke `ZangekiCut` branch (see
-    // `blade_pre`) is not taken.
+    // The stroke branch: `DAT_01D618D4` (`ZangekiCut` running: set by its
+    // enter `0x00BE1500`, cleared by its exit `0x00BB2BC0`) with context
+    // `+0x568` (the last free cut was a stroke, `0x00B8BC70`).
+    let stroke_cut = c.blade.as_ref().is_some_and(|b| b.last_stroke && matches!(b.phase, blade::Phase::Slash { kind: blade::SlashKind::Cut, .. }));
     let player_m = Mat4::from_rotation_translation(c.body_rotation(), c.body.pos);
-    events.et0006 = c.et0006.update(Some(player_m), false, false, false);
+    events.et0006 = c.et0006.update(Some(player_m), false, stroke_cut, false);
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     // Hit-stop holds the world with Raiden.

@@ -104,11 +104,17 @@ impl EventAim {
     /// The placement part: Raiden's position, up and facing (unit vectors).
     /// Original: 0x00BCF3E0 (event aim, placement), 0x00DB6410 (look-at frame)
     pub fn place(&self) -> (Vec3, Vec3, Vec3) {
-        let frame = Quat::from_rotation_y(self.base_yaw);
+        self.place_on(self.base, Quat::from_rotation_y(self.base_yaw))
+    }
+
+    /// [`Self::place`] around a bone 0 at `bone` with the rotation `frame`
+    /// (event 9: `Et000d`'s `6062` moves and turns its bone 0).
+    /// Original: 0x00BCF3E0 (event aim, placement)
+    pub fn place_on(&self, bone: Vec3, frame: Quat) -> (Vec3, Vec3, Vec3) {
         let up = frame * Vec3::Y;
         let side = frame * Vec3::X;
-        let pivot = self.base + up * RADIUS;
-        let d = self.base - pivot;
+        let pivot = bone + up * RADIUS;
+        let d = bone - pivot;
         let d1 = Quat::from_axis_angle(side, -self.swing) * d;
         let v = if d1.length_squared() > 0.0 { (-d1).normalize() } else { Vec3::Y };
         let e = Quat::from_axis_angle(v, self.turn) * (Quat::from_axis_angle(side, QUARTER) * d1);

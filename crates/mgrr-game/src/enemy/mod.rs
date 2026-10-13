@@ -26,6 +26,7 @@ pub mod em0010;
 pub mod em0020;
 pub mod em0030;
 pub mod gun;
+pub mod impact_wave;
 pub mod ray;
 pub mod sam_finish;
 pub mod gekko_wire;
@@ -373,7 +374,7 @@ impl Plugin for EnemyPlugin {
             .init_resource::<gekko_wire::EffectZones>()
             .add_systems(
                 FixedUpdate,
-                (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), waves.after(gun::fly), lockon::update_parts.after(enemy_tick).before(crate::combat::resolve))
+                (corps_requests.before(enemy_tick), enemy_tick.after(crate::player::player_tick).before(crate::combat::resolve), gun::fly.after(crate::combat::resolve), impact_wave::update.after(gun::fly), waves.after(gun::fly), lockon::update_parts.after(enemy_tick).before(crate::combat::resolve))
                     .in_set(GameSet::Objects)
                     .run_if(in_state(AppState::InGame)),
             )
