@@ -50,7 +50,8 @@ pub const OWNER_PLAYER_STATE: u64 = OWNER_PLAYER | 1;
 /// `+0x3470`, `+0x3730`, `+0x3870`, `+0x3930`, `+0x39F0`, `+0x3AB0`, ...)
 /// started: the slot-248 starts (`0x00BC3470`) and that controller's stops.
 pub fn owner_player_ctl(offset: u16) -> u64 {
-    OWNER_PLAYER | 0x1_0000 | offset as u64
+    // The member-controller key scheme of `fx::controller::controller_of`.
+    OWNER_PLAYER ^ (u64::from(offset) << controller::CTL_SHIFT)
 }
 
 /// An effect that (re)starts at a time (`--fx`).
