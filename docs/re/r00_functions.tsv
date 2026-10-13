@@ -4145,7 +4145,7 @@
 0x00B29310	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B29320	replaced	trivial constant (engine glue: the port has no vtable slot for it)
 0x00B29330	replaced	trivial no-op (engine glue: the port has no vtable slot for it)
-0x00B29370	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
+0x00B29370	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B29440	translated	enemies
 0x00B295A0	translated	
 0x00B29670	documented	Em0010 (soldiers): vtable slots, actions and helpers (0x00B29xxx..0x00B2Exxx)
@@ -4258,7 +4258,7 @@
 0x00B2E920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2E9B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EA70	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2EB10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2EB10	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B2EB60	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2EC00	translated	
 0x00B2ED20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4394,8 +4394,8 @@
 0x00B39250	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
-0x00B39F00	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B3A190	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B39F00	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B3A190	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B3A290	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3A3A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3A480	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4466,11 +4466,11 @@
 0x00B3FF10	partial	enemy search
 0x00B403F0	partial	enemies
 0x00B40880	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B409E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B409E0	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B40AF0	partial	enemy search
-0x00B40DD0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B410E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
-0x00B41380	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B40DD0	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B410E0	translated	Em0010 (soldiers): start routines, drops and the walk
+0x00B41380	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B41630	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B416D0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B418E0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
@@ -4622,7 +4622,7 @@
 0x00B52E40	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B530A0	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B53330	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
-0x00B53390	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
+0x00B53390	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B54DB0	partial	Em0010_thinkBlade: probes / run-to / attacks / strafes / steps / run / turns / step away (em0010.rs think_blade); grenades, comrade slots, +0xDDA mode, weapon switch not
 0x00B55410	documented	Em0010 (soldiers): startup, hit handler, per-frame, think dispatchers (0x00B4C8D0..0x00B59580)
 0x00B55850	partial	strafe -X think (think_strafe); grenades, comrade slots not

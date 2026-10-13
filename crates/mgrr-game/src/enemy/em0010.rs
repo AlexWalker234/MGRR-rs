@@ -71,6 +71,7 @@ mod knockback;
 mod hang;
 mod director;
 mod post;
+mod entry;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
@@ -160,6 +161,11 @@ pub mod action {
     /// `0x4CC` in the air → `0x4CD` on the ground, then get up.
     pub const BLOWN: u32 = 0xA0019;
     pub const START_WALK: u32 = 0x100003;
+    /// Start routines 2 / 3 / 7 and 9 (`entry.rs`): drop in `0x00B409E0`,
+    /// jump down `0x00B40DD0`, drop from above `0x00B41380`.
+    pub const DROP_IN: u32 = 0x100000;
+    pub const JUMP_DOWN: u32 = 0x100002;
+    pub const DROP_ABOVE: u32 = 0x100004;
     /// `MSG_START_ATTACK`'s run (`0x00B29440`): the run motion of the
     /// variation (`+0x198A` by `+0xAB4` mod 3; `0x4D` / `0x121` for the
     /// rifle / RPG), speed 0.8..1.2, blend 8 frames, a 3..6 s timer,
@@ -641,6 +647,14 @@ pub struct Soldier {
     /// writer of `+0x1774` was not found).
     pub post: Vec3,
     pub post_yaw: f32,
+    /// `+0xDD4` bit 0x4000: set by the drop actions, no caution change
+    /// meanwhile (`0x00B321D0`); cleared by the next request.
+    pub drop_lock: bool,
+    /// `+0x884` = 0 (ground contact off, `vt+0x314`): the animation's height
+    /// moves the body and gravity does not (`tick`).
+    pub no_ground: bool,
+    /// The body has left the ground since the landing wait began.
+    pub was_airborne: bool,
     /// `+0x16C0`: the point the walks head for.
     pub walk_to: Vec3,
     /// The area link's point (`0x00A8D790` after `0x00A8D710(+0x40)` at the
