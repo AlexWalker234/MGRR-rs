@@ -263,8 +263,22 @@ world do not slow yet.
   `Pl0000_energyEmpty` `0x00BDA140`.
 * Drain (`Zangeki_drainEnergy` `0x00BF24F0`, called from the Zangeki states' execute):
   `0xDC` per frame — 3.85 on Normal (2.8875 / 4.235 / 5.775 / 6.93 on the other
-  difficulties, `Pl0000_battleParamFloat` `0x00B7EDD0`) × the equipment factor
-  `0x00BC4C20` (1 without upgrades). Not in the prologue, not in Ripper Mode.
+  difficulties, `Pl0000_battleParamFloat` `0x00B7EDD0`) × the drain factor
+  `0x00BC4C20` (`Pl0000` slot 236): the weapon upgrade's column f3 (record `0x10E` + upgrade
+  for the HF blade: 1 / 0.9 / 0.8 / 0.7 / 0.5 / 0.3), × `0x18D` (`+0x3410`, 0.24 on Normal,
+  0.14 / 0.34 / 0.44 / 0.54) **while cell 0 is not full**, × the costume record (`0x179`..)
+  and the mode record (`0x188`..), all read by `0x00B7EF20` (5-float records, columns ×
+  `0x00B7EE70`). So the extra cells drain at 3.85 a frame and the last bar at 0.924.
+  Not in the prologue, not in Ripper Mode. `0x00BC3000` also restarts the regen delay
+  `+0x383C` = `0xE0` and sets `+0x3838` = 600; the regen (`0x00BE8330`, every second
+  `0xE1` while cell 0 is not full) adds 0 with the retail data. Port: `player::energy`.
+* Energy from hits: Raiden's hit callback `0x00BDA310` → `0x00BDA230(5)` when the result
+  word has bit 0 and none of `0xC0202`, the record's `+0x8C` has no `0x10100000`, Raiden
+  allows it (`0x00B7CDB0`: not in Blade Mode, no slow, not Ripper Mode) and the victim's
+  `vtable +0x23C` returns 1 (`Em0010`: `0x004ED8F0`; other classes not traced); ×
+  `0x00B8DCC0` / `0x00B8DD50` (1 without upgrades), then `0x00BDA1B0`: × `0xDB` (2.8 on
+  Normal) × `0x18E` (2.2) while cell 0 is not full, not in Blade Mode → 30.8 a blow on the
+  main bar, 14 into the cells.
 * Empty → the slow ends and Blade Mode stays real-time.
 * The **prologue** has its own single gauge (`+0x3830` / `+0x3834` = 500) that
   Blade Mode doesn't drain, and its HUD (`cEnergyGaugeWhiteRaiden`, `docs/ui.md`) has no

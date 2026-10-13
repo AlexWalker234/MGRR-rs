@@ -5,7 +5,6 @@
 //! |---|---|---|
 //! | `hud0001` | `cEffectZanDisp` (`0x00D23640`) | 斬 during a chance slow (`Slow::zan_disp`) |
 //! | `hud0060` | `cEffectDatsuDisp` (`0x00D23540`) | 奪 during the Zandatsu |
-//! | `hud0523` | `cLockOnMarkerDisp` (`0x00D252E0`) | on the locked enemy |
 //! | `hud0530` | `cQTEButton` (`0x00D25580`; keyboard `huda530`, `0x00D25600`) | button prompt |
 //!
 //! The prompt: game code requests a button mask every frame through
@@ -19,10 +18,12 @@
 //! the hint switch `0x00BC8C50` cases 2 / 6 / 7; *inferred* to be the one
 //! shown while a spine is in reach).
 //!
-//! DEVIATION / inferred: the kanji and marker state sequences (the parts'
-//! update functions were not traced: appear, hold, exit on release), the
-//! marker's point (60 % up the enemy's capsule) and size (its node 11 at 1x
-//! instead of the file's 3x). PC prompts use the original key/mouse atlas
+//! The lock-on reticle is `ui::enemy_target` (`cEnemyTarget`, `hud0021`);
+//! `hud0523` (`cLockOnMarkerDisp`) is the "enemy locking onto Raiden"
+//! warning, never requested in R-00 (`docs/combat.md`).
+//!
+//! DEVIATION / inferred: the kanji state sequences (the parts' update
+//! functions were not traced: appear, hold, exit). PC prompts use the original key/mouse atlas
 //! and QTE reticle textures with a reconstructed pulse/placement.
 
 use bevy::prelude::*;
@@ -31,7 +32,6 @@ use mgrr_ui::{LayoutInstance, UiLibrary};
 
 pub const ZAN: u32 = 0x0001;
 pub const DATSU: u32 = 0x0060;
-pub const LOCK_MARKER: u32 = 0x0523;
 pub const QTE_BUTTON: u32 = 0x0530;
 
 /// The Zandatsu button (B).
@@ -170,11 +170,6 @@ impl Kanji {
 pub struct CombatHud {
     zan: Kanji,
     datsu: Kanji,
-    lock: LayoutInstance,
-    /// Seconds since the lock (< 0: leaving, hidden at 0).
-    lock_t: Option<f32>,
-    /// The locked enemy's point (placed on screen by `place_marker`).
-    pub lock_world: Option<Vec3>,
     qte: LayoutInstance,
     qte_step: u8,
     qte_timer: f32,
@@ -191,9 +186,6 @@ impl CombatHud {
         Ok(CombatHud {
             zan: kanji(ZAN)?,
             datsu: kanji(DATSU)?,
-            lock: LayoutInstance::new(lib, "hud", LOCK_MARKER)?,
-            lock_t: None,
-            lock_world: None,
             qte: LayoutInstance::new(lib, "hud", QTE_BUTTON)?,
             qte_step: 0,
             qte_timer: 0.0,
@@ -203,9 +195,9 @@ impl CombatHud {
         })
     }
 
-    /// One fixed step: the 斬 display flag, the Zandatsu, the lock and the
+    /// One fixed step: the 斬 display flag, the Zandatsu and the
     /// prompt request of this tick (`QTEButton_request(mask)`).
-    pub fn update(&mut self, lib: &UiLibrary, dt: f32, zan_disp: bool, zandatsu: bool, lock: Option<Vec3>, request: Option<u32>) {
+    pub fn update(&mut self, lib: &UiLibrary, dt: f32, zan_disp: bool, zandatsu: bool, request: Option<u32>) {
         let prompt = request.is_some();
         self.pulse_time += dt;
         // A different button: the prompt starts over.
@@ -220,36 +212,6 @@ impl CombatHud {
         self.datsu.set(lib, zandatsu);
         self.zan.update(dt);
         self.datsu.update(dt);
-
-        // Lock-on marker: reset (state 5) and the blink-in with the three
-        // closing triangles (2); held; faded out by state 1 on release.
-        self.lock_world = lock.or(self.lock_world.filter(|_| self.lock_t.is_some_and(|t| t < 0.0)));
-        match (lock.is_some(), self.lock_t) {
-            (true, None) | (true, Some(..=0.0)) => {
-                self.lock.play_state(lib, 5);
-                self.lock.play_state(lib, 2);
-                // Node 11 is at 3x in the file (the code sizes it, not
-                // traced): drawn at 1x.
-                if let Some(o) = self.lock.override_mut(lib, 11) {
-                    o.scale = [Some(1.0), Some(1.0)];
-                }
-                self.lock_t = Some(1e-4);
-            }
-            (true, Some(t)) => self.lock_t = Some(t + dt),
-            (false, Some(t)) if t > 0.0 => {
-                self.lock.play_state(lib, 1);
-                self.lock_t = Some(-0.17);
-            }
-            (false, Some(t)) => {
-                let n = t + dt;
-                self.lock_t = (n < 0.0).then_some(n);
-                if self.lock_t.is_none() {
-                    self.lock_world = None;
-                }
-            }
-            (false, None) => {}
-        }
-        self.lock.update(dt);
 
         // The button prompt (`0x00D151F0`).
         match self.qte_step {
@@ -301,18 +263,8 @@ impl CombatHud {
         self.qte.update(dt);
     }
 
-    /// Puts the lock-on marker on the screen point (1280x720 layout space).
-    pub fn place_marker(&mut self, at: Option<Vec2>) {
-        if let Some(p) = at {
-            self.lock.transform = Mat4::from_translation(Vec3::new(p.x, p.y, 0.0));
-        }
-    }
-
-    pub fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList, marker_on_screen: bool) -> usize {
+    pub fn draw(&self, lib: &UiLibrary, list: &mut UiDrawList) -> usize {
         let mut misses = 0;
-        if self.lock_t.is_some() && marker_on_screen {
-            misses += mgrr_ui::draw::draw_layout(lib, &self.lock, list);
-        }
         if self.zan.shown {
             misses += mgrr_ui::draw::draw_layout(lib, &self.zan.layout, list);
         }

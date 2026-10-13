@@ -55,10 +55,13 @@ mod air;
 mod parkour;
 mod tower;
 mod freestrong;
+mod zangeki_jump;
+pub use zangeki_jump::ZangekiJump;
 mod tower_air;
 pub mod sam_struggle;
 mod tick;
 mod jump;
+mod datsu_exit;
 
 /// Animation map ids used by the controller.
 pub mod anim {
@@ -497,6 +500,9 @@ pub struct TickOut {
     /// A Blade Mode slash cut this tick: its screen line (`blade::screen_line`),
     /// for the slash effect (`player::fx`, `0x00BD5700`).
     pub blade_slash: Option<(Vec2, Vec2)>,
+    /// The camera's R3 reset (`0x00DA0D70`) asked this tick (the jump
+    /// Zandatsu's exit `0x00BB2E30`).
+    pub camera_reset: bool,
 }
 
 /// Raiden's controller state.
@@ -536,6 +542,12 @@ pub struct Controller {
     dash_sheathing: bool,
     /// Held in place by the boss module (a part QTE's free cut on RAY).
     pub pinned: bool,
+    /// The free-run strong's Zangeki jump (event QTE 8, `Et000d` action 4).
+    pub zangeki_jump: Option<ZangekiJump>,
+    /// `0x7A`'s input asked for the jump this tick.
+    zangeki_jump_due: bool,
+    /// `et000d_7500.mot` (`et/et000d.dat`), loaded from the install.
+    pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Horizontal velocity in the air (m/s).
     air_vel: Vec3,
     /// Horizontal ground velocity of the last tick (m/s).
@@ -635,6 +647,9 @@ pub struct Controller {
     pub slow: Slow,
     pub energy: Energy,
     pub blade_params: BladeParams,
+    /// The energy rules around the cells (`player::energy`).
+    pub energy_params: super::energy::EnergyParams,
+    pub energy_clock: super::energy::EnergyClock,
     /// Hit points (`+0x870`) of `MAX_HP`.
     pub hp: i32,
     /// A phase script keeps Raiden alive (`pa50`'s second Sam fight): a
