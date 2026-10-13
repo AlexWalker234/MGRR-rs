@@ -797,8 +797,8 @@ pub fn resolve(
     // `+0x40..+0x48`, a Gekko 1 m behind it -- `camera.rs`), not at the lock
     // part (only id `0x20080` takes the part's point). RAY's `alive` row is
     // its leg point (*inferred*, for the attacks), so its root is taken here.
-    // The marker (`hud0523`, `cLockOnMarkerDisp`) stays on the enemy's middle
-    // (*inferred*: its update's position source was not found).
+    // The reticle is `ui::enemy_target` (`cEnemyTarget`, on the lock part's
+    // point); `hud0523` is the "enemy locking onto Raiden" warning (unused).
     combat.lock_view = lock_row.map(|a| (a.1 + Vec3::Y * a.3 * 0.6, a.2));
     combat.lock_target = lock_row.map(|a| {
         let root = enemies.get(a.0).map_or(a.1, |(_, _, b, _, _)| b.body().pos);
