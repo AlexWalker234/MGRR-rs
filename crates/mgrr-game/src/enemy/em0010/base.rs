@@ -110,6 +110,7 @@ impl Soldier {
             push: Vec3::ZERO,
             vanish: None,
             die_fx: false,
+            ctl_stops: Vec::new(),
             word: 0,
             direct: true,
             limb: Default::default(),
@@ -176,6 +177,10 @@ impl Soldier {
         // `0x00B39F00` clears `+0xDD4` and sets the ground contact on.
         self.drop_lock = false;
         self.no_ground = false;
+        // ... and ends the burst (`+0xFC0` = 0) with the gun's effect
+        // (`+0xFD0`, fade 10).
+        self.fire_state = 0;
+        self.ctl_stops.push((ctl::GUN, 10.0));
         // The ledge jump's drift ends with its landing (`0x00B43870` step 3);
         // *inferred*: cleared on any new action so an interrupted jump does
         // not keep drifting.

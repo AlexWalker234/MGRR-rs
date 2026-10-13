@@ -444,11 +444,7 @@ fn spawn_soldier_debris(
 
 /// Appends `b`'s vertices and surfaces to `a`.
 fn append_mesh(a: &mut mgrr_cut::CutMesh, b: &mgrr_cut::CutMesh) {
-    let base = a.vertices.len() as u32;
-    a.vertices.extend_from_slice(&b.vertices);
-    for s in &b.surfaces {
-        a.surface_mut(s.material).indices.extend(s.indices.iter().map(|i| base + i));
-    }
+    a.append(b);
 }
 
 /// Which side of the plane a point is on.

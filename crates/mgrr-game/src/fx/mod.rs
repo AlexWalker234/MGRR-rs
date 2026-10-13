@@ -11,6 +11,7 @@
 //! (`mgrr_fx::stage`).
 
 pub mod call_ban;
+pub mod controller;
 pub mod esp_render;
 pub mod render;
 
@@ -78,6 +79,29 @@ pub struct Live {
     /// (the Zandatsu's EST 155 under its 0.01 world slow would reach its
     /// crush flash / red eye at frame 180 minutes late).
     pub player_time: bool,
+    /// The object's id tag (`+0x78`, the request's `+0x84`, `0x00DFFAD0`):
+    /// what the stops by id match. The model's start (`0x004039A0`) sets
+    /// the requested EST id (1000 + n for `.sst` n, `0x00F4B6D0`); a
+    /// request nobody set keeps `controller::NO_TAG`.
+    pub tag_id: u32,
+    /// The pack tag (`+0x74`, the request's `+0x88`; 0 unless set): what
+    /// the stops / kills by pack match, not the EST's pack.
+    pub tag_pack: u32,
+    /// The request's `+0xA4` (`0x00DFFBA0`), carried to the object's
+    /// request copy (`+0x88`); no reader found.
+    pub value: u32,
+    /// Object `+0x38` flag 0x400000: kept by the controller's kill-all
+    /// with 0 (`0x00EAA8C0`). Its setter was not found (always false).
+    pub keep_on_kill: bool,
+}
+
+impl Live {
+    /// A started effect with the model start's tags (`0x004039A0`: id tag
+    /// = the EST id, pack tag 0).
+    pub fn new(fx: EffectInstance, owner: Option<u64>) -> Live {
+        let tag_id = fx.id;
+        Live { fx, owner, track: None, player_time: false, tag_id, tag_pack: 0, value: 0, keep_on_kill: false }
+    }
 }
 
 /// The stage's room effects: the common room's pack, areas and `.sst` map.
@@ -166,6 +190,12 @@ pub struct Effects {
     pub attrs: Option<Arc<crate::player::fx::AttrTable>>,
     /// `FrameCallBan` timers of the attribute calls.
     pub call_ban: call_ban::CallBan,
+    /// The manager's flags `+0x1E78` that gate starts (`0x00F41B10`):
+    /// `controller::MANAGER_FROZEN` / `MANAGER_CLOSING`.
+    pub manager_flags: u32,
+    /// The manager's start counter `+0x1F20` (bumped once a start's EST
+    /// resolved, even while closing).
+    pub start_count: u32,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -206,6 +236,8 @@ impl Effects {
             blurs: Vec::new(),
             stats: FxStats::default(),
             attrs: None,
+            manager_flags: 0,
+            start_count: 0,
         }
     }
 
@@ -233,6 +265,8 @@ impl Effects {
         self.shakes.clear();
         self.blurs.clear();
         self.stats = FxStats::default();
+        self.manager_flags = 0;
+        self.start_count = 0;
     }
 
     fn known_gap(&self, pack: PackId, id: u32) -> bool {
@@ -287,9 +321,12 @@ impl Effects {
             debug!("fx {pack}:{id} skipped (KNOWN_GAPS)");
             return false;
         }
+        if !self.start_open(pack) || self.lib.effect(pack, id).is_none() || !self.start_counted() {
+            return false;
+        }
         match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
             Some(fx) if !fx.is_empty() => {
-                self.live.push(Live { fx, owner, track: None, player_time: false });
+                self.live.push(Live::new(fx, owner));
                 self.stats.spawned += 1;
                 true
             }
@@ -303,6 +340,12 @@ impl Effects {
             return false;
         }
         self.seed = self.seed.wrapping_add(0x9E37);
+        if !self.start_open(pack) {
+            return false;
+        }
+        if !self.lib.packs.get(pack).is_some_and(|p| p.effects.iter().any(|e| e.id == id && e.sst)) || !self.start_counted() {
+            return false;
+        }
         let Some(def) = self.lib.packs.get(pack).and_then(|p| p.effects.iter().find(|e| e.id == id && e.sst)) else { return false };
         let Some(mut fx) = EffectInstance::from_def(def, pack, Mat4::IDENTITY, self.seed) else { return false };
         if fx.is_empty() {
@@ -310,7 +353,9 @@ impl Effects {
         }
         // Played until its area turns off (`update_areas` stops it).
         fx.persistent = true;
-        self.live.push(Live { fx, owner: Some(OWNER_SST | id as u64), track: None, player_time: false });
+        let mut l = Live::new(fx, Some(OWNER_SST | id as u64));
+        l.tag_id = controller::SST_ID_BASE + id;
+        self.live.push(l);
         self.stats.sst_started += 1;
         true
     }
@@ -328,12 +373,15 @@ impl Effects {
         if self.known_gap(pack, id) {
             return false;
         }
+        if !self.start_open(pack) || self.lib.effect(pack, id).is_none() || !self.start_counted() {
+            return false;
+        }
         match EffectInstance::new(&self.lib, pack, id, transform, self.seed) {
             Some(mut fx) if !fx.is_empty() => {
                 fx.attach = Some(attach);
                 fx.bone = bone;
                 fx.local = local;
-                self.live.push(Live { fx, owner, track: None, player_time: false });
+                self.live.push(Live::new(fx, owner));
                 self.stats.spawned += 1;
                 true
             }
@@ -447,17 +495,18 @@ impl Effects {
     }
 
     /// The effect manager's stop (`0x00F430B0`): every live object of the
-    /// whole manager — not of one owner — whose EST id (object `+0x78`)
-    /// is `id` (`None` = 0x80000000, every id) and whose pack (`+0x74`) is
-    /// `pack` (`None` = 0, any) is stopped by `0x00EDBE30`: after `delay`
+    /// whole manager — not of one owner — whose id tag (object `+0x78`,
+    /// `Live::tag_id`) is `id` (`None` = 0x80000000, every id) and whose
+    /// pack tag (`+0x74`, `Live::tag_pack`) is `pack` (`None` = 0, any) is
+    /// stopped by `0x00EDBE30`: after `delay`
     /// frames it fades out over `fade` frames (0 becomes 0.01); objects
     /// whose movement block has 0x8000 stay unless `all`. Callers: the
     /// script wrappers `script_stop` / `script_stop_fade` and the model's
     /// `0x00A8C9F0` for a record with pack −1.
     ///
     /// Original: 0x00F430B0
-    pub fn stop_global(&mut self, delay: f32, fade: f32, id: Option<u32>, pack: Option<PackId>, all: bool) {
-        for l in self.live.iter_mut().filter(|l| id.is_none_or(|i| l.fx.id == i) && pack.is_none_or(|p| l.fx.pack == p)) {
+    pub fn stop_global(&mut self, delay: f32, fade: f32, id: Option<u32>, pack: Option<u32>, all: bool) {
+        for l in self.live.iter_mut().filter(|l| id.is_none_or(|i| l.tag_id == i) && pack.is_none_or(|p| l.tag_pack == p)) {
             l.fx.fade_out(delay, fade, all);
         }
     }
@@ -495,12 +544,15 @@ impl Effects {
 
     /// The effect controller's stop by id (`0x00EAA5B0`, reached through
     /// the model's `0x00A8C9B0` / `0x00A8CA50`): every live object of
-    /// `owner`'s effects started as EST `id` (object `+0x78`, the request's
-    /// `+0x110`) is stopped by `0x00EDBE30` — after `delay` frames it fades
+    /// `owner`'s effects whose id tag (object `+0x78` = request `+0x84`,
+    /// the EST id for the model's starts) is `id` is stopped by
+    /// `0x00EDBE30` — after `delay` frames it fades
     /// out over `fade` frames (no 0 → 0.01 substitution, no 0x8000
     /// exception).
+    ///
+    /// Original: 0x00EAA5B0
     pub fn stop_id(&mut self, owner: u64, id: u32, fade: f32, delay: f32) {
-        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner) && l.fx.id == id) {
+        for l in self.live.iter_mut().filter(|l| l.owner == Some(owner) && l.tag_id == id) {
             l.fx.stop_objects(delay, fade, true);
         }
     }

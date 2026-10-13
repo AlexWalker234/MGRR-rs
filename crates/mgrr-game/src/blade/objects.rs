@@ -97,6 +97,10 @@ pub struct CutModel {
     /// The cut data's cut-surface views for the caps
     /// (`mgrr_cut::wmb::CutData::cap_views`; empty: the inferred box atlas).
     pub css_views: Vec<mgrr_cut::wmb::CssView>,
+    /// The cut data's cap groups (`mgrr_cut::wmb::CutData::cap_groups`;
+    /// `None` without clusters): the mesh's triangles are tagged with
+    /// their clusters and each group is capped on its own (`0x009814C0`).
+    pub cap_groups: Option<Arc<mgrr_cut::wmb::CapGroups>>,
     /// Bone bind positions (model space) for boxes on a bone.
     pub bone_positions: Vec<Vec3>,
 }
@@ -270,7 +274,7 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                     if later.contains(&name) || name.contains("_LOD") || (!lv0.is_empty() && !lv0.contains(&name) && lv0.iter().any(|m| om.model.mesh_names.iter().any(|n| n == m))) {
                         continue;
                     }
-                    mesh.add_wmb_batch(wmb, d.batch, d.material as u32);
+                    mesh.add_wmb_batch_clusters(wmb, d.batch, d.material as u32, &cut.clusters);
                 }
                 if mesh.is_empty() {
                     return None;
@@ -285,7 +289,7 @@ pub fn load_cuttables(vfs: &mgrr_vfs::Vfs, stage: &StageInfo, hide: &mut Vec<(En
                     damage.levels.iter().map(|l| (l.command.as_str(), l.hp)).collect::<Vec<_>>()
                 );
                 let bone_positions = wmb.bones.iter().map(|b| Vec3::from(b.world_position)).collect();
-                Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, css_views: cut.cap_views(), boxes: cut.boxes, bone_positions }), radius))
+                Some((Arc::new(CutModel { id: inst.id.clone(), mesh, materials: om.model.materials.clone(), css, damage, param, css_views: cut.cap_views(), cap_groups: (!cut.clusters.is_empty()).then(|| Arc::new(cut.cap_groups())), boxes: cut.boxes, bone_positions }), radius))
             })
             .clone();
         let Some((model, radius)) = model else { continue };
@@ -482,12 +486,13 @@ impl DamageWork {
 pub fn cap_style(model: &CutModel, bounds: (Vec3, Vec3)) -> CapStyle {
     match model.css {
         // The exe's views (0x0097C5A0 / 0x0097CAD0) when the cut data has them.
-        Some(m) if !model.css_views.is_empty() => CapStyle { material: Some(m as u32), uv: mgrr_cut::CapUv::Views(model.css_views.clone()) },
+        Some(m) if !model.css_views.is_empty() => CapStyle { material: Some(m as u32), uv: mgrr_cut::CapUv::Views(model.css_views.clone()), groups: model.cap_groups.clone() },
         Some(m) => CapStyle {
             material: Some(m as u32),
             uv: mgrr_cut::CapUv::BoxAtlas { min: bounds.0, max: bounds.1, views: mgrr_cut::wmb::CSS_ATLAS_VIEWS },
+            groups: model.cap_groups.clone(),
         },
-        None => CapStyle { material: None, uv: mgrr_cut::CapUv::Boundary },
+        None => CapStyle { material: None, uv: mgrr_cut::CapUv::Boundary, groups: None },
     }
 }
 

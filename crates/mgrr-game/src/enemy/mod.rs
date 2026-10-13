@@ -1358,6 +1358,20 @@ pub fn enemy_tick(
             for &(id, fade) in &out.effects_stop {
                 fx.stop_id(owner, id, fade, 0.0);
             }
+            // The class's member controllers (`0x00EAA6E0(fade, 0)`).
+            for &(ctl, fade) in &out.ctl_stops {
+                fx.stop_all(crate::fx::controller::controller_of(e, ctl), fade, 0.0);
+            }
+            // The gun's effects follow the held weapon (`0x00B46C90`).
+            let gun = enemy.weapons.first().and_then(|m| weapons.get(m.entity).ok()).map(|wt| wt.to_matrix());
+            let gun_pack = match brain.soldier().and_then(|s| s.gun()) {
+                Some(em0010::ShotKind::Rifle) => packs.rifle,
+                Some(_) => packs.rpg,
+                None => None,
+            };
+            if let Some(m) = gun {
+                fx.set_owner_transform(crate::fx::controller::controller_of(e, em0010::ctl::GUN), m);
+            }
             let mkey = crate::fx::motion_key(brain.motion());
             fx.release_motion(owner, mkey);
             if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
@@ -1365,10 +1379,10 @@ pub fn enemy_tick(
                     fx.spawn(pack, id, Mat4::from_translation(p));
                 }
             }
-            if !fired.is_empty() || !out.effects.is_empty() || fx.owns(owner) {
+            if !fired.is_empty() || !out.effects.is_empty() || !out.ctl_fx.is_empty() || fx.owns_character(owner) {
                 let attach = crate::fx::attach_of(root, a);
-                if fx.owns(owner) {
-                    fx.update_attach(owner, attach.clone());
+                if fx.owns_character(owner) {
+                    fx.update_attach_character(owner, attach.clone());
                 }
                 for es in fired {
                     let Some(&pack) = packs.by_object.get(&es.data_id) else { continue };
@@ -1394,6 +1408,24 @@ pub fn enemy_tick(
                         if std::env::var_os("MGRR_ENEMY_LOG").is_some() {
                             info!("class effect {:#x}:{id} spawned {ok} at tick {}", enemy.class.effect_data(), clock.tick);
                         }
+                    }
+                }
+                // vtable `+0x358(id, controller)`: on the member controller
+                // (none = linked nowhere); the gun's on the weapon.
+                for c in &out.ctl_fx {
+                    let key = (c.ctl != 0).then(|| crate::fx::controller::controller_of(e, c.ctl));
+                    let ok = if c.weapon {
+                        match (gun_pack, gun) {
+                            (Some(pack), Some(m)) => fx.spawn_owned(pack, c.id, m, key),
+                            _ => false,
+                        }
+                    } else if let Some(&pack) = packs.by_object.get(&enemy.class.effect_data()) {
+                        fx.spawn_attached(pack, c.id, Mat4::from_translation(chest), attach.clone(), None, Mat4::IDENTITY, key)
+                    } else {
+                        false
+                    };
+                    if std::env::var_os("MGRR_ENEMY_LOG").is_some() {
+                        info!("class effect {:#x}:{} on controller {:#x} spawned {ok} at tick {}", enemy.class.effect_data(), c.id, c.ctl, clock.tick);
                     }
                 }
             }

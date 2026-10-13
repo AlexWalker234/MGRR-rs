@@ -11,6 +11,8 @@ impl Soldier {
         if self.vanish.is_none() {
             self.die_fx = true;
             self.vanish = Some(240.0 + self.rng.float(0.0, 120.0));
+            // `0x00B345B0`: `+0x1170` stopped (fade 9).
+            self.ctl_stops.push((ctl::DEATH2, 9.0));
         }
         // `0x00B3B5C0` / `0x00B4DDD0`: legless (`+0x1744` = 1) → `0x60008`.
         self.request(if self.limb.mode == 1 { action::LEGLESS_DEATH } else { action::DEATH });
@@ -180,6 +182,7 @@ impl Soldier {
             if self.vanish.is_none() {
                 self.die_fx = true;
                 self.vanish = Some(240.0 + self.rng.float(0.0, 120.0));
+                self.ctl_stops.push((ctl::DEATH2, 9.0));
             }
         }
         // `0x00B2E880`: the motion's guard bits (`+0xDD4` 0x400 / 0x200 from
@@ -314,6 +317,8 @@ impl Soldier {
     /// not ported.
     pub(super) fn guard(&mut self, input: &TickIn) {
         if self.step == 0 {
+            // All three stop the stun effect (`+0x15D0`, fade 1).
+            self.ctl_stops.push((ctl::STUN, 1.0));
             match self.action {
                 action::GUARD => {
                     self.play(table::GUARD, 10.0 / 60.0, 1.0);
