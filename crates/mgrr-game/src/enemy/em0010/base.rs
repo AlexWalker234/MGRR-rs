@@ -112,6 +112,13 @@ impl Soldier {
             word: 0,
             direct: true,
             limb: Default::default(),
+            notice_time: 0.0,
+            alpha: 1.0,
+            stun_hits: 0,
+            stun_window: 0.0,
+            stun_effect: 200,
+            dead_launch: false,
+            busy: false,
         };
         s.ammo = s.magazine();
         s.variation = s.rng.int(0, 2);

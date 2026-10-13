@@ -67,6 +67,8 @@ mod cuts;
 mod damage;
 mod reactions;
 mod limbless;
+mod knockback;
+mod director;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
@@ -215,6 +217,20 @@ pub mod action {
     pub const LEGLESS_DEATH: u32 = 0x60008;
     pub const LEGLESS_TURN_NEG: u32 = 0x60009;
     pub const LEGLESS_TURN_POS: u32 = 0x6000A;
+    /// The legless knock-backs (`knockback.rs`): knock-down `0x00B49AA0`,
+    /// launch `0x00B49D70`, dead launch `0x00B49F30`, `0x00B4A050`,
+    /// `0x00B4A160`, landing `0x00B4A1B0`, recovery `0x00B32700`, stun
+    /// `0x00B4A2E0`.
+    pub const LEGLESS_KNOCK: u32 = 0x6000B;
+    pub const LEGLESS_LAUNCH: u32 = 0x6000C;
+    pub const LEGLESS_DEAD_LAUNCH: u32 = 0x6000D;
+    pub const LEGLESS_DEAD_AIR: u32 = 0x6000E;
+    pub const LEGLESS_DEAD_FALL: u32 = 0x6000F;
+    pub const LEGLESS_LANDING: u32 = 0x60010;
+    pub const LEGLESS_RECOVER: u32 = 0x60011;
+    pub const LEGLESS_STUN: u32 = 0x60012;
+    /// The give-up fade-out (`0x00B2F940`).
+    pub const GIVE_UP: u32 = 0xB000A;
     /// Armless (`+0x1744` = 2): wait `0x00B4A6A0`, crawl `0x00B388D0`, blade
     /// `0x00B2C280`, rifle aim `0x00B4A920`, rifle wait `0x00B2C370`, step
     /// back `0x00B2C460`, fire `0x00B4AC10`, unarmed strike `0x00B2C550`.
@@ -396,6 +412,10 @@ pub struct TickIn<'a> {
     pub camera_yaw: f32,
     /// The other live enemies' feet (the line-of-fire check).
     pub others: &'a [Vec3],
+    /// Raiden is busy (`0x00AC82F0`; *inferred*: in Blade Mode).
+    pub blade_mode: bool,
+    /// The soldier's root is on screen (`0x00B2E440`, `enemy::on_screen`).
+    pub on_screen: bool,
 }
 
 /// What a tick produced.
@@ -584,6 +604,19 @@ pub struct Soldier {
     line_blocked: bool,
     /// The limbless mode (`limbless.rs`).
     pub limb: limbless::LimbState,
+    /// `+0xBD0`: the notice timer of the give-up test (`0x00B34F30`).
+    notice_time: f32,
+    /// The mesh alpha (`0x00AC8F80`), faded by `0xB000A`; not drawn yet.
+    pub alpha: f32,
+    /// `+0x15C4` / `+0x15C8` / `+0x15CC`: the stun hit count, its 180-frame
+    /// window and the stun effect (200 / 201).
+    stun_hits: i32,
+    stun_window: f32,
+    stun_effect: u32,
+    /// `+0x13A4`: the dead launch falls at -0.3 (cleared by the intake).
+    dead_launch: bool,
+    /// Raiden is busy (`0x00AC82F0`, *inferred*: in Blade Mode), from the tick.
+    busy: bool,
 }
 
 /// The step a dying soldier's reaction holds at (`+0x61C` + 1 in the exe).

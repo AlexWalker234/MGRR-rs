@@ -302,7 +302,7 @@ impl Soldier {
             action::DEATH => self.death(out),
             action::CUT => {}
             _ => {
-                if !self.execute_limbless(input, out) {
+                if !self.execute_limbless(input, out) && !self.execute_knockback(input, out) {
                     self.set_wait();
                 }
             }

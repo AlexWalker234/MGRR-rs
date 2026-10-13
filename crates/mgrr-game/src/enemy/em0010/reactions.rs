@@ -249,7 +249,21 @@ impl Soldier {
     /// `0xA0014` (ours: `0xA0007` is not ported). A Blade Mode cut through the body of such a soldier is the
     /// cut kind `0x10` of `Em0010_cutEvaluate` (`0x00B392C0`): the spine.
     pub fn datsu_able(&self) -> bool {
-        self.alive() && matches!(self.action, action::STUN | action::STUN_HIT | action::STUN_AGAIN | action::LAUNCHED | action::LIFTED)
+        self.alive()
+            && (matches!(
+                self.action,
+                action::STUN
+                    | action::STUN_HIT
+                    | action::STUN_AGAIN
+                    | action::LAUNCHED
+                    | action::LIFTED
+                    // The legless dispatcher `0x00B51FC0` sets it in `0x6000C..0x6000F`; the
+                    // knock-back `0x6000B` sets it through its fall (steps 0..3).
+                    | action::LEGLESS_LAUNCH
+                    | action::LEGLESS_DEAD_LAUNCH
+                    | action::LEGLESS_DEAD_AIR
+                    | action::LEGLESS_DEAD_FALL
+            ) || (self.action == action::LEGLESS_KNOCK && self.step <= 3))
     }
 
     /// Reeling (`0xA0005` `0x00B3D760`, `0xA0006` `0x00B3D940`, `0xA0008`

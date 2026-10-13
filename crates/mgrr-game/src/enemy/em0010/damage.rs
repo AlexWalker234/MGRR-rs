@@ -41,7 +41,7 @@ impl Soldier {
         }
         if self.limb.mode == 1 {
             // `0x00B4DDD0`: a light hit in the legless mode is `0x60007`
-            // (its heavier reactions `0x6000B..` are not ported).
+            // (Raiden's blows take the heavier `0x6000B..` in `on_hit_inner`).
             if !launch && !heavy {
                 self.request(action::LEGLESS_HIT);
             }
@@ -72,7 +72,7 @@ impl Soldier {
     /// armoured ids), the shield guard (`+0x377` bit 0x8000), the
     /// attacker's callback / grab (`+0x184` = 9), the
     /// kill record `0x00B354B0` and the dead soldiers' reactions
-    /// (`0x00B3C880`), the legless variants `0x6000x`, `0xA0002` step 2
+    /// (`0x00B3C880`), `0xA0002` step 2
     /// (kind `0x4F` while parried), `0xA000D` (`+0x8C` bit 0x20000 or kind
     /// `0x54`: no record of Raiden's carries them), `0xA0007`, the
     /// `0x110000` / `+0x13A8` guard breaks (nothing of the port requests
@@ -93,6 +93,8 @@ impl Soldier {
             return HitOutcome::Ignored;
         }
         self.word = 1;
+        // The intake (`0x00B5CCC0`) clears `+0x13A4`.
+        self.dead_launch = false;
         if hit.f8c & 0x1_0000 != 0 && energy {
             self.word |= 0x40;
         }
@@ -187,22 +189,21 @@ impl Soldier {
         if hit.level > 4 {
             self.stagger -= i32::from(hit.level);
         }
-        if self.limb.mode == 1 {
-            // Legless: the light hit is `0x60007` (`0x00B4DDD0`); the
-            // knock-backs `0x6000B` / `0x6000C`.. are not ported.
-            if !self.flag(0x10) && light {
+        // The legless mode (`+0x1744` = 1) takes its own light hit and, after
+        // the common requests below, the knock-backs (`knockback.rs`).
+        let legless = self.limb.mode == 1;
+        if !self.flag(0x10) && light && !(legless && cur == action::LEGLESS_STUN) {
+            if legless {
                 self.request(action::LEGLESS_HIT);
-            }
-            return HitOutcome::Hit;
-        }
-        if !self.flag(0x10) && light {
-            self.request(action::HIT_LIGHT);
-            self.hits += 1;
-            if self.hits & 1 == 1 {
-                self.request(action::HIT_LIGHT_2);
+            } else {
+                self.request(action::HIT_LIGHT);
+                self.hits += 1;
+                if self.hits & 1 == 1 {
+                    self.request(action::HIT_LIGHT_2);
+                }
             }
         }
-        if matches!(hit.kind, 0x42 | 0x63 | 0x44) {
+        if matches!(hit.kind, 0x42 | 0x63 | 0x44) && !legless {
             self.request(action::HIT_LIGHT_2);
         }
         if hit.kind == 0x3B {
@@ -214,7 +215,8 @@ impl Soldier {
         if hit.kind == 0x46 || hit.f90 & 0x800_0000 != 0 {
             self.request(action::LAUNCHED);
         }
-        if matches!(hit.kind, 0x34 | 0x40) {
+        // Legless: only with the leg-kind 8 / 9 flag (`+0xDD4` 0x20000).
+        if matches!(hit.kind, 0x34 | 0x40) && (!legless || self.limb.leg89) {
             self.request(action::HIT_LOW);
         }
         if hit.f90 & 0x200_0000 != 0 {
@@ -243,7 +245,7 @@ impl Soldier {
                 self.word |= if hit.f8c & 0x1_0000 != 0 && energy { 0x2_0040 } else { 0x2_0000 };
             }
         }
-        if cur != action::DOWN_UP && hit.f8c & 0x800 != 0 {
+        if cur != action::DOWN_UP && hit.f8c & 0x800 != 0 && !legless {
             self.request(action::DOWN_UP);
         }
         if hit.f90 & 0x8000_0000 != 0 {
@@ -255,7 +257,7 @@ impl Soldier {
         if hit.f90 & 0x2000_0000 != 0 {
             self.request(action::BLOWN);
         }
-        if hit.f90 & 0x8_0000 != 0 {
+        if hit.f90 & 0x8_0000 != 0 && !legless {
             self.request(action::HIT_HEAVY);
         }
         if guard && matches!(hit.kind, 0x4A | 0x10 | 0x30 | 0x32..=0x35) {
@@ -263,7 +265,8 @@ impl Soldier {
             self.word = 2;
         }
         // Open to the Zandatsu: reeling again, unless the record throws it.
-        if datsu {
+        // (Legless: the block below.)
+        if datsu && !legless {
             self.request(action::STUN_HIT);
             if hit.f90 & 0x200_0000 != 0 {
                 self.request(action::KNOCKDOWN);
@@ -277,6 +280,9 @@ impl Soldier {
             if hit.f90 & 0x8000_0000 != 0 {
                 self.request(action::HIT_A0017);
             }
+        }
+        if legless {
+            self.legless_hit_block(hit.kind, hit.f8c, hit.f90, datsu, cur);
         }
         HitOutcome::Hit
     }

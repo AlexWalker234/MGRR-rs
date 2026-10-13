@@ -286,6 +286,88 @@ impl D3dMaterial {
     }
 }
 
+impl D3dMaterial {
+    /// Everything a draw reads of this material, as one comparable tuple of
+    /// bit patterns / ids (`state.alpha` by its variant and cutoff).
+    fn content_eq(&self, o: &D3dMaterial) -> bool {
+        let regs = |a: &[Vec4; CONSTANT_REGISTERS], b: &[Vec4; CONSTANT_REGISTERS]| a.iter().zip(b).all(|(x, y)| x.to_array().map(f32::to_bits) == y.to_array().map(f32::to_bits));
+        regs(&self.ps, &o.ps)
+            && regs(&self.vs, &o.vs)
+            && self.textures().iter().zip(o.textures()).all(|(a, b)| a.map(|h| h.id()) == b.map(|h| h.id()))
+            && self.lights.id() == o.lights.id()
+            && self.fragment.id() == o.fragment.id()
+            && self.vertex.as_ref().map(|h| h.id()) == o.vertex.as_ref().map(|h| h.id())
+            && self.state.cull == o.state.cull
+            && alpha_bits(self.state.alpha) == alpha_bits(o.state.alpha)
+            && self.vertex_inputs == o.vertex_inputs
+            && self.depth_target == o.depth_target
+    }
+
+    fn textures(&self) -> [Option<&Handle<Image>>; SAMPLER_REGISTERS + CUBE_SLOTS] {
+        [
+            self.s0.as_ref(), self.s1.as_ref(), self.s2.as_ref(), self.s3.as_ref(), self.s4.as_ref(), self.s5.as_ref(), self.s6.as_ref(), self.s7.as_ref(),
+            self.s8.as_ref(), self.s9.as_ref(), self.s10.as_ref(), self.s11.as_ref(), self.s12.as_ref(), self.s13.as_ref(), self.s14.as_ref(), self.s15.as_ref(),
+            self.c0.as_ref(), self.c1.as_ref(),
+        ]
+    }
+
+    fn content_hash(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for v in self.ps.iter().chain(self.vs.iter()) {
+            v.to_array().map(f32::to_bits).hash(&mut h);
+        }
+        for t in self.textures() {
+            t.map(|t| t.id()).hash(&mut h);
+        }
+        self.fragment.id().hash(&mut h);
+        self.vertex.as_ref().map(|v| v.id()).hash(&mut h);
+        self.state.cull.hash(&mut h);
+        alpha_bits(self.state.alpha).hash(&mut h);
+        (self.vertex_inputs, self.depth_target).hash(&mut h);
+        h.finish()
+    }
+}
+
+fn alpha_bits(a: AlphaMode) -> (u8, u32) {
+    match a {
+        AlphaMode::Opaque => (0, 0),
+        AlphaMode::Mask(c) => (1, c.to_bits()),
+        AlphaMode::Blend => (2, 0),
+        AlphaMode::Premultiplied => (3, 0),
+        AlphaMode::AlphaToCoverage => (4, 0),
+        AlphaMode::Add => (5, 0),
+        AlphaMode::Multiply => (6, 0),
+    }
+}
+
+/// Materials of model uploads by content: two WMB materials (of any model)
+/// that bind the same textures, constants, shaders and state share one asset,
+/// hence one bind group, so Bevy batches their draws (same mesh) and builds
+/// fewer batch sets and preprocess bind groups per view.
+/// DEVIATION (performance only): the D3D9 game sets each draw's states one by
+/// one; the image is the same.
+static DEDUP: std::sync::Mutex<Option<std::collections::HashMap<u64, Vec<AssetId<D3dMaterial>>>>> = std::sync::Mutex::new(None);
+
+/// `materials.add(mat)`, or the live asset with identical content.
+pub fn add_deduplicated(materials: &mut Assets<D3dMaterial>, mat: D3dMaterial) -> Handle<D3dMaterial> {
+    // `MGRR_NO_MATERIAL_DEDUP=1`: one asset per material again (profiling).
+    if std::env::var_os("MGRR_NO_MATERIAL_DEDUP").is_some() {
+        return materials.add(mat);
+    }
+    let key = mat.content_hash();
+    let mut guard = DEDUP.lock().unwrap_or_else(|e| e.into_inner());
+    let bucket = guard.get_or_insert_with(Default::default).entry(key).or_default();
+    bucket.retain(|id| materials.contains(*id));
+    let same = bucket.iter().copied().find(|id| materials.get(*id).is_some_and(|m| m.content_eq(&mat)));
+    if let Some(h) = same.and_then(|id| materials.get_strong_handle(id)) {
+        return h;
+    }
+    let h = materials.add(mat);
+    bucket.push(h.id());
+    h
+}
+
 /// What makes two `D3dMaterial`s need different pipelines.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct D3dMaterialKey {

@@ -423,9 +423,9 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   are in `ui/alert.rs`. `0x00CE4DD0(n)` = `hud0512` state n finished; `0x00CDEEC0(n)` = play state n on every
   node the state lists; `0x00CDEF90(n,1)` the same with a flag (*not read*); `0x00CCDF90(node,1,3)` = message
   type-on reset (not colour). Red ALERT colour: not found (the `hud0544` curves are orange).
-  **Director parameters**: `0x00C20290` is called only from `0x00AC2180` (the DLC player base, players
-  0x11400 / 0x11500); the ctor `0x00C609A0` zeroes them, so for Raiden they stay 0 (rate = 1/0 + 0.01: any
-  countdown ends in one frame). **Radar map**: not a texture file; `0x00C46690` builds a top-down view
+  **Director parameters**: `0x00C20290` is called only from `0x00AC2180` (`PlBaseDLC` init, players
+  0x11400 / 0x11500; Raiden is `Pl0000`); the ctor `0x00C609A0` zeroes them, so for Raiden they stay 0 (rate =
+  1/0 + 0.01: any countdown ends in one frame; the soldiers are dropped by the director, `docs/enemies.md`). **Radar map**: not a texture file; `0x00C46690` builds a top-down view
   (`0x00C2FD40`, yaw from the camera `DAT_01BEA630..648`) and copies the matrix into the object of
   `0x00A7C800` (vfuncs `+0x1C` on / `+0x20` off): a render of the scene into the radar (render-to-texture,
   *not ported*). The player's screen position minus (1094,144) goes to `+0x70`; `+0x84` = zoom `+0xAC`
@@ -444,13 +444,13 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   soldier while not in modes 2/4; `+0x137` bit 0 is a *lock* (`0x00A82AC0`), clear normally, so `0x00A82EC0(4)` is false and
   `0x00C3CF00` is true), `HudCall`s go to `ui::update_hud`. With Raiden's zero parameters mode 2 holds "ALERT 99.99" while a
   soldier is in battle; once the last one is out of sight the countdown ends in one frame, but while a soldier is still at level 4
-  the alarm query sends the director back to mode 2 (the director's drop commands are not applied), so ALERT stays until the
-  soldiers' own timers lower them; then a CAUTION "00.00" flash and the end.
+  the alarm query sends the director back to mode 2 (a soldier that refuses the drop, `0x00B321D0`, stays at 4), so ALERT stays until
+  it is lowered; then a CAUTION "00.00" flash and the end.
   *Inferred / not found*: the gameplay gate `0x00C2EAF0` (taken as player active + HUD up + no movie), boot state 1's wait
   (3 frames), `0x00D466F0`'s `this` (taken false), `DAT_01BEA060 & 0x2000000` (false), the action-id branches
   (0x20040..0x21010, states R-00 soldiers do not enter), director parameters of Raiden (a loader other than `0x00C20290`
   was searched for: no writer of the static director at `0x01D64250 + 0x24..0x60` exists, only `0x00C20290`), the
-  director's commands to soldiers (`0x00A87EA0`) are **not applied** (soldiers keep their own timers), the label type-on, the
+  director's commands to soldiers (`0x00A87EA0`) are applied (`Soldier::director_command`; the return actions `0x20` / `0x21` are not ported), the label type-on, the
   boot effect parts (kinds 4/5), the map zoom `+0xAC` and the radar **map render** `0x00C46690` / `0x00C2FD40` (the square
   shows only the layout's overlays and frame), the icons `0x00D32910` and enemy markers. Original soldier queries:
   `0x00C3C970` (nearest), `0x00C3CA80`, `0x00C3CC30`, `0x00C3CF00`, `0x00C3CFE0`, `0x00C3D150`.
@@ -526,3 +526,21 @@ exe's `+0x470` / `+0x488` of the item object, *inferred* as on screen) at its pr
 The pick-up itself (touch → `0x005EC410`) has no hit-point condition in the exe (checked
 `0x005EC410`, `0x00950420`, `0x0094D560`, `0x00BE8310`, `0x00B877B0`: gain is unconditional,
 capped by the gauge); inventory items (`0x009544C0`) only check the possession count.
+* **Radar enemy markers and zoom (2026-10-12, sixth pass)**: `ui/radar_icons.rs`, `ui/radar_map.rs` `ZoomState`.
+  Markers: `0x00C46690` walks the object list (`+0x4C0` bit 0); enemies (`+0x4B0` & 0xF0000 = 0x20000, life `+0x870`)
+  put their world position (y 0) through the map matrix and radar camera and register with `0x00CD61A0` by id: `0x20200` /
+  `0x2020A` (RAY) the L part (`hud0517`, 5 slots), `0x20030` (Gekko) / `0x20080` the M part (`hud0516`, 10), the rest (soldiers)
+  the S part (`hud0511`, 10); next free slot, more are dropped (`0x00CBDF80` / `0x00CBE1A0` / `0x00CBE3E0`). The parts
+  (`cCustomObjCtrlManager`, factory kinds 0x3A / 0x3B / 0x3C, update `0x00CD6A70` / `0x00CD6C30` / `0x00CF1050`) clamp the point to the
+  180 x 180 box round (1094, 144) (`0x00CBE040`: offset / max(|dx|, |dy|) / 90, so outside enemies sit on the box edge) and
+  draw their layout there. Colours / size are the layouts' (S red dot + pulse ring, M dark red, L pink-red); **alert level does
+  not recolour them**: the S part plays layout state 2 / 0 / 1 for `+0x814` (soldier level `+0x3C`) 1 / 4 / other when it changes,
+  but the three states of `hud0511` have the same window. **Zoom**: not alert-driven. `0x00C46690` counts frames in which
+  Raiden is in free run (vtable `+0x330`, action `0x47`) or action `0x7A` (`+0x334`); after 30 the flag `+0xA8` zooms 2.0 down to 1.0
+  by 0.1 a frame; jump / fall (`+0x2664`) and aerial `0x5E` step < 4 (`+0x350`) only keep it while it ran last frame (latch
+  `+0xBC`); released: 30 more frames, then back up by 0.1 to 1.8 only. The start value (ctor `0x00C54210`) is 2.0 and it stays
+  2.0 until the first run (the old "1.8 at rest" was wrong). Wired: `RadarMarks` (filled in `enemy_tick`), `ZoomState` from
+  `PlayerStatus.state` (`NinjaRun` leads, `Jump` / `Fall` / `AirAttack` sustain: *inferred*). *Inferred / not found*: `+0xA50` /
+  `+0x870` tests (taken active and alive), the armoured-id skip (`+0x4A0` = 8, action `0xC0000`), `DAT_01DC0EC8`, draw order
+  (markers over the map, under the layout), action `0x7A` (free-run strong: no such act in the port), the Free / Dest parts
+  (`0x00CD6210` / `0x00CD6250`, objectives).
