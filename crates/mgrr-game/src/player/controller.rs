@@ -16,7 +16,7 @@
 //! | `Jump` | Jump (0x12) `0x00BAB960` | 92 `0030` / 91 `6020` takeoff, 95 `0031` / 94 `6021` air |
 //! | `Fall` | FreeFall (0xE) `0x00BAA6C0` | 117 `0032` / 115 `6022` |
 //! | `Land` | Landing (0x13) `0x00BABD30` | 103 `0033`, 101 `0034`, 100 `6023` |
-//! | `Vault` | LowOverJump (0x15) `0x00BAC520`, MiddleOverJump (0x17) `0x00BAC920` | 166 `6090`; 168 `6060`, 170 `6061`, 171 / 172 `6062` / `6063`, 176 `6064` |
+//! | `Vault` | LowOverJump (0x15) `0x00BAC520`, MiddleOverJump (0x17) `0x00BAC920`, AvoidMiddleOverJump (6) `0x00BA9180` (`avoid_vault.rs`) | 166 `6090`; 168 `6060`, 170 `6061`, 171 / 172 `6062` / `6063`, 176 `6064` |
 //! | `Attack` | Pl0000 attack actions | `21xx` light, `22xx` strong chains |
 //!
 //! From the exe and data: the motions and their blend frames / loop /
@@ -57,6 +57,7 @@ mod tower;
 mod freestrong;
 mod zangeki_jump;
 mod zangeki_vault;
+pub mod avoid_vault;
 pub mod cut_deflect;
 pub mod ar_mode;
 pub use zangeki_jump::ZangekiJump;
@@ -290,6 +291,9 @@ pub struct CombatIn {
     /// A gut for the chain Zandatsu (`0x00BD5D10` with radius 5 m: waiting,
     /// within 5 m, not more than 3 m below Raiden unless above him).
     pub chain: Option<Vec3>,
+    /// The enemies as the ninja run's vault search reads them
+    /// (`avoid_vault::search`, `0x00C272E0`).
+    pub vault_targets: Vec<avoid_vault::VaultTarget>,
 }
 
 /// World direction of a stick (camera-relative, up = away from the camera),
@@ -579,6 +583,9 @@ pub struct Controller {
     pub et000d_jump: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// The vault's Zangeki (event QTE 9) asked for in `0xAB` this tick.
     zangeki_vault_due: bool,
+    /// AvoidMiddleOverJump's message 0x24 to this enemy (`Enemy::index`),
+    /// delivered by `combat.rs` (vt+0x150, `0x00BDD120`).
+    pub vault_message: Option<usize>,
     /// `et000d_6062.mot` (event 9), loaded from the install.
     pub et000d_vault: Option<std::sync::Arc<super::et000d::EtMotion>>,
     /// Raiden's Blade Mode effect object (his `+0x4BC`, `player::et0006`).
@@ -1119,6 +1126,10 @@ pub struct VaultWork {
     pub collide: bool,
     /// `0xAC` instead of `0xAB`.
     pub onto: bool,
+    /// AvoidMiddleOverJump (state 6, `avoid_vault.rs`) and its enemy
+    /// (the state's handle from the context's `+0x90`).
+    pub avoid: bool,
+    pub target: Option<usize>,
 }
 
 impl VaultWork {

@@ -38,6 +38,7 @@
 //! | `0x10003` | `0x00B44850` | the counter's jump slash `+0x19A2` (`0x48C`) |
 //! | `0xA000B` | `0x00B3DFA0` | guard broken `0x1DF` → `0xA0015` step 2 |
 //! | `0xA0015` | `0x00B36970` | knocked down `0x1DF` → `0x1E0` → up `0x1E1`, "awake" voice |
+//! | `0xA000E` | `0x00B36870` | vaulted over (message 0x24 from Raiden's AvoidMiddleOverJump): `0x1D7`, battle, then `SetWait` |
 //! | `0xA000C` / `0xA000F` / `0xA0014` / `0xA0017` / `0xA0018` | `0x00B3E070`.. | one reaction motion (`0x1AD` / `0x1D9` / `0x1DB` / `0x191` / `0x192`), then get up |
 //! | `0xA0012` | `0x00B3D760` | launched `0x1A7` → `0x1A8` in the air → `0xA0009` landing `0x1A9` |
 //! | `0xA0019` | `0x00B3E740` | blown away `0x4CB` → `0x4CC` → `0x4CD` |
@@ -73,6 +74,7 @@ mod director;
 mod post;
 mod entry;
 mod ledge;
+pub mod vault_over;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
@@ -141,6 +143,9 @@ pub mod action {
     pub const DOWN_UP: u32 = 0xA0015;
     /// Thrown (`0x00B3E070`): `0x1AD`, then the get-up from a hold.
     pub const THROWN: u32 = 0xA000C;
+    /// Vaulted over by Raiden's AvoidMiddleOverJump (message 0x24,
+    /// `0x00B36870`, `vault_over.rs`): `0x1D7`, then `SetWait`.
+    pub const VAULTED_OVER: u32 = 0xA000E;
     /// Hit by kinds 0x34 / 0x40 (`0x00B3E4C0`): `0x1D9`, then get up.
     pub const HIT_LOW: u32 = 0xA000F;
     /// Get up (`0x00B3E5B0`): `0x1AB` from a hold (`0xA0010`), `0x1AA`.

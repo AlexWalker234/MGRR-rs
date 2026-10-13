@@ -4393,7 +4393,7 @@
 0x00B2FBF0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FC20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FD20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2FE10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FE10	partial	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
 0x00B2FEC0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30080	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30330	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4470,7 +4470,7 @@
 0x00B359E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B35B80	partial	raiden
 0x00B36020	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B36870	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36870	translated	Em0010: vaulted over 0xA000E (enemy/em0010/vault_over.rs)
 0x00B36970	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36B60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36D40	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4572,7 +4572,7 @@
 0x00B3FC40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3FF10	partial	enemy search
 0x00B403F0	partial	enemies
-0x00B40880	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B40880	partial	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
 0x00B409E0	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B40AF0	partial	enemy search
 0x00B40DD0	partial	Em0010 (soldiers): start routines, drops and the walk
@@ -5812,9 +5812,9 @@
 0x00BA8EF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8FF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA90B0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9180	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9290	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9340	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9180	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
+0x00BA9290	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
+0x00BA9340	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BA9400	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA94B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA9540	documented	Raiden: repeated small functions (functions.md raiden pass)
@@ -6094,7 +6094,7 @@
 0x00BC94A0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC95C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9690	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
-0x00BC97C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC97C0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BC9860	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
@@ -6197,9 +6197,9 @@
 0x00BDC9E0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDCEA0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
-0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer, AvoidMiddleOverJump search; deflect not)
 0x00BDE500	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
@@ -6540,7 +6540,7 @@
 0x00C27130	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C27260	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C272A0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C272E0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C272E0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00C27500	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C27610	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C27650	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)

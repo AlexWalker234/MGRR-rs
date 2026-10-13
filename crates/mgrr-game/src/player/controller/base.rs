@@ -36,6 +36,7 @@ impl Controller {
             zangeki_jump_due: false,
             et000d_jump: None,
             zangeki_vault_due: false,
+            vault_message: None,
             et000d_vault: None,
             et0006: Default::default(),
             air_vel: Vec3::ZERO,
