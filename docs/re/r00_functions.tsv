@@ -5621,7 +5621,7 @@
 0x00B92BE0	partial	raiden: forced Blade Mode exit request
 0x00B92C60	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92CC0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
-0x00B92D70	documented	Blade Mode
+0x00B92D70	translated	Blade Mode
 0x00B92E00	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92EA0	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
 0x00B92F30	documented	Raiden: Zangeki helpers / pad update / jump / damage apply (functions.md raiden pass)
@@ -5824,7 +5824,7 @@
 0x00BB2930	translated	Raiden: wall grabs / wall pop (player/controller.rs)
 0x00BB29C0	partial	Raiden: wall grabs / wall pop (player/controller.rs; effects / turn not)
 0x00BB2AB0	translated	Raiden: wall grabs / wall pop (player/controller.rs)
-0x00BB2B40	partial	Blade Mode
+0x00BB2B40	translated	Blade Mode
 0x00BB2BC0	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2E30	documented	Raiden: Overcome / slips / TwoStageJump / Uneven / wall grabs / event-QTE set-ups (functions.md raiden pass)
 0x00BB2F50	partial	
@@ -5887,13 +5887,13 @@
 0x00BB6DA0	translated	raiden: ZangekiLanding exit
 0x00BB6E70	translated	Blade Mode: ZangekiMove enter (ring nodes)
 0x00BB7470	translated	Blade Mode: ZangekiMove exit (nodes released)
-0x00BB7550	partial	Blade Mode
+0x00BB7550	translated	Blade Mode
 0x00BB75F0	partial	
 0x00BB8000	partial	raiden: ZangekiReady enter (air flag part)
-0x00BB8110	partial	Blade Mode
-0x00BB85C0	partial	Blade Mode
+0x00BB8110	translated	Blade Mode
+0x00BB85C0	translated	Blade Mode
 0x00BB8640	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB8850	partial	Blade Mode
+0x00BB8850	translated	Blade Mode
 0x00BB88D0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB8AE0	partial	parkour request (all ported kinds; 3, 7, 0xC states not)
 0x00BB8D00	translated	request dash / idle
@@ -5920,7 +5920,7 @@
 0x00BBBC20	translated	Blade Mode
 0x00BBBEF0	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
 0x00BBC000	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
-0x00BBC0E0	partial	Blade Mode
+0x00BBC0E0	translated	Blade Mode
 0x00BBC2A0	translated	raiden: Blade Mode slow timer hold
 0x00BBC310	translated	raiden: Blade Mode slow timer hold
 0x00BBC390	documented	Raiden/Zangeki: Blade Mode slow, cut plane, model set-up, post-update, attack collisions (functions.md raiden pass)
@@ -6034,7 +6034,7 @@
 0x00BCFF40	partial	RAY armour and part QTEs
 0x00BD0590	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
 0x00BD1D40	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
-0x00BD2460	partial	Blade Mode
+0x00BD2460	translated	Blade Mode
 0x00BD2570	partial	Blade Mode
 0x00BD2F70	partial	Blade Mode
 0x00BD3340	documented	Raiden/Zangeki: wall posts, Zangeki inits, Blade Mode context (functions.md raiden pass)
@@ -6121,7 +6121,7 @@
 0x00BE1500	partial	Blade Mode
 0x00BE18E0	partial	Blade Mode
 0x00BE2090	partial	event set-up
-0x00BE2410	partial	Blade Mode
+0x00BE2410	translated	Blade Mode
 0x00BE2560	partial	Blade Mode
 0x00BE32A0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE34F0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
@@ -6129,7 +6129,7 @@
 0x00BE3990	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3BE0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BE3E30	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
-0x00BE3E60	partial	Blade Mode
+0x00BE3E60	translated	Blade Mode
 0x00BE3F10	partial	Blade Mode
 0x00BE4030	partial	Blade Mode: ZangekiMove execute (blade-plane matrix not ported)
 0x00BE4C10	partial	Blade Mode
