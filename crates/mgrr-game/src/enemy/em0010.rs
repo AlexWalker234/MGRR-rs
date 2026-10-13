@@ -443,6 +443,41 @@ pub struct TickIn<'a> {
     pub on_screen: bool,
 }
 
+/// An effect of the class's own pack started on member controller `ctl`
+/// (an offset into the character; 0 = none: the object links nowhere and
+/// no stop reaches it), at the chest or on the held weapon.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CtlFx {
+    pub id: u32,
+    pub ctl: u32,
+    /// Started on the weapon's model (`0x00B46C90`: its pack, its matrix).
+    pub weapon: bool,
+}
+
+impl CtlFx {
+    pub fn new(id: u32, ctl: u32) -> Self {
+        CtlFx { id, ctl, weapon: false }
+    }
+}
+
+/// The soldier's member effect controllers (`docs/fx.md` "Owner stops").
+pub mod ctl {
+    /// `+0xFD0`: the gun's EST 1 (`0x00B46C90`), stopped with fade 10 by
+    /// every request (`0x00B39F00`), each shot and the fire checks.
+    pub const GUN: u32 = 0xFD0;
+    /// `+0x10C0`: the death spark (EST 2, `0x00B345B0`) and the legless
+    /// death's `0xE4` (`0x00B32620`); the vanish stops it (fade 10).
+    pub const DEATH: u32 = 0x10C0;
+    /// `+0x1170`: EST `0x20` of the Zandatsu-open death (`0x00B345B0`,
+    /// not started here); stopped with fade 9.
+    pub const DEATH2: u32 = 0x1170;
+    /// `+0x15D0`: the stun effect (`0x00B4A2E0`), stopped with fade 1.
+    pub const STUN: u32 = 0x15D0;
+    /// `+0xE90`: the hit reactions' effects (`0x00B35070`, `0x00B36020`,
+    /// … not started here); the vanish's last stop (fade 1).
+    pub const HIT: u32 = 0xE90;
+}
+
 /// What a tick produced.
 #[derive(Default)]
 pub struct TickOut {
@@ -464,6 +499,12 @@ pub struct TickOut {
     pub effects_at: Vec<(u32, Vec3)>,
     /// Own effects to stop (EST id, fade frames; `Effects::stop_id`).
     pub effects_stop: Vec<(u32, f32)>,
+    /// Effects the class starts on one of its member effect controllers
+    /// (vtable `+0x358(id, controller)`, `0x00B46C90`).
+    pub ctl_fx: Vec<CtlFx>,
+    /// `0x00EAA6E0(fade, 0)` on member controller `+offset` (offset, fade
+    /// frames; `Effects::stop_all` on `fx::controller::controller_of`).
+    pub ctl_stops: Vec<(u32, f32)>,
     /// The body blew up (the Gekko's death, `0x00B67710`): the core
     /// explosion at the chest.
     pub explode: bool,
@@ -624,6 +665,9 @@ pub struct Soldier {
     vanish: Option<f32>,
     /// `0x00B345B0`'s death spark and sound, to post on the next tick.
     die_fx: bool,
+    /// Member-controller stops made outside a tick's `TickOut` (the
+    /// request `0x00B39F00`, the fire check `0x00B30D00`): (offset, fade).
+    ctl_stops: Vec<(u32, f32)>,
     /// The last blow's result word (`HitReply::word`).
     word: u32,
     /// `+0xDD4` bit 22, "the target point is straight ahead" (`0x00B3FF10`,

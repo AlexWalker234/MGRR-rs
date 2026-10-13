@@ -24,7 +24,7 @@
 0x00403440	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403490	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403910	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
-0x004039A0	documented	Engine helpers (0x0040xxxx)
+0x004039A0	translated	Engine: Effect controller / effect start-stop
 0x00403A90	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403C70	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
 0x00403E30	documented	Ba0012 (TOWER, `ba0012`): the roof's bell-tower pillars
@@ -1118,6 +1118,7 @@
 0x008D90B0	documented	Engine: Math and containers
 0x008D93A0	documented	Engine: Loaders and resources
 0x008D9490	documented	Engine: Math and containers
+0x008DCE10	documented	Engine: Effect controller / effect start-stop
 0x008E0A30	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0A90	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x008E0AA0	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -2382,7 +2383,7 @@
 0x009D2B00	documented	Engine: Math and containers
 0x009D2F00	documented	Engine: Math and containers
 0x009D3240	documented	Engine: Math and containers
-0x009D4730	documented	Game system 2: Steam, archive mounts, mouse menus, save data, options, BGM status, sound tables, splines (0x009821A0..0x009D4730)
+0x009D4730	translated	Engine: Effect controller / effect start-stop
 0x009D4750	translated	Engine: Effect controller / effect start-stop
 0x009D4780	documented	Engine: Effect controller / effect start-stop
 0x009D5B00	documented	Engine: light proxy enable test
@@ -4338,7 +4339,7 @@
 0x00B342F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34510	translated	probe result: free = no hit
 0x00B345B0	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B346D0	partial	items (enemy drops)
+0x00B346D0	translated	Em0010
 0x00B347F0	translated	items (enemy drops)
 0x00B34920	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B34A80	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4395,7 +4396,7 @@
 0x00B39250	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B392C0	translated	Enemy cutting: Em0010 cut evaluation
 0x00B39E70	translated	Enemy cutting: Em0010 cut evaluation
-0x00B39F00	partial	Em0010 (soldiers): start routines, drops and the walk
+0x00B39F00	translated	Em0010
 0x00B3A190	translated	Em0010 (soldiers): start routines, drops and the walk
 0x00B3A290	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B3A3A0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4529,7 +4530,7 @@
 0x00B46890	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B469A0	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B46AB0	partial	rifle reload 0x2000E: 0x3B, fire delay 0x92/0x93 (0x97/0x98 ninja run), magazine 0x9B/0x9C; 0x00B380E0 not
-0x00B46C90	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B46C90	translated	Em0010
 0x00B46D20	partial	rifle burst states +0xFC0 (burst); target +0x1FC (8-frame rate) and the 0x325 layer motion not
 0x00B47060	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B47100	translated	RPG walk think: fire, side-walk timer +0x1970, room end; weapon switch not R-00
@@ -7757,7 +7758,7 @@
 0x00E00260	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E002F0	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00900	documented	Engine: effect requests / speed channels (functions.md motion pass)
-0x00E00990	documented	Engine: effect requests / speed channels (functions.md motion pass)
+0x00E00990	translated	Engine: Effect controller / effect start-stop
 0x00E00B40	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00B80	documented	Engine: effect requests / speed channels (functions.md motion pass)
 0x00E00C50	documented	Engine: effect requests / speed channels (functions.md motion pass)
@@ -8553,12 +8554,17 @@
 0x00EA9FC0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA060	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA260	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA4B0	translated	Engine: Effect controller / effect start-stop
+0x00EAA500	translated	Engine: Effect controller / effect start-stop
+0x00EAA550	translated	Engine: Effect controller / effect start-stop
 0x00EAA5B0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA610	translated	Engine: Effect controller / effect start-stop
+0x00EAA670	translated	Engine: Effect controller / effect start-stop
 0x00EAA6E0	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA750	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA7B0	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAA840	translated	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
-0x00EAA8C0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
+0x00EAA8C0	translated	Engine: Effect controller / effect start-stop
 0x00EAA9B0	partial	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAAB00	documented	Engine: effect controller, filter / DOF / exposure (functions.md engine pass)
 0x00EAABC0	replaced	Rust std / wgpu (functions.md engine pass)
@@ -8658,7 +8664,7 @@
 0x00EC77E0	documented	Engine: effect system (functions.md engine pass)
 0x00EC78F0	documented	Engine: effect system (functions.md engine pass)
 0x00EC7A30	documented	Engine: effect system (functions.md engine pass)
-0x00EC7DB0	documented	Engine: effect system (functions.md engine pass)
+0x00EC7DB0	documented	Engine: Effect controller / effect start-stop
 0x00EC8050	documented	Engine: effect system (functions.md engine pass)
 0x00EC9740	documented	Engine: effect system (functions.md engine pass)
 0x00ED4CA0	documented	Engine: effect system (functions.md engine pass)
@@ -8680,8 +8686,10 @@
 0x00F40F20	documented	Engine: effect system (functions.md engine pass)
 0x00F40F60	documented	Engine: effect system (functions.md engine pass)
 0x00F416F0	documented	Engine: effect system (functions.md engine pass)
-0x00F41B10	partial	Engine: effect system (functions.md engine pass)
+0x00F41B10	translated	Engine: Effect controller / effect start-stop
 0x00F422C0	documented	Engine: effect system (functions.md engine pass)
+0x00F42450	translated	Engine: Effect controller / effect start-stop
+0x00F42520	translated	Engine: Effect controller / effect start-stop
 0x00F42F70	documented	Engine: effect system (functions.md engine pass)
 0x00F430B0	translated	Engine: effect system (functions.md engine pass)
 0x00F44C80	documented	Engine: effect system (functions.md engine pass)

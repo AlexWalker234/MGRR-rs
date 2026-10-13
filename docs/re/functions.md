@@ -1770,7 +1770,7 @@ Blade Mode energy: cells at `+0x3820` (0x18 bytes: `+0` / `+4` energy, `+8` / `+
 | `0x00BC3230` | energy full | sum ≥ capacity |
 | `0x00BC32B0` | at most one cell in use and cell 0 partly filled | false in the single-gauge mode |
 | `0x00BC3370` | `Pl0000` slot 209: special allowed | none of `DAT_01BEA060` `0x2000000` / `0x40000000` / `0x8000000` / `0x20000000`, `DAT_01BEA070 & 0x200000`; not mode 2 in Blade Mode; energy full |
-| `0x00BC33F0`, `0x00BC3470` | `Pl0000` slots 247 / 248: effect at Raiden | effect id (`0x004039A0`), the model registered for it (`0x00E03080`), kind `0x10010` (`0x00A8C8B0`); 248 with a colour (`0x00DFFB20`) |
+| `0x00BC33F0`, `0x00BC3470` | `Pl0000` slots 247 / 248: effect at Raiden | effect id (`0x004039A0`), the model registered for it (`0x00E03080`), kind `0x10010` (`0x00A8C8B0`); 248 on a member controller (`0x00DFFB20`) |
 | `0x00BC34F0` | effect `0x82` at Raiden | |
 | `0x00BC3690` | effect zones and mash-out (`0x00AA2060`, `0x00BF2740`) | zones (`+0x297C`, 0x20 each: centre, radius `+0x10`, timer `+0x14` −= dt (−1 with `DAT_01BEA060` `0x40000000` / `0x8000000`), kind `+0x1C`): inside a kind-0 zone → effect `0x55` (`+0x2990`), leaving it fades (90); kind 1 → effect `0x58` (`+0x2A40`), leaving stops "wp1040_se_grenade_kirakira_stop"; with `+0x2BA8`: timer `+0x2BAC` −= dt; `+0x2BB0` −= dt + 5 per button pressed (`+0xCFC`, `+0x2600`); at 0 with no `+0x4E4` → `vtable +0x30C(1,0)` (6 more), life ≤ 0 → `vtable +0x38C` |
 | `0x00BC39F0`, `0x00BC3B00` | add an effect zone of kind 0 / 1 (enemy / weapon code) | under the `+0xBC0` lock; capacity `+0x2980` |
@@ -4663,10 +4663,10 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x009D6140` | documented | `EspControllerBullet` destructor |
 | `0x009E02A0` | documented | effect debug hook when `DAT_01B7A738` bit 0 |
 | `0x009E85D0` | translated | end an object's effects (~7 callers incl. the bullet ends): every live object of the controller except PART type 0x65 and movement flag 0x8000 faded (`0x00EDBE30(0, fade)`); `Effects::end_owner` |
-| `0x00DFFAD0` | documented | effect request record: `+0x84` = value |
-| `0x00DFFB20` | documented | effect request record: colour / tint `+0x94` (~160 callers) |
-| `0x00DFFB30` | documented | effect request record: `+0x94` (second copy; ~70 callers) |
-| `0x00DFFBA0` | documented | effect request record: `+0xA4` |
+| `0x00DFFAD0` | documented | effect request record: `+0x84` = id tag (object `+0x78`) |
+| `0x00DFFB20` | documented | effect request record: controller `+0x94` (object `+0x84`; ~160 callers) |
+| `0x00DFFB30` | documented | effect request record: controller `+0x94` (second copy; ~70 callers) |
+| `0x00DFFBA0` | documented | effect request record: `+0xA4` value (object request copy `+0x88`; no reader found) |
 | `0x00DFFBC0` | documented | effect request record: bone id `+0xF0` |
 | `0x00DFFBD0` | documented | effect request record: offset `+0xE0` |
 | `0x00DFFCD0` | translated | script stop (delay, EST id): `0x00F430B0` on the manager (getter `0x009CF0E0`), fade 0 → 0.01, any pack; `Effects::script_stop` |

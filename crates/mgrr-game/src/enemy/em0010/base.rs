@@ -110,6 +110,7 @@ impl Soldier {
             push: Vec3::ZERO,
             vanish: None,
             die_fx: false,
+            ctl_stops: Vec::new(),
             word: 0,
             direct: true,
             limb: Default::default(),
@@ -170,6 +171,10 @@ impl Soldier {
         // `0x00B39F00` clears `+0xDD4` and sets the ground contact on.
         self.drop_lock = false;
         self.no_ground = false;
+        // ... and ends the burst (`+0xFC0` = 0) with the gun's effect
+        // (`+0xFD0`, fade 10).
+        self.fire_state = 0;
+        self.ctl_stops.push((ctl::GUN, 10.0));
     }
 
     /// The soldier's time rate: 0.01 during a hit stop (`0x00A97EF0`).

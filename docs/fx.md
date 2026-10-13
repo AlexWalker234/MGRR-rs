@@ -161,9 +161,13 @@ linked in its list `+0x98` and carry the request's EST id (`+0x78`, request
 | `0x00EAA750` | stop every object (movement flag 0x8000 too) | `Effects::stop_every` |
 | `0x009D4750` (`cEspControler` virtual `+8`) | flag ≠ 0 → `0x00EAA750`, else `0x00EAA6E0` | `Effects::controller_stop` |
 | `0x009E85D0` (bullet controllers) | every live object but PART type 0x65 and movement flag 0x8000: `0x00EDBE30(0, fade)` | `Effects::end_owner` (`EffectInstance::stop_objects_except`) |
-| `0x00EAA610` / `0x00EAA670` | stop by pack / by pack and id | — |
-| `0x00EAA4B0` / `0x00EAA500` / `0x00EAA550` | kill by id / pack / both | — |
-| `0x00EAA8C0` | kill all (arg 1; with 0 objects with `+0x38` 0x400000 stay unless controller kind 6) | `kill_owner` (arg 1 only) |
+| `0x00EAA610` / `0x00EAA670` | stop by pack tag (`+0x74`) / by pack and id tag (`+0x78`) | `Effects::stop_pack` / `stop_pack_id` |
+| `0x00EAA4B0` / `0x00EAA500` / `0x00EAA550` | kill (gone at once) by id tag / pack tag / both | `Effects::kill_id` / `kill_pack` / `kill_pack_id` |
+| `0x00EAA8C0` | kill all; with argument 0 objects with PART flag `+0x38` 0x400000 stay unless the controller kind is 6 | `Effects::kill_all` (`kill_owner` = argument 1) |
+| `0x009D4730` (`cEspControler` destructor path) | `0x00EAA8C0(0)` then detach | `Effects::controller_destroy` |
+
+These five have no direct callers (reached through the controller's vtable); no
+fx-range code sets the object flag 0x400000, so `keep_on_kill` is always false today.
 | `0x00EAA840` | the controller dies: its objects are **detached** (`+0x84` = 0, `+0x3B8` = 0), not stopped | `Effects::detach_owner` |
 | `0x00F430B0` | the **manager's** stop (not per owner): every live object whose EST id `+0x78` matches (0x80000000 = every id) and pack `+0x74` matches (0 = any); fade 0 → 0.01; movement flag 0x8000 kept unless the last arg | `Effects::stop_global` |
 | `0x00DFFCD0` (delay, id) / `0x00DFFD60` (fade, delay, id) | script stops: `0x00F430B0` with any pack, flag 0x8000 kept; `0x00DFFCD0` passes fade 0 (→ 0.01); the manager pointer comes from the getter `0x009CF0E0` | `Effects::script_stop` / `script_stop_fade` |
@@ -183,11 +187,33 @@ who sets bits 4 / 8 was not found.
 Starting (`0x00F41B10`): nothing while manager flag 2 (or 8) is set or for pack
 0xFFE; the EST is resolved by `0x00F4B6D0` (number / 1000: 0 `.est`, 1 `.sst`;
 `EffectPack::effect`, no `.est` → `.sst` fallback any more); a 0 seed becomes a
-random 16-bit one; the request record (`0x00EC7DB0`, setters `0x00DFFAD0` `+0x84`,
-`0x00DFFB20` / `0x00DFFB30` `+0x94`, `0x00DFFBA0` `+0xA4`, `0x00DFFBC0` bone `+0xF0`,
-`0x00DFFBD0` offset `+0xE0`) has no Rust struct: `spawn_owned` / `spawn_attached`
-take the bone and offset directly; the `+0x94` colour and `+0xA4` value are not
-carried. The manager flags 2 / 8 and pack 0xFFE are not modelled.
+random 16-bit one. Gates as modelled (`fx::controller`, `Effects::start_request`
+/ `start_open` / `start_counted`): manager flag 2 (`+0x1E78`, set by the freeze
+`0x00F42450`, cleared by `0x00F42520`; neither has a direct caller) or pack 0xFFE
+→ nothing; otherwise the EST is resolved, the start counter `+0x1F20` goes up,
+and flag 8 (manager closing, `0x00F43B80`) then still refuses.
+
+The request record (`0x00EC7DB0` fills it, defaults `0x00E00990`; the argument
+mapping read from the pushes of `0x00E002F0` into `0x00F41B10`), Rust
+`EffectRequest`:
+
+| Field | Setter | Default | Goes to |
+|---|---|---|---|
+| `+0x84` id tag | `0x00DFFAD0` | 0x80000000 | object `+0x78` (the stops / kills by id match it) |
+| `+0x88` pack tag | | | object `+0x74` |
+| `+0x94` **controller** (not a colour) | `0x00DFFB20` / `0x00DFFB30` | 0 (unlinked) | `0x00F41B10` arg 2 → object `+0x84`, linked by `0x00EAA260` |
+| `+0x98` group | | 0xFF | |
+| `+0x9C` seed | | 0 (→ random) | |
+| `+0xA4` value | `0x00DFFBA0` | 0 | arg 17 → the object's request copy `+0x88`; no reader found (`Live::value`) |
+| `+0xA8` scale | | 1.0 | |
+| `+0xE0` offset / `+0xF0` bone | `0x00DFFBD0` / `0x00DFFBC0` | 0 / 0xFFFF | |
+
+The model start `0x004039A0` (`EffectRequest::for_model`) sets the id tag to the
+EST id and the controller to the model's (`0x00A8C890(n)` = `+0x79C + n·0xB0`);
+the "start on this model" helpers (`0x00E02240` style) leave the tag at
+0x80000000. **.sst ids**: an `.sst` is requested as id 1000+N (`0x00F4B6D0`: id /
+1000 = 1), and with `0x004039A0` the tag is that requested id, so stopping an
+`.sst` by id uses 1000+N (`controller::SST_ID_BASE`).
 
 The model also keeps a motion-bound list (`+0x7A0`, entries of 0x1C bytes):
 a start whose request carries an animation-map handle (`+0x144` ≠ −1) is
@@ -200,9 +226,31 @@ Raiden's states (`player::controller`, `FxStop` → `Effects::stop_id` on
 `OWNER_PLAYER_STATE`): `IdleStatePl0010_enter` stops the gear-up EST 8 with
 fade 0.2, `RunStatePl0010_enter` with 0.5, `ZangekiStatePl0010_exit` the slash
 EST 0x5F with fade 10 (an unnamed state `0x00BAAF90` stops 8 too, `0x00BCB5B0`
-8 and 9 at once; not wired). The enemies' class code (`Em0010_*`, `Em0030_*`,
-`Em0200_*`) never stops by id: it calls `0x00EAA6E0` on member controllers
-(not wired: our enemies start their effects on the character's owner).
+8 and 9 at once; OvercomeBridge is not in the rewrite, so not wired;
+`0x008DCE10`, the other script stop, belongs to the `bh0063` phase-script class,
+not R-00). The enemies' class code (`Em0010_*`, `Em0030_*`, `Em0200_*`) never
+stops by id: it starts effects through its vtable `+0x358(id, controller)` and
+calls `0x00EAA6E0(fade)` on member controllers. Wired (2026-10-12): each member
+controller is its own owner key (`controller::controller_of(entity, offset)`);
+`TickOut::ctl_fx` starts on a controller, `ctl_stops` stops one.
+
+| Class | Controller | Starts | Stops (fade) |
+|---|---|---|---|
+| soldier | `+0xFD0` gun | EST 1 of the weapon pack at the burst start (`0x00B46D20`) and RPG fire (`0x00B477B0`), via `0x00B46C90` | each shot, the action request `0x00B39F00`, can-shoot failure `0x00B30D00`, item release `0x00B30B70` / `0x00B2E2D0` (10) |
+| soldier | `+0x10C0` death | EST 2 (`0x00B345B0`), 0xE4 (`0x00B32620`) | vanish (10) |
+| soldier | `+0x1170` | EST 0x20 (not started) | death / vanish (9) |
+| soldier | `+0x15D0` stun | the stun effect | `0x00B4A2E0`, `0x00B42D20`, `0x00B42E90`, `0x00B29E20`, `0x00B30B70` (1) |
+| soldier | `+0xE90` hit | (hit reactions, not started) | vanish (1) |
+| soldier | none | EST 3 at the vanish (`0x00B346D0`), 0x1CC (`0x00B2F940`) | |
+| Gekko | `+0x1270` | death EST 1 (`0x00B6CFB0` / `0x00B6DA70`; stops `+0x11C0` first) | explosion |
+| Gekko | `+0x1690` / `+0x15E0` / `+0x1740` | armour breaks 400 / 0x191, 0x192, 0x193..0x195 (`0x00B67A90`) | explosion `0x00B67710` stops `0x11C0` / `0x1270` / `0x1320` / `0x1740` (1), then EST 2 unlinked |
+| RAY | `+0x16F0` | eye effect 2 | `0x00AFA5D0` (30) |
+
+Not wired: RAY `+0x3010` / `+0x1BC0` (starts not traced), the laser stop
+`0x00AD0A90` (controller `+0x1130`, virtual `+8` with 30), the bullet end
+`0x009E85D0(0x65, 1.0)` at the bullets' contact (`0x00ACD0D0`, `0x00AD0B70`, …:
+the rewrite draws RAY's beam apart from the damage bullet), and the controllers'
+destructors at despawn (`controller_destroy` exists, not called).
 * `sprites()` / `ribbons()` / `lights()` / `take_sounds()` produce the draw lists.
 
 ## Rendering (`crates/mgrr-game/src/fx/render.rs`, `fx.wgsl`)
