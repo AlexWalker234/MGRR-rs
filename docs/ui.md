@@ -404,3 +404,16 @@ BATTLE POINTS show 0; the rank still comes from the bonuses. Not ported: the tex
 reveal effects, the frame lines from Raiden, the panel following Raiden (it sits at
 the exe's fixed (660, 80) plus the record's `POS_X` / `POS_Y`). Dev:
 `MGRR_RESULT_TEST=PA15_RAY01:173.25` shows the panel at the stage start.
+
+## Pick-up marker (`ui/pickup.rs`, `hud0002`) *(exe)*
+
+`cItemTargetCursor` (`0x00D30ED0` slot pass, `0x00CBB410` registration, parts `0x00D30E40`
+factory 0x27, update `0x00D01450`): every item still lying (viscera: `0x0094D560`) registers
+each frame; within 20 m of the camera it gets a `hud0002` part (ring `combo_01` 57x56 with two
+`sign_14` brackets; name and count nodes hidden: count -1, name only with `DAT_01BEA090` bit 6,
+setter not found). Scale `1.2 - min(distance * 0.05, 1) * 0.3`, moved 0.1 a frame; layout
+state 0 appears, state 1 leaves; drawn only once the item has been drawn for 3 frames (the
+exe's `+0x470` / `+0x488` of the item object, *inferred* as on screen) at its projected root.
+The pick-up itself (touch → `0x005EC410`) has no hit-point condition in the exe (checked
+`0x005EC410`, `0x00950420`, `0x0094D560`, `0x00BE8310`, `0x00B877B0`: gain is unconditional,
+capped by the gauge); inventory items (`0x009544C0`) only check the possession count.

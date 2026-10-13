@@ -9,6 +9,7 @@
 pub mod boss;
 pub mod combat;
 pub mod menus;
+pub mod pickup;
 pub mod weakpoint;
 pub mod render;
 
@@ -165,6 +166,8 @@ pub struct UiState {
     pub boss: Option<boss::BossHud>,
     /// Blade Mode's weak-point markers (`hud0025`) in play mode.
     pub weak: Option<weakpoint::WeakPointHud>,
+    /// The pick-up markers over items on the ground (`hud0002`).
+    pub pickup: Option<pickup::PickupHud>,
     /// Black of the game's events (the boss battle's stubbed cutscenes).
     pub event_black: f32,
     /// The screen fade of an in-engine event's Graphic command (RGBA,
@@ -224,6 +227,7 @@ impl UiState {
             marker_on_screen: false,
             boss: None,
             weak: None,
+            pickup: None,
             event_black: 0.0,
             event_fade: [0.0; 4],
             radio: None,
@@ -371,6 +375,17 @@ impl UiState {
         } else {
             None
         };
+        self.pickup = if cli.play_mode() {
+            match pickup::PickupHud::new(&self.lib) {
+                Ok(w) => Some(w),
+                Err(e) => {
+                    warn!("pick-up markers: {e:#}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         self.radio = match mgrr_ui::radio::RadioWindow::new(&self.lib) {
             Ok(w) => Some(w),
             Err(e) => {
@@ -413,6 +428,7 @@ impl UiState {
         self.combat = None;
         self.boss = None;
         self.weak = None;
+        self.pickup = None;
         self.radio = None;
         self.damage = None;
         self.sounds.clear();
@@ -480,6 +496,9 @@ impl UiState {
             misses += t.draw(&self.lib, list);
         }
         if let Some(w) = &self.weak {
+            misses += w.draw(&self.lib, list);
+        }
+        if let Some(w) = &self.pickup {
             misses += w.draw(&self.lib, list);
         }
         if let Some(d) = &self.damage {
@@ -594,6 +613,7 @@ pub fn update_hud(
     combat: Option<Res<crate::combat::Combat>>,
     (gauge, battle): (Option<Res<crate::boss::BossGauge>>, Option<Res<crate::boss::BossBattle>>),
     (weak_points, mut queue): (Option<Res<weakpoint::WeakPoints>>, ResMut<crate::audio::SoundQueue>),
+    pickup_marks: Option<Res<pickup::PickupMarks>>,
     cams: Query<&GlobalTransform, With<crate::camera::GameCamera>>,
     input: Res<crate::input::PlayerInput>,
 ) {
@@ -621,6 +641,10 @@ pub fn update_hud(
             for se in w.update(&ui.lib, 1.0 / GameClock::HZ, &points.0, eye) {
                 queue.post(se, crate::player::PLAYER_OBJECT, clock.seconds());
             }
+        }
+        if let (Some(w), Some(marks)) = (ui.pickup.as_mut(), pickup_marks.as_ref()) {
+            let eye = cams.iter().next().map_or(status.position, |g| g.translation());
+            w.update(&ui.lib, 1.0 / GameClock::HZ, &marks.0, eye);
         }
         if let (Some(c), true) = (ui.combat.as_mut(), status.active) {
             // Keep the last active device through idle QTE/cinematic frames.
@@ -718,6 +742,17 @@ fn place_marker(ui: Option<ResMut<UiState>>, cams: Query<(&Camera, &GlobalTransf
             let a = cam.world_to_viewport(gt, p).ok()? * scale;
             let b = cam.world_to_viewport(gt, p + right * (2.0 * r)).ok()? * scale;
             Some((a, (b - a).length()))
+        });
+    }
+    // Pick-up markers: the item's projected point.
+    if let (Some(w), Ok((cam, gt))) = (ui.pickup.as_mut(), cams.single()) {
+        let size = cam.logical_viewport_size().unwrap_or(Vec2::new(1280.0, 720.0));
+        let scale = Vec2::new(1280.0, 720.0) / size;
+        w.place(|p| {
+            if (p - gt.translation()).dot(gt.forward().as_vec3()) <= 0.05 {
+                return None;
+            }
+            Some(cam.world_to_viewport(gt, p).ok()? * scale)
         });
     }
     let Some(c) = ui.combat.as_mut() else { return };

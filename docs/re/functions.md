@@ -344,6 +344,13 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00B346D0` | Em0010 vanish | partial | `TickOut::drop_item` at the vanish |
 | `0x00B3F940` | Em0010 death 0xB0002 | partial | drop at once for a cut body |
 | `0x00B67710` | Em0030 death explosion | partial | `TickOut::drop_item` |
+| `0x0094D560` | viscera pick-up marker request (item vtable +0x28) | translated | `item::viscera_tick` pushes a `ui::pickup::Mark` while not touched (`0x005E9460`); same for `0x0094D750` / `0x009500F0` (other kinds, not spawned) |
+| `0x00CBB410` | item target cursor: register (object, count -1, message, flags 0xF00) | translated | `PickupHud::update` slot assignment (20 slots, existing key keeps its slot, else the first free) |
+| `0x00D30ED0` | item target cursor: slot pass | translated | `PickupHud::update`: within 20 m of the camera (inferred position) a part is fed; counter 0..3 while drawn (inferred: on screen) |
+| `0x00D30E40` | item target cursor part (factory 0x27) | translated | `ui::pickup::Part` |
+| `0x00D01450` | item target cursor part update | translated | `Part::update` / `PickupHud::place`: scale `1.2 - min(d*0.05, 1)*0.3` moved 0.1 a frame, layout states 0 / 1, drawn at counter 3 |
+| `0x00D25090` | item target cursor layout | translated | `hud0002` of `hud` (VR / prologue `hud_white` 3 not used) |
+| `0x00CE4C50` | cursor part wrapper update | translated | state 0 → init, 1 / 2 → update (`Part::update`) |
 
 ### Em0010's hit reactions (part)
 
