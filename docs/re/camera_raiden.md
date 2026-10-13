@@ -68,6 +68,51 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   end `0x00BFDBD0` 0; `ZangekiOnParts` `0x00BFFF20`: 20, 60, 60, 15, 10, 0, 0 and a
   variable one (`0x00C00254`..`0x00C01EFC`, `DAT_0163CCD8` 20, `0163B958` 60,
   `0163BCD4` 15, `0163B618` 10).
+  **Wired (2026-10-13)**:
+  * `ZangekiOnParts` (`boss::Stage::PartQte`, the port's steps): phase 1's first frame
+    20 + direct (20, snap); phase 4 → 6 at the landing's end 60 + direct (60, snap);
+    phase 6's first frame 60 again (state blend only, with the target `0x00A81330`);
+    phase 9 (kick) 15 + direct (15, snap); phase 8 (landing) every frame 0 + direct
+    (0, no snap); phase 0xC (back to the player) area kind 0xC → 5, else 25 (`+0x38`),
+    + direct (same, snap), one frame earlier than the exe (the port ends the run at the
+    landing's end). Phase 0xB (`0x3C1` → 7 `0x75` → 8; 10 frames) is never set by this
+    function and not reached by the port's flow. Its timed overrides `0x00DC1270`
+    (60 / 15 / 0 / 25 or 5; `+0x770` = the same; `+0x7D0` 1 / 0) are not driven (the
+    step `0x00DC1410` is not ported).
+  * QTE end `0x00B96B30` (30): its callers are the return to neutral `0x00BE86F0`
+    (unconditional), the pick-up input `0x00C07EE0` (action input `0x33`), `0x00BC1D70`
+    and enemy objects (`Em0010`'s weapon pick-up `0x00B2B5F0`, the QTE event objects
+    `0x0046E870` / `0x0046EC90` / `0x0046ED30`, others). `0x00BE86F0` runs on the first
+    frame of every reaction behaviour except the quick get-up `0xCC` (`0x00BC1640`) and
+    the get-ups `0xCD` / `0xCE`: `0xC5`, `0xC6`, `0xC9` / `0xCA`, `0xCB`, `0xD0`..`0xD7`,
+    `0xDA` (`0x00BF33A0`..`0x00BF4B50`), `0x00BF3800` (`0x440`), `0x00BF38E0` /
+    `0x00BE9BE0` (`0x3D8`), `0x00BEBA20` / `0x00BEBD30` / `0x00BEC450` / `0x00BEE6E0`
+    (`0x439`), `0x00BEEEF0` (`0x455`), the forced actions `0x00BF54E0` and instant death
+    `0x00BF26F0`. Ported as `Controller::neutral_camera` from `start_reaction` and the
+    `0xD2` / `0xD6` transitions. Not ported of `0x00B96B30`: `+0x654` = −1, `+0x380C` /
+    `+0x3814` = 0, `DAT_01BEA060 &= ~0x2000000`, `0x00B90990`, the cue
+    `core_se_btl_qte_out`. The pick-up / `Em0010` / QTE-object callers have no port.
+  * Event states `0x00BF8BD0` (type 3), `0x00BF9730` (7), `0x00BFA7C0` (0xA),
+    `0x00BFB920` (0xF), `0x00BFCA80` (0x14), `0x00BFCE20` (0x15), `0x00BFD870` (0x19),
+    `0x00BFDF60` (0x1A), `0x00BFE5E0` (0x1E), `0x00BFE970` (0x1F), `0x00BFED00` (0x20)
+    and the set-ups `0x00BCED60` (3), `0x00BB53D0` (0x21): event types the target sets
+    into context `+0x330` (`0x00BE2090` / `0x00C05F10`); R-00 uses 8, 9, 0x16 and 0x24
+    only (`docs/blademode.md`), so none is reached. `0x00BC14E0` (from `0x00C050EF`)
+    not identified.
+  * `0x00B8D3B0` (action input `0x60`, the grab of a held target from the moves,
+    `0x00B90920`): with the target accepting message 0x26 / 0x3B / 0x35 / 0x3E,
+    `DAT_01BEA060 |= 0x2000000` and `0x00DB3E80(20, 0)`; action `0x60` is not ported.
+  * `0x00BF75D0` (QTE-area mapper): `0x00DB3E80(0, 0)` only for area kind 5 (not R-00);
+    the RAY part kinds go through `0x00BF5600` → `0x00BE8F50` → `0x00BE8AA0`, which asks
+    for the 10-frame timed override `0x00DC1300` (not driven, see above).
+* **Camera kind `+0x8C8`** (the timed override's kind; `+0x8C0` time, `+0x8C4` half):
+  written by `0x00DC1270(t, kind)` (~87 calls: every Raiden call kind 0; kind 1 only
+  from `0x00D50DC0`, `0x00D50E90`, `0x00D554D0`; **no call passes 2 or 3**),
+  `0x00DC1300` / `0x00DC1390` / `0x00DC43D0` / `0x00DC6C60` / `0x00DCD850` (0 unless
+  kind 1 runs, then only the engine warning `0x00DD5650`), `0x00DC1410` (the per-frame
+  step from `0x00DC7BC0`: 0 when it runs out), `0x00DC0CE0` (reset), `0x00DC4700` (3).
+  Read by `0x00DB8AD0` (== 2: eased `0x00DA6B30(t, 1.4)`) and `0x00DD1F30` (== 3). So
+  the eased state blend is never taken: the port's straight blend is the game's.
 * **Direct view slot** `cCameraGame +0x580` (0xC0 bytes; `0x01BEA750`): `+0` set this
   frame, `+0x10` eye, `+0x20` target, `+0x30` up, `+0x44` roll, `+0x50` "own pose"
   (`0x00DC4EE0`), `+0x54` entry blend given, `+0x60` start view, `+0xB0` ease
@@ -80,10 +125,23 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   ease 40 frames unless `+0x54`; `+0x54` = 0; with the state object kind `0xE`
   `0x00DB3ED0(40, 1.4, 0)` first), then each frame `0x00DC4FC0` (elapsed + 1 clamped;
   below dur: `0x00DBECB0` blend start → direct view by `0x00DB51C0`) and the slot
-  cleared. The mode-3 path `0x00DC7DA0` (no xref) and `0x00DC8060` use it too. **The
-  slot's writer was not found** (no stores to `+0x580`..`+0x5C4` but the clears, by
-  absolute or camera-relative address): ported as `crate::camera_blend::DirectBlend`,
-  requests stored, never entered.
+  cleared. The mode-3 path `0x00DC7DA0` (no xref) and `0x00DC8060` use it too.
+  **The writer** (found 2026-10-13 through the calls with `ECX = 0x01BEA750`: 264 such
+  loads, 239 before `0x00DB3E80`): `0x00DA4F60(eye, target, up, roll, fov, a, b)` sets
+  `+0` = 1, `+0x10` / `+0x20` / `+0x30` (4 floats each), `+0x40` roll, `+0x44` fov,
+  `+0x48`, `+0x4C`, `+0x50` = 0 (so the earlier `+0x44` "roll" is the fov). Callers:
+  `0x009323A0` (the event camera's view, fov ≤ 0 → the camera's `+0x94`; then
+  `0x00DB3E80(0, 0)` and `+0x690` = 1: event cameras enter as a cut) from
+  `0x00E7E050`, `0x00E80660`, `0x00E74860`, `0x00E75120`, `0x00E80270`, `0x00E802D0`,
+  `0x00E80590`; and `0x009330F0` (fov < 0 → `+0x94`) from `0x00E3A2C0`, the motion
+  runtime's camera-track output (`0x00E3F050`; control `+0x98`: `+0x9C` bit 0 on,
+  bit 1 held, bit 2 → `0x009317C0` → `0x00DA4FE0`: own-pose byte `+0x50` = 1; `+0xA0`
+  1 = one-shot). Other slot calls: `0x00DA4FF0` (`+0` = 0; Raiden `0x00B953F0`,
+  `0x004BC6E0`), `0x00DA5000` (`0x00C7FAEC`). Who switches a motion's camera tracks on
+  (`+0x9C` bit 0) was **not found** (no store in `0x00E20000..0x00E50000` but the
+  clear `0x00E35080`). Port: the event camera is `crate::cutscene::CutsceneCamera`
+  (weight 1 = the cut); no motion camera track plays, so `DirectBlend` keeps the
+  requests and is never entered.
 * **Sway** (`0x00DBE1B0`, object `cCameraGame +0x530` = `0x01BEA700`): switched only
   by the trigger act `cActCamFlag` (0x56, vtable `0x016AF9A0`, exec `0x00C7FA10`):
   name "HANDSHAKE" with value ≠ 0 starts it (`0x00DA5780`: `+0` = 1, amplitude

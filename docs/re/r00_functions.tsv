@@ -1889,6 +1889,7 @@
 0x009315F0	documented	Blade engine: Other functions in these ranges
 0x009316E0	documented	Blade engine: Other functions in these ranges
 0x009317C0	documented	Blade engine: Other functions in these ranges
+0x009323A0	documented	Engine: Camera direct-view slot writers (camera_raiden.md §2)
 0x00932660	documented	Blade engine: Other functions in these ranges
 0x009326B0	documented	Blade engine: Other functions in these ranges
 0x00932710	documented	Blade engine: Other functions in these ranges
@@ -5750,7 +5751,7 @@
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95E80	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B96B30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
+0x00B96B30	partial	Raiden: QTE end camera blend (camera_blend.rs / reactions.rs)
 0x00B97230	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
@@ -7293,6 +7294,7 @@
 0x00DA4E50	translated	Engine: Camera states
 0x00DA4F60	documented	Engine: Event work
 0x00DA4FE0	documented	Engine: Event work
+0x00DA4FF0	documented	Engine: Camera direct-view slot writers (camera_raiden.md §2)
 0x00DA5990	translated	camera: override slot ramps (follow_cam::tick_slots)
 0x00DA5BD0	translated	camera: any slot active
 0x00DA5CD0	translated	camera: slots apply distance

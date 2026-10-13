@@ -1605,11 +1605,10 @@ fn spine_pose(
             } else if let Some(&pack) = packs.as_ref().and_then(|p| p.by_object.get(&s.object)) {
                 // Kind blue → EST 0 (`0x00AE2430`; R-00's soldiers are blue).
                 s.fx_on = fx.spawn_attached(pack, 0, t.to_matrix(), attach, None, Mat4::IDENTITY, Some(owner));
-                // The flash where it comes out: Raiden's `pl000f` EST 174
-                // (`0x00AE24F0` for the gut kind 0; 175 for kind 3).
-                if let Some(&pl) = packs.as_ref().and_then(|p| p.by_object.get(&0x10010)) {
-                    fx.spawn(pl, 174, Mat4::from_translation(s.position));
-                }
+                // No flash here: EST 174 (`0x00AE24F0`) is started only by
+                // the Zandatsu states' `Flag0` bit 22 (`0x00BF0530`,
+                // `0x00BEF4C0`; `controller/datsu_chain.rs`) and by four
+                // non-R-00 classes, never when the gut appears.
             }
         }
     }

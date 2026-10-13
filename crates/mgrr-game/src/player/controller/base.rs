@@ -82,6 +82,7 @@ impl Controller {
             zandatsu_done: false,
             zandatsu_short: false,
             datsu_jump: Default::default(),
+            datsu_short: Default::default(),
             datsu_chain: 0,
             chain: Default::default(),
             datsu_slow_hold: 0.0,
