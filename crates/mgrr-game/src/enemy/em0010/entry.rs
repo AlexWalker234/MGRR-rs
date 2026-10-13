@@ -67,7 +67,7 @@ impl Soldier {
     /// `Behavior_requestAnimationByMap` with the flag `0x8000000` (play once,
     /// *inferred*: the units `0x2D4` / `0x2D6` / `0x2D8` / `0x4BD`.. are loops in
     /// the map and these actions wait for their end).
-    fn play_once(&mut self, id: u32, blend: f32) {
+    pub(super) fn play_once(&mut self, id: u32, blend: f32) {
         self.play(id, blend, 1.0);
         if let Some(c) = self.motion.cur.as_mut() {
             c.looping = false;
@@ -118,7 +118,7 @@ impl Soldier {
     /// The landing test (`vt+0x320`): on the ground and not rising after the
     /// body has been in the air (*inferred*; the argument 1/15 or 1/30 s is
     /// not modelled). `timer2` counts the frames on the ground.
-    fn touched_down(&mut self, dt: f32) -> bool {
+    pub(super) fn touched_down(&mut self, dt: f32) -> bool {
         if !self.body.grounded {
             self.was_airborne = true;
             self.timer2 = 0.0;
@@ -129,7 +129,7 @@ impl Soldier {
     }
 
     /// Start of a landing wait.
-    fn begin_landing_wait(&mut self) {
+    pub(super) fn begin_landing_wait(&mut self) {
         self.timer2 = 0.0;
         self.was_airborne = false;
     }

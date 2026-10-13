@@ -454,6 +454,41 @@ direction is taken relative to the facing (`+0x914`) and picks the motion: light
 for heavy, front = d² < (π/4)² for light). After a reaction comes a step away when the
 target is close and in front.
 
+### Ledge jumps *(exe; `em0010/ledge.rs`)*
+
+The walks `7` / `0x22`, the runs `0x13` / `0x14` and `MSG_START_ATTACK`'s run `0xA` test, from
+their second frame, three jumps and two back jumps. Where their data comes from:
+
+- **Navigation link flags** (`0x00A8D3D0(n)` → `0x00C68A70`): bit n of the flags of the link the
+  soldier's navigation agent (`+0x7D8`) is on (`+0x824`, set from `0x00C69C60` as the route
+  advances, `0x00C70800`). The graphs are the phase's `_path.bin`, `_path_navi.bin` and
+  `_path00..03.bin` (`0x00C75F70` → `0x00C74490`, a big-endian `InputBinaryArchive`: header
+  `version` 0x20111216, node count, `dataType`, `linkBufferSize`, `append`; per node id,
+  position, radius, flags, `groupNo`, `extendId`, a u16, link count and u16 link indices
+  (0x30-byte nodes); then 16-byte links: target id, `width`, `flags`, length; then
+  `hasParent` / `extendData` / `roomNum`). Every link of pa10 and pa15 has flags 0 (ignored test
+  `r00_path_links_have_no_flags`), so the jumps `0x120000` (bit 10, `0x00B2EA70`) and `0x120004`
+  (bit 7, `0x00B2E920`) never start in R-00 and are not ported.
+- **`+0xD94`** (`0x00AC4D60(n)`, the back jumps `0x26` / `0x27` of `0x00B41B10`, `0x00B56420`,
+  `0x00B567C0`): four words, each frame the OR of `soFlag0..3` of the areas of
+  `<phase>_territory.bxm` containing the soldier (`0x00C3DAC0` from the pre-update `0x00AC7E90`;
+  loaded into the manager `0x01D64300` by `0x00C49A40` at the phase start `0x00D44A00`, records
+  `soWorkNo`, a u16, `soFlag0..3`, `soValue` and an area primitive `0x00D95780`). pa10 / pa15
+  have no `_territory.bxm` (29 other phases do), so `+0xD94` stays 0 and the back jumps never
+  start in R-00.
+- **The ledge** (`0x00B2E9B0`, data-free): the floor check `0x00B33C90` (`"Em0010FloorCheck"`, a
+  0.3 m cast down from 2 m up and 1 m ahead; floor = a hit less than 1 m below the feet, `+0x1928`)
+  finds none, the wall check `0x00B33DE0` did not hit this frame (`+0x194C`) and the soldier
+  stands on the ground (`0x008E2740` on its proxy `+0x764`) → the jump `0x120001` (`0x00B43870`)
+  toward the cast's hit: `0x2D6` (ground contact with motion flag 12), `0x2D7` drifting 0.06 m a
+  frame until the landing test, `0x2D8`; then the queued action `+0x1ADC` (the walk `7` resumes;
+  the others `SetWait`). Not ported: the held-object test `0x00B35500` (→ `6`) and think 7's
+  contact test `+0x1B18` (`0x00B355E0`, → `0x1000A`). The exe's request also swaps any request
+  for a queued `+0x1ADC`; the port uses the queue only at the jump's end. Gun soldiers run the
+  walks' tests; their own run thinks (`0x00B57C10`, `0x00B583C0`, ...) are not ported.
+- `0x00B41B10` (think `0xA`): with `+0xDD4` 4 (the wall check's 30 frames) it clears the bit and,
+  within √10 m of the target, `SetWait`.
+
 ## Gun soldiers *(exe)*
 
 `SetType` 1 carries the rifle (`wp0040`, weapon type 2), 2 the RPG (`wp1003`, type 3).
