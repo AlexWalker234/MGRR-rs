@@ -56,7 +56,7 @@ motion camera key: the parent tilt in the roll is not applied).
 | `0x00E7CDD0`, `0x00E795B0`, `0x00E797A0` | `PosInterAct` 1 linear (+ wrapped yaw), 2 spline (tension 0.5, `0x0163B5E4`) with the key's acceleration | translated | `cutscene::pos_interpolation` |
 | `0x00E7FE20` (+ `0x00E69960`) | event camera update: key with `CommonFlag` bit 0 = game camera; jiggle clock | translated | `cutscene_tick`, `event_camera::Jiggle::advance` |
 | `0x00E7E900`, `0x00E7C490`, `0x00E79020`, `0x00E70450`, `0x00E69D70` | Effect executor: `EffAct` 1 start in slot `EffCode` / 2 end (`VanishTime`), `SstAct` 1 / 2 / 3, `MotSeqAct` | partial | `cutscene::exec_effect`; resource kinds 0 / 3, `RateAct`, `CombineAct`, `MotSeqAct` not applied |
-| `0x00E7C560`, `0x00A28A20` (→ `0x00A45590`, `0x00A28C40`) | Graphic rate ease → lighting blend stage → event GAD | partial | `cutscene::graphic` + `blend_filter` (the screen filter); material lights / fog not blended |
+| `0x00E7C560`, `0x00A28A20` (→ `0x00A45590`, `0x00A28C40`) | Graphic rate ease → lighting blend stage → event GAD | partial | `cutscene::graphic` + `blend_filter` (the screen filter); material lights / fog not blended. `0x00A28C40` itself lerps 13 floats of the light block `0x0189F6F0` (not the filter Work, `docs/re/shaders.md`) |
 | `0x00E7C7D0` | Graphic focus → `0x009324E0` (empty in retail) | translated | no-op |
 | `0x00E7E9C0`, `0x00E7CAF0` | Graphic screen fade (`SetAct`, `FadeFlag`, `FadeTime`, colours) | translated | `Playing.fade` → `UiState::event_fade` |
 | `0x00E7CD10`, `0x00E704C0`, `0x00E79230`, `0x00E705E0`, `0x00E792C0` | ModelControl Types 0–3 | not started | logged; no R-00 event uses it |
@@ -211,7 +211,7 @@ the second PC) covered the roof's run and the left-arm QTE.
 | `0x00C0EB60` | idle handler | partial | walk above 300, run above 900 |
 | `0x00BABD30`, `0x00BDF1A0`, `0x00BCAA10` | `LandingStatePl0010` enter / execute / update | partial | units `0x67` / `0x64` / `0x65` / `0x6E` by stick + button, ninja air units, the −1.5 m drop (`+0x41E8`), `cancelToLanding`; EST 15 / 7 / 8 / 9; run / idle transitions; the wall-ahead `0x6F` and the parkour units not |
 | `0x00BAA6C0`, `0x00BAA8A0`, `0x00BAA9A0` | `FreeFallStatePl0010` enter / update / ground check | translated | `0x75` / `0x73` by stick + button (blend 7), `cancelToFreeFall` (map field parsed) waits for the motion; `0x74` after `0xC6` (a parkour unit) not |
-| `0x00BC4200`, `0x00B7D1B0`, `0x00B7D560` | ninja-run deflect: hit filter + deflect machine + reset | partial | `ninja_deflect`: `+0x2BFC` 30, blade drawn; block pose `0x49F` layer 1 + hips `0x4A5` layer 2 for 30 frames (renewed), then the sheathe (`+0x2C00`); the record-type filter, `vtable +0x198`, event `0x2B`, rumble, the `0x4A5` / `0x4A6` per-frame swap and the effect stop at state 0 not |
+| `0x00BC4200`, `0x00B7D1B0`, `0x00B7D560` | ninja-run deflect: hit filter + deflect machine + reset | partial | `ninja_deflect`: `+0x2BFC` 30, blade drawn; block pose `0x49F` layer 1 + hips `0x4A5` layer 2 for 30 frames (renewed), then the sheathe (`+0x2C00`); event `0x2B` in `+0x3730` and its stop (fade 10) ported (`ar_mode`), the 3-frame window `+0x2BD0` (`free_run_deflect_open`, read by the rounds); the record-type filter, `vtable +0x198`, rumble and the `0x4A5` / `0x4A6` per-frame swap not |
 | `0x00BB8DD0`, `0x00B827D0`, `0x00BB1EB0`, `0x00BB1F30`, `0x00BCCAD0`, `0x00BB1FB0`, `0x00A8EC30` | free-run turn request + `TurnStatePl0010` | translated | ≥ 45° (`DAT_0163DB48`) between the facing and the stick → a one-frame snap, then the run (`Controller::idle_turned`) |
 | `0x00B95B30`, `0x00D89720` | the free-run analyzer's query and entry (`FreeRunActivity` at `Pl0000 +0x4250`, records at `+0x4268`) | partial | `player/freerun.rs`; every frame (exe: in free-run mode); the ledge edge `0x00D87F90` / `0x00D87BA0`, the drop `0x00D87200`, the cliffs `0x00D883A0`, sliding `0x00D85E10` and the dive roll `0x00D85B80` (on the bodies' `hkAttr` `FlagValue`) ported; `0x00D85790` / `0x00D859E0` (avoid) not |
 | `0x00D85250` | wall ahead (record 12: `+0x544` / `+0x548` distance / `+0x54C` height / `+0x554` thickness) | partial | thickness measured as the same body's exit distance (`0x00A8A0A0` casts out of a convex shape and back) |
@@ -1347,9 +1347,11 @@ Details: `docs/re/lights.md`, `docs/re/shadows.md`, `docs/re/shaders.md`.
 | `0x00A20B10` | final filter driver | partial | the colour-shift wobble (`0x01B83D40..`) not ported |
 | `0x00A3AEC0` | frame pass registration (slots 7, 0x5E, 0x62) | partial | located; our `Core3d` order mirrors it |
 | `0x00A3AB10` | final composite | replaced | |
-| `0x00EBBFD0`, `0x00EBDF20` | glare chain (320×176, 80×48, 48×32 targets); `0x00EBBFD0` ends with the `FilterScrShot` / `4` / `2` draws (`0x00FCDF50` / `0x00FCE0E0` / `0x00FCDFC0` set their samplers and `g_add_alpha`, `g_color_saido`, `g_tone_st`, `g_tone_ed`; shaders loaded by `0x00FD0740` / `0x00FD0B00` / `0x00FD0830`), not exposure | not started | |
-| `0x00EB0A90` | glare blur / accumulate step | not started | |
-| `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | not started | |
+| `0x00EBDF20` | glare (`cFilter::vftable[1]`): Filter05 of the frame → G 320×176, blur steps P / Q / R, Filter08 composite (`docs/re/shaders.md` "Glare") | translated | `render::glare::chain` |
+| `0x00EBBFD0` | `FilterScrShot*` glare sibling: no caller, no vtable | not reached | |
+| `0x00EBA2B0`, `0x00EBB5E0` | DOF draw (HexagonalBlur1/2/3) and CoC variant: no caller, no vtable, no pointer in the image | documented (not reached) | |
+| `0x00EB0A90` | glare step: optional Filter05 of the source, copy, Filter02, copy, Filter01 (glare tint), copy | translated | `render::glare::blur` |
+| `0x00EAE060` | filter quad (Filter01/02/03/05/06/07; blend none / alpha / add) | translated | |
 | `0x00A476E0` | GAD `<Filter>` reader (`kido_*`, `glare*`) | partial | colour, saido, add colour, tone curve, `hdr_range`, `glareRange` used; `kido_*` read, unused |
 
 ### Effect models
@@ -1779,7 +1781,7 @@ Blade Mode energy: cells at `+0x3820` (0x18 bytes: `+0` / `+4` energy, `+8` / `+
 | `0x00BC3230` | energy full | sum ≥ capacity |
 | `0x00BC32B0` | at most one cell in use and cell 0 partly filled | false in the single-gauge mode |
 | `0x00BC3370` | `Pl0000` slot 209: special allowed | none of `DAT_01BEA060` `0x2000000` / `0x40000000` / `0x8000000` / `0x20000000`, `DAT_01BEA070 & 0x200000`; not mode 2 in Blade Mode; energy full |
-| `0x00BC33F0`, `0x00BC3470` | `Pl0000` slots 247 / 248: effect at Raiden | effect id (`0x004039A0`), the model registered for it (`0x00E03080`), kind `0x10010` (`0x00A8C8B0`); 248 on a member controller (`0x00DFFB20`) |
+| `0x00BC33F0`, `0x00BC3470` | `Pl0000` slots 247 / 248: effect at Raiden | effect id (`0x004039A0`), the model registered for it (`0x00E03080`), kind `0x10010` (`0x00A8C8B0`); 248 binds the start to a `cEspControler` of Raiden's (`0x00DFFB20` → request `+0x94`; not a colour): callers in `docs/ar_mode.md` |
 | `0x00BC34F0` | effect `0x82` at Raiden (`0x00A8C930`) | from the damage handler `0x00C04430` after the relay, unless the record's `+0x8C` has `0x10000000` (`0x400000` returns first); also Pl1400 / Pl1500 / other classes. Port: `reactions::HIT_EFFECT` |
 | `0x00BC3690` | effect zones and mash-out (`0x00AA2060`, `0x00BF2740`) | zones (`+0x297C`, 0x20 each: centre, radius `+0x10`, timer `+0x14` −= dt (−1 with `DAT_01BEA060` `0x40000000` / `0x8000000`), kind `+0x1C`): inside a kind-0 zone → effect `0x55` (`+0x2990`), leaving it fades (90); kind 1 → effect `0x58` (`+0x2A40`), leaving stops "wp1040_se_grenade_kirakira_stop"; with `+0x2BA8`: timer `+0x2BAC` −= dt; `+0x2BB0` −= dt + 5 per button pressed (`+0xCFC`, `+0x2600`); at 0 with no `+0x4E4` → `vtable +0x30C(1,0)` (6 more), life ≤ 0 → `vtable +0x38C`. Port: `player::effect_zones` (zones only; no adder ported, mash-out not) |
 | `0x00BC39F0`, `0x00BC3B00` | add an effect zone of kind 0 / 1 (enemy / weapon code) | under the `+0xBC0` lock; capacity `+0x2980` |

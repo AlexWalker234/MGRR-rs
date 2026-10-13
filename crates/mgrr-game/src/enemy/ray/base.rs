@@ -103,6 +103,8 @@ impl Ray {
             debris: None,
             broke_once: [false; 3],
             effects_out: Vec::new(),
+            ctl_fx_out: Vec::new(),
+            ctl_stops_out: Vec::new(),
             props_out: Vec::new(),
             raiden_stagger: false,
             body_breaks: 0,

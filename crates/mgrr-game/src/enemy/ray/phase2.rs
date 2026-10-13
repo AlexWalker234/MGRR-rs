@@ -92,6 +92,8 @@ impl Ray {
         if self.step == 0 {
             self.beam = None;
             self.path = None;
+            // `0x0055914F`: the cut parts' effects (`+0x1BC0`) stop.
+            self.ctl_stops_out.push((ctl::PART, 1.0));
             if !self.hidden.contains(&"left_arm") {
                 self.hidden.extend(["left_arm", "kata_L", "missilepod_L", "wp_al"]);
             }

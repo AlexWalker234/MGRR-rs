@@ -169,8 +169,8 @@ impl Controller {
         if self.slow.end() {
             out.sounds.push((0.0, "core_se_btl_slow_out".into()));
         }
-        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0 });
-        self.fx_stops.push(FxStop { est: END_FX_STOP, fade: 1.0, delay: 0.0 });
+        self.fx_stops.push(FxStop { est: 0x5F, fade: 10.0, delay: 0.0, ctl: None });
+        self.fx_stops.push(FxStop { est: END_FX_STOP, fade: 1.0, delay: 0.0, ctl: None });
         self.blade = None;
         self.player.angle_pose = None;
         self.player.rings.clear();

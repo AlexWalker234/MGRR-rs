@@ -3,7 +3,7 @@ use super::*;
 /// The gun's effect at the start of a burst / RPG fire (`0x00B46C90(1,
 /// +0xFD0)`: EST 1 of the weapon's pack on the weapon, the request id
 /// tagged 1 by `0x004039A0`, controller `+0xFD0` by `0x00DFFB20`).
-const GUN_FX: CtlFx = CtlFx { id: 1, ctl: ctl::GUN, weapon: true };
+const GUN_FX: CtlFx = CtlFx { id: 1, ctl: ctl::GUN, weapon: true, bone: None };
 
 impl Soldier {
     /// `+0x196C` (`0x00B34080`, the update's line-of-fire cast toward the

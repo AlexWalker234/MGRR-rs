@@ -34,8 +34,9 @@
 //! weights between neighbours, every child at the same fraction of its own
 //! length, the node's length from its first child (stomps: unit 0x55).
 //! Head IK is nothing to port (the controller on bone 0x17 is never
-//! updated). DEVIATION: the beam bullets' own drawing and the leap curve
-//! (`0x00AFB2B0`) are approximated (inferred).
+//! updated). DEVIATION: the beam bullets are not objects (their EST 5 is
+//! drawn on a stand-in controller key, `boss::LASER_CTL`) and the leap curve
+//! (`0x00AFB2B0`) is approximated (inferred).
 
 use super::em0010::{Caution, Rng, TargetInfo, TickIn, TickOut};
 use crate::player::controller::turn_toward;
@@ -77,6 +78,37 @@ pub const RAY01: u32 = 0x20200;
 pub const RAY02: u32 = 0x2020A;
 /// Raiden's locator in RAY's paired motions (bone `0xF00`).
 pub const PARTNER_BONE: i16 = 0xF00;
+
+/// RAY's member effect controllers (`docs/fx.md` "Owner stops").
+pub mod ctl {
+    /// `+0x3010`: the stomp's EST `0xCE` on the locator `0xF00`
+    /// (`0x00AFB740`); stopped with fade 10 by the stomps (`0x00AFDCF0` /
+    /// `0x00AFE400`) and the actions' start clean-up `0x00AED150` /
+    /// `0x00AED090`.
+    pub const STOMP: u32 = 0x3010;
+    /// `+0x1BC0`: EST 3 on the cut part's bone (`0x00AFB7A0` part hold,
+    /// `0x00554D40` roof head-down); stopped with fade 1 at the QTEs' start
+    /// (`0x00B00770`, `0x00558D60`).
+    pub const PART: u32 = 0x1BC0;
+}
+
+/// The actions whose handlers run `0x00AED150` (stop `+0x3010` with fade
+/// 10, `+0x1590` with 60, end the laser bullet) at their start: its
+/// callers `0x00AF1FF0` roar, `0x00AF4780` volley, `0x00AF6180` /
+/// `0x00AF6240` / `0x00AF63A0` / `0x00AF6520` reactions, `0x00AF2B30`,
+/// `0x00AFEB10`, the stomps, `0x00AF4CD0`, `0x00AF4190`, `0x00AF3100`,
+/// `0x00AF52A0`, `0x00AF2480`, `0x00AF95F0`, `0x00B00770` (read at step 0 in
+/// `0x00AF6180`, `0x00AF1FF0`, `0x00AFDCF0`, `0x00B00770`; step 0 for the
+/// rest *inferred*). Not listed: `0x00AF22C0` (no action here) and the
+/// dispatcher's inline cases (`0x00B016A0`, not traced).
+pub fn clears_effects_at_start(a: u32) -> bool {
+    use action::*;
+    matches!(
+        a,
+        ROAR | ARM_MISSILES2 | TAIL_HIT | STAGGER | LEG_L | LEG_R | ARM_STUCK | BLADE_SLAM | BARRAGE | STOMP_R | STOMP_L | TAIL | TAIL2
+            | ARM_MISSILES | LASER2 | JUMP | ARM_SLAM | LASER | QTE
+    )
+}
 /// Bone 6: the head's top (the "Ray" probe `0x00AEAFE0`, the part
 /// camera of the head's QTE).
 pub const HEAD_TOP_BONE: i16 = 0x006;
@@ -401,6 +433,10 @@ pub struct Ray {
     pub debris: Option<u32>,
     /// Effects at positions queued outside a tick (`0x00AFAF90`).
     pub effects_out: Vec<(u32, Vec3)>,
+    /// Starts on RAY's member effect controllers (`TickOut::ctl_fx`).
+    pub ctl_fx_out: Vec<super::em0010::CtlFx>,
+    /// Stops of RAY's member controllers: (offset, fade) (`TickOut::ctl_stops`).
+    pub ctl_stops_out: Vec<(u32, f32)>,
     /// The objects RAY's paired events drive (`crate::boss::props`): (object
     /// id, motion) — `"0000"`.. plays it (made on first use), `""` deletes
     /// it, `"+mesh"` shows a mesh. `0x20201` `Em0200RightHand` (`em0201`,

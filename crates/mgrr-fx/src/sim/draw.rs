@@ -12,6 +12,9 @@ impl EffectInstance {
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
             let blocks = Blocks::object(&r.raw);
             for p in &e.particles {
+                if p.esp.cond_hidden {
+                    continue;
+                }
                 let Some(m) = &p.multi else { continue };
                 let vis = p.esp.visibility(&blocks.tex, self.eye);
                 let color = p.esp.draw_color(&blocks.mv, vis) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
@@ -50,6 +53,9 @@ impl EffectInstance {
             if class == KindClass::Flare {
                 if let Some(vp) = self.view_proj {
                     for p in &e.particles {
+                        if p.esp.cond_hidden {
+                            continue;
+                        }
                         if let Some(fp) = &p.flare {
                             self.flare_sprites(lib, r, &blocks, fp, p, vp, out);
                         }
@@ -73,6 +79,9 @@ impl EffectInstance {
             let mode1 = is_projected && projected_bone(r).is_some();
             let is_screen = self.screen.is_some() || r.part.bone == Part::BONE_SCREEN || is_projected;
             for p in &e.particles {
+                if p.esp.cond_hidden {
+                    continue;
+                }
                 if p.color.w <= 0.0 || p.size.x <= 0.0 {
                     continue;
                 }
@@ -254,6 +263,9 @@ impl EffectInstance {
                 let blocks = Blocks::object(&r.raw);
                 let cam = esp::Camera { right: self.cam_right, up: self.cam_up, look: self.fwd, eye: self.eye };
                 for p in &e.particles {
+                    if p.esp.cond_hidden {
+                        continue;
+                    }
                     let Some(tp) = &p.tile else { continue };
                     let bone = if p.esp.attached { self.bone_of(r).map(|b| b.1) } else { None };
                     let q = if p.esp.f38 & PART_FLAG_ORIENTED != 0 { p.esp.oriented(&blocks.tex, &cam, bone.as_ref()) } else { p.esp.billboard(&blocks.tex, &cam) };
@@ -281,6 +293,9 @@ impl EffectInstance {
                 let Some(look) = Look::of(lib, self.pack, r) else { continue };
                 let blocks = Blocks::object(&r.raw);
                 for p in &e.particles {
+                    if p.esp.cond_hidden {
+                        continue;
+                    }
                     let Some(bp) = &p.beam else { continue };
                     let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
                     if color.w <= 0.0 {
@@ -306,6 +321,9 @@ impl EffectInstance {
                 let Some(look) = Look::of(lib, self.pack, r) else { continue };
                 let blocks = Blocks::object(&r.raw);
                 for p in &e.particles {
+                    if p.esp.cond_hidden {
+                        continue;
+                    }
                     let Some(sp) = &p.strip else { continue };
                     let color = p.esp.draw_color(&blocks.mv, p.esp.visibility(&blocks.tex, eye)) * Vec4::new(1.0, 1.0, 1.0, self.alpha);
                     if color.w <= 0.0 {
@@ -329,6 +347,9 @@ impl EffectInstance {
                 let m = self.frame_of(r);
                 let ms = scale_of(&m);
                 for p in &e.particles {
+                    if p.esp.cond_hidden {
+                        continue;
+                    }
                     let Some(subs) = &p.subs else { continue };
                     if p.color.w <= 0.0 || p.size.x <= 0.0 {
                         continue;
@@ -347,6 +368,9 @@ impl EffectInstance {
             let Some(look) = Look::of(lib, self.pack, r) else { continue };
             let blocks = Blocks::object(&r.raw);
             for p in &e.particles {
+                if p.esp.cond_hidden {
+                    continue;
+                }
                 // `0x00F27760`: the translated trails' ribbons.
                 if let Some(tr) = &p.trail2 {
                     use crate::trail::RibbonVertex;

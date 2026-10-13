@@ -238,6 +238,26 @@ impl Effects {
         self.kill_all(owner, false, kind6);
         self.detach_owner(owner);
     }
+
+    /// A character object is destroyed: its class destructor runs the
+    /// `cEspControler` destructor `0x00EAA9B0` on each member controller
+    /// (soldier `0x00AABCC0`: `+0xDE0`..`+0x1830`; RAY `0x00AAE1E0` /
+    /// `0x00AAE660`: `+0x1590`..`+0x3010`; Gekko `0x00AB5900` /
+    /// `0x00ABA4A0`: `+0xDD0`, `+0x11C0`, `+0x1270`) and the model's array
+    /// destructor `0x00A8C7B0` on its own: a live controller (`+0x9C` =
+    /// 0xABCDABCD) with `+0x90` set kills with 0 (`0x00EAA8C0`) and
+    /// detaches (`0x00EAA840`), as `controller_destroy`. Here every
+    /// controller key of `base` (`same_character`).
+    ///
+    /// Original: 0x00EAA9B0
+    pub fn destroy_character(&mut self, base: u64) {
+        let mut keys: Vec<u64> = self.live.iter().filter_map(|l| l.owner).filter(|&o| same_character(o, base)).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        for k in keys {
+            self.controller_destroy(k, false);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -297,6 +317,18 @@ mod tests {
         assert!(!same_character(controller_of(Entity::from_bits(1 << 32 | 43), 0x10C0), base));
         let fx = fx_with(&[(ctl, 2, 0, false)]);
         assert!(fx.owns_character(base) && !fx.owns(base));
+    }
+
+    /// `0x00EAA9B0` on every controller of the character: kill-all 0
+    /// (flagged objects stay, detached), other characters untouched.
+    #[test]
+    fn destroy_character_kills_all_its_controllers() {
+        let e = Entity::from_bits(1 << 32 | 42);
+        let other = owner_of(Entity::from_bits(1 << 32 | 43));
+        let base = owner_of(e);
+        let mut fx = fx_with(&[(base, 1, 0, false), (controller_of(e, 0x10C0), 2, 0, false), (controller_of(e, 0x3010), 3, 0, true), (other, 4, 0, false)]);
+        fx.destroy_character(base);
+        assert_eq!(left(&fx), [(0, 3), (other, 4)]);
     }
 
     /// `0x00F41B10`: frozen / pack 0xFFE start nothing and count nothing;
