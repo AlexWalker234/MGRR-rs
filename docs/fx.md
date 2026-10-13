@@ -286,6 +286,31 @@ matter: the flag-driven switch of area 10 (`0x00A70E20`, bits 9 / 10 of the flag
 `0x01B7B7C0`; their setters are not found) and the port's soft-edge DEVIATION for this
 record (it only lowers alpha).
 
+Second pass (2026-10-12, `r00-perf`), checked against the exe:
+
+* Box (`0x00F2F020` / `0x00F0DD70`, x87 read from the listing): `+0x484` = R = FWK[1],
+  `+0x488` = H = R + R * FWK[2] / 100, `+0x48C` = 1 - FWK[3] / 100; an object starts at a random
+  point of x, z in [-R, R], y in [-H, H]. Each update re-wraps `centre + short((p - centre) * 32767 / R)
+  * R / 32767` per axis (the CRT helper `0x00FDBC60` is the float-to-short conversion, so the
+  box wraps with period 2R, 2H): the port's `wrap` is the same box. Alpha: full inside
+  (1 - FWK[3] / 100) * R, linear to 0 at R, clamped to [0, 1]: matches `ambient_alpha`.
+* Blend: `TEX+0x25` = 0 runs `0x00F45B30` (table `0x016DFCF0`): blend on, src 5 (SRCALPHA),
+  dst 6 (INVSRCALPHA), op 1 (ADD): the port's `blend_state(0)`.
+* Soft edge: the exe turns soft-particle shading on only with object flag `+0x3C` bit
+  `0x00200000` (`select_draw_type`); record 0's PART+8 is `0x00401400`, so the exe draws the
+  haze hard-edged. The port's soft-edge DEVIATION (alpha x depth fade over half the sprite size)
+  only lowers alpha, so the exe's haze is, if anything, slightly denser at geometry. Kept as is.
+* Difference not shipped (rotation order unverified): the centre is built from the camera's yaw
+  (`atan2(dx, dz)`) and, when non-zero, its pitch (`atan2(dy, horizontal)`, an X rotation), so
+  FWK[0] (6 m here) runs along the full look direction; the port uses the horizontal direction.
+  Only matters while the camera is pitched (a few metres of vertical shift of the box).
+* Area-10 switch `0x00A70E20`: flag bit 10 of the set at `0x01B7B7C0 + 0x18` (tested by
+  `0x00DD9400`) turns effect area 10 on, bit 9 turns it off (`0x00D81E90(area, 10, 1 / 0)`); neither
+  set keeps the area's own state. Setters not found: Ghidra has the class's byte-argument
+  accessors (`0x00DD93D0`, `0x00DD9430`, ...) undefined as code and a raw-byte search of the image
+  for OR / AND stores with displacement 0x18 finds none, so the writers go through a pointer.
+  Nothing was reduced: the exe's numbers match.
+
 ## Deviations / gaps
 
 * Effect models (11 / 12 / 32) are drawn by a stand-in in the fx pass (unlit,
