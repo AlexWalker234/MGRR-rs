@@ -194,6 +194,8 @@ pub struct PlayerFx {
     pub attrs: AttrTable,
     /// Effects started (logs / tests).
     pub started: usize,
+    /// `Et0006`'s last pose (its effects start there).
+    pub et0006_pose: Option<Mat4>,
 }
 
 pub struct PlayerFxPlugin;
@@ -292,6 +294,7 @@ pub fn player_fx(
     for (est, m) in starts {
         start(&mut pfx, &mut fx, pack, est, m);
     }
+    et0006_ops(&mut pfx, &mut fx, &events.et0006);
     // The Blade Mode slash (`0x00BD5700`, from the Zangeki cut states): EST
     // `0x5F` = 95 (its `esp02` starts core 339, the slash arcs; a ground call,
     // sparks core 55 on bone 18) at Raiden's position + 1.35 m up + 3 m ahead,
@@ -315,6 +318,41 @@ pub fn player_fx(
             fx.set_last_variant(mgrr_fx::sim::VARIANT_RED);
             fx.tag_player_time();
             pfx.started += 1;
+        }
+    }
+}
+
+/// `Et0006`'s requests (`player::et0006`): its core ESTs attached to its
+/// pose (request parent = the object, no offset, scale `+0x8DC`), moved
+/// with it, stopped through its controller, sized by it. Mode 3 (EST `0x5F`
+/// of the player's pack on the player) has its only setter outside Raiden's
+/// code (`0x008A03B0`) and is not started. The effects step at the world
+/// rate (*inferred*: the object's time scale was not traced).
+///
+/// Original: 0x00A8C930, 0x00EAA6E0
+fn et0006_ops(pfx: &mut PlayerFx, fx: &mut Effects, ops: &[super::et0006::Et0006Op]) {
+    use super::et0006::Et0006Op;
+    let owner = crate::fx::OWNER_ET0006;
+    // The start comes before the follow step's pose in the same update.
+    if let Some(m) = ops.iter().rev().find_map(|o| if let Et0006Op::Pose(m) = o { Some(*m) } else { None }) {
+        pfx.et0006_pose = Some(m);
+    }
+    for op in ops {
+        match *op {
+            Et0006Op::Start { est, player: false, scale } => {
+                let (Some(core), Some(pose)) = (pfx.core, pfx.et0006_pose) else { continue };
+                let attach = std::sync::Arc::new(mgrr_fx::sim::Attach { root: pose, bones: Vec::new() });
+                if fx.spawn_attached(core, est, pose, attach, None, Mat4::from_scale(Vec3::splat(scale)), Some(owner)) {
+                    pfx.started += 1;
+                }
+            }
+            Et0006Op::Start { player: true, .. } => {}
+            Et0006Op::Pose(m) => {
+                fx.update_attach(owner, std::sync::Arc::new(mgrr_fx::sim::Attach { root: m, bones: Vec::new() }));
+                fx.set_owner_transform(owner, m);
+            }
+            Et0006Op::Stop { fade } => fx.stop_all(owner, fade, 0.0),
+            Et0006Op::Size(s) => fx.set_controller_size(owner, s),
         }
     }
 }

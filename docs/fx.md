@@ -185,7 +185,11 @@ adds a direction `+0x50..+0x58`, bit 7 makes the vec4s `+0xB0` / `+0xC0` valid;
 who sets bits 4 / 8 was not found. Flag 0x10 with `+0x5C..+0x64` is a per-axis **size
 scale**: `0x00EFB5E0` and the drawn size `0x00EFBD40` multiply each object's size by it
 (unless object flag 0x4000000 / 0x40000000); its only setter found is `Et0006`'s
-`0x005CA330` (Raiden's Blade Mode effect object, `docs/re/functions.md`); not ported.
+`0x005CA330` (Raiden's Blade Mode effect object, `docs/re/functions.md`). Ported
+(2026-10-13): `Effects::set_controller_size` per owner key, handed to each instance
+(`EffectInstance::size_scale`) and object (`Esp::ctl_size`) and applied in
+`Esp::draw_size` after the instance scale; `0x00EFB5E0` (the same scale in the
+type of `0x00F1F510`) is not.
 
 Starting (`0x00F41B10`): nothing while manager flag 2 (or 8) is set or for pack
 0xFFE; the EST is resolved by `0x00F4B6D0` (number / 1000: 0 `.est`, 1 `.sst`;

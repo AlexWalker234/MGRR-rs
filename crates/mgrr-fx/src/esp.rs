@@ -325,6 +325,10 @@ pub struct Esp {
     pub detach_at: i16,
     /// `+0xA4` the instance's scale.
     pub inst_scale: f32,
+    /// The size scale of the effect controller the object is linked to
+    /// (`+0x84` → controller `+0x5C..+0x64` with flag `+0x68` 0x10; set by
+    /// `0x005CA330`, `Et0006`'s): `None` without the flag.
+    pub ctl_size: Option<Vec3>,
     /// `+0x100` drawn size (x, y, z).
     pub draw_size: Vec3,
     /// `+0x10C` the bone matrix's scale.
@@ -411,6 +415,7 @@ impl Default for Esp {
             attached: false,
             detach_at: -1,
             inst_scale: 1.0,
+            ctl_size: None,
             draw_size: Vec3::ZERO,
             bone_scale: 1.0,
             dt: 1.0,
@@ -1775,6 +1780,13 @@ impl Esp {
         }
         if self.f30 & 0x0200_0000 != 0 {
             s *= self.inst_scale;
+        }
+        // The controller's size scale, per axis, unless `+0x30` 0x4000000 or
+        // `PART+0x3C` 0x40000000.
+        if self.f30 & 0x0400_0000 == 0 && self.f3c & 0x4000_0000 == 0 {
+            if let Some(c) = self.ctl_size {
+                s *= c;
+            }
         }
         self.draw_size = s;
         if self.f30 & 0x80_0000 == 0 {

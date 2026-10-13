@@ -767,13 +767,13 @@
 0x005AFE50	documented	Small functions: free functions
 0x005B0220	documented	Small functions: free functions
 0x005B04D0	documented	Small functions: free functions
-0x005CA030	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA1A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA030	translated	Et0006 zangekiEffect (player::et0006)
+0x005CA1A0	translated	Et0006 zangekiEffect (player::et0006)
 0x005CA1F0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
 0x005CA220	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA2A0	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA330	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
-0x005CA350	documented	Et0006 zangekiEffect (Blade Mode effect object; docs/re/functions.md)
+0x005CA2A0	translated	Et0006 zangekiEffect (player::et0006)
+0x005CA330	translated	Et0006 zangekiEffect (player::et0006)
+0x005CA350	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
 0x005CBB20	partial	Et000d: action by Raiden's motion name (7500 -> 4 ported, et000d.rs)
 0x005CBEF0	translated	Et000d: step-2 wait by action (15 / 30 / 60)
 0x005CBF20	translated	Et000d: action 4 (Zangeki jump; et000d.rs)
@@ -5893,7 +5893,7 @@
 0x00BB55E0	documented	Raiden: event-QTE set-ups (functions.md raiden pass)
 0x00BB56A0	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
 0x00BB5830	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
-0x00BB5E40	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BB5E40	partial	Raiden/Zangeki: Hold exit (fade_angle_pose)
 0x00BB5FA0	translated	Blade Mode
 0x00BB60B0	not R-00	Blade Mode: Chance (DLC players set kind 2) / HugeCut / HugeHold (Ripper Mode)
 0x00BB60C3	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
@@ -5942,7 +5942,7 @@
 0x00BBAD20	translated	Blade Mode
 0x00BBAED0	translated	Blade Mode
 0x00BBAF90	translated	Blade Mode
-0x00BBB050	documented	Raiden/Zangeki: event-QTE set-ups, Zangeki exits, slash blend, camera (functions.md raiden pass)
+0x00BBB050	partial	Et0006 zangekiEffect (player::et0006; stroke ZangekiCut branch not)
 0x00BBB3A0	translated	raiden: Zangeki landing test
 0x00BBB430	partial	raiden: Zangeki landing request (cut flags inferred)
 0x00BBB500	translated	raiden: Zangeki air landing test
@@ -7995,7 +7995,7 @@
 0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22F10	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22F60	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22FD0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22FD0	translated	Engine: motion runtime (slash_root / angle pose fade)
 0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E230E0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23310	documented	Engine: speed channels / motion tracks (functions.md motion pass)
@@ -8142,8 +8142,8 @@
 0x00E2EA70	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2EAF0	translated	Engine: motion blend node fraction sync (motion::Lean)
 0x00E2EB10	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2EB40	documented	Engine: motion runtime (functions.md motion pass)
-0x00E2ED00	documented	Engine: motion runtime (functions.md motion pass)
+0x00E2EB40	translated	Engine: motion runtime (slash_root / angle pose fade)
+0x00E2ED00	translated	Engine: motion runtime (slash_root / angle pose fade)
 0x00E2F000	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2F020	documented	Engine: motion runtime (functions.md motion pass)
 0x00E2F130	documented	Engine: motion runtime (functions.md motion pass)
@@ -8739,6 +8739,7 @@
 0x00ED8B40	translated	Effects: esp28 beam
 0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
 0x00EF1C70	translated	Effects: esp28 beam
+0x00EFBD40	translated	Engine: effect drawn size (ctl size scale)
 0x00EFFA20	partial	Effects: esp28 beam
 0x00F0DD70	translated	Effects: esp07 ambient volume
 0x00F12B50	partial	Effects: esp28 beam

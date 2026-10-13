@@ -44,6 +44,8 @@ pub const OWNER_PLAYER: u64 = 0x504C_5900_0000_0000;
 /// are stopped by id, `Effects::stop_id`). Kept apart from `OWNER_PLAYER`
 /// so `update_attach` does not re-attach them.
 pub const OWNER_PLAYER_STATE: u64 = OWNER_PLAYER | 1;
+/// Owner key of `Et0006`'s effect controller (`+0x900`, `player::et0006`).
+pub const OWNER_ET0006: u64 = OWNER_PLAYER | 6;
 
 /// An effect that (re)starts at a time (`--fx`).
 #[derive(Debug, Clone)]
@@ -196,6 +198,9 @@ pub struct Effects {
     /// The manager's start counter `+0x1F20` (bumped once a start's EST
     /// resolved, even while closing).
     pub start_count: u32,
+    /// The controllers' size scales (`+0x5C..+0x64` with flag `+0x68`
+    /// 0x10), by owner key: `set_controller_size`.
+    pub ctl_size: HashMap<u64, Vec3>,
 }
 
 /// KNOWN GAPS (effects our fx pass cannot draw yet; CLAUDE.md §7 / §9):
@@ -238,6 +243,7 @@ impl Effects {
             attrs: None,
             manager_flags: 0,
             start_count: 0,
+            ctl_size: HashMap::new(),
         }
     }
 
@@ -447,6 +453,15 @@ impl Effects {
         for l in self.live.iter_mut().filter(|l| l.owner == Some(owner)) {
             l.fx.attach = Some(attach.clone());
         }
+    }
+
+    /// Original: 0x005CA330
+    ///
+    /// Controller `owner`'s size scale (`+0x5C..+0x64` = `s`, flag `+0x68`
+    /// 0x10): every object linked to it is drawn that much larger
+    /// (`0x00EFBD40`, `Esp::draw_size`).
+    pub fn set_controller_size(&mut self, owner: u64, s: f32) {
+        self.ctl_size.insert(owner, Vec3::splat(s));
     }
 
     /// Moves the effects of `owner` (attached effects).
@@ -673,6 +688,7 @@ impl Effects {
         };
         for l in &mut self.live {
             l.fx.flags = flags;
+            l.fx.size_scale = l.owner.and_then(|o| self.ctl_size.get(&o).copied());
             l.fx.step_with(&self.lib, if l.player_time { pdt } else { dt }, view.as_ref(), Some(&ray));
             l.fx.lights(&mut self.lights);
             l.fx.take_sounds(&mut self.sounds);

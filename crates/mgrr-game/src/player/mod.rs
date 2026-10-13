@@ -24,6 +24,7 @@ pub mod controller;
 pub mod damage;
 pub mod effect_zones;
 pub mod energy;
+pub mod et0006;
 pub mod et000d;
 pub mod freerun;
 pub mod fx;
@@ -357,6 +358,8 @@ pub struct PlayerEvents {
     pub fx_stops: Vec<controller::FxStop>,
     /// The screen line of a Blade Mode slash made this tick.
     pub blade_slash: Option<(Vec2, Vec2)>,
+    /// `Et0006`'s requests of this tick (`fx::player_fx`).
+    pub et0006: Vec<et0006::Et0006Op>,
 }
 
 /// Yaw (radians, `atan2(dx, dz)` of the view direction) of the camera the
@@ -427,6 +430,14 @@ pub fn player_tick(
     events.fx = std::mem::take(&mut out.fx);
     events.fx_stops = std::mem::take(&mut out.fx_stops);
     events.blade_slash = out.blade_slash;
+    // `Et0006`'s own update (`0x005CA350`) after Raiden's: the player
+    // object is Raiden (his world matrix); R-00's phase is 0xA00 and the
+    // costume word `DAT_01BEA024` is not modelled (the default costume), so
+    // mode 0 is `0xF0`.
+    // DEVIATION (not traced): the stroke `ZangekiCut` branch (see
+    // `blade_pre`) is not taken.
+    let player_m = Mat4::from_rotation_translation(c.body_rotation(), c.body.pos);
+    events.et0006 = c.et0006.update(Some(player_m), false, false, false);
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     // Hit-stop holds the world with Raiden.

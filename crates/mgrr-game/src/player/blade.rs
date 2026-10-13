@@ -110,6 +110,10 @@ pub const AIM_PITCH: (f32, f32) = (-40.0, 35.0);
 /// `0x00BD6DD0`: the cut stick beyond this (`|x| + |y|`) holds the blade
 /// at its angle (`ZangekiHold`, 0x36).
 pub const HOLD_STICK: f32 = 200.0;
+/// `ZangekiHold`'s exit (`0x00BB5E40`): its motion slots stop with fade 10
+/// (frames). In event kind 8 with event type 0xC the stance slot goes
+/// through `0x00808650(10)` instead (not traced, not modelled).
+pub const HOLD_EXIT_FADE: f32 = 10.0;
 /// `0x00BE6000` / `0x00BE18E0`: frames the next cut waits after a cut
 /// entered a target (`DAT_01D61AC4` from the `EntryCutTarget` slot → `+0x8C`).
 pub const HIT_WAIT: f32 = 5.0;
