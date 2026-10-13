@@ -23,6 +23,12 @@ impl Controller {
             self.invincible = HIT_INVINCIBLE;
             // The parry's hit stop (`0x00B7AB80(15, 0.1)` in the hit check).
             self.slow.hit_stop(15.0, 0.1);
+            // The parried behaviour's first frame (`0x00B96FA0`, entry pass
+            // falls through to its per-frame tail): the bit-11 test reads
+            // the flags still of the stance, inside its bit-11 window here,
+            // so the 45-frame 0.1 slow starts at once (*inferred*: the new
+            // motion's flags reach `+0x790` only on the next update).
+            self.slow.start(45.0, 1.0, 0.1, false, 0.1);
             if perfect {
                 self.play_id(anim::PARRY_COUNTER, 2.0);
             } else {

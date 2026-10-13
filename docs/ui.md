@@ -385,8 +385,8 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
   `cChainComboParts` (`hud0039`, init `0x00D2A6E0`, update `0x00D2AC60`:
   "COMBAT LOG", hits / kills, with its own body lines to the target), the
   battle results `hud0040` ("COMBAT RESULTS": TIME, BP, ZANDATSU, LONGEST
-  COMBO, KILLS, NO DAMAGE, rank), the ALERT / CAUTION / EVASION counter
-  (`hud0051` / `hud0054`), the enemy log `cEnemyLog` (`hud0026`), the results
+  COMBO, KILLS, NO DAMAGE, rank), the ALERT / CAUTION counter
+  (`hud0544` on `hud0512`, see below), the enemy log `cEnemyLog` (`hud0026`), the results
   screens `cResultDisp` (`ui_result`).
 * **Masks and hit areas** (`cUIDrawMask`, `cUIDrawHit`) are not used. There is
   no input handling beyond the title window.
@@ -401,28 +401,40 @@ mgrr-tool wtb ui/ui_title_us.dtt re/uitex               # UI textures → PNG
 * Combat log HITS counter (fixed 2026-10-12): `0x00D2A6E0` does not hide id 1 (the hits row, slot
   `+0x90`), only ids 3/4/5/11/21/31/44/46/47/14/16/18/93/98; a hidden node hides its subtree
   (`0x00CF9000` skips deeper nodes), so hiding id 1 hid the big counter. `chain.rs` no longer hides it.
-* Radar and ALERT counter, read but **not ported** (what is known; `cRadarMap` family, owner report
-  2026-10-12). `cRadarMapManager` (`0x00C54210`, game side, 0x80 icon works) creates the `cRadarMap` ctrl
-  `0x00D32290` (ctor `0x00CD5EF0`, dtor `0x00CD6000`, kind `0x37`); its base `cRadarMapBase` loads layout
-  **`hud0512`** (package `hud`, `0x00D258F0` -> `0x00D1FB20(2, 0x512)`; a `DAT_01BEA090` bit-31 mode
-  loads package 4 layout 1 instead). `hud0512` (35 nodes, origin (1094,144)): mask id 3 (180 x 180), map
-  carrier id 7 (child of id 6; image `map_02` 605 x 605), compass ring id 4, player arrow id 12, red
-  alert frame id 20 and orange caution frame id 30 (states 1-4 / 6-9 play them), frame images
-  `frame_01` 194 x 194. Setup `0x00D3E590`: slots ids 2, 4, 5, 7, 12 (160 / 194 / 195 are absent from every
-  `hud` layout, so the alert-counter child layout `+0xA8` comes from elsewhere: not found), five icon
-  parts (kinds `0x38`..`0x3C`: Dest, Free, EnemyL / M / S, layouts `hud0038`..`hud003C`). Update
-  `0x00D43400`: with `+0x80` set (rotating map) node 4 rotates by `+0x60`, node 7 is offset by the
-  rotated player position x `+0x84` x 121 and counter-rotated, node 12 turns with the camera yaw;
-  otherwise the map is fixed and node 12 rotates by yaw - 90 degrees; scale `+0x84` on node 7. Display
-  state machine `0x00D3E950` (`+0x148` 0..7, timer `+0x140` in frames, rate `+0x144`; `5999.4` =
-  inactive value, `6000.0` reload; sets `core_se_sys_map_alert_off`, "HUD_PIECE_13" messages).
-  ALERT digits `0x00CD6290(value)`: under `5999.4` two string pairs get "%02d" (integer part) and
-  ".%02d" (hundredths, one digit randomly re-rolled when the value moved and the ones digit
-  changed); at or over it "99" and ".99" = the "99.99" of the retail capture. Not found: the loader of
-  the counter's layout, the map texture's source, how `cRadarMapManager` is fed enemies / alert time
-  (the director `enemy/alert.rs`, `0x00C49270`, still has no Raiden parameter loader here).
-  `hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`: `sign_05` + messages), not the
-  counter. Statuses: `documented` rows "HUD radar / ALERT" in the TSV.
+* Radar and ALERT counter (2026-10-12, second pass; ALERT logic ported in `ui/alert.rs`, not drawn yet).
+  `cRadarMapManager` (`DAT_01BEA190`, ctor `0x00C54210`, update `0x00C46690` from `0x00CF68C0`) owns the
+  `cRadarMap` ctrl at `+0xA0` (`0x00D32290`, ctor `0x00CD5EF0`, kind `0x37`, global `DAT_01DC1500`; vftable
+  `0x016B8230`: setup `0x00D3E590`, update `0x00D43400`). Layout `hud0512` (origin (1094,144)); node slots use
+  the id table `+0x86 + 2*id` (the earlier "160/194/195" were misread): ids 2, 4, 5, 7, 12, **80**, 97, 98.
+  **The ALERT counter is `hud0544`**, the child layout on `hud0512` node id 80 (`+0xA8`; root (968,56):
+  label messages ids 2 / 3 (`HUD_PIECE_12` "ALERT" / `HUD_PIECE_13` "CAUTION", messhud), 3-grid boxes ids 1 / 21,
+  digit strings ids 11/12 (integer, slots `+0x128`/`+0x12C`) and 13/14 (hundredths, `+0x130`/`+0x134`)).
+  Setup: `DAT_01DC2D70 == 0` hides id 97 (the radar root) and id 98 and the icons; ids 5 hidden / 7 shown; state 0.
+  Id 80 shows while `+0x48` (radar shown, `0x00CBDBD0`) and not (boot state `+0x3C` < 6 with `+0x58`).
+  **Feeding** (all from the alert director `0x00C49270` through `DAT_01BEA190+0xA0`): mode 2 and 4 call
+  `0x00CBD9A0` (alert) every frame, mode 5 and `0x00C3CDF0(.., alt=1)` call `0x00CBD9F0` (caution), mode 2 -> 3
+  calls `0x00CBDA10` (alert + countdown), modes 1/3 call `0x00CBDAD0(rate, meter)` (`+0x144` = rate x 60,
+  `+0x140` = meter x 60: 99.99 x 60 = 5999.4), the flush to mode 0 calls `0x00CBD9C0(0)` (end). The director
+  enters mode 2 from the soldier's level-4 entry `0x00A87550` (`0x00C3CCB0`) and mode 1 from the level-2 entry
+  `0x00A87430` (`0x00C3CDF0(0,1)`), both only when `0x00C20560` (mode 2 or 4) is false. Display machine
+  `0x00D3E950` (+ `0x00D02CD0` alert, `0x00D02F20` caution, `0x00CBDA30` end) and digits `0x00CD6290`
+  (seconds = max(value/60, 0) truncated "%02d"; hundredths = trunc(frac x 100), ones digit re-rolled
+  `0x00DDE2A0(0,9)` when the value is non-zero and the ones digit equals last frame's; at >= 5999.4 "99" ".99")
+  are in `ui/alert.rs`. `0x00CE4DD0(n)` = `hud0512` state n finished; `0x00CDEEC0(n)` = play state n on every
+  node the state lists; `0x00CDEF90(n,1)` the same with a flag (*not read*); `0x00CCDF90(node,1,3)` = message
+  type-on reset (not colour). Red ALERT colour: not found (the `hud0544` curves are orange).
+  **Director parameters**: `0x00C20290` is called only from `0x00AC2180` (the DLC player base, players
+  0x11400 / 0x11500); the ctor `0x00C609A0` zeroes them, so for Raiden they stay 0 (rate = 1/0 + 0.01: any
+  countdown ends in one frame). **Radar map**: not a texture file; `0x00C46690` builds a top-down view
+  (`0x00C2FD40`, yaw from the camera `DAT_01BEA630..648`) and copies the matrix into the object of
+  `0x00A7C800` (vfuncs `+0x1C` on / `+0x20` off): a render of the scene into the radar (render-to-texture,
+  *not ported*). The player's screen position minus (1094,144) goes to `+0x70`; `+0x84` = zoom `+0xAC`
+  (2.0 -> 1.0 by 0.1 while `+0xA8`, else back to 1.8). Shown when `0x00C2EAF0` (gameplay gate) returns 1;
+  the boot sequence `0x00D322E0` (states 0..11, "core_se_sys_map_on", parts kinds 4 / 5) or `DAT_01DC2D60`.
+  Open: drawing `hud0544` / `hud0512` in `ui/mod.rs`, the director wiring (inputs `0x00C3CA80`, `0x00C3CC30`,
+  `0x00C3CF00`, `0x00C3CFE0`, `0x00C3D150` read; they use caution levels `0x00A82D50`, `0x00A82EC0(4)`,
+  `0x00A82E60`, `0x00A82E80` and action ids `+0x4B0`), the radar render, icons (`0x00D32910`).
+  `hud0045` is `cAttentionDisp`'s plate (`0x00D254F0`, parts `0x00D31D80`), not the counter.
 
 ## Combat results (`hud0040`)
 

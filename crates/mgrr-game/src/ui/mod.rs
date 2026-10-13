@@ -6,6 +6,7 @@
 //! objects as in the original frame); the quads are rebuilt every rendered
 //! frame and extracted to the render world.
 
+pub mod alert;
 pub mod boss;
 pub mod combat;
 pub mod menus;

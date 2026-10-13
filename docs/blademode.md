@@ -536,6 +536,33 @@ their capsule bounds as one box (`crate::combat`). The radius is the command's `
   its base fixed (a palm stump stays, the crown falls); pieces under 8 cm are not cut
   again; fading pieces are not cut.
 
+### Cut or blow *(exe, traced 2026-10-12; `blade::cut_gate`)*
+
+The cutter's record is Raiden's attack record for its `AttackTrack` No 0x34 (`Pl001c`
+vtable +0x130 `0x005EE420` forwards to `0x00BE6E90`) plus the cut request. The victim's
+intake offers it to its cut entry; a refused request is an ordinary blow with that
+record (the same damage handler as sword hits).
+
+* **Soldiers** (`0x00B35B80`): sever when Raiden is in Blade Mode with a slow mode
+  (context `+0x528`: normal with energy, strong in Ripper Mode or during a running slow
+  such as the perfect parry's 45 frames, chance) or the record has `+0x8C` 0x600 /
+  `+0x90` 0x40000 / 0x20000, and the plane reaches the body. The soldier's cut control
+  is never freely cuttable (`+0x370 +0xC` = 1 from the init `0x00B53390`) and its forced
+  fallback (`+0x810`) is never set. In R-00 (prologue: energy state 0, no Ripper Mode,
+  the cutter's No 0x34 carries none of the flags) a Blade Mode cut severs a soldier only
+  when Blade Mode was entered during a running slow, i.e. after a perfect parry;
+  otherwise it is a blow (`0x00B53330` → `Em0010_onHit`). Once severed, the cut kind
+  decides death or limb loss (`em0010::cuts`).
+* **Gekko** (`0x00B6C7B0`): sever only with a piece of armour off (`+0xE6C` 0x380000)
+  and a running slow (`0x00A8E520`: `+0x341C` > 0) or the sever flags; else a blow
+  (`0x00B6BE30`).
+* Flag writers (`0x00BE6E90`): `+0x8C` 0x200 on every record in Ripper Mode, 0x400 for
+  attack numbers 0x8E / 0xB2 / 0xB6 / 0xBA / 0xBE / 0xE6; `+0x90` 0x40000 / 0x20000 for
+  weapon mode 6 strong blows; 0x20000 with `DAT_01BEA010 % 4` = 3 in Blade Mode with a
+  slow. `0x0086BC60` (another builder) adds 0x40000 with item 9.
+* Port: the blow's hit part on the Gekko is the leg the plane crossed (*inferred*,
+  like `em0030::hit_part`); the cutter's sweep is still the reach proxy.
+
 ### The debris manager *(exe; `blade::debris`)*
 
 The 12 owner slots (`DebrisHandleList`, 0xB0 bytes) of a cut enemy's pieces

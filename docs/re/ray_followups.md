@@ -301,8 +301,13 @@ placed-matrix composition. The shots are consumed from `Ray::stream_shots` in `b
 controller `+0x1640` into it (`+0x94`), `0x00E021C0` adds RAY as the owner (its process
 `+0x4F0`, part 0xFF), `0x00E00260` maps RAY's pack id `+0x4B0` through the alias table, and
 `0x00E00FB0(pack, 4, request)` starts effect 4 with a unit scale. `em0200.dat`'s EST 4: 5 parts
-on bone 276 (a kind 44 part, particle emitters with delays 40–45), the laser's charge. Not drawn
-yet (`TowerCmd::EventCamera` only counts it).
+on bone 276 (a kind 44 part, particle emitters with delays 40–45), the laser's charge. **Ported 2026-10-12** (`TowerCmd::ChargeStart` / `ChargeStop`, `boss/mod.rs`, `CHARGE_EST`):
+effect 4 starts at action 0x12 / 0x13 step 2 and at action 0x14 frame 190, attached to RAY's bones
+(*inferred*: like the laser's EST 5). The controller's `vtable +8(60, 0, 0)` (fade 60, delay 0 =
+`0x00EAA6E0`'s argument order) stops it at steps 0 and 4 of 0x12 / 0x13 (step 4 is the laser's
+start) and at frame 227 of 0x14. Our `stop_id` stops only EST 4 (the controller holds nothing
+else). In the capture the effect is live but draws nothing: step 2 lasts about 40 frames and the
+parts' delays are 40-45, so the stop with fade 60 comes before the emitters start.
 
 **The camera is `cCameraGame` mode 4** (`crate::tower_cam`). `+0x8B4` is the mode
 (`0x00DA10C0` reads it; `0x00DD2250` → `0x00DD1C90`: 1 input + `0x00DCDD10`, 2 `0x00DC1990`,
@@ -353,6 +358,16 @@ keyframes the bodies each frame while shown and `+0x8A4` (else, with `+0x8A8`, t
 proxy `0x008F5990`). Ported in `boss/newtower.rs`: bodies off until the appearance, placed from the
 pose when it appears, then following every frame (`+0x8A4`'s writer not traced). `ba0018` (no
 class) treated alike (*inferred*). `+0x88` of the collision class: not read.
+
+**`0x00558300` gate, read 2026-10-12** (replaces the *inferred* `head_done`): with Raiden's
+`+0x3E18` / `+0x3E1C` set, the head object (`0x2020C`) is looked up; the cut counts as done when
+the object is gone or its `+0xA80` is not 0 (its `+0x4C8` bit 1 is tested but does not change the
+path). Not done: only region 0x12 swaps the meshes back (`head_down` shown, `in_head_down` hidden), no
+camera, no damage. Both paths then remove the head object, ask action 0xD, wait 3..4 s. The done
+path in region 0x12 does not touch `head_down` / `in_head_down`; it shows the meshes whose name
+contains "st" (`DAT_01641424`, substring match; not ported). `0x00554D40` bit 0 of a mesh's flags is
+"shown". Nothing calls `head_down_think` yet: Raiden's `+0x3E18` / `+0x3E1C` and the head object's
+`+0xA80` have no counterpart in the port (Raiden's Blade Mode cut result: left to that work).
 
 ## 9. The roof's small state machines (ported 2026-10-12, `ray/roof_pool.rs`, `ray/roof_acts.rs`)
 

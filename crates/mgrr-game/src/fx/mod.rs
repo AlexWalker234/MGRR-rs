@@ -295,6 +295,9 @@ impl Effects {
 
     /// Starts `.sst` `id` of `pack` (world-space records).
     fn spawn_sst(&mut self, pack: PackId, id: u32) -> bool {
+        if std::env::var("MGRR_FX_SKIP_SST").is_ok_and(|v| v.split(',').any(|s| s.trim().parse() == Ok(id))) {
+            return false;
+        }
         self.seed = self.seed.wrapping_add(0x9E37);
         let Some(def) = self.lib.packs.get(pack).and_then(|p| p.effects.iter().find(|e| e.id == id && e.sst)) else { return false };
         let Some(mut fx) = EffectInstance::from_def(def, pack, Mat4::IDENTITY, self.seed) else { return false };

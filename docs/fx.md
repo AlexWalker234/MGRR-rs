@@ -267,7 +267,24 @@ mgrr-tool eff-kinds all | core,sta/ra00.dat      # PART type counts per pack / E
 mgrr --stage pa10 --fx "core:6@0,1.5,4@0.5@2@1"  # pack:id@x,y,z(player-relative)@start@every@scale
 MGRR_FX_LOG=1          # live effects (pack:id(objects)) once a second, room effect starts
 MGRR_FX_SKIP_KINDS=7   # leave PART types out (isolate a look)
+MGRR_FX_SKIP_SST=24    # do not start these room .sst ids; MGRR_FX_ONLY=24:1,24:2 runs only those records of EST/SST 24
 ```
+
+## R-00 haze audit (2026-10-12, owner: "too much smoke at the start")
+
+Captured `--stage pa10` at 2 / 4 / 5 / 8 s: the street is clear until the plaza's area 10
+starts `ra00` `024.sst` (~2.8 s), then a brown haze builds up. Bisected with
+`MGRR_FX_SKIP_SST` / `MGRR_FX_ONLY`: only record 0 of `024.sst` makes it (PART 7, the
+`esp07` ambient volume: 40 sprites of ~10-17 m, colour (0.67, 0.6, 0.53), alpha 0.8, core
+smoke texture 1 frame 12, near fade 3 + 3 m, `EspShaderBase`); the dust motes and the
+smoke columns of the same table add no haze. Checked against `0x00F2F020` (init: random
+position in the box, size from FWK) and `0x00F0DD70` (update: wrap into the box, the
+alpha fade `(R - d) / (R - (1 - FWK[3]/100) R)` clamped to 0..1) and `0x00EDBF30` /
+`0x00EDC040` (camera fades): the port's numbers, count, alpha and fades match. No
+difference to the exe was found, so nothing was reduced. Open points that could still
+matter: the flag-driven switch of area 10 (`0x00A70E20`, bits 9 / 10 of the flag set at
+`0x01B7B7C0`; their setters are not found) and the port's soft-edge DEVIATION for this
+record (it only lowers alpha).
 
 ## Deviations / gaps
 

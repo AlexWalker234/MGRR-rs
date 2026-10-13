@@ -66,6 +66,7 @@ mod guns;
 mod cuts;
 mod damage;
 mod reactions;
+mod limbless;
 
 /// The soldier's capsule (`CharacterControl_create(this, 1.9, 0.5, ..)` in
 /// `0x00B53390`).
@@ -197,6 +198,34 @@ pub mod action {
     pub const LEGLESS_CUT: u32 = 0xA001D;
     pub const FOOT_CUT: u32 = 0xA001E;
     pub const BELT_CUT: u32 = 0xA001F;
+    /// The limbless modes (`Em0010_setWait` with `+0x1744` = 1 / 2; the
+    /// actions are documented in `docs/enemies.md`, ported in `limbless.rs`).
+    /// Legless: wait `0x00B49420`, crawl `0x00B2BCF0`, blade `0x00B2BDE0`,
+    /// rifle aim `0x00B49690`, rifle wait `0x00B2BF00`, step back
+    /// `0x00B2BFA0`, fire `0x00B49890`, light hit `0x00B32520`, death
+    /// `0x00B32620`, turns `0x00B2C070`.
+    pub const LEGLESS_WAIT: u32 = 0x60000;
+    pub const LEGLESS_CRAWL: u32 = 0x60001;
+    pub const LEGLESS_MELEE: u32 = 0x60002;
+    pub const LEGLESS_AIM: u32 = 0x60003;
+    pub const LEGLESS_RIFLE: u32 = 0x60004;
+    pub const LEGLESS_BACK: u32 = 0x60005;
+    pub const LEGLESS_FIRE: u32 = 0x60006;
+    pub const LEGLESS_HIT: u32 = 0x60007;
+    pub const LEGLESS_DEATH: u32 = 0x60008;
+    pub const LEGLESS_TURN_NEG: u32 = 0x60009;
+    pub const LEGLESS_TURN_POS: u32 = 0x6000A;
+    /// Armless (`+0x1744` = 2): wait `0x00B4A6A0`, crawl `0x00B388D0`, blade
+    /// `0x00B2C280`, rifle aim `0x00B4A920`, rifle wait `0x00B2C370`, step
+    /// back `0x00B2C460`, fire `0x00B4AC10`, unarmed strike `0x00B2C550`.
+    pub const ARMLESS_WAIT: u32 = 0x50000;
+    pub const ARMLESS_CRAWL: u32 = 0x50001;
+    pub const ARMLESS_MELEE: u32 = 0x50002;
+    pub const ARMLESS_AIM: u32 = 0x50003;
+    pub const ARMLESS_RIFLE: u32 = 0x50004;
+    pub const ARMLESS_BACK: u32 = 0x50005;
+    pub const ARMLESS_FIRE: u32 = 0x50006;
+    pub const ARMLESS_STRIKE: u32 = 0x50007;
     /// Ours: cut apart in Blade Mode (the exe hands the body to its cut
     /// objects; the soldier is gone).
     pub const CUT: u32 = 0xFFFF_0001;
@@ -553,6 +582,8 @@ pub struct Soldier {
     /// `+0x196C`: the last line-of-fire cast hit another enemy
     /// (`0x00B34080`).
     line_blocked: bool,
+    /// The limbless mode (`limbless.rs`).
+    pub limb: limbless::LimbState,
 }
 
 /// The step a dying soldier's reaction holds at (`+0x61C` + 1 in the exe).

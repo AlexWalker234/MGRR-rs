@@ -479,7 +479,10 @@ difficulty (Easy 0.62 s, Normal 0.45 s, Hard and above 0.30 s of `4615`)
 unless the attack's hit record carries `0x1000`. A parry stops every time
 group at 0.1 for 15 frames (`0x00B7AB80`); the parried motions (`0x00B96FA0`:
 `0x3E0` perfect, `0x3DA` / `0x3DB` alternating) start the 45-frame 0.1 slow in
-their bit-11 window.
+their bit-11 window. Its first frame tests the flags still of the stance (the entry pass
+falls through to the per-frame tail), so the slow starts with the parry itself
+(*inferred*: the new motion's flags reach `+0x790` on the next update; `0x3E0` has no
+bit-11 window of its own).
 
 ## Hit stop *(exe)*
 
