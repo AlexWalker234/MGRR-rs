@@ -13,8 +13,8 @@
 //!   the drain `0x00BF24F0(1.0)` (`blade_pre` / `blade_post` as for every
 //!   Blade Mode), the aim pitch 0 (`0x00B8BB40(0)`);
 //! * the context's `+0x378` = 0 (not read by the port);
-//! * `Et0006`'s placement `0x00BBB050` while the context's `+0x2F4` is 0:
-//!   *not ported* (`Et0006` is not built);
+//! * `Et0006`'s placement `0x00BBB050` while the context's `+0x2F4` is 0
+//!   (`blade_pre`, after the placement, as for every Blade Mode);
 //! * the sword's reach 5 m on `+0x38C` / `+0x390` (`0x005EDC60(5.0)`;
 //!   `CUTTER_REACH_WIDE` in `blade_post`).
 //!
@@ -24,8 +24,7 @@
 //! layer 6 (`0x008E5C50(6)`), its `+0x1C0` = 1 (`0x008E0B70(1)`), the slow
 //! off (`0x00B7AA80`, `0x00B85350(0, 1, 1, 0, 0, 0.1)`), Fall (`0x00D82510(0xB,
 //! 100)`), the context's `+0x32C` = 1, the camera blend 0 (`0x00DA8810(0)`)
-//! and shake off (`0x00DB3E80(0, 1, …)`) — the port's camera has neither —,
-//! `Et0006 +0x8D0` = 0, the R3 camera reset (`0x00DA0D70`) and the prompt
+//! and shake off (`0x00DB3E80(0, 1, …)`; `cam_req`), `Et0006 +0x8D0` = 0, the R3 camera reset (`0x00DA0D70`) and the prompt
 //! global `DAT_01D61384` = −1.
 //!
 //! The set-up (`0x00BB4A90`): the target = `Et000d` (`0x01D61AB8`), the
@@ -72,6 +71,8 @@ impl Controller {
             self.yaw = a.base_yaw;
             self.roll = 0.0;
             self.camera_reset_due = true;
+            // `Et0006 +0x8D0` = 0.
+            self.et0006.on = false;
         }
     }
 }

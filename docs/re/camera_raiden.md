@@ -59,8 +59,31 @@ The earlier note "effect objects on the blade plane (`0x00BBC8F0`)" was wrong.
   event states `0x00BF8BD0..0x00BFED00`, `0x00BFD870`, `0x00BFDBD0` (RAY's left-arm),
   `0x00BC14E0`, `0x00BCED60`, `0x00BB53D0`; the camera itself `0x00DC1410`,
   `0x00DCDD10`, `0x00DCF2A0`, the timed turn (`+0x7C4`, `0x00DC4950` / `0x00DD0510`).
-  `0x00DB8AD0` steps it (linear, or `0x00DA6B30(t, 1.4)` when `+0x8C8` = 2). The
-  frame counts per caller are not all read yet.
+  `0x00DB8AD0` steps it (linear, or `0x00DA6B30(t, 1.4)` when `+0x8C8` = 2), run by
+  the camera's end step `0x00DD03E0` (after the state, before the sway): the final
+  view `+0x460` = lerp(start `+0x410` (or the pointer `+0x384`), state view `+0x4B0`).
+  **Ported** (`crate::camera_blend::StateBlend`, after the port's overlays). Frames
+  per caller: QTE end 30; short Zandatsu `0x00BB2F50` 20 / 40 (chain); jump Zandatsu
+  `0x00BEF4C0` 0 / 10 (chain) at `8580`, 0 at `8581` / `8582`, exit 0; event `0x24`
+  end `0x00BFDBD0` 0; `ZangekiOnParts` `0x00BFFF20`: 20, 60, 60, 15, 10, 0, 0 and a
+  variable one (`0x00C00254`..`0x00C01EFC`, `DAT_0163CCD8` 20, `0163B958` 60,
+  `0163BCD4` 15, `0163B618` 10).
+* **Direct view slot** `cCameraGame +0x580` (0xC0 bytes; `0x01BEA750`): `+0` set this
+  frame, `+0x10` eye, `+0x20` target, `+0x30` up, `+0x44` roll, `+0x50` "own pose"
+  (`0x00DC4EE0`), `+0x54` entry blend given, `+0x60` start view, `+0xB0` ease
+  (dur, elapsed, s, a); `+0x584` enabled (1 at the resets `0x00DC0C90` / `0x00DC0F20`),
+  `+0x570` running. `0x00DB3E80(frames, snap)` (~258 calls, ~236 with `this` =
+  `0x01BEA750`; the old note called it a shake: it is not) sets `+0x54` = 1 and the ease
+  (frames, 0, 1.4, 1), with `snap` copies the view (`0x00DA8900`) into `+0x60`;
+  `0x00DB3ED0(dur, s, a)` the same with a custom ease. Mode 1 (`0x00DCD850`, from
+  `0x00DD1A30`) with the slot set: on its first frame `0x00DB3F20` (start view, default
+  ease 40 frames unless `+0x54`; `+0x54` = 0; with the state object kind `0xE`
+  `0x00DB3ED0(40, 1.4, 0)` first), then each frame `0x00DC4FC0` (elapsed + 1 clamped;
+  below dur: `0x00DBECB0` blend start → direct view by `0x00DB51C0`) and the slot
+  cleared. The mode-3 path `0x00DC7DA0` (no xref) and `0x00DC8060` use it too. **The
+  slot's writer was not found** (no stores to `+0x580`..`+0x5C4` but the clears, by
+  absolute or camera-relative address): ported as `crate::camera_blend::DirectBlend`,
+  requests stored, never entered.
 * **Sway** (`0x00DBE1B0`, object `cCameraGame +0x530` = `0x01BEA700`): switched only
   by the trigger act `cActCamFlag` (0x56, vtable `0x016AF9A0`, exec `0x00C7FA10`):
   name "HANDSHAKE" with value ≠ 0 starts it (`0x00DA5780`: `+0` = 1, amplitude

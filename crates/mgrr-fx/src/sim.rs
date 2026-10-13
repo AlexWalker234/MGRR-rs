@@ -242,6 +242,9 @@ pub struct EffectInstance {
     pub frame: u32,
     /// Scale applied to particle sizes and spawn offsets (sequence `Scale`).
     pub scale: f32,
+    /// The owner controller's per-axis size scale (`Esp::ctl_size`), set by
+    /// the owner every step.
+    pub size_scale: Option<Vec3>,
     /// Group of records this instance starts (0xFF = top level).
     pub group: u8,
     /// Colour-set bits (`VARIANT_DEFAULT`).

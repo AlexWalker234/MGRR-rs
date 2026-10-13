@@ -24,6 +24,7 @@ pub mod controller;
 pub mod damage;
 pub mod effect_zones;
 pub mod energy;
+pub mod et0006;
 pub mod et000d;
 pub mod event_aim;
 pub mod freerun;
@@ -310,6 +311,9 @@ pub struct PlayerStatus {
     pub zan_disp: bool,
     /// The camera's R3 reset (`0x00DA0D70`) asked this tick by Raiden's code.
     pub camera_reset: bool,
+    /// The camera's state / direct-view blends asked by Raiden's code
+    /// (`0x00DA8810` / `0x00DB3E80`, `crate::camera_blend`).
+    pub camera_req: crate::camera_blend::CamRequest,
     /// Where his hips face (`yaw` + the hips bone's own turn): motions like
     /// the Zandatsu turn the body without root rotation.
     pub body_yaw: f32,
@@ -337,6 +341,7 @@ impl Default for PlayerStatus {
             slowed: false,
             zan_disp: false,
             camera_reset: false,
+            camera_req: Default::default(),
             body_yaw: 0.0,
         }
     }
@@ -358,6 +363,8 @@ pub struct PlayerEvents {
     pub fx_stops: Vec<controller::FxStop>,
     /// The screen line of a Blade Mode slash made this tick.
     pub blade_slash: Option<(Vec2, Vec2)>,
+    /// `Et0006`'s requests of this tick (`fx::player_fx`).
+    pub et0006: Vec<et0006::Et0006Op>,
 }
 
 /// Yaw (radians, `atan2(dx, dz)` of the view direction) of the camera the
@@ -435,6 +442,14 @@ pub fn player_tick(
     events.fx = std::mem::take(&mut out.fx);
     events.fx_stops = std::mem::take(&mut out.fx_stops);
     events.blade_slash = out.blade_slash;
+    // `Et0006`'s own update (`0x005CA350`) after Raiden's: the player
+    // object is Raiden (his world matrix); R-00's phase is 0xA00 and the
+    // costume word `DAT_01BEA024` is not modelled (the default costume), so
+    // mode 0 is `0xF0`.
+    // DEVIATION (not traced): the stroke `ZangekiCut` branch (see
+    // `blade_pre`) is not taken.
+    let player_m = Mat4::from_rotation_translation(c.body_rotation(), c.body.pos);
+    events.et0006 = c.et0006.update(Some(player_m), false, false, false);
     cuts.0.extend(out.cuts.iter().copied());
     *time_scale = crate::blade::TimeScale { world: c.slow.world_rate(), player: c.slow.player_rate() };
     // Hit-stop holds the world with Raiden.
@@ -476,6 +491,7 @@ pub fn player_tick(
         slowed: c.slow.world_rate() < 0.99 && !c.slow.scripted,
         zan_disp: c.slow.zan_disp,
         camera_reset: out.camera_reset,
+        camera_req: std::mem::take(&mut c.cam_req),
         body_yaw: c.yaw + a.bone_world(0x000).map_or(0.0, |m| {
             let z = m.z_axis;
             z.x.atan2(z.z)

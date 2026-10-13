@@ -21,7 +21,13 @@ Code:
   camera, the stubbed cutscene fades and RAY's companion objects (`boss/props.rs`:
   the bell tower, the hands `em0201` / `em0205`, the split body `em020b`).
 * `boss/missile.rs`: the shoulder, arm and stream missiles, and Raiden's missile run.
-* `ui/boss.rs`: the boss gauge `hud0022`.
+* `ui/boss.rs`: the boss gauge `hud0022`. It shows only while the boss feeds it
+  each frame *(exe)*: `Em0200` (`0x00AEAFE0`) while hit points `+0x870 > 0` and
+  `+0x4A0 != 2`; `Em020a`, the roof body (`0x0054A0A0`), while `+0x870 > 0` and
+  `+0x4A0 == 0` — 1 from the run on (`0x00547EB0`), 2 after the arm-cut restore
+  (`0x0054AAD0`), back to 0 only by the phase scripts (`0x00547E70` / `0x00547E90`).
+  So the defeated RAY (the run, the arm QTE, the tower, the end) has no gauge
+  (`boss::BossBattle` gauge block; fixed 2026-10-13, owner report).
 * `enemy/assets.rs`: `RayClass` (the DAT, the motion library with partner units, the
   battle parameters) and capsule hit bodies.
 * `combat.rs`: RAY's attack volumes against Raiden, Raiden's blows by hit-body part,
