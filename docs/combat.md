@@ -54,9 +54,11 @@ evade). `PartsNo` is the bone the volume follows: 1792 is Raiden's blade helper
 * Frame: `bone · T(Offset) · Rz · Ry · Rx` (each rotation only when non-zero; X turns
   first), `PartsNo` −1 = Raiden's own frame, a bone the lookup `0x00A12210` misses keeps
   Raiden's frame. A mirrored motion (the layer-0 motion node's flag word `+0x64` bit 0x40,
-  `0x00E3A1E0` → `0x00E36640`; the port takes the animation map's `mirror`: the map entry's
-  `mirror` is parsed by `0x008DA100` into `+0x34`, but the code turning it into bit 0x40
-  was not found, *inferred*) uses the partner bone from the model's pair list
+  `0x00E3A1E0` → `0x00E36640`; it is the animation map's `mirror`: the entry's `mirror`
+  (parsed by `0x008DA100` into `+0x34`) becomes play flag 0x40 in the map-id plays
+  `0x00AA3F60` / `0x00AA41C0` / `0x00AA42D0` / `0x00AA43E0` (`0x008D8050`), and the node
+  keeps its play flags at `+0x64` (`0x00E339B0`); plays with explicit flags such as
+  `0x00AA4080` do not add it) uses the partner bone from the model's pair list
   (`0x00A96170`: Raiden's list is `MIRROR_PAIRS`, set by `0x00A95E20`; ids off the list
   keep their own bone — the port used the geometric `Skeleton::mirror_map` before
   2026-10-12) and negates `Offset.x` and `Rot.y`.

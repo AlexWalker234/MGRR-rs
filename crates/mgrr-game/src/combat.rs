@@ -487,9 +487,12 @@ pub fn resolve(
     // --- Raiden's attacks → enemies ---
     let mut active: Vec<(AttackSeq, String, bool)> = Vec::new();
     // The motion and its upper-body layer (the ninja run's slashes).
-    // *Inferred*: the exe's mirror test (`0x00BBE290`: the layer-0 motion
-    // node's flag word `+0x64` bit 0x40) taken as the animation map's
-    // `mirror` (the writer of that bit was not found).
+    // The exe's mirror test (`0x00BBE290`: the layer-0 motion node's flag
+    // word `+0x64` bit 0x40, `0x00E3A1E0`) is the animation map's `mirror`:
+    // the map-id plays (`0x00AA3F60`, `0x00AA41C0`, `0x00AA42D0`,
+    // `0x00AA43E0`) add play flag 0x40 when the entry's `+0x34` is set
+    // (`0x008D8050`) and the node keeps the play flags at `+0x64`
+    // (`0x00E339B0`).
     let mut slash = None;
     for t in ctl.player.cur.iter().chain(ctl.player.overlay.iter()) {
         let s = t.seconds();

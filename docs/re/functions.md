@@ -758,7 +758,7 @@ core 32): *inferred* path, the pool round's stage hit was not traced.
 
 | Address | Name | Status | Notes |
 |---|---|---|---|
-| `0x00BB9F50` | slash cut set-up | partial | the plane matrix (`player::blade::plane_frame`); `DAT_01D61850`.. globals, the 0.0011 camera terms not |
+| `0x00BB9F50` | slash cut set-up | partial | the plane matrix (`player::blade::plane_frame`); `DAT_01D618B4` / `DAT_01D618B8` = the clipped line's middle x / y × 1/900 (`DAT_01649564`), written every call (`player::blade::setup_offset`, kept on `Et0006::slash_offset`; read by `0x00BBB050` after a stroke); the rest of the `DAT_01D61850`.. block (on flag, the plane matrix copy `+0x10`, `+0x18C` → `..A0`, mode `..A8`) not |
 | `0x00B93000` | cut request to the blade | translated | `0x005EE330` on Raiden's blade |
 | `0x005EE330` | blade: arm the cutter | translated | matrix `+0x880` turned 90° about the normal, mode, `+0x984` (`CutCommand::cutter`) |
 | `0x005EDD30` | `Pl001c` startup | partial | state; the angle table `+0x8F0`.. not used |
@@ -1740,7 +1740,7 @@ The class `DAT_01B35260` is **`Et0006`** (class info returned by its vtable `+4`
 | `0x00BB94D0` | WallEdgeGrabFromBelow pre-move | the same with the `…FromBelow` constants |
 | `0x00BB9840`, `0x00BB98C0` | 16-byte ring list: drop the oldest / push with drop when full | (`+0x178` list; `vtable +8` push) |
 | `0x00BB9B10` | Blade Mode slash blend (`0x00BD3AF0`) | "AirSlash" (air) or "GroundSlash" blend set (`0x00A9F560`, 0.05) of ten units at the cut angles 1°, 0°, 45°, 90°, 135°, 180°, −179°, −135°, −90°, −45°: air `0x124`, `0x11C`, `0x121`, `0x11E`, `0x11F`, `0x123`, `0x11B`, `0x122`, `0x11D`, `0x120`; ground `0xFA`, `0xF2`, `0xF7`, `0xF4`, `0xF5`, `0xF9`, `0xF1`, `0xF8`, `0xF3`, `0xF6`; the blend input = (cut angle + 90°) in degrees, wrapped, nudged off 0..1 to 1; ≥180 or ≤−179 → −179, (−179, −160) → −179.9, (160, 180) → 180. Called by `0x00BD3AF0` (set alone at 0.99 within 100 of the centre, else 1 − distance/900 beside the sector motion). Ported: `blade::slash_motion` + `MotionPlayer::slash` |
-| `0x00BBB050` | `Et0006` placement (Chance `0x00BF89B0`, event executes via `0x00BD7600` unless context `+0x2F4`, e.g. event 8 `0x00BF9C40`) | Raiden's `+0x4BC` (`Et0006` check): frame = the camera's (`0x00A12210(−1)`), offset (0, Raiden's y + 1.35 × the frame's up, 0) and angles (yaw from the cut angle + 90°, distance work `+0x374`; with a stroke `+0x568` the event's `_DAT_01D618B4` / `_DAT_01D618B8`) → `0x005CA2A0`; `+0x8D0` = 1, countdown `+0x8D4` = 10; mode 1 (`0x005CA1A0`) unless work `+0x528` (the normal slow). Not ported (see `Et0006` above) |
+| `0x00BBB050` | `Et0006` placement (Chance `0x00BF89B0`, event executes via `0x00BD7600` unless context `+0x2F4`, e.g. event 8 `0x00BF9C40`) | Raiden's `+0x4BC` (`Et0006` check): frame = the camera's (`0x00A12210(−1)`), offset (0, Raiden's y + 1.35 × the frame's up, 0) and angles (yaw from the cut angle + 90°, distance work `+0x374`; with a stroke `+0x568` the offset is (`_DAT_01D618B4`, `_DAT_01D618B8`, 0), the last slash set-up's line middle / 900; `0x005CA350` then moves the position along the player's up by 1.35 + `+0x8E4` − `+0x8B4` − `+0x8B0` while `DAT_01D618D4` (ZangekiCut running) and `+0x568`) → `0x005CA2A0`; `+0x8D0` = 1, countdown `+0x8D4` = 10; mode 1 (`0x005CA1A0`) unless work `+0x528` (the normal slow). Not ported (see `Et0006` above) |
 
 ### `0x00BBBEF0`–`0x00BBE290`: Blade Mode slow, cut plane, model set-up, Pl0000 post-update, attack collisions
 
@@ -2687,7 +2687,7 @@ Havok internals `replaced` (the port uses Rapier).
 | `0x00AA3A90` | documented | rebuild the hit-volume list |
 | `0x00AA3CE0` | documented | set a value on hit volumes by name (`0x00D771D0`) |
 | `0x00AA3EB0` | documented | create the constraint list `+0x7C4` (32 attach records; "Behavior::initializeConstraint failed.") |
-| `0x00AA3F60` | documented | play a mapped motion with its map flags (loop 0x10000, 0x20000, 0x8000000, 0x40, blend / start from `0x008D7E50` / `0x008D7DF0`) ("not found AnimationMap.") |
+| `0x00AA3F60` | documented | play a mapped motion with its map flags: `YTranslateEaseOff` (`+0x2C`, `0x008D7FD0`) → 0x10000, `ZTranslateEaseOff` (`+0x30`, `0x008D8010`) → 0x20000, 0x8000000 unless `+0x10` (`0x008D7DB0`), `mirror` (`+0x34`, `0x008D8050`) → 0x40 (the node keeps the flags at `+0x64`, `0x00E339B0`; bit 0x40 is the mirror test `0x00E3A1E0`); blend / start from `0x008D7E50` / `0x008D7DF0`; likewise `0x00AA41C0` / `0x00AA42D0` / `0x00AA43E0` ("not found AnimationMap.") |
 | `0x00AA4080` | documented | play a mapped motion by map id (~2570 callers) |
 | `0x00AA4120` | documented | play a mapped motion unless already playing (~260 callers) |
 | `0x00AA41C0` | documented | play a mapped motion with its flags and a given blend |
