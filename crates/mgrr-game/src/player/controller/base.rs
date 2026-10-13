@@ -87,6 +87,8 @@ impl Controller {
             chain: Default::default(),
             datsu_slow_hold: 0.0,
             cam_req: Default::default(),
+            motion_cam: Default::default(),
+            qte_out_cue: false,
             parry_side: 0,
             cam_yaw: 0.0,
             hit_stop: 0.0,

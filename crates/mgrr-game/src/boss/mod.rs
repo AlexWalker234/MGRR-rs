@@ -272,8 +272,9 @@ pub struct PartRun {
 /// `ZangekiOnParts`' camera calls (`0x00BFFF20`): the state blend
 /// `0x00DA8810` and the direct view's entry `0x00DB3E80(frames, snap)`.
 /// The timed overrides it also asks for (`0x00DC1270`: 60 in phase 6, 15 in
-/// 9, 0 in 8, 25 / 5 at the end, 10 in the unreached 0xB) are not driven:
-/// the override's step `0x00DC1410` is not ported.
+/// 9, 0 in 8 and 25 / 5 at the end, those two with the end frames `+0x770`
+/// = the same; 10 in the unreached 0xB) go through `CamRequest::timed` to
+/// the override step `0x00DC1410` (`crate::camera_state::OverrideTimer`).
 mod part_cam {
     /// Phase 1's first frame (the jump): 20, snap (`DAT_0163CCD8`).
     pub const JUMP: f32 = 20.0;
@@ -1156,6 +1157,9 @@ pub fn boss_tick(
             let arc = |k: f32| PART_ARC * 4.0 * k * (1.0 - k);
             let mut place: Option<Vec3> = None;
             let mut done = false;
+            // The motion's camera track (`0x00E22F10(0)` every frame of
+            // phases 1, 4, 9 and 8: the port's steps 0..2, 4 and 6).
+            let cam_track = matches!(p.step, 0 | 1 | 2 | 4 | 6);
             match p.step {
                 0 => {
                     if !ctl.script_id(part_unit::JUMP, 5.0) {
@@ -1199,6 +1203,7 @@ pub fn boss_tick(
                         // target (`0x00A81330`, always RAY here).
                         p.blade_cam = true;
                         ctl.cam_req.state_blend = Some(part_cam::BLADE);
+                        ctl.cam_req.timed = Some(part_cam::BLADE);
                     }
                     ctl.body.pos = p.stand;
                     *ptf = Transform::from_translation(p.stand).with_rotation(Quat::from_rotation_y(ctl.yaw));
@@ -1216,6 +1221,7 @@ pub fn boss_tick(
                         ctl.script_id(part_unit::KICK, 2.0);
                         // Phase 9's first frame.
                         ctl.cam_req.both(part_cam::KICK, true);
+                        ctl.cam_req.timed = Some(part_cam::KICK);
                         queue.post("core_se_hit_kick_mg", PLAYER_OBJECT, now);
                         // The armour left on RAY falls (*inferred*: kicked off
                         // away from Raiden).
@@ -1248,9 +1254,13 @@ pub fn boss_tick(
                     place = Some(p.from);
                     // Phase 8 (the landing): every frame a cut, no snap.
                     ctl.cam_req.both(0.0, false);
+                    ctl.cam_req.timed = Some(0.0);
+                    ctl.cam_req.timed_end = Some(0.0);
                     if ctl.player.finished() {
                         // Phase 0xC (one frame later in the exe).
                         ctl.cam_req.both(part_cam::end(p.kind), true);
+                        ctl.cam_req.timed = Some(part_cam::end(p.kind));
+                        ctl.cam_req.timed_end = Some(part_cam::end(p.kind));
                         ctl.end_scripted(Vec3::ZERO, world);
                         let hp_before = r.hp;
                         r.part_done(p.cut);
@@ -1258,6 +1268,9 @@ pub fn boss_tick(
                         done = true;
                     }
                 }
+            }
+            if cam_track || p.step == 4 {
+                ctl.motion_cam.enable();
             }
             if let Some(pos) = place {
                 if !done {

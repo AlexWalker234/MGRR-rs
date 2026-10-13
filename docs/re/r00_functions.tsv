@@ -1907,7 +1907,7 @@
 0x00932EC0	documented	Blade engine: Other functions in these ranges
 0x00932EE0	documented	Blade engine: Other functions in these ranges
 0x00932F40	documented	Blade engine: Other functions in these ranges
-0x009330F0	documented	Blade engine: Other functions in these ranges
+0x009330F0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x009335E0	documented	Blade engine: Other functions in these ranges
 0x009360C0	documented	Blade engine: Game control flags
 0x00936750	documented	Blade engine: Game control flags
@@ -5774,7 +5774,7 @@
 0x00B95B30	partial	free-run analyzer query (every frame)
 0x00B95E30	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B95E80	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
-0x00B96B30	partial	Raiden: QTE end camera blend (camera_blend.rs / reactions.rs)
+0x00B96B30	translated	Raiden: QTE end (reactions.rs)
 0x00B97230	documented	Raiden: resets / aerial 0x5E / custom-weapon actions (functions.md raiden pass)
 0x00B99330	partial	raiden: aerial light 0x5B (string 2400..2404, lift, damping; lock-on homing 0x00B8CED0 not)
 0x00B99680	partial	raiden: aerial strong 0x5C (2410, rise 0.15, hold before frame 15; homing not)
@@ -7369,23 +7369,28 @@
 0x00DB85A0	translated	Engine: Camera states
 0x00DB8650	documented	Engine: Camera states
 0x00DB8AD0	translated	Engine: Camera states
+0x00DB8CB0	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DB8F60	translated	Engine: Camera states
 0x00DB9090	translated	
+0x00DBDFF0	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DBE570	translated	camera: slots apply angles
 0x00DBFE60	translated	Raiden camera (camera_steer.rs)
 0x00DC0F20	replaced	Engine: Camera states
 0x00DC0F70	documented	Engine: Camera states
 0x00DC0FF0	partial	Engine: Camera states
-0x00DC1270	translated	Engine: Camera states
+0x00DC1270	translated	Engine: Camera states (timed override, camera_state.rs)
 0x00DC1300	partial	Engine: Camera states
+0x00DC1410	translated	Engine: Camera states (timed override, camera_state.rs)
 0x00DC1AB0	translated	Engine: Camera states
 0x00DC3B10	partial	Raiden camera (camera_steer.rs: +0x120 pull-back only)
 0x00DC4FC0	translated	Engine: Camera states
 0x00DC52A0	documented	camera (unreferenced: dead code)
 0x00DCA7C0	translated	Raiden camera (camera_steer.rs)
 0x00DCC900	translated	Raiden camera (camera_steer.rs)
+0x00DCD850	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DD03E0	partial	Raiden camera (docs/re/camera_raiden.md)
 0x00DD0E40	partial	Raiden camera (docs/re/camera_raiden.md)
+0x00DD1A30	partial	Engine: Camera direct view (camera_blend.rs)
 0x00DD1C90	translated	Engine: Camera states
 0x00DD2250	translated	Engine: Camera states
 0x00DD2930	replaced	Engine: Other functions in these ranges
@@ -8083,7 +8088,7 @@
 0x00E22DE0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22E40	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22E70	documented	Engine: speed channels / motion tracks (functions.md motion pass)
-0x00E22F10	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E22F10	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E22F60	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E22FD0	translated	Engine: motion runtime (slash_root / angle pose fade)
 0x00E23040	documented	Engine: speed channels / motion tracks (functions.md motion pass)
@@ -8098,7 +8103,7 @@
 0x00E23860	documented	Engine: speed channels / motion tracks (functions.md motion pass)
 0x00E23900	translated	Engine: motion track channel tests (Motion::channel_bits)
 0x00E23960	translated	Engine: motion track channel tests (Motion::channel_bits)
-0x00E239D0	documented	Engine: speed channels / motion tracks (functions.md motion pass)
+0x00E239D0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E23AC0	translated	animation: root translation sample (Motion::sample_root)
 0x00E23BB0	documented	Engine: motion nodes (functions.md motion pass)
 0x00E23F00	documented	Engine: motion nodes (functions.md motion pass)
@@ -8173,7 +8178,7 @@
 0x00E29600	documented	Engine: motion runtime (functions.md motion pass)
 0x00E297E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E298D0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E29AB0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E29AB0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E29E30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E29E50	documented	Engine: motion runtime (functions.md motion pass)
 0x00E29F00	documented	Engine: motion runtime (functions.md motion pass)
@@ -8262,7 +8267,7 @@
 0x00E307A0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E308C0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30950	documented	Engine: motion runtime (functions.md motion pass)
-0x00E30A10	documented	Engine: motion runtime (functions.md motion pass)
+0x00E30A10	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E30C80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30D90	documented	Engine: motion runtime (functions.md motion pass)
 0x00E30DE0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8290,9 +8295,9 @@
 0x00E340C0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34180	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34230	documented	Engine: motion runtime (functions.md motion pass)
-0x00E342F0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34620	documented	Engine: motion runtime (functions.md motion pass)
-0x00E34A80	documented	Engine: motion runtime (functions.md motion pass)
+0x00E342F0	translated	Engine: motion camera tracks (motion_cam.rs)
+0x00E34620	documented	Engine: motion camera tracks (motion_cam.rs)
+0x00E34A80	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E34CC0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34D10	documented	Engine: motion runtime (functions.md motion pass)
 0x00E34DF0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8327,7 +8332,7 @@
 0x00E36B80	documented	Engine: motion runtime (functions.md motion pass)
 0x00E36C20	documented	Engine: motion runtime (functions.md motion pass)
 0x00E36D20	documented	Engine: motion runtime (functions.md motion pass)
-0x00E36F60	documented	Engine: motion runtime (functions.md motion pass)
+0x00E36F60	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E37190	documented	Engine: motion runtime (functions.md motion pass)
 0x00E37790	documented	Engine: motion runtime (functions.md motion pass)
 0x00E37D80	documented	Engine: motion runtime (functions.md motion pass)
@@ -8343,13 +8348,13 @@
 0x00E38840	documented	Engine: motion runtime (functions.md motion pass)
 0x00E38850	documented	Engine: motion runtime (functions.md motion pass)
 0x00E38860	documented	Engine: motion runtime (functions.md motion pass)
-0x00E38930	documented	Engine: motion runtime (functions.md motion pass)
+0x00E38930	partial	Engine: motion camera tracks (motion_cam.rs)
 0x00E38970	documented	Engine: motion runtime (functions.md motion pass)
 0x00E38CD0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E39380	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A1A0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A1E0	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3A2C0	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3A2C0	translated	Engine: motion camera tracks (motion_cam.rs)
 0x00E3A360	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A400	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3A4C0	documented	Engine: motion runtime (functions.md motion pass)
@@ -8384,7 +8389,7 @@
 0x00E3EE30	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3EEE0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3EF70	documented	Engine: motion runtime (functions.md motion pass)
-0x00E3F050	documented	Engine: motion runtime (functions.md motion pass)
+0x00E3F050	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E3F1E0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3F3B0	documented	Engine: motion runtime (functions.md motion pass)
 0x00E3F490	documented	Engine: motion runtime (functions.md motion pass)
@@ -8574,6 +8579,7 @@
 0x00E77510	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
 0x00E7A5F0	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
 0x00E7A6E0	documented	Sound manager over Wwise, listener presets, event slots (0x00E50140..0x00E7A6E0)
+0x00E7EBE0	documented	Engine: motion camera tracks (motion_cam.rs)
 0x00E86520	documented	Engine: file / object read system (functions.md engine pass)
 0x00E91320	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)
 0x00E91360	replaced	Rust std / mgrr-formats BXM reader (functions.md engine pass)

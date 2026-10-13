@@ -714,6 +714,11 @@ pub struct Controller {
     /// Camera calls for the camera (`0x00DA8810` / `0x00DB3E80`), taken
     /// into `PlayerStatus` each tick.
     pub cam_req: crate::camera_blend::CamRequest,
+    /// The model's camera-track control (`+0x338`, `crate::motion_cam`):
+    /// the states switch it on every frame they want the motion's camera.
+    pub motion_cam: crate::motion_cam::MotionCam,
+    /// The QTE end's cue `core_se_btl_qte_out` is due (`0x00B96B30`).
+    pub qte_out_cue: bool,
     parry_side: usize,
     /// The camera yaw of this tick (stick directions).
     cam_yaw: f32,

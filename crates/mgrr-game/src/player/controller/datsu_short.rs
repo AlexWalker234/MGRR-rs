@@ -13,6 +13,11 @@
 //!   locator is drawn onto the gut and the feet onto the stored floor. The
 //!   yaw goes `k` of the way to `atan2(T.x − R.x, T.z − R.z)` (from the
 //!   root before the move; no wrap).
+//! * *Not found* (2026-10-13): which object the target handle holds here
+//!   and who writes its `+0x980` (no store into `+0x980` of a gut / zan
+//!   target class in `0x00900000..0x00E00000`; `0x0093C1F0` only picks the
+//!   `_ZanTargetWork` type). The port keeps the gut's position from the
+//!   Blade Mode check (`Brain::datsu_target`'s bone at the enter).
 
 use super::*;
 

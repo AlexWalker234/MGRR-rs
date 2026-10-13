@@ -1370,6 +1370,12 @@ impl Controller {
                 }
             }
             Act::Zandatsu => {
+                // The motion's camera track (`0x00E22F10(0)`, `crate::motion_cam`):
+                // the short state every frame (`0x00BF0530`), the jump in its
+                // phases 1 / 3 (`8580` / `8582`; the port's 0 / 2, `0x00BEF4C0`).
+                if self.zandatsu_short || matches!(self.datsu_jump.phase, 0 | 2) {
+                    self.motion_cam.enable();
+                }
                 // The crush: hit points and energy back to full. Both
                 // states crush in their unit's `Flag0` bit-11 window
                 // (`0x00A8C760(0xB)`): the short one's (`0x00BF0530`), the
@@ -1670,6 +1676,9 @@ impl Controller {
         out.fx = std::mem::take(&mut self.fx);
         out.fx_stops = std::mem::take(&mut self.fx_stops);
         out.camera_reset |= std::mem::take(&mut self.camera_reset_due);
+        if std::mem::take(&mut self.qte_out_cue) {
+            out.sounds.push((0.0, "core_se_btl_qte_out".into()));
+        }
         out
     }
 }
