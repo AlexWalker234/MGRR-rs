@@ -12,6 +12,8 @@
 //! wgpu (DX12 / Vulkan), reversed-Z infinite projection, MSAA.
 
 pub mod d3d;
+pub mod dof;
+pub mod exposure;
 pub mod fade;
 pub mod filter;
 pub mod fx_models;

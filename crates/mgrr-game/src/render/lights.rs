@@ -191,6 +191,7 @@ impl Plugin for LightsPlugin {
         let mut buf = ShaderBuffer::new(empty_buffer(), RenderAssetUsages::default());
         buf.label = "mgrr lights".into();
         buffers.insert(LIGHTS_BUFFER.id(), buf).expect("lights buffer");
+        app.init_resource::<super::dof::DofState>();
         app.add_systems(
             FixedUpdate,
             step_lights
@@ -226,6 +227,7 @@ fn step_lights(
     player: Query<&GlobalTransform, With<crate::player::Player>>,
     time: Option<Res<crate::blade::TimeScale>>,
     effects: Option<Res<crate::fx::Effects>>,
+    mut dof: ResMut<super::dof::DofState>,
 ) {
     let pos = player.iter().next().map(|t| t.translation());
     let rate = time.map_or(1.0, |t| t.world);
@@ -244,6 +246,12 @@ fn step_lights(
     // one frame). DEVIATION: the effect side hands over position, colour and
     // radius only: apply flag 0x1F (the pool default), group 0, priority 0,
     // scales 1. The colour is scaled by hdr_range (`0x00F00AD0`).
+    // The area Work's DOF block, every frame (`0x00A45590` → `0x00EB0240`,
+    // the same blend frames as the lights). The step / keyframe choice
+    // (`0x00EB0210`) runs only in the event graphic mode.
+    if let Some(w) = l.manager.target.and_then(|t| l.manager.works.get(t)) {
+        dof.area(w.work.dof.as_ref(), l.manager.blend_frames);
+    }
     if let Some(fx) = effects {
         let hdr = l.hdr_range();
         for e in &fx.lights {
@@ -274,7 +282,9 @@ fn drive_filter(
     }
     let Some((from, to, t)) = lights.fog_works() else { return };
     let (Some(a), Some(b)) = (from.filter.as_ref(), to.filter.as_ref()) else { return };
-    let want = super::filter::FilterGpu::lerp(&super::filter::FilterGpu::from_gad(a), &super::filter::FilterGpu::from_gad(b), t);
+    // The Work itself is lerped (`0x00EAC200`: control points rounded to
+    // bytes), then the curve and registers are built from it (`0x00EB50C0`).
+    let want = super::filter::FilterGpu::from_gad(&mgrr_stage::gad::FilterParams::lerp(a, b, t));
     if filter.params.as_ref() != Some(&want) {
         filter.params = Some(want);
     }

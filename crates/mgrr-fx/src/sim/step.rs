@@ -460,7 +460,7 @@ impl EffectInstance {
         }
         self.children.retain(|c| !c.finished());
         // Objects without lifetime / fade / flipbook end live until their
-        // owner stops them (`Effects::stop_id` / `stop_all` / `fade_owner`,
+        // owner stops them (`Effects::stop_id` / `stop_all` / `stop_global`,
         // `0x00EAA5B0` / `0x00EAA6E0` / `0x00F430B0`): objects outlive their
         // instance in the exe and nothing else ends them. Diagnostic only:
         // an instance whose emitters all stopped 10 s ago but still has
@@ -524,10 +524,18 @@ impl EffectInstance {
     /// after `delay` frames they fade out over `fade` frames — a fade of 0
     /// hides them at once (`stop_fade` 0) and they end next step.
     pub fn stop_objects(&mut self, delay: f32, fade: f32, all: bool) {
+        self.stop_objects_except(delay, fade, all, None);
+    }
+
+    /// `stop_objects` leaving the objects of PART type `except` (object
+    /// `+0x4C`) running: the bullet controller's end (`0x009E85D0`) skips
+    /// type 0x65.
+    pub fn stop_objects_except(&mut self, delay: f32, fade: f32, all: bool, except: Option<i16>) {
         self.pending.clear();
         let records = self.records.clone();
         for e in &mut self.emitters {
-            let keep = !all && records[e.record].movement.flags & 0x8000 != 0;
+            let r = &records[e.record];
+            let keep = (!all && r.movement.flags & 0x8000 != 0) || except == Some(r.part.kind);
             if keep {
                 continue;
             }
@@ -541,7 +549,7 @@ impl EffectInstance {
             }
         }
         for c in &mut self.children {
-            c.stop_objects(delay, fade, all);
+            c.stop_objects_except(delay, fade, all, except);
         }
     }
 }
