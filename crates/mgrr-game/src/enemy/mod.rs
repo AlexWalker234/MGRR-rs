@@ -1157,7 +1157,15 @@ pub fn enemy_tick(
                 _ => None,
             })
             .collect();
-        alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+        let commands = alert_state.tick(&soldiers, status.active.then(|| status.position.to_array()));
+        // The director's entries go to every soldier in the list (`0x00A87EA0`).
+        for cmd in commands {
+            for (_, en, mut b, ..) in &mut q {
+                if let (true, Brain::Soldier(s)) = (en.active, &mut *b) {
+                    s.director_command(cmd);
+                }
+            }
+        }
     }
     let camera_yaw = game_cam.iter().next().map_or(0.0, |g| {
         let f = g.forward();

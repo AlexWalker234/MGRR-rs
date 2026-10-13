@@ -3106,22 +3106,22 @@
 0x00A87990	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A879E0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87A30	documented	Blade engine: Enemy caution / lock-on helpers
-0x00A87A80	documented	Blade engine: Enemy caution / lock-on helpers
+0x00A87A80	partial	Blade engine: Enemy caution / lock-on helpers
 0x00A87B80	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A87BA0	translated	
 0x00A87C50	replaced	Rust std collections / allocators
 0x00A87C80	replaced	Rust std collections / allocators
 0x00A87DC0	replaced	cLockonPartsList dtor (engine container)
-0x00A87EA0	documented	Enemy alert director
+0x00A87EA0	partial	Enemy alert director
 0x00A88080	translated	
 0x00A88180	translated	
 0x00A881B0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A88250	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A883F0	translated	
 0x00A884F0	documented	Enemy alert director
-0x00A88530	documented	Enemy alert director
-0x00A885D0	documented	Enemy alert director
-0x00A88600	documented	Enemy alert director
+0x00A88530	partial	Enemy alert director
+0x00A885D0	partial	Enemy alert director
+0x00A88600	partial	Enemy alert director
 0x00A88880	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A889E0	documented	Blade engine: Enemy caution / lock-on helpers
 0x00A88B50	translated	
@@ -4304,7 +4304,7 @@
 0x00B316D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B320B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32100	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B321D0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B321D0	partial	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B322B0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B323F0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B32420	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -6384,6 +6384,7 @@
 0x00C1E230	documented	Raiden: empty slot callback
 0x00C1E240	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C20180	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C20290	translated	Enemy alert director
 0x00C20560	documented	HUD radar / ALERT (cRadarMap)
 0x00C206D0	documented	Small functions: free functions
 0x00C209F0	documented	Small functions: free functions
