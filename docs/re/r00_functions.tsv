@@ -2999,6 +2999,7 @@
 0x00A6CBC0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6D060	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6DD90	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
+0x00A70E20	documented	Effects: area 10 key switch (Enter/Tab)
 0x00A7C740	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C7E0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A7C7F0	documented	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
@@ -7256,7 +7257,7 @@
 0x00DD8B70	replaced	Engine: Other functions in these ranges
 0x00DD8DA0	documented	Engine: Game system
 0x00DD93A0	documented	Engine: Other functions in these ranges
-0x00DD9400	documented	Engine: Other functions in these ranges
+0x00DD9400	documented	Effects: area 10 key switch (Enter/Tab)
 0x00DD9670	replaced	Engine: Other functions in these ranges
 0x00DD9710	replaced	Engine: Other functions in these ranges
 0x00DD9800	documented	Engine: Other functions in these ranges
@@ -7272,7 +7273,7 @@
 0x00DDA410	documented	Engine: Other functions in these ranges
 0x00DDA450	documented	Engine: Other functions in these ranges
 0x00DDA460	documented	Engine: Other functions in these ranges
-0x00DDA500	documented	Engine: Other functions in these ranges
+0x00DDA500	documented	Effects: area 10 key switch (Enter/Tab)
 0x00DDA660	replaced	Engine: Other functions in these ranges
 0x00DDA710	documented	Engine: Other functions in these ranges
 0x00DDA850	replaced	Engine: Other functions in these ranges
@@ -7282,7 +7283,7 @@
 0x00DDAFC0	documented	Engine: Other functions in these ranges
 0x00DDAFE0	documented	Engine: Other functions in these ranges
 0x00DDAFF0	documented	Engine: Other functions in these ranges
-0x00DDB010	documented	Engine: Other functions in these ranges
+0x00DDB010	documented	Effects: area 10 key switch (Enter/Tab)
 0x00DDB020	documented	Engine: Other functions in these ranges
 0x00DDB140	replaced	Engine: Other functions in these ranges
 0x00DDB230	replaced	Engine: Other functions in these ranges
@@ -8606,6 +8607,7 @@
 0x00EDBE30	documented	Engine: effect system (functions.md engine pass)
 0x00EF1C70	translated	Effects: esp28 beam
 0x00EFFA20	partial	Effects: esp28 beam
+0x00F0DD70	translated	Effects: esp07 ambient volume
 0x00F12B50	partial	Effects: esp28 beam
 0x00F195B0	partial	Effects: esp28 beam
 0x00F23880	translated	Effects: esp28 beam
