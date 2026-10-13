@@ -433,9 +433,9 @@ pub struct RoofWork {
     /// `+0x1634`: the `+0x1630` meshes stay shown; `+0x20E0`.
     pub meshes_shown: bool,
     pub flag_20e0: bool,
-    /// `+0x2260`: a cut hit landed during the head-down (the hit record's
-    /// `+0x94`, as RAY01's `+0x21B0` in `0x00AFC7E0`; *inferred* for
-    /// `Em020a`, its setter is not traced): the part effect starts.
+    /// `+0x2260`: set by the roof hit handler `0x0054F6A0` when the hit
+    /// record carries a cut plane (`+0x94`); the head-down cameras and the
+    /// part effect may start.
     pub camera_ready: bool,
     /// Bits the exe ORs into the global `DAT_01B77CD4` (4: head, 0x40: left arm).
     pub global_bits: u32,
