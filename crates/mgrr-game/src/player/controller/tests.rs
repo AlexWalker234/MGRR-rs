@@ -829,3 +829,37 @@ fn vault_zangeki_event9() {
     assert!(c.blade.is_none() && !c.pinned && c.up == Vec3::Y && c.roll == 0.0 && c.slow.timer <= 0.0);
     assert!((c.yaw - (std::f32::consts::PI - yaw0)).abs() < 1e-4, "{}", c.yaw);
 }
+
+/// AvoidMiddleOverJump (`avoid_vault.rs`): a soldier 1.2 m ahead while the
+/// ninja run's start unit plays → state 6: `0xA8`, `0xAA` with message 0x24
+/// to it, `0xAB`, then the landing; a Gekko there is not vaulted.
+#[test]
+#[ignore]
+fn ninja_run_vaults_a_soldier() {
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let pad = PadState { held: action::NINJA_RUN, left: Vec2::new(0.0, -1000.0), ..Default::default() };
+    for (object, want) in [(0x20010, true), (0x20030, false)] {
+        let mut c = Controller::new(jump_lib(), Vec3::ZERO, 0.0);
+        let target = avoid_vault::VaultTarget { index: 3, object, pos: Vec3::new(0.0, 0.0, 1.2), listed: true, accepts: true };
+        c.combat.vault_targets = vec![target];
+        let mut units = Vec::new();
+        let mut sent = None;
+        for _ in 0..200 {
+            c.tick(&pad, 0.0, &w);
+            if c.act == Act::Vault && c.vault.avoid && units.last() != Some(&c.vault.unit) {
+                units.push(c.vault.unit);
+            }
+            sent = sent.or(c.vault_message.take());
+            if !matches!(c.act, Act::Vault | Act::NinjaRun | Act::Run) {
+                break;
+            }
+        }
+        if want {
+            assert_eq!(units, [anim::MIDDLE_JUMP_OFF, anim::MIDDLE_JUMP_OVER, anim::MIDDLE_JUMP_DOWN]);
+            assert_eq!(sent, Some(3));
+            assert!(matches!(c.act, Act::Land | Act::Fall { .. }), "{:?}", c.act);
+        } else {
+            assert!(units.is_empty() && sent.is_none(), "{units:?}");
+        }
+    }
+}

@@ -208,7 +208,7 @@ pub fn gekko_wire(
     mut zones: ResMut<EffectZones>,
     clock: Res<GameClock>,
     mut queue: ResMut<crate::audio::SoundQueue>,
-    mut player: Query<(&mut Controller, &mut Transform), With<Player>>,
+    mut player: Query<(&mut Controller, &mut Transform, Option<&Animator>), With<Player>>,
     mut enemies: Query<(Entity, &Enemy, &mut Brain), Without<Player>>,
     mut wires: Query<(Entity, &mut WireBody, &mut Animator, &mut Transform, &mut Visibility), (Without<Enemy>, Without<Player>)>,
 ) {
@@ -274,14 +274,14 @@ pub fn gekko_wire(
                 }
                 GrabEvent::PromptY => combat.struggle_prompt = Some(MASH_PROMPT),
                 GrabEvent::HurtRaiden(d) => {
-                    if let Some((ctl, _)) = player.as_mut() {
+                    if let Some((ctl, _, _)) = player.as_mut() {
                         hurt_raiden(ctl, d);
                         info!("Gekko's wire: {d} damage (life {:.2})", ctl.life);
                     }
                 }
                 GrabEvent::Finish(f) => {
                     wb.caught = None;
-                    if let Some((ctl, _)) = player.as_mut() {
+                    if let Some((ctl, _, _)) = player.as_mut() {
                         if ctl.act == Act::Event {
                             match f {
                                 // Raiden gone: nothing to give back.
@@ -331,11 +331,14 @@ pub fn gekko_wire(
             // Gekko's own, already in `body`), so no root offset is applied.
             **tf = Transform::from_translation(g.body.pos).with_rotation(Quat::from_rotation_y(g.yaw));
         }
-        let Some((ctl, ptf)) = player.as_mut() else { continue };
+        let Some((ctl, ptf, panim)) = player.as_mut() else { continue };
         // The hit on Raiden: the throw's window `No` 22 (`wire::hit_record`).
         if wb.live && wb.wire.action == WireAction::Hold && wb.caught.is_none() {
-            let ppos = ctl.body.pos;
-            let cap = (ppos + Vec3::Y * crate::player::physics::RADIUS, ppos + Vec3::Y * (crate::player::physics::HEIGHT - crate::player::physics::RADIUS), crate::player::physics::RADIUS);
+            // The wire's `AttackTrack` window is an attack collision
+            // (`0x00A9F960`, its record by `0x00B682C0`): it meets Raiden's
+            // body `DefenseCol` (set 0), as the other enemy blows.
+            let bone0 = panim.and_then(|a| a.bone_world(0)).map(|b| ptf.to_matrix() * b);
+            let cap = crate::player::attack_collision::body_hurtbox(bone0, ctl.body.pos);
             let s = wb.player.cur.as_ref().map_or(0.0, |t| t.seconds());
             let windows: Vec<_> = wb.player.cur.as_ref().map(|t| t.seq.attacks.iter().filter(|a| a.no == GRAB_ATTACK && s >= a.start && s <= a.end).copied().collect()).unwrap_or_default();
             let root = tf.to_matrix();
@@ -411,7 +414,7 @@ pub fn gekko_wire(
     for (ent, wb, _, _, _) in &mut wires {
         if !alive_owners.contains(&wb.owner) {
             if wb.caught.is_some() {
-                if let Some((ctl, _)) = player.as_mut() {
+                if let Some((ctl, _, _)) = player.as_mut() {
                     if ctl.act == Act::Event {
                         ctl.end_scripted(Vec3::ZERO, world);
                     }

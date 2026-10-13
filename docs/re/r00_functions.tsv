@@ -936,7 +936,8 @@
 0x00600000	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00601C30	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00602820	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
-0x00602CB0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
+0x00602CB0	translated	Rocket blast impactWave (enemy::impact_wave)
+0x00602D50	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00602DC0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00606DE0	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
 0x00606E40	documented	Game system 1: casts, Raiden's state choosers, Zandatsu checks, record tables (0x00600000..0x008D90B0)
@@ -2890,6 +2891,9 @@
 0x00A200A0	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A201F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A202B0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A20440	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A205F0	documented	render HDAO draw (unreachable on PC: DAT_01BE5550 never set)
+0x00A208E0	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A20B10	partial	Post chain: final pass FilterShaderGather(Noise) (render::filter)
 0x00A21070	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21100	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2899,6 +2903,7 @@
 0x00A21780	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21830	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A21920	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A22620	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A26B90	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A26BB0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A27FE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2930,7 +2935,13 @@
 0x00A2DEE0	translated	
 0x00A2E730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A2EAF0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A2EB50	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2EBE0	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2EC40	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2F0C0	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
+0x00A2F0D0	documented	render phase-0x340 depth filter pass (not R-00)
 0x00A2F510	translated	Engine: filter exposure luminance pass (filter03 into the 8x8 ring)
+0x00A2F820	documented	render motion blur pass (no caller on PC)
 0x00A30560	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30620	documented	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30730	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -2938,6 +2949,7 @@
 0x00A30800	partial	
 0x00A308F0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30940	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
+0x00A30B00	documented	render motion blur / velocity passes (run on PC, no visible output; docs/re/shaders.md)
 0x00A30BE0	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A30E20	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
 0x00A33150	replaced	Graphics startup, render targets, pass lists, the light manager's blend, phase / system helpers (0x00A200A0..0x00A4C980)
@@ -3062,11 +3074,11 @@
 0x00A6B210	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B230	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B240	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B260	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
+0x00A6B260	translated	Collision detectionForPenetration +0x38C sweep (combat::Volume::sweep)
 0x00A6B3C0	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B420	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
 0x00A6B430	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
-0x00A6B450	translated	Collision: capsule shape segment ±len/2 (combat::volume)
+0x00A6B450	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00A6B620	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B690	replaced	Main loop, startup / cleanup, HD textures, Bezier paths, shapes, object handles (0x00A4D610..0x00A7F7B0)
 0x00A6B740	replaced	Havok wrapper: port collision (collision.rs) / Rapier pieces
@@ -3478,7 +3490,7 @@
 0x00A93B70	documented	Blade engine: Object base
 0x00A93C80	documented	Blade engine: Object base
 0x00A93FC0	documented	Blade engine: Object base
-0x00A94010	documented	Blade engine: Object base
+0x00A94010	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00A94360	documented	Blade engine: Object base
 0x00A94380	documented	Blade engine: Object base
 0x00A943E0	documented	Blade engine: Object base
@@ -3958,21 +3970,21 @@
 0x00ACAE60	documented	Blade engine: Object base
 0x00ACAE80	documented	Blade engine: Object base
 0x00ACAF30	documented	Blade engine: Object base
-0x00ACB020	documented	Blade engine: Object base
+0x00ACB020	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00ACB110	documented	Blade engine: Object base
 0x00ACB190	documented	Blade engine: Object base
-0x00ACB220	documented	Blade engine: Object base
+0x00ACB220	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00ACB320	partial	RAY
 0x00ACB360	documented	Blade engine: Object base
 0x00ACB3A0	documented	Blade engine: Object base
-0x00ACB5C0	documented	Blade engine: Object base
+0x00ACB5C0	translated	Bullet hit capsule (enemy::gun::hit_capsule_ends)
 0x00ACB750	documented	Blade engine: Object base
-0x00ACB780	documented	Blade engine: Object base
+0x00ACB780	documented	RAY carried laser setup: capsule group 0xE attack collision (combat.md)
 0x00ACB910	documented	Blade engine: Object base
 0x00ACBBE0	partial	RAY
 0x00ACBC40	documented	Blade engine: Object base
 0x00ACBD90	documented	Blade engine: Object base
-0x00ACBE80	documented	Blade engine: Object base
+0x00ACBE80	partial	RAY pod setup: hit capsule ported (gun::POD_HIT); set-0 DefenseCol not
 0x00ACBFC0	documented	Blade engine: Object base
 0x00ACC070	documented	Blade engine: Object base
 0x00ACC0A0	documented	Blade engine: Object base
@@ -4029,7 +4041,7 @@
 0x00AD1AD0	documented	Blade engine: Object base
 0x00AD1C80	documented	Blade engine: Object base
 0x00AD1CE0	documented	Blade engine: Object base
-0x00AD1E00	documented	Blade engine: Object base
+0x00AD1E00	documented	Bullet hit test / explosion trigger (combat.md)
 0x00AD22A0	documented	Blade engine: Object base
 0x00AD2300	documented	Blade engine: Object base
 0x00AD2360	documented	Blade engine: Object base
@@ -4042,7 +4054,7 @@
 0x00AD3A80	documented	Blade engine: Object base
 0x00AD3B00	documented	Blade engine: Object base
 0x00AD3BE0	partial	
-0x00AD3C90	documented	Blade engine: Object base
+0x00AD3C90	partial	Bullet kind 0 setup: hit radius 0.1 for RAY laser shot (boss)
 0x00AD3E80	translated	
 0x00AD4130	documented	Blade engine: Object base
 0x00AD4300	documented	Blade engine: Object base
@@ -4062,7 +4074,7 @@
 0x00AD6BE0	documented	Blade engine: Object base
 0x00AD70E0	documented	Blade engine: Object base
 0x00AD7100	translated	
-0x00AD76D0	documented	Blade engine: Object base
+0x00AD76D0	documented	Bullet hit test / explosion trigger (combat.md)
 0x00AD7700	documented	Blade engine: Object base
 0x00AD79E0	documented	Blade engine: Object base
 0x00AD7B40	partial	
@@ -4393,7 +4405,7 @@
 0x00B2FBF0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FC20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B2FD20	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
-0x00B2FE10	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
+0x00B2FE10	partial	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
 0x00B2FEC0	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30080	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
 0x00B30330	documented	Em0010 (soldiers): helpers, weapons and actions (0x00B2E1C0..0x00B34C00)
@@ -4470,7 +4482,7 @@
 0x00B359E0	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B35B80	partial	raiden
 0x00B36020	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
-0x00B36870	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
+0x00B36870	translated	Em0010: vaulted over 0xA000E (enemy/em0010/vault_over.rs)
 0x00B36970	partial	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36B60	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
 0x00B36D40	documented	Em0010 (soldiers): request, weapons, damage and reactions (0x00B34D50..0x00B3DAC0)
@@ -4572,7 +4584,7 @@
 0x00B3FC40	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
 0x00B3FF10	partial	enemy search
 0x00B403F0	partial	enemies
-0x00B40880	documented	Em0010 (soldiers): reactions, deaths, patrol, weapon switches, grabs (0x00B3DBC0..0x00B490E0)
+0x00B40880	partial	Em0010: message 0x24 only (enemy/em0010/vault_over.rs)
 0x00B409E0	partial	Em0010 (soldiers): start routines, drops and the walk
 0x00B40AF0	partial	enemy search
 0x00B40DD0	partial	Em0010 (soldiers): start routines, drops and the walk
@@ -5813,9 +5825,9 @@
 0x00BA8EF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA8FF0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA90B0	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9180	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9290	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
-0x00BA9340	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
+0x00BA9180	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
+0x00BA9290	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
+0x00BA9340	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BA9400	documented	Raiden: parkour enters / exits, carried objects (functions.md raiden pass)
 0x00BA94B0	documented	Raiden: repeated small functions (functions.md raiden pass)
 0x00BA9540	documented	Raiden: repeated small functions (functions.md raiden pass)
@@ -6095,7 +6107,7 @@
 0x00BC94A0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC95C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9690	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
-0x00BC97C0	documented	Raiden: parkour post-executes (functions.md raiden pass)
+0x00BC97C0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BC9860	documented	Raiden: parkour post-executes (functions.md raiden pass)
 0x00BC9930	translated	
 0x00BC9C70	partial	raiden: DashStatePl0010 enter
@@ -6198,9 +6210,9 @@
 0x00BDC9E0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDCC40	partial	Raiden: HighJump (player/controller.rs, de6d4bf)
 0x00BDCEA0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
-0x00BDD120	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
+0x00BDD120	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00BDD2F0	partial	Raiden: cat leaps / uneven cliff (player/controller.rs; foot effects not)
-0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer; deflect not)
+0x00BDD4E0	partial	raiden: DashStatePl0010 execute (slashes, 2 s sheathe timer, AvoidMiddleOverJump search; deflect not)
 0x00BDE500	partial	Raiden: dive roll / slide (player/controller.rs; foot effects not)
 0x00BDE5D0	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
 0x00BDE790	documented	Raiden: energy gain, thrown weapon, parkour executes (functions.md raiden pass)
@@ -6506,7 +6518,7 @@
 0x00C1D6D0	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D710	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C1D9B0	documented	Raiden / shared helpers (functions.md raiden pass)
-0x00C1DD20	documented	Raiden / shared helpers (functions.md raiden pass)
+0x00C1DD20	translated	Attack-coming areas (player::warning)
 0x00C1E230	documented	Raiden: empty slot callback
 0x00C1E240	documented	Raiden / shared helpers (functions.md raiden pass)
 0x00C20180	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6541,7 +6553,7 @@
 0x00C27130	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C27260	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C272A0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
-0x00C272E0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
+0x00C272E0	translated	raiden: AvoidMiddleOverJump (player/controller/avoid_vault.rs)
 0x00C27500	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C27610	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C27650	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6572,6 +6584,7 @@
 0x00C2ECA0	documented	HUD radar map
 0x00C2EFA0	documented	HUD radar map
 0x00C2FD40	partial	HUD radar map
+0x00C30FD0	translated	Attack-coming areas (player::warning)
 0x00C311F0	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C31470	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C3C970	partial	HUD radar / ALERT (cRadarMap)
@@ -6606,6 +6619,7 @@
 0x00C46540	documented	HUD radar map
 0x00C46690	partial	HUD radar / ALERT (cRadarMap)
 0x00C46EF0	translated	enemy search
+0x00C46FF0	translated	Attack-coming areas (player::warning)
 0x00C49270	ported	Enemy alert director
 0x00C49590	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
 0x00C49730	documented	Game work: managers and helpers (0x00C20180..0x00C4D770)
@@ -6694,15 +6708,17 @@
 0x00C5FB10	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C5FD80	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C601E0	ported	Enemy noise list
-0x00C60300	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C60300	translated	Attack-coming areas (player::warning)
 0x00C61BC0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62510	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62C50	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C62FE0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C630C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
-0x00C63390	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C63390	translated	Attack-coming areas (player::warning)
+0x00C63470	translated	Attack-coming areas (player::warning)
 0x00C641C0	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C64410	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
+0x00C64890	translated	Attack-coming areas (player::warning)
 0x00C66140	documented	Game work: lock targets, the Zan target list, action points, paths (0x00C4D900..0x00C6AB00)
 0x00C67810	replaced	Rust std collections / allocators
 0x00C67820	replaced	Rust std collections / allocators
@@ -7086,7 +7102,7 @@
 0x00D77500	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77540	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77570	documented	Small functions: CollisionImpactWave
-0x00D77580	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77580	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D775B0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D776B0	documented	Small functions: CollisionMesh
 0x00D776C0	documented	Small functions: CollisionMesh
@@ -7101,33 +7117,35 @@
 0x00D77CC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77D20	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D77E40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77EC0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D77EF0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
-0x00D77F50	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
-0x00D77FD0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D77EC0	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D77EF0	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D77F50	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D77FD0	documented	Collision hit record (combat.md: +0xC reader not found)
 0x00D78120	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78380	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
+0x00D78380	translated	Collision detectionForPenetration +0x38C sweep (combat::Volume::sweep)
 0x00D78490	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78680	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D786C0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
 0x00D78790	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D787D0	partial	Collision detectionForPenetration: +0x38C sweep (combat::Volume::sweep)
-0x00D788E0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D788E0	translated	Collision detectionForPenetration +0x38C sweep (combat::Volume::sweep)
 0x00D78B10	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D78D00	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D78D00	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D78DA0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78E50	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78E90	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D78FC0	replaced	Rust std collections / allocators
 0x00D79000	replaced	Rust std collections / allocators
 0x00D790A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D79810	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D791E0	documented	Collision group pair table (combat.md)
+0x00D79790	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D79810	documented	Collision hit record (combat.md: +0xC reader not found)
 0x00D79B40	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
-0x00D79CD0	documented	Collision manager: hit-record dedupe / record writers (docs/combat.md, defence capsules)
-0x00D79F30	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D79CD0	documented	Collision hit record (combat.md: +0xC reader not found)
+0x00D79F30	documented	Collision hit record (combat.md: +0xC reader not found)
 0x00D7A140	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7A3A0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
-0x00D7A5C0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
+0x00D7A5C0	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D7A8D0	replaced	Rust std collections / allocators
 0x00D7A920	replaced	Rust std collections / allocators
 0x00D7AA80	replaced	Rust std collections / allocators
@@ -7172,7 +7190,7 @@
 0x00D7DEF0	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF40	documented	UI hit list, phase helpers, the attack collision objects (0x00D20CF0..0x00D7DF40)
 0x00D7DF90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
-0x00D7DFE0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
+0x00D7DFE0	translated	Rocket blast impactWave (enemy::impact_wave)
 0x00D7E080	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D81E90	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)
 0x00D821A0	documented	Collision factories, effect areas, state machine nodes, parkour probes, physics jobs, area shapes (0x00D7DF90..0x00D908F0)

@@ -25,10 +25,8 @@
 //!
 //! Not ported: context `+0x378` = 0, `0x00E36AC0(0, 0)`, `_DAT_01BEA9A0`,
 //! the prompt `0x00C5BBB0(2)`, the proxy's layers (`0x1F`, 6),
-//! `+0x10A8` = `0x52A` (its reader not found). AvoidMiddleOverJump itself
-//! (`0x00BA9180` / `0x00BDD120` / `0x00BC97C0` / `0x00BA9290` /
-//! `0x00BA9340`, the ninja run's enemy search `0x00C272E0` and the soldier's
-//! `0xA000E`) is not ported; only MiddleOverJump reaches `0xAB` here.
+//! `+0x10A8` = `0x52A` (its reader not found). AvoidMiddleOverJump
+//! (`avoid_vault.rs`) reaches `0xAB` as MiddleOverJump does.
 
 use super::*;
 use crate::player::et000d::Et000d;
