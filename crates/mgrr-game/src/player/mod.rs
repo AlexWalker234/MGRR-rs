@@ -142,6 +142,8 @@ pub fn spawn_player(commands: &mut Commands, up: &mut Uploads, vfs: &GameVfs, st
         c.blade_params = params;
         // `Et000d`'s Zangeki-jump motion (the free-run strong's event 8).
         c.et000d_jump = et000d::EtMotion::load(vfs, et000d::JUMP_MOTION).map(std::sync::Arc::new);
+        // Its vault motion (event 9, Raiden's MiddleOverJump `0xAB`).
+        c.et000d_vault = et000d::EtMotion::load(vfs, et000d::VAULT_MOTION).map(std::sync::Arc::new);
         c.difficulty = cli.difficulty_index() as u8;
         c.energy = blade::Energy::new(prologue, &params, cli.fuel_cells);
         c.energy_params = energy_params;

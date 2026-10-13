@@ -238,11 +238,13 @@ impl Controller {
         let Some(b) = self.blade.as_mut() else { return };
         // `ZangekiNormal` (`0x00BF1190` → `0x00BD5F40`): the aim, and
         // Raiden facing it (`0x00BD2570`).
-        // RAY's left-arm event (`0x00BFDBD0`): not `ZangekiNormal`; the aim
-        // pitch 0 (`0x00B8BB40(0)`) and its own aim / placement
-        // (`0x00BCF3E0`, `event_arm`).
+        // RAY's left-arm event (`0x00BFDBD0`) and the vault's (event 9,
+        // `0x00BFA4F0`): not `ZangekiNormal`; the aim pitch 0
+        // (`0x00B8BB40(0)`) and their own aim / placement (`0x00BCF3E0`,
+        // `event_arm` / `zangeki_vault`).
         let event_arm = b.event.is_some() && self.event_aim.is_some();
-        if event_arm {
+        let vault = b.event == Some(super::zangeki_vault::EVENT) && self.zangeki_jump.is_some();
+        if event_arm || vault {
             b.pitch = 0.0;
         } else if !pad.held(crate::input::pad::L3) {
             b.aim(pad.left);
@@ -255,6 +257,8 @@ impl Controller {
         let (pitch, angle, slow_mode) = (b.pitch, b.angle, b.mode != blade::SlowMode::Off);
         if event_arm {
             self.event_arm_frame(pad.left);
+        } else if vault {
+            self.zangeki_vault_aim(pad.left);
         } else {
             self.yaw = aim_yaw;
         }

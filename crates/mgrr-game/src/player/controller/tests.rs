@@ -772,3 +772,60 @@ fn zangeki_jump_gates() {
     c.energy = Energy::new(true, &p, 0);
     assert!(!c.zangeki_jump_allowed(), "prologue");
 }
+
+
+/// Event QTE 9 (`zangeki_vault.rs`): in MiddleOverJump's `0xAB` with a slow
+/// running, LT in the `Flag0` bit-23 window puts `Et000d` (`6062`, action
+/// 9) at Raiden; he rides its bone 0 (turning about X from 130° to 180°)
+/// in the enter's chance slow until it ends (30 motion frames, 16 counts,
+/// one more), then falls levelled, his yaw what the exe's Euler split
+/// leaves (π − yaw past 90°).
+#[test]
+#[ignore]
+fn vault_zangeki_event9() {
+    let vfs = mgrr_vfs::Vfs::open_default().unwrap();
+    let w = box_world(&[(Vec3::new(-10.0, -5.0, -30.0), Vec3::new(10.0, 0.0, 60.0))]);
+    let yaw0 = 2.5;
+    let mut c = Controller::new(jump_lib(), Vec3::new(0.0, 1.0, 0.0), yaw0);
+    c.et000d_vault = crate::player::et000d::EtMotion::load(&vfs, crate::player::et000d::VAULT_MOTION).map(std::sync::Arc::new);
+    assert!(c.et000d_vault.is_some());
+    c.set(Act::Vault);
+    c.vault = VaultWork { middle: true, unit: anim::MIDDLE_JUMP_DOWN, last: true, height_scale: 1.0, ..Default::default() };
+    c.play_vault_unit(anim::MIDDLE_JUMP_DOWN, Vec3::ONE, 0.0);
+    let lt = PadState { held: action::BLADE_MODE, ..Default::default() };
+    // No slow running: no event.
+    c.tick(&lt, 0.0, &w);
+    c.tick(&lt, 0.0, &w);
+    assert!(c.zangeki_jump.is_none() && c.act == Act::Vault);
+    // A slow from elsewhere (`0x00416DB0`).
+    c.slow.start(60.0, 0.5, 0.5, false, 0.1);
+    c.tick(&lt, 0.0, &w);
+    assert_eq!(c.act, Act::Blade);
+    let j = c.zangeki_jump.as_ref().expect("event 9");
+    assert_eq!((j.event, j.et.action), (zangeki_vault::EVENT, 9));
+    assert_eq!(c.blade.as_ref().and_then(|b| b.event), Some(zangeki_vault::EVENT));
+    // The enter's slow: 180 frames at the strong rates, chance flag on, no
+    // 斬 (one frame already counted this tick; the execute holds it at 180).
+    let (pl, wo) = c.blade_params.rates[1];
+    assert_eq!((c.slow.timer + 1.0, c.slow.target_player, c.slow.target_world, c.slow.flag, c.slow.zan_disp), (180.0, pl, wo, true, false));
+    let mut ticks = 0;
+    let mut min_up: f32 = 1.0;
+    while c.zangeki_jump.is_some() && ticks < 80 {
+        c.tick(&lt, 0.0, &w);
+        ticks += 1;
+        if let Some(j) = c.zangeki_jump.as_ref() {
+            // No stick: the angles stay at 1e-4, Raiden on the bone in
+            // its frame.
+            let (p, rot) = j.et.bone0_world(&j.motion);
+            assert!((c.body.pos - p).length() < 1e-3, "{:?} vs {p:?}", c.body.pos);
+            assert!((c.up - rot * Vec3::Y).length() < 1e-3 && (c.body_rotation() * Vec3::Z - rot * Vec3::Z).length() < 1e-3);
+            assert!(c.slow.timer == 179.0);
+            min_up = min_up.min(c.up.y);
+        }
+    }
+    assert_eq!(ticks, 47);
+    assert!(min_up < -0.99, "{min_up}");
+    assert_eq!(c.act, Act::Fall { ninja: false });
+    assert!(c.blade.is_none() && !c.pinned && c.up == Vec3::Y && c.roll == 0.0 && c.slow.timer <= 0.0);
+    assert!((c.yaw - (std::f32::consts::PI - yaw0)).abs() < 1e-4, "{}", c.yaw);
+}
